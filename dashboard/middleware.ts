@@ -1,4 +1,5 @@
 import { websiteOrigin } from "@/lib/website";
+import { previewByPath, previewBySlug } from "@/lib/link-previews";
 import { loginDestination, loginUrl } from "@/lib/auth-navigation";
 /**
  * Route protection.
@@ -299,6 +300,25 @@ export default async function middleware(request: NextRequest, event: any) {
   const halted = maintenanceGate(request);
   if (halted) return halted;
 
+  const pathname = request.nextUrl.pathname.replace(/\/$/, "") || "/";
+  const mirrorSlug = /^\/link-preview\/([a-z-]+)$/.exec(pathname)?.[1];
+  const previewPage = previewByPath(pathname) || (mirrorSlug ? previewBySlug(mirrorSlug) : undefined);
+  const pageHeaders = new Headers(request.headers);
+  pageHeaders.delete("x-cloudtix-public-page");
+  if (previewPage) pageHeaders.set("x-cloudtix-public-page", previewPage.slug);
+
+  // Crawlers get generic public copy; authenticated pages are never rendered.
+  // Spoofing the UA does not grant access to dashboard or account data.
+  const crawler = /(?:Discordbot|facebookexternalhit|Twitterbot|Slackbot|LinkedInBot|TelegramBot)/i.test(
+    request.headers.get("user-agent") || "",
+  );
+  if (previewPage && !mirrorSlug && request.method === "GET" && crawler) {
+    return NextResponse.rewrite(
+      new URL(`/link-preview/${previewPage.slug}`, request.url),
+      { request: { headers: pageHeaders } },
+    );
+  }
+
   // Older OAuth redirects land on /?error=OAuthCallback. Show the actual
   // failure and a fresh sign-in action rather than the anonymous homepage.
   const error = request.nextUrl.searchParams.get("error");
@@ -344,15 +364,17 @@ export default async function middleware(request: NextRequest, event: any) {
       const destination = request.nextUrl.pathname + request.nextUrl.search;
       return NextResponse.redirect(new URL(loginUrl(destination, origin), origin));
     }
-    return (authGate as any)(request, event);
+    const response = await (authGate as any)(request, event);
+    if (response.headers.get("x-middleware-next") === "1") {
+      return NextResponse.next({
+        request: { headers: pageHeaders },
+        headers: response.headers,
+      });
+    }
+    return response;
   }
   // Pass the trusted public route to the root layout, which owns <head>.
   // This keeps Discord's inline payload out of the React body/stream.
-  const pageHeaders = new Headers(request.headers);
-  pageHeaders.delete("x-cloudtix-public-page");
-  if (request.nextUrl.pathname.replace(/\/$/, "") === "/premium") {
-    pageHeaders.set("x-cloudtix-public-page", "premium");
-  }
   return NextResponse.next({ request: { headers: pageHeaders } });
 }
 

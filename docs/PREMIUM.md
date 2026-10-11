@@ -139,8 +139,11 @@ Die gewöhnlichen Meta-Tags bleiben als Fallback für andere Dienste erhalten.
 
 Discord cached bereits geteilte Vorschauen laut Dokumentation etwa 30 Minuten.
 Für eine sofortige neue Vorschau muss die URL mit einem neuen Query-Parameter
-geteilt werden, etwa `/premium?preview=20261011c`. Eine Änderung des Bild- oder
+geteilt werden, etwa `/premium?preview=20261011d`. Eine Änderung des Bild- oder
 JSON-Links allein erneuert die bereits gespeicherte Vorschau der Seiten-URL nicht.
+
+Die gemeinsame Umsetzung für Home, Ideen, Dashboard, Befehle und weitere Seiten
+ist in [DISCORD_LINK_PREVIEWS.md](DISCORD_LINK_PREVIEWS.md) beschrieben.
 
 ---
 

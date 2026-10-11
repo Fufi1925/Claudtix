@@ -29,12 +29,14 @@ import { PublicWebsiteSurface } from "@/components/public-website-surface";
 import { LanguageProvider } from "@/lib/i18n/LanguageContext";
 import { SUPPORT_INVITE } from "@/lib/legal";
 import { BugReportButton } from "@/components/dashboard/bug-report-button";
-import { premiumComponentEmbed } from "@/lib/premium-component-embed";
+import { pageComponentEmbed } from "@/lib/discord-component-embed";
+import { previewBySlug } from "@/lib/link-previews";
+import { linkPreviewMetadata } from "@/lib/link-preview-metadata";
 
 const brandName = normalisiereMarke(process.env.NEXT_PUBLIC_BRAND_NAME);
 const footerEmail = process.env.FOOTER_EMAIL || "fufi1925@proton.me";
 
-export const metadata: Metadata = {
+const baseMetadata: Metadata = {
   metadataBase: new URL(websiteOrigin()),
   // Der Name allein, kein Werbe-Anhaengsel. Frueher stand hier
   // „- Ultimate Discord Bot“ — eine erfundene Behauptung, die in
@@ -57,6 +59,11 @@ export const metadata: Metadata = {
   },
 };
 
+export function generateMetadata(): Metadata {
+  const page = previewBySlug(headers().get("x-cloudtix-public-page") || "");
+  return page ? { ...baseMetadata, ...linkPreviewMetadata(page) } : baseMetadata;
+}
+
 /**
  * Without this a phone renders the page at roughly 980px and then zooms
  * out to fit, which is why everything was tiny and every tap landed
@@ -78,17 +85,16 @@ export default async function RootLayout({
   children: React.ReactNode;
 }>) {
   const language: Language = cookies().get("website-language")?.value === "en" ? "en" : "de";
-  const premiumPreview = headers().get("x-cloudtix-public-page") === "premium"
-    ? await premiumComponentEmbed()
-    : null;
+  const previewPage = previewBySlug(headers().get("x-cloudtix-public-page") || "");
+  const preview = previewPage ? await pageComponentEmbed(previewPage) : null;
   return (
     <html lang={language} data-theme="dark" suppressHydrationWarning>
       <head>
-        {premiumPreview && (
+        {preview && (
           <script
             id="discord:component-embed"
             type="application/json"
-            dangerouslySetInnerHTML={{ __html: premiumPreview }}
+            dangerouslySetInnerHTML={{ __html: preview }}
           />
         )}
         <script
