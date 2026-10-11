@@ -13,7 +13,9 @@ Die Auswahl zeigt getrennt:
 - **Bot nicht installiert:** Der Klick öffnet Discords Bot-Einladung mit dem
   ausgewählten Server. Die Serverauswahl ist dort bereits festgelegt.
 
-Die Suche berücksichtigt Name und ID sowie Groß-/Kleinschreibung und Akzente.
+Die Karten sind auf maximal vier Spalten begrenzt und umbrechen auf schmaleren
+Bildschirmen automatisch. Die Suche berücksichtigt Name und ID sowie
+Groß-/Kleinschreibung und Akzente.
 Premium-Status, Server-Icons und die bisherigen Discord- und delegierten
 Dashboard-Zugriffe bleiben erhalten. Ist die Bot-API nicht verfügbar, zeigt die
 Seite weiterhin eine Warnung, statt einen unbekannten Installationsstatus als
@@ -37,9 +39,13 @@ Der Modulstatus berücksichtigt sowohl vorhandene Konfiguration als auch
 explizit deaktivierte Modulschalter. Schutz, Community, Support, Team und
 Werkzeuge zeigen jeweils den Anteil der eingerichteten, aktivierten Module.
 Anti-Nuke wird nur bei aktivem nativen Schutzstatus als eingerichtet gezählt.
-Modulsuche, Konfigurationsübertragung und die bisherigen Mitglieder-, Beitritts-
-und Austrittsdiagramme bleiben erreichbar. „Module verwalten“ springt zur
-Modulliste; die Tarifverwaltung bleibt über eine eigene Verknüpfung erreichbar.
+Die Übersicht endet nach den Statistik- und Aktivitätskarten, dem Modulstatus,
+der Befehlsnutzung und der kompakten Tarif-/Serverinformation. Zusätzliche
+Einrichtungsschritte, Verlaufsdiagramme und die lange Modulliste werden hier
+nicht angezeigt. „Module verwalten“ öffnet beziehungsweise erweitert die
+vorhandene Seitenleiste und fokussiert ihre Bereichssuche, auch auf Handys.
+Module sind weiterhin über diese Navigation erreichbar. Konfigurationsübertragung
+und Tarifverwaltung bleiben über ihre bisherigen Einstiege erreichbar.
 
 ## To-do einrichten
 

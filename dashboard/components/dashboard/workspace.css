@@ -669,7 +669,7 @@ body:has(.cloudtix-workspace-shell) [data-dashboard-surface="true"] :is([class~=
 .ct-server-divider::after { content: ''; height: 1px; flex: 1; background: #303036; }
 .ct-server-divider > i, .ct-server-avatar > i { width: 8px; height: 8px; flex-shrink: 0; border-radius: 50%; background: #575760; }
 .ct-server-divider > i[data-connected='true'], .ct-server-avatar > i[data-connected='true'] { background: #56cc90; }
-.ct-server-grid { display: grid; grid-template-columns: repeat(auto-fill,minmax(min(100%,250px),1fr)); gap: 13px; }
+.ct-server-grid { max-width: 1200px; display: grid; grid-template-columns: repeat(auto-fill,minmax(min(100%,250px),1fr)); gap: 13px; }
 .ct-server-tile { display: flex; align-items: center; gap: 14px; min-height: 106px; border: 1px solid #303036; border-radius: 22px; padding: 17px; background: #15151a; transition: border-color .2s,transform .2s; }
 .ct-server-tile:hover { border-color: #777785; transform: translateY(-2px); }
 .ct-server-tile:focus-visible { outline: 2px solid #9cace1; outline-offset: 3px; }
@@ -709,7 +709,6 @@ body:has(.cloudtix-workspace-shell) [data-dashboard-surface="true"] :is([class~=
 .ct-overview-card progress::-webkit-progress-bar { background: #33333d; }
 .ct-overview-card progress::-webkit-progress-value { background: #9cace1; }
 .ct-overview-card progress::-moz-progress-bar { background: #9cace1; }
-#server-modules { scroll-margin-top: 90px; }
 @media (max-width: 850px) { .ct-overview-grid { grid-template-columns: 1fr; } }
 @media (max-width: 480px) { .ct-overview-card { padding: 18px; border-radius: 20px; } .ct-module-groups { grid-template-columns: repeat(2,minmax(0,1fr)); } .ct-server-search { width: 100%; } }
 .ct-todo-page { display: grid; gap: 20px; }
