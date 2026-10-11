@@ -12,11 +12,11 @@ import { TicketAiConflictDialog, KnowledgeConflict } from "./ticket-ai-conflict-
 type Memory = { id: number; title: string; content: string; source: string; updated_at: number };
 type Message = { id: number; role: "user" | "assistant"; content: string };
 type Category = { category_id: number; name: string; panel_name: string; enabled: boolean; instructions: string };
-type Settings = { enabled: boolean; api_key_configured: boolean; fallback_text: string; categories: Category[]; memories: Memory[]; knowledge: null | { filename: string; content: string; updated_at: number } };
+type Settings = { enabled: boolean; answer_opening_reason: boolean; api_key_configured: boolean; fallback_text: string; categories: Category[]; memories: Memory[]; knowledge: null | { filename: string; content: string; updated_at: number } };
 const BOX = "rounded-2xl border border-white/[.07] cloudtix-workspace-card bg-[#202124] p-5 sm:p-6";
 const INPUT = "w-full min-w-0 rounded-xl border border-white/[.08] cloudtix-workspace-field bg-[#18191c] px-3 py-3 text-sm text-slate-200 outline-none focus:border-indigo-400/60 disabled:opacity-50";
 const BUTTON = "inline-flex items-center justify-center gap-2 rounded-xl border border-white/10 px-4 py-2.5 text-sm text-slate-200 hover:bg-white/5 disabled:opacity-40";
-const settingsKey = (value: Settings) => JSON.stringify([value.enabled, value.fallback_text, value.categories]);
+const settingsKey = (value: Settings) => JSON.stringify([value.enabled, value.fallback_text, value.categories, value.answer_opening_reason]);
 
 export function TicketAiPanel({ guildId }: { guildId: string }) {
   const locale = useWebsiteLocale(), language = locale === "en-GB" ? "en" : "de";
@@ -173,6 +173,14 @@ export function TicketAiPanel({ guildId }: { guildId: string }) {
       {scanStatus === "completed" && draft && <div className="mt-5"><label className="mb-3 block text-sm font-medium" htmlFor={`ai-draft-${guildId}`}>{t("Server-Entwurf prüfen und bearbeiten", "Review and edit the server draft")}</label><textarea id={`ai-draft-${guildId}`} className={`${INPUT} font-mono text-xs leading-relaxed`} rows={16} value={draft} disabled={busy} onChange={event => setDraft(event.target.value)} /><button className={`${BUTTON} mt-4 border-emerald-400/20 text-emerald-200`} disabled={busy || !draft.trim()} onClick={() => { if (confirm("Diesen Entwurf speichern? Ein vorhandenes importiertes Dokument wird ersetzt; Chat-Wissen bleibt erhalten.", "Save this draft? An existing imported document will be replaced; knowledge from the chat is retained.")) void storeDocument(draft, "server-scan.txt"); }}><CheckCircle2 className="h-4 w-4" />{t("Geprüften Entwurf übernehmen", "Accept reviewed draft")}</button></div>}
     </div>}
     {tab === "settings" && <div className={BOX}>
+      <div className="mb-6 rounded-xl border border-white/[.07] cloudtix-workspace-field bg-[#18191c] p-4">
+        <div className="flex items-center justify-between gap-4">
+          <label htmlFor={`ai-opening-${guildId}`} className="font-medium">{t("Öffnungsgrund automatisch beantworten", "Automatically answer the opening reason")}</label>
+          <Switch id={`ai-opening-${guildId}`} disabled={busy} checked={data.answer_opening_reason} onCheckedChange={answer_opening_reason => setData({ ...data, answer_opening_reason })} />
+        </div>
+        <p className="mt-2 text-sm leading-relaxed text-slate-400">{t("Das Eröffnungsformular wird weiter im Ticket angezeigt. In aktivierten Kategorien liest die KI die Antworten und Anhänge im Hintergrund, sucht nach passendem Serverwissen und antwortet automatisch, solange kein Teammitglied übernommen hat.", "The opening form is still shown in the ticket. In enabled categories, the AI reads the answers and uploads in the background, searches for matching server knowledge, and replies automatically until a team member takes over.")}</p>
+        <p className="mt-2 text-xs leading-relaxed text-slate-500">{t("Unterstützt Bilder, Textdateien, PDF mit Text und DOCX bis 5 MB pro Datei und 24 MB insgesamt. Ohne passende Antwort wird der Ersteller erwähnt und um eine genauere Beschreibung gebeten oder an das Team verwiesen. Die KI kann danach auf seine nächste Nachricht reagieren.", "Supports images, text files, PDFs containing text, and DOCX up to 5 MB per file and 24 MB in total. Without a matching answer, the creator is mentioned and asked to describe the issue more clearly or wait for the team. The AI can still respond to their next message.")}</p>
+      </div>
       <h3 className="font-semibold">{t("Wo darf die KI antworten?", "Where may the AI reply?")}</h3>
       <p className="mt-2 text-sm text-slate-400">{t("Die KI hilft dem Ticket-Ersteller, bis ein Teammitglied übernimmt. Kategorien werden nach dem zugehörigen Ticket-Panel angezeigt.", "The AI helps the ticket creator until a team member claims the ticket. Categories are shown with their ticket panel.")}</p>
       <div className="mt-5 space-y-4">{data.categories.map((category, index) => <div key={category.category_id} className="rounded-xl border border-white/[.07] cloudtix-workspace-field bg-[#18191c] p-4">

@@ -552,6 +552,10 @@ def _ai_or_404(
 async def _ensure_ai_schema(db) -> None:
     for statement in ticket_ai.SCHEMA:
         await db.execute(statement)
+    async with db.execute("PRAGMA table_info(ticket_ai_settings)") as cursor:
+        columns = {row[1] for row in await cursor.fetchall()}
+    if "answer_opening_reason" not in columns:
+        await db.execute("ALTER TABLE ticket_ai_settings ADD COLUMN answer_opening_reason BOOLEAN NOT NULL DEFAULT FALSE")
     async with db.execute("PRAGMA table_info(ticket_ai_usage)") as cursor:
         columns = {row[1] for row in await cursor.fetchall()}
     if "escalated" not in columns:
@@ -596,7 +600,7 @@ async def get_ticket_ai(guild_id: int, actor: str = ""):
     db = await _db()
     await _ensure_ai_schema(db)
     async with db.execute(
-        "SELECT enabled, fallback_text FROM ticket_ai_settings WHERE guild_id = ?",
+        "SELECT enabled, fallback_text, answer_opening_reason FROM ticket_ai_settings WHERE guild_id = ?",
         (guild_id,),
     ) as cursor:
         settings = await cursor.fetchone()
@@ -618,6 +622,7 @@ async def get_ticket_ai(guild_id: int, actor: str = ""):
         "available": True,
         "api_key_configured": ticket_ai.api_key_configured(),
         "enabled": bool(settings[0]) if settings else False,
+        "answer_opening_reason": bool(settings[2]) if settings else False,
         "fallback_text": settings[1] if settings else "Dazu habe ich leider keine verlässliche Information in der Wissensdatenbank gefunden.",
         "knowledge": ({"filename": knowledge[0], "characters": knowledge[1], "updated_at": knowledge[2], "content": knowledge[3]} if knowledge else None),
         "memories": await ticket_ai_workspace.memories(guild_id),
@@ -743,6 +748,9 @@ async def update_ticket_ai(guild_id: int, data: dict):
     await _ensure_ai_schema(db)
     fallback = str(data.get("fallback_text") or "").strip()[:500]
     enabled = bool(data.get("enabled"))
+    answer_opening_reason = data.get("answer_opening_reason")
+    if answer_opening_reason is not None and not isinstance(answer_opening_reason, bool):
+        raise HTTPException(400, "invalid_answer_opening_reason")
     if enabled:
         async with db.execute("SELECT 1 FROM ticket_ai_knowledge WHERE guild_id = ? UNION ALL SELECT 1 FROM ticket_ai_memories WHERE guild_id = ? LIMIT 1", (guild_id, guild_id)) as cursor:
             if not await cursor.fetchone():
@@ -763,6 +771,8 @@ async def update_ticket_ai(guild_id: int, data: dict):
         " ON CONFLICT(guild_id) DO UPDATE SET enabled=excluded.enabled, fallback_text=excluded.fallback_text, updated_at=excluded.updated_at",
         (guild_id, enabled, fallback or "Dazu habe ich leider keine verlässliche Information in der Wissensdatenbank gefunden.", int(time.time())),
     )
+    if answer_opening_reason is not None:
+        await db.execute("UPDATE ticket_ai_settings SET answer_opening_reason=? WHERE guild_id=?", (answer_opening_reason, guild_id))
     await db.executemany(
         "INSERT INTO ticket_ai_categories (guild_id, category_id, enabled, instructions) VALUES (?, ?, ?, ?)"
         " ON CONFLICT(guild_id, category_id) DO UPDATE SET enabled=excluded.enabled, instructions=excluded.instructions", validated,

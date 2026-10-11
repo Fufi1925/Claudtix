@@ -26,6 +26,8 @@ _allowed_guilds: set[int] = {PILOT_GUILD_ID}
 API_KEY_ENV = "GROQ_TICKET_AI_KEY"
 MODEL_ENV = "GROQ_TICKET_AI_MODEL"
 DEFAULT_MODEL = "openai/gpt-oss-120b"
+VISION_MODEL_ENV = "GROQ_TICKET_AI_VISION_MODEL"
+DEFAULT_VISION_MODEL = "meta-llama/llama-4-scout-17b-16e-instruct"
 FALLBACK_MODELS = ("openai/gpt-oss-120b", "llama-3.3-70b-versatile", "openai/gpt-oss-20b", "llama-3.1-8b-instant")
 GROQ_CHAT_URL = "https://api.groq.com/openai/v1/chat/completions"
 MAX_KNOWLEDGE_BYTES = 100_000
@@ -36,6 +38,7 @@ SCHEMA = (
     """CREATE TABLE IF NOT EXISTS ticket_ai_settings (
         guild_id INTEGER PRIMARY KEY,
         enabled BOOLEAN NOT NULL DEFAULT FALSE,
+        answer_opening_reason BOOLEAN NOT NULL DEFAULT FALSE,
         fallback_text TEXT NOT NULL DEFAULT 'Dazu habe ich leider keine verlässliche Information in der Wissensdatenbank gefunden.',
         updated_at INTEGER NOT NULL DEFAULT 0
     )""",
@@ -93,6 +96,9 @@ def ensure_sync_schema(connection: sqlite3.Connection) -> None:
     with connection:
         for statement in SCHEMA:
             connection.execute(statement)
+        columns = {row[1] for row in connection.execute("PRAGMA table_info(ticket_ai_settings)")}
+        if "answer_opening_reason" not in columns:
+            connection.execute("ALTER TABLE ticket_ai_settings ADD COLUMN answer_opening_reason BOOLEAN NOT NULL DEFAULT FALSE")
         columns = {row[1] for row in connection.execute("PRAGMA table_info(ticket_ai_usage)")}
         if "escalated" not in columns:
             connection.execute("ALTER TABLE ticket_ai_usage ADD COLUMN escalated BOOLEAN NOT NULL DEFAULT FALSE")
@@ -192,7 +198,7 @@ def _rate_limit_delay(response: httpx.Response, attempt: int) -> float:
 
 async def generate_text(
     prompt: str, *, max_tokens: int, temperature: float, timeout: float,
-    json_mode: bool = False,
+    json_mode: bool = False, image_urls: list[str] | None = None,
 ) -> str:
     """Call Groq's stateless Chat Completions API without exposing the key."""
     key = os.getenv(API_KEY_ENV, "").strip()
@@ -211,8 +217,12 @@ async def generate_text(
             return response
 
         empty_responses: list[str] = []
-        for model in model_candidates():
-            messages = [{"role": "user", "content": prompt}]
+        models = [os.getenv(VISION_MODEL_ENV, "").strip() or DEFAULT_VISION_MODEL] if image_urls else model_candidates()
+        for model in models:
+            content = ([{"type": "text", "text": prompt}] + [
+                {"type": "image_url", "image_url": {"url": url}} for url in image_urls
+            ]) if image_urls else prompt
+            messages = [{"role": "user", "content": content}]
             payload: dict[str, Any] = {
                 "model": model,
                 "messages": messages,
@@ -454,7 +464,7 @@ Antworte nur als JSON: {{"supported": true oder false, "answer": "..."}}"""
         return None
 
 
-def may_answer(connection: sqlite3.Connection, channel_id: int) -> bool:
+def may_answer(connection: sqlite3.Connection, channel_id: int, *, skip_cooldown: bool = False) -> bool:
     row = connection.execute(
         "SELECT answer_count, last_answer_at, escalated FROM ticket_ai_usage WHERE channel_id = ?",
         (channel_id,),
@@ -464,7 +474,7 @@ def may_answer(connection: sqlite3.Connection, channel_id: int) -> bool:
     return (
         not bool(row[2])
         and int(row[0]) < MAX_ANSWERS_PER_TICKET
-        and int(time.time()) - int(row[1]) >= COOLDOWN_SECONDS
+        and (skip_cooldown or int(time.time()) - int(row[1]) >= COOLDOWN_SECONDS)
     )
 
 

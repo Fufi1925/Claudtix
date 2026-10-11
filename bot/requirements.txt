@@ -30,6 +30,7 @@ aiosqlite
 # This used to be commented out and only worked because Augmentor happened
 # to pull Pillow in transitively.
 pillow>=10.0.0
+pypdf>=5.0.0,<7.0.0
 numpy
 
 # ── Music ─────────────────────────────────────────────────────────

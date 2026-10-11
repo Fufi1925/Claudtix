@@ -456,6 +456,10 @@ class TicketCog(commands.Cog, name="Ticket System"):
     def __init__(self, bot):
         self.bot, self.db = bot, TicketDatabase(DB_PATH)
         self._ai_inflight: set[int] = set()
+        self._ai_opening_tasks: set[asyncio.Task] = set()
+        self._ai_clarifications: set[int] = set()
+        self._ai_pending_messages = {}
+        self._ai_opening_context = {}
         self._creation_locks = {}
         self._action_locks = {}
         self.ticket_automations.start()
@@ -495,10 +499,21 @@ class TicketCog(commands.Cog, name="Ticket System"):
     @commands.Cog.listener()
     async def on_message(self, message: discord.Message):
         """Answer the ticket creator until a team member claims the ticket."""
+        if message.guild and not message.author.bot and message.channel.id in self._ai_inflight:
+            ticket = self.db.fetchone('SELECT creator_id,is_claimed,closed_at FROM open_tickets WHERE channel_id=?', (message.channel.id,))
+            if ticket and ticket['creator_id'] == message.author.id and not ticket['is_claimed'] and not ticket['closed_at']:
+                self._ai_pending_messages[message.channel.id] = message
+            return
+        await self.answer_ticket_ai(message)
+
+    async def answer_ticket_ai(self, message, *, opening_answers=None):
+        from utils import guild_modules
+        opening = opening_answers is not None
         if (
             not message.guild
             or message.author.bot
-            or not message.content.strip()
+            or (not opening and not message.content.strip() and not getattr(message, 'attachments', None))
+            or not guild_modules.is_enabled(message.guild.id, 'tickets')
             or message.channel.id in self._ai_inflight
             or not ticket_ai.pilot_available(message.guild.id)
             or not ticket_ai.api_key_configured()
@@ -514,13 +529,13 @@ class TicketCog(commands.Cog, name="Ticket System"):
             or ticket["closed_at"] is not None
             or ticket["is_claimed"]
             or int(ticket["creator_id"]) != message.author.id
-            or not ticket_ai.may_answer(self.db.conn, message.channel.id)
+            or not ticket_ai.may_answer(self.db.conn, message.channel.id, skip_cooldown=message.channel.id in self._ai_clarifications)
         ):
             return
 
         category_id = int(ticket["category_db_id"] or 0)
         config = self.db.fetchone(
-            "SELECT s.enabled, s.fallback_text, c.enabled AS category_enabled, c.instructions, COALESCE(k.content, '') AS content"
+            "SELECT s.enabled, s.fallback_text, s.answer_opening_reason, c.enabled AS category_enabled, c.instructions, COALESCE(k.content, '') AS content"
             " FROM ticket_ai_settings s LEFT JOIN ticket_ai_knowledge k ON k.guild_id=s.guild_id"
             " LEFT JOIN ticket_ai_categories c ON c.guild_id=s.guild_id AND c.category_id=?"
             " WHERE s.guild_id=?",
@@ -528,17 +543,32 @@ class TicketCog(commands.Cog, name="Ticket System"):
         )
         if not config or not config["enabled"] or not config["category_enabled"]:
             return
+        if opening and not config['answer_opening_reason']:
+            return
 
         self._ai_inflight.add(message.channel.id)
+        self._ai_clarifications.discard(message.channel.id)
         try:
             memories = [dict(row) for row in self.db.fetchall(
                 "SELECT title,content FROM ticket_ai_memories WHERE guild_id=? ORDER BY updated_at DESC,id DESC", (message.guild.id,)
             )]
-            recent = await ticket_ai.recent_ticket_questions(message)
-            excerpts = ticket_ai.conversation_excerpts(message.content, config["content"], memories, recent)
             async with message.channel.typing():
+                question = message.content
+                if opening:
+                    from utils.ticket_ai_inputs import opening_question
+                    question = await opening_question(opening_answers)
+                    if len(self._ai_opening_context) >= 512:
+                        self._ai_opening_context.pop(next(iter(self._ai_opening_context)))
+                    self._ai_opening_context[message.channel.id] = question
+                elif getattr(message, 'attachments', None):
+                    from utils.ticket_ai_inputs import opening_question
+                    question = await opening_question([{'label': 'Anliegen', 'value': question, 'attachments': message.attachments}])
+                recent = [] if opening else await ticket_ai.recent_ticket_questions(message)
+                if not opening and message.channel.id in self._ai_opening_context:
+                    recent = [self._ai_opening_context[message.channel.id]] + recent[-1:]
+                excerpts = ticket_ai.conversation_excerpts(question, config["content"], memories, recent)
                 answer = await ticket_ai.grounded_answer(
-                    ticket_ai.conversation_question(message.content,recent), excerpts, config["instructions"] or ""
+                    ticket_ai.conversation_question(question,recent), excerpts, config["instructions"] or ""
                 )
 
             # Claim can happen while the Groq request is running. Re-read immediately
@@ -548,6 +578,17 @@ class TicketCog(commands.Cog, name="Ticket System"):
                 (message.channel.id,),
             )
             if not current or current["is_claimed"] or current["closed_at"] is not None:
+                self.forget_opening_ai(message.channel.id)
+                return
+            active = self.db.fetchone(
+                'SELECT s.enabled,c.enabled AS category_enabled,s.answer_opening_reason FROM ticket_ai_settings s '
+                'JOIN ticket_ai_categories c ON c.guild_id=s.guild_id AND c.category_id=? WHERE s.guild_id=?',
+                (category_id, message.guild.id),
+            )
+            if (not active or not active['enabled'] or not active['category_enabled']
+                    or (opening and not active['answer_opening_reason'])
+                    or not guild_modules.is_enabled(message.guild.id, 'tickets')
+                    or not ticket_ai.pilot_available(message.guild.id)):
                 return
 
             if answer:
@@ -560,6 +601,16 @@ class TicketCog(commands.Cog, name="Ticket System"):
                 await message.channel.send(
                     view=view,
                     allowed_mentions=discord.AllowedMentions.none(),
+                )
+            elif opening:
+                creator = discord.Object(id=int(ticket['creator_id']))
+                await message.channel.send(
+                    view=Panel(
+                        f"{ZMODULE} KI-Ticketassistent",
+                        f"<@{creator.id}> Hey, ich kann zu deinem Öffnungsgrund nichts Passendes finden. "
+                        "Bitte beschreibe dein Anliegen noch einmal genauer oder warte auf ein Teammitglied.",
+                    ),
+                    allowed_mentions=discord.AllowedMentions(everyone=False, roles=False, users=[creator], replied_user=False),
                 )
             else:
                 category = self.db.fetchone(
@@ -586,11 +637,38 @@ class TicketCog(commands.Cog, name="Ticket System"):
                         everyone=False, users=False, roles=True, replied_user=False
                     ),
                 )
-            ticket_ai.record_answer(self.db.conn, message.channel.id, escalated=not bool(answer))
+            ticket_ai.record_answer(self.db.conn, message.channel.id, escalated=not bool(answer) and not opening)
+            if opening and not answer:
+                self._ai_clarifications.add(message.channel.id)
         except Exception as exc:
             print(f"[ticket-ai] Message handling failed: {type(exc).__name__}: {exc}")
         finally:
             self._ai_inflight.discard(message.channel.id)
+            pending = self._ai_pending_messages.pop(message.channel.id, None)
+            if pending:
+                self._ai_clarifications.add(message.channel.id)
+                self.track_opening_ai_task(self.answer_ticket_ai(pending))
+
+    def track_opening_ai_task(self, coroutine):
+        task = asyncio.create_task(coroutine)
+        self._ai_opening_tasks.add(task)
+        def finished(task):
+            self._ai_opening_tasks.discard(task)
+            if not task.cancelled() and task.exception() is not None:
+                print(f'[ticket-ai] Background processing failed: {type(task.exception()).__name__}')
+        task.add_done_callback(finished)
+
+    def forget_opening_ai(self, channel_id):
+        self._ai_opening_context.pop(channel_id, None)
+        self._ai_pending_messages.pop(channel_id, None)
+        self._ai_clarifications.discard(channel_id)
+
+    def schedule_opening_ai(self, channel, creator, answers):
+        """Do not make ticket creation wait for upload reading or model requests."""
+        if not any(str(answer.get('value') or '').strip() or answer.get('attachments') for answer in answers or []):
+            return
+        message = SimpleNamespace(guild=channel.guild, channel=channel, author=creator, content='', attachments=[], id=None)
+        self.track_opening_ai_task(self.answer_ticket_ai(message, opening_answers=answers))
 
     async def load_persistent_views(self):
         await self.bot.wait_until_ready()
@@ -675,6 +753,11 @@ class TicketCog(commands.Cog, name="Ticket System"):
     def cog_unload(self):
         self.ticket_automations.cancel()
         self.purge_expired_transcripts.cancel()
+        for task in self._ai_opening_tasks:
+            task.cancel()
+        self._ai_pending_messages.clear()
+        self._ai_opening_context.clear()
+        self._ai_clarifications.clear()
         self.db.close()
 
     @commands.Cog.listener()
@@ -711,6 +794,7 @@ class TicketCog(commands.Cog, name="Ticket System"):
             )
 
         self.db.execute("DELETE FROM open_tickets WHERE channel_id=?", (channel.id,))
+        self.forget_opening_ai(channel.id)
 
         try:
             from utils import ticket_notify
@@ -1189,6 +1273,7 @@ class TicketCog(commands.Cog, name="Ticket System"):
         created_message = render_template(panel_config["created_message"])[:1900]
         await inter.followup.send(view=Panel(f'{SUCCESS_EMOJI} Your ticket is ready', created_message,
             buttons=[discord.ui.Button(label='Go to ticket', url=ch.jump_url, emoji=MESSAGE)]), ephemeral=True)
+        self.schedule_opening_ai(ch, user, answers)
 
     @commands.hybrid_group(name="ticket", description="Main command group for the ticket system.")
     @commands.guild_only()
@@ -1359,6 +1444,7 @@ class TicketActionsView(discord.ui.View):
         if closed_category: await i.channel.edit(category=closed_category)
         
         self.cog.db.execute("UPDATE open_tickets SET closed_by_id=?, closed_at=? WHERE channel_id=?", (i.user.id, datetime.now().isoformat(), self.ch_id))
+        self.cog.forget_opening_ai(self.ch_id)
         self.cog.db.execute("UPDATE user_ticket_counts SET ticket_count=MAX(0,ticket_count-1) WHERE guild_id=? AND user_id=?", (i.guild.id,t['creator_id']))
         await log_ticket_action(self.cog.db, i.guild, i.user, "Closed", f"Ticket {i.channel.mention} (Category: {category_name})")
 

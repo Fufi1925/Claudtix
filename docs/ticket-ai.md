@@ -37,11 +37,28 @@ A direct link can use `/dashboard/guild/<id>/tickets#ticket-ai`.
   answer limits and escalation rules. Up to three recent questions from the same
   creator can be read temporarily for short follow-ups, with a two-second
   timeout; other members' messages are ignored. Ticket conversations are not stored by AI.
+- **Opening reason:** The settings tab has an opt-in **Automatically answer the
+  opening reason** switch. The opening form is posted as before; a background
+  task reads its answers and uploads, condenses the issue, searches approved
+  guild knowledge and replies in the ticket. Only enabled categories are used.
+  Images are read with a Groq vision model; text files, PDFs containing text and
+  DOCX are extracted locally. Files are limited to 5 MB each and 24 MB combined;
+  long text uses bounded excerpts and GIFs use their first frame. Unsupported,
+  unreadable or scanned documents are treated as unknown input. Uploads never
+  become server knowledge. Without a supported answer, the bot mentions only the
+  creator: “Hey, ich kann zu deinem Öffnungsgrund nichts Passendes finden. Bitte
+  beschreibe dein Anliegen noch einmal genauer oder warte auf ein Teammitglied.”
+  This response allows another AI attempt, including an immediate clarification.
+  Messages arriving during processing are retained transiently for the next
+  reply. Closing/claiming the ticket, disabling the setting or disabling the
+  assistant prevents delivery of an opening reply already being generated.
 
 Teaching and reading require no provider key. Generating answers uses the existing
 server-only `GROQ_TICKET_AI_KEY` / `GROQ_TICKET_AI_MODEL`. Only the current question,
-recent personal questions for dashboard/ticket follow-ups, matching approved knowledge
-excerpts and category rules are sent. Provider failures are distinguished from
+recent personal questions for dashboard/ticket follow-ups, opening-form text and
+readable upload excerpts, matching approved knowledge excerpts and category rules
+are sent. Image reading uses server-only `GROQ_TICKET_AI_VISION_MODEL`, defaulting
+to `meta-llama/llama-4-scout-17b-16e-instruct`, with the same Groq key. Provider failures are distinguished from
 missing knowledge in the coaching chat. Server data is never used as a system
 instruction, and the provider must explicitly return `supported: true`.
 
