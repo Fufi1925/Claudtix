@@ -596,7 +596,7 @@ export default function DashboardLayout({
             <ThemeToggle embedded />
 
             {/* Profil Dropdown (unchanged) */}
-            <div className="relative" ref={profileRef}>
+            <div className="relative" ref={profileRef} data-cloudy-tour="account">
               <button
                 onClick={() => setIsProfilOpen(!isProfilOpen)}
                 className={cn(

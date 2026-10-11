@@ -1,0 +1,108 @@
+"use client";
+
+import { Loader2, RotateCcw } from "lucide-react";
+import { toast } from "sonner";
+import { useLanguage } from "@/lib/i18n/LanguageContext";
+import { useCloudy } from "./cloudy-provider";
+import { CloudyFace } from "./cloudy-face";
+import "./cloudy.css";
+
+export function CloudySettings() {
+  const { language } = useLanguage();
+  const { enabled, ready, saving, desktop, setEnabled, replayTour } =
+    useCloudy();
+  const en = language === "en";
+  const toggle = async () => {
+    try {
+      await setEnabled(!enabled);
+    } catch (err) {
+      toast.error(
+        err instanceof Error
+          ? err.message
+          : en
+            ? "Cloudy settings could not be saved."
+            : "Cloudys Einstellungen konnten nicht gespeichert werden.",
+      );
+    }
+  };
+  const replay = async () => {
+    try {
+      await replayTour();
+    } catch (err) {
+      toast.error(
+        err instanceof Error
+          ? err.message
+          : en
+            ? "The introduction could not be started."
+            : "Die Einführung konnte nicht gestartet werden.",
+      );
+    }
+  };
+  return (
+    <section
+      data-no-translate
+      aria-labelledby="cloudy-settings-title"
+      className="flex flex-col gap-5 border-t border-slate-800 bg-[var(--cloudtix-field)] p-5 sm:flex-row sm:items-center sm:p-6"
+    >
+      <div className="shrink-0 self-center">
+        <CloudyFace />
+      </div>
+      <div className="min-w-0 flex-1">
+        <h3
+          id="cloudy-settings-title"
+          className="text-sm font-semibold text-slate-200"
+        >
+          {en
+            ? "Cloudy, your little companion"
+            : "Cloudy, deine kleine Begleitwolke"}
+        </h3>
+        <p className="mt-1 max-w-lg text-xs leading-6 text-slate-500">
+          {en
+            ? "A friendly cloud that keeps you company on desktop. Your choice and completed introduction are saved with your account."
+            : "Eine freundliche Wolke, die dich auf dem PC begleitet. Deine Auswahl und die abgeschlossene Einführung werden mit deinem Konto gespeichert."}
+        </p>
+        <button
+          type="button"
+          disabled={!desktop || !ready || saving}
+          onClick={() => void replay()}
+          className="mt-3 inline-flex items-center gap-2 text-xs text-slate-300 hover:text-white disabled:cursor-not-allowed disabled:opacity-40"
+          title={
+            !desktop
+              ? en
+                ? "Available on desktop with a mouse"
+                : "Auf dem PC mit Maus verfügbar"
+              : undefined
+          }
+        >
+          <RotateCcw size={13} />
+          {en
+            ? "Replay the dashboard introduction"
+            : "Dashboard-Einführung erneut zeigen"}
+        </button>
+      </div>
+      <button
+        type="button"
+        role="switch"
+        aria-checked={enabled}
+        aria-label={
+          en ? "Show Cloudy on desktop" : "Cloudy auf dem PC anzeigen"
+        }
+        disabled={!ready || saving}
+        onClick={() => void toggle()}
+        className="inline-flex shrink-0 items-center justify-center gap-3 rounded-xl border border-slate-700 px-4 py-3 text-xs text-slate-300 disabled:opacity-40"
+      >
+        {saving ? (
+          <Loader2 size={14} className="animate-spin" />
+        ) : (
+          <span
+            aria-hidden="true"
+            className={`flex h-5 w-9 items-center rounded-full p-0.5 ${enabled ? "justify-end bg-slate-400" : "bg-slate-700"}`}
+          >
+            <i className="h-4 w-4 rounded-full bg-white" />
+          </span>
+        )}
+        {en ? "Show Cloudy" : "Cloudy anzeigen"}
+      </button>
+    </section>
+  );
+}

@@ -1,0 +1,79 @@
+"use client";
+
+/** An actual little cloud, drawn as vectors so the eyes can move independently. */
+export function CloudyFace({ happy = false }: { happy?: boolean }) {
+  return (
+    <svg
+      width="96"
+      height="72"
+      viewBox="0 0 120 90"
+      fill="none"
+      aria-hidden="true"
+      className="cloudy-face"
+    >
+      <path
+        className="cloudy-outline"
+        d="M29 77C15 77 6 68 6 57c0-10 7-19 18-21 2-13 12-22 25-22 11 0 20 6 25 15 3-2 7-3 11-3 12 0 22 10 22 22v1c6 2 10 7 10 13 0 9-8 15-19 15H29Z"
+        fill="#fff"
+        stroke="#dce6ef"
+        strokeWidth="1.6"
+      />
+      <path
+        d="M29 39c1-10 9-17 18-17"
+        stroke="#fff"
+        strokeWidth="4"
+        strokeLinecap="round"
+        opacity=".85"
+      />
+      <g className="cloudy-blink">
+        {happy ? (
+          <>
+            <path
+              d="M39 53q5-8 10 0M72 53q5-8 10 0"
+              stroke="#283449"
+              strokeWidth="3.2"
+              strokeLinecap="round"
+            />
+          </>
+        ) : (
+          <>
+            <ellipse cx="44" cy="51" rx="7" ry="8.5" fill="#edf3f9" />
+            <ellipse cx="77" cy="51" rx="7" ry="8.5" fill="#edf3f9" />
+            <g className="cloudy-pupils">
+              <ellipse cx="44" cy="52" rx="4.2" ry="6" fill="#283449" />
+              <ellipse cx="77" cy="52" rx="4.2" ry="6" fill="#283449" />
+              <circle cx="45.3" cy="49.8" r="1.4" fill="white" />
+              <circle cx="78.3" cy="49.8" r="1.4" fill="white" />
+            </g>
+          </>
+        )}
+      </g>
+      <ellipse
+        cx="32"
+        cy="62"
+        rx="7"
+        ry="3.2"
+        fill="#ffbecf"
+        opacity={happy ? ".85" : ".45"}
+      />
+      <ellipse
+        cx="89"
+        cy="62"
+        rx="7"
+        ry="3.2"
+        fill="#ffbecf"
+        opacity={happy ? ".85" : ".45"}
+      />
+      {happy ? (
+        <path d="M53 61q8 14 16 0Z" fill="#283449" />
+      ) : (
+        <path
+          d="M56 63q5 5 10 0"
+          stroke="#283449"
+          strokeWidth="2.5"
+          strokeLinecap="round"
+        />
+      )}
+    </svg>
+  );
+}

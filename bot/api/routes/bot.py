@@ -351,6 +351,21 @@ async def save_account_preferences(user_id: int, data: dict):
         raise HTTPException(status_code=400, detail=str(exc))
 
 
+@router.get("/account/{user_id}/companion", summary="Eigene Cloudy-Einstellungen")
+async def get_account_companion(user_id: int):
+    from utils import account_preferences
+    return account_preferences.get_companion(str(user_id))
+
+
+@router.patch("/account/{user_id}/companion", summary="Cloudy und Einführung speichern")
+async def save_account_companion(user_id: int, data: dict):
+    from utils import account_preferences
+    try:
+        return account_preferences.save_companion(str(user_id), data)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from None
+
+
 @router.post("/account/{user_id}/revoke", summary="Alle Dashboard-Sitzungen widerrufen")
 async def revoke_account_sessions(user_id: int):
     from utils import account_security

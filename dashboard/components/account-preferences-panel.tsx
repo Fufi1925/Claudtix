@@ -1,5 +1,6 @@
 "use client";
 
+import { CloudySettings } from "@/components/cloudy/cloudy-settings";
 import { WebsiteSelect } from "@/components/ui/website-select";
 
 import React from "react";
@@ -294,6 +295,7 @@ export function AccountPreferencesPanel({ userId }: { userId: string }) {
           </div>
         </div>
       )}
+      <CloudySettings />
       {error && (
         <p className="border-t border-slate-800 px-5 py-3 text-sm text-rose-300 sm:px-6">
           {error}

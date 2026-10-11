@@ -8,6 +8,7 @@ import time
 from typing import Any
 
 DB_PATH = "db/account_preferences.db"
+CLOUDY_INTRO_VERSION = 1
 
 DEFAULTS: dict[str, str] = {
     "language": "de",
@@ -43,6 +44,39 @@ def ensure() -> None:
             "number_format TEXT NOT NULL DEFAULT 'de-DE', date_format TEXT NOT NULL DEFAULT 'medium',"
             "start_page TEXT NOT NULL DEFAULT '/dashboard', updated_at INTEGER NOT NULL DEFAULT 0)"
         )
+        columns = {row[1] for row in conn.execute("PRAGMA table_info(account_preferences)")}
+        for key, definition in (
+            ("cloudy_enabled", "INTEGER NOT NULL DEFAULT 1"),
+            ("cloudy_intro_version", "INTEGER NOT NULL DEFAULT 0"),
+        ):
+            if key not in columns:
+                conn.execute(f"ALTER TABLE account_preferences ADD COLUMN {key} {definition}")
+
+
+def get_companion(user_id: str) -> dict[str, Any]:
+    ensure()
+    with _connect() as conn:
+        row = conn.execute("SELECT cloudy_enabled,cloudy_intro_version FROM account_preferences WHERE user_id=?", (str(user_id),)).fetchone()
+    return {"enabled": bool(row["cloudy_enabled"]) if row else True,
+            "intro_version": int(row["cloudy_intro_version"]) if row else 0}
+
+
+def save_companion(user_id: str, values: dict[str, Any]) -> dict[str, Any]:
+    """Update only companion columns; other account preferences stay intact."""
+    allowed = {"enabled", "complete_intro", "actor"}
+    if set(values) - allowed:
+        raise ValueError("Unbekannte Cloudy-Einstellung.")
+    for key in ("enabled", "complete_intro"):
+        if key in values and not isinstance(values[key], bool):
+            raise ValueError(f"{key} muss ein Wahrheitswert sein.")
+    ensure()
+    with _connect() as conn:
+        conn.execute("INSERT OR IGNORE INTO account_preferences(user_id) VALUES(?)", (str(user_id),))
+        if "enabled" in values:
+            conn.execute("UPDATE account_preferences SET cloudy_enabled=?,updated_at=? WHERE user_id=?", (int(values["enabled"]), int(time.time()), str(user_id)))
+        if values.get("complete_intro"):
+            conn.execute("UPDATE account_preferences SET cloudy_intro_version=MAX(cloudy_intro_version,?),updated_at=? WHERE user_id=?", (CLOUDY_INTRO_VERSION, int(time.time()), str(user_id)))
+    return get_companion(user_id)
 
 
 def get(user_id: str) -> dict[str, Any]:

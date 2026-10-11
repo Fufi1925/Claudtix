@@ -156,6 +156,8 @@ export const api = {
     request<any>(`/bot/account/${userId}/support`),
   getAccountPreferences: (userId: string) =>
     request<any>(`/bot/account/${userId}/preferences`),
+  getCloudy: (userId: string) => request<{ enabled: boolean; intro_version: number }>(`/bot/account/${userId}/companion`),
+  saveCloudy: (userId: string, data: { enabled?: boolean; complete_intro?: boolean }) => request<{ enabled: boolean; intro_version: number }>(`/bot/account/${userId}/companion`, { method: "PATCH", body: JSON.stringify(data) }),
   saveAccountPreferences: (userId: string, data: any) =>
     request<any>(`/bot/account/${userId}/preferences`, {
       method: "PATCH",

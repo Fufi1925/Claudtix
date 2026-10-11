@@ -272,6 +272,7 @@ export function AdminNavigation({
       )}
       <aside
         ref={panel}
+        data-cloudy-tour="navigation"
         id="cloudtix-admin-navigation"
         className={`cloudtix-admin-navigation ${mobileOpen ? "is-open" : ""}`}
         role={mobileOpen ? "dialog" : undefined}

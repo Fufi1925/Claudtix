@@ -1,0 +1,942 @@
+"use client";
+
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
+import { createPortal } from "react-dom";
+import { usePathname } from "next/navigation";
+import { ChevronLeft, ChevronRight, Heart, RotateCcw, X } from "lucide-react";
+import { useLanguage } from "@/lib/i18n/LanguageContext";
+import {
+  alongPath,
+  cloudBlocked,
+  CLOUDY_HEIGHT,
+  CLOUDY_WIDTH,
+  fallbackPoint,
+  flightPath,
+  measureWorld,
+  perchPoint,
+  safePoint,
+  visibleBox,
+  type Box,
+  type Perch,
+  type Point,
+} from "@/lib/cloudy";
+import { useCloudy } from "./cloudy-provider";
+import { CloudyFace } from "./cloudy-face";
+import "./cloudy.css";
+
+type TourStep = {
+  id: string;
+  title: [string, string];
+  text: [string, string];
+  target?: HTMLElement;
+};
+const WELCOME: TourStep = {
+  id: "welcome",
+  title: ["Hey, ich bin Cloudy!", "Hey, I'm Cloudy!"],
+  text: [
+    "Deine kleine Wolke bei CloudTIX. Ich begleite dich durch die Website, schaue deiner Maus hinterher und freue mich, wenn du mich streichelst. Darf ich dir kurz dein Dashboard zeigen?",
+    "Your little cloud at CloudTIX. I keep you company, follow your mouse with my eyes and love a little pat. Let me show you around your dashboard!",
+  ],
+};
+const DONE: TourStep = {
+  id: "done",
+  title: ["Jetzt bist du dran!", "You're ready to go!"],
+  text: [
+    "Ich suche mir gleich wieder einen gemütlichen Platz. Klick mich an, wenn du mich streicheln möchtest. Diese Einführung kannst du über meine Sprechblase oder in deinen Kontoeinstellungen erneut starten.",
+    "I'll find a cosy place to sit. Click me whenever you'd like to give me a pat. You can replay this introduction from my speech bubble or your account settings.",
+  ],
+};
+function tourSteps(): TourStep[] {
+  const definitions: {
+    id: string;
+    selector: string;
+    title: [string, string];
+    text: [string, string];
+  }[] = [
+    {
+      id: "servers",
+      selector:
+        '[data-cloudy-tour="servers"], #cloudtix-workspace-navigation a[href="/dashboard/guilds"], main a[href="/dashboard/guilds"]',
+      title: ["Deine Server", "Your servers"],
+      text: [
+        "Hier findest du die Server, die du verwalten darfst. Wähle einen Server aus, um seine Tickets, Module und Einstellungen zu öffnen.",
+        "Find the servers you can manage here. Choose one to open its tickets, modules and settings.",
+      ],
+    },
+    {
+      id: "navigation",
+      selector:
+        '[data-cloudy-tour="navigation"], #cloudtix-workspace-navigation, #cloudtix-admin-navigation',
+      title: ["Alles hat seinen Platz", "Everything has its place"],
+      text: [
+        "Mit der Seitenleiste wechselst du zwischen den verfügbaren Bereichen. Im Server-Workspace findest du deine Module und kannst nach einem Bereich suchen.",
+        "Use the sidebar to move between the areas available to you. Your server workspace contains your modules and a search for finding an area.",
+      ],
+    },
+    {
+      id: "premium",
+      selector:
+        '#cloudtix-workspace-navigation a[href$="/premium"], [data-cloudy-tour="premium"]',
+      title: ["Dein Premium-Zugang", "Your Premium access"],
+      text: [
+        "Hier siehst du deine Mitgliedschaft und verwaltest deine Serverplätze. Freigeschaltete Premium-Funktionen findest du danach in den passenden Serverbereichen.",
+        "View your membership and manage your server slots here. Unlocked Premium features live in the corresponding server areas.",
+      ],
+    },
+    {
+      id: "account",
+      selector: '[data-cloudy-tour="account"]',
+      title: ["Dein Konto & deine Sprache", "Your account & language"],
+      text: [
+        "Über dein Profil öffnest du dein Konto. Dort kannst du Sprache, Darstellung und andere persönliche Einstellungen ändern – und mich bei Bedarf ausblenden.",
+        "Open your account through your profile. You can change your language, appearance and personal settings there, and hide me if you need to.",
+      ],
+    },
+  ];
+  return [
+    WELCOME,
+    ...definitions.flatMap((definition) => {
+      const target = Array.from(
+        document.querySelectorAll<HTMLElement>(definition.selector),
+      ).find((element) => visibleBox(element));
+      return target ? [{ ...definition, target }] : [];
+    }),
+    DONE,
+  ];
+}
+function clampBox(rect: DOMRect): Box {
+  return {
+    left: Math.max(8, rect.left - 6),
+    top: Math.max(8, rect.top - 6),
+    right: Math.min(innerWidth - 8, rect.right + 6),
+    bottom: Math.min(innerHeight - 8, rect.bottom + 6),
+  };
+}
+
+export default function CloudyScene() {
+  const cloudy = useCloudy();
+  const { userId, introVersion, tourPending, beginTour, finishTour } = cloudy;
+  const { language } = useLanguage();
+  const pathname = usePathname();
+  const en = language === "en";
+  const pet = useRef<HTMLButtonElement>(null);
+  const pupils = useRef<SVGElement | null>(null);
+  const position = useRef<Point>({ x: 24, y: 110 });
+  const landing = useRef<Perch | null>(null);
+  const movingRef = useRef(false);
+  const cancelFlight = useRef<(() => void) | null>(null);
+  const pointer = useRef<Point | null>(null);
+  const introduced = useRef(cloudy.introVersion > 0);
+  const world = useRef<ReturnType<typeof measureWorld>>({
+    perches: [],
+    obstacles: [],
+  });
+  const [point, setPoint] = useState(position.current);
+  const [present, setPresent] = useState(false);
+  const presentRef = useRef(false);
+  const finishing = useRef(false);
+  const [leaving, setLeaving] = useState(false);
+  const [perched, setPerched] = useState(false);
+  const [moving, setMoving] = useState(false);
+  const [paused, setPaused] = useState(false);
+  const [reduced, setReduced] = useState(false);
+  const [held, setHeld] = useState(false);
+  const [bubble, setBubble] = useState<"hello" | "love" | null>(null);
+  const [happy, setHappy] = useState(false);
+  const [burst, setBurst] = useState(0);
+  const [steps, setSteps] = useState<TourStep[]>([WELCOME, DONE]);
+  const [step, setStep] = useState(0);
+  const [highlight, setHighlight] = useState<Box | null>(null);
+  const [speech, setSpeech] = useState({
+    x: 150,
+    y: 100,
+    side: "right",
+    tail: 40,
+  });
+  const speechRef = useRef<HTMLDivElement>(null);
+  const nextButton = useRef<HTMLButtonElement>(null);
+  const tourPanel = useRef<HTMLDivElement>(null);
+  const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const happyTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const activeStep = steps[step] || WELCOME;
+  const tour = cloudy.tourActive;
+  const languageIndex = en ? 1 : 0;
+  const updateEyes = useCallback(() => {
+    const target = pointer.current;
+    const svg = pet.current?.querySelector<SVGElement>(".cloudy-pupils");
+    pupils.current = svg || null;
+    if (!svg) return;
+    const center = {
+      x: position.current.x + CLOUDY_WIDTH / 2,
+      y: position.current.y + CLOUDY_HEIGHT / 2,
+    };
+    const dx = target ? target.x - center.x : 0,
+      dy = target ? target.y - center.y : 0;
+    const distance = Math.hypot(dx, dy);
+    const amount = Math.min(1, distance / 180);
+    svg.style.transform = `translate(${distance ? (dx / distance) * 3.1 * amount : 0}px, ${distance ? (dy / distance) * 2.7 * amount : 0}px)`;
+  }, []);
+  const paint = useCallback(
+    (value: Point) => {
+      position.current = value;
+      if (pet.current)
+        pet.current.style.transform = `translate3d(${value.x}px, ${value.y}px, 0)`;
+      updateEyes();
+    },
+    [updateEyes],
+  );
+  const travel = useCallback(
+    (route: Point[], maximumDuration = 2200) => {
+      cancelFlight.current?.();
+      landing.current = null;
+      setPerched(false);
+      if (reduced) {
+        const end = route[route.length - 1];
+        paint(end);
+        setPoint(end);
+        setPresent(true);
+        presentRef.current = true;
+        return Promise.resolve(true);
+      }
+      movingRef.current = true;
+      setMoving(true);
+      setPresent(true);
+      presentRef.current = true;
+      const distance = route
+        .slice(1)
+        .reduce(
+          (sum, target, i) =>
+            sum + Math.hypot(target.x - route[i].x, target.y - route[i].y),
+          0,
+        );
+      const duration = Math.max(700, Math.min(maximumDuration, distance * 2.5));
+      return new Promise<boolean>((resolve) => {
+        let frame = 0,
+          started: number | null = null;
+        const cancel = () => {
+          cancelAnimationFrame(frame);
+          movingRef.current = false;
+          setMoving(false);
+          setPoint(position.current);
+          cancelFlight.current = null;
+          resolve(false);
+        };
+        cancelFlight.current = cancel;
+        const tick = (time: number) => {
+          if (started === null) started = time;
+          const t = Math.min(1, (time - started) / duration);
+          const ease =
+            t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+          paint(alongPath(route, ease));
+          if (t < 1) frame = requestAnimationFrame(tick);
+          else {
+            movingRef.current = false;
+            setMoving(false);
+            setPoint(position.current);
+            cancelFlight.current = null;
+            resolve(true);
+          }
+        };
+        frame = requestAnimationFrame(tick);
+      });
+    },
+    [paint, reduced],
+  );
+  const settle = useCallback(
+    (perch: Perch | null, value: Point) => {
+      cancelFlight.current?.();
+      landing.current = perch;
+      paint(value);
+      setPoint(value);
+      setPerched(Boolean(perch));
+      setPresent(true);
+      presentRef.current = true;
+    },
+    [paint],
+  );
+
+  useEffect(() => {
+    updateEyes();
+  }, [happy, updateEyes]);
+  useEffect(() => {
+    introduced.current = false;
+    setBubble(null);
+    setHappy(false);
+    setBurst(0);
+  }, [userId]);
+  useEffect(() => {
+    if (introVersion > 0) introduced.current = true;
+  }, [introVersion, userId]);
+  useEffect(() => {
+    const media = matchMedia("(prefers-reduced-motion: reduce)");
+    const sync = () => setReduced(media.matches);
+    sync();
+    media.addEventListener("change", sync);
+    return () => media.removeEventListener("change", sync);
+  }, []);
+  useEffect(() => {
+    let frame = 0;
+    const move = (event: PointerEvent) => {
+      if (event.pointerType === "touch") return;
+      pointer.current = { x: event.clientX, y: event.clientY };
+      if (!frame)
+        frame = requestAnimationFrame(() => {
+          frame = 0;
+          updateEyes();
+        });
+    };
+    const leave = () => {
+      pointer.current = null;
+      updateEyes();
+    };
+    window.addEventListener("pointermove", move, { passive: true });
+    window.addEventListener("blur", leave);
+    document.documentElement.addEventListener("pointerleave", leave);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("blur", leave);
+      document.documentElement.removeEventListener("pointerleave", leave);
+    };
+  }, [updateEyes]);
+  useEffect(() => {
+    const sync = () => setPaused(document.hidden || cloudBlocked());
+    const observer = new MutationObserver((mutations) => {
+      if (
+        mutations.some(
+          (mutation) =>
+            !(mutation.target instanceof Element) ||
+            !mutation.target.closest("[data-cloudy-layer]"),
+        )
+      )
+        sync();
+    });
+    observer.observe(document.body, {
+      subtree: true,
+      childList: true,
+      attributes: true,
+      attributeFilter: ["open", "aria-modal", "data-cloudy-blocking"],
+    });
+    document.addEventListener("visibilitychange", sync);
+    sync();
+    return () => {
+      observer.disconnect();
+      document.removeEventListener("visibilitychange", sync);
+    };
+  }, []);
+
+  // Measure after layout changes, never on every animation frame or pointer event.
+  useEffect(() => {
+    if (tour || paused) {
+      cancelFlight.current?.();
+      return;
+    }
+    let frame = 0,
+      timer: ReturnType<typeof setTimeout> | null = null;
+    let watched: HTMLElement | null = null;
+    const measure = () => {
+      frame = 0;
+      if (movingRef.current) cancelFlight.current?.();
+      world.current = measureWorld();
+      const current = landing.current && perchPoint(landing.current);
+      const anchor = landing.current?.element || null;
+      if (anchor !== watched) {
+        if (watched) resize.unobserve(watched);
+        watched = anchor;
+        if (watched) resize.observe(watched);
+      }
+      if (current && safePoint(current, world.current.obstacles)) {
+        settle(landing.current, current);
+        return;
+      }
+      if (
+        current ||
+        !presentRef.current ||
+        !safePoint(position.current, world.current.obstacles)
+      ) {
+        const next = world.current.perches[0];
+        const fallback = next?.point || fallbackPoint(world.current.obstacles);
+        if (fallback) settle(next || null, fallback);
+        else {
+          setPresent(false);
+          presentRef.current = false;
+          cancelFlight.current?.();
+          landing.current = null;
+        }
+      }
+    };
+    const schedule = () => {
+      if (!frame) frame = requestAnimationFrame(measure);
+    };
+    const observer = new MutationObserver((mutations) => {
+      if (
+        !mutations.some(
+          (mutation) =>
+            !(mutation.target instanceof Element) ||
+            !mutation.target.closest("[data-cloudy-layer]"),
+        )
+      )
+        return;
+      if (timer) clearTimeout(timer);
+      timer = setTimeout(schedule, 180);
+    });
+    observer.observe(document.body, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ["class", "hidden", "open"],
+    });
+    window.addEventListener("scroll", schedule, {
+      passive: true,
+      capture: true,
+    });
+    window.addEventListener("resize", schedule, { passive: true });
+    const resize = new ResizeObserver(schedule);
+    resize.observe(document.body);
+    const layout = document.querySelector("main");
+    if (layout) resize.observe(layout);
+    schedule();
+    return () => {
+      observer.disconnect();
+      resize.disconnect();
+      cancelAnimationFrame(frame);
+      if (timer) clearTimeout(timer);
+      window.removeEventListener("scroll", schedule, true);
+      window.removeEventListener("resize", schedule);
+      cancelFlight.current?.();
+    };
+  }, [pathname, tour, paused, settle]);
+  useEffect(() => {
+    if (tour || paused || reduced || held || bubble || !present) return;
+    let timer: ReturnType<typeof setTimeout>;
+    let active = true;
+    const visit = async () => {
+      if (!active) return;
+      world.current = measureWorld();
+      const choices = world.current.perches
+        .filter(
+          (perch) =>
+            perch.element !== landing.current?.element ||
+            perch.side !== landing.current?.side,
+        )
+        .sort(() => Math.random() - 0.5);
+      for (const perch of choices.slice(0, 12)) {
+        if (
+          pointer.current &&
+          Math.hypot(
+            perch.point.x - pointer.current.x,
+            perch.point.y - pointer.current.y,
+          ) < 150
+        )
+          continue;
+        const route = flightPath(
+          position.current,
+          perch.point,
+          world.current.obstacles,
+        );
+        if (route) {
+          const arrived = await travel(route);
+          if (active && arrived) {
+            landing.current = perch;
+            setPerched(true);
+          }
+          break;
+        }
+      }
+      if (active) timer = setTimeout(visit, 9000 + Math.random() * 6000);
+    };
+    timer = setTimeout(visit, 6000 + Math.random() * 5000);
+    return () => {
+      active = false;
+      clearTimeout(timer);
+      cancelFlight.current?.();
+    };
+  }, [tour, paused, reduced, held, bubble, present, travel]);
+
+  useEffect(() => {
+    if (!tourPending || tour) return;
+    let quietSince = performance.now();
+    const timer = setInterval(() => {
+      const editing = document.activeElement?.matches(
+        'input, textarea, select, [contenteditable="true"]',
+      );
+      const dashboardReady = document.querySelector(
+        "#cloudtix-workspace-navigation, #cloudtix-admin-navigation",
+      );
+      if (document.hidden || cloudBlocked() || editing || !dashboardReady) {
+        quietSince = performance.now();
+        return;
+      }
+      if (performance.now() - quietSince >= 1000) {
+        setSteps(tourSteps());
+        setStep(0);
+        setBubble(null);
+        beginTour();
+      }
+    }, 250);
+    return () => clearInterval(timer);
+  }, [tourPending, tour, beginTour]);
+
+  useEffect(() => {
+    if (!tour || paused || leaving) return;
+    const update = () => {
+      const rect = activeStep.target && visibleBox(activeStep.target);
+      const bounds = rect ? clampBox(rect) : null;
+      setHighlight(bounds);
+      let destination = {
+        x: innerWidth / 2 - CLOUDY_WIDTH / 2,
+        y: Math.max(100, innerHeight / 2 - 155),
+      };
+      if (bounds) {
+        // In a guided tour, sit above the highlighted box whenever it fits;
+        // otherwise float alongside it, never inside it.
+        const above = bounds.top - CLOUDY_HEIGHT - 16;
+        if (above >= 24)
+          destination = {
+            x: Math.max(
+              20,
+              Math.min(innerWidth - CLOUDY_WIDTH - 20, bounds.left + 18),
+            ),
+            y: above,
+          };
+        else if (bounds.right + CLOUDY_WIDTH + 24 < innerWidth)
+          destination = {
+            x: bounds.right + 18,
+            y: Math.max(
+              28,
+              Math.min(innerHeight - CLOUDY_HEIGHT - 28, bounds.top + 30),
+            ),
+          };
+        else
+          destination = {
+            x: Math.max(20, bounds.left - CLOUDY_WIDTH - 18),
+            y: Math.max(
+              28,
+              Math.min(innerHeight - CLOUDY_HEIGHT - 28, bounds.top + 30),
+            ),
+          };
+      }
+      void travel([position.current, destination]);
+    };
+    update();
+    const resize = () => {
+      cancelFlight.current?.();
+      update();
+    };
+    window.addEventListener("resize", resize);
+    return () => {
+      window.removeEventListener("resize", resize);
+      cancelFlight.current?.();
+    };
+  }, [tour, paused, activeStep, travel, leaving]);
+  useEffect(() => {
+    if (!tour) {
+      finishing.current = false;
+      setLeaving(false);
+    }
+  }, [tour]);
+  useEffect(() => {
+    if (!tour) {
+      setHighlight(null);
+      return;
+    }
+    const previousFocus = document.activeElement as HTMLElement | null;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const focusTimer = setTimeout(() => nextButton.current?.focus(), 100);
+    const keys = (event: KeyboardEvent) => {
+      if (cloudBlocked()) return;
+      if (event.key === "Escape") {
+        event.preventDefault();
+        finishTour();
+        return;
+      }
+      if (event.key !== "Tab") return;
+      const buttons = Array.from(
+        tourPanel.current?.querySelectorAll<HTMLButtonElement>(
+          "button:not(:disabled)",
+        ) || [],
+      );
+      const first = buttons[0],
+        last = buttons[buttons.length - 1];
+      if (!first) {
+        event.preventDefault();
+      } else if (!tourPanel.current?.contains(document.activeElement)) {
+        event.preventDefault();
+        (event.shiftKey ? last : first)?.focus();
+      } else if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last?.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first?.focus();
+      }
+    };
+    document.addEventListener("keydown", keys);
+    return () => {
+      clearTimeout(focusTimer);
+      document.body.style.overflow = previousOverflow;
+      document.removeEventListener("keydown", keys);
+      if (previousFocus?.isConnected)
+        previousFocus.focus({ preventScroll: true });
+    };
+  }, [tour, finishTour]);
+  useLayoutEffect(() => {
+    if ((!bubble && !tour) || !speechRef.current) return;
+    const rect = speechRef.current.getBoundingClientRect();
+    if (tour && !highlight) {
+      setSpeech({
+        x: Math.max(
+          20,
+          Math.min(
+            innerWidth - rect.width - 20,
+            innerWidth / 2 - rect.width / 2,
+          ),
+        ),
+        y: Math.max(
+          20,
+          Math.min(
+            innerHeight - rect.height - 24,
+            point.y + CLOUDY_HEIGHT + 16,
+          ),
+        ),
+        side: "top",
+        tail: rect.width / 2,
+      });
+    } else {
+      const right = point.x + CLOUDY_WIDTH + 16 + rect.width <= innerWidth - 20;
+      const x = right ? point.x + CLOUDY_WIDTH + 16 : point.x - rect.width - 16;
+      const y = Math.max(
+        20,
+        Math.min(innerHeight - rect.height - 20, point.y - 8),
+      );
+      setSpeech({
+        x: Math.max(20, Math.min(innerWidth - rect.width - 20, x)),
+        y,
+        side: right ? "right" : "left",
+        tail: Math.max(20, Math.min(rect.height - 20, point.y + 34 - y)),
+      });
+    }
+  }, [bubble, tour, point, language, step, highlight]);
+  useEffect(() => {
+    if (!bubble) return;
+    const close = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setBubble(null);
+    };
+    document.addEventListener("keydown", close);
+    return () => document.removeEventListener("keydown", close);
+  }, [bubble]);
+  useEffect(
+    () => () => {
+      finishing.current = false;
+      if (closeTimer.current) clearTimeout(closeTimer.current);
+      if (happyTimer.current) clearTimeout(happyTimer.current);
+      cancelFlight.current?.();
+    },
+    [],
+  );
+
+  const pat = () => {
+    if (tour || moving) return;
+    if (closeTimer.current) clearTimeout(closeTimer.current);
+    if (!introduced.current) {
+      introduced.current = true;
+      setBubble("hello");
+    } else {
+      setHappy(true);
+      setBubble("love");
+      setBurst((value) => value + 1);
+      if (happyTimer.current) clearTimeout(happyTimer.current);
+      happyTimer.current = setTimeout(() => setHappy(false), 1800);
+    }
+    closeTimer.current = setTimeout(() => setBubble(null), 7000);
+  };
+  const finish = async () => {
+    if (finishing.current) return;
+    finishing.current = true;
+    setLeaving(true);
+    setHighlight(null);
+    // Keep the background blurred for the return flight. Starting on the next
+    // frame lets the tour-step effect release its previous animation first.
+    await new Promise<void>((resolve) =>
+      requestAnimationFrame(() => resolve()),
+    );
+    if (!finishing.current) return;
+    const nextWorld = measureWorld();
+    const destination = nextWorld.perches[0];
+    const target = destination?.point || fallbackPoint(nextWorld.obstacles);
+    if (target) {
+      const arrived = await travel([position.current, target], 900);
+      if (arrived) settle(destination || null, target);
+    }
+    if (!finishing.current) return;
+    introduced.current = true;
+    setHappy(true);
+    setBurst((value) => value + 1);
+    finishTour();
+    happyTimer.current = setTimeout(() => setHappy(false), 1800);
+  };
+  const next = () => {
+    if (step === steps.length - 1) void finish();
+    else {
+      setStep((value) => value + 1);
+      nextButton.current?.focus();
+    }
+  };
+  const scrimStyle = (
+    left: number,
+    top: number,
+    width: number,
+    height: number,
+  ) => ({ left, top, width: Math.max(0, width), height: Math.max(0, height) });
+  return createPortal(
+    <div
+      data-cloudy-layer
+      data-no-translate
+      className={`cloudy-layer ${tour ? "is-touring" : ""} ${paused ? "is-paused" : ""} ${reduced ? "is-reduced" : ""}`}
+    >
+      {tour && (
+        <div className="cloudy-tour-backdrop" aria-hidden="true">
+          {highlight ? (
+            <>
+              <div
+                className="cloudy-scrim"
+                style={scrimStyle(0, 0, innerWidth, highlight.top)}
+              />
+              <div
+                className="cloudy-scrim"
+                style={scrimStyle(
+                  0,
+                  highlight.bottom,
+                  innerWidth,
+                  innerHeight - highlight.bottom,
+                )}
+              />
+              <div
+                className="cloudy-scrim"
+                style={scrimStyle(
+                  0,
+                  highlight.top,
+                  highlight.left,
+                  highlight.bottom - highlight.top,
+                )}
+              />
+              <div
+                className="cloudy-scrim"
+                style={scrimStyle(
+                  highlight.right,
+                  highlight.top,
+                  innerWidth - highlight.right,
+                  highlight.bottom - highlight.top,
+                )}
+              />
+              <div
+                className="cloudy-spotlight"
+                style={scrimStyle(
+                  highlight.left,
+                  highlight.top,
+                  highlight.right - highlight.left,
+                  highlight.bottom - highlight.top,
+                )}
+              />
+            </>
+          ) : (
+            <div className="cloudy-scrim cloudy-scrim-full" />
+          )}
+        </div>
+      )}
+      <button
+        ref={pet}
+        type="button"
+        className={`cloudy-pet ${present || tour ? "is-present" : ""} ${moving ? "is-flying" : ""} ${perched && !tour ? "is-perched" : ""} ${happy ? "is-happy" : ""}`}
+        style={{ transform: `translate3d(${point.x}px, ${point.y}px, 0)` }}
+        tabIndex={tour || !present || paused ? -1 : 0}
+        aria-hidden={(!present && !tour) || undefined}
+        aria-label={
+          en
+            ? introduced.current
+              ? "Pet Cloudy"
+              : "Meet Cloudy"
+            : introduced.current
+              ? "Cloudy streicheln"
+              : "Cloudy kennenlernen"
+        }
+        title={en ? "Your little cloud companion" : "Deine kleine Begleitwolke"}
+        onClick={pat}
+        onPointerEnter={() => setHeld(true)}
+        onPointerLeave={() => setHeld(document.activeElement === pet.current)}
+        onFocus={() => setHeld(true)}
+        onBlur={() => setHeld(Boolean(pet.current?.matches(":hover")))}
+      >
+        <span className="cloudy-perch-shadow" />
+        <span className="cloudy-float theme-filter-reset">
+          <span key={happy ? burst : "idle"} className="cloudy-body">
+            <CloudyFace happy={happy} />
+          </span>
+          {burst > 0 && happy && (
+            <span className="cloudy-hearts" key={burst}>
+              {[0, 1, 2, 3, 4].map((i) => (
+                <Heart
+                  key={i}
+                  className="cloudy-heart"
+                  style={{ "--heart-index": i } as React.CSSProperties}
+                  size={13 + (i % 3) * 3}
+                  fill="currentColor"
+                />
+              ))}
+            </span>
+          )}
+        </span>
+      </button>
+      {(bubble || tour) && (
+        <div
+          ref={speechRef}
+          className={`cloudy-speech ${tour ? "is-tour" : ""}`}
+          data-side={speech.side}
+          style={
+            {
+              left: speech.x,
+              top: speech.y,
+              "--cloudy-tail": `${speech.tail}px`,
+            } as React.CSSProperties
+          }
+        >
+          {tour ? (
+            <div
+              ref={tourPanel}
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="cloudy-tour-title"
+              aria-describedby="cloudy-tour-description"
+            >
+              <div className="cloudy-speech-heading">
+                <span className="cloudy-eyebrow">
+                  CLOUDY · {en ? "YOUR LITTLE GUIDE" : "DEIN KLEINER BEGLEITER"}
+                </span>
+                <button
+                  className="cloudy-close"
+                  aria-label={
+                    en ? "Skip introduction" : "Einführung überspringen"
+                  }
+                  onClick={finish}
+                  disabled={leaving}
+                >
+                  <X size={16} />
+                </button>
+              </div>
+              <h2 id="cloudy-tour-title">{activeStep.title[languageIndex]}</h2>
+              <p id="cloudy-tour-description">
+                {activeStep.text[languageIndex]}
+              </p>
+              <div
+                className="cloudy-tour-progress"
+                aria-label={
+                  en
+                    ? `Step ${step + 1} of ${steps.length}`
+                    : `Schritt ${step + 1} von ${steps.length}`
+                }
+              >
+                {steps.map((item, index) => (
+                  <i
+                    key={item.id}
+                    className={index <= step ? "is-complete" : ""}
+                  />
+                ))}
+                <span>
+                  {step + 1}/{steps.length}
+                </span>
+              </div>
+              <div className="cloudy-tour-actions">
+                {step > 0 ? (
+                  <button
+                    className="cloudy-secondary"
+                    onClick={() => setStep((value) => value - 1)}
+                    disabled={leaving}
+                  >
+                    <ChevronLeft size={14} />
+                    {en ? "Back" : "Zurück"}
+                  </button>
+                ) : (
+                  <button
+                    className="cloudy-secondary"
+                    onClick={finish}
+                    disabled={leaving}
+                  >
+                    {en ? "Not now" : "Nicht jetzt"}
+                  </button>
+                )}
+                <button
+                  ref={nextButton}
+                  className="cloudy-primary"
+                  onClick={next}
+                  disabled={leaving}
+                >
+                  {step === steps.length - 1
+                    ? en
+                      ? "Let's go!"
+                      : "Los geht’s!"
+                    : en
+                      ? "Next"
+                      : "Weiter"}
+                  <ChevronRight size={14} />
+                </button>
+              </div>
+            </div>
+          ) : (
+            <div
+              onPointerEnter={() => {
+                setHeld(true);
+                if (closeTimer.current) clearTimeout(closeTimer.current);
+              }}
+              onPointerLeave={() => {
+                setHeld(false);
+                closeTimer.current = setTimeout(() => setBubble(null), 4000);
+              }}
+            >
+              <div className="cloudy-speech-heading">
+                <span className="cloudy-eyebrow">CLOUDY</span>
+                <button
+                  className="cloudy-close"
+                  aria-label={
+                    en ? "Close speech bubble" : "Sprechblase schließen"
+                  }
+                  onClick={() => setBubble(null)}
+                >
+                  <X size={14} />
+                </button>
+              </div>
+              <p aria-live="polite">
+                {bubble === "hello"
+                  ? en
+                    ? "Hi! I'm Cloudy, your little friend at CloudTIX. I love cosy places and a little pat. Click me again!"
+                    : "Hey! Ich bin Cloudy, dein kleiner Freund bei CloudTIX. Ich mag gemütliche Plätze und Streicheleinheiten. Klick mich nochmal an!"
+                  : en
+                    ? "Aww, thank you! That makes my little cloud heart happy."
+                    : "Ohh, danke! Da freut sich mein kleines Wolkenherz."}
+              </p>
+              {cloudy.userId && (
+                <button
+                  className="cloudy-replay"
+                  onClick={() => {
+                    setBubble(null);
+                    void cloudy.replayTour();
+                  }}
+                >
+                  <RotateCcw size={12} />
+                  {en ? "Show me the dashboard" : "Zeig mir das Dashboard"}
+                </button>
+              )}
+            </div>
+          )}
+        </div>
+      )}
+    </div>,
+    document.body,
+  );
+}

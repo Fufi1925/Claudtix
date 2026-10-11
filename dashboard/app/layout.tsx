@@ -22,6 +22,7 @@ import "./globals.css";
 
 import { Toaster } from "@/components/ui/sonner";
 import { AuthProvider } from "@/components/auth-provider";
+import { CloudyProvider } from "@/components/cloudy/cloudy-provider";
 import { GlobalPopups } from "@/components/global-popups";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { PublicFooter } from "@/components/public-footer";
@@ -106,19 +107,21 @@ export default async function RootLayout({
       <body className="font-sans antialiased text-slate-200">
         <AuthProvider>
           <LanguageProvider initialLanguage={language}>
-            <PublicWebsiteSurface>
-              {children}
-              <PublicFooter supportInvite={SUPPORT_INVITE} email={footerEmail} />
-            </PublicWebsiteSurface>
-            <Toaster />
-            {/* Globale Hinweise bleiben während der wichtigen
-                Login-Erfolgsanzeige geschlossen. Erst nach der Weiterleitung
-                ins Dashboard dürfen Cookie-, Premium- und Supportdialoge
-                erscheinen. Innerhalb des AuthProviders, weil sie die Sitzung
-                des angemeldeten Discord-Kontos benötigen. */}
-            <GlobalPopups />
-            <ThemeToggle />
-            <BugReportButton supportInvite={SUPPORT_INVITE} />
+            <CloudyProvider>
+              <PublicWebsiteSurface>
+                {children}
+                <PublicFooter supportInvite={SUPPORT_INVITE} email={footerEmail} />
+              </PublicWebsiteSurface>
+              <Toaster />
+              {/* Globale Hinweise bleiben während der wichtigen
+                  Login-Erfolgsanzeige geschlossen. Erst nach der Weiterleitung
+                  ins Dashboard dürfen Cookie-, Premium- und Supportdialoge
+                  erscheinen. Innerhalb des AuthProviders, weil sie die Sitzung
+                  des angemeldeten Discord-Kontos benötigen. */}
+              <GlobalPopups />
+              <ThemeToggle />
+              <BugReportButton supportInvite={SUPPORT_INVITE} />
+            </CloudyProvider>
           </LanguageProvider>
         </AuthProvider>
       </body>
