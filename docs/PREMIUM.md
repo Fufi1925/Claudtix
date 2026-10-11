@@ -110,6 +110,27 @@ lässt, wer wann was hatte.
 
 ---
 
+## Premium-Link in Discord
+
+Wenn eine Person den öffentlichen `/premium`-Link in einem Kanal oder einer
+DM mit CloudTIX teilt, sendet der Hauptbot eine Karte mit Logo rechts oben,
+Premium-Banner, Trennlinie und drei Link-Buttons: Dashboard öffnen, zu Discord
+hinzufügen und Support-Server. Die Bot-Einladung verwendet die ID des laufenden
+Bots; Dashboard und Support folgen den gemeinsamen URL-Einstellungen.
+
+Serverzahl, Mitgliederzahl (Summe der Server-Mitgliedschaften) und gespeicherte
+Befehlsnutzungen werden beim Senden ausgelesen. Bestehende Karten werden nicht
+laufend aktualisiert. Bei nicht verfügbaren Befehlsstatistiken erscheint `—`.
+DMs folgen der gespeicherten Sprachwahl; Server-Karten sind auf Deutsch.
+
+Der Bot benötigt Sichtbarkeit, Senderechte und „Links einbetten“. Mit „Nachrichten
+verwalten“ blendet er die gewöhnliche Vorschau eines alleinstehenden Premium-Links
+nach erfolgreicher Zustellung aus. Unterdrückte Links, Code, Spoiler und
+Bot-Nachrichten lösen keine Karte aus. Außerhalb erreichbarer Bot-Kanäle erscheint
+weiter die normale Website-Vorschau; die drei Buttons sind Discord-Komponenten.
+
+---
+
 ## Prüfen
 
 ```bash

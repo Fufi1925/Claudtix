@@ -26,13 +26,19 @@ gets it, everyone else loses it.
 
 from __future__ import annotations
 
+import asyncio
+import logging
 import os
+from collections import OrderedDict
 
 import discord
 from discord.ext import commands, tasks
 
 from utils import bot_settings
 from utils import premium_store as store
+from utils.premium_preview import build_premium_card, premium_link
+
+LOG = logging.getLogger(__name__)
 
 # The support server. Same variable the compose route uses, so the two
 # never drift apart.
@@ -42,10 +48,75 @@ HOME_GUILD_ID = int(os.getenv("HOME_GUILD_ID") or 1530378233579704370)
 class Premium(commands.Cog):
     def __init__(self, bot):
         self.bot = bot
+        self._previewed_messages: OrderedDict[int, None] = OrderedDict()
         self.sync_roles.start()
 
     def cog_unload(self):
         self.sync_roles.cancel()
+
+    @commands.Cog.listener()
+    async def on_message(self, message: discord.Message) -> None:
+        """Add the Premium card wherever CloudTIX can see a shared link."""
+        if (
+            message.author.bot
+            or message.webhook_id
+            or not self.bot.is_ready()
+            or message.id in self._previewed_messages
+            or message.flags.suppress_embeds
+        ):
+            return
+        link = premium_link(message.content)
+        if link is None:
+            return
+
+        permissions = None
+        if message.guild is not None:
+            member = message.guild.me
+            if member is None:
+                return
+            permissions = message.channel.permissions_for(member)
+            can_send = (
+                permissions.send_messages_in_threads
+                if isinstance(message.channel, discord.Thread)
+                else permissions.send_messages
+            )
+            if (
+                not permissions.view_channel
+                or not can_send
+                or not permissions.embed_links
+            ):
+                return
+
+        # Reserve before awaiting: duplicate gateway delivery must not post twice.
+        self._previewed_messages[message.id] = None
+        while len(self._previewed_messages) > 500:
+            self._previewed_messages.popitem(last=False)
+        try:
+            language = "de"
+            if message.guild is None:
+                from utils.dm_preferences import language as dm_language
+
+                language = await asyncio.to_thread(dm_language, message.author.id)
+            view = await build_premium_card(self.bot, language=language)
+            await message.channel.send(
+                view=view, allowed_mentions=discord.AllowedMentions.none()
+            )
+        except Exception:
+            self._previewed_messages.pop(message.id, None)
+            LOG.warning("Could not deliver Premium link card", exc_info=True)
+            return
+
+        # Suppress the native duplicate only for a standalone Premium link.
+        # Discord permits editing this flag on guild messages with Manage Messages.
+        if (
+            permissions
+            and permissions.manage_messages
+            and message.content.strip() == link
+        ):
+            try:
+                await message.edit(suppress=True)
+            except discord.HTTPException:
+                pass
 
     # ──────────────────────────────────────────────────────────────
     #  The premium role
