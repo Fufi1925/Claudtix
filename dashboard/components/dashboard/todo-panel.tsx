@@ -101,7 +101,13 @@ export function TodoPanel({ guildId }: { guildId: string }) {
         setEnabled(data.enabled !== false);
         setSettings(values);
         setSaved(JSON.stringify(values));
-        setChannels(channelData.filter((channel) => channel.type === "text"));
+        // The guild channel API serializes Discord channel types as numbers.
+        // Text (0) and announcement (5) channels both support task messages.
+        setChannels(
+          channelData.filter((channel) =>
+            ["0", "5", "text", "news"].includes(String(channel.type)),
+          ),
+        );
         setRoles(
           roleData.filter((role) => role.id !== guildId && !role.managed),
         );

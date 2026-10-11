@@ -1,6 +1,12 @@
 {
  "commits": [
   {
+   "commit": "519e3c1880f56badbe9dd5ec5295d3c092af056d",
+   "at": "1791758789",
+   "subject": "Serverkarten begrenzen und Serverübersicht auf die Übersichtskarten kürzen",
+   "body": "Die Karten in der Serverauswahl sind auf eine Rasterbreite von 1200 Pixeln\nbegrenzt. Mit der bestehenden Mindestbreite von 250 Pixeln und den Abständen\nstehen auch auf sehr breiten Bildschirmen maximal vier Server pro Reihe.\nWeitere Server umbrechen in die nächste Reihe. Auf schmalen Bildschirmen\npasst sich das Raster weiterhin automatisch an. Verbundene Server und Server\nohne Bot behalten ihre getrennten Gruppen, Suche und vorhandenen Aktionen.\n\nDie Serverübersicht zeigt ausschließlich die gewünschten oberen Bereiche:\nBegrüßung und Übersicht/Konfiguration, die vier Serverkennzahlen, Aktivität im\nVerlauf und nach Typ, Modulstatus, meistgenutzte Befehle sowie die kompakte\nTarif-/Serverinformation. Die darunter stehenden nächsten Einrichtungsschritte,\nzusätzlichen Verlaufsdiagramme und die lange Liste Deine Module wurden entfernt.\nDie nicht mehr verwendeten Modul-Karten, Beschreibungen, Prioritäten, Such- und\nAufklappzustände wurden aus dieser Seite entfernt. Die eigentlichen Module\nund ihre Konfiguration bleiben über die vorhandene Navigation erreichbar.\n\nModule verwalten verweist nicht mehr auf eine entfernte Liste. Der Knopf\nöffnet auf Handys die vorhandene Seitenleiste, klappt am PC eine eingeklappte\nSeitenleiste aus und fokussiert die vorhandene Bereichssuche. Eine bereits\ngeöffnete Navigation wird nicht wieder geschlossen. Die vorhandene mobile\nFokusführung und Schließen-Funktion bleiben erhalten.\n\nDie Dokumentation für Serverauswahl und To-do beschreibt das begrenzte Raster,\ndie verkürzte Übersicht und den neuen Einstieg in die Modulnavigation.\nVor dem Commit wurde das vollständige Tester-Archiv aktualisiert. Alle zuvor\nvorhandenen Einträge und Beschreibungstexte wurden exakt erhalten.\n\nTatsächlich durchgeführt: Produktionsbuild des Dashboards einschließlich\nTypeScript und ESLint erfolgreich; Git-Diff-Prüfung auf Whitespace-Fehler und\nVergleich aller historischen Archiveinträge erfolgreich. Keine Tests oder\nBrowserprüfung ausgeführt. Die tatsächliche Darstellung auf der live Website\nund die Navigation auf einem echten Handy wurden nicht als geprüft behauptet."
+  },
+  {
    "commit": "c9f22f8b932ac3164ac854146eae0d71189d37c5",
    "at": "1791758177",
    "subject": "Serverauswahl und Serverübersicht erneuern, To-do-Modul ergänzen",
