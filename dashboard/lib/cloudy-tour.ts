@@ -1,4 +1,4 @@
-import { visibleBox } from "@/lib/cloudy";
+import { cloudyDimensions, cloudyViewport, visibleBox } from "@/lib/cloudy";
 
 export type CloudyTourStep = {
   id: string;
@@ -52,10 +52,11 @@ function isVisibleTarget(element: HTMLElement): boolean {
     return false;
   const rect = visibleBox(element);
   if (!rect) return false;
-  let left = Math.max(0, rect.left);
-  let top = Math.max(0, rect.top);
-  let right = Math.min(innerWidth, rect.right);
-  let bottom = Math.min(innerHeight, rect.bottom);
+  const viewport = cloudyViewport();
+  let left = Math.max(viewport.left, rect.left);
+  let top = Math.max(viewport.top, rect.top);
+  let right = Math.min(viewport.right, rect.right);
+  let bottom = Math.min(viewport.bottom, rect.bottom);
   for (
     let ancestor: HTMLElement | null = element.parentElement;
     ancestor;
@@ -252,6 +253,7 @@ export function buildCloudyTour(): CloudyTourStep[] {
   if (typeof document === "undefined")
     return [CLOUDY_TOUR_WELCOME, CLOUDY_HANDLING, CLOUDY_TOUR_DONE];
   const steps: CloudyTourStep[] = [];
+  const compact = cloudyDimensions().compact;
   const used = new Set<HTMLElement>();
   const add = (step?: CloudyTourStep) => {
     if (!step?.target || used.has(step.target)) return;
@@ -266,6 +268,8 @@ export function buildCloudyTour(): CloudyTourStep[] {
   const navigation =
     search ||
     findTarget([
+      'button[aria-label="Navigation öffnen"]',
+      'button[aria-label="Admin-Navigation öffnen"]',
       '#cloudtix-workspace-navigation a[aria-current="page"]',
       '#cloudtix-admin-navigation button[aria-current="page"]',
       ".cloudtix-workspace-brand",
@@ -278,15 +282,21 @@ export function buildCloudyTour(): CloudyTourStep[] {
       title: search
         ? ["Deinen Bereich schnell finden", "Find your area quickly"]
         : ["Deine Navigation", "Your navigation"],
-      text: search
-        ? [
-            "Die Suche filtert deine verfügbaren Dashboard-Bereiche. Gib einen Namen ein, um schneller zum passenden Bereich zu kommen. Deine Favoriten bleiben in der Seitenleiste griffbereit.",
-            "Search filters your available dashboard areas. Type a name to find the area you need more quickly. Your favourites stay close by in the sidebar.",
-          ]
-        : [
-            "Über die Seitenleiste wechselst du zwischen den Bereichen, die für deinen Zugriff angezeigt werden. Wenn sie eingeklappt ist, kannst du sie unten wieder erweitern.",
-            "The sidebar lets you move between the areas available with your access. If it's collapsed, you can expand it again at the bottom.",
-          ],
+      text:
+        compact && navigation.matches('button[aria-label$="Navigation öffnen"]')
+          ? [
+              "Mit diesem Menüknopf öffnest du die Navigation. Dort findest du die Bereiche, die für deinen Zugriff verfügbar sind. Tippe auf einen Bereich, um dorthin zu wechseln; das Menü lässt sich anschließend wieder schließen.",
+              "This menu button opens your navigation. It contains the areas available with your access. Tap an area to visit it; you can then close the menu again.",
+            ]
+          : search
+            ? [
+                "Die Suche filtert deine verfügbaren Dashboard-Bereiche. Gib einen Namen ein, um schneller zum passenden Bereich zu kommen. Deine Favoriten bleiben in der Seitenleiste griffbereit.",
+                "Search filters your available dashboard areas. Type a name to find the area you need more quickly. Your favourites stay close by in the sidebar.",
+              ]
+            : [
+                "Über die Seitenleiste wechselst du zwischen den Bereichen, die für deinen Zugriff angezeigt werden. Wenn sie eingeklappt ist, kannst du sie unten wieder erweitern.",
+                "The sidebar lets you move between the areas available with your access. If it's collapsed, you can expand it again at the bottom.",
+              ],
     });
   const path = window.location.pathname;
   const isGuild = /^\/dashboard\/guild\//.test(path);
@@ -348,7 +358,15 @@ export function buildCloudyTour(): CloudyTourStep[] {
   return [
     CLOUDY_TOUR_WELCOME,
     ...steps.slice(0, 7),
-    CLOUDY_HANDLING,
+    compact
+      ? {
+          ...CLOUDY_HANDLING,
+          text: [
+            "Meine Augen folgen deinem Finger, wenn du die Seite berührst. Tippe mich an, um mich kennenzulernen oder mit Herzen zu streicheln. Zweimal tippen zeigt einen Trick. In meiner Sprechblase findest du auch einen Knopf für den Rückwärtssalto. Unter Konto → Einstellungen → Cloudy kannst du mich ausblenden.",
+            "My eyes follow your finger when you touch the page. Tap me to say hello or give me a pat with hearts. Double-tap for a trick. My speech bubble also has a backflip button. You can hide me under Account → Preferences → Cloudy.",
+          ],
+        }
+      : CLOUDY_HANDLING,
     CLOUDY_TOUR_DONE,
   ];
 }

@@ -7,7 +7,7 @@ import { useCloudy } from "./cloudy-provider";
 
 export function CloudySettings() {
   const { language } = useLanguage();
-  const { enabled, ready, saving, desktop, setEnabled, replayTour } =
+  const { enabled, ready, saving, available, setEnabled, replayTour } =
     useCloudy();
   const en = language === "en";
   const toggle = async () => {
@@ -56,19 +56,19 @@ export function CloudySettings() {
         </h3>
         <p className="mt-1 max-w-lg text-xs leading-6 text-slate-500">
           {en
-            ? "A friendly cloud that keeps you company on desktop. Your choice and completed introduction are saved with your account."
-            : "Eine freundliche Wolke, die dich auf dem PC begleitet. Deine Auswahl und die abgeschlossene Einführung werden mit deinem Konto gespeichert."}
+            ? "A friendly cloud that keeps you company on your phone, tablet and desktop. Your choice and completed introduction are saved with your account."
+            : "Eine freundliche Wolke, die dich auf dem Handy, Tablet und PC begleitet. Deine Auswahl und die abgeschlossene Einführung werden mit deinem Konto gespeichert."}
         </p>
         <button
           type="button"
-          disabled={!desktop || !ready || saving}
+          disabled={!available || !ready || saving}
           onClick={() => void replay()}
           className="mt-3 inline-flex items-center gap-2 text-xs text-slate-300 hover:text-white disabled:cursor-not-allowed disabled:opacity-40"
           title={
-            !desktop
+            !available
               ? en
-                ? "Available on desktop with a mouse"
-                : "Auf dem PC mit Maus verfügbar"
+                ? "Make the window wider to show Cloudy"
+                : "Vergrößere das Fenster, um Cloudy anzuzeigen"
               : undefined
           }
         >
@@ -83,7 +83,9 @@ export function CloudySettings() {
         role="switch"
         aria-checked={enabled}
         aria-label={
-          en ? "Show Cloudy on desktop" : "Cloudy auf dem PC anzeigen"
+          en
+            ? "Show Cloudy on this website"
+            : "Cloudy auf dieser Website anzeigen"
         }
         disabled={!ready || saving}
         onClick={() => void toggle()}

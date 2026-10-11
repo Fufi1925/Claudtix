@@ -14,8 +14,8 @@ import { useLanguage } from "@/lib/i18n/LanguageContext";
 import {
   alongPath,
   cloudBlocked,
-  CLOUDY_HEIGHT,
-  CLOUDY_WIDTH,
+  cloudyDimensions,
+  cloudyViewport,
   fallbackPoint,
   flightPath,
   flightSafePoint,
@@ -95,6 +95,12 @@ export default function CloudyScene() {
 function CloudyActor({ portalHost }: { portalHost: HTMLElement }) {
   const cloudy = useCloudy();
   const { userId, introVersion, tourPending, beginTour, finishTour } = cloudy;
+  const { compact } = cloudy;
+  const {
+    width: CLOUDY_WIDTH,
+    height: CLOUDY_HEIGHT,
+    scale,
+  } = cloudyDimensions();
   const { language } = useLanguage();
   const pathname = usePathname();
   const en = language === "en";
@@ -106,6 +112,12 @@ function CloudyActor({ portalHost }: { portalHost: HTMLElement }) {
   const cancelFlight = useRef<(() => void) | null>(null);
   const flightOrigin = useRef<Point | null>(null);
   const pointer = useRef<Point | null>(null);
+  const touchGesture = useRef<{ id: number; x: number; y: number } | null>(
+    null,
+  );
+  const lastTouchTap = useRef(-Infinity);
+  const touchHandledAt = useRef(-Infinity);
+  const lastTouchInput = useRef(-Infinity);
   const introduced = useRef(cloudy.introVersion > 0);
   const world = useRef<ReturnType<typeof measureWorld>>({
     perches: [],
@@ -245,46 +257,98 @@ function CloudyActor({ portalHost }: { portalHost: HTMLElement }) {
       `translate(${distance ? (dx / distance) * 4.2 * amount : 0} ${distance ? (dy / distance) * 3 * amount : 0})`,
     );
   }, []);
-  const positionSpeech = useCallback((value: Point) => {
-    const element = speechRef.current;
-    if (!element) return;
-    const { width, height } = speechSize.current;
-    const centered =
-      speechContext.current.tour && !speechContext.current.highlight;
-    const right = value.x + CLOUDY_WIDTH + width + 16 <= innerWidth - 20;
-    const next = centered
-      ? {
-          x: Math.max(
-            20,
-            Math.min(innerWidth - width - 20, innerWidth / 2 - width / 2),
+  const positionSpeech = useCallback(
+    (value: Point) => {
+      const element = speechRef.current;
+      if (!element) return;
+      const { width, height } = speechSize.current;
+      if (compact) {
+        const viewport = cloudyViewport();
+        element.style.maxWidth = `${Math.max(120, viewport.width - 24)}px`;
+        element.style.setProperty(
+          "--cloudy-viewport-height",
+          `${viewport.height}px`,
+        );
+        const x = Math.max(
+          viewport.left + 12,
+          Math.min(
+            viewport.right - width - 12,
+            value.x + CLOUDY_WIDTH / 2 - width / 2,
           ),
+        );
+        const above = value.y - height - 12 >= viewport.top + 12;
+        const y = speechContext.current.tour
+          ? viewport.bottom - height - 16
+          : above
+            ? value.y - height - 12
+            : value.y + CLOUDY_HEIGHT + 12;
+        const next = {
+          x: speechContext.current.tour
+            ? viewport.left + (viewport.width - width) / 2
+            : x,
           y: Math.max(
-            20,
-            Math.min(innerHeight - height - 24, value.y + CLOUDY_HEIGHT + 16),
+            viewport.top + 12,
+            Math.min(viewport.bottom - height - 12, y),
           ),
-          side: "top",
-          tail: width / 2,
-        }
-      : {
-          x: Math.max(
-            20,
+          side: speechContext.current.tour || !above ? "top" : "bottom",
+          tail: Math.max(
+            18,
             Math.min(
-              innerWidth - width - 20,
-              right ? value.x + CLOUDY_WIDTH + 16 : value.x - width - 16,
+              width - 28,
+              value.x +
+                CLOUDY_WIDTH / 2 -
+                (speechContext.current.tour
+                  ? viewport.left + (viewport.width - width) / 2
+                  : x),
             ),
           ),
-          y: Math.max(20, Math.min(innerHeight - height - 20, value.y - 8)),
-          side: right ? "right" : "left",
-          tail: 40,
         };
-    if (!centered)
-      next.tail = Math.max(20, Math.min(height - 20, value.y + 34 - next.y));
-    speech.current = next;
-    element.style.left = `${next.x}px`;
-    element.style.top = `${next.y}px`;
-    element.style.setProperty("--cloudy-tail", `${next.tail}px`);
-    element.dataset.side = next.side;
-  }, []);
+        speech.current = next;
+        element.style.left = `${next.x}px`;
+        element.style.top = `${next.y}px`;
+        element.style.setProperty("--cloudy-tail", `${next.tail}px`);
+        element.dataset.side = next.side;
+        return;
+      }
+      element.style.removeProperty("max-width");
+      const centered =
+        speechContext.current.tour && !speechContext.current.highlight;
+      const right = value.x + CLOUDY_WIDTH + width + 16 <= innerWidth - 20;
+      const next = centered
+        ? {
+            x: Math.max(
+              20,
+              Math.min(innerWidth - width - 20, innerWidth / 2 - width / 2),
+            ),
+            y: Math.max(
+              20,
+              Math.min(innerHeight - height - 24, value.y + CLOUDY_HEIGHT + 16),
+            ),
+            side: "top",
+            tail: width / 2,
+          }
+        : {
+            x: Math.max(
+              20,
+              Math.min(
+                innerWidth - width - 20,
+                right ? value.x + CLOUDY_WIDTH + 16 : value.x - width - 16,
+              ),
+            ),
+            y: Math.max(20, Math.min(innerHeight - height - 20, value.y - 8)),
+            side: right ? "right" : "left",
+            tail: 40,
+          };
+      if (!centered)
+        next.tail = Math.max(20, Math.min(height - 20, value.y + 34 - next.y));
+      speech.current = next;
+      element.style.left = `${next.x}px`;
+      element.style.top = `${next.y}px`;
+      element.style.setProperty("--cloudy-tail", `${next.tail}px`);
+      element.dataset.side = next.side;
+    },
+    [compact, CLOUDY_WIDTH, CLOUDY_HEIGHT],
+  );
   const paint = useCallback(
     (value: Point) => {
       position.current = value;
@@ -618,8 +682,16 @@ function CloudyActor({ portalHost }: { portalHost: HTMLElement }) {
   }, []);
   useEffect(() => {
     let frame = 0;
+    let touchTimer: ReturnType<typeof setTimeout> | null = null;
     const move = (event: MouseEvent | PointerEvent) => {
-      if ("pointerType" in event && event.pointerType === "touch") return;
+      if ("pointerType" in event && event.pointerType === "touch")
+        lastTouchInput.current = performance.now();
+      else if (
+        !("pointerType" in event) &&
+        performance.now() - lastTouchInput.current < 2000
+      )
+        return;
+      if (touchTimer) clearTimeout(touchTimer);
       pointer.current = { x: event.clientX, y: event.clientY };
       if (!frame)
         frame = requestAnimationFrame(() => {
@@ -631,6 +703,11 @@ function CloudyActor({ portalHost }: { portalHost: HTMLElement }) {
       pointer.current = null;
       updateEyes();
     };
+    const lift = (event: PointerEvent) => {
+      if (event.pointerType !== "touch") return;
+      if (touchTimer) clearTimeout(touchTimer);
+      touchTimer = setTimeout(leave, 1800);
+    };
     window.addEventListener("pointermove", move, {
       passive: true,
       capture: true,
@@ -639,18 +716,47 @@ function CloudyActor({ portalHost }: { portalHost: HTMLElement }) {
       passive: true,
       capture: true,
     });
+    window.addEventListener("pointerdown", move, {
+      passive: true,
+      capture: true,
+    });
+    window.addEventListener("pointerup", lift, {
+      passive: true,
+      capture: true,
+    });
+    window.addEventListener("pointercancel", lift, {
+      passive: true,
+      capture: true,
+    });
     window.addEventListener("blur", leave);
     document.documentElement.addEventListener("pointerleave", leave);
     return () => {
       cancelAnimationFrame(frame);
+      if (touchTimer) clearTimeout(touchTimer);
       window.removeEventListener("pointermove", move, true);
       window.removeEventListener("mousemove", move, true);
+      window.removeEventListener("pointerdown", move, true);
+      window.removeEventListener("pointerup", lift, true);
+      window.removeEventListener("pointercancel", lift, true);
       window.removeEventListener("blur", leave);
       document.documentElement.removeEventListener("pointerleave", leave);
     };
   }, [updateEyes]);
   useEffect(() => {
-    const sync = () => setPaused(document.hidden || cloudBlocked());
+    const sync = () => {
+      const keyboard =
+        compact &&
+        Boolean(
+          document.activeElement?.matches(
+            'input, textarea, [contenteditable]:not([contenteditable="false"])',
+          ),
+        ) &&
+        Boolean(
+          window.visualViewport &&
+            window.visualViewport.height < innerHeight - 100,
+        );
+      setPaused(document.hidden || cloudBlocked() || keyboard);
+    };
     const observer = new MutationObserver((mutations) => {
       if (
         mutations.some(
@@ -668,12 +774,18 @@ function CloudyActor({ portalHost }: { portalHost: HTMLElement }) {
       attributeFilter: ["open", "aria-modal", "data-cloudy-blocking"],
     });
     document.addEventListener("visibilitychange", sync);
+    document.addEventListener("focusin", sync);
+    document.addEventListener("focusout", sync);
+    window.visualViewport?.addEventListener("resize", sync);
     sync();
     return () => {
       observer.disconnect();
       document.removeEventListener("visibilitychange", sync);
+      document.removeEventListener("focusin", sync);
+      document.removeEventListener("focusout", sync);
+      window.visualViewport?.removeEventListener("resize", sync);
     };
-  }, []);
+  }, [compact]);
 
   // Measure after layout changes, never on every animation frame or pointer event.
   useEffect(() => {
@@ -809,6 +921,8 @@ function CloudyActor({ portalHost }: { portalHost: HTMLElement }) {
       capture: true,
     });
     window.addEventListener("resize", schedule, { passive: true });
+    window.visualViewport?.addEventListener("resize", schedule);
+    window.visualViewport?.addEventListener("scroll", scheduleScroll);
     const resize = new ResizeObserver(schedule);
     resize.observe(document.body);
     const layout = document.querySelector("main");
@@ -823,6 +937,8 @@ function CloudyActor({ portalHost }: { portalHost: HTMLElement }) {
       if (scrollTimer) clearTimeout(scrollTimer);
       window.removeEventListener("scroll", scheduleScroll, true);
       window.removeEventListener("resize", schedule);
+      window.visualViewport?.removeEventListener("resize", schedule);
+      window.visualViewport?.removeEventListener("scroll", scheduleScroll);
       if (ownedFlight && cancelFlight.current === ownedFlight) ownedFlight();
     };
   }, [navigationKey, tour, paused, settle, travel]);
@@ -904,7 +1020,7 @@ function CloudyActor({ portalHost }: { portalHost: HTMLElement }) {
           Math.hypot(
             destination.point.x + CLOUDY_WIDTH / 2 - pointer.current.x,
             destination.point.y + CLOUDY_HEIGHT / 2 - pointer.current.y,
-          ) < 70
+          ) < (compact ? 48 : 70)
         )
           continue;
         const route = flightPath(
@@ -955,7 +1071,19 @@ function CloudyActor({ portalHost }: { portalHost: HTMLElement }) {
       )
         ownedFlight();
     };
-  }, [tour, paused, reduced, held, present, travel, settle, navigationKey]);
+  }, [
+    tour,
+    paused,
+    reduced,
+    held,
+    present,
+    travel,
+    settle,
+    navigationKey,
+    compact,
+    CLOUDY_WIDTH,
+    CLOUDY_HEIGHT,
+  ]);
 
   // A cancelled flight or new text must never leave Cloudy covering a label.
   useEffect(() => {
@@ -1337,6 +1465,27 @@ function CloudyActor({ portalHost }: { portalHost: HTMLElement }) {
             ),
           };
       }
+      if (compact) {
+        const viewport = cloudyViewport();
+        const panelHeight =
+          speechRef.current?.getBoundingClientRect().height ||
+          Math.min(360, viewport.height * 0.5);
+        destination = {
+          x: Math.max(
+            viewport.left + 18,
+            Math.min(
+              viewport.right - CLOUDY_WIDTH - 18,
+              bounds
+                ? bounds.left + 8
+                : viewport.left + viewport.width / 2 - CLOUDY_WIDTH / 2,
+            ),
+          ),
+          y: Math.max(
+            viewport.top + 24,
+            viewport.bottom - panelHeight - CLOUDY_HEIGHT - 36,
+          ),
+        };
+      }
       void travel([position.current, destination]);
     };
     update();
@@ -1345,11 +1494,24 @@ function CloudyActor({ portalHost }: { portalHost: HTMLElement }) {
       update();
     };
     window.addEventListener("resize", resize);
+    window.visualViewport?.addEventListener("resize", resize);
+    window.visualViewport?.addEventListener("scroll", resize);
     return () => {
       window.removeEventListener("resize", resize);
+      window.visualViewport?.removeEventListener("resize", resize);
+      window.visualViewport?.removeEventListener("scroll", resize);
       cancelFlight.current?.();
     };
-  }, [tour, paused, activeStep, travel, leaving]);
+  }, [
+    tour,
+    paused,
+    activeStep,
+    travel,
+    leaving,
+    compact,
+    CLOUDY_WIDTH,
+    CLOUDY_HEIGHT,
+  ]);
   useEffect(() => {
     if (!tour) {
       finishing.current = false;
@@ -1429,9 +1591,13 @@ function CloudyActor({ portalHost }: { portalHost: HTMLElement }) {
     const resize = new ResizeObserver(measureSpeech);
     resize.observe(element);
     window.addEventListener("resize", measureSpeech);
+    window.visualViewport?.addEventListener("resize", measureSpeech);
+    window.visualViewport?.addEventListener("scroll", measureSpeech);
     return () => {
       resize.disconnect();
       window.removeEventListener("resize", measureSpeech);
+      window.visualViewport?.removeEventListener("resize", measureSpeech);
+      window.visualViewport?.removeEventListener("scroll", measureSpeech);
     };
   }, [bubble, tour, language, step, highlight, positionSpeech]);
   useEffect(() => {
@@ -1516,7 +1682,7 @@ function CloudyActor({ portalHost }: { portalHost: HTMLElement }) {
     <div
       data-cloudy-layer
       data-no-translate
-      className={`cloudy-layer ${tour ? "is-touring" : ""} ${paused ? "is-paused" : ""} ${reduced ? "is-reduced" : ""}`}
+      className={`cloudy-layer ${compact ? "is-compact" : ""} ${tour ? "is-touring" : ""} ${paused ? "is-paused" : ""} ${reduced ? "is-reduced" : ""}`}
     >
       {tour && (
         <div className="cloudy-tour-backdrop" aria-hidden="true">
@@ -1572,7 +1738,15 @@ function CloudyActor({ portalHost }: { portalHost: HTMLElement }) {
         ref={pet}
         type="button"
         className={`cloudy-pet ${present || tour ? "is-present" : ""} ${moving ? "is-flying" : ""} ${perched && !tour ? "is-perched" : ""} ${happy ? "is-happy" : ""} ${arriving && !tour ? "is-arriving" : ""} ${action === "idle" ? "" : `is-${action === "backflip" ? "backflipping" : action === "orbit" ? "orbiting" : action}`}`}
-        style={{ left: point.x, top: point.y }}
+        style={
+          {
+            left: point.x,
+            top: point.y,
+            width: CLOUDY_WIDTH,
+            height: CLOUDY_HEIGHT,
+            "--cloudy-scale": scale,
+          } as React.CSSProperties
+        }
         tabIndex={tour || !present || paused ? -1 : 0}
         aria-hidden={(!present && !tour) || undefined}
         aria-label={
@@ -1585,15 +1759,67 @@ function CloudyActor({ portalHost }: { portalHost: HTMLElement }) {
               : "Cloudy kennenlernen"
         }
         title={
-          en
-            ? "Cloudy · click to pet, double-click for a trick, K for a backflip"
-            : "Cloudy · Klick zum Streicheln, Doppelklick für einen Trick, K für einen Rückwärtssalto"
+          compact
+            ? en
+              ? "Cloudy · tap to pet, double-tap for a trick"
+              : "Cloudy · tippen zum Streicheln, doppelt tippen für einen Trick"
+            : en
+              ? "Cloudy · click to pet, double-click for a trick, K for a backflip"
+              : "Cloudy · Klick zum Streicheln, Doppelklick für einen Trick, K für einen Rückwärtssalto"
         }
         onClick={(event) => {
+          if (performance.now() - touchHandledAt.current < 700) return;
           if (event.detail < 2) pat();
         }}
         onDoubleClick={() => {
+          if (performance.now() - touchHandledAt.current < 700) return;
           void runTrick(true);
+        }}
+        onPointerDown={(event) => {
+          if (event.pointerType !== "touch" || touchGesture.current) return;
+          touchGesture.current = {
+            id: event.pointerId,
+            x: event.clientX,
+            y: event.clientY,
+          };
+          event.currentTarget.setPointerCapture(event.pointerId);
+          setHeld(true);
+        }}
+        onPointerUp={(event) => {
+          const gesture = touchGesture.current;
+          if (
+            event.pointerType !== "touch" ||
+            !gesture ||
+            gesture.id !== event.pointerId
+          )
+            return;
+          touchGesture.current = null;
+          if (event.currentTarget.hasPointerCapture(event.pointerId))
+            event.currentTarget.releasePointerCapture(event.pointerId);
+          setHeld(false);
+          const now = performance.now();
+          touchHandledAt.current = now;
+          if (
+            Math.hypot(event.clientX - gesture.x, event.clientY - gesture.y) >
+            12
+          ) {
+            lastTouchTap.current = -Infinity;
+            return;
+          }
+          if (now - lastTouchTap.current < 330) {
+            lastTouchTap.current = -Infinity;
+            void runTrick(true);
+          } else {
+            lastTouchTap.current = now;
+            pat();
+          }
+        }}
+        onPointerCancel={(event) => {
+          if (touchGesture.current?.id !== event.pointerId) return;
+          touchGesture.current = null;
+          touchHandledAt.current = performance.now();
+          lastTouchTap.current = -Infinity;
+          setHeld(false);
         }}
         onKeyDown={(event) => {
           if (
@@ -1604,8 +1830,11 @@ function CloudyActor({ portalHost }: { portalHost: HTMLElement }) {
             void runTrick(true);
           }
         }}
-        onPointerEnter={holdBriefly}
-        onPointerLeave={() => {
+        onPointerEnter={(event) => {
+          if (event.pointerType !== "touch") holdBriefly();
+        }}
+        onPointerLeave={(event) => {
+          if (event.pointerType === "touch") return;
           if (hoverTimer.current) clearTimeout(hoverTimer.current);
           setHeld(Boolean(pet.current?.matches(":focus-visible")));
         }}
@@ -1616,35 +1845,37 @@ function CloudyActor({ portalHost }: { portalHost: HTMLElement }) {
           }
         }}
         onBlur={() => {
-          if (pet.current?.matches(":hover")) holdBriefly();
+          if (!compact && pet.current?.matches(":hover")) holdBriefly();
           else setHeld(false);
         }}
       >
         <span className="cloudy-perch-shadow" />
-        <span className="cloudy-float theme-filter-reset">
-          <span className="cloudy-body">
-            <CloudyFace happy={happy} action={action} />
-          </span>
-          {heartsActive && (
-            <span className="cloudy-hearts" key={burst} aria-hidden="true">
-              {[0, 1, 2, 3, 4].map((i) => (
-                <Heart
-                  key={i}
-                  className="cloudy-heart"
-                  style={{ "--heart-index": i } as React.CSSProperties}
-                  size={13 + (i % 3) * 3}
-                  fill="currentColor"
-                />
-              ))}
-              {[0, 1, 2, 3, 4, 5].map((i) => (
-                <span
-                  key={`sparkle-${i}`}
-                  className="cloudy-sparkle"
-                  style={{ "--sparkle-index": i } as React.CSSProperties}
-                />
-              ))}
+        <span className="cloudy-size">
+          <span className="cloudy-float theme-filter-reset">
+            <span className="cloudy-body">
+              <CloudyFace happy={happy} action={action} />
             </span>
-          )}
+            {heartsActive && (
+              <span className="cloudy-hearts" key={burst} aria-hidden="true">
+                {[0, 1, 2, 3, 4].map((i) => (
+                  <Heart
+                    key={i}
+                    className="cloudy-heart"
+                    style={{ "--heart-index": i } as React.CSSProperties}
+                    size={13 + (i % 3) * 3}
+                    fill="currentColor"
+                  />
+                ))}
+                {[0, 1, 2, 3, 4, 5].map((i) => (
+                  <span
+                    key={`sparkle-${i}`}
+                    className="cloudy-sparkle"
+                    style={{ "--sparkle-index": i } as React.CSSProperties}
+                  />
+                ))}
+              </span>
+            )}
+          </span>
         </span>
       </button>
       {(bubble || tour) && (
@@ -1668,79 +1899,88 @@ function CloudyActor({ portalHost }: { portalHost: HTMLElement }) {
               aria-labelledby="cloudy-tour-title"
               aria-describedby="cloudy-tour-description"
             >
-              <div className="cloudy-speech-heading">
-                <span className="cloudy-eyebrow">
-                  CLOUDY · {en ? "YOUR LITTLE GUIDE" : "DEIN KLEINER BEGLEITER"}
-                </span>
-                <button
-                  className="cloudy-close"
-                  aria-label={
-                    en ? "Skip introduction" : "Einführung überspringen"
-                  }
-                  onClick={finish}
-                  disabled={leaving}
-                >
-                  <X size={16} />
-                </button>
-              </div>
-              <span className="cloudy-tour-step-label">
-                {en ? "QUICK TOUR" : "DEIN DASHBOARD"} · {step + 1} /{" "}
-                {steps.length}
-              </span>
-              <h2 id="cloudy-tour-title">{activeStep.title[languageIndex]}</h2>
-              <p id="cloudy-tour-description">
-                {activeStep.text[languageIndex]}
-              </p>
-              {activeStep.id === "welcome" && (
-                <ul className="cloudy-tour-feature-list">
-                  <li>
-                    {en
-                      ? "Find your server and its modules"
-                      : "Deinen Server und seine Module finden"}
-                  </li>
-                  <li>
-                    {en
-                      ? "Discover settings, protection and support"
-                      : "Einstellungen, Schutz und Support entdecken"}
-                  </li>
-                  <li>
-                    {en
-                      ? "Meet your little cloud companion"
-                      : "Deine kleine Begleitwolke kennenlernen"}
-                  </li>
-                </ul>
-              )}
-              <div
-                className="cloudy-tour-progress"
-                aria-label={
-                  en
-                    ? `Step ${step + 1} of ${steps.length}`
-                    : `Schritt ${step + 1} von ${steps.length}`
-                }
-              >
-                {steps.map((item, index) => (
+              <div className="cloudy-tour-content">
+                <div className="cloudy-speech-heading">
+                  <span className="cloudy-eyebrow">
+                    CLOUDY ·{" "}
+                    {en ? "YOUR LITTLE GUIDE" : "DEIN KLEINER BEGLEITER"}
+                  </span>
                   <button
-                    type="button"
-                    key={item.id}
-                    className={index <= step ? "is-complete" : ""}
-                    aria-label={`${en ? "Go to step" : "Zu Schritt"} ${index + 1}: ${item.title[languageIndex]}`}
-                    aria-current={index === step ? "step" : undefined}
+                    className="cloudy-close"
+                    aria-label={
+                      en ? "Skip introduction" : "Einführung überspringen"
+                    }
+                    onClick={finish}
                     disabled={leaving}
-                    onClick={() => {
-                      setStep(index);
-                      nextButton.current?.focus();
-                    }}
-                  />
-                ))}
-                <span>
-                  {step + 1}/{steps.length}
+                  >
+                    <X size={16} />
+                  </button>
+                </div>
+                <span className="cloudy-tour-step-label">
+                  {en ? "QUICK TOUR" : "DEIN DASHBOARD"} · {step + 1} /{" "}
+                  {steps.length}
                 </span>
+                <h2 id="cloudy-tour-title">
+                  {activeStep.title[languageIndex]}
+                </h2>
+                <p id="cloudy-tour-description">
+                  {activeStep.text[languageIndex]}
+                </p>
+                {activeStep.id === "welcome" && (
+                  <ul className="cloudy-tour-feature-list">
+                    <li>
+                      {en
+                        ? "Find your server and its modules"
+                        : "Deinen Server und seine Module finden"}
+                    </li>
+                    <li>
+                      {en
+                        ? "Discover settings, protection and support"
+                        : "Einstellungen, Schutz und Support entdecken"}
+                    </li>
+                    <li>
+                      {en
+                        ? "Meet your little cloud companion"
+                        : "Deine kleine Begleitwolke kennenlernen"}
+                    </li>
+                  </ul>
+                )}
+                <div
+                  className="cloudy-tour-progress"
+                  aria-label={
+                    en
+                      ? `Step ${step + 1} of ${steps.length}`
+                      : `Schritt ${step + 1} von ${steps.length}`
+                  }
+                >
+                  {steps.map((item, index) => (
+                    <button
+                      type="button"
+                      key={item.id}
+                      className={index <= step ? "is-complete" : ""}
+                      aria-label={`${en ? "Go to step" : "Zu Schritt"} ${index + 1}: ${item.title[languageIndex]}`}
+                      aria-current={index === step ? "step" : undefined}
+                      disabled={leaving}
+                      onClick={() => {
+                        setStep(index);
+                        nextButton.current?.focus();
+                      }}
+                    />
+                  ))}
+                  <span>
+                    {step + 1}/{steps.length}
+                  </span>
+                </div>
+                <p className="cloudy-tour-hint">
+                  {compact
+                    ? en
+                      ? "Tap Next, Back or a step dot. You can replay this tour from Cloudy's bubble."
+                      : "Tippe auf Weiter, Zurück oder einen Schrittpunkt. Über Cloudys Sprechblase kannst du die Einführung erneut öffnen."
+                    : en
+                      ? "Use ← / → to move through the tour. Escape closes it. You can replay it from Cloudy's bubble."
+                      : "Mit ← / → wechselst du die Schritte. Escape beendet die Einführung. Über Cloudys Sprechblase kannst du sie erneut öffnen."}
+                </p>
               </div>
-              <p className="cloudy-tour-hint">
-                {en
-                  ? "Use ← / → to move through the tour. Escape closes it. You can replay it from Cloudy's bubble."
-                  : "Mit ← / → wechselst du die Schritte. Escape beendet die Einführung. Über Cloudys Sprechblase kannst du sie erneut öffnen."}
-              </p>
               <div className="cloudy-tour-actions">
                 {step > 0 ? (
                   <button
@@ -1779,11 +2019,13 @@ function CloudyActor({ portalHost }: { portalHost: HTMLElement }) {
             </div>
           ) : (
             <div
-              onPointerEnter={() => {
+              onPointerEnter={(event) => {
+                if (event.pointerType === "touch") return;
                 setHeld(true);
                 if (closeTimer.current) clearTimeout(closeTimer.current);
               }}
-              onPointerLeave={() => {
+              onPointerLeave={(event) => {
+                if (event.pointerType === "touch") return;
                 setHeld(false);
                 closeTimer.current = setTimeout(
                   () => setBubble(null),
@@ -1808,12 +2050,27 @@ function CloudyActor({ portalHost }: { portalHost: HTMLElement }) {
                   ? bubble.text[languageIndex]
                   : bubble === "hello"
                     ? en
-                      ? "Hi! I'm Cloudy, your little friend at CloudTIX. I love cosy places and a little pat. Click me again!"
-                      : "Hey! Ich bin Cloudy, dein kleiner Freund bei CloudTIX. Ich mag gemütliche Plätze und Streicheleinheiten. Klick mich nochmal an!"
+                      ? compact
+                        ? "Hi! I'm Cloudy, your little friend at CloudTIX. I love cosy places and a little pat. Tap me again!"
+                        : "Hi! I'm Cloudy, your little friend at CloudTIX. I love cosy places and a little pat. Click me again!"
+                      : compact
+                        ? "Hey! Ich bin Cloudy, dein kleiner Freund bei CloudTIX. Ich mag gemütliche Plätze und Streicheleinheiten. Tipp mich nochmal an!"
+                        : "Hey! Ich bin Cloudy, dein kleiner Freund bei CloudTIX. Ich mag gemütliche Plätze und Streicheleinheiten. Klick mich nochmal an!"
                     : en
                       ? "Aww, thank you! That makes my little cloud heart happy."
                       : "Ohh, danke! Da freut sich mein kleines Wolkenherz."}
               </p>
+              {compact && (
+                <button
+                  className="cloudy-replay"
+                  onClick={() => {
+                    void runTrick(true, true);
+                  }}
+                >
+                  <RotateCcw size={14} />
+                  {en ? "Do a backflip" : "Mach einen Rückwärtssalto"}
+                </button>
+              )}
               {cloudy.userId && (
                 <button
                   className="cloudy-replay"

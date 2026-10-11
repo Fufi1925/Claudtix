@@ -11,18 +11,18 @@ import {
 import dynamic from "next/dynamic";
 import { usePathname, useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
-import { toast } from "sonner";
 import { api } from "@/lib/api";
-import { useLanguage } from "@/lib/i18n/LanguageContext";
 import {
-  CLOUDY_DESKTOP_QUERY,
+  CLOUDY_SUPPORTED_QUERY,
+  CLOUDY_COMPACT_QUERY,
   CLOUDY_INTRO_VERSION,
   type CloudySettings,
 } from "@/lib/cloudy";
 const Scene = dynamic(() => import("./cloudy-scene"), { ssr: false });
 type Cache = CloudySettings & { pending_intro?: boolean };
 type ContextValue = {
-  desktop: boolean;
+  available: boolean;
+  compact: boolean;
   enabled: boolean;
   ready: boolean;
   saving: boolean;
@@ -64,13 +64,13 @@ function writeCache(id: string, value: Cache) {
 
 export function CloudyProvider({ children }: { children: React.ReactNode }) {
   const { data: session, status } = useSession();
-  const { language } = useLanguage();
   const pathname = usePathname();
   const router = useRouter();
   const userId = session?.user?.id || null;
   const currentUser = useRef(userId);
   currentUser.current = userId;
-  const [desktop, setDesktop] = useState(false);
+  const [available, setAvailable] = useState(false);
+  const [compact, setCompact] = useState(false);
   const [settings, setSettings] = useState<
     (CloudySettings & { userId: string }) | null
   >(null);
@@ -89,23 +89,31 @@ export function CloudyProvider({ children }: { children: React.ReactNode }) {
   const introVersion =
     settings?.userId === userId ? settings?.intro_version || 0 : 0;
   const tourPending =
-    desktop &&
+    available &&
     Boolean(userId) &&
     ready &&
     enabled &&
     inDashboard &&
     (replay || introVersion < CLOUDY_INTRO_VERSION);
   const holdPopups =
-    desktop &&
+    available &&
     Boolean(userId) &&
     inDashboard &&
     (!ready || tourPending || tourActive);
   useEffect(() => {
-    const media = matchMedia(CLOUDY_DESKTOP_QUERY);
-    const sync = () => setDesktop(media.matches);
+    const supported = matchMedia(CLOUDY_SUPPORTED_QUERY);
+    const compactScreen = matchMedia(CLOUDY_COMPACT_QUERY);
+    const sync = () => {
+      setAvailable(supported.matches);
+      setCompact(compactScreen.matches);
+    };
     sync();
-    media.addEventListener("change", sync);
-    return () => media.removeEventListener("change", sync);
+    supported.addEventListener("change", sync);
+    compactScreen.addEventListener("change", sync);
+    return () => {
+      supported.removeEventListener("change", sync);
+      compactScreen.removeEventListener("change", sync);
+    };
   }, []);
   useEffect(() => {
     setTourActive(false);
@@ -159,9 +167,9 @@ export function CloudyProvider({ children }: { children: React.ReactNode }) {
     };
   }, [userId, status]);
   useEffect(() => {
-    if (!desktop || !enabled || !inDashboard) setTourActive(false);
-    if (!desktop) setReplay(false);
-  }, [desktop, enabled, inDashboard]);
+    if (!available || !enabled || !inDashboard) setTourActive(false);
+    if (!available) setReplay(false);
+  }, [available, enabled, inDashboard]);
   const setEnabled = useCallback(
     async (value: boolean) => {
       if (!userId || saving) return;
@@ -237,24 +245,18 @@ export function CloudyProvider({ children }: { children: React.ReactNode }) {
       });
   }, [userId, enabled]);
   const replayTour = useCallback(async () => {
-    if (!desktop) {
-      toast.info(
-        language === "en"
-          ? "Cloudy is currently available on desktop with a mouse."
-          : "Cloudy ist zunächst auf dem PC mit Maus verfügbar.",
-      );
-      return;
-    }
+    if (!available) return;
     if (!userId) return;
     if (!enabled) await setEnabled(true);
     setReplay(true);
     if (!inDashboard) router.push("/dashboard");
-  }, [desktop, language, userId, enabled, setEnabled, inDashboard, router]);
+  }, [available, userId, enabled, setEnabled, inDashboard, router]);
   const beginTour = useCallback(() => setTourActive(true), []);
   return (
     <Context.Provider
       value={{
-        desktop,
+        available,
+        compact,
         enabled: Boolean(enabled),
         ready,
         saving,
@@ -270,7 +272,7 @@ export function CloudyProvider({ children }: { children: React.ReactNode }) {
       }}
     >
       {children}
-      {desktop && ready && enabled && <Scene />}
+      {available && ready && enabled && <Scene />}
     </Context.Provider>
   );
 }

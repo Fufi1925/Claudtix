@@ -1,3 +1,9 @@
+#cloudtix-cloudy-root {
+  --cloudy-safe-top: env(safe-area-inset-top, 0px);
+  --cloudy-safe-right: env(safe-area-inset-right, 0px);
+  --cloudy-safe-bottom: env(safe-area-inset-bottom, 0px);
+  --cloudy-safe-left: env(safe-area-inset-left, 0px);
+}
 .cloudy-layer {
   isolation: isolate;
   contain: layout style;
@@ -32,6 +38,14 @@
   transition: opacity 0.25s ease;
   outline: none;
   -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+.cloudy-size {
+  display: block;
+  width: 96px;
+  height: 72px;
+  transform: scale(var(--cloudy-scale, 1));
+  transform-origin: top left;
 }
 .cloudy-pet.is-present {
   opacity: 1;
@@ -371,6 +385,12 @@
   left: var(--cloudy-tail);
   border-bottom: 0;
   border-right: 0;
+}
+.cloudy-speech[data-side="bottom"]::before {
+  bottom: -6px;
+  left: var(--cloudy-tail);
+  border-top: 0;
+  border-left: 0;
 }
 .cloudy-speech-heading {
   display: flex;
@@ -1015,8 +1035,49 @@
     translate: 0 0;
   }
 }
-@media (max-width: 1023px), (hover: none), (pointer: coarse) {
-  .cloudy-layer {
-    display: none;
-  }
+.cloudy-layer.is-compact .cloudy-speech {
+  width: 260px;
+  max-width: calc(100vw - 24px);
+  padding: 14px;
+  border-radius: 18px;
+}
+.cloudy-layer.is-compact .cloudy-speech.is-tour {
+  width: 360px;
+  padding: 16px;
+}
+.cloudy-layer.is-compact .cloudy-speech.is-tour > div {
+  max-height: none;
+  overflow: visible;
+}
+.cloudy-layer.is-compact .cloudy-tour-content {
+  max-height: min(40dvh, calc(var(--cloudy-viewport-height, 100dvh) * 0.4));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+.cloudy-layer.is-compact .cloudy-tour-actions {
+  flex-shrink: 0;
+}
+.cloudy-layer.is-compact .cloudy-speech h2 {
+  font-size: 18px;
+}
+.cloudy-layer.is-compact
+  .cloudy-speech
+  :is(.cloudy-close, .cloudy-primary, .cloudy-secondary, .cloudy-replay) {
+  min-height: 44px;
+}
+.cloudy-layer.is-compact .cloudy-close {
+  min-width: 44px;
+}
+.cloudy-layer.is-compact .cloudy-replay {
+  width: 100%;
+  justify-content: center;
+}
+.cloudy-layer.is-compact .cloudy-tour-progress {
+  flex-wrap: wrap;
+  row-gap: 18px;
+}
+.cloudy-layer.is-compact .cloudy-tour-progress button {
+  min-width: 32px;
+  min-height: 32px;
 }

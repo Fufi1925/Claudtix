@@ -1,12 +1,14 @@
 # Cloudy
 
-Cloudy ist eine kleine weiße Begleitwolke auf der Website. Sie erscheint ab
-1024 Pixeln Fensterbreite auf Geräten mit präzisem Zeiger und Hover-Unterstützung.
-Auf Mobilgeräten erscheint die schwebende Figur nicht.
+Cloudy ist eine kleine weiße Begleitwolke auf der Website für PC, Handy und
+Tablet. Ab 240 Pixeln Fensterbreite kann sie erscheinen. Unter 768 Pixeln
+oder bei einem groben Zeiger (Touch-Geräte) erhält sie eine kompakte Darstellung
+von 72 × 54 Pixeln; am PC bleibt sie 96 × 72 Pixel groß.
 
 ## Benutzung
 
-- Die Augen folgen dem Mauszeiger. Cloudy schwebt und atmet dauerhaft leicht,
+- Die Augen folgen dem Mauszeiger oder dem Finger bei Berührungen. Nach dem
+  Loslassen schauen sie nach 1,8 Sekunden wieder geradeaus. Cloudy schwebt und atmet dauerhaft leicht,
   blinzelt selbstständig und sucht in kurzen Abständen einen anderen freien
   Platz oberhalb einer sichtbaren Karte oder in der freien Luft daneben. Im
   normalen Betrieb bleibt sie etwa drei Sekunden an einem Platz (2,7–3,3
@@ -17,6 +19,11 @@ Auf Mobilgeräten erscheint die schwebende Figur nicht.
   Effektgruppe wird nach 2,2 Sekunden entfernt; erneutes Klicken ersetzt die
   laufende Gruppe und startet die Freude neu. Die Texte folgen der gewählten
   Website-Sprache (Deutsch oder Englisch).
+- Auf Touch-Geräten funktioniert Streicheln durch einmaliges Tippen; zweimaliges
+  Tippen innerhalb von 330 Millisekunden startet einen Trick. In der Sprechblase
+  gibt es außerdem einen Rückwärtssalto-Knopf. Scrollgesten auf der Figur werden
+  nicht als Streicheln gewertet; nachfolgende simulierte Mausklicks lösen die
+  Aktion nicht erneut aus. Cloudy wird weiterhin nur einmal gerendert.
 - Beim ersten Dashboard-Besuch eines angemeldeten Kontos folgt eine Einführung
   mit unscharfem Hintergrund. Bis zu zehn kurze Schritte erklären die
   tatsächlich sichtbaren Bereiche: je nach Seite Serverauswahl, Suche,
@@ -25,6 +32,12 @@ Auf Mobilgeräten erscheint die schwebende Figur nicht.
   Funktionsliste und anklickbare Fortschrittspunkte erleichtern die Orientierung.
   Mit **← / →** oder den Knöpfen geht es zurück und weiter; **Escape** beendet
   die Einführung. Über die Punkte lässt sich direkt zu einem Schritt springen.
+- Auf Handys erklärt die Einführung die Touch-Bedienung und den sichtbaren
+  Menüknopf statt der ausgeblendeten Desktop-Seitenleiste. Sie erscheint als
+  kompakte Sprechblase am unteren Bildschirmrand. Lange Erklärungen lassen sich
+  darin scrollen, während Weiter und Zurück sichtbar bleiben. Die
+  wichtigsten Knöpfe haben mindestens 44 Pixel Höhe; die Schrittflächen sind
+  vergrößert und umbrechbar. Cloudy schwebt oberhalb der Einführung.
 - Unter **Konto → Einstellungen → Cloudy** lassen sich die Figur ausblenden
   und die Dashboard-Einführung erneut starten. Auch die Sprechblase enthält
   für angemeldete Nutzer den Einstieg zum erneuten Rundgang.
@@ -32,6 +45,13 @@ Auf Mobilgeräten erscheint die schwebende Figur nicht.
   Ein lokaler Cache überbrückt Verbindungsfehler; ausstehende Bestätigungen der
   Einführung werden beim nächsten Laden, Wiederverbinden oder Sichtbarwerden
   des Tabs erneut übertragen.
+- Die gleiche Konto-Einstellung gilt auf allen Geräten. Drehen, Zoomen und
+  Änderungen des sichtbaren Bildschirmbereichs werden berücksichtigt, ebenso
+  die sicheren Bildschirmränder. Kleine Bildschirmgrößen verwenden engere
+  Suchabstände für freie Ruheplätze und kleinere Flugkreise. Bei einer erkannten
+  offenen Bildschirmtastatur in einem Textfeld pausiert Cloudy und blendet sich
+  aus. Nach dem Schließen kann sie wieder weiterfliegen. Sprechblasen bleiben
+  im sichtbaren Bildschirm und folgen außerhalb der Einführung weiterhin der Figur.
 
 ## Weitere Reaktionen
 
@@ -106,7 +126,7 @@ Auf Mobilgeräten erscheint die schwebende Figur nicht.
   Abwechslung ausgewählt; auch weiter entfernte Plätze werden berücksichtigt.
   Kürzlich besuchte Plätze werden seltener gewählt. Direkte und einfache
   Umgehungswege werden zuerst geprüft. Falls nötig, sucht ein begrenztes
-  A*-Verfahren auf einem Hindernisraster einen Weg durch freie Bereiche.
+  A\*-Verfahren auf einem Hindernisraster einen Weg durch freie Bereiche.
   Das Raster wird bei mehreren Zielversuchen derselben Suche wiederverwendet.
   Freie Strecken erhalten sanfte Bögen, Richtungswechsel abgerundete Ecken.
   Die Kurven werden vor dem Flug auf Hindernisse geprüft; bei engem Platz
