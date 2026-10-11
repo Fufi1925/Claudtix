@@ -170,6 +170,10 @@ function CloudyActor({ portalHost }: { portalHost: HTMLElement }) {
   const [bubble, setBubble] = useState<"hello" | "love" | null>(null);
   const [happy, setHappy] = useState(false);
   const [burst, setBurst] = useState(0);
+  const [heartsActive, setHeartsActive] = useState(false);
+  const [arriving, setArriving] = useState(false);
+  const restingSince = useRef(0);
+  const recentPlaces = useRef<Point[]>([]);
   const [steps, setSteps] = useState<TourStep[]>([WELCOME, DONE]);
   const [step, setStep] = useState(0);
   const [highlight, setHighlight] = useState<Box | null>(null);
@@ -184,9 +188,29 @@ function CloudyActor({ portalHost }: { portalHost: HTMLElement }) {
   const tourPanel = useRef<HTMLDivElement>(null);
   const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const happyTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const heartTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const hoverTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const arrivalTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const activeStep = steps[step] || WELCOME;
   const tour = cloudy.tourActive;
   const languageIndex = en ? 1 : 0;
+  const holdBriefly = useCallback(() => {
+    setHeld(true);
+    if (hoverTimer.current) clearTimeout(hoverTimer.current);
+    if (pet.current?.matches(":focus-visible")) return;
+    hoverTimer.current = setTimeout(() => {
+      if (!pet.current?.matches(":focus-visible")) setHeld(false);
+    }, 1300);
+  }, []);
+  const celebrate = useCallback(() => {
+    if (happyTimer.current) clearTimeout(happyTimer.current);
+    if (heartTimer.current) clearTimeout(heartTimer.current);
+    setHappy(true);
+    setHeartsActive(true);
+    setBurst((value) => value + 1);
+    heartTimer.current = setTimeout(() => setHeartsActive(false), 2200);
+    happyTimer.current = setTimeout(() => setHappy(false), 2600);
+  }, []);
   const updateEyes = useCallback(() => {
     const target = pointer.current;
     const svg = pet.current?.querySelector<SVGElement>(".cloudy-pupils");
@@ -221,16 +245,18 @@ function CloudyActor({ portalHost }: { portalHost: HTMLElement }) {
     [updateEyes],
   );
   const travel = useCallback(
-    (route: Point[], maximumDuration = 2600, avoidObstacles = false) => {
+    (route: Point[], maximumDuration = 4000, avoidObstacles = false) => {
       cancelFlight.current?.();
       landing.current = null;
       setPerched(false);
+      setArriving(false);
       if (reduced) {
         const end = route[route.length - 1];
         paint(end);
         setPoint(end);
         setPresent(true);
         presentRef.current = true;
+        restingSince.current = performance.now();
         return Promise.resolve(true);
       }
       movingRef.current = true;
@@ -244,29 +270,53 @@ function CloudyActor({ portalHost }: { portalHost: HTMLElement }) {
             sum + Math.hypot(target.x - route[i].x, target.y - route[i].y),
           0,
         );
-      const duration = Math.max(700, Math.min(maximumDuration, distance * 2.5));
+      const duration = Math.max(
+        Math.min(1000, maximumDuration),
+        Math.min(maximumDuration, distance * 3.6),
+      );
       return new Promise<boolean>((resolve) => {
         let frame = 0,
-          started: number | null = null;
+          started: number | null = null,
+          previousTick: number | null = null,
+          bank = 0;
         const cancel = () => {
           cancelAnimationFrame(frame);
           movingRef.current = false;
           setMoving(false);
           setPoint(position.current);
           cancelFlight.current = null;
+          restingSince.current = performance.now();
+          pet.current?.style.setProperty("--cloudy-bank", "0deg");
           resolve(false);
         };
         cancelFlight.current = cancel;
         const tick = (time: number) => {
           if (started === null) started = time;
           const t = Math.min(1, (time - started) / duration);
-          const ease =
-            t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+          // Smooth acceleration/deceleration; banking is refresh-rate independent.
+          const ease = t * t * t * (t * (t * 6 - 15) + 10);
           const next = alongPath(route, ease);
           if (avoidObstacles && !safePoint(next, world.current.obstacles)) {
             cancel();
             return;
           }
+          const elapsed = Math.max(
+            1,
+            Math.min(50, time - (previousTick ?? time - 16.67)),
+          );
+          previousTick = time;
+          const desiredBank = Math.max(
+            -5,
+            Math.min(
+              5,
+              ((next.x - position.current.x) / elapsed) * 16.67 * 1.4,
+            ),
+          );
+          bank += (desiredBank - bank) * (1 - Math.exp(-elapsed / 95));
+          pet.current?.style.setProperty(
+            "--cloudy-bank",
+            `${bank.toFixed(2)}deg`,
+          );
           paint(next);
           if (t < 1) frame = requestAnimationFrame(tick);
           else {
@@ -274,6 +324,8 @@ function CloudyActor({ portalHost }: { portalHost: HTMLElement }) {
             setMoving(false);
             setPoint(position.current);
             cancelFlight.current = null;
+            restingSince.current = performance.now();
+            pet.current?.style.setProperty("--cloudy-bank", "0deg");
             resolve(true);
           }
         };
@@ -285,6 +337,12 @@ function CloudyActor({ portalHost }: { portalHost: HTMLElement }) {
   const settle = useCallback(
     (perch: Perch | null, value: Point) => {
       cancelFlight.current?.();
+      if (
+        !presentRef.current ||
+        Math.hypot(value.x - position.current.x, value.y - position.current.y) >
+          12
+      )
+        restingSince.current = performance.now();
       landing.current = perch;
       paint(value);
       setPoint(value);
@@ -303,7 +361,38 @@ function CloudyActor({ portalHost }: { portalHost: HTMLElement }) {
     setBubble(null);
     setHappy(false);
     setBurst(0);
+    setHeartsActive(false);
+    setHeld(false);
+    setArriving(false);
+    recentPlaces.current = [];
+    for (const timer of [
+      closeTimer,
+      happyTimer,
+      heartTimer,
+      hoverTimer,
+      arrivalTimer,
+    ]) {
+      if (timer.current) clearTimeout(timer.current);
+      timer.current = null;
+    }
   }, [userId]);
+  useEffect(() => {
+    if (!burst) return;
+    // Restart the existing celebration without replacing Cloudy's body.
+    const body = pet.current?.querySelector<HTMLElement>(".cloudy-body");
+    for (const animation of body?.getAnimations?.() || []) {
+      if ((animation as CSSAnimation).animationName === "cloudy-wiggle") {
+        animation.currentTime = 0;
+        animation.play();
+      }
+    }
+  }, [burst]);
+  useEffect(() => {
+    if (!bubble && !pet.current?.matches(":focus-visible")) setHeld(false);
+  }, [bubble]);
+  useEffect(() => {
+    recentPlaces.current = [];
+  }, [pathname]);
   useEffect(() => {
     if (introVersion > 0) introduced.current = true;
   }, [introVersion, userId]);
@@ -479,15 +568,40 @@ function CloudyActor({ portalHost }: { portalHost: HTMLElement }) {
           .sort((a, b) => a.rank - b.rank)
           .map(({ item }) => item);
       const choices = [
-        ...shuffle(seats).slice(0, 16),
-        ...shuffle(air).slice(0, 16),
-      ].filter(
-        ({ point }) =>
-          Math.hypot(
-            point.x - position.current.x,
-            point.y - position.current.y,
-          ) >= 30,
-      );
+        ...shuffle(seats).slice(0, 18),
+        ...shuffle(air).slice(0, 18),
+      ]
+        .filter(
+          ({ point }) =>
+            Math.hypot(
+              point.x - position.current.x,
+              point.y - position.current.y,
+            ) >= 40,
+        )
+        .map((destination) => {
+          const distance = Math.hypot(
+            destination.point.x - position.current.x,
+            destination.point.y - position.current.y,
+          );
+          const novelty = Math.min(
+            250,
+            ...recentPlaces.current.map((place) =>
+              Math.hypot(
+                destination.point.x - place.x,
+                destination.point.y - place.y,
+              ),
+            ),
+          );
+          return {
+            ...destination,
+            score:
+              Math.min(distance, 650) / 650 +
+              novelty / 250 +
+              Math.random() * 0.5,
+          };
+        })
+        .sort((a, b) => b.score - a.score);
+      let arrivedSomewhere = false;
       for (const destination of choices.slice(0, 40)) {
         if (
           pointer.current &&
@@ -503,17 +617,37 @@ function CloudyActor({ portalHost }: { portalHost: HTMLElement }) {
           world.current.obstacles,
         );
         if (route) {
-          const arrived = await travel(route, 2600, true);
+          const arrived = await travel(route, 4000, true);
           if (active && arrived) {
+            arrivedSomewhere = true;
             landing.current = destination.perch;
             setPerched(Boolean(destination.perch));
+            recentPlaces.current = [
+              ...recentPlaces.current.slice(-4),
+              destination.point,
+            ];
+            setArriving(true);
+            if (arrivalTimer.current) clearTimeout(arrivalTimer.current);
+            arrivalTimer.current = setTimeout(() => setArriving(false), 500);
           }
           break;
         }
       }
-      if (active) timer = setTimeout(visit, 3500 + Math.random() * 3500);
+      if (active)
+        timer = setTimeout(
+          visit,
+          arrivedSomewhere
+            ? 2700 + Math.random() * 600
+            : 800 + Math.random() * 400,
+        );
     };
-    timer = setTimeout(visit, 1400 + Math.random() * 1200);
+    timer = setTimeout(
+      visit,
+      Math.max(
+        100,
+        2700 + Math.random() * 600 - (performance.now() - restingSince.current),
+      ),
+    );
     return () => {
       active = false;
       clearTimeout(timer);
@@ -699,25 +833,30 @@ function CloudyActor({ portalHost }: { portalHost: HTMLElement }) {
       finishing.current = false;
       if (closeTimer.current) clearTimeout(closeTimer.current);
       if (happyTimer.current) clearTimeout(happyTimer.current);
+      if (heartTimer.current) clearTimeout(heartTimer.current);
+      if (hoverTimer.current) clearTimeout(hoverTimer.current);
+      if (arrivalTimer.current) clearTimeout(arrivalTimer.current);
       cancelFlight.current?.();
     },
     [],
   );
 
   const pat = () => {
-    if (tour || moving) return;
+    if (tour) return;
+    cancelFlight.current?.();
     if (closeTimer.current) clearTimeout(closeTimer.current);
-    if (!introduced.current) {
+    const greeting = !introduced.current;
+    if (greeting) {
       introduced.current = true;
       setBubble("hello");
     } else {
-      setHappy(true);
+      celebrate();
       setBubble("love");
-      setBurst((value) => value + 1);
-      if (happyTimer.current) clearTimeout(happyTimer.current);
-      happyTimer.current = setTimeout(() => setHappy(false), 1800);
     }
-    closeTimer.current = setTimeout(() => setBubble(null), 7000);
+    closeTimer.current = setTimeout(
+      () => setBubble(null),
+      greeting ? 5000 : 2400,
+    );
   };
   const finish = async () => {
     if (finishing.current) return;
@@ -739,10 +878,8 @@ function CloudyActor({ portalHost }: { portalHost: HTMLElement }) {
     }
     if (!finishing.current) return;
     introduced.current = true;
-    setHappy(true);
-    setBurst((value) => value + 1);
+    celebrate();
     finishTour();
-    happyTimer.current = setTimeout(() => setHappy(false), 1800);
   };
   const next = () => {
     if (step === steps.length - 1) void finish();
@@ -816,7 +953,7 @@ function CloudyActor({ portalHost }: { portalHost: HTMLElement }) {
       <button
         ref={pet}
         type="button"
-        className={`cloudy-pet ${present || tour ? "is-present" : ""} ${moving ? "is-flying" : ""} ${perched && !tour ? "is-perched" : ""} ${happy ? "is-happy" : ""}`}
+        className={`cloudy-pet ${present || tour ? "is-present" : ""} ${moving ? "is-flying" : ""} ${perched && !tour ? "is-perched" : ""} ${happy ? "is-happy" : ""} ${arriving && !tour ? "is-arriving" : ""}`}
         style={{ left: point.x, top: point.y }}
         tabIndex={tour || !present || paused ? -1 : 0}
         aria-hidden={(!present && !tour) || undefined}
@@ -831,20 +968,29 @@ function CloudyActor({ portalHost }: { portalHost: HTMLElement }) {
         }
         title={en ? "Your little cloud companion" : "Deine kleine Begleitwolke"}
         onClick={pat}
-        onPointerEnter={() => setHeld(true)}
-        onPointerLeave={() =>
-          setHeld(Boolean(pet.current?.matches(":focus-visible")))
-        }
-        onFocus={() => setHeld(Boolean(pet.current?.matches(":focus-visible")))}
-        onBlur={() => setHeld(Boolean(pet.current?.matches(":hover")))}
+        onPointerEnter={holdBriefly}
+        onPointerLeave={() => {
+          if (hoverTimer.current) clearTimeout(hoverTimer.current);
+          setHeld(Boolean(pet.current?.matches(":focus-visible")));
+        }}
+        onFocus={() => {
+          if (pet.current?.matches(":focus-visible")) {
+            if (hoverTimer.current) clearTimeout(hoverTimer.current);
+            setHeld(true);
+          }
+        }}
+        onBlur={() => {
+          if (pet.current?.matches(":hover")) holdBriefly();
+          else setHeld(false);
+        }}
       >
         <span className="cloudy-perch-shadow" />
         <span className="cloudy-float theme-filter-reset">
           <span className="cloudy-body">
             <CloudyFace happy={happy} />
           </span>
-          {burst > 0 && happy && (
-            <span className="cloudy-hearts" key={burst}>
+          {heartsActive && (
+            <span className="cloudy-hearts" key={burst} aria-hidden="true">
               {[0, 1, 2, 3, 4].map((i) => (
                 <Heart
                   key={i}
@@ -852,6 +998,13 @@ function CloudyActor({ portalHost }: { portalHost: HTMLElement }) {
                   style={{ "--heart-index": i } as React.CSSProperties}
                   size={13 + (i % 3) * 3}
                   fill="currentColor"
+                />
+              ))}
+              {[0, 1, 2, 3, 4, 5].map((i) => (
+                <span
+                  key={`sparkle-${i}`}
+                  className="cloudy-sparkle"
+                  style={{ "--sparkle-index": i } as React.CSSProperties}
                 />
               ))}
             </span>
@@ -960,7 +1113,10 @@ function CloudyActor({ portalHost }: { portalHost: HTMLElement }) {
               }}
               onPointerLeave={() => {
                 setHeld(false);
-                closeTimer.current = setTimeout(() => setBubble(null), 4000);
+                closeTimer.current = setTimeout(
+                  () => setBubble(null),
+                  bubble === "hello" ? 2000 : 500,
+                );
               }}
             >
               <div className="cloudy-speech-heading">

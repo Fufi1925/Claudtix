@@ -67,10 +67,10 @@ function surface(element: HTMLElement): boolean {
 }
 export function cloudBounds(point: Point): Box {
   return {
-    left: point.x - 2,
-    top: point.y - 6,
-    right: point.x + CLOUDY_WIDTH + 2,
-    bottom: point.y + CLOUDY_HEIGHT,
+    left: point.x - 6,
+    top: point.y - 10,
+    right: point.x + CLOUDY_WIDTH + 6,
+    bottom: point.y + CLOUDY_HEIGHT + 2,
   };
 }
 function overlaps(a: Box, b: Box): boolean {
@@ -166,12 +166,90 @@ export function perchPoint(perch: Perch): Point | null {
 /** Free air gives Cloudy room to wander even when only one card is visible. */
 export function wanderPoints(start: Point, obstacles: Box[]): Point[] {
   const points: Point[] = [];
-  for (const dy of [0, -28, -56, 28, 56])
-    for (const dx of [-140, -90, -45, 45, 90, 140]) {
+  for (const dy of [0, -28, -56, -110, -180, 28, 56, 110, 180])
+    for (const dx of [-320, -220, -140, -90, -45, 45, 90, 140, 220, 320]) {
       const point = { x: start.x + dx, y: start.y + dy };
       if (safePoint(point, obstacles)) points.push(point);
     }
   return points;
+}
+function clearFlight(route: Point[], obstacles: Box[]): boolean {
+  for (let index = 1; index < route.length; index++) {
+    const a = route[index - 1],
+      b = route[index];
+    const samples = Math.max(
+      1,
+      Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) / 10),
+    );
+    for (let i = 0; i <= samples; i++) {
+      if (
+        !safePoint(
+          {
+            x: a.x + ((b.x - a.x) * i) / samples,
+            y: a.y + ((b.y - a.y) * i) / samples,
+          },
+          obstacles,
+        )
+      )
+        return false;
+    }
+  }
+  return true;
+}
+/** Round corners or use a gentle arch, retaining the safe route if space is tight. */
+function softenFlight(route: Point[], obstacles: Box[]): Point[] {
+  const curve: Point[] = [];
+  const quadratic = (a: Point, control: Point, b: Point, count: number) => {
+    for (let index = 0; index <= count; index++) {
+      const t = index / count,
+        rest = 1 - t;
+      curve.push({
+        x: rest * rest * a.x + 2 * rest * t * control.x + t * t * b.x,
+        y: rest * rest * a.y + 2 * rest * t * control.y + t * t * b.y,
+      });
+    }
+  };
+  if (route.length === 2) {
+    const [a, b] = route;
+    const distance = Math.hypot(b.x - a.x, b.y - a.y);
+    quadratic(
+      a,
+      {
+        x: (a.x + b.x) / 2,
+        y: (a.y + b.y) / 2 - Math.min(42, distance * 0.08),
+      },
+      b,
+      Math.max(12, Math.ceil(distance / 10)),
+    );
+  } else {
+    curve.push(route[0]);
+    for (let index = 1; index < route.length - 1; index++) {
+      const before = route[index - 1],
+        corner = route[index],
+        after = route[index + 1];
+      const incoming = Math.hypot(corner.x - before.x, corner.y - before.y);
+      const outgoing = Math.hypot(after.x - corner.x, after.y - corner.y);
+      const cut = Math.min(38, incoming * 0.3, outgoing * 0.3);
+      if (!cut) {
+        curve.push(corner);
+        continue;
+      }
+      quadratic(
+        {
+          x: corner.x - ((corner.x - before.x) * cut) / incoming,
+          y: corner.y - ((corner.y - before.y) * cut) / incoming,
+        },
+        corner,
+        {
+          x: corner.x + ((after.x - corner.x) * cut) / outgoing,
+          y: corner.y + ((after.y - corner.y) * cut) / outgoing,
+        },
+        10,
+      );
+    }
+    curve.push(route[route.length - 1]);
+  }
+  return clearFlight(curve, obstacles) ? curve : route;
 }
 export function fallbackPoint(obstacles: Box[]): Point | null {
   const xs = [CLOUDY_MARGIN, innerWidth - CLOUDY_WIDTH - CLOUDY_MARGIN];
@@ -248,29 +326,14 @@ export function flightPath(
     ...columns.map((x) => [start, { x, y: start.y }, { x, y: end.y }, end]),
   ];
   for (const route of routes) {
-    let clear = true;
-    for (let index = 1; index < route.length && clear; index++) {
-      const a = route[index - 1],
-        b = route[index];
-      const samples = Math.max(
-        1,
-        Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) / 12),
-      );
-      for (let i = 0; i <= samples; i++)
-        if (
-          !safePoint(
-            {
-              x: a.x + ((b.x - a.x) * i) / samples,
-              y: a.y + ((b.y - a.y) * i) / samples,
-            },
-            obstacles,
-          )
-        ) {
-          clear = false;
-          break;
-        }
-    }
-    if (clear) return route;
+    const compact = route.filter(
+      (point, index) =>
+        !index ||
+        Math.hypot(point.x - route[index - 1].x, point.y - route[index - 1].y) >
+          0.5,
+    );
+    if (compact.length >= 2 && clearFlight(compact, obstacles))
+      return softenFlight(compact, obstacles);
   }
   return null;
 }

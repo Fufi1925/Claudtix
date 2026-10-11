@@ -8,9 +8,14 @@ Auf Mobilgeräten erscheint die schwebende Figur nicht.
 
 - Die Augen folgen dem Mauszeiger. Cloudy schwebt und atmet dauerhaft leicht,
   blinzelt selbstständig und sucht in kurzen Abständen einen anderen freien
-  Platz oberhalb einer sichtbaren Karte oder in der freien Luft daneben.
+  Platz oberhalb einer sichtbaren Karte oder in der freien Luft daneben. Im
+  normalen Betrieb bleibt sie etwa drei Sekunden an einem Platz (2,7–3,3
+  Sekunden ab Ankunft), bevor der nächste Flug beginnt.
 - Der erste Klick stellt Cloudy vor. Weitere Klicks zeigen Herzen, ein fröhliches
-  Gesicht und eine kurze Schüttelbewegung. Die Texte folgen der gewählten
+  Gesicht und eine kurze Schüttelbewegung. Herzen und kleine Glitzerpunkte
+  erscheinen gestaffelt, steigen auf und blenden vollständig aus. Die
+  Effektgruppe wird nach 2,2 Sekunden entfernt; erneutes Klicken ersetzt die
+  laufende Gruppe und startet die Freude neu. Die Texte folgen der gewählten
   Website-Sprache (Deutsch oder Englisch).
 - Beim ersten Dashboard-Besuch eines angemeldeten Kontos folgt eine Einführung
   mit unscharfem Hintergrund. Cloudy erklärt die tatsächlich sichtbare
@@ -42,8 +47,18 @@ Auf Mobilgeräten erscheint die schwebende Figur nicht.
   Platz nur durch eine Karte erreichbar wäre, bleibt sie an ihrem bisherigen
   Platz. Mehrere Landepunkte je Karte, kurze Flüge durch freie Luft und
   zusätzliche Umgehungswege geben ihr auch bei wenigen Karten Bewegungsspielraum.
-- Die normale Bewegung pausiert bei Hover, Tastaturfokus, offenen Sprechblasen und
-  Dialogen. Scrollen, Fensteränderungen und Layoutänderungen aktualisieren die
+- Freie Luftziele und Kartenplätze werden gemeinsam nach Entfernung und
+  Abwechslung ausgewählt. Kürzlich besuchte Plätze werden seltener gewählt.
+  Freie Strecken erhalten sanfte Bögen, Richtungswechsel abgerundete Ecken.
+  Die Kurven werden vor dem Flug auf Hindernisse geprüft; bei engem Platz
+  bleibt der ursprüngliche sichere Weg erhalten. Flugneigung, Atmen und eine
+  kurze weiche Ankunft ergänzen die Bewegung. Größere Sicherheitsränder
+  berücksichtigen die Neigung und Körperanimation.
+- Hover hält große Flüge kurz für 1,3 Sekunden an. Tastaturfokus, offene
+  Sprechblasen und Dialoge erhalten eine längere Interaktionspause. Die
+  Freudensprechblase schließt automatisch nach 2,4 Sekunden, die erste
+  Vorstellung nach fünf Sekunden. Nach erfolgloser Zielsuche wird bereits
+  nach 0,8–1,2 Sekunden erneut gesucht. Scrollen, Fensteränderungen und Layoutänderungen aktualisieren die
   Landeposition; Mausbewegungen lösen keine Layoutsuche aus. Ein normaler
   Mausklick hält die Bewegung nicht dauerhaft an. Layoutänderungen brechen
   einen laufenden Flug nur ab, wenn der Platz unsicher wird. Flugpositionen
@@ -57,9 +72,10 @@ Auf Mobilgeräten erscheint die schwebende Figur nicht.
   Sie stellt keine zusätzlichen Berechtigungen bereit. Der Fokus bleibt im
   Dialog und kehrt beim Schließen zurück. Andere Hinweise warten bis nach der
   Einführung; bereits offene Dialoge haben Vorrang.
-- Bei `prefers-reduced-motion` entfallen große Flug-, Herz- und
+- Bei `prefers-reduced-motion` entfallen große Flug- und
   Schüttelanimationen. Sehr sanftes Schweben, Atmen und Blinzeln bleiben
-  erhalten. Die Rückmeldung bleibt als Gesicht und Sprechblase sichtbar.
+  erhalten. Herzen und Glitzerpunkte erhalten eine ruhige, endliche
+  Ein- und Ausblendung. Die Rückmeldung bleibt als Gesicht und Sprechblase sichtbar.
   Versteckte Browser-Tabs pausieren die Szene.
 
 ## Speicherung und Zugriff

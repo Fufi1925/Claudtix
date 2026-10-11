@@ -26,6 +26,12 @@ export function CloudyFace({ happy = false }: { happy?: boolean }) {
         strokeLinecap="round"
         opacity=".85"
       />
+      <path
+        d="M18 64c3 6 7 8 14 8h65c7 0 12-2 15-6"
+        stroke="#eef3f9"
+        strokeWidth="3"
+        strokeLinecap="round"
+      />
       <g className="cloudy-blink">
         <g className="cloudy-happy-eyes">
           <path
@@ -47,6 +53,7 @@ export function CloudyFace({ happy = false }: { happy?: boolean }) {
         </g>
       </g>
       <ellipse
+        className="cloudy-cheek"
         cx="32"
         cy="62"
         rx="7"
@@ -55,6 +62,7 @@ export function CloudyFace({ happy = false }: { happy?: boolean }) {
         opacity={happy ? ".85" : ".45"}
       />
       <ellipse
+        className="cloudy-cheek"
         cx="89"
         cy="62"
         rx="7"
@@ -66,6 +74,11 @@ export function CloudyFace({ happy = false }: { happy?: boolean }) {
         className="cloudy-happy-mouth"
         d="M53 61q8 14 16 0Z"
         fill="#283449"
+      />
+      <path
+        className="cloudy-happy-mouth"
+        d="M57 66q4-3 8 0-4 5-8 0Z"
+        fill="#ff9cba"
       />
       <path
         d="M56 63q5 5 10 0"
