@@ -4,6 +4,7 @@ export type CloudyAction =
   | "idle"
   | "curious"
   | "sleepy"
+  | "sad"
   | "yawning"
   | "waving"
   | "proud"
@@ -89,7 +90,10 @@ export function CloudyFace({
         </g>
       </g>
       <g className="cloudy-curious-brows" stroke="#70849b" strokeWidth="2">
-        <path d="M38 39q5-4 10-1M72 38q5-1 10 1" strokeLinecap="round" />
+        <path d="M38 37q5-5 10-2M72 37q5-2 10 1" strokeLinecap="round" />
+      </g>
+      <g className="cloudy-sad-brows" stroke="#70849b" strokeWidth="2">
+        <path d="M38 40q5 0 10-3M72 37q5 3 10 3" strokeLinecap="round" />
       </g>
       <ellipse
         className="cloudy-cheek"
@@ -133,6 +137,13 @@ export function CloudyFace({
         rx="4.8"
         ry="6.3"
         fill="#283449"
+      />
+      <path
+        className="cloudy-sad-mouth"
+        d="M56 65q5-5 10 0"
+        stroke="#283449"
+        strokeWidth="2.5"
+        strokeLinecap="round"
       />
     </svg>
   );

@@ -18,9 +18,13 @@ Auf Mobilgeräten erscheint die schwebende Figur nicht.
   laufende Gruppe und startet die Freude neu. Die Texte folgen der gewählten
   Website-Sprache (Deutsch oder Englisch).
 - Beim ersten Dashboard-Besuch eines angemeldeten Kontos folgt eine Einführung
-  mit unscharfem Hintergrund. Cloudy erklärt die tatsächlich sichtbare
-  Navigation, die Serverauswahl, Premium und das Kontomenü. Die Einführung kann
-  übersprungen, mit Escape geschlossen oder schrittweise durchlaufen werden.
+  mit unscharfem Hintergrund. Bis zu zehn kurze Schritte erklären die
+  tatsächlich sichtbaren Bereiche: je nach Seite Serverauswahl, Suche,
+  Überblick, Module, Tickets, Sicherheit, Speichern, Premium und Konto.
+  Hinzu kommen Cloudys Vorstellung und Bedienung. Schrittnummern, eine kurze
+  Funktionsliste und anklickbare Fortschrittspunkte erleichtern die Orientierung.
+  Mit **← / →** oder den Knöpfen geht es zurück und weiter; **Escape** beendet
+  die Einführung. Über die Punkte lässt sich direkt zu einem Schritt springen.
 - Unter **Konto → Einstellungen → Cloudy** lassen sich die Figur ausblenden
   und die Dashboard-Einführung erneut starten. Auch die Sprechblase enthält
   für angemeldete Nutzer den Einstieg zum erneuten Rundgang.
@@ -32,23 +36,39 @@ Auf Mobilgeräten erscheint die schwebende Figur nicht.
 ## Weitere Reaktionen
 
 - Beim kurzen Überfahren mit der Maus legt Cloudy neugierig den Kopf schräg.
-  Die Flugpause dauert ungefähr 1,3 Sekunden; Tastaturfokus hält sie länger an.
+  Die Kopfneigung dauert 1,8 Sekunden, die Flugpause ungefähr 1,3 Sekunden;
+  Tastaturfokus hält sie länger an. Ein laufender Kreis oder Rückwärtssalto
+  wird für diese Reaktion nicht unterbrochen.
 - Beim Wechsel auf eine andere Website-Seite winkt Cloudy kurz, sofern gerade
-  keine Einführung oder ein Dialog Vorrang hat.
-- Nach 35 Sekunden ohne Eingabe kann Cloudy zwei Sekunden gähnen
-  und anschließend sechs Sekunden dösen. Mausbewegung, Klick, Tastatureingabe
+  keine Einführung oder ein Dialog Vorrang hat. Das gilt auch für Tabs, die
+  den URL-Hash mit `replaceState` wechseln. Falls sie gerade beschäftigt ist,
+  wartet die Begrüßung auf einen passenden Moment.
+- Nach 18 Sekunden ohne Eingabe kann Cloudy 1,6 Sekunden gähnen
+  und anschließend acht Sekunden dösen. Mausbewegung, Klick, Tastatureingabe
   oder Scrollen wecken sie mit einem kurzen Winken. Eine weitere Schlafreaktion
-  kann frühestens 60 Sekunden nach der vorherigen beginnen.
+  kann frühestens 30 Sekunden nach der vorherigen beginnen.
 - Auf schnelle Mausbewegungen reagiert sie verspielt. Diese Reaktion kann
   höchstens einmal innerhalb von acht Sekunden ausgelöst werden.
-- Ein Doppelklick auf Cloudy startet einen kleinen Trick. Mit Tastaturfokus
-  funktionieren auch **T** oder **Umschalt + Enter**. Bei ausreichend freiem
-  Platz fliegt sie einen Kreis oder macht einen Rückwärtssalto; bei wenig Platz
-  winkt sie. Solche kleinen Kunststücke können auch gelegentlich von selbst
-  auftreten. Sie verwenden weiterhin dieselbe Wolkenfigur.
+- Ein Doppelklick auf Cloudy startet einen kleinen Trick. **K** löst auf der
+  Seite einen Rückwärtssalto aus, solange gerade keine Formular- oder
+  Texteingabe aktiv ist. Mit Tastaturfokus auf Cloudy funktionieren zusätzlich
+  **T** oder **Umschalt + Enter** für einen Trick. Bei ausreichend freiem Platz
+  fliegt sie einen ungefähr zwei Sekunden langen Kreis oder macht einen
+  1,4 Sekunden langen Rückwärtssalto; bei wenig Platz winkt sie. Gelegentlich
+  versucht sie selbst einen Trick, mit zufälligen Abständen von 8,5–15 Sekunden
+  und zusätzlicher Rücksicht auf laufende Aktionen. Die Figur bleibt dieselbe.
+- Ist die aktuelle Ruheposition für den mit **K** gewünschten Salto zu eng,
+  sucht Cloudy einen erreichbaren freien Platz und fliegt vor dem Salto dorthin.
+  Während sie gerade über Text unterwegs ist, kann die Anforderung bis zu acht
+  Sekunden ausstehen; alle 400 Millisekunden wird auf einen geeigneten Moment
+  geprüft. Findet sie keinen passenden Salto-Platz, winkt sie und erklärt den
+  Platzbedarf kurz in einer Sprechblase.
 - Nach dem erfolgreichen Speichern unterstützter Dashboard-Einstellungen
-  freut Cloudy sich mit Herzen und einem stolzen Gesicht. Diese Rückmeldung
-  öffnet keine neue Sprechblase und verschickt keine Nachricht.
+  freut Cloudy sich mit Herzen, einem stolzen Gesicht und einer kurzen
+  Sprechblase. Bei erkannten Aktivierungsänderungen nennt sie die betreffende
+  Funktion; nach dem Deaktivieren schaut sie kurz traurig. Die Blase schließt
+  normalerweise nach 3,2–4,2 Sekunden, bleibt beim Überfahren zum Lesen länger
+  offen und folgt Cloudy während des Flugs. Es wird keine Nachricht verschickt.
 
 ## Aufbau
 
@@ -67,13 +87,21 @@ Auf Mobilgeräten erscheint die schwebende Figur nicht.
   innerhalb einer Karte. Für Flüge wird eine getrennte Liste
   `flightObstacles` verwendet. Im Vordergrund darf sie über Karten und Text
   hinwegfliegen; Navigation, Menüs und einzelne Bedienelemente bleiben
-  geschützt. Eine Karte blockiert dadurch nicht den Weg durch die ganze Seite.
+  geschützt. Für das freie Schweben berücksichtigt `restObstacles` zusätzlich
+  tatsächlich sichtbare wichtige Textzeilen. Freie Flächen vor einer Karte
+  können damit als Luftziel dienen, ohne auf ihrer Fläche zu landen oder
+  über einem Bedienelement oder wichtigen Text stehen zu bleiben.
 - Nur die erste Platzierung der bisher unsichtbaren Figur erfolgt sofort.
   Scrollen, Fensteränderungen und Layoutänderungen führen zu einem animierten
   Weg zum neuen sicheren Platz. Wird eine vorhandene Landefläche ungültig,
-  kann Cloudy zunächst frei schweben. Sie wird bei einer erfolglosen Zielsuche
-  nicht ausgeblendet und danach erneut eingeblendet. Wenn kein Weg vorhanden
-  ist, bleibt sie sichtbar am bisherigen Ort.
+  sucht Cloudy einen freien Ruheplatz. Solange ihr bisheriger Platz sicher ist,
+  kann sie dort auf einen erreichbaren neuen Platz warten. Nach Textänderungen
+  oder einem Flugabbruch wird erneut ein freies Luftziel gesucht. Ist kein
+  Ruheplatz erreichbar, versucht sie zunächst weiter über Text hinwegzufliegen.
+  Blockieren auch Steuerelemente alle gefundenen Flugwege, blendet sie sich an
+  der aktuellen Position aus und wartet auf eine Layoutänderung. Später beginnt
+  sie den nächsten Flug von dieser Position; sie wird nicht unsichtbar an
+  einen anderen Ort versetzt.
 - Freie Luftziele und Kartenplätze werden gemeinsam nach Entfernung und
   Abwechslung ausgewählt; auch weiter entfernte Plätze werden berücksichtigt.
   Kürzlich besuchte Plätze werden seltener gewählt. Direkte und einfache
@@ -85,23 +113,36 @@ Auf Mobilgeräten erscheint die schwebende Figur nicht.
   bleibt der ursprüngliche sichere Weg erhalten. Flugneigung, Atmen und eine
   kurze weiche Ankunft ergänzen die Bewegung. Größere Sicherheitsränder
   berücksichtigen die Neigung und Körperanimation. Kreise und Rückwärtssaltos
-  werden nur angeboten, wenn der benötigte Raum frei ist.
-- Hover hält große Flüge kurz für 1,3 Sekunden an. Tastaturfokus, offene
-  Sprechblasen und Dialoge erhalten eine längere Interaktionspause. Die
+  werden nur angeboten, wenn der benötigte Raum frei ist. Normale Flüge dauern
+  je nach Strecke ungefähr 0,7–2,8 Sekunden; ihre Dauer wird mit 2,25
+  Millisekunden pro Pixel berechnet und auf diese Grenzen beschränkt.
+- Hover hält große Flüge kurz für 1,3 Sekunden an. Tastaturfokus, das Überfahren
+  einer Sprechblase zum Lesen und Dialoge erhalten eine längere Interaktionspause.
+  Eine offene Sprechblase allein hält normale Flüge nicht an. Die
   Freudensprechblase schließt automatisch nach 2,4 Sekunden, die erste
   Vorstellung nach fünf Sekunden. Nach erfolgloser Zielsuche wird bereits
   nach 0,8–1,2 Sekunden erneut gesucht. Scrollen, Fensteränderungen und
   Layoutänderungen aktualisieren die Landeposition; Mausbewegungen lösen
-  keine Layoutsuche aus. Ein normaler
-  Mausklick hält die Bewegung nicht dauerhaft an. Layoutänderungen brechen
+  keine Layoutsuche aus. Durch Scrollereignisse ausgelöste Text- und
+  Hindernismessungen erfolgen höchstens zehnmal pro Sekunde.
+  Ein normaler Mausklick hält die Bewegung nicht
+  dauerhaft an. Layoutänderungen brechen
   einen laufenden Flug nur ab, wenn der Platz unsicher wird. Flugpositionen
   werden gegen die aktuell gemessenen Hindernisse geprüft.
+- Sprechblasen werden beim Flug unmittelbar über DOM-Koordinaten mitbewegt.
+  Ihre Größe wird nach Inhalts- oder Layoutänderungen zwischengespeichert;
+  jedes Flugbild benötigt dadurch weder eine neue Größenmessung noch einen
+  React-State-Wechsel. Seiten- und Hash-Wechsel werden einschließlich
+  `replaceState` in kurzen Abständen erkannt.
 - Die Pupillen werden über SVG-Koordinaten mit dem echten sichtbaren Gesicht
   als Bezugspunkt bewegt. Ereignisse werden auch vor dem Abfangen durch
   andere Bedienelemente erfasst. Animierte SVG-Filter und der Austausch des
   Wolkenkörpers beim Klicken entfallen, um zurückbleibende Zeichenspuren zu
   vermeiden.
-- Die Einführung nutzt `data-cloudy-tour` an vorhandenen Navigationselementen.
+- `dashboard/lib/cloudy-tour.ts` baut den Rundgang aus vorhandenen kleinen
+  Navigationselementen, Karten und Knöpfen auf. Die Sichtbarkeitsprüfung
+  berücksichtigt ausgeblendete Vorfahren und abgeschnittene Bereiche in
+  Scrollcontainern. `data-cloudy-tour` kennzeichnet zusätzliche vorhandene Ziele.
   Sie stellt keine zusätzlichen Berechtigungen bereit. Der Fokus bleibt im
   Dialog und kehrt beim Schließen zurück. Andere Hinweise warten bis nach der
   Einführung; bereits offene Dialoge haben Vorrang.
@@ -122,11 +163,27 @@ gelesenen Antwort aus. Vorschauen, Chat, Testaktionen, Moderationsaktionen und
 Zahlungsvorgänge gehören nicht zur Rückmeldung; Cloudys eigene Einstellungen
 sind ebenfalls ausgeschlossen.
 
-Das lokale Ereignis enthält ausschließlich den Bereich `guild`, `admin` oder
-`account`, keine IDs, URLs oder gespeicherten Werte. Cloudy zeigt die Freude nur
-im Dashboard und fasst kurz aufeinanderfolgende Rückmeldungen zusammen. Ein
-Fehler der dekorativen Animation darf einen erfolgreichen Speichervorgang
-nicht als API-Fehler erscheinen lassen.
+Das lokale Ereignis enthält den Bereich `guild`, `admin` oder `account` und
+gegebenenfalls einen festgelegten Funktionsnamen sowie den Wahrheitswert für
+aktiviert/deaktiviert. Es enthält keine IDs, URLs oder eingesendeten Inhalte.
+Erfolgreiche GET-Antworten initialisieren einen begrenzten Browser-Cache mit
+höchstens 400 Ein/Aus-Werten. Gleich gebliebene Zustände erzeugen gewöhnliches
+Speicherfeedback; Änderungen erzeugen die passende Aktivierungs- oder
+Deaktivierungsreaktion. Ist der vorherige Zustand noch unbekannt, bezieht sich
+die erste Rückmeldung auf den erfolgreich gespeicherten Zustand. Veraltete
+GET-Antworten überschreiben den Cache nach Schreibanfragen nicht.
+
+Beim Aktivieren von Anti-Nuke lautet die Rückmeldung, dass der Server jetzt
+besser geschützt ist. Einzelne Schutzaktionen werden dabei nicht als
+Aktivierung des ganzen Anti-Nuke-Systems behandelt. Es wird keine vollständige
+Sicherheit zugesagt. Gemischte Sammeländerungen erhalten gewöhnliches
+Speicherfeedback.
+
+Cloudy zeigt diese Rückmeldungen im Dashboard und fasst kurz aufeinanderfolgende
+gleiche Rückmeldungen zusammen. Während einer Einführung oder eines Dialogs
+wartet die letzte Rückmeldung auf die Fortsetzung der Szene. Ein Fehler der
+dekorativen Animation darf einen erfolgreichen Speichervorgang nicht als
+API-Fehler erscheinen lassen.
 
 ## Speicherung und Zugriff
 

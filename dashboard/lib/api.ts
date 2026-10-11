@@ -16,7 +16,7 @@
 import { translateWebsiteText } from "@/lib/i18n/dom-translations";
 import type { ChangeArchive, ChangeEntry, TesterStatus, FeedbackEntry, FeedbackList } from "@/lib/tester";
 import { currentWebsiteLanguage } from "@/lib/i18n/browser-language";
-import { notifyCloudySettingsSaved } from "@/lib/cloudy-events";
+import { notifyCloudySettingsSaved, observeCloudySettingsState } from "@/lib/cloudy-events";
 
 import { 
   BotInfo, 
@@ -63,6 +63,11 @@ const CLIENT_BASE_URL = "/api/bot";
 
 const BASE_URL = isServer ? SERVER_BASE_URL : CLIENT_BASE_URL;
 
+// Only the latest concurrently submitted write to an endpoint may animate
+// Cloudy. Pending markers are removed after completion and hold no form data.
+const pendingCloudyWrites = new Map<string, symbol>();
+let cloudyWriteRevision = 0;
+
 class ApiError extends Error {
   constructor(public status: number, message: string) {
     super(message);
@@ -75,7 +80,13 @@ async function request<T>(
   options: RequestInit & { next?: NextFetchRequestConfig } = {}
 ): Promise<T> {
   const url = `${BASE_URL}${endpoint}`;
-
+  const method = (options.method || "GET").toUpperCase();
+  const cloudyWrite = !isServer && (method === "POST" || method === "PATCH" || method === "PUT")
+    ? Symbol()
+    : null;
+  if (cloudyWrite) cloudyWriteRevision += 1;
+  const cloudyReadRevision = cloudyWriteRevision;
+  const cloudyReadCanSeed = !isServer && method === "GET" && pendingCloudyWrites.size === 0;
   const headers = new Headers(options.headers);
   headers.set("Content-Type", "application/json");
 
@@ -86,6 +97,7 @@ async function request<T>(
     if (key) headers.set("Authorization", `Bearer ${key}`);
   }
 
+  if (cloudyWrite) pendingCloudyWrites.set(endpoint, cloudyWrite);
   try {
     const response = await fetch(url, {
       ...options,
@@ -126,11 +138,20 @@ async function request<T>(
         ? await response.json()
         : await response.text();
 
-    notifyCloudySettingsSaved(endpoint, options.method || "GET");
+    if (cloudyReadCanSeed && cloudyReadRevision === cloudyWriteRevision && pendingCloudyWrites.size === 0) {
+      observeCloudySettingsState(endpoint, data);
+    }
+    if (!cloudyWrite || pendingCloudyWrites.get(endpoint) === cloudyWrite) {
+      notifyCloudySettingsSaved(endpoint, method, options.body);
+    }
     return data as T;
   } catch (error) {
     console.error(`[API Network/Fetch Error] Failed to fetch ${url}:`, error);
     throw error;
+  } finally {
+    if (cloudyWrite && pendingCloudyWrites.get(endpoint) === cloudyWrite) {
+      pendingCloudyWrites.delete(endpoint);
+    }
   }
 }
 

@@ -29,14 +29,17 @@ export const cloudBlocked = () =>
   );
 export function visibleBox(element: HTMLElement): DOMRect | null {
   const rect = element.getBoundingClientRect();
+  if (
+    rect.width <= 0 ||
+    rect.height <= 0 ||
+    rect.right <= 0 ||
+    rect.bottom <= 0 ||
+    rect.left >= innerWidth ||
+    rect.top >= innerHeight
+  )
+    return null;
   const style = getComputedStyle(element);
-  return rect.width > 0 &&
-    rect.height > 0 &&
-    rect.right > 0 &&
-    rect.bottom > 0 &&
-    rect.left < innerWidth &&
-    rect.top < innerHeight &&
-    style.visibility !== "hidden" &&
+  return style.visibility !== "hidden" &&
     style.display !== "none" &&
     style.opacity !== "0"
     ? rect
@@ -89,6 +92,157 @@ export function safePoint(point: Point, obstacles: Box[]): boolean {
     !obstacles.some((box) => overlaps(bounds, box))
   );
 }
+/** Free-air resting protects controls and visible words; landing also protects cards. */
+export function restSafePoint(point: Point, restObstacles: Box[]): boolean {
+  return safePoint(point, restObstacles);
+}
+
+/** Measure visible text lines only after layout changes, never during flight. */
+function restingTextRects(obstacles: Box[]): Box[] {
+  const textRects: Box[] = [];
+  const seen = new WeakSet<Node>();
+  const range = document.createRange();
+  const clips = new WeakMap<HTMLElement, Box | null>();
+  const textClip = (element: HTMLElement): Box | null => {
+    const ancestry: HTMLElement[] = [];
+    let current: HTMLElement | null = element;
+    let clip: Box | null = {
+      left: 0,
+      top: 0,
+      right: innerWidth,
+      bottom: innerHeight,
+    };
+    // Share ancestor geometry between nested labels/spans. A clipped scroll
+    // box must not reserve words which are currently outside its visible area.
+    while (current && ancestry.length < 18) {
+      if (clips.has(current)) {
+        clip = clips.get(current) || null;
+        break;
+      }
+      ancestry.push(current);
+      current = current.parentElement;
+    }
+    for (const ancestor of ancestry.reverse()) {
+      if (!clip) {
+        clips.set(ancestor, null);
+        continue;
+      }
+      const style = getComputedStyle(ancestor);
+      if (style.opacity === "0") {
+        clip = null;
+        clips.set(ancestor, null);
+        continue;
+      }
+      const clipping = /^(hidden|clip|auto|scroll|overlay)$/;
+      const clipX = clipping.test(style.overflowX),
+        clipY = clipping.test(style.overflowY);
+      if (clipX || clipY) {
+        const rect = ancestor.getBoundingClientRect();
+        clip = {
+          left: clipX ? Math.max(clip.left, rect.left) : clip.left,
+          top: clipY ? Math.max(clip.top, rect.top) : clip.top,
+          right: clipX ? Math.min(clip.right, rect.right) : clip.right,
+          bottom: clipY ? Math.min(clip.bottom, rect.bottom) : clip.bottom,
+        };
+        if (clip.right <= clip.left || clip.bottom <= clip.top) clip = null;
+      }
+      clips.set(ancestor, clip);
+    }
+    return clip;
+  };
+  let visibleElements = 0,
+    measuredNodes = 0;
+  const elements = document.querySelectorAll<HTMLElement>(
+    'p, h1, h2, h3, h4, h5, h6, label, strong, b, li, legend, figcaption, dt, dd, th, td, span, div, [role="heading"], [data-cloudy-rest-protect], [class~="font-medium"], [class~="font-semibold"]',
+  );
+  for (const element of Array.from(elements)) {
+    if (
+      visibleElements >= 500 ||
+      measuredNodes >= 750 ||
+      textRects.length >= 640
+    )
+      break;
+    if (
+      element.closest(
+        '[data-cloudy-layer], [aria-hidden="true"], [hidden], svg',
+      )
+    )
+      continue;
+    const directNodes =
+      element.tagName === "DIV"
+        ? Array.from(element.childNodes).filter(
+            (node) =>
+              node.nodeType === Node.TEXT_NODE && node.textContent?.trim(),
+          )
+        : null;
+    if (directNodes && !directNodes.length) continue;
+    const rect = visibleBox(element);
+    if (!rect) continue;
+    // Navigation/controls already reserve this space. Card text must still be
+    // measured: the pet may hover over a card's empty foreground, never its words.
+    if (
+      obstacles.some(
+        (box) =>
+          rect.left >= box.left &&
+          rect.right <= box.right &&
+          rect.top >= box.top &&
+          rect.bottom <= box.bottom,
+      )
+    )
+      continue;
+    let countedElement = false;
+    const walker = directNodes
+      ? null
+      : document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+    let directIndex = 0;
+    let node: Node | null;
+    // Divs commonly wrap the whole page. Only their own text is reserved;
+    // descendants are measured separately by their span/label/heading nodes.
+    while (
+      (node = directNodes
+        ? directNodes[directIndex++] || null
+        : walker!.nextNode())
+    ) {
+      if (measuredNodes >= 750 || textRects.length >= 640) break;
+      if (seen.has(node) || !node.textContent?.trim()) continue;
+      seen.add(node);
+      const parent = node.parentElement;
+      if (
+        !parent ||
+        parent.closest('[aria-hidden="true"], [hidden], svg') ||
+        !visibleBox(parent)
+      )
+        continue;
+      const clip = textClip(parent);
+      if (!clip) continue;
+      if (!countedElement) {
+        visibleElements++;
+        countedElement = true;
+      }
+      measuredNodes++;
+      range.selectNodeContents(node);
+      for (const line of Array.from(range.getClientRects())) {
+        if (textRects.length >= 640) break;
+        if (
+          line.width <= 0 ||
+          line.height <= 0 ||
+          line.right <= clip.left ||
+          line.bottom <= clip.top ||
+          line.left >= clip.right ||
+          line.top >= clip.bottom
+        )
+          continue;
+        textRects.push({
+          left: Math.max(clip.left, line.left - 3),
+          top: Math.max(clip.top, line.top - 3),
+          right: Math.min(clip.right, line.right + 3),
+          bottom: Math.min(clip.bottom, line.bottom + 3),
+        });
+      }
+    }
+  }
+  return textRects;
+}
 /**
  * A changing layout can put an obstacle under a cloud already in flight.
  * Its original overlaps may be left gently; new obstacles are never ignored.
@@ -114,6 +268,7 @@ export function measureWorld(): {
   perches: Perch[];
   obstacles: Box[];
   flightObstacles: Box[];
+  restObstacles: Box[];
 } {
   const elements = Array.from(
     document.querySelectorAll<HTMLElement>(CANDIDATES),
@@ -198,6 +353,10 @@ export function measureWorld(): {
         }
       }
     });
+  const restObstacles = [
+    ...flightObstacles,
+    ...restingTextRects(flightObstacles),
+  ];
   const perches: Perch[] = [];
   for (const element of elements) {
     const rect = element.getBoundingClientRect();
@@ -209,7 +368,8 @@ export function measureWorld(): {
     for (const fraction of [0, 0.25, 0.5, 0.75, 1]) {
       const x = rect.left + 16 + (rect.width - CLOUDY_WIDTH - 32) * fraction;
       const point = { x, y: rect.top - CLOUDY_HEIGHT - CLOUDY_GAP };
-      if (!safePoint(point, obstacles)) continue;
+      if (!safePoint(point, obstacles) || !restSafePoint(point, restObstacles))
+        continue;
       // A covered or clipped card must not become a landing surface.
       const hit = document
         .elementsFromPoint(x + CLOUDY_WIDTH / 2, rect.top + 3)
@@ -218,7 +378,7 @@ export function measureWorld(): {
       perches.push({ element, fraction, point });
     }
   }
-  return { perches, obstacles, flightObstacles };
+  return { perches, obstacles, flightObstacles, restObstacles };
 }
 export function perchPoint(perch: Perch): Point | null {
   const rect = visibleBox(perch.element);
@@ -229,12 +389,20 @@ export function perchPoint(perch: Perch): Point | null {
   };
 }
 /** Free air gives Cloudy room to wander even when only one card is visible. */
-export function wanderPoints(start: Point, obstacles: Box[]): Point[] {
+export function wanderPoints(
+  start: Point,
+  obstacles: Box[],
+  restObstacles: Box[] = obstacles,
+): Point[] {
   const points: Point[] = [];
   for (const dy of [0, -28, -56, -110, -180, 28, 56, 110, 180])
     for (const dx of [-320, -220, -140, -90, -45, 45, 90, 140, 220, 320]) {
       const point = { x: start.x + dx, y: start.y + dy };
-      if (flightSafePoint(point, obstacles)) points.push(point);
+      if (
+        flightSafePoint(point, obstacles) &&
+        restSafePoint(point, restObstacles)
+      )
+        points.push(point);
     }
   // A local search alone repeatedly chooses the same tiny gap. Offer air
   // throughout the viewport as well, so the pet can visit the whole page.
@@ -245,7 +413,11 @@ export function wanderPoints(start: Point, obstacles: Box[]): Point[] {
       x += 160
     ) {
       const point = { x, y };
-      if (flightSafePoint(point, obstacles)) points.push(point);
+      if (
+        flightSafePoint(point, obstacles) &&
+        restSafePoint(point, restObstacles)
+      )
+        points.push(point);
     }
   return points;
 }

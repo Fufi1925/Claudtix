@@ -1,8 +1,22 @@
-/** Decorative feedback only: never include IDs, URLs or submitted values. */
+/** Decorative feedback only: never include IDs, URLs or submitted content. */
 export const CLOUDY_SETTINGS_SAVED_EVENT = "cloudtix:cloudy-settings-saved";
+
+export type CloudySettingsFeature =
+  | "antinuke"
+  | "automod"
+  | "verification"
+  | "logging"
+  | "tickets"
+  | "ticket_ai"
+  | "leveling"
+  | "welcome"
+  | "autorole"
+  | "module"
+  | "feature";
 
 export type CloudySettingsSavedDetail = Readonly<{
   scope: "guild" | "admin" | "account";
+  feedback?: Readonly<{ feature: CloudySettingsFeature; enabled: boolean }>;
 }>;
 
 // Only writes that persist dashboard configuration belong here. Preview,
@@ -80,10 +94,222 @@ function settingsScope(
   return null;
 }
 
+// Bounded, browser-memory-only snapshots; values are booleans, never API data.
+const knownStates = new Map<string, boolean>();
+
+function recordState(
+  key: string,
+  feature: CloudySettingsFeature,
+  enabled: boolean,
+  seed: boolean,
+): CloudySettingsSavedDetail["feedback"] {
+  const previous = knownStates.get(key);
+  knownStates.delete(key);
+  knownStates.set(key, enabled);
+  if (knownStates.size > 400) {
+    const oldest = knownStates.keys().next().value;
+    if (oldest !== undefined) knownStates.delete(oldest);
+  }
+  if (seed || previous === enabled) return undefined;
+  return Object.freeze({ feature, enabled });
+}
+
+function booleanFeedback(
+  endpoint: string,
+  body: unknown,
+  seed = false,
+): CloudySettingsSavedDetail["feedback"] {
+  let values = body;
+  if (typeof values === "string") {
+    try {
+      values = JSON.parse(values);
+    } catch {
+      return undefined;
+    }
+  }
+  if (!values || typeof values !== "object" || Array.isArray(values))
+    return undefined;
+  const data = values as Record<string, unknown>;
+  const path = endpoint.split(/[?#]/, 1)[0].replace(/\/+$/, "");
+  const descriptors: ReadonlyArray<
+    readonly [RegExp, string, CloudySettingsFeature]
+  > = [
+    [/^\/antinuke\/\d+$/, "status", "antinuke"],
+    [/^\/automod\/\d+$/, "enabled", "automod"],
+    [
+      /^\/(?:verify\/\d+|guilds\/\d+\/verification)$/,
+      "enabled",
+      "verification",
+    ],
+    [/^\/leveling\/\d+$/, "enabled", "leveling"],
+    [/^\/tickets\/\d+\/ai$/, "enabled", "ticket_ai"],
+    // A single guard or log category is not the whole Anti-Nuke/Logging system.
+    [/^\/antinuke\/\d+\/modules$/, "enabled", "feature"],
+    [/^\/logging\/\d+\/bot\/[^/]+$/, "enabled", "feature"],
+  ];
+
+  for (const [route, key, feature] of descriptors) {
+    if (route.test(path) && typeof data[key] === "boolean") {
+      const guard =
+        /^\/antinuke\/\d+\/modules$/.test(path) &&
+        typeof data.action === "string"
+          ? `:${data.action}`
+          : "";
+      return recordState(
+        `${path}:${key}${guard}`,
+        feature,
+        data[key] as boolean,
+        seed,
+      );
+    }
+  }
+
+  const moduleKey = path.match(/^\/guilds\/\d+\/modules\/([^/]+)$/)?.[1];
+  if (moduleKey && typeof data.enabled === "boolean") {
+    const namedModules: Readonly<Record<string, CloudySettingsFeature>> = {
+      antinuke: "antinuke",
+      automod: "automod",
+      verification: "verification",
+      logging: "logging",
+      tickets: "tickets",
+      leveling: "leveling",
+      welcome: "welcome",
+      autorole: "autorole",
+    };
+    return recordState(
+      `${path}:enabled`,
+      namedModules[moduleKey] || "module",
+      data.enabled,
+      seed,
+    );
+  }
+
+  if (
+    /^\/logging\/\d+$/.test(path) &&
+    data.categories &&
+    typeof data.categories === "object"
+  ) {
+    const categories = Array.isArray(data.categories)
+      ? Object.fromEntries(
+          data.categories
+            .filter((value) => value && typeof value.key === "string")
+            .map((value) => [value.key, value]),
+        )
+      : (data.categories as Record<string, { enabled?: unknown }>);
+    const allowed = [
+      "message_events",
+      "join_leave_events",
+      "member_moderation",
+      "voice_events",
+      "channel_events",
+      "role_events",
+      "emoji_events",
+      "reaction_events",
+      "system_events",
+    ];
+    const states = allowed
+      .map((key) => {
+        const enabled = categories[key]?.enabled;
+        return typeof enabled === "boolean"
+          ? recordState(`${path}:category:${key}`, "feature", enabled, seed)
+              ?.enabled
+          : undefined;
+      })
+      .filter((value) => typeof value === "boolean");
+    if (states.length > 0 && states.every((value) => value === states[0])) {
+      return Object.freeze({
+        feature: "feature",
+        enabled: states[0] as boolean,
+      });
+    }
+  }
+
+  // Global feature writes contain only feature-name/boolean pairs. Mixed
+  // activation/deactivation batches receive ordinary saved feedback.
+  if (path === "/admin/features") {
+    const states = Object.entries(data)
+      .map(([key, enabled]) =>
+        typeof enabled === "boolean"
+          ? recordState(`${path}:feature:${key}`, "feature", enabled, seed)
+              ?.enabled
+          : undefined,
+      )
+      .filter((value) => typeof value === "boolean");
+    if (
+      states.length > 0 &&
+      states.every((value) => typeof value === "boolean" && value === states[0])
+    ) {
+      return Object.freeze({
+        feature: "feature",
+        enabled: states[0] as boolean,
+      });
+    }
+  }
+  return undefined;
+}
+
+/** Seed only known switch fields from a successful, current GET response. */
+export function observeCloudySettingsState(
+  endpoint: string,
+  response: unknown,
+): void {
+  if (
+    typeof window === "undefined" ||
+    !response ||
+    typeof response !== "object" ||
+    Array.isArray(response)
+  )
+    return;
+  const data = response as Record<string, unknown>;
+  const path = endpoint.split(/[?#]/, 1)[0].replace(/\/+$/, "");
+  booleanFeedback(path, data, true);
+
+  if (
+    /^\/guilds\/\d+\/modules$/.test(path) &&
+    data.modules &&
+    typeof data.modules === "object"
+  ) {
+    for (const [moduleKey, enabled] of Object.entries(data.modules)) {
+      if (typeof enabled === "boolean")
+        booleanFeedback(`${path}/${moduleKey}`, { enabled }, true);
+    }
+  }
+  if (/^\/antinuke\/\d+$/.test(path) && Array.isArray(data.actions)) {
+    for (const action of data.actions) {
+      if (
+        typeof action?.key === "string" &&
+        typeof action.enabled === "boolean"
+      ) {
+        booleanFeedback(
+          `${path}/modules`,
+          { action: action.key, enabled: action.enabled },
+          true,
+        );
+      }
+    }
+  }
+  if (path === "/admin/features/detail" && Array.isArray(data.features)) {
+    for (const feature of data.features) {
+      if (
+        typeof feature?.key === "string" &&
+        typeof feature.enabled === "boolean"
+      ) {
+        recordState(
+          `/admin/features:feature:${feature.key}`,
+          "feature",
+          feature.enabled,
+          true,
+        );
+      }
+    }
+  }
+}
+
 /** Call only after a successful response has been fully parsed. */
 export function notifyCloudySettingsSaved(
   endpoint: string,
   method: string,
+  body?: unknown,
 ): void {
   if (typeof window === "undefined") return;
   const path = window.location.pathname;
@@ -91,11 +317,12 @@ export function notifyCloudySettingsSaved(
 
   const scope = settingsScope(endpoint, method);
   if (!scope) return;
+  const feedback = booleanFeedback(endpoint, body);
 
   try {
     window.dispatchEvent(
       new CustomEvent<CloudySettingsSavedDetail>(CLOUDY_SETTINGS_SAVED_EVENT, {
-        detail: Object.freeze({ scope }),
+        detail: Object.freeze({ scope, ...(feedback ? { feedback } : {}) }),
       }),
     );
   } catch {

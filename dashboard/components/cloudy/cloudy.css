@@ -82,6 +82,8 @@
 .cloudy-sleepy-eyes,
 .cloudy-playful-eyes,
 .cloudy-curious-brows,
+.cloudy-sad-brows,
+.cloudy-sad-mouth,
 .cloudy-yawn-mouth,
 .cloudy-idle-mouth,
 .cloudy-happy-mouth {
@@ -91,6 +93,8 @@
 .cloudy-sleepy-eyes,
 .cloudy-playful-eyes,
 .cloudy-curious-brows,
+.cloudy-sad-brows,
+.cloudy-sad-mouth,
 .cloudy-yawn-mouth,
 .cloudy-happy-mouth {
   opacity: 0;
@@ -112,6 +116,28 @@
 .cloudy-face[data-action="curious"] .cloudy-curious-brows {
   opacity: 1;
 }
+.cloudy-face[data-action="curious"]
+  :is(.cloudy-happy-eyes, .cloudy-happy-mouth) {
+  opacity: 0;
+}
+.cloudy-face[data-action="curious"] :is(.cloudy-open-eyes, .cloudy-idle-mouth) {
+  opacity: 1;
+}
+.cloudy-open-eyes {
+  transform-box: fill-box;
+  transform-origin: center;
+  transition:
+    opacity 0.24s ease,
+    transform 0.45s ease;
+}
+.cloudy-open-eyes > ellipse {
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: transform 0.24s ease;
+}
+.cloudy-face[data-action="curious"] .cloudy-open-eyes > ellipse {
+  transform: scale(1.08, 1.12);
+}
 .cloudy-face:is([data-action="proud"], [data-action="waving"])
   :is(.cloudy-open-eyes, .cloudy-idle-mouth) {
   opacity: 0;
@@ -124,12 +150,36 @@
   opacity: 0.95;
 }
 .cloudy-face[data-action="sleepy"] .cloudy-open-eyes {
-  transform-box: fill-box;
-  transform-origin: center;
   transform: scaleY(0.55);
+}
+.cloudy-face[data-action="sleepy"]
+  :is(.cloudy-happy-eyes, .cloudy-happy-mouth) {
+  opacity: 0;
+}
+.cloudy-face[data-action="sleepy"] :is(.cloudy-open-eyes, .cloudy-idle-mouth) {
+  opacity: 1;
 }
 .cloudy-face[data-action="sleepy"] .cloudy-blink {
   animation: cloudy-sleepy-blink 7s ease-in-out infinite;
+}
+.cloudy-face[data-action="sleepy"] .cloudy-cheek {
+  animation: none;
+  opacity: 0.3;
+}
+.cloudy-face[data-action="sad"]
+  :is(.cloudy-happy-eyes, .cloudy-happy-mouth, .cloudy-idle-mouth) {
+  opacity: 0;
+}
+.cloudy-face[data-action="sad"]
+  :is(.cloudy-open-eyes, .cloudy-sad-brows, .cloudy-sad-mouth) {
+  opacity: 1;
+}
+.cloudy-face[data-action="sad"] .cloudy-open-eyes {
+  transform: scaleY(0.88);
+}
+.cloudy-face[data-action="sad"] .cloudy-cheek {
+  animation: none;
+  opacity: 0.25;
 }
 .cloudy-face[data-action="yawning"]
   :is(
@@ -188,7 +238,7 @@
 .is-happy .cloudy-body {
   animation: cloudy-wiggle 0.82s ease-in-out infinite;
 }
-.is-curious .cloudy-body {
+.cloudy-pet.is-curious .cloudy-body {
   animation: cloudy-curious var(--cloudy-action-duration, 1600ms) ease-in-out
     both;
 }
@@ -207,6 +257,9 @@
 }
 .is-sleepy .cloudy-body {
   animation: cloudy-sleepy-breathe 4.4s ease-in-out infinite;
+}
+.is-sad .cloudy-body {
+  animation: cloudy-sad var(--cloudy-action-duration, 2400ms) ease-in-out both;
 }
 .cloudy-pet.is-sleepy::before {
   content: "z Z";
@@ -279,6 +332,18 @@
   animation: cloudy-speech-in 0.2s ease-out;
   font-size: 13px;
   line-height: 1.65;
+}
+.cloudy-speech.is-feedback {
+  width: 280px;
+  border-color: rgba(167, 199, 235, 0.4);
+}
+.cloudy-speech.is-sad {
+  border-color: rgba(151, 177, 207, 0.42);
+  background: #1b2431;
+}
+.cloudy-speech.is-sad::before {
+  border-color: rgba(151, 177, 207, 0.42);
+  background: #1b2431;
 }
 .cloudy-speech::before {
   content: "";
@@ -408,20 +473,90 @@
 .cloudy-speech.is-tour p {
   font-size: 13px;
 }
+.cloudy-tour-step-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 12px;
+  padding: 4px 9px;
+  border: 1px solid rgba(157, 189, 228, 0.25);
+  border-radius: 999px;
+  background: rgba(158, 196, 243, 0.08);
+  color: #c4dcf9;
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1.4;
+  letter-spacing: 0.02em;
+}
+.cloudy-tour-feature-list {
+  display: grid;
+  gap: 8px;
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+  color: #cfdef0;
+  font-size: 12px;
+  line-height: 1.55;
+}
+.cloudy-tour-feature-list > li {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+.cloudy-tour-feature-list > li::before {
+  content: "✦";
+  flex: 0 0 auto;
+  color: #b4d5ff;
+  font-size: 10px;
+  line-height: 1.9;
+}
+.cloudy-speech .cloudy-tour-hint {
+  margin-top: 14px;
+  padding: 9px 11px;
+  border-left: 2px solid #8cb6e9;
+  border-radius: 0 9px 9px 0;
+  background: rgba(152, 189, 236, 0.065);
+  color: #a7bdd8;
+  font-size: 11px;
+  line-height: 1.65;
+}
 .cloudy-tour-progress {
   display: flex;
   align-items: center;
   gap: 5px;
   margin-top: 20px;
 }
-.cloudy-tour-progress i {
+.cloudy-tour-progress :is(i, button) {
   flex: 1;
   height: 3px;
   border-radius: 4px;
   background: #2c3a4d;
 }
-.cloudy-tour-progress i.is-complete {
+.cloudy-tour-progress :is(i, button).is-complete {
   background: #b4d5ff;
+}
+.cloudy-tour-progress button {
+  position: relative;
+  min-width: 12px;
+  padding: 0;
+  border: 0;
+  cursor: pointer;
+}
+.cloudy-tour-progress button::before {
+  content: "";
+  position: absolute;
+  inset: -9px -2px;
+}
+.cloudy-tour-progress button[aria-current="step"] {
+  background: #e0eeff;
+}
+.cloudy-tour-progress button:focus-visible {
+  outline: 2px solid #d4e5fb;
+  outline-offset: 5px;
+}
+.cloudy-tour-progress button:disabled {
+  cursor: default;
+  opacity: 0.65;
 }
 .cloudy-tour-progress span {
   margin-left: 7px;
@@ -467,7 +602,8 @@
 .is-reduced .cloudy-float {
   animation: cloudy-gentle-hover 6s ease-in-out infinite;
 }
-.is-reduced .cloudy-body {
+.is-reduced .cloudy-body,
+.is-reduced .cloudy-pet.is-curious .cloudy-body {
   animation: cloudy-gentle-breathe 5s ease-in-out infinite;
 }
 .is-reduced .cloudy-yawn-mouth {
@@ -624,10 +760,25 @@
   }
   30%,
   65% {
-    transform: translateY(-2px) rotate(-7deg) scale(1.015);
+    transform: translateY(-3px) rotate(-12deg) scale(1.025);
   }
   82% {
     transform: translateY(-1px) rotate(2deg);
+  }
+}
+@keyframes cloudy-sad {
+  0%,
+  100% {
+    transform: translateY(0) rotate(0) scale(1);
+  }
+  25% {
+    transform: translateY(0) rotate(-3deg) scale(0.985, 0.955);
+  }
+  55% {
+    transform: translateY(-1px) rotate(-2deg) scale(1.005, 0.985);
+  }
+  75% {
+    transform: translateY(0) rotate(-1deg) scale(0.99, 0.975);
   }
 }
 @keyframes cloudy-wave {
