@@ -69,6 +69,19 @@ bereits geteilte Karten zusätzlich etwa 30 Minuten cachen. Für eine neue
 Vorschau die Seite mit `?preview=20261011e` erneut teilen; nur den Bild-Link zu
 ändern erneuert eine bereits gecachte Seitenvorschau nicht.
 
+## Vorschauen per Bot-DM ausprobieren
+
+Nur User-ID `1303627964734246944` kann dem Bot `all-page-test` per DM schreiben.
+Der Bot sendet die 20 oben aufgeführten Seiten nacheinander, jede URL als eigene
+Nachricht und ohne Query-Parameter. Die Links werden als normaler Nachrichteninhalt
+gesendet, damit Discord seine nativen Website-Vorschauen laden kann. Es werden keine
+zusätzlichen Bot-Karten oder Spracheinstellungen gesendet. Zwischen den Links liegt
+eine Sekunde Pause; gleichzeitige Wiederholungen werden ignoriert. Andere Nutzer
+erhalten keine Antwort, und Nachrichten in Servern führen den DM-Befehl nicht aus.
+Die Website-Adresse stammt aus der Bot-Konfiguration mit CloudTIX als Fallback.
+Da diese Testlinks keine Cache-Parameter enthalten, kann Discord zunächst noch
+eine zuvor gespeicherte Vorschau anzeigen.
+
 Quellen:
 
 - [Discord Component Embeds](https://docs.discord.com/developers/link-previews/component-embeds)

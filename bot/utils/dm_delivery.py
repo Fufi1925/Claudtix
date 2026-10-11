@@ -23,6 +23,55 @@ _VIEW_LOCKS = weakref.WeakKeyDictionary()
 _INSTALLED = False
 _BOT = None
 _FOLLOWUPS = {}
+_PAGE_TEST_USER_ID = 1303627964734246944
+_PAGE_TEST_RUNNING = False
+# Public pages listed in dashboard/lib/link-previews.ts, in the same order.
+_PAGE_TEST_PATHS = (
+    "/", "/ideas", "/dashboard", "/commands", "/premium", "/docs", "/status",
+    "/team", "/team/apply", "/dashboard/guilds", "/dashboard/premium",
+    "/dashboard/premium/beta", "/konto", "/ideas/new", "/ideas/me", "/auth/login",
+    "/imprint", "/privacy", "/terms", "/honeypot/stats",
+)
+
+
+def is_page_test_command(content: str | None) -> bool:
+    return str(content or '').strip().casefold() == 'all-page-test'
+
+
+async def handle_page_test_message(message: discord.Message) -> bool:
+    """Send each public page as a plain URL to the one authorized DM user."""
+    global _PAGE_TEST_RUNNING
+    if (
+        message.guild is not None
+        or message.author.bot
+        or not is_page_test_command(message.content)
+    ):
+        return False
+    # Consume the reserved command silently for every other user.
+    if message.author.id != _PAGE_TEST_USER_ID or _PAGE_TEST_RUNNING:
+        return True
+
+    from utils.links import PUBLIC_WEBSITE_URL, dashboard_url
+
+    base = dashboard_url() or PUBLIC_WEBSITE_URL
+    _PAGE_TEST_RUNNING = True
+    try:
+        for index, path in enumerate(_PAGE_TEST_PATHS):
+            # Bypass the normal DM card envelope: URLs must remain message
+            # content so Discord can unfurl native website previews.
+            await _ORIGINAL_SEND(
+                message.channel,
+                content=f'{base}{path}',
+                allowed_mentions=discord.AllowedMentions.none(),
+                suppress_embeds=False,
+            )
+            if index < len(_PAGE_TEST_PATHS) - 1:
+                await asyncio.sleep(1)
+    except discord.HTTPException:
+        log.warning('Page preview test DM delivery failed', exc_info=True)
+    finally:
+        _PAGE_TEST_RUNNING = False
+    return True
 
 
 def _lock(user_id):
