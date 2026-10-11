@@ -307,7 +307,7 @@ VisualViewport und die Bildschirmtastatur und kann
 bei sehr geringer Höhe insgesamt gescrollt werden. Escape oder Schließen beendet
 den Dialog und laufende Sprachausgaben.
 
-`dashboard/public/cloudy-knowledge.json` enthält 120 öffentliche Hilfetexte mit
+`dashboard/public/cloudy-knowledge.json` enthält 121 öffentliche Hilfetexte mit
 Quellenverweisen auf die vorhandenen Seiten und Dokumentation. Derselbe Katalog
 wird für die direkte Seitenhilfe und die serverseitige Wissenssuche verwendet.
 Allgemeine Modultexte erklären die angebotenen Optionen; ausführlichere Texte
@@ -613,3 +613,15 @@ bei vorhandenem Platz bis zu 160 Pixel für Kopf, Fuß und scrollbaren Inhalt;
 lädt nach einem vollständig bestätigten Einstellungsauftrag die aktuelle Seite
 und damit auch serverseitig geladene Werte sowie die Modulformulare neu. Dadurch bleiben die angezeigten Werte mit dem gespeicherten
 Zustand konsistent. Teilweise und unklare Ergebnisse bleiben zur Prüfung sichtbar.
+
+
+## Serverauswahl und To-do
+
+Der normale Login öffnet jetzt direkt die Serverauswahl. Cloudys geführte
+Navigation erkennt die Weiterleitung von `/dashboard` nach `/dashboard/guilds`
+und liest die Namen der neuen Serverkarten weiterhin aus deren Metadaten.
+To-do ist im öffentlichen Wissenskatalog, in der Navigation und in den
+unterstützten Modulschaltern enthalten. Erfolgreich gespeicherte
+To-do-Einstellungen können dieselben Cloudy-Reaktionen wie andere
+Dashboard-Einstellungen auslösen. Details zu Einrichtung und Discord-Aufgaben:
+[Server-Dashboard und To-do](SERVER_DASHBOARD_TODO.md).

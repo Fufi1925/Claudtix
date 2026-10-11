@@ -8,9 +8,8 @@ import { api } from "@/lib/api";
 import { loginDestination, loginUrl } from "@/lib/auth-navigation";
 
 /**
- * Deliberate post-login step. It is a real route rather than a toast on the
- * dashboard so no cookie, premium or support dialog can cover the successful
- * sign-in confirmation before the user has seen it.
+ * Post-login handoff. Normal sign-ins open the server picker immediately;
+ * explicit protected page destinations are preserved.
  */
 export default function LoginSuccessPage() {
   const router = useRouter();
@@ -32,14 +31,13 @@ export default function LoginSuccessPage() {
 
     let cancelled = false;
     let timer: number | undefined;
-    const started = Date.now();
     const requested = new URLSearchParams(window.location.search).get("next");
     const safeRequested = requested
       ? loginDestination(requested, "/dashboard", window.location.origin)
       : null;
 
     void (async () => {
-      let destination = safeRequested || "/dashboard";
+      let destination = safeRequested && !["/", "/dashboard"].includes(safeRequested) ? safeRequested : "/dashboard/guilds";
       if (!safeRequested && sessionUserId) {
         // Account preference is cross-device. Never let a slow API hide the
         // success confirmation or hold the redirect indefinitely.
@@ -76,10 +74,10 @@ export default function LoginSuccessPage() {
           document.documentElement.lang =
             preference.language === "en" ? "en" : "de";
         }
-        destination = preference?.start_page || "/dashboard";
+
       }
       destination = loginDestination(destination, "/dashboard", window.location.origin);
-      const remaining = Math.max(0, 1800 - (Date.now() - started));
+      const remaining = 0;
       timer = window.setTimeout(() => {
         if (!cancelled) router.replace(destination);
       }, remaining);

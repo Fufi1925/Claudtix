@@ -660,3 +660,92 @@ body:has(.cloudtix-workspace-shell) [data-dashboard-surface="true"] :is([class~=
   .cloudtix-help-rating > div { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
 }
 @media(max-width: 1000px) { .cloudtix-help-layout > .cloudtix-security-card { order: -1; } }
+
+/* Server selection and server reporting share CloudTIX's workspace palette. */
+.ct-server-selection { position: relative; display: grid; gap: 32px; }
+.ct-server-search { display: flex; align-items: center; gap: 10px; width: min(100%,340px); justify-self: end; border: 1px solid var(--workspace-border,#303036); border-radius: 999px; padding: 13px 18px; color: #92929e; background: var(--workspace-surface,#19191e); }
+.cloudtix-workspace-shell .ct-server-search input { width: 100%; min-width: 0; border: 0; padding: 0; background: transparent; outline: none; font-size: 14px; }
+.ct-server-divider { display: flex; align-items: center; gap: 10px; margin-bottom: 16px; color: #aaaab5; font: 600 11px ui-monospace,monospace; letter-spacing: .08em; }
+.ct-server-divider::after { content: ''; height: 1px; flex: 1; background: #303036; }
+.ct-server-divider > i, .ct-server-avatar > i { width: 8px; height: 8px; flex-shrink: 0; border-radius: 50%; background: #575760; }
+.ct-server-divider > i[data-connected='true'], .ct-server-avatar > i[data-connected='true'] { background: #56cc90; }
+.ct-server-grid { display: grid; grid-template-columns: repeat(auto-fill,minmax(min(100%,250px),1fr)); gap: 13px; }
+.ct-server-tile { display: flex; align-items: center; gap: 14px; min-height: 106px; border: 1px solid #303036; border-radius: 22px; padding: 17px; background: #15151a; transition: border-color .2s,transform .2s; }
+.ct-server-tile:hover { border-color: #777785; transform: translateY(-2px); }
+.ct-server-tile:focus-visible { outline: 2px solid #9cace1; outline-offset: 3px; }
+.ct-server-tile.is-missing { background: #121216; }
+.ct-server-avatar { position: relative; flex-shrink: 0; }
+.ct-server-avatar img, .ct-server-avatar b { width: 52px; height: 52px; border-radius: 16px; object-fit: cover; }
+.ct-server-avatar b { display: grid; place-items: center; background: #292932; font-size: 22px; }
+.ct-server-avatar > i { position: absolute; right: -3px; bottom: -3px; border: 3px solid #15151a; box-sizing: content-box; }
+.is-missing .ct-server-avatar img { filter: grayscale(.8); opacity: .7; }
+.ct-server-copy { min-width: 0; flex: 1; }
+.ct-server-copy h3 { color: #e8e8ed; font-size: 14px; font-weight: 650; overflow-wrap: anywhere; }
+.ct-server-copy p { display: flex; align-items: center; gap: 6px; margin-top: 5px; color: #92929e; font-size: 11px; }
+.ct-server-crown { flex-shrink: 0; color: #eac060; }
+.ct-muted { margin-top: 10px; color: #9696a4; font-size: 13px; line-height: 1.7; }
+.ct-overview-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 18px; }
+.ct-overview-card { min-width: 0; border: 1px solid #303036; border-radius: 25px; padding: 24px; background: #19191e; }
+.ct-overview-card h2 { color: #eeeeF3; font-size: 17px; font-weight: 650; }
+.ct-card-heading { display: flex; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin-bottom: 20px; }
+.ct-card-heading p { margin-top: 6px; font-size: 12px; color: #9898a5; }
+.ct-chart-loading { margin: 55px auto; height: 24px; color: #9595a3; }
+.ct-activity-types { display: flex; flex-wrap: wrap; align-items: center; gap: 24px; margin-top: 24px; }
+.ct-activity-donut { position: relative; width: 160px; height: 160px; border-radius: 50%; flex-shrink: 0; }
+.ct-activity-donut::after { content: ''; position: absolute; inset: 19px; border-radius: 50%; background: #19191e; }
+.ct-activity-legend { flex: 1; min-width: 150px; }
+.ct-activity-legend > strong { font-size: 30px; }
+.ct-activity-legend > div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; margin-top: 12px; font-size: 11px; }
+.ct-activity-legend span { display: flex; gap: 7px; align-items: center; }
+.ct-activity-legend i { width: 8px; height: 8px; border-radius: 3px; }
+.ct-command-ranking { display: grid; gap: 14px; }
+.ct-command-ranking > div { display: grid; grid-template-columns: 1fr auto; gap: 7px; font-size: 13px; }
+.ct-command-ranking progress { grid-column: 1/-1; }
+.ct-module-groups { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 10px; margin-top: 20px; }
+.ct-module-groups > div { display: grid; grid-template-columns: 1fr auto; gap: 9px; padding: 12px; border-radius: 14px; background: #24242b; font-size: 11px; }
+.ct-module-groups span { color: #92929e; }
+.ct-module-groups progress { grid-column: 1/-1; }
+.ct-overview-card progress { width: 100%; height: 5px; border: 0; border-radius: 99px; overflow: hidden; accent-color: #9cace1; }
+.ct-overview-card progress::-webkit-progress-bar { background: #33333d; }
+.ct-overview-card progress::-webkit-progress-value { background: #9cace1; }
+.ct-overview-card progress::-moz-progress-bar { background: #9cace1; }
+#server-modules { scroll-margin-top: 90px; }
+@media (max-width: 850px) { .ct-overview-grid { grid-template-columns: 1fr; } }
+@media (max-width: 480px) { .ct-overview-card { padding: 18px; border-radius: 20px; } .ct-module-groups { grid-template-columns: repeat(2,minmax(0,1fr)); } .ct-server-search { width: 100%; } }
+.ct-todo-page { display: grid; gap: 20px; }
+.ct-todo-form { display: grid; gap: 20px; min-width: 0; border: 0; padding: 0; }
+.ct-todo-fields { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 18px; }
+.ct-todo-fields > label, .ct-todo-label { display: grid; gap: 10px; color: #a0a0ad; font: 600 10px ui-monospace,monospace; letter-spacing: .09em; }
+.cloudtix-workspace-shell .ct-todo-fields :is(select,input:not([type='color']),textarea) { width: 100%; min-height: 44px; border: 1px solid #393940; border-radius: 13px; padding: 11px 13px; color: #e2e2e8; background: #202026; font-family: inherit; font-size: 13px; font-weight: 400; letter-spacing: normal; }
+.ct-todo-fields small { line-height: 1.6; letter-spacing: normal; }
+.ct-todo-color { display: flex; align-items: center; gap: 12px; height: 44px; border: 1px solid #393940; border-radius: 13px; padding: 6px 12px; color: #e2e2e8; font-size: 13px; }
+.cloudtix-workspace-shell .ct-todo-color input[type='color'] { width: 28px; height: 28px; padding: 0; border: 0; background: transparent; cursor: pointer; }
+.ct-todo-option { display: flex; align-items: center; gap: 18px; margin-top: 20px; border: 1px solid #393940; border-radius: 18px; padding: 18px; background: #24242b; }
+.ct-todo-option > div { flex: 1; }
+.ct-todo-option h3 { font-size: 13px; font-weight: 600; }
+.ct-todo-option p { margin-top: 6px; font-size: 12px; color: #a0a0ad; line-height: 1.7; }
+.ct-todo-switch { width: 45px; height: 27px; flex-shrink: 0; border-radius: 99px; background: #494950; padding: 3px; }
+.ct-todo-switch > span { display: grid; place-items: center; width: 21px; height: 21px; border-radius: 50%; color: #292932; background: #eee; transition: transform .2s; }
+.ct-todo-switch[aria-checked='true'] { background: #7c94d4; }
+.ct-todo-switch[aria-checked='true'] > span { transform: translateX(18px); }
+.ct-todo-mappings { display: grid; gap: 16px; margin-top: 18px; }
+.ct-todo-mapping { padding: 18px; border: 1px dashed #464650; border-radius: 18px; }
+.ct-todo-role-list { display: grid; gap: 8px; max-height: 190px; overflow: auto; margin-top: 10px; border: 1px solid #393940; border-radius: 13px; padding: 12px; }
+.ct-todo-role-list label { display: flex; align-items: center; gap: 9px; min-height: 30px; font-size: 12px; }
+.ct-todo-remove { display: flex; gap: 6px; align-items: center; margin-top: 15px; color: #e59b9b; font-size: 11px; }
+.ct-todo-preview { max-width: 550px; margin-top: 18px; border-left: 4px solid; border-radius: 5px; padding: 18px; background: #25252c; }
+.ct-todo-preview > p { margin: 12px 0; font-size: 13px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.ct-todo-preview > strong { overflow-wrap: anywhere; }
+.ct-todo-preview > div { display: flex; flex-wrap: wrap; gap: 30px; font-size: 12px; }
+.ct-todo-preview b { display: block; margin-bottom: 4px; }
+.ct-todo-preview small { display: block; margin-top: 18px; color: #a0a0ad; font-size: 10px; }
+.ct-todo-preview-button { display: inline-flex; align-items: center; gap: 8px; padding: 8px 13px; margin-top: 10px; border-radius: 7px; background: #31754d; font-size: 12px; }
+.ct-todo-page button:disabled { opacity: .5; cursor: not-allowed; }
+@media (max-width: 650px) { .ct-todo-fields { grid-template-columns: 1fr; } }
+.cloudtix-workspace-shell .ct-server-page .cloudtix-workspace-page-heading h1 { font-size: clamp(38px,6vw,72px); }
+.cloudtix-workspace-server-overview .cloudtix-workspace-stat strong { font-size: clamp(26px,3.5vw,46px); }
+.cloudtix-workspace-server-overview .cloudtix-workspace-stat:last-child strong { font-size: 24px; }
+.ct-todo-header-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; }
+.ct-todo-module-toggle { display: flex; align-items: center; gap: 12px; border: 1px solid #393940; border-radius: 999px; padding: 7px 10px 7px 16px; font-size: 12px; }
+.ct-todo-switch[data-enabled='true'] { background: #7c94d4; }
+.ct-todo-switch[data-enabled='true'] > span { transform: translateX(18px); }

@@ -679,7 +679,7 @@ async function authorize(
     return { ok: false, response: deny(403, `This requires the '${required}' permission.`) };
   }
 
-  if (scope === "supportqueue") {
+  if (scope === "supportqueue" || scope === "todo") {
     // Shape: /supportqueue/<guildId>/...
     //
     // Ohne diesen Zweig fiele der Warteraum ans Ende der Funktion und

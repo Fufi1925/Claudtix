@@ -31,7 +31,7 @@ import {
   Lock, PenLine, Gem, Pin, Moon, Calculator, Youtube, Cake, Crown,
   Database,
   LifeBuoy, ChevronDown, Bot, Shield, UserCheck, Badge, Gauge, Headphones,
-  KeyRound, Music, Upload, Users, UserCog
+  KeyRound, Music, Upload, Users, UserCog, ClipboardList
 } from "lucide-react";
 import { useSession, signOut } from "next-auth/react";
 import { cn, isAdmin } from "@/lib/utils";
@@ -434,6 +434,7 @@ export default function DashboardLayout({
           name: "Verwaltung",
           items: [
             { name: "Teamliste", href: `/dashboard/guild/${currentGuildId}/teamlist`, icon: Users },
+            { name: "To-do", href: `/dashboard/guild/${currentGuildId}/todo`, icon: ClipboardList },
             { name: "Team-Update (Beta)", href: `/dashboard/guild/${currentGuildId}/teamupdate`, icon: UserCog },
             { name: "Logs", href: `/dashboard/guild/${currentGuildId}/logging`, icon: LayoutDashboard },
             { name: "Bot-Logs", href: `/dashboard/guild/${currentGuildId}/botlogs`, icon: ScrollText },

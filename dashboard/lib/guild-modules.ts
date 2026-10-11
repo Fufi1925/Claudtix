@@ -1,5 +1,5 @@
 export const GUILD_MODULE_LABELS_DE: Record<string, string> = {
-  backup: "Backup", "server-stats": "Server Stats", antinuke: "Anti-Nuke",
+  todo: "To-do", backup: "Backup", "server-stats": "Server Stats", antinuke: "Anti-Nuke",
   automod: "Automod", honeypot: "Honeypot", verification: "Verifizierung",
   emergency: "Notfallmodus", jail: "Jail", nightmode: "Nachtmodus",
   welcome: "Willkommensnachricht", applications: "Bewerbungen",
@@ -18,7 +18,7 @@ export const GUILD_MODULE_LABELS_DE: Record<string, string> = {
 };
 
 export const GUILD_MODULE_LABELS_EN: Record<string, string> = {
-  backup: "Backup", "server-stats": "Server Stats", antinuke: "Anti-Nuke",
+  todo: "To-do", backup: "Backup", "server-stats": "Server Stats", antinuke: "Anti-Nuke",
   automod: "AutoMod", honeypot: "Honeypot", verification: "Verification",
   emergency: "Emergency Mode", jail: "Jail", nightmode: "Night Mode",
   welcome: "Welcome Message", applications: "Applications", leave: "Goodbye Message",

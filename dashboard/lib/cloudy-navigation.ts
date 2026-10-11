@@ -314,7 +314,7 @@ export function guideAtDestination(destination: CloudyDestination) {
   const wanted = new URL(destination.href, window.location.origin);
   return (
     window.location.pathname.replace(/\/$/, "") ===
-      wanted.pathname.replace(/\/$/, "") &&
+      (wanted.pathname === "/dashboard" ? "/dashboard/guilds" : wanted.pathname.replace(/\/$/, "")) &&
     (!wanted.hash || window.location.hash === wanted.hash)
   );
 }

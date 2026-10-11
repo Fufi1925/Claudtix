@@ -196,7 +196,10 @@ from .moderation.snipe import Snipe
 
 from utils.config import BotName
 
+from .events.todo import Todo
+
 async def setup(bot: universitybot):
+  await bot.add_cog(Todo(bot))
   cogs_to_load = [
         Help, General, Moderation, Automod, Welcomer, Fun, Games, Extra,
         Voice, Owner, Customrole, afk, Embed, Media, Ignore, TicketCog, Logging,

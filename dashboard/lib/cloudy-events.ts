@@ -33,7 +33,7 @@ export type CloudySettingsSavedDetail = Readonly<{
 // chat, test, moderation, billing and other action endpoints stay excluded.
 const GUILD_CONFIG_WRITES = [
   /^\/guilds\/\d+\/(?:prefix|nickname|extra-settings|settings-features|admin-dashboard|tickets|welcome|verification|autorole|tracking|autoreact|reactionroles|invites|behaviour|greet-extras|modules\/[^/]+)$/,
-  /^\/(?:automod|leveling|logging|verify|antinuke|nukealert|server-stats|honeypot|teamlist|music|teamupdate)\/\d+$/,
+  /^\/(?:automod|leveling|logging|verify|antinuke|nukealert|server-stats|honeypot|teamlist|music|teamupdate|todo)\/\d+$/,
   /^\/antinuke\/\d+\/(?:modules|whitelist\/\d+)$/,
   /^\/logging\/\d+\/bot\/[^/]+$/,
   /^\/perks\/\d+\/(?:joindm|reactionroles)$/,

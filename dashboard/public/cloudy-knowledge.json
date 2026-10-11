@@ -1201,5 +1201,18 @@
       "The Trusted bots administration area offers the controls allowed by your role. Cloudy only opens the tabs your access permits."
     ],
     "source": "dashboard/components/dashboard/admin-content.tsx"
+  },
+  {
+    "id": "todo",
+    "title": [
+      "To-do",
+      "To-do"
+    ],
+    "path": "/dashboard/guild/{guildId}/todo",
+    "text": [
+      "Erstelle Aufgaben für Abteilungen mit /todo. Stelle Kanal, Embed-Farbe, eigene Aufgabenkarte und automatisches Löschen ein. Ersteller-Rollen dürfen nur Aufgaben für ihre zugeordneten Abteilungen erstellen. Die Abteilung, der Ersteller oder Mitglieder mit Server verwalten können Aufgaben erledigen.",
+      "Create department tasks with /todo. Configure a channel, embed colour, custom task card and automatic deletion. Creator roles may only create tasks for their assigned departments. The department, creator or members with Manage Server can complete tasks."
+    ],
+    "source": "dashboard/app/dashboard/guild/[guildId]/todo/page.tsx"
   }
 ]

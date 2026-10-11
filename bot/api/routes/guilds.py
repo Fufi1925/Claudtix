@@ -1191,7 +1191,7 @@ async def get_module_status(guild_id: int, bot: "universitybot" = Depends(get_bo
          "humans_enabled = 1 OR bots_enabled = 1 OR boosts_enabled = 1 OR online_enabled = 1 OR roles_enabled = 1 OR channels_enabled = 1", "server-stats"),
 
         # Protection
-        ("antinuke", "Anti-Nuke", "anti.db", "antinuke", "", "antinuke"),
+        ("antinuke", "Anti-Nuke", "anti.db", "antinuke", "status = 1", "antinuke"),
         ("automod", "AutoMod", "automod.db", "automod", "enabled = 1", "automod"),
         ("honeypot", "Honeypot", "honeypot.db", "honeypot", "enabled = 1", "honeypot"),
         ("verification", "Verifizierung", "verification.db", "verification_config", "enabled = 1", "verification"),
@@ -1234,6 +1234,7 @@ async def get_module_status(guild_id: int, bot: "universitybot" = Depends(get_bo
         ("noprefix", "Ohne Präfix", "np.db", "np_roles", "", "noprefix"),
 
         # Administration
+        ("todo", "To-do", "todo.db", "todo_settings", "", "todo"),
         ("teamlist", "Teamliste", "teamlist.db", "teamlist", "enabled = 1", "teamlist"),
         ("teamupdate", "Team-Update", "team_update.db", "team_settings", "enabled = 1", "teamupdate"),
         ("supportqueue", "Support-Warteraum", "support_queue.db", "support_queue", "enabled = 1", "supportqueue"),
@@ -1271,6 +1272,16 @@ async def get_module_status(guild_id: int, bot: "universitybot" = Depends(get_bo
             }
         )
 
+    states = await guild_modules.get_states(guild_id)
+    for item in modules:
+        gate = "verification" if item["key"] == "userpull" else item["path"].split("/")[0]
+        item["enabled"] = states.get(gate, True)
+        item["configured"] = item["configured"] and item["enabled"]
+        if item["key"] == "todo":
+            from utils import todo_store
+            settings = await todo_store.settings(guild_id)
+            item["configured"] = bool(settings["channel_id"] and settings["mappings"] and item["enabled"])
+
     # Nach Name sortieren, damit die JSON-Module nicht als Anhängsel
     # unten stehen und die Reihenfolge nicht davon abhängt, wo etwas
     # gespeichert wird.
@@ -1302,6 +1313,9 @@ async def get_module_status(guild_id: int, bot: "universitybot" = Depends(get_bo
             "boost_level": getattr(guild, "premium_tier", 0) if guild else 0,
             "boost_count": getattr(guild, "premium_subscription_count", 0) if guild else 0,
             "verification_level": str(getattr(guild.verification_level, "name", "none")) if guild else "none",
+            "name": guild.name if guild else "Server",
+            "category_count": len(guild.categories) if guild else 0,
+            "bot_joined_at": int(guild.me.joined_at.timestamp()) if guild and guild.me and guild.me.joined_at else None,
             "created_at": int(guild.created_at.timestamp()) if guild and guild.created_at else 0,
             "owner_id": str(guild.owner_id) if guild else None,
         },
@@ -1377,3 +1391,52 @@ async def patch_greet_extras(guild_id: int, data: dict, actor: str = ""):
         ),
     )
     return {"status": "success", **greet_extras.api_settings(settings)}
+
+
+@router.get("/{guild_id}/activity", summary="Recorded server actions and command usage")
+async def get_guild_activity(guild_id: int, days: int = 30):
+    from datetime import datetime, timezone
+    from utils import command_stats, guild_history, feature_audit
+
+    days = days if days in (7, 30, 90) else 30
+    dates = guild_history.tage_zurueck(days)
+    daily = {day: 0 for day in dates}
+    stats = await command_stats.summary(guild_id, days)
+    commands = stats.get("commands", [])
+    for entry in stats.get("daily", []):
+        if entry["day"] in daily:
+            daily[entry["day"]] += int(entry["uses"])
+    command_total = sum(daily.values())
+    cutoff = int(datetime.fromisoformat(dates[0]).replace(tzinfo=timezone.utc).timestamp())
+    # The older summary includes one extra boundary day. Rank the exact displayed
+    # date window so its command list and the graph describe the same period.
+    try:
+        async with aiosqlite.connect(command_stats.DB_PATH) as db:
+            async with db.execute("SELECT command, SUM(uses) FROM command_usage WHERE guild_id=? AND day>=? AND day<=? GROUP BY command ORDER BY SUM(uses) DESC, command LIMIT 5", (str(guild_id), dates[0], dates[-1])) as cursor:
+                commands = [{"command": name, "uses": int(uses)} for name, uses in await cursor.fetchall()]
+    except Exception:
+        commands = []
+        stats["error"] = "Command data unavailable"
+    counts = {"Panel-Aktionen": 0, "Moderation": 0, "Weitere Aktionen": 0}
+    complete = "error" not in stats
+    try:
+        async with aiosqlite.connect(feature_audit.AUDIT_DB) as db:
+            await feature_audit._ensure_tables(db)
+            async with db.execute(
+                "SELECT date(created_at, 'unixepoch'), action, COUNT(*) FROM admin_audit_log "
+                "WHERE guild_id = ? AND created_at >= ? GROUP BY 1, 2",
+                (str(guild_id), cutoff),
+            ) as cursor:
+                for day, action, count in await cursor.fetchall():
+                    if day not in daily:
+                        continue
+                    daily[day] += count
+                    key = "Moderation" if action in {"ban", "kick", "mute", "unmute", "warn", "purge"} else "Panel-Aktionen" if any(word in action for word in ("config", "settings", "module", "updated", "changed")) else "Weitere Aktionen"
+                    counts[key] += count
+    except Exception:
+        complete = False
+    return {
+        "days": dates, "daily": [daily[day] for day in dates], "total": sum(daily.values()),
+        "types": [{"label": "Befehle", "count": command_total}] + [{"label": key, "count": value} for key, value in counts.items()],
+        "commands": commands[:5], "complete": complete,
+    }

@@ -252,6 +252,9 @@ function buildGroups(t: TranslateFn): Group[] {
         // spellings stay searchable -- renaming it must not hide it
         // from anybody who learned the old name.
         {
+          name: "To-do", slug: "todo", icon: ClipboardList, also: ["todo", "aufgabe", "abteilung", "task"],
+        },
+        {
           name: "Teamliste",
           slug: "teamlist",
           icon: Users,

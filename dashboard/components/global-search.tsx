@@ -38,6 +38,7 @@ const TARGETS: SearchTarget[] = [
   { label: "Automod", href: "/dashboard/guild/{g}/automod", icon: ShieldCheck, group: "Security", keywords: "spam caps links invites filter", guildScoped: true },
   { label: "Verification", href: "/dashboard/guild/{g}/verification", icon: UserCheck, group: "Security", keywords: "captcha verify gate", guildScoped: true },
 
+  { label: "To-do", href: "/dashboard/guild/{g}/todo", icon: FileText, group: "Management", keywords: "todo task aufgabe abteilung erledigt", guildScoped: true },
   { label: "Welcome", href: "/dashboard/guild/{g}/welcome", icon: SmilePlus, group: "Engagement", keywords: "greet join message", guildScoped: true },
   { label: "Abschied", href: "/dashboard/guild/{g}/leave", icon: DoorOpen, group: "Engagement", keywords: "leave goodbye abschied tschuess verlassen", guildScoped: true },
   { label: "Join DM", href: "/dashboard/guild/{g}/joindm", icon: Mail, group: "Engagement", keywords: "direct message private", guildScoped: true },

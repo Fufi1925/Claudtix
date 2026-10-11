@@ -21,7 +21,7 @@ TOGGLEABLE = frozenset({
     "autorole", "reactionroles", "customroles", "vanityroles", "nickname", "leveling",
     "giveaways", "counting", "booster", "notify", "autoreact", "autoresponder",
     "custom-commands", "anonchat", "music", "j2c", "invcrole", "tickets", "sticky",
-    "invites", "tracking", "noprefix", "teamlist", "teamupdate", "logging", "supportqueue",
+    "invites", "tracking", "noprefix", "teamlist", "teamupdate", "logging", "supportqueue", "todo",
 })
 # Descriptors are public field capabilities, never credentials or form state.
 # Strings marked as references must be resolved against the authorised guild.

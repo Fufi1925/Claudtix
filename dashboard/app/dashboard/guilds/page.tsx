@@ -1,6 +1,6 @@
 import { loginUrl } from "@/lib/auth-navigation";
 import React from "react";
-import { ArrowRight, Bot, Plus, Server, ShieldCheck, Users } from "lucide-react";
+import { Plus, ShieldCheck, Users } from "lucide-react";
 import { api } from "@/lib/api";
 import { GuildSummary } from "@/types/api";
 import { getServerSession } from "next-auth/next";
@@ -129,13 +129,9 @@ export default async function GuildsPage() {
   const error = botError || userDiscordError;
 
   return (
-    <div className="space-y-6">
-      <header className="cloudtix-workspace-page-heading"><div><p className="cloudtix-workspace-eyebrow">DEINE COMMUNITIES</p><h1>Deine Server.</h1><p>Wähle deine Community. Alles, was du für sie einrichtest, beginnt hier.</p></div><a href={BOT_INVITE_URL} target="_blank" rel="noopener noreferrer" className="cloudtix-workspace-action"><Plus size={15} />CloudTIX hinzufügen</a></header>
-      <div className="cloudtix-workspace-stat-grid cloudtix-workspace-server-totals">{[
-        { label: "Für dich verfügbar", value: entries.length, icon: Server, note: "Discord-Rechte und Dashboard-Freigaben" },
-        { label: "Mit CloudTIX", value: connected.length, icon: Bot, note: "Bereit für deine Serververwaltung" },
-        { label: "Noch ohne CloudTIX", value: missing.length, icon: Plus, note: "Füge den Bot hinzu und starte direkt" },
-      ].map(metric => <div key={metric.label} className="cloudtix-workspace-stat"><metric.icon size={18} /><span>{metric.label}</span><strong>{metric.value}</strong><small>{metric.note}</small></div>)}</div>
+    <div className="space-y-6 ct-server-page">
+      <header className="cloudtix-workspace-page-heading"><div><p className="cloudtix-workspace-eyebrow">DEINE COMMUNITIES</p><h1>Deine Server</h1><p>Wähle einen Server aus, um seine Einstellungen zu verwalten.</p></div><a href={BOT_INVITE_URL} target="_blank" rel="noopener noreferrer" className="cloudtix-workspace-action"><Plus size={15} />CloudTIX hinzufügen</a></header>
+
 
       {error && !userGuilds.length && (
         <div className="rounded-2xl border border-slate-800 bg-[#131318] px-6 py-10 text-center">

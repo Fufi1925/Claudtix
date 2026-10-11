@@ -24,7 +24,7 @@ export function GuildModuleStatus({ guildId, children }: { guildId: string; chil
 
   useEffect(() => {
     let active = true;
-    if (!moduleKey) {
+    if (!moduleKey || moduleKey === "todo") {
       setLoading(false);
       return;
     }
@@ -83,7 +83,7 @@ export function GuildModuleStatus({ guildId, children }: { guildId: string; chil
     }
   };
 
-  if (!moduleKey) return <>{children}</>;
+  if (!moduleKey || moduleKey === "todo") return <>{children}</>;
 
   if (loading || loadedPath !== pathname && !loadError) {
     return (

@@ -1294,6 +1294,9 @@ export const api = {
     }),
 
   // Server overview + full config transfer
+  getGuildActivity: (guildId: string, days = 30) => request<any>(`/guilds/${guildId}/activity?days=${days}`),
+  getTodo: (guildId: string) => request<any>(`/todo/${guildId}`),
+  saveTodo: (guildId: string, data: any) => request<any>(`/todo/${guildId}`, { method: "PUT", body: JSON.stringify(data) }),
   getModuleStatus: (guildId: string) => request<any>(`/guilds/${guildId}/module-status`),
   // Der tägliche Verlauf für die Diagramme in der Server-Übersicht.
   getGuildHistory: (guildId: string, days = 30) =>
