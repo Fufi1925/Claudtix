@@ -113,9 +113,11 @@ lässt, wer wann was hatte.
 ## Premium-Linkvorschau in Discord
 
 `/premium` liefert neben Open Graph und Twitter-Tags einen serverseitigen
-`<link rel="discord:component-embed" type="application/json">` im HTML-Head.
-Discord lädt darüber `/premium/component-embed` und baut die Karte direkt an
-der geteilten URL auf. Der Bot sendet keine zusätzliche Nachricht.
+`<script id="discord:component-embed" type="application/json">` im HTML-Head.
+Die Karte steht direkt im ausgelieferten HTML; Discord benötigt keinen weiteren
+JSON-Abruf. Middleware gibt die öffentliche Route an das Root-Layout weiter,
+damit das Script wirklich im Head steht. Der Bot sendet keine zusätzliche Nachricht.
+`/premium/component-embed` bleibt als öffentliche JSON-Ansicht zur Diagnose verfügbar.
 
 Die Karte enthält einen verlinkten Titel, Beschreibung, Logo rechts oben,
 aktuelle Server-/Mitgliederzahlen, tatsächliche Befehlsnutzungen, Premium-Banner,
@@ -134,6 +136,11 @@ Ein einziger Container, zugelassene Komponenten, ausschließlich Link-Buttons
 und das Limit von 3.000 UTF-8-Bytes folgen der offiziellen Dokumentation:
 [Discord Component Embeds](https://docs.discord.com/developers/link-previews/component-embeds).
 Die gewöhnlichen Meta-Tags bleiben als Fallback für andere Dienste erhalten.
+
+Discord cached bereits geteilte Vorschauen laut Dokumentation etwa 30 Minuten.
+Für eine sofortige neue Vorschau muss die URL mit einem neuen Query-Parameter
+geteilt werden, etwa `/premium?preview=20261011c`. Eine Änderung des Bild- oder
+JSON-Links allein erneuert die bereits gespeicherte Vorschau der Seiten-URL nicht.
 
 ---
 

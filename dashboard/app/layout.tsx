@@ -15,7 +15,7 @@
 
 import type { Metadata, Viewport } from "next";
 import { websiteOrigin } from "@/lib/website";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import type { Language } from "@/lib/i18n/translations";
 import { brandAsset, normalisiereMarke } from "@/lib/brand";
 import "./globals.css";
@@ -29,6 +29,7 @@ import { PublicWebsiteSurface } from "@/components/public-website-surface";
 import { LanguageProvider } from "@/lib/i18n/LanguageContext";
 import { SUPPORT_INVITE } from "@/lib/legal";
 import { BugReportButton } from "@/components/dashboard/bug-report-button";
+import { premiumComponentEmbed } from "@/lib/premium-component-embed";
 
 const brandName = normalisiereMarke(process.env.NEXT_PUBLIC_BRAND_NAME);
 const footerEmail = process.env.FOOTER_EMAIL || "fufi1925@proton.me";
@@ -71,15 +72,25 @@ export const viewport: Viewport = {
   themeColor: "#0a0a0c",
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
   const language: Language = cookies().get("website-language")?.value === "en" ? "en" : "de";
+  const premiumPreview = headers().get("x-cloudtix-public-page") === "premium"
+    ? await premiumComponentEmbed()
+    : null;
   return (
     <html lang={language} data-theme="dark" suppressHydrationWarning>
       <head>
+        {premiumPreview && (
+          <script
+            id="discord:component-embed"
+            type="application/json"
+            dangerouslySetInnerHTML={{ __html: premiumPreview }}
+          />
+        )}
         <script
           dangerouslySetInnerHTML={{
             __html: `(function(){try{var t=localStorage.getItem('dashboard-theme');var v=t==='light'?'light':'dark';document.documentElement.dataset.theme=v;document.documentElement.style.colorScheme=v}catch(e){}})();`,

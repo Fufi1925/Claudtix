@@ -153,13 +153,21 @@ export async function premiumComponentEmbed(): Promise<string> {
       ],
     },
   };
-  // Discord rejects payloads above 3,000 bytes, including Unicode bytes.
-  let json = JSON.stringify(payload);
+  // Escape HTML-sensitive characters before measuring. Discord counts the
+  // full escape sequences toward its 3,000-byte limit for inline scripts.
+  const serialize = () =>
+    JSON.stringify(payload)
+      .replace(/</g, "\\u003c")
+      .replace(/>/g, "\\u003e")
+      .replace(/&/g, "\\u0026")
+      .replace(/\u2028/g, "\\u2028")
+      .replace(/\u2029/g, "\\u2029");
+  let json = serialize();
   if (Buffer.byteLength(json, "utf8") > 3000) {
     for (const row of buttons) {
       for (const item of row.components) delete item.emoji;
     }
-    json = JSON.stringify(payload);
+    json = serialize();
   }
   if (Buffer.byteLength(json, "utf8") > 3000) {
     throw new Error(

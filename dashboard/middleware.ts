@@ -346,7 +346,14 @@ export default async function middleware(request: NextRequest, event: any) {
     }
     return (authGate as any)(request, event);
   }
-  return NextResponse.next();
+  // Pass the trusted public route to the root layout, which owns <head>.
+  // This keeps Discord's inline payload out of the React body/stream.
+  const pageHeaders = new Headers(request.headers);
+  pageHeaders.delete("x-cloudtix-public-page");
+  if (request.nextUrl.pathname.replace(/\/$/, "") === "/premium") {
+    pageHeaders.set("x-cloudtix-public-page", "premium");
+  }
+  return NextResponse.next({ request: { headers: pageHeaders } });
 }
 
 export const config = {
