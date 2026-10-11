@@ -104,6 +104,11 @@ function Dropdown({
         type="button"
         onClick={() => setOpen((o) => !o)}
         aria-expanded={open}
+        data-cloudy-nav-group
+        data-cloudy-nav-destinations={JSON.stringify(
+          [...items.map((item) => item.href), ...(footer ? [footer.href] : [])]
+            .filter((href) => /^\/(?!\/)/.test(href) && !href.includes("?")),
+        )}
         className={cn(
           "flex items-center gap-1.5 text-[13px] transition-colors py-2",
           tone === "neutral"

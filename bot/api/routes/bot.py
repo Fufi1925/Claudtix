@@ -400,7 +400,7 @@ async def send_cloudy_chat(user_id: int, data: dict, request: Request):
             or not isinstance(request_id, str) or not re.fullmatch(r"[a-zA-Z0-9-]{16,50}", request_id)
             or not isinstance(data.get("language", "de"), str) or data.get("language", "de") not in {"de", "en"}
             or not isinstance(data.get("area", "dashboard"), str) or len(data.get("area", "dashboard")) > 40
-            or not isinstance(destinations, list) or len(destinations) > 60
+            or not isinstance(destinations, list) or len(destinations) > 180
             or any(not isinstance(key, str) or len(key) > 40 for key in destinations)):
         raise HTTPException(status_code=400, detail="Ungültige Cloudy-Nachricht.")
     try:

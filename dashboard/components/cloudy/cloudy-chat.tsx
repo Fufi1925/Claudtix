@@ -28,6 +28,8 @@ import {
 } from "@/lib/cloudy-help";
 import type { CloudyAction } from "./cloudy-face";
 
+import { normalizeCloudyIntent, type CloudyIntent } from "@/lib/cloudy-intent";
+
 type Message = {
   id: number | string;
   role: "user" | "assistant";
@@ -36,6 +38,7 @@ type Message = {
   sources: string[];
   mode?: string;
   navigation?: string;
+  intent?: CloudyIntent;
 };
 type Reply = Omit<Message, "id" | "role"> & { expression?: CloudyAction };
 type Failed = { message: string; request_id: string };
@@ -45,12 +48,14 @@ export function CloudyChat({
   onExpression,
   onRect,
   onNavigate,
+  onIntent,
 }: {
   onClose: () => void;
   onThinking: (thinking: boolean) => void;
   onExpression: (action: CloudyAction) => void;
   onRect: (rect: DOMRect) => void;
   onNavigate: (destination: string) => void;
+  onIntent: (intent: CloudyIntent) => void;
 }) {
   const { userId, compact } = useCloudy();
   const pathname = usePathname();
@@ -292,7 +297,12 @@ export function CloudyChat({
         ].slice(-60),
       );
       onExpression(reply.expression || "idle");
-      if (
+      const intent = normalizeCloudyIntent(reply.intent);
+      if (intent && !intent.question) {
+        field.current?.blur();
+        stopVoice();
+        onIntent(intent);
+      } else if (
         reply.navigation &&
         cloudyDestinations(pathname).some(
           (item) => item.id === reply.navigation && item.id !== "support",
@@ -446,8 +456,8 @@ export function CloudyChat({
         ) : !messages.length ? (
           <p>
             {en
-              ? "Hi! I'm Cloudy. What would you like to know? I can guide you, but I won't change settings."
-              : "Hey! Ich bin Cloudy. Was möchtest du wissen? Ich kann dich begleiten, ändere aber keine Einstellungen."}
+              ? "Hi! I'm Cloudy. What would you like to know? I can guide you to pages and prepare changes for you to confirm."
+              : "Hey! Ich bin Cloudy. Was möchtest du wissen? Ich begleite dich zu Seiten und bereite Änderungen vor, die du bestätigen kannst."}
           </p>
         ) : null}
         {messages.map((message) => (

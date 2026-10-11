@@ -244,11 +244,11 @@ async def get_guild_tickets(guild_id: int):
     open_ticket_count = count_row[0] if count_row else 0
 
     return TicketConfig(
-        guild_id=guild_id,
-        panel_channel=config_row["panel_channel_id"] if config_row else None,
-        panel_message=config_row["panel_message_id"] if config_row else None,
-        logging_channel=config_row["logging_channel_id"] if config_row else None,
-        closed_category=config_row["closed_category_id"] if config_row else None,
+        guild_id=str(guild_id),
+        panel_channel=str(config_row["panel_channel_id"]) if config_row and config_row["panel_channel_id"] else None,
+        panel_message=str(config_row["panel_message_id"]) if config_row and config_row["panel_message_id"] else None,
+        logging_channel=str(config_row["logging_channel_id"]) if config_row and config_row["logging_channel_id"] else None,
+        closed_category=str(config_row["closed_category_id"]) if config_row and config_row["closed_category_id"] else None,
         panel_type=config_row["panel_type"] if config_row else "button",
         embed=TicketEmbed(
             title=config_row["embed_title"] if config_row else "Support Department",
@@ -258,7 +258,7 @@ async def get_guild_tickets(guild_id: int):
             thumbnail_url=config_row["embed_thumbnail_url"] if config_row else None
         ),
         categories=categories,
-        staff_roles=list(staff_roles),
+        staff_roles=[str(role_id) for role_id in staff_roles],
         open_ticket_count=open_ticket_count
     )
 

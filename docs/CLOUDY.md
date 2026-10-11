@@ -307,11 +307,15 @@ VisualViewport und die Bildschirmtastatur und kann
 bei sehr geringer Höhe insgesamt gescrollt werden. Escape oder Schließen beendet
 den Dialog und laufende Sprachausgaben.
 
-`dashboard/public/cloudy-knowledge.json` enthält 59 öffentliche Hilfetexte mit
+`dashboard/public/cloudy-knowledge.json` enthält 120 öffentliche Hilfetexte mit
 Quellenverweisen auf die vorhandenen Seiten und Dokumentation. Derselbe Katalog
 wird für die direkte Seitenhilfe und die serverseitige Wissenssuche verwendet.
 Allgemeine Modultexte erklären die angebotenen Optionen; ausführlichere Texte
 behandeln unter anderem Tickets, Ticket-KI, Anti-Nuke, Premium und Cloudy.
+Zum Seitenkatalog gehören öffentliche Seiten, Kontobereiche, Servermodule und
+41 Admin-Tab-Ziele. Der Katalog beschreibt vorhandene Seiten; er gewährt keinen
+Zugriff auf sie. Admin-Ziele stehen nur zur Verfügung, wenn die tatsächliche
+Admin-Navigation sie nach ihrer Berechtigungsprüfung freigibt.
 Der Bot lädt den Katalog sowohl aus dem Entwicklungs-Checkout als auch aus
 dem im Docker-Image kopierten Standalone-Public-Verzeichnis.
 
@@ -327,9 +331,11 @@ oder Token bezeichnete Angaben werden aus dem serverseitigen Gespräch redigiert
 
 Produktantworten benötigen passende Quellen-IDs. Fehlendes Wissen führt zu
 einer Rückfrage oder einem Supportangebot. Die Navigation akzeptiert ausschließlich
-Ziel-IDs und löst sie im Browser über vorhandene Links für den aktuellen Server
-auf. Modell-URLs werden nicht als Knöpfe übernommen. Keine Chatantwort führt
-API-Schreibaktionen für Servereinstellungen aus. Ohne konfigurierten KI-Schlüssel
+Ziel-IDs aus dem Seitenkatalog und auflösbare Serverreferenzen. Modell-URLs werden
+nicht als Knöpfe übernommen. Ausdrückliche Änderungswünsche können einen eigenen
+Vorschlag vorbereiten; erst **Bestätigen und ausführen** sendet die überprüften
+Schreibanfragen. Eine normale Produktantwort schreibt keine Einstellungen und
+behauptet keine ausgeführte Aktion. Ohne konfigurierten KI-Schlüssel
 bleiben feste Begrüßungen, Dank und Wolkenwitze sowie dokumentierte Seitenhilfe
 verfügbar; Dokumentationsantworten werden im Chat entsprechend gekennzeichnet.
 Anbieterfehler erhalten eine verständliche Wiederholungsmöglichkeit.
@@ -339,50 +345,168 @@ Anbieterfehler erhalten eine verständliche Wiederholungsmöglichkeit.
 Eine ausdrückliche Chatbitte wie **„offe das Dachbord“**, **„öffne das
 Ticket-System“** oder **„open the dashboard“** kann eine geführte Navigation
 starten. Häufige Schreibweisen werden erkannt. Bloße Fragen nach einem Bereich,
-Verneinungen, Beispiele und Aufforderungen zum Ändern einer Einstellung lösen
-keine automatische Reise aus. Bei mehreren genannten Zielen fragt Cloudy nach.
-Ein serverbezogenes Ziel braucht den aktuell gewählten und zugänglichen Server;
-fehlt er, bietet Cloudy die Serverauswahl an.
+Verneinungen und Beispiele lösen keine automatische Reise aus. Unterstützte
+Änderungswünsche können erst zur passenden Seite führen, schreiben dabei aber
+noch keine Einstellung. Bei mehreren genannten Zielen fragt Cloudy nach.
+Ein serverbezogenes Ziel braucht einen zugänglichen Server. Cloudy kann den
+aktuellen Server verwenden oder den genannten Namen beziehungsweise die ID
+auflösen. Ohne eindeutiges Ziel öffnet sie ihre eigene Serverauswahl mit Suche
+und ähnlichen Namen; die Auswahl zeigt Namen und IDs. Ein bloßer Fleet-Eintrag
+ohne Arbeitsbereichsfreigabe öffnet keinen Server.
 
 Cloudy schließt den Chat und fliegt zum tatsächlich vorhandenen Navigationsknopf.
+Bei einem anderen Server geht die Reise bei Bedarf über die Serverauswahl,
+den konkreten Server und danach dessen Modul. Ein Admin-Tab kann über den
+Admin-Einstieg erreicht werden. Diese Zwischenschritte bleiben sichtbar und
+werden einzeln geprüft.
 Auf dem Handy fliegt sie zuerst zum Menüknopf, öffnet die Seitenleiste und
 danach bei Bedarf die passende Modulgruppe. Auch eine eingeklappte
 Desktop-Navigation wird schrittweise aufgeklappt. Die jeweiligen Knöpfe werden
 kurz hervorgehoben und erhalten einen sichtbaren Klickimpuls. Erst nach der
 Ankunft klickt Cloudy den erneut geprüften Seitenlink. Sie verwendet dafür den
 bestehenden Link und dessen Verhalten, keinen unmittelbaren Router-Aufruf.
+Vorhandene Bedienelemente haben Vorrang. Fehlt ein Ziel auf der aktuellen Seite,
+kann die kleine Begleitfläche einen eigenen Next-Link für genau das geprüfte
+Katalogziel anbieten; Cloudy fliegt auch zu diesem sichtbaren Knopf und klickt
+ihn. Diese Ersatzfläche nimmt keine frei erfundenen URLs oder Aktionsendpunkte an.
 Am Ziel freut sie sich und sagt kurz **„Hier ist …“**. Während eines Gewitters
 bleibt diese Ankunftsrückmeldung ohne Herzen.
 
 Nur bekannte Navigations-Aufklapper, reine interne Seitenlinks und die
-bereits freigegebenen Admin-Tab-Knöpfe für Bot-Einstellungen und Tester dürfen
-betätigt werden. Eingeklappte öffentliche Menügruppen liefern ihre tatsächlich
+bereits freigegebenen Admin-Tab-Knöpfe dürfen betätigt werden. Alle 41 bekannten
+Admin-Tab-Ziele werden aus dem Katalog auf die tatsächlich erlaubten Tabs
+begrenzt. Eingeklappte öffentliche Menügruppen liefern ihre tatsächlich
 vorhandenen Ziele; Admin-Gruppen liefern nur ihre nach Zugriffsprüfung und Suche
 verfügbaren Tabs. Eine gespeicherte Desktop-Einklappung blockiert die Handy-Navigation
 nicht. Cloudys vorübergehendes Ausklappen löscht keine Suchbegriffe und verändert
 keine gespeicherte Sidebar-Einklappung. Der Fokus folgt den angeflogenen Knöpfen;
 beim Start der Begleitung holt der schließende Chat ihn nicht zur Figur zurück.
-Vorhandene Zugriffsprüfungen bleiben wirksam. Speichern,
-Einstellungsänderungen, externe Links, Zahlungen und Downloads gehören nicht
-zur geführten Navigation. Wird kein erreichbarer Knopf gefunden, erklärt Cloudy
+Vorhandene Zugriffsprüfungen bleiben wirksam. Die Reise selbst speichert keine
+Einstellungen und betätigt keine Zahlungs-, Download- oder externen Knöpfe.
+Unterstützte Änderungswünsche folgen erst danach dem separaten Vorschlags- und
+Bestätigungsablauf. Wird kein erreichbarer Knopf gefunden, erklärt Cloudy
 das kurz und lässt die Navigation beim Nutzer.
 
 **Escape**, der Abbrechen-Knopf, ein Klick beziehungsweise Touch außerhalb
 Cloudys oder eine eigene Tastatureingabe außerhalb Cloudys beenden die Reise.
 Ein versteckter Tab, ein überlagernder Dialog, Deaktivieren oder spätestens
-45 Sekunden Laufzeit brechen sie ebenfalls ab. Flug, Hervorhebungen,
+60 Sekunden Laufzeit brechen sie ebenfalls ab. Flug, Hervorhebungen,
 Klickimpulse, Listener und Timer werden aufgeräumt; der Nutzer behält die
 Bedienung. Eine von Cloudy vorübergehend geöffnete Navigation wird bei einem
 Abbruch wieder geschlossen, soweit das vorhandene Bedienelement erreichbar ist.
 Wenn der Nutzer selbst in dieser Navigation eingreift, bleibt sie offen, damit
 seine Eingabe den gewählten Knopf erreichen kann.
 
-Der Bot liefert ausschließlich die ID eines vorhandenen Navigationsziels.
-Das Frontend startet eine Reise nur für eine neue, ausdrücklich angeforderte
-Chatantwort oder beim bewussten Anklicken eines Chat-Zielknopfs. Das Laden
+Der Bot liefert einen begrenzten Plan mit Katalog-ID und gegebenenfalls einer
+Serverreferenz. Das Frontend validiert ihn erneut und startet eine Reise nur
+für eine neue, ausdrücklich angeforderte Chatantwort oder beim bewussten
+Anklicken eines Chat-Zielknopfs. Das Laden
 gespeicherter Antworten und das erneute Öffnen des Chats führen keine alten
 Navigationsanweisungen aus. Modelltext und Modell-URLs werden nicht in
 Bedienaktionen umgewandelt.
+
+### Einstellungen vorbereiten und bewusst bestätigen
+
+`bot/utils/cloudy_intents.py` unterscheidet die begrenzten Anliegen **Seite
+öffnen**, **Server suchen**, **Einstellung ändern** und **Mitglied moderieren**.
+Eindeutige Wünsche werden lokal erkannt. Bei einem unvollständigen erkannten
+Wunsch darf die bestehende Groq-Anbindung beim Lesen helfen; dieser zusätzliche
+Parser hat höchstens 18 Sekunden Zeit. Sein Ergebnis muss dieselbe feste
+Feldliste und Werteprüfung bestehen. Er erhält keine Werkzeuge, freien API-Pfade
+oder Berechtigungen und darf bereits eindeutig genannte Ziele und Werte nicht
+ersetzen. Ein allgemeines „Richte Tickets ein“ bedeutet deshalb keine pauschale
+Aktivierung: Cloudy fragt nach den konkreten Einstellungen.
+
+`dashboard/components/cloudy/cloudy-task.tsx` führt durch Serverauswahl,
+erreichbare Seite, Prüfung und Vorschlag. Vor einer Änderung liest
+`dashboard/lib/cloudy-actions.ts` die aktuellen Werte über den bestehenden
+Dashboard-Proxy. Kanal-, Kategorie-, Rollen- und Mitgliedsnamen werden im
+ausgewählten Server aufgelöst. Unsichere oder mehrdeutige Treffer führen zu einer
+Auswahl beziehungsweise Rückfrage; Cloudy erfindet keine IDs. Nicht verwaltbare
+Rollen und unpassende Kanaltypen werden nicht als gültige Referenzen verwendet.
+
+Der Vorschlag nennt den Server mit ID, die konkreten Ziele sowie **Vorher** und
+**Nachher**. Es werden höchstens acht ausdrücklich genannte Änderungen
+vorbereitet. Der Vorschlag gilt 120 Sekunden und kann genau einmal bestätigt
+werden. Nach Ablauf muss ein neuer Vorschlag gelesen werden. Vor dem Senden
+werden die betroffenen alten Werte erneut geprüft; haben sie sich geändert,
+wird eine neue Bestätigung verlangt. Für Moderation wird die bestätigte
+Mitglieds-ID erneut nachgesehen, statt einen Namen neu ungefähr zuzuordnen.
+Alle Schreibanfragen verwenden bestehende freigegebene API-Routen mit ihren
+normalen Sitzungs-, Server-, Funktions- und Discord-Prüfungen. `can_open` aus
+der Serverauswahl ersetzt keine Schreibberechtigung.
+
+Die unterstützte Feldliste ist in `cloudy-intents.py` und
+`dashboard/lib/cloudy-intent.ts` ausdrücklich begrenzt:
+
+| Bereich       | Vorbereitbare Änderungen                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Modulschalter | An/Aus für `backup`, `server-stats`, `antinuke`, `automod`, `honeypot`, `verification`, `emergency`, `jail`, `nightmode`, `welcome`, `applications`, `leave`, `joindm`, `autorole`, `reactionroles`, `customroles`, `vanityroles`, `nickname`, `leveling`, `giveaways`, `counting`, `booster`, `notify`, `autoreact`, `autoresponder`, `custom-commands`, `anonchat`, `music`, `j2c`, `invcrole`, `tickets`, `sticky`, `invites`, `tracking`, `noprefix`, `teamlist`, `teamupdate`, `logging` und `supportqueue`. |
+| Befehlspräfix | Präfix mit 1–10 Zeichen.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| Ticket-Panel  | Panel- und Logkanal, Archivkategorie, Teamrollen, Button-/Auswahltyp, Titel, Beschreibung und Farbe.                                                                                                                                                                                                                                                                                                                                                                                                              |
+| Levelsystem   | Minimale/maximale XP, Abstand zwischen XP-Vergaben, Kanal und Ankündigungsmodus, Leveltext, Vorschaubild-Schalter, Befehlsnachricht löschen, Rollen behalten, Bild-/Textkarte, Löschzeiten und Farbe. Mindest-XP dürfen die maximalen XP nicht überschreiten.                                                                                                                                                                                                                                                     |
+| Willkommen    | Text, Kanal, einfache Nachricht oder Embed und automatische Löschzeit.                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| Autorollen    | Ausdrücklich genannte Bot- und Nutzerrollen.                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| Verifizierung | Verifizierungs- und Logkanal sowie verifizierte/unverifizierte Rolle.                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+
+Weitere Optionen, das freie Anlegen von Kanälen/Rollen, Käufe und beliebige
+Admin-Schreibaktionen gehören nicht zu dieser Liste. Cloudy kann die passenden
+Seiten erklären und öffnen, ohne diese Vorgänge als ausführbar darzustellen.
+
+Bei Anti-Nuke, AutoMod und Leveling werden nativer Hauptschalter und
+Dashboard-Modulschalter gemeinsam vorbereitet. Beim Ausschalten kommt der
+Modulschalter zuerst, beim Einschalten zuletzt. Verifizierung synchronisiert
+ihren Modulschalter bereits in der bestehenden nativen Route; Cloudy prüft
+ihn danach zusätzlich. Nach dem Speichern werden die angeforderten Werte
+erneut gelesen und nur bestätigte Ergebnisse als erledigt angezeigt.
+
+Für **Bannen**, **Kicken**, **Timeout**, **Timeout aufheben** und **Verwarnen**
+muss das konkrete Mitglied im gewählten Server gefunden und ein ausdrücklicher
+Grund genannt werden. Ein Timeout braucht außerdem eine ausdrücklich genannte
+Dauer von 1 bis 40.320 Minuten. Fehlende Angaben werden erfragt; sie werden
+nicht durch erfundene Ziele, Gründe oder eine Standarddauer ersetzt. Antworten
+auf eine laufende Rückfrage können den aktuellen Wunsch ergänzen.
+Auch diese Aktionen zeigen zuerst den konkreten Vorschlag und benötigen den
+Bestätigungsknopf. Die bestehende Moderationsroute prüft Ziel, Rechte und
+Rollenhierarchie.
+
+Die Ausführung läuft Schritt für Schritt mit höchstens 20 Sekunden je
+HTTP-Anfrage. Der Ergebnisbereich zeigt bestätigte, fehlgeschlagene,
+abgebrochene oder unklare Schritte. Nach einem Fehler werden weitere Schritte
+nicht gesendet. Bereits bestätigte Änderungen bleiben sichtbar; ein
+unterbrochener oder unklarer Schreibvorgang wird nicht automatisch wiederholt.
+**Weitere Aktionen stoppen** beendet die noch ausstehenden Anfragen. Eine
+bereits beim Server eingegangene Aktion kann dadurch nicht als rückgängig
+gemacht behauptet werden. Bei einem unklaren Ergebnis soll der Nutzer den
+aktuellen Dashboard-Zustand prüfen, bevor er einen neuen Vorschlag erstellt.
+
+### Privater Serverkontext
+
+`GET /api/cloudy/context` liefert ausschließlich den Kontext der angemeldeten,
+nicht widerrufenen Sitzung. Cross-Site-Aufrufe und Gäste werden abgewiesen.
+Eine eigene begrenzte Sperrabfrage muss einen gültigen Status für genau dieses
+Konto liefern; ein Dienstfehler gibt keine privaten Serverdaten frei. Antworten
+tragen `private, no-store`. Die Serverdatei ist mit `server-only` gegen
+versehentliche Clientimporte geschützt.
+
+Die Auswahl enthält nur Servernamen, IDs und `can_open`. Discord-Verwaltungsrechte,
+überprüfte direkte/Rollenfreigaben, gezielte Dashboard-Teamfreigaben und
+akzeptierte Supportfälle werden berücksichtigt. Eine globale Team- oder
+Fleet-Sicht allein erlaubt keinen Kunden-Arbeitsbereich. Die fest konfigurierten
+Deployment-Owner behalten ihren bestehenden serverseitigen Zugriff. Supportfälle
+werden über `GET /support/access/user/{user_id}/guilds` mit einem indizierten
+SQL-Aufruf nur für den eigenen Supporter und mit Status `accepted` gelesen:
+keine Falltexte, Nachrichten oder Ownerdaten
+und keine HTTP-Abfrage je Server. Ist eine aktuelle Bot-Flottenliste vorhanden,
+werden Support-Guilds, auf denen der Bot nicht mehr ist, weggelassen.
+
+Der kurze serverseitige Kontextcache ist nach Nutzer und aktuellem OAuth-Token
+getrennt und gilt höchstens 15 Sekunden. Die tatsächliche Seite und jede
+API-Anfrage prüfen den Zugriff erneut. Serverkonfigurationen, Rollen- und
+Mitgliedslisten zur Vorbereitung bleiben im Browser-/Dashboard-API-Ablauf;
+sie werden nicht automatisch als Kontext an den Chat-Anbieter geschickt.
+
+### Natürliches Gespräch und Vorlesen
 
 Begrüßungen, Dank, Wolkenwitze und Identitätsfragen haben mehrere Varianten,
 die die letzten eigenen Antworten berücksichtigen. Neue ausdrücklich genannte
@@ -433,8 +557,10 @@ Actor-Header. Für Admin-Seiten entspricht die Zugriffsprüfung dem Dashboard-Te
 begrenzt parallele Anfragen, den Abstand auf zwei Sekunden und das Tageskontingent
 auf 120 Anfragen. Anbieteranfragen erhalten insgesamt höchstens 45 Sekunden Zeit.
 Wiederholungen mit gleicher Anfrage-ID erzeugen keine doppelten gespeicherten Antworten.
-Die optionale Navigations-ID wird in einer additiv ergänzten `navigation`-Spalte
-mitgespeichert und beim erneuten Lesen ausschließlich als Nachricht dargestellt.
+Die optionale Navigations-ID und der begrenzte Anliegenplan werden in additiv
+ergänzten `navigation`- und `intent`-Spalten mitgespeichert und beim erneuten
+Lesen ausschließlich als Nachricht dargestellt. Der Verlauf darf Folgefragen
+verständlich machen, startet jedoch keine alten Reisen oder Schreibaktionen.
 Löschen erneuert die Gesprächskennung, damit eine bereits laufende Antwort den
 Verlauf nicht wiederherstellt. Beide Tabellen gehören zum Kontoexport und zur
 Kontolöschung; Chatverläufe werden im Browser nicht dauerhaft gespeichert.
@@ -448,7 +574,12 @@ passenden nächsten Schritt. Bei fehlender Bestätigung behauptet er nicht, dass
 der Server die Änderung sicher verworfen hat. Die ursprüngliche Fehleranzeige
 bleibt verfügbar; Cloudy wiederholt keinen Speichervorgang automatisch.
 
-## Durchgeführte Prüfungen
+## Prüfungen der vorherigen Auslieferung
+
+Die folgenden Ergebnisse gehören zur vorherigen Cloudy-Auslieferung, nicht zur
+gerade erweiterten Anliegen-, Navigations- und Bestätigungslogik. Aktuelle
+Build- und Syntaxergebnisse werden erst nach den tatsächlich abgeschlossenen
+Prüfungen ergänzt.
 
 Produktionsbuild des Dashboards einschließlich TypeScript- und ESLint-Prüfung
 erfolgreich; bestehende Warnungen zu Bildern und Hooks bleiben außerhalb der
@@ -461,3 +592,24 @@ Changelog-Archiv enthält 717 Einträge; alle 716 bisherigen Einträge einschlie
 der vollständigen Texte sind erhalten. Keine Tests ausgeführt. Die Darstellung
 und Interaktionen im Browser, echte Geräte, Vorlesen, Live-KI und Railway-Deploy
 wurden nicht geprüft.
+
+## Prüfungen dieser Erweiterung
+
+Der Produktionsbuild des Dashboards mit Node 18.20.8 einschließlich TypeScript
+und ESLint ist erfolgreich abgeschlossen. Ein neuer Lint-Fehler durch den
+Variablennamen `module` wurde vor dem erfolgreichen Build behoben; bestehende
+Bild- und Hook-Warnungen außerhalb der Cloudy-Komponenten bleiben bestehen.
+Alle 120 Wissenseinträge besitzen eindeutige IDs und vorhandene Quelldateien.
+Die Syntaxprüfung per Python-AST umfasst die acht geänderten Python-Dateien.
+Das Changelog-Archiv enthält 718 Einträge; die 717 vorherigen Einträge und ihre
+vollständigen Texte sind unverändert erhalten. `git diff --check` ist sauber.
+Es wurden keine Tests ausgeführt. Browser-/Geräteverhalten, Live-KI, echte
+Moderationsaktionen und der Railway-Deploy wurden nicht geprüft.
+
+Das Aufgabenfenster bleibt auf dem Handy normalerweise bei höchstens 55 Prozent
+der sichtbaren Höhe und 350 Pixeln. Unter 300 Pixeln sichtbarer Höhe erhält es
+bei vorhandenem Platz bis zu 160 Pixel für Kopf, Fuß und scrollbaren Inhalt;
+24 Pixel Bildschirmrand bleiben berücksichtigt. **Fertig · Werte neu laden**
+lädt nach einem vollständig bestätigten Einstellungsauftrag die aktuelle Seite
+und damit auch serverseitig geladene Werte sowie die Modulformulare neu. Dadurch bleiben die angezeigten Werte mit dem gespeicherten
+Zustand konsistent. Teilweise und unklare Ergebnisse bleiben zur Prüfung sichtbar.

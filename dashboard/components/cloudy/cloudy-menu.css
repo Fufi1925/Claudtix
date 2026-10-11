@@ -251,3 +251,240 @@
   -webkit-line-clamp: 1;
   margin-bottom: 6px;
 }
+
+/* Concrete requests use their own compact panel, separate from the wardrobe. */
+.cloudy-task {
+  position: fixed;
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  max-width: calc(100vw - 24px);
+  overflow: hidden;
+  border: 1px solid rgba(171, 197, 241, 0.23);
+  border-radius: 19px;
+  background: rgba(17, 25, 43, 0.97);
+  color: #edf4ff;
+  box-shadow: 0 16px 58px rgba(0, 0, 0, 0.3);
+  backdrop-filter: blur(18px);
+  pointer-events: auto;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.cloudy-task[data-guiding="true"] {
+  visibility: hidden;
+  pointer-events: none;
+}
+.cloudy-task :is(button, input) {
+  font: inherit;
+}
+.cloudy-task button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  border: 1px solid rgba(174, 194, 230, 0.16);
+  border-radius: 11px;
+  padding: 8px 11px;
+  background: rgba(255, 255, 255, 0.045);
+  color: inherit;
+  cursor: pointer;
+}
+.cloudy-task button:hover:not(:disabled) {
+  background: rgba(161, 189, 252, 0.12);
+  border-color: rgba(174, 194, 230, 0.35);
+}
+.cloudy-task :is(button, input):focus-visible {
+  outline: 2px solid #b3ceff;
+  outline-offset: 2px;
+}
+.cloudy-task button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.cloudy-task .cloudy-task-header {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px 8px 14px;
+  border-bottom: 1px solid rgba(174, 194, 230, 0.12);
+}
+.cloudy-task .cloudy-task-header h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 15px;
+  font-weight: 650;
+}
+.cloudy-task .cloudy-task-header > button {
+  flex-shrink: 0;
+  width: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+.cloudy-task .cloudy-task-feed {
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: 12px 14px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(171, 197, 241, 0.35) transparent;
+}
+.cloudy-task .cloudy-task-feed > p {
+  margin: 0 0 12px;
+}
+.cloudy-task .cloudy-task-server {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 9px 11px;
+  margin-bottom: 12px;
+  border: 1px solid rgba(171, 197, 241, 0.18);
+  border-radius: 12px;
+  background: rgba(141, 182, 252, 0.065);
+  overflow-wrap: anywhere;
+}
+.cloudy-task .cloudy-task-server small {
+  color: #b9c7dc;
+  font-size: 11px;
+}
+.cloudy-task .cloudy-task-status,
+.cloudy-task .cloudy-task-explanation {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+.cloudy-task :is(.cloudy-task-status, .cloudy-task-explanation) > svg {
+  flex-shrink: 0;
+  margin-top: 3px;
+}
+.cloudy-task .cloudy-task-search {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-bottom: 10px;
+  padding: 0 10px;
+  border: 1px solid rgba(174, 194, 230, 0.22);
+  border-radius: 11px;
+  background: rgba(0, 0, 0, 0.14);
+}
+.cloudy-task .cloudy-task-search > svg {
+  flex-shrink: 0;
+}
+.cloudy-task .cloudy-task-search input {
+  min-width: 0;
+  width: 100%;
+  min-height: 44px;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: inherit;
+  font-size: 16px;
+}
+.cloudy-task .cloudy-task-search:focus-within {
+  outline: 2px solid #b3ceff;
+  outline-offset: 2px;
+}
+.cloudy-task .cloudy-task-search input:focus-visible {
+  outline: 0;
+}
+.cloudy-task .cloudy-task-choices {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+.cloudy-task .cloudy-task-choices > button {
+  justify-content: space-between;
+  text-align: left;
+}
+.cloudy-task .cloudy-task-choices > button > span {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.cloudy-task .cloudy-task-choices > button > svg {
+  flex-shrink: 0;
+}
+.cloudy-task .cloudy-task-choices small {
+  color: #b9c7dc;
+  font-size: 11px;
+}
+.cloudy-task .cloudy-task-preview,
+.cloudy-task .cloudy-task-results {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+.cloudy-task :is(.cloudy-task-preview, .cloudy-task-results) > article {
+  padding: 10px;
+  border: 1px solid rgba(174, 194, 230, 0.18);
+  border-radius: 12px;
+  overflow-wrap: anywhere;
+}
+.cloudy-task .cloudy-task-preview article > b {
+  display: block;
+  margin-bottom: 7px;
+}
+.cloudy-task .cloudy-task-preview article > div {
+  margin-top: 5px;
+}
+.cloudy-task .cloudy-task-preview article > div > span {
+  color: #b9c7dc;
+  font-size: 11px;
+}
+.cloudy-task .cloudy-task-preview article > div > p {
+  margin: 1px 0 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.cloudy-task .cloudy-task-expiry {
+  margin: 10px 0 0 !important;
+  color: #b9c7dc;
+  font-size: 11px;
+}
+.cloudy-task .cloudy-task-results b {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+}
+.cloudy-task .cloudy-task-results b > svg {
+  flex-shrink: 0;
+  margin-top: 3px;
+}
+.cloudy-task .cloudy-task-results p {
+  margin: 4px 0 0;
+  color: #cad6e9;
+}
+.cloudy-task .cloudy-task-results article[data-state="complete"] {
+  border-color: rgba(133, 229, 185, 0.4);
+}
+.cloudy-task .cloudy-task-results article[data-state="unknown"] {
+  border-color: rgba(247, 201, 117, 0.5);
+}
+.cloudy-task .cloudy-task-footer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  flex: 0 0 auto;
+  padding: 9px 12px;
+  border-top: 1px solid rgba(174, 194, 230, 0.12);
+}
+.cloudy-task .cloudy-task-footer > button {
+  flex: 1 1 auto;
+}
+.cloudy-task .cloudy-task-footer > .cloudy-task-primary {
+  border-color: rgba(157, 197, 255, 0.45);
+  background: rgba(103, 156, 239, 0.24);
+}
+.cloudy-task[data-small="true"] :is(.cloudy-task-header, .cloudy-task-footer) {
+  padding-block: 4px;
+}
+.cloudy-task[data-small="true"] .cloudy-task-feed {
+  padding-block: 7px;
+}

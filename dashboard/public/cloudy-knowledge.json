@@ -588,8 +588,618 @@
     "path": "/konto",
     "source": "docs/CLOUDY.md",
     "text": [
-      "Cloudy ist eine virtuelle weiße Begleitwolke für PC, Handy und Tablet. Klicke oder tippe ihn an: Im kompakten Menü findest du Reden, Kleidung, Seitenhilfe und Einstellungen. Mobil nimmt das Menü höchstens 48 Prozent des sichtbaren Bildschirms ein, der Chat höchstens 55 Prozent; Inhalte scrollen im Fenster. Im Kleiderschrank wechselst du zwischen Hüten, Kleidung und Extras. Es gibt 15 ausgerichtete Kopfbedeckungen und zwölf unabhängig kombinierbare Outfits: Kuschelschal, Sternenpullover, Hoodie, Regenmantel, Superheldenumhang, Latzhose, Matrosenkragen, Abenteuerweste, Poncho, Raumanzug, Küchenschürze und Regenbogenband. Schleife und Sonnenbrille passen zusätzlich dazu. Kleidung verdeckt die Augen nicht, die Schleife sitzt seitlich. Deine Auswahl wird am Konto gespeichert, ohne Anmeldung auf diesem Gerät. Ohne eigenen Hut trägt Cloudy von 20 bis 7 Uhr lokaler Gerätezeit eine Schlafmütze. Der neue Rückwärtssalto dauert 1,55 Sekunden und funktioniert per Menüknopf, am PC auch mit K außerhalb von Texteingaben oder Doppelklick, auf Touch-Geräten mit Doppeltippen. Er benötigt freien Platz; reduzierte Bewegung erhält eine sanfte Ersatzreaktion. Sieben Klicks in vier Sekunden lösen für 20 Sekunden eine dunkle, animierte Gewitterwolke mit Regen und Blitzen aus, ohne Herzen oder blockierte Eingaben. Weitere Klicks verlängern das Gewitter nicht. Schreibe ausdrücklich etwa 'offe das Dachbord' oder 'öffne das Ticket-System': Cloudy fliegt zu den vorhandenen Navigationsknöpfen, öffnet auf dem Handy zuerst die Seitenleiste und bei Bedarf die Modulgruppe, klickt dann den passenden zugänglichen Seitenlink und sagt am Ziel 'Hier ist …'. Fehlt der Serverkontext, bietet er die Serverauswahl an. Escape oder eigene Eingaben außerhalb Cloudys brechen die Reise ab; alte Chatantworten starten beim Laden keine Reise. Chat und Hilfestellungen ändern keine Einstellungen. Cloudy gibt gelegentlich passende Tipps und reagiert abwechslungsreich auf erfolgreiches Speichern. Über Konto → Einstellungen → Cloudy kannst du ihn wieder aktivieren und die Einführung fortsetzen.",
-      "Cloudy is a virtual white cloud companion for desktop, phones and tablets. Click or tap him: the compact menu offers Chat, Wardrobe, Page help and Settings. On phones the menu uses at most 48 percent of the visible screen and chat at most 55 percent; content scrolls inside the window. The wardrobe has Hats, Clothing and Extras tabs. Choose from 15 aligned hats and twelve independent outfits: a cosy scarf, star sweater, hoodie, raincoat, hero cape, overalls, sailor collar, adventure vest, patterned poncho, space suit, kitchen apron and rainbow sash. Add a bow and sunglasses too. Clothing leaves the eyes clear and the bow sits at the side. Your look is saved with your account, or locally on this device when signed out. With no personal hat, Cloudy wears a nightcap from 8 pm to 7 am in local device time. The new backward flip takes 1.55 seconds: use the menu button, K outside text inputs or double-click on desktop, or double-tap on touch devices. It needs free space; reduced motion receives a gentle alternative. Seven clicks in four seconds trigger a dark animated storm with rain and lightning for 20 seconds, without hearts or locked inputs. Further clicks do not extend it. Explicitly ask 'open the dashboard' or 'open the ticket system': Cloudy flies to existing navigation controls, opens the mobile sidebar first and the module group if needed, then clicks the accessible page link and says 'Here is …' on arrival. If no server is selected, he offers the server picker. Escape or your own input outside Cloudy cancels the journey; loading old chat replies never starts a journey. Chat and help never change settings. Cloudy occasionally offers relevant tips and varied encouragement after successful saves. Account → Settings → Cloudy lets you turn him back on and resume the introduction."
+      "Cloudy ist deine virtuelle Begleitwolke. Im Chat versteht sie ausdrückliche Navigationswünsche, häufige Tippfehler und Servernamen oder IDs. Sie fliegt zu vorhandenen Bedienelementen, öffnet bei Bedarf die Seitenleiste und führt dich zur gewünschten Seite. Bei ähnlichen Namen wählst du das genaue Ziel. Unterstützte Module, Ticket-Einstellungen, Prefix, Leveling, Willkommen, Autorollen und Verifizierung kann sie als konkrete Änderungen vorbereiten. Vor dem Ausführen prüfst und bestätigst du Server, Ziel sowie vorherige und neue Werte. Moderationsaktionen brauchen ein eindeutig ausgewähltes Mitglied und einen Grund, Timeouts außerdem eine Dauer. Zugriff und Bot-Rechte werden weiterhin geprüft. Ohne KI-Schlüssel funktionieren klare Befehle und dokumentierte Seitenhilfe; komplexe Anliegen können eine Rückfrage benötigen. Über Konto → Einstellungen → Cloudy kannst du Cloudy, Accessoires und die Einführung verwalten.",
+      "Cloudy is your virtual cloud companion. Chat understands explicit navigation requests, common spelling mistakes and server names or IDs. She flies to existing controls, opens the sidebar when needed and guides you to the requested page. You choose the exact target when names are similar. She can prepare supported module switches, ticket settings, prefix, leveling, welcome, autoroles and verification changes. Before applying a change you review and confirm the server, target and before/after values. Moderation needs a clearly selected member and a reason; timeouts also require a duration. Access and bot permissions are still checked. Clear commands and documentation help work without an AI key; complex requests may require clarification. Manage Cloudy, accessories and her introduction in Account → Settings → Cloudy."
     ]
+  },
+  {
+    "id": "team",
+    "title": ["CloudTIX-Team und Entwickler", "CloudTIX team and developers"],
+    "path": "/team",
+    "text": [
+      "Hier lernst du das CloudTIX-Team und die Entwickler kennen. Für offene Rollen öffne die Bewerbungsseite.",
+      "Meet the CloudTIX team and developers. Open applications for available roles."
+    ],
+    "source": "dashboard/app/team/page.tsx"
+  },
+  {
+    "id": "team-apply",
+    "title": ["Team-Bewerbung", "Team application"],
+    "path": "/team/apply",
+    "text": [
+      "Wähle eine angebotene Teamrolle und beantworte die Fragen. Eine Bewerbung wird erst mit deiner eigenen Abgabe gesendet.",
+      "Choose an available team role and answer its questions. Your application is sent only when you submit it."
+    ],
+    "source": "dashboard/app/team/apply/page.tsx"
+  },
+  {
+    "id": "docs",
+    "title": ["Dokumentation", "Documentation"],
+    "path": "/docs",
+    "text": [
+      "Die Dokumentation erklärt CloudTIX-Befehle, Dashboard-Bereiche und Einrichtung. Mit der Suche findest du passende Abschnitte.",
+      "Documentation explains CloudTIX commands, dashboard areas and setup. Use its search to find the relevant section."
+    ],
+    "source": "dashboard/app/docs/page.tsx"
+  },
+  {
+    "id": "status",
+    "title": ["Systemstatus", "System status"],
+    "path": "/status",
+    "text": [
+      "Der Status zeigt die Verfügbarkeit der angezeigten CloudTIX-Dienste und gemeldete Störungen.",
+      "Status shows availability of the listed CloudTIX services and reported incidents."
+    ],
+    "source": "dashboard/app/status/page.tsx"
+  },
+  {
+    "id": "imprint",
+    "title": ["Impressum", "Imprint"],
+    "path": "/imprint",
+    "text": [
+      "Hier findest du die Anbieterinformationen und angegebenen Kontaktwege.",
+      "Find the provider information and listed contact details here."
+    ],
+    "source": "dashboard/app/imprint/page.tsx"
+  },
+  {
+    "id": "privacy",
+    "title": ["Datenschutz", "Privacy"],
+    "path": "/privacy",
+    "text": [
+      "Die Datenschutzerklärung beschreibt die im Projekt verwendeten Daten und deine angegebenen Rechte.",
+      "The privacy policy describes the data used by this project and your listed rights."
+    ],
+    "source": "dashboard/app/privacy/page.tsx"
+  },
+  {
+    "id": "terms",
+    "title": ["Nutzungsbedingungen", "Terms of use"],
+    "path": "/terms",
+    "text": [
+      "Lies hier die Bedingungen für CloudTIX und seine angebotenen Funktionen.",
+      "Read the terms for CloudTIX and its offered features here."
+    ],
+    "source": "dashboard/app/terms/page.tsx"
+  },
+  {
+    "id": "ideas-new",
+    "title": ["Idee vorschlagen", "Suggest an idea"],
+    "path": "/ideas/new",
+    "text": [
+      "Beschreibe einen Vorschlag für CloudTIX. Erst deine eigene Abgabe veröffentlicht die Idee.",
+      "Describe a suggestion for CloudTIX. Your own submission publishes the idea."
+    ],
+    "source": "dashboard/app/ideas/new/page.tsx"
+  },
+  {
+    "id": "ideas-me",
+    "title": ["Meine Ideen", "My ideas"],
+    "path": "/ideas/me",
+    "text": [
+      "Hier siehst du deine eigenen Ideen und ihren verfügbaren Bearbeitungsstatus.",
+      "See your own ideas and their available review status here."
+    ],
+    "source": "dashboard/app/ideas/me/page.tsx"
+  },
+  {
+    "id": "honeypot-stats",
+    "title": ["Honeypot-Statistik", "Honeypot statistics"],
+    "path": "/honeypot/stats",
+    "text": [
+      "Diese öffentliche Statistik zeigt die im Honeypot-Bereich angebotenen zusammengefassten Schutzdaten.",
+      "These public statistics show the aggregate protection data offered by the honeypot area."
+    ],
+    "source": "dashboard/app/honeypot/stats/page.tsx"
+  },
+  {
+    "id": "dashboard-premium",
+    "title": ["Dashboard-Premium", "Dashboard Premium"],
+    "path": "/dashboard/premium",
+    "text": [
+      "Verwalte hier deinen Premium-Zugang, die verfügbaren Serverplätze und angezeigten Angebote.",
+      "Manage your Premium access, available server slots and displayed offers here."
+    ],
+    "source": "dashboard/app/dashboard/premium/page.tsx"
+  },
+  {
+    "id": "premium-beta",
+    "title": ["Premium-Beta", "Premium beta"],
+    "path": "/dashboard/premium/beta",
+    "text": [
+      "Im Beta-Bereich findest du die angebotenen Informationen und Zugänge für Premium-Neuerungen.",
+      "The beta area lists available information and access for upcoming Premium features."
+    ],
+    "source": "dashboard/app/dashboard/premium/beta/page.tsx"
+  },
+  {
+    "id": "admin-changelog",
+    "title": ["Vollständiges Changelog", "Complete changelog"],
+    "path": "/dashboard/admin/tester/changelog",
+    "text": [
+      "Lies alle archivierten Änderungen und öffne einzelne Berichte. Der Zugriff bleibt an deine Dashboard-Rolle gebunden.",
+      "Read all archived changes and open individual reports. Access depends on your dashboard role."
+    ],
+    "source": "dashboard/app/dashboard/admin/tester/changelog/page.tsx"
+  },
+  {
+    "id": "ai",
+    "title": ["Dashboard-KI", "Dashboard AI"],
+    "path": "/dashboard/guild/{guildId}/ai",
+    "text": [
+      "Erstelle einen Vorschlag für Server-Einstellungen und prüfe die angezeigten Änderungen vor der Bestätigung.",
+      "Create a proposed server configuration and review the displayed changes before confirming."
+    ],
+    "source": "dashboard/app/dashboard/guild/[guildId]/ai/page.tsx"
+  },
+  {
+    "id": "design",
+    "title": ["Server-Design", "Server design"],
+    "path": "/dashboard/guild/{guildId}/design",
+    "text": [
+      "Passe die angebotene Darstellung deines Server-Dashboards an.",
+      "Customize the offered appearance of your server dashboard."
+    ],
+    "source": "dashboard/app/dashboard/guild/[guildId]/design/page.tsx"
+  },
+  {
+    "id": "dashboard-access",
+    "title": ["Dashboard-Zugriff", "Dashboard access"],
+    "path": "/dashboard/guild/{guildId}/dashboard-access",
+    "text": [
+      "Verwalte die angebotenen Dashboard-Freigaben für diesen Server.",
+      "Manage the offered dashboard access grants for this server."
+    ],
+    "source": "dashboard/app/dashboard/guild/[guildId]/dashboard-access/page.tsx"
+  },
+  {
+    "id": "admin-dashboard",
+    "title": ["Server-Werkzeuge", "Server tools"],
+    "path": "/dashboard/guild/{guildId}/admin-dashboard",
+    "text": [
+      "Prüfe die angebotenen Informationen zu Sicherheit, Rollen, Kanälen, Einladungen und Webhooks.",
+      "Review the offered security, role, channel, invitation and webhook information."
+    ],
+    "source": "dashboard/app/dashboard/guild/[guildId]/admin-dashboard/page.tsx"
+  },
+  {
+    "id": "owner-operations",
+    "title": ["Owner-Werkzeuge", "Owner tools"],
+    "path": "/dashboard/guild/{guildId}/owner-operations",
+    "text": [
+      "Die angebotenen Owner-Werkzeuge bleiben an ihre vorhandenen Berechtigungen gebunden.",
+      "The offered owner tools remain subject to their existing permissions."
+    ],
+    "source": "dashboard/app/dashboard/guild/[guildId]/owner-operations/page.tsx"
+  },
+  {
+    "id": "botlogs",
+    "title": ["Bot-Protokolle", "Bot logs"],
+    "path": "/dashboard/guild/{guildId}/botlogs",
+    "text": [
+      "Lies die angebotenen Bot-Protokolle und Hinweise für diesen Server.",
+      "Read the offered bot logs and guidance for this server."
+    ],
+    "source": "dashboard/app/dashboard/guild/[guildId]/botlogs/page.tsx"
+  },
+  {
+    "id": "guild-premium",
+    "title": ["Server-Premium", "Server Premium"],
+    "path": "/dashboard/guild/{guildId}/premium",
+    "text": [
+      "Sieh den Premium-Status dieses Servers und die angebotenen Verwaltungsoptionen.",
+      "View this server’s Premium status and offered management options."
+    ],
+    "source": "dashboard/app/dashboard/guild/[guildId]/premium/page.tsx"
+  },
+  {
+    "id": "leveling-leaderboard",
+    "title": ["Level-Rangliste", "Level leaderboard"],
+    "path": "/dashboard/guild/{guildId}/leveling/leaderboard",
+    "text": [
+      "Sieh den Level-Fortschritt der Mitglieder dieses Servers.",
+      "View the leveling progress of this server’s members."
+    ],
+    "source": "dashboard/app/dashboard/guild/[guildId]/leveling/leaderboard/page.tsx"
+  },
+  {
+    "id": "verification-pull",
+    "title": ["Verifizierung abrufen", "Retrieve verification"],
+    "path": "/dashboard/guild/{guildId}/verification/pull",
+    "text": [
+      "Nutze die angebotenen Verifizierungswerkzeuge für diesen Server.",
+      "Use the offered verification tools for this server."
+    ],
+    "source": "dashboard/app/dashboard/guild/[guildId]/verification/pull/page.tsx"
+  },
+  {
+    "id": "admin-overview",
+    "title": ["Admin: Übersicht", "Admin: Overview"],
+    "path": "/dashboard/admin#overview",
+    "text": [
+      "Dein Überblick über CloudTIX. Aktivität, offene Aufgaben und Systemzustand auf einen Blick. Cloudy öffnet nur die von deiner Rolle freigegebenen Bereiche.",
+      "The Overview administration area offers the controls allowed by your role. Cloudy only opens the tabs your access permits."
+    ],
+    "source": "dashboard/components/dashboard/admin-content.tsx"
+  },
+  {
+    "id": "admin-members",
+    "title": ["Admin: Mitglieder", "Admin: Members"],
+    "path": "/dashboard/admin#members",
+    "text": [
+      "Wähle einen Server und verwalte Mitglieder, Rollen und Moderationsaktionen. Cloudy öffnet nur die von deiner Rolle freigegebenen Bereiche.",
+      "The Members administration area offers the controls allowed by your role. Cloudy only opens the tabs your access permits."
+    ],
+    "source": "dashboard/components/dashboard/admin-content.tsx"
+  },
+  {
+    "id": "admin-channels",
+    "title": ["Admin: Kanäle", "Admin: Channels"],
+    "path": "/dashboard/admin#channels",
+    "text": [
+      "Erstelle und organisiere Kanäle, Kategorien und ihre Einstellungen. Cloudy öffnet nur die von deiner Rolle freigegebenen Bereiche.",
+      "The Channels administration area offers the controls allowed by your role. Cloudy only opens the tabs your access permits."
+    ],
+    "source": "dashboard/components/dashboard/admin-content.tsx"
+  },
+  {
+    "id": "admin-server",
+    "title": ["Admin: Server", "Admin: Server"],
+    "path": "/dashboard/admin#server",
+    "text": [
+      "Verwalte die grundlegenden Einstellungen eines Discord-Servers. Cloudy öffnet nur die von deiner Rolle freigegebenen Bereiche.",
+      "The Server administration area offers the controls allowed by your role. Cloudy only opens the tabs your access permits."
+    ],
+    "source": "dashboard/components/dashboard/admin-content.tsx"
+  },
+  {
+    "id": "admin-scans",
+    "title": ["Admin: Scans", "Admin: Scans"],
+    "path": "/dashboard/admin#scans",
+    "text": [
+      "Prüfe Mitglieder, Rollen und Server auf auffällige Einstellungen. Cloudy öffnet nur die von deiner Rolle freigegebenen Bereiche.",
+      "The Scans administration area offers the controls allowed by your role. Cloudy only opens the tabs your access permits."
+    ],
+    "source": "dashboard/components/dashboard/admin-content.tsx"
+  },
+  {
+    "id": "admin-support",
+    "title": ["Admin: Server-Anfragen", "Admin: Server requests"],
+    "path": "/dashboard/admin#support",
+    "text": [
+      "Behalte Support-Anfragen im Blick und begleite Server bei ihrer Einrichtung. Cloudy öffnet nur die von deiner Rolle freigegebenen Bereiche.",
+      "The Server requests administration area offers the controls allowed by your role. Cloudy only opens the tabs your access permits."
+    ],
+    "source": "dashboard/components/dashboard/admin-content.tsx"
+  },
+  {
+    "id": "admin-support-rankings",
+    "title": ["Admin: Rankings", "Admin: Support rankings"],
+    "path": "/dashboard/admin#support-rankings",
+    "text": [
+      "Vergleiche bearbeitete Fälle und Antwortzeiten deines Support-Teams. Cloudy öffnet nur die von deiner Rolle freigegebenen Bereiche.",
+      "The Support rankings administration area offers the controls allowed by your role. Cloudy only opens the tabs your access permits."
+    ],
+    "source": "dashboard/components/dashboard/admin-content.tsx"
+  },
+  {
+    "id": "admin-broadcast",
+    "title": ["Admin: Rundruf", "Admin: Broadcast"],
+    "path": "/dashboard/admin#broadcast",
+    "text": [
+      "Bereite Mitteilungen vor und sende sie an die ausgewählten Server. Cloudy öffnet nur die von deiner Rolle freigegebenen Bereiche.",
+      "The Broadcast administration area offers the controls allowed by your role. Cloudy only opens the tabs your access permits."
+    ],
+    "source": "dashboard/components/dashboard/admin-content.tsx"
+  },
+  {
+    "id": "admin-system",
+    "title": ["Admin: System", "Admin: System"],
+    "path": "/dashboard/admin#system",
+    "text": [
+      "Beobachte den Betrieb und verwalte Wartung sowie Dashboard-Mitteilungen. Cloudy öffnet nur die von deiner Rolle freigegebenen Bereiche.",
+      "The System administration area offers the controls allowed by your role. Cloudy only opens the tabs your access permits."
+    ],
+    "source": "dashboard/components/dashboard/admin-content.tsx"
+  },
+  {
+    "id": "admin-features",
+    "title": ["Admin: Funktionen", "Admin: Features"],
+    "path": "/dashboard/admin#features",
+    "text": [
+      "Steuere, welche Funktionen CloudTIX global bereitstellt. Cloudy öffnet nur die von deiner Rolle freigegebenen Bereiche.",
+      "The Features administration area offers the controls allowed by your role. Cloudy only opens the tabs your access permits."
+    ],
+    "source": "dashboard/components/dashboard/admin-content.tsx"
+  },
+  {
+    "id": "admin-health",
+    "title": ["Admin: Zustand", "Admin: Health"],
+    "path": "/dashboard/admin#health",
+    "text": [
+      "Verfolge Dienste, Antwortzeiten und den aktuellen Zustand des Bots. Cloudy öffnet nur die von deiner Rolle freigegebenen Bereiche.",
+      "The Health administration area offers the controls allowed by your role. Cloudy only opens the tabs your access permits."
+    ],
+    "source": "dashboard/components/dashboard/admin-content.tsx"
+  },
+  {
+    "id": "admin-firewall",
+    "title": ["Admin: Firewall", "Admin: Firewall"],
+    "path": "/dashboard/admin#firewall",
+    "text": [
+      "Beobachte Ereignisse, prüfe Schutzregeln und verwalte bestehende Sperren. Cloudy öffnet nur die von deiner Rolle freigegebenen Bereiche.",
+      "The Firewall administration area offers the controls allowed by your role. Cloudy only opens the tabs your access permits."
+    ],
+    "source": "dashboard/components/dashboard/admin-content.tsx"
+  },
+  {
+    "id": "admin-team",
+    "title": ["Admin: Team", "Admin: Team"],
+    "path": "/dashboard/admin#team",
+    "text": [
+      "Organisiere dein Team, seine Rollen und die zugehörigen Berechtigungen. Cloudy öffnet nur die von deiner Rolle freigegebenen Bereiche.",
+      "The Team administration area offers the controls allowed by your role. Cloudy only opens the tabs your access permits."
+    ],
+    "source": "dashboard/components/dashboard/admin-content.tsx"
+  },
+  {
+    "id": "admin-owner",
+    "title": ["Admin: Owner", "Admin: Owner"],
+    "path": "/dashboard/admin#owner",
+    "text": [
+      "Verwalte Owner-Rechte und geschützte Zugriffe auf CloudTIX. Cloudy öffnet nur die von deiner Rolle freigegebenen Bereiche.",
+      "The Owner administration area offers the controls allowed by your role. Cloudy only opens the tabs your access permits."
+    ],
+    "source": "dashboard/components/dashboard/admin-content.tsx"
+  },
+  {
+    "id": "admin-dashusers",
+    "title": ["Admin: Dashboard-Nutzer", "Admin: Dashboard users"],
+    "path": "/dashboard/admin#dashusers",
+    "text": [
+      "Finde Dashboard-Konten und verwalte ihre Zugänge und Freigaben. Cloudy öffnet nur die von deiner Rolle freigegebenen Bereiche.",
+      "The Dashboard users administration area offers the controls allowed by your role. Cloudy only opens the tabs your access permits."
+    ],
+    "source": "dashboard/components/dashboard/admin-content.tsx"
+  },
+  {
+    "id": "admin-dashboard-settings",
+    "title": ["Admin: Dashboard-Einstellungen", "Admin: Dashboard settings"],
+    "path": "/dashboard/admin#dashboard-settings",
+    "text": [
+      "Verwalte die Anmeldung, OAuth-Berechtigungen und aktive Sitzungen. Cloudy öffnet nur die von deiner Rolle freigegebenen Bereiche.",
+      "The Dashboard settings administration area offers the controls allowed by your role. Cloudy only opens the tabs your access permits."
+    ],
+    "source": "dashboard/components/dashboard/admin-content.tsx"
+  },
+  {
+    "id": "admin-userlookup",
+    "title": ["Admin: Nutzer suchen", "Admin: User search"],
+    "path": "/dashboard/admin#userlookup",
+    "text": [
+      "Suche Discord-Nutzer und öffne ihre verfügbaren Profil- und Serverdaten. Cloudy öffnet nur die von deiner Rolle freigegebenen Bereiche.",
+      "The User search administration area offers the controls allowed by your role. Cloudy only opens the tabs your access permits."
+    ],
+    "source": "dashboard/components/dashboard/admin-content.tsx"
+  },
+  {
+    "id": "admin-louckup",
+    "title": ["Admin: Louckup", "Admin: Owner lookup"],
+    "path": "/dashboard/admin#louckup",
+    "text": [
+      "Öffne die geschützte Owner-Suche für Konto- und OAuth-Informationen. Cloudy öffnet nur die von deiner Rolle freigegebenen Bereiche.",
+      "The Owner lookup administration area offers the controls allowed by your role. Cloudy only opens the tabs your access permits."
+    ],
+    "source": "dashboard/components/dashboard/admin-content.tsx"
+  },
+  {
+    "id": "admin-servers",
+    "title": ["Admin: Alle Server", "Admin: All servers"],
+    "path": "/dashboard/admin#servers",
+    "text": [
+      "Durchsuche alle verbundenen Server und öffne ihre Verwaltung. Cloudy öffnet nur die von deiner Rolle freigegebenen Bereiche.",
+      "The All servers administration area offers the controls allowed by your role. Cloudy only opens the tabs your access permits."
+    ],
+    "source": "dashboard/components/dashboard/admin-content.tsx"
+  },
+  {
+    "id": "admin-homepage-servers",
+    "title": ["Admin: Homepage-Server", "Admin: Homepage servers"],
+    "path": "/dashboard/admin#homepage-servers",
+    "text": [
+      "Wähle aus, welche Community-Server auf der CloudTIX-Startseite erscheinen. Cloudy öffnet nur die von deiner Rolle freigegebenen Bereiche.",
+      "The Homepage servers administration area offers the controls allowed by your role. Cloudy only opens the tabs your access permits."
+    ],
+    "source": "dashboard/components/dashboard/admin-content.tsx"
+  },
+  {
+    "id": "admin-warnings",
+    "title": ["Admin: Warnungen", "Admin: Warnings"],
+    "path": "/dashboard/admin#warnings",
+    "text": [
+      "Sieh nach, wer verwarnt wurde, von wem und aus welchem Grund. Cloudy öffnet nur die von deiner Rolle freigegebenen Bereiche.",
+      "The Warnings administration area offers the controls allowed by your role. Cloudy only opens the tabs your access permits."
+    ],
+    "source": "dashboard/components/dashboard/admin-content.tsx"
+  },
+  {
+    "id": "admin-usage",
+    "title": ["Admin: Nutzung", "Admin: Usage"],
+    "path": "/dashboard/admin#usage",
+    "text": [
+      "Verfolge die Bot-Nutzung und erkenne häufig verwendete Befehle. Cloudy öffnet nur die von deiner Rolle freigegebenen Bereiche.",
+      "The Usage administration area offers the controls allowed by your role. Cloudy only opens the tabs your access permits."
+    ],
+    "source": "dashboard/components/dashboard/admin-content.tsx"
+  },
+  {
+    "id": "admin-reports",
+    "title": ["Admin: Berichte", "Admin: Reports"],
+    "path": "/dashboard/admin#reports",
+    "text": [
+      "Erstelle Auswertungen zu Sicherheit, Wachstum und Server-Aktivität. Cloudy öffnet nur die von deiner Rolle freigegebenen Bereiche.",
+      "The Reports administration area offers the controls allowed by your role. Cloudy only opens the tabs your access permits."
+    ],
+    "source": "dashboard/components/dashboard/admin-content.tsx"
+  },
+  {
+    "id": "admin-audit",
+    "title": ["Admin: Protokoll", "Admin: Audit log"],
+    "path": "/dashboard/admin#audit",
+    "text": [
+      "Verfolge administrative Änderungen und ihre verantwortlichen Konten. Cloudy öffnet nur die von deiner Rolle freigegebenen Bereiche.",
+      "The Audit log administration area offers the controls allowed by your role. Cloudy only opens the tabs your access permits."
+    ],
+    "source": "dashboard/components/dashboard/admin-content.tsx"
+  },
+  {
+    "id": "admin-approvals",
+    "title": ["Admin: Freigaben", "Admin: Approvals"],
+    "path": "/dashboard/admin#approvals",
+    "text": [
+      "Prüfe ausstehende Freigaben und dokumentiere deine Entscheidungen. Cloudy öffnet nur die von deiner Rolle freigegebenen Bereiche.",
+      "The Approvals administration area offers the controls allowed by your role. Cloudy only opens the tabs your access permits."
+    ],
+    "source": "dashboard/components/dashboard/admin-content.tsx"
+  },
+  {
+    "id": "admin-backups",
+    "title": ["Admin: Sicherungen", "Admin: Backups"],
+    "path": "/dashboard/admin#backups",
+    "text": [
+      "Erstelle Sicherungen und verwalte die vorhandenen Wiederherstellungspunkte. Cloudy öffnet nur die von deiner Rolle freigegebenen Bereiche.",
+      "The Backups administration area offers the controls allowed by your role. Cloudy only opens the tabs your access permits."
+    ],
+    "source": "dashboard/components/dashboard/admin-content.tsx"
+  },
+  {
+    "id": "admin-designunlock",
+    "title": ["Admin: Design-Freigabe", "Admin: Design access"],
+    "path": "/dashboard/admin#designunlock",
+    "text": [
+      "Verwalte Design-Freigaben für ausgewählte Server. Cloudy öffnet nur die von deiner Rolle freigegebenen Bereiche.",
+      "The Design access administration area offers the controls allowed by your role. Cloudy only opens the tabs your access permits."
+    ],
+    "source": "dashboard/components/dashboard/admin-content.tsx"
+  },
+  {
+    "id": "admin-beta",
+    "title": ["Admin: Beta-Anträge", "Admin: Beta applications"],
+    "path": "/dashboard/admin#beta",
+    "text": [
+      "Prüfe Beta-Anträge und verwalte Zugänge zu neuen Funktionen. Cloudy öffnet nur die von deiner Rolle freigegebenen Bereiche.",
+      "The Beta applications administration area offers the controls allowed by your role. Cloudy only opens the tabs your access permits."
+    ],
+    "source": "dashboard/components/dashboard/admin-content.tsx"
+  },
+  {
+    "id": "admin-pingreactions",
+    "title": ["Admin: Ping-Reaktionen", "Admin: Mention reactions"],
+    "path": "/dashboard/admin#pingreactions",
+    "text": [
+      "Lege fest, wie CloudTIX auf direkte Erwähnungen reagiert. Cloudy öffnet nur die von deiner Rolle freigegebenen Bereiche.",
+      "The Mention reactions administration area offers the controls allowed by your role. Cloudy only opens the tabs your access permits."
+    ],
+    "source": "dashboard/components/dashboard/admin-content.tsx"
+  },
+  {
+    "id": "admin-access",
+    "title": ["Admin: Zugriff", "Admin: Access"],
+    "path": "/dashboard/admin#access",
+    "text": [
+      "Verwalte, wer auf CloudTIX zugreifen darf und welche Einschränkungen gelten. Cloudy öffnet nur die von deiner Rolle freigegebenen Bereiche.",
+      "The Access administration area offers the controls allowed by your role. Cloudy only opens the tabs your access permits."
+    ],
+    "source": "dashboard/components/dashboard/admin-content.tsx"
+  },
+  {
+    "id": "admin-premium",
+    "title": ["Admin: Premium", "Admin: Premium"],
+    "path": "/dashboard/admin#premium",
+    "text": [
+      "Verwalte Kaufanfragen, Premium-Konten, Serverplätze und Zugangscodes. Cloudy öffnet nur die von deiner Rolle freigegebenen Bereiche.",
+      "The Premium administration area offers the controls allowed by your role. Cloudy only opens the tabs your access permits."
+    ],
+    "source": "dashboard/components/dashboard/admin-content.tsx"
+  },
+  {
+    "id": "admin-ticketai",
+    "title": ["Admin: Ticket-KI", "Admin: Ticket AI"],
+    "path": "/dashboard/admin#ticketai",
+    "text": [
+      "Steuere die Ticket-KI und ihre Verfügbarkeit auf Premium-Servern. Cloudy öffnet nur die von deiner Rolle freigegebenen Bereiche.",
+      "The Ticket AI administration area offers the controls allowed by your role. Cloudy only opens the tabs your access permits."
+    ],
+    "source": "dashboard/components/dashboard/admin-content.tsx"
+  },
+  {
+    "id": "admin-speedrun",
+    "title": ["Admin: Speedrun", "Admin: Speedrun"],
+    "path": "/dashboard/admin#speedrun",
+    "text": [
+      "Verwalte die Schnell-Einrichtung und ihre verfügbaren Server-Vorlagen. Cloudy öffnet nur die von deiner Rolle freigegebenen Bereiche.",
+      "The Speedrun administration area offers the controls allowed by your role. Cloudy only opens the tabs your access permits."
+    ],
+    "source": "dashboard/components/dashboard/admin-content.tsx"
+  },
+  {
+    "id": "admin-webapply",
+    "title": ["Admin: Bewerbungen", "Admin: Applications"],
+    "path": "/dashboard/admin#webapply",
+    "text": [
+      "Lies Bewerbungen und begleite Interessenten bis zur Entscheidung. Cloudy öffnet nur die von deiner Rolle freigegebenen Bereiche.",
+      "The Applications administration area offers the controls allowed by your role. Cloudy only opens the tabs your access permits."
+    ],
+    "source": "dashboard/components/dashboard/admin-content.tsx"
+  },
+  {
+    "id": "admin-ideas",
+    "title": ["Admin: Ideen", "Admin: Ideas"],
+    "path": "/dashboard/admin#ideas",
+    "text": [
+      "Prüfe Vorschläge, antworte der Community und vergib Belohnungen. Cloudy öffnet nur die von deiner Rolle freigegebenen Bereiche.",
+      "The Ideas administration area offers the controls allowed by your role. Cloudy only opens the tabs your access permits."
+    ],
+    "source": "dashboard/components/dashboard/admin-content.tsx"
+  },
+  {
+    "id": "admin-templates",
+    "title": ["Admin: Vorlagen", "Admin: Templates"],
+    "path": "/dashboard/admin#templates",
+    "text": [
+      "Organisiere Server-Vorlagen und ihre Veröffentlichung. Cloudy öffnet nur die von deiner Rolle freigegebenen Bereiche.",
+      "The Templates administration area offers the controls allowed by your role. Cloudy only opens the tabs your access permits."
+    ],
+    "source": "dashboard/components/dashboard/admin-content.tsx"
+  },
+  {
+    "id": "admin-cookies",
+    "title": ["Admin: Cookie-Hinweis", "Admin: Cookie consent"],
+    "path": "/dashboard/admin#cookies",
+    "text": [
+      "Sieh die Bestätigungen des Cookie-Hinweises und ihre Zeitpunkte ein. Cloudy öffnet nur die von deiner Rolle freigegebenen Bereiche.",
+      "The Cookie consent administration area offers the controls allowed by your role. Cloudy only opens the tabs your access permits."
+    ],
+    "source": "dashboard/components/dashboard/admin-content.tsx"
+  },
+  {
+    "id": "admin-privacy",
+    "title": ["Admin: Datenlöschung", "Admin: Data deletion"],
+    "path": "/dashboard/admin#privacy",
+    "text": [
+      "Bearbeite Anfragen zur Datenlöschung und verfolge ihre Bearbeitung. Cloudy öffnet nur die von deiner Rolle freigegebenen Bereiche.",
+      "The Data deletion administration area offers the controls allowed by your role. Cloudy only opens the tabs your access permits."
+    ],
+    "source": "dashboard/components/dashboard/admin-content.tsx"
+  },
+  {
+    "id": "admin-trustedbots",
+    "title": ["Admin: Vertraute Bots", "Admin: Trusted bots"],
+    "path": "/dashboard/admin#trustedbots",
+    "text": [
+      "Pflege die Liste vertrauter Bots für die Schutzsysteme. Cloudy öffnet nur die von deiner Rolle freigegebenen Bereiche.",
+      "The Trusted bots administration area offers the controls allowed by your role. Cloudy only opens the tabs your access permits."
+    ],
+    "source": "dashboard/components/dashboard/admin-content.tsx"
   }
 ]

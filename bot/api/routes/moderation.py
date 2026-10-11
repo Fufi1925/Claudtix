@@ -8,13 +8,15 @@ warning issued in Discord arrived here without a reason and a
 ``>clearwarns`` in Discord left the entries visible in the dashboard.
 """
 
+import heapq
+import unicodedata
 from typing import TYPE_CHECKING
 
 import aiosqlite
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 
 from api.dependencies import get_bot
-from utils import feature_audit, warn_store
+from utils import cloudy_navigation, feature_audit, warn_store
 
 if TYPE_CHECKING:
     from core.universitybot import universitybot
@@ -153,7 +155,12 @@ async def clear_warnings(guild_id: int, user_id: int, actor: str = ""):
 
 
 @router.get("/{guild_id}/members/search", summary="Search members by name or ID")
-async def search_members(guild_id: int, q: str = "", limit: int = 25, bot: "universitybot" = Depends(get_bot)):
+async def search_members(
+    guild_id: int,
+    q: str = Query("", max_length=200),
+    limit: int = 25,
+    bot: "universitybot" = Depends(get_bot),
+):
     """
     Powers the user picker in the dashboard so nobody has to copy raw IDs.
     """
@@ -161,34 +168,68 @@ async def search_members(guild_id: int, q: str = "", limit: int = 25, bot: "univ
     if not guild:
         raise HTTPException(status_code=404, detail="Guild not found.")
 
-    needle = q.strip().lower()
+    needle = " ".join(q.casefold().split())
     limit = max(1, min(limit, 50))
     results = []
 
-    # A plain ID should resolve even when the member is not cached.
-    if needle.isdigit():
-        member = guild.get_member(int(needle))
-        if member is None:
-            try:
-                member = await guild.fetch_member(int(needle))
-            except Exception:
-                member = None
-        if member:
-            results.append(member)
+    # Numeric IDs resolve exactly, including uncached members. A missing ID
+    # never becomes a partial-ID or a fuzzy name/identity match.
+    if needle.isascii() and needle.isdecimal():
+        if len(needle) <= 20 and 0 < int(needle) < 2 ** 64:
+            member = guild.get_member(int(needle))
+            if member is None:
+                try:
+                    member = await guild.fetch_member(int(needle))
+                except Exception:
+                    member = None
+            if member:
+                results.append(member)
+    else:
+        def normalise_name(value: str) -> str:
+            # Keep Unicode scripts, emoji and punctuation intact. Only case,
+            # accents and whitespace differ from the original-name search.
+            decomposed = unicodedata.normalize("NFKD", value.casefold())
+            return " ".join("".join(char for char in decomposed if not unicodedata.combining(char)).split())
 
-    if not results:
-        for member in guild.members:
-            if len(results) >= limit:
-                break
-            if not needle:
-                results.append(member)
-                continue
-            if (
-                needle in member.name.lower()
-                or needle in member.display_name.lower()
-                or needle in str(member.id)
-            ):
-                results.append(member)
+        normalised_needle = normalise_name(needle)
+
+        def ranked_members():
+            # The full cache remains eligible for exact/substring matches.
+            # Only more expensive spelling comparisons consume this budget.
+            fuzzy_budget = 2000
+            for member in guild.members:
+                names = tuple(dict.fromkeys(
+                    value for value in (member.name, member.display_name, getattr(member, "global_name", None))
+                    if isinstance(value, str) and value
+                ))
+                originals = tuple(" ".join(value.casefold().split()) for value in names)
+                normalised = tuple(normalise_name(value) for value in names)
+                if not needle:
+                    rank = (0, 0)
+                elif needle in originals:
+                    rank = (0, 0)
+                elif normalised_needle and normalised_needle in normalised:
+                    rank = (1, 0)
+                elif any(needle in value for value in originals):
+                    rank = (2, min(len(value) - len(needle) for value in originals if needle in value))
+                elif normalised_needle and any(normalised_needle in value for value in normalised):
+                    rank = (3, min(len(value) - len(normalised_needle) for value in normalised if normalised_needle in value))
+                else:
+                    if len(normalised_needle) < 4 or fuzzy_budget <= 0:
+                        continue
+                    best = 0.0
+                    for name in names:
+                        if fuzzy_budget <= 0:
+                            break
+                        fuzzy_budget -= 1
+                        best = max(best, cloudy_navigation.name_score(needle, name))
+                    if best <= 0:
+                        continue
+                    rank = (4, -best)
+                display = member.display_name or member.name
+                yield ((*rank, normalise_name(display), display.casefold(), member.id), member)
+
+        results = [member for _, member in heapq.nsmallest(limit, ranked_members(), key=lambda item: item[0])]
 
     return {
         "members": [

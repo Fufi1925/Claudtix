@@ -2,6 +2,8 @@ import {
   CLOUDY_ADMIN_NAVIGATION_TABS,
   cloudyDestinations,
   cloudyNavigationMetadata,
+  cloudyRouteAllowed,
+  resolveCloudyDestination,
   type CloudyDestination,
 } from "./cloudy-help";
 import {
@@ -14,12 +16,28 @@ import {
 export const CLOUDY_GUIDE_NAVIGATION =
   "#cloudtix-workspace-navigation, #cloudtix-admin-navigation, #public-navigation-drawer";
 const CONTROL_SELECTOR =
-  "[data-public-nav] a[href], #public-navigation-drawer a[href], #cloudtix-workspace-navigation a[href], #cloudtix-admin-navigation a[href], main a[href], a[data-cloudy-nav-target]";
+  "[data-public-nav] a[href], #public-navigation-drawer a[href], #cloudtix-workspace-navigation a[href], #cloudtix-admin-navigation a[href], main a[href], header a[href], a[data-cloudy-nav-target], a[data-cloudy-guide-link]";
 export type CloudyGuideControl = HTMLAnchorElement | HTMLButtonElement;
-const sameHref = (left: string, right: string) =>
-  left.replace(/\/$/, "") === right.replace(/\/$/, "");
+const sameHref = (left: string, right: string) => {
+  try {
+    const a = new URL(left, window.location.origin),
+      b = new URL(right, window.location.origin);
+    return (
+      a.origin === window.location.origin &&
+      b.origin === window.location.origin &&
+      !a.search &&
+      !b.search &&
+      a.pathname.replace(/\/$/, "") === b.pathname.replace(/\/$/, "") &&
+      a.hash === b.hash
+    );
+  } catch {
+    return false;
+  }
+};
 const eligible = (element: HTMLElement) =>
-  !element.closest('[data-cloudy-layer], [inert], [aria-disabled="true"]') &&
+  (!element.closest("[data-cloudy-layer]") ||
+    element.matches("a[data-cloudy-guide-link]")) &&
+  !element.closest('[inert], [aria-disabled="true"]') &&
   element.getAttribute("aria-disabled") !== "true" &&
   !element.hasAttribute("disabled");
 
@@ -36,6 +54,22 @@ export function guideDestination(
         !item.href.includes("?"),
     ) || null
   );
+}
+
+/** A caller-resolved catalog page can be reached through intermediate real controls. */
+function catalogDestination(destination: CloudyDestination): boolean {
+  if (!cloudyRouteAllowed(destination.href)) return false;
+  const guildId = destination.href.match(
+    /^\/dashboard\/guild\/(\d{15,22})(?:\/|$)/,
+  )?.[1];
+  const known = resolveCloudyDestination(
+    destination.id,
+    window.location.pathname,
+    guildId
+      ? { id: guildId, name: destination.title[0] || guildId }
+      : undefined,
+  );
+  return Boolean(known && sameHref(known.href, destination.href));
 }
 
 function matchesControl(
@@ -70,19 +104,15 @@ export function guideAllowedControl(
   control: HTMLElement,
   destination: CloudyDestination,
 ): boolean {
-  const current = guideDestination(destination.id, window.location.pathname);
-  return Boolean(
-    current &&
-      sameHref(current.href, destination.href) &&
-      matchesControl(control, destination),
+  return (
+    catalogDestination(destination) && matchesControl(control, destination)
   );
 }
 
 export function guideControl(
   destination: CloudyDestination,
 ): CloudyGuideControl | null {
-  const current = guideDestination(destination.id, window.location.pathname);
-  if (!current || !sameHref(current.href, destination.href)) return null;
+  if (!catalogDestination(destination)) return null;
   const candidates = Array.from(
     document.querySelectorAll<HTMLElement>(
       `${CONTROL_SELECTOR}, #cloudtix-admin-navigation button[data-admin-tab]`,
@@ -96,6 +126,14 @@ export function guideControl(
   return (
     navigation.find((control) => guideVisible(control)) ||
     navigation[0] ||
+    candidates.find(
+      (control) =>
+        !control.hasAttribute("data-cloudy-guide-link") &&
+        guideVisible(control),
+    ) ||
+    candidates.find(
+      (control) => !control.hasAttribute("data-cloudy-guide-link"),
+    ) ||
     candidates.find((control) => guideVisible(control)) ||
     candidates[0] ||
     null
@@ -162,7 +200,7 @@ function destinationGroup(
   return (
     Array.from(
       document.querySelectorAll<HTMLButtonElement>(
-        "#public-navigation-drawer button[data-cloudy-nav-group][data-cloudy-nav-destinations]",
+        "#public-navigation-drawer button[data-cloudy-nav-group][data-cloudy-nav-destinations], [data-public-nav] button[data-cloudy-nav-group][data-cloudy-nav-destinations]",
       ),
     ).find(
       (button) =>

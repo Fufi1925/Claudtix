@@ -102,15 +102,15 @@ class TicketEmbed(BaseModel):
     thumbnail_url: Optional[str] = None
 
 class TicketConfig(BaseModel):
-    guild_id: int
-    panel_channel: Optional[int]
-    panel_message: Optional[int]
-    logging_channel: Optional[int] = None
-    closed_category: Optional[int] = None
+    guild_id: str
+    panel_channel: Optional[str]
+    panel_message: Optional[str]
+    logging_channel: Optional[str] = None
+    closed_category: Optional[str] = None
     panel_type: Optional[str] = "button"
     embed: TicketEmbed
     categories: List[TicketCategory]
-    staff_roles: List[int]
+    staff_roles: List[str]
     open_ticket_count: int
 
 class LevelingEmbedStyle(BaseModel):

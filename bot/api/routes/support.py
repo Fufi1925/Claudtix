@@ -51,6 +51,10 @@ async def _ensure(db) -> None:
         " ON dashboard_support_cases(guild_id, status)"
     )
     await db.execute(
+        "CREATE INDEX IF NOT EXISTS idx_dashboard_support_user_status"
+        " ON dashboard_support_cases(supporter_id, status, guild_id)"
+    )
+    await db.execute(
         "CREATE TABLE IF NOT EXISTS dashboard_support_messages ("
         " id INTEGER PRIMARY KEY AUTOINCREMENT, case_id INTEGER NOT NULL,"
         " actor_id TEXT NOT NULL, actor_name TEXT DEFAULT '', actor_avatar TEXT DEFAULT '',"
@@ -115,6 +119,31 @@ async def _with_messages(db, rows) -> list[dict]:
         item["messages"] = await _messages(db, int(item["id"]))
         result.append(item)
     return result
+
+
+@router.get("/access/user/{user_id}/guilds", summary="Internal accepted-support guild choices")
+async def support_user_guilds(user_id: str):
+    # Only the trusted API-key client can reach this route. The browser BFF
+    # denies every /support/access/* path. Keep the result to navigation
+    # metadata: no case IDs, problems, conversations or owner identities.
+    if not user_id.isascii() or not user_id.isdigit() or not 15 <= len(user_id) <= 20:
+        return {"guilds": []}
+    async with db_paths.connect(DB_PATH) as db:
+        await _ensure(db)
+        async with db.execute(
+            "SELECT guild_id, MAX(guild_name) FROM dashboard_support_cases"
+            " WHERE supporter_id = ? AND status = 'accepted'"
+            " GROUP BY guild_id ORDER BY guild_id",
+            (user_id,),
+        ) as cur:
+            return {
+                "guilds": [
+                    {"id": str(row[0]), "name": str(row[1] or "")[:100]}
+                    async for row in cur
+                    if str(row[0]).isascii() and str(row[0]).isdigit()
+                    and 17 <= len(str(row[0])) <= 20
+                ]
+            }
 
 
 @router.get("/access/{guild_id}/{user_id}", summary="Internal accepted-support access check")

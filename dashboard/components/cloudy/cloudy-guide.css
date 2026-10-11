@@ -61,3 +61,21 @@
     animation: none;
   }
 }
+
+.cloudy-guide-status a[data-cloudy-guide-link] {
+  max-width: 150px;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  padding: 4px 10px;
+  border-radius: 10px;
+  background: #a6caff18;
+  font-weight: 600;
+}
+@media (max-width: 600px) {
+  .cloudy-guide-status > span {
+    display: none;
+  }
+}
