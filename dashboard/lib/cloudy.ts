@@ -41,9 +41,48 @@ export function cloudyViewport() {
     bottom: top + height,
   };
 }
-export type CloudySettings = { enabled: boolean; intro_version: number };
+export type CloudyAccessories = {
+  hat: "none" | "cap" | "party" | "top";
+  bow: boolean;
+  glasses: boolean;
+};
+export type CloudySettings = {
+  enabled: boolean;
+  intro_version: number;
+  accessories: CloudyAccessories;
+  intro_step: string | null;
+  intro_page: string | null;
+};
+export type CloudyPreferencesPatch = Partial<
+  Pick<CloudySettings, "enabled" | "accessories" | "intro_step" | "intro_page">
+> & { complete_intro?: boolean };
+export const CLOUDY_DEFAULTS: CloudySettings = {
+  enabled: true,
+  intro_version: 0,
+  accessories: { hat: "none", bow: false, glasses: false },
+  intro_step: null,
+  intro_page: null,
+};
 export type Point = { x: number; y: number };
 export type Box = { left: number; top: number; right: number; bottom: number };
+export const CLOUDY_AVOIDANCE_EVENT = "cloudtix:cloudy-avoidance";
+let temporaryAvoidance: Box[] = [];
+export function setCloudyAvoidance(boxes: Box[]) {
+  const next = boxes.slice(0, 16);
+  if (
+    next.length === temporaryAvoidance.length &&
+    next.every(
+      (box, i) =>
+        box.left === temporaryAvoidance[i].left &&
+        box.top === temporaryAvoidance[i].top &&
+        box.right === temporaryAvoidance[i].right &&
+        box.bottom === temporaryAvoidance[i].bottom,
+    )
+  )
+    return;
+  temporaryAvoidance = next;
+  window.dispatchEvent(new Event(CLOUDY_AVOIDANCE_EVENT));
+}
 export type Perch = {
   element: HTMLElement;
   fraction: number;
@@ -328,6 +367,8 @@ export function measureWorld(): {
     element.getBoundingClientRect(),
   );
   const flightObstacles: Box[] = [];
+  flightObstacles.push(...temporaryAvoidance);
+  obstacles.push(...temporaryAvoidance);
   const viewport = cloudyViewport();
   const outsideView = [
     { left: 0, top: 0, right: innerWidth, bottom: viewport.top },

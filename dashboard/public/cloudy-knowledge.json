@@ -1,0 +1,756 @@
+[
+  {
+    "id": "home",
+    "title": [
+      "CloudTIX",
+      "CloudTIX"
+    ],
+    "path": "/",
+    "text": [
+      "CloudTIX verbindet einen Discord-Bot mit einem Dashboard für Serverfunktionen. Melde dich mit Discord an und wähle im Dashboard einen Server, auf den du Zugriff hast.",
+      "CloudTIX combines a Discord bot with a dashboard for server features. Sign in with Discord and choose a server you have access to."
+    ],
+    "source": "dashboard/app/page.tsx"
+  },
+  {
+    "id": "dashboard",
+    "title": [
+      "Dashboard",
+      "Dashboard"
+    ],
+    "path": "/dashboard",
+    "text": [
+      "Das Dashboard zeigt deine verfügbaren Server und Einstiege. Öffne die Serverauswahl und wähle eine Community, um ihre Funktionen einzurichten.",
+      "The dashboard shows your available servers and starting points. Open the server picker and choose a community to configure its features."
+    ],
+    "source": "dashboard/app/dashboard/page.tsx"
+  },
+  {
+    "id": "guilds",
+    "title": [
+      "Serverauswahl",
+      "Server picker"
+    ],
+    "path": "/dashboard/guilds",
+    "text": [
+      "Wähle einen verbundenen Server aus der Liste. Die Suche hilft beim Finden. Der Zugriff richtet sich nach deinen Discord- und Dashboard-Berechtigungen.",
+      "Choose a connected server from the list. Search helps you find it. Access depends on your Discord and dashboard permissions."
+    ],
+    "source": "dashboard/app/dashboard/guilds/page.tsx"
+  },
+  {
+    "id": "overview",
+    "title": [
+      "Server-Überblick",
+      "Server overview"
+    ],
+    "path": "/dashboard/guild/{guildId}",
+    "text": [
+      "Der Server-Workspace zeigt den Überblick und verfügbare Module dieses Servers. Öffne die passende Modulkarte oder nutze die Navigation. Status und Berechtigungen gelten für den ausgewählten Server.",
+      "The server workspace shows this server's overview and available modules. Open a module card or use navigation. Status and permissions apply to the selected server."
+    ],
+    "source": "dashboard/app/dashboard/guild/[guildId]/page.tsx"
+  },
+  {
+    "id": "tickets",
+    "title": [
+      "Ticket-System",
+      "Ticket system"
+    ],
+    "path": "/dashboard/guild/{guildId}/tickets",
+    "text": [
+      "Einrichtung: 1. Öffne Tickets. 2. Erstelle oder bearbeite ein Ticket-Panel. 3. Wähle die angebotenen Kanäle, Kategorien und Support-Einstellungen. 4. Passe Nachricht und Öffnungsformular an. 5. Speichere und veröffentliche das Panel mit der vorgesehenen Aktion. Teste anschließend die Ticketeröffnung in Discord. Im Tab Ticket-KI lassen sich Wissen und Antwortregeln verwalten; diese KI benötigt Server-Premium und aktivierte Kategorien. Änderungen werden erst durch deine eigenen Speicheraktionen übernommen.",
+      "Setup: 1. Open Tickets. 2. Create or edit a ticket panel. 3. Choose the offered channels, categories and support settings. 4. Adjust the message and opening form. 5. Save and publish using the provided action. Then try opening a ticket in Discord. The Ticket AI tab manages knowledge and reply rules; that AI requires server Premium and enabled categories. Changes are applied only through your own save actions."
+    ],
+    "source": "docs/ticket-ai.md"
+  },
+  {
+    "id": "antinuke",
+    "title": [
+      "Anti-Nuke",
+      "Anti-Nuke"
+    ],
+    "path": "/dashboard/guild/{guildId}/antinuke",
+    "text": [
+      "Anti-Nuke bietet Schutz vor gefährlichen Serveränderungen. Prüfe den Hauptschalter, die einzelnen Schutzmodule und die Whitelist. Vertraue nur den benötigten Personen. Prüfe die angebotenen Aktionen und Grenzen sorgfältig und speichere bewusst. Aktiver Schutz garantiert keine vollständige Sicherheit.",
+      "Anti-Nuke protects against dangerous server changes. Review the main switch, individual guards and whitelist. Trust only the people you need. Carefully review available actions and limits, then save deliberately. Enabled protection does not guarantee complete security."
+    ],
+    "source": "dashboard/app/dashboard/guild/[guildId]/antinuke/page.tsx"
+  },
+  {
+    "id": "automod",
+    "title": [
+      "AutoMod",
+      "AutoMod"
+    ],
+    "path": "/dashboard/guild/{guildId}/automod",
+    "text": [
+      "Im AutoMod-Bereich richtest du die angebotenen Moderationsfilter und Ausnahmen ein. Prüfe Aktivierung, Grenzwerte und Aktionen, bevor du speicherst. Teste Regeln anschließend mit Rücksicht auf deine Community.",
+      "Configure the offered moderation filters and exceptions in AutoMod. Review activation, limits and actions before saving. Then try the rules with your community in mind."
+    ],
+    "source": "dashboard/app/dashboard/guild/[guildId]/automod/page.tsx"
+  },
+  {
+    "id": "verification",
+    "title": [
+      "Verifizierung",
+      "Verification"
+    ],
+    "path": "/dashboard/guild/{guildId}/verification",
+    "text": [
+      "Hier richtest du die angebotene Verifizierung für neue Mitglieder ein. Prüfe Kanal, Rollen und Nachricht sowie die angezeigten Voraussetzungen. Speichere deine Auswahl und verwende die vorgesehene Veröffentlichungsaktion.",
+      "Set up the offered member verification here. Check the channel, roles, message and displayed requirements. Save your choices and use the provided publishing action."
+    ],
+    "source": "dashboard/app/dashboard/guild/[guildId]/verification/page.tsx"
+  },
+  {
+    "id": "leveling",
+    "title": [
+      "Leveling",
+      "Leveling"
+    ],
+    "path": "/dashboard/guild/{guildId}/leveling",
+    "text": [
+      "Hier konfigurierst du das Level-System des ausgewählten Servers. Prüfe die angebotenen XP-Einstellungen, Ausnahmen und Belohnungen. Die Rangliste zeigt den Fortschritt der Mitglieder.",
+      "Configure the selected server's leveling system here. Review the offered XP settings, exceptions and rewards. The leaderboard shows member progress."
+    ],
+    "source": "dashboard/app/dashboard/guild/[guildId]/leveling/page.tsx"
+  },
+  {
+    "id": "logging",
+    "title": [
+      "Logging",
+      "Logging"
+    ],
+    "path": "/dashboard/guild/{guildId}/logging",
+    "text": [
+      "Im Logging-Bereich wählst du die angebotenen Ereignisse und Zielkanäle für Protokolle. Achte auf die Kanalberechtigungen und prüfe, welche Informationen für deine Community sinnvoll sind.",
+      "Choose the offered events and destination channels for logs here. Pay attention to channel permissions and which information your community needs."
+    ],
+    "source": "dashboard/app/dashboard/guild/[guildId]/logging/page.tsx"
+  },
+  {
+    "id": "settings",
+    "title": [
+      "Server-Einstellungen",
+      "Server settings"
+    ],
+    "path": "/dashboard/guild/{guildId}/settings",
+    "text": [
+      "Dieser Bereich enthält die allgemeinen Einstellungen des ausgewählten Servers. Lies die Beschriftungen der verfügbaren Optionen und bestätige Änderungen mit dem jeweiligen Speicherknopf.",
+      "This area contains general settings for the selected server. Read the available option labels and confirm changes using their save buttons."
+    ],
+    "source": "dashboard/app/dashboard/guild/[guildId]/settings/page.tsx"
+  },
+  {
+    "id": "help",
+    "title": [
+      "Server-Hilfe",
+      "Server help"
+    ],
+    "path": "/dashboard/guild/{guildId}/help",
+    "text": [
+      "Die Server-Hilfe bietet Hinweise für deinen Workspace. Beschreibe beim Support dein Ziel, den betroffenen Bereich und eine sichtbare Fehlermeldung, ohne Zugangsdaten zu teilen.",
+      "Server help offers guidance for your workspace. When contacting support, describe your goal, the affected area and any visible error, without sharing credentials."
+    ],
+    "source": "dashboard/app/dashboard/guild/[guildId]/help/page.tsx"
+  },
+  {
+    "id": "premium",
+    "title": [
+      "Premium",
+      "Premium"
+    ],
+    "path": "/premium",
+    "text": [
+      "Premium erweitert die verfügbaren Funktionen und Limits. Prüfe die aktuellen Angebote auf der Premium-Seite; Preise und Verfügbarkeit können sich ändern. Im Dashboard-Premiumbereich verwaltest du deinen Zugang und die angebotenen Serverplätze.",
+      "Premium extends available features and limits. Check the current offers on the Premium page; prices and availability may change. Manage your access and offered server slots in the dashboard Premium area."
+    ],
+    "source": "dashboard/app/premium/page.tsx"
+  },
+  {
+    "id": "account",
+    "title": [
+      "Konto und Cloudy",
+      "Account and Cloudy"
+    ],
+    "path": "/konto",
+    "text": [
+      "Unter Konto → Einstellungen findest du Sprache, Darstellung und Cloudy. Cloudy lässt sich aktivieren oder deaktivieren, mit Hut, Schleife und Sonnenbrille gestalten und seine Einführung fortsetzen oder neu starten. Der Chat verändert keine Servereinstellungen. Vorlesen ist freiwillig und standardmäßig aus.",
+      "Account → Preferences contains language, appearance and Cloudy. Enable or disable Cloudy, choose a hat, bow and sunglasses, and resume or restart his tour. Chat does not change server settings. Read-aloud is optional and off by default."
+    ],
+    "source": "docs/CLOUDY.md"
+  },
+  {
+    "id": "commands",
+    "title": [
+      "Befehle",
+      "Commands"
+    ],
+    "path": "/commands",
+    "text": [
+      "Die Befehlsseite zeigt CloudTIX-Befehle und ihre Beschreibungen. Suche nach dem gewünschten Befehl und beachte angegebene Rechte oder Voraussetzungen. Cloudy kann hier keine Discord-Befehle ausführen.",
+      "The commands page lists CloudTIX commands and descriptions. Search for the command you need and check the stated permissions or requirements. Cloudy cannot run Discord commands here."
+    ],
+    "source": "dashboard/app/commands/page.tsx"
+  },
+  {
+    "id": "ideas",
+    "title": [
+      "Ideen",
+      "Ideas"
+    ],
+    "path": "/ideas",
+    "text": [
+      "Auf der Ideenseite kannst du die angebotenen Vorschläge lesen und mit deiner Anmeldung die verfügbaren Beteiligungsfunktionen nutzen. Beschreibe eine neue Idee konkret und nachvollziehbar.",
+      "Read the offered suggestions on the ideas page and use the available participation features when signed in. Describe a new idea clearly and specifically."
+    ],
+    "source": "dashboard/app/ideas/page.tsx"
+  },
+  {
+    "id": "admin",
+    "title": [
+      "Admin-Dashboard",
+      "Admin dashboard"
+    ],
+    "path": "/dashboard/admin",
+    "text": [
+      "Der Admin-Bereich zeigt die Tabs, für die dein Konto Zugriff hat. Der Tester-Bereich enthält die letzten fünf Changelog-Einträge und Links zum vollständigen Archiv. Cloudy vergibt keine zusätzlichen Rechte und ändert keine Admin-Einstellungen.",
+      "The admin area shows tabs your account can access. The tester area contains the last five changelog entries and links to the full archive. Cloudy does not grant extra permissions or change admin settings."
+    ],
+    "source": "dashboard/app/dashboard/admin/page.tsx"
+  },
+  {
+    "id": "backup",
+    "title": [
+      "Backup",
+      "Backup"
+    ],
+    "path": "/dashboard/guild/{guildId}/backup",
+    "text": [
+      "Hier richtest du Backup für deinen ausgewählten Server ein. Lies die Beschriftungen und Voraussetzungen der angebotenen Optionen. Änderungen werden erst durch deine eigene Speicheraktion übernommen. Bei Fragen zeige ich dir den vorhandenen Bereich oder verweise dich an den Support.",
+      "Configure Backup for your selected server here. Read the labels and requirements of the offered options. Changes are applied only through your own save action. I can point you to the existing area or refer you to support."
+    ],
+    "source": "dashboard/app/dashboard/guild/[guildId]/backup/page.tsx"
+  },
+  {
+    "id": "server-stats",
+    "title": [
+      "Server Stats",
+      "Server Stats"
+    ],
+    "path": "/dashboard/guild/{guildId}/server-stats",
+    "text": [
+      "Hier richtest du Server Stats für deinen ausgewählten Server ein. Lies die Beschriftungen und Voraussetzungen der angebotenen Optionen. Änderungen werden erst durch deine eigene Speicheraktion übernommen. Bei Fragen zeige ich dir den vorhandenen Bereich oder verweise dich an den Support.",
+      "Configure Server Stats for your selected server here. Read the labels and requirements of the offered options. Changes are applied only through your own save action. I can point you to the existing area or refer you to support."
+    ],
+    "source": "dashboard/app/dashboard/guild/[guildId]/server-stats/page.tsx"
+  },
+  {
+    "id": "honeypot",
+    "title": [
+      "Honeypot",
+      "Honeypot"
+    ],
+    "path": "/dashboard/guild/{guildId}/honeypot",
+    "text": [
+      "Hier richtest du Honeypot für deinen ausgewählten Server ein. Lies die Beschriftungen und Voraussetzungen der angebotenen Optionen. Änderungen werden erst durch deine eigene Speicheraktion übernommen. Bei Fragen zeige ich dir den vorhandenen Bereich oder verweise dich an den Support.",
+      "Configure Honeypot for your selected server here. Read the labels and requirements of the offered options. Changes are applied only through your own save action. I can point you to the existing area or refer you to support."
+    ],
+    "source": "dashboard/app/dashboard/guild/[guildId]/honeypot/page.tsx"
+  },
+  {
+    "id": "emergency",
+    "title": [
+      "Notfallmodus",
+      "Emergency Mode"
+    ],
+    "path": "/dashboard/guild/{guildId}/emergency",
+    "text": [
+      "Hier richtest du Notfallmodus für deinen ausgewählten Server ein. Lies die Beschriftungen und Voraussetzungen der angebotenen Optionen. Änderungen werden erst durch deine eigene Speicheraktion übernommen. Bei Fragen zeige ich dir den vorhandenen Bereich oder verweise dich an den Support.",
+      "Configure Emergency Mode for your selected server here. Read the labels and requirements of the offered options. Changes are applied only through your own save action. I can point you to the existing area or refer you to support."
+    ],
+    "source": "dashboard/app/dashboard/guild/[guildId]/emergency/page.tsx"
+  },
+  {
+    "id": "jail",
+    "title": [
+      "Jail",
+      "Jail"
+    ],
+    "path": "/dashboard/guild/{guildId}/jail",
+    "text": [
+      "Hier richtest du Jail für deinen ausgewählten Server ein. Lies die Beschriftungen und Voraussetzungen der angebotenen Optionen. Änderungen werden erst durch deine eigene Speicheraktion übernommen. Bei Fragen zeige ich dir den vorhandenen Bereich oder verweise dich an den Support.",
+      "Configure Jail for your selected server here. Read the labels and requirements of the offered options. Changes are applied only through your own save action. I can point you to the existing area or refer you to support."
+    ],
+    "source": "dashboard/app/dashboard/guild/[guildId]/jail/page.tsx"
+  },
+  {
+    "id": "nightmode",
+    "title": [
+      "Nachtmodus",
+      "Night Mode"
+    ],
+    "path": "/dashboard/guild/{guildId}/nightmode",
+    "text": [
+      "Hier richtest du Nachtmodus für deinen ausgewählten Server ein. Lies die Beschriftungen und Voraussetzungen der angebotenen Optionen. Änderungen werden erst durch deine eigene Speicheraktion übernommen. Bei Fragen zeige ich dir den vorhandenen Bereich oder verweise dich an den Support.",
+      "Configure Night Mode for your selected server here. Read the labels and requirements of the offered options. Changes are applied only through your own save action. I can point you to the existing area or refer you to support."
+    ],
+    "source": "dashboard/app/dashboard/guild/[guildId]/nightmode/page.tsx"
+  },
+  {
+    "id": "welcome",
+    "title": [
+      "Willkommensnachricht",
+      "Welcome Message"
+    ],
+    "path": "/dashboard/guild/{guildId}/welcome",
+    "text": [
+      "Hier richtest du Willkommensnachricht für deinen ausgewählten Server ein. Lies die Beschriftungen und Voraussetzungen der angebotenen Optionen. Änderungen werden erst durch deine eigene Speicheraktion übernommen. Bei Fragen zeige ich dir den vorhandenen Bereich oder verweise dich an den Support.",
+      "Configure Welcome Message for your selected server here. Read the labels and requirements of the offered options. Changes are applied only through your own save action. I can point you to the existing area or refer you to support."
+    ],
+    "source": "dashboard/app/dashboard/guild/[guildId]/welcome/page.tsx"
+  },
+  {
+    "id": "applications",
+    "title": [
+      "Bewerbungen",
+      "Applications"
+    ],
+    "path": "/dashboard/guild/{guildId}/applications",
+    "text": [
+      "Hier richtest du Bewerbungen für deinen ausgewählten Server ein. Lies die Beschriftungen und Voraussetzungen der angebotenen Optionen. Änderungen werden erst durch deine eigene Speicheraktion übernommen. Bei Fragen zeige ich dir den vorhandenen Bereich oder verweise dich an den Support.",
+      "Configure Applications for your selected server here. Read the labels and requirements of the offered options. Changes are applied only through your own save action. I can point you to the existing area or refer you to support."
+    ],
+    "source": "dashboard/app/dashboard/guild/[guildId]/applications/page.tsx"
+  },
+  {
+    "id": "leave",
+    "title": [
+      "Abschiedsnachricht",
+      "Goodbye Message"
+    ],
+    "path": "/dashboard/guild/{guildId}/leave",
+    "text": [
+      "Hier richtest du Abschiedsnachricht für deinen ausgewählten Server ein. Lies die Beschriftungen und Voraussetzungen der angebotenen Optionen. Änderungen werden erst durch deine eigene Speicheraktion übernommen. Bei Fragen zeige ich dir den vorhandenen Bereich oder verweise dich an den Support.",
+      "Configure Goodbye Message for your selected server here. Read the labels and requirements of the offered options. Changes are applied only through your own save action. I can point you to the existing area or refer you to support."
+    ],
+    "source": "dashboard/app/dashboard/guild/[guildId]/leave/page.tsx"
+  },
+  {
+    "id": "joindm",
+    "title": [
+      "Beitritts-DM",
+      "Join DM"
+    ],
+    "path": "/dashboard/guild/{guildId}/joindm",
+    "text": [
+      "Hier richtest du Beitritts-DM für deinen ausgewählten Server ein. Lies die Beschriftungen und Voraussetzungen der angebotenen Optionen. Änderungen werden erst durch deine eigene Speicheraktion übernommen. Bei Fragen zeige ich dir den vorhandenen Bereich oder verweise dich an den Support.",
+      "Configure Join DM for your selected server here. Read the labels and requirements of the offered options. Changes are applied only through your own save action. I can point you to the existing area or refer you to support."
+    ],
+    "source": "dashboard/app/dashboard/guild/[guildId]/joindm/page.tsx"
+  },
+  {
+    "id": "autorole",
+    "title": [
+      "Auto-Rolle",
+      "Auto Role"
+    ],
+    "path": "/dashboard/guild/{guildId}/autorole",
+    "text": [
+      "Hier richtest du Auto-Rolle für deinen ausgewählten Server ein. Lies die Beschriftungen und Voraussetzungen der angebotenen Optionen. Änderungen werden erst durch deine eigene Speicheraktion übernommen. Bei Fragen zeige ich dir den vorhandenen Bereich oder verweise dich an den Support.",
+      "Configure Auto Role for your selected server here. Read the labels and requirements of the offered options. Changes are applied only through your own save action. I can point you to the existing area or refer you to support."
+    ],
+    "source": "dashboard/app/dashboard/guild/[guildId]/autorole/page.tsx"
+  },
+  {
+    "id": "reactionroles",
+    "title": [
+      "Reaktions-Rollen",
+      "Reaction Roles"
+    ],
+    "path": "/dashboard/guild/{guildId}/reactionroles",
+    "text": [
+      "Hier richtest du Reaktions-Rollen für deinen ausgewählten Server ein. Lies die Beschriftungen und Voraussetzungen der angebotenen Optionen. Änderungen werden erst durch deine eigene Speicheraktion übernommen. Bei Fragen zeige ich dir den vorhandenen Bereich oder verweise dich an den Support.",
+      "Configure Reaction Roles for your selected server here. Read the labels and requirements of the offered options. Changes are applied only through your own save action. I can point you to the existing area or refer you to support."
+    ],
+    "source": "dashboard/app/dashboard/guild/[guildId]/reactionroles/page.tsx"
+  },
+  {
+    "id": "customroles",
+    "title": [
+      "Eigene Rollen",
+      "Custom Roles"
+    ],
+    "path": "/dashboard/guild/{guildId}/customroles",
+    "text": [
+      "Hier richtest du Eigene Rollen für deinen ausgewählten Server ein. Lies die Beschriftungen und Voraussetzungen der angebotenen Optionen. Änderungen werden erst durch deine eigene Speicheraktion übernommen. Bei Fragen zeige ich dir den vorhandenen Bereich oder verweise dich an den Support.",
+      "Configure Custom Roles for your selected server here. Read the labels and requirements of the offered options. Changes are applied only through your own save action. I can point you to the existing area or refer you to support."
+    ],
+    "source": "dashboard/app/dashboard/guild/[guildId]/customroles/page.tsx"
+  },
+  {
+    "id": "vanityroles",
+    "title": [
+      "Vanity-Rollen",
+      "Vanity Roles"
+    ],
+    "path": "/dashboard/guild/{guildId}/vanityroles",
+    "text": [
+      "Hier richtest du Vanity-Rollen für deinen ausgewählten Server ein. Lies die Beschriftungen und Voraussetzungen der angebotenen Optionen. Änderungen werden erst durch deine eigene Speicheraktion übernommen. Bei Fragen zeige ich dir den vorhandenen Bereich oder verweise dich an den Support.",
+      "Configure Vanity Roles for your selected server here. Read the labels and requirements of the offered options. Changes are applied only through your own save action. I can point you to the existing area or refer you to support."
+    ],
+    "source": "dashboard/app/dashboard/guild/[guildId]/vanityroles/page.tsx"
+  },
+  {
+    "id": "nickname",
+    "title": [
+      "Nickname-Regeln",
+      "Nickname Rules"
+    ],
+    "path": "/dashboard/guild/{guildId}/nickname",
+    "text": [
+      "Hier richtest du Nickname-Regeln für deinen ausgewählten Server ein. Lies die Beschriftungen und Voraussetzungen der angebotenen Optionen. Änderungen werden erst durch deine eigene Speicheraktion übernommen. Bei Fragen zeige ich dir den vorhandenen Bereich oder verweise dich an den Support.",
+      "Configure Nickname Rules for your selected server here. Read the labels and requirements of the offered options. Changes are applied only through your own save action. I can point you to the existing area or refer you to support."
+    ],
+    "source": "dashboard/app/dashboard/guild/[guildId]/nickname/page.tsx"
+  },
+  {
+    "id": "giveaways",
+    "title": [
+      "Giveaways",
+      "Giveaways"
+    ],
+    "path": "/dashboard/guild/{guildId}/giveaways",
+    "text": [
+      "Hier richtest du Giveaways für deinen ausgewählten Server ein. Lies die Beschriftungen und Voraussetzungen der angebotenen Optionen. Änderungen werden erst durch deine eigene Speicheraktion übernommen. Bei Fragen zeige ich dir den vorhandenen Bereich oder verweise dich an den Support.",
+      "Configure Giveaways for your selected server here. Read the labels and requirements of the offered options. Changes are applied only through your own save action. I can point you to the existing area or refer you to support."
+    ],
+    "source": "dashboard/app/dashboard/guild/[guildId]/giveaways/page.tsx"
+  },
+  {
+    "id": "counting",
+    "title": [
+      "Counting",
+      "Counting"
+    ],
+    "path": "/dashboard/guild/{guildId}/counting",
+    "text": [
+      "Hier richtest du Counting für deinen ausgewählten Server ein. Lies die Beschriftungen und Voraussetzungen der angebotenen Optionen. Änderungen werden erst durch deine eigene Speicheraktion übernommen. Bei Fragen zeige ich dir den vorhandenen Bereich oder verweise dich an den Support.",
+      "Configure Counting for your selected server here. Read the labels and requirements of the offered options. Changes are applied only through your own save action. I can point you to the existing area or refer you to support."
+    ],
+    "source": "dashboard/app/dashboard/guild/[guildId]/counting/page.tsx"
+  },
+  {
+    "id": "booster",
+    "title": [
+      "Booster",
+      "Booster"
+    ],
+    "path": "/dashboard/guild/{guildId}/booster",
+    "text": [
+      "Hier richtest du Booster für deinen ausgewählten Server ein. Lies die Beschriftungen und Voraussetzungen der angebotenen Optionen. Änderungen werden erst durch deine eigene Speicheraktion übernommen. Bei Fragen zeige ich dir den vorhandenen Bereich oder verweise dich an den Support.",
+      "Configure Booster for your selected server here. Read the labels and requirements of the offered options. Changes are applied only through your own save action. I can point you to the existing area or refer you to support."
+    ],
+    "source": "dashboard/app/dashboard/guild/[guildId]/booster/page.tsx"
+  },
+  {
+    "id": "notify",
+    "title": [
+      "Benachrichtigungen",
+      "Notifications"
+    ],
+    "path": "/dashboard/guild/{guildId}/notify",
+    "text": [
+      "Hier richtest du Benachrichtigungen für deinen ausgewählten Server ein. Lies die Beschriftungen und Voraussetzungen der angebotenen Optionen. Änderungen werden erst durch deine eigene Speicheraktion übernommen. Bei Fragen zeige ich dir den vorhandenen Bereich oder verweise dich an den Support.",
+      "Configure Notifications for your selected server here. Read the labels and requirements of the offered options. Changes are applied only through your own save action. I can point you to the existing area or refer you to support."
+    ],
+    "source": "dashboard/app/dashboard/guild/[guildId]/notify/page.tsx"
+  },
+  {
+    "id": "autoreact",
+    "title": [
+      "Auto-Reaktion",
+      "Auto Reaction"
+    ],
+    "path": "/dashboard/guild/{guildId}/autoreact",
+    "text": [
+      "Hier richtest du Auto-Reaktion für deinen ausgewählten Server ein. Lies die Beschriftungen und Voraussetzungen der angebotenen Optionen. Änderungen werden erst durch deine eigene Speicheraktion übernommen. Bei Fragen zeige ich dir den vorhandenen Bereich oder verweise dich an den Support.",
+      "Configure Auto Reaction for your selected server here. Read the labels and requirements of the offered options. Changes are applied only through your own save action. I can point you to the existing area or refer you to support."
+    ],
+    "source": "dashboard/app/dashboard/guild/[guildId]/autoreact/page.tsx"
+  },
+  {
+    "id": "autoresponder",
+    "title": [
+      "Autoresponder",
+      "Autoresponder"
+    ],
+    "path": "/dashboard/guild/{guildId}/autoresponder",
+    "text": [
+      "Hier richtest du Autoresponder für deinen ausgewählten Server ein. Lies die Beschriftungen und Voraussetzungen der angebotenen Optionen. Änderungen werden erst durch deine eigene Speicheraktion übernommen. Bei Fragen zeige ich dir den vorhandenen Bereich oder verweise dich an den Support.",
+      "Configure Autoresponder for your selected server here. Read the labels and requirements of the offered options. Changes are applied only through your own save action. I can point you to the existing area or refer you to support."
+    ],
+    "source": "dashboard/app/dashboard/guild/[guildId]/autoresponder/page.tsx"
+  },
+  {
+    "id": "custom-commands",
+    "title": [
+      "Custom Commands",
+      "Custom Commands"
+    ],
+    "path": "/dashboard/guild/{guildId}/custom-commands",
+    "text": [
+      "Hier richtest du Custom Commands für deinen ausgewählten Server ein. Lies die Beschriftungen und Voraussetzungen der angebotenen Optionen. Änderungen werden erst durch deine eigene Speicheraktion übernommen. Bei Fragen zeige ich dir den vorhandenen Bereich oder verweise dich an den Support.",
+      "Configure Custom Commands for your selected server here. Read the labels and requirements of the offered options. Changes are applied only through your own save action. I can point you to the existing area or refer you to support."
+    ],
+    "source": "dashboard/app/dashboard/guild/[guildId]/custom-commands/page.tsx"
+  },
+  {
+    "id": "anonchat",
+    "title": [
+      "Anonymer Chat",
+      "Anonymous Chat"
+    ],
+    "path": "/dashboard/guild/{guildId}/anonchat",
+    "text": [
+      "Hier richtest du Anonymer Chat für deinen ausgewählten Server ein. Lies die Beschriftungen und Voraussetzungen der angebotenen Optionen. Änderungen werden erst durch deine eigene Speicheraktion übernommen. Bei Fragen zeige ich dir den vorhandenen Bereich oder verweise dich an den Support.",
+      "Configure Anonymous Chat for your selected server here. Read the labels and requirements of the offered options. Changes are applied only through your own save action. I can point you to the existing area or refer you to support."
+    ],
+    "source": "dashboard/app/dashboard/guild/[guildId]/anonchat/page.tsx"
+  },
+  {
+    "id": "music",
+    "title": [
+      "Musik",
+      "Music"
+    ],
+    "path": "/dashboard/guild/{guildId}/music",
+    "text": [
+      "Hier richtest du Musik für deinen ausgewählten Server ein. Lies die Beschriftungen und Voraussetzungen der angebotenen Optionen. Änderungen werden erst durch deine eigene Speicheraktion übernommen. Bei Fragen zeige ich dir den vorhandenen Bereich oder verweise dich an den Support.",
+      "Configure Music for your selected server here. Read the labels and requirements of the offered options. Changes are applied only through your own save action. I can point you to the existing area or refer you to support."
+    ],
+    "source": "dashboard/app/dashboard/guild/[guildId]/music/page.tsx"
+  },
+  {
+    "id": "j2c",
+    "title": [
+      "Join to Create",
+      "Join to Create"
+    ],
+    "path": "/dashboard/guild/{guildId}/j2c",
+    "text": [
+      "Hier richtest du Join to Create für deinen ausgewählten Server ein. Lies die Beschriftungen und Voraussetzungen der angebotenen Optionen. Änderungen werden erst durch deine eigene Speicheraktion übernommen. Bei Fragen zeige ich dir den vorhandenen Bereich oder verweise dich an den Support.",
+      "Configure Join to Create for your selected server here. Read the labels and requirements of the offered options. Changes are applied only through your own save action. I can point you to the existing area or refer you to support."
+    ],
+    "source": "dashboard/app/dashboard/guild/[guildId]/j2c/page.tsx"
+  },
+  {
+    "id": "invcrole",
+    "title": [
+      "Sprach-Rolle",
+      "Voice Role"
+    ],
+    "path": "/dashboard/guild/{guildId}/invcrole",
+    "text": [
+      "Hier richtest du Sprach-Rolle für deinen ausgewählten Server ein. Lies die Beschriftungen und Voraussetzungen der angebotenen Optionen. Änderungen werden erst durch deine eigene Speicheraktion übernommen. Bei Fragen zeige ich dir den vorhandenen Bereich oder verweise dich an den Support.",
+      "Configure Voice Role for your selected server here. Read the labels and requirements of the offered options. Changes are applied only through your own save action. I can point you to the existing area or refer you to support."
+    ],
+    "source": "dashboard/app/dashboard/guild/[guildId]/invcrole/page.tsx"
+  },
+  {
+    "id": "compose",
+    "title": [
+      "Eigene Nachrichten",
+      "Custom Messages"
+    ],
+    "path": "/dashboard/guild/{guildId}/compose",
+    "text": [
+      "Hier richtest du Eigene Nachrichten für deinen ausgewählten Server ein. Lies die Beschriftungen und Voraussetzungen der angebotenen Optionen. Änderungen werden erst durch deine eigene Speicheraktion übernommen. Bei Fragen zeige ich dir den vorhandenen Bereich oder verweise dich an den Support.",
+      "Configure Custom Messages for your selected server here. Read the labels and requirements of the offered options. Changes are applied only through your own save action. I can point you to the existing area or refer you to support."
+    ],
+    "source": "dashboard/app/dashboard/guild/[guildId]/compose/page.tsx"
+  },
+  {
+    "id": "sticky",
+    "title": [
+      "Sticky-Nachrichten",
+      "Sticky Messages"
+    ],
+    "path": "/dashboard/guild/{guildId}/sticky",
+    "text": [
+      "Hier richtest du Sticky-Nachrichten für deinen ausgewählten Server ein. Lies die Beschriftungen und Voraussetzungen der angebotenen Optionen. Änderungen werden erst durch deine eigene Speicheraktion übernommen. Bei Fragen zeige ich dir den vorhandenen Bereich oder verweise dich an den Support.",
+      "Configure Sticky Messages for your selected server here. Read the labels and requirements of the offered options. Changes are applied only through your own save action. I can point you to the existing area or refer you to support."
+    ],
+    "source": "dashboard/app/dashboard/guild/[guildId]/sticky/page.tsx"
+  },
+  {
+    "id": "invites",
+    "title": [
+      "Einladungen",
+      "Invites"
+    ],
+    "path": "/dashboard/guild/{guildId}/invites",
+    "text": [
+      "Hier richtest du Einladungen für deinen ausgewählten Server ein. Lies die Beschriftungen und Voraussetzungen der angebotenen Optionen. Änderungen werden erst durch deine eigene Speicheraktion übernommen. Bei Fragen zeige ich dir den vorhandenen Bereich oder verweise dich an den Support.",
+      "Configure Invites for your selected server here. Read the labels and requirements of the offered options. Changes are applied only through your own save action. I can point you to the existing area or refer you to support."
+    ],
+    "source": "dashboard/app/dashboard/guild/[guildId]/invites/page.tsx"
+  },
+  {
+    "id": "tracking",
+    "title": [
+      "Einladungs-Log",
+      "Invite Log"
+    ],
+    "path": "/dashboard/guild/{guildId}/tracking",
+    "text": [
+      "Hier richtest du Einladungs-Log für deinen ausgewählten Server ein. Lies die Beschriftungen und Voraussetzungen der angebotenen Optionen. Änderungen werden erst durch deine eigene Speicheraktion übernommen. Bei Fragen zeige ich dir den vorhandenen Bereich oder verweise dich an den Support.",
+      "Configure Invite Log for your selected server here. Read the labels and requirements of the offered options. Changes are applied only through your own save action. I can point you to the existing area or refer you to support."
+    ],
+    "source": "dashboard/app/dashboard/guild/[guildId]/tracking/page.tsx"
+  },
+  {
+    "id": "noprefix",
+    "title": [
+      "No Prefix",
+      "No Prefix"
+    ],
+    "path": "/dashboard/guild/{guildId}/noprefix",
+    "text": [
+      "Hier richtest du No Prefix für deinen ausgewählten Server ein. Lies die Beschriftungen und Voraussetzungen der angebotenen Optionen. Änderungen werden erst durch deine eigene Speicheraktion übernommen. Bei Fragen zeige ich dir den vorhandenen Bereich oder verweise dich an den Support.",
+      "Configure No Prefix for your selected server here. Read the labels and requirements of the offered options. Changes are applied only through your own save action. I can point you to the existing area or refer you to support."
+    ],
+    "source": "dashboard/app/dashboard/guild/[guildId]/noprefix/page.tsx"
+  },
+  {
+    "id": "speedrun",
+    "title": [
+      "Speedrun",
+      "Speedrun"
+    ],
+    "path": "/dashboard/guild/{guildId}/speedrun",
+    "text": [
+      "Hier richtest du Speedrun für deinen ausgewählten Server ein. Lies die Beschriftungen und Voraussetzungen der angebotenen Optionen. Änderungen werden erst durch deine eigene Speicheraktion übernommen. Bei Fragen zeige ich dir den vorhandenen Bereich oder verweise dich an den Support.",
+      "Configure Speedrun for your selected server here. Read the labels and requirements of the offered options. Changes are applied only through your own save action. I can point you to the existing area or refer you to support."
+    ],
+    "source": "dashboard/app/dashboard/guild/[guildId]/speedrun/page.tsx"
+  },
+  {
+    "id": "template-upload",
+    "title": [
+      "Template-Upload",
+      "Template Upload"
+    ],
+    "path": "/dashboard/guild/{guildId}/template-upload",
+    "text": [
+      "Hier richtest du Template-Upload für deinen ausgewählten Server ein. Lies die Beschriftungen und Voraussetzungen der angebotenen Optionen. Änderungen werden erst durch deine eigene Speicheraktion übernommen. Bei Fragen zeige ich dir den vorhandenen Bereich oder verweise dich an den Support.",
+      "Configure Template Upload for your selected server here. Read the labels and requirements of the offered options. Changes are applied only through your own save action. I can point you to the existing area or refer you to support."
+    ],
+    "source": "dashboard/app/dashboard/guild/[guildId]/template-upload/page.tsx"
+  },
+  {
+    "id": "templates",
+    "title": [
+      "Community-Templates",
+      "Community Templates"
+    ],
+    "path": "/dashboard/guild/{guildId}/templates",
+    "text": [
+      "Hier richtest du Community-Templates für deinen ausgewählten Server ein. Lies die Beschriftungen und Voraussetzungen der angebotenen Optionen. Änderungen werden erst durch deine eigene Speicheraktion übernommen. Bei Fragen zeige ich dir den vorhandenen Bereich oder verweise dich an den Support.",
+      "Configure Community Templates for your selected server here. Read the labels and requirements of the offered options. Changes are applied only through your own save action. I can point you to the existing area or refer you to support."
+    ],
+    "source": "dashboard/app/dashboard/guild/[guildId]/templates/page.tsx"
+  },
+  {
+    "id": "teamlist",
+    "title": [
+      "Teamliste",
+      "Team List"
+    ],
+    "path": "/dashboard/guild/{guildId}/teamlist",
+    "text": [
+      "Hier richtest du Teamliste für deinen ausgewählten Server ein. Lies die Beschriftungen und Voraussetzungen der angebotenen Optionen. Änderungen werden erst durch deine eigene Speicheraktion übernommen. Bei Fragen zeige ich dir den vorhandenen Bereich oder verweise dich an den Support.",
+      "Configure Team List for your selected server here. Read the labels and requirements of the offered options. Changes are applied only through your own save action. I can point you to the existing area or refer you to support."
+    ],
+    "source": "dashboard/app/dashboard/guild/[guildId]/teamlist/page.tsx"
+  },
+  {
+    "id": "teamupdate",
+    "title": [
+      "Team-Update",
+      "Team Update"
+    ],
+    "path": "/dashboard/guild/{guildId}/teamupdate",
+    "text": [
+      "Hier richtest du Team-Update für deinen ausgewählten Server ein. Lies die Beschriftungen und Voraussetzungen der angebotenen Optionen. Änderungen werden erst durch deine eigene Speicheraktion übernommen. Bei Fragen zeige ich dir den vorhandenen Bereich oder verweise dich an den Support.",
+      "Configure Team Update for your selected server here. Read the labels and requirements of the offered options. Changes are applied only through your own save action. I can point you to the existing area or refer you to support."
+    ],
+    "source": "dashboard/app/dashboard/guild/[guildId]/teamupdate/page.tsx"
+  },
+  {
+    "id": "supportqueue",
+    "title": [
+      "Support-Warteraum",
+      "Support Waiting Room"
+    ],
+    "path": "/dashboard/guild/{guildId}/supportqueue",
+    "text": [
+      "Hier richtest du Support-Warteraum für deinen ausgewählten Server ein. Lies die Beschriftungen und Voraussetzungen der angebotenen Optionen. Änderungen werden erst durch deine eigene Speicheraktion übernommen. Bei Fragen zeige ich dir den vorhandenen Bereich oder verweise dich an den Support.",
+      "Configure Support Waiting Room for your selected server here. Read the labels and requirements of the offered options. Changes are applied only through your own save action. I can point you to the existing area or refer you to support."
+    ],
+    "source": "dashboard/app/dashboard/guild/[guildId]/supportqueue/page.tsx"
+  },
+  {
+    "id": "other",
+    "title": [
+      "Diese Seite",
+      "This page"
+    ],
+    "path": "",
+    "text": [
+      "Lies die Beschriftungen und Hinweise auf dieser Seite. Für eine genauere Erklärung beschreibe bitte, was du hier machen möchtest. Ich kann dir vorhandene Bereiche zeigen oder den Support anbieten.",
+      "Read the labels and guidance on this page. For a more specific explanation, describe what you want to do here. I can point you to existing areas or offer support."
+    ],
+    "source": "docs/CLOUDY.md"
+  },
+  {
+    "id": "ticket-ai",
+    "title": [
+      "Ticket-KI",
+      "Ticket AI"
+    ],
+    "path": "/dashboard/guild/{guildId}/tickets#ticket-ai",
+    "text": [
+      "Im Ticket-KI-Tab verwaltest du die freigegebene Wissensbank und die Antwortregeln des ausgewählten Servers. Dieser Bereich benötigt Server-Premium. Hinterlege Wissen, prüfe Antworten und aktiviere die gewünschten Ticket-Kategorien. Das automatische Antworten auf den Öffnungsgrund ist ein eigener freiwilliger Schalter. Der persönliche Cloudy-Chat verändert diese Wissensbank nicht.",
+      "The Ticket AI tab manages approved knowledge and reply rules for the selected server. This area requires server Premium. Add knowledge, review replies and enable the ticket categories you need. Automatically answering the opening reason is a separate optional switch. Your personal Cloudy chat does not change this knowledge base."
+    ],
+    "source": "docs/ticket-ai.md"
+  },
+  {
+    "id": "admin-botsettings",
+    "title": [
+      "Bot-Einstellungen",
+      "Bot settings"
+    ],
+    "path": "/dashboard/admin#botsettings",
+    "text": [
+      "Hier findest du die Bot-Einstellungen, die dein Dashboard-Zugang freigibt. Lies die Beschriftung und Reichweite einer Option sorgfältig, bevor du speicherst. Cloudy erklärt diesen Bereich, übernimmt aber keine Änderungen und vergibt keine zusätzlichen Rechte.",
+      "This tab contains the bot settings available with your dashboard access. Read each option's label and scope carefully before saving. Cloudy explains this area but does not apply changes or grant additional permissions."
+    ],
+    "source": "dashboard/components/dashboard/admin-content.tsx"
+  },
+  {
+    "id": "admin-tester",
+    "title": [
+      "Tester und Changelog",
+      "Tester and changelog"
+    ],
+    "path": "/dashboard/admin#tester",
+    "text": [
+      "Der Tester-Bereich zeigt die letzten fünf Änderungen mit Zeiten. Über das vollständige Changelog und die Einzelberichte kannst du alle archivierten Beschreibungen lesen. Im Bug-Bereich kannst du die angebotenen Meldungen und Funktionen nutzen; Verwaltungsaktionen bleiben an ihre Berechtigungen gebunden.",
+      "The tester area shows the last five changes with timestamps. Use the full changelog and individual reports to read all archived descriptions. The bug area offers reports and the actions available with your access; management actions remain permission-controlled."
+    ],
+    "source": "dashboard/components/dashboard/tester-panel.tsx"
+  }
+]

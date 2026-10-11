@@ -1,4 +1,5 @@
 "use client";
+import type { CloudyAccessories } from "@/lib/cloudy";
 
 export type CloudyAction =
   | "idle"
@@ -16,9 +17,13 @@ export type CloudyAction =
 export function CloudyFace({
   happy = false,
   action = "idle",
+  accessories,
+  evening = false,
 }: {
   happy?: boolean;
   action?: CloudyAction;
+  accessories?: CloudyAccessories;
+  evening?: boolean;
 }) {
   return (
     <svg
@@ -145,6 +150,86 @@ export function CloudyFace({
         strokeWidth="2.5"
         strokeLinecap="round"
       />
+      <g className="cloudy-accessories">
+        {accessories?.hat === "cap" && (
+          <g>
+            <path
+              d="M32 22q3-22 26-15 13 3 14 16Z"
+              fill="#76aff1"
+              stroke="#4779b9"
+              strokeWidth="1.5"
+            />
+            <path d="M31 22h49q3 7-9 7H33Z" fill="#a3ccff" />
+          </g>
+        )}
+        {accessories?.hat === "party" && (
+          <g>
+            <path
+              d="M33 25 51 0l18 25Z"
+              fill="#c9b3ff"
+              stroke="#9881ce"
+              strokeWidth="1.5"
+            />
+            <path d="m40 16 18 2m-12-9 9 1" stroke="#ffcf72" strokeWidth="3" />
+            <circle cx="51" cy="2" r="3" fill="#ffbecf" />
+          </g>
+        )}
+        {accessories?.hat === "top" && (
+          <g>
+            <path
+              d="M34 5h33l-2 20H36Z"
+              fill="#283449"
+              stroke="#728baa"
+              strokeWidth="1.5"
+            />
+            <path d="M35 19h31v5H35Z" fill="#a9cfff" />
+            <path
+              d="M28 25h47"
+              stroke="#283449"
+              strokeWidth="5"
+              strokeLinecap="round"
+            />
+          </g>
+        )}
+        {(!accessories || accessories.hat === "none") && evening && (
+          <g className="cloudy-nightcap">
+            <path
+              d="M32 25Q36 3 53 4q22-2 28 12L66 13l-1 13Z"
+              fill="#a9cfff"
+              stroke="#80a9dc"
+              strokeWidth="1.4"
+            />
+            <path
+              d="M32 25q16-6 33 1"
+              stroke="#f5f8ff"
+              strokeWidth="6"
+              strokeLinecap="round"
+            />
+            <circle cx="81" cy="17" r="5" fill="#f5f8ff" />
+          </g>
+        )}
+        {accessories?.bow && (
+          <g>
+            <path
+              d="M48 67 35 61v18l13-7 13 7V61Z"
+              fill="#ff9cba"
+              stroke="#d56b91"
+              strokeWidth="1.2"
+            />
+            <circle cx="48" cy="69" r="4" fill="#ffc8da" />
+          </g>
+        )}
+        {accessories?.glasses && (
+          <g stroke="#283449" strokeWidth="2.4">
+            <path
+              d="M32 44h21v13q-10 8-20-1Zm35 0h22v12q-11 9-21 1Z"
+              fill="#34465d"
+            />
+            <path d="M54 47q6-4 13 0M27 45h6m56 0h5" />
+            <path d="m37 48 8-1m28 1 8-1" stroke="#a9cfff" opacity=".7" />
+          </g>
+        )}
+      </g>
     </svg>
   );
 }

@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import os
+import json
+import re
 import sqlite3
 import time
 from typing import Any
@@ -48,6 +50,9 @@ def ensure() -> None:
         for key, definition in (
             ("cloudy_enabled", "INTEGER NOT NULL DEFAULT 1"),
             ("cloudy_intro_version", "INTEGER NOT NULL DEFAULT 0"),
+            ("cloudy_accessories", "TEXT NOT NULL DEFAULT '{}'"),
+            ("cloudy_intro_step", "TEXT"),
+            ("cloudy_intro_page", "TEXT"),
         ):
             if key not in columns:
                 conn.execute(f"ALTER TABLE account_preferences ADD COLUMN {key} {definition}")
@@ -56,26 +61,55 @@ def ensure() -> None:
 def get_companion(user_id: str) -> dict[str, Any]:
     ensure()
     with _connect() as conn:
-        row = conn.execute("SELECT cloudy_enabled,cloudy_intro_version FROM account_preferences WHERE user_id=?", (str(user_id),)).fetchone()
+        row = conn.execute("SELECT cloudy_enabled,cloudy_intro_version,cloudy_accessories,cloudy_intro_step,cloudy_intro_page FROM account_preferences WHERE user_id=?", (str(user_id),)).fetchone()
+    accessories = {"hat": "none", "bow": False, "glasses": False}
+    if row:
+        try:
+            accessories.update(json.loads(row["cloudy_accessories"]))
+        except (ValueError, TypeError):
+            pass
     return {"enabled": bool(row["cloudy_enabled"]) if row else True,
-            "intro_version": int(row["cloudy_intro_version"]) if row else 0}
+            "intro_version": int(row["cloudy_intro_version"]) if row else 0,
+            "accessories": accessories,
+            "intro_step": row["cloudy_intro_step"] if row else None,
+            "intro_page": row["cloudy_intro_page"] if row else None}
 
 
 def save_companion(user_id: str, values: dict[str, Any]) -> dict[str, Any]:
     """Update only companion columns; other account preferences stay intact."""
-    allowed = {"enabled", "complete_intro", "actor"}
+    allowed = {"enabled", "complete_intro", "actor", "accessories", "intro_step", "intro_page"}
     if set(values) - allowed:
         raise ValueError("Unbekannte Cloudy-Einstellung.")
     for key in ("enabled", "complete_intro"):
         if key in values and not isinstance(values[key], bool):
             raise ValueError(f"{key} muss ein Wahrheitswert sein.")
+    accessories = values.get("accessories")
+    if "accessories" in values:
+        if (not isinstance(accessories, dict) or set(accessories) != {"hat", "bow", "glasses"}
+                or not isinstance(accessories.get("hat"), str)
+                or accessories.get("hat") not in {"none", "cap", "party", "top"}
+                or not isinstance(accessories.get("bow"), bool) or not isinstance(accessories.get("glasses"), bool)):
+            raise ValueError("Ungültige Cloudy-Accessoires.")
+    step = values.get("intro_step")
+    if step is not None and (not isinstance(step, str) or not re.fullmatch(r"[a-z][a-z0-9-]{0,49}", step)):
+        raise ValueError("Ungültiger Einführungsschritt.")
+    page = values.get("intro_page")
+    if page is not None and (not isinstance(page, str) or not re.fullmatch(r"/dashboard(?:/[A-Za-z0-9_-]+)*", page) or len(page) > 200):
+        raise ValueError("Ungültige Einführungsseite.")
     ensure()
     with _connect() as conn:
         conn.execute("INSERT OR IGNORE INTO account_preferences(user_id) VALUES(?)", (str(user_id),))
         if "enabled" in values:
             conn.execute("UPDATE account_preferences SET cloudy_enabled=?,updated_at=? WHERE user_id=?", (int(values["enabled"]), int(time.time()), str(user_id)))
+        if "accessories" in values:
+            conn.execute("UPDATE account_preferences SET cloudy_accessories=?,updated_at=? WHERE user_id=?", (json.dumps(accessories), int(time.time()), str(user_id)))
+        for key in ("intro_step", "intro_page"):
+            if key in values:
+                conn.execute(f"UPDATE account_preferences SET cloudy_{key}=?,updated_at=? WHERE user_id=?", (values[key], int(time.time()), str(user_id)))
         if values.get("complete_intro"):
             conn.execute("UPDATE account_preferences SET cloudy_intro_version=MAX(cloudy_intro_version,?),updated_at=? WHERE user_id=?", (CLOUDY_INTRO_VERSION, int(time.time()), str(user_id)))
+            if not values.get("intro_step"):
+                conn.execute("UPDATE account_preferences SET cloudy_intro_step=NULL,cloudy_intro_page=NULL WHERE user_id=?", (str(user_id),))
     return get_companion(user_id)
 
 

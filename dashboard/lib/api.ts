@@ -16,7 +16,8 @@
 import { translateWebsiteText } from "@/lib/i18n/dom-translations";
 import type { ChangeArchive, ChangeEntry, TesterStatus, FeedbackEntry, FeedbackList } from "@/lib/tester";
 import { currentWebsiteLanguage } from "@/lib/i18n/browser-language";
-import { notifyCloudySettingsSaved, observeCloudySettingsState } from "@/lib/cloudy-events";
+import { notifyCloudySettingsSaved, notifyCloudySettingsFailed, observeCloudySettingsState } from "@/lib/cloudy-events";
+import type { CloudySettings, CloudyPreferencesPatch } from "@/lib/cloudy";
 
 import { 
   BotInfo, 
@@ -146,6 +147,9 @@ async function request<T>(
     }
     return data as T;
   } catch (error) {
+    if (cloudyWrite && pendingCloudyWrites.get(endpoint) === cloudyWrite && !(error instanceof Error && error.name === "AbortError")) {
+      notifyCloudySettingsFailed(endpoint, method, error instanceof ApiError ? error.status : 0);
+    }
     console.error(`[API Network/Fetch Error] Failed to fetch ${url}:`, error);
     throw error;
   } finally {
@@ -177,8 +181,8 @@ export const api = {
     request<any>(`/bot/account/${userId}/support`),
   getAccountPreferences: (userId: string) =>
     request<any>(`/bot/account/${userId}/preferences`),
-  getCloudy: (userId: string) => request<{ enabled: boolean; intro_version: number }>(`/bot/account/${userId}/companion`),
-  saveCloudy: (userId: string, data: { enabled?: boolean; complete_intro?: boolean }) => request<{ enabled: boolean; intro_version: number }>(`/bot/account/${userId}/companion`, { method: "PATCH", body: JSON.stringify(data) }),
+  getCloudy: (userId: string) => request<CloudySettings>(`/bot/account/${userId}/companion`),
+  saveCloudy: (userId: string, data: CloudyPreferencesPatch) => request<CloudySettings>(`/bot/account/${userId}/companion`, { method: "PATCH", body: JSON.stringify(data) }),
   saveAccountPreferences: (userId: string, data: any) =>
     request<any>(`/bot/account/${userId}/preferences`, {
       method: "PATCH",

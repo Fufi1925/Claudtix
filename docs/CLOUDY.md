@@ -30,8 +30,13 @@ von 72 × 54 Pixeln; am PC bleibt sie 96 × 72 Pixel groß.
   Überblick, Module, Tickets, Sicherheit, Speichern, Premium und Konto.
   Hinzu kommen Cloudys Vorstellung und Bedienung. Schrittnummern, eine kurze
   Funktionsliste und anklickbare Fortschrittspunkte erleichtern die Orientierung.
-  Mit **← / →** oder den Knöpfen geht es zurück und weiter; **Escape** beendet
+  Mit **← / →** oder den Knöpfen geht es zurück und weiter; **Escape** pausiert
   die Einführung. Über die Punkte lässt sich direkt zu einem Schritt springen.
+  Der aktuelle Schritt wird als stabile ID mit der Seite am Konto gespeichert.
+  Fortsetzen oder Von vorne starten ist in den Kontoeinstellungen erreichbar.
+  Zum Fortsetzen wird die bisherige Seite nach einer Zugriffsprüfung geöffnet;
+  bei fehlendem Zugriff oder fehlendem Schritt dient eine verfügbare Seite als
+  Einstieg. Erst Los geht’s am letzten Schritt markiert den Rundgang als fertig.
 - Auf Handys erklärt die Einführung die Touch-Bedienung und den sichtbaren
   Menüknopf statt der ausgeblendeten Desktop-Seitenleiste. Sie erscheint als
   kompakte Sprechblase am unteren Bildschirmrand. Lange Erklärungen lassen sich
@@ -45,13 +50,33 @@ von 72 × 54 Pixeln; am PC bleibt sie 96 × 72 Pixel groß.
   Ein lokaler Cache überbrückt Verbindungsfehler; ausstehende Bestätigungen der
   Einführung werden beim nächsten Laden, Wiederverbinden oder Sichtbarwerden
   des Tabs erneut übertragen.
+- In der Sprechblase stehen **Mit Cloudy reden**, **Hilf mir**, **Accessoires**
+  und **Cloudy deaktivieren** zur Verfügung. Hilf mir erklärt die aktuelle Seite
+  und kann einen vorhandenen Bereich vier Sekunden hervorheben. Erkannte Tabs
+  Ticket-KI, Bot-Einstellungen und Tester erhalten eigene Erklärungen. Auch
+  allgemeine Seitenhilfe verändert keine Einstellungen.
+- Hüte (Kappe, Partyhut, Zylinder), Schleife und Sonnenbrille sind kombinierbar.
+  Angemeldete Konten speichern ihre Auswahl auf dem Server, Besucher lokal.
+  Zwischen 20 und 7 Uhr lokaler Gerätezeit trägt Cloudy eine Schlafmütze,
+  wenn kein persönlicher Hut gewählt ist. Die gespeicherte Auswahl bleibt erhalten.
+  Auch ohne Anmeldung bietet die Kontoseite einen lokalen Cloudy-Schalter,
+  damit sich eine ausgeblendete Besucher-Wolke wieder aktivieren lässt.
+- Nach mindestens zehn Minuten Abwesenheit begrüßt Cloudy beim Wiederkommen
+  einmal mit Winken und einer kurzen Sprechblase. Seitenwechsel allein lösen
+  diese Begrüßung nicht erneut aus.
 - Die gleiche Konto-Einstellung gilt auf allen Geräten. Drehen, Zoomen und
   Änderungen des sichtbaren Bildschirmbereichs werden berücksichtigt, ebenso
   die sicheren Bildschirmränder. Kleine Bildschirmgrößen verwenden engere
   Suchabstände für freie Ruheplätze und kleinere Flugkreise. Bei einer erkannten
-  offenen Bildschirmtastatur in einem Textfeld pausiert Cloudy und blendet sich
+  offenen Bildschirmtastatur in einem Textfeld außerhalb seines Chats pausiert Cloudy und blendet sich
   aus. Nach dem Schließen kann sie wieder weiterfliegen. Sprechblasen bleiben
   im sichtbaren Bildschirm und folgen außerhalb der Einführung weiterhin der Figur.
+- Nach 900 Millisekunden über einem Text oder bei einer Textmarkierung hält
+  Cloudy Abstand. Bis zu 16 vorübergehende Bereiche schützen markierte Zeilen,
+  den gelesenen Text und Berührungen. Eine Berührung reserviert 1,8 Sekunden
+  einen Bereich um den Finger. Cloudys eigene Bedienelemente sind ausgenommen.
+  Beim Scrollen wird auch die geplante Landeposition geprüft: Wird sie unsicher,
+  sucht Cloudy vor der Ankunft einen neuen Flugweg vom tatsächlichen Ort aus.
 
 ## Weitere Reaktionen
 
@@ -94,7 +119,7 @@ von 72 × 54 Pixeln; am PC bleibt sie 96 × 72 Pixel groß.
 
 - `dashboard/components/cloudy/`: Provider, animierte SVG-Figur, Szene,
   Einführung, Kontoeinstellung und Styles. Die Szene wird erst auf passenden
-  Desktop-Geräten dynamisch geladen und als Portal unter `document.body`
+  Geräten dynamisch geladen und als Portal unter `document.body`
   gerendert. Ein einziger, dauerhaft vorhandener Portal-Platz mit exklusivem
   Besitzer verhindert parallel eingebundene Figuren. Die Styles werden im
   Root-Layout geladen und bleiben bei Seitenwechseln verfügbar. Karten können
@@ -205,20 +230,94 @@ wartet die letzte Rückmeldung auf die Fortsetzung der Szene. Ein Fehler der
 dekorativen Animation darf einen erfolgreichen Speichervorgang nicht als
 API-Fehler erscheinen lassen.
 
+## Persönlicher Chat und Wissensquellen
+
+**Mit Cloudy reden** öffnet einen kompakten Dialog. Für den persönlichen Chat
+ist eine Discord-Anmeldung erforderlich. Einstiegsfragen helfen bei Seitenhilfe,
+Ticket-Einrichtung und Anti-Nuke. Cloudy zeigt während einer Antwort einen
+neugierigen Ausdruck, winkt bei Begrüßungen und freut sich bei einem Dank.
+Bei geöffnetem Chat pausieren normale Wanderungen und Tricks. Die Figur sucht
+einen freien Platz über dem Chat; ihre vorhandenen Ruheprüfungen bleiben aktiv.
+Der Chat berücksichtigt VisualViewport und die Bildschirmtastatur und kann
+bei sehr geringer Höhe insgesamt gescrollt werden. Escape oder Schließen beendet
+den Dialog und laufende Sprachausgaben.
+
+`dashboard/public/cloudy-knowledge.json` enthält 58 öffentliche Hilfetexte mit
+Quellenverweisen auf die vorhandenen Seiten und Dokumentation. Derselbe Katalog
+wird für die direkte Seitenhilfe und die serverseitige Wissenssuche verwendet.
+Allgemeine Modultexte erklären die angebotenen Optionen; ausführlichere Texte
+behandeln unter anderem Tickets, Ticket-KI, Anti-Nuke, Premium und Cloudy.
+Der Bot lädt den Katalog sowohl aus dem Entwicklungs-Checkout als auch aus
+dem im Docker-Image kopierten Standalone-Public-Verzeichnis.
+
+`bot/utils/cloudy_chat.py` nutzt die bestehende lokale Ticket-KI-Suche und
+Groq-Anbindung mit `GROQ_TICKET_AI_KEY` und `GROQ_TICKET_AI_MODEL`. Vor der
+Produktantwort werden passende freigegebene Texte ausgewählt. An den Anbieter
+gehen die aktuelle Nachricht, höchstens acht gekürzte eigene Gesprächsbeiträge,
+bis zu fünf passende Hilfetexte und die IDs vorhandener Navigationsziele.
+Seitenkontext besteht aus dem bekannten Bereich, einschließlich ausgewählter
+erkannter Tabs. Formulare, Discord-Token, Kontoprofile und Serverkonfigurationen
+werden nicht automatisch übertragen. Erkennbare Schlüssel und als Passwort
+oder Token bezeichnete Angaben werden aus dem serverseitigen Gespräch redigiert.
+
+Produktantworten benötigen passende Quellen-IDs. Fehlendes Wissen führt zu
+einer Rückfrage oder einem Supportangebot. Die Navigation akzeptiert ausschließlich
+Ziel-IDs und löst sie im Browser über vorhandene Links für den aktuellen Server
+auf. Modell-URLs werden nicht als Knöpfe übernommen. Keine Chatantwort führt
+API-Schreibaktionen für Servereinstellungen aus. Ohne konfigurierten KI-Schlüssel
+bleiben feste Begrüßungen, Dank und Wolkenwitze sowie dokumentierte Seitenhilfe
+verfügbar; Dokumentationsantworten werden im Chat entsprechend gekennzeichnet.
+Anbieterfehler erhalten eine verständliche Wiederholungsmöglichkeit.
+
+Vorlesen ist freiwillig und zunächst ausgeschaltet. Der Browser verwendet eine
+Stimme für Deutsch oder Englisch, soweit verfügbar. Ein Stopp-Knopf beendet
+die Ausgabe; weitere Antworten ersetzen eine laufende Sprachausgabe. Schließen,
+Deaktivieren, Seiten-/Sprachwechsel und ausgeblendete Tabs beenden das Vorlesen.
+Textchat bleibt ohne verfügbare Sprachausgabe nutzbar.
+
 ## Speicherung und Zugriff
 
 `GET/PATCH /api/bot/bot/account/{user_id}/companion` wird im Dashboard nur für
 die ID der angemeldeten Sitzung freigegeben. Der Bot speichert
-`cloudy_enabled` und `cloudy_intro_version` in `db/account_preferences.db`.
-Bestehende Datenbanken erhalten die beiden Spalten additiv. Andere
+`cloudy_enabled`, `cloudy_intro_version`, `cloudy_accessories`, `cloudy_intro_step`
+und `cloudy_intro_page` in `db/account_preferences.db`.
+Bestehende Datenbanken erhalten die zusätzlichen Spalten additiv. Andere
 Kontoeinstellungen bleiben erhalten. Datenexport und Kontolöschung erfassen
 die Cloudy-Einstellungen zusammen mit der bestehenden Kontopräferenzzeile.
 
 Der Client darf `enabled` und `complete_intro` als Wahrheitswerte senden.
+Accessoires haben feste erlaubte Werte; Schritt-ID und Dashboard-Seite werden
+validiert. Änderungen werden lokal vorgemerkt und nacheinander synchronisiert,
+damit Fortschritt, Gestaltung und Sichtbarkeit sich nicht gegenseitig überschreiben.
+Deaktivieren entfernt die Szene sofort; ausstehende Kontosynchronisierung bleibt
+bei Verbindungsfehlern vorgemerkt. Der Kontoschalter kann Cloudy wieder aktivieren.
 Die Version der Einführung wird auf dem Server festgelegt; der Client kann
 keine beliebige Versionsnummer schreiben.
 
+`GET/POST/DELETE /api/bot/bot/account/{user_id}/companion/chat` liest, ergänzt oder
+löscht nur das eigene Gespräch. Der Proxy prüft die eigene Sitzung und bei
+serverbezogenem Kontext den Serverzugriff; der Bot prüft erneut den vertrauenswürdigen
+Actor-Header. Für Admin-Seiten entspricht die Zugriffsprüfung dem Dashboard-Teamzugang.
+`cloudy_messages` enthält höchstens 60 Beiträge pro Konto. Beiträge älter als
+30 Tage werden beim Lesen entfernt. `cloudy_conversations` trennt Gespräche und
+begrenzt parallele Anfragen, den Abstand auf zwei Sekunden und das Tageskontingent
+auf 120 Anfragen. Anbieteranfragen erhalten insgesamt höchstens 45 Sekunden Zeit.
+Wiederholungen mit gleicher Anfrage-ID erzeugen keine doppelten gespeicherten Antworten.
+Löschen erneuert die Gesprächskennung, damit eine bereits laufende Antwort den
+Verlauf nicht wiederherstellt. Beide Tabellen gehören zum Kontoexport und zur
+Kontolöschung; Chatverläufe werden im Browser nicht dauerhaft gespeichert.
+
+## Rückmeldung bei Speicherfehlern
+
+Ein eigenes Ereignis enthält ausschließlich eine feste Fehlerkategorie. Es
+enthält weder Formularwerte noch interne Fehlermeldungen. Cloudy erklärt
+Berechtigungs-, Eingabe-, Konflikt-, Limit- und Verbindungsprobleme mit einem
+passenden nächsten Schritt. Bei fehlender Bestätigung behauptet er nicht, dass
+der Server die Änderung sicher verworfen hat. Die ursprüngliche Fehleranzeige
+bleibt verfügbar; Cloudy wiederholt keinen Speichervorgang automatisch.
+
 ## Durchgeführte Prüfungen
 
-Produktionsbuild des Dashboards (einschließlich TypeScript-Prüfung). Die Darstellung und
-Interaktionen im Browser sowie der Live-Deploy wurden nicht geprüft.
+Produktionsbuild des Dashboards einschließlich TypeScript-Prüfung, Python-Syntaxprüfung
+der geänderten Backend-Dateien und `git diff --check`. Die Darstellung und Interaktionen
+im Browser, echte Geräte, Vorlesen, Live-KI und Railway-Deploy wurden nicht geprüft.

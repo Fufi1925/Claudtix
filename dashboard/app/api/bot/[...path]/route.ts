@@ -1706,6 +1706,35 @@ async function authorize(
         return { ok: false, response: deny(403, "Only your own account is available.") };
       }
       const action = rest[2] ?? "";
+      if (action === "companion" && rest[3] === "chat" && rest.length === 4) {
+        if (!["GET", "POST", "DELETE"].includes(request.method)) {
+          return { ok: false, response: deny(405, "Unsupported Cloudy action.") };
+        }
+        if (request.method === "POST") {
+          let page: unknown;
+          try {
+            page = (await request.clone().json()).page;
+          } catch {
+            return { ok: false, response: deny(400, "Invalid Cloudy context.") };
+          }
+          if (typeof page !== "string" || page.length > 200 || !/^\/[A-Za-z0-9_/-]*$/.test(page)) {
+            return { ok: false, response: deny(400, "Invalid Cloudy page.") };
+          }
+          const guild = page.match(/^\/dashboard\/guild\/(\d{17,20})(?:\/|$)/);
+          if (guild) {
+            const access = await verifyGuildAccess(guild[1]);
+            if (!access.allowed) return { ok: false, response: deny(access.status, access.reason) };
+          }
+          if (page.startsWith("/dashboard/admin")) {
+            const team = await fetchTeamAccess(session.user.id);
+            if (!isGlobalAdmin(session.user.id) && !team?.is_owner && !team?.roles?.length) {
+              return { ok: false, response: deny(403, "Dashboard team access required.") };
+            }
+          }
+        }
+        return { ok: true };
+      }
+      if (action === "companion" && rest.length !== 3) return { ok: false, response: deny(404, "Unknown Cloudy action.") };
       const allowed =
         (request.method === "GET" && ["", "security", "session-valid", "support", "preferences", "companion"].includes(action)) ||
         (request.method === "POST" && ["session", "revoke"].includes(action)) ||

@@ -352,18 +352,65 @@ async def save_account_preferences(user_id: int, data: dict):
 
 
 @router.get("/account/{user_id}/companion", summary="Eigene Cloudy-Einstellungen")
-async def get_account_companion(user_id: int):
+async def get_account_companion(user_id: int, request: Request):
+    _companion_actor(request, user_id)
     from utils import account_preferences
     return account_preferences.get_companion(str(user_id))
 
 
 @router.patch("/account/{user_id}/companion", summary="Cloudy und Einführung speichern")
-async def save_account_companion(user_id: int, data: dict):
+async def save_account_companion(user_id: int, data: dict, request: Request):
+    _companion_actor(request, user_id)
     from utils import account_preferences
     try:
         return account_preferences.save_companion(str(user_id), data)
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from None
+
+
+def _companion_actor(request: Request, user_id: int) -> None:
+    if request.headers.get("x-firewall-actor", "") != str(user_id):
+        raise HTTPException(status_code=403, detail="Nur das eigene Cloudy-Konto ist verfügbar.")
+
+
+@router.get("/account/{user_id}/companion/chat")
+async def get_cloudy_chat(user_id: int, request: Request):
+    _companion_actor(request, user_id)
+    from utils import cloudy_chat
+    return cloudy_chat.history(str(user_id))
+
+
+@router.delete("/account/{user_id}/companion/chat")
+async def clear_cloudy_chat(user_id: int, request: Request):
+    _companion_actor(request, user_id)
+    from utils import cloudy_chat
+    cloudy_chat.clear(str(user_id))
+    return {"cleared": True}
+
+
+@router.post("/account/{user_id}/companion/chat")
+async def send_cloudy_chat(user_id: int, data: dict, request: Request):
+    _companion_actor(request, user_id)
+    from utils import cloudy_chat
+    import re
+    message = data.get("message")
+    request_id = data.get("request_id")
+    destinations = data.get("destinations", [])
+    if (not isinstance(message, str) or not message.strip() or len(message) > 2000
+            or not isinstance(request_id, str) or not re.fullmatch(r"[a-zA-Z0-9-]{16,50}", request_id)
+            or not isinstance(data.get("language", "de"), str) or data.get("language", "de") not in {"de", "en"}
+            or not isinstance(data.get("area", "dashboard"), str) or len(data.get("area", "dashboard")) > 40
+            or not isinstance(destinations, list) or len(destinations) > 60
+            or any(not isinstance(key, str) or len(key) > 40 for key in destinations)):
+        raise HTTPException(status_code=400, detail="Ungültige Cloudy-Nachricht.")
+    try:
+        return await cloudy_chat.answer(str(user_id), data)
+    except cloudy_chat.ChatBusy:
+        raise HTTPException(status_code=429, detail="Cloudy braucht eine kurze Pause. Versuche es später erneut.") from None
+    except cloudy_chat.ChatUnavailable:
+        raise HTTPException(status_code=503, detail="Cloudy kann gerade nicht antworten. Bitte versuche es erneut.") from None
+    except ValueError:
+        raise HTTPException(status_code=400, detail="Ungültige Cloudy-Nachricht.") from None
 
 
 @router.post("/account/{user_id}/revoke", summary="Alle Dashboard-Sitzungen widerrufen")

@@ -161,6 +161,8 @@ def subject_export(user_id: str) -> dict[str, Any]:
     """Maschinenlesbare Kopie der direkt zum Konto gespeicherten Daten."""
     uid = str(user_id)
     datasets = {
+        "cloudy_messages": _export_rows("db/account_preferences.db", "cloudy_messages", "user_id=?", (uid,)),
+        "cloudy_conversations": _export_rows("db/account_preferences.db", "cloudy_conversations", "user_id=?", (uid,)),
         "ticket_ai_coaching": _export_rows(
             "db/ticket.db", "ticket_ai_coaching", "user_id=?", (uid,)
         ),
@@ -229,6 +231,8 @@ def subject_export(user_id: str) -> dict[str, Any]:
         datasets["account_sessions"] = []
 
     descriptions = [
+        {"key": "cloudy_messages", "label": "Persönlicher Cloudy-Chat", "count": len(datasets["cloudy_messages"]), "purpose": "Seitenhilfe und persönliche Unterhaltung"},
+        {"key": "cloudy_conversations", "label": "Cloudy-Gesprächsstatus", "count": len(datasets["cloudy_conversations"]), "purpose": "Gesprächstrennung und Anfragelimits"},
         {"key": "ticket_ai_coaching", "label": "Persönlicher Ticket-KI-Chat", "count": len(datasets["ticket_ai_coaching"]), "purpose": "Serverwissen hinterlegen und Ticket-Antworten testen"},
         {"key": "dashboard_login", "label": "Dashboard-Profil und Anmeldezeitpunkte", "count": len(datasets["dashboard_login"]), "purpose": "Anmeldung und Kontosicherheit"},
         {"key": "account_preferences", "label": "Persönliche Einstellungen", "count": len(datasets["account_preferences"]), "purpose": "Sprache, Darstellung, bevorzugte Startseite und Cloudy-Einstellungen"},
@@ -317,6 +321,24 @@ def reject(request_id: str, actor: str, reason: str) -> dict[str, Any] | None:
 
 def _table_exists(conn: sqlite3.Connection, table: str) -> bool:
     return conn.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (table,)).fetchone() is not None
+
+
+def _erase_cloudy_chat(user_id: str) -> dict[str, int]:
+    """Remove history and its epoch atomically; pending answers cannot restore it."""
+    result = {"cloudy_messages": 0, "cloudy_conversations": 0}
+    path = "db/account_preferences.db"
+    if not os.path.exists(path):
+        return result
+    conn = _connect(path)
+    try:
+        with conn:
+            conn.execute("BEGIN IMMEDIATE")
+            for table in result:
+                if _table_exists(conn, table):
+                    result[table] = conn.execute(f"DELETE FROM [{table}] WHERE user_id=?", (user_id,)).rowcount
+    finally:
+        conn.close()
+    return result
 
 
 def _delete(path: str, table: str, where: str, params: tuple) -> int:
@@ -409,6 +431,7 @@ def erase_subject(user_id: str, username: str = "") -> dict[str, int]:
     result["account_preferences"] = _delete(
         "db/account_preferences.db", "account_preferences", "user_id = ?", (uid,)
     )
+    result.update(_erase_cloudy_chat(uid))
 
     with _connect() as conn:
         conn.execute("INSERT OR IGNORE INTO erased_trial_subjects(subject_hash,erased_at) VALUES(?,?)", (digest, int(time.time())))

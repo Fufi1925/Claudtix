@@ -4,11 +4,20 @@ import { Cloud, Loader2, RotateCcw } from "lucide-react";
 import { toast } from "sonner";
 import { useLanguage } from "@/lib/i18n/LanguageContext";
 import { useCloudy } from "./cloudy-provider";
+import { CloudyWardrobe } from "./cloudy-wardrobe";
 
 export function CloudySettings() {
   const { language } = useLanguage();
-  const { enabled, ready, saving, available, setEnabled, replayTour } =
-    useCloudy();
+  const {
+    enabled,
+    ready,
+    saving,
+    available,
+    setEnabled,
+    replayTour,
+    introStep,
+    userId,
+  } = useCloudy();
   const en = language === "en";
   const toggle = async () => {
     try {
@@ -23,9 +32,9 @@ export function CloudySettings() {
       );
     }
   };
-  const replay = async () => {
+  const replay = async (restart = false) => {
     try {
-      await replayTour();
+      await replayTour(restart);
     } catch (err) {
       toast.error(
         err instanceof Error
@@ -55,28 +64,49 @@ export function CloudySettings() {
             : "Cloudy, deine kleine Begleitwolke"}
         </h3>
         <p className="mt-1 max-w-lg text-xs leading-6 text-slate-500">
-          {en
-            ? "A friendly cloud that keeps you company on your phone, tablet and desktop. Your choice and completed introduction are saved with your account."
-            : "Eine freundliche Wolke, die dich auf dem Handy, Tablet und PC begleitet. Deine Auswahl und die abgeschlossene Einführung werden mit deinem Konto gespeichert."}
+          {!userId
+            ? en
+              ? "Choose Cloudy's look and turn him on or off here. Your choice is saved on this device."
+              : "Wähle Cloudys Aussehen und schalte ihn hier ein oder aus. Deine Auswahl wird auf diesem Gerät gespeichert."
+            : en
+              ? "A friendly cloud that keeps you company on your phone, tablet and desktop. Your choice and completed introduction are saved with your account."
+              : "Eine freundliche Wolke, die dich auf dem Handy, Tablet und PC begleitet. Deine Auswahl und die abgeschlossene Einführung werden mit deinem Konto gespeichert."}
         </p>
-        <button
-          type="button"
-          disabled={!available || !ready || saving}
-          onClick={() => void replay()}
-          className="mt-3 inline-flex items-center gap-2 text-xs text-slate-300 hover:text-white disabled:cursor-not-allowed disabled:opacity-40"
-          title={
-            !available
+        {userId && (
+          <button
+            type="button"
+            disabled={!available || !ready || saving}
+            onClick={() => void replay(!introStep)}
+            className="mt-3 inline-flex items-center gap-2 text-xs text-slate-300 hover:text-white disabled:cursor-not-allowed disabled:opacity-40"
+            title={
+              !available
+                ? en
+                  ? "Make the window wider to show Cloudy"
+                  : "Vergrößere das Fenster, um Cloudy anzuzeigen"
+                : undefined
+            }
+          >
+            <RotateCcw size={13} />
+            {introStep
               ? en
-                ? "Make the window wider to show Cloudy"
-                : "Vergrößere das Fenster, um Cloudy anzuzeigen"
-              : undefined
-          }
-        >
-          <RotateCcw size={13} />
-          {en
-            ? "Replay the dashboard introduction"
-            : "Dashboard-Einführung erneut zeigen"}
-        </button>
+                ? "Resume the introduction"
+                : "Einführung fortsetzen"
+              : en
+                ? "Replay the dashboard introduction"
+                : "Dashboard-Einführung erneut zeigen"}
+          </button>
+        )}
+        {introStep && (
+          <button
+            type="button"
+            disabled={!available || !ready || saving}
+            onClick={() => void replay(true)}
+            className="ml-4 mt-3 text-xs text-slate-300 disabled:opacity-40"
+          >
+            {en ? "Start over" : "Von vorne starten"}
+          </button>
+        )}
+        <CloudyWardrobe />
       </div>
       <button
         type="button"

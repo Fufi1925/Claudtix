@@ -1081,3 +1081,268 @@
   min-width: 32px;
   min-height: 32px;
 }
+
+.cloudy-menu,
+.cloudy-help-actions,
+.cloudy-wardrobe-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin-top: 12px;
+}
+.cloudy-menu button,
+.cloudy-help-actions :is(button, a),
+.cloudy-wardrobe :is(button, select) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 8px 10px;
+  border: 1px solid #42536b;
+  border-radius: 10px;
+  background: #233044;
+  color: #e6effc;
+  font-size: 12px;
+  cursor: pointer;
+}
+.cloudy-menu button {
+  flex: 1 1 105px;
+}
+.cloudy-wardrobe {
+  min-width: 0;
+  margin: 16px 0 0;
+  padding: 12px;
+  border: 1px solid #42536b;
+  border-radius: 12px;
+  color: #d9e8fc;
+}
+.cloudy-wardrobe legend {
+  padding: 0 4px;
+  font-size: 12px;
+}
+.cloudy-wardrobe label {
+  display: grid;
+  gap: 6px;
+  font-size: 12px;
+}
+.cloudy-wardrobe select {
+  width: 100%;
+  min-width: 0;
+  color-scheme: dark;
+}
+.cloudy-wardrobe p {
+  margin: 9px 0 0;
+  font-size: 11px;
+  color: #a9bdd5;
+}
+.cloudy-wardrobe [aria-pressed="true"] {
+  background: #425f82;
+  border-color: #a9cfff;
+}
+.cloudy-wardrobe:disabled {
+  opacity: 0.6;
+}
+.cloudy-layer .cloudy-speech:not(.is-tour) > div {
+  max-height: calc(var(--cloudy-viewport-height, 100dvh) - 48px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.cloudy-help-focus {
+  outline: 3px solid #a9cfff !important;
+  outline-offset: 5px;
+}
+.cloudy-chat {
+  position: absolute;
+  z-index: 6;
+  pointer-events: auto;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+  border: 1px solid #42536b;
+  border-radius: 19px;
+  background: #161e2b;
+  color: #e7eff9;
+  box-shadow: 0 16px 60px #0005;
+  font-size: 12px;
+}
+.cloudy-chat > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 10px 6px 15px;
+  border-bottom: 1px solid #34465d;
+  flex-shrink: 0;
+}
+.cloudy-chat h2 {
+  min-width: 0;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 14px;
+  font-weight: 650;
+}
+.cloudy-chat button,
+.cloudy-chat a {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 7px 9px;
+  border: 1px solid #42536b;
+  border-radius: 9px;
+  color: #d9e8fc;
+  background: #233044;
+  cursor: pointer;
+}
+.cloudy-chat button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.cloudy-chat :is(button, a, textarea):focus-visible,
+.cloudy-menu button:focus-visible,
+.cloudy-wardrobe :is(button, select):focus-visible {
+  outline: 2px solid #a9cfff;
+  outline-offset: 2px;
+}
+.cloudy-chat-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  padding: 5px 8px;
+  border-bottom: 1px solid #34465d;
+  flex-shrink: 0;
+}
+.cloudy-chat-tools button {
+  flex: 1;
+  font-size: 10px;
+  padding: 5px;
+}
+.cloudy-chat-feed {
+  flex: 1;
+  min-height: 0;
+  padding: 12px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.cloudy-chat-feed > p {
+  color: #bacee5;
+  line-height: 1.7;
+}
+.cloudy-chat-message {
+  margin: 0 0 10px;
+  padding: 10px 12px;
+  border-radius: 13px;
+  background: #233044;
+}
+.cloudy-chat-message.is-user {
+  margin-left: 24px;
+  background: #314660;
+}
+.cloudy-chat-message.is-assistant {
+  margin-right: 12px;
+}
+.cloudy-chat-message > b {
+  font-size: 10px;
+  color: #a9cfff;
+}
+.cloudy-chat-message p {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  line-height: 1.65;
+  margin: 6px 0;
+}
+.cloudy-chat-message small {
+  display: block;
+  color: #afc3db;
+  font-size: 10px;
+  margin-top: 6px;
+}
+.cloudy-chat-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 6px;
+}
+.cloudy-chat-links a {
+  font-size: 11px;
+}
+.cloudy-chat-error {
+  flex-shrink: 0;
+  padding: 6px 12px;
+  background: #472d3c;
+  max-height: 120px;
+  overflow-y: auto;
+}
+.cloudy-chat-error p {
+  margin: 0 0 5px;
+  line-height: 1.5;
+}
+.cloudy-chat-suggestions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  padding: 5px 10px;
+  flex-shrink: 0;
+}
+.cloudy-chat-suggestions button {
+  font-size: 10px;
+  padding: 5px;
+}
+.cloudy-chat form {
+  display: flex;
+  align-items: flex-end;
+  gap: 7px;
+  padding: 10px;
+  border-top: 1px solid #34465d;
+  flex-shrink: 0;
+}
+.cloudy-chat textarea {
+  min-width: 0;
+  flex: 1;
+  min-height: 48px;
+  max-height: 110px;
+  resize: none;
+  padding: 8px 9px;
+  border: 1px solid #42536b;
+  border-radius: 10px;
+  background: #101722;
+  color: #edf4ff;
+  font-size: 16px;
+  line-height: 1.4;
+}
+.cloudy-chat-thinking {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.cloudy-spinner {
+  animation: cloudy-spin 1s linear infinite;
+}
+@keyframes cloudy-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.cloudy-chat[data-small="true"] .cloudy-chat-suggestions {
+  display: none;
+}
+.cloudy-chat[data-tiny="true"] {
+  display: block;
+  overflow-y: auto;
+}
+.cloudy-chat[data-tiny="true"] > header {
+  position: sticky;
+  top: 0;
+  background: #161e2b;
+  z-index: 1;
+}
+@media (prefers-reduced-motion: reduce) {
+  .cloudy-spinner {
+    animation: none;
+  }
+}

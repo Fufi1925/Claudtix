@@ -1,5 +1,15 @@
 /** Decorative feedback only: never include IDs, URLs or submitted content. */
 export const CLOUDY_SETTINGS_SAVED_EVENT = "cloudtix:cloudy-settings-saved";
+export const CLOUDY_SETTINGS_FAILED_EVENT = "cloudtix:cloudy-settings-failed";
+export type CloudySettingsFailedDetail = {
+  reason:
+    | "permission"
+    | "invalid"
+    | "conflict"
+    | "rate"
+    | "network"
+    | "unavailable";
+};
 
 export type CloudySettingsFeature =
   | "antinuke"
@@ -328,4 +338,33 @@ export function notifyCloudySettingsSaved(
   } catch {
     // Animation feedback must never turn a saved setting into an API error.
   }
+}
+
+/** No submitted data, raw error strings or retry closures enter this event. */
+export function notifyCloudySettingsFailed(
+  endpoint: string,
+  method: string,
+  status: number,
+): void {
+  if (typeof window === "undefined" || !settingsScope(endpoint, method)) return;
+  const reason: CloudySettingsFailedDetail["reason"] =
+    status === 401 || status === 403
+      ? "permission"
+      : status === 400 || status === 422
+        ? "invalid"
+        : status === 409
+          ? "conflict"
+          : status === 429
+            ? "rate"
+            : status === 0
+              ? "network"
+              : "unavailable";
+  try {
+    window.dispatchEvent(
+      new CustomEvent<CloudySettingsFailedDetail>(
+        CLOUDY_SETTINGS_FAILED_EVENT,
+        { detail: { reason } },
+      ),
+    );
+  } catch {}
 }

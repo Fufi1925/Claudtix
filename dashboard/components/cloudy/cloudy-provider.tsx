@@ -16,10 +16,16 @@ import {
   CLOUDY_SUPPORTED_QUERY,
   CLOUDY_COMPACT_QUERY,
   CLOUDY_INTRO_VERSION,
+  CLOUDY_DEFAULTS,
   type CloudySettings,
+  type CloudyAccessories,
+  type CloudyPreferencesPatch,
 } from "@/lib/cloudy";
 const Scene = dynamic(() => import("./cloudy-scene"), { ssr: false });
-type Cache = CloudySettings & { pending_intro?: boolean };
+type Cache = CloudySettings & {
+  pending_preferences?: CloudyPreferencesPatch;
+  pending_intro?: boolean;
+};
 type ContextValue = {
   available: boolean;
   compact: boolean;
@@ -27,31 +33,51 @@ type ContextValue = {
   ready: boolean;
   saving: boolean;
   userId: string | null;
+  accessories: CloudyAccessories;
   introVersion: number;
+  introStep: string | null;
+  introPage: string | null;
+  resumeStep: string | null;
   tourActive: boolean;
   tourPending: boolean;
   holdPopups: boolean;
   beginTour: () => void;
   finishTour: () => void;
-  replayTour: () => Promise<void>;
+  pauseTour: () => void;
+  replayTour: (restart?: boolean) => Promise<void>;
   setEnabled: (enabled: boolean) => Promise<void>;
+  saveAccessories: (accessories: CloudyAccessories) => Promise<void>;
+  saveTourProgress: (step: string, page: string) => void;
 };
 const Context = createContext<ContextValue | null>(null);
 export function useCloudy() {
-  const context = useContext(Context);
-  if (!context) throw new Error("CloudyProvider is missing.");
-  return context;
+  const value = useContext(Context);
+  if (!value) throw new Error("CloudyProvider is missing.");
+  return value;
 }
 const key = (id: string) => `cloudtix.cloudy.${id}`;
+function normalize(value: Partial<Cache>): Cache {
+  return {
+    ...CLOUDY_DEFAULTS,
+    ...value,
+    accessories: { ...CLOUDY_DEFAULTS.accessories, ...value.accessories },
+  };
+}
 function readCache(id: string): Cache | null {
   try {
     const value = JSON.parse(localStorage.getItem(key(id)) || "null");
-    return value &&
-      typeof value.enabled === "boolean" &&
-      Number.isInteger(value.intro_version) &&
-      value.intro_version >= 0
-      ? value
-      : null;
+    if (
+      !value ||
+      typeof value.enabled !== "boolean" ||
+      !Number.isInteger(value.intro_version)
+    )
+      return null;
+    return normalize({
+      ...value,
+      pending_preferences:
+        value.pending_preferences ||
+        (value.pending_intro ? { complete_intro: true } : undefined),
+    });
   } catch {
     return null;
   }
@@ -61,100 +87,162 @@ function writeCache(id: string, value: Cache) {
     localStorage.setItem(key(id), JSON.stringify(value));
   } catch {}
 }
-
 export function CloudyProvider({ children }: { children: React.ReactNode }) {
   const { data: session, status } = useSession();
   const pathname = usePathname();
   const router = useRouter();
   const userId = session?.user?.id || null;
-  const currentUser = useRef(userId);
-  currentUser.current = userId;
+  const owner = userId || "guest";
+  const currentOwner = useRef(owner);
+  currentOwner.current = owner;
+  const preferences = useRef(new Map<string, Cache>());
+  const queue = useRef(Promise.resolve());
+  const revision = useRef(0);
+  const progressTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [available, setAvailable] = useState(false);
   const [compact, setCompact] = useState(false);
-  const [settings, setSettings] = useState<
-    (CloudySettings & { userId: string }) | null
-  >(null);
+  const [settings, setSettings] = useState<(Cache & { owner: string }) | null>(
+    null,
+  );
   const [saving, setSaving] = useState(false);
   const [tourActive, setTourActive] = useState(false);
   const [replay, setReplay] = useState(false);
+  const [replayPage, setReplayPage] = useState<string | null>(null);
+  const [resumeStep, setResumeStep] = useState<string | null>(null);
   const inDashboard =
     pathname === "/dashboard" || pathname.startsWith("/dashboard/");
-  const ready =
-    status === "unauthenticated" ||
-    (status === "authenticated" && settings?.userId === userId);
-  const enabled =
-    status === "authenticated"
-      ? settings?.userId === userId && settings.enabled
-      : true;
-  const introVersion =
-    settings?.userId === userId ? settings?.intro_version || 0 : 0;
+  const ready = status !== "loading" && settings?.owner === owner;
+  const value = settings?.owner === owner ? settings : CLOUDY_DEFAULTS;
+  const enabled = ready && value.enabled;
   const tourPending =
     available &&
     Boolean(userId) &&
     ready &&
     enabled &&
     inDashboard &&
-    (replay || introVersion < CLOUDY_INTRO_VERSION);
-  const holdPopups =
-    available &&
-    Boolean(userId) &&
-    inDashboard &&
-    (!ready || tourPending || tourActive);
+    ((replay && (!replayPage || pathname === replayPage)) ||
+      (value.intro_version < CLOUDY_INTRO_VERSION && !value.intro_step));
+  const publish = useCallback((id: string, next: Cache) => {
+    preferences.current.set(id, next);
+    writeCache(id, next);
+    if (currentOwner.current === id) setSettings({ ...next, owner: id });
+  }, []);
+  const sync = useCallback(
+    (id: string) => {
+      const operation = queue.current
+        .catch(() => {})
+        .then(async () => {
+          if (id === "guest") return;
+          const cached = preferences.current.get(id) || readCache(id);
+          const pending = cached?.pending_preferences;
+          if (!pending) return;
+          const response = normalize(await api.saveCloudy(id, pending));
+          const latest = preferences.current.get(id) || cached;
+          if (
+            JSON.stringify(latest?.pending_preferences) ===
+            JSON.stringify(pending)
+          )
+            publish(id, response);
+          else if (latest)
+            publish(id, {
+              ...latest,
+              intro_version: Math.max(
+                latest.intro_version,
+                response.intro_version,
+              ),
+            });
+        });
+      queue.current = operation.catch(() => {});
+      return operation;
+    },
+    [publish],
+  );
+  const update = useCallback(
+    (patch: CloudyPreferencesPatch) => {
+      const current =
+        preferences.current.get(owner) || readCache(owner) || normalize({});
+      revision.current++;
+      const next: Cache = normalize({
+        ...current,
+        ...patch,
+        ...(patch.complete_intro
+          ? {
+              intro_version: CLOUDY_INTRO_VERSION,
+              intro_step: null,
+              intro_page: null,
+            }
+          : {}),
+        pending_preferences:
+          owner === "guest"
+            ? undefined
+            : { ...current.pending_preferences, ...patch },
+      });
+      publish(owner, next);
+    },
+    [owner, publish],
+  );
   useEffect(() => {
-    const supported = matchMedia(CLOUDY_SUPPORTED_QUERY);
-    const compactScreen = matchMedia(CLOUDY_COMPACT_QUERY);
-    const sync = () => {
+    const supported = matchMedia(CLOUDY_SUPPORTED_QUERY),
+      small = matchMedia(CLOUDY_COMPACT_QUERY);
+    const resize = () => {
       setAvailable(supported.matches);
-      setCompact(compactScreen.matches);
+      setCompact(small.matches);
     };
-    sync();
-    supported.addEventListener("change", sync);
-    compactScreen.addEventListener("change", sync);
+    resize();
+    supported.addEventListener("change", resize);
+    small.addEventListener("change", resize);
     return () => {
-      supported.removeEventListener("change", sync);
-      compactScreen.removeEventListener("change", sync);
+      supported.removeEventListener("change", resize);
+      small.removeEventListener("change", resize);
     };
   }, []);
   useEffect(() => {
     setTourActive(false);
     setReplay(false);
     setSaving(false);
-    if (!userId || status !== "authenticated") {
-      setSettings(null);
-      return;
-    }
-    let active = true;
-    let loading = false;
+    setResumeStep(null);
+    if (status === "loading") return;
+    let active = true,
+      loading = false;
+    const cached = preferences.current.get(owner) || readCache(owner);
+    if (cached || owner === "guest") publish(owner, cached || normalize({}));
     const load = async () => {
-      if (loading) return;
+      if (owner === "guest" || loading) return;
       loading = true;
+      const started = revision.current;
       try {
-        let value = await api.getCloudy(userId);
-        const cached = readCache(userId);
-        if (cached?.pending_intro) {
-          value = await api.saveCloudy(userId, { complete_intro: true });
-        }
+        const server = normalize(await api.getCloudy(owner));
         if (!active) return;
-        setSettings({ ...value, userId });
-        writeCache(userId, value);
+        const latest = preferences.current.get(owner) || readCache(owner);
+        if (latest?.pending_preferences) {
+          publish(
+            owner,
+            normalize({
+              ...server,
+              ...latest,
+              pending_preferences: latest.pending_preferences,
+            }),
+          );
+          await sync(owner);
+        } else if (revision.current === started) publish(owner, server);
       } catch {
-        if (active)
-          setSettings({
-            ...(readCache(userId) || { enabled: true, intro_version: 0 }),
-            userId,
-          });
+        if (active && !preferences.current.has(owner))
+          publish(owner, cached || normalize({}));
       } finally {
         loading = false;
       }
     };
     void load();
     const refresh = () => {
-      if (!document.hidden && readCache(userId)?.pending_intro) void load();
+      if (!document.hidden) void load();
     };
     const storage = (event: StorageEvent) => {
-      if (event.key !== key(userId) && event.key !== null) return;
-      const cached = readCache(userId);
-      if (active && cached) setSettings({ ...cached, userId });
+      if (event.key !== key(owner) && event.key !== null) return;
+      const next = readCache(owner);
+      if (active && next) {
+        revision.current++;
+        publish(owner, next);
+      }
     };
     window.addEventListener("online", refresh);
     document.addEventListener("visibilitychange", refresh);
@@ -165,114 +253,151 @@ export function CloudyProvider({ children }: { children: React.ReactNode }) {
       document.removeEventListener("visibilitychange", refresh);
       window.removeEventListener("storage", storage);
     };
-  }, [userId, status]);
+  }, [owner, status, publish, sync]);
   useEffect(() => {
     if (!available || !enabled || !inDashboard) setTourActive(false);
-    if (!available) setReplay(false);
+    if (!available || !enabled) setReplay(false);
   }, [available, enabled, inDashboard]);
-  const setEnabled = useCallback(
-    async (value: boolean) => {
-      if (!userId || saving) return;
+  useEffect(
+    () => () => {
+      if (progressTimer.current) clearTimeout(progressTimer.current);
+    },
+    [],
+  );
+  const save = useCallback(
+    async (patch: CloudyPreferencesPatch) => {
+      if (saving) return;
+      update(patch);
       setSaving(true);
       try {
-        const next = await api.saveCloudy(userId, { enabled: value });
-        if (currentUser.current === userId) {
-          const cached = readCache(userId);
-          setSettings({
-            ...next,
-            intro_version: Math.max(
-              next.intro_version,
-              cached?.pending_intro ? CLOUDY_INTRO_VERSION : 0,
-            ),
-            userId,
-          });
-          writeCache(userId, {
-            ...next,
-            ...(cached?.pending_intro
-              ? { intro_version: CLOUDY_INTRO_VERSION, pending_intro: true }
-              : {}),
-          });
-        }
+        await sync(owner);
       } finally {
-        if (currentUser.current === userId) setSaving(false);
+        if (currentOwner.current === owner) setSaving(false);
       }
     },
-    [userId, saving],
+    [saving, update, sync, owner],
+  );
+  const setEnabled = useCallback(
+    (next: boolean) => save({ enabled: next }),
+    [save],
+  );
+  const saveAccessories = useCallback(
+    (accessories: CloudyAccessories) => save({ accessories }),
+    [save],
+  );
+  const saveTourProgress = useCallback(
+    (step: string, page: string) => {
+      if (!userId) return;
+      const current = preferences.current.get(owner);
+      if (current?.intro_step === step && current?.intro_page === page) return;
+      update({ intro_step: step, intro_page: page });
+      if (progressTimer.current) clearTimeout(progressTimer.current);
+      progressTimer.current = setTimeout(() => {
+        void sync(owner).catch(() => {});
+      }, 500);
+    },
+    [userId, owner, update, sync],
   );
   const finishTour = useCallback(() => {
     setTourActive(false);
     setReplay(false);
-    if (!userId) return;
-    setSettings((current) =>
-      current?.userId === userId
-        ? {
-            ...current,
-            intro_version: Math.max(
-              current.intro_version,
-              CLOUDY_INTRO_VERSION,
-            ),
+    setResumeStep(null);
+    update({ complete_intro: true, intro_step: null, intro_page: null });
+    void sync(owner).catch(() => {});
+  }, [update, sync, owner]);
+  const pauseTour = useCallback(() => {
+    setTourActive(false);
+    setReplay(false);
+    void sync(owner).catch(() => {});
+  }, [owner, sync]);
+  const replayTour = useCallback(
+    async (restart = false) => {
+      if (!available || !userId) return;
+      if (!enabled) await setEnabled(true);
+      const progress = preferences.current.get(owner);
+      let target = inDashboard ? pathname : "/dashboard";
+      const previousPage = progress?.intro_page;
+      if (
+        !restart &&
+        previousPage &&
+        /^\/dashboard(?:\/[A-Za-z0-9_-]+)*$/.test(previousPage)
+      ) {
+        try {
+          const guild = previousPage.match(
+            /^\/dashboard\/guild\/(\d{17,20})(?:\/|$)/,
+          );
+          if (guild) await api.getGuildDetails(guild[1]);
+          else if (previousPage.startsWith("/dashboard/admin")) {
+            const access = await api.getOwnAccess(userId);
+            if (!access?.is_owner && !access?.roles?.length)
+              throw new Error("Unavailable tour page");
           }
-        : current,
-    );
-    writeCache(userId, {
-      enabled: Boolean(enabled),
-      intro_version: CLOUDY_INTRO_VERSION,
-      pending_intro: true,
-    });
-    void api
-      .saveCloudy(userId, { complete_intro: true })
-      .then((value) => {
-        if (currentUser.current !== userId) return;
-        setSettings((current) =>
-          current?.userId === userId
-            ? {
-                ...current,
-                intro_version: Math.max(
-                  current.intro_version,
-                  value.intro_version,
-                ),
-              }
-            : current,
-        );
-        const cached = readCache(userId);
-        writeCache(userId, {
-          enabled: cached?.enabled ?? value.enabled,
-          intro_version: value.intro_version,
-        });
-      })
-      .catch(() => {
-        /* Keep the retry marker; closing the tour never waits for the network. */
-      });
-  }, [userId, enabled]);
-  const replayTour = useCallback(async () => {
-    if (!available) return;
-    if (!userId) return;
-    if (!enabled) await setEnabled(true);
-    setReplay(true);
-    if (!inDashboard) router.push("/dashboard");
-  }, [available, userId, enabled, setEnabled, inDashboard, router]);
-  const beginTour = useCallback(() => setTourActive(true), []);
+          target = previousPage;
+        } catch {
+          /* Resume on the current available page when access has changed. */
+        }
+      }
+      if (currentOwner.current !== owner) return;
+      setResumeStep(restart ? null : progress?.intro_step || null);
+      setReplayPage(target);
+      setReplay(true);
+      if (pathname !== target) router.push(target);
+    },
+    [
+      available,
+      userId,
+      enabled,
+      setEnabled,
+      owner,
+      inDashboard,
+      pathname,
+      router,
+    ],
+  );
+  const beginTour = useCallback(() => {
+    setTourActive(true);
+    setReplay(false);
+  }, []);
+  useEffect(() => {
+    if (!replay || !replayPage || pathname === replayPage) return;
+    const timer = setTimeout(() => {
+      setReplayPage(inDashboard ? pathname : "/dashboard");
+      if (!inDashboard) router.push("/dashboard");
+    }, 8000);
+    return () => clearTimeout(timer);
+  }, [replay, replayPage, pathname, inDashboard, router]);
   return (
     <Context.Provider
       value={{
         available,
         compact,
-        enabled: Boolean(enabled),
         ready,
+        enabled,
         saving,
         userId,
-        introVersion,
+        accessories: value.accessories,
+        introVersion: value.intro_version,
+        introStep: value.intro_step,
+        introPage: value.intro_page,
+        resumeStep,
         tourActive,
         tourPending,
-        holdPopups,
+        holdPopups:
+          available &&
+          Boolean(userId) &&
+          inDashboard &&
+          (!ready || tourPending || tourActive),
+        setEnabled,
+        saveAccessories,
+        saveTourProgress,
         beginTour,
+        pauseTour,
         finishTour,
         replayTour,
-        setEnabled,
       }}
     >
       {children}
-      {available && ready && enabled && <Scene />}
+      {available && ready && enabled && <Scene key={owner} />}
     </Context.Provider>
   );
 }
