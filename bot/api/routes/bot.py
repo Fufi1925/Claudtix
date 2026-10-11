@@ -14,10 +14,11 @@
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from api.metrics import latency_milliseconds
-from api.dependencies import get_bot
+from api.dependencies import get_bot, run_on_bot_loop
 from api.schemas import BotInfo, BotStatus
 from typing import TYPE_CHECKING
 import os
+import logging
 import sqlite3
 import time
 from utils.config import *
@@ -27,6 +28,50 @@ if TYPE_CHECKING:
     from core.universitybot import universitybot
 
 router = APIRouter()
+_premium_preview_cache: tuple[float, dict] | None = None
+
+
+@router.get("/premium-preview", summary="Aggregate data for the Premium link preview")
+async def get_premium_preview(bot: "universitybot" = Depends(get_bot)):
+    """Only public counts, application ID, support URL and branding emojis."""
+    async def snapshot():
+        global _premium_preview_cache
+        if not bot.is_ready():
+            raise HTTPException(status_code=503, detail="Bot is not ready yet.")
+        if _premium_preview_cache and _premium_preview_cache[0] > time.monotonic():
+            return _premium_preview_cache[1]
+
+        from utils.application_emojis import load_collection
+        from utils.command_stats import total_uses
+        from utils.links import support_url
+
+        application_id = bot.application_id or (bot.user.id if bot.user else None)
+        collection = load_collection(application_id)
+        try:
+            uses = await total_uses(strict=True)
+        except Exception:
+            logging.getLogger(__name__).warning(
+                "Premium preview command statistics unavailable", exc_info=True
+            )
+            uses = None
+        data = {
+            "guilds": len(bot.guilds),
+            "users": sum(g.member_count or 0 for g in bot.guilds),
+            "command_uses": uses,
+            "application_id": str(application_id) if application_id else None,
+            "support_url": support_url(),
+            "emojis": {
+                key: collection.get(f"neutral_{key}", "")
+                for key in (
+                    "servers", "members", "statistics", "settings", "plus", "discord"
+                )
+            },
+        }
+        _premium_preview_cache = (time.monotonic() + 60, data)
+        return data
+
+    # Command counters and their lock belong to the Discord event loop.
+    return await run_on_bot_loop(snapshot())
 
 @router.get("/cloudtix-emojis", summary="Public CloudTIX application emoji catalog")
 async def get_cloudtix_emojis(bot: "universitybot" = Depends(get_bot)):

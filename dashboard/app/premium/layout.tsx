@@ -1,4 +1,4 @@
-import type { Metadata, Viewport } from "next";
+import type { Metadata, ResolvingMetadata, Viewport } from "next";
 import { BRAND } from "@/lib/brand";
 import {
   PREMIUM_PREVIEW_ALT,
@@ -17,7 +17,7 @@ const imageUrl = new URL(
 
 // Server-rendered metadata also reaches crawlers that do not execute the
 // client page or have a Discord/dashboard session.
-export const metadata: Metadata = {
+const premiumMetadata: Metadata = {
   title: { absolute: PREMIUM_PREVIEW_TITLE },
   description: PREMIUM_PREVIEW_DESCRIPTION,
   applicationName: BRAND,
@@ -42,6 +42,34 @@ export const metadata: Metadata = {
     images: [{ url: imageUrl, alt: PREMIUM_PREVIEW_ALT }],
   },
 };
+
+export async function generateMetadata(
+  _props: unknown,
+  parent: ResolvingMetadata,
+): Promise<Metadata> {
+  const inheritedIcons = (await parent).icons;
+  return {
+    ...premiumMetadata,
+    // Next's descriptor support emits this custom rel in the server-rendered
+    // <head>. Keep the inherited brand icons alongside the discovery link.
+    icons: {
+      icon: inheritedIcons?.icon || [],
+      shortcut: inheritedIcons?.shortcut || [],
+      apple: inheritedIcons?.apple || [],
+      other: [
+        ...(inheritedIcons?.other || []),
+        {
+          rel: "discord:component-embed",
+          type: "application/json",
+          url: new URL(
+            `/premium/component-embed?v=${PREMIUM_PREVIEW_VERSION}`,
+            origin,
+          ).href,
+        },
+      ],
+    },
+  };
+}
 
 export const viewport: Viewport = { themeColor: "#b8b8b8" };
 

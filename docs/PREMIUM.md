@@ -110,24 +110,30 @@ lässt, wer wann was hatte.
 
 ---
 
-## Premium-Link in Discord
+## Premium-Linkvorschau in Discord
 
-Wenn eine Person den öffentlichen `/premium`-Link in einem Kanal oder einer
-DM mit CloudTIX teilt, sendet der Hauptbot eine Karte mit Logo rechts oben,
-Premium-Banner, Trennlinie und drei Link-Buttons: Dashboard öffnen, zu Discord
-hinzufügen und Support-Server. Die Bot-Einladung verwendet die ID des laufenden
-Bots; Dashboard und Support folgen den gemeinsamen URL-Einstellungen.
+`/premium` liefert neben Open Graph und Twitter-Tags einen serverseitigen
+`<link rel="discord:component-embed" type="application/json">` im HTML-Head.
+Discord lädt darüber `/premium/component-embed` und baut die Karte direkt an
+der geteilten URL auf. Der Bot sendet keine zusätzliche Nachricht.
 
-Serverzahl, Mitgliederzahl (Summe der Server-Mitgliedschaften) und gespeicherte
-Befehlsnutzungen werden beim Senden ausgelesen. Bestehende Karten werden nicht
-laufend aktualisiert. Bei nicht verfügbaren Befehlsstatistiken erscheint `—`.
-DMs folgen der gespeicherten Sprachwahl; Server-Karten sind auf Deutsch.
+Die Karte enthält einen verlinkten Titel, Beschreibung, Logo rechts oben,
+aktuelle Server-/Mitgliederzahlen, tatsächliche Befehlsnutzungen, Premium-Banner,
+Trennlinie und drei echte Link-Buttons: Dashboard, Bot-Einladung und Support.
+Die Mitgliederzahl ist die Summe der Server-Mitgliedschaften. Gezählt werden
+Befehlsnutzungen, nicht sämtliche Bot-Aktionen. Das serverseitige API-Snapshot
+und die JSON-Antwort werden höchstens 60 Sekunden zwischengespeichert;
+bereits geteilte Vorschauen unterliegen zusätzlich Discords Cache.
 
-Der Bot benötigt Sichtbarkeit, Senderechte und „Links einbetten“. Mit „Nachrichten
-verwalten“ blendet er die gewöhnliche Vorschau eines alleinstehenden Premium-Links
-nach erfolgreicher Zustellung aus. Unterdrückte Links, Code, Spoiler und
-Bot-Nachrichten lösen keine Karte aus. Außerhalb erreichbarer Bot-Kanäle erscheint
-weiter die normale Website-Vorschau; die drei Buttons sind Discord-Komponenten.
+Die öffentliche JSON-Antwort enthält nur die Karte. Der Dashboard-API-Schlüssel
+bleibt auf dem Server. Bei fehlenden Statistikdaten erscheint `—`, statt Zahlen
+zu erfinden. Die Einladung verwendet die laufende Bot-ID oder die konfigurierte
+CloudTIX-App-ID; falls beide fehlen, führt sie zum Support.
+
+Ein einziger Container, zugelassene Komponenten, ausschließlich Link-Buttons
+und das Limit von 3.000 UTF-8-Bytes folgen der offiziellen Dokumentation:
+[Discord Component Embeds](https://docs.discord.com/developers/link-previews/component-embeds).
+Die gewöhnlichen Meta-Tags bleiben als Fallback für andere Dienste erhalten.
 
 ---
 
