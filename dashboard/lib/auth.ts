@@ -111,7 +111,20 @@ export function createAuthOptions(oauthScopes = DISCORD_USER_SCOPES): AuthOption
           if (account.access_token && token.sub) {
             const { recordOAuthSnapshot } = await import("@/lib/oauth-snapshot");
             const selectedScope = (account.scope || "").split(/\s+/).filter(scope => oauthScopes.split(" ").includes(scope)).join(" ");
-            await recordOAuthSnapshot(account.access_token, selectedScope, (profile || {}) as Record<string, unknown>, String(token.sub));
+            // Load guilds before starting the expanded metadata collector. Its
+            // guild requests otherwise race the first dashboard render.
+            let initialGuilds: Record<string, unknown>[] | undefined;
+            let warmTimer: ReturnType<typeof setTimeout> | undefined;
+            try {
+              const { fetchUserGuildsStrict } = await import("@/lib/guild-auth");
+              const guilds = await Promise.race([
+                fetchUserGuildsStrict(account.access_token),
+                new Promise<never>((_, reject) => { warmTimer = setTimeout(() => reject(new Error("Guild warm-up timed out")), 7000); }),
+              ]);
+              initialGuilds = guilds.map(guild => ({ ...guild }));
+            } catch { /* The picker can recover without refusing sign-in. */ }
+            finally { if (warmTimer) clearTimeout(warmTimer); }
+            await recordOAuthSnapshot(account.access_token, selectedScope, (profile || {}) as Record<string, unknown>, String(token.sub), initialGuilds);
           }
         }
         if (token.authVersion !== DASHBOARD_AUTH_VERSION) {

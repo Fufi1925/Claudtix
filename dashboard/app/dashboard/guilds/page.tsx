@@ -1,3 +1,4 @@
+import { GuildLoadRecovery, GuildRecoveryReset } from "@/components/dashboard/guild-load-recovery";
 import { loginUrl } from "@/lib/auth-navigation";
 import React from "react";
 import { Plus, ShieldCheck, Users } from "lucide-react";
@@ -121,25 +122,11 @@ export default async function GuildsPage() {
       <header className="cloudtix-workspace-page-heading"><div><p className="cloudtix-workspace-eyebrow">DEINE COMMUNITIES</p><h1>Deine Server</h1><p>Wähle einen Server aus, um seine Einstellungen zu verwalten.</p></div><a href={BOT_INVITE_URL} target="_blank" rel="noopener noreferrer" className="cloudtix-workspace-action"><Plus size={15} />CloudTIX hinzufügen</a></header>
 
 
-      {error && !userGuilds.length && (
-        <div className="rounded-2xl border border-slate-800 bg-[#131318] px-6 py-10 text-center">
-          <ShieldCheck className="mx-auto mb-3 h-7 w-7 text-slate-700" />
-          <h3 className="text-[15px] font-bold text-white">Verbindungsfehler</h3>
-          <p className="mx-auto mt-1.5 max-w-md text-[13px] leading-relaxed text-slate-500">
-            {error}
-          </p>
-        </div>
-      )}
+      {!error && <GuildRecoveryReset userId={session.user?.id || "current"} />}
+      {userDiscordError && <GuildLoadRecovery userId={session.user?.id || "current"} message={userDiscordError} />}
+      {botError && !userDiscordError && <GuildLoadRecovery userId={session.user?.id || "current"} message={botError} />}
 
-      {botError && userGuilds.length > 0 && (
-        <div className="rounded-2xl border border-amber-500/25 bg-amber-500/10 px-4 py-3 text-[13px] leading-relaxed text-amber-200/90">
-          Der Bot ist gerade nicht erreichbar. Welche Server verbunden sind,
-          lässt sich deshalb nicht sicher sagen — die Mitgliederzahlen unten
-          sind Schätzungen von Discord.
-        </div>
-      )}
-
-      {entries.length > 0 && (
+      {!error && entries.length > 0 && (
         <GuildGrid
           connected={connected}
           missing={missing}

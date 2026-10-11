@@ -153,6 +153,34 @@ export function ComposeMessagePreview({ payload }: { payload: any }) {
                             }}
                           />
                         );
+                      if (block.type === "section" && payload.task_preview)
+                        return (
+                          <div key={block.id} className="flex items-start gap-4">
+                            <p
+                              className="flex-1 min-w-0 text-sm text-[#dbdee1] break-words"
+                              dangerouslySetInnerHTML={{
+                                __html: markdown(block.text || ""),
+                              }}
+                            />
+                            {/^https?:\/\//.test(block.url || "") && (
+                              // eslint-disable-next-line @next/next/no-img-element
+                              <img
+                                src={block.url}
+                                alt=""
+                                className="h-16 w-16 rounded object-cover"
+                              />
+                            )}
+                          </div>
+                        );
+                      if (block.type === "todo-done" && payload.task_preview)
+                        return (
+                          <span
+                            key={block.id}
+                            className="inline-flex rounded bg-[#31754d] px-3 py-1.5 text-sm text-white"
+                          >
+                            ✓ Erledigt
+                          </span>
+                        );
                       if (block.type === "divider")
                         return (
                           <div

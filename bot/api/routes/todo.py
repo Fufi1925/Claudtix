@@ -4,7 +4,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 from api.dependencies import get_bot
-from utils import todo_store, feature_audit, guild_modules
+from utils import todo_store, todo_cards, feature_audit, guild_modules
 
 router = APIRouter()
 Snowflake = Annotated[str, Field(min_length=15, max_length=22, pattern=r"^\d{15,22}$")]
@@ -19,6 +19,8 @@ class TodoSettings(BaseModel):
     channel_id: Snowflake | None = None
     color: str = "#9CACE1"
     delete_completed: bool = False
+    delete_delay_minutes: int = Field(default=0, ge=0, le=10080)
+    card: dict | None = None
     custom_embed: bool = False
     title: str = Field(default="Neue Aufgabe", min_length=1, max_length=200)
     description: str = Field(default="{task}", min_length=1, max_length=2000)
@@ -60,7 +62,11 @@ async def put_settings(guild_id: int, data: TodoSettings, bot=Depends(get_bot)):
             role = guild.get_role(int(role_id)) if re.fullmatch(r"\d{15,22}", role_id) else None
             if not role or role.is_default() or role.managed:
                 raise HTTPException(400, "Wähle gültige, frei verwaltbare Rollen dieses Servers.")
-    if data.custom_embed and "{task}" not in data.description:
+    try:
+        todo_cards.validate(data.card)
+    except (ValueError, TypeError, AttributeError, KeyError) as exc:
+        raise HTTPException(400, str(exc) if isinstance(exc, ValueError) else "Ungültige Aufgabenkarte.")
+    if data.custom_embed and data.card is None and "{task}" not in data.description:
         raise HTTPException(400, "Die eigene Aufgabenkarte muss {task} enthalten.")
     values = data.model_dump() if hasattr(data, "model_dump") else data.dict()
     await todo_store.save(guild_id, values)

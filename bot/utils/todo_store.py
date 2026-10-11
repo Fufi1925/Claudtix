@@ -8,12 +8,22 @@ from utils import db_paths
 
 DB_PATH = "db/todo.db"
 DEFAULTS = {"channel_id": None, "color": "#9CACE1", "delete_completed": False,
-            "custom_embed": False, "title": "Neue Aufgabe", "description": "{task}", "mappings": []}
+            "delete_delay_minutes": 0, "card": None, "custom_embed": False, "title": "Neue Aufgabe", "description": "{task}", "mappings": []}
 
 
 async def ensure(db):
     await db.execute("CREATE TABLE IF NOT EXISTS todo_settings (guild_id TEXT PRIMARY KEY, settings TEXT NOT NULL)")
     await db.execute("CREATE TABLE IF NOT EXISTS todo_tasks (message_id TEXT PRIMARY KEY, guild_id TEXT NOT NULL, channel_id TEXT NOT NULL, department_id TEXT NOT NULL, creator_id TEXT NOT NULL, task TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'open', created_at INTEGER NOT NULL, completed_by TEXT, completed_at INTEGER)")
+    async with db.execute("PRAGMA table_info(todo_tasks)") as cursor:
+        columns = {row[1] for row in await cursor.fetchall()}
+    for column, definition in {"context_json": "TEXT NOT NULL DEFAULT '{}'", "card_json": "TEXT NOT NULL DEFAULT '{}'", "delete_at": "INTEGER NOT NULL DEFAULT 0"}.items():
+        if column not in columns:
+            try:
+                await db.execute(f"ALTER TABLE todo_tasks ADD COLUMN {column} {definition}")
+            except aiosqlite.OperationalError as exc:
+                if "duplicate column name" not in str(exc).lower():
+                    raise
+    await db.execute("CREATE INDEX IF NOT EXISTS todo_deletion_due ON todo_tasks(status, delete_at)")
     await db.execute("CREATE INDEX IF NOT EXISTS todo_guild_tasks ON todo_tasks(guild_id, status, created_at)")
     await db.commit()
 
@@ -34,10 +44,10 @@ async def save(guild_id, values):
     return values
 
 
-async def add(message, department_id, creator_id, task):
+async def add(message, department_id, creator_id, task, context=None, card=None):
     async with db_paths.connect(DB_PATH) as db:
         await ensure(db)
-        await db.execute("INSERT INTO todo_tasks (message_id,guild_id,channel_id,department_id,creator_id,task,created_at) VALUES (?,?,?,?,?,?,?)", (str(message.id), str(message.guild.id), str(message.channel.id), str(department_id), str(creator_id), task, int(time.time())))
+        await db.execute("INSERT INTO todo_tasks (message_id,guild_id,channel_id,department_id,creator_id,task,created_at,context_json,card_json) VALUES (?,?,?,?,?,?,?,?,?)", (str(message.id), str(message.guild.id), str(message.channel.id), str(department_id), str(creator_id), task, int(time.time()), json.dumps(context or {}), json.dumps(card or {})))
         await db.commit()
 
 
@@ -58,13 +68,13 @@ async def claim(message_id, guild_id, actor_id):
         return cursor.rowcount == 1
 
 
-async def finish(message_id, *, deleted=False, failed=False):
+async def finish(message_id, *, deleted=False, failed=False, delete_at=0):
     async with db_paths.connect(DB_PATH) as db:
         await ensure(db)
         if deleted:
             await db.execute("DELETE FROM todo_tasks WHERE message_id=? AND status='completing'", (str(message_id),))
         else:
-            await db.execute("UPDATE todo_tasks SET status=?,completed_by=CASE WHEN ? THEN NULL ELSE completed_by END,completed_at=CASE WHEN ? THEN NULL ELSE completed_at END WHERE message_id=? AND status='completing'", ("open" if failed else "done", failed, failed, str(message_id)))
+            await db.execute("UPDATE todo_tasks SET status=?,delete_at=?,completed_by=CASE WHEN ? THEN NULL ELSE completed_by END,completed_at=CASE WHEN ? THEN NULL ELSE completed_at END WHERE message_id=? AND status='completing'", ("open" if failed else "done", int(delete_at), failed, failed, str(message_id)))
         await db.commit()
 
 
@@ -74,4 +84,22 @@ async def recover():
     async with db_paths.connect(DB_PATH) as db:
         await ensure(db)
         await db.execute("UPDATE todo_tasks SET status='open',completed_by=NULL,completed_at=NULL WHERE status='completing'")
+        await db.commit()
+
+
+async def due():
+    async with db_paths.connect(DB_PATH) as db:
+        await ensure(db)
+        db.row_factory = aiosqlite.Row
+        async with db.execute("SELECT * FROM todo_tasks WHERE status='done' AND delete_at > 0 AND delete_at <= ? ORDER BY delete_at LIMIT 50", (int(time.time()),)) as cursor:
+            return [dict(row) for row in await cursor.fetchall()]
+
+
+async def deletion_result(message_id, success):
+    async with db_paths.connect(DB_PATH) as db:
+        await ensure(db)
+        if success:
+            await db.execute("DELETE FROM todo_tasks WHERE message_id=? AND status='done'", (str(message_id),))
+        else:
+            await db.execute("UPDATE todo_tasks SET delete_at=? WHERE message_id=? AND status='done'", (int(time.time()) + 300, str(message_id)))
         await db.commit()

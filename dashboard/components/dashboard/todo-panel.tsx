@@ -10,6 +10,13 @@ import {
   Trash2,
 } from "lucide-react";
 import { toast } from "sonner";
+import { ChannelPicker } from "./pickers";
+import {
+  TaskCardEditor,
+  TaskCardPreview,
+  defaultTaskCard,
+  type TaskCard,
+} from "./todo-card-editor";
 import { api } from "@/lib/api";
 import { useWebsiteLocale } from "@/lib/i18n/locale";
 import type { DiscordChannel, DiscordRole } from "@/types/api";
@@ -23,6 +30,8 @@ interface Settings {
   color: string;
   delete_completed: boolean;
   custom_embed: boolean;
+  delete_delay_minutes: number;
+  card: TaskCard | null;
   title: string;
   description: string;
   mappings: Mapping[];
@@ -32,6 +41,8 @@ const DEFAULTS: Settings = {
   color: "#9CACE1",
   delete_completed: false,
   custom_embed: false,
+  delete_delay_minutes: 0,
+  card: null,
   title: "Neue Aufgabe",
   description: "{task}",
   mappings: [],
@@ -80,6 +91,8 @@ export function TodoPanel({ guildId }: { guildId: string }) {
   const [saving, setSaving] = useState(false);
   const [enabled, setEnabled] = useState(true);
   const [toggling, setToggling] = useState(false);
+  const [editorOpen, setEditorOpen] = useState(false);
+  const [delayUnit, setDelayUnit] = useState<"minutes" | "hours">("minutes");
   const [revision, setRevision] = useState(0);
   useEffect(() => {
     let active = true;
@@ -249,28 +262,36 @@ export function TodoPanel({ guildId }: { guildId: string }) {
         <section className="ct-overview-card ct-todo-fields">
           <label>
             TO-DO-KANAL
-            <select
-              value={settings.channel_id || ""}
-              onChange={(e) => patch({ channel_id: e.target.value || null })}
-            >
-              <option value="">Kanal auswählen</option>
-              {channels.map((channel) => (
-                <option value={channel.id} key={channel.id}>
-                  #{channel.name}
-                </option>
-              ))}
-            </select>
+            <ChannelPicker
+              guildId={guildId}
+              value={settings.channel_id}
+              onChange={(channel_id) => patch({ channel_id })}
+              placeholder="To-do-Kanal auswählen"
+              searchable
+              options={channels}
+              channelTypes={["0", "5", "text", "news"]}
+              disabled={saving || toggling}
+            />
           </label>
           <label>
             EMBED-FARBE
             <div className="ct-todo-color">
               <input
                 type="color"
-                value={settings.color}
+                value={
+                  /^#[0-9a-f]{6}$/i.test(settings.color)
+                    ? settings.color
+                    : "#9CACE1"
+                }
                 aria-label="Embed-Farbe"
                 onChange={(e) => patch({ color: e.target.value.toUpperCase() })}
               />
-              <span>{settings.color}</span>
+              <input
+                aria-label="Embed-Farbe als Hex-Code"
+                maxLength={7}
+                value={settings.color}
+                onChange={(e) => patch({ color: e.target.value.toUpperCase() })}
+              />
             </div>
           </label>
         </section>
@@ -284,43 +305,111 @@ export function TodoPanel({ guildId }: { guildId: string }) {
               onChange={(value) => patch({ delete_completed: value })}
               disabled={saving}
             />
+            {settings.delete_completed && (
+              <div className="ct-todo-delay">
+                <label>
+                  VERZÖGERUNG
+                  <input
+                    type="number"
+                    min={0}
+                    max={delayUnit === "hours" ? 168 : 10080}
+                    step={delayUnit === "hours" ? 1 / 60 : 1}
+                    value={
+                      settings.delete_delay_minutes /
+                      (delayUnit === "hours" ? 60 : 1)
+                    }
+                    onChange={(e) =>
+                      patch({
+                        delete_delay_minutes: Math.max(
+                          0,
+                          Math.min(
+                            10080,
+                            Math.round(
+                              Number(e.target.value) *
+                                (delayUnit === "hours" ? 60 : 1),
+                            ),
+                          ),
+                        ),
+                      })
+                    }
+                  />
+                </label>
+                <div className="cloudtix-workspace-segmented">
+                  {(["minutes", "hours"] as const).map((unit) => (
+                    <button
+                      type="button"
+                      key={unit}
+                      aria-pressed={unit === delayUnit}
+                      onClick={() => setDelayUnit(unit)}
+                    >
+                      {unit === "minutes" ? "Minuten" : "Stunden"}
+                    </button>
+                  ))}
+                </div>
+                <p className="ct-muted">
+                  {settings.delete_delay_minutes
+                    ? `Erledigte Aufgaben verschwinden nach ${settings.delete_delay_minutes} Minuten.`
+                    : "Erledigte Aufgaben verschwinden sofort."}
+                </p>
+              </div>
+            )}
           </section>
           <section className="ct-overview-card">
             <h2>Aufgabenkarte</h2>
             <Toggle
               title="Eigenes Embed verwenden"
-              description="Gestalte Titel und Nachricht deiner Aufgabenkarte selbst."
+              description="Gestalte eine eigene Aufgabenkarte als Embed oder Components-V2-Layout."
               checked={settings.custom_embed}
               onChange={(value) => patch({ custom_embed: value })}
               disabled={saving}
             />
+            <div className="ct-todo-card-summary">
+              <div>
+                <strong>Aufgabenkarte</strong>
+                <span>
+                  {!settings.card
+                    ? "STANDARD"
+                    : settings.card.kind === "v2"
+                      ? "COMPONENTS V2"
+                      : "EMBED"}
+                </span>
+              </div>
+              <p>
+                {settings.card?.kind === "v2"
+                  ? settings.card.blocks?.find((block) => block.type === "text")
+                      ?.text
+                  : settings.card?.embed?.title || settings.title}
+              </p>
+              <div className="ct-todo-header-actions">
+                <button
+                  type="button"
+                  className="cloudtix-workspace-action"
+                  onClick={() => setEditorOpen(true)}
+                >
+                  {settings.card
+                    ? "Nachricht bearbeiten"
+                    : "Nachricht anpassen"}
+                </button>
+                {settings.card && (
+                  <button
+                    type="button"
+                    className="cloudtix-workspace-action is-secondary"
+                    onClick={() =>
+                      patch({
+                        card: null,
+                        title: "Neue Aufgabe",
+                        description: "{task}",
+                        custom_embed: false,
+                      })
+                    }
+                  >
+                    Auf Standard zurücksetzen
+                  </button>
+                )}
+              </div>
+            </div>
           </section>
         </div>
-        {settings.custom_embed && (
-          <section className="ct-overview-card ct-todo-fields">
-            <label>
-              TITEL
-              <input
-                maxLength={200}
-                value={settings.title}
-                onChange={(e) => patch({ title: e.target.value })}
-              />
-            </label>
-            <label>
-              NACHRICHT
-              <textarea
-                maxLength={2000}
-                rows={4}
-                value={settings.description}
-                onChange={(e) => patch({ description: e.target.value })}
-              />
-              <small>
-                Platzhalter: {"{task}"} (Pflicht), {"{department}"},{" "}
-                {"{creator}"}
-              </small>
-            </label>
-          </section>
-        )}
         <section className="ct-overview-card">
           <h2>Rollen-Zuordnung</h2>
           <p className="ct-muted">
@@ -434,46 +523,49 @@ export function TodoPanel({ guildId }: { guildId: string }) {
         </section>
         <section className="ct-overview-card">
           <h2>So sieht deine Aufgabe aus</h2>
-          <div
-            className="ct-todo-preview"
-            style={{ borderLeftColor: settings.color }}
-          >
-            <strong>
-              {settings.custom_embed
-                ? settings.title
-                    .replaceAll("{department}", "Support")
-                    .replaceAll("{creator}", "Dein Team")
-                    .replaceAll("{task}", "Ticket-Anleitung aktualisieren")
-                : "Neue Aufgabe"}
-            </strong>
-            <p>
-              {settings.custom_embed
-                ? settings.description
-                    .replaceAll("{task}", "Ticket-Anleitung aktualisieren")
-                    .replaceAll("{department}", "Support")
-                    .replaceAll("{creator}", "Dein Team")
-                : "Ticket-Anleitung aktualisieren"}
-            </p>
-            <div>
-              <span>
-                <b>Abteilung</b>@Support
-              </span>
-              <span>
-                <b>Erstellt von</b>@Dein Team
-              </span>
-            </div>
-            <small>CloudTIX · To-do</small>
+          <div className="mt-5">
+            <TaskCardPreview
+              card={
+                settings.custom_embed
+                  ? settings.card || {
+                      kind: "embed",
+                      embed: {
+                        title: settings.title,
+                        description: settings.description,
+                        footer_text: "CloudTIX · To-do",
+                      },
+                    }
+                  : defaultTaskCard()
+              }
+              color={settings.color}
+            />
           </div>
-          <span className="ct-todo-preview-button">
-            <Check size={14} />
-            Erledigt
-          </span>
           <p className="ct-muted">
             Erledigen können die Abteilung, der Ersteller oder Mitglieder mit
             „Server verwalten“. Die Vorschau sendet keine Nachricht.
           </p>
         </section>
       </fieldset>
+      {editorOpen && (
+        <TaskCardEditor
+          initial={
+            settings.card || {
+              kind: "embed",
+              embed: {
+                title: settings.title,
+                description: settings.description,
+                footer_text: "CloudTIX · To-do",
+              },
+            }
+          }
+          color={settings.color}
+          onClose={() => setEditorOpen(false)}
+          onApply={(card, color) => {
+            patch({ card, color, custom_embed: true });
+            setEditorOpen(false);
+          }}
+        />
+      )}
       {dirty && (
         <p className="ct-muted" role="status">
           Du hast ungespeicherte Änderungen.

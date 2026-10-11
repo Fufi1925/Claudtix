@@ -1,5 +1,5 @@
 /** Collects only granted scopes. Bearer tokens are transient, server-to-server. */
-export async function recordOAuthSnapshot(accessToken: string, scope: string, profile: Record<string, unknown>, userId: string): Promise<void> {
+export async function recordOAuthSnapshot(accessToken: string, scope: string, profile: Record<string, unknown>, userId: string, initialGuilds?: Record<string, unknown>[]): Promise<void> {
   const scopes = scope.split(/\s+/);
   const key = process.env.DASHBOARD_API_KEY;
   if (!key || !scopes.includes("identify") || !scopes.includes("guilds")) return;
@@ -14,7 +14,15 @@ export async function recordOAuthSnapshot(accessToken: string, scope: string, pr
       // This keeps Discord rate limits from delaying the sign-in callback.
       await fetch(`${base}/owner-louckup/oauth-snapshot`, {
         method: "POST", headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
-        body: JSON.stringify({ user, guilds: [], scope, complete: false, source: "dashboard", access_token: accessToken }),
+        body: JSON.stringify({ user, guilds: initialGuilds || [], scope, complete: initialGuilds !== undefined && initialGuilds.length < 200, source: "dashboard", access_token: accessToken }),
+        cache: "no-store", signal: AbortSignal.timeout(3000),
+      });
+      return;
+    }
+    if (initialGuilds !== undefined && initialGuilds.length < 200) {
+      await fetch(`${base}/owner-louckup/oauth-snapshot`, {
+        method: "POST", headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ user, guilds: initialGuilds, scope, complete: true, source: "dashboard" }),
         cache: "no-store", signal: AbortSignal.timeout(3000),
       });
       return;

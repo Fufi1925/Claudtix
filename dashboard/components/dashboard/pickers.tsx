@@ -68,6 +68,8 @@ function SinglePicker({
   placeholder,
   disabled,
   allowClear = true,
+  searchable = false,
+  options,
   channelTypes,
   excludeIds = [],
   excludeManaged = false,
@@ -79,6 +81,8 @@ function SinglePicker({
   placeholder?: string;
   disabled?: boolean;
   allowClear?: boolean;
+  searchable?: boolean;
+  options?: any[];
   channelTypes?: string[];
   /** Hide entries that are already selected elsewhere. */
   excludeIds?: string[];
@@ -90,14 +94,16 @@ function SinglePicker({
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const box = useRef<HTMLDivElement>(null);
+  useEffect(() => { if (disabled) setOpen(false); }, [disabled]);
 
   useEffect(() => {
+    if (options) { setItems(options); setLoading(false); return; }
     if (!guildId) return;
     setLoading(true);
     load(kind, guildId)
       .then(setItems)
       .finally(() => setLoading(false));
-  }, [kind, guildId]);
+  }, [kind, guildId, options]);
 
   const usable = useMemo(() => {
     let list = items;
@@ -112,8 +118,8 @@ function SinglePicker({
     }
     const excluded = new Set(excludeIds.map(String));
     list = list.filter((item) => !excluded.has(String(item.id)));
-    const q = query.trim().toLowerCase();
-    return q ? list.filter((i) => String(i.name).toLowerCase().includes(q)) : list;
+    const q = query.trim().replace(/^#/, "").toLowerCase();
+    return q ? list.filter((i) => (String(i.name).toLowerCase().includes(q) || String(i.id).includes(q))) : list;
   }, [items, query, kind, channelTypes, excludeIds, excludeManaged]);
 
   const current = items.find((i) => String(i.id) === String(value ?? ""));
@@ -192,7 +198,7 @@ function SinglePicker({
         onClose={() => setOpen(false)}
         className="rounded-xl border border-slate-800 cloudtix-workspace-field bg-[#0e0e12] shadow-2xl"
       >
-          {items.length > 8 && (
+          {(searchable || items.length > 8) && (
             <div className="relative border-b border-slate-800 shrink-0">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-500" />
               <input
@@ -220,7 +226,9 @@ function SinglePicker({
                   <button
                     key={item.id}
                     type="button"
+                    disabled={disabled}
                     onClick={() => {
+                      if (disabled) return;
                       onChange(String(item.id));
                       setOpen(false);
                       setQuery("");

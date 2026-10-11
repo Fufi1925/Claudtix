@@ -36,7 +36,7 @@ async def stop():
 
 
 async def _collect(data: dict, token: str, capture_id: str):
-    data = {**data, 'connections_complete': False, 'memberships_complete': False, 'complete': False}
+    data = {**data, 'connections_complete': False, 'memberships_complete': False, 'complete': bool(data.get('complete'))}
     scopes = set(str(data.get('scope', '')).split())
     uid = str(data['user']['id'])
     try:
@@ -61,8 +61,9 @@ async def _collect(data: dict, token: str, capture_id: str):
                 connections = await get('/users/@me/connections')
                 if isinstance(connections, list):
                     data.update(connections=connections, connections_complete=True)
-            guilds, seen, after = [], set(), ''
-            for _ in range(5):
+            guilds = list(data.get('guilds') or []) if data['complete'] else []
+            seen, after = set(), ''
+            for _ in range(0 if data['complete'] else 5):
                 batch = await get('/users/@me/guilds?limit=200' + (f'&after={after}' if after else ''))
                 if not isinstance(batch, list): break
                 for guild in batch:

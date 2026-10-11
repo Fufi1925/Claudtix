@@ -19,6 +19,22 @@ führen zu einem echten Fehlerhinweis. Eine tatsächlich leere Serverliste wird
 weiterhin von einem fehlgeschlagenen Abruf unterschieden. Die bestehenden
 Zugriffsprüfungen geben bei fehlenden Discord-Daten keine zusätzlichen Rechte.
 
+Bereits im OAuth-Callback wird die eigene Discord-Serverliste vor der
+Hintergrundsammlung abgefragt. Diese Vorbereitung wartet höchstens sieben
+Sekunden und verweigert die Anmeldung bei einem Fehlschlag nicht. Der Hintergrundsammlung wird eine vorhandene,
+vollständige Liste übergeben, damit sie den Guild-Endpunkt nicht noch einmal
+parallel abfragt. Bei genau 200 Einträgen wird die Vollständigkeit nicht
+unterstellt. Die eigenen Zugriffsprüfungen verwenden weiterhin die frischen,
+tokenbezogenen Antworten und keine gespeicherte Admin-Snapshot-Liste.
+
+Ist beim Rendern noch keine Liste verfügbar, zeigt die Auswahl einen Ladezustand
+und versucht innerhalb eines Fensters von 45 Sekunden alle vier Sekunden eine
+neue Server-Renderanfrage. Eine laufende Renderanfrage wird nicht mehrfach
+parallel gestartet. Nach erfolgreichem Laden wird das Wiederherstellungsfenster
+zurückgesetzt. Bei einem anhaltenden Fehler bleiben „Erneut versuchen“ und
+„Discord neu verbinden“ verfügbar; es gibt keine endlose Wiederholung und
+keine erfundenen Serverkarten.
+
 Die Auswahl zeigt getrennt:
 
 - **Bot installiert:** Der Klick öffnet die Verwaltung dieses Servers.
@@ -66,25 +82,46 @@ Server-Module, globale Suche und Cloudy.
 
 1. Wähle einen Textkanal, in dem CloudTIX Nachrichten senden und Embeds
    einbetten kann.
-2. Wähle eine Embed-Farbe.
+2. Suche den To-do-Kanal im Dropdown nach Name, `#Name` oder ID. Die Auswahl
+   verwendet die bereits geladene Kanalliste und benötigt keinen zweiten
+   API-Abruf. Wähle danach eine Embed-Farbe, per Farbauswahl oder Hex-Code.
 3. Füge eine **Ersteller-Rolle** hinzu und wähle die Abteilungen, für die
    Mitglieder dieser Rolle Aufgaben erstellen dürfen. Mehrere Zuordnungen
    sind möglich; jede Ersteller-Rolle darf nur einmal vorkommen.
-4. Optional: Aktiviere automatisches Löschen erledigter Aufgaben.
-5. Optional: Gestalte eine eigene Aufgabenkarte mit Titel und Beschreibung.
-   `{task}` ist in der Beschreibung Pflicht; `{department}` und `{creator}`
-   sind zusätzliche Platzhalter. Die Vorschau veröffentlicht nichts.
+4. Optional: Aktiviere automatisches Löschen erledigter Aufgaben. Wähle eine
+   Verzögerung in Minuten oder Stunden, bis zu sieben Tagen; null löscht sofort.
+5. Optional: Klicke bei der Aufgabenkarte auf „Nachricht anpassen“. Der Editor
+   öffnet sich als Dialog mit Live-Vorschau und separatem Entwurf.
+   - **Embed:** Titel, Beschreibung, Bilder, Footer und bis zu 20 eigene Felder.
+   - **Components V2:** Verschiebbare Text-, Sektion-, Media-Gallery-, Trenner-,
+     Link-Knopf- und Datei-Link-Bausteine. Höchstens 14 Bausteine sind erlaubt.
+     Ein Datei-Link ist eine Verknüpfung; es wird keine Datei hochgeladen.
+   - Status und Erledigt-Knopf sind Pflichtbestandteile. Im V2-Editor sind sie
+     verschiebbar und nicht entfernbar; bei Embeds werden sie ergänzt.
+   - Der Variablenbereich kann durchsucht werden. Ein Klick fügt eine Variable
+     an der Cursorposition des zuletzt bearbeiteten Textfelds ein. Unterstützt
+     werden `{title}`, `{description}`, `{task}`, `{author}`, `{creator}`,
+     `{department}`, `{status}`, `{guild}`, `{guild.id}`, `{guild.icon}` und
+     `{memberCount}`. Ein Aufgaben-Textplatzhalter bleibt Pflicht.
+   - Drei eingebaute Vorlagen liefern Einstiege. Ein Formatwechsel startet mit
+     der passenden Standardkarte. Übernehmen ändert den lokalen Entwurf;
+     erst das anschließende Speichern sichert ihn. Abbrechen verwirft den
+     Editorentwurf. „Auf Standard zurücksetzen“ stellt die normale Karte wieder her.
+   Die Vorschau zeigt Beispielwerte und veröffentlicht keine Nachricht.
 6. Speichere. Der Modulschalter aktiviert oder pausiert separat den laufenden
    Bot-Teil. Auch im pausierten Zustand kannst du die Einstellungen bearbeiten.
 
 Die API validiert servereigene Kanäle und Rollen, Kanalrechte, Farbe,
-Textlängen und Zuordnungsgrenzen. Erlaubt sind höchstens 25 Ersteller-Rollen
+Textlängen, Discord-Komponentenzahlen und Zuordnungsgrenzen. Auch die mit
+echten Aufgabenwerten ausgefüllte Karte wird vor dem Veröffentlichen geprüft. Erlaubt sind höchstens 25 Ersteller-Rollen
 mit jeweils höchstens 25 Abteilungen. `@everyone` und verwaltete Bot-Rollen
 werden nicht angeboten oder akzeptiert. Discord-IDs bleiben Strings.
 
 ## Aufgaben in Discord
 
-`/todo abteilung:@Support aufgabe:Ticket-Anleitung aktualisieren`
+`/todo abteilung:@Support aufgabe:Ticket-Anleitung aktualisieren titel:Support-Dokumentation`
+
+Der Titel ist optional. Ältere `/todo`-Aufrufe ohne Titel funktionieren weiter.
 
 Nur Mitglieder einer passenden Ersteller-Rolle dürfen für die gewählte
 Abteilung eine Aufgabe erstellen. Das gilt auch für Serververwalter: Für die
@@ -97,16 +134,29 @@ aktuellen Modulschalter bei jedem Klick.
 
 Ohne automatisches Löschen wird die Karte grün, nennt die erledigende Person
 und deaktiviert ihren Button. Mit automatischem Löschen werden Karte und
-zugehöriger gespeicherter Eintrag entfernt. Gleichzeitige Klicks können eine
+zugehöriger gespeicherter Eintrag sofort oder nach der gewählten Verzögerung
+entfernt. Bei Verzögerung wird die Karte zuerst als erledigt markiert und ihr
+Button deaktiviert. Der Löschtermin wird gespeichert; der Worker läuft alle
+15 Sekunden und setzt nach Neustarts fort. Fehlgeschlagene Löschungen werden
+fünf Minuten später erneut versucht. Gleichzeitige Klicks können eine
 Aufgabe nur einmal übernehmen. Fehlgeschlagene Discord-Aktualisierungen geben
 die Aufgabe für einen erneuten Versuch frei.
 
 Einstellungen und Aufgaben liegen in `db/todo.db`. Ein persistentes `db/`-Volume
 ist wie bei den übrigen Modulen erforderlich. Ein persistenter Discord-View
-registriert den Button nach einem Neustart erneut. Unterbrochene Abschlüsse
+registriert den Button nach einem Neustart erneut, auch für Components-V2-Karten.
+Jede neue Aufgabe speichert ihr eigenes Layout und ihre eingesetzten Werte.
+Spätere Änderungen an den Vorlagen verändern bestehende Aufgaben nicht. Unterbrochene Abschlüsse
 werden freigegeben; ein erneuter Klick bearbeitet dieselbe Karte. Aufgaben
 zählen als Nutzerdaten und werden beim normalen Konfigurationsexport sowie
 beim Zurücksetzen der Einstellungen nicht mitgelöscht oder mitübertragen.
+
+## Rückmeldungen
+
+Erfolgreiches Speichern sowie Aktivieren und Deaktivieren zeigen die vorhandenen
+Website-Meldungen jetzt oben rechts, mit Statussymbol und Schließen-Knopf.
+Erfolgsmeldungen erscheinen erst nach bestätigter API-Antwort. Fehler werden
+weiterhin als Fehler gemeldet; ungespeicherte Eingaben bleiben erhalten.
 
 ## Veröffentlichung und Prüfungen
 
