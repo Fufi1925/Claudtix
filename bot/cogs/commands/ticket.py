@@ -786,16 +786,8 @@ class TicketCog(commands.Cog, name="Ticket System"):
             if item is not None and getattr(item.callback,'_university_ticket_action',False):
                 return
         if cid.startswith('ticket_rating_') and not inter.response.is_done():
-            from cogs.commands.ticket_workflow import RatingModal
-            suffix = cid.removeprefix('ticket_rating_')
-            if suffix.isdigit():
-                request = self.db.fetchone('SELECT snapshot FROM ticket_feedback_requests WHERE channel_id=?', (int(suffix),))
-                ticket = json.loads(request['snapshot']) if request else self.db.fetchone('SELECT * FROM open_tickets WHERE channel_id=?', (int(suffix),))
-                if ticket and ticket['creator_id'] == inter.user.id and ticket['closed_at']:
-                    if self.db.fetchone('SELECT 1 FROM ticket_ratings WHERE channel_id=?', (int(suffix),)):
-                        return await inter.response.send_message(view=Panel(f'{WARNING} Already rated', 'You have already submitted feedback for this ticket.', tone='warning'), ephemeral=True)
-                    return await inter.response.send_modal(RatingModal(self, ticket))
-            return await inter.response.send_message(view=Panel(f'{ERROR_EMOJI} Rating unavailable', 'Only the original ticket creator can rate a closed ticket.'), ephemeral=True)
+            from cogs.commands.ticket_feedback import handle_rating_interaction
+            return await handle_rating_interaction(self, inter, cid)
 
         # Die Knoepfe IM Ticket, nach einem Neustart.
         #
@@ -1403,8 +1395,8 @@ class TicketActionsView(discord.ui.View):
             self.cog.db.execute('INSERT OR REPLACE INTO ticket_feedback_requests VALUES(?,?,?,?)',(self.ch_id,i.guild.id,t['creator_id'],json.dumps(snapshot)))
             try:
                 recipient = creator or await self.cog.bot.fetch_user(t['creator_id'])
-                await recipient.send(view=Panel(f'{SUCCESS_EMOJI} How was your support?', 'Your ticket has been closed. Share your feedback with the support team.',
-                    buttons=[discord.ui.Button(label='Rate support',custom_id=f'ticket_rating_{self.ch_id}',emoji=MESSAGE)]))
+                from cogs.commands.ticket_feedback import send_feedback_request
+                await send_feedback_request(self.cog, recipient, snapshot)
             except discord.HTTPException:
                 pass
         await i.followup.send("Ticket successfully closed and archived.", ephemeral=True)

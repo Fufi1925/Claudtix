@@ -10,8 +10,9 @@ from types import SimpleNamespace
 import discord
 from utils.component_emojis import category_text
 from utils import ticket_settings, ticket_notify, guild_modules
-from utils.emoji import TICK, CROSS, MESSAGE, WARNING, STAR
-from utils.panels import Panel
+from utils.emoji import TICK, CROSS, MESSAGE, WARNING
+from utils.panels import Panel, container
+from utils.dm_i18n import translate
 
 
 async def remove_lock_controls(message):
@@ -116,15 +117,14 @@ def form_answers(inputs):
     return answers
 
 
-async def send_answers(channel,title,answers, *, quoted=True):
-    """One V2 card per form, with each upload immediately below its question."""
-    if not answers:return
+async def build_answers(title,answers, *, quoted=True, compact=False, content_budget=4000, language='en'):
+    """Build a reusable form card; its caller owns the returned file handles."""
     entries=[];files=[]
     try:
         for index,answer in enumerate(answers):
             attachments=answer.get('attachments') or []
             value=str(answer.get('value') if answer.get('value') is not None else '')
-            if not value.strip() and not attachments:value='Not provided'
+            if not value.strip() and not attachments:value=translate('Not provided',language)
             entry={'heading':f"**{discord.utils.escape_markdown(str(answer['label']))}**",'value':value,'media':[]}
             images=[]
             for number,attachment in enumerate(attachments):
@@ -134,7 +134,7 @@ async def send_answers(channel,title,answers, *, quoted=True):
                 file=None
                 # Leave one upload available for full answers exceeding the
                 # 4000-character V2 limit. Extra images still render via CDN.
-                if len(files)<9:
+                if len(files)<9 and hasattr(attachment,'to_file'):
                     try:
                         async with asyncio.timeout(15):file=await attachment.to_file()
                     except (discord.HTTPException,TimeoutError):pass
@@ -151,29 +151,44 @@ async def send_answers(channel,title,answers, *, quoted=True):
             if images:entry['media'].insert(0,discord.ui.MediaGallery(*images))
             entries.append(entry)
 
-        view=Panel(f'{MESSAGE} {title}')
+        if compact:
+            view=discord.ui.LayoutView(timeout=None)
+            view.add_item(container(discord.ui.TextDisplay(title)))
+        else:
+            view=Panel(f'{MESSAGE} {title}')
         box=view.children[0]
         def body(entry):
             value=entry['value']
             if quoted and value:value='\n'.join('> '+line for line in value.splitlines())
             return entry['heading']+('\n'+value if value else '')
         bodies=[body(entry) for entry in entries]
-        overflow=view.content_length()+sum(map(len,bodies))>4000
+        overflow=view.content_length()+sum(map(len,bodies))>content_budget
         if overflow:
             full='\n\n'.join(body(entry)+'\n'+'\n'.join(str(a.url) for a in (answers[i].get('attachments') or [])) for i,entry in enumerate(entries))
             files.append(discord.File(io.BytesIO(full.encode('utf-8')),filename='full-form-answers.txt'))
-            note='Full answers are attached below.'
-            budget=4000-view.content_length()-len(note)
+            note=translate('Full answers are attached below.',language)
+            budget=content_budget-view.content_length()-len(note)
             available=max(0,(budget-sum(len(entry['heading'])+1 for entry in entries))//len(entries))
             bodies=[entry['heading']+'\n'+(text[len(entry['heading'])+1:][:max(0,available-3)]+'…' if len(text)>len(entry['heading'])+1+available else text[len(entry['heading'])+1:]) for entry,text in zip(entries,bodies)]
-        for entry,text in zip(entries,bodies):
-            box.add_item(discord.ui.Separator())
+        for index,(entry,text) in enumerate(zip(entries,bodies)):
+            if not compact or index:box.add_item(discord.ui.Separator())
             display=discord.ui.TextDisplay(text);display._university_dm_custom_copy=True
             box.add_item(display)
             for media in entry['media']:box.add_item(media)
         if overflow:
             box.add_item(discord.ui.TextDisplay(note))
             box.add_item(discord.ui.File('attachment://full-form-answers.txt'))
+        return view,files
+    except BaseException:
+        for file in files:file.close()
+        raise
+
+
+async def send_answers(channel,title,answers, *, quoted=True):
+    """One V2 card per form, with each upload immediately below its question."""
+    if not answers:return
+    view,files=await build_answers(title,answers,quoted=quoted)
+    try:
         await channel.send(view=view,**({'files':files} if files else {}),allowed_mentions=discord.AllowedMentions.none())
     finally:
         for file in files:file.close()
@@ -196,46 +211,8 @@ class ActionFormModal(discord.ui.Modal):
             await interaction.response.send_message(view=Panel(f'{CROSS} Could not submit', 'Please try again or contact the support team.'),ephemeral=True)
 
 
-class RatingModal(discord.ui.Modal):
-    def __init__(self,cog,ticket):
-        super().__init__(title='Rate your support',timeout=900)
-        self.cog,self.ticket=cog,ticket
-        self.settings=ticket.get('_settings') if isinstance(ticket,dict) else None
-        self.settings=self.settings or cog.preferences(ticket['guild_id'],ticket['category_db_id'])
-        self.score=discord.ui.Select(options=[discord.SelectOption(label=f'{x} / 5',value=str(x),emoji=STAR) for x in range(1,6)])
-        self.add_item(discord.ui.Label(text='Your rating',component=self.score))
-        self.inputs=add_fields(self,self.settings['rating_questions'][:4])
-
-    async def on_submit(self,interaction):
-        if not guild_modules.is_enabled(self.ticket['guild_id'],'tickets'):
-            return await interaction.response.send_message(view=Panel(f'{CROSS} Ticket system disabled','Please contact the server administrators.'),ephemeral=True)
-        if interaction.user.id!=self.ticket['creator_id']:
-            return await interaction.response.send_message(view=Panel(f'{CROSS} Rating unavailable','Only the ticket creator can submit feedback.'),ephemeral=True)
-        if not self.settings['rating_enabled']:
-            return await interaction.response.send_message(view=Panel('Ratings disabled','Please contact the support team directly.'),ephemeral=True)
-        try: answers=form_answers(self.inputs)
-        except ValueError as exc:
-            return await interaction.response.send_message(view=Panel('Check your answers',str(exc)),ephemeral=True)
-        await interaction.response.defer(ephemeral=True)
-        score=int(self.score.values[0])
-        cursor=self.cog.db.execute('INSERT OR IGNORE INTO ticket_ratings VALUES(?,?,?,?,?,?)',(self.ticket['channel_id'],self.ticket['guild_id'],interaction.user.id,score,'\n'.join(f"{x['label']}: {x.get('value','')}" for x in answers),time.time()))
-        if not cursor.rowcount:
-            return await interaction.followup.send(view=Panel(f'{WARNING} Already rated','You have already submitted feedback for this ticket.',tone='warning'),ephemeral=True)
-        guild=self.cog.bot.get_guild(self.ticket['guild_id'])
-        cat=self.cog.db.fetchone('SELECT name,panel_id FROM ticket_categories WHERE category_id=?',(self.ticket['category_db_id'],))
-        created=datetime.fromisoformat(self.ticket['created_at']);closed=datetime.fromisoformat(self.ticket['closed_at'])
-        fields={'creator':f"<@{self.ticket['creator_id']}>",'supporter':f"<@{self.ticket['closed_by_id']}>",'case':f"T-{self.ticket['guild_id']}-{self.ticket['ticket_number']:04d}",
-            'category':cat['name'] if cat else (self.ticket.get('_category_name','Unknown') if isinstance(self.ticket,dict) else 'Unknown'),'panel':str(cat['panel_id']) if cat else 'Unknown','duration':str(closed-created)}
-        for key,public in [('rating_channel_id',False),('rating_public_channel_id',True)]:
-            channel=guild.get_channel(int(self.settings[key])) if guild and self.settings[key] else None
-            if not channel: continue
-            visible=self.settings['rating_values'] if public else list(fields)
-            body=f"**Rating**\n> {STAR * score} **{score} / 5**\n\n**Ticket details**\n"+'\n'.join(f"> **{name.title()}:** {discord.utils.escape_markdown(fields[name])}" for name in visible)
-            try:
-                await channel.send(view=Panel(f'{STAR} Support feedback',body,tone='success'),allowed_mentions=discord.AllowedMentions.none())
-                await send_answers(channel,'Feedback form',[x for x in answers if not public or x['public']],quoted=True)
-            except discord.HTTPException: pass
-        await interaction.followup.send(view=Panel(f'{TICK} Feedback submitted','Your feedback has been successfully submitted.',tone='success'),ephemeral=True,allowed_mentions=discord.AllowedMentions.none())
+# Keep the old import path available for callers and pre-existing feedback DMs.
+from cogs.commands.ticket_feedback import RatingModal
 
 
 async def claim(cog,channel,category_id,user):

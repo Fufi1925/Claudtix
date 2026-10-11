@@ -174,7 +174,7 @@ def localize(view, language):
         if heading is not None and not getattr(heading, '_university_dm_custom_copy', False) and not re.search(r'<a?:\w+:\d+>', heading.content):
             heading.content = re.sub(r'^(#{1,3}\s+)?', lambda m: (m[1] or '') + MESSAGE + ' ', heading.content, count=1)
             heading._dm_rendered_content = heading.content
-    if not re.search(r'<a?:\w+:\d+>', str(view.to_components())):
+    if not getattr(view, '_university_dm_branded', False) and not re.search(r'<a?:\w+:\d+>', str(view.to_components())):
         view.add_item(container(discord.ui.TextDisplay(f'-# {MESSAGE} CloudTIX')))
     return normalize_controls(view)
 

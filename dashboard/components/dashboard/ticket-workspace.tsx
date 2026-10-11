@@ -1521,7 +1521,7 @@ export function TicketPanels({ guildId }: { guildId: string }) {
               {!category && tab === "rating" && (
                 <Section
                   title="Ticket-Bewertungen"
-                  hint="Nach dem Schließen kann der Ersteller eine Bewertung abgeben."
+                  hint="Nach dem Schließen erhält der Ersteller eine DM mit 1–5 Sternen. Eingestellte Bewertungsfragen erscheinen nach der Sterneauswahl; anschließend zeigt dieselbe DM die Bewertung und Antworten."
                 >
                   <InlineToggle
                     label="Bewertungen aktivieren"

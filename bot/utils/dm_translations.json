@@ -1,5 +1,45 @@
 [
   {
+    "en": "How did you like the ticket support?",
+    "de": "Wie hat dir der Ticket-Support gefallen?"
+  },
+  {
+    "en": "Hey, your ticket has just been closed!\nWe would love to hear your feedback!\nUse the buttons below to submit your rating.",
+    "de": "Hey, dein Ticket wurde gerade geschlossen!\nWir würden uns sehr über ein Feedback freuen!\nNutze dafür die unteren Buttons, um deine Bewertung abzugeben."
+  },
+  {
+    "en": "Thank you for your rating!",
+    "de": "Vielen Dank für deine Bewertung!"
+  },
+  {
+    "en": "We hope the support helped you and look forward to seeing you again in another ticket.",
+    "de": "Wir hoffen, dir hat der Support geholfen und wir hören uns das nächste Mal wieder in einem Ticket."
+  },
+  {
+    "en": "Feedback form",
+    "de": "Bewertungsformular"
+  },
+  {
+    "en": "Feedback form · {0} / 5",
+    "de": "Bewertungsformular · {0} / 5"
+  },
+  {
+    "en": "Not provided",
+    "de": "Nicht angegeben"
+  },
+  {
+    "en": "Review",
+    "de": "Bewertung"
+  },
+  {
+    "en": "Could not update feedback",
+    "de": "Bewertung konnte nicht angezeigt werden"
+  },
+  {
+    "en": "Your rating has been saved. Please click a star again to update the original message.",
+    "de": "Deine Bewertung wurde gespeichert. Klicke bitte erneut auf einen Stern, um die ursprüngliche Nachricht zu aktualisieren."
+  },
+  {
     "en": "Please select at least one option for every required checkbox field.",
     "de": "Bitte wähle bei jedem erforderlichen Checkbox-Feld mindestens eine Option aus."
   },
