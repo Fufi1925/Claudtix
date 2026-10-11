@@ -200,6 +200,8 @@ async def assign_role(user_id: str, data: dict):
         note=str(data.get("note", "")),
     )
 
+    from utils import feature_gates
+    await feature_gates.refresh_premium_guilds()
     await feature_audit.log_action(
         "dashboard_role_assigned",
         actor=actor,
@@ -240,6 +242,8 @@ async def revoke_role(user_id: str, role_key: str, actor: str = ""):
     if not removed:
         raise HTTPException(status_code=404, detail="This user does not hold that role.")
 
+    from utils import feature_gates
+    await feature_gates.refresh_premium_guilds()
     await feature_audit.log_action(
         "dashboard_role_revoked", actor=actor, detail=f"{role_key} removed from {user_id}"
     )
@@ -262,6 +266,8 @@ async def revoke_all_roles(user_id: str, actor: str = ""):
             )
 
     count = await roles.revoke_all(user_id)
+    from utils import feature_gates
+    await feature_gates.refresh_premium_guilds()
     await feature_audit.log_action(
         "dashboard_roles_cleared", actor=actor, detail=f"{count} roles removed from {user_id}"
     )

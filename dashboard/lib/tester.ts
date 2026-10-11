@@ -32,6 +32,7 @@ export type TesterStatus = {
   tester: boolean;
   owner: boolean;
   premium_bypass: boolean;
+  can_delete: boolean;
   role_label?: string;
 };
 export type FeedbackEntry = {

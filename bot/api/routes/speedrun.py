@@ -281,8 +281,8 @@ async def templates(user_id: str = "", actor: str = ""):
         )
 
     effective_user = actor or user_id
-    premium = bool(premium_store.status(effective_user).get("active"))
-    beta_bypass = dashboard_roles.has_owner_privilege(effective_user, "beta_bypass")
+    premium = bool(premium_store.status(effective_user).get("premium"))
+    beta_bypass = dashboard_roles.is_tester(effective_user) or dashboard_roles.has_owner_privilege(effective_user, "beta_bypass")
     items = []
     for entry in body.get("templates", []):
         key = str(entry.get("key") or "")
@@ -463,6 +463,7 @@ async def start(
 
     if (
         template_key not in BETA_TEMPLATES
+        and not dashboard_roles.is_tester(user_id)
         and not dashboard_roles.has_owner_privilege(user_id, "beta_bypass")
     ):
         raise HTTPException(

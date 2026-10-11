@@ -152,7 +152,8 @@ async def getConfig(guildID):
     _prefix_cache[guild_key] = row[0]
     return {"prefix": row[0]}
 
-  defaultConfig = {"prefix": DEFAULT_PREFIX}
+  from utils import bot_settings
+  defaultConfig = {"prefix": bot_settings.get("default_prefix", DEFAULT_PREFIX)}
   await updateConfig(guild_key, defaultConfig)
   return defaultConfig
 

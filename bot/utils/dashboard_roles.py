@@ -515,19 +515,11 @@ ROLES: tuple[Role, ...] = (
 
     # ── Beta-Test (1) ─────────────────────────────────────────────────────
     Role("tester", "Tester", CAT_BETA,
-         "Testet neue Funktionen vor dem Rollout. Sieht im Admin-Panel "
-         "nur den Tester-Reiter und hat dort alle Premium-Funktionen frei.",
-         # Bewusst kurz: dashboard.access, damit die Anmeldung
-         # ueberhaupt geht, und tester.access fuer den einen Reiter.
-         # Ein Tester soll Funktionen ausprobieren, nicht den Server
-         # verwalten -- jede weitere Berechtigung waere eine, die
-         # niemand angefordert hat.
-         #
-         # ``base=_LOGIN_BASE`` haelt ihn ausdruecklich aus der
-         # Grundausstattung heraus. Sonst bekaeme er ueber ``_VIEW_BASE``
-         # ``metrics.view`` -- und der Reiter-Filter im Admin-Panel
-         # erkennt einen Tester genau daran, dass er ausser
-         # ``tester.access`` nichts hat.
+         "Sieht im globalen Admin-Panel nur den Tester-Reiter. Erhält Premium "
+         "und Early Access und kann auf berechtigten Servern alle freigeschalteten "
+         "Funktionen konfigurieren.",
+         # Die Rolle vergibt keine fremden Serverrechte. Discord-Verwaltungsrechte
+         # und explizite Serverfreigaben gelten unabhängig von dieser Rolle.
          _perms("tester.access", base=_LOGIN_BASE),
          rank=10, color="#8b5cf6"),
     Role("compliance_officer", "Compliance Officer", CAT_ANALYTICS,

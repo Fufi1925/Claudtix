@@ -57,6 +57,27 @@ MAX_BODY = 4000
 MAX_COMMENT = 2000
 
 
+def delete_bug(entry_id: int, *, actor: str) -> dict[str, Any]:
+    """Delete one bug and its dependent records atomically; keep other reports."""
+    ensure()
+    now = int(time.time())
+    with _connect() as conn:
+        conn.execute("BEGIN IMMEDIATE")
+        entry = conn.execute("SELECT kind FROM tester_feedback WHERE id=?", (entry_id,)).fetchone()
+        if not entry:
+            return {"ok": False, "status": 404, "reason": "Die Meldung gibt es nicht."}
+        if entry["kind"] != "bug":
+            return {"ok": False, "status": 400, "reason": "Diese Löschfunktion ist nur für Bugs vorgesehen."}
+        duplicates = conn.execute("SELECT id FROM tester_feedback WHERE duplicate_of=?", (entry_id,)).fetchall()
+        for duplicate in duplicates:
+            conn.execute("UPDATE tester_feedback SET duplicate_of=NULL, state=CASE WHEN state='duplicate' THEN 'open' ELSE state END, updated_at=? WHERE id=?", (now, duplicate["id"]))
+            conn.execute("INSERT INTO tester_feedback_log(entry_id,author,kind,text,at) VALUES(?,?,?,?,?)", (duplicate["id"], actor, "note", f"Original-Bug #{entry_id} wurde vom Owner gelöscht. Duplikat-Verknüpfung aufgehoben.", now))
+        conn.execute("DELETE FROM tester_feedback_votes WHERE entry_id=?", (entry_id,))
+        conn.execute("DELETE FROM tester_feedback_log WHERE entry_id=?", (entry_id,))
+        conn.execute("DELETE FROM tester_feedback WHERE id=?", (entry_id,))
+    return {"ok": True, "deleted": entry_id}
+
+
 def _connect() -> sqlite3.Connection:
     os.makedirs(os.path.dirname(DB_PATH) or ".", exist_ok=True)
     conn = sqlite3.connect(DB_PATH)

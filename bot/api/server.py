@@ -70,6 +70,8 @@ async def lifespan(app: FastAPI):
 
     try:
         await dashboard_roles.load()
+        # Tester server slots depend on the loaded role assignments.
+        await feature_gates.refresh_premium_guilds()
     except Exception as exc:
         logger.warning(f"Dashboard role preload failed: {exc}")
 

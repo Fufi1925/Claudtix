@@ -265,6 +265,8 @@ async def server_premium_state(guild_id: int, actor: str = "", bot: "universityb
     if guild is None:
         raise HTTPException(status_code=404, detail="Der Bot ist nicht auf diesem Server.")
     state = premium_membership.guild_status(guild_id)
+    from utils import dashboard_roles
+    state["tester_access"] = dashboard_roles.is_tester(actor)
     state["guild_name"] = guild.name
     state["guild_icon"] = str(guild.icon.url) if guild.icon else None
     owner = (bot.get_user(int(state["account_user_id"])) or guild.get_member(int(state["account_user_id"]))) if state.get("account_user_id") else None

@@ -835,6 +835,7 @@ export const api = {
       method: "POST",
       body: JSON.stringify(patch),
     }),
+  testerDelete: (id: number) => request<{ ok: boolean }>(`/tester/feedback/${id}`, { method: "DELETE" }),
   testerMembers: () => request<any>(`/tester/members`),
   editComposed: (guildId: string, data: any) =>
     request<any>(`/compose/${guildId}/edit`, {

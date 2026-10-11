@@ -757,13 +757,13 @@ async def cancel_giveaway(guild_id: int, message_id: int, actor: str = ""):
 
 
 def _custom_commands_premium(guild_id: int, actor: str = "") -> bool:
-    """Premium comes exclusively from this server's fixed account slot."""
-    return feature_gates.is_premium_guild(guild_id)
+    """Resolve server Premium and authenticated Tester/Owner access."""
+    return feature_gates.has_premium_access(guild_id, actor)
 
 
-def _require_custom_commands_writable(guild_id: int) -> None:
+def _require_custom_commands_writable(guild_id: int, actor: str = "") -> None:
     if (feature_gates.is_premium_guild(guild_id)
-            and not feature_gates.can_configure_premium_guild(guild_id)):
+            and not feature_gates.has_premium_access(guild_id, actor, configure=True)):
         raise HTTPException(status_code=423, detail="Premium ist abgelaufen. Die Custom Commands sind eingefroren.")
 
 
@@ -807,7 +807,7 @@ async def import_custom_command_message(
     intentionally not copied. Link buttons stay links; interactive controls
     become editable local actions in the Custom Command editor.
     """
-    _require_custom_commands_writable(guild_id)
+    _require_custom_commands_writable(guild_id, str(data.get("actor") or ""))
     guild = _guild_or_404(bot, guild_id)
     source = str(data.get("message") or data.get("url") or "").strip()
     match = re.search(r"(?:canary\.|ptb\.)?discord(?:app)?\.com/channels/(\d+)/(\d+)/(\d+)", source, re.I)
@@ -870,7 +870,7 @@ async def browse_custom_command_marketplace(guild_id: int, category: str = "", q
 @router.post("/{guild_id}/custom-commands/{name}/publish", summary="Publish a command")
 async def publish_custom_command(guild_id: int, name: str, data: dict,
                                  bot: "universitybot" = Depends(get_bot)):
-    _require_custom_commands_writable(guild_id)
+    _require_custom_commands_writable(guild_id, str(data.get("actor") or ""))
     description = str(data.get("description", "")).strip()
     category = str(data.get("category", "Sonstiges"))
     screenshots = [str(url).strip() for url in data.get("screenshots", []) if str(url).strip()][:4]
@@ -895,8 +895,8 @@ async def publish_custom_command(guild_id: int, name: str, data: dict,
 
 
 @router.delete("/{guild_id}/custom-commands/{name}/publish", summary="Remove a marketplace listing")
-async def unpublish_custom_command(guild_id: int, name: str):
-    _require_custom_commands_writable(guild_id)
+async def unpublish_custom_command(guild_id: int, name: str, actor: str = ""):
+    _require_custom_commands_writable(guild_id, actor)
     db = await custom_command_store.connect()
     try:
         cursor = await db.execute(
@@ -914,8 +914,8 @@ async def unpublish_custom_command(guild_id: int, name: str):
 @router.post("/{guild_id}/custom-commands/marketplace/{listing_id}/import", summary="Import a marketplace command")
 async def import_marketplace_command(guild_id: int, listing_id: int, data: dict,
                                      bot: "universitybot" = Depends(get_bot)):
-    _require_custom_commands_writable(guild_id)
     actor = str(data.get("actor", "dashboard"))
+    _require_custom_commands_writable(guild_id, actor)
     db = await custom_command_store.connect()
     try:
         db.row_factory = aiosqlite.Row
@@ -957,10 +957,10 @@ async def import_marketplace_command(guild_id: int, listing_id: int, data: dict,
 async def save_custom_command(
     guild_id: int, data: dict, bot: "universitybot" = Depends(get_bot)
 ):
-    _require_custom_commands_writable(guild_id)
+    actor = str(data.get("actor", "dashboard"))
+    _require_custom_commands_writable(guild_id, actor)
     name = custom_command_store.normalise_name(data.get("name", ""))
     response = str(data.get("response", "")).strip()
-    actor = str(data.get("actor", "dashboard"))
     use_prefix = bool(data.get("use_prefix", True))
     use_exact = bool(data.get("use_exact", False))
     use_contains = bool(data.get("use_contains", False))
@@ -1069,7 +1069,7 @@ async def save_custom_command(
 async def delete_custom_command(
     guild_id: int, name: str, actor: str = "", bot: "universitybot" = Depends(get_bot)
 ):
-    _require_custom_commands_writable(guild_id)
+    _require_custom_commands_writable(guild_id, actor)
     clean = custom_command_store.normalise_name(name)
     db = await custom_command_store.connect()
     try:

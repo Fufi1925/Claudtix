@@ -148,6 +148,11 @@ class universitybot(commands.AutoShardedBot):
             return True
 
         self.tree.interaction_check = module_interaction_check
+        from utils import dashboard_roles
+        try:
+            await dashboard_roles.load()
+        except Exception as exc:
+            print(f"[setup] Dashboard role preload failed: {exc}")
         await feature_gates.refresh_blacklist()
         await feature_gates.refresh_premium_guilds()
 
@@ -288,9 +293,12 @@ class universitybot(commands.AutoShardedBot):
         print(Fore.GREEN + Style.BRIGHT + "*" * 20)
 
    
-    @tasks.loop(seconds=15)
+    @tasks.loop(seconds=30)
     async def status_task(self):
         await self.wait_until_ready()
+        from utils import bot_settings
+        if not bot_settings.get_bool("status_rotation", True) and self.status_index > 0:
+            return
         if not self.guilds:
             return
 

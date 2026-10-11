@@ -152,7 +152,7 @@ export function TesterPanel() {
           {status.premium_bypass && (
             <span className="inline-flex items-center gap-2 text-amber-300">
               <Gem size={14} />
-              Premium mit deiner Tester-Rolle freigeschaltet
+              Premium & Early Access mit deiner Tester-Rolle freigeschaltet
             </span>
           )}
           <span className="sm:ml-auto">
@@ -200,7 +200,11 @@ export function TesterPanel() {
           </p>
         )}
       </section>
-      <TesterBugs owner={status.owner} changes={archive?.entries || []} />
+      <TesterBugs
+        owner={status.owner}
+        canDelete={status.can_delete}
+        changes={archive?.entries || []}
+      />
       {status.owner && (
         <details className={cn(TESTER_CARD, "p-4 sm:p-6")}>
           <summary className="flex cursor-pointer items-center gap-2 text-sm font-semibold text-slate-200">

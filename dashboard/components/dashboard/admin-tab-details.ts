@@ -29,7 +29,7 @@ export const ADMIN_TAB_DETAILS: Record<string, { description: string; layout: "o
   designunlock: { description: "Verwalte Design-Freigaben für ausgewählte Server.", layout: "review" },
   beta: { description: "Prüfe Beta-Anträge und verwalte Zugänge zu neuen Funktionen.", layout: "review" },
   pingreactions: { description: "Lege fest, wie CloudTIX auf direkte Erwähnungen reagiert.", layout: "settings" },
-  botsettings: { description: "Pflege die globalen Einstellungen und öffentlichen Angaben des Bots.", layout: "settings" },
+  botsettings: { description: "Verwalte Zähler, Protokolle, Premium-Rolle, öffentliche Links und Bot-Verhalten. Suche Einstellungen und speichere deine Änderungen gemeinsam.", layout: "settings" },
   access: { description: "Verwalte, wer auf CloudTIX zugreifen darf und welche Einschränkungen gelten.", layout: "settings" },
   premium: { description: "Verwalte Kaufanfragen, Premium-Konten, Serverplätze und Zugangscodes.", layout: "review" },
   ticketai: { description: "Steuere die Ticket-KI und ihre Verfügbarkeit auf Premium-Servern.", layout: "settings" },

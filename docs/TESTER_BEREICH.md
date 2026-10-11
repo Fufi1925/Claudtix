@@ -73,3 +73,52 @@ der Meldung; ähnliche fremde Meldungen werden Testern nicht zurückgegeben.
 einzeln als normaler Link ohne Query-Parameter gesendet. Eine laufende Serie
 verhindert nur Wiederholungen desselben Nutzers; beide Nutzer können unabhängig
 voneinander eine Serie starten.
+
+
+## Owner-Löschung und Tester-Freischaltung
+
+- Nur IDs aus `OWNER_IDS` dürfen Bugs endgültig löschen. `ADMIN_IDS`,
+  Dashboard-Owner-Rollen und Tester allein erhalten dieses Recht nicht.
+  Die Oberfläche verlangt vor der Löschung eine Bestätigung. Antworten und
+  Stimmen des Bugs werden in derselben Transaktion entfernt. Andere Meldungen
+  bleiben erhalten; Duplikate verlieren ihren Verweis und werden wieder geöffnet.
+- Die Tester-Rolle beschränkt die globale Admin-Navigation auf den Tester-Tab,
+  auch wenn weitere Teamrollen vergeben sind. Deployment-Owner behalten ihre
+  Verwaltungsrechte. Ein manuell eingegebener Hash öffnet keinen verborgenen Tab.
+- Tester-Premium gilt unmittelbar für den Account und solange die Rolle besteht.
+  Premium-Anzeige, API-Konfigurationsprüfungen und Premium-/Beta-Befehle
+  berücksichtigen diese Rolle. Speedrun zeigt auch Early-Access-Vorlagen an.
+  Konto- und Serverübersichten kennzeichnen Tester-Zugang ausdrücklich;
+  der persönliche Konfigurationszugang und die tatsächliche Server-Zuweisung
+  bleiben in der Server-Premium-Ansicht getrennt erkennbar.
+- Tester können ihre drei normalen Premium-Serverplätze ohne bezahlte
+  Mitgliedschaft zuweisen. Diese Plätze aktivieren auch die Serverfunktionen im
+  Bot-Betrieb. Rollenentzug entfernt die Tester-Freischaltung; eine vorhandene
+  bezahlte Mitgliedschaft bleibt gültig. Die Premium-Laufzeitdaten und
+  Platzzuweisungen werden dafür nicht überschrieben.
+- Discord-Verwaltungsrechte und ausdrückliche Serverfreigaben bleiben für
+  die Konfiguration erforderlich. Tester erhalten keinen pauschalen Zugriff auf
+  fremde Server oder auf Einstellungen, die dem tatsächlichen Serverinhaber
+  vorbehalten sind.
+
+## Bot-Einstellungen
+
+`/dashboard/admin#botsettings` enthält eine neue Übersicht für alle vorhandenen
+Bot-Einstellungen: Statistiken, Protokolle, Premium-Rolle, öffentliche Links und
+Bot-Verhalten. Suche, Bereichsauswahl und Filter helfen beim Auffinden.
+
+Geänderte Felder zeigen den bisher wirksamen Wert an. Werte lassen sich einzeln
+zurücksetzen oder gemeinsam speichern/verwerfen; der Schutz vor ungespeicherten
+Änderungen bleibt aktiv. Nur geänderte Dashboard-Werte werden gespeichert.
+Deployment-Vorgaben bleiben schreibgeschützt. Fehler beim Laden bieten einen
+Wiederholen-Button.
+
+Frontend und Backend prüfen Discord-IDs, HTTPS-Links, Discord-Webhook-URLs, den
+Präfix und das Statistikintervall (600 bis 86400 Sekunden). Die Backend-Prüfung
+erfolgt vollständig vor dem Schreiben. Webhook-Adressen sind standardmäßig
+verdeckt; das Audit-Log enthält nur die Namen geänderter Einstellungen.
+
+Standard-Präfix und Statusrotation sind an den Bot-Betrieb angeschlossen:
+Neue Server übernehmen den gespeicherten Präfix, bestehende Server behalten
+ihren Wert. Der Statuswechsel erfolgt alle 30 Sekunden und lässt sich pausieren
+und wieder aktivieren.

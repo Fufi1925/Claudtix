@@ -1563,13 +1563,16 @@ async def get_bot_settings():
 @router.patch("/settings", summary="Update bot-wide settings")
 async def patch_bot_settings(data: dict):
     payload = {k: v for k, v in data.items() if k != "actor"}
-    changed = await bot_settings.set_values(payload)
+    try:
+        changed = await bot_settings.set_values(payload)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from None
 
     if changed:
         await feature_audit.log_action(
             "bot_settings_changed",
             actor=str(data.get("actor", "dashboard")),
-            detail=", ".join(f"{k}={v}" for k, v in changed.items())[:400],
+            detail=", ".join(changed.keys())[:400],
         )
 
     return {"status": "success", "changed": changed}

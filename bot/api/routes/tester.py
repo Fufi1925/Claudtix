@@ -3,12 +3,12 @@ Der Tester-Bereich.
 
 Wer die Rolle **Tester** hat, sieht im Admin-Panel genau einen Reiter:
 was zuletzt ausgeliefert wurde, und ein Formular fuer Fehler und
-Vorschlaege. Sonst nichts -- ein Tester soll Funktionen ausprobieren,
-nicht den Server verwalten.
+Vorschlaege. Discord-Verwaltungsrechte auf den eigenen Servern bleiben
+davon unabhängig und erlauben weiterhin die Serverkonfiguration.
 
 Dazu bekommt er alle Premium-Funktionen frei, ohne Key. Das passiert
-nicht hier, sondern in ``utils/premium_store.status()``: das ist die
-eine Stelle, an der "hat dieser Nutzer Premium?" beantwortet wird.
+zentral in ``utils/premium_membership.account_status()`` und in den
+authentifizierten Feature-Prüfungen.
 
 Die Rechte werden **hier** geprueft und nicht nur im Dashboard. Wer die
 Rolle verliert, verliert Reiter und Premium sofort -- die Antwort haengt
@@ -67,7 +67,7 @@ async def status(user_id: str = ""):
 
     uid = str(user_id or "").strip()
     if not uid:
-        return {"tester": False, "owner": False, "premium_bypass": False}
+        return {"tester": False, "owner": False, "premium_bypass": False, "can_delete": False}
 
     owner = roles.is_owner(uid)
     tester = roles.is_tester(uid)
@@ -76,6 +76,7 @@ async def status(user_id: str = ""):
     return {
         "tester": access or owner,
         "owner": owner,
+        "can_delete": uid in roles.configured_owner_ids(),
         # Die Premium-Freischaltung haengt an der Rolle, nicht am
         # Owner-Status: Owner haben ihre Rechte ohnehin anders.
         "premium_bypass": tester,
@@ -309,6 +310,17 @@ async def update_feedback(entry_id: int, data: dict):
     if not result["ok"]:
         raise HTTPException(status_code=400, detail=result["reason"])
 
+    return result
+
+
+@router.delete("/feedback/{entry_id}", summary="Bug löschen – nur konfigurierte Owner-IDs")
+async def delete_feedback(entry_id: int, user_id: str = ""):
+    actor = str(user_id or "").strip()
+    if actor not in roles.configured_owner_ids():
+        raise HTTPException(status_code=403, detail="Nur konfigurierte Owner-IDs dürfen Bugs löschen.")
+    result = feedback.delete_bug(entry_id, actor=actor)
+    if not result["ok"]:
+        raise HTTPException(status_code=result["status"], detail=result["reason"])
     return result
 
 

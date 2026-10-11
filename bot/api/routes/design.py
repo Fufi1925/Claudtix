@@ -196,8 +196,8 @@ async def _antwort(db, guild, record: dict, user_id: str) -> dict:
     wurde. `may_edit` ist ein einzelnes Ja/Nein -- warum, geht das
     Nutzer-Dashboard nichts an.
     """
-    premium = _hat_premium(guild.id)
-    darf = feature_gates.can_configure_premium_guild(guild.id)
+    premium = feature_gates.has_premium_access(guild.id, user_id)
+    darf = feature_gates.has_premium_access(guild.id, user_id, configure=True)
 
     return {
         "guild_id": str(guild.id),

@@ -561,18 +561,10 @@ export function AdminContent({
     // Rollen können entzogen werden, während die Seite offen ist.
     if (!access.is_owner && (access.roles?.length ?? 0) === 0) return [];
 
-    // Tester sehen genau einen Reiter -- ihren.
-    //
-    // Ohne diese Zeile käme jeder Reiter durch, der in TAB_PERMISSION
-    // keinen Eintrag hat: die Schleife unten lässt solche mit
-    // `return true` stehen. Ein Tester hätte damit Reiter gesehen, die
-    // ihn nichts angehen, und beim Klick lauter Fehlermeldungen
-    // bekommen. Die Rolle ist bewusst eng: ausprobieren, nicht
-    // verwalten.
-    const testerOnly =
-      access.permissions.includes("tester.access") &&
-      !access.permissions.includes("team.view");
-    if (testerOnly) return tabs.filter((tab) => tab.id === "tester");
+    // Die Tester-Rolle begrenzt die globale Navigation, auch bei weiteren Rollen.
+    if (access.roles.some(role => role.key === "tester")) {
+      return tabs.filter(tab => tab.id === "tester");
+    }
 
     return tabs.filter((tab) => {
       // The fleet view is reserved for IDs fixed in the deployment environment.
@@ -601,6 +593,7 @@ export function AdminContent({
   useEffect(() => {
     if (visibleTabs.length && !visibleTabs.some((t) => t.id === activeTab)) {
       setActiveTab(visibleTabs[0].id);
+      window.history.replaceState(null, "", `#${visibleTabs[0].id}`);
     }
   }, [visibleTabs, activeTab]);
 
@@ -753,6 +746,15 @@ export function AdminContent({
         </a>
       </div>
     );
+  }
+
+  if (!visibleTabs.length) {
+    return <div className="p-8 text-sm text-slate-400">Für deine Rolle ist derzeit kein Admin-Tab freigegeben. <a href="/dashboard" className="text-sky-300">Zum Dashboard</a></div>;
+  }
+
+  // Ein versteckter Hash darf keinen unzulässigen Tab kurzzeitig mounten.
+  if (!visibleTabs.some(tab => tab.id === activeTab)) {
+    return <div role="status" className="p-8 text-sm text-slate-400">Verfügbarer Bereich wird geöffnet …</div>;
   }
 
   const currentTab = tabs.find(tab => tab.id === activeTab)!;

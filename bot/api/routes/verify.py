@@ -1299,7 +1299,7 @@ async def pull_members(
 
 
 @router.get("/{guild_id}", summary="Verification settings")
-async def get_verification(guild_id: int, bot: "universitybot" = Depends(get_bot)):
+async def get_verification(guild_id: int, actor: str = "", bot: "universitybot" = Depends(get_bot)):
     db = await db_manager.get_connection(store.DB_PATH)
     settings = await store.get_settings(db, guild_id)
     guild = bot.get_guild(guild_id)
@@ -1330,8 +1330,8 @@ async def get_verification(guild_id: int, bot: "universitybot" = Depends(get_bot
         "guild_name": guild.name if guild else None,
         **{k: v for k, v in settings.items() if k not in store.ID_KEYS},
         **{k: (str(settings[k]) if settings[k] else None) for k in store.ID_KEYS},
-        "pull_premium": feature_gates.can_configure_premium_guild(guild_id),
-        "user_pull_enabled": bool(settings.get("user_pull_enabled")) and feature_gates.can_configure_premium_guild(guild_id),
+        "pull_premium": feature_gates.has_premium_access(guild_id, actor, configure=True),
+        "user_pull_enabled": bool(settings.get("user_pull_enabled")) and feature_gates.has_premium_access(guild_id, actor, configure=True),
         "channel_info": _channel_info(guild, settings["verification_channel_id"]),
         "role_info": _role_info(guild, settings["verified_role_id"]),
         "role_infos": [

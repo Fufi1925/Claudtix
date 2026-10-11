@@ -100,6 +100,11 @@ def migrate_reset_legacy() -> bool:
     return True
 
 
+def _tester_access(user_id: int | str) -> bool:
+    from utils import dashboard_roles
+    return dashboard_roles.is_tester(str(user_id))
+
+
 def account_status(user_id: int | str) -> dict[str, Any]:
     ensure(); now = int(time.time()); uid = str(user_id)
     with _connect() as db:
@@ -108,14 +113,16 @@ def account_status(user_id: int | str) -> dict[str, Any]:
         cooldowns = db.execute("SELECT slot_no,released_at,available_at FROM premium_slot_cooldowns WHERE user_id=? AND available_at>? ORDER BY slot_no", (uid, now)).fetchall()
         requests = db.execute("SELECT id,duration_days,status,created_at,decided_at FROM premium_purchase_requests WHERE user_id=? ORDER BY created_at DESC LIMIT 20", (uid,)).fetchall()
     active = bool(row and not row["revoked"] and (bool(row["lifetime"]) or int(row["expires_at"]) > now))
+    tester = _tester_access(uid)
+    active = active or tester
     return {
         "user_id": uid, "product": "premium", "premium": active,
         "granted_at": int(row["granted_at"]) if row else None,
-        "expires_at": int(row["expires_at"]) if row else None,
+        "expires_at": None if tester else (int(row["expires_at"]) if row else None),
         "duration_days": int(row["duration_days"]) if row else 0,
         "source": row["source"] if row else "", "note": row["note"] if row else "",
         "notice_pending": bool(row and row["notice_pending"]),
-        "lifetime": bool(row and row["lifetime"]), "via_trial": False, "via_tester": False,
+        "lifetime": tester or bool(row and row["lifetime"]), "via_trial": False, "via_tester": tester,
         "max_slots": MAX_SLOTS,
         "slots": [{**dict(slot), "guild_id": str(slot["guild_id"])} for slot in slots],
         "slot_cooldowns": [dict(item) for item in cooldowns],
@@ -202,15 +209,15 @@ def assign_slot(user_id: int | str, guild_id: int, *, guild_name: str = "", guil
     with _connect() as db:
         db.execute("BEGIN IMMEDIATE")
         account = db.execute("SELECT expires_at,revoked,lifetime FROM premium_accounts WHERE user_id=?", (uid,)).fetchone()
-        if not account or account["revoked"] or (not account["lifetime"] and int(account["expires_at"]) <= now):
+        if not _tester_access(uid) and (not account or account["revoked"] or (not account["lifetime"] and int(account["expires_at"]) <= now)):
             raise ValueError("Dein Konto hat kein aktives Premium.")
         direct = db.execute("SELECT expires_at,revoked FROM premium_server_grants WHERE guild_id=?", (gid,)).fetchone()
         if direct and not direct["revoked"] and int(direct["expires_at"]) > now:
             raise ValueError("Dieser Server hat bereits Admin-Premium. Warte bis die Laufzeit abgelaufen ist.")
-        existing = db.execute("""SELECT s.user_id,s.slot_no,a.expires_at,a.revoked FROM premium_slots s
-          JOIN premium_accounts a ON a.user_id=s.user_id WHERE s.guild_id=?""", (gid,)).fetchone()
+        existing = db.execute("""SELECT s.user_id,s.slot_no,a.expires_at,a.revoked,a.lifetime FROM premium_slots s
+          LEFT JOIN premium_accounts a ON a.user_id=s.user_id WHERE s.guild_id=?""", (gid,)).fetchone()
         if existing:
-            existing_active = not existing["revoked"] and int(existing["expires_at"]) > now
+            existing_active = _tester_access(existing["user_id"]) or (existing["revoked"] == 0 and (bool(existing["lifetime"]) or int(existing["expires_at"] or 0) > now))
             if existing["user_id"] == uid:
                 db.execute("UPDATE premium_slots SET guild_name=?,guild_icon=? WHERE user_id=? AND guild_id=?", (str(guild_name)[:100], guild_icon, uid, gid))
                 return {"slot_no": existing["slot_no"], "guild_id": gid, "already": True}
@@ -364,11 +371,12 @@ def set_expiry_action(guild_id: int, action: str) -> None:
 def guild_status(guild_id: int) -> dict[str, Any]:
     ensure(); now = int(time.time())
     with _connect() as db:
-        row = db.execute("""SELECT s.*,a.expires_at,a.duration_days,a.revoked,a.lifetime,a.user_id account_user_id
-          FROM premium_slots s JOIN premium_accounts a ON a.user_id=s.user_id
+        row = db.execute("""SELECT s.*,a.expires_at,a.duration_days,a.revoked,a.lifetime,s.user_id account_user_id
+          FROM premium_slots s LEFT JOIN premium_accounts a ON a.user_id=s.user_id
           WHERE s.guild_id=?""", (int(guild_id),)).fetchone()
         direct = db.execute("SELECT * FROM premium_server_grants WHERE guild_id=?", (int(guild_id),)).fetchone()
-    slot_active = bool(row and not row["revoked"] and int(row["expires_at"]) > now)
+    tester = bool(row and _tester_access(row["account_user_id"]))
+    slot_active = tester or bool(row and row["revoked"] == 0 and (bool(row["lifetime"]) or int(row["expires_at"] or 0) > now))
     direct_active = bool(direct and not direct["revoked"] and int(direct["expires_at"]) > now)
     if direct and not direct["revoked"] and (direct_active or not row):
         frozen = not direct_active and not direct["revoked"] and direct["expiry_action"] == "keep"
@@ -381,11 +389,11 @@ def guild_status(guild_id: int) -> dict[str, Any]:
     if not row:
         return {"guild_id": str(guild_id), "assigned": False, "active": False, "runtime": False, "configurable": False}
     active = slot_active
-    frozen = not active and not row["revoked"] and row["expiry_action"] == "keep"
+    frozen = not active and row["revoked"] == 0 and row["expiry_action"] == "keep"
     return {"guild_id": str(guild_id), "assigned": True, "active": active,
             "runtime": active or frozen, "configurable": active,
-            "frozen": frozen, "expires_at": int(row["expires_at"]),
-            "duration_days": int(row["duration_days"]), "lifetime": bool(row["lifetime"]),
+            "frozen": frozen, "expires_at": None if tester else int(row["expires_at"] or 0),
+            "duration_days": int(row["duration_days"] or 0), "lifetime": tester or bool(row["lifetime"]), "via_tester": tester,
             "assigned_at": int(row["assigned_at"]),
             "expiry_action": row["expiry_action"], "slot_no": row["slot_no"],
             "account_user_id": row["account_user_id"]}
@@ -394,15 +402,17 @@ def guild_status(guild_id: int) -> dict[str, Any]:
 def runtime_guilds() -> tuple[set[int], dict[int, int | None]]:
     ensure(); now = int(time.time()); guilds=set(); expiry={}
     with _connect() as db:
-        rows=db.execute("""SELECT s.guild_id,s.expiry_action,a.expires_at,a.revoked
-          FROM premium_slots s JOIN premium_accounts a ON a.user_id=s.user_id""").fetchall()
+        rows=db.execute("""SELECT s.guild_id,s.user_id,s.expiry_action,a.expires_at,a.revoked,a.lifetime
+          FROM premium_slots s LEFT JOIN premium_accounts a ON a.user_id=s.user_id""").fetchall()
         direct_rows=db.execute("SELECT guild_id,expiry_action,expires_at,revoked FROM premium_server_grants").fetchall()
     for row in [*rows, *direct_rows]:
-        active=not row["revoked"] and int(row["expires_at"]) > now
-        if not row["revoked"] and (active or row["expiry_action"] == "keep"):
+        tester = "user_id" in row.keys() and _tester_access(row["user_id"])
+        lifetime = "lifetime" in row.keys() and bool(row["lifetime"])
+        active = tester or (row["revoked"] == 0 and (lifetime or int(row["expires_at"] or 0) > now))
+        if active or (row["revoked"] == 0 and row["expiry_action"] == "keep"):
             gid=int(row["guild_id"]); guilds.add(gid)
             if gid not in expiry or active:
-                expiry[gid]=None if not active else int(row["expires_at"])
+                expiry[gid]=None if not active or tester or lifetime else int(row["expires_at"])
     return guilds, expiry
 
 

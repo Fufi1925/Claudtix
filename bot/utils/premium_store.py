@@ -284,9 +284,7 @@ def status(user_id: int | str, product: str = PRODUCT) -> dict[str, Any]:
     return {
         **current,
         "product": normalise_product(product),
-        "lifetime": False,
         "via_trial": False,
-        "via_tester": False,
         "trial": None,
     }
 

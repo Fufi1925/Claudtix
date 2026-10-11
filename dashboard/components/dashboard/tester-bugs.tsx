@@ -17,6 +17,7 @@ import {
   Search,
   Send,
   ThumbsUp,
+  Trash2,
   X,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -80,9 +81,11 @@ function StateBadge({ value }: { value: string }) {
 
 export function TesterBugs({
   owner,
+  canDelete,
   changes,
 }: {
   owner: boolean;
+  canDelete: boolean;
   changes: ChangeEntry[];
 }) {
   const locale = useWebsiteLocale();
@@ -772,6 +775,16 @@ export function TesterBugs({
               <FeedbackDetail
                 entry={detail}
                 owner={owner}
+                canDelete={canDelete}
+                onDelete={async (id) => {
+                  const deleted = await mutate(() => api.testerDelete(id));
+                  if (deleted) {
+                    setSelected(null);
+                    setDetail(null);
+                    setOffset(0);
+                    toast.success("Bug gelöscht.");
+                  }
+                }}
                 busy={busy}
                 mutate={mutate}
                 select={setSelected}
@@ -787,17 +800,22 @@ export function TesterBugs({
 function FeedbackDetail({
   entry,
   owner,
+  canDelete,
+  onDelete,
   busy,
   mutate,
   select,
 }: {
   entry: FeedbackEntry;
   owner: boolean;
+  canDelete: boolean;
+  onDelete: (id: number) => Promise<void>;
   busy: boolean;
   mutate: (action: () => Promise<unknown>) => Promise<boolean>;
   select: (id: number) => void;
 }) {
   const locale = useWebsiteLocale();
+  const [confirmDelete, setConfirmDelete] = useState(false);
   const [reply, setReply] = useState("");
   const [ownerState, setOwnerState] = useState(entry.state);
   const [ownerPriority, setOwnerPriority] = useState(entry.priority);
@@ -805,6 +823,7 @@ function FeedbackDetail({
   const [note, setNote] = useState("");
   useEffect(() => {
     setReply("");
+    setConfirmDelete(false);
     setNote("");
     setDuplicate("");
   }, [entry.id]);
@@ -896,6 +915,47 @@ function FeedbackDetail({
         {entry.voted ? "Zustimmung zurücknehmen" : "Betrifft mich auch"} ·{" "}
         {entry.votes}
       </button>
+      {canDelete && entry.kind === "bug" && (
+        <div className="rounded-2xl border border-red-400/20 bg-red-400/[0.03] p-4">
+          {confirmDelete ? (
+            <>
+              <p className="text-sm font-medium text-red-200">
+                Bug #{entry.id} endgültig löschen?
+              </p>
+              <p className="mt-1 text-xs text-slate-400">
+                Die Meldung, Antworten und Stimmen werden entfernt. Verknüpfte
+                Duplikate werden wieder geöffnet.
+              </p>
+              <div className="mt-3 flex gap-2">
+                <button
+                  disabled={busy}
+                  onClick={() => void onDelete(entry.id)}
+                  className={cn(TESTER_BUTTON, "text-red-300")}
+                >
+                  <Trash2 size={14} />
+                  Endgültig löschen
+                </button>
+                <button
+                  disabled={busy}
+                  onClick={() => setConfirmDelete(false)}
+                  className={TESTER_BUTTON}
+                >
+                  Abbrechen
+                </button>
+              </div>
+            </>
+          ) : (
+            <button
+              disabled={busy}
+              onClick={() => setConfirmDelete(true)}
+              className={cn(TESTER_BUTTON, "text-red-300")}
+            >
+              <Trash2 size={14} />
+              Bug löschen
+            </button>
+          )}
+        </div>
+      )}
       {owner && (
         <details className="rounded-xl border border-slate-800 p-4">
           <summary className="flex cursor-pointer items-center justify-between text-sm font-medium text-slate-200">

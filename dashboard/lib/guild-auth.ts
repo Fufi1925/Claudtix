@@ -468,6 +468,10 @@ export async function hasTeamPermission(
   const access = await fetchTeamAccess(userId);
   if (!access) return false;
   if (access.is_owner) return true;
+  // Tester dürfen global nur ihren eigenen Bereich öffnen. Auf Servern
+  // bleiben Discord-Rechte und explizite Freigaben unabhängig davon gültig.
+  if (!guildId && access.roles.some(role => role.key === "tester") &&
+      !["dashboard.access", "tester.access"].includes(permission)) return false;
   if (!access.permissions.includes(permission)) return false;
   if (guildId && access.accessible_guilds !== null) {
     return access.accessible_guilds.includes(String(guildId));

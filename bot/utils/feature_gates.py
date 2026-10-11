@@ -132,7 +132,7 @@ def has_premium_access(
     try:
         from utils import dashboard_roles
 
-        return dashboard_roles.has_owner_privilege(user_id, "premium_bypass")
+        return dashboard_roles.is_tester(str(user_id)) or dashboard_roles.has_owner_privilege(user_id, "premium_bypass")
     except Exception:
         return False
 
@@ -189,7 +189,9 @@ async def global_feature_check(ctx: commands.Context) -> bool:
         premium_bypass = dashboard_roles.has_owner_privilege(
             author_id, "premium_bypass"
         )
-        beta_bypass = dashboard_roles.has_owner_privilege(author_id, "beta_bypass")
+        tester = dashboard_roles.is_tester(str(author_id))
+        premium_bypass = premium_bypass or tester
+        beta_bypass = tester or dashboard_roles.has_owner_privilege(author_id, "beta_bypass")
         limits_bypass = dashboard_roles.has_owner_privilege(author_id, "limits_bypass")
     except Exception:
         # Preserve the old recovery path if the privilege database itself is

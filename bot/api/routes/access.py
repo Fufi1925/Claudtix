@@ -364,6 +364,8 @@ async def create_ban(data: dict, bot: "universitybot" = Depends(get_bot)):
     removed_roles = 0
     if bool(data.get("revoke_roles", False)):
         removed_roles = await roles.revoke_all(user_id)
+        from utils import feature_gates
+        await feature_gates.refresh_premium_guilds()
 
     try:
         record = await access.ban(

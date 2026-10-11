@@ -14,7 +14,9 @@ from __future__ import annotations
 
 import asyncio
 import os
+import re
 from dataclasses import dataclass
+from urllib.parse import urlsplit
 
 import aiosqlite
 
@@ -182,7 +184,37 @@ def get_bool(key: str, fallback: bool = False) -> bool:
 
 async def set_values(updates: dict[str, str]) -> dict[str, str]:
     await load()
-    clean = {k: str(v) for k, v in updates.items() if k in SETTINGS_BY_KEY}
+    clean: dict[str, str] = {}
+    for key, raw in updates.items():
+        setting = SETTINGS_BY_KEY.get(key)
+        if setting is None:
+            raise ValueError(f"Unbekannte Einstellung: {key}")
+        if setting.env_var and os.getenv(setting.env_var, "").strip():
+            raise ValueError(f"{setting.label} wird durch die Deployment-Konfiguration gesteuert.")
+        value = str(raw).strip()
+        if len(value) > 2048:
+            raise ValueError(f"{setting.label}: Der Wert ist zu lang.")
+        if setting.kind == "channel" or key == "premium_role":
+            if value and not re.fullmatch(r"[0-9]{17,20}", value):
+                raise ValueError(f"{setting.label}: Bitte eine gültige Discord-ID eingeben.")
+        elif setting.kind == "bool":
+            if value not in ("true", "false"):
+                raise ValueError(f"{setting.label}: Nur true oder false ist erlaubt.")
+        elif key == "stats_interval":
+            if not value.isdigit() or not 600 <= int(value) <= 86400:
+                raise ValueError("Das Statistik-Intervall muss zwischen 600 und 86400 Sekunden liegen.")
+            value = str(int(value))
+        elif key.endswith("url") or key in ("support_server_invite", "command_log_webhook"):
+            if value:
+                parsed = urlsplit(value)
+                if parsed.scheme != "https" or not parsed.hostname or parsed.username or parsed.password or any(c.isspace() for c in value):
+                    raise ValueError(f"{setting.label}: Bitte einen gültigen HTTPS-Link verwenden.")
+                if key == "command_log_webhook" and (parsed.hostname not in ("discord.com", "discordapp.com", "canary.discord.com", "ptb.discord.com") or not parsed.path.startswith("/api/webhooks/")):
+                    raise ValueError("Bitte eine Discord-Webhook-URL verwenden.")
+        elif key == "default_prefix":
+            if not 1 <= len(value) <= 10 or any(c.isspace() for c in value):
+                raise ValueError("Der Standard-Präfix braucht 1 bis 10 Zeichen ohne Leerzeichen.")
+        clean[key] = value
     if not clean:
         return {}
 
