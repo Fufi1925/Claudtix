@@ -1,3 +1,5 @@
+import { linkPreviewMetadata } from "@/lib/link-preview-metadata";
+import { previewBySlug } from "@/lib/link-previews";
 import React from "react";
 import { Scale } from "lucide-react";
 import { LegalPage, Section } from "@/components/legal-page";
@@ -17,10 +19,7 @@ import {
 // as missing however the deployment is configured.
 export const dynamic = "force-dynamic";
 
-export const metadata = {
-  title: "Nutzungsbedingungen",
-  description: "Die Regeln für die Nutzung des Bots und des Dashboards.",
-};
+export const metadata = linkPreviewMetadata(previewBySlug("terms")!);
 
 /**
  * Terms of service.

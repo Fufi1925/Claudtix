@@ -1,13 +1,12 @@
+import { linkPreviewMetadata } from "@/lib/link-preview-metadata";
+import { previewBySlug } from "@/lib/link-previews";
 import React from "react";
 import { Activity } from "lucide-react";
 import { LegalPage } from "@/components/legal-page";
 import { BRAND } from "@/lib/legal";
 import { StatusLive } from "@/components/status-live";
 
-export const metadata = {
-  title: "Status",
-  description: "Läuft der Bot gerade?",
-};
+export const metadata = linkPreviewMetadata(previewBySlug("status")!);
 
 // Nie zwischengespeichert. Eine Statusseite, die einen fünf Minuten
 // alten Zustand zeigt, ist schlechter als keine: sie sagt „alles in

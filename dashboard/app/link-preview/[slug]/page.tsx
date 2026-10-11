@@ -28,9 +28,9 @@ export default function LinkPreviewPage({
       <p className="mt-5 text-slate-400">{page.description}</p>
       <a
         className="mt-8 inline-block rounded-xl bg-zinc-300 px-5 py-3 font-semibold text-black"
-        href={new URL(page.actionPath || page.path, websiteOrigin()).href}
+        href={new URL(page.buttons[0].destination, websiteOrigin()).href}
       >
-        {page.action}
+        {page.buttons[0].label}
       </a>
     </main>
   );

@@ -1,3 +1,5 @@
+import { linkPreviewMetadata } from "@/lib/link-preview-metadata";
+import { previewBySlug } from "@/lib/link-previews";
 import React from "react";
 import Link from "next/link";
 import {
@@ -6,10 +8,7 @@ import {
 import { LegalPage } from "@/components/legal-page";
 import { SUPPORT_INVITE } from "@/lib/legal";
 
-export const metadata = {
-  title: "Team",
-  description: "Die Menschen hinter dem Bot — und wie du dazukommst.",
-};
+export const metadata = linkPreviewMetadata(previewBySlug("team")!);
 
 // Rendered per request rather than at build time: the avatars are
 // fetched from the running bot, which is not up while the image builds.

@@ -120,17 +120,14 @@ damit das Script wirklich im Head steht. Der Bot sendet keine zusätzliche Nachr
 `/premium/component-embed` bleibt als öffentliche JSON-Ansicht zur Diagnose verfügbar.
 
 Die Karte enthält einen verlinkten Titel, Beschreibung, Logo rechts oben,
-aktuelle Server-/Mitgliederzahlen, tatsächliche Befehlsnutzungen, Premium-Banner,
-Trennlinie und drei echte Link-Buttons: Dashboard, Bot-Einladung und Support.
-Die Mitgliederzahl ist die Summe der Server-Mitgliedschaften. Gezählt werden
-Befehlsnutzungen, nicht sämtliche Bot-Aktionen. Das serverseitige API-Snapshot
-und die JSON-Antwort werden höchstens 60 Sekunden zwischengespeichert;
-bereits geteilte Vorschauen unterliegen zusätzlich Discords Cache.
+Premium-Motiv mit drei Serverplätzen, Trennlinie und drei kompakte Link-Buttons
+in einer Reihe: Pakete ansehen, Premium verwalten und Fragen im Support.
+Die Premium-Vorschau zeigt Funktionen, Laufzeiten und den Hinweis auf fehlende
+automatische Verlängerung statt allgemeiner Bot-Zahlen.
 
 Die öffentliche JSON-Antwort enthält nur die Karte. Der Dashboard-API-Schlüssel
-bleibt auf dem Server. Bei fehlenden Statistikdaten erscheint `—`, statt Zahlen
-zu erfinden. Die Einladung verwendet die laufende Bot-ID oder die konfigurierte
-CloudTIX-App-ID; falls beide fehlen, führt sie zum Support.
+bleibt auf dem Server. Custom-Emojis stammen aus dem Branding-Snapshot;
+bei nicht verfügbaren Emojis werden passende Unicode-Symbole verwendet.
 
 Ein einziger Container, zugelassene Komponenten, ausschließlich Link-Buttons
 und das Limit von 3.000 UTF-8-Bytes folgen der offiziellen Dokumentation:
@@ -139,7 +136,7 @@ Die gewöhnlichen Meta-Tags bleiben als Fallback für andere Dienste erhalten.
 
 Discord cached bereits geteilte Vorschauen laut Dokumentation etwa 30 Minuten.
 Für eine sofortige neue Vorschau muss die URL mit einem neuen Query-Parameter
-geteilt werden, etwa `/premium?preview=20261011d`. Eine Änderung des Bild- oder
+geteilt werden, etwa `/premium?preview=20261011e`. Eine Änderung des Bild- oder
 JSON-Links allein erneuert die bereits gespeicherte Vorschau der Seiten-URL nicht.
 
 Die gemeinsame Umsetzung für Home, Ideen, Dashboard, Befehle und weitere Seiten

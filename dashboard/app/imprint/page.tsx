@@ -1,3 +1,5 @@
+import { linkPreviewMetadata } from "@/lib/link-preview-metadata";
+import { previewBySlug } from "@/lib/link-previews";
 import React from "react";
 import { AlertTriangle, FileText } from "lucide-react";
 import { LegalPage, Section } from "@/components/legal-page";
@@ -23,10 +25,7 @@ import {
 // as missing however the deployment is configured.
 export const dynamic = "force-dynamic";
 
-export const metadata = {
-  title: "Impressum",
-  description: "Anbieterkennzeichnung nach § 5 DDG.",
-};
+export const metadata = linkPreviewMetadata(previewBySlug("imprint")!);
 
 /**
  * Imprint.

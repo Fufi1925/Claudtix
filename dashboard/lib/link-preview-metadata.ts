@@ -11,6 +11,7 @@ export function linkPreviewMetadata(page: LinkPreviewPage): Metadata {
     title: { absolute: page.title },
     description: page.description,
     applicationName: BRAND,
+    keywords: [BRAND, page.label, ...page.highlights],
     alternates: { canonical: url },
     robots: { index: !page.protected, follow: true },
     openGraph: {

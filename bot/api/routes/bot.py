@@ -63,7 +63,8 @@ async def get_premium_preview(bot: "universitybot" = Depends(get_bot)):
             "emojis": {
                 key: collection.get(f"neutral_{key}", "")
                 for key in (
-                    "servers", "members", "statistics", "settings", "plus", "discord"
+                    "servers", "members", "statistics", "settings", "plus", "discord",
+                    "book", "edit", "gift", "lock", "mail"
                 )
             },
         }

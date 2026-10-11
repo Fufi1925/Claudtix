@@ -89,30 +89,41 @@ export async function pageComponentEmbed(
           maximumFractionDigits: 1,
         }).format(value)
       : "—";
-  const button = (
-    label: string,
-    destination: string,
-    key: string,
-    fallback: string,
-  ) => {
-    const control: LinkButton = {
-      type: 2,
-      style: 5,
-      label,
-      url: destination,
-      emoji: custom(key) || { name: fallback },
-    };
-    return { type: 1, components: [control] };
+  const fallbackIcons: Record<string, string> = {
+    settings: "⚙️",
+    plus: "➕",
+    discord: "💬",
+    book: "📖",
+    edit: "✏️",
+    members: "👥",
+    servers: "🌐",
+    statistics: "📊",
+    gift: "🎁",
+    lock: "🔒",
+    mail: "✉️",
   };
-  const buttons = [
-    button(page.action, url(page.actionPath || page.path), "settings", "⚙️"),
-    button("Zu Discord hinzufügen", invite, "plus", "➕"),
-    button("Support-Server", support, "discord", "💬"),
-  ];
+  const buttons: LinkButton[] = page.buttons.map((action) => ({
+    type: 2,
+    style: 5,
+    label: action.label,
+    url:
+      action.destination === "invite"
+        ? invite
+        : action.destination === "support"
+          ? support
+          : url(action.destination),
+    emoji: custom(action.icon) || { name: fallbackIcons[action.icon] || "↗️" },
+  }));
+  let detail = `-# ${page.highlights.join(" · ")}`;
+  if (page.stats === "bot") {
+    detail = `${textEmoji("servers", "🌐")} **${count(data.guilds)}** Server · ${textEmoji("members", "👥")} **${count(data.users)}** Mitglieder\n${textEmoji("statistics", "📊")} **${count(data.command_uses)}** Befehlsnutzungen`;
+  } else if (page.stats === "commands") {
+    detail = `${textEmoji("statistics", "📊")} **${count(data.command_uses)}** Befehlsnutzungen · Suche nach Kategorie und Stichwort`;
+  }
   const payload = {
     component: {
       type: 17,
-      accent_color: 0xb8b8b8,
+      accent_color: parseInt(page.image.accent.slice(1), 16),
       components: [
         {
           type: 9,
@@ -124,7 +135,7 @@ export async function pageComponentEmbed(
             { type: 10, content: page.description },
             {
               type: 10,
-              content: `${textEmoji("servers", "🌐")} **${count(data.guilds)}** Server　${textEmoji("members", "👥")} **${count(data.users)}** Mitglieder\n${textEmoji("statistics", "📊")} **${count(data.command_uses)}** Befehlsnutzungen`,
+              content: detail,
             },
           ],
           accessory: {
@@ -145,7 +156,7 @@ export async function pageComponentEmbed(
           ],
         },
         { type: 14, divider: true, spacing: 1 },
-        ...buttons,
+        { type: 1, components: buttons },
       ],
     },
   };
@@ -160,9 +171,7 @@ export async function pageComponentEmbed(
       .replace(/\u2029/g, "\\u2029");
   let json = serialize();
   if (Buffer.byteLength(json, "utf8") > 3000) {
-    for (const row of buttons) {
-      for (const item of row.components) delete item.emoji;
-    }
+    for (const item of buttons) delete item.emoji;
     json = serialize();
   }
   if (Buffer.byteLength(json, "utf8") > 3000) {

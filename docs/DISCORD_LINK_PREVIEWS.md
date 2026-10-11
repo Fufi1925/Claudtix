@@ -1,10 +1,16 @@
 # Discord-Linkvorschauen
 
 CloudTIX liefert native Discord Component Embeds für 20 Hauptseiten. Gemeinsame
-Quelle für Pfade, Titel, Beschreibung, Bannertexte und den ersten Button ist
-`dashboard/lib/link-previews.ts`. Die übrigen Buttons führen zur Bot-Einladung
-und zum Support. Jede Karte enthält Logo rechts oben, öffentliche Bot-Zahlen,
-Banner, Trennlinie und echte Link-Buttons. Der Bot sendet keine Nachricht.
+Quelle für Pfade, Titel, Beschreibung, Bildmotiv und sämtliche Buttons ist
+`dashboard/lib/link-previews.ts`. Jede Seite erhält eigene Texte, Motive und
+Aktionen. Zwei bis drei passende Link-Buttons stehen kompakt in einer Reihe
+unter dem Banner und einer Trennlinie; das Logo bleibt rechts oben.
+Der Bot sendet keine Nachricht.
+
+Nur Home zeigt globale Server-, Mitglieder- und Befehlszahlen. Die Befehlsseite
+zeigt ausschließlich Befehlsnutzungen. Alle anderen Seiten zeigen relevante
+Themen anstelle allgemeiner Bot-Zahlen. Status und Honeypot verlinken auf ihre
+aktuellen Auswertungen; ihre Bildillustrationen sind keine Live-Diagramme.
 
 Die JSON steht serverseitig im HTML-Head als
 `<script id="discord:component-embed" type="application/json">`. HTML-Zeichen
@@ -18,7 +24,7 @@ kontobezogenen Zahlen, Serverlisten oder Einstellungen für Vorschauen geladen.
 
 Discord und andere Link-Crawler werden nur für die ausdrücklich aufgeführten
 Pfade auf `/link-preview/<slug>` umgeschrieben. Diese öffentliche Ansicht liefert
-ausschließlich die statischen Beschreibungen und globalen Bot-Zahlen. Sie lädt
+ausschließlich öffentliche Beschreibungen und gegebenenfalls globale Bot-Zahlen. Sie lädt
 keine Dashboard-, Konto-, Bewerbungs- oder persönlichen Ideeninhalte. Auch ein
 gefälschter Crawler-User-Agent erhält nur diese öffentliche Ansicht. Browser
 durchlaufen weiterhin die bisherigen Login-, Sitzungs- und Rechteprüfungen.
@@ -26,37 +32,41 @@ Firewall und Wartungsmodus gelten auch für die Vorschauen.
 
 ## Enthaltene Seiten
 
-| Seite | Pfad |
-|---|---|
-| Home | `/` |
-| Ideen | `/ideas` |
-| Dashboard | `/dashboard` |
-| Befehle | `/commands` |
-| Premium | `/premium` |
-| Dokumentation | `/docs` |
-| Status | `/status` |
-| Team | `/team` |
-| Team-Bewerbung | `/team/apply` |
-| Serverübersicht | `/dashboard/guilds` |
-| Premiumverwaltung | `/dashboard/premium` |
-| Beta-Bewerbung | `/dashboard/premium/beta` |
-| Konto | `/konto` |
-| Idee einreichen | `/ideas/new` |
-| Meine Ideen | `/ideas/me` |
-| Anmeldung | `/auth/login` |
-| Impressum | `/imprint` |
-| Datenschutz | `/privacy` |
-| Nutzungsbedingungen | `/terms` |
-| Honeypot-Statistik | `/honeypot/stats` |
+| Seite               | Pfad                      |
+| ------------------- | ------------------------- |
+| Home                | `/`                       |
+| Ideen               | `/ideas`                  |
+| Dashboard           | `/dashboard`              |
+| Befehle             | `/commands`               |
+| Premium             | `/premium`                |
+| Dokumentation       | `/docs`                   |
+| Status              | `/status`                 |
+| Team                | `/team`                   |
+| Team-Bewerbung      | `/team/apply`             |
+| Serverübersicht     | `/dashboard/guilds`       |
+| Premiumverwaltung   | `/dashboard/premium`      |
+| Beta-Bewerbung      | `/dashboard/premium/beta` |
+| Konto               | `/konto`                  |
+| Idee einreichen     | `/ideas/new`              |
+| Meine Ideen         | `/ideas/me`               |
+| Anmeldung           | `/auth/login`             |
+| Impressum           | `/imprint`                |
+| Datenschutz         | `/privacy`                |
+| Nutzungsbedingungen | `/terms`                  |
+| Honeypot-Statistik  | `/honeypot/stats`         |
 
 ## Bilder und Cache
 
 Banner liegen unter `/link-preview/<slug>/image`; Premium behält sein bestehendes
 `/premium/opengraph-image`. Sie werden beim Build erstellt und enthalten das
-gebündelte CloudTIX-Logo. Bilder sind unabhängig von der Verfügbarkeit der Bot-API.
+gebündelte CloudTIX-Logo. Eigene lokale Vektormotive, Akzentfarben und fünf
+Darstellungsformen (Funktionskarte, Schritte, Terminal, Dokument, Diagramm)
+veranschaulichen den jeweiligen Seiteninhalt. Bilder sind unabhängig von der
+Verfügbarkeit der Bot-API. Auch vorhandene seitenbezogene Metadata-Exports
+verwenden dieselbe zentrale Quelle, damit alte Beschreibungen sie nicht überschreiben.
 Das globale Statistik-Snapshot ist höchstens 60 Sekunden alt. Discord kann
 bereits geteilte Karten zusätzlich etwa 30 Minuten cachen. Für eine neue
-Vorschau die Seite mit `?preview=20261011d` erneut teilen; nur den Bild-Link zu
+Vorschau die Seite mit `?preview=20261011e` erneut teilen; nur den Bild-Link zu
 ändern erneuert eine bereits gecachte Seitenvorschau nicht.
 
 Quellen:

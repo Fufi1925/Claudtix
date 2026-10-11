@@ -1,7 +1,11 @@
-import { BRAND } from "@/lib/brand";
+/** Public descriptions only; never include account or private server data. */
+export const LINK_PREVIEW_VERSION = "20261011e";
 
-/** Generic public copy only, including for authenticated pages. */
-export const LINK_PREVIEW_VERSION = "20261011d";
+export type PreviewButton = {
+  label: string;
+  destination: string;
+  icon: string;
+};
 
 export type LinkPreviewPage = {
   slug: string;
@@ -10,8 +14,15 @@ export type LinkPreviewPage = {
   title: string;
   description: string;
   highlights: string[];
-  action: string;
-  actionPath?: string;
+  image: {
+    heading: string;
+    caption: string;
+    icon: string;
+    accent: string;
+    layout: "cards" | "flow" | "terminal" | "document" | "signal";
+  };
+  stats?: "bot" | "commands";
+  buttons: PreviewButton[];
   protected?: boolean;
 };
 
@@ -20,211 +31,646 @@ export const LINK_PREVIEW_PAGES: LinkPreviewPage[] = [
     slug: "home",
     path: "/",
     label: "Discord-Bot",
-    title: `${BRAND} für deinen Discord-Server`,
+    title: "CloudTIX für deinen Discord-Server",
     description:
-      "Tickets, Moderation, Automatisierung und Community-Funktionen. Verwalte deinen Discord-Server mit CloudTIX und dem Web-Dashboard.",
-    highlights: ["Tickets & Moderation", "Web-Dashboard", "Community"],
-    action: "Dashboard öffnen",
-    actionPath: "/dashboard",
+      "Vom ersten Ticket bis zur Moderation: CloudTIX bringt Support, Automatisierung und Community-Funktionen auf deinen Server.",
+    highlights: ["Tickets", "Moderation", "Community"],
+    image: {
+      heading: "Dein Server.\nDein Workflow.",
+      caption: "Support und Community an einem Ort.",
+      icon: "ticket",
+      accent: "#a5b4fc",
+      layout: "cards",
+    },
+    buttons: [
+      {
+        label: "Dashboard",
+        destination: "/dashboard",
+        icon: "settings",
+      },
+      {
+        label: "Bot einladen",
+        destination: "invite",
+        icon: "plus",
+      },
+      {
+        label: "Befehle",
+        destination: "/commands",
+        icon: "book",
+      },
+    ],
+    stats: "bot",
   },
   {
     slug: "ideas",
     path: "/ideas",
     label: "Ideen",
-    title: `${BRAND} Ideen und Vorschläge`,
+    title: "CloudTIX Ideen und Vorschläge",
     description:
-      "Teile Vorschläge für CloudTIX, entdecke Ideen der Community und stimme für neue Funktionen ab.",
-    highlights: ["Vorschläge", "Abstimmungen", "Community"],
-    action: "Ideen ansehen",
+      "Welche Funktion fehlt dir? Entdecke Vorschläge der Community, stimme ab und bring deine eigene Idee ein.",
+    highlights: ["Entdecken", "Abstimmen", "Mitgestalten"],
+    image: {
+      heading: "Deine Idee zählt.",
+      caption: "Gemeinsam die nächsten Funktionen gestalten.",
+      icon: "bulb",
+      accent: "#fcd34d",
+      layout: "flow",
+    },
+    buttons: [
+      {
+        label: "Ideen ansehen",
+        destination: "/ideas",
+        icon: "book",
+      },
+      {
+        label: "Idee einreichen",
+        destination: "/ideas/new",
+        icon: "edit",
+      },
+      {
+        label: "Meine Ideen",
+        destination: "/ideas/me",
+        icon: "members",
+      },
+    ],
   },
   {
     slug: "dashboard",
     path: "/dashboard",
     label: "Dashboard",
-    title: `${BRAND} Dashboard`,
+    title: "CloudTIX Dashboard",
     description:
-      "Deine zentrale Übersicht für Discord-Server und Bot-Funktionen. Melde dich mit Discord an, um deine Server zu verwalten.",
-    highlights: ["Server verwalten", "Bot-Funktionen", "Discord-Anmeldung"],
-    action: "Dashboard öffnen",
+      "Tickets, Module und Einstellungen für deine Discord-Server: Wähle nach der Anmeldung deinen Server und richte CloudTIX ein.",
+    highlights: ["Server wählen", "Module einrichten", "Einstellungen"],
+    image: {
+      heading: "Alles im Griff.",
+      caption: "Deine Server und Funktionen in einer Übersicht.",
+      icon: "dashboard",
+      accent: "#93c5fd",
+      layout: "cards",
+    },
+    buttons: [
+      {
+        label: "Dashboard öffnen",
+        destination: "/dashboard",
+        icon: "settings",
+      },
+      {
+        label: "Server auswählen",
+        destination: "/dashboard/guilds",
+        icon: "servers",
+      },
+      {
+        label: "Einrichtungshilfe",
+        destination: "/docs",
+        icon: "book",
+      },
+    ],
     protected: true,
   },
   {
     slug: "commands",
     path: "/commands",
     label: "Befehle",
-    title: `${BRAND} Befehlsübersicht`,
+    title: "CloudTIX Befehlsübersicht",
     description:
-      "Finde CloudTIX-Befehle nach Kategorie und Stichwort. Entdecke Slash-Befehle, Beschreibungen und die Nutzung der Befehle.",
+      "Suche den passenden Slash-Befehl, filtere nach Kategorie und erfahre, was er macht und wie er genutzt wird.",
     highlights: ["Slash-Befehle", "Kategorien", "Suche"],
-    action: "Befehle ansehen",
+    image: {
+      heading: "Ein / reicht.",
+      caption: "Finde den passenden Befehl für deinen Server.",
+      icon: "terminal",
+      accent: "#6ee7b7",
+      layout: "terminal",
+    },
+    buttons: [
+      {
+        label: "Befehle suchen",
+        destination: "/commands",
+        icon: "book",
+      },
+      {
+        label: "Dokumentation",
+        destination: "/docs",
+        icon: "book",
+      },
+      {
+        label: "Bot einladen",
+        destination: "invite",
+        icon: "plus",
+      },
+    ],
+    stats: "commands",
   },
   {
     slug: "premium",
     path: "/premium",
     label: "Premium",
-    title: `${BRAND} Premium für deine Server`,
+    title: "CloudTIX Premium für deine Server",
     description:
-      "Mehr Funktionen und höhere Limits für drei Discord-Server. 30 Tage, ein Jahr oder Lifetime – ohne automatische Verlängerung.",
-    highlights: ["3 Serverplätze", "30 Tage · 1 Jahr · Lifetime"],
-    action: "Dashboard öffnen",
-    actionPath: "/dashboard",
+      "Ticket-KI, Backups und eigenes Bot-Design für drei Server. Wähle 30 Tage, ein Jahr oder Lifetime – ohne automatische Verlängerung.",
+    highlights: [
+      "3 Serverplätze",
+      "Flexible Laufzeit",
+      "Keine Auto-Verlängerung",
+    ],
+    image: {
+      heading: "Mehr für\ndeine Server.",
+      caption: "Ticket-KI · Backups · Eigenes Bot-Design",
+      icon: "diamond",
+      accent: "#d8b4fe",
+      layout: "cards",
+    },
+    buttons: [
+      {
+        label: "Pakete ansehen",
+        destination: "/premium",
+        icon: "gift",
+      },
+      {
+        label: "Premium verwalten",
+        destination: "/dashboard/premium",
+        icon: "settings",
+      },
+      {
+        label: "Fragen? Support",
+        destination: "support",
+        icon: "discord",
+      },
+    ],
   },
   {
     slug: "docs",
     path: "/docs",
     label: "Dokumentation",
-    title: `${BRAND} Dokumentation`,
+    title: "CloudTIX Dokumentation",
     description:
-      "Lerne CloudTIX kennen: Einrichtung, Dashboard-Bereiche, Bot-Befehle und die benötigten Discord-Rechte verständlich erklärt.",
-    highlights: ["Einrichtung", "Dashboard-Hilfe", "Discord-Rechte"],
-    action: "Dokumentation öffnen",
+      "Starte mit der Einrichtung oder schlage einzelne Funktionen nach. Hier findest du Hilfe zu Dashboard, Befehlen und Discord-Rechten.",
+    highlights: ["Einrichtung", "Funktionen", "Discord-Rechte"],
+    image: {
+      heading: "Schritt für Schritt.",
+      caption: "Von der Bot-Einladung bis zum ersten Ticket.",
+      icon: "book",
+      accent: "#7dd3fc",
+      layout: "document",
+    },
+    buttons: [
+      {
+        label: "Anleitung öffnen",
+        destination: "/docs",
+        icon: "book",
+      },
+      {
+        label: "Befehle ansehen",
+        destination: "/commands",
+        icon: "book",
+      },
+      {
+        label: "Hilfe im Support",
+        destination: "support",
+        icon: "discord",
+      },
+    ],
   },
   {
     slug: "status",
     path: "/status",
-    label: "Status",
-    title: `${BRAND} Systemstatus`,
+    label: "Systemstatus",
+    title: "CloudTIX Systemstatus",
     description:
-      "Sieh den aktuellen Zustand von CloudTIX und den Verlauf der Verfügbarkeit. Die Statusseite wird von einem unabhängigen Wächter aktualisiert.",
-    highlights: ["Verfügbarkeit", "Statusverlauf", "Unabhängiger Wächter"],
-    action: "Status ansehen",
+      "Ist CloudTIX erreichbar? Prüfe den aktuellen Systemzustand und den Verfügbarkeitsverlauf auf unserer unabhängig aktualisierten Statusseite.",
+    highlights: ["Systemzustand", "Verlauf", "Verfügbarkeit"],
+    image: {
+      heading: "Was läuft gerade?",
+      caption: "Aktuellen Zustand auf der Statusseite prüfen.",
+      icon: "pulse",
+      accent: "#5eead4",
+      layout: "signal",
+    },
+    buttons: [
+      {
+        label: "Status prüfen",
+        destination: "/status",
+        icon: "statistics",
+      },
+      {
+        label: "Problem melden",
+        destination: "support",
+        icon: "discord",
+      },
+    ],
   },
   {
     slug: "team",
     path: "/team",
     label: "Team",
-    title: `Das Team hinter ${BRAND}`,
+    title: "Das Team hinter CloudTIX",
     description:
-      "Lerne die Menschen hinter CloudTIX kennen. Entdecke ihre Aufgaben und erfahre, wie du selbst im Team mitwirken kannst.",
-    highlights: ["Unser Team", "Aufgaben", "Mitwirken"],
-    action: "Team kennenlernen",
+      "Lerne die Menschen kennen, die CloudTIX entwickeln und die Community unterstützen. Erfahre mehr über ihre Aufgaben und offene Teamrollen.",
+    highlights: ["Menschen", "Aufgaben", "Mitwirken"],
+    image: {
+      heading: "Menschen hinter\nCloudTIX.",
+      caption: "Entwicklung, Support und Community.",
+      icon: "people",
+      accent: "#f9a8d4",
+      layout: "cards",
+    },
+    buttons: [
+      {
+        label: "Team kennenlernen",
+        destination: "/team",
+        icon: "members",
+      },
+      {
+        label: "Im Team mitmachen",
+        destination: "/team/apply",
+        icon: "plus",
+      },
+    ],
   },
   {
     slug: "team-apply",
     path: "/team/apply",
     label: "Team-Bewerbung",
-    title: `Bewirb dich beim ${BRAND}-Team`,
+    title: "Bewirb dich beim CloudTIX-Team",
     description:
-      "Wähle eine offene Teamrolle und bewirb dich über die Website. Nach der Discord-Anmeldung kannst du deine Antworten und den Bewerbungsstand verwalten.",
-    highlights: ["Offene Rollen", "Bewerbung", "Bewerbungsstand"],
-    action: "Zur Bewerbung",
+      "Du möchtest mithelfen? Sieh dir offene Rollen an und erzähle uns in deiner Bewerbung, was dich motiviert und was du mitbringst.",
+    highlights: ["Rolle wählen", "Bewerbung senden", "Stand verfolgen"],
+    image: {
+      heading: "Dein Platz\nim Team.",
+      caption: "Bring deine Erfahrung und deine Ideen mit.",
+      icon: "application",
+      accent: "#f0abfc",
+      layout: "flow",
+    },
+    buttons: [
+      {
+        label: "Jetzt bewerben",
+        destination: "/team/apply",
+        icon: "edit",
+      },
+      {
+        label: "Team ansehen",
+        destination: "/team",
+        icon: "members",
+      },
+      {
+        label: "Fragen stellen",
+        destination: "support",
+        icon: "discord",
+      },
+    ],
     protected: true,
   },
   {
     slug: "servers",
     path: "/dashboard/guilds",
     label: "Serverübersicht",
-    title: `${BRAND} – deine Discord-Server`,
+    title: "CloudTIX – deine Discord-Server",
     description:
-      "Wähle einen Discord-Server, den du verwalten darfst. Öffne seine CloudTIX-Einstellungen oder füge den Bot einem weiteren Server hinzu.",
-    highlights: ["Server auswählen", "Einstellungen", "Bot hinzufügen"],
-    action: "Serverübersicht öffnen",
+      "Wähle einen Server, den du verwalten darfst, und öffne seine Einstellungen. Ein weiterer Server braucht CloudTIX? Lade den Bot direkt ein.",
+    highlights: ["Server auswählen", "Bot hinzufügen", "Konfigurieren"],
+    image: {
+      heading: "Deine Server.\nEine Übersicht.",
+      caption: "Wähle aus, wo du CloudTIX einrichten möchtest.",
+      icon: "servers",
+      accent: "#a5b4fc",
+      layout: "cards",
+    },
+    buttons: [
+      {
+        label: "Server auswählen",
+        destination: "/dashboard/guilds",
+        icon: "servers",
+      },
+      {
+        label: "Bot einladen",
+        destination: "invite",
+        icon: "plus",
+      },
+      {
+        label: "Einrichtung",
+        destination: "/docs",
+        icon: "book",
+      },
+    ],
     protected: true,
   },
   {
     slug: "premium-manage",
     path: "/dashboard/premium",
     label: "Premiumverwaltung",
-    title: `${BRAND} Premium verwalten`,
+    title: "CloudTIX Premium verwalten",
     description:
-      "Verwalte dein Premium-Konto, deine drei Serverplätze und Kaufanfragen. Dieser Bereich ist nach der Discord-Anmeldung erreichbar.",
-    highlights: ["Premium-Konto", "Serverplätze", "Kaufanfragen"],
-    action: "Premium verwalten",
+      "Ordne deine Premium-Serverplätze zu und behalte Laufzeit und Kaufanfragen im Blick. Deine persönliche Übersicht öffnet sich nach der Anmeldung.",
+    highlights: ["Serverplätze", "Laufzeit", "Kaufanfragen"],
+    image: {
+      heading: "Dein Premium.\nDeine Plätze.",
+      caption: "Verwalte die Zuordnung zu deinen Servern.",
+      icon: "slots",
+      accent: "#c4b5fd",
+      layout: "cards",
+    },
+    buttons: [
+      {
+        label: "Premium verwalten",
+        destination: "/dashboard/premium",
+        icon: "settings",
+      },
+      {
+        label: "Pakete vergleichen",
+        destination: "/premium",
+        icon: "gift",
+      },
+    ],
     protected: true,
   },
   {
     slug: "beta",
     path: "/dashboard/premium/beta",
     label: "Beta-Bewerbung",
-    title: `${BRAND} Beta-Bewerbung`,
+    title: "CloudTIX Beta-Bewerbung",
     description:
-      "Bewirb dich als Beta-Tester für CloudTIX. Beantworte nach der Discord-Anmeldung die Fragen im Bewerbungsformular.",
-    highlights: ["Beta-Tester", "Bewerbungsformular", "Discord-Anmeldung"],
-    action: "Zur Beta-Bewerbung",
+      "Du möchtest neue Funktionen ausprobieren und Feedback geben? Melde dich mit Discord an und fülle deine Beta-Bewerbung aus.",
+    highlights: ["Ausprobieren", "Feedback geben", "Mitentwickeln"],
+    image: {
+      heading: "Teste, was\nals Nächstes kommt.",
+      caption: "Hilf uns mit deinem Feedback.",
+      icon: "flask",
+      accent: "#86efac",
+      layout: "flow",
+    },
+    buttons: [
+      {
+        label: "Für Beta bewerben",
+        destination: "/dashboard/premium/beta",
+        icon: "edit",
+      },
+      {
+        label: "Ideen ansehen",
+        destination: "/ideas",
+        icon: "book",
+      },
+      {
+        label: "Support",
+        destination: "support",
+        icon: "discord",
+      },
+    ],
     protected: true,
   },
   {
     slug: "account",
     path: "/konto",
     label: "Dein Konto",
-    title: `Dein ${BRAND}-Konto`,
+    title: "Dein CloudTIX-Konto",
     description:
-      "Öffne deinen persönlichen CloudTIX-Kontobereich. Melde dich mit Discord an, um deine Kontoübersicht zu sehen.",
-    highlights: ["Kontoübersicht", "Discord-Anmeldung"],
-    action: "Konto öffnen",
+      "Dein persönlicher Bereich bei CloudTIX. Melde dich mit Discord an und öffne deine Kontoübersicht oder wechsle zu deinen Servern.",
+    highlights: ["Kontoübersicht", "Discord-Anmeldung", "Deine Server"],
+    image: {
+      heading: "Dein Konto.\nDein Überblick.",
+      caption: "Direkt mit deinem Discord-Konto verbunden.",
+      icon: "user",
+      accent: "#93c5fd",
+      layout: "cards",
+    },
+    buttons: [
+      {
+        label: "Konto öffnen",
+        destination: "/konto",
+        icon: "members",
+      },
+      {
+        label: "Meine Server",
+        destination: "/dashboard/guilds",
+        icon: "servers",
+      },
+      {
+        label: "Datenschutz",
+        destination: "/privacy",
+        icon: "lock",
+      },
+    ],
     protected: true,
   },
   {
     slug: "new-idea",
     path: "/ideas/new",
     label: "Idee einreichen",
-    title: `Eine Idee für ${BRAND} einreichen`,
+    title: "Eine Idee für CloudTIX einreichen",
     description:
-      "Du hast einen Verbesserungsvorschlag? Melde dich mit Discord an und teile deine Idee für CloudTIX mit der Community.",
-    highlights: ["Verbesserungen", "Neue Funktionen", "Community"],
-    action: "Idee einreichen",
+      "Beschreibe deine Idee und erkläre, welchen Nutzen sie für deinen Server hat. Nach der Discord-Anmeldung kannst du deinen Vorschlag einreichen.",
+    highlights: ["Problem beschreiben", "Idee erklären", "Vorschlag senden"],
+    image: {
+      heading: "Was fehlt dir?",
+      caption: "Mach aus deinem Vorschlag eine neue Möglichkeit.",
+      icon: "pencil",
+      accent: "#fde68a",
+      layout: "document",
+    },
+    buttons: [
+      {
+        label: "Vorschlag schreiben",
+        destination: "/ideas/new",
+        icon: "edit",
+      },
+      {
+        label: "Bestehende Ideen",
+        destination: "/ideas",
+        icon: "book",
+      },
+    ],
     protected: true,
   },
   {
     slug: "my-ideas",
     path: "/ideas/me",
     label: "Meine Ideen",
-    title: `Deine Ideen für ${BRAND}`,
+    title: "Deine Ideen für CloudTIX",
     description:
-      "Behalte deine eingereichten Vorschläge für CloudTIX im Blick. Deine persönliche Ideenübersicht ist nach der Discord-Anmeldung erreichbar.",
-    highlights: ["Deine Vorschläge", "Ideenübersicht", "Discord-Anmeldung"],
-    action: "Meine Ideen öffnen",
+      "Finde deine eingereichten Vorschläge wieder und behalte ihren Stand im Blick. Deine persönliche Ideenübersicht ist nach der Anmeldung erreichbar.",
+    highlights: ["Eigene Vorschläge", "Stand ansehen", "Weitere Ideen"],
+    image: {
+      heading: "Deine Vorschläge\nim Blick.",
+      caption: "Von der ersten Idee bis zum aktuellen Stand.",
+      icon: "list",
+      accent: "#fdba74",
+      layout: "document",
+    },
+    buttons: [
+      {
+        label: "Meine Ideen öffnen",
+        destination: "/ideas/me",
+        icon: "members",
+      },
+      {
+        label: "Neue Idee",
+        destination: "/ideas/new",
+        icon: "plus",
+      },
+      {
+        label: "Alle Vorschläge",
+        destination: "/ideas",
+        icon: "book",
+      },
+    ],
     protected: true,
   },
   {
     slug: "login",
     path: "/auth/login",
     label: "Anmelden",
-    title: `Bei ${BRAND} anmelden`,
+    title: "Bei CloudTIX anmelden",
     description:
-      "Melde dich mit deinem Discord-Konto bei CloudTIX an. Danach kannst du deine Server verwalten und die Kontofunktionen nutzen.",
-    highlights: ["Discord-Anmeldung", "Server verwalten", "Kontofunktionen"],
-    action: "Zur Anmeldung",
+      "Melde dich über Discord an, um deine Server, dein Konto und deine Vorschläge bei CloudTIX zu verwalten.",
+    highlights: ["Mit Discord", "Zum Dashboard", "Zum Konto"],
+    image: {
+      heading: "Mit Discord\ngeht’s weiter.",
+      caption: "Eine Anmeldung für deinen CloudTIX-Bereich.",
+      icon: "login",
+      accent: "#a5b4fc",
+      layout: "flow",
+    },
+    buttons: [
+      {
+        label: "Mit Discord anmelden",
+        destination: "/auth/login",
+        icon: "discord",
+      },
+      {
+        label: "Datenschutz",
+        destination: "/privacy",
+        icon: "lock",
+      },
+    ],
+    protected: true,
   },
   {
     slug: "imprint",
     path: "/imprint",
     label: "Impressum",
-    title: `${BRAND} Impressum`,
+    title: "CloudTIX Impressum",
     description:
-      "Anbieterinformationen, Kontaktmöglichkeiten und rechtliche Angaben zu CloudTIX.",
-    highlights: ["Anbieterinformationen", "Kontakt", "Rechtliche Angaben"],
-    action: "Impressum öffnen",
+      "Wer betreibt CloudTIX und wie erreichst du uns? Hier findest du die Anbieterinformationen, Kontaktmöglichkeiten und rechtlichen Angaben.",
+    highlights: ["Anbieter", "Kontakt", "Rechtliche Angaben"],
+    image: {
+      heading: "Wer hinter\nCloudTIX steht.",
+      caption: "Anbieterinformationen und Kontakt.",
+      icon: "contact",
+      accent: "#cbd5e1",
+      layout: "document",
+    },
+    buttons: [
+      {
+        label: "Impressum lesen",
+        destination: "/imprint",
+        icon: "book",
+      },
+      {
+        label: "Datenschutz",
+        destination: "/privacy",
+        icon: "lock",
+      },
+      {
+        label: "Kontakt im Support",
+        destination: "support",
+        icon: "mail",
+      },
+    ],
   },
   {
     slug: "privacy",
     path: "/privacy",
     label: "Datenschutz",
-    title: `${BRAND} Datenschutz`,
+    title: "CloudTIX Datenschutz",
     description:
-      "Erfahre, welche Daten CloudTIX verarbeitet, wofür sie genutzt werden und welche Rechte du als Nutzer hast.",
-    highlights: ["Datenverarbeitung", "Datennutzung", "Deine Rechte"],
-    action: "Datenschutz lesen",
+      "Informiere dich über die Verarbeitung und Nutzung deiner Daten bei CloudTIX sowie über deine Rechte und Kontaktmöglichkeiten.",
+    highlights: ["Verarbeitung", "Nutzung", "Deine Rechte"],
+    image: {
+      heading: "Deine Daten.\nDeine Rechte.",
+      caption: "Informationen zum Datenschutz bei CloudTIX.",
+      icon: "shield",
+      accent: "#67e8f9",
+      layout: "document",
+    },
+    buttons: [
+      {
+        label: "Datenschutz lesen",
+        destination: "/privacy",
+        icon: "lock",
+      },
+      {
+        label: "Impressum",
+        destination: "/imprint",
+        icon: "book",
+      },
+      {
+        label: "Fragen stellen",
+        destination: "support",
+        icon: "mail",
+      },
+    ],
   },
   {
     slug: "terms",
     path: "/terms",
     label: "Nutzungsbedingungen",
-    title: `${BRAND} Nutzungsbedingungen`,
+    title: "CloudTIX Nutzungsbedingungen",
     description:
-      "Die Bedingungen für die Nutzung von CloudTIX, dem Discord-Bot und dem Web-Dashboard.",
-    highlights: ["Discord-Bot", "Web-Dashboard", "Nutzungsregeln"],
-    action: "Bedingungen lesen",
+      "Lies die Regeln und Bedingungen für die Nutzung des Discord-Bots und des Web-Dashboards. Hier findest du den rechtlichen Rahmen für CloudTIX.",
+    highlights: ["Nutzung", "Regeln", "Bedingungen"],
+    image: {
+      heading: "Klare Regeln.",
+      caption: "Die Bedingungen für Bot und Dashboard.",
+      icon: "scales",
+      accent: "#d1d5db",
+      layout: "document",
+    },
+    buttons: [
+      {
+        label: "Bedingungen lesen",
+        destination: "/terms",
+        icon: "book",
+      },
+      {
+        label: "Datenschutz",
+        destination: "/privacy",
+        icon: "lock",
+      },
+    ],
   },
   {
     slug: "honeypot",
     path: "/honeypot/stats",
     label: "Honeypot-Statistik",
-    title: `${BRAND} Honeypot-Statistik`,
+    title: "CloudTIX Honeypot-Statistik",
     description:
-      "Entdecke die öffentliche Statistik zur Honeypot-Moderation von CloudTIX und den dazugehörigen Serverwerten.",
-    highlights: ["Honeypot", "Moderationsstatistik", "Serverwerte"],
-    action: "Statistik ansehen",
+      "Sieh dir die öffentliche Auswertung der Honeypot-Moderation an. Die zugehörigen Moderations- und Serverwerte findest du direkt auf der Statistikseite.",
+    highlights: ["Honeypot", "Moderation", "Auswertung"],
+    image: {
+      heading: "Moderation\nim Überblick.",
+      caption: "Die öffentliche Honeypot-Auswertung.",
+      icon: "chart",
+      accent: "#fca5a5",
+      layout: "signal",
+    },
+    buttons: [
+      {
+        label: "Auswertung öffnen",
+        destination: "/honeypot/stats",
+        icon: "statistics",
+      },
+      {
+        label: "Befehle ansehen",
+        destination: "/commands",
+        icon: "book",
+      },
+      {
+        label: "Support",
+        destination: "support",
+        icon: "discord",
+      },
+    ],
   },
 ];
 
