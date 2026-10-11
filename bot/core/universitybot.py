@@ -107,6 +107,14 @@ class universitybot(commands.AutoShardedBot):
         from utils import guild_modules
         from utils.feature_services import FeatureServices, start_deadlock_watchdog
 
+        # Archive each deployed revision even when nobody opens the tester tab.
+        from utils import changelog
+        try:
+            await asyncio.to_thread(changelog.sync)
+        except Exception as exc:
+            import logging
+            logging.getLogger(__name__).warning("Change archive could not be updated: %s", exc)
+
         await bot_settings.load()
         await feature_flags.load()
         await guild_modules.load()

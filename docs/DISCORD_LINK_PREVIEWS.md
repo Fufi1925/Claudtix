@@ -71,7 +71,8 @@ Vorschau die Seite mit `?preview=20261011e` erneut teilen; nur den Bild-Link zu
 
 ## Vorschauen per Bot-DM ausprobieren
 
-Nur User-ID `1303627964734246944` kann dem Bot `all-page-test` per DM schreiben.
+Nur die User-IDs `1303627964734246944` und `1033826242270609449` können dem Bot
+`all-page-test` per DM schreiben.
 Der Bot sendet die 20 oben aufgeführten Seiten nacheinander, jede URL als eigene
 Nachricht und ohne Query-Parameter. Die Links werden als normaler Nachrichteninhalt
 gesendet, damit Discord seine nativen Website-Vorschauen laden kann. Es werden keine

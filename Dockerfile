@@ -1,6 +1,13 @@
 # CloudTIX - Single Railway Deployment
 # Bot + Dashboard together in one container
 
+# Export every available commit during each build, without shipping .git.
+FROM python:3.11-slim AS history-builder
+RUN apt-get update && apt-get install -y --no-install-recommends git && rm -rf /var/lib/apt/lists/*
+WORKDIR /source
+COPY . ./
+RUN python tools/freeze_history.py
+
 # Stage 1: Build Dashboard
 FROM node:18-alpine AS dashboard-builder
 
@@ -46,6 +53,7 @@ RUN pip install --no-cache-dir -r requirements.txt
 
 # Copy bot code
 COPY bot/ ./bot/
+COPY --from=history-builder /source/bot/deploy_history.json ./bot/deploy_history.json
 
 # Phantom isolated /phantom stack (dashboard + ticket bot)
 COPY phantom/ ./phantom/

@@ -31,6 +31,7 @@ import os
 import re
 import sqlite3
 import time
+from urllib.parse import urlsplit
 from typing import Any
 
 DB_PATH = os.path.join("db", "tester_feedback.db")
@@ -134,6 +135,12 @@ def ensure() -> None:
             ("assignee", "TEXT NOT NULL DEFAULT ''"),
             ("duplicate_of", "INTEGER"),
             ("fingerprint", "TEXT NOT NULL DEFAULT ''"),
+            ("steps", "TEXT NOT NULL DEFAULT ''"),
+            ("expected", "TEXT NOT NULL DEFAULT ''"),
+            ("actual", "TEXT NOT NULL DEFAULT ''"),
+            ("environment", "TEXT NOT NULL DEFAULT ''"),
+            ("release_commit", "TEXT NOT NULL DEFAULT ''"),
+            ("screenshot_url", "TEXT NOT NULL DEFAULT ''"),
         ):
             if column not in existing:
                 conn.execute(
@@ -192,6 +199,12 @@ def submit(
     priority: str = "normal",
     user_name: str = "",
     rate_limit: int = 0,
+    steps: str = "",
+    expected: str = "",
+    actual: str = "",
+    environment: str = "",
+    release_commit: str = "",
+    screenshot_url: str = "",
 ) -> dict[str, Any]:
     """Eine Meldung speichern.
 
@@ -221,7 +234,22 @@ def submit(
     clean_body = str(body or "").strip()[:MAX_BODY]
     clean_area = " ".join(str(area or "").split())[:60]
 
-    similar = find_similar(clean_title)
+    release_commit = str(release_commit or "").strip().lower()
+    if release_commit and not re.fullmatch(r"[0-9a-f]{7,40}", release_commit):
+        return {"ok": False, "reason": "Ungültige Änderung ausgewählt.", "id": 0, "similar": []}
+    screenshot_url = str(screenshot_url or "").strip()
+    if screenshot_url:
+        try:
+            url = urlsplit(screenshot_url)
+            valid = url.scheme == "https" and bool(url.hostname) and not url.username and not url.password and len(screenshot_url) <= 1000
+            _ = url.port
+        except ValueError:
+            valid = False
+        if not valid:
+            return {"ok": False, "reason": "Der Screenshot-Link muss eine gültige HTTPS-Adresse sein.", "id": 0, "similar": []}
+
+    # Suggestions returned to a tester must not reveal someone else's report.
+    similar = []
 
     now = int(time.time())
     with _connect() as conn:
@@ -244,6 +272,10 @@ def submit(
         )
         entry_id = int(cursor.lastrowid or 0)
 
+        conn.execute("""UPDATE tester_feedback SET steps=?, expected=?, actual=?, environment=?,
+            release_commit=?, screenshot_url=? WHERE id=?""",
+            (str(steps).strip()[:2000], str(expected).strip()[:1500], str(actual).strip()[:1500],
+             str(environment).strip()[:300], release_commit, screenshot_url, entry_id))
     return {"ok": True, "reason": "", "id": entry_id, "similar": similar}
 
 
@@ -323,82 +355,62 @@ def vote(entry_id: int, user_id: str) -> dict[str, Any]:
 
 
 def update(
-    entry_id: int,
-    *,
-    actor: str,
-    state: str = "",
-    priority: str = "",
-    assignee: str | None = None,
-    duplicate_of: int | None = None,
-    note: str = "",
+    entry_id: int, *, actor: str, state: str = "", priority: str = "",
+    assignee: str | None = None, duplicate_of: int | None = None, note: str = "",
 ) -> dict[str, Any]:
-    """Zustand, Dringlichkeit oder Bearbeiter aendern.
-
-    Jede Aenderung landet zusaetzlich im Verlauf -- sonst steht am Ende
-    ein Zustand da, den niemand erklaeren kann.
-    """
-
+    """Save edits and their complete activity trail in the same transaction."""
     ensure()
-
     if state and state not in STATES:
         return {"ok": False, "reason": f"Unbekannter Stand: {state}."}
     if priority and priority not in PRIORITIES:
         return {"ok": False, "reason": f"Unbekannte Dringlichkeit: {priority}."}
-
     now = int(time.time())
-    changes: list[str] = []
-
+    changes: list[tuple[str, str]] = []
     with _connect() as conn:
-        row = conn.execute(
-            "SELECT * FROM tester_feedback WHERE id = ?", (int(entry_id),)
-        ).fetchone()
+        conn.execute("BEGIN IMMEDIATE")
+        row = conn.execute("SELECT * FROM tester_feedback WHERE id = ?", (int(entry_id),)).fetchone()
         if row is None:
             return {"ok": False, "reason": "Die Meldung gibt es nicht."}
-
-        if state and state != row["state"]:
-            conn.execute(
-                "UPDATE tester_feedback SET state = ?, updated_at = ? WHERE id = ?",
-                (state, now, int(entry_id)),
-            )
-            changes.append(f"Stand: {row['state']} → {state}")
-
-        if priority and priority != row["priority"]:
-            conn.execute(
-                "UPDATE tester_feedback SET priority = ?, updated_at = ? "
-                "WHERE id = ?",
-                (priority, now, int(entry_id)),
-            )
-            changes.append(f"Dringlichkeit: {row['priority']} → {priority}")
-
-        if assignee is not None and str(assignee) != (row["assignee"] or ""):
-            conn.execute(
-                "UPDATE tester_feedback SET assignee = ?, updated_at = ? "
-                "WHERE id = ?",
-                (str(assignee), now, int(entry_id)),
-            )
-            changes.append(
-                f"Bearbeiter: {assignee or '—'}" if assignee else "Bearbeiter entfernt"
-            )
-
+        if priority and row["kind"] == "idea":
+            priority = "normal"
         if duplicate_of is not None:
-            # Auf sich selbst zu verweisen ergibt eine Schleife, die
-            # die Anzeige nie aufloest.
-            if int(duplicate_of) == int(entry_id):
-                return {"ok": False,
-                        "reason": "Eine Meldung kann kein Duplikat ihrer selbst sein."}
-            conn.execute(
-                "UPDATE tester_feedback SET duplicate_of = ?, state = ?, "
-                "updated_at = ? WHERE id = ?",
-                (int(duplicate_of) or None, "duplicate", now, int(entry_id)),
-            )
-            changes.append(f"Duplikat von #{duplicate_of}")
-
-    for line in changes:
-        comment(entry_id, actor, line, kind="state")
-    if note.strip():
-        comment(entry_id, actor, note, kind="comment")
-
-    return {"ok": True, "reason": "", "changes": changes}
+            target = int(duplicate_of)
+            visited = {int(entry_id)}
+            while target:
+                if target in visited:
+                    return {"ok": False, "reason": "Duplikate dürfen keine Schleife bilden."}
+                visited.add(target)
+                parent = conn.execute("SELECT duplicate_of FROM tester_feedback WHERE id = ?", (target,)).fetchone()
+                if parent is None:
+                    return {"ok": False, "reason": "Die ursprüngliche Meldung wurde nicht gefunden."}
+                target = int(parent["duplicate_of"] or 0)
+            if int(duplicate_of) <= 0:
+                return {"ok": False, "reason": "Bitte gib eine gültige Meldungsnummer an."}
+            state = "duplicate"
+        if state == "duplicate" and not (duplicate_of or row["duplicate_of"]):
+            return {"ok": False, "reason": "Gib die ursprüngliche Meldungsnummer für das Duplikat an."}
+        if state and state != row["state"]:
+            conn.execute("UPDATE tester_feedback SET state=?, updated_at=? WHERE id=?", (state, now, entry_id))
+            if state != "duplicate":
+                conn.execute("UPDATE tester_feedback SET duplicate_of=NULL WHERE id=?", (entry_id,))
+            changes.append(("state", f"Stand: {row['state']} → {state}"))
+        if priority and priority != row["priority"]:
+            conn.execute("UPDATE tester_feedback SET priority=?, updated_at=? WHERE id=?", (priority, now, entry_id))
+            changes.append(("priority", f"Dringlichkeit: {row['priority']} → {priority}"))
+        if assignee is not None and str(assignee) != (row["assignee"] or ""):
+            conn.execute("UPDATE tester_feedback SET assignee=?, updated_at=? WHERE id=?", (str(assignee), now, entry_id))
+            changes.append(("assign", f"Bearbeiter: {assignee}" if assignee else "Bearbeiter entfernt"))
+        if duplicate_of is not None and duplicate_of != row["duplicate_of"]:
+            conn.execute("UPDATE tester_feedback SET duplicate_of=?, updated_at=? WHERE id=?", (duplicate_of, now, entry_id))
+            changes.append(("duplicate", f"Duplikat von #{duplicate_of}"))
+        for kind, text in changes:
+            conn.execute("INSERT INTO tester_feedback_log(entry_id, author, kind, text, at) VALUES (?, ?, ?, ?, ?)",
+                         (entry_id, str(actor), kind, text, now))
+        if note.strip():
+            conn.execute("INSERT INTO tester_feedback_log(entry_id, author, kind, text, at) VALUES (?, ?, 'comment', ?, ?)",
+                         (entry_id, str(actor), note.strip()[:MAX_COMMENT], now))
+            conn.execute("UPDATE tester_feedback SET updated_at=? WHERE id=?", (now, entry_id))
+    return {"ok": True, "reason": "", "changes": [text for _, text in changes]}
 
 
 def _row(row: sqlite3.Row, votes: int = 0, voted: bool = False) -> dict[str, Any]:
@@ -419,7 +431,39 @@ def _row(row: sqlite3.Row, votes: int = 0, voted: bool = False) -> dict[str, Any
         "votes": votes,
         "voted": voted,
         "closed": row["state"] in CLOSED,
+        "steps": row["steps"] or "",
+        "expected": row["expected"] or "",
+        "actual": row["actual"] or "",
+        "environment": row["environment"] or "",
+        "release_commit": row["release_commit"] or "",
+        "screenshot_url": row["screenshot_url"] or "",
     }
+
+
+def _filters(user_id: str = "", state: str = "", kind: str = "", query: str = ""):
+    where, params = [], []
+    if user_id:
+        where.append("user_id = ?")
+        params.append(str(user_id))
+    if state in STATES:
+        where.append("state = ?")
+        params.append(state)
+    if kind in KINDS:
+        where.append("kind = ?")
+        params.append(kind)
+    if query.strip():
+        term = query.strip()[:200].replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+        where.append("(" + " OR ".join(f"{column} LIKE ? ESCAPE '\\'" for column in
+                                        ("title", "body", "steps", "expected", "actual", "area", "environment")) + ")")
+        params.extend([f"%{term}%"] * 7)
+    return ("WHERE " + " AND ".join(where) if where else ""), params
+
+
+def count(user_id: str = "", *, state: str = "", kind: str = "", query: str = "") -> int:
+    ensure()
+    clause, params = _filters(user_id, state, kind, query)
+    with _connect() as conn:
+        return conn.execute(f"SELECT COUNT(*) FROM tester_feedback {clause}", params).fetchone()[0]
 
 
 def listing(
@@ -429,6 +473,8 @@ def listing(
     limit: int = 100,
     state: str = "",
     kind: str = "",
+    offset: int = 0,
+    query: str = "",
 ) -> list[dict[str, Any]]:
     """Meldungen -- alle oder die eines Nutzers.
 
@@ -439,19 +485,8 @@ def listing(
     ensure()
     capped = max(1, min(int(limit or 100), 500))
 
-    where, params = [], []
-    if user_id:
-        where.append("user_id = ?")
-        params.append(str(user_id))
-    if state and state in STATES:
-        where.append("state = ?")
-        params.append(state)
-    if kind and kind in KINDS:
-        where.append("kind = ?")
-        params.append(kind)
-
-    clause = f"WHERE {' AND '.join(where)}" if where else ""
-    params.append(capped)
+    clause, params = _filters(user_id, state, kind, query)
+    params.extend([capped, max(0, int(offset or 0))])
 
     with _connect() as conn:
         rows = conn.execute(
@@ -462,7 +497,7 @@ def listing(
             "ORDER BY (state IN ('done','rejected','duplicate')) ASC, "
             "CASE priority WHEN 'critical' THEN 0 WHEN 'high' THEN 1 "
             "  WHEN 'normal' THEN 2 ELSE 3 END ASC, "
-            "id DESC LIMIT ?",
+            "id DESC LIMIT ? OFFSET ?",
             params,
         ).fetchall()
 

@@ -34,7 +34,7 @@ export const ADMIN_TAB_DETAILS: Record<string, { description: string; layout: "o
   premium: { description: "Verwalte Kaufanfragen, Premium-Konten, Serverplätze und Zugangscodes.", layout: "review" },
   ticketai: { description: "Steuere die Ticket-KI und ihre Verfügbarkeit auf Premium-Servern.", layout: "settings" },
   speedrun: { description: "Verwalte die Schnell-Einrichtung und ihre verfügbaren Server-Vorlagen.", layout: "operations" },
-  tester: { description: "Organisiere Tester-Zugänge und die verfügbaren Testbereiche.", layout: "review" },
+  tester: { description: "Lies Änderungen vollständig, teste neue Funktionen und begleite Bug-Meldungen.", layout: "review" },
   webapply: { description: "Lies Bewerbungen und begleite Interessenten bis zur Entscheidung.", layout: "review" },
   ideas: { description: "Prüfe Vorschläge, antworte der Community und vergib Belohnungen.", layout: "review" },
   templates: { description: "Organisiere Server-Vorlagen und ihre Veröffentlichung.", layout: "directory" },

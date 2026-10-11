@@ -1,24 +1,4 @@
-"""
-Was zuletzt ausgeliefert wurde -- fuer den Tester-Reiter.
-
-Die Eintraege kommen aus den Git-Commits. Eine von Hand gepflegte Liste
-waere die naheliegende Alternative und genau deshalb falsch: sie wird
-beim dritten Deploy vergessen, und dann steht dort etwas, das nicht
-stimmt. Die Commits schreibt ohnehin jemand.
-
-**Warum eine Datei und nicht `git log` zur Laufzeit:** im Docker-Image
-gibt es kein ``.git``. Der Dockerfile kopiert nur ``bot/`` und
-``dashboard/`` hinein. Deshalb wird die Historie beim Build in
-``bot/deploy_history.json`` geschrieben; zur Laufzeit wird diese Datei
-gelesen. Liegt sie nicht vor -- etwa lokal -- faellt der Code auf
-``git log`` zurueck, damit die Entwicklung nicht anders funktioniert
-als der Betrieb.
-
-Aus einer Commit-Zeile wird dabei etwas, das ein Tester lesen kann:
-``feat(speedrun): drei neue Vorlagen`` steht als **Neue Funktion** da,
-Bereich *Speedrun*. Der Praefix nach Conventional Commits ist genau die
-Angabe, die dafuer fehlt -- er muss nur uebersetzt werden.
-"""
+"""Complete, persistent change archive; five entries on the tester overview."""
 
 from __future__ import annotations
 
@@ -26,6 +6,8 @@ import json
 import os
 import re
 import subprocess
+import sqlite3
+import time
 from typing import Any
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -36,7 +18,7 @@ REPO_DIR = os.path.dirname(BOT_DIR)
 HISTORY_FILE = os.path.join(BOT_DIR, "deploy_history.json")
 
 # Wie viele Eintraege der Reiter hoechstens zeigt.
-MAX_ENTRIES = 40
+MAX_ENTRIES = 5
 
 
 # Der Commit-Praefix, uebersetzt.
@@ -156,108 +138,160 @@ def _explain(entry: dict[str, Any], body: str) -> str:
     return ""
 
 
-def _from_git(limit: int) -> list[dict[str, Any]]:
-    """Direkt aus dem Repo lesen -- nur lokal, im Image fehlt ``.git``."""
+DB_PATH = os.getenv("CHANGELOG_DB_PATH", os.path.join("db", "changelog.db"))
+_SYNC_SIGNATURE: tuple | None = None
 
+
+def _connect() -> sqlite3.Connection:
+    os.makedirs(os.path.dirname(DB_PATH) or ".", exist_ok=True)
+    conn = sqlite3.connect(DB_PATH, timeout=15)
+    conn.row_factory = sqlite3.Row
+    conn.execute("""CREATE TABLE IF NOT EXISTS change_archive (
+        commit_sha TEXT PRIMARY KEY,
+        at INTEGER NOT NULL,
+        subject TEXT NOT NULL,
+        body TEXT NOT NULL DEFAULT ''
+    )""")
+    conn.execute("CREATE INDEX IF NOT EXISTS change_archive_date ON change_archive(at DESC, commit_sha)")
+    return conn
+
+
+def _git_head() -> str:
     if not os.path.isdir(os.path.join(REPO_DIR, ".git")):
-        return []
-
-    sep = "\x1e"
-    field = "\x1f"
+        return ""
     try:
-        raw = subprocess.run(
-            [
-                "git", "log", f"-{limit}",
-                f"--format=%H{field}%at{field}%s{field}%b{sep}",
-            ],
-            cwd=REPO_DIR,
-            capture_output=True,
-            text=True,
-            timeout=10,
-        )
-    except Exception:
-        return []
+        result = subprocess.run(["git", "rev-parse", "HEAD"], cwd=REPO_DIR,
+                                capture_output=True, text=True, timeout=5)
+        return result.stdout.strip() if result.returncode == 0 else ""
+    except (OSError, subprocess.TimeoutExpired):
+        return ""
 
-    if raw.returncode != 0:
-        return []
 
-    entries: list[dict[str, Any]] = []
+def _from_git() -> list[dict[str, Any]]:
+    # No history limit: pagination belongs to the reader, not the archive.
+    sep, field = "\x1e", "\x1f"
+    try:
+        raw = subprocess.run(["git", "log", f"--format=%H{field}%ct{field}%s{field}%b{sep}"],
+                             cwd=REPO_DIR, capture_output=True, text=True, timeout=20)
+        if raw.returncode:
+            return []
+    except (OSError, subprocess.TimeoutExpired):
+        return []
+    records = []
     for chunk in raw.stdout.split(sep):
-        if not chunk.strip():
-            continue
-        parts = chunk.strip("\n").split(field)
-        if len(parts) < 3:
-            continue
-        commit, at, subject = parts[0], parts[1], parts[2]
-        body = parts[3] if len(parts) > 3 else ""
-        entries.append(_build(commit, at, subject, body))
-    return entries
-
-
-def _build(commit: str, at: str, subject: str, body: str) -> dict[str, Any]:
-    entry = _parse_subject(subject)
-    entry["commit"] = commit[:7]
-    try:
-        entry["at"] = int(at)
-    except (TypeError, ValueError):
-        entry["at"] = 0
-    entry["detail"] = _explain(entry, body)
-    return entry
+        parts = chunk.strip("\n").split(field, 3)
+        if len(parts) >= 3:
+            records.append({"commit": parts[0], "at": parts[1], "subject": parts[2],
+                            "body": parts[3] if len(parts) > 3 else ""})
+    return records
 
 
 def _from_file() -> list[dict[str, Any]]:
-    """Die beim Build eingefrorene Historie."""
-
     try:
         with open(HISTORY_FILE, encoding="utf-8") as handle:
             data = json.load(handle)
-    except Exception:
+        records = data.get("commits", []) if isinstance(data, dict) else data
+        return [item for item in records if isinstance(item, dict)] if isinstance(records, list) else []
+    except (OSError, ValueError):
         return []
 
-    raw = data.get("commits") if isinstance(data, dict) else data
-    if not isinstance(raw, list):
-        return []
 
-    entries = []
-    for item in raw:
-        if not isinstance(item, dict):
-            continue
-        entries.append(
-            _build(
-                str(item.get("commit") or ""),
-                str(item.get("at") or 0),
-                str(item.get("subject") or ""),
-                str(item.get("body") or ""),
-            )
-        )
-    return entries
+def sync() -> None:
+    global _SYNC_SIGNATURE
+    try:
+        file_stat = os.stat(HISTORY_FILE)
+        file_signature = (file_stat.st_mtime_ns, file_stat.st_size)
+    except OSError:
+        file_signature = None
+    head = _git_head()
+    runtime_sha = (os.getenv("RAILWAY_GIT_COMMIT_SHA") or "").strip().lower()
+    runtime_message = (os.getenv("RAILWAY_GIT_COMMIT_MESSAGE") or "").strip()
+    signature = (DB_PATH, file_signature, head, runtime_sha, runtime_message)
+    if signature == _SYNC_SIGNATURE and os.path.isfile(DB_PATH):
+        return
+    records = _from_file()
+    if head:
+        records.extend(_from_git())
+    with _connect() as conn:
+        for item in records:
+            sha = str(item.get("commit") or "").strip().lower()
+            if not re.fullmatch(r"[0-9a-f]{40}", sha):
+                continue
+            try:
+                at = max(0, int(item.get("at") or 0))
+            except (TypeError, ValueError):
+                at = 0
+            conn.execute("""INSERT INTO change_archive(commit_sha, at, subject, body) VALUES (?, ?, ?, ?)
+                ON CONFLICT(commit_sha) DO UPDATE SET at=excluded.at, subject=excluded.subject,
+                body=CASE WHEN length(excluded.body) >= length(change_archive.body)
+                          THEN excluded.body ELSE change_archive.body END""",
+                (sha, at, str(item.get("subject") or "Änderung"), str(item.get("body") or "")))
+        # Railway source snapshots may omit .git. Record every observed deployed
+        # revision as well, retaining earlier revisions in the persistent DB.
+        if re.fullmatch(r"[0-9a-f]{40}", runtime_sha):
+            lines = runtime_message.split("\n", 1)
+            conn.execute("INSERT OR IGNORE INTO change_archive(commit_sha, at, subject, body) VALUES (?, ?, ?, ?)",
+                         (runtime_sha, int(time.time()), lines[0] or "Neue Bereitstellung",
+                          lines[1].strip() if len(lines) > 1 else ""))
+    _SYNC_SIGNATURE = signature
 
 
-def recent(limit: int = MAX_ENTRIES) -> dict[str, Any]:
-    """Die Eintraege fuer den Tester-Reiter.
+def _entry(row: sqlite3.Row, *, full: bool = False) -> dict[str, Any]:
+    entry = _parse_subject(row["subject"])
+    entry.update(id=row["commit_sha"], commit=row["commit_sha"][:7], at=row["at"],
+                 detail=_explain(entry, row["body"]),
+                 path=f"/dashboard/admin/tester/changelog/{row['commit_sha']}")
+    if full:
+        entry.update(body=row["body"], subject=row["subject"])
+    return entry
 
-    Erst die eingefrorene Datei, dann ``git log``. Andersherum waere
-    im Betrieb jeder Aufruf ein Prozessstart, der nichts findet.
-    """
 
+def recent(limit: int = MAX_ENTRIES, offset: int = 0, *, order: str = "desc",
+           query: str = "", kind: str = "") -> dict[str, Any]:
+    sync()
     limit = max(1, min(int(limit or MAX_ENTRIES), 100))
+    offset = max(0, int(offset or 0))
+    direction = "ASC" if order == "asc" else "DESC"
+    conditions, params = [], []
+    if query.strip():
+        # Escape wildcard characters so a search is a literal phrase.
+        term = query.strip()[:200].replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+        conditions.append("(subject LIKE ? ESCAPE '\\' OR body LIKE ? ESCAPE '\\')")
+        params.extend([f"%{term}%", f"%{term}%"])
+    if kind in _KINDS:
+        conditions.append("(subject LIKE ? OR subject LIKE ? OR subject LIKE ?)")
+        params.extend([f"{kind}:%", f"{kind}(%", f"{kind}!:%"])
+    where = " WHERE " + " AND ".join(conditions) if conditions else ""
+    with _connect() as conn:
+        total = conn.execute("SELECT COUNT(*) FROM change_archive" + where, params).fetchone()[0]
+        rows = conn.execute("SELECT * FROM change_archive" + where +
+                            f" ORDER BY at {direction}, commit_sha {direction} LIMIT ? OFFSET ?",
+                            [*params, limit, offset]).fetchall()
+        latest = conn.execute("SELECT * FROM change_archive ORDER BY at DESC, commit_sha DESC LIMIT 1").fetchone()
+    entries = [_entry(row) for row in rows]
+    return {"entries": entries, "total": total, "offset": offset, "limit": limit,
+            "has_more": offset + len(entries) < total, "source": "archive",
+            "deployed_at": latest["at"] if latest else 0,
+            "commit": latest["commit_sha"][:7] if latest else "",
+            "features": sum(e["kind"] == "feat" for e in entries),
+            "fixes": sum(e["kind"] == "fix" for e in entries)}
 
-    entries = _from_file()
-    source = "build"
-    if not entries:
-        entries = _from_git(limit)
-        source = "git"
 
-    entries = entries[:limit]
-
-    return {
-        "entries": entries,
-        "source": source,
-        # Der neueste Eintrag ist der Stand, der gerade laeuft.
-        "deployed_at": entries[0]["at"] if entries else 0,
-        "commit": entries[0]["commit"] if entries else "",
-        # Damit der Reiter "3 neue Funktionen" schreiben kann, ohne
-        # selbst zu zaehlen.
-        "features": sum(1 for e in entries if e["kind"] == "feat"),
-        "fixes": sum(1 for e in entries if e["kind"] == "fix"),
-    }
+def detail(commit: str) -> dict[str, Any] | None:
+    if not re.fullmatch(r"[0-9a-fA-F]{7,40}", commit or ""):
+        return None
+    sync()
+    with _connect() as conn:
+        rows = conn.execute("SELECT * FROM change_archive WHERE commit_sha LIKE ? LIMIT 2",
+                            (commit.lower() + "%",)).fetchall()
+        if len(rows) != 1:
+            return None
+        row = rows[0]
+        previous = conn.execute("SELECT commit_sha FROM change_archive WHERE (at, commit_sha) < (?, ?) ORDER BY at DESC, commit_sha DESC LIMIT 1",
+                                (row["at"], row["commit_sha"])).fetchone()
+        following = conn.execute("SELECT commit_sha FROM change_archive WHERE (at, commit_sha) > (?, ?) ORDER BY at ASC, commit_sha ASC LIMIT 1",
+                                 (row["at"], row["commit_sha"])).fetchone()
+    entry = _entry(row, full=True)
+    entry["previous"] = previous[0] if previous else None
+    entry["next"] = following[0] if following else None
+    return entry

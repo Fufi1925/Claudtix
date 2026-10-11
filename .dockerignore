@@ -1,0 +1,15 @@
+**/node_modules
+**/.next
+**/.venv
+**/venv
+**/__pycache__
+**/*.pyc
+**/.env
+**/.env.*
+**/*.db
+**/*.db-*
+**/*.sqlite3
+**/*.key
+**/*.log
+.git/config
+.git/hooks

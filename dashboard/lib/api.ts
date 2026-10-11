@@ -14,6 +14,7 @@
  */
 
 import { translateWebsiteText } from "@/lib/i18n/dom-translations";
+import type { ChangeArchive, ChangeEntry, TesterStatus, FeedbackEntry, FeedbackList } from "@/lib/tester";
 import { currentWebsiteLanguage } from "@/lib/i18n/browser-language";
 
 import { 
@@ -776,7 +777,7 @@ export const api = {
   // ── Tester-Bereich ────────────────────────────────────────────────
   // Die user_id setzt der Proxy aus der Sitzung; sie hier mitzugeben
   // hätte keine Wirkung.
-  testerStatus: () => request<any>(`/tester/status`),
+  testerStatus: () => request<TesterStatus>(`/tester/status`),
   reportDashboardBug: (payload: {
     title: string;
     body: string;
@@ -786,16 +787,21 @@ export const api = {
     method: "POST",
     body: JSON.stringify(payload),
   }),
-  testerChangelog: (limit = 40) =>
-    request<any>(`/tester/changelog?limit=${limit}`),
+  testerChangelog: (limit = 5, options: { offset?: number; order?: string; query?: string; kind?: string } = {}) =>
+    request<ChangeArchive>(`/tester/changelog?${new URLSearchParams({
+      limit: String(limit), offset: String(options.offset || 0), order: options.order || "desc",
+      q: options.query || "", kind: options.kind || "",
+    })}`),
+  testerChangeDetail: (commit: string) => request<ChangeEntry>(`/tester/changelog/${encodeURIComponent(commit)}`),
   testerFeedback: (limit = 100) =>
-    request<any>(`/tester/feedback?limit=${limit}`),
-  testerFeedbackFiltered: (limit = 100, state = "", kind = "") =>
-    request<any>(
+    request<FeedbackList>(`/tester/feedback?limit=${limit}`),
+  testerFeedbackFiltered: (limit = 100, state = "", kind = "", options: { offset?: number; query?: string } = {}) =>
+    request<FeedbackList>(
       `/tester/feedback?limit=${limit}` +
-        `&state=${encodeURIComponent(state)}&kind=${encodeURIComponent(kind)}`
+        `&state=${encodeURIComponent(state)}&kind=${encodeURIComponent(kind)}` +
+        `&offset=${options.offset || 0}&q=${encodeURIComponent(options.query || "")}`
     ),
-  testerDetail: (id: number) => request<any>(`/tester/feedback/${id}`),
+  testerDetail: (id: number) => request<FeedbackEntry>(`/tester/feedback/${id}`),
   testerOptions: () => request<any>(`/tester/feedback-options`),
   testerSubmit: (payload: {
     kind: string;
@@ -803,6 +809,12 @@ export const api = {
     body: string;
     area?: string;
     priority?: string;
+    steps?: string;
+    expected?: string;
+    actual?: string;
+    environment?: string;
+    release_commit?: string;
+    screenshot_url?: string;
   }) =>
     request<any>(`/tester/feedback`, {
       method: "POST",

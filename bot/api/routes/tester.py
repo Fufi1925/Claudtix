@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import re
 from fastapi import APIRouter, HTTPException
+from starlette.concurrency import run_in_threadpool
 
 from utils import changelog
 from utils import dashboard_roles as roles
@@ -70,23 +71,34 @@ async def status(user_id: str = ""):
 
     owner = roles.is_owner(uid)
     tester = roles.is_tester(uid)
+    access = roles.has_permission(uid, "tester.access")
 
     return {
-        "tester": tester or owner,
+        "tester": access or owner,
         "owner": owner,
         # Die Premium-Freischaltung haengt an der Rolle, nicht am
         # Owner-Status: Owner haben ihre Rechte ohnehin anders.
         "premium_bypass": tester,
-        "role_label": "Tester" if tester else ("Owner" if owner else ""),
+        "role_label": "Tester" if tester else ("Owner" if owner else ("Team" if access else "")),
     }
 
 
 @router.get("/changelog", summary="Was zuletzt ausgeliefert wurde")
-async def deploy_changelog(user_id: str = "", limit: int = 40):
+async def deploy_changelog(user_id: str = "", limit: int = 5, offset: int = 0,
+                           order: str = "desc", q: str = "", kind: str = ""):
     """Die Änderungen des letzten Deploys, aus den Git-Commits."""
 
     _require_tester(user_id)
-    return changelog.recent(limit)
+    return await run_in_threadpool(changelog.recent, limit, offset, order=order, query=q, kind=kind)
+
+
+@router.get("/changelog/{commit}", summary="Vollständige Änderung lesen")
+async def changelog_detail(commit: str, user_id: str = ""):
+    _require_tester(user_id)
+    entry = await run_in_threadpool(changelog.detail, commit)
+    if entry is None:
+        raise HTTPException(status_code=404, detail="Diese Änderung wurde nicht gefunden.")
+    return entry
 
 
 @router.get("/feedback", summary="Gemeldete Fehler und Vorschläge")
@@ -95,6 +107,8 @@ async def list_feedback(
     limit: int = 100,
     state: str = "",
     kind: str = "",
+    offset: int = 0,
+    q: str = "",
 ):
     """
     Owner sehen alles, Tester nur ihre eigenen Meldungen.
@@ -109,17 +123,19 @@ async def list_feedback(
     if roles.is_owner(uid):
         return {
             "entries": feedback.listing(
-                viewer=uid, limit=limit, state=state, kind=kind
+                viewer=uid, limit=limit, state=state, kind=kind, offset=offset, query=q
             ),
             "stats": feedback.stats(),
+            "total": feedback.count(state=state, kind=kind, query=q),
             "scope": "all",
         }
 
     return {
         "entries": feedback.listing(
-            user_id=uid, viewer=uid, limit=limit, state=state, kind=kind
+            user_id=uid, viewer=uid, limit=limit, state=state, kind=kind, offset=offset, query=q
         ),
         "stats": {},
+        "total": feedback.count(user_id=uid, state=state, kind=kind, query=q),
         "scope": "own",
     }
 
@@ -189,6 +205,12 @@ async def create_feedback(data: dict):
         area=str(data.get("area") or ""),
         priority=str(data.get("priority") or "normal"),
         user_name=str(data.get("user_name") or ""),
+        steps=str(data.get("steps") or ""),
+        expected=str(data.get("expected") or ""),
+        actual=str(data.get("actual") or ""),
+        environment=str(data.get("environment") or ""),
+        release_commit=str(data.get("release_commit") or ""),
+        screenshot_url=str(data.get("screenshot_url") or ""),
     )
     if not result["ok"]:
         raise HTTPException(status_code=400, detail=result["reason"])
@@ -242,6 +264,12 @@ async def vote_feedback(entry_id: int, data: dict):
 
     uid = _require_tester(str(data.get("user_id") or ""))
 
+    entry = feedback.detail(entry_id)
+    if entry is None:
+        raise HTTPException(status_code=404, detail="Die Meldung gibt es nicht.")
+    if not roles.is_owner(uid) and str(entry["user_id"]) != uid:
+        raise HTTPException(status_code=403, detail="Das ist nicht deine Meldung.")
+
     result = feedback.vote(entry_id, uid)
     if not result["ok"]:
         raise HTTPException(status_code=404, detail="Die Meldung gibt es nicht.")
@@ -266,6 +294,8 @@ async def update_feedback(entry_id: int, data: dict):
             ) from None
 
     raw_assignee = data.get("assignee")
+    if raw_assignee == "me":
+        raw_assignee = actor
 
     result = feedback.update(
         entry_id,
