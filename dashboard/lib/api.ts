@@ -16,6 +16,7 @@
 import { translateWebsiteText } from "@/lib/i18n/dom-translations";
 import type { ChangeArchive, ChangeEntry, TesterStatus, FeedbackEntry, FeedbackList } from "@/lib/tester";
 import { currentWebsiteLanguage } from "@/lib/i18n/browser-language";
+import { notifyCloudySettingsSaved } from "@/lib/cloudy-events";
 
 import { 
   BotInfo, 
@@ -118,16 +119,15 @@ async function request<T>(
       throw new ApiError(response.status, translateWebsiteText(String(detail), currentWebsiteLanguage()));
     }
 
-    if (response.status === 204) {
-      return undefined as T;
-    }
-
     const contentType = response.headers.get("content-type") || "";
-    if (contentType.includes("application/json")) {
-      return response.json();
-    }
+    const data = response.status === 204
+      ? undefined
+      : contentType.includes("application/json")
+        ? await response.json()
+        : await response.text();
 
-    return (await response.text()) as T;
+    notifyCloudySettingsSaved(endpoint, options.method || "GET");
+    return data as T;
   } catch (error) {
     console.error(`[API Network/Fetch Error] Failed to fetch ${url}:`, error);
     throw error;

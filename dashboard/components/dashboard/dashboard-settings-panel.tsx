@@ -6,6 +6,7 @@ import { signOut } from "next-auth/react";
 import { toast } from "sonner";
 import { Switch } from "@/components/ui/switch";
 import { useWebsiteLocale } from "@/lib/i18n/locale";
+import { notifyCloudySettingsSaved } from "@/lib/cloudy-events";
 
 type Settings = { scopes: string[]; required_scopes: string[]; optional_scopes: string[]; updated_at: number; updated_by: string; revoked_before_ms: number; last_logout_by: string };
 const all = ["identify", "connections", "guilds", "guilds.members.read"];
@@ -32,6 +33,9 @@ export function DashboardSettingsPanel({ currentUserId }: { currentUserId: strin
     });
     const data = await response.json();
     if (!response.ok) throw new Error(data.detail || "request_failed");
+    if (action === "settings" && method === "PATCH") {
+      notifyCloudySettingsSaved("/admin/settings", "PATCH");
+    }
     return data;
   }
   useEffect(() => {

@@ -79,11 +79,19 @@
 }
 .cloudy-open-eyes,
 .cloudy-happy-eyes,
+.cloudy-sleepy-eyes,
+.cloudy-playful-eyes,
+.cloudy-curious-brows,
+.cloudy-yawn-mouth,
 .cloudy-idle-mouth,
 .cloudy-happy-mouth {
   transition: opacity 0.16s ease;
 }
 .cloudy-happy-eyes,
+.cloudy-sleepy-eyes,
+.cloudy-playful-eyes,
+.cloudy-curious-brows,
+.cloudy-yawn-mouth,
 .cloudy-happy-mouth {
   opacity: 0;
 }
@@ -99,6 +107,55 @@
 }
 .cloudy-face[data-happy="true"] .cloudy-happy-eyes,
 .cloudy-face[data-happy="true"] .cloudy-happy-mouth {
+  opacity: 1;
+}
+.cloudy-face[data-action="curious"] .cloudy-curious-brows {
+  opacity: 1;
+}
+.cloudy-face:is([data-action="proud"], [data-action="waving"])
+  :is(.cloudy-open-eyes, .cloudy-idle-mouth) {
+  opacity: 0;
+}
+.cloudy-face:is([data-action="proud"], [data-action="waving"])
+  :is(.cloudy-happy-eyes, .cloudy-happy-mouth) {
+  opacity: 1;
+}
+.cloudy-face[data-action="proud"] .cloudy-cheek {
+  opacity: 0.95;
+}
+.cloudy-face[data-action="sleepy"] .cloudy-open-eyes {
+  transform-box: fill-box;
+  transform-origin: center;
+  transform: scaleY(0.55);
+}
+.cloudy-face[data-action="sleepy"] .cloudy-blink {
+  animation: cloudy-sleepy-blink 7s ease-in-out infinite;
+}
+.cloudy-face[data-action="yawning"]
+  :is(
+    .cloudy-open-eyes,
+    .cloudy-happy-eyes,
+    .cloudy-idle-mouth,
+    .cloudy-happy-mouth
+  ) {
+  opacity: 0;
+}
+.cloudy-face[data-action="yawning"] .cloudy-sleepy-eyes,
+.cloudy-face[data-action="yawning"] .cloudy-yawn-mouth {
+  opacity: 1;
+}
+.cloudy-face[data-action="yawning"] .cloudy-yawn-mouth {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: cloudy-yawn-mouth var(--cloudy-action-duration, 2000ms) ease-in-out
+    both;
+}
+.cloudy-face[data-action="playful"]
+  :is(.cloudy-open-eyes, .cloudy-happy-eyes, .cloudy-idle-mouth) {
+  opacity: 0;
+}
+.cloudy-face[data-action="playful"]
+  :is(.cloudy-playful-eyes, .cloudy-happy-mouth) {
   opacity: 1;
 }
 .cloudy-perch-shadow {
@@ -130,6 +187,47 @@
 }
 .is-happy .cloudy-body {
   animation: cloudy-wiggle 0.82s ease-in-out infinite;
+}
+.is-curious .cloudy-body {
+  animation: cloudy-curious var(--cloudy-action-duration, 1600ms) ease-in-out
+    both;
+}
+.is-waving .cloudy-body {
+  animation: cloudy-wave var(--cloudy-action-duration, 1600ms) ease-in-out both;
+}
+.is-proud .cloudy-body {
+  animation: cloudy-proud var(--cloudy-action-duration, 2000ms) ease-in-out both;
+}
+.is-playful .cloudy-body {
+  animation: cloudy-playful var(--cloudy-action-duration, 1600ms) ease-in-out
+    both;
+}
+.is-yawning .cloudy-body {
+  animation: cloudy-yawn var(--cloudy-action-duration, 2000ms) ease-in-out both;
+}
+.is-sleepy .cloudy-body {
+  animation: cloudy-sleepy-breathe 4.4s ease-in-out infinite;
+}
+.cloudy-pet.is-sleepy::before {
+  content: "z Z";
+  position: absolute;
+  top: 7px;
+  right: 4px;
+  color: #a7c7e9;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 3px;
+  pointer-events: none;
+  animation: cloudy-sleep-bubble 3.4s ease-in-out infinite;
+}
+.is-backflipping .cloudy-body {
+  transform-origin: 50% 50%;
+  animation: cloudy-backflip var(--cloudy-action-duration, 1600ms)
+    cubic-bezier(0.38, 0.04, 0.24, 1) both;
+}
+.is-orbiting .cloudy-body {
+  animation: cloudy-orbit-sway var(--cloudy-action-duration, 2000ms) ease-in-out
+    both;
 }
 .cloudy-hearts {
   position: absolute;
@@ -372,6 +470,13 @@
 .is-reduced .cloudy-body {
   animation: cloudy-gentle-breathe 5s ease-in-out infinite;
 }
+.is-reduced .cloudy-yawn-mouth {
+  animation: none;
+}
+.is-reduced .cloudy-pet.is-sleepy::before {
+  animation: none;
+  opacity: 0.75;
+}
 .is-reduced .cloudy-perch-shadow {
   animation: none;
 }
@@ -510,6 +615,166 @@
   }
   75% {
     transform: rotate(3deg);
+  }
+}
+@keyframes cloudy-curious {
+  0%,
+  100% {
+    transform: translateY(0) rotate(0) scale(1);
+  }
+  30%,
+  65% {
+    transform: translateY(-2px) rotate(-7deg) scale(1.015);
+  }
+  82% {
+    transform: translateY(-1px) rotate(2deg);
+  }
+}
+@keyframes cloudy-wave {
+  0%,
+  100% {
+    transform: translateY(0) rotate(0) scale(1);
+  }
+  15%,
+  48% {
+    transform: translateY(-4px) rotate(-7deg) scale(1.025, 0.985);
+  }
+  31%,
+  66% {
+    transform: translateY(-3px) rotate(7deg) scale(0.99, 1.015);
+  }
+  84% {
+    transform: translateY(-1px) rotate(-2deg);
+  }
+}
+@keyframes cloudy-proud {
+  0%,
+  100% {
+    transform: translateY(0) rotate(0) scale(1);
+  }
+  18% {
+    transform: translateY(-2px) rotate(-3deg) scale(1.045, 0.97);
+  }
+  42% {
+    transform: translateY(-7px) rotate(3deg) scale(1.015, 1.035);
+  }
+  66% {
+    transform: translateY(-4px) rotate(-2deg) scale(1.025, 0.985);
+  }
+  84% {
+    transform: translateY(-1px) rotate(1deg);
+  }
+}
+@keyframes cloudy-playful {
+  0%,
+  100% {
+    transform: translateY(0) rotate(0) scale(1);
+  }
+  20% {
+    transform: translateY(-2px) rotate(-4deg) scale(1.035, 0.98);
+  }
+  45% {
+    transform: translateY(-6px) rotate(7deg) scale(0.99, 1.03);
+  }
+  70% {
+    transform: translateY(-2px) rotate(-3deg) scale(1.02, 0.985);
+  }
+}
+@keyframes cloudy-yawn {
+  0%,
+  100% {
+    transform: translateY(0) scale(1);
+  }
+  25% {
+    transform: translateY(-1px) scale(1.005, 1.02);
+  }
+  60% {
+    transform: translateY(-3px) scale(1.035, 1.05);
+  }
+  85% {
+    transform: translateY(-1px) scale(1.02, 0.985);
+  }
+}
+@keyframes cloudy-yawn-mouth {
+  0%,
+  100% {
+    transform: scale(0.4, 0.25);
+  }
+  35%,
+  65% {
+    transform: scale(1.08, 1.15);
+  }
+}
+@keyframes cloudy-sleepy-breathe {
+  0%,
+  100% {
+    transform: translateY(0) scale(1);
+  }
+  50% {
+    transform: translateY(-1px) scale(1.018, 0.985);
+  }
+}
+@keyframes cloudy-sleepy-blink {
+  0%,
+  25%,
+  54%,
+  72%,
+  100% {
+    transform: scaleY(1);
+  }
+  35%,
+  42%,
+  81%,
+  89% {
+    transform: scaleY(0.02);
+  }
+}
+@keyframes cloudy-sleep-bubble {
+  0% {
+    opacity: 0;
+    transform: translate(0, 2px) scale(0.85);
+  }
+  25% {
+    opacity: 0.8;
+  }
+  80% {
+    opacity: 0.55;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(6px, -18px) scale(1);
+  }
+}
+@keyframes cloudy-backflip {
+  0% {
+    transform: translateY(0) rotate(0) scale(1);
+  }
+  16% {
+    transform: translateY(-14px) rotate(-24deg) scale(1.025, 0.98);
+  }
+  36% {
+    transform: translateY(-24px) rotate(-130deg) scale(1);
+  }
+  62% {
+    transform: translateY(-24px) rotate(-255deg) scale(1);
+  }
+  82% {
+    transform: translateY(-14px) rotate(-347deg) scale(1.015, 0.99);
+  }
+  100% {
+    transform: translateY(0) rotate(-360deg) scale(1);
+  }
+}
+@keyframes cloudy-orbit-sway {
+  0%,
+  100% {
+    transform: rotate(0) scale(1);
+  }
+  25% {
+    transform: rotate(-3deg) scale(1.015, 0.99);
+  }
+  65% {
+    transform: rotate(3deg) scale(0.99, 1.015);
   }
 }
 @keyframes cloudy-heart {

@@ -18,6 +18,8 @@ import {
   CLOUDY_WIDTH,
   fallbackPoint,
   flightPath,
+  flightSafePoint,
+  circleFlight,
   measureWorld,
   perchPoint,
   safePoint,
@@ -28,7 +30,8 @@ import {
   type Point,
 } from "@/lib/cloudy";
 import { useCloudy } from "./cloudy-provider";
-import { CloudyFace } from "./cloudy-face";
+import { CloudyFace, type CloudyAction } from "./cloudy-face";
+import { CLOUDY_SETTINGS_SAVED_EVENT } from "@/lib/cloudy-events";
 
 type TourStep = {
   id: string;
@@ -151,11 +154,13 @@ function CloudyActor({ portalHost }: { portalHost: HTMLElement }) {
   const landing = useRef<Perch | null>(null);
   const movingRef = useRef(false);
   const cancelFlight = useRef<(() => void) | null>(null);
+  const flightOrigin = useRef<Point | null>(null);
   const pointer = useRef<Point | null>(null);
   const introduced = useRef(cloudy.introVersion > 0);
   const world = useRef<ReturnType<typeof measureWorld>>({
     perches: [],
     obstacles: [],
+    flightObstacles: [],
   });
   const [point, setPoint] = useState(position.current);
   const [present, setPresent] = useState(false);
@@ -172,6 +177,14 @@ function CloudyActor({ portalHost }: { portalHost: HTMLElement }) {
   const [burst, setBurst] = useState(0);
   const [heartsActive, setHeartsActive] = useState(false);
   const [arriving, setArriving] = useState(false);
+  const [action, setAction] = useState<CloudyAction>("idle");
+  const actionRef = useRef<CloudyAction>("idle");
+  const actionTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const lastAction = useRef(-Infinity);
+  const lastActivity = useRef(0);
+  const lastNap = useRef(-Infinity);
+  const lastMouseReaction = useRef(-Infinity);
+  const previousPath = useRef(pathname);
   const restingSince = useRef(0);
   const recentPlaces = useRef<Point[]>([]);
   const [steps, setSteps] = useState<TourStep[]>([WELCOME, DONE]);
@@ -194,14 +207,47 @@ function CloudyActor({ portalHost }: { portalHost: HTMLElement }) {
   const activeStep = steps[step] || WELCOME;
   const tour = cloudy.tourActive;
   const languageIndex = en ? 1 : 0;
+  const runAction = useCallback(
+    (next: CloudyAction, duration = 1600, done?: () => void) => {
+      if (actionTimer.current) clearTimeout(actionTimer.current);
+      if (actionRef.current === next) {
+        // Repeated pats/tricks restart the existing animation, without clones.
+        const body = pet.current?.querySelector<HTMLElement>(".cloudy-body");
+        for (const animation of body?.getAnimations?.() || []) {
+          animation.currentTime = 0;
+          animation.play();
+        }
+      }
+      actionRef.current = next;
+      setAction(next);
+      lastAction.current = performance.now();
+      pet.current?.style.setProperty(
+        "--cloudy-action-duration",
+        `${duration}ms`,
+      );
+      actionTimer.current = setTimeout(() => {
+        actionTimer.current = null;
+        actionRef.current = "idle";
+        setAction("idle");
+        done?.();
+      }, duration);
+    },
+    [],
+  );
   const holdBriefly = useCallback(() => {
     setHeld(true);
+    lastActivity.current = performance.now();
+    if (
+      actionRef.current === "idle" &&
+      performance.now() - lastAction.current > 2000
+    )
+      runAction("curious");
     if (hoverTimer.current) clearTimeout(hoverTimer.current);
     if (pet.current?.matches(":focus-visible")) return;
     hoverTimer.current = setTimeout(() => {
       if (!pet.current?.matches(":focus-visible")) setHeld(false);
     }, 1300);
-  }, []);
+  }, [runAction]);
   const celebrate = useCallback(() => {
     if (happyTimer.current) clearTimeout(happyTimer.current);
     if (heartTimer.current) clearTimeout(heartTimer.current);
@@ -245,20 +291,17 @@ function CloudyActor({ portalHost }: { portalHost: HTMLElement }) {
     [updateEyes],
   );
   const travel = useCallback(
-    (route: Point[], maximumDuration = 4000, avoidObstacles = false) => {
+    (
+      route: Point[],
+      maximumDuration = 4000,
+      avoidObstacles = false,
+      fixedDuration?: number,
+    ) => {
       cancelFlight.current?.();
       landing.current = null;
       setPerched(false);
       setArriving(false);
-      if (reduced) {
-        const end = route[route.length - 1];
-        paint(end);
-        setPoint(end);
-        setPresent(true);
-        presentRef.current = true;
-        restingSince.current = performance.now();
-        return Promise.resolve(true);
-      }
+      flightOrigin.current = { ...position.current };
       movingRef.current = true;
       setMoving(true);
       setPresent(true);
@@ -270,10 +313,13 @@ function CloudyActor({ portalHost }: { portalHost: HTMLElement }) {
             sum + Math.hypot(target.x - route[i].x, target.y - route[i].y),
           0,
         );
-      const duration = Math.max(
-        Math.min(1000, maximumDuration),
-        Math.min(maximumDuration, distance * 3.6),
-      );
+      const duration =
+        fixedDuration ??
+        (reduced ? 2 : 1) *
+          Math.max(
+            Math.min(1000, maximumDuration),
+            Math.min(maximumDuration, distance * 3.6),
+          );
       return new Promise<boolean>((resolve) => {
         let frame = 0,
           started: number | null = null,
@@ -285,6 +331,7 @@ function CloudyActor({ portalHost }: { portalHost: HTMLElement }) {
           setMoving(false);
           setPoint(position.current);
           cancelFlight.current = null;
+          flightOrigin.current = null;
           restingSince.current = performance.now();
           pet.current?.style.setProperty("--cloudy-bank", "0deg");
           resolve(false);
@@ -296,9 +343,19 @@ function CloudyActor({ portalHost }: { portalHost: HTMLElement }) {
           // Smooth acceleration/deceleration; banking is refresh-rate independent.
           const ease = t * t * t * (t * (t * 6 - 15) + 10);
           const next = alongPath(route, ease);
-          if (avoidObstacles && !safePoint(next, world.current.obstacles)) {
-            cancel();
-            return;
+          if (avoidObstacles) {
+            if (flightSafePoint(next, world.current.flightObstacles))
+              flightOrigin.current = null;
+            else if (
+              !flightSafePoint(
+                next,
+                world.current.flightObstacles,
+                flightOrigin.current || undefined,
+              )
+            ) {
+              cancel();
+              return;
+            }
           }
           const elapsed = Math.max(
             1,
@@ -324,6 +381,7 @@ function CloudyActor({ portalHost }: { portalHost: HTMLElement }) {
             setMoving(false);
             setPoint(position.current);
             cancelFlight.current = null;
+            flightOrigin.current = null;
             restingSince.current = performance.now();
             pet.current?.style.setProperty("--cloudy-bank", "0deg");
             resolve(true);
@@ -336,21 +394,91 @@ function CloudyActor({ portalHost }: { portalHost: HTMLElement }) {
   );
   const settle = useCallback(
     (perch: Perch | null, value: Point) => {
-      cancelFlight.current?.();
+      // Only the first invisible placement may paint immediately. Visible
+      // relocations belong to travel(), including scroll and resize recovery.
+      if (
+        presentRef.current &&
+        Math.hypot(value.x - position.current.x, value.y - position.current.y) >
+          1
+      )
+        return;
       if (
         !presentRef.current ||
         Math.hypot(value.x - position.current.x, value.y - position.current.y) >
           12
       )
         restingSince.current = performance.now();
-      landing.current = perch;
-      paint(value);
+      const anchor = perch && perchPoint(perch);
+      const validPerch =
+        anchor &&
+        Math.hypot(anchor.x - value.x, anchor.y - value.y) <= 1 &&
+        safePoint(value, world.current.obstacles)
+          ? perch
+          : null;
+      landing.current = validPerch;
+      if (!presentRef.current) paint(value);
       setPoint(value);
-      setPerched(Boolean(perch));
+      setPerched(Boolean(validPerch));
       setPresent(true);
       presentRef.current = true;
     },
     [paint],
+  );
+
+  const runTrick = useCallback(
+    async (manual = false) => {
+      if (
+        tour ||
+        paused ||
+        !presentRef.current ||
+        (!manual &&
+          (movingRef.current || held || bubble || actionRef.current !== "idle"))
+      )
+        return;
+      if (manual) {
+        lastActivity.current = performance.now();
+        if (closeTimer.current) clearTimeout(closeTimer.current);
+        setBubble(null);
+        setHeld(false);
+      }
+      cancelFlight.current?.();
+      world.current = measureWorld();
+      const start = { ...position.current };
+      const originalPerch = landing.current;
+      const route =
+        !reduced && (manual || Math.random() < 0.5)
+          ? circleFlight(start, world.current.flightObstacles)
+          : null;
+      if (route) {
+        runAction("orbit", 2800);
+        const arrived = await travel(route, 2800, true, 2600);
+        if (arrived) {
+          const seat = originalPerch && perchPoint(originalPerch);
+          settle(
+            seat &&
+              Math.hypot(seat.x - start.x, seat.y - start.y) <= 1 &&
+              safePoint(start, world.current.obstacles)
+              ? originalPerch
+              : null,
+            position.current,
+          );
+        }
+        return;
+      }
+      const spaceToFlip =
+        !reduced &&
+        [-26, 0, 26].every((dx) =>
+          [-42, 0, 24].every((dy) =>
+            flightSafePoint(
+              { x: start.x + dx, y: start.y + dy },
+              world.current.flightObstacles,
+            ),
+          ),
+        );
+      runAction(spaceToFlip ? "backflip" : "waving", 1600);
+      restingSince.current = performance.now();
+    },
+    [tour, paused, held, bubble, reduced, runAction, travel, settle],
   );
 
   useEffect(() => {
@@ -364,6 +492,12 @@ function CloudyActor({ portalHost }: { portalHost: HTMLElement }) {
     setHeartsActive(false);
     setHeld(false);
     setArriving(false);
+    setAction("idle");
+    actionRef.current = "idle";
+    lastActivity.current = performance.now();
+    lastNap.current = -Infinity;
+    lastAction.current = -Infinity;
+    lastMouseReaction.current = -Infinity;
     recentPlaces.current = [];
     for (const timer of [
       closeTimer,
@@ -371,6 +505,7 @@ function CloudyActor({ portalHost }: { portalHost: HTMLElement }) {
       heartTimer,
       hoverTimer,
       arrivalTimer,
+      actionTimer,
     ]) {
       if (timer.current) clearTimeout(timer.current);
       timer.current = null;
@@ -381,7 +516,11 @@ function CloudyActor({ portalHost }: { portalHost: HTMLElement }) {
     // Restart the existing celebration without replacing Cloudy's body.
     const body = pet.current?.querySelector<HTMLElement>(".cloudy-body");
     for (const animation of body?.getAnimations?.() || []) {
-      if ((animation as CSSAnimation).animationName === "cloudy-wiggle") {
+      if (
+        ["cloudy-wiggle", "cloudy-proud"].includes(
+          (animation as CSSAnimation).animationName,
+        )
+      ) {
         animation.currentTime = 0;
         animation.play();
       }
@@ -468,15 +607,21 @@ function CloudyActor({ portalHost }: { portalHost: HTMLElement }) {
       cancelFlight.current?.();
       return;
     }
+    let active = true;
     let frame = 0,
       timer: ReturnType<typeof setTimeout> | null = null;
     let watched: HTMLElement | null = null;
+    let ownedFlight: (() => void) | null = null;
     const measure = () => {
       frame = 0;
       world.current = measureWorld();
       if (
         movingRef.current &&
-        safePoint(position.current, world.current.obstacles)
+        flightSafePoint(
+          position.current,
+          world.current.flightObstacles,
+          flightOrigin.current || undefined,
+        )
       )
         return;
       if (movingRef.current) cancelFlight.current?.();
@@ -488,24 +633,51 @@ function CloudyActor({ portalHost }: { portalHost: HTMLElement }) {
         if (watched) resize.observe(watched);
       }
       if (current && safePoint(current, world.current.obstacles)) {
-        settle(landing.current, current);
-        return;
+        if (
+          Math.hypot(
+            current.x - position.current.x,
+            current.y - position.current.y,
+          ) <= 1
+        )
+          return;
       }
       if (
-        current ||
-        !presentRef.current ||
-        !safePoint(position.current, world.current.obstacles)
-      ) {
-        const next = world.current.perches[0];
-        const fallback = next?.point || fallbackPoint(world.current.obstacles);
-        if (fallback) settle(next || null, fallback);
-        else {
-          setPresent(false);
-          presentRef.current = false;
-          cancelFlight.current?.();
-          landing.current = null;
-        }
+        presentRef.current &&
+        !landing.current &&
+        flightSafePoint(position.current, world.current.flightObstacles)
+      )
+        return;
+      const keepSeat = current && safePoint(current, world.current.obstacles);
+      const seat = keepSeat
+        ? landing.current
+        : world.current.perches[0] || null;
+      const target = keepSeat
+        ? current
+        : seat?.point || fallbackPoint(world.current.flightObstacles);
+      if (!target) {
+        landing.current = null;
+        setPerched(false);
+        return;
       }
+      if (!presentRef.current) {
+        settle(seat, target);
+        return;
+      }
+      const route = flightPath(
+        position.current,
+        target,
+        world.current.flightObstacles,
+      );
+      if (!route) {
+        landing.current = null;
+        setPerched(false);
+        return;
+      }
+      const journey = travel(route, 4000, true);
+      ownedFlight = cancelFlight.current;
+      void journey.then((arrived) => {
+        if (active && arrived) settle(seat, position.current);
+      });
     };
     const schedule = () => {
       if (!frame) frame = requestAnimationFrame(measure);
@@ -539,29 +711,39 @@ function CloudyActor({ portalHost }: { portalHost: HTMLElement }) {
     if (layout) resize.observe(layout);
     schedule();
     return () => {
+      active = false;
       observer.disconnect();
       resize.disconnect();
       cancelAnimationFrame(frame);
       if (timer) clearTimeout(timer);
       window.removeEventListener("scroll", schedule, true);
       window.removeEventListener("resize", schedule);
-      cancelFlight.current?.();
+      if (ownedFlight && cancelFlight.current === ownedFlight) ownedFlight();
     };
-  }, [pathname, tour, paused, settle]);
+  }, [pathname, tour, paused, settle, travel]);
   useEffect(() => {
-    if (tour || paused || reduced || held || bubble || !present) return;
+    if (tour || paused || held || bubble || !present) return;
     let timer: ReturnType<typeof setTimeout>;
     let active = true;
+    let ownedFlight: (() => void) | null = null;
     const visit = async () => {
       if (!active) return;
+      if (
+        movingRef.current ||
+        ["backflip", "orbit", "yawning", "sleepy"].includes(actionRef.current)
+      ) {
+        timer = setTimeout(visit, 500);
+        return;
+      }
       world.current = measureWorld();
       const seats = world.current.perches.map((perch) => ({
         point: perch.point,
         perch,
       }));
-      const air = wanderPoints(position.current, world.current.obstacles).map(
-        (point) => ({ point, perch: null }),
-      );
+      const air = wanderPoints(
+        position.current,
+        world.current.flightObstacles,
+      ).map((point) => ({ point, perch: null }));
       const shuffle = <T,>(items: T[]) =>
         items
           .map((item) => ({ item, rank: Math.random() }))
@@ -576,7 +758,12 @@ function CloudyActor({ portalHost }: { portalHost: HTMLElement }) {
             Math.hypot(
               point.x - position.current.x,
               point.y - position.current.y,
-            ) >= 40,
+            ) >= (reduced ? 24 : 40) &&
+            (!reduced ||
+              Math.hypot(
+                point.x - position.current.x,
+                point.y - position.current.y,
+              ) <= 100),
         )
         .map((destination) => {
           const distance = Math.hypot(
@@ -602,7 +789,10 @@ function CloudyActor({ portalHost }: { portalHost: HTMLElement }) {
         })
         .sort((a, b) => b.score - a.score);
       let arrivedSomewhere = false;
-      for (const destination of choices.slice(0, 40)) {
+      // Bound routing work per visit so dense forms cannot hold up the UI.
+      const planningStarted = performance.now();
+      for (const destination of choices.slice(0, 16)) {
+        if (performance.now() - planningStarted > 20) break;
         if (
           pointer.current &&
           Math.hypot(
@@ -614,14 +804,15 @@ function CloudyActor({ portalHost }: { portalHost: HTMLElement }) {
         const route = flightPath(
           position.current,
           destination.point,
-          world.current.obstacles,
+          world.current.flightObstacles,
         );
         if (route) {
-          const arrived = await travel(route, 4000, true);
+          const journey = travel(route, 4000, true);
+          ownedFlight = cancelFlight.current;
+          const arrived = await journey;
           if (active && arrived) {
             arrivedSomewhere = true;
-            landing.current = destination.perch;
-            setPerched(Boolean(destination.perch));
+            settle(destination.perch, position.current);
             recentPlaces.current = [
               ...recentPlaces.current.slice(-4),
               destination.point,
@@ -651,9 +842,122 @@ function CloudyActor({ portalHost }: { portalHost: HTMLElement }) {
     return () => {
       active = false;
       clearTimeout(timer);
-      cancelFlight.current?.();
+      if (ownedFlight && cancelFlight.current === ownedFlight) ownedFlight();
     };
-  }, [tour, paused, reduced, held, bubble, present, travel]);
+  }, [tour, paused, reduced, held, bubble, present, travel, settle]);
+
+  // These reactions use one body and one action timer; they never mount a pet.
+  useEffect(() => {
+    if (tour || paused || !present) return;
+    let sample: { point: Point; time: number } | null = null;
+    const wake = () => {
+      lastActivity.current = performance.now();
+      if (actionRef.current === "sleepy" || actionRef.current === "yawning")
+        runAction("waving");
+    };
+    const mouse = (event: PointerEvent) => {
+      if (event.pointerType === "touch") return;
+      wake();
+      const time = performance.now();
+      const next = { x: event.clientX, y: event.clientY };
+      if (!sample) {
+        sample = { point: next, time };
+        return;
+      }
+      const elapsed = time - sample.time;
+      if (elapsed < 45) return;
+      const distance = Math.hypot(
+        next.x - sample.point.x,
+        next.y - sample.point.y,
+      );
+      sample = { point: next, time };
+      if (
+        !reduced &&
+        elapsed < 180 &&
+        distance > 85 &&
+        distance / elapsed > 1.3 &&
+        time - lastMouseReaction.current > 8000 &&
+        actionRef.current === "idle"
+      ) {
+        lastMouseReaction.current = time;
+        runAction("playful");
+      }
+    };
+    const nap = setInterval(() => {
+      const now = performance.now();
+      if (
+        now - lastActivity.current < 35000 ||
+        now - lastNap.current < 60000 ||
+        movingRef.current ||
+        held ||
+        bubble ||
+        actionRef.current !== "idle" ||
+        document.activeElement?.matches(
+          'input, textarea, select, [contenteditable="true"]',
+        )
+      )
+        return;
+      lastNap.current = now;
+      runAction("yawning", 2000, () => runAction("sleepy", 6000));
+    }, 2000);
+    window.addEventListener("pointermove", mouse, { passive: true });
+    window.addEventListener("pointerdown", wake, { passive: true });
+    window.addEventListener("keydown", wake);
+    window.addEventListener("scroll", wake, { passive: true, capture: true });
+    return () => {
+      clearInterval(nap);
+      window.removeEventListener("pointermove", mouse);
+      window.removeEventListener("pointerdown", wake);
+      window.removeEventListener("keydown", wake);
+      window.removeEventListener("scroll", wake, true);
+    };
+  }, [tour, paused, present, reduced, held, bubble, runAction]);
+
+  useEffect(() => {
+    const changed = previousPath.current !== pathname;
+    previousPath.current = pathname;
+    if (!changed || tour || paused) return;
+    const timer = setTimeout(() => {
+      if (presentRef.current && actionRef.current === "idle")
+        runAction("waving");
+    }, 650);
+    return () => clearTimeout(timer);
+  }, [pathname, tour, paused, runAction]);
+
+  useEffect(() => {
+    if (tour || paused || !present) return;
+    let timer: ReturnType<typeof setTimeout>;
+    const nextTrick = () => {
+      if (performance.now() - lastAction.current > 7000) void runTrick();
+      timer = setTimeout(nextTrick, 11000 + Math.random() * 7000);
+    };
+    timer = setTimeout(nextTrick, 11000 + Math.random() * 7000);
+    return () => clearTimeout(timer);
+  }, [tour, paused, present, runTrick]);
+
+  useEffect(() => {
+    if (tour || paused || !pathname.startsWith("/dashboard")) return;
+    let lastSaved = -Infinity;
+    const saved = () => {
+      const now = performance.now();
+      if (!presentRef.current || now - lastSaved < 2000) return;
+      lastSaved = now;
+      lastActivity.current = now;
+      celebrate();
+      if (actionRef.current !== "orbit" && actionRef.current !== "backflip")
+        runAction("proud", 2000);
+    };
+    window.addEventListener(CLOUDY_SETTINGS_SAVED_EVENT, saved);
+    return () => window.removeEventListener(CLOUDY_SETTINGS_SAVED_EVENT, saved);
+  }, [tour, paused, pathname, celebrate, runAction]);
+
+  useEffect(() => {
+    if (!tour && !paused) return;
+    if (actionTimer.current) clearTimeout(actionTimer.current);
+    actionTimer.current = null;
+    actionRef.current = "idle";
+    setAction("idle");
+  }, [tour, paused]);
 
   useEffect(() => {
     if (!tourPending || tour) return;
@@ -836,6 +1140,7 @@ function CloudyActor({ portalHost }: { portalHost: HTMLElement }) {
       if (heartTimer.current) clearTimeout(heartTimer.current);
       if (hoverTimer.current) clearTimeout(hoverTimer.current);
       if (arrivalTimer.current) clearTimeout(arrivalTimer.current);
+      if (actionTimer.current) clearTimeout(actionTimer.current);
       cancelFlight.current?.();
     },
     [],
@@ -843,13 +1148,16 @@ function CloudyActor({ portalHost }: { portalHost: HTMLElement }) {
 
   const pat = () => {
     if (tour) return;
+    lastActivity.current = performance.now();
     cancelFlight.current?.();
     if (closeTimer.current) clearTimeout(closeTimer.current);
     const greeting = !introduced.current;
     if (greeting) {
       introduced.current = true;
+      runAction("curious");
       setBubble("hello");
     } else {
+      runAction("proud", 2000);
       celebrate();
       setBubble("love");
     }
@@ -953,7 +1261,7 @@ function CloudyActor({ portalHost }: { portalHost: HTMLElement }) {
       <button
         ref={pet}
         type="button"
-        className={`cloudy-pet ${present || tour ? "is-present" : ""} ${moving ? "is-flying" : ""} ${perched && !tour ? "is-perched" : ""} ${happy ? "is-happy" : ""} ${arriving && !tour ? "is-arriving" : ""}`}
+        className={`cloudy-pet ${present || tour ? "is-present" : ""} ${moving ? "is-flying" : ""} ${perched && !tour ? "is-perched" : ""} ${happy ? "is-happy" : ""} ${arriving && !tour ? "is-arriving" : ""} ${action === "idle" ? "" : `is-${action === "backflip" ? "backflipping" : action === "orbit" ? "orbiting" : action}`}`}
         style={{ left: point.x, top: point.y }}
         tabIndex={tour || !present || paused ? -1 : 0}
         aria-hidden={(!present && !tour) || undefined}
@@ -966,8 +1274,26 @@ function CloudyActor({ portalHost }: { portalHost: HTMLElement }) {
               ? "Cloudy streicheln"
               : "Cloudy kennenlernen"
         }
-        title={en ? "Your little cloud companion" : "Deine kleine Begleitwolke"}
-        onClick={pat}
+        title={
+          en
+            ? "Cloudy · click to pet, double-click for a trick (keyboard: T)"
+            : "Cloudy · Klick zum Streicheln, Doppelklick für einen Trick (Tastatur: T)"
+        }
+        onClick={(event) => {
+          if (event.detail < 2) pat();
+        }}
+        onDoubleClick={() => {
+          void runTrick(true);
+        }}
+        onKeyDown={(event) => {
+          if (
+            event.key.toLowerCase() === "t" ||
+            (event.key === "Enter" && event.shiftKey)
+          ) {
+            event.preventDefault();
+            void runTrick(true);
+          }
+        }}
         onPointerEnter={holdBriefly}
         onPointerLeave={() => {
           if (hoverTimer.current) clearTimeout(hoverTimer.current);
@@ -987,7 +1313,7 @@ function CloudyActor({ portalHost }: { portalHost: HTMLElement }) {
         <span className="cloudy-perch-shadow" />
         <span className="cloudy-float theme-filter-reset">
           <span className="cloudy-body">
-            <CloudyFace happy={happy} />
+            <CloudyFace happy={happy} action={action} />
           </span>
           {heartsActive && (
             <span className="cloudy-hearts" key={burst} aria-hidden="true">

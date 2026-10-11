@@ -37,7 +37,8 @@ export function visibleBox(element: HTMLElement): DOMRect | null {
     rect.left < innerWidth &&
     rect.top < innerHeight &&
     style.visibility !== "hidden" &&
-    style.display !== "none"
+    style.display !== "none" &&
+    style.opacity !== "0"
     ? rect
     : null;
 }
@@ -88,7 +89,32 @@ export function safePoint(point: Point, obstacles: Box[]): boolean {
     !obstacles.some((box) => overlaps(bounds, box))
   );
 }
-export function measureWorld(): { perches: Perch[]; obstacles: Box[] } {
+/**
+ * A changing layout can put an obstacle under a cloud already in flight.
+ * Its original overlaps may be left gently; new obstacles are never ignored.
+ * The caller drops origin as soon as the cloud is in normally safe air.
+ */
+export function flightSafePoint(
+  point: Point,
+  obstacles: Box[],
+  origin?: Point,
+): boolean {
+  if (!origin) return safePoint(point, obstacles);
+  const bounds = cloudBounds(point);
+  const initial = cloudBounds(origin);
+  return (
+    bounds.left >= Math.min(8, initial.left) &&
+    bounds.top >= Math.min(8, initial.top) &&
+    bounds.right <= Math.max(innerWidth - 8, initial.right) &&
+    bounds.bottom <= Math.max(innerHeight - 8, initial.bottom) &&
+    !obstacles.some((box) => overlaps(bounds, box) && !overlaps(initial, box))
+  );
+}
+export function measureWorld(): {
+  perches: Perch[];
+  obstacles: Box[];
+  flightObstacles: Box[];
+} {
   const elements = Array.from(
     document.querySelectorAll<HTMLElement>(CANDIDATES),
   )
@@ -97,8 +123,33 @@ export function measureWorld(): { perches: Perch[]; obstacles: Box[] } {
   const obstacles: Box[] = elements.map((element) =>
     element.getBoundingClientRect(),
   );
-  // Opaque navigation and controls block flight. A transparent page heading
-  // only blocks its actual text, leaving the empty space beside it available.
+  const flightObstacles: Box[] = [];
+  const blockedNavigation: HTMLElement[] = [];
+  // Cards are landing surfaces, not walls through the foreground flight layer.
+  // Navigation and menus are protected as a whole, including their controls.
+  document
+    .querySelectorAll<HTMLElement>(
+      'header, nav, aside, [role="menu"], [data-dashboard-surface], [data-cloudy-tour="navigation"]',
+    )
+    .forEach((element) => {
+      if (element.closest("[data-cloudy-layer]")) return;
+      const rect = visibleBox(element);
+      if (!rect) return;
+      const style = getComputedStyle(element);
+      const navigation =
+        element.matches(
+          'nav, [role="menu"], [data-dashboard-surface], [data-cloudy-tour="navigation"]',
+        ) ||
+        style.position === "fixed" ||
+        style.position === "sticky";
+      if (!navigation) return;
+      if (blockedNavigation.some((parent) => parent.contains(element))) return;
+      blockedNavigation.push(element);
+      flightObstacles.push(rect);
+      obstacles.push(rect);
+    });
+  // A transparent heading only reserves its actual text for resting. Text
+  // and whole clickable cards may be passed while travelling above the page.
   document
     .querySelectorAll<HTMLElement>(
       'header, nav, [role="menu"], button, a, input, textarea, select, h1, h2, [data-dashboard-surface]',
@@ -108,6 +159,20 @@ export function measureWorld(): { perches: Perch[]; obstacles: Box[] } {
       const rect = visibleBox(element);
       if (!rect) return;
       const style = getComputedStyle(element);
+      const isControl = element.matches("button, a, input, textarea, select");
+      const coveredByNavigation = blockedNavigation.some((parent) =>
+        parent.contains(element),
+      );
+      const smallControl =
+        rect.width <= 360 &&
+        rect.height <= 104 &&
+        rect.width * rect.height <= 24000;
+      if (
+        isControl &&
+        !coveredByNavigation &&
+        (element.matches("input, textarea, select") || smallControl)
+      )
+        flightObstacles.push(rect);
       const textOnly =
         element.matches("h1, h2") ||
         (element.tagName === "HEADER" &&
@@ -153,7 +218,7 @@ export function measureWorld(): { perches: Perch[]; obstacles: Box[] } {
       perches.push({ element, fraction, point });
     }
   }
-  return { perches, obstacles };
+  return { perches, obstacles, flightObstacles };
 }
 export function perchPoint(perch: Perch): Point | null {
   const rect = visibleBox(perch.element);
@@ -169,11 +234,30 @@ export function wanderPoints(start: Point, obstacles: Box[]): Point[] {
   for (const dy of [0, -28, -56, -110, -180, 28, 56, 110, 180])
     for (const dx of [-320, -220, -140, -90, -45, 45, 90, 140, 220, 320]) {
       const point = { x: start.x + dx, y: start.y + dy };
-      if (safePoint(point, obstacles)) points.push(point);
+      if (flightSafePoint(point, obstacles)) points.push(point);
+    }
+  // A local search alone repeatedly chooses the same tiny gap. Offer air
+  // throughout the viewport as well, so the pet can visit the whole page.
+  for (let y = 110; y < innerHeight - CLOUDY_HEIGHT - CLOUDY_MARGIN; y += 130)
+    for (
+      let x = CLOUDY_MARGIN;
+      x < innerWidth - CLOUDY_WIDTH - CLOUDY_MARGIN;
+      x += 160
+    ) {
+      const point = { x, y };
+      if (flightSafePoint(point, obstacles)) points.push(point);
     }
   return points;
 }
 function clearFlight(route: Point[], obstacles: Box[]): boolean {
+  if (!route.length) return false;
+  const origin = route[0];
+  const initial = cloudBounds(origin);
+  const escaping = new Set(obstacles.filter((box) => overlaps(initial, box)));
+  let leftLimit = Math.min(8, initial.left),
+    topLimit = Math.min(8, initial.top),
+    rightLimit = Math.max(innerWidth - 8, initial.right),
+    bottomLimit = Math.max(innerHeight - 8, initial.bottom);
   for (let index = 1; index < route.length; index++) {
     const a = route[index - 1],
       b = route[index];
@@ -182,16 +266,29 @@ function clearFlight(route: Point[], obstacles: Box[]): boolean {
       Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) / 10),
     );
     for (let i = 0; i <= samples; i++) {
+      const point = {
+        x: a.x + ((b.x - a.x) * i) / samples,
+        y: a.y + ((b.y - a.y) * i) / samples,
+      };
+      const bounds = cloudBounds(point);
       if (
-        !safePoint(
-          {
-            x: a.x + ((b.x - a.x) * i) / samples,
-            y: a.y + ((b.y - a.y) * i) / samples,
-          },
-          obstacles,
-        )
+        bounds.left < leftLimit - 0.01 ||
+        bounds.top < topLimit - 0.01 ||
+        bounds.right > rightLimit + 0.01 ||
+        bounds.bottom > bottomLimit + 0.01
       )
         return false;
+      leftLimit = Math.min(8, Math.max(leftLimit, bounds.left));
+      topLimit = Math.min(8, Math.max(topLimit, bounds.top));
+      rightLimit = Math.max(innerWidth - 8, Math.min(rightLimit, bounds.right));
+      bottomLimit = Math.max(
+        innerHeight - 8,
+        Math.min(bottomLimit, bounds.bottom),
+      );
+      for (const obstacle of obstacles) {
+        if (!overlaps(bounds, obstacle)) escaping.delete(obstacle);
+        else if (!escaping.has(obstacle)) return false;
+      }
     }
   }
   return true;
@@ -271,12 +368,211 @@ export function fallbackPoint(obstacles: Box[]): Point | null {
     }
   return null;
 }
-/** Only travel along a clear path. When no path fits, stay on the current perch. */
+type FlightGrid = {
+  columns: number;
+  rows: number;
+  spacing: number;
+  points: Point[];
+  free: Uint8Array;
+};
+let gridCache: {
+  obstacles: Box[];
+  width: number;
+  height: number;
+  grid: FlightGrid;
+} | null = null;
+
+/** Reuse the obstacle raster when trying several destinations in one visit. */
+function flightGrid(obstacles: Box[]): FlightGrid {
+  if (
+    gridCache?.obstacles === obstacles &&
+    gridCache.width === innerWidth &&
+    gridCache.height === innerHeight
+  )
+    return gridCache.grid;
+  const minX = CLOUDY_MARGIN,
+    minY = CLOUDY_MARGIN,
+    width = Math.max(1, innerWidth - CLOUDY_WIDTH - CLOUDY_MARGIN * 2),
+    height = Math.max(1, innerHeight - CLOUDY_HEIGHT - CLOUDY_MARGIN * 2);
+  const spacing = Math.max(36, Math.ceil(Math.sqrt((width * height) / 1500)));
+  const columns = Math.ceil(width / spacing) + 1,
+    rows = Math.ceil(height / spacing) + 1;
+  const points: Point[] = [],
+    free = new Uint8Array(columns * rows);
+  for (let row = 0; row < rows; row++)
+    for (let column = 0; column < columns; column++) {
+      const point = {
+        x: minX + (column * width) / (columns - 1),
+        y: minY + (row * height) / (rows - 1),
+      };
+      points.push(point);
+      free[row * columns + column] = flightSafePoint(point, obstacles) ? 1 : 0;
+    }
+  const grid = { columns, rows, spacing, points, free };
+  gridCache = { obstacles, width: innerWidth, height: innerHeight, grid };
+  return grid;
+}
+
+/** Small binary heap keeps fallback routing bounded on large displays. */
+class FlightQueue {
+  private items: { index: number; score: number }[] = [];
+  push(index: number, score: number) {
+    const item = { index, score };
+    let slot = this.items.length;
+    this.items.push(item);
+    while (slot > 0) {
+      const parent = Math.floor((slot - 1) / 2);
+      if (this.items[parent].score <= score) break;
+      this.items[slot] = this.items[parent];
+      slot = parent;
+    }
+    this.items[slot] = item;
+  }
+  pop() {
+    if (!this.items.length) return null;
+    const first = this.items[0],
+      last = this.items.pop()!;
+    if (!this.items.length) return first.index;
+    let slot = 0;
+    while (slot * 2 + 1 < this.items.length) {
+      const left = slot * 2 + 1,
+        right = left + 1;
+      const child =
+        right < this.items.length &&
+        this.items[right].score < this.items[left].score
+          ? right
+          : left;
+      if (this.items[child].score >= last.score) break;
+      this.items[slot] = this.items[child];
+      slot = child;
+    }
+    this.items[slot] = last;
+    return first.index;
+  }
+}
+
+function compactFlight(route: Point[], obstacles: Box[]): Point[] {
+  const compact = [route[0]];
+  let anchor = 0;
+  while (anchor < route.length - 1) {
+    let next = route.length - 1;
+    while (
+      next > anchor + 1 &&
+      !clearFlight([route[anchor], route[next]], obstacles)
+    )
+      next--;
+    compact.push(route[next]);
+    anchor = next;
+  }
+  return compact;
+}
+
+/** A* joins multiple clear corridors when a single horizontal/vertical lane fails. */
+function rasterFlight(
+  start: Point,
+  end: Point,
+  obstacles: Box[],
+): Point[] | null {
+  const grid = flightGrid(obstacles);
+  const { points, free, columns, rows, spacing } = grid;
+  const closest = (point: Point) =>
+    points
+      .map((candidate, index) => ({
+        index,
+        distance: Math.hypot(candidate.x - point.x, candidate.y - point.y),
+      }))
+      .filter(({ index }) => free[index])
+      .sort((a, b) => a.distance - b.distance)
+      .slice(0, 28);
+  const starts = closest(start).filter(({ index }) =>
+    clearFlight([start, points[index]], obstacles),
+  );
+  const goals = new Set(
+    closest(end)
+      .filter(({ index }) => clearFlight([points[index], end], obstacles))
+      .map(({ index }) => index),
+  );
+  if (!starts.length || !goals.size) return null;
+  const queue = new FlightQueue(),
+    distance = new Float64Array(points.length),
+    previous = new Int32Array(points.length),
+    closed = new Uint8Array(points.length);
+  distance.fill(Infinity);
+  previous.fill(-1);
+  const estimate = (index: number) =>
+    Math.hypot(points[index].x - end.x, points[index].y - end.y);
+  for (const candidate of starts) {
+    distance[candidate.index] = candidate.distance;
+    queue.push(candidate.index, candidate.distance + estimate(candidate.index));
+  }
+  const offsets = [-1, 0, 1];
+  let expanded = 0;
+  while (expanded < 2200) {
+    const current = queue.pop();
+    if (current === null) break;
+    if (closed[current]) continue;
+    closed[current] = 1;
+    expanded++;
+    if (
+      goals.has(current) ||
+      (estimate(current) < spacing * 2.5 &&
+        clearFlight([points[current], end], obstacles))
+    ) {
+      const route = [end];
+      let index = current;
+      while (index !== -1) {
+        route.push(points[index]);
+        index = previous[index];
+      }
+      route.push(start);
+      route.reverse();
+      const compact = compactFlight(route, obstacles);
+      return clearFlight(compact, obstacles)
+        ? softenFlight(compact, obstacles)
+        : null;
+    }
+    const row = Math.floor(current / columns),
+      column = current % columns;
+    for (const dy of offsets)
+      for (const dx of offsets) {
+        if (!dx && !dy) continue;
+        const nextRow = row + dy,
+          nextColumn = column + dx;
+        if (
+          nextRow < 0 ||
+          nextRow >= rows ||
+          nextColumn < 0 ||
+          nextColumn >= columns
+        )
+          continue;
+        const next = nextRow * columns + nextColumn;
+        if (!free[next] || closed[next]) continue;
+        const cost =
+          distance[current] +
+          Math.hypot(
+            points[next].x - points[current].x,
+            points[next].y - points[current].y,
+          );
+        if (
+          cost >= distance[next] ||
+          !clearFlight([points[current], points[next]], obstacles)
+        )
+          continue;
+        distance[next] = cost;
+        previous[next] = current;
+        queue.push(next, cost + estimate(next));
+      }
+  }
+  return null;
+}
+
+/** Travel through the foreground while protecting navigation and controls. */
 export function flightPath(
   start: Point,
   end: Point,
   obstacles: Box[],
 ): Point[] | null {
+  if (!flightSafePoint(end, obstacles)) return null;
   const sky = Math.max(CLOUDY_MARGIN, Math.min(start.y, end.y) - 70);
   const mid = { x: (start.x + end.x) / 2, y: (start.y + end.y) / 2 };
   const lanes = (values: number[], center: number, min: number, max: number) =>
@@ -335,6 +631,30 @@ export function flightPath(
     if (compact.length >= 2 && clearFlight(compact, obstacles))
       return softenFlight(compact, obstacles);
   }
+  return rasterFlight(start, end, obstacles);
+}
+
+/** A small circle is offered only when the whole trick fits in safe air. */
+export function circleFlight(start: Point, obstacles: Box[]): Point[] | null {
+  if (!flightSafePoint(start, obstacles)) return null;
+  for (const radius of [70, 90, 60, 100])
+    for (let direction = 0; direction < 8; direction++) {
+      const angle = (direction * Math.PI) / 4,
+        center = {
+          x: start.x - Math.cos(angle) * radius,
+          y: start.y - Math.sin(angle) * radius,
+        };
+      const route = [start];
+      for (let index = 1; index < 64; index++) {
+        const phase = angle + (index * Math.PI * 2) / 64;
+        route.push({
+          x: center.x + Math.cos(phase) * radius,
+          y: center.y + Math.sin(phase) * radius,
+        });
+      }
+      route.push(start);
+      if (clearFlight(route, obstacles)) return route;
+    }
   return null;
 }
 export function alongPath(route: Point[], progress: number): Point {

@@ -1,7 +1,24 @@
 "use client";
 
-/** An actual little cloud, drawn as vectors so the eyes can move independently. */
-export function CloudyFace({ happy = false }: { happy?: boolean }) {
+export type CloudyAction =
+  | "idle"
+  | "curious"
+  | "sleepy"
+  | "yawning"
+  | "waving"
+  | "proud"
+  | "playful"
+  | "backflip"
+  | "orbit";
+
+/** Keep the same vector and pupils mounted throughout every expression. */
+export function CloudyFace({
+  happy = false,
+  action = "idle",
+}: {
+  happy?: boolean;
+  action?: CloudyAction;
+}) {
   return (
     <svg
       width="96"
@@ -11,6 +28,7 @@ export function CloudyFace({ happy = false }: { happy?: boolean }) {
       aria-hidden="true"
       className="cloudy-face"
       data-happy={happy ? "true" : "false"}
+      data-action={action}
     >
       <path
         className="cloudy-outline"
@@ -33,6 +51,24 @@ export function CloudyFace({ happy = false }: { happy?: boolean }) {
         strokeLinecap="round"
       />
       <g className="cloudy-blink">
+        <g className="cloudy-sleepy-eyes">
+          <path
+            d="M39 52q5 4 10 0M72 52q5 4 10 0"
+            stroke="#283449"
+            strokeWidth="3"
+            strokeLinecap="round"
+          />
+        </g>
+        <g className="cloudy-playful-eyes">
+          <path
+            d="M39 51q5 5 10 0"
+            stroke="#283449"
+            strokeWidth="3"
+            strokeLinecap="round"
+          />
+          <ellipse cx="77" cy="51" rx="3.8" ry="5.7" fill="#283449" />
+          <circle cx="78.3" cy="49.8" r="1.4" fill="white" />
+        </g>
         <g className="cloudy-happy-eyes">
           <path
             d="M39 53q5-8 10 0M72 53q5-8 10 0"
@@ -51,6 +87,9 @@ export function CloudyFace({ happy = false }: { happy?: boolean }) {
             <circle cx="78.3" cy="49.8" r="1.4" fill="white" />
           </g>
         </g>
+      </g>
+      <g className="cloudy-curious-brows" stroke="#70849b" strokeWidth="2">
+        <path d="M38 39q5-4 10-1M72 38q5-1 10 1" strokeLinecap="round" />
       </g>
       <ellipse
         className="cloudy-cheek"
@@ -86,6 +125,14 @@ export function CloudyFace({ happy = false }: { happy?: boolean }) {
         stroke="#283449"
         strokeWidth="2.5"
         strokeLinecap="round"
+      />
+      <ellipse
+        className="cloudy-yawn-mouth"
+        cx="61"
+        cy="64"
+        rx="4.8"
+        ry="6.3"
+        fill="#283449"
       />
     </svg>
   );
