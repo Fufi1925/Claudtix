@@ -22,13 +22,13 @@ import {
   perchPoint,
   safePoint,
   visibleBox,
+  wanderPoints,
   type Box,
   type Perch,
   type Point,
 } from "@/lib/cloudy";
 import { useCloudy } from "./cloudy-provider";
 import { CloudyFace } from "./cloudy-face";
-import "./cloudy.css";
 
 type TourStep = {
   id: string;
@@ -119,7 +119,27 @@ function clampBox(rect: DOMRect): Box {
   };
 }
 
+type CloudyHost = HTMLElement & { cloudyOwner?: symbol };
+
+/** A single document host owns the pet, including during remounts/navigation. */
 export default function CloudyScene() {
+  const [host, setHost] = useState<HTMLElement | null>(null);
+  useLayoutEffect(() => {
+    const target = document.getElementById(
+      "cloudtix-cloudy-root",
+    ) as CloudyHost | null;
+    if (!target || target.cloudyOwner) return;
+    const owner = Symbol("Cloudy");
+    target.cloudyOwner = owner;
+    setHost(target);
+    return () => {
+      if (target.cloudyOwner === owner) delete target.cloudyOwner;
+    };
+  }, []);
+  return host ? <CloudyActor portalHost={host} /> : null;
+}
+
+function CloudyActor({ portalHost }: { portalHost: HTMLElement }) {
   const cloudy = useCloudy();
   const { userId, introVersion, tourPending, beginTour, finishTour } = cloudy;
   const { language } = useLanguage();
@@ -172,27 +192,36 @@ export default function CloudyScene() {
     const svg = pet.current?.querySelector<SVGElement>(".cloudy-pupils");
     pupils.current = svg || null;
     if (!svg) return;
+    const face = pet.current?.querySelector<SVGSVGElement>(".cloudy-face");
+    const rect = face?.getBoundingClientRect();
+    if (!rect) return;
     const center = {
-      x: position.current.x + CLOUDY_WIDTH / 2,
-      y: position.current.y + CLOUDY_HEIGHT / 2,
+      x: rect.left + rect.width * 0.504,
+      y: rect.top + rect.height * 0.57,
     };
     const dx = target ? target.x - center.x : 0,
       dy = target ? target.y - center.y : 0;
     const distance = Math.hypot(dx, dy);
-    const amount = Math.min(1, distance / 180);
-    svg.style.transform = `translate(${distance ? (dx / distance) * 3.1 * amount : 0}px, ${distance ? (dy / distance) * 2.7 * amount : 0}px)`;
+    const amount = Math.min(1, distance / 120);
+    // SVG coordinates work consistently without a CSS transform on a <g>.
+    svg.setAttribute(
+      "transform",
+      `translate(${distance ? (dx / distance) * 4.2 * amount : 0} ${distance ? (dy / distance) * 3 * amount : 0})`,
+    );
   }, []);
   const paint = useCallback(
     (value: Point) => {
       position.current = value;
-      if (pet.current)
-        pet.current.style.transform = `translate3d(${value.x}px, ${value.y}px, 0)`;
+      if (pet.current) {
+        pet.current.style.left = `${value.x}px`;
+        pet.current.style.top = `${value.y}px`;
+      }
       updateEyes();
     },
     [updateEyes],
   );
   const travel = useCallback(
-    (route: Point[], maximumDuration = 2200) => {
+    (route: Point[], maximumDuration = 2600, avoidObstacles = false) => {
       cancelFlight.current?.();
       landing.current = null;
       setPerched(false);
@@ -233,7 +262,12 @@ export default function CloudyScene() {
           const t = Math.min(1, (time - started) / duration);
           const ease =
             t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
-          paint(alongPath(route, ease));
+          const next = alongPath(route, ease);
+          if (avoidObstacles && !safePoint(next, world.current.obstacles)) {
+            cancel();
+            return;
+          }
+          paint(next);
           if (t < 1) frame = requestAnimationFrame(tick);
           else {
             movingRef.current = false;
@@ -282,8 +316,8 @@ export default function CloudyScene() {
   }, []);
   useEffect(() => {
     let frame = 0;
-    const move = (event: PointerEvent) => {
-      if (event.pointerType === "touch") return;
+    const move = (event: MouseEvent | PointerEvent) => {
+      if ("pointerType" in event && event.pointerType === "touch") return;
       pointer.current = { x: event.clientX, y: event.clientY };
       if (!frame)
         frame = requestAnimationFrame(() => {
@@ -295,12 +329,20 @@ export default function CloudyScene() {
       pointer.current = null;
       updateEyes();
     };
-    window.addEventListener("pointermove", move, { passive: true });
+    window.addEventListener("pointermove", move, {
+      passive: true,
+      capture: true,
+    });
+    window.addEventListener("mousemove", move, {
+      passive: true,
+      capture: true,
+    });
     window.addEventListener("blur", leave);
     document.documentElement.addEventListener("pointerleave", leave);
     return () => {
       cancelAnimationFrame(frame);
-      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointermove", move, true);
+      window.removeEventListener("mousemove", move, true);
       window.removeEventListener("blur", leave);
       document.documentElement.removeEventListener("pointerleave", leave);
     };
@@ -342,8 +384,13 @@ export default function CloudyScene() {
     let watched: HTMLElement | null = null;
     const measure = () => {
       frame = 0;
-      if (movingRef.current) cancelFlight.current?.();
       world.current = measureWorld();
+      if (
+        movingRef.current &&
+        safePoint(position.current, world.current.obstacles)
+      )
+        return;
+      if (movingRef.current) cancelFlight.current?.();
       const current = landing.current && perchPoint(landing.current);
       const anchor = landing.current?.element || null;
       if (anchor !== watched) {
@@ -419,39 +466,54 @@ export default function CloudyScene() {
     const visit = async () => {
       if (!active) return;
       world.current = measureWorld();
-      const choices = world.current.perches
-        .filter(
-          (perch) =>
-            perch.element !== landing.current?.element ||
-            perch.side !== landing.current?.side,
-        )
-        .sort(() => Math.random() - 0.5);
-      for (const perch of choices.slice(0, 12)) {
+      const seats = world.current.perches.map((perch) => ({
+        point: perch.point,
+        perch,
+      }));
+      const air = wanderPoints(position.current, world.current.obstacles).map(
+        (point) => ({ point, perch: null }),
+      );
+      const shuffle = <T,>(items: T[]) =>
+        items
+          .map((item) => ({ item, rank: Math.random() }))
+          .sort((a, b) => a.rank - b.rank)
+          .map(({ item }) => item);
+      const choices = [
+        ...shuffle(seats).slice(0, 16),
+        ...shuffle(air).slice(0, 16),
+      ].filter(
+        ({ point }) =>
+          Math.hypot(
+            point.x - position.current.x,
+            point.y - position.current.y,
+          ) >= 30,
+      );
+      for (const destination of choices.slice(0, 40)) {
         if (
           pointer.current &&
           Math.hypot(
-            perch.point.x - pointer.current.x,
-            perch.point.y - pointer.current.y,
-          ) < 150
+            destination.point.x + CLOUDY_WIDTH / 2 - pointer.current.x,
+            destination.point.y + CLOUDY_HEIGHT / 2 - pointer.current.y,
+          ) < 70
         )
           continue;
         const route = flightPath(
           position.current,
-          perch.point,
+          destination.point,
           world.current.obstacles,
         );
         if (route) {
-          const arrived = await travel(route);
+          const arrived = await travel(route, 2600, true);
           if (active && arrived) {
-            landing.current = perch;
-            setPerched(true);
+            landing.current = destination.perch;
+            setPerched(Boolean(destination.perch));
           }
           break;
         }
       }
-      if (active) timer = setTimeout(visit, 9000 + Math.random() * 6000);
+      if (active) timer = setTimeout(visit, 3500 + Math.random() * 3500);
     };
-    timer = setTimeout(visit, 6000 + Math.random() * 5000);
+    timer = setTimeout(visit, 1400 + Math.random() * 1200);
     return () => {
       active = false;
       clearTimeout(timer);
@@ -755,7 +817,7 @@ export default function CloudyScene() {
         ref={pet}
         type="button"
         className={`cloudy-pet ${present || tour ? "is-present" : ""} ${moving ? "is-flying" : ""} ${perched && !tour ? "is-perched" : ""} ${happy ? "is-happy" : ""}`}
-        style={{ transform: `translate3d(${point.x}px, ${point.y}px, 0)` }}
+        style={{ left: point.x, top: point.y }}
         tabIndex={tour || !present || paused ? -1 : 0}
         aria-hidden={(!present && !tour) || undefined}
         aria-label={
@@ -770,13 +832,15 @@ export default function CloudyScene() {
         title={en ? "Your little cloud companion" : "Deine kleine Begleitwolke"}
         onClick={pat}
         onPointerEnter={() => setHeld(true)}
-        onPointerLeave={() => setHeld(document.activeElement === pet.current)}
-        onFocus={() => setHeld(true)}
+        onPointerLeave={() =>
+          setHeld(Boolean(pet.current?.matches(":focus-visible")))
+        }
+        onFocus={() => setHeld(Boolean(pet.current?.matches(":focus-visible")))}
         onBlur={() => setHeld(Boolean(pet.current?.matches(":hover")))}
       >
         <span className="cloudy-perch-shadow" />
         <span className="cloudy-float theme-filter-reset">
-          <span key={happy ? burst : "idle"} className="cloudy-body">
+          <span className="cloudy-body">
             <CloudyFace happy={happy} />
           </span>
           {burst > 0 && happy && (
@@ -937,6 +1001,6 @@ export default function CloudyScene() {
         </div>
       )}
     </div>,
-    document.body,
+    portalHost,
   );
 }

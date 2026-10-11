@@ -10,6 +10,7 @@ export function CloudyFace({ happy = false }: { happy?: boolean }) {
       fill="none"
       aria-hidden="true"
       className="cloudy-face"
+      data-happy={happy ? "true" : "false"}
     >
       <path
         className="cloudy-outline"
@@ -26,27 +27,24 @@ export function CloudyFace({ happy = false }: { happy?: boolean }) {
         opacity=".85"
       />
       <g className="cloudy-blink">
-        {happy ? (
-          <>
-            <path
-              d="M39 53q5-8 10 0M72 53q5-8 10 0"
-              stroke="#283449"
-              strokeWidth="3.2"
-              strokeLinecap="round"
-            />
-          </>
-        ) : (
-          <>
-            <ellipse cx="44" cy="51" rx="7" ry="8.5" fill="#edf3f9" />
-            <ellipse cx="77" cy="51" rx="7" ry="8.5" fill="#edf3f9" />
-            <g className="cloudy-pupils">
-              <ellipse cx="44" cy="52" rx="4.2" ry="6" fill="#283449" />
-              <ellipse cx="77" cy="52" rx="4.2" ry="6" fill="#283449" />
-              <circle cx="45.3" cy="49.8" r="1.4" fill="white" />
-              <circle cx="78.3" cy="49.8" r="1.4" fill="white" />
-            </g>
-          </>
-        )}
+        <g className="cloudy-happy-eyes">
+          <path
+            d="M39 53q5-8 10 0M72 53q5-8 10 0"
+            stroke="#283449"
+            strokeWidth="3.2"
+            strokeLinecap="round"
+          />
+        </g>
+        <g className="cloudy-open-eyes">
+          <ellipse cx="44" cy="51" rx="8.2" ry="9" fill="#edf3f9" />
+          <ellipse cx="77" cy="51" rx="8.2" ry="9" fill="#edf3f9" />
+          <g className="cloudy-pupils" transform="translate(0 0)">
+            <ellipse cx="44" cy="51" rx="3.8" ry="5.7" fill="#283449" />
+            <ellipse cx="77" cy="51" rx="3.8" ry="5.7" fill="#283449" />
+            <circle cx="45.3" cy="49.8" r="1.4" fill="white" />
+            <circle cx="78.3" cy="49.8" r="1.4" fill="white" />
+          </g>
+        </g>
       </g>
       <ellipse
         cx="32"
@@ -64,16 +62,18 @@ export function CloudyFace({ happy = false }: { happy?: boolean }) {
         fill="#ffbecf"
         opacity={happy ? ".85" : ".45"}
       />
-      {happy ? (
-        <path d="M53 61q8 14 16 0Z" fill="#283449" />
-      ) : (
-        <path
-          d="M56 63q5 5 10 0"
-          stroke="#283449"
-          strokeWidth="2.5"
-          strokeLinecap="round"
-        />
-      )}
+      <path
+        className="cloudy-happy-mouth"
+        d="M53 61q8 14 16 0Z"
+        fill="#283449"
+      />
+      <path
+        d="M56 63q5 5 10 0"
+        className="cloudy-idle-mouth"
+        stroke="#283449"
+        strokeWidth="2.5"
+        strokeLinecap="round"
+      />
     </svg>
   );
 }

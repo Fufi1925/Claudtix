@@ -1,4 +1,6 @@
 .cloudy-layer {
+  isolation: isolate;
+  contain: layout style;
   position: fixed;
   inset: 0;
   z-index: 75;
@@ -29,7 +31,6 @@
   transition: opacity 0.25s ease;
   outline: none;
   -webkit-tap-highlight-color: transparent;
-  will-change: transform;
 }
 .cloudy-pet.is-present {
   opacity: 1;
@@ -59,21 +60,33 @@
   width: 100%;
   height: 100%;
   transform-origin: 50% 65%;
+  animation: cloudy-breathe 3.6s ease-in-out infinite;
 }
 .cloudy-face {
   display: block;
   width: 96px;
   height: 72px;
   overflow: visible;
-  filter: drop-shadow(0 5px 5px rgba(12, 22, 36, 0.25));
+  /* Keep the vector on the normal paint path: nested animated filter layers
+     can retain old frames as apparent duplicate clouds in some browsers. */
+  filter: none;
 }
 .cloudy-blink {
   transform-box: fill-box;
   transform-origin: center;
-  animation: cloudy-blink 7.8s ease-in-out infinite;
+  animation: cloudy-blink 4.6s ease-in-out infinite;
 }
-.cloudy-pupils {
-  transition: transform 0.09s ease-out;
+.cloudy-happy-eyes,
+.cloudy-happy-mouth {
+  opacity: 0;
+}
+.cloudy-face[data-happy="true"] .cloudy-open-eyes,
+.cloudy-face[data-happy="true"] .cloudy-idle-mouth {
+  opacity: 0;
+}
+.cloudy-face[data-happy="true"] .cloudy-happy-eyes,
+.cloudy-face[data-happy="true"] .cloudy-happy-mouth {
+  opacity: 1;
 }
 .cloudy-perch-shadow {
   pointer-events: none;
@@ -84,7 +97,6 @@
   height: 4px;
   border-radius: 50%;
   background: rgba(89, 121, 162, 0.22);
-  filter: blur(2px);
   opacity: 0;
   transition: opacity 0.35s ease;
 }
@@ -312,9 +324,12 @@
 .cloudy-secondary:hover {
   background: #223044;
 }
-.is-reduced .cloudy-float,
-.is-reduced .cloudy-body,
-.is-reduced .cloudy-blink,
+.is-reduced .cloudy-float {
+  animation: cloudy-gentle-hover 6s ease-in-out infinite;
+}
+.is-reduced .cloudy-body {
+  animation: cloudy-gentle-breathe 5s ease-in-out infinite;
+}
 .is-reduced .cloudy-perch-shadow {
   animation: none;
 }
@@ -332,10 +347,37 @@
 @keyframes cloudy-hover {
   0%,
   100% {
+    transform: translateY(0) rotate(-1deg);
+  }
+  50% {
+    transform: translateY(-6px) rotate(1deg);
+  }
+}
+@keyframes cloudy-breathe {
+  0%,
+  100% {
+    transform: scale(1, 1);
+  }
+  50% {
+    transform: scale(1.025, 0.98);
+  }
+}
+@keyframes cloudy-gentle-hover {
+  0%,
+  100% {
     transform: translateY(0);
   }
   50% {
-    transform: translateY(-4px);
+    transform: translateY(-1px);
+  }
+}
+@keyframes cloudy-gentle-breathe {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.005);
   }
 }
 @keyframes cloudy-shadow {
@@ -360,14 +402,18 @@
 }
 @keyframes cloudy-blink {
   0%,
-  91%,
-  96%,
+  60%,
+  65%,
+  74%,
+  79%,
   100% {
     transform: scaleY(1);
   }
-  93%,
-  94% {
-    transform: scaleY(0.12);
+  62%,
+  63%,
+  76%,
+  77% {
+    transform: scaleY(0.02);
   }
 }
 @keyframes cloudy-wiggle {

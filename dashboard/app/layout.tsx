@@ -19,6 +19,7 @@ import { cookies, headers } from "next/headers";
 import type { Language } from "@/lib/i18n/translations";
 import { brandAsset, normalisiereMarke } from "@/lib/brand";
 import "./globals.css";
+import "@/components/cloudy/cloudy.css";
 
 import { Toaster } from "@/components/ui/sonner";
 import { AuthProvider } from "@/components/auth-provider";
@@ -105,6 +106,7 @@ export default async function RootLayout({
         />
       </head>
       <body className="font-sans antialiased text-slate-200">
+        <div id="cloudtix-cloudy-root" data-no-translate />
         <AuthProvider>
           <LanguageProvider initialLanguage={language}>
             <CloudyProvider>

@@ -11,7 +11,7 @@ export type Point = { x: number; y: number };
 export type Box = { left: number; top: number; right: number; bottom: number };
 export type Perch = {
   element: HTMLElement;
-  side: "left" | "right";
+  fraction: number;
   point: Point;
 };
 const CANDIDATES =
@@ -141,9 +141,8 @@ export function measureWorld(): { perches: Perch[]; obstacles: Box[] } {
       rect.top > innerHeight - 20
     )
       continue;
-    for (const side of ["left", "right"] as const) {
-      const x =
-        side === "left" ? rect.left + 16 : rect.right - CLOUDY_WIDTH - 16;
+    for (const fraction of [0, 0.25, 0.5, 0.75, 1]) {
+      const x = rect.left + 16 + (rect.width - CLOUDY_WIDTH - 32) * fraction;
       const point = { x, y: rect.top - CLOUDY_HEIGHT - CLOUDY_GAP };
       if (!safePoint(point, obstacles)) continue;
       // A covered or clipped card must not become a landing surface.
@@ -151,7 +150,7 @@ export function measureWorld(): { perches: Perch[]; obstacles: Box[] } {
         .elementsFromPoint(x + CLOUDY_WIDTH / 2, rect.top + 3)
         .find((node) => !node.closest("[data-cloudy-layer]"));
       if (!hit || !(element.contains(hit) || hit === element)) continue;
-      perches.push({ element, side, point });
+      perches.push({ element, fraction, point });
     }
   }
   return { perches, obstacles };
@@ -160,9 +159,19 @@ export function perchPoint(perch: Perch): Point | null {
   const rect = visibleBox(perch.element);
   if (!rect || !perch.element.isConnected) return null;
   return {
-    x: perch.side === "left" ? rect.left + 16 : rect.right - CLOUDY_WIDTH - 16,
+    x: rect.left + 16 + (rect.width - CLOUDY_WIDTH - 32) * perch.fraction,
     y: rect.top - CLOUDY_HEIGHT - CLOUDY_GAP,
   };
+}
+/** Free air gives Cloudy room to wander even when only one card is visible. */
+export function wanderPoints(start: Point, obstacles: Box[]): Point[] {
+  const points: Point[] = [];
+  for (const dy of [0, -28, -56, 28, 56])
+    for (const dx of [-140, -90, -45, 45, 90, 140]) {
+      const point = { x: start.x + dx, y: start.y + dy };
+      if (safePoint(point, obstacles)) points.push(point);
+    }
+  return points;
 }
 export function fallbackPoint(obstacles: Box[]): Point | null {
   const xs = [CLOUDY_MARGIN, innerWidth - CLOUDY_WIDTH - CLOUDY_MARGIN];
@@ -191,6 +200,41 @@ export function flightPath(
   obstacles: Box[],
 ): Point[] | null {
   const sky = Math.max(CLOUDY_MARGIN, Math.min(start.y, end.y) - 70);
+  const mid = { x: (start.x + end.x) / 2, y: (start.y + end.y) / 2 };
+  const lanes = (values: number[], center: number, min: number, max: number) =>
+    Array.from(new Set(values))
+      .filter((value) => value >= min && value <= max)
+      .sort((a, b) => Math.abs(a - center) - Math.abs(b - center))
+      .slice(0, 12);
+  const rows = lanes(
+    [
+      start.y,
+      end.y,
+      sky,
+      ...obstacles.flatMap((box) => [
+        box.top - CLOUDY_HEIGHT - 10,
+        box.bottom + 10,
+      ]),
+    ],
+    mid.y,
+    CLOUDY_MARGIN,
+    innerHeight - CLOUDY_HEIGHT - CLOUDY_MARGIN,
+  );
+  const columns = lanes(
+    [
+      start.x,
+      end.x,
+      CLOUDY_MARGIN,
+      innerWidth - CLOUDY_WIDTH - CLOUDY_MARGIN,
+      ...obstacles.flatMap((box) => [
+        box.left - CLOUDY_WIDTH - 10,
+        box.right + 10,
+      ]),
+    ],
+    mid.x,
+    CLOUDY_MARGIN,
+    innerWidth - CLOUDY_WIDTH - CLOUDY_MARGIN,
+  );
   const routes = [
     [start, end],
     [start, { x: start.x, y: sky }, { x: end.x, y: sky }, end],
@@ -200,6 +244,8 @@ export function flightPath(
       { x, y: end.y },
       end,
     ]),
+    ...rows.map((y) => [start, { x: start.x, y }, { x: end.x, y }, end]),
+    ...columns.map((x) => [start, { x, y: start.y }, { x, y: end.y }, end]),
   ];
   for (const route of routes) {
     let clear = true;

@@ -6,8 +6,9 @@ Auf Mobilgeräten erscheint die schwebende Figur nicht.
 
 ## Benutzung
 
-- Die Augen folgen dem Mauszeiger. Cloudy schwebt ruhig und sucht in Abständen
-  einen anderen freien Platz oberhalb einer sichtbaren Karte.
+- Die Augen folgen dem Mauszeiger. Cloudy schwebt und atmet dauerhaft leicht,
+  blinzelt selbstständig und sucht in kurzen Abständen einen anderen freien
+  Platz oberhalb einer sichtbaren Karte oder in der freien Luft daneben.
 - Der erste Klick stellt Cloudy vor. Weitere Klicks zeigen Herzen, ein fröhliches
   Gesicht und eine kurze Schüttelbewegung. Die Texte folgen der gewählten
   Website-Sprache (Deutsch oder Englisch).
@@ -28,24 +29,38 @@ Auf Mobilgeräten erscheint die schwebende Figur nicht.
 - `dashboard/components/cloudy/`: Provider, animierte SVG-Figur, Szene,
   Einführung, Kontoeinstellung und Styles. Die Szene wird erst auf passenden
   Desktop-Geräten dynamisch geladen und als Portal unter `document.body`
-  gerendert. Karten können die Wolke dadurch nicht abschneiden.
+  gerendert. Ein einziger, dauerhaft vorhandener Portal-Platz mit exklusivem
+  Besitzer verhindert parallel eingebundene Figuren. Die Styles werden im
+  Root-Layout geladen und bleiben bei Seitenwechseln verfügbar. Karten können
+  die Wolke dadurch nicht abschneiden. Wolkenkörper und Augen bleiben beim
+  Streicheln dieselben DOM-Elemente; die Stimmung ändert nur ihre Darstellung.
 - `dashboard/lib/cloudy.ts`: sichtbare Oberflächen, Hindernisse, freie Plätze
   und kollisionsfreie Flugwege. Explizite Oberflächen können mit
   `data-cloudy-perch` gekennzeichnet werden. Landepunkte liegen oberhalb der
   Kartenkante, nicht innerhalb einer Karte. Wenn kein freier Platz vorhanden
   ist, wartet Cloudy ausgeblendet auf eine Layoutänderung. Wenn ein anderer
   Platz nur durch eine Karte erreichbar wäre, bleibt sie an ihrem bisherigen
-  Platz.
-- Die normale Bewegung pausiert bei Hover, Fokus, offenen Sprechblasen und
+  Platz. Mehrere Landepunkte je Karte, kurze Flüge durch freie Luft und
+  zusätzliche Umgehungswege geben ihr auch bei wenigen Karten Bewegungsspielraum.
+- Die normale Bewegung pausiert bei Hover, Tastaturfokus, offenen Sprechblasen und
   Dialogen. Scrollen, Fensteränderungen und Layoutänderungen aktualisieren die
-  Landeposition; Mausbewegungen lösen keine Layoutsuche aus.
+  Landeposition; Mausbewegungen lösen keine Layoutsuche aus. Ein normaler
+  Mausklick hält die Bewegung nicht dauerhaft an. Layoutänderungen brechen
+  einen laufenden Flug nur ab, wenn der Platz unsicher wird. Flugpositionen
+  werden gegen die aktuell gemessenen Hindernisse geprüft.
+- Die Pupillen werden über SVG-Koordinaten mit dem echten sichtbaren Gesicht
+  als Bezugspunkt bewegt. Ereignisse werden auch vor dem Abfangen durch
+  andere Bedienelemente erfasst. Animierte SVG-Filter und der Austausch des
+  Wolkenkörpers beim Klicken entfallen, um zurückbleibende Zeichenspuren zu
+  vermeiden.
 - Die Einführung nutzt `data-cloudy-tour` an vorhandenen Navigationselementen.
   Sie stellt keine zusätzlichen Berechtigungen bereit. Der Fokus bleibt im
   Dialog und kehrt beim Schließen zurück. Andere Hinweise warten bis nach der
   Einführung; bereits offene Dialoge haben Vorrang.
-- Bei `prefers-reduced-motion` entfallen Flug-, Schwebe-, Herz- und
-  Schüttelanimationen. Die Rückmeldung bleibt als Gesicht und Sprechblase
-  sichtbar. Versteckte Browser-Tabs pausieren die Szene.
+- Bei `prefers-reduced-motion` entfallen große Flug-, Herz- und
+  Schüttelanimationen. Sehr sanftes Schweben, Atmen und Blinzeln bleiben
+  erhalten. Die Rückmeldung bleibt als Gesicht und Sprechblase sichtbar.
+  Versteckte Browser-Tabs pausieren die Szene.
 
 ## Speicherung und Zugriff
 
@@ -62,6 +77,5 @@ keine beliebige Versionsnummer schreiben.
 
 ## Durchgeführte Prüfungen
 
-Produktionsbuild des Dashboards (einschließlich TypeScript-Prüfung) und
-Python-Kompilierung der geänderten Backend-Dateien. Die Darstellung und
+Produktionsbuild des Dashboards (einschließlich TypeScript-Prüfung). Die Darstellung und
 Interaktionen im Browser sowie der Live-Deploy wurden nicht geprüft.

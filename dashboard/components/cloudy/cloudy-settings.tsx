@@ -1,11 +1,9 @@
 "use client";
 
-import { Loader2, RotateCcw } from "lucide-react";
+import { Cloud, Loader2, RotateCcw } from "lucide-react";
 import { toast } from "sonner";
 import { useLanguage } from "@/lib/i18n/LanguageContext";
 import { useCloudy } from "./cloudy-provider";
-import { CloudyFace } from "./cloudy-face";
-import "./cloudy.css";
 
 export function CloudySettings() {
   const { language } = useLanguage();
@@ -45,7 +43,7 @@ export function CloudySettings() {
       className="flex flex-col gap-5 border-t border-slate-800 bg-[var(--cloudtix-field)] p-5 sm:flex-row sm:items-center sm:p-6"
     >
       <div className="shrink-0 self-center">
-        <CloudyFace />
+        <Cloud size={36} aria-hidden="true" className="text-slate-400" />
       </div>
       <div className="min-w-0 flex-1">
         <h3
