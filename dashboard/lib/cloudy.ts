@@ -42,7 +42,7 @@ export function cloudyViewport() {
   };
 }
 export type CloudyAccessories = {
-  hat: "none" | "cap" | "party" | "top";
+  hat: import("./cloudy-accessories").CloudyHat;
   bow: boolean;
   glasses: boolean;
 };

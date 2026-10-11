@@ -12,6 +12,7 @@ import dynamic from "next/dynamic";
 import { usePathname, useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { api } from "@/lib/api";
+import { isCloudyHat } from "@/lib/cloudy-accessories";
 import {
   CLOUDY_SUPPORTED_QUERY,
   CLOUDY_COMPACT_QUERY,
@@ -60,7 +61,11 @@ function normalize(value: Partial<Cache>): Cache {
   return {
     ...CLOUDY_DEFAULTS,
     ...value,
-    accessories: { ...CLOUDY_DEFAULTS.accessories, ...value.accessories },
+    accessories: {
+      hat: isCloudyHat(value.accessories?.hat) ? value.accessories.hat : "none",
+      bow: value.accessories?.bow === true,
+      glasses: value.accessories?.glasses === true,
+    },
   };
 }
 function readCache(id: string): Cache | null {

@@ -11,6 +11,7 @@ from typing import Any
 
 DB_PATH = "db/account_preferences.db"
 CLOUDY_INTRO_VERSION = 1
+CLOUDY_HATS = {"none", "cap", "party", "top", "beanie", "beret", "crown", "flower", "wizard", "pirate", "headphones", "halo", "bunny", "cat", "chef", "explorer"}
 
 DEFAULTS: dict[str, str] = {
     "language": "de",
@@ -87,7 +88,7 @@ def save_companion(user_id: str, values: dict[str, Any]) -> dict[str, Any]:
     if "accessories" in values:
         if (not isinstance(accessories, dict) or set(accessories) != {"hat", "bow", "glasses"}
                 or not isinstance(accessories.get("hat"), str)
-                or accessories.get("hat") not in {"none", "cap", "party", "top"}
+                or accessories.get("hat") not in CLOUDY_HATS
                 or not isinstance(accessories.get("bow"), bool) or not isinstance(accessories.get("glasses"), bool)):
             raise ValueError("Ungültige Cloudy-Accessoires.")
     step = values.get("intro_step")

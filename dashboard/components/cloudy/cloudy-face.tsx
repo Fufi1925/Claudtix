@@ -1,5 +1,6 @@
 "use client";
 import type { CloudyAccessories } from "@/lib/cloudy";
+import { CloudyHatArt } from "./cloudy-hat";
 
 export type CloudyAction =
   | "idle"
@@ -19,11 +20,13 @@ export function CloudyFace({
   action = "idle",
   accessories,
   evening = false,
+  storm = false,
 }: {
   happy?: boolean;
   action?: CloudyAction;
   accessories?: CloudyAccessories;
   evening?: boolean;
+  storm?: boolean;
 }) {
   return (
     <svg
@@ -35,6 +38,7 @@ export function CloudyFace({
       className="cloudy-face"
       data-happy={happy ? "true" : "false"}
       data-action={action}
+      data-storm={storm ? "true" : "false"}
     >
       <path
         className="cloudy-outline"
@@ -44,6 +48,7 @@ export function CloudyFace({
         strokeWidth="1.6"
       />
       <path
+        className="cloudy-highlight"
         d="M29 39c1-10 9-17 18-17"
         stroke="#fff"
         strokeWidth="4"
@@ -51,6 +56,7 @@ export function CloudyFace({
         opacity=".85"
       />
       <path
+        className="cloudy-rim"
         d="M18 64c3 6 7 8 14 8h65c7 0 12-2 15-6"
         stroke="#eef3f9"
         strokeWidth="3"
@@ -151,46 +157,7 @@ export function CloudyFace({
         strokeLinecap="round"
       />
       <g className="cloudy-accessories">
-        {accessories?.hat === "cap" && (
-          <g>
-            <path
-              d="M32 22q3-22 26-15 13 3 14 16Z"
-              fill="#76aff1"
-              stroke="#4779b9"
-              strokeWidth="1.5"
-            />
-            <path d="M31 22h49q3 7-9 7H33Z" fill="#a3ccff" />
-          </g>
-        )}
-        {accessories?.hat === "party" && (
-          <g>
-            <path
-              d="M33 25 51 0l18 25Z"
-              fill="#c9b3ff"
-              stroke="#9881ce"
-              strokeWidth="1.5"
-            />
-            <path d="m40 16 18 2m-12-9 9 1" stroke="#ffcf72" strokeWidth="3" />
-            <circle cx="51" cy="2" r="3" fill="#ffbecf" />
-          </g>
-        )}
-        {accessories?.hat === "top" && (
-          <g>
-            <path
-              d="M34 5h33l-2 20H36Z"
-              fill="#283449"
-              stroke="#728baa"
-              strokeWidth="1.5"
-            />
-            <path d="M35 19h31v5H35Z" fill="#a9cfff" />
-            <path
-              d="M28 25h47"
-              stroke="#283449"
-              strokeWidth="5"
-              strokeLinecap="round"
-            />
-          </g>
-        )}
+        <CloudyHatArt hat={accessories?.hat || "none"} />
         {(!accessories || accessories.hat === "none") && evening && (
           <g className="cloudy-nightcap">
             <path
@@ -230,6 +197,17 @@ export function CloudyFace({
           </g>
         )}
       </g>
+      {storm && (
+        <g className="cloudy-weather" pointerEvents="none">
+          <path d="m91 73-6 9h7l-4 8 14-13h-8l4-4Z" fill="#ffdc83" />
+          <path
+            d="m23 80-2 5m13-4-2 5"
+            stroke="#8ebded"
+            strokeWidth="2.5"
+            strokeLinecap="round"
+          />
+        </g>
+      )}
     </svg>
   );
 }

@@ -1,10 +1,7 @@
 [
   {
     "id": "home",
-    "title": [
-      "CloudTIX",
-      "CloudTIX"
-    ],
+    "title": ["CloudTIX", "CloudTIX"],
     "path": "/",
     "text": [
       "CloudTIX verbindet einen Discord-Bot mit einem Dashboard für Serverfunktionen. Melde dich mit Discord an und wähle im Dashboard einen Server, auf den du Zugriff hast.",
@@ -14,10 +11,7 @@
   },
   {
     "id": "dashboard",
-    "title": [
-      "Dashboard",
-      "Dashboard"
-    ],
+    "title": ["Dashboard", "Dashboard"],
     "path": "/dashboard",
     "text": [
       "Das Dashboard zeigt deine verfügbaren Server und Einstiege. Öffne die Serverauswahl und wähle eine Community, um ihre Funktionen einzurichten.",
@@ -27,10 +21,7 @@
   },
   {
     "id": "guilds",
-    "title": [
-      "Serverauswahl",
-      "Server picker"
-    ],
+    "title": ["Serverauswahl", "Server picker"],
     "path": "/dashboard/guilds",
     "text": [
       "Wähle einen verbundenen Server aus der Liste. Die Suche hilft beim Finden. Der Zugriff richtet sich nach deinen Discord- und Dashboard-Berechtigungen.",
@@ -40,10 +31,7 @@
   },
   {
     "id": "overview",
-    "title": [
-      "Server-Überblick",
-      "Server overview"
-    ],
+    "title": ["Server-Überblick", "Server overview"],
     "path": "/dashboard/guild/{guildId}",
     "text": [
       "Der Server-Workspace zeigt den Überblick und verfügbare Module dieses Servers. Öffne die passende Modulkarte oder nutze die Navigation. Status und Berechtigungen gelten für den ausgewählten Server.",
@@ -53,10 +41,7 @@
   },
   {
     "id": "tickets",
-    "title": [
-      "Ticket-System",
-      "Ticket system"
-    ],
+    "title": ["Ticket-System", "Ticket system"],
     "path": "/dashboard/guild/{guildId}/tickets",
     "text": [
       "Einrichtung: 1. Öffne Tickets. 2. Erstelle oder bearbeite ein Ticket-Panel. 3. Wähle die angebotenen Kanäle, Kategorien und Support-Einstellungen. 4. Passe Nachricht und Öffnungsformular an. 5. Speichere und veröffentliche das Panel mit der vorgesehenen Aktion. Teste anschließend die Ticketeröffnung in Discord. Im Tab Ticket-KI lassen sich Wissen und Antwortregeln verwalten; diese KI benötigt Server-Premium und aktivierte Kategorien. Änderungen werden erst durch deine eigenen Speicheraktionen übernommen.",
@@ -66,10 +51,7 @@
   },
   {
     "id": "antinuke",
-    "title": [
-      "Anti-Nuke",
-      "Anti-Nuke"
-    ],
+    "title": ["Anti-Nuke", "Anti-Nuke"],
     "path": "/dashboard/guild/{guildId}/antinuke",
     "text": [
       "Anti-Nuke bietet Schutz vor gefährlichen Serveränderungen. Prüfe den Hauptschalter, die einzelnen Schutzmodule und die Whitelist. Vertraue nur den benötigten Personen. Prüfe die angebotenen Aktionen und Grenzen sorgfältig und speichere bewusst. Aktiver Schutz garantiert keine vollständige Sicherheit.",
@@ -79,10 +61,7 @@
   },
   {
     "id": "automod",
-    "title": [
-      "AutoMod",
-      "AutoMod"
-    ],
+    "title": ["AutoMod", "AutoMod"],
     "path": "/dashboard/guild/{guildId}/automod",
     "text": [
       "Im AutoMod-Bereich richtest du die angebotenen Moderationsfilter und Ausnahmen ein. Prüfe Aktivierung, Grenzwerte und Aktionen, bevor du speicherst. Teste Regeln anschließend mit Rücksicht auf deine Community.",
@@ -92,10 +71,7 @@
   },
   {
     "id": "verification",
-    "title": [
-      "Verifizierung",
-      "Verification"
-    ],
+    "title": ["Verifizierung", "Verification"],
     "path": "/dashboard/guild/{guildId}/verification",
     "text": [
       "Hier richtest du die angebotene Verifizierung für neue Mitglieder ein. Prüfe Kanal, Rollen und Nachricht sowie die angezeigten Voraussetzungen. Speichere deine Auswahl und verwende die vorgesehene Veröffentlichungsaktion.",
@@ -105,10 +81,7 @@
   },
   {
     "id": "leveling",
-    "title": [
-      "Leveling",
-      "Leveling"
-    ],
+    "title": ["Leveling", "Leveling"],
     "path": "/dashboard/guild/{guildId}/leveling",
     "text": [
       "Hier konfigurierst du das Level-System des ausgewählten Servers. Prüfe die angebotenen XP-Einstellungen, Ausnahmen und Belohnungen. Die Rangliste zeigt den Fortschritt der Mitglieder.",
@@ -118,10 +91,7 @@
   },
   {
     "id": "logging",
-    "title": [
-      "Logging",
-      "Logging"
-    ],
+    "title": ["Logging", "Logging"],
     "path": "/dashboard/guild/{guildId}/logging",
     "text": [
       "Im Logging-Bereich wählst du die angebotenen Ereignisse und Zielkanäle für Protokolle. Achte auf die Kanalberechtigungen und prüfe, welche Informationen für deine Community sinnvoll sind.",
@@ -131,10 +101,7 @@
   },
   {
     "id": "settings",
-    "title": [
-      "Server-Einstellungen",
-      "Server settings"
-    ],
+    "title": ["Server-Einstellungen", "Server settings"],
     "path": "/dashboard/guild/{guildId}/settings",
     "text": [
       "Dieser Bereich enthält die allgemeinen Einstellungen des ausgewählten Servers. Lies die Beschriftungen der verfügbaren Optionen und bestätige Änderungen mit dem jeweiligen Speicherknopf.",
@@ -144,10 +111,7 @@
   },
   {
     "id": "help",
-    "title": [
-      "Server-Hilfe",
-      "Server help"
-    ],
+    "title": ["Server-Hilfe", "Server help"],
     "path": "/dashboard/guild/{guildId}/help",
     "text": [
       "Die Server-Hilfe bietet Hinweise für deinen Workspace. Beschreibe beim Support dein Ziel, den betroffenen Bereich und eine sichtbare Fehlermeldung, ohne Zugangsdaten zu teilen.",
@@ -157,10 +121,7 @@
   },
   {
     "id": "premium",
-    "title": [
-      "Premium",
-      "Premium"
-    ],
+    "title": ["Premium", "Premium"],
     "path": "/premium",
     "text": [
       "Premium erweitert die verfügbaren Funktionen und Limits. Prüfe die aktuellen Angebote auf der Premium-Seite; Preise und Verfügbarkeit können sich ändern. Im Dashboard-Premiumbereich verwaltest du deinen Zugang und die angebotenen Serverplätze.",
@@ -170,10 +131,7 @@
   },
   {
     "id": "account",
-    "title": [
-      "Konto und Cloudy",
-      "Account and Cloudy"
-    ],
+    "title": ["Konto und Cloudy", "Account and Cloudy"],
     "path": "/konto",
     "text": [
       "Unter Konto → Einstellungen findest du Sprache, Darstellung und Cloudy. Cloudy lässt sich aktivieren oder deaktivieren, mit Hut, Schleife und Sonnenbrille gestalten und seine Einführung fortsetzen oder neu starten. Der Chat verändert keine Servereinstellungen. Vorlesen ist freiwillig und standardmäßig aus.",
@@ -183,10 +141,7 @@
   },
   {
     "id": "commands",
-    "title": [
-      "Befehle",
-      "Commands"
-    ],
+    "title": ["Befehle", "Commands"],
     "path": "/commands",
     "text": [
       "Die Befehlsseite zeigt CloudTIX-Befehle und ihre Beschreibungen. Suche nach dem gewünschten Befehl und beachte angegebene Rechte oder Voraussetzungen. Cloudy kann hier keine Discord-Befehle ausführen.",
@@ -196,10 +151,7 @@
   },
   {
     "id": "ideas",
-    "title": [
-      "Ideen",
-      "Ideas"
-    ],
+    "title": ["Ideen", "Ideas"],
     "path": "/ideas",
     "text": [
       "Auf der Ideenseite kannst du die angebotenen Vorschläge lesen und mit deiner Anmeldung die verfügbaren Beteiligungsfunktionen nutzen. Beschreibe eine neue Idee konkret und nachvollziehbar.",
@@ -209,10 +161,7 @@
   },
   {
     "id": "admin",
-    "title": [
-      "Admin-Dashboard",
-      "Admin dashboard"
-    ],
+    "title": ["Admin-Dashboard", "Admin dashboard"],
     "path": "/dashboard/admin",
     "text": [
       "Der Admin-Bereich zeigt die Tabs, für die dein Konto Zugriff hat. Der Tester-Bereich enthält die letzten fünf Changelog-Einträge und Links zum vollständigen Archiv. Cloudy vergibt keine zusätzlichen Rechte und ändert keine Admin-Einstellungen.",
@@ -222,10 +171,7 @@
   },
   {
     "id": "backup",
-    "title": [
-      "Backup",
-      "Backup"
-    ],
+    "title": ["Backup", "Backup"],
     "path": "/dashboard/guild/{guildId}/backup",
     "text": [
       "Hier richtest du Backup für deinen ausgewählten Server ein. Lies die Beschriftungen und Voraussetzungen der angebotenen Optionen. Änderungen werden erst durch deine eigene Speicheraktion übernommen. Bei Fragen zeige ich dir den vorhandenen Bereich oder verweise dich an den Support.",
@@ -235,10 +181,7 @@
   },
   {
     "id": "server-stats",
-    "title": [
-      "Server Stats",
-      "Server Stats"
-    ],
+    "title": ["Server Stats", "Server Stats"],
     "path": "/dashboard/guild/{guildId}/server-stats",
     "text": [
       "Hier richtest du Server Stats für deinen ausgewählten Server ein. Lies die Beschriftungen und Voraussetzungen der angebotenen Optionen. Änderungen werden erst durch deine eigene Speicheraktion übernommen. Bei Fragen zeige ich dir den vorhandenen Bereich oder verweise dich an den Support.",
@@ -248,10 +191,7 @@
   },
   {
     "id": "honeypot",
-    "title": [
-      "Honeypot",
-      "Honeypot"
-    ],
+    "title": ["Honeypot", "Honeypot"],
     "path": "/dashboard/guild/{guildId}/honeypot",
     "text": [
       "Hier richtest du Honeypot für deinen ausgewählten Server ein. Lies die Beschriftungen und Voraussetzungen der angebotenen Optionen. Änderungen werden erst durch deine eigene Speicheraktion übernommen. Bei Fragen zeige ich dir den vorhandenen Bereich oder verweise dich an den Support.",
@@ -261,10 +201,7 @@
   },
   {
     "id": "emergency",
-    "title": [
-      "Notfallmodus",
-      "Emergency Mode"
-    ],
+    "title": ["Notfallmodus", "Emergency Mode"],
     "path": "/dashboard/guild/{guildId}/emergency",
     "text": [
       "Hier richtest du Notfallmodus für deinen ausgewählten Server ein. Lies die Beschriftungen und Voraussetzungen der angebotenen Optionen. Änderungen werden erst durch deine eigene Speicheraktion übernommen. Bei Fragen zeige ich dir den vorhandenen Bereich oder verweise dich an den Support.",
@@ -274,10 +211,7 @@
   },
   {
     "id": "jail",
-    "title": [
-      "Jail",
-      "Jail"
-    ],
+    "title": ["Jail", "Jail"],
     "path": "/dashboard/guild/{guildId}/jail",
     "text": [
       "Hier richtest du Jail für deinen ausgewählten Server ein. Lies die Beschriftungen und Voraussetzungen der angebotenen Optionen. Änderungen werden erst durch deine eigene Speicheraktion übernommen. Bei Fragen zeige ich dir den vorhandenen Bereich oder verweise dich an den Support.",
@@ -287,10 +221,7 @@
   },
   {
     "id": "nightmode",
-    "title": [
-      "Nachtmodus",
-      "Night Mode"
-    ],
+    "title": ["Nachtmodus", "Night Mode"],
     "path": "/dashboard/guild/{guildId}/nightmode",
     "text": [
       "Hier richtest du Nachtmodus für deinen ausgewählten Server ein. Lies die Beschriftungen und Voraussetzungen der angebotenen Optionen. Änderungen werden erst durch deine eigene Speicheraktion übernommen. Bei Fragen zeige ich dir den vorhandenen Bereich oder verweise dich an den Support.",
@@ -300,10 +231,7 @@
   },
   {
     "id": "welcome",
-    "title": [
-      "Willkommensnachricht",
-      "Welcome Message"
-    ],
+    "title": ["Willkommensnachricht", "Welcome Message"],
     "path": "/dashboard/guild/{guildId}/welcome",
     "text": [
       "Hier richtest du Willkommensnachricht für deinen ausgewählten Server ein. Lies die Beschriftungen und Voraussetzungen der angebotenen Optionen. Änderungen werden erst durch deine eigene Speicheraktion übernommen. Bei Fragen zeige ich dir den vorhandenen Bereich oder verweise dich an den Support.",
@@ -313,10 +241,7 @@
   },
   {
     "id": "applications",
-    "title": [
-      "Bewerbungen",
-      "Applications"
-    ],
+    "title": ["Bewerbungen", "Applications"],
     "path": "/dashboard/guild/{guildId}/applications",
     "text": [
       "Hier richtest du Bewerbungen für deinen ausgewählten Server ein. Lies die Beschriftungen und Voraussetzungen der angebotenen Optionen. Änderungen werden erst durch deine eigene Speicheraktion übernommen. Bei Fragen zeige ich dir den vorhandenen Bereich oder verweise dich an den Support.",
@@ -326,10 +251,7 @@
   },
   {
     "id": "leave",
-    "title": [
-      "Abschiedsnachricht",
-      "Goodbye Message"
-    ],
+    "title": ["Abschiedsnachricht", "Goodbye Message"],
     "path": "/dashboard/guild/{guildId}/leave",
     "text": [
       "Hier richtest du Abschiedsnachricht für deinen ausgewählten Server ein. Lies die Beschriftungen und Voraussetzungen der angebotenen Optionen. Änderungen werden erst durch deine eigene Speicheraktion übernommen. Bei Fragen zeige ich dir den vorhandenen Bereich oder verweise dich an den Support.",
@@ -339,10 +261,7 @@
   },
   {
     "id": "joindm",
-    "title": [
-      "Beitritts-DM",
-      "Join DM"
-    ],
+    "title": ["Beitritts-DM", "Join DM"],
     "path": "/dashboard/guild/{guildId}/joindm",
     "text": [
       "Hier richtest du Beitritts-DM für deinen ausgewählten Server ein. Lies die Beschriftungen und Voraussetzungen der angebotenen Optionen. Änderungen werden erst durch deine eigene Speicheraktion übernommen. Bei Fragen zeige ich dir den vorhandenen Bereich oder verweise dich an den Support.",
@@ -352,10 +271,7 @@
   },
   {
     "id": "autorole",
-    "title": [
-      "Auto-Rolle",
-      "Auto Role"
-    ],
+    "title": ["Auto-Rolle", "Auto Role"],
     "path": "/dashboard/guild/{guildId}/autorole",
     "text": [
       "Hier richtest du Auto-Rolle für deinen ausgewählten Server ein. Lies die Beschriftungen und Voraussetzungen der angebotenen Optionen. Änderungen werden erst durch deine eigene Speicheraktion übernommen. Bei Fragen zeige ich dir den vorhandenen Bereich oder verweise dich an den Support.",
@@ -365,10 +281,7 @@
   },
   {
     "id": "reactionroles",
-    "title": [
-      "Reaktions-Rollen",
-      "Reaction Roles"
-    ],
+    "title": ["Reaktions-Rollen", "Reaction Roles"],
     "path": "/dashboard/guild/{guildId}/reactionroles",
     "text": [
       "Hier richtest du Reaktions-Rollen für deinen ausgewählten Server ein. Lies die Beschriftungen und Voraussetzungen der angebotenen Optionen. Änderungen werden erst durch deine eigene Speicheraktion übernommen. Bei Fragen zeige ich dir den vorhandenen Bereich oder verweise dich an den Support.",
@@ -378,10 +291,7 @@
   },
   {
     "id": "customroles",
-    "title": [
-      "Eigene Rollen",
-      "Custom Roles"
-    ],
+    "title": ["Eigene Rollen", "Custom Roles"],
     "path": "/dashboard/guild/{guildId}/customroles",
     "text": [
       "Hier richtest du Eigene Rollen für deinen ausgewählten Server ein. Lies die Beschriftungen und Voraussetzungen der angebotenen Optionen. Änderungen werden erst durch deine eigene Speicheraktion übernommen. Bei Fragen zeige ich dir den vorhandenen Bereich oder verweise dich an den Support.",
@@ -391,10 +301,7 @@
   },
   {
     "id": "vanityroles",
-    "title": [
-      "Vanity-Rollen",
-      "Vanity Roles"
-    ],
+    "title": ["Vanity-Rollen", "Vanity Roles"],
     "path": "/dashboard/guild/{guildId}/vanityroles",
     "text": [
       "Hier richtest du Vanity-Rollen für deinen ausgewählten Server ein. Lies die Beschriftungen und Voraussetzungen der angebotenen Optionen. Änderungen werden erst durch deine eigene Speicheraktion übernommen. Bei Fragen zeige ich dir den vorhandenen Bereich oder verweise dich an den Support.",
@@ -404,10 +311,7 @@
   },
   {
     "id": "nickname",
-    "title": [
-      "Nickname-Regeln",
-      "Nickname Rules"
-    ],
+    "title": ["Nickname-Regeln", "Nickname Rules"],
     "path": "/dashboard/guild/{guildId}/nickname",
     "text": [
       "Hier richtest du Nickname-Regeln für deinen ausgewählten Server ein. Lies die Beschriftungen und Voraussetzungen der angebotenen Optionen. Änderungen werden erst durch deine eigene Speicheraktion übernommen. Bei Fragen zeige ich dir den vorhandenen Bereich oder verweise dich an den Support.",
@@ -417,10 +321,7 @@
   },
   {
     "id": "giveaways",
-    "title": [
-      "Giveaways",
-      "Giveaways"
-    ],
+    "title": ["Giveaways", "Giveaways"],
     "path": "/dashboard/guild/{guildId}/giveaways",
     "text": [
       "Hier richtest du Giveaways für deinen ausgewählten Server ein. Lies die Beschriftungen und Voraussetzungen der angebotenen Optionen. Änderungen werden erst durch deine eigene Speicheraktion übernommen. Bei Fragen zeige ich dir den vorhandenen Bereich oder verweise dich an den Support.",
@@ -430,10 +331,7 @@
   },
   {
     "id": "counting",
-    "title": [
-      "Counting",
-      "Counting"
-    ],
+    "title": ["Counting", "Counting"],
     "path": "/dashboard/guild/{guildId}/counting",
     "text": [
       "Hier richtest du Counting für deinen ausgewählten Server ein. Lies die Beschriftungen und Voraussetzungen der angebotenen Optionen. Änderungen werden erst durch deine eigene Speicheraktion übernommen. Bei Fragen zeige ich dir den vorhandenen Bereich oder verweise dich an den Support.",
@@ -443,10 +341,7 @@
   },
   {
     "id": "booster",
-    "title": [
-      "Booster",
-      "Booster"
-    ],
+    "title": ["Booster", "Booster"],
     "path": "/dashboard/guild/{guildId}/booster",
     "text": [
       "Hier richtest du Booster für deinen ausgewählten Server ein. Lies die Beschriftungen und Voraussetzungen der angebotenen Optionen. Änderungen werden erst durch deine eigene Speicheraktion übernommen. Bei Fragen zeige ich dir den vorhandenen Bereich oder verweise dich an den Support.",
@@ -456,10 +351,7 @@
   },
   {
     "id": "notify",
-    "title": [
-      "Benachrichtigungen",
-      "Notifications"
-    ],
+    "title": ["Benachrichtigungen", "Notifications"],
     "path": "/dashboard/guild/{guildId}/notify",
     "text": [
       "Hier richtest du Benachrichtigungen für deinen ausgewählten Server ein. Lies die Beschriftungen und Voraussetzungen der angebotenen Optionen. Änderungen werden erst durch deine eigene Speicheraktion übernommen. Bei Fragen zeige ich dir den vorhandenen Bereich oder verweise dich an den Support.",
@@ -469,10 +361,7 @@
   },
   {
     "id": "autoreact",
-    "title": [
-      "Auto-Reaktion",
-      "Auto Reaction"
-    ],
+    "title": ["Auto-Reaktion", "Auto Reaction"],
     "path": "/dashboard/guild/{guildId}/autoreact",
     "text": [
       "Hier richtest du Auto-Reaktion für deinen ausgewählten Server ein. Lies die Beschriftungen und Voraussetzungen der angebotenen Optionen. Änderungen werden erst durch deine eigene Speicheraktion übernommen. Bei Fragen zeige ich dir den vorhandenen Bereich oder verweise dich an den Support.",
@@ -482,10 +371,7 @@
   },
   {
     "id": "autoresponder",
-    "title": [
-      "Autoresponder",
-      "Autoresponder"
-    ],
+    "title": ["Autoresponder", "Autoresponder"],
     "path": "/dashboard/guild/{guildId}/autoresponder",
     "text": [
       "Hier richtest du Autoresponder für deinen ausgewählten Server ein. Lies die Beschriftungen und Voraussetzungen der angebotenen Optionen. Änderungen werden erst durch deine eigene Speicheraktion übernommen. Bei Fragen zeige ich dir den vorhandenen Bereich oder verweise dich an den Support.",
@@ -495,10 +381,7 @@
   },
   {
     "id": "custom-commands",
-    "title": [
-      "Custom Commands",
-      "Custom Commands"
-    ],
+    "title": ["Custom Commands", "Custom Commands"],
     "path": "/dashboard/guild/{guildId}/custom-commands",
     "text": [
       "Hier richtest du Custom Commands für deinen ausgewählten Server ein. Lies die Beschriftungen und Voraussetzungen der angebotenen Optionen. Änderungen werden erst durch deine eigene Speicheraktion übernommen. Bei Fragen zeige ich dir den vorhandenen Bereich oder verweise dich an den Support.",
@@ -508,10 +391,7 @@
   },
   {
     "id": "anonchat",
-    "title": [
-      "Anonymer Chat",
-      "Anonymous Chat"
-    ],
+    "title": ["Anonymer Chat", "Anonymous Chat"],
     "path": "/dashboard/guild/{guildId}/anonchat",
     "text": [
       "Hier richtest du Anonymer Chat für deinen ausgewählten Server ein. Lies die Beschriftungen und Voraussetzungen der angebotenen Optionen. Änderungen werden erst durch deine eigene Speicheraktion übernommen. Bei Fragen zeige ich dir den vorhandenen Bereich oder verweise dich an den Support.",
@@ -521,10 +401,7 @@
   },
   {
     "id": "music",
-    "title": [
-      "Musik",
-      "Music"
-    ],
+    "title": ["Musik", "Music"],
     "path": "/dashboard/guild/{guildId}/music",
     "text": [
       "Hier richtest du Musik für deinen ausgewählten Server ein. Lies die Beschriftungen und Voraussetzungen der angebotenen Optionen. Änderungen werden erst durch deine eigene Speicheraktion übernommen. Bei Fragen zeige ich dir den vorhandenen Bereich oder verweise dich an den Support.",
@@ -534,10 +411,7 @@
   },
   {
     "id": "j2c",
-    "title": [
-      "Join to Create",
-      "Join to Create"
-    ],
+    "title": ["Join to Create", "Join to Create"],
     "path": "/dashboard/guild/{guildId}/j2c",
     "text": [
       "Hier richtest du Join to Create für deinen ausgewählten Server ein. Lies die Beschriftungen und Voraussetzungen der angebotenen Optionen. Änderungen werden erst durch deine eigene Speicheraktion übernommen. Bei Fragen zeige ich dir den vorhandenen Bereich oder verweise dich an den Support.",
@@ -547,10 +421,7 @@
   },
   {
     "id": "invcrole",
-    "title": [
-      "Sprach-Rolle",
-      "Voice Role"
-    ],
+    "title": ["Sprach-Rolle", "Voice Role"],
     "path": "/dashboard/guild/{guildId}/invcrole",
     "text": [
       "Hier richtest du Sprach-Rolle für deinen ausgewählten Server ein. Lies die Beschriftungen und Voraussetzungen der angebotenen Optionen. Änderungen werden erst durch deine eigene Speicheraktion übernommen. Bei Fragen zeige ich dir den vorhandenen Bereich oder verweise dich an den Support.",
@@ -560,10 +431,7 @@
   },
   {
     "id": "compose",
-    "title": [
-      "Eigene Nachrichten",
-      "Custom Messages"
-    ],
+    "title": ["Eigene Nachrichten", "Custom Messages"],
     "path": "/dashboard/guild/{guildId}/compose",
     "text": [
       "Hier richtest du Eigene Nachrichten für deinen ausgewählten Server ein. Lies die Beschriftungen und Voraussetzungen der angebotenen Optionen. Änderungen werden erst durch deine eigene Speicheraktion übernommen. Bei Fragen zeige ich dir den vorhandenen Bereich oder verweise dich an den Support.",
@@ -573,10 +441,7 @@
   },
   {
     "id": "sticky",
-    "title": [
-      "Sticky-Nachrichten",
-      "Sticky Messages"
-    ],
+    "title": ["Sticky-Nachrichten", "Sticky Messages"],
     "path": "/dashboard/guild/{guildId}/sticky",
     "text": [
       "Hier richtest du Sticky-Nachrichten für deinen ausgewählten Server ein. Lies die Beschriftungen und Voraussetzungen der angebotenen Optionen. Änderungen werden erst durch deine eigene Speicheraktion übernommen. Bei Fragen zeige ich dir den vorhandenen Bereich oder verweise dich an den Support.",
@@ -586,10 +451,7 @@
   },
   {
     "id": "invites",
-    "title": [
-      "Einladungen",
-      "Invites"
-    ],
+    "title": ["Einladungen", "Invites"],
     "path": "/dashboard/guild/{guildId}/invites",
     "text": [
       "Hier richtest du Einladungen für deinen ausgewählten Server ein. Lies die Beschriftungen und Voraussetzungen der angebotenen Optionen. Änderungen werden erst durch deine eigene Speicheraktion übernommen. Bei Fragen zeige ich dir den vorhandenen Bereich oder verweise dich an den Support.",
@@ -599,10 +461,7 @@
   },
   {
     "id": "tracking",
-    "title": [
-      "Einladungs-Log",
-      "Invite Log"
-    ],
+    "title": ["Einladungs-Log", "Invite Log"],
     "path": "/dashboard/guild/{guildId}/tracking",
     "text": [
       "Hier richtest du Einladungs-Log für deinen ausgewählten Server ein. Lies die Beschriftungen und Voraussetzungen der angebotenen Optionen. Änderungen werden erst durch deine eigene Speicheraktion übernommen. Bei Fragen zeige ich dir den vorhandenen Bereich oder verweise dich an den Support.",
@@ -612,10 +471,7 @@
   },
   {
     "id": "noprefix",
-    "title": [
-      "No Prefix",
-      "No Prefix"
-    ],
+    "title": ["No Prefix", "No Prefix"],
     "path": "/dashboard/guild/{guildId}/noprefix",
     "text": [
       "Hier richtest du No Prefix für deinen ausgewählten Server ein. Lies die Beschriftungen und Voraussetzungen der angebotenen Optionen. Änderungen werden erst durch deine eigene Speicheraktion übernommen. Bei Fragen zeige ich dir den vorhandenen Bereich oder verweise dich an den Support.",
@@ -625,10 +481,7 @@
   },
   {
     "id": "speedrun",
-    "title": [
-      "Speedrun",
-      "Speedrun"
-    ],
+    "title": ["Speedrun", "Speedrun"],
     "path": "/dashboard/guild/{guildId}/speedrun",
     "text": [
       "Hier richtest du Speedrun für deinen ausgewählten Server ein. Lies die Beschriftungen und Voraussetzungen der angebotenen Optionen. Änderungen werden erst durch deine eigene Speicheraktion übernommen. Bei Fragen zeige ich dir den vorhandenen Bereich oder verweise dich an den Support.",
@@ -638,10 +491,7 @@
   },
   {
     "id": "template-upload",
-    "title": [
-      "Template-Upload",
-      "Template Upload"
-    ],
+    "title": ["Template-Upload", "Template Upload"],
     "path": "/dashboard/guild/{guildId}/template-upload",
     "text": [
       "Hier richtest du Template-Upload für deinen ausgewählten Server ein. Lies die Beschriftungen und Voraussetzungen der angebotenen Optionen. Änderungen werden erst durch deine eigene Speicheraktion übernommen. Bei Fragen zeige ich dir den vorhandenen Bereich oder verweise dich an den Support.",
@@ -651,10 +501,7 @@
   },
   {
     "id": "templates",
-    "title": [
-      "Community-Templates",
-      "Community Templates"
-    ],
+    "title": ["Community-Templates", "Community Templates"],
     "path": "/dashboard/guild/{guildId}/templates",
     "text": [
       "Hier richtest du Community-Templates für deinen ausgewählten Server ein. Lies die Beschriftungen und Voraussetzungen der angebotenen Optionen. Änderungen werden erst durch deine eigene Speicheraktion übernommen. Bei Fragen zeige ich dir den vorhandenen Bereich oder verweise dich an den Support.",
@@ -664,10 +511,7 @@
   },
   {
     "id": "teamlist",
-    "title": [
-      "Teamliste",
-      "Team List"
-    ],
+    "title": ["Teamliste", "Team List"],
     "path": "/dashboard/guild/{guildId}/teamlist",
     "text": [
       "Hier richtest du Teamliste für deinen ausgewählten Server ein. Lies die Beschriftungen und Voraussetzungen der angebotenen Optionen. Änderungen werden erst durch deine eigene Speicheraktion übernommen. Bei Fragen zeige ich dir den vorhandenen Bereich oder verweise dich an den Support.",
@@ -677,10 +521,7 @@
   },
   {
     "id": "teamupdate",
-    "title": [
-      "Team-Update",
-      "Team Update"
-    ],
+    "title": ["Team-Update", "Team Update"],
     "path": "/dashboard/guild/{guildId}/teamupdate",
     "text": [
       "Hier richtest du Team-Update für deinen ausgewählten Server ein. Lies die Beschriftungen und Voraussetzungen der angebotenen Optionen. Änderungen werden erst durch deine eigene Speicheraktion übernommen. Bei Fragen zeige ich dir den vorhandenen Bereich oder verweise dich an den Support.",
@@ -690,10 +531,7 @@
   },
   {
     "id": "supportqueue",
-    "title": [
-      "Support-Warteraum",
-      "Support Waiting Room"
-    ],
+    "title": ["Support-Warteraum", "Support Waiting Room"],
     "path": "/dashboard/guild/{guildId}/supportqueue",
     "text": [
       "Hier richtest du Support-Warteraum für deinen ausgewählten Server ein. Lies die Beschriftungen und Voraussetzungen der angebotenen Optionen. Änderungen werden erst durch deine eigene Speicheraktion übernommen. Bei Fragen zeige ich dir den vorhandenen Bereich oder verweise dich an den Support.",
@@ -703,10 +541,7 @@
   },
   {
     "id": "other",
-    "title": [
-      "Diese Seite",
-      "This page"
-    ],
+    "title": ["Diese Seite", "This page"],
     "path": "",
     "text": [
       "Lies die Beschriftungen und Hinweise auf dieser Seite. Für eine genauere Erklärung beschreibe bitte, was du hier machen möchtest. Ich kann dir vorhandene Bereiche zeigen oder den Support anbieten.",
@@ -716,10 +551,7 @@
   },
   {
     "id": "ticket-ai",
-    "title": [
-      "Ticket-KI",
-      "Ticket AI"
-    ],
+    "title": ["Ticket-KI", "Ticket AI"],
     "path": "/dashboard/guild/{guildId}/tickets#ticket-ai",
     "text": [
       "Im Ticket-KI-Tab verwaltest du die freigegebene Wissensbank und die Antwortregeln des ausgewählten Servers. Dieser Bereich benötigt Server-Premium. Hinterlege Wissen, prüfe Antworten und aktiviere die gewünschten Ticket-Kategorien. Das automatische Antworten auf den Öffnungsgrund ist ein eigener freiwilliger Schalter. Der persönliche Cloudy-Chat verändert diese Wissensbank nicht.",
@@ -729,10 +561,7 @@
   },
   {
     "id": "admin-botsettings",
-    "title": [
-      "Bot-Einstellungen",
-      "Bot settings"
-    ],
+    "title": ["Bot-Einstellungen", "Bot settings"],
     "path": "/dashboard/admin#botsettings",
     "text": [
       "Hier findest du die Bot-Einstellungen, die dein Dashboard-Zugang freigibt. Lies die Beschriftung und Reichweite einer Option sorgfältig, bevor du speicherst. Cloudy erklärt diesen Bereich, übernimmt aber keine Änderungen und vergibt keine zusätzlichen Rechte.",
@@ -742,15 +571,25 @@
   },
   {
     "id": "admin-tester",
-    "title": [
-      "Tester und Changelog",
-      "Tester and changelog"
-    ],
+    "title": ["Tester und Changelog", "Tester and changelog"],
     "path": "/dashboard/admin#tester",
     "text": [
       "Der Tester-Bereich zeigt die letzten fünf Änderungen mit Zeiten. Über das vollständige Changelog und die Einzelberichte kannst du alle archivierten Beschreibungen lesen. Im Bug-Bereich kannst du die angebotenen Meldungen und Funktionen nutzen; Verwaltungsaktionen bleiben an ihre Berechtigungen gebunden.",
       "The tester area shows the last five changes with timestamps. Use the full changelog and individual reports to read all archived descriptions. The bug area offers reports and the actions available with your access; management actions remain permission-controlled."
     ],
     "source": "dashboard/components/dashboard/tester-panel.tsx"
+  },
+  {
+    "id": "cloudy",
+    "title": [
+      "Cloudy, die virtuelle Begleitwolke",
+      "Cloudy, the virtual cloud companion"
+    ],
+    "path": "/konto",
+    "source": "docs/CLOUDY.md",
+    "text": [
+      "Cloudy ist eine virtuelle weiße Begleitwolke für PC, Handy und Tablet. Klicke oder tippe Cloudy an: Im Menü findest du Chat, Accessoires, Hilfe zur aktuellen Seite und Einstellungen. Im Kleiderschrank gibt es Kappe, Partyhut, Zylinder, Bommelmütze, Baskenmütze, Sternenkrone, Blumenkranz, Zauberhut, Piratenhut, Kopfhörer, Heiligenschein, Hasenohren, Katzenohren, Kochmütze und Abenteuerhut; Schleife und Sonnenbrille sind kombinierbar. Ohne eigenen Hut trägt Cloudy von 20 bis 7 Uhr lokaler Gerätezeit eine Schlafmütze. Der Salto-Knopf funktioniert am PC und auf Touch-Geräten; am PC auch K außerhalb von Texteingaben oder Doppelklick, auf Touch-Geräten Doppeltippen. Ein Salto braucht freien Platz; reduzierte Bewegung ersetzt ihn durch Winken. Sieben Klicks in vier Sekunden machen Cloudy für 20 Sekunden dunkel mit kleinem Blitz; weitere Klicks verlängern das nicht und sperren keine Eingaben. Über Konto → Einstellungen → Cloudy kannst du ihn wieder aktivieren und die Einführung fortsetzen. Chat und Hilfestellungen ändern keine Einstellungen.",
+      "Cloudy is a virtual white cloud companion for desktop, phones and tablets. Click or tap Cloudy: the menu offers chat, accessories, current-page help and settings. The wardrobe has a cap, party hat, top hat, beanie, beret, star crown, flower crown, wizard hat, pirate hat, headphones, halo, bunny ears, cat ears, chef hat and explorer hat; combine them with a bow and sunglasses. With no personal hat, Cloudy wears a nightcap from 8 pm to 7 am in local device time. The backflip button works on desktop and touch devices; on desktop, K outside text inputs or a double-click also works, while touch devices support double-tap. A flip requires free space; reduced motion replaces it with a wave. Seven clicks in four seconds turn Cloudy dark with a small lightning bolt for 20 seconds; further clicks do not extend it or lock inputs. Account → Settings → Cloudy lets you turn him back on and resume the introduction. Chat and help never change settings."
+    ]
   }
 ]

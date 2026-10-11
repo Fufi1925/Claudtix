@@ -361,6 +361,9 @@ export function CloudyChat({
         <h2 id="cloudy-chat-title">
           <MessageCircle size={17} />
           {en ? "Talk to Cloudy" : "Mit Cloudy reden"}
+          <span className="cloudy-chat-character">
+            {en ? "Your virtual cloud" : "Deine virtuelle Wolke"}
+          </span>
         </h2>
         <button
           onClick={onClose}

@@ -13,7 +13,7 @@ von 72 × 54 Pixeln; am PC bleibt sie 96 × 72 Pixel groß.
   Platz oberhalb einer sichtbaren Karte oder in der freien Luft daneben. Im
   normalen Betrieb bleibt sie etwa drei Sekunden an einem Platz (2,7–3,3
   Sekunden ab Ankunft), bevor der nächste Flug beginnt.
-- Der erste Klick stellt Cloudy vor. Weitere Klicks zeigen Herzen, ein fröhliches
+- Ein Klick öffnet Cloudys neues Begleitermenü. Weitere Klicks zeigen Herzen, ein fröhliches
   Gesicht und eine kurze Schüttelbewegung. Herzen und kleine Glitzerpunkte
   erscheinen gestaffelt, steigen auf und blenden vollständig aus. Die
   Effektgruppe wird nach 2,2 Sekunden entfernt; erneutes Klicken ersetzt die
@@ -50,12 +50,23 @@ von 72 × 54 Pixeln; am PC bleibt sie 96 × 72 Pixel groß.
   Ein lokaler Cache überbrückt Verbindungsfehler; ausstehende Bestätigungen der
   Einführung werden beim nächsten Laden, Wiederverbinden oder Sichtbarwerden
   des Tabs erneut übertragen.
-- In der Sprechblase stehen **Mit Cloudy reden**, **Hilf mir**, **Accessoires**
-  und **Cloudy deaktivieren** zur Verfügung. Hilf mir erklärt die aktuelle Seite
+- Das Begleitermenü bietet vier klar getrennte Einstiege: **Lass uns reden**,
+  **Accessoires**, **Hilfe zu dieser Seite** und **Einstellungen**. Unterseiten
+  besitzen einen Zurück-Knopf. Das Menü bleibt bis zum Schließen, Escape oder
+  einer gewählten Aktion offen; die Figur wartet währenddessen. Die
+  Einstellungen enthalten Konto-Link, Einführung und **Cloudy deaktivieren**.
+  Tipps und Speicherreaktionen erscheinen als kleinere Sprechblasen, ohne das
+  ganze Menü zu öffnen. Hilf mir erklärt die aktuelle Seite
   und kann einen vorhandenen Bereich vier Sekunden hervorheben. Erkannte Tabs
   Ticket-KI, Bot-Einstellungen und Tester erhalten eigene Erklärungen. Auch
   allgemeine Seitenhilfe verändert keine Einstellungen.
-- Hüte (Kappe, Partyhut, Zylinder), Schleife und Sonnenbrille sind kombinierbar.
+- Kappe, Partyhut und Zylinder erhalten zwölf neue Kopfbedeckungen:
+  Bommelmütze, Baskenmütze, Sternenkrone, Blumenkranz, Zauberhut, Piratenhut,
+  Kopfhörer, Heiligenschein, Hasenohren, Katzenohren, Kochmütze und Abenteuerhut.
+  Der Kleiderschrank zeigt dieselben SVG-Accessoires als anklickbare Vorschau,
+  markiert die Auswahl und bietet Zurücksetzen. Die Vorschauen enthalten nur
+  Accessoires und erzeugen keine weitere Wolkenfigur. Schleife und Sonnenbrille
+  sind weiterhin kombinierbar.
   Angemeldete Konten speichern ihre Auswahl auf dem Server, Besucher lokal.
   Zwischen 20 und 7 Uhr lokaler Gerätezeit trägt Cloudy eine Schlafmütze,
   wenn kein persönlicher Hut gewählt ist. Die gespeicherte Auswahl bleibt erhalten.
@@ -102,6 +113,24 @@ von 72 × 54 Pixeln; am PC bleibt sie 96 × 72 Pixel groß.
   1,4 Sekunden langen Rückwärtssalto; bei wenig Platz winkt sie. Gelegentlich
   versucht sie selbst einen Trick, mit zufälligen Abständen von 8,5–15 Sekunden
   und zusätzlicher Rücksicht auf laufende Aktionen. Die Figur bleibt dieselbe.
+- Doppelklick und Doppeltippen fordern jetzt ausdrücklich einen Rückwärtssalto
+  an. Im Begleitermenü ist der Salto-Knopf auch am PC sichtbar. **K**, **T**
+  bei Figurenfokus und **Umschalt + Enter** bleiben erhalten. Laufende Kreise
+  oder Saltos werden nicht durch weitere Trickanforderungen neu gestartet.
+- Sieben Klicks oder gültige Touch-Tipps auf die Figur innerhalb von vier
+  Sekunden verwandeln sie in eine dunkle Gewitterwolke mit kleinem Blitz und
+  Regentropfen. Nach 20 Sekunden kehrt sie automatisch zum normalen Aussehen
+  zurück. Weitere Klicks verlängern das laufende Gewitter nicht. Maus-Doppelklicks
+  zählen ihre beiden Einzelklicks; nach Touch-Tipps erzeugte Mausklicks werden
+  weiterhin ausgefiltert. Accessoires, Augen, Menü und Eingaben bleiben nutzbar.
+  Bei deaktivierter Figur werden Gewittertimer und Klickzähler aufgeräumt.
+- Spontane, lokale Tipps orientieren sich an der aktuellen Seite. Der erste
+  Tipp ist frühestens nach 60–90 Sekunden möglich, weitere nach 3–5 Minuten;
+  pro aktivierter Szene erscheinen höchstens drei, ohne Wiederholung desselben
+  Tipps. Während Chat, Menü, Einführung, Texteingabe, Textmarkierung, Flug,
+  Gewitter, anderen Aktionen oder eines versteckten Tabs wartet Cloudy.
+  Hinweise nutzen dokumentierte Inhalte, lösen keine KI-Anfragen aus, schließen
+  nach acht Sekunden und lassen sich vorher schließen oder überfahren.
 - Ist die aktuelle Ruheposition für den mit **K** gewünschten Salto zu eng,
   sucht Cloudy einen erreichbaren freien Platz und fliegt vor dem Salto dorthin.
   Während sie gerade über Text unterwegs ist, kann die Anforderung bis zu acht
@@ -163,15 +192,14 @@ von 72 × 54 Pixeln; am PC bleibt sie 96 × 72 Pixel groß.
   Millisekunden pro Pixel berechnet und auf diese Grenzen beschränkt.
 - Hover hält große Flüge kurz für 1,3 Sekunden an. Tastaturfokus, das Überfahren
   einer Sprechblase zum Lesen und Dialoge erhalten eine längere Interaktionspause.
-  Eine offene Sprechblase allein hält normale Flüge nicht an. Die
-  Freudensprechblase schließt automatisch nach 2,4 Sekunden, die erste
-  Vorstellung nach fünf Sekunden. Nach erfolgloser Zielsuche wird bereits
+  Kleine automatische Sprechblasen halten normale Flüge allein nicht an.
+  Das bewusst geöffnete Begleitermenü bleibt dagegen zum Bedienen offen und
+  hält freie Flüge an. Nach erfolgloser Zielsuche wird bereits
   nach 0,8–1,2 Sekunden erneut gesucht. Scrollen, Fensteränderungen und
   Layoutänderungen aktualisieren die Landeposition; Mausbewegungen lösen
   keine Layoutsuche aus. Durch Scrollereignisse ausgelöste Text- und
   Hindernismessungen erfolgen höchstens zehnmal pro Sekunde.
-  Ein normaler Mausklick hält die Bewegung nicht
-  dauerhaft an. Layoutänderungen brechen
+  Nach dem Schließen des Menüs kann Cloudy weiterfliegen. Layoutänderungen brechen
   einen laufenden Flug nur ab, wenn der Platz unsicher wird. Flugpositionen
   werden gegen die aktuell gemessenen Hindernisse geprüft.
 - Sprechblasen werden beim Flug unmittelbar über DOM-Koordinaten mitbewegt.
@@ -218,14 +246,19 @@ Deaktivierungsreaktion. Ist der vorherige Zustand noch unbekannt, bezieht sich
 die erste Rückmeldung auf den erfolgreich gespeicherten Zustand. Veraltete
 GET-Antworten überschreiben den Cache nach Schreibanfragen nicht.
 
-Beim Aktivieren von Anti-Nuke lautet die Rückmeldung, dass der Server jetzt
-besser geschützt ist. Einzelne Schutzaktionen werden dabei nicht als
+Beim Aktivieren von Anti-Nuke wählt Cloudy eine passende, wechselnde Rückmeldung
+zum gespeicherten Schutzschalter beziehungsweise den gewählten Schutzregeln.
+Einzelne Schutzaktionen werden dabei nicht als
 Aktivierung des ganzen Anti-Nuke-Systems behandelt. Es wird keine vollständige
 Sicherheit zugesagt. Gemischte Sammeländerungen erhalten gewöhnliches
 Speicherfeedback.
 
-Cloudy zeigt diese Rückmeldungen im Dashboard und fasst kurz aufeinanderfolgende
-gleiche Rückmeldungen zusammen. Während einer Einführung oder eines Dialogs
+Cloudy zeigt diese Rückmeldungen im Dashboard sowie bei Kontoeinstellungen.
+Mehrere Formulierungen für Aktivierung, Deaktivierung, Konto und allgemeines
+Speichern berücksichtigen den Funktionsnamen. Eine kleine Erinnerung vermeidet
+die letzten beiden Formulierungen, solange Alternativen existieren. Identische
+Rückmeldungen innerhalb von zwei Sekunden sowie generische Speicherreaktionen
+innerhalb von sechs Sekunden werden zusammengefasst. Während Einführung, Chat oder Menü
 wartet die letzte Rückmeldung auf die Fortsetzung der Szene. Ein Fehler der
 dekorativen Animation darf einen erfolgreichen Speichervorgang nicht als
 API-Fehler erscheinen lassen.
@@ -242,7 +275,7 @@ Der Chat berücksichtigt VisualViewport und die Bildschirmtastatur und kann
 bei sehr geringer Höhe insgesamt gescrollt werden. Escape oder Schließen beendet
 den Dialog und laufende Sprachausgaben.
 
-`dashboard/public/cloudy-knowledge.json` enthält 58 öffentliche Hilfetexte mit
+`dashboard/public/cloudy-knowledge.json` enthält 59 öffentliche Hilfetexte mit
 Quellenverweisen auf die vorhandenen Seiten und Dokumentation. Derselbe Katalog
 wird für die direkte Seitenhilfe und die serverseitige Wissenssuche verwendet.
 Allgemeine Modultexte erklären die angebotenen Optionen; ausführlichere Texte
@@ -268,6 +301,17 @@ API-Schreibaktionen für Servereinstellungen aus. Ohne konfigurierten KI-Schlüs
 bleiben feste Begrüßungen, Dank und Wolkenwitze sowie dokumentierte Seitenhilfe
 verfügbar; Dokumentationsantworten werden im Chat entsprechend gekennzeichnet.
 Anbieterfehler erhalten eine verständliche Wiederholungsmöglichkeit.
+
+Begrüßungen, Dank, Wolkenwitze und Identitätsfragen haben mehrere Varianten,
+die die letzten eigenen Antworten berücksichtigen. Neue ausdrücklich genannte
+Themen erhalten bei der Quellensuche Vorrang; kurze Folgefragen dürfen vorherige
+Nutzernachrichten einbeziehen. Fragen zu dieser Seite nutzen den aktuellen Bereich.
+Die KI wird zu kurzen, natürlichen Antworten, höchstens einer passenden Rückfrage
+und einem konkreten nächsten Einrichtungsschritt angeleitet. Sie soll weder jedes
+Plaudern in Support umwandeln noch dieselben Einleitungen wiederholen. Zulässige
+Gesichtsausdrücke aus der Antwort ergänzen die Reaktionen. Cloudy wird ausdrücklich
+als virtueller Charakter beschrieben; er behauptet keine menschliche Identität
+oder nicht vorhandene Kenntnisse über gespeicherte Servereinstellungen.
 
 Vorlesen ist freiwillig und zunächst ausgeschaltet. Der Browser verwendet eine
 Stimme für Deutsch oder Englisch, soweit verfügbar. Ein Stopp-Knopf beendet

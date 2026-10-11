@@ -347,6 +347,262 @@
   font-size: 13px;
   line-height: 1.65;
 }
+.cloudy-speech.is-menu {
+  width: 364px;
+  max-width: calc(100vw - 24px);
+  padding: 0;
+  border-color: rgba(169, 202, 248, 0.32);
+  background: linear-gradient(145deg, #202d43 0%, #151e2d 65%);
+  box-shadow:
+    0 16px 55px rgba(0, 0, 0, 0.4),
+    inset 0 1px rgba(255, 255, 255, 0.04);
+  overflow: visible;
+}
+.cloudy-companion-menu {
+  padding: 18px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  max-height: calc(var(--cloudy-viewport-height, 100dvh) - 48px);
+  border-radius: inherit;
+}
+.cloudy-menu-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+.cloudy-menu-header > div {
+  flex: 1;
+  min-width: 0;
+}
+.cloudy-menu-header h2 {
+  margin: 3px 0 0;
+  font-size: 17px;
+  line-height: 1.3;
+  letter-spacing: -0.3px;
+  color: #f4f8ff;
+}
+.cloudy-menu-header .cloudy-eyebrow {
+  font-size: 8px;
+  letter-spacing: 1.05px;
+  color: #a6c4ec;
+}
+.cloudy-menu-header button,
+.cloudy-menu-mark {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  color: #c5dbf5;
+  background: #ffffff08;
+  border: 1px solid #b4d1ff15;
+}
+.cloudy-menu-mark {
+  background: #acd0ff17;
+}
+.cloudy-menu-message {
+  padding: 12px 14px;
+  border: 1px solid #a9cfff16;
+  border-radius: 14px;
+  background: #0e172746;
+  color: #cedbef;
+  font-size: 12px;
+}
+.cloudy-action-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 8px;
+  margin: 14px 0;
+}
+.cloudy-action-grid button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  min-height: 65px;
+  text-align: left;
+  border: 1px solid #b4d1ff1e;
+  background: #adceff08;
+  border-radius: 14px;
+  color: #c4dafa;
+  transition:
+    background 0.16s,
+    border-color 0.16s;
+}
+.cloudy-action-grid button > svg:first-child {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+}
+.cloudy-action-grid span {
+  flex: 1;
+  min-width: 0;
+}
+.cloudy-action-grid strong {
+  display: block;
+  color: #f0f5ff;
+  font-size: 13px;
+  font-weight: 600;
+}
+.cloudy-action-grid small {
+  display: block;
+  color: #9eb2ce;
+  font-size: 11px;
+  margin-top: 2px;
+}
+.cloudy-action-grid button:hover,
+.cloudy-menu-settings button:hover {
+  background: #a9cfff17;
+  border-color: #a9cfff40;
+}
+.cloudy-companion-menu footer {
+  border-top: 1px solid #b4d1ff20;
+  padding-top: 12px;
+}
+.cloudy-companion-menu footer > small {
+  display: block;
+  text-align: center;
+  margin-top: 8px;
+  color: #9eb2ce;
+  font-size: 10px;
+}
+.cloudy-flip-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 44px;
+  border-radius: 12px;
+  background: #a9cfff18;
+  color: #dcecff;
+  font-size: 12px;
+}
+.cloudy-flip-button kbd {
+  border: 1px solid #abcaff38;
+  border-radius: 5px;
+  padding: 0 5px;
+  font-size: 10px;
+}
+.cloudy-menu-settings {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.cloudy-menu-settings :is(button, a) {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid #abcaff22;
+  color: #dbe9ff;
+  font-size: 12px;
+  text-align: left;
+}
+.cloudy-menu-settings small {
+  color: #9eb2ce;
+  font-size: 11px;
+}
+.cloudy-hat-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 7px;
+  margin: 12px 0;
+}
+.cloudy-wardrobe .cloudy-hat-grid button {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 90px;
+  padding: 6px 4px;
+  border: 1px solid #aac5ee24;
+  border-radius: 12px;
+  background: #8fbeff06;
+  color: #bfcde2;
+  font-size: 10px;
+  text-align: center;
+}
+.cloudy-wardrobe .cloudy-hat-grid button[aria-pressed="true"] {
+  border-color: #a9cfff9c;
+  background: #a9cfff1e;
+  color: #f0f7ff;
+}
+.cloudy-wardrobe .cloudy-hat-grid button:hover {
+  background: #a9cfff15;
+}
+.cloudy-hat-preview {
+  width: 62px;
+  height: 47px;
+  max-width: 100%;
+}
+.cloudy-choice-check {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  color: #a9cfff;
+}
+.cloudy-wardrobe-options {
+  flex-wrap: wrap;
+}
+.cloudy-companion-menu :is(button, a):focus-visible,
+.cloudy-hat-grid button:focus-visible {
+  outline: 2px solid #aed2ff;
+  outline-offset: 3px;
+}
+.cloudy-companion-menu button:disabled,
+.cloudy-wardrobe:disabled button {
+  opacity: 0.45;
+  cursor: wait;
+}
+.cloudy-face .cloudy-outline {
+  transition:
+    fill 0.7s ease,
+    stroke 0.7s ease;
+}
+.cloudy-face[data-storm="true"] .cloudy-outline {
+  fill: #687790;
+  stroke: #90a1bc;
+}
+.cloudy-face[data-storm="true"] .cloudy-highlight {
+  stroke: #aebed7;
+  opacity: 0.4;
+}
+.cloudy-face[data-storm="true"] .cloudy-rim {
+  stroke: #8495b0;
+}
+.cloudy-face[data-storm="true"] .cloudy-cheek {
+  fill: #b5a4c4;
+}
+.cloudy-weather {
+  animation: cloudy-weather-drift 2.2s ease-in-out infinite;
+}
+@keyframes cloudy-weather-drift {
+  0%,
+  100% {
+    transform: translateY(0);
+    opacity: 0.85;
+  }
+  50% {
+    transform: translateY(2px);
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cloudy-weather {
+    animation: none;
+  }
+  .cloudy-face .cloudy-outline {
+    transition: none;
+  }
+}
 .cloudy-speech.is-feedback {
   width: 280px;
   border-color: rgba(167, 199, 235, 0.4);
@@ -1041,6 +1297,13 @@
   padding: 14px;
   border-radius: 18px;
 }
+.cloudy-layer.is-compact .cloudy-speech.is-menu {
+  width: 364px;
+  padding: 0;
+}
+.cloudy-layer.is-compact .cloudy-menu-header h2 {
+  font-size: 16px;
+}
 .cloudy-layer.is-compact .cloudy-speech.is-tour {
   width: 360px;
   padding: 16px;
@@ -1179,11 +1442,22 @@
   min-width: 0;
   overflow: hidden;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
   margin: 0;
   font-size: 14px;
   font-weight: 650;
+}
+.cloudy-chat-character {
+  flex-basis: 100%;
+  padding-left: 25px;
+  font-size: 10px;
+  font-weight: 400;
+  color: #9eb2ce;
+}
+.cloudy-chat > header {
+  background: linear-gradient(120deg, #26374e, #1b2639);
 }
 .cloudy-chat button,
 .cloudy-chat a {

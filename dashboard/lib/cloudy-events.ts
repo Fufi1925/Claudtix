@@ -323,7 +323,12 @@ export function notifyCloudySettingsSaved(
 ): void {
   if (typeof window === "undefined") return;
   const path = window.location.pathname;
-  if (path !== "/dashboard" && !path.startsWith("/dashboard/")) return;
+  if (
+    path !== "/dashboard" &&
+    !path.startsWith("/dashboard/") &&
+    !["/konto", "/account"].includes(path)
+  )
+    return;
 
   const scope = settingsScope(endpoint, method);
   if (!scope) return;
