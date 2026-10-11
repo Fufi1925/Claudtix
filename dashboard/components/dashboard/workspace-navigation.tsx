@@ -66,7 +66,7 @@ export function WorkspaceNavigation({ items, guildId, guild, moduleStates, mobil
     const previous = document.activeElement as HTMLElement | null;
     const overflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
-    search.current?.focus();
+    if (!document.body.hasAttribute("data-cloudy-guiding")) search.current?.focus();
     const keys = (event: KeyboardEvent) => {
       if (event.key === "Escape") { cancelNavigation(); onClose(); return; }
       if (event.key !== "Tab") return;
@@ -111,10 +111,11 @@ export function WorkspaceNavigation({ items, guildId, guild, moduleStates, mobil
   };
   const toggleCollapsed = () => {
     cancelNavigation();
-    setQuery("");
+    const guided = document.body.hasAttribute("data-cloudy-guiding");
+    if (!guided) setQuery("");
     if (window.matchMedia("(max-width: 1023px)").matches) { cancelNavigation(); onClose(); return; }
     onCollapsedChange(!collapsed);
-    try { localStorage.setItem(collapseKey, String(!collapsed)); } catch { /* Session preference remains available. */ }
+    if (!guided) try { localStorage.setItem(collapseKey, String(!collapsed)); } catch { /* Session preference remains available. */ }
   };
   const needle = query.trim().toLocaleLowerCase();
   const matches = (item: Destination) => !needle || `${item.name} ${item.href.split("/").pop()}`.toLocaleLowerCase().includes(needle) || item.children?.some(child => child.name.toLocaleLowerCase().includes(needle));
@@ -132,7 +133,7 @@ export function WorkspaceNavigation({ items, guildId, guild, moduleStates, mobil
     const selected = active(item.href);
     const key = guildId ? guildModuleFromHref(item.href, guildId) : null;
     const state = key ? moduleStates[key] : undefined;
-    return <Link data-cloudy-tour={item.href === "/dashboard/guilds" ? "servers" : item.href.endsWith("/premium") ? "premium" : undefined} key={item.href} href={item.href} onPointerDown={event => { pointer.current = event.pointerType; }} onClick={event => visit(event, item)} onKeyDown={event => { if (event.altKey && event.key.toLowerCase() === "p") { event.preventDefault(); toggleFavorite(item); } }} title={`${item.name} · PC: Doppelklick · Handy: 3× tippen · Tastatur: Alt+P zum ${favorite ? "Lösen" : "Anheften"}`} aria-label={`${item.name}${favorite ? " (Favorit)" : ""}`} className={`cloudtix-workspace-nav-link ${child ? "is-child" : ""} ${favorite ? "is-favorite" : ""}`} aria-current={selected ? "page" : undefined}>
+    return <Link data-cloudy-nav-target data-cloudy-tour={item.href === "/dashboard/guilds" ? "servers" : item.href.endsWith("/premium") ? "premium" : undefined} key={item.href} href={item.href} onPointerDown={event => { pointer.current = event.pointerType; }} onClick={event => visit(event, item)} onKeyDown={event => { if (event.altKey && event.key.toLowerCase() === "p") { event.preventDefault(); toggleFavorite(item); } }} title={`${item.name} · PC: Doppelklick · Handy: 3× tippen · Tastatur: Alt+P zum ${favorite ? "Lösen" : "Anheften"}`} aria-label={`${item.name}${favorite ? " (Favorit)" : ""}`} className={`cloudtix-workspace-nav-link ${child ? "is-child" : ""} ${favorite ? "is-favorite" : ""}`} aria-current={selected ? "page" : undefined}>
       <item.icon size={17} /><span>{item.name}</span>
       {Number(item.notification || 0) > 0 ? <b className="cloudtix-workspace-notice">{item.notification}</b> : favorite ? <Pin size={12} className="cloudtix-workspace-pin-mark" /> : key ? <i className="cloudtix-workspace-module-dot" data-enabled={state === undefined ? "unknown" : String(state)} title={state === true ? "Aktiviert" : state === false ? "Deaktiviert" : "Status nicht verfügbar"} /> : item.highlight ? <Gem size={12} className="cloudtix-workspace-premium-mark" /> : selected ? <i className="cloudtix-workspace-active-dot" /> : null}
     </Link>;
@@ -142,7 +143,7 @@ export function WorkspaceNavigation({ items, guildId, guild, moduleStates, mobil
     {mobileOpen && <div className="cloudtix-workspace-nav-scrim" onClick={() => { cancelNavigation(); onClose(); }} aria-hidden="true" />}
     <aside data-cloudy-tour="navigation" ref={panel} id="cloudtix-workspace-navigation" className={`cloudtix-workspace-navigation ${mobileOpen ? "is-open" : ""} ${collapsed ? "is-collapsed" : ""}`} role={mobileOpen ? "dialog" : undefined} aria-modal={mobileOpen || undefined} aria-label="Dashboard-Navigation">
       <Link href="/dashboard" className="cloudtix-workspace-brand" onClick={onClose} title="CloudTIX Dashboard"><img src={BRAND_LOGO} alt="" width={38} height={38} /><span>CloudTIX<small>{guildId ? "SERVER WORKSPACE" : "DEIN WORKSPACE"}</small></span></Link>
-      <button type="button" className="cloudtix-workspace-nav-close" onClick={() => { cancelNavigation(); onClose(); }} aria-label="Navigation schließen"><X size={18} /></button>
+      <button type="button" data-cloudy-nav-close className="cloudtix-workspace-nav-close" onClick={() => { cancelNavigation(); onClose(); }} aria-label="Navigation schließen"><X size={18} /></button>
       {guildId && <div className="cloudtix-workspace-server-switch"><Link href="/dashboard/guilds" onClick={onClose} title="Server wechseln"><ArrowLeft size={13} /><span>Server wechseln</span><ArrowUpRight size={12} /></Link><div>{guild?.icon ? <img src={guild.icon} alt="" width={34} height={34} /> : <b>{(guild?.name || "S").slice(0, 1).toUpperCase()}</b>}<span data-no-translate>{guild?.name || "Server wird geladen …"}<small>Serververwaltung</small></span></div></div>}
       <label className="cloudtix-workspace-nav-search"><Search size={15} /><input ref={search} value={query} onChange={event => setQuery(event.target.value)} placeholder="Bereich suchen …" aria-label="Dashboard-Bereiche durchsuchen" />{query && <button type="button" onClick={() => { setQuery(""); search.current?.focus(); }} aria-label="Suche löschen"><X size={14} /></button>}</label>
       <div className="cloudtix-workspace-nav-scroll"><nav aria-label="Dashboard-Bereiche">
@@ -154,10 +155,10 @@ export function WorkspaceNavigation({ items, guildId, guild, moduleStates, mobil
           const open = Boolean(needle) || expanded[item.name];
           const Icon = item.items[0].icon;
           const id = `workspace-nav-group-${index}`;
-          return <div className={`cloudtix-workspace-nav-group ${open ? "is-expanded" : ""}`} key={item.name}><button type="button" aria-expanded={Boolean(open)} aria-controls={id} className="cloudtix-workspace-nav-group-title" onClick={() => setExpanded(current => ({ ...current, [item.name]: !open }))}><Icon size={15} /><span>{item.name}</span><small>{item.items.length}</small><ChevronDown size={13} className={open ? "is-open" : ""} /></button><div id={id} className="cloudtix-workspace-nav-items">{item.items.map(link => <React.Fragment key={link.href}>{!isPinned(link) && navLink(link)}{(active(link.href) || needle) && link.children?.filter(child => child.href !== link.href && !isPinned(child)).map(child => navLink(child, true))}</React.Fragment>)}</div></div>;
+          return <div className={`cloudtix-workspace-nav-group ${open ? "is-expanded" : ""}`} key={item.name}><button type="button" aria-expanded={Boolean(open)} aria-controls={id} data-cloudy-nav-group className="cloudtix-workspace-nav-group-title" onClick={() => setExpanded(current => ({ ...current, [item.name]: !open }))}><Icon size={15} /><span>{item.name}</span><small>{item.items.length}</small><ChevronDown size={13} className={open ? "is-open" : ""} /></button><div id={id} className="cloudtix-workspace-nav-items">{item.items.map(link => <React.Fragment key={link.href}>{!isPinned(link) && navLink(link)}{(active(link.href) || needle) && link.children?.filter(child => child.href !== link.href && !isPinned(child)).map(child => navLink(child, true))}</React.Fragment>)}</div></div>;
         })}{!visible.length && !pinned.length && <p className="cloudtix-workspace-nav-empty">Kein passender Bereich gefunden.</p>}
       </nav></div>
-      <footer className="cloudtix-workspace-nav-footer"><div className="cloudtix-workspace-account"><span><b className="font-medium" data-no-translate>{userName}</b><small>{role}{premium ? " · Premium" : ""}</small></span><Link href="/account" onClick={onClose} aria-label="Mein Konto öffnen" title="Mein Konto"><ArrowUpRight size={16} /></Link></div><a href={supportInvite} target="_blank" rel="noopener noreferrer" aria-label="Support auf Discord" title="Support auf Discord"><LifeBuoy size={16} /><span>Support auf Discord</span><ArrowUpRight size={12} /></a><Link href="/" onClick={onClose} aria-label="Zur Website" title="Zur Website"><Home size={16} /><span>Zur Website</span></Link><div className="cloudtix-workspace-nav-bottom"><ThemeToggle embedded compact /><button type="button" className="cloudtix-workspace-collapse" onClick={toggleCollapsed} aria-label={collapsed ? "Sidebar ausklappen" : "Sidebar einklappen"} aria-expanded={!collapsed} title={collapsed ? "Sidebar ausklappen" : "Sidebar einklappen"}>{collapsed ? <ChevronRight size={18} /> : <ChevronLeft size={18} />}</button></div></footer>
+      <footer className="cloudtix-workspace-nav-footer"><div className="cloudtix-workspace-account"><span><b className="font-medium" data-no-translate>{userName}</b><small>{role}{premium ? " · Premium" : ""}</small></span><Link href="/account" onClick={onClose} aria-label="Mein Konto öffnen" title="Mein Konto"><ArrowUpRight size={16} /></Link></div><a href={supportInvite} target="_blank" rel="noopener noreferrer" aria-label="Support auf Discord" title="Support auf Discord"><LifeBuoy size={16} /><span>Support auf Discord</span><ArrowUpRight size={12} /></a><Link href="/" onClick={onClose} aria-label="Zur Website" title="Zur Website"><Home size={16} /><span>Zur Website</span></Link><div className="cloudtix-workspace-nav-bottom"><ThemeToggle embedded compact /><button type="button" data-cloudy-nav-expand className="cloudtix-workspace-collapse" onClick={toggleCollapsed} aria-label={collapsed ? "Sidebar ausklappen" : "Sidebar einklappen"} aria-expanded={!collapsed} title={collapsed ? "Sidebar ausklappen" : "Sidebar einklappen"}>{collapsed ? <ChevronRight size={18} /> : <ChevronLeft size={18} />}</button></div></footer>
     </aside>
   </>;
 }

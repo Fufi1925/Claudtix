@@ -175,8 +175,85 @@ function MobileNavLink({ href, label, icon: Icon, onClick, external, active, pri
   return external ? <a href={href} target="_blank" rel="noopener noreferrer" onClick={onClick} className={style}>{content}</a> : <Link href={href} onClick={onClick} className={style}>{content}</Link>;
 }
 
-function MobileNavGroup({ label, icon: Icon, open, onClick, green, children }: { label: string; icon: MobileIcon; open: boolean; onClick: () => void; green?: boolean; children: React.ReactNode }) {
-  return <div className={cn("overflow-hidden rounded-2xl border transition-colors", open ? "border-blue-400/20 bg-white/[.065]" : "border-white/[.08] bg-white/[.045]")}><button type="button" onClick={onClick} aria-expanded={open} className="group flex w-full items-center gap-3 px-4 py-3.5 text-[13px] text-slate-200"><span className={cn("grid h-9 w-9 shrink-0 place-items-center rounded-xl border", green ? "border-white/15 bg-white/5" : "border-white/[.07] bg-black/15")}><Icon className={cn("h-[18px] w-[18px]", green ? "text-zinc-300" : "text-slate-400 group-hover:text-white")} /></span><span className={cn("flex-1 text-left font-semibold", green && "text-zinc-300")}>{label}</span><ChevronDown className={cn("h-4 w-4 transition-transform duration-200", green ? "text-zinc-300" : "text-slate-500", open && "rotate-180")} /></button>{open && <div className="mx-2 mb-2 space-y-1 border-t border-white/[.07] pt-2">{children}</div>}</div>;
+function MobileNavGroup({
+  label,
+  icon: Icon,
+  open,
+  onClick,
+  green,
+  children,
+}: {
+  label: string;
+  icon: MobileIcon;
+  open: boolean;
+  onClick: () => void;
+  green?: boolean;
+  children: React.ReactNode;
+}) {
+  const destinations = React.Children.toArray(children).flatMap((child) => {
+    if (!React.isValidElement<{ href?: string }>(child)) return [];
+    const href = child.props.href;
+    return typeof href === "string" &&
+      /^\/(?!\/)/.test(href) &&
+      !href.includes("?")
+      ? [href]
+      : [];
+  });
+  return (
+    <div
+      className={cn(
+        "overflow-hidden rounded-2xl border transition-colors",
+        open
+          ? "border-blue-400/20 bg-white/[.065]"
+          : "border-white/[.08] bg-white/[.045]",
+      )}
+    >
+      <button
+        type="button"
+        onClick={onClick}
+        aria-expanded={open}
+        data-cloudy-nav-group
+        data-cloudy-nav-destinations={JSON.stringify(destinations)}
+        className="group flex w-full items-center gap-3 px-4 py-3.5 text-[13px] text-slate-200"
+      >
+        <span
+          className={cn(
+            "grid h-9 w-9 shrink-0 place-items-center rounded-xl border",
+            green
+              ? "border-white/15 bg-white/5"
+              : "border-white/[.07] bg-black/15",
+          )}
+        >
+          <Icon
+            className={cn(
+              "h-[18px] w-[18px]",
+              green ? "text-zinc-300" : "text-slate-400 group-hover:text-white",
+            )}
+          />
+        </span>
+        <span
+          className={cn(
+            "flex-1 text-left font-semibold",
+            green && "text-zinc-300",
+          )}
+        >
+          {label}
+        </span>
+        <ChevronDown
+          className={cn(
+            "h-4 w-4 transition-transform duration-200",
+            green ? "text-zinc-300" : "text-slate-500",
+            open && "rotate-180",
+          )}
+        />
+      </button>
+      {open && (
+        <div className="mx-2 mb-2 space-y-1 border-t border-white/[.07] pt-2">
+          {children}
+        </div>
+      )}
+    </div>
+  );
 }
 
 function MobileSubLink({ href, label, icon: Icon, close }: { href: string; label: string; icon: MobileIcon; close: () => void }) {
@@ -320,6 +397,7 @@ export function SiteNav() {
             aria-label="Komplettmenü"
             aria-expanded={offen}
             aria-controls="public-navigation-drawer"
+            data-cloudy-nav-toggle
             className="h-9 w-9 grid place-items-center rounded-xl border border-slate-800 text-slate-300 hover:border-slate-700 hover:text-white transition-colors"
           >
             {offen ? (
@@ -355,7 +433,7 @@ export function SiteNav() {
                 <span className="block truncate text-[17px] font-black tracking-tight text-white">{BRAND}</span>
                 <span className="mt-0.5 block text-[9px] font-black uppercase tracking-[.22em] text-blue-300/80">Navigation</span>
               </div>
-              <button type="button" onClick={() => setOffen(false)} className="grid h-10 w-10 place-items-center rounded-2xl border border-white/[.08] bg-white/[.045] text-slate-400 transition hover:bg-white/[.09] hover:text-white" aria-label="Menü schließen"><X className="h-5 w-5" /></button>
+              <button data-cloudy-nav-close type="button" onClick={() => setOffen(false)} className="grid h-10 w-10 place-items-center rounded-2xl border border-white/[.08] bg-white/[.045] text-slate-400 transition hover:bg-white/[.09] hover:text-white" aria-label="Menü schließen"><X className="h-5 w-5" /></button>
             </div>
 
             <div className="relative flex-1 space-y-2 overflow-y-auto px-3 py-3 [scrollbar-width:none] sm:px-4 sm:py-4">

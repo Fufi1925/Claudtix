@@ -3,7 +3,6 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import {
   ArrowLeft,
-  ChevronRight,
   HelpCircle,
   MessageCircle,
   Power,
@@ -39,19 +38,34 @@ export function CloudyMenu({
   const en = language === "en";
   const cloudy = useCloudy();
   const [page, setPage] = useState<"home" | "wardrobe" | "settings">("home");
+  const [shortViewport, setShortViewport] = useState(false);
   const root = useRef<HTMLDivElement>(null);
   const back = useRef<HTMLButtonElement>(null);
+  const content = useRef<HTMLDivElement>(null);
   const focusTab = useRef(false);
+  useEffect(() => {
+    const update = () => {
+      setShortViewport((window.visualViewport?.height ?? innerHeight) <= 480);
+    };
+    update();
+    window.addEventListener("resize", update);
+    window.visualViewport?.addEventListener("resize", update);
+    return () => {
+      window.removeEventListener("resize", update);
+      window.visualViewport?.removeEventListener("resize", update);
+    };
+  }, []);
   useEffect(() => {
     const previous = document.activeElement as HTMLElement | null;
     root.current
-      ?.querySelector<HTMLButtonElement>("button")
+      ?.querySelector<HTMLButtonElement>("[data-cloudy-primary]")
       ?.focus({ preventScroll: true });
     return () => {
       if (previous?.isConnected) previous.focus({ preventScroll: true });
     };
   }, []);
   useEffect(() => {
+    if (content.current) content.current.scrollTop = 0;
     if (!focusTab.current) return;
     const target =
       page === "home"
@@ -69,6 +83,9 @@ export function CloudyMenu({
     <div
       ref={root}
       className="cloudy-companion-menu"
+      data-cloudy-ui="compact"
+      data-page={page}
+      data-short-viewport={shortViewport || undefined}
       role="dialog"
       aria-labelledby="cloudy-menu-title"
       onKeyDown={(event) => {
@@ -94,22 +111,30 @@ export function CloudyMenu({
           </span>
         )}
         <div>
-          <span className="cloudy-eyebrow">
-            CLOUDY · {en ? "VIRTUAL COMPANION" : "VIRTUELLER BEGLEITER"}
-          </span>
           <h2 id="cloudy-menu-title">
             {page === "wardrobe"
               ? en
-                ? "A look just for you"
-                : "Dein eigener Wolkenstil"
+                ? "Wardrobe"
+                : "Kleiderschrank"
+              : page === "settings"
+                ? en
+                  ? "Settings"
+                  : "Einstellungen"
+                : "Cloudy"}
+          </h2>
+          <span className="cloudy-menu-subtitle">
+            {page === "wardrobe"
+              ? en
+                ? "Choose your cloud's look"
+                : "Dein persönlicher Wolkenstil"
               : page === "settings"
                 ? en
                   ? "Make yourself at home"
                   : "Ganz wie du magst"
                 : en
-                  ? "Hey, nice to see you!"
-                  : "Hey, schön dich zu sehen!"}
-          </h2>
+                  ? "Your virtual companion"
+                  : "Dein virtueller Begleiter"}
+          </span>
         </div>
         <button
           type="button"
@@ -119,128 +144,66 @@ export function CloudyMenu({
           <X size={18} />
         </button>
       </header>
-      {page === "home" ? (
-        <>
-          <p className="cloudy-menu-message" aria-live="polite">
-            {storm
-              ? en
-                ? "Phew, that was a lot of poking! My little storm will pass in a moment. You can still use everything."
-                : "Puh, das waren viele Stupser! Mein kleines Gewitter zieht gleich weiter. Du kannst alles weiter benutzen."
-              : text}
-          </p>
-          <div className="cloudy-action-grid">
-            <button type="button" onClick={onChat}>
-              <MessageCircle />
-              <span>
-                <strong>{en ? "Let's chat" : "Lass uns reden"}</strong>
-                <small>
-                  {en
-                    ? "Questions, ideas or cloud jokes"
-                    : "Fragen, Ideen oder Wolkenwitze"}
-                </small>
-              </span>
-              <ChevronRight size={15} />
-            </button>
-            <button type="button" onClick={() => open("wardrobe")}>
-              <Shirt />
-              <span>
-                <strong>{en ? "Accessories" : "Accessoires"}</strong>
-                <small>
-                  {en
-                    ? "Your own little cloud style"
-                    : "Dein ganz eigener Wolkenstil"}
-                </small>
-              </span>
-              <ChevronRight size={15} />
-            </button>
-            <button type="button" onClick={onHelp}>
-              <HelpCircle />
-              <span>
-                <strong>
-                  {en ? "Help with this page" : "Hilfe zu dieser Seite"}
-                </strong>
-                <small>
-                  {en ? "Find your next step" : "Finde deinen nächsten Schritt"}
-                </small>
-              </span>
-              <ChevronRight size={15} />
-            </button>
-            <button type="button" onClick={() => open("settings")}>
-              <Settings2 />
-              <span>
-                <strong>{en ? "Settings" : "Einstellungen"}</strong>
-                <small>
-                  {en
-                    ? "Introduction and visibility"
-                    : "Einführung und Sichtbarkeit"}
-                </small>
-              </span>
-              <ChevronRight size={15} />
-            </button>
-          </div>
-          <footer>
-            <button
-              className="cloudy-flip-button"
-              type="button"
-              onClick={onFlip}
-            >
-              <RotateCcw size={16} />
-              {en ? "Do a backflip" : "Mach einen Rückwärtssalto"}
-              {!cloudy.compact && <kbd>K</kbd>}
-            </button>
-            <small>
-              {cloudy.compact
+      <div ref={content} className="cloudy-menu-content">
+        {page === "home" ? (
+          <>
+            <p className="cloudy-menu-message" aria-live="polite">
+              {storm
                 ? en
-                  ? "Double-tap me for a flip, too."
-                  : "Doppeltippen auf mich startet auch einen Salto."
-                : en
-                  ? "Double-click me for a flip, too."
-                  : "Doppelklick auf mich startet auch einen Salto."}
-            </small>
-          </footer>
-        </>
-      ) : page === "wardrobe" ? (
-        <CloudyWardrobe />
-      ) : (
-        <div className="cloudy-menu-settings">
-          <p>
-            {en
-              ? "Your look and introduction stay saved, even when I take a break."
-              : "Dein Aussehen und deine Einführung bleiben gespeichert, auch wenn ich eine Pause mache."}
-          </p>
-          {cloudy.userId && (
-            <>
-              <button
-                type="button"
-                onClick={() => {
-                  onClose();
-                  void cloudy
-                    .replayTour(!cloudy.introStep)
-                    .catch(() =>
-                      toast.error(
-                        en
-                          ? "The introduction could not be started."
-                          : "Die Einführung konnte nicht gestartet werden.",
-                      ),
-                    );
-                }}
-              >
-                <RotateCcw size={16} />
-                {cloudy.introStep
-                  ? en
-                    ? "Resume introduction"
-                    : "Einführung fortsetzen"
-                  : en
-                    ? "Show the introduction"
-                    : "Einführung zeigen"}
+                  ? "A little storm! It will pass soon. Everything still works."
+                  : "Ein kleines Gewitter! Es zieht gleich weiter. Alles bleibt bedienbar."
+                : text}
+            </p>
+            <div className="cloudy-action-grid">
+              <button type="button" data-cloudy-primary onClick={onChat}>
+                <MessageCircle />
+                <span>
+                  <strong>{en ? "Chat" : "Reden"}</strong>
+                  <small>{en ? "Ask me anything" : "Frag mich etwas"}</small>
+                </span>
               </button>
-              {cloudy.introStep && (
+              <button type="button" onClick={() => open("wardrobe")}>
+                <Shirt />
+                <span>
+                  <strong>{en ? "Wardrobe" : "Kleidung"}</strong>
+                  <small>{en ? "Hats and more" : "Hüte und mehr"}</small>
+                </span>
+              </button>
+              <button type="button" onClick={onHelp}>
+                <HelpCircle />
+                <span>
+                  <strong>{en ? "Page help" : "Seitenhilfe"}</strong>
+                  <small>{en ? "Show me around" : "Zeig mir den Weg"}</small>
+                </span>
+              </button>
+              <button type="button" onClick={() => open("settings")}>
+                <Settings2 />
+                <span>
+                  <strong>{en ? "Settings" : "Einstellungen"}</strong>
+                  <small>
+                    {en ? "Tour and visibility" : "Tour und Sichtbarkeit"}
+                  </small>
+                </span>
+              </button>
+            </div>
+          </>
+        ) : page === "wardrobe" ? (
+          <CloudyWardrobe />
+        ) : (
+          <div className="cloudy-menu-settings">
+            <p>
+              {en
+                ? "Your look and tour stay saved, even when I'm switched off."
+                : "Dein Aussehen und deine Tour bleiben auch beim Ausschalten gespeichert."}
+            </p>
+            {cloudy.userId && (
+              <>
                 <button
                   type="button"
                   onClick={() => {
                     onClose();
                     void cloudy
-                      .replayTour(true)
+                      .replayTour(!cloudy.introStep)
                       .catch(() =>
                         toast.error(
                           en
@@ -250,27 +213,73 @@ export function CloudyMenu({
                       );
                   }}
                 >
-                  {en
-                    ? "Start the introduction over"
-                    : "Einführung von vorne starten"}
+                  <RotateCcw size={16} />
+                  {cloudy.introStep
+                    ? en
+                      ? "Resume introduction"
+                      : "Einführung fortsetzen"
+                    : en
+                      ? "Start introduction"
+                      : "Einführung starten"}
                 </button>
-              )}
-            </>
-          )}
-          <Link href="/konto" onClick={onClose}>
-            <Settings2 size={16} />
-            {en ? "Open account settings" : "Kontoeinstellungen öffnen"}
-          </Link>
-          <button type="button" disabled={cloudy.saving} onClick={onHide}>
-            <Power size={16} />
-            {en ? "Give Cloudy a break" : "Cloudy deaktivieren"}
+                {cloudy.introStep && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onClose();
+                      void cloudy
+                        .replayTour(true)
+                        .catch(() =>
+                          toast.error(
+                            en
+                              ? "The introduction could not be started."
+                              : "Die Einführung konnte nicht gestartet werden.",
+                          ),
+                        );
+                    }}
+                  >
+                    {en ? "Restart introduction" : "Einführung neu starten"}
+                  </button>
+                )}
+              </>
+            )}
+            <Link href="/konto" onClick={onClose}>
+              <Settings2 size={16} />
+              {en ? "Account settings" : "Kontoeinstellungen"}
+            </Link>
+            <button type="button" disabled={cloudy.saving} onClick={onHide}>
+              <Power size={16} />
+              {en ? "Switch Cloudy off" : "Cloudy ausschalten"}
+            </button>
+            <small>
+              {en
+                ? "Switch on again in Account → Cloudy."
+                : "Wieder einschalten unter Konto → Cloudy."}
+            </small>
+          </div>
+        )}
+      </div>
+      {page === "home" && (
+        <footer className="cloudy-menu-footer">
+          <button
+            className="cloudy-flip-button"
+            type="button"
+            onClick={onFlip}
+            title={
+              cloudy.compact
+                ? en
+                  ? "You can also double-tap Cloudy."
+                  : "Du kannst Cloudy auch doppelt antippen."
+                : en
+                  ? "You can also double-click Cloudy or press K outside text fields."
+                  : "Du kannst Cloudy auch doppelt anklicken oder außerhalb von Textfeldern K drücken."
+            }
+          >
+            <RotateCcw size={16} />
+            {en ? "Backflip" : "Rückwärtssalto"}
+            {!cloudy.compact && <kbd>K</kbd>}
           </button>
-          <small>
-            {en
-              ? "Turn me back on in Account → Settings → Cloudy."
-              : "Wieder einschalten: Konto → Einstellungen → Cloudy."}
-          </small>
-        </div>
+        </footer>
       )}
     </div>
   );

@@ -2,6 +2,20 @@ import type { CloudyHat } from "@/lib/cloudy-accessories";
 
 /** Accessory art only. Previews never mount another Cloudy figure. */
 export function CloudyHatArt({ hat }: { hat: CloudyHat }) {
+  if (hat === "none") return null;
+  // The top cloud lobe is centred at (50, 14). Attach every old drawing to
+  // that lobe, rather than placing a differently sized brim over the eyes.
+  return (
+    <g
+      className="cloudy-hat-art"
+      transform="translate(50 23) scale(0.82) translate(-53 -26)"
+    >
+      <CloudyHatDrawing hat={hat} />
+    </g>
+  );
+}
+
+function CloudyHatDrawing({ hat }: { hat: CloudyHat }) {
   switch (hat) {
     case "cap":
       return (
@@ -120,13 +134,13 @@ export function CloudyHatArt({ hat }: { hat: CloudyHat }) {
       return (
         <g>
           <path
-            d="M22 46V32q0-25 30-25t33 25v11"
+            d="M22 46V32q0-25 39-25t38 25v11"
             stroke="#849ada"
             strokeWidth="6"
           />
-          <path d="M26 32q0-18 26-18t29 18" stroke="#c9d5ff" strokeWidth="3" />
+          <path d="M26 32q0-18 35-18t33 18" stroke="#c9d5ff" strokeWidth="3" />
           <rect x="17" y="32" width="12" height="22" rx="6" fill="#aebde9" />
-          <rect x="79" y="32" width="12" height="22" rx="6" fill="#aebde9" />
+          <rect x="96" y="32" width="12" height="22" rx="6" fill="#aebde9" />
         </g>
       );
     case "halo":

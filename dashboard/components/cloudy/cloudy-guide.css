@@ -1,0 +1,63 @@
+.cloudy-layer.is-guiding {
+  z-index: 120;
+}
+.cloudy-guide-target {
+  outline: 2px solid #b2d9ff !important;
+  outline-offset: 4px;
+  border-radius: 12px;
+}
+.cloudy-guide-status {
+  position: absolute;
+  bottom: calc(12px + env(safe-area-inset-bottom));
+  right: 12px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 3px 4px 3px 12px;
+  max-width: calc(100vw - 24px);
+  border: 1px solid #a6caff44;
+  border-radius: 16px;
+  background: #17263cf2;
+  color: #d9eaff;
+  font-size: 11px;
+  box-shadow: 0 5px 20px #0004;
+  pointer-events: auto;
+}
+.cloudy-guide-status button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  color: #d9eaff;
+}
+.cloudy-guide-status button:focus-visible {
+  outline: 2px solid #b2d9ff;
+  outline-offset: 1px;
+}
+.cloudy-guide-click {
+  position: absolute;
+  width: 26px;
+  height: 26px;
+  margin: -13px 0 0 -13px;
+  border: 2px solid #c0e5ff;
+  border-radius: 50%;
+  box-shadow: 0 0 0 4px #92caff22;
+  pointer-events: none;
+  animation: cloudy-guide-tap 0.3s ease-out both;
+}
+@keyframes cloudy-guide-tap {
+  from {
+    transform: scale(0.55);
+    opacity: 1;
+  }
+  to {
+    transform: scale(1.5);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cloudy-guide-click {
+    animation: none;
+  }
+}

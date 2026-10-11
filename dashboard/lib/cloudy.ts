@@ -43,6 +43,7 @@ export function cloudyViewport() {
 }
 export type CloudyAccessories = {
   hat: import("./cloudy-accessories").CloudyHat;
+  outfit: import("./cloudy-accessories").CloudyOutfit;
   bow: boolean;
   glasses: boolean;
 };
@@ -59,7 +60,7 @@ export type CloudyPreferencesPatch = Partial<
 export const CLOUDY_DEFAULTS: CloudySettings = {
   enabled: true,
   intro_version: 0,
-  accessories: { hat: "none", bow: false, glasses: false },
+  accessories: { hat: "none", outfit: "none", bow: false, glasses: false },
   intro_step: null,
   intro_page: null,
 };
@@ -90,7 +91,7 @@ export type Perch = {
 };
 const CANDIDATES =
   '[data-cloudy-perch], article, main section, [class*="rounded-2xl"], [class*="rounded-3xl"], [class*="Card"], [class*="card"], .cloudtix-workspace-stat, .cloudtix-workspace-home-servers, .cloudtix-workspace-shortcuts';
-export const cloudBlocked = () =>
+export const cloudBlocked = (guidedNavigation = false) =>
   Array.from(
     document.querySelectorAll(
       'dialog[open], [aria-modal="true"], [data-cloudy-blocking="true"], [data-dashboard-surface="true"]',
@@ -99,6 +100,12 @@ export const cloudBlocked = () =>
     (element) =>
       element instanceof HTMLElement &&
       !element.closest("[data-cloudy-layer]") &&
+      !(
+        guidedNavigation &&
+        element.matches(
+          "#cloudtix-workspace-navigation, #cloudtix-admin-navigation, #public-navigation-drawer",
+        )
+      ) &&
       Boolean(visibleBox(element)),
   );
 export function visibleBox(element: HTMLElement): DOMRect | null {

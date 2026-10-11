@@ -1,0 +1,270 @@
+/* Loaded after cloudy.css. Motion belongs to the existing pet and face. */
+.cloudy-face .cloudy-outline {
+  transition:
+    fill 900ms ease,
+    stroke 900ms ease;
+}
+.cloudy-face[data-storm="true"] .cloudy-outline {
+  fill: #566c86;
+  stroke: #98abc4;
+}
+.cloudy-face[data-storm="true"] .cloudy-highlight {
+  stroke: #a9bdd7;
+  opacity: 0.55;
+}
+.cloudy-face[data-storm="true"] .cloudy-rim {
+  stroke: #738ba8;
+}
+.cloudy-face[data-storm="true"] .cloudy-cheek {
+  fill: #a6b8d0;
+  opacity: 0.22;
+  animation: none;
+}
+.cloudy-face[data-storm="true"]
+  :is(
+    .cloudy-happy-eyes,
+    .cloudy-sleepy-eyes,
+    .cloudy-playful-eyes,
+    .cloudy-curious-brows,
+    .cloudy-sad-brows,
+    .cloudy-idle-mouth,
+    .cloudy-happy-mouth,
+    .cloudy-sad-mouth,
+    .cloudy-yawn-mouth
+  ) {
+  opacity: 0;
+}
+.cloudy-face[data-storm="true"] .cloudy-open-eyes {
+  opacity: 1;
+  transform: none;
+}
+.cloudy-face[data-storm="true"] .cloudy-open-eyes > ellipse {
+  fill: #dce7f4;
+  transform: none;
+}
+.cloudy-face[data-storm="true"] .cloudy-blink {
+  animation: cloudy-blink 5.4s ease-in-out infinite;
+}
+.cloudy-weather {
+  animation: none;
+}
+.cloudy-storm-brows {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: cloudy-storm-brow 4.8s ease-in-out infinite;
+}
+.cloudy-raindrop {
+  opacity: 0.72;
+  animation: cloudy-rain-fall 2.2s ease-in-out infinite;
+}
+.cloudy-raindrop-two {
+  animation-delay: -0.75s;
+}
+.cloudy-raindrop-three {
+  animation-delay: -1.5s;
+}
+.cloudy-storm-bolt {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: cloudy-bolt-sway 4.6s ease-in-out infinite;
+}
+.cloudy-pet[data-storm="true"]:not(.is-backflipping) .cloudy-float {
+  animation: cloudy-storm-float 4.8s ease-in-out infinite;
+}
+.cloudy-pet[data-storm="true"]:not(.is-backflipping) .cloudy-body {
+  animation: cloudy-storm-breathe 4.8s ease-in-out infinite;
+}
+/* This also guards a heartbeat already playing when the storm starts. */
+.cloudy-pet[data-storm="true"] :is(.cloudy-hearts, .cloudy-sparkle) {
+  display: none;
+}
+.cloudy-pet[data-storm="true"].is-sleepy::before {
+  display: none;
+}
+
+.cloudy-pet.is-backflipping .cloudy-float {
+  transform-origin: 50% 50%;
+  animation: cloudy-flip-lift var(--cloudy-action-duration, 1550ms) linear both;
+}
+.cloudy-pet.is-backflipping .cloudy-body {
+  transform-origin: 50% 50%;
+  animation: cloudy-flip-turn var(--cloudy-action-duration, 1550ms) linear both;
+}
+.cloudy-pet.is-backflipping.is-perched .cloudy-perch-shadow {
+  animation: cloudy-flip-shadow var(--cloudy-action-duration, 1550ms) linear
+    both;
+}
+
+@keyframes cloudy-storm-brow {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(0.6px);
+  }
+}
+@keyframes cloudy-rain-fall {
+  0%,
+  100% {
+    transform: translate(0, 0);
+    opacity: 0.38;
+  }
+  50% {
+    transform: translate(-1px, 3px);
+    opacity: 0.85;
+  }
+}
+@keyframes cloudy-bolt-sway {
+  0%,
+  100% {
+    transform: translateY(0) rotate(-3deg);
+    opacity: 0.88;
+  }
+  50% {
+    transform: translateY(1px) rotate(3deg);
+    opacity: 1;
+  }
+}
+@keyframes cloudy-storm-float {
+  0%,
+  100% {
+    transform: translateY(0) rotate(calc(var(--cloudy-bank) - 0.8deg));
+  }
+  50% {
+    transform: translateY(-3px) rotate(calc(var(--cloudy-bank) + 0.8deg));
+  }
+}
+@keyframes cloudy-storm-breathe {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.012, 0.993);
+  }
+}
+/* Lift and turn are separate so regular hovering never adds a second spin. */
+@keyframes cloudy-flip-lift {
+  0% {
+    transform: translateY(0);
+    animation-timing-function: ease-in;
+  }
+  10% {
+    transform: translateY(4px);
+    animation-timing-function: cubic-bezier(0.15, 0.65, 0.32, 1);
+  }
+  44% {
+    transform: translateY(-32px);
+    animation-timing-function: ease-in;
+  }
+  66% {
+    transform: translateY(-23px);
+    animation-timing-function: ease-out;
+  }
+  81% {
+    transform: translateY(2px);
+    animation-timing-function: ease-in-out;
+  }
+  91% {
+    transform: translateY(-2px);
+    animation-timing-function: ease-out;
+  }
+  100% {
+    transform: translateY(0);
+  }
+}
+@keyframes cloudy-flip-turn {
+  0% {
+    transform: rotate(0deg) scale(1);
+    animation-timing-function: ease-in-out;
+  }
+  10% {
+    transform: rotate(8deg) scale(1.08, 0.91);
+    animation-timing-function: ease-in;
+  }
+  22% {
+    transform: rotate(-24deg) scale(0.97, 1.03);
+    animation-timing-function: linear;
+  }
+  44% {
+    transform: rotate(-174deg) scale(1);
+    animation-timing-function: linear;
+  }
+  66% {
+    transform: rotate(-319deg) scale(1);
+    animation-timing-function: ease-out;
+  }
+  81% {
+    transform: rotate(-363deg) scale(1.07, 0.94);
+    animation-timing-function: ease-in-out;
+  }
+  91% {
+    transform: rotate(-358deg) scale(0.99, 1.01);
+    animation-timing-function: ease-out;
+  }
+  100% {
+    transform: rotate(-360deg) scale(1);
+  }
+}
+@keyframes cloudy-flip-shadow {
+  0%,
+  100% {
+    transform: scaleX(1);
+    opacity: 0.75;
+  }
+  44% {
+    transform: scaleX(0.65);
+    opacity: 0.3;
+  }
+  81% {
+    transform: scaleX(1.1);
+    opacity: 0.85;
+  }
+}
+
+/* A gentle nod replaces the spin when the user prefers reduced motion. */
+.is-reduced .cloudy-pet.is-backflipping .cloudy-float,
+.is-reduced .cloudy-pet[data-storm="true"]:not(.is-backflipping) .cloudy-float {
+  animation: none;
+  transform: none;
+}
+.is-reduced .cloudy-pet.is-backflipping .cloudy-body {
+  animation: cloudy-flip-gentle var(--cloudy-action-duration, 1550ms)
+    ease-in-out both;
+}
+.is-reduced .cloudy-pet[data-storm="true"]:not(.is-backflipping) .cloudy-body {
+  animation: none;
+}
+.is-reduced :is(.cloudy-storm-brows, .cloudy-raindrop, .cloudy-storm-bolt),
+.is-reduced .cloudy-pet.is-backflipping.is-perched .cloudy-perch-shadow {
+  animation: none;
+}
+@keyframes cloudy-flip-gentle {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.025, 0.985);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cloudy-face .cloudy-outline {
+    transition: none;
+  }
+  .cloudy-pet.is-backflipping .cloudy-float,
+  .cloudy-pet[data-storm="true"]:not(.is-backflipping) .cloudy-float {
+    animation: none;
+    transform: none;
+  }
+  .cloudy-pet.is-backflipping .cloudy-body {
+    animation: cloudy-flip-gentle var(--cloudy-action-duration, 1550ms)
+      ease-in-out both;
+  }
+  .cloudy-pet[data-storm="true"]:not(.is-backflipping) .cloudy-body,
+  :is(.cloudy-storm-brows, .cloudy-raindrop, .cloudy-storm-bolt),
+  .cloudy-pet.is-backflipping.is-perched .cloudy-perch-shadow {
+    animation: none;
+  }
+}

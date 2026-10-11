@@ -11,7 +11,7 @@ from contextlib import closing
 from pathlib import Path
 from typing import Any
 
-from utils import account_preferences, ticket_ai
+from utils import account_preferences, cloudy_navigation, ticket_ai
 
 
 class ChatUnavailable(Exception):
@@ -25,6 +25,8 @@ class ChatBusy(Exception):
 def ensure() -> None:
     account_preferences.ensure()
     with closing(account_preferences._connect()) as db, db:
+        # Serialise the additive migration for simultaneous first requests.
+        db.execute("BEGIN IMMEDIATE")
         db.execute("""CREATE TABLE IF NOT EXISTS cloudy_conversations (
             user_id TEXT PRIMARY KEY, epoch TEXT NOT NULL,
             busy_until REAL NOT NULL DEFAULT 0, last_request REAL NOT NULL DEFAULT 0,
@@ -35,6 +37,9 @@ def ensure() -> None:
             content TEXT NOT NULL, links TEXT NOT NULL DEFAULT '[]',
             sources TEXT NOT NULL DEFAULT '[]', mode TEXT NOT NULL DEFAULT 'chat',
             created_at INTEGER NOT NULL)""")
+        columns = {row["name"] for row in db.execute("PRAGMA table_info(cloudy_messages)")}
+        if "navigation" not in columns:
+            db.execute("ALTER TABLE cloudy_messages ADD COLUMN navigation TEXT")
         db.execute("CREATE INDEX IF NOT EXISTS idx_cloudy_messages_user ON cloudy_messages(user_id,id)")
 
 
@@ -55,7 +60,8 @@ def history(user_id: str) -> dict:
     return {"messages": [
         {"id": row["id"], "role": row["role"], "text": row["content"],
          "links": json.loads(row["links"]), "sources": json.loads(row["sources"]),
-         "mode": row["mode"], "created_at": row["created_at"]}
+         "mode": row["mode"], "created_at": row["created_at"],
+         **({"navigation": row["navigation"]} if row["navigation"] else {})}
         for row in reversed(rows)
     ]}
 
@@ -110,7 +116,7 @@ async def answer(user_id: str, data: dict) -> dict:
         db.execute("BEGIN IMMEDIATE")
         duplicate = db.execute("SELECT * FROM cloudy_messages WHERE user_id=? AND request_id=? AND role='assistant'", (user_id, request_id)).fetchone()
         if duplicate:
-            return {"text": duplicate["content"], "links": json.loads(duplicate["links"]), "sources": json.loads(duplicate["sources"]), "mode": duplicate["mode"], "expression": "idle"}
+            return {"text": duplicate["content"], "links": json.loads(duplicate["links"]), "sources": json.loads(duplicate["sources"]), "mode": duplicate["mode"], "expression": "idle", **({"navigation": duplicate["navigation"]} if duplicate["navigation"] else {})}
         state = db.execute("SELECT * FROM cloudy_conversations WHERE user_id=?", (user_id,)).fetchone()
         if state and (state["busy_until"] > now or state["last_request"] > now - 2):
             raise ChatBusy()
@@ -153,11 +159,38 @@ async def answer(user_id: str, data: dict) -> dict:
         links = []
         mode = "chat"
         expression = "idle"
+        navigation = None
         smalltalk = _smalltalk(message, en, previous)
         fallback = _varied((["I'm not sure I have the right information for that. What are you trying to achieve? We can also ask support.", "I don't want to guess here. Can you tell me which part you mean, or would you like to open support?", "I haven't found a reliable answer to your question yet. A little more detail about your goal would help — or we can contact support."] if en else ["Ich bin nicht sicher, ob ich dafür die richtige Information habe. Was möchtest du erreichen? Wir können auch den Support fragen.", "Da möchte ich nicht raten. Welchen Teil meinst du genau, oder möchtest du den Support öffnen?", "Zu deiner Frage habe ich noch keine verlässliche Antwort gefunden. Ein bisschen mehr zu deinem Ziel würde helfen – oder wir wenden uns an den Support."]), previous)
         allowed_links = set(data.get("destinations", [])) & set(by_id)
         allowed_links.add("support")
-        if smalltalk:
+        requested = cloudy_navigation.requested_destinations(message, entries)
+        if requested:
+            # Navigation is resolved from an explicit request, never from
+            # generated model prose. The browser revalidates the real control
+            # and flies there before clicking a pure navigation link.
+            mode = "navigation"
+            expression = "curious"
+            if len(requested) > 1:
+                titles = [by_id[key]["title"][1 if en else 0] for key in requested]
+                text = (("Which page should I show you first: " if en else "Welche Seite soll ich dir zuerst zeigen: ") + ", ".join(titles) + "?")
+                links = [key for key in requested if key in allowed_links][:3]
+            else:
+                target = requested[0]
+                entry = by_id[target]
+                title = entry["title"][1 if en else 0]
+                sources = [target]
+                if target in allowed_links:
+                    navigation = target
+                    links = [target]
+                    text = _varied(([f"I'll show you the way to {title}. Follow me!", f"Let's head to {title} together. I'll fly to the navigation control.", f"I can guide you to {title}. Follow my little cloud trail!"] if en else [f"Ich zeige dir den Weg zu {title}. Komm mit!", f"Wir gehen zusammen zu {title}. Ich fliege zum passenden Navigationsknopf.", f"Ich begleite dich zu {title}. Folge meiner kleinen Wolkenspur!"]), previous)
+                elif "{guildId}" in entry["path"]:
+                    text = (f"Which server would you like to open {title} for? Choose a server you have access to first, then ask me again." if en else f"Für welchen Server möchtest du {title} öffnen? Wähle zuerst einen Server aus, auf den du Zugriff hast, und frag mich dann noch einmal.")
+                    links = [key for key in ("guilds", "dashboard") if key in allowed_links][:1]
+                else:
+                    text = (f"I can't see an available navigation control for {title} on this page. Which section do you want to visit?" if en else f"Für {title} sehe ich hier keinen verfügbaren Navigationsknopf. Welchen Bereich möchtest du aufrufen?")
+                    links = [key for key in ("dashboard", "home") if key in allowed_links][:1]
+        elif smalltalk:
             text, expression = smalltalk
         elif not ticket_ai.api_key_configured():
             mode = "guide"
@@ -208,13 +241,13 @@ Return JSON: {"supported":true,"smalltalk":false,"reply":"...","sources":["knowl
                 links = [topic["id"]]
             if not supported:
                 sources, links = [], ["support"]
-        response = {"text": text, "links": links, "sources": sources[:4], "mode": mode, "expression": expression}
+        response = {"text": text, "links": links, "sources": sources[:4], "mode": mode, "expression": expression, **({"navigation": navigation} if navigation else {})}
         with closing(account_preferences._connect()) as db, db:
             db.execute("BEGIN IMMEDIATE")
             current = db.execute("SELECT epoch FROM cloudy_conversations WHERE user_id=?", (user_id,)).fetchone()
             if current and current["epoch"] == epoch:
                 for role, content in (("user", message), ("assistant", text)):
-                    db.execute("INSERT INTO cloudy_messages(user_id,epoch,request_id,role,content,links,sources,mode,created_at) VALUES(?,?,?,?,?,?,?,?,?)", (user_id, epoch, request_id, role, content, json.dumps(links if role == "assistant" else []), json.dumps(sources if role == "assistant" else []), mode, int(now)))
+                    db.execute("INSERT INTO cloudy_messages(user_id,epoch,request_id,role,content,links,sources,mode,created_at,navigation) VALUES(?,?,?,?,?,?,?,?,?,?)", (user_id, epoch, request_id, role, content, json.dumps(links if role == "assistant" else []), json.dumps(sources if role == "assistant" else []), mode, int(now), navigation if role == "assistant" else None))
                 db.execute("DELETE FROM cloudy_messages WHERE user_id=? AND id NOT IN (SELECT id FROM cloudy_messages WHERE user_id=? ORDER BY id DESC LIMIT 60)", (user_id, user_id))
         return response
     finally:

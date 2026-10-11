@@ -21,3 +21,43 @@ export type CloudyHat = (typeof CLOUDY_HATS)[number]["id"];
 export function isCloudyHat(value: unknown): value is CloudyHat {
   return CLOUDY_HATS.some((item) => item.id === value);
 }
+
+/** Clothing occupies its own slot, so changing a hat never removes an outfit. */
+export const CLOUDY_OUTFITS = [
+  { id: "none", label: ["Ohne Kleidung", "No outfit"] },
+  { id: "scarf", label: ["Kuschelschal", "Cosy scarf"] },
+  { id: "sweater", label: ["Sternenpullover", "Star sweater"] },
+  { id: "hoodie", label: ["Wolken-Hoodie", "Cloud hoodie"] },
+  { id: "raincoat", label: ["Regenmantel", "Raincoat"] },
+  { id: "cape", label: ["Superheldenumhang", "Hero cape"] },
+  { id: "overalls", label: ["Latzhose", "Overalls"] },
+  { id: "sailor", label: ["Matrosenkragen", "Sailor collar"] },
+  { id: "vest", label: ["Abenteuerweste", "Adventure vest"] },
+  { id: "poncho", label: ["Gemusterter Poncho", "Patterned poncho"] },
+  { id: "astronaut", label: ["Raumanzug", "Space suit"] },
+  { id: "apron", label: ["Küchenschürze", "Kitchen apron"] },
+  { id: "rainbow", label: ["Regenbogenband", "Rainbow sash"] },
+] as const;
+export type CloudyOutfit = (typeof CLOUDY_OUTFITS)[number]["id"];
+export function isCloudyOutfit(value: unknown): value is CloudyOutfit {
+  return CLOUDY_OUTFITS.some((item) => item.id === value);
+}
+
+/** Old caches only contain hat/bow/glasses. Ignore malformed saved values. */
+export function normalizeCloudyAccessories(value: unknown): {
+  hat: CloudyHat;
+  outfit: CloudyOutfit;
+  bow: boolean;
+  glasses: boolean;
+} {
+  const look =
+    value && typeof value === "object"
+      ? (value as Record<string, unknown>)
+      : {};
+  return {
+    hat: isCloudyHat(look.hat) ? look.hat : "none",
+    outfit: isCloudyOutfit(look.outfit) ? look.outfit : "none",
+    bow: look.bow === true,
+    glasses: look.glasses === true,
+  };
+}

@@ -502,6 +502,7 @@ export default function DashboardLayout({
             className="relative grid h-10 w-10 shrink-0 place-items-center rounded-2xl border border-white/[.08] bg-white/[.045] text-slate-400 transition hover:bg-white/[.09] hover:text-white lg:hidden"
             aria-label={isAdminRoute ? "Admin-Navigation öffnen" : "Navigation öffnen"}
             aria-controls={isAdminRoute ? "cloudtix-admin-navigation" : "cloudtix-workspace-navigation"}
+            data-cloudy-nav-toggle
             aria-expanded={isAdminRoute ? undefined : isSidebarOpen}
             onClick={() => isAdminRoute ? window.dispatchEvent(new Event("cloudtix-admin-navigation-toggle")) : setIsSidebarOpen(true)}
           >

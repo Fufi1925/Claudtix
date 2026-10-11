@@ -1,0 +1,148 @@
+/* One category at a time keeps the wardrobe compact on narrow screens. */
+.cloudy-wardrobe.cloudy-wardrobe-v2 {
+  min-width: 0;
+  padding: 10px;
+  margin-top: 12px;
+}
+.cloudy-wardrobe-v2 .cloudy-wardrobe-intro {
+  margin: 0 0 8px;
+  line-height: 1.45;
+}
+.cloudy-wardrobe-v2 .cloudy-wardrobe-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+  padding: 3px;
+  border-radius: 12px;
+  background: #0c152466;
+}
+.cloudy-wardrobe-v2 .cloudy-wardrobe-tabs button {
+  min-width: 0;
+  min-height: 44px;
+  padding: 5px;
+  border-color: transparent;
+  background: transparent;
+  font-size: 11px;
+}
+.cloudy-wardrobe-v2 .cloudy-wardrobe-tabs [aria-selected="true"] {
+  color: #f4f9ff;
+  border-color: #a9cfff35;
+  background: #263c58;
+}
+.cloudy-wardrobe-v2 .cloudy-wardrobe-panel {
+  max-height: 218px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #6d8bb166 transparent;
+  margin-top: 8px;
+  padding: 2px;
+}
+.cloudy-wardrobe-v2 .cloudy-outfit-grid,
+.cloudy-wardrobe-v2 .cloudy-wardrobe-extras {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+.cloudy-wardrobe-v2 .cloudy-wardrobe-extras {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.cloudy-wardrobe-v2 :is(.cloudy-outfit-grid, .cloudy-wardrobe-extras) button {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 3px;
+  min-width: 0;
+  min-height: 78px;
+  padding: 5px 3px;
+  border-radius: 11px;
+  border-color: #a9cfff26;
+  background: #8fbeff08;
+  color: #c4d4e9;
+  text-align: center;
+  font-size: 10px;
+  line-height: 1.25;
+}
+.cloudy-wardrobe-v2
+  :is(.cloudy-outfit-grid, .cloudy-wardrobe-extras)
+  [aria-pressed="true"] {
+  color: #f0f7ff;
+  border-color: #a9cfffaa;
+  background: #a9cfff1c;
+}
+.cloudy-wardrobe-v2
+  :is(.cloudy-outfit-grid, .cloudy-wardrobe-extras)
+  button:hover {
+  background: #a9cfff18;
+}
+.cloudy-wardrobe-v2 .cloudy-look-preview {
+  display: block;
+  width: 72px;
+  height: 42px;
+  max-width: 100%;
+  pointer-events: none;
+}
+.cloudy-wardrobe-v2 .cloudy-outfit-grid button span {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.cloudy-wardrobe-v2 .cloudy-choice-check {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  color: #b9dcff;
+}
+.cloudy-wardrobe-v2 .cloudy-wardrobe-footer {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+}
+.cloudy-wardrobe-v2 .cloudy-wardrobe-look {
+  flex: 1;
+  margin: 0;
+  min-width: 0;
+  font-size: 10px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.cloudy-wardrobe-v2 button.cloudy-wardrobe-reset {
+  flex: 0 0 auto;
+  min-height: 44px;
+  padding: 5px 7px;
+  font-size: 10px;
+  border-color: transparent;
+  background: transparent;
+}
+.cloudy-wardrobe-v2 p.cloudy-wardrobe-note {
+  margin: 4px 0 0;
+  font-size: 10px;
+  line-height: 1.4;
+  color: #96acc7;
+}
+.cloudy-wardrobe-v2 :is(button, [role="tabpanel"]):focus-visible {
+  outline: 2px solid #aed2ff;
+  outline-offset: 1px;
+}
+@media (max-width: 639px), (pointer: coarse) {
+  .cloudy-wardrobe-v2 .cloudy-wardrobe-panel {
+    max-height: min(160px, 22dvh);
+  }
+  .cloudy-wardrobe-v2 .cloudy-outfit-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .cloudy-wardrobe-v2 .cloudy-outfit-grid button {
+    min-height: 70px;
+    font-size: 11px;
+  }
+  .cloudy-wardrobe-v2 .cloudy-look-preview {
+    width: 80px;
+    height: 38px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cloudy-wardrobe-v2 * {
+    scroll-behavior: auto;
+  }
+}

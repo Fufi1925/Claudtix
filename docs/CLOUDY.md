@@ -13,12 +13,13 @@ von 72 × 54 Pixeln; am PC bleibt sie 96 × 72 Pixel groß.
   Platz oberhalb einer sichtbaren Karte oder in der freien Luft daneben. Im
   normalen Betrieb bleibt sie etwa drei Sekunden an einem Platz (2,7–3,3
   Sekunden ab Ankunft), bevor der nächste Flug beginnt.
-- Ein Klick öffnet Cloudys neues Begleitermenü. Weitere Klicks zeigen Herzen, ein fröhliches
+- Ein Klick öffnet Cloudys kompaktes Begleitermenü. Weitere Klicks zeigen Herzen, ein fröhliches
   Gesicht und eine kurze Schüttelbewegung. Herzen und kleine Glitzerpunkte
   erscheinen gestaffelt, steigen auf und blenden vollständig aus. Die
   Effektgruppe wird nach 2,2 Sekunden entfernt; erneutes Klicken ersetzt die
   laufende Gruppe und startet die Freude neu. Die Texte folgen der gewählten
-  Website-Sprache (Deutsch oder Englisch).
+  Website-Sprache (Deutsch oder Englisch). Während eines Gewitters erscheinen
+  keine Herzen; eine bereits laufende Herzanimation wird beim Übergang beendet.
 - Auf Touch-Geräten funktioniert Streicheln durch einmaliges Tippen; zweimaliges
   Tippen innerhalb von 330 Millisekunden startet einen Trick. In der Sprechblase
   gibt es außerdem einen Rückwärtssalto-Knopf. Scrollgesten auf der Figur werden
@@ -50,9 +51,17 @@ von 72 × 54 Pixeln; am PC bleibt sie 96 × 72 Pixel groß.
   Ein lokaler Cache überbrückt Verbindungsfehler; ausstehende Bestätigungen der
   Einführung werden beim nächsten Laden, Wiederverbinden oder Sichtbarwerden
   des Tabs erneut übertragen.
-- Das Begleitermenü bietet vier klar getrennte Einstiege: **Lass uns reden**,
-  **Accessoires**, **Hilfe zu dieser Seite** und **Einstellungen**. Unterseiten
-  besitzen einen Zurück-Knopf. Das Menü bleibt bis zum Schließen, Escape oder
+- Das Begleitermenü bietet vier klare Einstiege: **Reden**, **Kleidung**,
+  **Seitenhilfe** und **Einstellungen**. Kleidung und Einstellungen öffnen
+  eigene Unterseiten mit einem Zurück-Knopf. Ein dauerhaft erreichbarer Kopf
+  mit Zurück und Schließen sowie ein getrennt scrollbarer Inhalt halten die
+  Bedienung übersichtlich. Auf Handys ist das Menü höchstens 320 Pixel breit
+  und normalerweise höchstens 48 Prozent des sichtbaren Bildschirms beziehungsweise
+  380 Pixel hoch. Bei sehr wenig sichtbarer Höhe erhält es bis zu 160 Pixel,
+  damit Kopf, Salto und ein bedienbarer Inhaltsbereich Platz finden; es bleibt
+  innerhalb der Bildschirmhöhe mit 24 Pixel Rand. Kurze Bildschirme nutzen
+  engere Abstände und kürzere Startaktionen.
+  Die Hauptaktionen bleiben mindestens 44 Pixel hoch. Das Menü bleibt bis zum Schließen, Escape oder
   einer gewählten Aktion offen; die Figur wartet währenddessen. Die
   Einstellungen enthalten Konto-Link, Einführung und **Cloudy deaktivieren**.
   Tipps und Speicherreaktionen erscheinen als kleinere Sprechblasen, ohne das
@@ -60,13 +69,26 @@ von 72 × 54 Pixeln; am PC bleibt sie 96 × 72 Pixel groß.
   und kann einen vorhandenen Bereich vier Sekunden hervorheben. Erkannte Tabs
   Ticket-KI, Bot-Einstellungen und Tester erhalten eigene Erklärungen. Auch
   allgemeine Seitenhilfe verändert keine Einstellungen.
-- Kappe, Partyhut und Zylinder erhalten zwölf neue Kopfbedeckungen:
+- Es gibt 15 persönliche Kopfbedeckungen. Zu Kappe, Partyhut und Zylinder gehören
   Bommelmütze, Baskenmütze, Sternenkrone, Blumenkranz, Zauberhut, Piratenhut,
   Kopfhörer, Heiligenschein, Hasenohren, Katzenohren, Kochmütze und Abenteuerhut.
-  Der Kleiderschrank zeigt dieselben SVG-Accessoires als anklickbare Vorschau,
-  markiert die Auswahl und bietet Zurücksetzen. Die Vorschauen enthalten nur
-  Accessoires und erzeugen keine weitere Wolkenfigur. Schleife und Sonnenbrille
-  sind weiterhin kombinierbar.
+  Alle Hüte verwenden denselben Kopfanker und liegen innerhalb der SVG-Zeichenfläche.
+  Die rechte Kopfhörermuschel bleibt neben dem Auge; die Schleife sitzt seitlich
+  am Körper und verdeckt den Mund nicht.
+  Ein unabhängiger Kleidungsslot bietet zwölf Outfits: Kuschelschal,
+  Sternenpullover, Wolken-Hoodie, Regenmantel, Superheldenumhang, Latzhose,
+  Matrosenkragen, Abenteuerweste, gemusterter Poncho, Raumanzug, Küchenschürze
+  und Regenbogenband. Die Vorderteile liegen unter dem Gesicht, Umhang,
+  Hoodie-Rückseite und Raumanzug-Rucksack hinter dem Wolkenkörper. Augen und
+  Gesichtsausdrücke bleiben sichtbar; Schalfransen bleiben in der Zeichenfläche.
+  Hüte, Kleidung, Schleife und Sonnenbrille können miteinander kombiniert werden.
+  Der Kleiderschrank trennt **Hüte**, **Kleidung** und **Extras** in drei Tabs.
+  Pfeiltasten, Pos1 und Ende wechseln den Tab. Dieselben Accessoirezeichnungen
+  erscheinen als statische Vorschauen mit einer blassen Sitzhilfe; sie mounten
+  keine zweite animierte Cloudy-Figur. Die Auswahl ist markiert, der aktuelle
+  Look wird benannt und Zurücksetzen entfernt alle persönlichen Accessoires.
+  Die Galerie scrollt separat; mobil ist sie höchstens 160 Pixel beziehungsweise
+  22 Prozent der Bildschirmhöhe hoch und zeigt zwei Spalten. Lange Namen umbrechen.
   Angemeldete Konten speichern ihre Auswahl auf dem Server, Besucher lokal.
   Zwischen 20 und 7 Uhr lokaler Gerätezeit trägt Cloudy eine Schlafmütze,
   wenn kein persönlicher Hut gewählt ist. Die gespeicherte Auswahl bleibt erhalten.
@@ -110,16 +132,23 @@ von 72 × 54 Pixeln; am PC bleibt sie 96 × 72 Pixel groß.
   Texteingabe aktiv ist. Mit Tastaturfokus auf Cloudy funktionieren zusätzlich
   **T** oder **Umschalt + Enter** für einen Trick. Bei ausreichend freiem Platz
   fliegt sie einen ungefähr zwei Sekunden langen Kreis oder macht einen
-  1,4 Sekunden langen Rückwärtssalto; bei wenig Platz winkt sie. Gelegentlich
+  1,55 Sekunden langen Rückwärtssalto; bei wenig Platz winkt sie. Gelegentlich
   versucht sie selbst einen Trick, mit zufälligen Abständen von 8,5–15 Sekunden
   und zusätzlicher Rücksicht auf laufende Aktionen. Die Figur bleibt dieselbe.
 - Doppelklick und Doppeltippen fordern jetzt ausdrücklich einen Rückwärtssalto
   an. Im Begleitermenü ist der Salto-Knopf auch am PC sichtbar. **K**, **T**
   bei Figurenfokus und **Umschalt + Enter** bleiben erhalten. Laufende Kreise
   oder Saltos werden nicht durch weitere Trickanforderungen neu gestartet.
+  Der neue Salto kombiniert ein kurzes Ausholen, einen angehobenen Flugbogen,
+  eine vollständige Rückwärtsdrehung und eine weiche Landung mit angepasstem
+  Schatten. Alle Teile verwenden dieselbe Dauer von 1550 Millisekunden und
+  bleiben an derselben Wolkenfigur befestigt. Bei reduzierter Bewegung dient
+  eine sanfte Rückmeldung als Ersatz für die vollständige Drehung.
 - Sieben Klicks oder gültige Touch-Tipps auf die Figur innerhalb von vier
-  Sekunden verwandeln sie in eine dunkle Gewitterwolke mit kleinem Blitz und
-  Regentropfen. Nach 20 Sekunden kehrt sie automatisch zum normalen Aussehen
+  Sekunden verwandeln sie in eine dunkle Gewitterwolke mit eigenem Ausdruck,
+  wandernden Regenstrichen und zeitlich versetzten Blitzimpulsen. Die Wolke
+  bewegt sich dabei leicht; es gibt keine Herz- oder Freudeanimationen.
+  Nach 20 Sekunden kehrt sie automatisch zum normalen Aussehen
   zurück. Weitere Klicks verlängern das laufende Gewitter nicht. Maus-Doppelklicks
   zählen ihre beiden Einzelklicks; nach Touch-Tipps erzeugte Mausklicks werden
   weiterhin ausgefiltert. Accessoires, Augen, Menü und Eingaben bleiben nutzbar.
@@ -271,7 +300,10 @@ Ticket-Einrichtung und Anti-Nuke. Cloudy zeigt während einer Antwort einen
 neugierigen Ausdruck, winkt bei Begrüßungen und freut sich bei einem Dank.
 Bei geöffnetem Chat pausieren normale Wanderungen und Tricks. Die Figur sucht
 einen freien Platz über dem Chat; ihre vorhandenen Ruheprüfungen bleiben aktiv.
-Der Chat berücksichtigt VisualViewport und die Bildschirmtastatur und kann
+Auf Handys bleibt der Chat höchstens 320 Pixel breit und höchstens 55 Prozent
+des sichtbaren Bildschirms beziehungsweise 350 Pixel hoch. Kopf und Eingabe
+bleiben erreichbar; der Verlauf scrollt im Dialog. Der Chat berücksichtigt
+VisualViewport und die Bildschirmtastatur und kann
 bei sehr geringer Höhe insgesamt gescrollt werden. Escape oder Schließen beendet
 den Dialog und laufende Sprachausgaben.
 
@@ -302,6 +334,56 @@ bleiben feste Begrüßungen, Dank und Wolkenwitze sowie dokumentierte Seitenhilf
 verfügbar; Dokumentationsantworten werden im Chat entsprechend gekennzeichnet.
 Anbieterfehler erhalten eine verständliche Wiederholungsmöglichkeit.
 
+### Gemeinsam zu einer Seite fliegen
+
+Eine ausdrückliche Chatbitte wie **„offe das Dachbord“**, **„öffne das
+Ticket-System“** oder **„open the dashboard“** kann eine geführte Navigation
+starten. Häufige Schreibweisen werden erkannt. Bloße Fragen nach einem Bereich,
+Verneinungen, Beispiele und Aufforderungen zum Ändern einer Einstellung lösen
+keine automatische Reise aus. Bei mehreren genannten Zielen fragt Cloudy nach.
+Ein serverbezogenes Ziel braucht den aktuell gewählten und zugänglichen Server;
+fehlt er, bietet Cloudy die Serverauswahl an.
+
+Cloudy schließt den Chat und fliegt zum tatsächlich vorhandenen Navigationsknopf.
+Auf dem Handy fliegt sie zuerst zum Menüknopf, öffnet die Seitenleiste und
+danach bei Bedarf die passende Modulgruppe. Auch eine eingeklappte
+Desktop-Navigation wird schrittweise aufgeklappt. Die jeweiligen Knöpfe werden
+kurz hervorgehoben und erhalten einen sichtbaren Klickimpuls. Erst nach der
+Ankunft klickt Cloudy den erneut geprüften Seitenlink. Sie verwendet dafür den
+bestehenden Link und dessen Verhalten, keinen unmittelbaren Router-Aufruf.
+Am Ziel freut sie sich und sagt kurz **„Hier ist …“**. Während eines Gewitters
+bleibt diese Ankunftsrückmeldung ohne Herzen.
+
+Nur bekannte Navigations-Aufklapper, reine interne Seitenlinks und die
+bereits freigegebenen Admin-Tab-Knöpfe für Bot-Einstellungen und Tester dürfen
+betätigt werden. Eingeklappte öffentliche Menügruppen liefern ihre tatsächlich
+vorhandenen Ziele; Admin-Gruppen liefern nur ihre nach Zugriffsprüfung und Suche
+verfügbaren Tabs. Eine gespeicherte Desktop-Einklappung blockiert die Handy-Navigation
+nicht. Cloudys vorübergehendes Ausklappen löscht keine Suchbegriffe und verändert
+keine gespeicherte Sidebar-Einklappung. Der Fokus folgt den angeflogenen Knöpfen;
+beim Start der Begleitung holt der schließende Chat ihn nicht zur Figur zurück.
+Vorhandene Zugriffsprüfungen bleiben wirksam. Speichern,
+Einstellungsänderungen, externe Links, Zahlungen und Downloads gehören nicht
+zur geführten Navigation. Wird kein erreichbarer Knopf gefunden, erklärt Cloudy
+das kurz und lässt die Navigation beim Nutzer.
+
+**Escape**, der Abbrechen-Knopf, ein Klick beziehungsweise Touch außerhalb
+Cloudys oder eine eigene Tastatureingabe außerhalb Cloudys beenden die Reise.
+Ein versteckter Tab, ein überlagernder Dialog, Deaktivieren oder spätestens
+45 Sekunden Laufzeit brechen sie ebenfalls ab. Flug, Hervorhebungen,
+Klickimpulse, Listener und Timer werden aufgeräumt; der Nutzer behält die
+Bedienung. Eine von Cloudy vorübergehend geöffnete Navigation wird bei einem
+Abbruch wieder geschlossen, soweit das vorhandene Bedienelement erreichbar ist.
+Wenn der Nutzer selbst in dieser Navigation eingreift, bleibt sie offen, damit
+seine Eingabe den gewählten Knopf erreichen kann.
+
+Der Bot liefert ausschließlich die ID eines vorhandenen Navigationsziels.
+Das Frontend startet eine Reise nur für eine neue, ausdrücklich angeforderte
+Chatantwort oder beim bewussten Anklicken eines Chat-Zielknopfs. Das Laden
+gespeicherter Antworten und das erneute Öffnen des Chats führen keine alten
+Navigationsanweisungen aus. Modelltext und Modell-URLs werden nicht in
+Bedienaktionen umgewandelt.
+
 Begrüßungen, Dank, Wolkenwitze und Identitätsfragen haben mehrere Varianten,
 die die letzten eigenen Antworten berücksichtigen. Neue ausdrücklich genannte
 Themen erhalten bei der Quellensuche Vorrang; kurze Folgefragen dürfen vorherige
@@ -331,7 +413,11 @@ die Cloudy-Einstellungen zusammen mit der bestehenden Kontopräferenzzeile.
 
 Der Client darf `enabled` und `complete_intro` als Wahrheitswerte senden.
 Accessoires haben feste erlaubte Werte; Schritt-ID und Dashboard-Seite werden
-validiert. Änderungen werden lokal vorgemerkt und nacheinander synchronisiert,
+validiert. Der zusätzliche Kleidungsslot wird in derselben Accessoire-JSON
+gespeichert. Frühere Speicherformen mit nur Hut, Schleife und Brille bleiben
+gültig; speichert ein älterer Client diese drei Felder, bleibt eine bereits
+gespeicherte Kleidung erhalten. Ungültige Altwerte werden auf die Standardauswahl
+begrenzt. Änderungen werden lokal vorgemerkt und nacheinander synchronisiert,
 damit Fortschritt, Gestaltung und Sichtbarkeit sich nicht gegenseitig überschreiben.
 Deaktivieren entfernt die Szene sofort; ausstehende Kontosynchronisierung bleibt
 bei Verbindungsfehlern vorgemerkt. Der Kontoschalter kann Cloudy wieder aktivieren.
@@ -347,6 +433,8 @@ Actor-Header. Für Admin-Seiten entspricht die Zugriffsprüfung dem Dashboard-Te
 begrenzt parallele Anfragen, den Abstand auf zwei Sekunden und das Tageskontingent
 auf 120 Anfragen. Anbieteranfragen erhalten insgesamt höchstens 45 Sekunden Zeit.
 Wiederholungen mit gleicher Anfrage-ID erzeugen keine doppelten gespeicherten Antworten.
+Die optionale Navigations-ID wird in einer additiv ergänzten `navigation`-Spalte
+mitgespeichert und beim erneuten Lesen ausschließlich als Nachricht dargestellt.
 Löschen erneuert die Gesprächskennung, damit eine bereits laufende Antwort den
 Verlauf nicht wiederherstellt. Beide Tabellen gehören zum Kontoexport und zur
 Kontolöschung; Chatverläufe werden im Browser nicht dauerhaft gespeichert.
@@ -362,6 +450,14 @@ bleibt verfügbar; Cloudy wiederholt keinen Speichervorgang automatisch.
 
 ## Durchgeführte Prüfungen
 
-Produktionsbuild des Dashboards einschließlich TypeScript-Prüfung, Python-Syntaxprüfung
-der geänderten Backend-Dateien und `git diff --check`. Die Darstellung und Interaktionen
-im Browser, echte Geräte, Vorlesen, Live-KI und Railway-Deploy wurden nicht geprüft.
+Produktionsbuild des Dashboards einschließlich TypeScript- und ESLint-Prüfung
+erfolgreich; bestehende Warnungen zu Bildern und Hooks bleiben außerhalb der
+Cloudy-Komponenten. Python-Syntaxprüfung für `account_preferences.py`,
+`cloudy_chat.py` und `cloudy_navigation.py` erfolgreich. Die 16 Hut-IDs und 13
+Kleidungs-IDs einschließlich der jeweiligen Ohne-Option stimmen zwischen
+Frontend und Backend überein. Alle 59 Wissenseinträge besitzen eindeutige IDs
+und vorhandene Quelldateien. `git diff --check` erfolgreich. Das aktualisierte
+Changelog-Archiv enthält 717 Einträge; alle 716 bisherigen Einträge einschließlich
+der vollständigen Texte sind erhalten. Keine Tests ausgeführt. Die Darstellung
+und Interaktionen im Browser, echte Geräte, Vorlesen, Live-KI und Railway-Deploy
+wurden nicht geprüft.

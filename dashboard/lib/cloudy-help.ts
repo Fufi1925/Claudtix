@@ -14,6 +14,34 @@ export type CloudyHelp = {
 };
 export type CloudyDestination = { id: string; title: string[]; href: string };
 export const CLOUDY_KNOWLEDGE: CloudyHelp[] = catalog;
+/** These buttons only select an existing, permission-filtered admin tab. */
+export const CLOUDY_ADMIN_NAVIGATION_TABS = [
+  {
+    id: "admin-botsettings",
+    tab: "botsettings",
+    href: "/dashboard/admin#botsettings",
+  },
+  { id: "admin-tester", tab: "tester", href: "/dashboard/admin#tester" },
+] as const;
+
+export function cloudyNavigationMetadata(
+  element: HTMLElement,
+  attribute: "data-cloudy-nav-destinations" | "data-cloudy-nav-tabs",
+): string[] {
+  try {
+    const value: unknown = JSON.parse(element.getAttribute(attribute) || "[]");
+    return Array.isArray(value)
+      ? value
+          .filter(
+            (item): item is string =>
+              typeof item === "string" && item.length <= 200,
+          )
+          .slice(0, 100)
+      : [];
+  } catch {
+    return [];
+  }
+}
 export function cloudyPageContext(path: string) {
   if (typeof window === "undefined") return path;
   const tab = window.location.hash;
@@ -75,10 +103,58 @@ export function helpForPage(path: string): CloudyHelp {
 export function cloudyDestinations(path: string): CloudyDestination[] {
   const guildId = path.match(/^\/dashboard\/guild\/(\d+)(?:\/|$)/)?.[1];
   const candidates = [canonical(path), "/", "/commands", "/ideas", "/premium"];
+  const allowedAdminTabs = new Set<string>();
   if (typeof document !== "undefined") {
+    const eligible = (element: HTMLElement) =>
+      !element.closest(
+        '[data-cloudy-layer], [aria-disabled="true"], [inert]',
+      ) &&
+      element.getAttribute("aria-disabled") !== "true" &&
+      !element.hasAttribute("disabled");
+    document
+      .querySelectorAll<HTMLButtonElement>(
+        "#cloudtix-admin-navigation button[data-admin-tab], #cloudtix-admin-navigation button[data-cloudy-nav-tabs]",
+      )
+      .forEach((button) => {
+        if (!eligible(button)) return;
+        const permitted = button.hasAttribute("data-admin-tab")
+          ? [button.getAttribute("data-admin-tab") || ""]
+          : cloudyNavigationMetadata(button, "data-cloudy-nav-tabs");
+        CLOUDY_ADMIN_NAVIGATION_TABS.forEach((target) => {
+          if (permitted.includes(target.tab)) {
+            allowedAdminTabs.add(target.tab);
+            candidates.push(target.href);
+          }
+        });
+      });
+    document
+      .querySelectorAll<HTMLButtonElement>(
+        "#public-navigation-drawer button[data-cloudy-nav-destinations]",
+      )
+      .forEach((button) => {
+        if (!eligible(button)) return;
+        cloudyNavigationMetadata(
+          button,
+          "data-cloudy-nav-destinations",
+        ).forEach((href) => {
+          const linkedGuild = href.match(
+            /^\/dashboard\/guild\/(\d+)(?:\/|$)/,
+          )?.[1];
+          const tab = CLOUDY_ADMIN_NAVIGATION_TABS.find(
+            (target) => target.href === href,
+          );
+          if (
+            /^\/(?!\/)/.test(href) &&
+            !href.includes("?") &&
+            (!linkedGuild || linkedGuild === guildId) &&
+            (!tab || allowedAdminTabs.has(tab.tab))
+          )
+            candidates.push(href);
+        });
+      });
     document
       .querySelectorAll<HTMLAnchorElement>(
-        'main a[href], #cloudtix-workspace-navigation a[href], #cloudtix-admin-navigation a[href], [data-cloudy-tour="account"] a[href]',
+        'main a[href], [data-public-nav] a[href], #public-navigation-drawer a[href], #cloudtix-workspace-navigation a[href], #cloudtix-admin-navigation a[href], [data-cloudy-tour="account"] a[href]',
       )
       .forEach((link) => {
         if (
@@ -89,18 +165,36 @@ export function cloudyDestinations(path: string): CloudyDestination[] {
         )
           return;
         const href = link.getAttribute("href") || "";
-        if (!href.startsWith("/") || href.startsWith("//")) return;
+        if (
+          !href.startsWith("/") ||
+          href.startsWith("//") ||
+          href.includes("?") ||
+          link.hasAttribute("download")
+        )
+          return;
         const linkedGuild = href.match(
           /^\/dashboard\/guild\/(\d+)(?:\/|$)/,
         )?.[1];
         if (linkedGuild && linkedGuild !== guildId) return;
-        candidates.push(canonical(href));
+        const tab = CLOUDY_ADMIN_NAVIGATION_TABS.find(
+          (target) => target.href === href,
+        );
+        if (!tab || allowedAdminTabs.has(tab.tab))
+          candidates.push(href.includes("#") ? href : canonical(href));
       });
   }
   const result: CloudyDestination[] = [];
   const currentContext = cloudyPageContext(path);
   const currentHelp = helpForPage(currentContext);
-  if (currentContext.includes("#") && currentHelp.path.includes("#")) {
+  const currentAdminTab = CLOUDY_ADMIN_NAVIGATION_TABS.find(
+    (target) => target.href === currentContext,
+  );
+  if (
+    currentContext.includes("#") &&
+    currentHelp.path.includes("#") &&
+    candidates.includes(currentContext) &&
+    (!currentAdminTab || allowedAdminTabs.has(currentAdminTab.tab))
+  ) {
     result.push({
       id: currentHelp.id,
       title: currentHelp.title,
@@ -110,11 +204,16 @@ export function cloudyDestinations(path: string): CloudyDestination[] {
   for (const href of candidates) {
     const area = helpForPage(href);
     if (!area.path || area.id === "other") continue;
-    const expected = canonical(area.path.replace("{guildId}", guildId || ""));
+    const expectedPath = area.path.replace("{guildId}", guildId || "");
+    const expected = expectedPath.includes("#")
+      ? expectedPath
+      : canonical(expectedPath);
     const aliases =
       (area.id === "account" && href === "/account") ||
       (area.id === "premium" && /\/premium$/.test(href)) ||
-      (area.id === "admin" && href.startsWith("/dashboard/admin"));
+      (area.id === "admin" &&
+        href.startsWith("/dashboard/admin") &&
+        !href.includes("#"));
     if (href !== expected && !aliases) continue;
     if (!result.some((item) => item.id === area.id))
       result.push({ id: area.id, title: area.title, href });

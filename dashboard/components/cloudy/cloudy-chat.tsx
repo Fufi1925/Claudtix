@@ -35,6 +35,7 @@ type Message = {
   links: string[];
   sources: string[];
   mode?: string;
+  navigation?: string;
 };
 type Reply = Omit<Message, "id" | "role"> & { expression?: CloudyAction };
 type Failed = { message: string; request_id: string };
@@ -43,13 +44,15 @@ export function CloudyChat({
   onThinking,
   onExpression,
   onRect,
+  onNavigate,
 }: {
   onClose: () => void;
   onThinking: (thinking: boolean) => void;
   onExpression: (action: CloudyAction) => void;
   onRect: (rect: DOMRect) => void;
+  onNavigate: (destination: string) => void;
 }) {
-  const { userId } = useCloudy();
+  const { userId, compact } = useCloudy();
   const pathname = usePathname();
   const { language } = useLanguage();
   const en = language === "en",
@@ -123,7 +126,11 @@ export function CloudyChat({
       pending.current?.abort();
       clearTimeout(timer);
       if (typeof speechSynthesis !== "undefined") speechSynthesis.cancel();
-      if (previous?.isConnected) previous.focus({ preventScroll: true });
+      if (
+        previous?.isConnected &&
+        !document.body.hasAttribute("data-cloudy-guiding")
+      )
+        previous.focus({ preventScroll: true });
     };
   }, []);
   const loadHistory = useCallback(
@@ -171,11 +178,17 @@ export function CloudyChat({
     let frame = 0;
     const place = () => {
       const view = cloudyViewport();
-      const width = Math.min(370, Math.max(1, view.width - 24));
+      const width = Math.min(compact ? 320 : 370, Math.max(1, view.width - 24));
       const reserve = view.height < 300 ? 12 : 82;
       element.style.width = `${width}px`;
       element.style.left = `${view.right - width - 12}px`;
-      const height = Math.max(50, Math.min(470, view.height - reserve - 12));
+      const height = Math.max(
+        50,
+        Math.min(
+          compact ? Math.min(350, view.height * 0.55) : 470,
+          view.height - reserve - 12,
+        ),
+      );
       element.style.top = `${Math.max(view.top + reserve, view.bottom - height - 12)}px`;
       element.style.height = `${height}px`;
       element.dataset.small = String(view.height < 400);
@@ -199,7 +212,7 @@ export function CloudyChat({
       window.visualViewport?.removeEventListener("resize", place);
       window.visualViewport?.removeEventListener("scroll", place);
     };
-  }, [onRect]);
+  }, [onRect, compact]);
   useEffect(() => {
     feed.current?.scrollTo({
       top: feed.current.scrollHeight,
@@ -279,7 +292,16 @@ export function CloudyChat({
         ].slice(-60),
       );
       onExpression(reply.expression || "idle");
-      readAloud(reply.text);
+      if (
+        reply.navigation &&
+        cloudyDestinations(pathname).some(
+          (item) => item.id === reply.navigation && item.id !== "support",
+        )
+      ) {
+        field.current?.blur();
+        stopVoice();
+        onNavigate(reply.navigation);
+      } else readAloud(reply.text);
     } catch (reason) {
       if (!mounted.current || generation.current !== token) return;
       const code = reason instanceof Error ? reason.message : "unavailable";
@@ -470,7 +492,14 @@ export function CloudyChat({
                   <Link
                     key={id}
                     href={destination.href}
-                    onClick={onClose}
+                    onClick={(event) => {
+                      if (id !== "support") {
+                        event.preventDefault();
+                        field.current?.blur();
+                        stopVoice();
+                        onNavigate(id);
+                      } else onClose();
+                    }}
                     {...(id === "support"
                       ? { target: "_blank", rel: "noopener noreferrer" }
                       : {})}

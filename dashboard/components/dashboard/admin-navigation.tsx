@@ -106,7 +106,8 @@ export function AdminNavigation({
     const previous = document.activeElement as HTMLElement | null;
     const overflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
-    search.current?.focus();
+    if (!document.body.hasAttribute("data-cloudy-guiding"))
+      search.current?.focus();
     const keys = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
         setMobileOpen(false);
@@ -287,6 +288,7 @@ export function AdminNavigation({
           <Command size={15} />
         </Link>
         <button
+          data-cloudy-nav-close
           className="cloudtix-admin-nav-close"
           type="button"
           aria-label="Admin-Navigation schließen"
@@ -350,6 +352,10 @@ export function AdminNavigation({
                     type="button"
                     aria-expanded={Boolean(open)}
                     aria-controls={groupId}
+                    data-cloudy-nav-group
+                    data-cloudy-nav-tabs={JSON.stringify(
+                      group.tabs.map((tab) => tab.id),
+                    )}
                     onClick={() =>
                       setExpanded((current) => ({
                         ...current,

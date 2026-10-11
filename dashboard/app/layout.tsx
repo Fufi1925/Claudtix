@@ -20,6 +20,10 @@ import type { Language } from "@/lib/i18n/translations";
 import { brandAsset, normalisiereMarke } from "@/lib/brand";
 import "./globals.css";
 import "@/components/cloudy/cloudy.css";
+import "@/components/cloudy/cloudy-menu.css";
+import "@/components/cloudy/cloudy-wardrobe.css";
+import "@/components/cloudy/cloudy-motion.css";
+import "@/components/cloudy/cloudy-guide.css";
 
 import { Toaster } from "@/components/ui/sonner";
 import { AuthProvider } from "@/components/auth-provider";

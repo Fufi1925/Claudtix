@@ -12,6 +12,19 @@ from typing import Any
 DB_PATH = "db/account_preferences.db"
 CLOUDY_INTRO_VERSION = 1
 CLOUDY_HATS = {"none", "cap", "party", "top", "beanie", "beret", "crown", "flower", "wizard", "pirate", "headphones", "halo", "bunny", "cat", "chef", "explorer"}
+CLOUDY_OUTFITS = {"none", "scarf", "sweater", "hoodie", "raincoat", "cape", "overalls", "sailor", "vest", "poncho", "astronaut", "apron", "rainbow"}
+
+
+def _cloudy_accessories(value: Any) -> dict[str, Any]:
+    """Keep legacy looks intact and never expose malformed accessory values."""
+    look = value if isinstance(value, dict) else {}
+    hat, outfit = look.get("hat"), look.get("outfit")
+    return {
+        "hat": hat if isinstance(hat, str) and hat in CLOUDY_HATS else "none",
+        "outfit": outfit if isinstance(outfit, str) and outfit in CLOUDY_OUTFITS else "none",
+        "bow": look.get("bow") is True,
+        "glasses": look.get("glasses") is True,
+    }
 
 DEFAULTS: dict[str, str] = {
     "language": "de",
@@ -63,10 +76,10 @@ def get_companion(user_id: str) -> dict[str, Any]:
     ensure()
     with _connect() as conn:
         row = conn.execute("SELECT cloudy_enabled,cloudy_intro_version,cloudy_accessories,cloudy_intro_step,cloudy_intro_page FROM account_preferences WHERE user_id=?", (str(user_id),)).fetchone()
-    accessories = {"hat": "none", "bow": False, "glasses": False}
+    accessories = _cloudy_accessories(None)
     if row:
         try:
-            accessories.update(json.loads(row["cloudy_accessories"]))
+            accessories = _cloudy_accessories(json.loads(row["cloudy_accessories"]))
         except (ValueError, TypeError):
             pass
     return {"enabled": bool(row["cloudy_enabled"]) if row else True,
@@ -86,10 +99,13 @@ def save_companion(user_id: str, values: dict[str, Any]) -> dict[str, Any]:
             raise ValueError(f"{key} muss ein Wahrheitswert sein.")
     accessories = values.get("accessories")
     if "accessories" in values:
-        if (not isinstance(accessories, dict) or set(accessories) != {"hat", "bow", "glasses"}
+        if (not isinstance(accessories, dict)
+                or not {"hat", "bow", "glasses"}.issubset(accessories)
+                or set(accessories) - {"hat", "bow", "glasses", "outfit"}
                 or not isinstance(accessories.get("hat"), str)
                 or accessories.get("hat") not in CLOUDY_HATS
-                or not isinstance(accessories.get("bow"), bool) or not isinstance(accessories.get("glasses"), bool)):
+                or not isinstance(accessories.get("bow"), bool) or not isinstance(accessories.get("glasses"), bool)
+                or ("outfit" in accessories and (not isinstance(accessories["outfit"], str) or accessories["outfit"] not in CLOUDY_OUTFITS))):
             raise ValueError("Ungültige Cloudy-Accessoires.")
     step = values.get("intro_step")
     if step is not None and (not isinstance(step, str) or not re.fullmatch(r"[a-z][a-z0-9-]{0,49}", step)):
@@ -103,7 +119,15 @@ def save_companion(user_id: str, values: dict[str, Any]) -> dict[str, Any]:
         if "enabled" in values:
             conn.execute("UPDATE account_preferences SET cloudy_enabled=?,updated_at=? WHERE user_id=?", (int(values["enabled"]), int(time.time()), str(user_id)))
         if "accessories" in values:
-            conn.execute("UPDATE account_preferences SET cloudy_accessories=?,updated_at=? WHERE user_id=?", (json.dumps(accessories), int(time.time()), str(user_id)))
+            # Older clients only send the original three fields. Preserve the
+            # independent outfit slot rather than silently undressing Cloudy.
+            row = conn.execute("SELECT cloudy_accessories FROM account_preferences WHERE user_id=?", (str(user_id),)).fetchone()
+            try:
+                previous = _cloudy_accessories(json.loads(row["cloudy_accessories"]))
+            except (ValueError, TypeError):
+                previous = _cloudy_accessories(None)
+            look = {**previous, **accessories}
+            conn.execute("UPDATE account_preferences SET cloudy_accessories=?,updated_at=? WHERE user_id=?", (json.dumps(look), int(time.time()), str(user_id)))
         for key in ("intro_step", "intro_page"):
             if key in values:
                 conn.execute(f"UPDATE account_preferences SET cloudy_{key}=?,updated_at=? WHERE user_id=?", (values[key], int(time.time()), str(user_id)))

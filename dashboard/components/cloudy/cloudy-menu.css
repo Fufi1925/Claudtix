@@ -1,0 +1,253 @@
+/* Loaded after cloudy.css so the compact menu can keep its own scroll area. */
+.cloudy-layer .cloudy-speech.is-menu {
+  width: 336px;
+  max-width: calc(var(--cloudy-viewport-width, 100vw) - 24px);
+  padding: 0;
+  overflow: visible;
+  border-radius: 20px;
+  border-color: #abc8ef35;
+  background: linear-gradient(155deg, #213049, #141f30 70%);
+}
+.cloudy-layer
+  .cloudy-speech.is-menu
+  > .cloudy-companion-menu[data-cloudy-ui="compact"] {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  max-height: min(520px, calc(var(--cloudy-viewport-height, 100dvh) - 64px));
+  padding: 0;
+  overflow: hidden;
+  border-radius: inherit;
+  line-height: 1.4;
+}
+.cloudy-companion-menu[data-cloudy-ui="compact"] .cloudy-menu-header {
+  flex-shrink: 0;
+  gap: 8px;
+  margin: 0;
+  padding: 10px 10px 8px;
+  border-bottom: 1px solid #adc9ef12;
+}
+.cloudy-companion-menu[data-cloudy-ui="compact"] .cloudy-menu-header h2 {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.25;
+  letter-spacing: -0.15px;
+}
+.cloudy-companion-menu[data-cloudy-ui="compact"] .cloudy-menu-subtitle {
+  display: block;
+  margin-top: 3px;
+  color: #adc0dc;
+  font-size: 10px;
+  line-height: 1.3;
+}
+.cloudy-companion-menu[data-cloudy-ui="compact"] .cloudy-menu-header button {
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  border-radius: 13px;
+}
+.cloudy-companion-menu[data-cloudy-ui="compact"] .cloudy-menu-mark {
+  width: 38px;
+  height: 38px;
+  border-radius: 13px;
+}
+.cloudy-companion-menu[data-cloudy-ui="compact"] .cloudy-menu-content {
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: 10px 12px 12px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-gutter: stable;
+  -webkit-overflow-scrolling: touch;
+}
+.cloudy-companion-menu[data-cloudy-ui="compact"] .cloudy-menu-message {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  margin: 0 0 10px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: #c3d2e8;
+  font-size: 12px;
+  line-height: 1.45;
+}
+.cloudy-companion-menu[data-cloudy-ui="compact"] .cloudy-action-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px;
+  margin: 0;
+}
+.cloudy-companion-menu[data-cloudy-ui="compact"] .cloudy-action-grid button {
+  gap: 8px;
+  min-width: 0;
+  min-height: 62px;
+  padding: 9px 8px;
+  border-radius: 13px;
+  background: #a9cfff08;
+  border-color: #adc9ef22;
+}
+.cloudy-companion-menu[data-cloudy-ui="compact"]
+  .cloudy-action-grid
+  button
+  > svg:first-child {
+  width: 19px;
+  height: 19px;
+  color: #b8d6ff;
+}
+.cloudy-companion-menu[data-cloudy-ui="compact"] .cloudy-action-grid strong {
+  font-size: 12px;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+.cloudy-companion-menu[data-cloudy-ui="compact"] .cloudy-action-grid small {
+  margin-top: 3px;
+  font-size: 9px;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+.cloudy-companion-menu[data-cloudy-ui="compact"] .cloudy-menu-footer {
+  flex-shrink: 0;
+  margin: 0;
+  padding: 8px 12px 10px;
+  border-top: 1px solid #adc9ef18;
+  background: #0d172633;
+}
+.cloudy-companion-menu[data-cloudy-ui="compact"] .cloudy-flip-button {
+  min-height: 44px;
+  padding: 8px 10px;
+  border: 1px solid #adc9ef18;
+  background: #a9cfff0b;
+  font-size: 12px;
+}
+.cloudy-companion-menu[data-cloudy-ui="compact"] .cloudy-flip-button kbd {
+  margin-left: auto;
+}
+.cloudy-companion-menu[data-cloudy-ui="compact"]
+  :is(
+    .cloudy-action-grid button,
+    .cloudy-flip-button,
+    .cloudy-menu-header button
+  ):hover {
+  background: #a9cfff18;
+  border-color: #adc9ef48;
+}
+.cloudy-companion-menu[data-cloudy-ui="compact"] :is(button, a):focus-visible {
+  outline: 2px solid #c5dfff;
+  outline-offset: 2px;
+}
+.cloudy-companion-menu[data-cloudy-ui="compact"] .cloudy-menu-settings {
+  gap: 8px;
+}
+.cloudy-companion-menu[data-cloudy-ui="compact"] .cloudy-menu-settings p {
+  margin: 0 0 3px;
+  font-size: 12px;
+  line-height: 1.5;
+}
+.cloudy-companion-menu[data-cloudy-ui="compact"]
+  .cloudy-menu-settings
+  :is(button, a) {
+  min-height: 44px;
+  padding: 10px;
+  font-size: 12px;
+  line-height: 1.4;
+}
+.cloudy-companion-menu[data-cloudy-ui="compact"]
+  .cloudy-menu-settings
+  :is(button, a)
+  > svg {
+  flex-shrink: 0;
+}
+.cloudy-companion-menu[data-cloudy-ui="compact"] .cloudy-wardrobe {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.cloudy-companion-menu[data-cloudy-ui="compact"] .cloudy-wardrobe legend {
+  /* The permanent menu header already names the wardrobe. */
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+.cloudy-companion-menu[data-cloudy-ui="compact"] .cloudy-wardrobe p {
+  margin: 0 0 8px;
+  font-size: 11px;
+  line-height: 1.45;
+}
+.cloudy-companion-menu[data-cloudy-ui="compact"] .cloudy-wardrobe-options {
+  gap: 6px;
+  margin: 8px 0;
+}
+.cloudy-companion-menu[data-cloudy-ui="compact"]
+  .cloudy-wardrobe-options
+  button {
+  flex: 1 1 auto;
+  min-height: 44px;
+  padding: 8px;
+  font-size: 11px;
+}
+.cloudy-layer.is-compact .cloudy-speech.is-menu {
+  width: 320px;
+  padding: 0;
+}
+.cloudy-layer.is-compact
+  .cloudy-speech.is-menu
+  > .cloudy-companion-menu[data-cloudy-ui="compact"] {
+  max-height: min(
+    380px,
+    max(160px, calc(var(--cloudy-viewport-height, 100dvh) * 0.48)),
+    calc(var(--cloudy-viewport-height, 100dvh) - 24px)
+  );
+}
+.cloudy-layer.is-compact
+  .cloudy-companion-menu[data-cloudy-ui="compact"]
+  .cloudy-menu-header
+  h2 {
+  font-size: 15px;
+}
+@media (max-width: 350px) {
+  .cloudy-companion-menu[data-cloudy-ui="compact"] .cloudy-action-grid button {
+    gap: 5px;
+    padding-inline: 6px;
+  }
+  .cloudy-companion-menu[data-cloudy-ui="compact"] .cloudy-action-grid small {
+    display: none;
+  }
+}
+.cloudy-layer.is-compact
+  .cloudy-companion-menu[data-cloudy-ui="compact"][data-short-viewport="true"]
+  :is(.cloudy-menu-header, .cloudy-menu-footer) {
+  padding-block: 4px;
+}
+.cloudy-layer.is-compact
+  .cloudy-companion-menu[data-cloudy-ui="compact"][data-short-viewport="true"]
+  .cloudy-menu-content {
+  padding-block: 4px;
+}
+.cloudy-layer.is-compact
+  .cloudy-companion-menu[data-cloudy-ui="compact"][data-short-viewport="true"]
+  .cloudy-action-grid
+  button {
+  min-height: 44px;
+  padding-block: 6px;
+}
+.cloudy-layer.is-compact
+  .cloudy-companion-menu[data-cloudy-ui="compact"][data-short-viewport="true"]
+  .cloudy-action-grid
+  small {
+  display: none;
+}
+.cloudy-layer.is-compact
+  .cloudy-companion-menu[data-cloudy-ui="compact"][data-short-viewport="true"]
+  .cloudy-menu-message {
+  -webkit-line-clamp: 1;
+  margin-bottom: 6px;
+}

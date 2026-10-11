@@ -1,6 +1,8 @@
 "use client";
 import type { CloudyAccessories } from "@/lib/cloudy";
 import { CloudyHatArt } from "./cloudy-hat";
+import { CloudyClothingArt } from "./cloudy-clothing";
+import { CloudyWeather } from "./cloudy-weather";
 
 export type CloudyAction =
   | "idle"
@@ -40,6 +42,7 @@ export function CloudyFace({
       data-action={action}
       data-storm={storm ? "true" : "false"}
     >
+      <CloudyClothingArt outfit={accessories?.outfit || "none"} layer="back" />
       <path
         className="cloudy-outline"
         d="M29 77C15 77 6 68 6 57c0-10 7-19 18-21 2-13 12-22 25-22 11 0 20 6 25 15 3-2 7-3 11-3 12 0 22 10 22 22v1c6 2 10 7 10 13 0 9-8 15-19 15H29Z"
@@ -62,6 +65,7 @@ export function CloudyFace({
         strokeWidth="3"
         strokeLinecap="round"
       />
+      <CloudyClothingArt outfit={accessories?.outfit || "none"} />
       <g className="cloudy-blink">
         <g className="cloudy-sleepy-eyes">
           <path
@@ -159,7 +163,10 @@ export function CloudyFace({
       <g className="cloudy-accessories">
         <CloudyHatArt hat={accessories?.hat || "none"} />
         {(!accessories || accessories.hat === "none") && evening && (
-          <g className="cloudy-nightcap">
+          <g
+            className="cloudy-nightcap"
+            transform="translate(50 23) scale(0.82) translate(-53 -26)"
+          >
             <path
               d="M32 25Q36 3 53 4q22-2 28 12L66 13l-1 13Z"
               fill="#a9cfff"
@@ -178,12 +185,12 @@ export function CloudyFace({
         {accessories?.bow && (
           <g>
             <path
-              d="M48 67 35 61v18l13-7 13 7V61Z"
+              d="m94 69-12-5v13l12-5 12 5V64Z"
               fill="#ff9cba"
               stroke="#d56b91"
               strokeWidth="1.2"
             />
-            <circle cx="48" cy="69" r="4" fill="#ffc8da" />
+            <circle cx="94" cy="70" r="3.5" fill="#ffc8da" />
           </g>
         )}
         {accessories?.glasses && (
@@ -197,17 +204,7 @@ export function CloudyFace({
           </g>
         )}
       </g>
-      {storm && (
-        <g className="cloudy-weather" pointerEvents="none">
-          <path d="m91 73-6 9h7l-4 8 14-13h-8l4-4Z" fill="#ffdc83" />
-          <path
-            d="m23 80-2 5m13-4-2 5"
-            stroke="#8ebded"
-            strokeWidth="2.5"
-            strokeLinecap="round"
-          />
-        </g>
-      )}
+      <CloudyWeather storm={storm} />
     </svg>
   );
 }
