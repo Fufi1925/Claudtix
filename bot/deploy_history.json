@@ -1,6 +1,12 @@
 {
  "commits": [
   {
+   "commit": "3b0911611803db74ebcf062412143dd38d76b37e",
+   "at": "1791759147",
+   "subject": "To-do-Kanalauswahl mit den tatsächlichen Discord-Kanaltypen korrigieren",
+   "body": "Die Kanalauswahl im To-do-Modul war leer, weil das Frontend nur den Typ text\nakzeptiert hat. Die vorhandene Guild-Kanal-API liefert Discords numerische\nKanaltypen als Strings, insbesondere 0 für Textkanäle und 5 für\nAnkündigungskanäle. Der Filter akzeptiert jetzt diese tatsächlichen API-Werte\nund weiterhin die benannten Formen text und news.\n\nUnter To-do > To-do-Kanal auswählen erscheinen damit Text- und\nAnkündigungskanäle des ausgewählten Servers. Die Auswahl bleibt an die\nKanal-ID gebunden und wird mit den vorhandenen To-do-Einstellungen gespeichert.\nSprachkanäle, Kategorien, Foren und andere ungeeignete Kanaltypen werden\nweiterhin ausgefiltert. Die bestehende Prüfung servereigener Kanäle und der\nBot-Rechte beim Speichern bleibt erhalten. Keine Änderung an der gemeinsamen\nKanal-API oder an anderen Modulen.\n\nVor dem Commit wurde das vollständige Tester-Archiv aktualisiert und jeder\nhistorische Eintrag einschließlich Beschreibungstext unverändert verglichen.\nTatsächlich durchgeführt: Dashboard-Produktionsbuild einschließlich TypeScript\nund ESLint erfolgreich; Git-Diff-Prüfung auf Whitespace-Fehler und historischer\nArchivvergleich erfolgreich. Keine Tests ausgeführt. Auswahl und Speichern\nauf der live Website beziehungsweise in Discord wurden nicht als geprüft\nbehauptet."
+  },
+  {
    "commit": "519e3c1880f56badbe9dd5ec5295d3c092af056d",
    "at": "1791758789",
    "subject": "Serverkarten begrenzen und Serverübersicht auf die Übersichtskarten kürzen",

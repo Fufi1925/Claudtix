@@ -79,7 +79,8 @@ export default function LoginSuccessPage() {
       destination = loginDestination(destination, "/dashboard", window.location.origin);
       const remaining = 0;
       timer = window.setTimeout(() => {
-        if (!cancelled) router.replace(destination);
+        // Start with the fresh OAuth cookie and discard pre-login route caches.
+        if (!cancelled) window.location.replace(destination);
       }, remaining);
     })();
 

@@ -7,6 +7,18 @@ zusätzliche Warteanimation zu `/dashboard/guilds`. `/dashboard` leitet ebenfall
 auf diese Auswahl weiter. Explizite Ziele geschützter Seiten bleiben erhalten,
 damit beispielsweise die Anmeldung für ein bestimmtes Server-Modul weiter funktioniert.
 
+Nach dem OAuth-Login wird das Ziel als neue Dokumentnavigation geöffnet, damit
+Server-Komponenten die aktuelle Sitzung erhalten und keine vor dem Login
+vorgeladene Routeransicht verwenden. Die Serverliste teilt ihren Abruf mit den
+Zugriffsprüfungen und Cloudy: ein laufender Abruf pro OAuth-Token, erfolgreiche
+Antworten für 60 Sekunden im Arbeitsspeicher. Es wird kein Discord-Fehler im
+Next.js-Datencache als Serverliste gespeichert. Kurze Rate-Limits,
+Transportfehler und Discord-Serverfehler werden höchstens zweimal innerhalb
+desselben Abrufs erneut versucht. Lange Rate-Limits und ungültige Anmeldungen
+führen zu einem echten Fehlerhinweis. Eine tatsächlich leere Serverliste wird
+weiterhin von einem fehlgeschlagenen Abruf unterschieden. Die bestehenden
+Zugriffsprüfungen geben bei fehlenden Discord-Daten keine zusätzlichen Rechte.
+
 Die Auswahl zeigt getrennt:
 
 - **Bot installiert:** Der Klick öffnet die Verwaltung dieses Servers.

@@ -73,6 +73,7 @@ interface DiscordPartialGuild {
   icon: string | null;
   owner?: boolean;
   permissions: string;
+  approximate_member_count?: number;
 }
 
 /**
@@ -113,57 +114,99 @@ function pruneCache() {
   }
 }
 
-export async function fetchUserGuilds(accessToken: string): Promise<DiscordPartialGuild[]> {
-  pruneCache();
-
-  const cached = guildCache.get(accessToken);
-  if (cached && cached.expires > Date.now()) {
-    return cached.guilds;
+/** Authorization callers fail closed; the server picker distinguishes an outage
+ * from a genuinely empty guild list through the strict variant below. */
+export async function fetchUserGuilds(
+  accessToken: string,
+): Promise<DiscordPartialGuild[]> {
+  try {
+    return await fetchUserGuildsStrict(accessToken);
+  } catch {
+    return [];
   }
+}
 
-  // Ein Bündel gleichzeitiger Prüfungen teilt sich eine Anfrage.
-  const laufend = guildInFlight.get(accessToken);
-  if (laufend) return laufend;
+export async function fetchUserGuildsStrict(
+  accessToken: string,
+): Promise<DiscordPartialGuild[]> {
+  pruneCache();
+  const cached = guildCache.get(accessToken);
+  if (cached && cached.expires > Date.now()) return cached.guilds;
+  const pending = guildInFlight.get(accessToken);
+  if (pending) return pending;
 
-  const anfrage = (async (): Promise<DiscordPartialGuild[]> => {
-    // Ein 429 ist hier der Normalfall, nicht die Ausnahme: mehrere
-    // Seitenaufrufe kurz hintereinander reichen schon. Discord sagt in
-    // `Retry-After`, wie lange zu warten ist -- das ist billiger als
-    // einen berechtigten Nutzer auszusperren.
-    for (let versuch = 0; versuch < 3; versuch++) {
-      const res = await fetch("https://discord.com/api/users/@me/guilds", {
-        headers: { Authorization: `Bearer ${accessToken}` },
-        cache: "no-store",
-      });
-
-      if (res.ok) {
-        const guilds = (await res.json()) as DiscordPartialGuild[];
-        guildCache.set(accessToken, { guilds, expires: Date.now() + CACHE_TTL_MS });
-        return guilds;
-      }
-
-      if (res.status === 429 && versuch < 2) {
-        const kopf = Number(res.headers?.get?.("Retry-After"));
-        const wartenMs = Number.isFinite(kopf) && kopf > 0 ? kopf * 1000 : 1000;
-        await new Promise((r) => setTimeout(r, Math.min(wartenMs, 5_000)));
+  const request = (async (): Promise<DiscordPartialGuild[]> => {
+    for (let attempt = 0; attempt < 3; attempt++) {
+      let response: Response;
+      try {
+        response = await fetch(
+          "https://discord.com/api/v10/users/@me/guilds?with_counts=true&limit=200",
+          {
+            headers: { Authorization: `Bearer ${accessToken}` },
+            cache: "no-store",
+            signal: AbortSignal.timeout(5000),
+          },
+        );
+      } catch {
+        if (attempt === 2)
+          throw new Error("Fehler beim Verbinden mit Discord.");
+        await new Promise((resolve) =>
+          setTimeout(resolve, 300 * (attempt + 1)),
+        );
         continue;
       }
-
-      // Aufgeben. Eine abgelaufene Liste ist immer noch besser als gar
-      // keine: sie ist Sekunden alt, und die Alternative wäre, jemanden
-      // aus seinem eigenen Server auszusperren.
-      const alt = guildCache.get(accessToken) ?? cached;
-      return alt ? alt.guilds : [];
+      if (response.ok) {
+        const guilds: unknown = await response.json();
+        if (
+          !Array.isArray(guilds) ||
+          guilds.some(
+            (guild) =>
+              !guild ||
+              typeof guild.id !== "string" ||
+              !/^\d{15,22}$/.test(guild.id) ||
+              typeof guild.name !== "string",
+          )
+        ) {
+          throw new Error("Discord hat keine gültige Serverliste geliefert.");
+        }
+        guildCache.set(accessToken, {
+          guilds,
+          expires: Date.now() + CACHE_TTL_MS,
+        });
+        return guilds;
+      }
+      if (response.status === 429 && attempt < 2) {
+        const body = await response.json().catch(() => null);
+        const seconds = Number(
+          response.headers.get("Retry-After") || body?.retry_after || 1,
+        );
+        // Respect the actual interval; a long limit must not cause rapid retries.
+        if (!Number.isFinite(seconds) || seconds < 0 || seconds > 5) {
+          throw new Error(
+            "Discord begrenzt gerade die Anfragen. Bitte versuche es in Kürze erneut.",
+          );
+        }
+        await new Promise((resolve) =>
+          setTimeout(resolve, Math.max(100, seconds * 1000)),
+        );
+        continue;
+      }
+      if (response.status >= 500 && attempt < 2) {
+        await new Promise((resolve) =>
+          setTimeout(resolve, 300 * (attempt + 1)),
+        );
+        continue;
+      }
+      throw new Error("Deine Discord-Server konnten nicht geladen werden.");
     }
-    const alt = guildCache.get(accessToken) ?? cached;
-    return alt ? alt.guilds : [];
+    throw new Error("Deine Discord-Server konnten nicht geladen werden.");
   })();
-
-  guildInFlight.set(accessToken, anfrage);
+  guildInFlight.set(accessToken, request);
   try {
-    return await anfrage;
+    return await request;
   } finally {
-    guildInFlight.delete(accessToken);
+    if (guildInFlight.get(accessToken) === request)
+      guildInFlight.delete(accessToken);
   }
 }
 

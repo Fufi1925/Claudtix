@@ -7,7 +7,7 @@ import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import { GuildGrid, type GuildEntry } from "@/components/dashboard/guild-grid";
-import { fetchDelegatedGuilds, type DelegatedGuild } from "@/lib/guild-auth";
+import { fetchDelegatedGuilds, fetchUserGuildsStrict, type DelegatedGuild } from "@/lib/guild-auth";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -39,24 +39,12 @@ export default async function GuildsPage() {
   }
 
   try {
-    // with_counts=true makes Discord include approximate_member_count. Without
-    // it the field is simply absent, which is why the cards showed a dash for
-    // servers the bot is not on.
-    const res = await fetch(
-      "https://discord.com/api/users/@me/guilds?with_counts=true",
-      {
-        headers: { Authorization: `Bearer ${session.accessToken}` },
-        next: { revalidate: 300 },
-      }
-    );
-
-    if (res.ok) {
-      userGuilds = await res.json();
-    } else {
-      userDiscordError = "Deine Discord-Server konnten nicht geladen werden.";
-    }
-  } catch {
-    userDiscordError = "Fehler beim Verbinden mit Discord.";
+    // Share the token-scoped request with access checks and Cloudy. In particular,
+    // the OAuth snapshot can temporarily consume Discord's rate-limit bucket.
+    userGuilds = await fetchUserGuildsStrict(session.accessToken);
+  } catch (err: unknown) {
+    userDiscordError =
+      err instanceof Error ? err.message : "Fehler beim Verbinden mit Discord.";
   }
 
   const MANAGE_GUILD = BigInt(0x20);
