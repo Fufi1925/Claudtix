@@ -8,10 +8,10 @@ import time
 from utils import premium_membership
 
 OFFERS = {
-    "12h": {"label": "12 Stunden Premium", "cost": 60, "seconds": 43200},
     "1d": {"label": "1 Tag Premium", "cost": 110, "seconds": 86400},
     "3d": {"label": "3 Tage Premium", "cost": 260, "seconds": 259200},
     "7d": {"label": "7 Tage Premium", "cost": 520, "seconds": 604800},
+    "30d": {"label": "30 Tage Premium", "cost": 2000, "seconds": 2592000},
 }
 
 @contextmanager
@@ -142,8 +142,6 @@ def redeem(user_id, guild_id, offer_key, request_id):
             return {"wallet": snapshot(db,user_id,now), "expires_at": previous["expires_at"], "replayed": True}
         ensure_wallet(db, user_id)
         wallet = db.execute("SELECT * FROM coin_wallets WHERE user_id=?", (str(user_id),)).fetchone()
-        if wallet["days_collected"] < 2:
-            raise ValueError("Sammle zuerst an zwei verschiedenen Tagen Coins.")
         if wallet["balance"] < offer["cost"]:
             raise ValueError("Für dieses Angebot fehlen dir noch Coins.")
         slot = db.execute("SELECT s.user_id,a.expires_at,a.revoked,a.lifetime FROM premium_slots s LEFT JOIN premium_accounts a ON a.user_id=s.user_id WHERE s.guild_id=?", (int(guild_id),)).fetchone()

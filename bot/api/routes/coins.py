@@ -28,7 +28,7 @@ class Visibility(BaseModel):
 
 class Redemption(BaseModel):
     guild_id: str = Field(pattern=r"^\d{15,22}$")
-    offer_key: Literal["12h", "1d", "3d", "7d"]
+    offer_key: Literal["1d", "3d", "7d", "30d"]
     request_id: UUID
 
 class AdminGrant(BaseModel):

@@ -113,15 +113,15 @@ die Wertung der insgesamt verdienten Coins. Gleichstände teilen eine Platzierun
 
 ### Premium-Shop
 
-Nach mindestens zwei gesammelten Tagen können Coins für einen eigenen Server
-mit installiertem CloudTIX eingelöst werden:
+Coins können ohne Wartezeit für einen eigenen Server mit installiertem
+CloudTIX eingelöst werden. Auch Admin-Gutschriften sind sofort verwendbar:
 
 | Angebot | Coins |
 | --- | ---: |
-| 12 Stunden Premium | 60 |
 | 1 Tag Premium | 110 |
 | 3 Tage Premium | 260 |
 | 7 Tage Premium | 520 |
+| 30 Tage Premium | 2.000 |
 
 Die Auswahl zeigt ausschließlich tatsächliche eigene Bot-Server. Der Backend-
 Handler prüft den Serverbesitz erneut. Andere Premium-Plätze oder dauerhaftes
@@ -131,8 +131,7 @@ SQLite-Transaktion. Eine stabile Anfrage-ID verhindert doppelte Buchungen bei
 unklarer Zustellung und Wiederholungen. Preise und Laufzeiten sind ausschließlich
 serverseitig festgelegt. Wiederholtes Einlösen nach bestätigtem Erfolg ist ein
 neuer bewusster Tausch; eine aktive zeitbegrenzte direkte Freischaltung wird
-verlängert. Ablaufzeiten gelten sekundengenau; 12 Stunden werden nicht als
-Lifetime behandelt. Nach Ablauf werden Premium-Funktionen deaktiviert, vorhandene
+verlängert. Ablaufzeiten gelten sekundengenau für die gewählte Anzahl an Tagen. Nach Ablauf werden Premium-Funktionen deaktiviert, vorhandene
 Konfigurationen bleiben erhalten. Die vorhandenen Premium-Gates werden nach
 Buchung aktualisiert.
 
@@ -183,8 +182,8 @@ Unter **Adminpanel → Premium & Produkte → Coins vergeben** beziehungsweise
 ist verpflichtend. Der Bot überprüft die Discord-ID, erstellt nötigenfalls
 die Wallet und bestätigt Namen, Betrag und neues Guthaben. Die Gutschrift
 erscheint im normalen Coin-Verlauf. Tagesbonus, Login-Serie und die Wertung
-der verdienten Login-Coins bleiben unverändert. Der Shop verlangt weiterhin
-zwei tatsächlich gesammelte Tage.
+der verdienten Login-Coins bleiben unverändert. Die gutgeschriebenen Coins sind sofort im Shop einlösbar; eine Wartezeit
+von zwei Sammeltagen gibt es nicht mehr.
 
 BFF und Bot prüfen den Aussteller unabhängig; Origin-Prüfung und Anfragelimit
 bleiben aktiv. Eine stabile Anfrage-ID verhindert doppeltes Buchen nach
@@ -196,3 +195,23 @@ Datenschutz-Auszug sowie der vorgesehenen Löschung berücksichtigt.
 Produktionsbuild, Python-3.11-Syntaxprüfung und statische Prüfung der Zugriffe
 und Transaktionsgrenzen durchgeführt. Keine Tests oder realen Gutschriften
 ausgeführt. Website und Bot benötigen beide diesen aktualisierten Stand.
+
+## Premium-Shop: vier Laufzeiten ohne Wartezeit
+
+Der Shop bietet ausschließlich 1, 3, 7 und 30 Tage Server-Premium.
+Die bisherigen Preise für 1/3/7 Tage bleiben 110/260/520 Coins.
+30 Tage kosten zunächst 2.000 Coins. Das 12-Stunden-Angebot entfällt.
+Der Bot gibt die Angebote und Preise vor; auch der Client filtert die
+Anzeige auf diese vier Laufzeiten. Alte Buchungen behalten ihre Ablaufzeit.
+
+Die Zwei-Sammeltage-Sperre ist sowohl im Client als auch im Bot entfernt.
+Zum Einlösen reichen ein ausreichender Coin-Saldo und ein ausgewählter
+eigener Server mit CloudTIX. Auch Coins aus Admin-Gutschriften sind sofort
+verwendbar. Serverbesitz, vorhandene Premium-Rechte, atomarer Abzug und
+Schutz vor doppelter Buchung werden weiterhin geprüft. Ein aktiver Premium-
+Konto-Platz oder dauerhaftes Premium wird nicht erneut berechnet; vorhandenes
+zeitbegrenztes direktes Premium wird verlängert.
+
+Produktionsbuild, Python-Syntaxprüfung und statische Prüfung durchgeführt.
+Keine Tests, echten Coin-Abzüge oder Live-Premium-Freischaltungen ausgeführt.
+Website und Bot müssen gemeinsam aktualisiert werden.

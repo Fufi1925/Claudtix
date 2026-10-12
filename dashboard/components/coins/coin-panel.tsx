@@ -134,7 +134,7 @@ export function CoinPanel() {
     language === "en"
       ? (
           {
-            "12h": "12 hours of Premium",
+            "30d": "30 days of Premium",
             "1d": "1 day of Premium",
             "3d": "3 days of Premium",
             "7d": "7 days of Premium",
@@ -311,8 +311,8 @@ export function CoinPanel() {
                   </li>
                   <li>
                     {copy(
-                      "Sammle an zwei verschiedenen Tagen und tausche Coins für eigene Server ein.",
-                      "Collect on two different days and exchange coins for servers you own.",
+                      "Tausche deine Coins für Premium auf einem eigenen Server ein.",
+                      "Exchange your coins for Premium on a server you own.",
                     )}
                   </li>
                 </ol>
@@ -500,15 +500,7 @@ export function CoinPanel() {
                   )}
                 </p>
               )}
-              {coins.wallet.days_collected < 2 && (
-                <p>
-                  {copy(
-                    "Der Shop öffnet nach zwei gesammelten Tagen.",
-                    "The shop opens after two collected days.",
-                  )}
-                </p>
-              )}
-              {coins.wallet.offers.map((offer) => (
+              {coins.wallet.offers.filter(offer => ["1d", "3d", "7d", "30d"].includes(offer.key)).map((offer) => (
                 <div className={styles.offer} key={offer.key}>
                   <span>{offerLabel(offer.key, offer.label)}</span>
                   <button
@@ -516,7 +508,6 @@ export function CoinPanel() {
                     disabled={
                       coins.busy ||
                       !server ||
-                      coins.wallet!.days_collected < 2 ||
                       coins.wallet!.balance < offer.cost
                     }
                     onClick={() =>
