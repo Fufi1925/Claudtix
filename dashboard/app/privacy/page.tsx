@@ -334,6 +334,11 @@ export default function PrivacyPage() {
         </p>
       </Section>
 
+      <Section title="Login-Coins und freiwillige Bestenliste">
+        <p>Für Login-Coins speichern wir deine Discord-ID, deinen Saldo, Tagesboni, Serien und Einlösungen. Die Bestenliste ist standardmäßig ausgeschaltet. Erst wenn du sie aktivierst, erscheinen dort dein Discord-Name, Avatar und die gewählte Wertung. Beim Ausschalten wirst du sofort ausgeblendet.</p>
+        <p>Deine Coin-Daten sind im Kontodatenauszug enthalten und werden bei einer genehmigten Kontolöschung mit entfernt. Öffentliche Wachstumsdiagramme enthalten nur aggregierte Server- und Mitgliedschaftszahlen, keine einzelnen Mitgliederlisten.</p>
+      </Section>
+
       <Section title="Wie die Daten gespeichert sind">
         <p>
           Ehrlich gesagt: in gewöhnlichen SQLite-Datenbankdateien auf dem

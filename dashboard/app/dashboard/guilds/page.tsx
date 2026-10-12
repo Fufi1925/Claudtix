@@ -1,3 +1,4 @@
+import { DashboardCoinSummary } from "@/components/coins/dashboard-summary";
 import { GuildLoadRecovery, GuildRecoveryReset } from "@/components/dashboard/guild-load-recovery";
 import { loginUrl } from "@/lib/auth-navigation";
 import React from "react";
@@ -122,6 +123,7 @@ export default async function GuildsPage() {
       <header className="cloudtix-workspace-page-heading"><div><p className="cloudtix-workspace-eyebrow">DEINE COMMUNITIES</p><h1>Deine Server</h1><p>Wähle einen Server aus, um seine Einstellungen zu verwalten.</p></div><a href={BOT_INVITE_URL} target="_blank" rel="noopener noreferrer" className="cloudtix-workspace-action"><Plus size={15} />CloudTIX hinzufügen</a></header>
 
 
+      <DashboardCoinSummary />
       {!error && <GuildRecoveryReset userId={session.user?.id || "current"} />}
       {userDiscordError && <GuildLoadRecovery userId={session.user?.id || "current"} message={userDiscordError} />}
       {botError && !userDiscordError && <GuildLoadRecovery userId={session.user?.id || "current"} message={botError} />}

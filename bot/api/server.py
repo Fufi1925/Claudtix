@@ -10,7 +10,7 @@ from slowapi.middleware import SlowAPIMiddleware
 from starlette.responses import Response, RedirectResponse
 from utils.config import *
 from utils.links import PUBLIC_WEBSITE_URL, dashboard_url, normalize_public_url
-from api.routes import todo, bot, guilds, admin, team, moderation, actions, access, guild_access, dashboard_ai, support_operations, servers, servertools, server_stats, tickets, giveaways, leveling, vanity, broadcast, anonchat, diagnose, compose, nukealert, memberperks, extras, voice, verify, automod, logging_cfg, antinuke, pingreactions, premium, privacy, cookies, speedrun, supportqueue, support, honeypot, design, beta, backup, tester, music, templates, teamlist, applications, teamupdate, webapply, ideas, firewall as firewall_route, commands as commands_route
+from api.routes import coins, todo, bot, guilds, admin, team, moderation, actions, access, guild_access, dashboard_ai, support_operations, servers, servertools, server_stats, tickets, giveaways, leveling, vanity, broadcast, anonchat, diagnose, compose, nukealert, memberperks, extras, voice, verify, automod, logging_cfg, antinuke, pingreactions, premium, privacy, cookies, speedrun, supportqueue, support, honeypot, design, beta, backup, tester, music, templates, teamlist, applications, teamupdate, webapply, ideas, firewall as firewall_route, commands as commands_route
 from api.routes import owner_louckup
 from api.routes import dashboard_settings
 from utils import owner_louckup as owner_louckup_store
@@ -341,6 +341,7 @@ def create_app() -> FastAPI:
     # across loops: its response events belong to the loop that created them.
     api_app.add_middleware(BotLoopMiddleware, loop_provider=get_bot_loop)
 
+    api_app.include_router(coins.router, prefix="/coins", tags=["Login coins"])
     api_app.include_router(todo.router, prefix="/todo", tags=["To-do"])
     api_app.include_router(bot.router, prefix="/bot", tags=["Bot"])
     api_app.include_router(ideas.router, prefix="/ideas", tags=["Ideas"])

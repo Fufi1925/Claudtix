@@ -6,6 +6,7 @@ import {
   ArrowRight, Globe, MessageCircle, Sparkles, Users, Video, Wrench, Shield,
 } from "lucide-react";
 import { LegalPage } from "@/components/legal-page";
+import { publicTeam, teamActivity } from "@/lib/public-team";
 import { SUPPORT_INVITE } from "@/lib/legal";
 
 export const metadata = linkPreviewMetadata(previewBySlug("team")!);
@@ -76,24 +77,6 @@ interface Member {
  * under a particular account and invites them to go looking, which is
  * the opposite of the point.
  */
-const DEFAULT_TEAM: Member[] = [
-  {
-    id: "1303627964734246944",
-    name: "Fufi",
-    role: "Entwickler & Betrieb",
-    description:
-      "Baut und betreibt den Bot und das Dashboard. Kümmert sich um " +
-      "Updates, Störungen und den Support.",
-  },
-  {
-    id: "1033826242270609449",
-    name: "Vexo",
-    role: "Entwickler · Template-Bot",
-    description:
-      "Von ihm stammt die ursprüngliche Idee zum Projekt. Entwickelt " +
-      "den Template-Bot mit den fertigen Server-Vorlagen.",
-  },
-];
 
 interface Profile {
   id: string;
@@ -172,17 +155,6 @@ async function loadRollen(): Promise<OffeneRolle[]> {
   }
 }
 
-function loadTeam(): Member[] {
-  const raw = process.env.NEXT_PUBLIC_TEAM_JSON;
-  if (!raw) return DEFAULT_TEAM;
-  try {
-    const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) && parsed.length ? parsed : DEFAULT_TEAM;
-  } catch {
-    // A malformed variable should not take the page down.
-    return DEFAULT_TEAM;
-  }
-}
 
 function initials(name: string) {
   return name
@@ -229,13 +201,14 @@ function Block({
 }
 
 export default async function TeamPage() {
-  const team = loadTeam();
+  const team = publicTeam();
 
   // Beide Anfragen nebeneinander. Nacheinander wäre die Seite doppelt
   // so lange am Laden, ohne dass eine auf die andere wartet.
-  const [profiles, rollen] = await Promise.all([
+  const [profiles, rollen, activity] = await Promise.all([
     loadProfiles(team.map((member) => member.id).filter(Boolean)),
     loadRollen(),
+    teamActivity(),
   ]);
 
   const offen = rollen.filter((rolle) => rolle.open);
@@ -257,7 +230,7 @@ export default async function TeamPage() {
               key={member.id || member.name}
               className={`${KARTE} p-6 hover:border-slate-700`}
             >
-              <div className="flex items-start gap-4">
+              <Link href={`/team/${member.id}`} className="flex items-start gap-4">
                 {avatar ? (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img
@@ -282,7 +255,7 @@ export default async function TeamPage() {
                     {member.role}
                   </p>
                 </div>
-              </div>
+              </Link>
 
               {member.description && (
                 <p className="mt-5 text-[14px] leading-relaxed text-slate-400">
@@ -290,6 +263,7 @@ export default async function TeamPage() {
                 </p>
               )}
 
+              <Link href={`/team/${member.id}`} className="mt-5 flex items-center justify-between gap-3 rounded-xl border border-white/10 bg-black/20 px-4 py-3 text-sm"><span>Profil ansehen · {typeof activity[member.id] === "number" ? activity[member.id] : "—"} Aktionen / 30 Tage</span><ArrowRight size={15} /></Link>
               <div className="mt-5 flex items-center gap-3 border-t border-slate-800 pt-4">
                 {/* Die Discord-ID als Link statt als Zahlenkolonne.
                     Vorher stand hier eine 19-stellige Zahl im Fließtext:

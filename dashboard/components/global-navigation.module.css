@@ -1,9 +1,12 @@
+.spacer {
+  height: var(--global-nav-height, 86px);
+}
 .header {
-  position: sticky;
+  position: fixed;
   top: 0;
-  z-index: 50;
+  z-index: 100;
   width: 100%;
-  padding: 16px 24px 20px;
+  padding: 12px 24px 14px;
 }
 .bar {
   display: flex;
@@ -92,7 +95,8 @@
   justify-content: center;
   border-radius: 999px;
   padding: 11px 18px;
-  background: #c116b6;
+  background: #111;
+  border: 1px solid #444;
   color: #fff;
   font-size: 13px;
   font-weight: 750;
@@ -100,7 +104,7 @@
   transition: background 0.15s;
 }
 .invite:hover {
-  background: #d22bc8;
+  background: #242424;
 }
 .menuAnchor {
   display: none;
@@ -199,7 +203,7 @@
 }
 @media (max-width: 600px) {
   .header {
-    padding: 10px 12px 18px;
+    padding: 10px 12px 8px;
   }
   .bar {
     min-height: 58px;
@@ -232,5 +236,14 @@
 @media (prefers-reduced-motion: reduce) {
   .bar a {
     transition: none;
+  }
+}
+
+@media (max-width: 600px) {
+  .bar[data-dashboard="true"] .invite {
+    display: none;
+  }
+  .bar[data-dashboard="true"] .account {
+    display: grid;
   }
 }

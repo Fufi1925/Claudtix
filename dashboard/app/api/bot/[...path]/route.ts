@@ -165,6 +165,18 @@ async function authorize(
     }
   }
 
+  if (scope === "coins") {
+    const session = await getServerSession(authOptions);
+    if (!session?.user?.id || !session.accessToken || session.revoked) return { ok: false, response: deny(401, "Melde dich zuerst mit Discord an.") };
+    const methods: Record<string, string> = { me: "GET", claim: "POST", visibility: "PUT", leaderboard: "GET", servers: "GET", redeem: "POST" };
+    if (rest.length !== 1 || methods[rest[0]] !== request.method) return { ok: false, response: deny(404, "Unbekannte Coin-Aktion.") };
+    if (request.method !== "GET") {
+      const origin = request.headers.get("origin");
+      if (!origin || ![request.nextUrl.origin, websiteOrigin()].includes(origin)) return { ok: false, response: deny(403, "Diese Aktion muss von CloudTIX gestartet werden.") };
+    }
+    return { ok: true };
+  }
+
   if (scope === "ideas") {
     const session = await getServerSession(authOptions);
     const adminAction = rest.includes("admin") || request.method === "DELETE";
@@ -1749,7 +1761,7 @@ async function authorize(
     // Die Zahlen der Startseite: ohne Anmeldung lesbar. Sie stehen
     // ohnehin auf jeder oeffentlichen Bot-Liste, und die Startseite
     // ist nun einmal oeffentlich.
-    if (["numbers", "featured-servers"].includes(rest[0] ?? "") && request.method === "GET") {
+    if (rest.length === 1 && ["numbers", "featured-servers", "growth"].includes(rest[0] ?? "") && request.method === "GET") {
       return { ok: true };
     }
     // Öffentliche Weltkarte: GET liest ausschließlich aggregierte Länderwerte,

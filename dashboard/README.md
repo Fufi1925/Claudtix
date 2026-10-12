@@ -189,3 +189,13 @@ redirects and links use `https://cloudtix.up.railway.app`.
 © 2026 CloudTIX Devs — alle Rechte vorbehalten, siehe [LICENSE](../LICENSE)
 
 </div>
+
+## Globale Navigation, Wachstum und Login-Coins
+
+Die neuen Bereiche sind im bestehenden Next.js-Projekt integriert.
+Start: `npm install` und `npm run dev` in diesem Verzeichnis.
+`/growth` bietet Backend-KPIs und eine ausdrücklich gekennzeichnete Demo,
+`/team/<Discord-ID>` öffnet öffentliche Teamprofile.
+Für echte Discord-Anmeldung und persistente Coins wird die vorhandene Bot-API
+mit den bestehenden OAuth-/NextAuth-Variablen benötigt.
+Vollständige Beschreibung: [docs/GROWTH_COINS_NAVIGATION.md](../docs/GROWTH_COINS_NAVIGATION.md).

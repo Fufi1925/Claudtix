@@ -1,0 +1,154 @@
+# Globale Navigation, Wachstum, Teamprofile und Login-Coins
+
+## Starten
+
+Die App bleibt im vorhandenen Next.js-Projekt unter `dashboard/`:
+
+```bash
+cd dashboard
+npm install
+npm run dev
+```
+
+Für einen Produktionsbuild: `npm run build`, danach `npm run start`.
+Die Charts verwenden die festgelegte Recharts-Version aus dem Lockfile.
+Node 18 oder neuer wird benötigt; die bestehende Bereitstellung bleibt kompatibel.
+
+Ohne laufenden Bot ist die Website darstellbar; `/growth` bietet eine ausdrücklich
+gekennzeichnete Demo mit wechselbaren Zeiträumen und Diagrammen. Die Demo ersetzt
+keine echten Guthaben, Anmeldungen oder Premium-Freischaltungen.
+
+Für echte Discord-Anmeldung und Coin-Buchungen werden die bereits vorhandene
+Discord-OAuth-Konfiguration, NextAuth-Sitzung und Bot-API benötigt. Relevante
+Variablen bleiben `NEXTAUTH_URL`, `NEXTAUTH_SECRET`, `DISCORD_CLIENT_ID` und
+`DISCORD_CLIENT_SECRET` (beziehungsweise die vorhandenen dedizierten Varianten),
+`API_BASE_URL` und `DASHBOARD_API_KEY`. Der API-Schlüssel bleibt serverseitig.
+Die App erzeugt keine Ersatz-Zugangsdaten. Die vom Nutzer bestätigte Anmeldung
+bleibt ausschließlich Discord; E-Mail-/Passwortkonten wurden nicht ergänzt.
+
+Die vorhandene gemeinsame Railway-/Docker-Bereitstellung startet Website und
+Bot. Die neuen Datenbanken liegen im vorhandenen `db/`-Verzeichnis des Bots;
+für Neustarts und Bereitstellungen ist dasselbe persistente Volume erforderlich.
+
+## Navigation auf jeder Seite
+
+`GlobalNavigation` wird einmal im Root-Layout innerhalb von Auth- und
+Coin-Providern gerendert. Die alte `SiteNav` ist nur noch ein kompatibler
+Platzhalter, damit bestehende Seiten keine zweite Leiste zeichnen.
+
+Die schwarze Leiste besitzt **Dashboard, Team, Wachstum, Einstellungen, Profil**,
+Sprach-/Designwahl und einen ebenfalls schwarzen **Bot einladen**-Knopf. Profil
+führt zu `/konto`, Einstellungen zum vorhandenen Abschnitt `/konto#einstellungen`.
+Sie bleibt oben fixiert. Auf Handys öffnet der Hamburger dieselben Hauptziele
+und zusätzliche bestehende Features-, Preis-, Befehls-, Ideen- und Supportlinks.
+Der Coin-Zähler erscheint ausschließlich im angemeldeten Dashboard neben dem
+Profil-Symbol. Arbeits- und Admin-Seitenleisten beginnen unter der globalen
+Navigation. Cloudys Navigations-Markierungen bleiben verfügbar. Premium- und
+Supporthinweise bleiben während des geöffneten Coin-Panels geschlossen.
+
+## Wachstum
+
+- `/growth`, zusätzlich erreichbar über die deutsche Weiterleitung `/wachstum`.
+- Backend: `GET /api/v1/bot/growth`, öffentlich nur mit aggregierten Daten über
+  den bestehenden BFF `/api/bot/bot/growth`.
+- KPIs: Server, erfasste Mitgliedschaften, Shards, Dashboard-Konten,
+  Befehlsaufrufe und protokollierte Dashboard-Aktionen.
+- Mitgliedschaften sind die Summe über Server, keine Anzahl eindeutiger Menschen.
+- Historie liegt in `db/growth.db`, Tabelle `growth_snapshots`. Pro UTC-Tag bleibt
+  der letzte Stand erhalten. Der neue Growth-Cog erfasst stündlich, auch ohne
+  Website-Aufrufe. Vorhandene Admin-Messwerte werden bei der ersten Einrichtung
+  übernommen; historische Werte werden nicht erfunden.
+- Diagramme: Historie als Fläche, monatliches Netto-Wachstum als Balken,
+  Veränderungsrate als Linie. Server/Nutzer und 1/3/6 Monate/alle sind umschaltbar.
+- Bei weniger als zwei erfassten Tagen erklärt die Ansicht, weshalb noch kein
+  Verlauf dargestellt werden kann. Eine Messwertlücke wird nicht aufgefüllt.
+- Die 30-Tage-Schätzung verwendet jüngere erfasste Intervalle stärker und ist
+  ausdrücklich keine Garantie. Fehlende Werte erscheinen als Strich.
+- Die Team-Tabelle zeigt nur die erfassten Aktionen der öffentlichen Entwickler.
+  Es werden keine Audit-Inhalte oder privaten Serverlisten veröffentlicht.
+- **Demo ansehen** ist eine getrennte, beschriftete Ansicht. **Live aktualisieren**
+  wechselt wieder zum Backend. Ein verspäteter Abruf überschreibt keine Demo.
+
+## Team
+
+`/team` verwendet weiterhin echte Discord-Profile mit sicheren Fallbacks und die
+bestehenden Bewerbungsinformationen. Foto/Name und **Profil ansehen** öffnen
+`/team/<DISCORD-ID>`. Detailseiten erlauben nur konfigurierte öffentliche
+Teammitglieder. Sie zeigen Rolle, Beschreibung, Discord-Profil und erfasste
+Dashboard-Aktionen in 30 Tagen. Nicht erreichbare Statistiken erscheinen als
+unbekannt statt als erfundene Aktivität. `NEXT_PUBLIC_TEAM_JSON` bleibt möglich.
+
+## Login-Coins
+
+### Sammeln
+
+Der Tagesbonus beträgt konstant **10 Coins**, unabhängig von der Serie.
+Beim Öffnen des angemeldeten Dashboards wird automatisch gesammelt. Zusätzlich
+steht im Coin-Panel ein manueller Knopf bereit. Pro Discord-Konto und UTC-Tag
+wird nur ein Bonus gebucht, auch bei parallelen Tabs oder doppelten Anfragen.
+Mitternacht UTC eröffnet den nächsten Tag. Versäumte Tage werden nicht
+nachträglich gutgeschrieben; eine neue Serie beginnt bei eins. Die längste Serie
+und die insgesamt verdienten Coins bleiben erhalten.
+
+### Panel und Bestenliste
+
+Das native Dialogfenster funktioniert auf PC, Tablet und Handy und enthält:
+
+- Guthaben, aktuelle/längste Serie, gesammelte Tage und insgesamt verdiente Coins.
+- Tagesbonus mit Countdown und verständlicher Erklärung.
+- Die letzten 30 Transaktionen.
+- Bestenlisten für aktuelle Serie, längste Serie und insgesamt verdiente Coins.
+- Eine freiwillige Sichtbarkeitseinstellung, standardmäßig ausgeschaltet.
+
+Nur mit eingeschalteter Sichtbarkeit werden Discord-Name, Avatar und Wertung
+anderen angemeldeten Dashboard-Nutzern gezeigt. Ausschalten entfernt den
+Eintrag aus dem nächsten Abruf sofort. Einlösen verringert den Saldo, aber nicht
+die Wertung der insgesamt verdienten Coins. Gleichstände teilen eine Platzierung.
+
+### Premium-Shop
+
+Nach mindestens zwei gesammelten Tagen können Coins für einen eigenen Server
+mit installiertem CloudTIX eingelöst werden:
+
+| Angebot | Coins |
+| --- | ---: |
+| 12 Stunden Premium | 60 |
+| 1 Tag Premium | 110 |
+| 3 Tage Premium | 260 |
+| 7 Tage Premium | 520 |
+
+Die Auswahl zeigt ausschließlich tatsächliche eigene Bot-Server. Der Backend-
+Handler prüft den Serverbesitz erneut. Andere Premium-Plätze oder dauerhaftes
+Premium werden nicht unnötig überschrieben beziehungsweise berechnet.
+Coin-Abzug, Transaktion und direkte Server-Freischaltung liegen in derselben
+SQLite-Transaktion. Eine stabile Anfrage-ID verhindert doppelte Buchungen bei
+unklarer Zustellung und Wiederholungen. Preise und Laufzeiten sind ausschließlich
+serverseitig festgelegt. Wiederholtes Einlösen nach bestätigtem Erfolg ist ein
+neuer bewusster Tausch; eine aktive zeitbegrenzte direkte Freischaltung wird
+verlängert. Ablaufzeiten gelten sekundengenau; 12 Stunden werden nicht als
+Lifetime behandelt. Nach Ablauf werden Premium-Funktionen deaktiviert, vorhandene
+Konfigurationen bleiben erhalten. Die vorhandenen Premium-Gates werden nach
+Buchung aktualisiert.
+
+### Speicherung und Zugriffe
+
+Wallet, Transaktionen und Einlösungen liegen in `db/premium_membership.db` als
+`coin_wallets`, `coin_transactions` und `coin_redemptions`. Der Browser speichert
+kein maßgebliches Guthaben. Die BFF leitet die Konto-ID ausschließlich aus der
+verifizierten Discord-Sitzung ab. Schreibzugriffe prüfen zusätzlich den Origin.
+Claim und Tausch besitzen serverseitige Anfragelimits.
+
+Coin- und Premium-Berechtigungen sind globale Daten und werden beim normalen
+Server-Konfigurationstransfer nicht auf andere Server kopiert. Coin-Daten sind
+im eigenen Datenschutz-Auszug enthalten und werden bei genehmigter Löschung
+entfernt. Die öffentliche Datenschutzerklärung beschreibt die freiwillige
+Bestenliste. Globale Backups mit Nutzerdaten enthalten die Wirtschaftsdaten.
+
+## Prüfungen und Grenzen
+
+Durchgeführt: Produktionsbuild mit TypeScript/ESLint, Python-Syntaxprüfung und
+statische Durchsicht der Routen, Buchungen und Konfigurationstransfers. Es wurden
+keine Tests hinzugefügt oder ausgeführt, keine echte Discord-Anmeldung und keine
+realen Coin-/Premium-Buchungen vorgenommen. Der Build bestätigt die
+Kompilierbarkeit; ein Live-Deployment und echte OAuth-/Bot-Interaktionen wurden
+nicht als geprüft behauptet.

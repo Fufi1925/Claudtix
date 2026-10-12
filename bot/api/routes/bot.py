@@ -183,6 +183,14 @@ async def get_numbers(bot: "universitybot" = Depends(get_bot)):
     }
 
 
+@router.get("/growth", summary="Public growth counters and recorded history")
+async def get_public_growth(bot=Depends(get_bot)):
+    from utils import public_growth
+    if not bot.is_ready():
+        raise HTTPException(503, "Die Wachstumsdaten werden gerade vorbereitet.")
+    return await public_growth.overview(bot)
+
+
 @router.get("/featured-servers", summary="Public servers selected for the homepage")
 async def get_featured_servers(bot: "universitybot" = Depends(get_bot)):
     """Only returns the public card fields of explicitly selected guilds."""

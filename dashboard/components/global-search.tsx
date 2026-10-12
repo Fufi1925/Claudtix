@@ -29,6 +29,7 @@ interface SearchTarget {
 const TARGETS: SearchTarget[] = [
   { label: "Dashboard", href: "/dashboard", icon: Layers, group: "General", keywords: "home start overview" },
   { label: "Servers", href: "/dashboard/guilds", icon: Bot, group: "General", keywords: "guilds server list" },
+  { label: "Wachstum", href: "/growth", icon: Activity, group: "General", keywords: "growth statistics stats wachstum" },
   { label: "Admin-Dashboard", href: "/dashboard/admin", icon: Shield, group: "General", keywords: "admin control staff" },
 
   { label: "Server Overview", href: "/dashboard/guild/{g}", icon: Layers, group: "Server", keywords: "stats info", guildScoped: true },

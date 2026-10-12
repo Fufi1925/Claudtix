@@ -1,6 +1,7 @@
 "use client";
 
 import { useCloudy } from "@/components/cloudy/cloudy-provider";
+import { useCoins } from "@/components/coins/coins-provider";
 import { usePathname } from "next/navigation";
 import { CookieHinweis } from "@/components/cookie-hinweis";
 import { PremiumHinweis } from "@/components/premium-hinweis";
@@ -11,6 +12,7 @@ import { ServerPremiumHinweis } from "@/components/server-premium-hinweis";
 export function GlobalPopups() {
   const pathname = usePathname();
   const { holdPopups } = useCloudy();
+  const { open: coinsOpen } = useCoins();
   if (
     pathname.startsWith("/auth/") ||
     pathname.startsWith("/verify/") ||
@@ -20,7 +22,7 @@ export function GlobalPopups() {
   return (
     <>
       <CookieHinweis />
-      {!holdPopups && (
+      {!holdPopups && !coinsOpen && (
         <>
           <PremiumHinweis />
           <ServerPremiumHinweis />

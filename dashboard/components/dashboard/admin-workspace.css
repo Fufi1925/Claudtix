@@ -19,7 +19,7 @@
   padding-left: 272px;
 }
 .cloudtix-admin-shell.cloudtix-admin-shell .dashboard-topbar {
-  top: 0;
+  top: var(--global-nav-height);
   height: 76px;
   margin: 0;
   border: 0;
@@ -32,7 +32,7 @@
 .cloudtix-admin-shell .cloudtix-admin-main { padding: 30px; animation: none; z-index: auto; }
 .cloudtix-admin-top-label { display: inline-flex; align-items: center; gap: 9px; margin-right: 16px; color: #a3a3a3; font-size: 12px; white-space: nowrap; }
 .cloudtix-admin-workspace { min-width: 0; }
-.cloudtix-admin-navigation { position: fixed; inset: 0 auto 0 0; z-index: 60; display: flex; width: 272px; flex-direction: column; border-right: 1px solid #242424; background: #0b0b0b; color: #eee; }
+.cloudtix-admin-navigation { position: fixed; inset: var(--global-nav-height) auto 0 0; z-index: 60; display: flex; width: 272px; flex-direction: column; border-right: 1px solid #242424; background: #0b0b0b; color: #eee; }
 .cloudtix-admin-brand { display: flex; min-height: 94px; align-items: center; gap: 12px; padding: 24px 23px; font-size: 19px; font-weight: 700; letter-spacing: -.035em; }
 .cloudtix-admin-brand img { width: 38px; height: 38px; flex-shrink: 0; border: 1px solid #303030; border-radius: 12px; object-fit: cover; }
 .cloudtix-admin-brand small { display: block; margin-top: 3px; color: #737373; font-family: ui-monospace, monospace; font-size: 8px; font-weight: 500; letter-spacing: .14em; }

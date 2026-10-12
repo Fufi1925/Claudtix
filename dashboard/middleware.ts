@@ -217,6 +217,7 @@ const authGate = withAuth(
  */
 const OEFFENTLICH = [
   "/api/bot/bot/numbers",
+  "/api/bot/bot/growth",
   // Vom Owner ausdrücklich ausgewählte Serverkarten; keine Rollen, Owner-IDs
   // oder Konfigurationen werden über diese öffentliche Route ausgegeben.
   "/api/bot/bot/featured-servers",

@@ -48,14 +48,13 @@ Leiste sowie **Mein Konto** im oberen Kontomenü führen zur vorhandenen Seite
 `/konto`. Alte `/account`-Links leiten auf diese weiterhin geschützte Seite um.
 Cloudys Rundgang verwendet den korrigierten Konto-Link ebenfalls.
 
-Nur die Homepage verwendet eine eigene abgerundete Navigation mit schwarzer
-Fläche, neutralen grauen Bedienelementen, aktiver Link-Markierung und magenta
-**Bot einladen**. Features,
-Preise und FAQ öffnen die vorhandenen Homepage-Abschnitte; Befehle, Team und
-Ideen öffnen die jeweiligen Seiten. Dashboard, Sprach- und Design-Auswahl
-bleiben erreichbar. Auf kleineren Bildschirmen stehen die Links sowie Konto
-und Support im aufklappbaren Menü. Andere Seiten verwenden ihre bisherige
-Navigation. Die Homepage ändert keine globalen Farben oder Einstellungen.
+Die gemeinsame schwarze Navigation wird jetzt auf allen Seiten einmal im
+Root-Layout gerendert. Sie bietet Dashboard, Team, Wachstum, Einstellungen und
+Profil, Design-/Sprachwahl und den ebenfalls schwarzen Bot-einladen-Knopf.
+Auf dem Handy öffnet ein Hamburger die Hauptziele und die weiteren vorhandenen
+Links. Arbeits- und Admin-Seitenleisten beginnen unter dieser Leiste.
+Nur im angemeldeten Dashboard erscheinen Coin-Anzeige und Tagesbonus.
+Details stehen in [GROWTH_COINS_NAVIGATION.md](GROWTH_COINS_NAVIGATION.md).
 
 Sprachflaggen werden als Vektorgrafiken gezeichnet, damit sie auch auf Systemen
 ohne Flaggen-Emoji-Unterstützung korrekt erscheinen. Dadurch steht vor **DE**

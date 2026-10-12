@@ -7,7 +7,6 @@ import {
   LayoutDashboard, MessageSquareText, ShieldCheck, Ticket, Users, Zap,
 } from "lucide-react";
 import { INVITE_URL } from "@/components/site-nav";
-import { HomepageNav } from "@/components/home/homepage-nav";
 import { FeaturedServerMarquee } from "@/components/home/featured-server-marquee";
 import { BRAND, BRAND_LOGO, brandAsset } from "@/lib/brand";
 import { useLanguage } from "@/lib/i18n/LanguageContext";
@@ -97,7 +96,6 @@ export function CloudtixHomepage() {
 
   return (
     <main className={`${styles.home} cloudtix-dotted`}>
-      <HomepageNav />
       <div className={styles.container} data-no-translate>
         <section className={styles.hero} aria-labelledby="cloudtix-title">
           <picture className={styles.heroArtwork}>

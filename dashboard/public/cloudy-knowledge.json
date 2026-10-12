@@ -10,6 +10,16 @@
     "source": "dashboard/app/page.tsx"
   },
   {
+    "id": "growth",
+    "title": ["Wachstum", "Growth"],
+    "path": "/growth",
+    "text": [
+      "Die Wachstumsseite zeigt aktuelle CloudTIX-Zähler, erfasste historische Messwerte, monatliches Netto-Wachstum und Team-Aktivität. Eine ausdrücklich gekennzeichnete Demo ist separat auswählbar.",
+      "The growth page shows current CloudTIX counters, recorded historical measurements, monthly net growth and team activity. An explicitly labeled demo can be selected separately."
+    ],
+    "source": "dashboard/app/growth/page.tsx"
+  },
+  {
     "id": "dashboard",
     "title": ["Dashboard", "Dashboard"],
     "path": "/dashboard",
@@ -1204,10 +1214,7 @@
   },
   {
     "id": "todo",
-    "title": [
-      "To-do",
-      "To-do"
-    ],
+    "title": ["To-do", "To-do"],
     "path": "/dashboard/guild/{guildId}/todo",
     "text": [
       "Erstelle Aufgaben für Abteilungen mit /todo. Stelle Kanal, Embed-Farbe, eigene Aufgabenkarte und automatisches Löschen ein. Ersteller-Rollen dürfen nur Aufgaben für ihre zugeordneten Abteilungen erstellen. Die Abteilung, der Ersteller oder Mitglieder mit Server verwalten können Aufgaben erledigen.",

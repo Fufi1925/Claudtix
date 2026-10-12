@@ -67,6 +67,8 @@
 .cloudtix-workspace-nav-footer > .cloudtix-workspace-account { padding-bottom: 15px; }
 .cloudtix-workspace-account:hover > span { color: #fff; }
 .cloudtix-workspace-account:focus-visible { outline: 2px solid #ddd; outline-offset: 3px; border-radius: 5px; }
+.cloudtix-workspace-shell .cloudtix-workspace-navigation { top: var(--global-nav-height); }
+.cloudtix-workspace-shell.cloudtix-workspace-shell .dashboard-topbar.dashboard-topbar { top: var(--global-nav-height); }
 .cloudtix-workspace-nav-footer > a > svg:last-child:not(:first-child) { margin-left: auto; }
 .cloudtix-workspace-nav-close, .cloudtix-workspace-nav-scrim, .cloudtix-workspace-nav-theme { display: none; }
 

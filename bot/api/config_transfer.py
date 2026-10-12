@@ -31,6 +31,7 @@ SCHEMA_VERSION = 1
 # Tables holding user history rather than configuration. Skipped on export
 # so a config file stays portable between servers.
 USER_DATA_TABLES = {
+    "coin_wallets", "coin_transactions", "coin_redemptions",
     "todo_tasks", "todo_send_jobs",
     "honeypot_daily",
     # Who currently holds a vanity role. Per-member state, not config;
@@ -61,6 +62,8 @@ USER_DATA_TABLES = {
 
 # Tables that are global, not per guild.
 GLOBAL_TABLES = {
+    "premium_accounts", "premium_slots", "premium_slot_cooldowns", "premium_purchase_requests", "premium_server_grants", "premium_server_notices", "premium_v2_meta",
+    "coin_wallets", "coin_transactions", "coin_redemptions", "growth_snapshots",
     "user_blacklist",
     "guild_blacklist",
     "dashboard_role_assignments",

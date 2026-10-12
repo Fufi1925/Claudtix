@@ -1,5 +1,5 @@
 /** Public descriptions only; never include account or private server data. */
-export const LINK_PREVIEW_VERSION = "20261011e";
+export const LINK_PREVIEW_VERSION = "20261012growth";
 
 export type PreviewButton = {
   label: string;
@@ -27,6 +27,32 @@ export type LinkPreviewPage = {
 };
 
 export const LINK_PREVIEW_PAGES: LinkPreviewPage[] = [
+  {
+    slug: "growth",
+    path: "/growth",
+    label: "Wachstum",
+    title: "CloudTIX Wachstum & Entwicklung",
+    description:
+      "Aktuelle CloudTIX-Zahlen, erfasste historische Messwerte, Wachstumsdiagramme und die Entwicklung unserer Community.",
+    highlights: ["Aktuelle Zahlen", "Historischer Verlauf", "Community"],
+    image: {
+      heading: "CloudTIX wächst.",
+      caption: "Zahlen, Verlauf und Entwicklung an einem Ort.",
+      icon: "pulse",
+      accent: "#bc91e3",
+      layout: "signal",
+    },
+    stats: "bot",
+    buttons: [
+      { label: "Wachstum ansehen", destination: "/growth", icon: "statistics" },
+      {
+        label: "Dashboard öffnen",
+        destination: "/dashboard",
+        icon: "settings",
+      },
+      { label: "Team kennenlernen", destination: "/team", icon: "people" },
+    ],
+  },
   {
     slug: "home",
     path: "/",
