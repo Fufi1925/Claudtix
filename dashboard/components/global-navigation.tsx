@@ -3,7 +3,6 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { CoinBadge, CoinPanel } from "@/components/coins/coin-panel";
 import { useSession } from "next-auth/react";
 import { Menu, UserRound, X } from "lucide-react";
 import { BRAND, BRAND_LOGO } from "@/lib/brand";
@@ -55,6 +54,8 @@ export function GlobalNavigation() {
       wide.removeEventListener("change", resize);
     };
   }, [open]);
+
+  if (pathname === "/dashboard" || pathname.startsWith("/dashboard/")) return null;
 
   const navLinks = () =>
     links.map((link) => (
@@ -110,7 +111,6 @@ export function GlobalNavigation() {
             <div className={styles.language}>
               <LanguageSwitcher compactLabel />
             </div>
-            <CoinBadge />
             {session?.user && (
               <Link
                 href="/konto"
@@ -218,7 +218,6 @@ export function GlobalNavigation() {
           </div>
         </PopoverLayer>
       </header>
-      <CoinPanel />
     </>
   );
 }

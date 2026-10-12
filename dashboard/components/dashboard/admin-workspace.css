@@ -1,5 +1,6 @@
 /* CloudTIX administration. Only admin routes receive this shell. */
 .cloudtix-admin-shell.cloudtix-admin-shell {
+  --global-nav-height: 0px;
   --cloudtix-admin-card: #101010;
   --cloudtix-admin-field: #090909;
   --cloudtix-admin-hover: #161616;

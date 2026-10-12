@@ -48,12 +48,13 @@ Leiste sowie **Mein Konto** im oberen Kontomenü führen zur vorhandenen Seite
 `/konto`. Alte `/account`-Links leiten auf diese weiterhin geschützte Seite um.
 Cloudys Rundgang verwendet den korrigierten Konto-Link ebenfalls.
 
-Die gemeinsame schwarze Navigation wird jetzt auf allen Seiten einmal im
-Root-Layout gerendert. Sie bietet Dashboard, Team, Wachstum, Einstellungen und
+Die gemeinsame schwarze Navigation wird auf öffentlichen Seiten einmal im
+Root-Layout gerendert. Im gesamten Dashboard wird sie ausgeblendet. Sie bietet Dashboard, Team, Wachstum, Einstellungen und
 Profil, Design-/Sprachwahl und den ebenfalls schwarzen Bot-einladen-Knopf.
 Auf dem Handy öffnet ein Hamburger die Hauptziele und die weiteren vorhandenen
-Links. Arbeits- und Admin-Seitenleisten beginnen unter dieser Leiste.
-Nur im angemeldeten Dashboard erscheinen Coin-Anzeige und Tagesbonus.
+Links. Das Dashboard verwendet seine eigene Leiste direkt am oberen Rand.
+Dort erscheinen im angemeldeten Zustand Coin-Anzeige und Tagesbonus; Anklicken
+des Saldos neben dem Profil öffnet das normale Coin-Popup.
 Details stehen in [GROWTH_COINS_NAVIGATION.md](GROWTH_COINS_NAVIGATION.md).
 
 Sprachflaggen werden als Vektorgrafiken gezeichnet, damit sie auch auf Systemen
@@ -337,3 +338,22 @@ Die Prüfung verwendet ausdrücklich lokale Beispielserver und eine synthetische
 Testsitzung. Sie bestätigt das gerenderte Layout, keine produktive Anmeldung,
 keine echten Serverrechte und keine Live-Bereitstellung. Die Hilfsdateien,
 Zugangsdaten und Fixture-API gehören nicht zur ausgelieferten Anwendung.
+
+## Eine Dashboard-Leiste mit Coins
+
+Die öffentliche Homepage-Leiste samt Abstandshalter entfällt auf `/dashboard`
+und sämtlichen Unterseiten einschließlich Servermodulen und Adminbereich.
+Die vorhandene Dashboard-Leiste steht oben; die Sidebar beginnt ebenfalls
+ohne den bisherigen öffentlichen Header-Abstand. Der anklickbare Coin-Saldo
+liegt neben dem Profil. Er öffnet unverändert das vorhandene Coin-Panel.
+Provider, Tagesbonus und serverseitige Buchungen werden weiterverwendet.
+
+Auf Handys liegen Sprache und Design in der Dashboard- beziehungsweise
+Admin-Seitenleiste. Auf besonders schmalen Bildschirmen weicht die Bereichs-
+beschriftung, damit Menü, Benachrichtigungen, Coins und Profil Platz haben.
+
+In der laufenden lokalen App mit Beispieldaten wurden bei 390px und 1.920px
+eine einzige Dashboard-Leiste, ihr oberer Rand bei 0px, fehlende öffentliche
+Navigation, vollständige Serverrasterbreite und das Öffnen/Schließen des
+Coin-Popups kontrolliert. Es gab keine JavaScript-Seitenfehler. Die Prüfung
+verwendet eine synthetische Sitzung und bestätigt keine produktive Anmeldung.

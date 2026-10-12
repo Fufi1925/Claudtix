@@ -17,6 +17,7 @@ import { useSession } from "next-auth/react";
 import { toast } from "sonner";
 import { BRAND_LOGO } from "@/lib/brand";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { LanguageSwitcher } from "@/components/language-switcher";
 import { ADMIN_TAB_DETAILS } from "./admin-tab-details";
 
 type NavigationTab = { id: string; label: string; icon: React.ElementType };
@@ -409,6 +410,7 @@ export function AdminNavigation({
             <Home size={15} />
             Zur Website
           </Link>
+          <div className="dashboard-mobile-language"><LanguageSwitcher /></div>
           <div className="cloudtix-admin-nav-theme">
             <ThemeToggle embedded />
           </div>

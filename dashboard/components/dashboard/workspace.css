@@ -1,5 +1,6 @@
 /* Personal and server workspaces. Admin has its own independent shell. */
 .cloudtix-workspace-shell.cloudtix-workspace-shell {
+  --global-nav-height: 0px;
   --workspace-card: #111111;
   --workspace-field: #090909;
   --admin-card: var(--workspace-card);

@@ -30,11 +30,13 @@ Die vorhandene gemeinsame Railway-/Docker-Bereitstellung startet Website und
 Bot. Die neuen Datenbanken liegen im vorhandenen `db/`-Verzeichnis des Bots;
 für Neustarts und Bereitstellungen ist dasselbe persistente Volume erforderlich.
 
-## Navigation auf jeder Seite
+## Öffentliche Navigation und Dashboard-Leiste
 
 `GlobalNavigation` wird einmal im Root-Layout innerhalb von Auth- und
-Coin-Providern gerendert. Die alte `SiteNav` ist nur noch ein kompatibler
-Platzhalter, damit bestehende Seiten keine zweite Leiste zeichnen.
+Coin-Providern gerendert. Im gesamten `/dashboard`-Bereich, einschließlich
+Servermodulen und Administration, liefert sie keinen Header und keinen
+Abstandshalter. Dort verwendet die App ausschließlich die vorhandene
+Dashboard-Leiste. Die alte `SiteNav` bleibt ein kompatibler Platzhalter.
 
 Die schwarze Leiste besitzt **Dashboard, Team, Wachstum, Einstellungen, Profil**,
 Sprach-/Designwahl und einen ebenfalls schwarzen **Bot einladen**-Knopf. Profil
@@ -42,9 +44,13 @@ führt zu `/konto`, Einstellungen zum vorhandenen Abschnitt `/konto#einstellunge
 Sie bleibt oben fixiert. Auf Handys öffnet der Hamburger dieselben Hauptziele
 und zusätzliche bestehende Features-, Preis-, Befehls-, Ideen- und Supportlinks.
 Der Coin-Zähler erscheint ausschließlich im angemeldeten Dashboard neben dem
-Profil-Symbol. Arbeits- und Admin-Seitenleisten beginnen unter der globalen
-Navigation. Cloudys Navigations-Markierungen bleiben verfügbar. Premium- und
-Supporthinweise bleiben während des geöffneten Coin-Panels geschlossen.
+Profil-Symbol in der vorhandenen Dashboard-Leiste. Anklicken öffnet das bisherige
+Coin-Panel mit Guthaben, Sammlung, Verlauf, Bestenliste und Shop. Das Panel wird
+nur einmal im Dashboard-Layout gerendert. Dashboard-Leiste und Seitenleisten
+beginnen direkt oben, ohne Platz für die öffentliche Navigation. Auf Handys
+liegen Sprache und Design in der jeweiligen Seitenleiste. Cloudys Navigations-
+Markierungen bleiben verfügbar. Premium- und Supporthinweise bleiben während
+des geöffneten Coin-Panels geschlossen.
 
 ## Wachstum
 

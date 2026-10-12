@@ -46,6 +46,7 @@ import { WorkspaceNavigation } from "@/components/dashboard/workspace-navigation
 import { WorkspaceDotField } from "@/components/dashboard/workspace-dot-field";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { DiscordIdInspector } from "@/components/dashboard/discord-id-inspector";
+import { CoinBadge, CoinPanel } from "@/components/coins/coin-panel";
 
 export default function DashboardLayout({
   children,
@@ -471,6 +472,7 @@ export default function DashboardLayout({
   return (
     <div className={cn("user-dashboard-theme min-h-screen bg-[#0a0a0c] text-slate-200", isAdminRoute ? "cloudtix-admin-shell" : "cloudtix-workspace-shell", !isAdminRoute && navigationCollapsed && "is-nav-collapsed")}>
       <DiscordIdInspector />
+      <CoinPanel />
       {/* Liquid Background Elements */}
       {/* Ein ruhiger Schein statt zwei pulsierender Flaechen. */}
       <div className="dashboard-background-decoration fixed inset-0 overflow-hidden pointer-events-none z-0">
@@ -595,6 +597,8 @@ export default function DashboardLayout({
               <LanguageSwitcher />
               <ThemeToggle embedded />
             </div>
+
+            <CoinBadge />
 
             {/* Profil Dropdown (unchanged) */}
             <div className="relative" ref={profileRef} data-cloudy-tour="account">

@@ -1,5 +1,6 @@
 /* Shared phone layout for the dashboard, server settings and administration. */
 .dashboard-workspace-preferences { display: contents; }
+.dashboard-mobile-language { display: none; }
 .cloudtix-workspace-frame, .cloudtix-admin-frame,
 .cloudtix-workspace-main, .cloudtix-admin-main { min-width: 0; }
 
@@ -55,6 +56,8 @@
     flex-shrink: 0;
   }
   .dashboard-workspace-preferences { display: none; }
+  .dashboard-mobile-language { display: block; margin-top: 12px; }
+  .cloudtix-admin-nav-theme { display: block; margin-top: 12px; }
   :is(.cloudtix-workspace-top-label, .cloudtix-admin-top-label) {
     display: flex;
     flex: 1;
@@ -84,6 +87,10 @@
   .ct-server-search { width: 100%; }
   .ct-server-tile { min-width: 0; min-height: 94px; padding: 15px; border-radius: 16px; }
   .ct-server-copy p { flex-wrap: wrap; }
+}
+
+@media (max-width: 480px) {
+  :is(.cloudtix-workspace-top-label, .cloudtix-admin-top-label) { display: none; }
 }
 
 /* The whole drawer can scroll in landscape, including its profile footer. */
