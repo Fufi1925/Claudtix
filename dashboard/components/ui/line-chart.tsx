@@ -296,7 +296,7 @@ export function LineChart({
     return (
       <div
         className={cn(
-          "grid place-items-center rounded-xl border border-slate-800 bg-[#0f0f13]",
+          "grid place-items-center rounded-xl border border-slate-800 bg-[#101010]",
           className,
         )}
         style={{ height: hoehe }}
@@ -311,7 +311,7 @@ export function LineChart({
   const marken = sichtbareMarken(daten.length);
 
   return (
-    <div className={cn("rounded-xl border border-slate-800 bg-[#0f0f13] p-4", className)}>
+    <div className={cn("rounded-xl border border-slate-800 bg-[#101010] p-4", className)}>
       {name && (
         <div className="mb-2 flex items-center gap-2">
           <span
@@ -617,7 +617,7 @@ export function MultiLineChart({
     return (
       <div
         className={cn(
-          "grid place-items-center rounded-xl border border-slate-800 bg-[#0f0f13]",
+          "grid place-items-center rounded-xl border border-slate-800 bg-[#101010]",
           className,
         )}
         style={{ height: hoehe }}
@@ -630,7 +630,7 @@ export function MultiLineChart({
   const marken = sichtbareMarken(labels.length);
 
   return (
-    <div className={cn("rounded-xl border border-slate-800 bg-[#0f0f13] p-4", className)}>
+    <div className={cn("rounded-xl border border-slate-800 bg-[#101010] p-4", className)}>
       <div className="mb-2 flex flex-wrap items-center gap-x-4 gap-y-1.5">
         {reihen.map((reihe) => {
           const an = !aus.has(reihe.name);

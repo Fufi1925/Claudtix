@@ -25,7 +25,7 @@ import { api } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import { BRAND_LOGO } from "@/lib/brand";
 
-const CARD = "cloudtix-workspace-card bg-[#131318] border border-slate-800 rounded-3xl p-4 sm:p-6";
+const CARD = "cloudtix-workspace-card bg-[#151515] border border-slate-800 rounded-3xl p-4 sm:p-6";
 
 /** Ein Bildfeld mit Vorschau. */
 function BildFeld({
@@ -69,7 +69,7 @@ function BildFeld({
       <div className="mt-2 flex items-center gap-3">
         <div
           className={cn(
-            "shrink-0 overflow-hidden border border-slate-800 cloudtix-workspace-card bg-[#0f0f13]",
+            "shrink-0 overflow-hidden border border-slate-800 cloudtix-workspace-card bg-[#101010]",
             rund ? "h-20 w-20 rounded-full" : "h-20 w-32 rounded-xl"
           )}
         >
@@ -96,7 +96,7 @@ function BildFeld({
           <button
             onClick={() => ref.current?.click()}
             disabled={gesperrt}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-800 cloudtix-workspace-card bg-[#0f0f13] px-3 py-2 text-xs text-slate-300 transition hover:bg-white/[0.04] disabled:opacity-40"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-800 cloudtix-workspace-card bg-[#101010] px-3 py-2 text-xs text-slate-300 transition hover:bg-white/[0.04] disabled:opacity-40"
           >
             <Upload className="h-3 w-3" />
             Bild wählen
@@ -105,7 +105,7 @@ function BildFeld({
             <button
               onClick={() => onWechsel(null)}
               disabled={gesperrt}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-800 cloudtix-workspace-card bg-[#0f0f13] px-3 py-2 text-xs text-slate-400 transition hover:bg-white/[0.04] disabled:opacity-40"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-800 cloudtix-workspace-card bg-[#101010] px-3 py-2 text-xs text-slate-400 transition hover:bg-white/[0.04] disabled:opacity-40"
             >
               <RotateCcw className="h-3 w-3" />
               Zurücksetzen

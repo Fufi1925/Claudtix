@@ -79,7 +79,7 @@ export function UptimeBars({
     return (
       <div
         className={cn(
-          "grid place-items-center rounded-xl border border-slate-800 bg-[#0f0f13]",
+          "grid place-items-center rounded-xl border border-slate-800 bg-[#101010]",
           className,
         )}
         style={{ height: hoehe + 40 }}
@@ -92,7 +92,7 @@ export function UptimeBars({
   const gewaehlt = aktiv !== null ? abschnitte[aktiv] : null;
 
   return (
-    <div className={cn("rounded-xl border border-slate-800 bg-[#0f0f13] p-4", className)}>
+    <div className={cn("rounded-xl border border-slate-800 bg-[#101010] p-4", className)}>
       {/* Die Säulen. Feste Höhe, gleiche Breite: die Frage ist "lief
           es", nicht "wie viel" -- eine unterschiedliche Höhe würde eine
           Menge behaupten, die es hier nicht gibt. */}

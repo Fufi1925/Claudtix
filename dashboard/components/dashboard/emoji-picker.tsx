@@ -267,7 +267,7 @@ export function EmojiPicker({
               onChange={(event) => setQuery(event.target.value)}
               placeholder="Suchen: !, Welt, Warns …"
               aria-label="Emoji suchen"
-              className="w-full cloudtix-workspace-field bg-[#0e0e12] border border-slate-800 rounded-lg pl-8 pr-2 py-1.5 text-[12px] text-slate-200 placeholder:text-slate-600 focus:outline-none focus:border-slate-700"
+              className="w-full cloudtix-workspace-field bg-[#0f0f0f] border border-slate-800 rounded-lg pl-8 pr-2 py-1.5 text-[12px] text-slate-200 placeholder:text-slate-600 focus:outline-none focus:border-slate-700"
             />
           </div>
           <button

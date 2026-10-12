@@ -114,7 +114,7 @@ export function GuildAccessPanel({ guildId }: { guildId: string }) {
         </div>
         <div className="grid gap-5 md:grid-cols-2">
           {[0, 1].map((column) => (
-            <div key={column} className="rounded-2xl border border-slate-700 cloudtix-workspace-card bg-[#131318] p-5">
+            <div key={column} className="rounded-2xl border border-slate-700 cloudtix-workspace-card bg-[#151515] p-5">
               <div className="h-4 w-36 rounded bg-slate-400/30" />
               <div className="mt-5 h-11 rounded-xl border border-slate-700 bg-black/30" />
               <div className="mt-4 space-y-3">
@@ -164,7 +164,7 @@ export function GuildAccessPanel({ guildId }: { guildId: string }) {
       </div>
 
       <div className="grid gap-6 lg:grid-cols-2">
-        <section className="rounded-3xl border border-slate-800 cloudtix-workspace-card bg-[#131318] overflow-hidden">
+        <section className="rounded-3xl border border-slate-800 cloudtix-workspace-card bg-[#151515] overflow-hidden">
           <header className="p-6 border-b border-slate-800">
             <div className="flex items-center gap-3">
               <UsersRound className="h-5 w-5 text-violet-400" />
@@ -209,7 +209,7 @@ export function GuildAccessPanel({ guildId }: { guildId: string }) {
           </div>
         </section>
 
-        <section className="rounded-3xl border border-slate-800 cloudtix-workspace-card bg-[#131318] overflow-hidden">
+        <section className="rounded-3xl border border-slate-800 cloudtix-workspace-card bg-[#151515] overflow-hidden">
           <header className="p-6 border-b border-slate-800">
             <div className="flex items-center gap-3 mb-5">
               <UserRound className="h-5 w-5 text-blue-400" />

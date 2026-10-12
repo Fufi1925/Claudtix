@@ -47,9 +47,9 @@ import { cn } from "@/lib/utils";
 import { InlineToggle } from "@/components/dashboard/form-elements";
 
 const CARD =
-  "cloudtix-workspace-card bg-[#131318] border border-slate-800 rounded-3xl p-4 sm:p-6";
+  "cloudtix-workspace-card bg-[#151515] border border-slate-800 rounded-3xl p-4 sm:p-6";
 const INPUT =
-  "w-full cloudtix-workspace-field bg-[#0e0e12] border border-slate-800 rounded-xl px-4 py-3 text-sm " +
+  "w-full cloudtix-workspace-field bg-[#0f0f0f] border border-slate-800 rounded-xl px-4 py-3 text-sm " +
   "text-white placeholder:text-slate-600 focus:outline-none " +
   "focus:border-primary/50 transition-colors";
 
@@ -177,7 +177,7 @@ function VoteButtons({
 }
 
 /** Wiederkehrende Kästchen-Klassen. */
-const SUB = "rounded-2xl cloudtix-workspace-field bg-[#0e0e12] border border-slate-800 p-4";
+const SUB = "rounded-2xl cloudtix-workspace-field bg-[#0f0f0f] border border-slate-800 p-4";
 
 /** Die fünf Schritte des Assistenten. */
 const STEPS = [
@@ -244,7 +244,7 @@ function Stepper({
                 className={cn(
                   "h-5 w-5 rounded-full grid place-items-center text-[9px] font-black shrink-0",
                   active
-                    ? "bg-primary text-[#0e0e12]"
+                    ? "bg-primary text-[#0f0f0f]"
                     : done
                     ? "bg-emerald-500/20 text-emerald-300"
                     : "bg-slate-800 text-slate-600"
@@ -688,7 +688,7 @@ function FeaturePicker({
   };
 
   return (
-    <div className="rounded-2xl cloudtix-workspace-field bg-[#0e0e12] border border-slate-800 p-4 space-y-4">
+    <div className="rounded-2xl cloudtix-workspace-field bg-[#0f0f0f] border border-slate-800 p-4 space-y-4">
       <div className="flex items-center gap-2 flex-wrap">
         <p className="text-[10px] font-black uppercase tracking-widest text-slate-600">
           Dashboard-Einstellungen — einzeln abwählbar
@@ -1512,7 +1512,7 @@ export function TemplateCommunityPanel({ guildId }: { guildId: string }) {
                       "rounded-2xl border p-4 transition-colors",
                       wipe
                         ? "bg-red-500/[0.08] border-red-500/40"
-                        : "cloudtix-workspace-field bg-[#0e0e12] border-slate-800"
+                        : "cloudtix-workspace-field bg-[#0f0f0f] border-slate-800"
                     )}
                   >
                     <InlineToggle
@@ -1827,7 +1827,7 @@ export function TemplateCommunityPanel({ guildId }: { guildId: string }) {
                   "rounded-2xl border p-4 transition-all flex flex-col",
                   entry.blocked
                     ? "bg-red-500/[0.04] border-red-500/25"
-                    : "cloudtix-workspace-card bg-[#131318] border-slate-800 hover:border-primary/40"
+                    : "cloudtix-workspace-card bg-[#151515] border-slate-800 hover:border-primary/40"
                 )}
               >
                 {/* Die Karte ist keine Schaltfläche mehr.

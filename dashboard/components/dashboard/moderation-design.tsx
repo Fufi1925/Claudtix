@@ -3,7 +3,7 @@ import { RefreshCw } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 export const moderationCard = "rounded-2xl border border-white/[.07] cloudtix-workspace-card bg-[#202124] p-4 sm:p-6";
-export const moderationInput = "w-full rounded-xl border border-white/10 cloudtix-workspace-field bg-[#18191c] px-4 py-3 text-sm text-white outline-none transition focus:border-blue-400/40";
+export const moderationInput = "w-full rounded-xl border border-white/10 cloudtix-workspace-field bg-[#1a1a1a] px-4 py-3 text-sm text-white outline-none transition focus:border-blue-400/40";
 
 export function ModerationHeader({ icon: Icon, title, description, children }: {
   icon: React.ElementType; title: string; description: string; children?: React.ReactNode;

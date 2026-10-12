@@ -18,7 +18,7 @@ import { api } from "@/lib/api";
 
 const STATUS: Record<string, { label: string; badge: string; dot: string }> = {
   open: { label: "Offen", badge: "border-blue-500/25 bg-blue-500/10 text-blue-300", dot: "bg-blue-400" },
-  planned: { label: "Geplant", badge: "border-violet-500/25 bg-violet-500/10 text-violet-300", dot: "bg-violet-400" },
+  planned: { label: "Geplant", badge: "border-violet-500/25 bg-violet-500/10 text-violet-300", dot: "bg-neutral-900" },
   working: { label: "In Bearbeitung", badge: "border-amber-500/25 bg-amber-500/10 text-amber-300", dot: "bg-amber-400" },
   implemented: { label: "Umgesetzt", badge: "border-emerald-500/25 bg-emerald-500/10 text-emerald-300", dot: "bg-emerald-400" },
   rejected: { label: "Abgelehnt", badge: "border-red-500/25 bg-red-500/10 text-red-300", dot: "bg-red-400" },

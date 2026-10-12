@@ -50,7 +50,7 @@ export function PremiumHinweis() {
   if (!open) return null;
   const used = premium?.slots?.length || 0;
   return <div role="dialog" aria-modal="true" aria-labelledby="premium-dialog-title" className="fixed inset-0 z-[10001] grid place-items-center overflow-y-auto bg-black/80 p-4 backdrop-blur-md">
-    <div className="relative w-full max-w-lg overflow-hidden rounded-[30px] border border-amber-400/35 bg-[#111116] shadow-2xl shadow-amber-500/10">
+    <div className="relative w-full max-w-lg overflow-hidden rounded-[30px] border border-amber-400/35 bg-[#131313] shadow-2xl shadow-amber-500/10">
       <div className="absolute inset-x-0 top-0 h-52 bg-[radial-gradient(circle_at_50%_0%,rgba(251,191,36,.24),transparent_72%)]"/>
       <button onClick={close} disabled={remaining>0} aria-label="Schließen" className="absolute right-4 top-4 z-10 grid h-9 w-9 place-items-center rounded-full border border-white/10 bg-black/20 text-slate-400 hover:text-white disabled:opacity-30"><X className="h-4 w-4"/></button>
       <div className="relative px-5 pb-6 pt-8 sm:px-7">

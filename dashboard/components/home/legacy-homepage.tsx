@@ -225,10 +225,10 @@ const HERO_META: Record<string, { wert: string; label: string }> = {
 
 const HERO_FARBEN = [
   { icon: "bg-cyan-500", text: "text-cyan-400" },
-  { icon: "bg-violet-500", text: "text-violet-400" },
+  { icon: "bg-neutral-900", text: "text-violet-400" },
   { icon: "bg-sky-500", text: "text-sky-400" },
   { icon: "bg-emerald-500", text: "text-emerald-400" },
-  { icon: "bg-fuchsia-500", text: "text-fuchsia-400" },
+  { icon: "bg-neutral-900", text: "text-fuchsia-400" },
   { icon: "bg-orange-500", text: "text-orange-400" },
 ];
 
@@ -636,7 +636,7 @@ export function LegacyHomepage() {
   const server = zahlen?.guilds > 0 ? zeig(zahlen.guilds) : null;
 
   return (
-    <div className="min-h-screen overflow-x-clip bg-[#050712] bg-[radial-gradient(circle_at_10%_35%,rgba(79,70,229,.10),transparent_26%),radial-gradient(circle_at_90%_68%,rgba(14,165,233,.08),transparent_28%)] text-slate-200 selection:bg-indigo-500/30">
+    <div className="min-h-screen overflow-x-clip bg-[#0a0a0a] bg-[radial-gradient(circle_at_10%_35%,rgba(79,70,229,.10),transparent_26%),radial-gradient(circle_at_90%_68%,rgba(14,165,233,.08),transparent_28%)] text-slate-200 selection:bg-indigo-500/30">
       <SiteNav />
 
       {/* ── Immersiver Hero ───────────────────────────────── */}
@@ -1040,7 +1040,7 @@ export function LegacyHomepage() {
               href={INVITE_URL}
               target="_blank"
               rel="noopener noreferrer"
-              className="rounded-lg bg-[#5865f2] px-6 py-3 text-[15px] font-semibold text-white transition-colors hover:bg-[#4752c4]"
+              className="rounded-lg bg-[#909090] px-6 py-3 text-[15px] font-semibold text-white transition-colors hover:bg-[#747474]"
             >
               Bot hinzufügen
             </a>

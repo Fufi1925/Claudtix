@@ -3,10 +3,10 @@
   place-items: center;
   width: 76px;
   height: 76px;
-  border: 1px solid #343438;
+  border: 1px solid #353535;
   border-radius: 50%;
-  background: #111113;
-  color: #d4d4d8;
+  background: #121212;
+  color: #d5d5d5;
 }
 .glyph > svg {
   width: 32px;

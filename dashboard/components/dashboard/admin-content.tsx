@@ -334,7 +334,7 @@ function TextInput({ label, value, setValue, placeholder, type = "text" }: { lab
         onChange={(e) => setValue(e.target.value)}
         type={type}
         placeholder={placeholder || label}
-        className="w-full rounded-xl border border-slate-800 cloudtix-admin-field bg-[#0a0a0c] px-4 py-3 text-[14px] text-white placeholder:text-slate-600 transition-colors focus:border-slate-700 focus:outline-none"
+        className="w-full rounded-xl border border-slate-800 cloudtix-admin-field bg-[#0b0b0b] px-4 py-3 text-[14px] text-white placeholder:text-slate-600 transition-colors focus:border-slate-700 focus:outline-none"
       />
     </label>
   );
@@ -729,7 +729,7 @@ export function AdminContent({
   // dann einen Satz lesen statt einer leeren Fläche.
   if (!access.is_owner && (access.roles?.length ?? 0) === 0) {
     return (
-      <div className="mx-auto max-w-lg rounded-2xl border border-slate-800 cloudtix-admin-card bg-[#131318] px-6 py-10 text-center">
+      <div className="mx-auto max-w-lg rounded-2xl border border-slate-800 cloudtix-admin-card bg-[#151515] px-6 py-10 text-center">
         <Lock className="mx-auto mb-3 h-7 w-7 text-slate-700" />
         <p className="text-[15px] text-slate-300">
           Für den Admin-Bereich fehlt dir eine Rolle.
@@ -851,7 +851,7 @@ export function AdminContent({
       {activeTab === "botsettings" && <BotSettingsPanel />}
       {activeTab === "warnings" && (
         <div className="space-y-4">
-          <div className="rounded-2xl border border-slate-800 cloudtix-admin-card bg-[#131318] p-5">
+          <div className="rounded-2xl border border-slate-800 cloudtix-admin-card bg-[#151515] p-5">
             <h3 className="flex items-center gap-2 text-[15px] font-bold text-white">
               <AlertTriangle className="h-4 w-4 text-amber-400" />
               Warnungen
@@ -875,7 +875,7 @@ export function AdminContent({
 
       {!FULL_WIDTH_TABS.has(activeTab) && (
         <div className={cn("grid grid-cols-1 gap-4", hasActionContext && "cloudtix-admin-action-workspace xl:grid-cols-4")}>
-          {hasActionContext && <aside className="cloudtix-admin-action-context h-fit space-y-3 rounded-2xl border border-slate-800 cloudtix-admin-card bg-[#131318] p-5 xl:col-span-1">
+          {hasActionContext && <aside className="cloudtix-admin-action-context h-fit space-y-3 rounded-2xl border border-slate-800 cloudtix-admin-card bg-[#151515] p-5 xl:col-span-1">
             <h3 className="text-[15px] font-bold text-white">Eingaben</h3>
 
             <div className="space-y-1.5">
@@ -932,7 +932,7 @@ export function AdminContent({
                   value={reason}
                   onChange={(e) => setReason(e.target.value)}
                   rows={3}
-                  className="w-full resize-none rounded-xl border border-slate-800 cloudtix-admin-field bg-[#0a0a0c] px-4 py-3 text-[14px] text-white transition-colors focus:border-slate-700 focus:outline-none"
+                  className="w-full resize-none rounded-xl border border-slate-800 cloudtix-admin-field bg-[#0b0b0b] px-4 py-3 text-[14px] text-white transition-colors focus:border-slate-700 focus:outline-none"
                 />
               </label>
             )}
@@ -956,7 +956,7 @@ export function AdminContent({
                     toten Knopf. Ein Satz sagt mehr als ein grauer
                     Balken, den man nicht drücken kann. */}
                 {sichtbareMemberActions.length === 0 ? (
-                  <div className="rounded-2xl border border-slate-800 cloudtix-admin-card bg-[#131318] px-6 py-8 text-center">
+                  <div className="rounded-2xl border border-slate-800 cloudtix-admin-card bg-[#151515] px-6 py-8 text-center">
                     <p className="text-[14px] text-slate-300">
                       Deine Rolle erlaubt hier keine Aktion.
                     </p>
@@ -979,7 +979,7 @@ export function AdminContent({
                           "rounded-xl border p-4 text-left transition-colors",
                           active
                             ? "border-white/40 bg-white/[.06]"
-                            : "border-slate-800 cloudtix-admin-card bg-[#0f0f13] hover:border-slate-700",
+                            : "border-slate-800 cloudtix-admin-card bg-[#101010] hover:border-slate-700",
                         )}
                       >
                         <card.icon
@@ -1021,7 +1021,7 @@ export function AdminContent({
                     type="button"
                     onClick={() => runQuickAction(action)}
                     disabled={saving}
-                    className="rounded-xl border border-slate-800 cloudtix-admin-card bg-[#0f0f13] p-4 text-left transition-colors hover:border-slate-700 disabled:opacity-50"
+                    className="rounded-xl border border-slate-800 cloudtix-admin-card bg-[#101010] p-4 text-left transition-colors hover:border-slate-700 disabled:opacity-50"
                   >
                     <action.icon className="mb-2.5 h-[18px] w-[18px] text-slate-600" />
                     <h4 className="text-[14px] font-semibold text-white">
@@ -1044,7 +1044,7 @@ export function AdminContent({
 
             {activeTab === "system" && (
               <section className="grid grid-cols-1 gap-4 lg:grid-cols-3">
-                <div className="rounded-2xl border border-slate-800 cloudtix-admin-card bg-[#131318] p-5 lg:col-span-2">
+                <div className="rounded-2xl border border-slate-800 cloudtix-admin-card bg-[#151515] p-5 lg:col-span-2">
                   <div className="mb-4 flex items-center justify-between gap-3">
                     <h3 className="flex items-center gap-2 text-[15px] font-bold text-white">
                       <Activity className="h-4 w-4 text-indigo-400" />
@@ -1068,7 +1068,7 @@ export function AdminContent({
                       return (
                         <div
                           key={node.name}
-                          className="flex items-center gap-3 rounded-xl border border-slate-800 cloudtix-admin-card bg-[#0f0f13] px-4 py-3"
+                          className="flex items-center gap-3 rounded-xl border border-slate-800 cloudtix-admin-card bg-[#101010] px-4 py-3"
                         >
                           <Icon className="h-4 w-4 shrink-0 text-slate-600" />
                           <div className="min-w-0 flex-1">
@@ -1095,7 +1095,7 @@ export function AdminContent({
                   </div>
                 </div>
 
-                <div className="space-y-4 rounded-2xl border border-slate-800 cloudtix-admin-card bg-[#131318] p-5">
+                <div className="space-y-4 rounded-2xl border border-slate-800 cloudtix-admin-card bg-[#151515] p-5">
                   <h3 className="flex items-center gap-2 text-[15px] font-bold text-white">
                     <Settings className="h-4 w-4 text-indigo-400" />
                     Steuerung
@@ -1109,7 +1109,7 @@ export function AdminContent({
                       "w-full rounded-xl border px-4 py-3 text-left text-[14px] transition-colors",
                       config?.maintenance_mode
                         ? "border-amber-500/30 bg-amber-500/10 text-amber-300"
-                        : "border-slate-800 cloudtix-admin-card bg-[#0f0f13] text-slate-300 hover:border-slate-700",
+                        : "border-slate-800 cloudtix-admin-card bg-[#101010] text-slate-300 hover:border-slate-700",
                     )}
                   >
                     {config?.maintenance_mode
@@ -1134,7 +1134,7 @@ export function AdminContent({
                       onChange={(e) => setNotification(e.target.value)}
                       rows={3}
                       placeholder="Leer lassen, um den Hinweis zu entfernen"
-                      className="w-full resize-none rounded-xl border border-slate-800 cloudtix-admin-field bg-[#0a0a0c] px-4 py-3 text-[14px] text-slate-200 placeholder:text-slate-600 transition-colors focus:border-slate-700 focus:outline-none"
+                      className="w-full resize-none rounded-xl border border-slate-800 cloudtix-admin-field bg-[#0b0b0b] px-4 py-3 text-[14px] text-slate-200 placeholder:text-slate-600 transition-colors focus:border-slate-700 focus:outline-none"
                     />
                     <button
                       type="button"

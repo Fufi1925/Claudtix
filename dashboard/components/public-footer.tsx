@@ -94,7 +94,7 @@ function LiveStatus() {
   return (
     <Link
       href="/status"
-      className="inline-flex items-center gap-2 rounded-full border border-slate-800 bg-[#0d0d10] px-3.5 py-2 text-[12px] font-semibold text-slate-400 transition-colors hover:border-slate-700 hover:text-white"
+      className="inline-flex items-center gap-2 rounded-full border border-slate-800 bg-[#0e0e0e] px-3.5 py-2 text-[12px] font-semibold text-slate-400 transition-colors hover:border-slate-700 hover:text-white"
     >
       <span className="relative flex h-2.5 w-2.5">
         {online === true && (

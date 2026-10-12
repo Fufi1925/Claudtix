@@ -317,7 +317,7 @@ export function UserPullPanel({ guildId }: { guildId: string }) {
         </button>
       </div>
 
-      <section className="rounded-3xl border border-white/10 bg-[#120d10] p-6 sm:p-8">
+      <section className="rounded-3xl border border-white/10 bg-[#101010] p-6 sm:p-8">
         {scopeAudit?.status === "running" && (
           <div className="mb-5 flex items-center gap-3 rounded-xl border border-blue-500/20 bg-blue-500/10 px-4 py-3 text-xs text-blue-200">
             <RefreshCw className="h-4 w-4 animate-spin" />
@@ -384,7 +384,7 @@ export function UserPullPanel({ guildId }: { guildId: string }) {
         </section>
       )}
 
-      <section className="rounded-3xl border border-white/10 bg-[#120d10] p-5 sm:p-7">
+      <section className="rounded-3xl border border-white/10 bg-[#101010] p-5 sm:p-7">
         <div className="grid gap-5 md:grid-cols-[1fr_230px]">
           <label>
             <span className="mb-2 block text-sm font-semibold text-white">
@@ -425,7 +425,7 @@ export function UserPullPanel({ guildId }: { guildId: string }) {
         <p className="mb-4 text-sm text-slate-500">
           Alle Mitglieder, die deinen Suchkriterien entsprechen.
         </p>
-        <div className="overflow-visible rounded-2xl border border-white/10 bg-[#0d0c0d]">
+        <div className="overflow-visible rounded-2xl border border-white/10 bg-[#0d0d0d]">
           <div className="hidden grid-cols-[minmax(0,1fr)_180px_160px_120px_52px] border-b border-white/10 px-5 py-4 text-xs font-bold text-slate-500 md:grid">
             <span>Benutzername</span>
             <span>Discord-ID</span>
@@ -898,7 +898,7 @@ function Modal({
       <div
         role="dialog"
         aria-modal="true"
-        className="max-h-[92vh] w-full overflow-y-auto rounded-t-3xl border border-white/10 bg-[#0d0b12] p-5 shadow-2xl sm:max-w-lg sm:rounded-3xl sm:p-7"
+        className="max-h-[92vh] w-full overflow-y-auto rounded-t-3xl border border-white/10 bg-[#0e0e0e] p-5 shadow-2xl sm:max-w-lg sm:rounded-3xl sm:p-7"
       >
         <div className="mb-6 flex items-center justify-between">
           <h3 className="text-xl font-bold text-white">{title}</h3>

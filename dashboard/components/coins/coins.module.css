@@ -28,10 +28,10 @@
   margin: auto;
   overflow: auto;
   padding: 26px;
-  border: 1px solid #38353e;
+  border: 1px solid #393939;
   border-radius: 26px;
-  background: #17161b;
-  color: #f4f3f5;
+  background: #181818;
+  color: #f4f4f4;
   box-shadow: 0 30px 100px #0008;
 }
 .dialog:not([open]) {
@@ -54,7 +54,7 @@
 }
 .heading p {
   margin-top: 7px;
-  color: #a8a5b0;
+  color: #aaaaaa;
   font-size: 13px;
   line-height: 1.7;
 }
@@ -65,7 +65,7 @@
   height: 34px;
   flex-shrink: 0;
   border-radius: 50%;
-  background: #2b2831;
+  background: #2c2c2c;
 }
 .tabs {
   display: flex;
@@ -75,7 +75,7 @@
   padding: 4px;
   margin-block: 20px;
   border-radius: 999px;
-  background: #2b2831;
+  background: #2c2c2c;
 }
 .tabs button {
   padding: 9px 13px;
@@ -84,15 +84,15 @@
   font-weight: 650;
 }
 .tabs button[aria-pressed="true"] {
-  background: #eeeaf2;
-  color: #16131b;
+  background: #eeeeee;
+  color: #171717;
 }
 .balance {
   padding: 25px;
-  border: 1px solid #302b34;
+  border: 1px solid #303030;
   border-radius: 22px;
   background:
-    radial-gradient(circle at 95% 0, #5a462660, transparent 45%), #100f14;
+    radial-gradient(circle at 95% 0, #5a462660, transparent 45%), #111111;
 }
 .balance > span {
   display: flex;
@@ -102,7 +102,7 @@
     600 10px ui-monospace,
     monospace;
   letter-spacing: 0.12em;
-  color: #a7a0af;
+  color: #a7a7a7;
 }
 .balance strong {
   display: flex;
@@ -115,7 +115,7 @@
   letter-spacing: -0.05em;
 }
 .balance small {
-  color: #a7a0af;
+  color: #a7a7a7;
   font-size: 15px;
   font-weight: 500;
   letter-spacing: 0;
@@ -127,7 +127,7 @@
   margin-block: 16px;
 }
 .stats > div {
-  border: 1px solid #39343e;
+  border: 1px solid #393939;
   border-radius: 14px;
   padding: 13px;
 }
@@ -138,15 +138,15 @@
 .stats span {
   display: block;
   margin-top: 5px;
-  color: #aaa3b0;
+  color: #aaaaaa;
   font-size: 11px;
 }
 .card {
   margin-block: 16px;
-  border: 1px solid #39343e;
+  border: 1px solid #393939;
   border-radius: 16px;
   padding: 18px;
-  background: #1c1921;
+  background: #1d1d1d;
 }
 .dialog h3 {
   font-size: 14px;
@@ -155,7 +155,7 @@
 .dialog p {
   font-size: 13px;
   line-height: 1.75;
-  color: #aaa3b0;
+  color: #aaaaaa;
 }
 .card p {
   margin-top: 7px;
@@ -178,7 +178,7 @@
 }
 .explanation {
   margin-block: 24px;
-  border-block: 1px solid #332e37;
+  border-block: 1px solid #333333;
   padding: 20px 0;
 }
 .explanation ol {
@@ -188,7 +188,7 @@
   margin-top: 15px;
   list-style: none;
   font-size: 12px;
-  color: #c5bdcc;
+  color: #c5c5c5;
 }
 .explanation li {
   counter-increment: steps;
@@ -204,8 +204,8 @@
   width: 23px;
   flex-shrink: 0;
   border-radius: 50%;
-  background: #393044;
-  color: #e5bef8;
+  background: #3a3a3a;
+  color: #dedede;
 }
 .visibility {
   display: flex;
@@ -222,7 +222,7 @@
 }
 .visibility a {
   text-decoration: underline;
-  color: #d2b3ef;
+  color: #d1d1d1;
 }
 .switch {
   width: 45px;
@@ -230,7 +230,7 @@
   flex-shrink: 0;
   padding: 3px;
   border-radius: 99px;
-  background: #49434f;
+  background: #494949;
 }
 .switch > span {
   display: grid;
@@ -239,11 +239,11 @@
   place-items: center;
   border-radius: 50%;
   background: #eee;
-  color: #29232e;
+  color: #292929;
   transition: transform 0.2s;
 }
 .switch[aria-checked="true"] {
-  background: #73618a;
+  background: #757575;
 }
 .switch[aria-checked="true"] > span {
   transform: translateX(19px);
@@ -262,7 +262,7 @@
 }
 .board li > span {
   width: 28px;
-  color: #a198aa;
+  color: #a1a1a1;
 }
 .board img {
   border-radius: 50%;
@@ -291,7 +291,7 @@
   align-items: center;
   gap: 12px;
   padding: 16px 0;
-  border-bottom: 1px solid #332e37;
+  border-bottom: 1px solid #333333;
 }
 .history > div > svg {
   color: #e6c681;
@@ -308,7 +308,7 @@
 }
 .history small {
   margin-top: 5px;
-  color: #968da0;
+  color: #969696;
   font-size: 11px;
 }
 .history b {
@@ -333,9 +333,9 @@
   width: 100%;
   min-width: 0;
   padding: 12px;
-  border: 1px solid #3d3545;
+  border: 1px solid #3d3d3d;
   border-radius: 12px;
-  background: #100f14;
+  background: #111111;
   color: #eee;
 }
 .offer {
@@ -345,7 +345,7 @@
   flex-wrap: wrap;
   gap: 12px;
   margin-top: 12px;
-  border: 1px solid #332e37;
+  border: 1px solid #333333;
   border-radius: 12px;
   padding: 14px;
   font-size: 12px;
@@ -365,7 +365,7 @@
   place-items: center;
   gap: 12px;
   padding: 25px;
-  color: #aaa3b0;
+  color: #aaaaaa;
 }
 .error {
   display: grid;

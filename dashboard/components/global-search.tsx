@@ -251,7 +251,7 @@ export function GlobalSearch({ sidebar = false }: { sidebar?: boolean } = {}) {
         className={cn(
           "w-full text-xs font-semibold text-slate-200 outline-none transition-colors placeholder:text-slate-600",
           sidebar
-            ? "h-9 rounded-md border border-white/[.07] bg-[#202126] pl-10 pr-12 hover:border-white/[.11] focus:border-blue-500/40"
+            ? "h-9 rounded-md border border-white/[.07] bg-[#222222] pl-10 pr-12 hover:border-white/[.11] focus:border-blue-500/40"
             : "h-11 rounded-2xl border border-white/[.08] bg-white/[.04] pl-12 pr-20 hover:bg-white/[.055] focus:border-blue-400/25 focus:bg-blue-500/[.06] focus:ring-2 focus:ring-blue-500/10"
         )}
       />
@@ -265,7 +265,7 @@ export function GlobalSearch({ sidebar = false }: { sidebar?: boolean } = {}) {
         open={open && results.length > 0}
         onClose={() => setOpen(false)}
         maxHeight={384}
-        className="rounded-[24px] border border-white/[.1] bg-[#090b12]/94 shadow-[0_24px_70px_rgba(0,0,0,.62)] backdrop-blur-3xl"
+        className="rounded-[24px] border border-white/[.1] bg-[#0d0d0d]/94 shadow-[0_24px_70px_rgba(0,0,0,.62)] backdrop-blur-3xl"
       >
         {/* Der Naeherungseffekt misst die Zeilen mit `offsetTop` gegen
             ihren offsetParent. Der muss also dieser Kasten sein --
@@ -322,7 +322,7 @@ export function GlobalSearch({ sidebar = false }: { sidebar?: boolean } = {}) {
         onClose={() => setOpen(false)}
         maxHeight={120}
         minHeight={0}
-        className="rounded-[24px] border border-white/[.1] bg-[#090b12]/94 shadow-[0_24px_70px_rgba(0,0,0,.62)] backdrop-blur-3xl"
+        className="rounded-[24px] border border-white/[.1] bg-[#0d0d0d]/94 shadow-[0_24px_70px_rgba(0,0,0,.62)] backdrop-blur-3xl"
       >
         <p className="text-xs text-slate-500 text-center p-6">
           Nichts gefunden für „{query}“.

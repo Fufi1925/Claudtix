@@ -241,7 +241,7 @@ export function CookieHinweis() {
 
       <div
         ref={fenster}
-        className="relative w-full max-w-lg rounded-3xl border border-slate-800 bg-[#131318] p-6 shadow-2xl shadow-black/60 sm:p-7"
+        className="relative w-full max-w-lg rounded-3xl border border-slate-800 bg-[#151515] p-6 shadow-2xl shadow-black/60 sm:p-7"
       >
         <div className="flex items-start gap-4">
           <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-indigo-500/20 bg-indigo-500/10">
@@ -272,7 +272,7 @@ export function CookieHinweis() {
           type="button"
           onClick={() => setDetails((zustand) => !zustand)}
           aria-expanded={details}
-          className="mt-5 flex w-full items-center justify-between rounded-xl border border-slate-800 bg-[#0f0f13] px-4 py-3 text-[13px] font-semibold text-slate-300 transition-colors hover:border-slate-700 hover:text-white"
+          className="mt-5 flex w-full items-center justify-between rounded-xl border border-slate-800 bg-[#101010] px-4 py-3 text-[13px] font-semibold text-slate-300 transition-colors hover:border-slate-700 hover:text-white"
         >
           <span className="flex items-center gap-2">
             <ShieldCheck className="h-4 w-4 text-slate-500" />
@@ -287,11 +287,11 @@ export function CookieHinweis() {
         </button>
 
         {details && (
-          <div className="mt-3 max-h-56 space-y-2 overflow-y-auto rounded-xl border border-slate-800 bg-[#0e0e12] p-3">
+          <div className="mt-3 max-h-56 space-y-2 overflow-y-auto rounded-xl border border-slate-800 bg-[#0f0f0f] p-3">
             {COOKIES.map((eintrag) => (
               <div
                 key={eintrag.name}
-                className="rounded-lg border border-slate-800/70 bg-[#131318] p-3"
+                className="rounded-lg border border-slate-800/70 bg-[#151515] p-3"
               >
                 <div className="flex flex-wrap items-baseline justify-between gap-2">
                   <code className="text-[12px] font-semibold text-indigo-300">

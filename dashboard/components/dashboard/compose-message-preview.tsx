@@ -54,7 +54,7 @@ export function ComposeMessagePreview({ payload }: { payload: any }) {
                 <span className="text-sm font-semibold text-white">
                   {BRAND}
                 </span>
-                <span className="px-1 py-0.5 rounded bg-[#5865f2] text-[9px] font-bold uppercase text-white">
+                <span className="px-1 py-0.5 rounded bg-[#909090] text-[9px] font-bold uppercase text-white">
                   Bot
                 </span>
               </div>
@@ -207,7 +207,7 @@ export function ComposeMessagePreview({ payload }: { payload: any }) {
                           {(block.buttons || []).map((b: any, i: number) => (
                             <span
                               key={i}
-                              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded bg-[#4e5058] text-white text-[13px] font-medium"
+                              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded bg-[#525252] text-white text-[13px] font-medium"
                             >
                               {b.emoji && <DiscordEmoji value={b.emoji} />}
                               {b.label || t("Knopf", "Button")}

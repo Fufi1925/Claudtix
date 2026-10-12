@@ -282,7 +282,7 @@ export default function DashboardLayout({
 
   if (status === "loading" || status === "unauthenticated") {
     return (
-      <div className="min-h-screen bg-[#0a0a0c] flex items-center justify-center">
+      <div className="min-h-screen bg-[#0b0b0b] flex items-center justify-center">
         <div className="animate-pulse flex flex-col items-center gap-4">
           <div className="h-12 w-12 rounded-xl bg-primary flex items-center justify-center shadow-lg shadow-primary/20">
             <img src={BRAND_LOGO} alt="CloudTIX" className="h-full w-full rounded-xl object-cover" />
@@ -470,7 +470,7 @@ export default function DashboardLayout({
     : allSidebarItems;
 
   return (
-    <div className={cn("user-dashboard-theme min-h-screen bg-[#0a0a0c] text-slate-200", isAdminRoute ? "cloudtix-admin-shell" : "cloudtix-workspace-shell", !isAdminRoute && navigationCollapsed && "is-nav-collapsed")}>
+    <div className={cn("user-dashboard-theme min-h-screen bg-[#0b0b0b] text-slate-200", isAdminRoute ? "cloudtix-admin-shell" : "cloudtix-workspace-shell", !isAdminRoute && navigationCollapsed && "is-nav-collapsed")}>
       <DiscordIdInspector />
       <CoinPanel />
       {/* Liquid Background Elements */}
@@ -497,9 +497,9 @@ export default function DashboardLayout({
       />}
 
       {/* Main Content Area (unchanged) */}
-      <div className={cn("relative z-10 flex min-h-screen flex-col bg-[#191a1f] lg:pl-[250px]", isAdminRoute ? "cloudtix-admin-frame" : "cloudtix-workspace-frame")}>
+      <div className={cn("relative z-10 flex min-h-screen flex-col bg-[#1b1b1b] lg:pl-[250px]", isAdminRoute ? "cloudtix-admin-frame" : "cloudtix-workspace-frame")}>
         {/* Top Navbar (unchanged) */}
-        <header className="dashboard-topbar sticky top-2 z-30 mx-3 mb-4 mt-3 flex h-16 isolate items-center justify-between gap-2 rounded-[24px] border border-white/[.1] bg-[#090b12]/78 px-2.5 shadow-[0_22px_70px_rgba(0,0,0,.32)] backdrop-blur-3xl lg:top-4 lg:mx-6 lg:mb-6 lg:mt-4 lg:h-[72px] lg:rounded-[28px] lg:px-4">
+        <header className="dashboard-topbar sticky top-2 z-30 mx-3 mb-4 mt-3 flex h-16 isolate items-center justify-between gap-2 rounded-[24px] border border-white/[.1] bg-[#0d0d0d]/78 px-2.5 shadow-[0_22px_70px_rgba(0,0,0,.32)] backdrop-blur-3xl lg:top-4 lg:mx-6 lg:mb-6 lg:mt-4 lg:h-[72px] lg:rounded-[28px] lg:px-4">
           <div className="dashboard-header-decoration pointer-events-none absolute inset-x-16 top-0 h-px bg-gradient-to-r from-transparent via-blue-300/35 to-transparent" />
           <div className="dashboard-header-decoration pointer-events-none absolute -top-20 right-28 h-40 w-64 rounded-full bg-blue-600/[.08] blur-3xl" />
           <button
@@ -530,9 +530,9 @@ export default function DashboardLayout({
               >
                 <Bell className="h-5 w-5" />
                 {pendingSupportRequests > 0 ? (
-                  <span className="absolute -right-0.5 -top-0.5 grid h-5 min-w-5 place-items-center rounded-full border-2 border-[#0a0a0c] bg-rose-500 px-1 text-[10px] font-black text-white">1</span>
+                  <span className="absolute -right-0.5 -top-0.5 grid h-5 min-w-5 place-items-center rounded-full border-2 border-[#0b0b0b] bg-rose-500 px-1 text-[10px] font-black text-white">1</span>
                 ) : globalNotification ? (
-                  <span className="absolute top-2 right-2 h-2 w-2 rounded-full bg-blue-500 border-2 border-[#0a0a0c] shadow-[0_0_10px_rgba(59,130,246,0.5)]"></span>
+                  <span className="absolute top-2 right-2 h-2 w-2 rounded-full bg-blue-500 border-2 border-[#0b0b0b] shadow-[0_0_10px_rgba(59,130,246,0.5)]"></span>
                 ) : null}
               </button>
 
@@ -544,7 +544,7 @@ export default function DashboardLayout({
                 width={320}
                 minHeight={0}
                 maxHeight={420}
-                className="rounded-[24px] border border-white/[.1] bg-[#090b12]/92 shadow-[0_24px_70px_rgba(0,0,0,.6)] backdrop-blur-3xl animate-in fade-in zoom-in-95 duration-200 origin-top-right"
+                className="rounded-[24px] border border-white/[.1] bg-[#0d0d0d]/92 shadow-[0_24px_70px_rgba(0,0,0,.6)] backdrop-blur-3xl animate-in fade-in zoom-in-95 duration-200 origin-top-right"
               >
                 <div className="overflow-y-auto p-4">
                     <div className="flex items-center justify-between mb-4 border-b border-white/5 pb-2">
@@ -649,7 +649,7 @@ export default function DashboardLayout({
                 width={224}
                 minHeight={0}
                 maxHeight={420}
-                className="rounded-[24px] border border-white/[.1] bg-[#090b12]/92 shadow-[0_24px_70px_rgba(0,0,0,.6)] backdrop-blur-3xl animate-in fade-in zoom-in-95 duration-200 origin-top-right"
+                className="rounded-[24px] border border-white/[.1] bg-[#0d0d0d]/92 shadow-[0_24px_70px_rgba(0,0,0,.6)] backdrop-blur-3xl animate-in fade-in zoom-in-95 duration-200 origin-top-right"
               >
                 <div className="overflow-y-auto p-2">
                     <div className="px-4 py-3 border-b border-white/5 mb-2">

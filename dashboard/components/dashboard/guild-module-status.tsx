@@ -87,7 +87,7 @@ export function GuildModuleStatus({ guildId, children }: { guildId: string; chil
 
   if (loading || loadedPath !== pathname && !loadError) {
     return (
-      <div className="flex min-h-[92px] items-center justify-center rounded-2xl border border-white/[.07] cloudtix-workspace-card bg-[#111216]">
+      <div className="flex min-h-[92px] items-center justify-center rounded-2xl border border-white/[.07] cloudtix-workspace-card bg-[#131313]">
         <Loader2 className="h-5 w-5 animate-spin text-slate-500" />
       </div>
     );

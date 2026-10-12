@@ -11,7 +11,7 @@
  *   „Alle Server“, „Dashboard-Nutzer“  →  Glaskarten: `glass`,
  *       `border-white/5`, Ecken `rounded-[2rem]`, Flächen aus
  *       `bg-white/[0.03]`.
- *   die übrigen 19 Reiter               →  `bg-[#131318]`,
+ *   die übrigen 19 Reiter               →  `bg-[#151515]`,
  *       `border-slate-800`, Ecken `rounded-3xl`.
  *
  * Ausgemessen waren es 23 `glass`, 101 `border-white/5` und 20
@@ -55,7 +55,7 @@ import { cn } from "@/lib/utils";
  * Zusatzklasse ausgelegt ist.
  */
 export const KARTE =
-  "bg-[#131318] border border-slate-800 rounded-3xl";
+  "bg-[#151515] border border-slate-800 rounded-3xl";
 
 /** Dieselbe Karte mit dem üblichen Innenabstand. */
 export const KARTE_P = cn(KARTE, "p-4 sm:p-6");
@@ -69,19 +69,19 @@ export const KARTE_P = cn(KARTE, "p-4 sm:p-6");
 export const KARTE_LISTE = cn(KARTE, "overflow-hidden");
 
 /** Eine Fläche INNERHALB einer Karte — eine Stufe dunkler. */
-export const FELD = "bg-[#0e0e12] border border-slate-800 rounded-xl";
+export const FELD = "bg-[#0f0f0f] border border-slate-800 rounded-xl";
 
 /* ── Bedienelemente ───────────────────────────────────────────────── */
 
 /** Ein Eingabefeld. */
 export const EINGABE =
-  "w-full bg-[#0e0e12] border border-slate-800 rounded-xl px-4 py-2.5 " +
+  "w-full bg-[#0f0f0f] border border-slate-800 rounded-xl px-4 py-2.5 " +
   "text-sm text-white placeholder:text-slate-600 transition-colors " +
   "focus:outline-none focus:border-slate-700";
 
 /** Der ruhige Knopf: der Regelfall. */
 export const KNOPF =
-  "px-4 py-2.5 rounded-xl bg-[#0e0e12] border border-slate-800 text-sm " +
+  "px-4 py-2.5 rounded-xl bg-[#0f0f0f] border border-slate-800 text-sm " +
   "font-semibold text-slate-300 transition-colors hover:border-slate-700 " +
   "hover:text-white disabled:opacity-40";
 
@@ -99,7 +99,7 @@ export const KNOPF_GEFAHR =
 
 /** Ein quadratischer Knopf, in dem nur ein Symbol steht. */
 export const KNOPF_SYMBOL =
-  "grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-[#0e0e12] " +
+  "grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-[#0f0f0f] " +
   "border border-slate-800 text-slate-400 transition-colors " +
   "hover:border-slate-700 hover:text-white disabled:opacity-40";
 
@@ -239,7 +239,7 @@ export function UnterReiter<T extends string>({
   return (
     <div
       className={cn(
-        "flex flex-wrap gap-1 rounded-xl border border-slate-800 bg-[#131318] p-1",
+        "flex flex-wrap gap-1 rounded-xl border border-slate-800 bg-[#151515] p-1",
         className,
       )}
     >

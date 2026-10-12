@@ -38,6 +38,8 @@ const config: Config = {
         blue: monochrome,
         indigo: monochrome,
         violet: monochrome,
+        purple: monochrome,
+        fuchsia: monochrome,
         primary: {
           DEFAULT: "#737373",
           hover: "#636363",

@@ -66,7 +66,7 @@ export function DashboardAiAccessAdmin() {
       </div>
       <div className="mt-4 flex gap-2">
         <input value={userId} onChange={(event) => setUserId(event.target.value.replace(/\D/g, ""))} placeholder="Discord-Nutzer-ID" className="h-11 min-w-0 flex-1 rounded-xl border border-white/10 bg-black/20 px-4 text-sm text-white outline-none focus:border-violet-400/40" />
-        <button disabled={busy} onClick={grant} className="inline-flex h-11 items-center gap-2 rounded-xl bg-violet-500 px-4 text-sm font-bold text-white hover:bg-violet-400 disabled:opacity-50"><Plus className="h-4 w-4" /> Freischalten</button>
+        <button disabled={busy} onClick={grant} className="inline-flex h-11 items-center gap-2 rounded-xl bg-neutral-900 px-4 text-sm font-bold text-white hover:bg-neutral-800 disabled:opacity-50"><Plus className="h-4 w-4" /> Freischalten</button>
       </div>
       <div className="mt-4 space-y-2">
         {loading ? <Loader2 className="mx-auto h-5 w-5 animate-spin text-slate-500" /> : users.length ? users.map((user) => (

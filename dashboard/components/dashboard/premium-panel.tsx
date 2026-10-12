@@ -13,7 +13,7 @@ type Slot = { slot_no: number; guild_id: string | number; guild_name?: string; g
 type Premium = { via_tester?: boolean; premium: boolean; lifetime: boolean; expires_at?: number; slots: Slot[]; slot_cooldowns: { slot_no: number; available_at: number }[]; server_time: number; purchase_requests: { duration_days: number; status: string }[] };
 const plans = [{ days: 30, amount: 2.99 }, { days: 365, amount: 12.99 }, { days: 0, amount: 29.99 }];
 const action = "inline-flex items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-bold transition disabled:cursor-not-allowed disabled:opacity-40";
-const card = "rounded-3xl border border-slate-800 cloudtix-workspace-card bg-[#131318] p-5 sm:p-6";
+const card = "rounded-3xl border border-slate-800 cloudtix-workspace-card bg-[#151515] p-5 sm:p-6";
 
 function Avatar({ src, name, large = false }: { src?: string | null; name: string; large?: boolean }) {
   const [failed, setFailed] = useState(false);
@@ -26,7 +26,7 @@ function Modal({ title, closeLabel, busy, close, children, danger = false }: { t
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
   useEffect(() => { const dialog = ref.current; dialog?.showModal(); return () => dialog?.close(); }, []);
-  return <dialog ref={ref} data-no-translate aria-labelledby={titleId} onCancel={event => { event.preventDefault(); if (!busy) close(); }} onClick={event => { const box = event.currentTarget.getBoundingClientRect(); if (!busy && (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom)) close(); }} className={cn("w-[calc(100%_-_2rem)] max-w-lg rounded-3xl border cloudtix-workspace-card bg-[#131318] p-6 text-white shadow-2xl backdrop:bg-black/80 backdrop:backdrop-blur-sm", danger ? "border-red-400/30" : "border-white/20")}><div className="mb-4 flex items-center justify-between gap-4"><h3 id={titleId} className="text-xl font-black">{title}</h3><button disabled={busy} aria-label={closeLabel} onClick={close} className="rounded-lg p-2 text-slate-400 hover:text-white"><X className="h-5 w-5" /></button></div>{children}</dialog>;
+  return <dialog ref={ref} data-no-translate aria-labelledby={titleId} onCancel={event => { event.preventDefault(); if (!busy) close(); }} onClick={event => { const box = event.currentTarget.getBoundingClientRect(); if (!busy && (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom)) close(); }} className={cn("w-[calc(100%_-_2rem)] max-w-lg rounded-3xl border cloudtix-workspace-card bg-[#151515] p-6 text-white shadow-2xl backdrop:bg-black/80 backdrop:backdrop-blur-sm", danger ? "border-red-400/30" : "border-white/20")}><div className="mb-4 flex items-center justify-between gap-4"><h3 id={titleId} className="text-xl font-black">{title}</h3><button disabled={busy} aria-label={closeLabel} onClick={close} className="rounded-lg p-2 text-slate-400 hover:text-white"><X className="h-5 w-5" /></button></div>{children}</dialog>;
 }
 
 export function PremiumPanel() {

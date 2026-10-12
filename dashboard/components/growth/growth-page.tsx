@@ -397,33 +397,33 @@ export function GrowthPage() {
                         >
                           <stop
                             offset="0%"
-                            stopColor="#bc91e3"
+                            stopColor="#bbbbbb"
                             stopOpacity={0.3}
                           />
                           <stop
                             offset="100%"
-                            stopColor="#bc91e3"
+                            stopColor="#bbbbbb"
                             stopOpacity={0}
                           />
                         </linearGradient>
                       </defs>
-                      <CartesianGrid stroke="#343039" vertical={false} />
+                      <CartesianGrid stroke="#343434" vertical={false} />
                       <XAxis
                         dataKey="label"
-                        stroke="#96909e"
+                        stroke="#979797"
                         tick={{ fontSize: 10 }}
                         minTickGap={35}
                       />
                       <YAxis
-                        stroke="#96909e"
+                        stroke="#979797"
                         tick={{ fontSize: 10 }}
                         width={65}
                         tickFormatter={(value) => format(Number(value))}
                       />
                       <Tooltip
                         contentStyle={{
-                          background: "#18151d",
-                          border: "1px solid #49414f",
+                          background: "#191919",
+                          border: "1px solid #484848",
                           borderRadius: 12,
                           color: "#fff",
                         }}
@@ -436,7 +436,7 @@ export function GrowthPage() {
                             ? copy("Server", "Servers")
                             : copy("Nutzer", "Users")
                         }
-                        stroke="#d39dec"
+                        stroke="#c9c9c9"
                         strokeWidth={2.5}
                         fill="url(#growth-fill)"
                         isAnimationActive={false}
@@ -459,23 +459,23 @@ export function GrowthPage() {
                 <div className={styles.smallChart}>
                   <ResponsiveContainer width="100%" height="100%">
                     <BarChart data={monthly}>
-                      <CartesianGrid stroke="#343039" vertical={false} />
+                      <CartesianGrid stroke="#343434" vertical={false} />
                       <XAxis
                         dataKey="month"
-                        stroke="#96909e"
+                        stroke="#979797"
                         tick={{ fontSize: 10 }}
                       />
-                      <YAxis stroke="#96909e" tick={{ fontSize: 10 }} />
+                      <YAxis stroke="#979797" tick={{ fontSize: 10 }} />
                       <Tooltip
                         contentStyle={{
-                          background: "#18151d",
-                          border: "1px solid #49414f",
+                          background: "#191919",
+                          border: "1px solid #484848",
                         }}
                       />
                       <Bar
                         dataKey="growth"
                         name={copy("Veränderung", "Change")}
-                        fill="#9cace1"
+                        fill="#b8b8b8"
                         radius={[5, 5, 0, 0]}
                         isAnimationActive={false}
                       />
@@ -494,22 +494,22 @@ export function GrowthPage() {
                 <div className={styles.smallChart}>
                   <ResponsiveContainer width="100%" height="100%">
                     <LineChart data={filtered}>
-                      <CartesianGrid stroke="#343039" vertical={false} />
+                      <CartesianGrid stroke="#343434" vertical={false} />
                       <XAxis
                         dataKey="label"
-                        stroke="#96909e"
+                        stroke="#979797"
                         tick={{ fontSize: 10 }}
                         minTickGap={35}
                       />
                       <YAxis
-                        stroke="#96909e"
+                        stroke="#979797"
                         tick={{ fontSize: 10 }}
                         unit="%"
                       />
                       <Tooltip
                         contentStyle={{
-                          background: "#18151d",
-                          border: "1px solid #49414f",
+                          background: "#191919",
+                          border: "1px solid #484848",
                         }}
                       />
                       <Line

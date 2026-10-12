@@ -18,9 +18,9 @@ import { toast } from "sonner";
 import { api } from "@/lib/api";
 import { cn } from "@/lib/utils";
 
-const CARD = "cloudtix-workspace-card bg-[#131318] border border-slate-800 rounded-3xl";
+const CARD = "cloudtix-workspace-card bg-[#151515] border border-slate-800 rounded-3xl";
 const INPUT =
-  "w-full cloudtix-workspace-field bg-[#0e0e12] border border-slate-800 rounded-xl px-3.5 py-2.5 " +
+  "w-full cloudtix-workspace-field bg-[#0f0f0f] border border-slate-800 rounded-xl px-3.5 py-2.5 " +
   "text-sm text-white focus:border-primary/50 focus:outline-none transition-colors";
 
 interface Sicherung {
@@ -129,7 +129,7 @@ function Vorschau({
 
   if (fehler) {
     return (
-      <div className="border-t border-slate-800 cloudtix-workspace-card bg-[#0f0f13] px-5 py-4">
+      <div className="border-t border-slate-800 cloudtix-workspace-card bg-[#101010] px-5 py-4">
         <p className="text-xs text-red-300">{fehler}</p>
       </div>
     );
@@ -137,7 +137,7 @@ function Vorschau({
 
   if (!daten) {
     return (
-      <div className="flex items-center gap-2 border-t border-slate-800 cloudtix-workspace-card bg-[#0f0f13] px-5 py-4 text-xs text-slate-500">
+      <div className="flex items-center gap-2 border-t border-slate-800 cloudtix-workspace-card bg-[#101010] px-5 py-4 text-xs text-slate-500">
         <Loader2 className="h-3.5 w-3.5 animate-spin" />
         Wird geladen …
       </div>
@@ -145,7 +145,7 @@ function Vorschau({
   }
 
   return (
-    <div className="space-y-4 border-t border-slate-800 cloudtix-workspace-card bg-[#0f0f13] px-5 py-4">
+    <div className="space-y-4 border-t border-slate-800 cloudtix-workspace-card bg-[#101010] px-5 py-4">
       {daten.guild_name && (
         <p className="text-xs text-slate-500">
           Server hieß damals:{" "}
@@ -222,7 +222,7 @@ function Vorschau({
               daten.rollen.map((r: any) => (
                 <span
                   key={r.name}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-slate-800 cloudtix-workspace-card bg-[#131318] px-2 py-1 text-xs"
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-slate-800 cloudtix-workspace-card bg-[#151515] px-2 py-1 text-xs"
                   title={`${r.rechte} Rechte`}
                 >
                   <span
@@ -251,7 +251,7 @@ function Vorschau({
             {daten.einstellungen.map((e: any) => (
               <span
                 key={e.key}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-800 cloudtix-workspace-card bg-[#131318] px-2 py-1 text-xs text-slate-300"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-800 cloudtix-workspace-card bg-[#151515] px-2 py-1 text-xs text-slate-300"
               >
                 <Settings className="h-3 w-3 text-slate-600" />
                 {e.label}
@@ -276,7 +276,7 @@ function Vorschau({
             {daten.nachrichten_kanaele.slice(0, 12).map((n: any) => (
               <span
                 key={n.kanal}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-800 cloudtix-workspace-card bg-[#131318] px-2 py-1 text-xs text-slate-300"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-800 cloudtix-workspace-card bg-[#151515] px-2 py-1 text-xs text-slate-300"
               >
                 <Hash className="h-3 w-3 text-slate-600" />
                 {n.kanal}
@@ -333,7 +333,7 @@ function WiederherstellenFenster({
       aria-labelledby="wiederherstellen-titel"
       className="fixed inset-0 z-[100] flex items-center justify-center overflow-y-auto bg-black/70 p-4 backdrop-blur-sm"
     >
-      <div className="my-auto w-full max-w-lg overflow-hidden rounded-3xl border border-slate-700 cloudtix-workspace-card bg-[#131318] shadow-2xl">
+      <div className="my-auto w-full max-w-lg overflow-hidden rounded-3xl border border-slate-700 cloudtix-workspace-card bg-[#151515] shadow-2xl">
         <div className="border-b border-slate-800 px-6 py-5">
           <h2
             id="wiederherstellen-titel"
@@ -355,7 +355,7 @@ function WiederherstellenFenster({
               "flex w-full gap-3 rounded-2xl border p-4 text-left transition",
               allesLoeschen
                 ? "border-red-500/40 bg-red-500/[0.06]"
-                : "border-slate-800 cloudtix-workspace-card bg-[#0f0f13] hover:bg-white/[0.02]"
+                : "border-slate-800 cloudtix-workspace-card bg-[#101010] hover:bg-white/[0.02]"
             )}
           >
             <div
@@ -397,7 +397,7 @@ function WiederherstellenFenster({
               "flex w-full gap-3 rounded-2xl border p-4 text-left transition",
               mitEinstellungen
                 ? "border-primary/40 bg-primary/[0.06]"
-                : "border-slate-800 cloudtix-workspace-card bg-[#0f0f13] hover:bg-white/[0.02]"
+                : "border-slate-800 cloudtix-workspace-card bg-[#101010] hover:bg-white/[0.02]"
             )}
           >
             <div
@@ -430,7 +430,7 @@ function WiederherstellenFenster({
                 "flex w-full gap-3 rounded-2xl border p-4 text-left transition",
                 mitNachrichten
                   ? "border-amber-400/40 bg-amber-400/[0.06]"
-                  : "border-slate-800 cloudtix-workspace-card bg-[#0f0f13] hover:bg-white/[0.02]",
+                  : "border-slate-800 cloudtix-workspace-card bg-[#101010] hover:bg-white/[0.02]",
                 !premium && "cursor-not-allowed opacity-50"
               )}
             >
@@ -487,7 +487,7 @@ function WiederherstellenFenster({
           </button>
           <button
             onClick={onAbbruch}
-            className="inline-flex flex-1 items-center justify-center rounded-xl border border-slate-800 cloudtix-workspace-card bg-[#0f0f13] px-4 py-2.5 text-sm font-semibold text-slate-300 transition hover:bg-white/[0.04]"
+            className="inline-flex flex-1 items-center justify-center rounded-xl border border-slate-800 cloudtix-workspace-card bg-[#101010] px-4 py-2.5 text-sm font-semibold text-slate-300 transition hover:bg-white/[0.04]"
           >
             Abbrechen
           </button>

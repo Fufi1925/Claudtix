@@ -162,7 +162,7 @@ export function SupportHinweis() {
               target="_blank"
               rel="noreferrer"
               onClick={() => schliessen(true)}
-              className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-fuchsia-500 px-4 py-2.5 text-sm font-bold text-white transition hover:bg-fuchsia-400"
+              className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-neutral-900 px-4 py-2.5 text-sm font-bold text-white transition hover:bg-neutral-800"
             >
               Ja, beitreten
               <ArrowRight className="h-4 w-4" />

@@ -166,7 +166,7 @@ export function AdminLineChart({ labels, reihen, hoehe = 220, className, einheit
         </svg>
 
         {aktiv !== null && (
-          <div className={cn("pointer-events-none absolute top-2 z-10 min-w-36 rounded-lg border border-slate-700 bg-[#11131a]/95 p-3 shadow-xl backdrop-blur", aktiv > labels.length / 2 ? "right-3" : "left-3")}>
+          <div className={cn("pointer-events-none absolute top-2 z-10 min-w-36 rounded-lg border border-slate-700 bg-[#151515]/95 p-3 shadow-xl backdrop-blur", aktiv > labels.length / 2 ? "right-3" : "left-3")}>
             <p className="mb-2 text-[11px] font-semibold text-slate-300">{labels[aktiv]}</p>
             {reihen.map((reihe) => {
               const wert = reihe.werte[aktiv];

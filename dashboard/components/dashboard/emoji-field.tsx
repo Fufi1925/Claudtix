@@ -46,7 +46,7 @@ import { DiscordEmoji } from "@/components/dashboard/discord-emoji";
 
 /** Der Feldrahmen, wie ihn die Panels benutzen. */
 const INPUT =
-  "w-full cloudtix-workspace-field bg-[#0e0e12] border border-slate-800 rounded-xl px-4 py-3 " +
+  "w-full cloudtix-workspace-field bg-[#0f0f0f] border border-slate-800 rounded-xl px-4 py-3 " +
   "text-sm text-white placeholder:text-slate-600 focus:outline-none " +
   "focus:border-primary/50 transition-colors";
 

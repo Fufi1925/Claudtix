@@ -43,10 +43,10 @@ import { DiscordEmoji } from "@/components/dashboard/discord-emoji";
 import { Select } from "@/components/ui/select";
 
 const CARD =
-  "cloudtix-workspace-card bg-[#131318] border border-slate-800 rounded-3xl p-4 sm:p-6";
-const SUB = "rounded-2xl cloudtix-workspace-field bg-[#0e0e12] border border-slate-800 p-4";
+  "cloudtix-workspace-card bg-[#151515] border border-slate-800 rounded-3xl p-4 sm:p-6";
+const SUB = "rounded-2xl cloudtix-workspace-field bg-[#0f0f0f] border border-slate-800 p-4";
 const INPUT =
-  "w-full cloudtix-workspace-field bg-[#0e0e12] border border-slate-800 rounded-xl px-4 py-3 text-sm " +
+  "w-full cloudtix-workspace-field bg-[#0f0f0f] border border-slate-800 rounded-xl px-4 py-3 text-sm " +
   "text-white placeholder:text-slate-600 focus:outline-none " +
   "focus:border-primary/50 transition-colors";
 const LBL =
@@ -482,7 +482,7 @@ export function TeamlistPanel({ guildId }: { guildId: string }) {
                     "rounded-xl border px-4 py-3 text-left transition-all",
                     active
                       ? "bg-primary/10 border-primary/40"
-                      : "cloudtix-workspace-field bg-[#0e0e12] border-slate-800 hover:border-slate-700"
+                      : "cloudtix-workspace-field bg-[#0f0f0f] border-slate-800 hover:border-slate-700"
                   )}
                 >
                   <p className="text-[13px] font-bold text-white">
@@ -535,7 +535,7 @@ export function TeamlistPanel({ guildId }: { guildId: string }) {
                 type="color"
                 value={config?.colour || "#5865f2"}
                 onChange={(event) => patch({ colour: event.target.value })}
-                className="h-11 w-16 rounded-xl cloudtix-workspace-field bg-[#0e0e12] border border-slate-800 cursor-pointer"
+                className="h-11 w-16 rounded-xl cloudtix-workspace-field bg-[#0f0f0f] border border-slate-800 cursor-pointer"
               />
               <span className="text-[12px] text-slate-500 font-mono">
                 {config?.colour || "#5865f2"}
@@ -712,7 +712,7 @@ function DiscordPreview({ text }: { text: string }) {
         if (line.startsWith("> ")) {
           return (
             <div key={index} className="flex gap-2.5 pl-0.5">
-              <span className="w-[3px] rounded-full bg-[#4e5058] shrink-0" />
+              <span className="w-[3px] rounded-full bg-[#525252] shrink-0" />
               <span>{renderInline(line.slice(2))}</span>
             </div>
           );
@@ -751,7 +751,7 @@ function renderInline(line: string): React.ReactNode[] {
       out.push(
         <span
           key={key++}
-          className="rounded px-1 bg-[#3c4270] text-[#c9cdfb] font-medium"
+          className="rounded px-1 bg-[#4f4f4f] text-[#dbdbdb] font-medium"
         >
           @Mitglied
         </span>
@@ -760,7 +760,7 @@ function renderInline(line: string): React.ReactNode[] {
       out.push(
         <code
           key={key++}
-          className="rounded bg-[#1e1f22] px-1 py-0.5 text-[12px] font-mono"
+          className="rounded bg-[#202020] px-1 py-0.5 text-[12px] font-mono"
         >
           {token.slice(1, -1)}
         </code>

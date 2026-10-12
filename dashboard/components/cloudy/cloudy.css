@@ -1548,7 +1548,7 @@
 .cloudy-chat-error {
   flex-shrink: 0;
   padding: 6px 12px;
-  background: #472d3c;
+  background: #171717;
   max-height: 120px;
   overflow-y: auto;
 }

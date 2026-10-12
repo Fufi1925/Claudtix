@@ -28,7 +28,7 @@ function farbe(wert: number, max: number, tone: "indigo" | "pink") {
   if (!wert) return "#202024";
   const anteil = wert / Math.max(1, max);
   const palette = tone === "pink"
-    ? ["#500724", "#831843", "#be185d", "#db2777", "#f0abfc"]
+    ? ["#171717", "#262626", "#525252", "#a3a3a3", "#e5e5e5"]
     : ["#312e81", "#3730a3", "#4f46e5", "#6366f1", "#818cf8"];
   if (anteil >= 0.8) return palette[4];
   if (anteil >= 0.5) return palette[3];
@@ -109,7 +109,7 @@ export function HomepageWorldMap({ tone = "indigo" }: { tone?: "indigo" | "pink"
           </div>
         </div>
 
-        <div ref={mapRef} className="relative overflow-hidden rounded-2xl border border-white/10 bg-[#080b14]/80 shadow-[inset_0_1px_rgba(255,255,255,.05)]">
+        <div ref={mapRef} className="relative overflow-hidden rounded-2xl border border-white/10 bg-[#0d0d0d]/80 shadow-[inset_0_1px_rgba(255,255,255,.05)]">
           <svg viewBox="0 0 1000 500" className="block h-auto min-h-[180px] w-full sm:min-h-[250px]" role="img" aria-label="Weltkarte der echten Homepage-Aufrufe nach Land">
             <rect width="1000" height="500" fill="#0d0e13" />
             {WORLD_PATHS.map((country) => {
@@ -138,13 +138,13 @@ export function HomepageWorldMap({ tone = "indigo" }: { tone?: "indigo" | "pink"
           </svg>
 
           {hover && (
-            <div className="pointer-events-none absolute z-10 w-40 rounded-lg border border-slate-700 bg-[#151720]/95 p-3 shadow-xl backdrop-blur" style={{ left: hover.x, top: hover.y }}>
+            <div className="pointer-events-none absolute z-10 w-40 rounded-lg border border-slate-700 bg-[#191919]/95 p-3 shadow-xl backdrop-blur" style={{ left: hover.x, top: hover.y }}>
               <p className="truncate text-xs font-semibold text-white">{hover.name}</p>
               <p className={cn("mt-1 text-sm font-bold tabular-nums", tone === "pink" ? "text-fuchsia-300" : "text-indigo-300")}>{formatter.format(hover.views)} Aufrufe</p>
             </div>
           )}
 
-          {!data && !fehler && <div className="absolute inset-0 grid place-items-center bg-[#0d0e13]/60 text-sm text-slate-500">Live-Daten werden geladen …</div>}
+          {!data && !fehler && <div className="absolute inset-0 grid place-items-center bg-[#0f0f0f]/60 text-sm text-slate-500">Live-Daten werden geladen …</div>}
           {fehler && !data && <div className="absolute inset-x-0 bottom-4 text-center text-sm text-slate-500">Die Live-Zahlen sind gerade nicht erreichbar.</div>}
         </div>
 

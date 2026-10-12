@@ -2,7 +2,7 @@
   width: min(1240px, calc(100% - 64px));
   margin: 0 auto;
   padding: 62px 0 90px;
-  color: #f5f2f7;
+  color: #f5f5f5;
 }
 .heading {
   margin-bottom: 36px;
@@ -16,14 +16,14 @@
     650 10px ui-monospace,
     monospace;
   letter-spacing: 0.12em;
-  color: #c7bcca;
+  color: #c4c4c4;
 }
 .eyebrow::before {
   content: "";
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: #b991d5;
+  background: #b5b5b5;
 }
 .heading h1 {
   font-size: clamp(48px, 7vw, 82px);
@@ -34,7 +34,7 @@
 .heading > p:last-child {
   max-width: 750px;
   margin-top: 22px;
-  color: #a59cae;
+  color: #a5a5a5;
   line-height: 1.8;
   font-size: 16px;
 }
@@ -52,7 +52,7 @@
 .description {
   margin-top: 12px;
   max-width: 770px;
-  color: #a59cae;
+  color: #a5a5a5;
   font-size: 13px;
   line-height: 1.85;
 }
@@ -64,19 +64,19 @@
 }
 .controls button {
   padding: 9px 13px;
-  border: 1px solid #39333f;
+  border: 1px solid #393939;
   border-radius: 999px;
-  background: #161318;
+  background: #161616;
   font-size: 12px;
 }
 .controls button:disabled {
   opacity: 0.5;
 }
 .mode {
-  border: 1px solid #574169;
+  border: 1px solid #565656;
   border-radius: 999px;
   padding: 7px 12px;
-  color: #d5bce9;
+  color: #d3d3d3;
   font:
     650 10px ui-monospace,
     monospace;
@@ -90,10 +90,10 @@
 .kpis article {
   min-height: 200px;
   min-width: 0;
-  border: 1px solid #37313d;
+  border: 1px solid #373737;
   border-radius: 22px;
   padding: 23px;
-  background: #17141a;
+  background: #171717;
 }
 .kpis article > span {
   display: flex;
@@ -103,10 +103,10 @@
     650 10px ui-monospace,
     monospace;
   letter-spacing: 0.08em;
-  color: #b0a3bc;
+  color: #b0b0b0;
 }
 .kpis article > span > svg {
-  color: #d4a6ee;
+  color: #cdcdcd;
   flex-shrink: 0;
 }
 .kpis strong {
@@ -117,10 +117,10 @@
   font-weight: 800;
 }
 .chartCard {
-  border: 1px solid #37303e;
+  border: 1px solid #373737;
   border-radius: 24px;
   padding: 28px;
-  background: #1b171f;
+  background: #1b1b1b;
 }
 .chartHeading {
   display: flex;
@@ -138,7 +138,7 @@
   gap: 4px;
   padding: 4px;
   border-radius: 999px;
-  background: #322a39;
+  background: #323232;
 }
 .segment button {
   border-radius: 999px;
@@ -146,7 +146,7 @@
   font-size: 12px;
 }
 .segment button[aria-pressed="true"] {
-  background: #685078;
+  background: #656565;
   color: #fff;
 }
 .ranges {
@@ -156,16 +156,16 @@
   margin-block: 24px;
 }
 .ranges button {
-  border: 1px solid #483d52;
+  border: 1px solid #484848;
   border-radius: 999px;
   padding: 7px 13px;
-  color: #b9a8c6;
+  color: #b8b8b8;
   font-size: 11px;
 }
 .ranges button[aria-pressed="true"] {
-  background: #eee9f1;
-  color: #201827;
-  border-color: #eee9f1;
+  background: #ededed;
+  color: #202020;
+  border-color: #ededed;
 }
 .chart {
   height: 320px;
@@ -174,7 +174,7 @@
 }
 .small {
   margin-top: 15px;
-  color: #a399ad;
+  color: #a3a3a3;
   font-size: 11px;
   line-height: 1.7;
 }
@@ -194,14 +194,14 @@
   margin-top: 24px;
 }
 .forecast article {
-  border: 1px solid #51345f;
+  border: 1px solid #4c4c4c;
   border-radius: 22px;
   padding: 24px;
-  background: #19151e;
+  background: #191919;
 }
 .forecast span {
   font-size: 12px;
-  color: #bba5ca;
+  color: #b9b9b9;
 }
 .forecast strong {
   display: block;
@@ -219,11 +219,11 @@
 .table td {
   text-align: left;
   padding: 15px;
-  border-bottom: 1px solid #383040;
+  border-bottom: 1px solid #383838;
   font-size: 13px;
 }
 .table th {
-  color: #b3a2c0;
+  color: #b2b2b2;
   font-size: 11px;
 }
 .table td:last-child {
@@ -237,13 +237,13 @@
   margin-top: 24px;
 }
 .story article {
-  border: 1px solid #383040;
+  border: 1px solid #383838;
   border-radius: 22px;
   padding: 24px;
-  background: #17131b;
+  background: #171717;
 }
 .story small {
-  color: #cea8e8;
+  color: #cacaca;
   font:
     650 10px ui-monospace,
     monospace;
@@ -255,7 +255,7 @@
 }
 .story p {
   margin-top: 14px;
-  color: #ada0b9;
+  color: #adadad;
   font-size: 13px;
   line-height: 1.9;
 }
@@ -267,7 +267,7 @@
   border: 1px solid #444;
   border-radius: 26px;
   padding: 40px;
-  background: #a517a5;
+  background: #111111;
   color: #fff;
 }
 .cta > div {
@@ -295,7 +295,7 @@
   gap: 15px;
   min-height: 160px;
   padding: 30px;
-  color: #a79ab3;
+  color: #a7a7a7;
   text-align: center;
   font-size: 13px;
   line-height: 1.8;
@@ -305,13 +305,13 @@
   padding: 15px;
   border: 1px solid #68434e;
   border-radius: 12px;
-  background: #2b1821;
+  background: #212121;
   color: #ecc5d4;
   font-size: 13px;
 }
 .page button:focus-visible,
 .page a:focus-visible {
-  outline: 2px solid #d1afe8;
+  outline: 2px solid #cdcdcd;
   outline-offset: 3px;
 }
 @media (max-width: 800px) {

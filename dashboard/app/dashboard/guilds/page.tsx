@@ -137,7 +137,7 @@ export default async function GuildsPage() {
       )}
 
       {!error && entries.length === 0 && userGuilds.length > 0 && (
-        <div className="rounded-2xl border border-slate-800 bg-[#131318] px-6 py-12 text-center">
+        <div className="rounded-2xl border border-slate-800 bg-[#151515] px-6 py-12 text-center">
           <ShieldCheck className="mx-auto mb-3 h-7 w-7 text-slate-700" />
           <h3 className="text-[15px] font-bold text-white">
             Kein Server zum Verwalten
@@ -151,7 +151,7 @@ export default async function GuildsPage() {
       )}
 
       {!error && entries.length === 0 && userGuilds.length === 0 && (
-        <div className="rounded-2xl border border-slate-800 bg-[#131318] px-6 py-12 text-center">
+        <div className="rounded-2xl border border-slate-800 bg-[#151515] px-6 py-12 text-center">
           <Users className="mx-auto mb-3 h-7 w-7 text-slate-700" />
           <h3 className="text-[15px] font-bold text-white">
             Keine Server gefunden

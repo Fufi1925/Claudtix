@@ -21,7 +21,7 @@ import { ConfigTransferPanel } from "@/components/dashboard/config-transfer-pane
 import { ServerActivity } from "@/components/dashboard/server-activity";
 
 const CARD =
-  "rounded-2xl border border-slate-800 cloudtix-workspace-card bg-[#131318]";
+  "rounded-2xl border border-slate-800 cloudtix-workspace-card bg-[#151515]";
 
 interface ModuleState {
   key: string;

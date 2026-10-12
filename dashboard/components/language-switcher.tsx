@@ -98,7 +98,7 @@ export function LanguageSwitcher({
         width={190}
         minHeight={0}
         maxHeight={200}
-        className="overflow-hidden rounded-[20px] border border-white/[.1] bg-[#090b12]/94 p-1.5 shadow-[0_24px_70px_rgba(0,0,0,.62)] backdrop-blur-3xl"
+        className="overflow-hidden rounded-[20px] border border-white/[.1] bg-[#0d0d0d]/94 p-1.5 shadow-[0_24px_70px_rgba(0,0,0,.62)] backdrop-blur-3xl"
       >
         {SPRACHEN.map((sprache) => (
           <button

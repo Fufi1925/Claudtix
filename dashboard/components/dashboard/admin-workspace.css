@@ -124,8 +124,8 @@
 .cloudtix-admin-shell ::selection { background: #ddd; color: #111; }
 /* Portals sit outside the shell; their route still selects the admin palette. */
 body:has(.cloudtix-admin-shell) [data-dashboard-surface="true"] { --cloudtix-admin-card: #101010; --cloudtix-admin-field: #090909; background-color: #101010; border-color: #333; border-radius: 14px; color: #e5e5e5; }
-body:has(.cloudtix-admin-shell) [data-dashboard-surface="true"] :is([class~="bg-[#131318]"], [class~="bg-[#202126]"]) { background-color: #101010; }
-body:has(.cloudtix-admin-shell) [data-dashboard-surface="true"] :is([class~="bg-[#0e0e12]"], [class~="bg-[#191a1f]"]) { background-color: #090909; }
+body:has(.cloudtix-admin-shell) [data-dashboard-surface="true"] :is([class~="bg-[#151515]"], [class~="bg-[#222222]"]) { background-color: #101010; }
+body:has(.cloudtix-admin-shell) [data-dashboard-surface="true"] :is([class~="bg-[#0f0f0f]"], [class~="bg-[#1b1b1b]"]) { background-color: #090909; }
 
 /* Overview: totals, activity and the team's actual pending work. */
 .cloudtix-admin-overview { display: grid; gap: 24px; }

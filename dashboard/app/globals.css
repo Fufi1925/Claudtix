@@ -42,7 +42,7 @@ body {
  * ein zweites Mal gewandelt und behalten dadurch ihre echten Farben.
  */
 html[data-theme="light"] {
-  background: #f5f5f7;
+  background: #f6f6f6;
   filter: invert(1) hue-rotate(180deg);
 }
 
@@ -55,7 +55,7 @@ html[data-theme="light"] .theme-filter-reset {
 }
 
 html[data-theme="dark"] {
-  background: #0a0a0c;
+  background: #0b0b0b;
   filter: none;
 }
 
@@ -65,13 +65,13 @@ html[data-theme="dark"] {
 }
 
 ::-webkit-scrollbar-track {
-  background: #0a0a0c;
+  background: #0b0b0b;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #26262c;
+  background: #282828;
   border-radius: 10px;
-  border: 2px solid #0a0a0c;
+  border: 2px solid #0b0b0b;
 }
 
 ::-webkit-scrollbar-thumb:hover {
@@ -81,7 +81,7 @@ html[data-theme="dark"] {
 /* Firefox */
 * {
   scrollbar-width: thin;
-  scrollbar-color: #26262c #0a0a0c;
+  scrollbar-color: #282828 #0b0b0b;
 }
 
 @layer utilities {
@@ -123,7 +123,7 @@ select {
 
 select option,
 select optgroup {
-  background-color: #131318;
+  background-color: #151515;
   color: #e2e8f0;
 }
 
@@ -134,7 +134,7 @@ select option:hover {
 }
 
 select optgroup {
-  color: #63666f;
+  color: #686868;
   font-weight: 800;
   font-size: 0.7rem;
   text-transform: uppercase;
@@ -261,23 +261,23 @@ input[type="number"] {
    Admin is clicked daily and a permanent animation there is fatigue. */
 .admin-link {
   position: relative;
-  border: 1px solid rgba(99, 102, 241, 0.28);
+  border: 1px solid rgba(147, 147, 147, 0.28);
   background:
-    linear-gradient(135deg, rgba(79, 70, 229, 0.18), rgba(99, 102, 241, 0.06));
+    linear-gradient(135deg, rgba(126, 126, 126, 0.18), rgba(147, 147, 147, 0.06));
   transition: border-color 0.25s ease, background 0.25s ease;
 }
 
 .admin-link:hover {
-  border-color: rgba(129, 140, 248, 0.55);
+  border-color: rgba(172, 172, 172, 0.55);
   background:
-    linear-gradient(135deg, rgba(79, 70, 229, 0.28), rgba(99, 102, 241, 0.12));
+    linear-gradient(135deg, rgba(126, 126, 126, 0.28), rgba(147, 147, 147, 0.12));
 }
 
 .admin-link[data-active="true"] {
-  border-color: rgba(129, 140, 248, 0.7);
+  border-color: rgba(172, 172, 172, 0.7);
   background:
-    linear-gradient(135deg, rgba(79, 70, 229, 0.34), rgba(99, 102, 241, 0.16));
-  box-shadow: 0 0 22px rgba(99, 102, 241, 0.18);
+    linear-gradient(135deg, rgba(126, 126, 126, 0.34), rgba(147, 147, 147, 0.16));
+  box-shadow: 0 0 22px rgba(147, 147, 147, 0.18);
 }
 
 /* The icon sits in its own filled square, the way an app tile reads.
@@ -288,14 +288,14 @@ input[type="number"] {
   height: 30px;
   width: 30px;
   border-radius: 9px;
-  background: rgba(99, 102, 241, 0.22);
-  border: 1px solid rgba(129, 140, 248, 0.3);
+  background: rgba(147, 147, 147, 0.22);
+  border: 1px solid rgba(172, 172, 172, 0.3);
   transition: background 0.25s ease;
 }
 
 .admin-link:hover .admin-badge,
 .admin-link[data-active="true"] .admin-badge {
-  background: rgba(129, 140, 248, 0.38);
+  background: rgba(172, 172, 172, 0.38);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -539,7 +539,7 @@ input[type="number"] {
   z-index: -1;
   background:
     radial-gradient(38% 55% at 18% 25%, rgba(59, 130, 246, 0.20), transparent 70%),
-    radial-gradient(34% 50% at 82% 70%, rgba(99, 102, 241, 0.16), transparent 70%);
+    radial-gradient(34% 50% at 82% 70%, rgba(147, 147, 147, 0.16), transparent 70%);
   filter: blur(26px);
   animation: admin-drift 22s ease-in-out infinite alternate;
   pointer-events: none;
@@ -697,8 +697,8 @@ input[type="number"] {
 /* Shared dashboard surfaces follow the charcoal overview reference.
    Public pages retain their own theme. */
 .admin-dashboard-theme {
-  --admin-card: #202126;
-  --admin-field: #191a1e;
+  --admin-card: #222222;
+  --admin-field: #1b1b1b;
   --admin-border: rgba(255, 255, 255, .07);
   --card: var(--admin-card);
   --surface: var(--admin-field);
@@ -706,12 +706,12 @@ input[type="number"] {
   background: var(--admin-field);
   border-radius: 20px;
   padding: clamp(12px, 2vw, 24px);
-  color: #e9eaed;
+  color: #ebebeb;
   color-scheme: dark;
 }
 
 /* Cover both shared admin-ui cards and older panels with local utilities. */
-:is(.admin-dashboard-theme, .user-dashboard-theme) :is(.glass, .admin-glass, [class~="bg-[#131318]"], [class~="bg-[#202126]"], [class~="bg-slate-900"], [class~="bg-slate-900/50"], [class~="bg-white/[0.02]"], [class~="bg-white/[0.03]"]) {
+:is(.admin-dashboard-theme, .user-dashboard-theme) :is(.glass, .admin-glass, [class~="bg-[#151515]"], [class~="bg-[#222222]"], [class~="bg-slate-900"], [class~="bg-slate-900/50"], [class~="bg-white/[0.02]"], [class~="bg-white/[0.03]"]) {
   background: var(--admin-card);
   background-image: none;
   backdrop-filter: none;
@@ -727,7 +727,7 @@ input[type="number"] {
   border-color: var(--admin-border);
 }
 
-:is(.admin-dashboard-theme, .user-dashboard-theme) :is([class~="bg-[#0a0a0c]"], [class~="bg-[#0e0e12]"], [class~="bg-[#0f0f13]"], [class~="bg-[#191a1f]"]) {
+:is(.admin-dashboard-theme, .user-dashboard-theme) :is([class~="bg-[#0b0b0b]"], [class~="bg-[#0f0f0f]"], [class~="bg-[#101010]"], [class~="bg-[#1b1b1b]"]) {
   background-color: var(--admin-field);
 }
 
@@ -735,13 +735,13 @@ input[type="number"] {
   background-color: var(--admin-field);
   border-color: var(--admin-border);
   border-radius: 10px;
-  color: #e9eaed;
+  color: #ebebeb;
   font-size: 13px;
   line-height: 1.5;
 }
 
 :is(.admin-dashboard-theme, .user-dashboard-theme) :is(input, textarea)::placeholder {
-  color: #858892;
+  color: #8a8a8a;
 }
 
 :is(.admin-dashboard-theme, .user-dashboard-theme) :is(button, a, input, textarea, select):focus-visible {
@@ -760,11 +760,11 @@ input[type="number"] {
 }
 
 :is(.admin-dashboard-theme, .user-dashboard-theme) :is([class~="text-slate-500"], [class~="text-slate-600"]) {
-  color: #92959f;
+  color: #979797;
 }
 
 :is(.admin-dashboard-theme, .user-dashboard-theme) [class~="text-slate-400"] {
-  color: #a5a7af;
+  color: #a9a9a9;
 }
 
 :is(.admin-dashboard-theme, .user-dashboard-theme) table {
@@ -777,7 +777,7 @@ input[type="number"] {
 }
 
 :is(.admin-dashboard-theme, .user-dashboard-theme) th {
-  color: #a5a7af;
+  color: #a9a9a9;
   font-weight: 500;
 }
 
@@ -796,7 +796,7 @@ input[type="number"] {
 }
 
 .admin-dashboard-theme nav button[aria-current="page"] {
-  background: #2b2d34;
+  background: #2f2f2f;
   border-color: rgb(255 255 255 / .1);
 }
 
@@ -807,28 +807,28 @@ input[type="number"] {
   }
 }
 
-:is(.admin-dashboard-theme, .user-dashboard-theme) :is([class~="bg-[#0b0b0f]"], [class~="bg-[#0c0c10]"], [class~="bg-[#101014]"], [class~="bg-[#111116]"], [class~="bg-[#0e0e12]/60"], [class~="bg-[#0c0c10]/70"]) {
+:is(.admin-dashboard-theme, .user-dashboard-theme) :is([class~="bg-[#0c0c0c]"], [class~="bg-[#0d0d0d]"], [class~="bg-[#111111]"], [class~="bg-[#131313]"], [class~="bg-[#0f0f0f]/60"], [class~="bg-[#0d0d0d]/70"]) {
   background-color: var(--admin-field);
 }
 
-:is(.admin-dashboard-theme, .user-dashboard-theme) :is([class~="bg-[#131318]/70"], [class~="bg-white/[.03]"], [class~="bg-white/[0.04]"], [class~="bg-white/[0.05]"], [class~="bg-white/[0.06]"])[class~="border"] {
+:is(.admin-dashboard-theme, .user-dashboard-theme) :is([class~="bg-[#151515]/70"], [class~="bg-white/[.03]"], [class~="bg-white/[0.04]"], [class~="bg-white/[0.05]"], [class~="bg-white/[0.06]"])[class~="border"] {
   background-color: var(--admin-card);
   border-color: var(--admin-border);
 }
 
-:is(.admin-dashboard-theme, .user-dashboard-theme) button:is([class~="bg-[#202126]"], [class~="bg-[#0e0e12]"]):enabled:hover {
-  background-color: #282a31;
+:is(.admin-dashboard-theme, .user-dashboard-theme) button:is([class~="bg-[#222222]"], [class~="bg-[#0f0f0f]"]):enabled:hover {
+  background-color: #2c2c2c;
   border-color: rgb(255 255 255 / .12);
 }
 
 /* A portal menu retains its admin surface outside the workspace DOM. */
 [data-dashboard-surface="true"] {
-  background-color: #202126;
+  background-color: #222222;
   border-color: rgb(255 255 255 / .07);
   border-radius: 12px;
 }
 
-:is(.admin-dashboard-theme, .user-dashboard-theme) :is([class~="bg-[#202126]"], [class~="bg-[#131318]"])[class~="rounded-xl"] {
+:is(.admin-dashboard-theme, .user-dashboard-theme) :is([class~="bg-[#222222]"], [class~="bg-[#151515]"])[class~="rounded-xl"] {
   border-radius: 16px;
 }
 
@@ -837,7 +837,7 @@ input[type="number"] {
 }
 
 .admin-dashboard-theme nav > div:has(button[aria-expanded="true"]) {
-  background-color: #24262d;
+  background-color: #282828;
   border-color: rgb(255 255 255 / .09);
 }
 
@@ -862,14 +862,14 @@ input[type="number"] {
 /* The user shell supplies the same palette without adding a second inset
    around each page. Layout and all existing navigation stay intact. */
 .user-dashboard-theme {
-  --admin-card: #202126;
-  --admin-field: #191a1e;
+  --admin-card: #222222;
+  --admin-field: #1b1b1b;
   --admin-border: rgb(255 255 255 / .07);
   --card: var(--admin-card);
   --surface: var(--admin-field);
   --card-border: var(--admin-border);
   background-color: var(--admin-field);
-  color: #e9eaed;
+  color: #ebebeb;
   color-scheme: dark;
 }
 
@@ -890,11 +890,11 @@ input[type="number"] {
   display: none;
 }
 
-.user-dashboard-theme :is([class~="bg-[#09090c]"], [class~="bg-[#09090d]"], [class~="bg-[#0b0b10]"], [class~="bg-[#0d0d11]"], [class~="bg-[#101015]"], [class~="bg-[#111216]"], [class~="bg-[#15151b]"], [class~="bg-[#16161c]"], [class~="bg-[#17171b]"], [class~="bg-[#17171c]"], [class~="bg-[#17171d]"]) {
+.user-dashboard-theme :is([class~="bg-[#0a0a0a]"], [class~="bg-[#0a0a0a]"], [class~="bg-[#0d0d0d]"], [class~="bg-[#0e0e0e]"], [class~="bg-[#121212]"], [class~="bg-[#131313]"], [class~="bg-[#171717]"], [class~="bg-[#181818]"], [class~="bg-[#181818]"], [class~="bg-[#191919]"], [class~="bg-[#191919]"]) {
   background-color: var(--admin-field);
 }
 
-.user-dashboard-theme :is([class~="bg-[#0b1626]"], [class~="bg-[#0d1728]"], [class~="bg-[#0d1b30]"], [class~="bg-[#111827]"], [class~="bg-[#111318]"], [class~="bg-[#11141d]"], [class~="bg-[#202027]"])[class~="border"] {
+.user-dashboard-theme :is([class~="bg-[#0b1626]"], [class~="bg-[#0d1728]"], [class~="bg-[#0d1b30]"], [class~="bg-[#111827]"], [class~="bg-[#111318]"], [class~="bg-[#161616]"], [class~="bg-[#222222]"])[class~="border"] {
   background: var(--admin-card);
   border-color: var(--admin-border);
 }
@@ -912,7 +912,7 @@ input[type="number"] {
 }
 
 [data-dashboard-surface="true"] :is([class~="text-slate-500"], [class~="text-slate-600"]) {
-  color: #92959f;
+  color: #979797;
 }
 
 .user-dashboard-theme main h1:not(.admin-dashboard-theme h1) {
@@ -922,7 +922,7 @@ input[type="number"] {
   letter-spacing: -.025em;
 }
 
-.user-dashboard-theme :is([class~="bg-[#0e0e12]/40"], [class~="bg-[#0e0e12]/50"], [class~="bg-[#0b0b0f]/70"]) {
+.user-dashboard-theme :is([class~="bg-[#0f0f0f]/40"], [class~="bg-[#0f0f0f]/50"], [class~="bg-[#0c0c0c]/70"]) {
   background-color: var(--admin-field);
 }
 
@@ -956,7 +956,7 @@ input[type="number"] {
 
 /* Departure uses the shared greeting editor with the clean dashboard theme. */
 .leave-editor .bg-\[\#131318\] { background-color: #202124; }
-.leave-editor .bg-\[\#0e0e12\] { background-color: #18191c; }
+.leave-editor .bg-\[\#0e0e12\] { background-color: #1a1a1a; }
 .leave-editor .border-slate-800 { border-color: rgb(255 255 255 / .07); }
 .leave-editor .rounded-3xl { border-radius: 1rem; }
 .leave-editor .font-black { font-weight: 600; }

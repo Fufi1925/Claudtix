@@ -158,3 +158,19 @@ keine Tests hinzugefügt oder ausgeführt, keine echte Discord-Anmeldung und kei
 realen Coin-/Premium-Buchungen vorgenommen. Der Build bestätigt die
 Kompilierbarkeit; ein Live-Deployment und echte OAuth-/Bot-Interaktionen wurden
 nicht als geprüft behauptet.
+
+## Einheitlicher schwarzer Stil
+
+Die früher lila getönten Oberflächen des Coin-Panels und der Wachstumsseite
+verwenden neutrale schwarze und graue Flächen, Rahmen und helle Schrift.
+Die Wachstums-Einladung ist ebenfalls schwarz, die Diagramme verwenden
+lesbare Grautöne. Violett, Purple und Fuchsia im gemeinsamen Tailwind-Theme
+sind neutral definiert; frühere vollfarbige lila Aktionsbuttons sind schwarz
+mit grauem Hoverzustand. Das gilt auch für Hinweise und ältere Panels.
+
+Die festen, leicht bläulich-lila getönten UI-Flächen in älteren Komponenten
+wurden ebenfalls neutralisiert. Statusfarben für Erfolg/Fehler, Coin-Symbole
+und vom Nutzer ausgewählte Discord-/Nachrichtenfarben behalten ihre Bedeutung.
+Die Änderungen betreffen Stylewerte, keine Coin-Buchungen oder API-Funktionen.
+Produktionsbuild und statische Durchsicht wurden durchgeführt; für diese
+Stilanpassung wurden keine neuen Browser- oder Funktionstests ausgeführt.

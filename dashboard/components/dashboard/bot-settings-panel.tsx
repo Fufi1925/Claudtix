@@ -132,7 +132,7 @@ const COPY: Record<string, [string, string, string]> = {
     "",
   ],
 };
-const card = "rounded-2xl border border-white/[0.08] bg-[#111216]";
+const card = "rounded-2xl border border-white/[0.08] bg-[#131313]";
 const button =
   "inline-flex items-center justify-center gap-2 rounded-xl border border-white/10 px-3 py-2.5 text-xs font-medium text-slate-300 transition hover:bg-white/[0.05] disabled:cursor-not-allowed disabled:opacity-40";
 const field =

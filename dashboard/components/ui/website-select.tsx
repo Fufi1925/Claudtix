@@ -97,7 +97,7 @@ export const WebsiteSelect = React.forwardRef<HTMLSelectElement, React.SelectHTM
         aria-controls={`${uid}-list`} aria-haspopup="listbox" aria-activedescendant={open ? `${uid}-${active}` : undefined}
         aria-label={props["aria-label"]} aria-labelledby={props["aria-labelledby"]} aria-required={props.required}
         style={style} onKeyDown={keyboard} onClick={() => { setActive(Math.max(0, options.findIndex(item => !item.disabled && selected.includes(item.value)))); setOpen(!open); }}
-        className={cn("flex min-h-10 w-full items-center justify-between gap-3 rounded-xl border border-white/10 bg-[#18191c] px-4 py-2.5 text-left text-sm text-slate-200 outline-none transition focus:ring-2 focus:ring-primary/40 disabled:cursor-not-allowed disabled:opacity-50", className)}>
+        className={cn("flex min-h-10 w-full items-center justify-between gap-3 rounded-xl border border-white/10 bg-[#1a1a1a] px-4 py-2.5 text-left text-sm text-slate-200 outline-none transition focus:ring-2 focus:ring-primary/40 disabled:cursor-not-allowed disabled:opacity-50", className)}>
         <span className="min-w-0 truncate">{options.filter(option => selected.includes(option.value)).map(option => option.text).join(", ") || "—"}</span>
         <ChevronDown aria-hidden="true" className={cn("h-4 w-4 shrink-0 text-slate-500 transition-transform", open && "rotate-180")} />
       </button>
