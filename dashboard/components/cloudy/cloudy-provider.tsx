@@ -398,7 +398,7 @@ export function CloudyProvider({ children }: { children: React.ReactNode }) {
       }}
     >
       {children}
-      {available && ready && enabled && <Scene key={owner} />}
+      {available && ready && enabled && !pathname.startsWith("/auth/") && <Scene key={owner} />}
     </Context.Provider>
   );
 }

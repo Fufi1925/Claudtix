@@ -1,0 +1,58 @@
+.glyph {
+  display: inline-grid;
+  place-items: center;
+  width: 76px;
+  height: 76px;
+  border: 1px solid #343438;
+  border-radius: 50%;
+  background: #111113;
+  color: #d4d4d8;
+}
+.glyph > svg {
+  width: 32px;
+  height: 32px;
+}
+.success {
+  border-color: #2d6f47;
+  background: #102419;
+  color: #4ade80;
+}
+.compact {
+  width: 24px;
+  height: 24px;
+  border: 0;
+  background: transparent;
+}
+.compact > svg {
+  width: 21px;
+  height: 21px;
+}
+.spinner {
+  animation: spin 0.85s linear infinite;
+}
+.check {
+  animation: appear 0.2s ease-out;
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes appear {
+  from {
+    opacity: 0;
+    transform: scale(0.7);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .spinner {
+    animation-duration: 2s;
+  }
+  .check {
+    animation: none;
+  }
+}

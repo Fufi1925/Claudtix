@@ -453,7 +453,7 @@ export default function DashboardLayout({
         // reach the redeem field without being staff.
         { name: "Premium", href: "/dashboard/premium", icon: Gem, highlight: true },
         ...(isAdmin(session?.user?.id) || hasTeamRole
-            ? [{ name: "Admin Panel", href: "/dashboard/admin", icon: Shield }]
+            ? [{ name: "Admin-Dashboard", href: "/dashboard/admin", icon: Shield }]
             : []),
       ];
 
@@ -690,6 +690,15 @@ export default function DashboardLayout({
                         </div>
                       )}
                     </div>
+
+                    <Link
+                      href="/konto"
+                      onClick={() => setIsProfilOpen(false)}
+                      className="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-xs font-bold text-slate-400 hover:bg-white/5 hover:text-white transition-all"
+                    >
+                      <User className="h-4 w-4" />
+                      Mein Konto
+                    </Link>
 
                     <a
                       href={supportInvite}

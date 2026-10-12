@@ -85,7 +85,8 @@ export const phrasePairs: Array<[de: string, en: string]> = [
 
   // Dashboard shell
   ["Authentifizierung...", "Authenticating..."],
-  ["Admin Panel", "Admin Panel"],
+  ["Admin Panel", "Admin dashboard"],
+  ["Admin-Dashboard", "Admin dashboard"],
   ["Zurück zu Servern", "Back to Servers"],
   ["Back to Server", "Back to Servers"],
   ["Übersicht", "Overview"],

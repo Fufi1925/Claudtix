@@ -29,7 +29,7 @@ interface SearchTarget {
 const TARGETS: SearchTarget[] = [
   { label: "Dashboard", href: "/dashboard", icon: Layers, group: "General", keywords: "home start overview" },
   { label: "Servers", href: "/dashboard/guilds", icon: Bot, group: "General", keywords: "guilds server list" },
-  { label: "Admin Panel", href: "/dashboard/admin", icon: Shield, group: "General", keywords: "admin control staff" },
+  { label: "Admin-Dashboard", href: "/dashboard/admin", icon: Shield, group: "General", keywords: "admin control staff" },
 
   { label: "Server Overview", href: "/dashboard/guild/{g}", icon: Layers, group: "Server", keywords: "stats info", guildScoped: true },
   { label: "Anti-Nuke", href: "/dashboard/guild/{g}/antinuke", icon: ShieldCheck, group: "Security", keywords: "protection raid nuke whitelist", guildScoped: true },

@@ -4,12 +4,13 @@ import { Suspense, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { signIn, useSession } from "next-auth/react";
-import { ArrowLeft, ArrowRight, Check, Info, Loader2, ShieldCheck } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, Info, ShieldCheck } from "lucide-react";
 import { BRAND, BRAND_LOGO, brandAsset } from "@/lib/brand";
 import { useLanguage } from "@/lib/i18n/LanguageContext";
 import { loginCallbackUrl, loginDestination } from "@/lib/auth-navigation";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { LanguageSwitcher } from "@/components/language-switcher";
+import { AuthStatusGlyph } from "@/components/auth-status-glyph";
 import styles from "./login.module.css";
 
 function DiscordIcon() {
@@ -22,6 +23,7 @@ function LoginPanel() {
   const { data: session, status } = useSession();
   const { language } = useLanguage();
   const [busy, setBusy] = useState(false);
+  const verified = status === "authenticated" && Boolean(session?.user?.id && session.accessToken && !session.revoked);
   const submitting = useRef(false);
   const requested = params.get("next") || params.get("callbackUrl");
   const copy = (de: string, en: string) => language === "en" ? en : de;
@@ -40,12 +42,13 @@ function LoginPanel() {
   };
 
   useEffect(() => {
-    if (status === "authenticated" && session?.user?.id && session.accessToken && !session.revoked) {
+    if (verified) {
       let target = loginDestination(requested, "/dashboard", window.location.origin);
       if (!target.includes("#")) target += window.location.hash;
-      router.replace(target);
+      const timer = window.setTimeout(() => window.location.replace(target), 500);
+      return () => window.clearTimeout(timer);
     }
-  }, [requested, router, session, status]);
+  }, [requested, verified]);
 
   const continueWithDiscord = async () => {
     if (submitting.current || status === "loading") return;
@@ -83,9 +86,8 @@ function LoginPanel() {
         <p className={styles.description}>{copy("Verbinde dein Discord-Konto und öffne deinen Workspace.", "Connect your Discord account and open your workspace.")}</p>
         <div className={styles.destination}><span>{copy("Nach der Anmeldung", "After signing in")}</span><strong>{destinationName}<ArrowRight size={14} /></strong></div>
         <p className={styles.label}>{copy("ANMELDUNG", "AUTHENTICATION")}</p>
-        <button type="button" className={styles.continue} disabled={busy || status === "loading"} onClick={() => void continueWithDiscord()}>
-          {busy || status === "loading" ? <Loader2 size={19} className="animate-spin" /> : <DiscordIcon />}
-          {busy ? copy("Discord wird geöffnet …", "Opening Discord …") : copy("Mit Discord fortfahren", "Continue with Discord")}
+        <button type="button" className={`${styles.continue} ${busy || status === "loading" || verified ? styles.pending : ""}`} disabled={busy || status === "loading" || verified} aria-label={verified ? copy("Erfolgreich angemeldet", "Signed in successfully") : busy || status === "loading" ? copy("Anmeldung läuft", "Signing in") : copy("Mit Discord fortfahren", "Continue with Discord")} aria-busy={!verified && (busy || status === "loading")} onClick={() => void continueWithDiscord()}>
+          {busy || status === "loading" || verified ? <AuthStatusGlyph success={verified} compact /> : <><DiscordIcon />{copy("Mit Discord fortfahren", "Continue with Discord")}</>}
         </button>
         <p className={styles.label}>{copy("INFORMATIONEN", "INFORMATION")}</p>
         <div className={styles.info}><Info size={17} /><p>{copy("Die Anmeldung erfolgt sicher über Discord. Es gelten unsere ", "Sign in securely through Discord. Our ")}<Link href="/terms" target="_blank" rel="noopener noreferrer">{copy("Nutzungsbedingungen", "Terms of Service")}</Link>{copy(". Wie wir deine Daten verarbeiten, erfährst du in der ", " apply. Read about how we process your data in our ")}<Link href="/privacy" target="_blank" rel="noopener noreferrer">{copy("Datenschutzerklärung", "Privacy Policy")}</Link>.</p></div>

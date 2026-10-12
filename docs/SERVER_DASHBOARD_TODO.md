@@ -2,8 +2,9 @@
 
 ## Anmeldung und Serverauswahl
 
-Der normale Discord-Login von der Homepage oder vom Dashboard führt ohne
-zusätzliche Warteanimation zu `/dashboard/guilds`. `/dashboard` leitet ebenfalls
+Der normale Discord-Login von der Homepage oder vom Dashboard zeigt ein
+Laderad und nach bestätigter Sitzung kurz einen grünen Haken. Anschließend
+öffnet er `/dashboard/guilds`. `/dashboard` leitet ebenfalls
 auf diese Auswahl weiter. Explizite Ziele geschützter Seiten bleiben erhalten,
 damit beispielsweise die Anmeldung für ein bestimmtes Server-Modul weiter funktioniert.
 
@@ -26,6 +27,24 @@ vollständige Liste übergeben, damit sie den Guild-Endpunkt nicht noch einmal
 parallel abfragt. Bei genau 200 Einträgen wird die Vollständigkeit nicht
 unterstellt. Die eigenen Zugriffsprüfungen verwenden weiterhin die frischen,
 tokenbezogenen Antworten und keine gespeicherte Admin-Snapshot-Liste.
+
+Während die Sitzung geladen wird oder Discord geöffnet wird, zeigt der
+Anmeldeknopf nur ein Laderad. Der grüne Haken erscheint ausschließlich bei
+einer angemeldeten Sitzung mit Nutzer-ID und Discord-Token, die nicht widerrufen
+ist. Die Bestätigungsseite hat eine vollständig deckende Fläche; Cloudy und
+der globale schwebende Design-Schalter erscheinen auf Auth-Seiten nicht.
+Kontoeinstellungen für die Darstellung werden gespeichert, aber während der
+Bestätigungsanzeige nicht in den laufenden Bildschirm eingespielt. Die neue
+Zielseite übernimmt das gespeicherte Farbschema beim ersten Rendern.
+Die Hakenanzeige dauert ungefähr eine halbe Sekunde. Ein nötiger Abruf von
+Kontoeinstellungen wartet höchstens eine Sekunde. Gesperrter Browser-Speicher
+verhindert die Weiterleitung nicht.
+
+Die öffentliche Navigation heißt **Dashboard**, der Admin-Einstieg
+**Admin-Dashboard**. Der gesamte Kontobereich unten in der linken Dashboard-
+Leiste sowie **Mein Konto** im oberen Kontomenü führen zur vorhandenen Seite
+`/konto`. Alte `/account`-Links leiten auf diese weiterhin geschützte Seite um.
+Cloudys Rundgang verwendet den korrigierten Konto-Link ebenfalls.
 
 Ist beim Rendern noch keine Liste verfügbar, zeigt die Auswahl einen Ladezustand
 und versucht innerhalb eines Fensters von 45 Sekunden alle vier Sekunden eine

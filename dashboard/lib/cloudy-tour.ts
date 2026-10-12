@@ -345,7 +345,7 @@ export function buildCloudyTour(): CloudyTourStep[] {
       id: "account",
       selectors: [
         '[data-cloudy-tour="account"] > button',
-        '.cloudtix-workspace-account a[href="/account"]',
+        '.cloudtix-workspace-account[href="/konto"]',
         '[data-cloudy-tour="account"]',
       ],
       title: ["Dein Konto, dein Stil", "Your account, your style"],

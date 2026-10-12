@@ -39,7 +39,7 @@ export function ThemeToggle({ embedded = false, compact = false }: { embedded?: 
   };
 
   // The homepage and login panel already include their own theme controls.
-  if (!embedded && (pathname === "/" || pathname === "/auth/login" || pathname.startsWith("/dashboard") || pathname.startsWith("/Tickets/Transkript/"))) return null;
+  if (!embedded && (pathname === "/" || pathname.startsWith("/auth/") || pathname.startsWith("/dashboard") || pathname.startsWith("/Tickets/Transkript/"))) return null;
 
   if (compact) return <button type="button" className="theme-filter-reset cloudtix-workspace-theme-button" onClick={() => choose(theme === "dark" ? "light" : "dark")} aria-label={theme === "dark" ? "Helles Design aktivieren" : "Dunkles Design aktivieren"} title={theme === "dark" ? "Helles Design" : "Dunkles Design"}>{theme === "dark" ? <Sun size={18} /> : <Moon size={18} />}</button>;
 
