@@ -238,3 +238,30 @@ animierten Übergang. Kleine reine Touchansichten erhalten keinen Hover-Zoom.
 
 Produktionsbuild und statische Durchsicht der CSS-Regeln durchgeführt.
 Keine Browser- oder Funktionstests für diese Änderung ausgeführt.
+
+## Kompakte Adminübersicht und Favoriten-Seitenleiste
+
+Die Adminübersicht orientiert sich an den neuen Karten- und Menüvorlagen:
+kleine Symbolkacheln, große weiße Zahlen, schmale Vergleichsbadges, beschriftete
+Kennzahlen und drei orange dekorative Balken auf dunklen Flächen. Die Balken
+sind bewusst keine erfundene Historie. Server- und Nutzervergleich verwenden
+den tatsächlichen gespeicherten Vergleichszeitpunkt; ohne Vergleichspunkt
+steht ein entsprechender Hinweis. Bei Premium zeigt der Badge neue Anfragen
+statt eine nicht erfasste Änderung der Premium-Konten vorzutäuschen.
+
+Die Admin-Seitenleiste besitzt ruhige Gruppenüberschriften, kompakte Zeilen
+mit Navigationspunkt und separat anklickbarer Stecknadel. Gruppen öffnen zunächst
+aufgeklappt und können eingeklappt werden. Favoriten stehen oben; vorhandene
+Favoriten bleiben über denselben kontobezogenen Browser-Speicher erhalten.
+Ein Klick öffnet den Bereich sofort. Zum Anheften/Lösen dient die Stecknadel
+oder weiterhin Alt+P; der frühere Mehrfachklick im Adminmenü entfällt.
+Die normale Server-Seitenleiste ist davon unabhängig.
+
+Aktive Einträge erhalten einen dezenten Orangeton mit orangefarbener Schrift
+statt einer vollflächig hellen Kachel. PC-Hover bleibt erhalten; Sidebar-
+Buttons wachsen kontrolliert um 2,5 Prozent. Auf Handys sind die Stecknadeln
+44px groß, Kennzahlkarten stehen untereinander. Rechtefilter, Adminziele,
+Cloudy-Markierungen, Coins und Premium-Buchungen bleiben bestehen.
+
+Produktionsbuild und statische Durchsicht durchgeführt. Keine neuen Tests
+oder Browser-/Live-Prüfungen für diese Überarbeitung ausgeführt.

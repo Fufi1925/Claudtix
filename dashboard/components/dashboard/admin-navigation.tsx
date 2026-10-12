@@ -49,17 +49,9 @@ export function AdminNavigation({
     ids: [],
   });
   const favoriteIds = favorites.key === storageKey ? favorites.ids : [];
-  const pointer = useRef("mouse");
-  const gesture = useRef({ id: "", count: 0, time: 0 });
-  const pending = useRef<ReturnType<typeof setTimeout> | null>(null);
   const panel = useRef<HTMLElement>(null);
   const search = useRef<HTMLInputElement>(null);
   const activeGroup = groups.find((group) => group.ids.includes(active))?.name;
-
-  function cancelNavigation() {
-    if (pending.current !== null) clearTimeout(pending.current);
-    pending.current = null;
-  }
 
   useEffect(() => {
     let ids: string[] = [];
@@ -82,13 +74,13 @@ export function AdminNavigation({
     setFavorites({ key: storageKey, ids });
   }, [storageKey]);
 
-  useEffect(
-    () => () => {
-      cancelNavigation();
-      gesture.current = { id: "", count: 0, time: 0 };
-    },
-    [storageKey, query, mobileOpen, tabs],
-  );
+  useEffect(() => {
+    setExpanded((current) =>
+      Object.fromEntries(
+        groups.map((group) => [group.name, current[group.name] ?? true]),
+      ),
+    );
+  }, [groups]);
 
   useEffect(() => {
     if (activeGroup)
@@ -109,7 +101,9 @@ export function AdminNavigation({
     document.body.style.overflow = "hidden";
     const focusFrame = requestAnimationFrame(() => {
       if (!document.body.hasAttribute("data-cloudy-guiding"))
-        panel.current?.querySelector<HTMLButtonElement>(".cloudtix-admin-nav-close")?.focus({ preventScroll: true });
+        panel.current
+          ?.querySelector<HTMLButtonElement>(".cloudtix-admin-nav-close")
+          ?.focus({ preventScroll: true });
     });
     const keys = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
@@ -169,8 +163,6 @@ export function AdminNavigation({
     .filter((group) => group.tabs.length);
 
   function toggleFavorite(tab: NavigationTab) {
-    cancelNavigation();
-    gesture.current = { id: "", count: 0, time: 0 };
     const wasPinned = favoriteIds.includes(tab.id);
     const ids = wasPinned
       ? favoriteIds.filter((id) => id !== tab.id)
@@ -205,65 +197,43 @@ export function AdminNavigation({
     );
   }
 
-  function visit(
-    event: React.MouseEvent<HTMLButtonElement>,
-    tab: NavigationTab,
-  ) {
-    cancelNavigation();
-    if (event.detail === 0) {
-      gesture.current = { id: "", count: 0, time: 0 };
-      onOpen(tab.id);
-      setMobileOpen(false);
-      return;
-    }
-    const touch = pointer.current === "touch";
-    const wait = touch ? 450 : 500;
-    const now = Date.now();
-    const count =
-      gesture.current.id === tab.id && now - gesture.current.time < wait
-        ? gesture.current.count + 1
-        : 1;
-    gesture.current = { id: tab.id, count, time: now };
-    if (count >= (touch ? 3 : 2)) {
-      toggleFavorite(tab);
-      return;
-    }
-    pending.current = setTimeout(() => {
-      pending.current = null;
-      gesture.current = { id: "", count: 0, time: 0 };
-      onOpen(tab.id);
-      setMobileOpen(false);
-    }, wait);
-  }
-
   const navTab = (tab: NavigationTab, favorite = false) => (
-    <button
-      type="button"
+    <div
       key={tab.id}
-      data-admin-tab={tab.id}
-      aria-current={active === tab.id ? "page" : undefined}
-      aria-label={`${tab.label}${favorite ? " (Favorit)" : ""}`}
-      title={`${tab.label} · PC: Doppelklick · Handy: 3× tippen · Tastatur: Alt+P zum ${favorite ? "Lösen" : "Anheften"}`}
-      className={`cloudtix-admin-nav-item ${favorite ? "is-favorite" : ""}`}
-      onPointerDown={(event) => {
-        pointer.current = event.pointerType;
-      }}
-      onClick={(event) => visit(event, tab)}
-      onKeyDown={(event) => {
-        if (event.altKey && event.key.toLowerCase() === "p") {
-          event.preventDefault();
-          toggleFavorite(tab);
-        }
-      }}
+      className="ct-admin-nav-row"
+      data-active={active === tab.id}
+      data-favorite={favorite}
     >
-      <tab.icon size={15} />
-      <span>{tab.label}</span>
-      {favorite ? (
-        <Pin size={12} aria-hidden="true" />
-      ) : active === tab.id ? (
-        <i aria-hidden="true" />
-      ) : null}
-    </button>
+      <button
+        type="button"
+        data-admin-tab={tab.id}
+        aria-current={active === tab.id ? "page" : undefined}
+        className={`cloudtix-admin-nav-item ${favorite ? "is-favorite" : ""}`}
+        onClick={() => {
+          onOpen(tab.id);
+          setMobileOpen(false);
+        }}
+        onKeyDown={(event) => {
+          if (event.altKey && event.key.toLowerCase() === "p") {
+            event.preventDefault();
+            toggleFavorite(tab);
+          }
+        }}
+      >
+        <i className="ct-admin-nav-dot" aria-hidden="true" />
+        <span>{tab.label}</span>
+      </button>
+      <button
+        type="button"
+        className="ct-admin-nav-pin"
+        aria-label={`${tab.label} ${favorite ? "aus Favoriten lösen" : "anheften"}`}
+        aria-pressed={favorite}
+        title={favorite ? "Aus Favoriten lösen" : "Anheften"}
+        onClick={() => toggleFavorite(tab)}
+      >
+        <Pin size={13} aria-hidden="true" />
+      </button>
+    </div>
   );
 
   return (
@@ -323,31 +293,28 @@ export function AdminNavigation({
           )}
         </label>
         <div className="cloudtix-admin-nav-scroll">
-          {pinned.length > 0 && (
-            <section
-              className="cloudtix-admin-nav-favorites"
-              aria-label="Favoriten"
-            >
-              <div className="cloudtix-admin-nav-caption">
-                <span>
-                  <Pin size={11} />
-                  Favoriten
-                </span>
-                <span>{pinned.length}</span>
-              </div>
+          <section
+            className="cloudtix-admin-nav-favorites"
+            aria-label="Favoriten"
+          >
+            <div className="cloudtix-admin-nav-caption">
+              <span>
+                <Pin size={11} />
+                Favoriten
+              </span>
+              <span>{pinned.length}</span>
+            </div>
+            {pinned.length ? (
               <nav aria-label="Angepinnte Admin-Bereiche">
                 {pinned.map((tab) => navTab(tab, true))}
               </nav>
-            </section>
-          )}
-          <div className="cloudtix-admin-nav-caption">
-            <span>Arbeitsbereiche</span>
-            <span>{tabs.length}</span>
-          </div>
+            ) : (
+              <p className="ct-admin-nav-hint">Mit der Stecknadel anheften.</p>
+            )}
+          </section>
           <nav aria-label="Admin-Bereiche">
             {visible.map((group) => {
               const open = Boolean(needle) || expanded[group.name];
-              const GroupIcon = group.icon;
               const groupId = `admin-group-${groups.findIndex((entry) => entry.name === group.name)}`;
               return (
                 <div key={group.name} className="cloudtix-admin-nav-group">
@@ -367,7 +334,6 @@ export function AdminNavigation({
                       }))
                     }
                   >
-                    <GroupIcon size={15} />
                     <span>{group.name}</span>
                     <ChevronDown size={13} className={open ? "is-open" : ""} />
                   </button>
@@ -410,7 +376,9 @@ export function AdminNavigation({
             <Home size={15} />
             Zur Website
           </Link>
-          <div className="dashboard-mobile-language"><LanguageSwitcher /></div>
+          <div className="dashboard-mobile-language">
+            <LanguageSwitcher />
+          </div>
           <div className="cloudtix-admin-nav-theme">
             <ThemeToggle embedded />
           </div>
