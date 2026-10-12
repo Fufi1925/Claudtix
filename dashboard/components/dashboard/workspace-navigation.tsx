@@ -66,7 +66,8 @@ export function WorkspaceNavigation({ items, guildId, guild, moduleStates, mobil
     const previous = document.activeElement as HTMLElement | null;
     const overflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
-    if (!document.body.hasAttribute("data-cloudy-guiding")) search.current?.focus();
+    if (!document.body.hasAttribute("data-cloudy-guiding"))
+      panel.current?.querySelector<HTMLButtonElement>(".cloudtix-workspace-nav-close")?.focus({ preventScroll: true });
     const keys = (event: KeyboardEvent) => {
       if (event.key === "Escape") { cancelNavigation(); onClose(); return; }
       if (event.key !== "Tab") return;

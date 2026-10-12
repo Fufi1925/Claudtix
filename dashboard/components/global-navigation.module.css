@@ -213,10 +213,18 @@
   .brand {
     font-size: 18px;
     gap: 7px;
+    min-width: 0;
+    flex-shrink: 1;
+  }
+  .brand span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
   .brand img {
     width: 29px;
     height: 29px;
+    flex-shrink: 0;
   }
   .theme,
   .language,
@@ -231,6 +239,11 @@
     min-height: 37px;
     padding: 9px 13px;
     font-size: 12px;
+  }
+}
+@media (max-width: 360px) {
+  .bar[data-dashboard="true"] .brand span {
+    display: none;
   }
 }
 @media (prefers-reduced-motion: reduce) {

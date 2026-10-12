@@ -41,6 +41,7 @@ import { SUPPORT_INVITE } from "@/lib/legal";
 import { guildModuleFromHref } from "@/lib/guild-modules";
 import "@/components/dashboard/admin-workspace.css";
 import "@/components/dashboard/workspace.css";
+import "@/components/dashboard/mobile-workspace.css";
 import { WorkspaceNavigation } from "@/components/dashboard/workspace-navigation";
 import { WorkspaceDotField } from "@/components/dashboard/workspace-dot-field";
 import { ThemeToggle } from "@/components/theme-toggle";
@@ -500,7 +501,7 @@ export default function DashboardLayout({
           <div className="dashboard-header-decoration pointer-events-none absolute inset-x-16 top-0 h-px bg-gradient-to-r from-transparent via-blue-300/35 to-transparent" />
           <div className="dashboard-header-decoration pointer-events-none absolute -top-20 right-28 h-40 w-64 rounded-full bg-blue-600/[.08] blur-3xl" />
           <button
-            className="relative grid h-10 w-10 shrink-0 place-items-center rounded-2xl border border-white/[.08] bg-white/[.045] text-slate-400 transition hover:bg-white/[.09] hover:text-white lg:hidden"
+            className="dashboard-workspace-menu-trigger relative grid h-10 w-10 shrink-0 place-items-center rounded-2xl border border-white/[.08] bg-white/[.045] text-slate-400 transition hover:bg-white/[.09] hover:text-white lg:hidden"
             aria-label={isAdminRoute ? "Admin-Navigation öffnen" : "Navigation öffnen"}
             aria-controls={isAdminRoute ? "cloudtix-admin-navigation" : "cloudtix-workspace-navigation"}
             data-cloudy-nav-toggle
@@ -588,14 +589,12 @@ export default function DashboardLayout({
                 </div>
               </PopoverLayer>
             </div>
-            {/* Sprachumschalter — direkt neben dem Profil. Der Import
-                stand schon lange hier, gerendert wurde er nie: im
-                Dashboard gab es also keine Möglichkeit, die Sprache zu
-                wechseln, obwohl der Umschalter und das Wörterbuch da
-                sind. Auf schmalen Bildschirmen zeigt der Knopf nur die
-                Flagge, damit Glocke, Profil und Suche Platz behalten. */}
-            <LanguageSwitcher />
-            <ThemeToggle embedded />
+            {/* Auf Handys liegen Sprache und Design im globalen Menü;
+                die Arbeitsplatzleiste bleibt für Navigation und Kontomenü frei. */}
+            <div className="dashboard-workspace-preferences">
+              <LanguageSwitcher />
+              <ThemeToggle embedded />
+            </div>
 
             {/* Profil Dropdown (unchanged) */}
             <div className="relative" ref={profileRef} data-cloudy-tour="account">

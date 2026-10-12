@@ -282,3 +282,25 @@ ESLint sowie eine Python-Syntaxprüfung kontrolliert. Es wurden keine Tests,
 Browserprüfungen oder echten Discord-Aufgaben/Moderationsaktionen ausgeführt.
 Ein erfolgreicher Build bestätigt keine live ausgeführte Anmeldung oder
 Discord-Interaktion.
+
+## Handy-Layout des Dashboards
+
+Die mobile Arbeitsplatzleiste ist kompakter und zeigt den aktuellen Bereich
+beziehungsweise Servernamen. Sprache und Design sind weiterhin im globalen
+Hamburger-Menü erreichbar. Logo und Coin-Badge passen sich kleinen Breiten an;
+auf besonders schmalen Dashboard-Ansichten bleibt das Logo ohne Markentext.
+
+Dashboard- und Admin-Menüs öffnen als eigene Dialogebene über der
+Navigation, mit größeren Antippflächen, sicherem Bildschirmrand und eigenem
+Bildlauf. Im Querformat kann auch der Profilbereich nach unten gescrollt werden.
+Der Fokus liegt beim Öffnen auf Schließen, damit die Bildschirmtastatur nicht
+ungefragt aufgeht. Die Suche öffnet die Tastatur erst nach bewusster Auswahl.
+
+Karten, Servergruppen, Einstellungen und Modulstatus passen sich der verfügbaren
+Breite an. Eingabefelder im mobilen Workspace nutzen 16px Schrift gegen den
+automatischen Eingabe-Zoom auf iPhones. Die Mindesthöhe berücksichtigt die
+globale Navigation statt einen zusätzlichen leeren Bildschirmrand zu erzeugen.
+
+Produktionsbuild und statische Durchsicht wurden durchgeführt. Keine Tests oder
+Browser-/Geräteprüfungen wurden ausgeführt; die Darstellung auf einem echten
+Handy wurde nicht als bestätigt behauptet.

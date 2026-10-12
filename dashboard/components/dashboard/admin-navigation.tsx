@@ -107,7 +107,7 @@ export function AdminNavigation({
     const overflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     if (!document.body.hasAttribute("data-cloudy-guiding"))
-      search.current?.focus();
+      panel.current?.querySelector<HTMLButtonElement>(".cloudtix-admin-nav-close")?.focus({ preventScroll: true });
     const keys = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
         setMobileOpen(false);

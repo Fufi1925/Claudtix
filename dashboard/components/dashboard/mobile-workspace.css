@@ -1,0 +1,90 @@
+/* Shared phone layout for the dashboard, server settings and administration. */
+.dashboard-workspace-preferences { display: contents; }
+.cloudtix-workspace-frame, .cloudtix-admin-frame,
+.cloudtix-workspace-main, .cloudtix-admin-main { min-width: 0; }
+
+@media (max-width: 1023px) {
+  :is(.cloudtix-workspace-shell, .cloudtix-admin-shell) { min-height: calc(100svh - var(--global-nav-height)); }
+  :is(.cloudtix-workspace-shell, .cloudtix-admin-shell) :is(.cloudtix-workspace-frame, .cloudtix-admin-frame) {
+    min-height: calc(100svh - var(--global-nav-height));
+    width: 100%;
+  }
+  :is(.cloudtix-workspace-navigation, .cloudtix-admin-navigation) {
+    top: 0 !important;
+    bottom: auto;
+    z-index: 120;
+    width: min(320px, calc(100vw - 24px));
+    height: 100dvh;
+    max-height: 100dvh;
+    padding-top: env(safe-area-inset-top);
+    padding-bottom: env(safe-area-inset-bottom);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  :is(.cloudtix-workspace-nav-scrim, .cloudtix-admin-nav-scrim) { z-index: 110; }
+  :is(.cloudtix-workspace-nav-close, .cloudtix-admin-nav-close) {
+    top: max(12px, env(safe-area-inset-top));
+    right: 12px;
+    width: 44px;
+    height: 44px;
+  }
+  :is(.cloudtix-workspace-brand, .cloudtix-admin-brand) {
+    min-height: 78px;
+    flex-shrink: 0;
+    padding: 18px 68px 18px 20px;
+  }
+  :is(.cloudtix-workspace-nav-search, .cloudtix-admin-nav-search) { flex-shrink: 0; }
+  :is(.cloudtix-workspace-nav-scroll, .cloudtix-admin-nav-scroll) {
+    overflow-x: hidden;
+    overscroll-behavior: contain;
+  }
+  :is(.cloudtix-workspace-nav-footer, .cloudtix-admin-nav-footer) { flex-shrink: 0; padding: 12px 20px; }
+  :is(.cloudtix-workspace-nav-link, .cloudtix-workspace-nav-group-title, .cloudtix-admin-nav-item, .cloudtix-admin-nav-group-title) { min-height: 44px; }
+  .cloudtix-workspace-nav-link.is-child { min-height: 44px; }
+  .cloudtix-workspace-collapse { display: none !important; }
+  .dashboard-workspace-menu-trigger { width: 44px; height: 44px; }
+}
+
+@media (max-width: 767px) {
+  :is(.cloudtix-workspace-shell.cloudtix-workspace-shell, .cloudtix-admin-shell.cloudtix-admin-shell) .dashboard-topbar.dashboard-topbar {
+    height: 58px;
+    padding-inline: 12px;
+    gap: 10px;
+    flex-shrink: 0;
+  }
+  .dashboard-workspace-preferences { display: none; }
+  :is(.cloudtix-workspace-top-label, .cloudtix-admin-top-label) {
+    display: flex;
+    flex: 1;
+    min-width: 0;
+    max-width: none;
+    margin-right: 0;
+    font-size: 12px;
+  }
+  .cloudtix-workspace-top-label { display: block; }
+  :is(.cloudtix-workspace-shell, .cloudtix-admin-shell) :is(.cloudtix-workspace-main, .cloudtix-admin-main) { padding: 20px 14px 32px; }
+  .cloudtix-workspace-main > div, .cloudtix-admin-main > div { min-width: 0; max-width: 100%; }
+  .cloudtix-workspace-page-heading { gap: 16px; margin-bottom: 20px; }
+  .cloudtix-workspace-page-heading > div { min-width: 0; }
+  .cloudtix-workspace-page-heading > .cloudtix-workspace-action { width: 100%; }
+  .cloudtix-workspace-page-heading h1 { overflow-wrap: anywhere; }
+  .cloudtix-workspace-shell.cloudtix-workspace-shell :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]), textarea, select, [contenteditable="true"]),
+  .cloudtix-admin-nav-search input { font-size: 16px; }
+  .cloudtix-settings-grid { grid-template-columns: minmax(0, 1fr); }
+  .cloudtix-settings-metrics { grid-template-columns: minmax(0, 1fr); }
+  .cloudtix-workspace-module-state { flex-wrap: wrap; gap: 14px; padding: 16px; }
+  .cloudtix-workspace-module-state > div { min-width: 0; }
+  .cloudtix-workspace-module-state > button { min-height: 44px; margin-left: auto; }
+  .ct-server-divider { align-items: flex-start; line-height: 1.7; }
+  .ct-server-divider > span { min-width: 0; overflow-wrap: anywhere; }
+  .ct-server-divider > i { margin-top: 5px; }
+  .ct-server-divider::after { display: none; }
+  .ct-server-search { width: 100%; }
+  .ct-server-tile { min-width: 0; min-height: 94px; padding: 15px; border-radius: 16px; }
+  .ct-server-copy p { flex-wrap: wrap; }
+}
+
+/* The whole drawer can scroll in landscape, including its profile footer. */
+@media (max-width: 1023px) and (max-height: 600px) {
+  :is(.cloudtix-workspace-nav-scroll, .cloudtix-admin-nav-scroll) { flex: none; overflow: visible; }
+}

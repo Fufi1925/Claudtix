@@ -11,6 +11,16 @@
   font-size: 12px;
   font-weight: 750;
   white-space: nowrap;
+  max-width: 110px;
+  min-width: 0;
+}
+.badge svg {
+  flex-shrink: 0;
+}
+.badge span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .dialog {
   width: min(640px, calc(100vw - 24px));
