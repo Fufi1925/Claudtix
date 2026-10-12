@@ -808,3 +808,10 @@ body:has(.cloudtix-workspace-shell) [data-dashboard-surface="true"] :is([class~=
 .ct-todo-picker-menu button:hover, .ct-todo-picker-menu button:focus-visible { background: #ffffff12; color: #fff; }
 .ct-todo-picker-menu input { background: #09090b; color: #fafafa; }
 .ct-todo-mapping .ct-todo-fields > label button { min-height: 48px; }
+.ct-todo-send-form { min-width: 0; grid-template-columns: minmax(0,1fr); }
+.ct-todo-send-form > label, .ct-todo-send-status { min-width: 0; }
+.ct-todo-send-status { flex: 1 1 230px; overflow-wrap: anywhere; }
+.ct-todo-send-footer > button { flex-shrink: 0; }
+.ct-todo-department-hint { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.ct-todo-department-hint p { flex: 1 1 250px; margin: 0; }
+@media (max-width: 480px) { .ct-todo-send-footer > button, .ct-todo-department-hint > button { width: 100%; } }

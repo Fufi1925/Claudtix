@@ -160,7 +160,12 @@ beim Zurücksetzen der Einstellungen nicht mitgelöscht oder mitübertragen.
 Ganz unten steht **Aufgabe in den Kanal senden**:
 
 1. Speichere zuerst deine To-do-Einstellungen und aktiviere das Modul.
-2. Trage Titel und Aufgabe ein und wähle eine konfigurierte Abteilung.
+2. Trage Titel und Aufgabe ein und wähle eine Abteilung. Die durchsuchbare
+   Auswahl zeigt alle nicht verwalteten Serverrollen außer `@everyone`, auch
+   wenn noch keine Rollen-Zuordnung eingerichtet ist. Zum Senden muss die
+   gewählte Abteilung einer deiner Ersteller-Rollen zugeordnet sein. Fehlt
+   diese Einrichtung, führt **Rollen-Zuordnung einrichten** direkt zur
+   passenden Karte. Nach dem Ergänzen die Einstellungen speichern.
 3. Prüfe den angezeigten Zielkanal und klicke **Senden**.
 4. Nach bestätigter Veröffentlichung erscheint eine Erfolgsmeldung und eine
    Verknüpfung zur tatsächlichen Discord-Nachricht. Der Aufgabentext wird geleert.
@@ -169,7 +174,10 @@ Es wird die gespeicherte Aufgabenkarte mit echten Werten und dem Erledigt-Knopf
 veröffentlicht. Vorschauwerte werden nicht versendet. Während des Sendens sind
 konkurrierende Formularaktionen gesperrt. Ungespeicherte Änderungen, ein
 pausiertes Modul, ein fehlender Kanal, eine fehlende Abteilung oder ein leerer
-Aufgabentext blockieren den Senden-Knopf.
+Aufgabentext blockieren den Senden-Knopf. Der konkrete Grund erscheint direkt
+neben dem Knopf; der Zielkanal bleibt gleichzeitig sichtbar. Die Auswahl allein
+erteilt keine neuen Rechte. Nicht zugeordnete Abteilungen können ausgewählt,
+aber erst nach gültiger, gespeicherter Zuordnung verwendet werden.
 
 Der authentifizierte Proxy bindet den Vorgang an das angemeldete Konto. Für
 zugewiesene Dashboard-Teamrollen benötigt Veröffentlichen `channels.manage`;

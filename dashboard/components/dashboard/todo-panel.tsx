@@ -102,6 +102,7 @@ export function TodoPanel({ guildId }: { guildId: string }) {
   const [sentUrl, setSentUrl] = useState<string | null>(null);
   const sendGuard = useRef(false);
   const sendRequest = useRef<{ id: string; body: string } | null>(null);
+  const mappingsRef = useRef<HTMLElement>(null);
   const [revision, setRevision] = useState(0);
   useEffect(() => {
     let active = true;
@@ -152,6 +153,31 @@ export function TodoPanel({ guildId }: { guildId: string }) {
   const patch = (value: Partial<Settings>) =>
     setSettings((current) => ({ ...current, ...value }));
   const dirty = JSON.stringify(settings) !== saved;
+  const departmentIds = new Set(
+    settings.mappings.flatMap((mapping) => mapping.department_role_ids),
+  );
+  const sendBlockedReason =
+    saving || toggling
+      ? "Warte, bis die Einstellungen gespeichert sind."
+      : sending
+        ? "Die Aufgabe wird gesendet …"
+        : dirty
+          ? "Speichere zuerst deine geänderten Einstellungen."
+          : !enabled
+            ? "Aktiviere zuerst das To-do-Modul."
+            : !settings.channel_id
+              ? "Wähle zuerst einen To-do-Kanal und speichere ihn."
+              : !roles.length
+                ? "Keine auswählbaren Serverrollen vorhanden. Erstelle zuerst eine Abteilungsrolle in Discord und lade die Einstellungen neu."
+                : !departmentIds.size
+                  ? "Ordne zuerst eine Abteilung einer Ersteller-Rolle zu und speichere die Einstellungen."
+                  : !sendDepartment
+                    ? "Wähle eine Abteilung für deine Aufgabe."
+                    : !departmentIds.has(sendDepartment)
+                      ? "Diese Abteilung ist noch keiner Ersteller-Rolle zugeordnet. Ergänze die Rollen-Zuordnung und speichere sie."
+                      : !sendTask.trim()
+                        ? "Trage einen Aufgabentext ein."
+                        : "";
   const save = async () => {
     setSaving(true);
     try {
@@ -198,8 +224,7 @@ export function TodoPanel({ guildId }: { guildId: string }) {
   const send = async () => {
     if (
       sendGuard.current ||
-      dirty ||
-      !enabled ||
+      sendBlockedReason ||
       !settings.channel_id ||
       !sendDepartment ||
       !settings.mappings.some((mapping) =>
@@ -246,9 +271,6 @@ export function TodoPanel({ guildId }: { guildId: string }) {
       setSending(false);
     }
   };
-  const departmentIds = new Set(
-    settings.mappings.flatMap((mapping) => mapping.department_role_ids),
-  );
   if (loading)
     return (
       <div className="ct-overview-card flex justify-center p-10">
@@ -478,7 +500,12 @@ export function TodoPanel({ guildId }: { guildId: string }) {
             </div>
           </section>
         </div>
-        <section className="ct-overview-card">
+        <section
+          className="ct-overview-card"
+          ref={mappingsRef}
+          tabIndex={-1}
+          aria-label="Rollen-Zuordnung"
+        >
           <h2>Rollen-Zuordnung</h2>
           <p className="ct-muted">
             Lege fest, welche Ersteller-Rolle Aufgaben für welche Abteilungen
@@ -634,7 +661,7 @@ export function TodoPanel({ guildId }: { guildId: string }) {
               ABTEILUNG
               <RolePicker
                 guildId={guildId}
-                options={roles.filter((role) => departmentIds.has(role.id))}
+                options={roles}
                 searchable
                 excludeManaged
                 value={sendDepartment}
@@ -646,28 +673,49 @@ export function TodoPanel({ guildId }: { guildId: string }) {
                 placeholder="Abteilung auswählen"
               />
             </label>
+            {(!departmentIds.size ||
+              (sendDepartment && !departmentIds.has(sendDepartment))) && (
+              <div className="ct-todo-department-hint">
+                <p className="ct-muted">
+                  Wähle eine Serverrolle als Abteilung. Damit du Aufgaben für
+                  sie senden kannst, muss sie einer deiner Ersteller-Rollen
+                  zugeordnet sein.
+                </p>
+                <button
+                  type="button"
+                  className="cloudtix-workspace-action is-secondary"
+                  onClick={() => {
+                    mappingsRef.current?.scrollIntoView({
+                      block: "center",
+                      behavior: window.matchMedia(
+                        "(prefers-reduced-motion: reduce)",
+                      ).matches
+                        ? "auto"
+                        : "smooth",
+                    });
+                    mappingsRef.current?.focus({ preventScroll: true });
+                  }}
+                >
+                  Rollen-Zuordnung einrichten
+                </button>
+              </div>
+            )}
             <div className="ct-todo-send-footer">
-              <p className="ct-muted">
-                {dirty
-                  ? "Speichere zuerst deine geänderten Einstellungen."
-                  : !enabled
-                    ? "Aktiviere zuerst das To-do-Modul."
-                    : !settings.channel_id
-                      ? "Wähle zuerst einen To-do-Kanal."
-                      : `Ziel: #${channels.find((channel) => channel.id === settings.channel_id)?.name || settings.channel_id}`}
-              </p>
+              <div className="ct-todo-send-status">
+                <p className="ct-muted">
+                  {settings.channel_id
+                    ? `Ziel: #${channels.find((channel) => channel.id === settings.channel_id)?.name || settings.channel_id}`
+                    : "Noch kein To-do-Kanal ausgewählt."}
+                </p>
+                <p id="todo-send-status" className="ct-muted" role="status">
+                  {sendBlockedReason || "Bereit zum Senden."}
+                </p>
+              </div>
               <button
                 type="button"
                 className="cloudtix-workspace-action"
-                disabled={
-                  sending ||
-                  dirty ||
-                  !enabled ||
-                  !settings.channel_id ||
-                  !sendTask.trim() ||
-                  !sendDepartment ||
-                  !departmentIds.has(sendDepartment)
-                }
+                disabled={Boolean(sendBlockedReason)}
+                aria-describedby="todo-send-status"
                 onClick={send}
               >
                 {sending ? (
