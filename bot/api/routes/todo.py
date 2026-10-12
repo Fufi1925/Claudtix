@@ -1,9 +1,13 @@
 """Task settings. Browser access is authorized by the dashboard BFF."""
 import re
+import hashlib
+import json
+from uuid import UUID
+import discord
 from typing import Annotated
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, Field
-from api.dependencies import get_bot
+from api.dependencies import get_bot, limiter
 from utils import todo_store, todo_cards, feature_audit, guild_modules
 
 router = APIRouter()
@@ -72,3 +76,51 @@ async def put_settings(guild_id: int, data: TodoSettings, bot=Depends(get_bot)):
     await todo_store.save(guild_id, values)
     await feature_audit.log_action("todo_settings_changed", guild_id=guild_id)
     return {**values, "enabled": await guild_modules.get_enabled(guild_id, "todo")}
+
+
+class SendTask(BaseModel):
+    request_id: UUID
+    department_id: Snowflake
+    expected_channel_id: Snowflake
+    title: str = Field(default="Neue Aufgabe", min_length=1, max_length=200)
+    task: str = Field(min_length=1, max_length=1500)
+
+
+@router.post("/{guild_id}/send")
+@limiter.limit("12/minute", key_func=lambda request: "todo:" + (request.headers.get("X-Firewall-Actor") or (request.client.host if request.client else "unknown")))
+async def send_task(guild_id: int, data: SendTask, request: Request, bot=Depends(get_bot)):
+    from utils import todo_publish
+    guild = bot.get_guild(guild_id)
+    if not guild or not bot.get_cog("Todo"):
+        raise HTTPException(503, "Das To-do-System ist noch nicht bereit.")
+    actor = request.headers.get("X-Firewall-Actor", "")
+    if not re.fullmatch(r"\d{15,22}", actor):
+        raise HTTPException(401, "Melde dich zuerst im Dashboard an.")
+    try:
+        member = await guild.fetch_member(int(actor))
+    except discord.NotFound:
+        raise HTTPException(403, "Zum Senden musst du Mitglied dieses Servers sein.")
+    except discord.HTTPException:
+        raise HTTPException(503, "Deine Serverrollen konnten gerade nicht geprüft werden.")
+    values = {"department_id": data.department_id, "channel_id": data.expected_channel_id, "title": data.title, "task": data.task}
+    fingerprint = hashlib.sha256(json.dumps(values, sort_keys=True).encode()).hexdigest()
+    fresh, job = await todo_store.begin_send(data.request_id, actor, guild_id, fingerprint)
+    if not fresh:
+        if job["fingerprint"] != fingerprint:
+            raise HTTPException(409, "Diese Sende-ID gehört zu einem anderen Entwurf.")
+        if job["status"] == "success":
+            return {"status": "success", "message_id": job["message_id"], "channel_id": job["channel_id"], "url": f"https://discord.com/channels/{guild_id}/{job['channel_id']}/{job['message_id']}"}
+        if job["status"] == "failed":
+            raise HTTPException(400, "Dieser Sendeversuch wurde abgelehnt. Starte einen neuen Versuch.")
+        raise HTTPException(409, "Die Zustellung läuft noch oder konnte nicht sicher bestätigt werden. Prüfe den Kanal, bevor du einen neuen Entwurf sendest.")
+    try:
+        message = await todo_publish.publish(guild, member, guild.get_role(int(data.department_id)), data.task.strip(), data.title.strip() or "Neue Aufgabe", data.expected_channel_id)
+    except ValueError as exc:
+        await todo_store.finish_send(data.request_id, actor, guild_id, "failed")
+        raise HTTPException(400, str(exc))
+    except Exception:
+        # Keep the claimed request: its remote delivery could be uncertain.
+        raise HTTPException(503, "Die Zustellung konnte nicht sicher bestätigt werden. Prüfe zuerst den To-do-Kanal.")
+    await todo_store.finish_send(data.request_id, actor, guild_id, "success", message)
+    await feature_audit.log_action("todo_published", actor=actor, guild_id=guild_id, detail=str(message.id))
+    return {"status": "success", "message_id": str(message.id), "channel_id": str(message.channel.id), "url": message.jump_url}

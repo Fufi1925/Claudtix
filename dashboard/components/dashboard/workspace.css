@@ -786,3 +786,25 @@ body:has(.cloudtix-workspace-shell) [data-dashboard-surface="true"] :is([class~=
 .ct-task-editor button:disabled { opacity: .4; cursor: not-allowed; }
 .ct-task-editor-error { margin-bottom: 16px; color: #ffc8c8; }
 @media(max-width: 800px) { .ct-task-editor-grid { grid-template-columns: 1fr; } .ct-task-preview { position: static; } .ct-task-editor { width: calc(100% - 16px); max-height: calc(100dvh - 16px); border-radius: 16px; } .ct-task-editor-scroll { padding: 14px; } }
+/* To-do keeps neutral surfaces and readable, compact role selectors. */
+.ct-todo-page .ct-overview-card, .ct-task-editor .ct-overview-card { background: #0e0e10; border-color: #303034; color: #fafafa; }
+.ct-todo-page .ct-todo-option, .ct-todo-page .ct-todo-card-summary, .ct-task-editor .ct-task-block { background: #151517; border-color: #343438; color: #fafafa; }
+.ct-task-editor { background: #09090b; color: #fafafa; }
+.ct-task-editor .ct-task-block.is-locked { background: #19191c; border-color: #545459; }
+.ct-task-editor .ct-task-variables button, .ct-task-editor .ct-task-template { background: #111113; border-color: #343438; }
+.ct-todo-page .ct-todo-fields :is(input:not([type='color']):not([type='checkbox']),textarea,select), .ct-task-editor :is(.ct-card-editor-field input,.ct-card-editor-field textarea,.ct-task-variable-search) { background: #09090b; color: #fafafa; border-color: #343438; }
+.ct-todo-page input[type='checkbox'] { width: 16px; height: 16px; min-height: 16px; padding: 0; }
+.ct-todo-page .ct-todo-mapping .ct-todo-fields { align-items: start; }
+.ct-todo-page .ct-todo-mappings > .cloudtix-workspace-action { justify-self: start; }
+.ct-todo-savebar { position: sticky; bottom: 16px; z-index: 30; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 14px; padding: 16px 20px; border: 1px solid #424248; border-radius: 16px; background: #161618; box-shadow: 0 12px 35px #0006; }
+.ct-todo-savebar strong { color: #fafafa; font-size: 13px; }
+.ct-todo-savebar p { margin-top: 5px; color: #a4a4aa; font-size: 11px; }
+.ct-todo-send-form { display: grid; gap: 16px; margin-top: 20px; }
+.ct-todo-send-form > label { display: grid; gap: 10px; font-size: 11px; color: #bdbdc4; }
+.ct-todo-send-form :is(input,textarea) { min-height: 44px; border: 1px solid #343438; border-radius: 12px; background: #09090b; color: #fafafa; padding: 12px; font-size: 13px; }
+.ct-todo-send-footer { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 15px; }
+.ct-todo-picker-menu { background: #09090b; border-color: #343438; color: #fafafa; }
+.ct-todo-picker-menu button { color: #fafafa; }
+.ct-todo-picker-menu button:hover, .ct-todo-picker-menu button:focus-visible { background: #ffffff12; color: #fff; }
+.ct-todo-picker-menu input { background: #09090b; color: #fafafa; }
+.ct-todo-mapping .ct-todo-fields > label button { min-height: 48px; }

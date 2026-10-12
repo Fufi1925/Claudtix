@@ -23,6 +23,7 @@ async def ensure(db):
             except aiosqlite.OperationalError as exc:
                 if "duplicate column name" not in str(exc).lower():
                     raise
+    await db.execute("CREATE TABLE IF NOT EXISTS todo_send_jobs (request_id TEXT NOT NULL, actor_id TEXT NOT NULL, guild_id TEXT NOT NULL, fingerprint TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'pending', message_id TEXT, channel_id TEXT, created_at INTEGER NOT NULL, PRIMARY KEY(request_id, actor_id, guild_id))")
     await db.execute("CREATE INDEX IF NOT EXISTS todo_deletion_due ON todo_tasks(status, delete_at)")
     await db.execute("CREATE INDEX IF NOT EXISTS todo_guild_tasks ON todo_tasks(guild_id, status, created_at)")
     await db.commit()
@@ -102,4 +103,23 @@ async def deletion_result(message_id, success):
             await db.execute("DELETE FROM todo_tasks WHERE message_id=? AND status='done'", (str(message_id),))
         else:
             await db.execute("UPDATE todo_tasks SET delete_at=? WHERE message_id=? AND status='done'", (int(time.time()) + 300, str(message_id)))
+        await db.commit()
+
+
+async def begin_send(request_id, actor_id, guild_id, fingerprint):
+    async with db_paths.connect(DB_PATH) as db:
+        await ensure(db)
+        cursor = await db.execute("INSERT OR IGNORE INTO todo_send_jobs(request_id,actor_id,guild_id,fingerprint,created_at) VALUES(?,?,?,?,?)", (str(request_id), str(actor_id), str(guild_id), fingerprint, int(time.time())))
+        fresh = cursor.rowcount == 1
+        db.row_factory = aiosqlite.Row
+        async with db.execute("SELECT * FROM todo_send_jobs WHERE request_id=? AND actor_id=? AND guild_id=?", (str(request_id), str(actor_id), str(guild_id))) as query:
+            row = await query.fetchone()
+        await db.commit()
+        return fresh, dict(row)
+
+
+async def finish_send(request_id, actor_id, guild_id, status, message=None):
+    async with db_paths.connect(DB_PATH) as db:
+        await ensure(db)
+        await db.execute("UPDATE todo_send_jobs SET status=?,message_id=?,channel_id=? WHERE request_id=? AND actor_id=? AND guild_id=?", (status, str(message.id) if message else None, str(message.channel.id) if message else None, str(request_id), str(actor_id), str(guild_id)))
         await db.commit()

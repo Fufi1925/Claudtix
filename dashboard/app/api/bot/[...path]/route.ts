@@ -680,6 +680,9 @@ async function authorize(
   }
 
   if (scope === "supportqueue" || scope === "todo") {
+    if (scope === "todo" && !(rest.length === 1 || rest.length === 2 && rest[1] === "send")) {
+      return { ok: false, response: deny(404, "Unknown To-do endpoint.") };
+    }
     // Shape: /supportqueue/<guildId>/...
     //
     // Ohne diesen Zweig fiele der Warteraum ans Ende der Funktion und
@@ -706,7 +709,7 @@ async function authorize(
     // Über Manage Server auf Discord hereingekommen: übliche Rechte.
     if (!team || team.roles.length === 0) return { ok: true };
 
-    const required = request.method === "GET" ? "guild.view" : "settings.edit";
+    const required = request.method === "GET" ? "guild.view" : scope === "todo" && rest[1] === "send" ? "channels.manage" : "settings.edit";
     if (await hasTeamPermission(session.user.id, required, guildId)) return { ok: true };
     return { ok: false, response: deny(403, `This requires the '${required}' permission.`) };
   }

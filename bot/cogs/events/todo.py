@@ -120,40 +120,16 @@ class Todo(commands.Cog):
         await interaction.response.defer(ephemeral=True)
         if not interaction.guild or not isinstance(interaction.user, discord.Member):
             return
-        if not guild_modules.is_enabled(interaction.guild.id, "todo"):
-            await interaction.followup.send("Das To-do-Modul ist deaktiviert.", ephemeral=True)
-            return
-        settings = await store.settings(interaction.guild.id)
-        roles = {str(role.id) for role in interaction.user.roles}
-        allowed = any(mapping["creator_role_id"] in roles and str(abteilung.id) in mapping["department_role_ids"] for mapping in settings["mappings"])
-        if not allowed:
-            await interaction.followup.send("Deine Ersteller-Rolle ist dieser Abteilung nicht zugeordnet. Die Serververwaltung kann die Zuordnung im Dashboard einstellen.", ephemeral=True)
-            return
-        channel = interaction.guild.get_channel(int(settings["channel_id"])) if settings["channel_id"] else None
-        if not isinstance(channel, discord.TextChannel):
-            await interaction.followup.send("Im Dashboard muss zuerst ein gültiger To-do-Kanal ausgewählt werden.", ephemeral=True)
-            return
-        permission = channel.permissions_for(interaction.guild.me)
-        if not (permission.view_channel and permission.send_messages and permission.embed_links):
-            await interaction.followup.send("CloudTIX benötigt im To-do-Kanal die Rechte zum Lesen, Senden und Einbetten.", ephemeral=True)
-            return
-        context = {"title": titel or "Neue Aufgabe", "task": aufgabe, "description": aufgabe, "department": abteilung.mention, "creator": interaction.user.display_name, "author": interaction.user.mention, "guild": interaction.guild.name, "guild.id": str(interaction.guild.id), "guild.icon": str(interaction.guild.icon.url) if interaction.guild.icon else "", "memberCount": interaction.guild.member_count or 0}
+        from utils import todo_publish
         try:
-            payload = todo_cards.render(settings, context, TodoButton)
-            todo_cards.render(settings, {**context, "completed_by": "X" * 80}, TodoButton, done=True)
-            message = await channel.send(**payload, allowed_mentions=discord.AllowedMentions.none())
-            try:
-                await store.add(message, abteilung.id, interaction.user.id, aufgabe, context, {key: settings.get(key) for key in ("card", "custom_embed", "title", "description", "color")})
-            except Exception:
-                try:
-                    await message.delete()
-                except discord.HTTPException:
-                    await message.edit(view=None)
-                raise
+            message = await todo_publish.publish(interaction.guild, interaction.user, abteilung, aufgabe, titel)
         except ValueError as exc:
             await interaction.followup.send(str(exc), ephemeral=True)
             return
+        except todo_publish.UnknownDelivery:
+            await interaction.followup.send("Die Zustellung konnte nicht sicher bestätigt werden. Prüfe zuerst den To-do-Kanal, bevor du erneut sendest.", ephemeral=True)
+            return
         except Exception:
-            await interaction.followup.send("Die Aufgabe konnte nicht gespeichert und veröffentlicht werden. Prüfe die Kanalrechte oder versuche es später erneut.", ephemeral=True)
+            await interaction.followup.send("Die Aufgabe konnte nicht veröffentlicht werden. Versuche es später erneut.", ephemeral=True)
             return
         await interaction.followup.send(f"Aufgabe erstellt: {message.jump_url}", ephemeral=True)

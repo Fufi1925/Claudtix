@@ -1,16 +1,17 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   Check,
   ClipboardList,
   Loader2,
   Plus,
   Save,
+  Send,
   Trash2,
 } from "lucide-react";
 import { toast } from "sonner";
-import { ChannelPicker } from "./pickers";
+import { ChannelPicker, RolePicker, MultiRolePicker } from "./pickers";
 import {
   TaskCardEditor,
   TaskCardPreview,
@@ -83,6 +84,7 @@ function Toggle({
 export function TodoPanel({ guildId }: { guildId: string }) {
   useWebsiteLocale();
   const [settings, setSettings] = useState<Settings>(DEFAULTS);
+  const [savedValues, setSavedValues] = useState<Settings | null>(null);
   const [saved, setSaved] = useState("");
   const [channels, setChannels] = useState<DiscordChannel[]>([]);
   const [roles, setRoles] = useState<DiscordRole[]>([]);
@@ -93,6 +95,13 @@ export function TodoPanel({ guildId }: { guildId: string }) {
   const [toggling, setToggling] = useState(false);
   const [editorOpen, setEditorOpen] = useState(false);
   const [delayUnit, setDelayUnit] = useState<"minutes" | "hours">("minutes");
+  const [sending, setSending] = useState(false);
+  const [sendTitle, setSendTitle] = useState("Neue Aufgabe");
+  const [sendTask, setSendTask] = useState("");
+  const [sendDepartment, setSendDepartment] = useState<string | null>(null);
+  const [sentUrl, setSentUrl] = useState<string | null>(null);
+  const sendGuard = useRef(false);
+  const sendRequest = useRef<{ id: string; body: string } | null>(null);
   const [revision, setRevision] = useState(0);
   useEffect(() => {
     let active = true;
@@ -114,6 +123,7 @@ export function TodoPanel({ guildId }: { guildId: string }) {
         setEnabled(data.enabled !== false);
         setSettings(values);
         setSaved(JSON.stringify(values));
+        setSavedValues(JSON.parse(JSON.stringify(values)));
         // The guild channel API serializes Discord channel types as numbers.
         // Text (0) and announcement (5) channels both support task messages.
         setChannels(
@@ -151,6 +161,7 @@ export function TodoPanel({ guildId }: { guildId: string }) {
       ) as unknown as Settings;
       setSettings(values);
       setSaved(JSON.stringify(values));
+      setSavedValues(JSON.parse(JSON.stringify(values)));
       toast.success("To-do-Einstellungen gespeichert.");
     } catch (err: any) {
       toast.error(
@@ -184,6 +195,60 @@ export function TodoPanel({ guildId }: { guildId: string }) {
       setToggling(false);
     }
   };
+  const send = async () => {
+    if (
+      sendGuard.current ||
+      dirty ||
+      !enabled ||
+      !settings.channel_id ||
+      !sendDepartment ||
+      !settings.mappings.some((mapping) =>
+        mapping.department_role_ids.includes(sendDepartment),
+      ) ||
+      !sendTask.trim()
+    )
+      return;
+    const payload = {
+      department_id: sendDepartment,
+      expected_channel_id: settings.channel_id,
+      title: sendTitle.trim() || "Neue Aufgabe",
+      task: sendTask.trim(),
+    };
+    const body = JSON.stringify(payload);
+    if (!sendRequest.current || sendRequest.current.body !== body)
+      sendRequest.current = { id: crypto.randomUUID(), body };
+    sendGuard.current = true;
+    setSending(true);
+    try {
+      const result = await api.sendTodo(guildId, {
+        ...payload,
+        request_id: sendRequest.current.id,
+      });
+      if (result.status !== "success")
+        throw new Error("Die Zustellung konnte nicht bestätigt werden.");
+      setSentUrl(
+        /^https:\/\/discord\.com\/channels\/\d+\/\d+\/\d+$/.test(result.url)
+          ? result.url
+          : null,
+      );
+      setSendTask("");
+      sendRequest.current = null;
+      toast.success("Aufgabe im To-do-Kanal gesendet.");
+    } catch (err: any) {
+      if ([400, 401, 403, 404, 422].includes(err.status))
+        sendRequest.current = null;
+      toast.error(
+        err.message ||
+          "Die Zustellung konnte nicht bestätigt werden. Prüfe den To-do-Kanal.",
+      );
+    } finally {
+      sendGuard.current = false;
+      setSending(false);
+    }
+  };
+  const departmentIds = new Set(
+    settings.mappings.flatMap((mapping) => mapping.department_role_ids),
+  );
   if (loading)
     return (
       <div className="ct-overview-card flex justify-center p-10">
@@ -225,7 +290,7 @@ export function TodoPanel({ guildId }: { guildId: string }) {
             role="switch"
             aria-label="To-do-Modul aktivieren"
             aria-checked={enabled}
-            disabled={saving || toggling}
+            disabled={saving || toggling || sending}
             onClick={toggleModule}
           >
             {toggling
@@ -243,7 +308,7 @@ export function TodoPanel({ guildId }: { guildId: string }) {
           </button>
           <button
             type="button"
-            disabled={saving || toggling || !dirty}
+            disabled={saving || toggling || sending || !dirty}
             onClick={save}
             className="cloudtix-workspace-action"
           >
@@ -258,7 +323,10 @@ export function TodoPanel({ guildId }: { guildId: string }) {
           Erledigt-Buttons werden erst nach der Aktivierung verwendet.
         </p>
       )}
-      <fieldset disabled={saving || toggling} className="ct-todo-form">
+      <fieldset
+        disabled={saving || toggling || sending}
+        className="ct-todo-form"
+      >
         <section className="ct-overview-card ct-todo-fields">
           <label>
             TO-DO-KANAL
@@ -270,7 +338,7 @@ export function TodoPanel({ guildId }: { guildId: string }) {
               searchable
               options={channels}
               channelTypes={["0", "5", "text", "news"]}
-              disabled={saving || toggling}
+              disabled={saving || toggling || sending}
             />
           </label>
           <label>
@@ -423,64 +491,50 @@ export function TodoPanel({ guildId }: { guildId: string }) {
                 <div className="ct-todo-fields">
                   <label>
                     ERSTELLER-ROLLE
-                    <select
+                    <RolePicker
+                      guildId={guildId}
+                      options={roles}
+                      excludeIds={settings.mappings
+                        .filter((_, i) => i !== index)
+                        .map((item) => item.creator_role_id)
+                        .filter(Boolean)}
+                      searchable
+                      excludeManaged
                       value={mapping.creator_role_id}
-                      onChange={(e) =>
+                      placeholder="Ersteller-Rolle auswählen"
+                      disabled={saving || toggling || sending}
+                      onChange={(id) =>
                         patch({
                           mappings: settings.mappings.map((item, i) =>
                             i === index
-                              ? { ...item, creator_role_id: e.target.value }
+                              ? { ...item, creator_role_id: id || "" }
                               : item,
                           ),
                         })
                       }
-                    >
-                      <option value="">Rolle auswählen</option>
-                      {roles.map((role) => (
-                        <option key={role.id} value={role.id}>
-                          {role.name}
-                        </option>
-                      ))}
-                    </select>
+                    />
                   </label>
                   <div>
                     <p className="ct-todo-label">ZUWEISBARE ABTEILUNGEN</p>
-                    <div className="ct-todo-role-list">
-                      {roles.map((role) => (
-                        <label key={role.id}>
-                          <input
-                            type="checkbox"
-                            disabled={
-                              !mapping.department_role_ids.includes(role.id) &&
-                              mapping.department_role_ids.length >= 25
-                            }
-                            checked={mapping.department_role_ids.includes(
-                              role.id,
-                            )}
-                            onChange={(e) =>
-                              patch({
-                                mappings: settings.mappings.map((item, i) =>
-                                  i === index
-                                    ? {
-                                        ...item,
-                                        department_role_ids: e.target.checked
-                                          ? [
-                                              ...item.department_role_ids,
-                                              role.id,
-                                            ]
-                                          : item.department_role_ids.filter(
-                                              (id) => id !== role.id,
-                                            ),
-                                      }
-                                    : item,
-                                ),
-                              })
-                            }
-                          />
-                          <span data-no-translate>{role.name}</span>
-                        </label>
-                      ))}
-                    </div>
+                    <MultiRolePicker
+                      guildId={guildId}
+                      options={roles}
+                      searchable
+                      excludeManaged
+                      maxSelected={25}
+                      value={mapping.department_role_ids}
+                      placeholder="Zuweisbare Rollen auswählen"
+                      disabled={saving || toggling || sending}
+                      onChange={(ids) =>
+                        patch({
+                          mappings: settings.mappings.map((item, i) =>
+                            i === index
+                              ? { ...item, department_role_ids: ids }
+                              : item,
+                          ),
+                        })
+                      }
+                    />
                   </div>
                 </div>
                 <button
@@ -545,6 +599,97 @@ export function TodoPanel({ guildId }: { guildId: string }) {
             „Server verwalten“. Die Vorschau sendet keine Nachricht.
           </p>
         </section>
+        <section className="ct-overview-card">
+          <h2>Aufgabe in den Kanal senden</h2>
+          <p className="ct-muted">
+            Veröffentliche eine echte Aufgabe mit der gespeicherten
+            Aufgabenkarte im ausgewählten To-do-Kanal.
+          </p>
+          <div className="ct-todo-send-form">
+            <label>
+              TITEL
+              <input
+                maxLength={200}
+                value={sendTitle}
+                onChange={(e) => {
+                  setSendTitle(e.target.value);
+                  setSentUrl(null);
+                }}
+              />
+            </label>
+            <label>
+              AUFGABE
+              <textarea
+                rows={4}
+                maxLength={1500}
+                value={sendTask}
+                onChange={(e) => {
+                  setSendTask(e.target.value);
+                  setSentUrl(null);
+                }}
+                placeholder="Was soll erledigt werden?"
+              />
+            </label>
+            <label>
+              ABTEILUNG
+              <RolePicker
+                guildId={guildId}
+                options={roles.filter((role) => departmentIds.has(role.id))}
+                searchable
+                excludeManaged
+                value={sendDepartment}
+                onChange={(id) => {
+                  setSendDepartment(id);
+                  setSentUrl(null);
+                }}
+                disabled={saving || toggling || sending}
+                placeholder="Abteilung auswählen"
+              />
+            </label>
+            <div className="ct-todo-send-footer">
+              <p className="ct-muted">
+                {dirty
+                  ? "Speichere zuerst deine geänderten Einstellungen."
+                  : !enabled
+                    ? "Aktiviere zuerst das To-do-Modul."
+                    : !settings.channel_id
+                      ? "Wähle zuerst einen To-do-Kanal."
+                      : `Ziel: #${channels.find((channel) => channel.id === settings.channel_id)?.name || settings.channel_id}`}
+              </p>
+              <button
+                type="button"
+                className="cloudtix-workspace-action"
+                disabled={
+                  sending ||
+                  dirty ||
+                  !enabled ||
+                  !settings.channel_id ||
+                  !sendTask.trim() ||
+                  !sendDepartment ||
+                  !departmentIds.has(sendDepartment)
+                }
+                onClick={send}
+              >
+                {sending ? (
+                  <Loader2 size={16} className="animate-spin" />
+                ) : (
+                  <Send size={16} />
+                )}
+                {sending ? "Sendet …" : "Senden"}
+              </button>
+            </div>
+            {sentUrl && (
+              <a
+                href={sentUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="ct-muted underline"
+              >
+                Gesendete Nachricht in Discord öffnen
+              </a>
+            )}
+          </div>
+        </section>
       </fieldset>
       {editorOpen && (
         <TaskCardEditor
@@ -567,9 +712,33 @@ export function TodoPanel({ guildId }: { guildId: string }) {
         />
       )}
       {dirty && (
-        <p className="ct-muted" role="status">
-          Du hast ungespeicherte Änderungen.
-        </p>
+        <div className="ct-todo-savebar" role="status">
+          <div>
+            <strong>Du hast ungespeicherte Änderungen</strong>
+            <p>Speichere deine Einstellungen, bevor du eine Aufgabe sendest.</p>
+          </div>
+          <div className="ct-todo-header-actions">
+            <button
+              type="button"
+              className="cloudtix-workspace-action is-secondary"
+              disabled={saving || toggling || sending}
+              onClick={() => {
+                if (savedValues)
+                  setSettings(JSON.parse(JSON.stringify(savedValues)));
+              }}
+            >
+              Verwerfen
+            </button>
+            <button
+              type="button"
+              className="cloudtix-workspace-action"
+              disabled={saving || toggling || sending}
+              onClick={save}
+            >
+              {saving ? "Speichert …" : "Speichern"}
+            </button>
+          </div>
+        </div>
       )}
     </div>
   );

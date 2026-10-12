@@ -196,7 +196,7 @@ function SinglePicker({
         anchor={box}
         open={open}
         onClose={() => setOpen(false)}
-        className="rounded-xl border border-slate-800 cloudtix-workspace-field bg-[#0e0e12] shadow-2xl"
+        className={cn("rounded-xl border border-slate-800 cloudtix-workspace-field bg-[#0e0e12] shadow-2xl", options && "ct-todo-picker-menu")}
       >
           {(searchable || items.length > 8) && (
             <div className="relative border-b border-slate-800 shrink-0">
@@ -286,6 +286,10 @@ function MultiPicker({
   placeholder = "Auswählen",
   disabled,
   channelTypes,
+  options,
+  searchable = false,
+  excludeManaged = false,
+  maxSelected,
 }: {
   kind: "roles" | "channels";
   guildId?: string;
@@ -294,6 +298,10 @@ function MultiPicker({
   placeholder?: string;
   disabled?: boolean;
   channelTypes?: string[];
+  options?: any[];
+  searchable?: boolean;
+  excludeManaged?: boolean;
+  maxSelected?: number;
 }) {
   const [items, setItems] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
@@ -302,33 +310,37 @@ function MultiPicker({
   const box = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
+    if (options) { setItems(options); setLoading(false); return; }
     if (!guildId) return;
     setLoading(true);
     load(kind, guildId)
       .then(setItems)
       .finally(() => setLoading(false));
-  }, [kind, guildId]);
+  }, [kind, guildId, options]);
+  useEffect(() => { if (disabled) setOpen(false); }, [disabled]);
 
   const selected = (value || []).map(String);
   const usable = useMemo(() => {
     let list = items;
     if (kind === "roles") {
-      list = list.filter((r) => r.name !== "@everyone");
+      list = list.filter((r) => r.name !== "@everyone" && (!excludeManaged || !r.managed));
     } else if (channelTypes?.length) {
       list = list.filter((c) => channelTypes.includes(String(c.type)));
     }
     const q = query.trim().toLowerCase();
-    return q ? list.filter((r) => String(r.name).toLowerCase().includes(q)) : list;
-  }, [items, query, kind, channelTypes]);
+    return q ? list.filter((r) => (String(r.name).toLowerCase().includes(q) || String(r.id).includes(q))) : list;
+  }, [items, query, kind, channelTypes, excludeManaged]);
 
-  const toggle = (id: string) =>
+  const toggle = (id: string) => {
+    if (disabled || !selected.includes(id) && maxSelected !== undefined && selected.length >= maxSelected) return;
     onChange(
       selected.includes(id) ? selected.filter((s) => s !== id) : [...selected, id]
     );
+  };
 
   return (
     <div ref={box} className="relative">
-      <div
+      <div role="button" tabIndex={disabled || !guildId ? -1 : 0} aria-haspopup="listbox" aria-expanded={open} onKeyDown={event => { if (!disabled && guildId && ["Enter", " "].includes(event.key)) { event.preventDefault(); setOpen(value => !value); } }}
         onClick={() => !disabled && guildId && setOpen((o) => !o)}
         className={cn(
           "w-full min-h-[48px] flex items-center gap-2 flex-wrap rounded-xl border px-3 py-2 cursor-pointer transition-colors",
@@ -378,9 +390,9 @@ function MultiPicker({
         anchor={box}
         open={open}
         onClose={() => setOpen(false)}
-        className="rounded-xl border border-slate-800 cloudtix-workspace-field bg-[#0e0e12] shadow-2xl"
+        className={cn("rounded-xl border border-slate-800 cloudtix-workspace-field bg-[#0e0e12] shadow-2xl", options && "ct-todo-picker-menu")}
       >
-          {items.length > 8 && (
+          {(searchable || items.length > 8) && (
             <div className="relative border-b border-slate-800 shrink-0">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-500" />
               <input
@@ -408,6 +420,7 @@ function MultiPicker({
                   <button
                     key={role.id}
                     type="button"
+                    disabled={disabled || !active && maxSelected !== undefined && selected.length >= maxSelected}
                     onClick={() => toggle(String(role.id))}
                     className={cn(
                       "w-full flex items-center gap-2 px-4 py-2.5 text-left text-sm transition-colors",

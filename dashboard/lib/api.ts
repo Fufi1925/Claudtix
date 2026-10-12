@@ -1295,6 +1295,7 @@ export const api = {
 
   // Server overview + full config transfer
   getGuildActivity: (guildId: string, days = 30) => request<any>(`/guilds/${guildId}/activity?days=${days}`),
+  sendTodo: (guildId: string, data: {request_id: string; department_id: string; expected_channel_id: string; title: string; task: string}) => request<{status: string; message_id: string; channel_id: string; url: string}>(`/todo/${guildId}/send`, {method:"POST",body:JSON.stringify(data)}),
   getTodo: (guildId: string) => request<any>(`/todo/${guildId}`),
   saveTodo: (guildId: string, data: any) => request<any>(`/todo/${guildId}`, { method: "PUT", body: JSON.stringify(data) }),
   getModuleStatus: (guildId: string) => request<any>(`/guilds/${guildId}/module-status`),

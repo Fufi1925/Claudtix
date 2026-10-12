@@ -86,7 +86,11 @@ Server-Module, globale Suche und Cloudy.
    verwendet die bereits geladene Kanalliste und benötigt keinen zweiten
    API-Abruf. Wähle danach eine Embed-Farbe, per Farbauswahl oder Hex-Code.
 3. Füge eine **Ersteller-Rolle** hinzu und wähle die Abteilungen, für die
-   Mitglieder dieser Rolle Aufgaben erstellen dürfen. Mehrere Zuordnungen
+   Mitglieder dieser Rolle Aufgaben erstellen dürfen. Beide Auswahllisten
+   können nach Namen und IDs durchsucht werden. Abteilungen werden kompakt
+   als auswählbare Rollen und ausgewählte Tags angezeigt, nicht als große
+   Checkbox-Liste. Eine bereits anderweitig zugeordnete Ersteller-Rolle wird
+   nicht erneut angeboten. Mehrere Zuordnungen
    sind möglich; jede Ersteller-Rolle darf nur einmal vorkommen.
 4. Optional: Aktiviere automatisches Löschen erledigter Aufgaben. Wähle eine
    Verzögerung in Minuten oder Stunden, bis zu sieben Tagen; null löscht sofort.
@@ -151,10 +155,48 @@ werden freigegeben; ein erneuter Klick bearbeitet dieselbe Karte. Aufgaben
 zählen als Nutzerdaten und werden beim normalen Konfigurationsexport sowie
 beim Zurücksetzen der Einstellungen nicht mitgelöscht oder mitübertragen.
 
+## Aufgaben aus dem Dashboard senden
+
+Ganz unten steht **Aufgabe in den Kanal senden**:
+
+1. Speichere zuerst deine To-do-Einstellungen und aktiviere das Modul.
+2. Trage Titel und Aufgabe ein und wähle eine konfigurierte Abteilung.
+3. Prüfe den angezeigten Zielkanal und klicke **Senden**.
+4. Nach bestätigter Veröffentlichung erscheint eine Erfolgsmeldung und eine
+   Verknüpfung zur tatsächlichen Discord-Nachricht. Der Aufgabentext wird geleert.
+
+Es wird die gespeicherte Aufgabenkarte mit echten Werten und dem Erledigt-Knopf
+veröffentlicht. Vorschauwerte werden nicht versendet. Während des Sendens sind
+konkurrierende Formularaktionen gesperrt. Ungespeicherte Änderungen, ein
+pausiertes Modul, ein fehlender Kanal, eine fehlende Abteilung oder ein leerer
+Aufgabentext blockieren den Senden-Knopf.
+
+Der authentifizierte Proxy bindet den Vorgang an das angemeldete Konto. Für
+zugewiesene Dashboard-Teamrollen benötigt Veröffentlichen `channels.manage`;
+Konfigurieren bleibt bei `settings.edit`. Die tatsächlichen Discord-Rollen des
+Erstellers werden vor dem Senden erneut gelesen. Die Ersteller-/Abteilungs-
+Zuordnung gilt genauso wie bei `/todo`, auch für Serververwalter. Der angezeigte
+Kanal muss noch mit dem gespeicherten Kanal übereinstimmen. Eine zwischenzeitliche
+Kanaländerung führt zu einem Hinweis und keinem Versand an ein anderes Ziel.
+
+Beide Wege verwenden denselben Renderer, dieselben Berechtigungsprüfungen und
+dieselbe Speicherung. Dashboard-Sendeversuche sind durch UUID, Konto, Server
+und Entwurfs-Fingerabdruck gebunden. Doppelklicks und erneute Anfragen mit
+identischer Sende-ID erzeugen keine zusätzlichen Aufgaben. Unklare Zustellungen
+werden nicht automatisch wiederholt. Bei einem solchen Fehler muss zuerst der
+Kanal geprüft werden. Die Sendehistorie zählt wie Aufgaben als Nutzerdaten und
+wird bei normalem Konfigurationsexport/-Reset ausgenommen. Veröffentlichen ist
+auf zwölf Dashboard-Anfragen pro Minute und Konto begrenzt.
+
 ## Rückmeldungen
 
 Erfolgreiches Speichern sowie Aktivieren und Deaktivieren zeigen die vorhandenen
-Website-Meldungen jetzt oben rechts, mit Statussymbol und Schließen-Knopf.
+Website-Meldungen oben rechts auf dunkler Fläche mit weißer Schrift,
+Statussymbol und Schließen-Knopf. Erfolg erhält ein grünes Häkchen.
+Das To-do-Modul und sein Editor verwenden schwarze Flächen mit weißen Texten.
+Die Leiste für ungespeicherte Änderungen bietet Verwerfen und Speichern.
+Verwerfen stellt den zuletzt geladenen beziehungsweise erfolgreich gespeicherten
+Konfigurationsstand wieder her.
 Erfolgsmeldungen erscheinen erst nach bestätigter API-Antwort. Fehler werden
 weiterhin als Fehler gemeldet; ungespeicherte Eingaben bleiben erhalten.
 
