@@ -1,6 +1,9 @@
 """Shared publication path for slash commands and authenticated dashboard sends."""
+import logging
 import discord
 from utils import todo_store as store, todo_cards, guild_modules
+
+logger = logging.getLogger(__name__)
 
 
 class UnknownDelivery(RuntimeError):
@@ -34,8 +37,18 @@ async def publish(guild, member, department, task, title=None, expected_channel_
     try:
         message = await channel.send(**payload, allowed_mentions=discord.AllowedMentions.none())
     except discord.HTTPException as exc:
+        # Never log the HTTP body: it can include the private task contents.
+        logger.warning("To-do delivery rejected: guild=%s channel=%s status=%s code=%s", guild.id, channel.id, exc.status, exc.code)
         if exc.status < 500:
-            raise ValueError("Discord hat die Nachricht abgelehnt. Prüfe die Kanalrechte und das Aufgabenlayout.") from None
+            if exc.status == 403 or exc.code in {50001, 50013}:
+                raise ValueError("CloudTIX darf in diesem Kanal keine Aufgaben senden. Prüfe die Kanalrechte und Rollen-Überschreibungen: Kanal ansehen, Nachrichten senden und Links einbetten.") from None
+            if exc.code == 10003:
+                raise ValueError("Der To-do-Kanal existiert nicht mehr. Wähle einen anderen Kanal und speichere die Einstellungen.") from None
+            if exc.code == 10014:
+                raise ValueError("Discord hat ein Emoji in der Aufgabenkarte abgelehnt. Lade die Seite nach dem Bot-Update neu und versuche es erneut.") from None
+            if exc.code == 50035:
+                raise ValueError("Discord hat einen Bestandteil der Aufgabenkarte abgelehnt (50035). Prüfe die Bild- und Link-Adressen oder setze die Karte auf Standard zurück.") from None
+            raise ValueError(f"Discord hat die Aufgabe abgelehnt (Fehler {exc.code}, HTTP {exc.status}). Die Nachricht wurde nicht veröffentlicht.") from None
         raise UnknownDelivery() from None
     except Exception:
         raise UnknownDelivery() from None

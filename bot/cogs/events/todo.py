@@ -9,7 +9,9 @@ from utils import todo_store as store, todo_cards, guild_modules
 
 class TodoButton(discord.ui.Button):
     def __init__(self, done=False):
-        super().__init__(label="Erledigt", emoji="✓", style=discord.ButtonStyle.success, custom_id="cloudtix:todo:done", disabled=done)
+        # U+2713 is a text check mark, not a Discord emoji. Sending it as
+        # an emoji makes Discord reject the entire task card.
+        super().__init__(label="Erledigt", style=discord.ButtonStyle.success, custom_id="cloudtix:todo:done", disabled=done)
 
     async def callback(self, interaction):
         await complete_task(interaction)

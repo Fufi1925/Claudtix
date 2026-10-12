@@ -6,6 +6,7 @@ import {
   ClipboardList,
   Loader2,
   Plus,
+  Power,
   Save,
   Send,
   Trash2,
@@ -100,7 +101,9 @@ export function TodoPanel({ guildId }: { guildId: string }) {
   const [sendTask, setSendTask] = useState("");
   const [sendDepartment, setSendDepartment] = useState<string | null>(null);
   const [sentUrl, setSentUrl] = useState<string | null>(null);
+  const [sendError, setSendError] = useState("");
   const sendGuard = useRef(false);
+  const toggleGuard = useRef(false);
   const sendRequest = useRef<{ id: string; body: string } | null>(null);
   const mappingsRef = useRef<HTMLElement>(null);
   const [revision, setRevision] = useState(0);
@@ -199,6 +202,8 @@ export function TodoPanel({ guildId }: { guildId: string }) {
     }
   };
   const toggleModule = async () => {
+    if (toggleGuard.current || saving || sending) return;
+    toggleGuard.current = true;
     setToggling(true);
     try {
       const data = await api.setGuildModuleState(guildId, "todo", !enabled);
@@ -218,6 +223,7 @@ export function TodoPanel({ guildId }: { guildId: string }) {
         err.message || "Modulstatus konnte nicht gespeichert werden.",
       );
     } finally {
+      toggleGuard.current = false;
       setToggling(false);
     }
   };
@@ -243,6 +249,8 @@ export function TodoPanel({ guildId }: { guildId: string }) {
     if (!sendRequest.current || sendRequest.current.body !== body)
       sendRequest.current = { id: crypto.randomUUID(), body };
     sendGuard.current = true;
+    setSendError("");
+    setSentUrl(null);
     setSending(true);
     try {
       const result = await api.sendTodo(guildId, {
@@ -262,10 +270,11 @@ export function TodoPanel({ guildId }: { guildId: string }) {
     } catch (err: any) {
       if ([400, 401, 403, 404, 422].includes(err.status))
         sendRequest.current = null;
-      toast.error(
+      const message =
         err.message ||
-          "Die Zustellung konnte nicht bestätigt werden. Prüfe den To-do-Kanal.",
-      );
+        "Die Zustellung konnte nicht bestätigt werden. Prüfe den To-do-Kanal.";
+      setSendError(message);
+      toast.error(message);
     } finally {
       sendGuard.current = false;
       setSending(false);
@@ -295,6 +304,44 @@ export function TodoPanel({ guildId }: { guildId: string }) {
     );
   return (
     <div className="ct-todo-page">
+      <section
+        className="cloudtix-workspace-module-state ct-todo-module-state flex flex-col gap-4 sm:flex-row sm:items-center"
+        data-enabled={String(enabled)}
+        aria-label="To-do-Modulstatus"
+        aria-live="polite"
+        aria-busy={toggling}
+      >
+        <div className="flex min-w-0 flex-1 items-center gap-4">
+          <span
+            className={`grid shrink-0 place-items-center rounded-xl ${enabled ? "text-emerald-300" : "text-slate-400"}`}
+          >
+            {enabled ? <Check size={20} /> : <Power size={20} />}
+          </span>
+          <div className="min-w-0">
+            <p>To-do {enabled ? "aktiviert" : "deaktiviert"}</p>
+            <p>
+              {enabled
+                ? "Das Modul ist freigegeben. Die Einstellungen darunter bestimmen, wie es ausgeführt wird."
+                : "Die Funktion wird auf diesem Server nicht ausgeführt. Deine Einstellungen bleiben erhalten und können weiter bearbeitet werden."}
+            </p>
+          </div>
+        </div>
+        <button
+          type="button"
+          disabled={saving || toggling || sending}
+          onClick={toggleModule}
+        >
+          {toggling ? (
+            <>
+              <Loader2 size={14} className="animate-spin" /> Speichert …
+            </>
+          ) : enabled ? (
+            "Deaktivieren"
+          ) : (
+            "Aktivieren"
+          )}
+        </button>
+      </section>
       <header className="cloudtix-workspace-page-heading">
         <div>
           <p className="cloudtix-workspace-eyebrow">AUFGABEN FÜR DEIN TEAM</p>
@@ -308,43 +355,19 @@ export function TodoPanel({ guildId }: { guildId: string }) {
         <div className="ct-todo-header-actions">
           <button
             type="button"
-            className="ct-todo-module-toggle"
-            role="switch"
-            aria-label="To-do-Modul aktivieren"
-            aria-checked={enabled}
-            disabled={saving || toggling || sending}
-            onClick={toggleModule}
-          >
-            {toggling
-              ? "Speichert …"
-              : enabled
-                ? "Modul aktiv"
-                : "Modul aktivieren"}
-            <span
-              className="ct-todo-switch"
-              aria-hidden="true"
-              data-enabled={enabled}
-            >
-              <span>{enabled ? <Check size={12} /> : "×"}</span>
-            </span>
-          </button>
-          <button
-            type="button"
             disabled={saving || toggling || sending || !dirty}
             onClick={save}
             className="cloudtix-workspace-action"
           >
-            <Save size={16} />
+            {saving ? (
+              <Loader2 size={16} className="animate-spin" />
+            ) : (
+              <Save size={16} />
+            )}
             {saving ? "Speichert …" : "Speichern"}
           </button>
         </div>
       </header>
-      {!enabled && (
-        <p className="ct-muted" role="status">
-          Das Modul ist pausiert. Du kannst es vollständig einrichten; /todo und
-          Erledigt-Buttons werden erst nach der Aktivierung verwendet.
-        </p>
-      )}
       <fieldset
         disabled={saving || toggling || sending}
         className="ct-todo-form"
@@ -735,6 +758,11 @@ export function TodoPanel({ guildId }: { guildId: string }) {
               >
                 Gesendete Nachricht in Discord öffnen
               </a>
+            )}
+            {sendError && (
+              <p className="ct-todo-send-error" role="alert">
+                {sendError} Dein Entwurf bleibt erhalten.
+              </p>
             )}
           </div>
         </section>

@@ -80,7 +80,11 @@ und Tarifverwaltung bleiben über ihre bisherigen Einstiege erreichbar.
 Öffne `/dashboard/guild/<SERVER-ID>/todo`, erreichbar über die Seitenleiste,
 Server-Module, globale Suche und Cloudy.
 
-1. Wähle einen Textkanal, in dem CloudTIX Nachrichten senden und Embeds
+1. Die Statuskarte oben zeigt **To-do aktiviert/deaktiviert**, wie in den
+   anderen Modulen. **Aktivieren** beziehungsweise **Deaktivieren** speichert
+   den Modulstatus direkt. Einstellungen bleiben beim Deaktivieren erhalten
+   und können weiterhin bearbeitet werden. Wähle einen Textkanal, in dem
+   CloudTIX Nachrichten senden und Embeds
    einbetten kann.
 2. Suche den To-do-Kanal im Dropdown nach Name, `#Name` oder ID. Die Auswahl
    verwendet die bereits geladene Kanalliste und benötigt keinen zweiten
@@ -178,6 +182,15 @@ Aufgabentext blockieren den Senden-Knopf. Der konkrete Grund erscheint direkt
 neben dem Knopf; der Zielkanal bleibt gleichzeitig sichtbar. Die Auswahl allein
 erteilt keine neuen Rechte. Nicht zugeordnete Abteilungen können ausgewählt,
 aber erst nach gültiger, gespeicherter Zuordnung verwendet werden.
+
+Bei einem fehlgeschlagenen Versand bleibt der Entwurf erhalten. Die Erklärung
+steht dauerhaft im Sendeformular und zusätzlich in der Fehlermeldung. Discord-
+Ablehnungen unterscheiden fehlende Kanalrechte, einen gelöschten Kanal,
+ungültige Emojis und ungültige Kartenbestandteile. Die Bot-Logs enthalten nur
+Server-/Kanal-ID sowie HTTP-Status und Discord-Fehlercode, keine Aufgabeninhalte.
+Der Erledigt-Knopf verwendet eine grüne Schaltfläche mit Beschriftung ohne
+ungültiges Textzeichen als Emoji. Der Renderer prüft außerdem ausgefüllte
+Autor-/Fußzeilenlängen, Bildadressen und leere V2-Texte vor dem Versand.
 
 Der authentifizierte Proxy bindet den Vorgang an das angemeldete Konto. Für
 zugewiesene Dashboard-Teamrollen benötigt Veröffentlichen `channels.manage`;

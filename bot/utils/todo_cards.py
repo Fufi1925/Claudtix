@@ -92,6 +92,11 @@ def render(settings, context, button_factory, done=False):
         values = {key: replace(value, context) if isinstance(value, str) else value for key, value in values.items()}
         values["fields"] = [{**field, "name": replace(field.get("name"), context), "value": replace(field.get("value"), context)} for field in values.get("fields") or []]
         values["color"] = f"#{color:06x}"
+        if len(str(values.get("author_name") or "")) > 256 or len(str(values.get("footer_text") or "")) > 2048:
+            raise ValueError("Autor oder Fußzeile der ausgefüllten Aufgabenkarte ist zu lang. Kürze das Layout.")
+        for field in ("image", "thumbnail", "author_icon", "footer_icon"):
+            if values.get(field) and not good_url(values[field]):
+                raise ValueError("Die ausgefüllten Bild-Adressen benötigen gültige HTTP(S)-Links ohne Zugangsdaten.")
         problems = message_builder.validate({"kind": "embed", "embed": values})
         if problems:
             raise ValueError("Die ausgefüllte Aufgabenkarte ist zu lang. Kürze die Nachricht oder das Layout.")
@@ -113,6 +118,8 @@ def render(settings, context, button_factory, done=False):
         kind = block["type"]
         text = replace(block.get("text", ""), context)
         if kind in {"text", "section"}:
+            if not text.strip():
+                raise ValueError("Ein ausgefüllter Textbaustein ist leer. Ergänze Text oder entferne den Baustein.")
             total_text += len(text)
             if kind == "section" and block.get("url"):
                 image_url = replace(block["url"], context)

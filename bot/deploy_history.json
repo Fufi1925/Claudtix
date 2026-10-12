@@ -1,6 +1,12 @@
 {
  "commits": [
   {
+   "commit": "f9cccb10c7e517ef1bd4d48ac37139ffcee3f01b",
+   "at": "1791763870",
+   "subject": "Leere Abteilungsauswahl im To-do-Sendeformular beheben",
+   "body": "Die Abteilungsauswahl zeigte bislang nur Rollen, die bereits einer Ersteller-\nRolle zugeordnet waren. Ohne eingerichtete Rollen-Zuordnung blieb das Menü\nleer. Jetzt zeigt die durchsuchbare Auswahl alle geladenen, nicht verwalteten\nServerrollen außer @everyone. Nutzer können die gewünschte Abteilung direkt\nnach Name oder ID auswählen.\n\nFehlt eine Rollen-Zuordnung oder ist die gewählte Abteilung noch nicht\nzugeordnet, erklärt ein Hinweis die notwendige Einrichtung. Der Knopf\nRollen-Zuordnung einrichten scrollt zur entsprechenden Karte und fokussiert\nsie. Die Bewegung berücksichtigt reduzierte Animationen. Die Auswahl selbst\nerteilt keine neuen Rechte: erst nach gültiger, gespeicherter Zuordnung kann\nan die Abteilung gesendet werden. Die bestehenden serverseitigen Prüfungen\nder tatsächlichen Discord-Rollen bleiben erhalten.\n\nDer Zielkanal bleibt sichtbar. Zusätzlich zeigt das Formular den konkreten\nGrund für einen gesperrten Senden-Knopf, etwa fehlende Zuordnung, Abteilung,\nAufgabentext, Kanal, deaktiviertes Modul oder ungespeicherte Einstellungen.\nWährend Speichern und Modulwechsel ist der Versand ebenfalls gesperrt.\nDer Handler und der Knopf verwenden dieselben Voraussetzungen. Die Erklärung\nist als Statusmeldung verfügbar und dem Knopf zugeordnet.\n\nDas Sendeformular verwendet eine schrumpfbare Grid-Spalte. Lange Kanalnamen\nund Hinweise umbrechen, statt den Senden-Knopf aus der Karte zu drücken.\nAuf kleinen Bildschirmen erhalten die Aktionsknöpfe eine eigene volle Zeile.\nDie Dokumentation beschreibt die Auswahl, die erforderliche Zuordnung und\ndie neuen Hinweise. Das Tester-Archiv wurde vor dem Commit aktualisiert;\nalle bisherigen Einträge samt vollständiger Beschreibung bleiben erhalten.\n\nDurchgeführte Prüfungen: Dashboard-Produktionsbuild einschließlich TypeScript\nund ESLint erfolgreich; Git-Diff-Prüfung auf Whitespace-Fehler erfolgreich;\nVergleich aller historischen Archiv-Einträge erfolgreich. Keine Tests,\nBrowserprüfung oder echten Discord-Nachrichten ausgeführt. Der veröffentlichte\nStand wurde nicht auf dem Live-Deployment geprüft."
+  },
+  {
    "commit": "165a9b29952e3d239440b02382873f264d7f602b",
    "at": "1791763475",
    "subject": "To-do schwarz-weiß gestalten, Rollenmenüs korrigieren und Senden ergänzen",

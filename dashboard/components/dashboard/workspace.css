@@ -745,9 +745,6 @@ body:has(.cloudtix-workspace-shell) [data-dashboard-surface="true"] :is([class~=
 .cloudtix-workspace-server-overview .cloudtix-workspace-stat strong { font-size: clamp(26px,3.5vw,46px); }
 .cloudtix-workspace-server-overview .cloudtix-workspace-stat:last-child strong { font-size: 24px; }
 .ct-todo-header-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; }
-.ct-todo-module-toggle { display: flex; align-items: center; gap: 12px; border: 1px solid #393940; border-radius: 999px; padding: 7px 10px 7px 16px; font-size: 12px; }
-.ct-todo-switch[data-enabled='true'] { background: #7c94d4; }
-.ct-todo-switch[data-enabled='true'] > span { transform: translateX(18px); }
 .ct-todo-card-summary { margin-top: 18px; padding: 18px; border: 1px solid #41414e; border-radius: 18px; background: #202027; }
 .ct-todo-card-summary > div:first-child { display: flex; align-items: center; flex-wrap: wrap; gap: 9px; font-size: 13px; }
 .ct-todo-card-summary span { border-radius: 6px; background: #323345; padding: 4px 7px; color: #b4bae5; font-size: 9px; font-weight: 600; }
@@ -812,6 +809,8 @@ body:has(.cloudtix-workspace-shell) [data-dashboard-surface="true"] :is([class~=
 .ct-todo-send-form > label, .ct-todo-send-status { min-width: 0; }
 .ct-todo-send-status { flex: 1 1 230px; overflow-wrap: anywhere; }
 .ct-todo-send-footer > button { flex-shrink: 0; }
+.ct-todo-module-state > button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; flex-shrink: 0; }
+.ct-todo-send-error { border: 1px solid #674044; border-radius: 12px; padding: 14px; background: #241719; color: #f2c9cc; font-size: 13px; line-height: 1.7; overflow-wrap: anywhere; }
 .ct-todo-department-hint { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
 .ct-todo-department-hint p { flex: 1 1 250px; margin: 0; }
 @media (max-width: 480px) { .ct-todo-send-footer > button, .ct-todo-department-hint > button { width: 100%; } }
