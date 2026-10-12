@@ -82,7 +82,12 @@ def render(settings, context, button_factory, done=False):
     card = settings.get("card") if settings.get("custom_embed") else None
     status = "Erledigt" if done else "Offen"
     context = {**context, "status": status}
-    color = 0x57b879 if done else int(settings.get("color", "#9CACE1").lstrip("#"), 16)
+    try:
+        color = 0x57b879 if done else int(settings.get("color", "#9CACE1").lstrip("#"), 16)
+        if not 0 <= color <= 0xFFFFFF:
+            raise ValueError()
+    except (ValueError, TypeError, AttributeError):
+        raise ValueError("Die gespeicherte Aufgabenfarbe ist ungültig. Wähle eine gültige Hex-Farbe und speichere die Einstellungen.") from None
     if not card or card.get("kind") == "embed":
         values = card.get("embed", {}) if card else {
             "title": settings.get("title", "Neue Aufgabe") if settings.get("custom_embed") else "{title}",
@@ -91,6 +96,8 @@ def render(settings, context, button_factory, done=False):
         }
         values = {key: replace(value, context) if isinstance(value, str) else value for key, value in values.items()}
         values["fields"] = [{**field, "name": replace(field.get("name"), context), "value": replace(field.get("value"), context)} for field in values.get("fields") or []]
+        if len(values["fields"]) > 22:
+            raise ValueError("Die Aufgabenkarte hat zu viele eigene Felder. Drei Plätze werden für Status, Abteilung und Ersteller benötigt.")
         values["color"] = f"#{color:06x}"
         if len(str(values.get("author_name") or "")) > 256 or len(str(values.get("footer_text") or "")) > 2048:
             raise ValueError("Autor oder Fußzeile der ausgefüllten Aufgabenkarte ist zu lang. Kürze das Layout.")

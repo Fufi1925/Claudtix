@@ -1,7 +1,15 @@
 "use client";
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { Check, ChevronDown, Hash, Loader2, Search, Volume2, X } from "lucide-react";
+import {
+  Check,
+  ChevronDown,
+  Hash,
+  Loader2,
+  Search,
+  Volume2,
+  X,
+} from "lucide-react";
 import { api } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import { PopoverLayer } from "@/components/ui/popover-layer";
@@ -19,9 +27,18 @@ function load(kind: "roles" | "channels", guildId?: string): Promise<any[]> {
   if (!guildId) return Promise.resolve([]);
   const key = `${kind}:${guildId}`;
   if (!cache.has(key)) {
-    const p = (kind === "roles" ? api.getRoles(guildId) : api.getChannels(guildId))
-      .then((r: any) => (Array.isArray(r) ? r : []))
-      .catch(() => []);
+    const p: Promise<any[]> = (
+      kind === "roles" ? api.getRoles(guildId) : api.getChannels(guildId)
+    )
+      .then((r: any) => {
+        if (!Array.isArray(r))
+          throw new Error("Die Auswahlliste hat ein ungültiges Format.");
+        return r;
+      })
+      .catch((error) => {
+        if (cache.get(key) === p) cache.delete(key);
+        throw error;
+      });
     cache.set(key, p);
   }
   return cache.get(key)!;
@@ -55,6 +72,34 @@ export function invalidatePickerCache(guildId?: string) {
 function roleColor(color?: number) {
   if (!color) return "#99aab5";
   return `#${color.toString(16).padStart(6, "0")}`;
+}
+
+function PickerLoadError({
+  kind,
+  retry,
+  disabled,
+}: {
+  kind: "roles" | "channels";
+  retry: () => void;
+  disabled?: boolean;
+}) {
+  return (
+    <div className="px-4 py-5 text-center text-xs text-slate-400" role="alert">
+      <p>
+        {kind === "roles"
+          ? "Die Rollen konnten nicht geladen werden."
+          : "Die Kanäle konnten nicht geladen werden."}
+      </p>
+      <button
+        type="button"
+        disabled={disabled}
+        onClick={retry}
+        className="mt-3 rounded-lg border border-white/15 px-3 py-2 text-white"
+      >
+        Erneut laden
+      </button>
+    </div>
+  );
 }
 
 /* ------------------------------------------------------------------ *
@@ -91,19 +136,47 @@ function SinglePicker({
 }) {
   const [items, setItems] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
+  const [loadError, setLoadError] = useState(false);
+  const [revision, setRevision] = useState(0);
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const box = useRef<HTMLDivElement>(null);
-  useEffect(() => { if (disabled) setOpen(false); }, [disabled]);
+  useEffect(() => {
+    if (disabled) setOpen(false);
+  }, [disabled]);
 
   useEffect(() => {
-    if (options) { setItems(options); setLoading(false); return; }
-    if (!guildId) return;
+    let active = true;
+    setLoadError(false);
+    if (options) {
+      setItems(options);
+      setLoading(false);
+      return;
+    }
+    setItems([]);
+    if (!guildId) {
+      setLoading(false);
+      return;
+    }
     setLoading(true);
     load(kind, guildId)
-      .then(setItems)
-      .finally(() => setLoading(false));
-  }, [kind, guildId, options]);
+      .then((items) => {
+        if (active) setItems(items);
+      })
+      .catch(() => {
+        if (active) setLoadError(true);
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [kind, guildId, options, revision]);
+  useEffect(() => {
+    setOpen(false);
+    setQuery("");
+  }, [guildId, kind]);
 
   const usable = useMemo(() => {
     let list = items;
@@ -119,7 +192,13 @@ function SinglePicker({
     const excluded = new Set(excludeIds.map(String));
     list = list.filter((item) => !excluded.has(String(item.id)));
     const q = query.trim().replace(/^#/, "").toLowerCase();
-    return q ? list.filter((i) => (String(i.name).toLowerCase().includes(q) || String(i.id).includes(q))) : list;
+    return q
+      ? list.filter(
+          (i) =>
+            String(i.name).toLowerCase().includes(q) ||
+            String(i.id).includes(q),
+        )
+      : list;
   }, [items, query, kind, channelTypes, excludeIds, excludeManaged]);
 
   const current = items.find((i) => String(i.id) === String(value ?? ""));
@@ -133,7 +212,7 @@ function SinglePicker({
         className={cn(
           "w-full flex items-center justify-between gap-2 rounded-xl border px-4 py-3 text-left transition-colors",
           "cloudtix-workspace-field bg-[#0e0e12] border-slate-800 hover:border-slate-700",
-          (disabled || !guildId) && "opacity-50 cursor-not-allowed"
+          (disabled || !guildId) && "opacity-50 cursor-not-allowed",
         )}
       >
         <span className="flex items-center gap-2 min-w-0">
@@ -144,7 +223,9 @@ function SinglePicker({
                   className="h-3 w-3 rounded-full shrink-0"
                   style={{ background: roleColor(current.color) }}
                 />
-                <span className="truncate text-sm text-white">{current.name}</span>
+                <span className="truncate text-sm text-white">
+                  {current.name}
+                </span>
               </>
             ) : (
               <>
@@ -153,7 +234,9 @@ function SinglePicker({
                 ) : (
                   <Hash className="h-4 w-4 text-slate-500 shrink-0" />
                 )}
-                <span className="truncate text-sm text-white">{current.name}</span>
+                <span className="truncate text-sm text-white">
+                  {current.name}
+                </span>
               </>
             )
           ) : (
@@ -161,14 +244,17 @@ function SinglePicker({
               {loading
                 ? "Loading…"
                 : !guildId
-                ? "Select a server first"
-                : placeholder || `Select ${kind === "roles" ? "a role" : "a channel"}`}
+                  ? "Select a server first"
+                  : placeholder ||
+                    `Select ${kind === "roles" ? "a role" : "a channel"}`}
             </span>
           )}
         </span>
 
         <span className="flex items-center gap-1 shrink-0">
-          {loading && <Loader2 className="h-3.5 w-3.5 animate-spin text-slate-500" />}
+          {loading && (
+            <Loader2 className="h-3.5 w-3.5 animate-spin text-slate-500" />
+          )}
           {allowClear && current && !disabled && (
             <span
               role="button"
@@ -196,75 +282,90 @@ function SinglePicker({
         anchor={box}
         open={open}
         onClose={() => setOpen(false)}
-        className={cn("rounded-xl border border-slate-800 cloudtix-workspace-field bg-[#0e0e12] shadow-2xl", options && "ct-todo-picker-menu")}
+        className={cn(
+          "rounded-xl border border-slate-800 cloudtix-workspace-field bg-[#0e0e12] shadow-2xl",
+          options && "ct-todo-picker-menu",
+        )}
       >
-          {(searchable || items.length > 8) && (
-            <div className="relative border-b border-slate-800 shrink-0">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-500" />
-              <input
-                autoFocus
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder="Suchen…"
-                className="w-full bg-transparent pl-9 pr-3 py-2.5 text-sm text-white placeholder:text-slate-500 focus:outline-none"
-              />
-            </div>
-          )}
+        {(searchable || items.length > 8) && (
+          <div className="relative border-b border-slate-800 shrink-0">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-500" />
+            <input
+              autoFocus
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Suchen…"
+              className="w-full bg-transparent pl-9 pr-3 py-2.5 text-sm text-white placeholder:text-slate-500 focus:outline-none"
+            />
+          </div>
+        )}
 
-          {/* `min-h-0` ist noetig, damit die Liste in einem Flex-Kasten
+        {/* `min-h-0` ist noetig, damit die Liste in einem Flex-Kasten
               schrumpfen darf. Ohne das behaelt sie ihre volle Hoehe und
               schiebt den Rest aus dem Bild -- gerade auf dem Handy. */}
-          <div className="flex-1 min-h-0 overflow-y-auto py-1">
-            {usable.length === 0 ? (
-              <p className="px-4 py-6 text-center text-xs text-slate-500">
-                {loading ? "Lädt…" : "Nichts gefunden."}
-              </p>
-            ) : (
-              usable.map((item) => {
-                const active = String(item.id) === String(value ?? "");
-                return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    disabled={disabled}
-                    onClick={() => {
-                      if (disabled) return;
-                      onChange(String(item.id));
-                      setOpen(false);
-                      setQuery("");
-                    }}
-                    className={cn(
-                      "w-full flex items-center gap-2 px-4 py-2.5 text-left text-sm transition-colors",
-                      active ? "bg-primary/15 text-primary" : "text-slate-300 hover:bg-white/5"
-                    )}
-                  >
-                    {kind === "roles" ? (
-                      <span
-                        className="h-3 w-3 rounded-full shrink-0"
-                        style={{ background: roleColor(item.color) }}
-                      />
-                    ) : String(item.type) === "2" ? (
-                      <Volume2 className="h-4 w-4 text-slate-500 shrink-0" />
-                    ) : (
-                      <Hash className="h-4 w-4 text-slate-500 shrink-0" />
-                    )}
-                    <span className="truncate flex-1">{item.name}</span>
-                    {active && <Check className="h-3.5 w-3.5 shrink-0" />}
-                  </button>
-                );
-              })
-            )}
-          </div>
+        <div className="flex-1 min-h-0 overflow-y-auto py-1">
+          {loadError ? (
+            <PickerLoadError
+              kind={kind}
+              disabled={disabled}
+              retry={() => setRevision((value) => value + 1)}
+            />
+          ) : usable.length === 0 ? (
+            <p className="px-4 py-6 text-center text-xs text-slate-500">
+              {loading ? "Lädt…" : "Nichts gefunden."}
+            </p>
+          ) : (
+            usable.map((item) => {
+              const active = String(item.id) === String(value ?? "");
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  disabled={disabled}
+                  onClick={() => {
+                    if (disabled) return;
+                    onChange(String(item.id));
+                    setOpen(false);
+                    setQuery("");
+                  }}
+                  className={cn(
+                    "w-full flex items-center gap-2 px-4 py-2.5 text-left text-sm transition-colors",
+                    active
+                      ? "bg-primary/15 text-primary"
+                      : "text-slate-300 hover:bg-white/5",
+                  )}
+                >
+                  {kind === "roles" ? (
+                    <span
+                      className="h-3 w-3 rounded-full shrink-0"
+                      style={{ background: roleColor(item.color) }}
+                    />
+                  ) : String(item.type) === "2" ? (
+                    <Volume2 className="h-4 w-4 text-slate-500 shrink-0" />
+                  ) : (
+                    <Hash className="h-4 w-4 text-slate-500 shrink-0" />
+                  )}
+                  <span className="truncate flex-1">{item.name}</span>
+                  {active && <Check className="h-3.5 w-3.5 shrink-0" />}
+                </button>
+              );
+            })
+          )}
+        </div>
       </PopoverLayer>
     </div>
   );
 }
 
-export function ChannelPicker(props: Omit<Parameters<typeof SinglePicker>[0], "kind">) {
+export function ChannelPicker(
+  props: Omit<Parameters<typeof SinglePicker>[0], "kind">,
+) {
   return <SinglePicker kind="channels" {...props} />;
 }
 
-export function RolePicker(props: Omit<Parameters<typeof SinglePicker>[0], "kind">) {
+export function RolePicker(
+  props: Omit<Parameters<typeof SinglePicker>[0], "kind">,
+) {
   return <SinglePicker kind="roles" {...props} />;
 }
 
@@ -305,52 +406,110 @@ function MultiPicker({
 }) {
   const [items, setItems] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
+  const [loadError, setLoadError] = useState(false);
+  const [revision, setRevision] = useState(0);
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const box = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    if (options) { setItems(options); setLoading(false); return; }
-    if (!guildId) return;
+    let active = true;
+    setLoadError(false);
+    if (options) {
+      setItems(options);
+      setLoading(false);
+      return;
+    }
+    setItems([]);
+    if (!guildId) {
+      setLoading(false);
+      return;
+    }
     setLoading(true);
     load(kind, guildId)
-      .then(setItems)
-      .finally(() => setLoading(false));
-  }, [kind, guildId, options]);
-  useEffect(() => { if (disabled) setOpen(false); }, [disabled]);
+      .then((items) => {
+        if (active) setItems(items);
+      })
+      .catch(() => {
+        if (active) setLoadError(true);
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [kind, guildId, options, revision]);
+  useEffect(() => {
+    setOpen(false);
+    setQuery("");
+  }, [guildId, kind]);
+  useEffect(() => {
+    if (disabled) setOpen(false);
+  }, [disabled]);
 
   const selected = (value || []).map(String);
   const usable = useMemo(() => {
     let list = items;
     if (kind === "roles") {
-      list = list.filter((r) => r.name !== "@everyone" && (!excludeManaged || !r.managed));
+      list = list.filter(
+        (r) => r.name !== "@everyone" && (!excludeManaged || !r.managed),
+      );
     } else if (channelTypes?.length) {
       list = list.filter((c) => channelTypes.includes(String(c.type)));
     }
     const q = query.trim().toLowerCase();
-    return q ? list.filter((r) => (String(r.name).toLowerCase().includes(q) || String(r.id).includes(q))) : list;
+    return q
+      ? list.filter(
+          (r) =>
+            String(r.name).toLowerCase().includes(q) ||
+            String(r.id).includes(q),
+        )
+      : list;
   }, [items, query, kind, channelTypes, excludeManaged]);
 
   const toggle = (id: string) => {
-    if (disabled || !selected.includes(id) && maxSelected !== undefined && selected.length >= maxSelected) return;
+    if (
+      disabled ||
+      (!selected.includes(id) &&
+        maxSelected !== undefined &&
+        selected.length >= maxSelected)
+    )
+      return;
     onChange(
-      selected.includes(id) ? selected.filter((s) => s !== id) : [...selected, id]
+      selected.includes(id)
+        ? selected.filter((s) => s !== id)
+        : [...selected, id],
     );
   };
 
   return (
     <div ref={box} className="relative">
-      <div role="button" tabIndex={disabled || !guildId ? -1 : 0} aria-haspopup="listbox" aria-expanded={open} onKeyDown={event => { if (!disabled && guildId && ["Enter", " "].includes(event.key)) { event.preventDefault(); setOpen(value => !value); } }}
+      <div
+        role="button"
+        tabIndex={disabled || !guildId ? -1 : 0}
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        onKeyDown={(event) => {
+          if (!disabled && guildId && ["Enter", " "].includes(event.key)) {
+            event.preventDefault();
+            setOpen((value) => !value);
+          }
+        }}
         onClick={() => !disabled && guildId && setOpen((o) => !o)}
         className={cn(
           "w-full min-h-[48px] flex items-center gap-2 flex-wrap rounded-xl border px-3 py-2 cursor-pointer transition-colors",
           "cloudtix-workspace-field bg-[#0e0e12] border-slate-800 hover:border-slate-700",
-          (disabled || !guildId) && "opacity-50 cursor-not-allowed"
+          (disabled || !guildId) && "opacity-50 cursor-not-allowed",
         )}
       >
         {selected.length === 0 && (
           <span className="text-sm text-slate-500 px-1">
-            {loading ? "Loading…" : !guildId ? "Select a server first" : placeholder}
+            {loading
+              ? "Loading…"
+              : !guildId
+                ? "Select a server first"
+                : placeholder}
           </span>
         )}
 
@@ -390,71 +549,87 @@ function MultiPicker({
         anchor={box}
         open={open}
         onClose={() => setOpen(false)}
-        className={cn("rounded-xl border border-slate-800 cloudtix-workspace-field bg-[#0e0e12] shadow-2xl", options && "ct-todo-picker-menu")}
+        className={cn(
+          "rounded-xl border border-slate-800 cloudtix-workspace-field bg-[#0e0e12] shadow-2xl",
+          options && "ct-todo-picker-menu",
+        )}
       >
-          {(searchable || items.length > 8) && (
-            <div className="relative border-b border-slate-800 shrink-0">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-500" />
-              <input
-                autoFocus
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder="Suchen…"
-                className="w-full bg-transparent pl-9 pr-3 py-2.5 text-sm text-white placeholder:text-slate-500 focus:outline-none"
-              />
-            </div>
-          )}
-          <div className="flex-1 min-h-0 overflow-y-auto py-1">
-            {usable.length === 0 ? (
-              <p className="px-4 py-6 text-center text-xs text-slate-500">
-                {loading
-                  ? "Lädt…"
-                  : kind === "roles"
+        {(searchable || items.length > 8) && (
+          <div className="relative border-b border-slate-800 shrink-0">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-500" />
+            <input
+              autoFocus
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Suchen…"
+              className="w-full bg-transparent pl-9 pr-3 py-2.5 text-sm text-white placeholder:text-slate-500 focus:outline-none"
+            />
+          </div>
+        )}
+        <div className="flex-1 min-h-0 overflow-y-auto py-1">
+          {loadError ? (
+            <PickerLoadError
+              kind={kind}
+              disabled={disabled}
+              retry={() => setRevision((value) => value + 1)}
+            />
+          ) : usable.length === 0 ? (
+            <p className="px-4 py-6 text-center text-xs text-slate-500">
+              {loading
+                ? "Lädt…"
+                : kind === "roles"
                   ? "Keine Rollen gefunden."
                   : "Keine Kanäle gefunden."}
-              </p>
-            ) : (
-              usable.map((role) => {
-                const active = selected.includes(String(role.id));
-                return (
-                  <button
-                    key={role.id}
-                    type="button"
-                    disabled={disabled || !active && maxSelected !== undefined && selected.length >= maxSelected}
-                    onClick={() => toggle(String(role.id))}
-                    className={cn(
-                      "w-full flex items-center gap-2 px-4 py-2.5 text-left text-sm transition-colors",
-                      active ? "bg-primary/15 text-primary" : "text-slate-300 hover:bg-white/5"
-                    )}
-                  >
-                    {kind === "roles" ? (
-                      <span
-                        className="h-3 w-3 rounded-full shrink-0"
-                        style={{ background: roleColor(role.color) }}
-                      />
-                    ) : (
-                      <span className="text-slate-500 shrink-0">#</span>
-                    )}
-                    <span className="truncate flex-1">{role.name}</span>
-                    {active && <Check className="h-3.5 w-3.5 shrink-0" />}
-                  </button>
-                );
-              })
-            )}
-          </div>
+            </p>
+          ) : (
+            usable.map((role) => {
+              const active = selected.includes(String(role.id));
+              return (
+                <button
+                  key={role.id}
+                  type="button"
+                  disabled={
+                    disabled ||
+                    (!active &&
+                      maxSelected !== undefined &&
+                      selected.length >= maxSelected)
+                  }
+                  onClick={() => toggle(String(role.id))}
+                  className={cn(
+                    "w-full flex items-center gap-2 px-4 py-2.5 text-left text-sm transition-colors",
+                    active
+                      ? "bg-primary/15 text-primary"
+                      : "text-slate-300 hover:bg-white/5",
+                  )}
+                >
+                  {kind === "roles" ? (
+                    <span
+                      className="h-3 w-3 rounded-full shrink-0"
+                      style={{ background: roleColor(role.color) }}
+                    />
+                  ) : (
+                    <span className="text-slate-500 shrink-0">#</span>
+                  )}
+                  <span className="truncate flex-1">{role.name}</span>
+                  {active && <Check className="h-3.5 w-3.5 shrink-0" />}
+                </button>
+              );
+            })
+          )}
+        </div>
       </PopoverLayer>
     </div>
   );
 }
 
 export function MultiRolePicker(
-  props: Omit<Parameters<typeof MultiPicker>[0], "kind">
+  props: Omit<Parameters<typeof MultiPicker>[0], "kind">,
 ) {
   return <MultiPicker kind="roles" {...props} />;
 }
 
 export function MultiChannelPicker(
-  props: Omit<Parameters<typeof MultiPicker>[0], "kind">
+  props: Omit<Parameters<typeof MultiPicker>[0], "kind">,
 ) {
   return <MultiPicker kind="channels" {...props} />;
 }

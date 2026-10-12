@@ -48,13 +48,30 @@ Leiste sowie **Mein Konto** im oberen Kontomenü führen zur vorhandenen Seite
 `/konto`. Alte `/account`-Links leiten auf diese weiterhin geschützte Seite um.
 Cloudys Rundgang verwendet den korrigierten Konto-Link ebenfalls.
 
-Nur die Homepage verwendet eine eigene abgerundete Navigation mit dunkel-
-lila Fläche, aktiver Link-Markierung und magenta **Bot einladen**. Features,
+Nur die Homepage verwendet eine eigene abgerundete Navigation mit schwarzer
+Fläche, neutralen grauen Bedienelementen, aktiver Link-Markierung und magenta
+**Bot einladen**. Features,
 Preise und FAQ öffnen die vorhandenen Homepage-Abschnitte; Befehle, Team und
 Ideen öffnen die jeweiligen Seiten. Dashboard, Sprach- und Design-Auswahl
 bleiben erreichbar. Auf kleineren Bildschirmen stehen die Links sowie Konto
 und Support im aufklappbaren Menü. Andere Seiten verwenden ihre bisherige
 Navigation. Die Homepage ändert keine globalen Farben oder Einstellungen.
+
+Sprachflaggen werden als Vektorgrafiken gezeichnet, damit sie auch auf Systemen
+ohne Flaggen-Emoji-Unterstützung korrekt erscheinen. Dadurch steht vor **DE**
+eine deutsche Flagge und kein zweites „DE“. Die Designwahl bleibt bei
+gesperrtem Browser-Speicher nutzbar; sie übernimmt dann das aktuelle Dokument-
+Farbschema und speichert Änderungen nur, wenn der Browser dies erlaubt.
+
+Kanal-/Rollenmenüs unterscheiden Ladefehler von einer wirklich leeren Liste
+und bieten **Erneut laden** an. Fehlgeschlagene oder ungültige Antworten werden
+nicht als erfolgreiche leere Listen gecacht. Antworten für einen alten Server
+oder ein unmontiertes Menü dürfen die aktuelle Liste nicht mehr überschreiben.
+Beim Serverwechsel schließen die Menüs und löschen ihren bisherigen Suchtext.
+Die gemeinsame Menü-Ebene begrenzt die Höhe auf den verfügbaren Bildschirm-
+bereich und berücksichtigt die Bildschirmtastatur sowie den sichtbaren
+Viewport beim Zoomen. Kurze Menüs, die nach oben öffnen, bleiben direkt über
+ihrem Auslöser statt mit einem großen Abstand zu erscheinen.
 
 Ist beim Rendern noch keine Liste verfügbar, zeigt die Auswahl einen Ladezustand
 und versucht innerhalb eines Fensters von 45 Sekunden alle vier Sekunden eine
@@ -220,6 +237,10 @@ Server-/Kanal-ID sowie HTTP-Status und Discord-Fehlercode, keine Aufgabeninhalte
 Der Erledigt-Knopf verwendet eine grüne Schaltfläche mit Beschriftung ohne
 ungültiges Textzeichen als Emoji. Der Renderer prüft außerdem ausgefüllte
 Autor-/Fußzeilenlängen, Bildadressen und leere V2-Texte vor dem Versand.
+Auch ungültige Farben in älteren gespeicherten Karten und zu viele eigene
+Embed-Felder werden verständlich abgefangen. Für Status, Abteilung und
+Ersteller werden drei der maximal 25 Discord-Felder reserviert. Der Editor
+begrenzt neue eigene Felder weiterhin auf 20.
 
 Der authentifizierte Proxy bindet den Vorgang an das angemeldete Konto. Für
 zugewiesene Dashboard-Teamrollen benötigt Veröffentlichen `channels.manage`;

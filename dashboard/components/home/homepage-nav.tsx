@@ -13,7 +13,7 @@ import { INVITE_URL } from "@/components/site-nav";
 import { SUPPORT_INVITE } from "@/lib/legal";
 import styles from "./homepage-nav.module.css";
 
-/** The plum navigation is mounted exclusively by the homepage. */
+/** The homepage navigation is mounted exclusively by the homepage. */
 export function HomepageNav() {
   const { language } = useLanguage();
   const { data: session } = useSession();

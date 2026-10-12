@@ -27,7 +27,39 @@ const SPRACHEN = [
   { code: "en", flagge: "🇬🇧", name: "English" },
 ] as const;
 
-export function LanguageSwitcher({ compactLabel = false }: { compactLabel?: boolean }) {
+function LanguageFlag({ code }: { code: "de" | "en" }) {
+  return (
+    <svg
+      viewBox="0 0 30 20"
+      width="20"
+      height="14"
+      className="shrink-0 rounded-sm theme-filter-reset"
+      aria-hidden="true"
+    >
+      {code === "de" ? (
+        <>
+          <path fill="#111" d="M0 0h30v7H0z" />
+          <path fill="#d00" d="M0 7h30v6H0z" />
+          <path fill="#ffce00" d="M0 13h30v7H0z" />
+        </>
+      ) : (
+        <>
+          <path fill="#012169" d="M0 0h30v20H0z" />
+          <path stroke="#fff" strokeWidth="4" d="m0 0 30 20M30 0 0 20" />
+          <path stroke="#c8102e" strokeWidth="1.5" d="m0 0 30 20M30 0 0 20" />
+          <path fill="#fff" d="M12 0h6v20h-6zM0 7h30v6H0z" />
+          <path fill="#c8102e" d="M13.5 0h3v20h-3zM0 8.5h30v3H0z" />
+        </>
+      )}
+    </svg>
+  );
+}
+
+export function LanguageSwitcher({
+  compactLabel = false,
+}: {
+  compactLabel?: boolean;
+}) {
   const { language, setLanguage, t } = useLanguage();
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
@@ -37,14 +69,20 @@ export function LanguageSwitcher({ compactLabel = false }: { compactLabel?: bool
   return (
     <div className="relative" ref={ref}>
       <button
+        type="button"
         onClick={() => setOpen(!open)}
         className="flex h-10 items-center gap-2 rounded-2xl border border-white/[.08] bg-white/[.045] px-2.5 text-sm font-medium text-slate-300 transition-all hover:bg-white/[.09] hover:text-white"
         title={t("language")}
         aria-label={t("language")}
+        aria-haspopup="true"
+        aria-expanded={open}
       >
         {/* Flagge zuerst — sie sagt die Sprache auch ohne Text. */}
-        <span className="text-base leading-none">{aktuell.flagge}</span>
-        <span data-no-translate className="hidden sm:inline text-xs font-bold tracking-wider">
+        <LanguageFlag code={aktuell.code} />
+        <span
+          data-no-translate
+          className="hidden sm:inline text-xs font-bold tracking-wider"
+        >
           {compactLabel ? aktuell.code.toUpperCase() : aktuell.name}
         </span>
         <ChevronDown
@@ -64,8 +102,12 @@ export function LanguageSwitcher({ compactLabel = false }: { compactLabel?: bool
       >
         {SPRACHEN.map((sprache) => (
           <button
+            type="button"
             key={sprache.code}
-            onClick={() => { setLanguage(sprache.code); setOpen(false); }}
+            onClick={() => {
+              setLanguage(sprache.code);
+              setOpen(false);
+            }}
             className={`flex w-full items-center gap-3 rounded-xl border px-3 py-2.5 text-sm transition-colors ${
               language === sprache.code
                 ? "border-blue-400/20 bg-blue-500/10 text-blue-300"
@@ -73,8 +115,10 @@ export function LanguageSwitcher({ compactLabel = false }: { compactLabel?: bool
             }`}
           >
             {/* Flagge vor dem Namen — in der Liste wie im Knopf. */}
-            <span className="text-lg">{sprache.flagge}</span>
-            <span data-no-translate className="font-medium">{sprache.name}</span>
+            <LanguageFlag code={sprache.code} />
+            <span data-no-translate className="font-medium">
+              {sprache.name}
+            </span>
             {language === sprache.code && (
               <span className="ml-auto text-blue-400">✓</span>
             )}

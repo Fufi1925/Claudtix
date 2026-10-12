@@ -13,12 +13,12 @@
   max-width: 1240px;
   margin-inline: auto;
   padding: 10px 18px;
-  border: 1px solid #342a38;
+  border: 1px solid #303030;
   border-radius: 999px;
-  background: #151118f5;
+  background: #101010f5;
   box-shadow: 0 10px 36px #0003;
   backdrop-filter: blur(18px);
-  color: #eee9f0;
+  color: #ededed;
 }
 .brand {
   display: inline-flex;
@@ -47,7 +47,7 @@
 .dashboard {
   padding: 10px 11px;
   border-radius: 999px;
-  color: #ded7e0;
+  color: #d8d8d8;
   font-size: 13px;
   font-weight: 600;
   white-space: nowrap;
@@ -58,7 +58,7 @@
 .links a:hover,
 .links a.active,
 .dashboard:hover {
-  background: #28202e;
+  background: #252525;
   color: #fff;
 }
 .actions {
@@ -75,14 +75,14 @@
   place-items: center;
   border: 0;
   border-radius: 50%;
-  background: #28212d;
-  color: #d7cddb;
+  background: #242424;
+  color: #d7d7d7;
 }
 .language > div > button {
   height: 37px;
   border: 0;
   border-radius: 999px;
-  background: #28212d;
+  background: #242424;
   padding-inline: 12px;
 }
 .invite {
@@ -111,10 +111,10 @@
   height: 34px;
   flex-shrink: 0;
   place-items: center;
-  border: 1px solid #413147;
+  border: 1px solid #393939;
   border-radius: 50%;
-  background: #28212d;
-  color: #e9ddec;
+  background: #242424;
+  color: #e9e9e9;
 }
 .account img {
   width: 30px;
@@ -127,7 +127,7 @@
   align-items: center;
   justify-content: space-between;
   padding: 5px 10px 10px;
-  color: #baabbe;
+  color: #aaa;
   font-size: 12px;
 }
 .menuHeading button {
@@ -135,26 +135,26 @@
   width: 30px;
   height: 30px;
   place-items: center;
-  border: 1px solid #413147;
+  border: 1px solid #393939;
   border-radius: 50%;
-  color: #e9ddec;
-  background: #28212d;
+  color: #e9e9e9;
+  background: #242424;
 }
 .menuButton {
   display: grid;
   height: 37px;
   width: 37px;
   place-items: center;
-  border: 1px solid #403346;
+  border: 1px solid #393939;
   border-radius: 50%;
-  background: #28212d;
-  color: #f5eef7;
+  background: #242424;
+  color: #f5f5f5;
 }
 .popup {
-  border: 1px solid #403346;
+  border: 1px solid #393939;
   border-radius: 20px;
-  background: #18121d;
-  color: #f5eef7;
+  background: #131313;
+  color: #f5f5f5;
   box-shadow: 0 20px 65px #0007;
 }
 .mobileMenu {
@@ -170,20 +170,20 @@
 }
 .mobileMenu > a:hover,
 .mobileMenu > a.active {
-  background: #312439;
+  background: #292929;
 }
 .mobileControls {
   display: flex;
   align-items: center;
   gap: 12px;
   margin-top: 8px;
-  border-top: 1px solid #3b2b43;
+  border-top: 1px solid #333;
   padding: 14px;
 }
 .bar a:focus-visible,
 .bar button:focus-visible,
 .mobileMenu a:focus-visible {
-  outline: 2px solid #efb9ed;
+  outline: 2px solid #ddd;
   outline-offset: 3px;
 }
 @media (max-width: 1100px) {

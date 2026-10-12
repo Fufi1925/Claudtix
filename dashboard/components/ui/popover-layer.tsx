@@ -85,13 +85,19 @@ const GAP = 8; // Luft zum Auslöser
  * Menü im Bild bleibt.
  */
 export function measure(opts: {
-  anchor: { top: number; left: number; right: number; bottom: number; width: number };
+  anchor: {
+    top: number;
+    left: number;
+    right: number;
+    bottom: number;
+    width: number;
+  };
   view: { width: number; height: number };
   /** "anchor" = so breit wie der Auslöser, sonst feste Breite. */
   width: number | "anchor";
   /** Nie höher als das. */
   maxHeight: number;
-  /** Nie niedriger als das, auch wenn es dann übersteht. */
+  /** Preferred minimum; never exceed the available viewport space. */
   minHeight: number;
   /** Rechts- statt linksbündig ausrichten. */
   align: "start" | "end";
@@ -118,20 +124,31 @@ export function measure(opts: {
   if (left < MARGIN) left = MARGIN;
 
   // ---- Senkrecht ---------------------------------------------------
-  const above = anchor.top - GAP - MARGIN;
-  const below = view.height - anchor.bottom - GAP - MARGIN;
+  const above = Math.max(0, anchor.top - GAP - MARGIN);
+  const below = Math.max(0, view.height - anchor.bottom - GAP - MARGIN);
 
   // Nach oben nur, wenn unten wirklich zu wenig ist UND oben mehr.
   // Sonst klappt ein Menü nach oben auf, das zwei Zeilen zeigt,
   // obwohl unten Platz für zehn wäre.
   const up = below < Math.min(220, opts.maxHeight) && above > below;
 
+  const available = Math.min(
+    up ? above : below,
+    Math.max(0, view.height - 2 * MARGIN),
+  );
   const height = Math.max(
-    opts.minHeight,
-    Math.min(up ? above : below, opts.maxHeight)
+    0,
+    Math.min(
+      available,
+      Math.max(opts.minHeight, Math.min(available, opts.maxHeight)),
+    ),
   );
 
-  const top = up ? anchor.top - GAP - height : anchor.bottom + GAP;
+  const wantedTop = up ? anchor.top - GAP - height : anchor.bottom + GAP;
+  const top = Math.max(
+    MARGIN,
+    Math.min(wantedTop, view.height - height - MARGIN),
+  );
 
   return { top, left, width, height, up };
 }
@@ -185,22 +202,31 @@ export function PopoverLayer({
     const el = anchor.current;
     if (!el) return;
     const box = el.getBoundingClientRect();
-    setSpot(
-      measure({
-        anchor: {
-          top: box.top,
-          left: box.left,
-          right: box.right,
-          bottom: box.bottom,
-          width: box.width,
-        },
-        view: { width: window.innerWidth, height: window.innerHeight },
-        width,
-        maxHeight,
-        minHeight,
-        align,
-      })
-    );
+    const viewport = window.visualViewport;
+    const offsetLeft = viewport?.offsetLeft || 0;
+    const offsetTop = viewport?.offsetTop || 0;
+    const next = measure({
+      anchor: {
+        top: box.top - offsetTop,
+        left: box.left - offsetLeft,
+        right: box.right - offsetLeft,
+        bottom: box.bottom - offsetTop,
+        width: box.width,
+      },
+      view: {
+        width: viewport?.width || window.innerWidth,
+        height: viewport?.height || window.innerHeight,
+      },
+      width,
+      maxHeight,
+      minHeight,
+      align,
+    });
+    setSpot({
+      ...next,
+      left: next.left + offsetLeft,
+      top: next.top + offsetTop,
+    });
   }, [anchor, width, maxHeight, minHeight, align]);
 
   // Sofort messen, wenn geöffnet wird -- nicht erst nach einem Bild.
@@ -227,9 +253,13 @@ export function PopoverLayer({
     const update = () => place();
     window.addEventListener("scroll", update, true);
     window.addEventListener("resize", update);
+    window.visualViewport?.addEventListener("resize", update);
+    window.visualViewport?.addEventListener("scroll", update);
     return () => {
       window.removeEventListener("scroll", update, true);
       window.removeEventListener("resize", update);
+      window.visualViewport?.removeEventListener("resize", update);
+      window.visualViewport?.removeEventListener("scroll", update);
     };
   }, [open, place]);
 
@@ -264,9 +294,19 @@ export function PopoverLayer({
   return createPortal(
     <div
       ref={popRef}
-      data-dashboard-surface={anchor.current?.closest(".admin-dashboard-theme, .user-dashboard-theme") ? "true" : undefined}
+      data-dashboard-surface={
+        anchor.current?.closest(".admin-dashboard-theme, .user-dashboard-theme")
+          ? "true"
+          : undefined
+      }
       style={{
-        top: spot.top,
+        // Anchor upward menus by their bottom edge. Their actual content can
+        // be much shorter than maxHeight; using that as a top offset leaves
+        // a large gap between a small menu and its trigger.
+        top: spot.up ? undefined : spot.top,
+        bottom: spot.up
+          ? window.innerHeight - spot.top - spot.height
+          : undefined,
         left: spot.left,
         width: spot.width,
         // `fill` gibt die volle Höhe, sonst nur die Obergrenze. So
@@ -284,11 +324,11 @@ export function PopoverLayer({
         // wirkt, weil das Portal oben es an `document.body` gehängt
         // hat, also in den obersten Stapelkontext der Seite.
         "fixed z-[9999] flex flex-col overflow-hidden",
-        className
+        className,
       )}
     >
       {children}
     </div>,
-    document.body
+    document.body,
   );
 }
