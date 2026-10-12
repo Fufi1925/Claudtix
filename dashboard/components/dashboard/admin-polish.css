@@ -15,9 +15,13 @@
   min-width: 0;
   min-height: 164px;
   padding: 18px;
-  border-color: #303030;
+  border-color: var(--admin-palette-line);
   border-radius: 24px;
-  background: linear-gradient(145deg, #191919, #121212);
+  background: linear-gradient(
+    145deg,
+    var(--admin-palette-navy),
+    var(--admin-palette-black)
+  );
   box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.03);
 }
 .cloudtix-admin-shell .ct-admin-metric > .ct-admin-metric-head {
@@ -41,8 +45,8 @@
   min-width: 0;
   border-radius: 999px;
   padding: 5px 9px;
-  background: #282828;
-  color: #aaa;
+  background: var(--admin-palette-slate);
+  color: var(--admin-palette-white);
   font:
     600 10px ui-monospace,
     monospace;
@@ -54,7 +58,7 @@
 }
 .cloudtix-admin-shell .ct-admin-metric > strong {
   margin-top: 14px;
-  color: #fafafa;
+  color: var(--admin-palette-white);
   font-size: clamp(32px, 3.5vw, 48px);
   font-weight: 700;
   letter-spacing: -0.055em;
@@ -71,7 +75,7 @@
 }
 .ct-admin-metric-bottom > span:first-child {
   min-width: 0;
-  color: #929292;
+  color: var(--admin-palette-gray);
   font:
     600 10px ui-monospace,
     monospace;
@@ -98,7 +102,7 @@
   background: linear-gradient(
     145deg,
     var(--account-admin-accent-surface),
-    #141414
+    var(--admin-palette-navy)
   );
 }
 
@@ -112,7 +116,7 @@
   padding-inline: 10px;
   font-size: 9px;
   letter-spacing: 0.14em;
-  color: #878787;
+  color: var(--admin-palette-gray);
 }
 .cloudtix-admin-shell .cloudtix-admin-nav-group {
   margin-bottom: 19px;
@@ -120,7 +124,7 @@
 .cloudtix-admin-shell .cloudtix-admin-nav-group-title {
   min-height: 32px;
   padding: 8px 10px;
-  color: #888;
+  color: var(--admin-palette-gray);
   font:
     600 9px ui-monospace,
     monospace;
@@ -144,7 +148,7 @@
 }
 .cloudtix-admin-shell
   .ct-admin-nav-row[data-favorite="true"]:not([data-active="true"]) {
-  background: #191919;
+  background: var(--admin-palette-navy);
 }
 .cloudtix-admin-shell .ct-admin-nav-row .cloudtix-admin-nav-item {
   min-width: 0;
@@ -154,7 +158,7 @@
   padding: 10px;
   border: 0;
   background: transparent;
-  color: #ccc;
+  color: var(--admin-palette-gray);
   font-size: 12px;
   font-weight: 550;
 }
@@ -174,7 +178,7 @@
   height: 5px;
   flex-shrink: 0;
   border-radius: 50%;
-  background: #626262;
+  background: var(--admin-palette-gray);
 }
 .cloudtix-admin-shell .ct-admin-nav-row[data-active="true"] .ct-admin-nav-dot {
   background: var(--admin-accent);
@@ -189,7 +193,7 @@
   border: 0;
   border-radius: 8px;
   background: transparent;
-  color: #626262;
+  color: var(--admin-palette-gray);
 }
 .cloudtix-admin-shell.cloudtix-admin-shell
   .ct-admin-nav-pin[aria-pressed="true"] {
@@ -201,14 +205,14 @@
 }
 .ct-admin-nav-hint {
   padding: 0 10px;
-  color: #666;
+  color: var(--admin-palette-gray);
   font-size: 10px;
   line-height: 1.6;
 }
 
 @media (min-width: 1024px), (hover: hover) and (pointer: fine) {
   .cloudtix-admin-shell .ct-admin-nav-row:hover {
-    background: #202020;
+    background: var(--admin-palette-slate);
   }
   .cloudtix-admin-shell .ct-admin-nav-row[data-active="true"]:hover {
     background: rgb(var(--admin-accent-rgb) / 0.16);

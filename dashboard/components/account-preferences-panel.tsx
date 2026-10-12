@@ -269,7 +269,7 @@ export function AccountPreferencesPanel({ userId }: { userId: string }) {
                       className="h-4 w-4 rounded-full border border-white/20"
                       style={{
                         backgroundColor:
-                          color === "orange" ? "#FF9F43" : "#f4f4f5",
+                          color === "orange" ? "#FF9F43" : "#f2f2f2",
                       }}
                     />
                     {color === "white"

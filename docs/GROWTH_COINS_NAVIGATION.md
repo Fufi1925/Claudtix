@@ -341,3 +341,34 @@ Durchsicht durchgeführt. Keine Browser-, Funktions- oder Live-Tests ausgeführt
 Website und Bot müssen gemeinsam aktualisiert werden, damit die Farbauswahl
 kontoweit gespeichert wird. Eine nicht bestätigte Farbauswahl wird im Konto
 als Speicherfehler angezeigt.
+
+## Testgestaltung mit Navy, Schiefergrau, Weiß, Hellgrau und Schwarz
+
+Die fünf Farbfelder der neuen Bildvorlage werden als gemeinsame Basis des
+Adminpanels verwendet. Die Farben sind visuell aus dem Bild angenähert:
+
+| Farbe | Wert | Verwendung |
+| --- | --- | --- |
+| Navy | `#202B3D` | Karten, Seitenleiste, Auswahlmenüs |
+| Schiefergrau | `#596273` | Rahmen, Kennzahlbadges, abgeleitete Hoverflächen |
+| Weiß | `#F2F2F2` | Überschriften, Kennzahlen, primäre Standardaktionen |
+| Hellgrau | `#BFC0C0` | Beschriftungen, Platzhalter und sekundäre Texte |
+| Schwarz | `#0D0E0E` | Hintergrund, obere Leiste und Eingabeflächen |
+
+Zentrale CSS-Variablen steuern die Palette einschließlich der ausgelagerten
+Auswahlmenüs. Abgestufte Flächen entstehen aus transparentem Schiefergrau
+über Navy. Die Übersicht und ihre Diagramme verwenden passende Achsen,
+Gitternetzlinien, Tooltips und eine weiße/graue Palette. Zusätzliche graue
+Diagrammabstufungen erleichtern das Unterscheiden der Aktionsarten. Kleine
+Beschriftungen erhalten das hellere Grau; Kennzahlbadges auf Schiefergrau
+verwenden weiße Schrift.
+
+Die weiße Standardfarbe bleibt kontoweit auswählbar; die zuvor ergänzte
+persönliche Orange-Auswahl funktioniert mit der neuen Basisgestaltung.
+Zum Anschauen der vollständigen neutralen Testpalette im Konto Weiß wählen.
+Layout, responsive Raster, gespeicherte Kontoeinstellungen und Hover-Zoom
+werden weiterverwendet. Die Stylingregeln beziehen sich auf das Adminpanel;
+Funktionen und API-Daten werden durch die Testgestaltung nicht geändert.
+
+Produktionsbuild einschließlich Typprüfung und statische Durchsicht der
+CSS-Regeln durchgeführt. Keine Browser-, Funktions- oder Live-Tests ausgeführt.

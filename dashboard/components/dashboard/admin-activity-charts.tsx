@@ -23,14 +23,14 @@ export type AdminActivity = {
   period_days: number;
 };
 const PALETTES = {
-  white: ["#f4f4f5", "#c6c6c6", "#999999", "#777777", "#555555"],
+  white: ["#f2f2f2", "#bfc0c0", "#596273", "#8791a2", "#d8d9d9"],
   orange: ["#FF9F43", "#dd7c2d", "#a55a24", "#bbbbbb", "#666666"],
 };
 const tooltip = {
-  background: "#171717",
-  border: "1px solid #454545",
+  background: "#0d0e0e",
+  border: "1px solid #596273",
   borderRadius: 12,
-  color: "#fafafa",
+  color: "#f2f2f2",
 };
 
 export function AdminActivityCharts({
@@ -112,11 +112,15 @@ export function AdminActivityCharts({
                     <stop offset="100%" stopColor={colors[0]} stopOpacity={0} />
                   </linearGradient>
                 </defs>
-                <CartesianGrid stroke="#303030" vertical={false} />
+                <CartesianGrid
+                  stroke="#596273"
+                  strokeOpacity={0.45}
+                  vertical={false}
+                />
                 <XAxis
                   dataKey="date"
                   minTickGap={30}
-                  stroke="#898989"
+                  stroke="#bfc0c0"
                   tick={{ fontSize: 10 }}
                   tickFormatter={(date) =>
                     new Date(`${date}T12:00:00Z`).toLocaleDateString(
@@ -127,13 +131,13 @@ export function AdminActivityCharts({
                 />
                 <YAxis
                   allowDecimals={false}
-                  stroke="#898989"
+                  stroke="#bfc0c0"
                   tick={{ fontSize: 10 }}
                 />
                 <Tooltip
                   contentStyle={tooltip}
                   itemStyle={{ color: colors[0] }}
-                  labelStyle={{ color: "#fafafa" }}
+                  labelStyle={{ color: "#f2f2f2" }}
                   formatter={(value) => [
                     number(Number(value ?? 0)),
                     "Aktionen",
@@ -172,7 +176,7 @@ export function AdminActivityCharts({
                     nameKey="name"
                     innerRadius={62}
                     outerRadius={88}
-                    stroke="#181818"
+                    stroke="#0d0e0e"
                     paddingAngle={2}
                     isAnimationActive={false}
                   >
@@ -185,7 +189,7 @@ export function AdminActivityCharts({
                   </Pie>
                   <Tooltip
                     contentStyle={tooltip}
-                    itemStyle={{ color: "#fafafa" }}
+                    itemStyle={{ color: "#f2f2f2" }}
                     formatter={(value) => number(Number(value ?? 0))}
                   />
                 </PieChart>

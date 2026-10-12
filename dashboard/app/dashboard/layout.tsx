@@ -45,6 +45,7 @@ import "@/components/dashboard/mobile-workspace.css";
 import "@/components/dashboard/admin-accent.css";
 import "@/components/dashboard/admin-polish.css";
 import "@/components/dashboard/admin-reference.css";
+import "@/components/dashboard/admin-palette.css";
 import { WorkspaceNavigation } from "@/components/dashboard/workspace-navigation";
 import { WorkspaceDotField } from "@/components/dashboard/workspace-dot-field";
 import { ThemeToggle } from "@/components/theme-toggle";

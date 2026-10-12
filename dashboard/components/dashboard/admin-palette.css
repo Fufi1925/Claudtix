@@ -1,0 +1,187 @@
+/* Trial palette sampled visually from the supplied five-color reference. */
+.cloudtix-admin-shell.cloudtix-admin-shell,
+body:has(.cloudtix-admin-shell) [data-dashboard-surface="true"] {
+  --admin-palette-black: #0d0e0e;
+  --admin-palette-navy: #202b3d;
+  --admin-palette-slate: #596273;
+  --admin-palette-white: #f2f2f2;
+  --admin-palette-gray: #bfc0c0;
+  --admin-palette-line: rgb(89 98 115 / 0.75);
+  --admin-palette-line-soft: rgb(89 98 115 / 0.45);
+  --admin-palette-raised: rgb(89 98 115 / 0.28);
+  --cloudtix-admin-card: var(--admin-palette-navy);
+  --cloudtix-admin-field: var(--admin-palette-black);
+  --cloudtix-admin-hover: var(--admin-palette-raised);
+  --admin-card: var(--cloudtix-admin-card);
+  --admin-field: var(--cloudtix-admin-field);
+  --admin-border: var(--admin-palette-line);
+  --card: var(--admin-card);
+  --surface: var(--admin-field);
+  --card-border: var(--admin-border);
+  color: var(--admin-palette-white);
+}
+.cloudtix-admin-shell.cloudtix-admin-shell {
+  background: var(--admin-palette-black);
+}
+.cloudtix-admin-shell.cloudtix-admin-shell
+  :is(
+    h1,
+    h2,
+    h3,
+    [class~="text-white"],
+    [class~="text-slate-200"],
+    [class~="text-slate-300"]
+  ) {
+  color: var(--admin-palette-white);
+}
+.cloudtix-admin-shell.cloudtix-admin-shell .cloudtix-admin-field {
+  background-color: var(--admin-palette-black);
+  border-color: var(--admin-palette-line);
+}
+.cloudtix-admin-shell .cloudtix-admin-frame {
+  background-color: var(--admin-palette-black);
+  background-image: radial-gradient(
+    circle,
+    rgb(89 98 115 / 0.24) 0.8px,
+    transparent 0.8px
+  );
+}
+.cloudtix-admin-shell.cloudtix-admin-shell .dashboard-topbar {
+  background: rgb(13 14 14 / 0.97);
+  border-bottom-color: var(--admin-palette-line);
+}
+.cloudtix-admin-shell .cloudtix-admin-navigation {
+  background: var(--admin-palette-navy);
+  border-right-color: var(--admin-palette-line);
+}
+.cloudtix-admin-shell
+  :is(
+    .cloudtix-admin-brand img,
+    .cloudtix-admin-nav-search,
+    .cloudtix-admin-nav-close,
+    .cloudtix-admin-loading-icon
+  ) {
+  background: var(--admin-palette-black);
+  border-color: var(--admin-palette-line);
+}
+body:has(.cloudtix-admin-shell)
+  [data-dashboard-surface="true"]
+  :is([class~="bg-[#151515]"], [class~="bg-[#222222]"]) {
+  background-color: var(--admin-palette-navy);
+}
+body:has(.cloudtix-admin-shell)
+  [data-dashboard-surface="true"]
+  :is([class~="bg-[#0f0f0f]"], [class~="bg-[#1b1b1b]"]) {
+  background-color: var(--admin-palette-black);
+}
+.cloudtix-admin-shell
+  :is(
+    .cloudtix-admin-nav-footer,
+    .cloudtix-admin-role,
+    .cloudtix-admin-nav-favorites
+  ) {
+  border-color: var(--admin-palette-line-soft);
+}
+.cloudtix-admin-shell
+  :is(
+    .cloudtix-admin-brand small,
+    .cloudtix-admin-brand > svg,
+    .cloudtix-admin-top-label,
+    .cloudtix-admin-nav-search,
+    .cloudtix-admin-nav-search button,
+    .cloudtix-admin-nav-caption,
+    .cloudtix-admin-nav-group-title,
+    .cloudtix-admin-nav-group-title > svg,
+    .cloudtix-admin-nav-item,
+    .cloudtix-admin-nav-empty,
+    .cloudtix-admin-nav-footer > a,
+    .cloudtix-admin-tab-description,
+    .cloudtix-admin-loading p,
+    .ct-admin-nav-hint
+  ) {
+  color: var(--admin-palette-gray);
+}
+.cloudtix-admin-shell .cloudtix-admin-nav-search input::placeholder {
+  color: var(--admin-palette-gray);
+}
+.cloudtix-admin-shell .cloudtix-admin-nav-group-title:hover {
+  background: var(--admin-palette-raised);
+  color: var(--admin-palette-white);
+}
+.cloudtix-admin-shell
+  .ct-admin-nav-row[data-favorite="true"]:not([data-active="true"]) {
+  background: var(--admin-palette-raised);
+}
+.cloudtix-admin-shell .ct-admin-nav-row .cloudtix-admin-nav-item {
+  color: var(--admin-palette-white);
+}
+.cloudtix-admin-shell
+  .ct-admin-nav-row
+  .cloudtix-admin-nav-item[aria-current="page"] {
+  color: var(--admin-accent);
+}
+.cloudtix-admin-shell :is(.ct-admin-nav-dot, .ct-admin-nav-pin) {
+  color: var(--admin-palette-gray);
+}
+.cloudtix-admin-shell .ct-admin-nav-dot {
+  background: var(--admin-palette-gray);
+}
+.cloudtix-admin-shell .ct-admin-nav-row[data-active="true"] .ct-admin-nav-dot {
+  background: var(--admin-accent);
+}
+.cloudtix-admin-shell.cloudtix-admin-shell
+  :is(
+    [class~="text-slate-400"],
+    [class~="text-slate-500"],
+    [class~="text-slate-600"],
+    th
+  ) {
+  color: var(--admin-palette-gray);
+}
+.cloudtix-admin-shell.cloudtix-admin-shell :is(input, textarea)::placeholder {
+  color: var(--admin-palette-gray);
+  opacity: 1;
+}
+.cloudtix-admin-shell.cloudtix-admin-shell :is(th, td) {
+  border-color: var(--admin-palette-line-soft);
+}
+.cloudtix-admin-shell.cloudtix-admin-shell tbody tr:hover {
+  background: var(--admin-palette-raised);
+}
+.cloudtix-admin-shell .cloudtix-admin-refresh {
+  background: var(--admin-palette-navy);
+  color: var(--admin-palette-white);
+  border-color: var(--admin-palette-line);
+}
+.cloudtix-admin-shell .cloudtix-admin-system-strip > div {
+  border-color: var(--admin-palette-line-soft);
+}
+.cloudtix-admin-shell
+  :is(
+    .cloudtix-admin-system-strip span,
+    .cloudtix-admin-overview-note,
+    .cloudtix-admin-overview-section-heading p,
+    .cloudtix-admin-activity-card small,
+    .cloudtix-admin-inbox > p,
+    .cloudtix-admin-inbox > small,
+    .cloudtix-admin-inbox-items button
+  ) {
+  color: var(--admin-palette-gray);
+}
+.cloudtix-admin-shell
+  :is(
+    .cloudtix-admin-system-strip strong,
+    .cloudtix-admin-overview-section-heading h2,
+    .cloudtix-admin-activity-card span span
+  ) {
+  color: var(--admin-palette-white);
+}
+body:has(.cloudtix-admin-shell) [data-dashboard-surface="true"] {
+  background: var(--admin-palette-navy);
+  border-color: var(--admin-palette-line);
+}
+@media (min-width: 1024px), (hover: hover) and (pointer: fine) {
+  .cloudtix-admin-shell .ct-admin-nav-row:hover {
+    background: var(--admin-palette-raised);
+  }
+}

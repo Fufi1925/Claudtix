@@ -1,10 +1,10 @@
 /* Account accent selection. White is the default; orange is opt-in. */
 :root {
-  --account-admin-accent: #f4f4f5;
-  --account-admin-accent-hover: #ffffff;
-  --account-admin-accent-rgb: 244 244 245;
-  --account-admin-accent-dark: #555555;
-  --account-admin-accent-surface: #202020;
+  --account-admin-accent: #f2f2f2;
+  --account-admin-accent-hover: #bfc0c0;
+  --account-admin-accent-rgb: 242 242 242;
+  --account-admin-accent-dark: #596273;
+  --account-admin-accent-surface: #202b3d;
 }
 :root[data-admin-accent="orange"] {
   --account-admin-accent: #ff9f43;
@@ -32,7 +32,7 @@
   background: linear-gradient(
     135deg,
     rgb(var(--admin-accent-rgb) / 0.07),
-    #101010 70%
+    var(--admin-palette-navy) 70%
   );
 }
 .cloudtix-admin-shell
@@ -59,7 +59,7 @@
 .cloudtix-admin-shell .cloudtix-admin-nav-item[aria-current="page"] {
   border-color: var(--admin-accent);
   background: var(--admin-accent);
-  color: #111;
+  color: var(--admin-palette-black);
 }
 .cloudtix-admin-shell.cloudtix-admin-shell
   :is(
@@ -70,7 +70,7 @@
   ):not([class*="-red-"]):not([class*="-rose-"]) {
   border-color: var(--admin-accent);
   background-color: var(--admin-accent);
-  color: #111;
+  color: var(--admin-palette-black);
 }
 .cloudtix-admin-shell.cloudtix-admin-shell
   :is(
@@ -80,7 +80,7 @@
     [class~="bg-blue-600"]
   ):not([class*="-red-"]):not([class*="-rose-"]):hover {
   background-color: var(--admin-accent-hover);
-  color: #111;
+  color: var(--admin-palette-black);
 }
 .cloudtix-admin-shell.cloudtix-admin-shell
   :is(
@@ -107,15 +107,15 @@
 }
 .cloudtix-admin-shell [role="switch"][aria-checked="true"] {
   background-color: var(--admin-accent);
-  color: #111;
+  color: var(--admin-palette-black);
 }
 .cloudtix-admin-shell [role="switch"][aria-checked="true"] > span {
-  background-color: #111;
+  background-color: var(--admin-palette-black);
 }
 .cloudtix-admin-shell.cloudtix-admin-shell button[aria-pressed="true"] {
   border-color: var(--admin-accent);
   background-color: var(--admin-accent);
-  color: #111;
+  color: var(--admin-palette-black);
 }
 .cloudtix-admin-shell.cloudtix-admin-shell :is(input, textarea, select):focus,
 .cloudtix-admin-shell .cloudtix-admin-nav-search:focus-within {
@@ -128,7 +128,7 @@
 }
 .cloudtix-admin-shell ::selection {
   background: var(--admin-accent);
-  color: #111;
+  color: var(--admin-palette-black);
 }
 
 /* Portalled selectors still belong to the active admin route. */
@@ -183,7 +183,7 @@ body:has(.cloudtix-admin-shell)
     background: linear-gradient(
       135deg,
       rgb(var(--admin-accent-rgb) / 0.15),
-      #151515 75%
+      var(--admin-palette-navy) 75%
     );
   }
   .cloudtix-admin-shell.cloudtix-admin-shell
