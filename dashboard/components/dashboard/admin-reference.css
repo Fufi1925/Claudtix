@@ -1,6 +1,6 @@
 /* The reference layout applies across every admin workspace. */
 .cloudtix-admin-shell.cloudtix-admin-shell {
-  --cloudtix-admin-card: var(--admin-palette-navy);
+  --cloudtix-admin-card: var(--admin-palette-panel);
   --cloudtix-admin-field: var(--admin-palette-black);
   --admin-card: var(--cloudtix-admin-card);
   --admin-field: var(--cloudtix-admin-field);
@@ -122,7 +122,7 @@
 }
 .cloudtix-admin-shell .ct-admin-metric {
   padding: 20px;
-  background: var(--admin-palette-navy);
+  background: var(--admin-palette-panel);
 }
 .cloudtix-admin-shell .ct-admin-reference-status {
   min-width: 0;
@@ -135,7 +135,7 @@
       rgb(var(--admin-accent-rgb) / 0.22),
       transparent 60%
     ),
-    var(--admin-palette-navy);
+    var(--admin-palette-panel);
 }
 .ct-admin-reference-status strong {
   display: block;
@@ -161,7 +161,7 @@
   padding: 22px;
   border: 1px solid var(--admin-palette-line);
   border-radius: 24px;
-  background: var(--admin-palette-navy);
+  background: var(--admin-palette-panel);
   box-shadow: 0 12px 32px rgb(0 0 0 / 0.15);
 }
 .ct-admin-reference-card h2 {
@@ -299,7 +299,7 @@
   padding: 22px;
   border: 1px solid var(--admin-palette-line);
   border-radius: 24px;
-  background: var(--admin-palette-navy);
+  background: var(--admin-palette-panel);
 }
 .cloudtix-admin-shell .cloudtix-admin-activity-card {
   border-color: var(--admin-palette-line);
@@ -318,7 +318,7 @@
   border-bottom: 0;
 }
 .cloudtix-admin-shell .cloudtix-admin-system-strip {
-  background: var(--admin-palette-navy);
+  background: var(--admin-palette-panel);
   border-color: var(--admin-palette-line);
   border-radius: 20px;
 }
@@ -342,7 +342,7 @@
   color: var(--admin-accent);
 }
 body:has(.cloudtix-admin-shell) [data-dashboard-surface="true"] {
-  background: var(--admin-palette-navy);
+  background: var(--admin-palette-panel);
   border-color: var(--admin-palette-line);
 }
 @media (min-width: 768px) {

@@ -372,3 +372,18 @@ Funktionen und API-Daten werden durch die Testgestaltung nicht geändert.
 
 Produktionsbuild einschließlich Typprüfung und statische Durchsicht der
 CSS-Regeln durchgeführt. Keine Browser-, Funktions- oder Live-Tests ausgeführt.
+
+## Dunkle Flächen und schwarzer Hintergrund mit weißen Punkten
+
+Die zuvor bläulichen Navy- und Schieferflächen des Adminpanels verwenden jetzt
+den rechten dunklen Ton der Bildvorlage: `#0D0E0E`. Dies betrifft Karten,
+Seitenleiste, Kennzahlbadges und Auswahlmenüs. Rahmen und zusätzliche Flächen
+werden aus neutralem Hellgrau abgeleitet; die weiße Diagrammpalette verwendet
+neutrale Graustufen. Der Seitenhintergrund ist reines Schwarz `#000000` mit
+weißen Punkten bei 16 Prozent Deckkraft im bestehenden 28px-Raster.
+
+Die Kontowahl Weiß/Orange und die vorhandenen Hover-Effekte verwenden diese
+dunkle Basis. Die Anpassung ist auf das Adminpanel begrenzt.
+
+Produktionsbuild einschließlich Typprüfung und statische CSS-Durchsicht
+durchgeführt. Keine Browser-, Funktions- oder Live-Tests ausgeführt.

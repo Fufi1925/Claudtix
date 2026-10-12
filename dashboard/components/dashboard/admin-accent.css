@@ -3,8 +3,8 @@
   --account-admin-accent: #f2f2f2;
   --account-admin-accent-hover: #bfc0c0;
   --account-admin-accent-rgb: 242 242 242;
-  --account-admin-accent-dark: #596273;
-  --account-admin-accent-surface: #202b3d;
+  --account-admin-accent-dark: #555555;
+  --account-admin-accent-surface: #171717;
 }
 :root[data-admin-accent="orange"] {
   --account-admin-accent: #ff9f43;
@@ -32,7 +32,7 @@
   background: linear-gradient(
     135deg,
     rgb(var(--admin-accent-rgb) / 0.07),
-    var(--admin-palette-navy) 70%
+    var(--admin-palette-panel) 70%
   );
 }
 .cloudtix-admin-shell
@@ -183,7 +183,7 @@ body:has(.cloudtix-admin-shell)
     background: linear-gradient(
       135deg,
       rgb(var(--admin-accent-rgb) / 0.15),
-      var(--admin-palette-navy) 75%
+      var(--admin-palette-panel) 75%
     );
   }
   .cloudtix-admin-shell.cloudtix-admin-shell

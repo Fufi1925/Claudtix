@@ -23,12 +23,12 @@ export type AdminActivity = {
   period_days: number;
 };
 const PALETTES = {
-  white: ["#f2f2f2", "#bfc0c0", "#596273", "#8791a2", "#d8d9d9"],
+  white: ["#f2f2f2", "#bfc0c0", "#737373", "#969696", "#d8d9d9"],
   orange: ["#FF9F43", "#dd7c2d", "#a55a24", "#bbbbbb", "#666666"],
 };
 const tooltip = {
   background: "#0d0e0e",
-  border: "1px solid #596273",
+  border: "1px solid #484848",
   borderRadius: 12,
   color: "#f2f2f2",
 };
@@ -113,7 +113,7 @@ export function AdminActivityCharts({
                   </linearGradient>
                 </defs>
                 <CartesianGrid
-                  stroke="#596273"
+                  stroke="#737373"
                   strokeOpacity={0.45}
                   vertical={false}
                 />
