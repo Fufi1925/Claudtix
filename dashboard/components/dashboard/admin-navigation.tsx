@@ -4,13 +4,16 @@ import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import {
   ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  Clock3,
   Command,
   Home,
   LayoutDashboard,
   Pin,
   Search,
   Server,
-  Shield,
+  UserRound,
   X,
 } from "lucide-react";
 import { useSession } from "next-auth/react";
@@ -44,6 +47,17 @@ export function AdminNavigation({
   const { data: session } = useSession();
   const userId = (session?.user as { id?: string } | undefined)?.id;
   const storageKey = userId ? `cloudtix.admin.favorites.${userId}` : "";
+  const recentKey = userId ? `cloudtix.admin.recent.${userId}` : "";
+  const collapseKey = userId ? `cloudtix.admin.collapsed.${userId}` : "";
+  const [recentRecord, setRecentRecord] = useState<{
+    key: string;
+    ids: string[];
+  }>({ key: "", ids: [] });
+  const [collapseRecord, setCollapseRecord] = useState<{
+    key: string;
+    value: boolean;
+  }>({ key: "", value: false });
+  const collapsed = collapseRecord.key === collapseKey && collapseRecord.value;
   const [favorites, setFavorites] = useState<{ key: string; ids: string[] }>({
     key: "",
     ids: [],
@@ -52,6 +66,56 @@ export function AdminNavigation({
   const panel = useRef<HTMLElement>(null);
   const search = useRef<HTMLInputElement>(null);
   const activeGroup = groups.find((group) => group.ids.includes(active))?.name;
+
+  useEffect(() => {
+    let value = false;
+    try {
+      value = Boolean(
+        collapseKey && localStorage.getItem(collapseKey) === "true",
+      );
+    } catch {}
+    setCollapseRecord({ key: collapseKey, value });
+  }, [collapseKey]);
+
+  useEffect(() => {
+    if (!recentKey || loading || !tabs.some((tab) => tab.id === active)) return;
+    let previous: string[] = [];
+    try {
+      const saved: unknown = JSON.parse(
+        localStorage.getItem(recentKey) || "[]",
+      );
+      if (Array.isArray(saved))
+        previous = saved.filter((id): id is string => typeof id === "string");
+    } catch {}
+    const ids = [active, ...previous.filter((id) => id !== active)].slice(0, 6);
+    setRecentRecord({ key: recentKey, ids });
+    try {
+      localStorage.setItem(recentKey, JSON.stringify(ids));
+    } catch {}
+  }, [recentKey, active, tabs, loading]);
+
+  useEffect(() => {
+    const focusSearch = (event: KeyboardEvent) => {
+      if (
+        event.key !== "/" ||
+        event.ctrlKey ||
+        event.metaKey ||
+        event.altKey ||
+        (event.target instanceof HTMLElement &&
+          event.target.closest(
+            'input, textarea, select, [contenteditable="true"], [role="dialog"], [role="menu"]',
+          ))
+      )
+        return;
+      if (!mobileOpen && !window.matchMedia("(min-width: 1024px)").matches)
+        return;
+      event.preventDefault();
+      setCollapseRecord({ key: collapseKey, value: false });
+      requestAnimationFrame(() => search.current?.focus());
+    };
+    window.addEventListener("keydown", focusSearch);
+    return () => window.removeEventListener("keydown", focusSearch);
+  }, [collapseKey, mobileOpen]);
 
   useEffect(() => {
     let ids: string[] = [];
@@ -77,7 +141,7 @@ export function AdminNavigation({
   useEffect(() => {
     setExpanded((current) =>
       Object.fromEntries(
-        groups.map((group) => [group.name, current[group.name] ?? true]),
+        groups.map((group) => [group.name, current[group.name] ?? false]),
       ),
     );
   }, [groups]);
@@ -141,16 +205,36 @@ export function AdminNavigation({
     };
   }, [mobileOpen]);
 
-  const needle = query.trim().toLocaleLowerCase();
+  const normalizeSearch = (value: string) =>
+    value
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .toLocaleLowerCase();
+  const needle = normalizeSearch(query.trim());
   const matches = (tab: NavigationTab) =>
     !needle ||
-    `${tab.label} ${ADMIN_TAB_DETAILS[tab.id]?.description || ""}`
-      .toLocaleLowerCase()
-      .includes(needle);
+    normalizeSearch(
+      `${tab.label} ${ADMIN_TAB_DETAILS[tab.id]?.description || ""} ${groups.find((group) => group.ids.includes(tab.id))?.name || ""}`,
+    ).includes(needle);
   // Resolve favorites against the permission-filtered tabs only.
   const pinned = favoriteIds.flatMap((id) => {
     const tab = tabs.find((item) => item.id === id);
     return tab && matches(tab) ? [tab] : [];
+  });
+  const recent = (recentRecord.key === recentKey ? recentRecord.ids : [])
+    .flatMap((id) => {
+      const tab = tabs.find((item) => item.id === id);
+      return tab &&
+        id !== active &&
+        !favoriteIds.includes(id) &&
+        !["overview", "servers", "dashusers", "coins"].includes(id)
+        ? [tab]
+        : [];
+    })
+    .slice(0, 3);
+  const quick = ["overview", "servers", "dashusers", "coins"].flatMap((id) => {
+    const tab = tabs.find((item) => item.id === id);
+    return tab ? [tab] : [];
   });
   const visible = groups
     .map((group) => ({
@@ -207,6 +291,8 @@ export function AdminNavigation({
       <button
         type="button"
         data-admin-tab={tab.id}
+        aria-label={tab.label}
+        title={tab.label}
         aria-current={active === tab.id ? "page" : undefined}
         className={`cloudtix-admin-nav-item ${favorite ? "is-favorite" : ""}`}
         onClick={() => {
@@ -220,7 +306,7 @@ export function AdminNavigation({
           }
         }}
       >
-        <i className="ct-admin-nav-dot" aria-hidden="true" />
+        <tab.icon size={18} aria-hidden="true" />
         <span>{tab.label}</span>
       </button>
       <button
@@ -249,12 +335,17 @@ export function AdminNavigation({
         ref={panel}
         data-cloudy-tour="navigation"
         id="cloudtix-admin-navigation"
-        className={`cloudtix-admin-navigation ${mobileOpen ? "is-open" : ""}`}
+        className={`cloudtix-admin-navigation ${mobileOpen ? "is-open" : ""} ${collapsed ? "is-collapsed" : ""}`}
         role={mobileOpen ? "dialog" : undefined}
         aria-modal={mobileOpen || undefined}
         aria-label="Admin-Navigation"
       >
-        <Link href="/dashboard/admin" className="cloudtix-admin-brand">
+        <Link
+          href="/dashboard/admin"
+          className="cloudtix-admin-brand"
+          onClick={() => setMobileOpen(false)}
+          title="CloudTIX Admin-Dashboard"
+        >
           <img src={BRAND_LOGO} alt="" width={38} height={38} />
           <span>
             CloudTIX<small>ADMIN WORKSPACE</small>
@@ -276,6 +367,13 @@ export function AdminNavigation({
             ref={search}
             value={query}
             onChange={(event) => setQuery(event.target.value)}
+            onKeyDown={(event) => {
+              const first = pinned[0] || visible[0]?.tabs[0];
+              if (event.key === "Enter" && query.trim() && first) {
+                onOpen(first.id);
+                setMobileOpen(false);
+              }
+            }}
             placeholder="Bereich suchen …"
             aria-label="Admin-Bereiche durchsuchen"
           />
@@ -291,8 +389,37 @@ export function AdminNavigation({
               <X size={13} />
             </button>
           )}
+          {!query && (
+            <kbd className="ct-nav-search-key" aria-hidden="true">
+              /
+            </kbd>
+          )}
         </label>
         <div className="cloudtix-admin-nav-scroll">
+          {!needle && quick.length > 0 && (
+            <section className="ct-admin-quick">
+              <p className="cloudtix-admin-nav-caption">SCHNELLZUGRIFF</p>
+              <div className="ct-admin-quick-grid">
+                {quick.map((tab) => (
+                  <button
+                    type="button"
+                    key={tab.id}
+                    data-admin-tab={tab.id}
+                    aria-label={tab.label}
+                    aria-current={active === tab.id ? "page" : undefined}
+                    title={tab.label}
+                    onClick={() => {
+                      onOpen(tab.id);
+                      setMobileOpen(false);
+                    }}
+                  >
+                    <tab.icon size={18} aria-hidden="true" />
+                    <span>{tab.label}</span>
+                  </button>
+                ))}
+              </div>
+            </section>
+          )}
           <section
             className="cloudtix-admin-nav-favorites"
             aria-label="Favoriten"
@@ -312,7 +439,21 @@ export function AdminNavigation({
               <p className="ct-admin-nav-hint">Mit der Stecknadel anheften.</p>
             )}
           </section>
+          {!needle && recent.length > 0 && (
+            <section className="ct-nav-recent">
+              <p className="cloudtix-admin-nav-caption">
+                <span>
+                  <Clock3 size={12} />
+                  ZULETZT GEÖFFNET
+                </span>
+              </p>
+              {recent.map((tab) => navTab(tab))}
+            </section>
+          )}
           <nav aria-label="Admin-Bereiche">
+            <p className="cloudtix-admin-nav-caption">
+              {needle ? "SUCHERGEBNISSE" : "ALLE BEREICHE"}
+            </p>
             {visible.map((group) => {
               const open = Boolean(needle) || expanded[group.name];
               const groupId = `admin-group-${groups.findIndex((entry) => entry.name === group.name)}`;
@@ -334,6 +475,7 @@ export function AdminNavigation({
                       }))
                     }
                   >
+                    <group.icon size={16} />
                     <span>{group.name}</span>
                     <ChevronDown size={13} className={open ? "is-open" : ""} />
                   </button>
@@ -360,10 +502,23 @@ export function AdminNavigation({
           </nav>
         </div>
         <div className="cloudtix-admin-nav-footer">
-          <div className="cloudtix-admin-role">
-            <Shield size={14} />
-            <span>{role}</span>
-          </div>
+          <Link
+            href="/konto"
+            className="ct-sidebar-account"
+            aria-label="Mein Konto öffnen"
+            title="Mein Konto"
+            onClick={() => setMobileOpen(false)}
+          >
+            {session?.user?.image ? (
+              <img src={session.user.image} alt="" width={36} height={36} />
+            ) : (
+              <UserRound size={24} />
+            )}
+            <span>
+              <b data-no-translate>{session?.user?.name || "Mein Konto"}</b>
+              <small>{role}</small>
+            </span>
+          </Link>
           <Link href="/dashboard">
             <LayoutDashboard size={15} />
             Mein Dashboard
@@ -379,8 +534,35 @@ export function AdminNavigation({
           <div className="dashboard-mobile-language">
             <LanguageSwitcher />
           </div>
-          <div className="cloudtix-admin-nav-theme">
-            <ThemeToggle embedded />
+          <div className="ct-sidebar-tools">
+            <ThemeToggle embedded compact />
+            <button
+              type="button"
+              data-cloudy-nav-expand
+              className="ct-sidebar-collapse"
+              aria-label={
+                collapsed ? "Sidebar ausklappen" : "Sidebar einklappen"
+              }
+              aria-expanded={!collapsed}
+              title={collapsed ? "Sidebar ausklappen" : "Sidebar einklappen"}
+              onClick={() => {
+                const value = !collapsed;
+                setCollapseRecord({ key: collapseKey, value });
+                if (
+                  !document.body.hasAttribute("data-cloudy-guiding") &&
+                  collapseKey
+                )
+                  try {
+                    localStorage.setItem(collapseKey, String(value));
+                  } catch {}
+              }}
+            >
+              {collapsed ? (
+                <ChevronRight size={18} />
+              ) : (
+                <ChevronLeft size={18} />
+              )}
+            </button>
           </div>
         </div>
       </aside>

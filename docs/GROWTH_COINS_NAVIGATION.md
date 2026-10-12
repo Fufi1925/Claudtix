@@ -387,3 +387,54 @@ dunkle Basis. Die Anpassung ist auf das Adminpanel begrenzt.
 
 Produktionsbuild einschließlich Typprüfung und statische CSS-Durchsicht
 durchgeführt. Keine Browser-, Funktions- oder Live-Tests ausgeführt.
+
+## Große Tabtitel und neue Dashboard-Seitenleisten
+
+Die Seitenüberschriften orientieren sich an der neuen Vorlage mit dem großen
+Titel `Deine Server`: linksbündig, fett und mit engerem Zeilenabstand.
+Auf PC-Breiten wachsen die Haupttitel responsiv bis 88px; auf Handys verwenden
+sie 36–48px und umbrechen lange Namen. Dies gilt für die persönlichen Seiten,
+Servermodule und oberen Admin-Tabtitel. Untertitel verwenden 16px beziehungsweise
+14px auf Handys. Abschnittstitel sind 22px, kleinere Überschriften 17px;
+Hinweistexte und Feldbeschriftungen erhalten passende kleinere Abstufungen.
+Fehlerhinweise behalten eine kompaktere Überschrift.
+
+Die beiden linken Navigationen wurden neu gegliedert. Schnellzugriffe stehen
+oben, danach folgen Favoriten und bis zu drei zuletzt geöffnete Bereiche.
+Weitere Bereiche stehen unter einklappbaren Gruppen; die Gruppe des aktiven
+Bereichs öffnet sich automatisch. Im Adminbereich bestehen die Schnellzugriffe
+aus Übersicht, Servern, Dashboard-Nutzern und Coins, soweit die vorhandenen
+Berechtigungen diese Tabs erlauben. Alle vorhandenen Ziele bleiben über die
+Gruppen beziehungsweise Suche erreichbar. Der Admin-Footer bietet einen
+direkten Zugang zu `Mein Konto` mit dem vorhandenen Discord-Profilbild.
+
+Ein normaler Klick öffnet jetzt auch im Server-Dashboard sofort den Bereich.
+Die alte Wartezeit für Doppel-/Dreifachklicks entfällt. Favoriten werden mit
+einem separaten Pin-Knopf gesetzt oder gelöst; Alt+P bleibt an Menüeinträgen
+verfügbar. Bestehende Favoriten verwenden dieselben kontobezogenen Schlüssel.
+Zuletzt geöffnete Ziele und die eingeklappte Sidebar werden lokal im Browser
+nach Discord-ID gespeichert. Server-Favoriten und zuletzt verwendete
+Servermodule werden auf die verfügbaren Ziele des aktuellen Serverkontexts
+aufgelöst; im Adminbereich werden nur berechtigte Tabs angezeigt. Aktuelle,
+angepinnte oder bereits im Schnellzugriff stehende Ziele werden nicht noch
+einmal unter `Zuletzt geöffnet` angeboten.
+
+Die Suche erfasst auch Gruppennamen und untergeordnete Serverbereiche.
+Auf PC kann `/` die Suche fokussieren und die Sidebar dafür ausklappen;
+in Eingabefeldern und Dialogen bleibt diese Taste unberührt. Enter öffnet
+das erste angezeigte Ergebnis. Ohne Treffer erscheint ein Leerzustand.
+
+Beide Sidebars sind auf PC 296px breit und lassen sich auf eine 88px breite
+Symbolleiste einklappen. Beschriftete Menüzeilen, klare Symbole, der aktive
+Randstreifen und die getrennten Pin-Knöpfe machen die Ziele erkennbar.
+Mobil bleibt die Navigation ein begrenzter Drawer mit 44px-Pin-Tippflächen,
+16px-Suchschrift, Escape zum Schließen und bestehender Fokusbegrenzung.
+Die bisherigen Cloudy-Markierungen, Statusanzeigen und Profilziele werden
+weiterverwendet. Schwarze Flächen und der gepunktete Hintergrund bleiben die
+Basis; im Adminbereich gelten die gespeicherten Akzentfarben.
+
+Produktionsbuild einschließlich Typprüfung und statische Durchsicht der
+Routen, Berechtigungsfilter, CSS-Regeln und lokalen Speicherschlüssel
+durchgeführt. Keine Browser-, Funktions- oder Live-Tests ausgeführt. Der Build
+meldet weiterhin Hinweise zur vorhandenen Verwendung von img-Elementen,
+einschließlich der Avataranzeige, sowie Hook-Hinweise anderer Komponenten.

@@ -1,6 +1,12 @@
 {
  "commits": [
   {
+   "commit": "97219665b564b3f66a57cacf37fb264901d2cb86",
+   "at": "1791816811",
+   "subject": "Bläuliche Adminflächen durch dunkles Schwarz ersetzen und weiße Hintergrundpunkte setzen",
+   "body": "Die zuvor bläulichen Navy- und Schieferflächen des Adminpanels verwenden den dunklen rechten Ton aus der Bildvorlage: #0D0E0E. Die Änderung umfasst Übersichtskarten, Seitenleiste, Kennzahlbadges, Hauptbereiche und ausgelagerte Auswahlmenüs. Die gemeinsame Flächenvariable heißt jetzt admin-palette-panel, damit sie die aktuelle schwarze Gestaltung korrekt beschreibt. Rahmen und zusätzliche Hoverflächen werden aus neutralem Hellgrau abgeleitet. Die Diagrammpalette für die weiße Kontoeinstellung, Gitternetzlinien und Tooltiprahmen verwenden neutrale Graustufen statt der bisherigen Blautöne.\n\nDer Hintergrund des Adminpanels und seiner Inhaltsfläche ist reines Schwarz #000000. Die weißen Punkte erhalten 16 Prozent Deckkraft und das bestehende Raster von 28px. Die Deckkraft macht die Punkte sichtbar, während Texte und Karten im Vordergrund stehen. Die Änderung gilt auf allen bestehenden Bildschirmgrößen. Die Kontowahl zwischen Weiß und Orange bleibt verwendbar; die erzwungenen PC-Hover-Effekte arbeiten mit der dunklen Basis. Layouts, Funktionen und API-Daten werden weiterverwendet.\n\nDurchgeführte Prüfungen: Next.js-Produktionsbuild einschließlich Typprüfung erfolgreich; git diff --check ohne Fehler. CSS-Variablen, Hintergrundregeln und verbliebene Referenzen auf die alten Blauwerte statisch durchgesehen. Keine Browser-, Funktions- oder Live-Tests durchgeführt, keine Tests hinzugefügt oder ausgeführt. Die visuelle Wirkung wurde nicht im Browser bestätigt. Bestehende Build-Warnungen anderer Komponenten bleiben bestehen.\n\nDokumentation ergänzt. Vor dem Commit python tools/freeze_history.py ausgeführt: 742 archivierte Einträge. Sämtliche 741 bisherigen Einträge samt vollständigen Texten unverändert erhalten. Dieser Bericht wird wie vorgesehen beim Docker-Build beziehungsweise Bot-Start ergänzt."
+  },
+  {
    "commit": "dbca895335ffebe5a52ebc4bca8c045ba0820480",
    "at": "1791816169",
    "subject": "Adminpanel mit der fünfteiligen Navy-Grau-Testpalette gestalten",
