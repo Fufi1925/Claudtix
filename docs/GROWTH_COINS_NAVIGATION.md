@@ -513,3 +513,18 @@ Dies ist eine CSS-Anpassung. CSS mit Prettier erfolgreich geparst und auf
 Formatierung geprüft; statische Durchsicht der Maße und responsiven Regeln
 sowie git diff --check durchgeführt. Kein neuer Produktionsbuild und keine
 Browser-, Funktions- oder Live-Tests ausgeführt.
+
+## Sidebar nochmals verkleinert
+
+Die Seitenleisten sind auf PC nun 260px breit. Die Gruppenschalter unter
+`Alle Bereiche` verwenden 30px statt 38px Mindesthöhe, mit 14px-Symbolen und
+weniger Abstand zwischen den Gruppen. Menüzeilen verwenden 34px statt 40px
+Mindesthöhe, 12px Schrift und 16px-Symbole. Pin-Knöpfe, Suche, Kopfbereich und
+Admin-Schnellzugriffe sind ebenfalls kleiner. Auf schmalen Bildschirmen sind
+Menüzeilen, Gruppenschalter, Suche und Pin-Knöpfe mindestens 40px hoch;
+Handy-Suchfelder verwenden weiterhin 16px Schrift. Der Abstand des Inhalts
+folgt der neuen Sidebar-Breite; die eingeklappte Leiste bleibt 88px breit.
+
+CSS mit Prettier erfolgreich geparst und formatiert; statische Durchsicht der
+CSS-Regeln und git diff --check durchgeführt. Kein neuer Produktionsbuild
+und keine Browser-, Funktions- oder Live-Tests ausgeführt.

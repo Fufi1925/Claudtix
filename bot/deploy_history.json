@@ -1,6 +1,12 @@
 {
  "commits": [
   {
+   "commit": "7e4fe31c23d2ef77fc8a9d11ed7d46926955c4c7",
+   "at": "1791825530",
+   "subject": "Dashboard-Seitenleisten etwas kleiner und kompakter gestalten",
+   "body": "Die Sidebar aus der Bildvorlage ist nun kompakter. Die persönlichen und\nAdmin-Seitenleisten verwenden auf PC 276px statt 296px Breite; der Abstand\ndes Hauptinhalts wird passend mitgezogen. Menüzeilen werden von mindestens\n48px auf 40px reduziert, die Menüschrift von 14px auf 13px. Zeilenabstände,\nAbschnittsabstände, Gruppen, Kopfbereich, Footer und Admin-Schnellzugriffe\nwerden ebenfalls etwas kleiner. Mehr Einträge passen in dieselbe Höhe.\n\nDas Suchfeld ist am PC mindestens 40px statt 48px hoch. Der innere\nEingaberahmen, Hintergrund und zusätzliche Mindesthöhe werden gezielt\nzurückgesetzt, damit nur ein einheitliches Suchfeld sichtbar ist.\nPin-Knöpfe und Tastaturhinweis sind am PC kleiner.\n\nAuf schmalen Bildschirmen bleiben Menüzeilen, Pin-Knöpfe, Suchfelder und\nGruppenschalter mindestens 44px hoch. Handy-Suchfelder behalten 16px Schrift.\nDie eingeklappte Symbolleiste bleibt 88px breit. Navigation, Suche,\nFavoriten und persönliche Farben verwenden die vorhandenen Funktionen.\nDie Anpassung betrifft die Seitenleiste, nicht die Seitenüberschriften.\n\nDokumentation in docs/GROWTH_COINS_NAVIGATION.md ergänzt. Vor dem Commit\npython tools/freeze_history.py ausgeführt; bestehende Tester-Historie und\nvollständige Beschreibungstexte erhalten. Der aktuelle Commit wird wie\nbisher beim Docker-Build beziehungsweise Bot-Start ergänzt.\n\nDurchgeführt: CSS mit Prettier erfolgreich geparst und auf Formatierung\ngeprüft, statische Durchsicht der Maße, Inhaltsabstände und responsiven\nRegeln sowie git diff --check. Kein neuer Produktionsbuild und keine\nBrowser-, Funktions- oder Live-Tests ausgeführt. Nur CSS und Dokumentation\ngeändert; keine Anwendungslogik oder Berechtigungen angepasst."
+  },
+  {
    "commit": "39cc9956096cfe2d50d9c374aafaf912b1c01119",
    "at": "1791824124",
    "subject": "Admin-Serverübersicht als klare Liste mit Filter-Popup und verlinkten Detailseiten neu gestalten",
