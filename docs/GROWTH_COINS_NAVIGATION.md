@@ -496,3 +496,20 @@ Routen, API-Felder, Berechtigungen, Dialoge und responsiven CSS-Regeln
 durchgeführt. Keine Browser-, Funktions- oder Live-Tests ausgeführt; keine
 echten Einladungen, Rollenänderungen oder Serveraustritte ausgelöst. Der Build
 meldet weiterhin Hinweise zur img-Verwendung und zu Hooks anderer Komponenten.
+
+## Sidebar etwas kompakter
+
+Die persönlichen und Admin-Seitenleisten verwenden auf PC nun 276px statt
+296px Breite; der Abstand des Inhalts wird entsprechend mitgezogen. Menüzeilen
+sind mindestens 40px statt 48px hoch, mit 13px statt 14px Schrift und engeren
+Abständen zwischen Einträgen und Abschnitten. Suche, Kopfbereich, Gruppen,
+Pin-Knöpfe, Admin-Schnellzugriffe und Footer sind ebenfalls etwas kompakter.
+Die Suche zeigt ein einziges Feld ohne zusätzlichen inneren Hintergrund oder
+Rahmen. Auf schmalen Bildschirmen bleiben Menüzeilen, Pin-Knöpfe, Suche und
+Gruppen mindestens 44px hoch; Handy-Suchfelder verwenden weiterhin 16px-Schrift.
+Die eingeklappte Symbolleiste bleibt 88px breit.
+
+Dies ist eine CSS-Anpassung. CSS mit Prettier erfolgreich geparst und auf
+Formatierung geprüft; statische Durchsicht der Maße und responsiven Regeln
+sowie git diff --check durchgeführt. Kein neuer Produktionsbuild und keine
+Browser-, Funktions- oder Live-Tests ausgeführt.
