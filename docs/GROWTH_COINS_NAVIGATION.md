@@ -174,3 +174,25 @@ und vom Nutzer ausgewählte Discord-/Nachrichtenfarben behalten ihre Bedeutung.
 Die Änderungen betreffen Stylewerte, keine Coin-Buchungen oder API-Funktionen.
 Produktionsbuild und statische Durchsicht wurden durchgeführt; für diese
 Stilanpassung wurden keine neuen Browser- oder Funktionstests ausgeführt.
+
+## Coins über das Adminpanel vergeben
+
+Unter **Adminpanel → Premium & Produkte → Coins vergeben** beziehungsweise
+`/dashboard/admin#coins` können konfigurierte Bot-Owner einen Discord-Nutzer
+über seine ID auswählen und 1 bis 1.000.000 Login-Coins gutschreiben. Ein Grund
+ist verpflichtend. Der Bot überprüft die Discord-ID, erstellt nötigenfalls
+die Wallet und bestätigt Namen, Betrag und neues Guthaben. Die Gutschrift
+erscheint im normalen Coin-Verlauf. Tagesbonus, Login-Serie und die Wertung
+der verdienten Login-Coins bleiben unverändert. Der Shop verlangt weiterhin
+zwei tatsächlich gesammelte Tage.
+
+BFF und Bot prüfen den Aussteller unabhängig; Origin-Prüfung und Anfragelimit
+bleiben aktiv. Eine stabile Anfrage-ID verhindert doppeltes Buchen nach
+unklarer Zustellung. Grund, Zielkonto, Betrag und Aussteller liegen atomar mit
+Saldo und Coin-Transaktion in `coin_admin_grants` der vorhandenen Premium-DB.
+Die Tabelle ist vom Server-Konfigurationstransfer ausgeschlossen und im
+Datenschutz-Auszug sowie der vorgesehenen Löschung berücksichtigt.
+
+Produktionsbuild, Python-3.11-Syntaxprüfung und statische Prüfung der Zugriffe
+und Transaktionsgrenzen durchgeführt. Keine Tests oder realen Gutschriften
+ausgeführt. Website und Bot benötigen beide diesen aktualisierten Stand.

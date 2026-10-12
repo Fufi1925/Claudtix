@@ -37,6 +37,10 @@ def database():
           guild_id TEXT NOT NULL, expires_at INTEGER NOT NULL,
           PRIMARY KEY(user_id,request_id));
         CREATE INDEX IF NOT EXISTS coin_history ON coin_transactions(user_id,created_at);
+        CREATE TABLE IF NOT EXISTS coin_admin_grants (
+          actor_id TEXT NOT NULL, request_id TEXT NOT NULL, user_id TEXT NOT NULL,
+          amount INTEGER NOT NULL, reason TEXT NOT NULL, created_at INTEGER NOT NULL,
+          PRIMARY KEY(actor_id,request_id));
         """)
         yield db
     finally:
@@ -91,6 +95,32 @@ def set_public(user_id, public, username, avatar):
         db.execute("UPDATE coin_wallets SET public=? WHERE user_id=?", (int(public), str(user_id)))
         db.commit()
         return snapshot(db, user_id, int(time.time()))
+
+def grant(actor_id, user_id, amount, reason, request_id, username, avatar):
+    """Credit a wallet and keep a durable, idempotent record of the issuer."""
+    reason = reason.strip()
+    if type(amount) is not int or not 1 <= amount <= 1_000_000 or not 1 <= len(reason) <= 300:
+        raise ValueError("Gib 1 bis 1.000.000 Coins und einen Grund an.")
+    now = int(time.time())
+    with database() as db:
+        db.execute("BEGIN IMMEDIATE")
+        previous = db.execute("SELECT * FROM coin_admin_grants WHERE actor_id=? AND request_id=?", (str(actor_id), str(request_id))).fetchone()
+        if previous:
+            if previous["user_id"] != str(user_id) or previous["amount"] != amount or previous["reason"] != reason:
+                raise ValueError("Diese Anfrage gehört zu einer anderen Gutschrift.")
+            return {"user_id": str(user_id), "username": username, "amount": amount,
+                    "balance": snapshot(db, user_id, now)["balance"], "replayed": True}
+        ensure_wallet(db, user_id, username, avatar)
+        balance = db.execute("SELECT balance FROM coin_wallets WHERE user_id=?", (str(user_id),)).fetchone()[0]
+        if balance + amount > 9_000_000_000_000:
+            raise ValueError("Das maximale Guthaben würde überschritten.")
+        db.execute("UPDATE coin_wallets SET balance=balance+? WHERE user_id=?", (amount, str(user_id)))
+        db.execute("INSERT INTO coin_transactions(user_id,kind,amount,label,created_at,source_key) VALUES(?,'admin_grant',?,?,?,?)",
+                   (str(user_id), amount, f"Admin-Gutschrift: {reason}", now, f"{actor_id}:{request_id}"))
+        db.execute("INSERT INTO coin_admin_grants VALUES(?,?,?,?,?,?)", (str(actor_id), str(request_id), str(user_id), amount, reason, now))
+        db.commit()
+        return {"user_id": str(user_id), "username": username, "amount": amount,
+                "balance": snapshot(db, user_id, now)["balance"], "replayed": False}
 
 def leaderboard(user_id, metric):
     today = day(time.time())

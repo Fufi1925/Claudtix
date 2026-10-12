@@ -210,6 +210,7 @@ def subject_export(user_id: str) -> dict[str, Any]:
         ),
         "coin_wallet": _export_rows("db/premium_membership.db", "coin_wallets", "user_id=?", (uid,)),
         "coin_transactions": _export_rows("db/premium_membership.db", "coin_transactions", "user_id=?", (uid,)),
+        "coin_admin_grants": _export_rows("db/premium_membership.db", "coin_admin_grants", "user_id=? OR actor_id=?", (uid, uid)),
         "coin_redemptions": _export_rows("db/premium_membership.db", "coin_redemptions", "user_id=?", (uid,)),
         "premium_account": _export_rows("db/premium_membership.db", "premium_accounts", "user_id=?", (uid,)),
         "premium_slots": _export_rows("db/premium_membership.db", "premium_slots", "user_id=?", (uid,)),
@@ -424,7 +425,8 @@ def erase_subject(user_id: str, username: str = "") -> dict[str, int]:
         (anon, uid),
     )
     result["premium_notice"] = _delete("db/premium_notice.db", "premium_notice", "user_id = ?", (uid,))
-    for table in ("coin_wallets", "coin_transactions", "coin_redemptions", "premium_accounts", "premium_slots", "premium_slot_cooldowns", "premium_purchase_requests", "premium_server_notices"):
+    _delete("db/premium_membership.db", "coin_admin_grants", "actor_id=?", (uid,))
+    for table in ("coin_wallets", "coin_transactions", "coin_redemptions", "coin_admin_grants", "premium_accounts", "premium_slots", "premium_slot_cooldowns", "premium_purchase_requests", "premium_server_notices"):
         result[table] = _delete("db/premium_membership.db", table, "user_id=?", (uid,))
     try:
         from utils import account_security

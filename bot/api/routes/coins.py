@@ -5,7 +5,7 @@ from typing import Literal
 from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, Field
-from api.dependencies import get_bot, limiter
+from api.dependencies import get_bot, limiter, run_on_bot_loop
 from utils import login_coins
 
 router = APIRouter()
@@ -19,7 +19,7 @@ def actor(request):
 async def profile(bot, user_id):
     user = bot.get_user(int(user_id))
     if user is None:
-        try: user = await bot.fetch_user(int(user_id))
+        try: user = await run_on_bot_loop(bot.fetch_user(int(user_id)))
         except Exception: raise HTTPException(503, "Dein Discord-Profil konnte gerade nicht geladen werden.")
     return user.display_name, str(user.display_avatar.url)
 
@@ -30,6 +30,37 @@ class Redemption(BaseModel):
     guild_id: str = Field(pattern=r"^\d{15,22}$")
     offer_key: Literal["12h", "1d", "3d", "7d"]
     request_id: UUID
+
+class AdminGrant(BaseModel):
+    user_id: str = Field(pattern=r"^\d{15,22}$")
+    amount: int = Field(strict=True, ge=1, le=1_000_000)
+    reason: str = Field(min_length=1, max_length=300)
+    request_id: UUID
+
+@router.post("/grant")
+@limiter.limit("6/minute", key_func=lambda request: request.headers.get("X-Firewall-Actor") or "unknown")
+async def grant_coins(data: AdminGrant, request: Request, bot=Depends(get_bot)):
+    from utils import dashboard_roles, feature_audit
+    import discord
+    issuer = actor(request)
+    if not dashboard_roles.is_owner(issuer):
+        raise HTTPException(403, "Nur Bot-Owner dürfen Coins gutschreiben.")
+    if not data.reason.strip():
+        raise HTTPException(400, "Gib einen Grund für die Gutschrift an.")
+    try:
+        user = bot.get_user(int(data.user_id)) or await run_on_bot_loop(bot.fetch_user(int(data.user_id)))
+    except discord.NotFound:
+        raise HTTPException(400, "Unter dieser Discord-ID wurde kein Nutzer gefunden.")
+    except discord.HTTPException:
+        raise HTTPException(503, "Discord konnte das Profil gerade nicht laden.")
+    try:
+        result = await asyncio.to_thread(login_coins.grant, issuer, data.user_id, data.amount,
+                                        data.reason, data.request_id, user.display_name, str(user.display_avatar.url))
+    except ValueError as exc:
+        raise HTTPException(400, str(exc))
+    if not result["replayed"]:
+        await feature_audit.log_action("coin_admin_grant", actor=issuer, detail=f"user={data.user_id}; coins={data.amount}; reason={data.reason.strip()}")
+    return result
 
 @router.get("/me")
 async def get_wallet(request: Request):

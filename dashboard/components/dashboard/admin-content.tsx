@@ -18,6 +18,7 @@ import { Select } from "@/components/ui/select";
 import { FeatureFlagsPanel } from "@/components/dashboard/feature-flags-panel";
 import { SystemHealthPanel } from "@/components/dashboard/system-health-panel";
 import { TeamPanel } from "@/components/dashboard/team-panel";
+import { CoinsAdmin } from "@/components/dashboard/coins-admin";
 import { PremiumAdmin } from "@/components/dashboard/premium-admin";
 import { SpeedrunAdmin } from "@/components/dashboard/speedrun-admin";
 import { TesterPanel } from "@/components/dashboard/tester-panel";
@@ -59,7 +60,7 @@ import { ADMIN_TAB_DETAILS } from "./admin-tab-details";
 import { AdminOverview, type AdminOverviewData } from "@/components/dashboard/admin-overview";
 
 
-type TabId = "overview" | "members" | "channels" | "server" | "scans" | "broadcast" | "system" | "features" | "health" | "team" | "access" | "owner" | "reports" | "audit" | "approvals" | "botsettings" | "backups" | "warnings" | "usage" | "dashusers" | "servers" | "premium" | "speedrun" | "tester" | "pingreactions" | "templates" | "userlookup" | "louckup" | "webapply" | "cookies" | "privacy" | "trustedbots" | "designunlock" | "beta" | "ideas" | "ticketai" | "firewall" | "support" | "support-rankings" | "homepage-servers" | "dashboard-settings";
+type TabId = "coins" | "overview" | "members" | "channels" | "server" | "scans" | "broadcast" | "system" | "features" | "health" | "team" | "access" | "owner" | "reports" | "audit" | "approvals" | "botsettings" | "backups" | "warnings" | "usage" | "dashusers" | "servers" | "premium" | "speedrun" | "tester" | "pingreactions" | "templates" | "userlookup" | "louckup" | "webapply" | "cookies" | "privacy" | "trustedbots" | "designunlock" | "beta" | "ideas" | "ticketai" | "firewall" | "support" | "support-rankings" | "homepage-servers" | "dashboard-settings";
 type MemberAction = "ban" | "kick" | "mute" | "unmute";
 
 type QuickAction = {
@@ -104,6 +105,7 @@ const tabs: Array<{ id: TabId; label: string; icon: any }> = [
   { id: "botsettings", label: "Bot-Einstellungen", icon: Wrench },
   { id: "access", label: "Zugriff", icon: Lock },
   { id: "premium", label: "Premium", icon: Gem },
+  { id: "coins", label: "Coins vergeben", icon: Gem },
   { id: "ticketai", label: "Ticket-KI", icon: BrainCircuit },
   { id: "speedrun", label: "Speedrun", icon: Gauge },
   { id: "tester", label: "Tester", icon: Bug },
@@ -198,7 +200,7 @@ const TAB_GROUPS: TabGroup[] = [
   // Datenschutz, Wiederherstellung und geschützte Freigaben.
   { name: "Daten & Sicherheit", shortName: "Sicherheit", icon: Lock, ids: ["firewall", "backups", "privacy", "cookies", "designunlock"], color: "text-emerald-400", iconBg: "bg-emerald-500/10", active: "border-emerald-500/25 bg-emerald-500/10" },
   // Produkte und Leistungen, die direkt für Nutzer oder Server angeboten werden.
-  { name: "Premium & Produkte", shortName: "Produkte", icon: Gem, ids: ["premium", "ticketai", "templates", "speedrun"], color: "text-fuchsia-400", iconBg: "bg-fuchsia-500/10", active: "border-fuchsia-500/25 bg-fuchsia-500/10" },
+  { name: "Premium & Produkte", shortName: "Produkte", icon: Gem, ids: ["premium", "coins", "ticketai", "templates", "speedrun"], color: "text-fuchsia-400", iconBg: "bg-fuchsia-500/10", active: "border-fuchsia-500/25 bg-fuchsia-500/10" },
 ];
 
 /**
@@ -303,7 +305,7 @@ const quickActions: QuickAction[] = [
 const FULL_WIDTH_TABS = new Set<TabId>([
   "overview", "features", "health", "firewall", "team", "access", "owner", "support", "support-rankings",
   "reports", "audit", "approvals", "botsettings", "backups", "warnings", "usage",
-  "dashusers", "dashboard-settings", "userlookup", "louckup", "servers", "homepage-servers", "premium", "ticketai", "speedrun", "tester", "templates",
+  "dashusers", "dashboard-settings", "userlookup", "louckup", "servers", "homepage-servers", "premium", "coins", "ticketai", "speedrun", "tester", "templates",
   "webapply", "ideas", "cookies", "privacy", "trustedbots", "beta", "designunlock", "pingreactions",
 ]);
 
@@ -550,7 +552,7 @@ export function AdminContent({
     if (access.is_owner) {
       return tabs.filter((tab) => {
         if (["owner", "louckup", "dashboard-settings"].includes(tab.id)) return ownerId;
-        if (["servers", "homepage-servers"].includes(tab.id)) return configuredOwner;
+        if (["servers", "homepage-servers", "coins"].includes(tab.id)) return configuredOwner;
         return true;
       });
     }
@@ -568,7 +570,7 @@ export function AdminContent({
 
     return tabs.filter((tab) => {
       // The fleet view is reserved for IDs fixed in the deployment environment.
-      if (tab.id === "servers" || tab.id === "homepage-servers") return configuredOwner;
+      if (tab.id === "servers" || tab.id === "homepage-servers" || tab.id === "coins") return configuredOwner;
       // Support requests are intentionally stricter than Administrator:
       // only Co-Owner (rank 95) and configured owners may invite access.
       if (tab.id === "support" || tab.id === "support-rankings") return (access.highest_rank ?? 0) > 90;
@@ -806,6 +808,7 @@ export function AdminContent({
         <TeamPanel canAssign={Boolean(access?.is_owner || access?.permissions.includes("team.assign"))} />
       )}
       {activeTab === "premium" && <PremiumAdmin />}
+      {activeTab === "coins" && <CoinsAdmin />}
       {activeTab === "ticketai" && <TicketAiAdmin />}
       {activeTab === "speedrun" && <SpeedrunAdmin />}
       {activeTab === "tester" && <TesterPanel />}

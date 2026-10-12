@@ -31,6 +31,7 @@ export const ADMIN_TAB_DETAILS: Record<string, { description: string; layout: "o
   pingreactions: { description: "Lege fest, wie CloudTIX auf direkte Erwähnungen reagiert.", layout: "settings" },
   botsettings: { description: "Verwalte Zähler, Protokolle, Premium-Rolle, öffentliche Links und Bot-Verhalten. Suche Einstellungen und speichere deine Änderungen gemeinsam.", layout: "settings" },
   access: { description: "Verwalte, wer auf CloudTIX zugreifen darf und welche Einschränkungen gelten.", layout: "settings" },
+  coins: { description: "Schreibe Nutzern über ihre Discord-ID Coins gut und dokumentiere den Grund.", layout: "settings" },
   premium: { description: "Verwalte Kaufanfragen, Premium-Konten, Serverplätze und Zugangscodes.", layout: "review" },
   ticketai: { description: "Steuere die Ticket-KI und ihre Verfügbarkeit auf Premium-Servern.", layout: "settings" },
   speedrun: { description: "Verwalte die Schnell-Einrichtung und ihre verfügbaren Server-Vorlagen.", layout: "operations" },
