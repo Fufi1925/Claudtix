@@ -42,6 +42,7 @@ import { guildModuleFromHref } from "@/lib/guild-modules";
 import "@/components/dashboard/admin-workspace.css";
 import "@/components/dashboard/workspace.css";
 import "@/components/dashboard/mobile-workspace.css";
+import "@/components/dashboard/admin-accent.css";
 import { WorkspaceNavigation } from "@/components/dashboard/workspace-navigation";
 import { WorkspaceDotField } from "@/components/dashboard/workspace-dot-field";
 import { ThemeToggle } from "@/components/theme-toggle";

@@ -1,0 +1,121 @@
+/* Black administration surfaces with the shared orange accent. */
+.cloudtix-admin-shell.cloudtix-admin-shell {
+  --admin-accent: #FF9F43;
+  --admin-accent-hover: #ffb568;
+  --primary: var(--admin-accent);
+  --primary-glow: rgb(255 159 67 / .2);
+}
+
+.cloudtix-admin-shell.cloudtix-admin-shell :is(.cloudtix-admin-card, .glass, .admin-glass),
+.cloudtix-admin-shell :is(.cloudtix-admin-inbox, .cloudtix-admin-system-strip) {
+  border-color: rgb(255 159 67 / .25);
+}
+.cloudtix-admin-shell :is(.cloudtix-admin-total, .cloudtix-admin-activity-card) {
+  border-color: rgb(255 159 67 / .45);
+  background: linear-gradient(135deg, rgb(255 159 67 / .07), #101010 70%);
+}
+.cloudtix-admin-shell :is(.cloudtix-admin-total > strong, .cloudtix-admin-total > svg,
+  .cloudtix-admin-activity-card > svg, .cloudtix-admin-activity-card strong,
+  .cloudtix-admin-eyebrow, .cloudtix-admin-nav-group-title > svg:first-child) {
+  color: var(--admin-accent);
+}
+.cloudtix-admin-shell .cloudtix-admin-tab-title > span {
+  border-color: rgb(255 159 67 / .5);
+  background: rgb(255 159 67 / .09);
+  color: var(--admin-accent);
+}
+.cloudtix-admin-shell .cloudtix-admin-inbox-items button strong {
+  border-color: rgb(255 159 67 / .5);
+  background: rgb(255 159 67 / .1);
+  color: var(--admin-accent);
+}
+.cloudtix-admin-shell .cloudtix-admin-nav-item[aria-current="page"] {
+  border-color: var(--admin-accent);
+  background: var(--admin-accent);
+  color: #111;
+}
+.cloudtix-admin-shell.cloudtix-admin-shell :is(button[type="submit"], [class~="bg-primary"],
+  [class~="bg-indigo-600"], [class~="bg-blue-600"]):not([class*="-red-"]):not([class*="-rose-"]) {
+  border-color: var(--admin-accent);
+  background-color: var(--admin-accent);
+  color: #111;
+}
+.cloudtix-admin-shell.cloudtix-admin-shell :is(button[type="submit"], [class~="bg-primary"],
+  [class~="bg-indigo-600"], [class~="bg-blue-600"]):not([class*="-red-"]):not([class*="-rose-"]):hover {
+  background-color: var(--admin-accent-hover);
+  color: #111;
+}
+.cloudtix-admin-shell.cloudtix-admin-shell :is([class~="text-primary"], [class~="text-indigo-400"],
+  [class~="text-blue-400"], [class~="text-cyan-400"], [class~="text-fuchsia-400"]) {
+  color: var(--admin-accent);
+}
+.cloudtix-admin-shell.cloudtix-admin-shell :is([class~="bg-primary/10"],
+  [class~="bg-indigo-500/10"], [class~="bg-cyan-500/10"], [class~="bg-fuchsia-500/10"]) {
+  background-color: rgb(255 159 67 / .1);
+}
+.cloudtix-admin-shell :is(input[type="checkbox"], input[type="radio"], input[type="range"]) {
+  accent-color: var(--admin-accent);
+}
+.cloudtix-admin-shell [role="switch"][aria-checked="true"] {
+  background-color: var(--admin-accent);
+  color: #111;
+}
+.cloudtix-admin-shell [role="switch"][aria-checked="true"] > span {
+  background-color: #111;
+}
+.cloudtix-admin-shell.cloudtix-admin-shell button[aria-pressed="true"] {
+  border-color: var(--admin-accent);
+  background-color: var(--admin-accent);
+  color: #111;
+}
+.cloudtix-admin-shell.cloudtix-admin-shell :is(input, textarea, select):focus,
+.cloudtix-admin-shell .cloudtix-admin-nav-search:focus-within {
+  border-color: var(--admin-accent);
+}
+.cloudtix-admin-shell.cloudtix-admin-shell :is(button, a, input, textarea, select):focus-visible {
+  outline: 2px solid var(--admin-accent);
+  outline-offset: 3px;
+}
+.cloudtix-admin-shell ::selection { background: var(--admin-accent); color: #111; }
+
+/* Portalled selectors still belong to the active admin route. */
+body:has(.cloudtix-admin-shell) [data-dashboard-surface="true"] {
+  --admin-accent: #FF9F43;
+  border-color: rgb(255 159 67 / .45);
+}
+body:has(.cloudtix-admin-shell) [data-dashboard-surface="true"] :is(button, a):focus-visible {
+  outline: 2px solid #FF9F43;
+  outline-offset: -3px;
+}
+
+/* Desktop effects apply regardless of hover/pointer capability detection.
+   Independent scale keeps existing transforms and proximity movement intact. */
+@media (min-width: 1024px), (hover: hover) and (pointer: fine) {
+  .cloudtix-admin-shell :is(button, a[href], [role="button"]),
+  body:has(.cloudtix-admin-shell) [data-dashboard-surface="true"] :is(button, a[href], [role="button"]) {
+    transform-origin: center;
+    transition: scale 150ms ease, border-color 150ms ease, background-color 150ms ease,
+      color 150ms ease, box-shadow 150ms ease !important;
+  }
+  .cloudtix-admin-shell :is(button, a[href], [role="button"]):not(:disabled):not([aria-disabled="true"]):hover,
+  body:has(.cloudtix-admin-shell) [data-dashboard-surface="true"] :is(button, a[href], [role="button"]):not(:disabled):not([aria-disabled="true"]):hover {
+    scale: 1.04 !important;
+    border-color: #FF9F43 !important;
+    box-shadow: 0 0 0 1px rgb(255 159 67 / .45), 0 5px 18px rgb(255 159 67 / .12) !important;
+    z-index: 2;
+  }
+  .cloudtix-admin-shell.cloudtix-admin-shell :is(.cloudtix-admin-total, .cloudtix-admin-activity-card):not(:disabled):not([aria-disabled="true"]):hover {
+    scale: 1.02 !important;
+    background: linear-gradient(135deg, rgb(255 159 67 / .15), #151515 75%);
+  }
+  .cloudtix-admin-shell.cloudtix-admin-shell :is(button, a[href], [role="button"]):not(:disabled):not([aria-disabled="true"]):active {
+    scale: 1.01 !important;
+  }
+}
+@media (min-width: 1024px) and (prefers-reduced-motion: reduce),
+  (hover: hover) and (pointer: fine) and (prefers-reduced-motion: reduce) {
+  .cloudtix-admin-shell :is(button, a[href], [role="button"]),
+  body:has(.cloudtix-admin-shell) [data-dashboard-surface="true"] :is(button, a[href], [role="button"]) {
+    transition-duration: 0s !important;
+  }
+}

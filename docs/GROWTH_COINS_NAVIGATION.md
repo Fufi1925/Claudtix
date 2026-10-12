@@ -215,3 +215,26 @@ zeitbegrenztes direktes Premium wird verlängert.
 Produktionsbuild, Python-Syntaxprüfung und statische Prüfung durchgeführt.
 Keine Tests, echten Coin-Abzüge oder Live-Premium-Freischaltungen ausgeführt.
 Website und Bot müssen gemeinsam aktualisiert werden.
+
+## Orange Akzente und PC-Hover im Adminpanel
+
+Das Adminpanel ergänzt die schwarze Grundgestaltung um `#FF9F43`.
+Wichtige Karten und Kennzahlen, aktive Navigationspunkte, Hauptaktionen,
+ausgewählte Optionen, Checkboxen und Schalter erhalten orange Akzente.
+Orange Buttonflächen verwenden dunkle Schrift für klaren Kontrast.
+Eingabefelder und Tastaturfokus zeigen ebenfalls einen orangefarbenen Rahmen.
+Die Regeln sind auf das Adminpanel begrenzt; dessen ausgelagerte Auswahlmenüs
+werden über die aktive Adminroute einbezogen.
+
+Auf PC-Breiten ab 1.024px werden Buttons und Links beim Überfahren um 4%,
+große Kennzahlkarten um 2% vergrößert. Eine orange Umrandung und ein dezenter
+Schatten machen das aktuelle Ziel sichtbar. Die Effekte werden auch ohne
+positive Browser-Hover-Erkennung angewendet; kleinere Mausfenster werden
+zusätzlich über einen feinen Zeiger mit Hover erfasst. Die unabhängige
+CSS-Eigenschaft `scale` erhält bestehende Transform-/Proximity-Effekte.
+Deaktivierte Aktionen wachsen nicht; bei Klick fällt die Größe leicht zurück.
+Bei reduzierter Bewegung bleibt die Hervorhebung bestehen und wechselt ohne
+animierten Übergang. Kleine reine Touchansichten erhalten keinen Hover-Zoom.
+
+Produktionsbuild und statische Durchsicht der CSS-Regeln durchgeführt.
+Keine Browser- oder Funktionstests für diese Änderung ausgeführt.
