@@ -553,3 +553,72 @@ eingeklappten Symbolleiste wird der zusätzliche Verlauf nicht angezeigt.
 Produktionsbuild einschließlich Typprüfung, Formatierung mit Prettier,
 statische Durchsicht der Navigation und CSS-Regeln sowie git diff --check
 durchgeführt. Keine Browser-, Funktions- oder Live-Tests ausgeführt.
+
+## Design-Tab: Guild-Bio, Logo-Sammlung und Schriftstil
+
+Der Design-Tab im Nutzer-Serverdashboard erhält eigene Karten für Bot-Logo,
+Bot-Banner, Logo-Sammlung, Guild-Bio und Schriftstil. Die vorhandene schwarze
+Gestaltung und die Profil-/Nachrichtenvorschau werden weiterverwendet. Die
+Anordnung wird auf schmalen Bildschirmen einspaltig; das Sammlungspopup zeigt
+auf Handys zwei Logo-Karten pro Zeile. Eingaben, Menüs und Dialoge bleiben
+innerhalb der verfügbaren Breite.
+
+Die Guild-Bio enthält bis zu 190 Zeichen, einen Zeichenzähler und einen
+eigenen Speichern-Knopf. Sie wird mit dem vorhandenen discord.py-Member-Editor
+als Bio des Bots auf diesem Server gesetzt. Die gespeicherte Bio kommt aus
+unserer Design-Datenbank; die Bibliothek bietet sie nicht als lesbaren
+Member-Cache-Wert an. Die globale Anwendungsbeschreibung bleibt unverändert.
+
+`Sammlung öffnen` zeigt die vorhandenen CloudTIX-Assets Classic, White und
+Cloud. `Ausrüsten` setzt das gewählte Bild tatsächlich als Server-Avatar und
+speichert die Auswahl. Die Bilder für Vorschau und Discord verwenden dieselben
+Dateiinhalte. Ein eigener Bild-Upload oder das Entfernen des Avatars löst die
+Sammlungsauswahl wieder. Die API akzeptiert ausschließlich bekannte Logo-IDs
+aus dem festen lokalen Katalog und keine benutzerbestimmten Dateipfade oder
+Download-URLs. Es werden keine Event-Logos, Claim-Zahlen oder Freischaltungen
+erfunden.
+
+Die Schriftwahl enthält Standard, Fett/Sans, Fett/Serif, Schreibschrift und
+Monospace. Die alternativen Schriften werden als gestaltete Unicode-Buchstaben
+und Ziffern im tatsächlichen Server-Nickname umgesetzt. Umlaute und andere
+Sonderzeichen werden unverändert übernommen. Der normale Ausgangsname bleibt
+gespeichert und wird im Editor angezeigt, solange der tatsächliche Nickname
+dem gespeicherten Stil entspricht. Ein außerhalb des Dashboards geänderter
+Nickname wird als aktueller Name übernommen. Die API begrenzt Namen auf 32
+Zeichen und validiert die verfügbaren Stilwerte.
+
+Einfarbig, Leuchten und Farbverlauf sowie die Farbwahl mit eigenem Popup,
+Palette, nativer Farbauswahl und HEX-Feld gestalten die Dashboard-Vorschau.
+Diese Werte werden pro Server gespeichert. Sie setzen keinen nativen
+Discord-Anzeigenamenstil: die vorhandene Bot-API und SDK bieten dafür keine
+bestätigte Unterstützung. Diese Grenze steht im Stilbereich und unter der
+Vorschau. Es werden keine unbestätigten Font-/Effekt-IDs an Discord geschickt.
+
+`Bio speichern` übernimmt nur die Bio. `Stil speichern` übernimmt den Stil
+und gegebenenfalls den geänderten Namen. Andere Bild- und Bioentwürfe bleiben
+erhalten. `Alles speichern` sendet die geänderten Felder; nicht bearbeitete
+Bilder werden nicht entfernt. Bilder lassen sich nun ausdrücklich entfernen
+oder als Entwurf verwerfen. Eine neue Datei desselben Namens kann erneut
+gewählt werden. Dateiart und 8-MB-Grenze werden vor dem Einlesen geprüft.
+
+Zurücksetzen entfernt Server-Nickname, Avatar, Banner und Guild-Bio bei
+Discord und löscht Logo- und Stilwahl im gespeicherten Design nach erfolgreicher
+API-Antwort. Die Freischalttabelle bleibt erhalten. Die vorhandenen Premium-,
+Inhaber-/Freischalt- und Proxy-Zugriffsprüfungen gelten auch für die neuen
+Felder. `may_edit` berücksichtigt nun zusätzlich die bereits beim Speichern
+geprüfte Inhaber-/Freischaltbedingung. Ungespeicherte Änderungen erhalten eine
+Anzeige und einen Schutz beim Neuladen oder Schließen des Browserfensters;
+dies ist kein neuer Navigationsschutz für interne Seitenwechsel.
+
+Die bestehende Datenbank `db/guild_design.db` erhält automatisch ergänzende
+Spalten für Bio, Logo-ID und Stil-JSON. Bestehende Designwerte, Freischaltungen
+und Änderungsinformationen bleiben erhalten. Nach einer Discord-Änderung
+verwendet die Antwort den vom SDK zurückgegebenen Member für die aktuellen
+Bildadressen, statt auf eine spätere Cache-Aktualisierung zu warten.
+
+Durchgeführt: Produktionsbuild mit Typprüfung, Prettier-Formatierung,
+Python-Syntaxprüfung der beiden geänderten Backenddateien, statische Durchsicht
+der SDK-Unterstützung, Zugriffsprüfungen, Logo-Dateien, API-Felder, Teilupdates
+und responsiven CSS-Regeln sowie git diff --check. Keine Browser-, Datenbank-,
+Funktions- oder Live-Tests ausgeführt. Keine echten Profiländerungen ausgelöst.
+Der Build meldet weiterhin img- und bestehende Hook-Hinweise anderer Komponenten.

@@ -3,8 +3,8 @@ Design: wie der Bot auf einem bestimmten Server aussieht.
 
 Was hier geht -- und was ausdruecklich nicht
 --------------------------------------------
-Geaendert wird nur das **Server-Profil**: Nickname, Server-Avatar und
-Server-Banner. Das gilt genau auf diesem einen Server; ueberall sonst
+Geaendert wird nur das **Server-Profil**: Nickname, Server-Avatar,
+Server-Banner und Guild-Bio. Das gilt genau auf diesem einen Server; ueberall sonst
 bleibt der Bot, wie er ist.
 
 Der globale Name bleibt bewusst aussen vor. Discord laesst nur zwei
@@ -14,9 +14,9 @@ bestimmen.
 
 Wer darf das
 ------------
-Premium haengt am Discord-Konto -- es gibt nur eins, und es gilt
-fuer beide Bots. Zusaetzlich
-muss eine von zwei Bedingungen erfuellt sein:
+Die Design-API prüft die bestehende Premium-Freigabe für den Server und
+den angemeldeten Nutzer. Zusätzlich muss eine der bestehenden
+Inhaber-/Freischaltbedingungen erfüllt sein:
 
   * die Person ist **Inhaber** des Servers, oder
   * der Server steht auf der Freischaltliste, die das Admin-Dashboard
@@ -35,7 +35,9 @@ Einstellungen und die Freischaltungen nach jedem Deploy weg.
 
 from __future__ import annotations
 
+import json
 import time
+from pathlib import Path
 
 import aiosqlite
 
@@ -44,6 +46,55 @@ DB_PATH = "db/guild_design.db"
 #: Discord-Grenzen. Ein Nickname darf 32 Zeichen haben; darueber
 #: antwortet die API mit 400, und der Fehler kaeme erst beim Speichern.
 MAX_NICK = 32
+MAX_BIO = 190
+
+# These are our shipped assets, never a URL or file path supplied by a user.
+ASSETS = Path(__file__).resolve().parent.parent / "assets"
+LOGOS = {
+    "classic": {"name": "Classic", "path": ASSETS / "cloudtix-icon.png", "url": "/design-logos/classic.png"},
+    "white": {"name": "White", "path": ASSETS / "design-logos/white.gif", "url": "/cloudtix_pf%20wei%C3%9F.gif"},
+    "cloud": {"name": "Cloud", "path": ASSETS / "emojis/cloudtix/cloud.png", "url": "/design-logos/cloud.png"},
+}
+FONTS = {"standard", "bold", "serif", "monospace", "script"}
+EFFECTS = {"solid", "glow", "gradient"}
+DEFAULT_STYLE = {"font": "standard", "effect": "solid", "color": None}
+
+
+def name_style(raw) -> dict:
+    """A strict, small style document; effect and colour are preview settings."""
+    import re
+    if not isinstance(raw, dict):
+        raise ValueError("Bitte wähle einen gültigen Schriftstil.")
+    font, effect, color = raw.get("font", "standard"), raw.get("effect", "solid"), raw.get("color")
+    if not isinstance(font, str) or not isinstance(effect, str) or font not in FONTS or effect not in EFFECTS:
+        raise ValueError("Diese Schriftart oder dieser Effekt ist nicht verfügbar.")
+    if color is not None and (not isinstance(color, str) or not re.fullmatch(r"#[0-9a-fA-F]{6}", color)):
+        raise ValueError("Bitte gib eine Farbe im Format #RRGGBB ein.")
+    return {"font": font, "effect": effect, "color": color.upper() if color else None}
+
+
+def render_name(value: str, font: str) -> str:
+    """Unicode letter styles supported by normal Discord guild nicknames."""
+    if font == "standard":
+        return value
+    starts = {
+        "bold": (0x1D5D4, 0x1D5EE, 0x1D7EC),
+        "serif": (0x1D400, 0x1D41A, 0x1D7CE),
+        "monospace": (0x1D670, 0x1D68A, 0x1D7F6),
+        "script": (0x1D4D0, 0x1D4EA, None),
+    }
+    upper, lower, digit = starts.get(font, starts["bold"])
+    result = []
+    for char in value:
+        if "A" <= char <= "Z":
+            result.append(chr(upper + ord(char) - ord("A")))
+        elif "a" <= char <= "z":
+            result.append(chr(lower + ord(char) - ord("a")))
+        elif digit is not None and "0" <= char <= "9":
+            result.append(chr(digit + ord(char) - ord("0")))
+        else:
+            result.append(char)
+    return "".join(result)
 
 #: Bilder. Discord nimmt bis 10 MB, aber alles darueber ist ohnehin
 #: unsinnig fuer ein Avatarbild -- und der Upload laeuft durch den
@@ -58,6 +109,9 @@ COLUMNS: tuple[tuple[str, str], ...] = (
     ("nickname", "TEXT"),
     ("avatar_url", "TEXT"),
     ("banner_url", "TEXT"),
+    ("bio", "TEXT"),
+    ("logo_id", "TEXT"),
+    ("display_name_style", "TEXT"),
     ("updated_at", "REAL DEFAULT 0"),
     ("updated_by", "TEXT"),
 )
@@ -110,16 +164,26 @@ async def get(db: aiosqlite.Connection, guild_id: int) -> dict:
             "nickname": None,
             "avatar_url": None,
             "banner_url": None,
+            "bio": "",
+            "logo_id": None,
+            "display_name_style": dict(DEFAULT_STYLE),
             "updated_at": 0.0,
             "updated_by": None,
         }
 
     daten = dict(zeile)
+    try:
+        style = name_style(json.loads(daten.get("display_name_style") or "{}"))
+    except (ValueError, TypeError):
+        style = dict(DEFAULT_STYLE)
     return {
         "guild_id": guild_id,
         "nickname": daten.get("nickname") or None,
         "avatar_url": daten.get("avatar_url") or None,
         "banner_url": daten.get("banner_url") or None,
+        "bio": daten.get("bio") or "",
+        "logo_id": daten.get("logo_id") if daten.get("logo_id") in LOGOS else None,
+        "display_name_style": style,
         "updated_at": float(daten.get("updated_at") or 0),
         "updated_by": daten.get("updated_by") or None,
     }
@@ -140,6 +204,13 @@ async def save(db: aiosqlite.Connection, guild_id: int, *,
         elif schluessel in ("avatar_url", "banner_url"):
             text = str(wert or "").strip()
             wert = text or None
+        elif schluessel == "bio":
+            wert = str(wert or "")[:MAX_BIO]
+        elif schluessel == "logo_id":
+            if wert is not None and (not isinstance(wert, str) or wert not in LOGOS):
+                raise ValueError("Dieses Logo ist nicht verfügbar.")
+        elif schluessel == "display_name_style":
+            wert = json.dumps(name_style(wert), ensure_ascii=False)
         zu_setzen[schluessel] = wert
 
     if not zu_setzen:
@@ -177,7 +248,8 @@ async def clear(db: aiosqlite.Connection, guild_id: int, *,
     )
     await db.execute(
         "UPDATE guild_design SET nickname = NULL, avatar_url = NULL, "
-        "banner_url = NULL, updated_at = ?, updated_by = ? WHERE guild_id = ?",
+        "banner_url = NULL, bio = NULL, logo_id = NULL, display_name_style = NULL, "
+        "updated_at = ?, updated_by = ? WHERE guild_id = ?",
         (time.time(), str(actor or ""), guild_id),
     )
     await db.commit()

@@ -54,6 +54,11 @@ export function FleetDialog({
           ),
         )
         .filter((node) => node.getClientRects().length > 0);
+      if (!nodes.length) {
+        event.preventDefault();
+        panel.current?.focus();
+        return;
+      }
       const first = nodes[0],
         last = nodes[nodes.length - 1];
       if (
@@ -84,6 +89,7 @@ export function FleetDialog({
     <div className="ct-fleet-overlay">
       <div
         ref={panel}
+        tabIndex={-1}
         role="dialog"
         aria-modal="true"
         aria-labelledby={labelledBy}

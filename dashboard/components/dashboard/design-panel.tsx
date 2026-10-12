@@ -1,261 +1,845 @@
 "use client";
 
-/** Server-specific profile editor with an unsaved live preview. */
-
-import { localizedConfirm } from "@/lib/i18n/browser-language";
 import React, { useCallback, useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import {
   ArrowRight,
-  Eye,
-  Info,
-  ShieldCheck,
-  AlertTriangle,
+  BookOpen,
+  Check,
   Crown,
+  Eye,
   Image as ImageIcon,
+  Info,
+  Layers,
   Loader2,
   Lock,
   RotateCcw,
   Save,
+  ShieldCheck,
   Sparkles,
+  Type,
   Upload,
+  X,
 } from "lucide-react";
-import Link from "next/link";
 import { toast } from "sonner";
 import { api } from "@/lib/api";
-import { cn } from "@/lib/utils";
 import { BRAND_LOGO } from "@/lib/brand";
+import { localizedConfirm } from "@/lib/i18n/browser-language";
+import {
+  DEFAULT_NAME_STYLE,
+  namePreviewStyle,
+  renderProfileName,
+  type GuildDesign,
+  type NameStyle,
+} from "@/lib/guild-design";
+import { WebsiteSelect } from "@/components/ui/website-select";
+import { FleetDialog } from "./fleet-dialog";
+import { DesignColorPicker } from "./design-color-picker";
 
-const CARD = "cloudtix-workspace-card bg-[#151515] border border-slate-800 rounded-3xl p-4 sm:p-6";
+type ImageDraft = string | null | undefined;
+type SaveScope = "all" | "bio" | "style" | "logo";
+const count = (text: string) => Array.from(text).length;
+const limitText = (text: string, limit: number) =>
+  Array.from(text).slice(0, limit).join("");
 
-/** Ein Bildfeld mit Vorschau. */
-function BildFeld({
-  titel,
-  hinweis,
-  wert,
-  aktuell,
-  rund,
-  gesperrt,
-  onWechsel,
+function ImageField({
+  title,
+  value,
+  current,
+  disabled,
+  onChange,
+  maxBytes,
 }: {
-  titel: string;
-  hinweis: string;
-  wert: string | null;
-  aktuell: string | null;
-  rund?: boolean;
-  gesperrt: boolean;
-  onWechsel: (daten: string | null) => void;
+  title: string;
+  value: ImageDraft;
+  current: string | null;
+  disabled: boolean;
+  onChange: (value: ImageDraft) => void;
+  maxBytes: number;
 }) {
-  const ref = useRef<HTMLInputElement>(null);
-  const zeigt = wert ?? aktuell;
-
-  const gewaehlt = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const datei = e.target.files?.[0];
-    if (!datei) return;
-    if (datei.size > 8 * 1024 * 1024) {
-      toast.error("Das Bild ist größer als 8 MB.");
-      return;
-    }
-    const leser = new FileReader();
-    leser.onload = () => onWechsel(String(leser.result));
-    leser.onerror = () => toast.error("Das Bild ließ sich nicht lesen.");
-    leser.readAsDataURL(datei);
+  const input = useRef<HTMLInputElement>(null);
+  const reader = useRef<FileReader | null>(null);
+  const latestChange = useRef(onChange);
+  latestChange.current = onChange;
+  useEffect(() => () => reader.current?.abort(), []);
+  const image = value === undefined ? current : value;
+  const choose = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+    if (
+      !["image/png", "image/jpeg", "image/gif", "image/webp"].includes(
+        file.type,
+      )
+    )
+      return toast.error("Bitte wähle PNG, JPEG, GIF oder WebP.");
+    if (!file.size || file.size > maxBytes)
+      return toast.error(
+        `Bitte wähle ein Bild bis ${Math.floor(maxBytes / 1024 / 1024)} MB.`,
+      );
+    reader.current?.abort();
+    const next = new FileReader();
+    reader.current = next;
+    next.onload = () => latestChange.current(String(next.result));
+    next.onerror = () => toast.error("Das Bild konnte nicht gelesen werden.");
+    next.readAsDataURL(file);
   };
-
   return (
-    <div className="cloudtix-design-image-field">
-      <label className="block text-xs font-semibold uppercase tracking-wider text-slate-500">
-        {titel}
-      </label>
-      <div className="mt-2 flex items-center gap-3">
-        <div
-          className={cn(
-            "shrink-0 overflow-hidden border border-slate-800 cloudtix-workspace-card bg-[#101010]",
-            rund ? "h-20 w-20 rounded-full" : "h-20 w-32 rounded-xl"
-          )}
-        >
-          {zeigt ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={zeigt} alt="" className="h-full w-full object-cover" />
-          ) : (
-            <div className="flex h-full w-full items-center justify-center">
-              <ImageIcon className="h-4 w-4 text-slate-700" />
-            </div>
-          )}
-        </div>
-
-        <div className="flex flex-1 flex-wrap gap-2">
-          <input
-            ref={ref}
-            type="file"
-            disabled={gesperrt}
-            aria-label={titel}
-            accept="image/png,image/jpeg,image/gif,image/webp"
-            onChange={gewaehlt}
-            className="hidden"
-          />
-          <button
-            onClick={() => ref.current?.click()}
-            disabled={gesperrt}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-800 cloudtix-workspace-card bg-[#101010] px-3 py-2 text-xs text-slate-300 transition hover:bg-white/[0.04] disabled:opacity-40"
-          >
-            <Upload className="h-3 w-3" />
-            Bild wählen
-          </button>
-          {wert && (
-            <button
-              onClick={() => onWechsel(null)}
-              disabled={gesperrt}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-800 cloudtix-workspace-card bg-[#101010] px-3 py-2 text-xs text-slate-400 transition hover:bg-white/[0.04] disabled:opacity-40"
-            >
-              <RotateCcw className="h-3 w-3" />
-              Zurücksetzen
-            </button>
-          )}
-        </div>
+    <div className="ct-design-image-field">
+      <div className="ct-design-image-summary">
+        {image ? (
+          <img src={image} alt={`${title}: Vorschau`} />
+        ) : (
+          <span>
+            <ImageIcon size={23} />
+          </span>
+        )}
+        <p>
+          {image
+            ? value === undefined
+              ? "Aktuelles Serverbild"
+              : "Neues Bild im Entwurf"
+            : value === null
+              ? "Wird beim Speichern entfernt"
+              : "Kein eigenes Serverbild gesetzt"}
+        </p>
       </div>
-      <p className="mt-1.5 text-xs text-slate-600">{hinweis}</p>
+      <input
+        ref={input}
+        type="file"
+        accept="image/png,image/jpeg,image/gif,image/webp"
+        disabled={disabled}
+        onChange={choose}
+        className="hidden"
+        aria-label={`${title} hochladen`}
+      />
+      <div className="ct-design-actions">
+        <button
+          type="button"
+          disabled={disabled}
+          className="cloudtix-workspace-action is-secondary"
+          onClick={() => input.current?.click()}
+        >
+          <Upload size={14} />
+          Bild wählen
+        </button>
+        {image && (
+          <button
+            type="button"
+            disabled={disabled}
+            className="cloudtix-workspace-action is-secondary"
+            onClick={() => onChange(null)}
+          >
+            <X size={14} />
+            Entfernen
+          </button>
+        )}
+        {value !== undefined && (
+          <button
+            type="button"
+            disabled={disabled}
+            className="ct-design-text-button"
+            onClick={() => onChange(undefined)}
+          >
+            Entwurf verwerfen
+          </button>
+        )}
+      </div>
+      <p className="ct-design-hint">
+        PNG, JPEG, GIF oder WebP · bis {Math.floor(maxBytes / 1024 / 1024)} MB
+      </p>
     </div>
   );
 }
 
 export function DesignPanel({ guildId }: { guildId: string }) {
-  const [daten, setDaten] = useState<any>(null);
-  const [laedt, setLaedt] = useState(true);
-  const [beschaeftigt, setBeschaeftigt] = useState(false);
-
+  const [data, setData] = useState<GuildDesign | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [busy, setBusy] = useState("");
+  const [error, setError] = useState("");
   const [nickname, setNickname] = useState("");
-  const [avatar, setAvatar] = useState<string | null>(null);
-  const [banner, setBanner] = useState<string | null>(null);
-  const [setztZurueck, setSetztZurueck] = useState(false);
-  const [previewMode, setPreviewMode] = useState<"profile" | "message">("profile");
-
-  const uebernehmen = useCallback((antwort: any) => {
-    setDaten(antwort);
-    setNickname(antwort.current?.nickname || "");
-    setAvatar(null);
-    setBanner(null);
+  const [bio, setBio] = useState("");
+  const [avatar, setAvatar] = useState<ImageDraft>(undefined);
+  const [banner, setBanner] = useState<ImageDraft>(undefined);
+  const [style, setStyle] = useState<NameStyle>({ ...DEFAULT_NAME_STYLE });
+  const [logosOpen, setLogosOpen] = useState(false);
+  const [previewMode, setPreviewMode] = useState<"profile" | "message">(
+    "profile",
+  );
+  const revision = useRef(0);
+  const action = useRef(false);
+  const invalidateRequests = useCallback(() => {
+    ++revision.current;
   }, []);
-
-  const laden = useCallback(async () => {
+  const loadDraft = useCallback((response: GuildDesign) => {
+    setData(response);
+    setNickname(response.editable_nickname ?? response.current?.nickname ?? "");
+    setBio(response.bio || "");
+    setStyle(response.display_name_style || { ...DEFAULT_NAME_STYLE });
+    setAvatar(undefined);
+    setBanner(undefined);
+  }, []);
+  const load = useCallback(async () => {
+    const request = ++revision.current;
+    setLoading(true);
+    setError("");
     try {
-      uebernehmen(await api.design(guildId));
+      const response = await api.design(guildId);
+      if (revision.current === request) loadDraft(response);
     } catch (err: any) {
-      toast.error(err?.message || "Konnte das Design nicht laden.");
+      if (revision.current === request)
+        setError(err?.message || "Das Design konnte nicht geladen werden.");
     } finally {
-      setLaedt(false);
+      if (revision.current === request) setLoading(false);
     }
-  }, [guildId, uebernehmen]);
-
+  }, [guildId, loadDraft]);
   useEffect(() => {
-    laden();
-  }, [laden]);
+    action.current = false;
+    setBusy("");
+    setLogosOpen(false);
+    void load();
+    return invalidateRequests;
+  }, [load, invalidateRequests]);
 
-  // Wurde etwas geaendert?
-  //
-  // Der Vergleich laeuft gegen den ECHTEN Zustand aus Discord, nicht
-  // gegen den zuletzt gespeicherten: aendert jemand den Nickname von
-  // Hand in Discord, laufen beide auseinander, und der Knopf soll
-  // das anzeigen, was man wirklich sieht.
-  const urNickname = daten?.current?.nickname || "";
-  const geaendert =
-    nickname.trim() !== urNickname.trim() || avatar !== null || banner !== null;
+  const nameDirty =
+    nickname.trim() !==
+    (data?.editable_nickname ?? data?.current.nickname ?? "").trim();
+  const bioDirty = bio !== (data?.bio || "");
+  const styleDirty =
+    JSON.stringify(style) !==
+    JSON.stringify(data?.display_name_style || DEFAULT_NAME_STYLE);
+  const dirty =
+    nameDirty ||
+    bioDirty ||
+    styleDirty ||
+    avatar !== undefined ||
+    banner !== undefined;
+  useEffect(() => {
+    if (!dirty) return;
+    const guard = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = "";
+    };
+    window.addEventListener("beforeunload", guard);
+    return () => window.removeEventListener("beforeunload", guard);
+  }, [dirty]);
+  const locked =
+    data?.guild_id !== guildId ||
+    !data?.premium ||
+    !data?.may_edit ||
+    Boolean(busy);
 
-  /** Alles zurueck auf den Stand, der gerade in Discord steht. */
-  const zurueck = () => {
-    setNickname(urNickname);
-    setAvatar(null);
-    setBanner(null);
-  };
-
-  /**
-   * Zurueck auf das Profil aus dem Developer Portal.
-   *
-   * Loescht Server-Nickname, Server-Avatar und Server-Banner bei
-   * Discord. Danach sieht der Bot hier wieder genauso aus wie
-   * ueberall sonst.
-   *
-   * Bewusst mit Rueckfrage: der Knopf wirkt sofort auf Discord und
-   * laesst sich nicht rueckgaengig machen -- die hochgeladenen Bilder
-   * sind danach weg.
-   */
-  const aufStandard = async () => {
-    const sicher = localizedConfirm(
-      "Der Bot bekommt hier wieder sein normales Aussehen aus dem " +
-        "Developer Portal.\n\nName, Profilbild und Banner für diesen " +
-        "Server werden gelöscht. Das lässt sich nicht rückgängig machen."
-    );
-    if (!sicher) return;
-
-    setSetztZurueck(true);
+  const save = async (scope: SaveScope, logoId?: string) => {
+    if (locked || action.current || !data) return;
+    const payload: Record<string, unknown> = {};
+    if ((scope === "all" || scope === "style") && nameDirty)
+      payload.nickname = nickname;
+    if (scope === "all") {
+      if (avatar !== undefined) payload.avatar = avatar;
+      if (banner !== undefined) payload.banner = banner;
+    }
+    if (scope === "bio" || (scope === "all" && bioDirty)) payload.bio = bio;
+    if (scope === "style" || (scope === "all" && styleDirty))
+      payload.display_name_style = style;
+    if (scope === "logo") payload.logo_id = logoId;
+    if (!Object.keys(payload).length) return;
+    action.current = true;
+    setBusy(scope === "logo" ? `logo-${logoId}` : scope);
+    const request = revision.current;
     try {
-      uebernehmen(await api.designReset(guildId));
-      toast.success("Zurückgesetzt — der Bot sieht hier wieder normal aus.");
+      const response: GuildDesign = await api.designSave(guildId, payload);
+      if (revision.current !== request) return;
+      if (scope === "all") loadDraft(response);
+      else {
+        setData(response);
+        if (scope === "bio") setBio(response.bio || "");
+        if (scope === "style") {
+          setNickname(response.editable_nickname);
+          setStyle(response.display_name_style);
+        }
+        if (scope === "logo") setAvatar(undefined);
+      }
+      toast.success(
+        scope === "bio"
+          ? "Guild-Bio gespeichert."
+          : scope === "style"
+            ? "Schriftstil gespeichert."
+            : scope === "logo"
+              ? "Logo ausgerüstet."
+              : "Serverprofil gespeichert.",
+      );
     } catch (err: any) {
-      toast.error(err?.message || "Zurücksetzen fehlgeschlagen.");
+      if (revision.current === request)
+        toast.error(
+          err?.message || "Das Design konnte nicht gespeichert werden.",
+        );
     } finally {
-      setSetztZurueck(false);
+      if (revision.current === request) {
+        action.current = false;
+        setBusy("");
+      }
+    }
+  };
+  const reset = async () => {
+    if (locked || action.current) return;
+    if (
+      !localizedConfirm(
+        "Bot-Name auf diesem Server, Profilbild, Banner, Guild-Bio und Schriftstil zurücksetzen? Ungespeicherte Änderungen werden verworfen.",
+      )
+    )
+      return;
+    action.current = true;
+    setBusy("reset");
+    const request = revision.current;
+    try {
+      const response = await api.designReset(guildId);
+      if (revision.current === request) {
+        loadDraft(response);
+        toast.success("Standardprofil wiederhergestellt.");
+      }
+    } catch (err: any) {
+      if (revision.current === request)
+        toast.error(err?.message || "Zurücksetzen fehlgeschlagen.");
+    } finally {
+      if (revision.current === request) {
+        action.current = false;
+        setBusy("");
+      }
     }
   };
 
-  const speichern = async () => {
-    setBeschaeftigt(true);
-    try {
-      const nutzlast: any = { nickname };
-      // Nur mitschicken, was sich geändert hat: ein `avatar: null`
-      // würde sonst das vorhandene Bild löschen.
-      if (avatar !== null) nutzlast.avatar = avatar;
-      if (banner !== null) nutzlast.banner = banner;
-
-      uebernehmen(await api.designSave(guildId, nutzlast));
-      toast.success("Gespeichert — so sieht der Bot jetzt hier aus.");
-    } catch (err: any) {
-      toast.error(err?.message || "Speichern fehlgeschlagen.");
-    } finally {
-      setBeschaeftigt(false);
-    }
-  };
-
-  if (laedt) {
+  if (loading || (data && data.guild_id !== guildId && !error))
     return (
-      <div className={cn(CARD, "flex items-center gap-3 text-slate-400")}>
-        <Loader2 className="h-4 w-4 animate-spin" />
-        Wird geladen …
+      <div
+        className="cloudtix-settings-card flex items-center gap-3"
+        role="status"
+      >
+        <Loader2 size={18} className="animate-spin" />
+        Design wird geladen …
       </div>
     );
-  }
-
-  const jetzt = daten?.current || {};
-  const darf = Boolean(daten?.may_edit);
-  const premium = Boolean(daten?.premium);
-  const gesperrt = !premium || !darf || beschaeftigt;
-  const rechte = daten?.permissions || { ok: true, detail: "" };
-
-  // Weicht das Server-Profil vom Developer Portal ab? Nur dann gibt
-  // es überhaupt etwas zurückzusetzen. Die Antwort kommt vom Bot, der
-  // den echten Zustand aus Discord liest.
-  const weichtAb = Boolean(daten?.deviates?.abweichung);
-
-  // Was die Vorschau zeigt: der Entwurf, sonst der echte Zustand.
-  const zeigtName = nickname.trim() || jetzt.name || "CloudTIX";
-  const zeigtAvatar = avatar ?? jetzt.avatar ?? null;
-  const zeigtBanner = banner ?? jetzt.banner ?? null;
-
-  if (!daten) return <section className="cloudtix-settings-card text-center"><ImageIcon className="mx-auto h-8 w-8 text-slate-500" /><h3 className="mt-4 text-lg">Profil nicht erreichbar</h3><p className="mt-2 text-sm text-slate-400">Das aktuelle Serverprofil konnte nicht geladen werden.</p><button onClick={() => void laden()} className="cloudtix-workspace-action mt-5">Erneut laden</button></section>;
-  return <div className="cloudtix-settings-page">
-    <header className="cloudtix-settings-heading"><div><p className="cloudtix-workspace-eyebrow">DEIN SERVER. DEIN STIL.</p><h1>Ein Profil für deine Community.</h1><p>Gestalte Name, Avatar und Banner von CloudTIX auf diesem Server.</p></div><button type="button" onClick={() => void speichern()} disabled={gesperrt || setztZurueck || !geaendert} className="cloudtix-workspace-action disabled:cursor-not-allowed disabled:opacity-40">{beschaeftigt ? <Loader2 size={15} className="animate-spin" /> : <Save size={15} />}Speichern</button></header>
-    {!premium && <section className="cloudtix-settings-premium-notice"><Crown size={20} /><div><h2>Mach CloudTIX zu einem Teil deines Servers.</h2><p>Ein eigenes Serverprofil ist mit Premium verfügbar. Die Vorschau kannst du hier ansehen.</p></div><Link href={`/dashboard/guild/${guildId}/premium`} className="cloudtix-workspace-action is-secondary">Premium öffnen<ArrowRight size={14} /></Link></section>}
-    {premium && !darf && <div className="cloudtix-settings-running"><Lock size={17} /><p>Das Design darf hier nur der Server-Inhaber ändern.</p></div>}
-    {premium && darf && !rechte.ok && <div role="alert" className="cloudtix-settings-warning"><strong>Der Bot kann das Profil hier nicht ändern.</strong><p>{rechte.detail}</p></div>}
-    <div className="cloudtix-design-layout">
-      <div className="space-y-5">
-        <section className="cloudtix-settings-card"><div className="cloudtix-settings-card-title"><span><Sparkles size={18} /></span><div><h2>Identität</h2><p>So sehen Mitglieder den Bot auf deinem Server.</p></div></div><label htmlFor="cloudtix-profile-name" className="cloudtix-settings-field-label">Anzeigename</label><input id="cloudtix-profile-name" value={nickname} onChange={event => setNickname(event.target.value)} disabled={gesperrt || setztZurueck} maxLength={daten?.limits?.nickname ?? 32} placeholder={jetzt.name || "CloudTIX"} className="mt-2 w-full rounded-xl border border-white/15 bg-black/20 px-4 py-3 disabled:opacity-50" /><div className="mt-2 flex justify-between gap-3 text-[11px] text-slate-500"><p>Leer lassen für den normalen Bot-Namen.</p><span>{nickname.length}/{daten?.limits?.nickname ?? 32}</span></div></section>
-        <section className="cloudtix-settings-card"><div className="cloudtix-settings-card-title"><span><ImageIcon size={18} /></span><div><h2>Bilder & Wiedererkennung</h2><p>Gib dem Profil den Look deiner Community.</p></div></div><div className="space-y-6"><BildFeld titel="Profilbild" hinweis="Quadratisch · PNG, JPEG, GIF oder WebP · bis 8 MB" wert={avatar} aktuell={jetzt.avatar || null} rund gesperrt={gesperrt || setztZurueck} onWechsel={setAvatar} /><BildFeld titel="Server-Banner" hinweis="Ein breites Bild hinter dem Profil. Die Anzeige hängt von Discord ab." wert={banner} aktuell={jetzt.banner || null} gesperrt={gesperrt || setztZurueck} onWechsel={setBanner} /></div></section>
-        <section className="cloudtix-settings-card"><div className="cloudtix-design-draft-state"><span className={`cloudtix-settings-badge ${geaendert ? "has-changes" : ""}`}>{geaendert ? "Ungespeicherter Entwurf" : "Profil ist aktuell"}</span>{geaendert && <button type="button" onClick={zurueck} disabled={beschaeftigt || setztZurueck} className="text-xs text-slate-300 underline underline-offset-4">Entwurf verwerfen</button>}</div><p className="mt-3 text-xs leading-6 text-slate-500">Das Serverprofil gilt nur für {daten.guild_name || "diesen Server"}. Die Bio und das globale Profil werden über Discord verwaltet.</p>{weichtAb && <button type="button" onClick={() => void aufStandard()} disabled={gesperrt || setztZurueck} className="cloudtix-workspace-action is-secondary mt-4 w-full disabled:opacity-40">{setztZurueck ? <Loader2 size={14} className="animate-spin" /> : <RotateCcw size={14} />}Standardprofil wiederherstellen</button>}</section>
-      </div>
-      <aside className="cloudtix-settings-card cloudtix-design-preview"><div className="cloudtix-settings-card-title"><span><Eye size={18} /></span><div><h2>Live-Vorschau</h2><p>Dein Entwurf. Noch nicht in Discord gespeichert.</p></div></div><nav className="cloudtix-settings-tabs" aria-label="Profilvorschau"><button type="button" aria-pressed={previewMode === "profile"} onClick={() => setPreviewMode("profile")}>Profil</button><button type="button" aria-pressed={previewMode === "message"} onClick={() => setPreviewMode("message")}>Nachricht</button></nav>
-        {previewMode === "profile" ? <div className="cloudtix-design-profile" data-no-translate><div className="cloudtix-design-profile-banner">{zeigtBanner ? <img src={zeigtBanner} alt="Server-Banner in der Vorschau" /> : <div className="cloudtix-design-banner-placeholder"><ImageIcon size={26} /><span>Dein Server-Banner</span></div>}</div><div className="cloudtix-design-profile-content"><img src={zeigtAvatar || BRAND_LOGO} alt="Profilbild in der Vorschau" className="cloudtix-design-profile-avatar" /><span className="cloudtix-design-profile-online" title="Vorschau" /><div className="cloudtix-design-profile-name"><h3>{zeigtName}</h3><span>APP</span></div><p>{daten.guild_name || "Deine Community"}</p><div className="cloudtix-design-profile-about"><small>ÜBER MICH</small><p>Moderation, Tickets und Automationen für deine Community.</p><div><ShieldCheck size={14} /><span>CloudTIX · Serverprofil</span></div></div></div></div> : <div className="cloudtix-design-message" data-no-translate><img src={zeigtAvatar || BRAND_LOGO} alt="" /><div><div className="cloudtix-design-profile-name"><h3>{zeigtName}</h3><span>APP</span></div><small>Heute um 12:00 Uhr</small><p>Willkommen in unserer Community! Schön, dass du dabei bist.</p><div className="cloudtix-design-message-embed"><strong>Dein Server. Dein Stil.</strong><p>So erscheint CloudTIX mit deinem Profil auf diesem Server.</p></div></div></div>}
-        <p className="cloudtix-design-preview-note"><Info size={14} />Die Darstellung ist eine Vorschau. Nach dem Speichern übernimmt Discord dein Serverprofil.</p>
-      </aside>
+  if (error || !data)
+    return (
+      <section className="cloudtix-settings-card" role="alert">
+        <h2>Design nicht erreichbar</h2>
+        <p>{error || "Das aktuelle Serverprofil ist nicht verfügbar."}</p>
+        <button
+          type="button"
+          className="cloudtix-workspace-action mt-4"
+          onClick={() => void load()}
+        >
+          Erneut laden
+        </button>
+      </section>
+    );
+  const name = renderProfileName(
+    nickname.trim() || data.current.name || "CloudTIX",
+    style.font,
+  );
+  const profileAvatar =
+    avatar === undefined
+      ? data.current.avatar || BRAND_LOGO
+      : avatar || data.current.global_avatar || BRAND_LOGO;
+  const profileBanner = banner === undefined ? data.current.banner : banner;
+  const equipped = data.logos?.find((logo) => logo.id === data.logo_id);
+  const nameStyle = namePreviewStyle(style);
+  const profileName = (
+    <div className="cloudtix-design-profile-name">
+      <h3 style={nameStyle}>{name}</h3>
+      <span>APP</span>
     </div>
-  </div>;
+  );
+  const spin = (scope: string) =>
+    busy === scope ? (
+      <Loader2 size={14} className="animate-spin" />
+    ) : (
+      <Save size={14} />
+    );
+  return (
+    <div className="cloudtix-settings-page ct-design-page">
+      <header className="cloudtix-settings-heading">
+        <div>
+          <p className="cloudtix-workspace-eyebrow">DEIN SERVER. DEIN STIL.</p>
+          <h1>Design</h1>
+          <p>
+            Gestalte Name, Logo, Banner und Guild-Bio von CloudTIX für deinen
+            Server.
+          </p>
+        </div>
+        <button
+          type="button"
+          className="cloudtix-workspace-action"
+          disabled={locked || !dirty}
+          onClick={() => void save("all")}
+        >
+          {spin("all")}Alles speichern
+        </button>
+      </header>
+      {!data.premium && (
+        <section className="cloudtix-settings-premium-notice">
+          <Crown size={20} />
+          <div>
+            <h2>Dein eigenes Serverprofil</h2>
+            <p>
+              Das Anpassen ist mit Premium verfügbar. Die Vorschau kannst du
+              hier ansehen.
+            </p>
+          </div>
+          <Link
+            href={`/dashboard/guild/${guildId}/premium`}
+            className="cloudtix-workspace-action is-secondary"
+          >
+            Premium öffnen
+            <ArrowRight size={14} />
+          </Link>
+        </section>
+      )}
+      {data.premium && !data.may_edit && (
+        <div className="cloudtix-settings-running">
+          <Lock size={17} />
+          <p>Das Design darf hier nur der Server-Inhaber ändern.</p>
+        </div>
+      )}
+      {data.premium && data.may_edit && !data.permissions.ok && (
+        <div role="alert" className="cloudtix-settings-warning">
+          <strong>Der Anzeigename kann hier nicht geändert werden.</strong>
+          <p>{data.permissions.detail}</p>
+        </div>
+      )}
+      <div className="cloudtix-design-layout">
+        <div className="ct-design-sections">
+          <section className="cloudtix-settings-card">
+            <div className="cloudtix-settings-card-title">
+              <span>
+                <Sparkles size={18} />
+              </span>
+              <div>
+                <h2>Anzeigename</h2>
+                <p>Ein eigener Name für deine Community.</p>
+              </div>
+            </div>
+            <label
+              htmlFor="ct-design-name"
+              className="cloudtix-settings-field-label"
+            >
+              Bot-Name auf diesem Server
+            </label>
+            <input
+              id="ct-design-name"
+              className="ct-design-input"
+              disabled={locked}
+              value={nickname}
+              maxLength={data.limits.nickname * 2}
+              onChange={(event) =>
+                setNickname(limitText(event.target.value, data.limits.nickname))
+              }
+              placeholder={data.current.name || "CloudTIX"}
+            />
+            <div className="ct-design-field-footer">
+              <p>Leer lassen für den normalen Bot-Namen.</p>
+              <span>
+                {count(nickname)}/{data.limits.nickname}
+              </span>
+            </div>
+          </section>
+          <section className="cloudtix-settings-card">
+            <div className="cloudtix-settings-card-title">
+              <span>
+                <ImageIcon size={18} />
+              </span>
+              <div>
+                <h2>Bot-Logo</h2>
+                <p>
+                  Lade ein eigenes Profilbild hoch oder wähle aus unserer
+                  Sammlung.
+                </p>
+              </div>
+            </div>
+            <ImageField
+              key={`${guildId}-avatar`}
+              title="Bot-Logo"
+              value={avatar}
+              current={data.current.guild_avatar}
+              disabled={locked}
+              onChange={setAvatar}
+              maxBytes={data.limits.image_bytes}
+            />
+          </section>
+          <section className="cloudtix-settings-card">
+            <div className="cloudtix-settings-card-title">
+              <span>
+                <ImageIcon size={18} />
+              </span>
+              <div>
+                <h2>Bot-Banner</h2>
+                <p>Das breite Bild hinter deinem Serverprofil.</p>
+              </div>
+            </div>
+            <ImageField
+              key={`${guildId}-banner`}
+              title="Bot-Banner"
+              value={banner}
+              current={data.current.banner}
+              disabled={locked}
+              onChange={setBanner}
+              maxBytes={data.limits.image_bytes}
+            />
+          </section>
+          <section className="cloudtix-settings-card">
+            <div className="cloudtix-settings-card-title">
+              <span>
+                <Layers size={18} />
+              </span>
+              <div>
+                <h2>Logo-Sammlung</h2>
+                <p>CloudTIX-Logos, direkt für deinen Server ausrüsten.</p>
+              </div>
+            </div>
+            <div className="ct-design-collection-summary">
+              {equipped ? (
+                <>
+                  <img src={equipped.url} alt="Aktives Sammlungslogo" />
+                  <div>
+                    <strong>{equipped.name}</strong>
+                    <small>
+                      STANDARD
+                      {avatar !== undefined ? " · Bildentwurf vorhanden" : ""}
+                    </small>
+                  </div>
+                </>
+              ) : (
+                <p>Kein Sammlungslogo aktiv</p>
+              )}
+              <button
+                type="button"
+                className="cloudtix-workspace-action is-secondary"
+                disabled={Boolean(busy)}
+                onClick={() => setLogosOpen(true)}
+              >
+                <Layers size={14} />
+                Sammlung öffnen
+              </button>
+            </div>
+          </section>
+          <section className="cloudtix-settings-card">
+            <div className="cloudtix-settings-card-title">
+              <span>
+                <BookOpen size={18} />
+              </span>
+              <div>
+                <h2>Guild-Bio</h2>
+                <p>Die Beschreibung im Bot-Profil, nur auf diesem Server.</p>
+              </div>
+            </div>
+            <label
+              htmlFor="ct-design-bio"
+              className="cloudtix-settings-field-label"
+            >
+              Deine Bio · maximal {data.limits.bio} Zeichen
+            </label>
+            <textarea
+              id="ct-design-bio"
+              className="ct-design-input ct-design-bio"
+              rows={4}
+              value={bio}
+              disabled={locked}
+              maxLength={data.limits.bio * 2}
+              onChange={(event) =>
+                setBio(limitText(event.target.value, data.limits.bio))
+              }
+              placeholder="Erzähle kurz, was CloudTIX für deine Community macht …"
+            />
+            <div className="ct-design-field-footer">
+              <span aria-live="polite">
+                {count(bio)}/{data.limits.bio}
+              </span>
+              <button
+                type="button"
+                className="cloudtix-workspace-action is-secondary"
+                disabled={locked || !bioDirty}
+                onClick={() => void save("bio")}
+              >
+                {spin("bio")}Bio speichern
+              </button>
+            </div>
+          </section>
+          <section className="cloudtix-settings-card">
+            <div className="cloudtix-settings-card-title">
+              <span>
+                <Type size={18} />
+              </span>
+              <div>
+                <h2>Schriftstil</h2>
+                <p>
+                  Schriftart für den Bot-Namen sowie Farbe und Effekt für deine
+                  Vorschau.
+                </p>
+              </div>
+            </div>
+            <div className="ct-design-style-fields">
+              <label>
+                <span className="cloudtix-settings-field-label">
+                  Schriftart
+                </span>
+                <WebsiteSelect
+                  disabled={locked}
+                  value={style.font}
+                  onChange={(event) =>
+                    setStyle({
+                      ...style,
+                      font: event.target.value as NameStyle["font"],
+                    })
+                  }
+                >
+                  <option value="standard">Standard</option>
+                  <option value="bold">Fett · Sans</option>
+                  <option value="serif">Fett · Serif</option>
+                  <option value="script">Schreibschrift</option>
+                  <option value="monospace">Monospace</option>
+                </WebsiteSelect>
+              </label>
+              <label>
+                <span className="cloudtix-settings-field-label">
+                  Effekt · Vorschau
+                </span>
+                <WebsiteSelect
+                  disabled={locked}
+                  value={style.effect}
+                  onChange={(event) =>
+                    setStyle({
+                      ...style,
+                      effect: event.target.value as NameStyle["effect"],
+                    })
+                  }
+                >
+                  <option value="solid">Einfarbig</option>
+                  <option value="glow">Leuchten</option>
+                  <option value="gradient">Farbverlauf</option>
+                </WebsiteSelect>
+              </label>
+            </div>
+            <span className="cloudtix-settings-field-label">
+              Farbe · Vorschau
+            </span>
+            <DesignColorPicker
+              disabled={locked}
+              value={style.color}
+              onChange={(color) =>
+                setStyle((current) => ({ ...current, color }))
+              }
+            />
+            <div className="ct-design-name-sample" data-no-translate>
+              <strong style={nameStyle}>{name}</strong>
+            </div>
+            <p className="ct-design-hint">
+              Die Schriftart gestaltet den Bot-Namen auf diesem Server. Farbe
+              und Effekte gelten für die Dashboard-Vorschau; der tatsächliche
+              Name in Discord erhält dadurch keine Farbe.
+            </p>
+            <div className="ct-design-actions ct-design-actions-end">
+              <button
+                type="button"
+                className="ct-design-text-button"
+                disabled={locked}
+                onClick={() => setStyle({ ...DEFAULT_NAME_STYLE })}
+              >
+                <RotateCcw size={13} />
+                Stil zurücksetzen
+              </button>
+              <button
+                type="button"
+                className="cloudtix-workspace-action is-secondary"
+                disabled={locked || (!styleDirty && !nameDirty)}
+                onClick={() => void save("style")}
+              >
+                {spin("style")}Stil speichern
+              </button>
+            </div>
+          </section>
+          <section className="cloudtix-settings-card">
+            <div className="cloudtix-design-draft-state">
+              <span
+                className={`cloudtix-settings-badge ${dirty ? "has-changes" : ""}`}
+              >
+                {dirty ? "Ungespeicherte Änderungen" : "Profil ist aktuell"}
+              </span>
+              {dirty && (
+                <button
+                  type="button"
+                  className="ct-design-text-button"
+                  disabled={Boolean(busy)}
+                  onClick={() => loadDraft(data)}
+                >
+                  Entwurf verwerfen
+                </button>
+              )}
+            </div>
+            <p className="ct-design-hint">
+              Dieses Profil gilt nur für {data.guild_name || "diesen Server"}.
+            </p>
+            {data.deviates.abweichung && (
+              <button
+                type="button"
+                className="cloudtix-workspace-action is-secondary mt-4"
+                disabled={locked}
+                onClick={() => void reset()}
+              >
+                {busy === "reset" ? (
+                  <Loader2 size={14} className="animate-spin" />
+                ) : (
+                  <RotateCcw size={14} />
+                )}
+                Standardprofil wiederherstellen
+              </button>
+            )}
+          </section>
+        </div>
+        <aside className="cloudtix-settings-card cloudtix-design-preview">
+          <div className="cloudtix-settings-card-title">
+            <span>
+              <Eye size={18} />
+            </span>
+            <div>
+              <h2>Live-Vorschau</h2>
+              <p>Dein Entwurf für {data.guild_name || "deine Community"}.</p>
+            </div>
+          </div>
+          <nav className="cloudtix-settings-tabs" aria-label="Profilvorschau">
+            <button
+              type="button"
+              aria-pressed={previewMode === "profile"}
+              onClick={() => setPreviewMode("profile")}
+            >
+              Profil
+            </button>
+            <button
+              type="button"
+              aria-pressed={previewMode === "message"}
+              onClick={() => setPreviewMode("message")}
+            >
+              Nachricht
+            </button>
+          </nav>
+          {previewMode === "profile" ? (
+            <div className="cloudtix-design-profile" data-no-translate>
+              <div className="cloudtix-design-profile-banner">
+                {profileBanner ? (
+                  <img
+                    src={profileBanner}
+                    alt="Server-Banner in der Vorschau"
+                  />
+                ) : (
+                  <div className="cloudtix-design-banner-placeholder">
+                    <ImageIcon size={26} />
+                    <span>Dein Server-Banner</span>
+                  </div>
+                )}
+              </div>
+              <div className="cloudtix-design-profile-content">
+                <img
+                  src={profileAvatar}
+                  alt="Profilbild in der Vorschau"
+                  className="cloudtix-design-profile-avatar"
+                />
+                <span
+                  className="cloudtix-design-profile-online"
+                  title="Vorschau"
+                />
+                {profileName}
+                <p>{data.guild_name}</p>
+                <div className="cloudtix-design-profile-about">
+                  <small>ÜBER MICH</small>
+                  <p className="ct-design-bio-preview">
+                    {bio || "Keine Guild-Bio gesetzt."}
+                  </p>
+                  <div>
+                    <ShieldCheck size={14} />
+                    <span>CloudTIX · Serverprofil</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          ) : (
+            <div className="cloudtix-design-message" data-no-translate>
+              <img src={profileAvatar} alt="" />
+              <div>
+                {profileName}
+                <small>Heute um 12:00 Uhr</small>
+                <p>
+                  Willkommen in unserer Community! Schön, dass du dabei bist.
+                </p>
+                <div className="cloudtix-design-message-embed">
+                  <strong>Dein Server. Dein Stil.</strong>
+                  <p>
+                    So erscheint CloudTIX mit deinem Profil auf diesem Server.
+                  </p>
+                </div>
+              </div>
+            </div>
+          )}
+          <p className="cloudtix-design-preview-note">
+            <Info size={14} />
+            Name, Logo, Banner und Bio werden nach dem Speichern übernommen.
+            Farben und Effekte sind eine Vorschau im Dashboard.
+          </p>
+        </aside>
+      </div>
+      {logosOpen && (
+        <FleetDialog
+          labelledBy="ct-design-logos-title"
+          onClose={() => {
+            if (!busy) setLogosOpen(false);
+          }}
+        >
+          <div className="ct-design-collection-dialog">
+            <header>
+              <div>
+                <h2 id="ct-design-logos-title">Logo-Sammlung</h2>
+                <p>Wähle ein CloudTIX-Logo für deinen Server.</p>
+              </div>
+              <button
+                type="button"
+                disabled={Boolean(busy)}
+                aria-label="Logo-Sammlung schließen"
+                onClick={() => setLogosOpen(false)}
+              >
+                <X size={20} />
+              </button>
+            </header>
+            <p className="cloudtix-settings-field-label">STANDARD</p>
+            <div className="ct-design-logo-grid">
+              {data.logos.map((logo) => (
+                <article key={logo.id}>
+                  <img src={logo.url} alt={`CloudTIX ${logo.name}`} />
+                  <h3>{logo.name}</h3>
+                  <button
+                    type="button"
+                    className="cloudtix-workspace-action"
+                    disabled={locked || data.logo_id === logo.id}
+                    onClick={() => void save("logo", logo.id)}
+                  >
+                    {busy === `logo-${logo.id}` ? (
+                      <Loader2 size={14} className="animate-spin" />
+                    ) : data.logo_id === logo.id ? (
+                      <Check size={14} />
+                    ) : null}
+                    {data.logo_id === logo.id ? "Ausgerüstet" : "Ausrüsten"}
+                  </button>
+                </article>
+              ))}
+            </div>
+            {!data.premium && (
+              <p className="ct-design-hint">
+                Zum Ausrüsten wird Premium benötigt.
+              </p>
+            )}
+            <p className="ct-design-hint">
+              Ausrüsten ersetzt das Profilbild auf diesem Server. Ein gewählter
+              Bildentwurf wird dabei verworfen.
+            </p>
+          </div>
+        </FleetDialog>
+      )}
+    </div>
+  );
 }

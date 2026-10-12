@@ -3,7 +3,9 @@
 # ╚══════════════════════════════════════════════════════════════════╝
 
 """
-Der Design-Reiter: Nickname, Server-Avatar, Server-Banner.
+Der Design-Reiter: Nickname, Server-Avatar, Server-Banner und Guild-Bio.
+Sammlungslogos verwenden eigene lokale Dateien. Schriftarten werden als
+Unicode-Nickname umgesetzt; Farbe und Effekt sind gespeicherte Vorschauwerte.
 
 Nur das Server-Profil
 ---------------------
@@ -14,9 +16,8 @@ gleichzeitig.
 
 Wer darf
 --------
-Premium am Discord-Konto -- es gibt nur eins, und es gilt fuer
-beide Bots -- UND eine von zwei
-Bedingungen:
+Bestehende Premium-Freigabe für Server und Nutzer sowie eine der
+Inhaber-/Freischaltbedingungen:
 
   * Inhaber des Servers, oder
   * der Server steht auf der Freischaltliste des Admin-Dashboards.
@@ -31,6 +32,7 @@ from __future__ import annotations
 
 import base64
 import binascii
+import asyncio
 from typing import TYPE_CHECKING
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -112,14 +114,14 @@ def _bild_daten(roh: str, feld: str) -> bytes:
     return daten
 
 
-def _aktuelles_aussehen(guild) -> dict:
+def _aktuelles_aussehen(guild, member=None) -> dict:
     """Wie der Bot auf diesem Server GERADE aussieht.
 
     Das ist die Grundlage der Live-Vorschau: sie zeigt den echten
     Zustand, nicht den gespeicherten. Beides kann auseinanderlaufen,
     wenn jemand den Nickname von Hand in Discord aendert.
     """
-    me = getattr(guild, "me", None)
+    me = member if member is not None else getattr(guild, "me", None)
     if me is None:
         return {}
 
@@ -189,7 +191,14 @@ def _rechte(guild) -> dict:
     return {"ok": True, "detail": ""}
 
 
-async def _antwort(db, guild, record: dict, user_id: str) -> dict:
+def _editable_name(current: dict, record: dict) -> str:
+    base = record.get("nickname") or ""
+    font = record.get("display_name_style", store.DEFAULT_STYLE)["font"]
+    expected = store.render_name(base or current.get("name") or "CloudTIX", font) if font != "standard" else base
+    return base if (current.get("nickname") or "") == expected else current.get("nickname") or ""
+
+
+async def _antwort(db, guild, record: dict, user_id: str, current: dict | None = None) -> dict:
     """Was das Dashboard bekommt.
 
     Enthaelt bewusst KEIN Feld darueber, ob der Server freigeschaltet
@@ -198,6 +207,10 @@ async def _antwort(db, guild, record: dict, user_id: str) -> dict:
     """
     premium = feature_gates.has_premium_access(guild.id, user_id)
     darf = feature_gates.has_premium_access(guild.id, user_id, configure=True)
+    current = current if current is not None else _aktuelles_aussehen(guild)
+    fields = [key for key, value in (("nickname", current.get("nickname")), ("avatar", current.get("guild_avatar")), ("banner", current.get("banner")), ("bio", record.get("bio"))) if value]
+    if record.get("display_name_style") != store.DEFAULT_STYLE:
+        fields.append("display_name_style")
 
     return {
         "guild_id": str(guild.id),
@@ -205,18 +218,25 @@ async def _antwort(db, guild, record: dict, user_id: str) -> dict:
         # Ein einziges Ja/Nein. Weder „owner" noch „unlocked" stehen
         # hier -- sonst waere die Freischaltliste aus dem Browser
         # ablesbar.
-        "may_edit": bool(darf),
+        "may_edit": bool(darf and await store.may_edit(db, guild, user_id)),
         "nickname": record.get("nickname"),
+        "editable_nickname": _editable_name(current, record),
+        "bio": record.get("bio") or "",
+        "logo_id": record.get("logo_id") if current.get("guild_avatar") == record.get("avatar_url") else None,
+        "logos": [{"id": key, "name": logo["name"], "url": logo["url"], "category": "Standard"} for key, logo in store.LOGOS.items()],
+        "display_name_style": record.get("display_name_style", dict(store.DEFAULT_STYLE)),
+        "style_capabilities": {"font": "guild_nickname", "color": "dashboard_preview", "effect": "dashboard_preview"},
         "avatar_url": record.get("avatar_url"),
         "banner_url": record.get("banner_url"),
         "updated_at": record.get("updated_at") or 0,
-        "current": _aktuelles_aussehen(guild),
+        "current": current,
         # Woran das Dashboard erkennt, ob „Auf Standard“ ueberhaupt
         # etwas zu tun haette.
-        "deviates": _weicht_ab(guild),
+        "deviates": {"abweichung": bool(fields), "felder": fields},
         "permissions": _rechte(guild),
         "limits": {
             "nickname": store.MAX_NICK,
+            "bio": store.MAX_BIO,
             "image_bytes": store.MAX_IMAGE_BYTES,
             "types": list(store.ERLAUBTE_TYPEN),
         },
@@ -296,9 +316,8 @@ async def reset_design(
     `repro/bug_design_reset.py`. Eine Route, deren einziger Zweck das
     Loeschen ist, kann man nicht versehentlich halb ausfuehren.
 
-    Die Bio bleibt aussen vor: Discord bietet keine API, um die
-    Beschreibung einer Anwendung zu aendern -- weder global noch pro
-    Server. Sie steht nur im Developer Portal.
+    Auch die Guild-Bio wird entfernt. Das globale Anwendungsprofil bleibt
+    unberührt; Farb- und Effektvorschauen werden in unserer Speicherung gelöscht.
     """
     import discord
 
@@ -319,11 +338,11 @@ async def reset_design(
     if me is None:
         raise HTTPException(status_code=400, detail="Der Bot ist nicht erreichbar.")
 
-    # Alle drei auf einmal: ein halb zurueckgesetztes Profil waere
+    # Das gesamte Serverprofil auf einmal: ein halb zurueckgesetztes Profil waere
     # schlimmer als gar keins.
     try:
-        await me.edit(
-            nick=None, avatar=None, banner=None,
+        edited = await me.edit(
+            nick=None, avatar=None, banner=None, bio="",
             reason=f"Auf Standard zurückgesetzt von {actor}",
         )
     except discord.Forbidden as exc:
@@ -344,7 +363,10 @@ async def reset_design(
     await feature_audit.log_action(
         "design_reset", actor=actor, detail=f"guild {guild_id}"
     )
-    return await _antwort(db, guild, record, actor)
+    current = _aktuelles_aussehen(guild)
+    if edited is not None:
+        current = _aktuelles_aussehen(guild, edited)
+    return await _antwort(db, guild, record, actor, current)
 
 
 @router.get("/{guild_id}", summary="Design dieses Servers")
@@ -361,7 +383,7 @@ async def get_design(
 async def save_design(
     guild_id: int, data: dict, bot: "universitybot" = Depends(get_bot)
 ):
-    """Nickname, Server-Avatar und Server-Banner setzen.
+    """Serverprofil und seine Vorschauwerte aktualisieren.
 
     Geaendert wird sofort auf Discord -- eine Vorschau, die nach dem
     Speichern nicht der Wirklichkeit entspricht, waere schlimmer als
@@ -393,9 +415,17 @@ async def save_design(
 
     aenderungen: dict = {}
     felder: dict = {}
+    previous = await store.get(db, guild_id)
+    style = previous["display_name_style"]
+    if "display_name_style" in data:
+        try:
+            style = store.name_style(data["display_name_style"])
+        except (TypeError, ValueError) as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        felder["display_name_style"] = style
 
-    if "nickname" in data:
-        roh = data["nickname"]
+    if "nickname" in data or style["font"] != previous["display_name_style"]["font"]:
+        roh = data.get("nickname", _editable_name(_aktuelles_aussehen(guild), previous))
         text = str(roh or "").strip()
         if len(text) > store.MAX_NICK:
             raise HTTPException(
@@ -403,13 +433,37 @@ async def save_design(
                 detail=f"Der Name darf höchstens {store.MAX_NICK} Zeichen haben.",
             )
         # Leer heisst: zurueck auf den globalen Namen.
-        aenderungen["nick"] = text or None
+        rendered = store.render_name(text or me.name, style["font"]) if style["font"] != "standard" else text
+        if len(rendered) > store.MAX_NICK:
+            raise HTTPException(status_code=400, detail=f"Der gestaltete Name darf höchstens {store.MAX_NICK} Zeichen haben.")
+        aenderungen["nick"] = rendered or None
         felder["nickname"] = text or None
+
+    if "bio" in data:
+        bio = data["bio"]
+        if not isinstance(bio, str) or len(bio) > store.MAX_BIO:
+            raise HTTPException(status_code=400, detail=f"Die Guild-Bio darf höchstens {store.MAX_BIO} Zeichen haben.")
+        aenderungen["bio"] = bio
+        felder["bio"] = bio
+
+    if "logo_id" in data:
+        logo_id = data["logo_id"]
+        if not isinstance(logo_id, str) or logo_id not in store.LOGOS:
+            raise HTTPException(status_code=400, detail="Dieses Logo ist nicht verfügbar.")
+        if "avatar" in data:
+            raise HTTPException(status_code=400, detail="Bitte wähle ein Sammlungslogo oder einen Upload.")
+        try:
+            aenderungen["avatar"] = await asyncio.to_thread(store.LOGOS[logo_id]["path"].read_bytes)
+        except OSError as exc:
+            raise HTTPException(status_code=503, detail="Das Logo ist momentan nicht verfügbar.") from exc
+        felder["logo_id"] = logo_id
 
     for schluessel, ziel in (("avatar", "avatar"), ("banner", "banner")):
         if schluessel not in data:
             continue
         roh = data[schluessel]
+        if schluessel == "avatar":
+            felder["logo_id"] = None
         if roh in (None, "", "null"):
             aenderungen[ziel] = None
             felder[f"{schluessel}_url"] = None
@@ -419,11 +473,11 @@ async def save_design(
             # vergibt sie. Deshalb wird sie unten nachgetragen.
             felder[f"{schluessel}_url"] = None
 
-    if not aenderungen:
+    if not aenderungen and not felder:
         raise HTTPException(status_code=400, detail="Nichts zu ändern.")
 
     try:
-        await me.edit(**aenderungen, reason=f"Design geändert von {actor}")
+        edited = await me.edit(**aenderungen, reason=f"Design geändert von {actor}") if aenderungen else None
     except discord.Forbidden as exc:
         raise HTTPException(
             status_code=400,
@@ -440,7 +494,7 @@ async def save_design(
         ) from exc
 
     # Jetzt stehen die Adressen fest.
-    frisch = _aktuelles_aussehen(guild)
+    frisch = _aktuelles_aussehen(guild, edited)
     if "avatar" in aenderungen:
         felder["avatar_url"] = frisch.get("guild_avatar")
     if "banner" in aenderungen:
@@ -451,6 +505,6 @@ async def save_design(
     await feature_audit.log_action(
         "design_updated",
         actor=actor,
-        detail=f"guild {guild_id}: {', '.join(sorted(aenderungen))}",
+        detail=f"guild {guild_id}: {', '.join(sorted(felder))}",
     )
-    return await _antwort(db, guild, record, actor)
+    return await _antwort(db, guild, record, actor, frisch)
