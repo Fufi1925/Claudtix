@@ -538,37 +538,22 @@ export function WorkspaceNavigation({
               </section>
             ) : (
               <>
-                {primary.length > 0 && (
-                  <section className="ct-nav-primary">
+                {pinned.length > 0 && (
+                  <section
+                    className="cloudtix-workspace-favorites"
+                    aria-label="Favoriten"
+                  >
                     <p className="cloudtix-workspace-nav-caption">
-                      SCHNELLZUGRIFF
+                      <Pin size={12} />
+                      FAVORITEN <span>{pinned.length}</span>
                     </p>
-                    {primary.map((item) => navLink(item))}
+                    {pinned.map((item) => navLink(item, false, true))}
                   </section>
                 )}
-                <section
-                  className="cloudtix-workspace-favorites"
-                  aria-label="Favoriten"
-                >
-                  <p className="cloudtix-workspace-nav-caption">
-                    <Pin size={12} />
-                    FAVORITEN <span>{pinned.length}</span>
-                  </p>
-                  {pinned.length ? (
-                    pinned.map((item) => navLink(item, false, true))
-                  ) : (
-                    <p className="ct-nav-hint">
-                      Hefte Bereiche mit der Stecknadel an.
-                    </p>
-                  )}
-                </section>
-                {recent.length > 0 && (
-                  <section className="ct-nav-recent">
-                    <p className="cloudtix-workspace-nav-caption">
-                      <Clock3 size={12} />
-                      ZULETZT GEÖFFNET
-                    </p>
-                    {recent.map((item) => navLink(item))}
+                {primary.length > 0 && (
+                  <section className="ct-nav-primary">
+                    <p className="cloudtix-workspace-nav-caption">NAVIGATION</p>
+                    {primary.map((item) => navLink(item))}
                   </section>
                 )}
                 {sections.length > 0 && (
@@ -624,6 +609,17 @@ export function WorkspaceNavigation({
                     </div>
                   );
                 })}
+                {recent.length > 0 && (
+                  <details className="ct-nav-recent">
+                    <summary className="ct-nav-history-toggle">
+                      <Clock3 size={14} aria-hidden="true" />
+                      <span>Zuletzt geöffnet</span>
+                      <small>{recent.length}</small>
+                      <ChevronDown size={14} aria-hidden="true" />
+                    </summary>
+                    {recent.map((item) => navLink(item))}
+                  </details>
+                )}
               </>
             )}
           </nav>

@@ -145,25 +145,33 @@
   gap: 7px;
   margin: 0;
   padding: 0 8px 6px;
-  color: #aaa;
-  font:
-    600 9px ui-monospace,
-    monospace;
-  letter-spacing: 0.08em;
+  color: #bfc0c0;
+  font-family: inherit;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 16px;
+  letter-spacing: 0.055em;
+  text-transform: uppercase;
 }
-.cloudtix-workspace-nav-caption > span:last-child {
+.cloudtix-workspace-nav-caption > span:last-child,
+.cloudtix-admin-nav-caption > span:last-child:not(:first-child) {
   margin-left: auto;
+  min-width: 18px;
+  border-radius: 5px;
+  background: #222;
+  color: #bfc0c0;
+  text-align: center;
+  font-size: 10px;
 }
 :is(
   .ct-nav-primary,
   .ct-admin-quick,
-  .ct-nav-recent,
   .cloudtix-workspace-favorites,
   .cloudtix-admin-nav-favorites
 ) {
-  margin-bottom: 12px;
-  padding-bottom: 0;
-  border-bottom: 0;
+  margin-bottom: 10px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid #252525;
 }
 :is(.ct-nav-hint, .ct-admin-nav-hint) {
   margin: 0;
@@ -183,9 +191,9 @@
 }
 .cloudtix-workspace-shell .ct-workspace-nav-row[data-active="true"],
 .cloudtix-admin-shell .ct-admin-nav-row[data-active="true"] {
-  border-color: #4a4a4a;
-  background: #222;
-  box-shadow: inset 3px 0 0 var(--admin-accent, #f2f2f2);
+  border-color: transparent;
+  background: #1b1b1b;
+  box-shadow: inset 2px 0 0 var(--admin-accent, #f2f2f2);
 }
 .cloudtix-workspace-shell .ct-workspace-nav-row .cloudtix-workspace-nav-link,
 .cloudtix-admin-shell .ct-admin-nav-row .cloudtix-admin-nav-item {
@@ -200,9 +208,19 @@
   border-radius: 10px;
   background: transparent;
   color: #c9c9c9;
-  font-size: 12px;
+  font-size: 13px;
   line-height: 18px;
   font-weight: 550;
+}
+.cloudtix-workspace-shell
+  .ct-workspace-nav-row
+  .cloudtix-workspace-nav-link
+  > span,
+.cloudtix-admin-shell .ct-admin-nav-row .cloudtix-admin-nav-item > span {
+  overflow: visible;
+  text-overflow: clip;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 .cloudtix-workspace-shell
   .ct-workspace-nav-row
@@ -251,11 +269,11 @@
 }
 .cloudtix-workspace-shell .cloudtix-workspace-nav-group-title,
 .cloudtix-admin-shell .cloudtix-admin-nav-group-title {
-  min-height: 30px;
-  padding: 5px 8px;
-  border: 1px solid #282828;
+  min-height: 32px;
+  padding: 6px 8px;
+  border: 1px solid transparent;
   border-radius: 10px;
-  background: #151515;
+  background: transparent;
   color: #c0c0c0;
   font-family: inherit;
   font-size: 12px;
@@ -264,6 +282,12 @@
   letter-spacing: 0;
   text-transform: none;
 }
+.cloudtix-workspace-shell
+  .cloudtix-workspace-nav-group-title[aria-expanded="true"],
+.cloudtix-admin-shell .cloudtix-admin-nav-group-title[aria-expanded="true"] {
+  background: #171717;
+  color: #eee;
+}
 .cloudtix-workspace-shell .cloudtix-workspace-nav-group-title > svg:first-child,
 .cloudtix-admin-shell .cloudtix-admin-nav-group-title > svg:first-child {
   width: 14px;
@@ -271,6 +295,49 @@
 }
 :is(.cloudtix-workspace-nav-items, .cloudtix-admin-nav-items) {
   padding: 3px 0 1px 5px;
+  margin-left: 12px;
+  border-left: 1px solid #2a2a2a;
+}
+.ct-nav-recent {
+  margin-top: 12px;
+  border-top: 1px solid #252525;
+  padding-top: 8px;
+}
+.ct-nav-history-toggle {
+  display: flex;
+  min-height: 34px;
+  align-items: center;
+  gap: 8px;
+  border-radius: 9px;
+  padding: 6px 8px;
+  color: #aaa;
+  font-size: 12px;
+  line-height: 18px;
+  cursor: pointer;
+  list-style: none;
+}
+.ct-nav-history-toggle::-webkit-details-marker {
+  display: none;
+}
+.ct-nav-history-toggle > span {
+  flex: 1;
+}
+.ct-nav-history-toggle > small {
+  font-size: 10px;
+}
+.ct-nav-history-toggle > svg {
+  flex-shrink: 0;
+}
+.ct-nav-recent[open] > summary > svg:last-child {
+  transform: rotate(180deg);
+}
+.ct-nav-history-toggle:hover {
+  background: #1b1b1b;
+  color: #eee;
+}
+.ct-nav-history-toggle:focus-visible {
+  outline: 2px solid var(--admin-accent, #f2f2f2);
+  outline-offset: -2px;
 }
 .ct-admin-quick-grid {
   display: grid;
@@ -359,6 +426,16 @@
   color: #bbb;
 }
 @media (hover: hover) and (pointer: fine) {
+  :is(.ct-workspace-nav-pin, .cloudtix-admin-shell .ct-admin-nav-pin) {
+    opacity: 0;
+    transition: opacity 120ms ease;
+  }
+  .ct-workspace-nav-row:is(:hover, :focus-within) .ct-workspace-nav-pin,
+  .cloudtix-admin-shell
+    .ct-admin-nav-row:is(:hover, :focus-within)
+    .ct-admin-nav-pin {
+    opacity: 1;
+  }
   :is(.ct-workspace-nav-row, .cloudtix-admin-shell .ct-admin-nav-row):hover {
     background: #202020;
     border-color: #383838;
@@ -404,6 +481,15 @@
       .ct-admin-nav-pin
     ) {
     display: none;
+  }
+  :is(.cloudtix-workspace-navigation, .cloudtix-admin-navigation).is-collapsed
+    .ct-nav-recent {
+    display: none;
+  }
+  :is(.cloudtix-workspace-navigation, .cloudtix-admin-navigation).is-collapsed
+    :is(.cloudtix-workspace-nav-items, .cloudtix-admin-nav-items) {
+    margin-left: 0;
+    border-left: 0;
   }
   .cloudtix-admin-navigation.is-collapsed .cloudtix-admin-brand {
     justify-content: center;
@@ -471,6 +557,7 @@
     padding-block: 8px;
   }
   :is(.cloudtix-workspace-nav-search, .cloudtix-admin-nav-search),
+  .ct-nav-history-toggle,
   .cloudtix-workspace-shell .cloudtix-workspace-nav-group-title,
   .cloudtix-admin-shell .cloudtix-admin-nav-group-title {
     min-height: 40px;

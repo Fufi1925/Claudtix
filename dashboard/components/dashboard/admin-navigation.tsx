@@ -396,6 +396,23 @@ export function AdminNavigation({
           )}
         </label>
         <div className="cloudtix-admin-nav-scroll">
+          {pinned.length > 0 && (
+            <section
+              className="cloudtix-admin-nav-favorites"
+              aria-label="Favoriten"
+            >
+              <div className="cloudtix-admin-nav-caption">
+                <span>
+                  <Pin size={12} />
+                  Favoriten
+                </span>
+                <span>{pinned.length}</span>
+              </div>
+              <nav aria-label="Angepinnte Admin-Bereiche">
+                {pinned.map((tab) => navTab(tab, true))}
+              </nav>
+            </section>
+          )}
           {!needle && quick.length > 0 && (
             <section className="ct-admin-quick">
               <p className="cloudtix-admin-nav-caption">SCHNELLZUGRIFF</p>
@@ -418,36 +435,6 @@ export function AdminNavigation({
                   </button>
                 ))}
               </div>
-            </section>
-          )}
-          <section
-            className="cloudtix-admin-nav-favorites"
-            aria-label="Favoriten"
-          >
-            <div className="cloudtix-admin-nav-caption">
-              <span>
-                <Pin size={11} />
-                Favoriten
-              </span>
-              <span>{pinned.length}</span>
-            </div>
-            {pinned.length ? (
-              <nav aria-label="Angepinnte Admin-Bereiche">
-                {pinned.map((tab) => navTab(tab, true))}
-              </nav>
-            ) : (
-              <p className="ct-admin-nav-hint">Mit der Stecknadel anheften.</p>
-            )}
-          </section>
-          {!needle && recent.length > 0 && (
-            <section className="ct-nav-recent">
-              <p className="cloudtix-admin-nav-caption">
-                <span>
-                  <Clock3 size={12} />
-                  ZULETZT GEÖFFNET
-                </span>
-              </p>
-              {recent.map((tab) => navTab(tab))}
             </section>
           )}
           <nav aria-label="Admin-Bereiche">
@@ -500,6 +487,17 @@ export function AdminNavigation({
               </p>
             )}
           </nav>
+          {!needle && recent.length > 0 && (
+            <details className="ct-nav-recent">
+              <summary className="ct-nav-history-toggle">
+                <Clock3 size={14} aria-hidden="true" />
+                <span>Zuletzt geöffnet</span>
+                <small>{recent.length}</small>
+                <ChevronDown size={14} aria-hidden="true" />
+              </summary>
+              {recent.map((tab) => navTab(tab))}
+            </details>
+          )}
         </div>
         <div className="cloudtix-admin-nav-footer">
           <Link

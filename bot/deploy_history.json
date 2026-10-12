@@ -1,6 +1,12 @@
 {
  "commits": [
   {
+   "commit": "05717afe4c89abf7c5f4aee96f46c363396efea0",
+   "at": "1791827047",
+   "subject": "Sidebar nochmals verkleinern und Alle Bereiche flacher gestalten",
+   "body": "Die persönlichen und Admin-Seitenleisten sind auf PC jetzt 260px statt\n276px breit. Der Abstand des Hauptinhalts wird entsprechend mitgezogen.\nGruppenschalter unter Alle Bereiche sind mindestens 30px statt 38px hoch,\nmit weniger Innenabstand, 14px-Symbolen und 4px Abstand zwischen Gruppen.\nMenüzeilen sind mindestens 34px statt 40px hoch, mit 12px statt 13px Schrift,\n16px-Symbolen und geringeren Innen- und Zeilenabständen. Pin-Knöpfe, Suche,\nKopfbereich und Admin-Schnellzugriffe sind ebenfalls etwas kleiner.\n\nAuf schmalen Bildschirmen verwenden Menüzeilen, Gruppen, Suchfelder und\nPin-Knöpfe mindestens 40px statt 44px Höhe. Handy-Suchfelder behalten 16px\nSchrift. Die eingeklappte Leiste bleibt 88px breit. Die vorhandenen Ziele,\nFavoriten, Suche und persönlichen Farben verwenden weiterhin dieselbe Logik.\n\nDokumentation in docs/GROWTH_COINS_NAVIGATION.md ergänzt und vor dem Commit\npython tools/freeze_history.py ausgeführt. Bestehende Historieneinträge und\nihre vollständigen Beschreibungen bleiben erhalten. Der aktuelle Commit\nwird beim Docker-Build beziehungsweise Bot-Start ergänzt.\n\nDurchgeführt: CSS mit Prettier erfolgreich geparst und formatiert, statische\nDurchsicht der responsiven Regeln und ihrer bisherigen CSS-Überschreibungen\nsowie git diff --check. Kein neuer Produktionsbuild und keine Browser-,\nFunktions- oder Live-Tests ausgeführt. Nur CSS und Dokumentation geändert."
+  },
+  {
    "commit": "7e4fe31c23d2ef77fc8a9d11ed7d46926955c4c7",
    "at": "1791825530",
    "subject": "Dashboard-Seitenleisten etwas kleiner und kompakter gestalten",

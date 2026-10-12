@@ -528,3 +528,28 @@ folgt der neuen Sidebar-Breite; die eingeklappte Leiste bleibt 88px breit.
 CSS mit Prettier erfolgreich geparst und formatiert; statische Durchsicht der
 CSS-Regeln und git diff --check durchgeführt. Kein neuer Produktionsbuild
 und keine Browser-, Funktions- oder Live-Tests ausgeführt.
+
+## Sidebar klarer gegliedert
+
+Favoriten stehen in beiden Seitenleisten zuerst, sofern Favoriten vorhanden
+sind. Danach folgen die persönliche Navigation beziehungsweise die
+Admin-Schnellzugriffe und die gruppierten Bereiche. `Zuletzt geöffnet` steht
+am Ende als standardmäßig geschlossener, per Maus oder Tastatur bedienbarer
+Abschnitt. Ein leerer Favoritenabschnitt wird nicht mehr angezeigt.
+
+Lesbare Abschnittstitel, dezente Trennlinien und eine eingerückte Linie für
+Gruppeninhalte machen die Hierarchie deutlich. Geschlossene Gruppen erhalten
+eine ruhigere Darstellung ohne einzelne Kastenrahmen. Das aktive Ziel wird
+mit einem Randstreifen und dunkler Fläche markiert. Menütexte verwenden 13px
+Schrift und dürfen umbrechen, sodass lange Namen vollständig lesbar bleiben.
+Die Sidebar bleibt auf PC 260px breit und verwendet die kompakten Zeilen.
+
+Bei Mausbedienung erscheinen die Pin-Knöpfe beim Überfahren der Zeile oder
+bei Tastaturfokus. Auf Geräten ohne entsprechende Maus bleiben die Knöpfe
+sichtbar. Favoriten und zuletzt geöffnete Ziele verwenden weiterhin ihre
+bestehenden kontobezogenen Speicherschlüssel und Berechtigungsfilter. In der
+eingeklappten Symbolleiste wird der zusätzliche Verlauf nicht angezeigt.
+
+Produktionsbuild einschließlich Typprüfung, Formatierung mit Prettier,
+statische Durchsicht der Navigation und CSS-Regeln sowie git diff --check
+durchgeführt. Keine Browser-, Funktions- oder Live-Tests ausgeführt.
