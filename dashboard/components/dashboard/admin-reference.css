@@ -86,8 +86,8 @@
   color: #fafafa;
 }
 .cloudtix-admin-shell.cloudtix-admin-shell :is(input, textarea, select):focus {
-  border-color: #ff9f43 !important;
-  box-shadow: 0 0 0 3px rgb(255 159 67 / 0.09);
+  border-color: var(--admin-accent) !important;
+  box-shadow: 0 0 0 3px rgb(var(--admin-accent-rgb) / 0.09);
 }
 .cloudtix-admin-shell.cloudtix-admin-shell
   .cloudtix-admin-nav-search
@@ -130,7 +130,11 @@
   border-radius: 24px;
   padding: 20px;
   background:
-    radial-gradient(circle at 95% 0, rgb(255 159 67 / 0.22), transparent 60%),
+    radial-gradient(
+      circle at 95% 0,
+      rgb(var(--admin-accent-rgb) / 0.22),
+      transparent 60%
+    ),
     #191919;
 }
 .ct-admin-reference-status strong {
@@ -202,7 +206,7 @@
   .ct-admin-range
   button[aria-pressed="true"] {
   color: #111;
-  background: #ff9f43;
+  background: var(--admin-accent);
 }
 .ct-admin-chart {
   width: 100%;
@@ -281,10 +285,10 @@
   background: #333;
 }
 .ct-admin-type-list progress::-webkit-progress-value {
-  background: #ff9f43;
+  background: var(--activity-type-color, var(--admin-accent));
 }
 .ct-admin-type-list progress::-moz-progress-bar {
-  background: #ff9f43;
+  background: var(--activity-type-color, var(--admin-accent));
 }
 .cloudtix-admin-shell .cloudtix-admin-overview-columns {
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -335,7 +339,7 @@
   gap: 18px;
 }
 .ct-admin-reference-footer a:hover {
-  color: #ff9f43;
+  color: var(--admin-accent);
 }
 body:has(.cloudtix-admin-shell) [data-dashboard-surface="true"] {
   background: #171717;

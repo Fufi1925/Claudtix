@@ -1,6 +1,10 @@
 "use client";
 
 import { CloudySettings } from "@/components/cloudy/cloudy-settings";
+import {
+  normalizeAdminAccent,
+  useAccountAccent,
+} from "@/components/account-accent-provider";
 import { WebsiteSelect } from "@/components/ui/website-select";
 
 import React from "react";
@@ -12,6 +16,7 @@ import {
   Languages,
   Loader2,
   Moon,
+  Palette,
   Save,
   Sun,
 } from "lucide-react";
@@ -21,6 +26,7 @@ import { useLanguage } from "@/lib/i18n/LanguageContext";
 const DEFAULTS = {
   language: "de",
   theme: "dark",
+  admin_accent: "white",
   timezone: "Europe/Berlin",
   number_format: "de-DE",
   date_format: "medium",
@@ -56,7 +62,8 @@ function publishPreferences(value: any) {
 }
 
 export function AccountPreferencesPanel({ userId }: { userId: string }) {
-  const { setLanguage } = useLanguage();
+  const { language, setLanguage } = useLanguage();
+  const { previewAccent, commitAccent } = useAccountAccent();
   const [form, setForm] = React.useState<any>(DEFAULTS);
   const [loading, setLoading] = React.useState(true);
   const [saving, setSaving] = React.useState(false);
@@ -69,10 +76,15 @@ export function AccountPreferencesPanel({ userId }: { userId: string }) {
       .getAccountPreferences(userId)
       .then((data) => {
         if (!active) return;
-        const next = { ...DEFAULTS, ...data };
+        const next = {
+          ...DEFAULTS,
+          ...data,
+          admin_accent: normalizeAdminAccent(data?.admin_accent),
+        };
         setForm(next);
         setLanguage(next.language);
         applyTheme(next.theme);
+        commitAccent(next.admin_accent);
         publishPreferences(next);
       })
       .catch((err: any) => {
@@ -90,13 +102,14 @@ export function AccountPreferencesPanel({ userId }: { userId: string }) {
     // setLanguage is supplied by context and intentionally not a dependency:
     // its function identity changes when the language changes.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [userId]);
+  }, [userId, commitAccent]);
 
   const set = (key: string, value: string) => {
     setSaved(false);
     setForm((old: any) => ({ ...old, [key]: value }));
     if (key === "language") setLanguage(value as "de" | "en");
     if (key === "theme") applyTheme(value);
+    if (key === "admin_accent") previewAccent(value);
   };
 
   const save = async () => {
@@ -105,7 +118,16 @@ export function AccountPreferencesPanel({ userId }: { userId: string }) {
     setSaved(false);
     try {
       const value = await api.saveAccountPreferences(userId, form);
+      if (form.admin_accent !== normalizeAdminAccent(value.admin_accent)) {
+        throw new Error(
+          language === "en"
+            ? "The accent color was not saved. Please try again later."
+            : "Die Akzentfarbe wurde nicht übernommen. Bitte versuche es später.",
+        );
+      }
+      value.admin_accent = normalizeAdminAccent(value.admin_accent);
       setForm((old: any) => ({ ...old, ...value }));
+      commitAccent(value.admin_accent);
       publishPreferences(value);
       setSaved(true);
     } catch (err: any) {
@@ -218,6 +240,48 @@ export function AccountPreferencesPanel({ userId }: { userId: string }) {
                   <Sun className="h-4 w-4" />
                   Hell
                 </button>
+              </div>
+            </fieldset>
+            <fieldset>
+              <legend className="flex items-center gap-2 text-sm font-semibold text-slate-300">
+                <Palette className="h-4 w-4 text-slate-400" />
+                {language === "en"
+                  ? "Admin dashboard accent color"
+                  : "Akzentfarbe im Admin-Dashboard"}
+              </legend>
+              <p className="mt-1 text-xs text-slate-500">
+                {language === "en"
+                  ? "Choose the color for buttons, icons and charts."
+                  : "Wähle die Farbe für Buttons, Symbole und Diagramme."}
+              </p>
+              <div className="mt-2 grid grid-cols-2 gap-2">
+                {(["white", "orange"] as const).map((color) => (
+                  <button
+                    key={color}
+                    type="button"
+                    disabled={saving}
+                    aria-pressed={form.admin_accent === color}
+                    onClick={() => set("admin_accent", color)}
+                    className={`flex min-h-11 items-center justify-center gap-2 rounded-xl border px-3 py-2.5 text-sm transition-colors disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white ${form.admin_accent === color ? "border-white bg-white/10 text-white" : "border-slate-700 text-slate-400 hover:border-slate-500 hover:text-white"}`}
+                  >
+                    <span
+                      aria-hidden="true"
+                      className="h-4 w-4 rounded-full border border-white/20"
+                      style={{
+                        backgroundColor:
+                          color === "orange" ? "#FF9F43" : "#f4f4f5",
+                      }}
+                    />
+                    {color === "white"
+                      ? language === "en"
+                        ? "White"
+                        : "Weiß"
+                      : "Orange"}
+                    {form.admin_accent === color && (
+                      <Check className="h-4 w-4" />
+                    )}
+                  </button>
+                ))}
               </div>
             </fieldset>
             <label className="block">

@@ -34,8 +34,8 @@
   flex-shrink: 0;
   place-items: center;
   border-radius: 12px;
-  background: rgb(255 159 67 / 0.11);
-  color: #ff9f43;
+  background: rgb(var(--admin-accent-rgb) / 0.11);
+  color: var(--admin-accent);
 }
 .ct-admin-metric-change {
   min-width: 0;
@@ -88,11 +88,18 @@
   width: 25px;
   height: 24px;
   border-radius: 4px;
-  background: linear-gradient(#ff9f43, #743b15);
+  background: linear-gradient(
+    var(--admin-accent),
+    var(--account-admin-accent-dark)
+  );
 }
 .cloudtix-admin-shell.cloudtix-admin-shell .ct-admin-metric:hover {
-  border-color: #ff9f43;
-  background: linear-gradient(145deg, #24201b, #141414);
+  border-color: var(--admin-accent);
+  background: linear-gradient(
+    145deg,
+    var(--account-admin-accent-surface),
+    #141414
+  );
 }
 
 .cloudtix-admin-shell .cloudtix-admin-navigation {
@@ -133,7 +140,7 @@
   background: transparent;
 }
 .cloudtix-admin-shell .ct-admin-nav-row[data-active="true"] {
-  background: rgb(255 159 67 / 0.11);
+  background: rgb(var(--admin-accent-rgb) / 0.11);
 }
 .cloudtix-admin-shell
   .ct-admin-nav-row[data-favorite="true"]:not([data-active="true"]) {
@@ -159,7 +166,7 @@
 .cloudtix-admin-shell
   .ct-admin-nav-row
   .cloudtix-admin-nav-item[aria-current="page"] {
-  color: #ff9f43;
+  color: var(--admin-accent);
   background: transparent;
 }
 .cloudtix-admin-shell .ct-admin-nav-dot {
@@ -170,7 +177,7 @@
   background: #626262;
 }
 .cloudtix-admin-shell .ct-admin-nav-row[data-active="true"] .ct-admin-nav-dot {
-  background: #ff9f43;
+  background: var(--admin-accent);
 }
 .cloudtix-admin-shell .ct-admin-nav-pin {
   display: grid;
@@ -187,10 +194,10 @@
 .cloudtix-admin-shell.cloudtix-admin-shell
   .ct-admin-nav-pin[aria-pressed="true"] {
   background: transparent;
-  color: #ff9f43;
+  color: var(--admin-accent);
 }
 .cloudtix-admin-shell .ct-admin-nav-pin:hover {
-  color: #ff9f43;
+  color: var(--admin-accent);
 }
 .ct-admin-nav-hint {
   padding: 0 10px;
@@ -204,7 +211,7 @@
     background: #202020;
   }
   .cloudtix-admin-shell .ct-admin-nav-row[data-active="true"]:hover {
-    background: rgb(255 159 67 / 0.16);
+    background: rgb(var(--admin-accent-rgb) / 0.16);
   }
   .cloudtix-admin-shell
     .cloudtix-admin-navigation

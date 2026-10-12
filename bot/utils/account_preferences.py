@@ -29,6 +29,7 @@ def _cloudy_accessories(value: Any) -> dict[str, Any]:
 DEFAULTS: dict[str, str] = {
     "language": "de",
     "theme": "dark",
+    "admin_accent": "white",
     "timezone": "Europe/Berlin",
     "number_format": "de-DE",
     "date_format": "medium",
@@ -37,6 +38,7 @@ DEFAULTS: dict[str, str] = {
 ALLOWED = {
     "language": {"de", "en"},
     "theme": {"dark", "light"},
+    "admin_accent": {"white", "orange"},
     "timezone": {"Europe/Berlin", "Europe/London", "UTC", "America/New_York", "America/Los_Angeles", "Asia/Tokyo"},
     "number_format": {"de-DE", "en-GB", "en-US"},
     "date_format": {"short", "medium", "long", "iso"},
@@ -62,6 +64,7 @@ def ensure() -> None:
         )
         columns = {row[1] for row in conn.execute("PRAGMA table_info(account_preferences)")}
         for key, definition in (
+            ("admin_accent", "TEXT NOT NULL DEFAULT 'white'"),
             ("cloudy_enabled", "INTEGER NOT NULL DEFAULT 1"),
             ("cloudy_intro_version", "INTEGER NOT NULL DEFAULT 0"),
             ("cloudy_accessories", "TEXT NOT NULL DEFAULT '{}'"),
@@ -142,7 +145,7 @@ def get(user_id: str) -> dict[str, Any]:
     ensure()
     with _connect() as conn:
         row = conn.execute(
-            "SELECT language,theme,timezone,number_format,date_format,start_page,updated_at "
+            "SELECT language,theme,admin_accent,timezone,number_format,date_format,start_page,updated_at "
             "FROM account_preferences WHERE user_id=?", (str(user_id),)
         ).fetchone()
     return {**DEFAULTS, **(dict(row) if row else {}), "user_id": str(user_id)}
@@ -160,12 +163,13 @@ def save(user_id: str, values: dict[str, Any]) -> dict[str, Any]:
     current["updated_at"] = int(time.time())
     with _connect() as conn:
         conn.execute(
-            "INSERT INTO account_preferences(user_id,language,theme,timezone,number_format,date_format,start_page,updated_at) "
-            "VALUES(?,?,?,?,?,?,?,?) ON CONFLICT(user_id) DO UPDATE SET "
+            "INSERT INTO account_preferences(user_id,language,theme,admin_accent,timezone,number_format,date_format,start_page,updated_at) "
+            "VALUES(?,?,?,?,?,?,?,?,?) ON CONFLICT(user_id) DO UPDATE SET "
             "language=excluded.language,theme=excluded.theme,timezone=excluded.timezone,"
+            "admin_accent=excluded.admin_accent,"
             "number_format=excluded.number_format,date_format=excluded.date_format,"
             "start_page=excluded.start_page,updated_at=excluded.updated_at",
-            (str(user_id), current["language"], current["theme"], current["timezone"],
+            (str(user_id), current["language"], current["theme"], current["admin_accent"], current["timezone"],
              current["number_format"], current["date_format"], current["start_page"], current["updated_at"]),
         )
     return get(user_id)

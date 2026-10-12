@@ -29,6 +29,7 @@ import { Toaster } from "@/components/ui/sonner";
 import { CoinsProvider } from "@/components/coins/coins-provider";
 import { GlobalNavigation } from "@/components/global-navigation";
 import { AuthProvider } from "@/components/auth-provider";
+import { AccountAccentProvider } from "@/components/account-accent-provider";
 import { CloudyProvider } from "@/components/cloudy/cloudy-provider";
 import { GlobalPopups } from "@/components/global-popups";
 import { ThemeToggle } from "@/components/theme-toggle";
@@ -101,7 +102,12 @@ export default async function RootLayout({
   );
   const preview = previewPage ? await pageComponentEmbed(previewPage) : null;
   return (
-    <html lang={language} data-theme="dark" suppressHydrationWarning>
+    <html
+      lang={language}
+      data-theme="dark"
+      data-admin-accent="white"
+      suppressHydrationWarning
+    >
       <head>
         {preview && (
           <script
@@ -119,29 +125,31 @@ export default async function RootLayout({
       <body className="font-sans antialiased text-slate-200">
         <div id="cloudtix-cloudy-root" data-no-translate />
         <AuthProvider>
-          <LanguageProvider initialLanguage={language}>
-            <CloudyProvider>
-              <CoinsProvider>
-                <GlobalNavigation />
-                <PublicWebsiteSurface>
-                  {children}
-                  <PublicFooter
-                    supportInvite={SUPPORT_INVITE}
-                    email={footerEmail}
-                  />
-                </PublicWebsiteSurface>
-                <Toaster position="top-right" richColors closeButton />
-                {/* Globale Hinweise bleiben während der wichtigen
+          <AccountAccentProvider>
+            <LanguageProvider initialLanguage={language}>
+              <CloudyProvider>
+                <CoinsProvider>
+                  <GlobalNavigation />
+                  <PublicWebsiteSurface>
+                    {children}
+                    <PublicFooter
+                      supportInvite={SUPPORT_INVITE}
+                      email={footerEmail}
+                    />
+                  </PublicWebsiteSurface>
+                  <Toaster position="top-right" richColors closeButton />
+                  {/* Globale Hinweise bleiben während der wichtigen
                   Login-Erfolgsanzeige geschlossen. Erst nach der Weiterleitung
                   ins Dashboard dürfen Cookie-, Premium- und Supportdialoge
                   erscheinen. Innerhalb des AuthProviders, weil sie die Sitzung
                   des angemeldeten Discord-Kontos benötigen. */}
-                <GlobalPopups />
-                <ThemeToggle />
-                <BugReportButton supportInvite={SUPPORT_INVITE} />
-              </CoinsProvider>
-            </CloudyProvider>
-          </LanguageProvider>
+                  <GlobalPopups />
+                  <ThemeToggle />
+                  <BugReportButton supportInvite={SUPPORT_INVITE} />
+                </CoinsProvider>
+              </CloudyProvider>
+            </LanguageProvider>
+          </AccountAccentProvider>
         </AuthProvider>
       </body>
     </html>

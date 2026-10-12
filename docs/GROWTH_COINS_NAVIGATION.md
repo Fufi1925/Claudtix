@@ -298,3 +298,46 @@ Durchsicht durchgeführt. Keine Browser- oder Funktionstests für diese Änderun
 ausgeführt. Website und Bot müssen gemeinsam aktualisiert werden, damit die
 neuen Aktivitätsdaten erscheinen; mit einem älteren Bot zeigt die Website
 den Hinweis auf fehlende Daten.
+
+## Persönliche Admin-Akzentfarbe: Weiß oder Orange
+
+Weiß ist wieder die Standard-Akzentfarbe des Admin-Dashboards. Unter
+`Mein Konto → Persönliche Einstellungen → Akzentfarbe im Admin-Dashboard`
+lässt sich Weiß oder das bisherige Orange `#FF9F43` auswählen. Anschließend
+wird die Auswahl über `Einstellungen speichern` mit dem Konto gespeichert.
+Die dunklen Flächen bleiben bestehen. Symbole, Hauptaktionen, Fokusrahmen,
+Seitenleisten-Markierungen, Hover-Hervorhebungen und Diagramme verwenden die
+ausgewählte Farbe. Die Segmente und Legenden der Diagramme wechseln gemeinsam
+auf die entsprechende weiße/graue beziehungsweise orange/graue Palette.
+
+Die bestehende Konto-Präferenzen-API speichert `admin_accent`; ausschließlich
+`white` und `orange` sind zulässig. Die Datenbank ergänzt diese Spalte bei
+bestehenden Konten mit dem Standard `white`. Bestehende Einstellungen und
+Cloudy-Daten bleiben erhalten. Ältere Clients, die die neue Einstellung nicht
+mitsenden, behalten die gespeicherte Farbe. Der bestehende Schutz für eigene
+Kontoeinstellungen gilt weiter; Export und Löschung erfassen die neue Spalte
+über die vorhandene Präferenzzeile.
+
+Ein gemeinsamer Provider lädt die Auswahl für das angemeldete Konto, auch
+beim direkten Öffnen des Admin-Dashboards. Ein nach Discord-ID getrennter
+Browser-Cache enthält nur bestätigte Farben und überbrückt API-Ausfälle.
+Die Auswahl kann vor dem Speichern angezeigt werden; erst ein erfolgreicher
+Speichervorgang aktualisiert diesen Cache. Nach erneutem Laden stammt die
+Auswahl aus dem Konto beziehungsweise dessen bestätigtem Cache. Beim
+Kontowechsel und beim Abmelden werden die Farben getrennt; verspätete
+Antworten oder alte Speicher-Callbacks übernehmen keine Auswahl für ein
+anderes Konto. Ohne gespeicherte Auswahl bleibt Weiß aktiv. Auch ohne
+verfügbaren Browser-Speicher funktioniert die Speicherung über das Konto.
+
+Die vorhandenen Hover-Effekte und Layouts bleiben bestehen. Die Einstellung
+betrifft das Admin-Dashboard einschließlich seiner ausgelagerten Auswahlmenüs.
+Die Farbauswahl ist von der bestehenden Hell-/Dunkel-Einstellung unabhängig.
+Die neuen Bedienelemente unterstützen Deutsch und Englisch, Tastaturfokus
+und eine erkennbare Auswahl mit Häkchen. Während des Speicherns sind die
+beiden Farbbuttons gesperrt.
+
+Produktionsbuild einschließlich Typprüfung, Python-Syntaxprüfung und statische
+Durchsicht durchgeführt. Keine Browser-, Funktions- oder Live-Tests ausgeführt.
+Website und Bot müssen gemeinsam aktualisiert werden, damit die Farbauswahl
+kontoweit gespeichert wird. Eine nicht bestätigte Farbauswahl wird im Konto
+als Speicherfehler angezeigt.

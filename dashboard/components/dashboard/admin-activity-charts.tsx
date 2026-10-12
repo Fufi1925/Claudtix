@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type CSSProperties } from "react";
 import {
   Area,
   AreaChart,
@@ -14,6 +14,7 @@ import {
   YAxis,
 } from "recharts";
 import { websiteLocale } from "@/lib/i18n/locale";
+import { useAccountAccent } from "@/components/account-accent-provider";
 
 export type AdminActivity = {
   available: boolean;
@@ -21,7 +22,10 @@ export type AdminActivity = {
   types: Array<{ name: string; count: number }>;
   period_days: number;
 };
-const COLORS = ["#FF9F43", "#dd7c2d", "#a55a24", "#bbbbbb", "#666666"];
+const PALETTES = {
+  white: ["#f4f4f5", "#c6c6c6", "#999999", "#777777", "#555555"],
+  orange: ["#FF9F43", "#dd7c2d", "#a55a24", "#bbbbbb", "#666666"],
+};
 const tooltip = {
   background: "#171717",
   border: "1px solid #454545",
@@ -36,6 +40,8 @@ export function AdminActivityCharts({
   activity?: AdminActivity;
   capturedAt?: number;
 }) {
+  const { accent } = useAccountAccent();
+  const colors = PALETTES[accent];
   const [range, setRange] = useState(30);
   const counts = new Map(
     activity?.days.map((day) => [day.date, day.count]) || [],
@@ -92,14 +98,18 @@ export function AdminActivityCharts({
               >
                 <defs>
                   <linearGradient
-                    id="adminActivityOrange"
+                    id="adminActivityAccent"
                     x1="0"
                     y1="0"
                     x2="0"
                     y2="1"
                   >
-                    <stop offset="0%" stopColor="#FF9F43" stopOpacity={0.35} />
-                    <stop offset="100%" stopColor="#FF9F43" stopOpacity={0} />
+                    <stop
+                      offset="0%"
+                      stopColor={colors[0]}
+                      stopOpacity={0.35}
+                    />
+                    <stop offset="100%" stopColor={colors[0]} stopOpacity={0} />
                   </linearGradient>
                 </defs>
                 <CartesianGrid stroke="#303030" vertical={false} />
@@ -122,7 +132,7 @@ export function AdminActivityCharts({
                 />
                 <Tooltip
                   contentStyle={tooltip}
-                  itemStyle={{ color: "#FF9F43" }}
+                  itemStyle={{ color: colors[0] }}
                   labelStyle={{ color: "#fafafa" }}
                   formatter={(value) => [
                     number(Number(value ?? 0)),
@@ -132,9 +142,9 @@ export function AdminActivityCharts({
                 <Area
                   dataKey="count"
                   type="monotone"
-                  stroke="#FF9F43"
+                  stroke={colors[0]}
                   strokeWidth={2}
-                  fill="url(#adminActivityOrange)"
+                  fill="url(#adminActivityAccent)"
                   isAnimationActive={false}
                 />
               </AreaChart>
@@ -169,7 +179,7 @@ export function AdminActivityCharts({
                     {activity?.types.map((type, index) => (
                       <Cell
                         key={type.name}
-                        fill={COLORS[index % COLORS.length]}
+                        fill={colors[index % colors.length]}
                       />
                     ))}
                   </Pie>
@@ -190,7 +200,7 @@ export function AdminActivityCharts({
                   <div key={type.name}>
                     <span>
                       <i
-                        style={{ background: COLORS[index % COLORS.length] }}
+                        style={{ background: colors[index % colors.length] }}
                       />
                       {type.name}
                     </span>
@@ -200,7 +210,12 @@ export function AdminActivityCharts({
                     <progress
                       max={typeTotal}
                       value={type.count}
-                      style={{ accentColor: COLORS[index % COLORS.length] }}
+                      style={
+                        {
+                          "--activity-type-color":
+                            colors[index % colors.length],
+                        } as CSSProperties
+                      }
                     />
                   </div>
                 );
