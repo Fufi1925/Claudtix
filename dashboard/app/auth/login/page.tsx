@@ -87,7 +87,9 @@ function LoginPanel() {
         <div className={styles.destination}><span>{copy("Nach der Anmeldung", "After signing in")}</span><strong>{destinationName}<ArrowRight size={14} /></strong></div>
         <p className={styles.label}>{copy("ANMELDUNG", "AUTHENTICATION")}</p>
         <button type="button" className={`${styles.continue} ${busy || status === "loading" || verified ? styles.pending : ""}`} disabled={busy || status === "loading" || verified} aria-label={verified ? copy("Erfolgreich angemeldet", "Signed in successfully") : busy || status === "loading" ? copy("Anmeldung läuft", "Signing in") : copy("Mit Discord fortfahren", "Continue with Discord")} aria-busy={!verified && (busy || status === "loading")} onClick={() => void continueWithDiscord()}>
-          {busy || status === "loading" || verified ? <AuthStatusGlyph success={verified} compact /> : <><DiscordIcon />{copy("Mit Discord fortfahren", "Continue with Discord")}</>}
+          <DiscordIcon />
+          <span>{copy("Mit Discord fortfahren", "Continue with Discord")}</span>
+          {(busy || status === "loading" || verified) && <AuthStatusGlyph success={verified} compact />}
         </button>
         <p className={styles.label}>{copy("INFORMATIONEN", "INFORMATION")}</p>
         <div className={styles.info}><Info size={17} /><p>{copy("Die Anmeldung erfolgt sicher über Discord. Es gelten unsere ", "Sign in securely through Discord. Our ")}<Link href="/terms" target="_blank" rel="noopener noreferrer">{copy("Nutzungsbedingungen", "Terms of Service")}</Link>{copy(". Wie wir deine Daten verarbeiten, erfährst du in der ", " apply. Read about how we process your data in our ")}<Link href="/privacy" target="_blank" rel="noopener noreferrer">{copy("Datenschutzerklärung", "Privacy Policy")}</Link>.</p></div>

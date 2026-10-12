@@ -28,8 +28,10 @@ parallel abfragt. Bei genau 200 Einträgen wird die Vollständigkeit nicht
 unterstellt. Die eigenen Zugriffsprüfungen verwenden weiterhin die frischen,
 tokenbezogenen Antworten und keine gespeicherte Admin-Snapshot-Liste.
 
-Während die Sitzung geladen wird oder Discord geöffnet wird, zeigt der
-Anmeldeknopf nur ein Laderad. Der grüne Haken erscheint ausschließlich bei
+Während die Sitzung geladen wird oder Discord geöffnet wird, behält der
+Anmeldeknopf **Mit Discord fortfahren** und das Discord-Symbol. Daneben erscheint
+ein kleines Laderad und nach erfolgreicher Anmeldung ein grüner Haken.
+Der grüne Haken erscheint ausschließlich bei
 einer angemeldeten Sitzung mit Nutzer-ID und Discord-Token, die nicht widerrufen
 ist. Die Bestätigungsseite hat eine vollständig deckende Fläche; Cloudy und
 der globale schwebende Design-Schalter erscheinen auf Auth-Seiten nicht.
@@ -45,6 +47,14 @@ Die öffentliche Navigation heißt **Dashboard**, der Admin-Einstieg
 Leiste sowie **Mein Konto** im oberen Kontomenü führen zur vorhandenen Seite
 `/konto`. Alte `/account`-Links leiten auf diese weiterhin geschützte Seite um.
 Cloudys Rundgang verwendet den korrigierten Konto-Link ebenfalls.
+
+Nur die Homepage verwendet eine eigene abgerundete Navigation mit dunkel-
+lila Fläche, aktiver Link-Markierung und magenta **Bot einladen**. Features,
+Preise und FAQ öffnen die vorhandenen Homepage-Abschnitte; Befehle, Team und
+Ideen öffnen die jeweiligen Seiten. Dashboard, Sprach- und Design-Auswahl
+bleiben erreichbar. Auf kleineren Bildschirmen stehen die Links sowie Konto
+und Support im aufklappbaren Menü. Andere Seiten verwenden ihre bisherige
+Navigation. Die Homepage ändert keine globalen Farben oder Einstellungen.
 
 Ist beim Rendern noch keine Liste verfügbar, zeigt die Auswahl einen Ladezustand
 und versucht innerhalb eines Fensters von 45 Sekunden alle vier Sekunden eine

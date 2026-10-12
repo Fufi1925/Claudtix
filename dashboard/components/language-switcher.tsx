@@ -27,7 +27,7 @@ const SPRACHEN = [
   { code: "en", flagge: "🇬🇧", name: "English" },
 ] as const;
 
-export function LanguageSwitcher() {
+export function LanguageSwitcher({ compactLabel = false }: { compactLabel?: boolean }) {
   const { language, setLanguage, t } = useLanguage();
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
@@ -45,7 +45,7 @@ export function LanguageSwitcher() {
         {/* Flagge zuerst — sie sagt die Sprache auch ohne Text. */}
         <span className="text-base leading-none">{aktuell.flagge}</span>
         <span data-no-translate className="hidden sm:inline text-xs font-bold tracking-wider">
-          {aktuell.name}
+          {compactLabel ? aktuell.code.toUpperCase() : aktuell.name}
         </span>
         <ChevronDown
           className={`h-3.5 w-3.5 text-slate-500 transition-transform ${open ? "rotate-180" : ""}`}

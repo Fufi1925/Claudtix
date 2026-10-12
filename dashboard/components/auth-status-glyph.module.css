@@ -18,14 +18,14 @@
   color: #4ade80;
 }
 .compact {
-  width: 24px;
-  height: 24px;
+  width: 20px;
+  height: 20px;
   border: 0;
   background: transparent;
 }
 .compact > svg {
-  width: 21px;
-  height: 21px;
+  width: 18px;
+  height: 18px;
 }
 .spinner {
   animation: spin 0.85s linear infinite;
