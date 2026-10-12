@@ -347,9 +347,11 @@ function TextInput({ label, value, setValue, placeholder, type = "text" }: { lab
 export function AdminContent({
   configuredOwner = false,
   ownerId = false,
+  serverId,
 }: {
   configuredOwner?: boolean;
   ownerId?: boolean;
+  serverId?: string;
 }) {
   const { data: session } = useSession();
   const router = useRouter();
@@ -378,7 +380,7 @@ export function AdminContent({
   // What the server last confirmed, so an edit in progress is
   // recognisable and "Verwerfen" has something to go back to.
   const savedNotification = useRef("");
-  const [activeTab, setActiveTab] = useState<TabId>("overview");
+  const [activeTab, setActiveTab] = useState<TabId>(serverId ? "servers" : "overview");
   const [result, setResult] = useState("");
 
   const [guildId, setGuildId] = useState("");
@@ -441,6 +443,7 @@ export function AdminContent({
   // The global search links here, and it keeps the tab on a page reload.
   useEffect(() => {
     const applyHash = () => {
+      if (serverId) { setActiveTab("servers"); return; }
       const hash = window.location.hash.replace("#", "");
       if (["servers", "homepage-servers"].includes(hash) && !configuredOwner) {
         router.replace("/dashboard");
@@ -453,7 +456,7 @@ export function AdminContent({
     applyHash();
     window.addEventListener("hashchange", applyHash);
     return () => window.removeEventListener("hashchange", applyHash);
-  }, [configuredOwner, router]);
+  }, [configuredOwner, router, serverId]);
 
   // Load own permissions so tabs the user cannot use are hidden.
   useEffect(() => {
@@ -768,6 +771,7 @@ export function AdminContent({
   const hasActionContext = ["members", "channels", "server", "scans"].includes(activeTab);
   const openTab = (id: string) => {
     if (!visibleTabs.some(tab => tab.id === id)) return;
+    if (serverId) { router.push(`/dashboard/admin#${id}`); return; }
     setActiveTab(id as TabId);
     window.history.replaceState(null, "", `#${id}`);
   };
@@ -776,7 +780,7 @@ export function AdminContent({
     <div className="cloudtix-admin-workspace">
       <AdminNavigation tabs={visibleTabs} groups={TAB_GROUPS} active={activeTab} onOpen={openTab} role={access.is_owner ? "Owner" : access.roles.map(role => role.label).join(" · ")} />
       <section className="cloudtix-admin-tab" data-admin-tab={activeTab} data-admin-layout={details.layout} aria-labelledby="admin-tab-title">
-        <header className={`cloudtix-admin-tab-heading ${activeTab === "overview" ? "ct-admin-welcome" : ""}`}>
+        {!(activeTab === "servers" && serverId) && <header className={`cloudtix-admin-tab-heading ${activeTab === "overview" ? "ct-admin-welcome" : ""}`}>
           <div>
             <p className="cloudtix-admin-eyebrow">{currentGroup?.name}</p>
             <div className="cloudtix-admin-tab-title">
@@ -787,12 +791,12 @@ export function AdminContent({
                 ) : currentTab.label}
               </h1>
             </div>
-            <p className="cloudtix-admin-tab-description">
+            {activeTab !== "servers" && <p className="cloudtix-admin-tab-description">
               {activeTab === "overview" ? "Schauen wir mal, was es Neues gibt." : details.description}
-            </p>
+            </p>}
           </div>
-          <button type="button" className="cloudtix-admin-refresh" onClick={() => fetchData(true)} disabled={refreshing}><RefreshCw size={15} className={cn(refreshing && "animate-spin")} /><span>{refreshing ? "Lädt …" : "Aktualisieren"}</span><DataAge since={lastLoaded} /></button>
-        </header>
+          {activeTab !== "servers" && <button type="button" className="cloudtix-admin-refresh" onClick={() => fetchData(true)} disabled={refreshing}><RefreshCw size={15} className={cn(refreshing && "animate-spin")} /><span>{refreshing ? "Lädt …" : "Aktualisieren"}</span><DataAge since={lastLoaded} /></button>}
+        </header>}
         <div className="cloudtix-admin-tab-body">
       {/* The overview is deliberately the first tab: opening the admin panel
           should answer "what changed?" before offering individual tools. */}
@@ -851,7 +855,7 @@ export function AdminContent({
       {activeTab === "louckup" && ownerId && <OwnerLouckupPanel />}
       {activeTab === "dashboard-settings" && ownerId && <DashboardSettingsPanel currentUserId={(session?.user as any)?.id || ""} />}
       {activeTab === "userlookup" && <UserLookupPanel />}
-      {activeTab === "servers" && <ServersPanel currentUserId={(session?.user as any)?.id} />}
+      {activeTab === "servers" && <ServersPanel currentUserId={(session?.user as any)?.id} serverId={serverId} />}
       {activeTab === "homepage-servers" && <HomepageServersAdmin />}
       {activeTab === "reports" && (
         <ReportsPanel canExport={Boolean(access?.is_owner || access?.permissions.includes("reports.export"))} />

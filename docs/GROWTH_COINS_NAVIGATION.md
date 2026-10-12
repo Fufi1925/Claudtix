@@ -438,3 +438,61 @@ Routen, Berechtigungsfilter, CSS-Regeln und lokalen Speicherschlüssel
 durchgeführt. Keine Browser-, Funktions- oder Live-Tests ausgeführt. Der Build
 meldet weiterhin Hinweise zur vorhandenen Verwendung von img-Elementen,
 einschließlich der Avataranzeige, sowie Hook-Hinweise anderer Komponenten.
+
+## Adminbereich: klare Serverliste und verlinkte Detailseiten
+
+Unter `Alle Server` ersetzt eine übersichtliche Liste die bisherigen großen
+Serverkarten und die dekorative Kennzahlenkarte. Oben stehen der große Titel
+und ein kurzer Erklärungstext. Die Liste zeigt Name, Icon, Besitzer, Discord-ID,
+Mitglieder, Kanal- und Rollenanzahl sowie Hinweise auf Premium, Sperren,
+Erreichbarkeit, Bot-Rechte und einen hohen Bot-Anteil. Dieser Bereich enthält
+keine Diagramme. Die bestehenden schwarzen Flächen, weißen Punkte und die
+persönliche Akzentwahl Weiß/Orange werden weiterverwendet.
+
+Die Suchleiste erfasst Servernamen, Server-IDs und Besitzer. Rechts öffnet der
+kleine Filterknopf ein eigenes Popup mit Sortierung, Status, Premium und
+Mitgliedergröße. Die Auswahl wird mit `Anwenden` übernommen; Schließen verwirft
+die noch nicht übernommenen Änderungen. Sortierung und Filter arbeiten auf
+den vom Bot geladenen Serverdaten. Suche und angewandte Filter bleiben beim
+Wechsel zur Detailseite und zurück im Sitzungsspeicher erhalten, getrennt nach
+Discord-Konto. Lade-, Fehler- und Leerzustände werden getrennt dargestellt.
+
+Servername und `Details` verlinken auf die echte Route
+`/dashboard/admin/servers/<Discord-Server-ID>`. Dort stehen Serverbeschreibung,
+Besitzer, Erstellungs- und Beitrittsdatum, Kanaltypen, Rollen, Emojis, Boosts,
+Premium- und Sperrstatus, Verifizierung, Shard, Servermerkmale und Bot-Rechte.
+Eine durchsuchbare Rollentabelle zeigt Position, erfasste Mitgliederzahlen,
+Administrator- und Verwaltungsstatus sowie Hinweise auf nicht vergebbare
+Rollen. Das erfasste Serverteam zeigt Besitzer und Personen mit Administrator-
+oder Serververwaltungsrechten, soweit sie vom Bot erfasst wurden. Diese
+Angaben sowie Bot-/Menschenzahlen verwenden die vorhandenen Bot-Daten und
+stellen keine vollständige neue Discord-Abfrage dar. Fehlende Daten und
+unbekannte Berechtigungen werden nicht als bestätigte Werte ausgegeben.
+
+Einladungen kopieren und Rollen vergeben bleiben direkt aus der Liste und auf
+der Detailseite erreichbar. Der Rollendialog unterstützt die eigene
+Discord-ID über `Ich`, andere Nutzer-IDs, vorhandene oder neue Rollen sowie das
+Entfernen vorhandener Rollen. Mitgliedschaft und Rollen werden erneut geladen;
+bei nicht bestätigter Mitgliedschaft erscheint ein Hinweis mit `Erneut prüfen`.
+Die Detailseite bietet außerdem den Zugang zur Serververwaltung und die
+bisherige Bestätigung zum Verlassen des Servers mit optionaler Nachricht,
+Grund und Sperre. Während einer Aktion sind doppelte Ausführung und das
+Schließen des jeweiligen Dialogs gesperrt.
+
+Die Dialoge liegen außerhalb der Layoutkarten als Portal mit Fokusbegrenzung,
+Escape-Verhalten und Rückgabe des Fokus. Ein geöffnetes Rollenauswahlmenü
+verarbeitet Escape zuerst. Die Filterauswahl ist ebenfalls ein Portal, das
+innerhalb des sichtbaren Fensters platziert wird. Auf schmalen Flächen werden
+Serverzeilen und Informationsbereiche umgebrochen; die Rollentabelle scrollt
+in ihrem eigenen Bereich. Handy-Eingaben verwenden 16px-Schrift.
+
+Die Detailroute prüft serverseitig die Anmeldung und die konfigurierten
+Owner-IDs, passend zur bisherigen Sichtbarkeit des Tabs `Alle Server`.
+Vorhandene API- und Bot-Berechtigungsprüfungen bleiben wirksam. Es gibt keine
+Backend-, Datenbank- oder Berechtigungsänderungen.
+
+Produktionsbuild einschließlich Typprüfung sowie statische Durchsicht der
+Routen, API-Felder, Berechtigungen, Dialoge und responsiven CSS-Regeln
+durchgeführt. Keine Browser-, Funktions- oder Live-Tests ausgeführt; keine
+echten Einladungen, Rollenänderungen oder Serveraustritte ausgelöst. Der Build
+meldet weiterhin Hinweise zur img-Verwendung und zu Hooks anderer Komponenten.
