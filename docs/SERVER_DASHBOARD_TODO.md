@@ -304,3 +304,36 @@ globale Navigation statt einen zusätzlichen leeren Bildschirmrand zu erzeugen.
 Produktionsbuild und statische Durchsicht wurden durchgeführt. Keine Tests oder
 Browser-/Geräteprüfungen wurden ausgeführt; die Darstellung auf einem echten
 Handy wurde nicht als bestätigt behauptet.
+
+## Serverübersicht: Breite auf Handy und PC
+
+Die Servergruppen verwenden eine explizite Grid-Spalte mit `minmax(0, 1fr)`
+und dürfen auf ihre verfügbare Breite schrumpfen. Das Raster ist nicht mehr
+auf 1.200px begrenzt. Auf `/dashboard/guilds` nutzt auch der Inhaltscontainer
+die volle Arbeitsbereichsbreite; andere Dashboard-Seiten behalten ihr bisheriges
+Breitenlimit. Lange Servernamen werden auf zwei Zeilen begrenzt, bleiben aber
+vollständig im Titel und im zugänglichen Linknamen erhalten.
+
+Der Fehler wurde in der laufenden lokalen App mit Chromium reproduziert:
+Bei 390px Handybreite ragte das Raster bis 1.214px heraus; auf einem PC mit
+1.920px belegte es nur 1.200px von verfügbaren 1.576px. Nach der Korrektur
+misst das Handy-Raster 362px zwischen den Seitenabständen, die gesamte
+Dokumentbreite bleibt 390px. Das PC-Raster nutzt die kompletten 1.576px.
+
+Zusätzlich wurde beim Öffnen des mobilen Menüs ein Fokusfehler gefunden:
+Die Sichtbarkeitstransition ließ den Schließen-Knopf beim Fokussieren noch
+unsichtbar. Die Öffnung animiert jetzt nur die Position und der Fokus wird
+im nächsten Frame gesetzt. Dashboard- und Admin-Menü verwenden denselben Ablauf.
+
+Browserprüfung mit Playwright/Chromium: 320, 360, 390, 430, 768, 1.023, 1.024,
+1.440, 1.920 und 2.560px; jeweils volle Rasterbreite, keine horizontale
+Dokumentvergrößerung, Suche mit Treffer und ohne Treffer sowie Zurücksetzen.
+Mobile Menüs wurden geöffnet und geschlossen, inklusive Fokus auf Schließen.
+Auf dem PC wurde zusätzlich die eingeklappte Seitenleiste kontrolliert.
+Keine JavaScript-Seitenfehler in diesen Prüfungen. Screenshots wurden von der
+laufenden lokalen App bei 390×844 und 1.920×1.080px aufgenommen.
+
+Die Prüfung verwendet ausdrücklich lokale Beispielserver und eine synthetische
+Testsitzung. Sie bestätigt das gerenderte Layout, keine produktive Anmeldung,
+keine echten Serverrechte und keine Live-Bereitstellung. Die Hilfsdateien,
+Zugangsdaten und Fixture-API gehören nicht zur ausgelieferten Anwendung.

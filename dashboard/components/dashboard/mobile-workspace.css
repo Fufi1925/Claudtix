@@ -22,6 +22,8 @@
     overscroll-behavior: contain;
   }
   :is(.cloudtix-workspace-nav-scrim, .cloudtix-admin-nav-scrim) { z-index: 110; }
+  /* Make the opening drawer visible before moving keyboard focus into it. */
+  :is(.cloudtix-workspace-navigation, .cloudtix-admin-navigation).is-open { transition-property: transform; }
   :is(.cloudtix-workspace-nav-close, .cloudtix-admin-nav-close) {
     top: max(12px, env(safe-area-inset-top));
     right: 12px;

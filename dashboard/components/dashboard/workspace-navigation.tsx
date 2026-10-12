@@ -66,8 +66,10 @@ export function WorkspaceNavigation({ items, guildId, guild, moduleStates, mobil
     const previous = document.activeElement as HTMLElement | null;
     const overflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
-    if (!document.body.hasAttribute("data-cloudy-guiding"))
-      panel.current?.querySelector<HTMLButtonElement>(".cloudtix-workspace-nav-close")?.focus({ preventScroll: true });
+    const focusFrame = requestAnimationFrame(() => {
+      if (!document.body.hasAttribute("data-cloudy-guiding"))
+        panel.current?.querySelector<HTMLButtonElement>(".cloudtix-workspace-nav-close")?.focus({ preventScroll: true });
+    });
     const keys = (event: KeyboardEvent) => {
       if (event.key === "Escape") { cancelNavigation(); onClose(); return; }
       if (event.key !== "Tab") return;
@@ -80,7 +82,7 @@ export function WorkspaceNavigation({ items, guildId, guild, moduleStates, mobil
     const resized = () => { if (desktop.matches) onClose(); };
     desktop.addEventListener("change", resized);
     document.addEventListener("keydown", keys);
-    return () => { document.body.style.overflow = overflow; document.removeEventListener("keydown", keys); desktop.removeEventListener("change", resized); previous?.focus(); };
+    return () => { cancelAnimationFrame(focusFrame); document.body.style.overflow = overflow; document.removeEventListener("keydown", keys); desktop.removeEventListener("change", resized); previous?.focus(); };
   }, [mobileOpen, onClose]);
 
   const toggleFavorite = (item: Destination) => {

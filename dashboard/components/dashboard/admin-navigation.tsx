@@ -106,8 +106,10 @@ export function AdminNavigation({
     const previous = document.activeElement as HTMLElement | null;
     const overflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
-    if (!document.body.hasAttribute("data-cloudy-guiding"))
-      panel.current?.querySelector<HTMLButtonElement>(".cloudtix-admin-nav-close")?.focus({ preventScroll: true });
+    const focusFrame = requestAnimationFrame(() => {
+      if (!document.body.hasAttribute("data-cloudy-guiding"))
+        panel.current?.querySelector<HTMLButtonElement>(".cloudtix-admin-nav-close")?.focus({ preventScroll: true });
+    });
     const keys = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
         setMobileOpen(false);
@@ -136,6 +138,7 @@ export function AdminNavigation({
     desktop.addEventListener("change", resize);
     document.addEventListener("keydown", keys);
     return () => {
+      cancelAnimationFrame(focusFrame);
       document.body.style.overflow = overflow;
       document.removeEventListener("keydown", keys);
       desktop.removeEventListener("change", resize);

@@ -667,14 +667,15 @@ body:has(.cloudtix-workspace-shell) [data-dashboard-surface="true"] :is([class~=
 @media(max-width: 1000px) { .cloudtix-help-layout > .cloudtix-security-card { order: -1; } }
 
 /* Server selection and server reporting share CloudTIX's workspace palette. */
-.ct-server-selection { position: relative; display: grid; gap: 32px; }
+.ct-server-selection { position: relative; display: grid; grid-template-columns: minmax(0,1fr); min-width: 0; width: 100%; gap: 32px; }
+.ct-server-selection > section { min-width: 0; }
 .ct-server-search { display: flex; align-items: center; gap: 10px; width: min(100%,340px); justify-self: end; border: 1px solid var(--workspace-border,#303036); border-radius: 999px; padding: 13px 18px; color: #92929e; background: var(--workspace-surface,#19191e); }
 .cloudtix-workspace-shell .ct-server-search input { width: 100%; min-width: 0; border: 0; padding: 0; background: transparent; outline: none; font-size: 14px; }
 .ct-server-divider { display: flex; align-items: center; gap: 10px; margin-bottom: 16px; color: #aaaab5; font: 600 11px ui-monospace,monospace; letter-spacing: .08em; }
 .ct-server-divider::after { content: ''; height: 1px; flex: 1; background: #303036; }
 .ct-server-divider > i, .ct-server-avatar > i { width: 8px; height: 8px; flex-shrink: 0; border-radius: 50%; background: #575760; }
 .ct-server-divider > i[data-connected='true'], .ct-server-avatar > i[data-connected='true'] { background: #56cc90; }
-.ct-server-grid { max-width: 1200px; display: grid; grid-template-columns: repeat(auto-fill,minmax(min(100%,250px),1fr)); gap: 13px; }
+.ct-server-grid { min-width: 0; width: 100%; display: grid; grid-template-columns: repeat(auto-fill,minmax(min(100%,250px),1fr)); gap: 13px; }
 .ct-server-tile { display: flex; align-items: center; gap: 14px; min-height: 106px; border: 1px solid #303036; border-radius: 22px; padding: 17px; background: #15151a; transition: border-color .2s,transform .2s; }
 .ct-server-tile:hover { border-color: #777785; transform: translateY(-2px); }
 .ct-server-tile:focus-visible { outline: 2px solid #9cace1; outline-offset: 3px; }
@@ -685,7 +686,7 @@ body:has(.cloudtix-workspace-shell) [data-dashboard-surface="true"] :is([class~=
 .ct-server-avatar > i { position: absolute; right: -3px; bottom: -3px; border: 3px solid #15151a; box-sizing: content-box; }
 .is-missing .ct-server-avatar img { filter: grayscale(.8); opacity: .7; }
 .ct-server-copy { min-width: 0; flex: 1; }
-.ct-server-copy h3 { color: #e8e8ed; font-size: 14px; font-weight: 650; overflow-wrap: anywhere; }
+.ct-server-copy h3 { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; color: #e8e8ed; font-size: 14px; font-weight: 650; overflow-wrap: anywhere; }
 .ct-server-copy p { display: flex; align-items: center; gap: 6px; margin-top: 5px; color: #92929e; font-size: 11px; }
 .ct-server-crown { flex-shrink: 0; color: #eac060; }
 .ct-muted { margin-top: 10px; color: #9696a4; font-size: 13px; line-height: 1.7; }

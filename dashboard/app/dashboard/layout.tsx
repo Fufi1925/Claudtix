@@ -724,7 +724,7 @@ export default function DashboardLayout({
 
         {/* Content Area */}
         <main className={cn("flex-1 p-3 sm:p-6 lg:p-10 animate-in fade-in duration-700 relative z-10", isAdminRoute ? "cloudtix-admin-main" : "cloudtix-workspace-main")}>
-          <div className="max-w-[1600px] mx-auto">
+          <div className={cn("mx-auto min-w-0 w-full", pathname === "/dashboard/guilds" ? "max-w-none" : "max-w-[1600px]")}>
             {maintenance && (
               <div className="mb-6 flex items-center gap-3 rounded-2xl border border-amber-500/30 bg-amber-500/10 px-5 py-4">
                 <Shield className="h-5 w-5 shrink-0 text-amber-400" />
