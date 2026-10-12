@@ -18,6 +18,8 @@ import { Select } from "@/components/ui/select";
 import { FeatureFlagsPanel } from "@/components/dashboard/feature-flags-panel";
 import { SystemHealthPanel } from "@/components/dashboard/system-health-panel";
 import { TeamPanel } from "@/components/dashboard/team-panel";
+import SiteLink from "next/link";
+import { BRAND } from "@/lib/brand";
 import { CoinsAdmin } from "@/components/dashboard/coins-admin";
 import { PremiumAdmin } from "@/components/dashboard/premium-admin";
 import { SpeedrunAdmin } from "@/components/dashboard/speedrun-admin";
@@ -774,8 +776,21 @@ export function AdminContent({
     <div className="cloudtix-admin-workspace">
       <AdminNavigation tabs={visibleTabs} groups={TAB_GROUPS} active={activeTab} onOpen={openTab} role={access.is_owner ? "Owner" : access.roles.map(role => role.label).join(" · ")} />
       <section className="cloudtix-admin-tab" data-admin-tab={activeTab} data-admin-layout={details.layout} aria-labelledby="admin-tab-title">
-        <header className="cloudtix-admin-tab-heading">
-          <div><p className="cloudtix-admin-eyebrow">{currentGroup?.name}</p><div className="cloudtix-admin-tab-title"><span><CurrentIcon size={22} /></span><h1 id="admin-tab-title">{currentTab.label}</h1></div><p className="cloudtix-admin-tab-description">{details.description}</p></div>
+        <header className={`cloudtix-admin-tab-heading ${activeTab === "overview" ? "ct-admin-welcome" : ""}`}>
+          <div>
+            <p className="cloudtix-admin-eyebrow">{currentGroup?.name}</p>
+            <div className="cloudtix-admin-tab-title">
+              <span><CurrentIcon size={22} /></span>
+              <h1 id="admin-tab-title">
+                {activeTab === "overview" ? (
+                  <>Willkommen zurück{session?.user?.name ? <>, <span data-no-translate>{session.user.name}</span></> : ""}</>
+                ) : currentTab.label}
+              </h1>
+            </div>
+            <p className="cloudtix-admin-tab-description">
+              {activeTab === "overview" ? "Schauen wir mal, was es Neues gibt." : details.description}
+            </p>
+          </div>
           <button type="button" className="cloudtix-admin-refresh" onClick={() => fetchData(true)} disabled={refreshing}><RefreshCw size={15} className={cn(refreshing && "animate-spin")} /><span>{refreshing ? "Lädt …" : "Aktualisieren"}</span><DataAge since={lastLoaded} /></button>
         </header>
         <div className="cloudtix-admin-tab-body">
@@ -1158,6 +1173,14 @@ export function AdminContent({
         </div>
       </section>
 
+      <footer className="ct-admin-reference-footer">
+        <span>© {new Date().getFullYear()} {BRAND}</span>
+        <nav aria-label="Rechtliche Informationen">
+          <SiteLink href="/imprint">Impressum</SiteLink>
+          <SiteLink href="/privacy">Datenschutz</SiteLink>
+          <SiteLink href="/terms">Nutzungsbedingungen</SiteLink>
+        </nav>
+      </footer>
       <StickySaveBar
         id="admin-notice-save-bar"
         count={noticeDirty}

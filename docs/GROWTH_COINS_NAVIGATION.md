@@ -265,3 +265,36 @@ Cloudy-Markierungen, Coins und Premium-Buchungen bleiben bestehen.
 
 Produktionsbuild und statische Durchsicht durchgeführt. Keine neuen Tests
 oder Browser-/Live-Prüfungen für diese Überarbeitung ausgeführt.
+
+## Adminlayout nach den vollständigen Referenzbildern
+
+Alle Adminbereiche verwenden eine zentrierte Inhaltsfläche mit maximal 1.160px,
+großen weißen Überschriften, dunklen abgerundeten Karten und einheitlichen
+Eingabefeldern. Hauptaktionen und aktive Optionen tragen den Akzent `#FF9F43`.
+Die bestehende Seitenleiste mit Gruppen und anheftbaren Favoriten bleibt
+bedienbar; der erzwungene PC-Hover bleibt aktiv. Die Inhaltsraster wechseln
+auf kleineren Bildschirmen auf weniger Spalten, die rechtlichen Links stehen
+im Footer. Die Homepage bekommt diese Gestaltung nicht.
+
+Die Übersicht begrüßt den eingeloggten Nutzer mit seinem vorhandenen Namen.
+Neben Servern, Nutzern und Premium-Konten steht eine vierte Karte mit dem
+tatsächlichen Systemstatus und dem Zeitpunkt der Aktualisierung. Darunter
+zeigen ein Flächendiagramm und ein Ringdiagramm protokollierte Admin-Aktionen.
+Der Verlauf lässt sich über 7, 30 und 90 Tage umschalten; das Ringdiagramm
+zeigt die Verteilung der letzten 90 Kalendertage. Tagesgrenzen sind UTC.
+
+Die bestehende Übersicht-API liefert dafür aggregierte Zähler aus dem
+optionalen `admin_audit_log`: Coins, Premium, Support, Team und weitere
+Aktionen. Personenbezogene Inhalte einzelner Protokolle werden dafür nicht
+ausgeliefert. Fehlende Tage werden bei vorhandenen Protokolldaten mit null
+gezählten Einträgen ergänzt. Ohne Protokolltabelle oder bei einem Lesefehler
+erscheint ein Hinweis auf fehlende Daten; ein Zeitraum ohne Einträge erhält
+einen Leerzustand. Die Diagramme zählen ausschließlich tatsächlich
+gespeicherte Aktionen. Für vollständige weitere Erfassung muss das bestehende
+Feature `cross_guild_audit_log` aktiviert sein.
+
+Produktionsbuild einschließlich Typprüfung, Python-Syntaxprüfung und statische
+Durchsicht durchgeführt. Keine Browser- oder Funktionstests für diese Änderung
+ausgeführt. Website und Bot müssen gemeinsam aktualisiert werden, damit die
+neuen Aktivitätsdaten erscheinen; mit einem älteren Bot zeigt die Website
+den Hinweis auf fehlende Daten.

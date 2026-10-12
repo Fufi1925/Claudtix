@@ -147,10 +147,44 @@ async def get_admin_overview(bot: "universitybot" = Depends(get_bot)):
     since = now - 86400
     servers = len(bot.guilds)
     users = sum(g.member_count or 0 for g in bot.guilds)
+    activity = {"available": False, "days": [], "types": [], "period_days": 90}
 
     # Persist lightweight hourly totals. This gives us real growth instead of
     # pretending that Discord account creation time means "new to this bot".
     async with aiosqlite.connect(CONFIG_DB) as db:
+        # Aggregate recorded actions only; the optional audit log may not exist.
+        try:
+            async with db.execute(
+                "SELECT name FROM sqlite_master "
+                "WHERE type='table' AND name='admin_audit_log'"
+            ) as cursor:
+                has_audit = await cursor.fetchone()
+            if has_audit:
+                audit_since = (now // 86400 - 89) * 86400
+                async with db.execute(
+                    "SELECT strftime('%Y-%m-%d',created_at,'unixepoch'), COUNT(*) FROM admin_audit_log "
+                    "WHERE created_at >= ? AND created_at <= ? GROUP BY 1 ORDER BY 1",
+                    (audit_since, now),
+                ) as cursor:
+                    activity["days"] = [
+                        {"date": row[0], "count": row[1]} for row in await cursor.fetchall()
+                    ]
+                async with db.execute(
+                    "SELECT CASE WHEN action GLOB 'coin_*' THEN 'Coins' "
+                    "WHEN action GLOB 'premium_*' THEN 'Premium' "
+                    "WHEN action GLOB 'support_*' THEN 'Support' "
+                    "WHEN action GLOB 'team_*' THEN 'Team' "
+                    "ELSE 'Weitere Aktionen' END AS category, COUNT(*) FROM admin_audit_log "
+                    "WHERE created_at >= ? AND created_at <= ? "
+                    "GROUP BY category ORDER BY COUNT(*) DESC",
+                    (audit_since, now),
+                ) as cursor:
+                    activity["types"] = [
+                        {"name": row[0], "count": row[1]} for row in await cursor.fetchall()
+                    ]
+                activity["available"] = True
+        except aiosqlite.Error:
+            activity = {"available": False, "days": [], "types": [], "period_days": 90}
         await db.execute(
             "CREATE TABLE IF NOT EXISTS admin_metric_snapshots ("
             " captured_at INTEGER PRIMARY KEY, servers INTEGER NOT NULL,"
@@ -228,6 +262,7 @@ async def get_admin_overview(bot: "universitybot" = Depends(get_bot)):
         "period_hours": 24,
         "captured_at": now,
         "baseline_at": baseline_at,
+        "activity": activity,
         "totals": {
             "servers": servers,
             "users": users,

@@ -3,6 +3,10 @@
 import { websiteLocale, useWebsiteLocale } from "@/lib/i18n/locale";
 import React from "react";
 import {
+  AdminActivityCharts,
+  type AdminActivity,
+} from "./admin-activity-charts";
+import {
   Activity,
   ArrowRight,
   Bot,
@@ -15,6 +19,7 @@ import {
 } from "lucide-react";
 
 export type AdminOverviewData = {
+  activity?: AdminActivity;
   period_hours: number;
   captured_at: number;
   baseline_at: number;
@@ -144,23 +149,6 @@ export function AdminOverview({
 
   return (
     <div className="cloudtix-admin-overview">
-      <div className="cloudtix-admin-overview-status">
-        <strong>
-          <i data-online={Boolean(data?.system.ready)} />
-          {loading
-            ? "System wird geladen …"
-            : !data
-              ? "Systemdaten nicht verfügbar"
-              : data.system.ready
-                ? "CloudTIX ist online"
-                : "CloudTIX startet"}
-        </strong>
-        <span>
-          {data?.captured_at
-            ? `Aktualisiert um ${new Date(data.captured_at * 1000).toLocaleTimeString(websiteLocale(), { hour: "2-digit", minute: "2-digit" })}`
-            : "Warte auf die erste Aktualisierung"}
-        </span>
-      </div>
       <div className="cloudtix-admin-total-grid">
         {totals.map((metric) => {
           const change =
@@ -220,7 +208,30 @@ export function AdminOverview({
             </button>
           );
         })}
+        <article className="ct-admin-reference-status">
+          <span className="ct-admin-metric-icon">
+            <ShieldCheck size={19} />
+          </span>
+          <strong>
+            {loading
+              ? "System wird geladen …"
+              : !data
+                ? "Systemdaten nicht verfügbar"
+                : data.system.ready
+                  ? "CloudTIX ist online"
+                  : "CloudTIX startet"}
+          </strong>
+          <p>
+            {data?.captured_at
+              ? `Aktualisiert um ${new Date(data.captured_at * 1000).toLocaleTimeString(websiteLocale(), { hour: "2-digit", minute: "2-digit" })}`
+              : "Warte auf die erste Aktualisierung"}
+          </p>
+        </article>
       </div>
+      <AdminActivityCharts
+        activity={data?.activity}
+        capturedAt={data?.captured_at}
+      />
       <div className="cloudtix-admin-overview-columns">
         <section>
           <div className="cloudtix-admin-overview-section-heading">
