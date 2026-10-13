@@ -86,6 +86,8 @@ DEFAULTS: dict[str, Any] = {
         "Return here once verification is complete.\n\n"
         f"### {bot_emoji.LOCK} Your privacy\n"
         "CloudTIX checks your identity and server memberships against this server's rules. "
+        "If this server uses a membership blacklist, your authorized server list is checked again regularly. "
+        "Joining a restricted server removes your verification roles; leave it and verify again. "
         "We never ask for your Discord password or access to your messages."
     ),
     "panel_footer": "Powered by CloudTIX",

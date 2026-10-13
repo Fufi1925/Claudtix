@@ -161,6 +161,9 @@ def subject_export(user_id: str) -> dict[str, Any]:
     """Maschinenlesbare Kopie der direkt zum Konto gespeicherten Daten."""
     uid = str(user_id)
     datasets = {
+        "verification_membership_watch": _export_rows(
+            "db/verification.db", "verification_membership_watch", "CAST(user_id AS TEXT)=?", (uid,)
+        ),
         "cloudy_messages": _export_rows("db/account_preferences.db", "cloudy_messages", "user_id=?", (uid,)),
         "cloudy_conversations": _export_rows("db/account_preferences.db", "cloudy_conversations", "user_id=?", (uid,)),
         "ticket_ai_coaching": _export_rows(
@@ -235,6 +238,7 @@ def subject_export(user_id: str) -> dict[str, Any]:
         datasets["account_sessions"] = []
 
     descriptions = [
+        {"key": "verification_membership_watch", "label": "Laufende Verifizierungs-Blacklist-Prüfung", "count": len(datasets["verification_membership_watch"]), "purpose": "Nachprüfung und Anforderung einer neuen Verifizierung"},
         {"key": "cloudy_messages", "label": "Persönlicher Cloudy-Chat", "count": len(datasets["cloudy_messages"]), "purpose": "Seitenhilfe und persönliche Unterhaltung"},
         {"key": "cloudy_conversations", "label": "Cloudy-Gesprächsstatus", "count": len(datasets["cloudy_conversations"]), "purpose": "Gesprächstrennung und Anfragelimits"},
         {"key": "ticket_ai_coaching", "label": "Persönlicher Ticket-KI-Chat", "count": len(datasets["ticket_ai_coaching"]), "purpose": "Serverwissen hinterlegen und Ticket-Antworten testen"},
@@ -377,6 +381,9 @@ def erase_subject(user_id: str, username: str = "") -> dict[str, int]:
     result: dict[str, int] = {}
 
     result["dashboard_profile"] = _delete("db/admin_config.db", "dashboard_logins", "user_id = ?", (uid,))
+    result["verification_membership_watch"] = _delete("db/verification.db", "verification_membership_watch", "CAST(user_id AS TEXT)=?", (uid,))
+    result["verification_oauth_grants"] = _delete("db/verification.db", "verification_oauth_grants", "CAST(user_id AS TEXT)=?", (uid,))
+    result["verification_pull_authorizations"] = _delete("db/verification.db", "verification_pull_authorizations", "CAST(user_id AS TEXT)=?", (uid,))
     result["ticket_ai_coaching"] = _delete("db/ticket.db", "ticket_ai_coaching", "user_id=?", (uid,))
     result["owner_louckup_oauth"] = _delete("db/owner_louckup.db", "louckup_oauth", "user_id=?", (uid,))
     result["owner_louckup_audit"] = _delete("db/owner_louckup.db", "louckup_audit", "target=? OR actor=?", (uid, uid))

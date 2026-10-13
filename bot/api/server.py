@@ -13,6 +13,7 @@ from utils.links import PUBLIC_WEBSITE_URL, dashboard_url, normalize_public_url
 from api.routes import coins, todo, bot, guilds, admin, team, moderation, actions, access, guild_access, dashboard_ai, support_operations, servers, servertools, server_stats, tickets, giveaways, leveling, vanity, broadcast, anonchat, diagnose, compose, nukealert, memberperks, extras, voice, verify, automod, logging_cfg, antinuke, pingreactions, premium, privacy, cookies, speedrun, supportqueue, support, honeypot, design, beta, backup, tester, music, templates, teamlist, applications, teamupdate, webapply, ideas, firewall as firewall_route, commands as commands_route
 from api.routes import owner_louckup
 from api.routes import dashboard_settings
+from api.routes import bot_ban
 from utils import owner_louckup as owner_louckup_store
 from utils import owner_oauth, account_security
 from api.dependencies import verify_api_key, limiter, get_bot_loop, get_bot, run_on_bot_loop
@@ -401,6 +402,7 @@ def create_app() -> FastAPI:
         speedrun.router, prefix="/speedrun", tags=["Speedrun"]
     )
     api_app.include_router(verify.router, prefix="/verify", tags=["Verification"])
+    api_app.include_router(bot_ban.router, prefix="/bot-ban", tags=["Bot Ban"])
     api_app.include_router(automod.router, prefix="/automod", tags=["Automod"])
     api_app.include_router(
         logging_cfg.router, prefix="/logging", tags=["Logging"]

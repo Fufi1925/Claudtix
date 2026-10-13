@@ -453,6 +453,12 @@ export const api = {
   // aendern nur wer Bot-Einstellungen aendern darf -- der Proxy
   // prueft das.
   trustedBots: () => request<any>(`/antinuke/trusted/list`),
+  botBans: () => request<any>("/bot-ban"),
+  addBlockedBot: (botId: string, reason: string) => request<any>("/bot-ban", {
+    method: "POST", body: JSON.stringify({ bot_id: botId, reason }),
+  }),
+  removeBlockedBot: (botId: string) => request<any>(`/bot-ban/${botId}`, { method: "DELETE" }),
+  cleanupBotBan: (botId: string) => request<any>(`/bot-ban/${botId}/cleanup`, { method: "POST", body: "{}" }),
   addTrustedBot: (botId: string, note = "") =>
     request<any>(`/antinuke/trusted`, {
       method: "POST",

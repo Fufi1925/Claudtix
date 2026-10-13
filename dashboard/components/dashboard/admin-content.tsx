@@ -58,10 +58,11 @@ import { SupportRankingsAdmin } from "@/components/dashboard/support-rankings-ad
 import { HomepageServersAdmin } from "@/components/dashboard/homepage-servers-admin";
 import { AdminNavigation } from "./admin-navigation";
 import { ADMIN_TAB_DETAILS } from "./admin-tab-details";
+import { BotBanPanel } from "./bot-ban-panel";
 import { AdminOverview, type AdminOverviewData } from "@/components/dashboard/admin-overview";
 
 
-type TabId = "coins" | "overview" | "members" | "channels" | "server" | "scans" | "broadcast" | "system" | "features" | "health" | "team" | "access" | "owner" | "reports" | "audit" | "approvals" | "botsettings" | "backups" | "warnings" | "usage" | "dashusers" | "servers" | "premium" | "speedrun" | "tester" | "pingreactions" | "templates" | "userlookup" | "louckup" | "webapply" | "cookies" | "privacy" | "trustedbots" | "designunlock" | "beta" | "ideas" | "ticketai" | "firewall" | "support" | "support-rankings" | "homepage-servers" | "dashboard-settings";
+type TabId = "coins" | "overview" | "members" | "channels" | "server" | "scans" | "broadcast" | "system" | "features" | "health" | "team" | "access" | "owner" | "reports" | "audit" | "approvals" | "botsettings" | "backups" | "warnings" | "usage" | "dashusers" | "servers" | "premium" | "speedrun" | "tester" | "pingreactions" | "templates" | "userlookup" | "louckup" | "webapply" | "cookies" | "privacy" | "trustedbots" | "botban" | "designunlock" | "beta" | "ideas" | "ticketai" | "firewall" | "support" | "support-rankings" | "homepage-servers" | "dashboard-settings";
 type MemberAction = "ban" | "kick" | "mute" | "unmute";
 
 type QuickAction = {
@@ -116,6 +117,7 @@ const tabs: Array<{ id: TabId; label: string; icon: any }> = [
   { id: "cookies", label: "Cookie-Hinweis", icon: Cookie },
   { id: "privacy", label: "Datenlöschung", icon: ShieldAlert },
   { id: "trustedbots", label: "Vertraute Bots", icon: BotMessageSquare },
+  { id: "botban", label: "Bot Ban", icon: Ban },
 ];
 
 /**
@@ -197,7 +199,7 @@ const TAB_GROUPS: TabGroup[] = [
   // Eingänge aus der Community, die geprüft oder entschieden werden müssen.
   { name: "Bewerbungen & Community", shortName: "Community", icon: Inbox, ids: ["webapply", "tester", "beta", "ideas"], color: "text-amber-400", iconBg: "bg-amber-500/10", active: "border-amber-500/25 bg-amber-500/10" },
   // Globales Verhalten und automatische Bot-Reaktionen.
-  { name: "Bot & Automationen", shortName: "Bot", icon: Settings, ids: ["features", "botsettings", "pingreactions", "trustedbots"], color: "text-indigo-400", iconBg: "bg-indigo-500/10", active: "border-indigo-500/25 bg-indigo-500/10" },
+  { name: "Bot & Automationen", shortName: "Bot", icon: Settings, ids: ["features", "botsettings", "pingreactions", "trustedbots", "botban"], color: "text-indigo-400", iconBg: "bg-indigo-500/10", active: "border-indigo-500/25 bg-indigo-500/10" },
   // Datenschutz, Wiederherstellung und geschützte Freigaben.
   { name: "Daten & Sicherheit", shortName: "Sicherheit", icon: Lock, ids: ["firewall", "backups", "privacy", "cookies", "designunlock"], color: "text-emerald-400", iconBg: "bg-emerald-500/10", active: "border-emerald-500/25 bg-emerald-500/10" },
   // Produkte und Leistungen, die direkt für Nutzer oder Server angeboten werden.
@@ -307,7 +309,7 @@ const FULL_WIDTH_TABS = new Set<TabId>([
   "overview", "features", "health", "firewall", "team", "access", "owner", "support", "support-rankings",
   "reports", "audit", "approvals", "botsettings", "backups", "warnings", "usage",
   "dashusers", "dashboard-settings", "userlookup", "louckup", "servers", "homepage-servers", "premium", "coins", "ticketai", "speedrun", "tester", "templates",
-  "webapply", "ideas", "cookies", "privacy", "trustedbots", "beta", "designunlock", "pingreactions",
+  "webapply", "ideas", "cookies", "privacy", "trustedbots", "botban", "beta", "designunlock", "pingreactions",
 ]);
 
 /** Beschriftung über einem Eingabefeld. */
@@ -541,6 +543,7 @@ export function AdminContent({
     // Der Eintrag bleibt nur als Dokumentation; der Filter sperrt den Reiter
     // für Teamrollen ausdrücklich.
     trustedbots: "dashboard.access",
+    botban: "dashboard.access",
   };
 
   const visibleTabs = useMemo(() => {
@@ -584,7 +587,7 @@ export function AdminContent({
       if (tab.id === "support" || tab.id === "support-rankings") return (access.highest_rank ?? 0) > 90;
       // Owner/admin management is only for owners and admins, never for
       // people who merely hold a team role.
-      if (["owner", "louckup", "dashboard-settings", "access", "ideas", "firewall", "privacy", "trustedbots"].includes(tab.id)) return false;
+      if (["owner", "louckup", "dashboard-settings", "access", "ideas", "firewall", "privacy", "trustedbots", "botban"].includes(tab.id)) return false;
       // Die Vorlagen-Verwaltung ebenso. Sie zeigt jeden Zugangscode im
       // Klartext, auch den von privaten Vorlagen fremder Server. Der
       // Proxy laesst dorthin nur globale Admins durch -- ohne diese
@@ -856,6 +859,7 @@ export function AdminContent({
       {activeTab === "cookies" && <CookieConsentsPanel />}
       {activeTab === "privacy" && <PrivacyErasureAdmin />}
       {activeTab === "trustedbots" && <TrustedBotsPanel />}
+      {activeTab === "botban" && <BotBanPanel />}
       {activeTab === "templates" && <TemplatesAdmin />}
       {activeTab === "dashusers" && <DashboardUsersPanel currentUserId={(session?.user as any)?.id} canManageAi={Boolean(access?.is_owner)} userId={dashboardUserId} actorOwner={Boolean(access?.is_owner)} actorRank={access?.highest_rank || 0} canManage={Boolean(access?.is_owner || access?.permissions.includes("team.assign"))} />}
       {activeTab === "louckup" && ownerId && <SiteLink href="/dashboard/admin/louckup">Lookup öffnen →</SiteLink>}

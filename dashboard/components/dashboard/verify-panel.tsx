@@ -549,7 +549,7 @@ export function VerifyPanel({ guildId }: { guildId: string }) {
             <Section
               icon={Server}
               title="Server-Blacklist"
-              subtitle="Mitgliedschaften auf ausgewählten Discord-Servern führen automatisch zur Ablehnung."
+              subtitle="Blacklist-Mitgliedschaften verhindern die Verifizierung und entfernen später erneut die Rollen."
               tone="rose"
             >
               <InlineToggle
@@ -563,6 +563,12 @@ export function VerifyPanel({ guildId }: { guildId: string }) {
 
               {p.value("server_blacklist_enabled") ? (
                 <>
+                  <div className="rounded-xl border border-white/10 bg-black p-4 text-xs leading-6 text-slate-400">
+                    <p>Nach der Verifizierung wird die freigegebene Serverliste regelmäßig erneut geprüft. Ein Treffer entfernt alle Verifiziert-Rollen und setzt die Unverifiziert-Rolle, falls eingerichtet. Nach dem Austritt ist eine neue Verifizierung nötig; Rollen werden nicht automatisch zurückgegeben.</p>
+                    <p className="mt-2">Beitritte werden sofort verarbeitet, wenn CloudTIX auf dem Blacklist-Server ist. Sonst erfolgen OAuth-Prüfungen frühestens alle 60 Sekunden pro Person; Warteschlange, Discord-Limits und Ausfälle können sie verzögern.</p>
+                    {p.data?.membership_guard && <p className="mt-2">{p.data.membership_guard.watched} Personen mit Nachprüfung · {p.data.membership_guard.requires_verify} benötigen neue Verifizierung · {p.data.membership_guard.check_errors} Prüfprobleme · {p.data.membership_guard.role_errors} Rollenprobleme</p>}
+                    {!!p.data?.membership_guard?.needs_authorization && <p className="mt-2 text-amber-300">{p.data.membership_guard.needs_authorization} ältere Verifizierungseinträge haben noch keine Nachprüfungsfreigabe. Diese Personen müssen sich einmal erneut mit Discord verifizieren. Die Zahl enthält auch frühere, inzwischen ausgetretene Mitglieder.</p>}
+                  </div>
                   <Field
                     label="Discord-Server hinzufügen"
                     hint="Aktiviere in Discord den Entwicklermodus, rechtsklicke den Server und kopiere seine ID."

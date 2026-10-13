@@ -140,6 +140,8 @@ from .universitybot.booster import __boost
 from .universitybot.leveling import _leveling
 from .universitybot.sticky import _sticky
 from .universitybot.verify import _verify
+from .events.bot_ban_guard import BotBanGuard
+from .events.verification_membership_guard import VerificationMembershipGuard
 from .universitybot.ticket import _ticket
 from .universitybot.encryption import _encrypt
 from .universitybot.mc import _mc
@@ -274,6 +276,8 @@ async def setup(bot: universitybot):
   await bot.add_cog(Leveling(bot))
   await bot.add_cog(StickyMessage(bot))
   await bot.add_cog(Verification(bot))
+  await bot.add_cog(VerificationMembershipGuard(bot))
+  await bot.add_cog(BotBanGuard(bot))
   await bot.add_cog(Minecraft(bot))
   await bot.add_cog(encryption(bot))
   await bot.add_cog(calculator(bot))

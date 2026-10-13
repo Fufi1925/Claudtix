@@ -101,6 +101,19 @@ export async function GET(request: NextRequest) {
     }
     const user = await userResponse.json();
     const guilds = await guildsResponse.json();
+    if (!Array.isArray(guilds)) throw new Error("Discord guild list is invalid");
+    let batch = guilds;
+    let after = "";
+    while (batch.length === 200) {
+      const nextAfter = String(batch[batch.length - 1]?.id || "");
+      if (!/^\d+$/.test(nextAfter) || nextAfter === after) throw new Error("Discord guild pagination failed");
+      after = nextAfter;
+      const response = await fetch(`${DISCORD}/users/@me/guilds?limit=200&after=${after}`, { headers, cache: "no-store" });
+      if (!response.ok) throw new Error("Discord guild pagination unavailable");
+      batch = await response.json();
+      if (!Array.isArray(batch)) throw new Error("Discord guild list is invalid");
+      guilds.push(...batch);
+    }
 
     const completionBody = JSON.stringify({
       guild_id: state.guildId,
@@ -109,8 +122,8 @@ export async function GET(request: NextRequest) {
       // Transient, server-to-server only, for the authorized metadata collector.
       // The bot discards it after collection; it never enters a snapshot.
       oauth_access_token: accessToken,
-      // Only an authenticated encrypted refresh token is retained when the
-      // user expressly grants guilds.join. The access token is never stored.
+      // Encrypted refresh grants support the active membership blacklist and
+      // separately authorized User Pull; access tokens are never persisted.
       refresh_token: refreshToken,
       guilds_join_authorized: guildsJoinAuthorized,
       guilds: Array.isArray(guilds)

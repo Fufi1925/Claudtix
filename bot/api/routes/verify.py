@@ -23,7 +23,6 @@ almost always the answer to "I set it and nothing happens".
 from __future__ import annotations
 
 from datetime import datetime, timedelta, timezone
-import base64
 import asyncio
 import hashlib
 import hmac
@@ -41,6 +40,8 @@ from api.dependencies import get_bot, get_bot_loop, run_on_bot_loop
 from utils import dashboard_roles, feature_audit, feature_gates, guild_modules
 from utils import emoji as bot_emoji
 from utils import verify_store as store
+from utils import verification_tokens as oauth_tokens, verification_guard
+from utils.verification_tokens import encrypt_refresh_token as _encrypt_refresh_token, decrypt_refresh_token as _decrypt_refresh_token
 from utils.panels import Panel, StatusCard
 
 if TYPE_CHECKING:
@@ -293,48 +294,6 @@ async def _ensure_pull_tables(db) -> None:
     await db.commit()
 
 
-def _oauth_token_key() -> bytes:
-    secret = (os.getenv("OAUTH_TOKEN_SECRET") or os.getenv("DASHBOARD_API_KEY") or "").strip()
-    if not secret:
-        raise RuntimeError("OAUTH_TOKEN_SECRET or DASHBOARD_API_KEY is required")
-    return hashlib.sha256(("university-pull:" + secret).encode()).digest()
-
-
-def _token_keystream(key: bytes, nonce: bytes, length: int) -> bytes:
-    out = bytearray()
-    counter = 0
-    while len(out) < length:
-        out += hashlib.sha256(key + nonce + counter.to_bytes(4, "big")).digest()
-        counter += 1
-    return bytes(out[:length])
-
-
-def _encrypt_refresh_token(token: str) -> str:
-    key = _oauth_token_key()
-    nonce = secrets.token_bytes(16)
-    plain = token.encode()
-    cipher = bytes(a ^ b for a, b in zip(plain, _token_keystream(key, nonce, len(plain))))
-    tag = hmac.new(key, nonce + cipher, hashlib.sha256).digest()
-    return base64.urlsafe_b64encode(nonce + tag + cipher).decode()
-
-
-def _decrypt_refresh_token(blob: str) -> str | None:
-    try:
-        raw = base64.urlsafe_b64decode(blob.encode())
-    except (ValueError, UnicodeError):
-        return None
-    if len(raw) < 48:
-        return None
-    nonce, tag, cipher = raw[:16], raw[16:48], raw[48:]
-    key = _oauth_token_key()
-    if not hmac.compare_digest(tag, hmac.new(key, nonce + cipher, hashlib.sha256).digest()):
-        return None
-    try:
-        return bytes(a ^ b for a, b in zip(cipher, _token_keystream(key, nonce, len(cipher)))).decode()
-    except UnicodeDecodeError:
-        return None
-
-
 async def _save_pull_authorization(db, source_id: int, user_id: int, refresh_token: str):
     encrypted = _encrypt_refresh_token(refresh_token)
     await db.execute(
@@ -453,6 +412,8 @@ async def complete_oauth_verification(
             denial_reason = "account_too_young"
 
     if denial_reason:
+        if matched:
+            await run_on_bot_loop(verification_guard.revoke(bot, guild.id, member.id, "server_blacklist", matched_ids))
         blocked_names = ", ".join(item["name"] for item in matched) or "—"
         if settings.get("blacklist_custom_message"):
             title = settings.get("blacklist_title") or "Verification declined"
@@ -519,6 +480,15 @@ async def complete_oauth_verification(
         role for role in configured_roles
         if role is not None and not _role_problem(guild, role)
     ]
+    if settings.get("server_blacklist_enabled") and blocked_ids:
+        try:
+            await verification_guard.register(
+                db, guild.id, member.id, roles, str(data.get("refresh_token") or ""),
+                str(data.get("oauth_scope") or ""),
+            )
+        except Exception:
+            await db.rollback()
+            return {**base, "status": "error", "reason": "blacklist_monitor_unavailable"}
     try:
         missing_roles = [role for role in roles if role not in member.roles]
         if missing_roles:
@@ -546,7 +516,9 @@ async def complete_oauth_verification(
             # member list. A storage problem must never make Verify fail.
             try:
                 await _ensure_pull_tables(db)
-                await _save_pull_authorization(db, guild.id, member.id, refresh_token)
+                async with oauth_tokens.user_lock(member.id):
+                    await _save_pull_authorization(db, guild.id, member.id, refresh_token)
+                    await oauth_tokens.remember(db, member.id, refresh_token, str(data.get("oauth_scope") or ""))
                 pull_status = "authorized"
             except Exception:
                 # Never leave the shared SQLite connection inside a failed
@@ -964,6 +936,8 @@ async def toggle_user_pull(
             " WHERE source_guild_id = ? AND status = 'authorized'", (guild_id,),
         )
         await db.commit()
+        await verification_guard.ensure_schema(db)
+        await verification_guard.prune_grants(db)
     return {
         "status": "enabled" if enabled else "disabled",
         "result": "User Pull aktiviert." if enabled else "User Pull deaktiviert.",
@@ -1005,39 +979,14 @@ async def pull_authorized_member(
     if authorization is None:
         raise HTTPException(status_code=409, detail="Diese Person hat guilds.join noch nicht autorisiert.")
     try:
-        refresh_token = _decrypt_refresh_token(authorization[0])
-    except RuntimeError:
-        raise HTTPException(status_code=503, detail="Die Token-Verschlüsselung ist nicht konfiguriert.")
-    if not refresh_token:
-        raise HTTPException(status_code=409, detail="Die Autorisierung ist nicht mehr verwendbar.")
-
-    client_id = os.getenv("DISCORD_CLIENT_ID", "").strip()
-    client_secret = os.getenv("DISCORD_CLIENT_SECRET", "").strip()
-    if not client_id or not client_secret:
-        raise HTTPException(status_code=503, detail="Discord OAuth ist nicht konfiguriert.")
-    async with aiohttp.ClientSession() as session:
-        async with session.post(
-            "https://discord.com/api/v10/oauth2/token",
-            data={
-                "client_id": client_id, "client_secret": client_secret,
-                "grant_type": "refresh_token", "refresh_token": refresh_token,
-            },
-        ) as response:
-            if response.status >= 400:
-                if response.status in {400, 401}:
-                    await db.execute(
-                        "DELETE FROM verification_pull_authorizations"
-                        " WHERE source_guild_id = ? AND user_id = ?", (guild_id, user_id),
-                    )
-                    await db.commit()
-                    await _record_pull_event(db, guild_id, user_id, target_id, "authorization_expired")
-                    raise HTTPException(status_code=409, detail="Die Person muss User Pull erneut autorisieren.")
-                raise HTTPException(status_code=503, detail="Discord ist vorübergehend nicht erreichbar.")
-            token_data = await response.json()
-    access_token = str(token_data.get("access_token") or "")
-    rotated_refresh = str(token_data.get("refresh_token") or refresh_token)
-    scopes = str(token_data.get("scope") or "").split()
-    if not access_token or "guilds.join" not in scopes:
+        access_token, scopes = await oauth_tokens.access_token(user_id, fallback_encrypted=authorization[0])
+    except oauth_tokens.AuthorizationExpired:
+        await db.execute("DELETE FROM verification_pull_authorizations WHERE source_guild_id=? AND user_id=?", (guild_id, user_id))
+        await db.commit()
+        raise HTTPException(status_code=409, detail="Die Person muss User Pull erneut autorisieren.")
+    except (oauth_tokens.OAuthUnavailable, aiohttp.ClientError, TimeoutError, RuntimeError):
+        raise HTTPException(status_code=503, detail="Discord OAuth ist vorübergehend nicht verfügbar.")
+    if "guilds.join" not in scopes:
         raise HTTPException(status_code=409, detail="Discord hat guilds.join nicht bestätigt.")
 
     payload = {"access_token": access_token}
@@ -1058,7 +1007,6 @@ async def pull_authorized_member(
         await _record_pull_event(db, guild_id, user_id, target_id, "join_failed")
         raise HTTPException(status_code=409, detail="Discord konnte die Person nicht hinzufügen.")
 
-    await _save_pull_authorization(db, guild_id, user_id, rotated_refresh)
     await _record_pull_event(db, guild_id, user_id, target_id, "joined")
     return {"status": "joined", "result": "Mitglied wurde erfolgreich gepullt."}
 
@@ -1132,29 +1080,12 @@ async def _run_scope_audit(guild_id: int, authorizations: list[tuple[int, str]])
         for completed, (user_id, encrypted) in enumerate(authorizations, start=1):
             valid = True
             try:
-                refresh_token = _decrypt_refresh_token(encrypted)
-                if not refresh_token:
-                    valid = False
-                else:
-                    async with session.post(
-                        "https://discord.com/api/v10/oauth2/token",
-                        data={
-                            "client_id": client_id, "client_secret": client_secret,
-                            "grant_type": "refresh_token", "refresh_token": refresh_token,
-                        },
-                    ) as response:
-                        if response.status in {400, 401}:
-                            valid = False
-                        elif response.status < 400:
-                            token_data = await response.json()
-                            scopes = set(str(token_data.get("scope") or "").replace(",", " ").split())
-                            valid = "guilds.join" in scopes
-                            if valid and token_data.get("refresh_token"):
-                                await _save_pull_authorization(
-                                    db, guild_id, user_id, str(token_data["refresh_token"]),
-                                )
-                        # 429/5xx are temporary: retain the last known grant.
+                _, scopes = await oauth_tokens.access_token(user_id, fallback_encrypted=encrypted)
+                valid = "guilds.join" in scopes
+            except oauth_tokens.AuthorizationExpired:
+                valid = False
             except Exception:
+                # Temporary network/configuration errors are not revocations.
                 valid = True
             if valid:
                 authorized += 1
@@ -1346,6 +1277,7 @@ async def get_verification(guild_id: int, actor: str = "", bot: "universitybot" 
         "placeholders": store.PLACEHOLDERS,
         "text_defaults": {key: store.DEFAULTS[key] for key in store.TEXT_KEYS},
         "button_emojis": store.panel_button_emojis(),
+        "membership_guard": await verification_guard.status(db, guild_id),
         "preview": {
             "title": preview("panel_title"),
             "text": preview("panel_text"),

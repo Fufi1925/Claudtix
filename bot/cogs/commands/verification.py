@@ -1394,6 +1394,14 @@ class Verification (commands .Cog ):
             ]
 
         sections = [fill("panel_text")]
+        if settings.get("server_blacklist_enabled") and settings.get("blacklisted_guild_ids"):
+            sections.append(
+                "**Laufende Server-Blacklist-Prüfung:** Deine freigegebene Serverliste wird "
+                "auch nach der Verifizierung regelmäßig geprüft. Dafür bleibt die widerrufbare "
+                "Refresh-Freigabe verschlüsselt gespeichert. Ein späterer Blacklist-Beitritt entfernt "
+                "die Verifizierungsrollen. Verlasse den gesperrten Server und verifiziere dich erneut. "
+                f"[Datenschutz]({dashboard_url().rstrip('/')}/privacy)"
+            )
         footer = fill("panel_footer")
         if footer.strip():
             sections.append(footer)

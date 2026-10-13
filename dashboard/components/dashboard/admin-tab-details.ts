@@ -42,4 +42,5 @@ export const ADMIN_TAB_DETAILS: Record<string, { description: string; layout: "o
   cookies: { description: "Sieh die Bestätigungen des Cookie-Hinweises und ihre Zeitpunkte ein.", layout: "directory" },
   privacy: { description: "Bearbeite Anfragen zur Datenlöschung und verfolge ihre Bearbeitung.", layout: "review" },
   trustedbots: { description: "Pflege die Liste vertrauter Bots für die Schutzsysteme.", layout: "settings" },
+  botban: { description: "Sperre Bots auf CloudTIX-Servern und entferne ihre erreichbaren App-Nachrichten.", layout: "settings" },
 };

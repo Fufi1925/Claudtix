@@ -610,6 +610,16 @@ async function authorize(
     return { ok: false, response: deny(403, `This requires the '${required}' permission.`) };
   }
 
+  if (scope === "bot-ban") {
+    const session = await getServerSession(authOptions);
+    if (!session?.user?.id) return { ok: false, response: deny(401, "Not signed in.") };
+    if (!isGlobalAdmin(session.user.id)) return { ok: false, response: deny(403, "Global administrator access required.") };
+    const valid = rest.length === 0 || (rest.length === 1 && /^\d{17,20}$/.test(rest[0])) ||
+      (rest.length === 2 && /^\d{17,20}$/.test(rest[0]) && rest[1] === "cleanup");
+    if (!valid) return { ok: false, response: deny(404, "Unknown Bot Ban action.") };
+    return { ok: true };
+  }
+
   if (scope === "server-stats") {
     // Shape: /server-stats/<guildId>. Lesen braucht Zugriff auf den Server,
     // Änderungen zusätzlich die normale Berechtigung für Einstellungen.
