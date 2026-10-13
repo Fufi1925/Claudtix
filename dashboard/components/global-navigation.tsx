@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useSession } from "next-auth/react";
-import { Menu, UserRound, X } from "lucide-react";
+import { LogIn, Menu, UserRound, X } from "lucide-react";
 import { BRAND, BRAND_LOGO } from "@/lib/brand";
 import { useLanguage } from "@/lib/i18n/LanguageContext";
 import { ThemeToggle } from "@/components/theme-toggle";
@@ -12,12 +12,18 @@ import { LanguageSwitcher } from "@/components/language-switcher";
 import { PopoverLayer } from "@/components/ui/popover-layer";
 import { INVITE_URL } from "@/components/site-nav";
 import { SUPPORT_INVITE } from "@/lib/legal";
+import { loginUrl } from "@/lib/auth-navigation";
 import styles from "./global-navigation.module.css";
 
 /** Shared navigation on public pages and authenticated workspaces. */
 export function GlobalNavigation() {
   const { language } = useLanguage();
-  const { data: session } = useSession();
+  const { data: session, status } = useSession();
+  const signedIn =
+    status === "authenticated" &&
+    Boolean(session?.user?.id && session.accessToken && !session.revoked);
+  const showLogin = status !== "loading" && !signedIn;
+  const loginHref = loginUrl("/dashboard");
   const copy = (de: string, en: string) => (language === "en" ? en : de);
   const [open, setOpen] = useState(false);
   const pathname = usePathname();
@@ -106,6 +112,7 @@ export function GlobalNavigation() {
           className={styles.bar}
           data-dashboard={String(pathname.startsWith("/dashboard"))}
           data-public-nav
+          data-show-login={String(showLogin)}
           aria-label={copy("Hauptnavigation", "Main navigation")}
         >
           <Link
@@ -124,7 +131,7 @@ export function GlobalNavigation() {
             <div className={styles.language}>
               <LanguageSwitcher compactLabel />
             </div>
-            {session?.user && (
+            {signedIn && session?.user && (
               <Link
                 href="/konto"
                 className={styles.account}
@@ -136,6 +143,15 @@ export function GlobalNavigation() {
                 ) : (
                   <UserRound size={18} />
                 )}
+              </Link>
+            )}
+            {showLogin && (
+              <Link
+                href={loginHref}
+                className={`${styles.login} theme-filter-reset`}
+              >
+                <LogIn size={16} aria-hidden="true" />
+                {copy("Anmelden", "Sign in")}
               </Link>
             )}
 
@@ -196,6 +212,11 @@ export function GlobalNavigation() {
               </button>
             </div>
             {navLinks()}
+            {showLogin && (
+              <Link href={loginHref} onClick={() => setOpen(false)}>
+                {copy("Anmelden", "Sign in")}
+              </Link>
+            )}
             {pathname === "/" && (
               <>
                 <Link href="/team" onClick={() => setOpen(false)}>

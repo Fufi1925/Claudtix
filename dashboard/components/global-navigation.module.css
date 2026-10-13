@@ -88,7 +88,8 @@
   background: #242424;
   padding-inline: 12px;
 }
-.invite {
+.invite,
+.login {
   display: inline-flex;
   min-height: 40px;
   align-items: center;
@@ -105,9 +106,13 @@
     background 0.15s,
     border-color 0.15s;
 }
-.invite:hover {
+.invite:hover,
+.login:hover {
   background: #171717;
   border-color: #666;
+}
+.login {
+  gap: 7px;
 }
 .menuAnchor {
   display: none;
@@ -238,10 +243,14 @@
   .actions {
     gap: 7px;
   }
-  .invite {
+  .invite,
+  .login {
     min-height: 37px;
     padding: 9px 13px;
     font-size: 12px;
+  }
+  .bar[data-show-login="true"] .invite {
+    display: none;
   }
 }
 @media (max-width: 360px) {
