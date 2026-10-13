@@ -2,10 +2,13 @@
 from __future__ import annotations
 import hmac
 import os
+import time
+import asyncio
 from fastapi import APIRouter, Depends, Header, HTTPException, Request
 from api.dependencies import get_bot, run_on_bot_loop
 from utils import owner_louckup as store, user_lookup
 from utils import owner_oauth
+from utils.lookup_public_sources import github_profiles
 
 
 def service_guard(authorization: str = Header(default='')):
@@ -67,14 +70,29 @@ async def lookup(user_id: str, request: Request, bot=Depends(get_bot)):
         raise HTTPException(403, 'Two-factor authentication required')
     if not store.valid_id(user_id):
         raise HTTPException(400, 'Invalid Discord ID')
-    data = await run_on_bot_loop(user_lookup.lookup(bot, user_id))
+    try:
+        data = await asyncio.wait_for(run_on_bot_loop(user_lookup.lookup(bot, user_id, details=True)), timeout=15)
+    except asyncio.TimeoutError:
+        raise HTTPException(504, 'lookup_timeout')
     # Explicit allowlist: no database dump, private messages or OAuth credentials.
-    profile = {key: data.get(key) for key in ('user_id', 'found', 'username', 'display_name', 'avatar', 'is_bot', 'created_at')}
-    guild_fields = ('guild_id', 'guild_name', 'guild_icon', 'member_count', 'is_owner', 'is_admin', 'top_role', 'joined_at', 'roles')
+    profile = {key: data.get(key) for key in ('user_id', 'found', 'username', 'display_name', 'avatar', 'is_bot', 'created_at',
+               'global_name', 'discriminator', 'banner', 'accent_color', 'public_flags', 'public_badges', 'is_system', 'fetched_from_discord',
+               'avatar_decoration', 'avatar_decoration_sku_id', 'primary_guild')}
+    profile['snowflake_created_at'] = ((int(user_id) >> 22) + 1420070400000) // 1000
+    guild_fields = ('guild_id', 'guild_name', 'guild_icon', 'member_count', 'is_owner', 'is_admin', 'top_role', 'joined_at', 'roles',
+                    'nickname', 'display_name', 'guild_avatar', 'premium_since', 'timeout_until', 'pending', 'permissions',
+                    'permission_names', 'role_details', 'guild_created_at', 'guild_owner_id', 'channel_count', 'role_count')
     guilds = [{key: guild.get(key) for key in guild_fields} for guild in data['guilds']]
     ban = data.get('bot_ban')
     store.record_lookup(actor, user_id)
+    oauth = store.oauth_snapshot(user_id)
+    public_sources = await github_profiles(oauth)
+    # Step-up may expire while Discord/public sources are being retrieved.
+    if not store.grant_expires(actor, binding, request.headers.get('x-louckup-grant', '')):
+        raise HTTPException(403, 'Two-factor authentication required')
     return {'profile': profile, 'bot': {'guilds': guilds, 'cached_member_data': True,
             'members_intent': bool(getattr(getattr(bot, 'intents', None), 'members', False)),
+            'guilds_checked': len(bot.guilds),
             'ban': {key: ban.get(key) for key in ('reason', 'banned_at', 'banned_by')} if ban else None},
-            'dashboard': store.login_summary(user_id), 'oauth': store.oauth_snapshot(user_id)}
+            'dashboard': store.login_summary(user_id), 'oauth': oauth,
+            'public_sources': public_sources, 'retrieved_at': int(time.time())}

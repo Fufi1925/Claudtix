@@ -258,7 +258,7 @@ def _avatar_url(user) -> str | None:
         return None
 
 
-async def lookup(bot, user_id: int | str) -> dict:
+async def lookup(bot, user_id: int | str, *, details: bool = False) -> dict:
     """
     Alles, was der Bot ueber diese ID weiss.
 
@@ -276,12 +276,13 @@ async def lookup(bot, user_id: int | str) -> dict:
 
     user = bot.get_user(uid)
     fetched = False
-    if user is None:
+    if user is None or details:
         try:
             user = await bot.fetch_user(uid)
             fetched = True
         except Exception:
-            user = None
+            # Keep cached identity when a fresh profile request fails.
+            pass
 
     # Jeder gemeinsame Server. `guild.get_member` geht ueber den Cache und
     # ist damit still unvollstaendig, wenn der Members-Intent fehlt --
@@ -319,12 +320,35 @@ async def lookup(bot, user_id: int | str) -> dict:
                 and guild.owner_id != uid
             ),
         })
+        if details:
+            # Explicit metadata only: no messages, presence, credentials or DB dump.
+            def timestamp(value):
+                return int(value.timestamp()) if value else 0
+            server[-1].update({
+                "roles": [r.name for r in member.roles if r.name != "@everyone"],
+                "nickname": member.nick,
+                "display_name": member.display_name,
+                "guild_avatar": member.guild_avatar.url if member.guild_avatar else None,
+                "premium_since": timestamp(member.premium_since),
+                "timeout_until": timestamp(member.timed_out_until),
+                "pending": bool(member.pending),
+                "permissions": str(member.guild_permissions.value),
+                "permission_names": [name for name, enabled in member.guild_permissions if enabled],
+                "role_details": [{"id": str(role.id), "name": role.name,
+                                  "color": role.colour.value, "position": role.position,
+                                  "managed": role.managed} for role in member.roles
+                                 if role.id != guild.id],
+                "guild_created_at": timestamp(guild.created_at),
+                "guild_owner_id": str(guild.owner_id) if guild.owner_id else None,
+                "channel_count": len(guild.channels),
+                "role_count": len(guild.roles),
+            })
 
     server.sort(key=lambda s: (-s["member_count"], s["guild_name"]))
 
     ban = await get_ban(uid)
 
-    return {
+    result = {
         "user_id": str(uid),
         "found": user is not None,
         "fetched_from_discord": fetched,
@@ -341,3 +365,25 @@ async def lookup(bot, user_id: int | str) -> dict:
         "bot_ban": ban,
         "history": await recent_actions(uid, limit=20),
     }
+    if details:
+        banner = getattr(user, "banner", None)
+        colour = getattr(user, "accent_colour", None)
+        flags = getattr(user, "public_flags", None)
+        decoration = getattr(user, "avatar_decoration", None)
+        primary_guild = getattr(user, "primary_guild", None)
+        result.update({
+            "global_name": getattr(user, "global_name", None),
+            "discriminator": getattr(user, "discriminator", None),
+            "banner": banner.url if banner else None,
+            "accent_color": colour.value if colour else None,
+            "public_flags": flags.value if flags else 0,
+            "public_badges": [flag.name for flag in flags.all()] if flags else [],
+            "is_system": bool(getattr(user, "system", False)),
+            "avatar_decoration": decoration.url if decoration else None,
+            "avatar_decoration_sku_id": str(user.avatar_decoration_sku_id) if decoration and user.avatar_decoration_sku_id else None,
+            "primary_guild": {"id": str(primary_guild.id) if primary_guild.id else None,
+                              "tag": primary_guild.tag,
+                              "badge": primary_guild.badge.url if primary_guild.badge else None}
+                             if primary_guild and primary_guild.identity_enabled is True else None,
+        })
+    return result

@@ -1,6 +1,12 @@
 {
  "commits": [
   {
+   "commit": "7a099733a2994f3f1e31caf80f761155344d011a",
+   "at": "1791868439",
+   "subject": "Animierten Homepage-Banner im oberen Bereich wiederherstellen",
+   "body": "Auf Wunsch zeigt der oberste Abschnitt der Homepage wieder den bisherigen\nanimierten Wolkenbanner mit CloudTIX-Logo, dunkler Textüberlagerung und\nLogo-Emblem. Überschrift, Einladungsbutton und Dashboard-Zugang stehen wieder\nim Banner; der Entdecken-Link führt zum vorhandenen Feature-Abschnitt.\nAuf Handys steht das Bannerbild über dem Text und das zusätzliche Emblem ist\nverborgen. Bei bevorzugter reduzierter Bewegung wird für den Banner das\nbereits vorhandene Standbild statt des animierten GIFs gewählt.\n\nDer neue Cloudy-Einstieg mit der lokalen Wegweiser-Demo wurde durch den\nbisherigen Banner ersetzt. Die ungenutzte Demo-Komponente und ihre Styles\nwurden entfernt. Alle Abschnitte darunter bleiben unverändert: Kennzahlen,\nvorgestellte Server, Features, Cloudy-Karte, Dashboard-Vorschau, Einrichtung,\nPremium, FAQ und Abschluss. Schwarze Buttons, dunkle Flächen und die\nöffentliche Navigation bleiben erhalten. Keine Backend- oder API-Änderung.\n\nDie Änderung ist in docs/GROWTH_COINS_NAVIGATION.md dokumentiert.\nVor dem Commit wurde python tools/freeze_history.py ausgeführt. Das\nTester-Archiv enthält nun 750 statt 749 Einträge; sämtliche bisherigen\nEinträge und vollständigen Beschreibungstexte sind unverändert erhalten.\nDieser Commit wird beim Docker-Build beziehungsweise Bot-Start ergänzt.\n\nPrüfungen: Produktionsbuild mit Typprüfung erfolgreich, Prettier-Formatierung,\nstatischer Vergleich aller Abschnitte nach dem Banner mit dem vorherigen\nCommit, statische Durchsicht der responsiven Banner-Regeln und vorhandenen\nGIF-/Standbild-Dateien sowie git diff --check. Keine Browser-, Funktions-\noder Live-Tests durchgeführt. Bestehende img- und Hook-Hinweise bleiben."
+  },
+  {
    "commit": "b478a1d79af9d09b1d09eb94096b2c26f277f964",
    "at": "1791856145",
    "subject": "Homepage nach den Bildvorlagen mit Cloudy und schwarzen Schaltflächen überarbeiten",

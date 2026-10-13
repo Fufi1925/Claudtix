@@ -44,7 +44,6 @@ import { WarningsPanel } from "@/components/dashboard/warnings-panel";
 import { CommandStatsPanel } from "@/components/dashboard/command-stats-panel";
 import { PingReactionsPanel } from "@/components/dashboard/ping-reactions-panel";
 import { DashboardUsersPanel } from "@/components/dashboard/dashboard-users-panel";
-import { OwnerLouckupPanel } from "@/components/dashboard/owner-louckup-panel";
 import { DashboardSettingsPanel } from "@/components/dashboard/dashboard-settings-panel";
 import { UserLookupPanel } from "@/components/dashboard/user-lookup-panel";
 import { ServersPanel } from "@/components/dashboard/servers-panel";
@@ -449,6 +448,7 @@ export function AdminContent({
         router.replace("/dashboard");
         return;
       }
+      if (hash === "louckup" && ownerId) { router.replace("/dashboard/admin/louckup"); return; }
       if (hash && tabs.some((t) => t.id === hash)) {
         setActiveTab(hash as TabId);
       }
@@ -456,7 +456,7 @@ export function AdminContent({
     applyHash();
     window.addEventListener("hashchange", applyHash);
     return () => window.removeEventListener("hashchange", applyHash);
-  }, [configuredOwner, router, serverId]);
+  }, [configuredOwner, ownerId, router, serverId]);
 
   // Load own permissions so tabs the user cannot use are hidden.
   useEffect(() => {
@@ -771,6 +771,7 @@ export function AdminContent({
   const hasActionContext = ["members", "channels", "server", "scans"].includes(activeTab);
   const openTab = (id: string) => {
     if (!visibleTabs.some(tab => tab.id === id)) return;
+    if (id === "louckup") { router.push("/dashboard/admin/louckup"); return; }
     if (serverId) { router.push(`/dashboard/admin#${id}`); return; }
     setActiveTab(id as TabId);
     window.history.replaceState(null, "", `#${id}`);
@@ -810,6 +811,7 @@ export function AdminContent({
               toast.info("Für diesen Bereich fehlt deiner Admin-Rolle die Berechtigung.");
               return;
             }
+            if (target.id === "louckup") { router.push("/dashboard/admin/louckup"); return; }
             setActiveTab(target.id);
             window.history.replaceState(null, "", `#${target.id}`);
           }}
@@ -852,7 +854,7 @@ export function AdminContent({
       {activeTab === "trustedbots" && <TrustedBotsPanel />}
       {activeTab === "templates" && <TemplatesAdmin />}
       {activeTab === "dashusers" && <DashboardUsersPanel currentUserId={(session?.user as any)?.id} canManageAi={Boolean(access?.is_owner)} />}
-      {activeTab === "louckup" && ownerId && <OwnerLouckupPanel />}
+      {activeTab === "louckup" && ownerId && <SiteLink href="/dashboard/admin/louckup">Lookup öffnen →</SiteLink>}
       {activeTab === "dashboard-settings" && ownerId && <DashboardSettingsPanel currentUserId={(session?.user as any)?.id || ""} />}
       {activeTab === "userlookup" && <UserLookupPanel />}
       {activeTab === "servers" && <ServersPanel currentUserId={(session?.user as any)?.id} serverId={serverId} />}
