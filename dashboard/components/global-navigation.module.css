@@ -16,9 +16,9 @@
   max-width: 1240px;
   margin-inline: auto;
   padding: 10px 18px;
-  border: 1px solid #303030;
+  border: 1px solid #292929;
   border-radius: 999px;
-  background: #101010f5;
+  background: #0b0b0bf5;
   box-shadow: 0 10px 36px #0003;
   backdrop-filter: blur(18px);
   color: #ededed;
@@ -95,16 +95,19 @@
   justify-content: center;
   border-radius: 999px;
   padding: 11px 18px;
-  background: #111;
-  border: 1px solid #444;
+  background: #090909;
+  border: 1px solid #3c3c3c;
   color: #fff;
   font-size: 13px;
   font-weight: 750;
   white-space: nowrap;
-  transition: background 0.15s;
+  transition:
+    background 0.15s,
+    border-color 0.15s;
 }
 .invite:hover {
-  background: #242424;
+  background: #171717;
+  border-color: #666;
 }
 .menuAnchor {
   display: none;

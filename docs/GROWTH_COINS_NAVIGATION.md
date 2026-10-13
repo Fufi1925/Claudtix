@@ -622,3 +622,49 @@ der SDK-Unterstützung, Zugriffsprüfungen, Logo-Dateien, API-Felder, Teilupdate
 und responsiven CSS-Regeln sowie git diff --check. Keine Browser-, Datenbank-,
 Funktions- oder Live-Tests ausgeführt. Keine echten Profiländerungen ausgelöst.
 Der Build meldet weiterhin img- und bestehende Hook-Hinweise anderer Komponenten.
+
+## Homepage anhand der Vorlagen überarbeitet und wieder dunkel gestaltet
+
+Die Homepage verwendet einen offenen zweispaltigen Einstieg mit großer
+Überschrift links und einer Cloudy-Illustration rechts. Unter Cloudy steht
+eine kleine lokale Wegweiser-Demo mit schwarzem Eingabefeld und Senden-Knopf.
+Sie erkennt die Beispiele Befehle, Teamliste und To-do. Befehle verlinken auf
+die vorhandene Befehlsseite; Teamliste und To-do verweisen zunächst auf die
+Serverauswahl im Dashboard. Unbekannte Eingaben erhalten einen Hinweis auf
+die unterstützten Beispiele. Die Demo sendet keine Nachricht an Discord und
+führt keine Serveraktion aus; sie verwendet keinen neuen KI-Endpunkt.
+
+Die vorgestellten Server und Kennzahlen kommen weiterhin aus den bestehenden
+öffentlichen APIs. Das Feature-Raster bleibt vorhanden. Danach folgen ein
+eigener Cloudy-Abschnitt mit Direktlinks, eine größere illustrative
+Dashboard-Vorschau, die Einrichtungsschritte, Premium, FAQ und der Abschluss.
+Die statischen Cloudy-Illustrationen verwenden die vorhandenen Vektorteile
+mit Krone, Brille und Regenmantel. Sie erzeugen keinen weiteren frei bewegten
+Begleiter und ändern keine persönlichen Cloudy-Einstellungen.
+
+Die bisher hell gefüllten Einladungs- und Kaufbuttons sowie der Modul-
+Lauftextstreifen verwenden nun schwarze Flächen mit weißer Schrift und
+dezenten grauen Rahmen. Auch Cloudys Demo-Senden-Knopf ist schwarz.
+Premium- und Abschlusskarten verwenden die dunkle Fläche `#0D0E0E` ohne
+helle Flächenverläufe. Der Premiumrahmen bleibt dezent. Server-Icons ohne
+Bild verwenden neutrale graue Farben statt Blau. Die öffentlichen Navigation
+und ihr Einladungsbutton sind ebenfalls dunkel; Hover-Zustände verwenden
+dunkle Grautöne und gut erkennbare Rahmen.
+
+Auf der Homepage enthält die Navigation die Ziele Dashboard, Cloudy,
+Einrichtung, Premium und FAQ. Cloudy und Einrichtung haben passende
+Abschnittsanker. Team, Wachstum und Profil bleiben zusätzlich im mobilen
+Menü erreichbar; die anderen öffentlichen Seiten behalten ihre bisherigen
+Navigationsziele. Die globale Navigation bleibt auf Dashboard-Routen verborgen.
+
+Mobil werden Einstieg und Cloudy-Karte einspaltig, Illustrationen begrenzt
+und die große Dashboard-Vorschau innerhalb des Bildschirms umgebrochen.
+Das Demo-Eingabefeld verwendet auf Handys 16px Schrift. Die vorhandenen
+Fokusmarkierungen, FAQ-Schalter, reduzierte Bewegung, Sprachwahl und
+öffentlichen Hintergrundpunkte werden weiterverwendet.
+
+Durchgeführt: Produktionsbuild mit Typprüfung, Prettier-Formatierung,
+statische Durchsicht der Farben, Abschnittsanker, Links, Illustrationen und
+responsiven CSS-Regeln sowie git diff --check. Keine Browser-, Funktions-
+oder Live-Tests ausgeführt. Der Build meldet weiterhin Hinweise zur
+img-Verwendung und bestehende Hook-Hinweise anderer Komponenten.

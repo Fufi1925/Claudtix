@@ -24,13 +24,25 @@ export function GlobalNavigation() {
   const [active, setActive] = useState("");
   const anchor = useRef<HTMLDivElement>(null);
   const panel = useRef<HTMLDivElement>(null);
-  const links = [
-    { href: "/dashboard", label: "Dashboard" },
-    { href: "/team", label: "Team" },
-    { href: "/growth", label: copy("Wachstum", "Growth") },
-    { href: "/konto#einstellungen", label: copy("Einstellungen", "Settings") },
-    { href: "/konto", label: copy("Profil", "Profile") },
-  ];
+  const links =
+    pathname === "/"
+      ? [
+          { href: "/dashboard", label: "Dashboard" },
+          { href: "/#cloudy", label: "Cloudy" },
+          { href: "/#setup", label: copy("Einrichtung", "Setup") },
+          { href: "/#premium", label: "Premium" },
+          { href: "/#faq", label: "FAQ" },
+        ]
+      : [
+          { href: "/dashboard", label: "Dashboard" },
+          { href: "/team", label: "Team" },
+          { href: "/growth", label: copy("Wachstum", "Growth") },
+          {
+            href: "/konto#einstellungen",
+            label: copy("Einstellungen", "Settings"),
+          },
+          { href: "/konto", label: copy("Profil", "Profile") },
+        ];
 
   useEffect(() => {
     setOpen(false);
@@ -55,7 +67,8 @@ export function GlobalNavigation() {
     };
   }, [open]);
 
-  if (pathname === "/dashboard" || pathname.startsWith("/dashboard/")) return null;
+  if (pathname === "/dashboard" || pathname.startsWith("/dashboard/"))
+    return null;
 
   const navLinks = () =>
     links.map((link) => (
@@ -183,6 +196,19 @@ export function GlobalNavigation() {
               </button>
             </div>
             {navLinks()}
+            {pathname === "/" && (
+              <>
+                <Link href="/team" onClick={() => setOpen(false)}>
+                  Team
+                </Link>
+                <Link href="/growth" onClick={() => setOpen(false)}>
+                  {copy("Wachstum", "Growth")}
+                </Link>
+                <Link href="/konto" onClick={() => setOpen(false)}>
+                  {copy("Profil", "Profile")}
+                </Link>
+              </>
+            )}
             <a
               href={INVITE_URL}
               target="_blank"
