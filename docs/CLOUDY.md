@@ -141,8 +141,13 @@ nur die kleine dekorative Blase der Homepage-Figur, damit beide Gesichter
 sichtbar bleiben und Screenreader keine automatischen Spielmeldungen erhalten.
 
 Die Figuren pausieren außerhalb des sichtbaren Bereichs oder bei einem
-versteckten Browser-Tab. Reduzierte Bewegung schaltet die dekorativen
-Animationen ab. Für Besuche haben Einführung, Chat, Begleitermenü, Navigation
+versteckten Browser-Tab. Auf PC mit feinem Zeiger ab 768 Pixeln werden die
+Homepage-Animationen und gemeinsamen Spiele ausdrücklich aktiviert, auch wenn
+das Betriebssystem reduzierte Bewegung meldet. Auf Handy und Touch-Geräten
+bleibt die statische Variante bei reduzierter Bewegung erhalten. Die Desktop-
+Begegnung erhält Vorrang vor einem normalen Flug; ein Klick auf eine große
+Cloudy kann auch einen laufenden Flug oder eine Ruhegeste ablösen. Für Besuche
+haben Einführung, Chat, Begleitermenü, Navigation
 und offene Dialoge Vorrang; Scrollen, Größenänderungen und Seitenwechsel
 beenden eine laufende Begegnung. Die Begegnungen ändern keine Kontodaten,
 Einstellungen oder Berechtigungen und senden keine neuen Backend-Anfragen.

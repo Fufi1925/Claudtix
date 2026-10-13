@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, type MutableRefObject } from "react";
+import { useEffect, useRef, useState, type MutableRefObject } from "react";
 import {
   cloudBlocked,
   cloudyDimensions,
@@ -13,6 +13,7 @@ import {
   type Perch,
 } from "@/lib/cloudy";
 import {
+  CLOUDY_HOME_DESKTOP_MOTION_QUERY,
   CLOUDY_HOME_PLAY_REQUEST_EVENT,
   CLOUDY_HOME_REACTION_EVENT,
   CLOUDY_HOME_TARGET_SELECTOR,
@@ -32,6 +33,7 @@ type VisitOptions = {
   pathname: string;
   userId: string | null;
   blocked: boolean;
+  reduced: boolean;
   busy: boolean;
   bubble: boolean;
   present: boolean;
@@ -126,6 +128,15 @@ export function useHomepageVisits(options: VisitOptions) {
   const { pathname, userId } = options;
   const sequence = useRef(0);
   const lastTarget = useRef("");
+  const [desktopMotion, setDesktopMotion] = useState(false);
+
+  useEffect(() => {
+    const media = window.matchMedia(CLOUDY_HOME_DESKTOP_MOTION_QUERY);
+    const sync = () => setDesktopMotion(media.matches);
+    sync();
+    media.addEventListener("change", sync);
+    return () => media.removeEventListener("change", sync);
+  }, []);
 
   useEffect(() => {
     if (pathname !== "/") return;
@@ -141,6 +152,7 @@ export function useHomepageVisits(options: VisitOptions) {
         active &&
         current.pathname === "/" &&
         !current.blocked &&
+        (!current.reduced || desktopMotion) &&
         !current.busy &&
         current.present &&
         !document.hidden &&
@@ -189,6 +201,7 @@ export function useHomepageVisits(options: VisitOptions) {
         once: true,
       });
       current.cancelFlight.current?.();
+      current.resetAction();
       current.session.current = session;
       current.setPlay({ id, play, phase: "approach" });
       reaction("approach");
@@ -258,8 +271,8 @@ export function useHomepageVisits(options: VisitOptions) {
         now - lastLayoutInput < 900 ||
         !canContinue() ||
         current.bubble ||
-        current.moving.current ||
-        current.action.current !== "idle" ||
+        (!requested && !desktopMotion && current.moving.current) ||
+        (!requested && current.action.current !== "idle") ||
         window.getSelection()?.toString() ||
         document.activeElement?.matches(
           'input, textarea, select, [contenteditable="true"]',
@@ -299,7 +312,7 @@ export function useHomepageVisits(options: VisitOptions) {
             ),
         );
         for (const point of points.slice(0, 8)) {
-          if (performance.now() - planning > 20) {
+          if (performance.now() - planning > (desktopMotion ? 36 : 20)) {
             if (!requested) nextVisit = now + 4000;
             return;
           }
@@ -364,5 +377,7 @@ export function useHomepageVisits(options: VisitOptions) {
       window.visualViewport?.removeEventListener("resize", interrupt);
       window.visualViewport?.removeEventListener("scroll", interrupt);
     };
-  }, [pathname, userId]);
+  }, [pathname, userId, desktopMotion]);
+
+  return pathname === "/" && desktopMotion;
 }

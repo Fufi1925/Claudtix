@@ -612,11 +612,12 @@ function CloudyActor({ portalHost }: { portalHost: HTMLElement }) {
     actionRef.current = "idle";
     setAction("idle");
   }, []);
-  useHomepageVisits({
+  const desktopHomeMotion = useHomepageVisits({
     pathname,
     userId,
     blocked:
-      paused || reduced || tour || tourPending || storm || !cloudy.enabled,
+      paused || tour || tourPending || storm || !cloudy.enabled,
+    reduced,
     busy:
       interactionHeld ||
       chatOpen ||
@@ -2641,6 +2642,7 @@ function CloudyActor({ portalHost }: { portalHost: HTMLElement }) {
   return createPortal(
     <div
       data-cloudy-layer
+      data-home-desktop-motion={desktopHomeMotion ? "true" : undefined}
       data-no-translate
       className={`cloudy-layer ${guiding ? "is-guiding" : ""} ${compact ? "is-compact" : ""} ${tour ? "is-touring" : ""} ${paused ? "is-paused" : ""} ${reduced ? "is-reduced" : ""}`}
     >

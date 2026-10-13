@@ -1,6 +1,12 @@
 {
  "commits": [
   {
+   "commit": "bac7345821fe1e77ff199db1f8e843d9ca471139",
+   "at": "1791895588",
+   "subject": "Vorheriges Logo oben auf der Homepage wiederherstellen",
+   "body": "Die neu eingefügte interaktive Cloudy im oberen Banner-Emblem wurde entfernt. An dieser Stelle steht wieder das vorherige Markenlogo als dekoratives Bild, einschließlich der bisherigen Größen von 126 Pixeln beziehungsweise 105 Pixeln auf mittleren Bildschirmen. Das obere Logo ist kein anklickbares Spielziel mehr.\n\nDer vorhandene animierte Wolkenbanner und dessen statische Alternative bleiben erhalten. Die drei animierten Cloudy-Figuren auf der Cloudy-Karte, am Premium-Angebot und auf der Abschlusskarte sowie ihre Begegnungen mit der fliegenden Begleitwolke bleiben bestehen. Die aktuelle Cloudy-Dokumentation wurde auf drei Homepage-Spielziele angepasst.\n\nPrüfungen: TypeScript-Prüfung mit tsc --noEmit erfolgreich, git diff --check erfolgreich. Quelltext und Diff mit dem vorherigen Banner-Emblem verglichen; kein gerendertes Hero-Spielziel mehr vorhanden. Kein neuer Produktionsbuild, keine Tests hinzugefügt oder ausgeführt und kein Browser- oder visueller Livetest. Vor dem Commit wurde das Tester-Changelog mit python tools/freeze_history.py ergänzt; historische Einträge und vollständige Texte bleiben erhalten."
+  },
+  {
    "commit": "abf7b8e5282530f7f592ba53b72f69d72592d204",
    "at": "1791894913",
    "subject": "Homepage-Cloudys animieren und mit der Begleitwolke spielen lassen",

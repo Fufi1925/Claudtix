@@ -253,25 +253,31 @@
 /* Homepage duets animate inner layers only: the flight position and hitbox
    remain owned by the pet's obstacle-aware travel loop. */
 .cloudy-pet[data-home-play="hello"] .cloudy-body {
-  animation: cloudy-home-greet 1100ms ease-in-out 3 both;
+  --cloudy-home-body-motion: cloudy-home-greet 1100ms ease-in-out 3 both;
+  animation: var(--cloudy-home-body-motion);
   transform-origin: 50% 70%;
 }
 .cloudy-pet[data-home-play="dance"] .cloudy-float {
-  animation: cloudy-home-dance-lift 550ms ease-in-out 6 both;
+  --cloudy-home-float-motion: cloudy-home-dance-lift 550ms ease-in-out 6 both;
+  animation: var(--cloudy-home-float-motion);
 }
 .cloudy-pet[data-home-play="dance"] .cloudy-body {
-  animation: cloudy-home-dance-turn 550ms ease-in-out 6 both;
+  --cloudy-home-body-motion: cloudy-home-dance-turn 550ms ease-in-out 6 both;
+  animation: var(--cloudy-home-body-motion);
   transform-origin: 50% 70%;
 }
 .cloudy-pet[data-home-play="highfive"] .cloudy-float {
-  animation: cloudy-home-highfive-lift 1650ms ease-in-out 2 both;
+  --cloudy-home-float-motion: cloudy-home-highfive-lift 1650ms ease-in-out 2 both;
+  animation: var(--cloudy-home-float-motion);
 }
 .cloudy-pet[data-home-play="highfive"] .cloudy-body {
-  animation: cloudy-home-highfive-squish 1650ms ease-in-out 2 both;
+  --cloudy-home-body-motion: cloudy-home-highfive-squish 1650ms ease-in-out 2 both;
+  animation: var(--cloudy-home-body-motion);
   transform-origin: 50% 65%;
 }
 .cloudy-pet[data-home-play="peekaboo"] .cloudy-body {
-  animation: cloudy-home-peekaboo 1650ms ease-in-out 2 both;
+  --cloudy-home-body-motion: cloudy-home-peekaboo 1650ms ease-in-out 2 both;
+  animation: var(--cloudy-home-body-motion);
   transform-origin: 50% 65%;
 }
 @keyframes cloudy-home-greet {
@@ -381,5 +387,20 @@
   :is(.cloudy-storm-brows, .cloudy-raindrop, .cloudy-storm-bolt),
   .cloudy-pet.is-backflipping.is-perched .cloudy-perch-shadow {
     animation: none;
+  }
+}
+
+/* Explicit homepage desktop override. Only the duet is forced; paused pets,
+   touch devices and the companion on other pages retain their normal policy. */
+@media (min-width: 768px) and (pointer: fine) {
+  .cloudy-layer[data-home-desktop-motion="true"]:not(.is-paused)
+    .cloudy-pet[data-home-play] .cloudy-body {
+    animation: var(--cloudy-home-body-motion, none);
+    animation-play-state: running;
+  }
+  .cloudy-layer[data-home-desktop-motion="true"]:not(.is-paused)
+    .cloudy-pet[data-home-play] .cloudy-float {
+    animation: var(--cloudy-home-float-motion, none);
+    animation-play-state: running;
   }
 }

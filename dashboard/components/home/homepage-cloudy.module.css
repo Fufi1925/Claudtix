@@ -404,7 +404,11 @@
     font-size: 10px;
   }
 }
-@media (prefers-reduced-motion: reduce) {
+/* Desktop homepage motion is explicitly enabled; compact/touch devices keep
+   their existing reduced-motion variant. Match the shared desktop query. */
+@media (prefers-reduced-motion: reduce) and (max-width: 767px),
+  (prefers-reduced-motion: reduce) and (pointer: coarse),
+  (prefers-reduced-motion: reduce) and (pointer: none) {
   .mascot *,
   .mascot *::before,
   .mascot *::after {

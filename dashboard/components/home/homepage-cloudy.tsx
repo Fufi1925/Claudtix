@@ -4,6 +4,7 @@ import React from "react";
 import { CloudyHatArt } from "@/components/cloudy/cloudy-hat";
 import { CloudyClothingArt } from "@/components/cloudy/cloudy-clothing";
 import {
+  CLOUDY_HOME_DESKTOP_MOTION_QUERY,
   CLOUDY_HOME_PLAY_REQUEST_EVENT,
   CLOUDY_HOME_REACTION_EVENT,
   type CloudyHomePlay,
@@ -64,11 +65,13 @@ export function HomepageCloudy({
     );
     observer.observe(element);
     const media = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const motion = () => setReduced(media.matches);
+    const desktop = window.matchMedia(CLOUDY_HOME_DESKTOP_MOTION_QUERY);
+    const motion = () => setReduced(media.matches && !desktop.matches);
     const visibility = () => setPageVisible(!document.hidden);
     motion();
     visibility();
     media.addEventListener("change", motion);
+    desktop.addEventListener("change", motion);
     document.addEventListener("visibilitychange", visibility);
     const react = (event: Event) => {
       const detail = (event as CustomEvent<CloudyHomeReaction>).detail;
@@ -88,6 +91,7 @@ export function HomepageCloudy({
     return () => {
       observer.disconnect();
       media.removeEventListener("change", motion);
+      desktop.removeEventListener("change", motion);
       document.removeEventListener("visibilitychange", visibility);
       window.removeEventListener(CLOUDY_HOME_REACTION_EVENT, react);
       if (timeout.current) clearTimeout(timeout.current);
