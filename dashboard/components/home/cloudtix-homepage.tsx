@@ -18,7 +18,7 @@ import {
 } from "lucide-react";
 import { INVITE_URL } from "@/components/site-nav";
 import { FeaturedServerMarquee } from "@/components/home/featured-server-marquee";
-import { BRAND, brandAsset } from "@/lib/brand";
+import { BRAND, BRAND_LOGO, brandAsset } from "@/lib/brand";
 import { useLanguage } from "@/lib/i18n/LanguageContext";
 import { SUPPORT_INVITE } from "@/lib/legal";
 import styles from "./cloudtix-homepage.module.css";
@@ -272,8 +272,8 @@ export function CloudtixHomepage() {
             />
           </picture>
           <div className={styles.heroShade} aria-hidden="true" />
-          <div className={styles.heroEmblem}>
-            <HomepageCloudy id="hero" className={styles.heroMascot} compact />
+          <div className={styles.heroEmblem} aria-hidden="true">
+            <img src={BRAND_LOGO} alt="" width={126} height={126} />
           </div>
           <div className={styles.heroContent}>
             <span className={styles.heroBadge}>

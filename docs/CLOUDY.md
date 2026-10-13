@@ -113,8 +113,9 @@ von 72 × 54 Pixeln; am PC bleibt sie 96 × 72 Pixel groß.
 
 ## Homepage: Wolkenfreunde
 
-Die Homepage hat vier eigene Cloudy-Illustrationen: im Banner-Emblem, auf der
-Cloudy-Karte, am Premium-Angebot und auf der Abschlusskarte. Sie schweben leicht,
+Die Homepage hat drei eigene Cloudy-Illustrationen: auf der Cloudy-Karte,
+am Premium-Angebot und auf der Abschlusskarte. Im Banner-Emblem steht wieder
+das vorherige Markenlogo; es ist kein Spielziel. Die drei Figuren schweben leicht,
 blinzeln sichtbar und reagieren auf Maus, Tastatur oder Tippen. Die Sonnenbrille
 wird für die Gesichtsreaktionen angehoben. Der vorhandene animierte Wolkenbanner
 bleibt erhalten; seine statische Alternative für reduzierte Bewegung ebenfalls.

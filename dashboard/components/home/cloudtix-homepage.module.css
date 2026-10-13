@@ -79,8 +79,11 @@
     0 0 0 52px rgb(255 255 255 / 0.018),
     0 0 65px rgb(255 255 255 / 0.05);
 }
-.heroEmblem > .heroMascot {
-  width: 156px;
+.heroEmblem img {
+  width: 126px;
+  height: 126px;
+  object-fit: cover;
+  border-radius: 50%;
 }
 .heroBadge {
   display: inline-flex;
@@ -775,8 +778,9 @@
       0 0 0 17px rgb(255 255 255 / 0.025),
       0 0 0 36px rgb(255 255 255 / 0.018);
   }
-  .heroEmblem > .heroMascot {
+  .heroEmblem img {
     width: 105px;
+    height: 105px;
   }
   .cloudyCard {
     gap: 30px;
