@@ -2,7 +2,6 @@
 .topbar { position: absolute; top: 25px; right: 30px; left: 30px; display: flex; align-items: center; justify-content: space-between; gap: 20px; }
 .back { display: inline-flex; align-items: center; gap: 9px; color: #a3a3a3; font-size: 12px; transition: color .2s; }
 .back:hover { color: #fff; }
-.controls { display: flex; align-items: center; gap: 12px; }
 .layout { display: grid; width: min(100%, 1080px); grid-template-columns: minmax(0, 1.4fr) minmax(350px, 1fr); align-items: center; gap: 80px; }
 .intro { min-width: 0; }
 .wordmark { display: flex; align-items: center; gap: 11px; margin-bottom: 48px; font-size: 22px; font-weight: 650; letter-spacing: -.04em; }
@@ -39,5 +38,5 @@
 .page a:focus-visible, .page button:focus-visible { outline: 2px solid #d4d4d4; outline-offset: 4px; }
 @media (max-width: 1000px) { .layout { gap: 38px; grid-template-columns: minmax(0, 1fr) minmax(320px, 1fr); } .card { padding: 27px; } .features { gap: 12px; } }
 @media (max-width: 760px) { .page { padding: 112px 22px 35px; } .layout { max-width: 440px; grid-template-columns: 1fr; gap: 30px; } .wordmark { margin-bottom: 25px; } .intro h1 { font-size: 38px; } .introDescription { margin-top: 15px; } .artwork, .features { display: none; } .card { padding: 28px; } }
-@media (max-width: 520px) { .topbar { top: 18px; left: 18px; right: 18px; gap: 12px; } .controls { gap: 8px; } .back { font-size: 11px; } .page { padding-inline: 18px; } .card { padding: 25px; border-radius: 18px; } .card h2 { font-size: 26px; } }
+@media (max-width: 520px) { .topbar { top: 18px; left: 18px; right: 18px; gap: 12px; } .back { font-size: 11px; } .page { padding-inline: 18px; } .card { padding: 25px; border-radius: 18px; } .card h2 { font-size: 26px; } }
 @media (prefers-reduced-motion: reduce) { .continue { transition: none; } }

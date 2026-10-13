@@ -8,8 +8,6 @@ import { ArrowLeft, ArrowRight, Check, Info, ShieldCheck } from "lucide-react";
 import { BRAND, BRAND_LOGO, brandAsset } from "@/lib/brand";
 import { useLanguage } from "@/lib/i18n/LanguageContext";
 import { loginCallbackUrl, loginDestination } from "@/lib/auth-navigation";
-import { ThemeToggle } from "@/components/theme-toggle";
-import { LanguageSwitcher } from "@/components/language-switcher";
 import { AuthStatusGlyph } from "@/components/auth-status-glyph";
 import styles from "./login.module.css";
 
@@ -68,7 +66,6 @@ function LoginPanel() {
     <main className={`${styles.page} cloudtix-dotted`}>
       <div className={styles.topbar}>
         <Link href="/" className={styles.back}><ArrowLeft size={15} />{copy("Zur Startseite", "Back to home")}</Link>
-        <div className={styles.controls}><ThemeToggle embedded /><LanguageSwitcher /></div>
       </div>
       <div className={styles.layout} data-no-translate>
       <section className={styles.intro} aria-labelledby="workspace-title">

@@ -1,6 +1,12 @@
 {
  "commits": [
   {
+   "commit": "359166f90764cd8dd8194def2765346e822a3cae",
+   "at": "1791889664",
+   "subject": "Anmelden-Button in der öffentlichen Navigation ergänzen",
+   "body": "Abgemeldete Besucher sehen rechts oben einen Anmelden-Button im bestehenden schwarzen Navigationsdesign. Der Link öffnet die vorhandene separate Discord-Anmeldeseite mit dem Dashboard als Rückkehrziel. Die englische Sprachversion zeigt Sign in. Nach erfolgreicher Anmeldung erscheint wieder der Kontozugang; während die Sitzung geladen wird, erscheint kein vorübergehender Anmelden-Button. Widerrufene oder unvollständige Sitzungen werden nicht als gültige Anmeldung dargestellt.\n\nDer Anmeldezugang ist zusätzlich im mobilen Menü erreichbar. Auf Bildschirmen bis 600 Pixel bleibt Anmelden direkt oben sichtbar; Bot einladen ist für abgemeldete Besucher im Menü erreichbar, damit die obere Navigation ausreichend Platz hat. Vorhandene Hover- und Tastaturfokusgestaltung wird übernommen.\n\nPrüfungen: TypeScript mit tsc --noEmit erfolgreich; git diff --check erfolgreich. Kein Browser-, Live- oder Funktionstest durchgeführt. Das bestehende Tester-Changelog wurde vor dem Commit mit python tools/freeze_history.py ergänzt; historische Einträge bleiben erhalten."
+  },
+  {
    "commit": "a5abf3c6bbaf3326d3fe98ab5d4f15159391045d",
    "at": "1791876882",
    "subject": "Dashboard-Nutzer mit neuem Verzeichnis und eigenen Detailseiten überarbeiten",
