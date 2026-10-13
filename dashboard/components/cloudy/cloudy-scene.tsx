@@ -58,6 +58,11 @@ import {
 } from "@/lib/cloudy-navigation";
 import { CloudyMenu } from "./cloudy-menu";
 import {
+  useHomepageVisits,
+  type CloudyHomeVisitSession,
+} from "./use-homepage-visits";
+import type { CloudyHomeReaction } from "@/lib/cloudy-home";
+import {
   createCloudyVoice,
   CLOUDY_PAT_LINES,
   CLOUDY_TIPS,
@@ -197,9 +202,16 @@ function CloudyActor({ portalHost }: { portalHost: HTMLElement }) {
     null,
   );
   const guideSession = useRef<AbortController | null>(null);
+  const homeVisit = useRef<CloudyHomeVisitSession | null>(null);
+  const [homePlay, setHomePlay] = useState<CloudyHomeReaction | null>(null);
   const [guideClick, setGuideClick] = useState<Point | null>(null);
   const held =
-    interactionHeld || chatOpen || menuOpen || guiding || Boolean(task);
+    interactionHeld ||
+    chatOpen ||
+    menuOpen ||
+    guiding ||
+    Boolean(task) ||
+    Boolean(homePlay);
   const [storm, setStorm] = useState(false);
   const stormUntil = useRef(0);
   const stormTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -594,6 +606,40 @@ function CloudyActor({ portalHost }: { portalHost: HTMLElement }) {
     [paint],
   );
 
+  const resetHomeAction = useCallback(() => {
+    if (actionTimer.current) clearTimeout(actionTimer.current);
+    actionTimer.current = null;
+    actionRef.current = "idle";
+    setAction("idle");
+  }, []);
+  useHomepageVisits({
+    pathname,
+    userId,
+    blocked:
+      paused || reduced || tour || tourPending || storm || !cloudy.enabled,
+    busy:
+      interactionHeld ||
+      chatOpen ||
+      menuOpen ||
+      guiding ||
+      Boolean(task) ||
+      leaving,
+    bubble: Boolean(bubble),
+    present,
+    session: homeVisit,
+    position,
+    moving: movingRef,
+    action: actionRef,
+    cancelFlight,
+    world,
+    restingSince,
+    setPlay: setHomePlay,
+    act: runAction,
+    resetAction: resetHomeAction,
+    travel,
+    settle,
+  });
+
   const runTrick = useCallback(
     async (manual = false, preferFlip = false) => {
       if (
@@ -602,11 +648,13 @@ function CloudyActor({ portalHost }: { portalHost: HTMLElement }) {
         chatOpen ||
         guideSession.current ||
         !visibleRef.current ||
+        (!manual && homeVisit.current) ||
         (!manual &&
           (movingRef.current || held || bubble || actionRef.current !== "idle"))
       )
         return;
       if (manual) {
+        homeVisit.current?.controller.abort();
         lastActivity.current = performance.now();
         if (closeTimer.current) clearTimeout(closeTimer.current);
         setBubble(null);
@@ -729,6 +777,7 @@ function CloudyActor({ portalHost }: { portalHost: HTMLElement }) {
     updateEyes();
   }, [happy, updateEyes]);
   useEffect(() => {
+    homeVisit.current?.controller.abort();
     cancelFlight.current?.();
     introduced.current = false;
     setBubble(null);
@@ -923,6 +972,11 @@ function CloudyActor({ portalHost }: { portalHost: HTMLElement }) {
     const measure = () => {
       frame = 0;
       world.current = measureWorld();
+      if (homeVisit.current) {
+        const target = plannedDestination.current || position.current;
+        if (restSafePoint(target, world.current.restObstacles)) return;
+        homeVisit.current.controller.abort();
+      }
       if (
         presentRef.current &&
         !visibleRef.current &&
@@ -1081,6 +1135,7 @@ function CloudyActor({ portalHost }: { portalHost: HTMLElement }) {
     const visit = async () => {
       if (!active) return;
       if (
+        homeVisit.current ||
         movingRef.current ||
         ["backflip", "orbit", "yawning", "sleepy"].includes(actionRef.current)
       ) {
@@ -1164,6 +1219,7 @@ function CloudyActor({ portalHost }: { portalHost: HTMLElement }) {
           ownedFlight = cancelFlight.current;
           const arrived = await journey;
           if (active && arrived) {
+            if (homeVisit.current) return;
             arrivedSomewhere = true;
             settle(destination.perch, position.current);
             recentPlaces.current = [
@@ -1221,6 +1277,7 @@ function CloudyActor({ portalHost }: { portalHost: HTMLElement }) {
     if (tour || paused || guiding || !present || movingRef.current) return;
     world.current = measureWorld();
     if (restSafePoint(position.current, world.current.restObstacles)) return;
+    homeVisit.current?.controller.abort();
     const fallback = fallbackPoint(world.current.restObstacles);
     const candidates = [
       ...world.current.perches.map((perch) => ({ point: perch.point, perch })),
@@ -1307,6 +1364,7 @@ function CloudyActor({ portalHost }: { portalHost: HTMLElement }) {
     let sample: { point: Point; time: number } | null = null;
     const wake = () => {
       lastActivity.current = performance.now();
+      if (homeVisit.current) return;
       if (actionRef.current === "sleepy" || actionRef.current === "yawning")
         runAction("waving");
     };
@@ -1328,6 +1386,7 @@ function CloudyActor({ portalHost }: { portalHost: HTMLElement }) {
       sample = { point: next, time };
       if (
         !reduced &&
+        !homeVisit.current &&
         elapsed < 180 &&
         distance > 85 &&
         distance / elapsed > 1.3 &&
@@ -1344,6 +1403,7 @@ function CloudyActor({ portalHost }: { portalHost: HTMLElement }) {
         now - lastActivity.current < 18000 ||
         now - lastNap.current < 30000 ||
         movingRef.current ||
+        homeVisit.current ||
         held ||
         bubble ||
         actionRef.current !== "idle" ||
@@ -1393,6 +1453,7 @@ function CloudyActor({ portalHost }: { portalHost: HTMLElement }) {
     const greet = () => {
       if (
         !navigationPending.current ||
+        homeVisit.current ||
         held ||
         ["backflip", "orbit", "proud", "sad"].includes(actionRef.current)
       )
@@ -1440,6 +1501,7 @@ function CloudyActor({ portalHost }: { portalHost: HTMLElement }) {
         return;
       }
       if (movingRef.current) return;
+      if (homeVisit.current) return;
       world.current = measureWorld();
       if (!restSafePoint(position.current, world.current.restObstacles)) {
         setPoint({ ...position.current });
@@ -2216,6 +2278,7 @@ function CloudyActor({ portalHost }: { portalHost: HTMLElement }) {
     const greeting = setInterval(() => {
       if (
         !returningPending.current ||
+        homeVisit.current ||
         guiding ||
         tour ||
         tourPending ||
@@ -2634,6 +2697,7 @@ function CloudyActor({ portalHost }: { portalHost: HTMLElement }) {
       <button
         ref={pet}
         data-storm={storm ? "true" : "false"}
+        data-home-play={homePlay?.phase === "play" ? homePlay.play : undefined}
         type="button"
         className={`cloudy-pet ${present || tour ? "is-present" : ""} ${moving ? "is-flying" : ""} ${perched && !tour ? "is-perched" : ""} ${happy && !storm ? "is-happy" : ""} ${arriving && !tour ? "is-arriving" : ""} ${action === "idle" ? "" : `is-${action === "backflip" ? "backflipping" : action === "orbit" ? "orbiting" : action}`}`}
         style={

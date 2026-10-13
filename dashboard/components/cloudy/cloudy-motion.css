@@ -249,7 +249,122 @@
     transform: scale(1.025, 0.985);
   }
 }
+
+/* Homepage duets animate inner layers only: the flight position and hitbox
+   remain owned by the pet's obstacle-aware travel loop. */
+.cloudy-pet[data-home-play="hello"] .cloudy-body {
+  animation: cloudy-home-greet 1100ms ease-in-out 3 both;
+  transform-origin: 50% 70%;
+}
+.cloudy-pet[data-home-play="dance"] .cloudy-float {
+  animation: cloudy-home-dance-lift 550ms ease-in-out 6 both;
+}
+.cloudy-pet[data-home-play="dance"] .cloudy-body {
+  animation: cloudy-home-dance-turn 550ms ease-in-out 6 both;
+  transform-origin: 50% 70%;
+}
+.cloudy-pet[data-home-play="highfive"] .cloudy-float {
+  animation: cloudy-home-highfive-lift 1650ms ease-in-out 2 both;
+}
+.cloudy-pet[data-home-play="highfive"] .cloudy-body {
+  animation: cloudy-home-highfive-squish 1650ms ease-in-out 2 both;
+  transform-origin: 50% 65%;
+}
+.cloudy-pet[data-home-play="peekaboo"] .cloudy-body {
+  animation: cloudy-home-peekaboo 1650ms ease-in-out 2 both;
+  transform-origin: 50% 65%;
+}
+@keyframes cloudy-home-greet {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  22% {
+    transform: rotate(-7deg) scale(1.03, 0.98);
+  }
+  48% {
+    transform: rotate(7deg);
+  }
+  72% {
+    transform: rotate(-4deg);
+  }
+}
+@keyframes cloudy-home-dance-lift {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-7px);
+  }
+}
+@keyframes cloudy-home-dance-turn {
+  0%,
+  100% {
+    transform: rotate(-6deg) scale(1.015, 0.985);
+  }
+  50% {
+    transform: rotate(6deg) scale(0.985, 1.015);
+  }
+}
+@keyframes cloudy-home-highfive-lift {
+  0%,
+  65%,
+  100% {
+    transform: translateY(0);
+  }
+  32% {
+    transform: translateY(-9px);
+  }
+}
+@keyframes cloudy-home-highfive-squish {
+  0%,
+  100% {
+    transform: rotate(0deg) scale(1);
+  }
+  16% {
+    transform: rotate(-6deg) scale(1.06, 0.95);
+  }
+  32% {
+    transform: rotate(7deg) scale(0.98, 1.04);
+  }
+  48% {
+    transform: rotate(0deg) scale(1.07, 0.94);
+  }
+  70% {
+    transform: scale(1);
+  }
+}
+@keyframes cloudy-home-peekaboo {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  28%,
+  48% {
+    transform: translateY(5px) scale(0.87);
+    opacity: 0.16;
+  }
+  65% {
+    transform: translateY(-3px) scale(1.035);
+    opacity: 1;
+  }
+}
+.is-paused .cloudy-pet[data-home-play] :is(.cloudy-float, .cloudy-body) {
+  animation-play-state: paused;
+}
+.is-reduced .cloudy-pet[data-home-play] :is(.cloudy-float, .cloudy-body) {
+  animation: none;
+  transform: none;
+  opacity: 1;
+}
 @media (prefers-reduced-motion: reduce) {
+  .cloudy-pet[data-home-play] :is(.cloudy-float, .cloudy-body) {
+    animation: none;
+    transform: none;
+    opacity: 1;
+  }
   .cloudy-face .cloudy-outline {
     transition: none;
   }

@@ -79,11 +79,8 @@
     0 0 0 52px rgb(255 255 255 / 0.018),
     0 0 65px rgb(255 255 255 / 0.05);
 }
-.heroEmblem img {
-  width: 126px;
-  height: 126px;
-  object-fit: cover;
-  border-radius: 50%;
+.heroEmblem > .heroMascot {
+  width: 156px;
 }
 .heroBadge {
   display: inline-flex;
@@ -644,7 +641,6 @@
   top: -64px;
   left: 30px;
   width: 112px;
-  pointer-events: none;
 }
 .finalMascot {
   width: 100px;
@@ -664,34 +660,9 @@
 .finalCard .primaryButton {
   margin-top: 25px;
 }
-.mascot {
+.cloudyCard > .mascot {
   width: min(100%, 440px);
   min-width: 0;
-}
-.mascot > svg {
-  display: block;
-  width: 100%;
-  height: auto;
-  overflow: visible;
-  filter: drop-shadow(0 16px 26px rgb(0 0 0 / 0.25));
-}
-/* Illustrations are static; they do not mount another roaming companion. */
-.mascot :global(.cloudy-blink) {
-  animation: none;
-}
-.mascot :global(.cloudy-happy-eyes),
-.mascot :global(.cloudy-sleepy-eyes),
-.mascot :global(.cloudy-playful-eyes),
-.mascot :global(.cloudy-curious-brows),
-.mascot :global(.cloudy-sad-brows),
-.mascot :global(.cloudy-sad-mouth),
-.mascot :global(.cloudy-yawn-mouth),
-.mascot :global(.cloudy-happy-mouth) {
-  opacity: 0;
-}
-.mascot :global(.cloudy-open-eyes),
-.mascot :global(.cloudy-idle-mouth) {
-  opacity: 1;
 }
 .cloudyCard {
   display: grid;
@@ -804,9 +775,8 @@
       0 0 0 17px rgb(255 255 255 / 0.025),
       0 0 0 36px rgb(255 255 255 / 0.018);
   }
-  .heroEmblem img {
+  .heroEmblem > .heroMascot {
     width: 105px;
-    height: 105px;
   }
   .cloudyCard {
     gap: 30px;

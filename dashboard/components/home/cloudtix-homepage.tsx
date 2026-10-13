@@ -18,11 +18,11 @@ import {
 } from "lucide-react";
 import { INVITE_URL } from "@/components/site-nav";
 import { FeaturedServerMarquee } from "@/components/home/featured-server-marquee";
-import { BRAND, BRAND_LOGO, brandAsset } from "@/lib/brand";
+import { BRAND, brandAsset } from "@/lib/brand";
 import { useLanguage } from "@/lib/i18n/LanguageContext";
 import { SUPPORT_INVITE } from "@/lib/legal";
 import styles from "./cloudtix-homepage.module.css";
-import { CloudyFace } from "@/components/cloudy/cloudy-face";
+import { HomepageCloudy } from "./homepage-cloudy";
 
 type Numbers = {
   guilds: number;
@@ -31,21 +31,6 @@ type Numbers = {
   commands: number;
 };
 type Copy = (de: string, en: string) => string;
-
-function HomepageCloudy() {
-  return (
-    <div className={styles.mascot} aria-hidden="true">
-      <CloudyFace
-        accessories={{
-          hat: "crown",
-          outfit: "raincoat",
-          glasses: true,
-          bow: false,
-        }}
-      />
-    </div>
-  );
-}
 
 const FEATURES = [
   {
@@ -287,8 +272,8 @@ export function CloudtixHomepage() {
             />
           </picture>
           <div className={styles.heroShade} aria-hidden="true" />
-          <div className={styles.heroEmblem} aria-hidden="true">
-            <img src={BRAND_LOGO} alt="" width={126} height={126} />
+          <div className={styles.heroEmblem}>
+            <HomepageCloudy id="hero" className={styles.heroMascot} compact />
           </div>
           <div className={styles.heroContent}>
             <span className={styles.heroBadge}>
@@ -504,7 +489,7 @@ export function CloudtixHomepage() {
               </Link>
             </div>
           </div>
-          <HomepageCloudy />
+          <HomepageCloudy id="companion" className={styles.mascot} />
         </div>
       </section>
 
@@ -613,7 +598,7 @@ export function CloudtixHomepage() {
       >
         <div className={styles.premiumCard}>
           <div className={styles.premiumMascot}>
-            <HomepageCloudy />
+            <HomepageCloudy id="premium" compact />
           </div>
           <div>
             <span className={styles.premiumBadge}>
@@ -705,7 +690,7 @@ export function CloudtixHomepage() {
       >
         <div className={styles.finalCard}>
           <div className={styles.finalMascot}>
-            <HomepageCloudy />
+            <HomepageCloudy id="final" compact />
           </div>
           <p className={styles.eyebrow}>{BRAND}</p>
           <h2 id="start-title">

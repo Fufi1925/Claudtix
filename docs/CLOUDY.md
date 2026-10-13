@@ -111,6 +111,46 @@ von 72 × 54 Pixeln; am PC bleibt sie 96 × 72 Pixel groß.
   Beim Scrollen wird auch die geplante Landeposition geprüft: Wird sie unsicher,
   sucht Cloudy vor der Ankunft einen neuen Flugweg vom tatsächlichen Ort aus.
 
+## Homepage: Wolkenfreunde
+
+Die Homepage hat vier eigene Cloudy-Illustrationen: im Banner-Emblem, auf der
+Cloudy-Karte, am Premium-Angebot und auf der Abschlusskarte. Sie schweben leicht,
+blinzeln sichtbar und reagieren auf Maus, Tastatur oder Tippen. Die Sonnenbrille
+wird für die Gesichtsreaktionen angehoben. Der vorhandene animierte Wolkenbanner
+bleibt erhalten; seine statische Alternative für reduzierte Bewegung ebenfalls.
+
+Ein Klick auf eine der Figuren startet ein kleines lokales Easter Egg. Es gibt
+Begrüßen, einen Wolkentanz, High-five und Verstecken. Kleine Sprechblasen folgen
+der gewählten Website-Sprache (Deutsch oder Englisch); es wird kein Ton
+automatisch abgespielt. Die Homepage-Figuren bleiben auch dann bedienbar, wenn
+die fliegende Begleitwolke in den Kontoeinstellungen ausgeschaltet wurde.
+
+Ist die Begleitwolke aktiv und auf der Homepage frei, kann sie eine sichtbare
+Figur besuchen. Beide reagieren mit einem kurzen gemeinsamen Spiel. Die
+Zielposition stammt aus den tatsächlich dargestellten Figuren auf der Seite;
+es werden keine Screenshots aufgenommen und keine Bilder an einen Dienst
+gesendet. Besuche verwenden denselben Begleiter und seine vorhandenen sicheren
+Flugwege. Bedienelemente und Text bleiben als Ruhebereiche geschützt.
+Der erste automatische Besuch wird frühestens nach neun Sekunden versucht;
+nach Beginn eines Besuchs wartet Cloudy vor dem nächsten automatischen Versuch
+34 bis 50 Sekunden. Ein gezielter Klick
+fordert den Besuch der angeklickten Figur an, sofern daneben ein sicherer Platz
+frei ist. Die gemeinsame Spielphase dauert rund drei Sekunden. Dabei spricht
+nur die kleine dekorative Blase der Homepage-Figur, damit beide Gesichter
+sichtbar bleiben und Screenreader keine automatischen Spielmeldungen erhalten.
+
+Die Figuren pausieren außerhalb des sichtbaren Bereichs oder bei einem
+versteckten Browser-Tab. Reduzierte Bewegung schaltet die dekorativen
+Animationen ab. Für Besuche haben Einführung, Chat, Begleitermenü, Navigation
+und offene Dialoge Vorrang; Scrollen, Größenänderungen und Seitenwechsel
+beenden eine laufende Begegnung. Die Begegnungen ändern keine Kontodaten,
+Einstellungen oder Berechtigungen und senden keine neuen Backend-Anfragen.
+
+Prüfung dieser Erweiterung: Produktionsbuild einschließlich TypeScript und
+ESLint erfolgreich; statische Durchsicht von Animationen, Flugplanung,
+Sichtbarkeit und Abbruchlogik durchgeführt. Keine Tests hinzugefügt oder
+ausgeführt, kein Browser- oder visueller Livetest.
+
 ## Weitere Reaktionen
 
 - Beim kurzen Überfahren mit der Maus legt Cloudy neugierig den Kopf schräg.
