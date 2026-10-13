@@ -1,6 +1,12 @@
 {
  "commits": [
   {
+   "commit": "dedfad5dfc6f28af4b784d36a7dadf19f8ac7a41",
+   "at": "1791889876",
+   "subject": "Doppelte Design- und Sprachauswahl auf der Anmeldeseite entfernen",
+   "body": "Auf der separaten Discord-Anmeldeseite wurde die zweite Hell/Dunkel- und Sprachauswahl unterhalb der Hauptnavigation entfernt. Die Bedienelemente in der globalen Navigation bleiben unverändert erhalten, einschließlich des mobilen Menüs. Der Link Zur Startseite und der vorhandene Anmeldeablauf bleiben erhalten. Nicht mehr benötigte Komponentenimporte und lokale CSS-Regeln wurden entfernt.\n\nPrüfungen: Die Änderungen und die unveränderte globale Navigation wurden im Quelltext geprüft; git diff --check war erfolgreich. Kein Build, Browser-, Live- oder Funktionstest durchgeführt. Vor dem Commit wurde das bestehende Tester-Changelog mit python tools/freeze_history.py ergänzt; historische Einträge bleiben erhalten."
+  },
+  {
    "commit": "359166f90764cd8dd8194def2765346e822a3cae",
    "at": "1791889664",
    "subject": "Anmelden-Button in der öffentlichen Navigation ergänzen",

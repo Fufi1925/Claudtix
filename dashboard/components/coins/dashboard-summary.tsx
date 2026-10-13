@@ -24,13 +24,13 @@ export function DashboardCoinSummary() {
           </p>
           <p className="mt-1 text-xs text-slate-400">
             {coins.error ||
-              (coins.wallet?.claimed_today
+              (coins.wallet && !coins.wallet.can_claim
                 ? language === "en"
-                  ? "Today's 10 coins have been collected."
-                  : "Deine heutigen 10 Coins sind eingesammelt."
+                  ? "Collected. Your next 10 coins are available 24 hours after collection."
+                  : "Eingesammelt. Die nächsten 10 Coins gibt es 24 Stunden nach der Abholung."
                 : language === "en"
-                  ? "10 coins daily when you open your dashboard."
-                  : "Täglich 10 Coins beim Öffnen deines Dashboards.")}
+                  ? "Collect 10 coins yourself in the coin panel, every 24 hours."
+                  : "Hole deine 10 Coins selbst im Coin-Panel ab – alle 24 Stunden.")}
           </p>
         </div>
       </div>

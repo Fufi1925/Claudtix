@@ -89,12 +89,24 @@ unbekannt statt als erfundene Aktivität. `NEXT_PUBLIC_TEAM_JSON` bleibt möglic
 ### Sammeln
 
 Der Tagesbonus beträgt konstant **10 Coins**, unabhängig von der Serie.
-Beim Öffnen des angemeldeten Dashboards wird automatisch gesammelt. Zusätzlich
-steht im Coin-Panel ein manueller Knopf bereit. Pro Discord-Konto und UTC-Tag
-wird nur ein Bonus gebucht, auch bei parallelen Tabs oder doppelten Anfragen.
-Mitternacht UTC eröffnet den nächsten Tag. Versäumte Tage werden nicht
-nachträglich gutgeschrieben; eine neue Serie beginnt bei eins. Die längste Serie
-und die insgesamt verdienten Coins bleiben erhalten.
+Die Abholung erfolgt ausschließlich durch einen Klick auf **10 Coins einsammeln**
+im Coin-Panel. Dashboard öffnen, Panel öffnen, Fensterfokus und Countdown laden
+nur den aktuellen Status über `GET /coins/me` und buchen keinen Bonus.
+Die nächste Abholung ist genau **24 Stunden nach der letzten erfolgreichen
+Abholung** möglich. Die Frist wird serverseitig geprüft; parallele Tabs und
+doppelte Anfragen können keinen zweiten Bonus buchen.
+Für die Serie muss die nächste Abholung zwischen 24 und einschließlich 48 Stunden
+nach der vorherigen erfolgen. Nach längerer Pause beginnt eine neue Serie bei
+eins. Versäumte Abholungen werden nicht nachträglich gutgeschrieben; die längste
+Serie und die insgesamt verdienten Coins bleiben erhalten.
+
+`last_claim_at` speichert den tatsächlichen Abholzeitpunkt im Wallet. Bestehende
+Wallets werden anhand ihrer letzten gespeicherten Tagesbonus-Transaktion
+migriert. Fehlt diese bei einem Konto mit `last_day`, wird konservativ das Ende
+dieses UTC-Tages verwendet. Guthaben und bisherige Transaktionen bleiben erhalten.
+`can_claim` beschreibt die aktuelle Abholberechtigung; `next_claim_at` ist die
+letzte Abholung plus 86.400 Sekunden (bei erster Abholung null). Das alte Feld
+`claimed_today` bleibt als Kompatibilitätsfeld für die laufende Wartezeit erhalten.
 
 ### Panel und Bestenliste
 

@@ -66,6 +66,7 @@ export function CoinPanel() {
       return;
     }
     const previous = document.activeElement as HTMLElement | null;
+    setNow(Date.now());
     element.showModal();
     closeButton.current?.focus();
     const timer = window.setInterval(() => setNow(Date.now()), 60000);
@@ -78,6 +79,9 @@ export function CoinPanel() {
       previous?.focus();
     };
   }, [coins.open, coins.visible]);
+  useEffect(() => {
+    setNow(Date.now());
+  }, [coins.wallet?.next_claim_at]);
   useEffect(() => {
     if (!coins.open || !coins.visible || tab !== "leaderboard") return;
     let active = true;
@@ -170,8 +174,8 @@ export function CoinPanel() {
           <h2 id="coins-title">Login Coins</h2>
           <p>
             {copy(
-              "Sammle täglich 10 Coins im Dashboard und tausche sie gegen Server-Premium.",
-              "Collect 10 coins daily in the dashboard and exchange them for server Premium.",
+              "Hole alle 24 Stunden selbst 10 Coins ab und tausche sie gegen Server-Premium.",
+              "Collect 10 coins yourself every 24 hours and exchange them for server Premium.",
             )}
           </p>
         </div>
@@ -212,7 +216,7 @@ export function CoinPanel() {
       {(coins.error || error) && (
         <p className={styles.error} role="alert">
           {error || coins.error}
-          <button type="button" onClick={() => void coins.claim()}>
+          <button type="button" onClick={() => void coins.refresh()}>
             {copy("Erneut laden", "Retry")}
           </button>
         </p>
@@ -266,22 +270,22 @@ export function CoinPanel() {
               </div>
               <section className={styles.card}>
                 <h3>
-                  {coins.wallet.claimed_today
-                    ? copy("Für heute eingesammelt", "Collected for today")
-                    : copy("Deine täglichen 10 Coins", "Your daily 10 coins")}
+                  {!coins.wallet.can_claim
+                    ? copy("Coins eingesammelt", "Coins collected")
+                    : copy("Deine 10 Coins sind bereit", "Your 10 coins are ready")}
                 </h3>
                 <p>
-                  {coins.wallet.claimed_today
+                  {!coins.wallet.can_claim
                     ? `${copy("Nächste Belohnung in", "Next reward in")} ${Math.floor(remaining / 60)}h ${remaining % 60}m · 10 Coins`
                     : copy(
-                        "Ein Klick sammelt deinen heutigen Bonus ein.",
-                        "One click collects today's bonus.",
+                        "Klicke auf Einsammeln. Danach kannst du in 24 Stunden wieder Coins abholen.",
+                        "Click Collect. You can collect coins again 24 hours later.",
                       )}
                 </p>
                 <button
                   type="button"
                   className={styles.action}
-                  disabled={coins.busy || coins.wallet.claimed_today}
+                  disabled={coins.busy || !coins.wallet.can_claim}
                   onClick={() => void coins.claim()}
                 >
                   {coins.busy ? (
@@ -289,8 +293,8 @@ export function CoinPanel() {
                   ) : (
                     <Coins size={15} />
                   )}
-                  {coins.wallet.claimed_today
-                    ? copy("Heute erhalten", "Received today")
+                  {!coins.wallet.can_claim
+                    ? copy("Bereits abgeholt", "Already collected")
                     : copy("10 Coins einsammeln", "Collect 10 coins")}
                 </button>
               </section>
@@ -299,14 +303,14 @@ export function CoinPanel() {
                 <ol>
                   <li>
                     {copy(
-                      "Öffne das Dashboard: Dein Tagesbonus wird automatisch einmal gutgeschrieben.",
-                      "Open the dashboard: your daily bonus is credited automatically once.",
+                      "Öffne das Coin-Panel und klicke auf „10 Coins einsammeln“. Die Abholung erfolgt nur durch deinen Klick.",
+                      "Open the coin panel and click Collect 10 coins. Coins are only collected when you click.",
                     )}
                   </li>
                   <li>
                     {copy(
-                      "Nach Mitternacht UTC gibt es die nächsten 10 Coins. Deine Serie zählt aufeinanderfolgende Tage.",
-                      "The next 10 coins become available after midnight UTC. Your streak counts consecutive days.",
+                      "Genau 24 Stunden nach deiner Abholung sind die nächsten 10 Coins bereit. Hole sie innerhalb von 48 Stunden ab, um deine Serie fortzusetzen.",
+                      "Your next 10 coins are ready exactly 24 hours after collection. Collect within 48 hours to continue your streak.",
                     )}
                   </li>
                   <li>

@@ -18,6 +18,7 @@ type Value = {
   error: string;
   open: boolean;
   setOpen: (open: boolean) => void;
+  refresh: () => Promise<void>;
   claim: () => Promise<void>;
   setPublic: (value: boolean) => Promise<void>;
   redeem: (offer: string, guild: string) => Promise<number>;
@@ -50,9 +51,9 @@ export function CoinsProvider({ children }: { children: React.ReactNode }) {
   const [error, setError] = useState("");
   const [open, setOpen] = useState(false);
   const lastLoad = useRef(0);
-  const newestClaim = useRef<() => Promise<void>>(async () => {});
+  const newestRefresh = useRef<() => Promise<void>>(async () => {});
   const request = useRef<{ key: string; id: string } | null>(null);
-  const claim = useCallback(async () => {
+  const loadWallet = useCallback(async (collect: boolean) => {
     if (!userId || !visible || lock.current) return;
     const current = userId;
     lock.current = true;
@@ -60,7 +61,9 @@ export function CoinsProvider({ children }: { children: React.ReactNode }) {
     setError("");
     lastLoad.current = Date.now();
     try {
-      const data = await coinRequest<CoinWallet>("claim", "POST", {});
+      const data = collect
+        ? await coinRequest<CoinWallet>("claim", "POST", {})
+        : await coinRequest<CoinWallet>("me");
       if (owner.current === current)
         setRecord({ owner: current, wallet: data });
     } catch (reason) {
@@ -74,10 +77,12 @@ export function CoinsProvider({ children }: { children: React.ReactNode }) {
       lock.current = false;
       setBusy(false);
       if (owner.current && owner.current !== current)
-        void newestClaim.current();
+        void newestRefresh.current();
     }
   }, [userId, visible]);
-  newestClaim.current = claim;
+  const refresh = useCallback(() => loadWallet(false), [loadWallet]);
+  const claim = useCallback(() => loadWallet(true), [loadWallet]);
+  newestRefresh.current = refresh;
   useEffect(() => {
     request.current = null;
     lastLoad.current = 0;
@@ -85,32 +90,34 @@ export function CoinsProvider({ children }: { children: React.ReactNode }) {
     setError("");
   }, [userId]);
   useEffect(() => {
-    if (visible) void claim();
+    if (visible) void refresh();
     else setOpen(false);
-  }, [visible, claim]);
+  }, [visible, refresh]);
+  useEffect(() => {
+    if (visible && open) void refresh();
+  }, [visible, open, refresh]);
   useEffect(() => {
     if (!visible) return;
-    const refresh = () => {
+    const onFocus = () => {
       if (!document.hidden && Date.now() - lastLoad.current > 15000)
-        void claim();
+        void refresh();
     };
-    document.addEventListener("visibilitychange", refresh);
-    window.addEventListener("focus", refresh);
-    const delay = wallet
-      ? Math.max(1000, wallet.next_claim_at * 1000 - Date.now() + 100)
-      : 86400000;
+    document.addEventListener("visibilitychange", onFocus);
+    window.addEventListener("focus", onFocus);
+    const untilClaim = (wallet?.next_claim_at || 0) * 1000 - Date.now();
+    const delay = untilClaim > 0 ? Math.max(1000, untilClaim + 100) : 60000;
     const timer = window.setTimeout(
       () => {
-        if (!document.hidden) void claim();
+        if (!document.hidden) void refresh();
       },
-      Math.min(delay, 86400100),
+      Math.min(delay, 60000),
     );
     return () => {
-      document.removeEventListener("visibilitychange", refresh);
-      window.removeEventListener("focus", refresh);
+      document.removeEventListener("visibilitychange", onFocus);
+      window.removeEventListener("focus", onFocus);
       window.clearTimeout(timer);
     };
-  }, [visible, claim, wallet]);
+  }, [visible, refresh, wallet]);
   const setPublic = async (publicValue: boolean) => {
     if (!userId || lock.current) return;
     const current = userId;
@@ -170,6 +177,7 @@ export function CoinsProvider({ children }: { children: React.ReactNode }) {
         error,
         open,
         setOpen,
+        refresh,
         claim,
         setPublic,
         redeem,

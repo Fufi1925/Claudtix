@@ -37,7 +37,7 @@ export function CoinsAdmin() {
       setResult(data); request.current = null;
       setAmount(""); setReason("");
       toast.success(`${data.amount.toLocaleString("de-DE")} Coins für ${data.username} gutgeschrieben.`);
-      if (data.user_id === session?.user?.id) await coins.claim();
+      if (data.user_id === session?.user?.id) await coins.refresh();
     } catch (failure) {
       if (failure instanceof CoinError && [400, 401, 403, 404, 422].includes(failure.status)) request.current = null;
       const message = failure instanceof Error ? failure.message : "Die Gutschrift ist fehlgeschlagen.";

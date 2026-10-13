@@ -18,6 +18,8 @@ export type CoinWallet = {
   streak: number;
   longest_streak: number;
   public: boolean;
+  can_claim: boolean;
+  last_claim_at: number;
   claimed_today: boolean;
   next_claim_at: number;
   daily_reward: number;
