@@ -13,7 +13,7 @@
 # ╚══════════════════════════════════════════════════════════════════╝
 
 import discord 
-from utils.emoji import CROSS, TICK, WARNING, ZSAFE, MENTION
+from utils.emoji import CROSS, TICK, WARNING, ZSAFE
 from discord .ext import commands 
 from discord import app_commands 
 from discord .ui import LayoutView ,TextDisplay ,Separator ,ActionRow ,MediaGallery 
@@ -1365,15 +1365,16 @@ class Verification (commands .Cog ):
         # One external link is the entire user flow. Discord OAuth runs on the
         # website, where only the `identify` and `guilds` scopes are requested.
         label = (settings.get("button_label") or "Verify with Discord")[:80]
+        button_emojis = verify_store.panel_button_emojis()
         if preview:
             buttons = [
                 discord.ui.Button(
-                    label=label, emoji=TICK, style=discord.ButtonStyle.success,
+                    label=label, emoji=button_emojis["verify"], style=discord.ButtonStyle.success,
                     custom_id="verify_preview_oauth", disabled=True,
                 ),
                 discord.ui.Button(
                     label=f"{int(settings.get('verified_count') or 0)} verified members"[:80],
-                    emoji=MENTION, style=discord.ButtonStyle.secondary,
+                    emoji=button_emojis["members"], style=discord.ButtonStyle.secondary,
                     custom_id="verify_preview_count", disabled=True,
                 ),
             ]
@@ -1381,12 +1382,12 @@ class Verification (commands .Cog ):
             base = dashboard_url().rstrip("/")
             buttons = [
                 discord.ui.Button(
-                    label=label, emoji=TICK, style=discord.ButtonStyle.link,
+                    label=label, emoji=button_emojis["verify"], style=discord.ButtonStyle.link,
                     url=f"{base}/api/verify/start?guild={guild.id}",
                 ),
                 discord.ui.Button(
                     label=f"{int(settings.get('verified_count') or 0)} verified members"[:80],
-                    emoji=MENTION, style=discord.ButtonStyle.secondary,
+                    emoji=button_emojis["members"], style=discord.ButtonStyle.secondary,
                     custom_id="verify_count_display",
                     disabled=True,
                 ),

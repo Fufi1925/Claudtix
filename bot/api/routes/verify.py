@@ -1345,6 +1345,7 @@ async def get_verification(guild_id: int, actor: str = "", bot: "universitybot" 
         "panel_posted": panel_alive,
         "placeholders": store.PLACEHOLDERS,
         "text_defaults": {key: store.DEFAULTS[key] for key in store.TEXT_KEYS},
+        "button_emojis": store.panel_button_emojis(),
         "preview": {
             "title": preview("panel_title"),
             "text": preview("panel_text"),
@@ -1522,11 +1523,13 @@ async def post_panel(
         if old is not None:
             try:
                 message = await old.fetch_message(int(settings["panel_message_id"]))
-                await message.edit(view=view)
+                await message.edit(content=None, embeds=[], view=view)
             except discord.NotFound:
                 message = None
             except discord.Forbidden:
                 message = None
+            except discord.HTTPException as exc:
+                raise HTTPException(status_code=502, detail=f"Discord lehnte ab: {exc}")
 
     if message is None:
         try:

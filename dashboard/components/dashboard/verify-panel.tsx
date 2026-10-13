@@ -1099,13 +1099,13 @@ export function VerifyPanel({ guildId }: { guildId: string }) {
                 )}
                 <div className="mt-4 flex flex-wrap gap-2">
                   <div className="flex items-center justify-center gap-2 rounded-md bg-[#909090] px-3 py-2.5 text-xs font-bold text-white">
-                    <DiscordEmojiText text="<:ztick:1530375424922750977>" />
+                    <DiscordEmojiText text={p.data?.button_emojis?.verify || "✅"} />
                     <DiscordEmojiText
                       text={p.value("button_label") || "Verify with Discord"}
                     />
                   </div>
                   <div className="flex items-center justify-center gap-1.5 rounded-md bg-[#292929] px-3 py-2.5 text-xs text-slate-500">
-                    <DiscordEmojiText text="<:universitybot_mention:1530375331729510430>" />
+                    <DiscordEmojiText text={p.data?.button_emojis?.members || "👥"} />
                     {p.data?.verified_count ?? 0} verified members
                   </div>
                 </div>

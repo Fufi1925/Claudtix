@@ -54,6 +54,16 @@ MAX_TITLE = 200
 # remain readable during migration but are normalized to OAuth before use.
 METHODS = ("oauth",)
 
+
+def panel_button_emojis() -> dict[str, str]:
+    """Current application artwork, with Discord-compatible Unicode fallbacks.
+
+    The retired MENTION icon falls back to '@', which is ordinary text and
+    makes Discord reject the whole panel when used as a button emoji.
+    """
+    return {"verify": bot_emoji.TICK, "members": bot_emoji.ZPEOPLE}
+
+
 DEFAULTS: dict[str, Any] = {
     "enabled": True,
     "verification_channel_id": None,
