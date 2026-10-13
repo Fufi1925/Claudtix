@@ -255,6 +255,11 @@ const OEFFENTLICH = [
 
 /** Paths that still need a session once maintenance is off. */
 function needsAuth(pathname: string, method = "GET"): boolean {
+  // The public command directory must also load for anonymous readers/crawlers.
+  if (
+    method === "GET" &&
+    ["/api/bot/commands", "/api/bot/commands/"].includes(pathname)
+  ) return false;
   if (OEFFENTLICH.some((p) => pathname === p)) return false;
   if (
     method === "GET" && pathname.startsWith("/api/bot/ideas") &&

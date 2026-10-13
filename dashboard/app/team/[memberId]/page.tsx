@@ -3,12 +3,18 @@ import { notFound } from "next/navigation";
 import { ArrowLeft, ArrowUpRight, Activity, UserRound } from "lucide-react";
 import { publicTeam, teamActivity, teamProfile } from "@/lib/public-team";
 import { LegalPage } from "@/components/legal-page";
+import { linkPreviewMetadata } from "@/lib/link-preview-metadata";
+import { previewBySlug } from "@/lib/link-previews";
+import { NO_INDEX } from "@/lib/seo";
 export function generateMetadata({ params }: { params: { memberId: string } }) {
   const member = publicTeam().find((row) => row.id === params.memberId);
-  return {
-    title: member ? `${member.name} · Team` : "Team",
-    description: member?.description || "Das CloudTIX-Team.",
-  };
+  if (!member) return { title: "Team", robots: NO_INDEX };
+  return linkPreviewMetadata({
+    ...previewBySlug("team")!,
+    path: `/team/${member.id}`,
+    title: `${member.name} · CloudTIX Team`,
+    description: member.description || `${member.name} gehört zum CloudTIX-Team: ${member.role}.`,
+  });
 }
 export const dynamic = "force-dynamic";
 export default async function Page({

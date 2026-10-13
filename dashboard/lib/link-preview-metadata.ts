@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { BRAND } from "@/lib/brand";
 import { previewImagePath, type LinkPreviewPage } from "@/lib/link-previews";
 import { websiteOrigin } from "@/lib/website";
+import { NO_INDEX, PUBLIC_ROBOTS } from "@/lib/seo";
 
 export function linkPreviewMetadata(page: LinkPreviewPage): Metadata {
   const origin = websiteOrigin();
@@ -13,7 +14,7 @@ export function linkPreviewMetadata(page: LinkPreviewPage): Metadata {
     applicationName: BRAND,
     keywords: [BRAND, page.label, ...page.highlights],
     alternates: { canonical: url },
-    robots: { index: !page.protected, follow: true },
+    robots: page.protected ? NO_INDEX : PUBLIC_ROBOTS,
     openGraph: {
       type: "website",
       locale: "de_DE",

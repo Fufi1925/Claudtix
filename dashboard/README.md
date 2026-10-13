@@ -109,6 +109,7 @@ Open [http://localhost:3000](http://localhost:3000)
 | `API_BASE_URL` | Server-side URL to the bot API; set automatically by start.sh on Railway |
 | `DASHBOARD_API_KEY` | Shared server-side API key, matching the bot configuration |
 | `NEXTAUTH_URL` | `https://cloudtix.up.railway.app` in production |
+| `GOOGLE_SITE_VERIFICATION` | Optional public Search Console HTML-tag content value; no API key |
 | `NEXTAUTH_SECRET` | Random secret for NextAuth session signing |
 | `DISCORD_CLIENT_ID` | Discord OAuth2 client ID |
 | `DISCORD_CLIENT_SECRET` | Discord OAuth2 client secret |

@@ -861,11 +861,13 @@ async function authorize(
   }
 
   if (scope === "commands") {
-    // Das oeffentliche Befehlsverzeichnis. Jeder Angemeldete darf es
-    // lesen -- es steht ohnehin in jeder Hilfe des Bots und verraet
-    // nichts ueber einen konkreten Server.
+    // Only the public directory root is readable without a session.
+    // Names, help text and aggregate counts contain no server/account data.
     if (request.method !== "GET") {
       return { ok: false, response: deny(405, "Read-only.") };
+    }
+    if (rest.length !== 0) {
+      return { ok: false, response: deny(404, "Unknown command directory route.") };
     }
     return { ok: true };
   }

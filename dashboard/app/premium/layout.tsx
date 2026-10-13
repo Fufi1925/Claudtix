@@ -7,6 +7,7 @@ import {
   PREMIUM_PREVIEW_VERSION,
 } from "@/lib/premium-preview";
 import { websiteOrigin } from "@/lib/website";
+import { PUBLIC_ROBOTS } from "@/lib/seo";
 
 const origin = websiteOrigin();
 const pageUrl = new URL("/premium", origin).href;
@@ -23,7 +24,7 @@ export const metadata: Metadata = {
   applicationName: BRAND,
   alternates: { canonical: pageUrl },
   keywords: ["CloudTIX Premium", "Discord Bot", "Ticket-KI", "Discord Backups"],
-  robots: { index: true, follow: true },
+  robots: PUBLIC_ROBOTS,
   openGraph: {
     type: "website",
     locale: "de_DE",

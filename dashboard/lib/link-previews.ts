@@ -57,9 +57,9 @@ export const LINK_PREVIEW_PAGES: LinkPreviewPage[] = [
     slug: "home",
     path: "/",
     label: "Discord-Bot",
-    title: "CloudTIX für deinen Discord-Server",
+    title: "CloudTIX – Discord Bot für Tickets, Moderation & Community",
     description:
-      "Vom ersten Ticket bis zur Moderation: CloudTIX bringt Support, Automatisierung und Community-Funktionen auf deinen Server.",
+      "Verwalte deinen Discord-Server mit CloudTIX: Tickets, AutoMod, Verifizierung und Community-Funktionen. Kostenlos starten und im Dashboard einrichten.",
     highlights: ["Tickets", "Moderation", "Community"],
     image: {
       heading: "Dein Server.\nDein Workflow.",

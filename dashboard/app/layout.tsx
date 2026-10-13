@@ -41,6 +41,11 @@ import { BugReportButton } from "@/components/dashboard/bug-report-button";
 import { pageComponentEmbed } from "@/lib/discord-component-embed";
 import { previewBySlug } from "@/lib/link-previews";
 import { linkPreviewMetadata } from "@/lib/link-preview-metadata";
+import {
+  NO_INDEX,
+  publicPageStructuredData,
+  serializeStructuredData,
+} from "@/lib/seo";
 
 const brandName = normalisiereMarke(process.env.NEXT_PUBLIC_BRAND_NAME);
 const footerEmail = process.env.FOOTER_EMAIL || "fufi1925@proton.me";
@@ -55,7 +60,13 @@ const baseMetadata: Metadata = {
     default: brandName,
     template: `%s · ${brandName}`,
   },
-  description: "Advanced Discord community management and security.",
+  description:
+    "Discord-Bot und Dashboard für Tickets, Moderation und Community-Verwaltung.",
+  applicationName: brandName,
+  robots: NO_INDEX,
+  verification: process.env.GOOGLE_SITE_VERIFICATION?.trim()
+    ? { google: process.env.GOOGLE_SITE_VERIFICATION.trim() }
+    : undefined,
   icons: {
     icon: [
       { url: brandAsset("favicon-16.png"), sizes: "16x16", type: "image/png" },
@@ -101,6 +112,9 @@ export default async function RootLayout({
     headers().get("x-cloudtix-public-page") || "",
   );
   const preview = previewPage ? await pageComponentEmbed(previewPage) : null;
+  const structuredData = previewPage
+    ? publicPageStructuredData(previewPage)
+    : null;
   return (
     <html
       lang={language}
@@ -109,6 +123,15 @@ export default async function RootLayout({
       suppressHydrationWarning
     >
       <head>
+        {structuredData && (
+          <script
+            id="cloudtix-structured-data"
+            type="application/ld+json"
+            dangerouslySetInnerHTML={{
+              __html: serializeStructuredData(structuredData),
+            }}
+          />
+        )}
         {preview && (
           <script
             id="discord:component-embed"
