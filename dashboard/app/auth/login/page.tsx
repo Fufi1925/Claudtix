@@ -80,9 +80,14 @@ function LoginPanel() {
         <div className={styles.logo}><ShieldCheck size={24} /></div>
         <p className={styles.eyebrow}>{copy("DEIN ZUGANG ZU CLOUDTIX", "YOUR ACCESS TO CLOUDTIX")}</p>
         <h2 id="login-title">{copy("Willkommen zurück.", "Welcome back.")}</h2>
-        <p className={styles.description}>{copy("Verbinde dein Discord-Konto und öffne deinen Workspace.", "Connect your Discord account and open your workspace.")}</p>
+        <p className={styles.description}>{copy("Melde dich bei CloudTIX an. Der Button öffnet die offizielle Discord-Anmeldung auf discord.com.", "Sign in to CloudTIX. The button opens the official Discord sign-in on discord.com.")}</p>
         <div className={styles.destination}><span>{copy("Nach der Anmeldung", "After signing in")}</span><strong>{destinationName}<ArrowRight size={14} /></strong></div>
         <p className={styles.label}>{copy("ANMELDUNG", "AUTHENTICATION")}</p>
+        <div className={styles.permissions}>
+          <p>{copy("CloudTIX ist ein eigenständiger Dienst und wird nicht von Discord betrieben.", "CloudTIX is an independent service and is not operated by Discord.")}</p>
+          <p>{copy("Discord zeigt dir die angeforderten Rechte vor deiner Zustimmung. CloudTIX verarbeitet dein Profil und deine Serverliste; bei zusätzlichen Freigaben auch verknüpfte Konten und deine eigenen Servermitgliedschaften.", "Discord shows the requested permissions before you authorize them. CloudTIX processes your profile and guild list; additional permissions can also provide connected accounts and your own guild memberships.")}</p>
+          <p>{copy("Freigegebene Angaben und Anmeldezeiten werden wie in unserer ", "Authorized data and sign-in times are stored as described in our ")}<Link href="/privacy" target="_blank" rel="noopener noreferrer">{copy("Datenschutzerklärung", "privacy policy")}</Link>{copy(" beschrieben gespeichert und können von dafür berechtigten Administratoren eingesehen werden.", " and can be viewed by administrators with the corresponding permissions.")}</p>
+        </div>
         <button type="button" className={`${styles.continue} ${busy || status === "loading" || verified ? styles.pending : ""}`} disabled={busy || status === "loading" || verified} aria-label={verified ? copy("Erfolgreich angemeldet", "Signed in successfully") : busy || status === "loading" ? copy("Anmeldung läuft", "Signing in") : copy("Mit Discord fortfahren", "Continue with Discord")} aria-busy={!verified && (busy || status === "loading")} onClick={() => void continueWithDiscord()}>
           <DiscordIcon />
           <span>{copy("Mit Discord fortfahren", "Continue with Discord")}</span>

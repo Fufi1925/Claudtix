@@ -78,6 +78,47 @@ Aufnahme, Darstellung und Platzierung.
 
 ## Durchgeführte Prüfungen
 
+### Google-Sicherheitsmeldung „Irreführende Seiten“
+
+Diese Einstufung wird durch Safe Browsing beziehungsweise die Search Console
+verwaltet. Sitemap, Canonical-URLs und `noindex` heben eine Sicherheitsmeldung
+nicht auf. Wenn Google unter Beispiel-URLs „Nicht zutreffend“ zeigt, muss die
+betroffene gesamte Property einschließlich öffentlich erreichbarer Unterseiten,
+Downloads und Weiterleitungen geprüft werden. Eine Umbenennung der Domain,
+versteckte Inhalte für Google oder eine pauschale Behauptung „Fehlalarm“ ersetzt
+die Bereinigung nicht.
+
+Bei der Quelltext-Durchsicht wurden die Anmeldewege zur offiziellen
+Discord-OAuth-Anmeldung und die lokalen Rückkehrziele betrachtet. In den
+betrachteten Login-Seiten wurde keine Abfrage des Discord-Passworts gefunden;
+das ist keine vollständige Prüfung des veröffentlichten Systems. Ein unklarer
+Datenschutzhinweis wurde korrigiert: freigegebene Discord-Daten werden auch
+serverseitig gespeichert und liegen nicht nur im Sitzungs-Cookie. Die
+Anmeldeseite erklärt nun vor dem Button den eigenständigen Dienst, das
+Discord-Ziel, die Datenfreigaben und den berechtigten Administrationszugriff.
+Diese Transparenzkorrektur ist keine bestätigte Ursache oder Aufhebung der
+Google-Meldung.
+
+Die Live-Prüfung der bestätigten Domain `https://cloudtix.up.railway.app/` und
+des öffentlichen Google-Status war in dieser Codex-Umgebung mit Proxy-HTTP 403
+blockiert. Die benötigten Hosts wurden in einem Umgebungskonfigurationsentwurf
+ergänzt, ohne die bisherigen Netzwerkziele zu entfernen. Erst nach Übernahme
+dieser Freigabe kann die Live-Prüfung fortgesetzt werden. Die Anmeldung am
+Google-Konto und die Search-Console-Property wurden nicht verändert.
+
+Nach einer abgeschlossenen Prüfung und gegebenenfalls Bereinigung:
+
+1. Änderungen veröffentlichen und die tatsächlich ausgelieferten Seiten
+   einschließlich Weiterleitungen und eingebundener Ressourcen erneut prüfen.
+2. In Search Console unter **Sicherheitsprobleme → Überprüfung anfordern**
+   konkret die geprüften Bereiche und tatsächlich vorgenommenen Änderungen
+   beschreiben. Nicht behaupten, alle schädlichen Inhalte seien entfernt,
+   wenn die Ursache noch unbekannt ist.
+3. Googles Entscheidung abwarten. Die Meldung kann nicht im Website-Code
+   direkt zurückgesetzt werden.
+
+### Technische SEO-Prüfung
+
 Produktionsbuild mit TypeScript und ESLint erfolgreich; vorhandene Hinweise
 zu Bildern und Hooks bleiben. Generierte robots.txt, XML-Sitemap und
 HTTP-Header-Konfiguration wurden als Build-Artefakte durchgesehen. Die Sitemap

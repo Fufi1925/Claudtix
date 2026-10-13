@@ -190,10 +190,9 @@ export default function PrivacyPage() {
             : "Die Dashboard-Anmeldung läuft über Discord OAuth2 und fragt nach identify und guilds. Die Website-Inhaber können zusätzlich connections und guilds.members.read aktivieren; beide sind standardmäßig aktiviert. Nach eurer Zustimmung liefert Discord euer Profil und die Serverliste mit Berechtigungen sowie bei aktivierten Scopes verknüpfte Konten und eure eigenen Mitgliedschaftsdaten. Die E-Mail-Berechtigung wird nicht angefordert."}
         </p>
         <p>
-          Diese Angaben stehen in einem Sitzungs-Cookie, das nur der
-          Anmeldung dient. Beim Abmelden endet die Sitzung; das Cookie
-          läuft spätestens nach 30 Tagen ab. Es findet keine Auswertung
-          eures Verhaltens statt.
+          {websiteLocale() === "en-GB"
+            ? "The sign-in session uses a session cookie, which is removed on sign-out and expires after at most 30 days. Authorized Discord data can also be retained on the server as described under sign-in history and owner OAuth records below; it is not stored only in the cookie. Signing out does not automatically delete those records."
+            : "Die Anmeldung verwendet ein Sitzungs-Cookie, das beim Abmelden entfernt wird und spätestens nach 30 Tagen abläuft. Freigegebene Discord-Daten können außerdem serverseitig gespeichert werden, wie unten im Anmeldeverlauf und bei den Inhaber-OAuth-Datensätzen beschrieben; sie liegen nicht ausschließlich im Cookie. Durch Abmelden werden diese Datensätze nicht automatisch gelöscht."}
         </p>
         <p>
           Für den geschlossenen Inhaber-Bereich gilt das{" "}

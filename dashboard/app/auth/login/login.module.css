@@ -24,6 +24,9 @@
 .destination span { display: block; color: #7e7e7e; font-size: 10px; }
 .destination strong { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 7px; color: #d8d8d8; font-size: 12px; font-weight: 500; }
 .label { margin-top: 25px; margin-bottom: 12px; color: #7e7e7e; font-family: ui-monospace, monospace; font-size: 9px; font-weight: 500; letter-spacing: .12em; }
+.permissions { margin-bottom: 16px; border: 1px solid #2c2c2c; border-radius: 11px; padding: 13px 15px; color: #a3a3a3; font-size: 11px; line-height: 1.8; }
+.permissions p + p { margin-top: 8px; }
+.permissions a { color: #ededed; text-decoration: underline; text-underline-offset: 3px; }
 .continue { display: inline-flex; min-height: 51px; width: 100%; align-items: center; justify-content: center; gap: 10px; border: 1px solid #fff; border-radius: 11px; background: #f0f0f0; color: #101010; font-size: 13px; font-weight: 600; transition: background .2s; }
 .continue:not(:disabled):hover { background: #d4d4d4; }
 .continue:disabled { cursor: wait; opacity: .6; }
