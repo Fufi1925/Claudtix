@@ -3,6 +3,7 @@
 import React from "react";
 import Link from "next/link";
 import {
+  ArrowDown,
   ArrowRight,
   AudioLines,
   Check,
@@ -17,7 +18,7 @@ import {
 } from "lucide-react";
 import { INVITE_URL } from "@/components/site-nav";
 import { FeaturedServerMarquee } from "@/components/home/featured-server-marquee";
-import { BRAND, brandAsset } from "@/lib/brand";
+import { BRAND, BRAND_LOGO, brandAsset } from "@/lib/brand";
 import { useLanguage } from "@/lib/i18n/LanguageContext";
 import { SUPPORT_INVITE } from "@/lib/legal";
 import styles from "./cloudtix-homepage.module.css";
@@ -42,88 +43,6 @@ function HomepageCloudy() {
           bow: false,
         }}
       />
-    </div>
-  );
-}
-
-function HomepageCloudyDemo({ copy }: { copy: Copy }) {
-  const [query, setQuery] = React.useState("");
-  const [reply, setReply] = React.useState<{
-    text: string;
-    href?: string;
-    label?: string;
-  } | null>(null);
-  const submit = (event: React.FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    const text = query.trim().toLocaleLowerCase();
-    if (!text) return;
-    if (/befehl|command/.test(text))
-      setReply({
-        text: copy(
-          "Hier findest du die CloudTIX-Befehle.",
-          "Here are the CloudTIX commands.",
-        ),
-        href: "/commands",
-        label: copy("Befehle öffnen", "Open commands"),
-      });
-    else if (/team|to[ -]?do|aufgabe|task/.test(text))
-      setReply({
-        text: copy(
-          "Wähle im Dashboard deinen Server. Dort findest du Teamliste und To-do.",
-          "Choose your server in the dashboard to find team lists and to-dos.",
-        ),
-        href: "/dashboard/guilds",
-        label: copy("Server auswählen", "Choose server"),
-      });
-    else
-      setReply({
-        text: copy(
-          "Probiere „Gehe zu Teamliste“, „Öffne Befehle“ oder „Zeig mir To-do“.",
-          "Try “Go to team list”, “Open commands” or “Show to-do”.",
-        ),
-      });
-  };
-  return (
-    <div className={styles.cloudyDemo}>
-      <label htmlFor="homepage-cloudy-input" className={styles.eyebrow}>
-        {copy("PROBIER ES AUS", "TRY IT OUT")}
-      </label>
-      <form onSubmit={submit}>
-        <input
-          id="homepage-cloudy-input"
-          value={query}
-          maxLength={120}
-          onChange={(event) => setQuery(event.target.value)}
-          placeholder={copy("Gehe zu Teamliste", "Go to team list")}
-        />
-        <button
-          type="submit"
-          disabled={!query.trim()}
-          aria-label={copy("Nachricht senden", "Send message")}
-        >
-          <ArrowRight size={18} />
-        </button>
-      </form>
-      <div className={styles.demoReply} aria-live="polite">
-        {reply ? (
-          <>
-            <p>{reply.text}</p>
-            {reply.href && (
-              <Link href={reply.href}>
-                {reply.label}
-                <ArrowRight size={14} />
-              </Link>
-            )}
-          </>
-        ) : (
-          <p>
-            {copy(
-              "Cloudy hilft dir, den passenden Bereich zu finden.",
-              "Cloudy helps you find the right section.",
-            )}
-          </p>
-        )}
-      </div>
     </div>
   );
 }
@@ -351,7 +270,35 @@ export function CloudtixHomepage() {
     <main className={`${styles.home} cloudtix-dotted`}>
       <div className={styles.container} data-no-translate>
         <section className={styles.hero} aria-labelledby="cloudtix-title">
+          <picture className={styles.heroArtwork}>
+            <source
+              media="(prefers-reduced-motion: reduce)"
+              srcSet="/banner_cloudtix_nur_wolken_weiss-still.png"
+            />
+            <img
+              src="/banner_cloudtix_nur_wolken_weiss.gif"
+              alt={copy(
+                "Animierte Wolken mit dem CloudTIX-Logo",
+                "Animated clouds with the CloudTIX logo",
+              )}
+              width={1000}
+              height={400}
+              fetchPriority="high"
+            />
+          </picture>
+          <div className={styles.heroShade} aria-hidden="true" />
+          <div className={styles.heroEmblem} aria-hidden="true">
+            <img src={BRAND_LOGO} alt="" width={126} height={126} />
+          </div>
           <div className={styles.heroContent}>
+            <span className={styles.heroBadge}>
+              <span />
+              {copy(
+                "Ein Bot. Dein ganzer Server.",
+                "One bot. Your whole server.",
+              )}
+            </span>
+            <p className={styles.heroBrand}>{BRAND}</p>
             <h1 id="cloudtix-title">
               {copy("Weniger Aufwand.", "Less effort.")}
               <br />
@@ -386,10 +333,10 @@ export function CloudtixHomepage() {
               )}
             </p>
           </div>
-          <div className={styles.heroCompanion}>
-            <HomepageCloudy />
-            <HomepageCloudyDemo copy={copy} />
-          </div>
+          <a href="#features" className={styles.heroExplore}>
+            {copy("Entdecken", "Explore")}
+            <ArrowDown size={13} />
+          </a>
         </section>
 
         <section

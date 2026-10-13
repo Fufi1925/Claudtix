@@ -668,3 +668,28 @@ statische Durchsicht der Farben, Abschnittsanker, Links, Illustrationen und
 responsiven CSS-Regeln sowie git diff --check. Keine Browser-, Funktions-
 oder Live-Tests ausgeführt. Der Build meldet weiterhin Hinweise zur
 img-Verwendung und bestehende Hook-Hinweise anderer Komponenten.
+
+
+## Animierten Banner am Anfang der Homepage wiederhergestellt
+
+Der oberste Homepage-Abschnitt zeigt wieder den vorhandenen animierten
+Wolkenbanner mit CloudTIX-Logo, dunkler Textüberlagerung und Logo-Emblem.
+Überschrift, Einladung und Dashboard-Zugang stehen wie zuvor im Banner.
+Auf Handys steht das Bannerbild über dem Text; das zusätzliche Logo-Emblem
+ist dort verborgen. Bei bevorzugter reduzierter Bewegung verwendet das
+Banner das vorhandene Standbild statt des GIFs.
+
+Die neue Cloudy-Illustration und lokale Wegweiser-Demo im Einstieg wurden
+durch den bisherigen Banner ersetzt. Nicht mehr verwendete Demo-Stile und
+die Demo-Komponente wurden entfernt. Alle Abschnitte nach dem Einstieg
+bleiben unverändert: Kennzahlen, vorgestellte Server, Features, Cloudy-Karte,
+Dashboard-Vorschau, Einrichtung, Premium, FAQ und Abschluss. Die schwarzen
+Buttons, dunklen Flächen und die öffentliche Navigation bleiben erhalten.
+
+Durchgeführt: Produktionsbuild mit Typprüfung, Prettier-Formatierung,
+statischer Vergleich aller Homepage-Abschnitte nach dem Banner mit dem
+vorherigen Commit, Durchsicht der responsiven Banner-Regeln und Bilddateien
+sowie git diff --check. Tester-Archiv von 749 auf 750 Einträge ergänzt;
+alle bisherigen Einträge samt vollständigen Beschreibungstexten erhalten.
+Keine Browser-, Funktions- oder Live-Tests ausgeführt. Der Build meldet
+weiterhin img-Hinweise und bestehende Hook-Hinweise anderer Komponenten.

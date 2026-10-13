@@ -30,33 +30,120 @@
 }
 .hero {
   position: relative;
+  min-height: 580px;
+  margin-top: 12px;
+  overflow: hidden;
+  isolation: isolate;
+  border: 1px solid #242424;
+  border-radius: 28px;
+  background: #050505;
+}
+.heroArtwork {
+  position: absolute;
+  inset: 0;
+  z-index: -3;
+  display: block;
+}
+.heroArtwork img {
+  height: 100%;
+  width: 100%;
+  object-fit: contain;
+  object-position: center;
+}
+.heroShade {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  background: linear-gradient(
+    90deg,
+    rgba(5, 5, 5, 0.96) 0%,
+    rgba(5, 5, 5, 0.85) 35%,
+    rgba(5, 5, 5, 0.2) 72%,
+    transparent 100%
+  );
+}
+.heroEmblem {
+  position: absolute;
+  top: 48%;
+  right: 9%;
   display: grid;
-  grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr);
+  width: 210px;
+  aspect-ratio: 1;
+  place-items: center;
+  transform: translateY(-50%);
+  border: 1px solid #373737;
+  border-radius: 50%;
+  background: rgb(8 8 8 / 0.9);
+  box-shadow:
+    0 0 0 20px rgb(255 255 255 / 0.025),
+    0 0 0 52px rgb(255 255 255 / 0.018),
+    0 0 65px rgb(255 255 255 / 0.05);
+}
+.heroEmblem img {
+  width: 126px;
+  height: 126px;
+  object-fit: cover;
+  border-radius: 50%;
+}
+.heroBadge {
+  display: inline-flex;
   align-items: center;
-  gap: 64px;
-  min-height: 540px;
-  padding: 30px 0 36px;
+  gap: 9px;
+  padding: 7px 12px;
+  border: 1px solid #373737;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.025);
+  color: #bcbcbc;
+  font-size: 11px;
+  font-weight: 500;
+}
+.heroBadge > span {
+  height: 5px;
+  width: 5px;
+  border-radius: 50%;
+  background: #e5e5e5;
+}
+.heroBrand {
+  margin-top: 32px;
+  color: #fafafa;
+  font-size: 14px;
+  font-weight: 650;
+  letter-spacing: 0.14em;
+}
+.heroExplore {
+  position: absolute;
+  bottom: 20px;
+  left: 56px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #858585;
+  font-size: 10px;
+}
+.heroExplore:hover {
+  color: #fff;
 }
 .heroContent {
   min-width: 0;
-  max-width: 620px;
+  max-width: 680px;
+  padding: 60px 56px 72px;
 }
 .hero h1 {
-  margin: 0;
-  font-size: clamp(48px, 6.6vw, 88px);
-  font-weight: 800;
-  line-height: 1.05;
+  margin-top: 12px;
+  font-size: clamp(42px, 4.6vw, 64px);
+  font-weight: 600;
+  line-height: 1.07;
   letter-spacing: -0.055em;
 }
 .hero h1 span {
   color: #a0a0a0;
 }
 .heroDescription {
-  max-width: 510px;
-  margin-top: 26px;
+  max-width: 390px;
+  margin-top: 22px;
   color: #a8a8a8;
-  font-size: 18px;
-  line-height: 1.65;
+  font-size: 15px;
+  line-height: 1.9;
 }
 .actions {
   display: flex;
@@ -577,12 +664,6 @@
 .finalCard .primaryButton {
   margin-top: 25px;
 }
-.heroCompanion {
-  min-width: 0;
-  display: grid;
-  justify-items: center;
-  gap: 8px;
-}
 .mascot {
   width: min(100%, 440px);
   min-width: 0;
@@ -611,73 +692,6 @@
 .mascot :global(.cloudy-open-eyes),
 .mascot :global(.cloudy-idle-mouth) {
   opacity: 1;
-}
-.cloudyDemo {
-  width: 100%;
-  max-width: 440px;
-  border: 1px solid #343434;
-  border-radius: 22px;
-  padding: 19px;
-  background: #0d0e0e;
-}
-.cloudyDemo form {
-  display: flex;
-  min-width: 0;
-  align-items: center;
-  gap: 10px;
-  margin-top: 12px;
-}
-.cloudyDemo input {
-  width: 100%;
-  min-width: 0;
-  flex: 1;
-  min-height: 46px;
-  border: 1px solid #303030;
-  border-radius: 999px;
-  padding: 12px 16px;
-  background: #090909;
-  color: #eee;
-  font-size: 13px;
-  outline: none;
-}
-.cloudyDemo input:focus-visible {
-  outline: 2px solid #aaa;
-  outline-offset: 2px;
-}
-.cloudyDemo form button {
-  display: grid;
-  width: 46px;
-  height: 46px;
-  flex-shrink: 0;
-  place-items: center;
-  border: 1px solid #484848;
-  border-radius: 50%;
-  background: #090909;
-  color: #eee;
-  cursor: pointer;
-}
-.cloudyDemo form button:hover:not(:disabled) {
-  background: #1b1b1b;
-  border-color: #777;
-}
-.cloudyDemo form button:disabled {
-  opacity: 0.45;
-  cursor: default;
-}
-.demoReply {
-  margin-top: 10px;
-  color: #aaa;
-  font-size: 12px;
-  line-height: 1.7;
-}
-.demoReply a {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  margin-top: 8px;
-  color: #eee;
-  text-decoration: underline;
-  text-underline-offset: 3px;
 }
 .cloudyCard {
   display: grid;
@@ -777,8 +791,22 @@
   .container {
     width: calc(100% - 48px);
   }
-  .hero {
-    gap: 36px;
+  .heroContent {
+    padding-inline: 40px;
+  }
+  .heroExplore {
+    left: 40px;
+  }
+  .heroEmblem {
+    right: 7%;
+    width: 150px;
+    box-shadow:
+      0 0 0 17px rgb(255 255 255 / 0.025),
+      0 0 0 36px rgb(255 255 255 / 0.018);
+  }
+  .heroEmblem img {
+    width: 105px;
+    height: 105px;
   }
   .cloudyCard {
     gap: 30px;
@@ -805,15 +833,46 @@
   }
   .hero {
     min-height: 0;
-    grid-template-columns: minmax(0, 1fr);
-    gap: 32px;
-    padding: 25px 0 36px;
+    margin-top: 0;
+    border-radius: 20px;
+  }
+  .heroArtwork {
+    position: relative;
+    inset: auto;
+    z-index: 0;
+  }
+  .heroArtwork img {
+    display: block;
+    height: auto;
+    object-fit: contain;
+  }
+  .heroEmblem {
+    display: none;
+  }
+  .heroShade {
+    top: 60px;
+    z-index: 1;
+    height: 130px;
+    background: linear-gradient(0deg, #050505, transparent);
+  }
+  .heroContent {
+    position: relative;
+    z-index: 2;
+    padding: 0 25px 58px;
+  }
+  .heroBadge {
+    font-size: 10px;
+  }
+  .heroBrand {
+    margin-top: 26px;
+    font-size: 12px;
+  }
+  .heroExplore {
+    left: 25px;
+    bottom: 20px;
   }
   .hero h1 {
-    font-size: clamp(42px, 11vw, 70px);
-  }
-  .heroCompanion > .mascot {
-    max-width: 320px;
+    font-size: clamp(33px, 7.8vw, 49px);
   }
   .cloudyCard {
     grid-template-columns: minmax(0, 1fr);
@@ -827,9 +886,6 @@
   }
   .cloudyCard > div:first-child > p:not(.eyebrow) {
     font-size: 14px;
-  }
-  .cloudyDemo input {
-    font-size: 16px;
   }
   .showcaseFrame .previewBar {
     padding: 14px 15px;
