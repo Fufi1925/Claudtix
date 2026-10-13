@@ -230,7 +230,7 @@ def subject_export(user_id: str) -> dict[str, Any]:
     }
     try:
         from utils import account_security
-        datasets["account_sessions"] = account_security.sessions_for(uid)
+        datasets["account_sessions"] = account_security.sessions_for(uid, limit=account_security.HISTORY_LIMIT)
     except Exception:  # pragma: no cover - Export bleibt auch ohne optionale DB nutzbar
         datasets["account_sessions"] = []
 

@@ -4,6 +4,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { authOptions, createAuthOptions } from "@/lib/auth";
 import { authErrorPath } from "@/lib/auth-errors";
 import { configuredOAuthScopes } from "@/lib/dashboard-oauth-policy";
+import { loginDestination } from "@/lib/auth-navigation";
 
 async function requestedDestination(request: NextRequest): Promise<string | null> {
   if (request.method === "POST") {
@@ -25,7 +26,11 @@ async function handler(request: NextRequest, context: { params: { nextauth: stri
       const scopes = await configuredOAuthScopes();
       // Client-supplied authorization parameters must not override owner policy.
       request.nextUrl.searchParams.delete("scope");
-      return NextAuth(createAuthOptions(scopes))(request, context);
+      const origin = websiteOrigin(new URL(request.url).origin);
+      const target = loginDestination(destination, "/dashboard/guilds", origin);
+      const pathname = new URL(target, origin).pathname;
+      const entryPath = ["/", "/dashboard"].includes(pathname) ? "/dashboard/guilds" : pathname;
+      return NextAuth(createAuthOptions(scopes, { entryPath, userAgent: request.headers.get("user-agent") || "" }))(request, context);
     } catch {
       const origin = websiteOrigin(new URL(request.url).origin);
       return NextResponse.redirect(new URL(authErrorPath("signin", "OAuthSignin", destination, origin)!, origin));

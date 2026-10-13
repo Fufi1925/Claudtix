@@ -307,13 +307,26 @@ async def list_logins(limit: int = 500) -> list[dict]:
 
 
 async def get_login(user_id: str) -> dict | None:
-    for entry in await list_logins(5000):
-        if entry["user_id"] == str(user_id):
-            return entry
-    return None
+    # A single profile must not depend on its position in a capped list.
+    try:
+        async with db_paths.connect(DB_PATH) as db:
+            await _ensure_tables(db)
+            async with db.execute(
+                "SELECT user_id,username,avatar,first_seen,last_seen,login_count,last_path FROM dashboard_logins WHERE user_id=?",
+                (str(user_id),),
+            ) as cursor:
+                row = await cursor.fetchone()
+        if row is None:
+            return None
+        return {"user_id": str(row[0]), "username": row[1] or "", "avatar": row[2] or "",
+                "first_seen": int(row[3] or 0), "last_seen": int(row[4] or 0),
+                "login_count": int(row[5] or 0), "last_path": row[6] or ""}
+    except Exception as exc:
+        print(f"[dashboard_access] get_login failed: {exc}")
+        return None
 
 
-async def forget_login(user_id: str) -> bool:
+async def forget_login(user_id: str, *, strict: bool = False) -> bool:
     """Remove a login record (does not affect roles or bans)."""
     uid = str(user_id).strip()
     try:
@@ -324,4 +337,6 @@ async def forget_login(user_id: str) -> bool:
             return (cursor.rowcount or 0) > 0
     except Exception as exc:
         print(f"[dashboard_access] forget_login failed: {exc}")
+        if strict:
+            raise
         return False

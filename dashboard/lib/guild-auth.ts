@@ -443,7 +443,8 @@ export async function fetchBanState(userId: string): Promise<BanState> {
 export async function recordLogin(
   userId: string,
   username: string,
-  avatar: string
+  avatar: string,
+  path = ""
 ): Promise<boolean> {
   try {
     const headers: Record<string, string> = { "Content-Type": "application/json" };
@@ -459,6 +460,7 @@ export async function recordLogin(
         username,
         avatar,
         new_session: true,
+        path,
       }),
     });
     if (!res.ok) return false;
@@ -472,6 +474,20 @@ export async function recordLogin(
     // The bot API being down must not stop people from signing in.
     return false;
   }
+}
+
+/** Server-side OAuth completion metadata only; no credentials or raw UA are stored. */
+export async function recordAccountSignIn(userId: string, issuedAtMs: number, userAgent: string, entryPath: string): Promise<void> {
+  const key = process.env.DASHBOARD_API_KEY || "";
+  if (!key || !/^\d{15,20}$/.test(userId)) return;
+  try {
+    await fetch(`${API_BASE_URL}/bot/account/${userId}/session`, {
+      method: "POST", cache: "no-store", signal: AbortSignal.timeout(2000),
+      headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json", "User-Agent": userAgent.slice(0, 1000),
+        "X-Account-Session-Issued-At": String(issuedAtMs), "X-Account-Entry-Path": entryPath },
+      body: "{}",
+    });
+  } catch { /* Bookkeeping must not interrupt sign-in. */ }
 }
 
 /**

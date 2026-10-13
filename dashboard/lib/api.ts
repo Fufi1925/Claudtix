@@ -1,3 +1,4 @@
+import type { DashboardUserDetail } from "@/lib/dashboard-users";
 /**
  * ╔══════════════════════════════════════════════════════════════════╗
  * ║                                                                  ║
@@ -1430,7 +1431,7 @@ export const api = {
     request<any>(`/admin/dashboard-ai-users/${userId}`, { method: "DELETE" }),
 
   // ── Dashboard users (who can get in, and who is locked out) ──────────
-  getDashboardUsers: (includeDiscord = false) =>
+  getDashboardUsers: (includeDiscord = false, signal?: AbortSignal) =>
     request<{
       users: any[];
       count: number;
@@ -1439,8 +1440,9 @@ export const api = {
       owner_count: number;
       role_count: number;
       discord_admin_count: number;
-    }>(`/access/users?include_discord=${includeDiscord}`),
-  getDashboardUser: (userId: string) => request<any>(`/access/users/${userId}`),
+    }>(`/access/users?include_discord=${includeDiscord}`, { signal }),
+  getDashboardUser: (userId: string, signal?: AbortSignal) => request<DashboardUserDetail>(`/access/users/${userId}`, { signal }),
+  revokeDashboardUserSessions: (userId: string) => request<{ revoked_before_ms: number }>(`/access/users/${userId}/revoke-sessions`, { method: "POST", body: "{}" }),
   getDashboardBans: (includeExpired = false) =>
     request<{ bans: any[]; count: number }>(`/access/bans?include_expired=${includeExpired}`),
   banDashboardUser: (data: {
@@ -1452,7 +1454,7 @@ export const api = {
   unbanDashboardUser: (userId: string) =>
     request<any>(`/access/bans/${userId}`, { method: "DELETE" }),
   // ── Nutzer nachschlagen und Massnahmen (Admin) ───────────────────────
-  lookupUser: (userId: string) => request<any>(`/access/lookup/${userId}`),
+  lookupUser: (userId: string, signal?: AbortSignal) => request<any>(`/access/lookup/${userId}`, { signal }),
   getBotBans: () => request<{ bans: any[]; count: number }>("/access/bot-bans"),
   addBotBan: (data: { user_id: string; reason?: string; note?: string }) =>
     request<any>("/access/bot-bans", { method: "POST", body: JSON.stringify(data) }),

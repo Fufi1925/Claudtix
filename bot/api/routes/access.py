@@ -29,7 +29,7 @@ from utils import dashboard_roles as roles
 from utils import feature_audit
 from utils import feature_gates
 from utils import user_actions
-from utils import user_lookup
+from utils import user_lookup, account_security, dashboard_settings
 
 if TYPE_CHECKING:
     from core.universitybot import universitybot
@@ -50,6 +50,12 @@ def _decorate_user(bot, user_id: str) -> dict:
         "display_name": getattr(user, "display_name", None) if user else None,
         "avatar": str(user.display_avatar.url) if user else None,
     }
+
+
+def _check_target_rank(bot, actor: str, user_id: str) -> None:
+    if actor != user_id and not authority.is_owner(bot, actor):
+        if authority.is_owner(bot, user_id) or roles.highest_rank(user_id) >= roles.highest_rank(actor):
+            raise HTTPException(403, 'This user is at or above your own rank.')
 
 
 def _guild_admin_map(bot) -> dict[str, list[dict]]:
@@ -216,12 +222,17 @@ async def list_users(
 
 
 @router.get("/users/{user_id}", summary="Everything about one dashboard user")
-async def get_user(user_id: str, bot: "universitybot" = Depends(get_bot)):
+async def get_user(user_id: str, actor: str = "", bot: "universitybot" = Depends(get_bot)):
+    if not user_id.isdigit() or not 15 <= len(user_id) <= 20:
+        raise HTTPException(400, 'Invalid Discord ID')
     await roles.load()
+    if actor and not authority.may_act_globally(bot, actor, 'team.assign'):
+        raise HTTPException(403, 'You may not view account security history.')
     await access.load()
 
     permissions = sorted(roles.get_permissions(user_id))
     login = await access.get_login(user_id)
+    sessions = account_security.sessions_for(user_id, limit=account_security.HISTORY_LIMIT)
     ban = access.get_ban(user_id)
 
     guild_admin_of = _guild_admin_map(bot).get(str(user_id), [])
@@ -277,8 +288,8 @@ async def get_user(user_id: str, bot: "universitybot" = Depends(get_bot)):
 
     return {
         "user_id": str(user_id),
-        **_decorate_user(bot, user_id),
-        "is_owner": roles.is_owner(user_id),
+        **{key: value or (login or {}).get(key) for key, value in _decorate_user(bot, user_id).items()},
+        "is_owner": authority.is_owner(bot, user_id),
         "can_manage_owners": roles.can_manage_owners(user_id),
         "highest_rank": roles.highest_rank(user_id),
         "roles": [
@@ -303,7 +314,27 @@ async def get_user(user_id: str, bot: "universitybot" = Depends(get_bot)):
         "guild_admin_of": guild_admin_of,
         "reachable_guilds": reachable,
         "reachable_reason": reachable_reason,
+        "sessions": sessions,
+        "session_history_limit": account_security.HISTORY_LIMIT,
+        "session_history_days": account_security.HISTORY_SECONDS // 86400,
+        "revoked_before_ms": account_security.revoked_before(user_id),
+        "global_revoked_before_ms": dashboard_settings.revoked_before(),
+        "retrieved_at": int(time.time()),
     }
+
+
+@router.post('/users/{user_id}/revoke-sessions')
+async def revoke_user_sessions(user_id: str, data: dict, bot: "universitybot" = Depends(get_bot)):
+    actor = str(data.get('actor', '')).strip()
+    if not user_id.isdigit() or not 15 <= len(user_id) <= 20:
+        raise HTTPException(400, 'Invalid Discord ID')
+    await roles.load()
+    if not actor or not authority.may_act_globally(bot, actor, 'team.assign'):
+        raise HTTPException(403, 'You may not revoke dashboard sessions.')
+    _check_target_rank(bot, actor, user_id)
+    cutoff = account_security.revoke_all(user_id)
+    await feature_audit.log_action('dashboard_user_sessions_revoked', actor=actor, detail=user_id)
+    return {'user_id': user_id, 'revoked_before_ms': cutoff}
 
 
 # ── Bans ──────────────────────────────────────────────────────────────────
@@ -357,7 +388,7 @@ async def create_ban(data: dict, bot: "universitybot" = Depends(get_bot)):
         duration = 0
     duration = max(0, min(duration, 60 * 60 * 24 * 3650))  # cap at 10 years
 
-    reason = str(data.get("reason", "")).strip()
+    reason = str(data.get("reason", "")).strip()[:500]
 
     # Optionally strip their roles too, so the ban survives being lifted later
     # without silently handing back old privileges.
@@ -398,6 +429,7 @@ async def delete_ban(
 
     if not authority.may_act_globally(bot, actor, "team.assign"):
         raise HTTPException(status_code=403, detail="You may not manage dashboard bans.")
+    _check_target_rank(bot, actor, user_id)
 
     removed = await access.unban(user_id)
     if not removed:
@@ -484,11 +516,14 @@ async def delete_login(
     await roles.load()
     if not authority.may_act_globally(bot, actor, "team.assign"):
         raise HTTPException(status_code=403, detail="You may not manage login records.")
+    _check_target_rank(bot, actor, user_id)
 
-    removed = await access.forget_login(user_id)
-    if not removed:
+    removed = await access.forget_login(user_id, strict=True)
+    history_removed = account_security.forget_sessions(user_id)
+    if not removed and not history_removed:
         raise HTTPException(status_code=404, detail="No record for this user.")
-    return {"status": "success", "user_id": str(user_id)}
+    await feature_audit.log_action('dashboard_user_login_history_deleted', actor=actor, detail=str(user_id))
+    return {"status": "success", "user_id": str(user_id), "history_removed": history_removed}
 
 
 @router.get("/check/{user_id}", summary="Is this user banned?")

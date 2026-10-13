@@ -1645,10 +1645,16 @@ async function authorize(
     // list needs team.view, banning somebody needs team.assign — same bar as
     // handing out roles, because a ban is the mirror image of that.
     const session = await getServerSession(authOptions);
-    if (!session?.user?.id) return { ok: false, response: deny(401, "Not signed in.") };
+    if (!session?.user?.id || session.revoked) return { ok: false, response: deny(401, "Not signed in.") };
+    if (!["GET", "HEAD"].includes(request.method)) {
+      const origin = new URL(websiteOrigin(request.nextUrl.origin)).origin;
+      if (request.headers.get("origin") !== origin) return { ok: false, response: deny(403, "Invalid request origin.") };
+    }
     if (isGlobalAdmin(session.user.id)) return { ok: true };
-
-    const required = request.method === "GET" ? "team.view" : "team.assign";
+    // Full user details include account security history and follow the same
+    // permission as the Dashboard Users tab. List reads retain team.view.
+    const details = rest[0] === "users" && rest.length === 2;
+    const required = request.method === "GET" && !details ? "team.view" : "team.assign";
     if (await hasTeamPermission(session.user.id, required)) return { ok: true };
 
     return { ok: false, response: deny(403, `This requires the '${required}' permission.`) };
@@ -1829,6 +1835,15 @@ async function handler(request: NextRequest, context: { params: { path?: string[
 
   const session = await getServerSession(authOptions);
   const actorId = session?.user?.id;
+  if (actorId && segments[0] === "bot" && segments[1] === "account" && segments[2] === actorId && segments[3] === "session") {
+    // The browser cannot fabricate another authentication timestamp or identity.
+    const issued = Number(session?.sessionIssuedAtMs || 0);
+    if (!Number.isSafeInteger(issued) || issued <= 0) return deny(401, "Please sign in again.");
+    headers["X-Account-Session-Issued-At"] = String(issued);
+    // A destination is captured on the server at OAuth completion. Legacy
+    // confirmations have no recorded destination; do not infer one from URLs.
+    headers["X-Account-Entry-Path"] = "";
+  }
   if (actorId) headers["X-Firewall-Actor"] = String(actorId);
   if (actorId) {
     let actorIsOwner = isGlobalAdmin(actorId) || isOwnerId(actorId);

@@ -8,11 +8,14 @@ device class changes (for example mobile to desktop).
 from __future__ import annotations
 
 import os
+import re
 import sqlite3
 import time
 from typing import Any
 
 DB_PATH = os.path.join("db", "account_security.db")
+HISTORY_LIMIT = 200
+HISTORY_SECONDS = 90 * 86400
 
 
 def _connect() -> sqlite3.Connection:
@@ -24,6 +27,8 @@ def _connect() -> sqlite3.Connection:
 
 def ensure() -> None:
     with _connect() as conn:
+        # Serialize migrations with the API's background retention worker.
+        conn.execute("BEGIN IMMEDIATE")
         conn.execute(
             "CREATE TABLE IF NOT EXISTS account_sessions ("
             " id INTEGER PRIMARY KEY AUTOINCREMENT, user_id TEXT NOT NULL,"
@@ -39,6 +44,14 @@ def ensure() -> None:
             "CREATE TABLE IF NOT EXISTS account_revocations ("
             " user_id TEXT PRIMARY KEY, revoked_before_ms INTEGER NOT NULL DEFAULT 0)"
         )
+        columns = {row[1] for row in conn.execute('PRAGMA table_info(account_sessions)')}
+        for name, declaration in (("session_issued_at_ms", "INTEGER NOT NULL DEFAULT 0"),
+                                  ("entry_path", "TEXT NOT NULL DEFAULT ''")):
+            if name not in columns:
+                conn.execute(f'ALTER TABLE account_sessions ADD COLUMN {name} {declaration}')
+        conn.execute("CREATE UNIQUE INDEX IF NOT EXISTS account_sessions_login ON account_sessions(user_id,session_issued_at_ms) WHERE session_issued_at_ms>0")
+        conn.execute("CREATE INDEX IF NOT EXISTS account_sessions_retention ON account_sessions(created_at)")
+        conn.execute("DELETE FROM account_sessions WHERE created_at<?", (int(time.time()) - HISTORY_SECONDS,))
 
 
 def describe_device(user_agent: str) -> tuple[str, str]:
@@ -72,19 +85,27 @@ def describe_device(user_agent: str) -> tuple[str, str]:
     return f"{browser} auf {system}", device_class
 
 
-def record_session(user_id: str, user_agent: str) -> dict[str, Any]:
+def record_session(user_id: str, user_agent: str, *, issued_at_ms: int = 0, entry_path: str = "") -> dict[str, Any]:
     ensure()
     uid = str(user_id)
     now = int(time.time())
     device, device_class = describe_device(user_agent)
+    path = entry_path if isinstance(entry_path, str) and re.fullmatch(r'/[A-Za-z0-9_/-]{0,199}', entry_path) else ''
+    issued_at_ms = issued_at_ms if type(issued_at_ms) is int and 0 < issued_at_ms <= int(time.time() * 1000) + 60_000 else 0
     with _connect() as conn:
+        if issued_at_ms:
+            existing = conn.execute("SELECT * FROM account_sessions WHERE user_id=? AND session_issued_at_ms=?", (uid, issued_at_ms)).fetchone()
+            if existing:
+                if path and not existing['entry_path']:
+                    conn.execute("UPDATE account_sessions SET entry_path=? WHERE id=?", (path, existing['id']))
+                return {**dict(existing), 'entry_path': existing['entry_path'] or path}
         previous = conn.execute(
             "SELECT * FROM account_sessions WHERE user_id=? ORDER BY created_at DESC LIMIT 1",
             (uid,),
         ).fetchone()
         # React Strict Mode or a reload of /auth/success must not create two
         # alleged logins for the same browser within a few seconds.
-        if previous and previous["device"] == device and now - int(previous["created_at"]) < 30:
+        if not issued_at_ms and previous and previous["device"] == device and now - int(previous["created_at"]) < 30:
             return dict(previous)
         unusual = bool(
             previous
@@ -92,31 +113,38 @@ def record_session(user_id: str, user_agent: str) -> dict[str, Any]:
             and previous["device_class"] not in ("", "unknown", device_class)
         )
         cursor = conn.execute(
-            "INSERT INTO account_sessions(user_id,device,device_class,user_agent,created_at,unusual)"
-            " VALUES(?,?,?,?,?,?)",
+            "INSERT OR IGNORE INTO account_sessions(user_id,device,device_class,user_agent,created_at,unusual,session_issued_at_ms,entry_path)"
+            " VALUES(?,?,?,?,?,?,?,?)",
             # The readable device label is sufficient. Do not retain the raw user agent.
-            (uid, device, device_class, "", now, int(unusual)),
+            (uid, device, device_class, "", now, int(unusual), issued_at_ms, path),
         )
-        # Twenty entries are enough to understand account access and keep the
-        # amount of personal metadata deliberately small.
+        # Bounded security history; the account view still defaults to 20 entries.
         conn.execute(
             "DELETE FROM account_sessions WHERE user_id=? AND id NOT IN ("
-            " SELECT id FROM account_sessions WHERE user_id=? ORDER BY created_at DESC LIMIT 20)",
-            (uid, uid),
+            " SELECT id FROM account_sessions WHERE user_id=? ORDER BY created_at DESC,id DESC LIMIT ?)",
+            (uid, uid, HISTORY_LIMIT),
         )
-        row = conn.execute("SELECT * FROM account_sessions WHERE id=?", (cursor.lastrowid,)).fetchone()
+        row = (conn.execute("SELECT * FROM account_sessions WHERE user_id=? AND session_issued_at_ms=?", (uid, issued_at_ms)).fetchone()
+               if issued_at_ms else conn.execute("SELECT * FROM account_sessions WHERE id=?", (cursor.lastrowid,)).fetchone())
     return dict(row) if row else {}
 
 
-def sessions_for(user_id: str) -> list[dict[str, Any]]:
+def sessions_for(user_id: str, limit: int = 20) -> list[dict[str, Any]]:
     ensure()
     with _connect() as conn:
         rows = conn.execute(
-            "SELECT id,device,created_at,unusual FROM account_sessions"
-            " WHERE user_id=? ORDER BY created_at DESC LIMIT 20",
-            (str(user_id),),
+            "SELECT id,device,device_class,created_at,unusual,session_issued_at_ms,entry_path FROM account_sessions"
+            " WHERE user_id=? ORDER BY created_at DESC,id DESC LIMIT ?",
+            (str(user_id), max(1, min(HISTORY_LIMIT, int(limit)))),
         ).fetchall()
     return [dict(row) for row in rows]
+
+
+def forget_sessions(user_id: str) -> int:
+    """Delete history only; existing session revocations must remain effective."""
+    ensure()
+    with _connect() as conn:
+        return conn.execute("DELETE FROM account_sessions WHERE user_id=?", (str(user_id),)).rowcount or 0
 
 
 def revoke_all(user_id: str) -> int:

@@ -347,10 +347,12 @@ export function AdminContent({
   configuredOwner = false,
   ownerId = false,
   serverId,
+  dashboardUserId,
 }: {
   configuredOwner?: boolean;
   ownerId?: boolean;
   serverId?: string;
+  dashboardUserId?: string;
 }) {
   const { data: session } = useSession();
   const router = useRouter();
@@ -379,7 +381,7 @@ export function AdminContent({
   // What the server last confirmed, so an edit in progress is
   // recognisable and "Verwerfen" has something to go back to.
   const savedNotification = useRef("");
-  const [activeTab, setActiveTab] = useState<TabId>(serverId ? "servers" : "overview");
+  const [activeTab, setActiveTab] = useState<TabId>(serverId ? "servers" : dashboardUserId ? "dashusers" : "overview");
   const [result, setResult] = useState("");
 
   const [guildId, setGuildId] = useState("");
@@ -443,6 +445,7 @@ export function AdminContent({
   useEffect(() => {
     const applyHash = () => {
       if (serverId) { setActiveTab("servers"); return; }
+      if (dashboardUserId) { setActiveTab("dashusers"); return; }
       const hash = window.location.hash.replace("#", "");
       if (["servers", "homepage-servers"].includes(hash) && !configuredOwner) {
         router.replace("/dashboard");
@@ -456,7 +459,7 @@ export function AdminContent({
     applyHash();
     window.addEventListener("hashchange", applyHash);
     return () => window.removeEventListener("hashchange", applyHash);
-  }, [configuredOwner, ownerId, router, serverId]);
+  }, [configuredOwner, dashboardUserId, ownerId, router, serverId]);
 
   // Load own permissions so tabs the user cannot use are hidden.
   useEffect(() => {
@@ -772,7 +775,7 @@ export function AdminContent({
   const openTab = (id: string) => {
     if (!visibleTabs.some(tab => tab.id === id)) return;
     if (id === "louckup") { router.push("/dashboard/admin/louckup"); return; }
-    if (serverId) { router.push(`/dashboard/admin#${id}`); return; }
+    if (serverId || dashboardUserId) { router.push(`/dashboard/admin#${id}`); return; }
     setActiveTab(id as TabId);
     window.history.replaceState(null, "", `#${id}`);
   };
@@ -781,7 +784,7 @@ export function AdminContent({
     <div className="cloudtix-admin-workspace">
       <AdminNavigation tabs={visibleTabs} groups={TAB_GROUPS} active={activeTab} onOpen={openTab} role={access.is_owner ? "Owner" : access.roles.map(role => role.label).join(" · ")} />
       <section className="cloudtix-admin-tab" data-admin-tab={activeTab} data-admin-layout={details.layout} aria-labelledby="admin-tab-title">
-        {!(activeTab === "servers" && serverId) && <header className={`cloudtix-admin-tab-heading ${activeTab === "overview" ? "ct-admin-welcome" : ""}`}>
+        {!((activeTab === "servers" && serverId) || activeTab === "dashusers") && <header className={`cloudtix-admin-tab-heading ${activeTab === "overview" ? "ct-admin-welcome" : ""}`}>
           <div>
             <p className="cloudtix-admin-eyebrow">{currentGroup?.name}</p>
             <div className="cloudtix-admin-tab-title">
@@ -812,6 +815,7 @@ export function AdminContent({
               return;
             }
             if (target.id === "louckup") { router.push("/dashboard/admin/louckup"); return; }
+            if (dashboardUserId) { router.push(`/dashboard/admin#${target.id}`); return; }
             setActiveTab(target.id);
             window.history.replaceState(null, "", `#${target.id}`);
           }}
@@ -853,7 +857,7 @@ export function AdminContent({
       {activeTab === "privacy" && <PrivacyErasureAdmin />}
       {activeTab === "trustedbots" && <TrustedBotsPanel />}
       {activeTab === "templates" && <TemplatesAdmin />}
-      {activeTab === "dashusers" && <DashboardUsersPanel currentUserId={(session?.user as any)?.id} canManageAi={Boolean(access?.is_owner)} />}
+      {activeTab === "dashusers" && <DashboardUsersPanel currentUserId={(session?.user as any)?.id} canManageAi={Boolean(access?.is_owner)} userId={dashboardUserId} actorOwner={Boolean(access?.is_owner)} actorRank={access?.highest_rank || 0} canManage={Boolean(access?.is_owner || access?.permissions.includes("team.assign"))} />}
       {activeTab === "louckup" && ownerId && <SiteLink href="/dashboard/admin/louckup">Lookup öffnen →</SiteLink>}
       {activeTab === "dashboard-settings" && ownerId && <DashboardSettingsPanel currentUserId={(session?.user as any)?.id || ""} />}
       {activeTab === "userlookup" && <UserLookupPanel />}

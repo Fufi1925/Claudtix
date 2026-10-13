@@ -14,7 +14,7 @@ from api.routes import coins, todo, bot, guilds, admin, team, moderation, action
 from api.routes import owner_louckup
 from api.routes import dashboard_settings
 from utils import owner_louckup as owner_louckup_store
-from utils import owner_oauth
+from utils import owner_oauth, account_security
 from api.dependencies import verify_api_key, limiter, get_bot_loop, get_bot, run_on_bot_loop
 from api.loop_bridge import BotLoopMiddleware
 from api.db_manager import db_manager
@@ -107,10 +107,11 @@ async def lifespan(app: FastAPI):
     privacy_task = asyncio.create_task(privacy_worker())
     async def louckup_retention_worker():
         while True:
-            try:
-                await asyncio.to_thread(owner_louckup_store.purge_expired)
-            except Exception:
-                logger.warning("Owner Louckup retention cleanup failed.")
+            for cleanup in (owner_louckup_store.purge_expired, account_security.ensure):
+                try:
+                    await asyncio.to_thread(cleanup)
+                except Exception:
+                    logger.warning("Dashboard retention cleanup failed.")
             await asyncio.sleep(60)
 
     louckup_retention_task = asyncio.create_task(louckup_retention_worker())

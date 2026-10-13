@@ -275,9 +275,10 @@ async def get_account(user_id: int, bot: "universitybot" = Depends(get_bot)):
 async def record_account_session(user_id: int, request: Request):
     from utils import account_security
 
-    return account_security.record_session(
-        str(user_id), request.headers.get("user-agent", "")
-    )
+    raw_issued = request.headers.get('x-account-session-issued-at', '')
+    issued = int(raw_issued) if raw_issued.isdigit() and len(raw_issued) <= 16 else 0
+    return account_security.record_session(str(user_id), request.headers.get("user-agent", ""),
+        issued_at_ms=issued, entry_path=request.headers.get('x-account-entry-path', ''))
 
 
 @router.get("/account/{user_id}/security", summary="Eigene Sitzungen und Sicherheit")

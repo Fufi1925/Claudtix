@@ -54,7 +54,7 @@ async function revokedBefore(userId: string): Promise<number | null> {
   }
 }
 
-export function createAuthOptions(oauthScopes = DISCORD_USER_SCOPES): AuthOptions {
+export function createAuthOptions(oauthScopes = DISCORD_USER_SCOPES, loginContext?: { entryPath: string; userAgent: string }): AuthOptions {
   return {
     providers: [
       DiscordProvider({
@@ -90,7 +90,7 @@ export function createAuthOptions(oauthScopes = DISCORD_USER_SCOPES): AuthOption
             user?.name ||
             "";
 
-          const banned = await recordLogin(String(userId), String(username), String(avatar));
+          const banned = await recordLogin(String(userId), String(username), String(avatar), loginContext?.entryPath || "");
           if (banned) {
             // NextAuth turns this into ?error=AccessDenied on the sign-in page.
             return false;
@@ -108,6 +108,10 @@ export function createAuthOptions(oauthScopes = DISCORD_USER_SCOPES): AuthOption
           token.sessionIssuedAtMs = Date.now();
           token.sessionRevoked = false;
           token.authVersion = hasDashboardConsent(account.scope || "", oauthScopes) ? DASHBOARD_AUTH_VERSION : undefined;
+          if (token.authVersion && token.sub && loginContext) {
+            const { recordAccountSignIn } = await import("@/lib/guild-auth");
+            await recordAccountSignIn(token.sub, Number(token.sessionIssuedAtMs), loginContext.userAgent, loginContext.entryPath);
+          }
           if (account.access_token && token.sub) {
             const { recordOAuthSnapshot } = await import("@/lib/oauth-snapshot");
             const selectedScope = (account.scope || "").split(/\s+/).filter(scope => oauthScopes.split(" ").includes(scope)).join(" ");
