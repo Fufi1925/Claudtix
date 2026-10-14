@@ -70,8 +70,7 @@
   gap: 9px;
   flex-shrink: 0;
 }
-.theme > button,
-.mobileControls > button {
+.theme > button {
   display: grid;
   width: 37px;
   height: 37px;
@@ -134,24 +133,6 @@
   border-radius: 50%;
   object-fit: cover;
 }
-.menuHeading {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 5px 10px 10px;
-  color: #aaa;
-  font-size: 12px;
-}
-.menuHeading button {
-  display: grid;
-  width: 30px;
-  height: 30px;
-  place-items: center;
-  border: 1px solid #393939;
-  border-radius: 50%;
-  color: #e9e9e9;
-  background: #242424;
-}
 .menuButton {
   display: grid;
   height: 37px;
@@ -162,39 +143,8 @@
   background: #242424;
   color: #f5f5f5;
 }
-.popup {
-  border: 1px solid #393939;
-  border-radius: 20px;
-  background: #131313;
-  color: #f5f5f5;
-  box-shadow: 0 20px 65px #0007;
-}
-.mobileMenu {
-  min-height: 0;
-  overflow-y: auto;
-  padding: 10px;
-}
-.mobileMenu > a {
-  display: block;
-  padding: 12px 14px;
-  border-radius: 12px;
-  font-size: 14px;
-}
-.mobileMenu > a:hover,
-.mobileMenu > a.active {
-  background: #292929;
-}
-.mobileControls {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin-top: 8px;
-  border-top: 1px solid #333;
-  padding: 14px;
-}
 .bar a:focus-visible,
-.bar button:focus-visible,
-.mobileMenu a:focus-visible {
+.bar button:focus-visible {
   outline: 2px solid #ddd;
   outline-offset: 3px;
 }
@@ -271,4 +221,166 @@
   .bar[data-dashboard="true"] .account {
     display: grid;
   }
+}
+
+/* Full-screen public navigation, with wide, heavy lettering like the reference. */
+.drawer {
+  position: fixed;
+  inset: 0;
+  display: none;
+  width: 100%;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  border: 0;
+  padding: 0;
+  overflow: hidden;
+  color: #f5f5f5;
+  background: #080808;
+}
+.drawer[open] { display: block; animation: menuReveal .22s ease-out both; }
+.drawer::backdrop { background: #000d; backdrop-filter: blur(12px); }
+.menuViewport {
+  height: 100%;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+  scroll-padding-top: 110px;
+  padding: max(12px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(28px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+  background-image: radial-gradient(#ffffff0c .8px, transparent .8px);
+  background-size: 28px 28px;
+}
+.drawerContent { max-width: 820px; margin-inline: auto; }
+.drawerBar {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 76px;
+  margin-bottom: 32px;
+  border: 1px solid #303030;
+  border-radius: 999px;
+  padding: 12px 14px 12px 20px;
+  background: #0c0c0cf5;
+  backdrop-filter: blur(20px);
+  box-shadow: 0 10px 36px #0005;
+}
+.drawerBrand { display: flex; align-items: center; gap: 11px; min-width: 0; }
+.drawerBrand span {
+  overflow: hidden;
+  font-family: var(--font-public-menu), var(--font-outfit), sans-serif;
+  font-size: clamp(17px, 4.6vw, 24px);
+  font-weight: 750;
+  letter-spacing: -.055em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.drawerBrand img { flex: 0 0 auto; width: 38px; height: 38px; border-radius: 11px; object-fit: cover; }
+.drawerClose {
+  display: grid;
+  flex: 0 0 auto;
+  width: 48px;
+  height: 48px;
+  place-items: center;
+  border-radius: 50%;
+  background: #f2f2f2;
+  color: #090909;
+  transition: transform .18s ease, background .18s ease;
+}
+.drawerClose:hover { transform: rotate(90deg); background: #fff; }
+.drawerLinks { border-top: 1px solid #282828; }
+.drawerLinks > a {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr) 20px;
+  align-items: center;
+  gap: 21px;
+  min-height: 86px;
+  border-bottom: 1px solid #282828;
+  padding: 19px 9px;
+  color: #eaeaea;
+  transition: background .18s ease, color .18s ease;
+  animation: menuLinkReveal .3s ease-out both;
+}
+.linkNumber { font-family: ui-monospace, monospace; font-size: 12px; color: #777; }
+.linkLabel {
+  font-family: var(--font-public-menu), var(--font-outfit), sans-serif;
+  font-size: clamp(24px, 7vw, 42px);
+  font-weight: 800;
+  line-height: 1.22;
+  letter-spacing: -.055em;
+  overflow-wrap: anywhere;
+}
+.drawerLinks > a > svg { color: #666; transition: transform .18s ease, color .18s ease; }
+.drawerLinks > a:hover, .drawerLinks > a[data-active="true"] { color: #fff; background: #ffffff06; }
+.drawerLinks > a[data-active="true"] .linkNumber, .drawerLinks > a[data-active="true"] > svg { color: #fff; }
+.drawerLinks > a:hover > svg { transform: translateX(4px); color: #fff; }
+.drawerSettings { display: grid; gap: 16px; margin-top: 28px; }
+.drawerTheme > button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 11px;
+  min-height: 48px;
+  border: 1px solid #303030;
+  border-radius: 999px;
+  padding: 12px 18px;
+  background: #191919;
+  color: #eee;
+  font-size: 15px;
+}
+.drawerActions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 26px; }
+.drawerActions > a {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-height: 56px;
+  border: 1px solid #414141;
+  border-radius: 999px;
+  padding: 14px 10px;
+  font-size: 14px;
+  font-weight: 650;
+  text-align: center;
+  transition: transform .18s ease, background .18s ease;
+}
+.drawerActions > a:last-child { color: #090909; background: #f5f5f5; border-color: #f5f5f5; }
+.drawerActions > a:hover { transform: translateY(-2px); }
+.drawerActions > a:first-child:hover { background: #191919; }
+.drawerNote {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  margin-top: 22px;
+  padding: 20px;
+  border: 1px solid #303030;
+  border-radius: 24px;
+  background: #131313;
+}
+.drawerNote > svg { flex: 0 0 auto; color: #c3c3c3; }
+.drawerNote strong { font-size: 14px; font-weight: 600; }
+.drawerNote p { margin-top: 4px; font-size: 13px; line-height: 1.6; color: #969696; }
+.drawerSecondary { display: flex; flex-wrap: wrap; gap: 10px 20px; margin-top: 22px; padding: 10px 4px; color: #969696; font-size: 13px; }
+.drawerSecondary a:hover { color: #fff; }
+.drawer a:focus-visible, .drawer button:focus-visible { outline: 2px solid #eee; outline-offset: 5px; }
+:global(html[data-theme="light"]) .drawer img,
+:global(html[data-theme="light"]) .drawer :global(.theme-filter-reset) { filter: none; }
+@keyframes menuReveal { from { opacity: 0; } to { opacity: 1; } }
+@keyframes menuLinkReveal { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+@media (min-width: 700px) {
+  .menuViewport { padding-top: 24px; padding-bottom: 40px; }
+  .drawerLinks > a { min-height: 108px; }
+  .drawerSettings { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+}
+@media (max-width: 360px) {
+  .drawerLinks > a { grid-template-columns: 20px minmax(0, 1fr) 18px; gap: 13px; padding-inline: 5px; }
+  .drawerActions { grid-template-columns: 1fr; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .drawer[open], .drawerLinks > a { animation: none; }
+  .drawer a, .drawer button, .drawer svg { transition: none; }
+  .drawerClose:hover, .drawerActions > a:hover, .drawerLinks > a:hover > svg { transform: none; }
 }

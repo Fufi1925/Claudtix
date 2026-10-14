@@ -1,19 +1,28 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import localFont from "next/font/local";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useSession } from "next-auth/react";
-import { LogIn, Menu, UserRound, X } from "lucide-react";
+import { ArrowRight, LogIn, Menu, Sparkles, UserRound, X } from "lucide-react";
 import { BRAND, BRAND_LOGO } from "@/lib/brand";
 import { useLanguage } from "@/lib/i18n/LanguageContext";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { LanguageSwitcher } from "@/components/language-switcher";
-import { PopoverLayer } from "@/components/ui/popover-layer";
 import { INVITE_URL } from "@/components/site-nav";
 import { SUPPORT_INVITE } from "@/lib/legal";
 import { loginUrl } from "@/lib/auth-navigation";
 import styles from "./global-navigation.module.css";
+
+const menuFont = localFont({
+  src: "../public/fonts/unbounded-latin-variable.woff",
+  weight: "200 900",
+  display: "swap",
+  preload: false,
+  variable: "--font-public-menu",
+});
 
 /** Shared navigation on public pages and authenticated workspaces. */
 export function GlobalNavigation() {
@@ -29,7 +38,7 @@ export function GlobalNavigation() {
   const pathname = usePathname();
   const [active, setActive] = useState("");
   const anchor = useRef<HTMLDivElement>(null);
-  const panel = useRef<HTMLDivElement>(null);
+  const panel = useRef<HTMLDialogElement>(null);
   const links =
     pathname === "/"
       ? [
@@ -50,6 +59,20 @@ export function GlobalNavigation() {
           { href: "/konto", label: copy("Profil", "Profile") },
         ];
 
+  const menuLinks = pathname === "/" ? [
+    { href: "/#features", label: "Features" },
+    { href: "/#cloudy", label: "Cloudy" },
+    { href: "/#setup", label: copy("Einrichtung", "Setup") },
+    { href: "/#premium", label: "Premium" },
+    { href: "/#faq", label: "FAQ" },
+    { href: "/growth", label: copy("Wachstum", "Growth") },
+  ] : links;
+
+  const closeMenu = () => setOpen(false);
+  const isActive = (href: string) => href.includes("#")
+    ? pathname + active === href
+    : pathname === href && !active;
+
   useEffect(() => {
     setOpen(false);
     const update = () => setActive(window.location.hash);
@@ -59,17 +82,25 @@ export function GlobalNavigation() {
   }, [pathname]);
   useEffect(() => {
     if (!open) return;
-    const frame = requestAnimationFrame(() =>
-      panel.current?.querySelector<HTMLAnchorElement>("a")?.focus(),
-    );
+    const dialog = panel.current;
+    if (!dialog) return;
+    dialog.showModal();
+    dialog.querySelector<HTMLButtonElement>("[data-cloudy-nav-close]")?.focus();
+    const previousOverflow = document.body.style.overflow;
+    const previousRootOverflow = document.documentElement.style.overflow;
+    document.body.style.overflow = "hidden";
+    document.documentElement.style.overflow = "hidden";
     const wide = window.matchMedia("(min-width: 1101px)");
     const resize = () => {
       if (wide.matches) setOpen(false);
     };
     wide.addEventListener("change", resize);
     return () => {
-      cancelAnimationFrame(frame);
       wide.removeEventListener("change", resize);
+      document.body.style.overflow = previousOverflow;
+      document.documentElement.style.overflow = previousRootOverflow;
+      if (dialog.open) dialog.close();
+      anchor.current?.querySelector<HTMLButtonElement>("button")?.focus({ preventScroll: true });
     };
   }, [open]);
 
@@ -178,93 +209,58 @@ export function GlobalNavigation() {
             </div>
           </div>
         </nav>
-        <PopoverLayer
-          anchor={anchor}
-          open={open}
-          onClose={() => {
-            setOpen(false);
-            anchor.current?.querySelector<HTMLButtonElement>("button")?.focus();
-          }}
-          align="end"
-          width={340}
-          minHeight={0}
-          className={styles.popup}
-        >
-          <div
-            id="public-navigation-drawer"
-            ref={panel}
-            className={styles.mobileMenu}
-          >
-            <div className={styles.menuHeading}>
-              <span>{copy("Menü", "Menu")}</span>
-              <button
-                type="button"
-                data-cloudy-nav-close
-                aria-label={copy("Menü schließen", "Close menu")}
-                onClick={() => {
-                  setOpen(false);
-                  anchor.current
-                    ?.querySelector<HTMLButtonElement>("button")
-                    ?.focus();
-                }}
-              >
-                <X size={18} />
-              </button>
-            </div>
-            {navLinks()}
-            {showLogin && (
-              <Link href={loginHref} onClick={() => setOpen(false)}>
-                {copy("Anmelden", "Sign in")}
-              </Link>
-            )}
-            {pathname === "/" && (
-              <>
-                <Link href="/team" onClick={() => setOpen(false)}>
-                  Team
+      </header>
+      {open && createPortal(
+        <dialog id="public-navigation-drawer" ref={panel}
+          className={`${styles.drawer} ${menuFont.variable} theme-filter-reset`}
+          aria-label={copy("Hauptnavigation", "Main navigation")} aria-modal="true" data-no-translate
+          onCancel={event => { event.preventDefault(); closeMenu(); }} onClose={closeMenu}>
+          <div className={styles.menuViewport}>
+            <div className={styles.drawerContent}>
+              <div className={styles.drawerBar}>
+                <Link href="/" className={styles.drawerBrand} onClick={() => { setActive(""); closeMenu(); }}>
+                  <img src={BRAND_LOGO} alt="" width={38} height={38} /><span>{BRAND}</span>
                 </Link>
-                <Link href="/growth" onClick={() => setOpen(false)}>
-                  {copy("Wachstum", "Growth")}
+                <button type="button" className={styles.drawerClose} data-cloudy-nav-close
+                  aria-label={copy("Menü schließen", "Close menu")} onClick={closeMenu}><X size={24} /></button>
+              </div>
+              <nav className={styles.drawerLinks} aria-label={copy("Seiten und Bereiche", "Pages and sections")}>
+                {menuLinks.map((link, index) => <Link key={link.href} href={link.href}
+                  data-active={isActive(link.href)} aria-current={isActive(link.href) ? "location" : undefined}
+                  style={{ animationDelay: `${index * 35}ms` }}
+                  onClick={() => { setActive(link.href.includes("#") ? "#" + link.href.split("#")[1] : ""); closeMenu(); }}>
+                  <span className={styles.linkNumber} aria-hidden="true">{String(index + 1).padStart(2, "0")}</span>
+                  <span className={styles.linkLabel}>{link.label}</span><ArrowRight size={20} aria-hidden="true" />
+                </Link>)}
+              </nav>
+              <div className={styles.drawerSettings}>
+                <LanguageSwitcher inline />
+                <div className={styles.drawerTheme}><ThemeToggle embedded compact showLabel /></div>
+              </div>
+              <div className={styles.drawerActions}>
+                <Link href={showLogin ? loginHref : "/dashboard"} onClick={closeMenu}>
+                  {showLogin ? <LogIn size={18} /> : <UserRound size={18} />}{showLogin ? copy("Anmelden", "Sign in") : "Dashboard"}
                 </Link>
-                <Link href="/konto" onClick={() => setOpen(false)}>
-                  {copy("Profil", "Profile")}
-                </Link>
-              </>
-            )}
-            <a
-              href={INVITE_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-              onClick={() => setOpen(false)}
-            >
-              {copy("Bot einladen", "Invite bot")}
-            </a>
-            <Link href="/#features" onClick={() => setOpen(false)}>
-              Features
-            </Link>
-            <Link href="/premium" onClick={() => setOpen(false)}>
-              {copy("Preise", "Pricing")}
-            </Link>
-            <Link href="/commands" onClick={() => setOpen(false)}>
-              {copy("Befehle", "Commands")}
-            </Link>
-            <Link href="/ideas" onClick={() => setOpen(false)}>
-              {copy("Ideen", "Ideas")}
-            </Link>
-            <a
-              href={SUPPORT_INVITE}
-              target="_blank"
-              rel="noopener noreferrer"
-              onClick={() => setOpen(false)}
-            >
-              {copy("Support-Server", "Support server")}
-            </a>
-            <div className={styles.mobileControls}>
-              <ThemeToggle embedded compact />
-              <LanguageSwitcher compactLabel />
+                <a href={INVITE_URL} target="_blank" rel="noopener noreferrer" onClick={closeMenu}>
+                  {copy("Bot einladen", "Invite bot")}<ArrowRight size={18} />
+                </a>
+              </div>
+              <aside className={styles.drawerNote}>
+                <Sparkles size={23} aria-hidden="true" /><div><strong>{copy("Dein Server. Dein Überblick.", "Your server. Your overview.")}</strong>
+                <p>{copy("Module, Rollen und Einstellungen – alles an einem Ort.", "Modules, roles and settings – all in one place.")}</p></div>
+              </aside>
+              <nav className={styles.drawerSecondary} aria-label={copy("Weitere Links", "More links")}>
+                <Link href="/team" onClick={closeMenu}>Team</Link>
+                <Link href="/commands" onClick={closeMenu}>{copy("Befehle", "Commands")}</Link>
+                <Link href="/ideas" onClick={closeMenu}>{copy("Ideen", "Ideas")}</Link>
+                <Link href="/premium" onClick={closeMenu}>{copy("Preise", "Pricing")}</Link>
+                <Link href="/konto" onClick={closeMenu}>{copy("Mein Konto", "My account")}</Link>
+                <a href={SUPPORT_INVITE} target="_blank" rel="noopener noreferrer" onClick={closeMenu}>Support</a>
+              </nav>
             </div>
           </div>
-        </PopoverLayer>
-      </header>
+        </dialog>, document.body,
+      )}
     </>
   );
 }

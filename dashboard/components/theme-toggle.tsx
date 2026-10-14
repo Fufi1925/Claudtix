@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import { Moon, Sun } from "lucide-react";
+import { useLanguage } from "@/lib/i18n/LanguageContext";
 
 export type DashboardTheme = "light" | "dark";
 
@@ -19,12 +20,15 @@ function applyTheme(theme: DashboardTheme) {
 export function ThemeToggle({
   embedded = false,
   compact = false,
+  showLabel = false,
 }: {
   embedded?: boolean;
   compact?: boolean;
+  showLabel?: boolean;
 }) {
   const [theme, setTheme] = useState<DashboardTheme>("dark");
   const pathname = usePathname();
+  const { language } = useLanguage();
 
   useEffect(() => {
     let selected: DashboardTheme =
@@ -82,6 +86,7 @@ export function ThemeToggle({
         title={theme === "dark" ? "Helles Design" : "Dunkles Design"}
       >
         {theme === "dark" ? <Sun size={18} /> : <Moon size={18} />}
+        {showLabel && <span>{theme === "dark" ? (language === "en" ? "Light" : "Hell") : (language === "en" ? "Dark" : "Dunkel")}</span>}
       </button>
     );
 

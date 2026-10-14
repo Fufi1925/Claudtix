@@ -57,14 +57,27 @@ function LanguageFlag({ code }: { code: "de" | "en" }) {
 
 export function LanguageSwitcher({
   compactLabel = false,
+  inline = false,
 }: {
   compactLabel?: boolean;
+  inline?: boolean;
 }) {
   const { language, setLanguage, t } = useLanguage();
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
 
   const aktuell = SPRACHEN.find((s) => s.code === language) ?? SPRACHEN[0];
+
+  if (inline) return (
+    <div role="group" aria-label={t("language")} className="flex w-full items-center gap-2 rounded-full bg-[#191919] p-2">
+      {SPRACHEN.map(sprache => <button key={sprache.code} type="button"
+        aria-label={sprache.name} aria-pressed={language === sprache.code}
+        onClick={() => setLanguage(sprache.code)}
+        className={`flex min-h-11 min-w-0 flex-1 items-center justify-center gap-2 rounded-full px-4 text-sm transition-colors ${language === sprache.code ? "bg-[#080808] text-white" : "text-neutral-400 hover:bg-white/5 hover:text-white"}`}>
+        <LanguageFlag code={sprache.code} /><span data-no-translate>{sprache.code.toUpperCase()}</span>
+      </button>)}
+    </div>
+  );
 
   return (
     <div className="relative" ref={ref}>
