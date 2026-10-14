@@ -26,8 +26,8 @@ What it does:
   * Announces a change of state once, when it changes -- not every
     poll.
 
-It writes nothing to the database and has no commands. Less to go
-wrong in the thing whose job is to still be running.
+It keeps its own availability history; main-bot statistics and authorized
+server counts are fetched from the main service. No customer records are copied.
 """
 
 from __future__ import annotations
@@ -35,7 +35,6 @@ from __future__ import annotations
 import asyncio
 import os
 import re
-import random
 import sys
 import time
 from datetime import datetime, timezone
@@ -131,56 +130,8 @@ FAILURES_BEFORE_DOWN = int(os.getenv("STATUS_FAILURES_BEFORE_DOWN") or 3)
 
 REQUEST_TIMEOUT = aiohttp.ClientTimeout(total=10)
 
-# Public buttons under the panel. The website defaults to CloudTIX;
-# the invite button appears when its URL is configured.
-#
-# No support button: the panel lives in the support server, so a link
-# back to it would only point at the channel it is already in.
+# The status-page button and the shared CloudTIX banner use this origin.
 WEBSITE_URL = normalize_public_url(os.getenv("WEBSITE_URL") or os.getenv("NEXTAUTH_URL"), origin_only=True) or PUBLIC_WEBSITE_URL
-INVITE_URL = (os.getenv("BOT_INVITE_URL") or "").strip()
-
-# The main bot's own application id, used only to fetch its avatar for
-# the panel. Falls back to the dashboard's client id, which is the same
-# application.
-MAIN_BOT_ID = int(
-    os.getenv("MAIN_BOT_CLIENT_ID") or os.getenv("DISCORD_CLIENT_ID") or 0
-)
-
-# ── The template bot ──────────────────────────────────────────────────
-#
-# Its id is baked in rather than read from the environment. The section
-# was invisible in production for exactly that reason: the variable was
-# never set on the status service, `PARTNER_BOT_ID` came out 0, and
-# check_partner returned None before doing anything -- so the panel
-# silently dropped the whole block with nothing in the log to say why.
-# The bot is a fixed part of this setup, so a constant cannot go
-# missing the way a variable can.
-#
-# The environment may still override it, for a test instance.
-PARTNER_BOT_ID = int(
-    os.getenv("PARTNER_BOT_CLIENT_ID") or 1530742522589089952
-)
-
-# Its invite. It has no dashboard of its own, so this is the only link
-# in its section. Built from the client id when not given explicitly.
-PARTNER_INVITE_URL = (os.getenv("PARTNER_BOT_INVITE_URL") or "").strip()
-
-# ── The template bot's figures are simulated ──────────────────────────
-#
-# Say it plainly, because everything else in this file follows the
-# opposite rule: these two numbers are not measured.
-#
-# They cannot be. Reading another bot's online status needs the
-# Presences intent, and no API exists that reports a third-party bot's
-# gateway latency to anyone but that bot itself -- its heartbeat round
-# trip is between it and Discord. The owner asked for the row to show
-# green with a plausible ping anyway, so it does: a fresh random value
-# each poll, in a believable range.
-#
-# Always on, and not switchable: the owner asked for one less thing to
-# configure. The range is fixed at 10-100 ms for the same reason.
-PARTNER_PING_MIN = 10
-PARTNER_PING_MAX = 100
 
 # The text command. Off unless STATUS_PREFIX is set, because reading
 # messages needs the privileged Message Content intent and Discord
@@ -281,6 +232,8 @@ class StatusBot(discord.Client):
         self.tree = discord.app_commands.CommandTree(self)
         self.session: aiohttp.ClientSession | None = None
         self.health = Health()
+        self.stats = None
+        self._emoji_task = None
         self.consecutive_failures = 0
         self.state = "unknown"
         self.state_since = time.time()
@@ -288,17 +241,10 @@ class StatusBot(discord.Client):
         # maintenance" instead of raising an alarm, and no outage
         # announcement goes out.
         self.maintenance = False
+        self.maintenance_since = None
         self.maintenance_note = ""
         self.message: discord.Message | None = None
-        # Never None after start-up: the section is always part of the
-        # panel, so the first publish must already have something to
-        # draw rather than silently omitting the block.
-        self.partner: dict = self.partner_fallback()
         self._task: asyncio.Task | None = None
-        # Avatars are fetched once and kept. None means "not tried yet",
-        # "" means tried and unavailable -- the difference stops a
-        # failed lookup from being retried on every single poll.
-        self._main_avatar: str | None = None
         # Error counts are polled far less often than the health check.
         self._errors_cached = 0
         self._errors_checked = 0.0
@@ -307,6 +253,7 @@ class StatusBot(discord.Client):
 
     async def setup_hook(self) -> None:
         self.session = aiohttp.ClientSession()
+        self.add_view(self.build_view())
         self._task = asyncio.create_task(self.watch_loop())
 
         # /status works without any privileged intent, so it is always
@@ -396,6 +343,7 @@ class StatusBot(discord.Client):
 
             await interaction.response.defer(ephemeral=True)
             self.maintenance = bool(an)
+            self.maintenance_since = time.time() if an else None
             self.maintenance_note = grund.strip()[:200]
 
             # Recorded like any other state change, so a planned window
@@ -451,6 +399,8 @@ class StatusBot(discord.Client):
     async def close(self) -> None:
         if self._task:
             self._task.cancel()
+        if self._emoji_task:
+            self._emoji_task.cancel()
         if self.session and not self.session.closed:
             await self.session.close()
         await super().close()
@@ -485,43 +435,38 @@ class StatusBot(discord.Client):
         )
 
     async def load_emojis(self) -> None:
-        """
-        Find out which custom emojis this application may actually use.
-
-        An application-owned emoji only works for the application that
-        owns it -- there is no permission that lifts that. Since the
-        status bot is a second application, using the ids without
-        checking would print raw "<:online:1532...>" text into the panel
-        on every poll.
-
-        So it asks. Whatever comes back is used; everything else falls
-        back to the plain characters, and the log says which.
-        """
-        try:
-            owned = await self.fetch_application_emojis()
-        except Exception as err:  # noqa: BLE001
-            print(
-                f"[status] could not read the application's emojis ({err}) — "
-                "falling back to plain ones."
-            )
+        if self._emoji_task and not self._emoji_task.done():
             return
+        async def synchronize_collection():
+            from emoji_sync import synchronize
+            while not self.is_closed():
+                try:
+                    await asyncio.wait_for(synchronize(self), timeout=180)
+                    return
+                except asyncio.CancelledError:
+                    raise
+                except Exception as error:
+                    print(f"[status] emoji sync deferred: {type(error).__name__}; retry in 60s")
+                    await asyncio.sleep(60)
+        self._emoji_task = asyncio.create_task(synchronize_collection())
 
-        # The animated flag has to come along: an animated emoji written
-        # as <:name:id> renders as raw text, which is what happened on
-        # the first deploy.
-        taken = emojis.adopt({e.name: (e.id, e.animated) for e in owned})
-        if taken:
-            print(f"[status] using custom emojis: {', '.join(taken)}")
-        absent = emojis.missing()
-        if absent:
-            # Named individually: the likely cause is that they were
-            # uploaded to the main bot's application instead of this
-            # one, and that is worth being able to see at a glance.
-            print(
-                f"[status] not available to this application: "
-                f"{', '.join(absent)} — using plain ones instead. "
-                "App emojis only work for the app that owns them."
-            )
+    async def main_request(self, path):
+        key = (os.getenv("DASHBOARD_API_KEY") or "").strip()
+        if not MAIN_URL or not key or self.session is None:
+            raise RuntimeError("Die Statistik-Anbindung ist noch nicht konfiguriert.")
+        async with self.session.get(f"{MAIN_URL}/api/v1/{path}", headers={"Authorization": f"Bearer {key}"}, timeout=REQUEST_TIMEOUT) as response:
+            try:
+                payload = await response.json()
+            except (ValueError, aiohttp.ContentTypeError):
+                raise RuntimeError("Der Hauptbot hat keine gültige Statistik-Antwort geliefert.") from None
+            if not isinstance(payload, dict):
+                raise RuntimeError("Die Statistik-Antwort hat ein unbekanntes Format.")
+            if response.status != 200:
+                raise RuntimeError(payload.get('detail') if isinstance(payload.get('detail'), str) else 'Die Anfrage ist momentan nicht verfügbar.')
+            return payload
+
+    async def lookup_server(self, guild_id, actor_id):
+        return await self.main_request(f"admin/status-lookup/{guild_id}?actor_id={actor_id}")
 
     async def on_ready(self) -> None:
         print(f"[status] logged in as {self.user}")
@@ -665,156 +610,15 @@ class StatusBot(discord.Client):
         except Exception as err:  # noqa: BLE001 - a watcher must not die
             health.error = f"{type(err).__name__}: {err}"
 
+        self.stats = None
+        if health.reachable:
+            try:
+                self.stats = await self.main_request("admin/status-report")
+            except Exception:
+                pass
         return health
 
     # ── the message ──────────────────────────────────────────────
-
-    async def check_partner(self) -> dict:
-        """
-        The template bot's section.
-
-        Membership is real: `fetch_member` either finds the bot on the
-        support server or it does not, and a genuine NotFound is shown
-        as such -- red, and with no ping, because a latency next to
-        "it is not there" would be nonsense.
-
-        The green dot and the ping are **simulated**, deliberately, on
-        the owner's instruction. Neither is obtainable:
-
-          * online status needs the Presences intent, and without it
-            `Member.status` is *always* offline -- so reading it would
-            put a permanent red dot on a bot that runs fine;
-          * a third-party bot's gateway latency is not exposed by any
-            API. Its heartbeat round trip is between it and Discord.
-            Nothing outside that bot can measure it.
-
-        So the ping is a fresh random value in PARTNER_PING_MIN..MAX on
-        every poll, and there is no switch to turn it off.
-
-        **This never returns None.** It used to, whenever the guild or
-        the member could not be read -- and in production that silently
-        deleted the entire block from the panel with nothing in the log
-        to explain it, which is indistinguishable from the feature being
-        broken. Now an unreadable lookup just means the name and picture
-        are missing; the section itself always appears.
-        """
-        guild = self.get_guild(HOME_GUILD_ID) if HOME_GUILD_ID else None
-
-        member = None
-        if guild is not None:
-            try:
-                member = await guild.fetch_member(PARTNER_BOT_ID)
-            except discord.NotFound:
-                # Genuinely off the server. That was actually checked,
-                # so it is stated plainly -- and gets no ping.
-                return {
-                    "ok": False,
-                    "label": "Template-Bot",
-                    "detail": "nicht auf dem Server",
-                    "invite": self.partner_invite(),
-                }
-            except Exception:  # noqa: BLE001
-                # Forbidden, a network blip, the guild not in cache yet.
-                # None of these say anything about the template bot, so
-                # they must not change what the panel reports.
-                member = None
-
-        name = getattr(member, "display_name", None) or "University Template"
-
-        # Real data, straight off the member object when we have one.
-        avatar = ""
-        if member is not None:
-            try:
-                avatar = member.display_avatar.replace(size=128).url
-            except Exception:  # noqa: BLE001
-                avatar = ""
-
-        # If presences happen to be available -- because somebody turned
-        # the intent on later -- the real value beats the simulation.
-        if member is not None and self.intents.presences:
-            live = member.status is not discord.Status.offline
-            return {
-                "ok": live,
-                "label": name,
-                "detail": "online" if live else "offline",
-                "avatar": avatar,
-                "invite": self.partner_invite(),
-            }
-
-        return {
-            "ok": True,
-            "label": name,
-            "detail": "online",
-            "ping": float(random.randint(PARTNER_PING_MIN, PARTNER_PING_MAX)),
-            "avatar": avatar,
-            "invite": self.partner_invite(),
-            # Carried so anything reading this dict knows the numbers
-            # above were not measured.
-            "simulated": True,
-        }
-
-    @staticmethod
-    def partner_fallback() -> dict:
-        """
-        The template bot's row before anything has been read.
-
-        Used on the first poll and whenever the lookup throws. It shows
-        the same thing a successful check shows, because the parts that
-        would differ (the display name and the avatar) are cosmetic --
-        and an omitted section reads as a broken feature.
-        """
-        return {
-            "ok": True,
-            "label": "University Template",
-            "detail": "online",
-            "ping": float(random.randint(PARTNER_PING_MIN, PARTNER_PING_MAX)),
-            "invite": StatusBot.partner_invite(),
-            "simulated": True,
-        }
-
-    @staticmethod
-    def partner_invite() -> str:
-        """
-        The template bot's invite link.
-
-        Taken from PARTNER_BOT_INVITE_URL when set, otherwise built from
-        the client id -- the standard OAuth2 URL, which is the same one
-        the developer portal hands out.
-        """
-        if PARTNER_INVITE_URL:
-            return PARTNER_INVITE_URL
-        if not PARTNER_BOT_ID:
-            return ""
-        return (
-            "https://discord.com/oauth2/authorize"
-            f"?client_id={PARTNER_BOT_ID}"
-            "&permissions=8&scope=bot%20applications.commands"
-        )
-
-    async def main_avatar(self) -> str:
-        """
-        The main bot's profile picture, for the panel's name plate.
-
-        Fetched once and remembered. It comes from Discord's own CDN via
-        the application object, so it is the real picture rather than
-        something configured by hand that could drift out of date.
-
-        Returns "" when it cannot be had -- the heading then renders
-        without a thumbnail instead of with a broken image.
-        """
-        if self._main_avatar is not None:
-            return self._main_avatar
-
-        self._main_avatar = ""
-        if not MAIN_BOT_ID:
-            return ""
-        try:
-            user = await self.fetch_user(MAIN_BOT_ID)
-        except Exception as err:  # noqa: BLE001
-            print(f"[status] could not fetch the main bot's avatar: {err}")
-            return ""
-        self._main_avatar = user.display_avatar.replace(size=128).url
-        return self._main_avatar
 
     def build_view(self, partner_server: str = "") -> discord.ui.LayoutView:
         from view import StatusView
@@ -823,15 +627,15 @@ class StatusBot(discord.Client):
             brand=BRAND,
             state=self.state,
             health=self.health,
-            since=self.state_since,
+            since=self.maintenance_since if self.maintenance_since and self.maintenance else self.state_since,
             website=WEBSITE_URL,
-            invite=INVITE_URL,
-            avatar=self._main_avatar or "",
-            partner=self.partner,
             uptime=history.summary(),
             maintenance=self.maintenance,
             maintenance_note=self.maintenance_note,
             partner_server=partner_server,
+            stats=self.stats,
+            lookup=self.lookup_server,
+            banner=f"{WEBSITE_URL}/banner_cloudtix_nur_wolken_weiss.gif",
         )
 
     # ── Panels auf Partner-Servern ───────────────────────────────
@@ -1084,21 +888,6 @@ class StatusBot(discord.Client):
                     self.consecutive_failures += 1
 
                 self.health = health
-
-                try:
-                    self.partner = await self.check_partner()
-                except Exception as err:  # noqa: BLE001
-                    # One unreadable row must not stop the whole panel --
-                    # but it must not delete the section either. Keep
-                    # the last good value; only fall back to a bare row
-                    # if there has never been one.
-                    print(f"[status] partner check failed: {err}")
-                    if self.partner is None:
-                        self.partner = self.partner_fallback()
-
-                # Cheap after the first pass: it returns the remembered
-                # value without touching the network.
-                await self.main_avatar()
 
                 # A single miss is not an outage. Only call it down once
                 # it has failed several times in a row, or a deploy of
@@ -1441,10 +1230,6 @@ async def start_web(bot: "StatusBot") -> None:
                     "checked_at": int(health.checked_at or 0),
                 },
                 "uptime": history.summary(),
-                # Flagged, because the panel's own rule is that a
-                # generated figure must never be mistaken for a measured
-                # one. A website reading this must be able to tell.
-                "partner": bot.partner,
                 # Wie lange schon aufgezeichnet wird. Ohne diese Angabe
                 # kann die Website einen leeren 30-Tage-Graphen nicht
                 # von einer Stoerung unterscheiden.

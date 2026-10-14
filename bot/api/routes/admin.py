@@ -1928,3 +1928,37 @@ async def umzug_einspielen(request: Request, sicherung: bool = True):
         "neustart_noetig": True,
         **ergebnis,
     }
+
+
+@router.get("/status-report")
+async def status_report(bot=Depends(get_bot)):
+    if not bot.is_ready():
+        raise HTTPException(503, "Der Hauptbot startet noch.")
+    from utils import status_report as reports
+    from api.dependencies import run_on_bot_loop
+    return await run_on_bot_loop(reports.overview(bot))
+
+
+@router.get("/status-lookup/{guild_id}")
+async def status_guild_lookup(guild_id: int, actor_id: int, bot=Depends(get_bot)):
+    """Authenticated status-service request, additionally authorized on the target guild."""
+    import asyncio
+    from utils.config import OWNER_IDS
+    from api.dependencies import run_on_bot_loop
+    admin_ids = {int(value.strip()) for value in os.getenv("ADMIN_IDS", "").split(",") if value.strip().isdigit()}
+    from utils.status_report import guild_records
+    guild = bot.get_guild(guild_id)
+    if guild is None:
+        raise HTTPException(404, "CloudTIX ist nicht auf diesem Server.")
+    if actor_id not in set(OWNER_IDS) | admin_ids:
+        async def permitted():
+            try:
+                member = guild.get_member(actor_id) or await guild.fetch_member(actor_id)
+                return member.guild_permissions.manage_guild or member.guild_permissions.administrator
+            except Exception:
+                return False
+        if not await run_on_bot_loop(permitted()):
+            raise HTTPException(403, "Du brauchst Server verwalten auf dem abgefragten Server.")
+    return {'id': str(guild.id), 'name': guild.name, 'members': guild.member_count,
+            'channels': len(guild.channels), 'roles': len(guild.roles),
+            **await asyncio.to_thread(guild_records, guild.id)}

@@ -35,7 +35,7 @@ Beim **Status-Service** (nicht beim Hauptbot):
 | `MAIN_BOT_URL` | Öffentliche URL des **Hauptbots**, `https://cloudtix.up.railway.app` | ja |
 | `STATUS_CHANNEL_ID` | Kanal für die Live-Statusnachricht | ja |
 | `HOME_GUILD_ID` | `1530378233579704370` (Standard) | nein |
-| `DASHBOARD_API_KEY` | **derselbe** wie beim Hauptbot | nur fürs Senden |
+| `DASHBOARD_API_KEY` | **derselbe** wie beim Hauptbot | für Statistiken, Lookup und Senden |
 | `STATUS_POLL_SECONDS` | Standard `30` | nein |
 | `STATUS_FAILURES_BEFORE_DOWN` | Standard `3` | nein |
 
@@ -106,217 +106,70 @@ bleiben.
 
 Befehle von anderen Servern oder von Bots werden ignoriert.
 
-## Wie das Panel aufgebaut ist
+## Neues Statuspanel
 
-Vier Blöcke, von oben nach unten:
+Eine CloudTIX-Karte mit dem vorhandenen animierten weißen Wolkenbanner,
+Trennlinien und vier Bereichen:
 
-```
-# 🟢  Alle Systeme laufen                    ← 1. Überschrift (h1)
--# Unverändert seit 2 Stunden · seit 14:31
-> Der Bot ist erreichbar und bereit.
+1. **Server & Community:** Server, Mitglieder (Summe der Server-Mitgliedschaften),
+   Shards und aufgezeichnete Befehlsaktionen.
+2. **Performance:** echter Discord-Ping, CPU-Threads des Systems, RAM des
+   Hauptbot-Prozesses und dessen Laufzeit.
+3. **Dashboard:** angemeldete Konten, protokollierte Panel-Aktionen und
+   Erreichbarkeit des Dashboards.
+4. **Zeit & Verfügbarkeit:** letzte Prüfung als Discord-Zeitstempel, aktueller
+   Zustand, Zustandsbeginn und die vorhandene Erreichbarkeitshistorie.
 
-  ┌────┐  ## CloudTIX                  ← 2. Hauptbot (h2)
-  │ 🖼️ │  ### 🟢 Betriebsbereit                  + Profilbild
-  └────┘  -# Hauptbot · Dashboard, Befehle
-> 🟢 **Erreichbar** · `HTTP 200`
-> 🟢 **Antwortzeit** · `143 ms` · ▰▰▰▰▰ schnell
-> 🟢 **Discord-Verbindung** · verbunden
-> 🟢 **Dashboard** · erreichbar
-[🖥️ Dashboard] [➕ Einladen]                    seine eigenen Knöpfe
-
-  ┌────┐  ## University Template             ← 3. Template-Bot
-  │ 🖼️ │  ### 🟢 Online                          gleiche Bauart
-  └────┘  -# Template-Bot · Server-Vorlagen
-> 🟢 **Status** · online
-> 🟢 **Antwortzeit** · `47 ms` · ▰▰▰▰ schnell
-[➕ Einladen]                                   keine Website → nur das
-
--# CloudTIX Status System · vor 12 Sekunden  ← 4. Fußzeile
-```
-
-Beide Bots sind **gleich gebaut**: Profilbild, Name, Zustandszeile,
-Messwerte, eigene Knöpfe. Zwei unterschiedlich gebaute Blöcke würden
-wie zwei verschiedene Dinge wirken.
-
-### Profilbilder
-
-Jeder Bot bekommt sein echtes Discord-Profilbild neben den Namen. Beide
-kommen von Discord selbst — der Hauptbot über seine Application, der
-Template-Bot direkt vom Mitglied-Objekt, das ohnehin abgefragt wird.
-Nichts davon steht in einer Variable, kann also auch nicht veralten,
-wenn ihr das Bild ändert.
-
-Klappt die Abfrage nicht, fehlt nur das Bild. Die Überschrift bleibt.
-
-### Discord-Markup statt Fließtext
-
-Das ist keine Deko — jedes dieser Zeichen macht etwas, das ein
-nachgebauter Text nicht kann:
-
-| Markup | Wirkung |
-|---|---|
-| `# ## ###` | echte Überschriften, deshalb sind die Bots optisch getrennte Blöcke |
-| `>` | Discord zieht einen senkrechten Strich neben zusammenhängende Zeilen — gruppiert die Messwerte ohne Kasten |
-| `-#` | Kleingedrucktes für alles, was nur Zusammenhang ist |
-| `**fett**` | sagt, *was* eine Zeile ist |
-| `` `143 ms` `` | Messwerte in Code-Schrift: ein Wert ist auf einen Blick ein Wert und keine Prosa |
-| `<t:…:R>` | „vor 12 Sekunden", vom Client selbst hochgezählt |
-| `<t:…:t>` | Uhrzeit in **eurer** Zeitzone, nicht in UTC |
-
-Der Punkt bei den Zeitstempeln: eine ausgeschriebene Uhrzeit
-(„Stand: 12:04 UTC") ist in der Sekunde falsch, in der die Nachricht
-bearbeitet wird — und das passiert alle 30 Sekunden. Discord-Stempel
-bleiben von selbst richtig und zeigen jedem seine eigene Zeitzone.
-
-Die Trennlinien sind echte `Separator`-Bauteile, keine Bindestriche im
-Text — zwischen den Bots mit großem Abstand, innerhalb mit kleinem.
+Der Template-Bot und seine simulierten Zahlen wurden vollständig entfernt.
+Die Live-Nachricht wird weiterhin regelmäßig bearbeitet. `/status` baut sie wie
+bisher neu unten im Status-Kanal auf. Verlauf, Wartung und Ausfallmeldungen bleiben
+verfügbar, ebenso die Statuspanels auf freigeschalteten Partner-Servern.
 
 ### Knöpfe
 
-| Variable | Knopf | Wo |
-|---|---|---|
-| `WEBSITE_URL` | 🖥️ Dashboard | Hauptbot |
-| `BOT_INVITE_URL` | ➕ Einladen | Hauptbot |
-| `PARTNER_BOT_INVITE_URL` | ➕ Einladen | Template-Bot |
+- **Server Lookup:** öffnet ein Fenster für eine Discord-Server-ID. Die Antwort
+  sieht ausschließlich die anfragende Person. Der Hauptbot prüft, ob diese Person
+  auf dem abgefragten Server „Server verwalten“ besitzt oder globaler Betreiber
+  ist. Sichtbar sind Servername/ID, Mitglieder-, Kanal- und Rollenzahl sowie die
+  Anzahl gespeicherter Datensätze je Datenbanktabelle. Es werden keine Nachrichten,
+  persönlichen Inhalte oder Zugangsdaten ausgegeben. Die Gesamtzahl enthält auch
+  Tabellen, die über die ersten zwölf dargestellten Tabellen hinausgehen; gesperrte
+  oder nicht lesbare Datenbanken werden als unvollständige Zählung kenntlich gemacht.
+- **Statusseite:** öffnet `WEBSITE_URL/status`.
 
-Jeder erscheint nur, wenn er gesetzt ist. Ein Knopf, der ins Leere
-führt, ist schlechter als kein Knopf.
+Der Lookup-Knopf wird persistent registriert, damit bereits veröffentlichte
+Nachrichten nach einem Neustart weiter bedienbar sind.
 
-**Der Support-Knopf ist absichtlich weg.** Das Panel steht im
-Support-Server — ein Link dorthin würde auf den Raum zeigen, in dem man
-sowieso schon steht.
+### Messwerte und Verbindung
 
-`PARTNER_BOT_INVITE_URL` kannst du weglassen: dann wird der Link aus
-`PARTNER_BOT_CLIENT_ID` zusammengebaut (die normale OAuth2-Adresse).
+Der Status-Service liest `/api/v1/admin/status-report` mit dem vorhandenen
+`DASHBOARD_API_KEY`. Dieser muss in beiden Services identisch gesetzt sein.
+Fehlt der Schlüssel oder ist der Hauptbot nicht erreichbar, stehen fehlende Werte
+auf **Nicht verfügbar**. Es werden keine Ersatzwerte oder veralteten Zahlen als
+aktuell ausgegeben. Die unabhängige `/health`-Überwachung funktioniert weiter.
+Ein eigener Endpunkt `/api/v1/admin/status-lookup/<guild-id>` prüft zusätzlich die
+Berechtigung des anfragenden Discord-Nutzers. Beide Endpunkte sind durch den
+bestehenden API-Schlüssel geschützt. Der Lookup liest bestehende Datenbanken nur
+im Read-only-Modus, erstellt keine Dateien und hat ein begrenztes Zeitbudget.
 
-## Eigene Emojis
+## Emojis des Main-Bots
 
-Das Panel nutzt die sechs Emojis, die in den **App-Einstellungen**
-hochgeladen sind:
+Das Docker-Image enthält dieselben Emoji-Dateien und Manifeste wie der Main-Bot.
+Alle **aktiven** Symbole werden in die eigene Discord-Anwendung des Status-Bots
+hochgeladen (aktuell 80). Stillgelegte Sammlungen werden wie beim Main-Bot ausgelassen.
+Die Übernahme startet im Hintergrund beim Anmelden und blockiert weder Webserver
+noch Statusüberwachung. Bereits vorhandene Emojis werden wiederverwendet; bei
+Rate-Limits oder Verbindungsfehlern wird fortgesetzt. Es wird nichts gelöscht.
 
-| Emoji | Wo es auftaucht | |
-|---|---|---|
-| `online` | alles läuft, und jede Zeile die in Ordnung ist | animiert |
-| `offllien` | Störung, und jede fehlgeschlagene Zeile | animiert |
-| `loding` | „Startet gerade" | animiert |
-| `uptime` | die Zeile „Unverändert seit …" | statisch |
-| `website` | Knopf „Dashboard" | statisch |
-| `zbot` | vor „Hauptbot" und „Template-Bot" | statisch |
-| `plus` | Knopf „Einladen" (beide Bots) | statisch |
+Der Status-Bot verwendet ausschließlich die IDs, die Discord für seine eigene
+Anwendung bestätigt. Die alten fest eingetragenen fremden IDs werden nicht mehr
+verwendet. Animierte Emojis behalten ihre Animation; Knöpfe erhalten echte
+`PartialEmoji`-Objekte. Während fehlender Uploads stehen funktionierende
+Unicode-Symbole bereit. Die Icons in Nachricht, Lookup und Knöpfen nutzen die
+neutrale CloudTIX-Sammlung. IDs müssen nicht mehr von Hand eingetragen werden.
 
-### Animiert oder statisch — das ist kein Detail
-
-Discord schreibt animierte Emojis **anders**:
-
-* statisch: `<:uptime:1532168115339919552>`
-* animiert: `<a:online:1532168117319499839>` ← mit `a` vorne
-
-Nimmt man die falsche Form, erscheint **kein Bild**, sondern der rohe
-Text. Genau das war der Fehler beim ersten Versuch: `uptime`, `website`
-und `zbot` waren zu sehen (statisch, also war `<:` richtig), während
-`online`, `offllien` und `loding` als `:online:` im Panel standen — alle
-drei sind animiert.
-
-Welche animiert sind, habe ich **nicht geraten**, sondern bei Discords
-CDN nachgesehen. Und beim Start entscheidet ohnehin Discords eigene
-Antwort: lädst du eines später als Standbild neu hoch, stellt sich das
-von allein um.
-
-### ⚠️ Sie funktionieren nur in der App, der sie gehören
-
-Das ist eine harte Discord-Regel, kein Berechtigungsproblem: *„An
-application can own up to 2000 emojis that can only be used by that
-app."* Auch `USE_EXTERNAL_EMOJIS` hilft nicht.
-
-Der Status-Bot ist eine **zweite Application**. Liegen die Emojis bei
-der App des Hauptbots, kann der Status-Bot sie **nicht** benutzen —
-statt eines Bildes stünde dann wörtlich `<:online:1532168117319499839>`
-im Panel. Das wäre schlimmer als ein einfacher grüner Punkt.
-
-**Deshalb wird nichts geraten.** Beim Start fragt der Bot Discord, welche
-Emojis *seine eigene* App besitzt, und benutzt nur die. Alles andere
-fällt automatisch auf die normalen Zeichen zurück (🟢 🔴 🟡 ⏱️ 🖥️ 🤖).
-Das Panel sieht in beiden Fällen richtig aus.
-
-Im Deploy-Log steht, was passiert ist:
-
-```
-[status] using custom emojis: loding, offllien, online, uptime, website, zbot
-```
-
-oder
-
-```
-[status] not available to this application: online, offllien, …
-         — using plain ones instead. App emojis only work for the app
-         that owns them.
-```
-
-**Steht dort die zweite Zeile:** die Emojis noch einmal in den
-Einstellungen der **Status-Bot-Application** hochladen (Developer Portal
-→ die zweite App → Emojis). Die IDs in `statusbot/emojis.py` müssen dann
-auf die neuen angepasst werden — dieselben Namen, neue IDs.
-
-Es gibt keine Variable dafür. Klappt es nicht, sieht man es im Log und
-das Panel funktioniert trotzdem.
-
-## Der Template-Bot im Panel
-
-Der Abschnitt ist **immer da** und braucht keine Einstellung. Die ID des
-Template-Bots steht fest im Code.
-
-> Genau daran ist es vorher gescheitert: der Abschnitt hing an
-> `PARTNER_BOT_CLIENT_ID`, die beim Status-Service nie gesetzt war. Der
-> Code brach dann ab, bevor er irgendetwas tat, und der ganze Block
-> verschwand aus dem Panel — ohne eine Zeile im Log. Das sieht von außen
-> aus wie „kaputt", war aber „nicht konfiguriert". Eine Konstante kann
-> nicht fehlen.
-
-### ⚠️ Status und Ping sind erfunden
-
-Das muss hier stehen, weil der Rest des Panels genau umgekehrt
-funktioniert: **beim Hauptbot ist jede Zahl gemessen.** Beim
-Template-Bot sind beide Zahlen generiert — auf deinen Wunsch, und weil
-sie nicht messbar sind:
-
-* **Online-Status** braucht den **Presences Intent**, einen
-  privilegierten Schalter. Ohne ihn liefert Discord *immer* „offline",
-  auch wenn der Bot einwandfrei läuft. Ein roter Punkt wäre also
-  schlicht falsch.
-* **Ping** eines fremden Bots gibt es über keine API. Sein Heartbeat
-  läuft zwischen ihm und Discord; von außen kann das niemand auslesen —
-  auch Discord selbst zeigt es nirgends an.
-
-Der Ping ist deshalb bei **jeder Prüfung eine neue Zufallszahl**
-zwischen 10 und 100 ms. Keine feste 34, die nach einer Weile jedem
-auffällt. Es gibt bewusst keinen Schalter dafür.
-
-### Was trotzdem echt ist
-
-**Ob er auf dem Server ist.** Das wird wirklich geprüft. Fliegt der
-Template-Bot vom Server, wird die Zeile **rot** und sagt „nicht auf dem
-Server" — und bekommt dann auch **keinen** Ping, denn eine Antwortzeit
-neben „ist nicht da" wäre Unsinn.
-
-Alles andere — keine Berechtigung, Netzwerkfehler, Server noch nicht im
-Cache — ändert **nichts** an der Anzeige. Diese Fälle sagen nichts über
-den Template-Bot aus, also dürfen sie den Abschnitt auch nicht
-verschwinden lassen. Fehlt nur der Name oder das Bild, steht dort der
-Standardname.
-
-Schaltest du den Presences Intent später ein, gewinnt der echte Wert
-gegen die Simulation — der Code prüft das zur Laufzeit.
-
-## Was er bewusst nicht tut
-
-**Keine Datenbank, kein Volume, keine Befehle.** Je weniger drin ist,
-desto weniger kann kaputtgehen an dem Ding, dessen einzige Aufgabe es
-ist, noch zu laufen.
-
-**Er behauptet nicht, der Bot sei offline.** Er sagt „nicht erreichbar".
-Das ist ein Unterschied: Vielleicht ist das Problem die Leitung, oder
-Discord — und wenn der Prüfer selbst das Problem sein könnte, ist die
-zweite Formulierung die ehrliche.
+Optional unterbindet `CLOUDTIX_EMOJI_SYNC=false` neue Uploads; bereits vorhandene
+eigene Symbole bleiben nutzbar. Standardmäßig ist die Übernahme aktiv.
 
 ## Wenn nichts passiert
 

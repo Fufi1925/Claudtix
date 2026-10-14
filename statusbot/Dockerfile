@@ -14,6 +14,7 @@ COPY statusbot/requirements.txt ./requirements.txt
 RUN pip install --no-cache-dir -r requirements.txt
 
 COPY statusbot/ ./statusbot/
+COPY bot/assets/emojis/cloudtix/ ./statusbot/assets/emojis/cloudtix/
 # Public URL normalization also migrates existing settings to the new domain.
 COPY bot/utils/links.py ./statusbot/public_links.py
 

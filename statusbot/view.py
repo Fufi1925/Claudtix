@@ -2,51 +2,24 @@
 # ║   The live status message                                        ║
 # ╚══════════════════════════════════════════════════════════════════╝
 
-"""
-The Components V2 message the status bot keeps in the status channel.
-
-One message, edited in place. Written to be readable at a glance from a
-phone notification shade.
-
-Layout, top to bottom:
-
-  1. the headline -- one line saying whether things work
-  2. the main bot: avatar, state, its figures, then its own buttons
-  3. the template bot: the same shape, so both read alike
-  4. a one-line footer: the name and a live timestamp
-
-Every bot gets a ``Section`` with its avatar as the accessory, so the
-two blocks are told apart by picture before a word is read. Underneath,
-the figures are a quoted list -- Discord draws a vertical bar down the
-side of ``>`` lines, which groups them without needing a box.
-
-The markup is deliberately Discord's own rather than plain text:
-``#``/``##``/``###`` headings, ``>`` quotes, ``-#`` small print,
-``**bold**`` for what a row is, backticks for measured values, and
-``<t:...:R>`` for anything time-based so the client counts it up
-itself. Written-out approximations of those things ("Stand: 12:04 UTC")
-go stale between edits; the real markup does not.
-
-On the figures: everything under the main bot is measured by this
-service. The template bot's are not, and cannot be -- see
-``status_bot.check_partner`` for what that means and why.
-"""
+"""Live CloudTIX statistics in one Components-V2 card; history remains separate."""
 
 from __future__ import annotations
 
 import time
 
 import emojis
-from discord import SeparatorSpacing
+from discord import SeparatorSpacing, MediaGalleryItem
 from discord.ui import (
     ActionRow,
     Button,
     Container,
     LayoutView,
-    Section,
     Separator,
     TextDisplay,
-    Thumbnail,
+    MediaGallery,
+    Modal,
+    TextInput,
 )
 
 GREEN = 0x3BA55D
@@ -91,68 +64,6 @@ def _ago(since: float) -> str:
     return f"{days} Tag{'e' if days != 1 else ''}"
 
 
-def _row(ok: bool | None, label: str, value: str = "", note: str = "") -> str:
-    """
-    One row of the checklist, as a quoted line.
-
-    Discord draws a continuous bar down the left of consecutive `>`
-    lines, so a list of these reads as one grouped block. The label is
-    bold, the measured value is in backticks -- a number in code type
-    is visibly a reading rather than prose -- and any wording after it
-    is left plain.
-    """
-    line = f"> {emojis.state_mark(ok)} **{label}**"
-    if value:
-        line += f" · `{value}`"
-    if note:
-        line += f" · {note}"
-    return line
-
-
-def _bar(latency: float | None) -> str:
-    """A rough speed bar."""
-    if latency is None:
-        return ""
-    filled = 5 if latency < 200 else 4 if latency < 400 else 3 if latency < 800 else 2 if latency < 2000 else 1
-    return "▰" * filled + "▱" * (5 - filled)
-
-
-def _speed_word(latency: float) -> str:
-    return (
-        "schnell" if latency < 400
-        else "träge" if latency < 2000
-        else "sehr langsam"
-    )
-
-
-def _heading(
-    name: str,
-    mark: str,
-    state_word: str,
-    subtitle: str,
-    avatar: str = "",
-) -> Section | TextDisplay:
-    """
-    A bot's name plate: name, state, one line of context.
-
-    Returns a Section with the avatar beside it when there is one, and
-    falls back to plain text when there is not -- a Section without an
-    accessory is not a thing, and a broken avatar must not cost the
-    whole panel.
-    """
-    lines = [
-        f"## {name}",
-        f"### {mark} {state_word}",
-        f"-# {subtitle}",
-    ]
-    if avatar:
-        return Section(
-            *lines,
-            accessory=Thumbnail(avatar, description=f"Profilbild von {name}"),
-        )
-    return TextDisplay("\n".join(lines))
-
-
 def _uptime_line(uptime: dict) -> str:
     """
     The history line: how much of the window was up, and the last
@@ -188,228 +99,117 @@ def _uptime_line(uptime: dict) -> str:
     return line
 
 
+def _number(value):
+    if value is None:
+        return "Nicht verfügbar"
+    return f"{value:,.0f}".replace(",", ".")
+
+
+def _stat(role, label, value):
+    return f"{emojis.markup(role)} {label}: **{_number(value)}**"
+
+
+class LookupModal(Modal, title="CloudTIX · Server Lookup"):
+    def __init__(self, callback, banner):
+        super().__init__(timeout=180)
+        import discord
+        self.lookup = callback
+        self.banner = banner
+        self.server_id = TextInput(label="Discord-Server-ID", placeholder="Zum Beispiel 1530378233579704370", min_length=17, max_length=20)
+        self.add_item(self.server_id)
+
+    async def on_submit(self, interaction):
+        import discord
+        import re
+        value = self.server_id.value.strip()
+        if not re.fullmatch(r"[1-9][0-9]{16,19}", value) or int(value) > 2**63 - 1:
+            await interaction.response.send_message("Bitte gib eine gültige Discord-Server-ID ein.", ephemeral=True)
+            return
+        await interaction.response.defer(ephemeral=True)
+        try:
+            data = await self.lookup(int(value), interaction.user.id)
+        except Exception as error:
+            await interaction.followup.send(str(error)[:350] or "Der Server konnte gerade nicht abgefragt werden.", ephemeral=True, allowed_mentions=discord.AllowedMentions.none())
+            return
+        parts = []
+        if self.banner:
+            parts.append(MediaGallery(MediaGalleryItem(self.banner)))
+            parts.append(_rule())
+        name = discord.utils.escape_markdown(str(data['name']))
+        parts.extend([TextDisplay(f"## {emojis.markup('search')} Server Lookup\n**{name}**\n{emojis.markup('info')} `{data['id']}` · CloudTIX ist auf diesem Server"), _rule(),
+                      TextDisplay("\n".join([_stat('users', 'Mitglieder', data.get('members')), _stat('server', 'Kanäle', data.get('channels')), _stat('info', 'Rollen', data.get('roles'))])), _rule()])
+        rows = data.get('entries', [])
+        details = "\n".join(f"{emojis.markup('actions')} `{row['table']}`: **{_number(row['count'])}**" for row in rows[:12])
+        parts.append(TextDisplay("### Gespeicherte Einträge\n" + (details or "Keine gespeicherten Server-Einträge gefunden.")))
+        if len(rows) > 12:
+            parts.append(TextDisplay(f"-# Weitere {len(rows) - 12} Tabellen sind in der Gesamtzahl enthalten."))
+        parts.extend([_rule(), TextDisplay(_stat('stats', 'Einträge insgesamt', data.get('total')))])
+        if data.get('unavailable_databases'):
+            parts.append(TextDisplay("-# Einzelne Datenbanken waren nicht lesbar; die Zählung ist unvollständig."))
+        view = LayoutView(timeout=180)
+        view.add_item(Container(*parts, accent_colour=0xF2F2F2))
+        await interaction.followup.send(view=view, ephemeral=True, allowed_mentions=discord.AllowedMentions.none())
+
+
 class StatusView(LayoutView):
-    def __init__(
-        self,
-        *,
-        brand: str,
-        state: str,
-        health,
-        since: float,
-        website: str = "",
-        invite: str = "",
-        avatar: str = "",
-        partner=None,
-        uptime=None,
-        maintenance: bool = False,
-        maintenance_note: str = "",
-        partner_server: str = "",
-    ):
+    def __init__(self, *, brand, state, health, since, website="",
+                 uptime=None, maintenance=False, maintenance_note="", partner_server="",
+                 stats=None, lookup=None, banner=""):
         super().__init__(timeout=None)
-
-        headline, colour, note = {
-            "online": (
-                f"{emojis.markup('online')}  Alle Systeme laufen",
-                GREEN,
-                "Der Bot ist erreichbar und bereit.",
-            ),
-            "starting": (
-                f"{emojis.markup('starting')}  Startet gerade",
-                AMBER,
-                "Der Bot antwortet, ist aber noch nicht vollständig bereit. "
-                "Nach einem Update dauert das ein bis zwei Minuten.",
-            ),
-            "down": (
-                f"{emojis.markup('down')}  Störung",
-                RED,
-                # Careful wording: we know the check failed, not that the
-                # bot is gone. Saying the second would be a guess, and
-                # the checker itself could be the problem.
-                "Der Bot ist von außen nicht erreichbar. Das kann ein "
-                "Neustart, ein fehlgeschlagenes Update oder eine Störung "
-                "bei Discord sein.",
-            ),
-        }.get(state, (f"{emojis.markup('unknown')}  Wird geprüft", GREY,
-                      "Noch keine Messung."))
-
-        # Maintenance overrides the headline, but not the readings
-        # below -- those stay real. The point is to stop the panel
-        # shouting "outage" at something that was planned, not to hide
-        # what is actually happening.
+        data = stats or {}
+        state_word, colour, role = {
+            'online': ('Online', 0xF2F2F2, 'online'),
+            'starting': ('Startet gerade', AMBER, 'starting'),
+            'down': ('Nicht erreichbar', RED, 'down'),
+        }.get(state, ('Wird geprüft', GREY, 'unknown'))
         if maintenance:
-            headline = f"{emojis.markup('starting')}  Geplante Wartung"
-            colour = AMBER
-            note = (
-                "An diesem Bot wird gerade gearbeitet. Kurze Ausfälle sind "
-                "in dieser Zeit normal und kein Grund zur Sorge."
-            )
-            if maintenance_note:
-                note += f"\n**Grund:** {maintenance_note}"
-
-        # ── 1 · the headline ─────────────────────────────────────
-        #
-        # The change of state gets a real Discord timestamp rather than
-        # only the written-out "seit 2 Stunden": the client keeps that
-        # one current by itself, so it does not drift between edits.
-        changed = int(since)
-        parts = [
-            TextDisplay(
-                f"# {headline}\n"
-                f"-# {emojis.markup('uptime')} Unverändert seit {_ago(since)}"
-                f" · seit <t:{changed}:t>"
-            ),
-            _rule(),
-            # The explanation as a quote: it is the panel talking about
-            # itself, and the bar sets it apart from the readings.
-            TextDisplay(f"> {note}"),
-            _rule(large=True),
-        ]
-
-        # ── 2 · the main bot ─────────────────────────────────────
-        state_word, state_role = {
-            "online": ("Betriebsbereit", "online"),
-            "starting": ("Startet", "starting"),
-            "down": ("Nicht erreichbar", "down"),
-        }.get(state, ("Wird geprüft", "unknown"))
-        state_mark = emojis.markup(state_role)
-
-        parts.append(_heading(
-            brand,
-            state_mark,
-            state_word,
-            f"{emojis.markup('bot')} Hauptbot · Dashboard, Befehle und "
-            "Automatiken",
-            avatar,
-        ))
-
-        rows: list[str] = []
-        if health.reachable:
-            rows.append(_row(True, "Erreichbar", f"HTTP {health.status_code}"))
-
-            if health.latency_ms is not None:
-                rows.append(_row(
-                    health.latency_ms < 2000,
-                    "Antwortzeit",
-                    f"{int(health.latency_ms)} ms",
-                    f"{_bar(health.latency_ms)} {_speed_word(health.latency_ms)}",
-                ))
-
-            rows.append(_row(
-                health.bot_ready,
-                "Discord-Verbindung",
-                note="verbunden" if health.bot_ready else "noch nicht bereit",
-            ))
-            rows.append(_row(
-                health.dashboard == "online",
-                "Dashboard",
-                note={"online": "erreichbar",
-                      "starting": "startet noch"}.get(health.dashboard,
-                                                      health.dashboard),
-            ))
-        else:
-            rows.append(_row(False, "Erreichbar",
-                             note=health.error or "keine Antwort"))
-            # Not red: we never got far enough to check these.
-            rows.append(_row(None, "Discord-Verbindung", note="nicht geprüft"))
-            rows.append(_row(None, "Dashboard", note="nicht geprüft"))
-
-        parts.append(TextDisplay("\n".join(rows)))
-
-        # Its own buttons, directly under its own figures, so it is
-        # obvious which bot they belong to. Each appears only when
-        # configured -- a button that goes nowhere is worse than none.
-        main_buttons: list[Button] = []
-        if website:
-            main_buttons.append(Button(
-                label="Dashboard", url=website,
-                emoji=emojis.button("website"),
-            ))
-        if invite:
-            main_buttons.append(Button(
-                label="Einladen", url=invite, emoji=emojis.button("invite"),
-            ))
-        if main_buttons:
-            row = ActionRow()
-            for button in main_buttons:
-                row.add_item(button)
-            parts.append(row)
-
-        # ── 3 · the template bot ─────────────────────────────────
-        #
-        # Same shape as the block above on purpose: same heading, same
-        # quoted rows, same button row. Two differently built blocks
-        # would read as two different kinds of thing.
-        if partner is not None:
-            parts.append(_rule(large=True))
-
-            name = partner.get("label", "Template-Bot")
-            ok = partner.get("ok")
-            parts.append(_heading(
-                name,
-                emojis.state_mark(ok),
-                "Online" if ok else "Nicht auf dem Server",
-                f"{emojis.markup('bot')} Template-Bot · fertige "
-                "Server-Vorlagen",
-                partner.get("avatar") or "",
-            ))
-
-            partner_rows = [_row(
-                ok,
-                "Status",
-                note=partner.get("detail", "online" if ok else "offline"),
-            )]
-
-            ping = partner.get("ping")
-            if ping is not None:
-                partner_rows.append(_row(
-                    True,
-                    "Antwortzeit",
-                    f"{int(ping)} ms",
-                    f"{_bar(ping)} {_speed_word(ping)}",
-                ))
-
-            parts.append(TextDisplay("\n".join(partner_rows)))
-
-            # No dashboard button here: the template bot has no website
-            # of its own. Only the invite.
-            partner_invite = partner.get("invite") or ""
-            if partner_invite:
-                row = ActionRow()
-                row.add_item(Button(
-                    label="Einladen", url=partner_invite,
-                    emoji=emojis.button("invite"),
-                ))
-                parts.append(row)
-
-        # ── 4 · the footer ───────────────────────────────────────
-        #
-        # Name and time, nothing else. A relative Discord stamp instead
-        # of a fixed clock reading: the client counts it up by itself,
-        # so the line stays correct between edits and the message never
-        # has to promise an interval it might not keep.
-        stamp = int(health.checked_at or time.time())
-        parts.append(_rule(large=True))
-
-        # The uptime line, when there is enough recorded to mean
-        # anything. Left out otherwise rather than printing a
-        # percentage derived from twenty minutes of data.
+            state_word, colour, role = 'Geplante Wartung', AMBER, 'starting'
+        parts = []
+        if banner:
+            parts.extend([MediaGallery(MediaGalleryItem(banner)), _rule()])
+        parts.append(TextDisplay(f"## {brand} · Live-Status\n-# {emojis.markup('info')} Systemleistung und Verfügbarkeit"))
+        if maintenance_note and maintenance:
+            parts.append(TextDisplay(f"> {maintenance_note[:200]}"))
+        parts.extend([_rule(), TextDisplay("### Server & Community\n" + "\n".join([
+            _stat('server', 'Server', data.get('servers')), _stat('users', 'Mitglieder', data.get('users')),
+            _stat('info', 'Shards', data.get('shards')), _stat('actions', 'Befehlsaktionen', data.get('actions')),
+        ])), _rule()])
+        ping = data.get('discord_latency_ms')
+        ram = data.get('memory_mb')
+        seconds = data.get('uptime_seconds')
+        duration = f"{int(seconds)//86400}d {int(seconds)%86400//3600}h {int(seconds)%3600//60}m" if seconds is not None else 'Nicht verfügbar'
+        parts.append(TextDisplay("### Performance\n" + "\n".join([
+            f"{emojis.markup('performance')} Discord-Ping: **{f'{ping:g} ms' if ping is not None else 'Nicht verfügbar'}**",
+            _stat('cpu', 'CPU-Threads', data.get('cpu_threads')),
+            f"{emojis.markup('memory')} RAM des Hauptbots: **{f'{ram:.2f} MB' if ram is not None else 'Nicht verfügbar'}**",
+            f"{emojis.markup('uptime')} Laufzeit: **{duration}**",
+        ])))
+        parts.extend([_rule(), TextDisplay("### Dashboard\n" + "\n".join([
+            _stat('users', 'Registrierte Konten', data.get('accounts')),
+            _stat('actions', 'Panel-Aktionen', data.get('panel_actions')),
+            f"{emojis.state_mark(health.dashboard == 'online' if health.reachable else None)} Erreichbarkeit: **{health.dashboard if health.reachable else 'Nicht geprüft'}**",
+        ])), _rule()])
+        updated = int(health.checked_at or time.time())
+        parts.append(TextDisplay(f"### Zeit & Verfügbarkeit\n{emojis.markup('uptime')} Letzte Prüfung: <t:{updated}:R>\n{emojis.markup(role)} Status: **{state_word}**\n-# Zustand seit <t:{int(since)}:R>"))
+        if not stats:
+            parts.append(TextDisplay("-# Statistiken momentan nicht verfügbar. Die Erreichbarkeitsprüfung läuft unabhängig weiter."))
+        if health.error:
+            parts.append(TextDisplay(f"-# Prüfung: {health.error[:160]}"))
         if uptime and uptime.get("known"):
             parts.append(TextDisplay(_uptime_line(uptime)))
-
-        # Steht das Panel auf einem Partner-Server, gehoert das in die
-        # Fusszeile. Sonst sieht es aus wie eine offizielle Meldung des
-        # Support-Servers -- und wer dort nachfragt, ist falsch.
-        fuss = f"-# {FOOTER_NAME} · <t:{stamp}:R>"
-        if partner_server:
-            fuss += f" · gesendet von {partner_server}"
-        parts.append(TextDisplay(fuss))
-
+        parts.extend([_rule(), TextDisplay(f"-# {FOOTER_NAME} · Messwerte des Hauptbots.")])
+        buttons = ActionRow()
+        if lookup:
+            button = Button(label="Server Lookup", emoji=emojis.button('search'), custom_id="cloudtix:status:server-lookup")
+            async def show_lookup(interaction):
+                await interaction.response.send_modal(LookupModal(lookup, banner))
+            button.callback = show_lookup
+            buttons.add_item(button)
+        if website:
+            buttons.add_item(Button(label="Statusseite", url=website.rstrip('/') + '/status', emoji=emojis.button('website')))
+        if buttons.children:
+            parts.append(buttons)
         self.add_item(Container(*parts, accent_colour=colour))
-
-
-# ══════════════════════════════════════════════════════════════════════
-#  The /verlauf panel
-# ══════════════════════════════════════════════════════════════════════
 
 
 class HistoryView(LayoutView):

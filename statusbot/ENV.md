@@ -21,14 +21,8 @@ NEXT_PUBLIC_BRAND_NAME="CloudTIX"
 WEBSITE_URL="https://cloudtix.up.railway.app"
 BOT_INVITE_URL="<Einladungslink des Hauptbots>"
 
-# Für das Profilbild des Hauptbots im Panel. Meist schon gesetzt.
-MAIN_BOT_CLIENT_ID="1530349205372145715"
-
-# Der Template-Bot braucht KEINE Variable mehr - seine ID steht fest
-# im Code. Genau daran ist der Abschnitt vorher gescheitert: die
-# Variable war hier nie gesetzt, und der Block verschwand kommentarlos.
-# Nur falls sein Einladungslink abweicht:
-# PARTNER_BOT_INVITE_URL="<Einladungslink des Template-Bots>"
+# Emoji-Übernahme ist standardmäßig aktiv. Optional abschalten:
+# CLOUDTIX_EMOJI_SYNC="false"
 # Partner-Server: dort darf JEDER /status benutzen, und das Panel
 # landet in dem Kanal, in dem der Befehl abgeschickt wurde -- nicht in
 # STATUS_CHANNEL_ID. Es wird genauso live nachgefuehrt wie das eigene
@@ -56,14 +50,13 @@ PORT="8080"
 | `MAIN_BOT_URL` | **ja** | Öffentliche URL des **Hauptbots**. Zeigt sie auf den Status-Service selbst, prüft er sich selbst und meldet nie eine Störung. |
 | `STATUS_CHANNEL_ID` | **ja** | Kanal für die Live-Statusnachricht. Rechtsklick auf den Kanal → ID kopieren (Entwicklermodus muss an sein). |
 | `HOME_GUILD_ID` | nein | Support-Server. Standard ist bereits `1530378233579704370`. |
-| `DASHBOARD_API_KEY` | nur fürs Senden | Muss **derselbe** sein wie beim Hauptbot, sonst weist der Sende-Endpunkt das Dashboard ab. |
+| `DASHBOARD_API_KEY` | für Statistiken, Lookup und Senden | Muss **derselbe** sein wie beim Hauptbot; erforderlich für Statistikwerte, Server Lookup und den Sende-Endpunkt. |
 | `NEXT_PUBLIC_BRAND_NAME` | nein | Name in der Statusnachricht. Standard: `CloudTIX`. |
 | `STATUS_POLL_SECONDS` | nein | Prüfabstand, Standard `30`. |
 | `STATUS_FAILURES_BEFORE_DOWN` | nein | Fehlversuche bis „Störung", Standard `3`. Mit 30 Sekunden Abstand also nach ca. 1,5 Minuten. |
-| `MAIN_BOT_CLIENT_ID` | nein | Nur fürs Profilbild des Hauptbots im Panel. Ersatzweise wird `DISCORD_CLIENT_ID` genommen. |
-| `BOT_INVITE_URL` | nein | Knopf „Einladen" beim Hauptbot. |
-| `WEBSITE_URL` | nein | Knopf „Dashboard" beim Hauptbot. Standard: `https://cloudtix.up.railway.app`. |
-| `PARTNER_BOT_INVITE_URL` | nein | Einladungslink des Template-Bots. Ohne die Variable wird er aus seiner ID gebaut. |
+| `CLOUDTIX_EMOJI_SYNC` | nein | Standard `true`: aktive Main-Bot-Emojis in die Status-Anwendung übernehmen. `false` unterbindet neue Uploads. |
+
+| `WEBSITE_URL` | nein | Basisadresse für Banner und Knopf „Statusseite". Standard: `https://cloudtix.up.railway.app`. |
 | `PORT` | nein | Railway setzt das meist selbst. |
 
 ### Was der Status-Service **nicht** braucht
