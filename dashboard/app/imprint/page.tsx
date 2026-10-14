@@ -1,9 +1,9 @@
 import Link from "next/link";
-import { ArrowLeft, ArrowUpRight, FileText, Mail, MapPin, UserRound } from "lucide-react";
+import { ArrowLeft, ArrowUpRight, FileText, Mail, MapPin, MessageCircle, UserRound } from "lucide-react";
 import { SiteNav } from "@/components/site-nav";
 import { linkPreviewMetadata } from "@/lib/link-preview-metadata";
 import { previewBySlug } from "@/lib/link-previews";
-import { ADDRESS, EMAIL, OPERATOR, RESPONSIBLE } from "@/lib/legal";
+import { ADDRESS, DISCORD_CONTACT_NAME, DISCORD_CONTACT_URL, EMAIL, OPERATOR, RESPONSIBLE } from "@/lib/legal";
 import styles from "./imprint.module.css";
 
 export const metadata = linkPreviewMetadata(previewBySlug("imprint")!);
@@ -37,13 +37,29 @@ export default function ImprintPage() {
               </div>
             </dl>
           </section>
-          <section className={styles.contact} aria-labelledby="imprint-email-title">
-            <span className={styles.contactIcon}><Mail size={23} aria-hidden="true" /></span>
-            <h2 id="imprint-email-title">E-Mail</h2>
-            <a href={`mailto:${EMAIL}`} className={styles.email} data-no-translate>{EMAIL}</a>
-            <a href={`mailto:${EMAIL}`} className={styles.emailButton}>
-              E-Mail schreiben <ArrowUpRight size={17} aria-hidden="true" />
-            </a>
+          <section className={styles.contact} aria-label="Kontaktmöglichkeiten">
+            <div className={styles.contactMethod}>
+              <div className={styles.contactHeading}>
+                <span className={styles.contactIcon}><Mail size={20} aria-hidden="true" /></span>
+                <h2>E-Mail</h2>
+              </div>
+              <a href={`mailto:${EMAIL}`} className={styles.email} data-no-translate>{EMAIL}</a>
+              <a href={`mailto:${EMAIL}`} className={styles.emailButton}>
+                E-Mail schreiben <ArrowUpRight size={17} aria-hidden="true" />
+              </a>
+            </div>
+            <div className={styles.contactMethod}>
+              <div className={styles.contactHeading}>
+                <span className={styles.contactIcon}><MessageCircle size={20} aria-hidden="true" /></span>
+                <h2>Discord</h2>
+              </div>
+              <a href={DISCORD_CONTACT_URL} className={styles.email} target="_blank" rel="noopener noreferrer" data-no-translate>
+                {DISCORD_CONTACT_NAME}
+              </a>
+              <a href={DISCORD_CONTACT_URL} className={`${styles.emailButton} ${styles.secondaryButton}`} target="_blank" rel="noopener noreferrer">
+                Discord-Profil öffnen <ArrowUpRight size={17} aria-hidden="true" />
+              </a>
+            </div>
           </section>
         </div>
       </main>

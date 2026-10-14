@@ -2,16 +2,20 @@ import { normalisiereMarke } from "./brand";
 
 /** Public operator details supplied by the owner, stored directly in source. */
 export const IMPRINT = Object.freeze({
-  operator: "Laurenz",
-  address: "Berliner Straße 4",
+  operator: "Laurenz Spicker",
+  address: "Berliner Straße 4\n13187 Berlin",
   email: "fufi1925@proton.me",
-  responsible: "Laurenz",
+  responsible: "Laurenz Spicker",
+  discordName: "!L",
+  discordId: "1303627964734246944",
 });
 
 export const OPERATOR = IMPRINT.operator;
 export const ADDRESS = IMPRINT.address;
 export const EMAIL = IMPRINT.email;
 export const RESPONSIBLE = IMPRINT.responsible;
+export const DISCORD_CONTACT_NAME = IMPRINT.discordName;
+export const DISCORD_CONTACT_URL = `https://discord.com/users/${IMPRINT.discordId}`;
 export const PRIVACY_EMAIL = EMAIL;
 
 /** Cosmetic and hosting settings used by the other public legal pages. */
