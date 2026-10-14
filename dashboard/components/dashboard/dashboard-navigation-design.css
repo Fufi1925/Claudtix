@@ -446,13 +446,16 @@
   }
 }
 @media (min-width: 1024px) {
+  :is(.cloudtix-workspace-shell, .cloudtix-admin-shell) {
+    --workspace-navigation-width: 288px;
+  }
   :is(.cloudtix-workspace-shell, .cloudtix-admin-shell)
     :is(.cloudtix-workspace-navigation, .cloudtix-admin-navigation) {
-    width: 260px;
+    width: var(--workspace-navigation-width);
   }
   .cloudtix-workspace-shell.cloudtix-workspace-shell .cloudtix-workspace-frame,
   .cloudtix-admin-shell.cloudtix-admin-shell .cloudtix-admin-frame {
-    padding-left: 260px;
+    padding-left: var(--workspace-navigation-width);
   }
   .cloudtix-workspace-shell.is-nav-collapsed .cloudtix-workspace-frame,
   .cloudtix-admin-shell:has(.cloudtix-admin-navigation.is-collapsed)
