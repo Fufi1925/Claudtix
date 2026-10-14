@@ -577,8 +577,8 @@ export const LINK_PREVIEW_PAGES: LinkPreviewPage[] = [
     label: "Impressum",
     title: "CloudTIX Impressum",
     description:
-      "Wer betreibt CloudTIX und wie erreichst du uns? Hier findest du die Anbieterinformationen, Kontaktmöglichkeiten und rechtlichen Angaben.",
-    highlights: ["Anbieter", "Kontakt", "Rechtliche Angaben"],
+      "Inhaber, Adresse, E-Mail und Verantwortlicher von CloudTIX auf einen Blick.",
+    highlights: ["Inhaber", "Adresse", "E-Mail"],
     image: {
       heading: "Wer hinter\nCloudTIX steht.",
       caption: "Anbieterinformationen und Kontakt.",
