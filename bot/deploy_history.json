@@ -1,6 +1,12 @@
 {
  "commits": [
   {
+   "commit": "aefc4dd173937093d77e0df3169f8dfa18336304",
+   "at": "1791978267",
+   "subject": "Linke Dashboard-Funktionsleiste etwas breiter darstellen",
+   "body": "Die ausgeklappte Funktionsleiste am PC ist ab 1024 Pixel Bildschirmbreite von 260 auf 288 Pixel verbreitert. Dadurch haben Bereichsnamen, Favoriten und weitere Navigationspunkte mehr Platz, ähnlich dem zweiten Referenzbild. Die Breite gilt konsistent für Server-Dashboard und Admin-Panel.\n\nNavigation und Inhaltsversatz verwenden dieselbe CSS-Variable. Der Inhaltsbereich wird entsprechend nach rechts versetzt, damit die breitere Leiste ihn nicht überdeckt. Die bestehenden Regeln für eingeklappte Navigation und mobile Darstellung bleiben nutzbar. Die Änderung ist automatisch sichtbar; es ist keine neue Einstellung erforderlich.\n\nPrüfung: Produktionsbuild des Dashboard-Projekts mit npm run build einschließlich TypeScript und ESLint erfolgreich. git diff --check meldete keine Formatfehler. Keine automatisierten Tests oder Live-Browserprüfung durchgeführt. Das bestehende Tester-Changelog wurde vor dem Commit mit python tools/freeze_history.py aktualisiert; historische Einträge und vollständige Texte bleiben erhalten."
+  },
+  {
    "commit": "2a0ab14e973b64499e65cf1d8410d2cdaa83ec7c",
    "at": "1791976301",
    "subject": "Homepage-Menü mit großer Typografie und bildschirmfüllender Navigation gestalten",

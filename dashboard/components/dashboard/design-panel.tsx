@@ -28,6 +28,8 @@ import { BRAND_LOGO } from "@/lib/brand";
 import { localizedConfirm } from "@/lib/i18n/browser-language";
 import {
   DEFAULT_NAME_STYLE,
+  DESIGN_FONTS,
+  normalizeNameStyle,
   namePreviewStyle,
   renderProfileName,
   type GuildDesign,
@@ -35,6 +37,7 @@ import {
 } from "@/lib/guild-design";
 import { WebsiteSelect } from "@/components/ui/website-select";
 import { FleetDialog } from "./fleet-dialog";
+import { DesignStylePicker } from "./design-style-picker";
 import { DesignColorPicker } from "./design-color-picker";
 import { CloudyFace } from "@/components/cloudy/cloudy-face";
 
@@ -177,7 +180,7 @@ export function DesignPanel({ guildId }: { guildId: string }) {
     setData(response);
     setNickname(response.editable_nickname ?? response.current?.nickname ?? "");
     setBio(response.bio || "");
-    setStyle(response.display_name_style || { ...DEFAULT_NAME_STYLE });
+    setStyle(normalizeNameStyle(response.display_name_style));
     setAvatar(undefined);
     setBanner(undefined);
   }, []);
@@ -209,7 +212,7 @@ export function DesignPanel({ guildId }: { guildId: string }) {
   const bioDirty = bio !== (data?.bio || "");
   const styleDirty =
     JSON.stringify(style) !==
-    JSON.stringify(data?.display_name_style || DEFAULT_NAME_STYLE);
+    JSON.stringify(normalizeNameStyle(data?.display_name_style));
   const dirty =
     nameDirty ||
     bioDirty ||
@@ -257,7 +260,7 @@ export function DesignPanel({ guildId }: { guildId: string }) {
         if (scope === "bio") setBio(response.bio || "");
         if (scope === "style") {
           setNickname(response.editable_nickname);
-          setStyle(response.display_name_style);
+          setStyle(normalizeNameStyle(response.display_name_style));
         }
         if (scope === "logo") setAvatar(undefined);
       }
@@ -334,10 +337,17 @@ export function DesignPanel({ guildId }: { guildId: string }) {
         </button>
       </section>
     );
-  const name = renderProfileName(
-    nickname.trim() || data.current.name || "CloudTIX",
-    style.font,
-  );
+  const baseName = nickname.trim() || data.current.name || "CloudTIX";
+  const discordName = renderProfileName(baseName, style.font);
+  const name = style.preview_font === "standard" ? discordName : baseName;
+  const effects = [
+    { value: "solid", label: "Einfarbig" },
+    { value: "gradient", label: "Farbverlauf" },
+    { value: "neon", label: "Neon" },
+    { value: "toon", label: "Toon" },
+    { value: "pop", label: "Pop" },
+    { value: "glow", label: "Leuchten" },
+  ];
   const profileAvatar =
     avatar === undefined
       ? data.current.avatar || BRAND_LOGO
@@ -347,7 +357,7 @@ export function DesignPanel({ guildId }: { guildId: string }) {
   const nameStyle = namePreviewStyle(style);
   const profileName = (
     <div className="cloudtix-design-profile-name">
-      <h3 style={nameStyle}>{name}</h3>
+      <h3 className="theme-filter-reset" style={nameStyle}>{name}</h3>
       <span>APP</span>
     </div>
   );
@@ -563,72 +573,56 @@ export function DesignPanel({ guildId }: { guildId: string }) {
                   </span>
                   <div>
                     <h2>Schriftstil</h2>
-                    <p>
-                      Schriftart für den Bot-Namen sowie Farbe und Effekt für deine
-                      Vorschau.
-                    </p>
+                    <p>Schriftarten, Effekte und eigene Farben für deine Profil-Vorschau.</p>
                   </div>
                 </div>
                 <div className="ct-design-style-fields">
+                  <div>
+                    <span className="cloudtix-settings-field-label">Schriftart</span>
+                    <DesignStylePicker label="Schriftart" value={style.preview_font} disabled={locked}
+                      options={DESIGN_FONTS.map(font => ({ value: font.value, label: font.label,
+                        sample: <span data-no-translate style={{ fontFamily: font.family, fontWeight: font.weight }}>{font.label}</span> }))}
+                      onChange={value => setStyle(current => ({ ...current, preview_font: value as NameStyle["preview_font"] }))} />
+                  </div>
+                  <div>
+                    <span className="cloudtix-settings-field-label">Effekt</span>
+                    <DesignStylePicker label="Effekt" value={style.effect} disabled={locked}
+                      options={effects.map(effect => ({ ...effect,
+                        sample: <span className="ct-design-effect-option"><b className="theme-filter-reset" aria-hidden="true"
+                          style={namePreviewStyle({ ...style, effect: effect.value as NameStyle["effect"], color: style.color || "#F2F2F2" })}>Aa</b>{effect.label}</span> }))}
+                      onChange={value => setStyle(current => ({ ...current, effect: value as NameStyle["effect"] }))} />
+                  </div>
+                </div>
+                <div className="ct-design-style-colors" data-gradient={style.effect === "gradient"}>
+                  <div>
+                    <span className="cloudtix-settings-field-label">{style.effect === "gradient" ? "Erste Farbe" : "Farbe"}</span>
+                    <DesignColorPicker label={style.effect === "gradient" ? "Erste Farbe" : "Farbe"} disabled={locked} value={style.color}
+                      onChange={color => setStyle(current => ({ ...current, color }))} />
+                  </div>
+                  {style.effect === "gradient" && <div>
+                    <span className="cloudtix-settings-field-label">Zweite Farbe · Verlauf</span>
+                    <DesignColorPicker label="Zweite Farbe" disabled={locked} value={style.secondary_color} allowNone={false}
+                      onChange={color => setStyle(current => ({ ...current, secondary_color: color || "#FFFFFF" }))} />
+                  </div>}
+                </div>
+                <p className="cloudtix-settings-field-label ct-design-preview-label">Vorschau</p>
+                <div className="ct-design-name-sample theme-filter-reset" data-no-translate>
+                  <strong style={nameStyle}>{name}</strong>
+                </div>
+                <p className="ct-design-hint">Schriftarten, Farbe und Effekte gestalten deine Dashboard-Vorschau. Das Namensformat unten bestimmt den Namen, den Discord anzeigt.</p>
+                <details className="ct-design-discord-format">
+                  <summary>Namensformat in Discord</summary>
                   <label>
-                    <span className="cloudtix-settings-field-label">
-                      Schriftart
-                    </span>
-                    <WebsiteSelect
-                      disabled={locked}
-                      value={style.font}
-                      onChange={(event) =>
-                        setStyle({
-                          ...style,
-                          font: event.target.value as NameStyle["font"],
-                        })
-                      }
-                    >
-                      <option value="standard">Standard</option>
-                      <option value="bold">Fett · Sans</option>
-                      <option value="serif">Fett · Serif</option>
-                      <option value="script">Schreibschrift</option>
+                    <span className="cloudtix-settings-field-label">Discord-Name</span>
+                    <WebsiteSelect disabled={locked} value={style.font} aria-label="Namensformat in Discord"
+                      onChange={event => setStyle(current => ({ ...current, font: event.target.value as NameStyle["font"] }))}>
+                      <option value="standard">Standard</option><option value="bold">Fett · Sans</option>
+                      <option value="serif">Fett · Serif</option><option value="script">Schreibschrift</option>
                       <option value="monospace">Monospace</option>
                     </WebsiteSelect>
                   </label>
-                  <label>
-                    <span className="cloudtix-settings-field-label">
-                      Effekt · Vorschau
-                    </span>
-                    <WebsiteSelect
-                      disabled={locked}
-                      value={style.effect}
-                      onChange={(event) =>
-                        setStyle({
-                          ...style,
-                          effect: event.target.value as NameStyle["effect"],
-                        })
-                      }
-                    >
-                      <option value="solid">Einfarbig</option>
-                      <option value="glow">Leuchten</option>
-                      <option value="gradient">Farbverlauf</option>
-                    </WebsiteSelect>
-                  </label>
-                </div>
-                <span className="cloudtix-settings-field-label">
-                  Farbe · Vorschau
-                </span>
-                <DesignColorPicker
-                  disabled={locked}
-                  value={style.color}
-                  onChange={(color) =>
-                    setStyle((current) => ({ ...current, color }))
-                  }
-                />
-                <div className="ct-design-name-sample" data-no-translate>
-                  <strong style={nameStyle}>{name}</strong>
-                </div>
-                <p className="ct-design-hint">
-                  Die Schriftart gestaltet den Bot-Namen auf diesem Server. Farbe
-                  und Effekte gelten für die Dashboard-Vorschau; der tatsächliche
-                  Name in Discord erhält dadurch keine Farbe.
-                </p>
+                  <p className="ct-design-discord-name" data-no-translate>{discordName}</p>
+                </details>
                 <div className="ct-design-actions ct-design-actions-end">
                   <button
                     type="button"

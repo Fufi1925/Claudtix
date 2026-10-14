@@ -7,10 +7,14 @@ export function DesignColorPicker({
   value,
   onChange,
   disabled,
+  allowNone = true,
+  label = "Farbe",
 }: {
   value: string | null;
   onChange: (value: string | null) => void;
   disabled: boolean;
+  allowNone?: boolean;
+  label?: string;
 }) {
   const [open, setOpen] = useState(false);
   const [hex, setHex] = useState(value || "#F2F2F2");
@@ -43,6 +47,7 @@ export function DesignColorPicker({
         aria-haspopup="dialog"
         aria-expanded={open}
         aria-controls={id}
+        aria-label={`${label}: ${value || "Keine Farbe"}`}
         onClick={() => setOpen(!open)}
       >
         <span style={{ background: value || "#F2F2F2" }} aria-hidden="true" />
@@ -60,7 +65,7 @@ export function DesignColorPicker({
       >
         <div id={id} role="dialog" aria-labelledby={`${id}-title`}>
           <header>
-            <h3 id={`${id}-title`}>Farbe wählen</h3>
+            <h3 id={`${id}-title`}>{label} wählen</h3>
             <button
               type="button"
               aria-label="Farbwahl schließen"
@@ -72,13 +77,13 @@ export function DesignColorPicker({
               <X size={17} />
             </button>
           </header>
-          <button
+          {allowNone && <button
             type="button"
             className="ct-design-no-color"
             onClick={() => choose(null)}
           >
             Keine Farbe {value === null && <Check size={14} />}
-          </button>
+          </button>}
           <div className="ct-design-swatches">
             {[
               "#F2F2F2",

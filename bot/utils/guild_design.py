@@ -56,8 +56,9 @@ LOGOS = {
     "cloud": {"name": "Cloud", "path": ASSETS / "emojis/cloudtix/cloud.png", "url": "/design-logos/cloud.png"},
 }
 FONTS = {"standard", "bold", "serif", "monospace", "script"}
-EFFECTS = {"solid", "glow", "gradient"}
-DEFAULT_STYLE = {"font": "standard", "effect": "solid", "color": None}
+EFFECTS = {"solid", "glow", "gradient", "neon", "toon", "pop"}
+PREVIEW_FONTS = {"standard", "bangers", "biorhyme", "cherrybombone", "chicle", "museomoderno", "pixelifysans", "zillaslab", "unbounded"}
+DEFAULT_STYLE = {"font": "standard", "effect": "solid", "color": None, "preview_font": "standard", "secondary_color": "#FFFFFF"}
 
 
 def name_style(raw) -> dict:
@@ -70,7 +71,14 @@ def name_style(raw) -> dict:
         raise ValueError("Diese Schriftart oder dieser Effekt ist nicht verfügbar.")
     if color is not None and (not isinstance(color, str) or not re.fullmatch(r"#[0-9a-fA-F]{6}", color)):
         raise ValueError("Bitte gib eine Farbe im Format #RRGGBB ein.")
-    return {"font": font, "effect": effect, "color": color.upper() if color else None}
+    preview_font = raw.get("preview_font", "standard")
+    if not isinstance(preview_font, str) or preview_font not in PREVIEW_FONTS:
+        raise ValueError("Diese Vorschau-Schriftart ist nicht verfügbar.")
+    secondary_color = raw.get("secondary_color", "#FFFFFF")
+    if not isinstance(secondary_color, str) or not re.fullmatch(r"#[0-9a-fA-F]{6}", secondary_color):
+        raise ValueError("Bitte gib die zweite Farbe im Format #RRGGBB ein.")
+    return {"font": font, "effect": effect, "color": color.upper() if color else None,
+            "preview_font": preview_font, "secondary_color": secondary_color.upper()}
 
 
 def render_name(value: str, font: str) -> str:

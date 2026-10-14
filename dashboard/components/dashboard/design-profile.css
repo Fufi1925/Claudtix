@@ -465,3 +465,58 @@
     font-size: 16px;
   }
 }
+
+/* Self-hosted font specimens. Files and SIL licenses live in public/fonts/design. */
+@font-face { font-family: "CloudTIX Bangers"; src: url("/fonts/design/bangers.woff") format("woff"); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: "CloudTIX BioRhyme"; src: url("/fonts/design/biorhyme.woff") format("woff"); font-weight: 200 800; font-style: normal; font-display: swap; }
+@font-face { font-family: "CloudTIX Cherry Bomb"; src: url("/fonts/design/cherrybombone.woff") format("woff"); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: "CloudTIX Chicle"; src: url("/fonts/design/chicle.woff") format("woff"); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: "CloudTIX Museo Moderno"; src: url("/fonts/design/museomoderno.woff") format("woff"); font-weight: 100 900; font-style: normal; font-display: swap; }
+@font-face { font-family: "CloudTIX Pixelify Sans"; src: url("/fonts/design/pixelifysans.woff") format("woff"); font-weight: 400 700; font-style: normal; font-display: swap; }
+@font-face { font-family: "CloudTIX Zilla Slab"; src: url("/fonts/design/zillaslab.woff") format("woff"); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: "CloudTIX Unbounded"; src: url("/fonts/unbounded-latin-variable.woff") format("woff"); font-weight: 200 900; font-style: normal; font-display: swap; }
+.ct-design-style-fields > div { min-width: 0; }
+.ct-design-style-fields > div > .cloudtix-settings-field-label { display: block; margin-bottom: 9px; }
+.ct-design-choice-trigger {
+  display: flex; width: 100%; min-width: 0; min-height: 52px; align-items: center;
+  justify-content: space-between; gap: 13px; border: 1px solid #383838; border-radius: 14px;
+  padding: 12px 15px; background: #0b0b0b; color: #eee; text-align: left;
+  transition: border-color .18s, background .18s;
+}
+.ct-design-choice-trigger > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; font-size: 17px; }
+.ct-design-choice-trigger > svg { flex-shrink: 0; color: #969696; transition: transform .18s; }
+.ct-design-choice-trigger:hover:not(:disabled), .ct-design-choice-trigger[aria-expanded="true"] { background: #141414; border-color: #888; }
+.ct-design-choice-trigger:disabled { opacity: .45; cursor: not-allowed; }
+.ct-design-choice-popup { border: 1px solid #383838; border-radius: 16px; background: #111; color: #eee; box-shadow: 0 22px 60px #0009; overflow: hidden; }
+.ct-design-choice-popup > div { display: flex; flex-direction: column; min-height: 0; }
+.ct-design-choice-search { display: flex; flex: 0 0 auto; align-items: center; gap: 10px; border-bottom: 1px solid #2c2c2c; padding: 13px 15px; color: #909090; }
+.ct-design-choice-search input { min-width: 0; width: 100%; border: 0; padding: 0; background: transparent; color: #eee; outline: none; font-size: 14px; }
+.ct-design-choice-options { min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 6px; }
+.ct-design-choice-options > button { display: flex; width: 100%; min-height: 47px; align-items: center; justify-content: space-between; gap: 12px; border-radius: 10px; padding: 10px 12px; text-align: left; font-size: 17px; color: #d9d9d9; }
+.ct-design-choice-options > button > span { min-width: 0; overflow-wrap: anywhere; }
+.ct-design-choice-options > button > svg { flex-shrink: 0; }
+.ct-design-choice-options > button[data-active="true"] { background: #242424; color: #fff; }
+.ct-design-choice-options > button[aria-selected="true"] { background: #292929; color: #fff; }
+.ct-design-choice-options > p { padding: 20px 12px; color: #aaa; font-size: 13px; overflow-wrap: anywhere; }
+.ct-design-effect-option { display: flex; align-items: center; gap: 12px; font-size: 14px; }
+.ct-design-effect-option b { display: grid; width: 38px; min-height: 28px; flex-shrink: 0; place-items: center; border-radius: 7px; font-size: 16px; }
+.ct-design-style-colors { display: grid; gap: 15px; }
+.ct-design-style-colors[data-gradient="true"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.ct-design-style-colors > div { min-width: 0; }
+.ct-design-preview-label { margin-top: 22px; }
+.ct-design-page .ct-design-name-sample { min-height: 128px; margin-top: 10px; border-radius: 18px; }
+.ct-design-page .ct-design-name-sample strong { font-size: clamp(27px, 3vw, 38px); line-height: 1.4; }
+.ct-design-discord-format { margin-top: 20px; border: 1px solid #292929; border-radius: 13px; padding: 13px 15px; background: #0b0b0b; }
+.ct-design-discord-format summary { cursor: pointer; color: #bdbdbd; font-size: 12px; }
+.ct-design-discord-format label { display: block; margin-top: 16px; }
+.ct-design-discord-format label > span { display: block; margin-bottom: 9px; }
+.ct-design-discord-name { margin-top: 12px; color: #ddd; font-size: 18px; overflow-wrap: anywhere; }
+:is(.ct-design-choice-trigger,.ct-design-choice-options > button,.ct-design-discord-format summary):focus-visible { outline: 2px solid #eee; outline-offset: 3px; }
+@media (max-width: 600px) {
+  .ct-design-style-colors[data-gradient="true"] { grid-template-columns: minmax(0, 1fr); }
+  .ct-design-choice-trigger { min-height: 50px; }
+  .ct-design-choice-options > button { min-height: 49px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ct-design-choice-trigger, .ct-design-choice-trigger > svg { transition: none; }
+}
