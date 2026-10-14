@@ -150,7 +150,7 @@ export function PublicFooter({ supportInvite, email }: { supportInvite: string; 
   ];
 
   return (
-    <footer data-no-translate className={styles.footer}>
+    <footer data-public-footer data-no-translate className={styles.footer}>
       <div className={styles.container}>
         <div className={styles.columns}>
           <div className={styles.brand}>

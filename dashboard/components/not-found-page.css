@@ -1,0 +1,117 @@
+/* A quiet, self-contained error scene. Only an actual 404 hides public chrome. */
+body:has([data-cloudtix-not-found]) header:has([data-public-nav]),
+body:has([data-cloudtix-not-found]) [data-public-footer],
+body:has([data-cloudtix-not-found]) .dashboard-theme-toggle.fixed {
+  display: none;
+}
+body:has([data-cloudtix-not-found]) { --global-nav-height: 0px; }
+.ct-not-found-page {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  min-height: 100svh;
+  place-items: center;
+  padding: max(40px, env(safe-area-inset-top)) 20px max(40px, env(safe-area-inset-bottom));
+  background: #080808;
+  color: #f2f2f2;
+}
+.ct-not-found-backdrop {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  pointer-events: none;
+  background-image: radial-gradient(circle, rgb(255 255 255 / .15) .8px, transparent 1px);
+  background-size: 26px 26px;
+  background-position: 13px 13px;
+  mask-image: radial-gradient(ellipse at center, #000 15%, rgb(0 0 0 / .3) 78%);
+}
+.ct-not-found-scene { width: min(100%, 440px); padding-top: 94px; }
+.ct-not-found-card {
+  position: relative;
+  padding: 49px 30px 30px;
+  border: 1px solid #303030;
+  border-radius: 26px;
+  background: linear-gradient(145deg, #171717, #101010 65%);
+  box-shadow: 0 24px 80px rgb(0 0 0 / .35), inset 0 1px 0 rgb(255 255 255 / .025);
+}
+.ct-not-found-code {
+  display: inline-block;
+  padding: 5px 8px;
+  border: 1px solid #343434;
+  border-radius: 7px;
+  background: #202020;
+  color: #b5b5b5;
+  font: 600 9px/1.4 ui-monospace, monospace;
+  letter-spacing: .06em;
+}
+.ct-not-found-card h1 {
+  margin: 17px 0 10px;
+  color: #f5f5f5;
+  font-size: clamp(27px, 5vw, 34px);
+  font-weight: 800;
+  line-height: 1.15;
+  letter-spacing: -.045em;
+  text-wrap: balance;
+}
+.ct-not-found-card p { margin: 0; color: #a7a7a7; font-size: 14px; line-height: 1.7; }
+.ct-not-found-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 26px; }
+.ct-not-found-actions > :is(a, button) {
+  display: flex;
+  min-width: 0;
+  min-height: 46px;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 1px solid #3b3b3b;
+  border-radius: 999px;
+  padding: 10px 12px;
+  background: transparent;
+  color: #e1e1e1;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.5;
+  transition: background-color .18s, border-color .18s;
+}
+.ct-not-found-actions > :is(a, button) > svg { flex-shrink: 0; }
+.ct-not-found-actions > :is(a, button):hover { border-color: #6a6a6a; background: #242424; }
+.ct-not-found-actions > .ct-not-found-home { border-color: #f2f2f2; background: #f2f2f2; color: #101010; }
+.ct-not-found-actions > .ct-not-found-home:hover { border-color: #d6d6d6; background: #d6d6d6; }
+.ct-not-found-actions > :is(a, button):focus-visible { outline: 2px solid #fff; outline-offset: 4px; }
+.ct-not-found-cloudy { position: absolute; top: -89px; left: 50%; width: 156px; height: 117px; transform: translateX(-50%); pointer-events: none; }
+.ct-not-found-figure { position: relative; z-index: 1; width: 100%; height: 100%; transform-origin: 50% 85%; animation: ct-lost-cloudy-wobble 5.6s ease-in-out infinite; }
+.ct-not-found-figure > .cloudy-face { display: block; width: 100%; height: 100%; overflow: visible; }
+.ct-not-found-figure .cloudy-face :is(.cloudy-open-eyes, .cloudy-idle-mouth) { opacity: 0; }
+.ct-not-found-expression { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.ct-not-found-eyes { transform-origin: 60px 51px; animation: ct-lost-cloudy-blink 7.6s ease-in-out infinite; }
+.ct-not-found-spiral { animation: ct-lost-cloudy-spin 3s linear infinite; }
+.ct-not-found-spiral-reverse { animation-direction: reverse; animation-duration: 3.8s; }
+.ct-not-found-question { position: absolute; z-index: 2; top: -18px; right: 25px; color: #ededed; font-size: 32px; font-weight: 800; line-height: 1; transform: rotate(12deg); animation: ct-lost-cloudy-question 4.8s ease-in-out infinite; }
+.ct-not-found-spark { position: absolute; z-index: 2; color: #a3a3a3; font-size: 20px; line-height: 1; animation: ct-lost-cloudy-spark 4.8s ease-in-out infinite; }
+.ct-not-found-spark-left { top: 12px; left: 0; }
+.ct-not-found-spark-right { top: 44px; right: -8px; animation-delay: -2.4s; }
+.ct-not-found-cloudy-shadow { position: absolute; bottom: -3px; left: 30%; width: 40%; height: 7px; border-radius: 50%; background: #0006; filter: blur(4px); animation: ct-lost-cloudy-shadow 5.6s ease-in-out infinite; }
+@keyframes ct-lost-cloudy-wobble {
+  0%, 100% { transform: translateY(0) rotate(-5deg); }
+  25% { transform: translateY(-4px) rotate(4deg); }
+  50% { transform: translateY(1px) rotate(-3deg); }
+  75% { transform: translateY(-3px) rotate(6deg); }
+}
+@keyframes ct-lost-cloudy-spin { to { transform: rotate(360deg); } }
+@keyframes ct-lost-cloudy-blink { 0%, 68%, 72%, 100% { transform: scaleY(1); } 70% { transform: scaleY(.08); } }
+@keyframes ct-lost-cloudy-question {
+  0%, 100% { transform: translateY(0) rotate(12deg); opacity: .9; }
+  45% { transform: translateY(-7px) rotate(-8deg); opacity: 1; }
+  75% { transform: translateY(-2px) rotate(18deg); opacity: .65; }
+}
+@keyframes ct-lost-cloudy-spark { 0%, 100% { transform: translateY(0) rotate(-15deg); opacity: .4; } 50% { transform: translateY(-6px) rotate(20deg); opacity: .9; } }
+@keyframes ct-lost-cloudy-shadow { 0%, 100% { transform: scaleX(1); opacity: .8; } 25%, 75% { transform: scaleX(.8); opacity: .5; } }
+@media (max-width: 360px) {
+  .ct-not-found-page { padding-inline: 16px; }
+  .ct-not-found-card { padding-inline: 22px; border-radius: 22px; }
+  .ct-not-found-actions { gap: 8px; }
+  .ct-not-found-actions > :is(a,button) { padding-inline: 9px; gap: 5px; font-size: 11px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ct-not-found-page *, .ct-not-found-page *::before, .ct-not-found-page *::after { animation: none !important; transition: none !important; }
+  .ct-not-found-question { transform: rotate(12deg); opacity: 1; }
+}
