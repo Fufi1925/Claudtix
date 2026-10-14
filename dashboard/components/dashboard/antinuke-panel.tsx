@@ -1,4 +1,5 @@
 "use client";
+import { DashboardHeadingContent, DashboardPrimaryAction } from "@/components/dashboard/dashboard-page-header";
 
 import React, { useCallback, useState } from "react";
 import {
@@ -178,14 +179,14 @@ export function AntiNukePanel({
   return (
     <section className="cloudtix-settings-page cloudtix-security-page">
       <header className="cloudtix-settings-heading">
-        <div>
+        <DashboardHeadingContent><div>
           <p className="cloudtix-workspace-eyebrow">SICHERHEIT / ANTI-NUKE</p>
           <h1>Anti-Nuke</h1>
           <p>
             Überwache kritische Serveraktionen und lege gezielt fest, wem du
             Ausnahmen erlaubst.
           </p>
-        </div>
+        </div></DashboardHeadingContent>
         <div className="cloudtix-security-heading-actions">
           <div className="cloudtix-security-master">
             <span>Anti-Nuke aktivieren</span>
@@ -197,15 +198,15 @@ export function AntiNukePanel({
               onCheckedChange={toggleMaster}
             />
           </div>
-          <button
+          <DashboardPrimaryAction><button
             type="button"
             onClick={p.reload}
             disabled={p.busy || adding || !!editing}
             className="cloudtix-settings-icon-button"
             aria-label="Anti-Nuke aktualisieren"
           >
-            <RefreshCw size={17} />
-          </button>
+            <RefreshCw size={17} /> Schutzstatus aktualisieren
+          </button></DashboardPrimaryAction>
         </div>
       </header>
       <SecurityMetrics

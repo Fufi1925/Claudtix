@@ -1,3 +1,4 @@
+import { DashboardTabFrame } from "@/components/dashboard/dashboard-page-header";
 import { loginUrl } from "@/lib/auth-navigation";
 import React from "react";
 import Link from "next/link";
@@ -31,16 +32,9 @@ export default async function BetaPage() {
           <ArrowLeft className="h-3.5 w-3.5" />
           Zurück zu Premium
         </Link>
-        <h2 className="mt-3 flex items-center gap-2 text-2xl font-bold text-white">
-          <Sparkles className="h-6 w-6 text-amber-400" />
-          Beta-Bewerbung
-        </h2>
-        <p className="mt-1 text-slate-400">
-          F&uuml;nf Fragen. Wir melden uns in 1&ndash;7 Tagen per Discord.
-        </p>
       </div>
 
-      <BetaForm />
+      <DashboardTabFrame title="Beta-Bewerbung" description="Beantworte fünf Fragen. Wir melden uns innerhalb von 1–7 Tagen per Discord."><BetaForm /></DashboardTabFrame>
     </Reveal>
   );
 }

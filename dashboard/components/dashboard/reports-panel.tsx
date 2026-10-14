@@ -1,4 +1,5 @@
 "use client";
+import { DashboardPrimaryAction } from "@/components/dashboard/dashboard-page-header";
 
 import React, { useState } from "react";
 import {
@@ -134,13 +135,13 @@ export function ReportsPanel({ canExport = false }: { canExport?: boolean }) {
               {REPORTS.find((r) => r.id === active)?.label}
             </h4>
             {canExport && (
-              <button
+              <DashboardPrimaryAction><button
                 onClick={exportReport}
                 className="flex items-center gap-2 px-4 py-2 rounded-xl cloudtix-admin-field bg-[#0f0f0f] border border-slate-800 hover:bg-white/[0.06] transition-all text-sm font-semibold text-slate-400"
               >
                 <Download className="h-3.5 w-3.5" />
                 JSON
-              </button>
+              </button></DashboardPrimaryAction>
             )}
           </div>
 

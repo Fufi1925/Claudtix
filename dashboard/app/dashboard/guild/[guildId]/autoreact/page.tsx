@@ -1,3 +1,6 @@
+"use client";
+import { DashboardHeadingContent, DashboardPrimaryAction } from "@/components/dashboard/dashboard-page-header";
+
 /**
  * ╔══════════════════════════════════════════════════════════════════╗
  * ║                                                                  ║
@@ -12,8 +15,6 @@
  * ║                                                                  ║
  * ╚══════════════════════════════════════════════════════════════════╝
  */
-
-"use client";
 
 import React, { useState, useEffect } from "react";
 import { Zap, Save, RefreshCcw, Plus, Trash2, Smile, Info } from "lucide-react";
@@ -106,16 +107,16 @@ export default function AutoReactPage({ params }: { params: { guildId: string } 
   return (
     <div className="max-w-6xl mx-auto space-y-8 animate-in fade-in slide-in-from-bottom-2 duration-500">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
-        <div>
+        <DashboardHeadingContent><div>
           <h2 className="text-2xl font-bold text-white flex items-center gap-2">
             <Zap className="h-6 w-6 text-primary" />
             Auto React
           </h2>
           <p className="text-slate-400 mt-1">Automatically react with emojis when specific trigger words are sent.</p>
-        </div>
-        <Button onClick={addTrigger} disabled={config.triggers.length >= 10} variant="secondary" className="gap-2">
-          <Plus className="w-4 h-4" /> Add Trigger
-        </Button>
+        </div></DashboardHeadingContent>
+        <DashboardPrimaryAction><Button onClick={addTrigger} disabled={config.triggers.length >= 10} variant="secondary" className="gap-2">
+          <Plus className="w-4 h-4" /> Reaktion hinzufügen
+        </Button></DashboardPrimaryAction>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-4 gap-8">

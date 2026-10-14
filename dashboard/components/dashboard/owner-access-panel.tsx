@@ -1,4 +1,5 @@
 "use client";
+import { DashboardReloadAction } from "@/components/dashboard/dashboard-page-header";
 
 import React, { useEffect, useState } from "react";
 import { Crown, Loader2, Lock, TriangleAlert } from "lucide-react";
@@ -73,6 +74,8 @@ export function OwnerAccessPanel({ currentUserId }: { currentUserId?: string }) 
 
   return (
     <section className="space-y-6">
+      <DashboardReloadAction onReload={() => void load()} busy={loading} label="Owner-Zugänge aktualisieren" />
+
       <div className="cloudtix-admin-panel-header cloudtix-admin-card bg-[#151515] border border-slate-800 rounded-3xl p-5 sm:p-8">
         <div className="flex items-center gap-4">
           <div className="h-12 w-12 rounded-2xl bg-amber-400/15 border border-amber-400/25 flex items-center justify-center">

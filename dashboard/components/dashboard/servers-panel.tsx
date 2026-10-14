@@ -1,4 +1,5 @@
 "use client";
+import { DashboardReloadAction } from "@/components/dashboard/dashboard-page-header";
 
 /**
  * Every server the bot is in, from above.
@@ -350,6 +351,8 @@ export function ServersPanel({
   const server = servers[0];
   return (
     <div className="ct-fleet-workspace">
+      <DashboardReloadAction onReload={() => void load()} busy={false} label="Serverliste aktualisieren" />
+
       {serverId ? (
         loading || error || !server ? (
           <div className="ct-fleet-detail">

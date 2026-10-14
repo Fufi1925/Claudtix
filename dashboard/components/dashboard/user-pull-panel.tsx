@@ -1,4 +1,5 @@
 "use client";
+import { DashboardPrimaryAction } from "@/components/dashboard/dashboard-page-header";
 
 import { websiteLocale, useWebsiteLocale } from "@/lib/i18n/locale";
 import { WebsiteSelect } from "@/components/ui/website-select";
@@ -308,13 +309,13 @@ export function UserPullPanel({ guildId }: { guildId: string }) {
             Mitgliederdaten für deinen Discord-Server anzeigen und verwalten.
           </p>
         </div>
-        <button
+        <DashboardPrimaryAction><button
           onClick={begin}
           disabled={!enabled || authorized === 0 || job?.status === "running" || scopeAudit?.status !== "completed"}
           className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 text-sm font-bold text-white hover:bg-blue-500 disabled:cursor-not-allowed disabled:opacity-40"
         >
           <Link2 className="h-4 w-4" /> Pull all
-        </button>
+        </button></DashboardPrimaryAction>
       </div>
 
       <section className="rounded-3xl border border-white/10 bg-[#101010] p-6 sm:p-8">

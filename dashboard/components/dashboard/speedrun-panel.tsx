@@ -1,4 +1,5 @@
 "use client";
+import { DashboardPrimaryAction } from "@/components/dashboard/dashboard-page-header";
 
 /**
  * Speedrun (Beta) — einen Server in einem Durchlauf aufsetzen.
@@ -1276,7 +1277,7 @@ export function SpeedrunPanel({ guildId }: { guildId: string }) {
                 <RefreshCw className="h-3.5 w-3.5" />
                 Neu prüfen
               </button>
-              <button
+              <DashboardPrimaryAction><button
                 disabled={!ready}
                 onClick={() => setStage(1)}
                 className={cn(
@@ -1288,7 +1289,7 @@ export function SpeedrunPanel({ guildId }: { guildId: string }) {
               >
                 Weiter
                 <ArrowRight className="h-3.5 w-3.5" />
-              </button>
+              </button></DashboardPrimaryAction>
             </div>
           </div>
         </Rise>
@@ -1490,7 +1491,7 @@ export function SpeedrunPanel({ guildId }: { guildId: string }) {
                 <ArrowLeft className="h-3.5 w-3.5" />
                 Zurück
               </button>
-              <button
+              <DashboardPrimaryAction><button
                 disabled={!chosen}
                 onClick={() => setStage(2)}
                 className={cn(
@@ -1502,7 +1503,7 @@ export function SpeedrunPanel({ guildId }: { guildId: string }) {
               >
                 Weiter
                 <ArrowRight className="h-3.5 w-3.5" />
-              </button>
+              </button></DashboardPrimaryAction>
             </div>
           </div>
         </Rise>
@@ -1725,7 +1726,7 @@ export function SpeedrunPanel({ guildId }: { guildId: string }) {
                 <ArrowLeft className="h-3.5 w-3.5" />
                 Zurück
               </button>
-              <button
+              <DashboardPrimaryAction><button
                 disabled={busy || !wipeReady}
                 onClick={start}
                 title={
@@ -1755,7 +1756,7 @@ export function SpeedrunPanel({ guildId }: { guildId: string }) {
                   : chosenTemplate
                   ? `„${chosenTemplate.name}“ bauen`
                   : "Starten"}
-              </button>
+              </button></DashboardPrimaryAction>
             </div>
           </div>
         </Rise>
@@ -1832,14 +1833,14 @@ export function SpeedrunPanel({ guildId }: { guildId: string }) {
               {phase === "failed" && <XCircle className="h-4 w-4 text-red-400" />}
 
               {isRunning && (
-                <button
+                <DashboardPrimaryAction><button
                   onClick={cancel}
                   disabled={busy}
                   className="ml-auto px-3 py-1.5 rounded-lg border border-red-500/30 text-red-300/90 text-[10px] font-black uppercase tracking-wider hover:bg-red-500/10 transition-colors inline-flex items-center gap-1.5 disabled:opacity-50"
                 >
                   <Square className="h-3 w-3" />
                   Abbrechen
-                </button>
+                </button></DashboardPrimaryAction>
               )}
             </div>
 
@@ -1963,13 +1964,13 @@ export function SpeedrunPanel({ guildId }: { guildId: string }) {
 
             {!isRunning && (
               <div className="flex items-center gap-2 flex-wrap">
-                <button
+                <DashboardPrimaryAction><button
                   onClick={restart}
                   className="px-3.5 py-2 rounded-xl border border-slate-800 text-slate-400 text-[11px] font-black uppercase tracking-wider hover:text-white transition-colors inline-flex items-center gap-2"
                 >
                   <ArrowLeft className="h-3.5 w-3.5" />
                   Von vorne
-                </button>
+                </button></DashboardPrimaryAction>
                 {lines.length > 0 && (
                   <button
                     onClick={() => {

@@ -1,4 +1,5 @@
 "use client";
+import { DashboardPrimaryAction } from "@/components/dashboard/dashboard-page-header";
 
 /**
  * Speedrun-Zugänge verwalten.
@@ -224,7 +225,7 @@ export function SpeedrunAdmin() {
         <div className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:p-6">
           <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl border border-cyan-500/20 bg-cyan-500/10"><Gauge className="h-5 w-5 text-cyan-300" /></span>
           <div className="min-w-0 flex-1"><h2 className="text-xl font-black tracking-tight text-white">Speedrun-Zentrale</h2><p className="mt-1 max-w-2xl text-sm leading-relaxed text-slate-400">Freigeschaltete Server überwachen, Zugänge zurücksetzen und Missbrauch dauerhaft sperren.</p></div>
-          <button onClick={() => { setLoading(true); load(); }} className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-800 cloudtix-admin-field bg-[#0c0c0c] px-4 py-2.5 text-xs font-bold text-slate-300 hover:border-slate-700 hover:text-white"><RefreshCw className="h-4 w-4" /> Aktualisieren</button>
+          <DashboardPrimaryAction><button onClick={() => { setLoading(true); load(); }} className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-800 cloudtix-admin-field bg-[#0c0c0c] px-4 py-2.5 text-xs font-bold text-slate-300 hover:border-slate-700 hover:text-white"><RefreshCw className="h-4 w-4" /> Aktualisieren</button></DashboardPrimaryAction>
         </div>
         {error && <div className="mx-5 mb-5 flex gap-2.5 rounded-xl border border-red-500/20 bg-red-500/[0.07] p-3.5 sm:mx-6"><XCircle className="mt-0.5 h-4 w-4 shrink-0 text-red-400" /><p className="text-xs leading-relaxed text-red-200/80">{error}</p></div>}
         {stats && <div className="grid grid-cols-2 border-t border-slate-800 sm:grid-cols-4">

@@ -1,4 +1,5 @@
 "use client";
+import { DashboardReloadAction } from "@/components/dashboard/dashboard-page-header";
 
 /**
  * Premium — der Admin-Bereich.
@@ -281,6 +282,8 @@ export function PremiumAdmin() {
 
   return (
     <div className="space-y-5">
+      <DashboardReloadAction onReload={() => void laden()} busy={false} label="Premium-Konten aktualisieren" />
+
       <PremiumRequestsAdmin />
       <section className="overflow-hidden rounded-xl border border-white/[.06] cloudtix-admin-card bg-[#222222]">
         <div className="flex flex-col gap-4 border-b border-white/[.06] px-5 py-4 sm:flex-row sm:items-center">

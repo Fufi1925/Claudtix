@@ -1,3 +1,4 @@
+import { DashboardHeadingContent } from "@/components/dashboard/dashboard-page-header";
 import React from "react";
 import { Music } from "lucide-react";
 import { MusicPanel } from "@/components/dashboard/music-panel";
@@ -8,7 +9,7 @@ export const revalidate = 0;
 export default function Page({ params }: { params: { guildId: string } }) {
   return (
     <div className="max-w-4xl mx-auto space-y-8 animate-in fade-in slide-in-from-bottom-2 duration-500">
-      <div>
+      <DashboardHeadingContent><div>
         <h2 className="text-2xl font-bold text-white flex items-center gap-2">
           <Music className="h-6 w-6 text-primary" />
           Musik
@@ -17,7 +18,7 @@ export default function Page({ params }: { params: { guildId: string } }) {
           Ein fester Sprachkanal, Playlists zum Anlegen und Starten &mdash; und
           eine Live-Ansicht dessen, was gerade l&auml;uft.
         </p>
-      </div>
+      </div></DashboardHeadingContent>
 
       <MusicPanel guildId={params.guildId} />
     </div>

@@ -1,4 +1,5 @@
 "use client";
+import { DashboardHeadingContent, DashboardPrimaryAction } from "@/components/dashboard/dashboard-page-header";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
@@ -202,7 +203,7 @@ function DashboardUserDirectory({ currentUserId, canManageAi = false }: Props) {
   return (
     <div className={styles.root}>
       <header className={styles.heading}>
-        <div>
+        <DashboardHeadingContent><div>
           <span className={styles.eyebrow}>
             {t("KONTEN & ZUGRIFFE", "ACCOUNTS & ACCESS")}
           </span>
@@ -213,15 +214,15 @@ function DashboardUserDirectory({ currentUserId, canManageAi = false }: Props) {
               "Who has signed in, who has access and what has changed?",
             )}
           </p>
-        </div>
-        <button
+        </div></DashboardHeadingContent>
+        <DashboardPrimaryAction><button
           className={styles.secondary}
           onClick={() => void load()}
           disabled={loading}
         >
           <RefreshCw size={16} className={loading ? "animate-spin" : ""} />
           {t("Aktualisieren", "Refresh")}
-        </button>
+        </button></DashboardPrimaryAction>
       </header>
       <div className={styles.metrics}>
         {[

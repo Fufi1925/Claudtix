@@ -1,4 +1,5 @@
 "use client";
+import { DashboardPrimaryAction, DashboardReloadAction } from "@/components/dashboard/dashboard-page-header";
 
 import { websiteLocale, useWebsiteLocale } from "@/lib/i18n/locale";
 import { WebsiteSelect } from "@/components/ui/website-select";
@@ -292,6 +293,8 @@ export function TeamUpdatePanel({ guildId }: { guildId: string }) {
 
   return (
     <div className="space-y-5">
+      <DashboardReloadAction onReload={() => void load()} busy={false} label="Team-Einstellungen aktualisieren" />
+
       {/* ── Ein/Aus ───────────────────────────────────────── */}
       <div className={cn(CARD, "space-y-4")}>
         <div className="flex items-start gap-3 flex-wrap">
@@ -701,7 +704,7 @@ export function TeamUpdatePanel({ guildId }: { guildId: string }) {
               </div>
             </div>
 
-            <button
+            <DashboardPrimaryAction><button
               type="button"
               onClick={saveTemplate}
               disabled={busy === "template"}
@@ -713,7 +716,7 @@ export function TeamUpdatePanel({ guildId }: { guildId: string }) {
                 <Save className="h-4 w-4" />
               )}
               Vorlage speichern
-            </button>
+            </button></DashboardPrimaryAction>
           </>
         )}
 

@@ -1,4 +1,5 @@
 "use client";
+import { DashboardSaveAction } from "@/components/dashboard/dashboard-page-header";
 
 /**
  * The shared save mechanics for every guild tab.
@@ -47,6 +48,8 @@ export interface StickySaveBarProps {
   id?: string;
   /** Shown instead of the count, e.g. "Pflichtfeld fehlt". */
   blocked?: string | null;
+  /** A shared page can keep its bottom bar without claiming another tab's header. */
+  headerAction?: boolean;
 }
 
 export function StickySaveBar({
@@ -57,10 +60,12 @@ export function StickySaveBar({
   shake,
   id = "save-bar",
   blocked,
+  headerAction = true,
 }: StickySaveBarProps) {
-  if (!count) return null;
   return (
-    <div
+    <>
+    {headerAction && <DashboardSaveAction count={count} onSave={onSave} busy={busy} blocked={blocked} />}
+    {count > 0 && <div
       id={id}
       data-dashboard-save-bar="true"
       className="sticky bottom-3 sm:bottom-4 z-40 pt-2"
@@ -114,7 +119,8 @@ export function StickySaveBar({
           </button>
         </div>
       </div>
-    </div>
+    </div>}
+    </>
   );
 }
 

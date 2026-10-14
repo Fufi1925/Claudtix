@@ -1,3 +1,6 @@
+"use client";
+import { DashboardHeadingContent } from "@/components/dashboard/dashboard-page-header";
+
 /**
  * ╔══════════════════════════════════════════════════════════════════╗
  * ║                                                                  ║
@@ -12,8 +15,6 @@
  * ║                                                                  ║
  * ╚══════════════════════════════════════════════════════════════════╝
  */
-
-"use client";
 
 import React, { useState, useEffect } from "react";
 import { 
@@ -83,13 +84,13 @@ export default function LeaderboardPage({ params }: { params: { guildId: string 
   return (
     <div className="max-w-6xl mx-auto space-y-8 animate-in fade-in slide-in-from-bottom-2 duration-500 pb-20">
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
-        <div>
+        <DashboardHeadingContent><div>
           <h2 className="text-3xl font-black text-white flex items-center gap-3 tracking-tight">
             <Trophy className="h-8 w-8 text-amber-500 drop-shadow-[0_0_10px_rgba(245,158,11,0.5)]" />
             Social Leaderboard
           </h2>
           <p className="text-slate-400 mt-1 font-medium italic">Top contributors by experience and activity.</p>
-        </div>
+        </div></DashboardHeadingContent>
         
         <div className="relative w-full md:w-80 group">
            <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-500 group-focus-within:text-primary transition-colors" />

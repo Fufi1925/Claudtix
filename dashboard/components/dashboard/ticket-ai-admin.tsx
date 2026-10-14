@@ -1,4 +1,5 @@
 "use client";
+import { DashboardPrimaryAction } from "@/components/dashboard/dashboard-page-header";
 
 import { websiteLocale, useWebsiteLocale } from "@/lib/i18n/locale";
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -84,7 +85,7 @@ export function TicketAiAdmin() {
               <p className="mt-1 max-w-2xl text-xs leading-5 text-slate-400">{t("Alle Premium-Server haben automatisch Zugriff auf die Ticket-KI. Server-Administratoren hinterlegen Wissen und aktivieren die gewünschten Ticket-Kategorien.", "Every Premium server automatically has access to Ticket AI. Server administrators add knowledge and enable the ticket categories they want.")}</p>
             </div>
           </div>
-          <button type="button" onClick={load} disabled={loading} className="inline-flex items-center gap-2 rounded-xl border border-slate-700 px-3 py-2 text-xs font-bold text-slate-300 hover:bg-white/[0.04] disabled:opacity-40"><RefreshCw className={cn("h-3.5 w-3.5", loading && "animate-spin")} /> Aktualisieren</button>
+          <DashboardPrimaryAction><button type="button" onClick={load} disabled={loading} className="inline-flex items-center gap-2 rounded-xl border border-slate-700 px-3 py-2 text-xs font-bold text-slate-300 hover:bg-white/[0.04] disabled:opacity-40"><RefreshCw className={cn("h-3.5 w-3.5", loading && "animate-spin")} /> Aktualisieren</button></DashboardPrimaryAction>
         </div>
 
         <div className="mt-5 grid gap-3 sm:grid-cols-3">

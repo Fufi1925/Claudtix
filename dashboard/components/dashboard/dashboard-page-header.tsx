@@ -1,0 +1,83 @@
+"use client";
+
+import React, { createContext, useCallback, useContext, useEffect, useId, useMemo, useState } from "react";
+import { Loader2, RefreshCw, Save } from "lucide-react";
+
+type Action = { node: React.ReactElement; priority: number };
+const HeaderContext = createContext<((id: string, action: Action | null) => void) | null>(null);
+const SelectedActionContext = createContext<string | null>(null);
+
+/** Each feature supplies its own real handler and validation state. */
+export function DashboardPrimaryAction({ children, priority = 30, keepInline = false, fallbackOnly = false }: {
+  children: React.ReactElement; priority?: number; keepInline?: boolean; fallbackOnly?: boolean;
+}) {
+  const register = useContext(HeaderContext);
+  const selected = useContext(SelectedActionContext);
+  const id = useId();
+  useEffect(() => {
+    if (register) register(id, { node: children, priority });
+  }, [register, id, children, priority]);
+  useEffect(() => () => register?.(id, null), [register, id]);
+  // Unselected feature controls stay where they were, e.g. "scan again" while
+  // publishing a template is the primary action. Synthetic fallbacks stay hidden.
+  return register && (fallbackOnly || (selected === id && !keepInline)) ? null : children;
+}
+
+/** Retain standalone panel headings, but avoid repeating the tab heading. */
+export function DashboardHeadingContent({ children }: { children: React.ReactNode }) {
+  return useContext(HeaderContext) ? null : <>{children}</>;
+}
+
+export function DashboardTabFrame({ title, description, eyebrow = "DEIN WORKSPACE", children, enabled = true }: {
+  title: React.ReactNode; description: React.ReactNode; eyebrow?: React.ReactNode; children: React.ReactNode; enabled?: boolean;
+}) {
+  const [actions, setActions] = useState<Map<string, Action>>(() => new Map());
+  const register = useCallback((id: string, action: Action | null) => {
+    setActions(current => {
+      if (!action && !current.has(id)) return current;
+      const next = new Map(current);
+      if (action) next.set(id, action); else next.delete(id);
+      return next;
+    });
+  }, []);
+  const selected = useMemo(() => [...actions.entries()].sort((a, b) => b[1].priority - a[1].priority)[0], [actions]);
+  const action = selected?.[1].node;
+  if (!enabled) return <>{children}</>;
+  return <HeaderContext.Provider value={register}>
+    <SelectedActionContext.Provider value={selected?.[0] || null}>
+    <div className="ct-tab-frame">
+      <header className="ct-tab-heading">
+        <div className="ct-tab-heading-copy">
+          {eyebrow && <p className="ct-tab-eyebrow">{eyebrow}</p>}
+          <h1 id="dashboard-tab-title">{title}</h1>
+          <p className="ct-tab-description">{description}</p>
+        </div>
+        {action && <div className="ct-tab-primary">{React.cloneElement(action, {
+          className: `${action.props.className || ""} ct-tab-primary-button`,
+        })}</div>}
+      </header>
+      <div className="ct-tab-content">{children}</div>
+    </div>
+    </SelectedActionContext.Provider>
+  </HeaderContext.Provider>;
+}
+
+export function DashboardReloadAction({ onReload, busy, label = "Liste aktualisieren" }: {
+  onReload: () => void; busy?: boolean; label?: string;
+}) {
+  return <DashboardPrimaryAction priority={5} fallbackOnly><button type="button" onClick={onReload} disabled={busy} aria-busy={!!busy}>
+    <RefreshCw size={16} className={busy ? "animate-spin" : ""} />{busy ? "Lädt …" : label}
+  </button></DashboardPrimaryAction>;
+}
+
+export function DashboardSaveAction({ onSave, busy, count, blocked }: {
+  onSave: () => void; busy?: boolean; count: number; blocked?: string | null;
+}) {
+  return <DashboardPrimaryAction priority={count ? 50 : 20} fallbackOnly>
+    <button type="button" onClick={onSave} disabled={!count || busy || !!blocked}
+      title={blocked || (!count ? "Keine ungespeicherten Änderungen" : undefined)} aria-busy={!!busy}>
+      {busy ? <Loader2 size={16} className="animate-spin" /> : <Save size={16} />}
+      {busy ? "Speichert …" : "Änderungen speichern"}
+    </button>
+  </DashboardPrimaryAction>;
+}

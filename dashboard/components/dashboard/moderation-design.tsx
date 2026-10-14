@@ -1,3 +1,4 @@
+import { DashboardHeadingContent } from "@/components/dashboard/dashboard-page-header";
 import React from "react";
 import { RefreshCw } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -9,10 +10,11 @@ export function ModerationHeader({ icon: Icon, title, description, children }: {
   icon: React.ElementType; title: string; description: string; children?: React.ReactNode;
 }) {
   return <header className="cloudtix-workspace-page-header space-y-5">
-    <div className="flex items-start gap-4">
+    <DashboardHeadingContent><div className="flex items-start gap-4">
       <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl border border-white/15 bg-white/[.035] text-slate-300"><Icon className="h-5 w-5" /></span>
       <div className="min-w-0"><p className="cloudtix-workspace-eyebrow">Schutz und Moderation</p><h1 className="text-3xl font-semibold text-white">{title}</h1><p className="mt-2 max-w-2xl text-[13px] leading-relaxed text-slate-400">{description}</p></div>
     </div>
+    </DashboardHeadingContent>
     {children}
   </header>;
 }

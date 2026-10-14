@@ -1,4 +1,5 @@
 "use client";
+import { DashboardPrimaryAction } from "@/components/dashboard/dashboard-page-header";
 
 import React, { useEffect, useState } from "react";
 import {
@@ -116,13 +117,14 @@ export function SystemHealthPanel() {
             Collected by the monitoring feature flags · uptime {formatUptime(health.uptime_seconds)}
           </p>
         </div>
-        <button
+        <DashboardPrimaryAction><button
           onClick={() => load(true)}
           className="flex items-center gap-2 cloudtix-admin-field bg-[#0f0f0f] px-5 py-3 rounded-2xl border border-slate-800 hover:bg-white/[0.06] transition-all"
         >
           <RefreshCw className={cn("h-4 w-4 text-primary", refreshing && "animate-spin")} />
           <span className="text-xs font-black uppercase tracking-widest text-primary">Refresh</span>
-        </button>
+         Systemstatus aktualisieren
+</button></DashboardPrimaryAction>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">

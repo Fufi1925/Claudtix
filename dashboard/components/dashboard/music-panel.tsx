@@ -1,4 +1,5 @@
 "use client";
+import { DashboardReloadAction } from "@/components/dashboard/dashboard-page-header";
 
 import { WebsiteSelect } from "@/components/ui/website-select";
 
@@ -232,6 +233,8 @@ export function MusicPanel({ guildId }: { guildId: string }) {
 
   return (
     <div className="space-y-5">
+      <DashboardReloadAction onReload={() => void load()} busy={false} label="Musikstatus aktualisieren" />
+
       {/* ── Ohne Lavalink geht nichts ───────────────────────── */}
       {!lavalink.ready && (
         <div className="rounded-2xl bg-amber-500/[0.07] border border-amber-500/25 p-4 flex gap-3">

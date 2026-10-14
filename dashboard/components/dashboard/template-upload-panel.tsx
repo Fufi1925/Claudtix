@@ -1,4 +1,5 @@
 "use client";
+import { DashboardPrimaryAction } from "@/components/dashboard/dashboard-page-header";
 
 /**
  * Hochladen: den eigenen Server als Vorlage teilen.
@@ -381,7 +382,7 @@ export function TemplateUploadPanel({ guildId }: { guildId: string }) {
           </div>
         </div>
 
-        <button
+        <DashboardPrimaryAction><button
           disabled={scanning}
           onClick={runScan}
           className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-primary/15 border border-primary/40 text-primary text-xs font-black uppercase tracking-widest hover:bg-primary/20 disabled:opacity-40 transition-all"
@@ -392,7 +393,7 @@ export function TemplateUploadPanel({ guildId }: { guildId: string }) {
             <ScanLine className="h-3.5 w-3.5" />
           )}
           {scan ? "Erneut einlesen" : "Server einlesen"}
-        </button>
+        </button></DashboardPrimaryAction>
 
         {preview && (
           <>
@@ -658,7 +659,7 @@ export function TemplateUploadPanel({ guildId }: { guildId: string }) {
           </Field>
 
           <div className="space-y-2">
-            <button
+            <DashboardPrimaryAction keepInline priority={40}><button
               disabled={!canPublish || busy === "upload"}
               onClick={publish}
               className="flex items-center gap-2 px-5 py-3 rounded-xl bg-primary/15 border border-primary/40 text-primary text-xs font-black uppercase tracking-widest hover:bg-primary/20 disabled:opacity-40 transition-all"
@@ -668,8 +669,8 @@ export function TemplateUploadPanel({ guildId }: { guildId: string }) {
               ) : (
                 <Upload className="h-3.5 w-3.5" />
               )}
-              Veröffentlichen
-            </button>
+              Vorlage veröffentlichen
+            </button></DashboardPrimaryAction>
             {/* Ein ausgegrauter Knopf ohne Begründung sieht nach einem
                 Fehler aus. */}
             {!canPublish && (

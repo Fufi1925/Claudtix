@@ -1,3 +1,4 @@
+import { DashboardHeadingContent } from "@/components/dashboard/dashboard-page-header";
 import React from "react";
 import { BellRing } from "lucide-react";
 import { LoggingPanel } from "@/components/dashboard/logging-panel";
@@ -7,7 +8,7 @@ export const dynamic = "force-dynamic";
 export default function LoggingPage({ params }: { params: { guildId: string } }) {
   return (
     <div className="max-w-4xl mx-auto space-y-6 pb-24">
-      <div>
+      <DashboardHeadingContent><div>
         <h2 className="text-2xl font-black text-white flex items-center gap-2 tracking-tight">
           <BellRing className="h-6 w-6 text-primary" />
           Logs
@@ -16,7 +17,7 @@ export default function LoggingPage({ params }: { params: { guildId: string } })
           Wer hat was gelöscht, wer ist gegangen, wer hat eine Rolle bekommen —
           der Bot schreibt es in einen Kanal deiner Wahl.
         </p>
-      </div>
+      </div></DashboardHeadingContent>
 
       <LoggingPanel guildId={params.guildId} />
     </div>

@@ -1,4 +1,5 @@
 "use client";
+import { DashboardHeadingContent, DashboardPrimaryAction, DashboardTabFrame } from "@/components/dashboard/dashboard-page-header";
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -499,9 +500,9 @@ export function OwnerLouckupPanel({ mode }: { mode: "login" | "workspace" }) {
           </section>
         </div>
       ) : (
-        <>
+        <DashboardTabFrame title="Lookup" description="Gib eine Discord-ID ein und sieh die verfügbaren Profil-, Bot- und OAuth-Informationen." eyebrow="RECHERCHE-WORKSPACE">
           <header className={styles.heading}>
-            <div>
+            <DashboardHeadingContent><div>
               <span className={styles.eyebrow}>
                 {t("RECHERCHE-WORKSPACE", "RESEARCH WORKSPACE")}
               </span>
@@ -514,7 +515,7 @@ export function OwnerLouckupPanel({ mode }: { mode: "login" | "workspace" }) {
                   "One Discord ID. All available sources at a glance.",
                 )}
               </p>
-            </div>
+            </div></DashboardHeadingContent>
             <div className={styles.access}>
               <span>
                 <span className={styles.liveDot} />
@@ -533,7 +534,7 @@ export function OwnerLouckupPanel({ mode }: { mode: "login" | "workspace" }) {
               </p>
             </div>
           </header>
-          <form className={styles.searchBox} onSubmit={search}>
+          <form id="ct-lookup-search" className={styles.searchBox} onSubmit={search}>
             <label htmlFor="lookup-discord-id">
               {t("Discord-Nutzer suchen", "Find a Discord user")}
             </label>
@@ -551,7 +552,7 @@ export function OwnerLouckupPanel({ mode }: { mode: "login" | "workspace" }) {
                 placeholder={t("Discord-ID eingeben …", "Enter a Discord ID …")}
                 disabled={busy}
               />
-              <button
+              <DashboardPrimaryAction><button type="submit" form="ct-lookup-search"
                 className={styles.primary}
                 disabled={!validId(id.trim()) || busy}
               >
@@ -563,7 +564,7 @@ export function OwnerLouckupPanel({ mode }: { mode: "login" | "workspace" }) {
                 {busy
                   ? t("Suche läuft …", "Searching …")
                   : t("Nachschlagen", "Look up")}
-              </button>
+              </button></DashboardPrimaryAction>
             </div>
             <p>
               {t(
@@ -626,7 +627,7 @@ export function OwnerLouckupPanel({ mode }: { mode: "login" | "workspace" }) {
               </small>
             </section>
           )}
-        </>
+        </DashboardTabFrame>
       )}
     </div>
   );

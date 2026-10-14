@@ -1,3 +1,4 @@
+import { DashboardPrimaryAction, DashboardTabFrame } from "@/components/dashboard/dashboard-page-header";
 import { DashboardCoinSummary } from "@/components/coins/dashboard-summary";
 import { GuildLoadRecovery, GuildRecoveryReset } from "@/components/dashboard/guild-load-recovery";
 import { loginUrl } from "@/lib/auth-navigation";
@@ -119,9 +120,8 @@ export default async function GuildsPage() {
   const error = botError || userDiscordError;
 
   return (
-    <div className="space-y-6 ct-server-page">
-      <header className="cloudtix-workspace-page-heading"><div><p className="cloudtix-workspace-eyebrow">DEINE COMMUNITIES</p><h1>Deine Server</h1><p>Wähle einen Server aus, um seine Einstellungen zu verwalten.</p></div><a href={BOT_INVITE_URL} target="_blank" rel="noopener noreferrer" className="cloudtix-workspace-action"><Plus size={15} />CloudTIX hinzufügen</a></header>
-
+    <DashboardTabFrame title="Deine Server" description="Wähle einen Server aus, um seine Einstellungen zu verwalten." eyebrow="DEINE COMMUNITIES"><div className="space-y-6 ct-server-page">
+      <DashboardPrimaryAction><a href={BOT_INVITE_URL} target="_blank" rel="noopener noreferrer" className="cloudtix-workspace-action"><Plus size={15} />CloudTIX hinzufügen</a></DashboardPrimaryAction>
 
       <DashboardCoinSummary />
       {!error && <GuildRecoveryReset userId={session.user?.id || "current"} />}
@@ -161,6 +161,6 @@ export default async function GuildsPage() {
           </p>
         </div>
       )}
-    </div>
+    </div></DashboardTabFrame>
   );
 }

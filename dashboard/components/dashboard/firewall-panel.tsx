@@ -1,4 +1,5 @@
 "use client";
+import { DashboardReloadAction } from "@/components/dashboard/dashboard-page-header";
 
 import { websiteLocale, useWebsiteLocale } from "@/lib/i18n/locale";
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -192,6 +193,8 @@ export function FirewallPanel() {
   if (loading) return <div className="grid min-h-80 place-items-center"><Loader2 className="h-7 w-7 animate-spin text-cyan-400"/></div>;
 
   return <div className={cn("space-y-5",busy && "pointer-events-none opacity-75")}>
+      <DashboardReloadAction onReload={() => void load()} busy={loading || busy} label="Firewall aktualisieren" />
+
     <header className="rounded-xl border border-white/[.06] cloudtix-admin-card bg-[#222222] p-4 sm:p-5">
       <div className="flex flex-col gap-4 lg:flex-row lg:items-center">
         <span className="grid h-10 w-10 place-items-center rounded-lg bg-cyan-400/10"><Shield className="h-5 w-5 text-cyan-300"/></span>

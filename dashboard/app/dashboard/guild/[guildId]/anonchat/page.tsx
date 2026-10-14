@@ -1,3 +1,4 @@
+import { DashboardHeadingContent } from "@/components/dashboard/dashboard-page-header";
 import React from "react";
 import { Lock } from "lucide-react";
 import { AnonChatPanel } from "@/components/dashboard/anonchat-panel";
@@ -10,7 +11,7 @@ export const revalidate = 0;
 export default function AnonChatPage({ params }: { params: { guildId: string } }) {
   return (
     <div className="max-w-4xl mx-auto space-y-8 animate-in fade-in slide-in-from-bottom-2 duration-500">
-      <div>
+      <DashboardHeadingContent><div>
         <h2 className="text-2xl font-bold text-white flex items-center gap-2">
           <Lock className="h-6 w-6 text-primary" />
           Anonymer Chat
@@ -18,7 +19,7 @@ export default function AnonChatPage({ params }: { params: { guildId: string } }
         <p className="text-slate-400 mt-1">
           Kanäle, in denen niemand sieht, wer geschrieben hat.
         </p>
-      </div>
+      </div></DashboardHeadingContent>
 
       <AnonChatPanel guildId={params.guildId} />
     </div>

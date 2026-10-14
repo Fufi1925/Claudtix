@@ -1,4 +1,5 @@
 "use client";
+import { DashboardPrimaryAction } from "@/components/dashboard/dashboard-page-header";
 
 import React from "react";
 import { Award, BarChart3, CheckCircle2, ChevronDown, Clock3, Gauge, LifeBuoy, Loader2, Medal, MessageSquare, RefreshCw, Search, SlidersHorizontal, Star, Target, Trophy, Users, Zap } from "lucide-react";
@@ -62,7 +63,8 @@ export function SupportRankingsAdmin() {
     <div className="space-y-5">
       <section className="relative overflow-hidden rounded-3xl border border-amber-400/20 bg-[linear-gradient(135deg,rgba(245,158,11,.12),rgba(15,15,22,.96)_55%)] p-6 sm:p-7">
         <div aria-hidden className="absolute -right-16 -top-24 h-72 w-72 rounded-full bg-amber-400/10 blur-3xl" />
-        <div className="relative flex flex-wrap items-start gap-4"><span className="grid h-12 w-12 place-items-center rounded-2xl border border-amber-300/20 bg-amber-400/10"><Trophy className="h-6 w-6 text-amber-300" /></span><div className="min-w-0 flex-1"><p className="text-xs font-black uppercase tracking-[.16em] text-amber-300">Support-Leistung</p><h2 className="mt-1 text-2xl font-black text-white">Rankings und Qualitätsanalyse</h2><p className="mt-2 max-w-3xl text-sm leading-6 text-slate-400">Ausschließlich echte, abgeschlossene Supportfälle und Bewertungen der tatsächlichen Serverinhaber. Keine erfundenen Punkte und keine Bewertung für offene Fälle.</p></div><button onClick={laden} className="grid h-10 w-10 place-items-center rounded-xl border border-slate-700 text-slate-400 hover:text-white"><RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} /></button></div>
+        <div className="relative flex flex-wrap items-start gap-4"><span className="grid h-12 w-12 place-items-center rounded-2xl border border-amber-300/20 bg-amber-400/10"><Trophy className="h-6 w-6 text-amber-300" /></span><div className="min-w-0 flex-1"><p className="text-xs font-black uppercase tracking-[.16em] text-amber-300">Support-Leistung</p><h2 className="mt-1 text-2xl font-black text-white">Rankings und Qualitätsanalyse</h2><p className="mt-2 max-w-3xl text-sm leading-6 text-slate-400">Ausschließlich echte, abgeschlossene Supportfälle und Bewertungen der tatsächlichen Serverinhaber. Keine erfundenen Punkte und keine Bewertung für offene Fälle.</p></div><DashboardPrimaryAction><button onClick={laden} className="grid h-10 w-10 place-items-center rounded-xl border border-slate-700 text-slate-400 hover:text-white"><RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} /> Rankings aktualisieren
+</button></DashboardPrimaryAction></div>
         <div className="relative mt-5 flex flex-wrap gap-2">{PERIODS.map(([days,label])=><button key={days} onClick={()=>setPeriod(days)} className={`rounded-lg border px-3 py-2 text-xs font-bold ${period===days?"border-amber-400/30 bg-amber-400/10 text-amber-200":"border-slate-800 bg-black/10 text-slate-500 hover:text-slate-300"}`}>{label}</button>)}</div>
       </section>
 

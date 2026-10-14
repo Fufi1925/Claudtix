@@ -1,4 +1,5 @@
 "use client";
+import { DashboardPrimaryAction } from "@/components/dashboard/dashboard-page-header";
 
 import { useEffect, useMemo, useState } from "react";
 import {
@@ -332,7 +333,7 @@ export function BotSettingsPanel() {
               <RefreshCw size={14} />
               Aktualisieren
             </button>
-            <button
+            <DashboardPrimaryAction><button
               disabled={saving || !changed.length || invalid}
               onClick={() => void save()}
               className={cn(
@@ -352,7 +353,7 @@ export function BotSettingsPanel() {
                 : changed.length
                   ? "Änderungen speichern"
                   : "Alles gespeichert"}
-            </button>
+            </button></DashboardPrimaryAction>
           </div>
         </div>
         <div className="grid grid-cols-2 divide-x divide-white/[0.06] border-t border-white/[0.06] bg-black/10 sm:grid-cols-4">

@@ -1,4 +1,5 @@
 "use client";
+import { DashboardReloadAction } from "@/components/dashboard/dashboard-page-header";
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
@@ -114,6 +115,8 @@ export function TesterPanel() {
     );
   return (
     <div className="space-y-8">
+      <DashboardReloadAction onReload={load} label="Tester-Bereich aktualisieren" />
+
       <header
         className={cn(TESTER_CARD, "relative overflow-hidden p-5 sm:p-7")}
       >

@@ -1,4 +1,5 @@
 "use client";
+import { DashboardReloadAction } from "@/components/dashboard/dashboard-page-header";
 
 import { websiteLocale, useWebsiteLocale } from "@/lib/i18n/locale";
 import { WebsiteSelect } from "@/components/ui/website-select";
@@ -136,6 +137,8 @@ export function ApplicationsAdmin() {
 
   return (
     <div className="space-y-4">
+      <DashboardReloadAction onReload={() => void laden_()} busy={Boolean(busy)} label="Bewerbungen aktualisieren" />
+
       {/* Zahlen und Filter */}
       <div className="flex flex-wrap items-center gap-2">
         {[

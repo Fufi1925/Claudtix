@@ -1,4 +1,5 @@
 "use client";
+import { DashboardPrimaryAction } from "@/components/dashboard/dashboard-page-header";
 
 /**
  * Die Bots, die der Anti-Nuke nie angreift.
@@ -218,7 +219,7 @@ export function TrustedBotsPanel() {
             aria-label="Notiz"
             className="min-w-[180px] flex-1 rounded-xl border border-slate-800 cloudtix-admin-field bg-[#0f0f0f] px-4 py-2.5 text-sm text-white placeholder:text-slate-600 transition-colors focus:border-slate-700 focus:outline-none"
           />
-          <button
+          <DashboardPrimaryAction><button
             type="button"
             onClick={hinzufuegen}
             disabled={!neueId.trim() || busy === "add"}
@@ -230,7 +231,7 @@ export function TrustedBotsPanel() {
               <Plus className="h-3.5 w-3.5" />
             )}
             Hinzufügen
-          </button>
+          </button></DashboardPrimaryAction>
         </div>
       </div>
 

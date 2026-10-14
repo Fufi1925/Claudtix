@@ -1,4 +1,5 @@
 "use client";
+import { DashboardHeadingContent } from "@/components/dashboard/dashboard-page-header";
 
 import React, { useEffect, useMemo, useState } from "react";
 import { Badge, Plus, Trash2, Save, RefreshCcw } from "lucide-react";
@@ -77,10 +78,10 @@ export default function NicknamePage({ params }: { params: { guildId: string } }
 
   return (
     <div className="max-w-5xl mx-auto space-y-8 animate-in fade-in slide-in-from-bottom-2 duration-500">
-      <div>
+      <DashboardHeadingContent><div>
         <h2 className="text-2xl font-bold text-white flex items-center gap-2"><Badge className="h-6 w-6 text-primary" />Nickname</h2>
         <p className="text-slate-400 mt-1">Lege fest, was vor oder nach dem Namen stehen soll, wenn ein User eine bestimmte Rolle hat.</p>
-      </div>
+      </div></DashboardHeadingContent>
 
       <section className="cloudtix-workspace-card bg-[#151515] border border-slate-800 rounded-3xl p-8 space-y-6 shadow-xl">
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">

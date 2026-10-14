@@ -1,0 +1,22 @@
+"use client";
+
+import Link from "next/link";
+import { ArrowRight, Upload } from "lucide-react";
+import { usePathname } from "next/navigation";
+import { GUILD_TAB_DETAILS } from "@/lib/dashboard-tab-details";
+import { DashboardTabFrame, DashboardPrimaryAction } from "./dashboard-page-header";
+
+export function GuildTabFrame({ guildId, children }: { guildId: string; children: React.ReactNode }) {
+  const pathname = usePathname();
+  const route = pathname.split(`/dashboard/guild/${guildId}`)[1]?.replace(/^\//, "") || "";
+  const details = GUILD_TAB_DETAILS[route];
+  if (!details) return <>{children}</>;
+  const root = `/dashboard/guild/${guildId}`;
+  const navigationAction = route === "templates" ? { href: `${root}/template-upload`, label: "Vorlage hochladen", icon: Upload }
+    : route === "leveling/leaderboard" ? { href: `${root}/leveling`, label: "Level-System einstellen", icon: ArrowRight }
+    : route === "" ? { href: `${root}/settings`, label: "Server-Einstellungen öffnen", icon: ArrowRight } : null;
+  return <DashboardTabFrame key={pathname} title={details[0]} description={details[1]}>
+    {navigationAction && <DashboardPrimaryAction priority={0}><Link href={navigationAction.href}><navigationAction.icon size={16} />{navigationAction.label}</Link></DashboardPrimaryAction>}
+    {children}
+  </DashboardTabFrame>;
+}

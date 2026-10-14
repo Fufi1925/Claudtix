@@ -1,4 +1,5 @@
 "use client";
+import { DashboardPrimaryAction } from "@/components/dashboard/dashboard-page-header";
 
 /**
  * No-prefix: who may run commands without typing the prefix.
@@ -190,7 +191,7 @@ export function NoPrefixPanel({ guildId }: { guildId: string }) {
             </div>
           </Field>
 
-          <button
+          <DashboardPrimaryAction keepInline><button
             onClick={() =>
               act(async () => {
                 const res = await api.addNoPrefixUser(guildId, {
@@ -206,7 +207,7 @@ export function NoPrefixPanel({ guildId }: { guildId: string }) {
           >
             <Plus className="h-4 w-4" />
             Hinzufügen
-          </button>
+          </button></DashboardPrimaryAction>
         </div>
       </div>
 

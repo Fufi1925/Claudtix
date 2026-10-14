@@ -1,4 +1,5 @@
 "use client";
+import { DashboardPrimaryAction } from "@/components/dashboard/dashboard-page-header";
 
 import { useCallback, useEffect, useState } from "react";
 import { Ban, Bot, Loader2, RefreshCw, ShieldCheck, Trash2 } from "lucide-react";
@@ -80,7 +81,7 @@ export function BotBanPanel() {
       </p>
       {!active && <p role="alert" className="mt-3 text-sm text-amber-300">Der Bot-Ban-Schutz ist aktuell nicht geladen.</p>}
       {error && <p role="alert" className="mt-3 text-sm text-red-300">{error}</p>}
-      <form className="mt-6 grid gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]" onSubmit={(event) => {
+      <form id="ct-primary-form-bot-ban-panel" className="mt-6 grid gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]" onSubmit={(event) => {
         event.preventDefault();
         if (!/^\d{17,20}$/.test(botId)) return toast.error("Bitte eine gültige Discord-Bot-ID eingeben.");
         void act("add", () => api.addBlockedBot(botId, reason), "Bot gesperrt. Bann und Nachrichtenbereinigung wurden gestartet.");
@@ -91,7 +92,7 @@ export function BotBanPanel() {
         <label><span className="cloudtix-settings-field-label">Grund · optional</span>
           <input className="mt-2 w-full rounded-xl border border-white/10 bg-black px-3 py-3 text-sm" value={reason} onChange={(event) => setReason(event.target.value)} maxLength={500} placeholder="Warum wird dieser Bot gesperrt?" disabled={Boolean(busy)} />
         </label>
-        <button className="cloudtix-workspace-action self-end" disabled={Boolean(busy) || !active}>{busy === "add" ? <Loader2 size={15} className="animate-spin" /> : <Ban size={15} />} Sperren & bereinigen</button>
+        <DashboardPrimaryAction><button type="submit" form="ct-primary-form-bot-ban-panel" className="cloudtix-workspace-action self-end" disabled={Boolean(busy) || !active}>{busy === "add" ? <Loader2 size={15} className="animate-spin" /> : <Ban size={15} />} Sperren & bereinigen</button></DashboardPrimaryAction>
       </form>
     </section>
     <section className={CARD}>

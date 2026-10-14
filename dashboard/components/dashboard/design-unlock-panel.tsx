@@ -1,4 +1,5 @@
 "use client";
+import { DashboardPrimaryAction } from "@/components/dashboard/dashboard-page-header";
 
 import { websiteLocale, useWebsiteLocale } from "@/lib/i18n/locale";
 import { WebsiteSelect } from "@/components/ui/website-select";
@@ -137,7 +138,7 @@ export function DesignUnlockPanel({
             placeholder="Notiz (freiwillig)"
             className="flex-1 rounded-2xl border border-slate-800 cloudtix-admin-card bg-[#101010] px-4 py-3 text-sm text-white outline-none focus:border-amber-400/50"
           />
-          <button
+          <DashboardPrimaryAction><button
             onClick={freischalten}
             disabled={beschaeftigt}
             className="inline-flex shrink-0 items-center justify-center gap-2 rounded-2xl bg-amber-400 px-4 py-3 text-sm font-bold text-black transition hover:brightness-110 disabled:opacity-50"
@@ -148,7 +149,7 @@ export function DesignUnlockPanel({
               <Plus className="h-4 w-4" />
             )}
             Freischalten
-          </button>
+          </button></DashboardPrimaryAction>
         </div>
       </div>
 

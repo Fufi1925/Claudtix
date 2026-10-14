@@ -1,4 +1,5 @@
 "use client";
+import { DashboardReloadAction } from "@/components/dashboard/dashboard-page-header";
 
 /**
  * Die Cookie-Bestätigungen im Admin-Bereich.
@@ -201,6 +202,8 @@ export function CookieConsentsPanel() {
 
   return (
     <section className="space-y-4">
+      <DashboardReloadAction onReload={() => void load()} busy={loading} label="Bestätigungen aktualisieren" />
+
       <div className={cn(KARTE, "flex flex-wrap items-center gap-4 px-5 py-4")}>
         <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-indigo-500/25 bg-indigo-500/10">
           <Cookie className="h-[18px] w-[18px] text-indigo-400" />

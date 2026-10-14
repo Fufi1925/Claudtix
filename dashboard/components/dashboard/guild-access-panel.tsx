@@ -1,4 +1,5 @@
 "use client";
+import { DashboardPrimaryAction } from "@/components/dashboard/dashboard-page-header";
 
 import React, { useEffect, useState } from "react";
 import {
@@ -219,10 +220,10 @@ export function GuildAccessPanel({ guildId }: { guildId: string }) {
               </div>
             </div>
             <UserPicker guildId={guildId} value={selectedUser} onChange={setSelectedUser} label="Mitglied suchen" placeholder="Name oder Discord-ID…" />
-            <button onClick={addUser} disabled={busy || !selectedUser} className="mt-3 w-full h-11 rounded-xl bg-primary text-white font-semibold text-sm disabled:opacity-40 hover:brightness-110 flex items-center justify-center gap-2">
+            <DashboardPrimaryAction keepInline><button onClick={addUser} disabled={busy || !selectedUser} className="mt-3 w-full h-11 rounded-xl bg-primary text-white font-semibold text-sm disabled:opacity-40 hover:brightness-110 flex items-center justify-center gap-2">
               {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}
               Zugang vergeben
-            </button>
+            </button></DashboardPrimaryAction>
           </header>
           <div className="p-3">
             {users.length === 0 ? (

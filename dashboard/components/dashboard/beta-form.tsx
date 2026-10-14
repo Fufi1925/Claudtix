@@ -1,4 +1,5 @@
 "use client";
+import { DashboardPrimaryAction } from "@/components/dashboard/dashboard-page-header";
 
 /**
  * Das Beta-Formular: fünf Fragen.
@@ -253,7 +254,7 @@ export function BetaForm() {
           </p>
         ) : (
           <div className="flex flex-wrap items-center gap-3">
-            <button
+            <DashboardPrimaryAction><button
               onClick={absenden}
               disabled={sendet || fehlend.length > 0 || !nutzer.id}
               className="inline-flex items-center gap-2 rounded-2xl bg-amber-400 px-5 py-3 text-sm font-bold text-black transition hover:brightness-110 disabled:opacity-40"
@@ -264,7 +265,7 @@ export function BetaForm() {
                 <Send className="h-4 w-4" />
               )}
               Antrag abschicken
-            </button>
+            </button></DashboardPrimaryAction>
             {fehlend.length > 0 && (
               <span className="text-xs text-slate-600">
                 Noch {fehlend.length}{" "}

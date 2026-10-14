@@ -1,4 +1,5 @@
 "use client";
+import { DashboardPrimaryAction } from "@/components/dashboard/dashboard-page-header";
 
 /**
  * Nutzer nachschlagen und Massnahmen ergreifen.
@@ -278,14 +279,14 @@ export function UserLookupPanel() {
             inputMode="numeric"
             className="flex-1 bg-slate-900/60 border border-slate-700 rounded-2xl px-4 py-3 text-sm text-white outline-none focus:border-blue-500 font-mono"
           />
-          <button
+          <DashboardPrimaryAction><button
             onClick={() => suchen()}
             disabled={loading}
             className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-2xl bg-blue-500/15 border border-blue-500/30 text-blue-200 font-bold text-sm hover:bg-blue-500/25 transition-colors disabled:opacity-40"
           >
             {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />}
             Suchen
-          </button>
+          </button></DashboardPrimaryAction>
         </div>
       </div>
 

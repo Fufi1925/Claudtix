@@ -1,3 +1,5 @@
+"use client";
+
 /**
  * ╔══════════════════════════════════════════════════════════════════╗
  * ║                                                                  ║
@@ -13,7 +15,7 @@
  * ╚══════════════════════════════════════════════════════════════════╝
  */
 
-"use client";
+
 
 import { openLoginPanel } from "@/lib/login-panel";
 
@@ -49,6 +51,7 @@ import "@/components/dashboard/admin-palette.css";
 import "@/components/dashboard/dashboard-navigation-design.css";
 import "@/components/dashboard/server-directory.css";
 import "@/components/dashboard/design-profile.css";
+import "@/components/dashboard/dashboard-page-header.css";
 import { WorkspaceNavigation } from "@/components/dashboard/workspace-navigation";
 import { WorkspaceDotField } from "@/components/dashboard/workspace-dot-field";
 import { ThemeToggle } from "@/components/theme-toggle";

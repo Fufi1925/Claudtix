@@ -1,4 +1,5 @@
 "use client";
+import { DashboardHeadingContent, DashboardPrimaryAction, DashboardReloadAction } from "@/components/dashboard/dashboard-page-header";
 
 import { websiteLocale, useWebsiteLocale } from "@/lib/i18n/locale";
 import { localizedConfirm } from "@/lib/i18n/browser-language";
@@ -616,8 +617,10 @@ export function BackupPanel({ guildId }: { guildId: string }) {
   const shown = sicherungen.filter(item => `${item.kennung} ${item.notiz || ""}`.toLowerCase().includes(query.trim().toLowerCase()));
 
   return <div className="cloudtix-settings-page">
+      <DashboardReloadAction onReload={() => void laden()} busy={beschaeftigt || laeuft} label="Backup-Status aktualisieren" />
+
     {gewaehlt && <WiederherstellenFenster sicherung={gewaehlt} premium={premium} onAbbruch={() => setGewaehlt(null)} onStart={wiederherstellen} />}
-    <header className="cloudtix-settings-heading"><div><p className="cloudtix-workspace-eyebrow">DATEN & SICHERHEIT</p><h1>Server sichern.</h1><p>Bewahre deine Einrichtung auf und stelle einen früheren Stand wieder her.</p></div><span className="cloudtix-settings-badge"><Database size={13} />{premium ? "Premium-Backups" : "Gratis-Backup"}</span></header>
+    <header className="cloudtix-settings-heading"><DashboardHeadingContent><div><p className="cloudtix-workspace-eyebrow">DATEN & SICHERHEIT</p><h1>Server sichern.</h1><p>Bewahre deine Einrichtung auf und stelle einen früheren Stand wieder her.</p></div></DashboardHeadingContent><span className="cloudtix-settings-badge"><Database size={13} />{premium ? "Premium-Backups" : "Gratis-Backup"}</span></header>
     <section className="cloudtix-settings-metrics" aria-label="Backup-Übersicht">
       <div><Database size={17} /><span>Gespeicherte Sicherungen</span><strong>{sicherungen.length}<small> / {grenze}</small></strong></div>
       <div><Settings size={17} /><span>Gesicherte Daten</span><strong>{groesse(bytes)}</strong></div>
@@ -632,7 +635,7 @@ export function BackupPanel({ guildId }: { guildId: string }) {
           <div className="cloudtix-settings-included">{[[Hash, "Kanäle"], [Users, "Rollen"], [Settings, "Einstellungen"]].map(([Icon, label]: any) => <span key={label}><Icon size={14} />{label}<Check size={12} /></span>)}</div>
           {premium && <label className="cloudtix-settings-check"><input type="checkbox" checked={mitNachrichten} disabled={beschaeftigt || laeuft} onChange={event => setMitNachrichten(event.target.checked)} /><span><strong>Nachrichten einschließen</strong><small>Bis zu {(daten?.limits?.nachrichten ?? 500).toLocaleString(websiteLocale())} Nachrichten je Kanal. Die Sicherung dauert dadurch länger.</small></span></label>}
           {voll && <p className="cloudtix-settings-warning">Alle {grenze} Plätze sind belegt. Lösche eine vorhandene Sicherung, um einen Platz freizugeben.</p>}
-          <button onClick={erstellen} disabled={beschaeftigt || laeuft || voll} className="cloudtix-workspace-action mt-5 w-full disabled:cursor-not-allowed disabled:opacity-40">{beschaeftigt || laeuft ? <Loader2 size={15} className="animate-spin" /> : <Plus size={15} />}Backup erstellen</button>
+          <DashboardPrimaryAction><button onClick={erstellen} disabled={beschaeftigt || laeuft || voll} className="cloudtix-workspace-action mt-5 w-full disabled:cursor-not-allowed disabled:opacity-40">{beschaeftigt || laeuft ? <Loader2 size={15} className="animate-spin" /> : <Plus size={15} />}Backup erstellen</button></DashboardPrimaryAction>
         </section>
         <section className="cloudtix-settings-card"><div className="cloudtix-settings-card-title"><span><Shield size={18} /></span><div><h2>Deine Einrichtung bleibt greifbar.</h2><p>Prüfe den Inhalt, bevor du einen Stand wiederherstellst.</p></div></div><ol className="cloudtix-settings-steps"><li><b>01</b><div><strong>Stand sichern</strong><p>Kanäle, Rollen, Berechtigungen und Dashboard-Einstellungen aufbewahren.</p></div></li><li><b>02</b><div><strong>Inhalt ansehen</strong><p>Die Vorschau zeigt dir, was in einer Sicherung enthalten ist.</p></div></li><li><b>03</b><div><strong>Gezielt wiederherstellen</strong><p>Wähle deine Optionen und bestätige die Wiederherstellung.</p></div></li></ol></section>
       </div>

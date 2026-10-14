@@ -1,4 +1,5 @@
 "use client";
+import { DashboardHeadingContent, DashboardReloadAction } from "@/components/dashboard/dashboard-page-header";
 
 import { websiteLocale, useWebsiteLocale } from "@/lib/i18n/locale";
 import { WebsiteSelect } from "@/components/ui/website-select";
@@ -471,12 +472,14 @@ export function SupportOperationsPanel({ guildId }: { guildId: string }) {
 
   return (
     <div className="mx-auto max-w-7xl space-y-5 pb-16">
+      <DashboardReloadAction onReload={refresh} busy={loading || busy} label="Supportfälle aktualisieren" />
+
       <header className="flex flex-wrap items-start justify-between gap-4 border-b border-[var(--card-border)] pb-5">
         <div className="flex items-start gap-3">
           <div className="rounded-xl border border-[var(--card-border)] bg-[var(--card)] p-3 text-primary">
             <ShieldCheck className="h-5 w-5" />
           </div>
-          <div>
+          <DashboardHeadingContent><div>
             <div className="flex flex-wrap items-center gap-2">
               <h1 className="text-2xl font-semibold tracking-tight text-white">
                 Owner-Konsole
@@ -486,6 +489,8 @@ export function SupportOperationsPanel({ guildId }: { guildId: string }) {
             <p className="mt-1 text-sm text-slate-500">
               System prüfen. Fehler bearbeiten. Änderungen nachvollziehen.
             </p>
+          </div></DashboardHeadingContent>
+          <div>
             <p className="mt-2 flex items-center gap-1.5 text-xs text-slate-500">
               <Clock3 className="h-3.5 w-3.5" />
               Letzter Abruf: {timestamp(updatedAt)}

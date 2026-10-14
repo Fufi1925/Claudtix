@@ -1,4 +1,5 @@
 "use client";
+import { DashboardPrimaryAction, DashboardReloadAction } from "@/components/dashboard/dashboard-page-header";
 
 import { websiteLocale, useWebsiteLocale } from "@/lib/i18n/locale";
 import { localizedConfirm } from "@/lib/i18n/browser-language";
@@ -198,6 +199,8 @@ export function BroadcastPanel({ guilds }: { guilds?: any[] }) {
 
   return (
     <section className="space-y-6">
+      <DashboardReloadAction onReload={() => void load()} busy={loading} label="Empfänger aktualisieren" />
+
       {/* ── Result dialog ────────────────────────────── */}
       {openResult && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
@@ -453,7 +456,7 @@ export function BroadcastPanel({ guilds }: { guilds?: any[] }) {
             {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Eye className="h-4 w-4" />}
             Wohin geht es?
           </button>
-          <button
+          <DashboardPrimaryAction><button
             onClick={send}
             disabled={busy || !ready}
             className="flex-1 min-w-[160px] flex items-center justify-center gap-2 py-4 rounded-2xl bg-primary text-sm font-semibold shadow-xl shadow-primary/20 hover:brightness-110 disabled:opacity-40 transition-all"
@@ -466,7 +469,7 @@ export function BroadcastPanel({ guilds }: { guilds?: any[] }) {
               <Send className="h-4 w-4" />
             )}
             {scheduleAt ? "Einplanen" : "Jetzt an alle senden"}
-          </button>
+          </button></DashboardPrimaryAction>
         </div>
       </div>
 

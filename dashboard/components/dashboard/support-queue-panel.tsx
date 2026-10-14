@@ -1,4 +1,5 @@
 "use client";
+import { DashboardPrimaryAction } from "@/components/dashboard/dashboard-page-header";
 
 import { WebsiteSelect } from "@/components/ui/website-select";
 
@@ -329,7 +330,7 @@ export function SupportQueuePanel({ guildId }: { guildId: string }) {
         </p>
       </div>
 
-      <button
+      <DashboardPrimaryAction><button
         onClick={() => speichern()}
         disabled={beschaeftigt}
         className="inline-flex items-center gap-2 rounded-2xl bg-primary px-5 py-3 text-sm font-semibold text-white transition hover:brightness-110 disabled:opacity-50"
@@ -340,7 +341,7 @@ export function SupportQueuePanel({ guildId }: { guildId: string }) {
           <Save className="h-4 w-4" />
         )}
         Speichern
-      </button>
+      </button></DashboardPrimaryAction>
 
       {/* ── Wer wartet gerade ─────────────────────────────────────── */}
       {an && wartende.length > 0 && (

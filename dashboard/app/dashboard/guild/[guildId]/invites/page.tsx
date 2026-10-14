@@ -1,3 +1,6 @@
+"use client";
+import { DashboardHeadingContent, DashboardPrimaryAction } from "@/components/dashboard/dashboard-page-header";
+
 /**
  * ╔══════════════════════════════════════════════════════════════════╗
  * ║                                                                  ║
@@ -12,8 +15,6 @@
  * ║                                                                  ║
  * ╚══════════════════════════════════════════════════════════════════╝
  */
-
-"use client";
 
 import React, { useState, useEffect } from "react";
 import { TrendingUp, RefreshCcw, Medal, User, LogOut, UserMinus, UserPlus, Info } from "lucide-react";
@@ -52,16 +53,17 @@ export default function InvitesPage({ params }: { params: { guildId: string } })
   return (
     <div className="max-w-6xl mx-auto space-y-8 animate-in fade-in slide-in-from-bottom-2 duration-500">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
-        <div>
+        <DashboardHeadingContent><div>
           <h2 className="text-2xl font-bold text-white flex items-center gap-2">
             <TrendingUp className="h-6 w-6 text-primary" />
             Invite Leaderboard
           </h2>
           <p className="text-slate-400 mt-1">Top inviters in the server based on tracked join events.</p>
-        </div>
-        <button onClick={fetchLeaderboard} className="text-slate-400 hover:text-white transition-colors">
+        </div></DashboardHeadingContent>
+        <DashboardPrimaryAction><button onClick={fetchLeaderboard} className="text-slate-400 hover:text-white transition-colors">
           <RefreshCcw className="w-5 h-5" />
-        </button>
+         Bestenliste aktualisieren
+</button></DashboardPrimaryAction>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-4 gap-8">

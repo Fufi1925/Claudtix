@@ -1,4 +1,5 @@
 "use client";
+import { DashboardPrimaryAction, DashboardReloadAction } from "@/components/dashboard/dashboard-page-header";
 
 import { WebsiteSelect } from "@/components/ui/website-select";
 
@@ -138,6 +139,8 @@ export function TeamPanel({ canAssign = false }: { canAssign?: boolean }) {
 
   return (
     <section className="space-y-6">
+      <DashboardReloadAction onReload={() => void load()} busy={loading} label="Team aktualisieren" />
+
       {/* Header */}
       <div className="cloudtix-admin-panel-header cloudtix-admin-card bg-[#151515] border border-slate-800 rounded-3xl p-5 sm:p-8">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
@@ -265,13 +268,13 @@ export function TeamPanel({ canAssign = false }: { canAssign?: boolean }) {
               </div>
             )}
 
-            <button
+            <DashboardPrimaryAction><button
               onClick={assign}
               disabled={busy}
               className="mt-6 w-full py-4 bg-primary rounded-2xl font-semibold text-sm shadow-xl shadow-primary/20 hover:brightness-110 disabled:opacity-50"
             >
               {busy ? "Working..." : "Grant role"}
-            </button>
+            </button></DashboardPrimaryAction>
           </div>
           )}
 

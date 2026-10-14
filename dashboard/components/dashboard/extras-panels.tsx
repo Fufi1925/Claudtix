@@ -1,4 +1,5 @@
 "use client";
+import { DashboardPrimaryAction } from "@/components/dashboard/dashboard-page-header";
 
 import { ModerationSection, ModerationField, moderationInput } from "@/components/dashboard/moderation-design";
 import { WebsiteSelect } from "@/components/ui/website-select";
@@ -325,7 +326,7 @@ export function StickyPanel({ guildId }: { guildId: string }) {
           </div>
         </Field>
 
-        <button
+        <DashboardPrimaryAction keepInline><button
           onClick={() =>
             p.act(async () => {
               const res = await api.setSticky(guildId, {
@@ -339,7 +340,7 @@ export function StickyPanel({ guildId }: { guildId: string }) {
           className="w-full flex items-center justify-center gap-2 py-3.5 rounded-2xl bg-primary text-xs font-black uppercase tracking-widest shadow-lg shadow-primary/20 hover:brightness-110 disabled:opacity-40 transition-all"
         >
           <Plus className="h-4 w-4" /> Festpinnen
-        </button>
+        </button></DashboardPrimaryAction>
       </Card>
 
       {!p.data?.entries?.length ? (

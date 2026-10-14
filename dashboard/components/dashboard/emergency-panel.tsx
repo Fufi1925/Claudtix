@@ -1,4 +1,5 @@
 "use client";
+import { DashboardPrimaryAction } from "@/components/dashboard/dashboard-page-header";
 
 import { ModerationSection } from "@/components/dashboard/moderation-design";
 import React, { useEffect, useState } from "react";
@@ -114,13 +115,13 @@ export function EmergencyPanel({ guildId }: { guildId: string }) {
         </p>
 
         {state.active ? (
-          <button
+          <DashboardPrimaryAction><button
             onClick={() => toggle(false)}
             disabled={busy}
             className="w-full py-4 bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 rounded-2xl font-semibold uppercase tracking-widest text-xs hover:bg-emerald-500/25 disabled:opacity-50"
           >
-            {busy ? "Restoring..." : "Lift lockdown and restore permissions"}
-          </button>
+            {busy ? "Restoring..." : "Notfallmodus beenden"}
+          </button></DashboardPrimaryAction>
         ) : confirm ? (
           <div className="space-y-4">
             <div className="flex gap-3 p-4 bg-red-500/10 border border-red-500/25 rounded-2xl">
@@ -148,12 +149,12 @@ export function EmergencyPanel({ guildId }: { guildId: string }) {
             </div>
           </div>
         ) : (
-          <button
+          <DashboardPrimaryAction><button
             onClick={() => setConfirm(true)}
             className="w-full py-4 rounded-2xl bg-white/[0.03] border border-red-500/20 text-red-400/80 hover:text-red-400 hover:bg-red-500/10 transition-all font-semibold uppercase tracking-widest text-xs"
           >
-            Start emergency lockdown
-          </button>
+            Notfallmodus aktivieren
+          </button></DashboardPrimaryAction>
         )}
       </ModerationSection>
       <div className="space-y-5">

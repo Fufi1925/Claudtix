@@ -1,4 +1,5 @@
 "use client";
+import { DashboardPrimaryAction } from "@/components/dashboard/dashboard-page-header";
 
 /**
  * Beta-Anträge prüfen.
@@ -154,13 +155,14 @@ export function BetaAdmin() {
               Annehmen vergibt Premium sofort und schickt eine DM.
             </p>
           </div>
-          <button
+          <DashboardPrimaryAction><button
             onClick={laden}
             className="rounded-2xl border border-slate-800 cloudtix-admin-card bg-[#101010] p-3 text-slate-300 transition hover:bg-white/[0.04]"
             title="Neu laden"
           >
             <RefreshCw className="h-4 w-4" />
-          </button>
+           Anträge aktualisieren
+</button></DashboardPrimaryAction>
         </div>
 
         <div className="mt-4 flex flex-wrap gap-2">

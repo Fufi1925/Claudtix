@@ -1,3 +1,4 @@
+import { DashboardHeadingContent } from "@/components/dashboard/dashboard-page-header";
 import React from "react";
 import { SmilePlus } from "lucide-react";
 import dynamicImport from "next/dynamic";
@@ -27,7 +28,7 @@ export default async function WelcomePage({ params }: { params: { guildId: strin
 
   return (
     <div className="max-w-7xl mx-auto space-y-8 animate-in fade-in slide-in-from-bottom-2 duration-500">
-      <div>
+      <DashboardHeadingContent><div>
         <h2 className="text-2xl font-bold text-white flex items-center gap-2">
           <SmilePlus className="h-6 w-6 text-primary" />
           Begrüßung
@@ -35,7 +36,7 @@ export default async function WelcomePage({ params }: { params: { guildId: strin
         <p className="text-slate-400 mt-1">
           Was neue Mitglieder als Erstes zu sehen bekommen.
         </p>
-      </div>
+      </div></DashboardHeadingContent>
 
       <WelcomeForm
         initialConfig={welcomeData || { guild_id: Number(params.guildId) }}

@@ -1,4 +1,5 @@
 "use client";
+import { DashboardPrimaryAction, DashboardTabFrame } from "@/components/dashboard/dashboard-page-header";
 
 import React, { useEffect, useMemo, useState, useRef } from "react";
 import {
@@ -60,7 +61,6 @@ import { AdminNavigation } from "./admin-navigation";
 import { ADMIN_TAB_DETAILS } from "./admin-tab-details";
 import { BotBanPanel } from "./bot-ban-panel";
 import { AdminOverview, type AdminOverviewData } from "@/components/dashboard/admin-overview";
-
 
 type TabId = "coins" | "overview" | "members" | "channels" | "server" | "scans" | "broadcast" | "system" | "features" | "health" | "team" | "access" | "owner" | "reports" | "audit" | "approvals" | "botsettings" | "backups" | "warnings" | "usage" | "dashusers" | "servers" | "premium" | "speedrun" | "tester" | "pingreactions" | "templates" | "userlookup" | "louckup" | "webapply" | "cookies" | "privacy" | "trustedbots" | "botban" | "designunlock" | "beta" | "ideas" | "ticketai" | "firewall" | "support" | "support-rankings" | "homepage-servers" | "dashboard-settings";
 type MemberAction = "ban" | "kick" | "mute" | "unmute";
@@ -771,10 +771,10 @@ export function AdminContent({
   }
 
   const currentTab = tabs.find(tab => tab.id === activeTab)!;
-  const CurrentIcon = currentTab.icon;
   const currentGroup = TAB_GROUPS.find(group => group.ids.includes(activeTab));
   const details = ADMIN_TAB_DETAILS[activeTab];
   const hasActionContext = ["members", "channels", "server", "scans"].includes(activeTab);
+  const primaryQuickAction = currentActions.find(action => action.action === ({ channels: "create_text_channel", server: "server_name", scans: "scan_admin_roles" } as Record<string, string>)[activeTab]);
   const openTab = (id: string) => {
     if (!visibleTabs.some(tab => tab.id === id)) return;
     if (id === "louckup") { router.push("/dashboard/admin/louckup"); return; }
@@ -786,24 +786,11 @@ export function AdminContent({
   return (
     <div className="cloudtix-admin-workspace">
       <AdminNavigation tabs={visibleTabs} groups={TAB_GROUPS} active={activeTab} onOpen={openTab} role={access.is_owner ? "Owner" : access.roles.map(role => role.label).join(" · ")} />
-      <section className="cloudtix-admin-tab" data-admin-tab={activeTab} data-admin-layout={details.layout} aria-labelledby="admin-tab-title">
-        {!((activeTab === "servers" && serverId) || activeTab === "dashusers") && <header className={`cloudtix-admin-tab-heading ${activeTab === "overview" ? "ct-admin-welcome" : ""}`}>
-          <div>
-            <p className="cloudtix-admin-eyebrow">{currentGroup?.name}</p>
-            <div className="cloudtix-admin-tab-title">
-              <span><CurrentIcon size={22} /></span>
-              <h1 id="admin-tab-title">
-                {activeTab === "overview" ? (
-                  <>Willkommen zurück{session?.user?.name ? <>, <span data-no-translate>{session.user.name}</span></> : ""}</>
-                ) : currentTab.label}
-              </h1>
-            </div>
-            {activeTab !== "servers" && <p className="cloudtix-admin-tab-description">
-              {activeTab === "overview" ? "Schauen wir mal, was es Neues gibt." : details.description}
-            </p>}
-          </div>
-          {activeTab !== "servers" && <button type="button" className="cloudtix-admin-refresh" onClick={() => fetchData(true)} disabled={refreshing}><RefreshCw size={15} className={cn(refreshing && "animate-spin")} /><span>{refreshing ? "Lädt …" : "Aktualisieren"}</span><DataAge since={lastLoaded} /></button>}
-        </header>}
+      <section className="cloudtix-admin-tab" data-admin-tab={activeTab} data-admin-layout={details.layout} aria-labelledby={serverId ? "admin-tab-title" : dashboardUserId ? undefined : "dashboard-tab-title"}>
+        <DashboardTabFrame enabled={!serverId && !dashboardUserId} key={`${activeTab}:${serverId || dashboardUserId || ""}`} title={activeTab === "overview" ? <>Willkommen zurück{session?.user?.name ? <>, <span data-no-translate>{session.user.name}</span></> : ""}</> : currentTab.label} description={details.description} eyebrow={currentGroup?.name}>
+          {["overview", "members", "channels", "server", "scans"].includes(activeTab) && <DashboardPrimaryAction priority={5} fallbackOnly><button type="button" onClick={() => fetchData(true)} disabled={refreshing}><RefreshCw size={16} className={cn(refreshing && "animate-spin")} />{refreshing ? "Lädt …" : "Daten aktualisieren"}</button></DashboardPrimaryAction>}
+          {primaryQuickAction && <DashboardPrimaryAction><button type="button" onClick={() => void runQuickAction(primaryQuickAction)} disabled={saving || !guildId || (primaryQuickAction.needs?.includes("name") && !name.trim()) || (primaryQuickAction.needs?.includes("channel") && !channelId)}><primaryQuickAction.icon size={16} />{primaryQuickAction.label}</button></DashboardPrimaryAction>}
+          {activeTab === "owner" && <DashboardPrimaryAction priority={0}><SiteLink href="/dashboard/admin#access"><KeyRound size={16} />Owner-Zugänge verwalten</SiteLink></DashboardPrimaryAction>}
         <div className="cloudtix-admin-tab-body">
       {/* The overview is deliberately the first tab: opening the admin panel
           should answer "what changed?" before offering individual tools. */}
@@ -1030,16 +1017,16 @@ export function AdminContent({
                     );
                   })}
                 </div>
-                <button
+                <DashboardPrimaryAction><button
                   type="button"
                   onClick={runMemberModeration}
-                  disabled={saving}
+                  disabled={saving || !guildId || !/^\d{15,25}$/.test(userId.trim()) || !reason.trim()}
                   className="w-full rounded-xl bg-primary py-3 text-[14px] font-semibold text-white transition-colors hover:bg-primary-hover disabled:opacity-50"
                 >
                   {memberActions.find((a) => a.action === memberAction)?.label ??
                     "Ausführen"}{" "}
                   ausführen
-                </button>
+                </button></DashboardPrimaryAction>
                 </>
                 )}
               </section>
@@ -1185,6 +1172,7 @@ export function AdminContent({
       )}
 
         </div>
+        </DashboardTabFrame>
       </section>
 
       <footer className="ct-admin-reference-footer">
@@ -1195,7 +1183,7 @@ export function AdminContent({
           <SiteLink href="/terms">Nutzungsbedingungen</SiteLink>
         </nav>
       </footer>
-      <StickySaveBar
+      <StickySaveBar headerAction={activeTab === "system"}
         id="admin-notice-save-bar"
         count={noticeDirty}
         busy={saving}

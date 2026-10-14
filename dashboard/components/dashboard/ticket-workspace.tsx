@@ -1,4 +1,6 @@
 "use client";
+import { DashboardPrimaryAction } from "@/components/dashboard/dashboard-page-header";
+
 import React, { useCallback, useEffect, useState } from "react";
 import {
   ArrowLeft,
@@ -797,10 +799,10 @@ export function TicketPanels({ guildId }: { guildId: string }) {
                 </span>
               </button>
             ))}
-            <button className={BUTTON} onClick={() => setDialog("panel")}>
+            <DashboardPrimaryAction><button className={BUTTON} onClick={() => setDialog("panel")}>
               <Plus className="h-4 w-4" />
               Neues Panel erstellen
-            </button>
+            </button></DashboardPrimaryAction>
           </Section>
         ) : (
           <>

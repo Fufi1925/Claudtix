@@ -1,4 +1,5 @@
 "use client";
+import { DashboardHeadingContent, DashboardPrimaryAction } from "@/components/dashboard/dashboard-page-header";
 
 import { websiteLocale, useWebsiteLocale } from "@/lib/i18n/locale";
 import { localizedConfirm } from "@/lib/i18n/browser-language";
@@ -158,7 +159,7 @@ export default function ServerToolsPage({ params }: { params: { guildId: string 
   return (
     <div className="max-w-6xl mx-auto space-y-6 animate-in fade-in slide-in-from-bottom-2 duration-500">
       <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
+        <DashboardHeadingContent><div>
           <h2 className="text-2xl font-bold text-white flex items-center gap-2">
             <Shield className="h-6 w-6 text-primary" />
             Server-Werkzeuge
@@ -166,15 +167,15 @@ export default function ServerToolsPage({ params }: { params: { guildId: string 
           <p className="text-slate-400 mt-1 text-sm">
             Live-Analyse dieses Servers — jede Zahl kommt direkt von Discord.
           </p>
-        </div>
-        <button
+        </div></DashboardHeadingContent>
+        <DashboardPrimaryAction><button
           onClick={() => load(tab, true)}
           disabled={loading}
           className="flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-white/[0.03] border border-white/10 text-slate-300 hover:bg-white/[0.07] transition-all text-xs font-black uppercase tracking-widest disabled:opacity-50"
         >
           <RefreshCcw className={cn("h-3.5 w-3.5", loading && "animate-spin")} />
           Neu laden
-        </button>
+        </button></DashboardPrimaryAction>
       </div>
 
       <div className="flex gap-2 flex-wrap">

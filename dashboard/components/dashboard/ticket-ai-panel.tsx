@@ -1,4 +1,5 @@
 "use client";
+import { DashboardPrimaryAction } from "@/components/dashboard/dashboard-page-header";
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { BrainCircuit, CheckCircle2, FileText, Loader2, MessageSquare, Plus, Save, ScanSearch, Search, Send, Settings2, Trash2, Upload } from "lucide-react";
@@ -189,7 +190,7 @@ export function TicketAiPanel({ guildId }: { guildId: string }) {
       </div>)}{!data.categories.length && <p className="text-sm text-slate-500">{t("Erstelle zuerst eine Kategorie in deinen Ticket-Panels.", "First create a category in your ticket panels.")}</p>}</div>
       <label className="mt-6 block text-xs text-slate-400">{t("Antwort bei fehlendem Wissen", "Reply when knowledge is missing")}<textarea className={`${INPUT} mt-2`} aria-label={t("Antwort bei fehlendem Wissen", "Reply when knowledge is missing")} maxLength={500} rows={3} disabled={busy} value={data.fallback_text} onChange={event => setData({ ...data, fallback_text: event.target.value })} /></label>
       <p className="mt-2 text-xs text-slate-500">{t("Danach wird das zuständige Team der Kategorie informiert. Nutzertexte bleiben so, wie du sie eingibst.", "The category's support team is then notified. Custom text remains exactly as you enter it.")}</p>
-      <div className="mt-5 flex flex-wrap items-center justify-between gap-3"><p className="text-xs text-slate-500">{t("Maximal 12 KI-Antworten pro Ticket. Die KI legt keinen eigenen Ticketverlauf an; aktivierte Transkripte bleiben möglich.", "Up to 12 AI replies per ticket. The AI does not create its own ticket history; enabled transcripts can still be stored.")}</p><button className={BUTTON} disabled={busy || settingsKey(data) === saved} onClick={() => saveSettings()}><Save className="h-4 w-4" />{t("Antwortregeln speichern", "Save reply rules")}</button></div>
+      <div className="mt-5 flex flex-wrap items-center justify-between gap-3"><p className="text-xs text-slate-500">{t("Maximal 12 KI-Antworten pro Ticket. Die KI legt keinen eigenen Ticketverlauf an; aktivierte Transkripte bleiben möglich.", "Up to 12 AI replies per ticket. The AI does not create its own ticket history; enabled transcripts can still be stored.")}</p><DashboardPrimaryAction><button className={BUTTON} disabled={busy || settingsKey(data) === saved} onClick={() => saveSettings()}><Save className="h-4 w-4" />{t("Antwortregeln speichern", "Save reply rules")}</button></DashboardPrimaryAction></div>
     </div>}
   </section>;
 }

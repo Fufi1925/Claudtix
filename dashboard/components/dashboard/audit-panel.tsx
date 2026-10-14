@@ -1,4 +1,5 @@
 "use client";
+import { DashboardReloadAction } from "@/components/dashboard/dashboard-page-header";
 
 import React, { useEffect, useState } from "react";
 import {
@@ -62,6 +63,8 @@ export function AuditPanel() {
 
   return (
     <section className="space-y-6">
+      <DashboardReloadAction onReload={() => void load()} busy={loading} label="Protokoll aktualisieren" />
+
       <div className="cloudtix-admin-panel-header cloudtix-admin-card bg-[#151515] border border-slate-800 rounded-3xl p-5 sm:p-8">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
           <div className="flex items-center gap-4">

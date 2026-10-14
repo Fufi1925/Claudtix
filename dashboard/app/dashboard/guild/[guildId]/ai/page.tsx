@@ -1,4 +1,5 @@
 "use client";
+import { DashboardHeadingContent, DashboardPrimaryAction } from "@/components/dashboard/dashboard-page-header";
 
 import React, { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -116,7 +117,7 @@ export default function DashboardAiPage({ params }: { params: { guildId: string 
     <div className="mx-auto max-w-5xl overflow-hidden rounded-3xl border border-white/[.08] cloudtix-workspace-card bg-[#121212]">
       <header className="flex items-center gap-3 border-b border-white/[.07] px-5 py-4">
         <span className="grid h-10 w-10 place-items-center rounded-xl bg-violet-500/15 text-violet-300"><Sparkles className="h-5 w-5" /></span>
-        <div><h1 className="font-black text-white">CloudTIX Dashboard KI</h1><p className="text-xs text-slate-500">Nur Dashboard-Einstellungen dieses Servers · GroqCloud · Änderungen mit Bestätigung</p></div>
+        <DashboardHeadingContent><div><h1 className="font-black text-white">CloudTIX Dashboard KI</h1><p className="text-xs text-slate-500">Nur Dashboard-Einstellungen dieses Servers · GroqCloud · Änderungen mit Bestätigung</p></div></DashboardHeadingContent>
         <span className="ml-auto hidden items-center gap-1.5 text-[10px] font-bold uppercase text-emerald-400 sm:flex"><ShieldCheck className="h-4 w-4" /> Servergebunden</span>
       </header>
 
@@ -134,7 +135,7 @@ export default function DashboardAiPage({ params }: { params: { guildId: string 
             <p className="text-sm font-black text-amber-200">Diese Änderungen erst nach Bestätigung anwenden:</p>
             <ul className="mt-3 space-y-2">{plan.operations.map((operation, index) => <li key={index} className="flex items-center gap-2 text-sm text-slate-300"><Check className="h-4 w-4 text-emerald-400" /> {operationText(operation)}</li>)}</ul>
             <div className="mt-5 flex flex-wrap gap-2">
-              <button disabled={busy} onClick={apply} className="inline-flex h-10 items-center gap-2 rounded-xl bg-emerald-500 px-4 text-sm font-bold text-white hover:bg-emerald-400 disabled:opacity-50">{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />} Änderungen anwenden</button>
+              <DashboardPrimaryAction priority={40}><button disabled={busy} onClick={apply} className="inline-flex h-10 items-center gap-2 rounded-xl bg-emerald-500 px-4 text-sm font-bold text-white hover:bg-emerald-400 disabled:opacity-50">{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />} Änderungen anwenden</button></DashboardPrimaryAction>
               <button disabled={busy} onClick={() => setPlan(null)} className="inline-flex h-10 items-center gap-2 rounded-xl border border-white/10 px-4 text-sm font-bold text-slate-400 hover:bg-white/5"><X className="h-4 w-4" /> Verwerfen</button>
             </div>
           </div>
@@ -145,7 +146,7 @@ export default function DashboardAiPage({ params }: { params: { guildId: string 
       <div className="border-t border-white/[.07] p-4 sm:p-5">
         <div className="flex items-end gap-2 rounded-2xl border border-white/10 bg-black/20 p-2 focus-within:border-violet-400/40">
           <textarea value={input} onChange={(event) => setInput(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); send(); } }} maxLength={2000} rows={2} placeholder="Zum Beispiel: Schalte Anti-Nuke und Welcome ein und erstelle eine freundliche Begrüßung …" className="min-h-[52px] flex-1 resize-none bg-transparent px-3 py-2 text-sm text-white outline-none placeholder:text-slate-600" />
-          <button onClick={send} disabled={busy || !input.trim()} className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-neutral-900 text-white hover:bg-neutral-800 disabled:opacity-40" aria-label="Nachricht senden"><Send className="h-4 w-4" /></button>
+          <DashboardPrimaryAction><button onClick={send} disabled={busy || !input.trim()} className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-neutral-900 text-white hover:bg-neutral-800 disabled:opacity-40" aria-label="Nachricht senden"><Send className="h-4 w-4" /> Nachricht senden</button></DashboardPrimaryAction>
         </div>
         <p className="mt-2 text-center text-[10px] text-slate-600">Die KI sieht keine Nachrichten, privaten Nutzerdaten, Tokens oder Daten anderer Server.</p>
       </div>

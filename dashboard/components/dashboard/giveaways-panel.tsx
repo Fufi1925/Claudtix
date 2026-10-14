@@ -1,4 +1,5 @@
 "use client";
+import { DashboardPrimaryAction } from "@/components/dashboard/dashboard-page-header";
 
 import { websiteLocale, useWebsiteLocale } from "@/lib/i18n/locale";
 import { localizedConfirm } from "@/lib/i18n/browser-language";
@@ -529,7 +530,7 @@ export function GiveawaysPanel({ guildId }: { guildId: string }) {
           </div>
         )}
 
-        <button
+        <DashboardPrimaryAction keepInline><button
           onClick={create}
           disabled={busy || !canCreate}
           title={canCreate ? undefined : "Preis eingeben und Kanal wählen"}
@@ -537,7 +538,7 @@ export function GiveawaysPanel({ guildId }: { guildId: string }) {
         >
           {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}
           Gewinnspiel starten
-        </button>
+        </button></DashboardPrimaryAction>
       </div>
 
       {/* ── Running ──────────────────────────────────── */}

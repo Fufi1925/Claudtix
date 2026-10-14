@@ -1,4 +1,5 @@
 "use client";
+import { DashboardPrimaryAction } from "@/components/dashboard/dashboard-page-header";
 
 import { WebsiteSelect } from "@/components/ui/website-select";
 
@@ -282,14 +283,14 @@ export function GuildSettingsForm({
             </div>
           </div>
 
-          <button
+          <DashboardPrimaryAction><button
             onClick={save}
             disabled={saving || !dirty}
             className="flex items-center gap-2 px-8 py-4 bg-primary rounded-2xl font-black uppercase tracking-widest text-xs shadow-xl shadow-primary/20 hover:brightness-110 disabled:opacity-40 shrink-0"
           >
             {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
             {saving ? "Saving..." : dirty ? "Save changes" : "Saved"}
-          </button>
+          </button></DashboardPrimaryAction>
         </div>
       </div>
 

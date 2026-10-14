@@ -1,4 +1,5 @@
 "use client";
+import { DashboardPrimaryAction } from "@/components/dashboard/dashboard-page-header";
 
 import { localizedConfirm } from "@/lib/i18n/browser-language";
 import React, { useEffect, useState } from "react";
@@ -186,14 +187,14 @@ export function BackupsPanel({
           </div>
 
           <div className="flex gap-2">
-            <button
+            <DashboardPrimaryAction><button
               onClick={createNow}
               disabled={busy}
               className="flex items-center gap-2 px-5 py-3 bg-primary rounded-2xl font-semibold text-sm hover:brightness-110 disabled:opacity-50"
             >
               <Plus className="h-4 w-4" />
               Backup now
-            </button>
+            </button></DashboardPrimaryAction>
             <button
               onClick={load}
               className="p-3 rounded-2xl cloudtix-admin-field bg-[#0f0f0f] border border-slate-800 hover:bg-white/[0.06] transition-all"

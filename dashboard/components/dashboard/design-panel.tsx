@@ -1,4 +1,5 @@
 "use client";
+import { DashboardHeadingContent, DashboardPrimaryAction } from "@/components/dashboard/dashboard-page-header";
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
@@ -359,22 +360,22 @@ export function DesignPanel({ guildId }: { guildId: string }) {
   return (
     <div className="cloudtix-settings-page ct-design-page">
       <header className="cloudtix-settings-heading">
-        <div>
+        <DashboardHeadingContent><div>
           <p className="cloudtix-workspace-eyebrow">DEIN SERVER. DEIN STIL.</p>
           <h1>Design</h1>
           <p>
             Gestalte Name, Logo, Banner und Guild-Bio von CloudTIX für deinen
             Server.
           </p>
-        </div>
-        <button
+        </div></DashboardHeadingContent>
+        <DashboardPrimaryAction><button
           type="button"
           className="cloudtix-workspace-action"
           disabled={locked || !dirty}
           onClick={() => void save("all")}
         >
           {spin("all")}Alles speichern
-        </button>
+        </button></DashboardPrimaryAction>
       </header>
       {data.premium && !data.may_edit && (
         <div className="cloudtix-settings-running">

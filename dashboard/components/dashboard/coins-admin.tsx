@@ -1,4 +1,5 @@
 "use client";
+import { DashboardPrimaryAction } from "@/components/dashboard/dashboard-page-header";
 
 import { useRef, useState } from "react";
 import { useSession } from "next-auth/react";
@@ -49,7 +50,7 @@ export function CoinsAdmin() {
     <section className="cloudtix-admin-card mx-auto w-full max-w-3xl rounded-2xl border border-white/10 bg-[#111111] p-5 sm:p-7">
       <h2 className="flex items-center gap-3 text-xl font-semibold text-white"><Coins size={22} />Coins vergeben</h2>
       <p className="mt-3 text-sm leading-6 text-neutral-400">Schreibe einem Discord-Nutzer Login-Coins gut. Die Gutschrift erscheint in seinem Verlauf. Die Funktion ist für Bot-Owner reserviert.</p>
-      <form onSubmit={submit} className="mt-6 grid min-w-0 gap-5">
+      <form id="ct-primary-form-coins-admin" onSubmit={submit} className="mt-6 grid min-w-0 gap-5">
         <fieldset disabled={busy} className="grid min-w-0 gap-5 disabled:opacity-60">
           <label className="grid gap-2 text-sm text-neutral-300">Discord-ID
             <input required inputMode="numeric" autoComplete="off" pattern="[0-9]{15,22}" maxLength={22} value={userId}
@@ -73,10 +74,10 @@ export function CoinsAdmin() {
           <strong>{result.amount.toLocaleString("de-DE")} Coins gutgeschrieben.</strong><br />
           {result.username} · {result.user_id}<br />Neues Guthaben: {result.balance.toLocaleString("de-DE")} Coins
         </p>}
-        <button type="submit" disabled={!valid || busy} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-white/20 bg-black px-5 py-3 text-sm font-semibold text-white hover:bg-neutral-800 disabled:cursor-not-allowed disabled:opacity-40">
+        <DashboardPrimaryAction><button form="ct-primary-form-coins-admin" type="submit" disabled={!valid || busy} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-white/20 bg-black px-5 py-3 text-sm font-semibold text-white hover:bg-neutral-800 disabled:cursor-not-allowed disabled:opacity-40">
           {busy ? <Loader2 size={18} className="animate-spin" /> : <Coins size={18} />}
           {busy ? "Wird gutgeschrieben …" : "Coins gutschreiben"}
-        </button>
+        </button></DashboardPrimaryAction>
       </form>
     </section>
   );

@@ -1,3 +1,6 @@
+"use client";
+import { DashboardHeadingContent } from "@/components/dashboard/dashboard-page-header";
+
 /**
  * ╔══════════════════════════════════════════════════════════════════╗
  * ║                                                                  ║
@@ -12,8 +15,6 @@
  * ║                                                                  ║
  * ╚══════════════════════════════════════════════════════════════════╝
  */
-
-"use client";
 
 import React, { useState, useEffect } from "react";
 import { Search, Save, RefreshCcw, Bell } from "lucide-react";
@@ -85,12 +86,12 @@ export default function TrackingPage({ params }: { params: { guildId: string } }
 
   return (
     <div className="space-y-6">
-      <div>
+      <DashboardHeadingContent><div>
         <h2 className="text-3xl font-bold tracking-tight">Invite Tracking</h2>
         <p className="text-muted-foreground">
           Configure where the bot logs invite information when a member joins.
         </p>
-      </div>
+      </div></DashboardHeadingContent>
 
       <Card className="border-primary/20 bg-background/50 backdrop-blur-xl">
         <CardHeader>

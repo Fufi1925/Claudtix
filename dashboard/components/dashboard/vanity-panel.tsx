@@ -1,4 +1,5 @@
 "use client";
+import { DashboardPrimaryAction } from "@/components/dashboard/dashboard-page-header";
 
 /**
  * Vanity roles: a role for members advertising the server in their status.
@@ -289,7 +290,7 @@ export function VanityPanel({ guildId }: { guildId: string }) {
           </div>
         </div>
 
-        <button
+        <DashboardPrimaryAction keepInline><button
           onClick={add}
           disabled={busy || !normalised || !roleId}
           title={!normalised || !roleId ? "Auslöser eingeben und Rolle wählen" : undefined}
@@ -297,7 +298,7 @@ export function VanityPanel({ guildId }: { guildId: string }) {
         >
           {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}
           Anlegen
-        </button>
+        </button></DashboardPrimaryAction>
       </div>
 
       {/* ── Existing ─────────────────────────────────── */}

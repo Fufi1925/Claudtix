@@ -1,4 +1,5 @@
 "use client";
+import { DashboardPrimaryAction } from "@/components/dashboard/dashboard-page-header";
 
 /**
  * Bewerbungen einrichten.
@@ -729,7 +730,7 @@ export function ApplicationsPanel({ guildId }: { guildId: string }) {
             );
           })}
 
-          <button
+          <DashboardPrimaryAction keepInline><button
             onClick={panelAnlegen}
             disabled={panels.length >= limits.panels || busy === "new"}
             className="w-full inline-flex items-center justify-center gap-2 px-5 py-4 rounded-3xl bg-white/[0.02] border border-dashed border-white/10 text-slate-400 hover:text-white transition-colors font-bold text-sm disabled:opacity-40"
@@ -738,7 +739,7 @@ export function ApplicationsPanel({ guildId }: { guildId: string }) {
             {panels.length >= limits.panels
               ? `Mehr als ${limits.panels} Panels gehen nicht`
               : "Weiteres Panel anlegen"}
-          </button>
+          </button></DashboardPrimaryAction>
         </>
       )}
 

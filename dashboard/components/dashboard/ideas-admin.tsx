@@ -1,4 +1,5 @@
 "use client";
+import { DashboardPrimaryAction, DashboardReloadAction } from "@/components/dashboard/dashboard-page-header";
 
 import { localizedConfirm } from "@/lib/i18n/browser-language";
 import { WebsiteSelect } from "@/components/ui/website-select";
@@ -123,6 +124,8 @@ export function IdeasAdmin() {
 
   return (
     <div className="space-y-5">
+      <DashboardReloadAction onReload={() => void load()} busy={loading || busy} label="Vorschläge aktualisieren" />
+
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <h2 className="text-xl font-semibold tracking-tight text-white">Community-Ideen</h2>
@@ -222,9 +225,9 @@ export function IdeasAdmin() {
                 <input type="checkbox" checked={reward} onChange={(e) => setReward(e.target.checked)} className="mt-1" />
                 <span><b className="block text-sm text-emerald-300">3 Tage Premium vergeben</b><span className="text-xs leading-5 text-slate-500">Erstellt eine einmalige Belohnung und sendet den Einlöse-Link per DM.</span></span>
               </label>
-              <button disabled={busy} onClick={save} className="min-h-11 w-full rounded-xl bg-indigo-600 text-sm font-bold text-white disabled:opacity-50">
+              <DashboardPrimaryAction><button disabled={busy} onClick={save} className="min-h-11 w-full rounded-xl bg-indigo-600 text-sm font-bold text-white disabled:opacity-50">
                 {busy ? "Wird gespeichert …" : "Entscheidung speichern & DM senden"}
-              </button>
+              </button></DashboardPrimaryAction>
               <div className="grid grid-cols-2 gap-2 border-t border-white/10 pt-4">
                 <button disabled={busy} onClick={() => block(true)} className="rounded-xl border border-amber-500/25 bg-amber-500/10 px-3 py-2 text-xs font-bold text-amber-300"><ShieldBan className="mr-1 inline h-3.5 w-3.5" />Nutzer sperren</button>
                 <button disabled={busy} onClick={() => block(false)} className="rounded-xl border border-white/10 px-3 py-2 text-xs font-bold text-slate-300">Entsperren</button>

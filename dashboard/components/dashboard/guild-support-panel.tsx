@@ -1,4 +1,5 @@
 "use client";
+import { DashboardHeadingContent, DashboardPrimaryAction } from "@/components/dashboard/dashboard-page-header";
 
 import React from "react";
 import Link from "next/link";
@@ -348,15 +349,15 @@ export function GuildSupportPanel({
   return (
     <section className="cloudtix-settings-page cloudtix-help-page">
       <header className="cloudtix-settings-heading">
-        <div>
+        <DashboardHeadingContent><div>
           <p className="cloudtix-workspace-eyebrow">DEIN SERVER / HILFE</p>
           <h1>Hilfe & Support</h1>
           <p>
             Finde Antworten, richte deinen Server ein und behalte persönliche
             Support-Freigaben im Blick.
           </p>
-        </div>
-        <a
+        </div></DashboardHeadingContent>
+        <DashboardPrimaryAction><a
           href={supportUrl}
           target="_blank"
           rel="noopener noreferrer"
@@ -365,7 +366,7 @@ export function GuildSupportPanel({
           <MessageSquare size={16} />
           Discord-Support
           <ArrowUpRight size={14} />
-        </a>
+        </a></DashboardPrimaryAction>
       </header>
       <SecurityTabs
         value={view}

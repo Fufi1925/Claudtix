@@ -1,4 +1,5 @@
 "use client";
+import { DashboardPrimaryAction } from "@/components/dashboard/dashboard-page-header";
 
 import { WebsiteSelect } from "@/components/ui/website-select";
 
@@ -170,13 +171,14 @@ export function BotLogsPanel({ guildId }: { guildId: string }) {
               </div>
               <div className="text-xs text-slate-500">aktiv</div>
             </div>
-            <button
+            <DashboardPrimaryAction><button
               onClick={laden}
               className="rounded-2xl border border-slate-800 cloudtix-workspace-card bg-[#101010] p-3 text-slate-300 transition hover:bg-white/[0.04]"
               title="Neu laden"
             >
               <RefreshCw className="h-4 w-4" />
-            </button>
+             Bot-Logs aktualisieren
+</button></DashboardPrimaryAction>
           </div>
         </div>
       </div>

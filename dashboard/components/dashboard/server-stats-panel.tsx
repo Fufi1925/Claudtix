@@ -1,4 +1,5 @@
 "use client";
+import { DashboardHeadingContent, DashboardPrimaryAction } from "@/components/dashboard/dashboard-page-header";
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
@@ -322,15 +323,15 @@ export function ServerStatsPanel({ guildId }: { guildId: string }) {
   return (
     <section className="cloudtix-settings-page cloudtix-security-page">
       <header className="cloudtix-settings-heading">
-        <div>
+        <DashboardHeadingContent><div>
           <p className="cloudtix-workspace-eyebrow">SERVER / STATISTIKEN</p>
           <h1>Server Stats</h1>
           <p>
             Zeige aktuelle Serverzahlen als Sprachkanäle an. CloudTIX hält sie
             automatisch auf dem neuesten Stand.
           </p>
-        </div>
-        <button
+        </div></DashboardHeadingContent>
+        <DashboardPrimaryAction><button
           type="button"
           className="cloudtix-workspace-action"
           onClick={save}
@@ -342,7 +343,7 @@ export function ServerStatsPanel({ guildId }: { guildId: string }) {
             <Save size={15} />
           )}
           Speichern
-        </button>
+        </button></DashboardPrimaryAction>
       </header>
       <SecurityMetrics
         items={[

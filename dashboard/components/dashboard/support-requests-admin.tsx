@@ -1,4 +1,5 @@
 "use client";
+import { DashboardPrimaryAction } from "@/components/dashboard/dashboard-page-header";
 
 import { websiteLocale, useWebsiteLocale } from "@/lib/i18n/locale";
 import React from "react";
@@ -118,7 +119,7 @@ export function SupportRequestsAdmin() {
     <div className="space-y-5">
       <section className="relative overflow-hidden rounded-3xl border border-indigo-400/20 bg-[linear-gradient(135deg,rgba(79,70,229,.16),rgba(15,15,22,.95)_55%)] p-6 sm:p-7">
         <div aria-hidden className="absolute -right-20 -top-24 h-72 w-72 rounded-full bg-indigo-400/10 blur-3xl" />
-        <div className="relative flex flex-wrap items-start gap-4"><span className="grid h-12 w-12 place-items-center rounded-2xl border border-indigo-300/20 bg-indigo-400/10"><LifeBuoy className="h-6 w-6 text-indigo-200" /></span><div className="min-w-0 flex-1"><p className="text-xs font-black uppercase tracking-[.16em] text-indigo-300">Support-Zentrale</p><h2 className="mt-1 text-2xl font-black text-white">Server-Anfragen verwalten</h2><p className="mt-2 max-w-2xl text-sm leading-6 text-slate-400">Anfragen senden, Zustimmung verfolgen, sichere Diagnosen starten und jeden Fall vollständig dokumentieren.</p></div><button onClick={() => setComposerOpen((open) => !open)} className="inline-flex items-center gap-2 rounded-xl bg-indigo-500 px-4 py-2.5 text-sm font-black text-white"><Plus className={`h-4 w-4 transition-transform ${composerOpen ? "rotate-45" : ""}`} />{composerOpen ? "Schließen" : "Neue Anfrage"}</button></div>
+        <div className="relative flex flex-wrap items-start gap-4"><span className="grid h-12 w-12 place-items-center rounded-2xl border border-indigo-300/20 bg-indigo-400/10"><LifeBuoy className="h-6 w-6 text-indigo-200" /></span><div className="min-w-0 flex-1"><p className="text-xs font-black uppercase tracking-[.16em] text-indigo-300">Support-Zentrale</p><h2 className="mt-1 text-2xl font-black text-white">Server-Anfragen verwalten</h2><p className="mt-2 max-w-2xl text-sm leading-6 text-slate-400">Anfragen senden, Zustimmung verfolgen, sichere Diagnosen starten und jeden Fall vollständig dokumentieren.</p></div><DashboardPrimaryAction><button onClick={() => setComposerOpen((open) => !open)} className="inline-flex items-center gap-2 rounded-xl bg-indigo-500 px-4 py-2.5 text-sm font-black text-white"><Plus className={`h-4 w-4 transition-transform ${composerOpen ? "rotate-45" : ""}`} />{composerOpen ? "Schließen" : "Neue Anfrage"}</button></DashboardPrimaryAction></div>
       </section>
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">

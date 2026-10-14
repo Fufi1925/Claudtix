@@ -1,4 +1,5 @@
 "use client";
+import { DashboardHeadingContent } from "@/components/dashboard/dashboard-page-header";
 
 /** Compact server overview and configuration transfer. */
 
@@ -143,7 +144,7 @@ export default function GuildOverviewPage({
   return (
     <div className="cloudtix-workspace-server-overview">
       <header className="cloudtix-workspace-page-heading">
-        <div>
+        <DashboardHeadingContent><div>
           <p className="cloudtix-workspace-eyebrow">DEINE SERVERZENTRALE</p>
           <h1>
             Willkommen zurück
@@ -156,7 +157,7 @@ export default function GuildOverviewPage({
             )}
           </h1>
           <p>Verwalte deine Community und behalte ihre Aktivität im Blick.</p>
-        </div>
+        </div></DashboardHeadingContent>
         <div className="cloudtix-workspace-segmented">
           {(
             [

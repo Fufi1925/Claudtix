@@ -1,4 +1,5 @@
 "use client";
+import { DashboardPrimaryAction } from "@/components/dashboard/dashboard-page-header";
 
 /**
  * Reaction roles.
@@ -214,7 +215,7 @@ export function ReactionRolesPanel({ guildId }: { guildId: string }) {
           </Field>
         </div>
 
-        <button
+        <DashboardPrimaryAction keepInline><button
           onClick={() =>
             act(async () => {
               const res = await api.addReactionRoleV2(guildId, {
@@ -234,7 +235,7 @@ export function ReactionRolesPanel({ guildId }: { guildId: string }) {
         >
           {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}
           Hinzufügen
-        </button>
+        </button></DashboardPrimaryAction>
 
         <div className="rounded-xl bg-white/[0.02] border border-white/5 p-3.5 flex gap-2.5">
           <Info className="h-4 w-4 text-slate-500 shrink-0 mt-0.5" />

@@ -1,4 +1,5 @@
 "use client";
+import { DashboardPrimaryAction } from "@/components/dashboard/dashboard-page-header";
 
 /**
  * Design a message and post it as the bot.
@@ -54,7 +55,6 @@ function Field({ label, hint, children }: any) {
     </div>
   );
 }
-
 
 export function ComposePanel({ guildId }: { guildId: string }) {
   const [kind, setKind] = useState<Kind>("text");
@@ -910,7 +910,7 @@ export function ComposePanel({ guildId }: { guildId: string }) {
               />
             </div>
 
-            <button
+            <DashboardPrimaryAction keepInline><button
               onClick={send}
               disabled={busy || !channelId || problems.length > 0}
               title={
@@ -921,8 +921,8 @@ export function ComposePanel({ guildId }: { guildId: string }) {
               className="w-full flex items-center justify-center gap-2 py-4 rounded-2xl bg-primary text-xs font-black uppercase tracking-widest shadow-xl shadow-primary/20 hover:brightness-110 disabled:opacity-40 transition-all"
             >
               {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
-              Absenden
-            </button>
+              Nachricht senden
+            </button></DashboardPrimaryAction>
 
             <button
               type="button"

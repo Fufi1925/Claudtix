@@ -1,4 +1,5 @@
 "use client";
+import { DashboardPrimaryAction, DashboardReloadAction } from "@/components/dashboard/dashboard-page-header";
 
 /**
  * Anonymous chat.
@@ -109,6 +110,8 @@ export function AnonChatPanel({ guildId }: { guildId: string }) {
 
   return (
     <section className="space-y-6">
+      <DashboardReloadAction onReload={() => void load()} busy={loading} label="Chat-Einstellungen aktualisieren" />
+
       {/* ── What this is ─────────────────────────────── */}
       <div className="relative cloudtix-workspace-card bg-[#151515] border border-slate-800 rounded-3xl p-4 sm:p-6 space-y-4">
         <div className="flex gap-3">
@@ -636,14 +639,14 @@ function ChannelCard({ guildId, channel, modes, busy, act, open, onToggleOpen }:
               >
                 Verwerfen
               </button>
-              <button
+              <DashboardPrimaryAction><button
                 onClick={save}
                 disabled={busy}
                 className="flex-1 flex items-center justify-center gap-2 py-3 rounded-xl bg-primary text-xs font-black uppercase tracking-widest shadow-lg shadow-primary/20 hover:brightness-110 disabled:opacity-40 transition-all"
               >
                 {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Save className="h-3.5 w-3.5" />}
                 Speichern
-              </button>
+              </button></DashboardPrimaryAction>
             </div>
           )}
         </div>

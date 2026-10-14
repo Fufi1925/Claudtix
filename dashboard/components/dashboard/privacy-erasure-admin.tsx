@@ -1,4 +1,5 @@
 "use client";
+import { DashboardReloadAction } from "@/components/dashboard/dashboard-page-header";
 
 import { websiteLocale, useWebsiteLocale } from "@/lib/i18n/locale";
 import { localizedConfirm } from "@/lib/i18n/browser-language";
@@ -39,6 +40,8 @@ export function PrivacyErasureAdmin() {
   };
 
   return <div className="space-y-5">
+      <DashboardReloadAction onReload={() => void load()} busy={loading} label="Anfragen aktualisieren" />
+
     <div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="flex items-center gap-2 text-xl font-bold text-white"><ShieldAlert className="h-5 w-5 text-red-400" />Datenlöschung</h2><p className="mt-1 text-sm text-slate-500">Anträge nach Art. 17 DSGVO prüfen, genehmigen oder begründet ablehnen.</p></div><button onClick={load} disabled={loading} className="rounded-xl border border-slate-700 p-2.5 text-slate-400 hover:text-white"><RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} /></button></div>
     <div className="rounded-2xl border border-amber-400/20 bg-amber-400/5 p-4 text-sm leading-6 text-amber-200">Bei einer Genehmigung werden Konto-/Profildaten entfernt oder anonymisiert und Premium entzogen. XP, Voice-Zeit, Serverkonfiguration, vergebene Dashboard-Zugriffe sowie Moderations-, Sicherheits- und erforderliche Nachweisdaten bleiben erhalten.</div>
     {loading ? <p className="py-12 text-center text-slate-500">Anträge werden geladen…</p> : items.length === 0 ? <p className="rounded-2xl border border-slate-800 cloudtix-admin-card bg-[#151515] py-12 text-center text-slate-500">Keine Löschanträge vorhanden.</p> : <div className="space-y-3">{items.map(item => <article key={item.id} className="rounded-2xl border border-slate-800 cloudtix-admin-card bg-[#151515] p-5">

@@ -1,3 +1,4 @@
+import { DashboardHeadingContent } from "@/components/dashboard/dashboard-page-header";
 import React from "react";
 import { ClipboardList } from "lucide-react";
 import dynamicImport from "next/dynamic";
@@ -22,7 +23,7 @@ export default function ApplicationsPage({
 }) {
   return (
     <div className="max-w-7xl mx-auto space-y-8 animate-in fade-in slide-in-from-bottom-2 duration-500">
-      <div>
+      <DashboardHeadingContent><div>
         <h2 className="text-2xl font-bold text-white flex items-center gap-2">
           <ClipboardList className="h-6 w-6 text-primary" />
           Bewerbungen
@@ -30,7 +31,7 @@ export default function ApplicationsPage({
         <p className="text-slate-400 mt-1">
           Ein Auswahlmenü im Kanal, die Fragen kommen per Direktnachricht.
         </p>
-      </div>
+      </div></DashboardHeadingContent>
 
       <ApplicationsPanel guildId={params.guildId} />
     </div>

@@ -1,4 +1,5 @@
 "use client";
+import { DashboardPrimaryAction } from "@/components/dashboard/dashboard-page-header";
 
 import { websiteLocale, useWebsiteLocale } from "@/lib/i18n/locale";
 import { useCallback, useEffect, useState } from "react";
@@ -43,7 +44,7 @@ export function ServerPremiumPanel({ guildId }: { guildId: string }) {
   const progress = Math.max(0, Math.min(100, remaining / Math.max(1, state.duration_days || 1) * 100));
 
   return <div className="cloudtix-settings-page" aria-busy={busy}>
-    <header className="cloudtix-settings-heading"><div><p className="cloudtix-workspace-eyebrow">CLOUDTIX PREMIUM</p><h1>Mehr für deinen Server.</h1><p>Dein Zugang, deine Laufzeit und die Möglichkeiten für deine Community.</p></div><button type="button" disabled={busy} onClick={() => void load()} className="cloudtix-workspace-action is-secondary"><RefreshCw size={14} />Aktualisieren</button></header>
+    <header className="cloudtix-settings-heading"><div><p className="cloudtix-workspace-eyebrow">CLOUDTIX PREMIUM</p><h1>Mehr für deinen Server.</h1><p>Dein Zugang, deine Laufzeit und die Möglichkeiten für deine Community.</p></div><DashboardPrimaryAction><button type="button" disabled={busy} onClick={() => void load()} className="cloudtix-workspace-action is-secondary"><RefreshCw size={14} />Aktualisieren</button></DashboardPrimaryAction></header>
     {error && <p role="status" className="cloudtix-settings-warning">{error}</p>}
     <div className="cloudtix-premium-summary">
       <section className="cloudtix-settings-card cloudtix-premium-membership"><span className="cloudtix-premium-emblem"><Crown size={26} /></span><div><p className="cloudtix-workspace-eyebrow">SERVER-MITGLIEDSCHAFT</p><h2>{state.guild_name || "Dein Server"}</h2><span className="cloudtix-settings-badge" data-active={String(Boolean(access))}><i />{label}</span><p>{state.tester_access ? "Du kannst Premium- und Early-Access-Funktionen auf deinen berechtigten Servern konfigurieren. Weise einen Premiumplatz zu, damit Serverfunktionen auch im Bot-Betrieb freigeschaltet sind." : state.active ? "Deine Community hat Zugriff auf die Premium-Funktionen." : state.frozen ? "Deine Einrichtung läuft weiter. Verlängere Premium, um sie wieder zu bearbeiten." : "Schalte zusätzliche Möglichkeiten für deine Community frei."}</p></div><Link href="/dashboard/premium" className="cloudtix-workspace-action">{state.active ? "Premium verwalten" : state.frozen ? "Premium verlängern" : "Premiumplatz zuweisen"}<ArrowRight size={15} /></Link></section>

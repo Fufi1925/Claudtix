@@ -1,4 +1,5 @@
 "use client";
+import { DashboardPrimaryAction } from "@/components/dashboard/dashboard-page-header";
 
 import React, { useEffect, useState } from "react";
 import { Loader2, MessageSquare, Plus, RefreshCw, Trash2 } from "lucide-react";
@@ -113,13 +114,13 @@ export function AutoresponderPanel({ guildId }: { guildId: string }) {
           </label>
         </div>
 
-        <button
+        <DashboardPrimaryAction keepInline><button
           onClick={save}
           disabled={busy}
           className="mt-6 w-full py-4 bg-primary rounded-2xl font-black uppercase tracking-widest text-xs shadow-xl shadow-primary/20 hover:brightness-110 disabled:opacity-50"
         >
           {busy ? "Working..." : "Save autoresponder"}
-        </button>
+        </button></DashboardPrimaryAction>
       </div>
 
       {loading ? (

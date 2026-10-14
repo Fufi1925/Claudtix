@@ -1,4 +1,5 @@
 "use client";
+import { DashboardPrimaryAction, DashboardReloadAction } from "@/components/dashboard/dashboard-page-header";
 
 import React, { useEffect, useState } from "react";
 import { AlertCircle, Loader2, Plus, RefreshCw, Trash2, X } from "lucide-react";
@@ -109,6 +110,8 @@ export function WarningsPanel({ guildId }: { guildId: string }) {
 
   return (
     <section className="space-y-6">
+      <DashboardReloadAction onReload={() => void load()} busy={loading} label="Warnungen aktualisieren" />
+
       <div className="cloudtix-admin-card bg-[#151515] border border-slate-800 rounded-3xl p-8">
         <div className="flex items-center justify-between gap-4 mb-6 flex-wrap">
           <h4 className="font-black text-white flex items-center gap-2">
@@ -147,13 +150,13 @@ export function WarningsPanel({ guildId }: { guildId: string }) {
           </label>
         </div>
 
-        <button
+        <DashboardPrimaryAction><button
           onClick={addWarning}
           disabled={busy}
           className="mt-6 w-full py-4 bg-primary rounded-2xl font-semibold text-sm shadow-xl shadow-primary/20 hover:brightness-110 disabled:opacity-50"
         >
           {busy ? "Läuft …" : "Verwarnung hinzufügen"}
-        </button>
+        </button></DashboardPrimaryAction>
 
         <p className="text-[11px] text-slate-600 mt-3">
           Das Mitglied bekommt nach Möglichkeit eine Direktnachricht. Der Zähler

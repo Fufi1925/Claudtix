@@ -1,4 +1,5 @@
 "use client";
+import { DashboardPrimaryAction } from "@/components/dashboard/dashboard-page-header";
 
 /**
  * Teamliste: wer im Team ist, nach Rollen geordnet, im Kanal sichtbar.
@@ -620,7 +621,7 @@ export function TeamlistPanel({ guildId }: { guildId: string }) {
         />
 
         <div className="flex items-center gap-2 flex-wrap">
-          <button
+          <DashboardPrimaryAction><button
             disabled={
               !config?.channel_id || groups.length === 0 || busy === "publish"
             }
@@ -635,7 +636,7 @@ export function TeamlistPanel({ guildId }: { guildId: string }) {
               <Send className="h-3.5 w-3.5" />
             )}
             {posted ? "Jetzt aktualisieren" : "In den Kanal senden"}
-          </button>
+          </button></DashboardPrimaryAction>
 
           {posted && (
             <button

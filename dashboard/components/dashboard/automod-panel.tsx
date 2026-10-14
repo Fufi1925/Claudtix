@@ -1,4 +1,5 @@
 "use client";
+import { DashboardHeadingContent } from "@/components/dashboard/dashboard-page-header";
 
 import React, { useCallback, useState } from "react";
 import {
@@ -286,14 +287,14 @@ export function AutomodPanel({
   return (
     <section className="cloudtix-settings-page cloudtix-security-page">
       <header className="cloudtix-settings-heading">
-        <div>
+        <DashboardHeadingContent><div>
           <p className="cloudtix-workspace-eyebrow">MODERATION / AUTOMOD</p>
           <h1>AutoMod</h1>
           <p>
             Fange Spam, unerwünschte Links und Massenpings ab. Du bestimmst die
             Grenzen und die Reaktion.
           </p>
-        </div>
+        </div></DashboardHeadingContent>
         <div className="cloudtix-security-heading-actions">
           <div className="cloudtix-security-master">
             <span>AutoMod aktivieren</span>

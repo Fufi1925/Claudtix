@@ -1,4 +1,5 @@
 "use client";
+import { DashboardHeadingContent, DashboardPrimaryAction } from "@/components/dashboard/dashboard-page-header";
 
 import { useEffect, useRef, useState } from "react";
 import {
@@ -343,7 +344,7 @@ export function TodoPanel({ guildId }: { guildId: string }) {
         </button>
       </section>
       <header className="cloudtix-workspace-page-heading">
-        <div>
+        <DashboardHeadingContent><div>
           <p className="cloudtix-workspace-eyebrow">AUFGABEN FÜR DEIN TEAM</p>
           <h1>To-do</h1>
           <p>
@@ -351,9 +352,9 @@ export function TodoPanel({ guildId }: { guildId: string }) {
             CloudTIX veröffentlicht sie mit einem Erledigt-Button im gewählten
             Kanal.
           </p>
-        </div>
+        </div></DashboardHeadingContent>
         <div className="ct-todo-header-actions">
-          <button
+          <DashboardPrimaryAction><button
             type="button"
             disabled={saving || toggling || sending || !dirty}
             onClick={save}
@@ -365,7 +366,7 @@ export function TodoPanel({ guildId }: { guildId: string }) {
               <Save size={16} />
             )}
             {saving ? "Speichert …" : "Speichern"}
-          </button>
+          </button></DashboardPrimaryAction>
         </div>
       </header>
       <fieldset

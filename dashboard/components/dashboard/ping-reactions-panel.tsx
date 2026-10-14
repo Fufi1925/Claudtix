@@ -1,4 +1,5 @@
 "use client";
+import { DashboardPrimaryAction, DashboardReloadAction } from "@/components/dashboard/dashboard-page-header";
 
 /**
  * Wer beim Erwähnen welche Reaktion bekommt.
@@ -249,6 +250,8 @@ export function PingReactionsPanel() {
 
   return (
     <section className="space-y-6">
+      <DashboardReloadAction onReload={() => void load()} busy={loading} label="Reaktionen aktualisieren" />
+
       {/* Anlegen / Bearbeiten */}
       <div className={CARD}>
         <div className="flex items-center gap-3 mb-1">
@@ -328,7 +331,7 @@ export function PingReactionsPanel() {
           className="w-full cloudtix-admin-field bg-[#0f0f0f] border border-slate-800 rounded-xl px-3 py-2.5 text-sm text-white placeholder:text-slate-600 outline-none focus:border-primary/50 transition-colors mt-2"
         />
 
-        <button
+        <DashboardPrimaryAction><button
           onClick={save}
           disabled={busy || !userId.trim() || picked.length === 0}
           className="flex items-center gap-2 bg-primary hover:bg-primary/90 disabled:opacity-40 text-white text-sm font-bold px-5 py-2.5 rounded-xl transition-all mt-5"
@@ -339,7 +342,7 @@ export function PingReactionsPanel() {
             <Save className="h-4 w-4" />
           )}
           {editing ? "Änderung speichern" : "Hinzufügen"}
-        </button>
+        </button></DashboardPrimaryAction>
       </div>
 
       {/* Mitgeliefert — jetzt änderbar */}
