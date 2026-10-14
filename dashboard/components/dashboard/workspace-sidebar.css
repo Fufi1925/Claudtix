@@ -1,0 +1,275 @@
+/* User navigation only. Keep the administrative shell independent. */
+.cloudtix-workspace-shell .cloudtix-workspace-navigation {
+  background: #0c0c0c;
+  overflow: hidden;
+}
+.cloudtix-workspace-shell .ct-nav-header {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 68px;
+  padding: 10px 12px;
+  gap: 8px;
+}
+.cloudtix-workspace-shell .ct-nav-header .cloudtix-workspace-brand {
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  gap: 10px;
+  font-size: 18px;
+}
+.cloudtix-workspace-shell .ct-nav-header .cloudtix-workspace-brand img {
+  width: 34px;
+  height: 34px;
+}
+.cloudtix-workspace-shell .ct-nav-header .cloudtix-workspace-brand small {
+  font-family: inherit;
+  font-size: 10px;
+  letter-spacing: 0;
+  color: #909090;
+}
+.cloudtix-workspace-shell .ct-nav-header .cloudtix-workspace-collapse {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 1px solid #303030;
+  border-radius: 10px;
+  color: #a3a3a3;
+  background: #151515;
+}
+.cloudtix-workspace-shell .cloudtix-workspace-server-switch {
+  flex-shrink: 0;
+  margin: 0 12px 12px;
+  padding: 10px;
+  background: #131313;
+}
+.cloudtix-workspace-shell .cloudtix-workspace-server-switch > a {
+  margin-bottom: 9px;
+  font-size: 11px;
+  color: #b0b0b0;
+}
+.cloudtix-workspace-shell .cloudtix-workspace-server-switch small { display: none; }
+.cloudtix-workspace-shell .cloudtix-workspace-server-switch > div > span { font-size: 13px; }
+.cloudtix-workspace-shell .cloudtix-workspace-nav-search {
+  flex-shrink: 0;
+  min-height: 42px;
+  margin: 0 12px 14px;
+  padding: 9px 10px;
+  background: #070707;
+}
+.cloudtix-workspace-shell.cloudtix-workspace-shell .cloudtix-workspace-nav-search input {
+  font-size: 13px !important;
+}
+.cloudtix-workspace-shell .cloudtix-workspace-nav-scroll {
+  min-height: 0;
+  padding: 0 12px 16px;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+}
+.cloudtix-workspace-shell .cloudtix-workspace-nav-caption {
+  padding: 0 6px 8px;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: .06em;
+  color: #929292;
+}
+.cloudtix-workspace-shell .ct-nav-primary {
+  padding-bottom: 14px;
+  margin-bottom: 14px;
+}
+.cloudtix-workspace-shell .ct-nav-quick-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+.cloudtix-workspace-shell .ct-nav-quick-grid .ct-workspace-nav-row {
+  margin: 0;
+  border-color: #292929;
+  background: #131313;
+}
+.cloudtix-workspace-shell .ct-nav-quick-grid .ct-workspace-nav-row:first-child { grid-column: 1 / -1; }
+.cloudtix-workspace-shell .ct-nav-quick-grid .ct-workspace-nav-row:last-child:nth-child(even) { grid-column: 1 / -1; }
+.cloudtix-workspace-shell .ct-nav-quick-grid .ct-workspace-nav-row:not(:first-child) .cloudtix-workspace-nav-link > svg:first-child { display: none; }
+.cloudtix-workspace-shell .ct-nav-quick-grid .ct-workspace-nav-row:not(:first-child) .ct-nav-link-copy { white-space: nowrap; }
+.cloudtix-workspace-shell .ct-workspace-nav-row {
+  min-height: 38px;
+  margin-bottom: 3px;
+  border-radius: 10px;
+}
+.cloudtix-workspace-shell .ct-workspace-nav-row .cloudtix-workspace-nav-link {
+  min-height: 38px;
+  gap: 9px;
+  padding: 9px 8px;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 20px;
+}
+.cloudtix-workspace-shell .ct-workspace-nav-row[data-active="true"] {
+  background: #242424;
+  border-color: #3a3a3a;
+  box-shadow: inset 3px 0 0 var(--admin-accent, #f2f2f2);
+}
+.cloudtix-workspace-shell .ct-workspace-nav-row .ct-nav-link-copy {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 2px;
+  overflow-wrap: normal;
+}
+.cloudtix-workspace-shell .ct-nav-link-copy small { font-size: 10px; line-height: 16px; color: #909090; }
+.cloudtix-workspace-shell .ct-workspace-nav-pin { width: 28px; height: 32px; margin-right: 2px; }
+.cloudtix-workspace-shell .cloudtix-workspace-favorites { padding-bottom: 12px; margin-bottom: 14px; }
+.cloudtix-workspace-shell .ct-nav-more-favorites > summary {
+  display: flex;
+  min-height: 36px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 8px;
+  font-size: 12px;
+  color: #a3a3a3;
+  cursor: pointer;
+  list-style: none;
+}
+.cloudtix-workspace-shell .ct-nav-more-favorites > summary::-webkit-details-marker { display: none; }
+.cloudtix-workspace-shell .ct-nav-more-favorites[open] > summary svg { transform: rotate(180deg); }
+.cloudtix-workspace-shell .cloudtix-workspace-nav-group { margin-bottom: 4px; }
+.cloudtix-workspace-shell .cloudtix-workspace-nav-group-title {
+  min-height: 40px;
+  padding: 9px 8px;
+  gap: 9px;
+  font-size: 13px;
+  line-height: 20px;
+  font-weight: 550;
+  color: #c1c1c1;
+}
+.cloudtix-workspace-shell .cloudtix-workspace-nav-group-title > svg:first-child {
+  width: 17px;
+  height: 17px;
+  flex-shrink: 0;
+  color: #999;
+}
+.cloudtix-workspace-shell .cloudtix-workspace-nav-group-title > small {
+  min-width: 20px;
+  font-size: 10px;
+  text-align: center;
+  color: #929292;
+}
+.cloudtix-workspace-shell .cloudtix-workspace-nav-group[data-current="true"] > button > svg:first-child { color: var(--admin-accent, #f2f2f2); }
+.cloudtix-workspace-shell .cloudtix-workspace-nav-group-title[aria-expanded="true"] { background: #191919; }
+.cloudtix-workspace-shell .cloudtix-workspace-nav-items {
+  margin: 5px 0 10px 16px;
+  padding: 0 0 0 6px;
+}
+.cloudtix-workspace-shell .ct-nav-mobile-preferences { display: none; }
+.cloudtix-workspace-shell .cloudtix-workspace-nav-footer {
+  flex: 0 0 auto;
+  padding: 8px 12px;
+  background: #0c0c0c;
+}
+.cloudtix-workspace-shell .cloudtix-workspace-nav-footer > .cloudtix-workspace-account {
+  min-height: 40px;
+  margin: 0 0 4px;
+  padding: 4px 6px;
+  border: 0;
+  gap: 8px;
+}
+.cloudtix-workspace-shell .cloudtix-workspace-account b { display: block; overflow: hidden; text-overflow: ellipsis; font-size: 12px; font-weight: 600; }
+.cloudtix-workspace-shell .cloudtix-workspace-account small { margin-top: 2px; font-size: 10px; line-height: 14px; }
+.cloudtix-workspace-shell .ct-nav-footer-links { display: flex; gap: 8px; }
+.cloudtix-workspace-shell .ct-nav-footer-links > a {
+  display: flex;
+  min-width: 0;
+  min-height: 34px;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 6px;
+  border-radius: 9px;
+  color: #a3a3a3;
+  font-size: 11px;
+}
+.cloudtix-workspace-shell .ct-nav-footer-links > a:hover { background: #1b1b1b; color: #fff; }
+.cloudtix-workspace-shell .cloudtix-workspace-navigation :is(a,button,summary):focus-visible { outline: 2px solid var(--admin-accent, #f2f2f2); outline-offset: -2px; }
+@media (min-width: 1024px) {
+  .cloudtix-workspace-shell .cloudtix-workspace-navigation.is-collapsed .ct-nav-header { flex-direction: column; padding: 12px 8px; }
+  .cloudtix-workspace-shell .cloudtix-workspace-navigation.is-collapsed .ct-nav-quick-grid { grid-template-columns: 1fr; }
+  .cloudtix-workspace-shell .cloudtix-workspace-navigation.is-collapsed .ct-nav-quick-grid .cloudtix-workspace-nav-link > svg:first-child { display: block; }
+  .cloudtix-workspace-shell .cloudtix-workspace-navigation.is-collapsed .cloudtix-workspace-nav-group { margin: 0 0 4px; border: 0; padding: 0; }
+  .cloudtix-workspace-shell.cloudtix-workspace-shell .cloudtix-workspace-navigation.is-collapsed .cloudtix-workspace-nav-group-title {
+    display: flex;
+    min-height: 40px;
+    justify-content: center;
+  }
+  .cloudtix-workspace-shell .cloudtix-workspace-navigation.is-collapsed .cloudtix-workspace-nav-group-title > :is(span,small,svg:last-child) { display: none; }
+  .cloudtix-workspace-shell .cloudtix-workspace-navigation.is-collapsed .cloudtix-workspace-nav-items { display: none; }
+  .cloudtix-workspace-shell .cloudtix-workspace-navigation.is-collapsed .ct-nav-footer-links { flex-direction: column; gap: 0; }
+  .cloudtix-workspace-shell .cloudtix-workspace-navigation.is-collapsed .ct-nav-footer-links > a > span { display: none; }
+  .cloudtix-workspace-shell.cloudtix-workspace-shell .cloudtix-workspace-navigation.is-collapsed .cloudtix-workspace-nav-footer .cloudtix-workspace-account > svg { display: block; }
+}
+@media (max-width: 1023px) {
+  .cloudtix-workspace-shell .cloudtix-workspace-navigation {
+    width: min(360px, calc(100vw - 20px));
+    max-width: calc(100vw - 20px);
+    height: 100dvh;
+    max-height: 100dvh;
+    overflow: hidden;
+  }
+  .cloudtix-workspace-shell .ct-nav-header { min-height: 64px; padding: 10px 14px; }
+  .cloudtix-workspace-shell .ct-nav-header .cloudtix-workspace-nav-close {
+    position: static;
+    display: grid;
+    width: 44px;
+    height: 44px;
+    flex-shrink: 0;
+    place-items: center;
+    border-radius: 12px;
+  }
+  .cloudtix-workspace-shell .cloudtix-workspace-server-switch { margin: 0 14px 10px; padding: 8px 10px; }
+  .cloudtix-workspace-shell .cloudtix-workspace-server-switch > a { min-height: 28px; margin-bottom: 3px; }
+  .cloudtix-workspace-shell .cloudtix-workspace-nav-search { min-height: 44px; margin: 0 14px 12px; }
+  .cloudtix-workspace-shell.cloudtix-workspace-shell .cloudtix-workspace-nav-search input { font-size: 16px !important; }
+  .cloudtix-workspace-shell .cloudtix-workspace-nav-scroll { flex: 1; overflow-y: auto; padding-inline: 14px; }
+  .cloudtix-workspace-shell .ct-workspace-nav-row,
+  .cloudtix-workspace-shell .ct-workspace-nav-row .cloudtix-workspace-nav-link,
+  .cloudtix-workspace-shell .cloudtix-workspace-nav-group-title { min-height: 44px; }
+  .cloudtix-workspace-shell .ct-workspace-nav-row .cloudtix-workspace-nav-link,
+  .cloudtix-workspace-shell .cloudtix-workspace-nav-group-title { font-size: 14px; }
+  .cloudtix-workspace-shell .ct-workspace-nav-pin { width: 44px; height: 44px; margin-right: 0; }
+  .cloudtix-workspace-shell .cloudtix-workspace-nav-search button { width: 26px; height: 26px; }
+  .cloudtix-workspace-shell .cloudtix-workspace-nav-footer { padding: 6px 14px; }
+  .cloudtix-workspace-shell .cloudtix-workspace-nav-footer > .cloudtix-workspace-account { min-height: 44px; }
+  .cloudtix-workspace-shell .ct-nav-footer-links > a { min-height: 44px; }
+}
+@media (max-width: 767px) {
+  .cloudtix-workspace-shell .ct-nav-mobile-preferences {
+    display: flex;
+    flex: 0 0 auto;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 14px;
+    border-top: 1px solid #252525;
+  }
+  .cloudtix-workspace-shell .ct-nav-mobile-preferences > span { flex: 1; color: #929292; font-size: 11px; }
+  .cloudtix-workspace-shell .ct-nav-mobile-preferences .cloudtix-workspace-theme-button {
+    display: grid;
+    width: 44px;
+    height: 44px;
+    place-items: center;
+    border: 1px solid #303030;
+    border-radius: 11px;
+    background: #151515;
+    color: #c1c1c1;
+  }
+  .cloudtix-workspace-shell .ct-nav-mobile-preferences > div > button { height: 44px; border-radius: 11px; }
+  .cloudtix-workspace-shell .ct-nav-mobile-preferences > div > button > span[data-no-translate] { display: inline; }
+}
+@media (max-width: 1023px) and (max-height: 600px) {
+  .cloudtix-workspace-shell .cloudtix-workspace-navigation { overflow-y: auto; }
+  .cloudtix-workspace-shell .cloudtix-workspace-nav-scroll { flex: none; overflow: visible; }
+}

@@ -28,12 +28,8 @@ import { GlobalSearch } from "@/components/global-search";
 import { PopoverLayer } from "@/components/ui/popover-layer";
 import { useLanguage } from "@/lib/i18n/LanguageContext";
 import {
-  LayoutDashboard, Palette, ScrollText, Server, ShieldCheck, ShieldAlert, Ticket, BarChart4, Command, FileText, Settings,
-  Menu, X, Bell, User, Search, ChevronRight, Star, Sparkles, LogOut,
-  Lock, PenLine, Gem, Pin, Moon, Calculator, Youtube, Cake, Crown,
-  Database,
-  LifeBuoy, ChevronDown, Bot, Shield, UserCheck, Badge, Gauge, Headphones,
-  KeyRound, Music, Upload, Users, UserCog, ClipboardList
+  LayoutDashboard, Server, Menu, Bell, User, ChevronRight, Sparkles,
+  LogOut, Gem, LifeBuoy, ChevronDown, Shield,
 } from "lucide-react";
 import { useSession, signOut } from "next-auth/react";
 import { cn, isAdmin } from "@/lib/utils";
@@ -49,9 +45,11 @@ import "@/components/dashboard/admin-polish.css";
 import "@/components/dashboard/admin-reference.css";
 import "@/components/dashboard/admin-palette.css";
 import "@/components/dashboard/dashboard-navigation-design.css";
+import "@/components/dashboard/workspace-sidebar.css";
 import "@/components/dashboard/server-directory.css";
 import "@/components/dashboard/design-profile.css";
 import "@/components/dashboard/dashboard-page-header.css";
+import { guildWorkspaceNavigation } from "@/lib/workspace-navigation-items";
 import { WorkspaceNavigation } from "@/components/dashboard/workspace-navigation";
 import { WorkspaceDotField } from "@/components/dashboard/workspace-dot-field";
 import { ThemeToggle } from "@/components/theme-toggle";
@@ -305,179 +303,20 @@ export default function DashboardLayout({
     );
   }
 
-  // Base sidebar items – will be filtered if we are inside a guild
-  const allSidebarItems = currentGuildId
-    ? [
-        { name: "Übersicht", href: `/dashboard/guild/${currentGuildId}`, icon: LayoutDashboard },
-        ...(currentGuildId === "1530378233579704370" && sessionUserId && supportOperationsAllowed
-          ? [{ name: "Owner-Konsole", href: `/dashboard/guild/${currentGuildId}/owner-operations`, icon: ShieldCheck }]
-          : []),
-        ...(dashboardAiAllowed
-          ? [{ name: "KI", href: `/dashboard/guild/${currentGuildId}/ai`, icon: Bot }]
-          : []),
-        { name: "Hilfe", href: `/dashboard/guild/${currentGuildId}/help`, icon: LifeBuoy, notification: pendingSupportRequests },
-        // Ganz oben und gelb hervorgehoben: das Design ist die
-        // Premium-Funktion, die man sehen soll, bevor man sie hat.
-        //
-        // Als eigene Gruppe, nicht als einzelner Eintrag: die
-        // Reiterleiste darueber hat ebenfalls eine Gruppe "Design",
-        // und test_navigation besteht zu Recht darauf, dass beide
-        // Navigationen dieselben Gruppennamen benutzen.
-        {
-          name: "Design",
-          items: [
-            {
-              name: "Premium",
-              href: `/dashboard/guild/${currentGuildId}/premium`,
-              icon: Crown,
-              highlight: true,
-            },
-            {
-              name: "Design",
-              href: `/dashboard/guild/${currentGuildId}/design`,
-              icon: Palette,
-              highlight: true,
-            },
-            {
-              // Golden wie Design: die Automatik und zehn Plaetze
-              // sind Premium. Das Erstellen selbst geht auch ohne.
-              name: "Backup",
-              href: `/dashboard/guild/${currentGuildId}/backup`,
-              icon: Database,
-              highlight: true,
-            },
-            {
-              name: "Server Stats",
-              href: `/dashboard/guild/${currentGuildId}/server-stats`,
-              icon: BarChart4,
-            },
-          ],
-        },
-        {
-          // Same grouping as the tab bar. Two navigations that disagree
-          // about where something lives is worse than one.
-          name: "Schutz",
-          items: [
-            { name: "Anti-Nuke", href: `/dashboard/guild/${currentGuildId}/antinuke`, icon: ShieldCheck },
-            { name: "Automod", href: `/dashboard/guild/${currentGuildId}/automod`, icon: ShieldCheck },
-            { name: "Honeypot", href: `/dashboard/guild/${currentGuildId}/honeypot`, icon: ShieldAlert },
-            {
-              name: "Verifizierung",
-              href: `/dashboard/guild/${currentGuildId}/verification`,
-              icon: User,
-              children: [
-                { name: "Einstellungen", href: `/dashboard/guild/${currentGuildId}/verification`, icon: ShieldCheck },
-                { name: "Pull", href: `/dashboard/guild/${currentGuildId}/verification/pull`, icon: Users, highlight: true },
-              ],
-            },
-            { name: "Notfall", href: `/dashboard/guild/${currentGuildId}/emergency`, icon: Shield },
-            { name: "Jail", href: `/dashboard/guild/${currentGuildId}/jail`, icon: Lock },
-            { name: "Nachtmodus", href: `/dashboard/guild/${currentGuildId}/nightmode`, icon: Moon },
-          ],
-        },
-        {
-          name: "Mitglieder",
-          items: [
-            { name: "Begrüßung", href: `/dashboard/guild/${currentGuildId}/welcome`, icon: Bell },
-            { name: "Bewerbungen", href: `/dashboard/guild/${currentGuildId}/applications`, icon: FileText },
-            { name: "Abschied", href: `/dashboard/guild/${currentGuildId}/leave`, icon: LogOut },
-            { name: "Beitritts-DM", href: `/dashboard/guild/${currentGuildId}/joindm`, icon: User },
-            { name: "Auto-Rolle", href: `/dashboard/guild/${currentGuildId}/autorole`, icon: Search },
-            { name: "Reaktions-Rollen", href: `/dashboard/guild/${currentGuildId}/reactionroles`, icon: Search },
-            { name: "Eigene Rollen", href: `/dashboard/guild/${currentGuildId}/customroles`, icon: ShieldCheck },
-            { name: "Vanity-Rollen", href: `/dashboard/guild/${currentGuildId}/vanityroles`, icon: Star },
-            { name: "Nickname", href: `/dashboard/guild/${currentGuildId}/nickname`, icon: Badge },
-            { name: "Level-System", href: `/dashboard/guild/${currentGuildId}/leveling`, icon: BarChart4 },
-          ],
-        },
-        {
-          name: "Aktivität",
-          items: [
-            { name: "Giveaways", href: `/dashboard/guild/${currentGuildId}/giveaways`, icon: Star },
-            { name: "Counting", href: `/dashboard/guild/${currentGuildId}/counting`, icon: Calculator },
-            { name: "Booster", href: `/dashboard/guild/${currentGuildId}/booster`, icon: Gem },
-            { name: "Benachrichtigungen", href: `/dashboard/guild/${currentGuildId}/notify`, icon: Youtube },
-            { name: "Auto-Reaktion", href: `/dashboard/guild/${currentGuildId}/autoreact`, icon: Settings },
-            { name: "Autoresponder", href: `/dashboard/guild/${currentGuildId}/autoresponder`, icon: PenLine },
-            { name: "Custom Commands", href: `/dashboard/guild/${currentGuildId}/custom-commands`, icon: Command },
-            { name: "Anonymer Chat (Beta)", href: `/dashboard/guild/${currentGuildId}/anonchat`, icon: Lock },
-          ],
-        },
-        {
-          name: "Sprache",
-          items: [
-            { name: "Musik", href: `/dashboard/guild/${currentGuildId}/music`, icon: Music },
-            { name: "Join to Create", href: `/dashboard/guild/${currentGuildId}/j2c`, icon: Menu },
-            { name: "Sprach-Rolle", href: `/dashboard/guild/${currentGuildId}/invcrole`, icon: Settings },
-          ],
-        },
-        {
-          name: "Werkzeuge",
-          items: [
-            { name: "Tickets", href: `/dashboard/guild/${currentGuildId}/tickets`, icon: Ticket },
-            { name: "Eigene Nachricht", href: `/dashboard/guild/${currentGuildId}/compose`, icon: PenLine },
-            { name: "Sticky-Nachricht", href: `/dashboard/guild/${currentGuildId}/sticky`, icon: Pin },
-            { name: "Einladungen", href: `/dashboard/guild/${currentGuildId}/invites`, icon: Search },
-            { name: "Einladungs-Log", href: `/dashboard/guild/${currentGuildId}/tracking`, icon: BarChart4 },
-            { name: "No Prefix", href: `/dashboard/guild/${currentGuildId}/noprefix`, icon: UserCheck },
-          ],
-        },
-        {
-          // Alles, was einen Server aufsetzt oder umbaut, an einer
-          // Stelle. Der Speedrun stand vorher unter "Verwaltung" --
-          // er gehoert thematisch hierher.
-          name: "Templates",
-          items: [
-            {
-              // Golden wie Design: der Speedrun ist eine
-              // Premium-Funktion, keine Beta mehr. `highlight` ist
-              // dasselbe Feld, an dem der Design-Reiter haengt --
-              // kein zweiter Sonderfall.
-              name: "Speedrun",
-              href: `/dashboard/guild/${currentGuildId}/speedrun`,
-              icon: Gauge,
-              highlight: true,
-            },
-            { name: "Hochladen (Experimentell)", href: `/dashboard/guild/${currentGuildId}/template-upload`, icon: Upload },
-            { name: "Community (Experimentell)", href: `/dashboard/guild/${currentGuildId}/templates`, icon: Sparkles },
-          ],
-        },
-        {
-          name: "Verwaltung",
-          items: [
-            { name: "Teamliste", href: `/dashboard/guild/${currentGuildId}/teamlist`, icon: Users },
-            { name: "To-do", href: `/dashboard/guild/${currentGuildId}/todo`, icon: ClipboardList },
-            { name: "Team-Update (Beta)", href: `/dashboard/guild/${currentGuildId}/teamupdate`, icon: UserCog },
-            { name: "Logs", href: `/dashboard/guild/${currentGuildId}/logging`, icon: LayoutDashboard },
-            { name: "Bot-Logs", href: `/dashboard/guild/${currentGuildId}/botlogs`, icon: ScrollText },
-            { name: "Server-Werkzeuge", href: `/dashboard/guild/${currentGuildId}/admin-dashboard`, icon: Shield },
-            { name: "Dashboard Access", href: `/dashboard/guild/${currentGuildId}/dashboard-access`, icon: KeyRound },
-            { name: "Support-Warteraum (Beta)", href: `/dashboard/guild/${currentGuildId}/supportqueue`, icon: Headphones },
-          ],
-        },
-        { name: "Einstellungen", href: `/dashboard/guild/${currentGuildId}/settings`, icon: Settings },
-        { name: "Zurück zur Serverliste", href: "/dashboard/guilds", icon: Server },
-      ]
+  const mainSidebarItems = currentGuildId
+    ? guildWorkspaceNavigation(currentGuildId, {
+        ownerOperations: currentGuildId === "1530378233579704370" && Boolean(sessionUserId) && supportOperationsAllowed,
+        ai: dashboardAiAllowed,
+        supportRequests: pendingSupportRequests,
+      })
     : [
         { name: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
-        { name: "Server", href: "/dashboard/guilds", icon: Server },
-        // Premium is for everyone: a customer who bought a key needs to
-        // reach the redeem field without being staff.
+        { name: "Deine Server", href: "/dashboard/guilds", icon: Server },
         { name: "Premium", href: "/dashboard/premium", icon: Gem, highlight: true },
         ...(isAdmin(session?.user?.id) || hasTeamRole
-            ? [{ name: "Admin-Dashboard", href: "/dashboard/admin", icon: Shield }]
-            : []),
+          ? [{ name: "Admin-Dashboard", href: "/dashboard/admin", icon: Shield }]
+          : []),
       ];
-
-  // Keep every CloudTIX feature, but place the primary destinations above
-  // the sections just like the reference navigation.
-  const mainSidebarItems = currentGuildId
-    ? [
-        ...allSidebarItems.filter((item: any) => ["Übersicht", "Owner-Konsole", "KI", "Einstellungen"].includes(item.name)),
-        ...allSidebarItems.filter((item: any) => item.name === "Hilfe"),
-        ...allSidebarItems.filter((item: any) => Array.isArray(item.items)),
-      ]
-    : allSidebarItems;
 
   return (
     <div className={cn("user-dashboard-theme min-h-screen bg-[#0b0b0b] text-slate-200", isAdminRoute ? "cloudtix-admin-shell" : "cloudtix-workspace-shell", !isAdminRoute && navigationCollapsed && "is-nav-collapsed")}>
