@@ -75,6 +75,7 @@ def standard_embed(raw, kind="welcome"):
 
 
 CARD_COLOUR = "#000000"
+CARD_DEFAULTS_VERSION = 2
 
 
 def default_card(kind="welcome"):
@@ -85,6 +86,7 @@ def default_card(kind="welcome"):
         "title": "Welcome" if kind == "welcome" else "Goodbye",
         "description": WELCOME_TEXT if kind == "welcome" else GOODBYE_TEXT,
         "color": CARD_COLOUR,
+        "thumbnail": "{user_avatar}",
         "image": f"{base}/greetings/{BANNER_FILES[kind]}",
     }
 
@@ -132,16 +134,16 @@ async def apply_card_defaults(db, kind="welcome", guild_id=None):
     await db.commit()
     await db.execute("BEGIN IMMEDIATE")
     try:
-        query = f"SELECT guild_id, {type_col}, {text_col}, {data_col} FROM {table} WHERE guild_id NOT IN (SELECT guild_id FROM greeting_card_defaults WHERE version >= 1)"
-        params = ()
+        query = f"SELECT guild_id, {type_col}, {text_col}, {data_col}, COALESCE((SELECT version FROM greeting_card_defaults WHERE guild_id = {table}.guild_id), 0) FROM {table} WHERE guild_id NOT IN (SELECT guild_id FROM greeting_card_defaults WHERE version >= ?)"
+        params = (CARD_DEFAULTS_VERSION,)
         if guild_id is not None:
             query += " AND guild_id = ?"
-            params = (guild_id,)
+            params += (guild_id,)
         async with db.execute(query, params) as cursor:
             rows = await cursor.fetchall()
         standard = WELCOME_TEXT if kind == "welcome" else GOODBYE_TEXT
         extra_standard = "Welcome {user} to **{server_name}**! Make yourself at home. You are member #{server_membercount}."
-        for gid, current_type, text, raw in rows:
+        for gid, current_type, text, raw, revision in rows:
             try:
                 data = json.loads(raw) if isinstance(raw, str) else dict(raw or {})
             except (ValueError, TypeError):
@@ -172,10 +174,20 @@ async def apply_card_defaults(db, kind="welcome", guild_id=None):
                 and normalized.get("color") in (None, "", "#5865f2", "#f43f5e", "#2f3136", "#fbbf24", "#000000")
                 and normalized.get("footer_text") in (None, "", "Member #{server_membercount}", "Joined on {user_joindate}", "{server_membercount} members")
             )
-            if (current_type in (None, "", "simple", "embed") and ((is_standard and empty_card) or (current_type == "embed" and known_card))):
+            if (revision < 1 and current_type in (None, "", "simple", "embed") and ((is_standard and empty_card) or (current_type == "embed" and known_card))):
                 await db.execute(f"UPDATE {table} SET {type_col} = 'embed', {text_col} = ?, {data_col} = ? WHERE guild_id = ?",
                                  (standard, json.dumps(default_card(kind)), gid))
-            await db.execute("INSERT OR REPLACE INTO greeting_card_defaults (guild_id, version) VALUES (?, 1)", (gid,))
+            elif (current_type == "embed" and isinstance(data, dict)
+                  and data.get("title") == ("Welcome" if kind == "welcome" else "Goodbye")
+                  and data.get("description") == standard
+                  and data.get("color") in ("#000000", 0)
+                  and is_standard_banner(data.get("image"), kind)
+                  and not any(data.get(key) for key in ("thumbnail", "message", "footer_text", "footer_icon", "author_name", "author_icon"))):
+                # Revision 2 adds only the avatar to the previous untouched
+                # CloudTIX standard. Keep every other field and later choices.
+                await db.execute(f"UPDATE {table} SET {data_col} = ? WHERE guild_id = ?",
+                                 (json.dumps({**data, "thumbnail": "{user_avatar}"}), gid))
+            await db.execute("INSERT OR REPLACE INTO greeting_card_defaults (guild_id, version) VALUES (?, ?)", (gid, CARD_DEFAULTS_VERSION))
         await db.commit()
     except BaseException:
         await db.rollback()

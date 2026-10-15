@@ -26,7 +26,7 @@ import re
 import json
 
 from utils import db_paths
-from utils.greeting_defaults import GOODBYE_TEXT, standard_text, standard_embed, default_card, card_data, is_standard_banner, apply_card_defaults
+from utils.greeting_defaults import GOODBYE_TEXT, standard_text, standard_embed, default_card, card_data, is_standard_banner, apply_card_defaults, CARD_DEFAULTS_VERSION
 
 GREET_DB = "db/greet_extras.db"
 
@@ -214,7 +214,7 @@ async def save(guild_id: int, data: dict) -> dict:
                 aktuell["leave_auto_delete_duration"],
             ),
         )
-        await db.execute("INSERT OR REPLACE INTO greeting_card_defaults (guild_id, version) VALUES (?, 1)", (guild_id,))
+        await db.execute("INSERT OR REPLACE INTO greeting_card_defaults (guild_id, version) VALUES (?, ?)", (guild_id, CARD_DEFAULTS_VERSION))
         await db.commit()
 
     return aktuell

@@ -370,7 +370,7 @@ async def get_guild_welcome(guild_id: int):
 
 @router.patch("/{guild_id}/welcome", summary="Update Welcome config", description="Updates welcome/greet configuration.")
 async def patch_guild_welcome(guild_id: int, data: WelcomeUpdate):
-    from utils.greeting_defaults import standard_text, default_card, apply_card_defaults
+    from utils.greeting_defaults import standard_text, default_card, apply_card_defaults, CARD_DEFAULTS_VERSION
     import aiosqlite
     import json
     
@@ -411,7 +411,7 @@ async def patch_guild_welcome(guild_id: int, data: WelcomeUpdate):
                 ),
             )
             
-        await db.execute("INSERT OR REPLACE INTO greeting_card_defaults (guild_id, version) VALUES (?, 1)", (guild_id,))
+        await db.execute("INSERT OR REPLACE INTO greeting_card_defaults (guild_id, version) VALUES (?, ?)", (guild_id, CARD_DEFAULTS_VERSION))
         await db.commit()
         
     return {"status": "success", "guild_id": guild_id}

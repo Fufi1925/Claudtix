@@ -86,3 +86,17 @@ Texte, eigene Bilder, andere Farben und spätere bewusste Auswahländerungen
 bleiben erhalten. Eine separate Revisionstabelle in den beiden vorhandenen
 Datenbanken verhindert wiederholte Rücksetzungen. Die ursprünglichen sechs
 Spalten der Welcome-Tabelle werden nicht erweitert.
+
+### Profilbild oben rechts
+
+Die Standardkarten für Welcome und Goodbye enthalten als Thumbnail
+`{user_avatar}`. Discord zeigt damit das Profilbild des jeweiligen beitretenden
+oder austretenden Mitglieds rechts neben dem ersten Textblock. Ohne eigenes
+Avatarbild wird Discords Standardprofilbild verwendet. Die Editor-Vorschau nutzt
+das Profilbild der angemeldeten Person und andernfalls einen gültigen
+Discord-Standardavatar.
+
+Revision 2 ergänzt einmalig das fehlende Thumbnail in unveränderten Karten des
+vorherigen CloudTIX-Standards. Individuelle Thumbnails und spätere bewusste
+Anpassungen bleiben erhalten. Speichern schreibt die aktuelle Revision, damit
+ein nachträglich entferntes Profilbild nicht bei jedem Laden wieder erscheint.

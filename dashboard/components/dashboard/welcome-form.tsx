@@ -20,6 +20,7 @@ import {
   Sparkles, Trash2, Type,
 } from "lucide-react";
 import { toast } from "sonner";
+import { useSession } from "next-auth/react";
 import { api } from "@/lib/api";
 import { PUBLIC_WEBSITE_URL } from "@/lib/website";
 import { cn } from "@/lib/utils";
@@ -43,12 +44,12 @@ const TOKENS = [
   { token: "{user_name}", hint: "Benutzername", sample: "neuer" },
   { token: "{user_nick}", hint: "Anzeigename", sample: "Neuer" },
   { token: "{user_id}", hint: "ID des Mitglieds", sample: "123456789012345678" },
-  { token: "{user_avatar}", hint: "Link zum Profilbild", sample: "https://cdn.discordapp.com/…" },
+  { token: "{user_avatar}", hint: "Link zum Profilbild", sample: "https://cdn.discordapp.com/embed/avatars/0.png" },
   { token: "{user_createdate}", hint: "Account erstellt am", sample: "Mo, Jan 08, 2024" },
   { token: "{user_joindate}", hint: "Beigetreten am", sample: "Fr, Jul 25, 2026" },
   { token: "{server_name}", hint: "Servername", sample: "Mein Server" },
   { token: "{server_membercount}", hint: "Mitgliederzahl", sample: "1.204" },
-  { token: "{server_icon}", hint: "Link zum Serverbild", sample: "https://cdn.discordapp.com/…" },
+  { token: "{server_icon}", hint: "Link zum Serverbild", sample: "https://cdn.discordapp.com/embed/avatars/0.png" },
 ];
 
 /**
@@ -71,6 +72,7 @@ function standardCard(kind: "welcome" | "leave") {
     title: kind === "leave" ? "Goodbye" : "Welcome",
     description: kind === "leave" ? "**{user_nick}** has left **{server_name}**. Thanks for being part of us." : "Welcome {user} to **{server_name}**! Make yourself at home.",
     color: "#000000",
+    thumbnail: "{user_avatar}",
     image: `${PUBLIC_WEBSITE_URL}/greetings/${kind === "leave" ? "goodbye" : "welcome"}-cloudtix-v1.gif`,
   };
 }
@@ -124,10 +126,10 @@ function Field({ label, hint, children }: any) {
 }
 
 /** Fill the placeholders the same way the bot does, for the preview. */
-function fillTokens(text: string) {
+function fillTokens(text: string, avatarUrl?: string) {
   let out = text || "";
   for (const t of TOKENS) {
-    out = out.split(t.token).join(t.sample);
+    out = out.split(t.token).join(t.token === "{user_avatar}" && avatarUrl ? avatarUrl : t.sample);
   }
   return out;
 }
@@ -160,6 +162,8 @@ export function WelcomeForm({
   channels?: any[];
   guildId: string;
 }) {
+  const { data: session } = useSession();
+  const previewAvatar = session?.user?.image || "https://cdn.discordapp.com/embed/avatars/0.png";
   const [config, setConfig] = useState<GreetingConfig>(() => {
     const existing = initialConfig.embed_data || {};
     const hasCard = Object.values(existing).some(value => value !== null && value !== "");
@@ -312,10 +316,10 @@ export function WelcomeForm({
     description: fillTokens(embed.description || ""),
     footer: fillTokens(embed.footer_text || ""),
     author: fillTokens(embed.author_name || ""),
-    thumbnail: fillTokens(embed.thumbnail || ""),
-    image: fillTokens(embed.image || ""),
+    thumbnail: fillTokens(embed.thumbnail || "", previewAvatar),
+    image: fillTokens(embed.image || "", previewAvatar),
     colour: embed.color || "#000000",
-  }), [config, embed, isEmbed]);
+  }), [config, embed, isEmbed, previewAvatar]);
 
   return (
     <div className={cn("space-y-5", kind === "leave" && "leave-editor")}>
