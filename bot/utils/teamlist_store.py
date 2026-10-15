@@ -1,71 +1,33 @@
-"""
-Teamliste: wer im Team ist, nach Rollen geordnet, im Kanal sichtbar.
+"""Persistente Teamliste mit Team-Ebenen, Rollengruppen und Nachrichtenbesitz.
 
-Was das ist
------------
-Eine Nachricht in einem Kanal, die zeigt, wer welche Rolle hat --
-Inhaber, Administratoren, Moderatoren, Supporter. Sie haelt sich
-selbst aktuell: bekommt jemand eine Rolle dazu oder verliert sie,
-schreibt der Bot die Nachricht neu.
-
-Warum eine gespeicherte Nachricht und kein Befehl
--------------------------------------------------
-Ein `>team` waere weniger Code. Aber eine Teamliste soll oben im
-Kanal stehen und dort bleiben -- angeheftet, jederzeit nachlesbar.
-Ein Befehl erzeugt eine Antwort, die nach zwanzig Nachrichten
-weggescrollt ist.
-
-Deshalb merkt sich der Bot Kanal und Nachrichten-ID und bearbeitet
-dieselbe Nachricht immer wieder, statt eine neue zu schicken.
-
-Wie die Anzeige aufgebaut ist
------------------------------
-Je Rolle eine Gruppe, in der Reihenfolge, die im Dashboard
-festgelegt wird:
-
-    <:krone:123> **Inhaber**
-    > <@111>
-    > <@222>
-
-    <:schild:456> **Administrator**
-    > <@333>
-
-Das ``>`` ist Discords Zitat-Strich: er zieht eine senkrechte Linie
-neben die Zeile und rueckt sie ein. Das ist der Grund, warum die
-Liste ohne weiteres Zutun geordnet aussieht.
-
-Warum Erwaehnungen und keine Namen
-----------------------------------
-``<@111>`` zeigt Discord als Anzeigenamen mit Farbe der hoechsten
-Rolle -- und es bleibt richtig, wenn jemand seinen Namen aendert. Ein
-abgeschriebener Name waere nach der naechsten Umbenennung falsch.
-
-Erwaehnungen in einer bearbeiteten Nachricht pingen uebrigens
-niemanden: Discord benachrichtigt nur beim ersten Absenden, und auch
-das unterbinden wir ueber ``allowed_mentions``.
-
-Speicher
---------
-`db/teamlist.db`. Braucht ein Railway-Volume, sonst ist die
-Einrichtung nach dem naechsten Deploy weg -- und der Bot schriebe
-eine zweite Nachricht statt die alte zu bearbeiten.
+Standard: Components-v2-Karten mit Baumzeilen, eindeutigen Ebenenzählern,
+Rollen-Erwähnungen und optionalen Discord-Benutzernamen. Konfiguration,
+Reihenfolge und alle verwalteten Nachrichten stehen in db/teamlist.db.
+Bestehende Einrichtungen werden additiv übernommen. Vorschau und moderne
+Veröffentlichung werden gemeinsam durch teamlist_render aufgebaut.
 """
 
 from __future__ import annotations
 
 import json
 import time
+import re
+import asyncio
+from contextlib import asynccontextmanager
+from pathlib import Path
 
 import aiosqlite
 
 DB_PATH = "db/teamlist.db"
 
-# Discords Grenze fuer eine gewoehnliche Nachricht.
-MAX_MESSAGE = 2000
+# Textlimit fuer Components-v2-Nachrichten.
+MAX_MESSAGE = 4000
 
 # Grenzen fuer die Einrichtung. Sie stehen hier und nicht in der
 # Route, damit das Dashboard dieselben Zahlen anzeigen kann.
-MAX_GROUPS = 15
+MAX_GROUPS = 60
+MAX_SECTIONS = 12
+MAX_PAGES = 40
 MAX_TITLE = 200
 MAX_TEXT = 1000
 
@@ -93,7 +55,15 @@ REFRESH_SECONDS = 15 * 60
 # ── Schema ───────────────────────────────────────────────────────────
 
 
+_schema_lock = asyncio.Lock()
+
+
 async def ensure_schema(db: aiosqlite.Connection) -> None:
+    async with _schema_lock:
+        await _ensure_schema(db)
+
+
+async def _ensure_schema(db: aiosqlite.Connection) -> None:
     await db.execute(
         """
         CREATE TABLE IF NOT EXISTS teamlist (
@@ -135,6 +105,28 @@ async def ensure_schema(db: aiosqlite.Connection) -> None:
         "CREATE INDEX IF NOT EXISTS idx_teamlist_groups "
         "ON teamlist_groups (guild_id, position)"
     )
+    async with db.execute("PRAGMA table_info(teamlist)") as cursor:
+        columns = {row[1] for row in await cursor.fetchall()}
+    for name, definition in EXTRA_COLUMNS.items():
+        if name not in columns:
+            await db.execute(f"ALTER TABLE teamlist ADD COLUMN {name} {definition}")
+    async with db.execute("PRAGMA table_info(teamlist_groups)") as cursor:
+        group_columns = {row[1] for row in await cursor.fetchall()}
+    if "section_key" not in group_columns:
+        await db.execute("ALTER TABLE teamlist_groups ADD COLUMN section_key TEXT NOT NULL DEFAULT ''")
+    await db.execute("""CREATE TABLE IF NOT EXISTS teamlist_messages (
+        guild_id INTEGER NOT NULL, channel_id INTEGER NOT NULL,
+        message_id INTEGER PRIMARY KEY, position INTEGER NOT NULL DEFAULT 0,
+        delete_pending INTEGER NOT NULL DEFAULT 0)""")
+    # Preserve historical channel/message identity once, before upgrading defaults.
+    await db.execute("""INSERT OR IGNORE INTO teamlist_messages(guild_id,channel_id,message_id)
+        SELECT guild_id,channel_id,message_id FROM teamlist
+        WHERE layout_version=0 AND channel_id IS NOT NULL AND message_id IS NOT NULL""")
+    await db.execute("""UPDATE teamlist SET style='tree',show_empty=1,show_counts=1,colour='#000000'
+        WHERE layout_version=0 AND style='quote' AND use_embed=0 AND show_empty=0
+        AND show_counts=1 AND show_status=0 AND (title='' OR title='Unser Team')
+        AND intro='' AND footer='' AND colour=''""")
+    await db.execute("UPDATE teamlist SET layout_version=1 WHERE layout_version=0")
     await db.commit()
 
 
@@ -142,7 +134,7 @@ async def ensure_schema(db: aiosqlite.Connection) -> None:
 
 
 def _row_to_config(row) -> dict:
-    return {
+    result = {
         "enabled": bool(row["enabled"]),
         # IDs als Text. 17-20 Ziffern sind groesser als
         # Number.MAX_SAFE_INTEGER -- als Zahl ausgeliefert rundet
@@ -158,24 +150,38 @@ def _row_to_config(row) -> dict:
         "show_counts": bool(row["show_counts"]),
         "show_status": bool(row["show_status"]),
         "use_embed": bool(row["use_embed"]),
-        "colour": row["colour"] or "",
+        "colour": row["colour"] or "#000000",
         "updated_at": row["updated_at"],
     }
 
+    for key in EXTRA_COLUMNS:
+        if key == "sections_json":
+            try:
+                result["sections"] = json.loads(row[key]) if row[key] else default_sections()
+            except (ValueError, TypeError):
+                result["sections"] = default_sections()
+        elif key in {"show_usernames", "show_role_mentions", "show_role_counts", "show_footer", "deduplicate"}:
+            result[key] = bool(row[key])
+        else:
+            result[key] = row[key]
+    return result
+
 
 DEFAULTS = {
-    "enabled": False,
+    "enabled": True,
     "channel_id": "",
     "message_id": "",
     "title": "Unser Team",
     "intro": "",
     "footer": "",
-    "style": "quote",
-    "show_empty": False,
+    "style": "tree",
+    "show_empty": True,
     "show_counts": True,
     "show_status": False,
     "use_embed": False,
-    "colour": "",
+    "colour": "#000000",
+    "show_usernames": True, "show_role_mentions": True, "show_role_counts": False,
+    "show_footer": True, "deduplicate": False, "language": "de", "layout_version": 1,
     "updated_at": 0,
 }
 
@@ -190,7 +196,7 @@ async def get_config(db: aiosqlite.Connection, guild_id: int) -> dict:
     ) as cursor:
         row = await cursor.fetchone()
 
-    return _row_to_config(row) if row else dict(DEFAULTS)
+    return _row_to_config(row) if row else {**DEFAULTS, "sections": default_sections()}
 
 
 async def get_groups(db: aiosqlite.Connection, guild_id: int) -> list[dict]:
@@ -211,6 +217,7 @@ async def get_groups(db: aiosqlite.Connection, guild_id: int) -> list[dict]:
             "emoji": row["emoji"] or "",
             "label": row["label"] or "",
             "position": int(row["position"] or 0),
+            "section_key": row["section_key"] or "",
         }
         for row in rows
     ]
@@ -231,53 +238,22 @@ async def save_config(
     """Einstellungen sichern. Nur bekannte Felder."""
 
     current = await get_config(db, guild_id)
-    merged = {**current, **{k: v for k, v in data.items() if k in _FIELDS}}
-
-    def _id(value):
-        try:
-            return int(value) if value else None
-        except (TypeError, ValueError):
-            return None
-
+    merged = {**current, **{key: value for key, value in data.items() if key in CONFIG_FIELDS}}
+    columns = ["guild_id", *_FIELDS, *EXTRA_COLUMNS, "updated_at"]
+    values = [guild_id]
+    for key in columns[1:]:
+        if key == "sections_json":
+            value = json.dumps(merged.get("sections", default_sections()), ensure_ascii=False)
+        elif key == "updated_at":
+            value = time.time()
+        elif key in {"channel_id", "message_id"}:
+            value = int(merged[key]) if merged.get(key) else None
+        else:
+            value = merged.get(key, DEFAULTS.get(key))
+        values.append(value)
     await db.execute(
-        """
-        INSERT INTO teamlist
-            (guild_id, enabled, channel_id, message_id, title, intro,
-             footer, style, show_empty, show_counts, show_status,
-             use_embed, colour, updated_at)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-        ON CONFLICT(guild_id) DO UPDATE SET
-            enabled = excluded.enabled,
-            channel_id = excluded.channel_id,
-            message_id = excluded.message_id,
-            title = excluded.title,
-            intro = excluded.intro,
-            footer = excluded.footer,
-            style = excluded.style,
-            show_empty = excluded.show_empty,
-            show_counts = excluded.show_counts,
-            show_status = excluded.show_status,
-            use_embed = excluded.use_embed,
-            colour = excluded.colour,
-            updated_at = excluded.updated_at
-        """,
-        (
-            guild_id,
-            1 if merged["enabled"] else 0,
-            _id(merged["channel_id"]),
-            _id(merged["message_id"]),
-            str(merged["title"] or "")[:MAX_TITLE],
-            str(merged["intro"] or "")[:MAX_TEXT],
-            str(merged["footer"] or "")[:MAX_TEXT],
-            str(merged["style"] or "quote"),
-            1 if merged["show_empty"] else 0,
-            1 if merged["show_counts"] else 0,
-            1 if merged["show_status"] else 0,
-            1 if merged["use_embed"] else 0,
-            str(merged["colour"] or "")[:20],
-            time.time(),
-        ),
-    )
+        f"INSERT INTO teamlist ({','.join(columns)}) VALUES ({','.join('?' for _ in columns)}) "
+        f"ON CONFLICT(guild_id) DO UPDATE SET {','.join(f'{key}=excluded.{key}' for key in columns[1:])}", values)
     await db.commit()
 
 
@@ -311,7 +287,7 @@ async def save_groups(
     """Die Rollengruppen ersetzen.
 
     Alles loeschen und neu schreiben ist hier richtig: die Liste ist
-    kurz (hoechstens 15), und die Reihenfolge zaehlt. Einzelne Zeilen
+    kurz (hoechstens 60), und die Reihenfolge zaehlt. Einzelne Zeilen
     abzugleichen waere mehr Code und mehr Gelegenheit, die Reihenfolge
     durcheinanderzubringen.
     """
@@ -336,13 +312,14 @@ async def save_groups(
 
         await db.execute(
             "INSERT INTO teamlist_groups "
-            "(guild_id, role_id, emoji, label, position) VALUES (?, ?, ?, ?, ?)",
+            "(guild_id, role_id, emoji, label, position, section_key) VALUES (?, ?, ?, ?, ?, ?)",
             (
                 guild_id,
                 role_id,
                 str((entry or {}).get("emoji") or "")[:100],
                 str((entry or {}).get("label") or "")[:100],
                 position,
+                str(entry.get("section_key") or ""),
             ),
         )
         position += 1
@@ -383,6 +360,7 @@ async def all_enabled(db: aiosqlite.Connection) -> list[int]:
 # Zeile, eingerueckt. Genau das gibt der Liste ohne weiteres Zutun ihre
 # Form.
 STYLES = {
+    "tree": "╰ {member}",
     "quote": "> {member}",
     "quote_dash": "> — {member}",
     "bullet": "• {member}",
@@ -471,3 +449,135 @@ def build_lines(
 
     text = "\n".join(parts).strip()
     return _clip(text, MAX_MESSAGE) if text else "*Noch keine Gruppen eingerichtet.*"
+
+
+EXTRA_COLUMNS = {
+    "sections_json": "TEXT NOT NULL DEFAULT ''",
+    "show_usernames": "INTEGER NOT NULL DEFAULT 1",
+    "show_role_mentions": "INTEGER NOT NULL DEFAULT 1",
+    "show_role_counts": "INTEGER NOT NULL DEFAULT 0",
+    "show_footer": "INTEGER NOT NULL DEFAULT 1",
+    "deduplicate": "INTEGER NOT NULL DEFAULT 0",
+    "language": "TEXT NOT NULL DEFAULT 'de'",
+    "layout_version": "INTEGER NOT NULL DEFAULT 0",
+}
+CONFIG_FIELDS = set(_FIELDS) - {"message_id"} | (set(EXTRA_COLUMNS) - {"sections_json", "layout_version"}) | {"sections"}
+
+
+def default_sections():
+    return [{"id": key, "name": name, "emoji": icon, "show_count": key != "side"}
+        for key, name, icon in [
+            ("leadership", "Leitungs-Ebene", "👑"), ("management", "Chef-Ebene", "⭐"),
+            ("high", "High-Team", "⚔️"), ("mid", "Mid-Team", "💬"),
+            ("low", "Low-Team", "🤝"), ("side", "Nebenrollen", "")]]
+
+
+def infer_section(name):
+    name = str(name).casefold()
+    for key, words in [
+        ("leadership", ("inhaber", "owner", "projektleitung", "founder")),
+        ("management", ("manager", "teamleitung", "supervisor")),
+        ("high", ("ausbilder", "builder", "fraktion", "event management", "high-team")),
+        ("mid", ("admin", "moderator", "moderation", "mid-team")),
+        ("low", ("support", "helper", "low-team")),
+    ]:
+        if any(word in name for word in words):
+            return key
+    return "side"
+
+
+def validate_config(raw, current):
+    if not isinstance(raw, dict):
+        raise ValueError("Ungültige Teamlisten-Einstellungen.")
+    out = {key: value for key, value in raw.items() if key in CONFIG_FIELDS}
+    for key in ("enabled", "show_empty", "show_counts", "show_status", "use_embed", "show_usernames", "show_role_mentions", "show_role_counts", "show_footer", "deduplicate"):
+        if key in out and not isinstance(out[key], bool):
+            raise ValueError("Bitte einen gültigen Schalterwert verwenden.")
+    for key, limit in (("title", MAX_TITLE), ("intro", MAX_TEXT), ("footer", MAX_TEXT)):
+        if key in out and (not isinstance(out[key], str) or len(out[key]) > limit):
+            raise ValueError("Ein Textfeld ist zu lang oder ungültig.")
+    if "style" in out and out["style"] not in STYLES:
+        raise ValueError("Unbekanntes Teamlisten-Layout.")
+    if "language" in out and out["language"] not in {"de", "en"}:
+        raise ValueError("Bitte Deutsch oder Englisch auswählen.")
+    if "colour" in out and not re.fullmatch(r"#[0-9a-fA-F]{6}", str(out["colour"])):
+        raise ValueError("Bitte eine gültige Hex-Farbe verwenden.")
+    if "channel_id" in out and out["channel_id"] and not re.fullmatch(r"[1-9][0-9]{0,18}", str(out["channel_id"])):
+        raise ValueError("Bitte einen gültigen Textkanal auswählen.")
+    if "sections" in out:
+        sections, seen = out["sections"], set()
+        if not isinstance(sections, list) or not 1 <= len(sections) <= MAX_SECTIONS:
+            raise ValueError("Es sind 1 bis 12 Team-Ebenen möglich.")
+        clean = []
+        for entry in sections:
+            if not isinstance(entry, dict):
+                raise ValueError("Ungültige Team-Ebene.")
+            key, name = str(entry.get("id", "")), str(entry.get("name", "")).strip()
+            if not re.fullmatch(r"[a-zA-Z0-9_-]{1,64}", key) or key in seen or not 1 <= len(name) <= 80:
+                raise ValueError("Jede Team-Ebene benötigt eine eindeutige ID und einen Namen.")
+            icon = str(entry.get("emoji", ""))
+            if len(icon) > 100 or not isinstance(entry.get("show_count", True), bool):
+                raise ValueError("Ungültige Team-Ebene.")
+            seen.add(key)
+            clean.append({"id": key, "name": name, "emoji": icon, "show_count": entry.get("show_count", True)})
+        out["sections"] = clean
+    return {**current, **out}
+
+
+def validate_groups(raw, config, guild):
+    if not isinstance(raw, list) or len(raw) > MAX_GROUPS:
+        raise ValueError("Es sind maximal 60 Teamrollen möglich.")
+    keys = {section["id"] for section in config["sections"]}
+    clean, seen = [], set()
+    for entry in raw:
+        if not isinstance(entry, dict):
+            raise ValueError("Ungültige Teamrolle.")
+        role_id = str(entry.get("role_id", ""))
+        if not re.fullmatch(r"[1-9][0-9]{0,18}", role_id) or role_id in seen:
+            raise ValueError("Bitte jede Teamrolle nur einmal auswählen.")
+        role = guild.get_role(int(role_id))
+        if role is None or role.is_default() or role.managed:
+            raise ValueError("Bitte eine vorhandene, nicht verwaltete Teamrolle auswählen.")
+        section = str(entry.get("section_key") or infer_section(role.name))
+        if section not in keys:
+            raise ValueError("Bitte jede Rolle einer vorhandenen Team-Ebene zuordnen.")
+        label, icon = str(entry.get("label", "")), str(entry.get("emoji", ""))
+        if len(label) > 100 or len(icon) > 100:
+            raise ValueError("Rollenname oder Emoji ist zu lang.")
+        seen.add(role_id)
+        clean.append({"role_id": role_id, "section_key": section, "label": label, "emoji": icon})
+    return clean
+
+
+@asynccontextmanager
+async def connection():
+    Path(DB_PATH).parent.mkdir(parents=True, exist_ok=True)
+    async with aiosqlite.connect(DB_PATH, timeout=20) as db:
+        db.row_factory = aiosqlite.Row
+        await ensure_schema(db)
+        yield db
+
+
+async def message_refs(db, guild_id):
+    async with db.execute("SELECT * FROM teamlist_messages WHERE guild_id=? ORDER BY position,message_id", (guild_id,)) as cursor:
+        return [dict(row) for row in await cursor.fetchall()]
+
+
+async def remember_message(db, guild_id, channel_id, message_id, position):
+    await db.execute("""INSERT INTO teamlist_messages VALUES (?,?,?,?,0)
+        ON CONFLICT(message_id) DO UPDATE SET position=excluded.position,delete_pending=0""",
+        (guild_id, channel_id, message_id, position))
+    await db.commit()
+
+
+async def forget_message(db, guild_id, message_id):
+    await db.execute("DELETE FROM teamlist_messages WHERE guild_id=? AND message_id=?", (guild_id, message_id))
+    await db.commit()
+
+
+async def mark_surplus(db, guild_id, keep):
+    if keep:
+        await db.execute(f"UPDATE teamlist_messages SET delete_pending=1 WHERE guild_id=? AND message_id NOT IN ({','.join('?' for _ in keep)})", (guild_id, *keep))
+    else:
+        await db.execute("UPDATE teamlist_messages SET delete_pending=1 WHERE guild_id=?", (guild_id,))
+    await db.commit()

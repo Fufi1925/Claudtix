@@ -838,7 +838,8 @@ async function authorize(
 
     // Die Teamliste postet als Bot in einen Kanal — das ist näher an
     // "Nachrichten verwalten" als an einer Einstellung.
-    const required = request.method === "GET" ? "guild.view" : "channels.manage";
+    const isPreview = request.method === "POST" && rest.length === 2 && rest[1] === "preview";
+    const required = request.method === "GET" || isPreview ? "guild.view" : "channels.manage";
     if (await hasTeamPermission(session.user.id, required, guildId)) return { ok: true };
     return { ok: false, response: deny(403, `This requires the '${required}' permission.`) };
   }

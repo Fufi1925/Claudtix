@@ -61,19 +61,36 @@ class TeamList(Cog):
 
     def cog_unload(self):
         self.refresh_loop.cancel()
+        renderer.cancel_pending(list(renderer._pending))
 
     # ── Der Hauptfall: eine Rolle kommt oder geht ────────────────
 
     @commands.Cog.listener()
     async def on_member_update(self, before: discord.Member, after: discord.Member):
-        # Nur bei Rollenaenderungen. `on_member_update` feuert auch bei
-        # Spitznamen, Zeitstrafen und Server-Avataren -- bei einem
-        # grossen Server waeren das hunderte Aufrufe pro Minute, von
-        # denen keiner die Teamliste betrifft.
-        if set(before.roles) == set(after.roles):
+        # Rollen und Anzeigenamen bestimmen Inhalt und Sortierung.
+        if set(before.roles) == set(after.roles) and before.display_name == after.display_name:
             return
 
         await self._maybe_refresh(after.guild)
+
+    @commands.Cog.listener()
+    async def on_member_join(self, member):
+        await self._maybe_refresh(member.guild)
+
+    @commands.Cog.listener()
+    async def on_user_update(self, before, after):
+        if before.name != after.name:
+            for guild in self.client.guilds:
+                if guild.get_member(after.id):
+                    await self._maybe_refresh(guild)
+
+    @commands.Cog.listener()
+    async def on_presence_update(self, before, after):
+        if before.status != after.status:
+            async with store.connection() as db:
+                config = await store.get_config(db, after.guild.id)
+            if config.get("show_status"):
+                await self._maybe_refresh(after.guild)
 
     @commands.Cog.listener()
     async def on_member_remove(self, member: discord.Member):
@@ -87,10 +104,8 @@ class TeamList(Cog):
 
     @commands.Cog.listener()
     async def on_guild_role_update(self, before: discord.Role, after: discord.Role):
-        # Nur der Name zaehlt hier: eine Gruppe ohne eigene
-        # Beschriftung zeigt ihn als Ueberschrift. Farbe oder Rechte
-        # aendern nichts an der Liste.
-        if before.name == after.name:
+        # Rollenname und Farbe erscheinen in Ausgabe und Vorschau.
+        if before.name == after.name and before.colour == after.colour:
             return
         await self._maybe_refresh(after.guild)
 
@@ -105,11 +120,8 @@ class TeamList(Cog):
             return
 
         try:
-            from api.db_manager import db_manager
-
-            db = await db_manager.get_connection(store.DB_PATH)
-            await store.ensure_schema(db)
-            config = await store.get_config(db, int(guild.id))
+            async with store.connection() as db:
+                config = await store.get_config(db, int(guild.id))
         except Exception as error:
             print(f"[teamlist] Konnte Einstellungen nicht lesen: {error}")
             return
@@ -127,11 +139,8 @@ class TeamList(Cog):
         """Alle eingeschalteten Teamlisten neu schreiben."""
 
         try:
-            from api.db_manager import db_manager
-
-            db = await db_manager.get_connection(store.DB_PATH)
-            await store.ensure_schema(db)
-            guild_ids = await store.all_enabled(db)
+            async with store.connection() as db:
+                guild_ids = await store.all_enabled(db)
         except Exception as error:
             print(f"[teamlist] Auffrischungsrunde fehlgeschlagen: {error}")
             return
@@ -141,7 +150,9 @@ class TeamList(Cog):
             if not guild_modules.is_enabled(guild_id, "teamlist"):
                 continue
             try:
-                await renderer.refresh_guild(self.client, guild_id)
+                result = await renderer.refresh_guild(self.client, guild_id)
+                if not result.get("ok"):
+                    print(f"[teamlist] {guild_id}: {result.get('reason', '')}")
             except Exception as error:
                 # Ein Server, der nicht geht, darf die anderen nicht
                 # aufhalten.

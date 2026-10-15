@@ -1,775 +1,251 @@
 "use client";
-import { DashboardPrimaryAction } from "@/components/dashboard/dashboard-page-header";
 
-/**
- * Teamliste: wer im Team ist, nach Rollen geordnet, im Kanal sichtbar.
- *
- * ── Der Ablauf ──────────────────────────────────────────────────────
- *
- *   1. Rollen hinzufügen — je Rolle eine Gruppe, mit eigenem Emoji
- *      und eigener Überschrift.
- *   2. Reihenfolge festlegen: Inhaber oben, Supporter unten.
- *   3. Aussehen einstellen — Zitat-Strich, Zähler, Status.
- *   4. Kanal wählen und senden.
- *
- * Danach hält sich die Liste selbst aktuell: bekommt jemand eine
- * Rolle, schreibt der Bot die Nachricht ein paar Sekunden später neu.
- *
- * ── Warum die Vorschau vom Bot kommt ────────────────────────────────
- *
- * Sie ließe sich hier im Browser bauen. Dann gäbe es das Format
- * zweimal — einmal in Python, einmal in TypeScript — und spätestens
- * bei der dritten Änderung liefen beide auseinander. Die Vorschau
- * zeigt genau das, was gesendet würde, weil es dieselbe Funktion ist.
- *
- * ── Warum keine Namen, sondern Erwähnungen ──────────────────────────
- *
- * `<@111>` zeigt Discord als Anzeigenamen in der Farbe der höchsten
- * Rolle — und es bleibt richtig, wenn jemand sich umbenennt. Ein
- * abgeschriebener Name wäre nach der nächsten Umbenennung falsch.
- * Gepingt wird dabei niemand; das unterbindet der Bot.
- */
-
-import React, { useCallback, useEffect, useMemo, useState } from "react";
-import {
-  AlertTriangle, ArrowDown, ArrowUp, Check, Eye, GripVertical, Hash,
-  Loader2, Plus, RefreshCcw, Send, Trash2, Users,
-} from "lucide-react";
+import React, { useEffect, useRef, useState } from "react";
+import { ArrowDown, ArrowUp, Check, Eye, Layers3, Loader2, Plus, RefreshCcw, Send, Trash2, Users } from "lucide-react";
 import { toast } from "sonner";
 import { api } from "@/lib/api";
-import { cn } from "@/lib/utils";
-import { InlineToggle } from "@/components/dashboard/form-elements";
-import { EmojiOnly, EmojiText } from "@/components/dashboard/emoji-field";
-import { DiscordEmoji } from "@/components/dashboard/discord-emoji";
-import { Select } from "@/components/ui/select";
+import { useWebsiteText } from "@/lib/i18n/use-website-text";
+import { useLanguage } from "@/lib/i18n/LanguageContext";
+import { DashboardPrimaryAction } from "./dashboard-page-header";
+import { RolePicker, ChannelPicker } from "./pickers";
+import { EmojiOnly, EmojiText } from "./emoji-field";
+import { DiscordEmoji } from "./discord-emoji";
+import { Loading, StickySaveBar, useSaveGuard } from "./save-bar";
+import styles from "./teamlist.module.css";
 
-const CARD =
-  "cloudtix-workspace-card bg-[#151515] border border-slate-800 rounded-3xl p-4 sm:p-6";
-const SUB = "rounded-2xl cloudtix-workspace-field bg-[#0f0f0f] border border-slate-800 p-4";
-const INPUT =
-  "w-full cloudtix-workspace-field bg-[#0f0f0f] border border-slate-800 rounded-xl px-4 py-3 text-sm " +
-  "text-white placeholder:text-slate-600 focus:outline-none " +
-  "focus:border-primary/50 transition-colors";
-const LBL =
-  "text-[10px] font-black uppercase tracking-widest text-slate-600 mb-2 " +
-  "flex items-center gap-1.5";
-
-/**
- * Wie eine Mitgliederzeile aussieht.
- *
- * Die Schlüssel müssen zu `STYLES` im Bot passen — ein unbekannter
- * Wert fällt dort still auf „quote" zurück, und der Nutzer sähe eine
- * andere Liste als eingestellt. Ein Test vergleicht beide Seiten.
- */
-const STYLES = [
-  { id: "quote", label: "Zitat-Strich", sample: "> @Mia" },
-  { id: "quote_dash", label: "Zitat mit Strich", sample: "> — @Mia" },
-  { id: "bullet", label: "Aufzählung", sample: "• @Mia" },
-  { id: "plain", label: "Schlicht", sample: "@Mia" },
-  { id: "code", label: "Pfeil", sample: "`»` @Mia" },
-];
+type Level = { id: string; name: string; emoji: string; show_count: boolean };
+type Group = { role_id: string; section_key: string; emoji: string; label: string };
+const groupDrafts = (groups: any[]): Group[] => groups.map(group => ({ role_id: String(group.role_id), section_key: group.section_key, emoji: group.emoji || "", label: group.label || "" }));
+const snapshot = (config: any, groups: Group[]) => JSON.stringify({ config, groups });
 
 export function TeamlistPanel({ guildId }: { guildId: string }) {
+  const t = useWebsiteText();
+  const { language } = useLanguage();
+  const [data, setData] = useState<any>(null);
+  const [config, setConfig] = useState<any>(null);
+  const [groups, setGroups] = useState<Group[]>([]);
+  const [saved, setSaved] = useState("");
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState("");
-  const [config, setConfig] = useState<any>(null);
-  const [groups, setGroups] = useState<any[]>([]);
-  const [roles, setRoles] = useState<any[]>([]);
-  const [channels, setChannels] = useState<any[]>([]);
-  const [limits, setLimits] = useState<any>({});
-  const [canStatus, setCanStatus] = useState(false);
+  const busyRef = useRef(false);
   const [preview, setPreview] = useState<any>(null);
+  const [previewError, setPreviewError] = useState("");
+  const [previewBusy, setPreviewBusy] = useState(false);
+  const [revision, setRevision] = useState(0);
+  const [picks, setPicks] = useState<Record<string, string>>({});
+  const dirty = Boolean(config && saved !== snapshot(config, groups));
+  const guard = useSaveGuard(dirty ? 1 : 0, "teamlist-save-bar");
 
-  // Welche Rolle als nächstes hinzugefügt wird.
-  const [pick, setPick] = useState("");
-
-  const load = useCallback(async () => {
-    try {
-      const answer = await api.teamlist(guildId);
-      setConfig(answer?.config || null);
-      setGroups(answer?.groups || []);
-      setRoles(answer?.roles || []);
-      setChannels(answer?.channels || []);
-      setLimits(answer?.limits || {});
-      setCanStatus(Boolean(answer?.can_show_status));
-    } catch (error: any) {
-      toast.error(error?.message || "Die Teamliste ließ sich nicht laden.");
-    } finally {
-      setLoading(false);
-    }
-  }, [guildId]);
+  const accept = (answer: any) => {
+    const next = answer.config;
+    const entries = groupDrafts(answer.groups || []);
+    setData(answer); setConfig(next); setGroups(entries); setSaved(snapshot(next, entries));
+  };
+  useEffect(() => {
+    let cancelled = false;
+    setLoading(true); setPreview(null); setPreviewError("");
+    api.teamlist(guildId).then(answer => {
+      if (cancelled) return;
+      if (!answer.config.message_id && !answer.groups.length) answer.config.language = language;
+      accept(answer);
+    }).catch(error => { if (!cancelled) toast.error(t(error.message || "Die Teamliste ließ sich nicht laden.")); })
+      .finally(() => { if (!cancelled) setLoading(false); });
+    return () => { cancelled = true; };
+    // A locale switch must not replace an unsaved draft.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [guildId, revision]);
 
   useEffect(() => {
-    load();
-  }, [load]);
+    if (!config) return;
+    let cancelled = false;
+    const controller = new AbortController();
+    const timer = setTimeout(() => {
+      setPreviewBusy(true);
+      api.teamlistPreview(guildId, { config, groups }, controller.signal).then(answer => {
+        if (!cancelled) { setPreview(answer); setPreviewError(""); }
+      }).catch(error => { if (!cancelled) setPreviewError(t(error.message || "Die Vorschau konnte nicht geladen werden.")); })
+        .finally(() => { if (!cancelled) setPreviewBusy(false); });
+    }, 500);
+    return () => { cancelled = true; controller.abort(); clearTimeout(timer); };
+  }, [guildId, config, groups, t]);
 
-  /**
-   * Die Vorschau holen.
-   *
-   * Nach jeder Änderung, aber mit kurzer Pause: wer an der Überschrift
-   * tippt, löst sonst bei jedem Buchstaben eine Anfrage aus.
-   */
-  const pullPreview = useCallback(async () => {
-    try {
-      setPreview(await api.teamlistPreview(guildId));
-    } catch {
-      // Die Vorschau ist Beiwerk — ein Fehlschlag darf das Einrichten
-      // nicht blockieren.
-    }
-  }, [guildId]);
-
-  useEffect(() => {
-    if (loading) return;
-    const handle = setTimeout(pullPreview, 400);
-    return () => clearTimeout(handle);
-  }, [loading, pullPreview, groups, config]);
-
-  /** Eine Einstellung ändern und sichern. */
-  const patch = async (change: Record<string, any>) => {
-    const next = { ...config, ...change };
-    setConfig(next);
-    try {
-      await api.teamlistSave(guildId, change);
-    } catch (error: any) {
-      toast.error(error?.message || "Konnte nicht gespeichert werden.");
-      // Zurückdrehen: sonst zeigt das Dashboard einen Zustand, den der
-      // Bot nicht kennt.
-      setConfig(config);
-    }
-  };
-
-  /** Die Gruppen sichern. */
-  const saveGroups = async (next: any[]) => {
-    setGroups(next);
-    try {
-      const answer = await api.teamlistGroups(guildId, next);
-      setGroups(answer?.groups || next);
-    } catch (error: any) {
-      toast.error(error?.message || "Die Gruppen ließen sich nicht sichern.");
-      await load();
-    }
-  };
-
-  const addRole = async () => {
-    if (!pick) return;
-    if (groups.length >= (limits.max_groups ?? 15)) {
-      toast.error(`Mehr als ${limits.max_groups ?? 15} Gruppen gehen nicht.`);
-      return;
-    }
-    const role = roles.find((r) => r.id === pick);
-    await saveGroups([
-      ...groups,
-      { role_id: pick, emoji: "", label: "", role_name: role?.name || "" },
-    ]);
-    setPick("");
-  };
-
-  const move = async (index: number, by: number) => {
-    const next = [...groups];
-    const target = index + by;
+  const patch = (change: any) => setConfig((old: any) => ({ ...old, ...change }));
+  const levels: Level[] = config?.sections || [];
+  const roleOf = (id: string) => data?.roles?.find((role: any) => role.id === id);
+  const used = new Set(groups.map(group => group.role_id));
+  const freeRoles = (data?.roles || []).filter((role: any) => !used.has(role.id));
+  const changeLevel = (id: string, change: Partial<Level>) => patch({ sections: levels.map(level => level.id === id ? { ...level, ...change } : level) });
+  const changeRole = (id: string, change: Partial<Group>) => setGroups(old => old.map(group => group.role_id === id ? { ...group, ...change } : group));
+  const moveLevel = (index: number, by: number) => {
+    const next = [...levels]; const target = index + by;
     if (target < 0 || target >= next.length) return;
     [next[index], next[target]] = [next[target], next[index]];
-    await saveGroups(next);
+    patch({ sections: next });
   };
-
-  const publish = async () => {
-    setBusy("publish");
+  const moveRole = (id: string, by: number) => {
+    const current = groups.find(group => group.role_id === id);
+    const siblings = groups.filter(group => group.section_key === current?.section_key);
+    const index = siblings.findIndex(group => group.role_id === id);
+    const other = siblings[index + by]; if (!other) return;
+    const next = [...groups]; const a = next.findIndex(group => group.role_id === id); const b = next.findIndex(group => group.role_id === other.role_id);
+    [next[a], next[b]] = [next[b], next[a]]; setGroups(next);
+  };
+  const removeLevel = (id: string) => {
+    if (levels.length < 2) return;
+    const next = levels.filter(level => level.id !== id);
+    patch({ sections: next });
+    setGroups(old => old.map(group => group.section_key === id ? { ...group, section_key: next[0].id } : group));
+  };
+  const applyDefault = () => {
+    if (!window.confirm(t("Das Standardlayout und die Anzeigeoptionen zurücksetzen? Rollen und Zielkanal bleiben erhalten."))) return;
+    const preset = { ...data.defaults, sections: data.defaults.sections.map((level: Level) => ({ ...level })) };
+    patch({ ...preset, channel_id: config.channel_id, message_id: config.message_id, enabled: config.enabled, language: config.language });
+    setGroups(old => old.map(group => ({ ...group, section_key: preset.sections.some((level: Level) => level.id === group.section_key) ? group.section_key : preset.sections[0].id })));
+  };
+  const save = async (publish = false) => {
+    if (busyRef.current || !config) return;
+    busyRef.current = true; setBusy(publish ? "publish" : "save");
     try {
-      const answer = await api.teamlistPublish(guildId);
-      setConfig(answer?.config || config);
-      toast.success("Die Teamliste steht im Kanal.");
-    } catch (error: any) {
-      toast.error(error?.message || "Das Senden schlug fehl.");
-    } finally {
-      setBusy("");
-    }
+      const answer = publish ? await api.teamlistPublish(guildId, { config, groups }) : await api.teamlistSave(guildId, { config, groups });
+      accept(answer); (answer.warnings || []).forEach((warning: string) => toast.warning(t(warning)));
+      toast.success(t(publish ? "Die Teamliste wurde veröffentlicht oder aktualisiert." : "Teamliste gespeichert."));
+    } catch (error: any) { toast.error(t(error.message || "Die Teamliste konnte nicht gespeichert werden.")); }
+    finally { busyRef.current = false; setBusy(""); }
   };
-
   const remove = async () => {
-    setBusy("remove");
-    try {
-      await api.teamlistRemove(guildId, true);
-      toast.success("Entfernt.");
-      await load();
-      setPreview(null);
-    } catch (error: any) {
-      toast.error(error?.message || "Das ging nicht.");
-    } finally {
-      setBusy("");
-    }
+    if (busyRef.current || !window.confirm(t("Alle verwalteten Teamlisten-Nachrichten und die Einrichtung entfernen?"))) return;
+    busyRef.current = true; setBusy("remove");
+    try { await api.teamlistRemove(guildId, true); setRevision(old => old + 1); toast.success(t("Teamliste entfernt.")); }
+    catch (error: any) { toast.error(t(error.message || "Die Teamliste konnte nicht entfernt werden.")); }
+    finally { busyRef.current = false; setBusy(""); }
   };
 
-  /** Rollen, die noch nicht als Gruppe drin sind. */
-  const free = useMemo(() => {
-    const used = new Set(groups.map((g) => String(g.role_id)));
-    return roles.filter((role) => !used.has(String(role.id)));
-  }, [roles, groups]);
+  if (loading) return <Loading />;
+  if (!config) return <button type="button" className="cloudtix-workspace-action" onClick={() => setRevision(old => old + 1)}>{t("Erneut versuchen")}</button>;
+  const invalid = !levels.length || levels.some(level => !level.name.trim()) || groups.some(group => !roleOf(group.role_id));
+  const canPublish = !busy && !invalid && Boolean(config.channel_id) && groups.length > 0;
+  const toggle = (key: string, label: string, hint: string, disabled = false) => <label className={styles.toggle} key={key}>
+    <div><strong>{t(label)}</strong><p>{t(hint)}</p></div><input type="checkbox" checked={Boolean(config[key])} disabled={Boolean(busy) || disabled} onChange={event => patch({ [key]: event.target.checked })} />
+  </label>;
+  const reorder = (up: () => void, down: () => void, first: boolean, last: boolean) => <div className={styles.reorder}>
+    <button type="button" onClick={up} disabled={Boolean(busy) || first} title={t("Nach oben")} aria-label={t("Nach oben")}><ArrowUp size={15} /></button>
+    <button type="button" onClick={down} disabled={Boolean(busy) || last} title={t("Nach unten")} aria-label={t("Nach unten")}><ArrowDown size={15} /></button>
+  </div>;
 
-  if (loading) {
-    return (
-      <div className={cn(CARD, "flex items-center justify-center py-16")}>
-        <Loader2 className="h-6 w-6 text-primary animate-spin opacity-50" />
-      </div>
-    );
-  }
-
-  const posted = Boolean(config?.message_id);
-
-  return (
-    <div className="space-y-5">
-      {/* ── Zustand ───────────────────────────────────────── */}
-      <div className={cn(CARD, "space-y-4")}>
-        <div className="flex items-start gap-3 flex-wrap">
-          <div className="h-9 w-9 rounded-xl bg-primary/10 grid place-items-center shrink-0">
-            <Users className="h-4 w-4 text-primary" />
-          </div>
-          <div className="min-w-0 flex-1">
-            <h3 className="font-bold text-white">Teamliste</h3>
-            <p className="text-[12px] text-slate-500 mt-0.5">
-              {posted ? (
-                <>
-                  Steht in{" "}
-                  <span className="text-slate-300">
-                    #
-                    {channels.find((c) => c.id === config.channel_id)?.name ||
-                      "unbekannt"}
-                  </span>{" "}
-                  und hält sich selbst aktuell.
-                </>
-              ) : (
-                "Noch nicht gesendet. Unten einrichten und dann senden."
-              )}
-            </p>
-          </div>
-          <button
-            onClick={() => {
-              load();
-              pullPreview();
-            }}
-            title="Neu laden"
-            className="p-2.5 rounded-xl text-slate-600 hover:text-white hover:bg-white/[0.06] transition-all"
-          >
-            <RefreshCcw className="h-4 w-4" />
-          </button>
-        </div>
-
-        {posted && (
-          <InlineToggle
-            checked={Boolean(config?.enabled)}
-            onCheckedChange={(v: boolean) => patch({ enabled: v })}
-            label="Automatisch aktualisieren"
-            hint="Bei jeder Rollenänderung, zusätzlich alle 15 Minuten."
-          />
-        )}
-      </div>
-
-      {/* ── Gruppen ───────────────────────────────────────── */}
-      <div className={cn(CARD, "space-y-4")}>
-        <div>
-          <h4 className="font-bold text-white text-[14px]">Rollen</h4>
-          <p className="text-[12px] text-slate-500 mt-0.5">
-            Je Rolle eine Gruppe. Die Reihenfolge hier ist die Reihenfolge in
-            der Nachricht &mdash; {groups.length} von{" "}
-            {limits.max_groups ?? 15} belegt.
-          </p>
-        </div>
-
-        {groups.length === 0 ? (
-          <div className={cn(SUB, "py-8 text-center")}>
-            <p className="text-[13px] text-slate-600">
-              Noch keine Rolle ausgewählt.
-            </p>
-          </div>
-        ) : (
-          <div className="space-y-2">
-            {groups.map((group, index) => {
-              const role = roles.find((r) => r.id === String(group.role_id));
-              return (
-                <div key={`${group.role_id}-${index}`} className={SUB}>
-                  <div className="flex items-start gap-3 flex-wrap">
-                    {/* Reihenfolge */}
-                    <div className="flex flex-col gap-0.5 shrink-0">
-                      <button
-                        disabled={index === 0}
-                        onClick={() => move(index, -1)}
-                        title="Nach oben"
-                        className="p-1 rounded text-slate-600 hover:text-white disabled:opacity-25 transition-colors"
-                      >
-                        <ArrowUp className="h-3.5 w-3.5" />
-                      </button>
-                      <button
-                        disabled={index === groups.length - 1}
-                        onClick={() => move(index, 1)}
-                        title="Nach unten"
-                        className="p-1 rounded text-slate-600 hover:text-white disabled:opacity-25 transition-colors"
-                      >
-                        <ArrowDown className="h-3.5 w-3.5" />
-                      </button>
-                    </div>
-
-                    <GripVertical className="h-4 w-4 text-slate-700 shrink-0 mt-2" />
-
-                    <div className="min-w-0 flex-1 space-y-3">
-                      <div className="flex items-center gap-2 flex-wrap">
-                        <span
-                          className="h-2.5 w-2.5 rounded-full shrink-0"
-                          style={{
-                            background: role?.colour || "#99aab5",
-                          }}
-                        />
-                        <span className="text-[13.5px] font-bold text-white">
-                          {group.role_name || role?.name || "Gelöschte Rolle"}
-                        </span>
-                        {role ? (
-                          <span className="text-[11px] text-slate-600">
-                            {role.members}{" "}
-                            {role.members === 1 ? "Person" : "Personen"}
-                          </span>
-                        ) : (
-                          /* Eine Rolle, die es nicht mehr gibt, bleibt
-                             als leere Gruppe stehen. Das sieht aus wie
-                             ein Fehler — also sagen wir, was los ist. */
-                          <span className="text-[11px] text-amber-400/80">
-                            Rolle gelöscht
-                          </span>
-                        )}
-                      </div>
-
-                      <div className="flex gap-2 flex-wrap items-start">
-                        <div>
-                          <p className={LBL}>Emoji</p>
-                          <EmojiOnly
-                            value={group.emoji || ""}
-                            onChange={(next) => {
-                              const copy = [...groups];
-                              copy[index] = { ...copy[index], emoji: next };
-                              setGroups(copy);
-                            }}
-                            placeholder="👑"
-                          />
-                        </div>
-                        <div className="flex-1 min-w-[180px]">
-                          <p className={LBL}>Überschrift</p>
-                          <input
-                            value={group.label || ""}
-                            onChange={(event) => {
-                              const copy = [...groups];
-                              copy[index] = {
-                                ...copy[index],
-                                label: event.target.value,
-                              };
-                              setGroups(copy);
-                            }}
-                            onBlur={() => saveGroups(groups)}
-                            placeholder={
-                              group.role_name || role?.name || "Rollenname"
-                            }
-                            maxLength={100}
-                            className={INPUT}
-                          />
-                          <p className="text-[11px] text-slate-600 mt-1.5">
-                            Leer lassen: dann steht der Rollenname da.
-                          </p>
-                        </div>
-                      </div>
-                    </div>
-
-                    <button
-                      onClick={() =>
-                        saveGroups(groups.filter((_, i) => i !== index))
-                      }
-                      title="Gruppe entfernen"
-                      className="p-2.5 rounded-xl text-slate-600 hover:text-red-400 hover:bg-red-500/10 transition-all shrink-0"
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </button>
-                  </div>
-                </div>
-              );
-            })}
-
-            {/* Ein Klick sichert die getippten Überschriften — ohne
-                ihn bliebe eine Änderung liegen, bis man das Feld
-                verlässt. */}
-            <button
-              onClick={() => saveGroups(groups)}
-              className="text-[11px] font-black uppercase tracking-widest text-primary/70 hover:text-primary transition-colors"
-            >
-              Änderungen sichern
-            </button>
-          </div>
-        )}
-
-        {/* Rolle hinzufügen */}
-        <div className="flex gap-2 flex-wrap items-end border-t border-slate-800 pt-4">
-          <div className="flex-1 min-w-[200px]">
-            <p className={LBL}>Rolle hinzufügen</p>
-            <Select
-              value={pick}
-              onValueChange={setPick}
-              options={free.map((role) => ({
-                value: role.id,
-                label: `${role.name} (${role.members})`,
-              }))}
-              placeholder={
-                free.length ? "Rolle wählen …" : "Alle Rollen sind schon drin"
-              }
-              disabled={free.length === 0}
-            />
-          </div>
-          <button
-            disabled={!pick || groups.length >= (limits.max_groups ?? 15)}
-            onClick={addRole}
-            className="flex items-center gap-2 px-4 py-3 rounded-xl bg-primary/15 border border-primary/40 text-primary text-xs font-black uppercase tracking-widest hover:bg-primary/20 disabled:opacity-40 transition-all"
-          >
-            <Plus className="h-3.5 w-3.5" />
-            Hinzufügen
-          </button>
-        </div>
-      </div>
-
-      {/* ── Aussehen ──────────────────────────────────────── */}
-      <div className={cn(CARD, "space-y-4")}>
-        <div>
-          <h4 className="font-bold text-white text-[14px]">Aussehen</h4>
-          <p className="text-[12px] text-slate-500 mt-0.5">
-            Überschrift, Zeilenform und was sonst noch dabeisteht.
-          </p>
-        </div>
-
-        <div>
-          <p className={LBL}>Überschrift</p>
-          <EmojiText
-            value={config?.title || ""}
-            onChange={(next) => patch({ title: next })}
-            placeholder="Unser Team"
-            limit={limits.max_title ?? 200}
-          />
-        </div>
-
-        <div>
-          <p className={LBL}>Text darüber</p>
-          <EmojiText
-            value={config?.intro || ""}
-            onChange={(next) => patch({ intro: next })}
-            placeholder="Optional — z. B. »Bei Fragen gern melden.«"
-            limit={limits.max_text ?? 1000}
-            rows={2}
-          />
-        </div>
-
-        <div>
-          <p className={LBL}>Text darunter</p>
-          <EmojiText
-            value={config?.footer || ""}
-            onChange={(next) => patch({ footer: next })}
-            placeholder="Optional — z. B. »Stand: automatisch«"
-            limit={limits.max_text ?? 1000}
-            rows={2}
-          />
-        </div>
-
-        <div>
-          <p className={LBL}>Zeilenform</p>
-          <div className="grid sm:grid-cols-2 gap-2">
-            {STYLES.map((style) => {
-              const active = (config?.style || "quote") === style.id;
-              return (
-                <button
-                  key={style.id}
-                  onClick={() => patch({ style: style.id })}
-                  aria-current={active ? "true" : undefined}
-                  className={cn(
-                    "rounded-xl border px-4 py-3 text-left transition-all",
-                    active
-                      ? "bg-primary/10 border-primary/40"
-                      : "cloudtix-workspace-field bg-[#0f0f0f] border-slate-800 hover:border-slate-700"
-                  )}
-                >
-                  <p className="text-[13px] font-bold text-white">
-                    {style.label}
-                  </p>
-                  <p className="text-[11px] text-slate-500 mt-0.5 font-mono">
-                    {style.sample}
-                  </p>
-                </button>
-              );
-            })}
-          </div>
-        </div>
-
-        <InlineToggle
-          checked={Boolean(config?.show_counts)}
-          onCheckedChange={(v: boolean) => patch({ show_counts: v })}
-          label="Anzahl je Rolle zeigen"
-          hint="Eine kleine Zahl hinter der Überschrift."
-        />
-        <InlineToggle
-          checked={Boolean(config?.show_empty)}
-          onCheckedChange={(v: boolean) => patch({ show_empty: v })}
-          label="Leere Gruppen zeigen"
-          hint="Sonst fällt eine Rolle, die gerade niemand hat, heraus."
-        />
-        <InlineToggle
-          checked={Boolean(config?.show_status)}
-          onCheckedChange={(v: boolean) => patch({ show_status: v })}
-          disabled={!canStatus}
-          label="Online-Status zeigen"
-          hint={
-            canStatus
-              ? "Ein farbiger Punkt hinter jedem Namen."
-              : "Dem Bot fehlt die Berechtigung dafür — es stünde bei jedem »offline«."
-          }
-        />
-        <InlineToggle
-          checked={Boolean(config?.use_embed)}
-          onCheckedChange={(v: boolean) => patch({ use_embed: v })}
-          label="Als Embed senden"
-          hint="Farbiger Rahmen statt schlichter Nachricht."
-        />
-
-        {config?.use_embed && (
-          <div>
-            <p className={LBL}>Farbe</p>
-            <div className="flex gap-2 items-center flex-wrap">
-              <input
-                type="color"
-                value={config?.colour || "#5865f2"}
-                onChange={(event) => patch({ colour: event.target.value })}
-                className="h-11 w-16 rounded-xl cloudtix-workspace-field bg-[#0f0f0f] border border-slate-800 cursor-pointer"
-              />
-              <span className="text-[12px] text-slate-500 font-mono">
-                {config?.colour || "#5865f2"}
-              </span>
-            </div>
-          </div>
-        )}
-      </div>
-
-      {/* ── Vorschau ──────────────────────────────────────── */}
-      <div className={cn(CARD, "space-y-3")}>
-        <div className="flex items-center gap-2 flex-wrap">
-          <p className={cn(LBL, "mb-0")}>
-            <Eye className="h-3 w-3" />
-            Vorschau
-          </p>
-          {preview && (
-            <span
-              className={cn(
-                "ml-auto text-[11px] tabular-nums",
-                preview.too_long ? "text-red-400" : "text-slate-600"
-              )}
-            >
-              {preview.length} / {preview.max_length} Zeichen
-            </span>
-          )}
-        </div>
-
-        {/* So sieht es in Discord aus — dunkler Kasten, gleiche
-            Schrift, Zitat-Striche als senkrechte Linien. */}
-        <div className="rounded-2xl bg-[#313338] border border-black/20 p-4">
-          {preview ? (
-            <DiscordPreview text={preview.text} />
-          ) : (
-            <p className="text-[13px] text-slate-500">wird geladen …</p>
-          )}
-        </div>
-
-        {preview?.too_long && (
-          <div className="rounded-xl bg-red-500/[0.07] border border-red-500/25 p-3.5 flex gap-2.5">
-            <AlertTriangle className="h-4 w-4 text-red-400 shrink-0 mt-0.5" />
-            <p className="text-[12px] text-red-200/85 leading-relaxed">
-              Die Nachricht ist zu lang für Discord (Grenze:{" "}
-              {preview.max_length} Zeichen) und würde gekürzt. Weniger Gruppen
-              oder kürzere Texte helfen.
-            </p>
-          </div>
-        )}
-
-        {(preview?.duplicates || []).length > 0 && (
-          <div className="rounded-xl bg-amber-500/[0.06] border border-amber-500/25 p-3.5 flex gap-2.5">
-            <AlertTriangle className="h-4 w-4 text-amber-400 shrink-0 mt-0.5" />
-            <p className="text-[12px] text-amber-200/80 leading-relaxed">
-              {preview.duplicates.length}{" "}
-              {preview.duplicates.length === 1 ? "Person steht" : "Personen stehen"}{" "}
-              in mehreren Gruppen und {preview.duplicates.length === 1 ? "taucht" : "tauchen"}{" "}
-              mehrfach auf. Das kann so gewollt sein.
-            </p>
-          </div>
-        )}
-      </div>
-
-      {/* ── Senden ────────────────────────────────────────── */}
-      <div className={cn(CARD, "space-y-4")}>
-        <div>
-          <h4 className="font-bold text-white text-[14px]">Kanal</h4>
-          <p className="text-[12px] text-slate-500 mt-0.5">
-            Nur Kanäle, in die der Bot schreiben darf.
-          </p>
-        </div>
-
-        <Select
-          value={config?.channel_id || ""}
-          onValueChange={(next) => patch({ channel_id: next })}
-          options={channels.map((channel) => ({
-            value: channel.id,
-            label: channel.category
-              ? `${channel.category} / #${channel.name}`
-              : `#${channel.name}`,
-          }))}
-          placeholder="Kanal wählen …"
-        />
-
-        <div className="flex items-center gap-2 flex-wrap">
-          <DashboardPrimaryAction><button
-            disabled={
-              !config?.channel_id || groups.length === 0 || busy === "publish"
-            }
-            onClick={publish}
-            className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-primary/15 border border-primary/40 text-primary text-xs font-black uppercase tracking-widest hover:bg-primary/20 disabled:opacity-40 transition-all"
-          >
-            {busy === "publish" ? (
-              <Loader2 className="h-3.5 w-3.5 animate-spin" />
-            ) : posted ? (
-              <RefreshCcw className="h-3.5 w-3.5" />
-            ) : (
-              <Send className="h-3.5 w-3.5" />
-            )}
-            {posted ? "Jetzt aktualisieren" : "In den Kanal senden"}
-          </button></DashboardPrimaryAction>
-
-          {posted && (
-            <button
-              disabled={busy === "remove"}
-              onClick={remove}
-              className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-red-500/10 border border-red-500/30 text-red-300 text-xs font-black uppercase tracking-widest hover:bg-red-500/20 disabled:opacity-40 transition-all"
-            >
-              {busy === "remove" ? (
-                <Loader2 className="h-3.5 w-3.5 animate-spin" />
-              ) : (
-                <Trash2 className="h-3.5 w-3.5" />
-              )}
-              Entfernen
-            </button>
-          )}
-        </div>
-
-        {/* Ein ausgegrauter Knopf ohne Begründung sieht nach einem
-            Fehler aus. */}
-        {(!config?.channel_id || groups.length === 0) && (
-          <p className="text-[11px] text-slate-600">
-            {groups.length === 0
-              ? "Erst mindestens eine Rolle hinzufügen."
-              : "Erst einen Kanal wählen."}
-          </p>
-        )}
-
-        {posted && (
-          <div className={cn(SUB, "flex gap-2.5")}>
-            <Check className="h-4 w-4 text-emerald-400 shrink-0 mt-0.5" />
-            <p className="text-[12px] text-slate-400 leading-relaxed">
-              Die Nachricht wird <b>bearbeitet</b>, nicht neu gesendet &mdash;
-              sie bleibt also da, wo sie ist, und kann angeheftet werden.
-              Gepingt wird dabei niemand.
-            </p>
-          </div>
-        )}
-      </div>
+  return <div className={styles.root}>
+    <DashboardPrimaryAction><button type="button" disabled={!canPublish} className="cloudtix-workspace-action" onClick={() => save(true)}>
+      {busy === "publish" ? <Loader2 size={16} className="animate-spin" /> : <Send size={16} />}{t(config.message_id ? "Jetzt aktualisieren" : "Liste veröffentlichen")}
+    </button></DashboardPrimaryAction>
+    <div className={styles.summary}>
+      <div><Layers3 size={18} /><strong>{levels.length}</strong><span>{t("Team-Ebenen")}</span></div>
+      <div><Users size={18} /><strong>{groups.length}</strong><span>{t("Teamrollen")}</span></div>
+      <div><Check size={18} /><strong>{preview?.total ?? "—"}</strong><span>{t("Eindeutige Mitglieder")}</span></div>
     </div>
-  );
+    <div className={styles.layout}><div className={styles.editor}>
+      <section className={styles.card}>
+        <header className={styles.cardHeader}><div><h3>{t("Kanal und Darstellung")}</h3><p>{t("Übersichtliche Karten mit Ebenen, Rollen und eingerückten Mitgliedern.")}</p></div></header>
+        <fieldset disabled={Boolean(busy)} className={styles.fields}>
+          <div className={styles.full}><p className={styles.label}>{t("Zielkanal")}</p><ChannelPicker guildId={guildId} value={config.channel_id} options={data.channels} disabled={Boolean(busy)} placeholder={t("Textkanal auswählen")} onChange={id => patch({ channel_id: id || "" })} /></div>
+          <div className={styles.full}><p className={styles.label}>{t("Überschrift")}</p><EmojiText value={config.title} onChange={title => patch({ title })} limit={200} disabled={Boolean(busy)} /></div>
+          <label><span>{t("Sprache der Discord-Liste")}</span><select value={config.language} onChange={event => patch({ language: event.target.value })}><option value="de">Deutsch</option><option value="en">English</option></select></label>
+          <label><span>{t("Kartenfarbe")}</span><input type="color" value={config.colour || "#000000"} onChange={event => patch({ colour: event.target.value })} /></label>
+        </fieldset>
+        <button type="button" disabled={Boolean(busy)} className={styles.textButton} onClick={applyDefault}><RefreshCcw size={14} />{t("Standardlayout übernehmen")}</button>
+        {config.message_id && <p className={styles.note}>{t("Veröffentlichte Karten werden bearbeitet. Längere Listen werden automatisch aufgeteilt.")}</p>}
+      </section>
+      <section className={styles.card}>
+        <header className={styles.cardHeader}><div><h3>{t("Team-Ebenen und Rollen")}</h3><p>{t("Ordne deine Rollen den Ebenen zu. Die Reihenfolge hier entspricht der Discord-Liste.")}</p></div></header>
+        <div className={styles.levels}>{levels.map((level, levelIndex) => {
+          const entries = groups.filter(group => group.section_key === level.id);
+          return <article className={styles.level} key={level.id}>
+            <header>{reorder(() => moveLevel(levelIndex, -1), () => moveLevel(levelIndex, 1), levelIndex === 0, levelIndex === levels.length - 1)}
+              <strong data-no-translate><DiscordEmoji value={level.emoji} /> {level.name || t("Neue Ebene")}</strong>
+              <button type="button" className={styles.delete} disabled={Boolean(busy) || levels.length < 2} title={t("Ebene entfernen")} aria-label={t("Ebene entfernen")} onClick={() => removeLevel(level.id)}><Trash2 size={16} /></button>
+            </header>
+            <fieldset disabled={Boolean(busy)} className={styles.fields}>
+              <div><p className={styles.label}>{t("Emoji")}</p><EmojiOnly value={level.emoji} disabled={Boolean(busy)} onChange={emoji => changeLevel(level.id, { emoji })} /></div>
+              <label><span>{t("Name der Ebene")}</span><input value={level.name} maxLength={80} onChange={event => changeLevel(level.id, { name: event.target.value })} /></label>
+              <label className={styles.inlineCheck}><input type="checkbox" checked={level.show_count} onChange={event => changeLevel(level.id, { show_count: event.target.checked })} /><span>{t("Mitgliederzahl dieser Ebene anzeigen")}</span></label>
+            </fieldset>
+            <div className={styles.roles}>{entries.map((group, index) => {
+              const role = roleOf(group.role_id);
+              return <div className={styles.role} key={group.role_id}>
+                <header>{reorder(() => moveRole(group.role_id, -1), () => moveRole(group.role_id, 1), index === 0, index === entries.length - 1)}
+                  <strong style={{ color: role?.colour }} data-no-translate>@{role?.name || t("Gelöschte Rolle")}</strong>
+                  <button type="button" disabled={Boolean(busy)} className={styles.delete} title={t("Rolle entfernen")} aria-label={t("Rolle entfernen")} onClick={() => setGroups(old => old.filter(entry => entry.role_id !== group.role_id))}><Trash2 size={15} /></button>
+                </header>
+                <fieldset disabled={Boolean(busy)} className={styles.fields}>
+                  <div><p className={styles.label}>{t("Emoji")}</p><EmojiOnly value={group.emoji} disabled={Boolean(busy)} onChange={emoji => changeRole(group.role_id, { emoji })} /></div>
+                  <label><span>{t("Eigene Rollenüberschrift")}</span><input value={group.label} maxLength={100} placeholder={role?.name || ""} onChange={event => changeRole(group.role_id, { label: event.target.value })} /></label>
+                  <label className={styles.full}><span>{t("Team-Ebene")}</span><select value={group.section_key} onChange={event => changeRole(group.role_id, { section_key: event.target.value })}>{levels.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
+                </fieldset>
+              </div>;
+            })}</div>
+            <div className={styles.addRole}><RolePicker guildId={guildId} value={picks[level.id] || ""} options={freeRoles} searchable disabled={Boolean(busy) || groups.length >= (data.limits.max_groups || 60)} placeholder={t("Teamrolle auswählen")} onChange={id => setPicks(old => ({ ...old, [level.id]: id || "" }))} />
+              <button type="button" disabled={Boolean(busy) || !picks[level.id] || groups.length >= data.limits.max_groups} onClick={() => {
+                if (used.has(picks[level.id])) return;
+                setGroups(old => [...old, { role_id: picks[level.id], section_key: level.id, emoji: "", label: "" }]);
+                setPicks(old => ({ ...old, [level.id]: "" }));
+              }}><Plus size={16} />{t("Hinzufügen")}</button></div>
+          </article>;
+        })}</div>
+        <button type="button" className="cloudtix-workspace-action is-secondary" disabled={Boolean(busy) || levels.length >= data.limits.max_sections} onClick={() => patch({ sections: [...levels, { id: crypto.randomUUID(), name: t("Neue Ebene"), emoji: "", show_count: true }] })}><Plus size={15} />{t("Team-Ebene hinzufügen")}</button>
+        <p className={styles.note}>{t("Beim Entfernen einer Ebene werden ihre Rollen in die erste verbleibende Ebene verschoben.")}</p>
+      </section>
+      <section className={styles.card}>
+        <h3>{t("Anzeigeoptionen")}</h3>
+        {toggle("show_counts", "Mitgliederzahlen anzeigen", "Pro Ebene werden Personen eindeutig gezählt.")}
+        {toggle("show_role_counts", "Anzahl zusätzlich je Rolle", "Zeigt eine weitere Zahl an jeder Rollenüberschrift.")}
+        {toggle("show_empty", "Leere Rollen anzeigen", "Zeigt unter leeren Rollen: keine Mitglieder.")}
+        {toggle("show_role_mentions", "Rollen anklickbar anzeigen", "Discord verwendet die tatsächlichen Rollen und ihre Farben.")}
+        {toggle("show_usernames", "Benutzernamen ergänzen", "Zeigt neben der Erwähnung den abweichenden Discord-Benutzernamen als Code.")}
+        {toggle("deduplicate", "Personen nur einmal auflisten", "Jede Person erscheint nur unter ihrer ersten ausgewählten Rolle.")}
+        {toggle("show_status", "Online-Status anzeigen", "Nur verfügbar, wenn Discord Präsenzdaten liefert.", !data.can_show_status)}
+        {toggle("show_footer", "Fußzeile anzeigen", "Servername und letzter Aktualisierungszeitpunkt unter der letzten Karte.")}
+        {toggle("enabled", "Automatisch aktualisieren", "Bei Rollen- und Namensänderungen sowie regelmäßig alle 15 Minuten.")}
+        <fieldset disabled={Boolean(busy)} className={styles.fields}>
+          <label className={styles.full}><span>{t("Mitgliederzeilen")}</span><select value={config.style} onChange={event => patch({ style: event.target.value })}>{[
+            ["tree", "Baumstruktur"], ["quote", "Zitat-Strich"], ["quote_dash", "Zitat mit Strich"], ["bullet", "Aufzählung"], ["plain", "Schlicht"], ["code", "Pfeil"],
+          ].map(([value, label]) => <option key={value} value={value}>{t(label)}</option>)}</select></label>
+          <div className={styles.full}><p className={styles.label}>{t("Einleitung (optional)")}</p><EmojiText value={config.intro} onChange={intro => patch({ intro })} limit={1000} rows={2} disabled={Boolean(busy)} /></div>
+          <div className={styles.full}><p className={styles.label}>{t("Eigene Fußzeile (optional)")}</p><EmojiText value={config.footer} onChange={footer => patch({ footer })} limit={1000} rows={2} disabled={Boolean(busy)} /><p className={styles.note}>{t("Leer lassen für den Standard. Platzhalter: {server} und {updated}.")}</p></div>
+        </fieldset>
+        {data.message_count > 0 && <button type="button" className={styles.danger} disabled={Boolean(busy)} onClick={remove}><Trash2 size={15} />{t("Teamliste und Nachrichten entfernen")}</button>}
+      </section>
+    </div>
+    <aside className={styles.previewAside}>
+      <header className={styles.previewHeader}><Eye size={16} /><strong>{t("Discord-Vorschau")}</strong>{previewBusy && <Loader2 size={15} className="animate-spin" />}</header>
+      <p className={styles.note}>{t("Die Vorschau wird aus deinem aktuellen Entwurf vom Bot berechnet.")}</p>
+      {previewError ? <p className={styles.error} role="alert">{previewError}</p> : preview?.pages?.map((page: any, index: number) => <div key={index} className={styles.discordCard} data-no-translate style={{ borderLeftColor: config.colour || "#000000" }}>
+        {page.blocks.map((block: string, blockIndex: number) => <div key={blockIndex} className={styles.block}><PreviewBlock text={block} preview={preview} roles={data.roles} /></div>)}
+      </div>)}
+      {!preview && !previewError && <Loading />}
+      {preview && <p className={styles.note}>{preview.page_count} {t("Discord-Nachrichten")} · {t("Erwähnungen lösen keine Pings aus.")}</p>}
+      {preview?.duplicates?.length > 0 && !config.deduplicate && <p className={styles.note}>{t("Einige Personen haben mehrere Teamrollen und erscheinen mehrfach. Die Ebenenzähler zählen sie innerhalb einer Ebene nur einmal.")}</p>}
+      {invalid && <p className={styles.error}>{t("Bitte benenne alle Ebenen und entferne gelöschte Rollen.")}</p>}
+    </aside></div>
+    <StickySaveBar id="teamlist-save-bar" count={dirty ? 1 : 0} busy={Boolean(busy)} shake={guard.shake} blocked={invalid ? t("Bitte die Ebenen und Rollen prüfen.") : null} onSave={() => save(false)} onDiscard={() => { const draft = JSON.parse(saved); setConfig(draft.config); setGroups(draft.groups); }} />
+  </div>;
 }
 
-/**
- * Der Vorschautext, wie Discord ihn zeigen würde.
- *
- * Ein einfaches `<pre>` wäre ehrlicher, aber unbrauchbar: dann sähe
- * man `## Unser Team` statt einer Überschrift und `> <@111>` statt
- * eines eingerückten Namens — also gerade das nicht, worauf es
- * ankommt.
- *
- * Nachgebildet werden nur die vier Dinge, die die Teamliste benutzt:
- * Überschrift, Fettdruck, Zitat-Strich und Erwähnung. Alles andere
- * bleibt Text — eine halbe Markdown-Umsetzung, die mehr verspricht,
- * als sie hält, wäre schlechter als gar keine.
- */
-function DiscordPreview({ text }: { text: string }) {
-  const lines = (text || "").split("\n");
-
-  return (
-    <div className="space-y-0.5 text-[14px] leading-[1.4] text-[#dbdee1]">
-      {lines.map((line, index) => {
-        if (!line.trim()) {
-          return <div key={index} className="h-2" />;
-        }
-
-        if (line.startsWith("## ")) {
-          return (
-            <p key={index} className="text-[18px] font-bold text-white mt-1">
-              {renderInline(line.slice(3))}
-            </p>
-          );
-        }
-
-        if (line.startsWith("> ")) {
-          return (
-            <div key={index} className="flex gap-2.5 pl-0.5">
-              <span className="w-[3px] rounded-full bg-[#525252] shrink-0" />
-              <span>{renderInline(line.slice(2))}</span>
-            </div>
-          );
-        }
-
-        return <p key={index}>{renderInline(line)}</p>;
-      })}
-    </div>
-  );
+function PreviewBlock({ text, preview, roles }: { text: string; preview: any; roles: any[] }) {
+  return <>{text.split("\n").map((line, index) => {
+    const className = line.startsWith("## ") ? styles.title : line.startsWith("### ") ? styles.levelTitle : line.startsWith("-# ") ? styles.footer : styles.memberLine;
+    const content = line.replace(/^(?:### |## |-# )/, "");
+    return <div key={index} className={className}><PreviewInline text={content} preview={preview} roles={roles} /></div>;
+  })}</>;
 }
 
-/** Fettdruck, Erwähnungen, Emojis und Codeschnipsel in einer Zeile. */
-function renderInline(line: string): React.ReactNode[] {
-  const out: React.ReactNode[] = [];
-  // Ein Ausdruck für alles, was Discord anders darstellt als Text.
-  const pattern =
-    /(\*\*[^*]+\*\*)|(<a?:\w+:\d+>)|(<@!?\d+>)|(`[^`]+`)/g;
-
-  let last = 0;
-  let match: RegExpExecArray | null;
-  let key = 0;
-
-  while ((match = pattern.exec(line)) !== null) {
-    if (match.index > last) out.push(line.slice(last, match.index));
-    const token = match[0];
-
-    if (token.startsWith("**")) {
-      out.push(
-        <b key={key++} className="text-white">
-          {token.slice(2, -2)}
-        </b>
-      );
-    } else if (token.startsWith("<a:") || token.startsWith("<:")) {
-      out.push(<DiscordEmoji key={key++} value={token} />);
-    } else if (token.startsWith("<@")) {
-      out.push(
-        <span
-          key={key++}
-          className="rounded px-1 bg-[#4f4f4f] text-[#dbdbdb] font-medium"
-        >
-          @Mitglied
-        </span>
-      );
-    } else {
-      out.push(
-        <code
-          key={key++}
-          className="rounded bg-[#202020] px-1 py-0.5 text-[12px] font-mono"
-        >
-          {token.slice(1, -1)}
-        </code>
-      );
-    }
-    last = match.index + token.length;
-  }
-
-  if (last < line.length) out.push(line.slice(last));
-  return out;
+function PreviewInline({ text, preview, roles }: { text: string; preview: any; roles: any[] }) {
+  const t = useWebsiteText();
+  const pattern = /(<a?:\w+:\d+>|<emoji:\d+>|<@&\d+>|<@!?\d+>|<t:\d+:R>|`[^`]+`|\*\*[^*]+\*\*)/g;
+  return <>{text.split(pattern).filter(Boolean).map((part, index) => {
+    if (/^<(?:a?:|emoji:)/.test(part)) return <DiscordEmoji key={index} value={part} />;
+    if (part.startsWith("<@&")) { const id = part.slice(3, -1); const role = roles.find(item => item.id === id); return <span className={styles.mention} key={index} style={{ color: role?.colour || "#99aab5" }}>@{preview.document.roles[id] || "…"}</span>; }
+    if (part.startsWith("<@")) { const id = part.replace(/\D/g, ""); return <span className={styles.mention} key={index}>@{preview.document.members[id] || "…"}</span>; }
+    if (part.startsWith("<t:")) return <span key={index}>{t("gerade eben")}</span>;
+    if (part.startsWith("`")) return <code key={index}>{part.slice(1, -1)}</code>;
+    if (part.startsWith("**")) return <strong key={index}>{part.slice(2, -2)}</strong>;
+    return <React.Fragment key={index}>{part}</React.Fragment>;
+  })}</>;
 }

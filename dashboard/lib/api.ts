@@ -2055,12 +2055,12 @@ export const api = {
     }),
   // Die Vorschau kommt vom Bot, nicht aus dem Browser: sonst gäbe es
   // das Format zweimal und beide liefen auseinander.
-  teamlistPreview: (guildId: string) =>
-    request<any>(`/teamlist/${guildId}/preview`),
-  teamlistPublish: (guildId: string, channelId?: string) =>
+  teamlistPreview: (guildId: string, draft?: any, signal?: AbortSignal) =>
+    request<any>(`/teamlist/${guildId}/preview`, draft ? { method: "POST", body: JSON.stringify(draft), signal } : { signal }),
+  teamlistPublish: (guildId: string, draft?: any) =>
     request<any>(`/teamlist/${guildId}/publish`, {
       method: "POST",
-      body: JSON.stringify(channelId ? { channel_id: channelId } : {}),
+      body: JSON.stringify(typeof draft === "string" ? { channel_id: draft } : draft || {}),
     }),
   teamlistRemove: (guildId: string, deleteMessage = true) =>
     request<any>(

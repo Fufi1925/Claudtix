@@ -1,41 +1,45 @@
-"""
-Die Teamliste aus einem echten Server zusammenstellen und senden.
-
-Getrennt vom Speicher (`teamlist_store`), weil hier Discord-Objekte
-angefasst werden: Rollen, Mitglieder, Kanaele. Der Speicher bleibt so
-ohne discord.py testbar.
-
-Zwei Fallen, die hier geloest sind
-----------------------------------
-1. **`role.members` ist unzuverlaessig.** discord.py filtert dort
-   still ueber den Mitglieder-Zwischenspeicher: wer nicht drin ist,
-   fehlt. Bei grossen Servern ohne ``members``-Intent oder direkt nach
-   dem Start ist die Liste dann kurz -- und die Teamliste zeigt drei
-   Moderatoren statt zwoelf. Deshalb wird geprueft, ob der
-   Zwischenspeicher ueberhaupt gefuellt ist, und notfalls nachgeladen.
-
-2. **Bearbeiten statt neu senden.** Eine Teamliste soll oben im Kanal
-   stehen bleiben. Bei jeder Aenderung eine neue Nachricht zu schicken
-   waere nach einer Woche ein Kanal voller Teamlisten.
-"""
-
+"""Hierarchical Components-v2 team directory shared by preview and publication."""
 from __future__ import annotations
 
 import asyncio
+from collections import Counter
+import time
+
+import discord
+from utils import teamlist_store as store
+from utils import emoji as icons
+
+STATUS_EMOJI = {"online": icons.ONLINE if hasattr(icons, "ONLINE") else icons.TICK,
+    "idle": icons.IDLE, "dnd": icons.DND, "offline": icons.OFFLINE}
+_locks: dict[int, asyncio.Lock] = {}
+_pending: dict[int, asyncio.Task] = {}
+_dirty: set[int] = set()
 
 
-# Wie ein Status angezeigt wird, wenn die Anzeige eingeschaltet ist.
-#
-# Discord liefert den Status nur mit dem ``presences``-Intent. Fehlt
-# er, ist er bei jedem "offline" -- dann waere die Anzeige eine Reihe
-# grauer Punkte und schlechter als gar keine. `member_status` gibt
-# deshalb None zurueck, wenn der Intent fehlt.
-STATUS_EMOJI = {
-    "online": "🟢",
-    "idle": "🟡",
-    "dnd": "🔴",
-    "offline": "⚫",
-}
+def guild_lock(guild_id):
+    return _locks.setdefault(int(guild_id), asyncio.Lock())
+
+
+async def ensure_members(guild):
+    expected = getattr(guild, "member_count", None)
+    if expected is not None and len(guild.members) < expected:
+        try:
+            await asyncio.wait_for(guild.chunk(cache=True), timeout=20)
+        except (asyncio.TimeoutError, discord.ClientException, discord.HTTPException) as error:
+            raise ValueError("Die Mitgliederliste konnte nicht vollständig geladen werden. Bitte den Server Members Intent prüfen und erneut versuchen.") from error
+        if len(guild.members) < (getattr(guild, "member_count", None) or expected):
+            raise ValueError("Die Mitgliederliste ist noch unvollständig. Bitte später erneut versuchen.")
+
+
+def text_value(value):
+    return discord.utils.escape_mentions(discord.utils.escape_markdown(" ".join(str(value or "").split())))
+
+
+def localized(value, language):
+    if language != "en":
+        return value
+    return {"Unser Team": "Our team", "Leitungs-Ebene": "Leadership", "Chef-Ebene": "Management",
+        "Nebenrollen": "Additional roles", "Gelöschte Rolle": "Deleted role"}.get(value, value)
 
 
 def _members_of(guild, role):
@@ -117,6 +121,7 @@ def collect(guild, groups: list[dict], want_status: bool = False) -> dict:
             entry = {
                 "mention": f"<@{int(member.id)}>",
                 "name": getattr(member, "display_name", "") or "",
+                "username": getattr(member, "name", "") or "",
                 "id": str(int(member.id)),
             }
             if want_status:
@@ -145,227 +150,247 @@ def role_names(guild, groups: list[dict]) -> dict[str, str]:
     }
 
 
-def build(guild, config: dict, groups: list[dict]) -> str:
-    """Den fertigen Text bauen."""
-
-    from utils import teamlist_store as store
-
+def fill_groups(guild, groups, config):
+    keys = {item["id"] for item in config["sections"]}
     names = role_names(guild, groups)
-    filled = [
-        {**group, "role_name": names.get(str(group["role_id"]), "")}
-        for group in groups
-    ]
+    return [{**entry, "role_name": names.get(str(entry["role_id"]), "Gelöschte Rolle"),
+        "section_key": entry.get("section_key") or (store.infer_section(names.get(str(entry["role_id"]), ""))
+            if store.infer_section(names.get(str(entry["role_id"]), "")) in keys else config["sections"][0]["id"])} for entry in groups]
+
+
+def build_document(guild, config, groups):
+    groups = fill_groups(guild, groups, config)
     members = collect(guild, groups, want_status=bool(config.get("show_status")))
-    return store.build_lines(config, filled, members)
+    language = config.get("language", "de")
+    used = set()
+    all_ids = [person["id"] for group in groups for person in members.get(str(group["role_id"]), [])]
+    occurrence = Counter(all_ids)
+    sections = []
+    for section in config["sections"]:
+        roles, section_ids = [], set()
+        for group in groups:
+            if group["section_key"] != section["id"]:
+                continue
+            people = members.get(str(group["role_id"]), [])
+            if config.get("deduplicate"):
+                people = [person for person in people if person["id"] not in used]
+                used.update(person["id"] for person in people)
+            if not people and not config.get("show_empty"):
+                continue
+            section_ids.update(person["id"] for person in people)
+            role = guild.get_role(int(group["role_id"]))
+            roles.append({**group, "members": people, "count": len(people), "exists": role is not None,
+                "colour": f"#{role.colour.value:06x}" if role is not None and role.colour.value else "#99aab5"})
+        if roles:
+            sections.append({**section, "name": localized(section["name"], language), "roles": roles, "count": len(section_ids)})
+    return {"title": localized(config.get("title", ""), language), "intro": config.get("intro", ""),
+        "sections": sections, "total": len(set(all_ids)), "duplicates": [key for key, count in occurrence.items() if count > 1],
+        "members": {person["id"]: person["name"] for people in members.values() for person in people},
+        "roles": {str(entry["role_id"]): entry["role_name"] for entry in groups}}
 
 
-def build_embed(guild, config: dict, groups: list[dict]):
-    """Dasselbe als Embed, wenn so eingestellt."""
+def member_line(person, config):
+    line = store.STYLES.get(config.get("style"), store.STYLES["tree"]).format(member=person["mention"])
+    if config.get("show_usernames", True) and person.get("username") and person["username"] != person["name"]:
+        line += " — `" + person["username"].replace("`", "'").replace("\n", " ")[:80] + "`"
+    if config.get("show_status") and person.get("status"):
+        line += " " + person["status"]
+    return line
 
-    import discord
 
-    text = build(guild, config, groups)
+def role_heading(role, config):
+    head = (str(role.get("emoji", "")).strip() + " ").lstrip()
+    label = role.get("label") or localized(role["role_name"], config.get("language"))
+    if config.get("show_role_mentions", True) and role["exists"]:
+        head += f"<@&{role['role_id']}>"
+        if role.get("label"):
+            head += " · **" + text_value(label) + "**"
+    else:
+        head += "**" + text_value(label) + "**"
+    if config.get("show_role_counts"):
+        head += f" — {role['count']}"
+    return head
 
-    colour = discord.Colour.blurple()
-    raw = str(config.get("colour") or "").strip()
-    if raw.startswith("#"):
+
+def build_pages(guild, config, groups):
+    document = build_document(guild, config, groups)
+    pages = []
+    de = config.get("language", "de") == "de"
+    timestamp = int(time.time())
+    for section in document["sections"]:
+        heading = f"### {section.get('emoji', '')} {text_value(section['name'])}".replace("###  ", "### ")
+        if config.get("show_counts", True) and section.get("show_count", True):
+            heading += f" — {section['count']} " + (("Mitglied" if section["count"] == 1 else "Mitglieder") if de else ("member" if section["count"] == 1 else "members"))
+        prefix = []
+        if not pages:
+            if document["title"]:
+                prefix.append("## " + document["title"])
+            if document["intro"]:
+                prefix.append(document["intro"])
+        prefix.append(heading)
+        current, size = list(prefix), sum(len(value) for value in prefix)
+        for role in section["roles"]:
+            role_head = role_heading(role, config)
+            lines = [member_line(person, config) for person in role["members"]]
+            if not lines:
+                lines = ["╰ " + ("keine Mitglieder" if de else "no members")]
+            chunks, chunk = [], role_head
+            for line in lines:
+                if len(chunk) + len(line) + 1 > 2400:
+                    chunks.append(chunk)
+                    chunk = role_head
+                chunk += "\n" + line
+            chunks.append(chunk)
+            for chunk in chunks:
+                # Each text plus its separator must fit the 40-component budget.
+                if size + len(chunk) > 3200 or len(current) >= 17:
+                    pages.append({"blocks": current, "section": section["id"]})
+                    current, size = [heading + (" · Fortsetzung" if de else " · Continued")], len(heading) + 20
+                current.append(chunk)
+                size += len(chunk)
+        pages.append({"blocks": current, "section": section["id"]})
+    if not pages:
+        pages = [{"blocks": ["## " + (document["title"] or ("Unser Team" if de else "Our team")),
+            "Noch keine Teamrollen eingerichtet." if de else "No team roles configured yet."], "section": "empty"}]
+    if config.get("show_footer", True):
+        footer = config.get("footer", "").strip() or ("{server} · Teamliste · zuletzt aktualisiert {updated}" if de else "{server} · Team directory · updated {updated}")
+        footer = footer.replace("{server}", text_value(guild.name)).replace("{updated}", f"<t:{timestamp}:R>")
+        footer = "-# " + footer
+        if sum(map(len, pages[-1]["blocks"])) + len(footer) > 3900:
+            pages.append({"blocks": [footer], "section": "footer"})
+        else:
+            pages[-1]["blocks"].append(footer)
+    if len(pages) > store.MAX_PAGES:
+        raise ValueError("Die Teamliste benötigt mehr als 40 Nachrichten. Bitte weniger Rollen oder kürzere Texte verwenden.")
+    return document, pages
+
+
+def build(guild, config, groups):
+    _, pages = build_pages(guild, config, groups)
+    return "\n\n".join("\n\n".join(page["blocks"]) for page in pages)
+
+
+def make_view(page, config):
+    view = discord.ui.LayoutView(timeout=None)
+    raw = config.get("colour") or "#000000"
+    box = discord.ui.Container(accent_colour=discord.Colour(int(raw.lstrip("#"), 16)))
+    for index, text in enumerate(page["blocks"]):
+        if index:
+            box.add_item(discord.ui.Separator())
+        box.add_item(discord.ui.TextDisplay(text))
+    view.add_item(box)
+    return view
+
+
+async def cleanup_messages(bot, guild, db, *, all_messages=False):
+    warnings = []
+    for ref in await store.message_refs(db, guild.id):
+        if not all_messages and not ref["delete_pending"]:
+            continue
+        channel = guild.get_channel(ref["channel_id"])
+        if channel is None:
+            await store.forget_message(db, guild.id, ref["message_id"])
+            continue
         try:
-            colour = discord.Colour(int(raw[1:], 16))
-        except ValueError:
-            pass
-
-    embed = discord.Embed(
-        title=str(config.get("title") or "Unser Team")[:256],
-        description=text[:4096],
-        colour=colour,
-    )
-    return embed
-
-
-async def publish(bot, guild, config: dict, groups: list[dict]) -> dict:
-    """Die Nachricht schreiben oder bearbeiten.
-
-    Gibt `{"ok": bool, "reason": str, "message_id": str}`.
-
-    Warum hier nichts geworfen wird
-    -------------------------------
-    Die Auffrischung laeuft im Hintergrund fuer viele Server. Wirft
-    einer, stuende die Schleife -- und alle anderen bekaemen keine
-    Aktualisierung mehr. Ein Bericht je Server ist die richtige Form.
-    """
-
-    import discord
-
-    channel_id = config.get("channel_id")
-    if not channel_id:
-        return {"ok": False, "reason": "Kein Kanal eingestellt.", "message_id": ""}
-
-    try:
-        channel = guild.get_channel(int(channel_id))
-    except (TypeError, ValueError):
-        channel = None
-
-    if channel is None:
-        return {
-            "ok": False,
-            "reason": "Den eingestellten Kanal gibt es nicht mehr.",
-            "message_id": "",
-        }
-
-    me = getattr(guild, "me", None)
-    if me is not None:
-        perms = channel.permissions_for(me)
-        if not perms.send_messages:
-            return {
-                "ok": False,
-                "reason": f"Dem Bot fehlt »Nachrichten senden« in #{channel.name}.",
-                "message_id": "",
-            }
-        if config.get("use_embed") and not perms.embed_links:
-            return {
-                "ok": False,
-                "reason": f"Dem Bot fehlt »Links einbetten« in #{channel.name}.",
-                "message_id": "",
-            }
-
-    use_embed = bool(config.get("use_embed"))
-    content = None if use_embed else build(guild, config, groups)
-    embed = build_embed(guild, config, groups) if use_embed else None
-
-    # Niemanden anpingen. Die Liste besteht fast nur aus Erwaehnungen
-    # -- ohne diese Sperre bekaeme das halbe Team bei jeder
-    # Auffrischung eine Benachrichtigung.
-    silent = discord.AllowedMentions.none()
-
-    message_id = config.get("message_id")
-    if message_id:
-        try:
-            existing = await channel.fetch_message(int(message_id))
-            await existing.edit(
-                content=content, embed=embed, allowed_mentions=silent
-            )
-            return {"ok": True, "reason": "", "message_id": str(existing.id)}
+            message = await channel.fetch_message(ref["message_id"])
+            if message.author.id != bot.user.id:
+                warnings.append("Eine gespeicherte Nachricht gehört nicht diesem Bot und wurde nicht verändert.")
+                continue
+            await message.delete()
+            await store.forget_message(db, guild.id, ref["message_id"])
         except discord.NotFound:
-            # Jemand hat die Nachricht geloescht. Kein Fehler -- eine
-            # neue schicken und die neue ID merken.
-            pass
-        except discord.Forbidden:
-            return {
-                "ok": False,
-                "reason": "Der Bot darf die Nachricht nicht bearbeiten.",
-                "message_id": "",
-            }
-        except Exception as error:
-            return {"ok": False, "reason": str(error), "message_id": ""}
+            await store.forget_message(db, guild.id, ref["message_id"])
+        except discord.HTTPException:
+            warnings.append("Eine alte Teamlisten-Nachricht konnte nicht entfernt werden. Bitte Kanalrechte prüfen.")
+    return warnings
 
+
+async def publish(bot, guild, config, groups, db=None):
+    if db is None:
+        async with store.connection() as own_db:
+            return await publish(bot, guild, config, groups, own_db)
+    channel = guild.get_channel(int(config.get("channel_id") or 0))
+    if not isinstance(channel, discord.TextChannel):
+        return {"ok": False, "reason": "Bitte einen vorhandenen Textkanal auswählen."}
+    if guild.me is None:
+        return {"ok": False, "reason": "Der Bot ist noch nicht bereit. Bitte erneut versuchen."}
+    perms = channel.permissions_for(guild.me)
+    if not (perms.administrator or (perms.view_channel and perms.send_messages)):
+        return {"ok": False, "reason": "Dem Bot fehlen Kanalzugriff oder Nachrichten senden."}
+    await ensure_members(guild)
+    _, pages = build_pages(guild, config, groups)
+    references = [ref for ref in await store.message_refs(db, guild.id)
+        if ref["channel_id"] == channel.id and not ref["delete_pending"]]
+    keep = []
     try:
-        sent = await channel.send(
-            content=content, embed=embed, allowed_mentions=silent
-        )
-        return {"ok": True, "reason": "", "message_id": str(sent.id)}
-    except discord.Forbidden:
-        return {
-            "ok": False,
-            "reason": f"Der Bot darf in #{channel.name} nicht schreiben.",
-            "message_id": "",
-        }
-    except Exception as error:
-        return {"ok": False, "reason": str(error), "message_id": ""}
+        for index, page in enumerate(pages):
+            view = make_view(page, config)
+            message = None
+            if index < len(references):
+                ref = references[index]
+                try:
+                    message = await channel.fetch_message(ref["message_id"])
+                    if message.author.id != bot.user.id:
+                        return {"ok": False, "reason": "Die gespeicherte Nachricht gehört nicht diesem Bot."}
+                    await message.edit(content=None, embeds=[], attachments=[], view=view,
+                        allowed_mentions=discord.AllowedMentions.none())
+                except discord.NotFound:
+                    await store.forget_message(db, guild.id, ref["message_id"])
+                    message = None
+            if message is None:
+                message = await channel.send(view=view, allowed_mentions=discord.AllowedMentions.none())
+            keep.append(message.id)
+            await store.remember_message(db, guild.id, channel.id, message.id, index)
+        await store.set_message(db, guild.id, channel.id, keep[0])
+        await store.mark_surplus(db, guild.id, keep)
+        warnings = await cleanup_messages(bot, guild, db)
+        return {"ok": True, "reason": "", "message_id": str(keep[0]), "message_ids": list(map(str, keep)), "warnings": warnings}
+    except discord.HTTPException:
+        return {"ok": False, "reason": "Discord konnte die Teamliste nicht vollständig aktualisieren. Gespeicherte Nachrichten werden beim nächsten Versuch weiterverwendet."}
 
 
-async def refresh_guild(bot, guild_id: int) -> dict:
-    """Eine Teamliste neu schreiben. Holt sich alles selbst."""
-
-    from api.db_manager import db_manager
-    from utils import teamlist_store as store
-
-    guild = bot.get_guild(int(guild_id))
-    if guild is None:
-        return {"ok": False, "reason": "Bot ist nicht auf dem Server.",
-                "message_id": ""}
-
-    db = await db_manager.get_connection(store.DB_PATH)
-    await store.ensure_schema(db)
-
-    config = await store.get_config(db, guild_id)
-    if not config.get("enabled"):
-        return {"ok": False, "reason": "Die Teamliste ist ausgeschaltet.",
-                "message_id": ""}
-
-    groups = await store.get_groups(db, guild_id)
-    result = await publish(bot, guild, config, groups)
-
-    if result["ok"] and result["message_id"] != str(config.get("message_id") or ""):
-        await store.set_message(
-            db, guild_id, config.get("channel_id"), result["message_id"]
-        )
-
-    return result
+async def refresh_guild(bot, guild_id):
+    from utils import guild_modules
+    if not guild_modules.is_enabled(guild_id, "teamlist"):
+        return {"ok": False, "reason": "Das Teamlisten-Modul ist deaktiviert."}
+    async with guild_lock(guild_id):
+        guild = bot.get_guild(int(guild_id))
+        if guild is None:
+            return {"ok": False, "reason": "Bot ist nicht auf dem Server."}
+        async with store.connection() as db:
+            config = await store.get_config(db, guild_id)
+            if not config.get("enabled"):
+                return {"ok": False, "reason": "Die Teamliste ist ausgeschaltet."}
+            groups = await store.get_groups(db, guild_id)
+            return await publish(bot, guild, config, groups, db)
 
 
-# ── Sammelpause ──────────────────────────────────────────────────────
-#
-# Wer fuenf Leuten nacheinander eine Rolle gibt, loest fuenf Ereignisse
-# aus. Ohne Sammelpause schriebe der Bot fuenfmal -- und liefe in
-# Discords Bearbeitungsgrenze.
-
-_pending: dict[int, asyncio.Task] = {}
-
-
-def schedule(bot, guild_id: int) -> None:
-    """Eine Auffrischung anstossen, fruehestens in ein paar Sekunden.
-
-    Laeuft schon eine, wird sie verworfen und neu angesetzt: die
-    letzte Aenderung bestimmt, wann geschrieben wird.
-
-    Warum der Eintrag im `finally` geprueft wird
-    --------------------------------------------
-    Das war ein echter Fehler, und ein unauffaelliger: bricht man den
-    alten Task ab, laeuft dessen `finally` NICHT sofort, sondern erst
-    beim naechsten Durchlauf der Ereignisschleife -- also nachdem der
-    neue Task schon in `_pending` steht. Ein blindes
-    `_pending.pop(guild_id)` loeschte dann den Eintrag des *neuen*
-    Tasks. Der naechste Aufruf fand nichts zum Abbrechen, setzte
-    einen zweiten Task an, und aus fuenf Aenderungen wurden drei
-    Schreibvorgaenge statt einem.
-
-    Gemessen in `repro/`: fuenf Aenderungen ergaben verlaesslich drei
-    Auffrischungen, unabhaengig von den Zeitabstaenden. Genau die
-    Bearbeitungsgrenze, die die Sammelpause vermeiden sollte.
-    """
-
-    from utils import teamlist_store as store
-
+def schedule(bot, guild_id):
     guild_id = int(guild_id)
-
-    old = _pending.get(guild_id)
-    if old is not None and not old.done():
-        old.cancel()
-
-    async def later(task_holder: dict) -> None:
+    _dirty.add(guild_id)
+    if guild_id in _pending and not _pending[guild_id].done():
+        return
+    async def later():
         try:
-            await asyncio.sleep(store.DEBOUNCE_SECONDS)
-            await refresh_guild(bot, guild_id)
+            while guild_id in _dirty:
+                await asyncio.sleep(store.DEBOUNCE_SECONDS)
+                _dirty.discard(guild_id)
+                result = await refresh_guild(bot, guild_id)
+                if not result.get("ok"):
+                    print(f"[teamlist] {guild_id}: {result.get('reason', '')}")
         except asyncio.CancelledError:
-            # Eine neue Aenderung kam dazwischen. Kein Fehler.
             pass
         except Exception as error:
-            print(f"[teamlist] Auffrischen fuer {guild_id} fehlgeschlagen: {error}")
+            print(f"[teamlist] Auffrischen {guild_id}: {type(error).__name__}")
         finally:
-            # Nur aufraeumen, wenn WIR noch der eingetragene Task
-            # sind. Sonst loescht ein abgebrochener Vorgaenger den
-            # Eintrag seines Nachfolgers.
-            if _pending.get(guild_id) is task_holder.get("task"):
+            if _pending.get(guild_id) is asyncio.current_task():
                 _pending.pop(guild_id, None)
+    _pending[guild_id] = asyncio.create_task(later())
 
-    holder: dict = {}
-    coro = later(holder)
 
-    loop = getattr(bot, "loop", None)
-    if loop is not None and not loop.is_closed():
-        task = loop.create_task(coro)
-    else:  # Tests ohne laufenden Bot
-        task = asyncio.ensure_future(coro)
-
-    holder["task"] = task
-    _pending[guild_id] = task
+def cancel_pending(guild_ids):
+    for guild_id in guild_ids:
+        _dirty.discard(guild_id)
+        task = _pending.pop(guild_id, None)
+        if task:
+            task.cancel()
