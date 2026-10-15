@@ -96,6 +96,8 @@ from .events.nickname import NicknameRules
 from .events.ticket_notify import TicketNotify
 from .commands.applications import Applications
 from .commands.team_update import TeamUpdate
+from .commands.team_operations import TeamOperations
+from .commands.ai_chat import AIChat
 from .commands.support_owner_console import SupportOwnerConsole
 from .events.Errors import Errors
 from .events.on_guild import Guild
@@ -329,9 +331,12 @@ async def setup(bot: universitybot):
   await bot.add_cog(NightmodeSchedule(bot))
   await bot.add_cog(PartnerHandoff(bot))
   await bot.add_cog(TeamList(bot))
+  await bot.add_cog(NicknameRules(bot))
   await bot.add_cog(TicketNotify(bot))
   await bot.add_cog(Applications(bot))
   await bot.add_cog(TeamUpdate(bot))
+  await bot.add_cog(TeamOperations(bot))
+  await bot.add_cog(AIChat(bot))
   await bot.add_cog(SupportOwnerConsole(bot))
   await bot.add_cog(greet(bot))
   await bot.add_cog(SelfRoles(bot))

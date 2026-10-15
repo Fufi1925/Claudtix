@@ -198,6 +198,8 @@ export function TeamlistPanel({ guildId }: { guildId: string }) {
         {toggle("show_role_counts", "Anzahl zusätzlich je Rolle", "Zeigt eine weitere Zahl an jeder Rollenüberschrift.")}
         {toggle("show_empty", "Leere Rollen anzeigen", "Zeigt unter leeren Rollen: keine Mitglieder.")}
         {toggle("show_role_mentions", "Rollen anklickbar anzeigen", "Discord verwendet die tatsächlichen Rollen und ihre Farben.")}
+        {toggle("show_nicknames", "Server-Nickname rechts anzeigen", "Zeigt den tatsächlichen Server-Nickname neben der Erwähnung, auch wenn beide gleich aussehen.")}
+        {toggle("show_image", "CloudTIX-Bild am Ende", "Zeigt unser animiertes Banner unter der letzten Karte.")}
         {toggle("show_usernames", "Benutzernamen ergänzen", "Zeigt neben der Erwähnung den abweichenden Discord-Benutzernamen als Code.")}
         {toggle("deduplicate", "Personen nur einmal auflisten", "Jede Person erscheint nur unter ihrer ersten ausgewählten Rolle.")}
         {toggle("show_status", "Online-Status anzeigen", "Nur verfügbar, wenn Discord Präsenzdaten liefert.", !data.can_show_status)}
@@ -218,6 +220,11 @@ export function TeamlistPanel({ guildId }: { guildId: string }) {
       <p className={styles.note}>{t("Die Vorschau wird aus deinem aktuellen Entwurf vom Bot berechnet.")}</p>
       {previewError ? <p className={styles.error} role="alert">{previewError}</p> : preview?.pages?.map((page: any, index: number) => <div key={index} className={styles.discordCard} data-no-translate style={{ borderLeftColor: config.colour || "#000000" }}>
         {page.blocks.map((block: string, blockIndex: number) => <div key={blockIndex} className={styles.block}><PreviewBlock text={block} preview={preview} roles={data.roles} /></div>)}
+        {page.image_url && <div className={styles.block}>
+          {/* The same shipped banner is used by the Discord message. */}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={page.image_url} alt="CloudTIX" className="mt-4 w-full rounded-lg" />
+        </div>}
       </div>)}
       {!preview && !previewError && <Loading />}
       {preview && <p className={styles.note}>{preview.page_count} {t("Discord-Nachrichten")} · {t("Erwähnungen lösen keine Pings aus.")}</p>}

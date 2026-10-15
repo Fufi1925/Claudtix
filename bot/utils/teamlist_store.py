@@ -160,7 +160,7 @@ def _row_to_config(row) -> dict:
                 result["sections"] = json.loads(row[key]) if row[key] else default_sections()
             except (ValueError, TypeError):
                 result["sections"] = default_sections()
-        elif key in {"show_usernames", "show_role_mentions", "show_role_counts", "show_footer", "deduplicate"}:
+        elif key in {"show_usernames", "show_nicknames", "show_image", "show_role_mentions", "show_role_counts", "show_footer", "deduplicate"}:
             result[key] = bool(row[key])
         else:
             result[key] = row[key]
@@ -180,7 +180,7 @@ DEFAULTS = {
     "show_status": False,
     "use_embed": False,
     "colour": "#000000",
-    "show_usernames": True, "show_role_mentions": True, "show_role_counts": False,
+    "show_usernames": True, "show_nicknames": True, "show_image": True, "show_role_mentions": True, "show_role_counts": False,
     "show_footer": True, "deduplicate": False, "language": "de", "layout_version": 1,
     "updated_at": 0,
 }
@@ -454,6 +454,8 @@ def build_lines(
 EXTRA_COLUMNS = {
     "sections_json": "TEXT NOT NULL DEFAULT ''",
     "show_usernames": "INTEGER NOT NULL DEFAULT 1",
+    "show_nicknames": "INTEGER NOT NULL DEFAULT 1",
+    "show_image": "INTEGER NOT NULL DEFAULT 1",
     "show_role_mentions": "INTEGER NOT NULL DEFAULT 1",
     "show_role_counts": "INTEGER NOT NULL DEFAULT 0",
     "show_footer": "INTEGER NOT NULL DEFAULT 1",
@@ -490,7 +492,7 @@ def validate_config(raw, current):
     if not isinstance(raw, dict):
         raise ValueError("Ungültige Teamlisten-Einstellungen.")
     out = {key: value for key, value in raw.items() if key in CONFIG_FIELDS}
-    for key in ("enabled", "show_empty", "show_counts", "show_status", "use_embed", "show_usernames", "show_role_mentions", "show_role_counts", "show_footer", "deduplicate"):
+    for key in ("enabled", "show_empty", "show_counts", "show_status", "use_embed", "show_usernames", "show_nicknames", "show_image", "show_role_mentions", "show_role_counts", "show_footer", "deduplicate"):
         if key in out and not isinstance(out[key], bool):
             raise ValueError("Bitte einen gültigen Schalterwert verwenden.")
     for key, limit in (("title", MAX_TITLE), ("intro", MAX_TEXT), ("footer", MAX_TEXT)):

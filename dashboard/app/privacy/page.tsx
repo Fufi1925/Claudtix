@@ -133,7 +133,7 @@ export default function PrivacyPage() {
 
       <Section title="Was der Bot nicht speichert">
         <ul className="list-disc pl-5 space-y-2 text-slate-400">
-          <li>{websiteLocale() === "en-GB" ? "No general archiving of your channel messages. Exceptions are enabled features such as ticket transcripts and Ticket AI." : "Keine allgemeine Archivierung eurer Kanalnachrichten. Ausnahmen sind aktivierte Funktionen wie Ticket-Transkripte und Ticket-KI."}</li>
+          <li>{websiteLocale() === "en-GB" ? "No general archiving of your channel messages. Exceptions are enabled features such as ticket transcripts, Ticket AI and the Discord AI chat." : "Keine allgemeine Archivierung eurer Kanalnachrichten. Ausnahmen sind aktivierte Funktionen wie Ticket-Transkripte, Ticket-KI und der Discord-KI-Chat."}</li>
           <li>Keine E-Mail-Adressen, Telefonnummern oder Passwörter.</li>
           <li>
             Keine IP-Adressen zu Werbe-, Analyse- oder Ortungszwecken. Die
@@ -151,6 +151,12 @@ export default function PrivacyPage() {
           Server, nicht in unserer Datenbank. Wer das einschaltet, ist für
           diese Verarbeitung selbst verantwortlich.
         </p>
+      </Section>
+
+      <Section title={websiteLocale() === "en-GB" ? "Discord AI chat" : "Discord-KI-Chat"}>
+        <p>{websiteLocale() === "en-GB"
+          ? "Using /chat, ai ask or an enabled AI channel sends your current message and recent personal conversation context to Groq or Google Gemini, depending on the bot's configuration. Context is separated by user, server and channel; other users' messages are not included. Up to 20 messages are saved per conversation. Messages older than 30 days are removed when the chat is used. /chat-clear deletes your saved chat history on the current server. These personal records are also included in account data export and account erasure."
+          : "Bei /chat, ai ask oder einem aktivierten KI-Kanal werden deine aktuelle Nachricht und dein letzter persönlicher Gesprächskontext je nach Bot-Konfiguration an Groq oder Google Gemini übermittelt. Der Kontext ist nach Nutzer, Server und Kanal getrennt; Nachrichten anderer Nutzer werden nicht einbezogen. Pro Gespräch werden höchstens 20 Nachrichten gespeichert. Nachrichten älter als 30 Tage werden beim Benutzen des Chats entfernt. /chat-clear löscht deinen gespeicherten Chatverlauf auf dem aktuellen Server. Diese persönlichen Daten sind auch im Kontodatenexport und in der Kontolöschung enthalten."}</p>
       </Section>
 
       <Section title={websiteLocale() === "en-GB" ? "Ticket AI and server knowledge" : "Ticket-KI und Serverwissen"}>

@@ -1,0 +1,171 @@
+"""Persistent activity rosters, acknowledgements and shift sessions."""
+from __future__ import annotations
+
+import asyncio
+from contextlib import asynccontextmanager
+from pathlib import Path
+import time
+import uuid
+
+import aiosqlite
+from utils import teamlist_store, team_update_store
+
+DB_PATH = "db/team_operations.db"
+_locks: dict[int, asyncio.Lock] = {}
+_schema_lock = asyncio.Lock()
+
+
+def lock(guild_id):
+    return _locks.setdefault(int(guild_id), asyncio.Lock())
+
+
+@asynccontextmanager
+async def connection():
+    Path(DB_PATH).parent.mkdir(parents=True, exist_ok=True)
+    async with aiosqlite.connect(DB_PATH, timeout=20) as db:
+        db.row_factory = aiosqlite.Row
+        async with _schema_lock:
+            await db.executescript("""
+                CREATE TABLE IF NOT EXISTS activity_checks (
+                    id TEXT PRIMARY KEY, guild_id INTEGER NOT NULL, channel_id INTEGER NOT NULL,
+                    message_id INTEGER, creator_id INTEGER NOT NULL, title TEXT NOT NULL,
+                    deadline REAL NOT NULL, state TEXT NOT NULL DEFAULT 'open', created_at REAL NOT NULL, language TEXT NOT NULL DEFAULT 'de');
+                CREATE TABLE IF NOT EXISTS activity_members (
+                    check_id TEXT NOT NULL, user_id INTEGER NOT NULL, responded_at REAL,
+                    PRIMARY KEY(check_id,user_id));
+                CREATE TABLE IF NOT EXISTS activity_reports (
+                    check_id TEXT NOT NULL, page INTEGER NOT NULL, message_id INTEGER NOT NULL,
+                    PRIMARY KEY(check_id,page));
+                CREATE TABLE IF NOT EXISTS shift_sessions (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT, guild_id INTEGER NOT NULL,
+                    user_id INTEGER NOT NULL, started_at REAL NOT NULL, ended_at REAL);
+                CREATE UNIQUE INDEX IF NOT EXISTS one_active_shift
+                    ON shift_sessions(guild_id,user_id) WHERE ended_at IS NULL;
+                CREATE TABLE IF NOT EXISTS shift_panels (
+                    guild_id INTEGER PRIMARY KEY, channel_id INTEGER NOT NULL, message_id INTEGER NOT NULL);
+                CREATE TABLE IF NOT EXISTS shift_roles (
+                    guild_id INTEGER NOT NULL, role_id INTEGER NOT NULL, PRIMARY KEY(guild_id,role_id));
+            """)
+            await db.commit()
+        yield db
+
+
+async def team_role_ids(guild_id):
+    # Reuse the roles already configured for this server.
+    settings = await team_update_store.get_settings(guild_id)
+    ids = {int(value) for value in settings.get("team_roles", [])}
+    async with teamlist_store.connection() as db:
+        ids.update(int(group["role_id"]) for group in await teamlist_store.get_groups(db, guild_id))
+    return ids
+
+
+async def eligible(member):
+    async with connection() as db:
+        async with db.execute("SELECT role_id FROM shift_roles WHERE guild_id=?", (member.guild.id,)) as cursor:
+            ids = {int(row[0]) for row in await cursor.fetchall()}
+    ids = ids or await team_role_ids(member.guild.id)
+    return not member.bot and any(role.id in ids for role in member.roles)
+
+
+async def manager(member):
+    if member.guild_permissions.administrator or member.guild_permissions.manage_guild:
+        return True
+    settings = await team_update_store.get_settings(member.guild.id)
+    return bool(settings.get("enabled") and team_update_store.may_use(settings, member))
+
+
+async def start_check(guild_id, channel_id, creator_id, title, minutes, roster, language):
+    check_id = uuid.uuid4().hex
+    async with lock(guild_id), connection() as db:
+        async with db.execute("SELECT COUNT(*) FROM activity_checks WHERE guild_id=? AND state IN ('open','closing')", (guild_id,)) as cursor:
+            if (await cursor.fetchone())[0] >= 3:
+                raise ValueError("Es können höchstens drei Aktivitäts-Checks gleichzeitig laufen.")
+        now = time.time()
+        await db.execute("INSERT INTO activity_checks VALUES (?,?,?,NULL,?,?,?,'open',?,?)", (check_id,guild_id,channel_id,creator_id,title,now + minutes*60,now,language))
+        await db.executemany("INSERT INTO activity_members VALUES (?,?,NULL)", [(check_id, user_id) for user_id in roster])
+        await db.commit()
+    return check_id
+
+
+async def get_check(check_id=None, *, message_id=None):
+    async with connection() as db:
+        if message_id is not None:
+            query, params = "SELECT * FROM activity_checks WHERE message_id=?", (message_id,)
+        else:
+            query, params = "SELECT * FROM activity_checks WHERE id=?", (check_id,)
+        async with db.execute(query, params) as cursor:
+            row = await cursor.fetchone()
+        return dict(row) if row else None
+
+
+async def confirm(check_id, guild_id, user_id):
+    async with lock(guild_id), connection() as db:
+        async with db.execute("SELECT state,deadline FROM activity_checks WHERE id=? AND guild_id=?", (check_id,guild_id)) as cursor:
+            check = await cursor.fetchone()
+        if check is None or check["state"] != "open" or check["deadline"] <= time.time():
+            raise ValueError("Dieser Aktivitäts-Check ist bereits beendet.")
+        async with db.execute("SELECT responded_at FROM activity_members WHERE check_id=? AND user_id=?", (check_id,user_id)) as cursor:
+            member = await cursor.fetchone()
+        if member is None:
+            raise ValueError("Du gehörst nicht zur Teilnehmerliste dieses Checks.")
+        if member[0] is not None:
+            return False
+        await db.execute("UPDATE activity_members SET responded_at=? WHERE check_id=? AND user_id=?", (time.time(),check_id,user_id))
+        await db.commit()
+        return True
+
+
+async def result(check_id):
+    async with connection() as db:
+        async with db.execute("SELECT user_id,responded_at FROM activity_members WHERE check_id=? ORDER BY user_id", (check_id,)) as cursor:
+            rows = await cursor.fetchall()
+    return ([row[0] for row in rows if row[1] is not None], [row[0] for row in rows if row[1] is None])
+
+
+async def set_shift(member, active):
+    guild_id = member.guild.id
+    async with lock(guild_id), connection() as db:
+        async with db.execute("SELECT id,started_at FROM shift_sessions WHERE guild_id=? AND user_id=? AND ended_at IS NULL", (guild_id, member.id)) as cursor:
+            current = await cursor.fetchone()
+        if active:
+            if current:
+                return False, current["started_at"]
+            if not await eligible(member):
+                raise ValueError("Nur Mitglieder der konfigurierten Teamrollen können eine Schicht starten.")
+            now = time.time()
+            await db.execute("INSERT INTO shift_sessions(guild_id,user_id,started_at) VALUES (?,?,?)", (guild_id,member.id,now))
+        else:
+            if current is None:
+                return False, None
+            now = current["started_at"]
+            await db.execute("UPDATE shift_sessions SET ended_at=? WHERE id=?", (time.time(),current["id"]))
+        await db.commit()
+        return True, now
+
+
+async def active_shifts(guild_id):
+    async with connection() as db:
+        async with db.execute("SELECT user_id,started_at FROM shift_sessions WHERE guild_id=? AND ended_at IS NULL ORDER BY started_at,user_id", (guild_id,)) as cursor:
+            return [dict(row) for row in await cursor.fetchall()]
+
+
+def error_text(error, language):
+    text=str(error)
+    if str(language).startswith("de"):
+        return text
+    return {
+        "Der Bot benötigt Kanal ansehen, Nachrichten senden, Links einbetten und Nachrichtenverlauf anzeigen.": "The bot needs View Channel, Send Messages, Embed Links and Read Message History.",
+        "Es können höchstens drei Aktivitäts-Checks gleichzeitig laufen.": "Up to three activity checks can run at the same time.",
+        "Dieser Aktivitäts-Check ist bereits beendet.": "This activity check has already ended.",
+        "Du gehörst nicht zur Teilnehmerliste dieses Checks.": "You are not on this check's participant list.",
+        "Nur Mitglieder der konfigurierten Teamrollen können eine Schicht starten.": "Only members with a configured team role can start a shift.",
+        "Bitte eine Teamrolle außer @everyone auswählen.": "Please select a team role other than @everyone.",
+        "Keine Teammitglieder gefunden. Bitte eine Rolle angeben oder die Teamrollen konfigurieren.": "No team members found. Select a role or configure the team roles first.",
+        "Ein Aktivitäts-Check unterstützt höchstens 1000 Teammitglieder.": "An activity check supports up to 1000 team members.",
+        "Dieser Check gehört nicht zu diesem Server.": "This check does not belong to this server.",
+        "Dieser Check wurde abgebrochen.": "This check was cancelled.",
+        "Der Ergebniskanal ist nicht erreichbar.": "The results channel is unavailable.",
+        "Die gespeicherte Nachricht gehört nicht diesem Bot.": "The saved message belongs to another bot.",
+        "Die Mitgliederliste konnte nicht vollständig geladen werden. Bitte den Server Members Intent prüfen und erneut versuchen.": "Could not load all members. Check Server Members Intent and try again.",
+        "Die Mitgliederliste ist noch unvollständig. Bitte später erneut versuchen.": "The member list is still incomplete. Please try again later.",
+    }.get(text,text)

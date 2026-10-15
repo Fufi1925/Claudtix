@@ -8,6 +8,7 @@ import time
 import discord
 from utils import teamlist_store as store
 from utils import emoji as icons
+from utils.links import dashboard_url, PUBLIC_WEBSITE_URL
 
 STATUS_EMOJI = {"online": icons.ONLINE if hasattr(icons, "ONLINE") else icons.TICK,
     "idle": icons.IDLE, "dnd": icons.DND, "offline": icons.OFFLINE}
@@ -122,6 +123,7 @@ def collect(guild, groups: list[dict], want_status: bool = False) -> dict:
                 "mention": f"<@{int(member.id)}>",
                 "name": getattr(member, "display_name", "") or "",
                 "username": getattr(member, "name", "") or "",
+                "nickname": member.nick or member.display_name,
                 "id": str(int(member.id)),
             }
             if want_status:
@@ -191,8 +193,13 @@ def build_document(guild, config, groups):
 
 def member_line(person, config):
     line = store.STYLES.get(config.get("style"), store.STYLES["tree"]).format(member=person["mention"])
-    if config.get("show_usernames", True) and person.get("username") and person["username"] != person["name"]:
-        line += " — `" + person["username"].replace("`", "'").replace("\n", " ")[:80] + "`"
+    extra = []
+    if config.get("show_nicknames", True) and person.get("nickname"):
+        extra.append(person["nickname"])
+    if config.get("show_usernames", True) and person.get("username") and person["username"] not in extra and person["username"] != person["name"]:
+        extra.append(person["username"])
+    if extra:
+        line += " — " + " · ".join("`" + value.replace("`", "'").replace("\n", " ")[:80] + "`" for value in extra)
     if config.get("show_status") and person.get("status"):
         line += " " + person["status"]
     return line
@@ -262,6 +269,9 @@ def build_pages(guild, config, groups):
             pages[-1]["blocks"].append(footer)
     if len(pages) > store.MAX_PAGES:
         raise ValueError("Die Teamliste benötigt mehr als 40 Nachrichten. Bitte weniger Rollen oder kürzere Texte verwenden.")
+    if config.get("show_image", True):
+        # The image belongs at the very bottom, once across all cards.
+        pages[-1]["image_url"] = (dashboard_url() or PUBLIC_WEBSITE_URL).rstrip("/") + "/banner_cloudtix_nur_wolken_weiss.gif"
     return document, pages
 
 
@@ -278,6 +288,9 @@ def make_view(page, config):
         if index:
             box.add_item(discord.ui.Separator())
         box.add_item(discord.ui.TextDisplay(text))
+    if page.get("image_url"):
+        box.add_item(discord.ui.Separator())
+        box.add_item(discord.ui.MediaGallery(discord.MediaGalleryItem(media=page["image_url"])))
     view.add_item(box)
     return view
 

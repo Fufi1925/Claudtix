@@ -9689,6 +9689,21 @@ export const phrasePairs: Array<[de: string, en: string]> = [
   ["Die Übernahme wurde unterbrochen. Bitte erneut anwenden.", "Application was interrupted. Please apply again."],
   ["Die Nicknames konnten nicht vollständig übernommen werden. Bitte erneut anwenden.", "Some nicknames could not be applied. Please apply again."],
   ["Die Nicknames werden gerade übernommen. Bitte kurz warten.", "Nicknames are currently being applied. Please wait a moment."],
+
+  // ════════════════════════════════════════════════════════════════
+  // Vollstaendige Abdeckung der Dashboard-Oberflaeche. Diese Eintraege
+  // stammen aus tools/build_dom_translations.py — nicht von Hand hier
+  // pflegen, sondern die Batches in tools/i18n_work/ anpassen und den
+  // Generator neu laufen lassen.
+  // ════════════════════════════════════════════════════════════════
+  ["Server-Nickname rechts anzeigen", "Show server nickname on the right"],
+  ["Zeigt den tatsächlichen Server-Nickname neben der Erwähnung, auch wenn beide gleich aussehen.", "Shows the actual server nickname beside the mention, even when they look identical."],
+  ["CloudTIX-Bild am Ende", "CloudTIX image at the bottom"],
+  ["Zeigt unser animiertes Banner unter der letzten Karte.", "Shows our animated banner below the final card."],
+  ["Persönlicher Discord-KI-Chat", "Personal Discord AI chat"],
+  ["Discord-KI-Cooldown", "Discord AI cooldown"],
+  ["Eigener Gesprächsverlauf im Bot-Chat", "Personal conversation history in the bot chat"],
+  ["Schutz vor zu vielen KI-Anfragen", "Protection against excessive AI requests"],
 ];
 
 /**

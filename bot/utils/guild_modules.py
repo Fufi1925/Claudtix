@@ -41,7 +41,7 @@ RUNTIME_ALIASES = {
     "music": "music", "j2c": "j2c", "voice": "invcrole", "ticket": "tickets",
     "stickymessage": "sticky", "tracking": "tracking",
     "invites": "invites", "noprefix": "noprefix",
-    "teamlist": "teamlist", "teamupdate": "teamupdate",
+    "teamlist": "teamlist", "teamupdate": "teamupdate", "team_operations": "teamupdate",
     "logging": "logging", "antinuke": "antinuke", "automod": "automod",
     "honeypot": "honeypot", "verification": "verification", "emergency": "emergency",
     "jail": "jail", "nightmode": "nightmode", "applications": "applications",

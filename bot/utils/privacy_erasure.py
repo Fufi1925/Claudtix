@@ -166,6 +166,8 @@ def subject_export(user_id: str) -> dict[str, Any]:
         ),
         "cloudy_messages": _export_rows("db/account_preferences.db", "cloudy_messages", "user_id=?", (uid,)),
         "cloudy_conversations": _export_rows("db/account_preferences.db", "cloudy_conversations", "user_id=?", (uid,)),
+        "discord_ai_chat": _export_rows("db/ai_chat.db", "chat_turns", "CAST(user_id AS TEXT)=?", (uid,)),
+        "discord_ai_limits": _export_rows("db/ai_chat.db", "chat_limits", "CAST(user_id AS TEXT)=?", (uid,)),
         "ticket_ai_coaching": _export_rows(
             "db/ticket.db", "ticket_ai_coaching", "user_id=?", (uid,)
         ),
@@ -241,6 +243,8 @@ def subject_export(user_id: str) -> dict[str, Any]:
         {"key": "verification_membership_watch", "label": "Laufende Verifizierungs-Blacklist-Prüfung", "count": len(datasets["verification_membership_watch"]), "purpose": "Nachprüfung und Anforderung einer neuen Verifizierung"},
         {"key": "cloudy_messages", "label": "Persönlicher Cloudy-Chat", "count": len(datasets["cloudy_messages"]), "purpose": "Seitenhilfe und persönliche Unterhaltung"},
         {"key": "cloudy_conversations", "label": "Cloudy-Gesprächsstatus", "count": len(datasets["cloudy_conversations"]), "purpose": "Gesprächstrennung und Anfragelimits"},
+        {"key": "discord_ai_chat", "label": "Persönlicher Discord-KI-Chat", "count": len(datasets["discord_ai_chat"]), "purpose": "Eigener Gesprächsverlauf im Bot-Chat"},
+        {"key": "discord_ai_limits", "label": "Discord-KI-Cooldown", "count": len(datasets["discord_ai_limits"]), "purpose": "Schutz vor zu vielen KI-Anfragen"},
         {"key": "ticket_ai_coaching", "label": "Persönlicher Ticket-KI-Chat", "count": len(datasets["ticket_ai_coaching"]), "purpose": "Serverwissen hinterlegen und Ticket-Antworten testen"},
         {"key": "dashboard_login", "label": "Dashboard-Profil und Anmeldezeitpunkte", "count": len(datasets["dashboard_login"]), "purpose": "Anmeldung und Kontosicherheit"},
         {"key": "account_preferences", "label": "Persönliche Einstellungen", "count": len(datasets["account_preferences"]), "purpose": "Sprache, Darstellung, bevorzugte Startseite und Cloudy-Einstellungen"},
@@ -384,6 +388,8 @@ def erase_subject(user_id: str, username: str = "") -> dict[str, int]:
     result["verification_membership_watch"] = _delete("db/verification.db", "verification_membership_watch", "CAST(user_id AS TEXT)=?", (uid,))
     result["verification_oauth_grants"] = _delete("db/verification.db", "verification_oauth_grants", "CAST(user_id AS TEXT)=?", (uid,))
     result["verification_pull_authorizations"] = _delete("db/verification.db", "verification_pull_authorizations", "CAST(user_id AS TEXT)=?", (uid,))
+    result["discord_ai_chat"] = _delete("db/ai_chat.db", "chat_turns", "CAST(user_id AS TEXT)=?", (uid,))
+    result["discord_ai_limits"] = _delete("db/ai_chat.db", "chat_limits", "CAST(user_id AS TEXT)=?", (uid,))
     result["ticket_ai_coaching"] = _delete("db/ticket.db", "ticket_ai_coaching", "user_id=?", (uid,))
     result["owner_louckup_oauth"] = _delete("db/owner_louckup.db", "louckup_oauth", "user_id=?", (uid,))
     result["owner_louckup_audit"] = _delete("db/owner_louckup.db", "louckup_audit", "target=? OR actor=?", (uid, uid))

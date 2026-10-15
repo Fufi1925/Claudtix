@@ -36,6 +36,7 @@ import io
 from PIL import Image 
 from utils.config import *
 from utils.panels import from_view
+from utils import ai_chat as chat_service
 
 logger =logging .getLogger ('discord')
 logger .setLevel (logging .WARNING )
@@ -426,86 +427,36 @@ class AI (commands .Cog ):
         except Exception as e :
             logger .error (f"Error loading chatbot settings: {e}")
 
-    @commands .Cog .listener ()
-    async def on_message (self ,message :discord .Message ):
-        if message .author .bot or not message .guild :
-            return 
-
-        guild_id =message .guild .id 
-        channel_id =message .channel .id 
-
-
-        if self .chatbot_enabled .get (guild_id ,False )and self .chatbot_channels .get (guild_id )==channel_id :
-            content =message .content .strip ()
-            if not content :
-                return 
-
-            user_id =message .author .id 
-
-
-            await self ._cleanup_old_conversations ()
-
-
-            await self ._store_conversation_message (user_id ,guild_id ,"user",content )
-
-
-            history =await self ._get_conversation_history (user_id ,guild_id ,limit =30 )
-
-            async with message .channel .typing ():
-                response =await self ._get_response (content ,history ,guild_id ,user_id )
-                await message .reply (
-                response ,
-                mention_author =True ,
-                allowed_mentions =discord .AllowedMentions (users =True )
-                )
-
-
-                await self ._store_conversation_message (user_id ,guild_id ,"assistant",response )
-                await self ._save_chat_history (message .author .id ,guild_id ,content ,response )
-
-
-        if channel_id in self .roleplay_channels :
-            roleplay_data =self .roleplay_channels [channel_id ]
-            if roleplay_data ["awaiting_character"]:
-
-                content =message .content .lower ()
-                gender ="male"if "male"in content else "female"if "female"in content else None 
-                character_type =message .content .split (gender ,1 )[1 ].strip ()if gender else message .content .strip ()
-
-                if gender and character_type :
-                    roleplay_data ["character_gender"]=gender 
-                    roleplay_data ["character_type"]=character_type 
-                    roleplay_data ["awaiting_character"]=False 
-                    self .roleplay_channels [channel_id ]=roleplay_data 
-                    await message .channel .send (f"Roleplay mode activated! I'll act as a {gender} {character_type}. Let's begin—what's your first move?")
-                else :
-                    await message .channel .send ("Please specify a gender (male/female) and a character type (e.g., teacher, astronaut, dragon).")
-            elif message .author .id ==roleplay_data ["user_id"]:
-
-                user_id =message .author .id 
-                if user_id not in self .conversation_history :
-                    self .conversation_history [user_id ]=[]
-                self .conversation_history [user_id ].append ({"role":"user","parts":[{"text":message .content }]})
-
-                if len (self .conversation_history [user_id ])>5 :
-                    self .conversation_history [user_id ]=self .conversation_history [user_id ][-5 :]
-
-                async with message .channel .typing ():
-                    history =self .conversation_history [user_id ]
-                    prompt =(
-                    f"You are a {roleplay_data['character_gender']} {roleplay_data['character_type']}. "
-                    f"Respond in character to the user's message, keeping the tone and style appropriate for a {roleplay_data['character_type']}. "
-                    f"User's message: {message.content}"
-                    )
-                    history .append ({"role":"user","parts":[{"text":prompt }]})
-                    response =await self ._get_gemini_response (prompt ,history )
-                    await self .split_and_send (
-                    message .channel ,
-                    f"<@{message.author.id}>​ {response}",
-                    reply_to =message ,
-                    allowed_mentions =discord .AllowedMentions (users =True )
-                    )
-                    self .conversation_history [user_id ].append ({"role":"assistant","parts":[{"text":response }]})
+    @commands.Cog.listener()
+    async def on_message(self, message: discord.Message):
+        if message.author.bot or message.guild is None or not message.content.strip():
+            return
+        # Commands must not also trigger a second paid chat request.
+        context = await self.bot.get_context(message)
+        if context.valid:
+            return
+        settings = await chat_service.channel_settings(message.guild.id)
+        roleplay = self.roleplay_channels.get(message.channel.id)
+        if not (settings["enabled"] and settings["channel_id"] == message.channel.id) and not roleplay:
+            return
+        personality = ""
+        if roleplay:
+            if roleplay["user_id"] != message.author.id:
+                return
+            if roleplay["awaiting_character"]:
+                roleplay.update(awaiting_character=False, character_type=message.content[:200], character_gender="fictional")
+                await message.reply("Roleplay style saved. Send your next message to begin.", mention_author=False, allowed_mentions=discord.AllowedMentions.none())
+                return
+            personality = "Roleplay a fictional " + roleplay.get("character_type", "helpful character")
+        try:
+            async with message.channel.typing():
+                response = await chat_service.answer(message.guild.id,message.author.id,message.channel.id,message.content,personality=personality)
+            await chat_service.send(message.channel,response,reply_to=message)
+        except chat_service.ChatError as error:
+            if chat_service.allow_notice(message.author.id):
+                await message.reply(chat_service.error_text(error,message.guild.preferred_locale), mention_author=False, allowed_mentions=discord.AllowedMentions.none())
+        except (discord.HTTPException, aiosqlite.Error):
+            logger.warning("Could not deliver AI channel response")
 
     async def _get_gemini_response (self ,message :str ,history :list ,user_id :int =None ,guild_id :int =None )->str :
         try :
@@ -802,7 +753,12 @@ Support server: https://discord.gg/F3TedBAVZT"""
     async def ai_conversation_clear (self ,ctx :commands .Context ):
         """Clear user's conversation history"""
         user_id =ctx .author .id 
-        guild_id =ctx .guild .id 
+        guild_id =ctx .guild .id
+        try:
+            await chat_service.clear(guild_id,user_id)
+        except chat_service.ChatError as error:
+            return await ctx.send(str(error),ephemeral=True)
+
 
 
         if user_id in self .conversation_history :
@@ -907,15 +863,7 @@ Support server: https://discord.gg/F3TedBAVZT"""
         channel_id =target_channel .id 
 
 
-        await self .bot .db .execute (
-        """
-            INSERT OR REPLACE INTO chatbot_settings (guild_id, enabled, chatbot_channel_id)
-            VALUES (?, ?, ?)
-            """,
-        (guild_id ,1 ,channel_id )
-        )
-        await self .bot .db .commit ()
-
+        await chat_service.configure_channel(guild_id,channel_id,True)
 
         self .chatbot_enabled [guild_id ]=True 
         self .chatbot_channels [guild_id ]=channel_id 
@@ -934,15 +882,7 @@ Support server: https://discord.gg/F3TedBAVZT"""
         guild_id =ctx .guild .id 
 
 
-        await self .bot .db .execute (
-        """
-            INSERT OR REPLACE INTO chatbot_settings (guild_id, enabled, chatbot_channel_id)
-            VALUES (?, ?, ?)
-            """,
-        (guild_id ,0 ,None )
-        )
-        await self .bot .db .commit ()
-
+        await chat_service.configure_channel(guild_id,None,False)
 
         self .chatbot_enabled [guild_id ]=False 
         if guild_id in self .chatbot_channels :
@@ -985,18 +925,17 @@ Support server: https://discord.gg/F3TedBAVZT"""
 
     @ai .command (name ="ask",description ="Ask the AI a question")
     @app_commands .describe (question ="Question to ask")
-    async def ai_ask (self ,ctx :commands .Context ,*,question :str ):
-        """Ask AI a question"""
-        await ctx .defer ()
-
-        try :
-            history =[{"role":"user","content":question }]
-            answer =await self ._get_groq_response (question ,history )
-
-            view = CV2View("🤖 AI Response", answer, f"**Your Question:**\n{question}")
-            await ctx .send (view=view)
-        except Exception as e :
-            pass 
+    async def ai_ask(self, ctx: commands.Context, *, question: str):
+        """Use the same history and cooldown as /chat and the AI channel."""
+        if ctx.guild is None:
+            return await ctx.send("Please use AI chat on a server.")
+        await ctx.defer()
+        try:
+            answer = await chat_service.answer(ctx.guild.id,ctx.author.id,ctx.channel.id,question)
+            for start in range(0,len(answer),1900):
+                await ctx.send(answer[start:start+1900],allowed_mentions=discord.AllowedMentions.none())
+        except chat_service.ChatError as error:
+            await ctx.send(chat_service.error_text(error,ctx.guild.preferred_locale),allowed_mentions=discord.AllowedMentions.none())
 
     @ai .command (name ="fact",description ="Get a random fact or fact on a specific topic")
     @app_commands .describe (topic ="Topic to get a fact about (optional)")
@@ -1011,7 +950,12 @@ Support server: https://discord.gg/F3TedBAVZT"""
         await ctx .defer ()
 
         user_id =ctx .author .id 
-        guild_id =ctx .guild .id 
+        guild_id =ctx .guild .id
+        try:
+            await chat_service.clear(guild_id,user_id)
+        except chat_service.ChatError as error:
+            return await ctx.send(str(error),ephemeral=True)
+
 
         try :
 
