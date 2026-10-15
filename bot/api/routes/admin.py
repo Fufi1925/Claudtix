@@ -501,6 +501,11 @@ async def patch_feature_rollout(key: str, data: dict):
 
 @router.post("/member-action")
 async def run_member_action(data: dict, bot: "universitybot" = Depends(get_bot)):
+    from api.dependencies import run_on_bot_loop
+    return await run_on_bot_loop(_run_member_action(data, bot))
+
+
+async def _run_member_action(data: dict, bot: "universitybot"):
     """Run a reliable dashboard moderation action against a guild member/user."""
     import datetime
     import discord
@@ -558,35 +563,39 @@ async def run_member_action(data: dict, bot: "universitybot" = Depends(get_bot))
         if member.top_role >= me.top_role and guild.owner_id != me.id:
             raise HTTPException(status_code=403, detail="Bot role is too low. Move the bot role above the target member's highest role")
 
-    try:
-        if action == "ban":
-            if member is not None:
-                await member.ban(reason=reason, delete_message_seconds=0)
+    from utils.moderation_notices import notice_context
+    actor_id = str(data.get("actor", "")).strip()
+    actor = guild.get_member(int(actor_id)) if actor_id.isdigit() else None
+    with notice_context(reason=reason, moderator=actor or "Dashboard moderation"):
+        try:
+            if action == "ban":
+                if member is not None:
+                    await member.ban(reason=reason, delete_message_seconds=0)
+                else:
+                    user = discord.Object(id=int(user_id))
+                    await guild.ban(user, reason=reason, delete_message_seconds=0)
+                result = f"User {user_id} was banned from {guild.name}."
+            elif action == "kick":
+                await member.kick(reason=reason)
+                result = f"User {user_id} was kicked from {guild.name}."
+            elif action == "mute":
+                until = discord.utils.utcnow() + datetime.timedelta(minutes=duration_minutes)
+                await member.timeout(until, reason=reason)
+                result = f"User {user_id} was muted for {duration_minutes} minutes in {guild.name}."
+            else:  # unmute
+                await member.timeout(None, reason=reason)
+                result = f"User {user_id} was unmuted in {guild.name}."
+        except TypeError:
+            # Compatibility fallback for older discord.py variants.
+            if action == "ban":
+                await guild.ban(member or discord.Object(id=int(user_id)), reason=reason)
+                result = f"User {user_id} was banned from {guild.name}."
             else:
-                user = discord.Object(id=int(user_id))
-                await guild.ban(user, reason=reason, delete_message_seconds=0)
-            result = f"User {user_id} was banned from {guild.name}."
-        elif action == "kick":
-            await member.kick(reason=reason)
-            result = f"User {user_id} was kicked from {guild.name}."
-        elif action == "mute":
-            until = discord.utils.utcnow() + datetime.timedelta(minutes=duration_minutes)
-            await member.timeout(until, reason=reason)
-            result = f"User {user_id} was muted for {duration_minutes} minutes in {guild.name}."
-        else:  # unmute
-            await member.timeout(None, reason=reason)
-            result = f"User {user_id} was unmuted in {guild.name}."
-    except TypeError:
-        # Compatibility fallback for older discord.py variants.
-        if action == "ban":
-            await guild.ban(member or discord.Object(id=int(user_id)), reason=reason)
-            result = f"User {user_id} was banned from {guild.name}."
-        else:
-            raise
-    except discord.Forbidden:
-        raise HTTPException(status_code=403, detail="Bot is missing permissions or its role is too low for this action")
-    except discord.HTTPException as exc:
-        raise HTTPException(status_code=400, detail=f"Discord API error: {exc}")
+                raise
+        except discord.Forbidden:
+            raise HTTPException(status_code=403, detail="Bot is missing permissions or its role is too low for this action")
+        except discord.HTTPException as exc:
+            raise HTTPException(status_code=400, detail=f"Discord API error: {exc}")
 
     return {"status": "success", "action": action, "guild_id": guild_id, "user_id": user_id, "result": result}
 

@@ -50,6 +50,7 @@ from discord.ext.commands import Cog
 from utils import honeypot as store
 from utils.emoji import ICONS_WARNING
 from utils.panels import from_embed
+from utils.moderation_notices import notice_context, revise
 
 log = logging.getLogger(__name__)
 
@@ -497,19 +498,22 @@ class Honeypot(Cog):
             # nachgesehen in discord.Guild.ban, die Meldung lautet
             # woertlich "delete_message_days is deprecated, use
             # delete_message_seconds instead".
-            await guild.ban(
-                member,
-                reason="Honeypot: Nachricht im Koeder-Kanal",
-                delete_message_seconds=tage * 86400,
-            )
+            with notice_context(action="honeypot", moderator="CloudTIX Honeypot", reason=None) as notice:
+                await guild.ban(
+                    member,
+                    reason="Honeypot: Nachricht im Koeder-Kanal",
+                    delete_message_seconds=tage * 86400,
+                )
         except (discord.Forbidden, discord.HTTPException):
             return  # still
 
         try:
-            await guild.unban(
-                discord.Object(id=member.id),
-                reason="Honeypot: Softban -- sofort wieder entbannt",
-            )
+            # The recovery notice replaces the pre-removal card, not a second DM.
+            with notice_context(skip=True):
+                await guild.unban(
+                    discord.Object(id=member.id),
+                    reason="Honeypot: Softban -- sofort wieder entbannt",
+                )
         except (discord.Forbidden, discord.HTTPException):
             # Der Bann steht, das Entbannen ging schief. Aus dem
             # Softban wurde ein Bann. Auch hier keine Meldung -- aber
@@ -518,6 +522,13 @@ class Honeypot(Cog):
                 "[honeypot] %s in %s gebannt, Entbannen fehlgeschlagen",
                 member.id, guild.id,
             )
+            if notice.get("receipt"):
+                receipt, user, metadata = notice["receipt"]
+                await revise(receipt, guild, user, "honeypot", rejoin_blocked=True, **metadata)
+        else:
+            if notice.get("receipt"):
+                receipt, user, metadata = notice["receipt"]
+                await revise(receipt, guild, user, "honeypot", rejoin_ready=True, **metadata)
 
         neu = await store.bump_kicks(await self._db(), guild.id)
         daten = {**daten, "kicks": neu}

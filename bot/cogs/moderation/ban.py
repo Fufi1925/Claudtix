@@ -13,7 +13,7 @@
 # ╚══════════════════════════════════════════════════════════════════╝
 
 import discord
-from utils.dm_i18n import bot_reason
+from utils.moderation_notices import notice_context
 from utils.emoji import TICK, ZWARNING
 from discord.ext import commands
 from discord import ui
@@ -99,17 +99,10 @@ class Ban(commands.Cog):
                     view.add_item(container)
                     return await ctx.send(view=view)
 
-        # Try to DM the user
-        try:
-            await user.send(f"{ZWARNING} You have been banned from **{ctx.guild.name}** by **{ctx.author}**. Reason: {bot_reason(reason, user.id)}")
-            dm_status = "Yes"
-        except discord.Forbidden:
-            dm_status = "No"
-        except discord.HTTPException:
-            dm_status = "No"
-
         # Ban the user
-        await ctx.guild.ban(user, reason=f"Ban requested by {ctx.author} for reason: {reason or 'No reason provided'}")
+        with notice_context(moderator=ctx.author, reason=reason) as notice:
+            await ctx.guild.ban(user, reason=f"Ban requested by {ctx.author} for reason: {reason or 'No reason provided'}")
+        dm_status = "Yes" if notice.get("dm_sent") else "No"
 
         # Success container with Components V2
         container = ui.Container()

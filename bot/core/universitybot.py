@@ -126,6 +126,8 @@ class universitybot(commands.AutoShardedBot):
         dm_delivery.install(self)
         from utils import panel_emojis
         panel_emojis.install(self)
+        from utils import moderation_notices
+        moderation_notices.install(self)
         feature_gates.setup_gates(self)
 
         # Per-guild behaviour settings (disabled commands, cooldowns,

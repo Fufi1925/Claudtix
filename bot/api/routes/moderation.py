@@ -15,8 +15,9 @@ from typing import TYPE_CHECKING
 import aiosqlite
 from fastapi import APIRouter, Depends, HTTPException, Query
 
-from api.dependencies import get_bot
+from api.dependencies import get_bot, run_on_bot_loop
 from utils import cloudy_navigation, feature_audit, warn_store
+from utils.moderation_notices import notify
 
 if TYPE_CHECKING:
     from core.universitybot import universitybot
@@ -119,20 +120,25 @@ async def add_warning(guild_id: int, data: dict, bot: "universitybot" = Depends(
     guild = bot.get_guild(guild_id)
     member = guild.get_member(int(user_id)) if guild else None
     if member:
-        try:
-            await member.send(f"You were warned in **{guild.name}**: {reason}")
-        except Exception:
-            pass
+        moderator = guild.get_member(int(actor)) if actor.isdigit() else None
+        await run_on_bot_loop(notify(bot, member, guild, "warn", reason=reason,
+                                     moderator=moderator or "Dashboard moderation", count=neuer_stand))
 
     return {"status": "success", "user_id": user_id, "count": neuer_stand}
 
 
 @router.delete("/{guild_id}/warnings/{entry_id}", summary="Remove a single warning")
-async def remove_warning(guild_id: int, entry_id: int, actor: str = ""):
+async def remove_warning(guild_id: int, entry_id: int, actor: str = "", bot: "universitybot" = Depends(get_bot)):
     ergebnis = await warn_store.remove_one(guild_id, entry_id)
     if ergebnis is None:
         raise HTTPException(status_code=404, detail="Warning not found.")
     user_id, remaining = ergebnis
+    guild = bot.get_guild(guild_id)
+    member = guild.get_member(user_id) if guild else None
+    if member:
+        moderator = guild.get_member(int(actor)) if actor.isdigit() else None
+        await run_on_bot_loop(notify(bot, member, guild, "warning_removed",
+                                     moderator=moderator or "Dashboard moderation", count=remaining))
 
     await feature_audit.log_action(
         "warning_removed", actor=actor, guild_id=guild_id, detail=f"entry #{entry_id}"
@@ -141,9 +147,15 @@ async def remove_warning(guild_id: int, entry_id: int, actor: str = ""):
 
 
 @router.delete("/{guild_id}/warnings/user/{user_id}", summary="Clear all warnings of a user")
-async def clear_warnings(guild_id: int, user_id: int, actor: str = ""):
+async def clear_warnings(guild_id: int, user_id: int, actor: str = "", bot: "universitybot" = Depends(get_bot)):
     # Dieselbe Funktion, die auch >clearwarns im Discord aufruft.
-    await warn_store.clear(guild_id, user_id)
+    removed = await warn_store.clear(guild_id, user_id)
+    guild = bot.get_guild(guild_id)
+    member = guild.get_member(user_id) if guild else None
+    if removed and member:
+        moderator = guild.get_member(int(actor)) if actor.isdigit() else None
+        await run_on_bot_loop(notify(bot, member, guild, "warnings_cleared",
+                                     moderator=moderator or "Dashboard moderation", count=0))
 
     await feature_audit.log_action(
         "warnings_cleared", actor=actor, guild_id=guild_id, detail=f"user {user_id}"

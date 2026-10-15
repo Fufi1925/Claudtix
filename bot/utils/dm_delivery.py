@@ -23,6 +23,7 @@ _VIEW_LOCKS = weakref.WeakKeyDictionary()
 _INSTALLED = False
 _BOT = None
 _FOLLOWUPS = {}
+_URGENT_OFFERS = set()
 _PAGE_TEST_USER_IDS = frozenset({1303627964734246944, 1033826242270609449})
 _PAGE_TEST_RUNNING: set[int] = set()
 # Public pages listed in dashboard/lib/link-previews.ts, in the same order.
@@ -383,6 +384,33 @@ def _recipient(channel):
 
 
 _ORIGINAL_SEND = discord.abc.Messageable.send
+
+
+async def send_urgent(user, **kwargs):
+    """Send a moderation receipt without waiting for the optional language offer.
+
+    Return the actual receipt immediately so the caller can remove the member
+    and later correct the receipt if Discord rejects that action.
+    """
+    channel = user.dm_channel or await user.create_dm()
+    async with _lock(user.id), _view_lock(kwargs.get('view')):
+        packets = paginate(prepare(None, kwargs, user.id))
+        result = None
+        for packet in packets:
+            result = await _ORIGINAL_SEND(channel, **packet)
+
+    async def offer_later():
+        try:
+            async with asyncio.timeout(10):
+                async with _lock(user.id):
+                    await _offer(channel, user.id)
+        except Exception as exc:
+            log.info('Deferred DM language offer unavailable (%s)', type(exc).__name__)
+
+    task = asyncio.create_task(offer_later(), name='cloudtix-moderation-language')
+    _URGENT_OFFERS.add(task)
+    task.add_done_callback(_URGENT_OFFERS.discard)
+    return result
 
 
 def install(bot):

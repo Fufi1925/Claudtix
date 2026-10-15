@@ -538,6 +538,8 @@ async def punish(bot, message, rule: str, settings: dict, reason: str):
             done = "gebannt"
         elif punishment == "warn":
             done = "verwarnt"
+            from utils.moderation_notices import notify
+            await notify(bot, member, guild, "warn", reason=reason)
         else:
             done = "Nachricht gelöscht"
     except discord.Forbidden:

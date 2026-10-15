@@ -13,7 +13,7 @@
 # ╚══════════════════════════════════════════════════════════════════╝
 
 import discord
-from utils.dm_i18n import bot_reason
+from utils.moderation_notices import notice_context
 from utils.emoji import CROSS, DELETE, TICK, ZWARNING
 from discord.ext import commands
 from discord import ui
@@ -185,15 +185,8 @@ class Mute(commands.Cog):
             error.set_footer(text=f"Requested by {ctx.author}", icon_url=self.get_user_avatar(ctx.author))
             return await ctx.send(view=from_embed(error))
 
-        try:
-            await user.send(f"{ZWARNING} You have been muted in **{ctx.guild.name}** by **{ctx.author}** for {duration_text}. Reason: {bot_reason(reason, user.id)}")
-            dm_status = "Yes"
-        except discord.Forbidden:
-            dm_status = "No"
-        except discord.HTTPException:
-            dm_status = "No"
-
-        await user.edit(timed_out_until=discord.utils.utcnow() + time_delta, reason=f"Muted by {ctx.author} for {duration_text}. Reason: {reason or 'None'}")
+        with notice_context(moderator=ctx.author, reason=reason):
+            await user.edit(timed_out_until=discord.utils.utcnow() + time_delta, reason=f"Muted by {ctx.author} for {duration_text}. Reason: {reason or 'None'}")
 
 
         embed = discord.Embed(description=f"**{TICK} | Successfully Muted [{user}](https://discord.com/users/{user.id}) For {duration_text}\nReason {reason}**",

@@ -13,7 +13,7 @@
 # ╚══════════════════════════════════════════════════════════════════╝
 
 import discord
-from utils.dm_i18n import bot_reason
+from utils.moderation_notices import notify
 from utils.emoji import DELETE, TICK
 from discord.ext import commands
 from discord import ui
@@ -134,15 +134,8 @@ class Warn(commands.Cog):
                 moderator_id=ctx.author.id,
             )
 
-            try:
-                await user.send(f"You have been warned in **{ctx.guild.name}** by **{ctx.author}**. Reason: {bot_reason(reason, user.id, reason_to_send)}")
-                dm_status = "Yes"
-            except discord.Forbidden:
-                dm_status = "No"
-            except discord.HTTPException:
-                dm_status = "No"
+            await notify(self.bot, user, ctx.guild, "warn", reason=reason, moderator=ctx.author, count=total_warns)
 
-            
             embed = discord.Embed(description=f"**{TICK} | Successfully Warned [{user}](https://discord.com/users/{user.id})\nReason {reason_to_send}\nNow He has {total_warns} Warns**",
                                               color=self.color)
             embed.set_thumbnail(url=ctx.author.display_avatar.url)
@@ -175,6 +168,8 @@ class Warn(commands.Cog):
             # Vorher blieben die auf active = 1 stehen, also zeigte das
             # Dashboard die geloeschten Warnungen munter weiter an.
             entfernt = await self.reset_warns(ctx.guild.id, user.id)
+            if entfernt:
+                await notify(self.bot, user, ctx.guild, "warnings_cleared", moderator=ctx.author, count=0)
             anzahl = (
                 f" ({entfernt} " + ("Eintrag" if entfernt == 1 else "Eintraege") + ")"
                 if entfernt

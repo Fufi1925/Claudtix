@@ -13,7 +13,7 @@
 # ╚══════════════════════════════════════════════════════════════════╝
 
 import discord
-from utils.dm_i18n import bot_reason
+from utils.moderation_notices import notice_context
 from utils.emoji import DELETE, TICK, ZWARNING
 from discord.ext import commands
 from discord import ui
@@ -159,15 +159,8 @@ class Unban(commands.Cog):
             #view.message = message 
             return
 
-        try:
-            await user.send(f"{TICK} You have been unbanned from **{ctx.guild.name}** by **{ctx.author}**. Reason: {bot_reason(reason, user.id)}")
-            dm_status = "Yes"
-        except discord.Forbidden:
-            dm_status = "No"
-        except discord.HTTPException:
-            dm_status = "No"
-
-        await ctx.guild.unban(user, reason=f"Unban requested by {ctx.author} for reason: {reason or 'No reason provided'}")
+        with notice_context(moderator=ctx.author, reason=reason):
+            await ctx.guild.unban(user, reason=f"Unban requested by {ctx.author} for reason: {reason or 'No reason provided'}")
 
         reasonn = reason or "No reason provided"
         embed = discord.Embed(description=f"**{TICK} | Successfully Unbaned [{user}](https://discord.com/users/{user.id})\nReason {reasonn}**", color=0xFF0000)

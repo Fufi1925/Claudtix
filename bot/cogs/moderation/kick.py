@@ -13,7 +13,7 @@
 # ╚══════════════════════════════════════════════════════════════════╝
 
 import discord
-from utils.dm_i18n import bot_reason
+from utils.moderation_notices import notice_context
 from utils.emoji import TICK
 from discord.ext import commands
 from utils.Tools import * # Assuming these decorators exist as provided
@@ -38,7 +38,6 @@ class Kick(commands.Cog):
     @commands.guild_only()
     async def kick_command(self, ctx, member: discord.Member, *, reason: str = None):
         """Kicks a member from the server with an optional reason."""
-        reason = reason or "No reason provided"
 
         # --- Hierarchy and permission checks ---
         if member == ctx.author:
@@ -53,16 +52,9 @@ class Kick(commands.Cog):
         if ctx.guild.me.top_role <= member.top_role:
             return await ctx.send("My role is not high enough to kick this member.")
 
-        # --- Attempt to DM the user ---
-        try:
-            dm_message = f"You have been kicked from **{ctx.guild.name}**. Reason: {bot_reason(reason, member.id)}"
-            await member.send(dm_message)
-        except (discord.Forbidden, discord.HTTPException):
-            # Fails silently if the user has DMs closed or an error occurs
-            pass
-
         # --- Kick the member ---
-        await member.kick(reason=f"Action by {ctx.author.name} | Reason: {reason}")
+        with notice_context(moderator=ctx.author, reason=reason):
+            await member.kick(reason=f"Action by {ctx.author.name} | Reason: {reason or 'No reason provided'}")
         
         # --- Create and send the simplified confirmation embed ---
         member_avatar_url = member.avatar.url if member.avatar else None

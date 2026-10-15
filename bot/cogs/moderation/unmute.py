@@ -13,6 +13,7 @@
 # ╚══════════════════════════════════════════════════════════════════╝
 
 import discord
+from utils.moderation_notices import notice_context
 from utils.emoji import DELETE, TICK, ZWARNING
 from discord.ext import commands
 from discord import ui
@@ -167,16 +168,8 @@ class Unmute(commands.Cog):
             return
 
         try:
-            await user.edit(timed_out_until=None)
-
-            
-            try:
-                await user.send(f"{TICK} You have been unmuted in **{ctx.guild.name}**.")
-                dm_status = "Yes"
-            except discord.Forbidden:
-                dm_status = "No"
-            except discord.HTTPException:
-                dm_status = "No"
+            with notice_context(moderator=ctx.author):
+                await user.edit(timed_out_until=None)
 
         except discord.Forbidden:
             error = discord.Embed(color=self.color, description="I can't unmute a user with higher permissions!")
