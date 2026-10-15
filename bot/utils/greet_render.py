@@ -24,6 +24,8 @@ from typing import Any
 
 import discord
 
+from utils.greeting_defaults import standard_text, standard_embed
+
 DEFAULT_COLOUR = 0x2F3136
 
 # Every placeholder, with a short description. The dashboard reads this
@@ -151,13 +153,14 @@ def render(row: dict, member) -> tuple[str | None, discord.Embed | None]:
 
     `row` holds welcome_type, welcome_message and embed_data (the JSON
     string as it sits in the database). Returns (content, embed); either
-    may be None, and both being None means nothing is configured.
+    may be None. Empty simple messages use the English standard; an invalid
+    or missing embed configuration still returns (None, None).
     """
     values = placeholders(member)
     welcome_type = (row.get("welcome_type") or "simple").lower()
 
     if welcome_type == "embed":
-        raw = row.get("embed_data")
+        raw = standard_embed(row.get("embed_data"))
         if not raw:
             return None, None
         try:
@@ -170,7 +173,26 @@ def render(row: dict, member) -> tuple[str | None, discord.Embed | None]:
         content = fill(embed_info.get("message", ""), values) or None
         return content, build_embed(embed_info, values)
 
-    message = row.get("welcome_message")
-    if not message:
-        return None, None
+    message = standard_text(row.get("welcome_message"))
     return fill(message, values), None
+
+
+def message_payload(row: dict, member, banner=None) -> dict:
+    """One Components-v2 payload for actual joins and dashboard previews."""
+    from utils.panels import Panel, embed_sections
+
+    content, embed = render(row, member)
+    if content is None and embed is None:
+        return {}
+    if embed is not None:
+        title, sections, image, thumbnail = embed_sections(embed)
+        view = Panel(title, content or "", *sections, accent=embed.colour.value,
+                     image_url=image, thumbnail_url=thumbnail)
+        if banner is not None:
+            view.add_image(f"attachment://{banner.filename}")
+    else:
+        view = Panel("", content or "", image_url=f"attachment://{banner.filename}" if banner else None)
+    payload = {"view": view}
+    if banner is not None:
+        payload["file"] = banner
+    return payload

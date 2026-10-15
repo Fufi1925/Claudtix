@@ -8,7 +8,7 @@ Ein Kanal ganz oben, in den niemand schreiben soll.
 Ablauf
 ------
 1. Im Dashboard einschalten.
-2. Der Bot legt `#dont-sent-here` an -- **ausserhalb jeder Kategorie
+2. Der Bot legt `#D0NT-S3NT-H3R3` an -- **ausserhalb jeder Kategorie
    und auf Position 0**, also ueber allem anderen.
 3. Jeder darf ihn sehen und darin schreiben. Genau das ist der Koeder.
 4. In den Kanal kommt eine Nachricht mit deutlicher Warnung und einem
@@ -44,7 +44,7 @@ import os
 from utils.branding import brand_logo_url
 from utils.links import PUBLIC_WEBSITE_URL, dashboard_url
 import discord
-from discord.ext import commands
+from discord.ext import commands, tasks
 from discord.ext.commands import Cog
 
 from utils import honeypot as store
@@ -134,8 +134,10 @@ class Honeypot(Cog):
         self._connection = await aiosqlite.connect(store.DB_PATH)
         await store.ensure_schema(self._connection)
         self.client.add_view(KicksButton(bot=self.client))
+        self.migrate_channel_names.start()
 
     async def cog_unload(self) -> None:
+        self.migrate_channel_names.cancel()
         if self._connection is not None:
             await self._connection.close()
             self._connection = None
@@ -171,6 +173,32 @@ class Honeypot(Cog):
             self._panels_refreshed = False
             log.warning("[honeypot] Panel refresh unavailable: %s", error)
 
+    async def _rename_legacy_channel(self, channel):
+        """Change only the old standard spellings, keeping IDs and overwrites."""
+        if channel.name.casefold() not in store.LEGACY_CHANNEL_NAMES:
+            return channel
+        try:
+            return await channel.edit(name=store.DEFAULT_CHANNEL_NAME,
+                                      reason="CloudTIX: neuer Honeypot-Standardname")
+        except (discord.Forbidden, discord.HTTPException) as error:
+            log.warning("[honeypot] Name migration failed for channel %s: %s", channel.id, error)
+            return channel
+
+    @tasks.loop(minutes=10)
+    async def migrate_channel_names(self):
+        # Includes inactive and previously orphaned default channels. No channels
+        # are created and the system is never enabled by this migration.
+        for guild in self.client.guilds:
+            if guild.unavailable:
+                continue
+            for channel in guild.text_channels:
+                if channel.name.casefold() in store.LEGACY_CHANNEL_NAMES:
+                    await self._rename_legacy_channel(channel)
+
+    @migrate_channel_names.before_loop
+    async def before_migrate_channel_names(self):
+        await self.client.wait_until_ready()
+
     # ── Der Kanal ────────────────────────────────────────────────────
 
     def _finde_alten_kanal(self, guild) -> discord.TextChannel | None:
@@ -179,14 +207,14 @@ class Honeypot(Cog):
         Ausdruecklicher Wunsch: „wenn man funktion an aus und wieder
         an channel falls es schon bot mal ein erstellt hat
         uebernehmen". Ohne das haette der Server nach dem dritten
-        Umschalten drei Kanaele namens `dont-sent-here`.
+        Umschalten drei Kanaele namens `D0NT-S3NT-H3R3`.
 
         Gesucht wird ueber den Namen, weil die gespeicherte ID genau
         dann fehlt, wenn es darauf ankommt -- etwa nach einem Deploy
         ohne Volume.
         """
         for kanal in getattr(guild, "text_channels", []):
-            if kanal.name == store.DEFAULT_CHANNEL_NAME:
+            if store.is_default_channel_name(kanal.name):
                 return kanal
         return None
 
@@ -200,7 +228,7 @@ class Honeypot(Cog):
         if eigener:
             kanal = guild.get_channel(int(eigener))
             if kanal is not None:
-                return kanal
+                return await self._rename_legacy_channel(kanal)
             # Eingestellt, aber geloescht: nicht heimlich einen neuen
             # anlegen. Der Server hat sich fuer einen bestimmten Kanal
             # entschieden, und ein zweiter waere eine Ueberraschung.
@@ -211,12 +239,12 @@ class Honeypot(Cog):
         if bekannt:
             kanal = guild.get_channel(int(bekannt))
             if kanal is not None:
-                return kanal
+                return await self._rename_legacy_channel(kanal)
 
         # 3. Einer, den der Bot frueher schon angelegt hat.
         alt = self._finde_alten_kanal(guild)
         if alt is not None:
-            return alt
+            return await self._rename_legacy_channel(alt)
 
         # 4. Neu anlegen.
         return await self._lege_kanal_an(guild)

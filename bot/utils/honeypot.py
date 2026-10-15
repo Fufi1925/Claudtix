@@ -52,13 +52,17 @@ import aiosqlite
 
 DB_PATH = "db/honeypot.db"
 
-#: Name des Kanals, den der Bot selbst anlegt.
-#:
-#: Genau so gewuenscht. Discord macht daraus ohnehin Kleinbuchstaben
-#: mit Bindestrichen, also steht er hier gleich in der Form, in der er
-#: nachher wirklich heisst -- sonst sucht die Wiedererkennung weiter
-#: unten nach einem Namen, den es so nie gibt.
-DEFAULT_CHANNEL_NAME = "dont-sent-here"
+#: Requested spelling. Discord may normalize ASCII text-channel names to lowercase.
+DEFAULT_CHANNEL_NAME = "D0NT-S3NT-H3R3"
+LEGACY_CHANNEL_NAMES = frozenset({
+    "dont-sent-here", "dont-send-here", "dont-write-here",
+    "don't-send-here", "don't-write-here",
+})
+
+
+def is_default_channel_name(name: str) -> bool:
+    return name.casefold() == DEFAULT_CHANNEL_NAME.casefold() or name.casefold() in LEGACY_CHANNEL_NAMES
+
 
 #: Die Ueberschrift der Koeder-Nachricht.
 DEFAULT_TITLE = "DO NOT SEND MESSAGES IN THIS CHANNEL"

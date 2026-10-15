@@ -19,7 +19,7 @@ export function LeaveForm({ guildId }: { guildId: string }) {
   });
   return <WelcomeForm guildId={guildId} kind="leave" initialConfig={{
     guild_id: Number(guildId), channel_id: p.data.leave_channel_id || "",
-    welcome_type: p.data.leave_type || "simple", welcome_message: p.data.leave_message || "**{user.display}** hat den Server verlassen.",
+    welcome_type: p.data.leave_type || "simple", welcome_message: p.data.leave_message || "**{user_nick}** has left **{server_name}**. Thanks for being part of us.",
     embed_data: p.data.leave_embed_data || {}, auto_delete_duration: p.data.leave_auto_delete_duration || 0,
     image_enabled: p.data.leave_image_enabled, image_url: p.data.leave_image_url || "",
   }} onSaveConfig={async config => { await api.saveGreetExtras(guildId, payload(config)); }} onTestConfig={config => api.testLeave(guildId, payload(config))} />;

@@ -601,79 +601,21 @@ class Welcomer(commands.Cog):
             await ctx.send(view=from_embed(error2))
             return
 
-        placeholders = {
-            "user": ctx.author.mention,
-            "user_avatar": ctx.author.avatar.url if ctx.author.avatar else ctx.author.default_avatar.url,
-            "user_name": ctx.author.name,
-            "user_id": ctx.author.id,
-            "user_nick": ctx.author.display_name,
-            "user_joindate": ctx.author.joined_at.strftime("%a, %b %d, %Y"),
-            "user_createdate": ctx.author.created_at.strftime("%a, %b %d, %Y"),
-            "server_name": ctx.guild.name,
-            "server_id": ctx.guild.id,
-            "server_membercount": ctx.guild.member_count,
-            "server_icon": ctx.guild.icon.url if ctx.guild.icon else "https://cdn.discordapp.com/embed/avatars/0.png",
-            "timestamp": discord.utils.format_dt(ctx.message.created_at)
-        }
+        from utils import greet_render
 
-        def safe_format(text):
-            placeholders_lower = {k.lower(): v for k, v in placeholders.items()}  
-
-            def replace_var(match):
-                var_name = match.group(1).lower()  
-                return str(placeholders_lower.get(var_name, f"{{{var_name}}}"))
-
-            return re.sub(r"\{(\w+)\}", replace_var, text or "")
-            
-
-        if welcome_type == "simple" and welcome_message:
-            await welcome_channel.send(safe_format(welcome_message))
-
-        elif welcome_type == "embed" and embed_data:
-            try:
-                embed_info = json.loads(embed_data) 
-                color_value = embed_info.get("color", None)
-
-                
-                embed_color = 0x2f3136
-
-                
-                if color_value and isinstance(color_value, str) and color_value.startswith("#"):
-                    embed_color = discord.Color(int(color_value.lstrip("#"), 16))
-                elif isinstance(color_value, int): 
-                    embed_color = discord.Color(color_value)
-
-            except (ValueError, SyntaxError, json.JSONDecodeError):
-                await ctx.send("Invalid embed data format. Please reconfigure.")
-                return
-
-            content = safe_format(embed_info.get("message", "")) or None
-            embed = discord.Embed(
-                title=safe_format(embed_info.get("title", "")),
-                description=safe_format(embed_info.get("description", "")),
-                color=embed_color
-            )
-            embed.timestamp = discord.utils.utcnow()
-
-
-            if embed_info.get("footer_text"):
-                embed.set_footer(
-                    text=safe_format(embed_info["footer_text"]),
-                    icon_url=safe_format(embed_info.get("footer_icon", ""))
-                )
-            if embed_info.get("author_name"):
-                embed.set_author(
-                    name=safe_format(embed_info["author_name"]),
-                    icon_url=safe_format(embed_info.get("author_icon", ""))
-                )
-            if embed_info.get("thumbnail"):
-                embed.set_thumbnail(url=safe_format(embed_info["thumbnail"]))
-            if embed_info.get("image"):
-                embed.set_image(url=safe_format(embed_info["image"]))
-
-            await welcome_channel.send(content=content, view=from_embed(embed))
-
-
+        greeter = self.bot.get_cog("greet")
+        if greeter is None:
+            await ctx.send("The welcome preview is currently unavailable.")
+            return
+        banner = await greeter.build_banner(ctx.author)
+        payload = greet_render.message_payload({
+            "welcome_type": welcome_type, "welcome_message": welcome_message,
+            "embed_data": embed_data,
+        }, ctx.author, banner)
+        if not payload:
+            await ctx.send("The welcome message is empty. Please check your configuration.")
+            return
+        await welcome_channel.send(**payload)
 
     @greet.command(name="config", help="Shows the current welcome configuration.")
     @blacklist_check()

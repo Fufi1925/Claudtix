@@ -3,7 +3,8 @@
 # ╚══════════════════════════════════════════════════════════════════╝
 
 """
-The image posted when somebody joins: avatar, name, member count.
+The personalized PNG renderer for explicitly configured custom backgrounds.
+Standard greetings use the prebuilt animated CloudTIX banners instead.
 
 Same approach as the rank card next door -- one design, drawn once, and
 every failure falls back to None so the caller posts the text version
@@ -121,12 +122,12 @@ def render(
     member_count: int,
     accent: int = 0x3B82F6,
     background_bytes: bytes | None = None,
-    label: str = "WILLKOMMEN",
+    label: str = "WELCOME",
     subtitle: str | None = None,
     counter_text: str | None = None,
 ) -> io.BytesIO | None:
     """
-    The banner as PNG bytes, or None when it cannot be drawn.
+    A custom-background card as PNG bytes, or None when it cannot be drawn.
 
     ``background_bytes`` legt ein eigenes Bild darunter, ``label``,
     ``subtitle`` und ``counter_text`` machen dieselbe Karte fuer den
@@ -222,7 +223,7 @@ def render(
 
         sub_font = _font(24, bold=False)
         if sub_font is not None:
-            zeile = subtitle if subtitle is not None else f"auf {guild_name}"
+            zeile = subtitle if subtitle is not None else f"welcome to {guild_name}"
             server, _ = _fit(draw, zeile, lambda s: _font(s, bold=False),
                              24, room, 16)
             draw.text((left, 190), zeile,
@@ -234,7 +235,7 @@ def render(
             zaehler = (
                 counter_text
                 if counter_text is not None
-                else f"Mitglied Nr. {member_count:,}".replace(",", ".")
+                else f"Member #{member_count:,}"
             )
             draw.text((left, 226), zaehler, font=sub_font, fill=FAINT)
 

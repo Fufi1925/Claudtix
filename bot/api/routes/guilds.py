@@ -330,6 +330,7 @@ async def patch_guild_tickets(guild_id: int, data: TicketUpdate):
 
 @router.get("/{guild_id}/welcome", response_model=WelcomeConfig, summary="Get Welcome config", description="Retrieves the greet/welcome messages setup.")
 async def get_guild_welcome(guild_id: int):
+    from utils.greeting_defaults import standard_text, standard_embed
     import aiosqlite
     import json
     
@@ -339,10 +340,12 @@ async def get_guild_welcome(guild_id: int):
             
     if not row:
         return WelcomeConfig(
-            guild_id=guild_id,
+            guild_id=guild_id, welcome_type="simple", welcome_message=standard_text(None),
         )
         
     welcome_type, welcome_message, channel_id, embed_data, auto_delete_duration = row
+    welcome_message = standard_text(welcome_message)
+    embed_data = standard_embed(embed_data)
     
     embed_parsed = None
     if embed_data:

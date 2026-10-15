@@ -5327,7 +5327,7 @@ export const phrasePairs: Array<[de: string, en: string]> = [
   ["Auswirkungen und aktueller Stand", "Impact and current status"],
   ["Automationen", "Automations"],
   ["Automatisch steht der Kanal ganz oben. Ein eigener Kanal bleibt an seiner bisherigen Position.", "An automatically created channel appears at the top. An existing channel keeps its current position."],
-  ["Automatisch: #dont-sent-here", "Automatic: #dont-sent-here"],
+  ["Automatisch: #D0NT-S3NT-H3R3", "Automatic: #D0NT-S3NT-H3R3"],
   ["Automatische Fehlerberichte und Entwickler-Threads im Support-Server", "Automatic error reports and developer threads in the support server"],
   ["Autorisierte Mitglieder kontrolliert auf den eigenen Server holen — verschlüsselt, Premium und owner-only.", "Manually bring authorized members to your own server — encrypted, Premium and owner only."],
   ["Bannen und sofort entbannen entfernt den Spam. Die Person kann anschließend mit einem neuen Einladungslink zurückkommen.", "Banning and immediately unbanning removes the spam. The member can return using a new invite link."],

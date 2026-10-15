@@ -88,7 +88,7 @@ export function HoneypotPanel({ guildId }: { guildId: string }) {
         <p className="mt-2 text-sm leading-relaxed text-slate-400">Automatisch steht der Kanal ganz oben. Ein eigener Kanal bleibt an seiner bisherigen Position.</p>
         <label className="mt-5 block text-sm text-slate-300" htmlFor="honeypot-channel">Kanal auswählen</label>
         <WebsiteSelect id="honeypot-channel" value={channel} onChange={event => setChannel(event.target.value)} className={field}>
-          <option value="">Automatisch: #dont-sent-here</option>
+          <option value="">Automatisch: #D0NT-S3NT-H3R3</option>
           {data.channels.map(item => <option key={item.id} value={item.id} disabled={!item.can_send}>#{item.name}{!item.can_send ? " · keine Schreibrechte" : ""}</option>)}
         </WebsiteSelect>
         <p className="mt-3 text-xs text-slate-500">Der Kanal muss für Mitglieder sichtbar und beschreibbar sein.</p>

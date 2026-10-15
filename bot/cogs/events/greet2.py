@@ -21,7 +21,7 @@ import asyncio
 from discord.ext import commands
 
 from utils import greet_extras, greet_render, welcome_card
-from utils.panels import Panel, from_embed
+from utils.greeting_defaults import BANNER_DIR, BANNER_FILES
 
 # Groessengrenze fuer ein eigenes Hintergrundbild. Acht Megabyte sind
 # grosszuegig fuer ein Banner und klein genug, dass ein Versehen den
@@ -94,6 +94,16 @@ class greet(commands.Cog):
         if not an:
             return None
 
+        # Standard cards are prebuilt real GIFs using our original cloud loop.
+        # No avatar HTTP request or Pillow render is required for this path.
+        background_url = extras.get("welcome_image_url" if kind == "welcome" else "leave_image_url", "")
+        if not background_url:
+            path = BANNER_DIR / BANNER_FILES[kind]
+            try:
+                return discord.File(path, filename=path.name)
+            except OSError:
+                return None
+
         avatar_bytes = None
         try:
             asset = getattr(member, "display_avatar", None)
@@ -130,13 +140,13 @@ class greet(commands.Cog):
 
             anzahl = guild.member_count or len(guild.members)
             if kind == "welcome":
-                beschriftung = "WILLKOMMEN"
+                beschriftung = "WELCOME"
                 unterzeile = None
                 zaehler = None
             else:
-                beschriftung = "TSCHUESS"
-                unterzeile = f"hat {guild.name} verlassen"
-                zaehler = f"Noch {anzahl:,} Mitglieder".replace(",", ".")
+                beschriftung = "GOODBYE"
+                unterzeile = f"has left {guild.name}"
+                zaehler = f"{anzahl:,} members remaining"
 
             buffer = await asyncio.to_thread(
                 welcome_card.render,
@@ -155,7 +165,7 @@ class greet(commands.Cog):
 
         if buffer is None:
             return None
-        dateiname = "willkommen.png" if kind == "welcome" else "tschuess.png"
+        dateiname = "welcome.png" if kind == "welcome" else "goodbye.png"
         return discord.File(buffer, filename=dateiname)
 
     async def process_queue(self, guild):
@@ -171,53 +181,14 @@ class greet(commands.Cog):
             if not welcome_channel:
                 continue
 
-            # Rendering lives in utils/greet_render so the dashboard
-            # preview is byte-for-byte what the members get. The two used
-            # to fill different placeholders.
-            content, embed = greet_render.render(
-                {
-                    "welcome_type": welcome_type,
-                    "welcome_message": welcome_message,
-                    "embed_data": embed_data,
-                },
-                member,
-            )
-            if content is None and embed is None:
-                continue
-
-            # Das Banner mit Profilbild. Es ist Beiwerk: schlaegt das
-            # Zeichnen fehl oder laesst sich der Avatar nicht laden,
-            # geht die Begruessung trotzdem raus -- nur eben ohne Bild.
-            # Ein Willkommensgruss, der an einem Bild scheitert, ist
-            # schlimmer als einer ohne.
+            # Actual greetings and previews share the same V2 message payload.
+            config = {"welcome_type": welcome_type, "welcome_message": welcome_message, "embed_data": embed_data}
             banner = await self.build_banner(member)
-
-            # Bei Components V2 muss das Bild *in* die View, nicht
-            # daneben. Eine Datei einfach mitzuschicken laedt sie zwar
-            # hoch, aber Discord zeigt sie nicht an -- eine V2-Nachricht
-            # rendert ausschliesslich ihre Komponenten. Genau deshalb kam
-            # weiterhin die alte Begruessung ohne Bild an.
-            #
-            # attachment:// verweist auf die Datei derselben Nachricht.
-            view = from_embed(embed)
-            if banner is not None:
-                if view is not None:
-                    view.add_image(f"attachment://{banner.filename}")
-                else:
-                    # Reiner Text: dann traegt das Panel das Bild allein.
-                    view = Panel(
-                        "",
-                        content or "",
-                        image_url=f"attachment://{banner.filename}",
-                    )
-                    content = None
-
+            payload = greet_render.message_payload(config, member, banner)
+            if not payload:
+                continue
             try:
-                sent_message = await welcome_channel.send(
-                    content=content,
-                    view=view,
-                    **({"file": banner} if banner is not None else {}),
-                )
+                sent_message = await welcome_channel.send(**payload)
                 if auto_delete_duration:
                     await sent_message.delete(delay=auto_delete_duration)
             except discord.Forbidden:

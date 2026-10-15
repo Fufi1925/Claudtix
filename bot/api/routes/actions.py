@@ -20,7 +20,7 @@ import aiosqlite
 import discord
 from fastapi import APIRouter, Depends, HTTPException
 
-from api.dependencies import get_bot
+from api.dependencies import get_bot, run_on_bot_loop
 from utils.panels import Panel, ACCENT
 from utils import feature_audit, feature_gates
 from utils import custom_commands as custom_command_store
@@ -337,16 +337,23 @@ async def test_welcome(guild_id: int, data: dict, bot: "universitybot" = Depends
         member = guild.get_member(int(actor))
     member = member or guild.me
 
-    content, embed = greet_render.render(config, member)
-    if content is None and embed is None:
-        raise HTTPException(status_code=400, detail="Die Begrüßung ist leer.")
+    greeter = bot.get_cog("greet")
+    if greeter is None:
+        raise HTTPException(503, "Die Begrüßungsvorschau ist gerade nicht verfügbar.")
+
+    async def send_preview():
+        banner = await greeter.build_banner(member)
+        payload = greet_render.message_payload(config, member, banner)
+        if not payload:
+            raise HTTPException(400, "Die Begrüßung ist leer.")
+        return await channel.send(**payload)
 
     try:
-        message = await channel.send(content=content, view=from_embed(embed))
+        message = await run_on_bot_loop(send_preview())
     except discord.Forbidden:
-        raise HTTPException(
-            status_code=403, detail=f"Der Bot darf in #{channel.name} nicht schreiben."
-        )
+        raise HTTPException(403, f"Der Bot darf in #{channel.name} nicht schreiben.") from None
+    except discord.HTTPException:
+        raise HTTPException(400, "Die Begrüßung konnte nicht gesendet werden. Prüfe Nachricht und Kanalrechte.") from None
 
     return {
         "status": "success",
@@ -372,9 +379,11 @@ async def test_leave(guild_id: int, data: dict, bot: "universitybot" = Depends(g
     greeter = bot.get_cog("greet")
     if greeter is None:
         raise HTTPException(status_code=503, detail="Die Abschiedsvorschau ist gerade nicht verfügbar.")
-    try:
+    async def send_preview():
         banner = await greeter.build_banner(member, kind="leave", extras=settings)
-        message = await channel.send(**greet_extras.message_payload(settings, member, banner))
+        return await channel.send(**greet_extras.message_payload(settings, member, banner))
+    try:
+        message = await run_on_bot_loop(send_preview())
     except discord.Forbidden:
         raise HTTPException(status_code=403, detail=f"Der Bot darf in #{channel.name} nicht schreiben.")
     except (discord.HTTPException, ValueError, TypeError) as exc:

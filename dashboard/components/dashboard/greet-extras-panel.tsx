@@ -82,7 +82,7 @@ function ImageField({
           }
           onCommit(next);
         }}
-        placeholder="https://…/hintergrund.png  (leer = gezeichneter Hintergrund)"
+        placeholder="https://…/hintergrund.png  (leer = animiertes CloudTIX-Banner)"
         className="w-full bg-slate-900/60 border border-slate-700 rounded-2xl px-4 py-3 text-sm text-white outline-none focus:border-blue-500"
       />
       <p className="text-[11px] text-slate-500 italic">{hint}</p>
@@ -140,6 +140,7 @@ export function GreetExtrasPanel({
       if (antwort) {
         const { status, guild_id, ...rest } = antwort;
         setData(rest as Extras);
+        window.dispatchEvent(new CustomEvent("cloudtix-greeting-image", { detail: { guildId, settings: rest } }));
       }
     } catch (err: any) {
       setData(vorher);
@@ -171,7 +172,7 @@ export function GreetExtrasPanel({
             <div>
               <h3 className="font-bold text-white">Bild bei der Begrüßung</h3>
               <p className="text-[11px] text-slate-500 mt-0.5">
-                Die Karte mit Profilbild, Name und Mitgliedsnummer. Aus heißt:
+                Das animierte CloudTIX-Banner mit englischer Begrüßung. Aus heißt:
                 nur die Textnachricht.
               </p>
             </div>
@@ -187,7 +188,7 @@ export function GreetExtrasPanel({
           value={data.welcome_image_url}
           disabled={!data.welcome_image_enabled || saving}
           onCommit={(next) => patch({ welcome_image_url: next })}
-          hint="Wird zugeschnitten und abgedunkelt, damit die Schrift lesbar bleibt. Leer lassen für den gezeichneten Hintergrund."
+          hint="Wird zugeschnitten und abgedunkelt, damit die Schrift lesbar bleibt. Leer lassen für das animierte CloudTIX-Standardbanner."
         />
       </div>
       )}
@@ -243,7 +244,7 @@ export function GreetExtrasPanel({
                 if (e.target.value === data.leave_message) return;
                 patch({ leave_message: e.target.value });
               }}
-              placeholder="**{user.display}** hat den Server verlassen."
+              placeholder="**{user_nick}** has left **{server_name}**. Thanks for being part of us."
               className="w-full bg-slate-900/60 border border-slate-700 rounded-2xl px-4 py-3 text-sm text-white outline-none focus:border-blue-500 resize-y"
             />
             <p className="text-[11px] text-slate-500">
@@ -279,7 +280,7 @@ export function GreetExtrasPanel({
             value={data.leave_image_url}
             disabled={!data.leave_enabled || !data.leave_image_enabled || saving}
             onCommit={(next) => patch({ leave_image_url: next })}
-            hint="Eigener Hintergrund nur für den Abschied."
+            hint="Leer lassen für das animierte CloudTIX-Goodbye-Banner."
           />
         </div>
       </div>

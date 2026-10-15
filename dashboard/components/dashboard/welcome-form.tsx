@@ -70,28 +70,28 @@ const FALLBACK_TEMPLATES = [
     name: "Kurz & freundlich",
     type: "simple",
     message:
-      "Willkommen {user} auf **{server_name}**! Du bist Mitglied Nummer {server_membercount}.",
+      "Welcome {user} to **{server_name}**! Make yourself at home. You are member #{server_membercount}.",
   },
   {
     name: "Mit Bild",
     type: "embed",
     embed: {
-      title: "Willkommen auf {server_name}!",
+      title: "Welcome to {server_name}!",
       description:
-        "Schön, dass du da bist, {user}!\n\nSchau dich ruhig um — du bist unser {server_membercount}. Mitglied.",
+        "Glad you're here, {user}!\n\nMake yourself at home. You are member #{server_membercount}.",
       color: "#5865f2",
       thumbnail: "{user_avatar}",
-      footer_text: "Beigetreten am {user_joindate}",
+      footer_text: "Joined on {user_joindate}",
     },
   },
   {
     name: "Sachlich",
     type: "embed",
     embed: {
-      title: "Neues Mitglied",
-      description: "{user} ist dem Server beigetreten.",
+      title: "New member",
+      description: "{user} has joined the server.",
       color: "#2f3136",
-      footer_text: "Mitglied #{server_membercount}",
+      footer_text: "Member #{server_membercount}",
     },
   },
 ];
@@ -125,9 +125,9 @@ function isImage(url: string) {
 type GreetingConfig = WelcomeConfig & { image_enabled?: boolean; image_url?: string };
 
 const LEAVE_TEMPLATES = [
-  { name: "Kurz & freundlich", type: "simple", message: "**{user_nick}** hat **{server_name}** verlassen. Alles Gute!" },
-  { name: "Mit Bild", type: "embed", embed: { title: "Auf Wiedersehen, {user_nick}!", description: "Danke für deine Zeit auf **{server_name}**.", color: "#f43f5e", thumbnail: "{user_avatar}", footer_text: "{server_membercount} Mitglieder" } },
-  { name: "Sachlich", type: "embed", embed: { title: "Mitglied hat den Server verlassen", description: "{user_name} · {user_id}", color: "#2f3136" } },
+  { name: "Kurz & freundlich", type: "simple", message: "**{user_nick}** has left **{server_name}**. Thanks for being part of us." },
+  { name: "Mit Bild", type: "embed", embed: { title: "Goodbye, {user_nick}!", description: "Thanks for being part of **{server_name}**.", color: "#f43f5e", thumbnail: "{user_avatar}", footer_text: "{server_membercount} members" } },
+  { name: "Sachlich", type: "embed", embed: { title: "Member left the server", description: "{user_name} · {user_id}", color: "#2f3136" } },
 ];
 
 export function WelcomeForm({
@@ -144,11 +144,26 @@ export function WelcomeForm({
   channels?: any[];
   guildId: string;
 }) {
-  const [config, setConfig] = useState<GreetingConfig>(initialConfig);
-  const [saved, setSaved] = useState<GreetingConfig>(initialConfig);
+  const [config, setConfig] = useState<GreetingConfig>(() => ({ ...initialConfig,
+    welcome_message: initialConfig.welcome_message || (kind === "leave" ? "**{user_nick}** has left **{server_name}**. Thanks for being part of us." : "Welcome {user} to **{server_name}**! Make yourself at home."),
+  }));
+  const [saved, setSaved] = useState<GreetingConfig>(config);
   const [saving, setSaving] = useState(false);
   const [testing, setTesting] = useState(false);
   const lastFocused = useRef<HTMLTextAreaElement | HTMLInputElement | null>(null);
+  const [welcomeImage, setWelcomeImage] = useState({ enabled: true, url: "" });
+  useEffect(() => {
+    if (kind !== "welcome") return;
+    let alive = true;
+    const apply = (value: any) => { if (alive) setWelcomeImage({ enabled: value.welcome_image_enabled !== false, url: value.welcome_image_url || "" }); };
+    api.getGreetExtras(guildId).then(apply).catch(() => {});
+    const changed = (event: Event) => { const detail = (event as CustomEvent).detail; if (detail?.guildId === guildId) apply(detail.settings); };
+    window.addEventListener("cloudtix-greeting-image", changed);
+    return () => { alive = false; window.removeEventListener("cloudtix-greeting-image", changed); };
+  }, [guildId, kind]);
+  const showStandardBanner = kind === "leave" ? config.image_enabled !== false && !config.image_url?.trim() : welcomeImage.enabled && !welcomeImage.url;
+  const bannerKind = kind === "leave" ? "goodbye" : "welcome";
+
 
   // Die Vorlagen vom Bot holen. Er liest die Emoji-Codes aus
   // `utils/emoji.py` -- dieselbe Quelle wie die Auswahl. Schlaegt der
@@ -371,8 +386,8 @@ export function WelcomeForm({
         </div>
 
         {kind === "leave" && <section className="rounded-2xl border border-white/[.07] cloudtix-workspace-card bg-[#202124] p-4 sm:p-6 space-y-5">
-          <InlineToggle disabled={saving || testing} checked={!!config.image_enabled} onCheckedChange={value => setConfig({ ...config, image_enabled: value })} label="Bild beim Abschied" hint="Die Abschiedskarte mit Profilbild und Mitgliedsnummer." />
-          <Field label="Eigenes Hintergrundbild" hint="Leer lassen für den gezeichneten Hintergrund.">
+          <InlineToggle disabled={saving || testing} checked={!!config.image_enabled} onCheckedChange={value => setConfig({ ...config, image_enabled: value })} label="Bild beim Abschied" hint="Animiertes CloudTIX-Banner mit englischem Abschied und Logo." />
+          <Field label="Eigenes Hintergrundbild" hint="Leer lassen für das animierte CloudTIX-Standardbanner.">
             <input aria-label="Eigenes Hintergrundbild" value={config.image_url || ""} disabled={!config.image_enabled || saving || testing} onChange={e => setConfig({ ...config, image_url: e.target.value })} placeholder="https://…/hintergrund.png" className={INPUT} />
           </Field>
           {config.image_enabled && config.image_url && isImage(config.image_url) && <img src={config.image_url} alt="Vorschau des Hintergrundbildes" className="max-h-40 w-full rounded-xl object-cover" />}
@@ -392,7 +407,7 @@ export function WelcomeForm({
                 rows={5}
                 limit={2000}
                 showCount
-                placeholder={kind === "leave" ? "**{user_nick}** hat {server_name} verlassen." : "Willkommen {user} auf {server_name}!"}
+                placeholder={kind === "leave" ? "**{user_nick}** has left {server_name}." : "Welcome {user} to {server_name}!"}
                 onLimitReached={(max) =>
                   toast.error(`Das passt nicht mehr in ${max} Zeichen.`)
                 }
@@ -429,7 +444,7 @@ export function WelcomeForm({
                   value={embed.title || ""}
                   onChange={(next) => setEmbed({ title: next })}
                   limit={256}
-                  placeholder={kind === "leave" ? "Auf Wiedersehen, {user_nick}!" : "Willkommen auf {server_name}!"}
+                  placeholder={kind === "leave" ? "Goodbye, {user_nick}!" : "Welcome to {server_name}!"}
                   onLimitReached={(max) =>
                     toast.error(`Eine Überschrift darf höchstens ${max} Zeichen haben.`)
                   }
@@ -466,7 +481,7 @@ export function WelcomeForm({
                 rows={4}
                 limit={4096}
                 showCount
-                placeholder={kind === "leave" ? "Alles Gute, {user_nick}!" : "Schön, dass du da bist, {user}!"}
+                placeholder={kind === "leave" ? "Take care, {user_nick}!" : "Glad you're here, {user}!"}
                 onLimitReached={(max) =>
                   toast.error(`Die Beschreibung darf höchstens ${max} Zeichen haben.`)
                 }
@@ -515,7 +530,7 @@ export function WelcomeForm({
                     value={embed.footer_text || ""}
                     onChange={(next) => setEmbed({ footer_text: next })}
                     limit={2048}
-                    placeholder="Mitglied #{server_membercount}"
+                    placeholder="Member #{server_membercount}"
                     onLimitReached={(max) =>
                       toast.error(`Die Fußzeile darf höchstens ${max} Zeichen haben.`)
                     }
@@ -638,6 +653,12 @@ export function WelcomeForm({
                   </p>
                 )
               )}
+              {showStandardBanner && <picture>
+                <source media="(prefers-reduced-motion: reduce)" srcSet={`/greetings/${bannerKind}-cloudtix-v1-still.png`} />
+                {/* Animated media is served unchanged so the GIF keeps its frames. */}
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={`/greetings/${bannerKind}-cloudtix-v1.gif`} alt={kind === "leave" ? "CloudTIX Goodbye-Banner" : "CloudTIX Welcome-Banner"} className="mt-3 h-auto w-full rounded-xl" />
+              </picture>}
             </div>
 
             <p className="text-[11px] text-slate-600 leading-relaxed">

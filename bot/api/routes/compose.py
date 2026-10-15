@@ -600,48 +600,48 @@ async def welcome_templates():
                 "name": "Kurz & freundlich",
                 "type": "simple",
                 "message": (
-                    f"Willkommen {{user}} auf **{{server_name}}**! {party} "
-                    "Du bist Mitglied Nummer {server_membercount}."
+                    f"Welcome {{user}} to **{{server_name}}**! {party} "
+                    "Make yourself at home. You are member #{server_membercount}."
                 ),
             },
             {
                 "name": "Mit Bild",
                 "type": "embed",
                 "embed": {
-                    "title": f"{wave} Willkommen auf {{server_name}}!",
+                    "title": f"{wave} Welcome to {{server_name}}!",
                     "description": (
-                        "Schön, dass du da bist, {user}!\n\n"
-                        "Schau dich ruhig um — du bist unser "
-                        "{server_membercount}. Mitglied."
+                        "Glad you're here, {user}!\n\n"
+                        "Make yourself at home. You are member #"
+                        "{server_membercount}."
                     ),
                     "color": "#5865f2",
                     "thumbnail": "{user_avatar}",
-                    "footer_text": "Beigetreten am {user_joindate}",
+                    "footer_text": "Joined on {user_joindate}",
                 },
             },
             {
                 "name": "Sachlich",
                 "type": "embed",
                 "embed": {
-                    "title": "Neues Mitglied",
-                    "description": "{user} ist dem Server beigetreten.",
+                    "title": "New member",
+                    "description": "{user} has joined the server.",
                     "color": "#2f3136",
-                    "footer_text": "Mitglied #{server_membercount}",
+                    "footer_text": "Member #{server_membercount}",
                 },
             },
             {
                 "name": "Mit Sternen",
                 "type": "embed",
                 "embed": {
-                    "title": f"{star} Willkommen, {{user_name}}!",
+                    "title": f"{star} Welcome, {{user_name}}!",
                     "description": (
-                        f"{party} Schön, dass du zu **{{server_name}}** "
-                        "gefunden hast.\n\n"
-                        "Du bist unser {server_membercount}. Mitglied."
+                        f"{party} Glad you found **{{server_name}}**, {{user}}. "
+                        "Make yourself at home.\n\n"
+                        "You are member #{server_membercount}."
                     ),
                     "color": "#fbbf24",
                     "thumbnail": "{user_avatar}",
-                    "footer_text": "Beigetreten am {user_joindate}",
+                    "footer_text": "Joined on {user_joindate}",
                 },
             },
         ]

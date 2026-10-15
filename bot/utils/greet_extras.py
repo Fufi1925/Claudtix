@@ -26,6 +26,7 @@ import re
 import json
 
 from utils import db_paths
+from utils.greeting_defaults import GOODBYE_TEXT, standard_text, standard_embed
 
 GREET_DB = "db/greet_extras.db"
 
@@ -56,7 +57,7 @@ DEFAULTS = {
     "welcome_image_url": "",
     "leave_enabled": False,
     "leave_channel_id": 0,
-    "leave_message": "",
+    "leave_message": GOODBYE_TEXT,
     "leave_image_enabled": True,
     "leave_image_url": "",
     "leave_type": "simple",
@@ -110,11 +111,11 @@ async def get(guild_id: int) -> dict:
         "welcome_image_url": row[1] or "",
         "leave_enabled": bool(row[2]),
         "leave_channel_id": int(row[3] or 0),
-        "leave_message": row[4] or "",
+        "leave_message": standard_text(row[4], "leave"),
         "leave_image_enabled": bool(row[5]),
         "leave_image_url": row[6] or "",
         "leave_type": row[7] or "simple",
-        "leave_embed_data": json.loads(row[8] or "{}"),
+        "leave_embed_data": standard_embed(json.loads(row[8] or "{}"), "leave"),
         "leave_auto_delete_duration": int(row[9] or 0),
     }
 
@@ -256,12 +257,12 @@ def message_payload(settings: dict, member, banner=None) -> dict:
     from utils import greet_render
     from utils.panels import Panel, embed_sections
 
-    text = settings.get("leave_message") or "**{user.display}** hat den Server verlassen."
+    text = standard_text(settings.get("leave_message"), "leave")
     if settings.get("leave_type") == "embed":
         values = greet_render.placeholders(member)
         # Keep legacy dotted placeholders working in existing messages.
         info = {key: render_text(str(value), member, member.guild, limit=None)
-                for key, value in (settings.get("leave_embed_data") or {}).items()}
+                for key, value in (standard_embed(settings.get("leave_embed_data"), "leave") or {}).items()}
         embed = greet_render.build_embed(info, values)
         content = greet_render.fill(info.get("message", ""), values)
         title, sections, image, thumbnail = embed_sections(embed)
