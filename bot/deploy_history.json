@@ -1,6 +1,12 @@
 {
  "commits": [
   {
+   "commit": "734b4b57d6a25522f15d8a51fe4ce3de65e87644",
+   "at": "1792085634",
+   "subject": "Privaten all-dms-Aufruf für alle neuen Moderationskarten ergänzen",
+   "body": "Die Discord-ID 1303627964734246944 kann dem Hauptbot privat all-dms schreiben. Der Bot sendet einen kurzen Hinweis und anschließend alle neun neuen Moderationskarten mit ihren animierten Bannern, Custom-Emojis und Components-v2-Aufbau. Die bestehende DM-Sprachauswahl gilt weiterhin, standardmäßig Englisch. Groß-/Kleinschreibung und äußere Leerzeichen werden akzeptiert.\n\nJede Karte ist ausdrücklich als Vorschau ohne ausgeführte Moderation gekennzeichnet. Es werden synthetische Serverdaten, ein Beispielgrund, ein zehnminütiger Timeout, passende Verwarnungsstände und der erfolgreiche Honeypot-Abschluss angezeigt. Rückkehr-Buttons nutzen den bereits konfigurierten öffentlichen Support-Link. Die Vorschau verwendet dieselben Karten und lokalen GIF-Anhänge wie die echten Moderations-DMs, ohne Nutzer zu bannen/kicken/stummzuschalten, Verwarnungen zu ändern oder Einladungen anzulegen.\n\nAndere IDs haben keinen Zugriff. Parallele Vorschaufolgen werden verhindert, zwischen einzelnen Karten liegt eine Sekunde Pause und ein neuer Durchlauf ist nach 30 Sekunden möglich. Das zentrale DM-Routing fängt all-dms vor anderen Chat-Listenern und der Befehlsverarbeitung ab. Bei unterbrochenem Versand wird nach Möglichkeit ein kurzer Hinweis gesendet; die Sperre wird zuverlässig freigegeben. Dokumentation in docs/moderation-direct-messages.md ergänzt.\n\nTatsächliche Prüfungen: Python-Kompilierung von bot/utils/moderation_notices.py, bot/utils/dm_delivery.py und bot/core/universitybot.py erfolgreich; git diff --check erfolgreich; bestehende Support-Link-Funktion und DM-Routing statisch abgeglichen. Keine Testsuiten oder Live-DM-Aufrufe ausgeführt. Die neue Vorschau ist noch nicht live in Discord bestätigt. Vor dem Commit wurde das bestehende vollständige Tester-Archiv durch tools/freeze_history.py erweitert, inklusive der vorherigen Moderations-DM-Änderung; historische Einträge bleiben erhalten."
+  },
+  {
    "commit": "4e77a6db0085c0bcd23ad776c1288ad71b10a387",
    "at": "1792084527",
    "subject": "Moderations-DMs mit eigenen animierten Components-v2-Karten vereinheitlichen",

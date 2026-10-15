@@ -8,6 +8,10 @@ nur ihre eigenen Kanäle entfernen und niemals einen fremden Kanal.
 from __future__ import annotations
 
 import aiosqlite
+import re
+import unicodedata
+
+MAX_CUSTOM_COUNTERS = 20
 
 DB_PATH = "db/server_stats.db"
 MAIN_SUPPORT_GUILD_ID = 1530378233579704370
@@ -23,6 +27,13 @@ DEFAULTS = {
 
 
 async def _ensure(db: aiosqlite.Connection) -> None:
+    await db.execute("""CREATE TABLE IF NOT EXISTS server_stats_custom (
+        guild_id INTEGER NOT NULL, id TEXT NOT NULL, name TEXT NOT NULL,
+        emoji TEXT NOT NULL DEFAULT '', role_id INTEGER NOT NULL,
+        enabled INTEGER NOT NULL DEFAULT 1, channel_id INTEGER,
+        deleted INTEGER NOT NULL DEFAULT 0, configured_by TEXT NOT NULL DEFAULT '',
+        PRIMARY KEY (guild_id, id)
+    )""")
     await db.execute(
         """
         CREATE TABLE IF NOT EXISTS server_stats (
@@ -144,6 +155,105 @@ async def enabled_guild_ids() -> list[int]:
     async with aiosqlite.connect(DB_PATH) as db:
         await _ensure(db)
         async with db.execute(
-            f"SELECT guild_id FROM server_stats WHERE {where}"
+            f"SELECT guild_id FROM server_stats WHERE {where} UNION "
+            "SELECT guild_id FROM server_stats_custom WHERE enabled=1 OR channel_id IS NOT NULL OR deleted=1"
         ) as cursor:
             return [int(row[0]) for row in await cursor.fetchall()]
+
+
+def normalize_custom(raw) -> list[dict]:
+    if not isinstance(raw, list) or len(raw) > MAX_CUSTOM_COUNTERS:
+        raise ValueError("Es sind maximal 20 eigene Rollen-Zähler möglich.")
+    result, seen = [], set()
+    for entry in raw:
+        if not isinstance(entry, dict):
+            raise ValueError("Ungültiger Rollen-Zähler.")
+        key = str(entry.get("id", ""))
+        if not re.fullmatch(r"[a-zA-Z0-9_-]{1,64}", key) or key in seen:
+            raise ValueError("Ungültige oder doppelte Zähler-ID.")
+        seen.add(key)
+        name = str(entry.get("name", "")).strip()
+        if not name or len(name) > 60 or any(unicodedata.category(c).startswith("C") for c in name):
+            raise ValueError("Der Zählername muss 1 bis 60 Zeichen lang sein und darf keine Steuerzeichen enthalten.")
+        icon = str(entry.get("emoji", "")).strip()
+        # Voice-channel names render Unicode only, never Discord custom markup.
+        if len(icon) > 16 or any(
+            not (unicodedata.category(c) in {"So", "Sk", "Mn", "Me"} or c == "\u200d" or
+                 (c in "0123456789#*" and "\u20e3" in icon)) for c in icon
+        ):
+            raise ValueError("Bitte ein normales Emoji statt eines Custom-Emoji-Codes verwenden.")
+        role = str(entry.get("role_id", ""))
+        if not re.fullmatch(r"[1-9][0-9]{0,19}", role) or int(role) >= 2**63:
+            raise ValueError("Bitte eine gültige Serverrolle auswählen.")
+        enabled = entry.get("enabled", True)
+        if not isinstance(enabled, bool):
+            raise ValueError("Der Aktivierungsstatus muss ein Schalterwert sein.")
+        result.append({"id": key, "name": name, "emoji": icon, "role_id": int(role), "enabled": enabled})
+    return result
+
+
+def custom_channel_name(entry: dict, count: int) -> str:
+    return f"{entry['emoji'] + ' ' if entry.get('emoji') else ''}{entry['name']}: {int(count)}"[:100]
+
+
+async def custom_entries(guild_id: int, *, include_deleted=False) -> list[dict]:
+    async with aiosqlite.connect(DB_PATH) as db:
+        db.row_factory = aiosqlite.Row
+        await _ensure(db)
+        async with db.execute(
+            "SELECT * FROM server_stats_custom WHERE guild_id=?" + ("" if include_deleted else " AND deleted=0") + " ORDER BY rowid",
+            (int(guild_id),),
+        ) as cursor:
+            return [dict(row) for row in await cursor.fetchall()]
+
+
+async def save_custom(guild_id: int, entries: list[dict], actor: str) -> None:
+    """Server-owned channel IDs survive edits; removals remain queued until cleanup."""
+    async with aiosqlite.connect(DB_PATH) as db:
+        await _ensure(db)
+        await db.execute("BEGIN IMMEDIATE")
+        keep = [entry["id"] for entry in entries]
+        if keep:
+            await db.execute(
+                f"UPDATE server_stats_custom SET deleted=1,enabled=0 WHERE guild_id=? AND id NOT IN ({','.join('?' for _ in keep)})",
+                (guild_id, *keep),
+            )
+        else:
+            await db.execute("UPDATE server_stats_custom SET deleted=1,enabled=0 WHERE guild_id=?", (guild_id,))
+        for entry in entries:
+            await db.execute("""INSERT INTO server_stats_custom(guild_id,id,name,emoji,role_id,enabled,configured_by)
+                VALUES (?,?,?,?,?,?,?) ON CONFLICT(guild_id,id) DO UPDATE SET
+                name=excluded.name,emoji=excluded.emoji,role_id=excluded.role_id,
+                enabled=excluded.enabled,configured_by=excluded.configured_by,deleted=0""",
+                (guild_id, entry["id"], entry["name"], entry["emoji"], entry["role_id"], int(entry["enabled"]), actor))
+        await db.commit()
+
+
+async def set_custom_channel(guild_id: int, key: str, channel_id: int | None) -> None:
+    async with aiosqlite.connect(DB_PATH) as db:
+        await _ensure(db)
+        await db.execute("UPDATE server_stats_custom SET channel_id=? WHERE guild_id=? AND id=?", (channel_id, guild_id, key))
+        await db.commit()
+
+
+async def finish_custom_removal(guild_id: int, key: str) -> None:
+    async with aiosqlite.connect(DB_PATH) as db:
+        await _ensure(db)
+        await db.execute("DELETE FROM server_stats_custom WHERE guild_id=? AND id=? AND deleted=1", (guild_id, key))
+        await db.commit()
+
+
+async def role_counts(guild) -> dict[int, int]:
+    """Count human role holders only after completing the guild member cache."""
+    import asyncio
+    expected = getattr(guild, "member_count", None)
+    if expected is not None and len(guild.members) < expected:
+        await asyncio.wait_for(guild.chunk(cache=True), timeout=20)
+        if len(guild.members) < (getattr(guild, "member_count", None) or expected):
+            raise RuntimeError("Die Rollen-Zähler sind noch nicht verfügbar: Die Mitgliederliste ist unvollständig.")
+    counts = {role.id: 0 for role in guild.roles}
+    for member in guild.members:
+        if not member.bot:
+            for role in member.roles:
+                counts[role.id] = counts.get(role.id, 0) + 1
+    return counts

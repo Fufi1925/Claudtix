@@ -1,5 +1,7 @@
 "use client";
 import { useWebsiteLocale } from "@/lib/i18n/locale";
+import { useWebsiteText } from "@/lib/i18n/use-website-text";
+import { ServerStatsCustom, roleStatsFrom, roleStatName, type RoleStatDraft } from "./server-stats-custom";
 import { DashboardHeadingContent, DashboardPrimaryAction } from "@/components/dashboard/dashboard-page-header";
 
 import React, { useEffect, useState } from "react";
@@ -168,8 +170,10 @@ function formFrom(answer: any): Form {
 
 export function ServerStatsPanel({ guildId }: { guildId: string }) {
   const locale = useWebsiteLocale();
+  const t = useWebsiteText();
   const [data, setData] = useState<any>(null);
   const [form, setForm] = useState<Form>(EMPTY_FORM);
+  const [custom, setCustom] = useState<RoleStatDraft[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [revision, setRevision] = useState(0);
@@ -185,7 +189,16 @@ export function ServerStatsPanel({ guildId }: { guildId: string }) {
           Boolean(data[`${kind}_enabled`]) !== form[`${kind}_enabled`],
       )
     : [];
-  const dirtyCount = changedItems.length;
+  const previousCustom = roleStatsFrom(data);
+  const customChanges = data ? new Set([...custom, ...previousCustom].map(entry => entry.id)) : new Set<string>();
+  const customDirtyCount = Array.from(customChanges).filter(id =>
+    JSON.stringify(custom.find(entry => entry.id === id)) !== JSON.stringify(previousCustom.find(entry => entry.id === id))).length;
+  const dirtyCount = changedItems.length + customDirtyCount;
+  const customError = customDirtyCount && custom.some(entry => !entry.name.trim() || !entry.role_id ||
+    (entry.enabled && !data?.role_options?.some((role: any) => role.id === entry.role_id)))
+    ? t("Bitte für jeden eigenen Zähler einen Namen und eine vorhandene Rolle auswählen.")
+    : customDirtyCount && custom.some(entry => /[<>\p{L}]/u.test(entry.emoji))
+      ? t("Bitte ein normales Emoji statt eines Custom-Emoji-Codes verwenden.") : null;
   const guard = useSaveGuard(dirtyCount, "server-stats-save-bar");
 
   useEffect(() => {
@@ -193,12 +206,14 @@ export function ServerStatsPanel({ guildId }: { guildId: string }) {
     setLoading(true);
     setData(null);
     setForm(EMPTY_FORM);
+    setCustom([]);
     api
       .getServerStats(guildId)
       .then((answer) => {
         if (cancelled) return;
         setData(answer);
         setForm(formFrom(answer));
+        setCustom(roleStatsFrom(answer));
       })
       .catch((error) => {
         if (!cancelled)
@@ -216,19 +231,22 @@ export function ServerStatsPanel({ guildId }: { guildId: string }) {
 
   const save = async () => {
     if (!data?.can_manage_channels || !dirtyCount || saving) return;
+    if (customError) { toast.error(customError); return; }
     setSaving(true);
     try {
       // Only send switches available to this guild. The API also enforces permissions.
-      const payload: Record<string, boolean> = {};
+      const payload: Record<string, unknown> = {};
       for (const { kind } of availableItems)
         payload[`${kind}_enabled`] = form[`${kind}_enabled`];
+      if (customDirtyCount) payload.custom_counters = custom;
       const answer = await api.updateServerStats(guildId, payload);
       setData(answer);
       setForm(formFrom(answer));
+      setCustom(roleStatsFrom(answer));
       toast.success("Server-Stats wurden aktualisiert.");
     } catch (error: any) {
       toast.error(
-        error?.message || "Server-Stats konnten nicht gespeichert werden.",
+        t(error?.message || "Server-Stats konnten nicht gespeichert werden."),
       );
     } finally {
       setSaving(false);
@@ -265,6 +283,10 @@ export function ServerStatsPanel({ guildId }: { guildId: string }) {
   const removed = changedItems.filter(
     ({ kind }) => !form[`${kind}_enabled`] && channelFor(kind),
   );
+  const customSelected = custom.filter(entry => entry.enabled && premium);
+  const customManaged = (data.custom_counters || []).filter((entry: any) => entry.channel_name);
+  const customCreated = customSelected.filter(entry => !data.custom_counters?.some((old: any) => old.id === entry.id && old.channel_name));
+  const customRemoved = customManaged.filter((entry: any) => !custom.some(draft => draft.id === entry.id && draft.enabled));
   const renderItem = ({
     kind,
     title,
@@ -337,7 +359,7 @@ export function ServerStatsPanel({ guildId }: { guildId: string }) {
           type="button"
           className="cloudtix-workspace-action"
           onClick={save}
-          disabled={!dirtyCount || saving || !data.can_manage_channels}
+          disabled={!dirtyCount || saving || !data.can_manage_channels || Boolean(customError)}
         >
           {saving ? (
             <Loader2 size={15} className="animate-spin" />
@@ -357,13 +379,13 @@ export function ServerStatsPanel({ guildId }: { guildId: string }) {
           },
           {
             label: "Verwaltete Statistikkanäle",
-            value: managed.length,
+            value: managed.length + customManaged.length,
             icon: Volume2,
             note: "Bereits vom Bot angelegte Kanäle",
           },
           {
             label: "Ausgewählte Zähler",
-            value: selected.length,
+            value: selected.length + customSelected.length,
             icon: BarChart3,
             note: dirtyCount
               ? `${dirtyCount} Änderungen im Entwurf`
@@ -372,15 +394,7 @@ export function ServerStatsPanel({ guildId }: { guildId: string }) {
         ]}
       />
       <SecurityWarnings
-        items={
-          data.warning
-            ? [data.warning]
-            : !data.can_manage_channels
-              ? [
-                  "CloudTIX benötigt „Kanäle verwalten“, um Statistikkanäle anzulegen, umzubenennen oder zu entfernen.",
-                ]
-              : []
-        }
+        items={[data.warning || (!data.can_manage_channels ? "CloudTIX benötigt „Kanäle verwalten“, um Statistikkanäle anzulegen, umzubenennen oder zu entfernen." : ""), data.custom_warning].filter(Boolean).map(t)}
       />
       <div className="cloudtix-stats-layout">
         <div className="cloudtix-stats-groups">
@@ -431,6 +445,8 @@ export function ServerStatsPanel({ guildId }: { guildId: string }) {
               </div>
             )}
           </section>
+          <ServerStatsCustom guildId={guildId} entries={custom} onChange={setCustom} data={data} saving={saving} />
+          {customError && <p className="text-sm text-amber-300" role="alert">{customError}</p>}
           {data.global_stats_available && (
             <section>
               <div className="cloudtix-security-subheading">
@@ -454,8 +470,9 @@ export function ServerStatsPanel({ guildId }: { guildId: string }) {
           >
             <div className="cloudtix-stats-channel-list">
               <p>SERVER-STATISTIKEN</p>
-              {selected.length ? (
-                selected.map((item) => (
+              {selected.length || customSelected.length ? (
+                <>
+                {selected.map((item) => (
                   <div
                     key={item.kind}
                     className={`cloudtix-stats-channel ${!channelFor(item.kind) ? "is-pending" : ""}`}
@@ -467,7 +484,11 @@ export function ServerStatsPanel({ guildId }: { guildId: string }) {
                     </span>
                     <Lock size={11} />
                   </div>
-                ))
+                ))}
+                {customSelected.map(entry => <div key={entry.id} className={`cloudtix-stats-channel ${data.custom_counters?.some((old: any) => old.id === entry.id && old.channel_name) ? "" : "is-pending"}`}>
+                  <Volume2 size={16} /><span data-no-translate>{roleStatName(entry, data.role_options?.find((role: any) => role.id === entry.role_id)?.count ?? null)}</span><Lock size={11} />
+                </div>)}
+                </>
               ) : (
                 <p className="cloudtix-security-note py-4">
                   Wähle einen Zähler, um die Kanalvorschau zu sehen.
@@ -478,11 +499,11 @@ export function ServerStatsPanel({ guildId }: { guildId: string }) {
               <div className="cloudtix-settings-details">
                 <div>
                   <dt>Neue Kanäle</dt>
-                  <dd>{created.length}</dd>
+                  <dd>{created.length + customCreated.length}</dd>
                 </div>
                 <div>
                   <dt>Kanäle entfernen</dt>
-                  <dd>{removed.length}</dd>
+                  <dd>{removed.length + customRemoved.length}</dd>
                 </div>
               </div>
             )}
@@ -532,9 +553,9 @@ export function ServerStatsPanel({ guildId }: { guildId: string }) {
         blocked={
           !data.can_manage_channels
             ? "CloudTIX benötigt das Recht „Kanäle verwalten“."
-            : null
+            : customError
         }
-        onDiscard={() => setForm(formFrom(data))}
+        onDiscard={() => { setForm(formFrom(data)); setCustom(roleStatsFrom(data)); }}
         onSave={save}
       />
     </section>

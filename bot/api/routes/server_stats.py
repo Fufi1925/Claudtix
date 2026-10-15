@@ -6,7 +6,7 @@ from typing import TYPE_CHECKING
 
 from fastapi import APIRouter, Depends, HTTPException
 
-from api.dependencies import get_bot
+from api.dependencies import get_bot, run_on_bot_loop
 from utils import command_stats
 from utils import feature_audit
 from utils import feature_gates
@@ -63,6 +63,26 @@ async def _payload(bot, guild, settings: dict, *, premium: bool) -> dict:
 
     me = guild.me
     can_manage = bool(me and me.guild_permissions.manage_channels)
+    custom = await store.custom_entries(guild.id)
+    role_counts = None
+    custom_warning = ""
+    if premium or custom:
+        try:
+            role_counts = await store.role_counts(guild)
+        except Exception:
+            custom_warning = "Die Rollen-Zähler sind noch nicht verfügbar: Die Mitgliederliste ist unvollständig."
+    counters = []
+    for entry in custom:
+        role = guild.get_role(entry["role_id"])
+        channel = guild.get_channel(entry["channel_id"]) if entry["channel_id"] else None
+        counters.append({
+            "id": entry["id"], "name": entry["name"], "emoji": entry["emoji"],
+            "role_id": str(entry["role_id"]), "role_name": role.name if role else None,
+            "role_missing": role is None, "enabled": bool(entry["enabled"]),
+            "count": role_counts.get(role.id, 0) if role_counts is not None and role else None,
+            "channel_id": str(entry["channel_id"]) if entry["channel_id"] else None,
+            "channel_name": getattr(channel, "name", None),
+        })
     return {
         "guild_id": str(guild.id),
         "premium": premium,
@@ -72,6 +92,13 @@ async def _payload(bot, guild, settings: dict, *, premium: bool) -> dict:
         "channels": channels,
         "can_manage_channels": can_manage,
         "warning": "" if can_manage else "Dem Bot fehlt das Recht „Kanäle verwalten“.",
+        "custom_counters": counters,
+        "custom_limit": store.MAX_CUSTOM_COUNTERS,
+        "custom_warning": custom_warning,
+        "role_counts_available": role_counts is not None,
+        "role_options": [{"id": str(role.id), "name": role.name,
+            "count": role_counts.get(role.id, 0) if role_counts is not None else None}
+            for role in guild.roles if role.id != guild.id],
     }
 
 
@@ -79,15 +106,21 @@ async def _payload(bot, guild, settings: dict, *, premium: bool) -> dict:
 async def get_settings(
     guild_id: int, actor: str = "", bot: "universitybot" = Depends(get_bot)
 ):
-    guild = _guild_or_404(bot, guild_id)
-    premium = _has_premium(guild_id, actor)
-    return await _payload(bot, guild, await store.get(guild_id), premium=premium)
+    async def on_loop():
+        guild = _guild_or_404(bot, guild_id)
+        premium = _has_premium(guild_id, actor)
+        return await _payload(bot, guild, await store.get(guild_id), premium=premium)
+    return await run_on_bot_loop(on_loop())
 
 
 @router.patch("/{guild_id}", summary="Server-Stats einstellen")
 async def patch_settings(
     guild_id: int, data: dict, bot: "universitybot" = Depends(get_bot)
 ):
+    return await run_on_bot_loop(_patch_settings(guild_id, data, bot))
+
+
+async def _patch_settings(guild_id: int, data: dict, bot):
     guild = _guild_or_404(bot, guild_id)
     allowed_kinds = (
         store.KINDS
@@ -103,12 +136,31 @@ async def patch_settings(
             "Globale Bot-Statistiken können nur auf dem Main-Support-Server aktiviert werden.",
         )
     allowed = {f"{kind}_enabled" for kind in allowed_kinds}
-    updates = {key: bool(value) for key, value in data.items() if key in allowed}
-    if not updates:
+    updates = {key: value for key, value in data.items() if key in allowed}
+    if any(not isinstance(value, bool) for value in updates.values()):
+        raise HTTPException(400, "Der Aktivierungsstatus muss ein Schalterwert sein.")
+    if not updates and "custom_counters" not in data:
         raise HTTPException(400, "Keine Server-Stats-Einstellung übermittelt.")
 
     actor = str(data.get("actor") or "")
     premium = _has_premium(guild_id, actor, configure=True)
+    custom = None
+    if "custom_counters" in data:
+        try:
+            custom = store.normalize_custom(data["custom_counters"])
+        except ValueError as exc:
+            raise HTTPException(400, str(exc))
+        existing = {entry["id"]: entry for entry in await store.custom_entries(guild_id)}
+        if not premium:
+            # Expired servers can still disable/remove their own counters.
+            for entry in custom:
+                previous = existing.get(entry["id"])
+                if previous is None or any(entry[key] != previous[key] for key in ("name", "emoji", "role_id")) or (entry["enabled"] and not previous["enabled"]):
+                    raise HTTPException(403, "Eigene Rollen-Zähler sind nur mit Premium verfügbar.")
+        for entry in custom:
+            role = guild.get_role(entry["role_id"])
+            if (entry["enabled"] and role is None) or entry["role_id"] == guild.id:
+                raise HTTPException(400, "Bitte eine vorhandene Serverrolle außer @everyone auswählen.")
     if not premium and any(
         updates.get(f"{kind}_enabled") for kind in store.PREMIUM_KINDS
     ):
@@ -121,13 +173,12 @@ async def patch_settings(
     if me is None or not me.guild_permissions.manage_channels:
         raise HTTPException(403, "Dem Bot fehlt das Recht „Kanäle verwalten“.")
 
-    settings = await store.save(guild_id, updates)
     cog = bot.get_cog("ServerStats")
     if cog is None:
         raise HTTPException(503, "Das Server-Stats-Modul ist noch nicht bereit.")
 
     try:
-        await cog.sync_guild(guild)
+        await cog.configure_guild(guild, updates, custom, actor)
     except Exception as exc:
         raise HTTPException(502, f"Die Statistikkanäle konnten nicht aktualisiert werden: {exc}")
 
@@ -135,6 +186,6 @@ async def patch_settings(
     await feature_audit.log_action(
         "server_stats_changed",
         actor=actor,
-        detail=f"guild {guild_id}: {updates}",
+        detail=f"guild {guild_id}: {updates}; custom counters: {len(custom) if custom is not None else 'unchanged'}",
     )
     return result

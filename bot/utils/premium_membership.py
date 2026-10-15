@@ -352,6 +352,10 @@ def purge_premium_settings(guild_id: int) -> dict[str, int]:
                         continue
                     cur = db.execute(f'DELETE FROM "{table}" WHERE "{column}"=?', (gid,))
                     deleted[f"{os.path.basename(path)}:{table}"] = cur.rowcount
+                if path.endswith("server_stats.db") and "server_stats_custom" in existing:
+                    # Keep owned channel IDs until the statistics worker removes them.
+                    cur = db.execute("UPDATE server_stats_custom SET enabled=0,deleted=1 WHERE guild_id=?", (gid,))
+                    deleted["server_stats.db:server_stats_custom"] = cur.rowcount
                 if path.endswith("verification.db") and "verification_config" in existing:
                     db.execute("UPDATE verification_config SET user_pull_enabled=0,user_pull_target_guild_id=NULL,user_pull_role_id=NULL WHERE guild_id=?", (gid,))
         except sqlite3.Error:

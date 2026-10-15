@@ -34,6 +34,8 @@ class ServerStats(Cog):
     def __init__(self, client: universitybot):
         self.client = client
         self._pending: dict[int, asyncio.Task] = {}
+        self._dirty: set[int] = set()
+        self._locks: dict[int, asyncio.Lock] = {}
         self.refresh_loop.start()
 
     def cog_unload(self):
@@ -41,6 +43,7 @@ class ServerStats(Cog):
         for task in self._pending.values():
             task.cancel()
         self._pending.clear()
+        self._dirty.clear()
 
     @staticmethod
     def counts(guild: discord.Guild) -> dict[str, int]:
@@ -74,6 +77,20 @@ class ServerStats(Cog):
         return await global_counts(self.client)
 
     async def sync_guild(self, guild: discord.Guild) -> dict:
+        async with self._locks.setdefault(guild.id, asyncio.Lock()):
+            return await self._sync_guild(guild)
+
+    async def configure_guild(self, guild, updates, custom, actor):
+        async with self._locks.setdefault(guild.id, asyncio.Lock()):
+            await store.save(guild.id, updates)
+            if custom is not None:
+                await store.save_custom(guild.id, custom, actor)
+            return await self._sync_guild(guild)
+
+    async def _sync_guild(self, guild: discord.Guild) -> dict:
+        from utils import feature_gates, guild_modules
+        if not guild_modules.is_enabled(guild.id, "server-stats"):
+            return {"counts": self.counts(guild), "created": [], "deleted": []}
         settings = await store.get(guild.id)
         counts = self.counts(guild)
         is_main_support = guild.id == store.MAIN_SUPPORT_GUILD_ID
@@ -124,24 +141,60 @@ class ServerStats(Cog):
             elif channel.name != wanted:
                 await channel.edit(name=wanted, reason="Server-Stats aktualisiert")
 
+        custom = await store.custom_entries(guild.id, include_deleted=True)
+        role_counts = None
+        for entry in custom:
+            channel = guild.get_channel(entry["channel_id"]) if entry["channel_id"] else None
+            if channel is not None and not isinstance(channel, discord.VoiceChannel):
+                channel = None
+            premium = feature_gates.has_premium_access(guild.id, entry["configured_by"])
+            role = guild.get_role(entry["role_id"])
+            active = entry["enabled"] and not entry["deleted"] and premium and role is not None
+            if not active:
+                if channel is not None:
+                    try:
+                        await channel.delete(reason="CloudTIX: Rollen-Zähler deaktiviert oder nicht verfügbar")
+                    except discord.NotFound:
+                        pass
+                    deleted.append(f"custom:{entry['id']}")
+                if entry["channel_id"]:
+                    await store.set_custom_channel(guild.id, entry["id"], None)
+                if entry["deleted"]:
+                    await store.finish_custom_removal(guild.id, entry["id"])
+                continue
+            if role_counts is None:
+                role_counts = await store.role_counts(guild)
+            wanted = store.custom_channel_name(entry, role_counts[role.id])
+            if channel is None:
+                channel = await guild.create_voice_channel(wanted, overwrites=overwrites,
+                    reason="CloudTIX: Eigener Premium-Rollen-Zähler")
+                await store.set_custom_channel(guild.id, entry["id"], channel.id)
+                created.append(f"custom:{entry['id']}")
+            elif channel.name != wanted:
+                await channel.edit(name=wanted, reason="CloudTIX: Rollen-Zähler aktualisiert")
+
         return {"counts": counts, "created": created, "deleted": deleted}
 
     def schedule(self, guild: discord.Guild) -> None:
-        old = self._pending.pop(guild.id, None)
-        if old is not None:
-            old.cancel()
+        self._dirty.add(guild.id)
+        old = self._pending.get(guild.id)
+        if old is not None and not old.done():
+            return
 
         async def later():
             try:
                 # Bündelt schnelle Join-/Leave-Wellen in eine Änderung.
-                await asyncio.sleep(15)
-                await self.sync_guild(guild)
+                while guild.id in self._dirty:
+                    await asyncio.sleep(15)
+                    self._dirty.discard(guild.id)
+                    await self.sync_guild(guild)
             except asyncio.CancelledError:
                 return
             except Exception as exc:
                 print(f"[server_stats] {guild.id}: {exc}")
             finally:
-                self._pending.pop(guild.id, None)
+                if self._pending.get(guild.id) is asyncio.current_task():
+                    self._pending.pop(guild.id, None)
 
         self._pending[guild.id] = asyncio.create_task(later())
 
@@ -178,9 +231,9 @@ class ServerStats(Cog):
 
     @commands.Cog.listener()
     async def on_member_update(self, before: discord.Member, after: discord.Member):
-        # Ein neuer oder entfernter Boost ändert premium_since. Andere
-        # Mitgliederänderungen sollen keinen unnötigen Kanal-Edit auslösen.
-        if before.premium_since != after.premium_since:
+        # Boost- und Rollenänderungen betreffen Zähler. Andere Änderungen
+        # wie ein neuer Nickname benötigen keinen Abgleich.
+        if before.premium_since != after.premium_since or before.roles != after.roles:
             self.schedule(after.guild)
 
     @commands.Cog.listener()

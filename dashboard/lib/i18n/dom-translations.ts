@@ -9534,6 +9534,41 @@ export const phrasePairs: Array<[de: string, en: string]> = [
   // Generator neu laufen lassen.
   // ════════════════════════════════════════════════════════════════
   ["Gestalte Sticky-Nachrichten mit Text, Embed oder Components v2 und verwalte ihre Aktualisierung.", "Design sticky messages with text, embeds or Components v2 and manage their updates."],
+
+  // ════════════════════════════════════════════════════════════════
+  // Vollstaendige Abdeckung der Dashboard-Oberflaeche. Diese Eintraege
+  // stammen aus tools/build_dom_translations.py — nicht von Hand hier
+  // pflegen, sondern die Batches in tools/i18n_work/ anpassen und den
+  // Generator neu laufen lassen.
+  // ════════════════════════════════════════════════════════════════
+  ["Eigene Rollen-Zähler", "Custom role counters"],
+  ["Name, Emoji und Rolle wählen. CloudTIX zählt Personen mit dieser Rolle automatisch – ohne Bots.", "Choose a name, emoji and role. CloudTIX automatically counts people with this role, excluding bots."],
+  ["Rollen-Zähler hinzufügen", "Add role counter"],
+  ["Deine eigenen Statistiken mit Premium", "Your own statistics with Premium"],
+  ["Zeige zum Beispiel die Anzahl deines Teams, deiner Spieler oder deiner VIPs als eigenen Sprachkanal an.", "Display your team, players or VIPs as a custom voice-channel counter."],
+  ["Noch kein eigener Zähler. Füge eine Rolle hinzu und gestalte ihren Statistikkanal.", "No custom counters yet. Add a role and customize its statistics channel."],
+  ["Neuer Rollen-Zähler", "New role counter"],
+  ["Rollen-Zähler aktivieren", "Enable role counter"],
+  ["Zähler entfernen", "Remove counter"],
+  ["Name des Zählers", "Counter name"],
+  ["Zum Beispiel: Teammitglieder", "For example: Team members"],
+  ["Zu zählende Rolle", "Role to count"],
+  ["Normale Emojis verwenden. Custom-Emojis werden in Kanalnamen nicht als Bild angezeigt.", "Use regular emojis. Custom emojis do not display as images in channel names."],
+  ["Diese Rolle wurde gelöscht. Wähle eine andere Rolle oder entferne den Zähler.", "This role was deleted. Select another role or remove the counter."],
+  ["Premium pausiert", "Premium paused"],
+  ["Aktueller Kanal:", "Current channel:"],
+  ["Änderungen werden mit Speichern übernommen. Beim Entfernen wird nur der zugehörige Statistikkanal gelöscht.", "Changes apply when you save. Removing a counter only deletes its statistics channel."],
+  ["Bitte für jeden eigenen Zähler einen Namen und eine vorhandene Rolle auswählen.", "Choose a name and an existing role for each custom counter."],
+  ["Bitte ein normales Emoji statt eines Custom-Emoji-Codes verwenden.", "Please use a regular emoji instead of a custom emoji code."],
+  ["Es sind maximal 20 eigene Rollen-Zähler möglich.", "You can create up to 20 custom role counters."],
+  ["Ungültiger Rollen-Zähler.", "Invalid role counter."],
+  ["Ungültige oder doppelte Zähler-ID.", "Invalid or duplicate counter ID."],
+  ["Der Zählername muss 1 bis 60 Zeichen lang sein und darf keine Steuerzeichen enthalten.", "Counter names must contain 1 to 60 characters and cannot contain control characters."],
+  ["Bitte eine gültige Serverrolle auswählen.", "Please select a valid server role."],
+  ["Der Aktivierungsstatus muss ein Schalterwert sein.", "The enabled setting must be a boolean."],
+  ["Die Rollen-Zähler sind noch nicht verfügbar: Die Mitgliederliste ist unvollständig.", "Role counters are not available yet: the member list is incomplete."],
+  ["Eigene Rollen-Zähler sind nur mit Premium verfügbar.", "Custom role counters are only available with Premium."],
+  ["Bitte eine vorhandene Serverrolle außer @everyone auswählen.", "Please select an existing server role other than @everyone."],
 ];
 
 /**
