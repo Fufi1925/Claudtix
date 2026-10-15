@@ -19,3 +19,6 @@
 .page fieldset:disabled { opacity: .6; }
 @media (max-width: 850px) { .grid { grid-template-columns: minmax(0,1fr); } }
 @media (max-width: 600px) { .card { padding: 18px; border-radius: 16px; } .page, .grid { gap: 16px; } .actions > button { min-height: 44px; } }
+
+.preview { padding: 16px; margin-bottom: 24px; border: 1px solid #343434; border-left-width: 3px; border-radius: 12px; overflow-wrap: anywhere; }
+.preview img { width: 100%; height: auto; max-height: 240px; object-fit: contain; border-radius: 10px; }

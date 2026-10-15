@@ -43,6 +43,7 @@ const defaults: Record<string, any> = {
   allow_participants: false,
   restrict_claimed: false,
   allow_on_behalf: false,
+  request_reported_user: false,
   on_leave: "none",
   name_format: "{prefix}-{ticket_number}-{username}",
   show_capacity: true,
@@ -1015,6 +1016,12 @@ export function TicketPanels({ guildId }: { guildId: string }) {
                             options={priorities}
                           />
                         </Field>
+                        <InlineToggle
+                          label="Beschwerde: gemeldeten Nutzer auswählen"
+                          hint="Vor dem Öffnen wird ein Servermitglied ausgewählt. Die Auswahl vergibt keinen zusätzlichen Zugriff und pingt die Person nicht an. Das Team sieht sie im Ticket. Discord-Administratoren behalten trotzdem Zugriff."
+                          checked={preferences.request_reported_user}
+                          onCheckedChange={(v) => set("request_reported_user", v)}
+                        />
                         <InlineToggle
                           label="Tickets im Auftrag öffnen erlauben"
                           hint="Teammitglieder können mit /ticket create ein Ticket für andere Mitglieder eröffnen."

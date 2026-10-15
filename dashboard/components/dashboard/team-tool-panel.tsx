@@ -13,9 +13,11 @@ import styles from "./team-tool.module.css";
 
 type Kind = "activity-check" | "shifts" | "ai-chat";
 type Config = { channel_id: string | null; role_ids?: string[]; minutes?: number; title?: string; language?: string;
+  message?: string; result_text?: string; image_url?: string; color?: string; confirm_label?: string; on_label?: string; off_label?: string;
+  result_roles_enabled?: boolean; active_role_id?: string | null; inactive_role_id?: string | null;
   enabled?: boolean; commands_enabled?: boolean; cooldown_seconds?: number; history_pairs?: number; personality?: string };
-type Check = { id: string; title: string; deadline: number; state: string; channel_id: string; message_id: string | null; responded: number; pending: number };
-type State = { config: Config; channels: { id: string; name: string }[]; roles: { id: string; name: string }[];
+type Check = { id: string; title: string; deadline: number; state: string; channel_id: string; message_id: string | null; responded: number; pending: number; role_progress?: Record<string, number> };
+type State = { config: Config; channels: { id: string; name: string }[]; roles: { id: string; name: string; assignable?: boolean }[];
   module_enabled: boolean; provider_configured?: boolean; checks?: Check[];
   active?: { user_id: string; name: string; started_at: number }[]; panel?: { channel_id: string; message_id: string } | null };
 
@@ -27,6 +29,7 @@ export function TeamToolPanel({ guildId, kind }: { guildId: string; kind: Kind }
   const [draft, setDraft] = useState<Config | null>(null);
   const [saved, setSaved] = useState<Config | null>(null);
   const [error, setError] = useState("");
+  const [imageFailed, setImageFailed] = useState("");
   const [pollError, setPollError] = useState(false);
   const [loading, setLoading] = useState(true);
   const [revision, setRevision] = useState(0);
@@ -74,7 +77,7 @@ export function TeamToolPanel({ guildId, kind }: { guildId: string; kind: Kind }
   }, [guildId, kind]);
 
   const change = <K extends keyof Config>(key: K, value: Config[K]) => setDraft(current => current ? { ...current, [key]: value } : current);
-  const perform = async (action: "save" | "publish" | "end" | "cancel" | "report", checkId?: string) => {
+  const perform = async (action: "save" | "publish" | "end" | "cancel" | "report" | "retry-roles", checkId?: string) => {
     if (pending.current || !draft) return;
     pending.current = true; setBusy(true); setError("");
     try {
@@ -126,6 +129,20 @@ export function TeamToolPanel({ guildId, kind }: { guildId: string; kind: Kind }
             <label>{s("Titel der Discord-Nachricht", "Discord message title")}<input value={draft.title || ""} maxLength={120} onChange={e => change("title", e.target.value)} /></label>
             <label>{s("Sprache der Discord-Nachricht", "Discord message language")}<select value={draft.language} onChange={e => change("language", e.target.value)}><option value="en">English</option><option value="de">Deutsch</option></select></label>
             {kind === "activity-check" && <label>{s("Dauer in Minuten", "Duration in minutes")}<input type="number" min={1} max={10080} value={draft.minutes ?? 1440} onChange={e => change("minutes", Number(e.target.value))} /></label>}
+            <label>{s("Nachrichtentext", "Message text")}<textarea rows={4} maxLength={1200} value={draft.message || ""} placeholder={s("Leer lassen für den Standardtext.", "Leave blank to use the default text.")} onChange={e => change("message", e.target.value)} /></label>
+            <label>{s("Bild oder GIF als HTTPS-Link", "Image or GIF as an HTTPS link")}<input type="url" maxLength={2048} placeholder="https://…" value={draft.image_url || ""} onChange={e => change("image_url", e.target.value)} /></label>
+            <label>{s("Nachrichtenfarbe", "Message colour")}<input type="color" value={draft.color || "#83c8a1"} onChange={e => change("color", e.target.value)} /></label>
+            {kind === "activity-check" ? <>
+              <label>{s("Text des Bestätigungsbuttons", "Confirmation button text")}<input maxLength={80} value={draft.confirm_label || ""} placeholder={s("Bestätigen", "Confirm")} onChange={e => change("confirm_label", e.target.value)} /></label>
+              <label>{s("Zusatztext der Auswertung", "Additional summary text")}<textarea rows={3} maxLength={1200} value={draft.result_text || ""} onChange={e => change("result_text", e.target.value)} /></label>
+              <label className={styles.toggle}><input type="checkbox" checked={!!draft.result_roles_enabled} onChange={e => change("result_roles_enabled", e.target.checked)} />{s("Nach dem Check Statusrollen vergeben", "Assign status roles after the check")}</label>
+              <label>{s("Rolle: Aktiv / reagiert", "Role: Active / responded")}<select disabled={!draft.result_roles_enabled} value={draft.active_role_id || ""} onChange={e => change("active_role_id", e.target.value || null)}><option value="">{s("Keine Rolle", "No role")}</option>{state.roles.map(role => <option key={role.id} value={role.id} disabled={role.assignable === false}>{role.name}{role.assignable === false ? s(" (über der Bot-Rolle)", " (above the bot role)") : ""}</option>)}</select></label>
+              <label>{s("Rolle: Nicht aktiv / nicht reagiert", "Role: Inactive / no response")}<select disabled={!draft.result_roles_enabled} value={draft.inactive_role_id || ""} onChange={e => change("inactive_role_id", e.target.value || null)}><option value="">{s("Keine Rolle", "No role")}</option>{state.roles.map(role => <option key={role.id} value={role.id} disabled={role.assignable === false}>{role.name}{role.assignable === false ? s(" (über der Bot-Rolle)", " (above the bot role)") : ""}</option>)}</select></label>
+              <p className={styles.hint}>{s("Nach Ablauf oder manuellem Beenden wird die passende Rolle vergeben und die Gegenrolle entfernt. Abgebrochene Checks ändern keine Rollen. Wähle eigene Statusrollen unter der Bot-Rolle; neue Einstellungen gelten nur für neue Checks.", "After the deadline or manual ending, the matching role is assigned and the opposite role is removed. Cancelled checks do not change roles. Choose separate status roles below the bot role; new settings apply only to new checks.")}</p>
+            </> : <>
+              <label>{s("Text des On-Shift-Buttons", "On-Shift button text")}<input maxLength={80} value={draft.on_label || ""} onChange={e => change("on_label", e.target.value)} /></label>
+              <label>{s("Text des Off-Shift-Buttons", "Off-Shift button text")}<input maxLength={80} value={draft.off_label || ""} onChange={e => change("off_label", e.target.value)} /></label>
+            </>}
             <div><p className="text-sm mb-2">{s("Teilnehmende Teamrollen", "Participating team roles")}</p><div className={styles.roles}>{[...state.roles, ...(draft.role_ids || []).filter(id => !state.roles.some(role => role.id === id)).map(id => ({ id, name: s("Gelöschte Rolle", "Deleted role") + " · " + id }))].map(role => <label key={role.id}><input type="checkbox" checked={draft.role_ids?.includes(role.id) || false} disabled={!draft.role_ids?.includes(role.id) && (draft.role_ids?.length || 0) >= 25} onChange={e => change("role_ids", e.target.checked ? [...(draft.role_ids || []), role.id] : draft.role_ids?.filter(id => id !== role.id))} />{role.name}</label>)}</div>
               <p className={`${styles.hint} mt-2`}>{s("Keine Auswahl: Rollen aus Teamliste und Team-Update übernehmen. Maximal 25 Rollen.", "No selection: use roles from Team List and Team Update. Up to 25 roles.")}</p>
             </div>
@@ -140,13 +157,23 @@ export function TeamToolPanel({ guildId, kind }: { guildId: string; kind: Kind }
         {!!dirty && <p className={`${styles.hint} mt-3`}>{s("Speichere deine Änderungen vor dem Veröffentlichen.", "Save your changes before publishing.")}</p>}
       </section>
       <aside className={styles.card}>
+        {kind !== "ai-chat" && <section className={styles.preview} style={{ borderLeftColor: draft.color || "#83c8a1" }}>
+          <p className={styles.hint}>{s("Nachrichtenvorschau", "Message preview")}</p><h3 className="font-semibold mt-2">{draft.title}</h3>
+          <p className="text-sm whitespace-pre-wrap my-3">{draft.message || (kind === "activity-check" ? (draft.language === "de" ? "Bestätige mit dem Button, dass du aktiv bist." : "Press the button to confirm that you are active.") : s("Hier steht die aktuelle Liste der Schichten.", "The current shift list appears here."))}</p>
+          {draft.image_url?.startsWith("https://") && imageFailed !== draft.image_url && <>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={draft.image_url} alt={s("Nachrichtenbild", "Message image")} loading="lazy" referrerPolicy="no-referrer" onError={() => setImageFailed(draft.image_url || "")} />
+          </>}
+          {draft.image_url && imageFailed === draft.image_url && <p className={styles.error}>{s("Das Bild konnte nicht geladen werden. Prüfe den direkten Bildlink.", "The image could not be loaded. Check the direct image URL.")}</p>}
+          <div className={styles.actions}><span className={styles.status}>{kind === "activity-check" ? draft.confirm_label || (draft.language === "de" ? "Bestätigen" : "Confirm") : draft.on_label || "On-Shift"}</span>{kind === "shifts" && <span className={styles.status}>{draft.off_label || "Off-Shift"}</span>}</div>
+        </section>}
         {kind === "activity-check" ? <>
           <h2>{s("Letzte Aktivitäts-Checks", "Recent activity checks")}</h2><p className={styles.hint}>{s("Bis zu drei Checks gleichzeitig. Die Auswertung erscheint nach Ablauf automatisch im selben Discord-Kanal.", "Up to three checks at once. The summary appears automatically in the same Discord channel when time runs out.")}</p>
           {!state.checks?.length && <p className={`${styles.hint} mt-4`}>{s("Noch keine Checks gestartet.", "No checks started yet.")}</p>}
           {state.checks?.map(check => <article key={check.id} className={styles.row}>
-            <strong>{check.title}</strong><span className={styles.status}>{status(check.state)}</span><p>{check.responded} {s("reagiert", "responded")} · {check.pending} {s("nicht reagiert", "not responded")}</p><p className={styles.hint}>{s("Frist", "Deadline")}: {date(check.deadline)}</p>
+            <strong>{check.title}</strong><span className={styles.status}>{status(check.state)}</span><p>{check.responded} {s("reagiert", "responded")} · {check.pending} {s("nicht reagiert", "not responded")}</p><p className={styles.hint}>{s("Frist", "Deadline")}: {date(check.deadline)}</p>{check.role_progress && Object.keys(check.role_progress).length > 0 && <p className={styles.hint}>{s("Statusrollen", "Status roles")}: {check.role_progress.done || 0} {s("angewendet", "applied")} · {check.role_progress.failed || 0} {s("fehlgeschlagen", "failed")} · {check.role_progress.pending || 0} {s("ausstehend", "pending")} · {check.role_progress.left || 0} {s("Server verlassen", "left the server")}</p>}{(check.role_progress?.failed || 0) > 0 && <p className={styles.error}>{s("Prüfe Rollen verwalten und die Position der Statusrollen unter der Bot-Rolle. Danach kannst du fehlgeschlagene Änderungen erneut versuchen.", "Check Manage Roles and ensure the status roles are below the bot role. Then retry failed changes.")}</p>}
             {check.message_id && <a className="underline" target="_blank" rel="noopener noreferrer" href={link(check.channel_id, check.message_id)}>{s("In Discord öffnen", "Open in Discord")}</a>}
-            <div className={styles.actions}><Button size="sm" variant="outline" disabled={busy} onClick={() => perform("report", check.id)}>{s("Auswertung", "Results")}</Button>{["open", "closing"].includes(check.state) && <><Button size="sm" variant="outline" disabled={busy} onClick={() => perform("end", check.id)}>{s("Beenden", "End")}</Button><Button size="sm" variant="ghost" disabled={busy} onClick={() => perform("cancel", check.id)}>{s("Abbrechen", "Cancel")}</Button></>}</div>
+            <div className={styles.actions}><Button size="sm" variant="outline" disabled={busy} onClick={() => perform("report", check.id)}>{s("Auswertung", "Results")}</Button>{check.state === "closed" && (check.role_progress?.failed || 0) > 0 && <Button size="sm" variant="outline" disabled={busy || !state.module_enabled} onClick={() => perform("retry-roles", check.id)}>{s("Statusrollen erneut versuchen", "Retry status roles")}</Button>}{check.state === "open" && <><Button size="sm" variant="outline" disabled={busy} onClick={() => perform("end", check.id)}>{s("Beenden", "End")}</Button><Button size="sm" variant="ghost" disabled={busy} onClick={() => perform("cancel", check.id)}>{s("Abbrechen", "Cancel")}</Button></>}</div>
           </article>)}
           {report && <div className={styles.report} aria-live="polite">{(["responded", "pending"] as const).map(key => <section className={styles.row} key={key}><h3 className="font-semibold">{key === "responded" ? s("Reagiert", "Responded") : s("Nicht reagiert", "Not responded")} ({report[key].length})</h3>{report[key].map(id => <a key={id} href={`https://discord.com/users/${id}`} target="_blank" rel="noopener noreferrer">@{id}</a>)}{!report[key].length && <span>—</span>}</section>)}</div>}
         </> : kind === "shifts" ? <>

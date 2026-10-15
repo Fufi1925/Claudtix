@@ -1031,7 +1031,7 @@ class TicketCog(commands.Cog, name="Ticket System"):
         cat = self.db.fetchone('SELECT panel_id FROM ticket_categories WHERE guild_id=? AND category_id=?', (guild_id, category_id))
         return ticket_settings.sync_settings(self.db, guild_id, cat['panel_id'] if cat else 0, category_id)
 
-    async def create_ticket_flow(self, inter, cat_id, answers=None, creator_id=None):
+    async def create_ticket_flow(self, inter, cat_id, answers=None, creator_id=None, reported_user_id=None):
         from utils import guild_modules,interaction_notices
         if getattr(inter,'extras',{}).get('university_module_blocked'):
             return
@@ -1043,9 +1043,9 @@ class TicketCog(commands.Cog, name="Ticket System"):
         if lock.locked():
             return await inter.response.send_message(view=Panel(f'{ERROR_EMOJI} Please wait', 'Your ticket is already being created.'), ephemeral=True)
         async with lock:
-            return await self._create_ticket_flow(inter, cat_id, answers, creator_id)
+            return await self._create_ticket_flow(inter, cat_id, answers, creator_id, reported_user_id)
 
-    async def _create_ticket_flow(self, inter, cat_id, answers=None, creator_id=None):
+    async def _create_ticket_flow(self, inter, cat_id, answers=None, creator_id=None, reported_user_id=None):
         guild, user = inter.guild, inter.user
         cat_info = self.db.fetchone("SELECT * FROM ticket_categories WHERE category_id=?", (cat_id,))
         disc_cat = guild.get_channel(cat_info['discord_category_id']) if cat_info else None
@@ -1070,8 +1070,16 @@ class TicketCog(commands.Cog, name="Ticket System"):
                 return await inter.response.send_message(view=Panel('Member unavailable','The selected member is no longer on the server.'),ephemeral=True)
         if not preferences['active']:
             return await inter.response.send_message(view=Panel(f'{ERROR_EMOJI} Category unavailable', 'This ticket category has been disabled. Please contact an administrator.'), ephemeral=True)
+        if preferences['request_reported_user'] and reported_user_id is None:
+            de=str(inter.locale).startswith('de')
+            return await inter.response.send_message(
+                "Wähle das Servermitglied aus, das du melden möchtest." if de else "Select the server member you want to report.",
+                view=ReportedUserView(self,cat_id,inter.user.id,user.id,"de" if de else "en"),ephemeral=True)
+        if not preferences['request_reported_user']:
+            reported_user_id=None
         panel_config = self._ticket_panel_config(guild.id, cat_info)
         panel_config['creator_id'] = user.id
+        panel_config['reported_user_id'] = reported_user_id
         # Auswahl und Grenze liegen im Panel-Speicher, damit die
         # Vorschau im Dashboard exakt dieselben Fragen zeigt.
         from api import ticket_panels as regeln
@@ -1101,6 +1109,15 @@ class TicketCog(commands.Cog, name="Ticket System"):
                 )
 
         await inter.response.defer(ephemeral=True)
+        reported_member=None
+        if reported_user_id is not None:
+            try:
+                if not str(reported_user_id).isdigit(): raise ValueError("Invalid member")
+                reported_member=await asyncio.wait_for(guild.fetch_member(int(reported_user_id)),12)
+                if reported_member.bot or reported_member.id==user.id: raise ValueError("Invalid member")
+            except (discord.HTTPException,asyncio.TimeoutError,ValueError):
+                de=str(inter.locale).startswith('de')
+                return await inter.followup.send("Die gemeldete Person ist nicht verfügbar. Bitte wähle ein anderes menschliches Servermitglied." if de else "The reported member is unavailable. Please select another human server member.",ephemeral=True)
         count = self.db.fetchone(
             "SELECT COUNT(*) AS ticket_count FROM open_tickets WHERE guild_id=? AND creator_id=? AND closed_at IS NULL",
             (guild.id, user.id),
@@ -1175,9 +1192,13 @@ class TicketCog(commands.Cog, name="Ticket System"):
                         add_reactions=True,
                         manage_messages=True,
                     )
-                    if preferences['ping_team']:
+                    if preferences['ping_team'] and (reported_member is None or role.id not in {r.id for r in reported_member.roles}):
                         pings.append(role.mention)
         
+        if reported_member is not None:
+            # A member-specific deny overrides ordinary staff-role access;
+            # Discord administrators still bypass channel overwrites.
+            overwrites[reported_member]=discord.PermissionOverwrite(view_channel=False)
         naming = dict(prefix=preferences['prefix'],ticket_number=f'{t_num:04d}',username=user.name.lower(),user_id=str(user.id),display_name=user.display_name,case_id=f'T-{guild.id}-{t_num:04d}')
         name = preferences['name_format']
         for key, value in naming.items():
@@ -1240,6 +1261,8 @@ class TicketCog(commands.Cog, name="Ticket System"):
         ticket_embed.add_field(name='Category', value=cat_info['name'], inline=False)
         ticket_embed.add_field(name='Creator', value=user.mention, inline=False)
         ticket_embed.add_field(name='Priority', value=preferences['priority'].title(), inline=False)
+        if reported_member is not None:
+            ticket_embed.add_field(name='Reported member',value=f'{reported_member.mention} · `{reported_member.id}`',inline=False)
         if not ticket_settings.is_open(preferences):
             ticket_embed.add_field(name='Outside support hours', value=f"Your ticket is open. Our team will reply during its support hours ({preferences['timezone']}).", inline=False)
         if preferences['welcome_image_url']:
@@ -1263,7 +1286,7 @@ class TicketCog(commands.Cog, name="Ticket System"):
             # wichtiger als der Ping.
             pass
 
-        await ch.send(view=from_embed(ticket_embed, TicketActionsView(self, ch.id, cat_id)))
+        await ch.send(view=from_embed(ticket_embed, TicketActionsView(self, ch.id, cat_id)),allowed_mentions=discord.AllowedMentions.none())
         if len(full_message) > 3000:
             await ch.send(view=Panel('Support request', full_message[3000:]))
         from cogs.commands.ticket_workflow import send_answers
@@ -1324,12 +1347,38 @@ class TicketCog(commands.Cog, name="Ticket System"):
     @commands.has_permissions(manage_channels=True)
     async def claim(self, ctx): await self._dispatch_action(ctx, "claim")
 
+class ReportedUserView(discord.ui.View):
+    def __init__(self,cog,category_id,requester_id,creator_id,language="en"):
+        super().__init__(timeout=180)
+        self.cog,self.category_id=cog,category_id
+        self.requester_id,self.creator_id=requester_id,creator_id
+        self.used=False
+        picker=discord.ui.UserSelect(placeholder="Gemeldetes Mitglied auswählen" if language=="de" else "Select the member to report",min_values=1,max_values=1)
+        picker.callback=self.select_member
+        self.picker=picker
+        self.add_item(picker)
+
+    async def select_member(self,interaction):
+        de=str(interaction.locale).startswith('de')
+        if interaction.user.id!=self.requester_id or self.used:
+            return await interaction.response.send_message("Diese Auswahl ist nicht mehr gültig." if de else "This selection is no longer valid.",ephemeral=True)
+        selected=self.picker.values[0]
+        if not isinstance(selected,discord.Member) or selected.guild.id!=interaction.guild_id or selected.bot or selected.id==self.creator_id:
+            return await interaction.response.send_message("Wähle ein anderes menschliches Mitglied dieses Servers." if de else "Select another human member of this server.",ephemeral=True)
+        self.used=True
+        try:
+            await self.cog.create_ticket_flow(interaction,self.category_id,creator_id=self.creator_id,reported_user_id=selected.id)
+        finally:
+            self.stop()
+
+
 class TicketQuestionsModal(discord.ui.Modal):
     def __init__(self, cog, category_id, panel_config):
         super().__init__(title='Open a ticket', timeout=900)
         from cogs.commands.ticket_workflow import add_fields
         self.cog, self.category_id = cog, category_id
         self.creator_id = panel_config.get('creator_id')
+        self.reported_user_id = panel_config.get('reported_user_id')
         self.inputs = add_fields(self, panel_config['questions'])
 
     async def on_submit(self, interaction):
@@ -1338,7 +1387,7 @@ class TicketQuestionsModal(discord.ui.Modal):
             answers = form_answers(self.inputs)
         except ValueError as exc:
             return await interaction.response.send_message(view=Panel('Check your answers',str(exc)),ephemeral=True)
-        await self.cog.create_ticket_flow(interaction,self.category_id,answers=answers,creator_id=self.creator_id)
+        await self.cog.create_ticket_flow(interaction,self.category_id,answers=answers,creator_id=self.creator_id,reported_user_id=self.reported_user_id)
 
 
 class TicketPanelSelect(discord.ui.View):

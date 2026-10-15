@@ -820,7 +820,17 @@ async function authorize(
     if (!session?.user?.id) return { ok: false, response: deny(401, "Not signed in.") };
     if (isGlobalAdmin(session.user.id) || await managesGuildOnDiscord(guildId)) return { ok: true };
     const required = request.method === "GET" || rest[3] === "report" ? "guild.view"
-      : request.method === "POST" ? "channels.manage" : "settings.edit";
+      : request.method === "POST" ? (rest[3] === "retry-roles" ? "roles.manage" : "channels.manage") : "settings.edit";
+    if (request.method === "PATCH" && kind === "activity-check") {
+      let body: any;
+      try { body = await request.clone().json(); }
+      catch { return { ok: false, response: deny(400, "Invalid JSON body.") }; }
+      const config = body?.config;
+      if (config && (config.result_roles_enabled || (config.result_roles_enabled !== false &&
+          (Object.prototype.hasOwnProperty.call(config, "active_role_id") || Object.prototype.hasOwnProperty.call(config, "inactive_role_id"))))
+          && !await hasTeamPermission(session.user.id, "roles.manage", guildId))
+        return { ok: false, response: deny(403, "This requires the 'roles.manage' permission.") };
+    }
     if (await hasTeamPermission(session.user.id, required, guildId)) return { ok: true };
     return { ok: false, response: deny(403, `This requires the '${required}' permission.`) };
   }

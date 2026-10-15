@@ -9825,6 +9825,33 @@ export const phrasePairs: Array<[de: string, en: string]> = [
   ["Keine aktiven Nickname-Regeln und keine verwalteten Namen vorhanden.", "There are no active nickname rules or managed names."],
   ["Discord-Mitglieder konnten nicht geladen werden. Bitte erneut anwenden; vorhandene Regeln bleiben gespeichert.", "Could not load Discord members. Please apply again; existing rules remain saved."],
   ["Übernahme gestoppt. Deine Regeln bleiben gespeichert.", "Application stopped. Your rules remain saved."],
+
+  // ════════════════════════════════════════════════════════════════
+  // Vollstaendige Abdeckung der Dashboard-Oberflaeche. Diese Eintraege
+  // stammen aus tools/build_dom_translations.py — nicht von Hand hier
+  // pflegen, sondern die Batches in tools/i18n_work/ anpassen und den
+  // Generator neu laufen lassen.
+  // ════════════════════════════════════════════════════════════════
+  ["Nachrichtentexte dürfen höchstens 1200 Zeichen enthalten.", "Message texts may contain up to 1200 characters."],
+  ["Button-Texte dürfen höchstens 80 Zeichen enthalten.", "Button labels may contain up to 80 characters."],
+  ["Button-Texte dürfen keine Steuerzeichen enthalten.", "Button labels cannot contain control characters."],
+  ["Aktiv- und Inaktiv-Rolle müssen verschieden sein.", "The active and inactive roles must be different."],
+  ["Bitte mindestens eine Statusrolle auswählen.", "Select at least one status role."],
+  ["Bitte eine vorhandene Statusrolle auswählen.", "Select an existing status role."],
+  ["Statusrollen müssen unter der Bot-Rolle stehen und dürfen keine verwalteten Rollen sein.", "Status roles must be below the bot role and cannot be managed roles."],
+  ["Der Bot benötigt Rollen verwalten für die Statusrollen.", "The bot needs Manage Roles for status role assignments."],
+  ["Bitte warte, bis die Auswertung abgeschlossen ist.", "Please wait until the summary is complete."],
+  ["Es gibt keine fehlgeschlagenen Rollenänderungen.", "There are no failed role changes."],
+  ["Beschwerde: gemeldeten Nutzer auswählen", "Complaint: select the reported member"],
+  ["Vor dem Öffnen wird ein Servermitglied ausgewählt. Die Auswahl vergibt keinen zusätzlichen Zugriff und pingt die Person nicht an. Das Team sieht sie im Ticket. Discord-Administratoren behalten trotzdem Zugriff.", "Select a server member before opening the ticket. The selection does not grant extra access or ping that person. The team can see them in the ticket. Discord administrators still have access."],
+
+  // ════════════════════════════════════════════════════════════════
+  // Vollstaendige Abdeckung der Dashboard-Oberflaeche. Diese Eintraege
+  // stammen aus tools/build_dom_translations.py — nicht von Hand hier
+  // pflegen, sondern die Batches in tools/i18n_work/ anpassen und den
+  // Generator neu laufen lassen.
+  // ════════════════════════════════════════════════════════════════
+  ["Die Teilnehmer konnten nicht vollständig geladen werden. Bitte erneut versuchen; es wurde kein Check gestartet.", "Could not load all participants. Please try again; no check was started."],
 ];
 
 /**

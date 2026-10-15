@@ -40,6 +40,9 @@ async def connection():
                 CREATE TABLE IF NOT EXISTS activity_reports (
                     check_id TEXT NOT NULL, page INTEGER NOT NULL, message_id INTEGER NOT NULL,
                     PRIMARY KEY(check_id,page));
+                CREATE TABLE IF NOT EXISTS activity_role_actions (
+                    check_id TEXT NOT NULL,user_id INTEGER NOT NULL,status TEXT NOT NULL DEFAULT 'pending',
+                    detail TEXT NOT NULL DEFAULT '', PRIMARY KEY(check_id,user_id));
                 CREATE TABLE IF NOT EXISTS shift_sessions (
                     id INTEGER PRIMARY KEY AUTOINCREMENT, guild_id INTEGER NOT NULL,
                     user_id INTEGER NOT NULL, started_at REAL NOT NULL, ended_at REAL);
@@ -50,6 +53,10 @@ async def connection():
                 CREATE TABLE IF NOT EXISTS shift_roles (
                     guild_id INTEGER NOT NULL, role_id INTEGER NOT NULL, PRIMARY KEY(guild_id,role_id));
             """)
+            async with db.execute("PRAGMA table_info(activity_checks)") as cursor:
+                columns={row[1] for row in await cursor.fetchall()}
+            if "config_json" not in columns:
+                await db.execute("ALTER TABLE activity_checks ADD COLUMN config_json TEXT NOT NULL DEFAULT '{}'")
             await db.commit()
         yield db
 
@@ -78,14 +85,14 @@ async def manager(member):
     return bool(settings.get("enabled") and team_update_store.may_use(settings, member))
 
 
-async def start_check(guild_id, channel_id, creator_id, title, minutes, roster, language):
+async def start_check(guild_id, channel_id, creator_id, title, minutes, roster, language, config=None):
     check_id = uuid.uuid4().hex
     async with lock(guild_id), connection() as db:
         async with db.execute("SELECT COUNT(*) FROM activity_checks WHERE guild_id=? AND state IN ('open','closing')", (guild_id,)) as cursor:
             if (await cursor.fetchone())[0] >= 3:
                 raise ValueError("Es können höchstens drei Aktivitäts-Checks gleichzeitig laufen.")
         now = time.time()
-        await db.execute("INSERT INTO activity_checks VALUES (?,?,?,NULL,?,?,?,'open',?,?)", (check_id,guild_id,channel_id,creator_id,title,now + minutes*60,now,language))
+        await db.execute("INSERT INTO activity_checks (id,guild_id,channel_id,message_id,creator_id,title,deadline,state,created_at,language,config_json) VALUES (?,?,?,NULL,?,?,?,'open',?,?,?)", (check_id,guild_id,channel_id,creator_id,title,now + minutes*60,now,language,json.dumps(config or {})))
         await db.executemany("INSERT INTO activity_members VALUES (?,?,NULL)", [(check_id, user_id) for user_id in roster])
         await db.commit()
     return check_id
@@ -160,6 +167,11 @@ def error_text(error, language):
     return {
         "Das Modul ist deaktiviert.": "This module is disabled.",
         "Bitte einen vorhandenen Textkanal auswählen.": "Please select an existing text channel.",
+        "Die Teilnehmer konnten nicht vollständig geladen werden. Bitte erneut versuchen; es wurde kein Check gestartet.": "Could not load all participants. Please try again; no check was started.",
+        "Statusrollen müssen unter der Bot-Rolle stehen und dürfen keine verwalteten Rollen sein.": "Status roles must be below the bot role and cannot be managed roles.",
+        "Der Bot benötigt Rollen verwalten für die Statusrollen.": "The bot needs Manage Roles for status role assignments.",
+        "Bitte mindestens eine Statusrolle auswählen.": "Select at least one status role.",
+        "Aktiv- und Inaktiv-Rolle müssen verschieden sein.": "The active and inactive roles must be different.",
         "Der Bot benötigt Kanal ansehen, Nachrichten senden, Links einbetten und Nachrichtenverlauf anzeigen.": "The bot needs View Channel, Send Messages, Embed Links and Read Message History.",
         "Es können höchstens drei Aktivitäts-Checks gleichzeitig laufen.": "Up to three activity checks can run at the same time.",
         "Dieser Aktivitäts-Check ist bereits beendet.": "This activity check has already ended.",
@@ -178,8 +190,11 @@ def error_text(error, language):
 
 
 DEFAULTS = {
-    "activity-check": {"channel_id": None, "role_ids": [], "minutes": 1440, "title": "Team activity", "language": "en"},
-    "shifts": {"channel_id": None, "role_ids": [], "title": "On-Shift", "language": "en"},
+    "activity-check": {"channel_id": None, "role_ids": [], "minutes": 1440, "title": "Team activity", "language": "en",
+        "message": "", "result_text": "", "image_url": "", "color": "#83c8a1", "confirm_label": "",
+        "result_roles_enabled": False, "active_role_id": None, "inactive_role_id": None},
+    "shifts": {"channel_id": None, "role_ids": [], "title": "On-Shift", "language": "en",
+        "message": "", "image_url": "", "color": "#83c8a1", "on_label": "On-Shift", "off_label": "Off-Shift"},
 }
 
 
@@ -206,3 +221,29 @@ async def save_settings(guild_id, kind, config):
             await db.executemany("INSERT INTO shift_roles VALUES (?,?)", [(guild_id,int(role)) for role in config["role_ids"]])
         await db.commit()
     return await settings(guild_id,kind)
+
+
+def check_config(check):
+    try: return json.loads(check.get("config_json") or "{}")
+    except (ValueError,TypeError): return {}
+
+
+async def role_progress(check_id):
+    async with connection() as db:
+        async with db.execute("SELECT status,COUNT(*) FROM activity_role_actions WHERE check_id=? GROUP BY status",(check_id,)) as cursor:
+            return {row[0]:row[1] for row in await cursor.fetchall()}
+
+
+def validate_status_roles(guild,config):
+    if not config.get("result_roles_enabled"): return
+    values=[config.get("active_role_id"),config.get("inactive_role_id")]
+    if not any(values): raise ValueError("Bitte mindestens eine Statusrolle auswählen.")
+    if values[0] and values[0]==values[1]: raise ValueError("Aktiv- und Inaktiv-Rolle müssen verschieden sein.")
+    me=guild.me
+    if not me or not (me.guild_permissions.administrator or me.guild_permissions.manage_roles):
+        raise ValueError("Der Bot benötigt Rollen verwalten für die Statusrollen.")
+    for value in values:
+        if not value: continue
+        role=guild.get_role(int(value))
+        if role is None or role.is_default() or role.managed or role>=me.top_role:
+            raise ValueError("Statusrollen müssen unter der Bot-Rolle stehen und dürfen keine verwalteten Rollen sein.")

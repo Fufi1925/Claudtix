@@ -55,6 +55,7 @@ USER_DATA_TABLES = {
     "custom_roles",
     # Original/applied nicknames belong to members, not portable server rules.
     "nickname_members",
+    "activity_role_actions",
 }
 
 # NOTE: `np` (the no-prefix allow list) used to be treated as user data and

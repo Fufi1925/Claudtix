@@ -1,6 +1,8 @@
 """Guild-scoped settings and publication for activity, shifts and Discord AI chat."""
 import asyncio
 import os
+import re
+from utils.teamlist_media import image_url
 
 import discord
 from fastapi import APIRouter, Depends, HTTPException
@@ -42,6 +44,33 @@ def validate(guild, kind, data, current):
             raise ValueError("Bitte einen Titel mit 1 bis 120 Zeichen eingeben.")
         config["title"] = config["title"].strip()
         if config["language"] not in ("de","en"): raise ValueError("Bitte Deutsch oder Englisch auswählen.")
+        for key in ("message", "result_text"):
+            if key in config and (not isinstance(config[key],str) or len(config[key])>1200):
+                raise ValueError("Nachrichtentexte dürfen höchstens 1200 Zeichen enthalten.")
+        config["image_url"]=image_url(config.get("image_url",""))
+        if not isinstance(config["color"],str) or not re.fullmatch(r"#[0-9a-fA-F]{6}",config["color"]):
+            raise ValueError("Bitte eine gültige Hex-Farbe eingeben.")
+        for key in ("confirm_label","on_label","off_label"):
+            if key in config and (not isinstance(config[key],str) or len(config[key])>80):
+                raise ValueError("Button-Texte dürfen höchstens 80 Zeichen enthalten.")
+            if key in config:
+                config[key]=config[key].strip()
+                if any(ord(char)<32 for char in config[key]): raise ValueError("Button-Texte dürfen keine Steuerzeichen enthalten.")
+        if kind=="activity-check":
+            if not isinstance(config["result_roles_enabled"],bool): raise ValueError("Ungültiger Schalterwert.")
+            if config["active_role_id"] and config["active_role_id"]==config["inactive_role_id"]:
+                raise ValueError("Aktiv- und Inaktiv-Rolle müssen verschieden sein.")
+            if config["result_roles_enabled"] and not (config["active_role_id"] or config["inactive_role_id"]):
+                raise ValueError("Bitte mindestens eine Statusrolle auswählen.")
+            for key in ("active_role_id","inactive_role_id"):
+                value=config[key]
+                if value is None: continue
+                if not isinstance(value,str) or not value.isdigit(): raise ValueError("Bitte eine vorhandene Statusrolle auswählen.")
+                role=guild.get_role(int(value))
+                if config["result_roles_enabled"] and (not role or role.is_default() or role.managed or not guild.me or role>=guild.me.top_role):
+                    raise ValueError("Statusrollen müssen unter der Bot-Rolle stehen und dürfen keine verwalteten Rollen sein.")
+            if config["result_roles_enabled"] and not (guild.me and (guild.me.guild_permissions.administrator or guild.me.guild_permissions.manage_roles)):
+                raise ValueError("Der Bot benötigt Rollen verwalten für die Statusrollen.")
         if kind == "activity-check" and (type(config["minutes"]) is not int or not 1<=config["minutes"]<=10080):
             raise ValueError("Die Dauer muss zwischen 1 und 10080 Minuten liegen.")
     if channel_id:
@@ -56,7 +85,7 @@ def validate(guild, kind, data, current):
 async def state(guild,kind):
     config = await ai_chat.channel_settings(guild.id) if kind=="ai-chat" else await store.settings(guild.id,kind)
     result = {"config":config, "channels":[{"id":str(c.id),"name":c.name} for c in guild.text_channels],
-        "roles":[{"id":str(r.id),"name":r.name} for r in sorted(guild.roles,reverse=True) if not r.is_default() and not r.managed],
+        "roles":[{"id":str(r.id),"name":r.name,"assignable":bool(guild.me and r<guild.me.top_role)} for r in sorted(guild.roles,reverse=True) if not r.is_default() and not r.managed],
         "module_enabled":guild_modules.is_enabled(guild.id,kind)}
     if kind=="activity-check":
         async with store.connection() as db:
@@ -66,7 +95,7 @@ async def state(guild,kind):
         for row in rows:
             yes,no=await store.result(row["id"])
             checks.append({**dict(row),"channel_id":str(row["channel_id"]),"message_id":str(row["message_id"]) if row["message_id"] else None,
-                "responded":len(yes),"pending":len(no)})
+                "responded":len(yes),"pending":len(no),"role_progress":await store.role_progress(row["id"])})
         result["checks"]=checks
     elif kind=="shifts":
         result["active"]=[{"user_id":str(row["user_id"]),"started_at":row["started_at"],
@@ -108,16 +137,25 @@ async def handle(bot,guild_id,kind,action,data=None,check_id=None):
                         if not actor.isdigit(): raise HTTPException(400,"Fehlende Benutzerkennung.")
                         await cog.publish_activity(guild,channel,int(actor),config)
                     else: await cog.publish_shift_panel(guild,channel)
-                elif kind=="activity-check" and action in {"end","cancel","report"}:
+                elif kind=="activity-check" and action in {"end","cancel","report","retry-roles"}:
                     check=await store.get_check(check_id)
                     if not check or check["guild_id"]!=guild_id: raise HTTPException(404,"Check nicht gefunden.")
                     if action=="report":
                         yes,no=await store.result(check_id)
                         return {"responded":[str(uid) for uid in yes],"pending":[str(uid) for uid in no]}
-                    if action=="end": await cog.finish(check)
+                    if action=="end": await cog.request_finish(check)
+                    elif action=="retry-roles":
+                        async with store.lock(guild_id),store.connection() as db:
+                            async with db.execute("SELECT state FROM activity_checks WHERE id=? AND guild_id=?",(check_id,guild_id)) as cursor:
+                                current=await cursor.fetchone()
+                            if not current or current[0]!="closed": raise ValueError("Bitte warte, bis die Auswertung abgeschlossen ist.")
+                            cursor=await db.execute("UPDATE activity_role_actions SET status='pending',detail='' WHERE check_id=? AND status='failed'",(check_id,))
+                            if not cursor.rowcount: raise ValueError("Es gibt keine fehlgeschlagenen Rollenänderungen.")
+                            await db.execute("UPDATE activity_checks SET state='closing' WHERE id=?",(check_id,)); await db.commit()
+                        await cog.request_finish(check)
                     else:
-                        async with cog._finishing.setdefault(guild_id,asyncio.Lock()),store.lock(guild_id),store.connection() as db:
-                            cursor=await db.execute("UPDATE activity_checks SET state='cancelled' WHERE id=? AND guild_id=? AND state IN ('open','closing')",(check_id,guild_id))
+                        async with store.lock(guild_id),store.connection() as db:
+                            cursor=await db.execute("UPDATE activity_checks SET state='cancelled' WHERE id=? AND guild_id=? AND state='open'",(check_id,guild_id))
                             if not cursor.rowcount: raise ValueError("Dieser Aktivitäts-Check ist bereits beendet.")
                             await db.commit()
                         channel=guild.get_channel(check["channel_id"])

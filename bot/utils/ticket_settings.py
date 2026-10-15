@@ -9,7 +9,7 @@ FEEDBACK_SCHEMA = "CREATE TABLE IF NOT EXISTS ticket_feedback_requests (channel_
 RATING_SCHEMA = "CREATE TABLE IF NOT EXISTS ticket_ratings (channel_id INTEGER PRIMARY KEY, guild_id INTEGER NOT NULL, creator_id INTEGER NOT NULL, score INTEGER NOT NULL, comment TEXT NOT NULL DEFAULT '', created_at REAL NOT NULL)"
 DEFAULTS = dict(active=True, prefix='ticket', description='', capacity=50, priority='normal',
     ping_team=True, ticket_limit=3, staff_only_close=True, allow_participants=False,
-    restrict_claimed=False, allow_on_behalf=False, on_leave='none', name_format='{prefix}-{ticket_number}-{username}',
+    restrict_claimed=False, allow_on_behalf=False, request_reported_user=False, on_leave='none', name_format='{prefix}-{ticket_number}-{username}',
     show_capacity=True, timezone='Europe/Berlin', opening_hours=[], claim_category_id='',
     rating_enabled=False, rating_channel_id='', rating_public_channel_id='',
     rating_values=['creator', 'category', 'duration'], snippets=[],
