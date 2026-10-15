@@ -116,6 +116,65 @@ class LookupNoticeView(LayoutView):
         self.add_item(Container(*parts, accent_colour=0xF2F2F2))
 
 
+class IncidentView(LayoutView):
+    """An immutable outage/recovery notice, separate from the live panel."""
+
+    def __init__(self, *, brand, state, health, occurred_at, since,
+                 poll_seconds, failures=0, website="", banner="", mention=""):
+        super().__init__(timeout=None)
+        down = state == "down"
+        starting = state == "starting"
+        role = "down" if down else "starting" if starting else "online"
+        title = "Service disruption" if down else "Service reachable again" if starting else "Service restored"
+        if mention:
+            self.add_item(TextDisplay(mention))
+        parts = []
+        if banner:
+            parts.extend([MediaGallery(MediaGalleryItem(banner)), _rule()])
+        parts.append(TextDisplay(f"## {emojis.markup(role)} {brand} · {title}"))
+        explanation = (
+            "We cannot reach the main service. Bot commands and the dashboard may be unavailable."
+            if down else
+            "The service is responding again. Startup is still in progress; some features may remain unavailable."
+            if starting else
+            "The service is responding again, the bot is ready and the dashboard reports online."
+        )
+        parts.extend([TextDisplay(f"> {emojis.markup('info')} {explanation}"), _rule()])
+        timing = f"{emojis.markup('uptime')} {'Detected' if down else 'Recovered'}: **{timestamp(occurred_at)}**"
+        if down:
+            timing += f"\n{emojis.markup('performance')} Consecutive failed checks: **{failures:,}**"
+        else:
+            timing += (
+                f"\n{emojis.markup('down')} Outage detected: **{timestamp(since)}**"
+                f"\n{emojis.markup('uptime')} Recorded outage duration: **{duration(int(occurred_at - since))}**"
+            )
+        parts.append(TextDisplay(timing))
+        bot_state = "Not ready" if health.reachable and not health.bot_ready else "Ready" if health.reachable else "Unavailable"
+        dashboard_state = {"online": "Online", "starting": "Starting", "offline": "Offline"}.get(health.dashboard, "Unknown") if health.reachable else "Unavailable"
+        details = (
+            f"{emojis.markup('bot')} Main service: **{'Unreachable' if down else 'Reachable'}**\n"
+            f"{emojis.markup('bot')} Discord bot: **{bot_state}**\n"
+            f"{emojis.markup('website')} Dashboard: **{dashboard_state}**"
+        )
+        if health.status_code is not None:
+            details += f"\n{emojis.markup('info')} Health endpoint: **HTTP {health.status_code}**"
+        parts.extend([_rule(), TextDisplay(details), _rule()])
+        advice = (
+            "Automatic monitoring continues. Please wait before retrying. The cause and recovery time have not been confirmed."
+            if down else
+            "Automatic monitoring continues while startup finishes. Check the live panel for the latest readiness."
+            if starting else
+            "You can try again now. If you still experience issues, refresh the dashboard and check the status page."
+        )
+        parts.append(TextDisplay(
+            f"{advice}\n-# Checks run every {duration(poll_seconds)}. This notice records a state change; the live panel updates automatically."
+        ))
+        if website:
+            parts.append(ActionRow(Button(label="Status page", url=f"{website.rstrip('/')}/status", emoji=emojis.button('website'))))
+        parts.append(TextDisplay("-# CloudTIX Status System · Automatic incident notice · All times UTC"))
+        self.add_item(Container(*parts, accent_colour=RED if down else AMBER if starting else GREEN))
+
+
 class LookupModal(Modal, title="CloudTIX · Server Lookup"):
     def __init__(self, callback, banner):
         super().__init__(timeout=180)

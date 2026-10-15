@@ -66,6 +66,19 @@ Nachricht und übernimmt sie.
 Ein einzelner Fehlversuch ist keine Störung. Sonst gäbe es bei jedem
 Update des Hauptbots einen Fehlalarm.
 
+**Störung und Entwarnung.** Separate englische Components-V2-Karten mit
+CloudTIX-Banner, eigenen Anwendungs-Emojis und Button zur Statusseite.
+Sie zeigen den UTC-Zeitpunkt, bei Ausfällen die Anzahl fehlgeschlagener
+Prüfungen und bei Rückkehr die Dauer seit Erkennung des Ausfalls.
+Bot-Bereitschaft, Dashboard-Zustand und der HTTP-Status der letzten
+Gesundheitsprüfung werden getrennt dargestellt. Eine noch laufende
+Startphase wird ausdrücklich als solche angezeigt. Ursachen und
+Reparaturzeiten werden nicht erfunden. Während Wartungen bleiben diese
+Meldungen stumm. `STATUS_ALERT_ROLE_ID` gilt weiterhin; es wird nur die
+konfigurierte Rolle beziehungsweise `everyone` erwähnt. Beim Neustart
+werden nur Live-Panels übernommen und bereinigt; Vorfallmeldungen und
+Changelogs bleiben erhalten.
+
 **Changelogs senden.** Über den Endpunkt `POST /send`, mit demselben
 `DASHBOARD_API_KEY`. Nur in den Support-Server — der Endpunkt hat keine
 Rechteprüfung pro Server hinter sich und darf deshalb nicht zum

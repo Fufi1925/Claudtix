@@ -45,7 +45,7 @@ import discord
 
 import emojis
 import history
-from view import HistoryView
+from view import HistoryView, IncidentView
 from service_errors import MainServiceError
 from status_text import duration, timestamp
 
@@ -772,6 +772,18 @@ class StatusBot(discord.Client):
             async for message in channel.history(limit=50):
                 if message.author.id != self.user.id:
                     continue
+                # Only recycle live panels. Incident cards and changelogs
+                # are history and must survive restarts.
+                pending = list(message.components)
+                is_panel = False
+                while pending:
+                    component = pending.pop()
+                    if getattr(component, "custom_id", None) == "cloudtix:status:server-lookup":
+                        is_panel = True
+                        break
+                    pending.extend(getattr(component, "children", []))
+                if not is_panel:
+                    continue
                 if self.message is None:
                     self.message = message
                 else:
@@ -960,21 +972,7 @@ class StatusBot(discord.Client):
         # "unknown -> down" happens when the watcher itself starts up
         # while the main bot is already down. Worth announcing. But
         # "unknown -> online" is just this service booting.
-        if now == "down":
-            text = (
-                f"# {emojis.markup('down')} Outage\n"
-                f"{BRAND} has been unreachable since `{timestamp(time.time())}`.\n"
-                "-# The status panel above updates automatically."
-            )
-        elif previous == "down" and now in ("online", "starting"):
-            outage = max(0, int(time.time() - since))
-            text = (
-                f"# {emojis.markup('online')} Service restored\n"
-                f"{BRAND} is reachable again. The outage lasted "
-                f"{_duration(outage)}.\n"
-                "-# If anything still looks wrong, try refreshing."
-            )
-        else:
+        if now != "down" and not (previous == "down" and now in ("online", "starting")):
             return
 
         channel = self.get_channel(STATUS_CHANNEL_ID)
@@ -985,9 +983,17 @@ class StatusBot(discord.Client):
                 return
 
         content, mentions = self.alert_mention()
+        view = IncidentView(
+            brand=BRAND, state=now, health=self.health,
+            occurred_at=self.state_since, since=since,
+            poll_seconds=POLL_SECONDS, failures=self.consecutive_failures,
+            website=WEBSITE_URL,
+            banner=f"{WEBSITE_URL}/banner_cloudtix_nur_wolken_weiss.gif",
+            mention=content,
+        )
         try:
             await channel.send(
-                content=f"{content}\n{text}" if content else text,
+                view=view,
                 allowed_mentions=mentions,
             )
         except discord.Forbidden:
