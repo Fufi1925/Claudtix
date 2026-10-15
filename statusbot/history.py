@@ -268,7 +268,7 @@ def summary(now: float | None = None) -> dict:
     rows = _rows(window_start)
 
     if not rows:
-        return {"known": False, "reason": "noch keine Aufzeichnung"}
+        return {"known": False, "reason": "no history recorded yet"}
 
     # Clip the first span to the start of the window.
     spans: list[tuple[float, float, str]] = []
@@ -279,13 +279,13 @@ def summary(now: float | None = None) -> dict:
             spans.append((start, end, state))
 
     if not spans:
-        return {"known": False, "reason": "noch keine Aufzeichnung"}
+        return {"known": False, "reason": "no history recorded yet"}
 
     measured = sum(end - start for start, end, _ in spans)
 
     # Less than an hour of record is not a percentage worth printing.
     if measured < 3600:
-        return {"known": False, "reason": "noch zu wenig Daten"}
+        return {"known": False, "reason": "not enough measurements yet"}
 
     up = sum(
         end - start

@@ -90,16 +90,16 @@ def latency_chart(slots: list[dict]) -> tuple[str, str]:
 
     average = sum(measured) / len(measured)
     caption = (
-        f"0–{int(top)} ms · ø {int(average)} ms · "
+        f"0–{int(top)} ms · avg {int(average)} ms · "
         f"max {int(peak)} ms"
     )
     # Only explain the marks that actually appear, or the caption is
     # longer than the chart.
     legend = []
     if UNKNOWN in columns:
-        legend.append(f"`{UNKNOWN}` keine Daten")
+        legend.append(f"`{UNKNOWN}` no data")
     if OUTAGE in columns:
-        legend.append(f"`{OUTAGE}` nicht erreichbar")
+        legend.append(f"`{OUTAGE}` unreachable")
     if legend:
         caption += " · " + " · ".join(legend)
     return "".join(columns), caption
@@ -131,18 +131,18 @@ def availability_chart(slots: list[dict]) -> tuple[str, str]:
 
     parts = []
     if unknown == len(slots):
-        # Nothing was measured at all. Saying "keine Störung" here would
+        # Nothing was measured at all. Saying "no outages" here would
         # be a claim about a window nobody watched -- the same mistake
         # as an uptime figure from an empty database.
-        return "".join(marks), "keine Messwerte in diesem Zeitraum"
+        return "".join(marks), "no measurements in this period"
     if outages:
-        parts.append(f"{outages}× Störung")
+        parts.append(f"{outages}× outage")
     else:
-        parts.append("keine Störung")
+        parts.append("no outages")
     if unknown:
         # Named rather than hidden: these are the slots where the
         # watcher itself was not running.
-        parts.append(f"{unknown}× keine Daten")
+        parts.append(f"{unknown}× no data")
 
     return "".join(marks), " · ".join(parts)
 

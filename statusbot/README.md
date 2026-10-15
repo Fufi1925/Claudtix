@@ -106,6 +106,30 @@ bleiben.
 
 Befehle von anderen Servern oder von Bots werden ignoriert.
 
+## Sprache und neue Befehlsnamen
+
+Alle vom Status-Bot erzeugten Benutzertexte sind fest Englisch: Live- und
+Partner-Panels, Lookup, Fehlermeldungen, Verlauf samt Diagrammlegenden,
+Wartungsmeldungen, Ausfall-/Entwarnungsmeldungen, Knöpfe und Präsenztext.
+Befehle: `/status`, `/history hours:24` und
+`/maintenance enabled:true reason:Database-migration` beziehungsweise
+`/maintenance enabled:false`. Die bisherigen deutschen Befehlsnamen werden beim
+nächsten Command-Sync ersetzt. Zeitangaben stehen als feste UTC-Zeit oder englische
+Dauer im Nachrichtentext, damit Discord sie nicht clientabhängig übersetzt.
+Servernamen, selbst eingegebene Wartungsgründe und zugelieferte Nachrichtentexte
+werden als Nutzereingaben unverändert übernommen.
+
+Ist der Main-Bot auf dem gesuchten Server nicht vorhanden, wird eine private
+Components-V2-Karte angezeigt: „What a shame — CloudTIX isn't in this server yet.“
+und eine Einladung als `>`-Zitat mit eigenen Custom-Emojis. **Invite CloudTIX**
+öffnet die Discord-Einladung für die tatsächliche Main-Bot-Anwendung mit der
+angefragten Server-ID vorausgewählt. Der API-Fehlercode `bot_not_in_guild`
+unterscheidet diesen Fall von einem API-Ausfall oder fehlender Berechtigung.
+Nur bei diesem bestätigten Fall wird die Einladung angeboten. Der Main-Bot muss
+vor der Abfrage bereit sein; ein noch nicht gefüllter Server-Cache wird nicht als
+fehlende Mitgliedschaft behandelt. Auch ungültige IDs und andere Lookup-Fehler
+erscheinen als englische Components-V2-Karten.
+
 ## Neues Statuspanel
 
 Eine CloudTIX-Karte mit dem vorhandenen animierten weißen Wolkenbanner,
@@ -117,7 +141,7 @@ Trennlinien und vier Bereichen:
    Hauptbot-Prozesses und dessen Laufzeit.
 3. **Dashboard:** angemeldete Konten, protokollierte Panel-Aktionen und
    Erreichbarkeit des Dashboards.
-4. **Zeit & Verfügbarkeit:** letzte Prüfung als Discord-Zeitstempel, aktueller
+4. **Zeit & Verfügbarkeit:** letzte Prüfung als feste UTC-Zeitangabe, aktueller
    Zustand, Zustandsbeginn und die vorhandene Erreichbarkeitshistorie.
 
 Der Template-Bot und seine simulierten Zahlen wurden vollständig entfernt.
@@ -135,7 +159,7 @@ verfügbar, ebenso die Statuspanels auf freigeschalteten Partner-Servern.
   persönlichen Inhalte oder Zugangsdaten ausgegeben. Die Gesamtzahl enthält auch
   Tabellen, die über die ersten zwölf dargestellten Tabellen hinausgehen; gesperrte
   oder nicht lesbare Datenbanken werden als unvollständige Zählung kenntlich gemacht.
-- **Statusseite:** öffnet `WEBSITE_URL/status`.
+- **Status page:** öffnet `WEBSITE_URL/status`.
 
 Der Lookup-Knopf wird persistent registriert, damit bereits veröffentlichte
 Nachrichten nach einem Neustart weiter bedienbar sind.

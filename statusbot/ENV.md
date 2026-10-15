@@ -56,7 +56,7 @@ PORT="8080"
 | `STATUS_FAILURES_BEFORE_DOWN` | nein | Fehlversuche bis „Störung", Standard `3`. Mit 30 Sekunden Abstand also nach ca. 1,5 Minuten. |
 | `CLOUDTIX_EMOJI_SYNC` | nein | Standard `true`: aktive Main-Bot-Emojis in die Status-Anwendung übernehmen. `false` unterbindet neue Uploads. |
 
-| `WEBSITE_URL` | nein | Basisadresse für Banner und Knopf „Statusseite". Standard: `https://cloudtix.up.railway.app`. |
+| `WEBSITE_URL` | nein | Basisadresse für Banner und Knopf „Status page". Standard: `https://cloudtix.up.railway.app`. |
 | `PORT` | nein | Railway setzt das meist selbst. |
 
 ### Was der Status-Service **nicht** braucht
@@ -222,7 +222,7 @@ zeigt die Seite „Status nicht abrufbar" statt zu raten.
 |---|---|
 | **Ausfall** | Eigene Nachricht im Status-Kanal + Ping. Bei Rückkehr eine Entwarnung mit Ausfalldauer. |
 | **Verlauf** | Panel zeigt „99,4 % erreichbar in 7 Tagen · letzte Störung vor 2 Tagen". |
-| **Wartung** | `/wartung an grund:Datenbank-Umzug` → Panel meldet Wartung statt Störung, keine Pings. `/wartung an:false` beendet es. |
+| **Wartung** | `/maintenance enabled:true reason:Database-migration` → Panel meldet Wartung statt Störung, keine Pings. `/maintenance enabled:false` beendet es. |
 | **Website** | `/status` zeigt dieselben Daten — auch für Leute ohne Discord-Zugang. |
 
 Gemeldet wird **nur** der Wechsel in eine Störung und die Rückkehr.
@@ -260,14 +260,14 @@ Deploys kurz hintereinander.
 
 ---
 
-## `/verlauf` — Graphen
+## `/history` — Graphen
 
 Zeigt Erreichbarkeit, Antwortzeit, Störungen und Befehlsfehler als
 Balkengrafik. Standard sind 24 Stunden, wählbar bis 168 (7 Tage):
 
 ```
-/verlauf
-/verlauf stunden:72
+/history
+/history hours:72
 ```
 
 So sieht es aus:

@@ -9,6 +9,8 @@ from __future__ import annotations
 import time
 
 import emojis
+from service_errors import MainServiceError
+from status_text import duration, timestamp
 from discord import SeparatorSpacing, MediaGalleryItem
 from discord.ui import (
     ActionRow,
@@ -51,17 +53,7 @@ def _rule(large: bool = False) -> Separator:
 
 def _ago(since: float) -> str:
     """How long the current state has held, in words."""
-    seconds = max(0, int(time.time() - since))
-    if seconds < 60:
-        return f"{seconds} Sekunden"
-    minutes = seconds // 60
-    if minutes < 60:
-        return f"{minutes} Minute{'n' if minutes != 1 else ''}"
-    hours = minutes // 60
-    if hours < 24:
-        return f"{hours} Stunde{'n' if hours != 1 else ''}"
-    days = hours // 24
-    return f"{days} Tag{'e' if days != 1 else ''}"
+    return duration(int(time.time() - since))
 
 
 def _uptime_line(uptime: dict) -> str:
@@ -79,34 +71,49 @@ def _uptime_line(uptime: dict) -> str:
     # A partial record is still worth showing, but must not be
     # presented as covering the whole window.
     span = (
-        f"{days} Tagen"
+        f"{days} day{'' if days == 1 else 's'}"
         if uptime.get("complete")
         else f"{_ago(time.time() - uptime['measured_seconds'])}"
     )
 
-    line = f"-# {emojis.markup('uptime')} {percent:.2f} % erreichbar in {span}"
+    line = f"-# {emojis.markup('uptime')} {percent:.2f}% reachable over {span}"
 
     if uptime.get("outage_count"):
         ended = uptime.get("last_outage_end")
         if ended:
             line += (
-                f" · letzte Störung <t:{int(ended)}:R>"
-                f" ({_ago(time.time() - uptime['last_outage_seconds'])} lang)"
+                f" · last outage `{timestamp(ended)}`"
+                f" ({_ago(time.time() - uptime['last_outage_seconds'])} long)"
             )
     else:
-        line += " · keine Störung"
+        line += " · no outages"
 
     return line
 
 
 def _number(value):
     if value is None:
-        return "Nicht verfügbar"
-    return f"{value:,.0f}".replace(",", ".")
+        return "Unavailable"
+    return f"{value:,.0f}"
 
 
 def _stat(role, label, value):
     return f"{emojis.markup(role)} {label}: **{_number(value)}**"
+
+
+class LookupNoticeView(LayoutView):
+    """Private Components-V2 feedback, also used when the bot has not been invited."""
+    def __init__(self, title, text, *, banner="", invite_url="", server_id=""):
+        super().__init__(timeout=180)
+        parts = []
+        if banner:
+            parts.extend([MediaGallery(MediaGalleryItem(banner)), _rule()])
+        parts.extend([TextDisplay(f"## {emojis.markup('search')} {title}"), TextDisplay(text)])
+        if server_id:
+            parts.append(TextDisplay(f"-# Server ID: `{server_id}`"))
+        if invite_url:
+            parts.extend([_rule(), ActionRow(Button(label="Invite CloudTIX", url=invite_url, emoji=emojis.button('invite')))])
+        self.add_item(Container(*parts, accent_colour=0xF2F2F2))
 
 
 class LookupModal(Modal, title="CloudTIX · Server Lookup"):
@@ -115,7 +122,7 @@ class LookupModal(Modal, title="CloudTIX · Server Lookup"):
         import discord
         self.lookup = callback
         self.banner = banner
-        self.server_id = TextInput(label="Discord-Server-ID", placeholder="Zum Beispiel 1530378233579704370", min_length=17, max_length=20)
+        self.server_id = TextInput(label="Discord server ID", placeholder="For example, 1530378233579704370", min_length=17, max_length=20)
         self.add_item(self.server_id)
 
     async def on_submit(self, interaction):
@@ -123,29 +130,45 @@ class LookupModal(Modal, title="CloudTIX · Server Lookup"):
         import re
         value = self.server_id.value.strip()
         if not re.fullmatch(r"[1-9][0-9]{16,19}", value) or int(value) > 2**63 - 1:
-            await interaction.response.send_message("Bitte gib eine gültige Discord-Server-ID ein.", ephemeral=True)
+            await interaction.response.send_message(
+                view=LookupNoticeView("Invalid server ID", f"> {emojis.markup('info')} Please enter a valid Discord server ID.", banner=self.banner),
+                ephemeral=True,
+            )
             return
         await interaction.response.defer(ephemeral=True)
         try:
             data = await self.lookup(int(value), interaction.user.id)
-        except Exception as error:
-            await interaction.followup.send(str(error)[:350] or "Der Server konnte gerade nicht abgefragt werden.", ephemeral=True, allowed_mentions=discord.AllowedMentions.none())
+        except MainServiceError as error:
+            if error.code == "bot_not_in_guild":
+                view = LookupNoticeView(
+                    "CloudTIX isn't here yet",
+                    f"> {emojis.markup('bot')} What a shame — CloudTIX isn't in this server yet.\n"
+                    f"> {emojis.markup('invite')} Why not invite it and get started?",
+                    banner=self.banner, invite_url=error.invite_url, server_id=value,
+                )
+            else:
+                view = LookupNoticeView("Lookup unavailable", f"> {emojis.markup('info')} {error}", banner=self.banner)
+            await interaction.followup.send(view=view, ephemeral=True, allowed_mentions=discord.AllowedMentions.none())
+            return
+        except Exception:
+            view = LookupNoticeView("Lookup unavailable", f"> {emojis.markup('info')} The server could not be looked up right now. Please try again later.", banner=self.banner)
+            await interaction.followup.send(view=view, ephemeral=True, allowed_mentions=discord.AllowedMentions.none())
             return
         parts = []
         if self.banner:
             parts.append(MediaGallery(MediaGalleryItem(self.banner)))
             parts.append(_rule())
         name = discord.utils.escape_markdown(str(data['name']))
-        parts.extend([TextDisplay(f"## {emojis.markup('search')} Server Lookup\n**{name}**\n{emojis.markup('info')} `{data['id']}` · CloudTIX ist auf diesem Server"), _rule(),
-                      TextDisplay("\n".join([_stat('users', 'Mitglieder', data.get('members')), _stat('server', 'Kanäle', data.get('channels')), _stat('info', 'Rollen', data.get('roles'))])), _rule()])
+        parts.extend([TextDisplay(f"## {emojis.markup('search')} Server Lookup\n**{name}**\n{emojis.markup('info')} `{data['id']}` · CloudTIX is in this server"), _rule(),
+                      TextDisplay("\n".join([_stat('users', 'Members', data.get('members')), _stat('server', 'Channels', data.get('channels')), _stat('info', 'Roles', data.get('roles'))])), _rule()])
         rows = data.get('entries', [])
         details = "\n".join(f"{emojis.markup('actions')} `{row['table']}`: **{_number(row['count'])}**" for row in rows[:12])
-        parts.append(TextDisplay("### Gespeicherte Einträge\n" + (details or "Keine gespeicherten Server-Einträge gefunden.")))
+        parts.append(TextDisplay("### Stored records\n" + (details or "No stored server records found.")))
         if len(rows) > 12:
-            parts.append(TextDisplay(f"-# Weitere {len(rows) - 12} Tabellen sind in der Gesamtzahl enthalten."))
-        parts.extend([_rule(), TextDisplay(_stat('stats', 'Einträge insgesamt', data.get('total')))])
+            parts.append(TextDisplay(f"-# Another {len(rows) - 12} tables are included in the total."))
+        parts.extend([_rule(), TextDisplay(_stat('stats', 'Total records', data.get('total')))])
         if data.get('unavailable_databases'):
-            parts.append(TextDisplay("-# Einzelne Datenbanken waren nicht lesbar; die Zählung ist unvollständig."))
+            parts.append(TextDisplay("-# Some databases could not be read; these counts are incomplete."))
         view = LayoutView(timeout=180)
         view.add_item(Container(*parts, accent_colour=0xF2F2F2))
         await interaction.followup.send(view=view, ephemeral=True, allowed_mentions=discord.AllowedMentions.none())
@@ -159,45 +182,45 @@ class StatusView(LayoutView):
         data = stats or {}
         state_word, colour, role = {
             'online': ('Online', 0xF2F2F2, 'online'),
-            'starting': ('Startet gerade', AMBER, 'starting'),
-            'down': ('Nicht erreichbar', RED, 'down'),
-        }.get(state, ('Wird geprüft', GREY, 'unknown'))
+            'starting': ('Starting up', AMBER, 'starting'),
+            'down': ('Unreachable', RED, 'down'),
+        }.get(state, ('Checking', GREY, 'unknown'))
         if maintenance:
-            state_word, colour, role = 'Geplante Wartung', AMBER, 'starting'
+            state_word, colour, role = 'Scheduled maintenance', AMBER, 'starting'
         parts = []
         if banner:
             parts.extend([MediaGallery(MediaGalleryItem(banner)), _rule()])
-        parts.append(TextDisplay(f"## {brand} · Live-Status\n-# {emojis.markup('info')} Systemleistung und Verfügbarkeit"))
+        parts.append(TextDisplay(f"## {brand} · Live Status\n-# {emojis.markup('info')} System performance and availability"))
         if maintenance_note and maintenance:
             parts.append(TextDisplay(f"> {maintenance_note[:200]}"))
         parts.extend([_rule(), TextDisplay("### Server & Community\n" + "\n".join([
-            _stat('server', 'Server', data.get('servers')), _stat('users', 'Mitglieder', data.get('users')),
-            _stat('info', 'Shards', data.get('shards')), _stat('actions', 'Befehlsaktionen', data.get('actions')),
+            _stat('server', 'Servers', data.get('servers')), _stat('users', 'Members', data.get('users')),
+            _stat('info', 'Shards', data.get('shards')), _stat('actions', 'Command actions', data.get('actions')),
         ])), _rule()])
         ping = data.get('discord_latency_ms')
         ram = data.get('memory_mb')
         seconds = data.get('uptime_seconds')
-        duration = f"{int(seconds)//86400}d {int(seconds)%86400//3600}h {int(seconds)%3600//60}m" if seconds is not None else 'Nicht verfügbar'
+        duration = f"{int(seconds)//86400}d {int(seconds)%86400//3600}h {int(seconds)%3600//60}m" if seconds is not None else 'Unavailable'
         parts.append(TextDisplay("### Performance\n" + "\n".join([
-            f"{emojis.markup('performance')} Discord-Ping: **{f'{ping:g} ms' if ping is not None else 'Nicht verfügbar'}**",
-            _stat('cpu', 'CPU-Threads', data.get('cpu_threads')),
-            f"{emojis.markup('memory')} RAM des Hauptbots: **{f'{ram:.2f} MB' if ram is not None else 'Nicht verfügbar'}**",
-            f"{emojis.markup('uptime')} Laufzeit: **{duration}**",
+            f"{emojis.markup('performance')} Discord ping: **{f'{ping:g} ms' if ping is not None else 'Unavailable'}**",
+            _stat('cpu', 'CPU threads', data.get('cpu_threads')),
+            f"{emojis.markup('memory')} Main bot RAM: **{f'{ram:.2f} MB' if ram is not None else 'Unavailable'}**",
+            f"{emojis.markup('uptime')} Uptime: **{duration}**",
         ])))
         parts.extend([_rule(), TextDisplay("### Dashboard\n" + "\n".join([
-            _stat('users', 'Registrierte Konten', data.get('accounts')),
-            _stat('actions', 'Panel-Aktionen', data.get('panel_actions')),
-            f"{emojis.state_mark(health.dashboard == 'online' if health.reachable else None)} Erreichbarkeit: **{health.dashboard if health.reachable else 'Nicht geprüft'}**",
+            _stat('users', 'Registered accounts', data.get('accounts')),
+            _stat('actions', 'Panel actions', data.get('panel_actions')),
+            f"{emojis.state_mark(health.dashboard == 'online' if health.reachable else None)} Availability: **{({'online': 'Online', 'starting': 'Starting up', 'offline': 'Offline'}.get(health.dashboard, 'Unavailable')) if health.reachable else 'Not checked'}**",
         ])), _rule()])
         updated = int(health.checked_at or time.time())
-        parts.append(TextDisplay(f"### Zeit & Verfügbarkeit\n{emojis.markup('uptime')} Letzte Prüfung: <t:{updated}:R>\n{emojis.markup(role)} Status: **{state_word}**\n-# Zustand seit <t:{int(since)}:R>"))
+        parts.append(TextDisplay(f"### Time & availability\n{emojis.markup('uptime')} Last check: `{timestamp(updated)}`\n{emojis.markup(role)} Status: **{state_word}**\n-# State since `{timestamp(since)}`"))
         if not stats:
-            parts.append(TextDisplay("-# Statistiken momentan nicht verfügbar. Die Erreichbarkeitsprüfung läuft unabhängig weiter."))
+            parts.append(TextDisplay("-# Statistics are currently unavailable. Availability monitoring continues independently."))
         if health.error:
-            parts.append(TextDisplay(f"-# Prüfung: {health.error[:160]}"))
+            parts.append(TextDisplay(f"-# Check: {health.error[:160]}"))
         if uptime and uptime.get("known"):
             parts.append(TextDisplay(_uptime_line(uptime)))
-        parts.extend([_rule(), TextDisplay(f"-# {FOOTER_NAME} · Messwerte des Hauptbots.")])
+        parts.extend([_rule(), TextDisplay(f"-# {FOOTER_NAME} · Metrics reported by the main bot.")])
         buttons = ActionRow()
         if lookup:
             button = Button(label="Server Lookup", emoji=emojis.button('search'), custom_id="cloudtix:status:server-lookup")
@@ -206,7 +229,7 @@ class StatusView(LayoutView):
             button.callback = show_lookup
             buttons.add_item(button)
         if website:
-            buttons.add_item(Button(label="Statusseite", url=website.rstrip('/') + '/status', emoji=emojis.button('website')))
+            buttons.add_item(Button(label="Status page", url=website.rstrip('/') + '/status', emoji=emojis.button('website')))
         if buttons.children:
             parts.append(buttons)
         self.add_item(Container(*parts, accent_colour=colour))
@@ -241,8 +264,8 @@ class HistoryView(LayoutView):
 
         parts: list = [
             TextDisplay(
-                f"# {emojis.markup('uptime')}  Verlauf\n"
-                f"-# {brand} · letzte {hours} Stunden"
+                f"# {emojis.markup('uptime')}  History\n"
+                f"-# {brand} · last {hours} hours"
             ),
             _rule(large=True),
         ]
@@ -251,11 +274,11 @@ class HistoryView(LayoutView):
         avail, avail_caption = charts.availability_chart(slots)
         if avail:
             parts.append(TextDisplay(
-                f"### Erreichbarkeit\n{avail}\n-# {avail_caption}"
+                f"### Availability\n{avail}\n-# {avail_caption}"
             ))
         else:
             parts.append(TextDisplay(
-                "### Erreichbarkeit\n-# Noch keine Messwerte."
+                "### Availability\n-# No measurements yet."
             ))
 
         # ── latency ──────────────────────────────────────────────
@@ -263,32 +286,32 @@ class HistoryView(LayoutView):
         if bars:
             parts.append(_rule())
             parts.append(TextDisplay(
-                f"### Antwortzeit\n`{bars}`\n-# {caption}"
+                f"### Response time\n`{bars}`\n-# {caption}"
             ))
 
         # ── uptime over the longer window ────────────────────────
         if uptime.get("known"):
             parts.append(_rule())
             rows = [
-                f"> {emojis.state_mark(True)} **Erreichbar** · "
-                f"`{uptime['percent']:.2f} %`"
-                + ("" if uptime.get("complete") else " · Aufzeichnung noch kurz"),
+                f"> {emojis.state_mark(True)} **Reachable** · "
+                f"`{uptime['percent']:.2f}%`"
+                + ("" if uptime.get("complete") else " · Recording window is still short"),
             ]
             if uptime.get("outage_count"):
                 total = int(uptime["outage_seconds"])
                 rows.append(
-                    f"> {emojis.state_mark(False)} **Störungen** · "
-                    f"`{uptime['outage_count']}` · zusammen {_ago_span(total)}"
+                    f"> {emojis.state_mark(False)} **Outages** · "
+                    f"`{uptime['outage_count']}` · total {_ago_span(total)}"
                 )
                 ended = uptime.get("last_outage_end")
                 if ended:
-                    rows.append(f"> {emojis.markup('uptime')} **Zuletzt** · <t:{int(ended)}:R>")
+                    rows.append(f"> {emojis.markup('uptime')} **Most recent** · `{timestamp(ended)}`")
             else:
                 rows.append(
-                    f"> {emojis.state_mark(True)} **Störungen** · keine"
+                    f"> {emojis.state_mark(True)} **Outages** · none"
                 )
             parts.append(TextDisplay(
-                f"### Die letzten {uptime['days']} Tage\n" + "\n".join(rows)
+                f"### The last {uptime['days']} days\n" + "\n".join(rows)
             ))
 
         # ── command errors from the main bot ─────────────────────
@@ -297,34 +320,34 @@ class HistoryView(LayoutView):
             total = errors["total"]
             mark = emojis.state_mark(True if total == 0 else None)
             rows = [
-                f"> {mark} **Fehlgeschlagene Befehle** · `{total}`"
-                f" in {errors['hours']} Stunden"
+                f"> {mark} **Failed commands** · `{total}`"
+                f" over {errors['hours']} hours"
             ]
             if errors.get("restarts"):
                 # Worth its own line: the counter resetting is how a
                 # restart shows up here, and a restart nobody ordered
                 # is a thing to look into.
                 rows.append(
-                    f"> {emojis.markup('starting')} **Neustarts** · "
+                    f"> {emojis.markup('starting')} **Restarts** · "
                     f"`{errors['restarts']}`"
                 )
             parts.append(TextDisplay(
-                "### Befehle\n" + "\n".join(rows) + "\n"
-                "-# Vom Hauptbot selbst gezählt: Befehle, die mit einem "
-                "Fehler endeten — nicht Ausfälle."
+                "### Commands\n" + "\n".join(rows) + "\n"
+                "-# Reported by the main bot: commands that ended in an error, "
+                "not service outages."
             ))
 
         # ── the honest footnote ──────────────────────────────────
         parts.append(_rule(large=True))
         if persistent:
-            note = f"-# {FOOTER_NAME} · alle Werte gemessen"
+            note = f"-# {FOOTER_NAME} · all values measured"
         else:
             # Without a volume the record restarts on every deploy, and
             # a chart covering "the last 24 hours" that actually covers
             # forty minutes would be misleading.
             note = (
-                f"-# {FOOTER_NAME} · ⚠️ ohne Volume — die Aufzeichnung "
-                "beginnt nach jedem Deploy von vorn"
+                f"-# {FOOTER_NAME} · ⚠️ No persistent volume: recording "
+                "starts over after every deployment."
             )
         parts.append(TextDisplay(note))
 
@@ -333,13 +356,4 @@ class HistoryView(LayoutView):
 
 def _ago_span(seconds: int) -> str:
     """A duration in words, for totals rather than points in time."""
-    if seconds < 60:
-        return f"{seconds} Sekunden"
-    minutes = seconds // 60
-    if minutes < 60:
-        return f"{minutes} Minuten"
-    hours, minutes = divmod(minutes, 60)
-    if hours < 24:
-        return f"{hours} h {minutes} min" if minutes else f"{hours} Stunden"
-    days, hours = divmod(hours, 24)
-    return f"{days} Tage {hours} h" if hours else f"{days} Tage"
+    return duration(seconds)

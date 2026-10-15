@@ -1933,7 +1933,7 @@ async def umzug_einspielen(request: Request, sicherung: bool = True):
 @router.get("/status-report")
 async def status_report(bot=Depends(get_bot)):
     if not bot.is_ready():
-        raise HTTPException(503, "Der Hauptbot startet noch.")
+        raise HTTPException(503, "The main bot is starting up.")
     from utils import status_report as reports
     from api.dependencies import run_on_bot_loop
     return await run_on_bot_loop(reports.overview(bot))
@@ -1947,9 +1947,18 @@ async def status_guild_lookup(guild_id: int, actor_id: int, bot=Depends(get_bot)
     from api.dependencies import run_on_bot_loop
     admin_ids = {int(value.strip()) for value in os.getenv("ADMIN_IDS", "").split(",") if value.strip().isdigit()}
     from utils.status_report import guild_records
+    if not bot.is_ready() or bot.user is None:
+        raise HTTPException(503, "The main bot is starting up.")
     guild = bot.get_guild(guild_id)
     if guild is None:
-        raise HTTPException(404, "CloudTIX ist nicht auf diesem Server.")
+        raise HTTPException(404, detail={
+            "code": "bot_not_in_guild",
+            "message": "CloudTIX is not in this server yet.",
+            "invite_url": (
+                "https://discord.com/oauth2/authorize"
+                f"?client_id={bot.user.id}&permissions=8&scope=bot%20applications.commands&guild_id={guild_id}"
+            ),
+        })
     if actor_id not in set(OWNER_IDS) | admin_ids:
         async def permitted():
             try:
@@ -1958,7 +1967,7 @@ async def status_guild_lookup(guild_id: int, actor_id: int, bot=Depends(get_bot)
             except Exception:
                 return False
         if not await run_on_bot_loop(permitted()):
-            raise HTTPException(403, "Du brauchst Server verwalten auf dem abgefragten Server.")
+            raise HTTPException(403, "You need the Manage Server permission in the server you are looking up.")
     return {'id': str(guild.id), 'name': guild.name, 'members': guild.member_count,
             'channels': len(guild.channels), 'roles': len(guild.roles),
             **await asyncio.to_thread(guild_records, guild.id)}

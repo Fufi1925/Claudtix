@@ -46,6 +46,8 @@ import discord
 import emojis
 import history
 from view import HistoryView
+from service_errors import MainServiceError
+from status_text import duration, timestamp
 
 # The deployment copies this stdlib-only URL helper from the main bot.
 # A checkout can import the same source directly.
@@ -173,23 +175,12 @@ def _retry_after(err: "discord.HTTPException") -> float:
 
 
 def _duration(seconds: int) -> str:
-    """A span in words: "3 Minuten", "1 Stunde 20 Minuten"."""
-    if seconds < 60:
-        return f"{seconds} Sekunden"
-    minutes, secs = divmod(seconds, 60)
-    if minutes < 60:
-        return f"{minutes} Minute{'n' if minutes != 1 else ''}"
-    hours, minutes = divmod(minutes, 60)
-    if hours < 24:
-        text = f"{hours} Stunde{'n' if hours != 1 else ''}"
-        return f"{text} {minutes} Minuten" if minutes else text
-    days, hours = divmod(hours, 24)
-    text = f"{days} Tag{'e' if days != 1 else ''}"
-    return f"{text} {hours} Stunden" if hours else text
+    """A span in words: "3 minutes", "1 hour 20 minutes"."""
+    return duration(seconds)
 
 
 def _now() -> str:
-    return datetime.now(timezone.utc).strftime("%d.%m.%Y %H:%M UTC")
+    return timestamp(time.time())
 
 
 class Health:
@@ -198,7 +189,7 @@ class Health:
     def __init__(self) -> None:
         self.reachable = False
         self.bot_ready = False
-        self.dashboard = "unbekannt"
+        self.dashboard = "unknown"
         self.latency_ms: float | None = None
         self.status_code: int | None = None
         self.error: str | None = None
@@ -260,7 +251,7 @@ class StatusBot(discord.Client):
         # registered -- it is the one that is certain to work.
         @self.tree.command(
             name="status",
-            description="Status jetzt prüfen und das Panel erneuern",
+            description="Check the status and refresh the panel",
         )
         async def status_command(interaction: discord.Interaction):
             # Ephemeral: the panel goes to the status channel, and the
@@ -285,22 +276,22 @@ class StatusBot(discord.Client):
             await interaction.followup.send(note, ephemeral=True)
 
         @self.tree.command(
-            name="verlauf",
-            description="Graphen: Erreichbarkeit, Antwortzeit, Störungen",
+            name="history",
+            description="Charts: availability, response time and outages",
         )
         @discord.app_commands.describe(
-            stunden="Zeitraum der Graphen (1 bis 168, Standard 24)",
+            hours="Chart window (1 to 168 hours, default 24)",
         )
         async def history_command(
             interaction: discord.Interaction,
-            stunden: int = 24,
+            hours: int = 24,
         ):
             # Not ephemeral by default -- charts are the kind of thing
             # people want to show someone else. The live panel stays
             # where it is; this is a separate, one-off message.
             await interaction.response.defer()
 
-            hours = max(1, min(168, stunden))
+            hours = max(1, min(168, hours))
             # 24 columns whatever the window: wider than that wraps on
             # a phone, which is where most people read this.
             slots = history.buckets(hours=hours, count=24)
@@ -316,17 +307,17 @@ class StatusBot(discord.Client):
             await interaction.followup.send(view=view)
 
         @self.tree.command(
-            name="wartung",
-            description="Wartungsmodus an oder aus",
+            name="maintenance",
+            description="Enable or disable maintenance mode",
         )
         @discord.app_commands.describe(
-            an="An = Panel zeigt Wartung statt Störung",
-            grund="Wird im Panel angezeigt, z. B. „Datenbank-Umzug“",
+            enabled="Show maintenance instead of outage alerts when enabled",
+            reason="Shown in the panel, for example: database migration",
         )
         async def maintenance_command(
             interaction: discord.Interaction,
-            an: bool,
-            grund: str = "",
+            enabled: bool,
+            reason: str = "",
         ):
             # Only people who can manage the server. This changes what
             # every member sees, so it is not for everybody -- and the
@@ -337,32 +328,32 @@ class StatusBot(discord.Client):
             )
             if not allowed:
                 await interaction.response.send_message(
-                    "Dafür brauchst du „Server verwalten“.", ephemeral=True
+                    "You need the Manage Server permission to do that.", ephemeral=True
                 )
                 return
 
             await interaction.response.defer(ephemeral=True)
-            self.maintenance = bool(an)
-            self.maintenance_since = time.time() if an else None
-            self.maintenance_note = grund.strip()[:200]
+            self.maintenance = bool(enabled)
+            self.maintenance_since = time.time() if enabled else None
+            self.maintenance_note = reason.strip()[:200]
 
             # Recorded like any other state change, so a planned window
             # does not count against uptime the way a real outage does.
-            history.record("maintenance" if an else self.state)
+            history.record("maintenance" if enabled else self.state)
 
             await self.publish()
             await self.set_presence()
 
-            if an:
-                note = "Wartungsmodus ist **an**. Das Panel meldet keine Störung mehr."
+            if enabled:
+                note = "Maintenance mode is **enabled**. Outage alerts are paused."
                 if self.maintenance_note:
-                    note += f"\nGrund: {self.maintenance_note}"
+                    note += f"\nReason: {self.maintenance_note}"
             else:
-                note = "Wartungsmodus ist **aus**. Normale Überwachung läuft wieder."
+                note = "Maintenance mode is **disabled**. Normal monitoring has resumed."
             await interaction.followup.send(note, ephemeral=True)
 
         # Je Server einzeln registriert statt global: ein Server-Befehl
-        # erscheint sofort, ein globaler kann eine Stunde brauchen.
+        # erscheint sofort, ein globaler kann eine hour brauchen.
         #
         # Die Partner-Server gehoeren dazu -- ohne diese Zeile gibt es
         # dort kein /status, und der ganze Rest laeuft ins Leere. Genau
@@ -453,16 +444,27 @@ class StatusBot(discord.Client):
     async def main_request(self, path):
         key = (os.getenv("DASHBOARD_API_KEY") or "").strip()
         if not MAIN_URL or not key or self.session is None:
-            raise RuntimeError("Die Statistik-Anbindung ist noch nicht konfiguriert.")
+            raise RuntimeError("The statistics connection is not configured yet.")
         async with self.session.get(f"{MAIN_URL}/api/v1/{path}", headers={"Authorization": f"Bearer {key}"}, timeout=REQUEST_TIMEOUT) as response:
             try:
                 payload = await response.json()
             except (ValueError, aiohttp.ContentTypeError):
-                raise RuntimeError("Der Hauptbot hat keine gültige Statistik-Antwort geliefert.") from None
+                raise RuntimeError("The main bot did not return a valid statistics response.") from None
             if not isinstance(payload, dict):
-                raise RuntimeError("Die Statistik-Antwort hat ein unbekanntes Format.")
+                raise RuntimeError("The statistics response has an unexpected format.")
             if response.status != 200:
-                raise RuntimeError(payload.get('detail') if isinstance(payload.get('detail'), str) else 'Die Anfrage ist momentan nicht verfügbar.')
+                detail = payload.get("detail")
+                code = detail.get("code", "") if isinstance(detail, dict) else ""
+                invite_url = detail.get("invite_url", "") if isinstance(detail, dict) else ""
+                message = {
+                    401: "The status service could not authenticate with the main bot.",
+                    403: "You need the Manage Server permission in the server you are looking up.",
+                    404: "The lookup service is currently unavailable.",
+                    503: "The main bot is starting up. Please try again shortly.",
+                }.get(response.status, "The server could not be looked up right now. Please try again later.")
+                if code == "bot_not_in_guild":
+                    message = "What a shame — CloudTIX isn't in this server yet. Why not invite it?"
+                raise MainServiceError(response.status, message, code=code, invite_url=invite_url)
             return payload
 
     async def lookup_server(self, guild_id, actor_id):
@@ -496,7 +498,7 @@ class StatusBot(discord.Client):
         """
         if not STATUS_CHANNEL_ID:
             return False, (
-                "Es ist kein Status-Kanal eingestellt (`STATUS_CHANNEL_ID`)."
+                "No status channel is configured (`STATUS_CHANNEL_ID`)."
             )
 
         channel = self.get_channel(STATUS_CHANNEL_ID)
@@ -505,8 +507,8 @@ class StatusBot(discord.Client):
                 channel = await self.fetch_channel(STATUS_CHANNEL_ID)
             except Exception:
                 return False, (
-                    "Den eingestellten Status-Kanal sehe ich nicht. Bin ich "
-                    "auf dem Server und darf ich den Kanal sehen?"
+                    "I cannot access the configured status channel. Make sure "
+                    "I am in the server and can view that channel."
                 )
 
         health = await self.check()
@@ -544,9 +546,9 @@ class StatusBot(discord.Client):
                     pass
 
         if self.message is None:
-            return False, f"Ich darf in {channel.mention} nicht schreiben."
+            return False, f"I cannot send messages in {channel.mention}."
 
-        return True, f"Status aktualisiert: {self.message.jump_url}"
+        return True, f"Status refreshed: {self.message.jump_url}"
 
     async def on_message(self, message: discord.Message) -> None:
         if not PREFIX_COMMAND_ENABLED:
@@ -583,7 +585,7 @@ class StatusBot(discord.Client):
         health.checked_at = time.time()
 
         if not MAIN_URL or self.session is None:
-            health.error = "MAIN_BOT_URL fehlt"
+            health.error = "MAIN_BOT_URL is not configured"
             return health
 
         started = time.perf_counter()
@@ -602,9 +604,9 @@ class StatusBot(discord.Client):
                     payload = {}
                 health.reachable = True
                 health.bot_ready = bool(payload.get("bot_ready"))
-                health.dashboard = str(payload.get("dashboard") or "unbekannt")
+                health.dashboard = str(payload.get("dashboard") or "unknown")
         except asyncio.TimeoutError:
-            health.error = "Zeitüberschreitung"
+            health.error = "Request timed out"
         except aiohttp.ClientError as err:
             health.error = type(err).__name__
         except Exception as err:  # noqa: BLE001 - a watcher must not die
@@ -667,9 +669,9 @@ class StatusBot(discord.Client):
         try:
             neu = await channel.send(view=self.build_view(partner_server=guild.name))
         except discord.Forbidden:
-            return False, "Ich darf in diesem Kanal nicht schreiben."
+            return False, "I cannot send messages in this channel."
         except Exception as err:  # noqa: BLE001
-            return False, f"Das Panel ließ sich nicht senden: {err}"
+            return False, f"The panel could not be sent: {err}"
 
         history.remember_panel(guild.id, channel.id, neu.id)
 
@@ -683,7 +685,7 @@ class StatusBot(discord.Client):
             except Exception as err:  # noqa: BLE001
                 print(f"[status] could not remove the old partner panel: {err}")
 
-        return True, f"Status-Panel gesetzt: {neu.jump_url}"
+        return True, f"Status panel posted: {neu.jump_url}"
 
     async def refresh_partner_panels(self) -> None:
         """Alle Partner-Panels nachfuehren -- live, wie das eigene.
@@ -960,18 +962,17 @@ class StatusBot(discord.Client):
         # "unknown -> online" is just this service booting.
         if now == "down":
             text = (
-                f"# {emojis.markup('down')} Störung\n"
-                f"{BRAND} ist seit <t:{int(time.time())}:R> nicht erreichbar.\n"
-                "-# Wir schauen uns das an. Das Panel oben hält sich "
-                "selbst aktuell."
+                f"# {emojis.markup('down')} Outage\n"
+                f"{BRAND} has been unreachable since `{timestamp(time.time())}`.\n"
+                "-# The status panel above updates automatically."
             )
         elif previous == "down" and now in ("online", "starting"):
             outage = max(0, int(time.time() - since))
             text = (
-                f"# {emojis.markup('online')} Wieder erreichbar\n"
-                f"{BRAND} läuft wieder. Die Störung dauerte "
+                f"# {emojis.markup('online')} Service restored\n"
+                f"{BRAND} is reachable again. The outage lasted "
                 f"{_duration(outage)}.\n"
-                "-# Falls noch etwas klemmt: einmal neu laden."
+                "-# If anything still looks wrong, try refreshing."
             )
         else:
             return
@@ -1032,7 +1033,7 @@ class StatusBot(discord.Client):
         status service already has it for the send endpoint. Returns 0
         when it cannot be read, which is the honest default: an
         unreachable bot reports no errors because we cannot ask, not
-        because there were none, and the chart says "keine Daten" for
+        because there were none, and the chart says "no data" for
         that slot anyway.
 
         Cached briefly. The poll runs every 30 seconds and this figure
@@ -1075,11 +1076,11 @@ class StatusBot(discord.Client):
 
     async def set_presence(self) -> None:
         label = {
-            "online": f"{BRAND}: alles läuft",
-            "starting": f"{BRAND}: startet gerade",
-            "down": f"{BRAND}: gestört",
-            "unknown": "prüfe…",
-        }.get(self.state, "prüfe…")
+            "online": f"{BRAND}: all systems operational",
+            "starting": f"{BRAND}: starting up",
+            "down": f"{BRAND}: service disruption",
+            "unknown": "checking…",
+        }.get(self.state, "checking…")
 
         status = {
             "online": discord.Status.online,
@@ -1118,21 +1119,21 @@ async def start_web(bot: "StatusBot") -> None:
     async def handle_send(request):
         if not key:
             return web.json_response(
-                {"detail": "Auf diesem Dienst ist kein API-Schlüssel gesetzt."},
+                {"detail": "No API key is configured for this service."},
                 status=503,
             )
         if request.headers.get("X-API-Key", "") != key:
-            return web.json_response({"detail": "Nicht erlaubt."}, status=401)
+            return web.json_response({"detail": "Not authorized."}, status=401)
 
         try:
             data = await request.json()
         except Exception:
-            return web.json_response({"detail": "Kein gültiges JSON."}, status=400)
+            return web.json_response({"detail": "Invalid JSON."}, status=400)
 
         channel_id = str(data.get("channel_id") or "")
         if not channel_id.isdigit():
             return web.json_response(
-                {"detail": "Bitte einen Kanal angeben."}, status=400
+                {"detail": "Please specify a channel."}, status=400
             )
 
         channel = bot.get_channel(int(channel_id))
@@ -1141,8 +1142,8 @@ async def start_web(bot: "StatusBot") -> None:
                 channel = await bot.fetch_channel(int(channel_id))
             except Exception:
                 return web.json_response(
-                    {"detail": "Diesen Kanal sehe ich nicht. Ist der "
-                               "Status-Bot auf dem Server?"},
+                    {"detail": "I cannot access this channel. Is the "
+                               "status bot in the server?"},
                     status=404,
                 )
 
@@ -1152,7 +1153,7 @@ async def start_web(bot: "StatusBot") -> None:
         # must not become a way to post anywhere it happens to be.
         if HOME_GUILD_ID and (guild is None or guild.id != HOME_GUILD_ID):
             return web.json_response(
-                {"detail": "Dieser Bot darf nur im Support-Server posten."},
+                {"detail": "This bot may only post in the support server."},
                 status=403,
             )
 
@@ -1160,13 +1161,13 @@ async def start_web(bot: "StatusBot") -> None:
             from message_builder import build, validate
         except ImportError:
             return web.json_response(
-                {"detail": "Der Nachrichten-Baustein fehlt in diesem Dienst."},
+                {"detail": "The message builder is unavailable in this service."},
                 status=500,
             )
 
         problems = validate(data)
         if problems:
-            return web.json_response({"detail": " ".join(problems)}, status=400)
+            return web.json_response({"detail": f"Invalid message configuration ({len(problems)} validation issues). Check the message fields and Discord component limits."}, status=400)
 
         kwargs = build(data)
         if not data.get("allow_mentions"):
@@ -1176,17 +1177,17 @@ async def start_web(bot: "StatusBot") -> None:
             message = await channel.send(**kwargs)
         except discord.Forbidden:
             return web.json_response(
-                {"detail": f"Ich darf in #{channel.name} nicht schreiben."},
+                {"detail": f"I cannot send messages in #{channel.name}."},
                 status=403,
             )
         except discord.HTTPException as err:
             return web.json_response(
-                {"detail": f"Discord hat abgelehnt: {err}"}, status=400
+                {"detail": f"Discord rejected the message: {err}"}, status=400
             )
 
         return web.json_response({
             "status": "success",
-            "result": f"Als {bot.user.name} in #{channel.name} gesendet.",
+            "result": f"Sent as {bot.user.name} in #{channel.name}.",
             "message_id": str(message.id),
             "url": message.jump_url,
         })
@@ -1231,7 +1232,7 @@ async def start_web(bot: "StatusBot") -> None:
                 },
                 "uptime": history.summary(),
                 # Wie lange schon aufgezeichnet wird. Ohne diese Angabe
-                # kann die Website einen leeren 30-Tage-Graphen nicht
+                # kann die Website einen leeren 30-days-Graphen nicht
                 # von einer Stoerung unterscheiden.
                 "history_persistent": history.storage_is_persistent(),
             },
@@ -1243,16 +1244,16 @@ async def start_web(bot: "StatusBot") -> None:
 
     async def handle_public_history(request):
         """
-        Der Verlauf als JSON, fuer die Graphen auf der Website.
+        Der History als JSON, fuer die Graphen auf der Website.
 
-        Getrennt von ``status.json``: der Zustand wird alle 30 Sekunden
-        geholt, der Verlauf nur beim Wechsel des Zeitraums. Beides in
+        Getrennt von ``status.json``: der Zustand wird alle 30 seconds
+        geholt, der History nur beim Wechsel des Zeitraums. Beides in
         eine Antwort zu packen hiesse, bei jeder Aktualisierung ein
         paar hundert Messpunkte mitzuschicken, die sich nicht geaendert
         haben.
 
         Ohne Schluessel, aus demselben Grund wie ``status.json``: eine
-        Statusseite, die niemand lesen kann, ist keine.
+        Status page, die niemand lesen kann, ist keine.
         """
         try:
             hours = int(request.query.get("hours", "24"))
@@ -1262,8 +1263,8 @@ async def start_web(bot: "StatusBot") -> None:
         # eine Achse ueber Wochen, die es nie gab.
         hours = max(1, min(hours, history.KEEP_DAYS * 24))
 
-        # Bei 24 Stunden eine Saeule je Stunde, bei laengeren Zeitraeumen
-        # nicht mehr: 30 Tage waeren 720 Saeulen auf einem Handybildschirm.
+        # Bei 24 hours eine Saeule je hour, bei laengeren Zeitraeumen
+        # nicht mehr: 30 days waeren 720 Saeulen auf einem Handybildschirm.
         count = 24 if hours <= 24 else (28 if hours <= 24 * 7 else 30)
 
         return web.json_response(
@@ -1277,7 +1278,7 @@ async def start_web(bot: "StatusBot") -> None:
             },
             headers={
                 "Access-Control-Allow-Origin": "*",
-                # Etwas laenger als der Zustand: der Verlauf aendert
+                # Etwas laenger als der Zustand: der History aendert
                 # sich hoechstens im Takt der Messungen.
                 "Cache-Control": "public, max-age=60",
             },
@@ -1303,10 +1304,10 @@ async def run_service() -> int:
     Früher wurde der HTTP-Server erst in ``setup_hook`` gestartet. Fehlte der
     Token oder blockierte Discord den Login mit 429, beendete sich der Prozess
     mit Code 0. Railway zeigte dann dauerhaft 502 und die Website konnte auch
-    den bereits gespeicherten Verlauf nicht mehr lesen.
+    den bereits gespeicherten History nicht mehr lesen.
 
     Der öffentliche Server startet jetzt zuerst. Ein Discord-Problem darf die
-    Status- und Verlaufsendpunkte nicht mit abschalten.
+    Status- und Historysendpunkte nicht mit abschalten.
     """
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     bot = StatusBot()
@@ -1331,7 +1332,7 @@ async def run_service() -> int:
             return 0
         except discord.LoginFailure:
             # Die Konfiguration lässt sich ohne Redeploy nicht ändern. API und
-            # vorhandener Verlauf bleiben trotzdem erreichbar statt 502 zu
+            # vorhandener History bleiben trotzdem erreichbar statt 502 zu
             # liefern.
             print("[status] Discord refused the token; public API stays online.")
             await asyncio.sleep(300)
