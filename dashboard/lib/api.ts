@@ -269,10 +269,13 @@ export const api = {
 
   getNicknameRules: (guildId: string) => request<any>(`/guilds/${guildId}/nickname`),
   updateNicknameRules: (guildId: string, data: any) =>
-    request<{ status: string }>(`/guilds/${guildId}/nickname`, {
+    request<any>(`/guilds/${guildId}/nickname`, {
       method: "PATCH",
       body: JSON.stringify(data),
     }),
+
+  applyNicknameRules: (guildId: string) =>
+    request<any>(`/guilds/${guildId}/nickname/apply`, { method: "POST" }),
 
   getExtraSettings: (guildId: string) => request<any>(`/guilds/${guildId}/extra-settings`),
   updateExtraSettings: (guildId: string, data: any) =>

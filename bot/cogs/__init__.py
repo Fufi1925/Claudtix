@@ -92,6 +92,7 @@ from .commands.youtube import Youtube
 from .events.nightmode_schedule import NightmodeSchedule
 from .events.partner_handoff import PartnerHandoff
 from .events.teamlist import TeamList
+from .events.nickname import NicknameRules
 from .events.ticket_notify import TicketNotify
 from .commands.applications import Applications
 from .commands.team_update import TeamUpdate
@@ -205,6 +206,7 @@ async def setup(bot: universitybot):
   await bot.add_cog(Todo(bot))
   await bot.add_cog(Growth(bot))
   cogs_to_load = [
+        NicknameRules,
         Help, General, Moderation, Automod, Welcomer, Fun, Games, Extra,
         Voice, Owner, Customrole, afk, Embed, Media, Ignore, TicketCog, Logging,
         Invcrole, Steal, Timer,

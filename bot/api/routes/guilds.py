@@ -14,7 +14,7 @@
 
 import asyncio
 from fastapi import APIRouter, Depends, HTTPException, Request
-from api.dependencies import get_bot, limiter
+from api.dependencies import get_bot, limiter, run_on_bot_loop
 from api.db_manager import db_manager
 from api.patch_utils import merge_partial, model_updates, changed_fields
 from api.schemas import (
@@ -716,64 +716,64 @@ async def get_guild_invites(guild_id: int):
 
 
 # ========== NICKNAME RULES ==========
-async def _ensure_nickname_table(db):
-    await db.execute("""
-        CREATE TABLE IF NOT EXISTS nickname_rules (
-            guild_id INTEGER NOT NULL,
-            role_id INTEGER NOT NULL,
-            prefix TEXT DEFAULT '',
-            suffix TEXT DEFAULT '',
-            enabled INTEGER DEFAULT 1,
-            PRIMARY KEY (guild_id, role_id)
-        )
-    """)
-    await db.commit()
-
-
-@router.get("/{guild_id}/nickname", summary="Get nickname role rules")
-async def get_nickname_rules(guild_id: int):
-    db = await db_manager.get_connection("db/nickname.db")
-    await _ensure_nickname_table(db)
-    async with db.execute("SELECT role_id, prefix, suffix, enabled FROM nickname_rules WHERE guild_id = ? ORDER BY role_id", (guild_id,)) as cursor:
-        rows = await cursor.fetchall()
-    return {
-        "guild_id": str(guild_id),
-        "rules": [
-            {"role_id": str(row[0]), "prefix": row[1] or "", "suffix": row[2] or "", "enabled": bool(row[3])}
-            for row in rows
-        ]
-    }
-
-@router.patch("/{guild_id}/nickname", summary="Update nickname role rules")
-async def update_nickname_rules(guild_id: int, data: dict, bot: "universitybot" = Depends(get_bot)):
-    rules = data.get("rules", [])
-    if not isinstance(rules, list):
-        raise HTTPException(status_code=400, detail="rules must be a list")
-    db = await db_manager.get_connection("db/nickname.db")
-    await _ensure_nickname_table(db)
-    await db.execute("DELETE FROM nickname_rules WHERE guild_id = ?", (guild_id,))
-    clean_rules = []
-    for rule in rules[:25]:
-        role_id = str(rule.get("role_id", "")).strip()
-        if not role_id.isdigit():
-            continue
-        prefix = str(rule.get("prefix", ""))[:16]
-        suffix = str(rule.get("suffix", ""))[:16]
-        enabled = bool(rule.get("enabled", True))
-        await db.execute(
-            "INSERT OR REPLACE INTO nickname_rules (guild_id, role_id, prefix, suffix, enabled) VALUES (?, ?, ?, ?, ?)",
-            (guild_id, int(role_id), prefix, suffix, 1 if enabled else 0),
-        )
-        clean_rules.append({"role_id": role_id, "prefix": prefix, "suffix": suffix, "enabled": enabled})
-    await db.commit()
-    # Try applying immediately to current members that are cached.
+async def _nickname_state(bot, guild_id):
+    from utils import nickname_rules as nicknames
     guild = bot.get_guild(guild_id)
-    if guild:
-        apply_rules = getattr(bot, "apply_nickname_rules", None)
-        if apply_rules:
-            for member in guild.members:
-                asyncio.create_task(apply_rules(member))
-    return {"status": "success", "rules": clean_rules}
+    if guild is None:
+        raise HTTPException(404, "Der Bot ist nicht auf diesem Server.")
+    async with nicknames.connection() as db:
+        rules = await nicknames.rules_for(db, guild_id)
+    return {"guild_id": str(guild_id), "rules": rules,
+        "application": nicknames.application(guild_id), "permissions": nicknames.permissions(guild)}
+
+
+@router.get("/{guild_id}/nickname", summary="Get nickname role rules and application status")
+async def get_nickname_rules(guild_id: int, bot: "universitybot" = Depends(get_bot)):
+    return await run_on_bot_loop(_nickname_state(bot, guild_id))
+
+
+async def _save_nickname_rules(bot, guild_id, data):
+    from utils import nickname_rules as nicknames
+    guild = bot.get_guild(guild_id)
+    if guild is None:
+        raise HTTPException(404, "Der Bot ist nicht auf diesem Server.")
+    if nicknames.running(guild_id):
+        raise HTTPException(409, "Die Nicknames werden gerade übernommen. Bitte kurz warten.")
+    try:
+        rules = nicknames.validate(data.get("rules", []), guild)
+    except ValueError as error:
+        raise HTTPException(400, str(error)) from error
+    if not nicknames.permissions(guild)["can_manage"]:
+        raise HTTPException(403, "Dem Bot fehlt die Berechtigung Nicknames verwalten.")
+    async with nicknames.guild_lock(guild_id), nicknames.connection() as db:
+        if nicknames.running(guild_id):
+            raise HTTPException(409, "Die Nicknames werden gerade übernommen. Bitte kurz warten.")
+        previous = await nicknames.rules_for(db, guild_id)
+        await db.execute("DELETE FROM nickname_rules WHERE guild_id=?", (guild_id,))
+        await db.executemany("INSERT INTO nickname_rules (guild_id,role_id,prefix,suffix,enabled) VALUES (?,?,?,?,?)", [
+            (guild_id, int(rule["role_id"]), rule["prefix"], rule["suffix"], int(rule["enabled"])) for rule in rules])
+        await db.commit()
+        application = nicknames.start_apply(bot, guild, legacy_rules=previous)
+    return {"status": "success", "rules": rules, "application": application,
+        "permissions": nicknames.permissions(guild)}
+
+
+@router.patch("/{guild_id}/nickname", summary="Save and apply nickname role rules")
+async def update_nickname_rules(guild_id: int, data: dict, bot: "universitybot" = Depends(get_bot)):
+    return await run_on_bot_loop(_save_nickname_rules(bot, guild_id, data))
+
+
+@router.post("/{guild_id}/nickname/apply", summary="Reapply saved nickname rules")
+async def reapply_nickname_rules(guild_id: int, bot: "universitybot" = Depends(get_bot)):
+    async def apply():
+        from utils import nickname_rules as nicknames
+        guild = bot.get_guild(guild_id)
+        if guild is None:
+            raise HTTPException(404, "Der Bot ist nicht auf diesem Server.")
+        if not nicknames.permissions(guild)["can_manage"]:
+            raise HTTPException(403, "Dem Bot fehlt die Berechtigung Nicknames verwalten.")
+        return {"application": nicknames.start_apply(bot, guild)}
+    return await run_on_bot_loop(apply())
 
 
 # ========== EXTRA SETTINGS ==========

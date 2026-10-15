@@ -1,19 +1,28 @@
 "use client";
 import { DashboardHeadingContent } from "@/components/dashboard/dashboard-page-header";
 
-import React, { useEffect, useMemo, useState } from "react";
-import { Badge, Plus, Trash2, Save, RefreshCcw } from "lucide-react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
+import { Badge, Plus, Trash2, RefreshCcw } from "lucide-react";
 import { toast } from "sonner";
 import { api } from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
+import { useWebsiteText } from "@/lib/i18n/use-website-text";
 import { StickySaveBar, useSaveGuard } from "@/components/dashboard/save-bar";
 
 type Rule = { role_id: string; prefix: string; suffix: string; enabled: boolean };
 
 export default function NicknamePage({ params }: { params: { guildId: string } }) {
+  const t = useWebsiteText();
+  const guildRef = useRef(params.guildId);
+  guildRef.current = params.guildId;
+  const [application, setApplication] = useState<any>({ state: "idle" });
+  const [permissions, setPermissions] = useState<any>(null);
+  const [pollError, setPollError] = useState("");
+  const [loadError, setLoadError] = useState("");
+  const [revision, setRevision] = useState(0);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [roles, setRoles] = useState<any[]>([]);
@@ -26,6 +35,14 @@ export default function NicknamePage({ params }: { params: { guildId: string } }
   const [suffix, setSuffix] = useState("");
 
   useEffect(() => {
+    let cancelled = false;
+    setSaving(false);
+    setApplication({ state: "idle" });
+    setPermissions(null);
+    setPollError("");
+    setLoadError("");
+    setSelectedRole(""); setPrefix(""); setSuffix("");
+    setRules([]); setSaved([]);
     async function load() {
       try {
         setLoading(true);
@@ -33,24 +50,55 @@ export default function NicknamePage({ params }: { params: { guildId: string } }
           api.getNicknameRules(params.guildId),
           api.getRoles(params.guildId),
         ]);
+        if (cancelled) return;
+        setApplication(cfg.application || { state: "idle" });
+        setPermissions(cfg.permissions);
         setRules(cfg.rules || []);
         setSaved(cfg.rules || []);
         setRoles(roleData || []);
       } catch (err: any) {
-        toast.error(err.message || "Nickname-Regeln konnten nicht geladen werden.");
+        if (!cancelled) setLoadError(t(err.message || "Nickname-Regeln konnten nicht geladen werden."));
       } finally {
-        setLoading(false);
+        if (!cancelled) setLoading(false);
       }
     }
     load();
-  }, [params.guildId]);
+    return () => { cancelled = true; };
+    // A language switch must not replace an unsaved draft.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [params.guildId, revision]);
+
+  useEffect(() => {
+    if (application.state !== "running") return;
+    let cancelled = false;
+    let timer: ReturnType<typeof setTimeout>;
+    const poll = async () => {
+      try {
+        const response = await api.getNicknameRules(params.guildId);
+        if (cancelled) return;
+        setApplication(response.application || { state: "idle" });
+        setPermissions(response.permissions);
+        setPollError("");
+        if (response.application?.state !== "running") return;
+      } catch {
+        if (cancelled) return;
+        setPollError(t("Der Übernahmestatus konnte nicht aktualisiert werden. Er wird erneut abgefragt."));
+      }
+      if (!cancelled) timer = setTimeout(poll, 2000);
+    };
+    timer = setTimeout(poll, 1000);
+    return () => { cancelled = true; clearTimeout(timer); };
+  }, [params.guildId, application.state, t]);
+  const busy = saving || application.state === "running";
+
 
   const roleOptions = useMemo(() => roles.filter((r) => r.name !== "@everyone").map((r) => ({ value: String(r.id), label: r.name })), [roles]);
   const roleName = (id: string) => roles.find((r) => String(r.id) === String(id))?.name || id;
 
   const addRule = () => {
-    if (!selectedRole) return toast.error("Bitte eine Rolle auswählen.");
-    if (!prefix && !suffix) return toast.error("Bitte Prefix oder Suffix eintragen.");
+    if (busy) return;
+    if (!selectedRole) return toast.error(t("Bitte eine Rolle auswählen."));
+    if (!prefix && !suffix) return toast.error(t("Bitte Prefix oder Suffix eintragen."));
     const next = rules.filter((r) => r.role_id !== selectedRole);
     setRules([...next, { role_id: selectedRole, prefix, suffix, enabled: true }]);
     setSelectedRole(""); setPrefix(""); setSuffix("");
@@ -62,19 +110,39 @@ export default function NicknamePage({ params }: { params: { guildId: string } }
   const guard = useSaveGuard(dirty, "nickname-save-bar");
 
   const save = async () => {
+    if (busy) return;
+    const requestGuild = params.guildId;
     setSaving(true);
     try {
-      await api.updateNicknameRules(params.guildId, { rules });
-      setSaved(rules);
-      toast.success("Nickname-Regeln wurden gespeichert.");
+      const response = await api.updateNicknameRules(requestGuild, { rules });
+      if (guildRef.current !== requestGuild) return;
+      setRules(response.rules); setSaved(response.rules);
+      setApplication(response.application); setPermissions(response.permissions);
+      toast.success(t("Regeln gespeichert. Die Nicknames werden jetzt in Discord übernommen."));
     } catch (err: any) {
-      toast.error(err?.message || "Nickname-Regeln konnten nicht gespeichert werden.");
+      if (guildRef.current === requestGuild) toast.error(t(err?.message || "Nickname-Regeln konnten nicht gespeichert werden."));
     } finally {
-      setSaving(false);
+      if (guildRef.current === requestGuild) setSaving(false);
+    }
+  };
+
+
+  const reapply = async () => {
+    if (busy || dirty) return;
+    const requestGuild = params.guildId;
+    setSaving(true);
+    try {
+      const response = await api.applyNicknameRules(requestGuild);
+      if (guildRef.current === requestGuild) setApplication(response.application);
+    } catch (error: any) {
+      if (guildRef.current === requestGuild) toast.error(t(error.message || "Die Nicknames konnten nicht angewendet werden."));
+    } finally {
+      if (guildRef.current === requestGuild) setSaving(false);
     }
   };
 
   if (loading) return <div className="min-h-[300px] flex items-center justify-center"><RefreshCcw className="h-8 w-8 animate-spin text-primary" /></div>;
+  if (loadError) return <div className="space-y-4"><p role="alert" className="text-amber-300">{loadError}</p><Button onClick={() => setRevision(value => value + 1)}>{t("Erneut versuchen")}</Button></div>;
 
   return (
     <div className="max-w-5xl mx-auto space-y-8 animate-in fade-in slide-in-from-bottom-2 duration-500">
@@ -83,6 +151,25 @@ export default function NicknamePage({ params }: { params: { guildId: string } }
         <p className="text-slate-400 mt-1">Lege fest, was vor oder nach dem Namen stehen soll, wenn ein User eine bestimmte Rolle hat.</p>
       </div></DashboardHeadingContent>
 
+      <section className="cloudtix-workspace-card border border-slate-800 rounded-2xl p-5 space-y-3" aria-live="polite">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h3 className="font-bold text-white">{t("Übernahme in Discord")}</h3>
+          <Button variant="outline" size="sm" disabled={busy || Boolean(dirty) || permissions?.can_manage === false} onClick={reapply} className="gap-2"><RefreshCcw className={`h-4 w-4 ${busy ? "animate-spin" : ""}`} />{t("Erneut anwenden")}</Button>
+        </div>
+        <p className="text-sm text-slate-400">{t("Die höchste passende Rolle bestimmt Prefix und Suffix. Administratoren können ebenfalls geändert werden, wenn ihre Rolle unter der Bot-Rolle steht.")}</p>
+        {permissions?.can_manage === false && <p className="text-sm text-amber-300">{t("Dem Bot fehlt die Berechtigung Nicknames verwalten.")}</p>}
+        {permissions?.module_enabled === false && <p className="text-sm text-amber-300">{t("Das Nickname-Modul ist deaktiviert.")}</p>}
+        {application.state === "running" && <p className="text-sm text-slate-300">{t("Nicknames werden in Discord übernommen …")} {application.checked} / {application.total || "…"}</p>}
+        {application.state === "done" && <div className="flex flex-wrap gap-x-5 gap-y-2 text-sm text-slate-300">
+          <span>{t("Geändert:")} {application.changed}</span><span>{t("Unverändert:")} {application.unchanged}</span><span>{t("Blockiert:")} {application.blocked}</span><span>{t("Fehlgeschlagen:")} {application.failed}</span>
+        </div>}
+        {application.state === "idle" && <p className="text-sm text-slate-400">{t("Speichere deine Regeln, um vorhandene Mitglieder direkt zu aktualisieren.")}</p>}
+        {application.detail && <p className="text-sm text-amber-300">{t(application.detail)}</p>}
+        {application.blocked > 0 && <p className="text-sm text-amber-300">{t("Discord schützt den Server-Inhaber und Mitglieder mit gleicher oder höherer Rolle als der Bot. Verschiebe die Bot-Rolle über die zu ändernden Mitglieder und wende die Regeln erneut an.")}</p>}
+        {application.failed > 0 && <p className="text-sm text-amber-300">{t("Einige Änderungen wurden von Discord abgelehnt. Bitte erneut anwenden.")}</p>}
+        {pollError && <p className="text-sm text-amber-300">{pollError}</p>}
+      </section>
+      <fieldset disabled={busy} className="space-y-8 disabled:opacity-60">
       <section className="cloudtix-workspace-card bg-[#151515] border border-slate-800 rounded-3xl p-8 space-y-6 shadow-xl">
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           <Select value={selectedRole} onValueChange={setSelectedRole} options={roleOptions} placeholder="Rolle auswählen" />
@@ -109,10 +196,12 @@ export default function NicknamePage({ params }: { params: { guildId: string } }
         </div>
       </section>
 
+      </fieldset>
       <StickySaveBar
         id="nickname-save-bar"
         count={dirty}
-        busy={saving}
+        busy={busy}
+        blocked={permissions?.can_manage === false ? t("Dem Bot fehlt die Berechtigung Nicknames verwalten.") : null}
         shake={guard.shake}
         onDiscard={() => setRules(saved)}
         onSave={save}
