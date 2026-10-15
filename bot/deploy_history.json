@@ -1,6 +1,12 @@
 {
  "commits": [
   {
+   "commit": "16657ee542d106f3e2415646ca921816be639ecc",
+   "at": "1792042073",
+   "subject": "Standard-Verifizierung mit kurzem englischem Text und CloudTIX-Banner erneuern",
+   "body": "Das Verifizierungspanel des Hauptbots zeigt jetzt die Überschrift Server verification mit dem vorhandenen eigenen Haken-Emoji, einen kurzen englischen Begrüßungs- und OAuth-Hinweis sowie den animierten CloudTIX-Wolkenbanner innerhalb der Components-V2-Karte. Der Verifizierungsbutton, die Mitgliederanzahl und die bestehende OAuth-Verifizierung bleiben erhalten. Die Fußzeile erscheint dezenter. Der gemeinsame Renderer gilt für Veröffentlichung, Discord-Vorschau und die Aktualisierung vorhandener Nachrichten beim Bot-Start.\n\nBei aktiver Server-Blacklist erklärt ein kürzerer englischer Hinweis die wiederholten Mitgliedschaftsprüfungen, die verschlüsselt gespeicherte widerrufbare Freigabe sowie den Entzug der Rollen bei späterem Beitritt zu einem gesperrten Server. Der Datenschutzlink bleibt enthalten. Die Standard-Ablehnung nennt den nächsten Schritt: den betroffenen Server verlassen und erneut verifizieren; bei Fragen das Serverteam kontaktieren.\n\nVorherige unveränderte Standardtexte und Standardüberschriften werden gezielt auf die neue Fassung umgestellt. Individuelle Servertexte werden nicht ersetzt. Die API liefert Banneradresse und Blacklist-Hinweis gemeinsam aus; die Dashboard-Vorschau zeigt dieselben Inhalte einschließlich Banner und optionaler Blacklist-Erklärung. Die Dokumentation beschreibt die Umstellung und die Aktualisierung bereits veröffentlichter Panels. Das bestehende Tester-Archiv wurde vor dem Commit mit python tools/freeze_history.py fortgeschrieben, ohne historische Einträge zu entfernen.\n\nTatsächlich durchgeführt: Python-Syntaxprüfung mit py_compile für bot/utils/verify_store.py, bot/cogs/commands/verification.py und bot/api/routes/verify.py; TypeScript-Typprüfung des Dashboards mit tsc --noEmit --incremental false; git diff --check. Keine Testsuite, keine Browserprüfung und kein Live-Versand an Discord durchgeführt. Nach Deployment werden bestehende konfigurierte Panels beim Bot-Start aktualisiert; alternativ kann das Panel im Dashboard aktualisiert werden."
+  },
+  {
    "commit": "364e8ac6fb53e444059bd5e416657fd1ec4d881c",
    "at": "1792040756",
    "subject": "Störungs- und Entwarnungsmeldungen als englische Components-V2-Karten gestalten",

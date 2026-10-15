@@ -329,7 +329,7 @@ class ConfigurablePanel (LayoutView ):
     custom_id is what makes the panel survive a restart.
     """
 
-    def __init__ (self ,*,title :str ,sections :list ,buttons :list ,image_url :str ="" ):
+    def __init__ (self ,*,title :str ,sections :list ,buttons :list ,image_url :str ="" ,footer :str ="" ):
         super ().__init__ (timeout =None )
 
         items =[TextDisplay (f"## {title}")]
@@ -337,7 +337,6 @@ class ConfigurablePanel (LayoutView ):
             text =str (section ).strip ()
             if not text :
                 continue
-            items .append (Separator (visible =True ))
             items .append (TextDisplay (text ))
 
         if image_url:
@@ -348,7 +347,11 @@ class ConfigurablePanel (LayoutView ):
             # Discord refuses more than five buttons in one row.
             items .append (ActionRow (*buttons [:5 ]))
 
-        self .add_item (build_container (*items ,accent_color =TONE_COLORS ["info"]))
+        if footer.strip():
+            items.append(Separator(visible=True))
+            items.append(TextDisplay(f"-# {footer}"))
+
+        self .add_item (build_container (*items ,accent_color =0x101113))
 
 
 class VerificationModal (discord .ui .Modal ,title ="Enter Verification Code"):
@@ -1367,18 +1370,13 @@ class Verification (commands .Cog ):
 
         # One external link is the entire user flow. Discord OAuth runs on the
         # website, where only the `identify` and `guilds` scopes are requested.
-        label = (settings.get("button_label") or "Verify with Discord")[:80]
+        label = (settings.get("button_label") or "Verify")[:80]
         button_emojis = verify_store.panel_button_emojis()
         if preview:
             buttons = [
                 discord.ui.Button(
-                    label=label, emoji=button_emojis["verify"], style=discord.ButtonStyle.success,
+                    label=label, emoji=button_emojis["verify"], style=discord.ButtonStyle.secondary,
                     custom_id="verify_preview_oauth", disabled=True,
-                ),
-                discord.ui.Button(
-                    label=f"{int(settings.get('verified_count') or 0)} verified members"[:80],
-                    emoji=button_emojis["members"], style=discord.ButtonStyle.secondary,
-                    custom_id="verify_preview_count", disabled=True,
                 ),
             ]
         else:
@@ -1388,28 +1386,21 @@ class Verification (commands .Cog ):
                     label=label, emoji=button_emojis["verify"], style=discord.ButtonStyle.link,
                     url=f"{base}/api/verify/start?guild={guild.id}",
                 ),
-                discord.ui.Button(
-                    label=f"{int(settings.get('verified_count') or 0)} verified members"[:80],
-                    emoji=button_emojis["members"], style=discord.ButtonStyle.secondary,
-                    custom_id="verify_count_display",
-                    disabled=True,
-                ),
             ]
 
         sections = [fill("panel_text")]
         if settings.get("server_blacklist_enabled") and settings.get("blacklisted_guild_ids"):
             sections.append(verify_store.blacklist_notice())
         footer = fill("panel_footer")
-        if footer.strip():
-            sections.append(f"-# {footer}")
         if preview:
-            sections.append("-# Preview — these buttons are disabled.")
+            footer = f"{footer} · Preview — button disabled.".strip(" ·")
 
         return ConfigurablePanel(
             title=fill("panel_title"),
             sections=sections,
             buttons=buttons,
             image_url=verify_store.panel_banner_url(),
+            footer=footer,
         )
 
     async def create_tables (self ):

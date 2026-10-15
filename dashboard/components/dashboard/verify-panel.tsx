@@ -1062,9 +1062,9 @@ export function VerifyPanel({ guildId }: { guildId: string }) {
               </span>
             </div>
             <div data-no-translate className="cloudtix-workspace-field bg-[#1a1a1a] p-4">
-              <div className="rounded-xl border border-white/10 cloudtix-workspace-card bg-[#202124] p-4">
+              <div className="rounded-xl border border-white/10 bg-[#0b0b0d] p-4 text-white">
                 <div className="mb-3 flex items-center gap-2.5">
-                  <div className="grid h-9 w-9 place-items-center rounded-full bg-gradient-to-br from-blue-500 to-indigo-600">
+                  <div className="grid h-9 w-9 place-items-center rounded-full border border-white/10 bg-[#151619]">
                     <ShieldCheck className="h-5 w-5 text-white" />
                   </div>
                   <div>
@@ -1077,7 +1077,7 @@ export function VerifyPanel({ guildId }: { guildId: string }) {
                     <p className="text-xs text-slate-600">Components V2 · English defaults</p>
                   </div>
                 </div>
-                <p className="text-sm font-bold text-white">
+                <p className="text-lg font-bold text-white">
                   <DiscordEmojiText
                     text={fill(
                       p.value("panel_title") || "Server verification",
@@ -1090,7 +1090,7 @@ export function VerifyPanel({ guildId }: { guildId: string }) {
                   <DiscordEmojiText
                     text={fill(
                       p.value("panel_text") ||
-                        "Verify your Discord account to access the server.",
+                        "Please use the button below to verify and access the server.",
                       roleName,
                       serverName,
                     )}
@@ -1101,28 +1101,22 @@ export function VerifyPanel({ guildId }: { guildId: string }) {
                     <DiscordEmojiText text={p.data?.blacklist_notice || "Your authorized server list is checked regularly. Joining a restricted server removes your verification roles. Leave it, then verify again."} />
                   </p>
                 )}
-                {p.value("panel_footer") && (
-                  <p className="mt-3 border-t border-white/[0.06] pt-3 text-xs leading-relaxed text-slate-500">
-                    <DiscordEmojiText
-                      text={fill(p.value("panel_footer"), roleName, serverName)}
-                    />
-                  </p>
-                )}
                 {/* Use the same public artwork as the Discord Components-V2 panel. */}
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={p.data?.panel_banner_url || "/banner_cloudtix_nur_wolken_weiss.gif"} alt="CloudTIX verification" className="mt-3 aspect-[3/1] w-full rounded-xl border border-white/10 bg-black object-cover" />
-                <div className="mt-4 flex flex-wrap gap-2">
-                  <div className="flex items-center justify-center gap-2 rounded-md bg-[#909090] px-3 py-2.5 text-xs font-bold text-white">
+                <img src={p.data?.panel_banner_url || "/verify-cloudtix-v2.gif"} alt="Please verify yourself to gain access — CloudTIX" className="mt-3 aspect-[25/8] w-full rounded-xl bg-[#101113] object-contain" />
+                <div className="mt-4 flex flex-wrap gap-2 border-t border-white/15 pt-3">
+                  <div className="flex items-center justify-center gap-2 rounded-lg border border-white/15 bg-[#202124] px-4 py-2.5 text-sm font-semibold text-white">
                     <DiscordEmojiText text={p.data?.button_emojis?.verify || "✅"} />
                     <DiscordEmojiText
-                      text={p.value("button_label") || "Verify with Discord"}
+                      text={p.value("button_label") || "Verify"}
                     />
                   </div>
-                  <div className="flex items-center justify-center gap-1.5 rounded-md bg-[#292929] px-3 py-2.5 text-xs text-slate-500">
-                    <DiscordEmojiText text={p.data?.button_emojis?.members || "👥"} />
-                    {p.data?.verified_count ?? 0} verified members
-                  </div>
                 </div>
+                {p.value("panel_footer") && (
+                  <p className="mt-4 border-t border-white/15 pt-3 text-xs leading-relaxed text-slate-500">
+                    <DiscordEmojiText text={fill(p.value("panel_footer"), roleName, serverName)} />
+                  </p>
+                )}
               </div>
               <div className="mt-3 rounded-lg border border-blue-500/10 bg-blue-500/[0.04] p-2 text-center text-xs font-bold uppercase tracking-widest text-blue-300">
                 OAuth2

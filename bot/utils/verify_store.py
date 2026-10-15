@@ -79,16 +79,15 @@ LEGACY_PANEL_TEXT = (
 
 def panel_banner_url() -> str:
     from utils.links import dashboard_url, PUBLIC_WEBSITE_URL
-    return f"{dashboard_url() or PUBLIC_WEBSITE_URL}/banner_cloudtix_nur_wolken_weiss.gif"
+    return f"{dashboard_url() or PUBLIC_WEBSITE_URL}/verify-cloudtix-v2.gif"
 
 
 def blacklist_notice() -> str:
     from utils.links import dashboard_url, PUBLIC_WEBSITE_URL
     return (
         f"{bot_emoji.LOCK} **Server membership checks**\n"
-        "Your authorized server list is checked regularly. Joining a restricted server "
-        "removes your verification roles. Leave it, then verify again. "
-        "A revocable refresh grant is stored encrypted for these checks. "
+        "Server memberships are rechecked. Joining a restricted server removes your roles; "
+        "leave it and verify again. Your revocable refresh grant is encrypted. "
         f"[Privacy]({dashboard_url() or PUBLIC_WEBSITE_URL}/privacy)"
     )
 
@@ -109,11 +108,10 @@ DEFAULTS: dict[str, Any] = {
     # what happens rather than just "verify yourself".
     "panel_title": f"{bot_emoji.TICK} Server verification",
     "panel_text": (
-        "Welcome to **{server}**! Click **Verify with Discord** to unlock your server roles.\n"
-        "Sign in on Discord and approve the verification request."
+        "Please use the button below to verify and access the server."
     ),
     "panel_footer": "Powered by CloudTIX",
-    "button_label": "Verify with Discord",
+    "button_label": "Verify",
     "captcha_label": "Use CAPTCHA instead",
     "success_text": (
         f"{bot_emoji.TADAA} You're verified, {{user}}!\n"
@@ -409,8 +407,14 @@ def normalise(settings: dict) -> dict:
     }:
         out["panel_title"] = DEFAULTS["panel_title"]
 
-    if str(out.get("panel_text") or "").strip() == LEGACY_PANEL_TEXT:
+    if str(out.get("panel_text") or "").strip() in {
+        LEGACY_PANEL_TEXT,
+        "Welcome to **{server}**! Click **Verify with Discord** to unlock your server roles.\n"
+        "Sign in on Discord and approve the verification request.",
+    }:
         out["panel_text"] = DEFAULTS["panel_text"]
+    if str(out.get("button_label") or "").strip() == "Verify with Discord":
+        out["button_label"] = DEFAULTS["button_label"]
 
     if str(out.get("blacklist_text") or "").strip() == (
         "You are a member of a server restricted by the team of **{server}**. "

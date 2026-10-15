@@ -9,11 +9,21 @@ A failed initial load shows a retry action. User Pull cannot discard pending
 configuration changes by being toggled during an unsaved edit.
 
 Discord's standard panel, success messages and rejection notices use English.
-The stock panel uses a short welcome, an English verification heading, the
-animated CloudTIX cloud banner and the OAuth button. The optional membership
+The stock panel follows a compact reference layout: English verification
+heading, one sentence, dedicated animated Verify banner with mint shield,
+separator, a single OAuth button and a small footer below another separator.
+The extra disabled member-counter button is omitted (the dashboard retains its
+verification statistics). The container accent is near-black; Discord controls
+the actual card surface and link button rendering according to client theme.
+The optional membership
 blacklist notice is English and explains recurring checks, encrypted revocable
 authorization and how to regain verification after leaving a restricted server.
 The dashboard preview uses the same banner URL and blacklist notice as Discord.
+The banner has fixed legible lettering over our existing moving CloudTIX clouds.
+Rebuild its GIF and still frame with `bash tools/build_verify_banner.sh` using
+ffmpeg. The generated source art, GIF and still are included in public assets;
+deployment does not require ffmpeg. The original homepage/status banner remains
+unchanged.
 Previous stock English paragraphs migrate to the shorter copy; custom texts
 remain intact. Existing posted panels receive this design during the startup
 refresh, or through the dashboard's publish/update action.
