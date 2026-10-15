@@ -507,4 +507,31 @@ def get_label_emoji(label: str) -> str | None:
             best = (candidate, emoji)
 
     return best[1] if best else None
+
+
+def help_category_emoji(label: str, fallback=None):
+    """Resolve help categories from the current collection, including old cogs."""
+    key = str(label).strip().lower()
+    categories = {
+        "ai": "ZAI", "ticket": "TICKET", "counting": "ZCOUNTING",
+        "welcomer": "SEED", "welcome": "SEED", "anonymer chat": "ANONYMOUS",
+        "anonymous": "ANONYMOUS", "j2c": "JOIN_TO_CREATE", "join to create": "JOIN_TO_CREATE",
+        "customrole": "CUSTOM_ROLE", "custom role": "CUSTOM_ROLE",
+        "verification": "VERIFICATION", "verify": "VERIFICATION",
+        "logging": "CAST", "advance logging": "CAST", "giveaway": "ZTADA",
+        "vanity": "STAR", "vanityroles": "STAR", "boost": "BOOST",
+        "leveling": "LEVEL_UP", "sticky": "PIN", "encryption": "LOCK",
+        "minecraft": "MINECRAFT", "joindm": "MESSAGE", "music": "MUSIC",
+        "automod": "ZBOT", "automoderation": "ZBOT", "moderation": "SWORD",
+        "utility": "ZWRENCH", "server": "CATALOG_SERVER", "voice": "ZUNMUTE",
+        "games": "GAMES", "fun": "ZROCKET", "ignore": "ZBAN",
+        "ignore channels": "ZBAN", "security": "ZSAFE", "antinuke": "ZSAFE",
+        "main features": "ZCLOUD", "extra features": "ZMODULE",
+        "invite tracker": "ZPEOPLE", "autorole & invc": "ZPEOPLE",
+        "autoreact & responder": "WIFI", "general": "ZMODULE",
+    }
+    for suffix in (" commands", " command"):
+        key = key.removesuffix(suffix)
+    constant = categories.get(key)
+    return globals().get(constant, fallback) if constant else fallback
     

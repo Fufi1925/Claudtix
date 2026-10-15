@@ -77,6 +77,12 @@ def main():
                           "provider": "CloudTIX Neutral", "style": "gray", "background": "gray",
                           "visual_style": "neutral-background", "dashboard_visible": True})
             entries.append(entry)
+    completion = PACK / "help-completion.json"
+    if completion.exists():
+        additional = json.loads(completion.read_text())
+        for entry in entries:
+            entry["constants"] = list(dict.fromkeys(entry["constants"] + additional["aliases"].get(entry["key"], [])))
+        entries.extend(additional["emojis"])
     if len({entry["key"] for entry in entries}) != len(entries):
         raise ValueError("Duplicate emoji key")
     if len({entry["sha256"] for entry in entries}) != len(entries):

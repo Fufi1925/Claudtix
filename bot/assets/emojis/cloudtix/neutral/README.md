@@ -1,7 +1,11 @@
 # CloudTIX · Grauer Hintergrund
 
-80 einmalige Motive aus den hochgeladenen emoji.gg-Packs, einschließlich der
+89 einmalige Motive: 80 aus den hochgeladenen emoji.gg-Packs, einschließlich der
 nachgereichten Mitglieder-, Welt-, WWW- und Bewertungsdateien.
+Neun eigene mit imagegen erzeugte Motive ergänzen KI, Ticket, Counting,
+Begrüßung, anonymen Chat, Join to Create, eigene Rollen, CloudTIX und Neu.
+Bestehende Grafiken werden für Logging, Giveaway, Verifizierung und Navigation
+weiterverwendet; dafür sind keine zusätzlichen Uploads nötig.
 
 - Graue, abgerundete Hintergründe; neutrale Symbolteile in Hellgrau.
 - Vorhandene Farbfamilien bleiben erhalten: Grün, Gelb/Orange, Rot und Blau.
@@ -24,6 +28,15 @@ einzelne Dateien und erzeugt die Discord-Thumbnails.
 ```bash
 python scripts/package_cloudtix_neutral_emojis.py
 ```
+
+Die Ergänzung lässt sich separat aus dem gespeicherten 3×3-Quellbogen exportieren:
+
+```bash
+python scripts/package_cloudtix_help_emojis.py
+```
+
+`help-completion.json` hält die neun Motive und die zusätzlichen Zuordnungen
+fest. Auch der normale Export übernimmt diese Ergänzung, statt sie zu entfernen.
 
 Der Export erzeugt Manifest, Hash-Namen, Dashboard-Vorschauen und Download-ZIP.
 Er erfordert Pillow und ImageMagick; zur Bot-Laufzeit werden nur die fertigen
@@ -48,3 +61,8 @@ die fertigen Uploads mit einer neuen Discord-Abfrage. Zugangsdaten werden weder
 als Argumente übergeben noch ausgegeben. IDs stammen ausschließlich von Discord;
 bis zum Upload benutzen Bot-Nachrichten Unicode-Fallbacks und das Dashboard
 zeigt die Vorschauen mit dem Hinweis auf den noch fehlenden Upload.
+
+Unterbrechungen beim Upload werden nach dem Start im Hintergrund wiederholt.
+Der Panel-Abgleich aktualisiert anschließend registrierte und in den
+Feature-Datenbanken gespeicherte Bot-Panels. Details und Grenzen stehen in
+`docs/panel-emoji-updates.md` im Repository.

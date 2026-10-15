@@ -16,7 +16,8 @@ class _anonchat(commands.Cog):
         # No trailing space: Discord validates the emoji field of a
         # select option strictly and rejects "🎭 " as an invalid
         # emoji, which fails the whole >help menu with a 400.
-        emoji = "🎭"
+        from utils.emoji import ANONYMOUS
+        emoji = ANONYMOUS
         label = "Anonymer Chat"
         description = "Nachrichten ohne Namen in einem Kanal"
         return emoji, label, description

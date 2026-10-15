@@ -19,6 +19,7 @@ from utils.emoji import REWIND, PREVIOUS, NEXT, FORWARD, DELETE, HOME, PC
 from discord.ui import LayoutView, TextDisplay, Separator, ActionRow
 
 from utils import links
+from utils import emoji as icons
 
 import re as _re
 
@@ -251,6 +252,7 @@ class View(LayoutView):
                 continue
             if "help_custom" in dir(cog):
                 emoji, label, description = cog.help_custom()
+                emoji = icons.help_category_emoji(label, emoji)
                 original_label = label
                 counter = 1
                 while label in used_labels:

@@ -2,7 +2,7 @@
   "schema_version": 1,
   "brand": "CloudTIX",
   "provider": "CloudTIX Neutral",
-  "source": "User-uploaded emoji.gg packs, edited with imagegen",
+  "source": "User-uploaded emoji.gg packs edited with imagegen; nine original CloudTIX help motifs generated with imagegen",
   "emojis": [
     {
       "label": "Verbindung gut",
@@ -171,7 +171,8 @@
       "fallback": "🎤",
       "constants": [
         "MICROPHONE",
-        "CATALOG_UNMUTE_MEMBER"
+        "CATALOG_UNMUTE_MEMBER",
+        "ZUNMUTE"
       ],
       "replaces_keys": [
         "microphone",
@@ -366,7 +367,8 @@
       "constants": [
         "AUDIT_LOG",
         "CATALOG_MOD_LOG",
-        "CATALOG_WARN_LIST"
+        "CATALOG_WARN_LIST",
+        "CAST"
       ],
       "replaces_keys": [
         "audit_log",
@@ -1234,7 +1236,9 @@
       "category": "UI",
       "fallback": "🏠",
       "constants": [
-        "HOME"
+        "HOME",
+        "REWIND",
+        "REWIND_ALT1"
       ],
       "replaces_keys": [
         "home"
@@ -1851,7 +1855,10 @@
       "category": "Community",
       "fallback": "🎉",
       "constants": [
-        "CATALOG_PARTY"
+        "CATALOG_PARTY",
+        "ZTADA",
+        "TADAA",
+        "CELEBRATE"
       ],
       "replaces_keys": [
         "party"
@@ -1948,7 +1955,9 @@
       "category": "UI",
       "fallback": "«",
       "constants": [
-        "PREVIOUS"
+        "PREVIOUS",
+        "ZBACK",
+        "ARROW_LEFT"
       ],
       "replaces_keys": [
         "previous"
@@ -2219,7 +2228,8 @@
       "category": "UI",
       "fallback": "⚙️",
       "constants": [
-        "ZSETTINGS"
+        "ZSETTINGS",
+        "ZMODULE"
       ],
       "replaces_keys": [
         "settings"
@@ -2642,7 +2652,9 @@
       "label": "Webseite",
       "category": "UI",
       "fallback": "🌐",
-      "constants": [],
+      "constants": [
+        "PC"
+      ],
       "replaces_keys": [
         "website"
       ],
@@ -2841,6 +2853,287 @@
       "background": "gray",
       "visual_style": "neutral-background",
       "dashboard_visible": true
+    },
+    {
+      "key": "neutral_ai",
+      "name": "ct_neutral_ai_4b106e",
+      "label": "KI",
+      "category": "Funktionen",
+      "fallback": "🤖",
+      "constants": [
+        "ZAI",
+        "AI_ICON"
+      ],
+      "replaces_keys": [
+        "ai"
+      ],
+      "keywords": [
+        "ai",
+        "KI"
+      ],
+      "file": "neutral/neutral_ai.png",
+      "animated": false,
+      "width": 128,
+      "height": 128,
+      "bytes": 16871,
+      "sha256": "4b106ece7be3cf518ae48f99920b641be31b6aea9d8ed816891010a3aac6db3c",
+      "provider": "CloudTIX Neutral",
+      "style": "gray",
+      "background": "gray",
+      "visual_style": "neutral-background",
+      "dashboard_visible": true,
+      "source_file": "neutral/sheets/help-completion.png",
+      "source_url": "",
+      "equivalent_sources": []
+    },
+    {
+      "key": "neutral_ticket",
+      "name": "ct_neutral_ticket_37add8",
+      "label": "Ticket",
+      "category": "Funktionen",
+      "fallback": "🎫",
+      "constants": [
+        "TICKET"
+      ],
+      "replaces_keys": [
+        "ticket"
+      ],
+      "keywords": [
+        "ticket",
+        "Ticket"
+      ],
+      "file": "neutral/neutral_ticket.png",
+      "animated": false,
+      "width": 128,
+      "height": 128,
+      "bytes": 13492,
+      "sha256": "37add8c3de363fa997d6531cac2d8241bcd963c7308ba9ffd30ffb8f2756db85",
+      "provider": "CloudTIX Neutral",
+      "style": "gray",
+      "background": "gray",
+      "visual_style": "neutral-background",
+      "dashboard_visible": true,
+      "source_file": "neutral/sheets/help-completion.png",
+      "source_url": "",
+      "equivalent_sources": []
+    },
+    {
+      "key": "neutral_counting",
+      "name": "ct_neutral_counting_255e8f",
+      "label": "Counting",
+      "category": "Funktionen",
+      "fallback": "🔢",
+      "constants": [
+        "ZCOUNTING"
+      ],
+      "replaces_keys": [
+        "counting"
+      ],
+      "keywords": [
+        "counting",
+        "Counting"
+      ],
+      "file": "neutral/neutral_counting.png",
+      "animated": false,
+      "width": 128,
+      "height": 128,
+      "bytes": 14950,
+      "sha256": "255e8fa9ba4b20c190684d67f09818fdf840e2618ad51684cb3d832297e41ddc",
+      "provider": "CloudTIX Neutral",
+      "style": "gray",
+      "background": "gray",
+      "visual_style": "neutral-background",
+      "dashboard_visible": true,
+      "source_file": "neutral/sheets/help-completion.png",
+      "source_url": "",
+      "equivalent_sources": []
+    },
+    {
+      "key": "neutral_welcome",
+      "name": "ct_neutral_welcome_aaf5fe",
+      "label": "Begrüßung",
+      "category": "Funktionen",
+      "fallback": "🌱",
+      "constants": [
+        "SEED",
+        "WELCOME"
+      ],
+      "replaces_keys": [
+        "welcome"
+      ],
+      "keywords": [
+        "welcome",
+        "Begrüßung"
+      ],
+      "file": "neutral/neutral_welcome.png",
+      "animated": false,
+      "width": 128,
+      "height": 128,
+      "bytes": 13646,
+      "sha256": "aaf5fe651fbbd71b7e7ead6006c905bf15175651530d6b4dc3587de7aa8359a3",
+      "provider": "CloudTIX Neutral",
+      "style": "gray",
+      "background": "gray",
+      "visual_style": "neutral-background",
+      "dashboard_visible": true,
+      "source_file": "neutral/sheets/help-completion.png",
+      "source_url": "",
+      "equivalent_sources": []
+    },
+    {
+      "key": "neutral_anonymous",
+      "name": "ct_neutral_anonymous_467e48",
+      "label": "Anonymer Chat",
+      "category": "Funktionen",
+      "fallback": "🎭",
+      "constants": [
+        "ANONYMOUS"
+      ],
+      "replaces_keys": [
+        "anonymous"
+      ],
+      "keywords": [
+        "anonymous",
+        "Anonymer Chat"
+      ],
+      "file": "neutral/neutral_anonymous.png",
+      "animated": false,
+      "width": 128,
+      "height": 128,
+      "bytes": 17205,
+      "sha256": "467e48a984beb885060618156925f0ae6f8d2c80a2f4144114c619275ff82e63",
+      "provider": "CloudTIX Neutral",
+      "style": "gray",
+      "background": "gray",
+      "visual_style": "neutral-background",
+      "dashboard_visible": true,
+      "source_file": "neutral/sheets/help-completion.png",
+      "source_url": "",
+      "equivalent_sources": []
+    },
+    {
+      "key": "neutral_join_to_create",
+      "name": "ct_neutral_join_to_create_fa7594",
+      "label": "Join to Create",
+      "category": "Funktionen",
+      "fallback": "🔊",
+      "constants": [
+        "JOIN_TO_CREATE"
+      ],
+      "replaces_keys": [
+        "join_to_create"
+      ],
+      "keywords": [
+        "join_to_create",
+        "Join to Create"
+      ],
+      "file": "neutral/neutral_join_to_create.png",
+      "animated": false,
+      "width": 128,
+      "height": 128,
+      "bytes": 14304,
+      "sha256": "fa7594b26a4e66f2f8b002ebaf49d4f5ba8ff228582ad011ea0490c9352d7282",
+      "provider": "CloudTIX Neutral",
+      "style": "gray",
+      "background": "gray",
+      "visual_style": "neutral-background",
+      "dashboard_visible": true,
+      "source_file": "neutral/sheets/help-completion.png",
+      "source_url": "",
+      "equivalent_sources": []
+    },
+    {
+      "key": "neutral_custom_role",
+      "name": "ct_neutral_custom_role_c12a37",
+      "label": "Eigene Rollen",
+      "category": "Funktionen",
+      "fallback": "🏷️",
+      "constants": [
+        "CUSTOM_ROLE"
+      ],
+      "replaces_keys": [
+        "custom_role"
+      ],
+      "keywords": [
+        "custom_role",
+        "Eigene Rollen"
+      ],
+      "file": "neutral/neutral_custom_role.png",
+      "animated": false,
+      "width": 128,
+      "height": 128,
+      "bytes": 14280,
+      "sha256": "c12a374a34ab5f0e30b7fa37d7473504f0a963006861275d365e5e2041719b28",
+      "provider": "CloudTIX Neutral",
+      "style": "gray",
+      "background": "gray",
+      "visual_style": "neutral-background",
+      "dashboard_visible": true,
+      "source_file": "neutral/sheets/help-completion.png",
+      "source_url": "",
+      "equivalent_sources": []
+    },
+    {
+      "key": "neutral_cloud",
+      "name": "ct_neutral_cloud_c314cc",
+      "label": "CloudTIX",
+      "category": "Funktionen",
+      "fallback": "☁️",
+      "constants": [
+        "ZCLOUD"
+      ],
+      "replaces_keys": [
+        "cloud"
+      ],
+      "keywords": [
+        "cloud",
+        "CloudTIX"
+      ],
+      "file": "neutral/neutral_cloud.png",
+      "animated": false,
+      "width": 128,
+      "height": 128,
+      "bytes": 12998,
+      "sha256": "c314cc35424531db0dfc55c08a4cdf29b7fe29ab9761cb302aa89fd1a38d8df5",
+      "provider": "CloudTIX Neutral",
+      "style": "gray",
+      "background": "gray",
+      "visual_style": "neutral-background",
+      "dashboard_visible": true,
+      "source_file": "neutral/sheets/help-completion.png",
+      "source_url": "",
+      "equivalent_sources": []
+    },
+    {
+      "key": "neutral_new",
+      "name": "ct_neutral_new_27bbf7",
+      "label": "Neu",
+      "category": "Funktionen",
+      "fallback": "🆕",
+      "constants": [
+        "NEW"
+      ],
+      "replaces_keys": [
+        "new"
+      ],
+      "keywords": [
+        "new",
+        "Neu"
+      ],
+      "file": "neutral/neutral_new.png",
+      "animated": false,
+      "width": 128,
+      "height": 128,
+      "bytes": 14299,
+      "sha256": "27bbf7fc8a755b9d1079c4505a3fd5dbbe81afedaa239baf154feb21e834894a",
+      "provider": "CloudTIX Neutral",
+      "style": "gray",
+      "background": "gray",
+      "visual_style": "neutral-background",
+      "dashboard_visible": true,
+      "source_file": "neutral/sheets/help-completion.png",
+      "source_url": "",
+      "equivalent_sources": []
     }
   ]
 }

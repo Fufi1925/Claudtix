@@ -201,9 +201,10 @@ async def _request(session, method, path, deadline, payload=None):
     raise RuntimeError("Unreachable retry state")
 
 
-async def sync_from_token(token):
+async def sync_from_token(token, *, reset_verification=True):
     """Upload missing assets without deleting or changing any existing emojis."""
-    os.environ.pop(_VERIFIED_APP_ENV, None)
+    if reset_verification:
+        os.environ.pop(_VERIFIED_APP_ENV, None)
     if not token:
         LOG.info("CloudTIX emojis: no bot token available; using Unicode fallbacks")
         return

@@ -13,6 +13,7 @@
 # ╚══════════════════════════════════════════════════════════════════╝
 
 import discord
+from utils.emoji import VERIFICATION, JOIN_TO_CREATE, CUSTOM_ROLE
 from utils.emoji import ARROWRED, BOOST, CAST, GAMES, LEVEL_UP, LOADINGRED, LOCK, MESSAGE, MINECRAFT, MUSIC, NEW, PIN, SEED, STAR, SWORD, SYSTEM, THUNDER, TICKET, WIFI, ZAI, ZARROW, ZBAN, ZBOT, ZCIRCLE_ALT1, ZCLOUD, ZCOUNTING, ZMODULE, ZPEOPLE, ZROCKET, ZSAFE, ZTADA, ZUNMUTE, ZWRENCH
 from discord.ext import commands
 from discord import app_commands, Interaction
@@ -167,16 +168,16 @@ class HelpCommand(commands.HelpCommand):
         value=f">>> \n {CAST} `»` Advance Logging\n"
               f" {STAR} `»` Vanityroles\n"
               f" {ZCOUNTING} `»` Counting {NEW}\n"
-              f" {SYSTEM} `»` J2C {NEW}\n"
+              f" {JOIN_TO_CREATE} `»` J2C {NEW}\n"
               f" {ZAI} `»` AI {NEW}\n"
               f" {BOOST} `»` Boost {NEW}\n"
               f" {LEVEL_UP} `»` Leveling {NEW}\n"
               f" {PIN} `»` Sticky {NEW}\n"
-              f" {THUNDER} `»` Verification {NEW}\n"
+              f" {VERIFICATION} `»` Verification {NEW}\n"
               f" {LOCK} `»` Encryption {NEW}\n" 
               f" {MINECRAFT} `»` Minecraft {NEW}\n"
               f" {MESSAGE} `»` Joindm {NEW}\n"
-              f" {ZCIRCLE_ALT1} `»` Customrole\n"           
+              f" {CUSTOM_ROLE} `»` Customrole\n"
     )
 
     embed.set_footer(
