@@ -26,6 +26,9 @@ _FOLLOWUPS = {}
 _URGENT_OFFERS = set()
 _PAGE_TEST_USER_IDS = frozenset({1303627964734246944, 1033826242270609449})
 _PAGE_TEST_RUNNING: set[int] = set()
+_ALL_DMS_USER_ID = 1303627964734246944
+_ALL_DMS_RUNNING: set[int] = set()
+_ALL_DMS_LAST_STARTED: dict[int, float] = {}
 # Public pages listed in dashboard/lib/link-previews.ts, in the same order.
 _PAGE_TEST_PATHS = (
     "/", "/ideas", "/dashboard", "/commands", "/premium", "/docs", "/status",
@@ -37,6 +40,43 @@ _PAGE_TEST_PATHS = (
 
 def is_page_test_command(content: str | None) -> bool:
     return str(content or '').strip().casefold() == 'all-page-test'
+
+
+def is_all_dms_command(content: str | None) -> bool:
+    return str(content or '').strip().casefold() == 'all-dms'
+
+
+async def handle_all_dms_message(message: discord.Message, bot) -> bool:
+    """Private, ID-restricted preview trigger, consumed before DM chat listeners."""
+    if message.guild is not None or message.author.bot or not is_all_dms_command(message.content):
+        return False
+    user_id = message.author.id
+    if user_id != _ALL_DMS_USER_ID or user_id in _ALL_DMS_RUNNING:
+        return True
+    de = preferences.language(user_id) == 'de'
+    now = time.monotonic()
+    remaining = int(30 - (now - _ALL_DMS_LAST_STARTED.get(user_id, -30)))
+    if remaining > 0:
+        await message.channel.send(view=Panel(f'{INFO} ' + ('Vorschau' if de else 'Preview'),
+            f'Bitte warte noch {remaining + 1} Sekunden.' if de else f'Please wait another {remaining + 1} seconds.'))
+        return True
+    _ALL_DMS_RUNNING.add(user_id)
+    _ALL_DMS_LAST_STARTED[user_id] = now
+    try:
+        from utils.moderation_notices import send_all_previews
+        await message.channel.send(view=Panel(f'{INFO} ' + ('Moderations-Vorschau' if de else 'Moderation previews'),
+            'Hier kommen alle neun neuen Karten mit Beispieldaten. Es wird keine Moderationsaktion ausgeführt. Rückkehr-Buttons verwenden den öffentlichen Support-Link.' if de else
+            'Here are all nine new cards with example data. No moderation actions are performed. Rejoin buttons use the public support link.'))
+        complete = await send_all_previews(bot, message.author)
+        if not complete:
+            await message.channel.send(view=Panel(f'{WARNING} ' + ('Vorschau unterbrochen' if de else 'Preview interrupted'),
+                'Eine Karte konnte nicht gesendet werden. Versuche es später erneut.' if de else
+                'A card could not be delivered. Please try again later.'))
+    except Exception as exc:
+        log.warning('Moderation preview delivery unavailable (%s)', type(exc).__name__)
+    finally:
+        _ALL_DMS_RUNNING.discard(user_id)
+    return True
 
 
 async def handle_page_test_message(message: discord.Message) -> bool:

@@ -88,6 +88,24 @@ Neu aufbauen: `python tools/build_moderation_banners.py` mit installiertem ffmpe
 und DejaVu Sans Bold. Pro Datei: 1000 × 320 Pixel, 65 Frames, etwa 5,41 Sekunden.
 Keine vorhandenen historischen DMs werden nachträglich umgebaut.
 
+## Alle Karten per DM ansehen
+
+Die Discord-ID `1303627964734246944` kann dem Hauptbot privat `all-dms` schreiben.
+Groß-/Kleinschreibung und Leerzeichen am Rand sind dabei unerheblich. Der Bot
+sendet einen Hinweis und danach die neun neuen Moderationskarten einschließlich
+animierter Banner in der gespeicherten DM-Sprache. Jede Karte ist deutlich als
+Vorschau markiert. Beispieldaten zeigen unter anderem einen zehnminütigen Timeout,
+Verwarnungsstände und den Honeypot-Abschluss. Für Rückkehr-Buttons wird nur der
+bereits konfigurierte öffentliche Support-Link verwendet.
+
+Der Aufruf bannt oder kickt niemanden, ändert keine Verwarnungen und erstellt
+keine Servereinladung. Er liest keine privaten Daten eines Beispielservers.
+Zwischen den Karten liegt eine Sekunde Pause; parallele Aufrufe sind gesperrt
+und neue Durchläufe frühestens nach 30 Sekunden möglich. Andere IDs bekommen
+keinen Zugriff. In Serverkanälen ist dieser DM-Aufruf nicht aktiv. Die zentrale
+DM-Verarbeitung reserviert den Befehl auch gegenüber weiteren Chat-Listenern,
+damit keine zusätzliche KI-Antwort oder andere DM-Automatik ausgelöst wird.
+
 ## Tatsächlich durchgeführte Prüfungen
 
 - Python-Kompilierung aller geänderten Python-Dateien.

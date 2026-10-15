@@ -89,7 +89,7 @@ def _when(value):
 
 def card(guild, user, action, *, language="en", reason=None, moderator=None,
          until=None, count=None, delete_seconds=None, invite=None, pending=False,
-         failed=False, rejoin_ready=False, rejoin_blocked=False):
+         failed=False, rejoin_ready=False, rejoin_blocked=False, preview=False):
     de = language == "de"
     copy = COPY[action]
     icon = getattr(emoji, copy[4])
@@ -101,6 +101,10 @@ def card(guild, user, action, *, language="en", reason=None, moderator=None,
         title = "Aktion fehlgeschlagen" if de else "Action could not be completed"
     view = discord.ui.LayoutView(timeout=None)
     box = discord.ui.Container(accent_colour=discord.Colour(0x000000))
+    if preview:
+        box.add_item(discord.ui.TextDisplay(f"-# {emoji.INFO} " + (
+            "VORSCHAU · Keine Moderationsaktion ausgeführt." if de else
+            "PREVIEW · No moderation action was performed.")))
     box.add_item(discord.ui.TextDisplay(f"## {icon} {title}"))
     box.add_item(discord.ui.TextDisplay(f"> {emoji.ZSAFE} **{'Server' if de else 'Server'}:** {_plain(guild.name, 100)}\n> **ID:** `{guild.id}`"))
     box.add_item(discord.ui.MediaGallery(discord.MediaGalleryItem("attachment://moderation.gif")))
@@ -175,6 +179,41 @@ def card(guild, user, action, *, language="en", reason=None, moderator=None,
     box.add_item(discord.ui.TextDisplay(f"-# {emoji.ZCLOUD} CloudTIX · <t:{int(discord.utils.utcnow().timestamp())}:f> · " + ("Fragen? Wende dich an das Serverteam." if de else "Questions? Contact the server team.")))
     view.add_item(box)
     return preserve(view)
+
+
+async def send_all_previews(bot, user):
+    """Send the actual nine card designs with synthetic data and no guild writes."""
+    from datetime import timedelta
+    from types import SimpleNamespace
+    from utils.links import support_url
+
+    de = dm_preferences.language(user.id) == "de"
+    guild = SimpleNamespace(id=0, name="CloudTIX · Vorschau" if de else "CloudTIX · Preview")
+    for action in COPY:
+        metadata = {
+            "preview": True,
+            "moderator": "CloudTIX · Vorschau" if de else "CloudTIX · Preview",
+            "reason": "Beispielgrund für diese Vorschau." if de else "Example reason for this preview.",
+        }
+        if action == "mute":
+            metadata["until"] = discord.utils.utcnow() + timedelta(minutes=10)
+        if action == "warn":
+            metadata["count"] = 3
+        if action == "warning_removed":
+            metadata["count"] = 2
+        if action == "warnings_cleared":
+            metadata["count"] = 0
+        if action in {"ban", "honeypot"}:
+            metadata["delete_seconds"] = 86400
+        if action in {"unban", "honeypot"}:
+            # Existing public support link only; never create preview invites.
+            metadata["invite"] = support_url()
+        if action == "honeypot":
+            metadata["rejoin_ready"] = True
+        if await notify(bot, user, guild, action, **metadata) is None:
+            return False
+        await asyncio.sleep(1)
+    return True
 
 
 async def notify(bot, user, guild, action, **metadata):

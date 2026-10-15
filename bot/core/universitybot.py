@@ -84,10 +84,11 @@ class universitybot(commands.AutoShardedBot):
             return None
 
         if event_name == 'on_message' and args and args[0].guild is None:
-            from utils.dm_delivery import is_language_command, is_page_test_command
+            from utils.dm_delivery import is_language_command, is_page_test_command, is_all_dms_command
             if coro != self.on_message and (
                 is_language_command(args[0].content)
                 or is_page_test_command(args[0].content)
+                or is_all_dms_command(args[0].content)
             ):
                 return None
 
@@ -470,7 +471,9 @@ class universitybot(commands.AutoShardedBot):
         if message.author.bot:
             return
         if message.guild is None:
-            from utils.dm_delivery import handle_message, handle_page_test_message
+            from utils.dm_delivery import handle_message, handle_page_test_message, handle_all_dms_message
+            if await handle_all_dms_message(message, self):
+                return
             if await handle_page_test_message(message):
                 return
             if await handle_message(message):
