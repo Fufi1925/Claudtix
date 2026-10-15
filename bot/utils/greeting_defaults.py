@@ -72,3 +72,111 @@ def standard_embed(raw, kind="welcome"):
                 info["footer_text"] = new
         return json.dumps(info) if isinstance(raw, str) else info
     return raw
+
+
+CARD_COLOUR = "#000000"
+
+
+def default_card(kind="welcome"):
+    from utils.links import PUBLIC_WEBSITE_URL, dashboard_url
+
+    base = (dashboard_url() or PUBLIC_WEBSITE_URL).rstrip("/")
+    return {
+        "title": "Welcome" if kind == "welcome" else "Goodbye",
+        "description": WELCOME_TEXT if kind == "welcome" else GOODBYE_TEXT,
+        "color": CARD_COLOUR,
+        "image": f"{base}/greetings/{BANNER_FILES[kind]}",
+    }
+
+
+def is_standard_banner(url, kind="welcome"):
+    from urllib.parse import urlsplit
+
+    try:
+        return urlsplit(str(url or "")).path == f"/greetings/{BANNER_FILES[kind]}"
+    except ValueError:
+        return False
+
+
+def card_data(raw, kind="welcome", text=None):
+    fallback = default_card(kind)
+    if text:
+        fallback["description"] = standard_text(text, kind)
+    if not raw:
+        return fallback
+    result = json.loads(raw) if isinstance(raw, str) else dict(raw)
+    if not isinstance(result, dict):
+        raise ValueError("Invalid greeting card.")
+    if not any(value not in (None, "") for value in result.values()):
+        return fallback
+    colour = result.get("color")
+    if isinstance(colour, int) and not isinstance(colour, bool) and 0 <= colour <= 0xFFFFFF:
+        colour = f"#{colour:06x}"
+    return {**result, "color": colour or CARD_COLOUR}
+
+
+async def apply_card_defaults(db, kind="welcome", guild_id=None):
+    """Upgrade old untouched simple standards once; later choices stay saved.
+
+    Separate revision table: old welcome commands still unpack SELECT * from
+    the original six-column table. Never add a column to that table.
+    """
+    table, type_col, text_col, data_col = (
+        ("welcome", "welcome_type", "welcome_message", "embed_data") if kind == "welcome"
+        else ("greet_extras", "leave_type", "leave_message", "leave_embed_data")
+    )
+    async with db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (table,)) as cursor:
+        if not await cursor.fetchone():
+            return
+    await db.execute("CREATE TABLE IF NOT EXISTS greeting_card_defaults (guild_id INTEGER PRIMARY KEY, version INTEGER NOT NULL)")
+    await db.commit()
+    await db.execute("BEGIN IMMEDIATE")
+    try:
+        query = f"SELECT guild_id, {type_col}, {text_col}, {data_col} FROM {table} WHERE guild_id NOT IN (SELECT guild_id FROM greeting_card_defaults WHERE version >= 1)"
+        params = ()
+        if guild_id is not None:
+            query += " AND guild_id = ?"
+            params = (guild_id,)
+        async with db.execute(query, params) as cursor:
+            rows = await cursor.fetchall()
+        standard = WELCOME_TEXT if kind == "welcome" else GOODBYE_TEXT
+        extra_standard = "Welcome {user} to **{server_name}**! Make yourself at home. You are member #{server_membercount}."
+        for gid, current_type, text, raw in rows:
+            try:
+                data = json.loads(raw) if isinstance(raw, str) else dict(raw or {})
+            except (ValueError, TypeError):
+                data = {"invalid": True}
+            plain = _plain(text)
+            is_standard = not text or standard_text(text, kind) != text or plain == standard
+            if kind == "welcome":
+                is_standard = is_standard or plain == extra_standard
+            empty_card = isinstance(data, dict) and not any(value not in (None, "") for value in data.values())
+            normalized = standard_embed(data, kind) if isinstance(data, dict) else {}
+            known_pairs = {
+                "welcome": {
+                    ("Welcome to {server_name}!", "Glad you're here, {user}! Make yourself at home. You are member #{server_membercount}."),
+                    ("Welcome to {server_name}!", "Glad you're here, {user}! Make yourself at home. You're member #{server_membercount}."),
+                    ("New member", "{user} has joined the server."),
+                    ("Welcome, {user_name}!", "Glad you found **{server_name}**, {user}. Make yourself at home. You are member #{server_membercount}."),
+                    ("Welcome, {user_name}!", "Glad you found **{server_name}**, {user}! You're member #{server_membercount}."),
+                },
+                "leave": {
+                    ("Goodbye, {user_nick}!", "Thanks for being part of **{server_name}**."),
+                    ("Member left the server", "{user_name} · {user_id}"),
+                },
+            }
+            known_card = (
+                (_plain(normalized.get("title")), _plain(normalized.get("description"))) in known_pairs[kind]
+                and not any(normalized.get(key) for key in ("message", "image", "author_name", "author_icon", "footer_icon"))
+                and normalized.get("thumbnail") in (None, "", "{user_avatar}")
+                and normalized.get("color") in (None, "", "#5865f2", "#f43f5e", "#2f3136", "#fbbf24", "#000000")
+                and normalized.get("footer_text") in (None, "", "Member #{server_membercount}", "Joined on {user_joindate}", "{server_membercount} members")
+            )
+            if (current_type in (None, "", "simple", "embed") and ((is_standard and empty_card) or (current_type == "embed" and known_card))):
+                await db.execute(f"UPDATE {table} SET {type_col} = 'embed', {text_col} = ?, {data_col} = ? WHERE guild_id = ?",
+                                 (standard, json.dumps(default_card(kind)), gid))
+            await db.execute("INSERT OR REPLACE INTO greeting_card_defaults (guild_id, version) VALUES (?, 1)", (gid,))
+        await db.commit()
+    except BaseException:
+        await db.rollback()
+        raise

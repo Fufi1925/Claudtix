@@ -34,6 +34,15 @@ class greet(commands.Cog):
         self.join_queue = {}
         self.processing = set()
 
+    async def cog_load(self):
+        from utils import db_paths
+        from utils.greeting_defaults import apply_card_defaults
+        async with db_paths.connect("db/welcome.db") as db:
+            await apply_card_defaults(db)
+        async with db_paths.connect(greet_extras.GREET_DB) as db:
+            await greet_extras.ensure_schema(db)
+            await apply_card_defaults(db, "leave")
+
     @commands.Cog.listener()
     async def on_member_join(self, member):
         if member.guild.id not in self.join_queue:

@@ -330,17 +330,18 @@ async def patch_guild_tickets(guild_id: int, data: TicketUpdate):
 
 @router.get("/{guild_id}/welcome", response_model=WelcomeConfig, summary="Get Welcome config", description="Retrieves the greet/welcome messages setup.")
 async def get_guild_welcome(guild_id: int):
-    from utils.greeting_defaults import standard_text, standard_embed
+    from utils.greeting_defaults import standard_text, standard_embed, default_card, card_data, apply_card_defaults
     import aiosqlite
     import json
     
     async with aiosqlite.connect("db/welcome.db") as db:
+        await apply_card_defaults(db, "welcome", guild_id)
         async with db.execute("SELECT welcome_type, welcome_message, channel_id, embed_data, auto_delete_duration FROM welcome WHERE guild_id = ?", (guild_id,)) as cursor:
             row = await cursor.fetchone()
             
     if not row:
         return WelcomeConfig(
-            guild_id=guild_id, welcome_type="simple", welcome_message=standard_text(None),
+            guild_id=guild_id, welcome_type="embed", welcome_message=standard_text(None), embed_data=WelcomeEmbedData(**default_card()),
         )
         
     welcome_type, welcome_message, channel_id, embed_data, auto_delete_duration = row
@@ -350,13 +351,15 @@ async def get_guild_welcome(guild_id: int):
     embed_parsed = None
     if embed_data:
         try:
-            embed_parsed = WelcomeEmbedData(**json.loads(embed_data))
+            embed_parsed = WelcomeEmbedData(**card_data(embed_data, text=welcome_message))
         except:
             pass
             
+    if (welcome_type or "embed") == "embed" and embed_parsed is None:
+        embed_parsed = WelcomeEmbedData(**card_data(None, text=welcome_message))
     return WelcomeConfig(
         guild_id=guild_id,
-        welcome_type=welcome_type,
+        welcome_type=welcome_type or "embed",
         welcome_message=welcome_message,
         # Stored as INTEGER, declared as a string. Handing the raw int to
         # Pydantic raised and turned the whole welcome page into a 500.
@@ -367,10 +370,12 @@ async def get_guild_welcome(guild_id: int):
 
 @router.patch("/{guild_id}/welcome", summary="Update Welcome config", description="Updates welcome/greet configuration.")
 async def patch_guild_welcome(guild_id: int, data: WelcomeUpdate):
+    from utils.greeting_defaults import standard_text, default_card, apply_card_defaults
     import aiosqlite
     import json
     
     async with aiosqlite.connect("db/welcome.db") as db:
+        await apply_card_defaults(db, "welcome", guild_id)
         # Get existing or create
         async with db.execute("SELECT welcome_type, welcome_message, channel_id, embed_data, auto_delete_duration FROM welcome WHERE guild_id = ?", (guild_id,)) as cursor:
             row = await cursor.fetchone()
@@ -378,7 +383,7 @@ async def patch_guild_welcome(guild_id: int, data: WelcomeUpdate):
         if not row:
             await db.execute(
                 "INSERT INTO welcome (guild_id, welcome_type, welcome_message, channel_id, embed_data, auto_delete_duration) VALUES (?, ?, ?, ?, ?, ?)",
-                (guild_id, data.welcome_type or "simple", data.welcome_message, data.channel_id, json.dumps(data.embed_data.dict()) if data.embed_data else None, data.auto_delete_duration)
+                (guild_id, data.welcome_type or "embed", data.welcome_message or standard_text(None), data.channel_id, json.dumps(data.embed_data.dict()) if data.embed_data else json.dumps(default_card()), data.auto_delete_duration)
             )
         else:
             current = dict(zip(
@@ -406,6 +411,7 @@ async def patch_guild_welcome(guild_id: int, data: WelcomeUpdate):
                 ),
             )
             
+        await db.execute("INSERT OR REPLACE INTO greeting_card_defaults (guild_id, version) VALUES (?, 1)", (guild_id,))
         await db.commit()
         
     return {"status": "success", "guild_id": guild_id}

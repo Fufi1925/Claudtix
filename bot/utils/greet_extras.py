@@ -26,7 +26,7 @@ import re
 import json
 
 from utils import db_paths
-from utils.greeting_defaults import GOODBYE_TEXT, standard_text, standard_embed
+from utils.greeting_defaults import GOODBYE_TEXT, standard_text, standard_embed, default_card, card_data, is_standard_banner, apply_card_defaults
 
 GREET_DB = "db/greet_extras.db"
 
@@ -60,7 +60,7 @@ DEFAULTS = {
     "leave_message": GOODBYE_TEXT,
     "leave_image_enabled": True,
     "leave_image_url": "",
-    "leave_type": "simple",
+    "leave_type": "embed",
     "leave_embed_data": {},
     "leave_auto_delete_duration": 0,
 }
@@ -82,7 +82,7 @@ async def ensure_schema(db) -> None:
     async with db.execute("PRAGMA table_info(greet_extras)") as cursor:
         columns = {row[1] for row in await cursor.fetchall()}
     for name, declaration in {
-        "leave_type": "TEXT DEFAULT 'simple'",
+        "leave_type": "TEXT DEFAULT 'embed'",
         "leave_embed_data": "TEXT DEFAULT '{}'",
         "leave_auto_delete_duration": "INTEGER DEFAULT 0",
     }.items():
@@ -94,6 +94,7 @@ async def ensure_schema(db) -> None:
 async def get(guild_id: int) -> dict:
     async with db_paths.connect(GREET_DB) as db:
         await ensure_schema(db)
+        await apply_card_defaults(db, "leave", guild_id)
         async with db.execute(
             "SELECT welcome_image_enabled, welcome_image_url, leave_enabled,"
             " leave_channel_id, leave_message, leave_image_enabled,"
@@ -104,7 +105,7 @@ async def get(guild_id: int) -> dict:
             row = await cursor.fetchone()
 
     if row is None:
-        return dict(DEFAULTS)
+        return {**DEFAULTS, "leave_embed_data": default_card("leave")}
 
     return {
         "welcome_image_enabled": bool(row[0]),
@@ -114,8 +115,8 @@ async def get(guild_id: int) -> dict:
         "leave_message": standard_text(row[4], "leave"),
         "leave_image_enabled": bool(row[5]),
         "leave_image_url": row[6] or "",
-        "leave_type": row[7] or "simple",
-        "leave_embed_data": standard_embed(json.loads(row[8] or "{}"), "leave"),
+        "leave_type": row[7] or "embed",
+        "leave_embed_data": card_data(standard_embed(row[8], "leave"), "leave", row[4]) if (row[7] or "embed") == "embed" else json.loads(row[8] or "{}"),
         "leave_auto_delete_duration": int(row[9] or 0),
     }
 
@@ -213,6 +214,7 @@ async def save(guild_id: int, data: dict) -> dict:
                 aktuell["leave_auto_delete_duration"],
             ),
         )
+        await db.execute("INSERT OR REPLACE INTO greeting_card_defaults (guild_id, version) VALUES (?, 1)", (guild_id,))
         await db.commit()
 
     return aktuell
@@ -258,21 +260,21 @@ def message_payload(settings: dict, member, banner=None) -> dict:
     from utils.panels import Panel, embed_sections
 
     text = standard_text(settings.get("leave_message"), "leave")
-    if settings.get("leave_type") == "embed":
+    if (settings.get("leave_type") or "embed") == "embed":
         values = greet_render.placeholders(member)
         # Keep legacy dotted placeholders working in existing messages.
         info = {key: render_text(str(value), member, member.guild, limit=None)
-                for key, value in (standard_embed(settings.get("leave_embed_data"), "leave") or {}).items()}
+                for key, value in card_data(standard_embed(settings.get("leave_embed_data"), "leave"), "leave", text).items()}
         embed = greet_render.build_embed(info, values)
         content = greet_render.fill(info.get("message", ""), values)
         title, sections, image, thumbnail = embed_sections(embed)
         view = Panel(title, content, *sections, accent=embed.colour.value,
-                     image_url=image, thumbnail_url=thumbnail)
+                     image_url=None if is_standard_banner(image, "leave") else image, thumbnail_url=thumbnail)
         if banner is not None:
             view.add_image(f"attachment://{banner.filename}")
     else:
         content = greet_render.fill(render_text(text, member, member.guild), greet_render.placeholders(member))
-        view = Panel("", content, image_url=f"attachment://{banner.filename}" if banner else None)
+        view = Panel("", content, accent=0x000000, image_url=f"attachment://{banner.filename}" if banner else None)
     payload = {"view": view}
     if banner is not None:
         payload["file"] = banner

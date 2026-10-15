@@ -586,6 +586,7 @@ async def welcome_templates():
     """
 
     from utils import emoji as bot_emoji
+    from utils.greeting_defaults import default_card
 
     def pick(name: str) -> str:
         return str(getattr(bot_emoji, name, "") or "")
@@ -596,6 +597,7 @@ async def welcome_templates():
 
     return {
         "templates": [
+            {"name": "CloudTIX Standard", "type": "embed", "embed": default_card()},
             {
                 "name": "Kurz & freundlich",
                 "type": "simple",
@@ -614,7 +616,7 @@ async def welcome_templates():
                         "Make yourself at home. You are member #"
                         "{server_membercount}."
                     ),
-                    "color": "#5865f2",
+                    "color": "#000000",
                     "thumbnail": "{user_avatar}",
                     "footer_text": "Joined on {user_joindate}",
                 },
@@ -625,7 +627,7 @@ async def welcome_templates():
                 "embed": {
                     "title": "New member",
                     "description": "{user} has joined the server.",
-                    "color": "#2f3136",
+                    "color": "#000000",
                     "footer_text": "Member #{server_membercount}",
                 },
             },
@@ -639,7 +641,7 @@ async def welcome_templates():
                         "Make yourself at home.\n\n"
                         "You are member #{server_membercount}."
                     ),
-                    "color": "#fbbf24",
+                    "color": "#000000",
                     "thumbnail": "{user_avatar}",
                     "footer_text": "Joined on {user_joindate}",
                 },

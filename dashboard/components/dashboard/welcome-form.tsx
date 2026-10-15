@@ -21,6 +21,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { api } from "@/lib/api";
+import { PUBLIC_WEBSITE_URL } from "@/lib/website";
 import { cn } from "@/lib/utils";
 import { InlineToggle } from "@/components/dashboard/form-elements";
 import { ChannelPicker } from "@/components/dashboard/pickers";
@@ -65,7 +66,21 @@ const TOKENS = [
  * soll. Ohne Verbindung bekommt man schlichte Vorlagen -- brauchbar,
  * nur ohne Bild.
  */
+function standardCard(kind: "welcome" | "leave") {
+  return {
+    title: kind === "leave" ? "Goodbye" : "Welcome",
+    description: kind === "leave" ? "**{user_nick}** has left **{server_name}**. Thanks for being part of us." : "Welcome {user} to **{server_name}**! Make yourself at home.",
+    color: "#000000",
+    image: `${PUBLIC_WEBSITE_URL}/greetings/${kind === "leave" ? "goodbye" : "welcome"}-cloudtix-v1.gif`,
+  };
+}
+function isStandardBanner(url: string, kind: "welcome" | "leave") {
+  try { return new URL(url, PUBLIC_WEBSITE_URL).pathname === `/greetings/${kind === "leave" ? "goodbye" : "welcome"}-cloudtix-v1.gif`; }
+  catch { return false; }
+}
+
 const FALLBACK_TEMPLATES = [
+  { name: "CloudTIX Standard", type: "embed", embed: standardCard("welcome") },
   {
     name: "Kurz & freundlich",
     type: "simple",
@@ -79,7 +94,7 @@ const FALLBACK_TEMPLATES = [
       title: "Welcome to {server_name}!",
       description:
         "Glad you're here, {user}!\n\nMake yourself at home. You are member #{server_membercount}.",
-      color: "#5865f2",
+      color: "#000000",
       thumbnail: "{user_avatar}",
       footer_text: "Joined on {user_joindate}",
     },
@@ -90,7 +105,7 @@ const FALLBACK_TEMPLATES = [
     embed: {
       title: "New member",
       description: "{user} has joined the server.",
-      color: "#2f3136",
+      color: "#000000",
       footer_text: "Member #{server_membercount}",
     },
   },
@@ -125,9 +140,10 @@ function isImage(url: string) {
 type GreetingConfig = WelcomeConfig & { image_enabled?: boolean; image_url?: string };
 
 const LEAVE_TEMPLATES = [
+  { name: "CloudTIX Standard", type: "embed", embed: standardCard("leave") },
   { name: "Kurz & freundlich", type: "simple", message: "**{user_nick}** has left **{server_name}**. Thanks for being part of us." },
-  { name: "Mit Bild", type: "embed", embed: { title: "Goodbye, {user_nick}!", description: "Thanks for being part of **{server_name}**.", color: "#f43f5e", thumbnail: "{user_avatar}", footer_text: "{server_membercount} members" } },
-  { name: "Sachlich", type: "embed", embed: { title: "Member left the server", description: "{user_name} · {user_id}", color: "#2f3136" } },
+  { name: "Mit Bild", type: "embed", embed: { title: "Goodbye, {user_nick}!", description: "Thanks for being part of **{server_name}**.", color: "#000000", thumbnail: "{user_avatar}", footer_text: "{server_membercount} members" } },
+  { name: "Sachlich", type: "embed", embed: { title: "Member left the server", description: "{user_name} · {user_id}", color: "#000000" } },
 ];
 
 export function WelcomeForm({
@@ -144,9 +160,15 @@ export function WelcomeForm({
   channels?: any[];
   guildId: string;
 }) {
-  const [config, setConfig] = useState<GreetingConfig>(() => ({ ...initialConfig,
-    welcome_message: initialConfig.welcome_message || (kind === "leave" ? "**{user_nick}** has left **{server_name}**. Thanks for being part of us." : "Welcome {user} to **{server_name}**! Make yourself at home."),
-  }));
+  const [config, setConfig] = useState<GreetingConfig>(() => {
+    const existing = initialConfig.embed_data || {};
+    const hasCard = Object.values(existing).some(value => value !== null && value !== "");
+    return { ...initialConfig,
+      welcome_type: initialConfig.welcome_type || "embed",
+      welcome_message: initialConfig.welcome_message || standardCard(kind).description,
+      embed_data: hasCard ? { ...existing, color: existing.color || "#000000" } : standardCard(kind),
+    };
+  });
   const [saved, setSaved] = useState<GreetingConfig>(config);
   const [saving, setSaving] = useState(false);
   const [testing, setTesting] = useState(false);
@@ -194,7 +216,7 @@ export function WelcomeForm({
     () => (config.embed_data || {}) as Record<string, any>,
     [config.embed_data]
   );
-  const isEmbed = (config.welcome_type || "simple") === "embed";
+  const isEmbed = (config.welcome_type || "embed") === "embed";
 
   // How many top-level fields differ from what is on the server. The
   // whole embed counts as one -- reporting "7 changes" because seven
@@ -270,7 +292,7 @@ export function WelcomeForm({
     setTesting(true);
     try {
       const res = onTestConfig ? await onTestConfig(config) : await api.testWelcome(guildId, config.channel_id, {
-        welcome_type: config.welcome_type || "simple",
+        welcome_type: config.welcome_type || "embed",
         welcome_message: config.welcome_message || "",
         embed_data: config.embed_data || null,
       });
@@ -292,7 +314,7 @@ export function WelcomeForm({
     author: fillTokens(embed.author_name || ""),
     thumbnail: fillTokens(embed.thumbnail || ""),
     image: fillTokens(embed.image || ""),
-    colour: embed.color || "#5865f2",
+    colour: embed.color || "#000000",
   }), [config, embed, isEmbed]);
 
   return (
@@ -317,21 +339,21 @@ export function WelcomeForm({
             <div className="grid grid-cols-2 gap-2">
               {[
                 { id: "simple", icon: MessageSquare, label: "Nur Text", desc: "Eine normale Nachricht" },
-                { id: "embed", icon: Sparkles, label: "Als Karte", desc: "Mit Rahmen, Bild und Farbe" },
+                { id: "embed", icon: Sparkles, label: "Components v2", desc: "Mit Text, Farbe und animiertem Banner" },
               ].map((o) => (
                 <button
                   key={o.id}
-                  onClick={() => setConfig({ ...config, welcome_type: o.id })}
+                  onClick={() => setConfig({ ...config, welcome_type: o.id, ...(o.id === "embed" && !config.embed_data ? { embed_data: standardCard(kind) } : {}) })}
                   className={cn(
                     "text-left rounded-2xl border p-4 transition-all",
-                    (config.welcome_type || "simple") === o.id
+                    (config.welcome_type || "embed") === o.id
                       ? "bg-primary/10 border-primary/40"
                       : "cloudtix-workspace-field bg-[#0f0f0f] border-slate-800 hover:border-slate-700"
                   )}
                 >
                   <o.icon className={cn(
                     "h-4 w-4 mb-2",
-                    (config.welcome_type || "simple") === o.id ? "text-primary" : "text-slate-500"
+                    (config.welcome_type || "embed") === o.id ? "text-primary" : "text-slate-500"
                   )} />
                   <p className="text-sm font-bold text-white">{o.label}</p>
                   <p className="text-[11px] text-slate-500 mt-0.5">{o.desc}</p>
@@ -420,8 +442,8 @@ export function WelcomeForm({
         {isEmbed && (
           <div className="cloudtix-workspace-card bg-[#151515] border border-slate-800 rounded-3xl p-4 sm:p-6 space-y-5">
             <Field
-              label="Text über der Karte"
-              hint="Optional. Nützlich, um jemanden zu pingen — in der Karte selbst gibt es keine Benachrichtigung."
+              label="Zusatztext"
+              hint="Optionaler Text vor dem Hauptinhalt der Nachricht."
             >
               <EmojiText
                 disabled={saving || testing}
@@ -457,7 +479,7 @@ export function WelcomeForm({
                     value={
                       /^#[0-9a-f]{6}$/i.test(embed.color || "")
                         ? embed.color
-                        : "#5865f2"
+                        : "#000000"
                     }
                     onChange={(e) => setEmbed({ color: e.target.value })}
                     className="h-11 w-14 rounded-xl bg-transparent border border-slate-800 cursor-pointer p-1 shrink-0"
@@ -465,7 +487,7 @@ export function WelcomeForm({
                   <input
                     value={embed.color || ""}
                     onChange={(e) => setEmbed({ color: e.target.value })}
-                    placeholder="#5865f2"
+                    placeholder="#000000"
                     className={cn(INPUT, "font-mono")}
                   />
                 </div>
@@ -598,7 +620,7 @@ export function WelcomeForm({
                   style={{
                     borderLeftColor: /^#[0-9a-f]{6}$/i.test(preview.colour)
                       ? preview.colour
-                      : "#5865f2",
+                      : "#000000",
                   }}
                 >
                   <div className="flex gap-3">
@@ -630,7 +652,7 @@ export function WelcomeForm({
                     )}
                   </div>
 
-                  {isImage(preview.image) && (
+                  {isImage(preview.image) && !isStandardBanner(preview.image, kind) && (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img
                       src={preview.image}
@@ -640,6 +662,12 @@ export function WelcomeForm({
                     />
                   )}
 
+                  {showStandardBanner && <picture>
+                <source media="(prefers-reduced-motion: reduce)" srcSet={`/greetings/${bannerKind}-cloudtix-v1-still.png`} />
+                {/* Animated media is served unchanged so the GIF keeps its frames. */}
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={`/greetings/${bannerKind}-cloudtix-v1.gif`} alt={kind === "leave" ? "CloudTIX Goodbye-Banner" : "CloudTIX Welcome-Banner"} className="mt-3 h-auto w-full rounded-xl" />
+              </picture>}
                   {preview.footer && (
                     <p data-no-translate className="text-[11px] text-[#949ba4] break-words">
                       <DiscordEmojiText text={preview.footer} />
@@ -653,7 +681,8 @@ export function WelcomeForm({
                   </p>
                 )
               )}
-              {showStandardBanner && <picture>
+
+              {!isEmbed && showStandardBanner && <picture>
                 <source media="(prefers-reduced-motion: reduce)" srcSet={`/greetings/${bannerKind}-cloudtix-v1-still.png`} />
                 {/* Animated media is served unchanged so the GIF keeps its frames. */}
                 {/* eslint-disable-next-line @next/next/no-img-element */}

@@ -64,3 +64,25 @@ Bestehende historische Begrüßungs- und Abschiedsnachrichten werden nicht neu
 gepostet. Neue Ereignisse und Vorschauen verwenden nach dem Deployment die neuen
 Standards. Bereits konfigurierte eigene Texte und Bilder müssen dafür nicht
 überschrieben werden.
+
+
+## Vorausgewählte Components-v2-Karte
+
+Begrüßung und Abschied wählen jetzt standardmäßig **Components v2** im Editor.
+Überschrift, der oben gezeigte englische Text, das passende animierte Banner
+und die Farbe `#000000` sind vorausgefüllt. **CloudTIX Standard** steht als erste
+Vorlage zur Verfügung. Intern bleibt der bereits vorhandene Typ `embed`
+erhalten; gesendet wird weiterhin eine echte Components-v2-Nachricht.
+
+Die Farbe wird auch im Bot als `0x000000` übergeben. Der Nullwert fällt nicht
+auf die frühere blaue oder graue Standardfarbe zurück. Ein Standardbanner im
+Bildfeld wird beim Senden durch den lokalen GIF-Anhang ersetzt und deshalb
+nicht zusätzlich ein zweites Mal angezeigt. Der vorhandene Bild-Schalter
+bleibt wirksam.
+
+Beim Bot-Start und beim Laden der Einstellungen werden alte, unveränderte
+Standardkonfigurationen einmalig auf die neue Karte aktualisiert. Individuelle
+Texte, eigene Bilder, andere Farben und spätere bewusste Auswahländerungen
+bleiben erhalten. Eine separate Revisionstabelle in den beiden vorhandenen
+Datenbanken verhindert wiederholte Rücksetzungen. Die ursprünglichen sechs
+Spalten der Welcome-Tabelle werden nicht erweitert.
