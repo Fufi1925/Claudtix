@@ -92,7 +92,7 @@ export default function NicknamePage({ params }: { params: { guildId: string } }
   const busy = saving || application.state === "running";
 
 
-  const roleOptions = useMemo(() => roles.filter((r) => r.name !== "@everyone").map((r) => ({ value: String(r.id), label: r.name })), [roles]);
+  const roleOptions = useMemo(() => roles.map((r) => ({ value: String(r.id), label: r.name })), [roles]);
   const roleName = (id: string) => roles.find((r) => String(r.id) === String(id))?.name || id;
 
   const addRule = () => {
@@ -106,17 +106,27 @@ export default function NicknamePage({ params }: { params: { guildId: string } }
 
   // Every edit above only touches local state, so without this the
   // whole page could be left behind with nothing saved and no hint.
-  const dirty = JSON.stringify(rules) === JSON.stringify(saved) ? 0 : 1;
+  const hasDraft = Boolean(selectedRole || prefix || suffix);
+  const dirty = hasDraft || JSON.stringify(rules) !== JSON.stringify(saved) ? 1 : 0;
   const guard = useSaveGuard(dirty, "nickname-save-bar");
 
   const save = async () => {
     if (busy) return;
+    // Include the entry in the editor even when "Add rule" was not pressed.
+    // Previously saving applied only the list below and silently ignored it.
+    let nextRules = rules;
+    if (hasDraft) {
+      if (!selectedRole) return toast.error(t("Bitte eine Rolle auswählen."));
+      if (!prefix && !suffix) return toast.error(t("Bitte Prefix oder Suffix eintragen."));
+      nextRules = [...rules.filter(rule => rule.role_id !== selectedRole), { role_id: selectedRole, prefix, suffix, enabled: true }];
+    }
     const requestGuild = params.guildId;
     setSaving(true);
     try {
-      const response = await api.updateNicknameRules(requestGuild, { rules });
+      const response = await api.updateNicknameRules(requestGuild, { rules: nextRules });
       if (guildRef.current !== requestGuild) return;
       setRules(response.rules); setSaved(response.rules);
+      setSelectedRole(""); setPrefix(""); setSuffix("");
       setApplication(response.application); setPermissions(response.permissions);
       toast.success(t("Regeln gespeichert. Die Nicknames werden jetzt in Discord übernommen."));
     } catch (err: any) {
@@ -163,14 +173,20 @@ export default function NicknamePage({ params }: { params: { guildId: string } }
         {application.state === "done" && <div className="flex flex-wrap gap-x-5 gap-y-2 text-sm text-slate-300">
           <span>{t("Geändert:")} {application.changed}</span><span>{t("Unverändert:")} {application.unchanged}</span><span>{t("Blockiert:")} {application.blocked}</span><span>{t("Fehlgeschlagen:")} {application.failed}</span>
         </div>}
+        {application.state === "done" && <div className="space-y-2 text-sm text-slate-400">
+          <p>{t("Name bereits korrekt:")} {application.reasons?.already_correct || 0} · {t("Keine passende Regel:")} {application.reasons?.no_rule || 0}</p>
+          {application.reasons?.no_rule > 0 && <p>{t("Diese Mitglieder besitzen keine Rolle mit einer aktiven, ausgefüllten Regel. Wähle ihre Rolle oder @everyone für einen allgemeinen Standard.")}</p>}
+          {Object.entries(application.rule_matches || {}).map(([id, count]) => <p key={id}>{roleName(id)}: {String(count)} {t("passende Mitglieder")}</p>)}
+        </div>}
         {application.state === "idle" && <p className="text-sm text-slate-400">{t("Speichere deine Regeln, um vorhandene Mitglieder direkt zu aktualisieren.")}</p>}
         {application.detail && <p className="text-sm text-amber-300">{t(application.detail)}</p>}
         {application.blocked > 0 && <p className="text-sm text-amber-300">{t("Discord schützt den Server-Inhaber und Mitglieder mit gleicher oder höherer Rolle als der Bot. Verschiebe die Bot-Rolle über die zu ändernden Mitglieder und wende die Regeln erneut an.")}</p>}
-        {application.failed > 0 && <p className="text-sm text-amber-300">{t("Einige Änderungen wurden von Discord abgelehnt. Bitte erneut anwenden.")}</p>}
+        {application.failed > 0 && <p className="text-sm text-amber-300">{t("Einige Änderungen konnten von Discord nicht bestätigt werden. Bitte erneut anwenden.")}</p>}
         {pollError && <p className="text-sm text-amber-300">{pollError}</p>}
       </section>
       <fieldset disabled={busy} className="space-y-8 disabled:opacity-60">
       <section className="cloudtix-workspace-card bg-[#151515] border border-slate-800 rounded-3xl p-8 space-y-6 shadow-xl">
+        <p className="text-sm text-slate-400">{t("@everyone gilt als Standard für alle Mitglieder. Eine höhere Rolle mit ausgefüllter Regel hat Vorrang.")}</p>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           <Select value={selectedRole} onValueChange={setSelectedRole} options={roleOptions} placeholder="Rolle auswählen" />
           <Input value={prefix} onChange={(e) => setPrefix(e.target.value)} placeholder="Vor dem Namen, z.B. [VIP] " maxLength={16} />
@@ -203,7 +219,7 @@ export default function NicknamePage({ params }: { params: { guildId: string } }
         busy={busy}
         blocked={permissions?.can_manage === false ? t("Dem Bot fehlt die Berechtigung Nicknames verwalten.") : null}
         shake={guard.shake}
-        onDiscard={() => setRules(saved)}
+        onDiscard={() => { setRules(saved); setSelectedRole(""); setPrefix(""); setSuffix(""); }}
         onSave={save}
       />
     </div>

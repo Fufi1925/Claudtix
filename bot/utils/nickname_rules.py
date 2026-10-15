@@ -57,7 +57,7 @@ def validate(raw, guild):
         if not role_id.isdigit() or len(role_id) > 19:
             raise ValueError("Bitte eine vorhandene Serverrolle auswählen.")
         role = guild.get_role(int(role_id))
-        if role is None or role.is_default() or role_id in seen:
+        if role is None or role_id in seen:
             raise ValueError("Bitte jede vorhandene Serverrolle nur einmal auswählen.")
         prefix, suffix = rule.get("prefix", ""), rule.get("suffix", "")
         enabled = rule.get("enabled", True)
@@ -72,6 +72,15 @@ def validate(raw, guild):
     return clean
 
 
+def matching_rule(guild, member, rules):
+    assigned = {role.id for role in member.roles}
+    # Empty rules must not shadow a lower role with an actual format.
+    eligible = [rule for rule in rules if rule["enabled"] and
+        (rule["prefix"] or rule["suffix"]) and int(rule["role_id"]) in assigned and
+        guild.get_role(int(rule["role_id"])) is not None]
+    return max(eligible, key=lambda rule: guild.get_role(int(rule["role_id"])), default=None)
+
+
 def permissions(guild):
     me = guild.me
     return {"can_manage": bool(me and (me.guild_permissions.administrator or me.guild_permissions.manage_nicknames)),
@@ -80,7 +89,8 @@ def permissions(guild):
 
 def application(guild_id):
     state = _status.get(guild_id, {"state": "idle"})
-    return {**state, "reasons": dict(state.get("reasons", {}))}
+    return {**state, "reasons": dict(state.get("reasons", {})),
+        "rule_matches": dict(state.get("rule_matches", {}))}
 
 
 def running(guild_id):
@@ -93,11 +103,9 @@ async def _apply_one(bot, guild, member, db, rules, legacy_rules=()):
     async with db.execute("SELECT * FROM nickname_members WHERE guild_id=? AND user_id=?", (guild.id, member.id)) as cursor:
         row = await cursor.fetchone()
     assigned = {role.id for role in member.roles}
-    ordered = sorted((rule for rule in rules if rule["enabled"] and int(rule["role_id"]) in assigned and guild.get_role(int(rule["role_id"])) is not None),
-        key=lambda rule: guild.get_role(int(rule["role_id"])).position, reverse=True)
-    match = ordered[0] if ordered else None
+    match = matching_rule(guild, member, rules)
     if match is None and row is None:
-        return "unchanged", None
+        return "unchanged", "no_rule"
     if not permissions(guild)["can_manage"]:
         return "blocked", "permissions"
     if member.id == guild.owner_id:
@@ -141,11 +149,13 @@ async def _apply_one(bot, guild, member, db, rules, legacy_rules=()):
     changed = current != desired
     if changed:
         try:
-            await member.edit(nick=desired, reason="CloudTIX dashboard nickname rule")
+            updated = await member.edit(nick=desired, reason="CloudTIX dashboard nickname rule")
+            if updated is None or updated.nick != desired:
+                return "failed", "not_confirmed"
         except discord.NotFound:
             await db.execute("DELETE FROM nickname_members WHERE guild_id=? AND user_id=?", (guild.id, member.id))
             await db.commit()
-            return "unchanged", None
+            return "unchanged", "left"
         except discord.Forbidden:
             return "blocked", "discord"
         except discord.HTTPException:
@@ -155,7 +165,7 @@ async def _apply_one(bot, guild, member, db, rules, legacy_rules=()):
     else:
         await db.execute("UPDATE nickname_members SET applied_nick=?,pending_nick=NULL WHERE guild_id=? AND user_id=?", (desired, guild.id, member.id))
     await db.commit()
-    return "changed" if changed else "unchanged", None
+    return ("changed", None) if changed else ("unchanged", "already_correct")
 
 
 async def apply_member(bot, member):
@@ -163,18 +173,22 @@ async def apply_member(bot, member):
     if member.bot or not guild_modules.is_enabled(guild.id, "nickname"):
         return
     async with guild_lock(guild.id), connection() as db:
-        current = guild.get_member(member.id)
-        if current is not None:
-            result, reason = await _apply_one(bot, guild, current, db, await rules_for(db, guild.id))
-            if result in {"failed", "blocked"}:
-                logging.warning("Nickname rule guild=%s member=%s result=%s reason=%s", guild.id, member.id, result, reason)
+        # Events can wait behind a bulk update. Read Discord's current state
+        # so a queued old event cannot put a previous nickname back.
+        try:
+            member = await guild.fetch_member(member.id)
+        except discord.NotFound:
+            return
+        result, reason = await _apply_one(bot, guild, member, db, await rules_for(db, guild.id))
+        if result in {"failed", "blocked"}:
+            logging.warning("Nickname rule guild=%s member=%s result=%s reason=%s", guild.id, member.id, result, reason)
 
 
 def start_apply(bot, guild, *, legacy_rules=None):
     if running(guild.id):
         return application(guild.id)
     status = {"state": "running", "total": 0, "checked": 0, "changed": 0, "unchanged": 0,
-        "blocked": 0, "failed": 0, "reasons": {}, "started_at": time.time(), "detail": ""}
+        "blocked": 0, "failed": 0, "reasons": {}, "rule_matches": {}, "started_at": time.time(), "detail": ""}
     _status[guild.id] = status
 
     async def sweep():
@@ -182,24 +196,27 @@ def start_apply(bot, guild, *, legacy_rules=None):
             if not guild_modules.is_enabled(guild.id, "nickname"):
                 status.update(state="paused", detail="Das Nickname-Modul ist deaktiviert.")
                 return
-            if guild.member_count is not None and len(guild.members) < guild.member_count:
-                try:
-                    await asyncio.wait_for(guild.chunk(cache=True), 30)
-                except (asyncio.TimeoutError, discord.ClientException, discord.HTTPException) as error:
-                    raise ValueError("Die Mitgliederliste konnte nicht vollständig geladen werden. Bitte den Server Members Intent prüfen und erneut versuchen.") from error
-                if len(guild.members) < (guild.member_count or 0):
-                    raise ValueError("Die Mitgliederliste ist noch unvollständig. Bitte später erneut versuchen.")
             async with guild_lock(guild.id), connection() as db:
                 rules = await rules_for(db, guild.id)
-                members = [member.id for member in guild.members if not member.bot]
+                # A full cache can still be stale. Always request fresh member
+                # data and use the returned objects: discord.py's chunk cache
+                # deliberately does not replace existing joined members.
+                try:
+                    snapshot = await asyncio.wait_for(guild.chunk(cache=True), 60)
+                except (asyncio.TimeoutError, discord.ClientException, discord.HTTPException) as error:
+                    raise ValueError("Die Mitgliederliste konnte nicht vollständig geladen werden. Bitte den Server Members Intent prüfen und erneut versuchen.") from error
+                if len(snapshot) < (guild.member_count or 0):
+                    raise ValueError("Die Mitgliederliste ist noch unvollständig. Bitte später erneut versuchen.")
+                members = [member for member in snapshot if not member.bot]
                 status["total"] = len(members)
-                for member_id in members:
+                status["rule_matches"] = {rule["role_id"]: 0 for rule in rules}
+                for member in members:
                     if not guild_modules.is_enabled(guild.id, "nickname"):
                         status.update(state="paused", detail="Das Nickname-Modul ist deaktiviert.")
                         return
-                    member = guild.get_member(member_id)
-                    if member is None:
-                        continue
+                    match = matching_rule(guild, member, rules)
+                    if match:
+                        status["rule_matches"][match["role_id"]] += 1
                     result, reason = await _apply_one(bot, guild, member, db, rules, legacy_rules)
                     status[result] += 1
                     status["checked"] += 1

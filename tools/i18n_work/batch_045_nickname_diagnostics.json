@@ -1,0 +1,8 @@
+{
+  "Name bereits korrekt:": "Name already correct:",
+  "Keine passende Regel:": "No matching rule:",
+  "Diese Mitglieder besitzen keine Rolle mit einer aktiven, ausgefüllten Regel. Wähle ihre Rolle oder @everyone für einen allgemeinen Standard.": "These members have no role with an active, nonempty rule. Select their role or @everyone to set a default for everyone.",
+  "passende Mitglieder": "matching members",
+  "@everyone gilt als Standard für alle Mitglieder. Eine höhere Rolle mit ausgefüllter Regel hat Vorrang.": "@everyone sets the default for all members. A higher role with a nonempty rule takes priority.",
+  "Einige Änderungen konnten von Discord nicht bestätigt werden. Bitte erneut anwenden.": "Some changes could not be confirmed by Discord. Please apply again."
+}

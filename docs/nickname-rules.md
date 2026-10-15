@@ -88,3 +88,59 @@ auf Deutsch und Englisch verfügbar.
 
 Keine Testsuiten hinzugefügt oder ausgeführt. Keine Browserprüfung, keine
 Live-Discord-Änderung und kein Produktivserver-Abgleich durchgeführt.
+
+
+## Korrektur: frische Discord-Daten und ungespeicherte Eingabe
+
+Der vollständige Abgleich hat zuvor nur bei einer unvollständigen Mitgliederliste
+nachgeladen und danach wieder die Objekte aus `guild.get_member` verwendet.
+Ein vollständiger Cache kann jedoch veraltet sein. Auch ein erneuter Chunk ersetzt
+in discord.py 2.7 vorhandene Mitglieder mit Beitrittsdatum nicht. Dadurch konnten
+veraltete Rollen oder Nicknames erneut als unverändert ausgewertet werden.
+Der Abgleich fordert jetzt immer einen frischen Chunk an und verarbeitet dessen
+zurückgegebene Mitglieder direkt. Ein laufender Event-Abgleich lädt das einzelne
+Mitglied nach Erwerb der Serversperre über Discord nach. Ein wartendes altes Event
+kann dadurch keine inzwischen neuere Änderung zurücksetzen. Änderungen zählen erst
+als geändert, wenn Discord den gewünschten Nickname in der PATCH-Antwort bestätigt.
+
+Ein zweiter Fehler lag im Editor: Eine oben eingegebene neue Regel war vor dem
+Drücken von „Regel hinzufügen“ nicht Teil der gespeicherten Liste. Sie wird jetzt
+bereits als ungespeicherte Eingabe erkannt und beim Speichern mitgesendet.
+Verwerfen leert auch diese Eingabe. „Erneut anwenden“ bleibt bis zum Speichern
+oder Verwerfen gesperrt.
+
+`@everyone` kann jetzt eine Grundregel für alle Menschen vorgeben. Höhere passende
+Rollen mit aktivem und ausgefülltem Prefix/Suffix haben Vorrang. Eine leere Regel
+überschreibt keine ausgefüllte Regel einer niedrigeren Rolle. Ein deaktivierter
+Schalter oder eine entfernte Regel führt weiterhin zur Wiederherstellung, wenn
+keine andere Regel mehr passt.
+
+Die Auswertung unterscheidet „Name bereits korrekt“ von „Keine passende Regel“
+und zeigt je gespeicherter Regel, wie viele Mitglieder sie in diesem Lauf bestimmt
+hat. „Unverändert“ bleibt die Summe der unveränderten Mitglieder. Die neuen Texte
+sind auf Deutsch und Englisch verfügbar. Discord schützt weiterhin den Serverinhaber
+und Rollen auf oder über der höchsten Bot-Rolle.
+
+## Korrektur: gespeicherte Verify-Texte
+
+Der Name im Datenschutzabschnitt lag nicht mehr im aktuellen Standardtext,
+sondern konnte noch in gespeicherten Verify-Vorlagen stehen. Deren Textfelder
+werden jetzt vor Migration, Vorschau und Veröffentlichung auf „CloudTIX Bot“
+normalisiert. Eigene Texte bleiben erhalten; nur der alte Bot-Anzeigename wird
+ersetzt. Alte URLs und Custom-Emoji-Identifikatoren werden dabei nicht umbenannt.
+Der bereits vorhandene Aktualisierungslauf beim Bot-Start bearbeitet vorhandene
+aktive Verify-Panels mit diesen normalisierten Einstellungen. Der Standardfooter
+verwendet ebenfalls „Powered by CloudTIX Bot“. Die öffentlich sichtbare Beschreibung
+des Spiele-Cogs wurde ebenfalls bereinigt.
+
+Die Quelltextsuche umfasste Bot, Dashboard und Statusbot. Verbleibende historische
+Namen gehören zu Kompatibilitätswerten, Importpfaden, Emoji-Aliasnamen,
+Quellenverweisen oder historischen Berichten; sie sind keine aktuellen
+Standard-Anzeigetexte. Das vollständige historische Archiv bleibt erhalten.
+
+Prüfungen dieses Nachtrags: Python-Kompilierung der vier geänderten Bot-Dateien,
+TypeScript-Prüfung, Next.js-Produktionsbuild und `git diff --check` erfolgreich.
+Die deutsche/englische Übersetzung wurde aus Batch 045 erzeugt. Keine Testsuiten
+hinzugefügt oder ausgeführt, keine Live-Discord-Änderungen und keine Browserprüfung.
+Die konkret auf dem Produktivserver wirksame Rollenverteilung konnte hier nicht
+festgestellt werden; die neue Auswertung macht sie beim nächsten Anwenden sichtbar.

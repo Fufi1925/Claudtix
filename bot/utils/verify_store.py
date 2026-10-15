@@ -40,6 +40,7 @@ import re
 from typing import Any
 
 from utils import emoji as bot_emoji
+from utils.config import normalise_bot_text
 
 import aiosqlite
 
@@ -70,7 +71,7 @@ LEGACY_PANEL_TEXT = (
     "Select **Verify with Discord**, sign in to Discord and approve the requested OAuth2 access. "
     "Return here once verification is complete.\n\n"
     f"### {bot_emoji.LOCK} Your privacy\n"
-    "CloudTIX checks your identity and server memberships against this server's rules. "
+    "CloudTIX Bot checks your identity and server memberships against this server's rules. "
     "If this server uses a membership blacklist, your authorized server list is checked again regularly. "
     "Joining a restricted server removes your verification roles; leave it and verify again. "
     "We never ask for your Discord password or access to your messages."
@@ -110,7 +111,7 @@ DEFAULTS: dict[str, Any] = {
     "panel_text": (
         "Please use the button below to verify and access the server."
     ),
-    "panel_footer": "Powered by CloudTIX",
+    "panel_footer": "Powered by CloudTIX Bot",
     "button_label": "Verify",
     "captcha_label": "Use CAPTCHA instead",
     "success_text": (
@@ -358,6 +359,11 @@ async def get_settings(db: aiosqlite.Connection, guild_id: int) -> dict:
 def normalise(settings: dict) -> dict:
     """Force every field into the type the rest of the code expects."""
     out = {**DEFAULTS, **(settings or {})}
+    # Stored panels outlive source defaults. Normalize before migration and
+    # rendering, including older text with a different set of custom emoji IDs.
+    for key in TEXT_KEYS:
+        if isinstance(out.get(key), str):
+            out[key] = normalise_bot_text(out[key])
 
     for key in ID_KEYS:
         value = out.get(key)
@@ -418,12 +424,15 @@ def normalise(settings: dict) -> dict:
 
     if str(out.get("panel_text") or "").strip() in {
         LEGACY_PANEL_TEXT,
+        LEGACY_PANEL_TEXT.replace("CloudTIX Bot checks", "CloudTIX checks"),
         "Welcome to **{server}**! Click **Verify with Discord** to unlock your server roles.\n"
         "Sign in on Discord and approve the verification request.",
     }:
         out["panel_text"] = DEFAULTS["panel_text"]
     if str(out.get("button_label") or "").strip() == "Verify with Discord":
         out["button_label"] = DEFAULTS["button_label"]
+    if str(out.get("panel_footer") or "").strip() in {"Powered by CloudTIX", "Bereitgestellt von CloudTIX"}:
+        out["panel_footer"] = DEFAULTS["panel_footer"]
 
     if str(out.get("blacklist_text") or "").strip() == (
         "You are a member of a server restricted by the team of **{server}**. "

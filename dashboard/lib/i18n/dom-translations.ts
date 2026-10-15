@@ -9745,6 +9745,19 @@ export const phrasePairs: Array<[de: string, en: string]> = [
   ["Für eigene Bilder und GIFs benötigt der Bot Dateien anhängen.", "The bot needs Attach Files permission for custom images and GIFs."],
   ["Bild nicht gefunden.", "Image not found."],
   ["Teamlisten-Einstellungen und Bilder erwarten JSON.", "Team directory settings and images require JSON."],
+
+  // ════════════════════════════════════════════════════════════════
+  // Vollstaendige Abdeckung der Dashboard-Oberflaeche. Diese Eintraege
+  // stammen aus tools/build_dom_translations.py — nicht von Hand hier
+  // pflegen, sondern die Batches in tools/i18n_work/ anpassen und den
+  // Generator neu laufen lassen.
+  // ════════════════════════════════════════════════════════════════
+  ["Name bereits korrekt:", "Name already correct:"],
+  ["Keine passende Regel:", "No matching rule:"],
+  ["Diese Mitglieder besitzen keine Rolle mit einer aktiven, ausgefüllten Regel. Wähle ihre Rolle oder @everyone für einen allgemeinen Standard.", "These members have no role with an active, nonempty rule. Select their role or @everyone to set a default for everyone."],
+  ["passende Mitglieder", "matching members"],
+  ["@everyone gilt als Standard für alle Mitglieder. Eine höhere Rolle mit ausgefüllter Regel hat Vorrang.", "@everyone sets the default for all members. A higher role with a nonempty rule takes priority."],
+  ["Einige Änderungen konnten von Discord nicht bestätigt werden. Bitte erneut anwenden.", "Some changes could not be confirmed by Discord. Please apply again."],
 ];
 
 /**

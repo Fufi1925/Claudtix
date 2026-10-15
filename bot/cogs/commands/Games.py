@@ -26,7 +26,7 @@ import asyncio
 
 
 class Games(Cog):
-    """universitybot Games"""
+    """CloudTIX Bot Games"""
 
     def __init__(self, client: universitybot):
         self.client = client

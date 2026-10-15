@@ -13,12 +13,20 @@
 # ╚══════════════════════════════════════════════════════════════════╝
 
 import os
+import re
 from dotenv import load_dotenv
 
 load_dotenv()
 
 #: Der eine Name.
 MARKE = "CloudTIX"
+BOT_DISPLAY_NAME = "CloudTIX Bot"
+
+
+def normalise_bot_text(value: str) -> str:
+    """Refresh old display names without rewriting links or emoji identifiers."""
+    return re.sub(r"(?<![\w/:.@-])University[\s-]*Bot(?![\w:./-])",
+                  BOT_DISPLAY_NAME, value, flags=re.IGNORECASE)
 
 #: Schreibweisen, die nur Varianten des Namens sind. Sie werden nach
 #: derselben Regel umgerechnet wie die Eingabe -- eine Menge mit Umlauten
