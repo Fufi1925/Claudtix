@@ -72,3 +72,6 @@
   .addRole > button { width: 100%; min-height: 40px; }
   .discordCard { padding: 15px; }
 }
+
+.mediaActions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.mediaActions .textButton { margin-top: 0; }

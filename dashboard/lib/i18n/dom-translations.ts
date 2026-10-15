@@ -9704,6 +9704,47 @@ export const phrasePairs: Array<[de: string, en: string]> = [
   ["Discord-KI-Cooldown", "Discord AI cooldown"],
   ["Eigener Gesprächsverlauf im Bot-Chat", "Personal conversation history in the bot chat"],
   ["Schutz vor zu vielen KI-Anfragen", "Protection against excessive AI requests"],
+
+  // ════════════════════════════════════════════════════════════════
+  // Vollstaendige Abdeckung der Dashboard-Oberflaeche. Diese Eintraege
+  // stammen aus tools/build_dom_translations.py — nicht von Hand hier
+  // pflegen, sondern die Batches in tools/i18n_work/ anpassen und den
+  // Generator neu laufen lassen.
+  // ════════════════════════════════════════════════════════════════
+  ["Bild oder GIF am Ende", "Image or GIF at the bottom"],
+  ["Lade deine eigene Datei hoch oder nutze einen direkten Bildlink.", "Upload your own file or use a direct image link."],
+  ["Bild am Ende anzeigen", "Show image at the bottom"],
+  ["Das Bild erscheint einmal unter der letzten Karte.", "The image appears once below the final card."],
+  ["Bildquelle", "Image source"],
+  ["CloudTIX-Standardbanner", "Default CloudTIX banner"],
+  ["Eigene Datei", "Your own file"],
+  ["Bildlink", "Image link"],
+  ["Bild oder GIF auswählen", "Select image or GIF"],
+  ["Eigene Datei entfernen", "Remove uploaded file"],
+  ["Noch keine Datei ausgewählt.", "No file selected yet."],
+  ["PNG, JPEG, GIF oder WebP · maximal 8 MiB. Animationen bleiben erhalten.", "PNG, JPEG, GIF or WebP · up to 8 MiB. Animations are preserved."],
+  ["Direkter Bild- oder GIF-Link", "Direct image or GIF link"],
+  ["Der Link muss direkt auf ein öffentlich erreichbares Bild oder GIF zeigen.", "The link must point directly to a publicly accessible image or GIF."],
+  ["Die eigene Datei wird beim Speichern entfernt. Das Standardbanner wird wieder verwendet.", "The uploaded file will be removed when you save. The default banner will be used again."],
+  ["Teamliste: Bildvorschau", "Team directory image preview"],
+  ["Das Bild konnte nicht geladen werden. Bitte Datei oder direkten Bildlink prüfen.", "Could not load the image. Please check the file or direct image link."],
+  ["Bitte PNG, JPEG, GIF oder WebP verwenden.", "Please use PNG, JPEG, GIF or WebP."],
+  ["Das Bild oder GIF darf höchstens 8 MiB groß sein.", "The image or GIF must not exceed 8 MiB."],
+  ["Bitte Standardbild, Upload oder Bildlink auswählen.", "Please select the default banner, an upload or an image link."],
+  ["Der Bildlink darf höchstens 2048 Zeichen lang sein.", "The image link must not exceed 2048 characters."],
+  ["Bitte einen direkten HTTPS-Link zu einem Bild oder GIF verwenden.", "Please use a direct HTTPS link to an image or GIF."],
+  ["Bitte ein Bild oder GIF hochladen.", "Please upload an image or GIF."],
+  ["Das Bild oder GIF ist ungültig. Bitte PNG, JPEG, GIF oder WebP verwenden.", "The image or GIF is invalid. Please use PNG, JPEG, GIF or WebP."],
+  ["Der Dateiinhalt entspricht keinem unterstützten Bildformat.", "The file does not contain a supported image format."],
+  ["Das Bild ist zu groß aufgelöst. Bitte höchstens 16 Megapixel verwenden.", "The image resolution is too large. Please use up to 16 megapixels."],
+  ["Das GIF darf höchstens 500 Frames enthalten.", "The GIF must not contain more than 500 frames."],
+  ["Das Bild oder GIF ist beschädigt oder nicht lesbar.", "The image or GIF is damaged or unreadable."],
+  ["Bitte zuerst ein eigenes Bild oder GIF auswählen.", "Please select an image or GIF first."],
+  ["Bitte einen direkten Bildlink eintragen.", "Please enter a direct image link."],
+  ["Das hochgeladene Bild fehlt. Bitte erneut auswählen und speichern.", "The uploaded image is missing. Please select it again and save."],
+  ["Für eigene Bilder und GIFs benötigt der Bot Dateien anhängen.", "The bot needs Attach Files permission for custom images and GIFs."],
+  ["Bild nicht gefunden.", "Image not found."],
+  ["Teamlisten-Einstellungen und Bilder erwarten JSON.", "Team directory settings and images require JSON."],
 ];
 
 /**

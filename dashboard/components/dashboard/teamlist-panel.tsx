@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
-import { ArrowDown, ArrowUp, Check, Eye, Layers3, Loader2, Plus, RefreshCcw, Send, Trash2, Users } from "lucide-react";
+import { ArrowDown, ArrowUp, Check, Eye, Layers3, Loader2, Plus, RefreshCcw, Send, Trash2, Upload, Users } from "lucide-react";
 import { toast } from "sonner";
 import { api } from "@/lib/api";
 import { useWebsiteText } from "@/lib/i18n/use-website-text";
@@ -33,13 +33,18 @@ export function TeamlistPanel({ guildId }: { guildId: string }) {
   const [previewBusy, setPreviewBusy] = useState(false);
   const [revision, setRevision] = useState(0);
   const [picks, setPicks] = useState<Record<string, string>>({});
-  const dirty = Boolean(config && saved !== snapshot(config, groups));
+  const [imageDraft, setImageDraft] = useState<{ data_url: string; name: string } | null | undefined>(undefined);
+  const [imageReading, setImageReading] = useState(false);
+  const imageInput = useRef<HTMLInputElement>(null);
+  const imageReader = useRef<FileReader | null>(null);
+  useEffect(() => () => imageReader.current?.abort(), []);
+  const dirty = Boolean(config && (saved !== snapshot(config, groups) || imageDraft !== undefined));
   const guard = useSaveGuard(dirty ? 1 : 0, "teamlist-save-bar");
 
   const accept = (answer: any) => {
     const next = answer.config;
     const entries = groupDrafts(answer.groups || []);
-    setData(answer); setConfig(next); setGroups(entries); setSaved(snapshot(next, entries));
+    setData(answer); setConfig(next); setGroups(entries); setSaved(snapshot(next, entries)); setImageDraft(undefined);
   };
   useEffect(() => {
     let cancelled = false;
@@ -70,6 +75,30 @@ export function TeamlistPanel({ guildId }: { guildId: string }) {
   }, [guildId, config, groups, t]);
 
   const patch = (change: any) => setConfig((old: any) => ({ ...old, ...change }));
+  const chooseImage = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+    if (!["image/png", "image/jpeg", "image/gif", "image/webp"].includes(file.type))
+      return toast.error(t("Bitte PNG, JPEG, GIF oder WebP verwenden."));
+    if (!file.size || file.size > (data?.limits?.max_image_bytes || 8 * 1024 * 1024))
+      return toast.error(t("Das Bild oder GIF darf höchstens 8 MiB groß sein."));
+    imageReader.current?.abort();
+    const reader = new FileReader();
+    imageReader.current = reader;
+    setImageReading(true);
+    reader.onload = () => {
+      if (imageReader.current !== reader) return;
+      setImageDraft({ data_url: String(reader.result), name: file.name });
+      patch({ image_source: "upload", show_image: true });
+      setImageReading(false);
+    };
+    reader.onerror = () => {
+      if (imageReader.current !== reader) return;
+      setImageReading(false); toast.error(t("Das Bild konnte nicht gelesen werden."));
+    };
+    reader.readAsDataURL(file);
+  };
   const levels: Level[] = config?.sections || [];
   const roleOf = (id: string) => data?.roles?.find((role: any) => role.id === id);
   const used = new Set(groups.map(group => group.role_id));
@@ -97,23 +126,26 @@ export function TeamlistPanel({ guildId }: { guildId: string }) {
     setGroups(old => old.map(group => group.section_key === id ? { ...group, section_key: next[0].id } : group));
   };
   const applyDefault = () => {
+    if (imageReading) return;
     if (!window.confirm(t("Das Standardlayout und die Anzeigeoptionen zurücksetzen? Rollen und Zielkanal bleiben erhalten."))) return;
     const preset = { ...data.defaults, sections: data.defaults.sections.map((level: Level) => ({ ...level })) };
+    setImageDraft(undefined);
     patch({ ...preset, channel_id: config.channel_id, message_id: config.message_id, enabled: config.enabled, language: config.language });
     setGroups(old => old.map(group => ({ ...group, section_key: preset.sections.some((level: Level) => level.id === group.section_key) ? group.section_key : preset.sections[0].id })));
   };
   const save = async (publish = false) => {
-    if (busyRef.current || !config) return;
+    if (busyRef.current || imageReading || !config) return;
     busyRef.current = true; setBusy(publish ? "publish" : "save");
     try {
-      const answer = publish ? await api.teamlistPublish(guildId, { config, groups }) : await api.teamlistSave(guildId, { config, groups });
+      const draft = { config, groups, ...(imageDraft !== undefined ? { image_upload: imageDraft } : {}) };
+      const answer = publish ? await api.teamlistPublish(guildId, draft) : await api.teamlistSave(guildId, draft);
       accept(answer); (answer.warnings || []).forEach((warning: string) => toast.warning(t(warning)));
       toast.success(t(publish ? "Die Teamliste wurde veröffentlicht oder aktualisiert." : "Teamliste gespeichert."));
     } catch (error: any) { toast.error(t(error.message || "Die Teamliste konnte nicht gespeichert werden.")); }
     finally { busyRef.current = false; setBusy(""); }
   };
   const remove = async () => {
-    if (busyRef.current || !window.confirm(t("Alle verwalteten Teamlisten-Nachrichten und die Einrichtung entfernen?"))) return;
+    if (busyRef.current || imageReading || !window.confirm(t("Alle verwalteten Teamlisten-Nachrichten und die Einrichtung entfernen?"))) return;
     busyRef.current = true; setBusy("remove");
     try { await api.teamlistRemove(guildId, true); setRevision(old => old + 1); toast.success(t("Teamliste entfernt.")); }
     catch (error: any) { toast.error(t(error.message || "Die Teamliste konnte nicht entfernt werden.")); }
@@ -123,7 +155,7 @@ export function TeamlistPanel({ guildId }: { guildId: string }) {
   if (loading) return <Loading />;
   if (!config) return <button type="button" className="cloudtix-workspace-action" onClick={() => setRevision(old => old + 1)}>{t("Erneut versuchen")}</button>;
   const invalid = !levels.length || levels.some(level => !level.name.trim()) || groups.some(group => !roleOf(group.role_id));
-  const canPublish = !busy && !invalid && Boolean(config.channel_id) && groups.length > 0;
+  const canPublish = !busy && !imageReading && !invalid && Boolean(config.channel_id) && groups.length > 0;
   const toggle = (key: string, label: string, hint: string, disabled = false) => <label className={styles.toggle} key={key}>
     <div><strong>{t(label)}</strong><p>{t(hint)}</p></div><input type="checkbox" checked={Boolean(config[key])} disabled={Boolean(busy) || disabled} onChange={event => patch({ [key]: event.target.checked })} />
   </label>;
@@ -152,6 +184,31 @@ export function TeamlistPanel({ guildId }: { guildId: string }) {
         </fieldset>
         <button type="button" disabled={Boolean(busy)} className={styles.textButton} onClick={applyDefault}><RefreshCcw size={14} />{t("Standardlayout übernehmen")}</button>
         {config.message_id && <p className={styles.note}>{t("Veröffentlichte Karten werden bearbeitet. Längere Listen werden automatisch aufgeteilt.")}</p>}
+      </section>
+      <section className={styles.card}>
+        <header className={styles.cardHeader}><div><h3>{t("Bild oder GIF am Ende")}</h3><p>{t("Lade deine eigene Datei hoch oder nutze einen direkten Bildlink.")}</p></div></header>
+        {toggle("show_image", "Bild am Ende anzeigen", "Das Bild erscheint einmal unter der letzten Karte.", imageReading)}
+        <fieldset disabled={Boolean(busy) || imageReading || !config.show_image} className={styles.fields}>
+          <label className={styles.full}><span>{t("Bildquelle")}</span><select value={config.image_source || "default"} onChange={event => {
+            patch({ image_source: event.target.value });
+            if (event.target.value !== "upload" && imageDraft) setImageDraft(undefined);
+          }}><option value="default">{t("CloudTIX-Standardbanner")}</option><option value="upload">{t("Eigene Datei")}</option><option value="url">{t("Bildlink")}</option></select></label>
+          {config.image_source === "upload" && <div className={styles.full}>
+            <input ref={imageInput} type="file" accept="image/png,image/jpeg,image/gif,image/webp" onChange={chooseImage} className="hidden" disabled={Boolean(busy) || imageReading} />
+            <div className={styles.mediaActions}>
+              <button type="button" className="cloudtix-workspace-action is-secondary" disabled={Boolean(busy) || imageReading} onClick={() => imageInput.current?.click()}>
+                {imageReading ? <Loader2 size={15} className="animate-spin" /> : <Upload size={15} />}{t("Bild oder GIF auswählen")}
+              </button>
+              {(imageDraft || data.image) && <button type="button" className={styles.textButton} disabled={Boolean(busy) || imageReading} onClick={() => {
+                setImageDraft(null); patch({ image_source: "default", image_url: "" });
+              }}><Trash2 size={14} />{t("Eigene Datei entfernen")}</button>}
+            </div>
+            <p className={styles.note} data-no-translate>{imageDraft?.name || data.image?.name || t("Noch keine Datei ausgewählt.")}</p>
+            <p className={styles.note}>{t("PNG, JPEG, GIF oder WebP · maximal 8 MiB. Animationen bleiben erhalten.")}</p>
+          </div>}
+          {config.image_source === "url" && <label className={styles.full}><span>{t("Direkter Bild- oder GIF-Link")}</span><input type="url" maxLength={2048} value={config.image_url || ""} placeholder="https://…/banner.gif" onChange={event => patch({ image_url: event.target.value })} /><p className={styles.note}>{t("Der Link muss direkt auf ein öffentlich erreichbares Bild oder GIF zeigen.")}</p></label>}
+        </fieldset>
+        {imageDraft === null && <p className={styles.note}>{t("Die eigene Datei wird beim Speichern entfernt. Das Standardbanner wird wieder verwendet.")}</p>}
       </section>
       <section className={styles.card}>
         <header className={styles.cardHeader}><div><h3>{t("Team-Ebenen und Rollen")}</h3><p>{t("Ordne deine Rollen den Ebenen zu. Die Reihenfolge hier entspricht der Discord-Liste.")}</p></div></header>
@@ -199,7 +256,6 @@ export function TeamlistPanel({ guildId }: { guildId: string }) {
         {toggle("show_empty", "Leere Rollen anzeigen", "Zeigt unter leeren Rollen: keine Mitglieder.")}
         {toggle("show_role_mentions", "Rollen anklickbar anzeigen", "Discord verwendet die tatsächlichen Rollen und ihre Farben.")}
         {toggle("show_nicknames", "Server-Nickname rechts anzeigen", "Zeigt den tatsächlichen Server-Nickname neben der Erwähnung, auch wenn beide gleich aussehen.")}
-        {toggle("show_image", "CloudTIX-Bild am Ende", "Zeigt unser animiertes Banner unter der letzten Karte.")}
         {toggle("show_usernames", "Benutzernamen ergänzen", "Zeigt neben der Erwähnung den abweichenden Discord-Benutzernamen als Code.")}
         {toggle("deduplicate", "Personen nur einmal auflisten", "Jede Person erscheint nur unter ihrer ersten ausgewählten Rolle.")}
         {toggle("show_status", "Online-Status anzeigen", "Nur verfügbar, wenn Discord Präsenzdaten liefert.", !data.can_show_status)}
@@ -220,10 +276,8 @@ export function TeamlistPanel({ guildId }: { guildId: string }) {
       <p className={styles.note}>{t("Die Vorschau wird aus deinem aktuellen Entwurf vom Bot berechnet.")}</p>
       {previewError ? <p className={styles.error} role="alert">{previewError}</p> : preview?.pages?.map((page: any, index: number) => <div key={index} className={styles.discordCard} data-no-translate style={{ borderLeftColor: config.colour || "#000000" }}>
         {page.blocks.map((block: string, blockIndex: number) => <div key={blockIndex} className={styles.block}><PreviewBlock text={block} preview={preview} roles={data.roles} /></div>)}
-        {page.image_url && <div className={styles.block}>
-          {/* The same shipped banner is used by the Discord message. */}
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={page.image_url} alt="CloudTIX" className="mt-4 w-full rounded-lg" />
+        {((config.show_image && config.image_source === "upload" && imageDraft && index === preview.pages.length - 1) || page.image_url) && <div className={styles.block}>
+          <ImagePreview src={config.show_image && config.image_source === "upload" && imageDraft && index === preview.pages.length - 1 ? imageDraft.data_url : page.image_url} />
         </div>}
       </div>)}
       {!preview && !previewError && <Loading />}
@@ -231,7 +285,7 @@ export function TeamlistPanel({ guildId }: { guildId: string }) {
       {preview?.duplicates?.length > 0 && !config.deduplicate && <p className={styles.note}>{t("Einige Personen haben mehrere Teamrollen und erscheinen mehrfach. Die Ebenenzähler zählen sie innerhalb einer Ebene nur einmal.")}</p>}
       {invalid && <p className={styles.error}>{t("Bitte benenne alle Ebenen und entferne gelöschte Rollen.")}</p>}
     </aside></div>
-    <StickySaveBar id="teamlist-save-bar" count={dirty ? 1 : 0} busy={Boolean(busy)} shake={guard.shake} blocked={invalid ? t("Bitte die Ebenen und Rollen prüfen.") : null} onSave={() => save(false)} onDiscard={() => { const draft = JSON.parse(saved); setConfig(draft.config); setGroups(draft.groups); }} />
+    <StickySaveBar id="teamlist-save-bar" count={dirty ? 1 : 0} busy={Boolean(busy) || imageReading} shake={guard.shake} blocked={invalid ? t("Bitte die Ebenen und Rollen prüfen.") : null} onSave={() => save(false)} onDiscard={() => { const draft = JSON.parse(saved); setConfig(draft.config); setGroups(draft.groups); setImageDraft(undefined); }} />
   </div>;
 }
 
@@ -255,4 +309,16 @@ function PreviewInline({ text, preview, roles }: { text: string; preview: any; r
     if (part.startsWith("**")) return <strong key={index}>{part.slice(2, -2)}</strong>;
     return <React.Fragment key={index}>{part}</React.Fragment>;
   })}</>;
+}
+
+
+function ImagePreview({ src }: { src: string }) {
+  const t = useWebsiteText();
+  const [failed, setFailed] = useState(false);
+  useEffect(() => setFailed(false), [src]);
+  return <>
+    {/* eslint-disable-next-line @next/next/no-img-element */}
+    <img src={src} alt={t("Teamliste: Bildvorschau")} className="mt-4 w-full rounded-lg" onError={() => setFailed(true)} onLoad={() => setFailed(false)} />
+    {failed && <p className={styles.error}>{t("Das Bild konnte nicht geladen werden. Bitte Datei oder direkten Bildlink prüfen.")}</p>}
+  </>;
 }

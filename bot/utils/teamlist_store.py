@@ -118,6 +118,10 @@ async def _ensure_schema(db: aiosqlite.Connection) -> None:
         guild_id INTEGER NOT NULL, channel_id INTEGER NOT NULL,
         message_id INTEGER PRIMARY KEY, position INTEGER NOT NULL DEFAULT 0,
         delete_pending INTEGER NOT NULL DEFAULT 0)""")
+    await db.execute("""CREATE TABLE IF NOT EXISTS teamlist_images (
+        guild_id INTEGER PRIMARY KEY, digest TEXT NOT NULL, mime TEXT NOT NULL,
+        extension TEXT NOT NULL, name TEXT NOT NULL, width INTEGER NOT NULL,
+        height INTEGER NOT NULL, animated INTEGER NOT NULL, data BLOB NOT NULL)""")
     # Preserve historical channel/message identity once, before upgrading defaults.
     await db.execute("""INSERT OR IGNORE INTO teamlist_messages(guild_id,channel_id,message_id)
         SELECT guild_id,channel_id,message_id FROM teamlist
@@ -180,6 +184,7 @@ DEFAULTS = {
     "show_status": False,
     "use_embed": False,
     "colour": "#000000",
+    "image_source": "default", "image_url": "", "image_key": "",
     "show_usernames": True, "show_nicknames": True, "show_image": True, "show_role_mentions": True, "show_role_counts": False,
     "show_footer": True, "deduplicate": False, "language": "de", "layout_version": 1,
     "updated_at": 0,
@@ -330,6 +335,7 @@ async def save_groups(
 async def clear(db: aiosqlite.Connection, guild_id: int) -> None:
     """Alles zu diesem Server vergessen."""
 
+    await db.execute("DELETE FROM teamlist_images WHERE guild_id = ?", (guild_id,))
     await db.execute("DELETE FROM teamlist WHERE guild_id = ?", (guild_id,))
     await db.execute(
         "DELETE FROM teamlist_groups WHERE guild_id = ?", (guild_id,)
@@ -456,6 +462,9 @@ EXTRA_COLUMNS = {
     "show_usernames": "INTEGER NOT NULL DEFAULT 1",
     "show_nicknames": "INTEGER NOT NULL DEFAULT 1",
     "show_image": "INTEGER NOT NULL DEFAULT 1",
+    "image_source": "TEXT NOT NULL DEFAULT 'default'",
+    "image_url": "TEXT NOT NULL DEFAULT ''",
+    "image_key": "TEXT NOT NULL DEFAULT ''",
     "show_role_mentions": "INTEGER NOT NULL DEFAULT 1",
     "show_role_counts": "INTEGER NOT NULL DEFAULT 0",
     "show_footer": "INTEGER NOT NULL DEFAULT 1",
@@ -463,7 +472,7 @@ EXTRA_COLUMNS = {
     "language": "TEXT NOT NULL DEFAULT 'de'",
     "layout_version": "INTEGER NOT NULL DEFAULT 0",
 }
-CONFIG_FIELDS = set(_FIELDS) - {"message_id"} | (set(EXTRA_COLUMNS) - {"sections_json", "layout_version"}) | {"sections"}
+CONFIG_FIELDS = set(_FIELDS) - {"message_id"} | (set(EXTRA_COLUMNS) - {"sections_json", "layout_version", "image_key"}) | {"sections"}
 
 
 def default_sections():
@@ -506,6 +515,11 @@ def validate_config(raw, current):
         raise ValueError("Bitte eine gültige Hex-Farbe verwenden.")
     if "channel_id" in out and out["channel_id"] and not re.fullmatch(r"[1-9][0-9]{0,18}", str(out["channel_id"])):
         raise ValueError("Bitte einen gültigen Textkanal auswählen.")
+    if "image_source" in out and (not isinstance(out["image_source"], str) or out["image_source"] not in {"default", "upload", "url"}):
+        raise ValueError("Bitte Standardbild, Upload oder Bildlink auswählen.")
+    if "image_url" in out:
+        from utils import teamlist_media
+        out["image_url"] = teamlist_media.image_url(out["image_url"])
     if "sections" in out:
         sections, seen = out["sections"], set()
         if not isinstance(sections, list) or not 1 <= len(sections) <= MAX_SECTIONS:
@@ -582,4 +596,27 @@ async def mark_surplus(db, guild_id, keep):
         await db.execute(f"UPDATE teamlist_messages SET delete_pending=1 WHERE guild_id=? AND message_id NOT IN ({','.join('?' for _ in keep)})", (guild_id, *keep))
     else:
         await db.execute("UPDATE teamlist_messages SET delete_pending=1 WHERE guild_id=?", (guild_id,))
+    await db.commit()
+
+
+async def image_metadata(db, guild_id):
+    async with db.execute("SELECT digest,mime,extension,name,width,height,animated,length(data) AS bytes FROM teamlist_images WHERE guild_id=?", (guild_id,)) as cursor:
+        row = await cursor.fetchone()
+    return dict(row) if row else None
+
+
+async def get_image(db, guild_id, digest):
+    async with db.execute("SELECT * FROM teamlist_images WHERE guild_id=? AND digest=?", (guild_id,digest)) as cursor:
+        row = await cursor.fetchone()
+    return dict(row) if row else None
+
+
+async def set_image(db, guild_id, image):
+    if image is None:
+        await db.execute("DELETE FROM teamlist_images WHERE guild_id=?", (guild_id,))
+    else:
+        await db.execute("""INSERT OR REPLACE INTO teamlist_images
+            (guild_id,digest,mime,extension,name,width,height,animated,data) VALUES (?,?,?,?,?,?,?,?,?)""",
+            (guild_id, image["digest"], image["mime"], image["extension"], image["name"], image["width"], image["height"], int(image["animated"]), image["data"]))
+    await db.execute("UPDATE teamlist SET image_key=? WHERE guild_id=?", (image["digest"] if image else "",guild_id))
     await db.commit()

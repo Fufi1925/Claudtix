@@ -1,10 +1,14 @@
 """Team directory editor, draft preview and Components-v2 publication."""
+import asyncio
+import re
 import discord
 from fastapi import APIRouter, Depends, HTTPException
+from fastapi.responses import Response
 from api.dependencies import get_bot, run_on_bot_loop
 from utils import feature_audit, guild_modules
 from utils import teamlist_store as store
 from utils import teamlist_render as renderer
+from utils import teamlist_media as media
 
 router = APIRouter()
 
@@ -36,11 +40,12 @@ async def _state(guild, db):
     refs = await store.message_refs(db, guild.id)
     intents = getattr(getattr(guild, "_state", None), "intents", None)
     return {"config": config, "groups": groups, "roles": _roles_of(guild), "channels": _channels_of(guild),
+        "image": await store.image_metadata(db, guild.id),
         "message_count": sum(not ref["delete_pending"] for ref in refs),
         "can_show_status": bool(intents and intents.presences), "styles": list(store.STYLES),
         "defaults": {**store.DEFAULTS, "sections": store.default_sections()},
         "limits": {"max_groups": store.MAX_GROUPS, "max_sections": store.MAX_SECTIONS,
-            "max_title": store.MAX_TITLE, "max_text": store.MAX_TEXT, "max_message": store.MAX_MESSAGE, "max_pages": store.MAX_PAGES}}
+            "max_title": store.MAX_TITLE, "max_text": store.MAX_TEXT, "max_message": store.MAX_MESSAGE, "max_pages": store.MAX_PAGES, "max_image_bytes": media.MAX_BYTES}}
 
 
 def _draft(data, config, groups, guild):
@@ -101,8 +106,16 @@ async def _handle(bot, guild_id, action, data=None, delete_message=True):
                     raise HTTPException(403, "Das Teamlisten-Modul ist deaktiviert.")
                 if action == "publish" and not groups:
                     raise HTTPException(400, "Bitte zuerst mindestens eine Teamrolle hinzufügen.")
+                upload = await asyncio.to_thread(media.decode_upload, data["image_upload"]) if "image_upload" in data else None
+                if config.get("show_image") and config.get("image_source") == "upload" and not (upload or ("image_upload" not in data and config.get("image_key"))):
+                    raise ValueError("Bitte zuerst ein eigenes Bild oder GIF auswählen.")
+                if config.get("show_image") and config.get("image_source") == "url" and not config.get("image_url"):
+                    raise ValueError("Bitte einen direkten Bildlink eintragen.")
                 await store.save_config(db, guild_id, config)
                 await store.save_groups(db, guild_id, groups)
+                if "image_upload" in data:
+                    await store.set_image(db, guild_id, upload)
+                config = await store.get_config(db, guild_id)
                 warnings = []
                 if action == "publish":
                     result = await renderer.publish(bot, guild, config, groups, db)
@@ -151,3 +164,17 @@ async def publish(guild_id: int, data: dict, bot=Depends(get_bot)):
 @router.delete("/{guild_id}")
 async def remove(guild_id: int, delete_message: bool = True, bot=Depends(get_bot)):
     return await run_on_bot_loop(_handle(bot, guild_id, "remove", delete_message=delete_message))
+
+
+@router.get("/{guild_id}/image/{digest}")
+async def image(guild_id: int, digest: str, bot=Depends(get_bot)):
+    async def read():
+        if bot.get_guild(guild_id) is None or not re.fullmatch(r"[a-f0-9]{64}", digest):
+            raise HTTPException(404, "Bild nicht gefunden.")
+        async with store.connection() as db:
+            artwork = await store.get_image(db, guild_id, digest)
+        if artwork is None:
+            raise HTTPException(404, "Bild nicht gefunden.")
+        return Response(artwork["data"], media_type=artwork["mime"], headers={
+            "Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff"})
+    return await run_on_bot_loop(read())

@@ -1902,9 +1902,9 @@ async function handler(request: NextRequest, context: { params: { path?: string[
     .toLowerCase()
     .includes("zip");
 
-  if (segments[0] === "supportqueue" && !["GET", "HEAD", "DELETE"].includes(request.method)
+  if (["supportqueue", "teamlist"].includes(segments[0]) && !["GET", "HEAD", "DELETE"].includes(request.method)
       && !(request.headers.get("content-type") || "").toLowerCase().includes("application/json")) {
-    return deny(415, "Support-Einstellungen und Audioimporte erwarten JSON.");
+    return deny(415, segments[0] === "teamlist" ? "Teamlisten-Einstellungen und Bilder erwarten JSON." : "Support-Einstellungen und Audioimporte erwarten JSON.");
   }
 
   if (istBinaer && segments[0] !== "supportqueue" && !["GET", "HEAD"].includes(request.method)) {
@@ -1935,7 +1935,7 @@ async function handler(request: NextRequest, context: { params: { path?: string[
 
   let body: string | undefined;
   if (!["GET", "HEAD"].includes(request.method)) {
-    if (segments[0] === "supportqueue" && request.body) {
+    if (["supportqueue", "teamlist"].includes(segments[0]) && request.body) {
       const limit = 12 * 1024 * 1024;
       const reader = request.body.getReader();
       const decoder = new TextDecoder();
@@ -2156,6 +2156,7 @@ async function handler(request: NextRequest, context: { params: { path?: string[
     // File downloads (config export, backup zips) only work if the
     // Content-Disposition survives the proxy. Without it the browser just
     // renders the JSON in a tab instead of saving it.
+    if (segments[0] === "teamlist") headersOut["X-Content-Type-Options"] = "nosniff";
     const disposition = upstream.headers.get("content-disposition");
     if (disposition) headersOut["Content-Disposition"] = disposition;
 

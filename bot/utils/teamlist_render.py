@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import asyncio
+import io
 from collections import Counter
 import time
 
@@ -271,7 +272,13 @@ def build_pages(guild, config, groups):
         raise ValueError("Die Teamliste benötigt mehr als 40 Nachrichten. Bitte weniger Rollen oder kürzere Texte verwenden.")
     if config.get("show_image", True):
         # The image belongs at the very bottom, once across all cards.
-        pages[-1]["image_url"] = (dashboard_url() or PUBLIC_WEBSITE_URL).rstrip("/") + "/banner_cloudtix_nur_wolken_weiss.gif"
+        source = config.get("image_source", "default")
+        if source == "upload" and config.get("image_key"):
+            pages[-1]["image_url"] = f"/api/bot/teamlist/{guild.id}/image/{config['image_key']}"
+        elif source == "url":
+            pages[-1]["image_url"] = config.get("image_url", "")
+        elif source == "default":
+            pages[-1]["image_url"] = (dashboard_url() or PUBLIC_WEBSITE_URL).rstrip("/") + "/banner_cloudtix_nur_wolken_weiss.gif"
     return document, pages
 
 
@@ -318,6 +325,26 @@ async def cleanup_messages(bot, guild, db, *, all_messages=False):
     return warnings
 
 
+async def _write_page(channel, view, artwork=None, *, message=None):
+    files, attachments = [], []
+    if artwork:
+        filename = f"teamlist-{artwork['digest'][:20]}.{artwork['extension']}"
+        existing = next((item for item in getattr(message, "attachments", []) if item.filename == filename), None)
+        if existing is not None:
+            attachments = [existing]
+        else:
+            files = [discord.File(io.BytesIO(artwork["data"]), filename=filename)]
+            attachments = files
+    try:
+        if message is not None:
+            return await message.edit(content=None, embeds=[], attachments=attachments, view=view,
+                allowed_mentions=discord.AllowedMentions.none())
+        return await channel.send(view=view, allowed_mentions=discord.AllowedMentions.none(), **({"files": files} if files else {}))
+    finally:
+        for file in files:
+            file.close()
+
+
 async def publish(bot, guild, config, groups, db=None):
     if db is None:
         async with store.connection() as own_db:
@@ -332,12 +359,21 @@ async def publish(bot, guild, config, groups, db=None):
         return {"ok": False, "reason": "Dem Bot fehlen Kanalzugriff oder Nachrichten senden."}
     await ensure_members(guild)
     _, pages = build_pages(guild, config, groups)
+    artwork = None
+    if config.get("show_image") and config.get("image_source") == "upload":
+        artwork = await store.get_image(db, guild.id, config.get("image_key", ""))
+        if artwork is None:
+            return {"ok": False, "reason": "Das hochgeladene Bild fehlt. Bitte erneut auswählen und speichern."}
+        if not (perms.administrator or perms.attach_files):
+            return {"ok": False, "reason": "Für eigene Bilder und GIFs benötigt der Bot Dateien anhängen."}
+        pages[-1]["image_url"] = f"attachment://teamlist-{artwork['digest'][:20]}.{artwork['extension']}"
     references = [ref for ref in await store.message_refs(db, guild.id)
         if ref["channel_id"] == channel.id and not ref["delete_pending"]]
     keep = []
     try:
         for index, page in enumerate(pages):
             view = make_view(page, config)
+            page_artwork = artwork if index == len(pages) - 1 else None
             message = None
             if index < len(references):
                 ref = references[index]
@@ -345,13 +381,12 @@ async def publish(bot, guild, config, groups, db=None):
                     message = await channel.fetch_message(ref["message_id"])
                     if message.author.id != bot.user.id:
                         return {"ok": False, "reason": "Die gespeicherte Nachricht gehört nicht diesem Bot."}
-                    await message.edit(content=None, embeds=[], attachments=[], view=view,
-                        allowed_mentions=discord.AllowedMentions.none())
+                    message = await _write_page(channel, view, page_artwork, message=message)
                 except discord.NotFound:
                     await store.forget_message(db, guild.id, ref["message_id"])
                     message = None
             if message is None:
-                message = await channel.send(view=view, allowed_mentions=discord.AllowedMentions.none())
+                message = await _write_page(channel, view, page_artwork)
             keep.append(message.id)
             await store.remember_message(db, guild.id, channel.id, message.id, index)
         await store.set_message(db, guild.id, channel.id, keep[0])
