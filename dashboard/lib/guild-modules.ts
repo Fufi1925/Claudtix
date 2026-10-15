@@ -14,6 +14,7 @@ export const GUILD_MODULE_LABELS_DE: Record<string, string> = {
   sticky: "Sticky-Nachrichten", invites: "Einladungen", tracking: "Einladungs-Log",
   noprefix: "No Prefix", speedrun: "Speedrun", "template-upload": "Template-Upload",
   templates: "Community-Templates", teamlist: "Teamliste", teamupdate: "Team-Update",
+  "activity-check": "Aktivitäts-Check", shifts: "Schichtsystem", "ai-chat": "KI-Chat",
   logging: "Logging", supportqueue: "Support-Warteraum",
 };
 
@@ -32,6 +33,7 @@ export const GUILD_MODULE_LABELS_EN: Record<string, string> = {
   tracking: "Invite Log", noprefix: "No Prefix", speedrun: "Speedrun",
   "template-upload": "Template Upload", templates: "Community Templates",
   teamlist: "Team List", teamupdate: "Team Update", logging: "Logging",
+  "activity-check": "Activity Check", shifts: "Shift System", "ai-chat": "AI Chat",
   supportqueue: "Support Waiting Room",
 };
 

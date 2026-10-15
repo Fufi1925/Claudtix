@@ -196,6 +196,9 @@ export const GUILD_TAB_DETAILS: Record<string, readonly [string, string]> = {
     "Support-Warteraum",
     "Öffnungszeiten, passende Audiospuren und ein klarer Überblick für dein Support-Team."
   ],
+  "activity-check": ["Aktivitäts-Check", "Teamaktivität bestätigen lassen, Antworten verfolgen und übersichtlich auswerten."],
+  "shifts": ["Schichtsystem", "Teamrollen, Schichtpanel und alle laufenden Schichten an einem Ort."],
+  "ai-chat": ["KI-Chat", "Lege fest, wo CloudTIX antwortet und wie Gespräche und Spam-Schutz funktionieren."],
   "teamlist": [
     "Teamliste",
     "Wer im Team ist, nach Rollen geordnet – im Kanal sichtbar und immer aktuell."

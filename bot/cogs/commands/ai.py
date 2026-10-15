@@ -436,6 +436,9 @@ class AI (commands .Cog ):
         if context.valid:
             return
         settings = await chat_service.channel_settings(message.guild.id)
+        from utils import guild_modules
+        if not guild_modules.is_enabled(message.guild.id,"ai-chat"):
+            return
         roleplay = self.roleplay_channels.get(message.channel.id)
         if not (settings["enabled"] and settings["channel_id"] == message.channel.id) and not roleplay:
             return
@@ -450,7 +453,7 @@ class AI (commands .Cog ):
             personality = "Roleplay a fictional " + roleplay.get("character_type", "helpful character")
         try:
             async with message.channel.typing():
-                response = await chat_service.answer(message.guild.id,message.author.id,message.channel.id,message.content,personality=personality)
+                response = await chat_service.answer(message.guild.id,message.author.id,message.channel.id,message.content,personality=personality,automatic=True)
             await chat_service.send(message.channel,response,reply_to=message)
         except chat_service.ChatError as error:
             if chat_service.allow_notice(message.author.id):

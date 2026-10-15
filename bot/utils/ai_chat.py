@@ -9,6 +9,7 @@ import re
 from pathlib import Path
 import time
 from urllib.parse import quote
+from utils import guild_modules
 
 import discord
 import aiohttp
@@ -54,27 +55,52 @@ async def connection():
 async def channel_settings(guild_id):
     cached = _settings.get(guild_id)
     if cached and cached[0] > time.monotonic():
-        return cached[1]
+        return dict(cached[1])
     Path(SETTINGS_PATH).parent.mkdir(parents=True, exist_ok=True)
-    async with aiosqlite.connect(SETTINGS_PATH, timeout=20) as db:
+    async with _schema_lock, aiosqlite.connect(SETTINGS_PATH, timeout=20) as db:
         await db.execute("CREATE TABLE IF NOT EXISTS chatbot_settings(guild_id INTEGER PRIMARY KEY,enabled INTEGER DEFAULT 0,chatbot_channel_id INTEGER)")
-        async with db.execute("SELECT enabled,chatbot_channel_id FROM chatbot_settings WHERE guild_id=?", (guild_id,)) as cursor:
+        async with db.execute("PRAGMA table_info(chatbot_settings)") as cursor:
+            columns = {row[1] for row in await cursor.fetchall()}
+        for name, definition in {"commands_enabled":"INTEGER DEFAULT 1", "cooldown_seconds":"INTEGER DEFAULT 10", "history_pairs":"INTEGER DEFAULT 10", "personality":"TEXT DEFAULT ''"}.items():
+            if name not in columns:
+                await db.execute(f"ALTER TABLE chatbot_settings ADD COLUMN {name} {definition}")
+        async with db.execute("SELECT enabled,chatbot_channel_id,commands_enabled,cooldown_seconds,history_pairs,personality FROM chatbot_settings WHERE guild_id=?", (guild_id,)) as cursor:
             row = await cursor.fetchone()
         await db.commit()
-    result = {"enabled": bool(row and row[0]), "channel_id": row[1] if row else None}
+    result = {"enabled": bool(row and row[0]), "channel_id": str(row[1]) if row and row[1] else None,
+        "commands_enabled": bool(row[2]) if row else True, "cooldown_seconds": row[3] if row else 10,
+        "history_pairs": row[4] if row else 10, "personality": (row[5] or "") if row else ""}
     _settings[guild_id] = (time.monotonic() + 30,result)
-    return result
+    return dict(result)
+
+
+async def save_settings(guild_id, config):
+    await channel_settings(guild_id)
+    async with aiosqlite.connect(SETTINGS_PATH, timeout=20) as db:
+        await db.execute("""INSERT INTO chatbot_settings(guild_id,enabled,chatbot_channel_id,commands_enabled,cooldown_seconds,history_pairs,personality)
+            VALUES (?,?,?,?,?,?,?) ON CONFLICT(guild_id) DO UPDATE SET enabled=excluded.enabled,
+            chatbot_channel_id=excluded.chatbot_channel_id,commands_enabled=excluded.commands_enabled,
+            cooldown_seconds=excluded.cooldown_seconds,history_pairs=excluded.history_pairs,personality=excluded.personality""",
+            (guild_id,int(config["enabled"]),int(config["channel_id"]) if config["channel_id"] else None,
+             int(config["commands_enabled"]),config["cooldown_seconds"],config["history_pairs"],config["personality"]))
+        await db.commit()
+    _settings.pop(guild_id,None)
+    return await channel_settings(guild_id)
 
 
 async def configure_channel(guild_id, channel_id, enabled):
     await channel_settings(guild_id)
-    async with aiosqlite.connect(SETTINGS_PATH, timeout=20) as db:
-        await db.execute("INSERT OR REPLACE INTO chatbot_settings VALUES (?,?,?)",(guild_id,int(enabled),channel_id))
+    # The legacy command only changes its channel fields, preserving advanced
+    # dashboard options even if both are edited around the same time.
+    async with aiosqlite.connect(SETTINGS_PATH,timeout=20) as db:
+        await db.execute("""INSERT INTO chatbot_settings(guild_id,enabled,chatbot_channel_id) VALUES (?,?,?)
+            ON CONFLICT(guild_id) DO UPDATE SET enabled=excluded.enabled,chatbot_channel_id=excluded.chatbot_channel_id""",
+            (guild_id,int(enabled),channel_id))
         await db.commit()
     _settings.pop(guild_id,None)
 
 
-async def _reserve(user_id):
+async def _reserve(user_id, cooldown=COOLDOWN):
     async with connection() as db:
         await db.execute("BEGIN IMMEDIATE")
         async with db.execute("SELECT next_at FROM chat_limits WHERE user_id=?",(user_id,)) as cursor:
@@ -82,7 +108,7 @@ async def _reserve(user_id):
         now=time.time()
         if row and row[0]>now:
             raise ChatError(f"Please wait {max(1,int(row[0]-now)+1)} seconds before sending another AI message.")
-        await db.execute("INSERT OR REPLACE INTO chat_limits VALUES (?,?)",(user_id,now+COOLDOWN))
+        await db.execute("INSERT OR REPLACE INTO chat_limits VALUES (?,?)",(user_id,now+cooldown))
         await db.execute("DELETE FROM chat_limits WHERE next_at<?",(now-86400,))
         await db.commit()
 
@@ -118,7 +144,10 @@ async def _provider(messages):
     return result.strip()[:6000]
 
 
-async def answer(guild_id,user_id,channel_id,text,*,personality=""):
+async def answer(guild_id,user_id,channel_id,text,*,personality="",automatic=False):
+    config = await channel_settings(guild_id)
+    if not guild_modules.is_enabled(guild_id,"ai-chat") or (not automatic and not config["commands_enabled"]):
+        raise ChatError("AI chat commands are disabled on this server.")
     text=text.strip()
     if not text or len(text)>MAX_INPUT:
         raise ChatError("Please send between 1 and 2000 characters.")
@@ -128,19 +157,20 @@ async def answer(guild_id,user_id,channel_id,text,*,personality=""):
         raise ChatError("Your previous AI message is still being processed.")
     _inflight.add(user_id)
     try:
-        await _reserve(user_id)
+        await _reserve(user_id,config["cooldown_seconds"])
         if _slots.locked():
             raise ChatError("AI chat is busy. Please try again in a moment.")
         async with _slots:
             async with connection() as db:
                 await db.execute("DELETE FROM chat_turns WHERE created_at<?",(time.time()-RETENTION,))
                 await db.commit()
-                async with db.execute("SELECT role,content FROM chat_turns WHERE guild_id=? AND user_id=? AND channel_id=? ORDER BY id DESC LIMIT ?",(guild_id,user_id,channel_id,MAX_TURNS)) as cursor:
+                async with db.execute("SELECT role,content FROM chat_turns WHERE guild_id=? AND user_id=? AND channel_id=? ORDER BY id DESC LIMIT ?",(guild_id,user_id,channel_id,config["history_pairs"]*2)) as cursor:
                     history=[{"role":row[0],"content":row[1]} for row in reversed(await cursor.fetchall())]
             # Keep complete recent pairs; other users/channels are never read.
             while sum(len(item["content"]) for item in history)>18000:
                 history=history[2:]
             system="You are CloudTIX, a helpful Discord assistant. Reply in the user's language. Be concise and honest about uncertainty. You can only provide text; do not claim to have moderated users, changed settings or accessed private Discord data."
+            personality = "\n".join(filter(None,[config["personality"],personality]))
             if personality:
                 system+="\nRequested conversational style: "+str(personality)[:2000]
             try:
@@ -152,7 +182,7 @@ async def answer(guild_id,user_id,channel_id,text,*,personality=""):
             async with connection() as db:
                 now=time.time()
                 await db.executemany("INSERT INTO chat_turns(guild_id,user_id,channel_id,role,content,created_at) VALUES (?,?,?,?,?,?)",[(guild_id,user_id,channel_id,"user",text,now),(guild_id,user_id,channel_id,"assistant",response,now)])
-                await db.execute("DELETE FROM chat_turns WHERE guild_id=? AND user_id=? AND channel_id=? AND id NOT IN (SELECT id FROM chat_turns WHERE guild_id=? AND user_id=? AND channel_id=? ORDER BY id DESC LIMIT ?)",(guild_id,user_id,channel_id,guild_id,user_id,channel_id,MAX_TURNS))
+                await db.execute("DELETE FROM chat_turns WHERE guild_id=? AND user_id=? AND channel_id=? AND id NOT IN (SELECT id FROM chat_turns WHERE guild_id=? AND user_id=? AND channel_id=? ORDER BY id DESC LIMIT ?)",(guild_id,user_id,channel_id,guild_id,user_id,channel_id,config["history_pairs"]*2))
                 await db.commit()
             return response
     finally:
@@ -197,6 +227,7 @@ def error_text(error, language):
     if wait:
         return f"Bitte warte {wait[1]} Sekunden, bevor du eine weitere KI-Nachricht sendest."
     return {
+        "AI chat commands are disabled on this server.": "KI-Chat-Befehle sind auf diesem Server deaktiviert.",
         "Your previous AI message is still being processed.": "Deine vorherige KI-Nachricht wird noch verarbeitet.",
         "Please send between 1 and 2000 characters.": "Bitte sende zwischen 1 und 2000 Zeichen.",
         "AI chat is busy. Please try again in a moment.": "Der KI-Chat ist ausgelastet. Bitte versuche es gleich erneut.",

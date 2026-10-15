@@ -1,5 +1,5 @@
 import {
-  Badge, BarChart4, Bell, Bot, Calculator, ClipboardList, Command, Crown,
+  Activity, Clock, MessageSquare, Badge, BarChart4, Bell, Bot, Calculator, ClipboardList, Command, Crown,
   Database, FileText, Gauge, Gem, Headphones, KeyRound, LayoutDashboard,
   LifeBuoy, Lock, LogOut, Menu, Moon, Music, Palette, PenLine, Pin, ScrollText,
   Search, Settings, Shield, ShieldAlert, ShieldCheck, Sparkles, Star, Ticket,
@@ -70,6 +70,11 @@ export function guildWorkspaceNavigation(guildId: string, access: {
         { name: "Musik", href: `${root}/music`, icon: Music, keywords: "music songs playlist" },
         { name: "Join to Create", href: `${root}/j2c`, icon: Menu, keywords: "temp voice sprachkanal erstellen" },
         { name: "Sprach-Rolle", href: `${root}/invcrole`, icon: Users, keywords: "voice sprache" },
+      ] },
+    { name: "Team-Alltag", items: [
+        { name: "Aktivitäts-Check", href: `${root}/activity-check`, icon: Activity, keywords: "activity aktiv reagiert team bestätigung" },
+        { name: "Schichtsystem", href: `${root}/shifts`, icon: Clock, keywords: "shift on off dienst arbeitszeit" },
+        { name: "KI-Chat", href: `${root}/ai-chat`, icon: MessageSquare, keywords: "ai chatbot künstliche intelligenz unterhaltung" },
       ] },
     { name: "Team & Zugriff", items: [
         { name: "Teamliste", href: `${root}/teamlist`, icon: Users },

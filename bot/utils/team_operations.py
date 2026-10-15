@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import asyncio
+import json
 from contextlib import asynccontextmanager
 from pathlib import Path
 import time
@@ -26,6 +27,9 @@ async def connection():
         db.row_factory = aiosqlite.Row
         async with _schema_lock:
             await db.executescript("""
+                CREATE TABLE IF NOT EXISTS team_tool_settings (
+                    guild_id INTEGER NOT NULL, kind TEXT NOT NULL, settings TEXT NOT NULL,
+                    PRIMARY KEY(guild_id,kind));
                 CREATE TABLE IF NOT EXISTS activity_checks (
                     id TEXT PRIMARY KEY, guild_id INTEGER NOT NULL, channel_id INTEGER NOT NULL,
                     message_id INTEGER, creator_id INTEGER NOT NULL, title TEXT NOT NULL,
@@ -154,6 +158,8 @@ def error_text(error, language):
     if str(language).startswith("de"):
         return text
     return {
+        "Das Modul ist deaktiviert.": "This module is disabled.",
+        "Bitte einen vorhandenen Textkanal auswählen.": "Please select an existing text channel.",
         "Der Bot benötigt Kanal ansehen, Nachrichten senden, Links einbetten und Nachrichtenverlauf anzeigen.": "The bot needs View Channel, Send Messages, Embed Links and Read Message History.",
         "Es können höchstens drei Aktivitäts-Checks gleichzeitig laufen.": "Up to three activity checks can run at the same time.",
         "Dieser Aktivitäts-Check ist bereits beendet.": "This activity check has already ended.",
@@ -169,3 +175,34 @@ def error_text(error, language):
         "Die Mitgliederliste konnte nicht vollständig geladen werden. Bitte den Server Members Intent prüfen und erneut versuchen.": "Could not load all members. Check Server Members Intent and try again.",
         "Die Mitgliederliste ist noch unvollständig. Bitte später erneut versuchen.": "The member list is still incomplete. Please try again later.",
     }.get(text,text)
+
+
+DEFAULTS = {
+    "activity-check": {"channel_id": None, "role_ids": [], "minutes": 1440, "title": "Team activity", "language": "en"},
+    "shifts": {"channel_id": None, "role_ids": [], "title": "On-Shift", "language": "en"},
+}
+
+
+async def settings(guild_id, kind):
+    async with connection() as db:
+        async with db.execute("SELECT settings FROM team_tool_settings WHERE guild_id=? AND kind=?", (guild_id,kind)) as cursor:
+            row = await cursor.fetchone()
+        config = {**DEFAULTS[kind], **(json.loads(row[0]) if row else {})}
+        if kind == "shifts":
+            async with db.execute("SELECT role_id FROM shift_roles WHERE guild_id=?", (guild_id,)) as cursor:
+                config["role_ids"] = [str(item[0]) for item in await cursor.fetchall()]
+            if not config["channel_id"]:
+                async with db.execute("SELECT channel_id FROM shift_panels WHERE guild_id=?", (guild_id,)) as cursor:
+                    panel = await cursor.fetchone()
+                config["channel_id"] = str(panel[0]) if panel else None
+    return config
+
+
+async def save_settings(guild_id, kind, config):
+    async with lock(guild_id), connection() as db:
+        await db.execute("INSERT OR REPLACE INTO team_tool_settings VALUES (?,?,?)", (guild_id,kind,json.dumps(config)))
+        if kind == "shifts":
+            await db.execute("DELETE FROM shift_roles WHERE guild_id=?", (guild_id,))
+            await db.executemany("INSERT INTO shift_roles VALUES (?,?)", [(guild_id,int(role)) for role in config["role_ids"]])
+        await db.commit()
+    return await settings(guild_id,kind)

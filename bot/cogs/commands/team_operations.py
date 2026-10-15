@@ -20,8 +20,8 @@ def tr(language, de, en):
     return de if str(language).startswith("de") else en
 
 
-def enabled(guild):
-    return guild is not None and guild_modules.is_enabled(guild.id, "teamupdate")
+def enabled(guild, system="activity-check"):
+    return guild is not None and guild_modules.is_enabled(guild.id, system)
 
 
 def result_embeds(check, yes, no):
@@ -99,9 +99,9 @@ class TeamOperations(commands.Cog):
         self.maintain.cancel()
         self.activity_view.stop(); self.shift_view.stop()
 
-    async def allowed(self, interaction, *, manager=False):
-        if not enabled(interaction.guild):
-            await interaction.response.send_message(tr(interaction.locale,"Das Team-Update-Modul ist deaktiviert oder du bist nicht auf einem Server.","The Team Update module is disabled or you are not in a server."),ephemeral=True)
+    async def allowed(self, interaction, *, manager=False, system="activity-check"):
+        if not enabled(interaction.guild,system):
+            await interaction.response.send_message(tr(interaction.locale,"Dieses Modul ist deaktiviert oder du bist nicht auf einem Server.","This module is disabled or you are not in a server."),ephemeral=True)
             return False
         if manager and not await store.manager(interaction.user):
             await interaction.response.send_message(tr(interaction.locale,"Dafür benötigst du Server-verwalten-Rechte oder die freigegebene Teamleitung-Rolle.","You need Manage Server permission or an authorized team management role."),ephemeral=True)
@@ -109,9 +109,8 @@ class TeamOperations(commands.Cog):
         return True
 
     @staticmethod
-    def require_channel(interaction):
-        me=interaction.guild.me
-        channel=interaction.channel
+    def channel_permissions(guild,channel):
+        me=guild.me
         permissions=channel.permissions_for(me) if me and hasattr(channel,"permissions_for") else None
         if permissions is None or not (permissions.administrator or
                 (permissions.view_channel and permissions.send_messages and permissions.embed_links and permissions.read_message_history)):
@@ -119,38 +118,47 @@ class TeamOperations(commands.Cog):
 
     @activity.command(name="start", description="Start a button-based activity check for your team")
     @app_commands.describe(role="Optional team role; otherwise uses configured team roles", minutes="Duration in minutes (1–10080)", title="Title of this check")
-    async def activity_start(self, interaction: discord.Interaction, minutes: app_commands.Range[int,1,10080]=1440,
-            role: discord.Role | None=None, title: app_commands.Range[str,1,120]="Team activity"):
+    async def activity_start(self, interaction: discord.Interaction, minutes: app_commands.Range[int,1,10080]|None=None,
+            role: discord.Role | None=None, title: app_commands.Range[str,1,120]|None=None):
         if not await self.allowed(interaction,manager=True): return
         await interaction.response.defer(ephemeral=True)
         try:
-            self.require_channel(interaction)
-            if role is not None and role.is_default():
-                raise ValueError("Bitte eine Teamrolle außer @everyone auswählen.")
-            await ensure_members(interaction.guild)
-            ids = {role.id} if role else await store.team_role_ids(interaction.guild.id)
-            roster = {member.id for member in interaction.guild.members if not member.bot and any(r.id in ids for r in member.roles)}
-            if not roster:
-                raise ValueError("Keine Teammitglieder gefunden. Bitte eine Rolle angeben oder die Teamrollen konfigurieren.")
-            if len(roster)>1000:
-                raise ValueError("Ein Aktivitäts-Check unterstützt höchstens 1000 Teammitglieder.")
-            check_id = await store.start_check(interaction.guild.id,interaction.channel_id,interaction.user.id,title,minutes,roster,"de" if str(interaction.locale).startswith("de") else "en")
-            check = await store.get_check(check_id)
-            embed = discord.Embed(title=title, description=tr(check["language"],"Bestätige mit dem Button, dass du aktiv bist.","Press the button to confirm that you are active.")+f"\n\n{len(roster)} {tr(check['language'],'Teammitglieder','team members')} · <t:{int(check['deadline'])}:R>",colour=0x83C8A1)
-            embed.set_footer(text=f"CloudTIX · {check_id}")
-            try:
-                message = await interaction.channel.send(embed=embed,view=ActivityButtons(self,check["language"]),allowed_mentions=discord.AllowedMentions.none())
-            except discord.HTTPException:
-                async with store.connection() as db:
-                    await db.execute("UPDATE activity_checks SET state='cancelled' WHERE id=?",(check_id,)); await db.commit()
-                raise
-            async with store.connection() as db:
-                await db.execute("UPDATE activity_checks SET message_id=? WHERE id=?",(message.id,check_id)); await db.commit()
+            config = await store.settings(interaction.guild_id,"activity-check")
+            if role is not None:
+                if role.is_default(): raise ValueError("Bitte eine Teamrolle außer @everyone auswählen.")
+                config["role_ids"] = [str(role.id)]
+            if minutes is not None: config["minutes"] = minutes
+            if title is not None: config["title"] = title
+            channel = interaction.guild.get_channel(int(config["channel_id"])) if config["channel_id"] else interaction.channel
+            message = await self.publish_activity(interaction.guild,channel,interaction.user.id,config)
             await interaction.followup.send(f"{TICK} {message.jump_url}",ephemeral=True)
         except ValueError as error:
             await interaction.followup.send(store.error_text(error,interaction.locale),ephemeral=True)
         except discord.HTTPException:
             await interaction.followup.send(tr(interaction.locale,"Der Check konnte nicht veröffentlicht werden. Bitte Kanalrechte einschließlich Links einbetten prüfen.","Could not publish the check. Check channel permissions, including Embed Links."),ephemeral=True)
+
+    async def publish_activity(self,guild,channel,creator_id,config):
+        if not enabled(guild): raise ValueError("Das Modul ist deaktiviert.")
+        if not isinstance(channel,discord.TextChannel): raise ValueError("Bitte einen vorhandenen Textkanal auswählen.")
+        self.channel_permissions(guild,channel)
+        await ensure_members(guild)
+        ids = {int(role) for role in config["role_ids"]} or await store.team_role_ids(guild.id)
+        roster = {member.id for member in guild.members if not member.bot and any(role.id in ids for role in member.roles)}
+        if not roster: raise ValueError("Keine Teammitglieder gefunden. Bitte eine Rolle angeben oder die Teamrollen konfigurieren.")
+        if len(roster)>1000: raise ValueError("Ein Aktivitäts-Check unterstützt höchstens 1000 Teammitglieder.")
+        check_id = await store.start_check(guild.id,channel.id,creator_id,config["title"],config["minutes"],roster,config["language"])
+        check = await store.get_check(check_id)
+        embed = discord.Embed(title=config["title"],description=tr(check["language"],"Bestätige mit dem Button, dass du aktiv bist.","Press the button to confirm that you are active.")+f"\n\n{len(roster)} {tr(check['language'],'Teammitglieder','team members')} · <t:{int(check['deadline'])}:R>",colour=0x83C8A1)
+        embed.set_footer(text=f"CloudTIX · {check_id}")
+        try:
+            message = await channel.send(embed=embed,view=ActivityButtons(self,check["language"]),allowed_mentions=discord.AllowedMentions.none())
+        except discord.HTTPException:
+            async with store.connection() as db:
+                await db.execute("UPDATE activity_checks SET state='cancelled' WHERE id=?",(check_id,)); await db.commit()
+            raise
+        async with store.connection() as db:
+            await db.execute("UPDATE activity_checks SET message_id=? WHERE id=?",(message.id,check_id)); await db.commit()
+        return message
 
     async def activity_button(self, interaction, close):
         if not await self.allowed(interaction,manager=close): return
@@ -261,7 +269,7 @@ class TeamOperations(commands.Cog):
                 await db.execute("UPDATE activity_checks SET state='closed' WHERE id=?",(check["id"],)); await db.commit()
 
     async def shift_change(self, interaction, active):
-        if not await self.allowed(interaction): return
+        if not await self.allowed(interaction,system="shifts"): return
         await interaction.response.defer(ephemeral=True)
         try:
             changed,started=await store.set_shift(interaction.user,active)
@@ -282,7 +290,7 @@ class TeamOperations(commands.Cog):
 
     @shift.command(name="list",description="Show every team member currently on-shift")
     async def shift_list(self,interaction:discord.Interaction):
-        if not await self.allowed(interaction): return
+        if not await self.allowed(interaction,system="shifts"): return
         await interaction.response.defer(ephemeral=True)
         shifts=await store.active_shifts(interaction.guild_id)
         lines=[f"<@{row['user_id']}> · <t:{int(row['started_at'])}:R>" for row in shifts]
@@ -291,48 +299,59 @@ class TeamOperations(commands.Cog):
 
     @shift.command(name="panel",description="Publish shift buttons and a live on-shift overview")
     async def shift_panel(self,interaction:discord.Interaction,role:discord.Role|None=None):
-        if not await self.allowed(interaction,manager=True): return
+        if not await self.allowed(interaction,manager=True,system="shifts"): return
         await interaction.response.defer(ephemeral=True)
         try:
-            self.require_channel(interaction)
+            if role is not None:
+                if role.is_default(): raise ValueError("Bitte eine Teamrolle außer @everyone auswählen.")
+                config = await store.settings(interaction.guild_id,"shifts")
+                config["role_ids"] = [str(role.id)]
+                await store.save_settings(interaction.guild_id,"shifts",config)
+            message = await self.publish_shift_panel(interaction.guild,interaction.channel)
+            await interaction.followup.send(message.jump_url,ephemeral=True)
         except ValueError as error:
-            return await interaction.followup.send(store.error_text(error,interaction.locale),ephemeral=True)
-        if role is not None and role.is_default():
-            return await interaction.followup.send("Please select a team role other than @everyone.",ephemeral=True)
-        async with self._panels.setdefault(interaction.guild_id,asyncio.Lock()):
+            await interaction.followup.send(store.error_text(error,interaction.locale),ephemeral=True)
+
+    async def publish_shift_panel(self,guild,channel):
+        if not enabled(guild,"shifts"): raise ValueError("Das Modul ist deaktiviert.")
+        if not isinstance(channel,discord.TextChannel): raise ValueError("Bitte einen vorhandenen Textkanal auswählen.")
+        self.channel_permissions(guild,channel)
+        config = await store.settings(guild.id,"shifts")
+        if not (config["role_ids"] or await store.team_role_ids(guild.id)):
+            raise ValueError("Keine Teammitglieder gefunden. Bitte eine Rolle angeben oder die Teamrollen konfigurieren.")
+        async with self._panels.setdefault(guild.id,asyncio.Lock()):
             async with store.connection() as db:
-                async with db.execute("SELECT * FROM shift_panels WHERE guild_id=?",(interaction.guild_id,)) as cursor:
+                async with db.execute("SELECT * FROM shift_panels WHERE guild_id=?",(guild.id,)) as cursor:
                     old=await cursor.fetchone()
-                if old and old["channel_id"]!=interaction.channel_id:
-                    previous_channel=interaction.guild.get_channel_or_thread(old["channel_id"])
-                    if previous_channel is not None:
-                        return await interaction.followup.send(tr(interaction.locale,"Das Schichtpanel existiert bereits in einem anderen Kanal.","The shift panel already exists in another channel.")+f" <#{old['channel_id']}>",ephemeral=True)
-                    old=None
-                if role:
-                    await db.execute("DELETE FROM shift_roles WHERE guild_id=?",(interaction.guild_id,))
-                    await db.execute("INSERT INTO shift_roles VALUES (?,?)",(interaction.guild_id,role.id)); await db.commit()
-                if not role and not await store.team_role_ids(interaction.guild_id):
-                    async with db.execute("SELECT 1 FROM shift_roles WHERE guild_id=?",(interaction.guild_id,)) as cursor:
-                        if await cursor.fetchone() is None:
-                            return await interaction.followup.send("Please select a role or configure team roles first.",ephemeral=True)
                 message=None
-                if old:
+                if old and old["channel_id"]==channel.id:
                     try:
-                        message=await interaction.channel.fetch_message(old["message_id"])
-                        if message.author.id!=self.bot.user.id: raise ValueError("Panel belongs to another bot.")
-                        await message.edit(embed=await self.shift_embed(interaction.guild),view=ShiftButtons(self),allowed_mentions=discord.AllowedMentions.none())
+                        message=await channel.fetch_message(old["message_id"])
+                        if message.author.id!=self.bot.user.id: raise ValueError("Die gespeicherte Nachricht gehört nicht diesem Bot.")
+                        await message.edit(embed=await self.shift_embed(guild),view=ShiftButtons(self),allowed_mentions=discord.AllowedMentions.none())
                     except discord.NotFound: message=None
                 if message is None:
-                    message=await interaction.channel.send(embed=await self.shift_embed(interaction.guild),view=ShiftButtons(self),allowed_mentions=discord.AllowedMentions.none())
-                await db.execute("INSERT OR REPLACE INTO shift_panels VALUES (?,?,?)",(interaction.guild_id,interaction.channel_id,message.id)); await db.commit()
-        await interaction.followup.send(message.jump_url,ephemeral=True)
+                    message=await channel.send(embed=await self.shift_embed(guild),view=ShiftButtons(self),allowed_mentions=discord.AllowedMentions.none())
+                await db.execute("INSERT OR REPLACE INTO shift_panels VALUES (?,?,?)",(guild.id,channel.id,message.id)); await db.commit()
+        if old and old["channel_id"]!=channel.id:
+            previous=guild.get_channel_or_thread(old["channel_id"])
+            if previous:
+                try:
+                    previous_message=await previous.fetch_message(old["message_id"])
+                    if previous_message.author.id==self.bot.user.id: await previous_message.edit(view=None)
+                except discord.HTTPException:
+                    log.warning("Old shift panel controls could not be removed for guild %s",guild.id)
+            # Stored message identity already invalidates the old controls.
+        return message
 
     async def shift_embed(self,guild):
         shifts=await store.active_shifts(guild.id)
         lines=[f"<@{row['user_id']}> · <t:{int(row['started_at'])}:R>" for row in shifts[:40]]
         text="\n".join(lines) or "—"
         if len(shifts)>40: text+=f"\n+ {len(shifts)-40} · /shift list"
-        return discord.Embed(title=f"On-Shift · {len(shifts)}",description=text,colour=0x83C8A1).set_footer(text="CloudTIX · /shift on · /shift off · /shift list")
+        config = await store.settings(guild.id,"shifts")
+        if not shifts: text = tr(config["language"],"Aktuell ist niemand im Dienst.","Nobody is on shift right now.")
+        return discord.Embed(title=f"{config['title']} · {len(shifts)}",description=text,colour=0x83C8A1).set_footer(text=tr(config["language"],"CloudTIX · Schicht starten oder beenden: Buttons oder /shift", "CloudTIX · Start or end your shift: buttons or /shift"))
 
     async def shift_button(self,interaction,active):
         async with store.connection() as db:
@@ -400,7 +419,7 @@ class TeamOperations(commands.Cog):
                 except (ValueError,discord.HTTPException): log.warning("Activity summary pending: %s",check["id"])
         for guild_id in guilds:
             guild=self.bot.get_guild(guild_id)
-            if enabled(guild):
+            if enabled(guild,"shifts"):
                 try:
                     await self.reconcile_shifts(guild)
                     await self.refresh_panel(guild)

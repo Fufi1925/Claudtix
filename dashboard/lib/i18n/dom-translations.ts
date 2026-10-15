@@ -9758,6 +9758,46 @@ export const phrasePairs: Array<[de: string, en: string]> = [
   ["passende Mitglieder", "matching members"],
   ["@everyone gilt als Standard für alle Mitglieder. Eine höhere Rolle mit ausgefüllter Regel hat Vorrang.", "@everyone sets the default for all members. A higher role with a nonempty rule takes priority."],
   ["Einige Änderungen konnten von Discord nicht bestätigt werden. Bitte erneut anwenden.", "Some changes could not be confirmed by Discord. Please apply again."],
+
+  // ════════════════════════════════════════════════════════════════
+  // Vollstaendige Abdeckung der Dashboard-Oberflaeche. Diese Eintraege
+  // stammen aus tools/build_dom_translations.py — nicht von Hand hier
+  // pflegen, sondern die Batches in tools/i18n_work/ anpassen und den
+  // Generator neu laufen lassen.
+  // ════════════════════════════════════════════════════════════════
+  ["Team-Alltag", "Team Operations"],
+  ["Aktivitäts-Check", "Activity Check"],
+  ["Schichtsystem", "Shift System"],
+  ["KI-Chat", "AI Chat"],
+  ["Teamaktivität bestätigen lassen, Antworten verfolgen und übersichtlich auswerten.", "Ask your team to confirm their activity, track responses and review the results."],
+  ["Teamrollen, Schichtpanel und alle laufenden Schichten an einem Ort.", "Team roles, your shift panel and all active shifts in one place."],
+  ["Lege fest, wo CloudTIX antwortet und wie Gespräche und Spam-Schutz funktionieren.", "Choose where CloudTIX replies and configure conversation history and spam protection."],
+  ["Ungültige Einstellungen.", "Invalid settings."],
+  ["Ungültiger Schalterwert.", "Invalid toggle value."],
+  ["Cooldown: 10–300 Sekunden. Gesprächsverlauf: 0–10 Nachrichtenpaare.", "Cooldown: 10–300 seconds. Conversation history: 0–10 message pairs."],
+  ["Der Gesprächsstil darf höchstens 2000 Zeichen enthalten.", "The conversation style can contain up to 2000 characters."],
+  ["Bitte höchstens 25 Teamrollen auswählen.", "Select up to 25 team roles."],
+  ["Bitte vorhandene Teamrollen auswählen.", "Select existing team roles."],
+  ["Bitte einen Titel mit 1 bis 120 Zeichen eingeben.", "Enter a title with 1 to 120 characters."],
+  ["Die Dauer muss zwischen 1 und 10080 Minuten liegen.", "The duration must be between 1 and 10080 minutes."],
+  ["Das Modul ist deaktiviert.", "This module is disabled."],
+  ["Das Schichtpanel existiert bereits in einem anderen Kanal.", "The shift panel already exists in another channel."],
+  ["Es können höchstens drei Aktivitäts-Checks gleichzeitig laufen.", "Up to three activity checks can run at the same time."],
+  ["Keine Teammitglieder gefunden. Bitte eine Rolle angeben oder die Teamrollen konfigurieren.", "No team members found. Select a role or configure team roles first."],
+  ["Ein Aktivitäts-Check unterstützt höchstens 1000 Teammitglieder.", "An activity check supports up to 1000 team members."],
+  ["Dieser Aktivitäts-Check ist bereits beendet.", "This activity check has already ended."],
+  ["Der Ergebniskanal ist nicht erreichbar.", "The results channel is unavailable."],
+
+  // ════════════════════════════════════════════════════════════════
+  // Vollstaendige Abdeckung der Dashboard-Oberflaeche. Diese Eintraege
+  // stammen aus tools/build_dom_translations.py — nicht von Hand hier
+  // pflegen, sondern die Batches in tools/i18n_work/ anpassen und den
+  // Generator neu laufen lassen.
+  // ════════════════════════════════════════════════════════════════
+  ["Team-Funktionen werden gestartet. Bitte erneut versuchen.", "Team functions are starting. Please try again."],
+  ["Discord konnte diese Aktion nicht abschließen. Bitte Kanalrechte prüfen und erneut versuchen.", "Discord could not complete this action. Check channel permissions and try again."],
+  ["Check nicht gefunden.", "Check not found."],
+  ["Fehlende Benutzerkennung.", "Missing actor."],
 ];
 
 /**

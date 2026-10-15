@@ -267,6 +267,10 @@ export const api = {
       body: JSON.stringify({ prefix }),
     }),
 
+  getTeamTool: (guildId: string, kind: string) => request<any>(`/team-tools/${guildId}/${kind}`),
+  saveTeamTool: (guildId: string, kind: string, config: unknown) => request<any>(`/team-tools/${guildId}/${kind}`, { method: "PATCH", body: JSON.stringify({ config }) }),
+  publishTeamTool: (guildId: string, kind: string) => request<any>(`/team-tools/${guildId}/${kind}/publish`, { method: "POST", body: "{}" }),
+  teamCheckAction: (guildId: string, checkId: string, action: string) => request<any>(`/team-tools/${guildId}/activity-check/${checkId}/${action}`, { method: "POST", body: "{}" }),
   getNicknameRules: (guildId: string) => request<any>(`/guilds/${guildId}/nickname`),
   updateNicknameRules: (guildId: string, data: any) =>
     request<any>(`/guilds/${guildId}/nickname`, {
