@@ -620,6 +620,8 @@ export const api = {
   getSticky: (g: string) => request<any>(`/extras/${g}/sticky`),
   setSticky: (g: string, data: any) =>
     request<any>(`/extras/${g}/sticky`, { method: "POST", body: JSON.stringify(data) }),
+  publishSticky: (g: string, channelId: string) =>
+    request<any>(`/extras/${g}/sticky/${channelId}/publish`, { method: "POST" }),
   removeSticky: (g: string, channelId: string) =>
     request<any>(`/extras/${g}/sticky/${channelId}`, { method: "DELETE" }),
 

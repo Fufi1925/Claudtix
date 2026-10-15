@@ -15,122 +15,29 @@
 import discord
 import aiosqlite
 import json
-import asyncio
-import os
 from discord.ext import commands
 from typing import Optional
 from utils.emoji import CROSS, MESSAGE, ZMODULE, ZSETTINGS
 from utils.panels import from_embed
+from utils import sticky_messages as sticky_store
+
+async def refresh_sticky(bot):
+    listener = bot.get_cog("StickyMessageListener")
+    if listener:
+        await listener.refresh()
 
 RED_THEME_COLOR = 0xFF0000
 
 class StickyMessage(commands.Cog):
     def __init__(self, bot: commands.Bot):
         self.bot = bot
-        asyncio.create_task(self.setup_database())
+
+    async def cog_load(self):
+        await self.setup_database()
 
     async def setup_database(self):
-        if not os.path.exists("db"):
-            os.makedirs("db")
-            
-        async with aiosqlite.connect("db/stickymessages.db") as db:
-            await db.execute("""
-                CREATE TABLE IF NOT EXISTS sticky_messages (
-                    id INTEGER PRIMARY KEY AUTOINCREMENT,
-                    guild_id INTEGER NOT NULL,
-                    channel_id INTEGER NOT NULL,
-                    message_type TEXT DEFAULT 'plain',
-                    message_content TEXT,
-                    embed_data TEXT,
-                    last_message_id INTEGER,
-                    enabled BOOLEAN DEFAULT 1,
-                    delay_seconds INTEGER DEFAULT 2,
-                    auto_delete_after INTEGER DEFAULT 0,
-                    ignore_bots BOOLEAN DEFAULT 1,
-                    ignore_commands BOOLEAN DEFAULT 1,
-                    trigger_count INTEGER DEFAULT 1,
-                    current_count INTEGER DEFAULT 0,
-                    UNIQUE(guild_id, channel_id)
-                )
-            """)
-            await db.commit()
-
-    @commands.Cog.listener()
-    async def on_message(self, message: discord.Message):
-        if not message.guild or (message.author.bot and message.author.id != self.bot.user.id):
-            return
-
-        async with aiosqlite.connect("db/stickymessages.db") as db:
-            db.row_factory = aiosqlite.Row
-            cursor = await db.execute(
-                "SELECT * FROM sticky_messages WHERE channel_id = ? AND enabled = 1",
-                (message.channel.id,)
-            )
-            sticky_data = await cursor.fetchone()
-
-        if not sticky_data:
-            return
-
-        if sticky_data['ignore_bots'] and message.author.bot:
-            return
-            
-        if sticky_data['ignore_commands']:
-            prefixes = await self.bot.get_prefix(message)
-            if isinstance(prefixes, str):
-                prefixes = [prefixes]
-            if any(message.content.startswith(p) for p in prefixes):
-                return
-
-        new_count = sticky_data['current_count'] + 1
-        if new_count < sticky_data['trigger_count']:
-            async with aiosqlite.connect("db/stickymessages.db") as db:
-                await db.execute(
-                    "UPDATE sticky_messages SET current_count = ? WHERE id = ?",
-                    (new_count, sticky_data['id'])
-                )
-                await db.commit()
-            return
-
-        async with aiosqlite.connect("db/stickymessages.db") as db:
-            await db.execute("UPDATE sticky_messages SET current_count = 0 WHERE id = ?", (sticky_data['id'],))
-            await db.commit()
-
-        await asyncio.sleep(sticky_data['delay_seconds'])
-
-        if sticky_data['last_message_id']:
-            try:
-                last_msg = await message.channel.fetch_message(sticky_data['last_message_id'])
-                await last_msg.delete()
-            except discord.NotFound:
-                pass
-
-        content = None
-        embed = None
-        delete_after = sticky_data['auto_delete_after'] if sticky_data['auto_delete_after'] > 0 else None
-
-        if sticky_data['message_type'] == 'plain':
-            content = sticky_data['message_content']
-        else:
-            try:
-                embed_data = json.loads(sticky_data['embed_data'])
-                embed = discord.Embed(
-                    title=embed_data.get('title'),
-                    description=embed_data.get('description'),
-                    color=RED_THEME_COLOR
-                )
-                if footer := embed_data.get('footer'):
-                    embed.set_footer(text=footer)
-            except (json.JSONDecodeError, ValueError):
-                embed = discord.Embed(description="Error: Could not decode embed data.", color=RED_THEME_COLOR)
-
-        new_sticky = await message.channel.send(content=content, delete_after=delete_after, view=from_embed(embed))
-
-        async with aiosqlite.connect("db/stickymessages.db") as db:
-            await db.execute(
-                "UPDATE sticky_messages SET last_message_id = ? WHERE id = ?",
-                (new_sticky.id, sticky_data['id'])
-            )
-            await db.commit()
+        async with sticky_store.connection():
+            pass
 
     @commands.group(aliases=['sticky', 'sm'], invoke_without_command=True)
     @commands.has_permissions(manage_messages=True)
@@ -155,24 +62,14 @@ class StickyMessage(commands.Cog):
     @commands.has_permissions(manage_messages=True)
     async def sticky_remove(self, ctx: commands.Context, channel: Optional[discord.TextChannel] = None):
         channel = channel or ctx.channel
-        async with aiosqlite.connect("db/stickymessages.db") as db:
-            cursor = await db.execute("SELECT last_message_id FROM sticky_messages WHERE channel_id = ?", (channel.id,))
-            data = await cursor.fetchone()
-            if not data:
-                return await ctx.send(view=from_embed(discord.Embed(title="Not Found", description=f"No sticky message found in {channel.mention}.", color=RED_THEME_COLOR)))
-            
-            if data[0]:
-                try:
-                    msg = await channel.fetch_message(data[0])
-                    await msg.delete()
-                except discord.NotFound:
-                    pass
-            
-            await db.execute("DELETE FROM sticky_messages WHERE channel_id = ?", (channel.id,))
-            await db.commit()
-
-        embed = discord.Embed(title="Success", description=f"Sticky message in {channel.mention} has been removed.", color=RED_THEME_COLOR)
-        await ctx.send(view=from_embed(embed))
+        listener = self.bot.get_cog("StickyMessageListener")
+        if listener:
+            last_id, warning = await listener.remove(ctx.guild.id, channel.id, channel)
+        else:
+            last_id, warning = await sticky_store.remove(ctx.guild.id, channel.id), None
+        if last_id is None:
+            return await ctx.send("No sticky message is configured in this channel.")
+        await ctx.send(warning or "Sticky message removed.")
 
     @stickymessage.command(name='list')
     @commands.has_permissions(manage_messages=True)
@@ -207,6 +104,10 @@ class StickyMessage(commands.Cog):
         
         if not sticky_data:
             return await ctx.send(view=from_embed(discord.Embed(title="Not Found", description=f"No sticky message found in {channel.mention}.", color=RED_THEME_COLOR)))
+
+        if sticky_data["message_type"] == "v2":
+            from utils.links import guild_dashboard_url
+            return await ctx.send(f"Edit this Components v2 layout in the dashboard: {guild_dashboard_url(ctx.guild.id, 'sticky')}")
 
         embed = discord.Embed(title="Edit Sticky Message", description=f"Editing sticky for {channel.mention}. Choose an option:", color=RED_THEME_COLOR)
         await ctx.send(view=from_embed(embed, StickyEditView(ctx, channel, sticky_data)))
@@ -271,6 +172,7 @@ class PlainTextModal(discord.ui.Modal, title='Plain Text Sticky Message'):
             )
             await db.commit()
 
+        await refresh_sticky(self.ctx.bot)
         embed = discord.Embed(title="Sticky Created", description=f"Successfully created a plain text sticky in {self.channel.mention}.", color=RED_THEME_COLOR)
         await interaction.response.edit_message(view=from_embed(embed))
 
@@ -305,6 +207,7 @@ class EmbedModal(discord.ui.Modal, title='Embed Sticky Message'):
             )
             await db.commit()
         
+        await refresh_sticky(self.ctx.bot)
         embed = discord.Embed(title="Sticky Embed Created", description=f"Successfully created an embed sticky in {self.channel.mention}.", color=RED_THEME_COLOR)
         await interaction.response.edit_message(view=from_embed(embed))
 
@@ -346,10 +249,11 @@ class EditPlainTextModal(discord.ui.Modal, title='Edit Plain Text Content'):
     async def on_submit(self, interaction: discord.Interaction):
         async with aiosqlite.connect("db/stickymessages.db") as db:
             await db.execute(
-                "UPDATE sticky_messages SET message_content = ? WHERE channel_id = ?",
+                "UPDATE sticky_messages SET message_content = ?, message = NULL, payload_json = NULL, revision = revision + 1 WHERE channel_id = ?",
                 (self.message_content.value, self.channel.id)
             )
             await db.commit()
+        await refresh_sticky(self.ctx.bot)
         embed = discord.Embed(title="Content Updated", description="The sticky message content has been updated.", color=RED_THEME_COLOR)
         await interaction.response.edit_message(view=from_embed(embed))
 
@@ -375,10 +279,11 @@ class EditEmbedModal(discord.ui.Modal, title='Edit Embed Content'):
         }
         async with aiosqlite.connect("db/stickymessages.db") as db:
             await db.execute(
-                "UPDATE sticky_messages SET embed_data = ? WHERE channel_id = ?",
+                "UPDATE sticky_messages SET embed_data = ?, payload_json = NULL, revision = revision + 1 WHERE channel_id = ?",
                 (json.dumps(embed_data), self.channel.id)
             )
             await db.commit()
+        await refresh_sticky(self.ctx.bot)
         embed = discord.Embed(title="Embed Updated", description="The sticky embed content has been updated.", color=RED_THEME_COLOR)
         await interaction.response.edit_message(view=from_embed(embed))
         
@@ -410,6 +315,7 @@ class EditSettingsModal(discord.ui.Modal, title='Edit Sticky Settings'):
                 (delay, auto_del, trigger, self.channel.id)
             )
             await db.commit()
+        await refresh_sticky(self.ctx.bot)
         embed = discord.Embed(title="Settings Updated", description="The sticky message settings have been updated.", color=RED_THEME_COLOR)
         await interaction.response.edit_message(view=from_embed(embed))
 

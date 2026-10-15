@@ -19,7 +19,7 @@ import { WebsiteSelect } from "@/components/ui/website-select";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
   AlertTriangle, Cake, Calculator, Check, Clock, Gem, Hash, Info, Loader2,
-  Lock, Moon, Pin, Plus, RefreshCw, Save, Send, Trash2, Trophy, Users, Youtube,
+  Lock, Moon, Plus, RefreshCw, Save, Send, Trash2, Trophy, Users, Youtube,
 } from "lucide-react";
 import { toast } from "sonner";
 import { api } from "@/lib/api";
@@ -275,122 +275,7 @@ export function BoosterPanel({ guildId }: { guildId: string }) {
  * Sticky messages
  * ══════════════════════════════════════════════════════════════════ */
 
-export function StickyPanel({ guildId }: { guildId: string }) {
-  const load = useCallback(() => api.getSticky(guildId), [guildId]);
-  const p = usePanel(load);
-  const [channelId, setChannelId] = useState("");
-  const [message, setMessage] = useState("");
-
-  if (p.loading) return <Loading />;
-
-  return (
-    <section className="space-y-5">
-      <Card
-        icon={Pin}
-        title="Nachricht bleibt unten"
-        subtitle="Der Bot postet sie neu, sobald jemand schreibt — sie steht also immer als Letztes im Kanal."
-        onReload={p.reload}
-      >
-        <Warn>
-          Der Bot braucht &bdquo;Nachrichten verwalten&ldquo;, sonst bleibt die alte Kopie
-          stehen und der Kanal läuft mit Wiederholungen zu.
-        </Warn>
-
-        <div className="grid md:grid-cols-2 gap-5">
-          <Field label="Kanal">
-            <ChannelPicker
-              guildId={guildId}
-              value={channelId}
-              onChange={(id) => setChannelId(id || "")}
-              placeholder="Kanal wählen"
-              channelTypes={["0", "5"]}
-            />
-          </Field>
-        </div>
-
-        <Field label="Text">
-          <textarea
-            value={message}
-            onChange={(e) => setMessage(e.target.value)}
-            rows={3}
-            maxLength={2000}
-            placeholder="Bitte lest zuerst die Regeln!"
-            className={cn(INPUT, "resize-y")}
-          />
-          <div className="pt-1">
-            <EmojiPicker
-              onPick={(raw) =>
-                setMessage((old) => ((old + raw).length > 2000 ? old : old + raw))
-              }
-            />
-          </div>
-        </Field>
-
-        <DashboardPrimaryAction keepInline><button
-          onClick={() =>
-            p.act(async () => {
-              const res = await api.setSticky(guildId, {
-                channel_id: channelId, message,
-              });
-              setMessage("");
-              return res;
-            })
-          }
-          disabled={p.busy || !channelId || !message.trim()}
-          className="w-full flex items-center justify-center gap-2 py-3.5 rounded-2xl bg-primary text-xs font-black uppercase tracking-widest shadow-lg shadow-primary/20 hover:brightness-110 disabled:opacity-40 transition-all"
-        >
-          <Plus className="h-4 w-4" /> Festpinnen
-        </button></DashboardPrimaryAction>
-      </Card>
-
-      {!p.data?.entries?.length ? (
-        <p className="text-sm text-slate-500 py-8 text-center border border-dashed border-slate-800 rounded-2xl">
-          Noch keine Sticky-Nachricht.
-        </p>
-      ) : (
-        <div className="space-y-2">
-          {p.data.entries.map((entry: any) => (
-            <div
-              key={entry.channel_id}
-              className={cn(
-                "cloudtix-workspace-card bg-[#151515] border rounded-2xl p-4 space-y-2",
-                entry.missing || !entry.can_post
-                  ? "border-amber-500/25" : "border-slate-800"
-              )}
-            >
-              <div className="flex items-center gap-2 flex-wrap">
-                <Hash className="h-4 w-4 text-slate-600 shrink-0" />
-                <span className="text-sm font-bold text-white flex-1 min-w-0 truncate">
-                  {entry.channel_name || "gelöschter Kanal"}
-                </span>
-                {!entry.missing && !entry.can_post && (
-                  <span className="text-[10px] font-black uppercase text-amber-400">
-                    Bot darf nicht schreiben
-                  </span>
-                )}
-                <button
-                  onClick={() =>
-                    p.act(
-                      () => api.removeSticky(guildId, entry.channel_id),
-                      "Sticky-Nachricht entfernen?"
-                    )
-                  }
-                  disabled={p.busy}
-                  className="p-2 rounded-lg text-slate-500 hover:text-red-400 transition-all shrink-0"
-                >
-                  <Trash2 className="h-4 w-4" />
-                </button>
-              </div>
-              <p className="text-[13px] text-slate-400 whitespace-pre-line break-words pl-6">
-                {entry.message}
-              </p>
-            </div>
-          ))}
-        </div>
-      )}
-    </section>
-  );
-}
+export { StickyPanel } from "./sticky-panel";
 
 /* ══════════════════════════════════════════════════════════════════ *
  * Nightmode

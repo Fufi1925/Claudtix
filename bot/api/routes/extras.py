@@ -22,9 +22,10 @@ import discord
 from fastapi import APIRouter, Depends, HTTPException
 
 from api.db_manager import db_manager
-from api.dependencies import get_bot
+from api.dependencies import get_bot, run_on_bot_loop
 from utils import extras_store as store
-from utils import feature_audit
+from utils import feature_audit, guild_modules
+from utils import sticky_messages as sticky_store
 from utils.panels import from_embed
 
 if TYPE_CHECKING:
@@ -233,101 +234,102 @@ async def test_booster(
 # ══════════════════════════════════════════════════════════════════════
 
 
-@router.get("/{guild_id}/sticky", summary="Sticky messages")
+@router.get("/{guild_id}/sticky", summary="Sticky messages and effective channel permissions")
 async def get_sticky(guild_id: int, bot: "universitybot" = Depends(get_bot)):
-    db = await db_manager.get_connection(store.STICKY_DB)
-    await store.sticky_ensure(db)
-    guild = bot.get_guild(guild_id)
+    async def load():
+        guild = _guild_or_404(bot, guild_id)
+        cog = bot.get_cog("StickyMessageListener")
+        entries = []
+        for row in await sticky_store.list_entries(guild_id):
+            channel = guild.get_channel(row["channel_id"])
+            payload = sticky_store.payload_of(row)
+            entries.append({
+                **{key: row[key] for key in ("enabled", "delay_seconds", "auto_delete_after", "ignore_bots", "ignore_commands", "trigger_count")},
+                "channel_id": str(row["channel_id"]), "channel_name": channel.name if channel else None,
+                "missing": channel is None, "message": payload.get("content", ""), "payload": payload,
+                "last_message_id": str(row["last_message_id"]) if row["last_message_id"] else None,
+                "error": cog.errors.get(row["channel_id"], "") if cog else "",
+                **(sticky_store.permissions_for(channel, guild.me, payload) if channel else {"can_post": False, "administrator": False, "missing_permissions": []}),
+            })
+        return {"guild_id": str(guild_id), "entries": entries, "module_enabled": guild_modules.is_enabled(guild_id, "sticky"),
+                "bot_administrator": bool(guild.me and guild.me.guild_permissions.administrator),
+                "channels": [{"id": str(c.id), "name": c.name, **sticky_store.permissions_for(c, guild.me)} for c in guild.text_channels]}
+    return await run_on_bot_loop(load())
 
-    entries = []
-    for row in await store.sticky_list(db, guild_id):
-        channel = guild.get_channel(row["channel_id"]) if guild else None
-        entries.append({
-            "channel_id": str(row["channel_id"]),
-            "channel_name": channel.name if channel else None,
-            "missing": channel is None,
-            "message": row["message"],
-            "can_post": (
-                bool(channel and guild.me
-                     and channel.permissions_for(guild.me).send_messages)
-                if channel else False
-            ),
-        })
 
-    return {"guild_id": str(guild_id), "entries": entries}
+def _sticky_listener(bot):
+    cog = bot.get_cog("StickyMessageListener")
+    if cog is None:
+        raise HTTPException(status_code=503, detail="Das Sticky-System ist noch nicht bereit. Bitte erneut versuchen.")
+    return cog
 
 
-@router.post("/{guild_id}/sticky", summary="Pin a message to the bottom")
-async def set_sticky(
-    guild_id: int, data: dict, bot: "universitybot" = Depends(get_bot)
-):
-    guild = _guild_or_404(bot, guild_id)
-
+@router.post("/{guild_id}/sticky", summary="Save and publish a custom Sticky")
+async def set_sticky(guild_id: int, data: dict, bot: "universitybot" = Depends(get_bot)):
     channel_id = str(data.get("channel_id") or "")
-    message = str(data.get("message") or "").strip()
     if not channel_id.isdigit():
         raise HTTPException(status_code=400, detail="Bitte einen Kanal auswählen.")
-    if not message:
-        raise HTTPException(status_code=400, detail="Die Nachricht darf nicht leer sein.")
-
-    channel = guild.get_channel(int(channel_id))
-    if channel is None or not hasattr(channel, "send"):
-        raise HTTPException(status_code=404, detail="Den Kanal gibt es nicht mehr.")
-
-    me = guild.me
-    if me is not None:
-        permissions = channel.permissions_for(me)
-        if not permissions.send_messages:
-            raise HTTPException(
-                status_code=403,
-                detail=f"Der Bot darf in #{channel.name} nicht schreiben.",
-            )
-        # Without this the old copy stays and the channel fills up with
-        # duplicates of the sticky message.
-        if not permissions.manage_messages:
-            raise HTTPException(
-                status_code=403,
-                detail=f"In #{channel.name} fehlt „Nachrichten verwalten“ — die "
-                       "alte Kopie bliebe stehen und der Kanal würde zulaufen.",
-            )
-
-    db = await db_manager.get_connection(store.STICKY_DB)
-    await store.sticky_ensure(db)
-    await store.sticky_set(db, guild_id, int(channel_id), message)
-    await _reload(bot, "StickyMessage", guild_id)
-
-    await feature_audit.log_action(
-        "sticky_set", actor=str(data.get("actor", "dashboard")),
-        guild_id=guild_id, detail=f"#{channel.name}",
-    )
-    return {"status": "success", "result": f"Bleibt jetzt unten in #{channel.name}."}
+    try:
+        payload = sticky_store.normalize_payload(data.get("payload") or {"kind": "text", "content": data.get("message", "")})
+        settings = {}
+        for key, default in (("enabled", True), ("ignore_bots", True), ("ignore_commands", True)):
+            value = data.get(key, default)
+            if not isinstance(value, bool):
+                raise ValueError("Ungültige Sticky-Einstellung.")
+            settings[key] = value
+        for key, default, lower, upper in (("delay_seconds", 2, 1, 300), ("trigger_count", 1, 1, 100), ("auto_delete_after", 0, 0, 86400)):
+            value = data.get(key, default)
+            if type(value) is not int or not lower <= value <= upper:
+                raise ValueError("Bitte die markierten Zahlenwerte prüfen.")
+            settings[key] = value
+    except (ValueError, TypeError) as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    async def save():
+        guild = _guild_or_404(bot, guild_id)
+        channel = guild.get_channel(int(channel_id))
+        if not isinstance(channel, discord.TextChannel):
+            raise HTTPException(status_code=404, detail="Bitte einen vorhandenen Textkanal auswählen.")
+        previous = await sticky_store.get(guild_id, channel.id)
+        if previous:
+            for key in settings:
+                if key not in data and previous.get(key) is not None:
+                    settings[key] = bool(previous[key]) if key in {"enabled", "ignore_bots", "ignore_commands"} else previous[key]
+        permissions = sticky_store.permissions_for(channel, guild.me, payload)
+        if settings["enabled"] and permissions["missing_permissions"]:
+            raise HTTPException(status_code=403, detail="Fehlende Kanalrechte: " + ", ".join(permissions["missing_permissions"]))
+        result = await _sticky_listener(bot).configure(guild, channel, payload, settings)
+        await feature_audit.log_action("sticky_set", actor=str(data.get("actor", "dashboard")), guild_id=guild_id, detail=f"#{channel.name}; {payload['kind']}")
+        return {"status": "success", "result": "Sticky-Nachricht gespeichert.", **result}
+    return await run_on_bot_loop(save())
 
 
-@router.delete("/{guild_id}/sticky/{channel_id}", summary="Remove a sticky")
-async def delete_sticky(
-    guild_id: int, channel_id: int, actor: str = "",
-    bot: "universitybot" = Depends(get_bot),
-):
-    db = await db_manager.get_connection(store.STICKY_DB)
-    await store.sticky_ensure(db)
-
-    last_id = await store.sticky_remove(db, guild_id, channel_id)
-    if last_id is None:
-        raise HTTPException(status_code=404, detail="Dort war keine Sticky-Nachricht.")
-
-    # Clean up the copy still sitting in the channel.
-    guild = bot.get_guild(guild_id)
-    if guild and last_id:
+@router.post("/{guild_id}/sticky/{channel_id}/publish", summary="Refresh the existing Sticky copy")
+async def publish_sticky(guild_id: int, channel_id: int, bot: "universitybot" = Depends(get_bot)):
+    async def publish():
+        guild = _guild_or_404(bot, guild_id)
         channel = guild.get_channel(channel_id)
-        if channel is not None:
-            try:
-                message = await channel.fetch_message(last_id)
-                await message.delete()
-            except Exception:
-                pass
+        if not isinstance(channel, discord.TextChannel):
+            raise HTTPException(status_code=404, detail="Den Kanal gibt es nicht mehr.")
+        try:
+            message = await _sticky_listener(bot).publish(guild, channel)
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc))
+        except discord.HTTPException:
+            raise HTTPException(status_code=502, detail="Discord konnte die Sticky-Nachricht nicht aktualisieren.")
+        return {"status": "success", "url": message.jump_url}
+    return await run_on_bot_loop(publish())
 
-    await _reload(bot, "StickyMessage", guild_id)
-    return {"status": "success", "result": "Entfernt."}
+
+@router.delete("/{guild_id}/sticky/{channel_id}", summary="Remove a Sticky and its current copy")
+async def delete_sticky(guild_id: int, channel_id: int, actor: str = "", bot: "universitybot" = Depends(get_bot)):
+    async def remove():
+        guild = _guild_or_404(bot, guild_id)
+        last_id, warning = await _sticky_listener(bot).remove(guild_id, channel_id, guild.get_channel(channel_id))
+        if last_id is None:
+            raise HTTPException(status_code=404, detail="Dort war keine Sticky-Nachricht.")
+        await feature_audit.log_action("sticky_remove", actor=actor or "dashboard", guild_id=guild_id, detail=str(channel_id))
+        return {"status": "success", "warning": warning}
+    return await run_on_bot_loop(remove())
 
 
 # ══════════════════════════════════════════════════════════════════════

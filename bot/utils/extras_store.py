@@ -141,17 +141,8 @@ async def boost_save(db: aiosqlite.Connection, guild_id: int, updates: dict) -> 
 
 
 async def sticky_ensure(db: aiosqlite.Connection) -> None:
-    await db.execute(
-        """
-        CREATE TABLE IF NOT EXISTS sticky_messages (
-            channel_id INTEGER PRIMARY KEY,
-            guild_id INTEGER,
-            message TEXT,
-            last_message_id INTEGER
-        )
-        """
-    )
-    await db.commit()
+    from utils.sticky_messages import ensure
+    await ensure(db)
 
 
 async def sticky_list(db: aiosqlite.Connection, guild_id: int) -> list[dict]:
@@ -175,11 +166,11 @@ async def sticky_set(
     db: aiosqlite.Connection, guild_id: int, channel_id: int, message: str
 ) -> None:
     await db.execute(
-        "INSERT INTO sticky_messages (channel_id, guild_id, message, last_message_id)"
-        " VALUES (?, ?, ?, NULL)"
-        " ON CONFLICT(channel_id) DO UPDATE SET"
-        "   guild_id = excluded.guild_id, message = excluded.message",
-        (channel_id, guild_id, str(message)[:2000]),
+        "INSERT INTO sticky_messages (channel_id, guild_id, message, message_content, last_message_id)"
+        " VALUES (?, ?, ?, ?, NULL)"
+        " ON CONFLICT(guild_id, channel_id) DO UPDATE SET"
+        "   message = excluded.message, message_content = excluded.message, message_type = 'plain', payload_json = NULL, revision = revision + 1",
+        (channel_id, guild_id, str(message)[:2000], str(message)[:2000]),
     )
     await db.commit()
 

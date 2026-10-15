@@ -190,7 +190,7 @@ export const GUILD_TAB_DETAILS: Record<string, readonly [string, string]> = {
   ],
   "sticky": [
     "Sticky-Nachricht",
-    "Eine Nachricht, die immer unten bleibt."
+    "Gestalte Sticky-Nachrichten mit Text, Embed oder Components v2 und verwalte ihre Aktualisierung."
   ],
   "supportqueue": [
     "Support-Warteraum",
