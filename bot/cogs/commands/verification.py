@@ -503,6 +503,18 @@ async def finish_verification (bot ,interaction ,role ,method :str ):
     async with aiosqlite .connect (DATABASE_PATH )as db :
         settings =await verify_store .get_settings (db ,guild .id )
 
+    # In-flight legacy CAPTCHA/button views may still exist in memory. They
+    # must never bypass the OAuth and web-security route on a protected server.
+    if not settings.get("enabled") or settings.get("verification_method") == "oauth":
+        await interaction.response.send_message(
+            view=ConfigurablePanel(
+                title="Continue verification on the website",
+                sections=["Please authorize Discord and complete this server's security checks in your browser."],
+                buttons=[discord.ui.Button(label="Verify", url=f"{dashboard_url().rstrip('/')}/api/verify/start?guild={guild.id}")],
+            ), ephemeral=True,
+        )
+        return None
+
     # A minimum account age keeps throwaway accounts out. Off unless set.
     created =getattr (member ,"created_at",None )
     if created is not None :

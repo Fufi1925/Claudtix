@@ -5,6 +5,7 @@ import time
 from discord.ext import commands, tasks
 
 from utils import verification_guard as guard
+from utils import verification_security as web_security
 
 LOG = logging.getLogger(__name__)
 
@@ -13,6 +14,7 @@ class VerificationMembershipGuard(commands.Cog):
     def __init__(self, bot):
         self.bot = bot
         self.pause_until = 0
+        self.last_security_cleanup = 0
 
     async def cog_load(self):
         self.check_memberships.start()
@@ -22,6 +24,13 @@ class VerificationMembershipGuard(commands.Cog):
 
     @tasks.loop(seconds=15)
     async def check_memberships(self):
+        # Cleanup is independent of Discord rate-limit pauses in the guard.
+        if time.time() - self.last_security_cleanup >= 60:
+            try:
+                await web_security.cleanup()
+                self.last_security_cleanup = time.time()
+            except Exception:
+                LOG.exception("Temporäre Web-Verifizierung konnte nicht bereinigt werden")
         if time.time() < self.pause_until:
             return
         try:

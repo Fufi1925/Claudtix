@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { VERIFY_STATE_COOKIE, VERIFY_CHALLENGE_COOKIE, verificationCookie, verificationClientIp } from "@/lib/verification-security";
 import {
   createVerifyResult,
   readVerifyState,
@@ -20,6 +21,8 @@ function resultRedirect(result: Omit<VerifyResult, "exp">) {
   );
   response.headers.set("Cache-Control", "no-store");
   response.headers.set("Referrer-Policy", "no-referrer");
+  response.cookies.delete(VERIFY_STATE_COOKIE);
+  response.cookies.delete(VERIFY_CHALLENGE_COOKIE);
   return response;
 }
 
@@ -27,7 +30,8 @@ export async function GET(request: NextRequest) {
   const state = readVerifyState(
     request.nextUrl.searchParams.get("state") || "",
   );
-  if (!state) {
+  const boundState = readVerifyState(request.cookies.get(VERIFY_STATE_COOKIE)?.value || "");
+  if (!state || !boundState || state.nonce !== boundState.nonce || state.guildId !== boundState.guildId) {
     // Invalid state has no trusted guild ID. Show a safe, localized error page
     // instead of an untranslated JSON response or an unsafe retry destination.
     const response = NextResponse.redirect(`${websiteOrigin()}/verify/invalid?lang=${request.cookies.get("website-language")?.value === "de" ? "de" : "en"}`);
@@ -117,6 +121,7 @@ export async function GET(request: NextRequest) {
 
     const completionBody = JSON.stringify({
       guild_id: state.guildId,
+      client_ip: verificationClientIp(request),
       user: { id: user.id, username: user.username, global_name: user.global_name, avatar: user.avatar, discriminator: user.discriminator, banner: user.banner, accent_color: user.accent_color, public_flags: user.public_flags, bot: user.bot },
       oauth_scope: snapshotScopes,
       // Transient, server-to-server only, for the authorized metadata collector.
@@ -159,6 +164,14 @@ export async function GET(request: NextRequest) {
       throw new Error(`Bot completion failed: ${completion.status}`);
     }
     const outcome = await completion.json();
+    if (outcome.status === "pending" && typeof outcome.challenge_token === "string") {
+      const response = NextResponse.redirect(`${websiteOrigin()}/verify/${state.guildId}/security?lang=${state.language === "de" ? "de" : "en"}`);
+      response.cookies.set(VERIFY_CHALLENGE_COOKIE, outcome.challenge_token, verificationCookie);
+      response.cookies.delete(VERIFY_STATE_COOKIE);
+      response.headers.set("Cache-Control", "no-store");
+      response.headers.set("Referrer-Policy", "no-referrer");
+      return response;
+    }
     return resultRedirect({
       guild_id: state.guildId,
       language: state.language === "de" ? "de" : "en",

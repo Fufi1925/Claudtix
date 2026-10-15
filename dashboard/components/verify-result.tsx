@@ -22,6 +22,16 @@ export const verificationCopy = {
     discord: "Zurück zu Discord", retry: "Erneut mit Discord prüfen", home: "Zur Website", privacy: "Datenschutz", secure: "Sicher mit Discord OAuth2",
     privacyText: "Die Prüfung nutzt die von dir freigegebenen Discord-Daten. Access-Tokens werden nicht dauerhaft gespeichert. Für eine aktive Server-Blacklist oder ausdrücklich aktivierten User Pull bleibt eine verschlüsselte, widerrufbare Refresh-Freigabe erhalten. Eine spätere Blacklist-Mitgliedschaft entfernt die Verifizierungsrollen. Weitere gespeicherte OAuth-Daten sind in der Datenschutzerklärung beschrieben.",
     reasons: {
+      account_too_young: "Dein Discord-Konto erfüllt das vom Serverteam eingestellte Mindestalter noch nicht.",
+      vpn_detected: "Die VPN-/Proxy-Prüfung hat deine Verbindung abgelehnt. Deaktiviere VPN oder Proxy und starte die Verifizierung erneut.",
+      security_unavailable: "Ein aktivierter Sicherheitsdienst ist momentan nicht verfügbar. Es wurden keine Rollen vergeben.",
+      security_expired: "Die Sicherheitsprüfung ist abgelaufen oder wurde bereits verwendet. Starte die Verifizierung erneut.",
+      security_changed: "Die Sicherheitsregeln oder deine Verbindung haben sich geändert. Starte die Verifizierung erneut.",
+      security_rate_limited: "Zu viele neue Prüfungen. Bitte warte bis zu zehn Minuten und starte dann erneut.",
+      security_busy: "Die Sicherheitsprüfung läuft bereits. Warte kurz, bevor du neu startest.",
+      math_failed: "Die Matheaufgabe wurde nicht bestanden. Starte die Verifizierung erneut.",
+      captcha_failed: "Das CAPTCHA wurde nicht bestanden. Starte die Verifizierung erneut.",
+      browser_failed: "Die Browser-Prüfung wurde nicht bestanden. Starte die Verifizierung erneut.",
       not_configured: "Die Verifizierung ist auf diesem Server noch nicht vollständig eingerichtet.",
       role_unavailable: "CloudTIX kann die Verifiziert-Rolle aktuell nicht vergeben. Das Serverteam muss Rollen-Hierarchie und Bot-Berechtigungen prüfen.",
       blacklist_monitor_unavailable: "Die laufende Server-Blacklist-Prüfung konnte nicht eingerichtet werden. Versuche es später erneut oder kontaktiere das Serverteam.",
@@ -45,6 +55,16 @@ export const verificationCopy = {
     discord: "Return to Discord", retry: "Verify with Discord again", home: "Visit website", privacy: "Privacy", secure: "Secured with Discord OAuth2",
     privacyText: "Verification uses the Discord data you authorize. Access tokens are not persisted. An active server blacklist or explicitly enabled User Pull retains an encrypted, revocable refresh grant. Joining a restricted server later removes verification roles. Other retained OAuth data are described in the privacy policy.",
     reasons: {
+      account_too_young: "Your Discord account does not yet meet this server's minimum account age.",
+      vpn_detected: "Your connection was rejected by the VPN / proxy check. Disable your VPN or proxy and restart verification.",
+      security_unavailable: "An enabled security service is unavailable. No roles were granted.",
+      security_expired: "The security session expired or has already been used. Please restart verification.",
+      security_changed: "The security requirements or your connection changed. Please restart verification.",
+      security_rate_limited: "Too many new checks. Please wait up to ten minutes before trying again.",
+      security_busy: "The security check is already running. Please wait before restarting.",
+      math_failed: "The math check was not passed. Please restart verification.",
+      captcha_failed: "The CAPTCHA was not passed. Please restart verification.",
+      browser_failed: "The browser check was not passed. Please restart verification.",
       not_configured: "Verification has not been fully configured on this server yet.",
       role_unavailable: "CloudTIX cannot assign the verified role right now. The server staff need to check the role hierarchy and bot permissions.",
       blacklist_monitor_unavailable: "Ongoing server blacklist checks could not be set up. Try again later or contact the server staff.",
@@ -73,7 +93,7 @@ export function VerifyResult({ guildId, language: initialLanguage, outcome }: { 
   const color = success ? "text-emerald-300" : denied ? "text-rose-300" : "text-amber-300";
   const tint = success ? "bg-emerald-400/10 border-emerald-400/20" : denied ? "bg-rose-400/10 border-rose-400/20" : "bg-amber-400/10 border-amber-400/20";
   const title = success ? c.successTitle : denied ? c.deniedTitle : c.errorTitle;
-  const text = !outcome ? c.invalid : success ? c.successText : denied ? c.deniedText : c.reasons[outcome.reason || ""] || c.errorText;
+  const text = !outcome ? c.invalid : success ? c.successText : c.reasons[outcome.reason || ""] || (denied ? c.deniedText : c.errorText);
   const retryAvailable = status === "error" && /^\d{17,20}$/.test(guildId);
   return <main data-no-translate className="min-h-screen bg-transparent px-4 py-8 text-white sm:py-14">
     <div className="mx-auto max-w-3xl">

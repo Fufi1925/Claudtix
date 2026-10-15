@@ -41,6 +41,7 @@ from utils import dashboard_roles, feature_audit, feature_gates, guild_modules
 from utils import emoji as bot_emoji
 from utils import verify_store as store
 from utils import verification_tokens as oauth_tokens, verification_guard
+from utils import verification_security as web_security
 from utils.verification_tokens import encrypt_refresh_token as _encrypt_refresh_token, decrypt_refresh_token as _decrypt_refresh_token
 from utils.panels import Panel, StatusCard
 
@@ -344,10 +345,44 @@ async def _record_pull_event(db, source_id: int, user_id: int, target_id: int, s
 async def complete_oauth_verification(
     data: dict, bot: "universitybot" = Depends(get_bot)
 ):
+    raw_guild = str(data.get("guild_id") or "")
+    user = data.get("user")
+    if not raw_guild.isdigit() or not isinstance(user, dict) or not str(user.get("id") or "").isdigit():
+        raise HTTPException(status_code=400, detail="Incomplete OAuth data.")
+    guild = _guild_or_404(bot, int(raw_guild))
+    db = await db_manager.get_connection(store.DB_PATH)
+    settings = await store.get_settings(db, guild.id)
+    if not settings.get("enabled") or not store.is_configured(settings):
+        return {"status": "error", "reason": "not_configured", "guild_id": raw_guild}
+    if web_security.required(settings):
+        return await web_security.create(data, settings)
+    return await _finish_oauth_verification(data, bot)
+
+
+@router.post("/oauth/security/view", summary="Read a private pending verification challenge")
+async def verification_security_view(data: dict):
+    return await web_security.describe(str(data.get("token") or "")[:128], str(data.get("guild_id") or ""))
+
+
+@router.post("/oauth/security/solve", summary="Solve verification checks before granting roles")
+async def verification_security_solve(data: dict, bot: "universitybot" = Depends(get_bot)):
+    raw_guild = str(data.get("guild_id") or "")
+    if not raw_guild.isdigit():
+        raise HTTPException(status_code=400, detail="Invalid server ID.")
+    db = await db_manager.get_connection(store.DB_PATH)
+    settings = await store.get_settings(db, int(raw_guild))
+    payload, outcome = await web_security.solve(data, settings)
+    if outcome:
+        return outcome
+    return await _finish_oauth_verification(payload, bot, security_policy=web_security.policy(settings))
+
+
+async def _finish_oauth_verification(data: dict, bot, *, security_policy=None):
     """Complete a verification using identity data fetched by our OAuth server.
 
     This endpoint is protected by the bot API key. It never accepts a role or
-    success flag from the browser and never receives an OAuth access token.
+    success flag from the browser. The security receipt is a private function
+    argument, never a query parameter or a field accepted from posted JSON.
     """
     raw_guild_id = str(data.get("guild_id") or "")
     user = data.get("user") if isinstance(data.get("user"), dict) else {}
@@ -370,6 +405,16 @@ async def complete_oauth_verification(
     }
     if not settings.get("enabled") or not store.is_configured(settings):
         return {**base, "status": "error", "reason": "not_configured"}
+    if web_security.required(settings) and security_policy != web_security.policy(settings):
+        return {**base, "status": "error", "reason": "security_changed"}
+    if security_policy is not None and settings.get("server_blacklist_enabled"):
+        try:
+            fresh = await asyncio.wait_for(run_on_bot_loop(web_security.refresh_memberships(data)), timeout=25)
+        except (TimeoutError, RuntimeError):
+            fresh = False
+        if not fresh:
+            return {**base, "status": "error", "reason": "security_unavailable"}
+        oauth_guilds = data["guilds"]
 
     try:
         member = guild.get_member(user_id)
@@ -1280,6 +1325,7 @@ async def get_verification(guild_id: int, actor: str = "", bot: "universitybot" 
         "panel_banner_url": store.panel_banner_url(),
         "blacklist_notice": store.blacklist_notice(),
         "membership_guard": await verification_guard.status(db, guild_id),
+        "security_capabilities": web_security.capabilities(),
         "preview": {
             "title": preview("panel_title"),
             "text": preview("panel_text"),
@@ -1303,6 +1349,14 @@ async def patch_verification(
     guild = _guild_or_404(bot, guild_id)
     db = await db_manager.get_connection(store.DB_PATH)
     current = await store.get_settings(db, guild_id)
+
+    capabilities = web_security.capabilities()
+    for key, capability, explanation in (
+        ("security_browser", "browser", "Die Browser-Prüfung benötigt TURNSTILE_SITE_KEY und TURNSTILE_SECRET_KEY am Bot-Service."),
+        ("security_anti_vpn", "anti_vpn", "Anti-VPN benötigt PROXYCHECK_API_KEY und einen vertrauenswürdigen VERIFY_TRUSTED_IP_HEADER."),
+    ):
+        if data.get(key) and not capabilities[capability]:
+            raise HTTPException(status_code=400, detail=explanation)
 
     protected_pull_keys = {
         "user_pull_enabled", "user_pull_target_guild_id", "user_pull_role_id",

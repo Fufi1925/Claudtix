@@ -135,6 +135,10 @@ DEFAULTS: dict[str, Any] = {
     # the part people get wrong on a phone; picking from a short list is
     # not, and a wrong guess still costs them an attempt.
     "captcha_choices": 5,
+    "security_math": False,
+    "security_captcha": False,
+    "security_browser": False,
+    "security_anti_vpn": False,
     "min_account_age_days": 0,
     "verify_timeout_minutes": 0,
     # Remove the unverified role once they pass, if one is set.
@@ -179,6 +183,7 @@ BOOL_KEYS = (
     "enabled", "dm_on_success", "dm_on_delete", "remove_unverified_role",
     "delete_messages", "server_blacklist_enabled", "blacklist_custom_message",
     "user_pull_enabled",
+    "security_math", "security_captcha", "security_browser", "security_anti_vpn",
 )
 
 INT_KEYS = ("min_account_age_days", "verify_timeout_minutes", "captcha_choices")
@@ -287,6 +292,10 @@ async def ensure_schema(db: aiosqlite.Connection) -> None:
         "dm_success_text": "TEXT",
         "dm_on_delete": "INTEGER DEFAULT 1",
         "captcha_choices": "INTEGER DEFAULT 5",
+        "security_math": "INTEGER DEFAULT 0",
+        "security_captcha": "INTEGER DEFAULT 0",
+        "security_browser": "INTEGER DEFAULT 0",
+        "security_anti_vpn": "INTEGER DEFAULT 0",
         "min_account_age_days": "INTEGER DEFAULT 0",
         "verify_timeout_minutes": "INTEGER DEFAULT 0",
         "remove_unverified_role": "INTEGER DEFAULT 1",

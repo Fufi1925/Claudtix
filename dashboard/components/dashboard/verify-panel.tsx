@@ -822,19 +822,31 @@ export function VerifyPanel({ guildId }: { guildId: string }) {
           {tab === "advanced" && (
             <>
               <Section
-                icon={Clock3}
-                title="Zusätzliche Sicherheitsregeln"
-                subtitle="Optional – die One-Click-Verifizierung funktioniert auch ohne diese Einstellungen."
+                icon={ShieldCheck}
+                title="Sicherheit nach Discord OAuth2"
+                subtitle="Wähle die Prüfungen für diesen Server. Rollen gibt es erst nach bestandenen Aufgaben und Prüfungen."
                 tone="amber"
               >
+                <div className="mb-5 rounded-xl border border-white/10 bg-black/15 p-4 text-sm leading-6 text-slate-400">
+                  Discord autorisieren → Sicherheitsseite → Rollen erhalten.
+                  Mathe und CAPTCHA werden direkt im Browser gelöst. Die Sitzung gilt 10 Minuten mit höchstens 5 Versuchen.
+                </div>
+                <div className="space-y-5">
+                  <InlineToggle checked={p.value("security_math")} onCheckedChange={(value: boolean) => p.set("security_math", value)} label="Matheaufgabe" hint="Eine zufällige Aufgabe nach OAuth lösen. Die Antwort wird auf dem Server geprüft." />
+                  <InlineToggle checked={p.value("security_captcha")} onCheckedChange={(value: boolean) => p.set("security_captcha", value)} label="Bild-CAPTCHA" hint="Einen zufälligen Bildcode im Web eingeben. Zusätzlich zur Matheaufgabe aktivierbar." />
+                  <InlineToggle checked={p.value("security_browser")} onCheckedChange={(value: boolean) => p.set("security_browser", value)} disabled={!p.data?.security_capabilities?.browser && !p.value("security_browser")} label="Browser-Prüfung" hint={p.data?.security_capabilities?.browser ? "Cloudflare Turnstile prüft den Browser. Das Ergebnis wird serverseitig für diese Sitzung validiert." : "Noch nicht eingerichtet: Der Website-Betreiber muss die Cloudflare-Turnstile-Schlüssel am Bot-Service hinterlegen."} />
+                  <InlineToggle checked={p.value("security_anti_vpn")} onCheckedChange={(value: boolean) => p.set("security_anti_vpn", value)} disabled={!p.data?.security_capabilities?.anti_vpn && !p.value("security_anti_vpn")} label="Anti-VPN und Anti-Proxy" hint={p.data?.security_capabilities?.anti_vpn ? "ProxyCheck prüft die IP-Adresse. Bei VPN-/Proxy-Treffer oder nicht verfügbarer Prüfung werden keine Rollen vergeben." : "Noch nicht eingerichtet: ProxyCheck-Schlüssel und vertrauenswürdiger IP-Header am Bot- und Dashboard-Service erforderlich."} />
+                  <InlineToggle checked={Number(p.value("min_account_age_days") || 0) > 0} onCheckedChange={(value: boolean) => p.set("min_account_age_days", value ? 7 : 0)} label="Anti-Alt: neue Discord-Konten begrenzen" hint="Prüft das echte Erstellungsdatum des Discord-Kontos. Ein Zweitaccount lässt sich damit nicht sicher erkennen." />
+                </div>
+                {Number(p.value("min_account_age_days") || 0) > 0 && (
                 <Field
                   label="Mindestalter des Discord-Kontos"
-                  hint="0 deaktiviert die Prüfung. Jüngere Konten werden verständlich abgelehnt."
+                  hint="Jüngere Konten erhalten keine Verifiziert-Rollen. Maximal 365 Tage."
                 >
                   <div className="relative">
                     <input
                       type="number"
-                      min={0}
+                      min={1}
                       max={365}
                       className={cn(INPUT, "pr-16")}
                       value={p.value("min_account_age_days") ?? 0}
@@ -850,6 +862,7 @@ export function VerifyPanel({ guildId }: { guildId: string }) {
                     </span>
                   </div>
                 </Field>
+                )}
               </Section>
 
               <Section

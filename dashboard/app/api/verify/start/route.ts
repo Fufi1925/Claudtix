@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createVerifyState, websiteOrigin } from "@/lib/verification-oauth";
 import { configuredOAuthScopes } from "@/lib/dashboard-oauth-policy";
+import { VERIFY_STATE_COOKIE, verificationCookie } from "@/lib/verification-security";
 
 export const dynamic = "force-dynamic";
 
@@ -60,7 +61,12 @@ export async function GET(request: NextRequest) {
     // Keep ordinary verification available if the optional lookup fails.
   }
   authorize.searchParams.set("scope", scopes);
-  authorize.searchParams.set("state", createVerifyState(guildId, selectedLanguage, scopes));
+  const state = createVerifyState(guildId, selectedLanguage, scopes);
+  authorize.searchParams.set("state", state);
   authorize.searchParams.set("prompt", "consent");
-  return NextResponse.redirect(authorize);
+  const response = NextResponse.redirect(authorize);
+  response.cookies.set(VERIFY_STATE_COOKIE, state, verificationCookie);
+  response.headers.set("Cache-Control", "no-store");
+  response.headers.set("Referrer-Policy", "no-referrer");
+  return response;
 }

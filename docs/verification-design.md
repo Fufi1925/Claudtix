@@ -5,6 +5,10 @@ status, five clearly separated sections, a responsive Discord preview and the
 existing sticky save bar. Channel selection, three verified roles, unverified
 role removal, Premium User Pull, server blacklist, custom messages, security
 rules, channel cleanup, logs and per-member history actions remain available.
+The Security section now configures post-OAuth math, image CAPTCHA, Turnstile
+browser checks and ProxyCheck VPN screening; account-age limits remain available.
+See [verification-security.md](verification-security.md) for the flow, required
+service configuration, session protection and provider behavior.
 A failed initial load shows a retry action. User Pull cannot discard pending
 configuration changes by being toggled during an unsaved edit.
 
