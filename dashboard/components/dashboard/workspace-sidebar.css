@@ -273,3 +273,11 @@
   .cloudtix-workspace-shell .cloudtix-workspace-navigation { overflow-y: auto; }
   .cloudtix-workspace-shell .cloudtix-workspace-nav-scroll { flex: none; overflow: visible; }
 }
+
+.cloudtix-workspace-shell .ct-workspace-nav-row .cloudtix-workspace-nav-link.is-unavailable {
+  color: #777;
+  opacity: .5;
+  cursor: not-allowed;
+  background: transparent;
+  box-shadow: none;
+}

@@ -31,6 +31,7 @@ type Destination = {
   href: string;
   icon: React.ElementType;
   highlight?: boolean;
+  disabled?: boolean;
   notification?: number;
   children?: Destination[];
   keywords?: string;
@@ -242,6 +243,7 @@ export function WorkspaceNavigation({
   }, [mobileOpen, onClose]);
 
   const toggleFavorite = (item: Destination) => {
+    if (item.disabled) return;
     const key = favoriteKey(item.href);
     const pinned = favorites.includes(key);
     const next = pinned
@@ -359,6 +361,15 @@ export function WorkspaceNavigation({
     favorite = favorites.includes(favoriteKey(item.href)),
     quick = false,
   ) => {
+    if (item.disabled) return (
+      <div key={item.href} className={`ct-workspace-nav-row ${child ? "is-child" : ""} ${quick ? "is-quick" : ""}`}>
+        <span role="link" aria-disabled="true" className="cloudtix-workspace-nav-link is-unavailable"
+          title={language === "de" ? "Noch nicht verfügbar" : "Not available yet"}>
+          <item.icon size={18} aria-hidden="true" />
+          <span className="ct-nav-link-copy" data-no-translate>{label(item.name)}</span>
+        </span>
+      </div>
+    );
     const selected = active(item.href);
     const key = guildId ? guildModuleFromHref(item.href, guildId) : null;
     const state = key ? moduleStates[key] : undefined;
@@ -492,9 +503,10 @@ export function WorkspaceNavigation({
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             onKeyDown={(event) => {
-              if (event.key === "Enter" && needle && searchResults[0]) {
+              const destination = searchResults.find(item => !item.disabled);
+              if (event.key === "Enter" && needle && destination) {
                 onClose();
-                router.push(searchResults[0].href);
+                router.push(destination.href);
               }
             }}
             placeholder="Funktion suchen …"

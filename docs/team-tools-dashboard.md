@@ -97,3 +97,18 @@ Next.js-Produktionsbuild erfolgreich. Der Build enthält alle drei neuen Routen.
 `git diff --check` erfolgreich. Es wurden keine
 Testsuiten hinzugefügt oder ausgeführt. Keine Browserprüfung, keine Live-Discord-
 Veröffentlichung und keine kostenpflichtige KI-Anfrage ausgeführt.
+
+## KI-Chat vorübergehend in der Navigation gesperrt
+
+Auf Wunsch ist **KI-Chat** grau sichtbar und nicht anklickbar. Das gilt für die
+Workspace-Sidebar auf Desktop und Mobilgeräten, Suchtreffer, bestehende Favoriten
+und die bisherige Tab-Leiste. Der Eintrag wird ohne Linkziel und mit
+`aria-disabled="true"` ausgegeben. Enter in der Sidebar-Suche überspringt gesperrte
+Ziele. Es lässt sich kein neuer Favorit für einen gesperrten Eintrag anlegen.
+Der Hinweis ist auf Deutsch/Englisch verfügbar. Die Änderung betrifft den
+Navigationseintrag; die vorhandenen Chat-Einstellungen und Bot-Funktionen werden
+nicht gelöscht oder zurückgesetzt.
+
+Prüfung dieser Navigationsänderung: TypeScript-Prüfung und `git diff --check`
+erfolgreich. Keine Testsuiten, kein neuer Produktionsbuild und keine Browser-
+oder Live-Prüfung für diesen Nachtrag ausgeführt.

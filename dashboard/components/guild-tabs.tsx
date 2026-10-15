@@ -95,6 +95,7 @@ import {
 interface Tab {
   name: string;
   slug: string;
+  disabled?: boolean;
   icon: any;
   /** Shown as a small badge. Only "beta" so far. */
   tag?: "beta";
@@ -266,7 +267,7 @@ function buildGroups(t: TranslateFn): Group[] {
         },
         { name: "Aktivitäts-Check", slug: "activity-check", icon: Activity, also: ["activity", "aktiv", "reagiert", "bestätigung"] },
         { name: "Schichtsystem", slug: "shifts", icon: UserCog, also: ["shift", "on-shift", "off-shift", "dienst"] },
-        { name: "KI-Chat", slug: "ai-chat", icon: Bot, also: ["ai", "chatbot", "unterhaltung", "cooldown"] },
+        { name: "KI-Chat", slug: "ai-chat", icon: Bot, disabled: true, also: ["ai", "chatbot", "unterhaltung", "cooldown"] },
         {
           name: "Team-Update",
           slug: "teamupdate",
@@ -379,6 +380,13 @@ function TabLink({
   active: boolean;
   itemProps?: { ref: (el: HTMLElement | null) => void };
 }) {
+  if (tab.disabled) return (
+    <span role="link" aria-disabled="true" {...itemProps}
+      className="shrink-0 flex items-center gap-2 px-4 py-3 rounded-xl text-[11px] font-black uppercase tracking-wider whitespace-nowrap border border-neutral-800 text-neutral-500 opacity-50 cursor-not-allowed">
+      <tab.icon className="h-3.5 w-3.5" aria-hidden="true" />
+      <span data-no-translate>{tab.name}</span>
+    </span>
+  );
   return (
     <Link
       href={`/dashboard/guild/${guildId}/${tab.slug}`}
