@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import { useSession } from "next-auth/react";
+import { currentWebsiteLanguage, validLanguage } from "@/lib/i18n/browser-language";
 import { api } from "@/lib/api";
 import { loginDestination, loginUrl } from "@/lib/auth-navigation";
 import { AuthStatusGlyph } from "@/components/auth-status-glyph";
@@ -54,7 +55,9 @@ export default function LoginSuccessPage() {
           try {
             // Apply saved appearance on the next document, not halfway through
             // this confirmation. Otherwise the whole screen flashes white.
-            localStorage.setItem("language", preference.language || "de");
+            const preferredLanguage = validLanguage(preference.language) || currentWebsiteLanguage();
+            localStorage.setItem("language", preferredLanguage);
+            document.cookie = `website-language=${preferredLanguage}; Path=/; Max-Age=31536000; SameSite=Lax${location.protocol === "https:" ? "; Secure" : ""}`;
             localStorage.setItem(
               "dashboard-theme",
               preference.theme === "light" ? "light" : "dark",

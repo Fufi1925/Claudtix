@@ -86,8 +86,8 @@ export const translations = {
     servers: "Servers",
     admin: "Admin",
     settings: "Settings",
-    logout: "Logout",
-    login: "Login",
+    logout: "Sign out",
+    login: "Sign in",
     searchServers: "Search servers...",
     
     // Landing Page
@@ -150,8 +150,8 @@ export const translations = {
     roles: "Roles",
     
     // Auth
-    loginWithDiscord: "Login with Discord",
-    initializingConsole: "Initialize Console",
+    loginWithDiscord: "Sign in with Discord",
+    initializingConsole: "Open workspace",
     loginError: "Login Error",
     
     // Language

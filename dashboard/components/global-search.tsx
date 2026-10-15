@@ -9,6 +9,9 @@ import {
   DoorOpen,
   UserCog,
 } from "lucide-react";
+import { useLanguage } from "@/lib/i18n/LanguageContext";
+import { translateNavigationLabel } from "@/lib/i18n/navigation";
+import { translateWebsiteText } from "@/lib/i18n/dom-translations";
 import { cn } from "@/lib/utils";
 import { api } from "@/lib/api";
 import { useProximity } from "@/components/ui/proximity";
@@ -41,7 +44,7 @@ const TARGETS: SearchTarget[] = [
 
   { label: "To-do", href: "/dashboard/guild/{g}/todo", icon: FileText, group: "Management", keywords: "todo task aufgabe abteilung erledigt", guildScoped: true },
   { label: "Welcome", href: "/dashboard/guild/{g}/welcome", icon: SmilePlus, group: "Engagement", keywords: "greet join message", guildScoped: true },
-  { label: "Abschied", href: "/dashboard/guild/{g}/leave", icon: DoorOpen, group: "Engagement", keywords: "leave goodbye abschied tschuess verlassen", guildScoped: true },
+  { label: "Abschied", href: "/dashboard/guild/{g}/leave", icon: DoorOpen, group: "Engagement", keywords: "leave goodbye farewell abschied tschuess verlassen", guildScoped: true },
   { label: "Join DM", href: "/dashboard/guild/{g}/joindm", icon: Mail, group: "Engagement", keywords: "direct message private", guildScoped: true },
   { label: "Leveling", href: "/dashboard/guild/{g}/leveling", icon: BarChart4, group: "Engagement", keywords: "xp rank level rewards", guildScoped: true },
   { label: "Leaderboard", href: "/dashboard/guild/{g}/leveling/leaderboard", icon: BarChart4, group: "Engagement", keywords: "top ranking xp", guildScoped: true },
@@ -60,6 +63,7 @@ const TARGETS: SearchTarget[] = [
   { label: "Community-Vorlagen", href: "/dashboard/guild/{g}/templates", icon: Sparkles, group: "Server", keywords: "template templates vorlage community import aufsetzen", guildScoped: true },
   { label: "Team-Update", href: "/dashboard/guild/{g}/teamupdate", icon: UserCog, group: "Server", keywords: "team update uprank downrank teamkick teamwarn teamanfang befoerderung beförderung rang rueckstufung rückstufung verwarnung aufnahme unterschrift", guildScoped: true },
   { label: "Teamliste", href: "/dashboard/guild/{g}/teamlist", icon: Users, group: "Server", keywords: "team teamliste staff mitarbeiter rollen liste moderatoren supporter wer ist wer", guildScoped: true },
+  { label: "Support-Warteraum", href: "/dashboard/guild/{g}/supportqueue", icon: Volume2, group: "Support", keywords: "waiting room queue opening hours audio music warteraum warteschlange öffnungszeiten", guildScoped: true },
   { label: "Musik", href: "/dashboard/guild/{g}/music", icon: Music, group: "Engagement", keywords: "music musik playlist song 247 24/7 dauerbetrieb lautstaerke volume voice sprachkanal", guildScoped: true },
   { label: "Join to Create", href: "/dashboard/guild/{g}/j2c", icon: Mic, group: "Voice", keywords: "temporary voice channel j2c", guildScoped: true },
   { label: "Auto Reactions", href: "/dashboard/guild/{g}/autoreact", icon: Zap, group: "Utility", keywords: "auto react emoji trigger", guildScoped: true },
@@ -92,6 +96,7 @@ const ADMIN_TABS: SearchTarget[] = [
  * decorative input with no behaviour. Opens with Ctrl/Cmd+K.
  */
 export function GlobalSearch({ sidebar = false }: { sidebar?: boolean } = {}) {
+  const { language } = useLanguage();
   const router = useRouter();
   const pathname = usePathname();
   const [query, setQuery] = useState("");
@@ -168,8 +173,12 @@ export function GlobalSearch({ sidebar = false }: { sidebar?: boolean } = {}) {
       .filter(
         (t) =>
           t.label.toLowerCase().includes(needle) ||
+          translateWebsiteText(t.label, "de").toLowerCase().includes(needle) ||
+          translateWebsiteText(t.label, "en").toLowerCase().includes(needle) ||
           t.keywords.includes(needle) ||
-          t.group.toLowerCase().includes(needle)
+          t.group.toLowerCase().includes(needle) ||
+          translateWebsiteText(t.group, "de").toLowerCase().includes(needle) ||
+          translateWebsiteText(t.group, "en").toLowerCase().includes(needle)
       )
       .slice(0, 10);
   }, [query, guildId, servers]);
@@ -299,11 +308,11 @@ export function GlobalSearch({ sidebar = false }: { sidebar?: boolean } = {}) {
                   index === cursor ? "text-blue-500" : "text-slate-600"
                 )}
               />
-              <span className="text-sm font-bold text-slate-200 flex-1 truncate">
-                {target.label}
+              <span data-no-translate className="text-sm font-bold text-slate-200 flex-1 truncate">
+                {target.group === "Your Servers" ? target.label : translateNavigationLabel(target.label, language)}
               </span>
-              <span className="text-[9px] font-black uppercase tracking-widest text-slate-600 shrink-0">
-                {target.group}
+              <span data-no-translate className="text-[9px] font-black uppercase tracking-widest text-slate-600 shrink-0">
+                {translateWebsiteText(target.group, language)}
               </span>
             </button>
           ))}

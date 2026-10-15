@@ -63,7 +63,8 @@ GERMAN_HINT = re.compile(
     r"Hinzufügen|hinzufügen|Erstellen|erstellen|Bearbeiten|bearbeiten|Aktualisieren|"
     r"Erfolgreich|Fehlgeschlagen|geladen|Laden|gespeichert|gesendet|"
     r"Emoji|Emojis|Ticket|Tickets|Guilds|Kategorie|Kategorien|Wochen|Tage|Stunden|"
-    r"Minuten|Sekunden|Jahre|Monate|Beispiel|Hinweis|Tipp|Warnung|Erklärung)\b"
+    r"Minuten|Sekunden|Jahre|Monate|Beispiel|Hinweis|Tipp|Warnung|Erklärung|Verbindet|Wechsel|Rechte|Schreibrecht|Datei|Spur|Wartemusik|Warte|Guten|Deine|Deinen|Unser|Uns|Euch|Durch|Ohne|Erneut)\b",
+    re.I,
 )
 
 def is_technical(t: str) -> bool:

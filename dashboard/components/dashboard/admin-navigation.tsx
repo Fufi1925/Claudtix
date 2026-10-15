@@ -1,5 +1,8 @@
 "use client";
 
+import { useLanguage } from "@/lib/i18n/LanguageContext";
+import { translateNavigationLabel } from "@/lib/i18n/navigation";
+import { translateWebsiteText } from "@/lib/i18n/dom-translations";
 import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import {
@@ -41,6 +44,8 @@ export function AdminNavigation({
   role: string;
   loading?: boolean;
 }) {
+  const { language } = useLanguage();
+  const label = (value: string) => translateNavigationLabel(value, language);
   const [query, setQuery] = useState("");
   const [mobileOpen, setMobileOpen] = useState(false);
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
@@ -214,7 +219,7 @@ export function AdminNavigation({
   const matches = (tab: NavigationTab) =>
     !needle ||
     normalizeSearch(
-      `${tab.label} ${ADMIN_TAB_DETAILS[tab.id]?.description || ""} ${groups.find((group) => group.ids.includes(tab.id))?.name || ""}`,
+      `${tab.label} ${translateNavigationLabel(tab.label, "en")} ${translateNavigationLabel(tab.label, "de")} ${translateWebsiteText(ADMIN_TAB_DETAILS[tab.id]?.description || "", "en")} ${ADMIN_TAB_DETAILS[tab.id]?.description || ""} ${groups.find((group) => group.ids.includes(tab.id))?.name || ""}`,
     ).includes(needle);
   // Resolve favorites against the permission-filtered tabs only.
   const pinned = favoriteIds.flatMap((id) => {
@@ -291,8 +296,8 @@ export function AdminNavigation({
       <button
         type="button"
         data-admin-tab={tab.id}
-        aria-label={tab.label}
-        title={tab.label}
+        aria-label={label(tab.label)}
+        title={label(tab.label)}
         aria-current={active === tab.id ? "page" : undefined}
         className={`cloudtix-admin-nav-item ${favorite ? "is-favorite" : ""}`}
         onClick={() => {
@@ -307,12 +312,12 @@ export function AdminNavigation({
         }}
       >
         <tab.icon size={18} aria-hidden="true" />
-        <span>{tab.label}</span>
+        <span data-no-translate>{label(tab.label)}</span>
       </button>
       <button
         type="button"
         className="ct-admin-nav-pin"
-        aria-label={`${tab.label} ${favorite ? "aus Favoriten lösen" : "anheften"}`}
+        aria-label={`${label(tab.label)} ${favorite ? "aus Favoriten lösen" : "anheften"}`}
         aria-pressed={favorite}
         title={favorite ? "Aus Favoriten lösen" : "Anheften"}
         onClick={() => toggleFavorite(tab)}
@@ -422,16 +427,16 @@ export function AdminNavigation({
                     type="button"
                     key={tab.id}
                     data-admin-tab={tab.id}
-                    aria-label={tab.label}
+                    aria-label={label(tab.label)}
                     aria-current={active === tab.id ? "page" : undefined}
-                    title={tab.label}
+                    title={label(tab.label)}
                     onClick={() => {
                       onOpen(tab.id);
                       setMobileOpen(false);
                     }}
                   >
                     <tab.icon size={18} aria-hidden="true" />
-                    <span>{tab.label}</span>
+                    <span data-no-translate>{label(tab.label)}</span>
                   </button>
                 ))}
               </div>

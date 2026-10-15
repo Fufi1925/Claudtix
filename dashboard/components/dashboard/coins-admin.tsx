@@ -1,4 +1,5 @@
 "use client";
+import { useWebsiteLocale } from "@/lib/i18n/locale";
 import { DashboardPrimaryAction } from "@/components/dashboard/dashboard-page-header";
 
 import { useRef, useState } from "react";
@@ -11,6 +12,7 @@ import { useCoins } from "@/components/coins/coins-provider";
 type GrantResult = { user_id: string; username: string; amount: number; balance: number; replayed: boolean };
 
 export function CoinsAdmin() {
+  const locale = useWebsiteLocale();
   const { data: session } = useSession();
   const coins = useCoins();
   const [userId, setUserId] = useState("");
@@ -37,7 +39,7 @@ export function CoinsAdmin() {
       });
       setResult(data); request.current = null;
       setAmount(""); setReason("");
-      toast.success(`${data.amount.toLocaleString("de-DE")} Coins für ${data.username} gutgeschrieben.`);
+      toast.success(`${data.amount.toLocaleString(locale)} Coins für ${data.username} gutgeschrieben.`);
       if (data.user_id === session?.user?.id) await coins.refresh();
     } catch (failure) {
       if (failure instanceof CoinError && [400, 401, 403, 404, 422].includes(failure.status)) request.current = null;
@@ -71,8 +73,8 @@ export function CoinsAdmin() {
         <p className="text-xs leading-5 text-neutral-400">1 bis 1.000.000 Coins pro Gutschrift. Tagesbonus und Login-Serie werden dadurch nicht verändert. Admin-Gutschriften zählen nicht für die Bestenliste „Verdiente Coins“.</p>
         {error && <p role="alert" className="rounded-xl border border-red-400/30 p-3 text-sm text-red-300">{error}</p>}
         {result && <p role="status" className="break-words rounded-xl border border-emerald-400/30 p-4 text-sm text-white">
-          <strong>{result.amount.toLocaleString("de-DE")} Coins gutgeschrieben.</strong><br />
-          {result.username} · {result.user_id}<br />Neues Guthaben: {result.balance.toLocaleString("de-DE")} Coins
+          <strong>{result.amount.toLocaleString(locale)} Coins gutgeschrieben.</strong><br />
+          {result.username} · {result.user_id}<br />Neues Guthaben: {result.balance.toLocaleString(locale)} Coins
         </p>}
         <DashboardPrimaryAction><button form="ct-primary-form-coins-admin" type="submit" disabled={!valid || busy} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-white/20 bg-black px-5 py-3 text-sm font-semibold text-white hover:bg-neutral-800 disabled:cursor-not-allowed disabled:opacity-40">
           {busy ? <Loader2 size={18} className="animate-spin" /> : <Coins size={18} />}

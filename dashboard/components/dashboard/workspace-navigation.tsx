@@ -18,6 +18,9 @@ import {
   X,
 } from "lucide-react";
 import { toast } from "sonner";
+import { useLanguage } from "@/lib/i18n/LanguageContext";
+import { translateNavigationLabel } from "@/lib/i18n/navigation";
+import { translateWebsiteText } from "@/lib/i18n/dom-translations";
 import { BRAND_LOGO } from "@/lib/brand";
 import { guildModuleFromHref } from "@/lib/guild-modules";
 import { ThemeToggle } from "@/components/theme-toggle";
@@ -65,6 +68,8 @@ export function WorkspaceNavigation({
   collapsed: boolean;
   onCollapsedChange: (value: boolean) => void;
 }) {
+  const { language } = useLanguage();
+  const label = (value: string) => translateNavigationLabel(value, language);
   const pathname = usePathname();
   const router = useRouter();
   const [query, setQuery] = useState("");
@@ -256,7 +261,7 @@ export function WorkspaceNavigation({
       /* Still usable when browser storage is disabled. */
     }
     toast.success(
-      pinned ? `${item.name} aus Favoriten entfernt` : `${item.name} angepinnt`,
+      pinned ? `${label(item.name)} ${language === "en" ? "removed from favourites" : "aus Favoriten entfernt"}` : `${label(item.name)} ${language === "en" ? "pinned" : "angepinnt"}`,
     );
   };
   const visit = (event: React.MouseEvent<HTMLAnchorElement>) => {
@@ -307,7 +312,7 @@ export function WorkspaceNavigation({
   const matches = (item: Destination) =>
     !needle ||
     needle.split(/\s+/).every((term) => normalizeSearch(
-      `${item.name} ${item.keywords || ""} ${contexts.get(item.href) || ""} ${item.href.split("/").pop()}`,
+      `${item.name} ${translateNavigationLabel(item.name, "en")} ${translateNavigationLabel(item.name, "de")} ${item.keywords || ""} ${contexts.get(item.href) || ""} ${translateWebsiteText(contexts.get(item.href) || "", "en")} ${item.href.split("/").pop()}`,
     ).includes(term));
   const allLinks: Destination[] = [];
   const addLink = (item: Destination) => {
@@ -380,14 +385,14 @@ export function WorkspaceNavigation({
               toggleFavorite(item);
             }
           }}
-          title={item.name}
-          aria-label={`${item.name}${favorite ? " (Favorit)" : ""}`}
+          title={label(item.name)}
+          aria-label={`${label(item.name)}${favorite ? " (Favorit)" : ""}`}
           className={`cloudtix-workspace-nav-link ${child ? "is-child" : ""} ${favorite ? "is-favorite" : ""}`}
           aria-current={selected ? "page" : undefined}
         >
           <item.icon size={18} aria-hidden="true" />
           <span className="ct-nav-link-copy">
-            <span>{item.name}</span>
+            <span data-no-translate>{label(item.name)}</span>
             {needle && contexts.get(item.href) && <small>{contexts.get(item.href)}</small>}
           </span>
           {Number(item.notification || 0) > 0 ? (
@@ -411,7 +416,7 @@ export function WorkspaceNavigation({
         {!quick && <button
           type="button"
           className="ct-workspace-nav-pin"
-          aria-label={`${item.name} ${favorite ? "aus Favoriten lösen" : "anheften"}`}
+          aria-label={`${label(item.name)} ${favorite ? "aus Favoriten lösen" : "anheften"}`}
           aria-pressed={favorite}
           title={favorite ? "Aus Favoriten lösen" : "Anheften"}
           onClick={() => toggleFavorite(item)}
@@ -474,8 +479,8 @@ export function WorkspaceNavigation({
                 <b>{(guild?.name || "S").slice(0, 1).toUpperCase()}</b>
               )}
               <span data-no-translate>
-                {guild?.name || "Server wird geladen …"}
-                <small>Serververwaltung</small>
+                {guild?.name || translateWebsiteText("Server wird geladen …", language)}
+                <small>{translateWebsiteText("Serververwaltung", language)}</small>
               </span>
             </div>
           </div>
@@ -563,8 +568,8 @@ export function WorkspaceNavigation({
                         type="button"
                         aria-expanded={open}
                         aria-controls={id}
-                        title={item.name}
-                        aria-label={item.name}
+                        title={label(item.name)}
+                        aria-label={label(item.name)}
                         data-cloudy-nav-group
                         className="cloudtix-workspace-nav-group-title"
                         onClick={() => {
@@ -576,7 +581,7 @@ export function WorkspaceNavigation({
                         }}
                       >
                         <Icon size={16} />
-                        <span>{item.name}</span>
+                        <span data-no-translate>{label(item.name)}</span>
                         <small>{item.items.length}</small>
                         <ChevronDown
                           size={14}

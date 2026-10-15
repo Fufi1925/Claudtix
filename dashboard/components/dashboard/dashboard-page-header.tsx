@@ -1,6 +1,9 @@
 "use client";
 
 import React, { createContext, useCallback, useContext, useEffect, useId, useMemo, useState } from "react";
+import { useLanguage } from "@/lib/i18n/LanguageContext";
+import { translateNavigationLabel } from "@/lib/i18n/navigation";
+import { useWebsiteText } from "@/lib/i18n/use-website-text";
 import { Loader2, RefreshCw, Save } from "lucide-react";
 
 type Action = { node: React.ReactElement; priority: number };
@@ -31,6 +34,8 @@ export function DashboardHeadingContent({ children }: { children: React.ReactNod
 export function DashboardTabFrame({ title, description, eyebrow = "DEIN WORKSPACE", children, enabled = true }: {
   title: React.ReactNode; description: React.ReactNode; eyebrow?: React.ReactNode; children: React.ReactNode; enabled?: boolean;
 }) {
+  const tr = useWebsiteText();
+  const { language } = useLanguage();
   const [actions, setActions] = useState<Map<string, Action>>(() => new Map());
   const register = useCallback((id: string, action: Action | null) => {
     setActions(current => {
@@ -48,9 +53,9 @@ export function DashboardTabFrame({ title, description, eyebrow = "DEIN WORKSPAC
     <div className="ct-tab-frame">
       <header className="ct-tab-heading">
         <div className="ct-tab-heading-copy">
-          {eyebrow && <p className="ct-tab-eyebrow">{eyebrow}</p>}
-          <h1 id="dashboard-tab-title">{title}</h1>
-          <p className="ct-tab-description">{description}</p>
+          {eyebrow && <p data-no-translate={typeof eyebrow === "string" ? true : undefined} className="ct-tab-eyebrow">{typeof eyebrow === "string" ? tr(eyebrow) : eyebrow}</p>}
+          <h1 data-no-translate={typeof title === "string" ? true : undefined} id="dashboard-tab-title">{typeof title === "string" ? translateNavigationLabel(title, language) : title}</h1>
+          <p data-no-translate={typeof description === "string" ? true : undefined} className="ct-tab-description">{typeof description === "string" ? tr(description) : description}</p>
         </div>
         {action && <div className="ct-tab-primary">{React.cloneElement(action, {
           className: `${action.props.className || ""} ct-tab-primary-button`,

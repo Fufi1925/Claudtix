@@ -35,6 +35,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { translateNavigationLabel } from "@/lib/i18n/navigation";
 import { useLanguage } from "@/lib/i18n/LanguageContext";
 
 /** Exactly what useLanguage() hands back, so the key union survives. */
@@ -390,7 +391,7 @@ function TabLink({
         )}
       >
         <tab.icon className={cn("h-3.5 w-3.5", active ? "" : "opacity-50")} />
-        {tab.name}
+        <span data-no-translate>{tab.name}</span>
         {tab.tag === "beta" && (
           <span
             title="Beta: neu und noch nicht lange im Einsatz. Kann sich noch ändern."
@@ -411,8 +412,12 @@ function TabLink({
 
 export function GuildTabs({ guildId }: { guildId: string }) {
   const pathname = usePathname();
-  const { t } = useLanguage();
-  const groups = React.useMemo(() => buildGroups(t), [t]);
+  const { t, language } = useLanguage();
+  const groups = React.useMemo(() => buildGroups(t).map(group => ({
+    ...group, name: translateNavigationLabel(group.name, language),
+    tabs: group.tabs.map(tab => ({ ...tab, name: translateNavigationLabel(tab.name, language),
+      also: [...(tab.also || []), tab.name, translateNavigationLabel(tab.name, "en"), translateNavigationLabel(tab.name, "de")] })),
+  })), [t, language]);
 
   const [query, setQuery] = React.useState("");
   const [openGroup, setOpenGroup] = React.useState<string | null>(null);
@@ -532,7 +537,7 @@ export function GuildTabs({ guildId }: { guildId: string }) {
                       holdsActive ? "text-white" : "text-slate-400"
                     )}
                   >
-                    {group.name}
+                    <span data-no-translate>{group.name}</span>
                   </span>
                   <span className="text-[10px] font-bold text-slate-600">
                     {group.tabs.length}

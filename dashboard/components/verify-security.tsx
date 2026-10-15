@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import Script from "next/script";
 import Link from "next/link";
+import { useLanguage } from "@/lib/i18n/LanguageContext";
 import { Check, Loader2, LockKeyhole, ShieldCheck } from "lucide-react";
 
 type Session = {
@@ -25,7 +26,14 @@ const messages: Record<string, [string, string]> = {
   browser_failed: ["Bitte bestätige die Browser-Prüfung erneut.", "Please complete the browser check again."],
 };
 
-export function VerifySecurity({ guildId, language }: { guildId: string; language: "de" | "en" }) {
+export function VerifySecurity({ guildId, language: initialLanguage }: { guildId: string; language: "de" | "en" }) {
+  const { language: websiteLanguage, setLanguage } = useLanguage();
+  const [language, selectLanguage] = useState(initialLanguage);
+  const initialized = useRef(false);
+  useEffect(() => {
+    if (initialized.current) selectLanguage(websiteLanguage);
+    initialized.current = true;
+  }, [websiteLanguage]);
   const de = language === "de";
   const [session, setSession] = useState<Session | null>(null);
   const [error, setError] = useState("");
@@ -51,6 +59,7 @@ export function VerifySecurity({ guildId, language }: { guildId: string; languag
   }, [guildId]);
 
   useEffect(() => {
+    setBrowserToken("");
     if (!scriptReady || !session?.turnstile_site_key || !browserBox.current || !window.turnstile) return;
     const id = window.turnstile.render(browserBox.current, {
       sitekey: session.turnstile_site_key, theme: "dark", size: "compact", action: "cloudtix_verify",
@@ -88,10 +97,15 @@ export function VerifySecurity({ guildId, language }: { guildId: string; languag
   return <main data-no-translate className="min-h-screen px-4 py-8 text-white sm:py-14">
     {session?.turnstile_site_key && <Script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" strategy="afterInteractive" onReady={() => setScriptReady(true)} onError={() => setError("browser_failed")} />}
     <div className="mx-auto max-w-xl">
-      <Link href="/" className="mb-8 inline-flex items-center gap-3 text-lg font-semibold"><ShieldCheck className="h-6 w-6 text-emerald-300" />CloudTIX</Link>
+      <header className="mb-8 flex flex-wrap items-center justify-between gap-4">
+      <Link href="/" className="inline-flex items-center gap-3 text-lg font-semibold"><ShieldCheck className="h-6 w-6 text-emerald-300" />CloudTIX</Link>
+      <div role="group" aria-label={de ? "Sprache" : "Language"} className="flex rounded-xl border border-white/15 p-1">
+        {(["de", "en"] as const).map(lang => <button key={lang} type="button" aria-pressed={language === lang} onClick={() => { selectLanguage(lang); setLanguage(lang); setBrowserToken(""); }} className={`rounded-lg px-3 py-2 text-sm ${language === lang ? "bg-white/10 text-white" : "text-slate-400"}`}>{lang === "de" ? "Deutsch" : "English"}</button>)}
+      </div>
+      </header>
       <section className="overflow-hidden rounded-3xl border border-white/10 bg-[#101113] shadow-2xl">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/verify-cloudtix-v2.gif" alt="CloudTIX verification" className="aspect-[25/8] w-full object-contain" />
+        <img src="/verify-cloudtix-v2.gif" alt={de ? "CloudTIX-Verifizierung" : "CloudTIX verification"} className="aspect-[25/8] w-full object-contain" />
         <div className="p-6 sm:p-8">
           <ol aria-label={de ? "Fortschritt" : "Progress"} className="mb-6 flex flex-wrap items-center gap-3 text-xs text-slate-400">
             <li className="flex items-center gap-1 text-emerald-300"><Check className="h-4 w-4" />Discord</li>
@@ -116,7 +130,7 @@ export function VerifySecurity({ guildId, language }: { guildId: string; languag
             {session.checks.security_browser && <div><p className="mb-3 text-sm font-medium">{de ? "Browser-Prüfung mit Cloudflare Turnstile" : "Browser check with Cloudflare Turnstile"}</p><div ref={browserBox} className="min-h-16 overflow-x-auto" /></div>}
             {session.checks.security_anti_vpn && <div className="rounded-xl border border-white/10 p-4 text-sm text-slate-400"><p className="font-medium text-white">{de ? "VPN-/Proxy-Prüfung" : "VPN / proxy check"}</p><p className="mt-2">{de ? "Beim Abschließen wird deine IP-Adresse über ProxyCheck auf VPN und Proxy geprüft. Schalte VPN/Proxy aus, falls der Server sie nicht erlaubt." : "When you continue, ProxyCheck checks your IP address for VPN / proxy use. Disable your VPN or proxy if this server does not allow it."}</p></div>}
             <button type="submit" disabled={busy || (session.checks.security_browser && !browserToken)} className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-white px-5 py-3 font-semibold text-black disabled:opacity-40">{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <ShieldCheck className="h-4 w-4" />}{de ? "Prüfen und verifizieren" : "Check and verify"}</button>
-            <p className="text-center text-xs text-slate-500">{session.remaining_attempts} {de ? "Versuche übrig" : "attempts remaining"}</p>
+            <p className="text-center text-xs text-slate-500">{de ? `${session.remaining_attempts} ${session.remaining_attempts === 1 ? "Versuch übrig" : "Versuche übrig"}` : `${session.remaining_attempts} ${session.remaining_attempts === 1 ? "attempt remaining" : "attempts remaining"}`}</p>
           </form>}
           {(terminal || (!session && error)) && <a className="mt-6 inline-flex min-h-12 items-center rounded-xl border border-white/15 px-4 text-sm" href={`/api/verify/start?guild=${encodeURIComponent(guildId)}&lang=${language}`}>{de ? "Verifizierung erneut starten" : "Restart verification"}</a>}
           <footer className="mt-7 border-t border-white/10 pt-5 text-xs leading-5 text-slate-500"><p className="flex items-center gap-2"><LockKeyhole className="h-4 w-4" />{de ? "Keine Rollen vor bestandener Prüfung." : "No roles are granted before all checks pass."}</p><Link href="/privacy" className="mt-2 inline-block underline">{de ? "Datenschutz und Prüfdienste" : "Privacy and security services"}</Link></footer>

@@ -295,8 +295,8 @@ export default function DashboardLayout({
           <div className="h-12 w-12 rounded-xl bg-primary flex items-center justify-center shadow-lg shadow-primary/20">
             <img src={BRAND_LOGO} alt="CloudTIX" className="h-full w-full rounded-xl object-cover" />
           </div>
-          <p className="text-slate-400 font-bold tracking-widest uppercase text-xs">
-            Anmeldung wird geprüft …
+          <p data-no-translate role="status" className="text-slate-400 font-bold tracking-widest uppercase text-xs">
+            {language === "en" ? "Checking your sign-in …" : "Anmeldung wird geprüft …"}
           </p>
         </div>
       </div>

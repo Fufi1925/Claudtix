@@ -1,3 +1,4 @@
+import { cookies } from "next/headers";
 import type { Metadata } from "next";
 import { VerifySecurity } from "@/components/verify-security";
 
@@ -10,5 +11,7 @@ export default async function VerifySecurityPage({ params, searchParams }: {
   params: Promise<{ guildId: string }>; searchParams: Promise<{ lang?: string }>;
 }) {
   const [{ guildId }, query] = await Promise.all([params, searchParams]);
-  return <VerifySecurity guildId={guildId} language={query.lang === "de" ? "de" : "en"} />;
+  const language = query.lang === "de" || query.lang === "en" ? query.lang
+    : cookies().get("website-language")?.value === "de" ? "de" : "en";
+  return <VerifySecurity guildId={guildId} language={language} />;
 }

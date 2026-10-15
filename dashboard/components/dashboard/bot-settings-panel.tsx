@@ -1,4 +1,5 @@
 "use client";
+import { useWebsiteLocale } from "@/lib/i18n/locale";
 import { DashboardPrimaryAction } from "@/components/dashboard/dashboard-page-header";
 
 import { useEffect, useMemo, useState } from "react";
@@ -23,6 +24,7 @@ import {
   SlidersHorizontal,
 } from "lucide-react";
 import { toast } from "sonner";
+import { translateWebsiteText } from "@/lib/i18n/dom-translations";
 import { api } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import { StickySaveBar, useSaveGuard } from "@/components/dashboard/save-bar";
@@ -187,6 +189,7 @@ function validate(setting: SettingEntry, value: string): string {
 }
 
 export function BotSettingsPanel() {
+  const locale = useWebsiteLocale();
   const [settings, setSettings] = useState<SettingEntry[]>([]);
   const [draft, setDraft] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(true);
@@ -215,7 +218,7 @@ export function BotSettingsPanel() {
       (group === "all" || s.group === group) &&
       (filter !== "changed" || changed.some((item) => item.key === s.key)) &&
       (filter !== "locked" || s.env_override) &&
-      `${copy?.[0] || s.label} ${copy?.[1] || s.description} ${GROUPS[s.group]?.title || s.group} ${s.key}`
+      `${copy?.[0] || s.label} ${copy?.[1] || s.description} ${GROUPS[s.group]?.title || s.group} ${s.key} ${translateWebsiteText(copy?.[0] || s.label, "en")} ${translateWebsiteText(copy?.[1] || s.description, "en")}`
         .toLocaleLowerCase("de")
         .includes(query.toLocaleLowerCase("de").trim())
     );
@@ -430,7 +433,7 @@ export function BotSettingsPanel() {
           </nav>
           <p className="hidden border-t border-white/[0.06] px-3 pt-4 text-[11px] leading-5 text-slate-500 lg:block">
             {loadedAt
-              ? `Stand: ${loadedAt.toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" })}`
+              ? `Stand: ${loadedAt.toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit" })}`
               : ""}
             <br />
             Änderungen werden gemeinsam gespeichert.

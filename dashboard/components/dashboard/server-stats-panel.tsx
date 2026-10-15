@@ -1,4 +1,5 @@
 "use client";
+import { useWebsiteLocale } from "@/lib/i18n/locale";
 import { DashboardHeadingContent, DashboardPrimaryAction } from "@/components/dashboard/dashboard-page-header";
 
 import React, { useEffect, useState } from "react";
@@ -166,6 +167,7 @@ function formFrom(answer: any): Form {
 }
 
 export function ServerStatsPanel({ guildId }: { guildId: string }) {
+  const locale = useWebsiteLocale();
   const [data, setData] = useState<any>(null);
   const [form, setForm] = useState<Form>(EMPTY_FORM);
   const [loading, setLoading] = useState(true);
@@ -313,7 +315,7 @@ export function ServerStatsPanel({ guildId }: { guildId: string }) {
                   : "Kein Kanal aktiviert"}
           </span>
           <strong>
-            {Number(data.counts?.[kind] || 0).toLocaleString("de-DE")}
+            {Number(data.counts?.[kind] || 0).toLocaleString(locale)}
           </strong>
         </footer>
       </article>
@@ -349,7 +351,7 @@ export function ServerStatsPanel({ guildId }: { guildId: string }) {
         items={[
           {
             label: "Mitglieder ohne Bots",
-            value: Number(data.counts?.humans || 0).toLocaleString("de-DE"),
+            value: Number(data.counts?.humans || 0).toLocaleString(locale),
             icon: Users,
             note: "Menschen auf diesem Server",
           },
