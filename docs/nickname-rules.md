@@ -7,7 +7,9 @@ unbeobachtete Discord-Aufrufe auf der separaten API-Loop gestartet.
 
 Der Bereich **Übernahme in Discord** zeigt den Fortschritt sowie die Anzahl der
 geänderten, unveränderten, blockierten und fehlgeschlagenen Mitglieder. Während
-der Übernahme werden weitere Änderungen gesperrt. Der Status wird regelmäßig
+der Übernahme bleibt die Bearbeitung möglich; erneutes Speichern ersetzt den
+laufenden Auftrag. Mit **Übernahme stoppen** wird nur der Hintergrundabgleich
+angehalten, die gespeicherten Regeln bleiben erhalten. Der Status wird regelmäßig
 abgefragt, ohne den lokalen Entwurf zu ersetzen. Nach Ende lässt sich der Abgleich
 über **Erneut anwenden** wiederholen. Eine abgeschlossene Speicherung bedeutet,
 dass die Regeln gespeichert sind; die tatsächlichen Änderungen folgen im sichtbaren
@@ -52,9 +54,8 @@ Die Bot-Rolle muss deshalb oberhalb der betroffenen Mitglieder stehen. Bot-Accou
 werden ausgelassen. Die Rollen der Mitglieder selbst werden nicht verändert.
 
 Beim Speichern werden fehlende Bot-Rechte bereits als Fehler gemeldet. Individuelle
-Discord-Ablehnungen werden als blockiert bzw. fehlgeschlagen gezählt. Fehlende
-Mitgliederdaten werden vor einem vollständigen Abgleich über den Members Intent
-nachgeladen. Schlägt dies fehl, meldet der Auftrag einen Fehler; es wird kein
+Discord-Ablehnungen werden als blockiert bzw. fehlgeschlagen gezählt. Die Mitgliederliste wird jetzt seitenweise über Discord-HTTP statt über einen
+Gateway-Chunk gelesen; bei Fehlern werden bekannte Kandidaten einzeln bestätigt. Schlägt dies fehl, meldet der Auftrag einen Fehler; es wird kein
 vollständiger Erfolg behauptet. Bei deaktiviertem Nickname-Modul bleibt die
 Anwendung pausiert.
 
@@ -66,7 +67,8 @@ abgeglichen. Die bisherige doppelte Event-Implementierung im Hauptskript wurde
 durch den registrierten Nickname-Cog ersetzt; der alte Aufruf-Hook delegiert zur
 Kompatibilität an den gemeinsamen Dienst.
 
-Vollständige Abgleiche und Einzeländerungen sind je Server serialisiert.
+Pro Server läuft höchstens ein vollständiger Abgleich. Änderungen sind je
+Mitglied serialisiert; Regel-Speicherung wartet nicht auf Discord-Netzwerkaufrufe.
 Konfiguration und Originalnamen verwenden eigene SQLite-Verbindungen. Die
 vorhandene Tabelle `nickname_rules` und der Konfigurationstransfer bleiben
 kompatibel. Für die neuen Originalnamen ist weiterhin das persistente
@@ -90,7 +92,10 @@ Keine Testsuiten hinzugefügt oder ausgeführt. Keine Browserprüfung, keine
 Live-Discord-Änderung und kein Produktivserver-Abgleich durchgeführt.
 
 
-## Korrektur: frische Discord-Daten und ungespeicherte Eingabe
+## Frühere Korrektur: frische Discord-Daten und ungespeicherte Eingabe
+
+Der folgende Abschnitt dokumentiert den früheren Chunk-Ansatz. Der aktuelle
+HTTP-Ablauf ist im Nachtrag unten beschrieben und ersetzt diesen Abruf.
 
 Der vollständige Abgleich hat zuvor nur bei einer unvollständigen Mitgliederliste
 nachgeladen und danach wieder die Objekte aus `guild.get_member` verwendet.
@@ -144,3 +149,77 @@ Die deutsche/englische Übersetzung wurde aus Batch 045 erzeugt. Keine Testsuite
 hinzugefügt oder ausgeführt, keine Live-Discord-Änderungen und keine Browserprüfung.
 Die konkret auf dem Produktivserver wirksame Rollenverteilung konnte hier nicht
 festgestellt werden; die neue Auswertung macht sie beim nächsten Anwenden sichtbar.
+
+
+## Aktuell: lange Wartezeit und fehlgeschlagene Mitgliederliste behoben
+
+Der bisherige vollständige Gateway-Chunk hatte einen Timeout von 60 Sekunden und
+blockierte die Prüfung aller Mitglieder, wenn der Chunk nicht geliefert wurde.
+Die Ursache konnte eine verzögerte Gateway-Antwort oder deren Begrenzung sein;
+die pauschale Fehlermeldung zum Server Members Intent war dafür zu ungenau.
+Zusätzlich hielt der Abgleich die Serversperre während des gesamten Abrufs und
+aller Nickname-Änderungen. Eigene Änderungen erzeugten weitere Event-Abrufe.
+
+Der neue Abgleich verwendet `guild.fetch_members(limit=None)` mit HTTP-Seiten
+von Discord. Jede Seite bzw. jeder notwendige Einzelabruf erhält eine Grenze von
+12 Sekunden. Die Prüfung beginnt bereits während des Einlesens. Ein Fehler beim
+Lesen verwirft keine bereits geprüften Mitglieder: bekannte Mitglieder werden
+weiter berücksichtigt und vor einer Änderung einzeln über HTTP bestätigt. Diese
+Auswertung heißt ausdrücklich unvollständig und enthält einen entsprechenden
+Hinweis. Ohne verfügbare Daten wird ein Fehler angezeigt. Ein erfolgloser Abruf
+behauptet keinen vollständigen Erfolg.
+
+Frische HTTP-Mitglieder werden direkt verwendet. Nur bei einem parallelen Event,
+einer jüngsten abweichenden eigenen Änderung oder im Cache-Fallback wird ein
+zusätzlicher Einzelabruf benötigt. Mitglieder ohne passende Regel und ohne
+Wiederherstellungsdaten benötigen keine Einzelabfragen und keine Schreibzugriffe.
+Ohne aktive Regeln und verwaltete Namen endet der Auftrag sofort. Das Laden aller
+Mitglieder ist dann unnötig. Discord-PATCH-Anfragen haben eine Grenze von 20 Sekunden;
+ein Timeout zählt als fehlgeschlagen, weitere Mitglieder werden trotzdem geprüft.
+Die vorhandene Discord-Ratenbegrenzung bleibt aktiv. Große Server können weiterhin
+mehr Zeit brauchen.
+
+Netzwerkaufrufe halten jetzt nur eine Mitgliedersperre. Bis zu vier Event-/Abgleich-
+Verarbeitungen sind global gleichzeitig möglich. Die Mitgliedersperren werden
+nach dem letzten wartenden Aufruf freigegeben und aus der Verwaltung entfernt.
+Eigene erfolgreiche Zielnamen werden kurz markiert, damit passende Gateway-Echos
+keinen zweiten HTTP-Abruf starten. Weitere Events derselben Person werden in einer
+Aufgabe gesammelt und bei zwischenzeitlicher Änderung erneut verarbeitet.
+
+Speichern, Starten und Stoppen sind pro Server separat serialisiert. Eine neue
+Speicherung stoppt den alten vollständigen Auftrag, sichert die neuen Regeln
+und startet einen neuen Abgleich. Die Konfigurationssperre umfasst keine Discord-
+Netzwerkaufrufe. Originalnamen und ausstehende Ziele werden weiter vor der
+Änderung gespeichert; Abbruch nach einer schon von Discord angenommenen Änderung
+verliert diese Wiederherstellungsdaten nicht. **Übernahme stoppen** macht bereits
+bestätigte Änderungen nicht rückgängig. Aktive Regeln reagieren weiterhin auf
+spätere Rollen-/Namensereignisse.
+
+Die Oberfläche unterscheidet den kurzen Speichervorgang vom Hintergrundauftrag.
+Sie zeigt geladen/geprüft und die bisherigen Ergebnisse auch während des Laufs.
+Der Editor bleibt verfügbar. Laden, Statusabfragen und Benutzeraktionen sind im
+Browser auf 20 Sekunden begrenzt; Fehler werden mit Wiederholungsmöglichkeit
+angezeigt. Alte Statusantworten dürfen keine neueren Speicher-/Stopp-Ergebnisse
+überschreiben. Verlassen der Seite bricht noch laufende Browseranfragen ab.
+
+Server-Inhaber und Rollen auf/über der Bot-Rolle erhalten eigene Meldungen.
+Zusätzlich steht ein Hinweis direkt an zu hoch stehenden oder gelöschten Rollen.
+Discord verbietet die Änderung des Server-Inhabers auch mit Administratorrechten;
+der Inhaber muss seinen eigenen Nickname selbst ändern. Eine Bot-Rolle oberhalb
+der betroffenen normalen Mitglieder bleibt erforderlich.
+
+Weitere Korrekturen: Rollenschlüssel werden vor der Duplikatprüfung normalisiert.
+Die Wiederherstellungstabelle wird mit ausdrücklich benannten Spalten beschrieben.
+`nickname_members` gilt beim Konfigurationstransfer jetzt als personenbezogene
+Laufzeitdaten statt als übertragbare Einstellung. Normale Exporte enthalten
+weiterhin `nickname_rules`, aber keine Originalnamen. Explizite Sicherungen mit
+Benutzerdaten bleiben möglich.
+
+Die neue Stopp-Route liegt unter `POST /guilds/{guild}/nickname/cancel` und verwendet
+wie die vorhandenen Nickname-Routen die Serverzugangsprüfung des authentifizierten
+BFF und den internen API-Key. Alle Bot-Aufrufe bleiben auf dem Bot-Loop.
+
+Prüfungen dieses Nachtrags: Python-Kompilierung der vier geänderten Bot-Dateien,
+TypeScript-Prüfung, Next.js-Produktionsbuild und `git diff --check` erfolgreich.
+Übersetzungen aus Batch 047 erzeugt. Keine Testsuiten hinzugefügt oder ausgeführt,
+keine Browserprüfung und keine Live-Nickname-Änderung gegen Discord durchgeführt.

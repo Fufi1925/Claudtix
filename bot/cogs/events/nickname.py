@@ -19,6 +19,7 @@ class NicknameRules(Cog):
 
     @commands.Cog.listener()
     async def on_member_update(self, before, after):
+        if nicknames.expected_update(before,after): return
         if before.roles != after.roles or before.nick != after.nick or before.global_name != after.global_name:
             await nicknames.apply_member(self.bot, after)
 

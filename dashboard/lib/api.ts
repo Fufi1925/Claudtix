@@ -239,7 +239,7 @@ export const api = {
       body: JSON.stringify({ enabled }),
     }),
   getChannels: (guildId: string) => request<DiscordChannel[]>(`/guilds/${guildId}/channels`),
-  getRoles: (guildId: string) => request<DiscordRole[]>(`/guilds/${guildId}/roles`),
+  getRoles: (guildId: string, signal?: AbortSignal) => request<DiscordRole[]>(`/guilds/${guildId}/roles`, { signal }),
 
   // Per-server dashboard access
   getGuildAccess: (guildId: string) =>
@@ -271,15 +271,17 @@ export const api = {
   saveTeamTool: (guildId: string, kind: string, config: unknown) => request<any>(`/team-tools/${guildId}/${kind}`, { method: "PATCH", body: JSON.stringify({ config }) }),
   publishTeamTool: (guildId: string, kind: string) => request<any>(`/team-tools/${guildId}/${kind}/publish`, { method: "POST", body: "{}" }),
   teamCheckAction: (guildId: string, checkId: string, action: string) => request<any>(`/team-tools/${guildId}/activity-check/${checkId}/${action}`, { method: "POST", body: "{}" }),
-  getNicknameRules: (guildId: string) => request<any>(`/guilds/${guildId}/nickname`),
-  updateNicknameRules: (guildId: string, data: any) =>
+  getNicknameRules: (guildId: string, signal?: AbortSignal) => request<any>(`/guilds/${guildId}/nickname`, { signal }),
+  updateNicknameRules: (guildId: string, data: any, signal?: AbortSignal) =>
     request<any>(`/guilds/${guildId}/nickname`, {
-      method: "PATCH",
+      signal, method: "PATCH",
       body: JSON.stringify(data),
     }),
 
-  applyNicknameRules: (guildId: string) =>
-    request<any>(`/guilds/${guildId}/nickname/apply`, { method: "POST" }),
+  applyNicknameRules: (guildId: string, signal?: AbortSignal) =>
+    request<any>(`/guilds/${guildId}/nickname/apply`, { method: "POST", signal }),
+  cancelNicknameRules: (guildId: string, signal?: AbortSignal) =>
+    request<any>(`/guilds/${guildId}/nickname/cancel`, { method: "POST", signal }),
 
   getExtraSettings: (guildId: string) => request<any>(`/guilds/${guildId}/extra-settings`),
   updateExtraSettings: (guildId: string, data: any) =>

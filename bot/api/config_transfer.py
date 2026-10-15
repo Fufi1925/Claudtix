@@ -53,6 +53,8 @@ USER_DATA_TABLES = {
     "verification_logs",
     # Per-member role assignments, not a server setting.
     "custom_roles",
+    # Original/applied nicknames belong to members, not portable server rules.
+    "nickname_members",
 }
 
 # NOTE: `np` (the no-prefix allow list) used to be treated as user data and

@@ -9798,6 +9798,33 @@ export const phrasePairs: Array<[de: string, en: string]> = [
   ["Discord konnte diese Aktion nicht abschließen. Bitte Kanalrechte prüfen und erneut versuchen.", "Discord could not complete this action. Check channel permissions and try again."],
   ["Check nicht gefunden.", "Check not found."],
   ["Fehlende Benutzerkennung.", "Missing actor."],
+
+  // ════════════════════════════════════════════════════════════════
+  // Vollstaendige Abdeckung der Dashboard-Oberflaeche. Diese Eintraege
+  // stammen aus tools/build_dom_translations.py — nicht von Hand hier
+  // pflegen, sondern die Batches in tools/i18n_work/ anpassen und den
+  // Generator neu laufen lassen.
+  // ════════════════════════════════════════════════════════════════
+  ["Die Anfrage hat zu lange gedauert. Bitte erneut versuchen; gespeicherte Regeln bleiben erhalten.", "The request took too long. Please try again; saved rules are kept."],
+  ["Regeln gespeichert. Die Übernahme läuft im Hintergrund.", "Rules saved. Application continues in the background."],
+  ["Übernahme stoppen", "Stop application"],
+  ["Die Übernahme konnte nicht gestoppt werden.", "Could not stop nickname application."],
+  ["Mitglieder werden über Discord geladen …", "Loading members through Discord …"],
+  ["Mitglieder geladen", "members loaded"],
+  ["Deine Regeln sind gespeichert. Du kannst sie weiter bearbeiten; erneutes Speichern ersetzt den laufenden Auftrag.", "Your rules are saved. You can keep editing them; saving again replaces the running job."],
+  ["Der Server-Inhaber bleibt durch Discord geschützt, auch wenn der Bot Administratorrechte hat.", "Discord protects the server owner even when the bot has Administrator permission."],
+  ["Server-Inhaber geschützt:", "Server owner protected:"],
+  ["Discord erlaubt Bots nicht, den Nickname des Server-Inhabers zu ändern. Dieser muss seinen Namen selbst ändern.", "Discord does not allow bots to change the server owner’s nickname. The owner must change it themselves."],
+  ["Bot-Rolle zu niedrig:", "Bot role too low:"],
+  ["Verschiebe die Bot-Rolle über die betroffenen Mitglieder und wende die Regeln erneut an.", "Move the bot role above the affected members and apply the rules again."],
+  ["Discord hat einzelne Anfragen abgelehnt. Prüfe die Bot-Rechte und versuche es erneut.", "Discord rejected some requests. Check the bot permissions and try again."],
+  ["Einzelne Discord-Anfragen haben zu lange gedauert. Andere Mitglieder wurden weiter geprüft.", "Some Discord requests took too long. Other members continued to be checked."],
+  ["Diese Rolle steht auf oder über der Bot-Rolle. Verschiebe die Bot-Rolle nach oben.", "This role is at or above the bot role. Move the bot role higher."],
+  ["Diese Rolle wurde gelöscht. Entferne diese Regel vor dem Speichern.", "This role was deleted. Remove this rule before saving."],
+  ["Discord hat die vollständige Mitgliederliste nicht geliefert. Bekannte Mitglieder werden trotzdem geprüft; die Auswertung ist unvollständig.", "Discord did not provide the full member list. Known members are still checked; the report is incomplete."],
+  ["Keine aktiven Nickname-Regeln und keine verwalteten Namen vorhanden.", "There are no active nickname rules or managed names."],
+  ["Discord-Mitglieder konnten nicht geladen werden. Bitte erneut anwenden; vorhandene Regeln bleiben gespeichert.", "Could not load Discord members. Please apply again; existing rules remain saved."],
+  ["Übernahme gestoppt. Deine Regeln bleiben gespeichert.", "Application stopped. Your rules remain saved."],
 ];
 
 /**

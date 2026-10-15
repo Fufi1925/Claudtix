@@ -1,6 +1,12 @@
 {
  "commits": [
   {
+   "commit": "ac5584f146f653f04d142b34424d4a2342b506df",
+   "at": "1792105017",
+   "subject": "KI-Chat in der Dashboard-Navigation grau und nicht anklickbar darstellen",
+   "body": "Der Eintrag KI-Chat bleibt unter Team-Alltag sichtbar, ist aber grau ausgeblendet\nund hat kein Linkziel. Dazu unterstützt die gemeinsame Workspace-Navigation einen\ngesperrten Zielstatus. Der Eintrag erhält aria-disabled und einen deutschen oder\nenglischen Verfügbarkeitshinweis. Die Darstellung gilt auf Desktop und Mobilgeräten,\nin Suchergebnissen und bei bereits gespeicherten Favoriten. Gesperrte Ziele können\nnicht neu angeheftet werden; Enter in der Sidebar-Suche überspringt sie, statt sie\nper Router zu öffnen. In der bisherigen Tab-Leiste wird KI-Chat ebenfalls ohne\nLink ausgegeben. Andere Navigationseinträge bleiben verwendbar.\n\nBenutzung: In der Sidebar unter Team-Alltag ist KI-Chat vorerst als grauer Eintrag\nsichtbar. Es gibt hier aktuell keine Navigation zu diesem Tab. Die Änderung gilt\nfür die Navigation und löscht keine bestehenden Einstellungen oder Bot-Funktionen.\nDer ergänzende Hinweis steht in docs/team-tools-dashboard.md.\n\nPrüfungen: TypeScript-Prüfung erfolgreich, git diff --check erfolgreich. Darstellung\nund Such-/Favoritenpfade im Code durchgesehen. Keine Testsuiten hinzugefügt oder\nausgeführt, kein neuer Produktionsbuild und keine Browser- oder Live-Prüfung.\nVollständiges Änderungsarchiv vor dem Commit mit freeze_history.py aktualisiert;\nhistorische Berichte bleiben erhalten."
+  },
+  {
    "commit": "8ea684212ad1ef2cc220392bd2a67de5994f639e",
    "at": "1792104474",
    "subject": "Eigene Dashboard-Tabs für Aktivitäts-Checks, Schichten und KI-Chat ergänzen",

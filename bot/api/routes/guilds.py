@@ -737,22 +737,20 @@ async def _save_nickname_rules(bot, guild_id, data):
     guild = bot.get_guild(guild_id)
     if guild is None:
         raise HTTPException(404, "Der Bot ist nicht auf diesem Server.")
-    if nicknames.running(guild_id):
-        raise HTTPException(409, "Die Nicknames werden gerade übernommen. Bitte kurz warten.")
     try:
         rules = nicknames.validate(data.get("rules", []), guild)
     except ValueError as error:
         raise HTTPException(400, str(error)) from error
     if not nicknames.permissions(guild)["can_manage"]:
         raise HTTPException(403, "Dem Bot fehlt die Berechtigung Nicknames verwalten.")
-    async with nicknames.guild_lock(guild_id), nicknames.connection() as db:
-        if nicknames.running(guild_id):
-            raise HTTPException(409, "Die Nicknames werden gerade übernommen. Bitte kurz warten.")
-        previous = await nicknames.rules_for(db, guild_id)
-        await db.execute("DELETE FROM nickname_rules WHERE guild_id=?", (guild_id,))
-        await db.executemany("INSERT INTO nickname_rules (guild_id,role_id,prefix,suffix,enabled) VALUES (?,?,?,?,?)", [
-            (guild_id, int(rule["role_id"]), rule["prefix"], rule["suffix"], int(rule["enabled"])) for rule in rules])
-        await db.commit()
+    async with nicknames.operation_lock(guild_id):
+        await nicknames.stop_apply(guild_id)
+        async with nicknames.guild_lock(guild_id), nicknames.connection() as db:
+            previous = await nicknames.rules_for(db, guild_id)
+            await db.execute("DELETE FROM nickname_rules WHERE guild_id=?", (guild_id,))
+            await db.executemany("INSERT INTO nickname_rules (guild_id,role_id,prefix,suffix,enabled) VALUES (?,?,?,?,?)", [
+                (guild_id, int(rule["role_id"]), rule["prefix"], rule["suffix"], int(rule["enabled"])) for rule in rules])
+            await db.commit()
         application = nicknames.start_apply(bot, guild, legacy_rules=previous)
     return {"status": "success", "rules": rules, "application": application,
         "permissions": nicknames.permissions(guild)}
@@ -772,8 +770,20 @@ async def reapply_nickname_rules(guild_id: int, bot: "universitybot" = Depends(g
             raise HTTPException(404, "Der Bot ist nicht auf diesem Server.")
         if not nicknames.permissions(guild)["can_manage"]:
             raise HTTPException(403, "Dem Bot fehlt die Berechtigung Nicknames verwalten.")
-        return {"application": nicknames.start_apply(bot, guild)}
+        async with nicknames.operation_lock(guild_id):
+            return {"application": nicknames.start_apply(bot, guild)}
     return await run_on_bot_loop(apply())
+
+
+@router.post("/{guild_id}/nickname/cancel", summary="Stop nickname application without removing saved rules")
+async def cancel_nickname_rules(guild_id: int, bot: "universitybot" = Depends(get_bot)):
+    async def stop():
+        from utils import nickname_rules as nicknames
+        if bot.get_guild(guild_id) is None:
+            raise HTTPException(404, "Der Bot ist nicht auf diesem Server.")
+        async with nicknames.operation_lock(guild_id):
+            return {"application": await nicknames.stop_apply(guild_id)}
+    return await run_on_bot_loop(stop())
 
 
 # ========== EXTRA SETTINGS ==========

@@ -3,9 +3,10 @@ from __future__ import annotations
 
 import asyncio
 import logging
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, aclosing
 from pathlib import Path
 import time
+import uuid
 
 import aiosqlite
 import discord
@@ -17,10 +18,39 @@ _locks: dict[int, asyncio.Lock] = {}
 _jobs: dict[int, asyncio.Task] = {}
 _status: dict[int, dict] = {}
 _schema_lock = asyncio.Lock()
+_operation_locks: dict[int, asyncio.Lock] = {}
+_member_tasks: dict[tuple[int,int], asyncio.Task] = {}
+_expected: dict[tuple[int,int], tuple[str | None,float]] = {}
+_member_locks: dict[tuple[int,int], asyncio.Lock] = {}
+_member_dirty: set[tuple[int,int]] = set()
+_member_lock_users: dict[tuple[int,int],int] = {}
+_slots = asyncio.Semaphore(4)
+READ_TIMEOUT = 12
+EDIT_TIMEOUT = 20
+
+
+def operation_lock(guild_id):
+    return _operation_locks.setdefault(int(guild_id),asyncio.Lock())
 
 
 def guild_lock(guild_id):
     return _locks.setdefault(int(guild_id), asyncio.Lock())
+
+
+@asynccontextmanager
+async def member_lock(guild_id,user_id):
+    key=(guild_id,user_id)
+    lock=_member_locks.setdefault(key,asyncio.Lock())
+    _member_lock_users[key]=_member_lock_users.get(key,0)+1
+    try:
+        async with lock: yield
+    finally:
+        remaining=_member_lock_users[key]-1
+        if remaining:
+            _member_lock_users[key]=remaining
+        else:
+            _member_lock_users.pop(key,None)
+            _member_locks.pop(key,None)
 
 
 @asynccontextmanager
@@ -56,6 +86,7 @@ def validate(raw, guild):
         role_id = str(rule.get("role_id", ""))
         if not role_id.isdigit() or len(role_id) > 19:
             raise ValueError("Bitte eine vorhandene Serverrolle auswählen.")
+        role_id = str(int(role_id))
         role = guild.get_role(int(role_id))
         if role is None or role_id in seen:
             raise ValueError("Bitte jede vorhandene Serverrolle nur einmal auswählen.")
@@ -98,6 +129,8 @@ def running(guild_id):
 
 
 async def _apply_one(bot, guild, member, db, rules, legacy_rules=()):
+    if not guild_modules.is_enabled(guild.id,"nickname"):
+        return "unchanged", "paused"
     if member.bot:
         return "unchanged", None
     async with db.execute("SELECT * FROM nickname_members WHERE guild_id=? AND user_id=?", (guild.id, member.id)) as cursor:
@@ -138,7 +171,7 @@ async def _apply_one(bot, guild, member, db, rules, legacy_rules=()):
         room = 32 - len(match["prefix"]) - len(match["suffix"])
         desired = match["prefix"] + base[:room] + match["suffix"]
         # Keep recovery data even if the process stops after Discord accepts.
-        await db.execute("""INSERT INTO nickname_members VALUES (?,?,?,?,?)
+        await db.execute("""INSERT INTO nickname_members (guild_id,user_id,original_nick,applied_nick,pending_nick) VALUES (?,?,?,?,?)
             ON CONFLICT(guild_id,user_id) DO UPDATE SET original_nick=excluded.original_nick,
             applied_nick=excluded.applied_nick,pending_nick=excluded.pending_nick""",
             (guild.id, member.id, original, row["applied_nick"] if managed else current, desired))
@@ -149,9 +182,12 @@ async def _apply_one(bot, guild, member, db, rules, legacy_rules=()):
     changed = current != desired
     if changed:
         try:
-            updated = await member.edit(nick=desired, reason="CloudTIX dashboard nickname rule")
+            _expected[(guild.id,member.id)] = (desired,time.monotonic()+30)
+            updated = await asyncio.wait_for(member.edit(nick=desired, reason="CloudTIX dashboard nickname rule"),EDIT_TIMEOUT)
             if updated is None or updated.nick != desired:
                 return "failed", "not_confirmed"
+        except asyncio.TimeoutError:
+            return "failed", "timeout"
         except discord.NotFound:
             await db.execute("DELETE FROM nickname_members WHERE guild_id=? AND user_id=?", (guild.id, member.id))
             await db.commit()
@@ -168,77 +204,177 @@ async def _apply_one(bot, guild, member, db, rules, legacy_rules=()):
     return ("changed", None) if changed else ("unchanged", "already_correct")
 
 
+def expected_update(before,after):
+    key=(after.guild.id,after.id)
+    expected=_expected.get(key)
+    if expected is None: return False
+    if expected[1]<time.monotonic():
+        _expected.pop(key,None)
+        return False
+    return before.roles==after.roles and before.global_name==after.global_name and after.nick==expected[0]
+
+
 async def apply_member(bot, member):
-    guild = member.guild
-    if member.bot or not guild_modules.is_enabled(guild.id, "nickname"):
+    guild=member.guild
+    if member.bot or not guild_modules.is_enabled(guild.id,"nickname"): return
+    key=(guild.id,member.id)
+    # One delayed task per member absorbs duplicate gateway events.
+    if key in _member_tasks and not _member_tasks[key].done():
+        _member_dirty.add(key)
         return
-    async with guild_lock(guild.id), connection() as db:
-        # Events can wait behind a bulk update. Read Discord's current state
-        # so a queued old event cannot put a previous nickname back.
+
+    async def process():
         try:
-            member = await guild.fetch_member(member.id)
+            while True:
+                _member_dirty.discard(key)
+                await asyncio.sleep(.3)
+                async with member_lock(*key),_slots,connection() as db:
+                    if not guild_modules.is_enabled(guild.id,"nickname"): return
+                    rules=await rules_for(db,guild.id)
+                    if not rules:
+                        async with db.execute("SELECT 1 FROM nickname_members WHERE guild_id=? AND user_id=?",key) as cursor:
+                            if await cursor.fetchone() is None: return
+                    current=await asyncio.wait_for(guild.fetch_member(member.id),READ_TIMEOUT)
+                    rules=await rules_for(db,guild.id)
+                    result,reason=await _apply_one(bot,guild,current,db,rules)
+                    if result in {"failed","blocked"}:
+                        logging.warning("Nickname guild=%s member=%s result=%s reason=%s",guild.id,member.id,result,reason)
+                if key not in _member_dirty: break
         except discord.NotFound:
-            return
-        result, reason = await _apply_one(bot, guild, member, db, await rules_for(db, guild.id))
-        if result in {"failed", "blocked"}:
-            logging.warning("Nickname rule guild=%s member=%s result=%s reason=%s", guild.id, member.id, result, reason)
+            async with connection() as db:
+                await db.execute("DELETE FROM nickname_members WHERE guild_id=? AND user_id=?",key)
+                await db.commit()
+        except (asyncio.TimeoutError,discord.HTTPException):
+            logging.warning("Nickname event could not be applied for guild=%s member=%s",*key)
+        except Exception:
+            logging.exception("Nickname event failed guild=%s member=%s",*key)
+        finally:
+            if _member_tasks.get(key) is asyncio.current_task(): _member_tasks.pop(key,None)
+            _member_dirty.discard(key)
+
+    _member_tasks[key]=asyncio.create_task(process())
+
+
+async def stop_apply(guild_id):
+    task=_jobs.get(guild_id)
+    if task and not task.done():
+        task.cancel()
+        try: await task
+        except asyncio.CancelledError: pass
+    return application(guild_id)
+
+
+async def member_stream(guild,status):
+    """Use paginated HTTP instead of waiting for a gateway chunk response."""
+    seen=set()
+    iterator=guild.fetch_members(limit=None).__aiter__()
+    try:
+        while True:
+            try: member=await asyncio.wait_for(iterator.__anext__(),READ_TIMEOUT)
+            except StopAsyncIteration: break
+            if member.id not in seen:
+                seen.add(member.id)
+                status["loaded"]+=1
+                yield member,False
+        status["complete"]=True
+    except (asyncio.TimeoutError,discord.HTTPException,discord.ClientException) as error:
+        logging.warning("Nickname member listing failed guild=%s kind=%s; checking cached members",guild.id,type(error).__name__)
+        status["source"]="cache"
+        status["detail"]="Discord hat die vollständige Mitgliederliste nicht geliefert. Bekannte Mitglieder werden trotzdem geprüft; die Auswertung ist unvollständig."
+        for member in guild.members:
+            if member.id not in seen:
+                seen.add(member.id)
+                status["loaded"]+=1
+                yield member,True
+    finally:
+        await iterator.aclose()
 
 
 def start_apply(bot, guild, *, legacy_rules=None):
-    if running(guild.id):
-        return application(guild.id)
-    status = {"state": "running", "total": 0, "checked": 0, "changed": 0, "unchanged": 0,
-        "blocked": 0, "failed": 0, "reasons": {}, "rule_matches": {}, "started_at": time.time(), "detail": ""}
-    _status[guild.id] = status
+    if running(guild.id): return application(guild.id)
+    status={"id":uuid.uuid4().hex,"state":"running","phase":"loading","source":"http","complete":False,
+        "loaded":0,"total":0,"checked":0,"changed":0,"unchanged":0,"blocked":0,"failed":0,
+        "reasons":{},"rule_matches":{},"started_at":time.time(),"detail":""}
+    _status[guild.id]=status
+
+    def record(result,reason):
+        status[result]+=1
+        status["checked"]+=1
+        if reason: status["reasons"][reason]=status["reasons"].get(reason,0)+1
 
     async def sweep():
         try:
-            if not guild_modules.is_enabled(guild.id, "nickname"):
-                status.update(state="paused", detail="Das Nickname-Modul ist deaktiviert.")
+            if not guild_modules.is_enabled(guild.id,"nickname"):
+                status.update(state="paused",detail="Das Nickname-Modul ist deaktiviert.")
                 return
-            async with guild_lock(guild.id), connection() as db:
-                rules = await rules_for(db, guild.id)
-                # A full cache can still be stale. Always request fresh member
-                # data and use the returned objects: discord.py's chunk cache
-                # deliberately does not replace existing joined members.
-                try:
-                    snapshot = await asyncio.wait_for(guild.chunk(cache=True), 60)
-                except (asyncio.TimeoutError, discord.ClientException, discord.HTTPException) as error:
-                    raise ValueError("Die Mitgliederliste konnte nicht vollständig geladen werden. Bitte den Server Members Intent prüfen und erneut versuchen.") from error
-                if len(snapshot) < (guild.member_count or 0):
-                    raise ValueError("Die Mitgliederliste ist noch unvollständig. Bitte später erneut versuchen.")
-                members = [member for member in snapshot if not member.bot]
-                status["total"] = len(members)
-                status["rule_matches"] = {rule["role_id"]: 0 for rule in rules}
-                for member in members:
-                    if not guild_modules.is_enabled(guild.id, "nickname"):
-                        status.update(state="paused", detail="Das Nickname-Modul ist deaktiviert.")
+            async with connection() as db:
+                rules=await rules_for(db,guild.id)
+                async with db.execute("SELECT user_id FROM nickname_members WHERE guild_id=?",(guild.id,)) as cursor:
+                    managed_ids={row[0] for row in await cursor.fetchall()}
+            status["rule_matches"]={rule["role_id"]:0 for rule in rules}
+            if not any(rule["enabled"] and (rule["prefix"] or rule["suffix"]) for rule in rules) and not managed_ids:
+                status.update(state="done",phase="done",complete=True,detail="Keine aktiven Nickname-Regeln und keine verwalteten Namen vorhanden.")
+                return
+            if not permissions(guild)["can_manage"]:
+                status.update(state="error",detail="Dem Bot fehlt die Berechtigung Nicknames verwalten.")
+                return
+            async with aclosing(member_stream(guild,status)) as stream:
+                async for member,cached in stream:
+                    if not guild_modules.is_enabled(guild.id,"nickname"):
+                        status.update(state="paused",detail="Das Nickname-Modul ist deaktiviert.")
                         return
-                    match = matching_rule(guild, member, rules)
-                    if match:
-                        status["rule_matches"][match["role_id"]] += 1
-                    result, reason = await _apply_one(bot, guild, member, db, rules, legacy_rules)
-                    status[result] += 1
-                    status["checked"] += 1
-                    if reason:
-                        status["reasons"][reason] = status["reasons"].get(reason, 0) + 1
-                    # Discord's own rate limiter remains active. Avoid a burst
-                    # of nickname PATCH requests on large servers.
-                    if result == "changed":
-                        await asyncio.sleep(.25)
-            status["state"] = "done"
+                    if member.bot: continue
+                    status["phase"]="applying"
+                    status["total"]+=1
+                    match=matching_rule(guild,member,rules)
+                    if match is None and member.id not in managed_ids:
+                        record("unchanged","no_rule")
+                        continue
+                    try:
+                        # Network calls only hold this member's lock. Reads and
+                        # configuration never wait for Discord rate limits.
+                        async with member_lock(guild.id,member.id),_slots,connection() as db:
+                            # The HTTP page is already fresh. Re-fetch only cached
+                            # fallback data or a member with a concurrent event/edit.
+                            key=(guild.id,member.id)
+                            expected=_expected.get(key)
+                            concurrent=key in _member_tasks or (expected and expected[1]>time.monotonic() and expected[0]!=member.nick)
+                            if member.id!=guild.owner_id and (cached or concurrent):
+                                member=await asyncio.wait_for(guild.fetch_member(member.id),READ_TIMEOUT)
+                            match=matching_rule(guild,member,rules)
+                            if match: status["rule_matches"][match["role_id"]]+=1
+                            result,reason=await _apply_one(bot,guild,member,db,rules,legacy_rules)
+                    except discord.NotFound:
+                        result,reason="unchanged","left"
+                    except asyncio.TimeoutError:
+                        result,reason="failed","timeout"
+                    except discord.Forbidden:
+                        result,reason="blocked","discord"
+                    except discord.HTTPException:
+                        result,reason="failed","discord"
+                    record(result,reason)
+                    if reason=="paused":
+                        status.update(state="paused",detail="Das Nickname-Modul ist deaktiviert.")
+                        return
+                    if result=="changed": await asyncio.sleep(.1)
+            status["phase"]="done"
+            status["state"]="done" if status["complete"] else "partial"
+            if not status["loaded"] and not status["complete"]:
+                status.update(state="error",detail="Discord-Mitglieder konnten nicht geladen werden. Bitte erneut anwenden; vorhandene Regeln bleiben gespeichert.")
         except asyncio.CancelledError:
-            status.update(state="error", detail="Die Übernahme wurde unterbrochen. Bitte erneut anwenden.")
+            status.update(state="cancelled",phase="done",detail="Übernahme gestoppt. Deine Regeln bleiben gespeichert.")
             raise
-        except Exception as error:
-            status.update(state="error", detail=str(error) if isinstance(error, ValueError) else "Die Nicknames konnten nicht vollständig übernommen werden. Bitte erneut anwenden.")
-            logging.exception("Nickname reconciliation failed for guild %s", guild.id)
+        except Exception:
+            status.update(state="error",detail="Die Nicknames konnten nicht vollständig übernommen werden. Bitte erneut anwenden.")
+            logging.exception("Nickname reconciliation failed for guild %s",guild.id)
         finally:
-            status["finished_at"] = time.time()
-            if _jobs.get(guild.id) is asyncio.current_task():
-                _jobs.pop(guild.id, None)
+            status["finished_at"]=time.time()
+            if _jobs.get(guild.id) is asyncio.current_task(): _jobs.pop(guild.id,None)
+            now=time.monotonic()
+            for key,value in list(_expected.items()):
+                if value[1]<now: _expected.pop(key,None)
 
-    _jobs[guild.id] = asyncio.create_task(sweep())
+    _jobs[guild.id]=asyncio.create_task(sweep())
     return application(guild.id)
 
 
@@ -249,5 +385,4 @@ async def configured_guilds():
 
 
 def cancel_jobs():
-    for task in list(_jobs.values()):
-        task.cancel()
+    for task in [*list(_jobs.values()),*list(_member_tasks.values())]: task.cancel()
