@@ -64,7 +64,7 @@ export function guildWorkspaceNavigation(guildId: string, access: {
     { name: "Tickets & Support", items: [
         { name: "Tickets", href: `${root}/tickets`, icon: Ticket, keywords: "support ticket panel" },
         { name: "Bewerbungen", href: `${root}/applications`, icon: FileText, keywords: "application formular" },
-        { name: "Support-Warteraum", href: `${root}/supportqueue`, icon: Headphones, keywords: "beta warteschlange" },
+        { name: "Support-Warteraum", href: `${root}/supportqueue`, icon: Headphones, keywords: "support warteraum warteschlange öffnungszeiten wartemusik audio hilfe" },
       ] },
     { name: "Voice & Musik", items: [
         { name: "Musik", href: `${root}/music`, icon: Music, keywords: "music songs playlist" },

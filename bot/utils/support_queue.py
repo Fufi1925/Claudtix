@@ -1,202 +1,129 @@
-"""
-Support-Warteraum: wer wartet gerade, und die vier Einstellungen.
-
-Die Idee
---------
-Ein Sprachkanal wird zum Warteraum erklaert. Betritt ihn jemand, kommt
-der Bot dazu und spielt Wartemusik. Gleichzeitig bekommt das Team eine
-Meldung im eingestellten Kanal, mit Erwaehnung der Team-Rolle.
-
-Was hier bewusst NICHT mehr einstellbar ist
--------------------------------------------
-Vorher gab es acht Felder: eigene Ansage, eigene Musik-URL, Dauer,
-Cooldown, Erinnerungsabstand, Zahl der Erinnerungen, Ping-trotz-Team,
-Meldekanal. Auf ausdruecklichen Wunsch bleiben vier:
-
-    an/aus · Warteraum-Kanal · Meldekanal · Team-Rolle
-
-Alles Uebrige steht fest. Der Grund ist nicht Bequemlichkeit: jede
-zusaetzliche Einstellung war ein Weg, das System kaputt einzustellen
--- eine Musik-URL, die Lavalink nicht findet; ein Cooldown von einer
-Stunde, nach dem sich niemand mehr meldet. Die festen Werte unten
-sind erprobt.
-
-Die Nachricht ist nicht bearbeitbar. Sie enthaelt genau das, was das
-Team braucht: wer wartet, seit wann, in welchem Kanal.
-
-Speicher
---------
-`db/support_queue.db`. Braucht ein Railway-Volume, sonst sind die
-Einstellungen nach jedem Deploy weg. Die Wartenden selbst stehen nur
-im Arbeitsspeicher -- nach einem Neustart sitzt ohnehin niemand mehr
-in einem Kanal, den der Bot noch kennt.
-"""
-
+"""Persistent support settings, weekly hours and in-memory queue state."""
 from __future__ import annotations
 
+import json
 import time
-
+from datetime import datetime, timedelta, timezone
+from zoneinfo import ZoneInfo
 import aiosqlite
 
 DB_PATH = "db/support_queue.db"
-
-
-# ── Die festen Werte ─────────────────────────────────────────────────
-#
-# Frueher waren das alles Felder im Dashboard. Sie stehen hier, damit
-# klar ist, was gilt -- und damit ein spaeteres Nachjustieren an einer
-# Stelle passiert und nicht auf jedem Server einzeln.
-
-#: Obergrenze fuer einen Durchgang Wartemusik, in Sekunden.
-#:
-#: Das ist ausdruecklich eine GRENZE, keine feste Dauer. Wie lange
-#: wirklich gespielt wird, sagt der Track selbst -- Lavalink kennt
-#: seine Laenge.
-#:
-#: Vorher stand hier 30, und die Schleife schnitt jedes Stueck hart
-#: nach 30 Sekunden ab (`end=sekunden * 1000`). Bei der jetzt
-#: hochgeladenen Datei (85 Sekunden) hiess das: nach einem Drittel
-#: bricht sie ab und faengt von vorn an -- man hoert nie mehr als den
-#: Anfang. Nachgemessen in repro/bug_leave.py.
-#:
-#: Zehn Minuten sind hoch genug fuer jede uebliche Warteschleife und
-#: niedrig genug, dass ein haengender Track die Schleife nicht fuer
-#: immer blockiert.
 MAX_TRACK_SECONDS = 600
-
-#: Wie lange gewartet wird, wenn gar keine Musik geladen werden kann.
-#: Ohne diese Pause wiederholte die Schleife den Versuch im
-#: Sekundentakt und liefe bei voller Last durch.
 SILENCE_SECONDS = 30
-
-#: Wie lange nach einer Meldung nicht erneut gemeldet wird.
-#:
-#: Ohne diese Sperre loeste jedes Wackeln der Verbindung eine neue
-#: Erwaehnung aus -- bei instabilem Netz im Sekundentakt. Zwei Minuten
-#: sind lang genug gegen die Lawine und kurz genug, dass ein echter
-#: zweiter Wartender nicht untergeht.
 PING_COOLDOWN = 120
-
-#: Nach wie vielen Sekunden ohne Reaktion erinnert wird.
 REMINDER_SECONDS = 300
-
-#: Wie oft hoechstens erinnert wird. Danach ist Ruhe -- ein Bot, der
-#: endlos weiterpingt, wird abgeschaltet.
 MAX_REMINDERS = 3
-
-#: Wird auch gemeldet, wenn schon jemand vom Team im Warteraum sitzt?
-#: Nein: dann ist ja bereits jemand da.
 PING_WHEN_STAFF_PRESENT = False
-
-
-#: Die Spalten, an EINER Stelle.
-#:
-#: `CREATE TABLE IF NOT EXISTS` aendert an einer bestehenden Tabelle
-#: nichts. Wer die Tabelle schon hat, bekaeme bei einer neuen Spalte
-#: sonst „no such column".
-#:
-#: Die alten Spalten (greeting, music_url, music_seconds,
-#: ping_cooldown, ...) werden absichtlich NICHT geloescht: auf einer
-#: laufenden Installation stehen dort Werte, und ein DROP COLUMN
-#: waere nicht rueckgaengig zu machen. Sie werden nur nicht mehr
-#: gelesen.
-COLUMNS: tuple[tuple[str, str], ...] = (
-    ("channel_id", "INTEGER"),
-    ("enabled", "INTEGER DEFAULT 0"),
-    ("notify_channel_id", "INTEGER"),
-    ("staff_role_id", "INTEGER"),
-    ("updated_at", "REAL DEFAULT 0"),
+COLUMNS = (
+    ("channel_id", "INTEGER"), ("enabled", "INTEGER DEFAULT 0"),
+    ("notify_channel_id", "INTEGER"), ("staff_role_id", "INTEGER"),
+    ("updated_at", "REAL DEFAULT 0"), ("schedule_enabled", "INTEGER DEFAULT 0"),
+    ("timezone", "TEXT DEFAULT 'Europe/Berlin'"), ("opening_hours", "TEXT DEFAULT '{}'"),
+    ("volume", "INTEGER DEFAULT 35"), ("audio_open", "TEXT DEFAULT '{}'"),
+    ("audio_closed", "TEXT DEFAULT '{}'"), ("panel_channel_id", "INTEGER"),
+    ("panel_message_id", "INTEGER"),
 )
+JSON_FIELDS = {"opening_hours", "audio_open", "audio_closed"}
 
-
-async def ensure_schema(db: aiosqlite.Connection) -> None:
-    await db.execute(
-        """
-        CREATE TABLE IF NOT EXISTS support_queue (
-            guild_id INTEGER PRIMARY KEY
-        )
-        """
-    )
+async def ensure_schema(db):
+    await db.execute("CREATE TABLE IF NOT EXISTS support_queue (guild_id INTEGER PRIMARY KEY)")
+    async with db.execute("PRAGMA table_info(support_queue)") as c:
+        names = {r[1] for r in await c.fetchall()}
     for name, typ in COLUMNS:
-        try:
-            await db.execute(f"ALTER TABLE support_queue ADD COLUMN {name} {typ}")
-        except Exception:  # noqa: BLE001 - Spalte existiert bereits
-            pass
+        if name not in names:
+            try:
+                await db.execute(f"ALTER TABLE support_queue ADD COLUMN {name} {typ}")
+            except aiosqlite.OperationalError as exc:
+                if "duplicate column name" not in str(exc).lower():
+                    raise
     await db.commit()
 
+async def get(db, guild_id):
+    async with db.execute("SELECT * FROM support_queue WHERE guild_id = ?", (guild_id,)) as c:
+        row = await c.fetchone()
+        names = [d[0] for d in c.description]
+    result = dict(zip(names, row)) if row else {}
+    result = {k: result.get(k) for k, _ in COLUMNS} | {"guild_id": guild_id}
+    for name in JSON_FIELDS:
+        try:
+            result[name] = json.loads(result[name] or "{}")
+        except (ValueError, TypeError):
+            result[name] = {}
+    for name in ("enabled", "schedule_enabled"):
+        result[name] = bool(result[name])
+    result["timezone"] = result["timezone"] or "Europe/Berlin"
+    result["volume"] = 35 if result["volume"] is None else result["volume"]
+    result["updated_at"] = result["updated_at"] or 0
+    return result
 
-async def get(db: aiosqlite.Connection, guild_id: int) -> dict:
-    """Die Einstellungen eines Servers -- immer vollstaendig.
-
-    Nie None: ein Server ohne Eintrag ist schlicht ein Server mit
-    ausgeschaltetem Warteraum, und der Aufrufer soll das nicht bei
-    jedem Zugriff pruefen muessen.
-    """
-    db.row_factory = aiosqlite.Row
-    async with db.execute(
-        "SELECT * FROM support_queue WHERE guild_id = ?", (guild_id,)
-    ) as cursor:
-        zeile = await cursor.fetchone()
-
-    if zeile is None:
-        return {
-            "guild_id": guild_id,
-            "enabled": False,
-            "channel_id": None,
-            "notify_channel_id": None,
-            "staff_role_id": None,
-            "updated_at": 0.0,
-        }
-
-    daten = dict(zeile)
-    return {
-        "guild_id": guild_id,
-        "enabled": bool(daten.get("enabled")),
-        "channel_id": daten.get("channel_id") or None,
-        "notify_channel_id": daten.get("notify_channel_id") or None,
-        "staff_role_id": daten.get("staff_role_id") or None,
-        "updated_at": float(daten.get("updated_at") or 0),
-    }
-
-
-async def save(db: aiosqlite.Connection, guild_id: int, **felder) -> dict:
-    """Einzelne Felder aendern; alles Uebrige bleibt stehen."""
-    erlaubt = {name for name, _ in COLUMNS}
-    zu_setzen: dict[str, object] = {}
-
-    for schluessel, wert in felder.items():
-        if schluessel not in erlaubt:
-            continue
-
-        if schluessel == "enabled":
-            wert = 1 if wert else 0
-        elif schluessel in ("channel_id", "notify_channel_id", "staff_role_id"):
-            wert = int(wert) if wert not in (None, "", 0, "0") else None
-
-        zu_setzen[schluessel] = wert
-
-    if not zu_setzen:
-        return await get(db, guild_id)
-
-    zu_setzen["updated_at"] = time.time()
-
-    await db.execute(
-        "INSERT OR IGNORE INTO support_queue (guild_id) VALUES (?)", (guild_id,)
-    )
-    zuweisung = ", ".join(f"{name} = ?" for name in zu_setzen)
-    await db.execute(
-        f"UPDATE support_queue SET {zuweisung} WHERE guild_id = ?",
-        (*zu_setzen.values(), guild_id),
-    )
+async def save(db, guild_id, **fields):
+    allowed = {n for n, _ in COLUMNS}
+    fields = {k: v for k, v in fields.items() if k in allowed}
+    for key in list(fields):
+        if key in JSON_FIELDS:
+            fields[key] = json.dumps(fields[key], separators=(",", ":"))
+        elif key in ("enabled", "schedule_enabled"):
+            fields[key] = int(bool(fields[key]))
+        elif key.endswith("_id"):
+            fields[key] = int(fields[key]) if fields[key] else None
+    fields["updated_at"] = time.time()
+    await db.execute("INSERT OR IGNORE INTO support_queue (guild_id) VALUES (?)", (guild_id,))
+    await db.execute(f"UPDATE support_queue SET {', '.join(k + ' = ?' for k in fields)} WHERE guild_id = ?",
+                     (*fields.values(), guild_id))
     await db.commit()
     return await get(db, guild_id)
 
+def validate_hours(value):
+    if not isinstance(value, dict) or set(value) - set(map(str, range(7))):
+        raise ValueError("Die Öffnungszeiten müssen die Wochentage 0 bis 6 enthalten.")
+    result = {}
+    for day in map(str, range(7)):
+        slots = value.get(day, [])
+        if not isinstance(slots, list) or len(slots) > 4:
+            raise ValueError("Pro Tag sind höchstens vier Zeitfenster möglich.")
+        result[day] = []
+        for slot in slots:
+            if not isinstance(slot, dict):
+                raise ValueError("Ungültiges Zeitfenster.")
+            start, end = slot.get("start"), slot.get("end")
+            def minutes(v, is_end=False):
+                if not isinstance(v, str) or len(v) != 5 or v[2] != ":":
+                    raise ValueError("Zeiten bitte als HH:MM angeben.")
+                h, m = int(v[:2]), int(v[3:])
+                if not (0 <= h <= 23 and 0 <= m <= 59) and not (is_end and h == 24 and m == 0):
+                    raise ValueError("Ungültige Uhrzeit.")
+                return h * 60 + m
+            if minutes(start) == minutes(end, True):
+                raise ValueError("Beginn und Ende dürfen nicht gleich sein. Für ganztägig 00:00–24:00 wählen.")
+            result[day].append({"start": start, "end": end})
+    return result
 
-# ── Wer wartet gerade ────────────────────────────────────────────────
-#
-# Nur im Arbeitsspeicher. Nach einem Neustart sitzt niemand mehr in
-# einem Kanal, den der Bot noch kennt -- eine Datenbank waere hier
-# nicht nur ueberfluessig, sondern falsch.
+def opening_state(record, now=None):
+    now = now or datetime.now(timezone.utc)
+    zone = ZoneInfo(record.get("timezone") or "Europe/Berlin")
+    if not record.get("schedule_enabled"):
+        return {"is_open": True, "next_change": None, "timezone": str(zone)}
+    local = now.astimezone(zone)
+    intervals = []
+    for offset in range(-1, 9):
+        day = local.date() + timedelta(days=offset)
+        for slot in record.get("opening_hours", {}).get(str(day.weekday()), []):
+            start = int(slot["start"][:2]) * 60 + int(slot["start"][3:])
+            end = int(slot["end"][:2]) * 60 + int(slot["end"][3:])
+            if end <= start:
+                end += 1440
+            midnight = datetime.combine(day, datetime.min.time(), tzinfo=zone)
+            # Wall-clock schedule follows the selected zone, including DST.
+            intervals.append(((midnight + timedelta(minutes=start)).timestamp(),
+                              (midnight + timedelta(minutes=end)).timestamp()))
+    stamp = now.timestamp()
+    def opened(t):
+        return any(a <= t < b for a, b in intervals)
+    active = opened(stamp)
+    horizon = datetime.combine(local.date() + timedelta(days=8), datetime.min.time(), tzinfo=zone).timestamp()
+    boundaries = sorted({t for pair in intervals for t in pair if stamp < t < horizon})
+    change = next((t for t in boundaries if opened(t - .01) != opened(t + .01)), None)
+    return {"is_open": active, "next_change": change, "timezone": str(zone)}
 
 _waiting: dict[int, dict[int, float]] = {}
 

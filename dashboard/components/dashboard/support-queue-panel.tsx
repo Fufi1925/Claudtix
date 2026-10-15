@@ -1,432 +1,197 @@
 "use client";
-import { DashboardPrimaryAction } from "@/components/dashboard/dashboard-page-header";
 
-import { WebsiteSelect } from "@/components/ui/website-select";
-
-/**
- * Support-Warteraum: vier Einstellungen, mehr nicht.
- *
- *     an/aus · Warteraum-Kanal · Meldekanal · Team-Rolle
- *
- * Warum so wenig
- * --------------
- * Vorher standen hier acht Felder: eigene Ansage, Musik-URL, Dauer,
- * Cooldown, Erinnerungsabstand, Zahl der Erinnerungen,
- * Ping-trotz-Team, Meldekanal. Jedes davon war ein Weg, das System
- * kaputt einzustellen — eine Musik-URL, die Lavalink nicht findet;
- * ein Cooldown von einer Stunde, nach dem sich niemand mehr meldet.
- *
- * Jetzt steht alles Übrige fest. Was genau, ist unten nachlesbar —
- * aber nicht änderbar.
- */
-
-import React, { useCallback, useEffect, useState } from "react";
-import {
-  AlertTriangle,
-  Bell,
-  CheckCircle2,
-  Clock,
-  Headphones,
-  Info,
-  Loader2,
-  Music,
-  Save,
-  Users,
-  Volume2,
-} from "lucide-react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
+import { AlertTriangle, ArrowRight, AudioLines, Bell, Check, Clock3, Headphones, Loader2, LockKeyhole, Plus, Radio, RefreshCw, Save, Settings2, Trash2, Upload, Users, Volume2 } from "lucide-react";
 import { toast } from "sonner";
 import { api } from "@/lib/api";
 import { cn } from "@/lib/utils";
+import { DashboardPrimaryAction } from "@/components/dashboard/dashboard-page-header";
 
-const CARD = "cloudtix-workspace-card bg-[#151515] border border-slate-800 rounded-3xl p-4 sm:p-6";
-
-interface VoiceChannel {
-  id: string;
-  name: string;
-  category: string | null;
-  can_join: boolean;
-  can_speak: boolean;
+type Slot = { start: string; end: string };
+type Draft = { enabled: boolean; channel_id: string; notify_channel_id: string; staff_role_id: string; schedule_enabled: boolean; timezone: string; opening_hours: Record<string, Slot[]>; volume: number };
+type Kind = "open" | "closed";
+const days = ["Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag", "Sonntag"];
+const tabs = [{ id: "setup", label: "Einrichtung", icon: Settings2 }, { id: "hours", label: "Öffnungszeiten", icon: Clock3 }, { id: "audio", label: "Audio", icon: AudioLines }, { id: "live", label: "Live-Status", icon: Radio }];
+const card = "rounded-3xl border border-border bg-card p-5 sm:p-7";
+const field = "w-full min-w-0 rounded-xl border border-border bg-background px-3 py-3 text-sm text-foreground outline-none focus:ring-2 focus:ring-ring/40";
+const button = "inline-flex items-center justify-center gap-2 rounded-xl border border-border bg-background px-4 py-2.5 text-sm font-medium transition hover:bg-muted disabled:cursor-not-allowed disabled:opacity-40";
+function draftOf(data: any): Draft {
+  return { enabled: !!data.enabled, channel_id: data.channel_id || "", notify_channel_id: data.notify_channel_id || "", staff_role_id: data.staff_role_id || "", schedule_enabled: !!data.schedule_enabled, timezone: data.timezone || "Europe/Berlin", opening_hours: Object.fromEntries(days.map((_, i) => [String(i), data.opening_hours?.[i] || []])), volume: data.volume ?? 35 };
+}
+function since(stamp: number) {
+  const minutes = Math.max(0, Math.floor((Date.now() / 1000 - stamp) / 60));
+  return minutes ? `${minutes} Min.` : "Gerade eben";
+}
+function Switch({ checked, onChange, label, description }: { checked: boolean; onChange: (v: boolean) => void; label: string; description: string }) {
+  return <label className="flex cursor-pointer items-center justify-between gap-5"><span><span className="block font-semibold">{label}</span><span className="mt-1 block text-sm leading-relaxed text-muted-foreground">{description}</span></span><span className="relative shrink-0"><input type="checkbox" checked={checked} onChange={e => onChange(e.target.checked)} className="peer sr-only" /><span className={cn("block h-7 w-12 rounded-full border transition peer-focus-visible:ring-2 peer-focus-visible:ring-ring", checked ? "border-foreground bg-foreground" : "border-border bg-muted")} /><span className={cn("absolute left-1 top-1 h-5 w-5 rounded-full transition-transform", checked ? "translate-x-5 bg-background" : "bg-muted-foreground")} /></span></label>;
 }
 
-interface TextChannel {
-  id: string;
-  name: string;
-  can_send: boolean;
-}
-
-interface Rolle {
-  id: string;
-  name: string;
-}
-
-interface Wartend {
-  user_id: string;
-  name: string;
-  avatar: string | null;
-  since: number;
-}
-
-/** Wie lange jemand schon wartet. */
-function wartetSeit(since: number) {
-  const sekunden = Math.max(0, Math.floor(Date.now() / 1000 - since));
-  if (sekunden < 60) return `${sekunden}s`;
-  const minuten = Math.floor(sekunden / 60);
-  if (minuten < 60) return `${minuten} min`;
-  return `${Math.floor(minuten / 60)} h ${minuten % 60} min`;
+function AudioCard({ guildId, kind, data, refresh }: { guildId: string; kind: Kind; data: any; refresh: () => Promise<void> }) {
+  const [mode, setMode] = useState<"file" | "url">("file");
+  const [url, setUrl] = useState("");
+  const [file, setFile] = useState<File | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [job, setJob] = useState("");
+  const [jobLabel, setJobLabel] = useState("");
+  const mounted = useRef(true);
+  const input = useRef<HTMLInputElement>(null);
+  useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
+  useEffect(() => {
+    if (!job) return;
+    let disposed = false;
+    let timer: ReturnType<typeof setTimeout>;
+    async function poll() {
+      try {
+        const result = await api.supportQueueAudioJob(guildId, job);
+        if (disposed) return;
+        if (result.status === "done") {
+          setJob(""); setBusy(false); setFile(null); setUrl("");
+          if (input.current) input.current.value = "";
+          await refresh(); toast.success("Audiospur gespeichert. Sie wird automatisch übernommen.");
+        } else if (result.status === "error") {
+          setError(result.error || "Import fehlgeschlagen."); setJob(""); setBusy(false);
+        } else {
+          setJobLabel(result.status === "queued" ? "Wartet auf Verarbeitung …" : "Datei wird geprüft und umgewandelt …");
+          timer = setTimeout(poll, 2000);
+        }
+      } catch (err: any) {
+        if (!disposed) { setError(err.message || "Importstatus nicht erreichbar."); setJob(""); setBusy(false); }
+      }
+    }
+    poll();
+    return () => { disposed = true; clearTimeout(timer); };
+  }, [job, guildId, refresh]);
+  const track = data.audio?.[kind];
+  const premium = !!data.premium;
+  const standard = kind === "open" ? "/warteraum.mp3" : "/support-closed.mp3";
+  async function upload() {
+    setError(""); setBusy(true); setJobLabel("Upload wird vorbereitet …");
+    try {
+      let payload: { url?: string; base64?: string; name: string };
+      if (mode === "url") {
+        if (!url.trim().startsWith("https://")) throw new Error("Bitte einen direkten HTTPS-Audiolink eingeben.");
+        payload = { url: url.trim(), name: "Audio aus Link" };
+      } else {
+        if (!file) throw new Error("Wähle zuerst eine Audiodatei aus.");
+        if (file.size > 8 * 1024 * 1024) throw new Error("Die Datei darf höchstens 8 MiB groß sein.");
+        const base64 = await new Promise<string>((resolve, reject) => { const reader = new FileReader(); reader.onload = () => resolve(String(reader.result).split(",")[1]); reader.onerror = () => reject(new Error("Datei konnte nicht gelesen werden.")); reader.readAsDataURL(file); });
+        payload = { base64, name: file.name };
+      }
+      const result = await api.supportQueueAudioImport(guildId, kind, payload);
+      if (mounted.current) setJob(result.id);
+    } catch (err: any) { if (mounted.current) { setError(err.message || "Import fehlgeschlagen."); setBusy(false); } }
+  }
+  async function reset() {
+    setBusy(true); setError("");
+    try { await api.supportQueueAudioReset(guildId, kind); await refresh(); toast.success("Standard-Audio wiederhergestellt."); }
+    catch (err: any) { setError(err.message); }
+    finally { if (mounted.current) setBusy(false); }
+  }
+  return <section className={cn(card, "flex min-w-0 flex-col")}>
+    <div className="mb-5 flex items-start justify-between gap-3"><div><div className="mb-2 text-[11px] uppercase tracking-[.18em] text-muted-foreground">{kind === "open" ? "01 / Während der Öffnungszeiten" : "02 / Außerhalb der Öffnungszeiten"}</div><h3 className="text-xl font-bold">{kind === "open" ? "Deine Wartemusik" : "Die Schließungsansage"}</h3></div><AudioLines className="mt-1 h-6 w-6 shrink-0 text-muted-foreground" /></div>
+    <p className="mb-4 text-sm leading-relaxed text-muted-foreground">{kind === "open" ? "Die bisherige CloudTIX-Wartemusik läuft vollständig und wiederholt sich, solange jemand wartet." : "Eine kurze englische Ansage erklärt, dass der Support geschlossen ist. Das Team wird in dieser Zeit nicht gepingt."}</p>
+    <div className="rounded-2xl border border-border bg-background p-4"><div className="mb-3 flex flex-wrap items-center justify-between gap-2"><span className="break-all text-sm font-medium">{track?.custom ? track.name : "CloudTIX Standard"}</span><span className="text-xs text-muted-foreground">{track?.active ? "Eigene Spur aktiv" : "Standard aktiv"}</span></div>
+      <audio key={`${track?.preview}-${track?.updated_at}-${premium}`} controls preload="none" src={track?.custom && premium ? `${track.preview}?v=${track.updated_at || 0}` : standard} className="h-10 w-full min-w-0" aria-label={kind === "open" ? "Wartemusik anhören" : "Schließungsansage anhören"} />
+      {track?.custom && !track.active && <p className="mt-3 text-xs text-muted-foreground">Die eigene Datei bleibt gespeichert. Ohne aktives Premium spielt der Bot die Standardspur.</p>}
+    </div>
+    <div className="mt-5 flex-1 rounded-2xl border border-dashed border-border p-4">
+      <div className="mb-3 flex items-center gap-2 text-sm font-semibold">{premium ? <Upload className="h-4 w-4" /> : <LockKeyhole className="h-4 w-4" />} Eigenes Audio <span className="ml-auto rounded-full bg-muted px-2 py-1 text-[10px] uppercase tracking-wider">Premium</span></div>
+      {premium ? <><div className="mb-3 flex gap-2">{(["file", "url"] as const).map(v => <button key={v} onClick={() => setMode(v)} disabled={busy} className={cn(button, "flex-1 px-2 py-2", mode === v && "bg-muted")}>{v === "file" ? "Datei hochladen" : "HTTPS-Link"}</button>)}</div>
+        {mode === "file" ? <input ref={input} type="file" accept="audio/*,.mp3,.wav,.ogg,.flac,.m4a,.aac,.webm" disabled={busy} onChange={e => setFile(e.target.files?.[0] || null)} className="w-full min-w-0 text-xs file:mr-3 file:rounded-lg file:border-0 file:bg-muted file:px-3 file:py-2 file:text-foreground" aria-label="Eigene Audiodatei auswählen" /> : <input className={field} type="url" value={url} onChange={e => setUrl(e.target.value)} placeholder="https://…/musik.mp3" disabled={busy} aria-label="Direkter HTTPS-Audiolink" />}
+        <p className="mt-3 text-xs leading-relaxed text-muted-foreground">Bis 8 MiB und 10 Minuten · MP3, WAV, OGG, FLAC, M4A, AAC oder WebM. Direkte Datei, kein Streaming- oder Playlist-Link.</p>
+        <button className={cn(button, "mt-4 w-full")} onClick={upload} disabled={busy || (mode === "file" ? !file : !url.trim())}>{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}{busy ? jobLabel || "Bitte warten …" : "Prüfen & als Audiospur nutzen"}</button>
+      </> : <p className="text-sm leading-relaxed text-muted-foreground">Mit Premium kannst du jede Spur durch eine eigene Datei oder einen direkten Audiolink ersetzen. Beide Standardspuren und Öffnungszeiten sind für alle verfügbar.</p>}
+      {error && <p role="alert" className="mt-3 text-sm text-red-400">{error}</p>}
+    </div>
+    {track?.custom && <button disabled={busy} className={cn(button, "mt-4")} onClick={reset}><RefreshCw className="h-4 w-4" /> Standard wiederherstellen</button>}
+  </section>;
 }
 
 export function SupportQueuePanel({ guildId }: { guildId: string }) {
-  const [daten, setDaten] = useState<any>(null);
-  const [laedt, setLaedt] = useState(true);
-  const [beschaeftigt, setBeschaeftigt] = useState(false);
-
-  const [an, setAn] = useState(false);
-  const [kanal, setKanal] = useState("");
-  const [meldeKanal, setMeldeKanal] = useState("");
-  const [rolle, setRolle] = useState("");
-
-  const uebernehmen = useCallback((antwort: any) => {
-    setDaten(antwort);
-    setAn(Boolean(antwort.enabled));
-    setKanal(antwort.channel_id || "");
-    setMeldeKanal(antwort.notify_channel_id || "");
-    setRolle(antwort.staff_role_id || "");
-  }, []);
-
-  const laden = useCallback(async () => {
-    try {
-      uebernehmen(await api.supportQueue(guildId));
-    } catch (err: any) {
-      toast.error(err?.message || "Konnte die Einstellungen nicht laden.");
-    } finally {
-      setLaedt(false);
+  const [data, setData] = useState<any>(null);
+  const [draft, setDraft] = useState<Draft | null>(null);
+  const [saved, setSaved] = useState("");
+  const [tab, setTab] = useState("setup");
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [reconnecting, setReconnecting] = useState(false);
+  const editing = useRef(false);
+  const refresh = useCallback(async () => {
+    const result = await api.supportQueue(guildId);
+    setData(result);
+    // External module switches should update a pristine form, never an edited draft.
+    if (!editing.current) {
+      const next = draftOf(result);
+      setDraft(next);
+      setSaved(JSON.stringify(next));
     }
-  }, [guildId, uebernehmen]);
-
+  }, [guildId]);
   useEffect(() => {
-    laden();
-  }, [laden]);
-
-  // Wer wartet, ändert sich laufend. Alle 15 Sekunden nachsehen —
-  // häufiger wäre für eine Liste mit selten mehr als drei Einträgen
-  // verschwendet.
-  useEffect(() => {
-    if (!an) return;
-    const timer = setInterval(async () => {
-      try {
-        const frisch = await api.supportQueue(guildId);
-        setDaten((alt: any) => ({ ...alt, waiting: frisch.waiting }));
-      } catch {
-        /* still — ein Aussetzer darf die Seite nicht stören */
-      }
-    }, 15000);
-    return () => clearInterval(timer);
-  }, [an, guildId]);
-
-  const speichern = async (zusatz: Record<string, unknown> = {}) => {
-    setBeschaeftigt(true);
-    try {
-      uebernehmen(
-        await api.supportQueueSave(guildId, {
-          enabled: an,
-          channel_id: kanal || null,
-          notify_channel_id: meldeKanal || null,
-          staff_role_id: rolle || null,
-          ...zusatz,
-        })
-      );
-      toast.success("Gespeichert.");
-    } catch (err: any) {
-      toast.error(err?.message || "Speichern fehlgeschlagen.");
-    } finally {
-      setBeschaeftigt(false);
-    }
-  };
-
-  const umschalten = async () => {
-    const neu = !an;
-    setAn(neu);
-    await speichern({ enabled: neu });
-  };
-
-  if (laedt) {
-    return (
-      <div className={cn(CARD, "flex items-center gap-3 text-slate-400")}>
-        <Loader2 className="h-4 w-4 animate-spin" />
-        Wird geladen …
-      </div>
-    );
+    let disposed = false;
+    setLoading(true); setError("");
+    api.supportQueue(guildId).then(result => { if (!disposed) { setData(result); const d = draftOf(result); setDraft(d); setSaved(JSON.stringify(d)); } }).catch(err => { if (!disposed) setError(err.message || "Warteraum konnte nicht geladen werden."); }).finally(() => { if (!disposed) setLoading(false); });
+    const timer = setInterval(() => { if (!document.hidden) refresh().catch(() => {}); }, 15000);
+    return () => { disposed = true; clearInterval(timer); };
+  }, [guildId, refresh]);
+  const dirty = !!draft && JSON.stringify(draft) !== saved;
+  editing.current = dirty;
+  useEffect(() => { if (!dirty) return; const warn = (e: BeforeUnloadEvent) => { e.preventDefault(); e.returnValue = ""; }; window.addEventListener("beforeunload", warn); return () => window.removeEventListener("beforeunload", warn); }, [dirty]);
+  function patch(values: Partial<Draft>) { setDraft(prev => prev ? { ...prev, ...values } : prev); }
+  async function save() {
+    if (!draft) return;
+    setSaving(true); setError("");
+    try { const result = await api.supportQueueSave(guildId, draft); setData(result); const d = draftOf(result); setDraft(d); setSaved(JSON.stringify(d)); toast.success("Warteraum gespeichert. Die Einstellungen sind jetzt aktiv."); }
+    catch (err: any) { setError(err.message || "Speichern fehlgeschlagen."); }
+    finally { setSaving(false); }
   }
-
-  const sprachKanaele: VoiceChannel[] = daten?.voice_channels || [];
-  const textKanaele: TextChannel[] = daten?.text_channels || [];
-  const rollen: Rolle[] = daten?.roles || [];
-  const wartende: Wartend[] = daten?.waiting || [];
-  const fest = daten?.fixed || {};
-  const lavalink = daten?.lavalink || { ready: true, detail: "" };
-
-  const gewaehlterKanal = sprachKanaele.find((k) => k.id === kanal);
-
-  return (
-    <div className="space-y-4">
-      {/* ── Kein Lavalink: das muss ganz oben stehen ──────────────── */}
-      {!lavalink.ready && (
-        <div className="flex gap-3 rounded-3xl border border-amber-500/25 bg-amber-500/5 p-4">
-          <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-amber-400" />
-          <div>
-            <div className="font-semibold text-white">Keine Wartemusik</div>
-            <p className="mt-1 text-sm text-amber-200/80">{lavalink.detail}</p>
-          </div>
-        </div>
-      )}
-
-      {/* ── 1. An oder aus ────────────────────────────────────────── */}
-      <div className={CARD}>
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-start gap-3">
-            <div className="rounded-2xl bg-primary/15 p-2.5">
-              <Headphones className="h-5 w-5 text-primary" />
-            </div>
-            <div>
-              <h3 className="font-bold text-white">Support-Warteraum</h3>
-              <p className="mt-1 max-w-lg text-sm leading-relaxed text-slate-400">
-                Betritt jemand den Warteraum, kommt der Bot dazu und spielt
-                Wartemusik. Das Team bekommt gleichzeitig eine Meldung.
-              </p>
-            </div>
-          </div>
-
-          <button
-            onClick={umschalten}
-            disabled={beschaeftigt || (!an && !kanal)}
-            title={!an && !kanal ? "Wähle zuerst einen Warteraum-Kanal" : ""}
-            className={cn(
-              "shrink-0 rounded-2xl px-5 py-3 text-sm font-semibold transition disabled:opacity-40",
-              an
-                ? "bg-red-500/15 text-red-300 hover:bg-red-500/25"
-                : "bg-primary text-white hover:brightness-110"
-            )}
-          >
-            {beschaeftigt ? (
-              <Loader2 className="h-4 w-4 animate-spin" />
-            ) : an ? (
-              "Ausschalten"
-            ) : (
-              "Einschalten"
-            )}
-          </button>
-        </div>
-
-        {an && (
-          <div className="mt-4 flex flex-wrap items-center gap-3 rounded-2xl border border-slate-800 cloudtix-workspace-card bg-[#101010] p-3">
-            <span className="flex items-center gap-1.5 text-sm text-emerald-300">
-              <CheckCircle2 className="h-4 w-4" />
-              Läuft
-            </span>
-            <span className="font-mono text-sm text-slate-300">
-              {daten?.channel_name ? `#${daten.channel_name}` : "—"}
-            </span>
-            <span className="text-sm text-slate-500">
-              {wartende.length === 0
-                ? "niemand wartet"
-                : `${wartende.length} ${wartende.length === 1 ? "Person wartet" : "Personen warten"}`}
-            </span>
-          </div>
-        )}
-
-        {daten?.channel_missing && (
-          <div className="mt-3 flex gap-2 rounded-2xl border border-amber-500/25 bg-amber-500/5 p-3">
-            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-400" />
-            <p className="text-xs text-amber-200/80">
-              Der eingestellte Kanal existiert nicht mehr. Wähle unten einen
-              neuen.
-            </p>
-          </div>
-        )}
-      </div>
-
-      {/* ── 2. Warteraum-Kanal ────────────────────────────────────── */}
-      <div className={CARD}>
-        <div className="mb-3 flex items-center gap-2">
-          <Volume2 className="h-4 w-4 text-slate-500" />
-          <h4 className="text-sm font-semibold text-white">Warteraum-Kanal</h4>
-        </div>
-        <WebsiteSelect
-          value={kanal}
-          onChange={(e) => setKanal(e.target.value)}
-          className="w-full rounded-2xl border border-slate-800 cloudtix-workspace-card bg-[#101010] px-4 py-3 text-sm text-white outline-none focus:border-primary/50"
-        >
-          <option value="">Keiner ausgewählt</option>
-          {sprachKanaele.map((k) => (
-            <option key={k.id} value={k.id}>
-              {k.name}
-              {k.category ? ` — ${k.category}` : ""}
-              {k.can_join ? "" : "  (Bot darf nicht hinein)"}
-            </option>
-          ))}
-        </WebsiteSelect>
-        {gewaehlterKanal && !gewaehlterKanal.can_join && (
-          <p className="mt-2 flex items-start gap-1.5 text-xs text-red-300">
-            <AlertTriangle className="mt-0.5 h-3 w-3 shrink-0" />
-            Dem Bot fehlt das Recht, diesen Kanal zu betreten — er wird nie
-            erscheinen.
-          </p>
-        )}
-        {gewaehlterKanal?.can_join && !gewaehlterKanal.can_speak && (
-          <p className="mt-2 flex items-start gap-1.5 text-xs text-amber-300">
-            <AlertTriangle className="mt-0.5 h-3 w-3 shrink-0" />
-            Der Bot darf hinein, aber nicht sprechen — es bleibt still.
-          </p>
-        )}
-      </div>
-
-      {/* ── 3. Meldekanal ─────────────────────────────────────────── */}
-      <div className={CARD}>
-        <div className="mb-3 flex items-center gap-2">
-          <Bell className="h-4 w-4 text-slate-500" />
-          <h4 className="text-sm font-semibold text-white">Meldekanal</h4>
-        </div>
-        <WebsiteSelect
-          value={meldeKanal}
-          onChange={(e) => setMeldeKanal(e.target.value)}
-          className="w-full rounded-2xl border border-slate-800 cloudtix-workspace-card bg-[#101010] px-4 py-3 text-sm text-white outline-none focus:border-primary/50"
-        >
-          <option value="">Keine Meldung</option>
-          {textKanaele.map((k) => (
-            <option key={k.id} value={k.id}>
-              #{k.name}
-              {k.can_send ? "" : "  (Bot darf hier nicht schreiben)"}
-            </option>
-          ))}
-        </WebsiteSelect>
-        <p className="mt-2 text-xs text-slate-600">
-          Hier meldet der Bot, wenn jemand wartet. Ohne Meldekanal merkt das
-          Team nichts davon.
-        </p>
-      </div>
-
-      {/* ── 4. Team-Rolle ─────────────────────────────────────────── */}
-      <div className={CARD}>
-        <div className="mb-3 flex items-center gap-2">
-          <Users className="h-4 w-4 text-slate-500" />
-          <h4 className="text-sm font-semibold text-white">Team-Rolle</h4>
-        </div>
-        <WebsiteSelect
-          value={rolle}
-          onChange={(e) => setRolle(e.target.value)}
-          className="w-full rounded-2xl border border-slate-800 cloudtix-workspace-card bg-[#101010] px-4 py-3 text-sm text-white outline-none focus:border-primary/50"
-        >
-          <option value="">Keine Erwähnung</option>
-          {rollen.map((r) => (
-            <option key={r.id} value={r.id}>
-              @{r.name}
-            </option>
-          ))}
-        </WebsiteSelect>
-        <p className="mt-2 text-xs text-slate-600">
-          Diese Rolle wird in der Meldung erwähnt. Sitzt bereits jemand mit
-          ihr im Warteraum, bleibt die Meldung aus — es ist ja schon jemand
-          da.
-        </p>
-      </div>
-
-      <DashboardPrimaryAction><button
-        onClick={() => speichern()}
-        disabled={beschaeftigt}
-        className="inline-flex items-center gap-2 rounded-2xl bg-primary px-5 py-3 text-sm font-semibold text-white transition hover:brightness-110 disabled:opacity-50"
-      >
-        {beschaeftigt ? (
-          <Loader2 className="h-4 w-4 animate-spin" />
-        ) : (
-          <Save className="h-4 w-4" />
-        )}
-        Speichern
-      </button></DashboardPrimaryAction>
-
-      {/* ── Wer wartet gerade ─────────────────────────────────────── */}
-      {an && wartende.length > 0 && (
-        <div className={CARD}>
-          <div className="mb-3 flex items-center gap-2">
-            <Clock className="h-4 w-4 text-slate-500" />
-            <h4 className="text-sm font-semibold text-white">
-              Wartet gerade ({wartende.length})
-            </h4>
-          </div>
-          <div className="space-y-2">
-            {wartende.map((w) => (
-              <div
-                key={w.user_id}
-                className="flex items-center gap-3 rounded-2xl border border-slate-800 cloudtix-workspace-card bg-[#101010] p-3"
-              >
-                {w.avatar ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img
-                    src={w.avatar}
-                    alt=""
-                    className="h-7 w-7 rounded-full"
-                  />
-                ) : (
-                  <div className="h-7 w-7 rounded-full bg-slate-800" />
-                )}
-                <span className="flex-1 truncate text-sm text-white">
-                  {w.name}
-                </span>
-                <span className="text-xs text-slate-500">
-                  {wartetSeit(w.since)}
-                </span>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
-
-      {/* ── Was fest eingestellt ist ──────────────────────────────── */}
-      <div className={cn(CARD, "border-slate-800/60")}>
-        <div className="flex gap-3">
-          <Info className="mt-0.5 h-4 w-4 shrink-0 text-slate-500" />
-          <div className="min-w-0 flex-1">
-            <div className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-              Fest eingestellt
-            </div>
-            <p className="mt-1.5 text-xs leading-relaxed text-slate-500">
-              Diese Werte lassen sich nicht ändern — sie sind erprobt, und
-              jede Einstellung mehr war bisher ein Weg, den Warteraum kaputt
-              zu konfigurieren.
-            </p>
-            <ul className="mt-3 space-y-1.5 text-xs text-slate-500">
-              <li className="flex items-start gap-2">
-                <Music className="mt-0.5 h-3 w-3 shrink-0 text-slate-600" />
-                <span>
-                  Wartemusik:{" "}
-                  <code className="rounded bg-black/30 px-1 text-slate-400">
-                    {fest.music_file || "warteraum.mp3"}
-                  </code>{" "}
-                  — zum Austauschen die Datei in{" "}
-                  <code className="rounded bg-black/30 px-1 text-slate-400">
-                    dashboard/public/
-                  </code>{" "}
-                  ersetzen.
-                </span>
-              </li>
-              <li>
-                Sie läuft einmal ganz durch und beginnt dann von vorn — die
-                Länge bestimmt die Datei selbst.
-              </li>
-              <li>
-                Nach einer Meldung ist{" "}
-                {Math.round((fest.ping_cooldown ?? 120) / 60)} Minuten Ruhe —
-                sonst löst jedes Verbindungswackeln eine neue aus.
-              </li>
-              <li>
-                Reagiert niemand, wird nach{" "}
-                {Math.round((fest.reminder_seconds ?? 300) / 60)} Minuten
-                erinnert, höchstens {fest.max_reminders ?? 3} Mal.
-              </li>
-              <li>Der Text der Meldung ist nicht bearbeitbar.</li>
-            </ul>
-          </div>
-        </div>
-      </div>
+  async function reconnect() {
+    setReconnecting(true);
+    try { await api.supportQueueReconnect(guildId); await refresh(); toast.success(data?.waiting?.length ? "Voice-Verbindung wird neu aufgebaut." : "Bereit. Der Bot verbindet sich, sobald jemand wartet."); }
+    catch (err: any) { toast.error(err.message); }
+    finally { setReconnecting(false); }
+  }
+  if (loading) return <div className={cn(card, "flex items-center gap-3 text-muted-foreground")}><Loader2 className="h-5 w-5 animate-spin" /> Warteraum wird geladen …</div>;
+  if (!draft || !data) return <div className={card}><p role="alert">{error}</p><button className={cn(button, "mt-4")} onClick={() => window.location.reload()}>Erneut laden</button></div>;
+  const voice = data.voice_channels?.find((v: any) => v.id === draft.channel_id);
+  const notify = data.text_channels?.find((v: any) => v.id === draft.notify_channel_id);
+  const live = data.runtime || {};
+  const isOpen = !!data.opening?.is_open;
+  const updateSlots = (day: number, slots: Slot[]) => patch({ opening_hours: { ...draft.opening_hours, [day]: slots } });
+  return <div className="space-y-6">
+    <DashboardPrimaryAction><button onClick={save} disabled={saving || !dirty} className={cn(button, "border-foreground bg-foreground text-background hover:bg-foreground/90")}><Save className="h-4 w-4" />{saving ? "Wird gespeichert …" : "Änderungen speichern"}</button></DashboardPrimaryAction>
+    {error && <div role="alert" className="flex items-start gap-3 rounded-2xl border border-red-500/30 bg-red-500/5 p-4 text-sm text-red-400"><AlertTriangle className="h-5 w-5 shrink-0" />{error}</div>}
+    <section className={cn(card, "relative overflow-hidden")}>
+      <div className="flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between"><div><p className="mb-2 text-[10px] uppercase tracking-[.22em] text-muted-foreground">Dein Empfang für die Community</p><h3 className="text-2xl font-bold tracking-tight sm:text-3xl">Ankommen. Warten. Hilfe bekommen.</h3><p className="mt-3 max-w-xl text-sm leading-relaxed text-muted-foreground">CloudTIX empfängt deine Mitglieder im Sprachkanal, spielt die passende Audiospur und informiert dein Team während der Öffnungszeiten.</p></div><Headphones className="hidden h-12 w-12 shrink-0 text-muted-foreground/40 sm:block" /></div>
+      <div className="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-4">{[
+        { label: "Support", value: !data.enabled || !data.module_enabled ? "Ausgeschaltet" : isOpen ? "Geöffnet" : "Geschlossen", icon: Clock3 },
+        { label: "Warteschlange", value: `${data.waiting?.length || 0} Personen`, icon: Users },
+        { label: "Voice-Verbindung", value: live.connected ? "Verbunden" : live.state === "error" ? "Prüfung nötig" : live.state === "connecting" ? "Verbindet …" : "Bereit", icon: Radio },
+        { label: "Nächster Wechsel", value: data.opening?.next_change ? new Date(data.opening.next_change * 1000).toLocaleString("de-DE", { weekday: "short", hour: "2-digit", minute: "2-digit", timeZone: data.timezone }) : data.schedule_enabled ? "Kein Wechsel" : "Immer geöffnet", icon: Bell },
+      ].map(item => <div key={item.label} className="min-w-0 rounded-2xl border border-border bg-background/70 p-3 sm:p-4"><item.icon className="mb-3 h-4 w-4 text-muted-foreground" /><div className="text-[11px] text-muted-foreground">{item.label}</div><div className="mt-1 break-words text-sm font-semibold sm:text-base">{item.value}</div></div>)}</div>
+    </section>
+    <div className="grid grid-cols-2 gap-2 rounded-2xl border border-border bg-card p-2 sm:grid-cols-4" role="tablist" aria-label="Warteraum-Bereiche">{tabs.map(t => <button key={t.id} id={`support-tab-${t.id}`} aria-controls={`support-panel-${t.id}`} role="tab" aria-selected={tab === t.id} onClick={() => setTab(t.id)} className={cn("flex min-w-0 items-center justify-center gap-2 rounded-xl px-2 py-3 text-xs font-medium transition sm:text-sm", tab === t.id ? "bg-foreground text-background" : "text-muted-foreground hover:bg-muted hover:text-foreground")}><t.icon className="h-4 w-4 shrink-0" />{t.label}</button>)}</div>
+    <div role="tabpanel" id={`support-panel-${tab}`} aria-labelledby={`support-tab-${tab}`}>
+      <fieldset disabled={saving} className="min-w-0 space-y-0">
+      {tab === "setup" && <div className="grid gap-5 lg:grid-cols-[1.25fr_1fr]">
+        <section className={cn(card, "space-y-6")}><Switch checked={draft.enabled} onChange={v => patch({ enabled: v })} label="Support-Warteraum aktivieren" description="Der Bot kommt dazu, sobald ein Mitglied den gewählten Sprachkanal betritt." />
+          <div className="border-t border-border pt-6"><label htmlFor="support-voice" className="mb-2 block text-sm font-semibold">Warteraum-Sprachkanal</label><select id="support-voice" className={field} value={draft.channel_id} onChange={e => patch({ channel_id: e.target.value })}><option value="">Sprachkanal auswählen</option>{data.voice_channels?.map((c: any) => <option key={c.id} value={c.id}>{c.category ? `${c.category} / ` : ""}{c.name}{!c.can_join || !c.can_speak ? " · Rechte fehlen" : ""}</option>)}</select>{voice && (!voice.can_join || !voice.can_speak) && <p className="mt-2 text-sm text-amber-500">Der Bot benötigt Kanal ansehen, Verbinden und Sprechen.</p>}
+          {!voice && draft.channel_id && <p className="mt-2 text-sm text-amber-500">Der gespeicherte Kanal existiert nicht mehr. Bitte neu auswählen.</p>}</div>
+          <div><label htmlFor="support-notify" className="mb-2 block text-sm font-semibold">Team- und Überblickskanal <span className="font-normal text-muted-foreground">(optional)</span></label><select id="support-notify" className={field} value={draft.notify_channel_id} onChange={e => patch({ notify_channel_id: e.target.value })}><option value="">Keine Team-Meldungen</option>{data.text_channels?.map((c: any) => <option key={c.id} value={c.id}># {c.name}{!c.can_send ? " · Schreibrecht fehlt" : ""}</option>)}</select><p className="mt-2 text-xs leading-relaxed text-muted-foreground">Hier erscheinen der automatische Support-Überblick und Meldungen über Wartende. Wähle am besten einen privaten Teamkanal.</p>{notify && !notify.can_send && <p className="mt-2 text-sm text-amber-500">Dem Bot fehlt das Schreibrecht in diesem Kanal.</p>}</div>
+          <div><label htmlFor="support-role" className="mb-2 block text-sm font-semibold">Support-Team-Rolle <span className="font-normal text-muted-foreground">(optional)</span></label><select id="support-role" className={field} value={draft.staff_role_id} onChange={e => patch({ staff_role_id: e.target.value })}><option value="">Keine Rolle erwähnen</option>{data.roles?.map((r: any) => <option key={r.id} value={r.id}>@ {r.name}</option>)}</select></div>
+        </section>
+        <aside className={cn(card, "self-start")}><h3 className="text-lg font-bold">So läuft dein Support</h3><ol className="mt-6 space-y-6">{["Ein Mitglied betritt den Warteraum. CloudTIX verbindet sich automatisch.", "Der Zeitplan entscheidet: Wartemusik bei geöffnetem Support, Schließungsansage außerhalb der Zeiten.", "Das Team wird bei geöffnetem Support benachrichtigt. Mit „Support übernehmen“ holt es die nächste Person in seinen eigenen Sprachkanal."].map((text, i) => <li key={i} className="flex gap-3 text-sm leading-relaxed"><span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-border text-xs text-muted-foreground">0{i + 1}</span>{text}</li>)}</ol><div className="mt-6 rounded-2xl bg-muted/50 p-4 text-xs leading-relaxed text-muted-foreground">Nach fünf Minuten erinnert CloudTIX dein Team, höchstens dreimal. Rollen-Erwähnungen haben eine zweiminütige Pause. Ist das Team schon im Warteraum, bleibt es ruhig.</div></aside>
+      </div>}
+      {tab === "hours" && <section className={card}><Switch checked={draft.schedule_enabled} onChange={v => patch({ schedule_enabled: v })} label="Öffnungszeiten verwenden" description="Für alle Server verfügbar. Ohne Zeitplan ist der Support durchgehend geöffnet." />
+        <div className="mt-6 border-t border-border pt-6"><div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between"><div className="w-full sm:max-w-xs"><label htmlFor="support-zone" className="mb-2 block text-sm font-semibold">Zeitzone</label><input id="support-zone" list="support-timezones" value={draft.timezone} onChange={e => patch({ timezone: e.target.value })} className={field} placeholder="Europe/Berlin" /><datalist id="support-timezones">{["Europe/Berlin", "Europe/Vienna", "Europe/Zurich", "Europe/London", "UTC", "America/New_York"].map(z => <option key={z} value={z} />)}</datalist></div><button className={button} onClick={() => patch({ opening_hours: Object.fromEntries(days.map((_, i) => [i, i < 5 ? [{ start: "09:00", end: "18:00" }] : []])) })}>Mo–Fr 09–18 Uhr übernehmen</button></div>
+          <p className="mt-4 text-xs leading-relaxed text-muted-foreground">Bis zu vier Zeitfenster je Tag. Ein Ende vor dem Beginn bedeutet: bis zum nächsten Morgen. 00:00–24:00 öffnet den ganzen Tag. Tage ohne Zeitfenster bleiben geschlossen. Sommer- und Winterzeit richten sich nach der Zeitzone.</p>
+          <div className={cn("mt-6 divide-y divide-border", !draft.schedule_enabled && "opacity-60")}>{days.map((day, index) => <div key={day} className="grid gap-3 py-5 sm:grid-cols-[110px_1fr_auto] sm:items-start"><div className="pt-2 text-sm font-semibold">{day}</div><div className="min-w-0 space-y-2">{!(draft.opening_hours[index]?.length) && <p className="py-2 text-sm text-muted-foreground">Geschlossen</p>}{draft.opening_hours[index]?.map((slot, n) => <div key={n} className="flex min-w-0 items-center gap-2"><input aria-label={`${day} Beginn ${n + 1}`} className={cn(field, "flex-1 px-2")} type="time" value={slot.start} onChange={e => updateSlots(index, draft.opening_hours[index].map((s, k) => k === n ? { ...s, start: e.target.value } : s))} /><ArrowRight className="h-4 w-4 shrink-0 text-muted-foreground" /><input aria-label={`${day} Ende ${n + 1}`} className={cn(field, "flex-1 px-2")} type="text" inputMode="numeric" placeholder="18:00" maxLength={5} value={slot.end} onChange={e => updateSlots(index, draft.opening_hours[index].map((s, k) => k === n ? { ...s, end: e.target.value } : s))} /><button className="shrink-0 rounded-lg p-2 text-muted-foreground hover:bg-muted" aria-label={`${day} Zeitfenster entfernen`} onClick={() => updateSlots(index, draft.opening_hours[index].filter((_, k) => k !== n))}><Trash2 className="h-4 w-4" /></button></div>)}</div><button className={cn(button, "justify-self-start px-3")} disabled={(draft.opening_hours[index]?.length || 0) >= 4} onClick={() => updateSlots(index, [...(draft.opening_hours[index] || []), { start: "09:00", end: "18:00" }])}><Plus className="h-4 w-4" /><span className="sm:sr-only">Zeitfenster</span></button></div>)}</div>
+        </div></section>}
+      {tab === "audio" && <div className="space-y-5"><section className={card}><label htmlFor="support-volume" className="flex items-center justify-between gap-3 text-sm font-semibold"><span className="flex items-center gap-2"><Volume2 className="h-4 w-4" /> Lautstärke im Sprachkanal</span><span>{draft.volume}%</span></label><input id="support-volume" className="mt-4 w-full accent-current" type="range" min={0} max={100} value={draft.volume} onChange={e => patch({ volume: Number(e.target.value) })} /><p className="mt-2 text-xs text-muted-foreground">Gilt für beide Spuren. Audioimporte werden direkt gespeichert; Lautstärke und Zeitplan über „Änderungen speichern“.</p></section><div className="grid gap-5 xl:grid-cols-2"><AudioCard guildId={guildId} kind="open" data={data} refresh={refresh} /><AudioCard guildId={guildId} kind="closed" data={data} refresh={refresh} /></div></div>}
+      {tab === "live" && <div className="grid gap-5 lg:grid-cols-2"><section className={card}><div className="flex items-center justify-between gap-3"><h3 className="text-lg font-bold">Wer gerade wartet</h3><span className="rounded-full bg-muted px-3 py-1 text-xs">{data.waiting?.length || 0}</span></div><p className="mt-2 text-xs text-muted-foreground">Aktualisiert sich alle 15 Sekunden. Nach einem Neustart beginnt die angezeigte Wartezeit neu.</p><div className="mt-5 divide-y divide-border">{data.waiting?.length ? data.waiting.map((person: any) => <div key={person.user_id} className="flex items-center justify-between gap-3 py-4"><div className="min-w-0"><p className="truncate text-sm font-semibold">{person.name}</p><p className="mt-1 text-[11px] text-muted-foreground">{person.user_id}</p></div><span className="shrink-0 text-xs text-muted-foreground">{since(person.since)}</span></div>) : <div className="py-8 text-center"><Users className="mx-auto mb-3 h-8 w-8 text-muted-foreground/50" /><p className="text-sm text-muted-foreground">Gerade wartet niemand.</p></div>}</div></section><section className={card}><h3 className="text-lg font-bold">Verbindung & Diagnose</h3><div className="mt-5 space-y-4">{[{ label: "Voice-Pakete & FFmpeg", ok: live.dependencies_ready }, { label: "Warteraum ansehen & betreten", ok: !!voice?.can_join }, { label: "Im Warteraum sprechen", ok: !!voice?.can_speak }, { label: "Discord-Verbindung", ok: live.connected }].map(item => <div key={item.label} className="flex items-center gap-3 text-sm">{item.ok ? <Check className="h-4 w-4 shrink-0 text-emerald-500" /> : <span className="h-4 w-4 shrink-0 rounded-full border border-border" />}{item.label}</div>)}</div><p className={cn("mt-5 rounded-2xl border p-4 text-sm leading-relaxed", live.state === "error" ? "border-amber-500/30 text-amber-500" : "border-border text-muted-foreground")}>{live.detail}</p><p className="mt-4 text-xs leading-relaxed text-muted-foreground">Der Bot verbindet sich, wenn jemand wartet, und verlässt einen leeren Warteraum. Discord erlaubt pro Bot und Server eine Voice-Verbindung. Eine laufende Musiksitzung in einem anderen Kanal hat Vorrang.</p><button className={cn(button, "mt-5 w-full")} disabled={reconnecting || dirty || !data.enabled || !data.module_enabled} onClick={reconnect}><RefreshCw className={cn("h-4 w-4", reconnecting && "animate-spin")} />Verbindung neu aufbauen</button>{dirty && <p className="mt-2 text-xs text-muted-foreground">Speichere zuerst deine Änderungen.</p>}</section></div>}
+      </fieldset>
     </div>
-  );
+    {dirty && <div className="sticky bottom-3 z-20 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-card/95 p-3 shadow-lg backdrop-blur sm:px-5"><span className="text-sm text-muted-foreground">Ungespeicherte Änderungen</span><div className="flex gap-2"><button className={button} disabled={saving} onClick={() => { setDraft(JSON.parse(saved)); setError(""); }}>Verwerfen</button><button className={cn(button, "bg-foreground text-background hover:bg-foreground/90")} disabled={saving} onClick={save}>{saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}Speichern</button></div></div>}
+  </div>;
 }

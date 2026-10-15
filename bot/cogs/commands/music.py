@@ -178,6 +178,8 @@ class SearchResultView(LayoutView):
                 )
                 return
 
+            if self.ctx.voice_client is not None and not isinstance(self.ctx.voice_client, wavelink.Player):
+                return await interaction.response.send_message("Der Bot betreut gerade den Support-Warteraum.", ephemeral=True)
             frisch = self.ctx.voice_client is None
             vc = self.ctx.voice_client or await self.ctx.author.voice.channel.connect(cls=wavelink.Player)
             if frisch:
@@ -439,6 +441,11 @@ class Music(commands.Cog):
         # happily collect it mid-connection.
         self._lavalink_tasks: list[asyncio.Task] = []
 
+    async def cog_check(self, ctx):
+        if ctx.voice_client is not None and not isinstance(ctx.voice_client, wavelink.Player):
+            raise commands.CheckFailure("Der Bot betreut gerade den Support-Warteraum. Beende diesen zuerst, bevor du Musik startest.")
+        return True
+
     async def cog_load(self):
         # discord.py 2.x forbids accessing client.loop in Cog.__init__.
         # Starting background tasks here keeps the whole cogs extension from
@@ -556,7 +563,7 @@ class Music(commands.Cog):
 
         player = None
         for vc in self.client.voice_clients:
-            if vc.guild.id == guild.id:
+            if vc.guild.id == guild.id and isinstance(vc, wavelink.Player):
                 player = vc
                 break
 
@@ -1739,9 +1746,12 @@ class Music(commands.Cog):
         guild = channel.guild
         existing = None
         for client in self.client.voice_clients:
-            if client.guild.id == guild.id:
+            if client.guild.id == guild.id and isinstance(client, wavelink.Player):
                 existing = client
                 break
+
+        if guild.voice_client is not None and not isinstance(guild.voice_client, wavelink.Player):
+            return None, "Der Bot betreut gerade den Support-Warteraum."
 
         try:
             if existing is not None:
@@ -1943,7 +1953,7 @@ class Music(commands.Cog):
 
             player = None
             for client in self.client.voice_clients:
-                if client.guild.id == guild.id:
+                if client.guild.id == guild.id and isinstance(client, wavelink.Player):
                     player = client
                     break
 
@@ -1985,7 +1995,7 @@ class Music(commands.Cog):
         async with self._voice_lock(guild.id):
             player = None
             for client in self.client.voice_clients:
-                if client.guild.id == guild.id:
+                if client.guild.id == guild.id and isinstance(client, wavelink.Player):
                     player = client
                     break
 
@@ -2077,6 +2087,8 @@ class Music(commands.Cog):
         for client in self.client.voice_clients:
             if client.guild.id != guild.id:
                 continue
+            if not isinstance(client, wavelink.Player):
+                return
             if getattr(client, "playing", False):
                 return
             if getattr(client, "paused", False):

@@ -83,3 +83,6 @@ louckup/**/__pycache__/
 
 # Generated Discord application IDs (deployment-specific)
 bot/jsondb/cloudtix-emojis.json
+
+# Private support audio uploads (persistent runtime data)
+**/db/support_audio/

@@ -41,7 +41,7 @@ WORKDIR /app
 # Debian's default "nodejs" package lags behind and is not pinned, which made
 # the build and runtime environments drift apart.
 RUN apt-get update && \
-    apt-get install -y --no-install-recommends curl ca-certificates gnupg && \
+    apt-get install -y --no-install-recommends curl ca-certificates gnupg ffmpeg libopus0 tzdata && \
     curl -fsSL https://deb.nodesource.com/setup_18.x | bash - && \
     apt-get install -y --no-install-recommends nodejs && \
     apt-get purge -y gnupg && apt-get autoremove -y && \

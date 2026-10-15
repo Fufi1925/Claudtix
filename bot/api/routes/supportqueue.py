@@ -1,37 +1,19 @@
-# ╔══════════════════════════════════════════════════════════════════╗
-# ║   Support-Warteraum                                              ║
-# ╚══════════════════════════════════════════════════════════════════╝
-
-"""
-Der Warteraum im Dashboard: vier Einstellungen, mehr nicht.
-
-    an/aus · Warteraum-Kanal · Meldekanal · Team-Rolle
-
-Alles Uebrige steht fest in `utils/support_queue.py`: die Musik, ihre
-Laenge, der Cooldown, die Erinnerungen. Auch der Text der Meldung ist
-nicht mehr bearbeitbar.
-
-Warum die Kanalliste hier entsteht und nicht im Browser
--------------------------------------------------------
-Das Dashboard koennte die Kanaele ueber Discords API selbst holen,
-aber dann braeuchte der Browser ein Token mit Leserechten auf den
-Server. Der Bot kennt sie ohnehin -- er ist drin.
-
-Geprueft wird dabei gleich mit, ob der Bot den Kanal ueberhaupt
-betreten darf. Ein Warteraum, den der Bot nicht betreten kann, ist der
-haeufigste Fall von „es passiert nichts", und man sieht ihn der
-Einstellung sonst nicht an.
-"""
-
+"""Support queue settings, private audio imports and runtime diagnostics."""
 from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from fastapi import APIRouter, Depends, HTTPException
+import json
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
+
+import discord
+from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi.responses import FileResponse
 
 from api.db_manager import db_manager
-from api.dependencies import get_bot
-from utils import feature_audit
+from api.dependencies import get_bot, run_on_bot_loop
+from utils import feature_audit, guild_modules
+from utils import support_audio as audio
 from utils import support_queue as store
 
 if TYPE_CHECKING:
@@ -125,198 +107,159 @@ def _roles(guild) -> list[dict]:
     return eintraege
 
 
-def _lavalink_state() -> dict:
-    """Gibt es einen Audio-Knoten?
-
-    Ohne ihn bleibt der Bot draussen. Das steht im Dashboard, weil es
-    sonst wie ein Fehler des Warteraums aussieht -- dabei fehlt nur
-    die Verbindung zum Audio-Dienst. Die Meldung an das Team geht
-    trotzdem raus.
-    """
-
-    try:
-        import wavelink
-
-        nodes = list(wavelink.Pool.nodes.values())
-    except Exception:  # noqa: BLE001
-        return {"ready": False, "detail": "wavelink ist nicht geladen."}
-
-    if not nodes:
-        return {
-            "ready": False,
-            "detail": (
-                "Kein Lavalink-Knoten verbunden. Ohne ihn spielt der Bot keine "
-                "Wartemusik — setze LAVALINK_HOST in Railway. Die Meldung an "
-                "das Team funktioniert trotzdem."
-            ),
-        }
-    return {"ready": True, "detail": f"{len(nodes)} Knoten verbunden."}
+async def _antwort(bot, guild, record, actor):
+    waiting = []
+    for uid, since in store.waiting(guild.id).items():
+        member = guild.get_member(uid)
+        waiting.append({"user_id": str(uid), "name": getattr(member, "display_name", str(uid)), "since": since})
+    cog = bot.get_cog("SupportQueue")
+    status = cog.diagnostics(guild.id) if cog else {"state": "error", "detail": "Warteraum-Modul ist nicht geladen.", "dependencies_ready": False}
+    result = {k: record[k] for k in ("enabled", "schedule_enabled", "timezone", "opening_hours", "volume", "updated_at")}
+    result.update({k: str(record[k]) if record[k] else None for k in ("channel_id", "notify_channel_id", "staff_role_id")})
+    return {**result, "guild_id": str(guild.id), "voice_channels": _voice_channels(guild),
+            "text_channels": _text_channels(guild), "roles": _roles(guild),
+            "waiting": sorted(waiting, key=lambda p: p["since"]), "opening": store.opening_state(record),
+            "runtime": status, "module_enabled": guild_modules.is_enabled(guild.id, "supportqueue"),
+            "premium": audio.premium(guild.id, actor, configure=True),
+            "audio": {kind: audio.info(guild.id, record, kind) for kind in ("open", "closed")}}
 
 
-def _antwort(guild, record: dict) -> dict:
-    """Die Einstellungen, angereichert um das, was der Browser braucht."""
-
-    from cogs.commands.supportqueue import MUSIC_FILE, _music_url
-
-    kanal_name = None
-    if record.get("channel_id"):
-        gefunden = guild.get_channel(int(record["channel_id"]))
-        kanal_name = gefunden.name if gefunden is not None else None
-
-    # Wer wartet gerade -- mit Namen, damit das Team etwas anfangen kann.
-    wartende = []
-    for user_id, seit in store.waiting(guild.id).items():
-        member = guild.get_member(int(user_id))
-        wartende.append({
-            "user_id": str(user_id),
-            "name": getattr(member, "display_name", str(user_id)),
-            "avatar": (
-                str(member.display_avatar.url)
-                if member is not None and member.display_avatar
-                else None
-            ),
-            "since": seit,
-        })
-    wartende.sort(key=lambda e: e["since"])
-
-    return {
-        "guild_id": str(guild.id),
-        "enabled": bool(record.get("enabled")),
-        # IDs immer als Zeichenkette: eine Discord-ID ist groesser als
-        # das, was JavaScript als Zahl noch genau darstellen kann.
-        "channel_id": (
-            str(record["channel_id"]) if record.get("channel_id") else None
-        ),
-        "notify_channel_id": (
-            str(record["notify_channel_id"])
-            if record.get("notify_channel_id") else None
-        ),
-        "staff_role_id": (
-            str(record["staff_role_id"]) if record.get("staff_role_id") else None
-        ),
-        "channel_name": kanal_name,
-        "channel_missing": bool(record.get("channel_id")) and kanal_name is None,
-        "voice_channels": _voice_channels(guild),
-        "text_channels": _text_channels(guild),
-        "roles": _roles(guild),
-        "waiting": wartende,
-        "lavalink": _lavalink_state(),
-        # Was fest eingestellt ist. Steht in der Antwort, damit es im
-        # Dashboard nachlesbar ist, ohne dass man es aendern kann.
-        "fixed": {
-            "music_file": MUSIC_FILE,
-            "music_url": _music_url(),
-            # Keine feste Dauer mehr: das Stueck laeuft ganz durch,
-            # die Zahl ist nur der Notausgang fuer haengende Tracks.
-            "max_track_seconds": store.MAX_TRACK_SECONDS,
-            "ping_cooldown": store.PING_COOLDOWN,
-            "reminder_seconds": store.REMINDER_SECONDS,
-            "max_reminders": store.MAX_REMINDERS,
-        },
-    }
+@router.get("/{guild_id}")
+async def get_settings(guild_id: int, actor: str = "", bot=Depends(get_bot)):
+    return await _antwort(bot, _guild_or_404(bot, guild_id), await store.get(await _db(), guild_id), actor)
 
 
-@router.get("/{guild_id}", summary="Einstellungen des Warteraums")
-async def get_settings(guild_id: int, bot: "universitybot" = Depends(get_bot)):
-    guild = _guild_or_404(bot, guild_id)
-    record = await store.get(await _db(), guild_id)
-    return _antwort(guild, record)
-
-
-@router.post("/{guild_id}", summary="Warteraum einstellen")
-async def save_settings(
-    guild_id: int, data: dict, bot: "universitybot" = Depends(get_bot)
-):
-    """Die vier Felder speichern.
-
-    Mehr gibt es nicht: Musik, Dauer, Cooldown und Erinnerungen stehen
-    fest, und der Text der Meldung ist nicht bearbeitbar.
-    """
+@router.post("/{guild_id}")
+async def save_settings(guild_id: int, data: dict, actor: str = "", bot=Depends(get_bot)):
     guild = _guild_or_404(bot, guild_id)
     db = await _db()
+    record = await store.get(db, guild_id)
+    fields = {}
+    for key in ("enabled", "schedule_enabled"):
+        if key in data:
+            if not isinstance(data[key], bool):
+                raise HTTPException(400, "An/Aus muss ein boolescher Wert sein.")
+            fields[key] = data[key]
+    for key in ("channel_id", "notify_channel_id", "staff_role_id"):
+        if key not in data:
+            continue
+        value = data[key]
+        if value in (None, "", "0"):
+            fields[key] = None
+            continue
+        if not str(value).isdigit() or len(str(value)) > 20:
+            raise HTTPException(400, "Ungültige Discord-ID.")
+        obj = guild.get_role(int(value)) if key == "staff_role_id" else guild.get_channel(int(value))
+        if obj is None:
+            raise HTTPException(400, "Kanal oder Rolle wurde auf diesem Server nicht gefunden.")
+        if key == "channel_id" and not isinstance(obj, discord.VoiceChannel):
+            raise HTTPException(400, "Wähle einen normalen Sprachkanal als Warteraum.")
+        if key == "notify_channel_id" and not isinstance(obj, discord.TextChannel):
+            raise HTTPException(400, "Der Meldekanal muss ein Textkanal sein.")
+        fields[key] = int(value)
+    try:
+        if "timezone" in data:
+            if not isinstance(data["timezone"], str) or len(data["timezone"]) > 80:
+                raise ValueError("Ungültige Zeitzone.")
+            ZoneInfo(data["timezone"])
+            fields["timezone"] = data["timezone"]
+        if "opening_hours" in data:
+            fields["opening_hours"] = store.validate_hours(data["opening_hours"])
+        if "volume" in data:
+            value = data["volume"]
+            if type(value) is not int or not 0 <= value <= 100:
+                raise ValueError("Die Lautstärke muss zwischen 0 und 100 liegen.")
+            fields["volume"] = value
+    except (ValueError, TypeError, ZoneInfoNotFoundError) as exc:
+        raise HTTPException(400, str(exc) if not isinstance(exc, ZoneInfoNotFoundError) else "Unbekannte Zeitzone.") from None
+    merged = record | fields
+    if merged["enabled"] and not merged["channel_id"]:
+        raise HTTPException(400, "Wähle zuerst einen Warteraum-Kanal.")
+    if merged["enabled"]:
+        channel = guild.get_channel(merged["channel_id"])
+        if not isinstance(channel, discord.VoiceChannel):
+            raise HTTPException(400, "Der Warteraum-Kanal existiert nicht mehr.")
+        perms = channel.permissions_for(guild.me)
+        if not (perms.view_channel and perms.connect and perms.speak):
+            raise HTTPException(400, "Der Bot benötigt Kanal ansehen, Verbinden und Sprechen im Warteraum.")
+    record = await store.save(db, guild_id, **fields)
+    async def refresh():
+        await guild_modules.set_enabled(guild_id, "supportqueue", record["enabled"])
+        cog = bot.get_cog("SupportQueue")
+        if cog:
+            await cog.refresh(guild_id)
+    await run_on_bot_loop(refresh())
+    await feature_audit.log_action("supportqueue_updated", actor=actor or "dashboard", detail=f"guild {guild_id}")
+    return await _antwort(bot, guild, record, actor)
 
-    felder: dict = {}
 
-    if "enabled" in data:
-        felder["enabled"] = bool(data["enabled"])
+@router.post("/{guild_id}/reconnect")
+async def reconnect(guild_id: int, actor: str = "", bot=Depends(get_bot)):
+    _guild_or_404(bot, guild_id)
+    cog = bot.get_cog("SupportQueue")
+    if not cog:
+        raise HTTPException(503, "Warteraum-Modul ist nicht geladen.")
+    return await run_on_bot_loop(cog.refresh(guild_id, reconnect=True))
 
-    if "channel_id" in data:
-        roh = data["channel_id"]
-        if roh in (None, "", "0"):
-            felder["channel_id"] = None
-        else:
-            if not str(roh).isdigit():
-                raise HTTPException(
-                    status_code=400, detail="Der Kanal ist keine gültige ID."
-                )
-            kanal = guild.get_channel(int(roh))
-            if kanal is None:
-                raise HTTPException(
-                    status_code=400,
-                    detail="Diesen Kanal gibt es auf dem Server nicht.",
-                )
-            # Ein Textkanal als Warteraum waere ein stiller Fehlschlag:
-            # gespeichert, aber der Bot kann ihn nie betreten.
-            if not hasattr(kanal, "connect"):
-                raise HTTPException(
-                    status_code=400,
-                    detail="Der Warteraum muss ein Sprachkanal sein.",
-                )
-            felder["channel_id"] = int(roh)
 
-    if "notify_channel_id" in data:
-        roh = data["notify_channel_id"]
-        if roh in (None, "", "0"):
-            felder["notify_channel_id"] = None
-        else:
-            if not str(roh).isdigit():
-                raise HTTPException(
-                    status_code=400, detail="Der Meldekanal ist keine gültige ID."
-                )
-            kanal = guild.get_channel(int(roh))
-            if kanal is None:
-                raise HTTPException(
-                    status_code=400,
-                    detail="Diesen Kanal gibt es auf dem Server nicht.",
-                )
-            if not hasattr(kanal, "send"):
-                raise HTTPException(
-                    status_code=400,
-                    detail="Der Meldekanal muss ein Textkanal sein.",
-                )
-            felder["notify_channel_id"] = int(roh)
+@router.post("/{guild_id}/audio/{kind}")
+async def import_audio(guild_id: int, kind: str, request: Request, actor: str = "", bot=Depends(get_bot)):
+    _guild_or_404(bot, guild_id)
+    if not audio.premium(guild_id, actor, configure=True):
+        raise HTTPException(403, "Eigene Audiodateien sind für Premium verfügbar.")
+    chunks = bytearray()
+    async for chunk in request.stream():
+        chunks.extend(chunk)
+        if len(chunks) > 12 * 1024 * 1024:
+            raise HTTPException(413, "Die Datei darf höchstens 8 MiB groß sein.")
+    try:
+        data = json.loads(chunks)
+        if not isinstance(data, dict):
+            raise ValueError()
+        result = audio.start_import(guild_id, kind, data, actor)
+    except PermissionError as exc:
+        raise HTTPException(403, str(exc)) from None
+    except (ValueError, TypeError) as exc:
+        raise HTTPException(400, str(exc) or "Ungültiger Audioimport.") from None
+    await feature_audit.log_action("supportqueue_audio_import", actor=actor, detail=f"guild {guild_id}; track {kind}")
+    return result
 
-    if "staff_role_id" in data:
-        roh = data["staff_role_id"]
-        if roh in (None, "", "0"):
-            felder["staff_role_id"] = None
-        else:
-            if not str(roh).isdigit():
-                raise HTTPException(
-                    status_code=400, detail="Die Rolle ist keine gültige ID."
-                )
-            if guild.get_role(int(roh)) is None:
-                raise HTTPException(
-                    status_code=400,
-                    detail="Diese Rolle gibt es auf dem Server nicht.",
-                )
-            felder["staff_role_id"] = int(roh)
 
-    # Einschalten ohne Kanal ist kein Warteraum, sondern eine
-    # Einstellung, die nie greift -- und niemand sieht warum.
-    if felder.get("enabled"):
-        kuenftig = felder.get("channel_id", (await store.get(db, guild_id)).get("channel_id"))
-        if not kuenftig:
-            raise HTTPException(
-                status_code=400,
-                detail="Wähle zuerst einen Warteraum-Kanal aus.",
-            )
+@router.get("/{guild_id}/audio-jobs/{job_id}")
+async def audio_job(guild_id: int, job_id: str, bot=Depends(get_bot)):
+    _guild_or_404(bot, guild_id)
+    job = audio.JOBS.get(job_id)
+    if not job or job["guild_id"] != guild_id:
+        raise HTTPException(404, "Dieser Import ist abgelaufen oder der Server wurde neu gestartet.")
+    return {key: job[key] for key in ("id", "status", "error") if key in job}
 
-    record = await store.save(db, guild_id, **felder) if felder else await store.get(db, guild_id)
 
-    await feature_audit.log_action(
-        "supportqueue_updated",
-        actor=str(data.get("actor", "dashboard")),
-        detail=f"guild {guild_id}",
-    )
-    return _antwort(guild, record)
+@router.delete("/{guild_id}/audio/{kind}")
+async def reset_audio(guild_id: int, kind: str, actor: str = "", bot=Depends(get_bot)):
+    guild = _guild_or_404(bot, guild_id)
+    if kind not in audio.KINDS:
+        raise HTTPException(404, "Unbekannte Audiospur.")
+    if any(j["guild_id"] == guild_id and j["status"] in {"queued", "processing"} for j in audio.JOBS.values()):
+        raise HTTPException(409, "Bitte zuerst den laufenden Audioimport abschließen lassen.")
+    db = await _db()
+    record = await store.get(db, guild_id)
+    path = audio.custom_path(guild_id, record.get(f"audio_{kind}"))
+    record = await store.save(db, guild_id, **{f"audio_{kind}": {}})
+    if path:
+        path.unlink(missing_ok=True)
+    await feature_audit.log_action("supportqueue_audio_reset", actor=actor, detail=f"guild {guild_id}; track {kind}")
+    return await _antwort(bot, guild, record, actor)
+
+
+@router.get("/{guild_id}/audio/{kind}")
+async def preview_audio(guild_id: int, kind: str, actor: str = "", bot=Depends(get_bot)):
+    _guild_or_404(bot, guild_id)
+    if kind not in audio.KINDS:
+        raise HTTPException(404, "Unbekannte Audiospur.")
+    if not audio.premium(guild_id, actor, configure=True):
+        raise HTTPException(403, "Eigene Audiodateien sind für Premium verfügbar.")
+    record = await store.get(await _db(), guild_id)
+    path = audio.custom_path(guild_id, record.get(f"audio_{kind}"))
+    if not path or not path.is_file():
+        raise HTTPException(404, "Keine eigene Audiodatei hinterlegt.")
+    return FileResponse(path, media_type="audio/ogg", headers={"Cache-Control": "no-store", "X-Content-Type-Options": "nosniff"})

@@ -704,6 +704,14 @@ async function authorize(
   }
 
   if (scope === "supportqueue" || scope === "todo") {
+    if (scope === "supportqueue") {
+      const valid = rest.length === 1 && ["GET", "POST"].includes(request.method)
+        || rest.length === 2 && rest[1] === "reconnect" && request.method === "POST"
+        || rest.length === 3 && rest[1] === "audio" && ["open", "closed"].includes(rest[2]) && ["GET", "POST", "DELETE"].includes(request.method)
+        || rest.length === 3 && rest[1] === "audio-jobs" && /^[a-f0-9]{32}$/.test(rest[2]) && request.method === "GET";
+      if (!valid) return { ok: false, response: deny(404, "Unknown support endpoint.") };
+    }
+
     if (scope === "todo" && !(rest.length === 1 || rest.length === 2 && rest[1] === "send")) {
       return { ok: false, response: deny(404, "Unknown To-do endpoint.") };
     }
@@ -1893,7 +1901,12 @@ async function handler(request: NextRequest, context: { params: { path?: string[
     .toLowerCase()
     .includes("zip");
 
-  if (istBinaer && !["GET", "HEAD"].includes(request.method)) {
+  if (segments[0] === "supportqueue" && !["GET", "HEAD", "DELETE"].includes(request.method)
+      && !(request.headers.get("content-type") || "").toLowerCase().includes("application/json")) {
+    return deny(415, "Support-Einstellungen und Audioimporte erwarten JSON.");
+  }
+
+  if (istBinaer && segments[0] !== "supportqueue" && !["GET", "HEAD"].includes(request.method)) {
     try {
       const upstream = await fetch(url.toString(), {
         method: request.method,
@@ -1921,7 +1934,24 @@ async function handler(request: NextRequest, context: { params: { path?: string[
 
   let body: string | undefined;
   if (!["GET", "HEAD"].includes(request.method)) {
-    body = await request.text();
+    if (segments[0] === "supportqueue" && request.body) {
+      const limit = 12 * 1024 * 1024;
+      const reader = request.body.getReader();
+      const decoder = new TextDecoder();
+      let size = 0;
+      const parts: string[] = [];
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        size += value.byteLength;
+        if (size > limit) { await reader.cancel(); return deny(413, "Die Datei darf höchstens 8 MiB groß sein."); }
+        parts.push(decoder.decode(value, { stream: true }));
+      }
+      parts.push(decoder.decode());
+      body = parts.join("");
+    } else {
+      body = await request.text();
+    }
 
     // ── Ohne Sitzung: die Konto-Felder ausdruecklich leeren ──────────
     //

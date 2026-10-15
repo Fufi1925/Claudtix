@@ -1859,6 +1859,12 @@ export const api = {
       body: JSON.stringify(data),
     }),
 
+  supportQueueReconnect: (guildId: string) => request<any>(`/supportqueue/${guildId}/reconnect`, { method: "POST", body: "{}" }),
+  supportQueueAudioImport: (guildId: string, kind: string, data: {url?: string; base64?: string; name: string}) =>
+    request<any>(`/supportqueue/${guildId}/audio/${kind}`, { method: "POST", body: JSON.stringify(data) }),
+  supportQueueAudioJob: (guildId: string, jobId: string) => request<any>(`/supportqueue/${guildId}/audio-jobs/${jobId}`),
+  supportQueueAudioReset: (guildId: string, kind: string) => request<any>(`/supportqueue/${guildId}/audio/${kind}`, { method: "DELETE" }),
+
   // ── Beta-Antraege fuer Hauptbot-Premium ──────────────────────────
   betaForm: () => request<any>("/beta/form"),
   betaApply: (data: any) =>

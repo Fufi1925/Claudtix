@@ -132,8 +132,10 @@ def _player_for(bot, guild_id: int):
     `VoiceClient` erbt.
     """
 
+    import wavelink
+
     for client in getattr(bot, "voice_clients", []):
-        if getattr(getattr(client, "guild", None), "id", None) == guild_id:
+        if isinstance(client, wavelink.Player) and getattr(getattr(client, "guild", None), "id", None) == guild_id:
             return client
     return None
 

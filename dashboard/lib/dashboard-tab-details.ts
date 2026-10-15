@@ -194,7 +194,7 @@ export const GUILD_TAB_DETAILS: Record<string, readonly [string, string]> = {
   ],
   "supportqueue": [
     "Support-Warteraum",
-    "Ein Sprachkanal, in dem niemand allein wartet – der Bot begrüßt und spielt Musik, bis das Team da ist."
+    "Öffnungszeiten, passende Audiospuren und ein klarer Überblick für dein Support-Team."
   ],
   "teamlist": [
     "Teamliste",
