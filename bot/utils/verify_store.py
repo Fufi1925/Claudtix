@@ -64,6 +64,35 @@ def panel_button_emojis() -> dict[str, str]:
     return {"verify": bot_emoji.TICK, "members": bot_emoji.ZPEOPLE}
 
 
+LEGACY_PANEL_TEXT = (
+    "Welcome to **{server}**! Verify your Discord account to receive {role} and access the server.\n\n"
+    f"### {bot_emoji.INFO} How to verify\n"
+    "Select **Verify with Discord**, sign in to Discord and approve the requested OAuth2 access. "
+    "Return here once verification is complete.\n\n"
+    f"### {bot_emoji.LOCK} Your privacy\n"
+    "CloudTIX checks your identity and server memberships against this server's rules. "
+    "If this server uses a membership blacklist, your authorized server list is checked again regularly. "
+    "Joining a restricted server removes your verification roles; leave it and verify again. "
+    "We never ask for your Discord password or access to your messages."
+)
+
+
+def panel_banner_url() -> str:
+    from utils.links import dashboard_url, PUBLIC_WEBSITE_URL
+    return f"{dashboard_url() or PUBLIC_WEBSITE_URL}/banner_cloudtix_nur_wolken_weiss.gif"
+
+
+def blacklist_notice() -> str:
+    from utils.links import dashboard_url, PUBLIC_WEBSITE_URL
+    return (
+        f"{bot_emoji.LOCK} **Server membership checks**\n"
+        "Your authorized server list is checked regularly. Joining a restricted server "
+        "removes your verification roles. Leave it, then verify again. "
+        "A revocable refresh grant is stored encrypted for these checks. "
+        f"[Privacy]({dashboard_url() or PUBLIC_WEBSITE_URL}/privacy)"
+    )
+
+
 DEFAULTS: dict[str, Any] = {
     "enabled": True,
     "verification_channel_id": None,
@@ -78,17 +107,10 @@ DEFAULTS: dict[str, Any] = {
     # ── the texts ────────────────────────────────────────────────
     # The defaults are what most servers will never change, so they say
     # what happens rather than just "verify yourself".
-    "panel_title": f"{bot_emoji.WARNING} Verify your account",
+    "panel_title": f"{bot_emoji.TICK} Server verification",
     "panel_text": (
-        "Welcome to **{server}**! Verify your Discord account to receive {role} and access the server.\n\n"
-        f"### {bot_emoji.INFO} How to verify\n"
-        "Select **Verify with Discord**, sign in to Discord and approve the requested OAuth2 access. "
-        "Return here once verification is complete.\n\n"
-        f"### {bot_emoji.LOCK} Your privacy\n"
-        "CloudTIX checks your identity and server memberships against this server's rules. "
-        "If this server uses a membership blacklist, your authorized server list is checked again regularly. "
-        "Joining a restricted server removes your verification roles; leave it and verify again. "
-        "We never ask for your Discord password or access to your messages."
+        "Welcome to **{server}**! Click **Verify with Discord** to unlock your server roles.\n"
+        "Sign in on Discord and approve the verification request."
     ),
     "panel_footer": "Powered by CloudTIX",
     "button_label": "Verify with Discord",
@@ -131,7 +153,7 @@ DEFAULTS: dict[str, Any] = {
     "blacklist_title": "Verification declined",
     "blacklist_text": (
         "You are a member of a server restricted by the team of **{server}**. "
-        "Restricted server: **{blocked_server}**. Please contact this server's staff for help."
+        "Restricted server: **{blocked_server}**. Leave it, then verify again. Contact the server staff if you need help."
     ),
 
     # Optional manual guild join for future OAuth verifications. Access tokens
@@ -383,8 +405,18 @@ def normalise(settings: dict) -> dict:
         "Kurz bestätigen, dann bist du drin",
         "Verifizierung erforderlich",
         "Verification Required", f"{bot_emoji.WARNING} Server-Verifizierung",
+        f"{bot_emoji.WARNING} Verify your account",
     }:
         out["panel_title"] = DEFAULTS["panel_title"]
+
+    if str(out.get("panel_text") or "").strip() == LEGACY_PANEL_TEXT:
+        out["panel_text"] = DEFAULTS["panel_text"]
+
+    if str(out.get("blacklist_text") or "").strip() == (
+        "You are a member of a server restricted by the team of **{server}**. "
+        "Restricted server: **{blocked_server}**. Please contact this server's staff for help."
+    ):
+        out["blacklist_text"] = DEFAULTS["blacklist_text"]
 
     legacy_texts = {
         "panel_text": ("Klicke auf den Button unten, um dich zu verifizieren und Zugang zum Server zu erhalten.\n\n"

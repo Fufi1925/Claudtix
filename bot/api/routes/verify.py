@@ -425,8 +425,8 @@ async def complete_oauth_verification(
                 "Your verification on **{server}** was declined because you are a member of "
                 "a server restricted by this server's staff.\n\n"
                 "Restricted server: `{blocked_server}`\n\n"
-                "**These restrictions are managed by the administrators of {server}. "
-                "Please contact them for help. CloudTIX does not make its own moderation decision.**"
+                "Leave the restricted server, then verify again. "
+                "These rules are set by the team of **{server}**. Contact them if you need help."
                 if matched else
                 "Your Discord account does not meet this server's minimum account age. Please contact the server staff for help."
             )
@@ -1277,6 +1277,8 @@ async def get_verification(guild_id: int, actor: str = "", bot: "universitybot" 
         "placeholders": store.PLACEHOLDERS,
         "text_defaults": {key: store.DEFAULTS[key] for key in store.TEXT_KEYS},
         "button_emojis": store.panel_button_emojis(),
+        "panel_banner_url": store.panel_banner_url(),
+        "blacklist_notice": store.blacklist_notice(),
         "membership_guard": await verification_guard.status(db, guild_id),
         "preview": {
             "title": preview("panel_title"),

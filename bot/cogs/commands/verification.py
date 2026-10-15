@@ -329,7 +329,7 @@ class ConfigurablePanel (LayoutView ):
     custom_id is what makes the panel survive a restart.
     """
 
-    def __init__ (self ,*,title :str ,sections :list ,buttons :list ):
+    def __init__ (self ,*,title :str ,sections :list ,buttons :list ,image_url :str ="" ):
         super ().__init__ (timeout =None )
 
         items =[TextDisplay (f"## {title}")]
@@ -339,6 +339,9 @@ class ConfigurablePanel (LayoutView ):
                 continue
             items .append (Separator (visible =True ))
             items .append (TextDisplay (text ))
+
+        if image_url:
+            items.append(MediaGallery(discord.MediaGalleryItem(image_url)))
 
         if buttons :
             items .append (Separator (visible =True ))
@@ -1395,16 +1398,10 @@ class Verification (commands .Cog ):
 
         sections = [fill("panel_text")]
         if settings.get("server_blacklist_enabled") and settings.get("blacklisted_guild_ids"):
-            sections.append(
-                "**Laufende Server-Blacklist-Prüfung:** Deine freigegebene Serverliste wird "
-                "auch nach der Verifizierung regelmäßig geprüft. Dafür bleibt die widerrufbare "
-                "Refresh-Freigabe verschlüsselt gespeichert. Ein späterer Blacklist-Beitritt entfernt "
-                "die Verifizierungsrollen. Verlasse den gesperrten Server und verifiziere dich erneut. "
-                f"[Datenschutz]({dashboard_url().rstrip('/')}/privacy)"
-            )
+            sections.append(verify_store.blacklist_notice())
         footer = fill("panel_footer")
         if footer.strip():
-            sections.append(footer)
+            sections.append(f"-# {footer}")
         if preview:
             sections.append("-# Preview — these buttons are disabled.")
 
@@ -1412,6 +1409,7 @@ class Verification (commands .Cog ):
             title=fill("panel_title"),
             sections=sections,
             buttons=buttons,
+            image_url=verify_store.panel_banner_url(),
         )
 
     async def create_tables (self ):

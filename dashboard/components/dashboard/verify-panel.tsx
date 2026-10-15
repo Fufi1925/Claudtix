@@ -1080,7 +1080,7 @@ export function VerifyPanel({ guildId }: { guildId: string }) {
                 <p className="text-sm font-bold text-white">
                   <DiscordEmojiText
                     text={fill(
-                      p.value("panel_title") || "Verify your account",
+                      p.value("panel_title") || "Server verification",
                       roleName,
                       serverName,
                     )}
@@ -1096,6 +1096,11 @@ export function VerifyPanel({ guildId }: { guildId: string }) {
                     )}
                   />
                 </p>
+                {p.value("server_blacklist_enabled") && (p.value("blacklisted_guild_ids") || []).length > 0 && (
+                  <p className="mt-3 whitespace-pre-wrap text-xs leading-relaxed text-slate-400">
+                    <DiscordEmojiText text={p.data?.blacklist_notice || "Your authorized server list is checked regularly. Joining a restricted server removes your verification roles. Leave it, then verify again."} />
+                  </p>
+                )}
                 {p.value("panel_footer") && (
                   <p className="mt-3 border-t border-white/[0.06] pt-3 text-xs leading-relaxed text-slate-500">
                     <DiscordEmojiText
@@ -1103,6 +1108,9 @@ export function VerifyPanel({ guildId }: { guildId: string }) {
                     />
                   </p>
                 )}
+                {/* Use the same public artwork as the Discord Components-V2 panel. */}
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={p.data?.panel_banner_url || "/banner_cloudtix_nur_wolken_weiss.gif"} alt="CloudTIX verification" className="mt-3 aspect-[3/1] w-full rounded-xl border border-white/10 bg-black object-cover" />
                 <div className="mt-4 flex flex-wrap gap-2">
                   <div className="flex items-center justify-center gap-2 rounded-md bg-[#909090] px-3 py-2.5 text-xs font-bold text-white">
                     <DiscordEmojiText text={p.data?.button_emojis?.verify || "✅"} />

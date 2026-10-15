@@ -9,6 +9,14 @@ A failed initial load shows a retry action. User Pull cannot discard pending
 configuration changes by being toggled during an unsaved edit.
 
 Discord's standard panel, success messages and rejection notices use English.
+The stock panel uses a short welcome, an English verification heading, the
+animated CloudTIX cloud banner and the OAuth button. The optional membership
+blacklist notice is English and explains recurring checks, encrypted revocable
+authorization and how to regain verification after leaving a restricted server.
+The dashboard preview uses the same banner URL and blacklist notice as Discord.
+Previous stock English paragraphs migrate to the shorter copy; custom texts
+remain intact. Existing posted panels receive this design during the startup
+refresh, or through the dashboard's publish/update action.
 Panels and responses are Components V2 with custom emoji markers. The dashboard
 can load the English panel template as an unsaved draft, which must be saved and
 published explicitly. Existing server-written texts remain editable and intact;
