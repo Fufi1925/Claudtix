@@ -2,6 +2,7 @@
 
 import { type ReactNode, useEffect, useState } from "react";
 import { Loader2 } from "lucide-react";
+import { SERVER_ACTIVITY_COLORS } from "@/lib/server-activity-palette";
 import { api } from "@/lib/api";
 import { LineChart } from "@/components/ui/line-chart";
 import { websiteLocale, useWebsiteLocale } from "@/lib/i18n/locale";
@@ -14,7 +15,7 @@ interface ActivityData {
   commands: { command: string; uses: number }[];
   complete: boolean;
 }
-const COLORS = ["#ededed", "#9cace1", "#83c8a1", "#edba6f"];
+const COLORS = SERVER_ACTIVITY_COLORS;
 export function ServerActivity({
   guildId,
   children,

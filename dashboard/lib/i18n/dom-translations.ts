@@ -9444,6 +9444,54 @@ export const phrasePairs: Array<[de: string, en: string]> = [
   ["Beginn und Ende dürfen nicht gleich sein. Für ganztägig 00:00–24:00 wählen.", "Start and end must differ. Use 00:00–24:00 for a full day."],
   ["Ungültige Uhrzeit.", "Invalid time."],
   ["Mindestalter des Kontos", "Minimum account age"],
+
+  // ════════════════════════════════════════════════════════════════
+  // Vollstaendige Abdeckung der Dashboard-Oberflaeche. Diese Eintraege
+  // stammen aus tools/build_dom_translations.py — nicht von Hand hier
+  // pflegen, sondern die Batches in tools/i18n_work/ anpassen und den
+  // Generator neu laufen lassen.
+  // ════════════════════════════════════════════════════════════════
+  ["Aktualisiert sich alle 15 Sekunden.", "Updates every 15 seconds."],
+  ["Aktuell rund um die Uhr geöffnet.", "Currently open around the clock."],
+  ["Alles für deinen Empfang an einem Ort.", "Everything for your reception in one place."],
+  ["Audio anhören", "Listen to audio"],
+  ["Audioimporte werden direkt gespeichert. Lautstärke und Zeitplan über „Änderungen speichern“ übernehmen.", "Audio imports are saved immediately. Apply volume and schedule using “Save changes”."],
+  ["Audiospur übernehmen", "Apply audio track"],
+  ["Bis 8 MiB · 10 Minuten · MP3, WAV, OGG, FLAC, M4A, AAC, WebM", "Up to 8 MiB · 10 minutes · MP3, WAV, OGG, FLAC, M4A, AAC, WebM"],
+  ["Das Modul ist ausgeschaltet. Aktiviere es oben, damit der Warteraum läuft. Deine Einstellungen bleiben gespeichert.", "The module is off. Enable it above to run the waiting room. Your settings are retained."],
+  ["Datei auswählen", "Choose file"],
+  ["Die Standardansage ist auf Englisch. Außerhalb der Öffnungszeiten wird das Team nicht erwähnt.", "The default announcement is in English. The team is not mentioned outside opening hours."],
+  ["Gilt für Wartemusik und Schließungsansage.", "Applies to waiting music and the closed announcement."],
+  ["Hier erhält dein Team den Überblick und Meldungen über wartende Mitglieder.", "Your team receives the overview and notifications about waiting members here."],
+  ["Hinweise zur Voice-Verbindung", "About the voice connection"],
+  ["Kanal auswählen, Team verbinden, fertig.", "Choose a channel, connect your team, and you're ready."],
+  ["Keine Datei ausgewählt", "No file selected"],
+  ["Lege fest, wann dein Team erreichbar ist.", "Choose when your team is available."],
+  ["Läuft in Schleife, solange jemand wartet.", "Plays on repeat while someone is waiting."],
+  ["Mit Premium ersetzt du die Standardspur durch eine eigene Datei oder einen direkten Audiolink.", "With Premium, replace the default track with your own file or a direct audio link."],
+  ["Nach einem Neustart beginnt die angezeigte Wartezeit neu.", "The displayed waiting time resets after a restart."],
+  ["Ohne Zeitplan ist der Support rund um die Uhr geöffnet.", "Without a schedule, support is open around the clock."],
+  ["Prüfe die Voraussetzungen für deinen Warteraum.", "Check the requirements for your waiting room."],
+  ["Schließungsansage", "Closed announcement"],
+  ["Sobald jemand den Warteraum betritt, erscheint die Person hier.", "Members appear here when they enter the waiting room."],
+  ["Support geschlossen", "Support closed"],
+  ["Support geöffnet", "Support open"],
+  ["Teamkanal", "Team channel"],
+  ["Wartemusik", "Waiting music"],
+  ["Warteraum wählen", "Choose waiting room"],
+  ["Wähle links deinen Sprachkanal.", "Select your voice channel in the setup form."],
+  ["Zeitfenster hinzufügen", "Add time slot"],
+  ["Zwei Standardspuren sind bereits bereit.", "Two default tracks are ready to use."],
+  ["Öffnungszeiten festlegen", "Set opening hours"],
+  ["Über Nacht und ganztägig öffnen", "Overnight and all-day opening"],
+
+  // ════════════════════════════════════════════════════════════════
+  // Vollstaendige Abdeckung der Dashboard-Oberflaeche. Diese Eintraege
+  // stammen aus tools/build_dom_translations.py — nicht von Hand hier
+  // pflegen, sondern die Batches in tools/i18n_work/ anpassen und den
+  // Generator neu laufen lassen.
+  // ════════════════════════════════════════════════════════════════
+  ["Wähle deinen Sprachkanal im Formular.", "Select your voice channel in the setup form."],
 ];
 
 /**

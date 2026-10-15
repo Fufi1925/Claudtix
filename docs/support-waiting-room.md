@@ -99,3 +99,28 @@ beibehalten. Ohne persistentes Volume überleben eigene Audios keinen Deploy.
   auf die Standardspur zurückfällt. **Standard wiederherstellen** ist auch ohne
   Premium möglich und entfernt die eigene Datei. Vorschauen eigener Audios sind
   nur über die angemeldete, berechtigte Dashboard-API abrufbar.
+
+## Ruhige Dashboard-Oberfläche
+
+Der Warteraum verwendet eigene, lokal begrenzte CSS-Module. Karten haben den
+Hintergrund `#1b1b1b` der Serverübersicht, einfache Rahmen und keine äußeren
+Schatten, Glows, Verläufe oder schwebenden Hover-Effekte. Die Diagrammfarben
+werden gemeinsam über `dashboard/lib/server-activity-palette.ts` gepflegt:
+Grün markiert aktive Zustände und Speichern, Blau unterstützt Audio und Diagnose,
+Amber kennzeichnet Hinweise. Der übrige Dashboard-Stil wird nicht geändert.
+
+Vier kompakte Statuskarten ersetzen den großen Einleitungsbereich. Darunter
+führen Einrichtung, Öffnungszeiten, Audio und Live-Status zu den vorhandenen
+Funktionen. Die Tabs unterstützen Pfeiltasten, Pos1 und Ende. Die Einrichtung
+zeigt daneben konkrete nächste Schritte; zusätzliche Erklärungen lassen sich
+aufklappen. Öffnungszeiten sind nach Wochentagen geordnet. Auf kleinen Displays
+stehen Tag und Hinzufügen-Aktion über den Zeitfeldern, sodass Start, Ende und
+Entfernen ausreichend Platz behalten.
+
+Beide Audiospuren haben eine Vorschau und einen klar getrennten Premium-Import.
+Dateiauswahl und der Hinweis auf eine noch fehlende Datei werden von der Website
+auf Deutsch beziehungsweise Englisch beschriftet. Audioimporte speichern wie
+bisher sofort; Lautstärke, Zeitplan und Kanäle werden gemeinsam gespeichert.
+Ungespeicherte Änderungen bleiben über eine kompakte Leiste erreichbar. Die
+serverseitige Audio-Prüfung, Rechteprüfung und Discord-Verbindung wurden für
+diese Gestaltung nicht geändert.
