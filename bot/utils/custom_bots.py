@@ -30,9 +30,12 @@ def connection():
             revision INTEGER NOT NULL DEFAULT 0, active_bot_id TEXT,
             lease_until REAL NOT NULL DEFAULT 0, status TEXT NOT NULL DEFAULT 'main',
             detail TEXT NOT NULL DEFAULT '', updated_at REAL NOT NULL DEFAULT 0,
-            granted_by TEXT NOT NULL, panel_report TEXT NOT NULL DEFAULT '{}', runtime_id TEXT)""")
+            granted_by TEXT NOT NULL, panel_report TEXT NOT NULL DEFAULT '{}', runtime_id TEXT,
+            installation_stage INTEGER NOT NULL DEFAULT 0)""")
         if "runtime_id" not in {row[1] for row in db.execute("PRAGMA table_info(custom_bots)")}:
             db.execute("ALTER TABLE custom_bots ADD COLUMN runtime_id TEXT")
+        if "installation_stage" not in {row[1] for row in db.execute("PRAGMA table_info(custom_bots)")}:
+            db.execute("ALTER TABLE custom_bots ADD COLUMN installation_stage INTEGER NOT NULL DEFAULT 0")
         db.execute("""CREATE TABLE IF NOT EXISTS custom_bot_panel_moves (
             guild_id TEXT NOT NULL, old_message_id TEXT NOT NULL,
             channel_id TEXT NOT NULL, target_bot_id TEXT NOT NULL,
@@ -46,13 +49,37 @@ def connection():
         db.close()
 
 
-def cipher():
+def _encryption_secret():
+    # Ignore empty/whitespace-only bindings, but never silently replace a
+    # nonempty invalid dedicated key with a different encryption identity.
+    for name in ("CUSTOM_BOT_ENCRYPTION_KEY", "OAUTH_TOKEN_SECRET", "DASHBOARD_API_KEY"):
+        secret = os.getenv(name, "").strip()
+        if secret:
+            return name, secret
+    return None, ""
+
+
+def hosting_configuration():
+    """Safe diagnostics from the actual hosting process; never expose a key."""
+    source, secret = _encryption_secret()
+    error = None
     if not os.getenv("DASHBOARD_API_KEY", "").strip():
-        raise ValueError("DASHBOARD_API_KEY is required for Custom Bot hosting.")
-    secret = (os.getenv("CUSTOM_BOT_ENCRYPTION_KEY") or os.getenv("OAUTH_TOKEN_SECRET")
-              or os.getenv("DASHBOARD_API_KEY") or "").strip()
-    if len(secret) < 32:
-        raise ValueError("Configure CUSTOM_BOT_ENCRYPTION_KEY with at least 32 characters.")
+        error = "api_key_missing"
+    elif not secret:
+        error = "encryption_key_missing"
+    elif len(secret) < 32:
+        error = "encryption_key_too_short"
+    return {"hosting_configured": error is None, "hosting_error": error,
+            "hosting_key_source": source}
+
+
+def cipher():
+    config = hosting_configuration()
+    if config["hosting_error"] == "api_key_missing":
+        raise ValueError("Set DASHBOARD_API_KEY in the main bot service and redeploy that service.")
+    if not config["hosting_configured"]:
+        raise ValueError("The encryption key is missing or too short. Set CUSTOM_BOT_ENCRYPTION_KEY to at least 32 random characters in the main bot service and redeploy.")
+    _, secret = _encryption_secret()
     return Fernet(base64.urlsafe_b64encode(hashlib.sha256(("cloudtix-custom-bot-v1:" + secret).encode()).digest()))
 
 
@@ -82,7 +109,7 @@ def public(row):
     if not row:
         return {"allowed": False}
     return {"allowed": True, **{key: row[key] for key in (
-        "guild_id", "user_id", "application_id", "bot_name", "status", "detail", "updated_at", "panel_report")},
+        "guild_id", "user_id", "application_id", "bot_name", "status", "detail", "updated_at", "panel_report", "installation_stage")},
         "has_token": bool(row["token_encrypted"]),
         "custom_active": bool(row["active_bot_id"] and row["active_bot_id"] != "switching"
                               and row["lease_until"] > time.time())}
@@ -122,9 +149,9 @@ def owns(guild_id, bot_id=None):
     return (active == str(bot_id) and runtime == os.getenv("CUSTOM_BOT_RUNTIME_ID")) if WORKER else not active
 
 
-def set_runtime(guild_id, *, active=None, status=None, detail=None, lease=0, revision=None):
+def set_runtime(guild_id, *, active=None, status=None, detail=None, lease=0, revision=None, stage=None):
     fields, values = ["active_bot_id=?", "lease_until=?", "updated_at=?"], [active, lease, time.time()]
-    for name, value in (("status", status), ("detail", detail)):
+    for name, value in (("status", status), ("detail", detail), ("installation_stage", stage)):
         if value is not None:
             fields.append(name + "=?")
             values.append(value)

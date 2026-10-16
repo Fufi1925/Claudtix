@@ -13,18 +13,53 @@
 3. Der freigeschaltete Nutzer findet **Custom Bot** ganz oben in der
    Server-Sidebar. Zum Verbinden und Entfernen benötigt er weiterhin die
    Discord-Berechtigung „Server verwalten“.
-4. Eine eigene Bot-Anwendung im Discord Developer Portal anlegen. Alle drei
-   Privileged Gateway Intents aktivieren: Presence, Server Members und Message
-   Content. Falls Discord dafür eine Freigabe verlangt, diese zuerst einholen.
-5. Den eigenen Bot mit `bot` und `applications.commands` sowie Administrator
-   einladen. Seine Rolle muss über den Rollen liegen, die er verwalten soll.
-   Der Nutzer-Tab kann aus der Application ID den passenden Einladungslink
-   erstellen. Danach den **Bot-Token**, ohne `Bot ` davor, eingeben.
+4. Im Nutzer-Tab durch die fünf Schritte gehen:
+   - **Anwendung:** Discord Developer Portal öffnen, „New Application“ wählen,
+     Name/Avatar gestalten und die Application ID unter „General Information“
+     kopieren.
+   - **Verbinden:** Application ID eingeben, unter „Bot“ die drei Privileged
+     Gateway Intents Presence, Server Members und Message Content aktivieren.
+     Falls Discord dafür eine Freigabe verlangt, diese zuerst einholen.
+     Über den erstellten Link mit `bot`, `applications.commands` und
+     Administrator einladen. Bot-Rolle über die verwalteten Rollen setzen.
+   - **Bot-Token:** Unter „Bot → Reset Token“ kopieren, ohne `Bot ` eingeben
+     und „Weiter · Bot installieren“ wählen.
+   - **Installation:** Haken und Ladeindikatoren zeigen die tatsächlichen,
+     persistent gespeicherten Startphasen. Keine Terminal-/CMD-Ausgaben.
+     Nach bestätigter Betriebsbereitschaft wird „Weiter“ freigegeben.
+   - **Fertig:** „Einrichtung beginnen“ öffnet die Serverübersicht mit einem
+     vollständigen Seitenaufruf, damit alle Dashboard-Daten neu geladen werden.
 
-Der Server und die wirksamen Administratorrechte werden vor dem Speichern
-über Discord geprüft. Der Hauptbot-Token und bereits einem anderen Server
+Die Seite ist deutsch/englisch, mobil nutzbar und verwendet leicht transparente
+Karten ohne Glow. Bei einem späteren Aufruf wird eine bestehende Verbindung
+erkannt; die Token-Eingabe muss nicht wiederholt werden. Die erste Emoji-
+Synchronisierung kann einige Minuten dauern. Bei Discord-Limits werden
+fehlende Emojis später im Hintergrund nachgeladen. Ein Haken bestätigt den
+abgeschlossenen Startschritt, nicht den Upload jedes einzelnen Emojis.
+
+Application ID und Token müssen zur selben Bot-Anwendung gehören. Der Server
+und die wirksamen Administratorrechte werden vor dem Speichern über Discord
+geprüft. Der Hauptbot-Token und bereits einem anderen Server
 zugeordnete Bot-Anwendungen werden abgelehnt. Ein bestehender Token wird
 nicht überschrieben; zum Wechseln zuerst entfernen.
+
+## Railway: Schlüssel wird nicht erkannt
+
+Die Diagnose kommt vom **laufenden Hauptbot-Service**, nicht vom Browser oder
+dem Dashboard-Service. Dort die Variable exakt `CUSTOM_BOT_ENCRYPTION_KEY`
+nennen und nach einer Änderung diesen Service neu deployen. Einen zufälligen
+Wert beispielsweise lokal mit `openssl rand -hex 32` erzeugen; die Ausgabe
+eintragen, nicht den Befehl. Kurz eingetippte Zahlen genügen nicht.
+
+Das Dashboard unterscheidet jetzt einen fehlenden `DASHBOARD_API_KEY` und
+einen vorhandenen, aber zu kurzen Verschlüsselungsschlüssel. Es nennt die
+betroffene Variable, zeigt aber niemals ihren Wert. Ein nichtleerer zu kurzer
+dedizierter Schlüssel überschattet absichtlich weiterhin die Fallbacks:
+CloudTIX wechselt nicht unbemerkt die Verschlüsselungsidentität. Leere oder
+nur aus Leerzeichen bestehende Werte überspringen dagegen korrekt zum
+nächsten Fallback. Für gültige vorhandene Schlüssel bleibt die Ableitung
+unverändert; bereits gespeicherte Tokens müssen nicht neu verschlüsselt werden.
+Einen bestehenden Schlüssel mit gespeicherten Tokens nicht einfach ersetzen.
 
 ## Betrieb und Einstellungen
 

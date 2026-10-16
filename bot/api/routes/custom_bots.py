@@ -81,6 +81,14 @@ class Credential(BaseModel):
     # Length/format errors are raised manually without FastAPI echoing the
     # submitted secret in validation details and browser console logs.
     token: str = Field(repr=False)
+    application_id: str = Field(pattern=r"^[1-9][0-9]{16,19}$")
+
+
+def _status(row):
+    result = store.public(row)
+    if row:
+        result.update(store.hosting_configuration())
+    return result
 
 
 @router.get("/admin/custom-bots")
@@ -117,13 +125,7 @@ async def admin_revoke(guild_id: str, request: Request, bot=Depends(get_bot)):
 
 @router.get("/custom-bot/{guild_id}")
 async def get_status(guild_id: str, request: Request):
-    result = store.public(_grant(guild_id, request, strict=False))
-    try:
-        store.cipher()
-        result["hosting_configured"] = True
-    except ValueError:
-        result["hosting_configured"] = False
-    return result
+    return _status(_grant(guild_id, request, strict=False))
 
 
 @router.post("/custom-bot/{guild_id}")
@@ -138,11 +140,11 @@ async def connect(guild_id: str, data: Credential, request: Request, bot=Depends
     manager = getattr(bot, "custom_bots", None)
     if manager is None or manager.leader is None or not bot.is_ready():
         raise HTTPException(503, "The main bot is still starting. Try again shortly.")
-    user = await validate_token(data.token, guild_id, bot.user.id)
+    user = await validate_token(data.token, guild_id, bot.user.id, data.application_id)
     try:
         with store.connection() as db:
             # Recheck the grant after network I/O to prevent revoked/stale writes.
-            updated = db.execute("UPDATE custom_bots SET token_encrypted=?,application_id=?,bot_name=?,revision=revision+1,status='starting',detail='Connecting the custom bot.',updated_at=? WHERE guild_id=? AND user_id=? AND revision=? AND token_encrypted IS NULL",
+            updated = db.execute("UPDATE custom_bots SET token_encrypted=?,application_id=?,bot_name=?,revision=revision+1,status='starting',installation_stage=1,panel_report='{}',detail='Connecting the custom bot.',updated_at=? WHERE guild_id=? AND user_id=? AND revision=? AND token_encrypted IS NULL",
                 (encrypted, str(user["id"]), str(user["username"]), time.time(), guild_id, row["user_id"], row["revision"]))
             if updated.rowcount != 1:
                 raise HTTPException(409, "The grant changed. Reload this page.")
@@ -150,7 +152,7 @@ async def connect(guild_id: str, data: Credential, request: Request, bot=Depends
     except sqlite3.IntegrityError:
         raise HTTPException(409, "This bot is already assigned to a different server.") from None
     await feature_audit.record("custom_bot_connect", actor=row["user_id"], guild_id=guild_id, detail="Application " + str(user["id"]))
-    return store.public(store.get(guild_id))
+    return _status(store.get(guild_id))
 
 
 @router.delete("/custom-bot/{guild_id}")
@@ -158,7 +160,7 @@ async def disconnect(guild_id: str, request: Request, bot=Depends(get_bot)):
     row = _grant(guild_id, request)
     await _remove(guild_id, row, bot)
     await feature_audit.record("custom_bot_disconnect", actor=row["user_id"], guild_id=guild_id)
-    return store.public(store.get(guild_id))
+    return _status(store.get(guild_id))
 
 
 @router.get("/custom-bot-runtime")

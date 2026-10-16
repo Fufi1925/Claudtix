@@ -19,7 +19,7 @@ from utils import custom_bots as store
 LOG = logging.getLogger("cloudtix.custom-bots")
 
 
-async def validate_token(token, guild_id, main_id):
+async def validate_token(token, guild_id, main_id, application_id):
     from fastapi import HTTPException
     if not isinstance(token, str) or not 30 <= len(token) <= 256 or any(c.isspace() for c in token):
         raise HTTPException(400, "Enter a Discord bot token without the Bot prefix.")
@@ -36,6 +36,8 @@ async def validate_token(token, guild_id, main_id):
             user = response.json()
             if not user.get("bot") or str(user.get("id")) == str(main_id):
                 raise HTTPException(400, "Use a separate bot application, not the main bot token.")
+            if str(user.get("id")) != application_id:
+                raise HTTPException(400, "This token belongs to a different Application ID. Check the application and try again.")
             # Guild membership is checked before storing credentials or switching actors.
             response = await client.get(f"https://discord.com/api/v10/guilds/{guild_id}", headers=headers)
             if response.status_code in (403, 404):
@@ -67,7 +69,7 @@ async def prepare_worker(bot):
     if not row or row["revision"] != revision or row["runtime_id"] != os.environ["CUSTOM_BOT_RUNTIME_ID"] or not row["token_encrypted"] or str(bot.user.id) != row["application_id"]:
         raise RuntimeError("Custom Bot grant changed during startup.")
     store.set_runtime(store.WORKER_GUILD, active="switching", status="switching", detail="Moving saved panels.",
-                      lease=time.time() + 60, revision=revision)
+                      lease=time.time() + 60, revision=revision, stage=3)
     from utils.custom_bot_panels import migrate
     ids = {os.environ.get("CUSTOM_BOT_MAIN_ID"), row["application_id"]}
     with store.connection() as db:
@@ -80,7 +82,7 @@ async def prepare_worker(bot):
         raise RuntimeError("Custom Bot grant changed during handover.")
     # Cogs' on_ready listeners must see their own guild on the first login.
     store.set_runtime(store.WORKER_GUILD, active=str(bot.user.id), status="starting", detail="Loading server features.",
-                      lease=time.time() + 60, revision=revision)
+                      lease=time.time() + 60, revision=revision, stage=4)
 
 
 class Worker:
@@ -165,7 +167,7 @@ class CustomBotManager:
         try:
             # Only the elected supervisor may clear leases from an old deployment.
             with store.connection() as db:
-                db.execute("UPDATE custom_bots SET active_bot_id=NULL,runtime_id=NULL,lease_until=0,status=CASE WHEN token_encrypted IS NULL THEN 'main' ELSE 'starting' END")
+                db.execute("UPDATE custom_bots SET active_bot_id=NULL,runtime_id=NULL,lease_until=0,installation_stage=CASE WHEN token_encrypted IS NULL THEN 0 ELSE 1 END,status=CASE WHEN token_encrypted IS NULL THEN 'main' ELSE 'starting' END")
         except Exception:
             handle.close()
             raise
@@ -190,13 +192,13 @@ class CustomBotManager:
             token = store.decrypt(row["token_encrypted"])
             with store.connection() as db:
                 db.execute("UPDATE custom_bots SET runtime_id=? WHERE guild_id=? AND revision=?", (runtime_id, row["guild_id"], row["revision"]))
+            store.set_runtime(row["guild_id"], status="starting", detail="Preparing custom emojis and connecting to Discord.", revision=row["revision"], stage=2)
             process = await asyncio.create_subprocess_exec(sys.executable, "university_bot.py", cwd=str(Path(__file__).resolve().parents[1]),
                 env=env, stdin=asyncio.subprocess.PIPE, stdout=asyncio.subprocess.DEVNULL, stderr=asyncio.subprocess.DEVNULL)
             process.stdin.write(json.dumps({"token": token}).encode() + b"\n")
             await process.stdin.drain()
             process.stdin.close()
             self.workers[row["guild_id"]] = Worker(process, directory, row["revision"], runtime_id)
-            store.set_runtime(row["guild_id"], status="starting", detail="Connecting the custom bot.", revision=row["revision"])
         except Exception:
             if process is not None and process.returncode is None:
                 process.kill()
@@ -313,7 +315,7 @@ class CustomBotManager:
                                 if str(voice.guild.id) == gid:
                                     await voice.disconnect(force=True)
                             store.set_runtime(gid, active=row["application_id"], lease=time.time() + 45,
-                                              status="active", detail="The custom bot is active.", revision=row["revision"])
+                                              status="active", detail="The custom bot is active.", revision=row["revision"], stage=5)
                         except (httpx.HTTPError, RuntimeError, ValueError, KeyError):
                             worker.failed_probes += 1
                             if worker.process.returncode is None and worker.failed_probes < 3 and time.monotonic() - worker.started < 600:

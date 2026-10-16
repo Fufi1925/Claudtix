@@ -10011,6 +10011,16 @@ export const phrasePairs: Array<[de: string, en: string]> = [
   // ════════════════════════════════════════════════════════════════
   ["Ungültige Custom-Bot-Anfrage.", "Invalid Custom Bot request."],
   ["Die Custom-Bot-Anfrage ist zu groß.", "Custom Bot request is too large."],
+
+  // ════════════════════════════════════════════════════════════════
+  // Vollstaendige Abdeckung der Dashboard-Oberflaeche. Diese Eintraege
+  // stammen aus tools/build_dom_translations.py — nicht von Hand hier
+  // pflegen, sondern die Batches in tools/i18n_work/ anpassen und den
+  // Generator neu laufen lassen.
+  // ════════════════════════════════════════════════════════════════
+  ["Setze DASHBOARD_API_KEY im Hauptbot-Service und deploye diesen Service neu.", "Set DASHBOARD_API_KEY in the main bot service and redeploy that service."],
+  ["Der Verschlüsselungsschlüssel fehlt oder ist zu kurz. Setze CUSTOM_BOT_ENCRYPTION_KEY mit mindestens 32 zufälligen Zeichen im Hauptbot-Service und deploye ihn neu.", "The encryption key is missing or too short. Set CUSTOM_BOT_ENCRYPTION_KEY to at least 32 random characters in the main bot service and redeploy."],
+  ["Dieser Token gehört zu einer anderen Application ID. Prüfe die Anwendung und versuche es erneut.", "This token belongs to a different Application ID. Check the application and try again."],
 ];
 
 /**

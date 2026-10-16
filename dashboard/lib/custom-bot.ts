@@ -9,5 +9,8 @@ export type CustomBotStatus = {
   has_token?: boolean;
   custom_active?: boolean;
   hosting_configured?: boolean;
+  hosting_error?: "api_key_missing" | "encryption_key_missing" | "encryption_key_too_short" | null;
+  hosting_key_source?: string | null;
+  installation_stage?: number;
   panel_report?: string;
 };
