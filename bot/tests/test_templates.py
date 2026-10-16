@@ -2060,7 +2060,7 @@ def _run_route(coroutine, db_path):
     `db_manager` sie offen, und der Testprozess endet nicht mehr: er
     lief von zwei Sekunden auf ueber fuenf Minuten und wurde im
     Mutationstest als Fehlschlag gewertet -- obwohl alle Pruefungen
-    gruen waren. Dieselbe Falle wie schon in `test_phantom.py`.
+    gruen waren.
 
     Geschlossen wird IM selben Ereignisschleifen-Lauf: eine
     aiosqlite-Verbindung gehoert der Schleife, in der sie entstand,

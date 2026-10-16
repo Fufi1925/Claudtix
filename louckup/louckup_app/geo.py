@@ -1,7 +1,7 @@
 """Woher eine Adresse kommt — ein Modul fuer sich.
 
 Bewusst ohne Verbindung zum Rest des Projekts: es importiert nichts aus
-`bot`, `phantom`, `dashboard` und nicht einmal aus `louckup_app.config`.
+`bot`, `dashboard` und nicht einmal aus `louckup_app.config`.
 Es kennt eine Adresse, eine Anfrage an einen Geodienst und eine Antwort.
 Wer dieses Modul loescht, nimmt die Funktion mit, und sonst faellt
 nichts um.

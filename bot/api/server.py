@@ -487,39 +487,12 @@ def create_app() -> FastAPI:
     # Mount bot API at /api/v1 ONLY
     app.mount("/api/v1", api_app)
 
-    # Phantom isolated stack under /phantom (own dashboard + API + tickets bot config)
-    # Must be mounted BEFORE the catch-all dashboard proxy below.
-    try:
-        import sys
-        from pathlib import Path as _Path
-        _phantom_root = _Path(__file__).resolve().parents[2] / "phantom"
-        if _phantom_root.is_dir():
-            sys.path.insert(0, str(_phantom_root))
-            from app.main import create_app as create_phantom_app
-            phantom_app = create_phantom_app()
-            app.mount("/phantom", phantom_app)
-            logger.info("Phantom mounted at /phantom")
-        else:
-            logger.warning("Phantom directory missing at %s — /phantom will 404", _phantom_root)
-    except Exception as exc:
-        logger.error("Failed to mount Phantom at /phantom: %s", exc)
-
     # Louckup — eigener, komplett abgetrennter Bereich unter /louckup.
-    #
-    # Bewusst ein zweiter, unabhaengiger Block und keine Erweiterung von
-    # Phantom: Louckup importiert nichts aus phantom/, bot/ oder
-    # dashboard/, hat seine eigene OAuth-Application, seine eigene
-    # Datenbank und seine eigenen Cookies. Ein Fehler hier darf den Start
-    # des Bots genauso wenig verhindern wie ein fehlendes Phantom.
-    #
-    # Das Paket heisst absichtlich `louckup_app` und nicht `app`: Phantom
-    # traegt sein Wurzelverzeichnis weiter oben in sys.path ein und
-    # belegt den Namen `app` bereits. Ein gemeinsamer Paketname wuerde
-    # dazu fuehren, dass hier still die Phantom-App gebaut wird.
     #
     # Auch dieser Mount muss VOR dem Catch-All-Dashboard-Proxy stehen.
     try:
         import sys as _sys
+        from pathlib import Path as _Path
 
         _louckup_root = _Path(__file__).resolve().parents[2] / "louckup"
         if _louckup_root.is_dir():
@@ -533,25 +506,6 @@ def create_app() -> FastAPI:
     except Exception as exc:
         logger.error("Failed to mount Louckup at /louckup: %s", exc)
 
-    # LBoost Shop — eigener OAuth-Bereich mit eigener Application,
-    # eigener Session und separater Freigabeliste. Auch dieser Mount muss
-    # vor dem Dashboard-Catch-all stehen.
-    try:
-        import sys as _shop_sys
-        from pathlib import Path as _ShopPath
-
-        _shop_root = _ShopPath(__file__).resolve().parents[2] / "lbost-shop"
-        if _shop_root.is_dir():
-            _shop_sys.path.insert(0, str(_shop_root))
-            from lbost_shop_app.main import create_app as create_lbost_shop_app
-
-            app.mount("/lbost-shop", create_lbost_shop_app())
-            logger.info("LBoost Shop mounted at /lbost-shop")
-        else:
-            logger.warning("LBoost Shop directory missing at %s — /lbost-shop will 404", _shop_root)
-    except Exception as exc:
-        logger.error("Failed to mount LBoost Shop at /lbost-shop: %s", exc)
-
     # Mounts ohne abschliessenden Slash.
     #
     # Seit Starlette 1.x greift ein Mount nur noch auf Pfade, die mit
@@ -563,22 +517,10 @@ def create_app() -> FastAPI:
     #     /louckup/healthz-> Mount     -> Louckup -> 200
     #
     # Genau das war der Fehler: healthz ging, die Startseite nicht.
-    # Diese zwei Routen fangen die nackten Adressen ab. Sie muessen VOR
-    # dem Catch-All stehen, deshalb stehen sie hier.
+    # Diese Route faengt die nackte Adresse vor dem Catch-All ab.
     @app.get("/louckup", include_in_schema=False)
     async def louckup_root():
         return RedirectResponse(url="/louckup/", status_code=307)
-
-    @app.get("/lbost-shop", include_in_schema=False)
-    async def lbost_shop_root():
-        return RedirectResponse(url="/lbost-shop/", status_code=307)
-
-    @app.get("/phantom", include_in_schema=False)
-    async def phantom_root():
-        # Gleicher Fall, schon vorher: /phantom ohne Slash landete im
-        # Dashboard-Proxy statt in Phantom.
-        return RedirectResponse(url="/phantom/", status_code=307)
-
 
     # Dashboard proxy — handles everything else (including /api/auth/*)
     @app.api_route("/{path:path}", methods=["GET","POST","PUT","DELETE","PATCH","OPTIONS","HEAD"])

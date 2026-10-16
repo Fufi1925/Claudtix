@@ -3,7 +3,6 @@ set -u
 
 export PORT=${PORT:-8080}
 export DASHBOARD_PORT=${DASHBOARD_PORT:-3000}
-export PHANTOM_PORT=${PHANTOM_PORT:-8787}
 
 # Set NEXTAUTH_URL automatically if not set
 if [ -z "${NEXTAUTH_URL:-}" ]; then
@@ -64,9 +63,7 @@ base = os.environ["NEXTAUTH_URL"]
 defaults = {
     "DASHBOARD_URL": base, "DASHBOARD_PUBLIC_URL": base,
     "WEBSITE_URL": base, "PUBLIC_BASE_URL": base,
-    "PHANTOM_BASE_URL": base + "/phantom",
     "LOUCKUP_BASE_URL": base + "/louckup",
-    "LBOST_SHOP_BASE_URL": base + "/lbost-shop",
 }
 for name, fallback in defaults.items():
     raw = os.getenv(name)
@@ -86,20 +83,8 @@ if os.getenv("CORS_ORIGINS"):
 PY
 )
 
-# Phantom public URL (isolated under /phantom on same domain)
-if [ -z "${PHANTOM_BASE_URL:-}" ]; then
-  export PHANTOM_BASE_URL="$NEXTAUTH_URL/phantom"
-  echo "👻 PHANTOM_BASE_URL set to: $PHANTOM_BASE_URL"
-fi
-export PHANTOM_COOKIE_PATH="${PHANTOM_COOKIE_PATH:-/phantom}"
-if [ -n "${DATA_DIR:-}" ]; then
-  mkdir -p "$DATA_DIR/phantom"
-  export PHANTOM_DB_PATH="${PHANTOM_DB_PATH:-$DATA_DIR/phantom/phantom.db}"
-fi
-
 # ── Louckup (isolated under /louckup, same domain) ────────────────
-# Eigener Bereich mit eigener Discord-Application. Nichts davon haengt
-# an Phantom — nur die Domain teilen sie sich.
+# Eigener Bereich mit eigener Discord-Application und eigener Sitzung.
 if [ -z "${LOUCKUP_BASE_URL:-}" ]; then
   export LOUCKUP_BASE_URL="$NEXTAUTH_URL/louckup"
   echo "🔒 LOUCKUP_BASE_URL set to: $LOUCKUP_BASE_URL"
@@ -121,27 +106,9 @@ if [ -z "${LOUCKUP_SECRET_KEY:-}" ] && [ -n "${DASHBOARD_API_KEY:-}" ]; then
   export LOUCKUP_SECRET_KEY="$DASHBOARD_API_KEY"
 fi
 
-# ── LBoost Shop (isolated under /lbost-shop) ──────────────────────
-# Eigene Discord-Application, eigener Session-Schluessel, eigene
-# Freigabeliste und bereits reservierter Token fuer den spaeteren Shop-Bot.
-if [ -z "${LBOST_SHOP_BASE_URL:-}" ]; then
-  export LBOST_SHOP_BASE_URL="$NEXTAUTH_URL/lbost-shop"
-  echo "🛍️ LBOST_SHOP_BASE_URL set to: $LBOST_SHOP_BASE_URL"
-fi
-export LBOST_SHOP_COOKIE_PATH="${LBOST_SHOP_COOKIE_PATH:-/lbost-shop}"
-if [ -n "${DATA_DIR:-}" ]; then
-  mkdir -p "$DATA_DIR/lbost-shop"
-  export LBOST_SHOP_DB_PATH="${LBOST_SHOP_DB_PATH:-$DATA_DIR/lbost-shop/lbost_shop.sqlite3}"
-fi
-# Globale Owner duerfen immer hinein; die zusaetzlichen Nutzer stehen
-# ausschliesslich in LBOST_SHOP_AUTHORIZED_IDS.
-if [ -z "${LBOST_SHOP_OWNER_IDS:-}" ] && [ -n "${OWNER_IDS:-}" ]; then
-  export LBOST_SHOP_OWNER_IDS="$OWNER_IDS"
-fi
-
 # The main dashboard may use new dedicated names or the legacy variables.
 # Dedicated values also repair every older main-dashboard OAuth route that
-# still reads DISCORD_CLIENT_*. Never silently borrow LBOST_SHOP_*.
+# still reads DISCORD_CLIENT_*.
 if [ -n "${UNIVERSITY_DISCORD_CLIENT_ID:-}" ]; then
   export DISCORD_CLIENT_ID="$UNIVERSITY_DISCORD_CLIENT_ID"
 elif [ -n "${MAIN_BOT_CLIENT_ID:-}" ]; then
@@ -158,10 +125,6 @@ fi
 if [ -z "${UNIVERSITY_DISCORD_CLIENT_SECRET:-${MAIN_BOT_CLIENT_SECRET:-${DISCORD_CLIENT_SECRET:-}}}" ]; then
   echo "❌ CloudTIX Discord OAuth client secret is missing"
 fi
-if [ -n "${LBOST_SHOP_DISCORD_CLIENT_ID:-}" ] && [ "${UNIVERSITY_DISCORD_CLIENT_ID:-${MAIN_BOT_CLIENT_ID:-${DISCORD_CLIENT_ID:-}}}" = "$LBOST_SHOP_DISCORD_CLIENT_ID" ]; then
-  echo "⚠️ CloudTIX and LBoost use the same Discord Client ID. Set UNIVERSITY_DISCORD_CLIENT_ID to the main app."
-fi
-
 # IMPORTANT: NEXTAUTH_SECRET must be stable across restarts, otherwise every
 # restart invalidates all login cookies and users must authorize Discord again.
 if [ -z "${NEXTAUTH_SECRET:-}" ]; then
@@ -212,18 +175,7 @@ echo "🖥️ Dashboard: port $DASHBOARD_PORT"
 echo "=========================================="
 
 DASHBOARD_PID=""
-LBOST_SHOP_BOT_PID=""
 cleanup() {
-  if [ -n "${LBOST_SHOP_BOT_PID:-}" ] && kill -0 "$LBOST_SHOP_BOT_PID" 2>/dev/null; then
-    echo "🧹 Stopping LBoost Shop Bot (PID: $LBOST_SHOP_BOT_PID)"
-    kill "$LBOST_SHOP_BOT_PID" 2>/dev/null || true
-    wait "$LBOST_SHOP_BOT_PID" 2>/dev/null || true
-  fi
-  if [ -n "${PHANTOM_BOT_PID:-}" ] && kill -0 "$PHANTOM_BOT_PID" 2>/dev/null; then
-    echo "🧹 Stopping Phantom Bot (PID: $PHANTOM_BOT_PID)"
-    kill "$PHANTOM_BOT_PID" 2>/dev/null || true
-    wait "$PHANTOM_BOT_PID" 2>/dev/null || true
-  fi
   if [ -n "$DASHBOARD_PID" ] && kill -0 "$DASHBOARD_PID" 2>/dev/null; then
     echo "🧹 Stopping Dashboard (PID: $DASHBOARD_PID)"
     kill "$DASHBOARD_PID" 2>/dev/null || true
@@ -265,59 +217,6 @@ done
 echo ""
 echo "🚀 Starting Bot + API server on port $PORT..."
 echo "=========================================="
-# Start Phantom ticket bot (optional — only if token is set)
-PHANTOM_BOT_PID=""
-if [ -n "${PHANTOM_BOT_TOKEN:-}" ] && [ -f /app/phantom/run_bot.py ]; then
-  echo "👻 Starting Phantom Ticket-Bot..."
-  cd /app/phantom
-  PYTHONPATH=/app/phantom python run_bot.py > /tmp/phantom-bot.log 2>&1 &
-  PHANTOM_BOT_PID=$!
-  echo "✅ Phantom Ticket-Bot started (PID: $PHANTOM_BOT_PID)"
-else
-  echo "ℹ️ Phantom Ticket-Bot skipped (PHANTOM_BOT_TOKEN not set)"
-fi
-
-# Start the isolated LBoost Shop bot. It reads its configuration from the
-# shop's SQLite file on every event (three second cache), so a change saved
-# in the dashboard takes effect without restarting anything. The supervisor
-# keeps this isolated process online even if Discord disconnects it or one
-# event triggers an unexpected process-level failure. Previously only the
-# CloudTIX process was supervised; a crashed Shop bot stayed offline until
-# the whole deployment happened to restart.
-run_lbost_shop_bot_forever() {
-  local child=""
-  local exit_code=0
-  trap 'if [ -n "$child" ] && kill -0 "$child" 2>/dev/null; then kill "$child" 2>/dev/null || true; wait "$child" 2>/dev/null || true; fi; exit 0' TERM INT
-  while true; do
-    echo "$(date -u +%FT%TZ) starting LBoost Shop Bot"
-    cd /app/lbost-shop || exit 1
-    PYTHONPATH=/app/lbost-shop python run_bot.py &
-    child=$!
-    wait "$child"
-    exit_code=$?
-    child=""
-    if [ "$exit_code" = "75" ]; then
-      echo "$(date -u +%FT%TZ) LBoost Shop Discord rate limit; retry in 900 seconds"
-      sleep 900
-    else
-      echo "$(date -u +%FT%TZ) LBoost Shop Bot exited with $exit_code; retry in 15 seconds"
-      sleep 15
-    fi
-  done
-}
-
-if [ -n "${LBOST_SHOP_BOT_TOKEN:-}" ] && [ -f /app/lbost-shop/run_bot.py ]; then
-  echo "🛍️ Starting supervised LBoost Shop Bot (dashboard configuration is live)..."
-  # Keep output on the service's stdout. Redirecting everything only to /tmp
-  # previously hid invalid-token and disabled-intent errors in Railway while
-  # the misleading "supervisor started" line remained visible.
-  run_lbost_shop_bot_forever &
-  LBOST_SHOP_BOT_PID=$!
-  echo "✅ LBoost Shop Bot supervisor started (PID: $LBOST_SHOP_BOT_PID; waiting for Discord READY)"
-else
-  echo "ℹ️ LBoost Shop Bot skipped (LBOST_SHOP_BOT_TOKEN not set)"
-fi
-
 cd /app/bot
 python university_bot.py 2>&1
 BOT_EXIT=$?

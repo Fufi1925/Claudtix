@@ -38,3 +38,28 @@ The audit uses the installed dashboard TypeScript parser to extract JSX text,
 attributes, options, messages and dynamic template branches. It excludes code,
 styles, protected custom text and identifiers. It checks shipped UI copy, not
 arbitrary user-generated content or unknown upstream error messages.
+
+## Navigation and dynamic settings
+
+`dashboard/lib/i18n/navigation.ts` defines contextual tab names shared by the
+sidebar, headings and search. Abschied is **Goodbye** in English and Sprachkanäle
+is **Voice**. Search indexes retain both German and English names and existing
+routes, including Support Waiting Room.
+
+Support Waiting Room uses `useWebsiteText` for setup, opening hours, audio imports,
+permission guidance, saving and backend connection diagnostics. User, role,
+channel and file names remain unchanged. Localized numbers and dates are also
+used by statistics, bot settings and coin views.
+
+Login/loading screens respect the selected language directly. After login,
+cookie and local preference are updated from the same valid account preference.
+The Verify security page provides a language switcher for instructions, errors,
+remaining attempts and the Turnstile widget. Switching languages resets the
+browser proof; it changes neither challenges nor server-side security settings.
+Editable Discord templates and explicitly English default banners keep their
+original language.
+
+For new UI text, use `dashboard/lib/i18n/translations.ts` or the existing phrase
+batches as appropriate. Dynamic placeholders must match in both languages.
+Review the translation audit manually: source identifiers and protected
+user-authored content must not become translated UI text.

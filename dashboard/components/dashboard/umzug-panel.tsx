@@ -333,7 +333,7 @@ export function UmzugPanel() {
                     <li>• SQLite-DBs als konsistenter Live-Snapshot</li>
                     <li>• db, jsondb, Logs und KI-Anweisungen</li>
                     <li>• Root-DBs, JSON, Schlüssel und verschlüsselte Dateien</li>
-                    <li>• Phantom, Louckup und Statusbot-Daten, sofern vorhanden</li>
+                    <li>• Louckup- und Statusbot-Daten, sofern vorhanden</li>
                     <li>• SHA-256-Prüfsumme für jede einzelne Datei</li>
                     <li>• Download bricht ab, sobald auch nur eine Datei fehlt</li>
                   </ul>

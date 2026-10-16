@@ -24,20 +24,17 @@ Sicherheitsmeldungen gilt [.github/SECURITY.md](.github/SECURITY.md).
 
 ## Was hier läuft
 
-Ein Container, vier Teile. FastAPI lauscht auf `$PORT` (Standard 8080) und
+Ein Container, zwei Prozesse. FastAPI lauscht auf `$PORT` (Standard 8080) und
 ist der öffentliche Eingang; jede Anfrage, die dort nicht bekannt ist, geht
 an das Dashboard weiter.
 
 ```
 Railway-Container  ·  ein Port
-├─ university_bot.py      Discord-Bot + FastAPI auf $PORT  (157 Cogs)
+├─ university_bot.py      Discord-Bot + FastAPI auf $PORT
 │   ├─ /api/v1/*          Bot-Schnittstelle, die das Dashboard anspricht
 │   ├─ /louckup           eigener, abgetrennter Bereich (pausiert)
-│   ├─ /lbost-shop        Shop-Bereich mit eigener Discord-App
 │   └─ /…                 Rest  →  Proxy auf das Dashboard
-├─ node server.js         Next.js-Dashboard, 127.0.0.1:3000 (intern)
-├─ phantom/run_bot.py     Ticket-Bot, nur mit PHANTOM_BOT_TOKEN
-└─ lbost-shop/run_bot.py  Shop-Bot, nur mit LBOST_SHOP_BOT_TOKEN
+└─ node server.js         Next.js-Dashboard, 127.0.0.1:3000 (intern)
 ```
 
 Der Status-Bot unter `statusbot/` läuft als **eigener Railway-Service** — nur
@@ -66,21 +63,19 @@ keine Chat-Befehle. Jede Änderung läuft über den Proxy des Dashboards, und
 Blendung im Frontend sitzt, ist keine Sperre.
 
 **Premium** hängt am Discord-Konto und gibt **drei feste Serverplätze**
-(`bot/utils/premium_membership.py`). Laufzeiten sind 30, 90 oder 365 Tage.
-Bezahlt wird noch nicht: Jede Anfrage bestätigt das Team von Hand.
-Einzelheiten in [docs/PREMIUM.md](docs/PREMIUM.md).
+(`bot/utils/premium_membership.py`). Angeboten werden 30 Tage, 365 Tage und Lifetime.
+Jede Premium-Anfrage bestätigt das Team von Hand.
+Einzelheiten in [docs/premium-membership.md](docs/premium-membership.md).
 
 ## Verzeichnis
 
 | Ordner | Inhalt |
 |---|---|
-| `bot/` | Discord-Bot, FastAPI-Schnittstelle, SQLite-Speicher, 138 eigenständige Testskripte |
+| `bot/` | Discord-Bot, FastAPI-Schnittstelle, SQLite-Speicher und Prüfskripte |
 | `dashboard/` | Next.js 14 (App Router): öffentliche Seiten, Server-Dashboard, Admin-Bereich |
-| `phantom/` | isolierter Ticket-Bot mit eigenem Login |
 | `statusbot/` | Status-Dienst, eigener Railway-Service |
 | `lavalink/` | Konfiguration für einen eigenen Musik-Server |
 | `louckup/` | abgetrennter Nachschlage-Bereich — **pausiert, nicht anfassen** |
-| `lbost-shop/` | Shop-Bereich mit eigenem Bot, eigenem Dashboard und sieben Testdateien (`tests/run_all.py`) |
 | `tools/` | Helfer für Übersetzungen, Deploy-Verlauf und Prüfläufe |
 
 ## Lokal starten

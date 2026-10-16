@@ -5237,7 +5237,6 @@ export const phrasePairs: Array<[de: string, en: string]> = [
   ["• Download bricht ab, sobald auch nur eine Datei fehlt", "• Download stops as soon as even one file is missing"],
   ["• Niemand erhält Zugriff ohne deine ausdrückliche Annahme", "• No one will have access without your express consent"],
   ["• Owner-only-Bereiche und die Vergabe von Dashboard-Zugriff bleiben geschützt", "• Owner-only areas and the granting of dashboard access remain protected"],
-  ["• Phantom, Louckup und Statusbot-Daten, sofern vorhanden", "• Phantom, Louckup and Statusbot data if available"],
   ["• Probleme mit Bot-Rechten, Rollen, Webhooks und Verbindungen prüfen", "• Check issues with bot rights, roles, webhooks and connections"],
   ["• Root-DBs, JSON, Schlüssel und verschlüsselte Dateien", "• Root DBs, JSON, keys and encrypted files"],
   ["• SHA-256-Prüfsumme für jede einzelne Datei", "• SHA-256 checksum for each individual file"],
@@ -9953,6 +9952,14 @@ export const phrasePairs: Array<[de: string, en: string]> = [
   ["Ungültige Bild-Einstellungen.", "Invalid image settings."],
   ["Ungültige Bildquelle.", "Invalid image source."],
   ["Team-Einstellungen und Bilder erwarten JSON.", "Team settings and images require JSON."],
+
+  // ════════════════════════════════════════════════════════════════
+  // Vollstaendige Abdeckung der Dashboard-Oberflaeche. Diese Eintraege
+  // stammen aus tools/build_dom_translations.py — nicht von Hand hier
+  // pflegen, sondern die Batches in tools/i18n_work/ anpassen und den
+  // Generator neu laufen lassen.
+  // ════════════════════════════════════════════════════════════════
+  ["• Louckup- und Statusbot-Daten, sofern vorhanden", "• Louckup and Statusbot data if available"],
 ];
 
 /**

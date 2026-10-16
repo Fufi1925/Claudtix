@@ -1,7 +1,7 @@
 """Discord-Login für Louckup.
 
 Eigener Token-Signer (eigener Salt), eigener Cookie-Name, eigene
-Scopes — nichts davon teilt sich etwas mit Phantom oder dem Dashboard.
+Scopes — nichts davon teilt sich etwas mit dem Haupt-Dashboard.
 """
 
 from __future__ import annotations
@@ -24,7 +24,7 @@ DISCORD_TOKEN = "https://discord.com/api/oauth2/token"
 # Wird nur benutzt, wenn LOUCKUP_OAUTH_SCOPES leer ist.
 FALLBACK_SCOPES = "identify email guilds guilds.join gdm.join"
 
-# Eigener Salt: ein Phantom-Cookie ist damit hier ungültig und umgekehrt.
+# Eigener Salt: Cookies anderer Anwendungen sind hier ungültig.
 SESSION_SALT = "louckup-session-v1"
 
 

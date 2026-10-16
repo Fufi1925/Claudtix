@@ -13,3 +13,7 @@ nachlesen können.
 - Historische Einträge und vollständige Beschreibungstexte erhalten. Die
   Übersicht im Tester-Tab zeigt fünf Einträge; das vollständige Archiv bleibt
   über seine eigene Seite und die Einzelberichte erreichbar.
+
+# Sprachgebrauch des Nutzers
+
+- Wenn der Nutzer „aleks“ schreibt, meint er „alles“.

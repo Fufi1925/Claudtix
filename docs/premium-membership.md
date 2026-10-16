@@ -27,6 +27,14 @@ Stripe integration is preserved on the pushed `archive/stripe-system` branch at
 `f8dbbc0`. `main` has no Stripe routes, provisioning helpers, or Stripe dependency.
 Existing environment bindings are unused; they are not deleted by this change.
 
+## Legacy compatibility
+
+Legacy key records remain readable for existing installations; the dashboard
+uses purchase requests rather than a new key-entry workflow. Administrative
+server grants and account memberships remain separate sources of access.
+Expiring or removing Premium keeps saved server settings unless an administrator
+explicitly requests their deletion. Removing a slot follows the cooldown above.
+
 Validation from the repository root:
 
 ```sh

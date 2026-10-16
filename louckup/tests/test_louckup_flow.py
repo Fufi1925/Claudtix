@@ -272,20 +272,20 @@ def main() -> int:
     bad = []
     for path in sources:
         text = path.read_text(encoding="utf-8", errors="ignore")
-        for forbidden in ("from phantom", "import phantom", "from bot.", "import bot.", "from dashboard"):
+        for forbidden in ("from bot.", "import bot.", "from dashboard"):
             if forbidden in text:
                 bad.append(f"{path.name}: {forbidden}")
-    check("kein Import aus phantom/bot/dashboard", not bad, "; ".join(bad))
+    check("kein Import aus bot/dashboard", not bad, "; ".join(bad))
 
     print("\n12) Session-Signer ist eigenstaendig")
     from louckup_app.config import get_settings as gs2
     from itsdangerous import URLSafeTimedSerializer
 
     s = gs2()
-    foreign = URLSafeTimedSerializer(s.secret_key, salt="phantom-session-v1").dumps(
+    foreign = URLSafeTimedSerializer(s.secret_key, salt="foreign-session-v1").dumps(
         {"uid": 111111111111111111}
     )
-    check("Phantom-Cookie wird abgelehnt", auth.read_session_token(foreign, s) is None)
+    check("Cookie mit fremdem Signer wird abgelehnt", auth.read_session_token(foreign, s) is None)
 
     print("\n13) Nackte Adresse /louckup (ohne Slash)")
     # Seit Starlette 1.x greift ein Mount nur auf Pfade MIT Slash. Die

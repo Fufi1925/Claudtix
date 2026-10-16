@@ -10,8 +10,8 @@ if (process.env.NEXTAUTH_URL || process.env.RAILWAY_PUBLIC_DOMAIN || process.env
   process.env.NEXTAUTH_URL = websiteOrigin();
 }
 
-// Keep the CloudTIX OAuth application isolated from LBoost Shop and every
-// other bot. Dedicated names win; the old variables remain supported so
+// Keep the CloudTIX OAuth application isolated from other applications.
+// Dedicated names win; the old variables remain supported so
 // existing Railway deployments keep working without a migration.
 const DISCORD_CLIENT_ID = (
   process.env.UNIVERSITY_DISCORD_CLIENT_ID ||

@@ -299,9 +299,7 @@ sein. Code und Railway können die Liste im Portal nicht ändern:
 |---|---|
 | Hauptbot: Dashboard-Login | `https://cloudtix.up.railway.app/api/auth/callback/discord` |
 | Hauptbot: Verifizierung | `https://cloudtix.up.railway.app/api/verify/callback` |
-| Phantom | `https://cloudtix.up.railway.app/phantom/auth/callback` |
 | Louckup | `https://cloudtix.up.railway.app/louckup/auth/callback` |
-| LBoost Shop | `https://cloudtix.up.railway.app/lbost-shop/auth/callback` |
 
 Für den separaten Status-Service gilt
 `MAIN_BOT_URL=https://cloudtix.up.railway.app` und

@@ -47,7 +47,7 @@ class Settings(BaseSettings):
     # Anfaenge von "Mit Discord anmelden" pro Minute und Adresse.
     louckup_login_rate_limit: int = 10
 
-    # ── Discord OAuth2 (EIGENE Application, nicht die vom Phantom) ──
+    # ── Discord OAuth2 (EIGENE Application, nicht die vom Hauptbot) ──
     louckup_discord_client_id: str = ""
     louckup_discord_client_secret: str = ""
 

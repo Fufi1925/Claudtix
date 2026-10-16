@@ -1,7 +1,7 @@
 # Louckup — abgetrennter Bereich unter `/louckup`
 
 Eigener Login, eigene Discord-Application, eigene Datenbank, eigene
-Cookies. **Kein** Import aus `phantom/`, `bot/` oder `dashboard/` — der
+Cookies. **Kein** Import aus `bot/` oder `dashboard/` — der
 Bereich ist nur *gemountet*, nicht eingebunden.
 
 ```text
@@ -69,7 +69,7 @@ Region, Land, Koordinaten, Zeitzone und das Netz dahinter, dazu eine
 Karte mit Markierung. Dafür gilt:
 
 * **Eigenes Modul, eigener Weg.** `louckup_app/geo.py` importiert nichts
-  aus dem Projekt — nicht `bot`, nicht `phantom`, nicht `dashboard`,
+  aus dem Projekt — nicht `bot`, nicht `dashboard`,
   nicht einmal die eigene Konfiguration. Es kennt eine Adresse, eine
   Anfrage und eine Antwort.
 * **Die Karte kommt von niemandem.** Sie liegt als `static/welt.svg`
@@ -139,7 +139,7 @@ louckup/
 
 ## Einrichten
 
-1. **Eigene Discord-Application** anlegen (nicht die vom Hauptbot/Phantom)
+1. **Eigene Discord-Application** anlegen (nicht die vom Hauptbot)
 2. OAuth2 → Redirects: `https://cloudtix.up.railway.app/louckup/auth/callback`
 3. Client-ID/Secret nach `LOUCKUP_DISCORD_CLIENT_ID` / `..._SECRET`
 4. `LOUCKUP_OWNER_IDS` setzen (kommagetrennt) — leer bedeutet: es gilt

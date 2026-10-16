@@ -1,3 +1,0 @@
-{% extends "base.html" %}{% block title %}Aanmelding geslaagd — {{ brand }}{% endblock %}{% block body %}
-<main class="center"><section class="card success"><span class="success-check">✓</span><p class="eyebrow">Toegang bevestigd</p><h2>Aanmelding geslaagd</h2><p>Welkom, {{ user.global_name or user.username }}. U wordt nu veilig doorgestuurd naar uw dashboard.</p><div class="loading"><span></span></div><a class="quiet-link" href="{{ root_path }}/dashboard">Ga nu verder</a></section></main>
-{% endblock %}

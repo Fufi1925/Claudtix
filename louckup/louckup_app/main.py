@@ -12,7 +12,7 @@ Ablauf, wie besprochen:
                 ohne Session-Cookie
 
 Der Bereich ist gemountet, nicht eingebunden: er importiert nichts aus
-`phantom`, `bot` oder `dashboard` und hat seine eigene Datenbank.
+`bot` oder `dashboard` und hat seine eigene Datenbank.
 """
 
 from __future__ import annotations

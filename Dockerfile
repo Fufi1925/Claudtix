@@ -55,19 +55,11 @@ RUN pip install --no-cache-dir -r requirements.txt
 COPY bot/ ./bot/
 COPY --from=history-builder /source/bot/deploy_history.json ./bot/deploy_history.json
 
-# Phantom isolated /phantom stack (dashboard + ticket bot)
-COPY phantom/ ./phantom/
-RUN pip install --no-cache-dir -r ./phantom/requirements.txt
-
 # Louckup — eigener Bereich unter /louckup (eigene OAuth-App, eigene DB).
 # Eigene requirements, damit der Bereich auch allein laufen kann; die
-# Pakete landen im selben Interpreter wie Bot und Phantom.
+# Pakete landen im selben Interpreter wie der Hauptbot.
 COPY louckup/ ./louckup/
 RUN pip install --no-cache-dir -r ./louckup/requirements.txt
-
-# LBoost Shop — separater OAuth-/Dashboard-Bereich unter /lbost-shop.
-COPY lbost-shop/ ./lbost-shop/
-RUN pip install --no-cache-dir -r ./lbost-shop/requirements.txt
 
 # Die Deploy-Historie fuer den Tester-Reiter.
 #

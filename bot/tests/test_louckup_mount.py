@@ -5,16 +5,12 @@ Louckup — der abgetrennte Bereich unter <url>/louckup.
 Der Bereich ist gemountet, nicht eingebunden. Genau daran kann leise
 viel kaputtgehen, und genau das prueft diese Datei:
 
-  * Das Paket heisst `louckup_app`. Phantom traegt sein Verzeichnis in
-    sys.path ein und belegt den Namen `app` bereits — ein zweites Paket
-    namens `app` wuerde bedeuten, dass unter /louckup still die
-    Phantom-App haengt.
   * Der Mount steht VOR dem Catch-All-Proxy zum Dashboard. Danach wuerde
     jede Anfrage an /louckup von Next.js beantwortet und kaeme nie an.
   * Ein Fehler beim Mounten darf den Bot-Start nicht verhindern.
   * Container und Startskript muessen den Bereich mitnehmen, sonst ist
     er im Code da und in Produktion nicht.
-  * Kein Import aus phantom/, bot/ oder dashboard/ — die Isolation ist
+  * Kein Import aus bot/ oder dashboard/ — die Isolation ist
     der ganze Zweck der Uebung.
 
 Run:  python3 tests/test_louckup_mount.py
@@ -68,9 +64,9 @@ def test_files_exist():
     for rel in expected:
         check(rel, os.path.isfile(os.path.join(LOUCKUP, rel)))
 
-    # Der allgemeine Paketname wuerde mit Phantom kollidieren.
+    # Der Paketname soll innerhalb der Anwendung eindeutig bleiben.
     check(
-        "kein Paket namens app/ (Kollision mit Phantom)",
+        "eindeutiger Paketname statt app/",
         not os.path.isdir(os.path.join(LOUCKUP, "app")),
     )
 
@@ -150,10 +146,10 @@ def test_isolation():
     bad = []
     for path in sources:
         text = read(path)
-        for forbidden in ("from phantom", "import phantom", "from bot.", "import bot.", "from dashboard"):
+        for forbidden in ("from bot.", "import bot.", "from dashboard"):
             if forbidden in text:
                 bad.append(f"{os.path.basename(path)}: {forbidden}")
-    check("kein Import aus phantom/bot/dashboard", not bad, "; ".join(bad))
+    check("kein Import aus bot/dashboard", not bad, "; ".join(bad))
 
     # Alle Konfiguration ueber LOUCKUP_*, nichts aus utils.config des Bots.
     config = read(os.path.join(app_dir, "config.py"))
@@ -170,10 +166,9 @@ def test_trailing_slash():
     src = read(os.path.join(BOT, "api", "server.py"))
 
     check('Route fuer "/louckup"', '@app.get("/louckup", include_in_schema=False)' in src)
-    check('Route fuer "/phantom"', '@app.get("/phantom", include_in_schema=False)' in src)
     check(
         "leitet auf die Slash-Variante",
-        'RedirectResponse(url="/louckup/"' in src and 'RedirectResponse(url="/phantom/"' in src,
+        'RedirectResponse(url="/louckup/"' in src,
     )
     check("RedirectResponse importiert", "RedirectResponse" in src.splitlines()[8] or "from starlette.responses import Response, RedirectResponse" in src)
 

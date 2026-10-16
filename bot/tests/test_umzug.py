@@ -460,7 +460,7 @@ def main():
                "dieser Pfad fuehrt aus dem Datenordner heraus")
 
     for guter_name in ("db/tickets.db", "jsondb/a.json", "rr.db",
-                       "phantom/data/phantom.db"):
+                       "louckup/data/louckup.db"):
         pruefe(f"erlaubt: {guter_name}", umzug._ist_sicher(guter_name))
 
     ziel = "/tmp/ausgebrochen.txt"

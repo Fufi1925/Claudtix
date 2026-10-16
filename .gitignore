@@ -64,21 +64,12 @@ npm-debug.log*
 *.db-shm
 db/backups/
 
-# Phantom local secrets/runtime
-phantom/.env
-phantom/.venv/
-phantom/data/*.db
-phantom/**/__pycache__/
-
 # Louckup local secrets/runtime
 # .env muss ignoriert bleiben: dort stehen die OAuth-Daten der eigenen
 # Discord-Application und der Session-Schluessel.
 louckup/.env
 louckup/.venv/
 louckup/data/*.db
-# Shop-Datenbank enthaelt verschluesselte Tokens und Sitzungen - nie einchecken.
-lbost-shop/data/*
-!lbost-shop/data/.gitkeep
 louckup/**/__pycache__/
 
 # Generated Discord application IDs (deployment-specific)

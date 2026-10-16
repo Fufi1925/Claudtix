@@ -37,7 +37,7 @@ Es kopiert die **Dateien selbst** in ein ZIP:
     ausserhalb von db/)
   * die JSON-Konfiguration
   * den Schluessel db/template_secret.key
-  * alles unter phantom/ (eigener Ticket-Bot mit eigener Datenbank)
+  * persistente Daten von Louckup und Statusbot
 
 Beim Einspielen werden die Dateien zurueckgeschrieben. Damit ist
 nichts "uebersprungen", weil nichts zeilenweise interpretiert wird:
@@ -94,9 +94,7 @@ PERSISTENTE_ENDUNGEN = (
 #: Daten der mitgelieferten Schwester-Dienste. Nur deren Datenordner,
 #: niemals Quellcode oder statische Assets.
 GESCHWISTER_ORDNER = (
-    "phantom/data",
     "louckup/data",
-    "lbost-shop/data",
 )
 GESCHWISTER_DATEI_ORDNER = ("statusbot",)
 

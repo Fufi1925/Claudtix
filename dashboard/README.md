@@ -139,8 +139,8 @@ https://cloudtix.up.railway.app/api/verify/callback
 ```
 
 The public URL helper normalizes the origin and migrates the former
-website host. `start.sh` applies the same address to Phantom, Louckup and
-LBoost Shop unless a separate base URL is explicitly configured.
+website host. `start.sh` applies the same address to Louckup unless a separate
+base URL is explicitly configured.
 
 ---
 

@@ -195,12 +195,10 @@ im Code ausdrücklich festgehalten — nicht ein vergessener Eintrag.
 
 ## 9. Isolierte Bereiche
 
-`/louckup` und `/lbost-shop` sind eigene FastAPI-Anwendungen mit **eigener
-Sitzung, eigenem Login-Pfad und eigener Datenbankdatei**. Sie sitzen zwar im
-selben Container unter demselben Hostnamen, teilen aber kein Cookie:
-`LOUCKUP_COOKIE_PATH` und `LBOST_SHOP_COOKIE_PATH` sind auf den Pfad
-beschränkt, damit eine Sitzung aus einem dieser Bereiche nicht automatisch
-im Dashboard gilt — und umgekehrt.
+`/louckup` ist eine eigene FastAPI-Anwendung mit **eigener Sitzung, eigenem
+Login-Pfad und eigener Datenbankdatei**. Der Bereich sitzt im selben Container
+unter demselben Hostnamen. `LOUCKUP_COOKIE_PATH` ist auf seinen Pfad beschränkt,
+damit die Sitzung nicht automatisch im Haupt-Dashboard gilt — und umgekehrt.
 
 Bot-Token, die in diesen Bereichen hinterlegt werden, liegen verschlüsselt
 in der Datenbank (`token_cipher`); der Schlüssel kommt aus der Umgebung und
