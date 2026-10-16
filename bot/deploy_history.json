@@ -1,6 +1,12 @@
 {
  "commits": [
   {
+   "commit": "74267a6be3894c08329af03e0ac8c760c2a8f9ce",
+   "at": "1792141109",
+   "subject": "Repository um Shop, Phantom und veraltete Dokumentation bereinigen",
+   "body": "Die vollständigen Ordner lbost-shop und phantom mit ihren Anwendungen, separaten Bots, Assets, Konfigurationsbeispielen und eigenen Prüfskripten wurden entfernt. Auch die Phantom-Prüfdatei im Hauptbot entfällt. Dockerfile, Startskript, API-Mounts, Redirects, Umzugsdaten-Liste, Ignorierregeln und Hinweise zu Umgebungsvariablen enthalten keine Einbindung dieser beiden Bereiche mehr. Der weiterhin vorhandene Louckup-Mount importiert Path jetzt selbst und hängt damit nicht mehr von einem Import aus dem entfernten Mount-Block ab.\n\nREADME, Deployment- und Sicherheitshinweise sowie der Umzugsbereich im Dashboard wurden an die verbleibenden Dienste angepasst. Die deutsche und englische Umzugsmeldung nennt die vorhandenen Dienste. Bestehende Prüfdateien wurden von Annahmen über entfernte Dienste bereinigt; die allgemeinen Prüfungen für Louckup, Hauptlogin und Umzugsarchive bleiben erhalten.\n\nEntfernte Markdown-Dateien sind die alten Berichte CHANGES.md, CODE_ANALYSE.md und PHANTOM_CHANGES.md sowie die READMEs der entfernten Ordner. Die doppelte Premium- und Sprachdokumentation wurde in docs/premium-membership.md beziehungsweise docs/website-languages.md zusammengeführt; docs/PREMIUM.md und docs/website-language-review.md entfallen. Die Haupt-README verweist auf die aktuelle Premium-Dokumentation. Das vollständige bestehende Deploy-Archiv wurde vor dem Commit aktualisiert; historische Commit-Beschreibungen bleiben erhalten.\n\nAuf ausdrücklichen Wunsch ist in AGENTS.md festgehalten: Wenn der Nutzer „aleks“ schreibt, ist „alles“ gemeint.\n\nTatsächliche Prüfungen: Syntaxdurchsicht aller zwölf geänderten Python-Dateien, Prüfung der beiden eingebetteten Python-Blöcke im Startskript, bash -n start.sh, erfolgreicher TypeScript-Lauf ohne Ausgabe, vorhandene lokale Docker-COPY-Quellen, keine Markdown-Links auf die sieben entfernten Dokumente und git diff --check. Die Übersetzungstabelle wurde aus den Quell-Batches neu erzeugt. Die Suche nach Shop- und Phantom-Verweisen außerhalb des historischen Deploy-Archivs ergab keine verbliebenen Treffer. Keine Testskripte ausgeführt, kein Docker-Image gebaut und kein Live-Deployment ausgelöst."
+  },
+  {
    "commit": "4152af68434345d258c175dd0d4306db19b540b3",
    "at": "1792137994",
    "subject": "Team-Updates um eigene Thumbnails und Banner als Bild oder GIF erweitern",

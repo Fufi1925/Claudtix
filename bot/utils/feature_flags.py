@@ -20,7 +20,9 @@ from __future__ import annotations
 
 import asyncio
 import os
+import threading
 import time
+from contextlib import asynccontextmanager
 from dataclasses import dataclass, field
 from typing import Any, Callable, Awaitable
 
@@ -340,7 +342,24 @@ CATEGORIES: tuple[str, ...] = tuple(dict.fromkeys(flag.category for flag in FEAT
 _values: dict[str, bool] = dict(FEATURE_DEFAULTS)
 _rollouts: dict[str, int] = {}      # key -> percentage 0..100
 _loaded = False
-_lock = asyncio.Lock()
+# FastAPI and discord.py run on different threads/event loops. A native lock
+# serializes database/cache publication across both; waiting stays asynchronous.
+_lock = threading.Lock()
+
+
+@asynccontextmanager
+async def _state_guard():
+    # Nonblocking acquisition avoids freezing either event loop. Unlike an
+    # executor acquire, cancellation cannot leave a background waiter holding
+    # the lock forever after its coroutine has already gone away.
+    while not _lock.acquire(blocking=False):
+        await asyncio.sleep(0.01)
+    try:
+        yield
+    finally:
+        _lock.release()
+
+
 _listeners: list[Callable[[str, bool], Awaitable[None] | None]] = []
 # Timestamp (unix) of the last force_dashboard_reauth activation.
 _reauth_epoch: int = 0
@@ -377,9 +396,12 @@ async def _ensure_tables(db: aiosqlite.Connection) -> None:
 
 async def load(force: bool = False) -> dict[str, bool]:
     """Load flag values from the database into the in-memory cache."""
-    global _loaded, _reauth_epoch
+    global _loaded, _reauth_epoch, _values, _rollouts
 
-    async with _lock:
+    if _loaded and not force:
+        return dict(_values)
+
+    async with _state_guard():
         if _loaded and not force:
             return dict(_values)
 
@@ -411,15 +433,14 @@ async def load(force: bool = False) -> dict[str, bool]:
             _loaded = True
             return dict(_values)
 
-        _values.clear()
-        _values.update(FEATURE_DEFAULTS)
-        _values.update({k: v for k, v in stored.items() if k in FEATURE_DEFAULTS})
-
-        _rollouts.clear()
-        _rollouts.update({key: max(0, min(100, int(pct))) for key, pct in rollout_rows})
-
-        if meta_row and str(meta_row[0]).isdigit():
-            _reauth_epoch = int(meta_row[0])
+        # Replace complete mappings so synchronous readers on the other
+        # thread never observe a temporarily cleared cache.
+        values = {**FEATURE_DEFAULTS, **{k: v for k, v in stored.items() if k in FEATURE_DEFAULTS}}
+        rollouts = {key: max(0, min(100, int(pct))) for key, pct in rollout_rows}
+        epoch = int(meta_row[0]) if meta_row and str(meta_row[0]).isdigit() else 0
+        _values = values
+        _rollouts = rollouts
+        _reauth_epoch = epoch
 
         _loaded = True
         return dict(_values)
@@ -500,34 +521,38 @@ def describe() -> list[dict[str, Any]]:
 
 async def set_values(updates: dict[str, bool]) -> dict[str, bool]:
     """Persist flag changes and notify listeners about the ones that changed."""
-    global _reauth_epoch
+    global _reauth_epoch, _values
 
     await load()
     clean = {key: bool(value) for key, value in updates.items() if key in FEATURE_DEFAULTS}
     if not clean:
         return {}
 
-    changed = {key: value for key, value in clean.items() if _values.get(key) != value}
+    async with _state_guard():
+        changed = {key: value for key, value in clean.items() if _values.get(key) != value}
+        epoch = _reauth_epoch
+        async with aiosqlite.connect(CONFIG_DB) as db:
+            await _ensure_tables(db)
+            for key, value in clean.items():
+                await db.execute(
+                    "INSERT OR REPLACE INTO admin_features (key, value) VALUES (?, ?)",
+                    (key, str(value).lower()),
+                )
 
-    async with aiosqlite.connect(CONFIG_DB) as db:
-        await _ensure_tables(db)
-        for key, value in clean.items():
-            await db.execute(
-                "INSERT OR REPLACE INTO admin_features (key, value) VALUES (?, ?)",
-                (key, str(value).lower()),
-            )
+            # Publish the timestamp only after the database commit succeeds.
+            if changed.get("force_dashboard_reauth") is True:
+                epoch = int(time.time())
+                await db.execute(
+                    "INSERT OR REPLACE INTO admin_feature_meta (key, value) VALUES ('reauth_epoch', ?)",
+                    (str(epoch),),
+                )
+            await db.commit()
 
-        # Turning re-auth on stamps the moment older sessions become invalid.
-        if changed.get("force_dashboard_reauth") is True:
-            _reauth_epoch = int(time.time())
-            await db.execute(
-                "INSERT OR REPLACE INTO admin_feature_meta (key, value) VALUES ('reauth_epoch', ?)",
-                (str(_reauth_epoch),),
-            )
-        await db.commit()
+        _values = {**_values, **clean}
+        _reauth_epoch = epoch
 
-    _values.update(clean)
-
+    # Listeners may read/change flags themselves, so never call them while
+    # holding the shared state lock.
     for key, value in changed.items():
         await _notify(key, value)
 
@@ -536,18 +561,20 @@ async def set_values(updates: dict[str, bool]) -> dict[str, bool]:
 
 async def set_rollout(key: str, percent: int) -> int:
     """Set the percentage of guilds a flag applies to (0-100)."""
+    global _rollouts
     if key not in FEATURE_DEFAULTS:
         raise KeyError(key)
     percent = max(0, min(100, int(percent)))
 
     await load()
-    async with aiosqlite.connect(CONFIG_DB) as db:
-        await _ensure_tables(db)
-        await db.execute(
-            "INSERT OR REPLACE INTO admin_feature_rollout (key, percent) VALUES (?, ?)",
-            (key, percent),
-        )
-        await db.commit()
+    async with _state_guard():
+        async with aiosqlite.connect(CONFIG_DB) as db:
+            await _ensure_tables(db)
+            await db.execute(
+                "INSERT OR REPLACE INTO admin_feature_rollout (key, percent) VALUES (?, ?)",
+                (key, percent),
+            )
+            await db.commit()
 
-    _rollouts[key] = percent
+        _rollouts = {**_rollouts, key: percent}
     return percent

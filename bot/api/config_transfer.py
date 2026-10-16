@@ -254,7 +254,7 @@ def db_path_from_key(key: str) -> str:
     return key if key in EXTRA_DB_FILES else os.path.join("db", key)
 
 
-async def write_snapshot(target: str) -> tuple[int, int]:
+async def write_snapshot(target: str, *, database_paths: list[str] | None = None) -> tuple[int, int]:
     """
     Copy every live database and JSON config file into `target`.
 
@@ -267,13 +267,16 @@ async def write_snapshot(target: str) -> tuple[int, int]:
     comment about. Restoring an automatic snapshot would have wiped
     both.
 
+    ``database_paths`` lets the scheduler copy and verify the same captured
+    inventory. Databases created during the copy belong to the next snapshot.
     Returns (databases copied, json files copied).
     """
     import shutil
 
     # A second full copy must fit alongside the live databases and the last
     # verified backup. Never fill the volume or delete that backup to make room.
-    sources = iter_database_files() + [name for name in JSON_CONFIG_FILES if os.path.isfile(name)]
+    database_paths = list(iter_database_files() if database_paths is None else database_paths)
+    sources = database_paths + [name for name in JSON_CONFIG_FILES if os.path.isfile(name)]
     estimate = sum(os.path.getsize(path) + (os.path.getsize(path + "-wal") if os.path.isfile(path + "-wal") else 0)
                    for path in sources)
     ancestor = os.path.abspath(target)
@@ -286,7 +289,7 @@ async def write_snapshot(target: str) -> tuple[int, int]:
     os.makedirs(target, exist_ok=True)
 
     copied = 0
-    for path in iter_database_files():
+    for path in database_paths:
         stored_as = os.path.join(target, db_key(path))
         try:
             # sqlite's own backup API keeps the copy consistent while

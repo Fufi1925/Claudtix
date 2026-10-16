@@ -397,14 +397,18 @@ class FeatureServices:
         stamp = time.strftime("%Y%m%d-%H%M%S")
         target = os.path.join(BACKUP_DIR, stamp)
 
+        # Startup services can create databases while a snapshot is being
+        # copied (e.g. growth.db). Verify the captured inventory, not a later
+        # directory scan containing files this snapshot never set out to copy.
+        database_paths = iter_database_files()
         try:
-            copied, json_copied = await write_snapshot(target)
+            copied, json_copied = await write_snapshot(target, database_paths=database_paths)
         except Exception as exc:
             print(f"[feature_services] backup failed: {exc}")
             shutil.rmtree(target, ignore_errors=True)
             return
 
-        ok, problem = await _verify_snapshot(target, iter_database_files())
+        ok, problem = await _verify_snapshot(target, database_paths)
         if not ok:
             # A snapshot that cannot be read back is not a backup. Drop
             # it and keep the previous one, which is still good.
