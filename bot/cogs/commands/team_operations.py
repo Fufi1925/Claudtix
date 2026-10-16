@@ -12,13 +12,25 @@ from discord.ext import commands, tasks
 
 from utils import team_operations as store, guild_modules
 from utils.teamlist_render import ensure_members
-from utils.emoji import TICK, CROSS
+from utils.emoji import TICK, CROSS, ICONS_PAUSE
+from utils.panels import StatusCard
 
 log = logging.getLogger(__name__)
 
 
 def tr(language, de, en):
     return de if str(language).startswith("de") else en
+
+
+async def send_notice(interaction, text, *, system="activity-check", tone="info"):
+    """One private V2 response path for fresh and deferred interactions."""
+    title = (tr(interaction.locale, "Schichtsystem", "Shift system") if system == "shifts"
+             else tr(interaction.locale, "Aktivitäts-Check", "Activity check"))
+    options = {"view": StatusCard(title, text, tone=tone), "ephemeral": True,
+               "allowed_mentions": discord.AllowedMentions.none()}
+    if interaction.response.is_done():
+        return await interaction.followup.send(**options)
+    return await interaction.response.send_message(**options)
 
 
 def enabled(guild, system="activity-check"):
@@ -56,7 +68,15 @@ def result_embeds(check, yes, no):
     return pages
 
 
-class ActivityButtons(discord.ui.View):
+class OperationButtons(discord.ui.View):
+    system = "activity-check"
+
+    async def on_error(self, interaction, error, item):
+        # Button callbacks do not go through cog_app_command_error.
+        await self.cog.interaction_error(interaction, error, system=self.system)
+
+
+class ActivityButtons(OperationButtons):
     def __init__(self, cog, language="en", config=None):
         super().__init__(timeout=None)
         self.cog = cog
@@ -67,12 +87,14 @@ class ActivityButtons(discord.ui.View):
     async def confirm(self, interaction, button):
         await self.cog.activity_button(interaction, close=False)
 
-    @discord.ui.button(label="End", style=discord.ButtonStyle.secondary, custom_id="cloudtix:activity:end:v1")
+    @discord.ui.button(label="End", style=discord.ButtonStyle.secondary, custom_id="cloudtix:activity:end:v1", emoji=discord.PartialEmoji.from_str(ICONS_PAUSE))
     async def end(self, interaction, button):
         await self.cog.activity_button(interaction, close=True)
 
 
-class ShiftButtons(discord.ui.View):
+class ShiftButtons(OperationButtons):
+    system = "shifts"
+
     def __init__(self, cog, config=None):
         super().__init__(timeout=None)
         self.cog = cog
@@ -113,10 +135,10 @@ class TeamOperations(commands.Cog):
 
     async def allowed(self, interaction, *, manager=False, system="activity-check"):
         if not enabled(interaction.guild,system):
-            await interaction.response.send_message(tr(interaction.locale,"Dieses Modul ist deaktiviert oder du bist nicht auf einem Server.","This module is disabled or you are not in a server."),ephemeral=True)
+            await send_notice(interaction, tr(interaction.locale,"Dieses Modul ist deaktiviert oder du bist nicht auf einem Server.","This module is disabled or you are not in a server."), system=system, tone="warning")
             return False
         if manager and not await store.manager(interaction.user):
-            await interaction.response.send_message(tr(interaction.locale,"Dafür benötigst du Server-verwalten-Rechte oder die freigegebene Teamleitung-Rolle.","You need Manage Server permission or an authorized team management role."),ephemeral=True)
+            await send_notice(interaction, tr(interaction.locale,"Dafür benötigst du Server-verwalten-Rechte oder die freigegebene Teamleitung-Rolle.","You need Manage Server permission or an authorized team management role."), system=system, tone="error")
             return False
         return True
 
@@ -190,17 +212,19 @@ class TeamOperations(commands.Cog):
         await interaction.response.defer(ephemeral=True)
         check = await store.get_check(message_id=interaction.message.id)
         if check is None or check["guild_id"]!=interaction.guild_id or check["channel_id"]!=interaction.channel_id:
-            return await interaction.followup.send("Unknown activity check.",ephemeral=True)
+            return await send_notice(interaction, tr(interaction.locale,"Dieser Aktivitäts-Check ist nicht mehr verfügbar. Bitte verwende die aktuelle Nachricht auf diesem Server.","This activity check is no longer available. Please use the current message in this server."), tone="warning")
         try:
             if close:
                 await self.request_finish(check)
                 text=tr(interaction.locale,"Die Auswertung wird im Hintergrund erstellt.","The summary is being prepared in the background.")
+                tone = "info"
             else:
                 changed = await store.confirm(check["id"],interaction.guild_id,interaction.user.id)
                 text=tr(interaction.locale,"Deine Aktivität ist bestätigt." if changed else "Du hast bereits bestätigt.","Your activity is confirmed." if changed else "You already confirmed.")
-            await interaction.followup.send(text,ephemeral=True)
+                tone = "success" if changed else "info"
+            await send_notice(interaction, text, tone=tone)
         except (ValueError,discord.HTTPException) as error:
-            await interaction.followup.send(store.error_text(error,interaction.locale) if isinstance(error,ValueError) else tr(interaction.locale,"Die Auswertung konnte nicht gesendet werden. Sie wird erneut versucht.","Could not post the summary. It will be retried."),ephemeral=True)
+            await send_notice(interaction, store.error_text(error,interaction.locale) if isinstance(error,ValueError) else tr(interaction.locale,"Die Auswertung konnte nicht gesendet werden. Sie wird erneut versucht.","Could not post the summary. It will be retried."), tone="error")
 
     async def own_check(self, interaction, check_id):
         check = await store.get_check(check_id)
@@ -369,10 +393,10 @@ class TeamOperations(commands.Cog):
             changed,started=await store.set_shift(interaction.user,active)
             text=tr(interaction.locale,"Du bist jetzt on-shift." if active else "Du bist jetzt off-shift.","You are now on-shift." if active else "You are now off-shift.")
             if not changed: text=tr(interaction.locale,"Du bist bereits on-shift." if active else "Du bist bereits off-shift.","You are already on-shift." if active else "You are already off-shift.")
-            await interaction.followup.send(text,ephemeral=True)
+            await send_notice(interaction, text, system="shifts", tone="success" if changed else "info")
             await self.refresh_panel(interaction.guild)
         except ValueError as error:
-            await interaction.followup.send(store.error_text(error,interaction.locale),ephemeral=True)
+            await send_notice(interaction, store.error_text(error,interaction.locale), system="shifts", tone="error")
 
     @shift.command(name="on",description="Start your team shift")
     async def shift_on(self,interaction:discord.Interaction):
@@ -455,7 +479,7 @@ class TeamOperations(commands.Cog):
             async with db.execute("SELECT message_id,channel_id FROM shift_panels WHERE guild_id=?",(interaction.guild_id,)) as cursor:
                 panel=await cursor.fetchone()
         if panel is None or panel[0]!=interaction.message.id or panel[1]!=interaction.channel_id:
-            return await interaction.response.send_message("Unknown shift panel.",ephemeral=True)
+            return await send_notice(interaction, tr(interaction.locale,"Dieses Schichtpanel ist nicht mehr gültig. Bitte verwende das aktuelle Panel auf diesem Server.","This shift panel is no longer valid. Please use the current panel in this server."), system="shifts", tone="warning")
         await self.shift_change(interaction,active)
 
     async def refresh_panel(self,guild):
@@ -528,8 +552,15 @@ class TeamOperations(commands.Cog):
     async def before_maintain(self):
         await self.bot.wait_until_ready()
 
-    async def cog_app_command_error(self,interaction,error):
-        log.error("Team operations failed: %s",type(getattr(error,"original",error)).__name__)
+    async def interaction_error(self, interaction, error, *, system="activity-check"):
+        original = getattr(error, "original", error)
+        log.error("Team operations failed (%s): %s", system, type(original).__name__,
+                  exc_info=(type(original), original, original.__traceback__))
         text=tr(interaction.locale,"Die Aktion konnte nicht abgeschlossen werden. Bitte Kanalrechte prüfen und erneut versuchen.","Could not complete this action. Check channel permissions and try again.")
-        if interaction.response.is_done(): await interaction.followup.send(text,ephemeral=True)
-        else: await interaction.response.send_message(text,ephemeral=True)
+        await send_notice(interaction, text, system=system, tone="error")
+
+    async def cog_app_command_error(self, interaction, error):
+        command = getattr(interaction, "command", None)
+        name = getattr(command, "qualified_name", "")
+        await self.interaction_error(interaction, error,
+                                     system="shifts" if name.startswith("shift") else "activity-check")

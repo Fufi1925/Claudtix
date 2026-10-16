@@ -112,3 +112,15 @@ nicht gelöscht oder zurückgesetzt.
 Prüfung dieser Navigationsänderung: TypeScript-Prüfung und `git diff --check`
 erfolgreich. Keine Testsuiten, kein neuer Produktionsbuild und keine Browser-
 oder Live-Prüfung für diesen Nachtrag ausgeführt.
+
+## Private Rückmeldungen der Discord-Buttons
+
+Die Buttons für On-Shift, Off-Shift sowie Bestätigen und Beenden eines
+Aktivitäts-Checks antworten mit Components-v2-Statuskarten und den zentralen
+CloudTIX-Custom-Emojis. Das gilt für erfolgreiche Änderungen, bereits bestätigte
+Aktivität beziehungsweise bereits gesetzten Schichtstatus, fehlende Rechte,
+deaktivierte Module, beendete Checks und ungültige alte Panels. Auch unerwartete
+Fehler in Button-Callbacks erhalten eine private Statuskarte und werden im
+Bot-Log protokolliert. Antworten berücksichtigen die Discord-Sprache der
+klickenden Person und erlauben keine Erwähnungen. Die gemeinsamen Schichtbefehle
+`/shift on` und `/shift off` verwenden dieselben Rückmeldungen.
