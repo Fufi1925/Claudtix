@@ -63,18 +63,8 @@ const role: CloudyFieldRule = { kind: "role", nullable: true };
 export const CLOUDY_ACTION_FIELDS: Readonly<
   Record<string, Readonly<Record<string, CloudyFieldRule>>>
 > = {
-  tickets: {
-    staff_roles: { kind: "roles", max: 25 },
-    panel_channel: { kind: "channel" },
-    logging_channel: { kind: "channel" },
-    closed_category: { kind: "category" },
-    panel_type: { kind: "enum", values: ["button", "select"] },
-    embed_title: text(256),
-    embed_description: text(4096),
-    embed_color: integer(0xffffff),
-    embed_image_url: { kind: "image" },
-    embed_thumbnail_url: { kind: "image" },
-  },
+  // Multi-panel configuration needs an explicit panel/category target. The
+  // current intent schema supports only the tickets module switch.
   prefix: { prefix: { kind: "string", min: 1, max: 10 } },
   leveling: {
     min_xp: integer(10000),
@@ -113,6 +103,7 @@ export function cloudyFieldRule(
   module: string,
   field: string,
 ): CloudyFieldRule | null {
+  if (module === "ai-chat") return null;
   if (field === "enabled" && TOGGLEABLE_GUILD_MODULES.has(module))
     return boolean;
   if (!Object.prototype.hasOwnProperty.call(CLOUDY_ACTION_FIELDS, module))

@@ -21,7 +21,7 @@ TOGGLEABLE = frozenset({
     "autorole", "reactionroles", "customroles", "vanityroles", "nickname", "leveling",
     "giveaways", "counting", "booster", "notify", "autoreact", "autoresponder",
     "custom-commands", "anonchat", "music", "j2c", "invcrole", "tickets", "sticky",
-    "invites", "tracking", "noprefix", "teamlist", "teamupdate", "logging", "supportqueue", "todo",
+    "invites", "tracking", "noprefix", "teamlist", "teamupdate", "logging", "supportqueue", "todo", "activity-check", "shifts",
 })
 # Descriptors are public field capabilities, never credentials or form state.
 # Strings marked as references must be resolved against the authorised guild.
@@ -29,16 +29,8 @@ _FIELDS: dict[str, dict[str, dict[str, Any]]] = {
     module: {"enabled": {"type": "boolean"}} for module in TOGGLEABLE
 }
 _FIELDS["prefix"] = {"prefix": {"type": "string", "min": 1, "max": 10}}
-_FIELDS["tickets"].update({
-    "panel_channel": {"type": "reference", "entity": "textchannel"},
-    "logging_channel": {"type": "reference", "entity": "textchannel"},
-    "closed_category": {"type": "reference", "entity": "category"},
-    "staff_roles": {"type": "references", "entity": "role", "max_items": 25},
-    "panel_type": {"type": "enum", "values": ["button", "select"]},
-    "embed_title": {"type": "string", "max": 256},
-    "embed_description": {"type": "string", "max": 4096},
-    "embed_color": {"type": "integer", "min": 0, "max": 0xFFFFFF},
-})
+# Panel/category settings use the current multi-panel editor. There is no
+# unambiguous panel target in this intent schema; only its module switch is writable.
 _FIELDS["leveling"].update({
     "min_xp": {"type": "integer", "min": 0, "max": 10000},
     "max_xp": {"type": "integer", "min": 0, "max": 10000},
@@ -70,16 +62,6 @@ _FIELDS["verification"].update({
 
 _FIELD_ALIASES: dict[str, dict[str, tuple[str, ...]]] = {
     "prefix": {"prefix": ("prefix", "prafix", "prfix", "befehls prefix", "command prefix")},
-    "tickets": {
-        "panel_channel": ("panel kanal", "panel channel", "panelkanal", "ticket kanal", "ticket channel", "panel_channel"),
-        "logging_channel": ("log kanal", "logging kanal", "logging channel", "log channel", "logging_channel"),
-        "closed_category": ("geschlossene kategorie", "closed category", "closed_category", "archiv kategorie"),
-        "staff_roles": ("staff rollen", "staff roles", "staff_roles", "support rollen", "support roles", "team rollen", "team roles"),
-        "panel_type": ("panel typ", "panel type", "panel_type"),
-        "embed_title": ("panel titel", "embed titel", "embed title", "embed_title", "titel", "title"),
-        "embed_description": ("panel beschreibung", "embed beschreibung", "embed description", "embed_description", "beschreibung", "description"),
-        "embed_color": ("embed farbe", "embed color", "embed_color", "farbe", "color", "colour"),
-    },
     "leveling": {
         "min_xp": ("min xp", "minimum xp", "min_xp"),
         "max_xp": ("max xp", "maximum xp", "max_xp"),
@@ -627,6 +609,22 @@ def _pending_followup(message: str, previous: list[dict], entries: list[dict[str
     return validate_plan(result, entries)
 
 
+def _simple_module_toggle(message: str, module: str) -> bool:
+    """A feature-specific switch must never turn into its whole module switch."""
+    labels = {
+        "tickets": r"(?:tickets?|ticket system|ticketsystem|ticket modul|tickets modul)",
+        "activity-check": r"(?:aktivitats check|aktivitatscheck|aktivitaetscheck|activity check)",
+        "shifts": r"(?:schichtsystem|schichten|shifts?|shift system)",
+    }
+    label = labels[module]
+    text = navigation._normalise(navigation.unquoted_text(message))
+    text = re.sub(r"^(?:(?:bitte|please|cloudy|hey)\s+)+", "", text)
+    text = re.sub(r"^(?:kannst du|konntest du|can you|could you)\s+", "", text)
+    return bool(re.fullmatch(
+        r"(?:(?:aktivier\w*|deaktivier\w*|enable|disable|activate|deactivate)\s+(?:(?:das|die|the)\s+)?" + label +
+        r"|(?:schalte?|turn|switch)\s+(?:(?:das|die|the)\s+)?" + label + r"\s+(?:an|ein|aus|on|off))(?:\s+(?:bitte|please))?", text))
+
+
 def _deterministic(message: str, entries: list[dict[str, Any]], area: str) -> dict[str, Any] | None:
     command = navigation.command_words(message)
     if not command:
@@ -635,6 +633,11 @@ def _deterministic(message: str, entries: list[dict[str, Any]], area: str) -> di
     kind = "moderate" if "moderate" in kinds else "configure" if "configure" in kinds else "search" if "search" in kinds else "navigate"
     guild_query = _guild_query(message)
     page_request = _page_request_text(message, guild_query)
+    named_request = page_request if kind == "navigate" else navigation.unquoted_text(page_request)
+    if kind in {"navigate", "configure"} and re.search(r"\b(?:ki|ai)[ -]?chat\b", navigation._normalise(named_request)):
+        return {"kind": "navigate", "question": _question(message,
+            "KI-Chat unter Team-Alltag ist derzeit grau und nicht anklickbar. Er ist getrennt von Cloudy, Ticket-KI und dem KI-Einrichtungsassistenten.",
+            "AI Chat under Team Operations is currently grey and not clickable. It is separate from Cloudy, Ticket AI and the AI setup wizard.")}
     destinations = navigation.matched_destinations(navigation.unquoted_text(page_request) if kind in {"configure", "moderate"} else page_request, entries)
     destination = destinations[0] if len(destinations) == 1 else None
     plan: dict[str, Any] = {"kind": kind}
@@ -650,6 +653,23 @@ def _deterministic(message: str, entries: list[dict[str, Any]], area: str) -> di
             plan["question"] = question
     elif plan["kind"] == "configure":
         current = destination or (area if area in _FIELDS else None)
+        editor_only = current in {"tickets", "activity-check", "shifts"} and not _simple_module_toggle(page_request, current)
+        if editor_only:
+            plan["destination"] = current
+            if current == "activity-check":
+                plan["question"] = _question(message,
+                    "Öffne Aktivitäts-Check. Dort stellst du Kanal, Teamrollen, Nachricht, Bild/GIF und Statusrollen ein. Speichere zuerst und wähle dann Check starten. Aktiv-/Inaktiv-Rollen gelten für neue Checks und müssen unter der Bot-Rolle stehen.",
+                    "Open Activity Check to configure the channel, team roles, message, image/GIF and status roles. Save first, then Start check. Active/inactive roles apply to new checks and must be below the bot role.")
+                return validate_plan(plan, entries)
+            if current == "shifts":
+                plan["question"] = _question(message,
+                    "Öffne Schichtsystem. Dort stellst du Kanal, Teamrollen, Nachricht, Bild/GIF und Buttontexte ein. Speichere und wähle Schichtpanel veröffentlichen. Mitglieder melden sich anschließend per Button oder /shift on und /shift off.",
+                    "Open Shift System to configure the channel, team roles, message, image/GIF and button labels. Save, then Publish shift panel. Members can then use its buttons or /shift on and /shift off.")
+                return validate_plan(plan, entries)
+            plan["question"] = _question(message,
+                "Öffne Tickets und wähle unter Panels und Kategorien das genaue Panel oder die Kategorie. Dort kannst du die passenden Bereiche aufklappen und Änderungen speichern; Panel senden ist eine eigene Aktion. Ohne genaue Panel-/Kategorie-Auswahl bereite ich keine Ticket-Änderung vor.",
+                "Open Tickets and choose the exact panel or category under Panels and categories. Expand its sections and Save changes; Send panel is a separate action. I do not prepare ticket changes without an exact panel/category selection.")
+            return validate_plan(plan, entries)
         changes, question = _changes(message, current, entries)
         plan["changes"] = changes
         if changes and not destination:
@@ -684,6 +704,9 @@ async def interpret(message: str, entries: list[dict], previous: list[dict], are
     deterministic = _deterministic(message, entries, area)
     if not deterministic:
         return None
+    if (deterministic["kind"] == "configure" and not deterministic.get("changes") and
+            (deterministic.get("destination") or area) in {"tickets", "activity-check", "shifts"}):
+        return deterministic
     # Complete straightforward commands never need a model or a network call.
     if not deterministic.get("question") or not ticket_ai.api_key_configured():
         return deterministic

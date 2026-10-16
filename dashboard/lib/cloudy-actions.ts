@@ -149,18 +149,8 @@ const pathFor = (id: string, module: string, enabled: boolean): string => {
   if (module === "verification") return `/verify/${id}`;
   return `/guilds/${id}/${module}`;
 };
-const EMBED_FIELDS: Record<string, string> = {
-  embed_title: "title",
-  embed_description: "description",
-  embed_color: "color",
-  embed_image_url: "image_url",
-  embed_thumbnail_url: "thumbnail_url",
-};
-function readField(snapshot: Values, field: string, module?: string): unknown {
-  let value =
-    module === "tickets" && EMBED_FIELDS[field]
-      ? (snapshot.embed as Values | undefined)?.[EMBED_FIELDS[field]]
-      : snapshot[field];
+function readField(snapshot: Values, field: string): unknown {
+  let value = snapshot[field];
   if (
     (field === "enabled" ||
       field === "status" ||
@@ -387,11 +377,11 @@ export async function prepareCloudyActions(
         change.module === "antinuke" && change.field === "enabled"
           ? "status"
           : change.field;
-      step.before![field] = readField(snapshot, field, step.module);
+      step.before![field] = readField(snapshot, field);
       step.body[field] = value;
       items.push({
         label: `${step.label} · ${(FIELD_NAMES[change.field] || [change.field, change.field])[en ? 1 : 0]}`,
-        before: display(readField(snapshot, field, step.module), en),
+        before: display(readField(snapshot, field), en),
         after: shown,
       });
       // These systems have an established native master switch in addition to
@@ -505,7 +495,7 @@ export async function executeCloudyActions(
         if (
           Object.keys(step.before!).some(
             (key) =>
-              !same(readField(current, key, step.module), step.before![key]),
+              !same(readField(current, key), step.before![key]),
           )
         )
           throw new RequestFailure(
@@ -547,7 +537,7 @@ export async function executeCloudyActions(
         const saved = (await request(step.readPath, signal)) as Values;
         if (
           Object.keys(step.body).some(
-            (key) => !same(readField(saved, key, step.module), step.body[key]),
+            (key) => !same(readField(saved, key), step.body[key]),
           )
         )
           throw new Error(

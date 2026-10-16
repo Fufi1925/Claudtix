@@ -59,7 +59,7 @@ ALIASES = {
     "dashboard": ("dashboard", "dashbord", "dachbord", "dachboard", "dash board"),
     "guilds": ("serverauswahl", "server auswahl", "server picker", "server selection", "meine server"),
     "overview": ("server uberblick", "server overview", "uberblick", "overview"),
-    "tickets": ("ticket", "tickets", "ticket system", "ticketsystem", "support tickets"),
+    "tickets": ("ticket", "tickets", "ticket system", "ticketsystem", "support tickets", "nutzerauswahl", "member selection", "teambeschwerde", "complaint tickets", "panel senden", "send panel"),
     "ticket-ai": ("ticket ki", "ticket ai", "ticket kunstliche intelligenz"),
     "antinuke": ("anti nuke", "antinuke", "anti nuker"),
     "automod": ("auto mod", "automod", "automoderation", "automoderator"),
@@ -89,6 +89,11 @@ ALIASES = {
     "server-stats": ("server stats", "serverstatistiken", "statistiken"),
     "j2c": ("join to create", "join2create", "j2c", "temporare sprachkanale"),
     "supportqueue": ("support warteraum", "support warteschlange", "support queue"),
+    "activity-check": ("aktivitats check", "aktivitatscheck", "aktivitaetscheck", "activity check", "team activity", "aktivitatsprufung"),
+    "shifts": ("schichtsystem", "schichten", "schicht", "on shift", "off shift", "shift system", "shifts"),
+    "nickname": ("nickname", "nicknames", "nickname regeln", "nicknamen", "namen andern"),
+    "teamlist": ("teamliste", "team liste", "teamlist", "team list", "team directory"),
+    "sticky": ("sticky", "sticky messages", "sticky nachrichten", "sticky nachricht"),
 }
 
 NAVIGATION_VERBS = {

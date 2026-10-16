@@ -54,10 +54,11 @@
     "title": ["Ticket-System", "Ticket system"],
     "path": "/dashboard/guild/{guildId}/tickets",
     "text": [
-      "Einrichtung: 1. Öffne Tickets. 2. Erstelle oder bearbeite ein Ticket-Panel. 3. Wähle die angebotenen Kanäle, Kategorien und Support-Einstellungen. 4. Passe Nachricht und Öffnungsformular an. 5. Speichere und veröffentliche das Panel mit der vorgesehenen Aktion. Teste anschließend die Ticketeröffnung in Discord. Im Tab Ticket-KI lassen sich Wissen und Antwortregeln verwalten; diese KI benötigt Server-Premium und aktivierte Kategorien. Änderungen werden erst durch deine eigenen Speicheraktionen übernommen.",
-      "Setup: 1. Open Tickets. 2. Create or edit a ticket panel. 3. Choose the offered channels, categories and support settings. 4. Adjust the message and opening form. 5. Save and publish using the provided action. Then try opening a ticket in Discord. The Ticket AI tab manages knowledge and reply rules; that AI requires server Premium and enabled categories. Changes are applied only through your own save actions."
+      "Tickets hat eine gemeinsame Arbeitsansicht: Das erste Panel öffnet direkt. Wähle unter Panels und Kategorien das Panel oder eine Kategorie; am Handy die Auswahl erst aufklappen. Basis und Rechte, Kategorien, Nutzerauswahl, Nachrichten und Bilder, Öffnungszeiten, Formulare, Textbausteine, Bewertungen, Automationen, Übernahme, Protokolle und Benachrichtigungen sind aufklappbare Bereiche auf derselben Seite. Alle öffnen zeigt alle verfügbaren Felder. Änderungen speichern betrifft die aktuelle Auswahl. Panel senden ist eine getrennte Aktion im Panelkopf. Benachrichtigungen speichern ihre DM-Einstellungen sofort. Ticket-KI ist ein eigener Premium-Bereich.",
+      "Tickets uses one workspace: the first panel opens immediately. Select a panel or category under Panels and categories; expand the selector on mobile. Basics and permissions, Categories, Member selection, Messages and images, Support hours, forms, Saved replies, Ratings, Automations, Claiming, Logs and Notifications are expandable sections on the same page. Expand all shows every available field. Save changes saves the current selection. Send panel is a separate action in the panel header. Notifications saves its DM settings immediately. Ticket AI is a separate Premium area."
     ],
-    "source": "docs/ticket-ai.md"
+    "source": "docs/ticket-workspace-overview.md",
+    "keywords": ["tickets", "ticket setup", "ticketsystem", "ticket tab", "Tickets einrichten"]
   },
   {
     "id": "antinuke",
@@ -84,10 +85,11 @@
     "title": ["Verifizierung", "Verification"],
     "path": "/dashboard/guild/{guildId}/verification",
     "text": [
-      "Hier richtest du die angebotene Verifizierung für neue Mitglieder ein. Prüfe Kanal, Rollen und Nachricht sowie die angezeigten Voraussetzungen. Speichere deine Auswahl und verwende die vorgesehene Veröffentlichungsaktion.",
-      "Set up the offered member verification here. Check the channel, roles, message and displayed requirements. Save your choices and use the provided publishing action."
+      "Verifizierung: Kanal, Rollen und Nachricht einstellen, speichern und das Verify-Panel veröffentlichen. Unter Sicherheit lassen sich Matheaufgabe, Bild-CAPTCHA, Browser-Prüfung (Cloudflare Turnstile), Anti-VPN/Proxy und Konto-Mindestalter einzeln aktivieren. Eingestellte Web-Aufgaben folgen nach Discord OAuth2; Rollen werden erst nach erfolgreicher Prüfung vergeben. Browser-/VPN-Dienste benötigen die angezeigte Betreiber-Konfiguration. Kontoalter ist keine sichere Erkennung aller Zweitaccounts. Aktive Blacklist-Regeln bleiben zusätzlich wirksam.",
+      "Verification: configure channel, roles and message, save and publish the verify panel. Security can enable a maths task, image CAPTCHA, browser check (Cloudflare Turnstile), anti-VPN/proxy and minimum account age individually. Configured web tasks run after Discord OAuth2; roles are assigned only after successful checks. Browser/VPN services need the displayed operator configuration. Account age does not reliably detect every alternate account. Enabled blacklist rules still apply."
     ],
-    "source": "dashboard/app/dashboard/guild/[guildId]/verification/page.tsx"
+    "source": "docs/verification-security.md",
+    "keywords": ["verify", "captcha", "browser prüfung", "browser check", "anti vpn", "anti alt", "sicherheit", "oauth"]
   },
   {
     "id": "leveling",
@@ -194,20 +196,22 @@
     "title": ["Server Stats", "Server Stats"],
     "path": "/dashboard/guild/{guildId}/server-stats",
     "text": [
-      "Hier richtest du Server Stats für deinen ausgewählten Server ein. Lies die Beschriftungen und Voraussetzungen der angebotenen Optionen. Änderungen werden erst durch deine eigene Speicheraktion übernommen. Bei Fragen zeige ich dir den vorhandenen Bereich oder verweise dich an den Support.",
-      "Configure Server Stats for your selected server here. Read the labels and requirements of the offered options. Changes are applied only through your own save action. I can point you to the existing area or refer you to support."
+      "Server Stats verwaltet Discord-Zählerkanäle. Mit Premium kannst du eigene Rollenzähler hinzufügen: Name, Unicode-Emoji und eine vorhandene Rolle auswählen und den Zähler aktivieren. Der Wert zählt Mitglieder mit dieser Rolle. Änderungen speichern und die angezeigte Übernahme beachten; ohne Premium sind eigene Rollenzähler nicht freigeschaltet. Die normalen angebotenen Statistikarten bleiben separat auswählbar.",
+      "Server Stats manages Discord counter channels. With Premium, add custom role counters: choose a name, Unicode emoji and existing role, then enable the counter. Its value counts members with that role. Save changes and check the displayed apply result; custom role counters require Premium. The standard statistic types remain separately selectable."
     ],
-    "source": "dashboard/app/dashboard/guild/[guildId]/server-stats/page.tsx"
+    "source": "dashboard/components/dashboard/server-stats-custom.tsx",
+    "keywords": ["eigene statistik", "rollenzähler", "rollen zählen", "role count", "custom server stats", "eigener zähler"]
   },
   {
     "id": "honeypot",
     "title": ["Honeypot", "Honeypot"],
     "path": "/dashboard/guild/{guildId}/honeypot",
     "text": [
-      "Hier richtest du Honeypot für deinen ausgewählten Server ein. Lies die Beschriftungen und Voraussetzungen der angebotenen Optionen. Änderungen werden erst durch deine eigene Speicheraktion übernommen. Bei Fragen zeige ich dir den vorhandenen Bereich oder verweise dich an den Support.",
-      "Configure Honeypot for your selected server here. Read the labels and requirements of the offered options. Changes are applied only through your own save action. I can point you to the existing area or refer you to support."
+      "Honeypot verwendet den Standardkanal D0NT-S3NT-H3R3; Discord kann den Namen in Kleinbuchstaben darstellen. Bekannte alte Standardnamen werden nach dem Bot-Start bei passenden Rechten umbenannt, eigene Kanalnamen bleiben erhalten. Der neue Name ändert die Schutzlogik nicht und garantiert keine Unkenntlichkeit. Bei Honeypot-Aktionen versucht CloudTIX eine eigene Schutz-DM mit animierter Karte und nach erfolgreicher Entbannung einem möglichen Rückkehr-Link. Ein Link umgeht keinen noch aktiven Bann.",
+      "Honeypot uses the default channel D0NT-S3NT-H3R3; Discord may display it in lowercase. Known old default names are renamed after startup when permissions allow, while custom names remain. The new name does not change protection logic or guarantee concealment. For honeypot actions CloudTIX attempts a protective DM with an animated card and, after successful unbanning, a possible return link. A link cannot bypass an active ban."
     ],
-    "source": "dashboard/app/dashboard/guild/[guildId]/honeypot/page.tsx"
+    "source": "docs/honeypot-and-greeting-defaults.md",
+    "keywords": ["honeypot", "dont sent here", "d0nt s3nt h3r3", "honeypot ban", "rückkehr link"]
   },
   {
     "id": "emergency",
@@ -244,10 +248,11 @@
     "title": ["Willkommensnachricht", "Welcome Message"],
     "path": "/dashboard/guild/{guildId}/welcome",
     "text": [
-      "Hier richtest du Willkommensnachricht für deinen ausgewählten Server ein. Lies die Beschriftungen und Voraussetzungen der angebotenen Optionen. Änderungen werden erst durch deine eigene Speicheraktion übernommen. Bei Fragen zeige ich dir den vorhandenen Bereich oder verweise dich an den Support.",
-      "Configure Welcome Message for your selected server here. Read the labels and requirements of the offered options. Changes are applied only through your own save action. I can point you to the existing area or refer you to support."
+      "Willkommensnachricht: Kanal wählen, Nachricht und Platzhalter anpassen und speichern. Die CloudTIX-Standardvorlage nutzt Components v2, englischen Text, das animierte CloudTIX-Banner, Farbe #000000 ohne farbigen Akzent und das Mitglieder-Profilbild oben rechts. Eigene Texte, Bilder und Formatoptionen stehen im Editor. Erst die gespeicherte aktive Konfiguration wird für neue Beitritte verwendet.",
+      "Welcome Message: choose a channel, edit text/placeholders and save. The CloudTIX default uses Components v2, English text, the animated CloudTIX banner, #000000 with no coloured accent and the member avatar at the top right. Customize text, images and available format options in the editor. New joins use the saved enabled configuration."
     ],
-    "source": "dashboard/app/dashboard/guild/[guildId]/welcome/page.tsx"
+    "source": "dashboard/components/dashboard/welcome-form.tsx",
+    "keywords": ["welcome", "willkommen", "willkommensnachricht", "welcome banner"]
   },
   {
     "id": "applications",
@@ -264,10 +269,11 @@
     "title": ["Abschiedsnachricht", "Goodbye Message"],
     "path": "/dashboard/guild/{guildId}/leave",
     "text": [
-      "Hier richtest du Abschiedsnachricht für deinen ausgewählten Server ein. Lies die Beschriftungen und Voraussetzungen der angebotenen Optionen. Änderungen werden erst durch deine eigene Speicheraktion übernommen. Bei Fragen zeige ich dir den vorhandenen Bereich oder verweise dich an den Support.",
-      "Configure Goodbye Message for your selected server here. Read the labels and requirements of the offered options. Changes are applied only through your own save action. I can point you to the existing area or refer you to support."
+      "Abschiedsnachricht heißt auf Englisch Goodbye. Kanal wählen, Nachricht und Platzhalter bearbeiten und speichern. Die Standardvorlage nutzt englischen Text, Components v2, das animierte CloudTIX-Abschiedsbanner, Farbe #000000 und das Mitglieder-Profilbild oben rechts. Sie gehört zum Goodbye-/Abschiedsmodul; Firewall ist ein anderer Bereich.",
+      "The farewell module is called Goodbye in English. Choose a channel, edit text/placeholders and save. Its default uses English text, Components v2, the animated CloudTIX goodbye banner, #000000 and the member avatar at the top right. This is the Goodbye module; Firewall is a different area."
     ],
-    "source": "dashboard/app/dashboard/guild/[guildId]/leave/page.tsx"
+    "source": "dashboard/components/dashboard/leave-form.tsx",
+    "keywords": ["goodbye", "abschied", "abschiedsnachricht", "farewell", "leave banner"]
   },
   {
     "id": "joindm",
@@ -324,10 +330,11 @@
     "title": ["Nickname-Regeln", "Nickname Rules"],
     "path": "/dashboard/guild/{guildId}/nickname",
     "text": [
-      "Hier richtest du Nickname-Regeln für deinen ausgewählten Server ein. Lies die Beschriftungen und Voraussetzungen der angebotenen Optionen. Änderungen werden erst durch deine eigene Speicheraktion übernommen. Bei Fragen zeige ich dir den vorhandenen Bereich oder verweise dich an den Support.",
-      "Configure Nickname Rules for your selected server here. Read the labels and requirements of the offered options. Changes are applied only through your own save action. I can point you to the existing area or refer you to support."
+      "Nickname-Regeln: Rolle und Prefix/Suffix hinzufügen und speichern. Die höchste passende aktivierte Rolle gewinnt; @everyone kann als Grundregel dienen. Übernahme in Discord zeigt den Hintergrundfortschritt mit geändert, unverändert, blockiert und fehlgeschlagen. Erneut anwenden startet neu; Übernahme stoppen hält den Auftrag an. Der Editor bleibt bedienbar. Der Bot benötigt Nicknames verwalten oder Administrator und eine höhere Rolle als die betroffene Person. Discord schützt den tatsächlichen Serverinhaber auch vor Administrator-Bots. Gespeicherte Regeln sind nicht automatisch bereits angewendete Nicknames.",
+      "Nickname rules: add a role and prefix/suffix, then save. The highest matching enabled role wins; @everyone can be the base rule. Apply in Discord shows background progress with changed, unchanged, blocked and failed counts. Apply again restarts; Stop applying stops the job. The editor stays usable. The bot needs Manage Nicknames or Administrator and a higher role than the member. Discord protects the actual server owner even from administrator bots. Saved rules do not mean nicknames have already been applied."
     ],
-    "source": "dashboard/app/dashboard/guild/[guildId]/nickname/page.tsx"
+    "source": "docs/nickname-rules.md",
+    "keywords": ["nickname", "nicknames", "nicknamen", "namen ändern", "prefix suffix", "nickname lädt", "nickname lange", "name unverändert"]
   },
   {
     "id": "giveaways",
@@ -454,10 +461,11 @@
     "title": ["Sticky-Nachrichten", "Sticky Messages"],
     "path": "/dashboard/guild/{guildId}/sticky",
     "text": [
-      "Hier richtest du Sticky-Nachrichten für deinen ausgewählten Server ein. Lies die Beschriftungen und Voraussetzungen der angebotenen Optionen. Änderungen werden erst durch deine eigene Speicheraktion übernommen. Bei Fragen zeige ich dir den vorhandenen Bereich oder verweise dich an den Support.",
-      "Configure Sticky Messages for your selected server here. Read the labels and requirements of the offered options. Changes are applied only through your own save action. I can point you to the existing area or refer you to support."
+      "Sticky-Nachrichten: pro Textkanal Text, Embed oder frei bearbeitbare Components v2 anlegen. Der v2-Editor bietet Text, Bilder, Trennlinien und Link-Buttons mit Custom-Emoji-Vorschlägen. Verhalten einstellen steuert Verzögerung, Nachrichtenabstand und automatische Löschung. Speichern veröffentlicht bei aktivem Modul; Pausieren behält die aktuelle Kopie. Bearbeiten, Jetzt aktualisieren und Entfernen sind direkt erreichbar. Administrator umfasst die benötigten Kanalrechte; ohne Administrator sind Kanal ansehen und Nachrichten senden nötig, bei Embeds/Bildern zusätzlich Links einbetten.",
+      "Sticky Messages: create text, an embed or editable Components v2 per text channel. The v2 editor offers text, images, separators and link buttons with custom emoji suggestions. Behaviour controls delay, message interval and automatic deletion. Saving publishes when the module is enabled; pausing keeps the current copy. Edit, Update now and Remove are directly available. Administrator includes the required channel permissions; otherwise View Channel and Send Messages are needed, plus Embed Links for embeds/images."
     ],
-    "source": "dashboard/app/dashboard/guild/[guildId]/sticky/page.tsx"
+    "source": "docs/sticky-messages.md",
+    "keywords": ["sticky", "sticky messages", "components v2", "sticky nachricht", "sticky administrator"]
   },
   {
     "id": "invites",
@@ -524,10 +532,11 @@
     "title": ["Teamliste", "Team List"],
     "path": "/dashboard/guild/{guildId}/teamlist",
     "text": [
-      "Hier richtest du Teamliste für deinen ausgewählten Server ein. Lies die Beschriftungen und Voraussetzungen der angebotenen Optionen. Änderungen werden erst durch deine eigene Speicheraktion übernommen. Bei Fragen zeige ich dir den vorhandenen Bereich oder verweise dich an den Support.",
-      "Configure Team List for your selected server here. Read the labels and requirements of the offered options. Changes are applied only through your own save action. I can point you to the existing area or refer you to support."
+      "Teamliste zeigt eine nach eigenen Ebenen und Discord-Rollen geordnete Components-v2-Liste. Ebenen, Rollen, Reihenfolge, Mitgliederzeilen, Benutzernamen, Zähler und Sprache sind einstellbar; Bots werden nicht mitgezählt. Bild oder GIF am Ende → Bild am Ende anzeigen → Eigene Datei oder Bildlink wählen → speichern bzw. Jetzt aktualisieren. Uploads: PNG, JPEG, GIF oder WebP bis 8 MiB; animierte Dateien bleiben animiert. Direkte Links müssen HTTPS und öffentlich erreichbar sein. Die Darstellung eines Namens in der Liste ist getrennt von echten Discord-Nickname-Regeln.",
+      "Team List displays a Components-v2 directory grouped by custom tiers and Discord roles. Configure tiers, roles, order, member lines, usernames, counts and language; bots are excluded. Image or GIF at the bottom → enable the image → choose Your file or Image link → save or Update now. Upload PNG, JPEG, GIF or WebP up to 8 MiB; animated files remain animated. Direct links must use HTTPS and be public. A name displayed in the directory is separate from actual Discord nickname rules."
     ],
-    "source": "dashboard/app/dashboard/guild/[guildId]/teamlist/page.tsx"
+    "source": "docs/teamlist-custom-images.md",
+    "keywords": ["team liste", "teamlist", "teamliste", "team list", "eigenes gif", "bild am ende"]
   },
   {
     "id": "teamupdate",
@@ -544,10 +553,11 @@
     "title": ["Support-Warteraum", "Support Waiting Room"],
     "path": "/dashboard/guild/{guildId}/supportqueue",
     "text": [
-      "Hier richtest du Support-Warteraum für deinen ausgewählten Server ein. Lies die Beschriftungen und Voraussetzungen der angebotenen Optionen. Änderungen werden erst durch deine eigene Speicheraktion übernommen. Bei Fragen zeige ich dir den vorhandenen Bereich oder verweise dich an den Support.",
-      "Configure Support Waiting Room for your selected server here. Read the labels and requirements of the offered options. Changes are applied only through your own save action. I can point you to the existing area or refer you to support."
+      "Support-Warteraum: Sprachkanal wählen und einschalten; CloudTIX braucht Kanal ansehen, Verbinden und Sprechen. Öffnungszeiten, Zeitzone, Lautstärke und die zwei Standardspuren für geöffnet/geschlossen sind frei verfügbar. Eigene Audiodateien oder direkte HTTPS-Audiolinks benötigen Premium. Speichern übernimmt die Vorgaben. Wartende lösen den automatischen Beitritt aus; bei Problemen zeigt Live-Status den Fehler und Verbindung neu aufbauen startet neu. Ein Musik-/anderer Voice-Client kann denselben Bot auf diesem Server bereits belegen.",
+      "Support Waiting Room: select and enable a voice channel; CloudTIX needs View Channel, Connect and Speak. Support hours, timezone, volume and two default tracks for open/closed hours are available without Premium. Custom audio files or direct HTTPS audio links require Premium. Save to apply. Waiting users trigger automatic joining; Live status shows errors and Reconnect restarts the connection. Music or another voice client may already occupy this bot on the same server."
     ],
-    "source": "dashboard/app/dashboard/guild/[guildId]/supportqueue/page.tsx"
+    "source": "docs/support-waiting-room.md",
+    "keywords": ["support warteraum", "wartezimmer", "support warteschlange", "support waiting room", "support queue", "bot joint nicht"]
   },
   {
     "id": "other",
@@ -591,15 +601,12 @@
   },
   {
     "id": "cloudy",
-    "title": [
-      "Cloudy, die virtuelle Begleitwolke",
-      "Cloudy, the virtual cloud companion"
-    ],
+    "title": ["Cloudy, die virtuelle Begleitwolke", "Cloudy, the virtual cloud companion"],
     "path": "/konto",
-    "source": "docs/CLOUDY.md",
+    "source": "docs/cloudy-current-knowledge.md",
     "text": [
-      "Cloudy ist deine virtuelle Begleitwolke. Im Chat versteht sie ausdrückliche Navigationswünsche, häufige Tippfehler und Servernamen oder IDs. Sie fliegt zu vorhandenen Bedienelementen, öffnet bei Bedarf die Seitenleiste und führt dich zur gewünschten Seite. Bei ähnlichen Namen wählst du das genaue Ziel. Unterstützte Module, Ticket-Einstellungen, Prefix, Leveling, Willkommen, Autorollen und Verifizierung kann sie als konkrete Änderungen vorbereiten. Vor dem Ausführen prüfst und bestätigst du Server, Ziel sowie vorherige und neue Werte. Moderationsaktionen brauchen ein eindeutig ausgewähltes Mitglied und einen Grund, Timeouts außerdem eine Dauer. Zugriff und Bot-Rechte werden weiterhin geprüft. Ohne KI-Schlüssel funktionieren klare Befehle und dokumentierte Seitenhilfe; komplexe Anliegen können eine Rückfrage benötigen. Über Konto → Einstellungen → Cloudy kannst du Cloudy, Accessoires und die Einführung verwalten.",
-      "Cloudy is your virtual cloud companion. Chat understands explicit navigation requests, common spelling mistakes and server names or IDs. She flies to existing controls, opens the sidebar when needed and guides you to the requested page. You choose the exact target when names are similar. She can prepare supported module switches, ticket settings, prefix, leveling, welcome, autoroles and verification changes. Before applying a change you review and confirm the server, target and before/after values. Moderation needs a clearly selected member and a reason; timeouts also require a duration. Access and bot permissions are still checked. Clear commands and documentation help work without an AI key; complex requests may require clarification. Manage Cloudy, accessories and her introduction in Account → Settings → Cloudy."
+      "Cloudy kennt die aktuelle CloudTIX-Oberfläche und hilft auf Deutsch oder Englisch. Sie erklärt den gemeinsamen Ticket-Editor, Nutzerauswahl für Beschwerden, Panel senden, Aktivitäts-Checks, Schichten, Teamlisten-Bilder, Premium-Rollenzähler, Nickname-Abgleich, Verify-Sicherheit und weitere dokumentierte Funktionen. Klare Navigationswünsche führen zu vorhandenen freigegebenen Seiten. Unterstützte Modulschalter sowie Prefix, Leveling, Willkommen, Autorollen und Verify-Grundfelder können als Vorschlag vorbereitet werden; konkrete Änderungen verlangen Bestätigung. Neue Ticket-Panel-/Kategorie-Einstellungen werden im passenden Editor gewählt. KI-Chat bleibt grau und nicht anklickbar. Öffentliche Hilfe ist keine Live-Prüfung privater Einstellungen. Konto → Einstellungen → Cloudy verwaltet Cloudy und Accessoires.",
+      "Cloudy knows the current CloudTIX interface and helps in German or English. She explains the shared ticket workspace, complaint member selection, Send panel, activity checks, shifts, team list images, Premium role counters, nickname application, verification security and other documented features. Explicit navigation requests lead to existing accessible pages. Supported module switches plus prefix, leveling, welcome, autoroles and basic verification fields can be prepared as proposals; actual changes require confirmation. New ticket panel/category settings are selected in their editor. AI Chat stays grey and not clickable. Public help is not a live inspection of private settings. Account → Settings → Cloudy manages Cloudy and accessories."
     ]
   },
   {
@@ -747,10 +754,11 @@
     "title": ["Server-Design", "Server design"],
     "path": "/dashboard/guild/{guildId}/design",
     "text": [
-      "Passe die angebotene Darstellung deines Server-Dashboards an.",
-      "Customize the offered appearance of your server dashboard."
+      "Design enthält Bot-Profil und Dashboard-Vorschau. Wähle im freigegebenen Editor Logo/Bilder, Profiltext, Schriftart, Effekt wie Farbverlauf oder Neon und Farben; prüfe die Vorschau und speichere. Schriftart und Effekte gestalten die Dashboard-Vorschau. Das getrennte Namensformat bestimmt den tatsächlichen Anzeigenamen in Discord. Beachte die angezeigte Freischaltung; Cloudy schaltet gesperrte Designfunktionen nicht frei.",
+      "Design contains the bot profile and dashboard preview. In the available editor choose logo/images, profile text, font, an effect such as gradient or neon, and colours; review the preview and save. Fonts and effects style the dashboard preview. The separate name format controls the actual Discord display name. Follow the displayed access requirements; Cloudy does not unlock restricted design features."
     ],
-    "source": "dashboard/app/dashboard/guild/[guildId]/design/page.tsx"
+    "source": "dashboard/components/dashboard/design-panel.tsx",
+    "keywords": ["design", "schriftart", "farbverlauf", "neon", "name style", "font", "bot profil"]
   },
   {
     "id": "dashboard-access",
@@ -1221,5 +1229,140 @@
       "Create department tasks with /todo. Configure a channel, embed colour, custom task card and automatic deletion. Creator roles may only create tasks for their assigned departments. The department, creator or members with Manage Server can complete tasks."
     ],
     "source": "dashboard/app/dashboard/guild/[guildId]/todo/page.tsx"
+  },
+  {
+    "id": "ticket-user-selection",
+    "title": ["Ticket: Nutzer auswählen", "Ticket: select a member"],
+    "path": "",
+    "text": [
+      "Server-Dashboard → Tickets → Panels und Kategorien → gewünschte Kategorie, etwa Teambeschwerde → Nutzerauswahl → Für diese Kategorie einschalten → Änderungen speichern. Vom Panel übernehmen verwendet stattdessen die Panel-Vorgabe. Wenn jemand diese Kategorie in Discord öffnet, erscheint zuerst die Auswahl des gemeldeten Mitglieds, danach ein eingerichtetes Formular. Das Team sieht die Person im Ticket; die Auswahl pingt sie nicht an. Administratoren behalten ihren Discord-Zugriff. Kein Premium erforderlich.",
+      "Server dashboard → Tickets → Panels and categories → your complaint category → Member selection → Enable for this category → Save changes. Inherit from panel uses the panel default instead. When someone opens that category in Discord, they select the reported member first, then complete any opening form. Staff see that person in the ticket; selection does not ping them. Discord administrators retain access. Premium is not required."
+    ],
+    "source": "docs/activity-status-roles-and-ticket-reports.md",
+    "keywords": ["nutzer auswählen", "nutzern auswählen", "nutzer aussuchen", "nutzerauswahl", "person melden", "teambeschwerde", "member selection", "select a user", "report a member"],
+    "destination": "tickets",
+    "direct_answer": true
+  },
+  {
+    "id": "ticket-panel-send",
+    "title": ["Ticket-Panel in einen Kanal senden", "Send a ticket panel to a channel"],
+    "path": "",
+    "text": [
+      "Server-Dashboard → Tickets → unter Panels und Kategorien den Panel-Namen wählen, keine Unterkategorie. Oben Panel-Kanal auswählen und Änderungen speichern. Mindestens eine Ticket-Kategorie anlegen. Danach Panel senden im Panelkopf anklicken. Der Bot veröffentlicht das gespeicherte Panel in diesem Kanal. Veröffentlichen ist getrennt vom Speichern; In Discord öffnen führt zur veröffentlichten Nachricht. Einzelne Nutzertickets entstehen anschließend über dieses Panel.",
+      "Server dashboard → Tickets → select the panel name under Panels and categories, rather than a category. Choose Panel channel at the top and Save changes. Create at least one ticket category. Then click Send panel in the panel header. The bot posts the saved panel to that channel. Publishing is separate from saving; Open in Discord links to the published message. Users then open individual tickets through that panel."
+    ],
+    "source": "docs/ticket-workspace-overview.md",
+    "keywords": ["panel senden", "ticket senden", "ticket in kanal senden", "in den kanal senden", "panel veröffentlichen", "send panel", "send ticket to channel", "publish ticket panel"],
+    "destination": "tickets",
+    "direct_answer": true
+  },
+  {
+    "id": "ticket-categories",
+    "title": ["Ticket-Kategorien bearbeiten", "Edit ticket categories"],
+    "path": "",
+    "text": [
+      "In Tickets bleiben Panels und Kategorien in der Auswahl erreichbar. Kategorien zeigt Karten mit Aktivstatus, offenen Tickets, Discord-Kategorie, Teamrollen-Hinweis und Nutzerauswahl. Bearbeiten öffnet die Kategorie. Dort richtest du Basis und Rechte, Nutzerauswahl, Nachrichten, Eröffnungs-, Schließ- und Bewertungsformular sowie Automationen ein. Kategorie-Einstellungen können Panel-Vorgaben übernehmen oder überschreiben. Die aktuelle Auswahl speichern, bevor du zu einer anderen wechselst.",
+      "In Tickets, panels and categories stay available in the selector. Categories shows cards with enabled status, open tickets, Discord category, team role hints and member selection. Edit opens that category. Configure basics, permissions, member selection, messages, opening/closing/rating forms and automations there. Categories can inherit or override panel defaults. Save the current selection before switching to another."
+    ],
+    "source": "docs/ticket-workspace-overview.md",
+    "keywords": ["ticket kategorien", "kategorie bearbeiten", "kategorie erstellen", "ticket categories", "category settings"],
+    "destination": "tickets"
+  },
+  {
+    "id": "activity-check",
+    "title": ["Aktivitäts-Check", "Activity Check"],
+    "path": "/dashboard/guild/{guildId}/activity-check",
+    "text": [
+      "Unter Team-Alltag → Aktivitäts-Check Kanal, Teamrollen, Titel, Nachrichtensprache und Dauer einstellen. Keine Rollenwahl übernimmt Teamliste/Team-Update. Änderungen speichern, dann Check starten. Mitglieder bestätigen per Button. Nach Ablauf oder Beenden veröffentlicht CloudTIX Reagiert und Nicht reagiert. Optional werden Aktiv-/Inaktiv-Rollen vergeben. Nachricht, Farbe, Bestätigungsbutton, Auswertungstext und Bild/GIF als direkter HTTPS-Link sind anpassbar. Bis zu drei Checks gleichzeitig und 1000 Teilnehmende pro Check.",
+      "Under Team Operations → Activity Check, choose a channel, team roles, title, message language and duration. No role selection uses Team List/Team Update roles. Save changes, then Start check. Members confirm by button. At the deadline or End, CloudTIX posts Responded and Not responded. Optional active/inactive roles can be assigned. Customize text, colour, confirmation button, summary text and an image/GIF via a direct HTTPS link. Up to three simultaneous checks and 1000 participants per check."
+    ],
+    "source": "docs/team-tools-dashboard.md",
+    "keywords": ["aktivitätscheck", "aktivitaetscheck", "activity check", "aktivitäts check", "aktivität prüfen", "activity-check"]
+  },
+  {
+    "id": "activity-status-roles",
+    "title": ["Aktivitäts-Check: Aktiv- und Inaktiv-Rollen", "Activity check: active and inactive roles"],
+    "path": "",
+    "text": [
+      "Aktivitäts-Check → Nach dem Check Statusrollen vergeben einschalten → Aktiv- und/oder Inaktiv-Rolle auswählen → speichern → neuen Check starten. Rollen müssen verschieden und unter der Bot-Rolle sein; der Bot benötigt Rollen verwalten oder Administrator. Am Ende wird die passende Rolle vergeben und die Gegenrolle entfernt. Die Vorgaben gelten nur für neue Checks. Offene Checks lassen sich ohne Rollenänderung abbrechen. Fortschritt und Fehler stehen in der Übersicht; nach Rechtekorrektur Statusrollen erneut versuchen wählen.",
+      "Activity Check → enable Assign status roles after the check → choose the active and/or inactive role → save → start a new check. Roles must differ and be below the bot role; the bot needs Manage Roles or Administrator. At the end, it assigns the matching role and removes the opposite role. Defaults apply only to new checks. Open checks can be cancelled without changing roles. The overview shows progress and errors; after fixing permissions use Retry status roles."
+    ],
+    "source": "docs/activity-status-roles-and-ticket-reports.md",
+    "keywords": ["aktiv rolle", "inaktiv rolle", "nicht aktiv rolle", "rollen nach check", "statusrollen", "active role", "inactive role", "status roles"],
+    "destination": "activity-check",
+    "direct_answer": true
+  },
+  {
+    "id": "shifts",
+    "title": ["Schichtsystem", "Shift System"],
+    "path": "/dashboard/guild/{guildId}/shifts",
+    "text": [
+      "Team-Alltag → Schichtsystem: Kanal, Teamrollen, Titel und Sprache einstellen. Nachrichtentext, Farbe, direkte Bild-/GIF-URL und On-/Off-Shift-Buttontexte sind anpassbar. Speichern und Schichtpanel veröffentlichen. Mitglieder starten und beenden per Button oder /shift on bzw. /shift off. Die Übersicht und /shift list zeigen laufende Schichten. Schichten bleiben nach Bot-Neustart erhalten. Pro Server ist ein Panel aktiv; ein anderer Zielkanal ersetzt das vorherige aktive Panel.",
+      "Team Operations → Shift System: set channel, team roles, title and language. Customize message text, colour, direct image/GIF URL and On-/Off-Shift labels. Save and Publish shift panel. Members start and end shifts with buttons or /shift on and /shift off. The overview and /shift list show active shifts. Shifts survive bot restarts. Each server has one active panel; publishing to a different channel replaces the previous active panel."
+    ],
+    "source": "docs/team-tools-dashboard.md",
+    "keywords": ["schichten", "schichtsystem", "on shift", "off shift", "on-shift", "off-shift", "dienst melden", "shift system", "dienstplan"]
+  },
+  {
+    "id": "ai-chat",
+    "title": ["KI-Chat mit dem Bot", "AI Chat with the bot"],
+    "path": "",
+    "text": [
+      "KI-Chat unter Team-Alltag ist aktuell grau sichtbar und nicht anklickbar. Cloudy bietet keinen Link zum Umgehen dieser Navigationssperre und schaltet sie nicht frei. Dieser Bereich ist getrennt vom persönlichen Cloudy-Chat, der Ticket-KI und dem KI-Einrichtungsassistenten. Die vorhandenen Bot-Funktionen /chat und /chat-clear unterliegen ihren Modul- und Anbieter-Einstellungen; der graue Menüeintrag ist keine Zusage ihrer Aktivierung.",
+      "AI Chat under Team Operations is currently grey and not clickable. Cloudy does not offer a link around that navigation restriction or unlock it. It is separate from personal Cloudy chat, Ticket AI and the AI setup wizard. Existing /chat and /chat-clear bot features depend on their module and provider settings; the grey menu entry does not mean they are enabled."
+    ],
+    "source": "docs/team-tools-dashboard.md",
+    "keywords": ["ki chat", "ki-chat", "ai chat", "ausgegraut", "grauer tab", "nicht anklickbar", "grey ai chat", "disabled ai chat"],
+    "direct_answer": true,
+    "requires_keywords": ["ki chat", "ai chat", "kichat", "aichat"]
+  },
+  {
+    "id": "verification-browser-setup",
+    "title": ["Browser-Prüfung und Anti-VPN einrichten", "Set up browser check and anti-VPN"],
+    "path": "",
+    "text": [
+      "Browser-Prüfung verwendet Cloudflare Turnstile. Der Betreiber hinterlegt TURNSTILE_SITE_KEY und TURNSTILE_SECRET_KEY beim Hauptbot. Anti-VPN benötigt PROXYCHECK_API_KEY beim Hauptbot. VERIFY_TRUSTED_IP_HEADER muss bei Hauptbot und Dashboard den Namen eines vom vertrauenswürdigen Hosting-Proxy überschriebenen Client-IP-Headers enthalten, nicht eine IP oder einen API-Key. X-Real-IP ist nur richtig, wenn der Proxy genau diesen Header verlässlich setzt. Danach Verifizierung → Sicherheit speichern. Geheime Schlüssel gehören in die Hosting-Variablen, nie in den Chat.",
+      "Browser check uses Cloudflare Turnstile. The operator sets TURNSTILE_SITE_KEY and TURNSTILE_SECRET_KEY for the main bot. Anti-VPN needs PROXYCHECK_API_KEY for the main bot. Set VERIFY_TRUSTED_IP_HEADER for bot and dashboard to the name of a client-IP header overwritten by the trusted hosting proxy, rather than an IP or API key. X-Real-IP is correct only if that proxy reliably sets it. Then save Verification → Security. Keep secret keys in hosting variables, never in chat."
+    ],
+    "source": "docs/verification-security.md",
+    "keywords": ["turnstile", "cloudflare secret", "browser prüfung einrichten", "anti vpn einrichten", "x-real-ip", "trusted ip header"],
+    "destination": "verification",
+    "direct_answer": true
+  },
+  {
+    "id": "whats-new",
+    "title": ["Was ist neu bei CloudTIX?", "What is new in CloudTIX?"],
+    "path": "",
+    "text": [
+      "Der aktuelle Stand umfasst den neuen gemeinsamen Ticket-Editor mit Panel-/Kategorie-Auswahl, Nutzerauswahl für Beschwerden und getrenntem Panel senden. Unter Team-Alltag gibt es Aktivitäts-Check und Schichtsystem mit eigenen Texten und Bild/GIF; Checks können Aktiv-/Inaktiv-Rollen vergeben. Teamliste unterstützt eigene Bilder/GIFs, Server Stats eigene Premium-Rollenzähler und Nickname zeigt einen Hintergrundabgleich mit Stoppen/Fortschritt. KI-Chat bleibt im Menü grau und nicht anklickbar. Nenne einen Bereich, dann erkläre ich die aktuellen Schritte.",
+      "Current updates include the shared ticket editor with panel/category selection, complaint member selection and separate Send panel action. Team Operations includes Activity Check and Shift System with custom text and image/GIF; checks can assign active/inactive roles. Team List supports custom images/GIFs, Server Stats offers Premium role counters and Nickname shows a stoppable background apply job. AI Chat remains grey and not clickable in navigation. Name a feature for its current steps."
+    ],
+    "source": "docs/ticket-workspace-overview.md",
+    "keywords": ["was ist neu", "was gibt es neues", "neue funktionen", "neuigkeiten", "latest updates", "what is new", "whats new", "new features"],
+    "destination": "dashboard"
+  },
+  {
+    "id": "moderation-dms",
+    "title": ["Moderations-DMs und Sprache", "Moderation DMs and language"],
+    "path": "",
+    "text": [
+      "CloudTIX versucht persönliche Components-v2-DMs mit eigenen animierten Bannern und Custom-Emojis für Bann, Kick, Timeout, manuelles Unmute, Unban und Verwarnungen. Bann-/Kick-DMs werden vor dem Entfernen versucht und danach auf das Ergebnis aktualisiert; andere Karten folgen dem bestätigten Aufruf. Standard ist Englisch; die DM-Sprachauswahl oder eine DM mit Language stellt Deutsch ein. Geschlossene DMs verhindern die Moderation nicht. Menschliche Discord-Aktionen oder ein natürlich ablaufender Timeout erzeugen keine automatische Bot-DM aus diesem System.",
+      "CloudTIX attempts personal Components-v2 DMs with distinct animated banners and custom emojis for bans, kicks, timeouts, manual unmute, unban and warnings. Ban/kick DMs are attempted before removal and updated with the result; other cards follow the confirmed action. English is the default; use the DM language picker or DM Language to select German. Closed DMs do not block moderation. Manual actions in Discord or a naturally expiring timeout do not automatically trigger these bot DMs."
+    ],
+    "source": "docs/moderation-direct-messages.md",
+    "keywords": ["moderations dm", "bann dm", "kick dm", "mute dm", "moderation dm", "ban message", "language", "dm sprache"],
+    "destination": "commands"
+  },
+  {
+    "id": "status-bot",
+    "title": ["Status-Bot und Server Lookup", "Status bot and server lookup"],
+    "path": "",
+    "text": [
+      "Der separate CloudTIX-Status-Bot zeigt englische Components-v2-Statuskarten mit Custom-Emojis und Schaltflächen für Server Lookup und Status Page. Er aktualisiert seine Statusnachricht und meldet Störungen sowie Entwarnungen mit Zeitpunkt und beobachteten Messwerten. Server Lookup nimmt eine Server-ID; ist der Hauptbot dort nicht vorhanden, erklärt die englische Karte dies und bietet eine Einladung an. Cloudy liest über diesen öffentlichen Hilfetext keine aktuellen Laufzeitwerte oder fremden Serverdaten aus.",
+      "The separate CloudTIX status bot uses English Components-v2 cards with custom emojis and Server Lookup / Status Page buttons. It updates its status message and posts outage/recovery notices with timestamps and observed metrics. Server Lookup accepts a server ID; if the main bot is absent, its English card explains this and offers an invite. This public help does not give Cloudy live metrics or other servers’ private data."
+    ],
+    "source": "statusbot/README.md",
+    "keywords": ["status bot", "statusbot", "server lookup", "server louckup", "störung", "outage", "status message"],
+    "destination": "status"
   }
 ]

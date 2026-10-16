@@ -11,6 +11,10 @@ export type CloudyHelp = {
   path: string;
   text: string[];
   source: string;
+  keywords?: string[];
+  destination?: string;
+  direct_answer?: boolean;
+  requires_keywords?: string[];
 };
 export type CloudyDestination = { id: string; title: string[]; href: string };
 export const CLOUDY_KNOWLEDGE: CloudyHelp[] = catalog;
@@ -204,6 +208,9 @@ export function helpForPage(path: string): CloudyHelp {
   if (clean.startsWith("/dashboard/admin"))
     return catalog.find((item) => item.id === "admin")!;
   const featureSlug = guild?.[2]?.split("/")[0];
+  // A documented disabled feature can explain its state without exposing a link.
+  const documented = catalog.find((item) => item.id === featureSlug);
+  if (documented) return documented;
   if (featureSlug && GUILD_MODULE_LABELS_DE[featureSlug])
     return {
       id: "overview",
