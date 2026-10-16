@@ -213,7 +213,9 @@ async def sync_from_token(token, *, reset_verification=True):
     import aiohttp
 
     enabled = os.getenv("CLOUDTIX_EMOJI_SYNC", "true").strip().lower() == "true"
-    deadline = time.monotonic() + 180
+    # A new hosted application can need hundreds of uploads. Do not hold its
+    # gateway login for minutes; the existing background worker resumes uploads.
+    deadline = time.monotonic() + (20 if os.getenv("CUSTOM_BOT_WORKER") == "true" else 180)
     uploaded = 0
     records = {}
     async with aiohttp.ClientSession(

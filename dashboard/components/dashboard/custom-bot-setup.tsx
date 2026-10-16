@@ -13,6 +13,10 @@ const field = "min-h-12 w-full min-w-0 rounded-xl border border-[var(--card-bord
 const portal = "https://discord.com/developers/applications";
 const validId = (value: string) => /^[1-9][0-9]{16,19}$/.test(value);
 
+function displayError(error: unknown, fallback: string) {
+  return error instanceof Error && !["TimeoutError", "AbortError"].includes(error.name) ? error.message : fallback;
+}
+
 export function CustomBotPanel({ guildId }: { guildId: string }) {
   const { language } = useLanguage();
   const t = (de: string, en: string) => language === "en" ? en : de;
@@ -66,12 +70,12 @@ export function CustomBotPanel({ guildId }: { guildId: string }) {
       const value = await api.getCustomBot(guildId);
       if (mounted.current && current === generation.current) accept(value);
     } catch (err) {
-      if (mounted.current && current === generation.current) setError(err instanceof Error ? err.message : "Custom Bot could not be loaded.");
+      if (mounted.current && current === generation.current) setError(displayError(err, language === "en" ? "The hosting service did not respond in time. Please try again." : "Der Hosting-Service hat nicht rechtzeitig geantwortet. Bitte erneut versuchen."));
     } finally {
       readInFlight.current = false;
       if (mounted.current && current === generation.current) setRefreshing(false);
     }
-  }, [guildId, accept]);
+  }, [guildId, accept, language]);
 
   useEffect(() => {
     mounted.current = true;
@@ -106,7 +110,7 @@ export function CustomBotPanel({ guildId }: { guildId: string }) {
         if (latest.has_token) return;
       } catch { /* Keep the original safe API error visible. */ }
       if (mounted.current) {
-        setActionError(err instanceof Error ? err.message : t("Verbindung fehlgeschlagen. Bitte erneut versuchen.", "Connection failed. Please try again."));
+        setActionError(displayError(err, t("Verbindung fehlgeschlagen. Bitte erneut versuchen.", "Connection failed. Please try again.")));
         setStep(2);
       }
     } finally {
@@ -131,7 +135,31 @@ export function CustomBotPanel({ guildId }: { guildId: string }) {
       setPrepared(false);
       setStep(0);
     } catch (err) {
-      if (mounted.current) setActionError(err instanceof Error ? err.message : t("Entfernen fehlgeschlagen.", "Removal failed."));
+      try {
+        const latest = await api.getCustomBot(guildId);
+        if (!mounted.current) return;
+        accept(latest);
+        if (!latest.has_token) return;
+      } catch { /* Retain a safe original error if the API is unreachable. */ }
+      if (mounted.current) setActionError(displayError(err, t("Der Server hat nicht rechtzeitig geantwortet. Aktualisiere den Status, bevor du erneut entfernst.", "The server did not respond in time. Refresh the status before trying removal again.")));
+    } finally {
+      mutation.current = false;
+      if (mounted.current) setBusy(false);
+    }
+  };
+
+  const retry = async () => {
+    if (mutation.current) return;
+    mutation.current = true;
+    generation.current++;
+    setRefreshing(false);
+    setBusy(true);
+    setActionError("");
+    try {
+      const value = await api.retryCustomBot(guildId);
+      if (mounted.current) { accept(value); setStep(3); }
+    } catch (err) {
+      if (mounted.current) setActionError(displayError(err, t("Der Neustart wurde nicht rechtzeitig bestätigt. Aktualisiere zuerst den Status.", "The restart was not confirmed in time. Refresh the status first.")));
     } finally {
       mutation.current = false;
       if (mounted.current) setBusy(false);
@@ -147,7 +175,19 @@ export function CustomBotPanel({ guildId }: { guildId: string }) {
     : data?.hosting_error === "api_key_missing"
       ? t("Im Hauptbot-Service fehlt DASHBOARD_API_KEY. Setze die Variable in diesem Railway-Service und deploye ihn neu.", "DASHBOARD_API_KEY is missing from the main bot service. Set the variable in that Railway service and redeploy it.")
       : t("Der Hauptbot erkennt keinen gültigen Verschlüsselungsschlüssel. Setze CUSTOM_BOT_ENCRYPTION_KEY mit mindestens 32 zufälligen Zeichen im Railway-Hauptbot-Service und deploye ihn neu. Eine Variable nur im Dashboard-Service reicht nicht aus.", "The main bot cannot find a valid encryption key. Set CUSTOM_BOT_ENCRYPTION_KEY to at least 32 random characters in the Railway main bot service and redeploy it. A variable set only in the dashboard service is not enough.");
-  let report: { moved?: number; failed?: number } = {};
+  const installationErrors: Record<string, string> = {
+    intents_missing: t("Discord hat den Login wegen fehlender Intents abgelehnt. Aktiviere unter Developer Portal → Bot alle drei Privileged Gateway Intents (Presence, Server Members, Message Content). Starte danach erneut.", "Discord rejected login because privileged intents are missing. Enable all three Privileged Gateway Intents (Presence, Server Members, Message Content) under Developer Portal → Bot, then restart."),
+    invalid_token: t("Der gespeicherte Bot-Token ist ungültig oder wurde zurückgesetzt. Entferne ihn unten und verbinde den Bot mit dem aktuellen Token erneut.", "The saved bot token is invalid or has been reset. Remove it below and reconnect using the current token."),
+    rate_limited: t("Discord begrenzt gerade Anmeldungen. CloudTIX wartet die vorgegebene Pause ab und versucht es anschließend automatisch erneut.", "Discord is limiting logins. CloudTIX waits for the required pause and then retries automatically."),
+    encryption_error: t("Der gespeicherte Token kann mit dem aktuellen Verschlüsselungsschlüssel nicht gelesen werden. Stelle den bisherigen Schlüssel im Hauptbot-Service wieder her oder entferne den Token und verbinde ihn erneut.", "The saved token cannot be read with the current encryption key. Restore the previous key in the main bot service, or remove the token and reconnect."),
+    main_bot_missing: t("Lade den CloudTIX-Hauptbot wieder auf diesen Server ein. Er muss während des Custom-Bot-Hostings Mitglied bleiben.", "Invite the CloudTIX main bot back to this server. It must remain a member while hosting a custom bot."),
+    features_unavailable: t("Die Bot-Funktionen konnten nicht vollständig geladen werden. Starte erneut. Bleibt der Fehler bestehen, muss der Betreiber den Fehlercode „features_unavailable“ beim Hosting prüfen.", "The bot features could not be fully loaded. Retry the installation. If this continues, the hosting administrator needs to investigate the “features_unavailable” error code."),
+    startup_timeout: t("Der Bot hat beim Start zu lange keinen Fortschritt gemeldet. Der Start wurde beendet. Versuche es erneut; bleibt der Fehler bestehen, muss der Betreiber Ressourcen und Discord-Verbindung prüfen.", "The bot stopped reporting progress during startup. The attempt was stopped. Try again; if this continues, the hosting administrator needs to check resources and Discord connectivity."),
+    disconnected: t("Die Verbindung zum Custom Bot wurde unterbrochen. CloudTIX versucht automatisch, ihn wieder zu starten.", "The custom bot disconnected. CloudTIX automatically attempts to restart it."),
+    hosting_error: t("Der Hosting-Prozess konnte nicht gestartet werden. Der Betreiber muss die verfügbaren Ressourcen und die Hosting-Konfiguration prüfen.", "The hosting process could not be started. The administrator needs to check available resources and the hosting configuration."),
+    startup_failed: t("Der Bot-Prozess wurde beim Start beendet. Versuche es erneut. Falls das wieder passiert, muss der Betreiber den Start des Workers prüfen.", "The bot process exited during startup. Try again. If this happens again, the hosting administrator needs to investigate worker startup."),
+  };
+  let report: { moved?: number; failed?: number; incomplete?: boolean } = {};
   try { report = JSON.parse(data?.panel_report || "{}"); } catch { /* Older reports may be absent. */ }
 
   if (!data) return <section className={card} data-no-translate>{error ? <div className="space-y-3"><p role="alert">{error}</p><button className={button} disabled={refreshing} onClick={load}>{t("Erneut versuchen", "Retry")}</button></div> : <p className="flex items-center gap-2" role="status"><Loader2 size={18} className="animate-spin motion-reduce:animate-none" />{t("Freigabe wird geprüft …", "Checking your access …")}</p>}</section>;
@@ -216,7 +256,12 @@ export function CustomBotPanel({ guildId }: { guildId: string }) {
           })}
         </ol>
         {!ready && data.status !== "error" && <p className="text-xs leading-5 text-slate-500">{t("Bei Discord-Limits werden noch fehlende Emojis im Hintergrund erneut abgeglichen.", "If Discord limits uploads, missing emojis are retried in the background.")}</p>}
-        {data.status === "error" && <div role="alert" className="space-y-2 rounded-xl border border-amber-400/20 bg-amber-400/5 p-4 text-sm leading-6"><p className="font-medium">{t("Die Installation konnte nicht abgeschlossen werden. Der Hauptbot übernimmt.", "Setup could not be completed. The main bot takes over.")}</p><p className="text-slate-400">{t("Prüfe den Token, alle drei Intents und die Bot-Rolle im Developer Portal. Ein neuer Startversuch erfolgt nach mindestens fünf Minuten automatisch. Zum Ersetzen des Tokens entferne ihn unten und beginne erneut.", "Check the token, all three intents and the bot role in the Developer Portal. Another start is attempted automatically after at least five minutes. To replace the token, remove it below and start again.")}</p></div>}
+        {data.status === "error" && <div role="alert" className="space-y-3 rounded-xl border border-amber-400/20 bg-amber-400/5 p-4 text-sm leading-6">
+          <p className="font-medium">{t("Die Installation konnte nicht abgeschlossen werden. Der Hauptbot übernimmt.", "Setup could not be completed. The main bot takes over.")}</p>
+          <p className="text-slate-400">{installationErrors[data.error_code || "startup_failed"] || installationErrors.startup_failed}</p>
+          {!!data.retry_at && <p className="text-xs text-slate-500">{t("Nächster automatischer Startversuch", "Next automatic attempt")}: {new Date(data.retry_at * 1000).toLocaleTimeString(language === "en" ? "en-GB" : "de-DE", { hour: "2-digit", minute: "2-digit" })}</p>}
+          <button className={button} onClick={retry} disabled={busy || !data.hosting_configured || data.error_code === "rate_limited"}><RefreshCw size={15} />{t("Erneut starten", "Restart installation")}</button>
+        </div>}
       </div>}
 
       {step === 4 && ready && <div className="space-y-5">
@@ -225,6 +270,7 @@ export function CustomBotPanel({ guildId }: { guildId: string }) {
       </div>}
 
       {report.moved !== undefined && data.has_token && step >= 3 && <p className="text-xs leading-5 text-slate-500">{t("Bedienpanels übertragen", "Interactive panels moved")}: {report.moved} · {t("Erneut zu prüfen", "Needs attention")}: {report.failed || 0}{!!report.failed && <span className="block">{t("Prüfe die Kanalrechte und sende betroffene Panels bei Bedarf in ihrem Dashboard-Tab erneut.", "Check channel permissions and resend affected panels from their dashboard tab if needed.")}</span>}</p>}
+      {report.incomplete && data.has_token && step >= 3 && <p className="rounded-xl border border-amber-400/20 p-3 text-xs leading-5 text-slate-400">{t("Die Panel-Übernahme hat ihr Zeitlimit erreicht. Dein Bot startet trotzdem. Prüfe bestehende Bedienpanels und sende fehlende Panels im jeweiligen Dashboard-Tab erneut.", "Panel transfer reached its time limit. Your bot still starts. Check existing interactive panels and resend missing panels from their dashboard tabs.")}</p>}
       {actionError && <p role="alert" className="rounded-xl border border-amber-400/20 bg-amber-400/5 p-4 text-sm leading-6 text-amber-200">{actionError}</p>}
 
       <footer className="flex flex-col-reverse gap-3 border-t border-[var(--card-border)] pt-5 sm:flex-row sm:items-center sm:justify-between">

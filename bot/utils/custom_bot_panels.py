@@ -25,6 +25,8 @@ def _quote(value):
 
 
 def _locations(guild_id, wanted):
+    if not wanted:
+        return {}
     locations = {}
     for path in [*Path("db").glob("*.db"), Path("rr.db")]:
         if path.name == Path(store.DB).name or not path.exists():

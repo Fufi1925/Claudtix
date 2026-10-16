@@ -10021,6 +10021,16 @@ export const phrasePairs: Array<[de: string, en: string]> = [
   ["Setze DASHBOARD_API_KEY im Hauptbot-Service und deploye diesen Service neu.", "Set DASHBOARD_API_KEY in the main bot service and redeploy that service."],
   ["Der Verschlüsselungsschlüssel fehlt oder ist zu kurz. Setze CUSTOM_BOT_ENCRYPTION_KEY mit mindestens 32 zufälligen Zeichen im Hauptbot-Service und deploye ihn neu.", "The encryption key is missing or too short. Set CUSTOM_BOT_ENCRYPTION_KEY to at least 32 random characters in the main bot service and redeploy."],
   ["Dieser Token gehört zu einer anderen Application ID. Prüfe die Anwendung und versuche es erneut.", "This token belongs to a different Application ID. Check the application and try again."],
+
+  // ════════════════════════════════════════════════════════════════
+  // Vollstaendige Abdeckung der Dashboard-Oberflaeche. Diese Eintraege
+  // stammen aus tools/build_dom_translations.py — nicht von Hand hier
+  // pflegen, sondern die Batches in tools/i18n_work/ anpassen und den
+  // Generator neu laufen lassen.
+  // ════════════════════════════════════════════════════════════════
+  ["Die Discord-Prüfung hat zu lange gedauert. Bitte erneut versuchen.", "Discord validation took too long. Please try again."],
+  ["Nur eine fehlgeschlagene Installation kann erneut gestartet werden.", "Only a failed installation can be restarted."],
+  ["Discord hat eine Pause angefordert. Warte auf den nächsten automatischen Startversuch.", "Discord has requested a pause. Wait for the next automatic attempt."],
 ];
 
 /**

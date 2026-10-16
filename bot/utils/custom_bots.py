@@ -31,11 +31,16 @@ def connection():
             lease_until REAL NOT NULL DEFAULT 0, status TEXT NOT NULL DEFAULT 'main',
             detail TEXT NOT NULL DEFAULT '', updated_at REAL NOT NULL DEFAULT 0,
             granted_by TEXT NOT NULL, panel_report TEXT NOT NULL DEFAULT '{}', runtime_id TEXT,
-            installation_stage INTEGER NOT NULL DEFAULT 0)""")
+            installation_stage INTEGER NOT NULL DEFAULT 0, error_code TEXT NOT NULL DEFAULT '',
+            retry_at REAL NOT NULL DEFAULT 0, error_origin TEXT NOT NULL DEFAULT '')""")
         if "runtime_id" not in {row[1] for row in db.execute("PRAGMA table_info(custom_bots)")}:
             db.execute("ALTER TABLE custom_bots ADD COLUMN runtime_id TEXT")
         if "installation_stage" not in {row[1] for row in db.execute("PRAGMA table_info(custom_bots)")}:
             db.execute("ALTER TABLE custom_bots ADD COLUMN installation_stage INTEGER NOT NULL DEFAULT 0")
+        for name, definition in (("error_code", "TEXT NOT NULL DEFAULT ''"), ("retry_at", "REAL NOT NULL DEFAULT 0"),
+                                 ("error_origin", "TEXT NOT NULL DEFAULT ''")):
+            if name not in {row[1] for row in db.execute("PRAGMA table_info(custom_bots)")}:
+                db.execute(f"ALTER TABLE custom_bots ADD COLUMN {name} {definition}")
         db.execute("""CREATE TABLE IF NOT EXISTS custom_bot_panel_moves (
             guild_id TEXT NOT NULL, old_message_id TEXT NOT NULL,
             channel_id TEXT NOT NULL, target_bot_id TEXT NOT NULL,
@@ -109,7 +114,7 @@ def public(row):
     if not row:
         return {"allowed": False}
     return {"allowed": True, **{key: row[key] for key in (
-        "guild_id", "user_id", "application_id", "bot_name", "status", "detail", "updated_at", "panel_report", "installation_stage")},
+        "guild_id", "user_id", "application_id", "bot_name", "status", "detail", "updated_at", "panel_report", "installation_stage", "error_code", "retry_at")},
         "has_token": bool(row["token_encrypted"]),
         "custom_active": bool(row["active_bot_id"] and row["active_bot_id"] != "switching"
                               and row["lease_until"] > time.time())}
@@ -149,9 +154,10 @@ def owns(guild_id, bot_id=None):
     return (active == str(bot_id) and runtime == os.getenv("CUSTOM_BOT_RUNTIME_ID")) if WORKER else not active
 
 
-def set_runtime(guild_id, *, active=None, status=None, detail=None, lease=0, revision=None, stage=None):
+def set_runtime(guild_id, *, active=None, status=None, detail=None, lease=0, revision=None, stage=None, error_code=None, retry_at=None):
     fields, values = ["active_bot_id=?", "lease_until=?", "updated_at=?"], [active, lease, time.time()]
-    for name, value in (("status", status), ("detail", detail), ("installation_stage", stage)):
+    for name, value in (("status", status), ("detail", detail), ("installation_stage", stage),
+                        ("error_code", error_code), ("retry_at", retry_at)):
         if value is not None:
             fields.append(name + "=?")
             values.append(value)

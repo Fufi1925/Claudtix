@@ -161,9 +161,10 @@ async function request<T>(
 }
 
 export const api = {
-  getCustomBot: (guildId: string) => request<import("./custom-bot").CustomBotStatus>(`/custom-bot/${guildId}`),
-  connectCustomBot: (guildId: string, token: string, application_id: string) => request<import("./custom-bot").CustomBotStatus>(`/custom-bot/${guildId}`, { method: "POST", body: JSON.stringify({ token, application_id }) }),
-  removeCustomBot: (guildId: string) => request<import("./custom-bot").CustomBotStatus>(`/custom-bot/${guildId}`, { method: "DELETE" }),
+  getCustomBot: (guildId: string) => request<import("./custom-bot").CustomBotStatus>(`/custom-bot/${guildId}`, { signal: AbortSignal.timeout(15000) }),
+  connectCustomBot: (guildId: string, token: string, application_id: string) => request<import("./custom-bot").CustomBotStatus>(`/custom-bot/${guildId}`, { method: "POST", body: JSON.stringify({ token, application_id }), signal: AbortSignal.timeout(75000) }),
+  removeCustomBot: (guildId: string) => request<import("./custom-bot").CustomBotStatus>(`/custom-bot/${guildId}`, { method: "DELETE", signal: AbortSignal.timeout(150000) }),
+  retryCustomBot: (guildId: string) => request<import("./custom-bot").CustomBotStatus>(`/custom-bot/${guildId}`, { method: "PATCH", signal: AbortSignal.timeout(20000) }),
   getCustomBotGrants: () => request<{ entries: import("./custom-bot").CustomBotStatus[] }>("/admin/custom-bots"),
   grantCustomBot: (user_id: string, guild_id: string) => request<import("./custom-bot").CustomBotStatus>("/admin/custom-bots", { method: "POST", body: JSON.stringify({ user_id, guild_id }) }),
   revokeCustomBot: (guildId: string) => request<{ ok: boolean }>(`/admin/custom-bots/${guildId}`, { method: "DELETE" }),

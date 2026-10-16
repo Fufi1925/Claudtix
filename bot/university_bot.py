@@ -575,6 +575,10 @@ async def main():
                 await client.start(TOKEN)
                 return
             except discord.HTTPException as exc:
+                if os.getenv("CUSTOM_BOT_WORKER") == "true":
+                    # The supervisor owns retries and communicates the wait
+                    # to the dashboard; do not sleep invisibly during setup.
+                    raise
                 if exc.status != 429:
                     raise
 

@@ -120,6 +120,49 @@ ein automatischer Neustartversuch erfolgt mit mindestens fünf Minuten Abstand
 nach einem Fehler. Die Statusanzeige zeigt die Verbindung und Panel-Probleme.
 Entfernt jemand den Hauptbot vom Server, wird der Custom Bot angehalten.
 
+### Startüberwachung und Fehlerbehebung
+
+Die ersten nicht erreichbaren Statusabfragen brechen einen noch startenden
+Worker nicht mehr nach drei Versuchen ab. Vor API-Bereitschaft gelten die
+Startgrenzen: maximal 180 Sekunden ohne gemeldeten Phasen-/Panel-Fortschritt
+und höchstens zehn Minuten insgesamt. Nach bestätigter Betriebsbereitschaft
+werden wiederholte Verbindungsfehler weiterhin zeitnah erkannt. Der erste
+Emoji-Abgleich eines Custom Bots hat ein kurzes Budget von 20 Sekunden;
+einzelne laufende HTTP-Anfragen können noch bis zu ihrem Request-Limit dauern.
+Die übrigen Uploads werden nach dem Login im Hintergrund fortgesetzt.
+
+Panel-Übernahmen erhalten pro Durchlauf höchstens 90 Sekunden, damit große
+Nachrichtenbestände oder Discord-Limits den Gateway-Start beziehungsweise
+Rückwechsel nicht endlos blockieren. Bereits gespeicherte Umzüge bleiben im
+Journal erhalten. Wird die Frist erreicht, zeigt das Dashboard eine unvollständige
+Übernahme an; betroffene Panels lassen sich im jeweiligen Dashboard-Tab neu
+senden. Fallback-Caches erhalten insgesamt 30 Sekunden. Ihre Fehler machen
+einen bereits erfolgten Rückwechsel zum Hauptbot nicht nachträglich ungültig.
+
+Ein eigener Worker-Einstieg erfasst auch Fehler während Import und Discord-
+Login. Fehlende Privileged Intents, ungültige Tokens, Discord-Rate-Limits,
+fehlgeschlagene Funktionsinitialisierung, Start-Timeouts und Verschlüsselungs-
+beziehungsweise Hosting-Probleme werden mit festen Fehlercodes dargestellt.
+Die Seite zeigt dazu konkrete deutsche/englische Hilfetexte und den nächsten
+automatischen Versuch. **Erneut starten** verwendet den gespeicherten Token
+für einen neuen Startversuch. Die Freigabe und „Server verwalten“ werden
+erneut geprüft. Von Discord angeforderte Wartezeiten dürfen damit nicht
+umgangen werden. Nach dem Entfernen/Neuverknüpfen bleibt kein alter
+Wiederholungs-Timer zurück.
+
+Der Worker gibt keine rohen Tracebacks oder Terminal-Ausgaben an das Dashboard
+weiter. Der Supervisor protokolliert nur Fehlercode, Exception-Klasse und
+Code-Datei/Zeile ohne Exception-Nachricht, Quelltext, lokale Variablen oder
+Zugangsdaten. Die internen Ursprungsangaben erscheinen nicht in der öffentlichen
+Statusantwort. Browser-Statusabfragen und Aktionen haben eigene Zeitlimits;
+nach verlorenen Verbindungs-/Entfernungsantworten wird der gespeicherte
+Serverstand erneut gelesen, bevor ein Fehler angezeigt wird.
+
+Die Custom-Bot-Routen verwenden nun die vorhandene Audit-Funktion
+`feature_audit.log_action`. Der vorherige Aufruf der nicht existierenden
+Funktion `record` konnte nach erfolgreichem Speichern oder Entfernen einen
+HTTP-500-Fehler verursachen.
+
 ## Bestehende Nachrichten
 
 Discord erlaubt keinen Absenderwechsel einer Nachricht. Erreichbare,

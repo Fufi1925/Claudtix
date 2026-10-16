@@ -70,12 +70,11 @@ async def prepare_worker(bot):
         raise RuntimeError("Custom Bot grant changed during startup.")
     store.set_runtime(store.WORKER_GUILD, active="switching", status="switching", detail="Moving saved panels.",
                       lease=time.time() + 60, revision=revision, stage=3)
-    from utils.custom_bot_panels import migrate
     ids = {os.environ.get("CUSTOM_BOT_MAIN_ID"), row["application_id"]}
     with store.connection() as db:
         ids.update(r[0] for r in db.execute("SELECT DISTINCT target_bot_id FROM custom_bot_panel_moves WHERE guild_id=?", (str(store.WORKER_GUILD),)))
         ids.update(r[0] for r in db.execute("SELECT bot_id FROM custom_bot_identities WHERE guild_id=?", (str(store.WORKER_GUILD),)))
-    await migrate(bot, store.WORKER_GUILD, ids)
+    await migrate_with_deadline(bot, store.WORKER_GUILD, ids)
     bot.custom_bot_prepared = True
     current = store.get(store.WORKER_GUILD)
     if not current or current["revision"] != revision or current["runtime_id"] != os.environ["CUSTOM_BOT_RUNTIME_ID"] or not current["token_encrypted"]:
@@ -92,21 +91,49 @@ class Worker:
         self.failed_probes = 0
         self.ready_once = False
         self.runtime_id = runtime_id
+        self.last_stage = 1
+        self.last_progress = self.started
+        self.progress_at = 0
         self.client = httpx.AsyncClient(transport=httpx.AsyncHTTPTransport(uds=str(Path(directory.name) / "bot.sock")), timeout=120)
+
+    def startup_timed_out(self):
+        # A working migration can extend startup, but never indefinitely.
+        now = time.monotonic()
+        return now - self.started >= 600 or now - self.last_progress >= 180
 
     async def call(self, method, path, **kwargs):
         return await self.client.request(method, "http://custom" + path, **kwargs)
 
     async def close(self):
         if self.process.returncode is None:
-            self.process.terminate()
             try:
+                self.process.terminate()
                 await asyncio.wait_for(self.process.wait(), 15)
+            except ProcessLookupError:
+                pass
             except TimeoutError:
-                self.process.kill()
+                try:
+                    self.process.kill()
+                except ProcessLookupError:
+                    pass
                 await self.process.wait()
         await self.client.aclose()
         self.directory.cleanup()
+
+
+async def migrate_with_deadline(bot, guild_id, ids):
+    from utils.custom_bot_panels import migrate
+    try:
+        async with asyncio.timeout(90):
+            return await migrate(bot, guild_id, ids)
+    except TimeoutError:
+        # Individual moves are journalled before source deletion. A partial
+        # handover must not prevent the bot from connecting to the gateway.
+        with store.connection() as db:
+            db.execute("UPDATE custom_bots SET panel_report=? WHERE guild_id=?",
+                       (json.dumps({"incomplete": True}), str(guild_id)))
+        LOG.warning("Custom Bot panel transfer reached its time budget for guild %s", guild_id)
+        return {"incomplete": True}
 
 
 class CustomBotManager:
@@ -167,7 +194,7 @@ class CustomBotManager:
         try:
             # Only the elected supervisor may clear leases from an old deployment.
             with store.connection() as db:
-                db.execute("UPDATE custom_bots SET active_bot_id=NULL,runtime_id=NULL,lease_until=0,installation_stage=CASE WHEN token_encrypted IS NULL THEN 0 ELSE 1 END,status=CASE WHEN token_encrypted IS NULL THEN 'main' ELSE 'starting' END")
+                db.execute("UPDATE custom_bots SET active_bot_id=NULL,runtime_id=NULL,lease_until=0,installation_stage=CASE WHEN token_encrypted IS NULL THEN 0 ELSE 1 END,status=CASE WHEN token_encrypted IS NULL THEN 'main' WHEN retry_at>? THEN 'error' ELSE 'starting' END", (time.time(),))
         except Exception:
             handle.close()
             raise
@@ -184,6 +211,7 @@ class CustomBotManager:
                    CUSTOM_BOT_MAIN_ID=str(self.bot.user.id), CUSTOM_BOT_SOCKET=str(Path(directory.name) / "bot.sock"),
                    EMOJI_SYNC="false", API_ENABLED="true", CUSTOM_BOT_WORKER="true")
         env["CUSTOM_BOT_RUNTIME_ID"] = runtime_id
+        env["CUSTOM_BOT_DB_PATH"] = str(Path(store.DB).resolve())
         env.pop("TOKEN", None)
         env.pop("CLOUDTIX_VERIFIED_EMOJI_APPLICATION_ID", None)
         # Each application has its own emoji IDs; never overwrite the main cache.
@@ -191,9 +219,9 @@ class CustomBotManager:
         try:
             token = store.decrypt(row["token_encrypted"])
             with store.connection() as db:
-                db.execute("UPDATE custom_bots SET runtime_id=? WHERE guild_id=? AND revision=?", (runtime_id, row["guild_id"], row["revision"]))
-            store.set_runtime(row["guild_id"], status="starting", detail="Preparing custom emojis and connecting to Discord.", revision=row["revision"], stage=2)
-            process = await asyncio.create_subprocess_exec(sys.executable, "university_bot.py", cwd=str(Path(__file__).resolve().parents[1]),
+                db.execute("UPDATE custom_bots SET runtime_id=?,error_origin='' WHERE guild_id=? AND revision=?", (runtime_id, row["guild_id"], row["revision"]))
+            store.set_runtime(row["guild_id"], status="starting", detail="Preparing custom emojis and connecting to Discord.", revision=row["revision"], stage=2, error_code="", retry_at=0)
+            process = await asyncio.create_subprocess_exec(sys.executable, "custom_bot_worker.py", cwd=str(Path(__file__).resolve().parents[1]),
                 env=env, stdin=asyncio.subprocess.PIPE, stdout=asyncio.subprocess.DEVNULL, stderr=asyncio.subprocess.DEVNULL)
             process.stdin.write(json.dumps({"token": token}).encode() + b"\n")
             await process.stdin.drain()
@@ -210,7 +238,6 @@ class CustomBotManager:
     async def restore(self, guild_id, previous_id=None):
         store.set_runtime(guild_id, active="switching", lease=time.time() + 180,
                           status="switching", detail="Restoring the main bot.")
-        from utils.custom_bot_panels import migrate
         try:
             # The main bot stays in the guild throughout the hosted session.
             if self.bot._connection._get_guild(int(guild_id)):
@@ -218,11 +245,18 @@ class CustomBotManager:
                 with store.connection() as db:
                     ids.update(r[0] for r in db.execute("SELECT DISTINCT target_bot_id FROM custom_bot_panel_moves WHERE guild_id=?", (str(guild_id),)))
                     ids.update(r[0] for r in db.execute("SELECT bot_id FROM custom_bot_identities WHERE guild_id=?", (str(guild_id),)))
-                await migrate(self.bot, int(guild_id), ids)
+                await migrate_with_deadline(self.bot, int(guild_id), ids)
         except Exception as exc:
             LOG.warning("Some fallback panels need another handover (%s)", type(exc).__name__)
         finally:
-            store.set_runtime(guild_id, status="main", detail="The main bot is active.")
+            store.set_runtime(guild_id, status="main", detail="The main bot is active.", error_code="", retry_at=0)
+        try:
+            async with asyncio.timeout(30):
+                await self.refresh_fallback(guild_id)
+        except Exception as exc:
+            LOG.warning("Custom Bot fallback caches need attention (%s)", type(exc).__name__)
+
+    async def refresh_fallback(self, guild_id):
         # Settings may have been edited through the hosted bot while the main
         # bot's per-guild caches were inactive.
         from utils import guild_modules
@@ -243,11 +277,37 @@ class CustomBotManager:
             except Exception as exc:
                 LOG.warning("Custom Bot fallback cache refresh will retry for %s (%s)", type(cog).__name__, type(exc).__name__)
         logging_cog = self.bot.get_cog("Logging")
-        if logging_cog and hasattr(logging_cog, "_load_config"):
-            await logging_cog._load_config()
         applications = self.bot.get_cog("Applications")
-        if applications and hasattr(applications, "_resume_sessions"):
-            await applications._resume_sessions(guild_id=int(guild_id))
+        for cog, method, kwargs in ((logging_cog, "_load_config", {}),
+                                    (applications, "_resume_sessions", {"guild_id": int(guild_id)})):
+            if cog and hasattr(cog, method):
+                try:
+                    async with asyncio.timeout(30):
+                        await getattr(cog, method)(**kwargs)
+                except Exception as exc:
+                    LOG.warning("Custom Bot fallback refresh needs attention (%s)", type(exc).__name__)
+
+    async def fail(self, gid, row, code):
+        current = store.get(gid)
+        if current and current["revision"] == row["revision"]:
+            # The process may have reported a failure after the loop's snapshot.
+            row = current
+            code = current["error_code"] or code
+        worker = self.workers.pop(gid, None)
+        if worker:
+            await worker.close()
+        try:
+            async with asyncio.timeout(125):
+                await self.restore(gid, row["application_id"])
+        except Exception as exc:
+            LOG.warning("Custom Bot fallback needs attention (%s)", type(exc).__name__)
+        finally:
+            delay = max(300, min(float(row.get("retry_at") or 0) - time.time(), 86400))
+            self.retry[gid] = time.monotonic() + delay
+            store.set_runtime(gid, status="error", detail="Custom bot unavailable. The main bot is active.",
+                              error_code=code, retry_at=time.time() + delay, revision=row["revision"])
+            # Only a predefined code, never exception bodies or credentials.
+            LOG.warning("Custom Bot stopped for guild %s (%s); %s", gid, code, row.get("error_origin") or "no source reported")
 
     async def run(self):
         await self.bot.wait_until_ready()
@@ -279,22 +339,33 @@ class CustomBotManager:
                             if worker:
                                 await worker.close()
                                 self.workers.pop(gid, None)
-                            store.set_runtime(gid, status="error", detail="Invite the main bot back to this server before using Custom Bot.")
+                            store.set_runtime(gid, status="error", detail="Invite the main bot back to this server before using Custom Bot.", error_code="main_bot_missing", retry_at=0)
                             continue
                         if worker is None:
-                            if self.retry.get(gid, 0) > time.monotonic():
+                            if self.retry.get(gid, 0) > time.monotonic() or row["retry_at"] > time.time():
                                 continue
                             try:
                                 await self.spawn(row)
-                            except Exception:
-                                store.set_runtime(gid, status="error", detail="Could not start the custom bot. Check the encryption key and hosting resources.")
+                            except Exception as exc:
+                                code = "encryption_error" if isinstance(exc, ValueError) else "hosting_error"
+                                store.set_runtime(gid, status="error", detail="Could not start the custom bot. Check the encryption key and hosting resources.", error_code=code, retry_at=time.time() + 300)
                                 self.retry[gid] = time.monotonic() + 300
+                            continue
+                        if row["installation_stage"] > worker.last_stage:
+                            worker.last_stage = row["installation_stage"]
+                            worker.last_progress = time.monotonic()
+                        if row["error_code"] or worker.process.returncode is not None:
+                            await self.fail(gid, row, row["error_code"] or "startup_failed")
+                            continue
+                        if not worker.ready_once and worker.startup_timed_out():
+                            await self.fail(gid, row, "startup_timeout")
                             continue
                         try:
                             probe = await worker.call("GET", "/api/v1/custom-bot-runtime", headers={"Authorization": "Bearer " + os.getenv("DASHBOARD_API_KEY", "")}, timeout=5)
                             health = probe.json() if probe.status_code == 200 else {}
                             if health.get("error"):
-                                raise RuntimeError("Worker features unavailable")
+                                await self.fail(gid, row, "features_unavailable")
+                                continue
                             if worker.process.returncode is not None:
                                 raise RuntimeError("Worker exited")
                             if not health.get("ready"):
@@ -302,8 +373,10 @@ class CustomBotManager:
                                     worker.failed_probes += 1
                                     if worker.failed_probes >= 3:
                                         raise RuntimeError("Worker disconnected")
-                                if time.monotonic() - worker.started > 600 and time.time() - float(health.get("progress_at") or 0) > 120:
-                                    raise RuntimeError("Startup timed out")
+                                progress_at = float(health.get("progress_at") or 0)
+                                if progress_at > worker.progress_at:
+                                    worker.progress_at = progress_at
+                                    worker.last_progress = time.monotonic()
                                 # Keep a handover lease alive while panels are moving.
                                 if store.get(gid)["active_bot_id"] == "switching":
                                     store.set_runtime(gid, active="switching", status="switching", lease=time.time() + 45, revision=row["revision"])
@@ -315,16 +388,17 @@ class CustomBotManager:
                                 if str(voice.guild.id) == gid:
                                     await voice.disconnect(force=True)
                             store.set_runtime(gid, active=row["application_id"], lease=time.time() + 45,
-                                              status="active", detail="The custom bot is active.", revision=row["revision"], stage=5)
+                                              status="active", detail="The custom bot is active.", revision=row["revision"], stage=5, error_code="", retry_at=0)
                         except (httpx.HTTPError, RuntimeError, ValueError, KeyError):
-                            worker.failed_probes += 1
-                            if worker.process.returncode is None and worker.failed_probes < 3 and time.monotonic() - worker.started < 600:
+                            # No socket/API response is expected during emoji
+                            # bootstrap and imports. Give initial startup its
+                            # real bounded grace period, not three fast probes.
+                            if not worker.ready_once and worker.process.returncode is None and not worker.startup_timed_out():
                                 continue
-                            await worker.close()
-                            self.workers.pop(gid, None)
-                            await self.restore(gid, row["application_id"])
-                            store.set_runtime(gid, status="error", detail="Custom bot unavailable. The main bot is active. Check the token, all privileged intents and the bot role.")
-                            self.retry[gid] = time.monotonic() + 300
+                            worker.failed_probes += 1
+                            if worker.ready_once and worker.process.returncode is None and worker.failed_probes < 3:
+                                continue
+                            await self.fail(gid, row, "disconnected" if worker.ready_once else "startup_timeout")
             except asyncio.CancelledError:
                 raise
             except Exception as exc:

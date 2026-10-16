@@ -12,5 +12,7 @@ export type CustomBotStatus = {
   hosting_error?: "api_key_missing" | "encryption_key_missing" | "encryption_key_too_short" | null;
   hosting_key_source?: string | null;
   installation_stage?: number;
+  error_code?: string;
+  retry_at?: number;
   panel_report?: string;
 };

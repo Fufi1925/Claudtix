@@ -394,6 +394,11 @@ class universitybot(commands.AutoShardedBot):
                 await self.load_extension(extension)
                 print(Fore.GREEN + Style.BRIGHT + f"Loaded extension: {extension}")
             except Exception as e:
+                from utils.custom_bots import WORKER
+                if WORKER:
+                    # A hosted bot must not continue with a half-loaded feature
+                    # set. The entry point reports a safe startup error code.
+                    raise
                 print(f"{Fore.RED}{Style.BRIGHT}Failed to load extension {extension}. {e}")
                 # Remembered so module_load_guard can report it and
                 # cog_auto_recovery can retry the load later.
