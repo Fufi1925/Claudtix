@@ -821,6 +821,20 @@ async function authorize(
     return { ok: false, response: deny(403, `This requires the '${required}' permission.`) };
   }
 
+  if (scope === "shift-tools") {
+    const session = await getServerSession(authOptions);
+    if (!session?.user?.id || session.revoked) return { ok: false, response: deny(401, "Not signed in.") };
+    const ban = await fetchBanState(session.user.id);
+    if (ban.banned) return { ok: false, response: deny(403, "You are banned from this dashboard.") };
+    const valid = request.method === "GET" && rest.length === 1 && rest[0] === "servers"
+      || /^[1-9][0-9]{16,19}$/.test(rest[0] || "") && (
+        request.method === "GET" && rest.length === 2 && ["stats", "team"].includes(rest[1])
+        || request.method === "POST" && rest.length === 3 && rest[1] === "actions" && ["on", "off", "pause", "resume"].includes(rest[2]));
+    // This grants no settings access. The bot independently checks current
+    // Discord membership and management roles on every personal/team request.
+    return valid ? { ok: true } : { ok: false, response: deny(404, "Unknown shift action.") };
+  }
+
   if (scope === "team-tools") {
     const [guildId, kind] = rest;
     if (!guildId || !["activity-check", "shifts", "ai-chat"].includes(kind))

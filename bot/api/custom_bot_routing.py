@@ -19,7 +19,7 @@ GUILD_SCOPES = frozenset((
     "guilds", "actions", "guild-access", "servertools", "server-stats", "tickets", "applications",
     "teamupdate", "teamlist", "commands", "leveling", "vanity", "anonchat", "compose", "nukealert",
     "perks", "extras", "voice", "verify", "automod", "logging", "antinuke", "giveaways", "todo",
-    "supportqueue", "honeypot", "design", "backup", "music", "team-tools",
+    "supportqueue", "honeypot", "design", "backup", "music", "team-tools", "shift-tools",
 ))
 
 

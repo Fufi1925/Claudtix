@@ -25,6 +25,7 @@ async def connection():
     Path(DB_PATH).parent.mkdir(parents=True, exist_ok=True)
     async with aiosqlite.connect(DB_PATH, timeout=20) as db:
         db.row_factory = aiosqlite.Row
+        await db.execute("PRAGMA foreign_keys=ON")
         async with _schema_lock:
             await db.executescript("""
                 CREATE TABLE IF NOT EXISTS team_tool_settings (
@@ -48,6 +49,21 @@ async def connection():
                     user_id INTEGER NOT NULL, started_at REAL NOT NULL, ended_at REAL);
                 CREATE UNIQUE INDEX IF NOT EXISTS one_active_shift
                     ON shift_sessions(guild_id,user_id) WHERE ended_at IS NULL;
+                CREATE INDEX IF NOT EXISTS shift_member_history ON shift_sessions(guild_id,user_id,started_at);
+                CREATE INDEX IF NOT EXISTS shift_archive_start ON shift_sessions(guild_id,started_at);
+                CREATE INDEX IF NOT EXISTS shift_user_servers ON shift_sessions(user_id,guild_id);
+                CREATE TABLE IF NOT EXISTS shift_breaks (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT, session_id INTEGER NOT NULL REFERENCES shift_sessions(id) ON DELETE CASCADE,
+                    guild_id INTEGER NOT NULL, user_id INTEGER NOT NULL, started_at REAL NOT NULL, ended_at REAL);
+                CREATE UNIQUE INDEX IF NOT EXISTS one_active_shift_break ON shift_breaks(session_id) WHERE ended_at IS NULL;
+                CREATE INDEX IF NOT EXISTS shift_break_member ON shift_breaks(guild_id,user_id,session_id);
+                CREATE TABLE IF NOT EXISTS shift_week_closures (
+                    guild_id INTEGER NOT NULL, week_start TEXT NOT NULL, week_end TEXT NOT NULL,
+                    timezone TEXT NOT NULL, closed_at REAL NOT NULL, PRIMARY KEY(guild_id,week_start));
+                CREATE TABLE IF NOT EXISTS shift_week_stats (
+                    guild_id INTEGER NOT NULL, week_start TEXT NOT NULL, user_id INTEGER NOT NULL,
+                    active_seconds REAL NOT NULL, pause_seconds REAL NOT NULL, completed_count INTEGER NOT NULL,
+                    session_count INTEGER NOT NULL, days_json TEXT NOT NULL, PRIMARY KEY(guild_id,week_start,user_id));
                 CREATE TABLE IF NOT EXISTS shift_panels (
                     guild_id INTEGER PRIMARY KEY, channel_id INTEGER NOT NULL, message_id INTEGER NOT NULL);
                 CREATE TABLE IF NOT EXISTS shift_roles (
@@ -135,13 +151,15 @@ async def result(check_id):
 
 async def set_shift(member, active):
     guild_id = member.guild.id
+    eligible_member = await eligible(member) if active else False
     async with lock(guild_id), connection() as db:
+        await db.execute("BEGIN IMMEDIATE")
         async with db.execute("SELECT id,started_at FROM shift_sessions WHERE guild_id=? AND user_id=? AND ended_at IS NULL", (guild_id, member.id)) as cursor:
             current = await cursor.fetchone()
         if active:
             if current:
                 return False, current["started_at"]
-            if not await eligible(member):
+            if not eligible_member:
                 raise ValueError("Nur Mitglieder der konfigurierten Teamrollen können eine Schicht starten.")
             now = time.time()
             await db.execute("INSERT INTO shift_sessions(guild_id,user_id,started_at) VALUES (?,?,?)", (guild_id,member.id,now))
@@ -149,14 +167,48 @@ async def set_shift(member, active):
             if current is None:
                 return False, None
             now = current["started_at"]
-            await db.execute("UPDATE shift_sessions SET ended_at=? WHERE id=?", (time.time(),current["id"]))
+            await _finish_shift(db, current, time.time())
         await db.commit()
         return True, now
 
 
+async def _finish_shift(db, current, now):
+    ended = max(float(current["started_at"]), now)
+    await db.execute("UPDATE shift_breaks SET ended_at=MAX(started_at,?) WHERE session_id=? AND ended_at IS NULL", (ended,current["id"]))
+    await db.execute("UPDATE shift_sessions SET ended_at=? WHERE id=? AND ended_at IS NULL", (ended,current["id"]))
+
+
+async def end_shift(guild_id, user_id):
+    """Also used when a member leaves, so an open break always closes with it."""
+    async with lock(guild_id), connection() as db:
+        await db.execute("BEGIN IMMEDIATE")
+        current = await (await db.execute("SELECT id,started_at FROM shift_sessions WHERE guild_id=? AND user_id=? AND ended_at IS NULL", (guild_id,user_id))).fetchone()
+        if current:
+            await _finish_shift(db,current,time.time())
+        await db.commit()
+
+
+async def set_pause(guild_id, user_id, active):
+    async with lock(guild_id), connection() as db:
+        await db.execute("BEGIN IMMEDIATE")
+        session = await (await db.execute("SELECT id,started_at FROM shift_sessions WHERE guild_id=? AND user_id=? AND ended_at IS NULL", (guild_id,user_id))).fetchone()
+        if not session:
+            raise ValueError("Starte zuerst eine Schicht.")
+        pause = await (await db.execute("SELECT id,started_at FROM shift_breaks WHERE session_id=? AND ended_at IS NULL", (session["id"],))).fetchone()
+        if bool(pause) == bool(active):
+            return False
+        now = max(time.time(), float(session["started_at"]))
+        if active:
+            await db.execute("INSERT INTO shift_breaks(session_id,guild_id,user_id,started_at) VALUES (?,?,?,?)", (session["id"],guild_id,user_id,now))
+        else:
+            await db.execute("UPDATE shift_breaks SET ended_at=MAX(started_at,?) WHERE id=? AND ended_at IS NULL", (now,pause["id"]))
+        await db.commit()
+        return True
+
+
 async def active_shifts(guild_id):
     async with connection() as db:
-        async with db.execute("SELECT user_id,started_at FROM shift_sessions WHERE guild_id=? AND ended_at IS NULL ORDER BY started_at,user_id", (guild_id,)) as cursor:
+        async with db.execute("SELECT s.user_id,s.started_at,b.started_at AS paused_at FROM shift_sessions s LEFT JOIN shift_breaks b ON b.session_id=s.id AND b.ended_at IS NULL WHERE s.guild_id=? AND s.ended_at IS NULL ORDER BY s.started_at,s.user_id", (guild_id,)) as cursor:
             return [dict(row) for row in await cursor.fetchall()]
 
 
@@ -166,6 +218,7 @@ def error_text(error, language):
         return text
     return {
         "Das Modul ist deaktiviert.": "This module is disabled.",
+        "Starte zuerst eine Schicht.": "Start a shift first.",
         "Bitte einen vorhandenen Textkanal auswählen.": "Please select an existing text channel.",
         "Die Teilnehmer konnten nicht vollständig geladen werden. Bitte erneut versuchen; es wurde kein Check gestartet.": "Could not load all participants. Please try again; no check was started.",
         "Statusrollen müssen unter der Bot-Rolle stehen und dürfen keine verwalteten Rollen sein.": "Status roles must be below the bot role and cannot be managed roles.",

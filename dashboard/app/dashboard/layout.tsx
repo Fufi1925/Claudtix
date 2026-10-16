@@ -29,7 +29,7 @@ import { PopoverLayer } from "@/components/ui/popover-layer";
 import { useLanguage } from "@/lib/i18n/LanguageContext";
 import {
   LayoutDashboard, Server, Menu, Bell, User, ChevronRight, Sparkles,
-  LogOut, Gem, LifeBuoy, ChevronDown, Shield,
+  LogOut, Gem, LifeBuoy, ChevronDown, Shield, Clock,
 } from "lucide-react";
 import { useSession, signOut } from "next-auth/react";
 import { cn, isAdmin } from "@/lib/utils";
@@ -328,6 +328,7 @@ export default function DashboardLayout({
     : [
         { name: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
         { name: "Deine Server", href: "/dashboard/guilds", icon: Server },
+        { name: "Meine Schichten", href: "/dashboard/shifts", icon: Clock },
         { name: "Premium", href: "/dashboard/premium", icon: Gem, highlight: true },
         ...(isAdmin(session?.user?.id) || hasTeamRole
           ? [{ name: "Admin-Dashboard", href: "/dashboard/admin", icon: Shield }]

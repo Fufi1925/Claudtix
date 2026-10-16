@@ -65,6 +65,9 @@ USER_DATA_TABLES = {
 
 # Tables that are global, not per guild.
 GLOBAL_TABLES = {
+    # Linked operational ledgers must not be cloned through server templates.
+    # Whole-database backups still retain all shift data.
+    "shift_sessions", "shift_breaks", "shift_week_stats", "shift_week_closures", "shift_panels",
     "custom_bots", "custom_bot_panel_moves", "custom_bot_identities",
     # Runtime message identities/context must never be cloned into another
     # guild. Whole-database snapshots still retain them for bot restarts.

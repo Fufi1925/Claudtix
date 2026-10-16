@@ -10031,6 +10031,27 @@ export const phrasePairs: Array<[de: string, en: string]> = [
   ["Die Discord-Prüfung hat zu lange gedauert. Bitte erneut versuchen.", "Discord validation took too long. Please try again."],
   ["Nur eine fehlgeschlagene Installation kann erneut gestartet werden.", "Only a failed installation can be restarted."],
   ["Discord hat eine Pause angefordert. Warte auf den nächsten automatischen Startversuch.", "Discord has requested a pause. Wait for the next automatic attempt."],
+
+  // ════════════════════════════════════════════════════════════════
+  // Vollstaendige Abdeckung der Dashboard-Oberflaeche. Diese Eintraege
+  // stammen aus tools/build_dom_translations.py — nicht von Hand hier
+  // pflegen, sondern die Batches in tools/i18n_work/ anpassen und den
+  // Generator neu laufen lassen.
+  // ════════════════════════════════════════════════════════════════
+  ["Meine Schichten", "My shifts"],
+  ["Panel & Einstellungen", "Panel & settings"],
+  ["Dienstzeiten, Pausen, Wochenarchive und Teamstatistiken – mit deinem bestehenden Schichtpanel.", "Duty time, breaks, weekly archives and team statistics, with your existing shift panel."],
+  ["Schichten, Pausen und Wochenarchive", "Shifts, breaks and weekly archives"],
+  ["Eigene Dienstzeiten und historische Wochenstatistiken", "Personal duty time and historical weekly statistics"],
+  ["Starte zuerst eine Schicht.", "Start a shift first."],
+  ["Bitte eine begonnene Woche ab Montag auswählen.", "Select an existing week beginning on Monday."],
+  ["Du darfst nur deine eigenen Schichtstatistiken sehen.", "You may only view your own shift statistics."],
+  ["Du benötigst Teamleitungsrechte, um Schichten anderer Mitglieder zu sehen.", "Team management permission is required to view other members' shifts."],
+  ["Das Schichtmodul ist deaktiviert.", "The shift module is disabled."],
+  ["Unbekannte Schichtaktion.", "Unknown shift action."],
+  ["Der Bot ist auf diesem Server nicht verfügbar.", "The bot is not available in this server."],
+  ["Discord konnte deine Servermitgliedschaft nicht prüfen. Bitte erneut versuchen.", "Discord could not check your server membership. Please try again."],
+  ["Ungültige Nutzer-ID.", "Invalid user ID."],
 ];
 
 /**

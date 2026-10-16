@@ -275,6 +275,10 @@ export const api = {
     }),
 
   getTeamTool: (guildId: string, kind: string) => request<any>(`/team-tools/${guildId}/${kind}`),
+  getShiftServers: () => request<{ servers: { id: string; name: string }[] }>("/shift-tools/servers", { signal: AbortSignal.timeout(30000) }),
+  getShiftStatistics: (guildId: string, userId = "", week = "", page = 0) => request<import("./shifts").ShiftStatistics>(`/shift-tools/${guildId}/stats?${new URLSearchParams({ ...(userId ? { user_id: userId } : {}), ...(week ? { week } : {}), page: String(page) })}`, { signal: AbortSignal.timeout(30000) }),
+  getShiftTeam: (guildId: string, week = "") => request<import("./shifts").ShiftTeam>(`/shift-tools/${guildId}/team?${new URLSearchParams(week ? { week } : {})}`, { signal: AbortSignal.timeout(30000) }),
+  changeShift: (guildId: string, action: "on" | "off" | "pause" | "resume") => request<{ changed: boolean }>(`/shift-tools/${guildId}/actions/${action}`, { method: "POST", signal: AbortSignal.timeout(30000) }),
   saveTeamTool: (guildId: string, kind: string, config: unknown) => request<any>(`/team-tools/${guildId}/${kind}`, { method: "PATCH", body: JSON.stringify({ config }) }),
   publishTeamTool: (guildId: string, kind: string) => request<any>(`/team-tools/${guildId}/${kind}/publish`, { method: "POST", body: "{}" }),
   teamCheckAction: (guildId: string, checkId: string, action: string) => request<any>(`/team-tools/${guildId}/activity-check/${checkId}/${action}`, { method: "POST", body: "{}" }),

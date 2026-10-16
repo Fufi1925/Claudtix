@@ -47,6 +47,102 @@ Rolleneinstellungen lösen beim nächsten Hintergrunddurchlauf einen erneuten
 Berechtigungsabgleich aus. Bestehende SQLite-Schichtdaten bleiben erhalten;
 Bot-Neustarts löschen keine laufenden Schichten.
 
+## Persönliche Schichtstatistik, Pausen und Wochenarchive
+
+**Meine Schichten** liegt im persönlichen Dashboard-Menü unter
+`/dashboard/shifts`. Normale Teammitglieder benötigen dafür keine Rechte zum
+Verwalten des Servers. Die Serverliste zeigt bekannte Team-Server; bei einer
+unvollständigen Discord-Mitgliederliste kann der direkte Link aus dem Discord-
+Panel oder die Server-ID verwendet werden. Die API prüft die aktuelle
+Servermitgliedschaft auch bei direkten Links. Diese Freigabe öffnet keine
+Server-Einstellungen. Im vorhandenen Server-Tab **Schichtsystem** steht dieselbe
+Auswertung über den weiterhin vorhandenen Panel-Einstellungen.
+
+Angezeigt werden gesamte aktive Dienstzeit, Zeit der gewählten Woche, Anzahl
+abgeschlossener Schichten, gesamte Pausen, aktuelle Schicht und Pausenstatus
+sowie die vollständige, seitenweise abrufbare Schichthistorie. Aktive Schichten
+sind in den Zeiten enthalten, zählen jedoch erst nach dem Beenden als
+abgeschlossene Schicht. Bei jeder historischen Schicht stehen Beginn, Ende,
+aktive Dauer und Pausendauer. Das Dashboard aktualisiert alle 15 Sekunden und
+führt laufende Zeitangaben zwischen Abfragen mit einer monotonen Browser-Uhr
+weiter. Einstellungen, Bilder/GIF-Links, Farben und Button-Texte bleiben erhalten.
+
+### Discord-Bedienung
+
+Das bestehende gemeinsame Panel behält On-/Off-Shift und zeigt Pausen in der
+Anwesenheitsliste. Neue Buttons öffnen die persönliche Schicht, Wochenübersicht
+und Historie als private Components-V2-Karte mit den bestehenden Custom Emojis.
+Die private Karte deaktiviert unpassende Aktionen: Start während einer laufenden
+Schicht, Ende ohne Schicht und Pause ohne aktive Schicht. Der Pausenbutton
+wechselt zwischen Starten und Beenden. Nach Aktionen wird die private Karte
+neu aus der Datenbank aufgebaut; gemeinsame Panels folgen ebenfalls dem Status.
+
+Zusätzliche Befehle: `/shift stats`, `/shift week`, `/shift history`,
+`/shift pause`, `/shift resume`. Die drei Auswertungsbefehle nehmen optional
+ein Mitglied an; Fremddaten verlangen dieselben Leitungsrechte wie bisher:
+Discord-Administrator, Server verwalten oder freigegebene Teamleitung aus
+Team-Update. Die Rolle wird bei jeder privaten Folgeaktion erneut geprüft.
+Die Auswertungen anderer Mitglieder erlauben keine Schichtänderung für diese
+Mitglieder. Normale Nutzer sehen nur ihre eigenen Auswertungen. Die bekannte
+öffentliche On-Shift-Anwesenheitsliste bleibt als bisherige Funktion bestehen.
+
+Das persönliche Panel hat Wochen-/Historiennavigation und einen direkten Link
+ins Dashboard. Private Discord-Karten sind auf die jeweilige Sitzung begrenzt;
+nach Ablauf über das dauerhafte gemeinsame Panel oder einen Befehl neu öffnen.
+Die Daten werden dadurch nicht gelöscht. Gemeinsam veröffentlichte Panels
+behalten ihre beständigen Komponenten-IDs und werden nach Deploys vom bestehenden
+Hintergrunddienst aktualisiert. Discord-Zeichenlimits begrenzen lange Listen,
+ohne Teilnehmer aus der ausführlichen `/shift list` zu verlieren.
+
+### Berechnung und Abschluss
+
+Die Geschäftswoche läuft von **Montag 00:00 bis zum nächsten Montag 00:00** in
+`Europe/Berlin`. UTC-Zeitstempel messen tatsächliche Sekunden; Tagesgrenzen werden
+mit `zoneinfo` aus lokalen Kalenderdaten erstellt. Sommer-/Winterzeit wird
+berücksichtigt, ein Tag muss nicht 24 Stunden haben. Schichten und Pausen über
+Mitternacht und Wochenwechsel werden passend aufgeteilt. Pausen werden nur
+innerhalb der jeweiligen Schicht abgezogen; überlappende Pausenintervalle
+werden defensiv zusammengeführt. Angezeigte Minuten werden erst nach dem
+Summieren abgerundet, intern bleiben Sekunden erhalten.
+
+Vollständig beendete Wochen werden automatisch in unveränderlichen Snapshots
+gespeichert. Der Dienst prüft spätestens bei seinem nächsten minutenweisen
+Archivdurchlauf; Abrufen der Statistik stößt den Abschluss ebenfalls an.
+Nach einem Neustart werden verpasste Wochen nachgeholt, bei sehr alten Beständen
+in Durchläufen von bis zu 52 Wochen. Laufende Schichten/Pausen werden dabei
+am Wochenende rechnerisch abgeschnitten und in der aktuellen Woche fortgesetzt.
+Es gibt keinen erzwungenen Off-Shift am Montag. Eine abgeschlossene Schicht
+zählt in der Woche ihres Endzeitpunkts; die Stunden verteilen sich unabhängig
+davon auf ihre tatsächlichen Tage. Jeder Archivschlüssel ist pro Server/Woche
+eindeutig. Archivierte Wochen stehen im Auswahlfeld; Discord bietet Zurück/Weiter.
+
+### Speicherung und Rechte
+
+Alle Daten bleiben in `db/team_operations.db`. Die vorhandenen `shift_sessions`
+werden weiterverwendet; alte abgeschlossene und laufende Schichten fließen ein.
+Neue Tabellen `shift_breaks`, `shift_week_closures` und `shift_week_stats`
+ergänzen Pausen und Snapshots. SQLite-Schreibtransaktionen und eindeutige Indizes
+verhindern parallele aktive Schichten, doppelte offene Pausen und doppelte
+Wochenabschlüsse, auch beim Bot-Wechsel zwischen Prozessen. Eine offene Pause
+wird in derselben Transaktion wie die Schicht beendet. Automatisches Schichtende
+bei Austritt oder Rollenverlust nutzt ebenfalls diesen Abschlussweg. Während
+eines Bot-Ausfalls läuft eine nicht beendete Schicht beziehungsweise Pause anhand
+der gespeicherten Zeitstempel weiter.
+
+Die API `/shift-tools` erhält die Identität nur aus dem vom BFF gesetzten
+Sitzungsheader. Fremde Nutzer-IDs und Teamübersichten verlangen zusätzlich die
+aktuellen Leitungsrechte auf diesem Server. Schichtaktionen verwenden stets die
+eigene Identität. Der Custom-Bot-Router delegiert die Endpunkte an den zuständigen
+Bot; die Serverliste bleibt beim Hauptbot. Modul-Deaktivierung sperrt Aktionen,
+gespeicherte persönliche Statistiken bleiben im Dashboard abrufbar.
+
+Persönliche Datenexporte enthalten eigene Schichten, Pausen und Wochenwerte;
+Datenlöschung entfernt diese persönlichen Datensätze. Portable Server-Templates
+klonen keine Schichtbücher, Wochenarchive oder Laufzeit-Nachrichten-IDs.
+Vollständige Datenbanksicherungen behalten sie. Das bestehende persistente
+Railway-Volume muss weiterhin vorhanden sein; eine zusätzliche Secret-Variable
+ist für diese Erweiterung nicht notwendig.
+
 ## KI-Chat
 
 Unter **KI-Chat** automatische Kanalantworten und Chat-Befehle separat erlauben,
@@ -90,7 +186,10 @@ ohne Gesprächsstil, Verlaufslänge oder Cooldown zurückzusetzen.
 - Statusübersichten werden im Dashboard alle 15 Sekunden aktualisiert. Das ersetzt
   keine ungespeicherten Formulareingaben. Fehler werden angezeigt und erneut abgefragt.
 
-## Prüfungen
+## Frühere Prüfungen der ursprünglichen Tabs
+
+Diese Ergebnisse stammen von der ursprünglichen Tab-Einführung vor der
+Erweiterung um Pausen, Wochenarchive und persönliche Statistiken:
 
 Python-Kompilierung der sieben betroffenen Bot-Dateien, TypeScript-Prüfung und
 Next.js-Produktionsbuild erfolgreich. Der Build enthält alle drei neuen Routen.
@@ -124,3 +223,20 @@ Fehler in Button-Callbacks erhalten eine private Statuskarte und werden im
 Bot-Log protokolliert. Antworten berücksichtigen die Discord-Sprache der
 klickenden Person und erlauben keine Erwähnungen. Die gemeinsamen Schichtbefehle
 `/shift on` und `/shift off` verwenden dieselben Rückmeldungen.
+
+Mit der Statistik-Erweiterung öffnen erfolgreiche On-/Off- und Pausenaktionen
+die private Components-V2-Steuerkarte samt aktuellem Status. Fehlerhinweise
+verwenden weiterhin die bestehenden Statuskarten. Ein fehlgeschlagenes
+Neuzeichnen des gemeinsamen Panels macht eine bereits gespeicherte Schicht-
+oder Pausenänderung nicht nachträglich zu einem Fehler; der nächste Durchlauf
+aktualisiert das gemeinsame Panel erneut.
+
+## Prüfungen der Statistik-Erweiterung
+
+Durchgeführt wurden Python-Syntaxprüfung und gezielte Ruff-Prüfungen für neun
+Python-Dateien, statischer Abgleich der neuen Modul-Funktionsaufrufe,
+TypeScript-Prüfung, JSON-Syntaxprüfung, i18n-Generator, Tailwind-Kompilierung
+nach `/tmp` und `git diff --check`. Vorhandene ältere Übersetzungskonflikte und
+die veraltete Browserslist-Datenbasis bleiben unverändert. Keine automatischen
+Tests hinzugefügt oder ausgeführt. Kein vollständiger Next.js-Produktionsbuild,
+Browser-/Discord-Livetest oder echtes Deployment für diese Erweiterung ausgeführt.
