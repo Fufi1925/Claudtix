@@ -9852,6 +9852,37 @@ export const phrasePairs: Array<[de: string, en: string]> = [
   // Generator neu laufen lassen.
   // ════════════════════════════════════════════════════════════════
   ["Die Teilnehmer konnten nicht vollständig geladen werden. Bitte erneut versuchen; es wurde kein Check gestartet.", "Could not load all participants. Please try again; no check was started."],
+
+  // ════════════════════════════════════════════════════════════════
+  // Vollstaendige Abdeckung der Dashboard-Oberflaeche. Diese Eintraege
+  // stammen aus tools/build_dom_translations.py — nicht von Hand hier
+  // pflegen, sondern die Batches in tools/i18n_work/ anpassen und den
+  // Generator neu laufen lassen.
+  // ════════════════════════════════════════════════════════════════
+  ["Nutzerauswahl", "Member selection"],
+  ["Erstelle getrennte Panels für Support, Bewerbungen oder andere Anliegen. Unter Nutzerauswahl legst du fest, ob beim Öffnen eine Person gemeldet werden soll.", "Create separate panels for support, applications or other requests. Use Member selection to choose whether opening a ticket requires selecting someone to report."],
+  ["Nutzerauswahl für Beschwerden", "Member selection for complaints"],
+  ["Lege fest, ob beim Öffnen dieser Kategorie zuerst die gemeldete Person ausgewählt werden muss.", "Choose whether opening this category requires selecting the reported member first."],
+  ["Die Vorgabe gilt für alle Kategorien dieses Panels, die keine eigene Einstellung haben. Einzelne Beschwerde-Kategorien kannst du unten gezielt einstellen.", "This default applies to all categories in this panel without their own setting. You can configure individual complaint categories below."],
+  ["Nutzerauswahl vor dem Öffnen", "Member selection before opening"],
+  ["Für diese Kategorie einschalten", "Enable for this category"],
+  ["Für diese Kategorie ausschalten", "Disable for this category"],
+  ["Gemeldeten Nutzer vor dem Öffnen auswählen", "Select the reported member before opening"],
+  ["Für alle Kategorien ohne eigene Einstellung aktivieren.", "Enable for all categories without their own setting."],
+  ["Aktiv: Beim Öffnen muss zuerst ein Servermitglied ausgewählt werden.", "Enabled: a server member must be selected before opening a ticket."],
+  ["Aus: Tickets werden ohne Auswahl einer gemeldeten Person geöffnet.", "Disabled: tickets open without selecting a reported member."],
+  ["So läuft ein Beschwerde-Ticket ab", "How a complaint ticket works"],
+  ["Die Person öffnet die Ticket-Kategorie in Discord.", "The user opens the ticket category in Discord."],
+  ["Sie wählt das Mitglied aus, das sie melden möchte.", "They select the member they want to report."],
+  ["Danach folgt das Eröffnungsformular, sofern Fragen eingerichtet sind.", "The opening form follows if questions have been configured."],
+  ["Das Team sieht die gemeldete Person in der Eröffnungsnachricht.", "The team sees the reported member in the opening message."],
+  ["Änderungen speichern. Die Nutzerauswahl funktioniert auch ohne Premium und wirkt auf neu geöffnete Tickets.", "Save your changes. Member selection works without Premium and applies to newly opened tickets."],
+  ["Nutzerauswahl je Kategorie", "Member selection by category"],
+  ["Für Teambeschwerden einschalten und für andere Anliegen ausgeschaltet lassen.", "Enable for team complaints and leave disabled for other requests."],
+  ["Nutzerauswahl aktiv", "Member selection enabled"],
+  ["Nutzerauswahl aus", "Member selection disabled"],
+  ["Nutzerauswahl einstellen", "Configure member selection"],
+  ["Speichere die Panel-Vorgabe, bevor du eine Kategorie öffnest.", "Save the panel default before opening a category."],
 ];
 
 /**

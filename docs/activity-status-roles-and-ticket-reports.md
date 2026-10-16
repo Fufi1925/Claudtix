@@ -63,9 +63,23 @@ veröffentlichen** auswählen. Die Liste der laufenden Schichten bleibt dynamisc
 
 ## Ticket-Kategorie für Beschwerden
 
-Unter **Tickets → Kategorie → Allgemein** die Option **Beschwerde: gemeldeten
-Nutzer auswählen** aktivieren und speichern. Dafür ist kein Premium-Formular
-erforderlich. Beim Öffnen dieser Kategorie erscheint zunächst eine private
+Unter **Tickets** in der Panel-Liste direkt **Nutzerauswahl** wählen. Derselbe
+Reiter steht im Panel- und Kategorie-Editor direkt neben **Allgemein**. Auch
+**Allgemein** bietet einen direkten Einstieg **Nutzerauswahl für Beschwerden**.
+Die Einstellung liegt damit nicht mehr tief zwischen den allgemeinen
+Kategorie-Feldern.
+
+Im Panel den Schalter **Gemeldeten Nutzer vor dem Öffnen auswählen** aktivieren
+und speichern. Diese Vorgabe gilt für Kategorien ohne eigene Einstellung.
+Unter **Nutzerauswahl je Kategorie** sind alle Kategorien mit ihrem aktuellen
+Auswahlstatus aufgeführt. **Nutzerauswahl einstellen** öffnet direkt die passende
+Kategorie. Dort zwischen **Vom Panel übernehmen**, **Für diese Kategorie
+einschalten** und **Für diese Kategorie ausschalten** wählen und speichern.
+So kann die Auswahl beispielsweise nur für Teambeschwerden gelten.
+Bestehende ausdrückliche Kategorie-Einstellungen bleiben erhalten; mit
+**Vom Panel übernehmen** wird die einzelne Vorgabe entfernt.
+
+Dafür ist kein Premium-Formular erforderlich. Beim Öffnen dieser Kategorie erscheint zunächst eine private
 Discord-Nutzerauswahl. Danach folgt das vorhandene Eröffnungsformular, sofern
 Fragen eingerichtet wurden. Bestehende Ticketlimits und Rechte gelten weiterhin.
 
@@ -97,3 +111,9 @@ Python-Kompilierung der sechs geänderten Bot-Dateien, TypeScript-Prüfung,
 Next.js-Produktionsbuild und `git diff --check` wurden ausgeführt. Der Build
 war erfolgreich und meldete vorhandene Lint-Warnungen. Keine Testsuiten,
 Browserprüfung oder Live-Aktionen in Discord wurden ausgeführt.
+
+Nachtrag zur Auffindbarkeit: eigener Reiter und direkte Einstiege ergänzt,
+Panel-Vorgabe und Kategorie-Ausnahmen sichtbar gemacht. Deutsch/Englisch über
+Übersetzungsbatch 049. TypeScript-Prüfung, Produktionsbuild und `git diff --check`
+erfolgreich. Vorhandene Lint-Warnungen bleiben bestehen. Keine Testsuiten,
+Browserprüfung oder Live-Aktionen in Discord ausgeführt.

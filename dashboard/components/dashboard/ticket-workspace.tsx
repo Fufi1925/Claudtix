@@ -13,6 +13,7 @@ import {
   Settings2,
   Ticket,
   Trash2,
+  UserRoundSearch,
   X,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -76,6 +77,7 @@ const defaults: Record<string, any> = {
 };
 const tabs = [
   ["general", "Allgemein"],
+  ["reported-user", "Nutzerauswahl"],
   ["messages", "Nachrichten"],
   ["categories", "Kategorien"],
   ["snippets", "Textbausteine"],
@@ -86,6 +88,7 @@ const tabs = [
 ];
 const categoryTabs = [
   ["general", "Allgemein"],
+  ["reported-user", "Nutzerauswahl"],
   ["messages", "Eröffnungsnachricht"],
   ["opening", "Eröffnungsformular"],
   ["closing", "Schließformular"],
@@ -557,14 +560,20 @@ export function TicketPanels({ guildId }: { guildId: string }) {
     }
     action();
   };
-  const openPanel = (panel: any) =>
+  const openPanel = (panel: any, nextTab = "general") =>
     safeNavigate(() => {
       setDraft(structuredClone(panel));
       setBase(structuredClone(panel));
       setCategory(null);
       setCategoryBase(null);
-      setTab("general");
+      setTab(nextTab);
       setServerDraft(data.server);
+    });
+  const openCategory = (selected: any, nextTab = "general") =>
+    safeNavigate(() => {
+      setCategory(structuredClone(selected));
+      setCategoryBase(structuredClone(selected));
+      setCatTab(nextTab);
     });
   const run = async (action: () => Promise<any>) => {
     setBusy(true);
@@ -785,20 +794,23 @@ export function TicketPanels({ guildId }: { guildId: string }) {
         {!draft ? (
           <Section
             title="Ticket-Panels"
-            hint="Erstelle getrennte Panels für Support, Bewerbungen oder andere Anliegen."
+            hint="Erstelle getrennte Panels für Support, Bewerbungen oder andere Anliegen. Unter Nutzerauswahl legst du fest, ob beim Öffnen eine Person gemeldet werden soll."
           >
             {data.panels.map((p: any) => (
-              <button
+              <div
                 key={p.panel_id}
-                className={`${BUTTON} w-full justify-between p-4`}
-                onClick={() => openPanel(p)}
+                className="flex min-w-0 flex-col gap-2 rounded-xl border border-white/10 bg-white/[.02] p-3 sm:flex-row sm:items-center"
               >
-                <span data-no-translate>{p.name}</span>
-                <span className="flex items-center gap-3 text-xs text-slate-400">
-                  {p.categories.length}
-                  <Settings2 className="h-4 w-4" />
-                </span>
-              </button>
+                <button className={`${BUTTON} min-w-0 flex-1 justify-between py-3`} onClick={() => openPanel(p)}>
+                  <span data-no-translate className="min-w-0 break-words text-left">{p.name}</span>
+                  <span className="flex shrink-0 items-center gap-3 text-xs text-slate-400">
+                    {p.categories.length}<Settings2 className="h-4 w-4" />
+                  </span>
+                </button>
+                <button className={`${BUTTON} min-h-11 shrink-0`} onClick={() => openPanel(p, "reported-user")}>
+                  <UserRoundSearch className="h-4 w-4" />Nutzerauswahl
+                </button>
+              </div>
             ))}
             <DashboardPrimaryAction><button className={BUTTON} onClick={() => setDialog("panel")}>
               <Plus className="h-4 w-4" />
@@ -918,8 +930,87 @@ export function TicketPanels({ guildId }: { guildId: string }) {
               onChange={category ? setCatTab : setTab}
             />
             <fieldset disabled={busy} className="min-w-0 space-y-5">
+              {(category ? catTab : tab) === "reported-user" && (
+                <>
+                  <Section
+                    title="Nutzerauswahl für Beschwerden"
+                    hint={category
+                      ? "Lege fest, ob beim Öffnen dieser Kategorie zuerst die gemeldete Person ausgewählt werden muss."
+                      : "Die Vorgabe gilt für alle Kategorien dieses Panels, die keine eigene Einstellung haben. Einzelne Beschwerde-Kategorien kannst du unten gezielt einstellen."}
+                  >
+                    {category ? (
+                      <Field label="Nutzerauswahl vor dem Öffnen">
+                        <Select
+                          disabled={busy}
+                          value={typeof category.settings?.request_reported_user === "boolean"
+                            ? category.settings.request_reported_user ? "enabled" : "disabled"
+                            : "inherit"}
+                          onValueChange={(value) => set("request_reported_user", value === "inherit" ? undefined : value === "enabled")}
+                          options={[
+                            { value: "inherit", label: "Vom Panel übernehmen" },
+                            { value: "enabled", label: "Für diese Kategorie einschalten" },
+                            { value: "disabled", label: "Für diese Kategorie ausschalten" },
+                          ]}
+                        />
+                      </Field>
+                    ) : (
+                      <InlineToggle
+                        label="Gemeldeten Nutzer vor dem Öffnen auswählen"
+                        hint="Für alle Kategorien ohne eigene Einstellung aktivieren."
+                        checked={preferences.request_reported_user}
+                        onCheckedChange={(value) => set("request_reported_user", value)}
+                      />
+                    )}
+                    <p role="status" className="text-sm text-slate-200">
+                      {preferences.request_reported_user
+                        ? "Aktiv: Beim Öffnen muss zuerst ein Servermitglied ausgewählt werden."
+                        : "Aus: Tickets werden ohne Auswahl einer gemeldeten Person geöffnet."}
+                    </p>
+                    <p className="text-sm leading-relaxed text-slate-400">
+                      Vor dem Öffnen wird ein Servermitglied ausgewählt. Die Auswahl vergibt keinen zusätzlichen Zugriff und pingt die Person nicht an. Das Team sieht sie im Ticket. Discord-Administratoren behalten trotzdem Zugriff.
+                    </p>
+                    <div className="rounded-xl border border-white/[.07] cloudtix-workspace-field bg-[#1a1a1a] p-4">
+                      <h4 className="text-sm font-medium text-slate-200">So läuft ein Beschwerde-Ticket ab</h4>
+                      <ol className="mt-3 list-decimal space-y-2 pl-5 text-sm text-slate-400">
+                        <li>Die Person öffnet die Ticket-Kategorie in Discord.</li>
+                        <li>Sie wählt das Mitglied aus, das sie melden möchte.</li>
+                        <li>Danach folgt das Eröffnungsformular, sofern Fragen eingerichtet sind.</li>
+                        <li>Das Team sieht die gemeldete Person in der Eröffnungsnachricht.</li>
+                      </ol>
+                    </div>
+                    <p className="text-xs text-slate-400">Änderungen speichern. Die Nutzerauswahl funktioniert auch ohne Premium und wirkt auf neu geöffnete Tickets.</p>
+                  </Section>
+                  {!category && (
+                    <Section title="Nutzerauswahl je Kategorie" hint="Für Teambeschwerden einschalten und für andere Anliegen ausgeschaltet lassen.">
+                      {draft.categories.map((c: any) => (
+                        <div key={c.category_id} className="flex min-w-0 flex-col gap-3 rounded-xl border border-white/[.07] p-4 sm:flex-row sm:items-center sm:justify-between">
+                          <div className="min-w-0">
+                            <p data-no-translate className="break-words font-medium text-slate-200">{c.name}</p>
+                            <p className="mt-1 text-xs text-slate-400">
+                              {(c.settings?.request_reported_user ?? preferences.request_reported_user) ? "Nutzerauswahl aktiv" : "Nutzerauswahl aus"}
+                              {typeof c.settings?.request_reported_user !== "boolean" && <> · <span>Vom Panel übernehmen</span></>}
+                            </p>
+                          </div>
+                          <button disabled={busy || dirty} className={`${BUTTON} min-h-11 shrink-0`} onClick={() => openCategory(c, "reported-user")}>
+                            <UserRoundSearch className="h-4 w-4" />Nutzerauswahl einstellen
+                          </button>
+                        </div>
+                      ))}
+                      {!draft.categories.length && <button className={BUTTON} onClick={() => setTab("categories")}>Kategorie erstellen</button>}
+                      {dirty && <p className="text-xs text-amber-300">Speichere die Panel-Vorgabe, bevor du eine Kategorie öffnest.</p>}
+                    </Section>
+                  )}
+                </>
+              )}
               {(category ? catTab : tab) === "general" && (
                 <>
+                  <button
+                    className={`${BUTTON} w-full justify-between p-4 text-left`}
+                    onClick={() => category ? setCatTab("reported-user") : setTab("reported-user")}
+                  >
+                    <span className="flex items-center gap-2"><UserRoundSearch className="h-4 w-4 shrink-0" />Nutzerauswahl für Beschwerden</span>
+                    <Settings2 className="h-4 w-4 shrink-0" />
+                  </button>
                   <Section
                     title={
                       category
@@ -1016,12 +1107,6 @@ export function TicketPanels({ guildId }: { guildId: string }) {
                             options={priorities}
                           />
                         </Field>
-                        <InlineToggle
-                          label="Beschwerde: gemeldeten Nutzer auswählen"
-                          hint="Vor dem Öffnen wird ein Servermitglied ausgewählt. Die Auswahl vergibt keinen zusätzlichen Zugriff und pingt die Person nicht an. Das Team sieht sie im Ticket. Discord-Administratoren behalten trotzdem Zugriff."
-                          checked={preferences.request_reported_user}
-                          onCheckedChange={(v) => set("request_reported_user", v)}
-                        />
                         <InlineToggle
                           label="Tickets im Auftrag öffnen erlauben"
                           hint="Teammitglieder können mit /ticket create ein Ticket für andere Mitglieder eröffnen."
@@ -1402,13 +1487,7 @@ export function TicketPanels({ guildId }: { guildId: string }) {
                     <button
                       key={c.category_id}
                       className={`${BUTTON} w-full justify-between p-4`}
-                      onClick={() =>
-                        safeNavigate(() => {
-                          setCategory(structuredClone(c));
-                          setCategoryBase(structuredClone(c));
-                          setCatTab("general");
-                        })
-                      }
+                      onClick={() => openCategory(c)}
                     >
                       <span data-no-translate>{c.name}</span>
                       <span className="text-xs text-slate-400">
