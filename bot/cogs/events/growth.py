@@ -9,6 +9,8 @@ class Growth(commands.Cog):
     async def cog_unload(self): self.capture.cancel()
     @tasks.loop(hours=1)
     async def capture(self):
+        from utils.custom_bots import WORKER
+        if WORKER: return
         try: await public_growth.overview(self.bot)
         except Exception: logging.getLogger(__name__).warning("Growth snapshot could not be saved.")
     @capture.before_loop

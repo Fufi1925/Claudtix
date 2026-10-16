@@ -1,5 +1,6 @@
 /** Individual copy for every server dashboard route. */
 export const GUILD_TAB_DETAILS: Record<string, readonly [string, string]> = {
+  "custom-bot": ["Custom Bot", "Verbinde deinen eigenen Discord-Bot mit CloudTIX. Deine Server-Einstellungen bleiben erhalten."],
   "": [
     "Willkommen im Dashboard",
     "Verwalte deine Community und behalte ihre Aktivität im Blick."

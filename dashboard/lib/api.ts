@@ -161,6 +161,12 @@ async function request<T>(
 }
 
 export const api = {
+  getCustomBot: (guildId: string) => request<import("./custom-bot").CustomBotStatus>(`/custom-bot/${guildId}`),
+  connectCustomBot: (guildId: string, token: string) => request<import("./custom-bot").CustomBotStatus>(`/custom-bot/${guildId}`, { method: "POST", body: JSON.stringify({ token }) }),
+  removeCustomBot: (guildId: string) => request<import("./custom-bot").CustomBotStatus>(`/custom-bot/${guildId}`, { method: "DELETE" }),
+  getCustomBotGrants: () => request<{ entries: import("./custom-bot").CustomBotStatus[] }>("/admin/custom-bots"),
+  grantCustomBot: (user_id: string, guild_id: string) => request<import("./custom-bot").CustomBotStatus>("/admin/custom-bots", { method: "POST", body: JSON.stringify({ user_id, guild_id }) }),
+  revokeCustomBot: (guildId: string) => request<{ ok: boolean }>(`/admin/custom-bots/${guildId}`, { method: "DELETE" }),
   // Bot 
   getBotStatus: () => request<BotStatus>("/bot/status"),
   getBotInfo: () => request<BotInfo>("/bot/info"),

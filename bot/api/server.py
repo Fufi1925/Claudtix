@@ -1,4 +1,6 @@
 from fastapi import FastAPI, Depends, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.exception_handlers import request_validation_exception_handler
 from fastapi.middleware.cors import CORSMiddleware
 from contextlib import asynccontextmanager
 import asyncio
@@ -15,6 +17,8 @@ from api.routes import team_tools
 from api.routes import owner_louckup
 from api.routes import dashboard_settings
 from api.routes import bot_ban
+from api.routes import custom_bots
+from api.custom_bot_routing import CustomBotRoutingMiddleware
 from utils import owner_louckup as owner_louckup_store
 from utils import owner_oauth, account_security
 from api.dependencies import verify_api_key, limiter, get_bot_loop, get_bot, run_on_bot_loop
@@ -41,6 +45,16 @@ DASHBOARD_URL = f"http://127.0.0.1:{DASHBOARD_PORT}"
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    from utils.custom_bots import WORKER
+    if WORKER:
+        # Retention, erasure, backups and interrupted-job recovery run once,
+        # exclusively in the primary process.
+        await ensure_schema()
+        try:
+            yield
+        finally:
+            await db_manager.close_all()
+        return
     # Cogs create their tables lazily, but the API reads the same tables and
     # usually gets there first on a fresh deployment. Without this the
     # dashboard is full of "no such table" errors.
@@ -310,6 +324,13 @@ def create_app() -> FastAPI:
     # one registered on the parent never sees their exceptions.
     api_app.add_exception_handler(Exception, unhandled_exception_handler)
 
+    async def safe_custom_bot_validation(request: Request, exc: RequestValidationError):
+        if "/custom-bot/" in request.url.path or "/admin/custom-bots" in request.url.path:
+            return Response(content=json.dumps({"detail": "Invalid Custom Bot request."}), status_code=422, media_type="application/json")
+        return await request_validation_exception_handler(request, exc)
+
+    api_app.add_exception_handler(RequestValidationError, safe_custom_bot_validation)
+
     @api_app.middleware("http")
     async def application_firewall(request: Request, call_next):
         # Firewall control/check routes must never inspect or block themselves.
@@ -342,7 +363,10 @@ def create_app() -> FastAPI:
 
     # Wrap the whole sub-app rather than moving BaseHTTPMiddleware.call_next
     # across loops: its response events belong to the loop that created them.
+    api_app.add_middleware(CustomBotRoutingMiddleware)
     api_app.add_middleware(BotLoopMiddleware, loop_provider=get_bot_loop)
+
+    api_app.include_router(custom_bots.router, tags=["Custom Bot"])
 
     api_app.include_router(coins.router, prefix="/coins", tags=["Login coins"])
     api_app.include_router(todo.router, prefix="/todo", tags=["To-do"])

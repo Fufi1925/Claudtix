@@ -215,6 +215,9 @@ class NoPrefix(commands.Cog):
 
     @tasks.loop(minutes=10)
     async def expiry_check(self):
+        from utils.custom_bots import WORKER
+        if WORKER:
+            return  # Global account expiry and its DMs run once on the main bot.
         async with aiosqlite.connect(self.db_path) as db:
             now = datetime.utcnow().isoformat()
             async with db.execute(

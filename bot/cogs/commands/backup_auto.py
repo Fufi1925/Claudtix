@@ -52,6 +52,9 @@ class BackupAuto(commands.Cog):
         from utils import guild_modules
         for eintrag in faellig:
             guild_id = int(eintrag["guild_id"])
+            from utils.custom_bots import owns
+            if not owns(guild_id, getattr(self.bot.user, "id", None)):
+                continue
             if not guild_modules.is_enabled(guild_id, "backup"):
                 continue
             guild = self.bot.get_guild(guild_id)

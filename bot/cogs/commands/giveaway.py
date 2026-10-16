@@ -269,6 +269,9 @@ class Giveaway(commands.Cog):
         """
 
         guild_id = int(giveaway[1])
+        from utils.custom_bots import owns
+        if not owns(guild_id, getattr(self.bot.user, "id", None)):
+            return
         message_id = int(giveaway[2])
 
         async def drop():

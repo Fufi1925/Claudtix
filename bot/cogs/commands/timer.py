@@ -87,6 +87,9 @@ class Timer(commands.Cog):
             return
 
         for eintrag in faellig:
+            from utils.custom_bots import owns
+            if not owns(eintrag["guild_id"], getattr(self.bot.user, "id", None)):
+                continue
             try:
                 await self._finish(eintrag)
             except Exception as exc:

@@ -80,27 +80,31 @@ def read_json(file_path):
         return {"guilds": {}}
 
 def write_json(file_path, data):
-    with open(file_path, "w") as file:
-        json.dump(data, file, indent=4, ensure_ascii=False)
+    from utils.shared_json import write
+    write(file_path, data)
 
 def get_or_create_guild_config(file_path, guild_id, default_config):
-    data = read_json(file_path)
-    if "guilds" not in data:
-        data["guilds"] = {}  
+    from utils.shared_json import transaction
+    with transaction(file_path):
+        data = read_json(file_path)
+        if "guilds" not in data:
+            data["guilds"] = {}
 
-    guild_id_str = str(guild_id)
-    if guild_id_str not in data["guilds"]:
-        data["guilds"][guild_id_str] = default_config
-        write_json(file_path, data)
-    return data["guilds"][guild_id_str]
+        guild_id_str = str(guild_id)
+        if guild_id_str not in data["guilds"]:
+            data["guilds"][guild_id_str] = default_config
+            write_json(file_path, data)
+        return data["guilds"][guild_id_str]
 
 def update_guild_config(file_path, guild_id, new_data):
-    data = read_json(file_path)
-    if "guilds" not in data:
-        data["guilds"] = {}  
+    from utils.shared_json import transaction
+    with transaction(file_path):
+        data = read_json(file_path)
+        if "guilds" not in data:
+            data["guilds"] = {}
 
-    data["guilds"][str(guild_id)] = new_data
-    write_json(file_path, data)
+        data["guilds"][str(guild_id)] = new_data
+        write_json(file_path, data)
 
 def getIgnore(guild_id):
     default_config = {

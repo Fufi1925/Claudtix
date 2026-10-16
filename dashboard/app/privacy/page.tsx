@@ -131,6 +131,12 @@ export default function PrivacyPage() {
         </ul>
       </Section>
 
+      <Section title="Custom Bot">
+        <p data-no-translate>{websiteLocale() === "en-GB"
+          ? "For explicitly whitelisted accounts and servers, CloudTIX can host a separate Discord bot. We store the account/server grant, bot application ID, operational status and an encrypted bot token. The token is used only to operate that bot and upload its application emojis; it cannot be read back through the dashboard. Removing the token or revoking the grant deletes the active stored credential and restores the main bot. Encrypted copies in existing backups expire with those backups. Server settings remain stored for the main bot. Personal exports contain grant metadata and never the token. Discord sign-in, OAuth grants and User Pull continue through the central CloudTIX application."
+          : "Für ausdrücklich freigeschaltete Konten und Server kann CloudTIX einen separaten Discord-Bot hosten. Gespeichert werden die Konto-/Serverfreigabe, Bot-Anwendungs-ID, Betriebsstatus und ein verschlüsselter Bot-Token. Der Token dient nur zum Betrieb dieses Bots und zum Hochladen seiner Anwendungs-Emojis; er lässt sich im Dashboard nicht wieder auslesen. Das Entfernen des Tokens oder der Freigabe löscht den aktiv gespeicherten Zugang und reaktiviert den Hauptbot. Verschlüsselte Kopien in bestehenden Sicherungen verfallen mit diesen Sicherungen. Die Server-Einstellungen bleiben für den Hauptbot erhalten. Persönliche Exporte enthalten Freigabedaten und niemals den Token. Discord-Anmeldung, OAuth-Freigaben und User Pull laufen weiter über die zentrale CloudTIX-Anwendung."}</p>
+      </Section>
+
       <Section title="Was der Bot nicht speichert">
         <ul className="list-disc pl-5 space-y-2 text-slate-400">
           <li>{websiteLocale() === "en-GB" ? "No general archiving of your channel messages. Exceptions are enabled features such as ticket transcripts, Ticket AI and the Discord AI chat." : "Keine allgemeine Archivierung eurer Kanalnachrichten. Ausnahmen sind aktivierte Funktionen wie Ticket-Transkripte, Ticket-KI und der Discord-KI-Chat."}</li>

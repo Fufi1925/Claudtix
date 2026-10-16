@@ -62,6 +62,8 @@ npm-debug.log*
 *.db-journal
 *.db-wal
 *.db-shm
+bot/db/*.lock
+bot/ignore.json.lock
 db/backups/
 
 # Louckup local secrets/runtime
@@ -74,6 +76,7 @@ louckup/**/__pycache__/
 
 # Generated Discord application IDs (deployment-specific)
 bot/jsondb/cloudtix-emojis.json
+bot/jsondb/custom-bot-emojis/
 
 # Private support audio uploads (persistent runtime data)
 **/db/support_audio/

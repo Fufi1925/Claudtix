@@ -14,6 +14,7 @@
 
 import os
 import sys
+import json
 import subprocess
 # os.system("")
 
@@ -24,6 +25,26 @@ from threading import Thread
 from datetime import datetime
 import random
 import time
+
+# Hosted credentials never appear in argv, logs or persisted environment files.
+if os.getenv("CUSTOM_BOT_WORKER") == "true":
+    os.environ["TOKEN"] = json.loads(sys.stdin.readline(2048))["token"]
+    _custom_parent_pid = os.getppid()
+
+    def _watch_custom_parent():
+        import sqlite3
+        while os.getppid() == _custom_parent_pid:
+            time.sleep(2)
+            try:
+                with sqlite3.connect("file:db/custom_bots.db?mode=ro", uri=True, timeout=.5) as db:
+                    row = db.execute("SELECT runtime_id FROM custom_bots WHERE guild_id=?", (os.environ["CUSTOM_BOT_GUILD_ID"],)).fetchone()
+                if not row or row[0] != os.environ["CUSTOM_BOT_RUNTIME_ID"]:
+                    os._exit(0)
+            except sqlite3.Error:
+                pass
+        os._exit(0)  # Also covers a parent exit during emoji synchronization.
+
+    Thread(target=_watch_custom_parent, daemon=True).start()
 
 import aiohttp
 import aiosqlite
@@ -148,9 +169,10 @@ async def update_stats():
 
             # Nothing configured yet — skip quietly instead of spamming errors.
             if server_channel_id or user_channel_id:
-                servers = len(client.guilds)
+                fleet = client._connection.guilds
+                servers = len(fleet)
                 users = sum(
-                    guild.member_count for guild in client.guilds
+                    guild.member_count for guild in fleet
                     if guild.member_count is not None
                 )
 
@@ -244,9 +266,9 @@ async def on_ready():
 
     # Erst danach die Emojis: dieser Aufruf kann den Prozess neu
     # starten, und dann waere der Sync oben uebersprungen worden.
-    await run_sync(TOKEN)
-
-    asyncio.create_task(update_stats())
+    if not os.getenv("CUSTOM_BOT_GUILD_ID"):
+        await run_sync(TOKEN)
+        asyncio.create_task(update_stats())
 
 
 @client.event
@@ -496,7 +518,11 @@ API_ENABLED = os.getenv("API_ENABLED", "true").strip().lower() == "true"
 API_PORT = int(os.getenv("PORT", os.getenv("API_PORT", "8000")))
 
 def run_api():
-    uvicorn.run(fastapi_app, host='0.0.0.0', port=API_PORT, log_level="warning")
+    socket = os.getenv("CUSTOM_BOT_SOCKET")
+    if socket:
+        uvicorn.run(fastapi_app, uds=socket, log_level="warning", access_log=False)
+    else:
+        uvicorn.run(fastapi_app, host='0.0.0.0', port=API_PORT, log_level="warning")
 
 def keep_alive():
     if not API_ENABLED:
@@ -522,17 +548,19 @@ async def main():
         set_bot_loop(asyncio.get_running_loop())
         # The authorized emoji cleanup runs independently of gateway login and
         # resumes through Discord rate limits without holding up health checks.
-        emoji_cleanup = asyncio.create_task(
-            _load_standalone("application_emojis").cleanup_retired_from_token(TOKEN),
-            name="cloudtix-emoji-retirement",
-        )
-        emoji_cleanup.add_done_callback(
-            lambda task: logging.error("CloudTIX emoji cleanup failed (%s)", type(task.exception()).__name__)
-            if not task.cancelled() and task.exception() else None
-        )
+        if not os.getenv("CUSTOM_BOT_GUILD_ID"):
+            emoji_cleanup = asyncio.create_task(
+                _load_standalone("application_emojis").cleanup_retired_from_token(TOKEN),
+                name="cloudtix-emoji-retirement",
+            )
+            emoji_cleanup.add_done_callback(
+                lambda task: logging.error("CloudTIX emoji cleanup failed (%s)", type(task.exception()).__name__)
+                if not task.cancelled() and task.exception() else None
+            )
 
         # os.system("clear")  # disabled for Railway container
-        await client.load_extension("jishaku")
+        if not os.getenv("CUSTOM_BOT_GUILD_ID"):
+            await client.load_extension("jishaku")
 
         # Login rate limits are per IP and get WORSE with every attempt, so
         # retrying fast is actively harmful. The old loop tried five times

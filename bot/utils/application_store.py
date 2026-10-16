@@ -668,11 +668,11 @@ async def stale_sessions(now: int | None = None) -> list[dict]:
     async with db_paths.connect(APP_DB) as db:
         await ensure_schema(db)
         async with db.execute(
-            "SELECT user_id FROM active_sessions WHERE last_prompt_at < ?",
+            "SELECT user_id,guild_id FROM active_sessions WHERE last_prompt_at < ?",
             (jetzt - ANSWER_TIMEOUT,),
         ) as cursor:
             zeilen = await cursor.fetchall()
-    return [{"user_id": int(r[0])} for r in zeilen]
+    return [{"user_id": int(r[0]), "guild_id": int(r[1])} for r in zeilen]
 
 
 # ── Eingereichte Bewerbungen ─────────────────────────────────────────

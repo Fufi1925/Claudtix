@@ -213,6 +213,13 @@ def stored_refs():
     return refs, channels
 
 
+def _actor_scope(bot):
+    ids = [str(guild.id) for guild in bot.guilds]
+    from utils.custom_bots import WORKER
+    clause = "guild_id IN (" + ",".join("?" for _ in ids) + ")" if ids else "0"
+    return ("(" + clause + " OR guild_id IS NULL)", ids) if not WORKER else (clause, ids)
+
+
 async def discover_recent(bot):
     """Find unregistered older help menus in configured feature channels.
 
@@ -221,10 +228,11 @@ async def discover_recent(bot):
     only own panel IDs. Never scan arbitrary guild conversation history.
     """
     design_revision = hashlib.sha256(applications.NEUTRAL_PACK.read_bytes()).hexdigest()
+    owned_channels = {str(channel.id) for guild in bot.guilds for channel in [*guild.text_channels, *guild.threads]}
     async with aiosqlite.connect(DB, timeout=30) as db:
-        async with db.execute("SELECT channel_id FROM panel_channels WHERE revision<>? AND retry_at<=? LIMIT 20",
+        async with db.execute("SELECT channel_id FROM panel_channels WHERE revision<>? AND retry_at<=?",
                               (design_revision, time.time())) as cursor:
-            channels = await cursor.fetchall()
+            channels = [row for row in await cursor.fetchall() if str(row[0]) in owned_channels][:20]
         for (cid,) in channels:
             try:
                 channel = bot.get_channel(int(cid)) or await bot.fetch_channel(int(cid))
@@ -243,10 +251,11 @@ async def discover_recent(bot):
 
 
 async def refresh_panels(bot):
+    actor_scope, actor_ids = _actor_scope(bot)
     async with aiosqlite.connect(DB, timeout=30) as db:
         await schema(db)
-        async with db.execute("SELECT message_id,channel_id,guild_id,attempts FROM panel_refs WHERE revision<>? AND retry_at<=? ORDER BY retry_at LIMIT 100",
-                              (_revision, time.time())) as cursor:
+        async with db.execute("SELECT message_id,channel_id,guild_id,attempts FROM panel_refs WHERE revision<>? AND retry_at<=? AND " + actor_scope + " ORDER BY retry_at LIMIT 100",
+                              (_revision, time.time(), *actor_ids)) as cursor:
             rows = await cursor.fetchall()
         updated = 0
         for mid, cid, gid, attempts in rows:

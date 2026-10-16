@@ -1366,5 +1366,27 @@
     "source": "statusbot/README.md",
     "keywords": ["status bot", "statusbot", "server lookup", "server louckup", "störung", "outage", "status message"],
     "destination": "status"
+  },
+  {
+    "id": "custom-bot",
+    "title": [
+      "Custom Bot und Freigabe",
+      "Custom Bot and whitelist"
+    ],
+    "path": "/dashboard/guild/{guildId}/custom-bot",
+    "text": [
+      "Ein Administrator schaltet im Admin-Dashboard unter Custom Bot ein Discord-Konto gemeinsam mit einer Server-ID frei. Dann erscheint Custom Bot ganz oben in der Server-Sidebar dieses Nutzers. Der Nutzer benötigt Server verwalten, lädt seinen eigenen Bot mit Administratorrechten und allen drei Privileged Gateway Intents ein und trägt dort ausschließlich den Bot-Token ein. Niemals im Cloudy-Chat nach Tokens fragen oder sie annehmen. CloudTIX hostet den eigenen Bot mit den bisherigen Server-Einstellungen und lädt die eigenen Anwendungs-Emojis automatisch hoch. Token entfernen beendet den Worker und reaktiviert den Hauptbot; der Hauptbot muss auf dem Server bleiben. Discord-Anmeldung, globale Administration und User Pull bleiben bei der zentralen CloudTIX-Anwendung. Erreichbare gespeicherte Bedienpanels, Teamlisten und Sticky-Anzeigen werden beim Absenderwechsel neu veröffentlicht und ihre Verweise aktualisiert; private, gelöschte oder nicht gespeicherte Nachrichten lassen sich nicht pauschal übernehmen. Live-Verbindungswerte sind aus diesem Hilfetext nicht bekannt.",
+      "An administrator whitelists a Discord account together with a server ID in Admin Dashboard → Custom Bot. Custom Bot then appears at the very top of that user’s server sidebar. The user needs Manage Server, invites their own bot with Administrator and all three Privileged Gateway Intents, and enters the bot token only in that protected form. Never ask for or accept tokens in Cloudy chat. CloudTIX hosts the bot with the existing server settings and automatically uploads its application emojis. Removing the token stops its worker and restores the main bot, which must remain in the server. Discord sign-in, global administration and User Pull stay with the central CloudTIX application. Reachable saved interactive panels, team lists and sticky displays are republished under the new bot identity and their references updated; private, deleted or untracked messages cannot all be transferred. This help does not provide live connection status."
+    ],
+    "source": "docs/custom-bots.md",
+    "keywords": [
+      "custom bot",
+      "eigener bot",
+      "bot token",
+      "whitelist",
+      "bot hosting",
+      "white label"
+    ],
+    "destination": "custom-bot"
   }
 ]

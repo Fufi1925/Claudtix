@@ -1,5 +1,6 @@
 /** Human descriptions and layout types for every admin workspace. */
 export const ADMIN_TAB_DETAILS: Record<string, { description: string; layout: "overview" | "operations" | "directory" | "settings" | "review" | "analytics" }> = {
+  "custom-bots": { description: "Schalte eigene Bots für ausgewählte Nutzer und Server frei und verfolge ihren Betrieb.", layout: "settings" },
   overview: { description: "Dein Überblick über CloudTIX. Aktivität, offene Aufgaben und Systemzustand auf einen Blick.", layout: "overview" },
   members: { description: "Wähle einen Server und verwalte Mitglieder, Rollen und Moderationsaktionen.", layout: "operations" },
   channels: { description: "Erstelle und organisiere Kanäle, Kategorien und ihre Einstellungen.", layout: "operations" },

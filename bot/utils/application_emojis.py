@@ -89,6 +89,8 @@ def _matches_retirement(emoji):
 
 
 def _cache_path():
+    if os.getenv("CLOUDTIX_EMOJI_CACHE_DIR"):
+        return Path(os.environ["CLOUDTIX_EMOJI_CACHE_DIR"]) / "cloudtix-emojis.json"
     return Path(os.getenv("DATA_DIR") or BOT_DIR).expanduser() / "jsondb/cloudtix-emojis.json"
 
 

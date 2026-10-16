@@ -65,6 +65,7 @@ USER_DATA_TABLES = {
 
 # Tables that are global, not per guild.
 GLOBAL_TABLES = {
+    "custom_bots", "custom_bot_panel_moves", "custom_bot_identities",
     # Runtime message identities/context must never be cloned into another
     # guild. Whole-database snapshots still retain them for bot restarts.
     "custom_command_panels", "custom_command_panel_scans", "custom_command_legacy_refs",

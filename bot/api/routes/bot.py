@@ -28,6 +28,10 @@ if TYPE_CHECKING:
     from core.universitybot import universitybot
 
 router = APIRouter()
+
+def _fleet_guilds(bot):
+    return getattr(getattr(bot, "_connection", None), "guilds", bot.guilds)
+
 _premium_preview_cache: tuple[float, dict] | None = None
 
 
@@ -55,8 +59,8 @@ async def get_premium_preview(bot: "universitybot" = Depends(get_bot)):
             )
             uses = None
         data = {
-            "guilds": len(bot.guilds),
-            "users": sum(g.member_count or 0 for g in bot.guilds),
+            "guilds": len(_fleet_guilds(bot)),
+            "users": sum(g.member_count or 0 for g in _fleet_guilds(bot)),
             "command_uses": uses,
             "application_id": str(application_id) if application_id else None,
             "support_url": support_url(),
@@ -89,8 +93,8 @@ async def get_status(bot: "universitybot" = Depends(get_bot)):
         user=str(bot.user),
         id=str(bot.user.id) if bot.user else None,
         latency=latency_milliseconds(bot.latency),
-        guild_count=len(bot.guilds),
-        user_count=sum(g.member_count or 0 for g in bot.guilds),
+        guild_count=len(_fleet_guilds(bot)),
+        user_count=sum(g.member_count or 0 for g in _fleet_guilds(bot)),
         shards=bot.shard_count
     )
 
@@ -103,8 +107,8 @@ async def get_bot_info(bot: "universitybot" = Depends(get_bot)):
     return BotInfo(
         name=bot.user.name if bot.user else BRAND_NAME,
         id=str(bot.user.id) if bot.user else None,
-        guilds=len(bot.guilds),
-        users=sum(g.member_count or 0 for g in bot.guilds),
+        guilds=len(_fleet_guilds(bot)),
+        users=sum(g.member_count or 0 for g in _fleet_guilds(bot)),
         commands=len(bot.commands),
         latency=f"{latency}ms" if latency is not None else "Nicht verfügbar"
     )
@@ -172,8 +176,8 @@ async def get_numbers(bot: "universitybot" = Depends(get_bot)):
             slash = 0
 
     return {
-        "guilds": len(bot.guilds),
-        "users": sum(g.member_count or 0 for g in bot.guilds),
+        "guilds": len(_fleet_guilds(bot)),
+        "users": sum(g.member_count or 0 for g in _fleet_guilds(bot)),
         # Module = geladene Cogs.
         "modules": len(bot.cogs),
         "prefix_commands": prefix,

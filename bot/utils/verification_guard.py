@@ -197,6 +197,9 @@ async def check_user(bot, user_id):
             watches = await cursor.fetchall()
         active = []
         for guild_id, status, pending, generation in watches:
+            from utils.custom_bots import owns
+            if not owns(guild_id, getattr(bot.user, "id", None)):
+                continue  # Delegation is not a server departure; retain OAuth grants.
             guild = bot.get_guild(guild_id)
             settings = await store.get_settings(db, guild_id)
             if not guild or not settings.get("enabled") or not settings.get("server_blacklist_enabled") or not settings.get("blacklisted_guild_ids"):

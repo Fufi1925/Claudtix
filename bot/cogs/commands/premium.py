@@ -73,7 +73,9 @@ class Premium(commands.Cog):
         # fuer eine Handvoll Nachrichten am Tag waere Verschwendung --
         # und eine zweite Stelle, die man beim Aufraeumen vergisst.
         try:
-            await self._notify_expired_trials()
+            from utils.custom_bots import WORKER
+            if not WORKER:
+                await self._notify_expired_trials()
         except Exception as exc:  # noqa: BLE001
             print(f"[premium] trial notice failed: {exc}")
 

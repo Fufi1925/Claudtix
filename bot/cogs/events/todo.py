@@ -93,6 +93,9 @@ class Todo(commands.Cog):
         except Exception:
             return
         for row in rows:
+            from utils.custom_bots import owns
+            if not owns(row["guild_id"], getattr(self.bot.user, "id", None)):
+                continue
             try:
                 guild = self.bot.get_guild(int(row["guild_id"]))
                 channel = guild.get_channel(int(row["channel_id"])) if guild else None

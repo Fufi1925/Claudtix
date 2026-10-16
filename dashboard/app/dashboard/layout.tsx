@@ -78,7 +78,22 @@ export default function DashboardLayout({
   const [sidebarGuild, setSidebarGuild] = useState<{ name: string; icon: string | null } | null>(null);
   const [moduleStates, setModuleStates] = useState<Record<string, boolean>>({});
   const [dashboardAiAllowed, setDashboardAiAllowed] = useState(false);
+  const [customBotAccess, setCustomBotAccess] = useState<string | null>(null);
   const [supportOperationsAllowed, setSupportOperationsAllowed] = useState(false);
+  useEffect(() => {
+    let active = true;
+    setCustomBotAccess(null);
+    if (!currentGuildId || !sessionUserId) return;
+    const refresh = async () => {
+      try {
+        const data = await api.getCustomBot(currentGuildId);
+        if (active) setCustomBotAccess(data.allowed ? currentGuildId : null);
+      } catch { if (active) setCustomBotAccess(null); }
+    };
+    void refresh();
+    const timer = window.setInterval(refresh, 30000);
+    return () => { active = false; window.clearInterval(timer); };
+  }, [currentGuildId, sessionUserId]);
   const moduleStateRevision = useRef(0);
   // Driven by the maintenance_mode config plus the maintenance_banner feature flag.
   const [maintenance, setMaintenance] = useState(false);
@@ -308,6 +323,7 @@ export default function DashboardLayout({
         ownerOperations: currentGuildId === "1530378233579704370" && Boolean(sessionUserId) && supportOperationsAllowed,
         ai: dashboardAiAllowed,
         supportRequests: pendingSupportRequests,
+        customBot: customBotAccess === currentGuildId,
       })
     : [
         { name: "Dashboard", href: "/dashboard", icon: LayoutDashboard },

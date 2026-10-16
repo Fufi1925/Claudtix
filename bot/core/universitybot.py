@@ -70,6 +70,51 @@ class universitybot(commands.AutoShardedBot):
         self._np_users: set[int] = set()
         self._np_roles: set[tuple[int, int]] = set()
         self._np_loaded = False
+        from utils.custom_bot_scope import install_http_guard
+        install_http_guard(self)
+
+    @property
+    def guilds(self):
+        from utils import custom_bots
+        from utils.custom_bot_scope import central_oauth
+        if central_oauth() and not custom_bots.WORKER:
+            return super().guilds
+        return [guild for guild in super().guilds if custom_bots.owns(guild.id, getattr(self.user, "id", None))]
+
+    def get_guild(self, guild_id):
+        from utils import custom_bots
+        from utils.custom_bot_scope import central_oauth
+        if central_oauth() and not custom_bots.WORKER:
+            return super().get_guild(guild_id)
+        return super().get_guild(guild_id) if custom_bots.owns(guild_id, getattr(self.user, "id", None)) else None
+
+    def get_channel(self, channel_id):
+        from utils import custom_bots
+        from utils.custom_bot_scope import central_oauth
+        if central_oauth() and not custom_bots.WORKER:
+            return super().get_channel(channel_id)
+        channel = super().get_channel(channel_id)
+        guild = getattr(channel, "guild", None)
+        return channel if not guild or custom_bots.owns(guild.id, getattr(self.user, "id", None)) else None
+
+    async def fetch_channel(self, channel_id, /):
+        from utils import custom_bots
+        from utils.custom_bot_scope import InactiveGuild
+        channel = await super().fetch_channel(channel_id)
+        guild = getattr(channel, "guild", None)
+        if guild:
+            self.custom_channel_guilds = getattr(self, "custom_channel_guilds", {})
+            self.custom_channel_guilds[int(channel_id)] = guild.id
+            if not custom_bots.owns(guild.id, getattr(self.user, "id", None)):
+                raise InactiveGuild("This server is handled by another bot.")
+        return channel
+
+    async def close(self):
+        manager = getattr(self, "custom_bots", None)
+        if manager:
+            await manager.close()
+            self.custom_bots = None
+        await super().close()
 
     def _schedule_event(self, coro, event_name, *args, **kwargs):
         """Do not dispatch a disabled module's listeners for this guild.
@@ -79,6 +124,14 @@ class universitybot(commands.AutoShardedBot):
         fragile copies of the same database check in individual cogs.
         """
         from utils import guild_modules
+        from utils import custom_bots
+        from utils.custom_bot_scope import event_guild
+
+        if custom_bots.WORKER and event_name == "on_guild_remove":
+            return None  # A kicked custom bot must not erase the shared server settings.
+        assigned_guild = event_guild(args)
+        if assigned_guild and not custom_bots.owns(assigned_guild, getattr(self.user, "id", None)):
+            return None
 
         if event_name == "on_interaction" and args and args[0].extras.get("university_module_blocked"):
             return None
@@ -107,6 +160,26 @@ class universitybot(commands.AutoShardedBot):
         from utils import bot_settings
         from utils import guild_modules
         from utils.feature_services import FeatureServices, start_deadlock_watchdog
+        from utils import custom_bots
+        from utils.custom_bot_runtime import prepare_worker
+
+        await prepare_worker(self)
+        original_view_dispatch = self._connection._view_store.dispatch_view
+        original_modal_dispatch = self._connection._view_store.dispatch_modal
+
+        def owns_interaction(interaction):
+            return not interaction.guild_id or custom_bots.owns(interaction.guild_id, self.user.id)
+
+        def dispatch_view(component_type, custom_id, interaction):
+            if owns_interaction(interaction):
+                return original_view_dispatch(component_type, custom_id, interaction)
+
+        def dispatch_modal(custom_id, interaction, components, *args, **kwargs):
+            if owns_interaction(interaction):
+                return original_modal_dispatch(custom_id, interaction, components, *args, **kwargs)
+
+        self._connection._view_store.dispatch_view = dispatch_view
+        self._connection._view_store.dispatch_modal = dispatch_modal
 
         # Archive each deployed revision even when nobody opens the tester tab.
         from utils import changelog
@@ -142,6 +215,10 @@ class universitybot(commands.AutoShardedBot):
         original_interaction_check = self.tree.interaction_check
 
         async def module_interaction_check(interaction: discord.Interaction) -> bool:
+            if not owns_interaction(interaction):
+                if not interaction.response.is_done():
+                    await interaction.response.send_message("This server uses a different bot. Please use its current commands and panels.", ephemeral=True)
+                return False
             if not await original_interaction_check(interaction):
                 return False
             if interaction.guild_id is None:
@@ -164,10 +241,37 @@ class universitybot(commands.AutoShardedBot):
         await self.load_extensions()
         await self._load_no_prefix_state()
 
-        self.feature_services = FeatureServices(self)
-        self.feature_services.record_expected_extensions(extensions)
-        self.feature_services.start()
-        start_deadlock_watchdog()
+        if not custom_bots.WORKER:
+            self.feature_services = FeatureServices(self)
+            self.feature_services.record_expected_extensions(extensions)
+            self.feature_services.start()
+            start_deadlock_watchdog()
+            from utils.custom_bot_runtime import CustomBotManager
+            self.custom_bots = CustomBotManager(self)
+            self.custom_bots.start()
+        else:
+            import os
+            parent = os.getppid()
+
+            async def parent_watchdog():
+                while os.getppid() == parent:
+                    await asyncio.sleep(2)
+                await self.close()
+
+            self.custom_parent_watchdog = asyncio.create_task(parent_watchdog())
+
+            async def refresh_shared_policy():
+                while not self.is_closed():
+                    await asyncio.sleep(30)
+                    for refresh in (feature_flags.load, guild_modules.load, dashboard_roles.load,
+                                    bot_settings.load, feature_gates.refresh_blacklist,
+                                    feature_gates.refresh_premium_guilds):
+                        try:
+                            await refresh()
+                        except Exception:
+                            pass
+
+            self.custom_policy_refresh = asyncio.create_task(refresh_shared_policy())
 
         self._count_failed_slash_commands()
         self._install_event_error_reporter()
@@ -304,19 +408,21 @@ class universitybot(commands.AutoShardedBot):
         from utils import bot_settings
         if not bot_settings.get_bool("status_rotation", True) and self.status_index > 0:
             return
-        if not self.guilds:
+        from utils.custom_bots import WORKER
+        guilds = self.guilds if WORKER else self._connection.guilds
+        if not guilds:
             return
 
-        guild = self.guilds[0]  # Use first available guild for prefix
+        guild = guilds[0]  # Use first available guild for prefix
         try:
             config = await getConfig(guild.id)
             prefix = config.get("prefix", ">")
         except Exception:
             prefix = ">"
 
-        user_count = sum(g.member_count or 0 for g in self.guilds)
-        guild_count = len(self.guilds)
-        channel_count = sum(len(g.channels) for g in self.guilds)
+        user_count = sum(g.member_count or 0 for g in guilds)
+        guild_count = len(guilds)
+        channel_count = sum(len(g.channels) for g in guilds)
         shard_count = self.shard_count or 1
         latency_ms = round(self.latency * 1000) if self.latency else 0
 

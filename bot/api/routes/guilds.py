@@ -77,7 +77,8 @@ async def list_guilds(bot: "universitybot" = Depends(get_bot)):
     Lists detailed information about all guilds the bot is currently in.
     """
     guilds_list = []
-    for guild in bot.guilds:
+    # Fleet discovery must include servers delegated to hosted custom bots.
+    for guild in getattr(getattr(bot, "_connection", None), "guilds", bot.guilds):
         guilds_list.append(GuildSummary(
             id=str(guild.id),
             name=guild.name,

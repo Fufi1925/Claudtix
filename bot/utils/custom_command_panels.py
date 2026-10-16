@@ -377,8 +377,9 @@ class PanelManager:
         while not self.bot.is_closed():
             self.wake.clear()
             try:
+                scope, guilds = self.owned_sql()
                 async with connection() as db:
-                    rows = await (await db.execute("SELECT * FROM custom_command_panels WHERE dirty=1 AND message_id IS NOT NULL AND retry_at<=? LIMIT 40", (time.time(),))).fetchall()
+                    rows = await (await db.execute("SELECT * FROM custom_command_panels WHERE dirty=1 AND message_id IS NOT NULL AND retry_at<=? AND " + scope + " LIMIT 40", (time.time(), *guilds))).fetchall()
                 repaired = 0
                 for row in rows:
                     record = dict(row)
@@ -410,6 +411,10 @@ class PanelManager:
             except asyncio.TimeoutError:
                 pass
 
+    def owned_sql(self):
+        ids = [guild.id for guild in self.bot.guilds]
+        return ("guild_id IN (" + ",".join("?" for _ in ids) + ")", ids) if ids else ("0", [])
+
     async def discover(self):
         """Progressively find pre-registry panels, saving no user conversations."""
         if time.monotonic() >= self.discovery_at:
@@ -427,8 +432,9 @@ class PanelManager:
                 await db.commit()
             await self.import_known_refs()
         await self.discover_known_refs()
+        scope, guilds = self.owned_sql()
         async with connection() as db:
-            scans = await (await db.execute("SELECT * FROM custom_command_panel_scans WHERE done=0 AND retry_at<=? ORDER BY retry_at,channel_id LIMIT 5", (time.time(),))).fetchall()
+            scans = await (await db.execute("SELECT * FROM custom_command_panel_scans WHERE done=0 AND retry_at<=? AND " + scope + " ORDER BY retry_at,channel_id LIMIT 5", (time.time(), *guilds))).fetchall()
         for scan in scans:
             try:
                 channel = self.bot.get_channel(scan["channel_id"]) or await self.bot.fetch_channel(scan["channel_id"])
@@ -467,8 +473,9 @@ class PanelManager:
             await db.commit()
 
     async def discover_known_refs(self):
+        scope, guilds = self.owned_sql()
         async with connection() as db:
-            refs = await (await db.execute("SELECT * FROM custom_command_legacy_refs WHERE done=0 AND retry_at<=? ORDER BY retry_at,message_id LIMIT 20", (time.time(),))).fetchall()
+            refs = await (await db.execute("SELECT * FROM custom_command_legacy_refs WHERE done=0 AND retry_at<=? AND " + scope + " ORDER BY retry_at,message_id LIMIT 20", (time.time(), *guilds))).fetchall()
         for ref in refs:
             done, retry_at = 0, time.time()+300
             try:

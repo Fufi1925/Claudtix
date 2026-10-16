@@ -80,6 +80,9 @@ class CustomCommandsService(Cog):
         if guild_id is None:
             fresh: dict[int, dict[str, dict]] = {}
             for row in rows:
+                from utils.custom_bots import WORKER, WORKER_GUILD
+                if WORKER and int(row["guild_id"]) != WORKER_GUILD:
+                    continue
                 fresh.setdefault(int(row["guild_id"]), {})[row["name"].lower()] = row
             self._commands = fresh
             for current_guild in fresh:

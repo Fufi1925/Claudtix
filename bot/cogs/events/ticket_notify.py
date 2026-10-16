@@ -177,6 +177,9 @@ class TicketNotify(commands.Cog):
 
         from utils import guild_modules
         for eintrag in offen:
+            from utils.custom_bots import owns
+            if not owns(eintrag["guild_id"], getattr(self.bot.user, "id", None)):
+                continue
             if not guild_modules.is_enabled(eintrag["guild_id"], "tickets"):
                 continue
             for kind in ("user", "staff"):

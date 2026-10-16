@@ -510,14 +510,8 @@ def counting_load() -> dict:
 
 
 def counting_save_all(data: dict) -> None:
-    os.makedirs(os.path.dirname(COUNTING_JSON) or ".", exist_ok=True)
-    tmp = f"{COUNTING_JSON}.tmp"
-    # Written to a temp file first: the cog reads this file on every
-    # dashboard change, and a half-written file would make json.load
-    # raise and silently drop the whole server's settings.
-    with open(tmp, "w") as handle:
-        json.dump(data, handle, indent=4)
-    os.replace(tmp, COUNTING_JSON)
+    from utils.shared_json import write
+    write(COUNTING_JSON, data)
 
 
 def counting_get(guild_id: int) -> dict:
@@ -578,14 +572,16 @@ def counting_normalise(entry: dict) -> dict:
 
 
 def counting_save(guild_id: int, updates: dict) -> dict:
-    data = counting_load()
-    entry = {**COUNTING_DEFAULTS, **counting_migrate(data.get(str(guild_id)) or {})}
-    entry.update({k: v for k, v in (updates or {}).items() if k in COUNTING_DEFAULTS})
+    from utils.shared_json import transaction
+    with transaction(COUNTING_JSON):
+        data = counting_load()
+        entry = {**COUNTING_DEFAULTS, **counting_migrate(data.get(str(guild_id)) or {})}
+        entry.update({k: v for k, v in (updates or {}).items() if k in COUNTING_DEFAULTS})
 
-    entry = counting_normalise(entry)
-    data[str(guild_id)] = entry
-    counting_save_all(data)
-    return entry
+        entry = counting_normalise(entry)
+        data[str(guild_id)] = entry
+        counting_save_all(data)
+        return entry
 
 
 def counting_effective_mode(settings: dict, kind: str) -> str:

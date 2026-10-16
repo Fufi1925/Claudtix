@@ -43,7 +43,9 @@ async def overview(bot):
         raise RuntimeError("Growth counters are not ready yet.")
     try: actions = await command_stats.total_uses(strict=True)
     except Exception: actions = None
-    metrics = {"servers": len(bot.guilds), "users": sum(g.member_count or 0 for g in bot.guilds),
+    # Main fleet totals include guilds temporarily delegated to custom bots.
+    guilds = getattr(getattr(bot, "_connection", None), "guilds", bot.guilds)
+    metrics = {"servers": len(guilds), "users": sum(g.member_count or 0 for g in guilds),
                "shards": len(getattr(bot,"shards",{}) or {}) or 1,
                "accounts": await asyncio.to_thread(count,"SELECT COUNT(*) FROM dashboard_logins"),
                "actions": actions,

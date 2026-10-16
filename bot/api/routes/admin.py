@@ -111,11 +111,11 @@ async def get_admin_stats(bot: "universitybot" = Depends(get_bot)):
         )
     ]
 
-    total_members = sum(g.member_count or 0 for g in bot.guilds)
+    total_members = sum(g.member_count or 0 for g in getattr(getattr(bot, "_connection", None), "guilds", bot.guilds))
 
     return AdminStats(
         total_users=str(total_members),
-        active_servers=str(len(bot.guilds)),
+        active_servers=str(len(getattr(getattr(bot, "_connection", None), "guilds", bot.guilds))),
         api_latency=latency_text,
         db_size=db_size_str,
         nodes=nodes
@@ -145,8 +145,8 @@ async def get_admin_overview(bot: "universitybot" = Depends(get_bot)):
     await init_db()
     now = int(time.time())
     since = now - 86400
-    servers = len(bot.guilds)
-    users = sum(g.member_count or 0 for g in bot.guilds)
+    servers = len(getattr(getattr(bot, "_connection", None), "guilds", bot.guilds))
+    users = sum(g.member_count or 0 for g in getattr(getattr(bot, "_connection", None), "guilds", bot.guilds))
     activity = {"available": False, "days": [], "types": [], "period_days": 90}
 
     # Persist lightweight hourly totals. This gives us real growth instead of
@@ -1755,7 +1755,7 @@ async def get_admin_history(
         "joins": verlauf["joins"],
         "leaves": verlauf["leaves"],
         "commands": befehle,
-        "guild_count": len(bot.guilds),
+        "guild_count": len(getattr(getattr(bot, "_connection", None), "guilds", bot.guilds)),
         "has_data": verlauf["has_data"],
     }
 

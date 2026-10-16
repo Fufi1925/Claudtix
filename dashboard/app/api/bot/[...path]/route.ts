@@ -166,6 +166,17 @@ async function authorize(
     }
   }
 
+  if (scope === "custom-bot") {
+    const guildId = rest[0];
+    if (!guildId || !/^[1-9][0-9]{16,19}$/.test(guildId) || rest.length !== 1)
+      return { ok: false, response: deny(404, "Not found.") };
+    const access = await verifyGuildAccess(guildId);
+    if (!access.allowed) return { ok: false, response: deny(access.status, access.reason) };
+    if (request.method !== "GET" && !(await managesGuildOnDiscord(guildId)))
+      return { ok: false, response: deny(403, "Manage Server permission is required to connect or remove a custom bot.") };
+    return { ok: true };
+  }
+
   if (scope === "coins") {
     const session = await getServerSession(authOptions);
     if (!session?.user?.id || !session.accessToken || session.revoked) return { ok: false, response: deny(401, "Melde dich zuerst mit Discord an.") };
@@ -1960,8 +1971,9 @@ async function handler(request: NextRequest, context: { params: { path?: string[
 
   let body: string | undefined;
   if (!["GET", "HEAD"].includes(request.method)) {
-    if (["supportqueue", "teamlist", "teamupdate"].includes(segments[0]) && request.body) {
-      const limit = (segments[0] === "teamupdate" ? 24 : 12) * 1024 * 1024;
+    const customBotPayload = segments[0] === "custom-bot" || segments[0] === "admin" && segments[1] === "custom-bots";
+    if ((["supportqueue", "teamlist", "teamupdate"].includes(segments[0]) || customBotPayload) && request.body) {
+      const limit = customBotPayload ? 2048 : (segments[0] === "teamupdate" ? 24 : 12) * 1024 * 1024;
       const reader = request.body.getReader();
       const decoder = new TextDecoder();
       let size = 0;
@@ -1970,7 +1982,7 @@ async function handler(request: NextRequest, context: { params: { path?: string[
         const { done, value } = await reader.read();
         if (done) break;
         size += value.byteLength;
-        if (size > limit) { await reader.cancel(); return deny(413, "Die Datei darf höchstens 8 MiB groß sein."); }
+        if (size > limit) { await reader.cancel(); return deny(413, customBotPayload ? "Custom Bot request is too large." : "Die Datei darf höchstens 8 MiB groß sein."); }
         parts.push(decoder.decode(value, { stream: true }));
       }
       parts.push(decoder.decode());

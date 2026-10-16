@@ -53,6 +53,9 @@ async def _sync_image(db, profile, field: str, artwork: Path) -> None:
 
 async def sync_discord_branding(bot) -> None:
     """Sync the bot name and changed artwork when the bot starts."""
+    from utils.custom_bots import WORKER
+    if WORKER:
+        return  # Keep the customer's bot name, avatar and application icon.
     if bot.user is None:
         return
 

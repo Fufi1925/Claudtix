@@ -190,7 +190,14 @@ class Applications(commands.Cog):
         Ohne das reagiert das Panel im Kanal nicht mehr -- die Nachricht
         steht da, aber niemand hoert zu.
         """
-        for guild in self.bot.guilds:
+        await self.refresh()
+        await self._resume_sessions()
+
+    async def refresh(self, guild_id=None):
+        guilds = [self.bot.get_guild(int(guild_id))] if guild_id else self.bot.guilds
+        for guild in guilds:
+            if guild is None:
+                continue
             try:
                 panels = await store.list_panels(guild.id)
             except Exception as exc:
@@ -207,9 +214,7 @@ class Applications(commands.Cog):
                 except Exception:
                     pass
 
-        await self._resume_sessions()
-
-    async def _resume_sessions(self):
+    async def _resume_sessions(self, guild_id=None):
         """
         Laufende Bewerbungen nach einem Neustart wieder anstossen.
 
@@ -229,6 +234,11 @@ class Applications(commands.Cog):
             return
 
         for sitzung in offen:
+            if guild_id is not None and int(sitzung["guild_id"]) != int(guild_id):
+                continue
+            from utils.custom_bots import owns
+            if not owns(sitzung["guild_id"], getattr(self.bot.user, "id", None)):
+                continue
             kategorie = await store.get_category(sitzung["category_id"])
             if kategorie is None:
                 # Die Kategorie wurde geloescht -- die Sitzung kann
@@ -383,6 +393,9 @@ class Applications(commands.Cog):
                 await self._withdraw(message.author, message.channel)
             return
 
+        from utils.custom_bots import owns
+        if not owns(sitzung["guild_id"], getattr(self.bot.user, "id", None)):
+            return
         if message.content.strip().lower() in ("abbrechen", "cancel", "stop"):
             await store.end_session(message.author.id)
             return await message.channel.send(view=CV2(
@@ -418,6 +431,10 @@ class Applications(commands.Cog):
 
     async def _withdraw(self, user, kanal):
         """Eine abgeschickte Bewerbung zurueckziehen."""
+        from utils.custom_bots import owns
+        pending = await store.has_open_anywhere(user.id)
+        if pending and not owns(pending["guild_id"], getattr(self.bot.user, "id", None)):
+            return
         bewerbung = await store.withdraw(user.id)
         if bewerbung is None:
             return await kanal.send(view=CV2(
@@ -797,6 +814,9 @@ class Applications(commands.Cog):
             return
 
         for eintrag in alt:
+            from utils.custom_bots import owns
+            if not owns(eintrag["guild_id"], getattr(self.bot.user, "id", None)):
+                continue
             await store.end_session(eintrag["user_id"])
             nutzer = self.bot.get_user(eintrag["user_id"])
             if nutzer is None:

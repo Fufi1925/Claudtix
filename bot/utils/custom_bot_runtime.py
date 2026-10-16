@@ -1,0 +1,331 @@
+"""Supervise hosted bot processes. All credentials travel through a private pipe."""
+from __future__ import annotations
+
+import asyncio
+import fcntl
+import json
+import logging
+import os
+from pathlib import Path
+import sys
+import tempfile
+import time
+import uuid
+
+import httpx
+
+from utils import custom_bots as store
+
+LOG = logging.getLogger("cloudtix.custom-bots")
+
+
+async def validate_token(token, guild_id, main_id):
+    from fastapi import HTTPException
+    if not isinstance(token, str) or not 30 <= len(token) <= 256 or any(c.isspace() for c in token):
+        raise HTTPException(400, "Enter a Discord bot token without the Bot prefix.")
+    try:
+        async with httpx.AsyncClient(timeout=20) as client:
+            headers = {"Authorization": "Bot " + token}
+            response = await client.get("https://discord.com/api/v10/users/@me", headers=headers)
+            if response.status_code == 401:
+                raise HTTPException(400, "The bot token is invalid or was reset.")
+            if response.status_code == 429:
+                raise HTTPException(429, "Discord rate limited the token check. Try again later.")
+            if response.status_code != 200:
+                raise HTTPException(502, "Discord could not validate the token.")
+            user = response.json()
+            if not user.get("bot") or str(user.get("id")) == str(main_id):
+                raise HTTPException(400, "Use a separate bot application, not the main bot token.")
+            # Guild membership is checked before storing credentials or switching actors.
+            response = await client.get(f"https://discord.com/api/v10/guilds/{guild_id}", headers=headers)
+            if response.status_code in (403, 404):
+                raise HTTPException(400, "Invite this bot to the whitelisted server first.")
+            if response.status_code != 200:
+                raise HTTPException(502, "Discord could not check the bot's server membership.")
+            roles = response.json().get("roles", [])
+            response = await client.get(f"https://discord.com/api/v10/guilds/{guild_id}/members/{user['id']}", headers=headers)
+            if response.status_code != 200:
+                raise HTTPException(502, "Discord could not check the bot's permissions.")
+            role_ids = set(response.json().get("roles", [])) | {str(guild_id)}
+            permissions = 0
+            for role in roles:
+                if str(role["id"]) in role_ids:
+                    permissions |= int(role.get("permissions", 0))
+            if not permissions & 8:
+                raise HTTPException(400, "Give the custom bot Administrator permission and place its role above the roles it manages.")
+            return user
+    except httpx.HTTPError:
+        raise HTTPException(502, "Discord is unreachable. Your existing bot remains unchanged.") from None
+
+
+async def prepare_worker(bot):
+    """Run after login, before cogs load their message references."""
+    if not store.WORKER:
+        return
+    revision = int(os.environ["CUSTOM_BOT_REVISION"])
+    row = store.get(store.WORKER_GUILD)
+    if not row or row["revision"] != revision or row["runtime_id"] != os.environ["CUSTOM_BOT_RUNTIME_ID"] or not row["token_encrypted"] or str(bot.user.id) != row["application_id"]:
+        raise RuntimeError("Custom Bot grant changed during startup.")
+    store.set_runtime(store.WORKER_GUILD, active="switching", status="switching", detail="Moving saved panels.",
+                      lease=time.time() + 60, revision=revision)
+    from utils.custom_bot_panels import migrate
+    ids = {os.environ.get("CUSTOM_BOT_MAIN_ID"), row["application_id"]}
+    with store.connection() as db:
+        ids.update(r[0] for r in db.execute("SELECT DISTINCT target_bot_id FROM custom_bot_panel_moves WHERE guild_id=?", (str(store.WORKER_GUILD),)))
+        ids.update(r[0] for r in db.execute("SELECT bot_id FROM custom_bot_identities WHERE guild_id=?", (str(store.WORKER_GUILD),)))
+    await migrate(bot, store.WORKER_GUILD, ids)
+    bot.custom_bot_prepared = True
+    current = store.get(store.WORKER_GUILD)
+    if not current or current["revision"] != revision or current["runtime_id"] != os.environ["CUSTOM_BOT_RUNTIME_ID"] or not current["token_encrypted"]:
+        raise RuntimeError("Custom Bot grant changed during handover.")
+    # Cogs' on_ready listeners must see their own guild on the first login.
+    store.set_runtime(store.WORKER_GUILD, active=str(bot.user.id), status="starting", detail="Loading server features.",
+                      lease=time.time() + 60, revision=revision)
+
+
+class Worker:
+    def __init__(self, process, directory, revision, runtime_id):
+        self.process, self.directory, self.revision = process, directory, revision
+        self.started = time.monotonic()
+        self.failed_probes = 0
+        self.ready_once = False
+        self.runtime_id = runtime_id
+        self.client = httpx.AsyncClient(transport=httpx.AsyncHTTPTransport(uds=str(Path(directory.name) / "bot.sock")), timeout=120)
+
+    async def call(self, method, path, **kwargs):
+        return await self.client.request(method, "http://custom" + path, **kwargs)
+
+    async def close(self):
+        if self.process.returncode is None:
+            self.process.terminate()
+            try:
+                await asyncio.wait_for(self.process.wait(), 15)
+            except TimeoutError:
+                self.process.kill()
+                await self.process.wait()
+        await self.client.aclose()
+        self.directory.cleanup()
+
+
+class CustomBotManager:
+    def __init__(self, bot):
+        self.bot, self.workers, self.retry = bot, {}, {}
+        self.task = None
+        self.heartbeat_task = None
+        self.lock = asyncio.Lock()
+        self.leader = None
+
+    def start(self):
+        with store.connection():
+            pass
+        self.task = asyncio.create_task(self.run(), name="custom-bot-supervisor")
+        self.heartbeat_task = asyncio.create_task(self.heartbeat(), name="custom-bot-leases")
+
+    async def heartbeat(self):
+        while True:
+            try:
+                for gid, worker in list(self.workers.items()):
+                    if worker.process.returncode is None:
+                        with store.connection() as db:
+                            db.execute("UPDATE custom_bots SET lease_until=? WHERE guild_id=? AND revision=? AND runtime_id=? AND active_bot_id IS NOT NULL",
+                                       (time.time() + 45, gid, worker.revision, worker.runtime_id))
+            except Exception as exc:
+                LOG.warning("Custom Bot lease update will retry (%s)", type(exc).__name__)
+            await asyncio.sleep(5)
+
+    async def close(self):
+        if self.heartbeat_task:
+            self.heartbeat_task.cancel()
+            try:
+                await self.heartbeat_task
+            except asyncio.CancelledError:
+                pass
+        if self.task:
+            self.task.cancel()
+            try:
+                await self.task
+            except asyncio.CancelledError:
+                pass
+            except Exception as exc:
+                LOG.warning("Custom Bot supervisor ended (%s)", type(exc).__name__)
+        for worker in list(self.workers.values()):
+            await worker.close()
+        self.workers.clear()
+        if self.leader:
+            self.leader.close()
+            self.leader = None
+
+    def acquire_leadership(self):
+        handle = open(str(Path(store.DB).resolve().parent / "custom_bot_supervisor.lock"), "a")
+        try:
+            fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            handle.close()
+            return False
+        try:
+            # Only the elected supervisor may clear leases from an old deployment.
+            with store.connection() as db:
+                db.execute("UPDATE custom_bots SET active_bot_id=NULL,runtime_id=NULL,lease_until=0,status=CASE WHEN token_encrypted IS NULL THEN 'main' ELSE 'starting' END")
+        except Exception:
+            handle.close()
+            raise
+        self.leader = handle
+        store.invalidate()
+        return True
+
+    async def spawn(self, row):
+        directory = tempfile.TemporaryDirectory(prefix="cloudtix-custom-")
+        process = None
+        runtime_id = uuid.uuid4().hex
+        env = dict(os.environ)
+        env.update(CUSTOM_BOT_GUILD_ID=row["guild_id"], CUSTOM_BOT_REVISION=str(row["revision"]),
+                   CUSTOM_BOT_MAIN_ID=str(self.bot.user.id), CUSTOM_BOT_SOCKET=str(Path(directory.name) / "bot.sock"),
+                   EMOJI_SYNC="false", API_ENABLED="true", CUSTOM_BOT_WORKER="true")
+        env["CUSTOM_BOT_RUNTIME_ID"] = runtime_id
+        env.pop("TOKEN", None)
+        env.pop("CLOUDTIX_VERIFIED_EMOJI_APPLICATION_ID", None)
+        # Each application has its own emoji IDs; never overwrite the main cache.
+        env["CLOUDTIX_EMOJI_CACHE_DIR"] = str((Path(os.getenv("DATA_DIR") or ".") / "jsondb/custom-bot-emojis" / row["application_id"]).resolve())
+        try:
+            token = store.decrypt(row["token_encrypted"])
+            with store.connection() as db:
+                db.execute("UPDATE custom_bots SET runtime_id=? WHERE guild_id=? AND revision=?", (runtime_id, row["guild_id"], row["revision"]))
+            process = await asyncio.create_subprocess_exec(sys.executable, "university_bot.py", cwd=str(Path(__file__).resolve().parents[1]),
+                env=env, stdin=asyncio.subprocess.PIPE, stdout=asyncio.subprocess.DEVNULL, stderr=asyncio.subprocess.DEVNULL)
+            process.stdin.write(json.dumps({"token": token}).encode() + b"\n")
+            await process.stdin.drain()
+            process.stdin.close()
+            self.workers[row["guild_id"]] = Worker(process, directory, row["revision"], runtime_id)
+            store.set_runtime(row["guild_id"], status="starting", detail="Connecting the custom bot.", revision=row["revision"])
+        except Exception:
+            if process is not None and process.returncode is None:
+                process.kill()
+                await process.wait()
+            self.workers.pop(row["guild_id"], None)
+            directory.cleanup()
+            raise
+
+    async def restore(self, guild_id, previous_id=None):
+        store.set_runtime(guild_id, active="switching", lease=time.time() + 180,
+                          status="switching", detail="Restoring the main bot.")
+        from utils.custom_bot_panels import migrate
+        try:
+            # The main bot stays in the guild throughout the hosted session.
+            if self.bot._connection._get_guild(int(guild_id)):
+                ids = {previous_id}
+                with store.connection() as db:
+                    ids.update(r[0] for r in db.execute("SELECT DISTINCT target_bot_id FROM custom_bot_panel_moves WHERE guild_id=?", (str(guild_id),)))
+                    ids.update(r[0] for r in db.execute("SELECT bot_id FROM custom_bot_identities WHERE guild_id=?", (str(guild_id),)))
+                await migrate(self.bot, int(guild_id), ids)
+        except Exception as exc:
+            LOG.warning("Some fallback panels need another handover (%s)", type(exc).__name__)
+        finally:
+            store.set_runtime(guild_id, status="main", detail="The main bot is active.")
+        # Settings may have been edited through the hosted bot while the main
+        # bot's per-guild caches were inactive.
+        from utils import guild_modules
+        await guild_modules.load()
+        from utils.Tools import invalidate_prefix_cache
+        invalidate_prefix_cache(int(guild_id))
+        import inspect
+        for cog in self.bot.cogs.values():
+            refresh = getattr(cog, "refresh", None)
+            if not callable(refresh):
+                continue
+            parameters = inspect.signature(refresh).parameters
+            if "guild_id" not in parameters:
+                continue
+            try:
+                kwargs = {"sync_slash": True} if "sync_slash" in parameters else {}
+                await refresh(guild_id=int(guild_id), **kwargs)
+            except Exception as exc:
+                LOG.warning("Custom Bot fallback cache refresh will retry for %s (%s)", type(cog).__name__, type(exc).__name__)
+        logging_cog = self.bot.get_cog("Logging")
+        if logging_cog and hasattr(logging_cog, "_load_config"):
+            await logging_cog._load_config()
+        applications = self.bot.get_cog("Applications")
+        if applications and hasattr(applications, "_resume_sessions"):
+            await applications._resume_sessions(guild_id=int(guild_id))
+
+    async def run(self):
+        await self.bot.wait_until_ready()
+        while self.leader is None:
+            try:
+                self.acquire_leadership()
+            except Exception as exc:
+                LOG.warning("Custom Bot supervisor startup will retry (%s)", type(exc).__name__)
+            if self.leader is None:
+                await asyncio.sleep(5)
+        while True:
+            try:
+                async with self.lock:
+                    rows = {row["guild_id"]: row for row in store.rows()}
+                    for gid, worker in list(self.workers.items()):
+                        row = rows.get(gid)
+                        if not row or not row["token_encrypted"] or row["revision"] != worker.revision or row["runtime_id"] != worker.runtime_id:
+                            await worker.close()
+                            self.workers.pop(gid, None)
+                            await self.restore(gid, row["application_id"] if row else None)
+                            self.retry.pop(gid, None)
+                    for gid, row in rows.items():
+                        if not row["token_encrypted"]:
+                            if row["active_bot_id"]:
+                                await self.restore(gid, row["application_id"])
+                            continue
+                        worker = self.workers.get(gid)
+                        if self.bot._connection._get_guild(int(gid)) is None:
+                            if worker:
+                                await worker.close()
+                                self.workers.pop(gid, None)
+                            store.set_runtime(gid, status="error", detail="Invite the main bot back to this server before using Custom Bot.")
+                            continue
+                        if worker is None:
+                            if self.retry.get(gid, 0) > time.monotonic():
+                                continue
+                            try:
+                                await self.spawn(row)
+                            except Exception:
+                                store.set_runtime(gid, status="error", detail="Could not start the custom bot. Check the encryption key and hosting resources.")
+                                self.retry[gid] = time.monotonic() + 300
+                            continue
+                        try:
+                            probe = await worker.call("GET", "/api/v1/custom-bot-runtime", headers={"Authorization": "Bearer " + os.getenv("DASHBOARD_API_KEY", "")}, timeout=5)
+                            health = probe.json() if probe.status_code == 200 else {}
+                            if health.get("error"):
+                                raise RuntimeError("Worker features unavailable")
+                            if worker.process.returncode is not None:
+                                raise RuntimeError("Worker exited")
+                            if not health.get("ready"):
+                                if worker.ready_once:
+                                    worker.failed_probes += 1
+                                    if worker.failed_probes >= 3:
+                                        raise RuntimeError("Worker disconnected")
+                                if time.monotonic() - worker.started > 600 and time.time() - float(health.get("progress_at") or 0) > 120:
+                                    raise RuntimeError("Startup timed out")
+                                # Keep a handover lease alive while panels are moving.
+                                if store.get(gid)["active_bot_id"] == "switching":
+                                    store.set_runtime(gid, active="switching", status="switching", lease=time.time() + 45, revision=row["revision"])
+                                continue
+                            worker.failed_probes = 0
+                            worker.ready_once = True
+                            # Disconnect an old support/music voice session before handing over.
+                            for voice in list(self.bot.voice_clients):
+                                if str(voice.guild.id) == gid:
+                                    await voice.disconnect(force=True)
+                            store.set_runtime(gid, active=row["application_id"], lease=time.time() + 45,
+                                              status="active", detail="The custom bot is active.", revision=row["revision"])
+                        except (httpx.HTTPError, RuntimeError, ValueError, KeyError):
+                            worker.failed_probes += 1
+                            if worker.process.returncode is None and worker.failed_probes < 3 and time.monotonic() - worker.started < 600:
+                                continue
+                            await worker.close()
+                            self.workers.pop(gid, None)
+                            await self.restore(gid, row["application_id"])
+                            store.set_runtime(gid, status="error", detail="Custom bot unavailable. The main bot is active. Check the token, all privileged intents and the bot role.")
+                            self.retry[gid] = time.monotonic() + 300
+            except asyncio.CancelledError:
+                raise
+            except Exception as exc:
+                # Never log a credential-bearing response, request or exception body.
+                LOG.warning("Custom Bot supervisor will retry (%s)", type(exc).__name__)
+            await asyncio.sleep(5)
