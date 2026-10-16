@@ -37,7 +37,7 @@ RUNTIME_ALIASES = {
     "leveling": "leveling", "giveaway": "giveaways", "giveaways": "giveaways",
     "counting": "counting", "nitro": "booster", "notify": "notify",
     "autoreact": "autoreact", "autoresponder": "autoresponder",
-    "custom_commands": "custom-commands", "anonchat": "anonchat",
+    "custom_command_panels": "custom-commands", "custom_commands": "custom-commands", "anonchat": "anonchat",
     "music": "music", "j2c": "j2c", "voice": "invcrole", "ticket": "tickets",
     "stickymessage": "sticky", "tracking": "tracking",
     "invites": "invites", "noprefix": "noprefix",

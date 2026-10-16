@@ -6,6 +6,7 @@ dynamic items and restart-safe listener panels keep their original dispatch.
 from __future__ import annotations
 
 import asyncio
+import re
 
 import discord
 
@@ -89,11 +90,30 @@ def install(bot) -> None:
             module = guild_modules.module_for_callable(dynamic[0]) or module
         if blocked(interaction, module):
             return
-        if item is not None and (item.view is None or item.view.is_finished()):
+        if item is not None and not dynamic and (item.view is None or item.view.is_finished()):
             schedule(interaction)
             return
         if item is not None or dynamic:
             return original_view(component_type, custom_id, interaction)
+        durable = re.fullmatch(r"cloudtix:custom:([a-f0-9]{24}):([bs]):([a-f0-9]{16})", custom_id)
+        if durable:
+            # During a cog reload the DynamicItem classes may briefly be
+            # absent. Keep durable controls recoverable instead of calling
+            # them expired; the resolver also handles the loading state.
+            from utils.custom_command_panels import dispatch_dynamic
+            store.add_task(asyncio.create_task(dispatch_dynamic(interaction, durable[1],
+                "buttons" if durable[2] == "b" else "selects", durable[3])))
+            return
+        # Old custom-command components used random IDs and were not persisted.
+        # A working view/dynamic handler above always wins. For unregistered
+        # own messages, let the custom service try a verified in-place recovery.
+        custom = getattr(bot, "get_cog", lambda _: None)("CustomCommandsService")
+        message = getattr(interaction, "message", None)
+        if (custom is not None and interaction.guild_id in custom._commands
+                and re.fullmatch(r"[a-f0-9]{32}", custom_id)
+                and message is not None and message.author.id == bot.user.id):
+            store.add_task(asyncio.create_task(custom.panels.recover_on_click(interaction)))
+            return
         listeners = bot.extra_events.get("on_interaction", [])
         if module and any(guild_modules.module_for_callable(callback) == module for callback in listeners):
             # Let the existing listener recover its persistent panel first.

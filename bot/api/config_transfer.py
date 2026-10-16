@@ -65,6 +65,9 @@ USER_DATA_TABLES = {
 
 # Tables that are global, not per guild.
 GLOBAL_TABLES = {
+    # Runtime message identities/context must never be cloned into another
+    # guild. Whole-database snapshots still retain them for bot restarts.
+    "custom_command_panels", "custom_command_panel_scans", "custom_command_legacy_refs",
     "premium_accounts", "premium_slots", "premium_slot_cooldowns", "premium_purchase_requests", "premium_server_grants", "premium_server_notices", "premium_v2_meta",
     "coin_wallets", "coin_transactions", "coin_redemptions", "coin_admin_grants", "growth_snapshots",
     "user_blacklist",

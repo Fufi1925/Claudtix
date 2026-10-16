@@ -1,6 +1,12 @@
 {
  "commits": [
   {
+   "commit": "11e8a768c84ad97e9a1d57b62a10e90e071c67c1",
+   "at": "1792154086",
+   "subject": "Schicht- und Aktivitäts-Buttons mit privaten Components-v2-Antworten versehen",
+   "body": "Die Rückmeldungen nach dem Drücken von On-Shift und Off-Shift sowie Bestätigen und Beenden eines Aktivitäts-Checks verwenden jetzt Components-v2-Statuskarten statt reiner Textnachrichten. Die Karten tragen die bestehenden zentral aufgelösten CloudTIX-Custom-Emojis für Erfolg, Information, Warnung oder Fehler. Auch der Beenden-Button beim Aktivitäts-Check hat jetzt ein Custom-Emoji.\n\nEine gemeinsame Antwortfunktion berücksichtigt, ob eine Interaktion bereits bestätigt oder zurückgestellt wurde, und verwendet dann die passende erste Antwort oder Follow-up-Nachricht. Sämtliche neuen Karten sind nur für die klickende Person sichtbar, erlauben keine Erwähnungen und verwenden Deutsch oder Englisch entsprechend deren Discord-Sprache.\n\nErfolgreiche Statusänderungen, bereits aktive oder beendete Schichten, doppelte Aktivitätsbestätigungen, fehlende Teilnehmerberechtigung, fehlende Leitungsrechte, deaktivierte Module, beendete Checks und ungültige alte Nachrichten erhalten ebenfalls Karten. Unbekannte Check- und Panel-Hinweise sind jetzt in beiden Sprachen verständlich formuliert. Gemeinsame Fehlerbehandlung ist auch für unerwartete Button-Callback-Fehler vorhanden, da solche Fehler nicht durch den Slash-Befehls-Fehlerhandler laufen. Technische Fehler werden mit Ursache im Bot-Log protokolliert; die private Karte enthält den verständlichen allgemeinen Hinweis.\n\nDie vorhandenen persistenten Button-IDs bleiben erhalten, sodass bestehende Panel-Nachrichten nach dem Neustart weiter funktionieren. Die Schichtbefehle /shift on und /shift off verwenden über ihren gemeinsamen Ablauf dieselben neuen Rückmeldungen. Speicherung, Teilnehmerprüfung und die bisherigen öffentlichen Panels und Auswertungen werden durch diese Darstellungsänderung nicht ersetzt.\n\nDie Bedienungsdokumentation im bestehenden Dokument für Team-Tools und das vollständige Tester-Archiv wurden aktualisiert. Tatsächlich durchgeführt: Python-Syntaxprüfung von bot/cogs/commands/team_operations.py sowie git diff --check, beide erfolgreich. Die relevanten Antwortpfade wurden im Quelltext geprüft. Keine automatischen Tests ausgeführt und kein Live-Button-Klick in Discord bestätigt."
+  },
+  {
    "commit": "01a09316eeef111fc5e781950c1226c84cc8e092",
    "at": "1792142687",
    "subject": "Startfehler der Feature-Schalter und fehlerhafte Backup-Auswertung beheben",

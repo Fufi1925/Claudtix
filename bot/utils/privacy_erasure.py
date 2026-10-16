@@ -161,6 +161,9 @@ def subject_export(user_id: str) -> dict[str, Any]:
     """Maschinenlesbare Kopie der direkt zum Konto gespeicherten Daten."""
     uid = str(user_id)
     datasets = {
+        "custom_command_panels": [{key: value for key, value in row.items()
+            if key in {"guild_id", "channel_id", "message_id", "command_name", "owner_id", "context_json", "private", "updated_at"}}
+            for row in _export_rows("db/custom_commands.db", "custom_command_panels", "CAST(owner_id AS TEXT)=?", (uid,))],
         "verification_membership_watch": _export_rows(
             "db/verification.db", "verification_membership_watch", "CAST(user_id AS TEXT)=?", (uid,)
         ),
@@ -240,6 +243,7 @@ def subject_export(user_id: str) -> dict[str, Any]:
         datasets["account_sessions"] = []
 
     descriptions = [
+        {"key": "custom_command_panels", "label": "Eigene Custom-Command-Panels", "count": len(datasets["custom_command_panels"]), "purpose": "Dauerhafte Buttons und Auswahlleisten wiederherstellen"},
         {"key": "verification_membership_watch", "label": "Laufende Verifizierungs-Blacklist-Prüfung", "count": len(datasets["verification_membership_watch"]), "purpose": "Nachprüfung und Anforderung einer neuen Verifizierung"},
         {"key": "cloudy_messages", "label": "Persönlicher Cloudy-Chat", "count": len(datasets["cloudy_messages"]), "purpose": "Seitenhilfe und persönliche Unterhaltung"},
         {"key": "cloudy_conversations", "label": "Cloudy-Gesprächsstatus", "count": len(datasets["cloudy_conversations"]), "purpose": "Gesprächstrennung und Anfragelimits"},
@@ -388,6 +392,7 @@ def erase_subject(user_id: str, username: str = "") -> dict[str, int]:
     result["verification_membership_watch"] = _delete("db/verification.db", "verification_membership_watch", "CAST(user_id AS TEXT)=?", (uid,))
     result["verification_oauth_grants"] = _delete("db/verification.db", "verification_oauth_grants", "CAST(user_id AS TEXT)=?", (uid,))
     result["verification_pull_authorizations"] = _delete("db/verification.db", "verification_pull_authorizations", "CAST(user_id AS TEXT)=?", (uid,))
+    result["custom_command_panels"] = _delete("db/custom_commands.db", "custom_command_panels", "CAST(owner_id AS TEXT)=?", (uid,))
     result["discord_ai_chat"] = _delete("db/ai_chat.db", "chat_turns", "CAST(user_id AS TEXT)=?", (uid,))
     result["discord_ai_limits"] = _delete("db/ai_chat.db", "chat_limits", "CAST(user_id AS TEXT)=?", (uid,))
     result["ticket_ai_coaching"] = _delete("db/ticket.db", "ticket_ai_coaching", "user_id=?", (uid,))

@@ -15,6 +15,7 @@ from discord.ext import commands
 from core import Cog
 from utils import custom_commands as store
 from utils import custom_command_messages
+from utils.custom_command_panels import PanelManager
 
 logger = logging.getLogger("custom_commands")
 
@@ -26,14 +27,17 @@ class CustomCommandsService(Cog):
         self._slash_names: dict[int, set[str]] = {}
         self._slash_sync_tasks: dict[int, asyncio.Task] = {}
         self._cooldowns: dict[tuple[int, str, int], float] = {}
+        self.panels = PanelManager(self)
 
     async def cog_load(self):
         # Existing guild commands remain registered at Discord across restarts.
         # Rebuild the local dispatch tree without syncing every guild on boot.
         await self.refresh(sync_slash=False)
+        await self.panels.start()
         logger.info("Custom command service loaded for %s guilds", len(self._commands))
 
     def cog_unload(self):
+        self.panels.stop()
         for task in self._slash_sync_tasks.values():
             task.cancel()
         self._slash_sync_tasks.clear()
@@ -86,6 +90,8 @@ class CustomCommandsService(Cog):
             if not self._commands[guild_id]:
                 self._commands.pop(guild_id, None)
             await self._refresh_slash(guild_id, sync=sync_slash)
+        if self.panels.task is not None:
+            await self.panels.changed(guild_id)
         logger.info("Custom commands refreshed for guild %s", guild_id or "all")
 
     async def _refresh_slash(self, guild_id: int, *, sync: bool):
@@ -141,8 +147,13 @@ class CustomCommandsService(Cog):
                 message_data = (action or {}).get("message") if isinstance((action or {}).get("message"), dict) else {}
                 if message_data.get("components_v2"):
                     text = None
-                if not sent: await interaction.response.send_message(text or None, ephemeral=ephemeral, **kwargs); sent = True
-                else: await interaction.followup.send(text or None, ephemeral=ephemeral, **kwargs)
+                if not sent:
+                    await interaction.response.send_message(text or None, ephemeral=ephemeral, **kwargs)
+                    published = await interaction.original_response() if getattr(kwargs.get("view"), "_cloudtix_panel_token", None) else None
+                    sent = True
+                else:
+                    published = await interaction.followup.send(text or None, ephemeral=ephemeral, wait=True, **kwargs)
+                await self.panels.bind(published, kwargs)
             await self._run_actions(current, interaction.user, interaction.guild, interaction.channel, arguments, send, values)
             if not sent and not interaction.response.is_done():
                 await interaction.response.send_message("Command ausgeführt.", ephemeral=True)
@@ -231,7 +242,7 @@ class CustomCommandsService(Cog):
 
     async def _component_dispatch(self, interaction: discord.Interaction, actions: list,
                                   guild, channel, arguments: str, variables=None, *,
-                                  force_private: bool = False):
+                                  force_private: bool = False, command_name: str = "", member=None):
         """Run a local component flow, optionally forcing private replies.
 
         Imported component custom_ids cannot safely be replayed. Their new
@@ -239,31 +250,34 @@ class CustomCommandsService(Cog):
         Older saved buttons retain their configured public/private behaviour.
         """
         sent = False
+        member = member or interaction.user
 
         async def send(text, action=None):
             nonlocal sent
             action = action or {}
-            kwargs = await self._reply_options(action, interaction.user, guild, channel, arguments, variables)
+            kwargs = await self._reply_options(action, member, guild, channel, arguments, variables)
             kwargs["allowed_mentions"] = discord.AllowedMentions(users=True, roles=True, everyone=False)
             payload = action.get("message") if isinstance(action.get("message"), dict) else {}
             if payload.get("components_v2"):
                 text = None
             if not sent and not interaction.response.is_done():
                 await interaction.response.send_message(text or None, ephemeral=(force_private or bool(action.get("ephemeral"))), **kwargs)
+                published = await interaction.original_response() if getattr(kwargs.get("view"), "_cloudtix_panel_token", None) else None
             else:
-                await interaction.followup.send(text or None, ephemeral=(force_private or bool(action.get("ephemeral"))), **kwargs)
+                published = await interaction.followup.send(text or None, ephemeral=(force_private or bool(action.get("ephemeral"))), wait=True, **kwargs)
+            await self.panels.bind(published, kwargs)
             sent = True
 
-        child = {"response": "", "config": {"actions": actions}}
-        await self._run_actions(child, interaction.user, guild, channel, arguments, send, variables)
-        if not sent and not interaction.response.is_done():
-            await interaction.response.send_message(
-                "Für dieses importierte Element wurde noch keine private Nachricht konfiguriert.",
-                ephemeral=True,
-            )
+        child = {"name": command_name, "response": "", "config": {"actions": actions}}
+        await self._run_actions(child, member, guild, channel, arguments, send, variables)
+        if not sent:
+            from utils.custom_command_panels import notice
+            await notice(interaction,
+                "Aktion ausgeführt. Für dieses Element ist keine weitere Antwort konfiguriert." if actions else "Für dieses Element ist noch keine Aktion konfiguriert.",
+                "Action completed. No further reply is configured for this control." if actions else "No action is configured for this control yet.", "info")
 
     async def _reply_options(self, action: dict, member, guild, channel,
-                             arguments: str, variables=None) -> dict:
+                             arguments: str, variables=None, *, panel_token=None, include_files=True) -> dict:
         options: dict = {}
         message_data = action.get("message") if isinstance(action.get("message"), dict) else {}
         is_v2 = bool(message_data.get("components_v2"))
@@ -295,12 +309,15 @@ class CustomCommandsService(Cog):
         selects = action.get("selects", []) if isinstance(action.get("selects"), list) else []
 
         async def dispatch(interaction: discord.Interaction, actions: list, force_private: bool = False):
-            await self._component_dispatch(interaction, actions, guild, channel, arguments, variables, force_private=force_private)
+            await self._component_dispatch(interaction, actions, guild, channel, arguments, variables,
+                force_private=force_private, command_name=action.get("_panel_command", ""))
 
-        view = custom_command_messages.build_view(message_data, buttons, selects, dispatch)
+        if panel_token is None and (buttons or selects) and action.get("_panel_command"):
+            panel_token = await self.panels.create(action, member, guild, channel, arguments, variables)
+        view = custom_command_messages.build_view(message_data, buttons, selects, dispatch, panel_token=panel_token)
         if view is not None:
             options["view"] = view
-        if message_data.get("attachments"):
+        if include_files and message_data.get("attachments"):
             files = []
             source_channel = guild.get_channel_or_thread(int(message_data.get("source_channel_id", 0) or 0))
             if source_channel is not None and hasattr(source_channel, "fetch_message"):
@@ -328,7 +345,10 @@ class CustomCommandsService(Cog):
         async def run(items, depth=0):
             if depth > 4:
                 return
-            for action in items[:25]:
+            for original_action in items[:25]:
+                action = dict(original_action)
+                if entry.get("name"):
+                    action["_panel_command"] = entry["name"]
                 kind = action.get("type")
                 message_data = action.get("message") if isinstance(action.get("message"), dict) else {}
                 source_text = message_data.get("content") if "content" in message_data else action.get("text", "")
@@ -340,12 +360,14 @@ class CustomCommandsService(Cog):
                     await send(text, action)
                 elif kind == "dm" and (text or has_message):
                     kwargs = await self._reply_options(action, member, guild, channel, arguments, variables)
-                    await member.send(text or None, _university_dm_custom_copy=True, **kwargs)
+                    published = await member.send(text or None, _university_dm_custom_copy=True, **kwargs)
+                    await self.panels.bind(published, kwargs)
                 elif kind == "send_channel" and (text or has_message):
                     target = guild.get_channel_or_thread(int(action.get("channel_id", 0) or 0))
                     if target is not None:
                         kwargs = await self._reply_options(action, member, guild, target, arguments, variables)
-                        await target.send(text or None, allowed_mentions=discord.AllowedMentions(users=True, roles=True, everyone=False), **kwargs)
+                        published = await target.send(text or None, allowed_mentions=discord.AllowedMentions(users=True, roles=True, everyone=False), **kwargs)
+                        await self.panels.bind(published, kwargs)
                 elif kind in ("add_role", "remove_role"):
                     role = guild.get_role(int(action.get("role_id", 0) or 0))
                     if role is not None:
@@ -417,12 +439,13 @@ class CustomCommandsService(Cog):
                 message_data = (action or {}).get("message") if isinstance((action or {}).get("message"), dict) else {}
                 if message_data.get("components_v2"):
                     text = None
-                await message.channel.send(
+                published = await message.channel.send(
                     text or None,
                     allowed_mentions=discord.AllowedMentions(
                         users=True, roles=True, everyone=False, replied_user=False
                     ), **kwargs,
                 )
+                await self.panels.bind(published, kwargs)
             await self._run_actions(
                 entry, message.author, message.guild, message.channel, arguments, send
             )

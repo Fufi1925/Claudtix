@@ -9960,6 +9960,15 @@ export const phrasePairs: Array<[de: string, en: string]> = [
   // Generator neu laufen lassen.
   // ════════════════════════════════════════════════════════════════
   ["• Louckup- und Statusbot-Daten, sofern vorhanden", "• Louckup and Statusbot data if available"],
+
+  // ════════════════════════════════════════════════════════════════
+  // Vollstaendige Abdeckung der Dashboard-Oberflaeche. Diese Eintraege
+  // stammen aus tools/build_dom_translations.py — nicht von Hand hier
+  // pflegen, sondern die Batches in tools/i18n_work/ anpassen und den
+  // Generator neu laufen lassen.
+  // ════════════════════════════════════════════════════════════════
+  ["Eigene Custom-Command-Panels", "Your custom command panels"],
+  ["Dauerhafte Buttons und Auswahlleisten wiederherstellen", "Restore persistent buttons and dropdowns"],
 ];
 
 /**

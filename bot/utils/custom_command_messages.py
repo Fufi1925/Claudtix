@@ -7,6 +7,7 @@ remain links, while interactive buttons/select options get local action lists.
 from __future__ import annotations
 
 import io
+import hashlib
 import re
 from typing import Any, Awaitable, Callable
 
@@ -170,11 +171,18 @@ def _style(value: str) -> discord.ButtonStyle:
             "green": discord.ButtonStyle.success, "red": discord.ButtonStyle.danger}.get(value, discord.ButtonStyle.primary)
 
 
+def control_key(kind, definition, index):
+    """Stable ASCII routing key; labels/languages may change independently."""
+    identity = str(definition.get("id") or f"position-{index}")
+    return hashlib.sha256(f"{kind}:{identity}".encode()).hexdigest()[:16]
+
+
 def build_view(message: dict, buttons: list, selects: list,
-               dispatch: Callable[..., Awaitable[None]]):
+               dispatch: Callable[..., Awaitable[None]], *, panel_token: str | None = None):
     """Build either a classic View or a Components-V2 LayoutView."""
     v2 = bool(message.get("components_v2"))
-    view = discord.ui.LayoutView(timeout=900) if v2 else discord.ui.View(timeout=900)
+    view = discord.ui.LayoutView(timeout=None) if v2 else discord.ui.View(timeout=None)
+    view._cloudtix_panel_token = panel_token
     # Generic builders hide the originating cog behind local callbacks. Keep
     # that origin so the shared module gate can pause custom-command actions;
     # message-editor actions (a tool, not a cog) remain independent.
@@ -199,13 +207,15 @@ def build_view(message: dict, buttons: list, selects: list,
     rows = []
     for start in range(0, len(buttons), 5):
         row_items = []
-        for definition in buttons[start:start + 5]:
+        for offset, definition in enumerate(buttons[start:start + 5]):
             url = str(definition.get("url") or "")
             button = discord.ui.Button(
                 label=str(definition.get("label") or "Button")[:80],
                 emoji=str(definition.get("emoji") or "") or None,
                 style=discord.ButtonStyle.link if url else _style(str(definition.get("style") or "blue")),
                 url=url or None,
+                **({"custom_id": f"cloudtix:custom:{panel_token}:b:{control_key('buttons', definition, start + offset)}"}
+                   if panel_token and not url else {}),
             )
             if not url:
                 button._university_module = view._university_module
@@ -216,7 +226,7 @@ def build_view(message: dict, buttons: list, selects: list,
         if row_items:
             rows.append(discord.ui.ActionRow(*row_items) if v2 else row_items)
 
-    for definition in selects[:5]:
+    for index, definition in enumerate(selects[:5]):
         options = []
         for option in (definition.get("options") or [])[:25]:
             options.append(discord.SelectOption(
@@ -232,6 +242,8 @@ def build_view(message: dict, buttons: list, selects: list,
             min_values=max(0, min(int(definition.get("min_values", 1) or 0), len(options))),
             max_values=max(1, min(int(definition.get("max_values", 1) or 1), len(options))),
             options=options,
+            **({"custom_id": f"cloudtix:custom:{panel_token}:s:{control_key('selects', definition, index)}"}
+               if panel_token else {}),
         )
         select._university_module = view._university_module
         async def selected(interaction: discord.Interaction, data=definition, component=select):

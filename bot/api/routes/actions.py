@@ -783,8 +783,10 @@ async def _refresh_custom_commands(bot, guild_id: int):
     # Updating the in-process listener is fast. Discord's guild slash sync can
     # take seconds (or wait on a rate limit), so it must never hold the
     # dashboard request open after the database has already been committed.
-    await service.refresh(guild_id, sync_slash=False)
-    service.schedule_slash_sync(guild_id)
+    async def update_runtime():
+        await service.refresh(guild_id, sync_slash=False)
+        service.schedule_slash_sync(guild_id)
+    await run_on_bot_loop(update_runtime())
 
 
 @router.get("/{guild_id}/custom-commands", summary="List custom commands")
