@@ -63,17 +63,18 @@ veröffentlichen** auswählen. Die Liste der laufenden Schichten bleibt dynamisc
 
 ## Ticket-Kategorie für Beschwerden
 
-Unter **Tickets** in der Panel-Liste direkt **Nutzerauswahl** wählen. Derselbe
-Reiter steht im Panel- und Kategorie-Editor direkt neben **Allgemein**. Auch
-**Allgemein** bietet einen direkten Einstieg **Nutzerauswahl für Beschwerden**.
-Die Einstellung liegt damit nicht mehr tief zwischen den allgemeinen
-Kategorie-Feldern.
+Unter **Tickets** das gewünschte Panel oder eine seiner Kategorien in der
+dauerhaften Auswahl öffnen. **Nutzerauswahl** in der Bereichsübersicht öffnet
+direkt die Einstellung auf derselben Seite. Mehrere Bereiche dürfen geöffnet
+bleiben; **Alle öffnen** zeigt die gesamte Konfiguration. Der komplette
+Ticket-Arbeitsbereich ist in [ticket-workspace-overview.md](ticket-workspace-overview.md)
+beschrieben.
 
 Im Panel den Schalter **Gemeldeten Nutzer vor dem Öffnen auswählen** aktivieren
 und speichern. Diese Vorgabe gilt für Kategorien ohne eigene Einstellung.
-Unter **Nutzerauswahl je Kategorie** sind alle Kategorien mit ihrem aktuellen
-Auswahlstatus aufgeführt. **Nutzerauswahl einstellen** öffnet direkt die passende
-Kategorie. Dort zwischen **Vom Panel übernehmen**, **Für diese Kategorie
+Unter **Kategorien** sind die Kategorien mit ihrem aktuellen Auswahlstatus
+aufgeführt. **Nutzerauswahl** auf einer Kategorie-Karte öffnet direkt die passende
+Einstellung. Dort zwischen **Vom Panel übernehmen**, **Für diese Kategorie
 einschalten** und **Für diese Kategorie ausschalten** wählen und speichern.
 So kann die Auswahl beispielsweise nur für Teambeschwerden gelten.
 Bestehende ausdrückliche Kategorie-Einstellungen bleiben erhalten; mit

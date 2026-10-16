@@ -1,14 +1,13 @@
 "use client";
 import { DashboardPrimaryAction } from "@/components/dashboard/dashboard-page-header";
 
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
   ArrowLeft,
   Clock,
-  Copy,
-  FileText,
   Loader2,
   Plus,
+  Save,
   Send,
   Settings2,
   Ticket,
@@ -25,11 +24,13 @@ import { EmojiText } from "@/components/dashboard/emoji-field";
 import { StickySaveBar, useSaveGuard } from "@/components/dashboard/save-bar";
 import { TicketNotifyPanel } from "@/components/dashboard/ticket-notify-panel";
 import { localizedConfirm } from "@/lib/i18n/browser-language";
+import { TicketSectionContext, TicketSettingsGroup, TicketWorkspaceNavigation } from "./ticket-workspace-layout";
+import styles from "./ticket-workspace.module.css";
 
 const BusyContext = React.createContext(false);
 const BOX = "rounded-2xl border border-white/[.07] cloudtix-workspace-card bg-[#202124] p-4 sm:p-6";
 const INPUT =
-  "w-full min-w-0 rounded-xl border border-white/[.08] cloudtix-workspace-field bg-[#1a1a1a] px-3 py-2.5 text-sm text-slate-100 outline-none focus:border-indigo-400/60";
+  "w-full min-w-0 rounded-xl border border-white/[.08] cloudtix-workspace-field bg-[#1a1a1a] px-3 py-2.5 text-sm text-slate-100 outline-none focus:border-[#83c8a1]/60";
 const BUTTON =
   "inline-flex items-center justify-center gap-2 rounded-xl border border-white/10 bg-white/[.04] px-3 py-2 text-sm text-slate-200 hover:bg-white/[.08] disabled:opacity-40";
 const defaults: Record<string, any> = {
@@ -76,18 +77,20 @@ const defaults: Record<string, any> = {
   rating_questions: [],
 };
 const tabs = [
-  ["general", "Allgemein"],
+  ["general", "Basis und Rechte"],
+  ["categories", "Kategorien"],
   ["reported-user", "Nutzerauswahl"],
   ["messages", "Nachrichten"],
-  ["categories", "Kategorien"],
+  ["hours", "Öffnungszeiten"],
   ["snippets", "Textbausteine"],
   ["rating", "Bewertungen"],
   ["automation", "Automationen"],
   ["logs", "Protokolle"],
+  ["notifications", "Benachrichtigungen"],
   ["claim", "Übernahme"],
 ];
 const categoryTabs = [
-  ["general", "Allgemein"],
+  ["general", "Basis und Rechte"],
   ["reported-user", "Nutzerauswahl"],
   ["messages", "Eröffnungsnachricht"],
   ["opening", "Eröffnungsformular"],
@@ -121,28 +124,26 @@ function Field({ label, hint, children }: any) {
     </div>
   );
 }
-function Section({ title, hint, children }: any) {
+function Section({ title, hint, children, columns = false }: any) {
   return (
-    <section className={BOX}>
-      <h3 className="mb-1 font-semibold text-white">{title}</h3>
-      {hint && <p className="mb-5 text-sm text-slate-400">{hint}</p>}
-      <div className="mt-5 space-y-5">{children}</div>
+    <section className={`${styles.section} cloudtix-workspace-card bg-[#202124]`}>
+      <h4>{title}</h4>
+      {hint && <p className={styles.sectionHint}>{hint}</p>}
+      <div className={columns ? `${styles.sectionFields} ${styles.fieldsGrid}` : styles.sectionFields}>{children}</div>
     </section>
   );
 }
-function Navigation({ items, value, onChange }: any) {
+function Navigation({ items, onChange }: any) {
   return (
     <nav
       aria-label="Ticket-Einstellungen"
-      className="flex gap-1 overflow-x-auto rounded-2xl border border-white/[.07] cloudtix-workspace-card bg-[#202124] p-2"
+      className={styles.sectionNav}
     >
       {items.map(([id, label]: string[]) => (
         <button
           key={id}
           type="button"
-          aria-current={value === id ? "page" : undefined}
           onClick={() => onChange(id)}
-          className={`shrink-0 rounded-xl px-3 py-2 text-sm ${value === id ? "bg-indigo-400/15 text-indigo-300" : "text-slate-400 hover:bg-white/5"}`}
         >
           {label}
         </button>
@@ -219,15 +220,15 @@ function FormEditor({
                   fields.map((x: any, n: number) =>
                     n === i
                       ? {
-                          ...x,
-                          type,
-                          max_length: type === "paragraph" ? 4000 : 200,
-                          ...(type === "checkbox" ? {
-                            options: (x.options || []).some((option: string) => option.trim())
-                              ? x.options.filter((option: string) => option.trim()).slice(0, 10)
-                              : ["Option 1"],
-                          } : {}),
-                        }
+                        ...x,
+                        type,
+                        max_length: type === "paragraph" ? 4000 : 200,
+                        ...(type === "checkbox" ? {
+                          options: (x.options || []).some((option: string) => option.trim())
+                            ? x.options.filter((option: string) => option.trim()).slice(0, 10)
+                            : ["Option 1"],
+                        } : {}),
+                      }
                       : x,
                   ),
                 )
@@ -464,15 +465,29 @@ export function TicketPanels({ guildId }: { guildId: string }) {
     [draft, setDraft] = useState<any>(null),
     [base, setBase] = useState<any>(null),
     [busy, setBusy] = useState(false),
-    [tab, setTab] = useState("general"),
     [category, setCategory] = useState<any>(null),
     [categoryBase, setCategoryBase] = useState<any>(null),
-    [catTab, setCatTab] = useState("general"),
     [dialog, setDialog] = useState<"panel" | "category" | null>(null),
     [newName, setNewName] = useState(""),
     [newChannel, setNewChannel] = useState(""),
     [copyFrom, setCopyFrom] = useState(""),
     [serverDraft, setServerDraft] = useState<any>(null);
+  const [expanded, setExpanded] = useState<Record<string, boolean>>({ general: true });
+  const actionPending = useRef(false);
+  const [requestedSection, setRequestedSection] = useState<string | null>(null);
+  const selectedPanelId = draft?.panel_id;
+  const selectedCategoryId = category?.category_id;
+  const jump = (id: string) => { setExpanded(current => ({ ...current, [id]: true })); setRequestedSection(id); };
+  useEffect(() => {
+    if (!requestedSection || !selectedPanelId) return;
+    const frame = requestAnimationFrame(() => {
+      document.getElementById(`ticket-settings-${requestedSection}`)?.scrollIntoView({
+        block: "start", behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
+      });
+      setRequestedSection(null);
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [requestedSection, selectedPanelId, selectedCategoryId]);
   const load = useCallback(async () => {
     try {
       const result = await api.getTicketPanels(guildId);
@@ -486,28 +501,38 @@ export function TicketPanels({ guildId }: { guildId: string }) {
     }
   }, [guildId]);
   useEffect(() => {
-    load().catch(() => {});
+    let alive = true;
+    setData(null); setError("");
+    setDraft(null); setBase(null); setCategory(null); setCategoryBase(null);
+    load().then(result => {
+      if (alive && result.panels.length) {
+        setDraft(structuredClone(result.panels[0]));
+        setBase(structuredClone(result.panels[0]));
+      }
+    }).catch(() => { });
+    return () => { alive = false; };
   }, [load]);
   const [preview, setPreview] = useState<any>(null);
   const previewDraft = JSON.stringify(
     draft
       ? {
-          ticket_welcome_title:
-            category?.ticket_welcome_title || draft.ticket_welcome_title,
-          ticket_welcome_message:
-            category?.ticket_welcome_message || draft.ticket_welcome_message,
-          ticket_created_message: draft.ticket_created_message,
-          ticket_questions: draft.ticket_questions,
-          category_id: category?.category_id,
-        }
+        ticket_welcome_title:
+          category?.ticket_welcome_title || draft.ticket_welcome_title,
+        ticket_welcome_message:
+          category?.ticket_welcome_message || draft.ticket_welcome_message,
+        ticket_created_message: draft.ticket_created_message,
+        ticket_questions: draft.ticket_questions,
+        category_id: category?.category_id,
+      }
       : {},
   );
   useEffect(() => {
-    if (!draft) return;
+    if (!selectedPanelId) return;
+    setPreview(null);
     let alive = true;
     const timer = setTimeout(() => {
       api
-        .ticketPanelVorschau(guildId, draft.panel_id, JSON.parse(previewDraft))
+        .ticketPanelVorschau(guildId, selectedPanelId, JSON.parse(previewDraft))
         .then((v) => {
           if (alive) setPreview(v);
         })
@@ -519,7 +544,7 @@ export function TicketPanels({ guildId }: { guildId: string }) {
       alive = false;
       clearTimeout(timer);
     };
-  }, [guildId, draft?.panel_id, previewDraft]);
+  }, [guildId, selectedPanelId, previewDraft]);
   const dirty =
     !!draft &&
     (JSON.stringify(draft) !== JSON.stringify(base) ||
@@ -548,34 +573,40 @@ export function TicketPanels({ guildId }: { guildId: string }) {
       : setDraft({ ...draft, [key]: value });
   };
   const safeNavigate = (action: () => void) => {
+    if (actionPending.current) return false;
     if (
       dirty &&
       !localizedConfirm("Ungespeicherte Ticket-Änderungen verwerfen?")
     )
-      return;
+      return false;
     if (dirty) {
       setDraft(structuredClone(base));
       setCategory(structuredClone(categoryBase));
       setServerDraft(data.server);
     }
     action();
+    return true;
   };
-  const openPanel = (panel: any, nextTab = "general") =>
+  const openPanel = (panel: any, section?: string, selectedCategory: any = null) =>
     safeNavigate(() => {
       setDraft(structuredClone(panel));
       setBase(structuredClone(panel));
-      setCategory(null);
-      setCategoryBase(null);
-      setTab(nextTab);
+      setCategory(structuredClone(selectedCategory));
+      setCategoryBase(structuredClone(selectedCategory));
+      if (section) jump(section);
+      else setExpanded(current => ({ ...current, general: true }));
       setServerDraft(data.server);
     });
-  const openCategory = (selected: any, nextTab = "general") =>
+  const openCategory = (selected: any, section?: string) =>
     safeNavigate(() => {
       setCategory(structuredClone(selected));
       setCategoryBase(structuredClone(selected));
-      setCatTab(nextTab);
+      if (section) jump(section);
+      else setExpanded(current => ({ ...current, general: true }));
     });
   const run = async (action: () => Promise<any>) => {
+    if (actionPending.current) return null;
+    actionPending.current = true;
     setBusy(true);
     try {
       return await action();
@@ -583,6 +614,7 @@ export function TicketPanels({ guildId }: { guildId: string }) {
       toast.error(e.message || "Speichern fehlgeschlagen.");
       return null;
     } finally {
+      actionPending.current = false;
       setBusy(false);
     }
   };
@@ -640,24 +672,26 @@ export function TicketPanels({ guildId }: { guildId: string }) {
         );
         setDraft(panel);
         setBase(structuredClone(panel));
+        setCategory(null);
+        setCategoryBase(null);
       } else {
         const original = draft.categories.find(
           (x: any) => String(x.category_id) === copyFrom,
         );
         const payload = original
           ? {
-              ...structuredClone(original),
-              category_id: undefined,
-              name: newName.trim(),
-            }
+            ...structuredClone(original),
+            category_id: undefined,
+            name: newName.trim(),
+          }
           : {
-              name: newName.trim(),
-              emoji: "",
-              staff_roles: [],
-              button_style: 2,
-              discord_category_id: null,
-              settings: {},
-            };
+            name: newName.trim(),
+            emoji: "",
+            staff_roles: [],
+            button_style: 2,
+            discord_category_id: null,
+            settings: {},
+          };
         const result = await api.saveTicketCategory(
           guildId,
           draft.panel_id,
@@ -674,7 +708,7 @@ export function TicketPanels({ guildId }: { guildId: string }) {
         );
         setCategory(c);
         setCategoryBase(structuredClone(c));
-        setCatTab("general");
+        setExpanded(current => ({ ...current, general: true }));
       }
       setDialog(null);
       setNewName("");
@@ -687,7 +721,7 @@ export function TicketPanels({ guildId }: { guildId: string }) {
         {error ? (
           <>
             <p className="text-rose-300">{error}</p>
-            <button className={BUTTON} onClick={() => load().catch(() => {})}>
+            <button className={BUTTON} onClick={() => load().catch(() => { })}>
               Erneut laden
             </button>
           </>
@@ -698,7 +732,7 @@ export function TicketPanels({ guildId }: { guildId: string }) {
     );
   return (
     <BusyContext.Provider value={busy}>
-      <fieldset disabled={busy} className="min-w-0 space-y-5">
+      <fieldset disabled={busy} className={`${styles.workspace} min-w-0 space-y-5`}>
         {dialog && (
           <div
             role="dialog"
@@ -768,7 +802,7 @@ export function TicketPanels({ guildId }: { guildId: string }) {
                     (dialog === "panel" && !newChannel)
                   }
                   onClick={create}
-                  className={`${BUTTON} bg-indigo-400/15 text-indigo-300`}
+                  className={`${BUTTON} bg-[#83c8a1]/15 text-[#83c8a1]`}
                 >
                   <Plus className="h-4 w-4" />
                   Hinzufügen
@@ -777,981 +811,948 @@ export function TicketPanels({ guildId }: { guildId: string }) {
             </section>
           </div>
         )}
-        <div className="grid grid-cols-2 gap-3">
-          <section className={BOX}>
-            <p className="text-xs text-slate-400">Ticket-Panels</p>
-            <p className="mt-2 text-2xl font-semibold text-white">
-              {data.panels.length}
-            </p>
-          </section>
-          <section className={BOX}>
-            <p className="text-xs text-slate-400">Offene Tickets</p>
-            <p className="mt-2 text-2xl font-semibold text-white">
-              {data.open_tickets}
-            </p>
-          </section>
+        {error && <p role="alert" className="rounded-xl border border-rose-400/20 p-3 text-sm text-rose-300">{error}</p>}
+        <div className={styles.overview}>
+          <div className={styles.stats}>
+            <span><strong>{data.panels.length}</strong> · <span>Ticket-Panels</span></span>
+            <span><strong>{data.panels.reduce((total: number, panel: any) => total + panel.categories.length, 0)}</strong> · <span>Kategorien</span></span>
+            <span><strong>{data.open_tickets}</strong> · <span>Offene Tickets</span></span>
+          </div>
+          <button className={BUTTON} onClick={() => safeNavigate(() => setDialog("panel"))}><Plus size={16} />Neues Panel</button>
         </div>
-        {!draft ? (
-          <Section
-            title="Ticket-Panels"
-            hint="Erstelle getrennte Panels für Support, Bewerbungen oder andere Anliegen. Unter Nutzerauswahl legst du fest, ob beim Öffnen eine Person gemeldet werden soll."
-          >
-            {data.panels.map((p: any) => (
-              <div
-                key={p.panel_id}
-                className="flex min-w-0 flex-col gap-2 rounded-xl border border-white/10 bg-white/[.02] p-3 sm:flex-row sm:items-center"
-              >
-                <button className={`${BUTTON} min-w-0 flex-1 justify-between py-3`} onClick={() => openPanel(p)}>
-                  <span data-no-translate className="min-w-0 break-words text-left">{p.name}</span>
-                  <span className="flex shrink-0 items-center gap-3 text-xs text-slate-400">
-                    {p.categories.length}<Settings2 className="h-4 w-4" />
-                  </span>
-                </button>
-                <button className={`${BUTTON} min-h-11 shrink-0`} onClick={() => openPanel(p, "reported-user")}>
-                  <UserRoundSearch className="h-4 w-4" />Nutzerauswahl
-                </button>
-              </div>
-            ))}
-            <DashboardPrimaryAction><button className={BUTTON} onClick={() => setDialog("panel")}>
-              <Plus className="h-4 w-4" />
-              Neues Panel erstellen
-            </button></DashboardPrimaryAction>
-          </Section>
-        ) : (
-          <>
-            <section className={BOX}>
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <button
-                  className={BUTTON}
-                  onClick={() =>
-                    safeNavigate(() => {
-                      if (category) {
-                        setCategory(null);
-                        setCategoryBase(null);
-                        setDraft(structuredClone(base));
-                        setServerDraft(data.server);
-                      } else {
-                        setDraft(null);
-                        setBase(null);
+        <div className={styles.layout}>
+          <TicketWorkspaceNavigation panels={data.panels} selectedPanel={draft?.panel_id} selectedCategory={category?.category_id}
+            disabled={busy} onSelect={(panel, selected) => openPanel(panel, undefined, selected)}
+            onCreate={() => safeNavigate(() => setDialog("panel"))} />
+          <div className={styles.editor}>
+            {!draft ? (
+              <section className={styles.empty}>
+                <Ticket size={34} className="text-[#83c8a1]" />
+                <h2 className="text-xl font-semibold">{data.panels.length ? "Wähle ein Panel zum Bearbeiten" : "Dein Ticketsystem beginnt hier"}</h2>
+                <p className="max-w-md text-sm text-slate-400">{data.panels.length ? "Alle Panels und Kategorien findest du in der Auswahl." : "Erstelle ein Panel, wähle den Discord-Kanal und füge Kategorien für Support, Bewerbungen oder Beschwerden hinzu."}</p>
+                {!data.panels.length && <DashboardPrimaryAction><button className={BUTTON} onClick={() => setDialog("panel")}><Plus size={16} />Erstes Panel erstellen</button></DashboardPrimaryAction>}
+              </section>
+            ) : (
+              <>
+                <section className={BOX}>
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    {category && <button
+                      className={BUTTON}
+                      onClick={() =>
+                        safeNavigate(() => {
+                          if (category) {
+                            setCategory(null);
+                            setCategoryBase(null);
+                            setDraft(structuredClone(base));
+                            setServerDraft(data.server);
+                          }
+                        })
                       }
-                    })
-                  }
-                >
-                  <ArrowLeft className="h-4 w-4" />
-                  {category ? "Zurück zum Panel" : "Alle Panels"}
-                </button>
-                <h2
-                  data-no-translate
-                  className="min-w-0 flex-1 truncate text-lg font-semibold text-white"
-                >
-                  {category?.name || draft.name}
-                </h2>
-                <button
-                  disabled={busy}
-                  className={`${BUTTON} text-rose-300`}
-                  onClick={() =>
-                    run(async () => {
-                      if (
-                        !localizedConfirm(
-                          category
-                            ? "Diese Ticket-Kategorie wirklich löschen?"
-                            : "Dieses Ticket-Panel wirklich löschen?",
-                        )
-                      )
-                        return;
-                      if (category)
-                        await api.deleteTicketCategory(
-                          guildId,
-                          category.category_id,
-                        );
-                      else await api.deleteTicketPanel(guildId, draft.panel_id);
-                      const next = await load();
-                      if (category) {
-                        const p = next.panels.find(
-                          (x: any) => x.panel_id === draft.panel_id,
-                        );
-                        setDraft(p);
-                        setBase(structuredClone(p));
-                        setCategory(null);
-                        setCategoryBase(null);
-                      } else {
-                        setDraft(null);
-                        setBase(null);
-                      }
-                    })
-                  }
-                >
-                  <Trash2 className="h-4 w-4" />
-                  Löschen
-                </button>
-              </div>
-              {!category && (
-                <div className="mt-5 grid gap-5 sm:grid-cols-2">
-                  <Field label="Panel-Name">
-                    <input
-                      className={INPUT}
-                      maxLength={100}
-                      value={draft.name}
-                      onChange={(e) => patch("name", e.target.value)}
-                    />
-                  </Field>
-                  <Field label="Panel-Kanal">
-                    <ChannelPicker
-                      guildId={guildId}
-                      value={draft.channel_id || ""}
-                      onChange={(v) => patch("channel_id", v)}
-                    />
-                  </Field>
-                  <button
-                    disabled={busy || dirty}
-                    className={BUTTON}
-                    onClick={() =>
-                      run(async () => {
-                        await api.postTicketPanel(guildId, draft.panel_id);
-                        await load();
-                        toast.success("Ticket-Panel gesendet.");
-                      })
-                    }
-                  >
-                    <Send className="h-4 w-4" />
-                    Panel senden
-                  </button>
-                  {dirty && (
-                    <p className="self-center text-xs text-amber-300">
-                      Speichere deine Änderungen vor dem Senden.
-                    </p>
-                  )}
-                </div>
-              )}
-            </section>
-            <Navigation
-              items={category ? categoryTabs : tabs}
-              value={category ? catTab : tab}
-              onChange={category ? setCatTab : setTab}
-            />
-            <fieldset disabled={busy} className="min-w-0 space-y-5">
-              {(category ? catTab : tab) === "reported-user" && (
-                <>
-                  <Section
-                    title="Nutzerauswahl für Beschwerden"
-                    hint={category
-                      ? "Lege fest, ob beim Öffnen dieser Kategorie zuerst die gemeldete Person ausgewählt werden muss."
-                      : "Die Vorgabe gilt für alle Kategorien dieses Panels, die keine eigene Einstellung haben. Einzelne Beschwerde-Kategorien kannst du unten gezielt einstellen."}
-                  >
-                    {category ? (
-                      <Field label="Nutzerauswahl vor dem Öffnen">
-                        <Select
-                          disabled={busy}
-                          value={typeof category.settings?.request_reported_user === "boolean"
-                            ? category.settings.request_reported_user ? "enabled" : "disabled"
-                            : "inherit"}
-                          onValueChange={(value) => set("request_reported_user", value === "inherit" ? undefined : value === "enabled")}
-                          options={[
-                            { value: "inherit", label: "Vom Panel übernehmen" },
-                            { value: "enabled", label: "Für diese Kategorie einschalten" },
-                            { value: "disabled", label: "Für diese Kategorie ausschalten" },
-                          ]}
-                        />
-                      </Field>
-                    ) : (
-                      <InlineToggle
-                        label="Gemeldeten Nutzer vor dem Öffnen auswählen"
-                        hint="Für alle Kategorien ohne eigene Einstellung aktivieren."
-                        checked={preferences.request_reported_user}
-                        onCheckedChange={(value) => set("request_reported_user", value)}
-                      />
-                    )}
-                    <p role="status" className="text-sm text-slate-200">
-                      {preferences.request_reported_user
-                        ? "Aktiv: Beim Öffnen muss zuerst ein Servermitglied ausgewählt werden."
-                        : "Aus: Tickets werden ohne Auswahl einer gemeldeten Person geöffnet."}
-                    </p>
-                    <p className="text-sm leading-relaxed text-slate-400">
-                      Vor dem Öffnen wird ein Servermitglied ausgewählt. Die Auswahl vergibt keinen zusätzlichen Zugriff und pingt die Person nicht an. Das Team sieht sie im Ticket. Discord-Administratoren behalten trotzdem Zugriff.
-                    </p>
-                    <div className="rounded-xl border border-white/[.07] cloudtix-workspace-field bg-[#1a1a1a] p-4">
-                      <h4 className="text-sm font-medium text-slate-200">So läuft ein Beschwerde-Ticket ab</h4>
-                      <ol className="mt-3 list-decimal space-y-2 pl-5 text-sm text-slate-400">
-                        <li>Die Person öffnet die Ticket-Kategorie in Discord.</li>
-                        <li>Sie wählt das Mitglied aus, das sie melden möchte.</li>
-                        <li>Danach folgt das Eröffnungsformular, sofern Fragen eingerichtet sind.</li>
-                        <li>Das Team sieht die gemeldete Person in der Eröffnungsnachricht.</li>
-                      </ol>
-                    </div>
-                    <p className="text-xs text-slate-400">Änderungen speichern. Die Nutzerauswahl funktioniert auch ohne Premium und wirkt auf neu geöffnete Tickets.</p>
-                  </Section>
-                  {!category && (
-                    <Section title="Nutzerauswahl je Kategorie" hint="Für Teambeschwerden einschalten und für andere Anliegen ausgeschaltet lassen.">
-                      {draft.categories.map((c: any) => (
-                        <div key={c.category_id} className="flex min-w-0 flex-col gap-3 rounded-xl border border-white/[.07] p-4 sm:flex-row sm:items-center sm:justify-between">
-                          <div className="min-w-0">
-                            <p data-no-translate className="break-words font-medium text-slate-200">{c.name}</p>
-                            <p className="mt-1 text-xs text-slate-400">
-                              {(c.settings?.request_reported_user ?? preferences.request_reported_user) ? "Nutzerauswahl aktiv" : "Nutzerauswahl aus"}
-                              {typeof c.settings?.request_reported_user !== "boolean" && <> · <span>Vom Panel übernehmen</span></>}
-                            </p>
-                          </div>
-                          <button disabled={busy || dirty} className={`${BUTTON} min-h-11 shrink-0`} onClick={() => openCategory(c, "reported-user")}>
-                            <UserRoundSearch className="h-4 w-4" />Nutzerauswahl einstellen
-                          </button>
-                        </div>
-                      ))}
-                      {!draft.categories.length && <button className={BUTTON} onClick={() => setTab("categories")}>Kategorie erstellen</button>}
-                      {dirty && <p className="text-xs text-amber-300">Speichere die Panel-Vorgabe, bevor du eine Kategorie öffnest.</p>}
-                    </Section>
-                  )}
-                </>
-              )}
-              {(category ? catTab : tab) === "general" && (
-                <>
-                  <button
-                    className={`${BUTTON} w-full justify-between p-4 text-left`}
-                    onClick={() => category ? setCatTab("reported-user") : setTab("reported-user")}
-                  >
-                    <span className="flex items-center gap-2"><UserRoundSearch className="h-4 w-4 shrink-0" />Nutzerauswahl für Beschwerden</span>
-                    <Settings2 className="h-4 w-4 shrink-0" />
-                  </button>
-                  <Section
-                    title={
-                      category
-                        ? "Kategorie-Einstellungen"
-                        : "Allgemeine Ticket-Einstellungen"
-                    }
-                  >
-                    {category && (
-                      <>
-                        <InlineToggle
-                          label="Kategorie aktiv"
-                          checked={preferences.active}
-                          onCheckedChange={(v) => set("active", v)}
-                        />
-                        <Field label="Kategorie-Name">
-                          <input
-                            className={INPUT}
-                            maxLength={80}
-                            value={category.name}
-                            onChange={(e) => patch("name", e.target.value)}
-                          />
-                        </Field>
-                        <Field label="Symbol">
-                          <Text
-                            value={category.emoji}
-                            onChange={(v: string) => patch("emoji", v)}
-                            limit={128}
-                          />
-                        </Field>
-                        <Field label="Discord-Kategorie">
-                          <ChannelPicker
-                            guildId={guildId}
-                            value={category.discord_category_id || ""}
-                            channelTypes={["category", "4"]}
-                            onChange={(v) => patch("discord_category_id", v)}
-                          />
-                        </Field>
-                        <Field label="Team-Rollen">
-                          <MultiRolePicker
-                            guildId={guildId}
-                            value={category.staff_roles || []}
-                            onChange={(v) => patch("staff_roles", v)}
-                          />
-                        </Field>
-                        <Field label="Button-Farbe">
-                          <Select
-                            value={String(category.button_style || 2)}
-                            onValueChange={(v) =>
-                              patch("button_style", Number(v))
-                            }
-                            options={[
-                              { value: "1", label: "Blau" },
-                              { value: "2", label: "Grau" },
-                              { value: "3", label: "Grün" },
-                              { value: "4", label: "Rot" },
-                            ]}
-                          />
-                        </Field>
-                        <Field label="Präfix">
-                          <input
-                            className={INPUT}
-                            maxLength={20}
-                            value={preferences.prefix}
-                            onChange={(e) => set("prefix", e.target.value)}
-                          />
-                        </Field>
-                        <Field label="Beschreibung">
-                          <input
-                            className={INPUT}
-                            maxLength={100}
-                            value={preferences.description}
-                            onChange={(e) => set("description", e.target.value)}
-                          />
-                        </Field>
-                        <Field
-                          label="Auslastungsgrenze"
-                          hint="0 deaktiviert die Auslastungsanzeige für diese Kategorie."
-                        >
-                          <input
-                            type="number"
-                            min={0}
-                            max={1000}
-                            className={INPUT}
-                            value={preferences.capacity}
-                            onChange={(e) =>
-                              set("capacity", Number(e.target.value))
-                            }
-                          />
-                        </Field>
-                        <Field label="Standard-Priorität">
-                          <Select
-                            value={preferences.priority}
-                            onValueChange={(v) => set("priority", v)}
-                            options={priorities}
-                          />
-                        </Field>
-                        <InlineToggle
-                          label="Tickets im Auftrag öffnen erlauben"
-                          hint="Teammitglieder können mit /ticket create ein Ticket für andere Mitglieder eröffnen."
-                          checked={preferences.allow_on_behalf}
-                          onCheckedChange={(v) => set("allow_on_behalf", v)}
-                        />
-                        <InlineToggle
-                          label="Chat nach Übernahme einschränken"
-                          checked={preferences.restrict_claimed}
-                          onCheckedChange={(v) => set("restrict_claimed", v)}
-                        />
-                      </>
-                    )}
-                    {!category && (
-                      <>
-                        <InlineToggle
-                          label="Team beim Öffnen markieren"
-                          checked={preferences.ping_team}
-                          onCheckedChange={(v) => set("ping_team", v)}
-                        />
-                        <Field
-                          label="Gleichzeitige Tickets pro Nutzer"
-                          hint="0 bedeutet unbegrenzt."
-                        >
-                          <input
-                            type="number"
-                            min={0}
-                            max={1000}
-                            className={INPUT}
-                            value={preferences.ticket_limit}
-                            onChange={(e) =>
-                              set("ticket_limit", Number(e.target.value))
-                            }
-                          />
-                        </Field>
-                        <InlineToggle
-                          label="Nur das Team darf Tickets schließen"
-                          checked={preferences.staff_only_close}
-                          onCheckedChange={(v) => set("staff_only_close", v)}
-                        />
-                        <InlineToggle
-                          label="Weitere Personen hinzufügen erlauben"
-                          checked={preferences.allow_participants}
-                          onCheckedChange={(v) => set("allow_participants", v)}
-                        />
-                        <Field label="Aktion beim Verlassen des Servers">
-                          <Select
-                            value={preferences.on_leave}
-                            onValueChange={(v) => set("on_leave", v)}
-                            options={[
-                              { value: "none", label: "Nichts machen" },
-                              { value: "delete", label: "Ticket löschen" },
-                              {
-                                value: "notify",
-                                label: "Info-Nachricht senden",
-                              },
-                            ]}
-                          />
-                        </Field>
-                        <Field
-                          label="Kanalname"
-                          hint="{prefix}, {ticket_number}, {username}, {user_id}, {display_name}, {case_id}"
-                        >
-                          <input
-                            className={INPUT}
-                            maxLength={100}
-                            value={preferences.name_format}
-                            onChange={(e) => set("name_format", e.target.value)}
-                          />
-                        </Field>
-                        <InlineToggle
-                          label="Ticket-Auslastung im Panel anzeigen"
-                          checked={preferences.show_capacity}
-                          onCheckedChange={(v) => set("show_capacity", v)}
-                        />
-                        <Field label="Auswahl der Kategorien">
-                          <Select
-                            value={draft.panel_type || "button"}
-                            onValueChange={(v) => patch("panel_type", v)}
-                            options={[
-                              { value: "button", label: "Buttons" },
-                              { value: "dropdown", label: "Dropdown-Menü" },
-                            ]}
-                          />
-                        </Field>
-                        <Field label="Team-Rollen des Panels">
-                          <MultiRolePicker
-                            guildId={guildId}
-                            value={draft.staff_roles || []}
-                            onChange={(v) => patch("staff_roles", v)}
-                          />
-                        </Field>
-                      </>
-                    )}
-                  </Section>
-                  {!category && (
-                    <Section
-                      title="Öffnungszeiten"
-                      hint="Tickets bleiben jederzeit verfügbar. Außerhalb dieser Zeiten erscheint ein Hinweis und Team-Erinnerungen pausieren."
                     >
-                      <Field label="Zeitzone">
-                        <Select
-                          value={preferences.timezone}
-                          onValueChange={(v) => set("timezone", v)}
-                          options={[
-                            "Europe/Berlin",
-                            "Europe/London",
-                            "America/New_York",
-                            "UTC",
-                          ].map((v) => ({ value: v, label: v }))}
+                      <ArrowLeft className="h-4 w-4" />
+                      Zurück zum Panel
+                    </button>}
+                    <div className="min-w-0 flex-1">
+                      <p className="mb-1 text-xs text-slate-400">{category ? "Kategorie bearbeiten" : "Panel bearbeiten"}</p>
+                      <h2 data-no-translate className="break-words text-lg font-semibold text-white">{category?.name || draft.name}</h2>
+                    </div>
+                    <DashboardPrimaryAction keepInline priority={dirty ? 50 : 10}><button className={`${BUTTON} bg-[#83c8a1]/15 text-[#83c8a1]`} disabled={busy || !dirty} onClick={save}>
+                      {busy ? <Loader2 size={16} className="animate-spin" /> : <Save size={16} />}Änderungen speichern
+                    </button></DashboardPrimaryAction>
+                    <button
+                      disabled={busy}
+                      className={`${BUTTON} text-rose-300`}
+                      onClick={() =>
+                        run(async () => {
+                          if (
+                            !localizedConfirm(
+                              category
+                                ? "Diese Ticket-Kategorie wirklich löschen?"
+                                : "Dieses Ticket-Panel wirklich löschen?",
+                            )
+                          )
+                            return;
+                          if (category)
+                            await api.deleteTicketCategory(
+                              guildId,
+                              category.category_id,
+                            );
+                          else await api.deleteTicketPanel(guildId, draft.panel_id);
+                          const next = await load();
+                          if (category) {
+                            const p = next.panels.find(
+                              (x: any) => x.panel_id === draft.panel_id,
+                            );
+                            setDraft(p);
+                            setBase(structuredClone(p));
+                            setCategory(null);
+                            setCategoryBase(null);
+                          } else {
+                            setDraft(next.panels[0] ? structuredClone(next.panels[0]) : null);
+                            setBase(next.panels[0] ? structuredClone(next.panels[0]) : null);
+                          }
+                        })
+                      }
+                    >
+                      <Trash2 className="h-4 w-4" />
+                      Löschen
+                    </button>
+                  </div>
+                  {!category && (
+                    <div className="mt-5 grid gap-5 sm:grid-cols-2">
+                      <Field label="Panel-Name">
+                        <input
+                          className={INPUT}
+                          maxLength={100}
+                          value={draft.name}
+                          onChange={(e) => patch("name", e.target.value)}
                         />
                       </Field>
-                      {preferences.opening_hours.map((h: any, i: number) => (
-                        <div
-                          key={i}
-                          className="grid grid-cols-[1fr_auto] gap-3"
-                        >
-                          <div className="grid gap-3 sm:grid-cols-3">
-                            <Select
-                              value={String(h.day)}
-                              onValueChange={(v) =>
-                                set(
-                                  "opening_hours",
-                                  preferences.opening_hours.map(
-                                    (x: any, n: number) =>
-                                      n === i ? { ...x, day: Number(v) } : x,
-                                  ),
-                                )
-                              }
-                              options={weekdays.map((label, value) => ({
-                                value: String(value),
-                                label,
-                              }))}
-                            />
-                            <input
-                              aria-label="Beginn"
-                              className={INPUT}
-                              type="time"
-                              value={h.start}
-                              onChange={(e) =>
-                                set(
-                                  "opening_hours",
-                                  preferences.opening_hours.map(
-                                    (x: any, n: number) =>
-                                      n === i
-                                        ? { ...x, start: e.target.value }
-                                        : x,
-                                  ),
-                                )
-                              }
-                            />
-                            <input
-                              aria-label="Ende"
-                              className={INPUT}
-                              type="time"
-                              value={h.end}
-                              onChange={(e) =>
-                                set(
-                                  "opening_hours",
-                                  preferences.opening_hours.map(
-                                    (x: any, n: number) =>
-                                      n === i
-                                        ? { ...x, end: e.target.value }
-                                        : x,
-                                  ),
-                                )
-                              }
-                            />
-                          </div>
-                          <button
-                            aria-label="Öffnungszeit löschen"
-                            className={BUTTON}
-                            onClick={() =>
-                              set(
-                                "opening_hours",
-                                preferences.opening_hours.filter(
-                                  (_: any, n: number) => n !== i,
-                                ),
-                              )
-                            }
-                          >
-                            <Trash2 className="h-4 w-4" />
-                          </button>
-                        </div>
-                      ))}
+                      <Field label="Panel-Kanal">
+                        <ChannelPicker
+                          guildId={guildId}
+                          value={draft.channel_id || ""}
+                          onChange={(v) => patch("channel_id", v)}
+                        />
+                      </Field>
                       <button
+                        disabled={busy || dirty || !draft.channel_id || !draft.categories.length}
                         className={BUTTON}
                         onClick={() =>
-                          set("opening_hours", [
-                            ...preferences.opening_hours,
-                            { day: 0, start: "09:00", end: "17:00" },
-                          ])
+                          run(async () => {
+                            await api.postTicketPanel(guildId, draft.panel_id);
+                            const next = await load();
+                            const posted = next.panels.find((panel: any) => panel.panel_id === draft.panel_id);
+                            if (posted) { setDraft(structuredClone(posted)); setBase(structuredClone(posted)); }
+                            toast.success("Ticket-Panel gesendet.");
+                          })
                         }
                       >
-                        <Clock className="h-4 w-4" />
-                        Zeit hinzufügen
+                        <Send className="h-4 w-4" />
+                        Panel senden
                       </button>
-                    </Section>
+                      <button className={BUTTON} onClick={() => safeNavigate(() => setDialog("category"))}><Plus size={16} />Kategorie erstellen</button>
+                      {dirty && (
+                        <p className="self-center text-xs text-amber-300">
+                          Speichere deine Änderungen vor dem Senden.
+                        </p>
+                      )}
+                    </div>
                   )}
-                </>
-              )}
-              {(category ? catTab : tab) === "messages" && (
-                <>
-                  {!category && (
-                    <Section title="Panel-Nachricht">
-                      <Field label="Titel">
-                        <Text
-                          value={draft.embed_title}
-                          onChange={(v: string) => patch("embed_title", v)}
-                          limit={256}
-                        />
-                      </Field>
-                      <Field label="Beschreibung">
-                        <Text
-                          value={draft.embed_description}
-                          onChange={(v: string) =>
-                            patch("embed_description", v)
-                          }
-                          limit={3000}
-                        />
-                      </Field>
-                      <Field label="Farbe">
-                        <input
-                          aria-label="Farbe"
-                          type="color"
-                          className="h-10 w-16 rounded-lg bg-transparent"
-                          value={`#${Number(draft.embed_color ?? 0x5865f2)
-                            .toString(16)
-                            .padStart(6, "0")}`}
-                          onChange={(e) =>
-                            patch(
-                              "embed_color",
-                              parseInt(e.target.value.slice(1), 16),
-                            )
-                          }
-                        />
-                      </Field>
-                      {[
-                        ["embed_image_url", "Großes Bild"],
-                        ["embed_thumbnail_url", "Kleines Bild"],
-                      ].map(([key, label]) => (
-                        <Field key={key} label={label}>
-                          <input
-                            className={INPUT}
-                            placeholder="https://…"
-                            value={draft[key] || ""}
-                            onChange={(e) => patch(key, e.target.value)}
-                          />
-                        </Field>
-                      ))}
-                    </Section>
-                  )}
-                  <Section
-                    title="Eröffnungsnachricht"
-                    hint={
-                      category
-                        ? "Leere Texte übernehmen die Eröffnungsnachricht des Panels."
-                        : "Mit {user}, {category}, {ticket_number}, {server} und {channel}."
-                    }
-                  >
-                    <fieldset
-                      disabled={!data.premium_configurable}
-                      className="space-y-5"
-                    >
-                      <BusyContext.Provider
-                        value={busy || !data.premium_configurable}
+                  <div className="mt-4 flex flex-wrap gap-2">
+                    <span className={styles.badge}>{category ? "Eigene Kategorie-Einstellungen" : "Vorgaben für dieses Panel"}</span>
+                    <span className={styles.badge}>{dirty ? "Ungespeicherte Änderungen" : "Änderungen gespeichert"}</span>
+                    {!category && <span className={styles.badge}>{draft.posted ? "Panel veröffentlicht" : "Panel noch nicht veröffentlicht"}</span>}
+                    {category && <span className={styles.badge}>{preferences.active ? "Kategorie aktiv" : "Kategorie deaktiviert"}</span>}
+                    {draft.posted && draft.channel_id && draft.message_id && <a className="text-xs text-[#83c8a1] underline self-center" target="_blank" rel="noopener noreferrer"
+                      href={`https://discord.com/channels/${guildId}/${draft.channel_id}/${draft.message_id}`}>In Discord öffnen</a>}
+                  </div>
+                  {!category && !draft.categories.length && <p className="mt-3 text-xs text-amber-300">Erstelle mindestens eine Kategorie, bevor du das Panel sendest.</p>}
+                </section>
+                <div className={styles.toolbar}>
+                  <p>Alle Einstellungen an einem Ort. Öffne die Bereiche, die du brauchst.</p>
+                  <button type="button" onClick={() => setExpanded(Object.fromEntries((category ? categoryTabs : tabs).map(([id]) => [id, true])))}>Alle öffnen</button>
+                  <button type="button" onClick={() => setExpanded({})}>Alle schließen</button>
+                </div>
+                <Navigation items={category ? categoryTabs : tabs} onChange={jump} />
+                <TicketSectionContext.Provider value={{ expanded, toggle: id => setExpanded(current => ({ ...current, [id]: !current[id] })) }}>
+                  <fieldset disabled={busy} className={styles.groups}>
+                    <TicketSettingsGroup id="general" title="Basis und Rechte" summary={category ? "Kategorie, Teamrollen und Berechtigungen" : "Zugriff, Ticketlimits und Teamrollen"}>
+                      <Section columns
+                        title={
+                          category
+                            ? "Kategorie-Einstellungen"
+                            : "Allgemeine Ticket-Einstellungen"
+                        }
                       >
-                        <Field label="Titel">
-                          <Text
-                            value={(category || draft).ticket_welcome_title}
-                            onChange={(v: string) =>
-                              patch("ticket_welcome_title", v)
-                            }
-                            limit={256}
-                          />
-                        </Field>
-                        <Field label="Nachricht">
-                          <Text
-                            value={(category || draft).ticket_welcome_message}
-                            onChange={(v: string) =>
-                              patch("ticket_welcome_message", v)
-                            }
-                            limit={3000}
-                          />
-                        </Field>
-                        {!category && (
+                        {category && (
                           <>
-                            <Field label="Bestätigung nach Erstellung">
-                              <Text
-                                value={draft.ticket_created_message}
-                                onChange={(v: string) =>
-                                  patch("ticket_created_message", v)
-                                }
-                                limit={1900}
-                              />
-                            </Field>
-                            <Field label="Platzhalter im Dropdown">
+                            <InlineToggle
+                              label="Kategorie aktiv"
+                              checked={preferences.active}
+                              onCheckedChange={(v) => set("active", v)}
+                            />
+                            <Field label="Kategorie-Name">
                               <input
                                 className={INPUT}
-                                maxLength={150}
-                                value={draft.select_placeholder || ""}
-                                onChange={(e) =>
-                                  patch("select_placeholder", e.target.value)
+                                maxLength={80}
+                                value={category.name}
+                                onChange={(e) => patch("name", e.target.value)}
+                              />
+                            </Field>
+                            <Field label="Symbol">
+                              <Text
+                                value={category.emoji}
+                                onChange={(v: string) => patch("emoji", v)}
+                                limit={128}
+                              />
+                            </Field>
+                            <Field label="Discord-Kategorie">
+                              <ChannelPicker
+                                guildId={guildId}
+                                value={category.discord_category_id || ""}
+                                channelTypes={["category", "4"]}
+                                onChange={(v) => patch("discord_category_id", v)}
+                              />
+                            </Field>
+                            <Field label="Team-Rollen">
+                              <MultiRolePicker
+                                guildId={guildId}
+                                value={category.staff_roles || []}
+                                onChange={(v) => patch("staff_roles", v)}
+                              />
+                            </Field>
+                            <Field label="Button-Farbe">
+                              <Select
+                                value={String(category.button_style || 2)}
+                                onValueChange={(v) =>
+                                  patch("button_style", Number(v))
                                 }
+                                options={[
+                                  { value: "1", label: "Blau" },
+                                  { value: "2", label: "Grau" },
+                                  { value: "3", label: "Grün" },
+                                  { value: "4", label: "Rot" },
+                                ]}
+                              />
+                            </Field>
+                            <Field label="Präfix">
+                              <input
+                                className={INPUT}
+                                maxLength={20}
+                                value={preferences.prefix}
+                                onChange={(e) => set("prefix", e.target.value)}
+                              />
+                            </Field>
+                            <Field label="Beschreibung">
+                              <input
+                                className={INPUT}
+                                maxLength={100}
+                                value={preferences.description}
+                                onChange={(e) => set("description", e.target.value)}
+                              />
+                            </Field>
+                            <Field
+                              label="Auslastungsgrenze"
+                              hint="0 deaktiviert die Auslastungsanzeige für diese Kategorie."
+                            >
+                              <input
+                                type="number"
+                                min={0}
+                                max={1000}
+                                className={INPUT}
+                                value={preferences.capacity}
+                                onChange={(e) =>
+                                  set("capacity", Number(e.target.value))
+                                }
+                              />
+                            </Field>
+                            <Field label="Standard-Priorität">
+                              <Select
+                                value={preferences.priority}
+                                onValueChange={(v) => set("priority", v)}
+                                options={priorities}
+                              />
+                            </Field>
+                            <InlineToggle
+                              label="Tickets im Auftrag öffnen erlauben"
+                              hint="Teammitglieder können mit /ticket create ein Ticket für andere Mitglieder eröffnen."
+                              checked={preferences.allow_on_behalf}
+                              onCheckedChange={(v) => set("allow_on_behalf", v)}
+                            />
+                            <InlineToggle
+                              label="Chat nach Übernahme einschränken"
+                              checked={preferences.restrict_claimed}
+                              onCheckedChange={(v) => set("restrict_claimed", v)}
+                            />
+                          </>
+                        )}
+                        {!category && (
+                          <>
+                            <InlineToggle
+                              label="Team beim Öffnen markieren"
+                              checked={preferences.ping_team}
+                              onCheckedChange={(v) => set("ping_team", v)}
+                            />
+                            <Field
+                              label="Gleichzeitige Tickets pro Nutzer"
+                              hint="0 bedeutet unbegrenzt."
+                            >
+                              <input
+                                type="number"
+                                min={0}
+                                max={1000}
+                                className={INPUT}
+                                value={preferences.ticket_limit}
+                                onChange={(e) =>
+                                  set("ticket_limit", Number(e.target.value))
+                                }
+                              />
+                            </Field>
+                            <InlineToggle
+                              label="Nur das Team darf Tickets schließen"
+                              checked={preferences.staff_only_close}
+                              onCheckedChange={(v) => set("staff_only_close", v)}
+                            />
+                            <InlineToggle
+                              label="Weitere Personen hinzufügen erlauben"
+                              checked={preferences.allow_participants}
+                              onCheckedChange={(v) => set("allow_participants", v)}
+                            />
+                            <Field label="Aktion beim Verlassen des Servers">
+                              <Select
+                                value={preferences.on_leave}
+                                onValueChange={(v) => set("on_leave", v)}
+                                options={[
+                                  { value: "none", label: "Nichts machen" },
+                                  { value: "delete", label: "Ticket löschen" },
+                                  {
+                                    value: "notify",
+                                    label: "Info-Nachricht senden",
+                                  },
+                                ]}
+                              />
+                            </Field>
+                            <Field
+                              label="Kanalname"
+                              hint="{prefix}, {ticket_number}, {username}, {user_id}, {display_name}, {case_id}"
+                            >
+                              <input
+                                className={INPUT}
+                                maxLength={100}
+                                value={preferences.name_format}
+                                onChange={(e) => set("name_format", e.target.value)}
+                              />
+                            </Field>
+                            <InlineToggle
+                              label="Ticket-Auslastung im Panel anzeigen"
+                              checked={preferences.show_capacity}
+                              onCheckedChange={(v) => set("show_capacity", v)}
+                            />
+                            <Field label="Auswahl der Kategorien">
+                              <Select
+                                value={draft.panel_type || "button"}
+                                onValueChange={(v) => patch("panel_type", v)}
+                                options={[
+                                  { value: "button", label: "Buttons" },
+                                  { value: "dropdown", label: "Dropdown-Menü" },
+                                ]}
+                              />
+                            </Field>
+                            <Field label="Team-Rollen des Panels">
+                              <MultiRolePicker
+                                guildId={guildId}
+                                value={draft.staff_roles || []}
+                                onChange={(v) => patch("staff_roles", v)}
                               />
                             </Field>
                           </>
                         )}
-                      </BusyContext.Provider>
-                    </fieldset>
-                    {!data.premium_configurable && (
-                      <p className="text-xs text-amber-300">
-                        Eigene Eröffnungstexte erfordern Premium.
-                      </p>
+                      </Section>
+                    </TicketSettingsGroup>
+                    {!category && (
+                      <TicketSettingsGroup id="categories" title="Kategorien" summary={<><span>{draft.categories.length}</span><span>Kategorien mit eigenem Anliegen und Team</span></>}>
+                        <Section
+                          title="Ticket-Kategorien"
+                          hint="Jede Kategorie kann eigene Rollen, Formulare und Automationen verwenden."
+                        >
+                          <div className={styles.categoryCards}>
+                            {draft.categories.map((c: any) => <article key={c.category_id} className={styles.categoryCard}>
+                              <header><button className="min-w-0 text-left font-semibold underline-offset-4 hover:underline" onClick={() => openCategory(c)}><span data-no-translate className="break-words">{c.name}</span></button>
+                                <span className={styles.badge}>{(c.settings?.active ?? draft.settings?.active ?? true) ? "Aktiv" : "Deaktiviert"}</span></header>
+                              <p><span>Offene Tickets</span>: {c.open_tickets || 0}</p>
+                              <div className="flex flex-wrap gap-2">
+                                <span className={styles.badge}>{c.discord_category_id ? "Discord-Kategorie gewählt" : "Discord-Kategorie fehlt"}</span>
+                                <span className={styles.badge}>{(c.settings?.request_reported_user ?? preferences.request_reported_user) ? "Nutzerauswahl aktiv" : "Nutzerauswahl aus"}</span>
+                                <span className={styles.badge}>{(c.staff_roles?.length || draft.staff_roles?.length || serverDraft.staff_roles?.length) ? "Team-Rollen gewählt" : "Team-Rollen prüfen"}</span>
+                              </div>
+                              <div className="flex flex-wrap gap-2">
+                                <button className={BUTTON} onClick={() => openCategory(c, "general")}><Settings2 size={14} />Bearbeiten</button>
+                                <button className={BUTTON} onClick={() => openCategory(c, "reported-user")}><UserRoundSearch size={14} />Nutzerauswahl</button>
+                              </div>
+                            </article>)}
+                          </div>
+                          {!draft.categories.length && <p className="text-sm text-slate-400">Noch keine Kategorie. Erstelle zum Beispiel Support, Bewerbung oder Teambeschwerde.</p>}
+                          <button
+                            className={BUTTON}
+                            onClick={() => safeNavigate(() => setDialog("category"))}
+                          >
+                            <Plus className="h-4 w-4" />
+                            Kategorie erstellen
+                          </button>
+                        </Section>
+                      </TicketSettingsGroup>
                     )}
-                    {[
-                      ["welcome_image_url", "Bild der Eröffnungsnachricht"],
-                      [
-                        "welcome_thumbnail_url",
-                        "Kleines Bild der Eröffnungsnachricht",
-                      ],
-                    ].map(([key, label]) => (
-                      <Field key={key} label={label}>
-                        <input
-                          className={INPUT}
-                          value={preferences[key]}
-                          placeholder="https://…"
-                          onChange={(e) => set(key, e.target.value)}
-                        />
-                      </Field>
-                    ))}
-                  </Section>
-                  {!category && (
-                    <Section
-                      title="Eröffnungsformular"
-                      hint="Diese Fragen gelten für alle Kategorien ohne eigenes Formular."
-                    >
-                      <fieldset disabled={!data.premium_configurable}>
-                        <FormEditor
-                          value={draft.ticket_questions || []}
-                          onChange={(v: any) => patch("ticket_questions", v)}
-                        />
-                      </fieldset>
-                    </Section>
-                  )}
-                  <Section title="Vorschau">
-                    <div
-                      data-no-translate
-                      className="space-y-3 rounded-xl border-l-4 border-indigo-400 cloudtix-workspace-field bg-[#1a1a1a] p-4"
-                    >
-                      <h4 className="font-semibold text-white">
-                        {preview?.titel ||
-                          (category || draft).ticket_welcome_title ||
-                          draft.ticket_welcome_title}
-                      </h4>
-                      <p className="whitespace-pre-wrap break-words text-sm text-slate-300">
-                        {preview?.nachricht ||
-                          (category || draft).ticket_welcome_message ||
-                          draft.ticket_welcome_message}
-                      </p>
-                      {preferences.welcome_image_url && (
-                        <img
-                          alt="Vorschau"
-                          src={preferences.welcome_image_url}
-                          className="max-h-44 rounded-lg object-contain"
-                        />
-                      )}
-                    </div>
-                  </Section>
-                </>
-              )}
-              {!category && tab === "categories" && (
-                <Section
-                  title="Ticket-Kategorien"
-                  hint="Jede Kategorie kann eigene Rollen, Formulare und Automationen verwenden."
-                >
-                  {draft.categories.map((c: any) => (
-                    <button
-                      key={c.category_id}
-                      className={`${BUTTON} w-full justify-between p-4`}
-                      onClick={() => openCategory(c)}
-                    >
-                      <span data-no-translate>{c.name}</span>
-                      <span className="text-xs text-slate-400">
-                        {c.open_tickets || 0} /{" "}
-                        {
-                          { ...defaults, ...draft.settings, ...c.settings }
-                            .capacity
-                        }
-                      </span>
-                    </button>
-                  ))}
-                  <button
-                    className={BUTTON}
-                    onClick={() => safeNavigate(() => setDialog("category"))}
-                  >
-                    <Plus className="h-4 w-4" />
-                    Kategorie erstellen
-                  </button>
-                </Section>
-              )}
-              {category &&
-                ["opening", "closing", "rating"].includes(catTab) && (
-                  <>
-                    {catTab === "opening" && (
-                      <InlineToggle
-                        disabled={!data.premium_configurable}
-                        label="Eigenes Eröffnungsformular verwenden"
-                        checked={category.settings?.opening_questions != null}
-                        onCheckedChange={(v) =>
-                          set("opening_questions", v ? [] : undefined)
-                        }
-                      />
-                    )}{" "}
-                    {(catTab !== "opening" ||
-                      category.settings?.opening_questions != null) && (
-                      <fieldset
-                        disabled={
-                          catTab === "opening" && !data.premium_configurable
-                        }
+                    <TicketSettingsGroup id="reported-user" title="Nutzerauswahl" summary={preferences.request_reported_user ? "Aktiv: Mitglied vor dem Öffnen auswählen" : "Aus: keine Personenauswahl vor dem Öffnen"}>
+                      <Section
+                        title="Nutzerauswahl für Beschwerden"
+                        hint={category
+                          ? "Lege fest, ob beim Öffnen dieser Kategorie zuerst die gemeldete Person ausgewählt werden muss."
+                          : "Die Vorgabe gilt für alle Kategorien dieses Panels, die keine eigene Einstellung haben. Einzelne Beschwerde-Kategorien kannst du unten gezielt einstellen."}
                       >
-                        <FormEditor
-                          showPublic={catTab === "rating"}
-                          maxFields={catTab === "rating" ? 4 : 5}
-                          value={preferences[catTab + "_questions"]}
-                          onChange={(v: any) => set(catTab + "_questions", v)}
-                        />
-                      </fieldset>
-                    )}
-                  </>
-                )}
-              {!category && tab === "snippets" && (
-                <Section
-                  title="Textbausteine"
-                  hint="Das Team kann diese Antworten direkt über das Ticket-Menü senden."
-                >
-                  {preferences.snippets.map((s: any, i: number) => (
-                    <div
-                      key={i}
-                      className="space-y-3 rounded-xl border border-white/10 p-4"
-                    >
-                      <Field label="Name">
-                        <input
-                          className={INPUT}
-                          maxLength={80}
-                          value={s.name}
-                          onChange={(e) =>
-                            set(
-                              "snippets",
-                              preferences.snippets.map((x: any, n: number) =>
-                                n === i ? { ...x, name: e.target.value } : x,
-                              ),
-                            )
-                          }
-                        />
-                      </Field>
-                      <Text
-                        value={s.text}
-                        limit={2000}
-                        onChange={(text: string) =>
-                          set(
-                            "snippets",
-                            preferences.snippets.map((x: any, n: number) =>
-                              n === i ? { ...x, text } : x,
-                            ),
-                          )
-                        }
-                      />
-                      <button
-                        className={BUTTON}
-                        onClick={() =>
-                          set(
-                            "snippets",
-                            preferences.snippets.filter(
-                              (_: any, n: number) => n !== i,
-                            ),
-                          )
-                        }
-                      >
-                        <Trash2 className="h-4 w-4" />
-                        Entfernen
-                      </button>
-                    </div>
-                  ))}
-                  <button
-                    disabled={preferences.snippets.length >= 25}
-                    className={BUTTON}
-                    onClick={() =>
-                      set("snippets", [
-                        ...preferences.snippets,
-                        { name: "", text: "" },
-                      ])
-                    }
-                  >
-                    <Plus className="h-4 w-4" />
-                    Textbaustein hinzufügen
-                  </button>
-                </Section>
-              )}
-              {!category && tab === "rating" && (
-                <Section
-                  title="Ticket-Bewertungen"
-                  hint="Nach dem Schließen erhält der Ersteller eine DM mit 1–5 Sternen. Eingestellte Bewertungsfragen erscheinen nach der Sterneauswahl; anschließend zeigt dieselbe DM die Bewertung und Antworten."
-                >
-                  <InlineToggle
-                    label="Bewertungen aktivieren"
-                    checked={preferences.rating_enabled}
-                    onCheckedChange={(v) => set("rating_enabled", v)}
-                  />
-                  {preferences.rating_enabled && (
-                    <>
-                      <Field label="Bewertungskanal">
-                        <ChannelPicker
-                          guildId={guildId}
-                          value={preferences.rating_channel_id}
-                          onChange={(v) => set("rating_channel_id", v || "")}
-                        />
-                      </Field>
-                      <Field label="Öffentlicher Bewertungskanal">
-                        <ChannelPicker
-                          guildId={guildId}
-                          value={preferences.rating_public_channel_id}
-                          onChange={(v) =>
-                            set("rating_public_channel_id", v || "")
-                          }
-                        />
-                      </Field>
-                      <div className="space-y-3">
-                        <p className="text-sm text-slate-300">
-                          Öffentlich angezeigte Werte
-                        </p>
-                        {[
-                          ["supporter", "Supporter"],
-                          ["creator", "Ersteller"],
-                          ["case", "Case-ID"],
-                          ["category", "Kategorie"],
-                          ["panel", "Panel"],
-                          ["duration", "Bearbeitungszeit"],
-                        ].map(([key, label]) => (
+                        {category ? (
+                          <Field label="Nutzerauswahl vor dem Öffnen">
+                            <Select
+                              disabled={busy}
+                              value={typeof category.settings?.request_reported_user === "boolean"
+                                ? category.settings.request_reported_user ? "enabled" : "disabled"
+                                : "inherit"}
+                              onValueChange={(value) => set("request_reported_user", value === "inherit" ? undefined : value === "enabled")}
+                              options={[
+                                { value: "inherit", label: "Vom Panel übernehmen" },
+                                { value: "enabled", label: "Für diese Kategorie einschalten" },
+                                { value: "disabled", label: "Für diese Kategorie ausschalten" },
+                              ]}
+                            />
+                          </Field>
+                        ) : (
                           <InlineToggle
-                            key={key}
-                            label={label}
-                            checked={preferences.rating_values.includes(key)}
-                            onCheckedChange={(v) =>
-                              set(
-                                "rating_values",
-                                v
-                                  ? [...preferences.rating_values, key]
-                                  : preferences.rating_values.filter(
-                                      (x: string) => x !== key,
+                            label="Gemeldeten Nutzer vor dem Öffnen auswählen"
+                            hint="Für alle Kategorien ohne eigene Einstellung aktivieren."
+                            checked={preferences.request_reported_user}
+                            onCheckedChange={(value) => set("request_reported_user", value)}
+                          />
+                        )}
+                        <p role="status" className="text-sm text-slate-200">
+                          {preferences.request_reported_user
+                            ? "Aktiv: Beim Öffnen muss zuerst ein Servermitglied ausgewählt werden."
+                            : "Aus: Tickets werden ohne Auswahl einer gemeldeten Person geöffnet."}
+                        </p>
+                        <p className="text-sm leading-relaxed text-slate-400">
+                          Vor dem Öffnen wird ein Servermitglied ausgewählt. Die Auswahl vergibt keinen zusätzlichen Zugriff und pingt die Person nicht an. Das Team sieht sie im Ticket. Discord-Administratoren behalten trotzdem Zugriff.
+                        </p>
+                        <details className="rounded-xl border border-white/[.07] cloudtix-workspace-field bg-[#1a1a1a] p-4">
+                          <summary className="cursor-pointer text-sm font-medium text-slate-200">So läuft ein Beschwerde-Ticket ab</summary>
+                          <ol className="mt-3 list-decimal space-y-2 pl-5 text-sm text-slate-400">
+                            <li>Die Person öffnet die Ticket-Kategorie in Discord.</li>
+                            <li>Sie wählt das Mitglied aus, das sie melden möchte.</li>
+                            <li>Danach folgt das Eröffnungsformular, sofern Fragen eingerichtet sind.</li>
+                            <li>Das Team sieht die gemeldete Person in der Eröffnungsnachricht.</li>
+                          </ol>
+                        </details>
+                        <p className="text-xs text-slate-400">Änderungen speichern. Die Nutzerauswahl funktioniert auch ohne Premium und wirkt auf neu geöffnete Tickets.</p>
+                      </Section>
+                    </TicketSettingsGroup>
+                    <TicketSettingsGroup id="messages" title="Nachrichten und Bilder" summary={"Panel, Eröffnungsnachricht und direkte Vorschau"}>
+                      {!category && (
+                        <Section title="Panel-Nachricht">
+                          <Field label="Titel">
+                            <Text
+                              value={draft.embed_title}
+                              onChange={(v: string) => patch("embed_title", v)}
+                              limit={256}
+                            />
+                          </Field>
+                          <Field label="Beschreibung">
+                            <Text
+                              value={draft.embed_description}
+                              onChange={(v: string) =>
+                                patch("embed_description", v)
+                              }
+                              limit={3000}
+                            />
+                          </Field>
+                          <Field label="Farbe">
+                            <input
+                              aria-label="Farbe"
+                              type="color"
+                              className="h-10 w-16 rounded-lg bg-transparent"
+                              value={`#${Number(draft.embed_color ?? 0x5865f2)
+                                .toString(16)
+                                .padStart(6, "0")}`}
+                              onChange={(e) =>
+                                patch(
+                                  "embed_color",
+                                  parseInt(e.target.value.slice(1), 16),
+                                )
+                              }
+                            />
+                          </Field>
+                          {[
+                            ["embed_image_url", "Großes Bild"],
+                            ["embed_thumbnail_url", "Kleines Bild"],
+                          ].map(([key, label]) => (
+                            <Field key={key} label={label}>
+                              <input
+                                className={INPUT}
+                                placeholder="https://…"
+                                value={draft[key] || ""}
+                                onChange={(e) => patch(key, e.target.value)}
+                              />
+                            </Field>
+                          ))}
+                        </Section>
+                      )}
+                      <Section
+                        title="Eröffnungsnachricht"
+                        hint={
+                          category
+                            ? "Leere Texte übernehmen die Eröffnungsnachricht des Panels."
+                            : "Mit {user}, {category}, {ticket_number}, {server} und {channel}."
+                        }
+                      >
+                        <fieldset
+                          disabled={!data.premium_configurable}
+                          className="space-y-5"
+                        >
+                          <BusyContext.Provider
+                            value={busy || !data.premium_configurable}
+                          >
+                            <Field label="Titel">
+                              <Text
+                                value={(category || draft).ticket_welcome_title}
+                                onChange={(v: string) =>
+                                  patch("ticket_welcome_title", v)
+                                }
+                                limit={256}
+                              />
+                            </Field>
+                            <Field label="Nachricht">
+                              <Text
+                                value={(category || draft).ticket_welcome_message}
+                                onChange={(v: string) =>
+                                  patch("ticket_welcome_message", v)
+                                }
+                                limit={3000}
+                              />
+                            </Field>
+                            {!category && (
+                              <>
+                                <Field label="Bestätigung nach Erstellung">
+                                  <Text
+                                    value={draft.ticket_created_message}
+                                    onChange={(v: string) =>
+                                      patch("ticket_created_message", v)
+                                    }
+                                    limit={1900}
+                                  />
+                                </Field>
+                                <Field label="Platzhalter im Dropdown">
+                                  <input
+                                    className={INPUT}
+                                    maxLength={150}
+                                    value={draft.select_placeholder || ""}
+                                    onChange={(e) =>
+                                      patch("select_placeholder", e.target.value)
+                                    }
+                                  />
+                                </Field>
+                              </>
+                            )}
+                          </BusyContext.Provider>
+                        </fieldset>
+                        {!data.premium_configurable && (
+                          <p className="text-xs text-amber-300">
+                            Eigene Eröffnungstexte erfordern Premium.
+                          </p>
+                        )}
+                        {[
+                          ["welcome_image_url", "Bild der Eröffnungsnachricht"],
+                          [
+                            "welcome_thumbnail_url",
+                            "Kleines Bild der Eröffnungsnachricht",
+                          ],
+                        ].map(([key, label]) => (
+                          <Field key={key} label={label}>
+                            <input
+                              className={INPUT}
+                              value={preferences[key]}
+                              placeholder="https://…"
+                              onChange={(e) => set(key, e.target.value)}
+                            />
+                          </Field>
+                        ))}
+                      </Section>
+                      {!category && (
+                        <Section
+                          title="Eröffnungsformular"
+                          hint="Diese Fragen gelten für alle Kategorien ohne eigenes Formular."
+                        >
+                          <fieldset disabled={!data.premium_configurable}>
+                            <FormEditor
+                              value={draft.ticket_questions || []}
+                              onChange={(v: any) => patch("ticket_questions", v)}
+                            />
+                          </fieldset>
+                        </Section>
+                      )}
+                      <Section title="Vorschau">
+                        <div
+                          data-no-translate
+                          className="space-y-3 rounded-xl border-l-4 border-[#83c8a1] cloudtix-workspace-field bg-[#1a1a1a] p-4"
+                        >
+                          <h4 className="font-semibold text-white">
+                            {preview?.titel ||
+                              (category || draft).ticket_welcome_title ||
+                              draft.ticket_welcome_title}
+                          </h4>
+                          <p className="whitespace-pre-wrap break-words text-sm text-slate-300">
+                            {preview?.nachricht ||
+                              (category || draft).ticket_welcome_message ||
+                              draft.ticket_welcome_message}
+                          </p>
+                          {preferences.welcome_image_url && (
+                            <img
+                              alt="Vorschau"
+                              src={preferences.welcome_image_url}
+                              className="max-h-44 rounded-lg object-contain"
+                            />
+                          )}
+                        </div>
+                      </Section>
+                    </TicketSettingsGroup>
+                    {!category && (
+                      <TicketSettingsGroup id="hours" title="Öffnungszeiten" summary={preferences.opening_hours.length ? "Feste Supportzeiten eingerichtet" : "Keine festen Supportzeiten"}>
+                        <Section
+                          title="Öffnungszeiten"
+                          hint="Tickets bleiben jederzeit verfügbar. Außerhalb dieser Zeiten erscheint ein Hinweis und Team-Erinnerungen pausieren."
+                        >
+                          <Field label="Zeitzone">
+                            <Select
+                              value={preferences.timezone}
+                              onValueChange={(v) => set("timezone", v)}
+                              options={[
+                                "Europe/Berlin",
+                                "Europe/London",
+                                "America/New_York",
+                                "UTC",
+                              ].map((v) => ({ value: v, label: v }))}
+                            />
+                          </Field>
+                          {preferences.opening_hours.map((h: any, i: number) => (
+                            <div
+                              key={i}
+                              className="grid grid-cols-[1fr_auto] gap-3"
+                            >
+                              <div className="grid gap-3 sm:grid-cols-3">
+                                <Select
+                                  value={String(h.day)}
+                                  onValueChange={(v) =>
+                                    set(
+                                      "opening_hours",
+                                      preferences.opening_hours.map(
+                                        (x: any, n: number) =>
+                                          n === i ? { ...x, day: Number(v) } : x,
+                                      ),
+                                    )
+                                  }
+                                  options={weekdays.map((label, value) => ({
+                                    value: String(value),
+                                    label,
+                                  }))}
+                                />
+                                <input
+                                  aria-label="Beginn"
+                                  className={INPUT}
+                                  type="time"
+                                  value={h.start}
+                                  onChange={(e) =>
+                                    set(
+                                      "opening_hours",
+                                      preferences.opening_hours.map(
+                                        (x: any, n: number) =>
+                                          n === i
+                                            ? { ...x, start: e.target.value }
+                                            : x,
+                                      ),
+                                    )
+                                  }
+                                />
+                                <input
+                                  aria-label="Ende"
+                                  className={INPUT}
+                                  type="time"
+                                  value={h.end}
+                                  onChange={(e) =>
+                                    set(
+                                      "opening_hours",
+                                      preferences.opening_hours.map(
+                                        (x: any, n: number) =>
+                                          n === i
+                                            ? { ...x, end: e.target.value }
+                                            : x,
+                                      ),
+                                    )
+                                  }
+                                />
+                              </div>
+                              <button
+                                aria-label="Öffnungszeit löschen"
+                                className={BUTTON}
+                                onClick={() =>
+                                  set(
+                                    "opening_hours",
+                                    preferences.opening_hours.filter(
+                                      (_: any, n: number) => n !== i,
                                     ),
-                              )
+                                  )
+                                }
+                              >
+                                <Trash2 className="h-4 w-4" />
+                              </button>
+                            </div>
+                          ))}
+                          <button
+                            className={BUTTON}
+                            onClick={() =>
+                              set("opening_hours", [
+                                ...preferences.opening_hours,
+                                { day: 0, start: "09:00", end: "17:00" },
+                              ])
+                            }
+                          >
+                            <Clock className="h-4 w-4" />
+                            Zeit hinzufügen
+                          </button>
+                        </Section>
+                      </TicketSettingsGroup>
+                    )}
+                    {category && (["opening", "closing", "rating"] as const).map(formKind => (
+                      <TicketSettingsGroup key={formKind} id={formKind}
+                        title={formKind === "opening" ? "Eröffnungsformular" : formKind === "closing" ? "Schließformular" : "Bewertungsformular"}
+                        summary={formKind === "opening" && category.settings?.opening_questions == null ? "Vom Panel übernehmen" : <><span>{(preferences[formKind + "_questions"] || []).length}</span><span>Fragen eingerichtet</span></>}>
+                        <Section title="Formular bearbeiten">
+                          {formKind === "opening" && <InlineToggle disabled={!data.premium_configurable}
+                            label="Eigenes Eröffnungsformular verwenden" checked={category.settings?.opening_questions != null}
+                            onCheckedChange={value => set("opening_questions", value ? [] : undefined)} />}
+                          {formKind === "opening" && !data.premium_configurable && <p className="text-xs text-amber-300">Eigene Eröffnungsformulare erfordern Premium.</p>}
+                          {(formKind !== "opening" || category.settings?.opening_questions != null) && <fieldset disabled={formKind === "opening" && !data.premium_configurable}>
+                            <BusyContext.Provider value={busy || (formKind === "opening" && !data.premium_configurable)}>
+                              <FormEditor showPublic={formKind === "rating"} maxFields={formKind === "rating" ? 4 : 5}
+                                value={preferences[formKind + "_questions"]} onChange={(value: any) => set(formKind + "_questions", value)} />
+                            </BusyContext.Provider>
+                          </fieldset>}
+                        </Section>
+                      </TicketSettingsGroup>
+                    ))}
+                    {!category && (
+                      <TicketSettingsGroup id="snippets" title="Textbausteine" summary={<><span>{preferences.snippets.length}</span><span>gespeicherte Antworten</span></>}>
+                        <Section
+                          title="Textbausteine"
+                          hint="Das Team kann diese Antworten direkt über das Ticket-Menü senden."
+                        >
+                          {preferences.snippets.map((s: any, i: number) => (
+                            <div
+                              key={i}
+                              className="space-y-3 rounded-xl border border-white/10 p-4"
+                            >
+                              <Field label="Name">
+                                <input
+                                  className={INPUT}
+                                  maxLength={80}
+                                  value={s.name}
+                                  onChange={(e) =>
+                                    set(
+                                      "snippets",
+                                      preferences.snippets.map((x: any, n: number) =>
+                                        n === i ? { ...x, name: e.target.value } : x,
+                                      ),
+                                    )
+                                  }
+                                />
+                              </Field>
+                              <Text
+                                value={s.text}
+                                limit={2000}
+                                onChange={(text: string) =>
+                                  set(
+                                    "snippets",
+                                    preferences.snippets.map((x: any, n: number) =>
+                                      n === i ? { ...x, text } : x,
+                                    ),
+                                  )
+                                }
+                              />
+                              <button
+                                className={BUTTON}
+                                onClick={() =>
+                                  set(
+                                    "snippets",
+                                    preferences.snippets.filter(
+                                      (_: any, n: number) => n !== i,
+                                    ),
+                                  )
+                                }
+                              >
+                                <Trash2 className="h-4 w-4" />
+                                Entfernen
+                              </button>
+                            </div>
+                          ))}
+                          <button
+                            disabled={preferences.snippets.length >= 25}
+                            className={BUTTON}
+                            onClick={() =>
+                              set("snippets", [
+                                ...preferences.snippets,
+                                { name: "", text: "" },
+                              ])
+                            }
+                          >
+                            <Plus className="h-4 w-4" />
+                            Textbaustein hinzufügen
+                          </button>
+                        </Section>
+                      </TicketSettingsGroup>
+                    )}
+                    {!category && (
+                      <TicketSettingsGroup id="rating" title="Bewertungen" summary={preferences.rating_enabled ? "Bewertungen nach dem Schließen aktiv" : "Bewertungen ausgeschaltet"}>
+                        <Section
+                          title="Ticket-Bewertungen"
+                          hint="Nach dem Schließen erhält der Ersteller eine DM mit 1–5 Sternen. Eingestellte Bewertungsfragen erscheinen nach der Sterneauswahl; anschließend zeigt dieselbe DM die Bewertung und Antworten."
+                        >
+                          <InlineToggle
+                            label="Bewertungen aktivieren"
+                            checked={preferences.rating_enabled}
+                            onCheckedChange={(v) => set("rating_enabled", v)}
+                          />
+                          {preferences.rating_enabled && (
+                            <>
+                              <Field label="Bewertungskanal">
+                                <ChannelPicker
+                                  guildId={guildId}
+                                  value={preferences.rating_channel_id}
+                                  onChange={(v) => set("rating_channel_id", v || "")}
+                                />
+                              </Field>
+                              <Field label="Öffentlicher Bewertungskanal">
+                                <ChannelPicker
+                                  guildId={guildId}
+                                  value={preferences.rating_public_channel_id}
+                                  onChange={(v) =>
+                                    set("rating_public_channel_id", v || "")
+                                  }
+                                />
+                              </Field>
+                              <div className="space-y-3">
+                                <p className="text-sm text-slate-300">
+                                  Öffentlich angezeigte Werte
+                                </p>
+                                {[
+                                  ["supporter", "Supporter"],
+                                  ["creator", "Ersteller"],
+                                  ["case", "Case-ID"],
+                                  ["category", "Kategorie"],
+                                  ["panel", "Panel"],
+                                  ["duration", "Bearbeitungszeit"],
+                                ].map(([key, label]) => (
+                                  <InlineToggle
+                                    key={key}
+                                    label={label}
+                                    checked={preferences.rating_values.includes(key)}
+                                    onCheckedChange={(v) =>
+                                      set(
+                                        "rating_values",
+                                        v
+                                          ? [...preferences.rating_values, key]
+                                          : preferences.rating_values.filter(
+                                            (x: string) => x !== key,
+                                          ),
+                                      )
+                                    }
+                                  />
+                                ))}
+                              </div>
+                            </>
+                          )}
+                        </Section>
+                      </TicketSettingsGroup>
+                    )}
+                    <TicketSettingsGroup id="automation" title="Automationen" summary={"Erinnerungen, automatische Übernahme und Schließung"}>
+                      <Automations
+                        settings={preferences}
+                        set={set}
+                        category={!!category}
+                        overrides={category?.settings || {}}
+                      />
+                    </TicketSettingsGroup>
+                    {!category && (
+                      <TicketSettingsGroup id="claim" title="Übernahme" summary={preferences.restrict_claimed ? "Chat auf das zuständige Team beschränkt" : "Zuständigkeit und Zielkategorie einstellen"}>
+                        <Section
+                          title="Ticket-Übernahme"
+                          hint="Übernommene Tickets können in eine eigene Discord-Kategorie verschoben werden."
+                        >
+                          <Field label="Kategorie für übernommene Tickets">
+                            <ChannelPicker
+                              guildId={guildId}
+                              value={preferences.claim_category_id}
+                              channelTypes={["category", "4"]}
+                              onChange={(v) => set("claim_category_id", v || "")}
+                            />
+                          </Field>
+                          <InlineToggle
+                            label="Chat nach Übernahme einschränken"
+                            checked={preferences.restrict_claimed}
+                            onCheckedChange={(v) => set("restrict_claimed", v)}
+                          />
+                        </Section>
+                      </TicketSettingsGroup>
+                    )}
+                    {!category && (
+                      <TicketSettingsGroup id="logs" title="Protokolle und Archiv" summary={serverDraft.always_transcript ? "Transkripte werden immer erstellt" : "Protokollkanal, Archiv und serverweite Teamrollen"}>
+                        <Section title="Protokolle und Archiv">
+                          <Field label="Protokollkanal">
+                            <ChannelPicker
+                              guildId={guildId}
+                              value={serverDraft.logging_channel || ""}
+                              onChange={(v) =>
+                                setServerDraft({ ...serverDraft, logging_channel: v })
+                              }
+                            />
+                          </Field>
+                          <Field label="Archiv-Kategorie">
+                            <ChannelPicker
+                              guildId={guildId}
+                              value={serverDraft.closed_category || ""}
+                              channelTypes={["category", "4"]}
+                              onChange={(v) =>
+                                setServerDraft({ ...serverDraft, closed_category: v })
+                              }
+                            />
+                          </Field>
+                          <Field label="Serverweite Team-Rollen">
+                            <MultiRolePicker
+                              guildId={guildId}
+                              value={serverDraft.staff_roles || []}
+                              onChange={(v) =>
+                                setServerDraft({ ...serverDraft, staff_roles: v })
+                              }
+                            />
+                          </Field>
+                          <InlineToggle
+                            label="Transkript immer erstellen"
+                            checked={!!serverDraft.always_transcript}
+                            onCheckedChange={(v) =>
+                              setServerDraft({ ...serverDraft, always_transcript: v })
                             }
                           />
-                        ))}
-                      </div>
-                    </>
-                  )}
-                </Section>
-              )}
-              {(category ? catTab : tab) === "automation" && (
-                <Automations
-                  settings={preferences}
-                  set={set}
-                  category={!!category}
-                  overrides={category?.settings || {}}
+                        </Section>
+
+                      </TicketSettingsGroup>
+                    )}
+                    {!category && (
+                      <TicketSettingsGroup id="notifications" title="Benachrichtigungen" summary={"DMs an Nutzer und Team; Änderungen werden direkt gespeichert"}>
+                        <TicketNotifyPanel guildId={guildId} />
+                      </TicketSettingsGroup>
+                    )}
+                  </fieldset>
+                </TicketSectionContext.Provider>
+                <StickySaveBar
+                  id="ticket-workspace-save"
+                  count={dirty ? 1 : 0}
+                  busy={busy}
+                  shake={guard.shake}
+                  onSave={save}
+                  onDiscard={() => {
+                    setDraft(structuredClone(base));
+                    setCategory(structuredClone(categoryBase));
+                    setServerDraft(data.server);
+                  }}
                 />
-              )}
-              {!category && tab === "logs" && (
-                <>
-                  <Section title="Protokolle und Archiv">
-                    <Field label="Protokollkanal">
-                      <ChannelPicker
-                        guildId={guildId}
-                        value={serverDraft.logging_channel || ""}
-                        onChange={(v) =>
-                          setServerDraft({ ...serverDraft, logging_channel: v })
-                        }
-                      />
-                    </Field>
-                    <Field label="Archiv-Kategorie">
-                      <ChannelPicker
-                        guildId={guildId}
-                        value={serverDraft.closed_category || ""}
-                        channelTypes={["category", "4"]}
-                        onChange={(v) =>
-                          setServerDraft({ ...serverDraft, closed_category: v })
-                        }
-                      />
-                    </Field>
-                    <Field label="Serverweite Team-Rollen">
-                      <MultiRolePicker
-                        guildId={guildId}
-                        value={serverDraft.staff_roles || []}
-                        onChange={(v) =>
-                          setServerDraft({ ...serverDraft, staff_roles: v })
-                        }
-                      />
-                    </Field>
-                    <InlineToggle
-                      label="Transkript immer erstellen"
-                      checked={!!serverDraft.always_transcript}
-                      onCheckedChange={(v) =>
-                        setServerDraft({ ...serverDraft, always_transcript: v })
-                      }
-                    />
-                  </Section>
-                  <TicketNotifyPanel guildId={guildId} />
-                </>
-              )}
-              {!category && tab === "claim" && (
-                <Section
-                  title="Ticket-Übernahme"
-                  hint="Übernommene Tickets können in eine eigene Discord-Kategorie verschoben werden."
-                >
-                  <Field label="Kategorie für übernommene Tickets">
-                    <ChannelPicker
-                      guildId={guildId}
-                      value={preferences.claim_category_id}
-                      channelTypes={["category", "4"]}
-                      onChange={(v) => set("claim_category_id", v || "")}
-                    />
-                  </Field>
-                  <InlineToggle
-                    label="Chat nach Übernahme einschränken"
-                    checked={preferences.restrict_claimed}
-                    onCheckedChange={(v) => set("restrict_claimed", v)}
-                  />
-                </Section>
-              )}
-            </fieldset>
-            <StickySaveBar
-              id="ticket-workspace-save"
-              count={dirty ? 1 : 0}
-              busy={busy}
-              shake={guard.shake}
-              onSave={save}
-              onDiscard={() => {
-                setDraft(structuredClone(base));
-                setCategory(structuredClone(categoryBase));
-                setServerDraft(data.server);
-              }}
-            />
-          </>
-        )}
+              </>
+            )}
+          </div>
+        </div>
       </fieldset>
     </BusyContext.Provider>
   );
