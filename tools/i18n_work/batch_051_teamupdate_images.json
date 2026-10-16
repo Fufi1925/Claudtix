@@ -1,0 +1,17 @@
+{
+  "Kleines Bild oben rechts": "Small picture at top right",
+  "Großes Bild unten": "Large image at the bottom",
+  "Ohne Bild": "No image",
+  "Datei hochladen": "Upload file",
+  "Bildlink": "Image link",
+  "Bild entfernen": "Remove image",
+  "PNG, JPEG, GIF oder WebP · maximal 8 MiB. Animationen bleiben erhalten.": "PNG, JPEG, GIF or WebP · up to 8 MiB. Animations are preserved.",
+  "Direkter Bild- oder GIF-Link": "Direct image or GIF link",
+  "Der Link muss direkt auf ein öffentlich erreichbares Bild oder GIF zeigen.": "The link must point directly to a publicly accessible image or GIF.",
+  "Bilder gelten für die Kanalnachricht und die optionale DM dieser Aktion. Erst „Vorlage speichern“ übernimmt die Änderungen.": "Images apply to the channel announcement and optional DM for this action. Click “Save template” to apply your changes.",
+  "Textvorschau der gespeicherten Vorlage. Bilder zeigen deinen aktuellen Entwurf.": "Text preview of the saved template. Images show your current draft.",
+  "Ungültige Bild-Einstellungen.": "Invalid image settings.",
+  "Ungültige Bildquelle.": "Invalid image source.",
+  "Team-Einstellungen und Bilder erwarten JSON.": "Team settings and images require JSON.",
+  "Bild nicht gefunden.": "Image not found."
+}

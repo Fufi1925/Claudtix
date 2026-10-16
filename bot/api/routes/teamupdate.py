@@ -30,6 +30,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from fastapi import APIRouter, Depends, HTTPException
+from fastapi.responses import Response
 
 from api.dependencies import get_bot
 from utils import feature_audit
@@ -173,6 +174,24 @@ async def put_template(
         raise HTTPException(400, str(exc))
 
     return {"status": "success", "templates": await store.get_templates(guild_id)}
+
+
+@router.get("/{guild_id}/templates/{action}/images/{slot}/{digest}")
+async def template_image(guild_id: int, action: str, slot: str, digest: str,
+                         bot: "universitybot" = Depends(get_bot)):
+    from utils import db_paths, team_update_media
+
+    _guild_or_404(bot, guild_id)
+    if action not in store.ACTIONS or slot not in team_update_media.SLOTS or len(digest) != 64:
+        raise HTTPException(404, "Bild nicht gefunden.")
+    async with db_paths.connect(store.DB_PATH) as db:
+        await store.ensure_schema(db)
+        artwork = await team_update_media.get_image(db, guild_id, action, slot, digest)
+    if not artwork:
+        raise HTTPException(404, "Bild nicht gefunden.")
+    return Response(artwork[0], media_type=artwork[1], headers={
+        "Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff",
+    })
 
 
 @router.get("/{guild_id}/preview", summary="Wie eine Ankuendigung aussaehe")

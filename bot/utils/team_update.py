@@ -314,12 +314,6 @@ async def announce(bot, guild, action: str, settings: dict, templates: dict,
         if erwaehnungen:
             text = f"{erwaehnungen}\n\n{text}"
 
-    karte = Panel(
-        titel,
-        text,
-        accent=int(vorlage.get("colour") or store.DEFAULT_COLOURS.get(action, 0x3B82F6)),
-    )
-
     # Nur die Person, um die es geht, darf gepingt werden -- keine
     # Rollen, kein @everyone, auch wenn im Text von Hand eines steht.
     erlaubt = discord.AllowedMentions(
@@ -329,14 +323,31 @@ async def announce(bot, guild, action: str, settings: dict, templates: dict,
                if str(i).isdigit()] or False,
     )
 
+    dateien = []
     try:
-        await kanal.send(view=karte, allowed_mentions=erlaubt)
+        from utils.team_update_media import discord_media
+        bilder, dateien = await discord_media(guild.id, action, vorlage)
+        karte = Panel(
+            titel,
+            text,
+            accent=int(vorlage.get("colour") or store.DEFAULT_COLOURS.get(action, 0x3B82F6)),
+            thumbnail_url=bilder.get("thumbnail"), image_url=bilder.get("image"),
+        )
+
+        if dateien and ich is not None:
+            rechte = kanal.permissions_for(ich)
+            if not (rechte.administrator or rechte.attach_files):
+                return False, kanal_id, f"Zum Senden der Bilder fehlt 'Dateien anhängen' in #{kanal.name}."
+        await kanal.send(view=karte, files=dateien, allowed_mentions=erlaubt)
         return True, kanal_id, ""
     except discord.Forbidden:
         return False, kanal_id, f"Keine Schreibrechte in #{kanal.name}."
     except discord.HTTPException as exc:
         logger.warning(f"[team_update] Ankündigung fehlgeschlagen: {exc}")
         return False, kanal_id, f"Discord lehnte ab: {exc}"
+    finally:
+        for datei in dateien:
+            datei.close()
 
 
 async def send_dm(bot, guild, member, action: str, templates: dict, values: dict):
@@ -344,7 +355,8 @@ async def send_dm(bot, guild, member, action: str, templates: dict, values: dict
 
     import discord
 
-    from utils.cv2 import CV2
+    from utils.panels import Panel
+    from utils.team_update_media import discord_media
 
     vorlage = templates.get(action) or {}
     text = store.render(vorlage.get("dm_body", ""), values)
@@ -356,15 +368,23 @@ async def send_dm(bot, guild, member, action: str, templates: dict, values: dict
     nutzer = member
     if nutzer is None:
         return False
+    dateien = []
     try:
         from utils.dm_i18n import preserve_values
+        bilder, dateien = await discord_media(guild.id, action, vorlage)
         custom = []
         if vorlage.get('title') != store.DEFAULT_TITLES.get(action): custom.append(titel)
         if vorlage.get('dm_body') != store.DEFAULT_DM.get(action): custom.append(text)
-        await nutzer.send(view=preserve_values(CV2(titel, text), custom))
+        await nutzer.send(view=preserve_values(Panel(titel, text,
+            accent=int(vorlage.get("colour") or store.DEFAULT_COLOURS.get(action, 0)),
+            thumbnail_url=bilder.get("thumbnail"), image_url=bilder.get("image")), custom),
+            files=dateien, allowed_mentions=discord.AllowedMentions.none())
         return True
     except (discord.Forbidden, discord.HTTPException, AttributeError):
         return False
+    finally:
+        for datei in dateien:
+            datei.close()
 
 
 # ── Die Aktionen ─────────────────────────────────────────────────────

@@ -1927,9 +1927,9 @@ async function handler(request: NextRequest, context: { params: { path?: string[
     .toLowerCase()
     .includes("zip");
 
-  if (["supportqueue", "teamlist"].includes(segments[0]) && !["GET", "HEAD", "DELETE"].includes(request.method)
+  if (["supportqueue", "teamlist", "teamupdate"].includes(segments[0]) && !["GET", "HEAD", "DELETE"].includes(request.method)
       && !(request.headers.get("content-type") || "").toLowerCase().includes("application/json")) {
-    return deny(415, segments[0] === "teamlist" ? "Teamlisten-Einstellungen und Bilder erwarten JSON." : "Support-Einstellungen und Audioimporte erwarten JSON.");
+    return deny(415, ["teamlist", "teamupdate"].includes(segments[0]) ? "Team-Einstellungen und Bilder erwarten JSON." : "Support-Einstellungen und Audioimporte erwarten JSON.");
   }
 
   if (istBinaer && segments[0] !== "supportqueue" && !["GET", "HEAD"].includes(request.method)) {
@@ -1960,8 +1960,8 @@ async function handler(request: NextRequest, context: { params: { path?: string[
 
   let body: string | undefined;
   if (!["GET", "HEAD"].includes(request.method)) {
-    if (["supportqueue", "teamlist"].includes(segments[0]) && request.body) {
-      const limit = 12 * 1024 * 1024;
+    if (["supportqueue", "teamlist", "teamupdate"].includes(segments[0]) && request.body) {
+      const limit = (segments[0] === "teamupdate" ? 24 : 12) * 1024 * 1024;
       const reader = request.body.getReader();
       const decoder = new TextDecoder();
       let size = 0;
@@ -2181,7 +2181,7 @@ async function handler(request: NextRequest, context: { params: { path?: string[
     // File downloads (config export, backup zips) only work if the
     // Content-Disposition survives the proxy. Without it the browser just
     // renders the JSON in a tab instead of saving it.
-    if (segments[0] === "teamlist") headersOut["X-Content-Type-Options"] = "nosniff";
+    if (["teamlist", "teamupdate"].includes(segments[0])) headersOut["X-Content-Type-Options"] = "nosniff";
     const disposition = upstream.headers.get("content-disposition");
     if (disposition) headersOut["Content-Disposition"] = disposition;
 

@@ -543,10 +543,11 @@
     "title": ["Team-Update", "Team Update"],
     "path": "/dashboard/guild/{guildId}/teamupdate",
     "text": [
-      "Hier richtest du Team-Update für deinen ausgewählten Server ein. Lies die Beschriftungen und Voraussetzungen der angebotenen Optionen. Änderungen werden erst durch deine eigene Speicheraktion übernommen. Bei Fragen zeige ich dir den vorhandenen Bereich oder verweise dich an den Support.",
-      "Configure Team Update for your selected server here. Read the labels and requirements of the offered options. Changes are applied only through your own save action. I can point you to the existing area or refer you to support."
+      "Team-Update verwaltet Aufnahme, Beförderung, Rückstufung, Verwarnung und Teamaustritt. Wähle oben eine Aktion und bearbeite unter Text der Ankündigung die Vorlage. Kleines Bild oben rechts und Großes Bild unten lassen sich unabhängig über Datei hochladen oder Bildlink einstellen: PNG, JPEG, GIF oder WebP bis 8 MiB pro Datei, oder ein direkter öffentlicher HTTPS-Bildlink. GIF-Animationen bleiben erhalten. Die Vorschau zeigt beide Bildpositionen. Vorlage speichern übernimmt Text und Bilder nur für diese Aktion; die Bilder erscheinen in der Kanalnachricht und ihrer optionalen DM. Ohne Bild oder Bild entfernen deaktiviert die jeweilige Position nach dem Speichern. Der Bot benötigt für Uploads Dateien anhängen im Ankündigungskanal.",
+      "Team Update manages joining, promotions, demotions, warnings and leaving the team. Select an action at the top and edit its announcement template. Configure Small image at the top right and Large image at the bottom independently using Upload a file or Image link: PNG, JPEG, GIF or WebP up to 8 MiB per file, or a direct public HTTPS image link. GIF animations are preserved. The preview shows both image positions. Save template applies text and artwork only to this action; artwork appears in its channel announcement and optional DM. No image or Remove image disables that position after saving. Uploaded images require Attach Files permission in the announcement channel."
     ],
-    "source": "dashboard/app/dashboard/guild/[guildId]/teamupdate/page.tsx"
+    "source": "docs/teamupdate-images.md",
+    "keywords": ["teamupdate", "team update", "team-update", "thumbnail", "beförderung bild", "team update gif"]
   },
   {
     "id": "supportqueue",

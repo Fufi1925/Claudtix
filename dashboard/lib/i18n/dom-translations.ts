@@ -9939,6 +9939,20 @@ export const phrasePairs: Array<[de: string, en: string]> = [
   ["Transkripte werden immer erstellt", "Transcripts are always created"],
   ["Protokollkanal, Archiv und serverweite Teamrollen", "Log channel, archive and server-wide team roles"],
   ["DMs an Nutzer und Team; Änderungen werden direkt gespeichert", "DMs to users and staff; changes are saved immediately"],
+
+  // ════════════════════════════════════════════════════════════════
+  // Vollstaendige Abdeckung der Dashboard-Oberflaeche. Diese Eintraege
+  // stammen aus tools/build_dom_translations.py — nicht von Hand hier
+  // pflegen, sondern die Batches in tools/i18n_work/ anpassen und den
+  // Generator neu laufen lassen.
+  // ════════════════════════════════════════════════════════════════
+  ["Ohne Bild", "No image"],
+  ["Bild entfernen", "Remove image"],
+  ["Bilder gelten für die Kanalnachricht und die optionale DM dieser Aktion. Erst „Vorlage speichern“ übernimmt die Änderungen.", "Images apply to the channel announcement and optional DM for this action. Click “Save template” to apply your changes."],
+  ["Textvorschau der gespeicherten Vorlage. Bilder zeigen deinen aktuellen Entwurf.", "Text preview of the saved template. Images show your current draft."],
+  ["Ungültige Bild-Einstellungen.", "Invalid image settings."],
+  ["Ungültige Bildquelle.", "Invalid image source."],
+  ["Team-Einstellungen und Bilder erwarten JSON.", "Team settings and images require JSON."],
 ];
 
 /**

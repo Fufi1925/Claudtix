@@ -30,7 +30,7 @@ import { WebsiteSelect } from "@/components/ui/website-select";
  * eine Anfrage pro Tastendruck unsinnig.
  */
 
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   AlertTriangle, ArrowDownCircle, ArrowUpCircle, Check, Clock, Eye,
   Hash, Loader2, MessageSquare, RefreshCcw, Save, ShieldAlert, Trash2,
@@ -127,6 +127,72 @@ function Field({
   );
 }
 
+const artworkText = (de: string, en: string) => websiteLocale().startsWith("en") ? en : de;
+
+type Artwork = { source?: "none" | "upload" | "url"; url?: string; digest?: string;
+  name?: string; upload?: { data_url: string; name: string } };
+
+function artworkUrl(value: Artwork | undefined, guildId: string, action: string, slot: string) {
+  if (value?.source === "url") return /^https:\/\//i.test(value.url || "") ? value.url : undefined;
+  if (value?.source !== "upload") return undefined;
+  return value.upload?.data_url || (value.digest
+    ? `/api/bot/teamupdate/${guildId}/templates/${action}/images/${slot}/${value.digest}` : undefined);
+}
+
+function ArtworkPreview({ src, small = false }: { src?: string; small?: boolean }) {
+  const [failed, setFailed] = useState(false);
+  useEffect(() => setFailed(false), [src]);
+  if (!src) return null;
+  if (failed) return <p className="text-xs text-amber-400">{artworkText("Bild nicht erreichbar. Bitte Datei oder direkten Link prüfen.", "Image unavailable. Check the file or direct link.")}</p>;
+  return <img src={src} alt={artworkText("Team-Update Bildvorschau", "Team Update artwork preview")}
+    referrerPolicy="no-referrer" onError={() => setFailed(true)}
+    className={small ? "h-16 w-16 shrink-0 rounded-lg object-contain" : "mt-3 max-h-64 w-full rounded-lg object-contain"} />;
+}
+
+function ArtworkField({ value, label, onChange, onReading }: {
+  value: Artwork; label: string; onChange: (value: Artwork) => void; onReading: (busy: boolean) => void;
+}) {
+  const reader = useRef<FileReader | null>(null);
+  const [reading, setReading] = useState(false);
+  useEffect(() => () => { if (reader.current?.readyState === FileReader.LOADING) reader.current.abort(); }, []);
+  return <Field label={label}>
+    <div className="space-y-2">
+      <WebsiteSelect className={INPUT} value={value.source || "none"} disabled={reading}
+        onChange={event => onChange({ ...value, source: event.target.value as Artwork["source"] })}>
+        <option value="none">Ohne Bild</option><option value="upload">Datei hochladen</option><option value="url">Bildlink</option>
+      </WebsiteSelect>
+      {value.source === "upload" && <>
+        <input type="file" aria-label={label} accept="image/png,image/jpeg,image/gif,image/webp"
+          className={cn(INPUT, "file:mr-3 file:rounded-md file:border-0 file:bg-white/10 file:px-3 file:py-1 file:text-white")}
+          disabled={reading} onChange={event => {
+            const file = event.target.files?.[0]; event.target.value = "";
+            if (!file) return;
+            if (file.size > 8 * 1024 * 1024) return toast.error(artworkText("Das Bild oder GIF darf höchstens 8 MiB groß sein.", "The image or GIF must not exceed 8 MiB."));
+            if (!["image/png", "image/jpeg", "image/gif", "image/webp"].includes(file.type)) return toast.error(artworkText("Bitte PNG, JPEG, GIF oder WebP verwenden.", "Please use PNG, JPEG, GIF or WebP."));
+            const uploadReader = new FileReader(); reader.current = uploadReader;
+            setReading(true); onReading(true);
+            const finish = () => { setReading(false); onReading(false); };
+            uploadReader.onload = () => { onChange({ ...value, source: "upload", name: file.name,
+              upload: { name: file.name, data_url: String(uploadReader.result) } }); finish(); };
+            uploadReader.onerror = () => { toast.error(artworkText("Die Datei konnte nicht gelesen werden.", "The file could not be read.")); finish(); };
+            uploadReader.onabort = finish;
+            uploadReader.readAsDataURL(file);
+          }} />
+        {value.name && <p className="break-all text-xs text-slate-400">{value.name}</p>}
+        <p className="text-xs text-slate-500">PNG, JPEG, GIF oder WebP · maximal 8 MiB. Animationen bleiben erhalten.</p>
+      </>}
+      {value.source === "url" && <label className="block space-y-1 text-xs text-slate-400">
+        <span>Direkter Bild- oder GIF-Link</span>
+        <input type="url" className={INPUT} value={value.url || ""} maxLength={2048} placeholder="https://…/banner.gif"
+          onChange={event => onChange({ ...value, url: event.target.value })} />
+        <span className="block">Der Link muss direkt auf ein öffentlich erreichbares Bild oder GIF zeigen.</span>
+      </label>}
+      {value.source !== "none" && value.source && <button type="button" className="text-xs text-slate-400 hover:text-white"
+        disabled={reading} onClick={() => onChange({ source: "none", url: "" })}>Bild entfernen</button>}
+    </div>
+  </Field>;
+}
+
 export function TeamUpdatePanel({ guildId }: { guildId: string }) {
   useWebsiteLocale();
   const [loading, setLoading] = useState(true);
@@ -143,7 +209,12 @@ export function TeamUpdatePanel({ guildId }: { guildId: string }) {
   /** Welche Aktion gerade aufgeklappt ist. */
   const [openAction, setOpenAction] = useState<string>("uprank");
   /** Der Entwurf der Vorlage — erst beim Speichern zum Bot. */
-  const [draft, setDraft] = useState<any>(null);
+  const [drafts, setDrafts] = useState<Record<string, any>>({});
+  const draft = drafts[openAction] || templates[openAction] || null;
+  const setDraft = (value: any) => setDrafts(before => ({ ...before, [openAction]:
+    typeof value === "function" ? value(before[openAction] || templates[openAction]) : value }));
+  const [readingMedia, setReadingMedia] = useState<Record<string, boolean>>({});
+  const mediaBusy = Object.values(readingMedia).some(Boolean);
   const [preview, setPreview] = useState<any>(null);
 
   const [history, setHistory] = useState<any[]>([]);
@@ -170,14 +241,10 @@ export function TeamUpdatePanel({ guildId }: { guildId: string }) {
   }, [guildId]);
 
   useEffect(() => {
+    setDrafts({});
+    setLoading(true);
     load();
   }, [load]);
-
-  /** Beim Wechsel der Aktion den Entwurf neu aus der Vorlage füllen. */
-  useEffect(() => {
-    if (!templates?.[openAction]) return;
-    setDraft({ ...templates[openAction] });
-  }, [openAction, templates]);
 
   /** Die Vorschau holen — mit kurzer Pause, sonst eine Anfrage je Taste. */
   const pullPreview = useCallback(async () => {
@@ -219,8 +286,10 @@ export function TeamUpdatePanel({ guildId }: { guildId: string }) {
         body: draft.body,
         dm_body: draft.dm_body,
         enabled: draft.enabled,
+        media: draft.media || {},
       });
       setTemplates(answer?.templates || templates);
+      setDraft(undefined);
       toast.success("Vorlage gespeichert.");
     } catch (error: any) {
       toast.error(error?.message || "Die Vorlage ließ sich nicht sichern.");
@@ -344,6 +413,7 @@ export function TeamUpdatePanel({ guildId }: { guildId: string }) {
               <button
                 key={action.key}
                 type="button"
+                disabled={busy === "template" || mediaBusy}
                 onClick={() => setOpenAction(action.key)}
                 className={cn(
                   "rounded-2xl border p-3 text-left transition-colors",
@@ -650,7 +720,7 @@ export function TeamUpdatePanel({ guildId }: { guildId: string }) {
         </div>
 
         {draft && (
-          <>
+          <fieldset disabled={busy === "template"} className="min-w-0 space-y-4">
             <Field label="Überschrift">
               <input
                 value={draft.title || ""}
@@ -686,6 +756,15 @@ export function TeamUpdatePanel({ guildId }: { guildId: string }) {
               />
             </Field>
 
+            <div className="grid min-w-0 gap-4 md:grid-cols-2">
+              {(["thumbnail", "image"] as const).map(slot => <ArtworkField key={`${guildId}-${openAction}-${slot}`}
+                value={draft.media?.[slot] || { source: "none" }}
+                label={slot === "thumbnail" ? "Kleines Bild oben rechts" : "Großes Bild unten"}
+                onReading={reading => setReadingMedia(before => ({ ...before, [slot]: reading }))}
+                onChange={value => setDraft((before: any) => ({ ...before, media: { ...before.media, [slot]: value } }))} />)}
+            </div>
+            <p className="text-xs text-slate-500">Bilder gelten für die Kanalnachricht und die optionale DM dieser Aktion. Erst „Vorlage speichern“ übernimmt die Änderungen.</p>
+
             <div>
               <div className={LBL}>Platzhalter</div>
               <div className="flex flex-wrap gap-1.5">
@@ -707,7 +786,7 @@ export function TeamUpdatePanel({ guildId }: { guildId: string }) {
             <DashboardPrimaryAction><button
               type="button"
               onClick={saveTemplate}
-              disabled={busy === "template"}
+              disabled={busy === "template" || mediaBusy}
               className="w-full sm:w-auto flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-primary text-white text-sm font-bold hover:bg-primary/90 transition-colors disabled:opacity-50"
             >
               {busy === "template" ? (
@@ -717,7 +796,7 @@ export function TeamUpdatePanel({ guildId }: { guildId: string }) {
               )}
               Vorlage speichern
             </button></DashboardPrimaryAction>
-          </>
+          </fieldset>
         )}
 
         {/* Vorschau */}
@@ -735,13 +814,20 @@ export function TeamUpdatePanel({ guildId }: { guildId: string }) {
                   .padStart(6, "0")}`,
               }}
             >
-              <div className="font-bold text-white text-sm mb-1.5">
-                <DiscordEmojiText text={preview.title} />
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0 flex-1">
+                  <div className="font-bold text-white text-sm mb-1.5">
+                    <DiscordEmojiText text={preview.action === openAction ? preview.title : draft?.title || ""} />
+                  </div>
+                  <div className="text-[12px] text-slate-300 whitespace-pre-wrap leading-relaxed">
+                    <DiscordEmojiText text={preview.action === openAction ? preview.text : draft?.body || ""} />
+                  </div>
+                </div>
+                <ArtworkPreview small src={artworkUrl(draft?.media?.thumbnail, guildId, openAction, "thumbnail")} />
               </div>
-              <div className="text-[12px] text-slate-300 whitespace-pre-wrap leading-relaxed">
-                <DiscordEmojiText text={preview.text} />
-              </div>
+              <ArtworkPreview src={artworkUrl(draft?.media?.image, guildId, openAction, "image")} />
             </div>
+            <p className="mt-2 text-xs text-slate-500">Textvorschau der gespeicherten Vorlage. Bilder zeigen deinen aktuellen Entwurf.</p>
             <p className="text-[11px] text-slate-500 italic mt-2">
               {preview.enabled
                 ? preview.channel_id

@@ -279,6 +279,9 @@ async def ensure_schema(db) -> None:
         " PRIMARY KEY (guild_id, action))"
     )
 
+    from utils import team_update_media
+    await team_update_media.ensure_schema(db)
+
     # Die Team-Akte: wer ist drin, seit wann, mit welcher Rolle.
     await db.execute(
         "CREATE TABLE IF NOT EXISTS team_members ("
@@ -550,10 +553,13 @@ async def get_templates(guild_id: int) -> dict[str, dict]:
 
     import aiosqlite
 
+    from utils import team_update_media
+
     gespeichert: dict[str, dict] = {}
     async with db_paths.connect(DB_PATH) as db:
         await ensure_schema(db)
         db.row_factory = aiosqlite.Row
+        artwork = await team_update_media.metadata(db, guild_id)
         async with db.execute(
             "SELECT * FROM team_templates WHERE guild_id = ?", (guild_id,)
         ) as cursor:
@@ -571,6 +577,8 @@ async def get_templates(guild_id: int) -> dict[str, dict]:
         eintrag = gespeichert.get(aktion, {})
         out[aktion] = {
             "action": aktion,
+            "media": {slot: artwork.get((aktion, slot), {"source": "none", "url": ""})
+                      for slot in team_update_media.SLOTS},
             "label": ACTION_LABELS[aktion],
             "title": eintrag.get("title") or DEFAULT_TITLES[aktion],
             "body": eintrag.get("body") or DEFAULT_TEMPLATES[aktion],
@@ -587,6 +595,10 @@ async def save_template(guild_id: int, action: str, data: dict) -> None:
     if action not in ACTIONS:
         raise ValueError(f"Unbekannte Aktion: {action}")
 
+    from utils import team_update_media
+
+    # Validate both images before changing either the template or its uploads.
+    media = await team_update_media.prepare(data.get("media", {}))
     vorher = (await get_templates(guild_id))[action]
 
     titel = str(data.get("title", vorher["title"]))[:200]
@@ -600,6 +612,7 @@ async def save_template(guild_id: int, action: str, data: dict) -> None:
 
     async with db_paths.connect(DB_PATH) as db:
         await ensure_schema(db)
+        await team_update_media.save(db, guild_id, action, media)
         await db.execute(
             "INSERT INTO team_templates"
             " (guild_id, action, title, body, dm_body, colour, enabled)"
