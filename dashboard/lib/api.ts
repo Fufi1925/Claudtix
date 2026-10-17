@@ -1,3 +1,4 @@
+import { changedRoleIds, roleProjection, reviewRoleSelection } from "./role-impact";
 import type { DashboardUserDetail } from "@/lib/dashboard-users";
 /**
  * ╔══════════════════════════════════════════════════════════════════╗
@@ -77,6 +78,8 @@ class ApiError extends Error {
   }
 }
 
+const roleSnapshots = new Map<string, any>();
+
 async function request<T>(
   endpoint: string,
   options: RequestInit & { next?: NextFetchRequestConfig } = {}
@@ -101,6 +104,18 @@ async function request<T>(
 
   if (cloudyWrite) pendingCloudyWrites.set(endpoint, cloudyWrite);
   try {
+    if (!isServer && ["POST", "PATCH", "PUT", "DELETE"].includes(method) && typeof options.body === "string") {
+      const parts = endpoint.split("?")[0].split("/").filter(Boolean);
+      const scopes = new Set(["guilds", "actions", "servertools", "server-stats", "tickets", "applications", "teamupdate", "teamlist", "commands", "leveling", "vanity", "anonchat", "compose", "nukealert", "perks", "extras", "voice", "verify", "automod", "logging", "antinuke", "giveaways", "todo", "supportqueue", "honeypot", "team-tools"]);
+      if (scopes.has(parts[0]) && /^[1-9][0-9]{16,19}$/.test(parts[1] || "")) {
+        let payload: any;
+        try { payload = JSON.parse(options.body); } catch { payload = null; }
+        const submitted = payload?.config || payload?.settings || payload;
+        const previous = roleSnapshots.get(endpoint.split("?")[0]);
+        const ids = changedRoleIds(previous,roleProjection(submitted));
+        if (ids.length && !await reviewRoleSelection(parts[1],ids)) throw new Error(currentWebsiteLanguage() === "de" ? "Speichern abgebrochen." : "Saving cancelled.");
+      }
+    }
     const response = await fetch(url, {
       ...options,
       headers,
@@ -140,6 +155,11 @@ async function request<T>(
         ? await response.json()
         : await response.text();
 
+    if (!isServer && method === "GET") {
+      const projected = roleProjection(data?.config || data?.settings || data);
+      roleSnapshots.set(endpoint.split("?")[0],projected);
+      if (roleSnapshots.size > 200) roleSnapshots.delete(roleSnapshots.keys().next().value!);
+    }
     if (cloudyReadCanSeed && cloudyReadRevision === cloudyWriteRevision && pendingCloudyWrites.size === 0) {
       observeCloudySettingsState(endpoint, data);
     }
@@ -1873,6 +1893,9 @@ export const api = {
     }),
 
   // ── Support-Warteraum ────────────────────────────────────────────
+  operationsState: (guildId: string, area: string) => request<any>(`/operations/${guildId}/${area}`),
+  operationsAction: (guildId: string, action: string, data: any) => request<any>(`/operations/${guildId}/actions/${action}`, { method: "POST", body: JSON.stringify(data) }),
+
   supportQueue: (guildId: string) =>
     request<any>(`/supportqueue/${guildId}`),
   supportQueueSave: (guildId: string, data: any) =>

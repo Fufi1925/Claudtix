@@ -30,6 +30,7 @@ export function guildWorkspaceNavigation(guildId: string, access: {
       ] },
     { name: "Moderation", items: [
         { name: "Notfall", href: `${root}/emergency`, icon: ShieldAlert, keywords: "lockdown sperren" },
+        { name: "Einsprüche", href: `${root}/appeals`, icon: FileText, keywords: "appeal beschwerde moderation" },
         { name: "Jail", href: `${root}/jail`, icon: Lock, keywords: "gefangnis strafe" },
         { name: "Nachtmodus", href: `${root}/nightmode`, icon: Moon, keywords: "nacht zeitplan" },
       ] },
@@ -97,6 +98,7 @@ export function guildWorkspaceNavigation(guildId: string, access: {
         { name: "Server-Statistiken", href: `${root}/server-stats`, icon: BarChart4, keywords: "stats zahlen" },
       ] },
     { name: "Server einrichten", items: [
+        { name: "Prüfen & Freigeben", href: `${root}/review`, icon: ShieldCheck, keywords: "berechtigungssimulator auswirkungen änderungspaket freigabe" },
         { name: "Backup", href: `${root}/backup`, icon: Database, highlight: true, keywords: "sichern wiederherstellen" },
         { name: "Speedrun", href: `${root}/speedrun`, icon: Gauge, highlight: true },
         { name: "Vorlage hochladen", href: `${root}/template-upload`, icon: Upload, keywords: "template experimentell" },

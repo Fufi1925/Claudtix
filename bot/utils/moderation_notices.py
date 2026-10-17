@@ -175,6 +175,10 @@ def card(guild, user, action, *, language="en", reason=None, moderator=None,
                               "Ask the server team for an invite to return. Any remaining ban must first be lifted.")))
     if invite and not failed and not rejoin_blocked and action in {"honeypot", "unban"}:
         box.add_item(discord.ui.ActionRow(discord.ui.Button(label="Zum Server zurückkehren" if de else "Rejoin server", url=invite, emoji=emoji.HANDSHAKE)))
+    from utils.links import dashboard_url
+    from utils.shift_panel import symbols
+    if not failed and action in {"ban", "kick", "mute", "warn", "honeypot"} and getattr(guild,"id",0) and dashboard_url():
+        box.add_item(discord.ui.ActionRow(discord.ui.Button(label="Entscheidung prüfen / Einspruch" if de else "Review decision / appeal",url=f"{dashboard_url()}/dashboard/operations?server={guild.id}&area=appeals",emoji=discord.PartialEmoji.from_str(symbols()["history"]))))
     box.add_item(discord.ui.Separator())
     box.add_item(discord.ui.TextDisplay(f"-# {emoji.ZCLOUD} CloudTIX · <t:{int(discord.utils.utcnow().timestamp())}:f> · " + ("Fragen? Wende dich an das Serverteam." if de else "Questions? Contact the server team.")))
     view.add_item(box)

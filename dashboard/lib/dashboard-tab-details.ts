@@ -1,5 +1,7 @@
 /** Individual copy for every server dashboard route. */
 export const GUILD_TAB_DETAILS: Record<string, readonly [string, string]> = {
+  "review": ["Prüfen & Freigeben", "Prüfe effektive Rechte und Rollenverwendungen und übernimm gemeinsam vorbereitete Einstellungen."],
+  "appeals": ["Einsprüche", "Prüfe Beschwerden zu Moderationsfällen mit unabhängigen Bearbeitern und dokumentierten Entscheidungen."],
   "custom-bot": ["Custom Bot", "Verbinde deinen eigenen Discord-Bot mit CloudTIX. Deine Server-Einstellungen bleiben erhalten."],
   "": [
     "Willkommen im Dashboard",

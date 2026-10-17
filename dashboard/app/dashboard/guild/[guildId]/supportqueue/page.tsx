@@ -1,6 +1,7 @@
 import { DashboardHeadingContent } from "@/components/dashboard/dashboard-page-header";
 import React from "react";
 import { Headphones } from "lucide-react";
+import { OperationsWorkspace } from "@/components/dashboard/operations-workspace";
 import { SupportQueuePanel } from "@/components/dashboard/support-queue-panel";
 
 export const dynamic = "force-dynamic";
@@ -20,6 +21,7 @@ export default function Page({ params }: { params: { guildId: string } }) {
       </div></DashboardHeadingContent>
 
       <SupportQueuePanel guildId={params.guildId} />
+      <OperationsWorkspace guildId={params.guildId} area="support" />
     </div>
   );
 }

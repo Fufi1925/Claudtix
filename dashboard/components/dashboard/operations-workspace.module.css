@@ -1,0 +1,30 @@
+.root { display: grid; gap: 20px; color: var(--foreground); min-width: 0; }
+.root header p, .root article p, .root > p, .stage p { font-size: 13px; line-height: 1.7; color: var(--muted-foreground, #a3a3a3); white-space: pre-wrap; overflow-wrap: anywhere; }
+.root h2 { font-size: 22px; font-weight: 700; }
+.root h3 { font-size: 15px; font-weight: 600; margin-bottom: 10px; }
+.root article, .form { background: var(--card, #121212); border: 1px solid var(--card-border, #333); padding: 20px; border-radius: 16px; min-width: 0; }
+.grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,310px),1fr)); gap: 16px; }
+.root button, .stage button { display: inline-flex; align-items: center; justify-content: center; min-height: 40px; border: 1px solid var(--card-border, #444); background: var(--surface, #202020); border-radius: 9px; padding: 8px 12px; font-size: 13px; }
+.root button:hover, .stage button:hover { background: var(--muted, #303030); }
+.root button:disabled, .stage button:disabled { opacity: .4; cursor: not-allowed; }
+.root button[aria-pressed=true] { border-color: currentColor; }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.form fieldset { display: grid; gap: 14px; }
+.form label { display: grid; gap: 7px; font-size: 13px; }
+.form :is(input, textarea, [data-website-select-trigger]) { width: 100%; min-height: 42px; background: var(--surface, #1b1b1b); color: inherit; padding: 10px; border: 1px solid var(--card-border, #444); border-radius: 9px; font: inherit; }
+.form fieldset:disabled { opacity: .6; }
+.calendar { display: grid; grid-template-columns: repeat(7,minmax(160px,1fr)); gap: 10px; overflow-x: auto; padding-bottom: 10px; }
+.calendar article { padding: 12px; }
+.slot { border-top: 1px solid var(--card-border, #333); padding: 12px 0; overflow-wrap: anywhere; }
+.slot p { font-size: 11px !important; }
+.row { display: grid; gap: 8px; padding: 14px 0; border-bottom: 1px solid var(--card-border, #333); overflow-wrap: anywhere; }
+.diff { display: grid; gap: 8px; max-height: 350px; overflow: auto; }
+.diff > div { display: grid; gap: 5px; font-size: 12px; overflow-wrap: anywhere; border-left: 2px solid var(--card-border, #444); padding-left: 12px; }
+.permissions { display: grid; grid-template-columns: repeat(auto-fit,minmax(200px,1fr)); gap: 8px; margin-top: 20px; font-size: 12px; }
+.error { color: var(--destructive, #e39999) !important; }
+.root progress { width: 100%; accent-color: var(--foreground); margin: 12px 0; }
+.stage { display: grid; gap: 10px; font-size: 13px; margin: 16px 0; }
+.stage > div { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.stage a { text-decoration: underline; }
+.root :is(button,input,textarea):focus-visible, .stage button:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+@media (max-width: 600px) { .root article, .form { padding: 15px; } .root button { min-height: 44px; } }

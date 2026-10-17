@@ -111,7 +111,7 @@ async def state(guild,kind):
     return result
 
 
-async def handle(bot,guild_id,kind,action,data=None,check_id=None):
+async def handle(bot,guild_id,kind,action,data=None,check_id=None,expected_digest=None):
     if kind not in KINDS: raise HTTPException(404,"Unknown team tool.")
     guild=bot.get_guild(guild_id)
     if guild is None: raise HTTPException(404,"Der Bot ist nicht auf diesem Server.")
@@ -121,6 +121,10 @@ async def handle(bot,guild_id,kind,action,data=None,check_id=None):
             data=data or {}
             if action=="save":
                 current=await ai_chat.channel_settings(guild_id) if kind=="ai-chat" else await store.settings(guild_id,kind)
+                if expected_digest is not None:
+                    from utils.configuration_review import digest
+                    if digest(current) != expected_digest:
+                        raise HTTPException(409,"Settings changed after review. Refresh the package.")
                 config=validate(guild,kind,data.get("config",{}),current)
                 if kind=="ai-chat": await ai_chat.save_settings(guild_id,config)
                 else:

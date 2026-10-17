@@ -141,7 +141,7 @@ class ModerationLogs:
                                 discord.AuditLogAction.unban, discord.AuditLogAction.member_update):
             return
         self.remember_member(entry.target)
-        if not await self.enabled(entry.guild) or abs(time.time() - entry.created_at.timestamp()) > 60:
+        if abs(time.time() - entry.created_at.timestamp()) > 60:
             return
         uid = getattr(entry.target, "id", None)
         if not uid:
@@ -261,6 +261,12 @@ class ModerationLogs:
             await self.emit(ModerationAction(guild, user_id, "unban" if unban else "ban", source="member"))
 
     async def emit(self, event):
+        if event.action in TITLES:
+            from utils.operations_store import record_moderation
+            try:
+                await record_moderation(event)
+            except Exception:
+                LOG.exception("Could not persist moderation case for appeals")
         self.remember_member(event.guild.get_member(event.user_id))
         if event.role_ids:
             self.member_roles[event.guild.id, event.user_id] = (event.role_ids, time.time())

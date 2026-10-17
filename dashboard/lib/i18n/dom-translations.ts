@@ -10195,6 +10195,17 @@ export const phrasePairs: Array<[de: string, en: string]> = [
   // ════════════════════════════════════════════════════════════════
   ["Das Limit für Bewerbungskategorien ist erreicht.", "The application category limit has been reached."],
   ["Das Limit für eigene Rollen-Zähler ist erreicht.", "The custom role counter limit has been reached."],
+
+  // ════════════════════════════════════════════════════════════════
+  // Vollstaendige Abdeckung der Dashboard-Oberflaeche. Diese Eintraege
+  // stammen aus tools/build_dom_translations.py — nicht von Hand hier
+  // pflegen, sondern die Batches in tools/i18n_work/ anpassen und den
+  // Generator neu laufen lassen.
+  // ════════════════════════════════════════════════════════════════
+  ["Prüfen & Freigeben", "Inspect & approve"],
+  ["Einsprüche", "Appeals"],
+  ["Prüfe effektive Rechte und Rollenverwendungen und übernimm gemeinsam vorbereitete Einstellungen.", "Inspect effective permissions and role references and apply jointly prepared settings."],
+  ["Prüfe Beschwerden zu Moderationsfällen mit unabhängigen Bearbeitern und dokumentierten Entscheidungen.", "Review moderation appeals with independent reviewers and documented decisions."],
 ];
 
 /**

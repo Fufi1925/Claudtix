@@ -131,8 +131,21 @@ async def get_settings(guild_id: int, actor: str = "", bot=Depends(get_bot)):
     return await _antwort(bot, _guild_or_404(bot, guild_id), await store.get(await _db(), guild_id), actor)
 
 
+_settings_locks = {}
+
+
 @router.post("/{guild_id}")
-async def save_settings(guild_id: int, data: dict, actor: str = "", bot=Depends(get_bot)):
+async def save_settings(guild_id: int, data: dict, actor: str = "", bot=Depends(get_bot), expected_digest: str | None = None):
+    import asyncio
+    async with _settings_locks.setdefault(guild_id, asyncio.Lock()):
+        if expected_digest is not None:
+            from utils.configuration_review import current_config, digest
+            if digest(await current_config(_guild_or_404(bot,guild_id),"supportqueue")) != expected_digest:
+                raise HTTPException(409,"Settings changed after review. Refresh the package.")
+        return await _save_settings(guild_id,data,actor,bot)
+
+
+async def _save_settings(guild_id: int, data: dict, actor: str, bot):
     guild = _guild_or_404(bot, guild_id)
     db = await _db()
     record = await store.get(db, guild_id)
@@ -214,6 +227,14 @@ async def save_settings(guild_id: int, data: dict, actor: str = "", bot=Depends(
         role = guild.get_role(merged.get("ping_role_id"))
         if not merged["duty_only"] and role and not role.mentionable and not perms.mention_everyone:
             raise HTTPException(400, "Die Ping-Rolle muss erwähnbar sein oder der Bot benötigt Rollen erwähnen im Benachrichtigungskanal.")
+        if not merged["duty_only"] and not perms.mention_everyone:
+            from utils import operations_store
+            async with operations_store.connection() as planning_db:
+                topics = await operations_store.items(planning_db,guild_id,"topic")
+            for topic in topics:
+                topic_role = guild.get_role(int(topic["data"]["role_id"]))
+                if topic["data"]["active"] and topic_role and not topic_role.mentionable:
+                    raise HTTPException(400,"Aktive Fachgebietsrollen müssen erwähnbar sein oder der Bot benötigt Rollen erwähnen im Benachrichtigungskanal.")
     if merged["notes_enabled"] and not merged.get("notify_channel_id"):
         raise HTTPException(400, "Für Support-Notizen zuerst einen Benachrichtigungskanal wählen.")
     if not merged["use_existing_channels"]:

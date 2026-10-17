@@ -168,6 +168,18 @@ class PublicShiftPanel(discord.ui.LayoutView):
                     )
                 )
             box.add_item(row)
+        if guild_id and dashboard_url():
+            box.add_item(
+                discord.ui.ActionRow(
+                    control(
+                        s("Planung & Übergaben", "Planning & handovers"),
+                        "planning",
+                        icons["week"],
+                        disabled=locked,
+                        url=f"{dashboard_url()}/dashboard/operations?server={guild_id}&area=team",
+                    )
+                )
+            )
         box.add_item(discord.ui.Separator())
         box.add_item(discord.ui.TextDisplay(f"> {note}\n\n{footer}"))
         if config.get("image_url"):

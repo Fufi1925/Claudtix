@@ -1,5 +1,6 @@
 "use client";
 
+import { StageConfiguration } from "./operations-workspace";
 import { WebsiteSelect } from "@/components/ui/website-select";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { AlertTriangle, ArrowRight, AudioLines, Check, ChevronDown, Clock3, Headphones, Loader2, LockKeyhole, Plus, Radio, RefreshCw, Save, Settings2, Trash2, Upload, Users, Volume2 } from "lucide-react";
@@ -315,6 +316,7 @@ export function SupportQueuePanel({ guildId }: { guildId: string }) {
         </section>
       </div>}
       </fieldset>
+      <StageConfiguration guildId={guildId} module="supportqueue" config={draft} />
     </div>
     {dirty && <div className={styles.saveBar}><span><i />{tr("Ungespeicherte Änderungen")}</span><div><button type="button" className={button} disabled={saving} onClick={() => { setDraft(JSON.parse(saved)); setError(""); }}>{tr("Verwerfen")}</button><button type="button" className={cn(button, styles.primary)} disabled={saving} onClick={save}>{saving ? <Loader2 size={16} className="animate-spin" /> : <Save size={16} />}{tr("Speichern")}</button></div></div>}
   </div>;

@@ -1,5 +1,6 @@
 "use client";
 
+import { OperationsWorkspace } from "./operations-workspace";
 import { WebsiteSelect } from "@/components/ui/website-select";
 import { useEffect, useRef, useState } from "react";
 import { Clock, Pause, Play, Square, RefreshCw, ChevronLeft, ChevronRight, Users } from "lucide-react";
@@ -140,5 +141,6 @@ export function ShiftStatistics({ guildId: fixedGuildId, initialGuildId = "" }: 
       </section>
       <section className={`${styles.card} space-y-4`}><h3 className="font-semibold">{s("Schichthistorie", "Shift history")}</h3><div className="overflow-x-auto"><table className="w-full min-w-[580px] text-left text-sm"><thead className="text-xs text-slate-500"><tr><th className="p-2">{s("Start · Europe/Berlin", "Start · Europe/Berlin")}</th><th className="p-2">{s("Ende", "End")}</th><th className="p-2">{s("Dienstzeit", "Duty time")}</th><th className="p-2">{s("Pause", "Break")}</th></tr></thead><tbody>{data.history.map(shift => <tr key={shift.id} className="border-t border-[var(--card-border)]"><td className="p-2">{stamp(shift.started_at)}</td><td className="p-2">{shift.ended_at !== null ? stamp(shift.ended_at) : s("Läuft", "Running")}</td><td className="p-2 tabular-nums">{fmt(shift.active_seconds + (shift.ended_at === null ? activeDelta : 0))}</td><td className="p-2 tabular-nums">{fmt(shift.pause_seconds + (shift.ended_at === null ? pauseDelta : 0))}</td></tr>)}{!data.history.length && <tr><td colSpan={4} className="p-3 text-slate-500">{s("Noch keine Schichten vorhanden.", "No shifts yet.")}</td></tr>}</tbody></table></div><div className="flex flex-wrap items-center justify-between gap-3"><span className={styles.hint}>{s("Seite", "Page")} {page + 1} / {Math.max(1, Math.ceil(data.history_count / 15))} · {data.history_count} {s("Einträge", "entries")}</span><div className="flex gap-2"><button className={button} disabled={busy || page === 0} onClick={() => setPage(value => value - 1)}><ChevronLeft size={16} />{s("Zurück", "Previous")}</button><button className={button} disabled={busy || (page + 1) * 15 >= data.history_count} onClick={() => setPage(value => value + 1)}>{s("Weiter", "Next")}<ChevronRight size={16} /></button></div></div></section>
     </>}
+    {data && !target && <OperationsWorkspace key={guildId} guildId={guildId} area="team" />}
   </div>;
 }

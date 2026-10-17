@@ -38,7 +38,7 @@ from fastapi import APIRouter, Depends, HTTPException
 
 from api.db_manager import db_manager
 from api.dependencies import get_bot
-from utils import feature_audit
+from utils import feature_audit, configuration_review
 from utils import template_apply as applier
 from utils import template_scan as scanner
 from utils import template_store as store
@@ -768,6 +768,7 @@ async def preview(
     _PREVIEWS[token] = {"guild": guild_id, "template": template_id, "stamp": now,
                         "digest": _preview_digest(payload, options)}
     return {
+        "comparison": await configuration_review.template_comparison(guild, selected, options),
         "problems": problems,
         "will_create": {
             "categories": [c["name"] for c in selected.get("categories") or []],

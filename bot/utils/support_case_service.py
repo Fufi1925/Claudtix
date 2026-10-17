@@ -72,7 +72,11 @@ class SupportCases:
                     known.discard(case["user_id"])
         if enabled and opened and settings.get("notify_channel_id"):
             for uid in waiting - known:
-                await db.create(guild.id, uid, settings["notify_channel_id"], settings.get("language", "en"), settings["room_name"])
+                case = await db.create(guild.id, uid, settings["notify_channel_id"], settings.get("language", "en"), settings["room_name"])
+                from utils.support_specialties import selected
+                topic = await selected(guild.id, uid)
+                if topic:
+                    await db.update(case["id"], topic_id=topic["id"], topic_name=topic["data"]["name"], topic_role_id=int(topic["data"]["role_id"]))
         show_banner = int(support_queue.banner_enabled(settings))
         dirty = await db.rows("SELECT * FROM support_cases WHERE guild_id=? AND "
                               "(updated_at>rendered_at OR (status='closed' AND dm_attempted=0) OR banner_visible!=? "
@@ -87,7 +91,7 @@ class SupportCases:
     async def notification(self, guild, case, settings, target):
         """Duty mode mentions individual available staff, never the entire role."""
         if not settings["duty_only"]:
-            return [], settings.get("ping_role_id")
+            return [], case.get("topic_role_id") or settings.get("ping_role_id")
         if not guild_modules.is_enabled(guild.id, "shifts"):
             return [], None
         shifts = [row for row in await team_operations.active_shifts(guild.id)
@@ -96,7 +100,8 @@ class SupportCases:
         def eligible(member):
             return (member is not None and not member.bot and self.staff(member, settings)
                     and target.permissions_for(member).view_channel
-                    and (not role or any(r.id == role for r in member.roles)))
+                    and (not role or any(r.id == role for r in member.roles))
+                    and (not case.get("topic_role_id") or any(r.id == case["topic_role_id"] for r in member.roles)))
         recipients = {row["user_id"] for row in shifts if eligible(guild.get_member(row["user_id"]))}
         missing = [row["user_id"] for row in shifts if guild.get_member(row["user_id"]) is None][:75]
         if len(recipients) < 75 and missing:
@@ -318,6 +323,10 @@ class SupportCases:
         if inter.user.id == case["user_id"]:
             await self.reply(inter, lang, "Du kannst dich nicht selbst supporten\nDu kannst keine Aktionen bei eigenen Supportfällen ausführen.",
                              "You cannot support yourself\nYou cannot perform actions on your own support cases.", True)
+            return False
+        if (action == "claim" and case.get("topic_role_id") and not inter.user.guild_permissions.manage_guild
+                and not inter.user.guild_permissions.administrator and not any(r.id == case["topic_role_id"] for r in inter.user.roles)):
+            await self.reply(inter, lang, "Für diesen Fall benötigst du die passende Fachgebietsrolle.", "This case requires its specialty role.", True)
             return False
         if not self.staff(inter.user, settings):
             await self.reply(inter, lang, "Nur das Support-Team kann diese Aktion ausführen.", "Only the support team can perform this action.", True)

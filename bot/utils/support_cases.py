@@ -31,6 +31,7 @@ async def setup():
         for name, kind in (("notify_users", "TEXT DEFAULT '[]'"), ("notify_role_id", "INTEGER"),
                            ("notification_ready", "INTEGER DEFAULT 0"), ("notes_thread_id", "INTEGER"),
                            ("owned_voice_channel_id", "INTEGER"), ("room_name", "TEXT DEFAULT 'Support'"),
+                           ("topic_id", "TEXT DEFAULT ''"), ("topic_name", "TEXT DEFAULT ''"), ("topic_role_id", "INTEGER"),
                            ("banner_visible", "INTEGER DEFAULT 1"), ("dm_banner_visible", "INTEGER DEFAULT 1")):
             if name not in names:
                 try:
@@ -68,7 +69,7 @@ async def active(guild_id):
 async def update(case_id, **fields):
     allowed = {"status", "supporter_id", "voice_channel_id", "started_at", "ended_at", "message_id",
                "send_attempted", "comments", "dm_channel_id", "dm_message_id", "dm_attempted", "rating", "review", "language",
-               "notify_users", "notify_role_id", "notification_ready", "notes_thread_id", "owned_voice_channel_id", "room_name"}
+               "notify_users", "notify_role_id", "notification_ready", "topic_id", "topic_name", "topic_role_id", "notes_thread_id", "owned_voice_channel_id", "room_name"}
     if not fields or fields.keys() - allowed:
         raise ValueError("Unsupported case update")
     fields["updated_at"] = time.time()

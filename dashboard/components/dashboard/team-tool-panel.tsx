@@ -10,6 +10,7 @@ import { useWebsiteText } from "@/lib/i18n/use-website-text";
 import { Button } from "@/components/ui/button";
 import { DashboardPrimaryAction } from "./dashboard-page-header";
 import { StickySaveBar, useSaveGuard } from "./save-bar";
+import { StageConfiguration } from "./operations-workspace";
 import { DiscordEmojiText } from "./discord-emoji";
 import styles from "./team-tool.module.css";
 
@@ -120,6 +121,7 @@ export function TeamToolPanel({ guildId, kind }: { guildId: string; kind: Kind }
     ["members", panelText("Teamübersicht", "Team roster")],
     ["repeat", panelText("Aktualisieren", "Refresh")],
     ["website", panelText("Meine Schichten", "My shifts")],
+    ["clock", panelText("Planung & Übergaben", "Planning & handovers")],
   ];
   const pausedCount = state.active?.filter(shift => shift.paused_at != null).length || 0;
 
@@ -171,6 +173,7 @@ export function TeamToolPanel({ guildId, kind }: { guildId: string; kind: Kind }
           </>}
         </fieldset>
         {kind !== "ai-chat" && <div className={styles.actions}><Button disabled={busy || !!dirty || !state.module_enabled || !draft.channel_id} onClick={() => perform("publish")}>{kind === "activity-check" ? s("Check starten", "Start check") : s("Panel veröffentlichen / aktualisieren", "Publish / update panel")}</Button></div>}
+        {kind !== "ai-chat" && <StageConfiguration guildId={guildId} module={kind} config={draft} />}
         {!!dirty && <p className={`${styles.hint} mt-3`}>{s("Speichere deine Änderungen vor dem Veröffentlichen.", "Save your changes before publishing.")}</p>}
       </section>
       <aside className={styles.card}>

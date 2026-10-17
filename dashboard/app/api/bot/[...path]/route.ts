@@ -821,6 +821,19 @@ async function authorize(
     return { ok: false, response: deny(403, `This requires the '${required}' permission.`) };
   }
 
+  if (scope === "operations") {
+    const session = await getServerSession(authOptions);
+    if (!session?.user?.id || session.revoked) return { ok: false, response: deny(401, "Not signed in.") };
+    const ban = await fetchBanState(session.user.id);
+    if (ban.banned) return { ok: false, response: deny(403, "You are banned from this dashboard.") };
+    const valid = /^[1-9][0-9]{16,19}$/.test(rest[0] || "") && (
+      request.method === "GET" && rest.length === 2 && ["team", "support", "appeals", "review"].includes(rest[1])
+      || request.method === "POST" && rest.length === 3 && rest[1] === "actions" && /^[a-z_]{3,40}$/.test(rest[2]));
+    // Current server membership, record ownership and management permissions are
+    // checked again by the bot, including independent appeal/package reviewers.
+    return valid ? { ok: true } : { ok: false, response: deny(404, "Unknown planning endpoint.") };
+  }
+
   if (scope === "shift-tools") {
     const session = await getServerSession(authOptions);
     if (!session?.user?.id || session.revoked) return { ok: false, response: deny(401, "Not signed in.") };
