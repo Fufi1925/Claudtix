@@ -57,6 +57,7 @@ from utils.cv2 import CV2, build_container
 from discord.ui import TextDisplay, Separator, ActionRow, LayoutView, Container, Select
 from utils.emoji import CHANNEL, INFO, NEXT, PREVIOUS, TICK, U_ADMIN, ZPEOPLE, ZSETTINGS
 from utils.panels import from_view
+from utils.moderation_logging import ModerationLogs
 
 
 class LogSetupLayoutView(LayoutView):
@@ -218,7 +219,11 @@ class CV2EmbedAdapter(CV2):
         return self
 
     def to_dict(self):
-        return {"title": self._title, "description": self._description}
+        result = {"title": self._title, "description": self._description,
+                  "fields": [{"name": name, "value": value, "inline": False} for name, value in self._fields]}
+        if self._footer:
+            result["footer"] = {"text": self._footer}
+        return result
 
 
 def add_action_rows(container, components):
@@ -1132,9 +1137,15 @@ class Logging(commands.Cog):
         self.config_lock = asyncio.Lock()
         self.log_queue: Dict[int, List[Dict]] = {}
 
-        asyncio.create_task(self._load_config())
+        self.moderation_logs = ModerationLogs(self)
+        self._archive_locks = {}
+        self._config_task = asyncio.create_task(self._load_config())
+        self._cleanup_task = asyncio.create_task(self._periodic_cache_cleanup())
 
-        asyncio.create_task(self._periodic_cache_cleanup())
+    async def cog_unload(self):
+        self._config_task.cancel()
+        self._cleanup_task.cancel()
+        await asyncio.gather(self._config_task, self._cleanup_task, self.moderation_logs.close(), return_exceptions=True)
 
     async def _periodic_cache_cleanup(self):
         """Periodically clean up audit cache to prevent memory leaks."""
@@ -1229,6 +1240,10 @@ class Logging(commands.Cog):
                 raise
 
     async def _save_log_entry(self, guild_id: int, category: str, log_data: Dict):
+        async with self._archive_locks.setdefault((guild_id, category), asyncio.Lock()):
+            await self._write_log_entry(guild_id, category, log_data)
+
+    async def _write_log_entry(self, guild_id: int, category: str, log_data: Dict):
         """Save individual log entries to JSON files with size limits and error handling."""
         try:
             date_str = datetime.utcnow().strftime("%Y-%m-%d")
@@ -1297,6 +1312,9 @@ class Logging(commands.Cog):
     ):
         """Save logging configuration with validation and error handling."""
         try:
+            task = getattr(self, "_config_task", None)
+            if task and not task.done():
+                await asyncio.shield(task)
             if not isinstance(guild_id, int) or guild_id <= 0:
                 raise ValueError(f"Invalid guild_id: {guild_id}")
 
@@ -1357,6 +1375,9 @@ class Logging(commands.Cog):
     async def _get_log_config(self, guild_id: int) -> Optional[Dict]:
         """Retrieve logging configuration from cache with validation."""
         try:
+            task = getattr(self, "_config_task", None)
+            if task and not task.done():
+                await asyncio.shield(task)
             config = self.config_cache.get(guild_id)
             if config and isinstance(config, dict):
                 return config
@@ -1378,11 +1399,13 @@ class Logging(commands.Cog):
         cache_key = (guild.id, action.value, target_id)
         if cache_key in self.audit_cache:
             entry, timestamp = self.audit_cache[cache_key]
-            if time.time() - timestamp < 10:
+            if time.time() - timestamp < 10 and (discord.utils.utcnow() - entry.created_at).total_seconds() < 30:
                 return entry
 
         try:
-            async for entry in guild.audit_logs(limit=5, action=action):
+            async for entry in guild.audit_logs(limit=15, action=action):
+                if (discord.utils.utcnow() - entry.created_at).total_seconds() > 30:
+                    break
                 if target_id is None or (
                     hasattr(entry.target, "id") and entry.target.id == target_id
                 ):
@@ -1404,6 +1427,7 @@ class Logging(commands.Cog):
         author_id: Optional[int] = None,
     ):
         """Send log embed with comprehensive filtering and error handling."""
+        log_channel_id = None
         try:
             config = await self._get_log_config(guild.id)
             if not config or not config.get("log_enabled", {}).get(category, False):
@@ -1474,6 +1498,7 @@ class Logging(commands.Cog):
             logger.debug(
                 f"Sent {category} log to channel {log_channel_id} in guild {guild.id}"
             )
+            return True
         except discord.Forbidden:
             logger.error(f"Missing permissions to send log to channel {log_channel_id}")
         except discord.HTTPException as e:
@@ -2467,8 +2492,11 @@ class Logging(commands.Cog):
 
     @commands.Cog.listener()
     async def on_member_remove(self, member: discord.Member):
-        """Log member leaves with role information."""
+        """Log voluntary/unknown departures; confirmed kicks and bans have their own log."""
         try:
+            self.moderation_logs.remember_member(member)
+            if await self.moderation_logs.removed(member.guild, member.id):
+                return
             embed = self._create_modern_embed("Member Left")
             embed.set_author(
                 name=member.display_name, icon_url=member.display_avatar.url
@@ -2503,8 +2531,9 @@ class Logging(commands.Cog):
 
     @commands.Cog.listener()
     async def on_member_update(self, before: discord.Member, after: discord.Member):
-        """Log member updates including role changes."""
+        """Log member updates including timeouts, role changes and nicknames."""
         try:
+            await self.moderation_logs.changed(before, after)
             if before.roles != after.roles:
                 embed = self._create_modern_embed("Member Roles Updated")
                 embed.set_author(
@@ -2576,62 +2605,41 @@ class Logging(commands.Cog):
             logger.error(f"Error in on_member_update: {e}")
 
     @commands.Cog.listener()
-    async def on_member_ban(
-        self, guild: discord.Guild, user: Union[discord.User, discord.Member]
-    ):
-        """Log member bans with audit log information."""
+    async def on_moderation_action(self, event):
         try:
-            embed = self._create_modern_embed("Member Banned")
-            embed.set_author(name=user.display_name, icon_url=user.display_avatar.url)
-
-            embed.add_field(name="User", value=f"{user.mention} ({user})", inline=True)
-
-            audit_entry = await self._get_audit_log(
-                guild, discord.AuditLogAction.ban, user.id
-            )
-            if audit_entry:
-                embed.add_field(
-                    name="Banned by", value=audit_entry.user.mention, inline=True
-                )
-                if audit_entry.reason:
-                    embed.add_field(
-                        name="Reason", value=audit_entry.reason[:1024], inline=False
-                    )
-
-            embed.set_footer(text=f"User ID: {user.id}")
-            embed.set_thumbnail(url=user.display_avatar.url)
-
-            await self._send_log(guild, "member_moderation", embed, None, user.id)
-        except Exception as e:
-            logger.error(f"Error in on_member_ban: {e}")
+            await self.moderation_logs.emit(event)
+        except Exception:
+            logger.exception("Could not log confirmed moderation action")
 
     @commands.Cog.listener()
-    async def on_member_unban(self, guild: discord.Guild, user: discord.User):
-        """Log member unbans."""
+    async def on_audit_log_entry_create(self, entry):
         try:
-            embed = self._create_modern_embed("Member Unbanned")
-            embed.set_author(name=user.display_name, icon_url=user.display_avatar.url)
+            await self.moderation_logs.entry(entry)
+        except Exception:
+            logger.exception("Could not log moderation audit entry")
 
-            embed.add_field(name="User", value=f"{user.mention} ({user})", inline=True)
+    @commands.Cog.listener()
+    async def on_raw_member_remove(self, payload):
+        guild = self.bot.get_guild(payload.guild_id)
+        if guild:
+            try:
+                await self.moderation_logs.removed(guild, payload.user.id)
+            except Exception:
+                logger.exception("Could not classify member removal")
 
-            audit_entry = await self._get_audit_log(
-                guild, discord.AuditLogAction.unban, user.id
-            )
-            if audit_entry:
-                embed.add_field(
-                    name="Unbanned by", value=audit_entry.user.mention, inline=True
-                )
-                if audit_entry.reason:
-                    embed.add_field(
-                        name="Reason", value=audit_entry.reason[:1024], inline=False
-                    )
+    @commands.Cog.listener()
+    async def on_member_ban(self, guild, user):
+        try:
+            await self.moderation_logs.banned(guild, user.id)
+        except Exception:
+            logger.exception("Could not log member ban")
 
-            embed.set_footer(text=f"User ID: {user.id}")
-            embed.set_thumbnail(url=user.display_avatar.url)
-
-            await self._send_log(guild, "member_moderation", embed, None, user.id)
-        except Exception as e:
-            logger.error(f"Error in on_member_unban: {e}")
+    @commands.Cog.listener()
+    async def on_member_unban(self, guild, user):
+        try:
+            await self.moderation_logs.banned(guild, user.id, unban=True)
+        except Exception:
+            logger.exception("Could not log member unban")
 
     @commands.Cog.listener()
     async def on_voice_state_update(
@@ -2640,8 +2648,9 @@ class Logging(commands.Cog):
         before: discord.VoiceState,
         after: discord.VoiceState,
     ):
-        """Log voice state changes."""
+        """Log server mute/deafen independently of joining or moving voice channels."""
         try:
+            await self.moderation_logs.voice(member, before, after)
             if before.channel == after.channel:
                 return
 

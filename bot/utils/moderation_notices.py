@@ -292,38 +292,54 @@ def install(bot):
             bound = signature.bind(*args, **kwargs)
             values = bound.arguments
             fields = values.get("fields", {})
+            async def perform():
+                # A failed receipt or disabled DM must never hide a successful moderation action.
+                from utils.moderation_logging import http_changes
+                try:
+                    changes = http_changes(bot, name, values, _context.get() or {})
+                except Exception:
+                    LOG.exception("Could not snapshot moderation log metadata")
+                    changes = []
+                result = await original(*args, **kwargs)
+                for change in changes:
+                    change.stamp = datetime.now(timezone.utc).timestamp()
+                    try:
+                        bot.dispatch("moderation_action", change)
+                    except Exception:
+                        LOG.exception("Could not dispatch moderation log")
+                return result
             action = name
             if name == "edit_member":
                 if "communication_disabled_until" not in fields:
-                    return await original(*args, **kwargs)
+                    return await perform()
                 action = "mute" if fields["communication_disabled_until"] else "unmute"
             context = _context.get() or {}
             if context.get("skip"):
-                return await original(*args, **kwargs)
+                return await perform()
             # A softban has ONE receipt; its internal unban must not send another.
             if context.get("action") == "honeypot" and name == "unban":
-                return await original(*args, **kwargs)
+                return await perform()
             if context.get("action") in COPY:
                 action = context["action"]
             guild = bot.get_guild(int(values["guild_id"]))
             if guild is None:
-                return await original(*args, **kwargs)
+                return await perform()
             user_id = int(values["user_id"])
             user = guild.get_member(user_id) or bot.get_user(user_id)
             if user is None:
                 try:
                     user = await asyncio.wait_for(bot.fetch_user(user_id), timeout=3)
                 except Exception:
-                    return await original(*args, **kwargs)
+                    return await perform()
             if user.bot:
-                return await original(*args, **kwargs)
+                return await perform()
             # Skip no-op timeout removals and duplicate timestamp updates.
             cached_member = guild.get_member(user_id)
             before = getattr(cached_member, "timed_out_until", None)
             until = _when(fields.get("communication_disabled_until"))
             if name == "edit_member" and ((action == "unmute" and cached_member is not None and not before) or
                     (before and until and abs((before - until).total_seconds()) < 1)):
-                return await original(*args, **kwargs)
+                return await perform()
             metadata = {"reason": context.get("reason", values.get("reason")),
                         "moderator": context.get("moderator"), "until": until,
                         "delete_seconds": values.get("delete_message_seconds") if name == "ban" else None}
@@ -335,7 +351,7 @@ def install(bot):
             early = name in {"ban", "kick"}
             receipt = await notify(bot, user, guild, action, pending=True, **metadata) if early else None
             try:
-                result = await original(*args, **kwargs)
+                result = await perform()
             except Exception:
                 await revise(receipt, guild, user, action, failed=True, **metadata)
                 raise

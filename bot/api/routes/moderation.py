@@ -18,6 +18,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from api.dependencies import get_bot, run_on_bot_loop
 from utils import cloudy_navigation, feature_audit, warn_store
 from utils.moderation_notices import notify
+from utils.moderation_logging import publish_action
 
 if TYPE_CHECKING:
     from core.universitybot import universitybot
@@ -111,6 +112,9 @@ async def add_warning(guild_id: int, data: dict, bot: "universitybot" = Depends(
         reason=reason,
         moderator_id=int(actor) if actor.isdigit() else None,
     )
+    guild = bot.get_guild(guild_id)
+    await run_on_bot_loop(publish_action(bot, guild, int(user_id), "warn", source="dashboard",
+                                        reason=reason, moderator=actor, count=neuer_stand))
 
     await feature_audit.log_action(
         "warning_added", actor=actor, guild_id=guild_id, detail=f"{user_id}: {reason}"
@@ -134,6 +138,8 @@ async def remove_warning(guild_id: int, entry_id: int, actor: str = "", bot: "un
         raise HTTPException(status_code=404, detail="Warning not found.")
     user_id, remaining = ergebnis
     guild = bot.get_guild(guild_id)
+    await run_on_bot_loop(publish_action(bot, guild, user_id, "warning_removed", source="dashboard",
+                                        moderator=actor, count=remaining))
     member = guild.get_member(user_id) if guild else None
     if member:
         moderator = guild.get_member(int(actor)) if actor.isdigit() else None
@@ -151,6 +157,9 @@ async def clear_warnings(guild_id: int, user_id: int, actor: str = "", bot: "uni
     # Dieselbe Funktion, die auch >clearwarns im Discord aufruft.
     removed = await warn_store.clear(guild_id, user_id)
     guild = bot.get_guild(guild_id)
+    if removed:
+        await run_on_bot_loop(publish_action(bot, guild, user_id, "warnings_cleared", source="dashboard",
+                                            moderator=actor, count=0))
     member = guild.get_member(user_id) if guild else None
     if removed and member:
         moderator = guild.get_member(int(actor)) if actor.isdigit() else None

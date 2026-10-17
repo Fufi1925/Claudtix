@@ -53,7 +53,7 @@ CATEGORIES: dict[str, dict[str, str]] = {
     },
     "member_moderation": {
         "label": "Moderation",
-        "description": "Banns, Entbannungen, Timeouts und Namensänderungen.",
+        "description": "Kicks, Banns, Entbannungen, Timeouts, Unmute, Voice-Mute, Verwarnungen und Namensänderungen.",
     },
     "voice_events": {
         "label": "Sprachkanäle",
@@ -180,8 +180,8 @@ def _warnings(guild, config: dict) -> list[str]:
 
     if perms is not None and not getattr(perms, "view_audit_log", False):
         problems.append(
-            "Ohne „Audit-Log einsehen“ steht bei Banns und gelöschten "
-            "Nachrichten nicht, wer es war."
+            "Ohne „Audit-Log einsehen“ fehlen bei externen Moderationsaktionen Moderator und Grund. "
+            "Manuelle Kicks lassen sich dann nicht sicher von Austritten unterscheiden."
         )
 
     enabled = config["log_enabled"]

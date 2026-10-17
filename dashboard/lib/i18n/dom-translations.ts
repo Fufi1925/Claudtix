@@ -10150,6 +10150,15 @@ export const phrasePairs: Array<[de: string, en: string]> = [
   ["Zeigt die kleine animierte Fußzeile in Supportfall-Nachrichten und Bewertungs-DMs. Bestehende Nachrichten werden beim Speichern aktualisiert.", "Shows the small animated footer in support case messages and feedback DMs. Existing messages are updated when you save."],
   ["Nur Premium-Server können das kleine Banner ein- oder ausschalten.", "Only Premium servers can turn the small banner on or off."],
   ["Das Support-Banner kann nur auf einem Premium-Server geändert werden.", "The support banner can only be changed on a Premium server."],
+
+  // ════════════════════════════════════════════════════════════════
+  // Vollstaendige Abdeckung der Dashboard-Oberflaeche. Diese Eintraege
+  // stammen aus tools/build_dom_translations.py — nicht von Hand hier
+  // pflegen, sondern die Batches in tools/i18n_work/ anpassen und den
+  // Generator neu laufen lassen.
+  // ════════════════════════════════════════════════════════════════
+  ["Kicks, Banns, Entbannungen, Timeouts, Unmute, Voice-Mute, Verwarnungen und Namensänderungen.", "Kicks, bans, unbans, timeouts, unmutes, voice mutes, warnings and nickname changes."],
+  ["Ohne „Audit-Log einsehen“ fehlen bei externen Moderationsaktionen Moderator und Grund. Manuelle Kicks lassen sich dann nicht sicher von Austritten unterscheiden.", "Without View Audit Log, external moderation actions lack the moderator and reason. Manual kicks cannot reliably be distinguished from members leaving."],
 ];
 
 /**

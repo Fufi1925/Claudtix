@@ -21,6 +21,7 @@ import asyncio
 from utils.Tools import *
 from utils.panels import from_embed
 from utils import warn_store
+from utils.moderation_logging import dispatch_action
 
 
 #class WarnView(ui.View):
@@ -134,6 +135,7 @@ class Warn(commands.Cog):
                 moderator_id=ctx.author.id,
             )
 
+            dispatch_action(self.bot, ctx.guild, user.id, "warn", source="command", reason=reason, moderator=ctx.author, count=total_warns)
             await notify(self.bot, user, ctx.guild, "warn", reason=reason, moderator=ctx.author, count=total_warns)
 
             embed = discord.Embed(description=f"**{TICK} | Successfully Warned [{user}](https://discord.com/users/{user.id})\nReason {reason_to_send}\nNow He has {total_warns} Warns**",
@@ -169,6 +171,7 @@ class Warn(commands.Cog):
             # Dashboard die geloeschten Warnungen munter weiter an.
             entfernt = await self.reset_warns(ctx.guild.id, user.id)
             if entfernt:
+                dispatch_action(self.bot, ctx.guild, user.id, "warnings_cleared", source="command", moderator=ctx.author, count=0)
                 await notify(self.bot, user, ctx.guild, "warnings_cleared", moderator=ctx.author, count=0)
             anzahl = (
                 f" ({entfernt} " + ("Eintrag" if entfernt == 1 else "Eintraege") + ")"

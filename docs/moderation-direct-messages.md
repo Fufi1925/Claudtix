@@ -106,7 +106,7 @@ keinen Zugriff. In Serverkanälen ist dieser DM-Aufruf nicht aktiv. Die zentrale
 DM-Verarbeitung reserviert den Befehl auch gegenüber weiteren Chat-Listenern,
 damit keine zusätzliche KI-Antwort oder andere DM-Automatik ausgelöst wird.
 
-## Tatsächlich durchgeführte Prüfungen
+## Prüfungen der ursprünglichen DM-Erweiterung
 
 - Python-Kompilierung aller geänderten Python-Dateien.
 - `git diff --check`.
@@ -117,3 +117,94 @@ damit keine zusätzliche KI-Antwort oder andere DM-Automatik ausgelöst wird.
 Es wurden keine Testsuiten, simulierten Discord-Aktionen oder Live-Banns/Kicks
 ausgeführt. Tatsächliche DM-Zustellung, Einladungsrechte und Darstellung im
 Discord-Client sind noch nicht live bestätigt.
+
+## Moderationsaktionen im Server-Logging
+
+Im Dashboard unter **Logging → Moderation** die Kategorie einschalten, einen
+Logkanal auswählen und speichern. Derselbe Bereich, die bisherigen
+Ignore-Einstellungen und die automatische Löschfrist werden weiterverwendet.
+Es gibt keine zusätzliche Moderations-Logkanaleinstellung.
+
+Erfasst werden:
+
+- Kick, Bann und Entbannung, einschließlich bestätigter Bot-Aktionen gegen
+  nicht gecachte Nutzer und andere Bots;
+- Timeout setzen/ändern und Timeout entfernen (Mute/Unmute);
+- serverseitiges Voice-Mute/Unmute und Deafen/Undeafen, auch ohne Kanalwechsel;
+  das eigene Mikrofon-/Kopfhörer-Stummschalten eines Nutzers zählt nicht als
+  Moderationsaktion;
+- Verwarnungen, einzelne Warnungsentfernungen und das tatsächliche Löschen
+  aller Verwarnungen über die vorhandenen Botbefehle beziehungsweise das
+  Dashboard;
+- die bisherigen Nickname- und Rollenlogs bleiben bestehen, Rollenzuweisungen
+  gehören weiterhin in die Kategorie Rollen.
+
+Die Einträge verwenden bestehende Components-v2-Karten und Custom Emojis.
+Nutzer/ID, Moderator/ID, Grund und Zeitpunkt werden angezeigt; bei einem Timeout
+zusätzlich seine Laufzeit und das Ende, bei Voice-Aktionen der Kanal, soweit
+bekannt, und bei Verwarnungen der verbleibende Stand. Textwerte werden escaped,
+Erwähnungen beim Logversand sind gesperrt. Die Kopie bleibt wie das bisherige
+Serverlogging auf Englisch; Dashboard-Beschreibungen sind Deutsch/Englisch.
+
+### Quellen und Zuordnung
+
+Eigene Bann-/Kick-/Unban-/Member-Edit-Aufrufe erzeugen ihr Logereignis unmittelbar
+nach erfolgreicher Discord-HTTP-Bestätigung. Sie warten nicht auf eine DM,
+und fehlgeschlagene Aufrufe erzeugen keinen Erfolgslog. Auch Pfade ohne DM,
+Honeypot-Softbans, Automoderation und Dashboard-Aufrufe benutzen diese gemeinsame
+Grenze. Ein Softban besteht im Log aus tatsächlichem Bann und tatsächlicher
+Entbannung; seine bisherige einzelne DM bleibt unverändert. Vorschau-DMs führen
+keine Moderationsmaßnahme aus und erzeugen deshalb keine Moderationslogs.
+
+Zusätzlich werden Discord-Audit-Ereignisse und Member-/Voice-Änderungen
+berücksichtigt. Rohe Austrittsereignisse können auch Kicks ohne Mitgliedercache
+zuordnen. Für Aktionen außerhalb von CloudTIX benötigt der Bot **Audit-Log
+einsehen**, damit er Moderator, Grund und insbesondere einen manuellen Kick
+sicher erkennt. Ohne dieses Recht wird ein normaler Austritt nicht als Kick
+erfunden. Beobachtbare Banns, Entbannungen, Timeout- und Voice-Änderungen können
+ohne bekannte Auditdaten mit unbekanntem Moderator/Grund protokolliert werden.
+Ein automatischer Timeout-Ablauf wird nur erfasst, wenn Discord eine entsprechende
+Statusänderung meldet; es wird dafür kein zusätzlicher Ablauf-Timer gestartet.
+
+Audit-Abfragen prüfen Aktion, Ziel und Alter (höchstens 20 Sekunden für die
+gezielte Moderationszuordnung), bei Timeouts/Voice zusätzlich die geänderten
+Werte. Es gibt begrenzte Wiederholungen für verspätete Audit-Einträge und ein
+Vier-Sekunden-Gesamtbudget je gezielter Abfrage. Die gemeinsame Kick-/Bann-
+Zuordnung eines Austritts nutzt höchstens zwei Abfragen und drei Sekunden; rohe
+und gecachte Ereignisse teilen sich dabei denselben laufenden Auftrag. Der generische bisherige Auditcache
+verwendet ebenfalls keine mehr als 30 Sekunden alten Einträge als aktuelle
+Zuordnung. Gelöschte oder nicht verfügbare Moderatorenkonten verursachen keine
+abgebrochenen Logeinträge.
+
+### Doppelte Ereignisse und Archiv
+
+Audit-IDs werden für zehn Minuten im Arbeitsspeicher dedupliziert. Verschiedene
+Quellen derselben Nutzeraktion werden nach Aktion und Zustandswert in einem
+Zehn-Sekunden-Fenster paarweise abgeglichen. Gleichartige neue Maßnahmen derselben
+Quelle werden dadurch nicht pauschal verworfen. Ein menschlicher Audit-Akteur
+wird nicht mit einer nahe gelegenen Bot-HTTP-Aktion zusammengelegt. Bei eigenen
+Audit-Einträgen erhält der lokale Befehlsmoderator einen kurzen Vorsprung vor
+Discords ausführendem Botkonto. Caches sind begrenzt; diese Zuordnung ist kein
+persistentes Exactly-once-Protokoll über Prozessneustarts oder beliebig lange
+Discord-Verzögerungen. Bestätigte Kicks/Banns werden im Moderationskanal erfasst
+und nicht zusätzlich als allgemeiner Austritt gepostet, soweit die Zuordnung
+möglich ist. Bekannte Rollen-Snapshots erhalten Ignore-Rollen auch nach dem
+Entfernen des Mitglieds; bei vollständig unbekannten externen Nutzern kann der
+Bot frühere Rollen nicht rekonstruieren.
+
+Die bisherigen JSON-Logdateien bleiben die Historie. Komponenten-Detailfelder
+und Fußzeile werden jetzt mit exportiert; zuvor speicherte der Adapter nur Titel
+und Beschreibung. Schreiben derselben Server-/Kategoriedatei ist serialisiert,
+sodass gleichzeitige Ereignisse nicht dieselbe temporäre Datei überschreiben.
+Der Log-Konfigurationscache wird vor seiner ersten Nutzung vollständig geladen.
+Konfigurations- und Cache-Aufträge werden beim Entladen des Cogs beendet.
+Fehlende Senderechte oder Dateisystemfehler werden protokolliert; es gibt keinen
+neuen Outbox-/Wiederholungsdienst für fehlgeschlagene Logzustellungen. Bestehende
+historische JSON-Dateien werden nicht nachträglich verändert.
+
+### Prüfungen der Log-Erweiterung
+
+Python-Syntax/Lint, JSON und Dashboard-TypeScript wurden erfolgreich statisch
+geprüft; die Dashboard-Übersetzung wurde neu generiert. Es wurden keine automatisierten Tests oder echten Discord-Moderationen
+ausgeführt. Zustellung in einen Live-Logkanal, Audit-Berechtigungen und
+mehrfach eintreffende echte Gateway-/HTTP-Ereignisse sind nicht live bestätigt.
