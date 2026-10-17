@@ -14,10 +14,10 @@ import { SERVER_ACTIVITY_COLORS, SERVER_OVERVIEW_CARD } from "@/lib/server-activ
 import styles from "./support-queue.module.css";
 
 type Slot = { start: string; end: string };
-type Draft = { enabled: boolean; channel_id: string; notify_channel_id: string; staff_role_id: string; schedule_enabled: boolean; timezone: string; opening_hours: Record<string, Slot[]>; volume: number };
+type Draft = { enabled: boolean; channel_id: string; notify_channel_id: string; staff_role_id: string; language: "en" | "de"; schedule_enabled: boolean; timezone: string; opening_hours: Record<string, Slot[]>; volume: number };
 type Kind = "open" | "closed";
 const days = ["Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag", "Sonntag"];
-const tabs = [{ id: "setup", label: "Einrichtung", icon: Settings2 }, { id: "hours", label: "Öffnungszeiten", icon: Clock3 }, { id: "audio", label: "Audio", icon: AudioLines }, { id: "live", label: "Live-Status", icon: Radio }];
+const tabs = [{ id: "setup", label: "Einrichtung", icon: Settings2 }, { id: "notifications", label: "Benachrichtigungen", icon: Users }, { id: "hours", label: "Öffnungszeiten", icon: Clock3 }, { id: "audio", label: "Audio", icon: AudioLines }, { id: "live", label: "Live-Status", icon: Radio }];
 const card = styles.card;
 const field = styles.field;
 const button = styles.button;
@@ -28,7 +28,7 @@ const palette = {
   "--queue-amber": SERVER_ACTIVITY_COLORS[3],
 } as React.CSSProperties;
 function draftOf(data: any): Draft {
-  return { enabled: !!data.enabled, channel_id: data.channel_id || "", notify_channel_id: data.notify_channel_id || "", staff_role_id: data.staff_role_id || "", schedule_enabled: !!data.schedule_enabled, timezone: data.timezone || "Europe/Berlin", opening_hours: Object.fromEntries(days.map((_, i) => [String(i), data.opening_hours?.[i] || []])), volume: data.volume ?? 35 };
+  return { enabled: !!data.enabled, channel_id: data.channel_id || "", notify_channel_id: data.notify_channel_id || "", staff_role_id: data.staff_role_id || "", language: data.language === "de" ? "de" : "en", schedule_enabled: !!data.schedule_enabled, timezone: data.timezone || "Europe/Berlin", opening_hours: Object.fromEntries(days.map((_, i) => [String(i), data.opening_hours?.[i] || []])), volume: data.volume ?? 35 };
 }
 function since(stamp: number, locale: string) {
   const minutes = Math.max(0, Math.floor((Date.now() / 1000 - stamp) / 60));
@@ -223,8 +223,7 @@ export function SupportQueuePanel({ guildId }: { guildId: string }) {
             {voice && (!voice.can_join || !voice.can_speak) && <p className={styles.warning}>{tr("Der Bot benötigt Kanal ansehen, Verbinden und Sprechen.")}</p>}
             {!voice && draft.channel_id && <p className={styles.warning}>{tr("Der gespeicherte Kanal existiert nicht mehr. Bitte neu auswählen.")}</p>}
           </div>
-          <div className={styles.formGroup}><label htmlFor="support-notify">{tr("Teamkanal")}<span>{tr("Optional")}</span></label><select id="support-notify" className={field} value={draft.notify_channel_id} onChange={e => patch({ notify_channel_id: e.target.value })}><option value="">{tr("Keine Team-Meldungen")}</option>{data.text_channels?.map((c: any) => <option key={c.id} value={c.id}># {c.name}{!c.can_send ? tr(" · Schreibrecht fehlt") : ""}</option>)}</select><p className={styles.hint}>{tr("Hier erhält dein Team den Überblick und Meldungen über wartende Mitglieder.")}</p>{notify && !notify.can_send && <p className={styles.warning}>{tr("Dem Bot fehlt das Schreibrecht in diesem Kanal.")}</p>}</div>
-          <div className={styles.formGroup}><label htmlFor="support-role">{tr("Support-Team-Rolle")}<span>{tr("Optional")}</span></label><select id="support-role" className={field} value={draft.staff_role_id} onChange={e => patch({ staff_role_id: e.target.value })}><option value="">{tr("Keine Rolle erwähnen")}</option>{data.roles?.map((r: any) => <option key={r.id} value={r.id}>@ {r.name}</option>)}</select></div>
+          <button type="button" className={button} onClick={() => changeTab("notifications")}>{tr("Benachrichtigungskanal einrichten")}<ArrowRight size={16} /></button>
         </section>
         <aside className={styles.aside}>
           <section className={card} data-tone="blue"><div className={styles.cardHeading}><span className={styles.icon}><Check size={19} /></span><div><h3>{tr("Deine nächsten Schritte")}</h3><p>{tr("Alles für deinen Empfang an einem Ort.")}</p></div></div>
@@ -234,7 +233,24 @@ export function SupportQueuePanel({ guildId }: { guildId: string }) {
               <li><span>3</span><div><button type="button" onClick={() => changeTab("audio")}>{tr("Audio anhören")}<ArrowRight size={14} /></button><p>{tr("Zwei Standardspuren sind bereits bereit.")}</p></div></li>
             </ol>
           </section>
-          <details className={cn(card, styles.details)}><summary>{tr("So läuft dein Support")}<ChevronDown size={16} /></summary><div><p>{tr("Ein Mitglied betritt den Warteraum. CloudTIX verbindet sich automatisch.")}</p><p>{tr("Der Zeitplan entscheidet: Wartemusik bei geöffnetem Support, Schließungsansage außerhalb der Zeiten.")}</p><p>{tr("Das Team wird bei geöffnetem Support benachrichtigt. Mit „Support übernehmen“ holt es die nächste Person in seinen eigenen Sprachkanal.")}</p><p>{tr("Nach fünf Minuten erinnert CloudTIX dein Team, höchstens dreimal. Rollen-Erwähnungen haben eine zweiminütige Pause. Ist das Team schon im Warteraum, bleibt es ruhig.")}</p></div></details>
+          <details className={cn(card, styles.details)}><summary>{tr("So läuft dein Support")}<ChevronDown size={16} /></summary><div><p>{tr("Ein Mitglied betritt den Warteraum. CloudTIX verbindet sich automatisch.")}</p><p>{tr("Der Zeitplan entscheidet: Wartemusik bei geöffnetem Support, Schließungsansage außerhalb der Zeiten.")}</p><p>{tr("Bei geöffnetem Support entsteht pro Nutzer ein Fall im Benachrichtigungskanal. Das Team übernimmt direkt an der Fallnachricht.")}</p><p>{tr("Übernehmen verschiebt den Nutzer zum Supporter. Verlässt er den Warteraum vorher, wird der Fall abgebrochen. Nach Beginn beendet Verlassen des Supportkanals den Fall. Zusätzliche Erinnerungsnachrichten entfallen.")}</p></div></details>
+        </aside>
+      </div>}
+      {tab === "notifications" && <div className={styles.setupGrid}>
+        <section className={card}>
+          <div className={styles.cardHeading}><span className={styles.icon}><Users size={19} /></span><div><h3>{tr("Supportfälle & Benachrichtigungen")}</h3><p>{tr("Alle Aktionen direkt an einer dauerhaft aktualisierten Nachricht.")}</p></div></div>
+          <div className={styles.formGroup}><label htmlFor="support-notify">{tr("Benachrichtigungskanal")}<span>{tr("Optional")}</span></label><select id="support-notify" className={field} value={draft.notify_channel_id} onChange={e => patch({ notify_channel_id: e.target.value })}><option value="">{tr("Keine Team-Meldungen")}</option>{data.text_channels?.map((c: any) => <option key={c.id} value={c.id}># {c.name}{!c.can_send ? tr(" · Schreibrecht fehlt") : ""}</option>)}</select><p className={styles.hint}>{tr("Ein Supportfall erhält genau eine Nachricht. Übernahme, Übertragung, Kommentare und Abschluss aktualisieren dieselbe Nachricht.")}</p>{notify && !notify.can_send && <p className={styles.warning}>{tr("Prüfe Kanal ansehen, Nachrichten senden, Nachrichtenverlauf lesen und Dateien anhängen.")}</p>}</div>
+          <div className={styles.formGroup}><label htmlFor="support-role">{tr("Support-Team-Rolle")}<span>{tr("Optional")}</span></label><select id="support-role" className={field} value={draft.staff_role_id} onChange={e => patch({ staff_role_id: e.target.value })}><option value="">{tr("Keine Rolle erwähnen")}</option>{data.roles?.map((r: any) => <option key={r.id} value={r.id}>@ {r.name}</option>)}</select></div>
+          <div className={styles.formGroup}><label htmlFor="support-language">{tr("Sprache der Fallnachrichten")}</label><select id="support-language" className={field} value={draft.language} onChange={e => patch({ language: e.target.value as "de" | "en" })}><option value="en">English</option><option value="de">Deutsch</option></select><p className={styles.hint}>{tr("Gilt für neue Fälle. Bewertungs-DMs verwenden die persönliche Bot-Sprache des Nutzers, standardmäßig Englisch.")}</p></div>
+          <p className={styles.hint}>{tr("Benötigte Kanalrechte: Kanal ansehen, Nachrichten senden, Nachrichtenverlauf lesen und Dateien anhängen.")}</p>
+          {data.notification_error && <p role="alert" className={styles.warning}>{tr(data.notification_error)}</p>}
+        </section>
+        <aside className={styles.aside}>
+          <section className={card}><h3>{tr("Ein Fall, eine Nachricht")}</h3><ol className={styles.steps}>
+            <li><span>1</span><div><strong>{tr("Neu")}</strong><p>{tr("Fall-ID, Nutzer, Erstellungszeit und Übernehmen-Button.")}</p></div></li>
+            <li><span>2</span><div><strong>{tr("In Bearbeitung")}</strong><p>{tr("Supporter und Sprachkanal sowie Schließen, Übertragen und Kommentar hinzufügen.")}</p></div></li>
+            <li><span>3</span><div><strong>{tr("Beendet oder abgebrochen")}</strong><p>{tr("Der Status wird am ursprünglichen Fall aktualisiert. Nach Abschluss erhält der Nutzer eine Bewertungs-DM; Sterne und Feedback bearbeiten dieselbe DM.")}</p></div></li>
+          </ol><p className={styles.hint}>{tr("Jeder neue Supportfall erhält eine eigene Nachricht. Statuswechsel senden keine zusätzlichen Kanalnachrichten.")}</p></section>
         </aside>
       </div>}
       {tab === "hours" && <section className={card}>

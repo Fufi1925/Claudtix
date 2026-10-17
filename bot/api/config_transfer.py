@@ -65,6 +65,7 @@ USER_DATA_TABLES = {
 
 # Tables that are global, not per guild.
 GLOBAL_TABLES = {
+    "support_cases",
     # Linked operational ledgers must not be cloned through server templates.
     # Whole-database backups still retain all shift data.
     "shift_sessions", "shift_breaks", "shift_week_stats", "shift_week_closures", "shift_panels",

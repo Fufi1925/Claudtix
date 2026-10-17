@@ -22,6 +22,7 @@ COLUMNS = (
     ("volume", "INTEGER DEFAULT 35"), ("audio_open", "TEXT DEFAULT '{}'"),
     ("audio_closed", "TEXT DEFAULT '{}'"), ("panel_channel_id", "INTEGER"),
     ("panel_message_id", "INTEGER"),
+    ("language", "TEXT DEFAULT 'en'"),
 )
 JSON_FIELDS = {"opening_hours", "audio_open", "audio_closed"}
 
@@ -52,6 +53,7 @@ async def get(db, guild_id):
     for name in ("enabled", "schedule_enabled"):
         result[name] = bool(result[name])
     result["timezone"] = result["timezone"] or "Europe/Berlin"
+    result["language"] = result["language"] or "en"
     result["volume"] = 35 if result["volume"] is None else result["volume"]
     result["updated_at"] = result["updated_at"] or 0
     return result

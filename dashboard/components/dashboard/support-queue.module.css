@@ -43,7 +43,7 @@
 .metric[data-tone="green"] > svg, .metric[data-tone="green"] > strong { color: var(--queue-green); }
 .metric[data-tone="blue"] > svg { color: var(--queue-blue); }
 .metric[data-tone="amber"] > svg, .metric[data-tone="amber"] > strong { color: var(--queue-amber); }
-.tabs { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); border-bottom: 1px solid var(--queue-border); gap: 8px; }
+.tabs { display: grid; grid-template-columns: repeat(5,minmax(0,1fr)); border-bottom: 1px solid var(--queue-border); gap: 8px; }
 .tabs > button { display: flex; min-width: 0; min-height: 48px; align-items: center; justify-content: center; gap: 8px; border-bottom: 2px solid transparent; margin-bottom: -1px; padding: 12px 7px; color: var(--queue-muted); font-size: 13px; line-height: 1.4; transition: color .15s, background-color .15s; }
 .tabs > button:hover { background: #ffffff04; color: #ededed; }
 .tabs > button[aria-selected="true"] { border-bottom-color: var(--queue-green); color: var(--queue-green); }

@@ -15,6 +15,8 @@ from core import Cog
 from utils import emoji, guild_modules
 from utils import support_audio as audio
 from utils import support_queue as store
+from utils import support_cases
+from utils.support_case_service import SupportCases
 
 LOGGER = logging.getLogger("universitybot.supportqueue")
 if not LOGGER.handlers:
@@ -61,13 +63,13 @@ class SupportQueue(Cog):
         self._retry_at = {}
         self._panel_fingerprints = {}
         self._panel_retry = {}
-        self._notice_at = {}
-        self._was_open = {}
         self._view = None
+        self.cases = SupportCases(self)
 
     async def cog_load(self):
         self._connection = await aiosqlite.connect(store.DB_PATH)
         await store.ensure_schema(self._connection)
+        await support_cases.setup()
         self._view = card("Support", "", button=True)
         for item in self._view.walk_children():
             if isinstance(item, discord.ui.Button) and item.custom_id == "cloudtix:supportqueue:take":
@@ -145,11 +147,7 @@ class SupportQueue(Cog):
                 store.mark_waiting(guild.id, uid)
             state = store.opening_state(record)
             opened = state["is_open"]
-            just_opened = opened and self._was_open.get(guild.id) is False
-            self._was_open[guild.id] = opened
             if not present:
-                # Preserve the anti-ping cooldown across short disconnects.
-                self._notice_at.pop(guild.id, None)
                 task = self._loops.get(guild.id)
                 if task:
                     task.cancel()
@@ -160,19 +158,21 @@ class SupportQueue(Cog):
                 task = self._loops.get(guild.id)
                 if (not task or task.done()) and time.time() >= self._retry_at.get(guild.id, 0):
                     self._loops[guild.id] = asyncio.create_task(self._play(guild, channel))
-                staff = record.get("staff_role_id")
-                staff_present = any(any(r.id == staff for r in getattr(guild.get_member(uid), "roles", []))
-                                    for uid in present) if staff else False
-                if opened and not staff_present:
-                    new = bool(present - previous.keys()) or just_opened or guild.id not in self._notice_at
-                    if new and store.may_ping(guild.id):
-                        if await self._notify(guild, record, channel):
-                            store.mark_pinged(guild.id)
-                            self._notice_at[guild.id] = time.time()
-                    elif not new and store.due_for_reminder(guild.id):
-                        if await self._notify(guild, record, channel, reminder=True):
-                            store.mark_reminded(guild.id)
-            await self._update_panel(guild, record, channel, state, enabled)
+            await self.cases.reconcile(guild, record, present, enabled, opened)
+            await self._retire_panel(guild, record)
+
+    @commands.Cog.listener()
+    async def on_interaction(self, interaction):
+        if interaction.type == discord.InteractionType.component:
+            try:
+                await self.cases.component(interaction)
+            except Exception:
+                LOGGER.exception("Support case interaction failed")
+                try:
+                    await self.cases.reply(interaction, "en", "Aktion fehlgeschlagen. Bitte erneut versuchen.",
+                                           "The action failed. Please try again.", True)
+                except discord.HTTPException:
+                    pass
 
     async def _play(self, guild, channel):
         current_task = asyncio.current_task()
@@ -255,113 +255,31 @@ class SupportQueue(Cog):
             if self._loops.get(guild.id) is current_task:
                 self._loops.pop(guild.id, None)
 
-    async def _notify(self, guild, record, channel, reminder=False):
-        target = guild.get_channel(record.get("notify_channel_id"))
-        if not isinstance(target, discord.TextChannel):
-            return False
-        role = guild.get_role(record.get("staff_role_id"))
-        waiting = store.waiting(guild.id)
-        text = f"> **{len(waiting)} Person(en)** warten in {channel.mention}.\n"
-        text += "Öffne den Support-Überblick und übernimm die nächste Person."
-        if role:
-            text += f"\n{role.mention}"
+    async def _retire_panel(self, guild, record):
+        """Disable the previous aggregate panel once; cases replace notification spam."""
+        message_id = record.get("panel_message_id")
+        if not message_id or self._panel_fingerprints.get(guild.id) == message_id or time.time() < self._panel_retry.get(guild.id, 0):
+            return
+        channel = guild.get_channel(record.get("panel_channel_id"))
+        if not isinstance(channel, discord.TextChannel):
+            return
+        from utils.support_case_views import response_view
+        view = response_view(record["language"],
+                             "Supportfälle werden jetzt einzeln angezeigt. Nutze Übernehmen direkt am Fall.",
+                             "Support cases are now shown individually. Use Take case on the case message.")
         try:
-            await target.send(view=card("Support-Erinnerung" if reminder else "Jemand wartet im Support", text),
-                              allowed_mentions=discord.AllowedMentions(everyone=False, users=False,
-                                                                       roles=[role] if role else []))
-            return True
-        except discord.HTTPException:
-            LOGGER.warning("Cannot notify support team in guild %s", guild.id)
-            return False
-
-    async def _update_panel(self, guild, record, channel, state, enabled):
-        target = guild.get_channel(record.get("notify_channel_id"))
-        if time.time() < self._panel_retry.get(guild.id, 0):
-            return
-        if record.get("panel_message_id") and record.get("panel_channel_id") != getattr(target, "id", None):
-            old_channel = guild.get_channel(record.get("panel_channel_id"))
-            if isinstance(old_channel, discord.TextChannel):
-                try:
-                    await old_channel.get_partial_message(record["panel_message_id"]).edit(
-                        view=card("Support-Überblick verschoben" if target else "Support-Überblick beendet",
-                                  f"Weiter in {target.mention}." if target else "Der Teamkanal wurde entfernt."))
-                except discord.HTTPException:
-                    pass
-            await store.save(self._connection, guild.id, panel_channel_id=None, panel_message_id=None)
-            record = {**record, "panel_channel_id": None, "panel_message_id": None}
-            self._panel_fingerprints.pop(guild.id, None)
-        if not isinstance(target, discord.TextChannel):
-            return
-        waiting = store.waiting(guild.id)
-        status = "Geöffnet" if state["is_open"] else "Geschlossen"
-        if not enabled:
-            status = "Deaktiviert"
-        change = f"\nNächster Wechsel: <t:{int(state['next_change'])}:F>" if state["next_change"] else ""
-        people = "\n".join(f"> <@{uid}> · seit <t:{int(since)}:R>" for uid, since in sorted(waiting.items(), key=lambda p: p[1])[:8])
-        text = f"**{status}** · {state['timezone']}\n{channel.mention if channel else 'Kein aktiver Warteraum'}{change}\n\n"
-        text += f"**{len(waiting)} warten**\n{people or 'Die Warteschlange ist leer.'}"
-        fingerprint = (text, target.id, enabled)
-        if self._panel_fingerprints.get(guild.id) == fingerprint:
-            return
-        panel = card("Dein Support-Überblick", text, button=enabled, channel=channel)
-        # Also bind during the HTTP update; the registered global view handles later clicks.
-        for item in panel.walk_children():
-            if isinstance(item, discord.ui.Button) and item.custom_id == "cloudtix:supportqueue:take":
-                item.callback = self._take
-        try:
-            message_id = record.get("panel_message_id") if record.get("panel_channel_id") == target.id else None
-            if message_id:
-                try:
-                    await target.get_partial_message(message_id).edit(view=panel, allowed_mentions=discord.AllowedMentions.none())
-                except discord.NotFound:
-                    message_id = None
-            if not message_id:
-                if not enabled:
-                    return
-                msg = await target.send(view=panel, allowed_mentions=discord.AllowedMentions.none())
-                await store.save(self._connection, guild.id, panel_channel_id=target.id, panel_message_id=msg.id)
-            self._panel_fingerprints[guild.id] = fingerprint
+            await channel.get_partial_message(message_id).edit(view=view, allowed_mentions=discord.AllowedMentions.none())
+            self._panel_fingerprints[guild.id] = message_id
+        except discord.NotFound:
+            self._panel_fingerprints[guild.id] = message_id
         except discord.HTTPException:
             self._panel_retry[guild.id] = time.time() + 120
-            LOGGER.warning("Cannot update support panel in guild %s", guild.id)
+            LOGGER.warning("Could not retire old support overview in guild %s", guild.id)
         finally:
-            # All cards share the stable global handler. Do not retain per-message
-            # callbacks bound to an old cog after an extension reload.
-            panel.stop()
+            view.stop()
 
     async def _take(self, interaction):
-        await interaction.response.defer(ephemeral=True)
-        guild = interaction.guild
-        if guild is None or not isinstance(interaction.user, discord.Member):
-            return
-        async with self._locks.setdefault(guild.id, asyncio.Lock()):
-            record = await self.settings(guild.id)
-            member = interaction.user
-            role = record.get("staff_role_id")
-            allowed = member.guild_permissions.manage_guild or any(r.id == role for r in member.roles)
-            target = member.voice.channel if member.voice else None
-            source = guild.get_channel(record.get("channel_id"))
-            if not allowed:
-                text = "Nur das Support-Team kann Personen übernehmen."
-            elif not record["enabled"] or not guild_modules.is_enabled(guild.id, "supportqueue"):
-                text = "Der Support-Warteraum ist deaktiviert."
-            elif not store.opening_state(record)["is_open"]:
-                text = "Der Support ist gerade geschlossen."
-            elif not isinstance(target, discord.VoiceChannel) or target == source:
-                text = "Betritt zuerst deinen Support-Sprachkanal außerhalb des Warteraums."
-            elif not target.permissions_for(guild.me).move_members:
-                text = "Dem Bot fehlt Mitglieder verschieben im Zielkanal."
-            else:
-                queue = sorted(store.waiting(guild.id).items(), key=lambda p: p[1])
-                person = next((guild.get_member(uid) for uid, _ in queue if uid in humans(source)
-                               and uid != member.id and guild.get_member(uid)), None)
-                if not person:
-                    text = "Gerade wartet niemand, der übernommen werden kann."
-                else:
-                    try:
-                        await person.move_to(target, reason=f"Support übernommen von {member.id}")
-                        store.clear_waiting(guild.id, person.id)
-                        text = f"{person.display_name} wurde in deinen Support-Kanal verschoben."
-                    except discord.HTTPException:
-                        text = "Verschieben fehlgeschlagen. Kanalrechte und Mitglieder verschieben prüfen."
-        await interaction.followup.send(text, ephemeral=True, allowed_mentions=discord.AllowedMentions.none())
+        record = await self.settings(interaction.guild_id) if interaction.guild_id else {"language": "en"}
+        await self.cases.reply(interaction, record["language"],
+                               "Nutze Übernehmen direkt an der neuen Supportfall-Nachricht.",
+                               "Use Take case directly on the new support case message.")

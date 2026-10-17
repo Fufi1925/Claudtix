@@ -1,0 +1,314 @@
+"""Voice support lifecycle, persistent controls, and edit-only case/feedback cards."""
+from __future__ import annotations
+
+import asyncio
+import json
+import logging
+import re
+import time
+
+import discord
+
+from utils import dm_preferences, guild_modules, support_queue
+from utils import support_cases as db
+from utils.support_case_views import FOOTER, case_view, rating_view, response_view, tr
+
+log = logging.getLogger(__name__)
+
+
+class SupportCases:
+    def __init__(self, cog):
+        self.cog = cog
+        self.bot = cog.client
+        self.retry = {}
+        self.errors = {}
+
+    def staff(self, member, settings):
+        return isinstance(member, discord.Member) and (
+            member.guild_permissions.manage_guild or member.guild_permissions.administrator or
+            any(r.id == settings.get("staff_role_id") for r in member.roles))
+
+    async def reply(self, interaction, language, de, en, error=False):
+        view = response_view(language, de, en, error=error, footer=True)
+        kwargs = {"view": view, "file": discord.File(FOOTER), "ephemeral": True, "allowed_mentions": discord.AllowedMentions.none()}
+        if interaction.response.is_done():
+            await interaction.followup.send(**kwargs)
+        else:
+            await interaction.response.send_message(**kwargs)
+        view.stop()
+
+    async def reconcile(self, guild, settings, waiting, enabled, opened):
+        """Called under the cog guild lock, including at startup and after voice moves."""
+        active = await db.active(guild.id)
+        known = {c["user_id"] for c in active}
+        for case in active:
+            if case["status"] == "waiting" and (case["user_id"] not in waiting or not enabled):
+                await db.update(case["id"], status="cancelled", ended_at=time.time())
+                known.discard(case["user_id"])
+            elif case["status"] == "active":
+                channel = guild.get_channel(case["voice_channel_id"])
+                # voice_states remains authoritative when the member cache is incomplete.
+                if not enabled or not isinstance(channel, discord.VoiceChannel) or case["user_id"] not in channel.voice_states:
+                    await db.update(case["id"], status="closed", ended_at=time.time())
+                    known.discard(case["user_id"])
+        if enabled and opened and settings.get("notify_channel_id"):
+            for uid in waiting - known:
+                await db.create(guild.id, uid, settings["notify_channel_id"], settings.get("language", "en"))
+        dirty = await db.rows("SELECT * FROM support_cases WHERE guild_id=? AND "
+                              "(updated_at>rendered_at OR (status='closed' AND dm_attempted=0)) ORDER BY updated_at LIMIT 100", (guild.id,))
+        for case in dirty:
+            if time.time() < self.retry.get(case["id"], 0):
+                continue
+            await self.publish(guild, case, settings)
+
+    async def publish(self, guild, case, settings):
+        """Only the first delivery sends; all later states edit the saved message."""
+        target = guild.get_channel(case["channel_id"])
+        if isinstance(target, discord.TextChannel):
+            view = case_view(case, settings.get("staff_role_id"))
+            try:
+                if case["message_id"]:
+                    await target.get_partial_message(case["message_id"]).edit(view=view, allowed_mentions=discord.AllowedMentions.none())
+                elif not case["send_attempted"]:
+                    # Reserve before sending: ambiguous HTTP failures must not create duplicates.
+                    case = await db.update(case["id"], send_attempted=1)
+                    role = guild.get_role(settings.get("staff_role_id"))
+                    ping = role and case["status"] == "waiting"
+                    msg = await target.send(view=view, file=discord.File(FOOTER), allowed_mentions=discord.AllowedMentions(
+                        everyone=False, users=False, roles=[role] if ping else []))
+                    case = await db.update(case["id"], message_id=msg.id)
+                else:
+                    self.errors[guild.id] = "Message delivery could not be confirmed. No replacement is sent to avoid duplicates."
+                await db.rendered(case)
+                if case["message_id"]:
+                    self.errors.pop(guild.id, None)
+            except discord.NotFound:
+                # Deleted cards are not recreated behind the team's back.
+                await db.rendered(case)
+                self.errors[guild.id] = "The original case message was deleted. It will not be recreated."
+            except discord.Forbidden:
+                if not case["message_id"]:
+                    # A definitive 403 cannot have delivered a message. Retry after rights are fixed.
+                    await db.update(case["id"], send_attempted=0)
+                self.retry[case["id"]] = time.time() + 60
+                self.errors[guild.id] = "Check View Channel, Send Messages, Read Message History and Attach Files in the notification channel."
+                log.warning("Missing channel permissions for support case %s", case["id"])
+            except discord.HTTPException:
+                self.retry[case["id"]] = time.time() + 60
+                self.errors[guild.id] = "The case message could not be updated. Please check the notification channel."
+                log.warning("Could not update support case %s", case["id"])
+            finally:
+                view.stop()  # Stable IDs are routed by on_interaction, not timed views.
+        else:
+            await db.rendered(case)
+        if case["status"] == "closed" and not case["dm_attempted"]:
+            case = await db.update(case["id"], dm_attempted=1)
+            view = rating_view(case)
+            try:
+                recipient = self.bot.get_user(case["user_id"]) or await self.bot.fetch_user(case["user_id"])
+                msg = await recipient.send(view=view, file=discord.File(FOOTER), allowed_mentions=discord.AllowedMentions.none())
+                await db.update(case["id"], dm_channel_id=msg.channel.id, dm_message_id=msg.id)
+            except discord.HTTPException:
+                log.info("Support feedback DM unavailable for case %s", case["id"])
+            finally:
+                view.stop()
+
+    async def edit_dm(self, case):
+        if not case["dm_channel_id"] or not case["dm_message_id"]:
+            return
+        channel = self.bot.get_partial_messageable(case["dm_channel_id"])
+        view = rating_view(case)
+        try:
+            await channel.get_partial_message(case["dm_message_id"]).edit(view=view, allowed_mentions=discord.AllowedMentions.none())
+        finally:
+            view.stop()
+
+    async def component(self, inter):
+        cid = (inter.data or {}).get("custom_id", "")
+        match = re.fullmatch(r"cloudtix:sc:(S-[A-F0-9]{10}):(claim|close|transfer|comment|review|rate[1-5])", cid)
+        if not match or inter.response.is_done():
+            return
+        case = await db.get(match[1])
+        if not case:
+            return await self.reply(inter, "en", "Supportfall nicht gefunden.", "Support case not found.", True)
+        action = match[2]
+        rating = action.startswith("rate") or action == "review"
+        language = dm_preferences.language(inter.user.id) if rating else case["language"]
+        expected = case["dm_message_id"] if rating else case["message_id"]
+        if not inter.message or inter.message.id != expected:
+            return await self.reply(inter, language, "Diese Nachricht gehört nicht zum Fall.", "This message does not belong to this case.", True)
+        # Read authorization again at submission, not just when the modal opens.
+        if rating:
+            if inter.user.id != case["user_id"] or inter.guild or case["status"] != "closed":
+                return await self.reply(inter, language, "Nur der Nutzer kann diesen Fall bewerten.", "Only the requester can rate this case.", True)
+        else:
+            if not inter.guild or inter.guild.id != case["guild_id"]:
+                return
+            settings = await self.cog.settings(case["guild_id"])
+            if not await self.authorize(inter, case, settings, action):
+                return
+        if action in ("comment", "review"):
+            await inter.response.send_modal(CaseComment(self, case, inter.user.id, review=rating))
+            return
+        if action == "transfer":
+            view = TransferPicker(self, case, inter.user.id)
+            await inter.response.send_message(view=view, ephemeral=True)
+            return
+        await inter.response.defer(ephemeral=True)
+        async with self.cog._locks.setdefault(case["guild_id"], asyncio.Lock()):
+            case = await db.get(case["id"])
+            if rating:
+                case = await db.update(case["id"], rating=int(action[-1]))
+                try:
+                    await self.edit_dm(case)
+                except discord.HTTPException:
+                    return await self.reply(inter, language, "Gespeichert. Die DM konnte nicht aktualisiert werden; versuche es erneut.", "Saved. The DM could not be updated; please try again.", True)
+            else:
+                settings = await self.cog.settings(case["guild_id"])
+                if not await self.authorize(inter, case, settings, action):
+                    return
+                if action == "claim":
+                    if not await self.claim(inter, case, settings, inter.user):
+                        return
+                elif action == "close":
+                    await db.update(case["id"], status="closed", ended_at=time.time())
+            guild = self.bot.get_guild(case["guild_id"])
+            if guild:
+                settings = await self.cog.settings(guild.id)
+                await self.publish(guild, await db.get(case["id"]), settings)
+        if rating:
+            await inter.delete_original_response()
+        else:
+            await self.reply(inter, case["language"], "Gespeichert.", "Saved.")
+
+    async def authorize(self, inter, case, settings, action):
+        lang = case["language"]
+        if inter.user.id == case["user_id"]:
+            await self.reply(inter, lang, "Du kannst dich nicht selbst supporten\nDu kannst keine Aktionen bei eigenen Supportfällen ausführen.",
+                             "You cannot support yourself\nYou cannot perform actions on your own support cases.", True)
+            return False
+        if not self.staff(inter.user, settings):
+            await self.reply(inter, lang, "Nur das Support-Team kann diese Aktion ausführen.", "Only the support team can perform this action.", True)
+            return False
+        if action != "comment" and (not settings["enabled"] or not guild_modules.is_enabled(case["guild_id"], "supportqueue")):
+            await self.reply(inter, lang, "Der Support-Warteraum ist deaktiviert.", "The support waiting room is disabled.", True)
+            return False
+        expected = "waiting" if action == "claim" else "active"
+        if action != "comment" and case["status"] != expected:
+            await self.reply(inter, lang, "Der Status hat sich geändert. Nutze die aktualisierte Fallnachricht.", "The status changed. Please use the updated case message.", True)
+            return False
+        if action in ("close", "transfer") and inter.user.id != case["supporter_id"] and not inter.user.guild_permissions.manage_guild:
+            await self.reply(inter, lang, "Nur der zuständige Supporter oder die Serverleitung kann das.", "Only the assigned supporter or server management can do this.", True)
+            return False
+        return True
+
+    async def claim(self, inter, case, settings, supporter, transfer=False):
+        guild = inter.guild
+        source = guild.get_channel(settings["channel_id"])
+        target = supporter.voice.channel if supporter.voice else None
+        person = guild.get_member(case["user_id"])
+        if person is None:
+            try:
+                person = await asyncio.wait_for(guild.fetch_member(case["user_id"]), timeout=10)
+            except (discord.HTTPException, asyncio.TimeoutError):
+                person = None
+        error = None
+        if not transfer and not support_queue.opening_state(settings)["is_open"]:
+            error = ("Der Support ist geschlossen.", "Support is currently closed.")
+        elif supporter.id == case["user_id"] or not self.staff(supporter, settings):
+            error = ("Wähle ein anderes Support-Teammitglied.", "Select another support team member.")
+        elif not isinstance(target, discord.VoiceChannel) or target == source:
+            error = ("Der Supporter muss einen Support-Sprachkanal außerhalb des Warteraums betreten.", "The supporter must join a support voice channel outside the waiting room.")
+        elif not person or not person.voice or person.voice.channel.id != (case["voice_channel_id"] if transfer else getattr(source, "id", None)):
+            error = ("Der Nutzer ist nicht mehr im erwarteten Sprachkanal.", "The requester is no longer in the expected voice channel.")
+        elif not (target.permissions_for(guild.me).view_channel and target.permissions_for(guild.me).connect and target.permissions_for(guild.me).move_members):
+            error = ("Dem Bot fehlen Kanalzugriff, Verbinden oder Mitglieder verschieben.", "The bot needs channel access, Connect and Move Members.")
+        if error:
+            await self.reply(inter, case["language"], *error, True)
+            return False
+        try:
+            await person.move_to(target, reason=f"CloudTIX support case {case['id']}")
+        except discord.HTTPException:
+            await self.reply(inter, case["language"], "Verschieben fehlgeschlagen. Bitte Kanalrechte prüfen.", "Could not move the user. Please check channel permissions.", True)
+            return False
+        await db.update(case["id"], status="active", supporter_id=supporter.id, voice_channel_id=target.id,
+                        started_at=case["started_at"] or time.time())
+        support_queue.clear_waiting(guild.id, person.id)
+        return True
+
+
+class CaseComment(discord.ui.Modal):
+    def __init__(self, service, case, actor, review=False):
+        language = dm_preferences.language(actor) if review else case["language"]
+        super().__init__(title=tr(language, "Feedback" if review else "Kommentar hinzufügen", "Feedback" if review else "Add comment"), timeout=300)
+        self.service, self.case_id, self.actor, self.review = service, case["id"], actor, review
+        self.field = discord.ui.TextInput(label=tr(language, "Dein Text", "Your message"), style=discord.TextStyle.paragraph, max_length=500)
+        self.add_item(self.field)
+
+    async def on_submit(self, inter):
+        if inter.user.id != self.actor:
+            return
+        await inter.response.defer(ephemeral=True)
+        case = await db.get(self.case_id)
+        if not case:
+            return await self.service.reply(inter, "en", "Supportfall nicht gefunden.", "Support case not found.", True)
+        async with self.service.cog._locks.setdefault(case["guild_id"], asyncio.Lock()):
+            case = await db.get(self.case_id)
+            if self.review:
+                if case["user_id"] != inter.user.id or case["status"] != "closed" or inter.guild:
+                    return
+                case = await db.update(case["id"], review=self.field.value.strip())
+                try:
+                    await self.service.edit_dm(case)
+                except discord.HTTPException:
+                    return await self.service.reply(inter, dm_preferences.language(inter.user.id), "Gespeichert. Bitte die DM erneut aktualisieren.", "Saved. Please update the DM again.", True)
+            else:
+                if not inter.guild or inter.guild.id != case["guild_id"]:
+                    return
+                settings = await self.service.cog.settings(case["guild_id"])
+                if not await self.service.authorize(inter, case, settings, "comment"):
+                    return
+                notes = db.comments(case)
+                if len(notes) >= 50:
+                    return await self.service.reply(inter, case["language"], "Maximal 50 Kommentare pro Fall.", "A case can contain up to 50 comments.", True)
+                notes.append({"author": inter.user.id, "text": self.field.value.strip(), "time": time.time()})
+                case = await db.update(case["id"], comments=json.dumps(notes))
+            guild = self.service.bot.get_guild(case["guild_id"])
+            if guild:
+                await self.service.publish(guild, case, await self.service.cog.settings(guild.id))
+        if self.review:
+            await inter.delete_original_response()
+        else:
+            await self.service.reply(inter, case["language"], "Gespeichert.", "Saved.")
+
+
+class TransferPicker(discord.ui.LayoutView):
+    def __init__(self, service, case, actor):
+        super().__init__(timeout=180)
+        self.service, self.case_id, self.actor = service, case["id"], actor
+        picker = discord.ui.UserSelect(placeholder=tr(case["language"], "Neuen Supporter auswählen", "Select the new supporter"), min_values=1, max_values=1)
+        picker.callback = self.choose
+        self.picker = picker
+        box = discord.ui.Container(discord.ui.TextDisplay(tr(case["language"], "### Supportfall übertragen", "### Transfer support case")))
+        box.add_item(discord.ui.ActionRow(picker))
+        self.add_item(box)
+
+    async def choose(self, inter):
+        if inter.user.id != self.actor:
+            return
+        await inter.response.defer(ephemeral=True)
+        async with self.service.cog._locks.setdefault(inter.guild.id, asyncio.Lock()):
+            case = await db.get(self.case_id)
+            if not case:
+                return await self.service.reply(inter, "en", "Supportfall nicht gefunden.", "Support case not found.", True)
+            settings = await self.service.cog.settings(inter.guild.id)
+            if not await self.service.authorize(inter, case, settings, "transfer"):
+                return
+            target = self.picker.values[0]
+            if not isinstance(target, discord.Member):
+                return await self.service.reply(inter, case["language"], "Mitglied nicht gefunden.", "Member not found.", True)
+            if not await self.service.claim(inter, case, settings, target, transfer=True):
+                return
+            await self.service.publish(inter.guild, await db.get(self.case_id), settings)
+        await self.service.reply(inter, case["language"], "Supportfall übertragen.", "Support case transferred.")
+        self.stop()

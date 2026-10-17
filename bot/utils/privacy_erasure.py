@@ -161,6 +161,8 @@ def subject_export(user_id: str) -> dict[str, Any]:
     """Maschinenlesbare Kopie der direkt zum Konto gespeicherten Daten."""
     uid = str(user_id)
     datasets = {
+        "support_cases": _export_rows("db/support_queue.db", "support_cases", "CAST(user_id AS TEXT)=? OR CAST(supporter_id AS TEXT)=?", (uid, uid)),
+        "support_case_comments": _support_comments(uid),
         "shift_sessions": _export_rows("db/team_operations.db", "shift_sessions", "CAST(user_id AS TEXT)=?", (uid,)),
         "shift_breaks": _export_rows("db/team_operations.db", "shift_breaks", "CAST(user_id AS TEXT)=?", (uid,)),
         "shift_week_stats": _export_rows("db/team_operations.db", "shift_week_stats", "CAST(user_id AS TEXT)=?", (uid,)),
@@ -249,6 +251,7 @@ def subject_export(user_id: str) -> dict[str, Any]:
         datasets["account_sessions"] = []
 
     descriptions = [
+        {"key": "support_cases", "label": "Supportfälle und Bewertungen", "count": len(datasets["support_cases"]) + len(datasets["support_case_comments"]), "purpose": "Supportzuweisung, Fallverlauf und persönliches Feedback"},
         {"key": "shift_sessions", "label": "Schichten, Pausen und Wochenarchive", "count": len(datasets["shift_sessions"]) + len(datasets["shift_breaks"]) + len(datasets["shift_week_stats"]), "purpose": "Eigene Dienstzeiten und historische Wochenstatistiken"},
         {"key": "custom_bot_grants", "label": "Custom-Bot-Freigaben", "count": len(datasets["custom_bot_grants"]), "purpose": "Eigenen Bot für den freigegebenen Server betreiben"},
         {"key": "custom_command_panels", "label": "Eigene Custom-Command-Panels", "count": len(datasets["custom_command_panels"]), "purpose": "Dauerhafte Buttons und Auswahlleisten wiederherstellen"},
@@ -347,6 +350,29 @@ def _table_exists(conn: sqlite3.Connection, table: str) -> bool:
     return conn.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (table,)).fetchone() is not None
 
 
+def _support_comments(uid: str) -> list[dict[str, Any]]:
+    result = []
+    for row in _export_rows("db/support_queue.db", "support_cases", "comments LIKE ?", (f"%{uid}%",)):
+        notes = [n for n in json.loads(row["comments"] or "[]") if str(n.get("author")) == uid]
+        if notes:
+            result.append({"case_id": row["id"], "guild_id": row["guild_id"], "comments": notes})
+    return result
+
+
+def _erase_support_cases(uid: str) -> int:
+    with _connect("db/support_queue.db") as conn:
+        if not _table_exists(conn, "support_cases"):
+            return 0
+        count = conn.execute("DELETE FROM support_cases WHERE CAST(user_id AS TEXT)=? OR CAST(supporter_id AS TEXT)=?", (uid, uid)).rowcount
+        for row in conn.execute("SELECT id,comments FROM support_cases WHERE comments LIKE ?", (f"%{uid}%",)).fetchall():
+            before = json.loads(row["comments"] or "[]")
+            after = [n for n in before if str(n.get("author")) != uid]
+            if len(after) != len(before):
+                conn.execute("UPDATE support_cases SET comments=?,updated_at=? WHERE id=?", (json.dumps(after), time.time(), row["id"]))
+                count += len(before) - len(after)
+        return count
+
+
 def _erase_cloudy_chat(user_id: str) -> dict[str, int]:
     """Remove history and its epoch atomically; pending answers cannot restore it."""
     result = {"cloudy_messages": 0, "cloudy_conversations": 0}
@@ -395,6 +421,7 @@ def erase_subject(user_id: str, username: str = "") -> dict[str, int]:
     # retaining the Discord snowflake.
     anon_number = -(int(digest[:15], 16) or 1)
     result: dict[str, int] = {}
+    result["support_cases"] = _erase_support_cases(uid)
     result["shift_breaks"] = _delete("db/team_operations.db", "shift_breaks", "CAST(user_id AS TEXT)=?", (uid,))
     result["shift_sessions"] = _delete("db/team_operations.db", "shift_sessions", "CAST(user_id AS TEXT)=?", (uid,))
     result["shift_week_stats"] = _delete("db/team_operations.db", "shift_week_stats", "CAST(user_id AS TEXT)=?", (uid,))

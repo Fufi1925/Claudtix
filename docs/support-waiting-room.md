@@ -9,9 +9,9 @@ Tester- und Owner-Ausnahmen folgen den bestehenden Premium-Rechten.
 
 1. Warteraum einschalten und einen Sprachkanal wählen. CloudTIX benötigt dort
    **Kanal ansehen**, **Verbinden** und **Sprechen**.
-2. Optional einen privaten Team-Textkanal und eine Team-Rolle wählen. Der Bot
-   benötigt dort Kanal ansehen, Nachrichten senden und zum Bearbeiten des
-   Überblicks Nachrichtenverlauf lesen. Eine Rollen-Erwähnung setzt eine
+2. Unter Benachrichtigungen einen privaten Textkanal und eine Team-Rolle wählen.
+   Der Bot benötigt dort Kanal ansehen, Nachrichten senden, Dateien anhängen
+   und zum Bearbeiten der Fallkarte Nachrichtenverlauf lesen. Eine Rollen-Erwähnung setzt eine
    erwähnbare Rolle oder die passende Discord-Berechtigung voraus.
 3. Im Bereich **Öffnungszeiten** eine IANA-Zeitzone wie `Europe/Berlin` und bis
    zu vier Zeitfenster pro Wochentag festlegen. `22:00–02:00` endet am Folgetag;
@@ -28,16 +28,83 @@ Die Ansage wurde lokal mit der Flite-Stimme `slt` über FFmpeg erzeugt.
 `bash tools/build_support_audio.sh` baut die mitgelieferten Audiodateien erneut;
 dafür benötigt die lokale FFmpeg-Installation den Flite-Filter.
 
-Im Teamkanal entsteht ein dauerhafter Components-v2-Überblick mit Öffnungsstatus,
-nächstem Zeitwechsel und Wartenden. **Support übernehmen** holt die älteste
-wartende Person in den Sprachkanal des klickenden Teammitglieds. Der Klickende
-benötigt die konfigurierte Team-Rolle oder Server verwalten. Der Bot benötigt
-Mitglieder verschieben sowie Zugang zu den beteiligten Sprachkanälen. Ein leerer,
-deaktivierter oder geschlossener Warteraum erlaubt keine Übernahme.
+## Supportfälle und Benachrichtigungen
 
-CloudTIX meldet neue Wartende, wenn kein Teammitglied bereits im Warteraum sitzt.
-Rollen-Pings haben zwei Minuten Abstand. Nach fünf Minuten gibt es eine
-Erinnerung, höchstens dreimal. Status-Updates selbst pingen niemanden.
+Unter **Support-Warteraum → Benachrichtigungen** einen **Benachrichtigungskanal**,
+die optionale Teamrolle und die Sprache neuer Fallnachrichten (Englisch als
+Standard oder Deutsch) festlegen und speichern. Bestehende Kanal-/Rollenwerte
+bleiben erhalten. Der Kanal benötigt **Kanal ansehen**, **Nachrichten senden**,
+**Nachrichtenverlauf lesen** und **Dateien anhängen**. Ohne Benachrichtigungskanal
+bleibt die Voice-/Audiofunktion nutzbar, es entstehen jedoch keine Fallnachrichten.
+
+Während geöffneter Zeiten erhält jeder neue Wartende genau eine schwarze
+Components-v2-Karte mit Supportüberschrift, Fall-ID, Erstellungsdatum, Nutzer,
+Profilverweis und einer kompakten animierten CloudTIX-Fußzeile. Die vorhandenen
+Custom Emojis werden wiederverwendet. Der Aufbau folgt den Referenzbildern;
+Discord selbst bestimmt Schriftgröße, Umbruch und Datumsformat.
+
+- **Übernehmen:** Ein Support-Teammitglied betritt zuerst seinen eigenen
+  Support-Sprachkanal außerhalb des Warteraums. Der Bot verschiebt den wartenden
+  Nutzer dorthin. Derselbe Fall zeigt danach Supporter und Sprachkanal.
+- **Schließen:** Der zuständige Supporter oder die Serverleitung beendet den
+  Fall. Die Dauer zählt ab Übernahme, nicht ab Beginn der Wartezeit. Schließen
+  trennt die Teilnehmer nicht aus dem Sprachkanal.
+- **Übertragen:** Der zuständige Supporter oder die Serverleitung wählt ein
+  anderes berechtigtes Teammitglied. Dieses muss bereits in einem eigenen
+  Support-Sprachkanal sein; der Nutzer wird dorthin verschoben. Die ursprüngliche
+  Startzeit und Fall-ID bleiben bestehen.
+- **Kommentar hinzufügen:** Das Support-Team kann bis zu 50 Kommentare mit
+  jeweils höchstens 500 Zeichen speichern. Die letzten drei stehen in der
+  Fallkarte. Kommentieren bleibt nach Abschluss möglich.
+- Verlassen des Warteraums vor Übernahme setzt den Fall auf **abgebrochen**.
+  Verlassen des übernommenen Supportkanals beendet den Fall automatisch, auch
+  beim Wechsel in einen anderen Kanal. Das Deaktivieren des Moduls beendet
+  aktive und bricht wartende Fälle ab. Bei Rückkehr in den Warteraum entsteht
+  während geöffneter Zeiten ein neuer Fall.
+- Niemand kann den eigenen Fall übernehmen, übertragen oder kommentieren.
+  Die konfigurierte Supportrolle oder Administrator/Server-verwalten-Rechte
+  erlauben Teamaktionen. Rechte, aktueller Status und Sprachkanal werden bei
+  jeder endgültigen Aktion erneut geprüft. Gleichzeitige Aktionen laufen pro
+  Server nacheinander.
+
+Übernahme, Übertragung, Abschluss, Abbruch, Kommentare und Bewertungen
+**bearbeiten dieselbe gespeicherte Fallnachricht**. Die bisherigen zusätzlichen
+Ping-/Erinnerungsnachrichten entfallen. Nur die erste neue Fallnachricht darf
+die konfigurierte Teamrolle erwähnen. Die frühere Sammelübersicht wird beim
+Start einmal in einen Hinweis ohne Übernahmebutton umgewandelt.
+
+Nach Abschluss bekommt der Nutzer eine einzelne Components-v2-DM mit Sternen
+1–5 und **Feedback schreiben**. Sie verwendet seine persönliche Bot-Sprache,
+standardmäßig Englisch. Neue oder geänderte Sterne und Texte bearbeiten diese
+ursprüngliche DM; es wird keine neue Bewertungs-DM gesendet. Nur der ursprüngliche
+Nutzer darf bewerten. Die Fallkarte zeigt die Sternezahl, der geschriebene
+Bewertungstext bleibt in der DM. Sind DMs gesperrt, bleibt der Fall abgeschlossen.
+
+Fälle, Nachrichten-IDs, Zuweisung, Start-/Endzeiten, Kommentare und Bewertungen
+liegen in `support_cases` in der bestehenden `db/support_queue.db`. Ein partieller
+Unique-Index verhindert parallele aktive Fälle desselben Nutzers auf einem Server.
+Die dauerhaft gerouteten Fall-/Bewertungsbuttons benötigen keine kurzlebigen
+Collector. Nur der vorübergehende Übertragungsdialog (3 Minuten) und der
+Kommentareingabedialog (5 Minuten) laufen ab; sie lassen sich erneut öffnen.
+
+Pro Fall wird nur der erste Versand versucht; danach wird ausschließlich die
+bekannte Nachricht bearbeitet. Ein eindeutig abgewiesener Erstversand wegen
+fehlender Rechte wird nach einer Minute erneut versucht. Gelöschte Originale
+werden **nicht** ersetzt. Auch bei einem nicht eindeutig bestätigten Erstversand
+wird zur Vermeidung von Duplikaten kein Ersatz gesendet. Die Diagnose im
+Benachrichtigungsbereich meldet solche Probleme. Die atomare Bestätigung zwischen
+Discord und SQLite kann bei einem Prozessabbruch nicht garantiert werden.
+Ein geänderter Benachrichtigungskanal gilt für neue Fälle, bestehende Nachrichten
+werden an ihrem ursprünglichen Ort bearbeitet. Nachrichten eines anderen
+Bot-Kontos können wegen Discord-Eigentumsrechten nicht nachträglich bearbeitet
+werden. Betriebsdaten werden nicht über Servervorlagen in andere Server kopiert. Der
+bestehende Kontodatenexport enthält eigene Fälle, Bewertungen und selbst
+verfasste Kommentare; die vorhandene bestätigte Datenlöschung entfernt diese
+Daten ebenfalls aus der Datenbank.
+
+Die Fußzeile ist als `bot/assets/support-footer.gif` enthalten. Nur für Änderungen
+an der Grafik: `python tools/build_support_footer.py` mit Pillow und DejaVuSans
+baut sie lokal neu. Beim Botstart wird nichts generiert oder heruntergeladen.
 
 ## Discord-Voice und Deployment
 
@@ -124,3 +191,14 @@ bisher sofort; Lautstärke, Zeitplan und Kanäle werden gemeinsam gespeichert.
 Ungespeicherte Änderungen bleiben über eine kompakte Leiste erreichbar. Die
 serverseitige Audio-Prüfung, Rechteprüfung und Discord-Verbindung wurden für
 diese Gestaltung nicht geändert.
+
+## Prüfung dieser Erweiterung
+
+Python-Syntax/Lint, TypeScript-Typprüfung und Tailwind-Kompilierung wurden
+lokal erfolgreich geprüft. Die neue Übersetzungsdatei wurde in den vorhandenen
+DOM-Katalog generiert; die JSON-Dateien sind syntaktisch gültig. Die vorhandenen
+Konflikthinweise des Übersetzungsgenerators und die veraltete Browserslist-Datenbank
+wurden dabei nicht verändert.
+Es wurden keine automatisierten Tests ausgeführt. Ein echter Discord-Fall,
+Voice-Verschieben, DM-Zustellung, Bewertung nach Neustart sowie die Darstellung
+in Discord Desktop/Mobil wurden in dieser Umgebung nicht live geprüft.

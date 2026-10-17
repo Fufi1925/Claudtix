@@ -1,8 +1,6 @@
 """Support queue settings, private audio imports and runtime diagnostics."""
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
-
 import json
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
@@ -15,9 +13,6 @@ from api.dependencies import get_bot, run_on_bot_loop
 from utils import feature_audit, guild_modules
 from utils import support_audio as audio
 from utils import support_queue as store
-
-if TYPE_CHECKING:
-    from core.universitybot import universitybot
 
 router = APIRouter()
 
@@ -82,7 +77,7 @@ def _text_channels(guild) -> list[dict]:
         if me is not None:
             try:
                 rechte = channel.permissions_for(me)
-                darf = bool(rechte.view_channel and rechte.send_messages)
+                darf = bool(rechte.view_channel and rechte.send_messages and rechte.read_message_history and rechte.attach_files)
             except Exception:  # noqa: BLE001
                 pass
         eintraege.append({
@@ -114,9 +109,10 @@ async def _antwort(bot, guild, record, actor):
         waiting.append({"user_id": str(uid), "name": getattr(member, "display_name", str(uid)), "since": since})
     cog = bot.get_cog("SupportQueue")
     status = cog.diagnostics(guild.id) if cog else {"state": "error", "detail": "Warteraum-Modul ist nicht geladen.", "dependencies_ready": False}
-    result = {k: record[k] for k in ("enabled", "schedule_enabled", "timezone", "opening_hours", "volume", "updated_at")}
+    result = {k: record[k] for k in ("enabled", "schedule_enabled", "timezone", "opening_hours", "volume", "updated_at", "language")}
     result.update({k: str(record[k]) if record[k] else None for k in ("channel_id", "notify_channel_id", "staff_role_id")})
-    return {**result, "guild_id": str(guild.id), "voice_channels": _voice_channels(guild),
+    return {**result, "notification_error": cog.cases.errors.get(guild.id) if cog else None,
+            "guild_id": str(guild.id), "voice_channels": _voice_channels(guild),
             "text_channels": _text_channels(guild), "roles": _roles(guild),
             "waiting": sorted(waiting, key=lambda p: p["since"]), "opening": store.opening_state(record),
             "runtime": status, "module_enabled": guild_modules.is_enabled(guild.id, "supportqueue"),
@@ -135,6 +131,10 @@ async def save_settings(guild_id: int, data: dict, actor: str = "", bot=Depends(
     db = await _db()
     record = await store.get(db, guild_id)
     fields = {}
+    if "language" in data:
+        if data["language"] not in ("en", "de"):
+            raise HTTPException(400, "Choose English or German.")
+        fields["language"] = data["language"]
     for key in ("enabled", "schedule_enabled"):
         if key in data:
             if not isinstance(data[key], bool):
@@ -182,6 +182,13 @@ async def save_settings(guild_id: int, data: dict, actor: str = "", bot=Depends(
         perms = channel.permissions_for(guild.me)
         if not (perms.view_channel and perms.connect and perms.speak):
             raise HTTPException(400, "Der Bot benötigt Kanal ansehen, Verbinden und Sprechen im Warteraum.")
+    if merged.get("notify_channel_id"):
+        target = guild.get_channel(merged["notify_channel_id"])
+        if not isinstance(target, discord.TextChannel):
+            raise HTTPException(400, "Der Benachrichtigungskanal existiert nicht mehr.")
+        perms = target.permissions_for(guild.me)
+        if not (perms.view_channel and perms.send_messages and perms.read_message_history and perms.attach_files):
+            raise HTTPException(400, "Der Bot benötigt Kanal ansehen, Nachrichten senden, Nachrichtenverlauf lesen und Dateien anhängen im Benachrichtigungskanal.")
     record = await store.save(db, guild_id, **fields)
     async def refresh():
         await guild_modules.set_enabled(guild_id, "supportqueue", record["enabled"])
