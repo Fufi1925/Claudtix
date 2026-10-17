@@ -29,7 +29,7 @@ import { GlobalSearch } from "@/components/global-search";
 import { PopoverLayer } from "@/components/ui/popover-layer";
 import { useLanguage } from "@/lib/i18n/LanguageContext";
 import {
-  LayoutDashboard, Server, Menu, Bell, User, ChevronRight, Sparkles,
+  Server, Menu, Bell, User, ChevronRight, Sparkles,
   LogOut, Gem, LifeBuoy, ChevronDown, Shield, Clock,
 } from "lucide-react";
 import { useSession, signOut } from "next-auth/react";
@@ -327,7 +327,6 @@ export default function DashboardLayout({
         customBot: customBotAccess === currentGuildId,
       })
     : [
-        { name: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
         { name: "Deine Server", href: "/dashboard/guilds", icon: Server },
         { name: "Meine Schichten", href: "/dashboard/shifts", icon: Clock },
         { name: "Premium", href: "/dashboard/premium", icon: Gem, highlight: true },
@@ -381,7 +380,7 @@ export default function DashboardLayout({
             <Menu className="h-6 w-6" />
           </button>
 
-          {isAdminRoute ? <span className="cloudtix-admin-top-label"><Shield size={15} />Administration</span> : <Link href={currentGuildId ? `/dashboard/guild/${currentGuildId}` : "/dashboard"} className="cloudtix-workspace-top-label">{currentGuildId ? sidebarGuild?.name || "Serververwaltung" : "Dein Workspace"}</Link>}
+          {isAdminRoute ? <span className="cloudtix-admin-top-label"><Shield size={15} />Administration</span> : <Link href={currentGuildId ? `/dashboard/guild/${currentGuildId}` : "/dashboard/guilds"} className="cloudtix-workspace-top-label">{currentGuildId ? sidebarGuild?.name || "Serververwaltung" : "Dein Workspace"}</Link>}
           {!currentGuildId && <GlobalSearch />}
 
           <div className="relative ml-auto flex items-center gap-1.5 lg:gap-2">

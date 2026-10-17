@@ -58,7 +58,9 @@
   min-height: 42px;
   margin: 0 12px 14px;
   padding: 9px 10px;
-  background: #070707;
+  border-color: #292929;
+  border-radius: 10px;
+  background: #121212;
 }
 .cloudtix-workspace-shell.cloudtix-workspace-shell .cloudtix-workspace-nav-search input {
   font-size: 13px !important;
@@ -78,27 +80,59 @@
   color: #929292;
 }
 .cloudtix-workspace-shell .ct-nav-primary {
-  padding-bottom: 14px;
-  margin-bottom: 14px;
+  padding-bottom: 10px;
+  margin-bottom: 12px;
 }
-.cloudtix-workspace-shell .ct-nav-quick-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 6px;
+/* Primary destinations use the same quiet list rhythm as feature links. */
+.cloudtix-workspace-shell .ct-nav-shortcuts {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
 }
-.cloudtix-workspace-shell .ct-nav-quick-grid .ct-workspace-nav-row {
+.cloudtix-workspace-shell .ct-nav-shortcuts .ct-workspace-nav-row {
   margin: 0;
-  border-color: #292929;
-  background: #131313;
+  border-color: transparent;
+  background: transparent;
 }
-.cloudtix-workspace-shell .ct-nav-quick-grid .ct-workspace-nav-row:first-child { grid-column: 1 / -1; }
-.cloudtix-workspace-shell .ct-nav-quick-grid .ct-workspace-nav-row:last-child:nth-child(even) { grid-column: 1 / -1; }
-.cloudtix-workspace-shell .ct-nav-quick-grid .ct-workspace-nav-row:not(:first-child) .cloudtix-workspace-nav-link > svg:first-child { display: none; }
-.cloudtix-workspace-shell .ct-nav-quick-grid .ct-workspace-nav-row:not(:first-child) .ct-nav-link-copy { white-space: nowrap; }
+.cloudtix-workspace-shell .ct-nav-shortcuts .cloudtix-workspace-nav-link {
+  min-height: 42px;
+  padding: 10px;
+  gap: 11px;
+}
+.cloudtix-workspace-shell .ct-nav-shortcuts .cloudtix-workspace-nav-link > svg:first-child {
+  display: block;
+  flex: 0 0 17px;
+  width: 17px;
+  height: 17px;
+  color: #999;
+}
+.cloudtix-workspace-shell .ct-nav-shortcuts .ct-nav-link-copy {
+  flex: 1;
+  min-width: 0;
+}
+.cloudtix-workspace-shell .ct-nav-shortcuts .ct-nav-link-copy > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cloudtix-workspace-shell .ct-nav-shortcuts .ct-workspace-nav-row[data-active="true"] {
+  background: #1d1d1d;
+  border-color: transparent;
+  box-shadow: none;
+}
+.cloudtix-workspace-shell .ct-nav-shortcuts .cloudtix-workspace-nav-link[aria-current="page"] > svg:first-child {
+  color: #eee;
+}
+@media (hover: hover) and (pointer: fine) {
+  .cloudtix-workspace-shell .ct-nav-shortcuts .ct-workspace-nav-row:hover {
+    background: #181818;
+    border-color: transparent;
+  }
+}
 .cloudtix-workspace-shell .ct-workspace-nav-row {
   min-height: 38px;
   margin-bottom: 3px;
-  border-radius: 10px;
+  border-radius: 8px;
 }
 .cloudtix-workspace-shell .ct-workspace-nav-row .cloudtix-workspace-nav-link {
   min-height: 38px;
@@ -109,9 +143,9 @@
   line-height: 20px;
 }
 .cloudtix-workspace-shell .ct-workspace-nav-row[data-active="true"] {
-  background: #242424;
-  border-color: #3a3a3a;
-  box-shadow: inset 3px 0 0 var(--admin-accent, #f2f2f2);
+  background: #1d1d1d;
+  border-color: transparent;
+  box-shadow: inset 2px 0 0 var(--admin-accent, #f2f2f2);
 }
 .cloudtix-workspace-shell .ct-workspace-nav-row .ct-nav-link-copy {
   display: flex;
@@ -198,8 +232,7 @@
 .cloudtix-workspace-shell .cloudtix-workspace-navigation :is(a,button,summary):focus-visible { outline: 2px solid var(--admin-accent, #f2f2f2); outline-offset: -2px; }
 @media (min-width: 1024px) {
   .cloudtix-workspace-shell .cloudtix-workspace-navigation.is-collapsed .ct-nav-header { flex-direction: column; padding: 12px 8px; }
-  .cloudtix-workspace-shell .cloudtix-workspace-navigation.is-collapsed .ct-nav-quick-grid { grid-template-columns: 1fr; }
-  .cloudtix-workspace-shell .cloudtix-workspace-navigation.is-collapsed .ct-nav-quick-grid .cloudtix-workspace-nav-link > svg:first-child { display: block; }
+  .cloudtix-workspace-shell .cloudtix-workspace-navigation.is-collapsed .ct-nav-shortcuts .cloudtix-workspace-nav-link { justify-content: center; padding-inline: 0; }
   .cloudtix-workspace-shell .cloudtix-workspace-navigation.is-collapsed .cloudtix-workspace-nav-group { margin: 0 0 4px; border: 0; padding: 0; }
   .cloudtix-workspace-shell.cloudtix-workspace-shell .cloudtix-workspace-navigation.is-collapsed .cloudtix-workspace-nav-group-title {
     display: flex;

@@ -420,7 +420,7 @@ export function WorkspaceNavigation({
                     : "Status nicht verfügbar"
               }
             />
-          ) : item.highlight ? (
+          ) : item.highlight && !quick ? (
             <Gem size={12} className="cloudtix-workspace-premium-mark" />
           ) : null}
         </Link>
@@ -459,7 +459,7 @@ export function WorkspaceNavigation({
         aria-label="Dashboard-Navigation"
       >
         <div className="ct-nav-header">
-          <Link href="/dashboard" className="cloudtix-workspace-brand" onClick={onClose} title="CloudTIX Dashboard">
+          <Link href={guildId ? base : "/dashboard/guilds"} className="cloudtix-workspace-brand" onClick={onClose} title="CloudTIX">
             <img src={BRAND_LOGO} alt="" width={34} height={34} />
             <span>CloudTIX<small>{guildId ? "Server-Workspace" : "Dein Workspace"}</small></span>
           </Link>
@@ -547,8 +547,7 @@ export function WorkspaceNavigation({
               <>
                 {primary.length > 0 && (
                   <section className="ct-nav-primary" aria-label="Schnellzugriff">
-                    <p className="cloudtix-workspace-nav-caption">Dein Workspace</p>
-                    <div className="ct-nav-quick-grid">{primary.map((item) => navLink(item, false, false, true))}</div>
+                    <div className="ct-nav-shortcuts">{primary.map((item) => navLink(item, false, false, true))}</div>
                   </section>
                 )}
                 {pinned.length > 0 && (
