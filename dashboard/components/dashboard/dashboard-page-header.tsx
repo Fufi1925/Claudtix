@@ -4,7 +4,8 @@ import React, { createContext, useCallback, useContext, useEffect, useId, useMem
 import { useLanguage } from "@/lib/i18n/LanguageContext";
 import { translateNavigationLabel } from "@/lib/i18n/navigation";
 import { useWebsiteText } from "@/lib/i18n/use-website-text";
-import { Loader2, RefreshCw, Save } from "lucide-react";
+import { Check, Loader2, RefreshCw, Save } from "lucide-react";
+import { useSaveFeedback, type SaveFeedback } from "@/components/ui/use-save-feedback";
 
 type Action = { node: React.ReactElement; priority: number };
 const HeaderContext = createContext<((id: string, action: Action | null) => void) | null>(null);
@@ -75,14 +76,19 @@ export function DashboardReloadAction({ onReload, busy, label = "Liste aktualisi
   </button></DashboardPrimaryAction>;
 }
 
-export function DashboardSaveAction({ onSave, busy, count, blocked }: {
-  onSave: () => void; busy?: boolean; count: number; blocked?: string | null;
+export function DashboardSaveAction({ onSave, busy, count, blocked, feedback }: {
+  onSave: () => void; busy?: boolean; count: number; blocked?: string | null; feedback?: SaveFeedback;
 }) {
-  return <DashboardPrimaryAction priority={count ? 50 : 20} fallbackOnly>
-    <button type="button" onClick={onSave} disabled={!count || busy || !!blocked}
-      title={blocked || (!count ? "Keine ungespeicherten Änderungen" : undefined)} aria-busy={!!busy}>
-      {busy ? <Loader2 size={16} className="animate-spin" /> : <Save size={16} />}
-      {busy ? "Speichert …" : "Änderungen speichern"}
+  const localFeedback = useSaveFeedback(count, busy, onSave);
+  const status = feedback || localFeedback;
+  const { language } = useLanguage();
+  const en = language === "en";
+  const saving = busy || status.pending;
+  return <DashboardPrimaryAction priority={count || status.saved ? 50 : 20} fallbackOnly>
+    <button type="button" onClick={status.submit} disabled={!count || saving || !!blocked}
+      data-save-confirmed={status.saved} title={blocked || (!count ? (en ? "No unsaved changes" : "Keine ungespeicherten Änderungen") : undefined)} aria-busy={!!saving}>
+      {status.saved ? <Check size={16} className="ct-save-check" /> : saving ? <Loader2 size={16} className="animate-spin" /> : <Save size={16} />}
+      <span aria-live="polite">{status.saved ? (en ? "Saved" : "Gespeichert") : saving ? (en ? "Saving …" : "Speichert …") : (en ? "Save changes" : "Änderungen speichern")}</span>
     </button>
   </DashboardPrimaryAction>;
 }

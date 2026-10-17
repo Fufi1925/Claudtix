@@ -3,6 +3,7 @@
 import { createContext, useContext, useState } from "react";
 import { ChevronDown, ChevronRight, FolderOpen, Plus, Search, Ticket } from "lucide-react";
 import styles from "./ticket-workspace.module.css";
+import { AnimatedCollapse } from "@/components/ui/animated-collapse";
 
 export const TicketSectionContext = createContext({
   expanded: {} as Record<string, boolean>,
@@ -22,7 +23,7 @@ export function TicketSettingsGroup({ id, title, summary, children }: {
         <ChevronDown size={18} className={open ? styles.chevronOpen : ""} />
       </button>
     </h3>
-    {open && <div id={`ticket-settings-${id}-body`} className={styles.groupBody}>{children}</div>}
+    <AnimatedCollapse open={open} id={`ticket-settings-${id}-body`}><div className={styles.groupBody}>{children}</div></AnimatedCollapse>
   </section>;
 }
 

@@ -28,7 +28,10 @@ import { DashboardSaveAction } from "@/components/dashboard/dashboard-page-heade
 
 import { localizedConfirm } from "@/lib/i18n/browser-language";
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { Loader2, Save } from "lucide-react";
+import { Check, Loader2, Save } from "lucide-react";
+import { useSaveFeedback } from "@/components/ui/use-save-feedback";
+import { useMotionPresence } from "@/components/ui/animated-collapse";
+import { useLanguage } from "@/lib/i18n/LanguageContext";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 
@@ -62,13 +65,29 @@ export function StickySaveBar({
   blocked,
   headerAction = true,
 }: StickySaveBarProps) {
+  const feedback = useSaveFeedback(count, busy, onSave);
+  const visible = count > 0 || feedback.saved;
+  const present = useMotionPresence(visible);
+  const { language } = useLanguage();
+  const en = language === "en";
+  const saving = busy || feedback.pending;
+  const lastCount = useRef(count);
+  const lastSaved = useRef(false);
+  if (count > 0) lastCount.current = count;
+  if (feedback.saved) lastSaved.current = true;
+  if (count > 0) lastSaved.current = false;
+  // Keep the confirmation intact for the final fading frames.
+  const confirmed = feedback.saved || (!visible && lastSaved.current);
   return (
     <>
-    {headerAction && <DashboardSaveAction count={count} onSave={onSave} busy={busy} blocked={blocked} />}
-    {count > 0 && <div
+    {headerAction && <DashboardSaveAction count={count} onSave={onSave} busy={busy} blocked={blocked} feedback={feedback} />}
+    {present && <div
       id={id}
       data-dashboard-save-bar="true"
-      className="sticky bottom-3 sm:bottom-4 z-40 pt-2"
+      data-state={visible ? "open" : "closing"}
+      aria-hidden={!visible}
+      ref={node => { if (node) node.inert = !visible; }}
+      className="ct-save-bar sticky bottom-3 sm:bottom-4 z-40 pt-2"
       // Keeps the bar clear of the home indicator on phones that have one.
       style={{ marginBottom: "env(safe-area-inset-bottom)" }}
     >
@@ -82,40 +101,44 @@ export function StickySaveBar({
             : "cloudtix-workspace-card bg-[#151515] border-amber-500/40"
         )}
       >
-        <p className={cn("text-sm min-w-0", shake ? "text-red-200" : "text-slate-300")}>
-          {shake ? (
+        <p role="status" data-no-translate className={cn("text-sm min-w-0", shake ? "text-red-200" : "text-slate-300")}>
+          {confirmed ? (
+            <span className="inline-flex items-center gap-2"><Check className="ct-save-check h-4 w-4" />{en ? "Your changes have been saved." : "Deine Änderungen wurden gespeichert."}</span>
+          ) : shake ? (
             <>
-              <span className="font-black">Erst speichern oder verwerfen</span>
-              {" — sonst geht deine Änderung verloren."}
+              <span className="font-black">{en ? "Save or discard first" : "Erst speichern oder verwerfen"}</span>
+              {en ? " — otherwise your changes will be lost." : " — sonst geht deine Änderung verloren."}
             </>
           ) : blocked ? (
             <span className="text-red-300">{blocked}</span>
           ) : (
             <>
-              <span className="font-black text-white">{count}</span>
-              {` Änderung${count === 1 ? "" : "en"} noch nicht gespeichert.`}
+              <span className="font-black text-white">{lastCount.current}</span>
+              {en ? ` unsaved change${lastCount.current === 1 ? "" : "s"}.` : ` Änderung${lastCount.current === 1 ? "" : "en"} noch nicht gespeichert.`}
             </>
           )}
         </p>
         <div className="flex gap-2 shrink-0 w-full sm:w-auto">
           <button
-            onClick={onDiscard}
-            disabled={busy}
+            onClick={() => { feedback.reset(); onDiscard(); }}
+            disabled={saving || feedback.saved || !visible}
             className="flex-1 sm:flex-none px-4 py-3 sm:py-2.5 rounded-xl bg-white/[0.03] border border-white/10 text-xs font-black uppercase tracking-widest text-slate-300 hover:text-white disabled:opacity-40 transition-all"
           >
-            Verwerfen
+            {en ? "Discard" : "Verwerfen"}
           </button>
           <button
-            onClick={onSave}
-            disabled={busy || !!blocked}
+            onClick={feedback.submit}
+            disabled={saving || feedback.saved || !!blocked || !count}
+            data-save-confirmed={confirmed}
+            aria-busy={!!saving}
             className="flex-1 sm:flex-none flex items-center justify-center gap-2 px-5 py-3 sm:py-2.5 rounded-xl bg-primary text-xs font-black uppercase tracking-widest shadow-lg shadow-primary/20 hover:brightness-110 disabled:opacity-40 transition-all"
           >
-            {busy ? (
+            {confirmed ? <Check className="ct-save-check h-3.5 w-3.5" /> : saving ? (
               <Loader2 className="h-3.5 w-3.5 animate-spin" />
             ) : (
               <Save className="h-3.5 w-3.5" />
             )}
-            Speichern
+            <span data-no-translate>{confirmed ? (en ? "Saved" : "Gespeichert") : saving ? (en ? "Saving …" : "Speichert …") : (en ? "Save" : "Speichern")}</span>
           </button>
         </div>
       </div>

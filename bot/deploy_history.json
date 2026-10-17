@@ -1,6 +1,12 @@
 {
  "commits": [
   {
+   "commit": "625dcd965a30f3cc45c5af49515f00c4cbf32a0f",
+   "at": "1792272077",
+   "subject": "Cloudy-Emojis ausschließlich als manuelle Dashboard-Extras anbieten",
+   "body": "Die sieben neuen Cloudy-Emojis sind auf ausdrücklichen Nutzerwunsch optionale Extras wie das GitHub-Emoji. Sie werden ausschließlich durch eine bewusste Auswahl im Dashboard verwendet. Keine automatische Verwendung oder Ersetzung vorhandener Emojis in Standardnachrichten, Discord-Panels, Buttons oder Dashboard-Statusanzeigen.\n\n- Automatische Cloudy-Einbindung aus Schichtpanel, Supportfällen, Planung und den entsprechenden Dashboard-Ansichten entfernt; die bisherigen Symbole wiederhergestellt.\n- Alle sieben Einträge in Bot-, Dashboard- und Galerie-Manifesten mit manual_only gekennzeichnet. Der Renderer erhält diese Kennzeichnung beim Neuerzeugen.\n- Die automatische Emoji-Normalisierung übernimmt diese Motive nicht als Unicode-Fallback. Bestehende semantische Aliase und Konstanten werden durch optionale Einträge nicht überschrieben.\n- Eine manuell ausgewählte Cloudy-Grafik bleibt bei Panel-Updates erhalten, auch wenn der Button- oder Nachrichtentext einer bekannten Hilfekategorie entspricht.\n- Die Dateien, drei Animationen, automatische Discord-Anwendungsuploads und die Kategorie Cloudy in der Emoji-Auswahl bleiben verfügbar.\n- Die verbindliche Regel in AGENTS.md und beiden Pack-Dokumentationen festgehalten. Die vorherige Erstellungs-Historie bleibt vollständig erhalten.\n\nBenutzung: Im gewünschten Nachrichten-/Panel-Editor des Dashboards die Emoji-Auswahl öffnen und unter Cloudy eines der sieben zusätzlichen Motive auswählen.\n\nPrüfungen: Python-AST und JSON statisch gelesen; alle sieben Einträge in allen drei Manifesten als optional bestätigt; Ruff F/E9 und git diff --check erfolgreich. TypeScript ohne Emit erfolgreich. Keine automatisierten Tests und keine Live-Discord-Aufrufe ausgeführt. Das Tester-Archiv wurde vor dem Commit aktualisiert."
+  },
+  {
    "commit": "05f9339070bfa4d66b236f2d021fc73cfd399e05",
    "at": "1792271764",
    "subject": "Sieben Cloudy-Emojis für Schichten, Support und Freigaben ergänzen",

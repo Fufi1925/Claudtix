@@ -23,6 +23,7 @@ import {
 import { toast } from "sonner";
 import { api } from "@/lib/api";
 import { WebsiteSelect } from "@/components/ui/website-select";
+import { AnimatedCollapse } from "@/components/ui/animated-collapse";
 import { filterRules, ruleDefaults, validateRules } from "@/lib/security-rules";
 import { useLanguage } from "@/lib/i18n/LanguageContext";
 import { translateWebsiteText } from "@/lib/i18n/dom-translations";
@@ -125,7 +126,7 @@ function RuleCard({ rule, draft, onChange, master, busy }: any) {
       </div>
       <button
         type="button"
-        className="cloudtix-security-rule-edit"
+        className="cloudtix-security-rule-edit ct-collapse-trigger"
         aria-expanded={open}
         aria-controls={`automod-rule-${rule.key}`}
         onClick={() => setOpen(!open)}
@@ -133,10 +134,9 @@ function RuleCard({ rule, draft, onChange, master, busy }: any) {
         <span>Grenzwerte & Aktion</span>
         <ChevronDown size={15} className={open ? "rotate-180" : ""} />
       </button>
+      <AnimatedCollapse open={open} id={`automod-rule-${rule.key}`}>
       <fieldset
-        id={`automod-rule-${rule.key}`}
-        hidden={!open}
-        disabled={busy}
+        disabled={busy || !open}
         className="cloudtix-security-rule-fields"
       >
         <Field
@@ -209,6 +209,7 @@ function RuleCard({ rule, draft, onChange, master, busy }: any) {
           Standardwerte übernehmen
         </button>
       </fieldset>
+      </AnimatedCollapse>
     </article>
   );
 }

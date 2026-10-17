@@ -1,0 +1,59 @@
+/* Shared, short interactions; surfaces and theme colors stay with each feature. */
+[data-popover-layer] {
+  --ct-menu-offset: -5px;
+  animation: ct-menu-appear 160ms cubic-bezier(.2,.7,.25,1) both;
+}
+[data-popover-layer][data-side="top"] { --ct-menu-offset: 5px; }
+@keyframes ct-menu-appear {
+  from { opacity: 0; translate: 0 var(--ct-menu-offset); }
+  to { opacity: 1; translate: 0 0; }
+}
+
+.ct-save-bar { transition: opacity 200ms ease, translate 220ms ease; }
+.ct-save-bar[data-state="closing"] { opacity: 0; translate: 0 6px; pointer-events: none; }
+.ct-save-check { animation: ct-check-appear 180ms ease-out both; }
+@keyframes ct-check-appear {
+  from { opacity: 0; scale: .75; }
+  to { opacity: 1; scale: 1; }
+}
+[data-save-confirmed="true"]:disabled { opacity: 1; }
+
+.ct-collapse { display: grid; grid-template-rows: 0fr; opacity: 0; visibility: hidden;
+  transition: grid-template-rows 220ms cubic-bezier(.2,.7,.25,1), opacity 180ms ease, visibility 220ms; }
+.ct-collapse[data-open="true"] { grid-template-rows: 1fr; opacity: 1; visibility: visible; }
+.ct-collapse-content { min-height: 0; overflow: hidden; }
+
+/* Native details keep their keyboard semantics and work without JavaScript. */
+:where(.ct-tab-content, .admin-dashboard-theme, .user-dashboard-theme) details > summary::marker { content: ""; }
+:where(.ct-tab-content, .admin-dashboard-theme, .user-dashboard-theme) details > summary::-webkit-details-marker { display: none; }
+:where(.ct-tab-content, .admin-dashboard-theme, .user-dashboard-theme) details > summary::after {
+  content: ""; display: inline-block; width: 7px; height: 7px; margin-inline-start: 12px;
+  border-inline-end: 1.5px solid currentColor; border-block-end: 1.5px solid currentColor;
+  transform: rotate(-45deg); transition: transform 220ms ease; vertical-align: 2px;
+}
+:where(.ct-tab-content, .admin-dashboard-theme, .user-dashboard-theme) details[open] > summary::after { transform: rotate(45deg); }
+:where(.ct-tab-content, .admin-dashboard-theme, .user-dashboard-theme) details > summary:has(> :is(.lucide-chevron-down, .lucide-chevron-right))::after { display: none; }
+:where(.ct-tab-content, .admin-dashboard-theme, .user-dashboard-theme) details > summary > :is(.lucide-chevron-down, .lucide-chevron-right),
+.ct-collapse-trigger > :is(.lucide-chevron-down, .lucide-chevron-right) { transition: transform 220ms ease; }
+:where(.ct-tab-content, .admin-dashboard-theme, .user-dashboard-theme) details[open] > summary > .lucide-chevron-down { transform: rotate(180deg); }
+:where(.ct-tab-content, .admin-dashboard-theme, .user-dashboard-theme) details[open] > summary > .lucide-chevron-right { transform: rotate(90deg); }
+
+@supports (interpolate-size: allow-keywords) {
+  :where(.ct-tab-content, .admin-dashboard-theme, .user-dashboard-theme) details::details-content {
+    interpolate-size: allow-keywords; block-size: 0; opacity: 0; overflow: clip;
+    transition: block-size 220ms cubic-bezier(.2,.7,.25,1), opacity 180ms ease, content-visibility 220ms allow-discrete;
+  }
+  :where(.ct-tab-content, .admin-dashboard-theme, .user-dashboard-theme) details[open]::details-content { block-size: auto; opacity: 1; }
+}
+@supports not (interpolate-size: allow-keywords) {
+  :where(.ct-tab-content, .admin-dashboard-theme, .user-dashboard-theme) details[open] > :not(summary) { animation: ct-details-appear 180ms ease; }
+}
+@keyframes ct-details-appear { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  [data-popover-layer], .ct-save-check { animation: none; }
+  .ct-save-bar, .ct-collapse, .ct-collapse-trigger > svg,
+  :where(.ct-tab-content, .admin-dashboard-theme, .user-dashboard-theme) details::details-content,
+  :where(.ct-tab-content, .admin-dashboard-theme, .user-dashboard-theme) details > summary::after,
+  :where(.ct-tab-content, .admin-dashboard-theme, .user-dashboard-theme) details > summary > svg { transition: none; }
+  :where(.ct-tab-content, .admin-dashboard-theme, .user-dashboard-theme) details[open] > :not(summary) { animation: none; }
+}

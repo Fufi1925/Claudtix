@@ -308,6 +308,7 @@ export function PopoverLayer({
       ref={popRef}
       id={layerId}
       data-popover-layer=""
+      data-side={spot.up ? "top" : "bottom"}
       data-popover-parent={anchor.current?.closest("[data-popover-layer]")?.id}
       data-dashboard-surface={
         anchor.current?.closest(".admin-dashboard-theme, .user-dashboard-theme, [data-dashboard-surface]")
