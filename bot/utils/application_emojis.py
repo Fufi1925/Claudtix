@@ -22,7 +22,7 @@ MANIFEST = json.loads((ASSETS / "emojis.json").read_text(encoding="utf-8"))
 # Later packs take precedence for native bot aliases. Retired collections are
 # kept for the precise deletion plan; the replacement pack has unique keys.
 NEUTRAL_PACK = ASSETS / "neutral/emojis.json"
-for relative_manifest in ("discord-color/emojis.json", "discord-utility/emojis.json", "bot-gray/emojis.json", "bot-color/emojis.json", "neutral/emojis.json"):
+for relative_manifest in ("discord-color/emojis.json", "discord-utility/emojis.json", "bot-gray/emojis.json", "bot-color/emojis.json", "neutral/emojis.json", "cloudy/emojis.json"):
     pack_path = ASSETS / relative_manifest
     if pack_path.exists():
         MANIFEST["emojis"].extend(json.loads(pack_path.read_text(encoding="utf-8"))["emojis"])
@@ -149,7 +149,7 @@ def catalog(application_id=None, *, dashboard_only=True):
     entries = [{**entry, "discord_code": _code(entry, cached), "retired": _retired(entry)}
                for entry in MANIFEST["emojis"]
                if not dashboard_only or (
-                   entry["file"].startswith("neutral/") if NEUTRAL_PACK.exists()
+                   entry["file"].startswith(("neutral/", "cloudy/")) if NEUTRAL_PACK.exists()
                    else entry.get("dashboard_visible", True))]
     providers = list(dict.fromkeys(entry.get("provider", MANIFEST["provider"]) for entry in entries))
     return {"brand": "CloudTIX", "provider": ", ".join(providers), "emojis": entries,
@@ -236,12 +236,13 @@ async def sync_from_token(token, *, reset_verification=True):
                                           "animated": bool(emoji.get("animated", False)),
                                           "sha256": entry["sha256"]}
         _save(app_id, records)
-        # Upload the current bot style and dashboard pack before older sets,
-        # so unused historical artwork cannot consume the startup time budget.
+        # New Cloudy artwork comes first, then the current neutral dashboard
+        # pack. Historical sets cannot consume a hosted bot's startup budget.
         upload_entries = sorted((entry for entry in MANIFEST["emojis"] if not _retired(entry)), key=lambda entry: (
-            0 if entry["file"].startswith("neutral/") else
-            1 if entry["file"].startswith("bot-color/") else
-            2 if entry.get("dashboard_visible", True) else 3
+            0 if entry["file"].startswith("cloudy/") else
+            1 if entry["file"].startswith("neutral/") else
+            2 if entry["file"].startswith("bot-color/") else
+            3 if entry.get("dashboard_visible", True) else 4
         ))
         for entry in upload_entries:
             emoji = existing.get(entry["name"])

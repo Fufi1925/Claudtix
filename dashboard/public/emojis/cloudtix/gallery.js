@@ -7,6 +7,7 @@
   const search = document.getElementById("search");
   let entries = [];
   let category = "Alle";
+  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
   const categoryLabels = {
     Security: "Sicherheit",
     Community: "Community",
@@ -62,7 +63,9 @@
       const card = element("article", undefined, "card");
       const preview = element("div", undefined, "preview");
       const image = document.createElement("img");
-      image.src = entry.file;
+      image.src = reducedMotion.matches && entry.static_file
+        ? entry.static_file
+        : entry.file;
       image.alt = entry.label || entry.key;
       image.width = image.height = 128;
       preview.append(image);
@@ -110,6 +113,7 @@
     );
   }
   search.addEventListener("input", render);
+  reducedMotion.addEventListener("change", render);
   async function refreshCodes() {
     try {
       const response = await fetch("/api/cloudtix-emojis");

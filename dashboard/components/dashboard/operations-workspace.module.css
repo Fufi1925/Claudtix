@@ -4,7 +4,7 @@
 .root h3 { font-size: 15px; font-weight: 600; margin-bottom: 10px; }
 .root article, .form { background: var(--card, #121212); border: 1px solid var(--card-border, #333); padding: 20px; border-radius: 16px; min-width: 0; }
 .grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,310px),1fr)); gap: 16px; }
-.root button, .stage button { display: inline-flex; align-items: center; justify-content: center; min-height: 40px; border: 1px solid var(--card-border, #444); background: var(--surface, #202020); border-radius: 9px; padding: 8px 12px; font-size: 13px; }
+.root button, .stage button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 40px; border: 1px solid var(--card-border, #444); background: var(--surface, #202020); border-radius: 9px; padding: 8px 12px; font-size: 13px; }
 .root button:hover, .stage button:hover { background: var(--muted, #303030); }
 .root button:disabled, .stage button:disabled { opacity: .4; cursor: not-allowed; }
 .root button[aria-pressed=true] { border-color: currentColor; }
