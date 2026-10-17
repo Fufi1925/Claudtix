@@ -1,0 +1,45 @@
+.serverName { position: relative; display: inline-block; max-width: 100%; min-width: 0; overflow: hidden; vertical-align: middle; isolation: isolate; }
+.serverNameText { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.topLabel:global(.cloudtix-workspace-top-label) { display: block; min-width: 0; flex-shrink: 1; max-width: min(190px, 24vw); margin-right: 4px; }
+.nameCloud { position: absolute; inset: -6px auto -6px 0; width: 110px; color: #e6ebf1; pointer-events: none; animation: cloudy-name-pass 1000ms cubic-bezier(.22,.7,.25,1) both; }
+.nameCloud svg { display: block; height: 100%; width: 100%; filter: drop-shadow(0 1px 2px rgb(0 0 0 / .12)); }
+@keyframes cloudy-name-pass {
+  0% { opacity: 0; left: 0; transform: translateX(-110%); }
+  14% { opacity: .8; }
+  76% { opacity: .75; }
+  100% { opacity: 0; left: 100%; transform: translateX(0); }
+}
+.setupCard { position: relative; width: min(100%, 580px); margin-block: 0 22px; overflow: hidden; isolation: isolate; border: 1px solid var(--card-border, #303030); border-radius: 18px; background: var(--card, #111); color: var(--foreground, #f5f5f5); }
+.setupCopy { padding: 23px 44px 23px 102px; animation: cloudy-curtain-copy 850ms ease both; }
+.eyebrow { margin: 0 0 6px; font-size: 10px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; opacity: .6; }
+.setupCopy h2 { margin: 0; font-size: 19px; font-weight: 600; line-height: 1.35; }
+.setupCopy > p:last-of-type { margin: 9px 0 16px; max-width: 360px; font-size: 13px; line-height: 1.65; opacity: .75; }
+.start { display: inline-flex; min-height: 40px; align-items: center; gap: 8px; padding: 9px 12px; border: 1px solid var(--card-border, #444); border-radius: 9px; font-size: 12px; font-weight: 550; background: var(--surface, #202020); color: inherit; }
+.start:hover { border-color: currentColor; }
+.curtains { position: absolute; inset: 0; pointer-events: none; }
+.curtains > span { position: absolute; inset-block: 0; width: 51%; border-inline: 1px solid rgb(128 128 128 / .18); background: repeating-linear-gradient(90deg, var(--card, #111) 0, var(--surface, #202020) 18px, var(--card, #111) 36px); }
+.curtains > span:first-child { left: 0; animation: cloudy-curtain-left 850ms cubic-bezier(.22,.75,.25,1) both; }
+.curtains > span:last-child { right: 0; animation: cloudy-curtain-right 850ms cubic-bezier(.22,.75,.25,1) both; }
+.mascot { position: absolute; top: 23px; left: 18px; width: 70px; height: 58px; pointer-events: none; animation: cloudy-curtain-pull 850ms cubic-bezier(.22,.75,.25,1) both; }
+.mascot :global(.cloudy-face) { width: 70px; height: 53px; }
+.hand { position: absolute; top: 32px; right: 0; width: 13px; height: 9px; border: 1px solid #dce6ef; border-radius: 50%; background: #fff; transform: rotate(-20deg); }
+.close { position: absolute; z-index: 1; top: 9px; right: 9px; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 8px; color: inherit; opacity: .6; }
+.close:hover { background: rgb(128 128 128 / .1); opacity: 1; }
+.setupCard button:focus-visible { outline: 2px solid currentColor; outline-offset: -3px; }
+@keyframes cloudy-curtain-left { from { transform: translateX(0); } to { transform: translateX(-105%); } }
+@keyframes cloudy-curtain-right { from { transform: translateX(0); } to { transform: translateX(105%); } }
+@keyframes cloudy-curtain-pull { 0% { left: calc(50% - 70px); transform: rotate(-7deg); } 65% { transform: rotate(5deg); } 100% { left: 18px; transform: rotate(0); } }
+@keyframes cloudy-curtain-copy { 0%, 20% { opacity: 0; } 65%, 100% { opacity: 1; } }
+@media (max-width: 480px) {
+  .setupCopy { padding: 22px 38px 20px 82px; }
+  .mascot { width: 56px; left: 13px; }
+  .mascot :global(.cloudy-face) { width: 56px; height: 45px; }
+  .setupCopy h2 { font-size: 17px; }
+  .setupCopy > p:last-of-type { font-size: 12px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nameCloud { animation: cloudy-name-fade 220ms ease both; width: 100%; }
+  .curtains { display: none; }
+  .mascot, .setupCopy { animation: none; }
+}
+@keyframes cloudy-name-fade { from { opacity: .2; } to { opacity: 0; } }

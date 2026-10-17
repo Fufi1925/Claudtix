@@ -25,6 +25,7 @@ import { BRAND_LOGO } from "@/lib/brand";
 import { guildModuleFromHref } from "@/lib/guild-modules";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { LanguageSwitcher } from "@/components/language-switcher";
+import { CloudyServerName } from "@/components/cloudy/cloudy-dashboard-preview";
 
 type Destination = {
   name: string;
@@ -490,7 +491,7 @@ export function WorkspaceNavigation({
                 <b>{(guild?.name || "S").slice(0, 1).toUpperCase()}</b>
               )}
               <span data-no-translate>
-                {guild?.name || translateWebsiteText("Server wird geladen …", language)}
+                <CloudyServerName guildId={guildId}>{guild?.name || translateWebsiteText("Server wird geladen …", language)}</CloudyServerName>
                 <small>{translateWebsiteText("Serververwaltung", language)}</small>
               </span>
             </div>

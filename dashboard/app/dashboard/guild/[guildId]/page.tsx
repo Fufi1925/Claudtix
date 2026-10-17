@@ -20,6 +20,7 @@ import { api } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import { ConfigTransferPanel } from "@/components/dashboard/config-transfer-panel";
 import { ServerActivity } from "@/components/dashboard/server-activity";
+import { CloudySetupCurtain } from "@/components/cloudy/cloudy-dashboard-preview";
 
 const CARD =
   "rounded-2xl border border-slate-800 cloudtix-workspace-card bg-[#151515]";
@@ -143,6 +144,7 @@ export default function GuildOverviewPage({
 
   return (
     <div className="cloudtix-workspace-server-overview">
+      <CloudySetupCurtain guildId={params.guildId} onStart={openModules} />
       <header className="cloudtix-workspace-page-heading">
         <DashboardHeadingContent><div>
           <p className="cloudtix-workspace-eyebrow">DEINE SERVERZENTRALE</p>

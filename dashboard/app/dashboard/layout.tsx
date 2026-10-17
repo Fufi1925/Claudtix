@@ -19,6 +19,8 @@
 
 import { RoleImpactReviewHost } from "@/components/dashboard/role-impact-review";
 import { DashboardDetailsMotion } from "@/components/ui/details-motion";
+import { CloudyDashboardPreview, CloudyServerName, isCloudyDashboardPreviewUser } from "@/components/cloudy/cloudy-dashboard-preview";
+import cloudyPreviewStyles from "@/components/cloudy/cloudy-dashboard-preview.module.css";
 import { openLoginPanel } from "@/lib/login-panel";
 
 import { BRAND_LOGO } from "@/lib/brand";
@@ -77,7 +79,7 @@ export default function DashboardLayout({
   const [isNotificationsOpen, setIsNotificationsOpen] = useState(false);
   const [globalNotification, setGlobalNotification] = useState<string | null>(null);
   const [pendingSupportRequests, setPendingSupportRequests] = useState(0);
-  const [sidebarGuild, setSidebarGuild] = useState<{ name: string; icon: string | null } | null>(null);
+  const [sidebarGuild, setSidebarGuild] = useState<{ id: string; name: string; icon: string | null } | null>(null);
   const [moduleStates, setModuleStates] = useState<Record<string, boolean>>({});
   const [dashboardAiAllowed, setDashboardAiAllowed] = useState(false);
   const [customBotAccess, setCustomBotAccess] = useState<string | null>(null);
@@ -224,10 +226,10 @@ export default function DashboardLayout({
     let active = true;
     api.getGuildDetails(currentGuildId)
       .then((guild: any) => {
-        if (active) setSidebarGuild({ name: String(guild?.name || "Server"), icon: guild?.icon || null });
+        if (active) setSidebarGuild({ id: currentGuildId, name: String(guild?.name || "Server"), icon: guild?.icon || null });
       })
       .catch(() => {
-        if (active) setSidebarGuild({ name: "Server", icon: null });
+        if (active) setSidebarGuild({ id: "", name: "Server", icon: null });
       });
     return () => { active = false; };
   }, [currentGuildId]);
@@ -337,6 +339,7 @@ export default function DashboardLayout({
       ];
 
   return (
+    <CloudyDashboardPreview userId={sessionUserId} authenticated={status === "authenticated"} guildId={currentGuildId} readyGuildId={sidebarGuild?.id}>
     <div className={cn("user-dashboard-theme min-h-screen bg-[#0b0b0b] text-slate-200", isAdminRoute ? "cloudtix-admin-shell" : "cloudtix-workspace-shell", !isAdminRoute && navigationCollapsed && "is-nav-collapsed")}>
       <DashboardDetailsMotion />
       <RoleImpactReviewHost />
@@ -382,7 +385,7 @@ export default function DashboardLayout({
             <Menu className="h-6 w-6" />
           </button>
 
-          {isAdminRoute ? <span className="cloudtix-admin-top-label"><Shield size={15} />Administration</span> : <Link href={currentGuildId ? `/dashboard/guild/${currentGuildId}` : "/dashboard/guilds"} className="cloudtix-workspace-top-label">{currentGuildId ? sidebarGuild?.name || "Serververwaltung" : "Dein Workspace"}</Link>}
+          {isAdminRoute ? <span className="cloudtix-admin-top-label"><Shield size={15} />Administration</span> : <Link href={currentGuildId ? `/dashboard/guild/${currentGuildId}` : "/dashboard/guilds"} className={cn("cloudtix-workspace-top-label", currentGuildId && isCloudyDashboardPreviewUser(sessionUserId, status === "authenticated") && cloudyPreviewStyles.topLabel)}><CloudyServerName guildId={currentGuildId}>{currentGuildId ? sidebarGuild?.name || "Serververwaltung" : "Dein Workspace"}</CloudyServerName></Link>}
           {!currentGuildId && <GlobalSearch />}
 
           <div className="relative ml-auto flex items-center gap-1.5 lg:gap-2">
@@ -613,5 +616,6 @@ export default function DashboardLayout({
         </main>
       </div>
     </div>
+    </CloudyDashboardPreview>
   );
 }

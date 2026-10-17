@@ -29,3 +29,13 @@ nachlesen können.
   Explizit vom Nutzer ausgewählte Motive bei späteren Panel-Updates erhalten.
 - Die Kennzeichnung `manual_only` und diese Regel auch beim Neuerzeugen der
   Sammlung beibehalten.
+
+# Cloudy-Animationsvorschau im Dashboard
+
+- Vorhangkarte zur Ersteinrichtung und Wolkenübergang am Servernamen sind
+  vorerst ausschließlich für die authentifizierte Discord-Nutzer-ID
+  `1303627964734246944` freigegeben.
+- Keine Freigabe über URL-Parameter, Browser-Speicher oder allgemeine
+  Admin-/Premiumrechte. Andere Nutzer behalten ihre bisherige Oberfläche.
+- Der Wolkenübergang bleibt auf den Servernamen begrenzt; er verdeckt und
+  blockiert niemals die gesamte Website.
