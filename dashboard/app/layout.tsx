@@ -24,6 +24,7 @@ import "@/components/cloudy/cloudy-menu.css";
 import "@/components/cloudy/cloudy-wardrobe.css";
 import "@/components/cloudy/cloudy-motion.css";
 import "@/components/cloudy/cloudy-guide.css";
+import "./theme-palette.css";
 
 import { Toaster } from "@/components/ui/sonner";
 import { CoinsProvider } from "@/components/coins/coins-provider";

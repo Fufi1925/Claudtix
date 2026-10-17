@@ -611,7 +611,7 @@ export function WelcomeForm({
               <Eye className="h-3.5 w-3.5" /> Vorschau
             </p>
 
-            <div className="rounded-2xl bg-[#313338] p-4 space-y-2">
+            <div data-theme-fixed="dark" className="rounded-2xl bg-[#313338] p-4 space-y-2">
               {preview.content && (
                 <p data-no-translate className="text-sm text-[#dbdee1] whitespace-pre-line break-words">
                   <DiscordEmojiText text={preview.content} />

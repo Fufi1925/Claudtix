@@ -4,17 +4,8 @@ import React, { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import { Moon, Sun } from "lucide-react";
 import { useLanguage } from "@/lib/i18n/LanguageContext";
-
-export type DashboardTheme = "light" | "dark";
-
-function applyTheme(theme: DashboardTheme) {
-  document.documentElement.dataset.theme = theme;
-  document.documentElement.style.colorScheme = theme;
-  const meta = document.querySelector<HTMLMetaElement>(
-    'meta[name="theme-color"]',
-  );
-  if (meta) meta.content = theme === "light" ? "#f4f5f7" : "#0a0a0c";
-}
+import { applyTheme, changeTheme, THEME_CHANGE, THEME_BUSY, type DashboardTheme } from "@/lib/theme";
+export type { DashboardTheme } from "@/lib/theme";
 
 /** Global, persistent light/dark switch. Dark is the default for new users. */
 export function ThemeToggle({
@@ -27,6 +18,7 @@ export function ThemeToggle({
   showLabel?: boolean;
 }) {
   const [theme, setTheme] = useState<DashboardTheme>("dark");
+  const [busy, setBusy] = useState(false);
   const pathname = usePathname();
   const { language } = useLanguage();
 
@@ -45,21 +37,22 @@ export function ThemeToggle({
       const next = (event as CustomEvent<DashboardTheme>).detail;
       if (next === "light" || next === "dark") setTheme(next);
     };
-    window.addEventListener("dashboard-theme-change", sync);
-    return () => window.removeEventListener("dashboard-theme-change", sync);
+    const progress = (event: Event) => setBusy((event as CustomEvent<boolean>).detail);
+    const storage = (event: StorageEvent) => {
+      if (event.key === "dashboard-theme" && (event.newValue === "light" || event.newValue === "dark")) applyTheme(event.newValue);
+    };
+    window.addEventListener(THEME_CHANGE, sync);
+    window.addEventListener(THEME_BUSY, progress);
+    window.addEventListener("storage", storage);
+    return () => {
+      window.removeEventListener(THEME_CHANGE, sync);
+      window.removeEventListener(THEME_BUSY, progress);
+      window.removeEventListener("storage", storage);
+    };
   }, []);
 
   const choose = (next: DashboardTheme) => {
-    setTheme(next);
-    try {
-      window.localStorage.setItem("dashboard-theme", next);
-    } catch {
-      /* Keep the switch usable when persistence is blocked. */
-    }
-    applyTheme(next);
-    window.dispatchEvent(
-      new CustomEvent("dashboard-theme-change", { detail: next }),
-    );
+    void changeTheme(next);
   };
 
   // The homepage and login panel already include their own theme controls.
@@ -76,14 +69,16 @@ export function ThemeToggle({
     return (
       <button
         type="button"
-        className="theme-filter-reset cloudtix-workspace-theme-button"
+        className="cloudtix-workspace-theme-button"
+        disabled={busy}
+        aria-busy={busy}
         onClick={() => choose(theme === "dark" ? "light" : "dark")}
         aria-label={
           theme === "dark"
-            ? "Helles Design aktivieren"
-            : "Dunkles Design aktivieren"
+            ? (language === "en" ? "Enable light mode" : "Helles Design aktivieren")
+            : (language === "en" ? "Enable dark mode" : "Dunkles Design aktivieren")
         }
-        title={theme === "dark" ? "Helles Design" : "Dunkles Design"}
+        title={theme === "dark" ? (language === "en" ? "Light mode" : "Helles Design") : (language === "en" ? "Dark mode" : "Dunkles Design")}
       >
         {theme === "dark" ? <Sun size={18} /> : <Moon size={18} />}
         {showLabel && <span>{theme === "dark" ? (language === "en" ? "Light" : "Hell") : (language === "en" ? "Dark" : "Dunkel")}</span>}
@@ -92,35 +87,30 @@ export function ThemeToggle({
 
   return (
     <div
-      className={`theme-filter-reset dashboard-theme-toggle flex items-center rounded-full border border-white/10 bg-[#161616]/95 p-1 shadow-2xl shadow-black/40 backdrop-blur-xl ${embedded ? "relative" : "fixed bottom-5 right-5 z-40"}`}
+      className={`dashboard-theme-toggle flex items-center rounded-full p-1 ${embedded ? "relative" : "fixed bottom-5 right-5 z-40"}`}
       role="group"
-      aria-label="Farbschema"
+      aria-label={language === "en" ? "Colour theme" : "Farbschema"}
+      aria-busy={busy}
     >
       <button
         type="button"
         onClick={() => choose("light")}
-        aria-label="Helles Design"
+        disabled={busy}
+        aria-label={language === "en" ? "Light mode" : "Helles Design"}
         aria-pressed={theme === "light"}
-        title="Hell"
-        className={`grid h-8 w-8 place-items-center rounded-full transition-colors ${
-          theme === "light"
-            ? "bg-white text-black"
-            : "text-slate-500 hover:text-slate-300"
-        }`}
+        title={language === "en" ? "Light" : "Hell"}
+        className="grid h-8 w-8 place-items-center rounded-full transition-colors"
       >
         <Sun className="h-4 w-4" />
       </button>
       <button
         type="button"
         onClick={() => choose("dark")}
-        aria-label="Dunkles Design"
+        disabled={busy}
+        aria-label={language === "en" ? "Dark mode" : "Dunkles Design"}
         aria-pressed={theme === "dark"}
-        title="Dunkel"
-        className={`grid h-8 w-8 place-items-center rounded-full transition-colors ${
-          theme === "dark"
-            ? "bg-white text-black"
-            : "text-slate-500 hover:text-slate-300"
-        }`}
+        title={language === "en" ? "Dark" : "Dunkel"}
+        className="grid h-8 w-8 place-items-center rounded-full transition-colors"
       >
         <Moon className="h-4 w-4" />
       </button>

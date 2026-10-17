@@ -1074,7 +1074,7 @@ export function VerifyPanel({ guildId }: { guildId: string }) {
                 Discord
               </span>
             </div>
-            <div data-no-translate className="cloudtix-workspace-field bg-[#1a1a1a] p-4">
+            <div data-no-translate data-theme-fixed="dark" className="cloudtix-workspace-field bg-[#1a1a1a] p-4">
               <div className="rounded-xl border border-white/10 bg-[#0b0b0d] p-4 text-white">
                 <div className="mb-3 flex items-center gap-2.5">
                   <div className="grid h-9 w-9 place-items-center rounded-full border border-white/10 bg-[#151619]">

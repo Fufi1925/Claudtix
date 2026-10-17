@@ -34,30 +34,9 @@ body {
   overflow-x: hidden;
 }
 
-/*
- * Das Dashboard wurde ursprünglich vollständig dunkel gestaltet und besitzt
- * deshalb auch in älteren Panels viele feste, dunkle Flächenfarben. Der
- * Lichtmodus wandelt die gesamte Oberfläche konsistent um, statt nur neue
- * Karten hell und alte weiterhin schwarz zu lassen. Bilder und Videos werden
- * ein zweites Mal gewandelt und behalten dadurch ihre echten Farben.
- */
-html[data-theme="light"] {
-  background: #f6f6f6;
-  filter: invert(1) hue-rotate(180deg);
-}
-
-html[data-theme="light"] img,
-html[data-theme="light"] video,
-html[data-theme="light"] canvas,
-html[data-theme="light"] iframe,
-html[data-theme="light"] .theme-filter-reset {
-  filter: invert(1) hue-rotate(180deg);
-}
-
-html[data-theme="dark"] {
-  background: #0b0b0b;
-  filter: none;
-}
+/* True themes use CSS colours. Media and the page's coordinate system are
+   never filtered; shared light tokens live in theme-palette.css. */
+html { background: var(--background); color-scheme: dark; }
 
 /* Custom Scrollbar Styles */
 ::-webkit-scrollbar {

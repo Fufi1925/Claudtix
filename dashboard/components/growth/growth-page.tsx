@@ -422,10 +422,10 @@ export function GrowthPage() {
                       />
                       <Tooltip
                         contentStyle={{
-                          background: "#191919",
-                          border: "1px solid #484848",
+                          background: "var(--theme-panel, #191919)",
+                          border: "1px solid var(--theme-line, #484848)",
                           borderRadius: 12,
-                          color: "#fff",
+                          color: "var(--theme-ink, #fff)",
                         }}
                       />
                       <Area
@@ -468,8 +468,8 @@ export function GrowthPage() {
                       <YAxis stroke="#979797" tick={{ fontSize: 10 }} />
                       <Tooltip
                         contentStyle={{
-                          background: "#191919",
-                          border: "1px solid #484848",
+                          background: "var(--theme-panel, #191919)",
+                          border: "1px solid var(--theme-line, #484848)",
                         }}
                       />
                       <Bar
@@ -508,8 +508,8 @@ export function GrowthPage() {
                       />
                       <Tooltip
                         contentStyle={{
-                          background: "#191919",
-                          border: "1px solid #484848",
+                          background: "var(--theme-panel, #191919)",
+                          border: "1px solid var(--theme-line, #484848)",
                         }}
                       />
                       <Line

@@ -23,14 +23,14 @@ export type AdminActivity = {
   period_days: number;
 };
 const PALETTES = {
-  white: ["#f2f2f2", "#bfc0c0", "#737373", "#969696", "#d8d9d9"],
+  white: ["var(--theme-chart-0, #f2f2f2)", "var(--theme-chart-1, #bfc0c0)", "var(--theme-chart-2, #737373)", "var(--theme-chart-3, #969696)", "var(--theme-chart-4, #d8d9d9)"],
   orange: ["#FF9F43", "#dd7c2d", "#a55a24", "#bbbbbb", "#666666"],
 };
 const tooltip = {
-  background: "#0d0e0e",
-  border: "1px solid #484848",
+  background: "var(--theme-panel, #0d0e0e)",
+  border: "1px solid var(--theme-line, #484848)",
   borderRadius: 12,
-  color: "#f2f2f2",
+  color: "var(--theme-ink, #f2f2f2)",
 };
 
 export function AdminActivityCharts({
@@ -137,7 +137,7 @@ export function AdminActivityCharts({
                 <Tooltip
                   contentStyle={tooltip}
                   itemStyle={{ color: colors[0] }}
-                  labelStyle={{ color: "#f2f2f2" }}
+                  labelStyle={{ color: "var(--theme-ink, #f2f2f2)" }}
                   formatter={(value) => [
                     number(Number(value ?? 0)),
                     "Aktionen",
@@ -189,7 +189,7 @@ export function AdminActivityCharts({
                   </Pie>
                   <Tooltip
                     contentStyle={tooltip}
-                    itemStyle={{ color: "#f2f2f2" }}
+                    itemStyle={{ color: "var(--theme-ink, #f2f2f2)" }}
                     formatter={(value) => number(Number(value ?? 0))}
                   />
                 </PieChart>

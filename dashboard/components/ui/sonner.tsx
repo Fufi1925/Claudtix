@@ -13,15 +13,26 @@
  * ╚══════════════════════════════════════════════════════════════════╝
  */
 
+"use client";
+
+import { useEffect, useState } from "react";
 import { Check } from "lucide-react";
 import { Toaster as Sonner } from "sonner";
+import { currentTheme, THEME_CHANGE, type DashboardTheme } from "@/lib/theme";
 
 type ToasterProps = React.ComponentProps<typeof Sonner>;
 
 const Toaster = ({ ...props }: ToasterProps) => {
+  const [theme, setTheme] = useState<DashboardTheme>("dark");
+  useEffect(() => {
+    setTheme(currentTheme());
+    const update = () => setTheme(currentTheme());
+    window.addEventListener(THEME_CHANGE, update);
+    return () => window.removeEventListener(THEME_CHANGE, update);
+  }, []);
   return (
     <Sonner
-      theme="dark"
+      theme={theme}
       className="toaster group"
       icons={{
         success: (
@@ -42,9 +53,9 @@ const Toaster = ({ ...props }: ToasterProps) => {
       }}
       toastOptions={{
         style: {
-          background: "#151518",
-          color: "#fafafa",
-          border: "1px solid #343438",
+          background: "var(--theme-panel, #151518)",
+          color: "var(--theme-ink, #fafafa)",
+          border: "1px solid var(--theme-line, #343438)",
         },
         classNames: {
           toast:

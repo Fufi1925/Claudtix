@@ -125,7 +125,7 @@ export function SupportHinweis() {
           // Der Verlauf aus der Vorlage: fast schwarz mit einem Hauch
           // Magenta in der oberen linken Ecke.
           background:
-            "linear-gradient(135deg, #2a0f2b 0%, #17101c 45%, #131318 100%)",
+            "linear-gradient(135deg, var(--theme-field, #2a0f2b) 0%, var(--theme-panel, #17101c) 45%, var(--theme-panel, #131318) 100%)",
         }}
       >
         <div className="p-6">

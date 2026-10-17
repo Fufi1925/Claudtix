@@ -125,7 +125,7 @@ export function ServerActivity({
               style={{
                 background: segments.length
                   ? `conic-gradient(${segments.join(",")})`
-                  : "#303036",
+                  : "var(--theme-field, #303036)",
               }}
               role="img"
               aria-label={`${total} erfasste Aktionen`}

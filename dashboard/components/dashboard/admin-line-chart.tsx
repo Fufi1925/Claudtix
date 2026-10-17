@@ -141,11 +141,11 @@ export function AdminLineChart({ labels, reihen, hoehe = 220, className, einheit
 
           {Array.from({ length: 5 }, (_, index) => {
             const yy = OBEN + (index / 4) * innenH;
-            return <line key={index} x1={LINKS} y1={yy} x2={B - RECHTS} y2={yy} stroke="#252833" strokeWidth="1" vectorEffect="non-scaling-stroke" />;
+            return <line key={index} x1={LINKS} y1={yy} x2={B - RECHTS} y2={yy} stroke="var(--theme-line, #252833)" strokeWidth="1" vectorEffect="non-scaling-stroke" />;
           })}
 
           {labels.map((label, index) => xMarken.has(index) ? (
-            <text key={`${label}-${index}`} x={x(index)} y={hoehe - 7} textAnchor={index === 0 ? "start" : index === labels.length - 1 ? "end" : "middle"} fill="#64748b" fontSize="10">{label}</text>
+            <text key={`${label}-${index}`} x={x(index)} y={hoehe - 7} textAnchor={index === 0 ? "start" : index === labels.length - 1 ? "end" : "middle"} fill="var(--theme-muted, #64748b)" fontSize="10">{label}</text>
           ) : null)}
 
           <g mask={`url(#mask-${id})`}>
@@ -159,7 +159,7 @@ export function AdminLineChart({ labels, reihen, hoehe = 220, className, einheit
               <line x1={x(aktiv)} y1={OBEN} x2={x(aktiv)} y2={OBEN + innenH} stroke="#475569" strokeDasharray="3 4" vectorEffect="non-scaling-stroke" />
               {reihen.map((reihe) => {
                 const wert = reihe.werte[aktiv];
-                return wert === null || wert === undefined ? null : <circle key={reihe.key} cx={x(aktiv)} cy={y(wert)} r="4.5" fill={reihe.farbe} stroke="#0b0c10" strokeWidth="2.5" vectorEffect="non-scaling-stroke" />;
+                return wert === null || wert === undefined ? null : <circle key={reihe.key} cx={x(aktiv)} cy={y(wert)} r="4.5" fill={reihe.farbe} stroke="var(--theme-panel, #0b0c10)" strokeWidth="2.5" vectorEffect="non-scaling-stroke" />;
               })}
             </g>
           )}

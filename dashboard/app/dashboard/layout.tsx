@@ -493,8 +493,8 @@ export default function DashboardLayout({
                     className="text-[9px] font-black uppercase tracking-widest"
                     style={{
                       color: teamAccess?.is_owner
-                        ? "#fbbf24"
-                        : teamAccess?.roles?.[0]?.color ?? "#63666f",
+                        ? "var(--theme-warning, #fbbf24)"
+                        : teamAccess?.roles?.[0]?.color ?? "var(--theme-muted, #63666f)",
                     }}
                   >
                     {teamAccess?.is_owner

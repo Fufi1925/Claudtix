@@ -2,6 +2,17 @@
 const nextConfig = {
   reactStrictMode: true,
   output: "standalone",
+  webpack(config) {
+    // Theme compiler changes affect every CSS module, including unchanged tabs.
+    // Register them in the persistent cache, not only in newly compiled styles.
+    if (config.cache && typeof config.cache === "object") {
+      config.cache.buildDependencies = {
+        ...config.cache.buildDependencies,
+        cloudtixTheme: [require.resolve("./postcss/light-theme.cjs"), require.resolve("./postcss.config.mjs")],
+      };
+    }
+    return config;
+  },
   async headers() {
     // Pages remain crawlable so Google can see noindex. It is not access control.
     const privatePages = [

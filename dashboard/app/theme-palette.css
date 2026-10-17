@@ -1,0 +1,187 @@
+/* Deliberate light colours, shared by public pages, workspaces and portals.
+   The PostCSS companion applies these design roles to older fixed CSS colours.
+   This file is intentionally excluded from that compiler. */
+:root[data-theme="light"] {
+  color-scheme: light;
+  --background: #f5f7fb;
+  --foreground: #182338;
+  --primary: #34445f;
+  --primary-glow: rgb(38 55 80 / .08);
+  --glass-bg: rgb(255 255 255 / .88);
+  --glass-border: #d8e0eb;
+  --glass-blue-border: #bbc9dc;
+  --card: #ffffff;
+  --card-border: #d8e0eb;
+  --surface: #eef2f7;
+  --theme-canvas: #f5f7fb;
+  --theme-panel: #ffffff;
+  --theme-field: #f1f4f9;
+  --theme-ink: #182338;
+  --theme-secondary: #394861;
+  --theme-muted: #607087;
+  --theme-line: #d8e0eb;
+  --theme-chart: #435779;
+  --theme-chart-0: #344767;
+  --theme-chart-1: #6e83a5;
+  --theme-chart-2: #9baec9;
+  --theme-chart-3: #536c91;
+  --theme-chart-4: #bcc9dc;
+  --theme-success: #157347;
+  --theme-success-surface: #ecfdf3;
+  --theme-danger: #b42335;
+  --theme-danger-surface: #fff1f3;
+  --theme-warning: #8a610b;
+  --theme-warning-surface: #fffbea;
+  --theme-info: #2858a5;
+  --theme-info-surface: #eff6ff;
+  --theme-accent: #6b43a5;
+  --theme-accent-surface: #f5f0ff;
+  --theme-shadow: rgb(24 35 56 / .08);
+  --account-admin-accent: #25334a;
+  --account-admin-accent-hover: #172033;
+  --account-admin-accent-rgb: 37 51 74;
+  --account-admin-accent-dark: #ffffff;
+  --account-admin-accent-surface: #edf1f7;
+  background: var(--background);
+}
+:root[data-theme="light"][data-admin-accent="orange"] {
+  --account-admin-accent: #99451c;
+  --account-admin-accent-hover: #783511;
+  --account-admin-accent-rgb: 153 69 28;
+  --account-admin-accent-dark: #ffffff;
+  --account-admin-accent-surface: #fff4eb;
+}
+:root[data-theme="light"] .cloudtix-public-site {
+  --cloudtix-page: #f5f7fb;
+  --cloudtix-page-surface: transparent;
+  --cloudtix-card: #ffffff;
+  --cloudtix-field: #f1f4f9;
+  --cloudtix-card-hover: #edf1f7;
+}
+:root[data-theme="light"] .cloudtix-workspace-shell.cloudtix-workspace-shell {
+  --workspace-card: #ffffff;
+  --workspace-field: #f1f4f9;
+  --admin-card: #ffffff;
+  --admin-field: #f1f4f9;
+  --admin-border: #d8e0eb;
+  --card: #ffffff;
+  --surface: #f1f4f9;
+  --card-border: #d8e0eb;
+}
+:root[data-theme="light"] .cloudtix-admin-shell.cloudtix-admin-shell,
+:root[data-theme="light"] body:has(.cloudtix-admin-shell) [data-dashboard-surface="true"] {
+  --admin-palette-black: #ffffff;
+  --admin-palette-panel: #ffffff;
+  --admin-palette-white: #182338;
+  --admin-palette-gray: #52627a;
+  --admin-palette-line: #d8e0eb;
+  --admin-palette-line-soft: #e5eaf2;
+  --admin-palette-raised: #eef2f7;
+  --cloudtix-admin-card: #ffffff;
+  --cloudtix-admin-field: #f1f4f9;
+  --cloudtix-admin-hover: #eef2f7;
+  --admin-card: #ffffff;
+  --admin-field: #f1f4f9;
+  --admin-border: #d8e0eb;
+  --card: #ffffff;
+  --surface: #f1f4f9;
+  --card-border: #d8e0eb;
+}
+:root[data-theme="light"] :is(.cloudtix-workspace-navigation, .cloudtix-admin-navigation) {
+  background: #ffffff;
+}
+:root[data-theme="light"] :is(.cloudtix-workspace-brand, .cloudtix-admin-brand) img,
+:root[data-theme="light"] :is(header, footer) a img[src*="cloudtix_pf"],
+:root[data-theme="light"] img[src*="cloudtix_pf"]:is([width="32"], [width="38"], [width="40"], [width="126"]) {
+  background-color: #172033;
+  border-radius: 10px;
+}
+:root[data-theme="light"] :is(.ct-tab-primary-button, .cloudtix-workspace-nav-link[aria-current="page"]) {
+  background: var(--account-admin-accent);
+  border-color: var(--account-admin-accent);
+  color: #ffffff;
+}
+:root[data-theme="light"] .ct-tab-primary .ct-tab-primary-button,
+:root[data-theme="light"] .cloudtix-workspace-main nav button:is([aria-current="page"], [aria-pressed="true"]) {
+  color: #ffffff;
+  background: var(--account-admin-accent);
+}
+:root[data-theme="light"] :is(input, textarea, select):not([data-theme-fixed] *) {
+  color-scheme: light;
+}
+:root[data-theme="light"] ::selection { color: #182338; background: #d8e5f8; }
+:root[data-theme="light"] :focus-visible { outline-color: #435f90; }
+:root[data-theme="light"] .recharts-cartesian-axis-tick-value,
+:root[data-theme="light"] .recharts-text.recharts-label { fill: #52627a; }
+:root[data-theme="light"] .recharts-cartesian-grid line { stroke: #dce3ed; }
+:root[data-theme="light"] [data-sonner-toaster] {
+  --normal-bg: #ffffff;
+  --normal-border: #d8e0eb;
+  --normal-text: #182338;
+  --success-bg: #effbf4;
+  --success-border: #b9e8cc;
+  --success-text: #157347;
+  --error-bg: #fff1f3;
+  --error-border: #fecdd3;
+  --error-text: #b42335;
+}
+:root[data-theme="light"] .idea-input,
+:root[data-theme="light"] .input {
+  border-color: #d8e0eb;
+  background: #f1f4f9;
+  color: #182338;
+}
+:root[data-theme="light"] .idea-input::placeholder { color: #607087; }
+:root[data-theme="light"] .discord-id-inspectable:is(:hover, :focus) { color: #2858a5 !important; }
+:root[data-theme="light"] .home-glass { background: rgb(255 255 255 / .9); border-color: #d8e0eb; box-shadow: 0 10px 30px rgb(24 35 56 / .05); }
+:root[data-theme="light"] [class~="bg-clip-text"]:not(:where([data-theme-fixed], [data-theme-fixed] *)) {
+  background-image: linear-gradient(135deg, #182338, #53647d);
+}
+[data-theme-fixed="dark"] {
+  color-scheme: dark;
+  --background: #080808;
+  --foreground: #f5f5f5;
+  --workspace-card: #111111;
+  --workspace-field: #090909;
+  --admin-card: #111111;
+  --admin-field: #090909;
+  --admin-border: #303030;
+}
+
+/* Both themes use the same accessible control; its active state uses tokens. */
+.dashboard-theme-toggle {
+  border: 1px solid var(--theme-line, #343434);
+  background: var(--theme-panel, #161616);
+  box-shadow: 0 3px 12px rgb(0 0 0 / .08);
+}
+.dashboard-theme-toggle button { color: var(--theme-muted, #999); }
+.dashboard-theme-toggle button[aria-pressed="true"] {
+  color: var(--theme-panel, #111);
+  background: var(--theme-ink, #f5f5f5);
+}
+.dashboard-theme-toggle button:focus-visible { outline: 2px solid #6b85af; outline-offset: 3px; }
+.dashboard-theme-toggle button:disabled { cursor: wait; }
+
+/* View Transition snapshots reveal the real newly painted page, in either
+   direction. Native crossfading is disabled only during a theme switch. */
+html[data-theme-transition]::view-transition-group(root),
+html[data-theme-transition]::view-transition-old(root),
+html[data-theme-transition]::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+html[data-theme-transition]::view-transition-old(root) { z-index: 1; }
+html[data-theme-transition]::view-transition-new(root) { z-index: 2; }
+html[data-theme-transition]::view-transition { pointer-events: none; }
+.theme-reveal-fallback {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483646;
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .theme-reveal-fallback { display: none; }
+  html[data-theme-transition]::view-transition-group(root),
+  html[data-theme-transition]::view-transition-old(root),
+  html[data-theme-transition]::view-transition-new(root) { animation: none !important; }
+}

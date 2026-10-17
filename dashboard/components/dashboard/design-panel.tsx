@@ -606,7 +606,7 @@ export function DesignPanel({ guildId }: { guildId: string }) {
                   </div>}
                 </div>
                 <p className="cloudtix-settings-field-label ct-design-preview-label">Vorschau</p>
-                <div className="ct-design-name-sample theme-filter-reset" data-no-translate>
+                <div className="ct-design-name-sample" data-no-translate data-theme-fixed="dark">
                   <strong style={nameStyle}>{name}</strong>
                 </div>
                 <p className="ct-design-hint">Schriftarten, Farbe und Effekte gestalten deine Dashboard-Vorschau. Das Namensformat unten bestimmt den Namen, den Discord anzeigt.</p>
@@ -708,7 +708,7 @@ export function DesignPanel({ guildId }: { guildId: string }) {
                 </button>
               </nav>
               {previewMode === "profile" ? (
-                <div className="cloudtix-design-profile" data-no-translate>
+                <div className="cloudtix-design-profile" data-no-translate data-theme-fixed="dark">
                   <div className="cloudtix-design-profile-banner">
                     {profileBanner ? (
                       <img
@@ -747,7 +747,7 @@ export function DesignPanel({ guildId }: { guildId: string }) {
                   </div>
                 </div>
               ) : (
-                <div className="cloudtix-design-message" data-no-translate>
+                <div className="cloudtix-design-message" data-no-translate data-theme-fixed="dark">
                   <img src={profileAvatar} alt="" />
                   <div>
                     {profileName}

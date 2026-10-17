@@ -376,7 +376,7 @@ export function LineChart({
                 y1={yy}
                 x2={B - RECHTS}
                 y2={yy}
-                stroke="#1e1f22"
+                stroke="var(--theme-line, #1e1f22)"
                 strokeWidth="1"
               />
               <text
@@ -440,7 +440,7 @@ export function LineChart({
                 cx={x(i)}
                 cy={y(p.wert)}
                 r={3}
-                fill="#0f0f13"
+                fill="var(--theme-panel, #0f0f13)"
                 stroke={farbe}
                 strokeWidth="2"
                 vectorEffect="non-scaling-stroke"
@@ -456,7 +456,7 @@ export function LineChart({
               y1={OBEN}
               x2={x(aktiv)}
               y2={OBEN + innenH}
-              stroke="#33343b"
+              stroke="var(--theme-muted, #33343b)"
               strokeWidth="1"
             />
             <circle
@@ -464,7 +464,7 @@ export function LineChart({
               cy={y(gewaehlt.wert)}
               r={4.5}
               fill={farbe}
-              stroke="#0f0f13"
+              stroke="var(--theme-panel, #0f0f13)"
               strokeWidth="2"
               vectorEffect="non-scaling-stroke"
             />
@@ -702,7 +702,7 @@ export function MultiLineChart({
                 y1={yy}
                 x2={B - RECHTS}
                 y2={yy}
-                stroke="#1e1f22"
+                stroke="var(--theme-line, #1e1f22)"
                 strokeWidth="1"
               />
               <text
@@ -764,7 +764,7 @@ export function MultiLineChart({
                   cx={x(i)}
                   cy={y(wert)}
                   r={3}
-                  fill="#0f0f13"
+                  fill="var(--theme-panel, #0f0f13)"
                   stroke={reihe.farbe}
                   strokeWidth="2"
                   vectorEffect="non-scaling-stroke"
@@ -780,7 +780,7 @@ export function MultiLineChart({
               y1={OBEN}
               x2={x(aktiv)}
               y2={OBEN + innenH}
-              stroke="#33343b"
+              stroke="var(--theme-muted, #33343b)"
               strokeWidth="1"
             />
             {sichtbar.map((reihe) => {
@@ -793,7 +793,7 @@ export function MultiLineChart({
                   cy={y(wert)}
                   r={4}
                   fill={reihe.farbe}
-                  stroke="#0f0f13"
+                  stroke="var(--theme-panel, #0f0f13)"
                   strokeWidth="2"
                   vectorEffect="non-scaling-stroke"
                 />

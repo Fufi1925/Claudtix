@@ -61,7 +61,7 @@ export default function BypassPage({
         alignItems: "center",
         justifyContent: "center",
         background: "transparent",
-        color: "#e5e5e5",
+        color: "var(--theme-ink, #e5e5e5)",
         fontFamily:
           'ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif',
         padding: "24px",
@@ -72,7 +72,7 @@ export default function BypassPage({
           maxWidth: "400px",
           width: "100%",
           background: "var(--cloudtix-card)",
-          border: "1px solid rgba(255,255,255,.10)",
+          border: "1px solid var(--theme-line, rgba(255,255,255,.10))",
           borderRadius: "1.5rem",
           padding: "32px 30px",
         }}
@@ -82,7 +82,7 @@ export default function BypassPage({
             margin: "0 0 6px",
             fontSize: "18px",
             fontWeight: 800,
-            color: "#fff",
+            color: "var(--theme-ink, #fff)",
           }}
         >
           Wartungszugang
@@ -91,7 +91,7 @@ export default function BypassPage({
           style={{
             margin: "0 0 22px",
             fontSize: "13px",
-            color: "#63666f",
+            color: "var(--theme-muted, #63666f)",
             lineHeight: 1.6,
           }}
         >
@@ -110,12 +110,12 @@ export default function BypassPage({
             style={{
               width: "100%",
               boxSizing: "border-box",
-              background: "rgba(255,255,255,.03)",
-              border: `1px solid ${wrong ? "rgba(248,113,113,.5)" : "rgba(255,255,255,.10)"}`,
+              background: "var(--theme-field, rgba(255,255,255,.03))",
+              border: `1px solid ${wrong ? "var(--theme-line, rgba(248,113,113,.5))" : "var(--theme-line, rgba(255,255,255,.10))"}`,
               borderRadius: ".9rem",
               padding: "13px 16px",
               fontSize: "15px",
-              color: "#e5e5e5",
+              color: "var(--theme-ink, #e5e5e5)",
               outline: "none",
             }}
           />
@@ -125,7 +125,7 @@ export default function BypassPage({
               style={{
                 margin: "10px 0 0",
                 fontSize: "13px",
-                color: "#fca5a5",
+                color: "var(--theme-warning, #fca5a5)",
               }}
             >
               Falsches Passwort.
@@ -137,13 +137,13 @@ export default function BypassPage({
             style={{
               marginTop: "16px",
               width: "100%",
-              background: "#f5f5f5",
+              background: "var(--theme-field, #f5f5f5)",
               border: "none",
               borderRadius: ".9rem",
               padding: "13px",
               fontSize: "14.5px",
               fontWeight: 700,
-              color: "#101010",
+              color: "var(--theme-muted, #101010)",
               cursor: "pointer",
             }}
           >

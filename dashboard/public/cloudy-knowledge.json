@@ -152,6 +152,17 @@
     "source": "docs/CLOUDY.md"
   },
   {
+    "id": "website-appearance",
+    "title": ["Hellmodus und Dunkelmodus", "Light and dark mode"],
+    "path": "/konto",
+    "text": [
+      "Über Sonne und Mond in der Navigation wechselst du zwischen Hell und Dunkel. Das gilt für Website, Dashboard und Dialoge und bleibt in deinem Browser gespeichert. Hell verwendet eigene helle Flächen und dunkle Schrift; Bilder und Logos werden nicht invertiert. Beim Umschalten breitet sich das neue Design von oben rechts über die Seite aus. Bei reduzierter Bewegung wird direkt gewechselt; ältere Browser zeigen einen einfacheren Kreisübergang. Discord-Nachrichten- und Designvorschauen behalten ihre dunkle Vorschaufläche und die tatsächlich gewählten Nachrichtenfarben.",
+      "Use the sun and moon controls in the navigation to switch between light and dark mode. This applies to the website, dashboard and dialogs and is saved in your browser. Light mode uses its own bright surfaces and dark text; images and logos are never inverted. The new theme spreads across the page from the top right. Reduced motion switches instantly; older browsers use a simpler circular wipe. Discord message and design previews keep their dark preview surface and the actual selected message colours."
+    ],
+    "source": "docs/website-themes.md",
+    "keywords": ["theme", "hell", "dunkel", "light", "dark", "darstellung", "appearance"]
+  },
+  {
     "id": "commands",
     "title": ["Befehle", "Commands"],
     "path": "/commands",
