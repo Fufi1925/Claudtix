@@ -48,7 +48,7 @@ def publish():
     providers = list(dict.fromkeys(entry["provider"] for entry in entries))
     catalog = {"schema_version": 1, "brand": "CloudTIX", "provider": ", ".join(providers), "emojis": entries}
     if neutral_pack.exists():
-        source_text = "Motive aus den vom Nutzer hochgeladenen emoji.gg-Packs, mit imagegen im grauen Design bearbeitet; ergänzt um neun eigene mit imagegen erzeugte CloudTIX-Hilfemotive. Quellen und Zuordnungen stehen bei jedem Emoji im Manifest.\n"
+        source_text = "Motive aus den vom Nutzer hochgeladenen emoji.gg-Packs, mit imagegen im grauen Design bearbeitet; ergänzt um neun eigene mit imagegen erzeugte CloudTIX-Hilfemotive und unverändert übernommene Nutzer-Uploads (GitHub). Quellen, Abmessungen und Zuordnungen stehen bei jedem Emoji im Manifest.\n"
         (PUBLIC / "SOURCE.txt").write_text(source_text, encoding="utf-8")
         catalog["source_information_file"] = "SOURCE.txt"
         zip_entries = [{**entry, "file": entry["name"] + ".png"} for entry in entries]
@@ -57,7 +57,7 @@ def publish():
                 archive.write(ASSETS / entry["file"], entry["name"] + ".png")
             archive.writestr("emojis.json", json.dumps({**catalog, "emojis": zip_entries}, indent=2, ensure_ascii=False) + "\n")
             archive.writestr("SOURCE.txt", source_text)
-            archive.writestr("README.txt", f"CloudTIX: {len(entries)} Emojis mit grauem Hintergrund, hellgrauen Symbolen und erhaltenen Signalfarben.\nPNG: 128 x 128 Pixel. Die PNG-Dateinamen entsprechen den vorgesehenen Discord-Emoji-Namen.\nEin ZIP-Download bestätigt keinen Upload bei Discord; echte IDs sind erst nach dem Upload verfügbar.\n")
+            archive.writestr("README.txt", f"CloudTIX: {len(entries)} Emojis mit neutralem Hintergrund und erhaltenen Signalfarben.\nDie Abmessungen stehen pro Motiv im Manifest; unveränderte Nutzer-Uploads können vom üblichen 128-x-128-Format abweichen. Die PNG-Dateinamen entsprechen den vorgesehenen Discord-Emoji-Namen.\nEin ZIP-Download bestätigt keinen Upload bei Discord; echte IDs sind erst nach dem Upload verfügbar.\n")
     else:
         catalog.update({"license_file": "LICENSE.lucide.txt", "license_files": license_files})
     (PUBLIC / "emojis.json").write_text(json.dumps(catalog, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")

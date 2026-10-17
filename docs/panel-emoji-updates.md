@@ -1,6 +1,6 @@
 # Custom-Emojis in Hilfe und Panels
 
-Die aktive CloudTIX-Neutral-Sammlung enthält 89 Motive. Neun neue Grafiken
+Die aktive CloudTIX-Neutral-Sammlung enthält 90 Motive. Neun neue Grafiken
 ergänzen KI, Tickets, Counting, Begrüßung, anonymen Chat, Join to Create,
 eigene Rollen, CloudTIX-Wolke und Neu-Markierung. Andere fehlende Zuordnungen
 verwenden bereits vorhandene Motive, etwa Audit für Logging, Party für Giveaway,
@@ -14,6 +14,17 @@ Hashes, Discord-Namen, Manifest, Dashboard-Vorschauen und Download-ZIP.
 `package_cloudtix_neutral_emojis.py` erhält die Ergänzungen ebenfalls.
 
 ## Upload beim Deploy
+
+Das vom Nutzer bereitgestellte GitHub-Motiv wurde unverändert als
+`neutral/neutral_github.png` ergänzt (212×212 Pixel, einschließlich Transparenz
+und Leuchteffekt). Es ist im Dashboard nach **GitHub**, **git** oder **octocat**
+suchbar und erhält nach dem Upload seinen echten Discord-Code. Im Sticky-Editor
+werden Discord und GitHub bei den Emoji-Vorschlägen bevorzugt. Die Ergänzung
+steht zusätzlich in `neutral/user-uploads.json`, damit eine Neuerstellung des
+Neutral-Pakets sie erhält. Die Konstanten `GITHUB` und `CATALOG_GITHUB` sowie
+der semantische Schlüssel `github` verwenden das neue Motiv.
+Dashboard-Katalog, lokale Vorschau und Download-ZIP enthalten dieselben Bytes.
+Es wurde hier kein Upload mit einem produktiven Bot-Token ausgeführt.
 
 Der Hauptbot verwendet seinen bereits vorhandenen `TOKEN`. Vor Cog-Imports
 werden die eigene Discord-Application und deren Application-Emojis abgefragt.

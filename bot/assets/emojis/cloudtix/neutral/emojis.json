@@ -2,7 +2,7 @@
   "schema_version": 1,
   "brand": "CloudTIX",
   "provider": "CloudTIX Neutral",
-  "source": "User-uploaded emoji.gg packs edited with imagegen; nine original CloudTIX help motifs generated with imagegen",
+  "source": "User-uploaded emoji.gg packs edited with imagegen; nine original CloudTIX help motifs generated with imagegen; unchanged user-provided GitHub artwork",
   "emojis": [
     {
       "label": "Verbindung gut",
@@ -3132,6 +3132,42 @@
       "visual_style": "neutral-background",
       "dashboard_visible": true,
       "source_file": "neutral/sheets/help-completion.png",
+      "source_url": "",
+      "equivalent_sources": []
+    },
+    {
+      "key": "neutral_github",
+      "name": "ct_neutral_github_851c9f",
+      "label": "GitHub",
+      "category": "Media",
+      "fallback": "💻",
+      "constants": [
+        "GITHUB",
+        "CATALOG_GITHUB"
+      ],
+      "replaces_keys": [
+        "github"
+      ],
+      "keywords": [
+        "github",
+        "git",
+        "octocat",
+        "code",
+        "repository",
+        "katze"
+      ],
+      "file": "neutral/neutral_github.png",
+      "animated": false,
+      "width": 212,
+      "height": 212,
+      "bytes": 30040,
+      "sha256": "851c9f8a7360798b382ecdfbb674a21c0b1d334cc9332831726b7de9e48ad930",
+      "provider": "CloudTIX Neutral",
+      "style": "gray",
+      "background": "black",
+      "visual_style": "user-upload",
+      "dashboard_visible": true,
+      "source_file": "neutral/neutral_github.png",
       "source_url": "",
       "equivalent_sources": []
     }

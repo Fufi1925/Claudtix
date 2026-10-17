@@ -34,13 +34,20 @@ export function StickyPanel({ guildId }: { guildId: string }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [suggestions, setSuggestions] = useState<BotEmoji[]>([]);
+  const [templateEmoji, setTemplateEmoji] = useState("🎮");
   const mounted = useRef(true);
   const lock = useRef(false);
   const editor = useRef<HTMLDivElement>(null);
   const dirty = JSON.stringify(draft) !== saved;
   const load = useCallback(async () => { const result = await api.getSticky(guildId); if (mounted.current) setData(result); return result as Data; }, [guildId]);
   useEffect(() => { mounted.current = true; setLoading(true); setError(""); setDraft(fresh()); setSaved(JSON.stringify(fresh())); setEditing(null); load().catch(e => { if (mounted.current) setError(e.message); }).finally(() => { if (mounted.current) setLoading(false); }); return () => { mounted.current = false; }; }, [load]);
-  useEffect(() => { let current = true; api.getBotEmojis().then(result => { if (current) setSuggestions((result.emojis || []).filter((e: BotEmoji) => e.raw && !e.retired && e.style !== "gray").sort((a: BotEmoji, b: BotEmoji) => Number(/pin|info|rule|message|check|support|link/i.test(b.key)) - Number(/pin|info|rule|message|check|support|link/i.test(a.key))).slice(0, 8)); }).catch(() => {}); return () => { current = false; }; }, []);
+  useEffect(() => { let current = true; api.getBotEmojis().then(result => {
+    if (!current) return;
+    const available = (result.emojis || []).filter((e: BotEmoji) => e.raw && !e.retired) as BotEmoji[];
+    setTemplateEmoji(available.find(e => e.key === "CT_NEUTRAL_DISCORD")?.raw || "🎮");
+    const priority = (e: BotEmoji) => /github/i.test(e.key) ? 3 : /discord/i.test(e.key) ? 2 : Number(/pin|info|rule|message|check|support|link/i.test(e.key));
+    setSuggestions(available.sort((a, b) => priority(b) - priority(a)).slice(0, 8));
+  }).catch(() => {}); return () => { current = false; }; }, []);
   useEffect(() => { if (!dirty) return; const warn = (e: BeforeUnloadEvent) => { e.preventDefault(); e.returnValue = ""; }; window.addEventListener("beforeunload", warn); return () => window.removeEventListener("beforeunload", warn); }, [dirty]);
   const selected = data?.channels.find(c => c.id === draft.channel_id);
   const needsEmbed = draft.payload.kind === "embed" || draft.payload.kind === "v2" && draft.payload.blocks?.some(b => b.type === "image");
@@ -92,7 +99,7 @@ export function StickyPanel({ guildId }: { guildId: string }) {
             <label className={styles.editorField}>{t("Kanal", "Channel")}<select className={styles.field} value={draft.channel_id} disabled={!!editing} onChange={e => { const existing = data.entries.find(item => item.channel_id === e.target.value); if (existing) start(existing); else patch({ channel_id: e.target.value }); }}><option value="">{t("Textkanal auswählen", "Select text channel")}</option>{data.channels.map(channel => <option key={channel.id} value={channel.id}># {channel.name}</option>)}{editing && !selected && <option value={editing}>{t("Kanal nicht mehr vorhanden", "Channel no longer exists")}</option>}</select></label>
             {!!missingPermissions.length && <div className={styles.notice}>{t("Im gewählten Kanal fehlen:", "Missing in the selected channel:")} {missingPermissions.map(p => translateWebsiteText(p, language)).join(", ")}</div>}
             {(data.bot_administrator || selected?.administrator) && <p className={styles.permission}><ShieldCheck size={15} />{t("Administrator erkannt · alle benötigten Kanalrechte vorhanden.", "Administrator recognized · all required channel permissions available.")}</p>}
-            <StickyMessageEditor value={draft.payload} onChange={payload => patch({ payload })} suggestions={suggestions} />
+            <StickyMessageEditor value={draft.payload} onChange={payload => patch({ payload })} suggestions={suggestions} templateEmoji={templateEmoji} />
             <details className={styles.details}><summary>{t("Verhalten einstellen", "Configure behaviour")}<ChevronRight size={16} /></summary><div>
               <label className={styles.check}><input type="checkbox" checked={draft.enabled} onChange={e => patch({ enabled: e.target.checked })} />{t("Sticky aktiv", "Sticky active")}</label>
               <div className={styles.twoColumns}><label className={styles.editorField}>{t("Verzögerung · Sekunden", "Delay · Seconds")}<input type="number" className={styles.field} min={1} max={300} step={1} value={Number.isFinite(draft.delay_seconds) ? draft.delay_seconds : ""} onChange={e => patch({ delay_seconds: e.target.valueAsNumber })} /></label><label className={styles.editorField}>{t("Nach wie vielen Nachrichten?", "After how many messages?")}<input type="number" className={styles.field} min={1} max={100} step={1} value={Number.isFinite(draft.trigger_count) ? draft.trigger_count : ""} onChange={e => patch({ trigger_count: e.target.valueAsNumber })} /></label></div>

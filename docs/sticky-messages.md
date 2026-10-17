@@ -6,6 +6,19 @@ veröffentlicht. CloudTIX ersetzt dabei seine bisherige Kopie.
 
 ## Editor
 
+Unter **Vorlagen → Dizzy-Kontrolle** wird eine bearbeitbare Components-v2-
+Nachricht nach der Bildvorlage eingefügt: Discord-Custom-Emoji, Überschrift,
+Trennlinien, zitierter Roblox-Benutzername-Hinweis und violette CloudTIX-
+Fußleiste. Die englische Dashboard-Sprache fügt eine englische Fassung ein.
+Bestehende Entwürfe werden erst nach Bestätigung ersetzt. Kanalauswahl und
+Verhaltenseinstellungen bleiben erhalten; veröffentlicht wird erst beim Speichern.
+Alle Bausteine, Texte, Farbe und die Bild-URL können anschließend frei angepasst
+werden. Die Vorlage selbst führt keine automatische Roblox-Kontoprüfung aus.
+Discord bestimmt die Hintergrundfarbe seiner Karten; die Vorlage setzt die
+unterstützte Akzentfarbe. Die Fußleiste ist ein öffentliches PNG der verwendeten
+Dashboard-Domain und lässt sich mit `scripts/render_sticky_template_footer.py`
+neu erzeugen. Für die Darstellung muss Discord diese Domain erreichen können.
+
 - **Text**: freie Nachricht mit Markdown und bis zu 2.000 Zeichen.
 - **Embed**: Titel, Beschreibung, Farbe, Bilder, Autor, Fußzeile, Zeitstempel
   und bis zu 25 Felder.
@@ -80,10 +93,21 @@ Nicht eingerichtete Kanäle verursachen im Listener keine Datenbankabfrage. Ein
 Kanalindex wird beim Start, nach Dashboard-/Chat-Änderungen und regelmäßig neu
 abgeglichen. Die Schemamigration läuft einmal pro Bot-Prozess.
 
-## Durchgeführte Prüfungen
+## Prüfungen der ursprünglichen Sticky-Erweiterung
 
 Python-Kompilierung der geänderten Backend-Dateien, TypeScript-Prüfung,
 Next.js-Produktionsbuild, Wörterbuchgenerierung und statische Quelltextdurchsicht.
 Keine Tests ergänzt oder ausgeführt. Keine Produktionsdatenbank migriert und
 keine angemeldete Browser-, Administrator- oder Discord-Nachrichtenprüfung
 in dieser Umgebung durchgeführt.
+
+## Prüfungen der Dizzy-Vorlage und des GitHub-Emojis
+
+Dashboard-TypeScript (`tsc --noEmit --incremental false`), Ruff E9/F für vier
+Grafik-/Paketwerkzeuge, Python-/JSON-Syntax und `git diff --check` erfolgreich
+statisch geprüft. Die Fußleiste wurde erzeugt und als Bild angesehen; der
+Dashboard-Emoji-Katalog samt ZIP wurde neu exportiert. Dateihash, Abmessungen
+und Bytegleichheit des GitHub-Uploads in Bot, Dashboard und ZIP wurden geprüft.
+Keine automatisierten Tests oder produktiven Emoji-Uploads ausgeführt; keine
+angemeldete Browserprüfung, kein neuer Produktionsbuild und keine Veröffentlichung
+der Vorlage in einem echten Discord-Kanal durchgeführt.

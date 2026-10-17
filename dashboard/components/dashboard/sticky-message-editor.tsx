@@ -6,6 +6,7 @@ import { useLanguage } from "@/lib/i18n/LanguageContext";
 import { EmojiOnly } from "./emoji-field";
 import { EmojiPicker, insertAtCursor, type BotEmoji } from "./emoji-picker";
 import { DiscordEmoji } from "./discord-emoji";
+import { dizzyControlTemplate } from "./sticky-templates";
 import styles from "./sticky.module.css";
 
 export type StickyBlock = { id?: string; type: "text" | "divider" | "image" | "buttons"; text?: string; url?: string; invisible?: boolean; buttons?: { label: string; url: string; emoji?: string }[] };
@@ -29,7 +30,7 @@ function TextField({ label, value, onChange, limit, rows = 2, suggestions }: { l
   return <div className={styles.editorField}><label><span>{label}</span><textarea ref={input} className={styles.field} value={value} onChange={e => onChange(e.target.value)} rows={rows} maxLength={limit} spellCheck={false} /></label><div className={styles.textTools}><EmojiPicker onPick={insert} label={language === "en" ? "Custom emojis" : "Custom-Emojis"} /><span>{value.length}/{limit}</span></div>{!!suggestions?.length && <div className={styles.suggestions}>{suggestions.map(emoji => <button type="button" key={emoji.key} onClick={() => insert(emoji.raw!)} title={emoji.name} aria-label={`${language === "en" ? "Insert emoji" : "Emoji einfügen"}: ${emoji.name}`}><DiscordEmoji value={emoji.raw!} /></button>)}</div>}</div>;
 }
 
-export function StickyMessageEditor({ value, onChange, suggestions }: { value: StickyPayload; onChange: (payload: StickyPayload) => void; suggestions: BotEmoji[] }) {
+export function StickyMessageEditor({ value, onChange, suggestions, templateEmoji = "🎮" }: { value: StickyPayload; onChange: (payload: StickyPayload) => void; suggestions: BotEmoji[]; templateEmoji?: string }) {
   const { language } = useLanguage();
   const t = (de: string, en: string) => language === "en" ? en : de;
   const embed = value.embed || {};
@@ -39,7 +40,19 @@ export function StickyMessageEditor({ value, onChange, suggestions }: { value: S
   function move(index: number, delta: number) { const next = [...blocks]; [next[index], next[index + delta]] = [next[index + delta], next[index]]; onChange({ ...value, blocks: next }); }
   function add(type: StickyBlock["type"]) { if (blocks.length >= 12) return; onChange({ ...value, blocks: [...blocks, { id: crypto.randomUUID(), type, ...(type === "text" ? { text: "" } : type === "image" ? { url: "" } : type === "buttons" ? { buttons: [{ label: "", url: "", emoji: "" }] } : {}) }] }); }
   const colour = value.kind === "embed" ? embed.color || "#000000" : value.color || "#000000";
+  function applyDizzyTemplate() {
+    const hasDraft = !!(value.content?.trim() || value.embed?.title || value.embed?.description || value.embed?.image || value.embed?.thumbnail || value.embed?.fields?.length || value.blocks?.some(b => b.text?.trim() || b.url || b.buttons?.length));
+    if (hasDraft && !window.confirm(t("Aktuellen Nachrichtenentwurf durch die Vorlage ersetzen?", "Replace the current message draft with this template?"))) return;
+    onChange(dizzyControlTemplate(language, templateEmoji, window.location.origin));
+  }
   return <div className={styles.editor}>
+    <div className={styles.templatePicker}>
+      <span>{t("Vorlagen", "Templates")}</span>
+      <button type="button" className={styles.templateButton} onClick={applyDizzyTemplate}>
+        <DiscordEmoji value={templateEmoji} /><span><strong>{t("Dizzy-Kontrolle", "Discord Check")}</strong><small>{t("Roblox-Benutzername · Components v2 · violette Fußleiste", "Roblox username · Components v2 · purple footer")}</small></span><Plus size={17} />
+      </button>
+      <p className={styles.hint}>{t("Vorlage auswählen, Texte und Bild anpassen, dann speichern. Die Vorlage prüft keine Roblox-Konten automatisch.", "Select a template, customize its text and image, then save. This template does not automatically verify Roblox accounts.")}</p>
+    </div>
     <div className={styles.formatSwitch} aria-label={t("Nachrichtenformat", "Message format")}>{(["text", "embed", "v2"] as const).map(kind => <button type="button" key={kind} aria-pressed={value.kind === kind} onClick={() => onChange({ ...value, kind, ...(kind === "embed" && !value.embed ? { embed: initialPayload("embed").embed } : {}), ...(kind === "v2" && !value.blocks ? { blocks: initialPayload("v2").blocks, color: "#000000" } : {}) })}>{kind === "text" ? t("Text", "Text") : kind === "embed" ? "Embed" : "Components v2"}</button>)}</div>
     {value.kind !== "v2" && <TextField label={value.kind === "text" ? t("Deine Nachricht", "Your message") : t("Text vor dem Embed (optional)", "Text above the embed (optional)")} value={value.content || ""} onChange={content => onChange({ ...value, content })} limit={2000} rows={value.kind === "text" ? 6 : 2} suggestions={suggestions} />}
     {value.kind !== "text" && <label className={styles.colour}><span>{t("Akzentfarbe", "Accent colour")}</span><input type="color" aria-label={t("Farbe wählen", "Choose colour")} value={/^#[\da-f]{6}$/i.test(colour) ? colour : "#000000"} onChange={e => value.kind === "embed" ? editEmbed({ color: e.target.value }) : onChange({ ...value, color: e.target.value })} /><input className={styles.field} aria-label={t("Hex-Farbe", "Hex colour")} maxLength={7} value={colour} onChange={e => value.kind === "embed" ? editEmbed({ color: e.target.value }) : onChange({ ...value, color: e.target.value })} /></label>}

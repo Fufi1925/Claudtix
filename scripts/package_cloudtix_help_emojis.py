@@ -81,7 +81,7 @@ def main():
     manifest["emojis"] = [e for e in manifest["emojis"] if e["key"] not in new_keys] + entries
     for entry in manifest["emojis"]:
         entry["constants"] = list(dict.fromkeys(entry["constants"] + ALIASES.get(entry["key"], [])))
-    manifest["source"] = "User-uploaded emoji.gg packs edited with imagegen; nine original CloudTIX help motifs generated with imagegen"
+    manifest["source"] = "User-uploaded emoji.gg packs edited with imagegen; nine original CloudTIX help motifs generated with imagegen; unchanged user-provided artwork"
     manifest_path.write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + "\n")
     (PACK / "help-completion.json").write_text(json.dumps({"emojis": entries, "aliases": ALIASES}, indent=2, ensure_ascii=False) + "\n")
     publish()

@@ -83,12 +83,15 @@ def main():
         for entry in entries:
             entry["constants"] = list(dict.fromkeys(entry["constants"] + additional["aliases"].get(entry["key"], [])))
         entries.extend(additional["emojis"])
+    uploads = PACK / "user-uploads.json"
+    if uploads.exists():
+        entries.extend(json.loads(uploads.read_text())["emojis"])
     if len({entry["key"] for entry in entries}) != len(entries):
         raise ValueError("Duplicate emoji key")
     if len({entry["sha256"] for entry in entries}) != len(entries):
         raise ValueError("Identical output emojis")
     manifest = {"schema_version": 1, "brand": "CloudTIX", "provider": "CloudTIX Neutral",
-                "source": "User-uploaded emoji.gg packs, edited with imagegen",
+                "source": "User-uploaded emoji.gg packs, edited with imagegen; original help motifs; unchanged user-provided artwork",
                 "emojis": entries}
     (PACK / "emojis.json").write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     publish()
