@@ -9,9 +9,10 @@ import time
 
 import discord
 
-from utils import dm_preferences, guild_modules, support_queue
+from utils import dm_preferences, guild_modules, support_queue, team_operations
 from utils import support_cases as db
 from utils.support_case_views import FOOTER, case_view, rating_view, response_view, tr
+from utils.support_case_rooms import RoomError, move_participants
 
 log = logging.getLogger(__name__)
 
@@ -22,9 +23,10 @@ class SupportCases:
         self.bot = cog.client
         self.retry = {}
         self.errors = {}
+        self.room_retry = {}
 
     def staff(self, member, settings):
-        return isinstance(member, discord.Member) and (
+        return isinstance(member, discord.Member) and not member.bot and (
             member.guild_permissions.manage_guild or member.guild_permissions.administrator or
             any(r.id == settings.get("staff_role_id") for r in member.roles))
 
@@ -42,6 +44,13 @@ class SupportCases:
         active = await db.active(guild.id)
         known = {c["user_id"] for c in active}
         for case in active:
+            fields = {}
+            if case["room_name"] != settings["room_name"]:
+                fields["room_name"] = settings["room_name"]
+            if settings["notes_enabled"] and case["message_id"] and not case["notes_thread_id"] and time.time() >= self.retry.get(case["id"], 0):
+                fields["notes_thread_id"] = None
+            if fields:
+                await db.update(case["id"], **fields)
             if case["status"] == "waiting" and (case["user_id"] not in waiting or not enabled):
                 await db.update(case["id"], status="cancelled", ended_at=time.time())
                 known.discard(case["user_id"])
@@ -53,35 +62,76 @@ class SupportCases:
                     known.discard(case["user_id"])
         if enabled and opened and settings.get("notify_channel_id"):
             for uid in waiting - known:
-                await db.create(guild.id, uid, settings["notify_channel_id"], settings.get("language", "en"))
+                await db.create(guild.id, uid, settings["notify_channel_id"], settings.get("language", "en"), settings["room_name"])
         dirty = await db.rows("SELECT * FROM support_cases WHERE guild_id=? AND "
                               "(updated_at>rendered_at OR (status='closed' AND dm_attempted=0)) ORDER BY updated_at LIMIT 100", (guild.id,))
         for case in dirty:
             if time.time() < self.retry.get(case["id"], 0):
                 continue
             await self.publish(guild, case, settings)
+        await self.cleanup_rooms(guild)
+
+    async def notification(self, guild, case, settings, target):
+        """Duty mode mentions individual available staff, never the entire role."""
+        if not settings["duty_only"]:
+            return [], settings.get("ping_role_id")
+        if not guild_modules.is_enabled(guild.id, "shifts"):
+            return [], None
+        shifts = [row for row in await team_operations.active_shifts(guild.id)
+                  if not row["paused_at"] and row["user_id"] != case["user_id"]]
+        role = settings.get("ping_role_id")
+        def eligible(member):
+            return (member is not None and not member.bot and self.staff(member, settings)
+                    and target.permissions_for(member).view_channel
+                    and (not role or any(r.id == role for r in member.roles)))
+        recipients = {row["user_id"] for row in shifts if eligible(guild.get_member(row["user_id"]))}
+        missing = [row["user_id"] for row in shifts if guild.get_member(row["user_id"]) is None][:75]
+        if len(recipients) < 75 and missing:
+            semaphore = asyncio.Semaphore(4)
+            async def resolve(uid):
+                async with semaphore:
+                    try:
+                        member = await asyncio.wait_for(guild.fetch_member(uid), timeout=5)
+                        if eligible(member):
+                            recipients.add(uid)
+                    except (discord.HTTPException, asyncio.TimeoutError):
+                        pass
+            jobs = [asyncio.create_task(resolve(uid)) for uid in missing]
+            _, pending = await asyncio.wait(jobs, timeout=8)
+            for job in pending:
+                job.cancel()
+            await asyncio.gather(*jobs, return_exceptions=True)
+        # Recheck shifts after member lookups so a completed shift or a new break cannot get pinged.
+        current = {r["user_id"] for r in await team_operations.active_shifts(guild.id) if not r["paused_at"]}
+        return [str(row["user_id"]) for row in shifts if row["user_id"] in recipients & current][:75], None
 
     async def publish(self, guild, case, settings):
         """Only the first delivery sends; all later states edit the saved message."""
         target = guild.get_channel(case["channel_id"])
         if isinstance(target, discord.TextChannel):
-            view = case_view(case, settings.get("staff_role_id"))
+            if not case["message_id"] and not case["send_attempted"]:
+                users, role_id = await self.notification(guild, case, settings, target) if case["status"] == "waiting" else ([], None)
+                case = await db.update(case["id"], notification_ready=1, notify_users=json.dumps(users), notify_role_id=role_id)
+            view = case_view(case, settings.get("ping_role_id"))
+            delivered = False
             try:
                 if case["message_id"]:
                     await target.get_partial_message(case["message_id"]).edit(view=view, allowed_mentions=discord.AllowedMentions.none())
                 elif not case["send_attempted"]:
                     # Reserve before sending: ambiguous HTTP failures must not create duplicates.
                     case = await db.update(case["id"], send_attempted=1)
-                    role = guild.get_role(settings.get("staff_role_id"))
+                    role = guild.get_role(case.get("notify_role_id"))
                     ping = role and case["status"] == "waiting"
+                    users = [discord.Object(id=int(uid)) for uid in json.loads(case["notify_users"])] if case["status"] == "waiting" else []
                     msg = await target.send(view=view, file=discord.File(FOOTER), allowed_mentions=discord.AllowedMentions(
-                        everyone=False, users=False, roles=[role] if ping else []))
+                        everyone=False, users=users, roles=[role] if ping else []))
                     case = await db.update(case["id"], message_id=msg.id)
                 else:
                     self.errors[guild.id] = "Message delivery could not be confirmed. No replacement is sent to avoid duplicates."
                 await db.rendered(case)
                 if case["message_id"]:
                     self.errors.pop(guild.id, None)
+                    delivered = True
             except discord.NotFound:
                 # Deleted cards are not recreated behind the team's back.
                 await db.rendered(case)
@@ -99,6 +149,8 @@ class SupportCases:
                 log.warning("Could not update support case %s", case["id"])
             finally:
                 view.stop()  # Stable IDs are routed by on_interaction, not timed views.
+            if delivered and settings["notes_enabled"] and case["message_id"] and not case["notes_thread_id"] and case["status"] in ("waiting", "active"):
+                await self.notes_thread(guild, target, case)
         else:
             await db.rendered(case)
         if case["status"] == "closed" and not case["dm_attempted"]:
@@ -112,6 +164,47 @@ class SupportCases:
                 log.info("Support feedback DM unavailable for case %s", case["id"])
             finally:
                 view.stop()
+
+    async def notes_thread(self, guild, target, case):
+        try:
+            # A message can have only one attached thread; its ID equals the message ID.
+            thread = guild.get_thread(case["message_id"])
+            if not thread:
+                try:
+                    thread = await self.bot.fetch_channel(case["message_id"])
+                except discord.NotFound:
+                    thread = await target.get_partial_message(case["message_id"]).create_thread(
+                        name=f"{case['id']} · Support notes", auto_archive_duration=1440,
+                        reason=f"CloudTIX support case {case['id']}")
+            if isinstance(thread, discord.Thread) and thread.parent_id == target.id:
+                await db.update(case["id"], notes_thread_id=thread.id)
+        except discord.HTTPException:
+            self.errors[guild.id] = "Support notes need Create Public Threads and Send Messages in Threads."
+            self.retry[case["id"]] = time.time() + 60
+            # Keep this case dirty so the existing attached thread can be recovered.
+            await db.update(case["id"], notes_thread_id=None)
+
+    async def cleanup_rooms(self, guild):
+        for case in await db.owned_rooms(guild.id):
+            if time.time() < self.room_retry.get(case["id"], 0):
+                continue
+            channel = guild.get_channel(case["owned_voice_channel_id"])
+            if channel is None:
+                try:
+                    channel = await guild.fetch_channel(case["owned_voice_channel_id"])
+                except discord.NotFound:
+                    await db.release_room(case["id"], case["owned_voice_channel_id"])
+                    continue
+                except discord.HTTPException:
+                    self.room_retry[case["id"]] = time.time() + 60
+                    continue
+            if case["status"] in ("closed", "cancelled") and isinstance(channel, discord.VoiceChannel) and not channel.voice_states:
+                try:
+                    await channel.delete(reason=f"CloudTIX completed support case {case['id']}")
+                    await db.release_room(case["id"], case["owned_voice_channel_id"])
+                except discord.HTTPException:
+                    self.room_retry[case["id"]] = time.time() + 60
+                    log.warning("Could not remove empty support room for %s", case["id"])
 
     async def edit_dm(self, case):
         if not case["dm_channel_id"] or not case["dm_message_id"]:
@@ -221,13 +314,14 @@ class SupportCases:
             error = ("Der Supporter muss einen Support-Sprachkanal außerhalb des Warteraums betreten.", "The supporter must join a support voice channel outside the waiting room.")
         elif not person or not person.voice or person.voice.channel.id != (case["voice_channel_id"] if transfer else getattr(source, "id", None)):
             error = ("Der Nutzer ist nicht mehr im erwarteten Sprachkanal.", "The requester is no longer in the expected voice channel.")
-        elif not (target.permissions_for(guild.me).view_channel and target.permissions_for(guild.me).connect and target.permissions_for(guild.me).move_members):
-            error = ("Dem Bot fehlen Kanalzugriff, Verbinden oder Mitglieder verschieben.", "The bot needs channel access, Connect and Move Members.")
         if error:
             await self.reply(inter, case["language"], *error, True)
             return False
         try:
-            await person.move_to(target, reason=f"CloudTIX support case {case['id']}")
+            target = await move_participants(guild, case, settings, supporter, person, transfer)
+        except RoomError as exc:
+            await self.reply(inter, case["language"], exc.de, exc.en, True)
+            return False
         except discord.HTTPException:
             await self.reply(inter, case["language"], "Verschieben fehlgeschlagen. Bitte Kanalrechte prüfen.", "Could not move the user. Please check channel permissions.", True)
             return False

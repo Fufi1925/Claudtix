@@ -63,6 +63,7 @@ class SupportQueue(Cog):
         self._retry_at = {}
         self._panel_fingerprints = {}
         self._panel_retry = {}
+        self._refresh_tasks = {}
         self._view = None
         self.cases = SupportCases(self)
 
@@ -80,6 +81,9 @@ class SupportQueue(Cog):
     async def cog_unload(self):
         self.maintain.cancel()
         tasks_to_stop = list(self._loops.values())
+        tasks_to_stop.extend(self._refresh_tasks.values())
+        if self.maintain.get_task():
+            tasks_to_stop.append(self.maintain.get_task())
         for task in tasks_to_stop:
             task.cancel()
         await asyncio.gather(*tasks_to_stop, return_exceptions=True)
@@ -111,6 +115,20 @@ class SupportQueue(Cog):
         if guild:
             await self.reconcile(guild)
         return self.diagnostics(guild_id)
+
+    def schedule_refresh(self, guild_id):
+        """Settings save returns promptly while Discord updates in the background."""
+        running = self._refresh_tasks.get(guild_id)
+        if running and not running.done():
+            return
+        async def apply():
+            try:
+                await self.refresh(guild_id)
+            except Exception:
+                LOGGER.exception("Support settings refresh failed for guild %s", guild_id)
+            finally:
+                self._refresh_tasks.pop(guild_id, None)
+        self._refresh_tasks[guild_id] = asyncio.create_task(apply())
 
     @tasks.loop(seconds=10)
     async def maintain(self):

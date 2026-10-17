@@ -23,6 +23,10 @@ COLUMNS = (
     ("audio_closed", "TEXT DEFAULT '{}'"), ("panel_channel_id", "INTEGER"),
     ("panel_message_id", "INTEGER"),
     ("language", "TEXT DEFAULT 'en'"),
+    ("room_name", "TEXT DEFAULT 'Support'"), ("channel_prefix", "TEXT DEFAULT ''"),
+    ("ping_role_id", "INTEGER"), ("duty_only", "INTEGER DEFAULT 0"),
+    ("notes_enabled", "INTEGER DEFAULT 0"), ("use_existing_channels", "INTEGER DEFAULT 1"),
+    ("support_category_id", "INTEGER"),
 )
 JSON_FIELDS = {"opening_hours", "audio_open", "audio_closed"}
 
@@ -34,6 +38,9 @@ async def ensure_schema(db):
         if name not in names:
             try:
                 await db.execute(f"ALTER TABLE support_queue ADD COLUMN {name} {typ}")
+                if name == "ping_role_id":
+                    # Preserve the previous staff-role ping for configured servers.
+                    await db.execute("UPDATE support_queue SET ping_role_id=staff_role_id")
             except aiosqlite.OperationalError as exc:
                 if "duplicate column name" not in str(exc).lower():
                     raise
@@ -50,8 +57,11 @@ async def get(db, guild_id):
             result[name] = json.loads(result[name] or "{}")
         except (ValueError, TypeError):
             result[name] = {}
-    for name in ("enabled", "schedule_enabled"):
+    for name in ("enabled", "schedule_enabled", "duty_only", "notes_enabled"):
         result[name] = bool(result[name])
+    result["use_existing_channels"] = result["use_existing_channels"] is None or bool(result["use_existing_channels"])
+    result["room_name"] = result["room_name"] or "Support"
+    result["channel_prefix"] = result["channel_prefix"] or ""
     result["timezone"] = result["timezone"] or "Europe/Berlin"
     result["language"] = result["language"] or "en"
     result["volume"] = 35 if result["volume"] is None else result["volume"]
@@ -64,7 +74,7 @@ async def save(db, guild_id, **fields):
     for key in list(fields):
         if key in JSON_FIELDS:
             fields[key] = json.dumps(fields[key], separators=(",", ":"))
-        elif key in ("enabled", "schedule_enabled"):
+        elif key in ("enabled", "schedule_enabled", "duty_only", "notes_enabled", "use_existing_channels"):
             fields[key] = int(bool(fields[key]))
         elif key.endswith("_id"):
             fields[key] = int(fields[key]) if fields[key] else None

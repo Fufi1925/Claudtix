@@ -163,6 +163,7 @@ def subject_export(user_id: str) -> dict[str, Any]:
     datasets = {
         "support_cases": _export_rows("db/support_queue.db", "support_cases", "CAST(user_id AS TEXT)=? OR CAST(supporter_id AS TEXT)=?", (uid, uid)),
         "support_case_comments": _support_comments(uid),
+        "support_case_notifications": _support_notifications(uid),
         "shift_sessions": _export_rows("db/team_operations.db", "shift_sessions", "CAST(user_id AS TEXT)=?", (uid,)),
         "shift_breaks": _export_rows("db/team_operations.db", "shift_breaks", "CAST(user_id AS TEXT)=?", (uid,)),
         "shift_week_stats": _export_rows("db/team_operations.db", "shift_week_stats", "CAST(user_id AS TEXT)=?", (uid,)),
@@ -251,7 +252,7 @@ def subject_export(user_id: str) -> dict[str, Any]:
         datasets["account_sessions"] = []
 
     descriptions = [
-        {"key": "support_cases", "label": "Supportfälle und Bewertungen", "count": len(datasets["support_cases"]) + len(datasets["support_case_comments"]), "purpose": "Supportzuweisung, Fallverlauf und persönliches Feedback"},
+        {"key": "support_cases", "label": "Supportfälle und Bewertungen", "count": len(datasets["support_cases"]) + len(datasets["support_case_comments"]) + len(datasets["support_case_notifications"]), "purpose": "Supportzuweisung, Fallverlauf und persönliches Feedback"},
         {"key": "shift_sessions", "label": "Schichten, Pausen und Wochenarchive", "count": len(datasets["shift_sessions"]) + len(datasets["shift_breaks"]) + len(datasets["shift_week_stats"]), "purpose": "Eigene Dienstzeiten und historische Wochenstatistiken"},
         {"key": "custom_bot_grants", "label": "Custom-Bot-Freigaben", "count": len(datasets["custom_bot_grants"]), "purpose": "Eigenen Bot für den freigegebenen Server betreiben"},
         {"key": "custom_command_panels", "label": "Eigene Custom-Command-Panels", "count": len(datasets["custom_command_panels"]), "purpose": "Dauerhafte Buttons und Auswahlleisten wiederherstellen"},
@@ -359,11 +360,25 @@ def _support_comments(uid: str) -> list[dict[str, Any]]:
     return result
 
 
+def _support_notifications(uid: str) -> list[dict[str, Any]]:
+    return [{key: row[key] for key in ("id", "guild_id", "created_at", "channel_id", "message_id")}
+            for row in _export_rows("db/support_queue.db", "support_cases", "notify_users LIKE ?", (f"%{uid}%",))
+            if uid in {str(value) for value in json.loads(row["notify_users"] or "[]")}]
+
+
 def _erase_support_cases(uid: str) -> int:
     with _connect("db/support_queue.db") as conn:
         if not _table_exists(conn, "support_cases"):
             return 0
         count = conn.execute("DELETE FROM support_cases WHERE CAST(user_id AS TEXT)=? OR CAST(supporter_id AS TEXT)=?", (uid, uid)).rowcount
+        columns = {row[1] for row in conn.execute("PRAGMA table_info(support_cases)")}
+        if "notify_users" in columns:
+            for row in conn.execute("SELECT id,notify_users FROM support_cases WHERE notify_users LIKE ?", (f"%{uid}%",)).fetchall():
+                before = json.loads(row["notify_users"] or "[]")
+                after = [value for value in before if str(value) != uid]
+                if after != before:
+                    conn.execute("UPDATE support_cases SET notify_users=?,updated_at=? WHERE id=?", (json.dumps(after), time.time(), row["id"]))
+                    count += len(before) - len(after)
         for row in conn.execute("SELECT id,comments FROM support_cases WHERE comments LIKE ?", (f"%{uid}%",)).fetchall():
             before = json.loads(row["comments"] or "[]")
             after = [n for n in before if str(n.get("author")) != uid]

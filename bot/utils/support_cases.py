@@ -27,6 +27,25 @@ async def setup():
         ON support_cases(guild_id,user_id) WHERE status IN ('waiting','active');
         CREATE INDEX IF NOT EXISTS support_case_guild ON support_cases(guild_id,status);
         """)
+        names = {r[1] for r in await (await db.execute("PRAGMA table_info(support_cases)")).fetchall()}
+        for name, kind in (("notify_users", "TEXT DEFAULT '[]'"), ("notify_role_id", "INTEGER"),
+                           ("notification_ready", "INTEGER DEFAULT 0"), ("notes_thread_id", "INTEGER"),
+                           ("owned_voice_channel_id", "INTEGER"), ("room_name", "TEXT DEFAULT 'Support'")):
+            if name not in names:
+                try:
+                    await db.execute(f"ALTER TABLE support_cases ADD COLUMN {name} {kind}")
+                except aiosqlite.OperationalError as exc:
+                    if "duplicate column name" not in str(exc).lower():
+                        raise
+        await db.commit()
+        await db.executescript("""
+            CREATE TABLE IF NOT EXISTS support_owned_rooms (
+                channel_id INTEGER PRIMARY KEY, guild_id INTEGER NOT NULL, case_id TEXT NOT NULL
+            );
+            INSERT OR IGNORE INTO support_owned_rooms(channel_id,guild_id,case_id)
+            SELECT owned_voice_channel_id,guild_id,id FROM support_cases WHERE owned_voice_channel_id IS NOT NULL;
+        """)
+        await db.commit()
 
 
 async def rows(sql, args=()):
@@ -47,22 +66,26 @@ async def active(guild_id):
 
 async def update(case_id, **fields):
     allowed = {"status", "supporter_id", "voice_channel_id", "started_at", "ended_at", "message_id",
-               "send_attempted", "comments", "dm_channel_id", "dm_message_id", "dm_attempted", "rating", "review", "language"}
+               "send_attempted", "comments", "dm_channel_id", "dm_message_id", "dm_attempted", "rating", "review", "language",
+               "notify_users", "notify_role_id", "notification_ready", "notes_thread_id", "owned_voice_channel_id", "room_name"}
     if not fields or fields.keys() - allowed:
         raise ValueError("Unsupported case update")
     fields["updated_at"] = time.time()
     async with aiosqlite.connect(DB_PATH, timeout=15) as db:
         await db.execute(f"UPDATE support_cases SET {','.join(k+'=?' for k in fields)} WHERE id=?", (*fields.values(), case_id))
+        if fields.get("owned_voice_channel_id"):
+            await db.execute("INSERT OR IGNORE INTO support_owned_rooms(channel_id,guild_id,case_id) SELECT ?,guild_id,id FROM support_cases WHERE id=?",
+                             (fields["owned_voice_channel_id"], case_id))
         await db.commit()
     return await get(case_id)
 
 
-async def create(guild_id, user_id, channel_id, language):
+async def create(guild_id, user_id, channel_id, language, room_name="Support"):
     case_id = "S-" + secrets.token_hex(5).upper()
     now = time.time()
     async with aiosqlite.connect(DB_PATH, timeout=15) as db:
-        await db.execute("INSERT OR IGNORE INTO support_cases(id,guild_id,user_id,channel_id,created_at,updated_at,language) VALUES(?,?,?,?,?,?,?)",
-                         (case_id, guild_id, user_id, channel_id, now, now, language))
+        await db.execute("INSERT OR IGNORE INTO support_cases(id,guild_id,user_id,channel_id,created_at,updated_at,language,room_name) VALUES(?,?,?,?,?,?,?,?)",
+                         (case_id, guild_id, user_id, channel_id, now, now, language, room_name))
         await db.commit()
     found = await rows("SELECT * FROM support_cases WHERE guild_id=? AND user_id=? AND status IN ('waiting','active')", (guild_id, user_id))
     return found[0]
@@ -75,4 +98,16 @@ def comments(case):
 async def rendered(case):
     async with aiosqlite.connect(DB_PATH, timeout=15) as db:
         await db.execute("UPDATE support_cases SET rendered_at=? WHERE id=?", (case["updated_at"], case["id"]))
+        await db.commit()
+
+
+async def owned_rooms(guild_id):
+    return await rows("SELECT r.channel_id AS owned_voice_channel_id,r.case_id AS id,COALESCE(c.status,'closed') AS status "
+                      "FROM support_owned_rooms r LEFT JOIN support_cases c ON c.id=r.case_id WHERE r.guild_id=?", (guild_id,))
+
+
+async def release_room(case_id, channel_id):
+    async with aiosqlite.connect(DB_PATH, timeout=15) as db:
+        await db.execute("DELETE FROM support_owned_rooms WHERE channel_id=? AND case_id=?", (channel_id, case_id))
+        await db.execute("UPDATE support_cases SET owned_voice_channel_id=NULL WHERE id=? AND owned_voice_channel_id=?", (case_id, channel_id))
         await db.commit()

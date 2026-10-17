@@ -1,4 +1,5 @@
 """Photo-style Components V2 support cards with stable component IDs."""
+import json
 from pathlib import Path
 
 import discord
@@ -49,9 +50,18 @@ def case_view(case, role_id=None):
         "cancelled": text(f"<@{uid}> braucht keine Hilfe mehr!", f"<@{uid}> no longer needs help!"),
     }[state]
     box = container(accent_color=0x000000)
-    if state == "waiting" and role_id:
-        box.add_item(discord.ui.TextDisplay(f"<@&{role_id}>"))
-    box.add_item(discord.ui.TextDisplay(f"### {emoji.HOME} Support\n## {icon} {title}"))
+    if state == "waiting":
+        if case.get("notification_ready"):
+            users = json.loads(case.get("notify_users") or "[]")
+            mentions = " ".join(f"<@{uid}>" for uid in users)
+            if case.get("notify_role_id"):
+                mentions = f"<@&{case['notify_role_id']}>"
+        else:
+            mentions = f"<@&{role_id}>" if role_id else ""
+        if mentions:
+            box.add_item(discord.ui.TextDisplay(mentions))
+    name = discord.utils.escape_mentions(discord.utils.escape_markdown(case.get("room_name") or "Support"))
+    box.add_item(discord.ui.TextDisplay(f"### {emoji.HOME} {name}\n## {icon} {title}"))
     box.add_item(discord.ui.TextDisplay(intro))
     detail = [f"• {emoji.INFO} **CaseID:** `#{case['id']}`",
               f"• {emoji.TIMER} **{text('Erstellt am', 'Created at')}:** <t:{int(case['created_at'])}:f>",
@@ -67,7 +77,7 @@ def case_view(case, role_id=None):
         detail.append(f"• {emoji.STAR} **{text('Bewertung', 'Rating')}:** {case['rating']} / 5")
     box.add_item(discord.ui.TextDisplay("\n".join(detail)))
     notes = cases.comments(case)
-    if notes:
+    if notes and state != "waiting":
         lines = []
         for note in notes[-3:]:
             escaped = discord.utils.escape_mentions(discord.utils.escape_markdown(note["text"]))
@@ -83,6 +93,11 @@ def case_view(case, role_id=None):
             button(case, "close", text("Schließen", "Close"), emoji.CROSS_ALT, state != "active"),
             button(case, "transfer", text("Übertragen", "Transfer"), emoji.FORWARD, state != "active")))
         box.add_item(discord.ui.ActionRow(button(case, "comment", text("Kommentar hinzufügen", "Add comment"), emoji.MESSAGE)))
+    if case.get("notes_thread_id"):
+        box.add_item(discord.ui.ActionRow(discord.ui.Button(
+            label=text("Support-Notizen", "Support notes"), emoji=emoji.MESSAGE,
+            style=discord.ButtonStyle.link,
+            url=f"https://discord.com/channels/{case['guild_id']}/{case['notes_thread_id']}")))
     return finish(box)
 
 

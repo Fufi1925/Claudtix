@@ -50,8 +50,9 @@ Discord selbst bestimmt Schriftgröße, Umbruch und Datumsformat.
   Fall. Die Dauer zählt ab Übernahme, nicht ab Beginn der Wartezeit. Schließen
   trennt die Teilnehmer nicht aus dem Sprachkanal.
 - **Übertragen:** Der zuständige Supporter oder die Serverleitung wählt ein
-  anderes berechtigtes Teammitglied. Dieses muss bereits in einem eigenen
-  Support-Sprachkanal sein; der Nutzer wird dorthin verschoben. Die ursprüngliche
+  anderes berechtigtes Teammitglied. Bei vorhandenen Kanälen muss dieses bereits
+  in einem Support-Sprachkanal sein; der Nutzer wird dorthin verschoben. Bei
+  automatisch erstellten Fallkanälen kommt der neue Supporter stattdessen zum Nutzer. Die ursprüngliche
   Startzeit und Fall-ID bleiben bestehen.
 - **Kommentar hinzufügen:** Das Support-Team kann bis zu 50 Kommentare mit
   jeweils höchstens 500 Zeichen speichern. Die letzten drei stehen in der
@@ -70,7 +71,7 @@ Discord selbst bestimmt Schriftgröße, Umbruch und Datumsformat.
 Übernahme, Übertragung, Abschluss, Abbruch, Kommentare und Bewertungen
 **bearbeiten dieselbe gespeicherte Fallnachricht**. Die bisherigen zusätzlichen
 Ping-/Erinnerungsnachrichten entfallen. Nur die erste neue Fallnachricht darf
-die konfigurierte Teamrolle erwähnen. Die frühere Sammelübersicht wird beim
+die konfigurierte Ping-Rolle beziehungsweise Duty-Empfänger erwähnen. Die frühere Sammelübersicht wird beim
 Start einmal in einen Hinweis ohne Übernahmebutton umgewandelt.
 
 Nach Abschluss bekommt der Nutzer eine einzelne Components-v2-DM mit Sternen
@@ -105,6 +106,92 @@ Daten ebenfalls aus der Datenbank.
 Die Fußzeile ist als `bot/assets/support-footer.gif` enthalten. Nur für Änderungen
 an der Grafik: `python tools/build_support_footer.py` mit Pillow und DejaVuSans
 baut sie lokal neu. Beim Botstart wird nichts generiert oder heruntergeladen.
+
+## Duty-Modus und Ping-Rolle
+
+**Benachrichtigungen** trennt jetzt zwei Rollen:
+
+- **Support-Team-Rolle:** Wer Fälle übernehmen und kommentieren darf. Die
+  Serverleitung behält die bisherigen Rechte.
+- **Ping-Rolle:** Wer beim Erstversand eines Falls erwähnt wird. Keine Rolle
+  bedeutet ohne Duty-Modus keine Erwähnung. Beim ersten Schema-Upgrade wird
+  die bisherige Support-Team-Rolle einmal als Ping-Rolle übernommen, damit
+  bestehende Server ihre Benachrichtigungen behalten. Rollen müssen erwähnbar
+  sein oder der Bot braucht die entsprechende Erwähnungsberechtigung.
+
+Mit **Nur Teammitglieder mit aktiver Schicht benachrichtigen** wird keine ganze
+Rolle erwähnt. Der Bot liest das bestehende persistente Schichtsystem und
+wählt Support-Teammitglieder mit laufender Schicht ohne offene Pause. Wer
+Support anfragt, Bots und Mitglieder ohne Zugriff auf den Benachrichtigungskanal
+sind ausgeschlossen. Eine ausgewählte Ping-Rolle grenzt die Empfänger zusätzlich
+ein. Ohne Ping-Rolle werden alle passenden Support-Teammitglieder berücksichtigt.
+Ist das Schichtmodul deaktiviert oder gibt es niemanden im Dienst, erscheint der
+Fall ohne Erwähnung. Das Dashboard zeigt beim deaktivierten Schichtmodul einen
+Hinweis und verlinkt seine Einrichtung. Duty steuert die Benachrichtigung;
+die vorhandenen Übernahmeberechtigungen gelten weiterhin.
+
+Pro neuem Fall werden höchstens 75 Personen erwähnt; die Auswahl folgt dem
+Schichtbeginn. Bei unvollständigem Mitgliedercache werden bis zu 75 fehlende
+Mitglieder mit höchstens vier gleichzeitigen Abrufen und einem Gesamtzeitbudget
+von acht Sekunden nachgeladen. Nicht auflösbare Mitglieder werden nicht gepingt.
+Vor dem Versand werden Schichtende/Pausen erneut abgefragt. Es gibt keinen
+Fallback-Ping an die ganze Rolle und keine nachträglichen Pings beim späteren
+Schichtstart. Speichern wartet nicht auf laufende Discord-Mitgliederabrufe oder Thread-/
+Nachrichtenaktualisierungen: Nach dem dauerhaften Speichern werden diese auf
+der Bot-Schleife im Hintergrund übernommen. Die tatsächlich für den Erstversand ausgewählte Empfängerliste
+wird im Fall gespeichert; spätere Kartenänderungen erlauben keine Erwähnungen.
+
+## Raumname, Kategorie und automatische Kanäle
+
+In **Einrichtung** stehen die weiteren Raumoptionen aus den Referenzbildern im
+vorhandenen CloudTIX-Stil zur Verfügung:
+
+- **Name des Raums:** bis zu 100 Zeichen, Standard `Support`. Steht in der
+  Fallüberschrift und im Namen neu erstellter Supportkanäle. Laufende Fälle
+  übernehmen geänderte Überschriften bei der nächsten Aktualisierung.
+- **Vorhandene Kanäle verwenden:** standardmäßig an. Der Supporter muss vor
+  Übernahme/Übertragung einen normalen Sprachkanal außerhalb des Warteraums
+  betreten. Der Nutzer wird dorthin verschoben. Eine ausgewählte Kategorie
+  begrenzt erlaubte bestehende Zielkanäle auf diese Kategorie.
+- **Automatische Kanäle:** Vorhandene Kanäle ausschalten und eine Kategorie
+  auswählen. CloudTIX benötigt dort Kanal ansehen, Kanäle verwalten, Berechtigungen verwalten
+  (`manage_roles`), Verbinden und Mitglieder verschieben. Bei Übernahme entsteht ein privater Sprachkanal
+  für Nutzer, Supporter, Supportrolle und Bot; Administratoren haben weiterhin
+  Zugriff. Beide Teilnehmer müssen bereits mit Voice verbunden sein und
+  werden dorthin verschoben. Ein fehlgeschlagener Nutzer-Move versucht den
+  Supporter in seinen ursprünglichen Kanal zurückzusetzen.
+- **Support-Kanalpräfix:** bis zu 50 Zeichen, nur für automatisch erstellte
+  Kanäle. Der resultierende Name enthält Präfix, Raumname und einen kurzen
+  Fallbezug; maximal 100 Zeichen. Vorhandene Kanäle werden nicht umbenannt.
+- **Übertragung eines automatischen Falls:** Der neue Supporter wird zum
+  vorhandenen privaten Fallkanal geholt; der Nutzer bleibt darin. Der bei
+  Übernahme gewählte Kanalmodus bleibt bei Übertragungen dieses Falls erhalten.
+- Nach Fallende löscht CloudTIX ausschließlich den selbst für diesen Fall
+  erstellten Kanal und erst, wenn niemand mehr verbunden ist. Fremde oder
+  vorhandene Kanäle werden nicht gelöscht. Ein separates internes Raumregister
+  behält die Zuordnung auch über Neustarts und eine spätere Kontodatenlöschung,
+  ohne darin Nutzer-IDs zu speichern. Persönliche Duty-Benachrichtigungsbezüge
+  sind in Kontodatenexport und bestätigter Datenlöschung berücksichtigt.
+  Betriebsdaten und Raumregister werden
+  nicht über Servervorlagen in andere Server geklont.
+
+## Support-Notizen
+
+**Benachrichtigungen → Notizthread pro Supportfall erstellen** erzeugt einen
+Thread direkt an der ursprünglichen Fallnachricht. Er ist über **Support-Notizen**
+in der Karte erreichbar. Ein nachträgliches Einschalten ergänzt Threads auch an
+noch wartenden/aktiven Fällen. Nachrichten-Threads haben dieselbe Identität wie
+ihre Ursprungsnachricht und werden bei der Wiederherstellung wiederverwendet;
+Statuswechsel erzeugen keinen neuen Thread und keine neue Fallkarte.
+
+Der Bot benötigt zusätzlich **Öffentliche Threads erstellen** und **Nachrichten
+in Threads senden**. Der Thread erbt die Sichtbarkeit des Benachrichtigungskanals;
+er ist nicht automatisch gegenüber dessen Lesern verborgen. Für interne Notizen
+daher einen privaten Teamkanal wählen. Die automatische Inaktivitätsarchivierung
+folgt Discord (24 Stunden); die persistente Fallkarte und ihre Buttons bleiben
+bestehen. Kommentare über die Fallkarte bleiben die gespeicherten Kurzkommentare;
+im Thread können Teammitglieder zusätzlich direkt miteinander schreiben.
+
 
 ## Discord-Voice und Deployment
 

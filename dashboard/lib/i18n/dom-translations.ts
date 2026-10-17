@@ -10090,6 +10090,54 @@ export const phrasePairs: Array<[de: string, en: string]> = [
   // ════════════════════════════════════════════════════════════════
   ["Supportfälle und Bewertungen", "Support cases and ratings"],
   ["Supportzuweisung, Fallverlauf und persönliches Feedback", "Support assignment, case history and personal feedback"],
+
+  // ════════════════════════════════════════════════════════════════
+  // Vollstaendige Abdeckung der Dashboard-Oberflaeche. Diese Eintraege
+  // stammen aus tools/build_dom_translations.py — nicht von Hand hier
+  // pflegen, sondern die Batches in tools/i18n_work/ anpassen und den
+  // Generator neu laufen lassen.
+  // ════════════════════════════════════════════════════════════════
+  ["Name des Raums", "Room name"],
+  ["Name in den Fallkarten und in automatisch erstellten Supportkanälen.", "Name shown on case cards and in automatically created support channels."],
+  ["Supportkanäle", "Support channels"],
+  ["Vorhandene Kanäle verwenden", "Use existing channels"],
+  ["Der Nutzer wird in den Sprachkanal des Supporters verschoben. Ausgeschaltet: CloudTIX erstellt einen privaten Kanal für den Fall und verschiebt beide Teilnehmer dorthin.", "The requester is moved to the supporter's voice channel. When disabled, CloudTIX creates a private case channel and moves both participants there."],
+  ["Support-Kategorie", "Support category"],
+  ["Vorhandene Kanäle werden auf diese Kategorie begrenzt, wenn ausgewählt. Automatische Kanäle werden hier erstellt und nach Fallende gelöscht, sobald sie leer sind.", "If selected, existing channels are restricted to this category. Automatic channels are created here and deleted after the case ends once they are empty."],
+  ["Support-Kanalpräfix", "Support channel prefix"],
+  ["Nur für automatisch erstellte Kanäle. Vorhandene Kanäle werden nicht umbenannt.", "Only used for automatically created channels. Existing channels are not renamed."],
+  ["Nur Serverleitung", "Server management only"],
+  ["Diese Rolle darf Fälle übernehmen und kommentieren. Die Serverleitung behält Zugriff.", "This role can take cases and add comments. Server management retains access."],
+  ["Ping-Rolle", "Ping role"],
+  ["Ohne Duty-Modus wird diese Rolle beim ersten Versand eines neuen Falls erwähnt.", "Without duty mode, this role is mentioned when a new case is first posted."],
+  ["Duty-Modus", "Duty mode"],
+  ["Nur Teammitglieder mit aktiver Schicht benachrichtigen", "Only notify team members on an active shift"],
+  ["Erwähnt eingecheckte Support-Teammitglieder einzeln. Pausierende und ausgecheckte Mitglieder erhalten keinen Ping. Eine gewählte Ping-Rolle grenzt die Empfänger zusätzlich ein.", "Mentions checked-in support team members individually. Members on a break or off shift are not pinged. Selecting a ping role further limits the recipients."],
+  ["Ohne passende aktive Schicht wird der Fall ohne Ping erstellt. Pro Fall werden höchstens 75 verfügbare Teammitglieder erwähnt.", "If no matching shift is active, the case is created without a ping. Up to 75 available team members are mentioned per case."],
+  ["Das Schichtsystem ist ausgeschaltet. Aktiviere es, damit der Duty-Modus Teammitglieder benachrichtigen kann.", "The shift system is disabled. Enable it so duty mode can notify team members."],
+  ["Schichtsystem einrichten", "Set up shift system"],
+  ["Support-Notizen", "Support notes"],
+  ["Notizthread pro Supportfall erstellen", "Create a notes thread for each support case"],
+  ["Erstellt einen Thread direkt an der Fallnachricht. Der Thread übernimmt den Zugriff des Benachrichtigungskanals und ist über die Fallkarte erreichbar.", "Creates a thread on the case message. It inherits access from the notification channel and can be opened from the case card."],
+  ["Zusätzlich benötigt: Öffentliche Threads erstellen und Nachrichten in Threads senden. Nutze einen privaten Teamkanal für interne Notizen.", "Also required: Create Public Threads and Send Messages in Threads. Use a private staff channel for internal notes."],
+  ["Wähle eine gültige Support-Kategorie.", "Choose a valid support category."],
+  ["Wähle eine normale Rolle für Benachrichtigungen.", "Choose a regular role for notifications."],
+  ["Ungültiger Raumname oder Kanalpräfix.", "Invalid room name or channel prefix."],
+  ["Bitte einen Raumnamen eingeben.", "Please enter a room name."],
+  ["Für Support-Notizen benötigt der Bot Öffentliche Threads erstellen und Nachrichten in Threads senden.", "For support notes, the bot needs Create Public Threads and Send Messages in Threads."],
+  ["Die Ping-Rolle muss erwähnbar sein oder der Bot benötigt Rollen erwähnen im Benachrichtigungskanal.", "The ping role must be mentionable, or the bot needs permission to mention roles in the notification channel."],
+  ["Für Support-Notizen zuerst einen Benachrichtigungskanal wählen.", "Select a notification channel before enabling support notes."],
+  ["Für automatische Supportkanäle eine Kategorie auswählen.", "Select a category for automatic support channels."],
+  ["Für automatische Supportkanäle benötigt der Bot Kanal ansehen, Kanäle verwalten, Verbinden und Mitglieder verschieben in der Kategorie.", "For automatic support channels, the bot needs View Channel, Manage Channels, Connect and Move Members in the category."],
+  ["Support-Notizen benötigen Öffentliche Threads erstellen und Nachrichten in Threads senden.", "Support notes need Create Public Threads and Send Messages in Threads."],
+
+  // ════════════════════════════════════════════════════════════════
+  // Vollstaendige Abdeckung der Dashboard-Oberflaeche. Diese Eintraege
+  // stammen aus tools/build_dom_translations.py — nicht von Hand hier
+  // pflegen, sondern die Batches in tools/i18n_work/ anpassen und den
+  // Generator neu laufen lassen.
+  // ════════════════════════════════════════════════════════════════
+  ["Für automatische Supportkanäle benötigt der Bot Kanal ansehen, Kanäle verwalten, Berechtigungen verwalten, Verbinden und Mitglieder verschieben in der Kategorie.", "For automatic support channels, the bot needs View Channel, Manage Channels, Manage Permissions, Connect and Move Members in the category."],
 ];
 
 /**

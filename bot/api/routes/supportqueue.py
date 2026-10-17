@@ -97,6 +97,7 @@ def _roles(guild) -> list[dict]:
             "id": str(role.id),
             "name": role.name,
             "position": getattr(role, "position", 0),
+            "managed": role.managed,
         })
     eintraege.sort(key=lambda e: -e["position"])
     return eintraege
@@ -109,11 +110,14 @@ async def _antwort(bot, guild, record, actor):
         waiting.append({"user_id": str(uid), "name": getattr(member, "display_name", str(uid)), "since": since})
     cog = bot.get_cog("SupportQueue")
     status = cog.diagnostics(guild.id) if cog else {"state": "error", "detail": "Warteraum-Modul ist nicht geladen.", "dependencies_ready": False}
-    result = {k: record[k] for k in ("enabled", "schedule_enabled", "timezone", "opening_hours", "volume", "updated_at", "language")}
-    result.update({k: str(record[k]) if record[k] else None for k in ("channel_id", "notify_channel_id", "staff_role_id")})
+    result = {k: record[k] for k in ("enabled", "schedule_enabled", "timezone", "opening_hours", "volume", "updated_at", "language",
+                                    "room_name", "channel_prefix", "duty_only", "notes_enabled", "use_existing_channels")}
+    result.update({k: str(record[k]) if record[k] else None for k in ("channel_id", "notify_channel_id", "staff_role_id", "ping_role_id", "support_category_id")})
     return {**result, "notification_error": cog.cases.errors.get(guild.id) if cog else None,
             "guild_id": str(guild.id), "voice_channels": _voice_channels(guild),
             "text_channels": _text_channels(guild), "roles": _roles(guild),
+            "categories": [{"id": str(c.id), "name": c.name} for c in guild.categories],
+            "shifts_enabled": guild_modules.is_enabled(guild.id, "shifts"),
             "waiting": sorted(waiting, key=lambda p: p["since"]), "opening": store.opening_state(record),
             "runtime": status, "module_enabled": guild_modules.is_enabled(guild.id, "supportqueue"),
             "premium": audio.premium(guild.id, actor, configure=True),
@@ -135,12 +139,12 @@ async def save_settings(guild_id: int, data: dict, actor: str = "", bot=Depends(
         if data["language"] not in ("en", "de"):
             raise HTTPException(400, "Choose English or German.")
         fields["language"] = data["language"]
-    for key in ("enabled", "schedule_enabled"):
+    for key in ("enabled", "schedule_enabled", "duty_only", "notes_enabled", "use_existing_channels"):
         if key in data:
             if not isinstance(data[key], bool):
                 raise HTTPException(400, "An/Aus muss ein boolescher Wert sein.")
             fields[key] = data[key]
-    for key in ("channel_id", "notify_channel_id", "staff_role_id"):
+    for key in ("channel_id", "notify_channel_id", "staff_role_id", "ping_role_id", "support_category_id"):
         if key not in data:
             continue
         value = data[key]
@@ -149,14 +153,26 @@ async def save_settings(guild_id: int, data: dict, actor: str = "", bot=Depends(
             continue
         if not str(value).isdigit() or len(str(value)) > 20:
             raise HTTPException(400, "Ungültige Discord-ID.")
-        obj = guild.get_role(int(value)) if key == "staff_role_id" else guild.get_channel(int(value))
+        obj = guild.get_role(int(value)) if key in ("staff_role_id", "ping_role_id") else guild.get_channel(int(value))
         if obj is None:
             raise HTTPException(400, "Kanal oder Rolle wurde auf diesem Server nicht gefunden.")
         if key == "channel_id" and not isinstance(obj, discord.VoiceChannel):
             raise HTTPException(400, "Wähle einen normalen Sprachkanal als Warteraum.")
         if key == "notify_channel_id" and not isinstance(obj, discord.TextChannel):
             raise HTTPException(400, "Der Meldekanal muss ein Textkanal sein.")
+        if key == "support_category_id" and not isinstance(obj, discord.CategoryChannel):
+            raise HTTPException(400, "Wähle eine gültige Support-Kategorie.")
+        if key == "ping_role_id" and (obj.is_default() or obj.managed):
+            raise HTTPException(400, "Wähle eine normale Rolle für Benachrichtigungen.")
         fields[key] = int(value)
+    for key, limit in (("room_name", 100), ("channel_prefix", 50)):
+        if key in data:
+            value = data[key]
+            if not isinstance(value, str) or len(value) > limit or any(ord(c) < 32 for c in value):
+                raise HTTPException(400, "Ungültiger Raumname oder Kanalpräfix.")
+            if key == "room_name" and not value.strip():
+                raise HTTPException(400, "Bitte einen Raumnamen eingeben.")
+            fields[key] = value.strip() if key == "room_name" else value
     try:
         if "timezone" in data:
             if not isinstance(data["timezone"], str) or len(data["timezone"]) > 80:
@@ -189,12 +205,26 @@ async def save_settings(guild_id: int, data: dict, actor: str = "", bot=Depends(
         perms = target.permissions_for(guild.me)
         if not (perms.view_channel and perms.send_messages and perms.read_message_history and perms.attach_files):
             raise HTTPException(400, "Der Bot benötigt Kanal ansehen, Nachrichten senden, Nachrichtenverlauf lesen und Dateien anhängen im Benachrichtigungskanal.")
+        if merged["notes_enabled"] and not (perms.create_public_threads and perms.send_messages_in_threads):
+            raise HTTPException(400, "Für Support-Notizen benötigt der Bot Öffentliche Threads erstellen und Nachrichten in Threads senden.")
+        role = guild.get_role(merged.get("ping_role_id"))
+        if not merged["duty_only"] and role and not role.mentionable and not perms.mention_everyone:
+            raise HTTPException(400, "Die Ping-Rolle muss erwähnbar sein oder der Bot benötigt Rollen erwähnen im Benachrichtigungskanal.")
+    if merged["notes_enabled"] and not merged.get("notify_channel_id"):
+        raise HTTPException(400, "Für Support-Notizen zuerst einen Benachrichtigungskanal wählen.")
+    if not merged["use_existing_channels"]:
+        category = guild.get_channel(merged.get("support_category_id"))
+        if not isinstance(category, discord.CategoryChannel):
+            raise HTTPException(400, "Für automatische Supportkanäle eine Kategorie auswählen.")
+        perms = category.permissions_for(guild.me)
+        if not (perms.view_channel and perms.manage_channels and perms.manage_roles and perms.connect and perms.move_members):
+            raise HTTPException(400, "Für automatische Supportkanäle benötigt der Bot Kanal ansehen, Kanäle verwalten, Berechtigungen verwalten, Verbinden und Mitglieder verschieben in der Kategorie.")
     record = await store.save(db, guild_id, **fields)
     async def refresh():
         await guild_modules.set_enabled(guild_id, "supportqueue", record["enabled"])
         cog = bot.get_cog("SupportQueue")
         if cog:
-            await cog.refresh(guild_id)
+            cog.schedule_refresh(guild_id)
     await run_on_bot_loop(refresh())
     await feature_audit.log_action("supportqueue_updated", actor=actor or "dashboard", detail=f"guild {guild_id}")
     return await _antwort(bot, guild, record, actor)
