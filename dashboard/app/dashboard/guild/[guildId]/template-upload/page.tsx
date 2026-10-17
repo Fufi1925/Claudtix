@@ -8,12 +8,12 @@ export const revalidate = 0;
 
 export default function Page({ params }: { params: { guildId: string } }) {
   return (
-    <div className="max-w-4xl mx-auto space-y-8 animate-in fade-in slide-in-from-bottom-2 duration-500">
+    <div className="min-w-0 space-y-6">
       <DashboardHeadingContent><div>
         <h2 className="text-2xl font-bold text-white flex items-center gap-2">
-          <Upload className="h-6 w-6 text-primary" />
+          <Upload className="h-6 w-6 text-slate-300" />
           Vorlage hochladen
-          <span className="text-[9px] font-black uppercase tracking-widest px-2 py-1 rounded-md bg-amber-400/10 text-amber-400 border border-amber-400/20">
+          <span className="text-[9px] font-black uppercase tracking-widest px-2 py-1 rounded-md bg-white/[.04] text-slate-400 border border-white/10">
             Experimentell
           </span>
         </h2>

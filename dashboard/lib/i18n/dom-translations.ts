@@ -10159,6 +10159,42 @@ export const phrasePairs: Array<[de: string, en: string]> = [
   // ════════════════════════════════════════════════════════════════
   ["Kicks, Banns, Entbannungen, Timeouts, Unmute, Voice-Mute, Verwarnungen und Namensänderungen.", "Kicks, bans, unbans, timeouts, unmutes, voice mutes, warnings and nickname changes."],
   ["Ohne „Audit-Log einsehen“ fehlen bei externen Moderationsaktionen Moderator und Grund. Manuelle Kicks lassen sich dann nicht sicher von Austritten unterscheiden.", "Without View Audit Log, external moderation actions lack the moderator and reason. Manual kicks cannot reliably be distinguished from members leaving."],
+
+  // ════════════════════════════════════════════════════════════════
+  // Vollstaendige Abdeckung der Dashboard-Oberflaeche. Diese Eintraege
+  // stammen aus tools/build_dom_translations.py — nicht von Hand hier
+  // pflegen, sondern die Batches in tools/i18n_work/ anpassen und den
+  // Generator neu laufen lassen.
+  // ════════════════════════════════════════════════════════════════
+  ["Eigene hochgeladene Bilder werden nur mit der Auswahl »Bilder und GIFs einschließen« geteilt. Öffentliche Bild-Links bleiben erhalten.", "Uploaded images are shared only when you select Include images and GIFs. Public image links are preserved."],
+  ["Eigene Support-Audiodateien müssen auf dem Zielserver erneut hochgeladen oder verlinkt werden. Öffnungszeiten werden übernommen.", "Custom support audio must be uploaded or linked again on the destination server. Opening hours are copied."],
+  ["Eigene Bilder überschreiten zusammen 16 MiB. Bitte Bilder abwählen oder verkleinern.", "Custom images exceed 16 MiB in total. Deselect images or reduce their size."],
+  ["Bitte die aktuelle Auswahl erneut prüfen.", "Please review your current selection again."],
+  ["Die Prüfung ist abgelaufen. Bitte erneut prüfen.", "This review has expired. Please review again."],
+  ["Zum vollständigen Neuaufbau müssen Rollen und Kanäle ausgewählt sein.", "Select roles and channels to rebuild from scratch."],
+  ["Zum Neuaufbau müssen Rollen und Kanäle ausgewählt sein.", "Select roles and channels to rebuild from scratch."],
+  ["Ungültige Funktionsauswahl.", "Invalid module selection."],
+  ["Eigene Rollen-Zähler benötigen Premium auf dem Zielserver.", "Custom role counters require Premium on the destination server."],
+  ["Ungültige Bilddaten in der Vorlage.", "Invalid image data in the template."],
+  ["Das Logging-Modul ist gerade nicht geladen.", "The logging module is currently unavailable."],
+  ["Ungültige Logging-Einstellungen.", "Invalid logging settings."],
+  ["Die zugehörige Panel-Konfiguration konnte nicht übernommen werden.", "The associated panel configuration could not be copied."],
+  ["Die zugehörigen Ticket-Einstellungen konnten keinem Panel zugeordnet werden.", "The ticket settings could not be matched to a panel."],
+  ["Das Limit für Bewerbungs-Panels ist erreicht.", "The application panel limit has been reached."],
+  ["Ungültiger Name für einen eigenen Befehl.", "Invalid custom command name."],
+  ["Das Limit für eigene Befehle ist erreicht.", "The custom command limit has been reached."],
+  ["Logging konnte nicht vollständig eingelesen werden.", "Logging settings could not be fully scanned."],
+  ["Diese Team-Einstellungen gehören nicht zur gewählten Funktion.", "These team settings do not belong to the selected module."],
+  ["Auf diesem Server läuft bereits eine Vorlage.", "A template is already being applied to this server."],
+
+  // ════════════════════════════════════════════════════════════════
+  // Vollstaendige Abdeckung der Dashboard-Oberflaeche. Diese Eintraege
+  // stammen aus tools/build_dom_translations.py — nicht von Hand hier
+  // pflegen, sondern die Batches in tools/i18n_work/ anpassen und den
+  // Generator neu laufen lassen.
+  // ════════════════════════════════════════════════════════════════
+  ["Das Limit für Bewerbungskategorien ist erreicht.", "The application category limit has been reached."],
+  ["Das Limit für eigene Rollen-Zähler ist erreicht.", "The custom role counter limit has been reached."],
 ];
 
 /**

@@ -141,6 +141,18 @@ def _clean_text(value: str, id_names: dict[int, str] | None = None) -> str:
 
     out = str(value)
 
+    # Discord mentions are references, not text wrapped around a numeric ID.
+    def reference(match):
+        kind, raw = match.group(1), match.group(2)
+        label = (id_names or {}).get(int(raw))
+        return f"{{{label}}}" if label else ("@role" if kind == "@&" else "#channel" if kind == "#" else "@member")
+    out = re.sub(r"<(@&|@!?|#)(\d{17,20})>", reference, out)
+    def custom_emoji(match):
+        from utils.application_emojis import MANIFEST
+        entry = next((e for e in MANIFEST["emojis"] if e["name"] == match[1]), None)
+        return f"{{emoji:{entry['key']}}}" if entry else f":{match[1]}:"
+    out = re.sub(r"<a?:([A-Za-z0-9_]{1,32}):\d{17,20}>", custom_emoji, out)
+
     for pattern in _SECRET_PATTERNS:
         out = pattern.sub("[entfernt]", out)
 
@@ -151,7 +163,9 @@ def _clean_text(value: str, id_names: dict[int, str] | None = None) -> str:
         label = names.get(found)
         return f"{{{label}}}" if label else "{id}"
 
-    return _ID_PATTERN.sub(_replace, out)
+    # A public image URL must remain usable; its path can contain CDN IDs.
+    parts = re.split(r"(https?://[^\s<>]+\.(?:png|jpe?g|gif|webp)(?:\?[^\s<>]*)?)", out, flags=re.I)
+    return "".join(part if index % 2 else _ID_PATTERN.sub(_replace, part) for index, part in enumerate(parts))
 
 
 def sanitise(value, id_names: dict[int, str] | None = None):
@@ -166,6 +180,8 @@ def sanitise(value, id_names: dict[int, str] | None = None):
     names = id_names or {}
 
     if isinstance(value, dict):
+        if set(value) == {"_template_image"} and isinstance(value["_template_image"], str):
+            return value  # Validated as an image again, only in allowlisted media columns.
         out = {}
         for key, inner in value.items():
             lowered = str(key).lower()
@@ -173,7 +189,13 @@ def sanitise(value, id_names: dict[int, str] | None = None):
                 # Der Schluessel allein genuegt -- der Wert wird gar
                 # nicht erst angesehen.
                 continue
-            out[key] = sanitise(inner, names)
+            clean_key = _clean_text(str(key), names) if re.fullmatch(r"\d{17,20}", str(key)) else key
+            cleaned = sanitise(inner, names)
+            # Unknown guild emojis remain readable in text, but are invalid
+            # button/select emoji values on a different server.
+            if lowered in {"emoji", "button_emoji"} and isinstance(cleaned, str) and re.fullmatch(r":[A-Za-z0-9_]+:", cleaned):
+                cleaned = ""
+            out[clean_key] = cleaned
         return out
 
     if isinstance(value, (list, tuple)):
@@ -190,6 +212,13 @@ def sanitise(value, id_names: dict[int, str] | None = None):
         return value
 
     if isinstance(value, str):
+        if value.lstrip().startswith(("{", "[")):
+            try:
+                decoded = json.loads(value)
+                if isinstance(decoded, (dict, list)):
+                    return json.dumps(sanitise(decoded, names), ensure_ascii=False)
+            except (ValueError, TypeError):
+                pass
         return _clean_text(value, names)
 
     return value

@@ -521,23 +521,29 @@
   },
   {
     "id": "template-upload",
-    "title": ["Template-Upload", "Template Upload"],
+    "title": [
+      "Vorlage hochladen",
+      "Upload template"
+    ],
     "path": "/dashboard/guild/{guildId}/template-upload",
     "text": [
-      "Hier richtest du Template-Upload für deinen ausgewählten Server ein. Lies die Beschriftungen und Voraussetzungen der angebotenen Optionen. Änderungen werden erst durch deine eigene Speicheraktion übernommen. Bei Fragen zeige ich dir den vorhandenen Bereich oder verweise dich an den Support.",
-      "Configure Template Upload for your selected server here. Read the labels and requirements of the offered options. Changes are applied only through your own save action. I can point you to the existing area or refer you to support."
+      "Vorlage hochladen: Server einlesen, Inhalte auswählen und Name, Beschreibung sowie Freigabe festlegen. Kategorien, Kanäle, Rollen, Rechte und einzelne Module sind getrennt wählbar. Neu enthalten sind Sticky-Nachrichten mit Components v2, Aktivitäts-Check, Schichtsystem, eigene Server-Statistiken, Custom Commands und aktuelle Ticket- und Verify-Einstellungen. Bilder und GIFs einschließen teilt eigene Teamlisten- und Team-Update-Dateien bis 8 MiB pro Bild und 16 MiB insgesamt; öffentliche Bildlinks bleiben erhalten. Eigene Support-Audiodateien müssen auf dem Zielserver erneut hochgeladen oder verlinkt werden. Keine Mitglieder-, Ticket-, Aktivitäts- oder Schichtverläufe und keine Zugangsdaten werden geteilt. Zugang: öffentlich, mit Code oder privat. Unter Veröffentlichte Vorlagen lassen sich eigene Codes erneut anzeigen, kopieren und Vorlagen löschen. Premium-Rechte werden auf dem Zielserver geprüft.",
+      "Upload template: scan your server, choose content and set the name, description and access. Select categories, channels, roles, permissions and individual modules independently. Now includes Components-v2 sticky messages, activity checks, shifts, custom server stats, custom commands and current ticket and verification settings. Include images and GIFs shares uploaded team-list and team-update images up to 8 MiB per image and 16 MiB total; public image links remain intact. Upload or link custom support audio again on the destination server. Member records, ticket content, activity responses, shift history and credentials are excluded. Access: public, access code or private. Published templates lets you reveal and copy your own codes and delete templates. Premium permissions are checked on the destination server."
     ],
-    "source": "dashboard/app/dashboard/guild/[guildId]/template-upload/page.tsx"
+    "source": "docs/community-templates.md"
   },
   {
     "id": "templates",
-    "title": ["Community-Templates", "Community Templates"],
+    "title": [
+      "Community-Vorlagen",
+      "Community templates"
+    ],
     "path": "/dashboard/guild/{guildId}/templates",
     "text": [
-      "Hier richtest du Community-Templates für deinen ausgewählten Server ein. Lies die Beschriftungen und Voraussetzungen der angebotenen Optionen. Änderungen werden erst durch deine eigene Speicheraktion übernommen. Bei Fragen zeige ich dir den vorhandenen Bereich oder verweise dich an den Support.",
-      "Configure Community Templates for your selected server here. Read the labels and requirements of the offered options. Changes are applied only through your own save action. I can point you to the existing area or refer you to support."
+      "Community-Vorlagen bietet Suche, Sortierung nach Bewertung, Alter, Übernahmen oder Name sowie Filter für eigene und geschützte Vorlagen. Eine Vorlage übernehmen führt durch genau vier Schritte: Übersicht, Auswahl, Prüfung, Übernehmen. In Auswahl werden Struktur, Berechtigungen und Module einzeln gewählt. Zusammenführen behält bestehende Rollen und Kanäle und übernimmt die ausgewählten Einstellungen; gleichnamige Struktur wird wiederverwendet. Vollständig neu aufbauen löscht löschbare Kanäle samt Nachrichten und Rollen unwiderruflich; dafür sind Rollen und Kanäle, eine neue serverseitige Prüfung, zehn Sekunden Wartezeit und eine ausdrückliche Bestätigung nötig. Jede Änderung an der Auswahl macht eine neue Prüfung erforderlich. Schritt vier zeigt Live-Fortschritt, Abbrechen und den herunterladbaren Bericht. Während der Bot weiterläuft, kann man nach einem Browser-Reload zurückkehren. Bedienpanels werden anschließend im jeweiligen Modul-Tab veröffentlicht. Bewertungen und Zugangscodes bleiben unterstützt.",
+      "Community templates offers search, sorting by rating, age, uses or name, and filters for your own and protected templates. Applying a template has exactly four steps: Overview, Selection, Review and Apply. Choose structure, permissions and individual modules. Merge keeps existing roles and channels, reuses matching structure and copies selected settings. Rebuild from scratch permanently deletes removable channels with their messages and roles; it requires roles and channels, a fresh server-side review, a ten-second delay and explicit confirmation. Changing the selection requires a new review. Step four shows live progress, Stop and a downloadable report. You can return after a browser reload while the bot continues running. Publish interactive panels in their module tabs afterwards. Ratings and access codes remain supported."
     ],
-    "source": "dashboard/app/dashboard/guild/[guildId]/templates/page.tsx"
+    "source": "docs/community-templates.md"
   },
   {
     "id": "teamlist",

@@ -36,6 +36,8 @@ sie tut. Als Liste von Namen ist beides moeglich.
 
 from __future__ import annotations
 
+import base64
+import json
 from typing import Any
 
 # Die Kanalarten, die eine Vorlage anlegen kann. Alles andere --
@@ -93,7 +95,7 @@ FEATURE_TABLES: dict[str, tuple[str, str, tuple[str, ...]]] = {
     "antinuke": (
         "Anti-Nuke", "db/anti.db", ("antinuke", "limit_settings", "punishment")
     ),
-    "logging": ("Logs", "db/logging.db", ("logging",)),
+    "logging": ("Logs", "jsondb/logging_config.json", ()),
 
     # ── Mitmachen ───────────────────────────────────────────────
     "leveling": (
@@ -114,16 +116,16 @@ FEATURE_TABLES: dict[str, tuple[str, str, tuple[str, ...]]] = {
 
     # ── Rollen ──────────────────────────────────────────────────
     "vanityroles": ("Status-Rollen", "db/vanity.db", ("vanity_roles",)),
-    "customroles": ("Eigene Rollen", "db/customrole.db", ("roles",)),
-    "invcrole": ("Sprachkanal-Rollen", "db/invc.db", ("vcroles",)),
+    "customroles": ("Eigene Rollen", "db/customrole.db", ("roles", "custom_roles")),
+    "invcrole": ("Sprachkanal-Rollen", "db/invc.db", ("vcroles", "vcrole_roles", "vcrole_channels")),
     "noprefix": ("Ohne Praefix", "db/np.db", ("np_roles",)),
     "nickname": ("Spitznamen-Regeln", "db/nickname.db", ("nickname_rules",)),
 
     # ── Kanaele ─────────────────────────────────────────────────
-    "j2c": ("Join to Create", "db/j2c.db", ("j2c",)),
+    "j2c": ("Join to Create", "j2c_data.db", ("guild_setup",)),
     "anonchat": ("Anonymer Chat", "db/anonchat.db", ("anon_channels",)),
     "tickets": (
-        "Tickets", "db/ticket.db", ("guild_configs", "ticket_categories")
+        "Tickets", "db/ticket.db", ("guild_configs", "ticket_panels", "ticket_categories", "ticket_preferences")
     ),
     "supportqueue": (
         "Support-Warteraum", "db/support_queue.db", ("support_queue",)
@@ -139,7 +141,20 @@ FEATURE_TABLES: dict[str, tuple[str, str, tuple[str, ...]]] = {
         "Server-Einstellungen", "db/settings.db", ("guild_extra_settings",)
     ),
     "invites": ("Einladungs-Logs", "db/invite.db", ("logging",)),
+    "sticky": ("Sticky-Nachrichten", "db/stickymessages.db", ("sticky_messages",)),
+    "activity-check": ("Aktivitäts-Check", "db/team_operations.db", ("team_tool_settings",)),
+    "shifts": ("Schichtsystem", "db/team_operations.db", ("team_tool_settings", "shift_roles")),
+    "server-stats": ("Server-Statistiken", "db/server_stats.db", ("server_stats", "server_stats_custom")),
+    "custom-commands": ("Eigene Befehle", "db/custom_commands.db", ("custom_commands",)),
+    "autoresponder": ("Auto-Antworten", "db/autoresponder.db", ("autoresponses",)),
+    "booster": ("Booster", "db/boost.db", ("boost_config",)),
+    "nightmode": ("Nachtmodus", "db/nightmode.db", ("nightmode_schedule",)),
+    "jail": ("Jail", "db/jail.db", ("jail_settings",)),
 }
+FEATURE_TABLES["teamlist"] = ("Teamliste", "db/teamlist.db", ("teamlist", "teamlist_groups", "teamlist_images"))
+FEATURE_TABLES["teamupdate"] = ("Team-Update", "db/team_update.db", ("team_settings", "team_templates", "team_template_images"))
+MEDIA_TABLES = {"teamlist_images", "team_template_images"}
+MAX_MEDIA_BYTES = 16 * 1024 * 1024
 
 # Wozu eine Funktion gehoert -- fuer die Anzeige im Dashboard.
 #
@@ -180,6 +195,10 @@ FEATURE_GROUPS: dict[str, str] = {
     "prefix": "Sonstiges",
     "settings": "Sonstiges",
     "invites": "Sonstiges",
+    "sticky": "Kanäle", "activity-check": "Mitmachen", "shifts": "Mitmachen",
+    "server-stats": "Sonstiges", "custom-commands": "Sonstiges",
+    "autoresponder": "Mitmachen", "booster": "Rollen",
+    "nightmode": "Sicherheit", "jail": "Sicherheit",
 }
 
 # In welcher Reihenfolge die Gruppen erscheinen.
@@ -200,9 +219,8 @@ GROUP_ORDER = (
 # Frage liefen frueher oder spaeter auseinander, und ausgerechnet hier
 # waere das ein Datenleck -- eine hochgeladene Vorlage ist oeffentlich.
 #
-# `custom_roles` steht dort drin (Rolle je Mitglied), die Tabelle
-# `roles` desselben Bestands dagegen ist die Einstellung -- deshalb
-# geht oben nur `roles` mit.
+# `custom_roles` contains current named role commands and is explicitly
+# allowlisted. Individual role assignments and member histories are excluded.
 NEVER_EXPORT = frozenset(
     {
         "vanity_holders",
@@ -215,12 +233,16 @@ NEVER_EXPORT = frozenset(
         "open_tickets",
         "user_ticket_counts",
         "verification_logs",
-        "custom_roles",
         "np",
         "whitelisted_users",
         "nuke_incidents",
         "restore_roles",
         "role_positions",
+        "activity_checks", "activity_members", "activity_reports", "activity_role_actions",
+        "shift_sessions", "shift_breaks", "shift_week_stats", "shift_week_closures", "shift_panels",
+        "support_cases", "support_owned_rooms", "ticket_transcripts", "teamlist_messages",
+        "ticket_workflow", "ticket_feedback_requests", "ticket_ratings", "nickname_members",
+        "custom_command_panels", "custom_command_marketplace",
         "command_usage",
         "template_applies",
         "template_votes",
@@ -249,10 +271,13 @@ DROP_COLUMNS = frozenset(
     {
         "message_id",
         "panel_message_id",
+        "control_message_id",
         "created_at",
         "updated_at",
         "last_used",
         "current_status",
+        "last_message_id", "current_count", "revision", "last_updated", "last_refreshed",
+        "configured_by", "created_by", "updated_by", "author_id",
     }
 )
 
@@ -407,7 +432,8 @@ def id_labels(guild) -> dict[int, str]:
 
     labels: dict[int, str] = {}
     for channel in getattr(guild, "channels", []):
-        labels[int(channel.id)] = f"channel:{channel.name}"
+        parent = getattr(getattr(channel, "category", None), "name", "")
+        labels[int(channel.id)] = f"channel:{parent}/{channel.name}"
     for role in getattr(guild, "roles", []):
         if getattr(role, "is_default", lambda: False)():
             labels[int(role.id)] = "role:@everyone"
@@ -417,7 +443,7 @@ def id_labels(guild) -> dict[int, str]:
     return labels
 
 
-async def scan_features(guild_id: int) -> dict[str, Any]:
+async def scan_features(guild_id: int, *, include_media: bool = False, warnings=None, feature_keys=None) -> dict[str, Any]:
     """Die Dashboard-Einstellungen dieses Servers.
 
     Liest jede bekannte Feature-Tabelle. Fehlt eine Datei -- weil das
@@ -434,16 +460,33 @@ async def scan_features(guild_id: int) -> dict[str, Any]:
     import aiosqlite
 
     out: dict[str, Any] = {}
+    media_bytes = 0
+    warnings = warnings if warnings is not None else []
 
     for key, (label, path, tables) in FEATURE_TABLES.items():
+        if feature_keys is not None and key not in feature_keys:
+            continue
         if not os.path.isfile(path):
             continue
 
         rows: dict[str, list[dict]] = {}
+        if key == "logging":
+            try:
+                import asyncio
+                from pathlib import Path
+                raw = await asyncio.to_thread(Path(path).read_text, encoding="utf-8")
+                config = json.loads(raw).get(str(guild_id))
+                if isinstance(config, dict):
+                    out[key] = {"label": label, "config": config}
+            except (OSError, ValueError, TypeError):
+                warnings.append("Logging konnte nicht vollständig eingelesen werden.")
+            continue
         try:
             async with aiosqlite.connect(path) as db:
                 db.row_factory = aiosqlite.Row
                 for table in tables:
+                    if table == "teamlist_images" and not include_media:
+                        continue
                     # Der Riegel gegen Nutzerdaten -- hier, nicht nur
                     # in der Liste oben.
                     #
@@ -455,8 +498,17 @@ async def scan_features(guild_id: int) -> dict[str, Any]:
                     if table in NEVER_EXPORT:
                         continue
                     try:
+                        extra = " AND kind=?" if table == "team_tool_settings" else ""
+                        if table == "server_stats_custom":
+                            extra = " AND deleted=0"
+                        if table == "team_template_images" and not include_media:
+                            extra = " AND source<>'upload'"
+                        args = (guild_id, key) if table == "team_tool_settings" else (guild_id,)
+                        # Old databases used this name for a different schema.
+                        # Only export the current named-command configuration.
+                        fields = "guild_id, name, role_id" if table == "custom_roles" else "*"
                         async with db.execute(
-                            f"SELECT * FROM {table} WHERE guild_id = ?", (guild_id,)
+                            f"SELECT {fields} FROM {table} WHERE guild_id = ?{extra}", args
                         ) as cursor:
                             found = await cursor.fetchall()
                     except Exception:
@@ -475,7 +527,33 @@ async def scan_features(guild_id: int) -> dict[str, Any]:
                             }
                             for entry in found
                         ]
+                        if table == "teamlist" and not include_media:
+                            for row in rows[table]:
+                                if row.get("image_source") == "upload":
+                                    row.update(image_source="default", image_key="")
+                        if table in MEDIA_TABLES:
+                            for row in rows[table]:
+                                data = row.get("data")
+                                if isinstance(data, bytes):
+                                    if len(data) > 8 * 1024 * 1024 or media_bytes + len(data) > MAX_MEDIA_BYTES:
+                                        raise ValueError("Eigene Bilder überschreiten zusammen 16 MiB. Bitte Bilder abwählen oder verkleinern.")
+                                    media_bytes += len(data)
+                                    row["data"] = {"_template_image": f"data:{row['mime']};base64,{base64.b64encode(data).decode()}"}
+                        if table == "support_queue":
+                            for row in rows[table]:
+                                for audio in ("audio_open", "audio_closed"):
+                                    value = row.get(audio) or "{}"
+                                    if value and value != "{}":
+                                        row[audio] = "{}"
+                                        warning = "Eigene Support-Audiodateien müssen auf dem Zielserver erneut hochgeladen oder verlinkt werden. Öffnungszeiten werden übernommen."
+                                        if warning not in warnings:
+                                            warnings.append(warning)
+                    if table in MEDIA_TABLES and not rows.get(table):
+                        rows.pop(table, None)
+        except ValueError:
+            raise
         except Exception:
+            warnings.append(f"{label} konnte nicht vollständig eingelesen werden.")
             continue
 
         if rows:
@@ -495,7 +573,7 @@ def describe_features(features: dict) -> list[dict]:
     out = []
     for key, block in (features or {}).items():
         tables = block.get("tables") or {}
-        count = sum(len(rows) for rows in tables.values())
+        count = sum(len(rows) for rows in tables.values()) + int(bool(block.get("config")))
         out.append(
             {
                 "key": key,
@@ -525,7 +603,7 @@ def describe_features(features: dict) -> list[dict]:
     )
 
 
-async def build_payload(guild, *, include_features: bool = True) -> dict:
+async def build_payload(guild, *, include_features: bool = True, include_media: bool = False, feature_keys=None) -> dict:
     """Den ganzen Server als Vorlage.
 
     Noch **unbereinigt** -- das macht der Aufrufer, damit es genau
@@ -536,7 +614,7 @@ async def build_payload(guild, *, include_features: bool = True) -> dict:
     roles = scan_roles(guild)
 
     payload: dict[str, Any] = {
-        "version": 1,
+        "version": 2,
         "source": {
             "name": guild.name,
             "member_count": int(getattr(guild, "member_count", 0) or 0),
@@ -545,9 +623,12 @@ async def build_payload(guild, *, include_features: bool = True) -> dict:
         "channels": channels,
         "roles": roles,
         "features": {},
+        "warnings": [],
     }
 
     if include_features:
-        payload["features"] = await scan_features(int(guild.id))
+        payload["features"] = await scan_features(int(guild.id), include_media=include_media, warnings=payload["warnings"], feature_keys=feature_keys)
+    if not include_media:
+        payload["warnings"].append("Eigene hochgeladene Bilder werden nur mit der Auswahl »Bilder und GIFs einschließen« geteilt. Öffentliche Bild-Links bleiben erhalten.")
 
     return payload

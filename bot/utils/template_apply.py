@@ -28,6 +28,7 @@ from __future__ import annotations
 
 import asyncio
 import inspect
+import json
 import re
 from typing import Any, Callable
 
@@ -45,7 +46,7 @@ MAX_ROLES = 250
 # geraten.
 STEP_PAUSE = 0.35
 
-_PLACEHOLDER = re.compile(r"\{(channel|role):([^}]{1,100})\}")
+_PLACEHOLDER = re.compile(r"\{(channel|role):([^}]{1,205})\}")
 
 
 class Cancelled(Exception):
@@ -95,7 +96,7 @@ class Report:
     nicht beenden, aber am Ende muss nachvollziehbar sein, was fehlt.
     """
 
-    def __init__(self) -> None:
+    def __init__(self, progress=None) -> None:
         self.created: list[str] = []
         self.deleted: list[str] = []
         self.skipped: list[str] = []
@@ -106,9 +107,12 @@ class Report:
         self.total = 0
         self.done = 0
         self.cancelled = False
+        self.progress = progress
 
     def step(self) -> None:
         self.done = min(self.done + 1, self.total) if self.total else self.done + 1
+        if self.progress:
+            self.progress(self.done, self.total)
 
     def as_dict(self) -> dict:
         return {
@@ -155,7 +159,7 @@ def _overwrite_from(entry: dict):
     return overwrite
 
 
-async def precheck(guild, payload: dict, *, wipe: bool) -> list[str]:
+async def precheck(guild, payload: dict, *, wipe: bool, options=None) -> list[str]:
     """Was dem Bot fehlt, um das durchzuziehen.
 
     Leere Liste heisst: los geht's. Alles andere wird dem Nutzer
@@ -169,37 +173,46 @@ async def precheck(guild, payload: dict, *, wipe: bool) -> list[str]:
         return ["Der Bot ist nicht auf diesem Server."]
 
     perms = me.guild_permissions
-    if not perms.manage_channels:
+    options = options or {"roles": True, "channels": True}
+    admin = bool(getattr(perms, "administrator", False))
+    if (options.get("channels", True) or wipe) and not (admin or perms.manage_channels):
         problems.append("Dem Bot fehlt das Recht »Kanäle verwalten«.")
-    if not perms.manage_roles:
+    if (options.get("roles", True) or wipe) and not (admin or perms.manage_roles):
         problems.append("Dem Bot fehlt das Recht »Rollen verwalten«.")
 
     # Der Bot kann nur Rollen anlegen, die unter seiner eigenen
     # stehen. Ist seine Rolle ganz unten, geht gar nichts -- und das
     # merkt man sonst erst beim ersten Fehlschlag.
     top = getattr(me, "top_role", None)
-    if top is not None and int(getattr(top, "position", 0)) <= 1:
+    if (options.get("roles", True) or wipe) and top is not None and int(getattr(top, "position", 0)) <= 1:
         problems.append(
             "Die Rolle des Bots steht ganz unten. Sie muss über den Rollen "
             "stehen, die er anlegen soll — bitte in den Servereinstellungen "
             "nach oben ziehen."
         )
 
-    roles = payload.get("roles") or []
-    channels = payload.get("channels") or []
-    categories = payload.get("categories") or []
+    roles = (payload.get("roles") or []) if options.get("roles", True) else []
+    channels = (payload.get("channels") or []) if options.get("channels", True) else []
+    categories = (payload.get("categories") or []) if options.get("channels", True) else []
 
     have_roles = len(getattr(guild, "roles", []))
     have_channels = len(getattr(guild, "channels", []))
 
     if not wipe:
-        if have_roles + len(roles) > MAX_ROLES:
+        existing_roles = {r.name for r in getattr(guild, "roles", [])}
+        existing_categories = {c.name for c in getattr(guild, "categories", [])}
+        existing_channels = {(c.name, getattr(getattr(c, "category", None), "name", None))
+                             for c in getattr(guild, "channels", [])}
+        new_roles = sum(r.get("name") not in existing_roles for r in roles)
+        new_categories = sum(c.get("name") not in existing_categories for c in categories)
+        new_channels = sum((c.get("name"), c.get("category") or None) not in existing_channels for c in channels)
+        if have_roles + new_roles > MAX_ROLES:
             problems.append(
                 f"Der Server hätte danach mehr als {MAX_ROLES} Rollen — "
                 "Discords Grenze. Bitte zuerst aufräumen oder »alles "
                 "löschen« wählen."
             )
-        if have_channels + len(channels) + len(categories) > MAX_CHANNELS:
+        if have_channels + new_channels + new_categories > MAX_CHANNELS:
             problems.append(
                 f"Der Server hätte danach mehr als {MAX_CHANNELS} Kanäle — "
                 "Discords Grenze."
@@ -290,6 +303,8 @@ async def wipe_server(guild, report: Report, log: Callable | None = None,
             await _emit(
                 log, f"Rolle {role.name} bleibt (steht über dem Bot)", "warn"
             )
+            report.step()
+            await _breathe(stop)
             continue
         try:
             await role.delete(reason="Vorlage: Server wird neu aufgesetzt")
@@ -336,6 +351,8 @@ async def apply_roles(guild, payload: dict, report: Report,
     for entry in payload.get("roles") or []:
         name = str(entry.get("name") or "").strip()
         if not name or name in made:
+            report.step()
+            await _breathe(stop)
             continue
 
         colour = None
@@ -396,6 +413,11 @@ async def apply_channels(guild, payload: dict, roles: dict[str, Any],
     dead = gone or set()
 
     made_categories: dict[str, Any] = {}
+    made_channels = {c.name: c for c in getattr(guild, "channels", []) if int(c.id) not in dead}
+    for channel in getattr(guild, "channels", []):
+        if int(channel.id) not in dead:
+            parent = getattr(getattr(channel, "category", None), "name", "")
+            made_channels[f"{parent}/{channel.name}"] = channel
     for category in getattr(guild, "categories", []):
         if int(getattr(category, "id", 0)) in dead:
             continue
@@ -406,6 +428,8 @@ async def apply_channels(guild, payload: dict, roles: dict[str, Any],
     ):
         name = str(entry.get("name") or "").strip()
         if not name or name in made_categories:
+            report.step()
+            await _breathe(stop)
             continue
         try:
             created = await guild.create_category(
@@ -414,6 +438,8 @@ async def apply_channels(guild, payload: dict, roles: dict[str, Any],
                 reason="Vorlage angewendet",
             )
             made_categories[name] = created
+            made_channels.setdefault(name, created)
+            made_channels[f"/{name}"] = created
             report.created.append(f"Kategorie {name}")
             await _emit(log, f"Kategorie angelegt: {name}", "create")
         except Exception as error:
@@ -454,6 +480,8 @@ async def apply_channels(guild, payload: dict, roles: dict[str, Any],
                     + (f" in {where}" if where else "")
                     + " (gibt es schon)"
                 )
+            report.step()
+            await _breathe(stop)
             continue
 
         kind = entry.get("kind") or "text"
@@ -503,57 +531,78 @@ async def apply_channels(guild, payload: dict, roles: dict[str, Any],
                 + (f" in {where}" if where else ""),
                 "create",
             )
-            _ = channel
+            made_channels.setdefault(name, channel)
+            made_channels[f"{where or ''}/{name}"] = channel
         except Exception as error:
             report.errors.append(f"Kanal {name}: {error}")
             await _emit(log, f"Kanal {name}: {error}", "error")
         report.step()
         await _breathe(stop)
 
-    return made_categories
+    return {**made_categories, **made_channels}
 
 
-def resolve_placeholders(value, guild):
+def resolve_placeholders(value, guild, references=None):
     """`{channel:name}` und `{role:name}` in echte IDs.
 
     Findet sich nichts, bleibt None stehen -- besser als eine ID von
     einem fremden Server, die hier auf irgendetwas zeigt.
     """
 
+    references = references or {}
+    def resolve(v):
+        return resolve_placeholders(v, guild, references)
     if isinstance(value, dict):
-        return {k: resolve_placeholders(v, guild) for k, v in value.items()}
+        return {str(resolve(k)): resolve(v) for k, v in value.items() if resolve(k) is not None}
     if isinstance(value, list):
-        return [resolve_placeholders(v, guild) for v in value]
+        return [resolve(v) for v in value if resolve(v) is not None]
     if not isinstance(value, str):
         return value
+    if value.strip() == "{guild}":
+        return int(guild.id)
+    if value.strip() == "{id}":
+        return None
+    if value.lstrip().startswith(("{", "[")):
+        try:
+            decoded = json.loads(value)
+            if isinstance(decoded, (dict, list)):
+                return json.dumps(resolve(decoded), ensure_ascii=False)
+        except (ValueError, TypeError):
+            pass
+    def managed_emoji(match):
+        from utils.application_emojis import load_collection
+        return load_collection().get(match[1], "")
+    value = re.sub(r"\{emoji:([a-zA-Z0-9_]+)\}", managed_emoji, value)
+
+    def find(kind, name):
+        if kind == "role" and name == "@everyone":
+            return guild.default_role
+        def matches(item):
+            parent = getattr(getattr(item, "category", None), "name", "")
+            return item.name == name or kind == "channel" and f"{parent}/{item.name}" == name
+        return references.get(kind, {}).get(name) or next((v for v in getattr(guild, "channels" if kind == "channel" else "roles", []) if matches(v)), None)
 
     match = _PLACEHOLDER.fullmatch(value.strip())
     if match:
         kind, name = match.group(1), match.group(2)
         if kind == "channel":
-            found = next(
-                (c for c in getattr(guild, "channels", []) if c.name == name), None
-            )
+            found = find(kind, name)
         else:
             if name == "@everyone":
                 found = guild.default_role
             else:
-                found = next(
-                    (r for r in getattr(guild, "roles", []) if r.name == name), None
-                )
+                found = find(kind, name)
         return int(found.id) if found is not None else None
 
     # Platzhalter mitten im Text -- etwa in einer Willkommensnachricht.
     def _inline(m: re.Match) -> str:
         kind, name = m.group(1), m.group(2)
         if kind == "channel":
-            found = next(
-                (c for c in getattr(guild, "channels", []) if c.name == name), None
-            )
+            found = find(kind, name)
             return f"<#{found.id}>" if found else f"#{name}"
         if name == "@everyone":
             return "@everyone"
-        found = next((r for r in getattr(guild, "roles", []) if r.name == name), None)
+        found = find(kind, name)
         return f"<@&{found.id}>" if found else f"@{name}"
 
     return _PLACEHOLDER.sub(_inline, value)
@@ -561,7 +610,7 @@ def resolve_placeholders(value, guild):
 
 async def apply_features(guild, payload: dict, wanted: dict[str, bool],
                          report: Report, log: Callable | None = None,
-                         stop: Callable | None = None) -> None:
+                         stop: Callable | None = None, *, bot=None, references=None) -> None:
     """Die Dashboard-Einstellungen uebernehmen.
 
     Nur die ausgewaehlten. `wanted` kommt aus dem Reiter "Dashboard
@@ -571,7 +620,9 @@ async def apply_features(guild, payload: dict, wanted: dict[str, bool],
 
     import aiosqlite
 
-    from utils import template_scan
+    from utils import template_scan, template_features, feature_gates
+    premium = feature_gates.has_premium_access(guild.id, None, configure=True)
+    identities = {}
 
     for key, block in (payload.get("features") or {}).items():
         if not wanted.get(key, False):
@@ -583,8 +634,22 @@ async def apply_features(guild, payload: dict, wanted: dict[str, bool],
         label, path, allowed_tables = spec
 
         try:
+            await _breathe(stop)
+            if key == "logging":
+                await template_features.import_logging(guild, block, bot, lambda value: resolve_placeholders(value, guild, references), references)
+                report.created.append(f"Einstellungen: {label}")
+                report.step()
+                continue
+            await template_features.ensure_storage(key, guild.id)
+            total_written = 0
             async with aiosqlite.connect(path) as db:
-                for table, rows in (block.get("tables") or {}).items():
+                db.row_factory = aiosqlite.Row
+                # Serialize quota checks and writes with other dashboard saves.
+                await db.execute("BEGIN IMMEDIATE")
+                tables = block.get("tables") or {}
+                # Parents must exist before local category foreign keys are mapped.
+                for table in allowed_tables:
+                    rows = tables.get(table) or []
                     # Nur Tabellen, die zu DIESER Funktion gehoeren.
                     #
                     # Der Inhalt einer Vorlage kommt aus einer
@@ -645,26 +710,29 @@ async def apply_features(guild, payload: dict, wanted: dict[str, bool],
                     written = 0
 
                     for row in rows:
-                        clean = resolve_placeholders(dict(row), guild)
+                        clean = resolve_placeholders(dict(row), guild, references)
                         clean["guild_id"] = int(guild.id)
                         # Die Nummer aus der Quelldatenbank wuerde hier
                         # mit einer fremden Zeile kollidieren.
-                        clean.pop("id", None)
+                        try:
+                            clean = template_features.prepare_row(key, table, clean, premium=premium)
+                            if table in template_scan.MEDIA_TABLES:
+                                clean = await template_features.decode_media(clean)
+                        except ValueError as error:
+                            report.skipped.append(f"{label}: {error}")
+                            continue
 
                         dropped |= set(clean) - known
                         clean = {k: v for k, v in clean.items() if k in known}
                         if not clean:
                             continue
 
-                        columns = ", ".join(clean)
-                        marks = ", ".join("?" for _ in clean)
                         try:
-                            await db.execute(
-                                f"INSERT OR REPLACE INTO {table} ({columns}) "
-                                f"VALUES ({marks})",
-                                tuple(clean.values()),
-                            )
+                            await template_features.write_row(db, table, clean, identities, premium=premium)
                             written += 1
+                            total_written += 1
+                        except ValueError as error:
+                            report.skipped.append(f"Einstellungen {label}: {error}")
                         except Exception as error:
                             # Eine kaputte Zeile darf die anderen nicht
                             # mitnehmen.
@@ -680,8 +748,12 @@ async def apply_features(guild, payload: dict, wanted: dict[str, bool],
                         )
                     _ = written
                 await db.commit()
-            report.created.append(f"Einstellungen: {label}")
-            await _emit(log, f"Einstellungen übernommen: {label}", "create")
+            if total_written:
+                await template_features.refresh_runtime(bot, guild.id, {key})
+                report.created.append(f"Einstellungen: {label}")
+                await _emit(log, f"Einstellungen übernommen: {label}", "create")
+        except Cancelled:
+            raise
         except Exception as error:
             report.errors.append(f"Einstellungen {label}: {error}")
             await _emit(log, f"Einstellungen {label}: {error}", "error")
@@ -695,6 +767,8 @@ async def apply_template(
     *,
     log: Callable | None = None,
     stop: Callable | None = None,
+    bot=None,
+    progress=None,
 ) -> dict:
     """Alles zusammen. Gibt den Bericht zurueck.
 
@@ -708,9 +782,9 @@ async def apply_template(
         feature_keys  welche Funktionen einzeln (Dict key -> bool)
     """
 
-    report = Report()
+    report = Report(progress)
 
-    problems = await precheck(guild, payload, wipe=bool(options.get("wipe")))
+    problems = await precheck(guild, payload, wipe=bool(options.get("wipe")), options=options)
     if problems:
         report.errors.extend(problems)
         for problem in problems:
@@ -724,6 +798,8 @@ async def apply_template(
     # danach aendert sich der Serverzustand, und eine Zahl, die
     # unterwegs waechst, ist kein Fortschritt.
     report.total = _count_steps(guild, payload, options)
+    if progress:
+        progress(0, report.total)
     await _emit(log, f"{report.total} Schritte geplant", "info")
 
     try:
@@ -736,9 +812,11 @@ async def apply_template(
             gone = await wipe_server(guild, report, log, stop)
 
         roles: dict[str, Any] = {}
+        channels = {}
         if options.get("roles", True):
             await _emit(log, "Rollen werden angelegt …", "step")
-            roles = await apply_roles(guild, payload, report, log, gone, stop)
+            role_payload = payload if options.get("permissions", True) else {**payload, "roles": [{**r, "permissions": []} for r in payload.get("roles") or []]}
+            roles = await apply_roles(guild, role_payload, report, log, gone, stop)
         else:
             for role in getattr(guild, "roles", []):
                 if int(getattr(role, "id", 0)) in gone:
@@ -758,13 +836,13 @@ async def apply_template(
                 working["channels"] = [
                     {**c, "overwrites": []} for c in payload.get("channels") or []
                 ]
-            await apply_channels(guild, working, roles, report, log, gone, stop)
+            channels = await apply_channels(guild, working, roles, report, log, gone, stop)
 
         if options.get("features", False):
             await _emit(log, "Einstellungen werden übernommen …", "step")
             await apply_features(
                 guild, payload, options.get("feature_keys") or {}, report, log,
-                stop,
+                stop, bot=bot, references={"role": roles, "channel": channels},
             )
 
     except Cancelled:

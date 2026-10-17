@@ -29,6 +29,9 @@ nach Eingabe.
 from __future__ import annotations
 
 import time
+import json
+import hashlib
+import secrets
 from typing import TYPE_CHECKING
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -57,6 +60,27 @@ WIPE_DELAY_SECONDS = 10
 # eine Stunde alte Vorschau sagt nichts mehr darueber, was gerade auf
 # dem Server steht.
 WIPE_WINDOW_SECONDS = 900
+_PREVIEWS: dict[str, dict] = {}
+
+
+def _options(data):
+    if not isinstance(data.get("feature_keys", {}), dict):
+        raise HTTPException(400, "Ungültige Funktionsauswahl.")
+    return {"roles": bool(data.get("roles", True)), "channels": bool(data.get("channels", True)),
+            "permissions": bool(data.get("permissions", True)), "features": bool(data.get("features", False)),
+            "wipe": bool(data.get("wipe")), "feature_keys": data.get("feature_keys") or {}}
+
+
+def _selection(payload, options):
+    return {**payload, "roles": payload.get("roles", []) if options["roles"] else [],
+            "channels": payload.get("channels", []) if options["channels"] else [],
+            "categories": payload.get("categories", []) if options["channels"] else [],
+            "features": {k: v for k, v in payload.get("features", {}).items()
+                         if options["features"] and options["feature_keys"].get(k, False)}}
+
+
+def _preview_digest(payload, options):
+    return hashlib.sha256(json.dumps({"payload": payload, "options": options}, sort_keys=True).encode()).hexdigest()
 
 # Rechte, bei denen ein Admin zweimal hinsehen sollte.
 #
@@ -313,7 +337,7 @@ async def admin_delete(template_id: int, actor: str = ""):
 
 
 @router.get("/{guild_id}/scan", summary="Diesen Server einlesen")
-async def scan(guild_id: int, bot: "universitybot" = Depends(get_bot)):
+async def scan(guild_id: int, include_media: bool = False, bot: "universitybot" = Depends(get_bot)):
     """Was auf diesem Server steht -- als Vorschau vor dem Hochladen.
 
     Es wird noch nichts gespeichert. Der Nutzer soll erst sehen, was
@@ -322,7 +346,10 @@ async def scan(guild_id: int, bot: "universitybot" = Depends(get_bot)):
 
     guild = _guild_or_404(bot, guild_id)
 
-    payload = await scanner.build_payload(guild, include_features=True)
+    try:
+        payload = await scanner.build_payload(guild, include_features=True, include_media=include_media)
+    except ValueError as exc:
+        raise HTTPException(400, str(exc)) from exc
     labels = scanner.id_labels(guild)
     clean = store.sanitise(payload, labels)
 
@@ -352,6 +379,10 @@ async def scan(guild_id: int, bot: "universitybot" = Depends(get_bot)):
             "max_description": store.MAX_DESCRIPTION,
         },
         "already": await store.count_for_guild(await _db(), guild_id),
+        "warnings": list(dict.fromkeys(payload.get("warnings", []))),
+        "version": 2,
+        "available_features": [{"key": key, "label": label, "group": scanner.FEATURE_GROUPS.get(key, "Sonstiges")}
+                               for key, (label, _, _) in scanner.FEATURE_TABLES.items()],
     }
 
 
@@ -377,9 +408,15 @@ async def upload(
         )
 
     include = (data or {}).get("include") or {}
-    payload = await scanner.build_payload(
-        guild, include_features=bool(include.get("features", True))
-    )
+    wanted = (data or {}).get("feature_keys")
+    if not isinstance(include, dict) or wanted is not None and not isinstance(wanted, dict):
+        raise HTTPException(400, "Ungültige Funktionsauswahl.")
+    try:
+        payload = await scanner.build_payload(guild, include_features=bool(include.get("features", True)),
+                                              include_media=bool(include.get("media", False)),
+                                              feature_keys={k for k, v in wanted.items() if v} if wanted is not None else None)
+    except ValueError as exc:
+        raise HTTPException(400, str(exc)) from exc
 
     if not include.get("roles", True):
         payload["roles"] = []
@@ -387,6 +424,7 @@ async def upload(
         payload["categories"] = []
         payload["channels"] = []
     if not include.get("permissions", True):
+        payload["roles"] = [{**r, "permissions": []} for r in payload.get("roles") or []]
         payload["categories"] = [
             {**c, "overwrites": []} for c in payload.get("categories") or []
         ]
@@ -417,7 +455,7 @@ async def upload(
             "Bitte die Dashboard-Einstellungen abwählen und erneut versuchen.",
         )
 
-    if not (clean.get("channels") or clean.get("roles") or clean.get("features")):
+    if not (clean.get("channels") or clean.get("categories") or clean.get("roles") or clean.get("features")):
         raise HTTPException(400, "Es wurde nichts ausgewählt.")
 
     visibility = str((data or {}).get("visibility") or "public")
@@ -457,9 +495,9 @@ async def upload(
     return {
         "status": "success",
         "id": template_id,
-        # Genau einmal -- danach steht nur noch der Hash in der
-        # Datenbank.
+        # Own-server codes can also be revealed later through the key route.
         "key": plain_key,
+        "warnings": list(dict.fromkeys(payload.get("warnings", []))),
     }
 
 
@@ -695,9 +733,15 @@ async def preview(
         raise HTTPException(403, "Diese Vorlage braucht einen Zugangscode.")
 
     payload = found.get("payload") or {}
-    wipe = bool((data or {}).get("wipe"))
+    options = _options(data or {})
+    wipe = options["wipe"]
+    selected = _selection(payload, options)
 
-    problems = await applier.precheck(guild, payload, wipe=wipe)
+    problems = await applier.precheck(guild, selected, wipe=wipe, options=options)
+    if wipe and not (options["roles"] and options["channels"]):
+        problems.append("Zum vollständigen Neuaufbau müssen Rollen und Kanäle ausgewählt sein.")
+    if not (selected["roles"] or selected["channels"] or selected["categories"] or selected["features"]):
+        problems.append("Es wurde nichts ausgewählt.")
 
     would_delete = []
     if wipe:
@@ -711,22 +755,34 @@ async def preview(
             for r in getattr(guild, "roles", [])
             if not getattr(r, "is_default", lambda: False)()
             and not getattr(r, "managed", False)
+            and r.position < guild.me.top_role.position
         ]
 
+    now = time.time()
+    for token in list(_PREVIEWS):
+        if now - _PREVIEWS[token]["stamp"] > WIPE_WINDOW_SECONDS:
+            del _PREVIEWS[token]
+    if len(_PREVIEWS) > 2000:
+        _PREVIEWS.pop(next(iter(_PREVIEWS)))
+    token = secrets.token_urlsafe(24)
+    _PREVIEWS[token] = {"guild": guild_id, "template": template_id, "stamp": now,
+                        "digest": _preview_digest(payload, options)}
     return {
         "problems": problems,
         "will_create": {
-            "categories": [c["name"] for c in payload.get("categories") or []],
-            "channels": [c["name"] for c in payload.get("channels") or []],
-            "roles": [r["name"] for r in payload.get("roles") or []],
+            "categories": [c["name"] for c in selected.get("categories") or []],
+            "channels": [c["name"] for c in selected.get("channels") or []],
+            "roles": [r["name"] for r in selected.get("roles") or []],
         },
         "will_delete": would_delete,
-        "features": scanner.describe_features(payload.get("features") or {}),
+        "features": scanner.describe_features(selected.get("features") or {}),
         "guild_name": guild.name,
         # Ab hier laeuft die Wartezeit. Der Wert geht beim Anwenden
         # zurueck an den Server, der nachrechnet -- so kann ein
         # direkter Aufruf der Route die Sperre nicht ueberspringen.
-        "armed_at": time.time(),
+        "armed_at": now,
+        "preview_token": token,
+        "warnings": payload.get("warnings", []),
         "wipe_delay": WIPE_DELAY_SECONDS,
         "wipe_window": WIPE_WINDOW_SECONDS,
         "blocked": bool(found.get("blocked")),
@@ -752,14 +808,7 @@ async def apply(guild_id: int, data: dict, bot: "universitybot" = Depends(get_bo
     if found["locked"]:
         raise HTTPException(403, "Diese Vorlage braucht einen Zugangscode.")
 
-    options = {
-        "roles": bool((data or {}).get("roles", True)),
-        "channels": bool((data or {}).get("channels", True)),
-        "permissions": bool((data or {}).get("permissions", True)),
-        "features": bool((data or {}).get("features", False)),
-        "wipe": bool((data or {}).get("wipe")),
-        "feature_keys": (data or {}).get("feature_keys") or {},
-    }
+    options = _options(data or {})
 
     # Eine gesperrte Vorlage laesst sich nicht mehr anwenden.
     #
@@ -786,34 +835,18 @@ async def apply(guild_id: int, data: dict, bot: "universitybot" = Depends(get_bo
     # Der Zeitstempel kommt aus der `preview`. Die Oberflaeche sperrt
     # den Knopf ohnehin; diese Pruefung ist die zweite Instanz, damit
     # ein direkter Aufruf der Route nicht sofort loeschen kann.
-    if options["wipe"]:
-        try:
-            started = float((data or {}).get("armed_at") or 0)
-        except (TypeError, ValueError):
-            started = 0.0
-
-        waited = time.time() - started
-        if started <= 0:
-            raise HTTPException(
-                400,
-                "Zum Löschen muss vorher geprüft werden — der Ablauf startet "
-                "mit »Prüfen«.",
-            )
-        if waited < WIPE_DELAY_SECONDS:
-            raise HTTPException(
-                400,
-                f"Bitte noch {WIPE_DELAY_SECONDS - int(waited)} Sekunden warten. "
-                "Die Wartezeit ist Absicht: gelöschte Kanäle sind samt Verlauf "
-                "endgültig weg.",
-            )
-        # Eine Vorschau von vorgestern ist keine Vorschau. In der Zeit
-        # kann sich auf dem Server alles geaendert haben.
+    proof = _PREVIEWS.get(str((data or {}).get("preview_token") or ""))
+    if options["wipe"] and not (options["roles"] and options["channels"]):
+        raise HTTPException(400, "Zum Neuaufbau müssen Rollen und Kanäle ausgewählt sein.")
+    if options["wipe"] or (data or {}).get("preview_token"):
+        valid = proof and proof["guild"] == guild_id and proof["template"] == template_id
+        if not valid or proof["digest"] != _preview_digest(found.get("payload") or {}, options):
+            raise HTTPException(400, "Bitte die aktuelle Auswahl erneut prüfen.")
+        waited = time.time() - proof["stamp"]
         if waited > WIPE_WINDOW_SECONDS:
-            raise HTTPException(
-                400,
-                "Die Prüfung ist zu alt. Bitte noch einmal »Prüfen« drücken — "
-                "auf dem Server kann sich inzwischen etwas geändert haben.",
-            )
+            raise HTTPException(400, "Die Prüfung ist abgelaufen. Bitte erneut prüfen.")
+        if options["wipe"] and waited < WIPE_DELAY_SECONDS:
+            raise HTTPException(400, f"Bitte noch {max(1, int(WIPE_DELAY_SECONDS - waited))} Sekunden warten.")
 
     # `actor` kommt aus der Sitzung, `actor_id` wurde nie
     # mitgeschickt. Der Verlauf im Admin-Reiter zeigte deshalb bei
@@ -835,32 +868,29 @@ async def apply(guild_id: int, data: dict, bot: "universitybot" = Depends(get_bo
             "oder abbrechen.",
         )
 
-    await store.bump_uses(db, template_id)
-    await store.log_apply(
-        db,
-        template_id=template_id,
-        guild_id=guild_id,
-        actor_id=actor_id,
-        options=options,
-        wiped=options["wipe"],
-    )
-    await feature_audit.log_action(
-        "template_apply",
-        guild_id=guild_id,
-        detail=f"{found['name']}{' (geleert)' if options['wipe'] else ''}",
-    )
-
-    # Ab hier im Hintergrund.
-    #
-    # Vorher lief das Anwenden IN der HTTP-Antwort. Bei hundert
-    # Kanaelen dauert das mit Discords Rate-Limits ueber zehn Minuten
-    # -- laenger als jedes Zeitlimit zwischen Browser und Server. Der
-    # Nutzer sah einen Ladekreis, dann einen Netzwerkfehler, waehrend
-    # der Bot in Wahrheit weiterarbeitete. Und ein Live-Log war so
-    # ohnehin nicht moeglich: die Antwort kam erst, wenn alles vorbei
-    # war.
+    selected = _selection(found.get("payload") or {}, options)
+    problems = await applier.precheck(guild, selected, wipe=options["wipe"], options=options)
+    if not (selected["roles"] or selected["channels"] or selected["categories"] or selected["features"]):
+        problems.append("Es wurde nichts ausgewählt.")
+    if problems:
+        raise HTTPException(400, " ".join(problems))
+    # No await between checking and reserving: concurrent requests cannot both start.
+    running = _job(guild_id)
+    if running and running["state"] == "running":
+        raise HTTPException(409, "Auf diesem Server läuft bereits eine Vorlage.")
     job = _start_job(guild_id, found, options)
-    _spawn(bot, _run_apply(guild, found.get("payload") or {}, options, job),
+    try:
+        await store.bump_uses(db, template_id)
+        await store.log_apply(db, template_id=template_id, guild_id=guild_id,
+                              actor_id=actor_id, options=options, wiped=options["wipe"])
+        await feature_audit.log_action("template_apply", guild_id=guild_id,
+            detail=f"{found['name']}{' (geleert)' if options['wipe'] else ''}")
+    except Exception:
+        job.update(state="failed", finished=time.time())
+        raise
+    if proof:
+        _PREVIEWS.pop(str((data or {}).get("preview_token") or ""), None)
+    _spawn(bot, _run_apply(guild, found.get("payload") or {}, options, job, bot=bot),
            guild_id)
 
     return {
@@ -930,6 +960,7 @@ def _job(guild_id: int) -> dict | None:
 
 def _start_job(guild_id: int, found: dict, options: dict) -> dict:
     job = {
+        "id": secrets.token_hex(12),
         "guild_id": guild_id,
         "template_id": found["id"],
         "template_name": found["name"],
@@ -956,6 +987,8 @@ def _public_job(job: dict, since: int = 0) -> dict:
     """
 
     return {
+        "id": job["id"],
+        "template_id": job["template_id"],
         "state": job["state"],
         "template_name": job["template_name"],
         "lines": job["lines"][since:],
@@ -969,7 +1002,7 @@ def _public_job(job: dict, since: int = 0) -> dict:
     }
 
 
-async def _run_apply(guild, payload: dict, options: dict, job: dict) -> None:
+async def _run_apply(guild, payload: dict, options: dict, job: dict, *, bot=None) -> None:
     """Der eigentliche Umbau, im Hintergrund."""
 
     async def log(text: str, level: str = "info") -> None:
@@ -987,7 +1020,8 @@ async def _run_apply(guild, payload: dict, options: dict, job: dict) -> None:
 
     try:
         report = await applier.apply_template(
-            guild, payload, options, log=log, stop=stop
+            guild, payload, options, log=log, stop=stop, bot=bot,
+            progress=lambda done, total: job.update(done=done, total=total)
         )
         job["report"] = report
         job["total"] = report.get("total", 0)
