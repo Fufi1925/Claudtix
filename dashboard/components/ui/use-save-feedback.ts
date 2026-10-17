@@ -39,7 +39,7 @@ export function useSaveFeedback(count: number, busy: boolean | undefined, onSave
       attempt.current = false;
       setPending(false);
       setSaved(true);
-      timers.current.clear = setTimeout(() => setSaved(false), 1100);
+      timers.current.clear = setTimeout(() => setSaved(false), 1800);
     } else if (wasBusy.current) {
       attempt.current = false;
       setPending(false);

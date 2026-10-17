@@ -1,8 +1,9 @@
 "use client";
+import { useSaveFeedback } from "@/components/ui/use-save-feedback";
 import { useWebsiteLocale } from "@/lib/i18n/locale";
 import { useWebsiteText } from "@/lib/i18n/use-website-text";
 import { ServerStatsCustom, roleStatsFrom, roleStatName, type RoleStatDraft } from "./server-stats-custom";
-import { DashboardHeadingContent, DashboardPrimaryAction } from "@/components/dashboard/dashboard-page-header";
+import { DashboardHeadingContent, DashboardSaveAction } from "@/components/dashboard/dashboard-page-header";
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
@@ -16,7 +17,6 @@ import {
   Layers3,
   Loader2,
   Lock,
-  Save,
   Server,
   Terminal,
   Users,
@@ -253,6 +253,7 @@ export function ServerStatsPanel({ guildId }: { guildId: string }) {
     }
   };
 
+  const saveFeedback = useSaveFeedback(dirtyCount, saving, save);
   if (loading) return <Loading />;
   if (!data)
     return (
@@ -355,19 +356,7 @@ export function ServerStatsPanel({ guildId }: { guildId: string }) {
             automatisch auf dem neuesten Stand.
           </p>
         </div></DashboardHeadingContent>
-        <DashboardPrimaryAction><button
-          type="button"
-          className="cloudtix-workspace-action"
-          onClick={save}
-          disabled={!dirtyCount || saving || !data.can_manage_channels || Boolean(customError)}
-        >
-          {saving ? (
-            <Loader2 size={15} className="animate-spin" />
-          ) : (
-            <Save size={15} />
-          )}
-          Speichern
-        </button></DashboardPrimaryAction>
+        <DashboardSaveAction count={dirtyCount} onSave={save} busy={saving} blocked={!data.can_manage_channels ? "CloudTIX benötigt das Recht Kanäle verwalten." : customError} fallbackOnly={false} className={"cloudtix-workspace-action"} feedback={saveFeedback} />
       </header>
       <SecurityMetrics
         items={[
@@ -546,6 +535,7 @@ export function ServerStatsPanel({ guildId }: { guildId: string }) {
         </aside>
       </div>
       <StickySaveBar
+        feedback={saveFeedback}
         id="server-stats-save-bar"
         count={dirtyCount}
         busy={saving}

@@ -1,9 +1,9 @@
 "use client";
-import { DashboardPrimaryAction } from "@/components/dashboard/dashboard-page-header";
+import { DashboardSaveAction } from "@/components/dashboard/dashboard-page-header";
 
 import { websiteLocale, useWebsiteLocale } from "@/lib/i18n/locale";
 import React from "react";
-import { ArrowDown, ArrowUp, Check, Eye, GripVertical, Loader2, Save, Search, Server, X } from "lucide-react";
+import { ArrowDown, ArrowUp, Check, Eye, GripVertical, Loader2, Search, Server, X } from "lucide-react";
 import { api } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
@@ -66,7 +66,7 @@ export function HomepageServersAdmin() {
       <div className="flex flex-col gap-5 p-6 sm:flex-row sm:items-center">
         <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl border border-blue-400/20 bg-blue-500/10"><Eye className="h-5 w-5 text-blue-400" /></span>
         <div className="min-w-0 flex-1"><p className="text-[10px] font-black uppercase tracking-[.2em] text-blue-400">Öffentliche Homepage</p><h2 className="mt-1 text-xl font-black text-white">Durchlaufende Server</h2><p className="mt-1 max-w-2xl text-sm leading-6 text-slate-400">Wähle bis zu 20 Server und bestimme ihre Reihenfolge. Nur diese öffentlichen Angaben erscheinen: Name, Serverbild und Mitgliederzahl.</p></div>
-        <DashboardPrimaryAction><button type="button" onClick={save} disabled={!dirty || saving} className="inline-flex items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 py-3 text-sm font-black text-white transition hover:bg-blue-500 disabled:opacity-35">{saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}Speichern</button></DashboardPrimaryAction>
+        <DashboardSaveAction count={Number(dirty)} onSave={save} busy={saving} fallbackOnly={false} className="inline-flex items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 py-3 text-sm font-black text-white transition hover:bg-blue-500 disabled:opacity-35" />
       </div>
       <div className="grid grid-cols-3 border-t border-slate-800 bg-black/10 text-center"><div className="p-4"><p className="text-xl font-black text-white">{selected.length}</p><p className="text-[9px] font-black uppercase tracking-wider text-slate-600">Ausgewählt</p></div><div className="border-x border-slate-800 p-4"><p className="text-xl font-black text-white">20</p><p className="text-[9px] font-black uppercase tracking-wider text-slate-600">Maximum</p></div><div className="p-4"><p className="text-xl font-black text-white">{guilds.length}</p><p className="text-[9px] font-black uppercase tracking-wider text-slate-600">Verfügbar</p></div></div>
     </section>

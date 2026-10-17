@@ -76,17 +76,18 @@ export function DashboardReloadAction({ onReload, busy, label = "Liste aktualisi
   </button></DashboardPrimaryAction>;
 }
 
-export function DashboardSaveAction({ onSave, busy, count, blocked, feedback }: {
+export function DashboardSaveAction({ onSave, busy, count, blocked, feedback, className, fallbackOnly = true, keepInline = false }: {
   onSave: () => void; busy?: boolean; count: number; blocked?: string | null; feedback?: SaveFeedback;
+  className?: string; fallbackOnly?: boolean; keepInline?: boolean;
 }) {
   const localFeedback = useSaveFeedback(count, busy, onSave);
   const status = feedback || localFeedback;
   const { language } = useLanguage();
   const en = language === "en";
   const saving = busy || status.pending;
-  return <DashboardPrimaryAction priority={count || status.saved ? 50 : 20} fallbackOnly>
+  return <DashboardPrimaryAction priority={count || status.saved ? 50 : 20} fallbackOnly={fallbackOnly} keepInline={keepInline}>
     <button type="button" onClick={status.submit} disabled={!count || saving || !!blocked}
-      data-save-confirmed={status.saved} title={blocked || (!count ? (en ? "No unsaved changes" : "Keine ungespeicherten Änderungen") : undefined)} aria-busy={!!saving}>
+      className={className} data-save-confirmed={status.saved} title={blocked || (!count ? (en ? "No unsaved changes" : "Keine ungespeicherten Änderungen") : undefined)} aria-busy={!!saving}>
       {status.saved ? <Check size={16} className="ct-save-check" /> : saving ? <Loader2 size={16} className="animate-spin" /> : <Save size={16} />}
       <span aria-live="polite">{status.saved ? (en ? "Saved" : "Gespeichert") : saving ? (en ? "Saving …" : "Speichert …") : (en ? "Save changes" : "Änderungen speichern")}</span>
     </button>

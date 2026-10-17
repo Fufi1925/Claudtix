@@ -7,7 +7,9 @@ import { toast } from "sonner";
 import { api } from "@/lib/api";
 import { useLanguage } from "@/lib/i18n/LanguageContext";
 import { translateWebsiteText } from "@/lib/i18n/dom-translations";
-import { DashboardPrimaryAction } from "./dashboard-page-header";
+import { DashboardSaveAction } from "./dashboard-page-header";
+import { AnimatedSaveBar } from "@/components/ui/animated-save-bar";
+import { useSaveFeedback } from "@/components/ui/use-save-feedback";
 import { ComposeMessagePreview } from "./compose-message-preview";
 import { DiscordEmojiText } from "./discord-emoji";
 import type { BotEmoji } from "./emoji-picker";
@@ -40,6 +42,7 @@ export function StickyPanel({ guildId }: { guildId: string }) {
   const lock = useRef(false);
   const editor = useRef<HTMLDivElement>(null);
   const dirty = JSON.stringify(draft) !== saved;
+  const saveFeedback = useSaveFeedback(Number(dirty), busy, save);
   const load = useCallback(async () => { const result = await api.getSticky(guildId); if (mounted.current) setData(result); return result as Data; }, [guildId]);
   useEffect(() => { mounted.current = true; setLoading(true); setError(""); setDraft(fresh()); setSaved(JSON.stringify(fresh())); setEditing(null); load().catch(e => { if (mounted.current) setError(e.message); }).finally(() => { if (mounted.current) setLoading(false); }); return () => { mounted.current = false; }; }, [load]);
   useEffect(() => { let current = true; api.getBotEmojis().then(result => {
@@ -89,7 +92,7 @@ export function StickyPanel({ guildId }: { guildId: string }) {
   }
   if (loading) return <div className={styles.loading} role="status"><Loader2 size={20} className="animate-spin" />{t("Sticky-Nachrichten werden geladen …", "Loading sticky messages …")}</div>;
   return <div className={styles.page}>
-    <DashboardPrimaryAction><button type="button" className={`${styles.button} ${styles.primary}`} disabled={busy || !valid || !dirty} onClick={save}>{busy ? <Loader2 size={16} className="animate-spin" /> : <Save size={16} />}{editing ? t("Änderungen speichern", "Save changes") : t("Sticky speichern", "Save sticky")}</button></DashboardPrimaryAction>
+    <DashboardSaveAction count={Number(dirty)} onSave={save} busy={busy} blocked={!valid ? t("Prüfe deine Einstellungen.", "Check your settings.") : undefined} feedback={saveFeedback} className={`${styles.button} ${styles.primary}`} fallbackOnly={false} />
     {error && <div role="alert" className={styles.alert}>{explain(error)}</div>}
     {!data ? <button type="button" className={styles.button} onClick={() => { setLoading(true); load().catch(e => setError(e.message)).finally(() => setLoading(false)); }}>{t("Erneut laden", "Reload")}</button> : <>
       {!data.module_enabled && <p className={styles.notice}>{t("Das Sticky-Modul ist ausgeschaltet. Du kannst Nachrichten vorbereiten; der Bot veröffentlicht sie erst nach dem Aktivieren.", "The Sticky module is off. You can prepare messages; the bot publishes them after the module is enabled.")}</p>}
@@ -113,7 +116,7 @@ export function StickyPanel({ guildId }: { guildId: string }) {
         </div>
         <aside className={styles.previewColumn}><section className={styles.card}><div className={styles.heading}><h3>{t("Live-Vorschau", "Live preview")}</h3><span className={styles.badge}>{draft.payload.kind === "v2" ? "Components v2" : draft.payload.kind === "embed" ? "Embed" : t("Text", "Text")}</span></div><ComposeMessagePreview payload={draft.payload} /><p className={styles.hint}>{t("Die Vorschau sendet nichts. Beim Speichern wird die vorhandene Kopie ersetzt, wenn die Sticky-Nachricht aktiv ist.", "The preview sends nothing. Saving replaces the current copy when the sticky message is active.")}</p></section><section className={styles.help}><Check size={17} /><p>{t("CloudTIX entfernt nur seine eigene Sticky-Kopie. Dafür ist „Nachrichten verwalten“ nicht erforderlich.", "CloudTIX removes only its own sticky copy. Manage Messages is not required for that.")}</p></section></aside>
       </div>
-      {dirty && <div className={styles.saveBar}><span>{t("Ungespeicherte Änderungen", "Unsaved changes")}</span><div><button type="button" className={styles.button} disabled={busy} onClick={() => { setDraft(JSON.parse(saved)); setError(""); }}>{t("Verwerfen", "Discard")}</button><button type="button" className={`${styles.button} ${styles.primary}`} disabled={busy || !valid} onClick={save}><Save size={15} />{t("Speichern", "Save")}</button></div></div>}
+      <AnimatedSaveBar visible={dirty || saveFeedback.saved} className={styles.saveBar}><span role="status" className="inline-flex items-center gap-2">{saveFeedback.saved && <Check size={18} className="ct-save-check" />}{saveFeedback.saved ? t("Gespeichert", "Saved") : t("Ungespeicherte Änderungen", "Unsaved changes")}</span><div><button type="button" className={styles.button} disabled={busy || saveFeedback.pending || saveFeedback.saved} onClick={() => { saveFeedback.reset(); setDraft(JSON.parse(saved)); setError(""); }}>{t("Verwerfen", "Discard")}</button><button type="button" className={`${styles.button} ${styles.primary}`} disabled={busy || saveFeedback.pending || !valid || !dirty} onClick={saveFeedback.submit} data-save-confirmed={saveFeedback.saved}>{saveFeedback.saved ? <Check size={18} className="ct-save-check" /> : <Save size={15} />}{saveFeedback.saved ? t("Gespeichert", "Saved") : t("Speichern", "Save")}</button></div></AnimatedSaveBar>
       <section className={styles.card}><div className={styles.heading}><div><h3>{t("Deine Sticky-Nachrichten", "Your sticky messages")}</h3><p>{data.entries.length} {t("Kanäle eingerichtet", "channels configured")}</p></div><button type="button" className={styles.button} disabled={busy} onClick={() => { load().catch(e => setError(e.message)); }}><RefreshCw size={14} />{t("Aktualisieren", "Refresh")}</button></div>
         {!data.entries.length ? <div className={styles.empty}><Pin size={26} /><strong>{t("Noch keine Sticky-Nachricht.", "No sticky messages yet.")}</strong><p>{t("Wähle oben einen Kanal und gestalte deine erste Nachricht.", "Choose a channel above and design your first message.")}</p></div> : <ul className={styles.entries}>{data.entries.map(entry => <li key={entry.channel_id}>
           <div className={styles.entryHeading}><Hash size={17} /><strong data-no-translate>{entry.channel_name || entry.channel_id}</strong><span className={styles.badge}>{entry.missing ? t("Kanal gelöscht", "Channel deleted") : entry.enabled ? t("Aktiv", "Active") : t("Pausiert", "Paused")}</span><span className={styles.badge}>{entry.payload.kind === "v2" ? "Components v2" : entry.payload.kind === "embed" ? "Embed" : t("Text", "Text")}</span></div>

@@ -38,7 +38,7 @@
 .groupHeading > span { display: grid; gap: 5px; min-width: 0; }
 .groupTitle { font-size: 15px; font-weight: 600; }
 .groupSummary { display: flex; flex-wrap: wrap; gap: 5px; font-size: 12px; font-weight: 400; color: #909090; line-height: 1.5; }
-.groupHeading > svg { flex-shrink: 0; color: #999; transition: transform .22s ease; }
+.groupHeading > svg { flex-shrink: 0; color: #999; transition: transform .32s ease; }
 .chevronOpen { transform: rotate(180deg); }
 .groupBody { display: grid; gap: 16px; padding: 0 16px 16px; }
 .groupBody > :only-child { grid-column: 1 / -1; }

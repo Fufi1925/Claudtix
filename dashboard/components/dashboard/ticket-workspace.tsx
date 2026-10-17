@@ -1,5 +1,5 @@
 "use client";
-import { DashboardPrimaryAction } from "@/components/dashboard/dashboard-page-header";
+import { DashboardPrimaryAction, DashboardSaveAction } from "@/components/dashboard/dashboard-page-header";
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
@@ -7,7 +7,6 @@ import {
   Clock,
   Loader2,
   Plus,
-  Save,
   Send,
   Settings2,
   Ticket,
@@ -22,6 +21,7 @@ import { ChannelPicker, MultiRolePicker } from "@/components/dashboard/pickers";
 import { InlineToggle } from "@/components/dashboard/form-elements";
 import { EmojiText } from "@/components/dashboard/emoji-field";
 import { StickySaveBar, useSaveGuard } from "@/components/dashboard/save-bar";
+import { useSaveFeedback } from "@/components/ui/use-save-feedback";
 import { TicketNotifyPanel } from "@/components/dashboard/ticket-notify-panel";
 import { localizedConfirm } from "@/lib/i18n/browser-language";
 import { TicketSectionContext, TicketSettingsGroup, TicketWorkspaceNavigation } from "./ticket-workspace-layout";
@@ -656,6 +656,7 @@ export function TicketPanels({ guildId }: { guildId: string }) {
       toast.success("Ticket-Einstellungen gespeichert.");
       return true;
     });
+  const saveFeedback = useSaveFeedback(Number(dirty), busy, save);
   const create = () =>
     run(async () => {
       if (!newName.trim()) throw new Error("Bitte gib einen Namen ein.");
@@ -856,9 +857,7 @@ export function TicketPanels({ guildId }: { guildId: string }) {
                       <p className="mb-1 text-xs text-slate-400">{category ? "Kategorie bearbeiten" : "Panel bearbeiten"}</p>
                       <h2 data-no-translate className="break-words text-lg font-semibold text-white">{category?.name || draft.name}</h2>
                     </div>
-                    <DashboardPrimaryAction keepInline priority={dirty ? 50 : 10}><button className={`${BUTTON} bg-[#83c8a1]/15 text-[#83c8a1]`} disabled={busy || !dirty} onClick={save}>
-                      {busy ? <Loader2 size={16} className="animate-spin" /> : <Save size={16} />}Änderungen speichern
-                    </button></DashboardPrimaryAction>
+                    <DashboardSaveAction count={Number(dirty)} onSave={save} busy={busy} feedback={saveFeedback} keepInline fallbackOnly={false} className={`${BUTTON} bg-[#83c8a1]/15 text-[#83c8a1]`} />
                     <button
                       disabled={busy}
                       className={`${BUTTON} text-rose-300`}
@@ -1738,6 +1737,7 @@ export function TicketPanels({ guildId }: { guildId: string }) {
                   </fieldset>
                 </TicketSectionContext.Provider>
                 <StickySaveBar
+                  feedback={saveFeedback}
                   id="ticket-workspace-save"
                   count={dirty ? 1 : 0}
                   busy={busy}

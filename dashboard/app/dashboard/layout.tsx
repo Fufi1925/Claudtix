@@ -18,6 +18,7 @@
 
 
 import { RoleImpactReviewHost } from "@/components/dashboard/role-impact-review";
+import { DashboardDetailsMotion } from "@/components/ui/details-motion";
 import { openLoginPanel } from "@/lib/login-panel";
 
 import { BRAND_LOGO } from "@/lib/brand";
@@ -337,6 +338,7 @@ export default function DashboardLayout({
 
   return (
     <div className={cn("user-dashboard-theme min-h-screen bg-[#0b0b0b] text-slate-200", isAdminRoute ? "cloudtix-admin-shell" : "cloudtix-workspace-shell", !isAdminRoute && navigationCollapsed && "is-nav-collapsed")}>
+      <DashboardDetailsMotion />
       <RoleImpactReviewHost />
       <DiscordIdInspector />
       <CoinPanel />

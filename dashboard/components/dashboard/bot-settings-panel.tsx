@@ -1,8 +1,9 @@
 "use client";
+import { useSaveFeedback } from "@/components/ui/use-save-feedback";
 
 import { WebsiteSelect } from "@/components/ui/website-select";
 import { useWebsiteLocale } from "@/lib/i18n/locale";
-import { DashboardPrimaryAction } from "@/components/dashboard/dashboard-page-header";
+import { DashboardSaveAction } from "@/components/dashboard/dashboard-page-header";
 
 import { useEffect, useMemo, useState } from "react";
 import {
@@ -19,7 +20,6 @@ import {
   LockKeyhole,
   RefreshCw,
   RotateCcw,
-  Save,
   Search,
   Settings2,
   ShieldCheck,
@@ -280,6 +280,7 @@ export function BotSettingsPanel() {
     setDraft(Object.fromEntries(settings.map((s) => [s.key, s.value])));
   const edit = (key: string, value: string) =>
     setDraft((current) => ({ ...current, [key]: value }));
+  const saveFeedback = useSaveFeedback(changed.length, saving, save);
   if (loading)
     return (
       <div
@@ -338,27 +339,7 @@ export function BotSettingsPanel() {
               <RefreshCw size={14} />
               Aktualisieren
             </button>
-            <DashboardPrimaryAction><button
-              disabled={saving || !changed.length || invalid}
-              onClick={() => void save()}
-              className={cn(
-                button,
-                "border-sky-400/30 bg-sky-400/10 text-sky-200",
-              )}
-            >
-              {saving ? (
-                <Loader2 size={14} className="animate-spin" />
-              ) : changed.length ? (
-                <Save size={14} />
-              ) : (
-                <Check size={14} />
-              )}
-              {saving
-                ? "Speichert …"
-                : changed.length
-                  ? "Änderungen speichern"
-                  : "Alles gespeichert"}
-            </button></DashboardPrimaryAction>
+            <DashboardSaveAction count={changed.length} onSave={save} busy={saving} blocked={invalid ? "Bitte korrigiere die markierten Felder vor dem Speichern." : undefined} fallbackOnly={false} className={cn(button, "border-sky-400/30 bg-sky-400/10 text-sky-200")} feedback={saveFeedback} />
           </div>
         </div>
         <div className="grid grid-cols-2 divide-x divide-white/[0.06] border-t border-white/[0.06] bg-black/10 sm:grid-cols-4">
@@ -770,6 +751,7 @@ export function BotSettingsPanel() {
         </div>
       </div>
       <StickySaveBar
+        feedback={saveFeedback}
         id="botsettings-save-bar"
         count={changed.length}
         busy={saving}

@@ -1,5 +1,5 @@
 "use client";
-import { DashboardHeadingContent, DashboardPrimaryAction } from "@/components/dashboard/dashboard-page-header";
+import { DashboardHeadingContent, DashboardSaveAction } from "@/components/dashboard/dashboard-page-header";
 
 import { useEffect, useRef, useState } from "react";
 import {
@@ -8,7 +8,6 @@ import {
   Loader2,
   Plus,
   Power,
-  Save,
   Send,
   Trash2,
 } from "lucide-react";
@@ -354,19 +353,7 @@ export function TodoPanel({ guildId }: { guildId: string }) {
           </p>
         </div></DashboardHeadingContent>
         <div className="ct-todo-header-actions">
-          <DashboardPrimaryAction><button
-            type="button"
-            disabled={saving || toggling || sending || !dirty}
-            onClick={save}
-            className="cloudtix-workspace-action"
-          >
-            {saving ? (
-              <Loader2 size={16} className="animate-spin" />
-            ) : (
-              <Save size={16} />
-            )}
-            {saving ? "Speichert …" : "Speichern"}
-          </button></DashboardPrimaryAction>
+          <DashboardSaveAction count={Number(dirty)} onSave={save} busy={saving} blocked={toggling || sending ? "Bitte warte, bis die laufende Aktion beendet ist." : undefined} fallbackOnly={false} className={"cloudtix-workspace-action"} />
         </div>
       </header>
       <fieldset

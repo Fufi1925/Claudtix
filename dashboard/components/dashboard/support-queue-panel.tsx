@@ -7,7 +7,9 @@ import { AlertTriangle, ArrowRight, AudioLines, Check, ChevronDown, Clock3, Head
 import { toast } from "sonner";
 import { api } from "@/lib/api";
 import { cn } from "@/lib/utils";
-import { DashboardPrimaryAction } from "@/components/dashboard/dashboard-page-header";
+import { DashboardSaveAction } from "@/components/dashboard/dashboard-page-header";
+import { AnimatedSaveBar } from "@/components/ui/animated-save-bar";
+import { useSaveFeedback } from "@/components/ui/use-save-feedback";
 
 import { useWebsiteText } from "@/lib/i18n/use-website-text";
 import { useWebsiteLocale } from "@/lib/i18n/locale";
@@ -168,6 +170,7 @@ export function SupportQueuePanel({ guildId }: { guildId: string }) {
     return () => { disposed = true; clearInterval(timer); };
   }, [guildId, refresh]);
   const dirty = !!draft && JSON.stringify(draft) !== saved;
+  const saveFeedback = useSaveFeedback(Number(dirty), saving, save);
   editing.current = dirty;
   useEffect(() => { if (!dirty) return; const warn = (e: BeforeUnloadEvent) => { e.preventDefault(); e.returnValue = ""; }; window.addEventListener("beforeunload", warn); return () => window.removeEventListener("beforeunload", warn); }, [dirty]);
   function patch(values: Partial<Draft>) { setDraft(prev => prev ? { ...prev, ...values } : prev); }
@@ -207,7 +210,7 @@ export function SupportQueuePanel({ guildId }: { guildId: string }) {
     event.preventDefault(); changeTab(tabs[next].id);
   };
   return <div data-no-translate className={styles.page} style={palette}>
-    <DashboardPrimaryAction><button type="button" onClick={save} disabled={saving || !dirty} className={cn(button, styles.primary)}><Save size={16} />{saving ? tr("Wird gespeichert …") : tr("Änderungen speichern")}</button></DashboardPrimaryAction>
+    <DashboardSaveAction count={Number(dirty)} onSave={save} busy={saving} feedback={saveFeedback} className={cn(button, styles.primary)} fallbackOnly={false} />
     {error && <div role="alert" className={styles.alert}><AlertTriangle size={18} />{tr(error)}</div>}
     <div className={styles.metrics} aria-label={tr("Live-Status")}>
       {[
@@ -318,6 +321,6 @@ export function SupportQueuePanel({ guildId }: { guildId: string }) {
       </fieldset>
       <StageConfiguration guildId={guildId} module="supportqueue" config={draft} />
     </div>
-    {dirty && <div className={styles.saveBar}><span><i />{tr("Ungespeicherte Änderungen")}</span><div><button type="button" className={button} disabled={saving} onClick={() => { setDraft(JSON.parse(saved)); setError(""); }}>{tr("Verwerfen")}</button><button type="button" className={cn(button, styles.primary)} disabled={saving} onClick={save}>{saving ? <Loader2 size={16} className="animate-spin" /> : <Save size={16} />}{tr("Speichern")}</button></div></div>}
+    <AnimatedSaveBar visible={dirty || saveFeedback.saved} className={styles.saveBar}><span role="status">{saveFeedback.saved ? <Check size={18} className="ct-save-check" /> : <i />}{tr(saveFeedback.saved ? "Gespeichert" : "Ungespeicherte Änderungen")}</span><div><button type="button" className={button} disabled={saving || saveFeedback.pending || saveFeedback.saved} onClick={() => { saveFeedback.reset(); setDraft(JSON.parse(saved)); setError(""); }}>{tr("Verwerfen")}</button><button type="button" className={cn(button, styles.primary)} disabled={saving || saveFeedback.pending || !dirty} onClick={saveFeedback.submit} data-save-confirmed={saveFeedback.saved}>{saveFeedback.saved ? <Check size={18} className="ct-save-check" /> : saving ? <Loader2 size={16} className="animate-spin" /> : <Save size={16} />}{tr(saveFeedback.saved ? "Gespeichert" : "Speichern")}</button></div></AnimatedSaveBar>
   </div>;
 }

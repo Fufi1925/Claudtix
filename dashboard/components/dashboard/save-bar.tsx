@@ -29,7 +29,7 @@ import { DashboardSaveAction } from "@/components/dashboard/dashboard-page-heade
 import { localizedConfirm } from "@/lib/i18n/browser-language";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Check, Loader2, Save } from "lucide-react";
-import { useSaveFeedback } from "@/components/ui/use-save-feedback";
+import { useSaveFeedback, type SaveFeedback } from "@/components/ui/use-save-feedback";
 import { useMotionPresence } from "@/components/ui/animated-collapse";
 import { useLanguage } from "@/lib/i18n/LanguageContext";
 import { toast } from "sonner";
@@ -53,6 +53,8 @@ export interface StickySaveBarProps {
   blocked?: string | null;
   /** A shared page can keep its bottom bar without claiming another tab's header. */
   headerAction?: boolean;
+  /** Share confirmation with a feature's inline and header save buttons. */
+  feedback?: SaveFeedback;
 }
 
 export function StickySaveBar({
@@ -64,8 +66,10 @@ export function StickySaveBar({
   id = "save-bar",
   blocked,
   headerAction = true,
+  feedback: sharedFeedback,
 }: StickySaveBarProps) {
-  const feedback = useSaveFeedback(count, busy, onSave);
+  const localFeedback = useSaveFeedback(count, busy, onSave);
+  const feedback = sharedFeedback || localFeedback;
   const visible = count > 0 || feedback.saved;
   const present = useMotionPresence(visible);
   const { language } = useLanguage();
