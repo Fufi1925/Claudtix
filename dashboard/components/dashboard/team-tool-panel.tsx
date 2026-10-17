@@ -12,7 +12,6 @@ import { DashboardPrimaryAction } from "./dashboard-page-header";
 import { StickySaveBar, useSaveGuard } from "./save-bar";
 import { StageConfiguration } from "./operations-workspace";
 import { DiscordEmojiText } from "./discord-emoji";
-import { CloudyEmoji, type CloudyEmojiName } from "./cloudy-emoji";
 import styles from "./team-tool.module.css";
 
 type Kind = "activity-check" | "shifts" | "ai-chat";
@@ -124,9 +123,6 @@ export function TeamToolPanel({ guildId, kind }: { guildId: string; kind: Kind }
     ["website", panelText("Meine Schichten", "My shifts")],
     ["clock", panelText("Planung & Übergaben", "Planning & handovers")],
   ];
-  const previewCloudy: Record<string, CloudyEmojiName> = {
-    check: "cloudy_on_duty", timeout: "cloudy_break", right: "cloudy_on_duty", clock: "cloudy_handover",
-  };
   const pausedCount = state.active?.filter(shift => shift.paused_at != null).length || 0;
 
   return <><div className={styles.page} data-no-translate>
@@ -196,14 +192,12 @@ export function TeamToolPanel({ guildId, kind }: { guildId: string; kind: Kind }
           <h3 className="font-semibold mt-2"><DiscordEmojiText text={draft.title || panelText("Schichtsystem", "Shift system")} /></h3>
           <p className="text-sm whitespace-pre-wrap my-3"><DiscordEmojiText text={draft.message || panelText("Melde dich zum Dienst an und verwalte deine Schicht direkt hier.", "Check in for duty and manage your shift right here.")} /></p>
           <div className={styles.previewDivider} />
-          <p className="flex flex-wrap items-center gap-2 text-sm font-semibold"><CloudyEmoji name="cloudy_on_duty" size={22} />{panelText("Im Dienst", "On duty")}: {(state.active?.length || 0) - pausedCount}<span aria-hidden="true">·</span><CloudyEmoji name="cloudy_break" size={22} />{panelText("In Pause", "On break")}: {pausedCount}</p>
+          <p className="text-sm font-semibold">{panelText("Im Dienst", "On duty")}: {(state.active?.length || 0) - pausedCount} · {panelText("In Pause", "On break")}: {pausedCount}</p>
           <p className={styles.hint}>{panelText("Die aktuelle Teamübersicht erscheint hier.", "The current team roster appears here.")}</p>
           <div className={styles.previewDivider} />
           <div className={styles.previewControls}>{previewControls.map(([icon, label]) => <span key={icon} className={styles.previewControl}>
-            {previewCloudy[icon] ? <CloudyEmoji name={previewCloudy[icon]} size={20} /> : <>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={`/emojis/cloudtix/neutral/neutral_${icon}.png`} alt="" width={18} height={18} />
-            </>}
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={`/emojis/cloudtix/neutral/neutral_${icon}.png`} alt="" width={18} height={18} />
             <DiscordEmojiText text={label} />
           </span>)}</div>
           <div className={styles.previewDivider} />
@@ -225,9 +219,9 @@ export function TeamToolPanel({ guildId, kind }: { guildId: string; kind: Kind }
           </article>)}
           {report && <div className={styles.report} aria-live="polite">{(["responded", "pending"] as const).map(key => <section className={styles.row} key={key}><h3 className="font-semibold">{key === "responded" ? s("Reagiert", "Responded") : s("Nicht reagiert", "Not responded")} ({report[key].length})</h3>{report[key].map(id => <a key={id} href={`https://discord.com/users/${id}`} target="_blank" rel="noopener noreferrer">@{id}</a>)}{!report[key].length && <span>—</span>}</section>)}</div>}
         </> : kind === "shifts" ? <>
-          <h2 className="flex items-center gap-2"><CloudyEmoji name="cloudy_on_duty" size={26} />{s("Gerade im Dienst", "Currently on shift")} · {state.active?.length || 0}</h2><p className={styles.hint}>{s("Schichten bleiben nach einem Bot-Neustart erhalten. Bei Verlust der Teamrolle endet die Schicht automatisch.", "Shifts survive a bot restart. Losing the team role automatically ends a shift.")}</p>
+          <h2>{s("Gerade im Dienst", "Currently on shift")} · {state.active?.length || 0}</h2><p className={styles.hint}>{s("Schichten bleiben nach einem Bot-Neustart erhalten. Bei Verlust der Teamrolle endet die Schicht automatisch.", "Shifts survive a bot restart. Losing the team role automatically ends a shift.")}</p>
           {state.panel && <a className="inline-block underline text-sm mt-4" href={link(state.panel.channel_id, state.panel.message_id)} target="_blank" rel="noopener noreferrer">{s("Schichtpanel in Discord öffnen", "Open shift panel in Discord")}</a>}
-          {state.active?.map(shift => <div key={shift.user_id} className={styles.row}><strong className="flex items-center gap-2"><CloudyEmoji name={shift.paused_at != null ? "cloudy_break" : "cloudy_on_duty"} size={22} />{shift.name}</strong><span className={styles.hint}>{s("Seit", "Since")} {date(shift.started_at)}</span></div>)}
+          {state.active?.map(shift => <div key={shift.user_id} className={styles.row}><strong>{shift.name}</strong><span className={styles.hint}>{s("Seit", "Since")} {date(shift.started_at)}</span></div>)}
           {!state.active?.length && <p className={`${styles.hint} mt-4`}>{s("Aktuell ist niemand on-shift.", "Nobody is on shift right now.")}</p>}
           <p className={`${styles.hint} mt-4`}>{s("Pro Server gibt es ein aktives Schichtpanel. Veröffentlichst du es in einem neuen Kanal, ersetzt es das vorherige Panel.", "Each server has one active shift panel. Publishing in a new channel replaces the previous panel.")}</p>
         </> : <>

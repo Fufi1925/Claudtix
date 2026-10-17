@@ -15,25 +15,11 @@ from utils import (
     dm_preferences,
     guild_modules,
 )
-from utils.panels import ACCENT, container, StatusCard
+from utils.panels import container, StatusCard
 from utils.shift_panel import symbols, tr
 from utils.links import dashboard_url
 
 log = logging.getLogger(__name__)
-
-
-def semantic_card(title, body, symbol, *, tone="info"):
-    """Resolve semantic artwork for the current main/custom application."""
-    view = discord.ui.LayoutView(timeout=None)
-    view.add_item(
-        container(
-            discord.ui.TextDisplay(f"### {symbols()[symbol]} {title}"),
-            discord.ui.Separator(),
-            discord.ui.TextDisplay(body),
-            accent_color=ACCENT.get(tone, ACCENT["info"]),
-        )
-    )
-    return view
 
 
 class SlotPicker(discord.ui.LayoutView):
@@ -44,7 +30,7 @@ class SlotPicker(discord.ui.LayoutView):
         s = lambda de, en: tr(lang, de, en)
         box = container(
             discord.ui.TextDisplay(
-                f"## {icons['week' if kind == 'team' else 'booking']} {s('Schichtplanung', 'Shift planning') if kind == 'team' else s('Supporttermine', 'Support appointments')}"
+                f"## {icons['week']} {s('Schichtplanung', 'Shift planning') if kind == 'team' else s('Supporttermine', 'Support appointments')}"
             )
         )
         slots = sorted(
@@ -61,7 +47,7 @@ class SlotPicker(discord.ui.LayoutView):
                     label=r["data"]["title"][:100],
                     value=r["id"],
                     description=f"{r['data']['start_label']} · {r['data']['capacity']} {s('Plätze', 'places')}",
-                    emoji=icons["week" if kind == "team" else "booking"],
+                    emoji=icons["week"],
                 )
                 for r in slots
             ]
@@ -82,13 +68,12 @@ class SlotPicker(discord.ui.LayoutView):
                         {"id": picker.values[0]},
                     )
                     await interaction.followup.send(
-                        view=semantic_card(
+                        view=StatusCard(
                             s("Gebucht", "Booked"),
                             s(
                                 "Dein Platz wurde reserviert.",
                                 "Your place has been reserved.",
                             ),
-                            "booking",
                             tone="success",
                         ),
                         ephemeral=True,
@@ -170,16 +155,9 @@ class Planning(commands.Cog):
         try:
             result = await service.change(inter.guild, inter.user, action, data)
             label = tr(inter.locale, "Gespeichert", "Saved")
-            symbol = (
-                "swap"
-                if action.startswith("swap_")
-                else "handover"
-                if "handover" in action
-                else "booking"
-            )
             await inter.followup.send(
-                view=semantic_card(
-                    label, f"{label}.\n`{result.get('id', '')}`", symbol, tone="success"
+                view=StatusCard(
+                    label, f"{label}.\n`{result.get('id', '')}`", tone="success"
                 ),
                 ephemeral=True,
                 allowed_mentions=discord.AllowedMentions.none(),
@@ -267,17 +245,9 @@ class Planning(commands.Cog):
         from utils.shift_stats import duration
 
         content = f"{duration(progress['active_seconds'], inter.locale)} / {duration(progress['target_seconds'], inter.locale)}"
-        reached = progress["percent"] is not None and progress["percent"] >= 100
-        if reached:
-            content += "\n" + tr(
-                inter.locale, "Wochenziel erreicht!", "Weekly goal achieved!"
-            )
         await inter.followup.send(
-            view=semantic_card(
-                tr(inter.locale, "Mein Wochenziel", "My weekly goal"),
-                content,
-                "goal" if reached else "stats",
-                tone="success" if reached else "info",
+            view=StatusCard(
+                tr(inter.locale, "Mein Wochenziel", "My weekly goal"), content
             ),
             ephemeral=True,
         )
@@ -344,9 +314,7 @@ class Planning(commands.Cog):
         guild = self.bot.get_guild(int(server_id)) if server_id.isdigit() else None
         if guild is None:
             return await inter.response.send_message(
-                view=semantic_card(
-                    "Appeal", "Server unavailable.", "review", tone="warning"
-                ),
+                view=StatusCard("Appeal", "Server unavailable.", tone="warning"),
                 ephemeral=True,
             )
         await inter.response.defer(ephemeral=True, thinking=True)
@@ -355,18 +323,16 @@ class Planning(commands.Cog):
                 guild, inter.user, "appeal_create", {"id": case_id, "reason": reason}
             )
             await inter.followup.send(
-                view=semantic_card(
+                view=StatusCard(
                     "Appeal",
                     f"Your appeal has been saved.\n`{result['id']}`",
-                    "review",
                     tone="success",
                 ),
                 ephemeral=True,
             )
         except (ValueError, PermissionError) as error:
             await inter.followup.send(
-                view=semantic_card("Appeal", str(error), "review", tone="warning"),
-                ephemeral=True,
+                view=StatusCard("Appeal", str(error), tone="warning"), ephemeral=True
             )
 
     @tasks.loop(seconds=60)
@@ -438,10 +404,9 @@ class Planning(commands.Cog):
                     lang = dm_preferences.language(uid)
                     title = tr(lang, "Erinnerung", "Reminder")
                     await user.send(
-                        view=semantic_card(
+                        view=StatusCard(
                             title,
                             f"{discord.utils.escape_mentions(discord.utils.escape_markdown(d['title']))}\n{guild.name}\n<t:{int(d['start'])}:F>",
-                            "booking" if booking_id else "review",
                             tone="info",
                         ),
                         allowed_mentions=discord.AllowedMentions.none(),

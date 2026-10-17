@@ -17,3 +17,15 @@ nachlesen können.
 # Sprachgebrauch des Nutzers
 
 - Wenn der Nutzer „aleks“ schreibt, meint er „alles“.
+
+# Optionale Cloudy-Emojis
+
+- Die sieben Emojis `cloudy_on_duty`, `cloudy_break`, `cloudy_swap`,
+  `cloudy_handover`, `cloudy_goal`, `cloudy_review` und `cloudy_booking`
+  sind ausschließlich zusätzliche, manuell im Dashboard auswählbare Emojis.
+- Sie dürfen niemals bestehende Emojis ersetzen oder automatisch in
+  Standardnachrichten, Panels, Buttons oder Statusanzeigen eingesetzt werden.
+- Automatischer Upload und Anzeige in der Emoji-Auswahl bleiben erlaubt.
+  Explizit vom Nutzer ausgewählte Motive bei späteren Panel-Updates erhalten.
+- Die Kennzeichnung `manual_only` und diese Regel auch beim Neuerzeugen der
+  Sammlung beibehalten.

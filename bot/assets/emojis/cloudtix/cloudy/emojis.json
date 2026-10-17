@@ -38,7 +38,8 @@
       "static_file": "cloudy/cloudy_on_duty.png",
       "animation_frames": 1,
       "animation_duration_ms": 0,
-      "animation_playback": "still"
+      "animation_playback": "still",
+      "manual_only": true
     },
     {
       "key": "cloudy_break",
@@ -74,7 +75,8 @@
       "static_file": "cloudy/cloudy_break.png",
       "animation_frames": 30,
       "animation_duration_ms": 2100,
-      "animation_playback": "loop"
+      "animation_playback": "loop",
+      "manual_only": true
     },
     {
       "key": "cloudy_swap",
@@ -109,7 +111,8 @@
       "static_file": "cloudy/cloudy_swap.png",
       "animation_frames": 16,
       "animation_duration_ms": 3290,
-      "animation_playback": "once"
+      "animation_playback": "once",
+      "manual_only": true
     },
     {
       "key": "cloudy_handover",
@@ -144,7 +147,8 @@
       "static_file": "cloudy/cloudy_handover.png",
       "animation_frames": 1,
       "animation_duration_ms": 0,
-      "animation_playback": "still"
+      "animation_playback": "still",
+      "manual_only": true
     },
     {
       "key": "cloudy_goal",
@@ -180,7 +184,8 @@
       "static_file": "cloudy/cloudy_goal.png",
       "animation_frames": 26,
       "animation_duration_ms": 3290,
-      "animation_playback": "once"
+      "animation_playback": "once",
+      "manual_only": true
     },
     {
       "key": "cloudy_review",
@@ -217,7 +222,8 @@
       "static_file": "cloudy/cloudy_review.png",
       "animation_frames": 1,
       "animation_duration_ms": 0,
-      "animation_playback": "still"
+      "animation_playback": "still",
+      "manual_only": true
     },
     {
       "key": "cloudy_booking",
@@ -253,7 +259,8 @@
       "static_file": "cloudy/cloudy_booking.png",
       "animation_frames": 1,
       "animation_duration_ms": 0,
-      "animation_playback": "still"
+      "animation_playback": "still",
+      "manual_only": true
     }
   ]
 }

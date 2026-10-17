@@ -7,7 +7,6 @@ import discord
 from utils import dm_preferences, emoji
 from utils.panels import container
 from utils import support_cases as cases
-from utils.shift_panel import symbols
 
 FOOTER = Path(__file__).resolve().parent.parent / "assets" / "support-footer.gif"
 CASE_BUTTON_PATTERN = r"cloudtix:sc:(S-[A-F0-9]{10}):(claim|close|transfer|comment|review|rate[1-5])"
@@ -35,14 +34,13 @@ def finish(box, *, show_banner=True):
 
 def case_view(case, role_id=None, *, show_banner=True):
     lang = case["language"]
-    icons = symbols()
     def text(de, en):
         return tr(lang, de, en)
     uid, sid = case["user_id"], case["supporter_id"]
     state = case["status"]
     titles = {
         "waiting": (emoji.ICONS_PLUS, text("Ein neuer Supportfall", "A new support case")),
-        "active": (icons["on"], text("Supportfall in Bearbeitung", "Support case in progress")),
+        "active": (emoji.ICONS_MUSIC, text("Supportfall in Bearbeitung", "Support case in progress")),
         "closed": (emoji.TICK, text("Supportfall beendet", "Support case completed")),
         "cancelled": (emoji.CROSS_ALT, text("Supportfall abgebrochen", "Support case cancelled")),
     }
@@ -74,7 +72,7 @@ def case_view(case, role_id=None, *, show_banner=True):
         topic = discord.utils.escape_mentions(discord.utils.escape_markdown(case["topic_name"]))
         detail.append(f"• {emoji.INFO} **{text('Fachgebiet', 'Specialty')}:** {topic}")
     if sid:
-        detail.append(f"• {icons['on']} **{text('Supporter', 'Supporter')}:** <@{sid}>")
+        detail.append(f"• {emoji.MANAGER} **{text('Supporter', 'Supporter')}:** <@{sid}>")
     if state == "active":
         detail.append(f"• {emoji.CHANNEL} **{text('Kanal', 'Channel')}:** <#{case['voice_channel_id']}>")
     if state == "closed":
@@ -94,11 +92,11 @@ def case_view(case, role_id=None, *, show_banner=True):
         box.add_item(discord.ui.TextDisplay(f"**{emoji.MESSAGE} {text('Kommentare', 'Comments')}**\n" + "\n".join(lines)))
     box.add_item(discord.ui.Separator())
     if not sid:
-        box.add_item(discord.ui.ActionRow(button(case, "claim", text("Übernehmen", "Take case"), icons["on"], state != "waiting")))
+        box.add_item(discord.ui.ActionRow(button(case, "claim", text("Übernehmen", "Take case"), emoji.TICK, state != "waiting")))
     else:
         box.add_item(discord.ui.ActionRow(
             button(case, "close", text("Schließen", "Close"), emoji.CROSS_ALT, state != "active"),
-            button(case, "transfer", text("Übertragen", "Transfer"), icons["handover"], state != "active")))
+            button(case, "transfer", text("Übertragen", "Transfer"), emoji.FORWARD, state != "active")))
         box.add_item(discord.ui.ActionRow(button(case, "comment", text("Kommentar hinzufügen", "Add comment"), emoji.MESSAGE)))
     if case.get("notes_thread_id"):
         box.add_item(discord.ui.ActionRow(discord.ui.Button(

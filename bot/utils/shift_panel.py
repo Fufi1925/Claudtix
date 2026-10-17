@@ -31,32 +31,8 @@ def symbols():
         "dashboard": "neutral_website",
         "previous": "neutral_previous",
         "next": "neutral_next",
-        "swap": "neutral_repeat",
-        "handover": "neutral_audit",
-        "goal": "neutral_check",
-        "review": "neutral_security",
-        "booking": "neutral_calendar",
     }
-    icons = {name: collection[key] for name, key in keys.items()}
-    cloudy = {
-        "on": "cloudy_on_duty",
-        "resume": "cloudy_on_duty",
-        "pause": "cloudy_break",
-        "swap": "cloudy_swap",
-        "handover": "cloudy_handover",
-        "goal": "cloudy_goal",
-        "review": "cloudy_review",
-        "booking": "cloudy_booking",
-    }
-    for name, key in cloudy.items():
-        candidate = collection.get(key)
-        # Keep the installed neutral custom icon until the new artwork is uploaded.
-        if candidate and (
-            candidate.startswith(("<:", "<a:"))
-            or not icons[name].startswith(("<:", "<a:"))
-        ):
-            icons[name] = candidate
-    return icons
+    return {name: collection[key] for name, key in keys.items()}
 
 
 def control(label, action, icon, *, disabled=False, url=None):
@@ -198,7 +174,7 @@ class PublicShiftPanel(discord.ui.LayoutView):
                     control(
                         s("Planung & Übergaben", "Planning & handovers"),
                         "planning",
-                        icons["handover"],
+                        icons["week"],
                         disabled=locked,
                         url=f"{dashboard_url()}/dashboard/operations?server={guild_id}&area=team",
                     )

@@ -129,6 +129,9 @@ def load_collection(application_id=None):
                   for entry in MANIFEST["emojis"]}
     # Later active packs override the matching semantic keys and constants.
     for entry in MANIFEST["emojis"]:
+        # Optional artwork must never replace another emoji automatically.
+        if entry.get("manual_only", False):
+            continue
         if entry.get("replaces"):
             collection[entry["replaces"]] = collection[entry["key"]]
         for semantic_key in entry.get("replaces_keys", []):
@@ -140,6 +143,8 @@ def apply_constants(namespace, collection):
     for entry in MANIFEST["emojis"]:
         value = collection[entry["key"]]
         namespace[f"CT_{entry['key'].upper()}"] = value
+        if entry.get("manual_only", False):
+            continue
         for constant in entry["constants"]:
             namespace[constant] = value
 

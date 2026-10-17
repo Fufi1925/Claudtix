@@ -5,6 +5,15 @@ and facial proportions. White clouds, neutral gray details and rounded charcoal
 tiles match the existing CloudTIX Neutral pack. Only the on-duty availability dot
 uses a green accent. No third-party raster artwork is included or modified.
 
+## Manual selection only
+
+These seven emojis are optional extras, like the GitHub emoji. Users choose
+these motifs themselves in the dashboard emoji picker. They never replace
+existing icons or appear automatically in standard panels, messages or buttons.
+The manifest marks every entry `manual_only`; panel normalization preserves an
+explicit selection without mapping generic Unicode or feature labels to Cloudy.
+Automatic application upload and catalog availability remain enabled.
+
 ## Contents
 
 - `cloudy_on_duty`: Cloudy with a headset and availability dot.
