@@ -1,5 +1,6 @@
 "use client";
 
+import { WebsiteSelect } from "@/components/ui/website-select";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { usePathname } from "next/navigation";
@@ -277,7 +278,7 @@ export function BugReportButton({ supportInvite }: { supportInvite: string }) {
               <label htmlFor="cloudtix-bug-priority">
                 Wie sehr stört der Fehler?
               </label>
-              <select
+              <WebsiteSelect
                 id="cloudtix-bug-priority"
                 value={priority}
                 onChange={(event) => setPriority(event.target.value)}
@@ -292,7 +293,7 @@ export function BugReportButton({ supportInvite }: { supportInvite: string }) {
                 <option value="critical">
                   Die Website oder das Dashboard ist nicht benutzbar
                 </option>
-              </select>
+              </WebsiteSelect>
               <p className="cloudtix-bug-context">
                 Betroffene Seite: <span>{page}</span>
               </p>

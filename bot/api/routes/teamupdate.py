@@ -27,6 +27,8 @@ Vorschau benutzt dieselbe Funktion wie das Senden.
 
 from __future__ import annotations
 
+from utils.discord_choices import ordered_channels, ordered_roles
+
 from typing import TYPE_CHECKING
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -66,11 +68,7 @@ def _roles_of(guild) -> list[dict]:
     ich = getattr(guild, "me", None)
     oben = getattr(ich, "top_role", None) if ich is not None else None
 
-    for role in sorted(
-        getattr(guild, "roles", []) or [],
-        key=lambda r: getattr(r, "position", 0),
-        reverse=True,
-    ):
+    for role in ordered_roles(guild):
         if getattr(role, "is_default", lambda: False)():
             continue
         if getattr(role, "managed", False):
@@ -94,7 +92,7 @@ def _channels_of(guild) -> list[dict]:
 
     me = getattr(guild, "me", None)
     out = []
-    for channel in getattr(guild, "text_channels", []) or []:
+    for channel in ordered_channels(guild, "text_channels"):
         allowed = True
         if me is not None:
             try:

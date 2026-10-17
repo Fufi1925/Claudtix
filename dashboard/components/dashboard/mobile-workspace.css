@@ -73,7 +73,7 @@
   .cloudtix-workspace-page-heading > div { min-width: 0; }
   .cloudtix-workspace-page-heading > .cloudtix-workspace-action { width: 100%; }
   .cloudtix-workspace-page-heading h1 { overflow-wrap: anywhere; }
-  .cloudtix-workspace-shell.cloudtix-workspace-shell :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]), textarea, select, [contenteditable="true"]),
+  .cloudtix-workspace-shell.cloudtix-workspace-shell :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]), textarea,:is(select, [data-website-select-trigger]), [contenteditable="true"]),
   .cloudtix-admin-nav-search input { font-size: 16px; }
   .cloudtix-settings-grid { grid-template-columns: minmax(0, 1fr); }
   .cloudtix-settings-metrics { grid-template-columns: minmax(0, 1fr); }

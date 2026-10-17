@@ -1,5 +1,6 @@
 "use client";
 
+import { WebsiteSelect } from "@/components/ui/website-select";
 /**
  * Auswahl für die eigenen Emojis des Bots.
  *
@@ -319,7 +320,7 @@ export function EmojiPicker({
 
         <label className="flex items-center gap-2 px-3 py-2 border-b border-slate-800 shrink-0 text-xs text-slate-400">
           Bereich
-          <select
+          <WebsiteSelect
             aria-label="Emoji-Bereich"
             value={category}
             onChange={(event) => setCategory(event.target.value)}
@@ -331,7 +332,7 @@ export function EmojiPicker({
                 {name}
               </option>
             ))}
-          </select>
+          </WebsiteSelect>
         </label>
 
         <div className="flex-1 min-h-0 overflow-y-auto p-2.5">

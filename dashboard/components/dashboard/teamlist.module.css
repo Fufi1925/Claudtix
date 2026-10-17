@@ -13,7 +13,7 @@
 .fields { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 14px; padding: 0; margin: 0; border: 0; min-width: 0; }
 .fields > div, .fields > label { min-width: 0; }
 .fields label > span, .label { display: block; font-size: 11px; color: #aaa; margin-bottom: 7px; }
-.fields input:not([type="checkbox"]):not([type="color"]), .fields select { width: 100%; min-width: 0; border: 1px solid #353535; background: #0b0b0b; border-radius: 10px; padding: 11px; color: #eee; font-size: 12px; }
+.fields input:not([type="checkbox"]):not([type="color"]), .fields :is(select, [data-website-select-trigger]) { width: 100%; min-width: 0; border: 1px solid #353535; background: #0b0b0b; border-radius: 10px; padding: 11px; color: #eee; font-size: 12px; }
 .fields input[type="color"] { display: block; border: 1px solid #444; height: 40px; width: 80px; padding: 4px; border-radius: 9px; background: #111; }
 .fields:disabled { opacity: .6; }
 .full { grid-column: 1 / -1; }

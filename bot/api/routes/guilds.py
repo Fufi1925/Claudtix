@@ -12,6 +12,8 @@
 # ║                                                                  ║
 # ╚══════════════════════════════════════════════════════════════════╝
 
+
+from utils.discord_choices import ordered_roles
 import asyncio
 from fastapi import APIRouter, Depends, HTTPException, Request
 from api.dependencies import get_bot, limiter, run_on_bot_loop
@@ -572,19 +574,8 @@ async def get_guild_channels(guild_id: int, bot: "universitybot" = Depends(get_b
     if not guild:
         raise HTTPException(status_code=404, detail="Guild not found")
         
-    channels = []
-    for canal in guild.channels:
-        try:
-            # Handle both discord.ChannelType enum and literal ints
-            c_type = canal.type.value if hasattr(canal.type, 'value') else int(canal.type)
-            channels.append(DiscordChannel(
-                id=str(canal.id),
-                name=canal.name,
-                type=str(c_type)
-            ))
-        except:
-            continue
-    return channels
+    from utils.discord_choices import channel_options
+    return [DiscordChannel(**item) for item in channel_options(guild)]
 
 @router.get("/{guild_id}/roles", response_model=List[DiscordRole], summary="Get guild roles", description="Returns a list of roles for the specific guild.")
 async def get_guild_roles(guild_id: int, bot: "universitybot" = Depends(get_bot)):
@@ -596,7 +587,7 @@ async def get_guild_roles(guild_id: int, bot: "universitybot" = Depends(get_bot)
     bot_top = me.top_role.position if me is not None and me.top_role else 0
 
     roles = []
-    for role in guild.roles:
+    for role in ordered_roles(guild):
         # Avoid @everyone role if desired, but frontend might need filtering. Let's return all.
         roles.append(DiscordRole(
             id=str(role.id),

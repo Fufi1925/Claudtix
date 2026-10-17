@@ -91,7 +91,7 @@
 /* Card and form primitives apply to every tab, including nested editors. */
 .cloudtix-admin-shell.cloudtix-admin-shell .cloudtix-admin-card { background: var(--cloudtix-admin-card); border-color: #2b2b2b; box-shadow: 0 4px 20px rgb(0 0 0 / .1); }
 .cloudtix-admin-shell.cloudtix-admin-shell .cloudtix-admin-field { background-color: var(--cloudtix-admin-field); border-color: #303030; }
-.cloudtix-admin-shell.cloudtix-admin-shell .cloudtix-admin-card:not(input):not(button):not(select):not(textarea)[class~="border"] { border-radius: 18px; }
+.cloudtix-admin-shell.cloudtix-admin-shell .cloudtix-admin-card:not(input):not(button):not(:is(select, [data-website-select-trigger])):not(textarea)[class~="border"] { border-radius: 18px; }
 .cloudtix-admin-shell.cloudtix-admin-shell .cloudtix-admin-panel-header { padding: 18px 22px; }
 .cloudtix-admin-shell.cloudtix-admin-shell .cloudtix-admin-panel-header :is(h2, h3) { font-size: 16px; }
 .cloudtix-admin-shell.cloudtix-admin-shell .cloudtix-admin-panel-header [class~="h-12"][class~="w-12"] { height: 39px; width: 39px; border-radius: 12px; }
@@ -104,15 +104,15 @@
 .cloudtix-admin-shell [data-admin-layout="analytics"] svg { max-width: 100%; }
 .cloudtix-admin-shell.cloudtix-admin-shell :is(.glass, .admin-glass) { background: var(--cloudtix-admin-card); backdrop-filter: none; box-shadow: none; border-color: #2b2b2b; }
 .cloudtix-admin-shell.cloudtix-admin-shell :is([class~="rounded-3xl"], [class~="rounded-2xl"], [class~="rounded-[2rem]"], [class~="rounded-[28px]"], [class~="rounded-[24px]"])[class~="border"] { border-radius: 18px; }
-.cloudtix-admin-shell.cloudtix-admin-shell :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]), textarea, select) { border-color: #333; border-radius: 10px; background-color: #090909; padding-block: 11px; color: #ededed; font-size: 13px; line-height: 1.5; }
+.cloudtix-admin-shell.cloudtix-admin-shell :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]), textarea,:is(select, [data-website-select-trigger])) { border-color: #333; border-radius: 10px; background-color: #090909; padding-block: 11px; color: #ededed; font-size: 13px; line-height: 1.5; }
 .cloudtix-admin-shell.cloudtix-admin-shell :is(input, textarea)::placeholder { color: #777; }
-.cloudtix-admin-shell.cloudtix-admin-shell :is(input, textarea, select):focus { border-color: #9a9a9a; }
+.cloudtix-admin-shell.cloudtix-admin-shell :is(input, textarea,:is(select, [data-website-select-trigger])):focus { border-color: #9a9a9a; }
 .cloudtix-admin-shell.cloudtix-admin-shell .cloudtix-admin-nav-search input { border: 0; border-radius: 0; background: transparent; padding: 0; font-size: 12px; outline: none; }
 .cloudtix-admin-shell.cloudtix-admin-shell :is([class~="bg-primary"], [class~="bg-indigo-600"], [class~="bg-blue-600"]) { background-color: #f0f0f0; border-color: #f0f0f0; color: #101010; }
 .cloudtix-admin-shell.cloudtix-admin-shell :is([class~="bg-primary"], [class~="bg-indigo-600"], [class~="bg-blue-600"]):hover { background-color: #d4d4d4; color: #101010; }
 .cloudtix-admin-shell.cloudtix-admin-shell :is([class~="font-black"], [class~="font-extrabold"]) { font-weight: 650; }
 .cloudtix-admin-shell.cloudtix-admin-shell :is(h2, h3) { font-weight: 600; letter-spacing: -.025em; }
-.cloudtix-admin-shell.cloudtix-admin-shell :is(a, button, input, textarea, select):focus-visible { outline: 2px solid #d4d4d4; outline-offset: 3px; }
+.cloudtix-admin-shell.cloudtix-admin-shell :is(a, button, input, textarea,:is(select, [data-website-select-trigger])):focus-visible { outline: 2px solid #d4d4d4; outline-offset: 3px; }
 .cloudtix-admin-shell.cloudtix-admin-shell :is([class~="text-slate-600"], [class~="text-slate-500"]) { color: #939393; }
 .cloudtix-admin-shell.cloudtix-admin-shell :is([class~="text-cyan-300"], [class~="text-cyan-400"], [class~="text-fuchsia-300"], [class~="text-fuchsia-400"], [class~="text-purple-400"]) { color: #d4d4d4; }
 .cloudtix-admin-shell.cloudtix-admin-shell :is([class~="bg-cyan-500/10"], [class~="bg-fuchsia-500/10"], [class~="bg-primary/10"], [class~="bg-primary/15"]) { background-color: rgb(255 255 255 / .045); }

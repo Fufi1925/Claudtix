@@ -106,7 +106,7 @@
   color: #ffffff;
   background: var(--account-admin-accent);
 }
-:root[data-theme="light"] :is(input, textarea, select):not([data-theme-fixed] *) {
+:root[data-theme="light"] :is(input, textarea,:is(select, [data-website-select-trigger])):not([data-theme-fixed] *) {
   color-scheme: light;
 }
 :root[data-theme="light"] ::selection { color: #182338; background: #d8e5f8; }

@@ -16,6 +16,8 @@ next restart.
 
 from __future__ import annotations
 
+from utils.discord_choices import ordered_channels
+
 from typing import TYPE_CHECKING
 
 import discord
@@ -253,7 +255,7 @@ async def get_sticky(guild_id: int, bot: "universitybot" = Depends(get_bot)):
             })
         return {"guild_id": str(guild_id), "entries": entries, "module_enabled": guild_modules.is_enabled(guild_id, "sticky"),
                 "bot_administrator": bool(guild.me and guild.me.guild_permissions.administrator),
-                "channels": [{"id": str(c.id), "name": c.name, **sticky_store.permissions_for(c, guild.me)} for c in guild.text_channels]}
+                "channels": [{"id": str(c.id), "name": c.name, **sticky_store.permissions_for(c, guild.me)} for c in ordered_channels(guild, "text_channels")]}
     return await run_on_bot_loop(load())
 
 

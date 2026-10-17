@@ -1,4 +1,6 @@
 """Team directory editor, draft preview and Components-v2 publication."""
+
+from utils.discord_choices import ordered_channels, ordered_roles
 import asyncio
 import re
 import discord
@@ -18,7 +20,7 @@ def _roles_of(guild):
         "color": role.colour.value,
         "colour": f"#{role.colour.value:06x}" if role.colour.value else "#99aab5",
         "members": sum(not member.bot for member in renderer._members_of(guild, role))}
-        for role in sorted(guild.roles, key=lambda role: role.position, reverse=True)
+        for role in ordered_roles(guild)
         if not role.is_default() and not role.managed]
 
 
@@ -26,7 +28,7 @@ def _channels_of(guild):
     if guild.me is None:
         return []
     return [{"id": str(channel.id), "name": channel.name}
-        for channel in guild.text_channels
+        for channel in ordered_channels(guild, "text_channels")
         if channel.permissions_for(guild.me).administrator or
         (channel.permissions_for(guild.me).view_channel and channel.permissions_for(guild.me).send_messages)]
 

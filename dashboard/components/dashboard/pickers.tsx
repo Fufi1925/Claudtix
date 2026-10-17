@@ -11,6 +11,7 @@ import {
   X,
 } from "lucide-react";
 import { api } from "@/lib/api";
+import { sortDiscordChoices } from "@/lib/discord-order";
 import { cn } from "@/lib/utils";
 import { PopoverLayer } from "@/components/ui/popover-layer";
 
@@ -21,12 +22,13 @@ import { PopoverLayer } from "@/components/ui/popover-layer";
  * Fetching once per guild keeps the dashboard from firing the same
  * request five times on mount.
  * ------------------------------------------------------------------ */
-const cache = new Map<string, Promise<any[]>>();
+const cache = new Map<string, { promise: Promise<any[]>; expires: number }>();
+const CACHE_TTL = 30_000;
 
 function load(kind: "roles" | "channels", guildId?: string): Promise<any[]> {
   if (!guildId) return Promise.resolve([]);
   const key = `${kind}:${guildId}`;
-  if (!cache.has(key)) {
+  if (!cache.has(key) || cache.get(key)!.expires <= Date.now()) {
     const p: Promise<any[]> = (
       kind === "roles" ? api.getRoles(guildId) : api.getChannels(guildId)
     )
@@ -36,12 +38,12 @@ function load(kind: "roles" | "channels", guildId?: string): Promise<any[]> {
         return r;
       })
       .catch((error) => {
-        if (cache.get(key) === p) cache.delete(key);
+        if (cache.get(key)?.promise === p) cache.delete(key);
         throw error;
       });
-    cache.set(key, p);
+    cache.set(key, { promise: p, expires: Date.now() + CACHE_TTL });
   }
-  return cache.get(key)!;
+  return cache.get(key)!.promise;
 }
 
 /** Drop the cache so a picker re-reads after roles/channels changed. */
@@ -141,6 +143,15 @@ function SinglePicker({
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const box = useRef<HTMLDivElement>(null);
+  const loadedKey = useRef("");
+  const toggleMenu = () => {
+    if (disabled || !guildId) return;
+    if (!open && !options) {
+      if (!loading) cache.delete(`${kind}:${guildId}`);
+      setRevision(value => value + 1);
+    }
+    setOpen(value => !value);
+  };
   useEffect(() => {
     if (disabled) setOpen(false);
   }, [disabled]);
@@ -153,7 +164,8 @@ function SinglePicker({
       setLoading(false);
       return;
     }
-    setItems([]);
+    const key = `${kind}:${guildId || ""}`;
+    if (loadedKey.current !== key) { loadedKey.current = key; setItems([]); }
     if (!guildId) {
       setLoading(false);
       return;
@@ -179,7 +191,7 @@ function SinglePicker({
   }, [guildId, kind]);
 
   const usable = useMemo(() => {
-    let list = items;
+    let list = sortDiscordChoices(kind, items);
     if (kind === "channels" && channelTypes?.length) {
       list = list.filter((c) => channelTypes.includes(String(c.type)));
     }
@@ -208,7 +220,7 @@ function SinglePicker({
       <button
         type="button"
         disabled={disabled || !guildId}
-        onClick={() => setOpen((o) => !o)}
+        onClick={toggleMenu}
         className={cn(
           "w-full flex items-center justify-between gap-2 rounded-xl border px-4 py-3 text-left transition-colors",
           "cloudtix-workspace-field bg-[#0f0f0f] border-slate-800 hover:border-slate-700",
@@ -411,6 +423,15 @@ function MultiPicker({
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const box = useRef<HTMLDivElement>(null);
+  const loadedKey = useRef("");
+  const toggleMenu = () => {
+    if (disabled || !guildId) return;
+    if (!open && !options) {
+      if (!loading) cache.delete(`${kind}:${guildId}`);
+      setRevision(value => value + 1);
+    }
+    setOpen(value => !value);
+  };
 
   useEffect(() => {
     let active = true;
@@ -420,7 +441,8 @@ function MultiPicker({
       setLoading(false);
       return;
     }
-    setItems([]);
+    const key = `${kind}:${guildId || ""}`;
+    if (loadedKey.current !== key) { loadedKey.current = key; setItems([]); }
     if (!guildId) {
       setLoading(false);
       return;
@@ -450,7 +472,7 @@ function MultiPicker({
 
   const selected = (value || []).map(String);
   const usable = useMemo(() => {
-    let list = items;
+    let list = sortDiscordChoices(kind, items);
     if (kind === "roles") {
       list = list.filter(
         (r) => r.name !== "@everyone" && (!excludeManaged || !r.managed),
@@ -467,6 +489,8 @@ function MultiPicker({
         )
       : list;
   }, [items, query, kind, channelTypes, excludeManaged]);
+
+  const displayedSelection = [...sortDiscordChoices(kind, items).filter(item => selected.includes(String(item.id))).map(item => String(item.id)), ...selected.filter(id => !items.some(item => String(item.id) === id))];
 
   const toggle = (id: string) => {
     if (
@@ -493,10 +517,10 @@ function MultiPicker({
         onKeyDown={(event) => {
           if (!disabled && guildId && ["Enter", " "].includes(event.key)) {
             event.preventDefault();
-            setOpen((value) => !value);
+            toggleMenu();
           }
         }}
-        onClick={() => !disabled && guildId && setOpen((o) => !o)}
+        onClick={toggleMenu}
         className={cn(
           "w-full min-h-[48px] flex items-center gap-2 flex-wrap rounded-xl border px-3 py-2 cursor-pointer transition-colors",
           "cloudtix-workspace-field bg-[#0f0f0f] border-slate-800 hover:border-slate-700",
@@ -513,7 +537,7 @@ function MultiPicker({
           </span>
         )}
 
-        {selected.map((id) => {
+        {displayedSelection.map((id) => {
           const role = items.find((r) => String(r.id) === id);
           return (
             <span

@@ -1,4 +1,6 @@
 "use client";
+
+import { WebsiteSelect } from "@/components/ui/website-select";
 import { DashboardHeadingContent, DashboardPrimaryAction } from "@/components/dashboard/dashboard-page-header";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -274,7 +276,7 @@ function DashboardUserDirectory({ currentUserId, canManageAi = false }: Props) {
             )}
           </button>
         </div>
-        <select
+        <WebsiteSelect
           className={styles.sort}
           aria-label={t("Sortierung", "Sort order")}
           value={sort}
@@ -285,7 +287,7 @@ function DashboardUserDirectory({ currentUserId, canManageAi = false }: Props) {
               {sortLabels[value]}
             </option>
           ))}
-        </select>
+        </WebsiteSelect>
         <PopoverLayer
           anchor={filterAnchor}
           open={filterOpen}
@@ -313,7 +315,7 @@ function DashboardUserDirectory({ currentUserId, canManageAi = false }: Props) {
             <label htmlFor="user-status-filter">
               {t("Kontostatus", "Account status")}
             </label>
-            <select
+            <WebsiteSelect
               id="user-status-filter"
               value={status}
               onChange={(event) => setStatus(event.target.value)}
@@ -323,11 +325,11 @@ function DashboardUserDirectory({ currentUserId, canManageAi = false }: Props) {
                   {statusLabels[value]}
                 </option>
               ))}
-            </select>
+            </WebsiteSelect>
             <label htmlFor="user-period-filter">
               {t("Letzte Anmeldung", "Latest sign-in")}
             </label>
-            <select
+            <WebsiteSelect
               id="user-period-filter"
               value={period}
               onChange={(event) => setPeriod(event.target.value)}
@@ -342,7 +344,7 @@ function DashboardUserDirectory({ currentUserId, canManageAi = false }: Props) {
                   {label}
                 </option>
               ))}
-            </select>
+            </WebsiteSelect>
             <label className={styles.checkbox}>
               <input
                 type="checkbox"

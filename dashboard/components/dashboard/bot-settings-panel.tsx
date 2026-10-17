@@ -1,4 +1,6 @@
 "use client";
+
+import { WebsiteSelect } from "@/components/ui/website-select";
 import { useWebsiteLocale } from "@/lib/i18n/locale";
 import { DashboardPrimaryAction } from "@/components/dashboard/dashboard-page-header";
 
@@ -454,7 +456,7 @@ export function BotSettingsPanel() {
                 className={cn(field, "pl-10")}
               />
             </label>
-            <select
+            <WebsiteSelect
               aria-label="Einstellungen filtern"
               value={filter}
               onChange={(e) => setFilter(e.target.value)}
@@ -465,7 +467,7 @@ export function BotSettingsPanel() {
                 Offene Änderungen ({changed.length})
               </option>
               <option value="locked">Deployment-Vorgaben</option>
-            </select>
+            </WebsiteSelect>
           </div>
           {groups.map((key) => {
             const entries = visible.filter((s) => s.group === key);

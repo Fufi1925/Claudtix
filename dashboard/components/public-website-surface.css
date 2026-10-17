@@ -40,9 +40,9 @@
 .cloudtix-public-site .cloudtix-dotted { background: transparent; }
 .cloudtix-public-site ::selection { background: #d4d4d4; color: #080808; }
 .cloudtix-public-site main h1 { letter-spacing: -.04em; }
-.cloudtix-public-site :is(input, textarea, select) { color-scheme: dark; }
+.cloudtix-public-site :is(input, textarea,:is(select, [data-website-select-trigger])) { color-scheme: dark; }
 .cloudtix-public-site :is(input, textarea)::placeholder { color: #858585; }
-.cloudtix-public-site :is(a, button, input, textarea, select):focus-visible { outline-color: #d4d4d4; }
+.cloudtix-public-site :is(a, button, input, textarea,:is(select, [data-website-select-trigger])):focus-visible { outline-color: #d4d4d4; }
 
 /* Existing public controls use the same bright primary action as the homepage. */
 .cloudtix-public-site :is([class~="bg-primary"], [class~="bg-indigo-600"], [class~="bg-zinc-400"]) {

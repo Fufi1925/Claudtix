@@ -329,7 +329,7 @@
   margin-top: 18px;
   font-size: 12px;
 }
-.shop select {
+.shop :is(select, [data-website-select-trigger]) {
   width: 100%;
   min-width: 0;
   padding: 12px;
@@ -393,7 +393,7 @@
 }
 .dialog a:focus-visible,
 .dialog button:focus-visible,
-.dialog select:focus-visible,
+.dialog :is(select, [data-website-select-trigger]):focus-visible,
 .badge:focus-visible {
   outline: 2px solid #e6c681;
   outline-offset: 3px;

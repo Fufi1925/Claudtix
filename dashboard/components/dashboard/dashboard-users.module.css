@@ -27,9 +27,9 @@
   opacity: 0.45;
   cursor: default;
 }
-.root :is(input, select, textarea, button, a):focus-visible,
-.modal :is(input, select, textarea, button):focus-visible,
-.filterPopup :is(input, select, button):focus-visible {
+.root :is(input,:is(select, [data-website-select-trigger]), textarea, button, a):focus-visible,
+.modal :is(input,:is(select, [data-website-select-trigger]), textarea, button):focus-visible,
+.filterPopup :is(input,:is(select, [data-website-select-trigger]), button):focus-visible {
   outline: 2px solid var(--du-accent);
   outline-offset: 3px;
 }
@@ -167,7 +167,7 @@
   color: var(--du-muted);
 }
 .sort,
-.historyFilters select {
+.historyFilters :is(select, [data-website-select-trigger]) {
   min-height: 42px;
   padding: 10px 12px;
   border: 1px solid #343b3b;
@@ -418,8 +418,8 @@
   font-weight: 600;
   color: #d5dddd;
 }
-.filterPopup select,
-.modal :is(textarea, select) {
+.filterPopup :is(select, [data-website-select-trigger]),
+.modal :is(textarea,:is(select, [data-website-select-trigger])) {
   display: block;
   width: 100%;
   border: 1px solid #343c3c;
@@ -1031,7 +1031,7 @@
     font-size: 16px;
   }
   .sort,
-  .historyFilters select {
+  .historyFilters :is(select, [data-website-select-trigger]) {
     flex: 1;
     font-size: 16px;
     min-width: 0;
@@ -1111,8 +1111,8 @@
     padding: 25px 21px;
     margin: 20px 0;
   }
-  .filterPopup select,
-  .modal :is(textarea, select) {
+  .filterPopup :is(select, [data-website-select-trigger]),
+  .modal :is(textarea,:is(select, [data-website-select-trigger])) {
     font-size: 16px;
   }
 }

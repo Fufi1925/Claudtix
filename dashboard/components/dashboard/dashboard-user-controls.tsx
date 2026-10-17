@@ -1,5 +1,6 @@
 "use client";
 
+import { WebsiteSelect } from "@/components/ui/website-select";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Ban, Loader2, LogOut, ShieldCheck, Trash2, X } from "lucide-react";
@@ -184,7 +185,7 @@ export function UserManagementDialog({
               <label htmlFor="user-ban-duration">
                 {t("Dauer", "Duration")}
               </label>
-              <select
+              <WebsiteSelect
                 id="user-ban-duration"
                 value={duration}
                 onChange={(event) => setDuration(event.target.value)}
@@ -201,7 +202,7 @@ export function UserManagementDialog({
                     {label}
                   </option>
                 ))}
-              </select>
+              </WebsiteSelect>
               <label className={styles.checkbox}>
                 <input
                   type="checkbox"

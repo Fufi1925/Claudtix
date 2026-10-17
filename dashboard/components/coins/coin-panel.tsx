@@ -1,4 +1,6 @@
 "use client";
+
+import { WebsiteSelect } from "@/components/ui/website-select";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import {
@@ -480,7 +482,7 @@ export function CoinPanel() {
               ) : (
                 <label>
                   {copy("Dein Server", "Your server")}
-                  <select
+                  <WebsiteSelect
                     value={server}
                     onChange={(event) => setServer(event.target.value)}
                     disabled={coins.busy}
@@ -493,7 +495,7 @@ export function CoinPanel() {
                         {guild.name}
                       </option>
                     ))}
-                  </select>
+                  </WebsiteSelect>
                 </label>
               )}
               {!loading && !servers.length && (

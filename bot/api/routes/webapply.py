@@ -29,6 +29,7 @@ from typing import TYPE_CHECKING
 from fastapi import APIRouter, Depends, HTTPException
 
 from api.dependencies import get_bot
+from utils.discord_choices import ordered_channels, ordered_roles
 from utils import feature_audit
 from utils import web_apply_store as store
 
@@ -295,9 +296,7 @@ async def get_config(bot: "universitybot" = Depends(get_bot)):
         out = []
         ich = getattr(guild, "me", None)
         oben = getattr(ich, "top_role", None) if ich else None
-        for rolle in sorted(getattr(guild, "roles", []),
-                            key=lambda r: getattr(r, "position", 0),
-                            reverse=True):
+        for rolle in ordered_roles(guild):
             if rolle.is_default() or rolle.managed:
                 continue
             out.append({
@@ -334,7 +333,7 @@ async def get_config(bot: "universitybot" = Depends(get_bot)):
         guild = bot.get_guild(int(guild_id))
         if guild is not None:
             rollen = rollen_je_server.get(guild_id, rollen_von(guild))
-            for kanal in getattr(guild, "text_channels", []):
+            for kanal in ordered_channels(guild, "text_channels"):
                 kanaele.append({"id": str(kanal.id), "name": kanal.name})
 
     # Wohin jede Bewerbungsrolle tatsaechlich vergibt -- damit das

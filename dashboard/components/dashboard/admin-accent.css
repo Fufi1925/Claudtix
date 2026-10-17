@@ -117,12 +117,12 @@
   background-color: var(--admin-accent);
   color: var(--admin-palette-black);
 }
-.cloudtix-admin-shell.cloudtix-admin-shell :is(input, textarea, select):focus,
+.cloudtix-admin-shell.cloudtix-admin-shell :is(input, textarea,:is(select, [data-website-select-trigger])):focus,
 .cloudtix-admin-shell .cloudtix-admin-nav-search:focus-within {
   border-color: var(--admin-accent);
 }
 .cloudtix-admin-shell.cloudtix-admin-shell
-  :is(button, a, input, textarea, select):focus-visible {
+  :is(button, a, input, textarea,:is(select, [data-website-select-trigger])):focus-visible {
   outline: 2px solid var(--admin-accent);
   outline-offset: 3px;
 }

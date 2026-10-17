@@ -169,6 +169,11 @@ export interface DiscordChannel {
   id: string;
   name: string;
   type: string;
+  position?: number;
+  discord_order?: number;
+  category_id?: string | null;
+  category_name?: string | null;
+  category_position?: number;
 }
 
 export interface DiscordRole {

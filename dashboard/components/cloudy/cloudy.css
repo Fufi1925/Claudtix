@@ -1355,7 +1355,7 @@
 }
 .cloudy-menu button,
 .cloudy-help-actions :is(button, a),
-.cloudy-wardrobe :is(button, select) {
+.cloudy-wardrobe :is(button,:is(select, [data-website-select-trigger])) {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -1389,7 +1389,7 @@
   gap: 6px;
   font-size: 12px;
 }
-.cloudy-wardrobe select {
+.cloudy-wardrobe :is(select, [data-website-select-trigger]) {
   width: 100%;
   min-width: 0;
   color-scheme: dark;
@@ -1479,7 +1479,7 @@
 }
 .cloudy-chat :is(button, a, textarea):focus-visible,
 .cloudy-menu button:focus-visible,
-.cloudy-wardrobe :is(button, select):focus-visible {
+.cloudy-wardrobe :is(button,:is(select, [data-website-select-trigger])):focus-visible {
   outline: 2px solid #a9cfff;
   outline-offset: 2px;
 }

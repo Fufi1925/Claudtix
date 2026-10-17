@@ -55,6 +55,11 @@ class DiscordChannel(BaseModel):
     id: str
     name: str
     type: str
+    position: int = 0
+    discord_order: int = 0
+    category_id: Optional[str] = None
+    category_name: Optional[str] = None
+    category_position: int = -1
 
 class DiscordRole(BaseModel):
     id: str

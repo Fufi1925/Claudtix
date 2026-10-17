@@ -22,6 +22,8 @@ almost always the answer to "I set it and nothing happens".
 
 from __future__ import annotations
 
+from utils.discord_choices import ordered_roles
+
 from datetime import datetime, timedelta, timezone
 import asyncio
 import hashlib
@@ -659,7 +661,7 @@ async def pull_targets(
         if not discord_access and guild.id not in delegated_ids:
             continue
         roles = []
-        for role in reversed(guild.roles):
+        for role in ordered_roles(guild):
             if role.is_default() or role.managed or _role_problem(guild, role):
                 continue
             roles.append({"id": str(role.id), "name": role.name, "colour": _colour_of(role)})

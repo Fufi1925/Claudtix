@@ -18,6 +18,8 @@ soll es nicht haben.
 
 from __future__ import annotations
 
+from utils.discord_choices import ordered_channels, ordered_roles
+
 from typing import TYPE_CHECKING
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -79,7 +81,7 @@ def _text_channels(guild) -> list[dict]:
     """
     eintraege = []
     me = getattr(guild, "me", None)
-    for kanal in getattr(guild, "text_channels", []):
+    for kanal in ordered_channels(guild, "text_channels"):
         darf = False
         if me is not None:
             try:
@@ -102,7 +104,7 @@ def _roles(guild) -> list[dict]:
     @everyone waere sinnlos: sie hat jeder, die Falle waere aus.
     """
     eintraege = []
-    for rolle in getattr(guild, "roles", []):
+    for rolle in ordered_roles(guild):
         if getattr(rolle, "is_default", lambda: False)():
             continue
         eintraege.append({

@@ -1,5 +1,6 @@
 "use client";
 
+import { WebsiteSelect } from "@/components/ui/website-select";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Check, ChevronRight, ExternalLink, Hash, Loader2, Pause, Pencil, Pin, Play, Plus, RefreshCw, Save, ShieldCheck, Trash2 } from "lucide-react";
 import { toast } from "sonner";
@@ -96,7 +97,7 @@ export function StickyPanel({ guildId }: { guildId: string }) {
         <div ref={editor} className={styles.card}>
           <div className={styles.heading}><span className={styles.icon}><Pin size={18} /></span><div><h3>{editing ? t("Sticky bearbeiten", "Edit sticky") : t("Neue Sticky-Nachricht", "New sticky message")}</h3><p>{t("Eine Nachricht pro Kanal, automatisch wieder unten.", "One message per channel, automatically moved to the bottom.")}</p></div>{editing && <button type="button" disabled={busy} className={styles.iconButton} title={t("Neue Nachricht", "New message")} onClick={() => start()}><Plus size={18} /></button>}</div>
           <fieldset className={styles.fieldset} disabled={busy}>
-            <label className={styles.editorField}>{t("Kanal", "Channel")}<select className={styles.field} value={draft.channel_id} disabled={!!editing} onChange={e => { const existing = data.entries.find(item => item.channel_id === e.target.value); if (existing) start(existing); else patch({ channel_id: e.target.value }); }}><option value="">{t("Textkanal auswählen", "Select text channel")}</option>{data.channels.map(channel => <option key={channel.id} value={channel.id}># {channel.name}</option>)}{editing && !selected && <option value={editing}>{t("Kanal nicht mehr vorhanden", "Channel no longer exists")}</option>}</select></label>
+            <label className={styles.editorField}>{t("Kanal", "Channel")}<WebsiteSelect className={styles.field} value={draft.channel_id} disabled={!!editing} onChange={e => { const existing = data.entries.find(item => item.channel_id === e.target.value); if (existing) start(existing); else patch({ channel_id: e.target.value }); }}><option value="">{t("Textkanal auswählen", "Select text channel")}</option>{data.channels.map(channel => <option key={channel.id} value={channel.id}># {channel.name}</option>)}{editing && !selected && <option value={editing}>{t("Kanal nicht mehr vorhanden", "Channel no longer exists")}</option>}</WebsiteSelect></label>
             {!!missingPermissions.length && <div className={styles.notice}>{t("Im gewählten Kanal fehlen:", "Missing in the selected channel:")} {missingPermissions.map(p => translateWebsiteText(p, language)).join(", ")}</div>}
             {(data.bot_administrator || selected?.administrator) && <p className={styles.permission}><ShieldCheck size={15} />{t("Administrator erkannt · alle benötigten Kanalrechte vorhanden.", "Administrator recognized · all required channel permissions available.")}</p>}
             <StickyMessageEditor value={draft.payload} onChange={payload => patch({ payload })} suggestions={suggestions} templateEmoji={templateEmoji} />

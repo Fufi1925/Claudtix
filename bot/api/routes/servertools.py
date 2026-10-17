@@ -17,6 +17,8 @@ change something real. Nothing here stores a flag for its own sake.
 
 from __future__ import annotations
 
+from utils.discord_choices import ordered_channels
+
 from datetime import datetime, timedelta, timezone
 from typing import TYPE_CHECKING
 
@@ -368,7 +370,7 @@ async def channel_audit(guild_id: int, bot: "universitybot" = Depends(get_bot)):
     everyone = guild.default_role
 
     channels = []
-    for channel in guild.text_channels:
+    for channel in ordered_channels(guild, "text_channels"):
         overwrite = channel.overwrites_for(everyone)
         perms = channel.permissions_for(guild.me)
         channels.append({

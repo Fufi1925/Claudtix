@@ -89,30 +89,27 @@ html { background: var(--background); color-scheme: dark; }
 }
 
 /* ──────────────────────────────────────────────────────────────────────
-   Native <select> dropdowns
+   Form select compatibility
 
-   A native select renders its option list with the operating system's
-   default colours, which meant a white popup on the dark dashboard. Telling
-   the browser the control is dark makes it use the matching native styling,
-   and the explicit option colours cover the browsers that ignore it.
+   Visible dropdowns use WebsiteSelect or a custom picker. Native selects
+   remain hidden for form events and validation; these styles also keep
+   custom triggers consistent with existing dashboard fields.
    ────────────────────────────────────────────────────────────────────── */
-select {
+:is(select, [data-website-select-trigger]) {
   color-scheme: dark;
 }
 
-select option,
-select optgroup {
+:is(select, [data-website-select-trigger]) option,:is(select, [data-website-select-trigger]) optgroup {
   background-color: #151515;
   color: #e2e8f0;
 }
 
-select option:checked,
-select option:hover {
+:is(select, [data-website-select-trigger]) option:checked,:is(select, [data-website-select-trigger]) option:hover {
   background-color: #525252;
   color: #ffffff;
 }
 
-select optgroup {
+:is(select, [data-website-select-trigger]) optgroup {
   color: #686868;
   font-weight: 800;
   font-size: 0.7rem;
@@ -710,7 +707,7 @@ input[type="number"] {
   background-color: var(--admin-field);
 }
 
-:is(.admin-dashboard-theme, .user-dashboard-theme) :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]), textarea, select) {
+:is(.admin-dashboard-theme, .user-dashboard-theme) :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]), textarea,:is(select, [data-website-select-trigger])) {
   background-color: var(--admin-field);
   border-color: var(--admin-border);
   border-radius: 10px;
@@ -723,7 +720,7 @@ input[type="number"] {
   color: #8a8a8a;
 }
 
-:is(.admin-dashboard-theme, .user-dashboard-theme) :is(button, a, input, textarea, select):focus-visible {
+:is(.admin-dashboard-theme, .user-dashboard-theme) :is(button, a, input, textarea,:is(select, [data-website-select-trigger])):focus-visible {
   outline: 2px solid #d4d4d4;
   outline-offset: 3px;
 }
@@ -886,7 +883,7 @@ input[type="number"] {
   border-radius: 10px;
 }
 
-.user-dashboard-theme main :is(input, textarea, select) {
+.user-dashboard-theme main :is(input, textarea,:is(select, [data-website-select-trigger])) {
   max-width: 100%;
 }
 

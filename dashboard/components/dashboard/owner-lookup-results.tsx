@@ -1,5 +1,6 @@
 "use client";
 
+import { WebsiteSelect } from "@/components/ui/website-select";
 import { useState } from "react";
 import Image from "next/image";
 import {
@@ -644,7 +645,7 @@ export function OwnerLookupResults({
                 }}
               />
             </div>
-            <select
+            <WebsiteSelect
               aria-label={t("Datenquelle filtern", "Filter data source")}
               value={source}
               onChange={(event) => {
@@ -655,7 +656,7 @@ export function OwnerLookupResults({
               <option value="all">{t("Alle Quellen", "All sources")}</option>
               <option value="bot">{t("Bot-Server", "Bot servers")}</option>
               <option value="oauth">{t("OAuth-Server", "OAuth guilds")}</option>
-            </select>
+            </WebsiteSelect>
           </div>
           <p className={styles.note}>
             {t(

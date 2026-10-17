@@ -1,5 +1,6 @@
 "use client";
 
+import { WebsiteSelect } from "@/components/ui/website-select";
 import { useEffect, useRef, useState } from "react";
 import { useSession } from "next-auth/react";
 import Link from "next/link";
@@ -433,7 +434,7 @@ export function TesterBugs({
               </label>
               <label className={labelClass}>
                 Getestete Änderung
-                <select
+                <WebsiteSelect
                   className={TESTER_FIELD}
                   value={draft.release_commit}
                   onChange={(event) =>
@@ -454,7 +455,7 @@ export function TesterBugs({
                       {entry.commit} · {entry.summary}
                     </option>
                   ))}
-                </select>
+                </WebsiteSelect>
               </label>
             </div>
             {draft.kind === "bug" && (
@@ -505,7 +506,7 @@ export function TesterBugs({
                 <div className="grid gap-4 sm:grid-cols-2">
                   <label className={labelClass}>
                     Wie stark schränkt der Fehler dich ein?
-                    <select
+                    <WebsiteSelect
                       className={TESTER_FIELD}
                       value={draft.priority}
                       onChange={(event) => edit("priority", event.target.value)}
@@ -517,7 +518,7 @@ export function TesterBugs({
                           </option>
                         ),
                       )}
-                    </select>
+                    </WebsiteSelect>
                   </label>
                   <label className={labelClass}>
                     Gerät / Browser / Discord-Version{" "}
@@ -609,7 +610,7 @@ export function TesterBugs({
               placeholder="Meldungen durchsuchen …"
             />
           </label>
-          <select
+          <WebsiteSelect
             aria-label="Bearbeitungsstand"
             className={TESTER_FIELD}
             value={stateFilter}
@@ -625,8 +626,8 @@ export function TesterBugs({
                 {state.label}
               </option>
             ))}
-          </select>
-          <select
+          </WebsiteSelect>
+          <WebsiteSelect
             aria-label="Art der Meldung"
             className={TESTER_FIELD}
             value={kindFilter}
@@ -639,7 +640,7 @@ export function TesterBugs({
             <option value="">Bugs & Ideen</option>
             <option value="bug">Nur Bugs</option>
             <option value="idea">Nur Ideen</option>
-          </select>
+          </WebsiteSelect>
         </div>
         <div className="grid lg:grid-cols-[minmax(280px,0.8fr)_minmax(0,1.2fr)]">
           <div className="border-b border-slate-800 lg:border-b-0 lg:border-r">
@@ -967,7 +968,7 @@ function FeedbackDetail({
             <div className="grid gap-3 sm:grid-cols-2">
               <label className={labelClass}>
                 Bearbeitungsstand
-                <select
+                <WebsiteSelect
                   className={TESTER_FIELD}
                   value={ownerState}
                   onChange={(event) => setOwnerState(event.target.value)}
@@ -977,12 +978,12 @@ function FeedbackDetail({
                       {state.label}
                     </option>
                   ))}
-                </select>
+                </WebsiteSelect>
               </label>
               {entry.kind === "bug" && (
                 <label className={labelClass}>
                   Priorität
-                  <select
+                  <WebsiteSelect
                     className={TESTER_FIELD}
                     value={ownerPriority}
                     onChange={(event) => setOwnerPriority(event.target.value)}
@@ -994,7 +995,7 @@ function FeedbackDetail({
                         </option>
                       ),
                     )}
-                  </select>
+                  </WebsiteSelect>
                 </label>
               )}
             </div>

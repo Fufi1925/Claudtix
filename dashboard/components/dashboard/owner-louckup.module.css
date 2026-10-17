@@ -14,7 +14,7 @@
 .workspace button,
 .workspace a,
 .workspace input,
-.workspace select {
+.workspace :is(select, [data-website-select-trigger]) {
   -webkit-tap-highlight-color: transparent;
 }
 .workspace button {
@@ -24,7 +24,7 @@
   cursor: default;
   opacity: 0.45;
 }
-.workspace :is(button, a, input, select):focus-visible {
+.workspace :is(button, a, input,:is(select, [data-website-select-trigger])):focus-visible {
   outline: 2px solid var(--lookup-accent);
   outline-offset: 4px;
 }
@@ -738,7 +738,7 @@
   font-size: 13px;
   color: #e0e5e5;
 }
-.filters select {
+.filters :is(select, [data-website-select-trigger]) {
   min-height: 41px;
   border: 1px solid #353939;
   border-radius: 10px;
@@ -1150,7 +1150,7 @@
   .filters input {
     font-size: 16px;
   }
-  .filters select {
+  .filters :is(select, [data-website-select-trigger]) {
     width: 100%;
     font-size: 16px;
   }

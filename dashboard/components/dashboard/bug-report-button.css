@@ -137,7 +137,7 @@ body:has(.dashboard-theme-toggle.fixed) .cloudtix-bug-trigger {
   font-weight: 500;
   color: #ccc;
 }
-.cloudtix-bug-fields :is(input, textarea, select) {
+.cloudtix-bug-fields :is(input, textarea,:is(select, [data-website-select-trigger])) {
   width: 100%;
   min-height: 44px;
   border: 1px solid #444;

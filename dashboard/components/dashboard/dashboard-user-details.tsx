@@ -1,5 +1,6 @@
 "use client";
 
+import { WebsiteSelect } from "@/components/ui/website-select";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
@@ -653,7 +654,7 @@ export function DashboardUserDetails({
                 )}
               />
             </div>
-            <select
+            <WebsiteSelect
               aria-label={t("Ereignistyp", "Event type")}
               value={kind}
               onChange={(event) => setKind(event.target.value)}
@@ -668,8 +669,8 @@ export function DashboardUserDetails({
                   {label}
                 </option>
               ))}
-            </select>
-            <select
+            </WebsiteSelect>
+            <WebsiteSelect
               aria-label={t("Zeitraum", "Time range")}
               value={period}
               onChange={(event) => setPeriod(event.target.value)}
@@ -684,7 +685,7 @@ export function DashboardUserDetails({
                   {label}
                 </option>
               ))}
-            </select>
+            </WebsiteSelect>
           </div>
           <div className={styles.timelineTools}>
             <span>

@@ -1,5 +1,6 @@
 "use client";
 
+import { WebsiteSelect } from "@/components/ui/website-select";
 import React, { useEffect, useRef, useState } from "react";
 import { ArrowDown, ArrowUp, Check, Eye, Layers3, Loader2, Plus, RefreshCcw, Send, Trash2, Upload, Users } from "lucide-react";
 import { toast } from "sonner";
@@ -179,7 +180,7 @@ export function TeamlistPanel({ guildId }: { guildId: string }) {
         <fieldset disabled={Boolean(busy)} className={styles.fields}>
           <div className={styles.full}><p className={styles.label}>{t("Zielkanal")}</p><ChannelPicker guildId={guildId} value={config.channel_id} options={data.channels} disabled={Boolean(busy)} placeholder={t("Textkanal auswählen")} onChange={id => patch({ channel_id: id || "" })} /></div>
           <div className={styles.full}><p className={styles.label}>{t("Überschrift")}</p><EmojiText value={config.title} onChange={title => patch({ title })} limit={200} disabled={Boolean(busy)} /></div>
-          <label><span>{t("Sprache der Discord-Liste")}</span><select value={config.language} onChange={event => patch({ language: event.target.value })}><option value="de">Deutsch</option><option value="en">English</option></select></label>
+          <label><span>{t("Sprache der Discord-Liste")}</span><WebsiteSelect value={config.language} onChange={event => patch({ language: event.target.value })}><option value="de">Deutsch</option><option value="en">English</option></WebsiteSelect></label>
           <label><span>{t("Kartenfarbe")}</span><input type="color" value={config.colour || "#000000"} onChange={event => patch({ colour: event.target.value })} /></label>
         </fieldset>
         <button type="button" disabled={Boolean(busy)} className={styles.textButton} onClick={applyDefault}><RefreshCcw size={14} />{t("Standardlayout übernehmen")}</button>
@@ -189,10 +190,10 @@ export function TeamlistPanel({ guildId }: { guildId: string }) {
         <header className={styles.cardHeader}><div><h3>{t("Bild oder GIF am Ende")}</h3><p>{t("Lade deine eigene Datei hoch oder nutze einen direkten Bildlink.")}</p></div></header>
         {toggle("show_image", "Bild am Ende anzeigen", "Das Bild erscheint einmal unter der letzten Karte.", imageReading)}
         <fieldset disabled={Boolean(busy) || imageReading || !config.show_image} className={styles.fields}>
-          <label className={styles.full}><span>{t("Bildquelle")}</span><select value={config.image_source || "default"} onChange={event => {
+          <label className={styles.full}><span>{t("Bildquelle")}</span><WebsiteSelect value={config.image_source || "default"} onChange={event => {
             patch({ image_source: event.target.value });
             if (event.target.value !== "upload" && imageDraft) setImageDraft(undefined);
-          }}><option value="default">{t("CloudTIX-Standardbanner")}</option><option value="upload">{t("Eigene Datei")}</option><option value="url">{t("Bildlink")}</option></select></label>
+          }}><option value="default">{t("CloudTIX-Standardbanner")}</option><option value="upload">{t("Eigene Datei")}</option><option value="url">{t("Bildlink")}</option></WebsiteSelect></label>
           {config.image_source === "upload" && <div className={styles.full}>
             <input ref={imageInput} type="file" accept="image/png,image/jpeg,image/gif,image/webp" onChange={chooseImage} className="hidden" disabled={Boolean(busy) || imageReading} />
             <div className={styles.mediaActions}>
@@ -234,7 +235,7 @@ export function TeamlistPanel({ guildId }: { guildId: string }) {
                 <fieldset disabled={Boolean(busy)} className={styles.fields}>
                   <div><p className={styles.label}>{t("Emoji")}</p><EmojiOnly value={group.emoji} disabled={Boolean(busy)} onChange={emoji => changeRole(group.role_id, { emoji })} /></div>
                   <label><span>{t("Eigene Rollenüberschrift")}</span><input value={group.label} maxLength={100} placeholder={role?.name || ""} onChange={event => changeRole(group.role_id, { label: event.target.value })} /></label>
-                  <label className={styles.full}><span>{t("Team-Ebene")}</span><select value={group.section_key} onChange={event => changeRole(group.role_id, { section_key: event.target.value })}>{levels.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
+                  <label className={styles.full}><span>{t("Team-Ebene")}</span><WebsiteSelect value={group.section_key} onChange={event => changeRole(group.role_id, { section_key: event.target.value })}>{levels.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</WebsiteSelect></label>
                 </fieldset>
               </div>;
             })}</div>
@@ -262,9 +263,9 @@ export function TeamlistPanel({ guildId }: { guildId: string }) {
         {toggle("show_footer", "Fußzeile anzeigen", "Servername und letzter Aktualisierungszeitpunkt unter der letzten Karte.")}
         {toggle("enabled", "Automatisch aktualisieren", "Bei Rollen- und Namensänderungen sowie regelmäßig alle 15 Minuten.")}
         <fieldset disabled={Boolean(busy)} className={styles.fields}>
-          <label className={styles.full}><span>{t("Mitgliederzeilen")}</span><select value={config.style} onChange={event => patch({ style: event.target.value })}>{[
+          <label className={styles.full}><span>{t("Mitgliederzeilen")}</span><WebsiteSelect value={config.style} onChange={event => patch({ style: event.target.value })}>{[
             ["tree", "Baumstruktur"], ["quote", "Zitat-Strich"], ["quote_dash", "Zitat mit Strich"], ["bullet", "Aufzählung"], ["plain", "Schlicht"], ["code", "Pfeil"],
-          ].map(([value, label]) => <option key={value} value={value}>{t(label)}</option>)}</select></label>
+          ].map(([value, label]) => <option key={value} value={value}>{t(label)}</option>)}</WebsiteSelect></label>
           <div className={styles.full}><p className={styles.label}>{t("Einleitung (optional)")}</p><EmojiText value={config.intro} onChange={intro => patch({ intro })} limit={1000} rows={2} disabled={Boolean(busy)} /></div>
           <div className={styles.full}><p className={styles.label}>{t("Eigene Fußzeile (optional)")}</p><EmojiText value={config.footer} onChange={footer => patch({ footer })} limit={1000} rows={2} disabled={Boolean(busy)} /><p className={styles.note}>{t("Leer lassen für den Standard. Platzhalter: {server} und {updated}.")}</p></div>
         </fieldset>

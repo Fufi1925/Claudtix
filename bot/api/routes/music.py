@@ -31,6 +31,8 @@ Dashboard ist deshalb ein Aufruf hierher.
 from __future__ import annotations
 
 import time
+from utils.discord_choices import ordered_channels
+
 from typing import TYPE_CHECKING
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -70,7 +72,7 @@ def _voice_channels(guild) -> list[dict]:
     """
 
     entries = []
-    for channel in getattr(guild, "voice_channels", []):
+    for channel in ordered_channels(guild, "voice_channels"):
         me = getattr(guild, "me", None)
         can_join = False
         can_speak = False
@@ -94,7 +96,6 @@ def _voice_channels(guild) -> list[dict]:
             }
         )
 
-    entries.sort(key=lambda entry: (not entry["can_join"], entry["name"].lower()))
     return entries
 
 

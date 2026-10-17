@@ -1,5 +1,6 @@
 "use client";
 
+import { WebsiteSelect } from "@/components/ui/website-select";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import {
@@ -127,7 +128,7 @@ export function TesterChangeArchive() {
               maxLength={200}
             />
           </label>
-          <select
+          <WebsiteSelect
             aria-label="Änderungstyp"
             className={TESTER_FIELD}
             value={kind}
@@ -142,8 +143,8 @@ export function TesterChangeArchive() {
                 {label}
               </option>
             ))}
-          </select>
-          <select
+          </WebsiteSelect>
+          <WebsiteSelect
             aria-label="Reihenfolge"
             className={TESTER_FIELD}
             value={order}
@@ -154,7 +155,7 @@ export function TesterChangeArchive() {
           >
             <option value="desc">Neueste zuerst</option>
             <option value="asc">Von Anfang an lesen</option>
-          </select>
+          </WebsiteSelect>
         </div>
         <div className="mb-5 mt-4 flex items-center gap-2 text-xs text-slate-500">
           <History size={13} />

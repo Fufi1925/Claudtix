@@ -25,6 +25,8 @@ the JSON file and the in-memory cache never drift apart.
 
 from __future__ import annotations
 
+from utils.discord_choices import ordered_channels
+
 from typing import TYPE_CHECKING
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -515,7 +517,7 @@ async def bot_logs_overview(
         ],
         "channels": [
             {"id": str(k.id), "name": k.name}
-            for k in getattr(guild, "text_channels", [])
+            for k in ordered_channels(guild, "text_channels")
         ],
     }
 

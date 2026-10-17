@@ -75,8 +75,7 @@
   :is(
     input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not(
         [type="color"]
-      ),
-    select,
+      ),:is(select, [data-website-select-trigger]),
     textarea
   ) {
   border: 1px solid var(--admin-palette-line);
@@ -85,7 +84,7 @@
   min-height: 44px;
   color: var(--admin-palette-white);
 }
-.cloudtix-admin-shell.cloudtix-admin-shell :is(input, textarea, select):focus {
+.cloudtix-admin-shell.cloudtix-admin-shell :is(input, textarea,:is(select, [data-website-select-trigger])):focus {
   border-color: var(--admin-accent) !important;
   box-shadow: 0 0 0 3px rgb(var(--admin-accent-rgb) / 0.09);
 }
@@ -101,7 +100,7 @@
   box-shadow: none;
 }
 .cloudtix-admin-shell.cloudtix-admin-shell
-  .cloudtix-admin-card:not(input):not(button):not(select):not(
+  .cloudtix-admin-card:not(input):not(button):not(:is(select, [data-website-select-trigger])):not(
     textarea
   )[class~="border"] {
   border-radius: 24px;

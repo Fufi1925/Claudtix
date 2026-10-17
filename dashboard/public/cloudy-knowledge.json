@@ -24,8 +24,8 @@
     "title": ["Dashboard", "Dashboard"],
     "path": "/dashboard",
     "text": [
-      "Das Dashboard zeigt deine verfügbaren Server und Einstiege. Öffne die Serverauswahl und wähle eine Community, um ihre Funktionen einzurichten.",
-      "The dashboard shows your available servers and starting points. Open the server picker and choose a community to configure its features."
+      "Das Dashboard zeigt deine verfügbaren Server und Einstiege. Öffne die Serverauswahl und wähle eine Community, um ihre Funktionen einzurichten. Auswahlfelder öffnen eigene Listen oder Popups, keine Browser-Dropdowns. Lange Listen bieten eine Suche. Kanäle folgen den Kategorien und Positionen in Discord, Rollen der Hierarchie von oben nach unten. Die gemeinsamen Kanal-/Rollen-Picker lesen beim Öffnen neu ein.",
+      "The dashboard shows your available servers and starting points. Open the server picker and choose a community to configure its features. Selectors open custom lists or popups instead of browser dropdowns. Long lists offer search. Channels follow Discord categories and positions; roles follow their hierarchy from top to bottom. Shared channel/role pickers refresh when opened."
     ],
     "source": "dashboard/app/dashboard/page.tsx"
   },

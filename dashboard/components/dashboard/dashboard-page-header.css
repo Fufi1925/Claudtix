@@ -32,7 +32,7 @@
 @media (hover: hover) and (pointer: fine) {
   :is(.cloudtix-workspace-shell,.cloudtix-admin-shell) .ct-tab-primary-button:not(:disabled):hover { transform: translateY(-1px) scale(1.025); filter: brightness(1.08); }
 }
-.ct-tab-content :is(.cloudtix-settings-heading,.cloudtix-workspace-page-heading,.cloudtix-workspace-page-header):not(:has(a,button,input,select,svg,span,p,h1,h2,h3,nav)) { display: none; }
+.ct-tab-content :is(.cloudtix-settings-heading,.cloudtix-workspace-page-heading,.cloudtix-workspace-page-header):not(:has(a,button,input,:is(select, [data-website-select-trigger]),svg,span,p,h1,h2,h3,nav)) { display: none; }
 .ct-tab-content > div > div:first-child:not(:has(*)) { display: none; }
 @media (max-width: 760px) {
   :is(.cloudtix-workspace-shell,.cloudtix-admin-shell) .ct-tab-heading { flex-direction: column; align-items: stretch; gap: 20px; padding-bottom: 22px; }

@@ -25,6 +25,7 @@ when storage temporarily prevents their flush.
 Dashboard native dropdowns now use `WebsiteSelect`, retaining a hidden native
 form control for existing change handlers, disabled options, optgroups and
 multiple selection. Menus use the existing portal positioning and keyboard
-navigation. Disabled module settings stay unmounted, with the banner centered
+navigation. See [Dashboard dropdowns](dashboard-dropdowns.md) for search, nested menus
+and Discord channel/role ordering. Disabled module settings stay unmounted, with the banner centered
 lower on the page. Enabling moves it upward over 450 ms while settings appear
 from below. Reduced-motion preferences disable these animations.

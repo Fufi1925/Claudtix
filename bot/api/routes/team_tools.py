@@ -1,4 +1,6 @@
 """Guild-scoped settings and publication for activity, shifts and Discord AI chat."""
+
+from utils.discord_choices import ordered_channels, ordered_roles
 import asyncio
 import os
 import re
@@ -84,8 +86,8 @@ def validate(guild, kind, data, current):
 
 async def state(guild,kind):
     config = await ai_chat.channel_settings(guild.id) if kind=="ai-chat" else await store.settings(guild.id,kind)
-    result = {"config":config, "channels":[{"id":str(c.id),"name":c.name} for c in guild.text_channels],
-        "roles":[{"id":str(r.id),"name":r.name,"assignable":bool(guild.me and r<guild.me.top_role)} for r in sorted(guild.roles,reverse=True) if not r.is_default() and not r.managed],
+    result = {"config":config, "channels":[{"id":str(c.id),"name":c.name} for c in ordered_channels(guild, "text_channels")],
+        "roles":[{"id":str(r.id),"name":r.name,"assignable":bool(guild.me and r<guild.me.top_role)} for r in ordered_roles(guild) if not r.is_default() and not r.managed],
         "module_enabled":guild_modules.is_enabled(guild.id,kind)}
     if kind=="activity-check":
         async with store.connection() as db:

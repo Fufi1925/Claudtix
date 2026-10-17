@@ -192,6 +192,7 @@ export function PopoverLayer({
 }) {
   const [spot, setSpot] = React.useState<Spot | null>(null);
   const popRef = React.useRef<HTMLDivElement | null>(null);
+  const layerId = React.useId();
 
   // `document` gibt es beim Rendern auf dem Server nicht. Ohne diesen
   // Riegel bricht der Aufbau der Seite ab, bevor etwas zu sehen ist.
@@ -276,7 +277,18 @@ export function PopoverLayer({
       const target = event.target as Node;
       const inAnchor = anchor.current?.contains(target);
       const inPopup = popRef.current?.contains(target);
-      if (!inAnchor && !inPopup) onClose();
+      // A nested menu is portalled beside its parent, not inside it.
+      // Clicking that menu must keep the parent (e.g. emoji picker) open.
+      let layer = (target instanceof Element ? target : target.parentElement)?.closest("[data-popover-layer]");
+      let inChild = false;
+      const visited = new Set<Element>();
+      while (layer && !visited.has(layer)) {
+        if (layer.id === layerId) { inChild = true; break; }
+        visited.add(layer);
+        const parent = layer.getAttribute("data-popover-parent");
+        layer = parent ? document.getElementById(parent) : null;
+      }
+      if (!inAnchor && !inPopup && !inChild) onClose();
     };
     const onKey = (event: KeyboardEvent) => {
       if (event.key === "Escape") onClose();
@@ -287,15 +299,18 @@ export function PopoverLayer({
       document.removeEventListener("mousedown", onDown);
       document.removeEventListener("keydown", onKey);
     };
-  }, [open, onClose, anchor]);
+  }, [open, onClose, anchor, layerId]);
 
   if (!open || !mounted || !spot) return null;
 
   return createPortal(
     <div
       ref={popRef}
+      id={layerId}
+      data-popover-layer=""
+      data-popover-parent={anchor.current?.closest("[data-popover-layer]")?.id}
       data-dashboard-surface={
-        anchor.current?.closest(".admin-dashboard-theme, .user-dashboard-theme")
+        anchor.current?.closest(".admin-dashboard-theme, .user-dashboard-theme, [data-dashboard-surface]")
           ? "true"
           : undefined
       }

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from utils.discord_choices import ordered_roles
+
 from typing import TYPE_CHECKING
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -98,7 +100,7 @@ async def _payload(bot, guild, settings: dict, *, premium: bool) -> dict:
         "role_counts_available": role_counts is not None,
         "role_options": [{"id": str(role.id), "name": role.name,
             "count": role_counts.get(role.id, 0) if role_counts is not None else None}
-            for role in guild.roles if role.id != guild.id],
+            for role in ordered_roles(guild) if role.id != guild.id],
     }
 
 

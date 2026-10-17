@@ -1,3 +1,27 @@
 {
-  "extends": "next/core-web-vitals"
+  "extends": "next/core-web-vitals",
+  "overrides": [
+    {
+      "files": [
+        "app/dashboard/**/*.{ts,tsx}",
+        "components/**/*.{ts,tsx}"
+      ],
+      "rules": {
+        "no-restricted-syntax": [
+          "error",
+          {
+            "selector": "JSXOpeningElement[name.name='select']",
+            "message": "Use WebsiteSelect or a custom picker; dashboard menus must not open browser-native selectors."
+          },
+          {
+            "selector": "JSXOpeningElement[name.name='datalist']",
+            "message": "Use a searchable WebsiteSelect or custom combobox instead of a native suggestion menu."
+          }
+        ]
+      },
+      "excludedFiles": [
+        "components/ui/website-select.tsx"
+      ]
+    }
+  ]
 }

@@ -2,6 +2,8 @@
 from __future__ import annotations
 
 import json
+from utils.discord_choices import ordered_channels, ordered_roles
+
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 import discord
@@ -37,7 +39,7 @@ def _voice_channels(guild) -> list[dict]:
 
     eintraege = []
     me = getattr(guild, "me", None)
-    for channel in getattr(guild, "voice_channels", []):
+    for channel in ordered_channels(guild, "voice_channels"):
         can_join = False
         can_speak = False
         if me is not None:
@@ -58,8 +60,6 @@ def _voice_channels(guild) -> list[dict]:
             "can_speak": can_speak,
         })
 
-    # Kanaele, in die der Bot darf, zuerst: die anderen taugen nicht.
-    eintraege.sort(key=lambda e: (not e["can_join"], e["name"].lower()))
     return eintraege
 
 
@@ -72,7 +72,7 @@ def _text_channels(guild) -> list[dict]:
     """
     eintraege = []
     me = getattr(guild, "me", None)
-    for channel in getattr(guild, "text_channels", []):
+    for channel in ordered_channels(guild, "text_channels"):
         darf = False
         if me is not None:
             try:
@@ -90,7 +90,7 @@ def _text_channels(guild) -> list[dict]:
 
 def _roles(guild) -> list[dict]:
     eintraege = []
-    for role in getattr(guild, "roles", []):
+    for role in ordered_roles(guild):
         if getattr(role, "is_default", lambda: False)():
             continue
         eintraege.append({
@@ -116,7 +116,7 @@ async def _antwort(bot, guild, record, actor):
     return {**result, "notification_error": cog.cases.errors.get(guild.id) if cog else None,
             "guild_id": str(guild.id), "voice_channels": _voice_channels(guild),
             "text_channels": _text_channels(guild), "roles": _roles(guild),
-            "categories": [{"id": str(c.id), "name": c.name} for c in guild.categories],
+            "categories": [{"id": str(c.id), "name": c.name} for c in ordered_channels(guild, "categories")],
             "shifts_enabled": guild_modules.is_enabled(guild.id, "shifts"),
             "banner_customizable": store.banner_customizable(guild.id),
             "banner_effective": store.banner_enabled(record),

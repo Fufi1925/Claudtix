@@ -82,9 +82,9 @@
 .cloudtix-workspace-shell.cloudtix-workspace-shell .cloudtix-workspace-main nav button:is([aria-current="page"], [aria-pressed="true"]) { background: #ededed; color: #111; }
 .cloudtix-workspace-shell.cloudtix-workspace-shell :is([class~="rounded-3xl"], [class~="rounded-2xl"], [class~="rounded-[2rem]"], [class~="rounded-[40px]"], [class~="rounded-[32px]"], [class~="rounded-[28px]"], [class~="rounded-[24px]"])[class~="border"] { border-radius: 18px; }
 .cloudtix-workspace-shell.cloudtix-workspace-shell header.dashboard-topbar.dashboard-topbar { border-radius: 0; }
-.cloudtix-workspace-shell.cloudtix-workspace-shell :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]), textarea, select, [contenteditable="true"]) { max-width: 100%; border-color: #333; border-radius: 10px; background-color: #090909; color: #ededed; font-size: 13px; line-height: 1.6; }
+.cloudtix-workspace-shell.cloudtix-workspace-shell :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]), textarea,:is(select, [data-website-select-trigger]), [contenteditable="true"]) { max-width: 100%; border-color: #333; border-radius: 10px; background-color: #090909; color: #ededed; font-size: 13px; line-height: 1.6; }
 .cloudtix-workspace-shell.cloudtix-workspace-shell :is(input, textarea)::placeholder { color: #777; }
-.cloudtix-workspace-shell.cloudtix-workspace-shell :is(input, textarea, select, [contenteditable="true"]):focus { border-color: #a3a3a3; }
+.cloudtix-workspace-shell.cloudtix-workspace-shell :is(input, textarea,:is(select, [data-website-select-trigger]), [contenteditable="true"]):focus { border-color: #a3a3a3; }
 .cloudtix-workspace-shell.cloudtix-workspace-shell :is([class~="bg-primary"], [class~="bg-indigo-600"], [class~="bg-blue-600"]) { border-color: #f0f0f0; background-color: #f0f0f0; color: #111; }
 .cloudtix-workspace-shell.cloudtix-workspace-shell :is([class~="bg-primary"], [class~="bg-indigo-600"], [class~="bg-blue-600"]):hover { background-color: #d4d4d4; color: #111; }
 .cloudtix-workspace-shell.cloudtix-workspace-shell :is([class~="text-slate-600"], [class~="text-slate-500"]) { color: #898989; }
@@ -96,7 +96,7 @@
 .cloudtix-workspace-shell.cloudtix-workspace-shell th { color: #999; font-size: 10px; font-weight: 550; letter-spacing: .025em; }
 .cloudtix-workspace-shell.cloudtix-workspace-shell :is(th, td) { border-color: #292929; }
 .cloudtix-workspace-shell.cloudtix-workspace-shell tbody tr:hover { background: rgb(255 255 255 / .025); }
-.cloudtix-workspace-shell.cloudtix-workspace-shell :is(a, button, input, textarea, select):focus-visible { outline: 2px solid #d4d4d4; outline-offset: 3px; }
+.cloudtix-workspace-shell.cloudtix-workspace-shell :is(a, button, input, textarea,:is(select, [data-website-select-trigger])):focus-visible { outline: 2px solid #d4d4d4; outline-offset: 3px; }
 .cloudtix-workspace-shell ::selection { background: #ddd; color: #111; }
 .cloudtix-workspace-shell.cloudtix-workspace-shell [role="switch"] { border-color: transparent; background: #383838; }
 .cloudtix-workspace-shell.cloudtix-workspace-shell [role="switch"][aria-checked="true"] { background: #ddd; }
@@ -722,7 +722,7 @@ body:has(.cloudtix-workspace-shell) [data-dashboard-surface="true"] :is([class~=
 .ct-todo-form { display: grid; gap: 20px; min-width: 0; border: 0; padding: 0; }
 .ct-todo-fields { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 18px; }
 .ct-todo-fields > label, .ct-todo-label { display: grid; gap: 10px; color: #a4a4a4; font: 600 10px ui-monospace,monospace; letter-spacing: .09em; }
-.cloudtix-workspace-shell .ct-todo-fields :is(select,input:not([type='color']),textarea) { width: 100%; min-height: 44px; border: 1px solid #3b3b3b; border-radius: 13px; padding: 11px 13px; color: #e4e4e4; background: #222222; font-family: inherit; font-size: 13px; font-weight: 400; letter-spacing: normal; }
+.cloudtix-workspace-shell .ct-todo-fields :is(:is(select, [data-website-select-trigger]),input:not([type='color']),textarea) { width: 100%; min-height: 44px; border: 1px solid #3b3b3b; border-radius: 13px; padding: 11px 13px; color: #e4e4e4; background: #222222; font-family: inherit; font-size: 13px; font-weight: 400; letter-spacing: normal; }
 .ct-todo-fields small { line-height: 1.6; letter-spacing: normal; }
 .ct-todo-color { display: flex; align-items: center; gap: 12px; height: 44px; border: 1px solid #3b3b3b; border-radius: 13px; padding: 6px 12px; color: #e4e4e4; font-size: 13px; }
 .cloudtix-workspace-shell .ct-todo-color input[type='color'] { width: 28px; height: 28px; padding: 0; border: 0; background: transparent; cursor: pointer; }
@@ -796,7 +796,7 @@ body:has(.cloudtix-workspace-shell) [data-dashboard-surface="true"] :is([class~=
 .ct-task-editor { background: #0a0a0a; color: #fafafa; }
 .ct-task-editor .ct-task-block.is-locked { background: #1a1a1a; border-color: #565656; }
 .ct-task-editor .ct-task-variables button, .ct-task-editor .ct-task-template { background: #121212; border-color: #353535; }
-.ct-todo-page .ct-todo-fields :is(input:not([type='color']):not([type='checkbox']),textarea,select), .ct-task-editor :is(.ct-card-editor-field input,.ct-card-editor-field textarea,.ct-task-variable-search) { background: #0a0a0a; color: #fafafa; border-color: #353535; }
+.ct-todo-page .ct-todo-fields :is(input:not([type='color']):not([type='checkbox']),textarea,:is(select, [data-website-select-trigger])), .ct-task-editor :is(.ct-card-editor-field input,.ct-card-editor-field textarea,.ct-task-variable-search) { background: #0a0a0a; color: #fafafa; border-color: #353535; }
 .ct-todo-page input[type='checkbox'] { width: 16px; height: 16px; min-height: 16px; padding: 0; }
 .ct-todo-page .ct-todo-mapping .ct-todo-fields { align-items: start; }
 .ct-todo-page .ct-todo-mappings > .cloudtix-workspace-action { justify-self: start; }
