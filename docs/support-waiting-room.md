@@ -84,8 +84,15 @@ Bewertungstext bleibt in der DM. Sind DMs gesperrt, bleibt der Fall abgeschlosse
 Fälle, Nachrichten-IDs, Zuweisung, Start-/Endzeiten, Kommentare und Bewertungen
 liegen in `support_cases` in der bestehenden `db/support_queue.db`. Ein partieller
 Unique-Index verhindert parallele aktive Fälle desselben Nutzers auf einem Server.
-Die dauerhaft gerouteten Fall-/Bewertungsbuttons benötigen keine kurzlebigen
-Collector. Nur der vorübergehende Übertragungsdialog (3 Minuten) und der
+Die Fall-/Bewertungsbuttons werden beim Laden als Discord-DynamicItems
+registriert. Dieselben gespeicherten IDs werden nach Neustarts wieder erkannt;
+die globale Ablaufprüfung leitet sie an den Fallhandler weiter. Der frühere
+allgemeine on_interaction-Listener konkurriert nicht mehr mit der Ablaufmeldung.
+Übernehmen, Schließen und Sterne bestätigen den Klick vor Datenbank-/Voice-Arbeit
+mit einem privaten Defer. Während eines Cog-Neuladens gibt es einen direkten
+Fallback beziehungsweise einen kurzen Ladehinweis statt eines falschen
+Panel-expired-Hinweises. Rechte und Fall-/Nachrichtenidentität werden weiterhin
+im eigentlichen Handler geprüft. Es sind keine neuen Fallnachrichten erforderlich. Nur der vorübergehende Übertragungsdialog (3 Minuten) und der
 Kommentareingabedialog (5 Minuten) laufen ab; sie lassen sich erneut öffnen.
 
 Pro Fall wird nur der erste Versand versucht; danach wird ausschließlich die
@@ -106,6 +113,34 @@ Daten ebenfalls aus der Datenbank.
 Die Fußzeile ist als `bot/assets/support-footer.gif` enthalten. Nur für Änderungen
 an der Grafik: `python tools/build_support_footer.py` mit Pillow und DejaVuSans
 baut sie lokal neu. Beim Botstart wird nichts generiert oder heruntergeladen.
+
+## Kleines Nachrichtenbanner: Premium
+
+Unter **Benachrichtigungen → Kleines Nachrichtenbanner → CloudTIX-Banner anzeigen**
+können ausschließlich Server mit aktivem, konfigurierbarem Premium die kleine
+animierte Fußzeile an- oder ausschalten. Der Standard ist **an**. Der Schalter ist
+auf anderen Servern gesperrt; der API-Endpunkt prüft Änderungen zusätzlich mit
+HTTP 403. Maßgeblich ist die Berechtigung des Servers, nicht ein persönlicher
+Tester-/Owner-Bypass für andere Premium-Funktionen. Die Audio-Premiumregeln
+bleiben unverändert.
+
+Das betrifft Fallkarten, Bewertungs-DMs und private Support-Aktionsantworten.
+Beim Ausschalten entfernt die Bearbeitung sowohl das Gallery-Element als auch
+den hochgeladenen Fußzeilen-Anhang. Beim Einschalten wird der Anhang an dieselbe
+Nachricht wieder angefügt. Neue Nachrichten/DMs werden ohne diese Datei gesendet,
+wenn das Banner ausgeschaltet ist. IDs, Buttons, Texte und Bewertungen bleiben
+erhalten. Die wiederkehrende Wartung aktualisiert auch ältere gespeicherte Fälle
+und DMs in Gruppen von bis zu 100, aktive Fälle zuerst, ohne erneute Pings.
+Gelöschte Originale werden nicht ersetzt; fehlende Discord-Rechte können die
+Bearbeitung verhindern und werden nach den bestehenden Retry-Regeln behandelt.
+
+Die gespeicherte Präferenz bleibt erhalten. Ohne aktives, konfigurierbares
+Server-Premium wird das Banner zur Laufzeit wieder angezeigt; andere
+Warteraum-Einstellungen können trotzdem gespeichert werden. Wird Premium später
+erneut aktiv, gilt die zuvor gespeicherte Bannerwahl wieder. Die additive
+Migration setzt bestehende Banner-Metadaten auf sichtbar, entsprechend den
+bisherigen Fallnachrichten.
+
 
 ## Duty-Modus und Ping-Rolle
 

@@ -27,6 +27,7 @@ COLUMNS = (
     ("ping_role_id", "INTEGER"), ("duty_only", "INTEGER DEFAULT 0"),
     ("notes_enabled", "INTEGER DEFAULT 0"), ("use_existing_channels", "INTEGER DEFAULT 1"),
     ("support_category_id", "INTEGER"),
+    ("show_banner", "INTEGER DEFAULT 1"),
 )
 JSON_FIELDS = {"opening_hours", "audio_open", "audio_closed"}
 
@@ -60,6 +61,7 @@ async def get(db, guild_id):
     for name in ("enabled", "schedule_enabled", "duty_only", "notes_enabled"):
         result[name] = bool(result[name])
     result["use_existing_channels"] = result["use_existing_channels"] is None or bool(result["use_existing_channels"])
+    result["show_banner"] = result["show_banner"] is None or bool(result["show_banner"])
     result["room_name"] = result["room_name"] or "Support"
     result["channel_prefix"] = result["channel_prefix"] or ""
     result["timezone"] = result["timezone"] or "Europe/Berlin"
@@ -74,7 +76,7 @@ async def save(db, guild_id, **fields):
     for key in list(fields):
         if key in JSON_FIELDS:
             fields[key] = json.dumps(fields[key], separators=(",", ":"))
-        elif key in ("enabled", "schedule_enabled", "duty_only", "notes_enabled", "use_existing_channels"):
+        elif key in ("enabled", "schedule_enabled", "duty_only", "notes_enabled", "use_existing_channels", "show_banner"):
             fields[key] = int(bool(fields[key]))
         elif key.endswith("_id"):
             fields[key] = int(fields[key]) if fields[key] else None
@@ -84,6 +86,16 @@ async def save(db, guild_id, **fields):
                      (*fields.values(), guild_id))
     await db.commit()
     return await get(db, guild_id)
+
+
+def banner_customizable(guild_id):
+    """This branding setting requires the server's own active Premium entitlement."""
+    from utils.feature_gates import can_configure_premium_guild
+    return can_configure_premium_guild(guild_id)
+
+
+def banner_enabled(record):
+    return bool(record.get("show_banner", True)) or not banner_customizable(record["guild_id"])
 
 def validate_hours(value):
     if not isinstance(value, dict) or set(value) - set(map(str, range(7))):

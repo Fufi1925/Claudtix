@@ -10138,6 +10138,18 @@ export const phrasePairs: Array<[de: string, en: string]> = [
   // Generator neu laufen lassen.
   // ════════════════════════════════════════════════════════════════
   ["Für automatische Supportkanäle benötigt der Bot Kanal ansehen, Kanäle verwalten, Berechtigungen verwalten, Verbinden und Mitglieder verschieben in der Kategorie.", "For automatic support channels, the bot needs View Channel, Manage Channels, Manage Permissions, Connect and Move Members in the category."],
+
+  // ════════════════════════════════════════════════════════════════
+  // Vollstaendige Abdeckung der Dashboard-Oberflaeche. Diese Eintraege
+  // stammen aus tools/build_dom_translations.py — nicht von Hand hier
+  // pflegen, sondern die Batches in tools/i18n_work/ anpassen und den
+  // Generator neu laufen lassen.
+  // ════════════════════════════════════════════════════════════════
+  ["Kleines Nachrichtenbanner", "Small message banner"],
+  ["CloudTIX-Banner anzeigen", "Show CloudTIX banner"],
+  ["Zeigt die kleine animierte Fußzeile in Supportfall-Nachrichten und Bewertungs-DMs. Bestehende Nachrichten werden beim Speichern aktualisiert.", "Shows the small animated footer in support case messages and feedback DMs. Existing messages are updated when you save."],
+  ["Nur Premium-Server können das kleine Banner ein- oder ausschalten.", "Only Premium servers can turn the small banner on or off."],
+  ["Das Support-Banner kann nur auf einem Premium-Server geändert werden.", "The support banner can only be changed on a Premium server."],
 ];
 
 /**

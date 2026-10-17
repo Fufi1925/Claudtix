@@ -12,6 +12,7 @@ import discord
 
 from utils import guild_modules
 from utils.panels import StatusCard
+from utils.support_case_views import CASE_BUTTON_PATTERN
 
 
 def disabled_card(module: str, user=None) -> StatusCard:
@@ -44,9 +45,11 @@ async def notify(interaction, module: str | None = None, *, delay: float = 0) ->
 
 
 def listener_module(custom_id: str) -> str | None:
-    """Only IDs actually handled by on_interaction listeners after a restart."""
+    """Known persistent listener and dynamic IDs, including reload fallbacks."""
     if custom_id == "selfroles_pick":
         return "reactionroles"
+    if re.fullmatch(CASE_BUTTON_PATTERN, custom_id):
+        return "supportqueue"
     if custom_id.startswith("giveaway_join_"):
         return "giveaways"
     if custom_id.startswith(("app_accept_", "app_deny_")):
@@ -75,6 +78,17 @@ def install(bot) -> None:
             return True
         return False
 
+    async def support_reload(interaction):
+        cog = bot.get_cog("SupportQueue")
+        if cog:
+            await cog.handle_case_interaction(interaction)
+        elif not interaction.response.is_done():
+            try:
+                await interaction.response.send_message(view=StatusCard(
+                    "Support is starting", "Please try again in a moment.", tone="info"), ephemeral=True)
+            except (discord.HTTPException, discord.InteractionResponded):
+                pass
+
     def dispatch_view(component_type, custom_id, interaction):
         message_id = getattr(interaction.message, "id", None)
         key = (component_type, custom_id)
@@ -95,6 +109,16 @@ def install(bot) -> None:
             return
         if item is not None or dynamic:
             return original_view(component_type, custom_id, interaction)
+        if re.fullmatch(CASE_BUTTON_PATTERN, custom_id):
+            # Dynamic registrations can briefly disappear during a cog reload.
+            # These database-backed IDs remain valid, including old message IDs.
+            from utils import custom_bots
+            if interaction.guild_id and not custom_bots.owns(interaction.guild_id, bot.user.id):
+                return
+            message = getattr(interaction, "message", None)
+            if message is not None and message.author.id == bot.user.id:
+                store.add_task(asyncio.create_task(support_reload(interaction)))
+                return
         durable = re.fullmatch(r"cloudtix:custom:([a-f0-9]{24}):([bs]):([a-f0-9]{16})", custom_id)
         if durable:
             # During a cog reload the DynamicItem classes may briefly be

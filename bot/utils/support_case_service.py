@@ -11,10 +11,18 @@ import discord
 
 from utils import dm_preferences, guild_modules, support_queue, team_operations
 from utils import support_cases as db
-from utils.support_case_views import FOOTER, case_view, rating_view, response_view, tr
+from utils.support_case_views import CASE_BUTTON_PATTERN, FOOTER, case_view, rating_view, response_view, tr
 from utils.support_case_rooms import RoomError, move_participants
 
 log = logging.getLogger(__name__)
+
+
+def artwork(show_banner, *, editing=False, previous=True):
+    if not editing:
+        return {"file": discord.File(FOOTER)} if show_banner else {}
+    if not show_banner:
+        return {"attachments": []}
+    return {} if previous else {"attachments": [discord.File(FOOTER)]}
 
 
 class SupportCases:
@@ -31,8 +39,10 @@ class SupportCases:
             any(r.id == settings.get("staff_role_id") for r in member.roles))
 
     async def reply(self, interaction, language, de, en, error=False):
-        view = response_view(language, de, en, error=error, footer=True)
-        kwargs = {"view": view, "file": discord.File(FOOTER), "ephemeral": True, "allowed_mentions": discord.AllowedMentions.none()}
+        gid = interaction.guild_id or interaction.extras.get("cloudtix_support_guild")
+        show_banner = support_queue.banner_enabled(await self.cog.settings(gid)) if gid else True
+        view = response_view(language, de, en, error=error, footer=show_banner)
+        kwargs = {"view": view, **artwork(show_banner), "ephemeral": True, "allowed_mentions": discord.AllowedMentions.none()}
         if interaction.response.is_done():
             await interaction.followup.send(**kwargs)
         else:
@@ -63,8 +73,11 @@ class SupportCases:
         if enabled and opened and settings.get("notify_channel_id"):
             for uid in waiting - known:
                 await db.create(guild.id, uid, settings["notify_channel_id"], settings.get("language", "en"), settings["room_name"])
+        show_banner = int(support_queue.banner_enabled(settings))
         dirty = await db.rows("SELECT * FROM support_cases WHERE guild_id=? AND "
-                              "(updated_at>rendered_at OR (status='closed' AND dm_attempted=0)) ORDER BY updated_at LIMIT 100", (guild.id,))
+                              "(updated_at>rendered_at OR (status='closed' AND dm_attempted=0) OR banner_visible!=? "
+                              "OR (dm_message_id IS NOT NULL AND dm_banner_visible!=?)) "
+                              "ORDER BY (status IN ('waiting','active')) DESC,updated_at LIMIT 100", (guild.id, show_banner, show_banner))
         for case in dirty:
             if time.time() < self.retry.get(case["id"], 0):
                 continue
@@ -107,34 +120,39 @@ class SupportCases:
 
     async def publish(self, guild, case, settings):
         """Only the first delivery sends; all later states edit the saved message."""
+        show_banner = support_queue.banner_enabled(settings)
         target = guild.get_channel(case["channel_id"])
         if isinstance(target, discord.TextChannel):
             if not case["message_id"] and not case["send_attempted"]:
                 users, role_id = await self.notification(guild, case, settings, target) if case["status"] == "waiting" else ([], None)
                 case = await db.update(case["id"], notification_ready=1, notify_users=json.dumps(users), notify_role_id=role_id)
-            view = case_view(case, settings.get("ping_role_id"))
+            view = case_view(case, settings.get("ping_role_id"), show_banner=show_banner)
             delivered = False
             try:
                 if case["message_id"]:
-                    await target.get_partial_message(case["message_id"]).edit(view=view, allowed_mentions=discord.AllowedMentions.none())
+                    await target.get_partial_message(case["message_id"]).edit(view=view,
+                        **artwork(show_banner, editing=True, previous=case["banner_visible"]),
+                        allowed_mentions=discord.AllowedMentions.none())
                 elif not case["send_attempted"]:
                     # Reserve before sending: ambiguous HTTP failures must not create duplicates.
                     case = await db.update(case["id"], send_attempted=1)
                     role = guild.get_role(case.get("notify_role_id"))
                     ping = role and case["status"] == "waiting"
                     users = [discord.Object(id=int(uid)) for uid in json.loads(case["notify_users"])] if case["status"] == "waiting" else []
-                    msg = await target.send(view=view, file=discord.File(FOOTER), allowed_mentions=discord.AllowedMentions(
+                    msg = await target.send(view=view, **artwork(show_banner), allowed_mentions=discord.AllowedMentions(
                         everyone=False, users=users, roles=[role] if ping else []))
                     case = await db.update(case["id"], message_id=msg.id)
                 else:
                     self.errors[guild.id] = "Message delivery could not be confirmed. No replacement is sent to avoid duplicates."
                 await db.rendered(case)
+                await db.presentation(case["id"], banner_visible=show_banner)
                 if case["message_id"]:
                     self.errors.pop(guild.id, None)
                     delivered = True
             except discord.NotFound:
                 # Deleted cards are not recreated behind the team's back.
                 await db.rendered(case)
+                await db.presentation(case["id"], banner_visible=show_banner)
                 self.errors[guild.id] = "The original case message was deleted. It will not be recreated."
             except discord.Forbidden:
                 if not case["message_id"]:
@@ -148,18 +166,29 @@ class SupportCases:
                 self.errors[guild.id] = "The case message could not be updated. Please check the notification channel."
                 log.warning("Could not update support case %s", case["id"])
             finally:
-                view.stop()  # Stable IDs are routed by on_interaction, not timed views.
+                view.stop()  # Registered DynamicItems own the stable callbacks, not per-message views.
             if delivered and settings["notes_enabled"] and case["message_id"] and not case["notes_thread_id"] and case["status"] in ("waiting", "active"):
                 await self.notes_thread(guild, target, case)
         else:
             await db.rendered(case)
+            await db.presentation(case["id"], banner_visible=show_banner)
+        if case["dm_message_id"] and bool(case["dm_banner_visible"]) != show_banner:
+            try:
+                await self.edit_dm(case, settings=settings)
+            except discord.NotFound:
+                # A removed original is never replaced with another DM.
+                await db.presentation(case["id"], dm_banner_visible=show_banner)
+            except discord.HTTPException:
+                self.retry[case["id"]] = time.time() + 60
+                log.info("Could not update support feedback banner for %s", case["id"])
         if case["status"] == "closed" and not case["dm_attempted"]:
             case = await db.update(case["id"], dm_attempted=1)
-            view = rating_view(case)
+            view = rating_view(case, show_banner=show_banner)
             try:
                 recipient = self.bot.get_user(case["user_id"]) or await self.bot.fetch_user(case["user_id"])
-                msg = await recipient.send(view=view, file=discord.File(FOOTER), allowed_mentions=discord.AllowedMentions.none())
+                msg = await recipient.send(view=view, **artwork(show_banner), allowed_mentions=discord.AllowedMentions.none())
                 await db.update(case["id"], dm_channel_id=msg.channel.id, dm_message_id=msg.id)
+                await db.presentation(case["id"], dm_banner_visible=show_banner)
             except discord.HTTPException:
                 log.info("Support feedback DM unavailable for case %s", case["id"])
             finally:
@@ -206,25 +235,34 @@ class SupportCases:
                     self.room_retry[case["id"]] = time.time() + 60
                     log.warning("Could not remove empty support room for %s", case["id"])
 
-    async def edit_dm(self, case):
+    async def edit_dm(self, case, *, settings=None):
         if not case["dm_channel_id"] or not case["dm_message_id"]:
             return
         channel = self.bot.get_partial_messageable(case["dm_channel_id"])
-        view = rating_view(case)
+        show_banner = support_queue.banner_enabled(settings or await self.cog.settings(case["guild_id"]))
+        view = rating_view(case, show_banner=show_banner)
         try:
-            await channel.get_partial_message(case["dm_message_id"]).edit(view=view, allowed_mentions=discord.AllowedMentions.none())
+            await channel.get_partial_message(case["dm_message_id"]).edit(view=view,
+                **artwork(show_banner, editing=True, previous=case["dm_banner_visible"]),
+                allowed_mentions=discord.AllowedMentions.none())
+            await db.presentation(case["id"], dm_banner_visible=show_banner)
+            case["dm_banner_visible"] = show_banner
         finally:
             view.stop()
 
     async def component(self, inter):
         cid = (inter.data or {}).get("custom_id", "")
-        match = re.fullmatch(r"cloudtix:sc:(S-[A-F0-9]{10}):(claim|close|transfer|comment|review|rate[1-5])", cid)
+        match = re.fullmatch(CASE_BUTTON_PATTERN, cid)
         if not match or inter.response.is_done():
             return
+        action = match[2]
+        # Acknowledge before SQLite reads or a queued voice move can use Discord's deadline.
+        if action not in ("comment", "review", "transfer"):
+            await inter.response.defer(ephemeral=True)
         case = await db.get(match[1])
         if not case:
             return await self.reply(inter, "en", "Supportfall nicht gefunden.", "Support case not found.", True)
-        action = match[2]
+        inter.extras["cloudtix_support_guild"] = case["guild_id"]
         rating = action.startswith("rate") or action == "review"
         language = dm_preferences.language(inter.user.id) if rating else case["language"]
         expected = case["dm_message_id"] if rating else case["message_id"]
@@ -247,9 +285,10 @@ class SupportCases:
             view = TransferPicker(self, case, inter.user.id)
             await inter.response.send_message(view=view, ephemeral=True)
             return
-        await inter.response.defer(ephemeral=True)
         async with self.cog._locks.setdefault(case["guild_id"], asyncio.Lock()):
             case = await db.get(case["id"])
+            if not case:
+                return await self.reply(inter, language, "Supportfall nicht gefunden.", "Support case not found.", True)
             if rating:
                 case = await db.update(case["id"], rating=int(action[-1]))
                 try:
@@ -346,8 +385,11 @@ class CaseComment(discord.ui.Modal):
         case = await db.get(self.case_id)
         if not case:
             return await self.service.reply(inter, "en", "Supportfall nicht gefunden.", "Support case not found.", True)
+        inter.extras["cloudtix_support_guild"] = case["guild_id"]
         async with self.service.cog._locks.setdefault(case["guild_id"], asyncio.Lock()):
             case = await db.get(self.case_id)
+            if not case:
+                return await self.service.reply(inter, "en", "Supportfall nicht gefunden.", "Support case not found.", True)
             if self.review:
                 if case["user_id"] != inter.user.id or case["status"] != "closed" or inter.guild:
                     return

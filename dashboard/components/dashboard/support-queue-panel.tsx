@@ -14,7 +14,7 @@ import { SERVER_ACTIVITY_COLORS, SERVER_OVERVIEW_CARD } from "@/lib/server-activ
 import styles from "./support-queue.module.css";
 
 type Slot = { start: string; end: string };
-type Draft = { enabled: boolean; channel_id: string; notify_channel_id: string; staff_role_id: string; ping_role_id: string; duty_only: boolean; room_name: string; channel_prefix: string; notes_enabled: boolean; use_existing_channels: boolean; support_category_id: string; language: "en" | "de"; schedule_enabled: boolean; timezone: string; opening_hours: Record<string, Slot[]>; volume: number };
+type Draft = { enabled: boolean; channel_id: string; notify_channel_id: string; staff_role_id: string; ping_role_id: string; duty_only: boolean; room_name: string; channel_prefix: string; notes_enabled: boolean; use_existing_channels: boolean; support_category_id: string; show_banner: boolean; language: "en" | "de"; schedule_enabled: boolean; timezone: string; opening_hours: Record<string, Slot[]>; volume: number };
 type Kind = "open" | "closed";
 const days = ["Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag", "Sonntag"];
 const tabs = [{ id: "setup", label: "Einrichtung", icon: Settings2 }, { id: "notifications", label: "Benachrichtigungen", icon: Users }, { id: "hours", label: "Öffnungszeiten", icon: Clock3 }, { id: "audio", label: "Audio", icon: AudioLines }, { id: "live", label: "Live-Status", icon: Radio }];
@@ -28,16 +28,16 @@ const palette = {
   "--queue-amber": SERVER_ACTIVITY_COLORS[3],
 } as React.CSSProperties;
 function draftOf(data: any): Draft {
-  return { enabled: !!data.enabled, channel_id: data.channel_id || "", notify_channel_id: data.notify_channel_id || "", staff_role_id: data.staff_role_id || "", ping_role_id: data.ping_role_id || "", duty_only: !!data.duty_only, room_name: data.room_name || "Support", channel_prefix: data.channel_prefix || "", notes_enabled: !!data.notes_enabled, use_existing_channels: data.use_existing_channels !== false, support_category_id: data.support_category_id || "", language: data.language === "de" ? "de" : "en", schedule_enabled: !!data.schedule_enabled, timezone: data.timezone || "Europe/Berlin", opening_hours: Object.fromEntries(days.map((_, i) => [String(i), data.opening_hours?.[i] || []])), volume: data.volume ?? 35 };
+  return { enabled: !!data.enabled, channel_id: data.channel_id || "", notify_channel_id: data.notify_channel_id || "", staff_role_id: data.staff_role_id || "", ping_role_id: data.ping_role_id || "", duty_only: !!data.duty_only, room_name: data.room_name || "Support", channel_prefix: data.channel_prefix || "", notes_enabled: !!data.notes_enabled, use_existing_channels: data.use_existing_channels !== false, support_category_id: data.support_category_id || "", show_banner: data.show_banner !== false, language: data.language === "de" ? "de" : "en", schedule_enabled: !!data.schedule_enabled, timezone: data.timezone || "Europe/Berlin", opening_hours: Object.fromEntries(days.map((_, i) => [String(i), data.opening_hours?.[i] || []])), volume: data.volume ?? 35 };
 }
 function since(stamp: number, locale: string) {
   const minutes = Math.max(0, Math.floor((Date.now() / 1000 - stamp) / 60));
   return new Intl.RelativeTimeFormat(locale, { numeric: "auto" }).format(-minutes, "minute");
 }
-function Switch({ checked, onChange, label, description }: { checked: boolean; onChange: (v: boolean) => void; label: string; description: string }) {
-  return <label className={styles.switchRow}>
+function Switch({ checked, onChange, label, description, disabled = false }: { checked: boolean; onChange: (v: boolean) => void; label: string; description: string; disabled?: boolean }) {
+  return <label className={styles.switchRow} data-disabled={disabled}>
     <span><span className={styles.switchLabel}>{label}</span><span className={styles.hint}>{description}</span></span>
-    <span className={styles.switchControl}><input type="checkbox" checked={checked} onChange={e => onChange(e.target.checked)} /><span aria-hidden="true" /></span>
+    <span className={styles.switchControl}><input type="checkbox" checked={checked} disabled={disabled} onChange={e => onChange(e.target.checked)} /><span aria-hidden="true" /></span>
   </label>;
 }
 
@@ -262,6 +262,11 @@ export function SupportQueuePanel({ guildId }: { guildId: string }) {
             <h4>{tr("Support-Notizen")}</h4>
             <Switch checked={draft.notes_enabled} onChange={v => patch({ notes_enabled: v })} label={tr("Notizthread pro Supportfall erstellen")} description={tr("Erstellt einen Thread direkt an der Fallnachricht. Der Thread übernimmt den Zugriff des Benachrichtigungskanals und ist über die Fallkarte erreichbar.")} />
             {draft.notes_enabled && <p className={styles.hint}>{tr("Zusätzlich benötigt: Öffentliche Threads erstellen und Nachrichten in Threads senden. Nutze einen privaten Teamkanal für interne Notizen.")}</p>}
+          </div>
+          <div className={styles.optionGroup}>
+            <div className={styles.trackHeading}><h4 className={styles.inlineTitle}>{!data.banner_customizable && <LockKeyhole size={15} />}{tr("Kleines Nachrichtenbanner")}</h4><span className={styles.badge}>Premium</span></div>
+            <Switch checked={data.banner_customizable ? draft.show_banner : !!data.banner_effective} disabled={!data.banner_customizable} onChange={v => patch({ show_banner: v })} label={tr("CloudTIX-Banner anzeigen")} description={tr("Zeigt die kleine animierte Fußzeile in Supportfall-Nachrichten und Bewertungs-DMs. Bestehende Nachrichten werden beim Speichern aktualisiert.")} />
+            {!data.banner_customizable && <p className={styles.hint}>{tr("Nur Premium-Server können das kleine Banner ein- oder ausschalten.")}</p>}
           </div>
           <div className={styles.formGroup}><label htmlFor="support-language">{tr("Sprache der Fallnachrichten")}</label><select id="support-language" className={field} value={draft.language} onChange={e => patch({ language: e.target.value as "de" | "en" })}><option value="en">English</option><option value="de">Deutsch</option></select><p className={styles.hint}>{tr("Gilt für neue Fälle. Bewertungs-DMs verwenden die persönliche Bot-Sprache des Nutzers, standardmäßig Englisch.")}</p></div>
           <p className={styles.hint}>{tr("Benötigte Kanalrechte: Kanal ansehen, Nachrichten senden, Nachrichtenverlauf lesen und Dateien anhängen.")}</p>

@@ -30,7 +30,8 @@ async def setup():
         names = {r[1] for r in await (await db.execute("PRAGMA table_info(support_cases)")).fetchall()}
         for name, kind in (("notify_users", "TEXT DEFAULT '[]'"), ("notify_role_id", "INTEGER"),
                            ("notification_ready", "INTEGER DEFAULT 0"), ("notes_thread_id", "INTEGER"),
-                           ("owned_voice_channel_id", "INTEGER"), ("room_name", "TEXT DEFAULT 'Support'")):
+                           ("owned_voice_channel_id", "INTEGER"), ("room_name", "TEXT DEFAULT 'Support'"),
+                           ("banner_visible", "INTEGER DEFAULT 1"), ("dm_banner_visible", "INTEGER DEFAULT 1")):
             if name not in names:
                 try:
                     await db.execute(f"ALTER TABLE support_cases ADD COLUMN {name} {kind}")
@@ -98,6 +99,16 @@ def comments(case):
 async def rendered(case):
     async with aiosqlite.connect(DB_PATH, timeout=15) as db:
         await db.execute("UPDATE support_cases SET rendered_at=? WHERE id=?", (case["updated_at"], case["id"]))
+        await db.commit()
+
+
+async def presentation(case_id, *, banner_visible=None, dm_banner_visible=None):
+    """Save delivery metadata without making unchanged message content dirty again."""
+    fields = {key: int(value) for key, value in {"banner_visible": banner_visible, "dm_banner_visible": dm_banner_visible}.items() if value is not None}
+    if not fields:
+        return
+    async with aiosqlite.connect(DB_PATH, timeout=15) as db:
+        await db.execute(f"UPDATE support_cases SET {','.join(key+'=?' for key in fields)} WHERE id=?", (*fields.values(), case_id))
         await db.commit()
 
 

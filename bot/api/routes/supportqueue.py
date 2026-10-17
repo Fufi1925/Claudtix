@@ -111,13 +111,15 @@ async def _antwort(bot, guild, record, actor):
     cog = bot.get_cog("SupportQueue")
     status = cog.diagnostics(guild.id) if cog else {"state": "error", "detail": "Warteraum-Modul ist nicht geladen.", "dependencies_ready": False}
     result = {k: record[k] for k in ("enabled", "schedule_enabled", "timezone", "opening_hours", "volume", "updated_at", "language",
-                                    "room_name", "channel_prefix", "duty_only", "notes_enabled", "use_existing_channels")}
+                                    "room_name", "channel_prefix", "duty_only", "notes_enabled", "use_existing_channels", "show_banner")}
     result.update({k: str(record[k]) if record[k] else None for k in ("channel_id", "notify_channel_id", "staff_role_id", "ping_role_id", "support_category_id")})
     return {**result, "notification_error": cog.cases.errors.get(guild.id) if cog else None,
             "guild_id": str(guild.id), "voice_channels": _voice_channels(guild),
             "text_channels": _text_channels(guild), "roles": _roles(guild),
             "categories": [{"id": str(c.id), "name": c.name} for c in guild.categories],
             "shifts_enabled": guild_modules.is_enabled(guild.id, "shifts"),
+            "banner_customizable": store.banner_customizable(guild.id),
+            "banner_effective": store.banner_enabled(record),
             "waiting": sorted(waiting, key=lambda p: p["since"]), "opening": store.opening_state(record),
             "runtime": status, "module_enabled": guild_modules.is_enabled(guild.id, "supportqueue"),
             "premium": audio.premium(guild.id, actor, configure=True),
@@ -139,11 +141,13 @@ async def save_settings(guild_id: int, data: dict, actor: str = "", bot=Depends(
         if data["language"] not in ("en", "de"):
             raise HTTPException(400, "Choose English or German.")
         fields["language"] = data["language"]
-    for key in ("enabled", "schedule_enabled", "duty_only", "notes_enabled", "use_existing_channels"):
+    for key in ("enabled", "schedule_enabled", "duty_only", "notes_enabled", "use_existing_channels", "show_banner"):
         if key in data:
             if not isinstance(data[key], bool):
                 raise HTTPException(400, "An/Aus muss ein boolescher Wert sein.")
             fields[key] = data[key]
+    if fields.get("show_banner", record["show_banner"]) != record["show_banner"] and not store.banner_customizable(guild_id):
+        raise HTTPException(403, "Das Support-Banner kann nur auf einem Premium-Server geändert werden.")
     for key in ("channel_id", "notify_channel_id", "staff_role_id", "ping_role_id", "support_category_id"):
         if key not in data:
             continue

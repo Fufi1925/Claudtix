@@ -9,6 +9,7 @@ from utils.panels import container
 from utils import support_cases as cases
 
 FOOTER = Path(__file__).resolve().parent.parent / "assets" / "support-footer.gif"
+CASE_BUTTON_PATTERN = r"cloudtix:sc:(S-[A-F0-9]{10}):(claim|close|transfer|comment|review|rate[1-5])"
 
 
 def tr(language, de, en):
@@ -20,9 +21,10 @@ def button(case, action, label, icon, disabled=False):
                              custom_id=f"cloudtix:sc:{case['id']}:{action}", disabled=disabled)
 
 
-def finish(box):
-    box.add_item(discord.ui.Separator())
-    box.add_item(discord.ui.MediaGallery(discord.MediaGalleryItem("attachment://support-footer.gif")))
+def finish(box, *, show_banner=True):
+    if show_banner:
+        box.add_item(discord.ui.Separator())
+        box.add_item(discord.ui.MediaGallery(discord.MediaGalleryItem("attachment://support-footer.gif")))
     view = discord.ui.LayoutView(timeout=None)
     view.add_item(box)
     view._university_dm_custom_copy = True
@@ -30,7 +32,7 @@ def finish(box):
     return view
 
 
-def case_view(case, role_id=None):
+def case_view(case, role_id=None, *, show_banner=True):
     lang = case["language"]
     def text(de, en):
         return tr(lang, de, en)
@@ -98,10 +100,10 @@ def case_view(case, role_id=None):
             label=text("Support-Notizen", "Support notes"), emoji=emoji.MESSAGE,
             style=discord.ButtonStyle.link,
             url=f"https://discord.com/channels/{case['guild_id']}/{case['notes_thread_id']}")))
-    return finish(box)
+    return finish(box, show_banner=show_banner)
 
 
-def rating_view(case):
+def rating_view(case, *, show_banner=True):
     lang = dm_preferences.language(case["user_id"])
     def text(de, en):
         return tr(lang, de, en)
@@ -117,7 +119,7 @@ def rating_view(case):
     box.add_item(discord.ui.Separator())
     box.add_item(discord.ui.ActionRow(*[button(case, f"rate{n}", str(n), emoji.STAR, score == n) for n in range(1, 6)]))
     box.add_item(discord.ui.ActionRow(button(case, "review", text("Feedback schreiben", "Write feedback"), emoji.MESSAGE)))
-    return finish(box)
+    return finish(box, show_banner=show_banner)
 
 
 def response_view(language, de, en, *, error=False, footer=False):

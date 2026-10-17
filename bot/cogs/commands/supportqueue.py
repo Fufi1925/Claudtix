@@ -17,6 +17,7 @@ from utils import support_audio as audio
 from utils import support_queue as store
 from utils import support_cases
 from utils.support_case_service import SupportCases
+from utils.support_case_views import CASE_BUTTON_PATTERN
 
 LOGGER = logging.getLogger("universitybot.supportqueue")
 if not LOGGER.handlers:
@@ -71,6 +72,7 @@ class SupportQueue(Cog):
         self._connection = await aiosqlite.connect(store.DB_PATH)
         await store.ensure_schema(self._connection)
         await support_cases.setup()
+        self.client.add_dynamic_items(SupportCaseButton)
         self._view = card("Support", "", button=True)
         for item in self._view.walk_children():
             if isinstance(item, discord.ui.Button) and item.custom_id == "cloudtix:supportqueue:take":
@@ -79,6 +81,7 @@ class SupportQueue(Cog):
         self.maintain.start()
 
     async def cog_unload(self):
+        self.client.remove_dynamic_items(SupportCaseButton)
         self.maintain.cancel()
         tasks_to_stop = list(self._loops.values())
         tasks_to_stop.extend(self._refresh_tasks.values())
@@ -179,8 +182,7 @@ class SupportQueue(Cog):
             await self.cases.reconcile(guild, record, present, enabled, opened)
             await self._retire_panel(guild, record)
 
-    @commands.Cog.listener()
-    async def on_interaction(self, interaction):
+    async def handle_case_interaction(self, interaction):
         if interaction.type == discord.InteractionType.component:
             try:
                 await self.cases.component(interaction)
@@ -301,3 +303,20 @@ class SupportQueue(Cog):
         await self.cases.reply(interaction, record["language"],
                                "Nutze Übernehmen direkt an der neuen Supportfall-Nachricht.",
                                "Use Take case directly on the new support case message.")
+
+
+class SupportCaseButton(discord.ui.DynamicItem[discord.ui.Button], template=CASE_BUTTON_PATTERN):
+    """Restore the callback from a stable ID, including messages sent before restart."""
+
+    @classmethod
+    async def from_custom_id(cls, interaction, item, match):
+        return cls(item)
+
+    async def callback(self, interaction):
+        cog = interaction.client.get_cog("SupportQueue")
+        if cog:
+            await cog.handle_case_interaction(interaction)
+        elif not interaction.response.is_done():
+            from utils.panels import StatusCard
+            await interaction.response.send_message(view=StatusCard(
+                "Support is starting", "Please try again in a moment.", tone="info"), ephemeral=True)
