@@ -1,4 +1,6 @@
 "use client";
+import { WEBSITE_REDUCED_MOTION_QUERY } from "@/lib/website-motion";
+
 
 export type DashboardTheme = "light" | "dark";
 export const THEME_CHANGE = "dashboard-theme-change";
@@ -42,7 +44,7 @@ export async function changeTheme(next: DashboardTheme) {
     applyTheme(next);
   };
   try {
-    if (document.hidden || window.matchMedia("(prefers-reduced-motion: reduce)").matches || typeof root.animate !== "function") {
+    if (document.hidden || window.matchMedia(WEBSITE_REDUCED_MOTION_QUERY).matches || typeof root.animate !== "function") {
       update();
       return;
     }

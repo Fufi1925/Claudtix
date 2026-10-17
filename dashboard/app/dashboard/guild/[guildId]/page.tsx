@@ -20,7 +20,7 @@ import { api } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import { ConfigTransferPanel } from "@/components/dashboard/config-transfer-panel";
 import { ServerActivity } from "@/components/dashboard/server-activity";
-import { CloudySetupCurtain } from "@/components/cloudy/cloudy-dashboard-preview";
+import { CloudySetupCurtain } from "@/components/cloudy/cloudy-dashboard-motion";
 
 const CARD =
   "rounded-2xl border border-slate-800 cloudtix-workspace-card bg-[#151515]";

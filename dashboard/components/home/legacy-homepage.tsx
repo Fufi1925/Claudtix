@@ -13,6 +13,8 @@
  */
 
 "use client";
+import { WEBSITE_REDUCED_MOTION_QUERY } from "@/lib/website-motion";
+
 
 /**
  * Die Startseite.
@@ -1102,7 +1104,7 @@ export function LegacyHomepage() {
             backdrop-filter: blur(8px) !important;
           }
         }
-        @media (prefers-reduced-motion: reduce) {
+        @media ${WEBSITE_REDUCED_MOTION_QUERY} {
           [class*="heroProgress"], .university-universe, .university-comet { animation: none !important; }
           .university-comet { display: none; }
         }

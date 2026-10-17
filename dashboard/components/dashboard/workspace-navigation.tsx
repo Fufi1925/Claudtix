@@ -25,7 +25,7 @@ import { BRAND_LOGO } from "@/lib/brand";
 import { guildModuleFromHref } from "@/lib/guild-modules";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { LanguageSwitcher } from "@/components/language-switcher";
-import { CloudyServerName } from "@/components/cloudy/cloudy-dashboard-preview";
+import { CloudyServerName } from "@/components/cloudy/cloudy-dashboard-motion";
 
 type Destination = {
   name: string;

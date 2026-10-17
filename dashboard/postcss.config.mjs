@@ -4,6 +4,7 @@ const require = createRequire(import.meta.url);
 const config = {
   plugins: {
     tailwindcss: {},
+    [require.resolve("./postcss/desktop-motion.cjs")]: {},
     [require.resolve("./postcss/light-theme.cjs")]: {},
   },
 };

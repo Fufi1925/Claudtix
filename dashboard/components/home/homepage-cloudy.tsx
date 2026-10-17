@@ -1,4 +1,6 @@
 "use client";
+import { WEBSITE_REDUCED_MOTION_QUERY } from "@/lib/website-motion";
+
 
 import React from "react";
 import { CloudyHatArt } from "@/components/cloudy/cloudy-hat";
@@ -64,7 +66,7 @@ export function HomepageCloudy({
       { threshold: [0, 0.12, 0.5] },
     );
     observer.observe(element);
-    const media = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const media = window.matchMedia(WEBSITE_REDUCED_MOTION_QUERY);
     const desktop = window.matchMedia(CLOUDY_HOME_DESKTOP_MOTION_QUERY);
     const motion = () => setReduced(media.matches && !desktop.matches);
     const visibility = () => setPageVisible(!document.hidden);

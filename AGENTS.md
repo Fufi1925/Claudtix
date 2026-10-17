@@ -30,12 +30,18 @@ nachlesen können.
 - Die Kennzeichnung `manual_only` und diese Regel auch beim Neuerzeugen der
   Sammlung beibehalten.
 
-# Cloudy-Animationsvorschau im Dashboard
+# Cloudy-Animationen im Dashboard
 
 - Vorhangkarte zur Ersteinrichtung und Wolkenübergang am Servernamen sind
-  vorerst ausschließlich für die authentifizierte Discord-Nutzer-ID
-  `1303627964734246944` freigegeben.
-- Keine Freigabe über URL-Parameter, Browser-Speicher oder allgemeine
-  Admin-/Premiumrechte. Andere Nutzer behalten ihre bisherige Oberfläche.
+  für alle angemeldeten Nutzer freigegeben. Die frühere Beschränkung auf
+  eine einzelne Nutzer-ID wurde auf Nutzerwunsch aufgehoben.
+- Den Ersteinrichtungshinweis weiterhin je tatsächlicher Nutzer-ID und
+  Server speichern; kein gemeinsam genutzter Fortschritt zwischen Konten.
 - Der Wolkenübergang bleibt auf den Servernamen begrenzt; er verdeckt und
   blockiert niemals die gesamte Website.
+- Auf Desktop sind die vorhandenen Website-Animationen ausdrücklich auch
+  bei reduzierter Systembewegung aktiv. Gemeinsame Regeln stehen in
+  `dashboard/lib/website-motion-policy.json`; CSS und JavaScript verwenden
+  diese übereinstimmend. Auf kleinen Touch-Geräten wird reduzierte Bewegung
+  weiter berücksichtigt. Bewusst pausierte/deaktivierte Funktionen und
+  versteckte Browser-Tabs dürfen nicht wieder gestartet werden.

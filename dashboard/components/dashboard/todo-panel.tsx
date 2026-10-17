@@ -1,4 +1,6 @@
 "use client";
+import { WEBSITE_REDUCED_MOTION_QUERY } from "@/lib/website-motion";
+
 import { DashboardHeadingContent, DashboardSaveAction } from "@/components/dashboard/dashboard-page-header";
 
 import { useEffect, useRef, useState } from "react";
@@ -699,7 +701,7 @@ export function TodoPanel({ guildId }: { guildId: string }) {
                     mappingsRef.current?.scrollIntoView({
                       block: "center",
                       behavior: window.matchMedia(
-                        "(prefers-reduced-motion: reduce)",
+                        WEBSITE_REDUCED_MOTION_QUERY,
                       ).matches
                         ? "auto"
                         : "smooth",

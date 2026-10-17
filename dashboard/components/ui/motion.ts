@@ -1,10 +1,11 @@
+import { WEBSITE_REDUCED_MOTION_QUERY } from "@/lib/website-motion";
 /** Shared timings work on mouse and touch, without hover-dependent rules. */
 export const MOTION_DURATION = 320;
 export const MOTION_RETENTION = 360;
 export const MOTION_EASING = "cubic-bezier(.22,.75,.25,1)";
 
 export function reducedMotion() {
-  return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  return window.matchMedia(WEBSITE_REDUCED_MOTION_QUERY).matches;
 }
 
 export function animateHeight(element: HTMLElement, from: number, to: number, done: () => void) {

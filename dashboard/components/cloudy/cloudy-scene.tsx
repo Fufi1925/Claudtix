@@ -1,4 +1,6 @@
 "use client";
+import { WEBSITE_REDUCED_MOTION_QUERY } from "@/lib/website-motion";
+
 
 import {
   useCallback,
@@ -839,7 +841,7 @@ function CloudyActor({ portalHost }: { portalHost: HTMLElement }) {
     if (introVersion > 0) introduced.current = true;
   }, [introVersion, userId]);
   useEffect(() => {
-    const media = matchMedia("(prefers-reduced-motion: reduce)");
+    const media = matchMedia(WEBSITE_REDUCED_MOTION_QUERY);
     const sync = () => setReduced(media.matches);
     sync();
     media.addEventListener("change", sync);

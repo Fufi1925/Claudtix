@@ -7,7 +7,9 @@
   const search = document.getElementById("search");
   let entries = [];
   let category = "Alle";
+  // Same desktop policy as lib/website-motion-policy.json (standalone gallery).
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+  const desktopMotion = window.matchMedia("(min-width: 1024px), (hover: hover) and (pointer: fine)");
   const categoryLabels = {
     Security: "Sicherheit",
     Community: "Community",
@@ -63,7 +65,7 @@
       const card = element("article", undefined, "card");
       const preview = element("div", undefined, "preview");
       const image = document.createElement("img");
-      image.src = reducedMotion.matches && entry.static_file
+      image.src = reducedMotion.matches && !desktopMotion.matches && entry.static_file
         ? entry.static_file
         : entry.file;
       image.alt = entry.label || entry.key;
@@ -114,6 +116,7 @@
   }
   search.addEventListener("input", render);
   reducedMotion.addEventListener("change", render);
+  desktopMotion.addEventListener("change", render);
   async function refreshCodes() {
     try {
       const response = await fetch("/api/cloudtix-emojis");

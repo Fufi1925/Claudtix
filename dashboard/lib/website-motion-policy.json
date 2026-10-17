@@ -1,0 +1,8 @@
+{
+  "desktopScopes": ["(min-width: 1024px)", "(hover: hover) and (pointer: fine)"],
+  "mobileScopes": [
+    "(max-width: 1023px) and (hover: none)",
+    "(max-width: 1023px) and (pointer: coarse)",
+    "(max-width: 1023px) and (pointer: none)"
+  ]
+}

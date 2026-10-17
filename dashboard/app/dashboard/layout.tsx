@@ -19,8 +19,8 @@
 
 import { RoleImpactReviewHost } from "@/components/dashboard/role-impact-review";
 import { DashboardDetailsMotion } from "@/components/ui/details-motion";
-import { CloudyDashboardPreview, CloudyServerName, isCloudyDashboardPreviewUser } from "@/components/cloudy/cloudy-dashboard-preview";
-import cloudyPreviewStyles from "@/components/cloudy/cloudy-dashboard-preview.module.css";
+import { CloudyDashboardMotion, CloudyServerName, isDashboardMotionEnabled } from "@/components/cloudy/cloudy-dashboard-motion";
+import cloudyMotionStyles from "@/components/cloudy/cloudy-dashboard-motion.module.css";
 import { openLoginPanel } from "@/lib/login-panel";
 
 import { BRAND_LOGO } from "@/lib/brand";
@@ -339,7 +339,7 @@ export default function DashboardLayout({
       ];
 
   return (
-    <CloudyDashboardPreview userId={sessionUserId} authenticated={status === "authenticated"} guildId={currentGuildId} readyGuildId={sidebarGuild?.id}>
+    <CloudyDashboardMotion userId={sessionUserId} authenticated={status === "authenticated"} guildId={currentGuildId} readyGuildId={sidebarGuild?.id}>
     <div className={cn("user-dashboard-theme min-h-screen bg-[#0b0b0b] text-slate-200", isAdminRoute ? "cloudtix-admin-shell" : "cloudtix-workspace-shell", !isAdminRoute && navigationCollapsed && "is-nav-collapsed")}>
       <DashboardDetailsMotion />
       <RoleImpactReviewHost />
@@ -385,7 +385,7 @@ export default function DashboardLayout({
             <Menu className="h-6 w-6" />
           </button>
 
-          {isAdminRoute ? <span className="cloudtix-admin-top-label"><Shield size={15} />Administration</span> : <Link href={currentGuildId ? `/dashboard/guild/${currentGuildId}` : "/dashboard/guilds"} className={cn("cloudtix-workspace-top-label", currentGuildId && isCloudyDashboardPreviewUser(sessionUserId, status === "authenticated") && cloudyPreviewStyles.topLabel)}><CloudyServerName guildId={currentGuildId}>{currentGuildId ? sidebarGuild?.name || "Serververwaltung" : "Dein Workspace"}</CloudyServerName></Link>}
+          {isAdminRoute ? <span className="cloudtix-admin-top-label"><Shield size={15} />Administration</span> : <Link href={currentGuildId ? `/dashboard/guild/${currentGuildId}` : "/dashboard/guilds"} className={cn("cloudtix-workspace-top-label", currentGuildId && isDashboardMotionEnabled(sessionUserId, status === "authenticated") && cloudyMotionStyles.topLabel)}><CloudyServerName guildId={currentGuildId}>{currentGuildId ? sidebarGuild?.name || "Serververwaltung" : "Dein Workspace"}</CloudyServerName></Link>}
           {!currentGuildId && <GlobalSearch />}
 
           <div className="relative ml-auto flex items-center gap-1.5 lg:gap-2">
@@ -616,6 +616,6 @@ export default function DashboardLayout({
         </main>
       </div>
     </div>
-    </CloudyDashboardPreview>
+    </CloudyDashboardMotion>
   );
 }

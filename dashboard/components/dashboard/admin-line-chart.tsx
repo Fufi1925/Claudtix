@@ -1,4 +1,6 @@
 "use client";
+import { WEBSITE_REDUCED_MOTION_QUERY } from "@/lib/website-motion";
+
 
 import { websiteLocale, useWebsiteLocale } from "@/lib/i18n/locale";
 import React from "react";
@@ -179,7 +181,7 @@ export function AdminLineChart({ labels, reihen, hoehe = 220, className, einheit
       <style jsx global>{`
         @keyframes adminChartDraw { from { stroke-dashoffset: 1; opacity: .2; } to { stroke-dashoffset: 0; opacity: 1; } }
         .admin-chart-line { stroke-dasharray: 1; animation: adminChartDraw 1100ms cubic-bezier(.5,1.35,.5,1) both; }
-        @media (prefers-reduced-motion: reduce) { .admin-chart-line { animation: none; stroke-dashoffset: 0; } }
+        @media ${WEBSITE_REDUCED_MOTION_QUERY} { .admin-chart-line { animation: none; stroke-dashoffset: 0; } }
       `}</style>
     </div>
   );

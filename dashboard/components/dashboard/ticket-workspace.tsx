@@ -1,4 +1,6 @@
 "use client";
+import { WEBSITE_REDUCED_MOTION_QUERY } from "@/lib/website-motion";
+
 import { DashboardPrimaryAction, DashboardSaveAction } from "@/components/dashboard/dashboard-page-header";
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
@@ -482,7 +484,7 @@ export function TicketPanels({ guildId }: { guildId: string }) {
     if (!requestedSection || !selectedPanelId) return;
     const frame = requestAnimationFrame(() => {
       document.getElementById(`ticket-settings-${requestedSection}`)?.scrollIntoView({
-        block: "start", behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
+        block: "start", behavior: window.matchMedia(WEBSITE_REDUCED_MOTION_QUERY).matches ? "auto" : "smooth",
       });
       setRequestedSection(null);
     });

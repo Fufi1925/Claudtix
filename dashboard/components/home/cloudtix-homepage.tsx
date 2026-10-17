@@ -1,4 +1,6 @@
 "use client";
+import { WEBSITE_REDUCED_MOTION_QUERY } from "@/lib/website-motion";
+
 
 import React from "react";
 import Link from "next/link";
@@ -257,7 +259,7 @@ export function CloudtixHomepage() {
         <section className={styles.hero} aria-labelledby="cloudtix-title">
           <picture className={styles.heroArtwork}>
             <source
-              media="(prefers-reduced-motion: reduce)"
+              media={WEBSITE_REDUCED_MOTION_QUERY}
               srcSet="/banner_cloudtix_nur_wolken_weiss-still.png"
             />
             <img

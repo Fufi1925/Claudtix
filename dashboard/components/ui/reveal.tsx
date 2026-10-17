@@ -1,4 +1,6 @@
 "use client";
+import { WEBSITE_REDUCED_MOTION_QUERY } from "@/lib/website-motion";
+
 
 /**
  * Mount animations, driven by React.
@@ -18,16 +20,15 @@
  *
  *   * Animate on mount only. Re-running on every data refresh makes a
  *     table flicker every time somebody clicks "reload".
- *   * Honour prefers-reduced-motion. Not as a nicety — for some people
- *     moving interfaces are genuinely unusable, and the content is the
- *     same either way.
+ *   * Follow the shared website motion policy: full desktop motion,
+ *     reduced system motion on small touch devices.
  */
 
 import React, { useEffect, useRef, useState } from "react";
 
 import { cn } from "@/lib/utils";
 
-/** Whether the visitor asked their system to reduce motion. */
+/** Reduced motion according to the shared desktop/mobile website policy. */
 export function useReducedMotion(): boolean {
   // Starts false so the server and the first client render agree;
   // reading matchMedia during render would differ between the two and
@@ -35,7 +36,7 @@ export function useReducedMotion(): boolean {
   const [reduced, setReduced] = useState(false);
 
   useEffect(() => {
-    const query = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const query = window.matchMedia(WEBSITE_REDUCED_MOTION_QUERY);
     setReduced(query.matches);
 
     const onChange = (event: MediaQueryListEvent) => setReduced(event.matches);

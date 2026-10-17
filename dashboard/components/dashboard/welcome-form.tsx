@@ -1,4 +1,6 @@
 "use client";
+import { WEBSITE_REDUCED_MOTION_QUERY } from "@/lib/website-motion";
+
 
 /**
  * The welcome message, editable in full.
@@ -667,7 +669,7 @@ export function WelcomeForm({
                   )}
 
                   {showStandardBanner && <picture>
-                <source media="(prefers-reduced-motion: reduce)" srcSet={`/greetings/${bannerKind}-cloudtix-v1-still.png`} />
+                <source media={WEBSITE_REDUCED_MOTION_QUERY} srcSet={`/greetings/${bannerKind}-cloudtix-v1-still.png`} />
                 {/* Animated media is served unchanged so the GIF keeps its frames. */}
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={`/greetings/${bannerKind}-cloudtix-v1.gif`} alt={kind === "leave" ? "CloudTIX Goodbye-Banner" : "CloudTIX Welcome-Banner"} className="mt-3 h-auto w-full rounded-xl" />
@@ -687,7 +689,7 @@ export function WelcomeForm({
               )}
 
               {!isEmbed && showStandardBanner && <picture>
-                <source media="(prefers-reduced-motion: reduce)" srcSet={`/greetings/${bannerKind}-cloudtix-v1-still.png`} />
+                <source media={WEBSITE_REDUCED_MOTION_QUERY} srcSet={`/greetings/${bannerKind}-cloudtix-v1-still.png`} />
                 {/* Animated media is served unchanged so the GIF keeps its frames. */}
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={`/greetings/${bannerKind}-cloudtix-v1.gif`} alt={kind === "leave" ? "CloudTIX Goodbye-Banner" : "CloudTIX Welcome-Banner"} className="mt-3 h-auto w-full rounded-xl" />

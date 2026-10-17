@@ -4,32 +4,33 @@ import { createContext, useContext, useEffect, useRef, useState } from "react";
 import { ArrowRight, X } from "lucide-react";
 import { useLanguage } from "@/lib/i18n/LanguageContext";
 import { CloudyFace } from "./cloudy-face";
-import styles from "./cloudy-dashboard-preview.module.css";
+import styles from "./cloudy-dashboard-motion.module.css";
 
-const PREVIEW_USER = "1303627964734246944";
-export function isCloudyDashboardPreviewUser(userId?: string, authenticated = false) {
-  return authenticated && userId === PREVIEW_USER;
+export function isDashboardMotionEnabled(userId?: string, authenticated = false) {
+  return authenticated && Boolean(userId);
 }
 type Transition = { guildId: string; revision: number };
-const PreviewContext = createContext<{ enabled: boolean; transition: Transition | null }>({ enabled: false, transition: null });
+const MotionContext = createContext<{ enabled: boolean; userId: string | null; transition: Transition | null }>({ enabled: false, userId: null, transition: null });
 const seenThisVisit = new Set<string>();
 
-/** The allowlist comes from the authenticated session, never a URL/storage flag. */
-export function CloudyDashboardPreview({ userId, authenticated, guildId, readyGuildId, children }: {
+/** Available to every signed-in user; progress stays scoped to their account. */
+export function CloudyDashboardMotion({ userId, authenticated, guildId, readyGuildId, children }: {
   userId?: string; authenticated: boolean; guildId: string | null; readyGuildId?: string; children: React.ReactNode;
 }) {
-  const enabled = isCloudyDashboardPreviewUser(userId, authenticated);
+  const enabled = isDashboardMotionEnabled(userId, authenticated);
+  const owner = useRef<string | null>(null);
   const previous = useRef<string | null>(null);
   const pending = useRef<string | null>(null);
   const revision = useRef(0);
   const [transition, setTransition] = useState<Transition | null>(null);
 
   useEffect(() => {
-    if (!enabled) {
+    if (!enabled || owner.current !== userId) {
+      owner.current = enabled ? userId! : null;
       previous.current = null;
       pending.current = null;
       setTransition(null);
-      return;
+      if (!enabled) return;
     }
     if (!guildId) {
       pending.current = null;
@@ -43,7 +44,7 @@ export function CloudyDashboardPreview({ userId, authenticated, guildId, readyGu
       pending.current = null;
       setTransition({ guildId, revision: ++revision.current });
     }
-  }, [enabled, guildId, readyGuildId]);
+  }, [enabled, userId, guildId, readyGuildId]);
 
   useEffect(() => {
     if (!transition) return;
@@ -51,12 +52,12 @@ export function CloudyDashboardPreview({ userId, authenticated, guildId, readyGu
     return () => clearTimeout(timer);
   }, [transition]);
 
-  return <PreviewContext.Provider value={{ enabled, transition: enabled ? transition : null }}>{children}</PreviewContext.Provider>;
+  return <MotionContext.Provider value={{ enabled, userId: enabled ? userId! : null, transition: enabled && owner.current === userId ? transition : null }}>{children}</MotionContext.Provider>;
 }
 
 /** Bound to the name's own box: never covers the page or intercepts navigation. */
 export function CloudyServerName({ guildId, children }: { guildId: string | null; children: React.ReactNode }) {
-  const { enabled, transition } = useContext(PreviewContext);
+  const { enabled, transition } = useContext(MotionContext);
   if (!enabled || !guildId) return <>{children}</>;
   const changing = transition?.guildId === guildId;
   return <span className={styles.serverName}>
@@ -67,12 +68,12 @@ export function CloudyServerName({ guildId, children }: { guildId: string | null
   </span>;
 }
 
-/** A small first-visit card, scoped per allowed user and server in this browser. */
+/** A small first-visit card, scoped per signed-in user/server in this browser. */
 export function CloudySetupCurtain({ guildId, onStart }: { guildId: string; onStart: () => void }) {
-  const { enabled } = useContext(PreviewContext);
+  const { enabled, userId } = useContext(MotionContext);
   const { language } = useLanguage();
   const en = language === "en";
-  const key = `cloudtix.cloudy.setup-curtain.v1.${PREVIEW_USER}.${guildId}`;
+  const key = `cloudtix.cloudy.setup-curtain.v1.${userId}.${guildId}`;
   const checked = useRef<string | null>(null);
   const [visibleFor, setVisibleFor] = useState<string | null>(null);
 

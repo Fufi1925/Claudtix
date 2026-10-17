@@ -1,3 +1,4 @@
+import { WEBSITE_REDUCED_MOTION_QUERY } from "@/lib/website-motion";
 import catalog from "@/public/cloudy-knowledge.json";
 import {
   GUILD_MODULE_LABELS_DE,
@@ -335,7 +336,7 @@ export function showCloudyPageHint() {
     return () => {};
   target.scrollIntoView({
     block: "nearest",
-    behavior: matchMedia("(prefers-reduced-motion: reduce)").matches
+    behavior: matchMedia(WEBSITE_REDUCED_MOTION_QUERY).matches
       ? "auto"
       : "smooth",
   });

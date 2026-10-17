@@ -1,4 +1,6 @@
 "use client";
+import { WEBSITE_REDUCED_MOTION_QUERY } from "@/lib/website-motion";
+
 
 import { websiteLocale, useWebsiteLocale } from "@/lib/i18n/locale";
 import React from "react";
@@ -92,7 +94,7 @@ export function FeaturedServerMarquee() {
         .server-marquee:hover {
           animation-play-state: paused;
         }
-        @media (prefers-reduced-motion: reduce) {
+        @media ${WEBSITE_REDUCED_MOTION_QUERY} {
           .server-marquee {
             animation: none;
             width: auto;

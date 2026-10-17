@@ -1,4 +1,6 @@
 "use client";
+import { WEBSITE_REDUCED_MOTION_QUERY } from "@/lib/website-motion";
+
 import { DashboardPrimaryAction } from "@/components/dashboard/dashboard-page-header";
 
 /**
@@ -53,8 +55,8 @@ import { DashboardPrimaryAction } from "@/components/dashboard/dashboard-page-he
  *     gebraucht; sein Ausfall wird jetzt als Hinweis gezeigt, statt die
  *     ganze Antwort zu verwerfen.
  *
- * Die Bewegung ist absichtlich zurückhaltend und respektiert
- * durchgehend `prefers-reduced-motion`.
+ * Die Bewegung folgt der gemeinsamen Website-Regel: volle Animationen
+ * auf Desktop, reduzierte Bewegung auf kleinen Touch-Geräten.
  */
 
 import { localizedConfirm } from "@/lib/i18n/browser-language";
@@ -232,10 +234,8 @@ function Motion() {
         animation: sr-pulse-ring 2s ease-out infinite;
       }
 
-      /* Wer Bewegung abgestellt hat, bekommt keine. Das ist keine
-         Höflichkeit, sondern für manche Menschen der Unterschied
-         zwischen benutzbar und übel. */
-      @media (prefers-reduced-motion: reduce) {
+      /* Reduzierte Bewegung gemäß der gemeinsamen Mobilgeräte-Regel. */
+      @media ${WEBSITE_REDUCED_MOTION_QUERY} {
         .sr-rise,
         .sr-sheen::after,
         .sr-caret,

@@ -1,4 +1,6 @@
 "use client";
+import { WEBSITE_REDUCED_MOTION_QUERY } from "@/lib/website-motion";
+
 
 /**
  * Ein schlichtes Liniendiagramm.
@@ -487,7 +489,7 @@ function ChartAnimationStyles() {
       stroke-dasharray: 1;
       animation: dashboardChartDraw 1100ms cubic-bezier(.5,1.35,.5,1) both;
     }
-    @media (prefers-reduced-motion: reduce) {
+    @media ${WEBSITE_REDUCED_MOTION_QUERY} {
       .dashboard-chart-line { animation: none; stroke-dashoffset: 0; }
     }
   `}</style>;
