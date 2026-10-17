@@ -10,6 +10,7 @@ import { useWebsiteText } from "@/lib/i18n/use-website-text";
 import { Button } from "@/components/ui/button";
 import { DashboardPrimaryAction } from "./dashboard-page-header";
 import { StickySaveBar, useSaveGuard } from "./save-bar";
+import { DiscordEmojiText } from "./discord-emoji";
 import styles from "./team-tool.module.css";
 
 type Kind = "activity-check" | "shifts" | "ai-chat";
@@ -20,7 +21,7 @@ type Config = { channel_id: string | null; role_ids?: string[]; minutes?: number
 type Check = { id: string; title: string; deadline: number; state: string; channel_id: string; message_id: string | null; responded: number; pending: number; role_progress?: Record<string, number> };
 type State = { config: Config; channels: { id: string; name: string }[]; roles: { id: string; name: string; assignable?: boolean }[];
   module_enabled: boolean; provider_configured?: boolean; checks?: Check[];
-  active?: { user_id: string; name: string; started_at: number }[]; panel?: { channel_id: string; message_id: string } | null };
+  active?: { user_id: string; name: string; started_at: number; paused_at?: number | null }[]; panel?: { channel_id: string; message_id: string } | null };
 
 export function TeamToolPanel({ guildId, kind }: { guildId: string; kind: Kind }) {
   const { language } = useLanguage();
@@ -107,6 +108,21 @@ export function TeamToolPanel({ guildId, kind }: { guildId: string; kind: Kind }
   if (loading) return <div role="status" className="flex items-center gap-3 py-10"><RefreshCw className="animate-spin" size={20} />{s("Einstellungen werden geladen …", "Loading settings…")}</div>;
   if (!state || !draft) return <div className={styles.page}><p role="alert" className={styles.error}>{t(error)}</p><Button onClick={() => setRevision(value => value + 1)}>{s("Erneut versuchen", "Try again")}</Button></div>;
 
+  const panelText = (de: string, en: string) => draft.language === "de" ? de : en;
+  const previewControls = [
+    ["check", draft.on_label || panelText("Schicht starten", "Start shift")],
+    ["cross", draft.off_label || panelText("Schicht beenden", "End shift")],
+    ["timeout", panelText("Pause starten", "Start break")],
+    ["right", panelText("Pause beenden", "End break")],
+    ["statistics", panelText("Meine Statistiken", "My statistics")],
+    ["calendar", panelText("Wochenübersicht", "Weekly overview")],
+    ["audit", panelText("Schichthistorie", "Shift history")],
+    ["members", panelText("Teamübersicht", "Team roster")],
+    ["repeat", panelText("Aktualisieren", "Refresh")],
+    ["website", panelText("Meine Schichten", "My shifts")],
+  ];
+  const pausedCount = state.active?.filter(shift => shift.paused_at != null).length || 0;
+
   return <><div className={styles.page} data-no-translate>
     {kind !== "ai-chat" && <DashboardPrimaryAction priority={dirty ? 10 : 40}>
       <Button disabled={busy || !!dirty || !state.module_enabled || !draft.channel_id} onClick={() => perform("publish")} className="gap-2"><Send size={16} />{kind === "activity-check" ? s("Check starten", "Start check") : s("Schichtpanel veröffentlichen", "Publish shift panel")}</Button>
@@ -158,15 +174,37 @@ export function TeamToolPanel({ guildId, kind }: { guildId: string; kind: Kind }
         {!!dirty && <p className={`${styles.hint} mt-3`}>{s("Speichere deine Änderungen vor dem Veröffentlichen.", "Save your changes before publishing.")}</p>}
       </section>
       <aside className={styles.card}>
-        {kind !== "ai-chat" && <section className={styles.preview} style={{ borderLeftColor: draft.color || "#83c8a1" }}>
+        {kind === "activity-check" && <section className={styles.preview} style={{ borderLeftColor: draft.color || "#83c8a1" }}>
           <p className={styles.hint}>{s("Nachrichtenvorschau", "Message preview")}</p><h3 className="font-semibold mt-2">{draft.title}</h3>
-          <p className="text-sm whitespace-pre-wrap my-3">{draft.message || (kind === "activity-check" ? (draft.language === "de" ? "Bestätige mit dem Button, dass du aktiv bist." : "Press the button to confirm that you are active.") : s("Hier steht die aktuelle Liste der Schichten.", "The current shift list appears here."))}</p>
+          <p className="text-sm whitespace-pre-wrap my-3">{draft.message || (draft.language === "de" ? "Bestätige mit dem Button, dass du aktiv bist." : "Press the button to confirm that you are active.")}</p>
           {draft.image_url?.startsWith("https://") && imageFailed !== draft.image_url && <>
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={draft.image_url} alt={s("Nachrichtenbild", "Message image")} loading="lazy" referrerPolicy="no-referrer" onError={() => setImageFailed(draft.image_url || "")} />
+            <img className={styles.previewImage} src={draft.image_url} alt={s("Nachrichtenbild", "Message image")} loading="lazy" referrerPolicy="no-referrer" onError={() => setImageFailed(draft.image_url || "")} />
           </>}
           {draft.image_url && imageFailed === draft.image_url && <p className={styles.error}>{s("Das Bild konnte nicht geladen werden. Prüfe den direkten Bildlink.", "The image could not be loaded. Check the direct image URL.")}</p>}
-          <div className={styles.actions}><span className={styles.status}>{kind === "activity-check" ? draft.confirm_label || (draft.language === "de" ? "Bestätigen" : "Confirm") : draft.on_label || "On-Shift"}</span>{kind === "shifts" && <span className={styles.status}>{draft.off_label || "Off-Shift"}</span>}</div>
+          <div className={styles.actions}><span className={styles.status}>{draft.confirm_label || (draft.language === "de" ? "Bestätigen" : "Confirm")}</span></div>
+        </section>}
+        {kind === "shifts" && <section className={styles.preview} style={{ borderLeftColor: draft.color || "#83c8a1" }}>
+          <p className={styles.hint}>{s("Components-v2-Vorschau · Buttons werden in Discord bedient", "Components v2 preview · Use the buttons in Discord")}</p>
+          <h3 className="font-semibold mt-2"><DiscordEmojiText text={draft.title || panelText("Schichtsystem", "Shift system")} /></h3>
+          <p className="text-sm whitespace-pre-wrap my-3"><DiscordEmojiText text={draft.message || panelText("Melde dich zum Dienst an und verwalte deine Schicht direkt hier.", "Check in for duty and manage your shift right here.")} /></p>
+          <div className={styles.previewDivider} />
+          <p className="text-sm font-semibold">{panelText("Im Dienst", "On duty")}: {(state.active?.length || 0) - pausedCount} · {panelText("In Pause", "On break")}: {pausedCount}</p>
+          <p className={styles.hint}>{panelText("Die aktuelle Teamübersicht erscheint hier.", "The current team roster appears here.")}</p>
+          <div className={styles.previewDivider} />
+          <div className={styles.previewControls}>{previewControls.map(([icon, label]) => <span key={icon} className={styles.previewControl}>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={`/emojis/cloudtix/neutral/neutral_${icon}.png`} alt="" width={18} height={18} />
+            <DiscordEmojiText text={label} />
+          </span>)}</div>
+          <div className={styles.previewDivider} />
+          <p className={styles.hint}>{panelText("Rückmeldungen und persönliche Auswertungen sind nur für dich sichtbar. Pausen zählen nicht als Dienstzeit.", "Confirmations and personal statistics are private. Breaks do not count as duty time.")}</p>
+          <p className={styles.hint}>CloudTIX · Europe/Berlin · {panelText("Montag–Sonntag", "Monday–Sunday")}</p>
+          {draft.image_url?.startsWith("https://") && imageFailed !== draft.image_url && <>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img className={styles.previewImage} src={draft.image_url} alt={s("Nachrichtenbild", "Message image")} loading="lazy" referrerPolicy="no-referrer" onError={() => setImageFailed(draft.image_url || "")} />
+          </>}
+          {draft.image_url && imageFailed === draft.image_url && <p className={styles.error}>{s("Das Bild konnte nicht geladen werden. Prüfe den direkten Bildlink.", "The image could not be loaded. Check the direct image URL.")}</p>}
         </section>}
         {kind === "activity-check" ? <>
           <h2>{s("Letzte Aktivitäts-Checks", "Recent activity checks")}</h2><p className={styles.hint}>{s("Bis zu drei Checks gleichzeitig. Die Auswertung erscheint nach Ablauf automatisch im selben Discord-Kanal.", "Up to three checks at once. The summary appears automatically in the same Discord channel when time runs out.")}</p>

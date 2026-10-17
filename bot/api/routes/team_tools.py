@@ -100,7 +100,7 @@ async def state(guild,kind):
                 "responded":len(yes),"pending":len(no),"role_progress":await store.role_progress(row["id"])})
         result["checks"]=checks
     elif kind=="shifts":
-        result["active"]=[{"user_id":str(row["user_id"]),"started_at":row["started_at"],
+        result["active"]=[{"user_id":str(row["user_id"]),"started_at":row["started_at"],"paused_at":row["paused_at"],
             "name":guild.get_member(row["user_id"]).display_name if guild.get_member(row["user_id"]) else str(row["user_id"])} for row in await store.active_shifts(guild.id)]
         async with store.connection() as db:
             async with db.execute("SELECT channel_id,message_id FROM shift_panels WHERE guild_id=?",(guild.id,)) as cursor:
@@ -127,6 +127,7 @@ async def handle(bot,guild_id,kind,action,data=None,check_id=None):
                     await store.save_settings(guild_id,kind,config)
                     if kind=="shifts" and bot.get_cog("TeamOperations"):
                         bot.get_cog("TeamOperations")._next_reconcile.pop(guild_id,None)
+                        await bot.get_cog("TeamOperations").refresh_panel(guild)
             else:
                 if action not in {"report","cancel"} and not guild_modules.is_enabled(guild_id,kind): raise ValueError("Das Modul ist deaktiviert.")
                 cog=bot.get_cog("TeamOperations")

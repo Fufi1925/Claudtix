@@ -88,17 +88,19 @@ nachgeholt; die ursprüngliche Antwortfrist wird dadurch nicht verlängert.
 /shift list
 ```
 
-`/shift panel` veröffentlicht ein dauerhaftes Panel mit **On-Shift** und
-**Off-Shift**. Seine Übersicht zeigt aktive Personen mit relativem Startzeitpunkt.
+`/shift panel` veröffentlicht ein dauerhaftes Components-v2-Panel mit allen
+Schicht-, Pausen-, Statistik- und Übersichtsbuttons innerhalb des Kastens. Jeder
+Button verwendet ein passendes Custom-Emoji aus der aktuellen Anwendungssammlung. Seine Übersicht zeigt aktive Personen mit relativem Startzeitpunkt.
 Die zusätzliche Rolle ist optional. Wird sie angegeben, ist sie die gespeicherte
 Schichtrolle; andernfalls gelten vorhandene Schichtrollen bzw. die Teamrollen aus
 Teamliste und Team-Update. Nur berechtigte Teammitglieder können eine Schicht
 starten. Ein Nutzer beendet immer nur seine eigene Schicht. Er kann sie auch
 beenden, wenn seine Teamrolle inzwischen entfernt wurde.
 
-`/shift list` zeigt alle aktiven Mitglieder, bei Bedarf in mehreren Embeds. Das
-öffentliche Panel zeigt die ersten vierzig und verweist für weitere auf diesen
-Befehl. Es gibt ein verwaltetes Schichtpanel je Server. Ein vorhandenes Panel
+`/shift list` und **Teamübersicht** zeigen aktive Mitglieder einschließlich Pausen
+in einer privaten Components-v2-Karte mit zehn Personen pro Seite. Das öffentliche
+Panel zeigt abhängig von der Textlänge höchstens vierzig Personen und verweist auf
+die Teamübersicht. Es gibt ein verwaltetes Schichtpanel je Server. Ein vorhandenes Panel
 wird beim erneuten Aufruf in seinem Kanal bearbeitet. Panel erstellen/konfigurieren
 benötigt die gleichen Leitungsrechte wie der Aktivitäts-Check.
 

@@ -10,7 +10,7 @@ import discord
 from discord import app_commands
 from discord.ext import commands, tasks
 
-from utils import team_operations as store, guild_modules, shift_stats, shift_views
+from utils import team_operations as store, guild_modules, shift_stats, shift_views, shift_panel
 from utils.teamlist_render import ensure_members
 from utils.emoji import TICK, CROSS, ICONS_PAUSE
 from utils.panels import StatusCard
@@ -92,38 +92,8 @@ class ActivityButtons(OperationButtons):
         await self.cog.activity_button(interaction, close=True)
 
 
-class ShiftButtons(OperationButtons):
-    system = "shifts"
-
-    def __init__(self, cog, config=None):
-        super().__init__(timeout=None)
-        self.cog = cog
-        self.children[0].label=(config or {}).get("on_label") or "On-Shift"
-        self.children[1].label=(config or {}).get("off_label") or "Off-Shift"
-        lang = (config or {}).get("language","en")
-        self.children[2].label=tr(lang,"Meine Schicht & Statistiken","My shift & statistics")
-        self.children[3].label=tr(lang,"Wochenübersicht","Weekly overview")
-        self.children[4].label=tr(lang,"Schichthistorie","Shift history")
-
-    @discord.ui.button(label="On-Shift", style=discord.ButtonStyle.success, custom_id="cloudtix:shift:on:v1", emoji=discord.PartialEmoji.from_str(TICK))
-    async def on_shift(self, interaction, button):
-        await self.cog.shift_button(interaction, True)
-
-    @discord.ui.button(label="Off-Shift", style=discord.ButtonStyle.secondary, custom_id="cloudtix:shift:off:v1", emoji=discord.PartialEmoji.from_str(CROSS))
-    async def off_shift(self, interaction, button):
-        await self.cog.shift_button(interaction, False)
-
-    @discord.ui.button(label="My shift",style=discord.ButtonStyle.secondary,custom_id="cloudtix:shift:personal:v1",emoji=discord.PartialEmoji.from_str(ICONS_PAUSE))
-    async def personal(self,interaction,button):
-        await self.cog.open_shift_report(interaction)
-
-    @discord.ui.button(label="Weekly overview",style=discord.ButtonStyle.secondary,custom_id="cloudtix:shift:week:v1",row=1,emoji=discord.PartialEmoji.from_str(TICK))
-    async def week(self,interaction,button):
-        await self.cog.open_shift_report(interaction,mode="week")
-
-    @discord.ui.button(label="Shift history",style=discord.ButtonStyle.secondary,custom_id="cloudtix:shift:history:v1",row=1,emoji=discord.PartialEmoji.from_str(TICK))
-    async def history(self,interaction,button):
-        await self.cog.open_shift_report(interaction,mode="history")
+class ShiftButtons(shift_panel.PublicShiftPanel):
+    """Persistent V2 dispatch, retaining the existing on/off/report custom IDs."""
 
 
 class TeamOperations(commands.Cog):
@@ -405,7 +375,8 @@ class TeamOperations(commands.Cog):
 
     async def shift_change(self, interaction, active):
         if not await self.allowed(interaction,system="shifts"): return
-        await interaction.response.defer(ephemeral=True)
+        if not interaction.response.is_done():
+            await interaction.response.defer(ephemeral=True, thinking=True)
         try:
             await store.set_shift(interaction.user,active)
             await interaction.followup.send(view=await shift_views.build(self,interaction),ephemeral=True,allowed_mentions=discord.AllowedMentions.none())
@@ -427,7 +398,8 @@ class TeamOperations(commands.Cog):
         target = member.id if member else interaction.user.id
         if target != interaction.user.id and not await store.manager(interaction.user):
             return await send_notice(interaction,tr(interaction.locale,"Du darfst nur deine eigenen Statistiken sehen.","You may only view your own statistics."),system="shifts",tone="error")
-        await interaction.response.defer(ephemeral=True)
+        if not interaction.response.is_done():
+            await interaction.response.defer(ephemeral=True, thinking=True)
         await shift_stats.archive_due(interaction.guild_id)
         await interaction.followup.send(view=await shift_views.build(self,interaction,target,mode=mode),ephemeral=True,allowed_mentions=discord.AllowedMentions.none())
 
@@ -446,7 +418,8 @@ class TeamOperations(commands.Cog):
     async def pause_change(self,interaction,active):
         if not await self.allowed(interaction,system="shifts"):
             return
-        await interaction.response.defer(ephemeral=True)
+        if not interaction.response.is_done():
+            await interaction.response.defer(ephemeral=True, thinking=True)
         try:
             await store.set_pause(interaction.guild_id,interaction.user.id,active)
             await interaction.followup.send(view=await shift_views.build(self,interaction),ephemeral=True,allowed_mentions=discord.AllowedMentions.none())
@@ -462,20 +435,18 @@ class TeamOperations(commands.Cog):
     async def shift_resume(self,interaction:discord.Interaction):
         await self.pause_change(interaction,False)
 
-    @shift.command(name="list",description="Show every team member currently on-shift")
-    async def shift_list(self,interaction:discord.Interaction):
-        if not await self.allowed(interaction,system="shifts"): return
-        await interaction.response.defer(ephemeral=True)
-        shifts=await store.active_shifts(interaction.guild_id)
-        lines=[f"<@{row['user_id']}> · <t:{int(row['started_at'])}:R>"+(f" · {ICONS_PAUSE} "+tr(interaction.locale,"In Pause","On break") if row["paused_at"] else "") for row in shifts]
-        chunks,chunk = [],""
-        for line in lines:
-            if len(chunk)+len(line)+1 > 3700:
-                chunks.append(chunk); chunk=""
-            chunk += line+"\n"
-        chunks.append(chunk or "—")
-        for text in chunks:
-            await interaction.followup.send(embed=discord.Embed(title=f"On-Shift · {len(shifts)}",description=text,colour=0x83C8A1),ephemeral=True,allowed_mentions=discord.AllowedMentions.none())
+    async def show_shift_list(self, interaction):
+        if not await self.allowed(interaction, system="shifts"):
+            return
+        if not interaction.response.is_done():
+            await interaction.response.defer(ephemeral=True, thinking=True)
+        view = shift_panel.ShiftRoster(self, interaction.user.id, interaction.guild_id,
+                                      interaction.locale, await store.active_shifts(interaction.guild_id))
+        await interaction.followup.send(view=view, ephemeral=True, allowed_mentions=discord.AllowedMentions.none())
+
+    @shift.command(name="list", description="Show every team member currently on-shift")
+    async def shift_list(self, interaction: discord.Interaction):
+        await self.show_shift_list(interaction)
 
     @shift.command(name="panel",description="Publish shift buttons and a live on-shift overview")
     async def shift_panel(self,interaction:discord.Interaction,role:discord.Role|None=None):
@@ -488,9 +459,9 @@ class TeamOperations(commands.Cog):
                 config["role_ids"] = [str(role.id)]
                 await store.save_settings(interaction.guild_id,"shifts",config)
             message = await self.publish_shift_panel(interaction.guild,interaction.channel)
-            await interaction.followup.send(message.jump_url,ephemeral=True)
+            await send_notice(interaction, tr(interaction.locale, "Schichtpanel veröffentlicht: ", "Shift panel published: ") + message.jump_url, system="shifts", tone="success")
         except ValueError as error:
-            await interaction.followup.send(store.error_text(error,interaction.locale),ephemeral=True)
+            await send_notice(interaction, store.error_text(error,interaction.locale), system="shifts", tone="error")
 
     async def publish_shift_panel(self,guild,channel):
         if not enabled(guild,"shifts"): raise ValueError("Das Modul ist deaktiviert.")
@@ -508,47 +479,49 @@ class TeamOperations(commands.Cog):
                     try:
                         message=await channel.fetch_message(old["message_id"])
                         if message.author.id!=self.bot.user.id: raise ValueError("Die gespeicherte Nachricht gehört nicht diesem Bot.")
-                        await message.edit(embed=await self.shift_embed(guild),view=ShiftButtons(self,config),allowed_mentions=discord.AllowedMentions.none())
+                        await message.edit(content=None, embeds=[], attachments=[], view=await shift_panel.build_public(self,guild,config=config), allowed_mentions=discord.AllowedMentions.none())
                     except discord.NotFound: message=None
                 if message is None:
-                    message=await channel.send(embed=await self.shift_embed(guild),view=ShiftButtons(self,config),allowed_mentions=discord.AllowedMentions.none())
+                    message=await channel.send(view=await shift_panel.build_public(self,guild,config=config), allowed_mentions=discord.AllowedMentions.none())
                 await db.execute("INSERT OR REPLACE INTO shift_panels VALUES (?,?,?)",(guild.id,channel.id,message.id)); await db.commit()
         if old and old["channel_id"]!=channel.id:
             previous=guild.get_channel_or_thread(old["channel_id"])
             if previous:
                 try:
                     previous_message=await previous.fetch_message(old["message_id"])
-                    if previous_message.author.id==self.bot.user.id: await previous_message.edit(view=None)
+                    if previous_message.author.id==self.bot.user.id:
+                        await previous_message.edit(content=None, embeds=[], attachments=[], view=await shift_panel.build_public(self,guild,config=config,moved=True), allowed_mentions=discord.AllowedMentions.none())
                 except discord.HTTPException:
                     log.warning("Old shift panel controls could not be removed for guild %s",guild.id)
             # Stored message identity already invalidates the old controls.
         return message
 
-    async def shift_embed(self,guild):
-        shifts=await store.active_shifts(guild.id)
-        config = await store.settings(guild.id,"shifts")
-        lines=[f"<@{row['user_id']}> · <t:{int(row['started_at'])}:R>"+(f" · {ICONS_PAUSE} "+tr(config["language"],"In Pause","On break") if row["paused_at"] else "") for row in shifts[:40]]
-        prefix = config.get("message","")+"\n\n" if config.get("message") else ""
-        shown=[]
-        for line in lines:
-            if len(prefix)+sum(len(item)+1 for item in shown)+len(line)>3900:
-                break
-            shown.append(line)
-        text="\n".join(shown) or "—"
-        if len(shifts)>len(shown): text+=f"\n+ {len(shifts)-len(shown)} · /shift list"
-        if not shifts: text = tr(config["language"],"Aktuell ist niemand im Dienst.","Nobody is on shift right now.")
-        text=prefix+text
-        embed=discord.Embed(title=f"{config['title']} · {len(shifts)}",description=text,colour=int(config.get("color","#83c8a1").lstrip("#"),16))
-        if config.get("image_url"): embed.set_image(url=config["image_url"])
-        return embed.set_footer(text=tr(config["language"],"CloudTIX · Schicht starten oder beenden: Buttons oder /shift", "CloudTIX · Start or end your shift: buttons or /shift"))
-
-    async def shift_button(self,interaction,active):
+    async def shift_panel_action(self, interaction, action):
+        if interaction.guild is None or interaction.message is None:
+            return await send_notice(interaction, tr(interaction.locale, "Öffne das Schichtpanel auf deinem Server.", "Open the shift panel in your server."), system="shifts", tone="warning")
+        await interaction.response.defer(ephemeral=True, thinking=True)
         async with store.connection() as db:
-            async with db.execute("SELECT message_id,channel_id FROM shift_panels WHERE guild_id=?",(interaction.guild_id,)) as cursor:
-                panel=await cursor.fetchone()
-        if panel is None or panel[0]!=interaction.message.id or panel[1]!=interaction.channel_id:
-            return await send_notice(interaction, tr(interaction.locale,"Dieses Schichtpanel ist nicht mehr gültig. Bitte verwende das aktuelle Panel auf diesem Server.","This shift panel is no longer valid. Please use the current panel in this server."), system="shifts", tone="warning")
-        await self.shift_change(interaction,active)
+            async with db.execute("SELECT message_id,channel_id FROM shift_panels WHERE guild_id=?", (interaction.guild_id,)) as cursor:
+                panel = await cursor.fetchone()
+        if (panel is None or panel[0] != interaction.message.id or panel[1] != interaction.channel_id
+                or interaction.message.author.id != self.bot.user.id):
+            return await send_notice(interaction, tr(interaction.locale, "Dieses Schichtpanel ist nicht mehr gültig. Bitte verwende das aktuelle Panel auf diesem Server.", "This shift panel is no longer valid. Please use the current panel in this server."), system="shifts", tone="warning")
+        if action in {"on", "off"}:
+            return await self.shift_change(interaction, action == "on")
+        if action in {"pause", "resume"}:
+            return await self.pause_change(interaction, action == "pause")
+        if action in {"personal", "week", "history"}:
+            return await self.open_shift_report(interaction, mode="stats" if action == "personal" else action)
+        if action == "list":
+            return await self.show_shift_list(interaction)
+        if action == "refresh":
+            if not await self.allowed(interaction, system="shifts"):
+                return
+            refreshed = await self._refresh_shift_panel(interaction.guild)
+            return await send_notice(interaction, tr(interaction.locale, "Das Schichtpanel wurde aktualisiert.", "The shift panel has been refreshed.") if refreshed else tr(interaction.locale, "Das Schichtpanel konnte nicht aktualisiert werden. Bitte Kanalrechte prüfen.", "The shift panel could not be refreshed. Check channel permissions."), system="shifts", tone="success" if refreshed else "warning")
+
+    async def shift_button(self, interaction, active):
+        await self.shift_panel_action(interaction, "on" if active else "off")
 
     async def refresh_panel(self,guild):
         # Repainting an existing Discord message cannot undo a committed
@@ -569,7 +542,8 @@ class TeamOperations(commands.Cog):
                 message=await channel.fetch_message(panel["message_id"])
                 if message.author.id==self.bot.user.id:
                     config=await store.settings(guild.id,"shifts")
-                    await message.edit(embed=await self.shift_embed(guild),view=ShiftButtons(self,config),allowed_mentions=discord.AllowedMentions.none())
+                    await message.edit(content=None, embeds=[], attachments=[], view=await shift_panel.build_public(self,guild,config=config), allowed_mentions=discord.AllowedMentions.none())
+                    return True
             except discord.HTTPException:
                 log.warning("Could not refresh shift panel for guild %s",guild.id)
 
@@ -624,9 +598,10 @@ class TeamOperations(commands.Cog):
             if enabled(guild,"shifts"):
                 try:
                     await self.reconcile_shifts(guild)
-                    await self.refresh_panel(guild)
-                except ValueError:
-                    log.warning("Shift membership could not be refreshed for guild %s",guild.id)
+                except Exception:
+                    log.exception("Shift membership could not be refreshed for guild %s",guild.id)
+            if guild:
+                await self.refresh_panel(guild)
 
     @maintain.before_loop
     async def before_maintain(self):

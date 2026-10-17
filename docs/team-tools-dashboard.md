@@ -31,14 +31,19 @@ Auswertung läuft weiterhin über den vorhandenen Bot-Hintergrunddienst.
 
 Unter **Schichtsystem** Kanal, Titel, Nachrichtensprache und erlaubte Teamrollen
 wählen. Ohne Rollenwahl gilt ebenfalls die Teamliste/Team-Update-Konfiguration.
-Nach dem Speichern **Schichtpanel veröffentlichen** wählen. Das Panel bietet
-On-Shift und Off-Shift sowie die aktuelle Übersicht. Titel, Leerzustand und
+Nach dem Speichern **Schichtpanel veröffentlichen** wählen. Es erscheint
+ein öffentliches Components-v2-Panel mit allen Aktionen innerhalb des Kastens:
+Schicht starten/beenden, Pause starten/beenden, Meine Statistiken, Wochenübersicht,
+Schichthistorie, Teamübersicht, Aktualisieren und den Link zu Meine Schichten.
+Alle Buttons verwenden passende Custom-Emojis aus der aktuellen Anwendungssammlung.
+Die Übersicht trennt aktive Dienstzeiten und laufende Pausen. Die Dashboard-Vorschau
+zeigt dieselben Bedienelemente in der eingestellten Nachrichtensprache. Titel, Leerzustand und
 Erklärung des Panels berücksichtigen die gespeicherten Einstellungen.
 
 Pro Server ist ein Panel aktiv. Beim erneuten Veröffentlichen im selben Kanal
 wird dieses aktualisiert. Ein neuer Kanal erhält ein neues Panel; die alte
-Nachrichtenidentität ist anschließend ungültig. Die alten Buttons werden nach
-Möglichkeit entfernt; selbst bei fehlenden Rechten können sie keine Schicht mehr
+Nachrichtenidentität ist anschließend ungültig. Das alte Panel erhält nach Möglichkeit einen Verschoben-Hinweis und deaktivierte
+Components-v2-Buttons; selbst bei fehlenden Rechten können sie keine Schicht mehr
 ändern. Die alte Nachricht wird nicht gelöscht. Die vorhandenen Discord-Befehle
 `/shift on`, `/shift off` und `/shift list` bleiben verfügbar.
 
@@ -46,6 +51,23 @@ Die Dashboard-Übersicht zeigt alle laufenden Schichten und deren Beginn. Neue
 Rolleneinstellungen lösen beim nächsten Hintergrunddurchlauf einen erneuten
 Berechtigungsabgleich aus. Bestehende SQLite-Schichtdaten bleiben erhalten;
 Bot-Neustarts löschen keine laufenden Schichten.
+
+Bestehende gespeicherte Panels werden beim nächsten Hintergrunddurchlauf am selben
+Nachrichtenplatz auf Components v2 umgestellt. Das geschieht auch bei deaktiviertem
+Modul; dessen Buttons sind gesperrt. Titel, Farbe, Text, Buttontexte und Bild-/GIF-Link
+bleiben erhalten. Speichern im Dashboard aktualisiert das veröffentlichte Panel sofort.
+Alle öffentlichen Buttons prüfen die gespeicherte Kanal-/Nachrichtenidentität; die
+bestehenden Custom-IDs bleiben erhalten und werden beim Bot-Start dauerhaft registriert.
+Einzelne Benutzeraktionen werden serverseitig geprüft: kein zweiter Schichtstart und
+keine doppelte Pause. Persönliche Antworten berücksichtigen die Discord-Sprache.
+
+Die Teamübersicht öffnet eine private Components-v2-Karte mit zehn Personen pro Seite,
+Vor-/Zurück- und Aktualisieren-Buttons. Persönliche Statistiken, Wochen und Historie
+haben ebenfalls passende Custom-Emojis für alle Buttons einschließlich des
+Dashboard-Links. Öffentliche Panel-Buttons haben kein Zeitlimit. Private Steuerkarten
+und Teamübersichten bleiben jeweils 15 Minuten bedienbar und können danach über das
+öffentliche Panel neu geöffnet werden. Statusänderungen sind im öffentlichen Dienstplan
+sichtbar; persönliche Statistiken und Rückmeldungen werden privat ausgegeben.
 
 ## Persönliche Schichtstatistik, Pausen und Wochenarchive
 
