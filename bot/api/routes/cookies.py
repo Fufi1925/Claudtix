@@ -36,7 +36,7 @@ router = APIRouter()
 
 
 @router.post("/consent", summary="Eine Cookie-Bestätigung festhalten")
-async def record_consent(data: dict):
+def record_consent(data: dict):
     """Was das Fenster beim Klick auf „Verstanden" schickt.
 
     Die Browser-Kennung erzeugt die Seite selbst (``randomUUID``) und

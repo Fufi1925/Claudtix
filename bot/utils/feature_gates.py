@@ -11,6 +11,7 @@ Order matters: the cheapest and most restrictive checks run first.
 from __future__ import annotations
 
 import time
+import asyncio
 import aiosqlite
 from discord.ext import commands
 
@@ -93,7 +94,7 @@ async def refresh_premium_guilds() -> None:
     """Load runtime guild entitlements from the three-slot Premium system."""
     try:
         from utils import premium_membership
-        guilds, expiry = premium_membership.runtime_guilds()
+        guilds, expiry = await asyncio.to_thread(premium_membership.runtime_guilds)
     except Exception as exc:
         print(f"[feature_gates] premium refresh failed: {exc}")
         return

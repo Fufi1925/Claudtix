@@ -21,6 +21,7 @@ import os
 import logging
 import sqlite3
 import time
+import asyncio
 from utils.config import *
 
 
@@ -30,7 +31,8 @@ if TYPE_CHECKING:
 router = APIRouter()
 
 def _fleet_guilds(bot):
-    return getattr(getattr(bot, "_connection", None), "guilds", bot.guilds)
+    guilds = getattr(getattr(bot, "_connection", None), "guilds", None)
+    return guilds if guilds is not None else bot.guilds
 
 _premium_preview_cache: tuple[float, dict] | None = None
 
@@ -38,6 +40,8 @@ _premium_preview_cache: tuple[float, dict] | None = None
 @router.get("/premium-preview", summary="Aggregate data for the Premium link preview")
 async def get_premium_preview(bot: "universitybot" = Depends(get_bot)):
     """Only public counts, application ID, support URL and branding emojis."""
+    if not bot.is_ready():
+        raise HTTPException(status_code=503, detail="Bot is not ready yet.")
     async def snapshot():
         global _premium_preview_cache
         if not bot.is_ready():
@@ -196,7 +200,7 @@ async def get_public_growth(bot=Depends(get_bot)):
 
 
 @router.get("/featured-servers", summary="Public servers selected for the homepage")
-async def get_featured_servers(bot: "universitybot" = Depends(get_bot)):
+def get_featured_servers(bot: "universitybot" = Depends(get_bot)):
     """Only returns the public card fields of explicitly selected guilds."""
     try:
         with sqlite3.connect("db/admin_config.db") as db:
@@ -281,7 +285,7 @@ async def record_account_session(user_id: int, request: Request):
 
     raw_issued = request.headers.get('x-account-session-issued-at', '')
     issued = int(raw_issued) if raw_issued.isdigit() and len(raw_issued) <= 16 else 0
-    return account_security.record_session(str(user_id), request.headers.get("user-agent", ""),
+    return await asyncio.to_thread(account_security.record_session, str(user_id), request.headers.get("user-agent", ""),
         issued_at_ms=issued, entry_path=request.headers.get('x-account-entry-path', ''))
 
 
@@ -352,14 +356,14 @@ async def get_account_support(user_id: int, bot: "universitybot" = Depends(get_b
 @router.get("/account/{user_id}/preferences", summary="Persönliche Einstellungen")
 async def get_account_preferences(user_id: int):
     from utils import account_preferences
-    return account_preferences.get(str(user_id))
+    return await asyncio.to_thread(account_preferences.get, str(user_id))
 
 
 @router.patch("/account/{user_id}/preferences", summary="Persönliche Einstellungen speichern")
 async def save_account_preferences(user_id: int, data: dict):
     from utils import account_preferences
     try:
-        return account_preferences.save(str(user_id), data or {})
+        return await asyncio.to_thread(account_preferences.save, str(user_id), data or {})
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc))
 
@@ -368,7 +372,7 @@ async def save_account_preferences(user_id: int, data: dict):
 async def get_account_companion(user_id: int, request: Request):
     _companion_actor(request, user_id)
     from utils import account_preferences
-    return account_preferences.get_companion(str(user_id))
+    return await asyncio.to_thread(account_preferences.get_companion, str(user_id))
 
 
 @router.patch("/account/{user_id}/companion", summary="Cloudy und Einführung speichern")
@@ -376,7 +380,7 @@ async def save_account_companion(user_id: int, data: dict, request: Request):
     _companion_actor(request, user_id)
     from utils import account_preferences
     try:
-        return account_preferences.save_companion(str(user_id), data)
+        return await asyncio.to_thread(account_preferences.save_companion, str(user_id), data)
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from None
 
@@ -437,7 +441,8 @@ async def revoke_account_sessions(user_id: int):
 async def account_session_valid(user_id: int, issued_at_ms: int = 0):
     from utils import account_security, dashboard_settings
 
-    revoked = max(account_security.revoked_before(str(user_id)), dashboard_settings.revoked_before())
+    revoked = max(await asyncio.to_thread(account_security.revoked_before, str(user_id)),
+                  await asyncio.to_thread(dashboard_settings.revoked_before))
     return {
         "valid": not revoked or int(issued_at_ms or 0) > revoked,
         "revoked_before_ms": revoked,

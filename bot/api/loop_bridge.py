@@ -1,5 +1,6 @@
 """Keep the complete API middleware stack on one loop, with server-owned I/O."""
 import asyncio
+import re
 from starlette.types import ASGIApp, Scope, Receive, Send
 
 
@@ -11,9 +12,16 @@ class BotLoopMiddleware:
     async def __call__(self, scope: Scope, receive: Receive, send: Send):
         server_loop = asyncio.get_running_loop()
         bot_loop = self.loop_provider()
-        # The website's authenticated firewall gate uses no Discord objects.
-        # It must answer even while setup_hook is still loading bot cogs.
-        independent = scope.get('path', '').rstrip('/') in {'/firewall/check', '/api/v1/firewall/check'}
+        # These routes use storage or cached Discord metadata, never Discord
+        # HTTP/gateway operations. Keep authentication and all middleware, but
+        # do not make the website wait for cog startup or a busy Discord loop.
+        path = scope.get('path', '').removeprefix('/api/v1').rstrip('/')
+        independent = path in {
+            '/firewall/check', '/cookies/consent',
+            '/bot/numbers', '/bot/featured-servers', '/bot/status', '/bot/info',
+        } or bool(re.fullmatch(
+            r'/access/check/[0-9]+|/bot/account/[0-9]+/(session|session-valid|preferences|companion)', path,
+        ))
         if (scope['type'] != 'http' or independent or bot_loop is None or
                 bot_loop.is_closed() or not bot_loop.is_running() or
                 bot_loop is server_loop):

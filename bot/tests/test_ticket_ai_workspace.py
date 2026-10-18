@@ -153,6 +153,7 @@ class WorkspaceTests(unittest.IsolatedAsyncioTestCase):
         db.execute('INSERT INTO ticket_ai_settings(guild_id,enabled) VALUES(42,1)')
         db.execute('INSERT INTO ticket_ai_categories(guild_id,category_id,enabled) VALUES(42,?,1)',(self.cat,))
         cog=TicketCog.__new__(TicketCog);cog.db=db;cog._ai_inflight=set()
+        cog._ai_clarifications=set();cog._ai_opening_context={};cog._ai_pending_messages={}
         @asynccontextmanager
         async def typing():yield
         channel=NS(id=123,send=AsyncMock(),typing=typing)

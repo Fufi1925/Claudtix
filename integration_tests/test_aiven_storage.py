@@ -1324,3 +1324,65 @@ def test_shared_cache_lock_wakes_other_event_loop_and_survives_cancel():
     # The same lock must be reusable from a newly created loop, too.
     asyncio.run(run())
     asyncio.run(run())
+
+
+def test_postgres_ticket_restoration_keeps_discord_loop_responsive(pg, tmp_path, monkeypatch):
+    """Ready-time panel work uses the real PG adapter with delayed lock I/O."""
+    import threading
+    import time
+    from types import SimpleNamespace
+    from unittest.mock import AsyncMock
+    imported(pg, tmp_path)
+    from cogs.commands.ticket import TicketCog, TicketDatabase
+    from cogs.commands import ticket_workflow
+
+    path = pg / 'db/ticket.db'
+    db = TicketDatabase(str(path))
+    db.execute('CREATE TABLE ticket_panels(panel_id INTEGER PRIMARY KEY,guild_id INTEGER,message_id INTEGER,panel_type TEXT,select_placeholder TEXT)')
+    for panel in range(1, 4):
+        db.execute("INSERT INTO ticket_panels VALUES(?,42,?,'buttons','Choose')", (panel, 100+panel))
+        for category in range(1, 6):
+            db.execute('INSERT INTO ticket_categories(guild_id,panel_id,name,button_style) VALUES(42,?,?,1)', (panel, f'Panel {panel} category {category}'))
+    assert path.read_bytes().startswith(b'CLOUDTIX_POSTGRESQL_REFERENCE_V1\n')
+    cog = TicketCog.__new__(TicketCog)
+    cog.db = db
+    views, io_threads = [], []
+    main_thread = threading.get_ident()
+    gate = store.live_access_gate
+    def delayed_gate(connection):
+        io_threads.append(threading.get_ident())
+        time.sleep(.03)
+        gate(connection)
+    monkeypatch.setattr(store, 'live_access_gate', delayed_gate)
+    monkeypatch.setattr(ticket_workflow, 'migrate_lock_controls', AsyncMock())
+    cog.reconcile_counts = AsyncMock()
+    def register(view, *, message_id):
+        assert threading.get_ident() == main_thread
+        views.append((message_id, view))
+    cog.bot = SimpleNamespace(wait_until_ready=AsyncMock(), add_view=register)
+
+    async def restore():
+        ticks = []
+        done = asyncio.Event()
+        async def heartbeat():
+            while not done.is_set():
+                ticks.append(time.monotonic())
+                await asyncio.sleep(.005)
+        ticker = asyncio.create_task(heartbeat())
+        await asyncio.sleep(0)
+        try:
+            await asyncio.wait_for(cog.load_persistent_views(), 10)
+        finally:
+            done.set()
+            await ticker
+        assert len(ticks) > 10
+        assert max(b-a for a,b in zip(ticks,ticks[1:])) < .15
+    try:
+        asyncio.run(restore())
+        assert len(views) == 3
+        assert all(len(view.children) == 5 for _,view in views)
+        assert io_threads and all(thread != main_thread for thread in io_threads)
+        assert db.fetchone('SELECT COUNT(*) FROM ticket_categories')[0] == 15
+        assert path.read_bytes().startswith(b'CLOUDTIX_POSTGRESQL_REFERENCE_V1\n')
+    finally:
+        db.close()

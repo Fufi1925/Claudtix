@@ -43,7 +43,7 @@ async def migrate_lock_controls(cog):
                         if message.author.id==cog.bot.user.id:
                             await remove_lock_controls(message)
             except (discord.HTTPException,TimeoutError):pass
-    await asyncio.gather(*(migrate(t) for t in cog.db.fetchall('SELECT guild_id,channel_id FROM open_tickets WHERE closed_at IS NULL')))
+    await asyncio.gather(*(migrate(t) for t in (await asyncio.to_thread(cog.db.fetchall, 'SELECT guild_id,channel_id FROM open_tickets WHERE closed_at IS NULL'))))
 
 
 def staff_ids(cog, guild_id, category_id):
@@ -216,14 +216,14 @@ from cogs.commands.ticket_feedback import RatingModal
 
 
 async def claim(cog,channel,category_id,user):
-    cursor=cog.db.execute('UPDATE open_tickets SET is_claimed=1,claimed_by_id=? WHERE channel_id=? AND closed_at IS NULL AND is_claimed=0',(user.id,channel.id))
+    cursor=(await asyncio.to_thread(cog.db.execute, 'UPDATE open_tickets SET is_claimed=1,claimed_by_id=? WHERE channel_id=? AND closed_at IS NULL AND is_claimed=0',(user.id,channel.id)))
     if not cursor.rowcount: return False
-    settings=cog.preferences(channel.guild.id,category_id)
+    settings=(await asyncio.to_thread(cog.preferences, channel.guild.id,category_id))
     if settings['claim_category_id']:
         target=channel.guild.get_channel(int(settings['claim_category_id']))
         if isinstance(target,discord.CategoryChannel): await channel.edit(category=target)
     if settings['restrict_claimed']:
-        for role_id in staff_ids(cog,channel.guild.id,category_id):
+        for role_id in (await asyncio.to_thread(staff_ids, cog,channel.guild.id,category_id)):
             role=channel.guild.get_role(role_id)
             if role: await channel.set_permissions(role,send_messages=False)
         await channel.set_permissions(user,view_channel=True,send_messages=True,read_message_history=True)
@@ -243,22 +243,22 @@ async def release(view,interaction):
 
 async def restore_claim(cog,channel,ticket,settings):
     if settings['restrict_claimed']:
-        for role_id in staff_ids(cog,channel.guild.id,ticket['category_db_id']):
+        for role_id in (await asyncio.to_thread(staff_ids, cog,channel.guild.id,ticket['category_db_id'])):
             role=channel.guild.get_role(role_id)
             if role: await channel.set_permissions(role,send_messages=True)
         owner=channel.guild.get_member(ticket['claimed_by_id'])
         if owner: await channel.set_permissions(owner,overwrite=None)
-    cat=cog.db.fetchone('SELECT discord_category_id FROM ticket_categories WHERE category_id=?',(ticket['category_db_id'],))
+    cat=(await asyncio.to_thread(cog.db.fetchone, 'SELECT discord_category_id FROM ticket_categories WHERE category_id=?',(ticket['category_db_id'],)))
     target=channel.guild.get_channel(cat['discord_category_id']) if cat else None
     if target and settings['claim_category_id']: await channel.edit(category=target)
-    cog.db.execute('UPDATE open_tickets SET is_claimed=0,claimed_by_id=NULL WHERE channel_id=?',(channel.id,))
+    (await asyncio.to_thread(cog.db.execute, 'UPDATE open_tickets SET is_claimed=0,claimed_by_id=NULL WHERE channel_id=?',(channel.id,)))
 
 
 class ToolsView(discord.ui.View):
-    def __init__(self,cog,channel_id,category_id):
+    def __init__(self,cog,channel_id,category_id, *, settings=None):
         super().__init__(timeout=900)
         self.cog,self.channel_id,self.category_id=cog,channel_id,category_id
-        self.settings=cog.preferences(cog.db.fetchone('SELECT guild_id FROM open_tickets WHERE channel_id=?',(channel_id,))['guild_id'],category_id)
+        self.settings=settings if settings is not None else cog.preferences(cog.db.fetchone('SELECT guild_id FROM open_tickets WHERE channel_id=?',(channel_id,))['guild_id'],category_id)
         priority=discord.ui.Select(placeholder='Ticket priority',custom_id='ticket_tool_priority',options=[discord.SelectOption(label=x.title(),value=x) for x in ('low','normal','high','urgent')])
         priority.callback=self.priority;self.add_item(priority)
         if self.settings['snippets']:
@@ -269,8 +269,8 @@ class ToolsView(discord.ui.View):
             participants.callback=self.participant;self.add_item(participants)
 
     async def allowed(self,interaction,staff=True):
-        ticket=self.cog.db.fetchone('SELECT * FROM open_tickets WHERE channel_id=?',(self.channel_id,))
-        okay=ticket and not ticket['closed_at'] and (is_staff(self.cog,interaction.user,self.category_id) or (not staff and ticket['creator_id']==interaction.user.id))
+        ticket=(await asyncio.to_thread(self.cog.db.fetchone, 'SELECT * FROM open_tickets WHERE channel_id=?',(self.channel_id,)))
+        okay=ticket and not ticket['closed_at'] and ((await asyncio.to_thread(is_staff, self.cog,interaction.user,self.category_id)) or (not staff and ticket['creator_id']==interaction.user.id))
         if not okay: await interaction.response.send_message(view=Panel(f'{CROSS} Action unavailable','Please ask the support team to perform this action.'),ephemeral=True)
         return okay
 
@@ -278,7 +278,7 @@ class ToolsView(discord.ui.View):
         if not await self.allowed(interaction):return
         value=interaction.data['values'][0]
         if value not in ('low','normal','high','urgent'):return
-        self.cog.db.execute('UPDATE ticket_workflow SET priority=? WHERE channel_id=?',(value,self.channel_id))
+        (await asyncio.to_thread(self.cog.db.execute, 'UPDATE ticket_workflow SET priority=? WHERE channel_id=?',(value,self.channel_id)))
         await interaction.response.send_message(view=Panel('Priority updated',value.title()),ephemeral=True)
 
     async def snippet(self,interaction):
@@ -299,20 +299,20 @@ class ToolsView(discord.ui.View):
 
 async def activity(cog,message):
     if not message.guild or message.author.bot:return
-    ticket=cog.db.fetchone('SELECT * FROM open_tickets WHERE channel_id=? AND closed_at IS NULL',(message.channel.id,))
+    ticket=(await asyncio.to_thread(cog.db.fetchone, 'SELECT * FROM open_tickets WHERE channel_id=? AND closed_at IS NULL',(message.channel.id,)))
     if not ticket:return
-    settings=cog.preferences(message.guild.id,ticket['category_db_id'])
-    cog.db.execute('INSERT INTO ticket_workflow(channel_id,last_activity,priority) VALUES(?,?,?) ON CONFLICT(channel_id) DO UPDATE SET last_activity=excluded.last_activity,alerted=NULL,team_alerted=NULL', (message.channel.id,time.time(),settings['priority']))
-    if settings['auto_claim'] and not ticket['is_claimed'] and is_staff(cog,message.author,ticket['category_db_id']):
+    settings=(await asyncio.to_thread(cog.preferences, message.guild.id,ticket['category_db_id']))
+    (await asyncio.to_thread(cog.db.execute, 'INSERT INTO ticket_workflow(channel_id,last_activity,priority) VALUES(?,?,?) ON CONFLICT(channel_id) DO UPDATE SET last_activity=excluded.last_activity,alerted=NULL,team_alerted=NULL', (message.channel.id,time.time(),settings['priority'])))
+    if settings['auto_claim'] and not ticket['is_claimed'] and (await asyncio.to_thread(is_staff, cog,message.author,ticket['category_db_id'])):
         try:await claim(cog,message.channel,ticket['category_db_id'],message.author)
         except discord.HTTPException:pass
 
 
 async def member_leave(cog,member):
-    for ticket in cog.db.fetchall('SELECT * FROM open_tickets WHERE guild_id=? AND creator_id=? AND closed_at IS NULL',(member.guild.id,member.id)):
+    for ticket in (await asyncio.to_thread(cog.db.fetchall, 'SELECT * FROM open_tickets WHERE guild_id=? AND creator_id=? AND closed_at IS NULL',(member.guild.id,member.id))):
         channel=member.guild.get_channel(ticket['channel_id'])
         if not channel:continue
-        settings=cog.preferences(member.guild.id,ticket['category_db_id'])
+        settings=(await asyncio.to_thread(cog.preferences, member.guild.id,ticket['category_db_id']))
         try:
             if settings['on_leave']=='notify':await channel.send(view=Panel(f'{WARNING} Creator left',f'<@{member.id}> has left this server.'))
             elif settings['on_leave']=='delete':await channel.delete(reason='Ticket creator left the server; configured action')
@@ -322,16 +322,16 @@ async def member_leave(cog,member):
 async def tick(cog):
     from cogs.commands.ticket import TicketActionsView
     now=time.time()
-    for ticket in cog.db.fetchall('SELECT * FROM open_tickets WHERE closed_at IS NULL'):
+    for ticket in (await asyncio.to_thread(cog.db.fetchall, 'SELECT * FROM open_tickets WHERE closed_at IS NULL')):
         guild=cog.bot.get_guild(ticket['guild_id']); channel=guild.get_channel(ticket['channel_id']) if guild else None
         if not channel:continue
         from utils import guild_modules
         if not guild_modules.is_enabled(guild.id, 'tickets'):continue
-        settings=cog.preferences(guild.id,ticket['category_db_id'])
-        state=cog.db.fetchone('SELECT * FROM ticket_workflow WHERE channel_id=?',(channel.id,))
+        settings=(await asyncio.to_thread(cog.preferences, guild.id,ticket['category_db_id']))
+        state=(await asyncio.to_thread(cog.db.fetchone, 'SELECT * FROM ticket_workflow WHERE channel_id=?',(channel.id,)))
         if not state:
             # Existing tickets start with a fresh grace period after migration.
-            cog.db.execute('INSERT INTO ticket_workflow(channel_id,last_activity,priority) VALUES(?,?,?)',(channel.id,now,settings['priority']))
+            (await asyncio.to_thread(cog.db.execute, 'INSERT INTO ticket_workflow(channel_id,last_activity,priority) VALUES(?,?,?)',(channel.id,now,settings['priority'])))
             continue
         elapsed=now-state['last_activity']; priority=state['priority']
         ranking={'low':0,'normal':1,'high':2,'urgent':3}
@@ -340,13 +340,13 @@ async def tick(cog):
             if (settings['auto_alert'] or settings['close_after_alert']) and not state['alerted'] and elapsed>=settings['auto_alert_seconds']:
                 await channel.send(f"<@{ticket['creator_id']}>",allowed_mentions=discord.AllowedMentions(everyone=False,users=True,roles=False))
                 await channel.send(view=Panel(f'{WARNING} Waiting for your reply','Please respond to the support team so we can continue helping you.'))
-                cog.db.execute('UPDATE ticket_workflow SET alerted=? WHERE channel_id=?',(now,channel.id))
+                (await asyncio.to_thread(cog.db.execute, 'UPDATE ticket_workflow SET alerted=? WHERE channel_id=?',(now,channel.id)))
             team_delay=settings['high_priority_seconds'] if priority in ('high','urgent') and settings['high_priority_seconds'] else settings['auto_team_alert_seconds']
             if ticket_settings.is_open(settings) and settings['auto_team_alert'] and not state['team_alerted'] and elapsed>=team_delay:
-                ids=staff_ids(cog,guild.id,ticket['category_db_id'])
+                ids=(await asyncio.to_thread(staff_ids, cog,guild.id,ticket['category_db_id']))
                 if ids:await channel.send(' '.join(f'<@&{x}>' for x in ids),allowed_mentions=discord.AllowedMentions(everyone=False,users=False,roles=[guild.get_role(x) for x in ids if guild.get_role(x)]))
                 await channel.send(view=Panel(f'{WARNING} Support reminder','This ticket is waiting for a response from the team.'))
-                cog.db.execute('UPDATE ticket_workflow SET team_alerted=? WHERE channel_id=?',(now,channel.id))
+                (await asyncio.to_thread(cog.db.execute, 'UPDATE ticket_workflow SET team_alerted=? WHERE channel_id=?',(now,channel.id)))
             if ticket_settings.is_open(settings) and settings['auto_unclaim'] and ticket['is_claimed'] and elapsed>=settings['auto_unclaim_seconds']:
                 await restore_claim(cog,channel,ticket,settings)
                 await channel.send(view=Panel('Ticket released','This inactive ticket is available to the team again.'))
@@ -370,30 +370,30 @@ async def tick(cog):
 
 
 async def refresh_panels(cog):
-    if not cog.db.fetchone("SELECT name FROM sqlite_master WHERE type='table' AND name='ticket_panels'"):
+    if not (await asyncio.to_thread(cog.db.fetchone, "SELECT name FROM sqlite_master WHERE type='table' AND name='ticket_panels'")):
         return
     cache = getattr(cog, '_panel_capacity_cache', {})
     cog._panel_capacity_cache = cache
-    for panel in cog.db.fetchall('SELECT * FROM ticket_panels WHERE message_id IS NOT NULL'):
+    for panel in (await asyncio.to_thread(cog.db.fetchall, 'SELECT * FROM ticket_panels WHERE message_id IS NOT NULL')):
         guild = cog.bot.get_guild(panel['guild_id'])
         channel = guild.get_channel(panel['channel_id']) if guild else None
         if not channel: continue
         from utils import guild_modules
         if not guild_modules.is_enabled(guild.id, 'tickets'):continue
-        settings = ticket_settings.sync_settings(cog.db,guild.id,panel['panel_id'])
+        settings = (await asyncio.to_thread(ticket_settings.sync_settings, cog.db,guild.id,panel['panel_id']))
         lines = []
-        categories = cog.db.fetchall('SELECT * FROM ticket_categories WHERE guild_id=? AND panel_id=?', (guild.id,panel['panel_id']))
+        categories = (await asyncio.to_thread(cog.db.fetchall, 'SELECT * FROM ticket_categories WHERE guild_id=? AND panel_id=?', (guild.id,panel['panel_id'])))
         for category in categories:
-            preferences = cog.preferences(guild.id,category['category_id'])
+            preferences = (await asyncio.to_thread(cog.preferences, guild.id,category['category_id']))
             if not preferences['active']:continue
-            count = cog.db.fetchone('SELECT COUNT(*) AS n FROM open_tickets WHERE guild_id=? AND category_db_id=? AND closed_at IS NULL', (guild.id,category['category_id']))['n']
+            count = (await asyncio.to_thread(cog.db.fetchone, 'SELECT COUNT(*) AS n FROM open_tickets WHERE guild_id=? AND category_db_id=? AND closed_at IS NULL', (guild.id,category['category_id'])))['n']
             if preferences['capacity']:
                 maximum=preferences['capacity']; lines.append(f"{category_text(category['name'], category['emoji'])}: `{count}/{maximum}` ({round(count/maximum*100)}%)")
         description=panel['embed_description'] or 'Choose a category below to create a ticket.'
         if settings['show_capacity'] and lines:description=description[:2200]+'\n\n## Ticket availability\n'+'\n'.join(lines)
-        signature=(description,json.dumps(dict(panel),sort_keys=True),json.dumps([{**dict(c),'settings':cog.preferences(guild.id,c['category_id'])} for c in categories],sort_keys=True),json.dumps(settings,sort_keys=True))
+        signature=(description,json.dumps(dict(panel),sort_keys=True),json.dumps([{**dict(c),'settings':(await asyncio.to_thread(cog.preferences, guild.id,c['category_id']))} for c in categories],sort_keys=True),json.dumps(settings,sort_keys=True))
         if cache.get(panel['panel_id'])==signature:continue
-        controls=cog.create_panel_view(guild.id,panel['panel_id'])
+        controls=(await cog.create_panel_view_async(guild.id,panel['panel_id']))
         try:
             message=await channel.fetch_message(panel['message_id'])
             await message.edit(view=Panel(panel['embed_title'] or panel['name'],description[:max(100,3800-len(panel['embed_title'] or panel['name']))],accent=panel['embed_color'] or 0x5865f2,

@@ -4,6 +4,7 @@ from __future__ import annotations
 import os
 import sqlite3
 import time
+import threading
 from typing import Any
 
 DB_PATH = os.path.join("db", "premium_membership.db")
@@ -11,6 +12,8 @@ MAX_SLOTS = 3
 PLANS = (0, 30, 90, 365)  # 0 = lifetime; 90 remains valid for existing requests.
 SLOT_COOLDOWN_SECONDS = 30 * 86400
 LIFETIME_EXPIRES_AT = 253402300799
+_schema_lock = threading.RLock()
+_schema_key = None
 
 
 def _connect() -> sqlite3.Connection:
@@ -20,7 +23,16 @@ def _connect() -> sqlite3.Connection:
     return db
 
 
-def ensure() -> None:
+def ensure(*, force: bool = False) -> None:
+    global _schema_key
+    key = (os.path.realpath(DB_PATH), os.getenv('DATA_DIR', ''), sqlite3.connect)
+    with _schema_lock:
+        if force or key != _schema_key:
+            _initialize()
+            _schema_key = key
+
+
+def _initialize() -> None:
     with _connect() as db:
         db.executescript("""
         CREATE TABLE IF NOT EXISTS premium_accounts (
