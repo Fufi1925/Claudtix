@@ -1,12 +1,26 @@
 """One bounded permission snapshot and acknowledgement for ticket controls."""
 import asyncio
 import logging
+from types import SimpleNamespace
 
 import discord
 from utils import ticket_settings
 from utils.panels import Panel
 
 log = logging.getLogger(__name__)
+
+
+def from_context(ctx, operation):
+    """Use the same action path for prefix commands, without faking an ACK."""
+    async def send(*args, **kwargs):
+        kwargs.pop('ephemeral', None)
+        return await ctx.send(*args, **kwargs)
+    return SimpleNamespace(guild=ctx.guild, guild_id=ctx.guild.id,
+        channel=ctx.channel, channel_id=ctx.channel.id, user=ctx.author,
+        data={'custom_id':operation}, extras={}, message=None,
+        # Prefix messages have no Discord interaction deadline. Forms use
+        # modal()'s real-button fallback and receive a real fresh interaction.
+        response=SimpleNamespace(is_done=lambda:True), followup=SimpleNamespace(send=send))
 
 
 def responded(interaction):
@@ -111,7 +125,8 @@ async def check(view, interaction, *, archived=False, state=None):
     extras = getattr(interaction, 'extras', None)
     if extras is None:
         extras = interaction.extras = {}
-    key = (guild_id, view.ch_id, interaction.user.id, (interaction.data or {}).get('custom_id'), archived)
+    operation = (interaction.data or {}).get('custom_id') or extras.get('_cloudtix_ticket_operation', '')
+    key = (guild_id, view.ch_id, interaction.user.id, operation, archived)
     cache = extras.setdefault('_cloudtix_ticket_checks', {})
     if key in cache:
         return cache[key]
@@ -132,7 +147,6 @@ async def check(view, interaction, *, archived=False, state=None):
         ticket, settings = state['ticket'], state['settings']
         staff = interaction.user.guild_permissions.administrator or bool(state['roles'].intersection(role.id for role in interaction.user.roles))
         creator = int(ticket['creator_id']) == interaction.user.id
-        operation = (interaction.data or {}).get('custom_id', '')
         allowed = staff or (not archived and creator and (operation in ('t_request', 't_confirm', 't_cancel') or (operation == 't_close' and not settings['staff_only_close']) or (operation == 't_tools' and settings['allow_participants'])))
         cache[key] = bool(allowed)
         if allowed:

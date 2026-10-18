@@ -23,6 +23,12 @@ endgültigen Löschen werden Rechte und geschlossener Zustand erneut geprüft.
 V2-Nachrichten behalten beim Stilllegen ihre Inhalte und deaktivieren ihre
 Knöpfe. Wiederöffnen liefert ausdrücklich eine Abschlussantwort.
 
+Zusätzlich fehlte der gemeinsame Dispatcher für `ticket close`, `claim`,
+`lock` und `unlock`. Prefix- und Slash-Aufrufe benutzen jetzt denselben
+geprüften Aktionsweg. Prefix-Befehle antworten regulär im Kanal; benötigte
+Formulare öffnen einen echten Discord-Knopf statt einer nachgebildeten
+Modal-Interaktion.
+
 ## `>test-all`
 
 Ausschließlich das Discord-Konto **1303627964734246944** darf den Befehl
@@ -66,7 +72,7 @@ in jeder produktiven Situation geprüft wurde**.
 
 ## Durchgeführte Prüfungen
 
-41 gezielte Python-Tests bestehen, einschließlich echter SDK-V2-Dispatches
+43 gezielte Python-Tests bestehen, einschließlich Prefix-/Slash-Ticket-Befehlen, echter SDK-V2-Dispatches
 und SQLite-Zustandsänderungen für alte und neue Ticket-Nachrichten:
 Übernehmen/Freigeben, Schließanfragen, Sperren/Entsperren, Optionen,
 Priorität, gespeicherte Antworten, Teilnehmer, Schließen, Wiederöffnen,

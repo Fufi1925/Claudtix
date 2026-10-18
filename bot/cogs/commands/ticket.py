@@ -1442,6 +1442,13 @@ class TicketCog(commands.Cog, name="Ticket System"):
     @commands.has_permissions(manage_channels=True)
     async def claim(self, ctx): await self._dispatch_action(ctx, "claim")
 
+    async def _dispatch_action(self, ctx, action):
+        from utils.ticket_interactions import from_context
+        operation = {'close':'t_close', 'lock':'t_lock', 'unlock':'t_unlock', 'claim':'t_claim'}[action]
+        interaction = ctx.interaction or from_context(ctx, operation)
+        interaction.extras['_cloudtix_ticket_operation'] = operation
+        await self._dispatch_ticket_button(interaction, operation)
+
 class ReportedUserView(discord.ui.View):
     def __init__(self,cog,category_id,requester_id,creator_id,language="en"):
         super().__init__(timeout=180)

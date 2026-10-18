@@ -96,6 +96,27 @@ class TicketDispatchTests(unittest.IsolatedAsyncioTestCase):
         self.assertTrue(inter.response.is_done())
         self.assertEqual(self.db.fetchone('SELECT claimed_by_id FROM open_tickets')[0], 77)
 
+    async def test_prefix_ticket_commands_execute_same_actions_without_missing_dispatcher(self):
+        member = self.interaction('command').user
+        ctx = SimpleNamespace(guild=self.guild, channel=self.channel, author=member, interaction=None, send=AsyncMock())
+        await self.module.TicketCog.claim.callback(self.cog,ctx)
+        self.assertEqual(self.db.fetchone('SELECT claimed_by_id FROM open_tickets')[0],77)
+        await self.module.TicketCog.lock.callback(self.cog,ctx)
+        self.assertTrue(self.db.fetchone('SELECT is_locked FROM open_tickets')[0])
+        await self.module.TicketCog.unlock.callback(self.cog,ctx)
+        self.assertFalse(self.db.fetchone('SELECT is_locked FROM open_tickets')[0])
+        await self.module.TicketCog.close.callback(self.cog,ctx)
+        self.assertIsNotNone(self.db.fetchone('SELECT closed_at FROM open_tickets')[0])
+        ctx.send.assert_awaited()
+
+    async def test_slash_ticket_command_uses_real_interaction_and_permissions(self):
+        interaction = self.interaction('')
+        interaction.data = {'name':'ticket'}
+        ctx = SimpleNamespace(interaction=interaction)
+        await self.module.TicketCog.claim.callback(self.cog,ctx)
+        self.assertTrue(interaction.response.is_done())
+        self.assertEqual(self.db.fetchone('SELECT claimed_by_id FROM open_tickets')[0],77)
+
     async def test_old_and_new_controls_complete_close_reopen_cycle(self):
         for modern in (False, True):
             with self.subTest(modern=modern):
