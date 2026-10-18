@@ -92,6 +92,7 @@ COPY --from=dashboard-builder /app/dashboard/public ./dashboard/standalone/publi
 
 # Copy start script
 COPY start.sh ./start.sh
+COPY tools/aiven_readiness.py ./tools/aiven_readiness.py
 RUN chmod +x start.sh
 
 # Environment

@@ -24,6 +24,9 @@ requests
 
 # ── Database ──────────────────────────────────────────────────────
 aiosqlite
+# Native PostgreSQL migration infrastructure; existing SQLite stores stay active
+# until the complete schema/query migration and data import are finished.
+psycopg[binary]>=3.2.0,<4
 
 # ── Imaging ───────────────────────────────────────────────────────
 # REQUIRED: 14 modules import PIL without a fallback (leveling rank cards,
