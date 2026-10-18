@@ -1,6 +1,12 @@
 {
  "commits": [
   {
+   "commit": "850c7028f87ccf2cdce294c95a20051f76edb99b",
+   "at": "1792324473",
+   "subject": "Fehlende Aiven-Übergabe beim Deploy mit geprüftem Volume abfangen",
+   "body": "Der fehlgeschlagene Start wurde durch eine fehlende Pre-Deploy-Übergabe ausgelöst. Railway erhält einen direkten Pre-Deploy-Shell-Befehl. Ist der alte HTTP-Exporter bereits offline, wird die endgültige Entscheidung an den Start mit gemountetem Volume übergeben. Bereits abgeschlossene Migrationen benötigen keine alten Exporter-Zugangsdaten mehr.\n\nOhne Übergabearchiv darf ausschließlich ein vorhandenes Volume mit allen 94 bekannten Datenbankpfaden und den erforderlichen JSON-Zuständen sowie dem Template-Schlüssel importiert werden. Die generische Inventarliste enthält keine exportierten Inhalte, Zugangsdaten oder Nutzer-IDs. Fehlende Pflichtdateien werden benannt; leere Schlüssel, beschädigte JSON-Dateien, beschädigte Datenbanken und ungemountete Railway-Verzeichnisse bleiben gesperrt. Ein beschädigtes vorhandenes Übergabearchiv wird nicht durch den Ausweichweg umgangen. Neue zusätzliche Datenbanken werden ebenfalls übernommen.\n\nDer Import verwendet weiterhin SQLite-Schreibsperren, atomare PostgreSQL-Übernahme, Rückleseprüfung und eine verifizierte lokale ZIP-Erstsicherung vor dem Ersetzen der SQLite-Pfade. Die Importquelle wird protokolliert. Dokumentation erläutert Grenzen: Bereits verlorene Containerdateien außerhalb des Volumes lassen sich nicht rekonstruieren; fehlen Pflichtdateien, ist ein frischer vollständiger Export des bisherigen Bots erforderlich. Ein Inventar beweist nicht die Existenz unbekannter individueller Dateien außerhalb des Volumes.\n\nGeprüft: 86 Integrationstests gegen isoliertes lokales PostgreSQL mit TLS erfolgreich, keine übersprungenen Tests; eine bestehende audioop-Abkündigungswarnung. Privater Archivtest bestätigt 94 Datenbanken, 490 Tabellen, 29914 typgetreu gleiche Datensätze und 21 zusätzliche Zustandsdateien sowie Neustart ohne lokale DB-Pfade und Wiederholungsdeploy ohne Neuimport. Railway-TOML eingelesen und git diff --check ohne Fehler. Keine Live-Aiven-Verbindung oder Railway-Auslieferung geprüft. Nicht gepusht."
+  },
+  {
    "commit": "d4759a77fe07721224ca7b06b34992c1590c5791",
    "at": "1792322423",
    "subject": "Erst-Cutover bei vollem Volume und frühen Sicherungsfehlern absichern",

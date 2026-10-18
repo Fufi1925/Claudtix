@@ -67,8 +67,19 @@ enthalten weder Service-URI noch Passwort oder Datei-/Datensatzinhalte.
    in `bot/database/legacy_volume_inventory.json` enthält die 94 Datenbankpfade
    des bisherigen Exportstands sowie erforderliche JSON-Dateien und den
    Template-Schlüssel, jedoch keine exportierten Inhalte oder Nutzer-IDs.
-   Auch neue zusätzliche Dateien werden übernommen. Keine Repository-Daten,
-   Standarddateien oder alten Test-ZIPs dienen als Ersatz für fehlende Live-Daten.
+   Auch neue zusätzliche Dateien werden übernommen. Fehlende Datenbanken oder
+   Schlüssel werden niemals durch Repository-Daten oder alte Test-ZIPs ersetzt.
+   Eine eng begrenzte Ausnahme betrifft ausschließlich die früher außerhalb des
+   Volumes gespeicherten `channels.json` und `ignore.json`: Beide waren im
+   bereitgestellten Export vom 18.10.2026, 09:27:58 leer (`{}` beziehungsweise
+   `{"guilds": {}}`) und entsprachen den Bootstrap-Standards. Nur wenn diese
+   Dateien fehlen, werden diese gesicherten Leerstände im temporären Import
+   ergänzt. Vorhandene Dateien behalten unverändert Vorrang; beschädigte Dateien
+   werden weiterhin abgewiesen. Die Ergänzung gelangt mit dem Import nach
+   PostgreSQL und in die Erstsicherung; erst danach wird sie lokal hergestellt.
+   `recovered_empty_state` und `empty_state_source` dokumentieren Dateinamen und
+   Sicherungsstand im Importbericht. Die persönliche ZIP und ihre übrigen
+   Inhalte werden dafür nicht ins Image aufgenommen.
    Alle folgenden Sperren, Integritätsprüfungen, Rückleseprüfungen und die lokale
    Erstsicherung gelten auch für diesen Weg. `import_source` zeigt die Quelle an.
 4. **SQLite-Quellen einfrieren:** Alle erfassten Live-SQLite-Dateien werden
@@ -99,11 +110,13 @@ zurückgeschaltet. Die Pre-Deploy-Übergabe bleibt zusätzlich in Aiven erhalten
 
 **Fehlende Übergabe und unvollständiges Volume:** Der Start benennt fehlende
 Pflichtdateien und bleibt gesperrt. Ein Volume, das nur die Hauptdatenbanken
-enthält, reicht nicht aus. Insbesondere konnten `ignore.json`, `channels.json`
-und Dateien außerhalb des alten Volumes mit dem alten Container verschwinden.
-Dann muss der bisherige Bot mit seinen Originaldaten für einen frischen Export
-wiederhergestellt werden. Der Fix kann bereits verlorene Containerdateien nicht
-rekonstruieren. Die Inventarprüfung erkennt bekannte fehlende Dateien, beweist
+enthält, reicht nicht aus. Ausgenommen sind nur die zwei oben beschriebenen
+gesicherten JSON-Leerstände. Fehlen weitere Pflichtdateien, muss der bisherige
+Bot mit seinen Originaldaten für einen frischen Export wiederhergestellt werden.
+Spätere Änderungen an den beiden JSON-Dateien nach dem gesicherten Export
+können ohne neueren Export nicht rekonstruiert werden. Die aktuellen
+Volume-Datenbanken werden unabhängig davon vollständig übernommen; es wird
+kein alter Datenbankstand eingespielt. Die Inventarprüfung erkennt bekannte fehlende Dateien, beweist
 jedoch nicht, dass unbekannte individuelle Dateien außerhalb des Volumes existieren.
 
 **Zeitliche Grenze der Übergabe:** Daten auf dem Live-Volume werden beim Start

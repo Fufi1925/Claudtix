@@ -18,6 +18,13 @@ from database.runtime import native_connect, materialize, materialize_database
 
 MARKER = ".cloudtix-postgres-active.json"
 SUFFIXES = {".db", ".sqlite", ".sqlite3"}
+# These exact empty states were verified in the user's 2026-10-18 09:27:58
+# export and also match bootstrap defaults. No other missing file may be
+# synthesized. This cannot reconstruct later changes in a lost container.
+LEGACY_EMPTY_STATE_RECOVERY = {
+    "channels.json": {},
+    "ignore.json": {"guilds": {}},
+}
 
 
 def safe_name(name: str, *, legacy=False) -> str:
@@ -164,13 +171,14 @@ def _require_complete_legacy_volume(root, files):
     """A populated DB alone cannot prove that a lost handoff is replaceable.
 
     The generic inventory comes from the pre-migration export, without any
-    exported contents or user-specific paths. Missing files require recovering
-    the old export, rather than silently initializing replacement settings.
+    exported contents or user-specific paths. Only the two verified empty
+    legacy JSON states can be reconstructed; all other files are mandatory.
     """
     inventory = json.loads(Path(__file__).with_name("legacy_volume_inventory.json").read_text())
     names = {path.relative_to(root).as_posix() for path in files}
     required = set(inventory["databases"]) | set(inventory["state_files"])
-    missing = sorted(required - names)
+    recoverable = sorted((required - names) & LEGACY_EMPTY_STATE_RECOVERY.keys())
+    missing = sorted(required - names - LEGACY_EMPTY_STATE_RECOVERY.keys())
     if missing:
         raise BackupError(
             "Pre-Deploy-Übergabe fehlt und das Volume enthält nicht den vollständigen "
@@ -178,6 +186,8 @@ def _require_complete_legacy_volume(root, files):
             ". Alten Bot/Umzugsexport wiederherstellen; keine leeren Ersatzdaten importiert."
         )
     for name in inventory["state_files"]:
+        if name in recoverable:
+            continue
         data = (root / name).read_bytes()
         if not data:
             raise BackupError("Eine notwendige Zustandsdatei auf dem Volume ist leer.")
@@ -186,6 +196,7 @@ def _require_complete_legacy_volume(root, files):
                 json.loads(data)
             except (ValueError, UnicodeError):
                 raise BackupError("Eine notwendige JSON-Zustandsdatei ist beschädigt.") from None
+    return recoverable
 
 
 @contextmanager
@@ -273,8 +284,9 @@ def activate() -> dict:
                     # Freeze live legacy SQLite writers before overlaying their
                     # newest committed contents on top of the fresh handoff.
                     files = _source_files(root)
+                    recovered_empty_state = []
                     if archive is None:
-                        _require_complete_legacy_volume(root, files)
+                        recovered_empty_state = _require_complete_legacy_volume(root, files)
                     snapshots = {}
                     for path in files:
                         if path.suffix.lower() in SUFFIXES:
@@ -298,9 +310,17 @@ def activate() -> dict:
                             if (before.st_size, before.st_mtime_ns, before.st_ino) != (after.st_size, after.st_mtime_ns, after.st_ino):
                                 raise BackupError("Zustandsdatei änderte sich während der Migration.")
                             materialize(target, data)
+                    for name in recovered_empty_state:
+                        # Never replace a file created after the inventory scan.
+                        if (root / name).exists():
+                            raise BackupError("Eine fehlende Zustandsdatei wurde inzwischen angelegt. Import erneut starten.")
+                        materialize(stage / name, json.dumps(LEGACY_EMPTY_STATE_RECOVERY[name]).encode())
                     result = {"databases": 0, "tables": 0, "rows": 0, "files": 0,
                               "backend": "postgresql-sqlite-images", "manifest": {},
                               "import_source": "pre-deploy-and-volume" if archive is not None else "verified-existing-volume"}
+                    if recovered_empty_state:
+                        result["recovered_empty_state"] = recovered_empty_state
+                        result["empty_state_source"] = "verified-empty-export-2026-10-18-092758"
                     for path in _source_files(stage):
                         relative = path.relative_to(stage).as_posix()
                         if path.suffix.lower() in SUFFIXES:

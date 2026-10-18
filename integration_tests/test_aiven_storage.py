@@ -999,7 +999,7 @@ def test_missing_handoff_complete_volume_migrates_and_restarts(pg, tmp_path):
     assert (pg / 'db/template_secret.key').read_bytes() == b'original-secret'
 
 
-@pytest.mark.parametrize('missing', ['rr.db', 'j2c_data.db', 'db/premium.db', 'ignore.json', 'channels.json', 'db/template_secret.key'])
+@pytest.mark.parametrize('missing', ['rr.db', 'j2c_data.db', 'db/premium.db', 'db/template_secret.key', 'jsondb/logging_config.json'])
 def test_volume_fallback_rejects_missing_old_state(pg, tmp_path, missing):
     complete_legacy_volume(pg, tmp_path)
     (pg / missing).unlink()
@@ -1062,3 +1062,58 @@ def test_unavailable_exporter_defers_to_guarded_startup(pg, monkeypatch, capsys)
     output = capsys.readouterr().err
     assert 'Volume' in output
     assert 'must-not-leak' not in output
+
+
+@pytest.mark.parametrize('missing', [('channels.json',), ('ignore.json',), ('channels.json', 'ignore.json')])
+def test_verified_empty_legacy_state_recovers_without_losing_volume_data(pg, tmp_path, missing):
+    from database.migration import LEGACY_EMPTY_STATE_RECOVERY
+    complete_legacy_volume(pg, tmp_path)
+    for name in missing:
+        (pg / name).unlink()
+    # This DB represents an update after the supplied archive was downloaded.
+    live = runtime.native_connect(pg / 'db/teamlist.db')
+    live.execute("UPDATE people SET name='newer live team setting'")
+    live.commit()
+    live.close()
+    result = activate()
+    assert result['recovered_empty_state'] == sorted(missing)
+    assert result['empty_state_source'] == 'verified-empty-export-2026-10-18-092758'
+    for name in missing:
+        assert json.loads((pg / name).read_bytes()) == LEGACY_EMPTY_STATE_RECOVERY[name]
+    with zipfile.ZipFile(pg / result['recovery_archive']) as archive:
+        for name in missing:
+            assert json.loads(archive.read(name)) == LEGACY_EMPTY_STATE_RECOVERY[name]
+    runtime.install_if_enabled()
+    with sqlite3.connect(pg / 'db/teamlist.db') as db:
+        assert db.execute('SELECT name FROM people').fetchone()[0] == 'newer live team setting'
+    from utils.shared_json import write
+    # Use the shared persistence API as the live system does after migration.
+    write(pg / missing[0], {'changed_after_migration': True})
+    activate()
+    assert json.loads((pg / missing[0]).read_bytes()) == {'changed_after_migration': True}
+
+
+def test_recovering_one_empty_file_preserves_other_existing_settings(pg, tmp_path):
+    complete_legacy_volume(pg, tmp_path)
+    (pg / 'ignore.json').unlink()
+    existing = b'{"test-server":{"configured":"after supplied backup"}}'
+    (pg / 'channels.json').write_bytes(existing)
+    result = activate()
+    assert result['recovered_empty_state'] == ['ignore.json']
+    assert (pg / 'channels.json').read_bytes() == existing
+    with store.transaction() as db:
+        assert bytes(db.execute('SELECT payload FROM public.cloudtix_state_files WHERE scope=%s AND path=%s', (store.scope(), 'channels.json')).fetchone()[0]) == existing
+
+
+def test_failed_import_does_not_materialize_recovered_empty_defaults(pg, tmp_path):
+    complete_legacy_volume(pg, tmp_path)
+    (pg / 'channels.json').unlink()
+    (pg / 'ignore.json').unlink()
+    (pg / 'db/teamlist.db').write_bytes(b'corrupt')
+    with pytest.raises(sqlite3.DatabaseError):
+        activate()
+    assert not (pg / 'channels.json').exists()
+    assert not (pg / 'ignore.json').exists()
+    with store.transaction() as db:
+        assert not store.ready(db)
+        assert db.execute('SELECT COUNT(*) FROM public.cloudtix_state_files WHERE scope=%s', (store.scope(),)).fetchone()[0] == 0
