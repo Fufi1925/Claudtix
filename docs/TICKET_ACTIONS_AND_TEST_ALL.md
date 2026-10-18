@@ -63,6 +63,54 @@ zeigt alle acht Sekunden die Laufzeit; Discord-Anfragen haben eigene
 Zeitgrenzen. Nach einem Deploy muss ein zuvor hängen gebliebener Check mit
 `>test-all` neu gestartet werden.
 
+## Nachtrag: Lebensdauer und zuverlässiger Abschluss des Gesamtchecks
+
+Die lokal geprüfte Vorgängerversion ließ sich über 58 Sekunden hinaus
+ausführen und beendete einen vollständigen Lauf nach 242,41 Sekunden mit
+einer Ergebnisdatei. Ein produktiver Abbruch genau bei 58 Sekunden wurde
+ohne Zugriff auf die betreffenden Railway-Laufzeitlogs nicht reproduziert.
+Es gab jedoch unbehandelte Abschlussfehler: Die Fortschrittsaktualisierung
+wurde vor der Dateierstellung abgeschaltet, und fehlgeschlagene Antworten
+auf eine inzwischen gelöschte Auslöser-Nachricht wurden nicht aufgefangen.
+Dadurch konnte eine alte Laufzeitanzeige ohne sichtbaren Abschluss stehen
+bleiben.
+
+Der Trigger startet jetzt einen vom Gateway-Ereignis unabhängigen,
+überwachten Hintergrundjob. Doppelstarts bleiben gesperrt und nur das
+festgelegte Nutzerkonto darf ihn starten. Statusaktualisierung läuft auch
+während Dateierstellung und Zustellung weiter; ein gelöschter Status kann
+neu gesendet werden. Die Berichterstellung erfolgt außerhalb des
+Discord-Loops. Jede Prüfung erhält eine kurze Kennung, die auch im Bericht
+und bei protokollierten Phasen, Abschlüssen oder Fehlern steht.
+
+Wenn die Antwort auf die Auslöser-Nachricht scheitert, versucht der Bot die
+Zustellung direkt im Kanal und anschließend per DM an denselben Nutzer.
+Jeder Upload-Versuch verwendet einen frischen Dateistream. Schlagen alle
+Zustellwege fehl, zeigt die Statuskarte den Fehler und der fertige Bericht
+bleibt bis zum nächsten Abruf im laufenden Bot-Prozess erhalten. Ein
+erneutes `>test-all` versucht dann denselben Bericht zuzustellen, ohne die
+Tests nochmals auszuführen. Ein Neustart verwirft diesen Zustellcache.
+Abbrüche und Fehler bei der Berichterstellung erhalten eine sichtbare
+Abschlussmeldung mit letzter Phase statt einer dauerhaft laufenden Karte.
+
+Für diese Änderung bestanden 54 gezielte Python-Tests einschließlich acht
+Untertests. Sieben neue Regressionstests prüfen gelöschte Auslöser-Nachrichten,
+fehlgeschlagene Uploads und erneuten Abruf ohne neue Tests, langsame oder
+fehlerhafte Berichterstellung, die unabhängige Job-Lebensdauer mit
+Doppelstartschutz, vorübergehende Fehler der Statusanzeige, den Ersatz
+gelöschter Statuskarten und einen sichtbaren Abbruch beim Entladen des Cogs. Drei gezielte
+PostgreSQL-TLS-Prüfungen bestätigen den echten Cog-/API-Start bei normaler
+und verzögerter Verbindung sowie den unveränderten Ticket-Leseweg.
+Ein anschließender Gesamtlauf des neuen Hintergrundjobs mit vollständigem
+240-Sekunden-Testbudget endete nach 242,58 Sekunden und lieferte den
+JSON-Dateianhang an die simulierte Discord-Zustellung. Der auslösende
+Gateway-Aufruf war bereits am Anfang zurückgekehrt; der Job und die
+Statusanzeige liefen über die Minutengrenze hinaus bis zum Abschluss.
+Produktiv-Datenbank- und Live-Panelzugriffe wurden in diesem Probelauf
+ersetzt. Budgetbedingt nicht erreichte Dateien und vorhandene
+Fixture-Fehler blieben im Bericht ausdrücklich sichtbar. Dies war kein
+Live-Aufruf über das Discord-Nutzerkonto.
+
 ## `>test-all`
 
 Ausschließlich das Discord-Konto **1303627964734246944** darf den Befehl

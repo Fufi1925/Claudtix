@@ -22,7 +22,9 @@ class SelfTestTests(unittest.IsolatedAsyncioTestCase):
             for uid in (1, 870179991462236170, 1303627964734246945):
                 message = SimpleNamespace(author=SimpleNamespace(id=uid,bot=False), reply=AsyncMock())
                 await cog.run_for(message)
+                await cog.start_for(message)
                 message.reply.assert_not_awaited()
+                self.assertIsNone(cog.job)
             run.assert_not_awaited()
 
     async def test_authorized_result_contains_real_v2_file_component_and_json(self):
@@ -159,14 +161,162 @@ print('Isolation passed')
         self.assertEqual(report['tests'][0]['status'],'pass')
         self.assertIn(1,[item.args[1] for item in progress.await_args_list])
 
+    async def test_deleted_trigger_message_falls_back_to_channel_with_complete_file(self):
+        from cogs.commands.system_self_test import SystemSelfTest
+        from utils import system_self_test
+        import discord
+        status = SimpleNamespace(edit=AsyncMock())
+        gone = discord.NotFound(SimpleNamespace(status=404,reason='Not Found'),'Unknown message')
+        sent = []
+        async def channel_send(**kwargs):
+            sent.append(json.loads(kwargs['file'].fp.read()))
+            return status
+        message = SimpleNamespace(author=SimpleNamespace(id=system_self_test.USER_ID,bot=False),guild=None,
+            reply=AsyncMock(side_effect=[status,gone]),channel=SimpleNamespace(send=AsyncMock(side_effect=channel_send)))
+        cog = SystemSelfTest(SimpleNamespace())
+        with patch.object(system_self_test,'run',new=AsyncMock(return_value={'errors':[],'tests':[]})):
+            await cog.run_for(message)
+        self.assertEqual(len(sent),1)
+        self.assertEqual(sent[0]['tests'],[])
+        self.assertIsNone(cog.pending_delivery)
+        self.assertIn('Gesamtcheck beendet',str(status.edit.call_args.kwargs['view'].to_components()))
+
+    async def test_failed_delivery_keeps_report_and_retry_does_not_repeat_tests(self):
+        from cogs.commands.system_self_test import SystemSelfTest
+        from utils import system_self_test
+        import discord
+        status = SimpleNamespace(edit=AsyncMock())
+        error = discord.HTTPException(SimpleNamespace(status=500,reason='Internal Error'),'Upload failed')
+        message = SimpleNamespace(author=SimpleNamespace(id=system_self_test.USER_ID,bot=False,send=AsyncMock(side_effect=error)),
+            guild=None,reply=AsyncMock(side_effect=[status,error]),channel=SimpleNamespace(send=AsyncMock(side_effect=error)))
+        cog = SystemSelfTest(SimpleNamespace())
+        report = {'errors':[],'tests':[{'file':'test.py','status':'pass'}]}
+        with patch.object(system_self_test,'run',new=AsyncMock(return_value=report)) as run:
+            await cog.run_for(message)
+            self.assertFalse(cog.running)
+            self.assertIsNotNone(cog.pending_delivery)
+            self.assertIn('Abschluss fehlgeschlagen',str(status.edit.call_args.kwargs['view'].to_components()))
+            payloads = []
+            async def retry(**kwargs):
+                if 'file' in kwargs:
+                    payloads.append(json.loads(kwargs['file'].fp.read()))
+                return status
+            message.reply = AsyncMock(side_effect=retry)
+            await cog.run_for(message)
+            run.assert_awaited_once()
+        self.assertIsNone(cog.pending_delivery)
+        self.assertEqual(payloads[0]['tests'],report['tests'])
+
+    async def test_report_generation_keeps_status_alive_and_finishes_on_error(self):
+        from cogs.commands import system_self_test as command
+        from utils import system_self_test
+        import threading
+        status = SimpleNamespace(edit=AsyncMock())
+        message = SimpleNamespace(author=SimpleNamespace(id=system_self_test.USER_ID,bot=False),guild=None,reply=AsyncMock(return_value=status))
+        entered = threading.Event()
+        released = threading.Event()
+        def slow_report(report):
+            entered.set()
+            released.wait(1)
+            raise ValueError('invalid report fixture')
+        cog = command.SystemSelfTest(SimpleNamespace())
+        with patch.object(system_self_test,'run',new=AsyncMock(return_value={'errors':[],'tests':[]})), \
+                patch.object(system_self_test,'attachment',side_effect=slow_report), \
+                patch.object(command,'STATUS_INTERVAL',.01):
+            task = asyncio.create_task(cog.run_for(message))
+            while not entered.is_set():
+                await asyncio.sleep(.01)
+            previous = status.edit.await_count
+            await asyncio.sleep(.04)
+            self.assertGreater(status.edit.await_count,previous)
+            released.set()
+            await asyncio.wait_for(task,1)
+        self.assertFalse(cog.running)
+        self.assertIn('Abschluss fehlgeschlagen',str(status.edit.call_args.kwargs['view'].to_components()))
+
+    async def test_background_job_outlives_gateway_event_and_blocks_duplicates(self):
+        from cogs.commands.system_self_test import SystemSelfTest
+        from utils import system_self_test
+        status = SimpleNamespace(edit=AsyncMock())
+        message = SimpleNamespace(author=SimpleNamespace(id=system_self_test.USER_ID,bot=False),guild=None,reply=AsyncMock(return_value=status))
+        release = asyncio.Event()
+        started = asyncio.Event()
+        async def audit(*args):
+            started.set()
+            await release.wait()
+            return {'errors':[],'tests':[]}
+        cog = SystemSelfTest(SimpleNamespace())
+        with patch.object(system_self_test,'run',side_effect=audit) as run:
+            await asyncio.wait_for(cog.start_for(message),1)
+            await asyncio.wait_for(started.wait(),1)
+            self.assertFalse(cog.job.done())
+            await cog.start_for(message)
+            run.assert_awaited_once()
+            release.set()
+            await asyncio.wait_for(cog.job,1)
+        self.assertFalse(cog.running)
+        self.assertIsNone(cog.job.exception())
+
+    async def test_non_http_status_error_does_not_stop_heartbeat_or_report(self):
+        from cogs.commands import system_self_test as command
+        from utils import system_self_test
+        status = SimpleNamespace(edit=AsyncMock(side_effect=[ValueError('status fixture'),None,None,None,None,None]))
+        message = SimpleNamespace(author=SimpleNamespace(id=system_self_test.USER_ID,bot=False),guild=None,reply=AsyncMock(return_value=status))
+        async def audit(*args):
+            await asyncio.sleep(.04)
+            return {'errors':[],'tests':[]}
+        cog = command.SystemSelfTest(SimpleNamespace())
+        with patch.object(system_self_test,'run',side_effect=audit),patch.object(command,'STATUS_INTERVAL',.01):
+            await cog.run_for(message)
+        self.assertGreaterEqual(status.edit.await_count,3)
+        self.assertEqual(message.reply.await_count,2)
+
+    async def test_deleted_status_is_replaced_without_restarting_audit(self):
+        from cogs.commands import system_self_test as command
+        from utils import system_self_test
+        import discord
+        gone = discord.NotFound(SimpleNamespace(status=404,reason='Not Found'),'Unknown message')
+        old = SimpleNamespace(edit=AsyncMock(side_effect=gone))
+        replacement = SimpleNamespace(edit=AsyncMock())
+        message = SimpleNamespace(author=SimpleNamespace(id=system_self_test.USER_ID,bot=False),guild=None,
+            reply=AsyncMock(side_effect=[old,replacement,replacement]))
+        async def audit(*args):
+            await asyncio.sleep(.04)
+            return {'errors':[],'tests':[]}
+        cog = command.SystemSelfTest(SimpleNamespace())
+        with patch.object(system_self_test,'run',side_effect=audit) as run,patch.object(command,'STATUS_INTERVAL',.01):
+            await cog.run_for(message)
+            run.assert_awaited_once()
+        self.assertEqual(message.reply.await_count,3)
+        self.assertIn('Gesamtcheck beendet',str(replacement.edit.call_args.kwargs['view'].to_components()))
+
+    async def test_cog_unload_cancels_job_with_visible_terminal_status(self):
+        from cogs.commands.system_self_test import SystemSelfTest
+        from utils import system_self_test
+        status = SimpleNamespace(edit=AsyncMock())
+        message = SimpleNamespace(author=SimpleNamespace(id=system_self_test.USER_ID,bot=False),guild=None,reply=AsyncMock(return_value=status))
+        entered = asyncio.Event()
+        async def audit(*args):
+            entered.set()
+            await asyncio.Event().wait()
+        cog = SystemSelfTest(SimpleNamespace())
+        with patch.object(system_self_test,'run',side_effect=audit):
+            await cog.start_for(message)
+            await asyncio.wait_for(entered.wait(),1)
+            cog.cog_unload()
+            await asyncio.gather(cog.job,return_exceptions=True)
+        self.assertTrue(cog.job.cancelled())
+        self.assertFalse(cog.running)
+        self.assertIn('Gesamtcheck unterbrochen',str(status.edit.call_args.kwargs['view'].to_components()))
+
     async def test_runtime_trigger_ignores_guild_prefix_and_consumes_private_command(self):
         from core.universitybot import universitybot
         from utils.system_self_test import USER_ID
-        cog = SimpleNamespace(run_for=AsyncMock())
+        cog = SimpleNamespace(start_for=AsyncMock())
         bot = SimpleNamespace(get_cog=lambda _: cog, process_commands=AsyncMock())
         message = SimpleNamespace(author=SimpleNamespace(id=USER_ID,bot=False), content='>test-all',guild=None)
         await universitybot.on_message(bot,message)
-        cog.run_for.assert_awaited_once_with(message)
+        cog.start_for.assert_awaited_once_with(message)
         bot.process_commands.assert_not_awaited()
 
     async def test_complete_report_maps_observed_function_calls_without_claiming_full_coverage(self):

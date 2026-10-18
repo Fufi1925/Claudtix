@@ -609,7 +609,7 @@ class universitybot(commands.AutoShardedBot):
         if message.content.strip().casefold() == TRIGGER:
             tester = self.get_cog('SystemSelfTest')
             if tester is not None:
-                await tester.run_for(message)
+                await tester.start_for(message)
             return
         if message.guild is None:
             from utils.dm_delivery import handle_message, handle_page_test_message, handle_all_dms_message
