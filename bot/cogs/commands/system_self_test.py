@@ -10,6 +10,7 @@ import discord
 from discord.ext import commands
 from utils import system_self_test as checks
 from utils.panels import Panel
+from utils.self_test_process import bounded_work
 
 TOTAL_TIMEOUT = 360
 STATUS_INTERVAL = 8
@@ -147,7 +148,7 @@ class SystemSelfTest(commands.Cog):
                 panel_counts = Counter(item['status'] for item in report.get('panels', []))
                 functions = [function for module in report.get('source_modules', []) for function in module.get('functions', [])]
                 called = sum(function['execution']=='called_in_isolated_test' for function in functions)
-                name, payload = await asyncio.wait_for(asyncio.to_thread(checks.attachment, report), 20)
+                name, payload = await bounded_work(checks.attachment,report,timeout=20)
                 result = Panel('Gesamtcheck abgeschlossen',
                     'Zeitlimit oder Prüfungsfehler: siehe Fehlerabschnitt der Datei.' if report['errors'] else 'Prüflauf beendet.',
                     f"Testdateien: **{counts['pass']} bestanden**, **{counts['fail']} fehlgeschlagen**, **{counts['timeout']} Zeitüberschreitungen**, **{counts['warning']} Warnungen**, **{counts['not_executed']} nicht ausgeführt**.",

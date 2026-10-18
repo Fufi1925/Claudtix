@@ -111,6 +111,58 @@ ersetzt. Budgetbedingt nicht erreichte Dateien und vorhandene
 Fixture-Fehler blieben im Bericht ausdrücklich sichtbar. Dies war kein
 Live-Aufruf über das Discord-Nutzerkonto.
 
+## Nachtrag: Stillstand bei Routing-Test 2/172
+
+Beim gemeldeten Lauf `0eac61585f` stand die Anzeige beim dritten
+Testprozess (`test_custom_bot_routing_responsiveness.py`) auf 1:15.
+Die bisherigen asyncio-Zeitgrenzen wurden auf demselben Loop wie Start
+und Überwachung der Kindprozesse ausgeführt. Ein dort blockierender
+nativer Aufruf konnte deshalb auch Status und Zeitgrenzen aufhalten.
+Ein bloß zusätzlicher asyncio-Hintergrundtask löst diese Kopplung nicht.
+
+Jetzt übernimmt ein eigener begrenzter Worker Quellkopie, nativen
+Prozessstart, Warten, Ergebnislesen und Aufräumen. Linux startet die
+Python-Kinder über `posix_spawn` mit eigener Prozessgruppe; asyncio-
+Child-Watcher und Fork-Callbacks werden dafür nicht benutzt. Der Bot-Loop
+wartet ausschließlich auf das Ergebnis einer benachrichtigten Future.
+Ein gesondertes Limit liefert spätestens nach Datei-Zeitbudget plus einer
+Sekunde Überwachungsreserve einen Timeout mit Phase, selbst wenn Start
+oder Aufräumen noch blockieren. Ein einzelner Worker-Slot verhindert,
+dass hängen gebliebene native Arbeit weitere Testprozesse anhäuft.
+Quellinventar, Speicheraudit und Berichtserstellung benutzen ebenfalls
+eigene begrenzte Diagnose-Threads statt des gemeinsamen App-Executors.
+
+Im Kindprozess läuft zusätzlich ein nativer Faulthandler-Wächter mit
+Thread-Diagnose und Prozessende. Prozessgruppen und eine Linux-
+Elternprozess-Todessignal-Regel beenden auch Test-Kinder in neuen Sessions.
+Anwendungskanäle und zusätzlich vererbbare Dateideskriptoren werden nicht
+an die Tests weitergegeben. Zugangsdatenbereinigung und Python-
+Netzwerksperre gelten auch beim nativen Start weiterer Test-Kinder.
+Das bleibt eine Schutzschicht für vertrauenswürdige Repository-Tests und
+ist keine vollständige Betriebssystem-Sandbox für fremden Code.
+
+Ein Testprozess samt Nachkommen erhält 256 MiB RSS-Budget, begrenzte
+Diagnoseausgabe und eine niedrigere CPU-Priorität. Soweit cgroup-v2-Werte
+verfügbar sind, wird außerdem Speicherreserve für den Bot geprüft.
+Speicherabbrüche werden als Warnung und nicht als bestandener Test
+ausgewiesen; bei fehlender Startreserve bleibt der Test ungeprüft.
+
+Acht neue Prozessprüfungen decken blockierten bzw. fehlerhaften nativen
+Start, blockiertes Warten, einen ausgelasteten App-Executor, native
+Deadlock-Abbrüche mit Trace, Nachkommen in eigener Session, Speicherlimit
+und das Schließen vererbbarer Anwendungsdeskriptoren ab. Sie bestehen
+auch unter Python 3.11.17 mit den produktiven Python-Abhängigkeiten.
+Die drei gezielten PostgreSQL-TLS-Start-/Ticket-Prüfungen bestehen weiter.
+
+Ein Probelauf mit genau den vier priorisierten Testdateien setzte vor die
+Tests eine 60-Sekunden-Panelphase und blockierte den gesamten gemeinsamen
+App-Executor. Der Routing-Test startete bei 73,97 Sekunden, bestand in
+2,499 Sekunden und wurde vom nächsten Test abgelöst. Alle vier Dateien
+bestanden; der Dateibericht wurde nach 82,6 Sekunden an die simulierte
+Discord-Zustellung geliefert. Die größte gemessene Loop-Lücke betrug
+0,119 Sekunden. Produktive Discord-/Datenbankzugriffe waren in diesem
+Probelauf ersetzt; es wurde kein Live-Nutzeraufruf ausgeführt.
+
 ## `>test-all`
 
 Ausschließlich das Discord-Konto **1303627964734246944** darf den Befehl

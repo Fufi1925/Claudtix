@@ -70,24 +70,27 @@ print('Isolation passed')
 
     async def test_timeouts_are_reported_and_children_are_terminated(self):
         from utils import system_self_test
+        from utils import self_test_process
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory)/'test_timeout_fixture.py'
             path.write_text('import time\ntime.sleep(30)\n')
             processes = []
-            spawn = asyncio.create_subprocess_exec
-            async def capture(*args, **kwargs):
-                process = await spawn(*args, **kwargs)
-                processes.append(process)
-                return process
+            spawn = self_test_process.spawn
+            def capture(*args, **kwargs):
+                pid = spawn(*args, **kwargs)
+                processes.append(pid)
+                return pid
             with patch.object(system_self_test,'BOT_ROOT',Path(directory)), \
-                    patch.object(asyncio,'create_subprocess_exec',side_effect=capture):
+                    patch.object(self_test_process,'spawn',side_effect=capture):
                 result = await system_self_test.isolated_test(path, timeout=1)
             self.assertEqual(result['status'],'timeout')
             self.assertTrue(processes)
-            self.assertIsNotNone(processes[0].returncode)
+            with self.assertRaises(ProcessLookupError):
+                os.kill(processes[0],0)
 
     async def test_source_preparation_is_bounded_and_does_not_copy_runtime_data(self):
         from utils import system_self_test
+        from utils import self_test_process
         import threading
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
@@ -97,12 +100,12 @@ print('Isolation passed')
             (root/'data').mkdir()
             (root/'data'/'private.py').write_text("raise AssertionError('Runtime data copied')")
             copied = []
-            original = system_self_test.shutil.copyfile
+            original = self_test_process.shutil.copyfile
             def capture(source, target):
                 copied.append(str(source))
                 return original(source,target)
             with patch.object(system_self_test,'BOT_ROOT',root), \
-                    patch.object(system_self_test.shutil,'copyfile',side_effect=capture):
+                    patch.object(self_test_process.shutil,'copyfile',side_effect=capture):
                 result = await system_self_test.isolated_test(path)
             self.assertEqual(result['status'],'pass',result)
             self.assertFalse(any('private.py' in item for item in copied))
@@ -112,7 +115,7 @@ print('Isolation passed')
                 return original(source,target)
             started = asyncio.get_running_loop().time()
             with patch.object(system_self_test,'BOT_ROOT',root), \
-                    patch.object(system_self_test.shutil,'copyfile',side_effect=stalled):
+                    patch.object(self_test_process.shutil,'copyfile',side_effect=stalled):
                 result = await system_self_test.isolated_test(path,timeout=.05)
                 release.set()
             self.assertEqual(result['status'],'timeout')

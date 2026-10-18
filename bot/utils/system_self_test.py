@@ -11,9 +11,7 @@ from pathlib import Path
 import sys
 import tempfile
 import time
-import shutil
-from contextlib import asynccontextmanager
-import threading
+from utils.self_test_process import bounded_work
 
 import discord
 from discord.ext import tasks
@@ -26,6 +24,14 @@ TRIGGER = '>test-all'
 # asyncio, but cannot contact Discord, PostgreSQL, the local API or the web.
 CHILD = '''
 import socket, sys, runpy, unittest, ast, inspect, asyncio, os, subprocess, atexit, json
+# Kernel cleanup also covers test-created children with a new session/group.
+if sys.platform.startswith('linux'):
+    import ctypes, signal
+    if ctypes.CDLL(None, use_errno=True).prctl(1, signal.SIGKILL, 0, 0, 0) != 0:
+        raise OSError(ctypes.get_errno(), 'Cannot arm test parent-death signal')
+    expected_parent = int(os.environ.get('CLOUDTIX_SELFTEST_PARENT', os.getppid()))
+    if os.getppid() != expected_parent:
+        os._exit(125)
 def blocked(self, *args, **kwargs):
     if self.family in (socket.AF_INET, socket.AF_INET6):
         raise PermissionError('Network disabled in isolated self-test')
@@ -36,7 +42,7 @@ socket.socket.connect_ex = blocked
 original_popen = subprocess.Popen
 def guarded_popen(args, *positional, **kwargs):
     values = list(args) if isinstance(args, (list, tuple)) else []
-    child_env = kwargs.get('env') or os.environ
+    child_env = kwargs.get('env') if kwargs.get('env') is not None else os.environ
     same_guard = child_env.get('PYTHONPATH') == os.environ.get('PYTHONPATH')
     if not same_guard:
         try:
@@ -49,9 +55,37 @@ def guarded_popen(args, *positional, **kwargs):
         or any(flag in values[1:] for flag in ('-I','-S','-E'))
         or not same_guard):
         raise PermissionError('Only isolated Python child processes are allowed')
+    kwargs['env'] = dict(child_env, CLOUDTIX_SELFTEST_PARENT=str(os.getpid()))
     return original_popen(args, *positional, **kwargs)
 subprocess.Popen = guarded_popen
+original_posix_spawn = getattr(os, 'posix_spawn', None)
+if original_posix_spawn is not None:
+    def guarded_posix_spawn(executable, args, env, **kwargs):
+        # Reuse the exact Python/guard validation used for Popen without
+        # starting another process as a side effect.
+        values = list(args)
+        if os.path.realpath(str(executable)) != os.path.realpath(sys.executable):
+            raise PermissionError('Only isolated Python child processes are allowed')
+        child_guard = os.path.join(env.get('PYTHONPATH','').split(os.pathsep)[0], 'sitecustomize.py')
+        own_guard = os.path.join(os.environ['PYTHONPATH'].split(os.pathsep)[0], 'sitecustomize.py')
+        try:
+            with open(child_guard,'rb') as first, open(own_guard,'rb') as second:
+                same_guard = first.read() == second.read()
+        except OSError: same_guard = False
+        if not same_guard or any(flag in values[1:] for flag in ('-I','-S','-E')):
+            raise PermissionError('Only isolated Python child processes are allowed')
+        env = dict(env, CLOUDTIX_SELFTEST_PARENT=str(os.getpid()))
+        return original_posix_spawn(executable,args,env,**kwargs)
+    os.posix_spawn = guarded_posix_spawn
 calls = set()
+# The worker uses native spawn without cwd/asyncio hooks. Only this test
+# entry point changes cwd; ordinary protected grandchildren keep theirs.
+os.chdir(os.environ['CLOUDTIX_SELFTEST_ROOT'])
+import faulthandler, resource
+seconds = max(.05, float(os.environ['CLOUDTIX_SELFTEST_SECONDS'])-.1)
+faulthandler.dump_traceback_later(seconds, exit=True)
+resource.setrlimit(resource.RLIMIT_FSIZE,(8*1024*1024,8*1024*1024))
+os.nice(10)
 prefix = os.environ.get('CLOUDTIX_CODE_ROOT','') + os.sep
 def profile(frame, event, arg):
     if event == 'call' and len(calls) < 30000:
@@ -288,122 +322,9 @@ def test_files():
     return sorted(files, key=lambda path: (priority.index(path.name) if path.name in priority else len(priority), path.name))
 
 
-@asynccontextmanager
-async def test_directory():
-    directory = tempfile.TemporaryDirectory(prefix='cloudtix-selftest-')
-    try:
-        yield directory.name
-    finally:
-        # Recursive deletion must never stop the Discord event loop.
-        try:
-            await asyncio.wait_for(asyncio.to_thread(directory.cleanup), 5)
-        except TimeoutError:
-            pass
-
-
 async def isolated_test(path, *, timeout=15):
-    started = time.monotonic()
-    try:
-        # Includes source preparation, subprocess startup and execution.
-        async with asyncio.timeout(timeout):
-            return await _isolated_test(path, timeout=timeout)
-    except TimeoutError:
-        return {'file':path.name, 'status':'timeout',
-            'seconds':round(time.monotonic()-started, 3),
-            'reason':'Zeitlimit einschließlich Vorbereitung erreicht'}
-
-
-async def _isolated_test(path, *, timeout):
-    started = time.monotonic()
-    async with test_directory() as directory:
-        root = Path(directory)
-        (root/'data').mkdir()
-        # Source-relative fixture paths must resolve into this copy too.
-        # Runtime databases, symlinks, dotenv files and keys never enter it.
-        code = root/'bot'
-        stopped = threading.Event()
-        def copy_source():
-            size = 0
-            for source in BOT_ROOT.iterdir():
-                if source.is_symlink() or source.name.startswith('.'):
-                    continue
-                # Explicit source roots: never recurse into mounted data,
-                # logs, backups, dependency environments or nested fixtures.
-                if source.is_dir() and source.name not in {'cogs','utils','api','core','database','games','lang','tests','assets'}:
-                    continue
-                for original in (source.rglob('*') if source.is_dir() else (source,)):
-                    if stopped.is_set() or time.monotonic()-started >= timeout:
-                        raise TimeoutError('Source preparation deadline')
-                    if original.is_symlink() or not original.is_file() or '__pycache__' in original.parts:
-                        continue
-                    static = original.is_relative_to(BOT_ROOT/'assets') and original.suffix in {'.json','.png','.svg','.ttf','.otf'}
-                    static = static or original.relative_to(BOT_ROOT).as_posix() in {'utils/dm_translations.json','database/legacy_volume_inventory.json'}
-                    if original.suffix != '.py' and not static:
-                        continue
-                    size += original.stat().st_size
-                    if size > 128*1024*1024:
-                        raise RuntimeError('Source copy exceeds bounded size budget')
-                    destination = code/original.relative_to(BOT_ROOT)
-                    destination.parent.mkdir(parents=True, exist_ok=True)
-                    shutil.copyfile(original, destination)
-            # Test-local scratch fixtures supplied by callers are copied too.
-            target = code/'tests'/path.name
-            target.parent.mkdir(parents=True, exist_ok=True)
-            if not target.exists():
-                shutil.copyfile(path, target)
-            return target
-        copying = asyncio.create_task(asyncio.to_thread(copy_source))
-        copying.add_done_callback(lambda task: None if task.cancelled() else task.exception())
-        try:
-            target = await asyncio.shield(copying)
-        finally:
-            stopped.set()
-            # Let a cancelled copy stop before removing its directory.
-            try:
-                await asyncio.wait_for(asyncio.shield(copying), 1)
-            except Exception:
-                pass
-        # Propagates the network restriction to test-created child processes.
-        (root/'sitecustomize.py').write_text(CHILD.split('calls = set()')[0])
-        environment = {key: os.environ[key] for key in ('PATH','LANG','LC_ALL','SYSTEMROOT') if key in os.environ}
-        environment.update(HOME=str(root), TMPDIR=str(root), DATA_DIR=str(root/'data'),
-            PYTHONPATH=os.pathsep.join((str(root),str(code))), PYTHON_DOTENV_DISABLED='1', PYTHONUNBUFFERED='1',
-            CLOUDTIX_CODE_ROOT=str(code), CLOUDTIX_COVERAGE_FILE=str(root/'coverage.json'))
-        with (root/'output.log').open('wb') as output:
-            process = await asyncio.create_subprocess_exec(sys.executable, '-c', CHILD, str(target),
-                cwd=root, env=environment, stdout=output, stderr=asyncio.subprocess.STDOUT,
-                start_new_session=True)
-            try:
-                await asyncio.wait_for(process.wait(), timeout)
-                status = 'pass' if process.returncode == 0 else ('not_executed' if process.returncode == 77 else 'fail')
-            except (asyncio.TimeoutError, asyncio.CancelledError) as error:
-                import signal
-                try:
-                    os.killpg(process.pid, signal.SIGKILL)
-                except ProcessLookupError:
-                    pass
-                await asyncio.wait_for(process.wait(), 2)
-                if isinstance(error, asyncio.CancelledError):
-                    raise
-                status = 'timeout'
-        with (root/'output.log').open('rb') as output:
-            output.seek(0, 2)
-            size = output.tell()
-            output.seek(max(0, size-6000))
-            log = output.read().decode('utf-8', errors='replace')
-        # Old scripts sometimes print failures but return exit status zero.
-        import re
-        if status == 'pass' and (re.search(r'\b[1-9][0-9]* failures\b|\bFAIL\s', log) or 'NOT_EXECUTED' in log):
-            status = 'warning'
-        if status == 'pass' and re.search(r'Ran 0 tests\b', log):
-            status = 'not_executed'
-        try:
-            coverage = json.loads((root/'coverage.json').read_text())
-        except (OSError, ValueError):
-            coverage = []
-        return {'file': path.name, 'status': status, 'exit_code': process.returncode,
-            'seconds': round(time.monotonic()-started, 3), 'output_tail': log,
-            'called_functions': coverage, 'isolated_storage': True, 'python_network_blocked': True}
+    from utils.self_test_process import isolated_process
+    return await isolated_process(BOT_ROOT,path,CHILD,timeout=timeout)
 
 
 async def run(bot, guild, progress, *, test_budget=240, phase_timeout=20):
@@ -415,12 +336,12 @@ async def run(bot, guild, progress, *, test_budget=240, phase_timeout=20):
     report['source_modules'] = []
     report['tests'] = []
     try:
-        report['source_modules'] = await asyncio.wait_for(asyncio.to_thread(source_inventory), phase_timeout)
+        report['source_modules'] = await bounded_work(source_inventory,timeout=phase_timeout)
     except Exception as error:
         report['errors'].append({'phase':'source_inventory', 'error':type(error).__name__})
     try:
         await progress('Datenbanken prüfen', 0, 0)
-        storage = await asyncio.wait_for(asyncio.to_thread(storage_audit, guild.id if guild else None), phase_timeout)
+        storage = await bounded_work(storage_audit,guild.id if guild else None,timeout=phase_timeout)
         report['storage'] = storage
         await progress('Gespeicherte Panels prüfen', 0, 0)
         report['panels'] = await asyncio.wait_for(panel_audit(bot, guild, storage['stored_panels']), 65)
