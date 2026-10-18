@@ -362,14 +362,14 @@ def test_dm_cog():
 
     cog = strip_py(read("cogs", "commands", "premium.py"))
     check("der Lauf ruft sie auf", "_notify_expired_trials()" in cog)
-    check("sie holt die faelligen", "due_for_expiry_dm()" in cog)
-    check("und merkt sich den Versand", "mark_dm_sent(" in cog)
+    check("sie holt die faelligen", "premium_trial.due_for_expiry_dm" in cog)
+    check("und merkt sich den Versand", "premium_trial.mark_dm_sent" in cog)
     # Der Riegel muss AUSSERHALB der `if nutzer is not None`-Bedingung
     # stehen. Steht er darin, bleibt ein Konto, das der Bot gar nicht
     # findet, ewig in der Warteschlange und loest alle zehn Minuten
     # einen Zustellversuch aus. Eine blosse Reihenfolgen-Pruefung
     # bemerkt das nicht -- im Mutationstest durchgerutscht.
-    zeilen = [z for z in cog.split("\n") if "mark_dm_sent(" in z and "def " not in z]
+    zeilen = [z for z in cog.split("\n") if "premium_trial.mark_dm_sent" in z and "def " not in z]
     check("der Riegel wird gesetzt", bool(zeilen), "kein Aufruf gefunden")
     if zeilen:
         einzug = len(zeilen[0]) - len(zeilen[0].lstrip())

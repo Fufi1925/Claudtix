@@ -24,6 +24,23 @@ def local_only(self, address):
 socket.socket.connect = local_only
 from database.runtime import install_if_enabled
 install_if_enabled()
+from database import runtime as storage_runtime
+postlogin = False
+sync_storage = []
+original_operation = storage_runtime.Connection._operation
+
+
+def record_operation(connection, operation):
+    if postlogin:
+        try:
+            asyncio.get_running_loop()
+            sync_storage.append(connection._path)
+        except RuntimeError:
+            pass
+    return original_operation(connection, operation)
+
+
+storage_runtime.Connection._operation = record_operation
 import discord
 import httpx
 from core.universitybot import universitybot
@@ -40,6 +57,7 @@ branding.sync_discord_branding = no_discord_branding
 
 
 async def main():
+    global postlogin
     bot = universitybot()
     done = threading.Event()
     ready = threading.Event()
@@ -77,6 +95,34 @@ async def main():
             await bot.setup_hook()
             loaded_cogs = len(bot.cogs)
             assert loaded_cogs >= 130 and 'cogs' in bot.extensions
+            postlogin_report = {}
+            if os.getenv('CLOUDTIX_TEST_POSTLOGIN') == '1':
+                for number in range(117):
+                    guild = discord.Guild(state=bot._connection, data={
+                        'id': str(200000000000000000+number), 'name': f'Local test {number}',
+                        'roles': [], 'channels': [], 'emojis': [], 'features': [],
+                        'owner_id': '1303627964734246944', 'member_count': 0,
+                    })
+                    bot._connection._add_guild(guild)
+                ticks = []
+                async def ticker():
+                    while True:
+                        ticks.append(time.monotonic())
+                        await asyncio.sleep(.01)
+                ticker_task = asyncio.create_task(ticker())
+                postlogin = True
+                bot._ready.set()
+                bot.dispatch('ready')
+                try:
+                    await asyncio.sleep(20)
+                finally:
+                    ticker_task.cancel()
+                    await asyncio.gather(ticker_task, return_exceptions=True)
+                max_gap = max((b-a for a,b in zip(ticks,ticks[1:])), default=0)
+                postlogin_report = {'max_loop_gap': max_gap, 'sync_storage': sync_storage,
+                                    'guilds': len(bot._connection.guilds)}
+                assert len(ticks) > 100 and max_gap < .5, postlogin_report
+                assert not sync_storage, postlogin_report
             # Keep the Discord loop available while the API finishes/cleans up.
             assert await asyncio.to_thread(ready.wait, 20), 'API startup timed out'
             await asyncio.sleep(.5)
@@ -88,6 +134,7 @@ async def main():
         report = {'cogs': loaded_cogs, 'startup_seconds': round(time.monotonic()-started, 3),
                   'firewall_requests': len(results['requests']),
                   'max_firewall_seconds': round(max(value for _, value in results['requests']), 3)}
+        report.update(postlogin_report)
         print('STARTUP_PROBE ' + json.dumps(report), flush=True)
     finally:
         done.set()

@@ -1245,7 +1245,7 @@ def test_bulk_snapshot_rejects_remote_corruption_even_with_warm_cache(pg, tmp_pa
         run_before_start()
 
 
-@pytest.mark.parametrize('attempt', range(3))
+@pytest.mark.parametrize('attempt', range(4))
 def test_real_setup_hook_and_api_start_concurrently_with_network_latency(pg, tmp_path, attempt):
     import shutil
     import subprocess
@@ -1259,6 +1259,8 @@ def test_real_setup_hook_and_api_start_concurrently_with_network_latency(pg, tmp
         (pg / name).mkdir(exist_ok=True)
         (sandbox / name).symlink_to(pg / name, target_is_directory=True)
     environment = os.environ.copy()
+    if attempt == 3:
+        environment['CLOUDTIX_TEST_POSTLOGIN'] = '1'
     with delayed_postgres(environment['AIVEN_DATABASE_URL'], .01) as address:
         environment['AIVEN_DATABASE_URL'] = address
         result = subprocess.run([sys.executable, str(ROOT / 'integration_tests/startup_probe.py'), str(sandbox)],
@@ -1267,6 +1269,10 @@ def test_real_setup_hook_and_api_start_concurrently_with_network_latency(pg, tmp
     assert result.returncode == 0, result.stdout[-6000:] + result.stderr[-3000:]
     report = json.loads(next(line.removeprefix('STARTUP_PROBE ') for line in result.stdout.splitlines() if line.startswith('STARTUP_PROBE ')))
     assert report['startup_seconds'] < 60
+    if attempt == 3:
+        assert report['guilds'] == 117
+        assert report['sync_storage'] == []
+        assert report['max_loop_gap'] < .5
     assert report['cogs'] >= 130
     assert report['firewall_requests'] > 0 and report['max_firewall_seconds'] < 1.5
 
@@ -1535,3 +1541,22 @@ def test_custom_bot_schema_runs_once_and_each_operation_uses_one_remote_lease(pg
     assert custom_bots.get(42)['active_bot_id'] == '200'
     assert schemas == [True]
     assert store.pool().get_stats()['requests_num'] - before == 4
+
+
+def test_privacy_background_workers_keep_request_and_notification_claims_atomic(pg, tmp_path, monkeypatch):
+    import time
+    from utils import privacy_erasure
+    path, _ = imported(pg, tmp_path)
+    monkeypatch.setattr(privacy_erasure, 'DB_PATH', str(pg / 'db/privacy_erasure.db'))
+    with ThreadPoolExecutor(max_workers=4) as executor:
+        rows = list(executor.map(lambda _: privacy_erasure.create_request('123', 'local test'), range(8)))
+    assert len({row['id'] for row in rows}) == 1
+    with sqlite3.connect(privacy_erasure.DB_PATH) as db:
+        db.execute('UPDATE erasure_requests SET undo_until=?', (int(time.time())-1,))
+    with ThreadPoolExecutor(max_workers=2) as executor:
+        claims = list(executor.map(lambda _: privacy_erasure.pending_notifications(), range(2)))
+    assert sum(len(items) for items in claims) == 1
+    privacy_erasure.finish_notification(rows[0]['id'], True)
+    assert privacy_erasure.pending_notifications() == []
+    with sqlite3.connect(path) as db:
+        assert db.execute('SELECT name FROM people').fetchone()[0] == 'Cloudy'

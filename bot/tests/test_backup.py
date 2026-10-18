@@ -613,7 +613,8 @@ def test_automatik_cog():
 
     # Der Zeitpunkt muss AUCH bei einem Fehler vermerkt werden.
     pruefe("ein Fehler wird vermerkt",
-           "auto_lauf_vermerkt(guild_id, fehler=" in ohne,
+           "auto_lauf_vermerkt(guild_id, fehler=" in ohne
+           or "asyncio.to_thread(store.auto_lauf_vermerkt, guild_id, fehler=" in ohne,
            "sonst laeuft die Automatik alle 15 Minuten gegen die Wand")
 
     # Und das Cog ist geladen.

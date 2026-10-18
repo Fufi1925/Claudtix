@@ -17,6 +17,8 @@ from utils.dm_i18n import bot_reason
 from utils.emoji import LOCK, MESSAGE, INFO
 from discord.ext import commands, tasks
 import sqlite3
+import asyncio
+import threading
 from datetime import datetime, timedelta
 import re
 from utils.cv2 import CV2
@@ -26,7 +28,8 @@ DB_FILE = "db/jail.db"
 class Jail(commands.Cog):
     def __init__(self, bot):
         self.bot = bot
-        self.conn = sqlite3.connect(DB_FILE)
+        self._db_lock = threading.RLock()
+        self.conn = sqlite3.connect(DB_FILE, check_same_thread=False)
         self.conn.execute("""
             CREATE TABLE IF NOT EXISTS jailed (
                 guild_id TEXT,
@@ -59,20 +62,29 @@ class Jail(commands.Cog):
 
     def cog_unload(self):
         self.jail_check_loop.cancel()
-        self.conn.close()
+        with self._db_lock:
+            self.conn.close()
+
+    def _read(self, query, parameters=(), *, one=False):
+        with self._db_lock:
+            cursor = self.conn.execute(query, parameters)
+            return cursor.fetchone() if one else cursor.fetchall()
+
+    def _write(self, statements):
+        with self._db_lock, self.conn:
+            for query, parameters in statements:
+                self.conn.execute(query, parameters)
 
     def get_setting(self, guild_id, field):
-        cursor = self.conn.execute(f"SELECT {field} FROM jail_settings WHERE guild_id = ?", (str(guild_id),))
-        row = cursor.fetchone()
+        row = self._read(f"SELECT {field} FROM jail_settings WHERE guild_id = ?", (str(guild_id),), one=True)
         return row[0] if row else None
 
     def set_setting(self, guild_id, field, value):
-        self.conn.execute(f"""
+        self._write([(f"""
             INSERT INTO jail_settings (guild_id, {field})
             VALUES (?, ?)
             ON CONFLICT(guild_id) DO UPDATE SET {field} = excluded.{field}
-        """, (str(guild_id), str(value)))
-        self.conn.commit()
+        """, (str(guild_id), str(value)))])
 
     def parse_duration(self, duration_str: str):
         pattern = re.compile(r'((?P<hours>\d+)h)?((?P<minutes>\d+)m)?')
@@ -86,9 +98,9 @@ class Jail(commands.Cog):
     @tasks.loop(minutes=1)
     async def jail_check_loop(self):
         now = datetime.utcnow()
-        cursor = self.conn.execute("SELECT guild_id, user_id, duration, jailed_at, roles FROM jailed")
+        rows = await asyncio.to_thread(self._read, "SELECT guild_id, user_id, duration, jailed_at, roles FROM jailed")
         from utils import guild_modules
-        for guild_id, user_id, duration, jailed_at, roles in cursor.fetchall():
+        for guild_id, user_id, duration, jailed_at, roles in rows:
             if not guild_modules.is_enabled(int(guild_id), "jail"):
                 continue
             if not duration:
@@ -102,29 +114,27 @@ class Jail(commands.Cog):
                         await self.unjail_member(guild, member)
 
     async def unjail_member(self, guild, member):
-        jail_role_id = self.get_setting(guild.id, "jail_role")
+        jail_role_id = await asyncio.to_thread(self.get_setting, guild.id, "jail_role")
         if jail_role_id:
             jail_role = guild.get_role(int(jail_role_id))
             if jail_role in member.roles:
                 await member.remove_roles(jail_role, reason="Unjailed")
 
         # Restore old roles
-        cursor = self.conn.execute("SELECT roles FROM jailed WHERE guild_id = ? AND user_id = ?", (str(guild.id), str(member.id)))
-        row = cursor.fetchone()
+        row = await asyncio.to_thread(self._read, "SELECT roles FROM jailed WHERE guild_id = ? AND user_id = ?", (str(guild.id), str(member.id)), one=True)
         if row and row[0]:
             role_ids = map(int, row[0].split(","))
             roles = [guild.get_role(rid) for rid in role_ids if guild.get_role(rid)]
             await member.add_roles(*roles, reason="Restored previous roles after jail")
 
-        self.conn.execute("DELETE FROM jailed WHERE guild_id = ? AND user_id = ?", (str(guild.id), str(member.id)))
-        self.conn.commit()
+        await asyncio.to_thread(self._write, [("DELETE FROM jailed WHERE guild_id = ? AND user_id = ?", (str(guild.id), str(member.id)))])
 
         try:
             await member.send(f"🔓 You have been unjailed in **{guild.name}**.")
         except:
             pass
 
-        log_channel_id = self.get_setting(guild.id, "log_channel")
+        log_channel_id = await asyncio.to_thread(self.get_setting, guild.id, "log_channel")
         if log_channel_id:
             log_channel = guild.get_channel(int(log_channel_id))
             if log_channel:
@@ -137,9 +147,9 @@ class Jail(commands.Cog):
     @commands.command(name="jail")
     @commands.has_permissions(manage_roles=True)
     async def jail(self, ctx, member: discord.Member, duration: str = None, *, reason="No reason provided"):
-        jail_role_id = self.get_setting(ctx.guild.id, "jail_role")
-        jail_channel_id = self.get_setting(ctx.guild.id, "jail_channel")
-        log_channel_id = self.get_setting(ctx.guild.id, "log_channel")
+        jail_role_id = await asyncio.to_thread(self.get_setting, ctx.guild.id, "jail_role")
+        jail_channel_id = await asyncio.to_thread(self.get_setting, ctx.guild.id, "jail_channel")
+        log_channel_id = await asyncio.to_thread(self.get_setting, ctx.guild.id, "log_channel")
 
         if not jail_role_id or not jail_channel_id:
             return await ctx.send(view=CV2("⚠️ Configuration Error", "Jail system not fully configured."))
@@ -152,12 +162,12 @@ class Jail(commands.Cog):
         jailed_at = datetime.utcnow().isoformat()
         roles_str = ",".join(str(r.id) for r in member.roles if r != ctx.guild.default_role)
 
-        self.conn.execute("DELETE FROM jailed WHERE guild_id = ? AND user_id = ?", (str(ctx.guild.id), str(member.id)))
-        self.conn.execute("""
+        await asyncio.to_thread(self._write, [
+            ("DELETE FROM jailed WHERE guild_id = ? AND user_id = ?", (str(ctx.guild.id), str(member.id))),
+            ("""
             INSERT INTO jailed (guild_id, user_id, mod_id, reason, jailed_at, duration, roles)
             VALUES (?, ?, ?, ?, ?, ?, ?)
-        """, (str(ctx.guild.id), str(member.id), str(ctx.author.id), reason, jailed_at, duration_secs, roles_str))
-        self.conn.commit()
+        """, (str(ctx.guild.id), str(member.id), str(ctx.author.id), reason, jailed_at, duration_secs, roles_str))])
 
         try:
             await member.edit(roles=[jail_role], reason="Jailed")
@@ -195,11 +205,10 @@ class Jail(commands.Cog):
 
     @commands.command(name="jailhistory")
     async def jailhistory(self, ctx, member: discord.Member):
-        cursor = self.conn.execute("""
+        row = await asyncio.to_thread(self._read, """
             SELECT reason, jailed_at, duration, mod_id FROM jailed
             WHERE guild_id = ? AND user_id = ?
-        """, (str(ctx.guild.id), str(member.id)))
-        row = cursor.fetchone()
+        """, (str(ctx.guild.id), str(member.id)), one=True)
         if row:
             reason, jailed_at, duration, mod_id = row
             mod = ctx.guild.get_member(int(mod_id))

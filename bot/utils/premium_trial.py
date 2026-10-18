@@ -47,6 +47,7 @@ from __future__ import annotations
 
 import os
 import sqlite3
+import threading
 import time
 from typing import Any, Optional
 
@@ -107,10 +108,24 @@ def _connect() -> sqlite3.Connection:
     return conn
 
 
-def ensure() -> None:
+_schema_key = None
+_schema_lock = threading.RLock()
+
+
+def ensure(*, force=False) -> None:
+    global _schema_key
+    key = (os.path.realpath(DB_PATH), os.getenv("DATA_DIR", ""), sqlite3.connect, _connect)
+    with _schema_lock:
+        if force or key != _schema_key:
+            _initialize()
+            _schema_key = key
+
+
+def _initialize() -> None:
     """Tabelle anlegen und fehlende Spalten nachrüsten."""
     spalten = ", ".join(f"{name} {typ}" for name, typ in COLUMNS)
     with _connect() as conn:
+        conn.execute("BEGIN")
         conn.execute(f"CREATE TABLE IF NOT EXISTS premium_trials ({spalten})")
 
         # CREATE TABLE IF NOT EXISTS ändert an einer bestehenden Tabelle

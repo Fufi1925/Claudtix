@@ -29,7 +29,7 @@ async def _dm(bot, user_id: int, text: str) -> bool:
 
 async def notify_pending(bot) -> int:
     """Notify Fufi once per matured request, including after a restart."""
-    items = store.pending_notifications()
+    items = await asyncio.to_thread(store.pending_notifications)
     sent = 0
     for item in items:
         ok = await _dm(
@@ -41,19 +41,19 @@ async def notify_pending(bot) -> int:
             f"Antrag: {item['id']}\n"
             "Bitte im Admin-Dashboard unter „Datenlöschung“ prüfen.",
         )
-        store.finish_notification(item["id"], ok)
+        await asyncio.to_thread(store.finish_notification, item["id"], ok)
         sent += int(ok)
     return sent
 
 
 async def _mature_and_notify(bot, request_id: str) -> None:
-    item = store.get_request(request_id)
+    item = await asyncio.to_thread(store.get_request, request_id)
     if not item:
         return
     remaining = max(0, int(item["undo_until"]) - int(time.time()))
     if remaining:
         await asyncio.sleep(remaining)
-    store.mature(request_id)
+    await asyncio.to_thread(store.mature, request_id)
     await notify_pending(bot)
 
 
@@ -63,24 +63,24 @@ async def request_erasure(data: dict, bot: "universitybot" = Depends(get_bot)):
     username = str(data.get("username") or "").strip()
     if not user_id.isdigit() or not username:
         raise HTTPException(status_code=400, detail="Konto konnte nicht bestätigt werden.")
-    item = store.create_request(user_id, username)
+    item = await asyncio.to_thread(store.create_request, user_id, username)
     asyncio.create_task(_mature_and_notify(bot, item["id"]))
     return item
 
 
 @router.get("/status/{user_id}", summary="Eigener Löschantrag")
 async def erasure_status(user_id: str):
-    return {"request": store.status_for(user_id)}
+    return {"request": await asyncio.to_thread(store.status_for, user_id)}
 
 
 @router.get("/requests/{user_id}", summary="Eigene vergangene Datenschutzanträge")
 async def erasure_history(user_id: str):
-    return {"requests": store.history_for(user_id)}
+    return {"requests": await asyncio.to_thread(store.history_for, user_id)}
 
 
 @router.get("/inventory/{user_id}", summary="Eigene gespeicherte Daten auflisten")
 async def privacy_inventory(user_id: str):
-    exported = store.subject_export(user_id)
+    exported = await asyncio.to_thread(store.subject_export, user_id)
     return {
         "exported_at": exported["exported_at"],
         "inventory": exported["inventory"],
@@ -90,12 +90,12 @@ async def privacy_inventory(user_id: str):
 
 @router.get("/export/{user_id}", summary="Eigene Daten herunterladen")
 async def privacy_export(user_id: str):
-    return store.subject_export(user_id)
+    return await asyncio.to_thread(store.subject_export, user_id)
 
 
 @router.post("/cancel", summary="Löschantrag während der Frist zurücknehmen")
 async def cancel_erasure(data: dict):
-    ok = store.cancel(str(data.get("request_id") or ""), str(data.get("user_id") or ""))
+    ok = await asyncio.to_thread(store.cancel, str(data.get("request_id") or ""), str(data.get("user_id") or ""))
     if not ok:
         raise HTTPException(status_code=409, detail="Die 10-Sekunden-Frist ist bereits abgelaufen.")
     return {"status": "cancelled"}
@@ -103,7 +103,7 @@ async def cancel_erasure(data: dict):
 
 @router.get("/admin/requests", summary="Löschanträge verwalten")
 async def admin_requests():
-    return {"requests": store.list_requests()}
+    return {"requests": await asyncio.to_thread(store.list_requests)}
 
 
 @router.post("/admin/decide", summary="Löschantrag genehmigen oder ablehnen")
@@ -112,8 +112,8 @@ async def decide_erasure(data: dict, bot: "universitybot" = Depends(get_bot)):
     actor = str(data.get("actor") or "")
     action = str(data.get("action") or "")
     if action == "approve":
-        before = store.get_request(request_id)
-        item = store.approve(request_id, actor)
+        before = await asyncio.to_thread(store.get_request, request_id)
+        item = await asyncio.to_thread(store.approve, request_id, actor)
         if not item:
             raise HTTPException(status_code=409, detail="Der Antrag ist nicht mehr offen.")
         if before:
@@ -131,7 +131,7 @@ async def decide_erasure(data: dict, bot: "universitybot" = Depends(get_bot)):
         reason = str(data.get("reason") or "").strip()
         if not reason:
             raise HTTPException(status_code=400, detail="Bitte begründe die Ablehnung.")
-        item = store.reject(request_id, actor, reason)
+        item = await asyncio.to_thread(store.reject, request_id, actor, reason)
         if not item:
             raise HTTPException(status_code=409, detail="Der Antrag ist nicht mehr offen.")
         try:

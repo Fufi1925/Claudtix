@@ -14,6 +14,7 @@ import json
 import os
 import secrets
 import sqlite3
+import threading
 import time
 from typing import Any
 
@@ -23,7 +24,8 @@ FUFI_ID = int(os.getenv("PRIVACY_REVIEWER_ID") or 1303627964734246944)
 ANON_LABEL = "Nutzer löschte seine Daten nach Art. 17 DSGVO"
 
 
-def _connect(path: str = DB_PATH) -> sqlite3.Connection:
+def _connect(path: str | None = None) -> sqlite3.Connection:
+    path = path or DB_PATH
     os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
     conn = sqlite3.connect(path)
     conn.row_factory = sqlite3.Row
@@ -39,8 +41,22 @@ def subject_hash(user_id: str | int) -> str:
     return hmac.new(_pepper(), str(user_id).encode("utf-8"), hashlib.sha256).hexdigest()
 
 
-def ensure() -> None:
+_schema_key = None
+_schema_lock = threading.RLock()
+
+
+def ensure(*, force=False) -> None:
+    global _schema_key
+    key = (os.path.realpath(DB_PATH), os.getenv("DATA_DIR", ""), sqlite3.connect, _connect)
+    with _schema_lock:
+        if force or key != _schema_key:
+            _initialize()
+            _schema_key = key
+
+
+def _initialize() -> None:
     with _connect() as conn:
+        conn.execute("BEGIN")
         conn.execute(
             "CREATE TABLE IF NOT EXISTS erasure_requests ("
             " id TEXT PRIMARY KEY, user_id TEXT NOT NULL, username TEXT NOT NULL DEFAULT '',"
@@ -76,6 +92,9 @@ def create_request(user_id: str, username: str) -> dict[str, Any]:
     uid = str(user_id).strip()
     now = int(time.time())
     with _connect() as conn:
+        # Keep duplicate detection and insertion under one database lease
+        # when multiple API workers submit the same account concurrently.
+        conn.execute("BEGIN IMMEDIATE")
         existing = conn.execute(
             "SELECT * FROM erasure_requests WHERE user_id = ? AND status IN ('undo','pending')"
             " ORDER BY requested_at DESC LIMIT 1", (uid,),

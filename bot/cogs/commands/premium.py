@@ -28,6 +28,7 @@ from __future__ import annotations
 
 import os
 
+import asyncio
 import discord
 from discord.ext import commands, tasks
 
@@ -90,7 +91,7 @@ class Premium(commands.Cog):
         """
         from utils import premium_trial
 
-        faellig = premium_trial.due_for_expiry_dm()
+        faellig = await asyncio.to_thread(premium_trial.due_for_expiry_dm)
         if not faellig:
             return
 
@@ -112,7 +113,7 @@ class Premium(commands.Cog):
                     pass
 
             # Auch nach einem Fehlschlag: siehe Docstring.
-            premium_trial.mark_dm_sent(user_id)
+            await asyncio.to_thread(premium_trial.mark_dm_sent, user_id)
 
     def _trial_over_card(self) -> discord.ui.LayoutView:
         """Die Nachricht selbst.
@@ -176,7 +177,7 @@ class Premium(commands.Cog):
             )
             return {"added": 0, "removed": 0}
 
-        entitled = store.premium_user_ids()
+        entitled = await asyncio.to_thread(store.premium_user_ids)
         added = removed = 0
 
         for user_id in entitled:

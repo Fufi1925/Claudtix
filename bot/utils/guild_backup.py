@@ -42,6 +42,7 @@ import json
 import os
 import secrets
 import sqlite3
+import threading
 import time
 import zlib
 from typing import Any, Optional
@@ -125,7 +126,20 @@ AUTO_SPALTEN: tuple[tuple[str, str], ...] = (
 )
 
 
-def ensure() -> None:
+_schema_key = None
+_schema_lock = threading.RLock()
+
+
+def ensure(*, force=False) -> None:
+    global _schema_key
+    key = (os.path.realpath(DB_PATH), os.getenv("DATA_DIR", ""), sqlite3.connect, _connect)
+    with _schema_lock:
+        if force or key != _schema_key:
+            _initialize()
+            _schema_key = key
+
+
+def _initialize() -> None:
     """Tabellen anlegen und fehlende Spalten nachruesten.
 
     `CREATE TABLE IF NOT EXISTS` aendert an einer BESTEHENDEN Tabelle
@@ -133,6 +147,7 @@ def ensure() -> None:
     kommt auf jeder laufenden Installation „no such column".
     """
     with _connect() as conn:
+        conn.execute("BEGIN")
         conn.execute(
             "CREATE TABLE IF NOT EXISTS backups ("
             " id INTEGER PRIMARY KEY AUTOINCREMENT)"

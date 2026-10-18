@@ -44,7 +44,7 @@ class BackupAuto(commands.Cog):
     @tasks.loop(minutes=15)
     async def durchlauf(self):
         try:
-            faellig = store.auto_faellige()
+            faellig = await asyncio.to_thread(store.auto_faellige)
         except Exception as exc:  # noqa: BLE001
             LOGGER.warning("Automatik: Liste nicht lesbar: %s", exc)
             return
@@ -62,7 +62,7 @@ class BackupAuto(commands.Cog):
             if guild is None:
                 # Der Bot ist nicht mehr drauf. Den Zeitpunkt trotzdem
                 # vermerken, sonst versucht es jeder Durchlauf erneut.
-                store.auto_lauf_vermerkt(
+                await asyncio.to_thread(store.auto_lauf_vermerkt,
                     guild_id, fehler="Der Bot ist nicht mehr auf dem Server."
                 )
                 continue
@@ -85,9 +85,9 @@ class BackupAuto(commands.Cog):
             # stillschweigend aufhoeren, weil eine Lizenz auslaeuft.
             # Die Grenze greift trotzdem.
             grenze = store.MAX_PREMIUM
-            if store.anzahl(guild_id) >= grenze:
+            if await asyncio.to_thread(store.anzahl, guild_id) >= grenze:
                 if not eintrag.get("alte_loeschen"):
-                    store.auto_lauf_vermerkt(
+                    await asyncio.to_thread(store.auto_lauf_vermerkt,
                         guild_id,
                         fehler=(
                             f"Alle {grenze} Plätze belegt. Schalte "
@@ -95,21 +95,21 @@ class BackupAuto(commands.Cog):
                         ),
                     )
                     return
-                store.loesche_aelteste(guild_id, behalte=grenze - 1)
+                await asyncio.to_thread(store.loesche_aelteste, guild_id, behalte=grenze - 1)
 
             inhalt = await backup_runner.erstelle(
                 self.bot, guild,
                 mit_nachrichten=bool(eintrag.get("mit_nachrichten")),
                 max_nachrichten=store.MAX_NACHRICHTEN,
             )
-            gespeichert = store.speichere(
+            gespeichert = await asyncio.to_thread(store.speichere,
                 guild_id, inhalt,
                 erstellt_von="auto",
                 quelle="auto",
                 mit_nachrichten=bool(eintrag.get("mit_nachrichten")),
                 notiz="Automatisch",
             )
-            store.auto_lauf_vermerkt(guild_id)
+            await asyncio.to_thread(store.auto_lauf_vermerkt, guild_id)
             LOGGER.info(
                 "Automatische Sicherung für %s: %s",
                 guild_id, gespeichert["kennung"],
@@ -118,7 +118,7 @@ class BackupAuto(commands.Cog):
             # Der Zeitpunkt wird AUCH bei einem Fehler vermerkt.
             # Sonst versucht die Automatik es alle 15 Minuten erneut
             # und laeuft bei einem dauerhaften Problem gegen die Wand.
-            store.auto_lauf_vermerkt(guild_id, fehler=str(exc)[:300])
+            await asyncio.to_thread(store.auto_lauf_vermerkt, guild_id, fehler=str(exc)[:300])
             LOGGER.warning("Automatische Sicherung für %s: %s", guild_id, exc)
 
     @durchlauf.before_loop
