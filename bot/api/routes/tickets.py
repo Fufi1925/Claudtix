@@ -133,24 +133,24 @@ async def get_ticket_transcript(
 
 @router.get("/{guild_id}/panels", summary="All ticket panels of a guild")
 async def get_panels(guild_id: int, actor: str = ""):
-    db = await _db()
-
-    async with db.execute(
-        "SELECT logging_channel_id, closed_category_id, staff_roles, always_transcript"
-        " FROM guild_configs WHERE guild_id = ?",
-        (guild_id,),
-    ) as cursor:
-        row = await cursor.fetchone()
-
-    async with db.execute(
-        "SELECT COUNT(*) FROM open_tickets WHERE guild_id = ? AND closed_at IS NULL",
-        (guild_id,),
-    ) as cursor:
-        open_row = await cursor.fetchone()
+    await _db()  # Schema initialization is shared; request transactions are not.
+    async with aiosqlite.connect(DB) as db:
+        await db.execute("BEGIN")
+        panel_list = await panels.list_panels(db, guild_id, prepared=True)
+        async with db.execute(
+            "SELECT logging_channel_id, closed_category_id, staff_roles, always_transcript"
+            " FROM guild_configs WHERE guild_id = ?", (guild_id,),
+        ) as cursor:
+            row = await cursor.fetchone()
+        async with db.execute(
+            "SELECT COUNT(*) FROM open_tickets WHERE guild_id = ? AND closed_at IS NULL", (guild_id,),
+        ) as cursor:
+            open_row = await cursor.fetchone()
+    configurable = await asyncio.to_thread(feature_gates.has_premium_access, guild_id, actor, configure=True)
 
     return {
         "guild_id": str(guild_id),
-        "panels": await panels.list_panels(db, guild_id),
+        "panels": panel_list,
         "server": {
             "logging_channel": str(row[0]) if row and row[0] else None,
             "closed_category": str(row[1]) if row and row[1] else None,
@@ -160,9 +160,7 @@ async def get_panels(guild_id: int, actor: str = ""):
             "always_transcript": bool(row[3]) if row else False,
         },
         "open_tickets": open_row[0] if open_row else 0,
-        "premium_configurable": feature_gates.has_premium_access(
-            guild_id, actor, configure=True
-        ),
+        "premium_configurable": configurable,
     }
 
 

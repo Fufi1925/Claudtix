@@ -1022,7 +1022,7 @@ class TicketCog(commands.Cog, name="Ticket System"):
         # den View gebunden. Nachgeprueft mit inspect.signature.
         await knopf.callback(inter)
 
-    def _ticket_panel_config(self, guild_id, cat_info):
+    def _ticket_panel_config(self, guild_id, cat_info, premium=None):
         config = {
             "title": "Ticket #{ticket_number}",
             "message": (
@@ -1034,7 +1034,9 @@ class TicketCog(commands.Cog, name="Ticket System"):
             "questions": [],
         }
         panel_id = cat_info["panel_id"] if "panel_id" in cat_info.keys() else None
-        if not panel_id or not feature_gates.can_configure_premium_guild(guild_id):
+        if premium is None:
+            premium = feature_gates.can_configure_premium_guild(guild_id)
+        if not panel_id or not premium:
             return config
         try:
             row = self.db.fetchone(
@@ -1075,6 +1077,18 @@ class TicketCog(commands.Cog, name="Ticket System"):
         cat = self.db.fetchone('SELECT panel_id FROM ticket_categories WHERE guild_id=? AND category_id=?', (guild_id, category_id))
         return ticket_settings.sync_settings(self.db, guild_id, cat['panel_id'] if cat else 0, category_id)
 
+    def _opening_state(self, guild_id, category_id):
+        # Premium may read another database: resolve it before locking tickets.
+        premium = feature_gates.can_configure_premium_guild(guild_id)
+        def read():
+            category = self.db.fetchone("SELECT * FROM ticket_categories WHERE category_id=?", (category_id,))
+            if not category or category['guild_id'] != guild_id:
+                return None, None, None, premium
+            preferences = ticket_settings.sync_settings(self.db, guild_id, category['panel_id'] or 0, category_id)
+            config = self._ticket_panel_config(guild_id, category, premium=premium)
+            return category, preferences, config, premium
+        return self.db.snapshot(read)
+
     async def create_ticket_flow(self, inter, cat_id, answers=None, creator_id=None, reported_user_id=None):
         from utils import guild_modules,interaction_notices
         if getattr(inter,'extras',{}).get('university_module_blocked'):
@@ -1091,7 +1105,18 @@ class TicketCog(commands.Cog, name="Ticket System"):
 
     async def _create_ticket_flow(self, inter, cat_id, answers=None, creator_id=None, reported_user_id=None):
         guild, user = inter.guild, inter.user
-        cat_info = (await asyncio.to_thread(self.db.fetchone, "SELECT * FROM ticket_categories WHERE category_id=?", (cat_id,)))
+        if answers is not None and not inter.response.is_done():
+            await inter.response.defer(ephemeral=True, thinking=True)
+        pending = asyncio.create_task(asyncio.to_thread(self._opening_state, guild.id, cat_id))
+        try:
+            cat_info, preferences, panel_config, premium = await asyncio.wait_for(asyncio.shield(pending), 1)
+        except asyncio.TimeoutError:
+            if not inter.response.is_done():
+                await inter.response.defer(ephemeral=True, thinking=True)
+            cat_info, preferences, panel_config, premium = await pending
+        async def reply(*args, **kwargs):
+            target = inter.followup.send if inter.response.is_done() else inter.response.send_message
+            return await target(*args, **kwargs)
         disc_cat = guild.get_channel(cat_info['discord_category_id']) if cat_info else None
         if not cat_info or cat_info['guild_id'] != guild.id or not disc_cat:
             if not inter.response.is_done():
@@ -1104,24 +1129,22 @@ class TicketCog(commands.Cog, name="Ticket System"):
                 ephemeral=True,
             )
 
-        preferences = (await asyncio.to_thread(self.preferences, guild.id, cat_id))
         if creator_id and creator_id != inter.user.id:
             from cogs.commands.ticket_workflow import is_staff
             if not preferences['allow_on_behalf'] or not (await asyncio.to_thread(is_staff, self,inter.user,cat_id)):
-                return await inter.response.send_message(view=Panel(f'{ERROR_EMOJI} Staff action','This category does not allow you to open tickets for other members.'),ephemeral=True)
+                return await reply(view=Panel(f'{ERROR_EMOJI} Staff action','This category does not allow you to open tickets for other members.'),ephemeral=True)
             user=guild.get_member(creator_id)
             if user is None:
-                return await inter.response.send_message(view=Panel('Member unavailable','The selected member is no longer on the server.'),ephemeral=True)
+                return await reply(view=Panel('Member unavailable','The selected member is no longer on the server.'),ephemeral=True)
         if not preferences['active']:
-            return await inter.response.send_message(view=Panel(f'{ERROR_EMOJI} Category unavailable', 'This ticket category has been disabled. Please contact an administrator.'), ephemeral=True)
+            return await reply(view=Panel(f'{ERROR_EMOJI} Category unavailable', 'This ticket category has been disabled. Please contact an administrator.'), ephemeral=True)
         if preferences['request_reported_user'] and reported_user_id is None:
             de=str(inter.locale).startswith('de')
-            return await inter.response.send_message(
+            return await reply(
                 "Wähle das Servermitglied aus, das du melden möchtest." if de else "Select the server member you want to report.",
                 view=ReportedUserView(self,cat_id,inter.user.id,user.id,"de" if de else "en"),ephemeral=True)
         if not preferences['request_reported_user']:
             reported_user_id=None
-        panel_config = self._ticket_panel_config(guild.id, cat_info)
         panel_config['creator_id'] = user.id
         panel_config['reported_user_id'] = reported_user_id
         # Auswahl und Grenze liegen im Panel-Speicher, damit die
@@ -1131,9 +1154,20 @@ class TicketCog(commands.Cog, name="Ticket System"):
         panel_config["questions"] = regeln.fragen_fuer_kategorie(
             panel_config["questions"], cat_id
         )
-        if preferences['opening_questions'] is not None and (await asyncio.to_thread(feature_gates.can_configure_premium_guild, guild.id)):
+        if preferences['opening_questions'] is not None and premium:
             panel_config['questions'] = preferences['opening_questions']
         if answers is None and panel_config["questions"]:
+            if inter.response.is_done():
+                # A modal needs a fresh interaction after a slow-storage defer.
+                view = discord.ui.View(timeout=300)
+                button = discord.ui.Button(label="Formular öffnen", style=discord.ButtonStyle.primary)
+                async def open_form(interaction):
+                    if interaction.user.id != inter.user.id:
+                        return await interaction.response.send_message("Dieses Formular gehört einem anderen Nutzer.", ephemeral=True)
+                    await interaction.response.send_modal(TicketQuestionsModal(self, cat_id, panel_config))
+                button.callback = open_form
+                view.add_item(button)
+                return await inter.followup.send("Dein Ticket-Formular ist bereit.", view=view, ephemeral=True)
             return await inter.response.send_modal(
                 TicketQuestionsModal(self, cat_id, panel_config)
             )
@@ -1147,12 +1181,13 @@ class TicketCog(commands.Cog, name="Ticket System"):
                 if not str(getattr(attachment, "content_type", "") or "").startswith("image/")
             ]
             if invalid:
-                return await inter.response.send_message(
+                return await reply(
                     "Bitte lade bei Bildfragen ausschließlich Bilddateien hoch.",
                     ephemeral=True,
                 )
 
-        await inter.response.defer(ephemeral=True)
+        if not inter.response.is_done():
+            await inter.response.defer(ephemeral=True)
         reported_member=None
         if reported_user_id is not None:
             try:

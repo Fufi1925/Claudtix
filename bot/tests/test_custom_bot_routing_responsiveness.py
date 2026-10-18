@@ -137,6 +137,38 @@ class RoutingTests(unittest.IsolatedAsyncioTestCase):
                 task.cancel()
                 await asyncio.gather(task, return_exceptions=True)
 
+    async def test_routing_refresh_survives_blocked_extension_loading(self):
+        store = self.store
+        task = asyncio.create_task(store.refresh_assignments())
+        await asyncio.sleep(.05)
+        try:
+            # Extension constructors can be synchronous. The routing reader
+            # must keep running even when the asyncio poller cannot run.
+            time.sleep(1.3)
+            self.assertTrue(store.owns(42, 100))
+            self.assertLess(time.monotonic() - store._cached_at, .5)
+        finally:
+            task.cancel()
+            await asyncio.gather(task, return_exceptions=True)
+
+    async def test_command_registration_waits_for_fresh_assignment(self):
+        from utils.custom_bot_scope import install_http_guard, InactiveGuild
+        from unittest.mock import AsyncMock
+        store = self.store
+        request = AsyncMock(return_value=['registered'])
+        bot = SimpleNamespace(http=SimpleNamespace(request=request), user=SimpleNamespace(id=100))
+        route = SimpleNamespace(guild_id=42, channel_id=None, method='PUT',
+                                path='/applications/{application_id}/guilds/{guild_id}/commands')
+        install_http_guard(bot)
+        store._cached_at = time.monotonic()-2
+        store._cached_until = 0
+        self.assertEqual(await bot.http.request(route, json=[]), ['registered'])
+        request.assert_awaited_once()
+        store._cached['42'] = ('200', time.time()+60, 'another-runtime')
+        with self.assertRaises(InactiveGuild):
+            await bot.http.request(route, json=[])
+        self.assertEqual(request.await_count, 1)
+
 
 if __name__ == '__main__':
     unittest.main()

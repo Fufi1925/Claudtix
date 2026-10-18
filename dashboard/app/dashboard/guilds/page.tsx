@@ -32,23 +32,17 @@ export default async function GuildsPage() {
   let userDiscordError: string | null = null;
   let botError: string | null = null;
 
-  try {
-    botGuilds = await api.listGuilds();
-    if (session.user?.id) {
-      delegatedGuilds = await fetchDelegatedGuilds(session.user.id);
-    }
-  } catch (err: any) {
-    botError = err.message || "Bot-Server konnten nicht geladen werden.";
-  }
-
-  try {
-    // Share the token-scoped request with access checks and Cloudy. In particular,
-    // the OAuth snapshot can temporarily consume Discord's rate-limit bucket.
-    userGuilds = await fetchUserGuildsStrict(session.accessToken);
-  } catch (err: unknown) {
-    userDiscordError =
-      err instanceof Error ? err.message : "Fehler beim Verbinden mit Discord.";
-  }
+  const [botResult, delegatedResult, discordResult] = await Promise.allSettled([
+    api.listGuilds(),
+    session.user?.id ? fetchDelegatedGuilds(session.user.id) : Promise.resolve([]),
+    fetchUserGuildsStrict(session.accessToken),
+  ]);
+  if (botResult.status === "fulfilled") botGuilds = botResult.value;
+  else botError = botResult.reason?.message || "Bot-Server konnten nicht geladen werden.";
+  if (delegatedResult.status === "fulfilled") delegatedGuilds = delegatedResult.value;
+  else botError = delegatedResult.reason?.message || "Serverfreigaben konnten nicht geladen werden.";
+  if (discordResult.status === "fulfilled") userGuilds = discordResult.value;
+  else userDiscordError = discordResult.reason?.message || "Fehler beim Verbinden mit Discord.";
 
   const MANAGE_GUILD = BigInt(0x20);
   const ADMINISTRATOR = BigInt(0x8);
@@ -80,6 +74,8 @@ export default async function GuildsPage() {
       icon: g.icon ?? null,
       owner: g.owner === true,
       hasBot: Boolean(info),
+      premium: Boolean(info?.premium),
+      premiumFrozen: Boolean(info?.premium_frozen),
       memberCount:
         typeof fromBot === "number" && fromBot > 0
           ? fromBot
@@ -101,19 +97,11 @@ export default async function GuildsPage() {
       owner: guild.owner,
       hasBot: true,
       memberCount: guild.member_count,
+      premium: Boolean(botGuildMap.get(guild.id)?.premium),
+      premiumFrozen: Boolean(botGuildMap.get(guild.id)?.premium_frozen),
     });
     known.add(guild.id);
   }
-
-  await Promise.all(entries.filter(entry => entry.hasBot).map(async entry => {
-    try {
-      const premiumState = await api.getServerPremium(entry.id);
-      entry.premium = Boolean(premiumState?.runtime);
-      entry.premiumFrozen = Boolean(premiumState?.frozen);
-    } catch {
-      entry.premium = false;
-    }
-  }));
 
   const connected = entries.filter((g) => g.hasBot);
   const missing = entries.filter((g) => !g.hasBot);

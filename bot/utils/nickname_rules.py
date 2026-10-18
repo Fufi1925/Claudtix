@@ -7,17 +7,21 @@ from contextlib import asynccontextmanager, aclosing
 from pathlib import Path
 import time
 import uuid
+import os
+import sqlite3
 
 import aiosqlite
 import discord
 
 from utils import guild_modules
+from utils.async_locks import CrossLoopLock
 
 DB_PATH = "db/nickname.db"
 _locks: dict[int, asyncio.Lock] = {}
 _jobs: dict[int, asyncio.Task] = {}
 _status: dict[int, dict] = {}
-_schema_lock = asyncio.Lock()
+_schema_lock = CrossLoopLock()
+_schema_key = None
 _operation_locks: dict[int, asyncio.Lock] = {}
 _member_tasks: dict[tuple[int,int], asyncio.Task] = {}
 _expected: dict[tuple[int,int], tuple[str | None,float]] = {}
@@ -55,19 +59,24 @@ async def member_lock(guild_id,user_id):
 
 @asynccontextmanager
 async def connection():
+    global _schema_key
     Path(DB_PATH).parent.mkdir(parents=True, exist_ok=True)
     async with aiosqlite.connect(DB_PATH, timeout=20) as db:
         db.row_factory = aiosqlite.Row
         async with _schema_lock:
-            await db.execute("""CREATE TABLE IF NOT EXISTS nickname_rules (
-                guild_id INTEGER NOT NULL, role_id INTEGER NOT NULL,
-                prefix TEXT DEFAULT '', suffix TEXT DEFAULT '', enabled INTEGER DEFAULT 1,
-                PRIMARY KEY (guild_id, role_id))""")
-            await db.execute("""CREATE TABLE IF NOT EXISTS nickname_members (
-                guild_id INTEGER NOT NULL, user_id INTEGER NOT NULL,
-                original_nick TEXT, applied_nick TEXT, pending_nick TEXT,
-                PRIMARY KEY (guild_id, user_id))""")
-            await db.commit()
+            key = (os.path.realpath(DB_PATH), os.getenv("DATA_DIR", ""), sqlite3.connect)
+            if key != _schema_key:
+                await db.execute("BEGIN")
+                await db.execute("""CREATE TABLE IF NOT EXISTS nickname_rules (
+                    guild_id INTEGER NOT NULL, role_id INTEGER NOT NULL,
+                    prefix TEXT DEFAULT '', suffix TEXT DEFAULT '', enabled INTEGER DEFAULT 1,
+                    PRIMARY KEY (guild_id, role_id))""")
+                await db.execute("""CREATE TABLE IF NOT EXISTS nickname_members (
+                    guild_id INTEGER NOT NULL, user_id INTEGER NOT NULL,
+                    original_nick TEXT, applied_nick TEXT, pending_nick TEXT,
+                    PRIMARY KEY (guild_id, user_id))""")
+                await db.commit()
+                _schema_key = key
         yield db
 
 

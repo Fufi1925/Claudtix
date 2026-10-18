@@ -17,6 +17,7 @@ import threading
 from database.postgres import Settings
 
 _pool = None
+_routing_pool = None
 _certificate_directory = None
 _lock = threading.Lock()
 _file_session = threading.local()
@@ -31,28 +32,46 @@ def configured() -> bool:
 
 
 def pool():
-    global _pool, _certificate_directory
+    return _get_pool(routing=False)
+
+
+def routing_pool():
+    """One reserved reader: storage lock queues cannot disable guild routing."""
+    return _get_pool(routing=True)
+
+
+def _get_pool(*, routing):
+    global _pool, _routing_pool, _certificate_directory
     with _lock:
-        if _pool is None:
+        selected = _routing_pool if routing else _pool
+        if selected is None:
             from psycopg_pool import ConnectionPool
             settings = Settings.from_environment()
-            _certificate_directory = tempfile.TemporaryDirectory(prefix="cloudtix-postgres-ca-")
+            if _certificate_directory is None:
+                _certificate_directory = tempfile.TemporaryDirectory(prefix="cloudtix-postgres-ca-")
             certificate = Path(_certificate_directory.name) / "ca.pem"
             certificate.write_text(settings.ca_certificate, encoding="ascii")
             certificate.chmod(0o600)
-            _pool = ConnectionPool(
-                settings.url, min_size=0, max_size=4, timeout=20,
+            selected = ConnectionPool(
+                settings.url, min_size=0, max_size=1 if routing else 4, timeout=20,
                 kwargs={"sslmode": "verify-full", "sslrootcert": str(certificate),
-                        "connect_timeout": 10, "application_name": "cloudtix-storage",
+                        "connect_timeout": 10, "application_name": "cloudtix-routing" if routing else "cloudtix-storage",
                         "options": "-c statement_timeout=30000 -c lock_timeout=15000"},
                 open=True,
             )
-        return _pool
+            if routing:
+                _routing_pool = selected
+            else:
+                _pool = selected
+        return selected
 
 
 def shutdown():
-    global _pool, _certificate_directory
+    global _pool, _routing_pool, _certificate_directory
     with _lock:
+        if _routing_pool is not None:
+            _routing_pool.close()
+            _routing_pool = None
         if _pool is not None:
             _pool.close()
             _pool = None
@@ -119,6 +138,27 @@ def read_image(db, path, *, expected=None):
     digest, size = expected
     pages = db.execute("SELECT page,payload FROM public.cloudtix_sqlite_pages WHERE scope=%s AND path=%s ORDER BY page", (scope(), path)).fetchall()
     return _verified_image(pages, digest, size)
+
+
+def routing_image(path):
+    """Verified committed image, without a writer gate or database lock.
+
+    Metadata and pages share a PostgreSQL MVCC snapshot. Writers update
+    both in one transaction, so reading never needs their advisory lock.
+    This reader neither writes nor falls back to local reference files.
+    """
+    with routing_pool().connection() as db:
+        with db.pipeline():
+            db.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY")
+            ready_result = db.execute("SELECT version FROM public.cloudtix_storage_migrations WHERE scope=%s", (scope(),))
+            metadata = db.execute("SELECT sha256,size FROM public.cloudtix_sqlite_images WHERE scope=%s AND path=%s", (scope(), path))
+        row = ready_result.fetchone()
+        if not row or row[0] != 1:
+            raise RuntimeError("PostgreSQL routing storage is not ready")
+        expected = metadata.fetchone()
+        if expected is None:
+            raise RuntimeError("PostgreSQL routing database is missing")
+        return read_image(db, path, expected=expected)
 
 
 def _verified_image(pages, digest, size):

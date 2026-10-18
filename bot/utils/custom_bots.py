@@ -169,13 +169,22 @@ def _read_assignments(generation):
     try:
         # The PostgreSQL adapter may wait for a connection here. This must
         # never run in Discord's synchronous dispatch/HTTP guards.
-        db = sqlite3.connect(f"file:{DB}?mode=ro", uri=True, timeout=.1)
+        from database import runtime, store
+        if runtime.enabled():
+            managed = runtime.managed_path(DB)
+            if managed is None:
+                raise RuntimeError("Routing database must use authoritative PostgreSQL storage")
+            payload = store.routing_image(managed[0])
+            db = runtime.native_connect(":memory:")
+            db.deserialize(payload)
+        else:
+            db = sqlite3.connect(f"file:{DB}?mode=ro", uri=True, timeout=.1)
         try:
             rows = {str(g): (str(a or ""), float(lease), runtime) for g, a, lease, runtime in db.execute(
                 "SELECT guild_id,active_bot_id,lease_until,runtime_id FROM custom_bots")}
         finally:
             db.close()
-    except (sqlite3.Error, PostgresError, PoolTimeout) as exc:
+    except (sqlite3.Error, PostgresError, PoolTimeout, RuntimeError) as exc:
         logging.getLogger(__name__).warning("Custom Bot routing refresh failed (%s)", type(exc).__name__)
         rows = None
     with _cache_lock:
@@ -225,15 +234,48 @@ def assignments():
 
 
 async def refresh_assignments():
-    """Proactively refresh once per process, independently of gateway traffic."""
+    """Keep routing fresh even during synchronous extension loading."""
+    stop = threading.Event()
+    worker = threading.Thread(target=_poll_assignments, args=(stop,), daemon=True,
+                              name="custom-bot-routing-poll")
+    worker.start()
+    try:
+        await asyncio.Future()
+    finally:
+        stop.set()
+        await asyncio.to_thread(worker.join, 1)
+
+
+def _poll_assignments(stop):
     global _refresh
-    while True:
+    while not stop.is_set():
         with _cache_lock:
             if _refresh is None or _refresh.done():
                 _refresh = _reader.submit(_read_assignments, _cache_generation)
             pending = _refresh
-        await asyncio.shield(asyncio.wrap_future(pending))
-        await asyncio.sleep(.2)
+        try:
+            pending.result()
+        except Exception as exc:
+            logging.getLogger(__name__).warning("Custom Bot routing reader failed (%s)", type(exc).__name__)
+        stop.wait(.2)
+
+
+async def owns_async(guild_id, bot_id=None):
+    """Await a fresh assignment for actions rather than misreporting ownership."""
+    global _refresh
+    for _ in range(3):
+        assignments()
+        with _cache_lock:
+            if _cache_valid and time.monotonic() - _cached_at <= 1:
+                break
+            if _refresh is None or _refresh.done():
+                _refresh = _reader.submit(_read_assignments, _cache_generation)
+            pending = _refresh
+        await asyncio.wait_for(asyncio.shield(asyncio.wrap_future(pending)), 5)
+    with _cache_lock:
+        if not _cache_valid or time.monotonic() - _cached_at > 1:
+            raise RuntimeError("Server assignment is temporarily unavailable; please retry shortly")
+    return owns(guild_id, bot_id)
 
 
 def owns(guild_id, bot_id=None):

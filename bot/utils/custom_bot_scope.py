@@ -60,7 +60,7 @@ def install_http_guard(bot):
             channel = bot._connection.get_channel(int(cid))
             gid = getattr(getattr(channel, "guild", None), "id", None)
             gid = gid or getattr(bot, "custom_channel_guilds", {}).get(int(cid))
-        if gid and not _migration.get() and not central_oauth() and not store.owns(gid, getattr(bot.user, "id", None)):
+        if gid and not _migration.get() and not central_oauth() and not await store.owns_async(gid, getattr(bot.user, "id", None)):
             registration = route.path.startswith("/applications/") and "/commands" in route.path
             if store.WORKER and str(gid) == str(store.WORKER_GUILD) and registration:
                 return await original(route, **kwargs)

@@ -172,7 +172,10 @@ def _csv(value:str, upper:bool=False) -> list[str]:
 
 
 def settings() -> dict[str,Any]:
-    raw=_raw_settings()
+    return _settings(_raw_settings())
+
+
+def _settings(raw) -> dict[str,Any]:
     integer=lambda key: int(raw.get(key,DEFAULTS[key]))
     return {
         "enabled":raw.get("enabled")=="1",
@@ -296,13 +299,20 @@ def log_event(ip:str,method:str,path:str,user_agent:str,country:str,category:str
 
 
 def evaluate(ip:str,method:str,path:str,user_agent:str="",country:str="",actor_id:str="",actor_is_owner:bool=False,trusted_internal:bool=False) -> dict[str,Any]:
-    cfg=settings(); now=time.time(); ip=(ip or "unknown").strip(); ua=user_agent.lower(); country=country.upper(); actor_id=str(actor_id or "")
+    # Verified loopback calls already bypass every rule. Do not make the
+    # dashboard's internal API calls borrow storage just to reach that result.
+    if trusted_internal:return {"allowed":True,"reason":"trusted_internal"}
+    ensure(force=False)
+    now=time.time()
+    with _connect() as db:
+        db.execute("BEGIN")
+        cfg=_settings({row["key"]:row["value"] for row in db.execute("SELECT key,value FROM firewall_settings")})
+        active=[dict(row) for row in db.execute("SELECT * FROM firewall_rules WHERE enabled=1 AND (expires_at IS NULL OR expires_at>?) ORDER BY priority ASC,created_at DESC", (int(now),))]
+    ip=(ip or "unknown").strip(); ua=user_agent.lower(); country=country.upper(); actor_id=str(actor_id or "")
     if not cfg["enabled"]: return {"allowed":True,"reason":"disabled"}
     # These bypasses happen before every rule. They are never logged as attacks.
-    if trusted_internal:return {"allowed":True,"reason":"trusted_internal"}
     if actor_is_owner or _configured_owner(actor_id):return {"allowed":True,"reason":"owner_bypass"}
     if _trusted_network(ip,cfg):return {"allowed":True,"reason":"trusted_network"}
-    active=rules()
     if actor_id and any(r["kind"]=="user_allow" and r["value"]==actor_id for r in active):return {"allowed":True,"reason":"user_allowlist"}
     if any(r["kind"]=="allow" and _matches_ip(ip,r["value"]) for r in active):return {"allowed":True,"reason":"allowlist"}
     user_rule=next((r for r in active if r["kind"]=="user_block" and actor_id and r["value"]==actor_id),None)

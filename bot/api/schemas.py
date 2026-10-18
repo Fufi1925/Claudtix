@@ -41,6 +41,8 @@ class GuildSummary(BaseModel):
     icon_url: Optional[str]
     owner_id: str
     member_count: int
+    premium: bool = False
+    premium_frozen: bool = False
 
 class GuildDetails(BaseModel):
     id: str

@@ -22,11 +22,16 @@ configuration.
 from __future__ import annotations
 
 import json
+from weakref import WeakSet
 from typing import Any
 
 import aiosqlite
 from utils import ticket_settings
 from utils.component_emojis import label_emoji
+from utils.async_locks import CrossLoopLock
+
+_schema_ready = WeakSet()
+_schema_lock = CrossLoopLock()
 
 DB_PATH = "db/ticket.db"
 DEFAULT_SELECT_PLACEHOLDER = "Wähle eine Kategorie…"
@@ -72,6 +77,22 @@ PANEL_COLUMNS = (
 
 async def ensure_schema(db: aiosqlite.Connection) -> None:
     """Create the panel tables and migrate a single-panel setup once."""
+    if db in _schema_ready:
+        return
+    async with _schema_lock:
+        if db in _schema_ready:
+            return
+        try:
+            if not db.in_transaction:
+                await db.execute("BEGIN IMMEDIATE")
+            await _initialize_schema(db)
+        except BaseException:
+            await db.rollback()
+            raise
+        _schema_ready.add(db)
+
+
+async def _initialize_schema(db):
     await db.execute(ticket_settings.SCHEMA)
     await db.execute(ticket_settings.STATE_SCHEMA)
     await db.execute(ticket_settings.RATING_SCHEMA)
@@ -412,10 +433,14 @@ def vorschau_willkommen(panel: dict, *, category_id: Any = None,
     }
 
 
-async def list_panels(db: aiosqlite.Connection, guild_id: int) -> list[dict]:
+async def list_panels(db: aiosqlite.Connection, guild_id: int, *, prepared: bool = False) -> list[dict]:
     """Every panel of a guild, categories included."""
-    await ensure_schema(db)
+    if not prepared:
+        await ensure_schema(db)
+    snapshot = db.in_transaction
     await migrate_guild(db, guild_id)
+    if snapshot and not db.in_transaction:
+        await db.execute("BEGIN")
 
     async with db.execute(
         "SELECT panel_id, name, channel_id, message_id, panel_type,"
@@ -427,17 +452,26 @@ async def list_panels(db: aiosqlite.Connection, guild_id: int) -> list[dict]:
     ) as cursor:
         rows = await cursor.fetchall()
 
+    async with db.execute(
+            "SELECT category_id, name, emoji, notified_roles, button_style,"
+            " discord_category_id, ticket_welcome_title, ticket_welcome_message, panel_id"
+            " FROM ticket_categories"
+            " WHERE guild_id = ? ORDER BY category_id",
+            (guild_id,),
+        ) as cat_cursor:
+        categories = await cat_cursor.fetchall()
+    by_panel = {}
+    for category in categories:
+        by_panel.setdefault(category[8], []).append(category)
+    async with db.execute("SELECT scope,object_id,settings FROM ticket_preferences WHERE guild_id=?", (guild_id,)) as cursor:
+        preferences = {(row[0], row[1]): ticket_settings.decode(row[2]) for row in await cursor.fetchall()}
+    async with db.execute("SELECT category_db_id,COUNT(*) FROM open_tickets WHERE guild_id=? AND closed_at IS NULL GROUP BY category_db_id", (guild_id,)) as cursor:
+        counts = dict(await cursor.fetchall())
+
     panels = []
     for row in rows:
         panel_id = row[0]
-        async with db.execute(
-            "SELECT category_id, name, emoji, notified_roles, button_style,"
-            " discord_category_id, ticket_welcome_title, ticket_welcome_message"
-            " FROM ticket_categories"
-            " WHERE guild_id = ? AND panel_id = ? ORDER BY category_id",
-            (guild_id, panel_id),
-        ) as cat_cursor:
-            cats = await cat_cursor.fetchall()
+        cats = by_panel.get(panel_id, [])
 
         panels.append({
             "panel_id": panel_id,
@@ -472,11 +506,10 @@ async def list_panels(db: aiosqlite.Connection, guild_id: int) -> list[dict]:
             ],
         })
     for panel in panels:
-        panel['settings'] = await ticket_settings.load(db, guild_id, 'panel', panel['panel_id'])
+        panel['settings'] = preferences.get(('panel', panel['panel_id']), {})
         for category in panel['categories']:
-            category['settings'] = await ticket_settings.load(db, guild_id, 'category', category['category_id'])
-            async with db.execute('SELECT COUNT(*) FROM open_tickets WHERE guild_id=? AND category_db_id=? AND closed_at IS NULL', (guild_id, category['category_id'])) as cursor:
-                category['open_tickets'] = (await cursor.fetchone())[0]
+            category['settings'] = preferences.get(('category', category['category_id']), {})
+            category['open_tickets'] = counts.get(category['category_id'], 0)
     return panels
 
 

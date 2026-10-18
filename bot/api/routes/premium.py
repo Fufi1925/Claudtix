@@ -19,6 +19,7 @@ cannot mint, redeem or revoke anything.
 from __future__ import annotations
 
 import hmac
+import asyncio
 import os
 import time
 from typing import TYPE_CHECKING, Optional
@@ -264,7 +265,7 @@ async def server_premium_state(guild_id: int, actor: str = "", bot: "universityb
     guild = bot.get_guild(guild_id)
     if guild is None:
         raise HTTPException(status_code=404, detail="Der Bot ist nicht auf diesem Server.")
-    state = premium_membership.guild_status(guild_id)
+    state = await asyncio.to_thread(premium_membership.guild_status, guild_id)
     from utils import dashboard_roles
     state["tester_access"] = dashboard_roles.is_tester(actor)
     state["guild_name"] = guild.name

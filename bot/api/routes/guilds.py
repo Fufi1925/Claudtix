@@ -80,13 +80,22 @@ async def list_guilds(bot: "universitybot" = Depends(get_bot)):
     """
     guilds_list = []
     # Fleet discovery must include servers delegated to hosted custom bots.
-    for guild in getattr(getattr(bot, "_connection", None), "guilds", bot.guilds):
+    guilds = getattr(getattr(bot, "_connection", None), "guilds", None)
+    if guilds is None:
+        guilds = bot.guilds
+    guilds = list(guilds)
+    from utils import premium_membership
+    premium = await asyncio.to_thread(premium_membership.guild_statuses, [guild.id for guild in guilds])
+    for guild in guilds:
+        state = premium[guild.id]
         guilds_list.append(GuildSummary(
             id=str(guild.id),
             name=guild.name,
             icon_url=str(guild.icon.url) if guild.icon else None,
             owner_id=str(guild.owner_id),
             member_count=_member_count(guild),
+            premium=bool(state.get("runtime")),
+            premium_frozen=bool(state.get("frozen")),
         ))
     return guilds_list
 

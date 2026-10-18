@@ -105,7 +105,7 @@ class universitybot(commands.AutoShardedBot):
         if guild:
             self.custom_channel_guilds = getattr(self, "custom_channel_guilds", {})
             self.custom_channel_guilds[int(channel_id)] = guild.id
-            if not custom_bots.owns(guild.id, getattr(self.user, "id", None)):
+            if not await custom_bots.owns_async(guild.id, getattr(self.user, "id", None)):
                 raise InactiveGuild("This server is handled by another bot.")
         return channel
 

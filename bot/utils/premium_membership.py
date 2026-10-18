@@ -385,13 +385,31 @@ def set_expiry_action(guild_id: int, action: str) -> None:
 
 
 def guild_status(guild_id: int) -> dict[str, Any]:
-    ensure(); now = int(time.time())
+    return guild_statuses([guild_id])[int(guild_id)]
+
+
+def guild_statuses(guild_ids) -> dict[int, dict[str, Any]]:
+    """One committed snapshot for the server picker, regardless of guild count."""
+    ensure()
+    ids = {int(guild_id) for guild_id in guild_ids}
+    if not ids:
+        return {}
     with _connect() as db:
-        row = db.execute("""SELECT s.*,a.expires_at,a.duration_days,a.revoked,a.lifetime,s.user_id account_user_id
+        db.execute("BEGIN")
+        rows = db.execute("""SELECT s.*,a.expires_at,a.duration_days,a.revoked,a.lifetime,s.user_id account_user_id
           FROM premium_slots s LEFT JOIN premium_accounts a ON a.user_id=s.user_id
-          WHERE s.guild_id=?""", (int(guild_id),)).fetchone()
-        direct = db.execute("SELECT * FROM premium_server_grants WHERE guild_id=?", (int(guild_id),)).fetchone()
-    tester = bool(row and _tester_access(row["account_user_id"]))
+          """).fetchall()
+        grants = db.execute("SELECT * FROM premium_server_grants").fetchall()
+    slots = {int(row["guild_id"]): row for row in rows if int(row["guild_id"]) in ids}
+    direct = {int(row["guild_id"]): row for row in grants if int(row["guild_id"]) in ids}
+    testers = {uid: _tester_access(uid) for uid in {row["account_user_id"] for row in slots.values()}}
+    now = int(time.time())
+    return {gid: _guild_status(gid, slots.get(gid), direct.get(gid), now, testers)
+            for gid in ids}
+
+
+def _guild_status(guild_id, row, direct, now, testers):
+    tester = bool(row and testers.get(row["account_user_id"]))
     slot_active = tester or bool(row and row["revoked"] == 0 and (bool(row["lifetime"]) or int(row["expires_at"] or 0) > now))
     direct_active = bool(direct and not direct["revoked"] and int(direct["expires_at"]) > now)
     if direct and not direct["revoked"] and (direct_active or not row):

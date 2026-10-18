@@ -185,14 +185,12 @@ def blacklist_check():
 
   async def predicate(ctx):
     async with aiosqlite.connect('db/block.db') as db:
-      cursor = await db.execute("SELECT 1 FROM user_blacklist WHERE user_id = ?", (str(ctx.author.id),))
-      user_blacklisted = await cursor.fetchone()
-      if user_blacklisted:
-        return False
-
-      cursor = await db.execute("SELECT 1 FROM guild_blacklist WHERE guild_id = ?", (str(ctx.guild.id),))
-      guild_blacklisted = await cursor.fetchone()
-      if guild_blacklisted:
+      cursor = await db.execute(
+        "SELECT 1 FROM user_blacklist WHERE user_id = ? UNION ALL "
+        "SELECT 1 FROM guild_blacklist WHERE guild_id = ? LIMIT 1",
+        (str(ctx.author.id), str(ctx.guild.id)),
+      )
+      if await cursor.fetchone():
         return False
 
     return True
@@ -202,6 +200,8 @@ def blacklist_check():
 
 async def get_ignore_data(guild_id: int) -> dict:
     async with aiosqlite.connect("db/ignore.db") as db:
+        # Read one consistent image instead of four remote image leases.
+        await db.execute("BEGIN")
         data = {
             "channel": set(),
             "user": set(),

@@ -41,6 +41,8 @@ export interface GuildSummary {
   icon_url: string | null;
   owner_id: number;
   member_count: number;
+  premium?: boolean;
+  premium_frozen?: boolean;
 }
 
 export interface GuildDetails {

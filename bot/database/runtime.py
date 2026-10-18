@@ -17,6 +17,7 @@ from pathlib import Path
 import sqlite3
 import tempfile
 import threading
+from weakref import WeakValueDictionary
 from urllib.parse import unquote, urlsplit, parse_qs
 
 from database import store
@@ -27,7 +28,19 @@ _cache = OrderedDict()
 _cache_size = 0
 _cache_lock = threading.Lock()
 _MAX_CACHE = 32 * 1024 * 1024
+_database_guards = WeakValueDictionary()
+_database_guards_lock = threading.Lock()
 LOGGER = logging.getLogger(__name__)
+
+
+def _database_guard(scope, path):
+    with _database_guards_lock:
+        key = (scope, path)
+        guard = _database_guards.get(key)
+        if guard is None:
+            guard = threading.Lock()
+            _database_guards[key] = guard
+        return guard
 
 
 def enabled():
@@ -284,6 +297,8 @@ class Connection(sqlite3.Connection):
         self._scope = store.scope()
         self._cache_path = cache_path
         self._readonly = readonly
+        self._timeout = timeout
+        self._local_guard = None
         self._postgres = None
         self._lease_pool = None
         self._revision = None
@@ -297,8 +312,18 @@ class Connection(sqlite3.Connection):
             raise sqlite3.OperationalError("PostgreSQL scope changed; open a new connection")
         if self._postgres is not None:
             return
-        self._lease_pool = store.pool()
-        db = self._lease_pool.getconn(timeout=20)
+        # Queue local contenders before borrowing PostgreSQL connections.
+        # Otherwise three waiters for one image can consume the pool while
+        # its owner needs another database to finish its transaction.
+        guard = _database_guard(self._scope, self._path)
+        if not guard.acquire(timeout=max(0, self._timeout)):
+            raise sqlite3.OperationalError("database is locked")
+        try:
+            self._lease_pool = store.pool()
+            db = self._lease_pool.getconn(timeout=20)
+        except BaseException:
+            guard.release()
+            raise
         try:
             # Queue the ordered lock/metadata commands in one network flight.
             # Locks still remain held until this SQLite transaction commits.
@@ -342,15 +367,22 @@ class Connection(sqlite3.Connection):
             self._original_hash = digest
             self._original_image = payload
             self._postgres = db
+            self._local_guard = guard
         except BaseException:
-            db.rollback()
-            store.pool().putconn(db)
+            try:
+                db.rollback()
+            finally:
+                try:
+                    self._lease_pool.putconn(db)
+                finally:
+                    guard.release()
             raise
 
     def _release(self, *, commit):
         db, self._postgres = self._postgres, None
         if db is None:
             return
+        guard, self._local_guard = self._local_guard, None
         try:
             if commit:
                 payload = super().serialize()
@@ -377,7 +409,11 @@ class Connection(sqlite3.Connection):
             db.rollback()
             raise
         finally:
-            store.pool().putconn(db)
+            try:
+                self._lease_pool.putconn(db)
+            finally:
+                if guard is not None:
+                    guard.release()
 
     def _operation(self, operation):
         with self._mutex:
@@ -413,6 +449,11 @@ class Connection(sqlite3.Connection):
                 self._lease_pool.putconn(db)
             except Exception:
                 db.close()
+            finally:
+                guard = getattr(self, "_local_guard", None)
+                self._local_guard = None
+                if guard is not None:
+                    guard.release()
 
     def execute(self, sql, parameters=()):
         return self.cursor().execute(sql, parameters)

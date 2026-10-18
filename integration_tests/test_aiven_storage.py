@@ -1486,8 +1486,13 @@ def test_custom_routing_keeps_heartbeats_alive_when_all_postgres_connections_are
     monkeypatch.setattr(custom_bots, 'DB', str(pg / 'db/custom_bots.db'))
     monkeypatch.setattr(custom_bots, 'WORKER', False)
     custom_bots.initialize_assignments()
+    with custom_bots.connection() as db:
+        db.execute("INSERT INTO custom_bots(guild_id,user_id,granted_by,active_bot_id,lease_until,runtime_id) VALUES('99','1','1','200',?,'worker')", (time.time()+60,))
+    custom_bots.initialize_assignments()
     pool = store.pool()
     held = [pool.getconn() for _ in range(4)]
+    # Even an exclusive snapshot/backup gate must not hide ordinary guilds.
+    held[0].execute('SELECT pg_advisory_xact_lock(730196285)')
     custom_bots._cached_until = 0
     async def exercise():
         ticks = []
@@ -1499,11 +1504,14 @@ def test_custom_routing_keeps_heartbeats_alive_when_all_postgres_connections_are
                     custom_bots.owns(42, 100)
                 ticks.append(time.monotonic())
                 await asyncio.sleep(.005)
-            assert pool.get_stats().get('requests_waiting', 0) == 1
+            assert pool.get_stats().get('requests_waiting', 0) == 0
             assert len(ticks) > 50
             assert max(b-a for a,b in zip(ticks,ticks[1:])) < .15
-            assert not custom_bots.owns(42, 100), 'Expired routing must stay closed during a database outage'
+            assert custom_bots.owns(42, 100), 'Busy image writers must not disable main-bot guilds'
+            assert not custom_bots.owns(99, 100), 'Custom-bot ownership must remain enforced'
+            assert time.monotonic() - custom_bots._cached_at < .5
             for db in held:
+                db.rollback()
                 pool.putconn(db)
             held.clear()
             await asyncio.wait_for(asyncio.wrap_future(custom_bots._refresh), 3)
@@ -1515,6 +1523,7 @@ def test_custom_routing_keeps_heartbeats_alive_when_all_postgres_connections_are
         asyncio.run(exercise())
     finally:
         for db in held:
+            db.rollback()
             pool.putconn(db)
         pending = custom_bots._refresh
         if pending:
@@ -1560,3 +1569,97 @@ def test_privacy_background_workers_keep_request_and_notification_claims_atomic(
     assert privacy_erasure.pending_notifications() == []
     with sqlite3.connect(path) as db:
         assert db.execute('SELECT name FROM people').fetchone()[0] == 'Cloudy'
+
+
+def test_same_image_waiters_do_not_exhaust_pool_needed_by_transaction_owner(pg, tmp_path):
+    import threading
+    import time
+    path, _ = imported(pg, tmp_path)
+    owner = sqlite3.connect(path)
+    owner.execute("UPDATE people SET name='committed-after-wait'")
+    started = [threading.Event() for _ in range(3)]
+    def read(index):
+        with sqlite3.connect(path) as db:
+            started[index].set()
+            return db.execute('SELECT name FROM people').fetchone()[0]
+    before = store.pool().get_stats()['requests_num']
+    with ThreadPoolExecutor(max_workers=3) as executor:
+        pending = [executor.submit(read, i) for i in range(3)]
+        try:
+            assert all(event.wait(1) for event in started)
+            time.sleep(.1)
+            assert store.pool().get_stats()['requests_num'] == before
+            with sqlite3.connect(pg / 'db/other.db') as other:
+                other.execute('CREATE TABLE values_kept(value TEXT)')
+                other.execute("INSERT INTO values_kept VALUES('durable')")
+            owner.commit()
+            assert [item.result(timeout=3) for item in pending] == ['committed-after-wait']*3
+        finally:
+            owner.close()
+
+
+def test_routing_snapshot_ignores_uncommitted_writer_and_rejects_corruption(pg, tmp_path, monkeypatch):
+    import time
+    from utils import custom_bots
+    imported(pg, tmp_path)
+    monkeypatch.setattr(custom_bots, 'DB', str(pg / 'db/custom_bots.db'))
+    monkeypatch.setattr(custom_bots, 'WORKER', False)
+    custom_bots.initialize_assignments()
+    with custom_bots.connection() as db:
+        db.execute("INSERT INTO custom_bots(guild_id,user_id,granted_by,active_bot_id,lease_until,runtime_id) VALUES('42','1','1','200',?,'worker')", (time.time()+60,))
+    custom_bots.initialize_assignments()
+    with sqlite3.connect(custom_bots.DB) as writer:
+        writer.execute("UPDATE custom_bots SET active_bot_id='switching' WHERE guild_id='42'")
+        custom_bots._read_assignments(custom_bots._cache_generation)
+        assert custom_bots._cached['42'][0] == '200'
+        writer.rollback()
+    with store.transaction() as db:
+        db.execute("UPDATE public.cloudtix_sqlite_images SET sha256=%s WHERE scope=%s AND path='db/custom_bots.db'", ('0'*64, store.scope()))
+    custom_bots._cached_at = time.monotonic()-2
+    custom_bots._read_assignments(custom_bots._cache_generation)
+    with pytest.raises(RuntimeError, match='assignment is temporarily unavailable'):
+        asyncio.run(custom_bots.owns_async(43, 100))
+    custom_bots.invalidate()
+
+
+def test_ticket_dashboard_reads_many_panels_in_one_lease_under_network_latency(pg, tmp_path, monkeypatch):
+    import time
+    from api import ticket_panels
+    from api.routes import tickets
+    from api.db_manager import DatabaseManager
+    from integration_tests.latency_proxy import delayed_postgres
+    imported(pg, tmp_path)
+    monkeypatch.setattr(tickets, 'DB', str(pg / 'db/ticket.db'))
+    monkeypatch.setattr(tickets, 'db_manager', DatabaseManager())
+    # This test exercises storage. Premium authorization is covered separately.
+    monkeypatch.setattr(tickets.feature_gates, 'has_premium_access', lambda *args, **kwargs: False)
+    async def seed():
+        db = await tickets._db()
+        await db.execute('BEGIN')
+        await db.executemany("INSERT INTO ticket_panels(panel_id,guild_id,name) VALUES(?,42,?)", [(i, f'Panel {i}') for i in range(1, 9)])
+        await db.executemany("INSERT INTO ticket_categories(category_id,guild_id,panel_id,name) VALUES(?,42,?,?)", [(i, (i-1)//8+1, f'Category {i}') for i in range(1, 65)])
+        await db.execute("INSERT INTO ticket_preferences VALUES(42,'category',1,?)", (json.dumps({'active': False}),))
+        await db.execute("INSERT INTO open_tickets(channel_id,guild_id,category_db_id) VALUES(99,42,1)")
+        await db.commit()
+    asyncio.run(seed())
+    with delayed_postgres(os.environ['AIVEN_DATABASE_URL'], .05) as address:
+        store.shutdown()
+        monkeypatch.setenv('AIVEN_DATABASE_URL', address)
+        async def exercise():
+            await tickets.get_panels(42)  # Establish TLS and warm the image cache.
+            before = store.pool().get_stats()['requests_num']
+            started = time.monotonic()
+            results = await asyncio.gather(*(tickets.get_panels(42) for _ in range(4)))
+            elapsed = time.monotonic()-started
+            assert elapsed < 1, f'Four complete panel responses took {elapsed:.3f}s'
+            assert store.pool().get_stats()['requests_num']-before == 4
+            for result in results:
+                assert len(result['panels']) == 8
+                assert sum(len(panel['categories']) for panel in result['panels']) == 64
+                assert result['panels'][0]['categories'][0]['settings']['active'] is False
+                assert result['panels'][0]['categories'][0]['open_tickets'] == 1
+                assert result['open_tickets'] == 1
+            print(f'TICKET_DASHBOARD_LATENCY {elapsed:.3f}s for four requests / 64 categories / 50ms PostgreSQL latency')
+            await tickets.db_manager.close_all()
+        asyncio.run(exercise())
+        store.shutdown()

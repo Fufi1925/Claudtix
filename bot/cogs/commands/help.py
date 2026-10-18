@@ -97,20 +97,8 @@ class HelpCommand(commands.HelpCommand):
       await self.send_ignore_message(ctx, "command")
       return
 
-    # Show loading message
-    loading_embed = CV2(f"{LOADINGRED} Loading help Menu...")
-    loading_msg = await ctx.reply(view=loading_embed)
-
-    # Wait 2 seconds
-    await asyncio.sleep(2)
-
-    # Delete loading message
-    with suppress(discord.NotFound):
-      await loading_msg.delete()
-
     data = await getConfig(self.context.guild.id)
     prefix = data["prefix"]
-    filtered = await self.filter_commands(self.context.bot.walk_commands(), sort=True)
 
     # Beide Zahlen getrennt nennen.
     #
