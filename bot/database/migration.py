@@ -213,8 +213,9 @@ def _file_lock(target):
 
 def _restore_caches(root, db, *, recover_files=False):
     images = db.execute("SELECT path,sha256,size,revision FROM public.cloudtix_sqlite_images WHERE scope=%s ORDER BY CASE WHEN path IN ('db/prefix.db','prefix.db') THEN 0 ELSE 1 END,path", (store.scope(),)).fetchall()
+    verified = store.read_images(db, images)
     for path, digest, size, revision in images:
-        payload = store.read_image(db, path, expected=(digest, size))
+        payload = verified[path]
         name = safe_name(path)
         target = root / name
         if target.is_symlink() or not target.resolve().is_relative_to(root):

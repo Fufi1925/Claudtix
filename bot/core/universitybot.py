@@ -152,6 +152,8 @@ class universitybot(commands.AutoShardedBot):
         return super()._schedule_event(coro, event_name, *args, **kwargs)
 
     async def setup_hook(self):
+        setup_started = asyncio.get_running_loop().time()
+        print("[startup] Preparing bot services...", flush=True)
         # Global admin feature flags must be available before the first command
         # or listener runs, otherwise the safety gates would be bypassed during
         # startup.
@@ -238,6 +240,7 @@ class universitybot(commands.AutoShardedBot):
         await feature_gates.refresh_blacklist()
         await feature_gates.refresh_premium_guilds()
 
+        print("[startup] Loading bot features...", flush=True)
         await self.load_extensions()
         await self._load_no_prefix_state()
 
@@ -278,6 +281,8 @@ class universitybot(commands.AutoShardedBot):
 
         self.status_task.start()
         self.np_refresh_task.start()
+        elapsed = asyncio.get_running_loop().time() - setup_started
+        print(f"[startup] {len(self.cogs)} bot features loaded in {elapsed:.1f}s; opening Discord gateway.", flush=True)
 
     def _count_failed_slash_commands(self):
         """Fehlgeschlagene Slash-Befehle in die Statistik aufnehmen.

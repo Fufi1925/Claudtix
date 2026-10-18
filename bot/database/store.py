@@ -118,6 +118,10 @@ def read_image(db, path, *, expected=None):
         raise RuntimeError("PostgreSQL database image is missing")
     digest, size = expected
     pages = db.execute("SELECT page,payload FROM public.cloudtix_sqlite_pages WHERE scope=%s AND path=%s ORDER BY page", (scope(), path)).fetchall()
+    return _verified_image(pages, digest, size)
+
+
+def _verified_image(pages, digest, size):
     if [number for number, _ in pages] != list(range((size + PAGE_BYTES - 1) // PAGE_BYTES)):
         raise RuntimeError("PostgreSQL database pages are missing")
     payload = b"".join(bytes(value) for _, value in pages)
@@ -126,25 +130,40 @@ def read_image(db, path, *, expected=None):
     return payload
 
 
+def read_images(db, metadata):
+    """Batch verified pages; caller freezes writers with the startup gate."""
+    result = {}
+    for offset in range(0, len(metadata), 16):
+        chunk = metadata[offset:offset + 16]
+        groups = {row[0]: [] for row in chunk}
+        rows = db.execute("SELECT path,page,payload FROM public.cloudtix_sqlite_pages WHERE scope=%s AND path=ANY(%s) ORDER BY path,page", (scope(), list(groups))).fetchall()
+        for path, page, payload in rows:
+            groups[path].append((page, payload))
+        for path, digest, size, *_ in chunk:
+            result[path] = _verified_image(groups[path], digest, size)
+    return result
+
+
 def write_image(db, path, payload, *, previous=None):
     """Caller holds the per-database lock; metadata and changed pages commit together."""
     digest = hashlib.sha256(payload).hexdigest()
-    db.execute("INSERT INTO public.cloudtix_sqlite_catalog(scope,path) VALUES (%s,%s) ON CONFLICT DO NOTHING", (scope(), path))
-    revision = db.execute("""INSERT INTO public.cloudtix_sqlite_images(scope,path,sha256,size)
-        VALUES (%s,%s,%s,%s) ON CONFLICT(scope,path) DO UPDATE SET
-        sha256=excluded.sha256,size=excluded.size,revision=cloudtix_sqlite_images.revision+1,
-        updated_at=now() RETURNING revision""", (scope(), path, digest, len(payload))).fetchone()[0]
     changed = []
     for offset in range(0, len(payload), PAGE_BYTES):
         page = payload[offset:offset + PAGE_BYTES]
         if previous is None or page != previous[offset:offset + PAGE_BYTES]:
             changed.append((scope(), path, offset // PAGE_BYTES, page))
-    if changed:
-        with db.cursor() as cursor:
-            cursor.executemany("""INSERT INTO public.cloudtix_sqlite_pages(scope,path,page,payload)
-                VALUES (%s,%s,%s,%s) ON CONFLICT(scope,path,page) DO UPDATE SET payload=excluded.payload""", changed)
-    db.execute("DELETE FROM public.cloudtix_sqlite_pages WHERE scope=%s AND path=%s AND page>=%s", (scope(), path, (len(payload) + PAGE_BYTES - 1) // PAGE_BYTES))
-    return revision
+    with db.pipeline():
+        db.execute("INSERT INTO public.cloudtix_sqlite_catalog(scope,path) VALUES (%s,%s) ON CONFLICT DO NOTHING", (scope(), path))
+        revision = db.execute("""INSERT INTO public.cloudtix_sqlite_images(scope,path,sha256,size)
+            VALUES (%s,%s,%s,%s) ON CONFLICT(scope,path) DO UPDATE SET
+            sha256=excluded.sha256,size=excluded.size,revision=cloudtix_sqlite_images.revision+1,
+            updated_at=now() RETURNING revision""", (scope(), path, digest, len(payload)))
+        if changed:
+            with db.cursor() as cursor:
+                cursor.executemany("""INSERT INTO public.cloudtix_sqlite_pages(scope,path,page,payload)
+                    VALUES (%s,%s,%s,%s) ON CONFLICT(scope,path,page) DO UPDATE SET payload=excluded.payload""", changed)
+        db.execute("DELETE FROM public.cloudtix_sqlite_pages WHERE scope=%s AND path=%s AND page>=%s", (scope(), path, (len(payload) + PAGE_BYTES - 1) // PAGE_BYTES))
+    return revision.fetchone()[0]
 
 
 @contextmanager

@@ -111,9 +111,13 @@ def _snapshot_sqlite(source: Path, destination: Path) -> tuple[int, int]:
         reader.close()
 
 
-def create_snapshot(root: Path, target: Path) -> dict:
+def create_snapshot(root: Path, target: Path, *, database_images=None) -> dict:
     """Read live files, write an isolated ZIP, verify every stored file hash."""
     files = _source_files(root)
+    if database_images is not None:
+        # Remote databases remain part of the snapshot even if a disposable
+        # local reference was deleted. Never infer their contents from caches.
+        files = sorted(set(files) | {root / name for name in database_images})
     manifest = {
         "format": "cloudtix-deploy-snapshot",
         "version": 1,
@@ -134,7 +138,14 @@ def create_snapshot(root: Path, target: Path) -> dict:
                     raise BackupError("Reservierter Manifestname im Datenverzeichnis vorhanden.")
                 if source.suffix.lower() in SQLITE_SUFFIXES:
                     snapshot = Path(temp) / f"{index}.db"
-                    tables, rows = _snapshot_sqlite(source, snapshot)
+                    if database_images is None:
+                        original = source
+                    else:
+                        if relative not in database_images:
+                            raise BackupError("Lokale Datenbank fehlt im verbindlichen PostgreSQL-Katalog.")
+                        original = Path(temp) / f"original-{index}.db"
+                        original.write_bytes(database_images[relative])
+                    tables, rows = _snapshot_sqlite(original, snapshot)
                     data = snapshot.read_bytes()
                     snapshot.unlink()
                     manifest["sqlite_databases"] += 1
@@ -239,7 +250,19 @@ def run_before_start() -> dict:
     Settings.from_environment()
     with tempfile.TemporaryDirectory(prefix="cloudtix-prestart-") as directory:
         target = Path(directory) / "live.zip"
-        manifest = create_snapshot(root, target)
+        from database import runtime, store
+        if runtime.enabled():
+            # Freeze image writers while collecting one coherent, verified
+            # snapshot. Avoid hundreds of high-latency per-SQLite PG calls.
+            with store.transaction() as db:
+                db.execute("SELECT pg_advisory_xact_lock(730196285)")
+                if not store.ready(db):
+                    raise BackupError("PostgreSQL-Import ist nicht abgeschlossen.")
+                metadata = db.execute("SELECT path,sha256,size FROM public.cloudtix_sqlite_images WHERE scope=%s ORDER BY path", (store.scope(),)).fetchall()
+                images = store.read_images(db, metadata)
+                manifest = create_snapshot(root, target, database_images=images)
+        else:
+            manifest = create_snapshot(root, target)
         backup_id = save_to_aiven(target.read_bytes(), manifest)
     return {"backup_id": backup_id, "files": len(manifest["files"]), "databases": manifest["sqlite_databases"], "tables": manifest["tables"], "rows": manifest["rows"], "runtime_backend": "postgresql-sqlite-images"}
 

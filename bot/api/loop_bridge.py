@@ -11,7 +11,10 @@ class BotLoopMiddleware:
     async def __call__(self, scope: Scope, receive: Receive, send: Send):
         server_loop = asyncio.get_running_loop()
         bot_loop = self.loop_provider()
-        if (scope['type'] != 'http' or bot_loop is None or
+        # The website's authenticated firewall gate uses no Discord objects.
+        # It must answer even while setup_hook is still loading bot cogs.
+        independent = scope.get('path', '').rstrip('/') in {'/firewall/check', '/api/v1/firewall/check'}
+        if (scope['type'] != 'http' or independent or bot_loop is None or
                 bot_loop.is_closed() or not bot_loop.is_running() or
                 bot_loop is server_loop):
             await self.app(scope, receive, send)

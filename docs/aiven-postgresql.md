@@ -141,6 +141,17 @@ Discord und den Plattform-Containerwechsel gibt es nicht.
   Revision. Ein begrenzter Arbeitsspeicher-Cache spart erneute Downloads
   unveränderter Stände. Gleichzeitig schreibende Haupt- und Custom-Bots werden je
   Datenbanktransaktion serialisiert.
+- Die geordneten Sperr- und Metadatenabfragen werden über PostgreSQL-Pipelines
+  gemeinsam übertragen. Schreiboperationen bündeln Katalog, Revision und
+  geänderte Blöcke ebenfalls; Commit und Sperren behalten ihre Bedeutung.
+  Beim Prozessstart wird der bis zu 32 MiB große Cache aus verifizierten
+  PostgreSQL-Blöcken vorgewärmt. Lokale Rückfallkopien sind keine Lesequelle
+  bei einer Aiven-Störung.
+- Aktivierung und Deploy-Sicherung lesen die Datenbankblöcke gebündelt statt
+  durch Hunderte einzeln übertragene SQL-Aufrufe. Dabei verhindert die
+  exklusive Start-Sperre das Mischen verschiedener Revisionen. Die Sicherung
+  nimmt PostgreSQL-Daten auch bei fehlenden lokalen Verweisdateien auf und
+  prüft die vollständigen SQLite-Kopien und Archiv-Prüfsummen weiterhin.
 - Neue Datenbanken erhalten einen Katalogeintrag. Fehlt später der Stand einer
   bereits registrierten Datenbank, wird ein Fehler gemeldet; es wird keine
   leere Ersatzdatenbank erzeugt.
@@ -312,3 +323,63 @@ und Start/Premium wurden ebenfalls erneut erfolgreich ausgeführt.
 Diese Prüfungen nutzen einen isolierten lokalen PostgreSQL-Server mit
 verifiziertem TLS. Der produktive Railway-Start und Aiven-Service sind von
 hier aus weiterhin nicht überprüft; es erfolgt kein produktiver Discord-Login.
+
+## Website und Discord-Start nach der Migration
+
+Der authentifizierte Website-Endpunkt `/api/v1/firewall/check` benötigt keine
+Discord-Objekte. Er läuft auf dem API-Loop mit einem Worker-Thread für seine
+synchronen Datenbankzugriffe. So wartet die Website-Firewall nicht auf das Laden
+der Discord-Cogs. Alle anderen Discord-Routen und Streaming-Antworten behalten
+ihre bisherige Zuordnung zum Bot-Loop. API-Key, Firewall-Regeln und die
+Health-Prüfung auf eine tatsächlich bestehende Discord-Verbindung bleiben aktiv.
+
+Die Firewall initialisiert ihre Tabellen und Standardmigrationen einmal pro
+Datenbank/Prozess, statt dies mehrfach bei jeder Anfrage zu tun. Aktuelle Regeln
+und Einstellungen werden weiterhin live gelesen; Sperränderungen gelten sofort.
+Abgelaufene Regeln sind bereits durch die SQL-Filter unwirksam; das physische
+Aufräumen erfolgt höchstens alle fünf Minuten. Ein ausdrückliches
+`firewall.ensure()` führt die vollständige Prüfung weiterhin aus.
+
+Dashboard-Rollen, Dashboard-Zugriff und Server-Module benutzen prozessweite,
+threadfähige Sperren mit asynchronem Warten. Eine `asyncio.Lock` kann bei
+parallelem Laden von API und Bot an einen der beiden Event-Loops gebunden werden
+und den anderen hängen lassen. Die neuen Sperren sind nicht an einen Event-Loop
+gebunden; abgebrochene wartende Tasks können sie nicht nachträglich übernehmen.
+Startmeldungen nennen nun die Ladephase, Anzahl der Cogs und benötigte Zeit.
+
+Die Testumgebung installiert auch die bereits deklarierten Louckup-Abhängigkeiten
+wie das Docker-Image. Der zugehörige Installationsentwurf für spätere
+Codex-Sitzungen wurde aktualisiert; er verändert keine Railway-Secrets.
+
+### Prüfprotokoll für den Start- und Performance-Fix
+
+- **107/107 PostgreSQL-Integrationstests erfolgreich**, keine übersprungenen
+  Tests. Darunter fortbestehende Commit-/Rollback-, Parallelitäts-, Korruptions-,
+  Authentifizierungs- und Neustartprüfungen.
+- Drei wiederholte vollständige Parallelstarts von `setup_hook` und API-Lifespan
+  über einen echten TLS-TCP-Proxy mit 10 ms zusätzlicher Antwortverzögerung:
+  jeweils **166 Cogs**, ungefähr **14,6 Sekunden** im lokalen Testmodell,
+  jeweils 39 erfolgreiche Firewall-Anfragen, langsamste Antwort unter
+  **0,23 Sekunden**. Diese Werte sind keine Messung der produktiven Aiven-Region.
+- Der private ZIP-Test bestätigt weiterhin **94 Datenbanken, 490 Tabellen,
+  29.914 typisierte Zeilen und 21 Zustandsdateien**. Nach dem vollständigen
+  Datenvergleich startet zusätzlich der echte Bot-Setup-Hook parallel zur API
+  auf diesem historischen Datenstand: 166 Cogs, erfolgreicher Abschluss und
+  gleichzeitig beantwortete Firewall-Anfragen. Discord-Login und externe
+  Netzwerkverbindungen sind in diesen Proben ausgeschlossen.
+- Die sechs bestehenden Standalone-Suites für Umzug, Backups, Persistenz,
+  Start/Premium, Firewall und Loop-Bridge laufen erfolgreich. Die Loop-Bridge
+  prüft jetzt ausdrücklich 40 Website-Prüfungen auf dem Server-Loop, 40
+  Discord-Aktionen auf dem Bot-Loop und zwei Streaming-Downloads. Der bestehende
+  Server-Dashboard-Zugriffstest besteht ebenfalls; sieben vorhandene
+  Server-Modultests bestehen unter pytest.
+- Ein zusätzlich ausgeführter älterer UI-Quelltexttest
+  `test_dashboard_rollen.py` schlägt bei fünf Erwartungen an inzwischen
+  geänderte Navigation/404-Gestaltung und anschließend mit einem `ValueError`
+  fehl. Derselbe Fehler wurde mit dem unveränderten HEAD-Rollenmodul und den
+  unveränderten Dashboard-Dateien reproduziert. Dieser Ausgangsfehler wird
+  nicht als bestanden gezählt; seine Prüfungen wurden nicht abgeschwächt.
+- Die öffentliche Health-Abfrage des noch unveränderten Live-Deploys lieferte
+  während der Untersuchung Railway-HTTP 502. Die neuen Codeänderungen waren
+  zu diesem Zeitpunkt nicht ausgerollt. Keine Behauptung eines produktiv
+  verbundenen Discord-Bots oder einer bereits verbesserten Live-Antwortzeit.

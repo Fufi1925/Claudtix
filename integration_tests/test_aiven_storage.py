@@ -813,7 +813,8 @@ def test_failed_import_releases_legacy_writer_locks(pg, tmp_path):
     assert path.read_bytes() == original
 
 
-def test_all_production_cogs_load_with_postgres_without_discord_login(pg, tmp_path):
+@pytest.mark.parametrize('latency', [0, 0.01])
+def test_all_production_cogs_load_with_postgres_without_discord_login(pg, tmp_path, latency):
     import subprocess
     import shutil
     imported(pg, tmp_path)
@@ -840,9 +841,20 @@ from database.runtime import install_if_enabled
 install_if_enabled()
 runpy.run_path(sys.argv[2]+'/.github/scripts/boot_test.py',run_name='__main__')
 """
-    result = subprocess.run([sys.executable, "-c", command, str(sandbox), str(ROOT)], cwd=sandbox, capture_output=True, text=True, timeout=90)
+    import time
+    from contextlib import nullcontext
+    from integration_tests.latency_proxy import delayed_postgres
+    environment = os.environ.copy()
+    proxy = delayed_postgres(environment['AIVEN_DATABASE_URL'], latency) if latency else nullcontext(environment['AIVEN_DATABASE_URL'])
+    with proxy as address:
+        environment['AIVEN_DATABASE_URL'] = address
+        started = time.monotonic()
+        result = subprocess.run([sys.executable, "-c", command, str(sandbox), str(ROOT)], cwd=sandbox, env=environment, capture_output=True, text=True, timeout=90)
+        elapsed = time.monotonic() - started
+    (tmp_path / 'cog-latency-report.json').write_text(json.dumps({'response_delay_seconds': latency, 'boot_seconds': round(elapsed, 3)}))
     assert result.returncode == 0, result.stdout[-6000:] + result.stderr[-2000:]
     assert "RESULT_FAILED 0" in result.stdout
+    assert elapsed < 60, 'Cog initialization exceeded the startup budget'
 
 
 def test_old_sqlite_client_cannot_write_after_cutover(pg, tmp_path):
@@ -1152,3 +1164,163 @@ def test_removed_birthday_file_is_not_required_for_migration(pg, tmp_path):
     complete_legacy_volume(pg, tmp_path)
     assert not (pg / 'jsondb/birthdays.json').exists()
     assert activate()['databases'] == 94
+
+
+def test_firewall_schema_is_initialized_once_but_rules_stay_live(pg, tmp_path, monkeypatch):
+    imported(pg, tmp_path)
+    from utils import firewall
+    monkeypatch.setattr(firewall, 'DB_PATH', str(pg / 'db/firewall.db'))
+    monkeypatch.setattr(firewall, '_schema_key', None)
+    initialize = firewall._initialize
+    calls = []
+    def counted():
+        calls.append(True)
+        initialize()
+    monkeypatch.setattr(firewall, '_initialize', counted)
+    assert firewall.settings()['enabled'] is True
+    for _ in range(3):
+        assert firewall.evaluate('198.51.100.11', 'GET', '/dashboard')['allowed'] is True
+    assert len(calls) == 1
+    firewall.add_rule('block', '198.51.100.11', 'live rule')
+    assert firewall.evaluate('198.51.100.11', 'GET', '/dashboard')['allowed'] is False
+    firewall.update_settings({'enabled': False})
+    assert firewall.evaluate('198.51.100.11', 'GET', '/dashboard')['allowed'] is True
+    assert len(calls) == 1
+
+
+@pytest.mark.parametrize('path', ['/firewall/check', '/api/v1/firewall/check/'])
+def test_website_firewall_does_not_wait_for_busy_bot_loop(path):
+    from api.loop_bridge import BotLoopMiddleware
+    from types import SimpleNamespace
+    busy_loop = SimpleNamespace(is_closed=lambda: False, is_running=lambda: True)
+    async def run():
+        called = []
+        async def app(scope, receive, send):
+            assert asyncio.get_running_loop() is server_loop
+            called.append(scope['path'])
+        server_loop = asyncio.get_running_loop()
+        middleware = BotLoopMiddleware(app, lambda: busy_loop)
+        await middleware({'type': 'http', 'path': path}, None, None)
+        assert called == [path]
+    asyncio.run(run())
+
+
+def test_firewall_check_uses_worker_thread_without_blocking_http_loop(monkeypatch):
+    import httpx
+    import threading
+    from fastapi import FastAPI
+    from api.routes import firewall as routes
+    async def run():
+        loop_thread = threading.get_ident()
+        calls = []
+        def evaluate(*args):
+            calls.append(threading.get_ident())
+            return {'allowed': False, 'reason': 'test rule'}
+        monkeypatch.setattr(routes.firewall, 'evaluate', evaluate)
+        app = FastAPI()
+        app.include_router(routes.router, prefix='/firewall')
+        async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url='http://test') as client:
+            response = await client.post('/firewall/check', json={'ip': '198.51.100.1'})
+        assert response.status_code == 200 and response.json()['allowed'] is False
+        assert calls and calls[0] != loop_thread
+    asyncio.run(run())
+
+
+def test_prestart_snapshot_batches_images_instead_of_per_sqlite_network_calls(pg, tmp_path, monkeypatch):
+    from database.deploy_backup import run_before_start
+    imported(pg, tmp_path)
+    def forbidden(*args):
+        raise AssertionError('Per-SQLite remote access during bulk snapshot')
+    monkeypatch.setattr(runtime.Connection, '_acquire', forbidden)
+    report = run_before_start()
+    assert report['databases'] == 1 and report['rows'] == 1
+
+
+def test_bulk_snapshot_rejects_remote_corruption_even_with_warm_cache(pg, tmp_path):
+    from database.deploy_backup import run_before_start
+    imported(pg, tmp_path)
+    with store.transaction() as db:
+        db.execute('UPDATE public.cloudtix_sqlite_pages SET payload=%s WHERE scope=%s AND page=0', (b'broken', store.scope()))
+    with pytest.raises(RuntimeError, match='integrity'):
+        run_before_start()
+
+
+@pytest.mark.parametrize('attempt', range(3))
+def test_real_setup_hook_and_api_start_concurrently_with_network_latency(pg, tmp_path, attempt):
+    import shutil
+    import subprocess
+    from integration_tests.latency_proxy import delayed_postgres
+    imported(pg, tmp_path)
+    sandbox = tmp_path / 'concurrent-start-bot'
+    shutil.copytree(ROOT / 'bot', sandbox, ignore=shutil.ignore_patterns(
+        'db', 'jsondb', 'instructions', 'tests', '__pycache__', '*.db', '*.sqlite3', '*.key', '.env*', '*.lock'
+    ))
+    for name in ('db', 'jsondb', 'instructions'):
+        (pg / name).mkdir(exist_ok=True)
+        (sandbox / name).symlink_to(pg / name, target_is_directory=True)
+    environment = os.environ.copy()
+    with delayed_postgres(environment['AIVEN_DATABASE_URL'], .01) as address:
+        environment['AIVEN_DATABASE_URL'] = address
+        result = subprocess.run([sys.executable, str(ROOT / 'integration_tests/startup_probe.py'), str(sandbox)],
+                                cwd=sandbox, env=environment, capture_output=True, text=True, timeout=90)
+    (tmp_path / 'startup-probe.log').write_text(result.stdout + result.stderr)
+    assert result.returncode == 0, result.stdout[-6000:] + result.stderr[-3000:]
+    report = json.loads(next(line.removeprefix('STARTUP_PROBE ') for line in result.stdout.splitlines() if line.startswith('STARTUP_PROBE ')))
+    assert report['startup_seconds'] < 60
+    assert report['cogs'] >= 130
+    assert report['firewall_requests'] > 0 and report['max_firewall_seconds'] < 1.5
+
+
+def test_independent_firewall_still_requires_api_key(monkeypatch):
+    import httpx
+    from fastapi import FastAPI, Depends
+    from types import SimpleNamespace
+    from api.dependencies import verify_api_key
+    from api.loop_bridge import BotLoopMiddleware
+    from api.routes import firewall as routes
+    monkeypatch.setenv('DASHBOARD_API_KEY', 'local-test-only')
+    monkeypatch.setattr(routes.firewall, 'evaluate', lambda *args: {'allowed': False})
+    async def run():
+        app = FastAPI(dependencies=[Depends(verify_api_key)])
+        app.include_router(routes.router, prefix='/firewall')
+        busy = SimpleNamespace(is_closed=lambda: False, is_running=lambda: True)
+        app.add_middleware(BotLoopMiddleware, loop_provider=lambda: busy)
+        async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url='http://test') as client:
+            unauthorized = await client.post('/firewall/check', json={'ip': '198.51.100.1'})
+            authorized = await client.post('/firewall/check', headers={'Authorization': 'Bearer local-test-only'}, json={'ip': '198.51.100.1'})
+        assert unauthorized.status_code == 401
+        assert authorized.status_code == 200 and authorized.json()['allowed'] is False
+    asyncio.run(run())
+
+
+def test_shared_cache_lock_wakes_other_event_loop_and_survives_cancel():
+    import threading
+    import time
+    from utils.async_locks import CrossLoopLock
+    lock = CrossLoopLock()
+    async def run():
+        await lock.acquire()
+        started = time.monotonic()
+        async def waiter():
+            async with lock:
+                return time.monotonic() - started
+        # Release from a different thread while the waiter has no other I/O.
+        timer = threading.Timer(.03, lock.release)
+        timer.start()
+        try:
+            assert await asyncio.wait_for(waiter(), .5) < .3
+        finally:
+            timer.join()
+        await lock.acquire()
+        cancelled = asyncio.create_task(lock.acquire())
+        await asyncio.sleep(.02)
+        cancelled.cancel()
+        with pytest.raises(asyncio.CancelledError):
+            await cancelled
+        lock.release()
+        assert not lock.locked()
+        assert await asyncio.wait_for(lock.acquire(), .1)
+        lock.release()
+    # The same lock must be reusable from a newly created loop, too.
+    asyncio.run(run())
+    asyncio.run(run())

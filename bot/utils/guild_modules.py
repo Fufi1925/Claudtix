@@ -6,7 +6,7 @@ disabled modules and is shared by the dashboard API and Discord bot runtime.
 """
 from __future__ import annotations
 
-import asyncio
+from utils.async_locks import CrossLoopLock
 import os
 from typing import Any, Optional
 
@@ -51,7 +51,7 @@ RUNTIME_ALIASES = {
 
 _disabled: set[tuple[int, str]] = set()
 _loaded = False
-_lock = asyncio.Lock()
+_lock = CrossLoopLock()
 
 
 def validate_key(module: str) -> str:

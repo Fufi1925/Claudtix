@@ -23,7 +23,7 @@ Bans can be permanent or expire automatically.
 
 from __future__ import annotations
 
-import asyncio
+from utils.async_locks import CrossLoopLock
 import time
 
 import aiosqlite
@@ -32,7 +32,7 @@ from utils import db_paths
 
 DB_PATH = "db/admin_config.db"
 
-_lock = asyncio.Lock()
+_lock = CrossLoopLock()
 
 # user_id -> ban record. Kept in memory because is_banned() runs on every
 # single dashboard request.

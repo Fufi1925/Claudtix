@@ -195,7 +195,7 @@ async def analyze_attack(event_id:int):
     return {"event_id":event_id,"report":report,"advisory_only":True}
 
 @router.post("/check")
-async def check_request(data:dict):
+def check_request(data:dict):
     return firewall.evaluate(
         str(data.get("ip") or "unknown"),str(data.get("method") or "GET"),
         str(data.get("path") or "/"),str(data.get("user_agent") or ""),

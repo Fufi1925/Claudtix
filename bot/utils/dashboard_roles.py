@@ -17,7 +17,7 @@ locked out by a misconfigured role.
 
 from __future__ import annotations
 
-import asyncio
+from utils.async_locks import CrossLoopLock
 import os
 import time
 from dataclasses import dataclass, field
@@ -551,7 +551,7 @@ class Assignment:
     note: str = ""
 
 
-_lock = asyncio.Lock()
+_lock = CrossLoopLock()
 # user_id -> list[Assignment]
 _cache: dict[str, list[Assignment]] = {}
 _loaded = False

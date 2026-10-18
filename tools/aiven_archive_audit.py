@@ -13,6 +13,7 @@ import json
 import os
 from pathlib import Path
 import pickle
+import shutil
 import sqlite3
 import subprocess
 import sys
@@ -149,6 +150,23 @@ print(len(paths))
             report["databases_verified_after_restart_and_cache_deletion"] = int(process.stdout.strip())
             assert activate()["already_migrated"] is True
             report["repeat_deploy_did_not_reimport"] = True
+            if args.volume_recovery:
+                checkout = Path(__file__).resolve().parents[1]
+                sandbox = Path(directory) / 'bot-code'
+                shutil.copytree(checkout / 'bot', sandbox, ignore=shutil.ignore_patterns(
+                    'db', 'jsondb', 'instructions', 'tests', '__pycache__', '*.db', '*.sqlite3', '*.key', '.env*', '*.lock'))
+                for name in ('db', 'jsondb', 'instructions'):
+                    (root / name).mkdir(exist_ok=True)
+                    (sandbox / name).symlink_to(root / name, target_is_directory=True)
+                # After the byte/row comparisons, exercise the real bot hook
+                # and API lifespan against the actual historical schemas.
+                # Network is restricted to local PG; no Discord login occurs.
+                probe = subprocess.run([sys.executable, str(checkout / 'integration_tests/startup_probe.py'), str(sandbox)],
+                                       cwd=sandbox, capture_output=True, text=True, timeout=120)
+                assert probe.returncode == 0, 'Concurrent startup failed on private archive: ' + probe.stdout[-2000:] + probe.stderr[-16000:]
+                report['actual_data_concurrent_startup'] = json.loads(next(
+                    line.removeprefix('STARTUP_PROBE ') for line in probe.stdout.splitlines() if line.startswith('STARTUP_PROBE ')))
+                assert report['actual_data_concurrent_startup']['cogs'] >= 130
             print(json.dumps(report))
     finally:
         sqlite3.connect = runtime.native_connect

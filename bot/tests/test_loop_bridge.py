@@ -33,6 +33,11 @@ async def check(bot_loop):
                 yield part
         return StreamingResponse(chunks(), headers={'x-test': 'preserved'})
 
+    @app.post('/discord-action')
+    async def discord_action(request: Request):
+        assert asyncio.get_running_loop() is bot_loop
+        return await request.json()
+
     app.add_middleware(BotLoopMiddleware, loop_provider=lambda: bot_loop)
     server_loop = asyncio.get_running_loop()
     async def server_owned(scope, receive, send):
@@ -48,7 +53,11 @@ async def check(bot_loop):
         responses = await asyncio.gather(*[
             client.post('/api/v1/firewall/check', json={'value': i}) for i in range(20)])
         assert [r.json() for r in responses] == [{'allowed': True, 'value': i} for i in range(20)]
-        assert all(loop is bot_loop for loop in executed)
+        # Website-only checks must stay responsive while Discord initializes.
+        assert all(loop is server_loop for loop in executed)
+        routed = await asyncio.gather(*[
+            client.post('/discord-action', json={'value': i}) for i in range(20)])
+        assert [r.json() for r in routed] == [{'value': i} for i in range(20)]
         response = await client.get('/download')
         assert response.content == b'onetwo'
         assert response.headers['x-test'] == 'preserved'
@@ -102,7 +111,7 @@ def main():
         loop.call_soon_threadsafe(loop.stop)
         thread.join()
         loop.close()
-    print('Loop bridge: 40 concurrent POSTs and two streaming downloads passed')
+    print('Loop bridge: 40 firewall POSTs, 40 Discord POSTs and two streaming downloads passed')
 
 
 if __name__ == '__main__':

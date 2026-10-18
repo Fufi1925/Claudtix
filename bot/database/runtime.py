@@ -300,11 +300,17 @@ class Connection(sqlite3.Connection):
         self._lease_pool = store.pool()
         db = self._lease_pool.getconn(timeout=20)
         try:
-            store.live_access_gate(db)
-            if not store.ready(db):
+            # Queue the ordered lock/metadata commands in one network flight.
+            # Locks still remain held until this SQLite transaction commits.
+            with db.pipeline():
+                store.live_access_gate(db)
+                ready = db.execute("SELECT version FROM public.cloudtix_storage_migrations WHERE scope=%s", (store.scope(),))
+                store.database_lock(db, self._path)
+                metadata = db.execute("SELECT revision,sha256,size FROM public.cloudtix_sqlite_images WHERE scope=%s AND path=%s", (store.scope(), self._path))
+            version = ready.fetchone()
+            if not version or version[0] != 1:
                 raise sqlite3.OperationalError("PostgreSQL import is incomplete")
-            store.database_lock(db, self._path)
-            row = db.execute("SELECT revision,sha256,size FROM public.cloudtix_sqlite_images WHERE scope=%s AND path=%s", (store.scope(), self._path)).fetchone()
+            row = metadata.fetchone()
             if row is None:
                 known = db.execute("SELECT 1 FROM public.cloudtix_sqlite_catalog WHERE scope=%s AND path=%s", (store.scope(), self._path)).fetchone()
                 if known:
@@ -479,6 +485,19 @@ def install_if_enabled():
     with store.transaction() as db:
         if not store.ready(db):
             raise RuntimeError("Automatic PostgreSQL import must finish before starting bot workers")
+        # One verified bulk read, rather than one cold download per cog. The
+        # exclusive gate prevents mixing metadata/pages across live writers.
+        db.execute("SELECT pg_advisory_xact_lock(730196285)")
+        all_metadata = db.execute("SELECT path,sha256,size,revision FROM public.cloudtix_sqlite_images WHERE scope=%s ORDER BY size,path", (store.scope(),)).fetchall()
+        metadata = []
+        warm_bytes = 0
+        for row in all_metadata:
+            if warm_bytes + row[2] <= _MAX_CACHE:
+                metadata.append(row)
+                warm_bytes += row[2]
+        revisions = {row[0]: row[3] for row in metadata}
+        for path, payload in store.read_images(db, metadata).items():
+            _cached(path, revisions[path], payload)
     sqlite3.connect = connect
     _installed = True
     return True

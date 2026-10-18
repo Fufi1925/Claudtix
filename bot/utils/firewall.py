@@ -21,6 +21,8 @@ RETENTION_SECONDS = 90 * 86400
 _lock = threading.RLock()
 _hits: dict[str, deque[float]] = defaultdict(deque)
 _strikes: dict[str, tuple[int, float]] = {}
+_schema_key = None
+_pruned_at = 0.0
 
 DEFAULTS = {
     "enabled": "1",
@@ -48,7 +50,25 @@ def _connect() -> sqlite3.Connection:
     return db
 
 
-def ensure() -> None:
+def ensure(*, force=True) -> None:
+    global _schema_key, _pruned_at
+    # Schema/default migrations are startup work, not per-request work.
+    # Keep settings/rules reads live; only initialization is memoized.
+    key = (os.path.realpath(DB_PATH), os.getenv("DATA_DIR", ""), sqlite3.connect)
+    with _lock:
+        if force or key != _schema_key:
+            _initialize()
+            _schema_key = key
+            _pruned_at = time.monotonic()
+        elif time.monotonic() - _pruned_at >= 300:
+            now = int(time.time())
+            with _connect() as db:
+                db.execute("DELETE FROM firewall_events WHERE created_at<?", (now-RETENTION_SECONDS,))
+                db.execute("DELETE FROM firewall_rules WHERE expires_at IS NOT NULL AND expires_at<=?", (now,))
+            _pruned_at = time.monotonic()
+
+
+def _initialize() -> None:
     with _lock, _connect() as db:
         db.executescript("""
         CREATE TABLE IF NOT EXISTS firewall_settings(key TEXT PRIMARY KEY,value TEXT NOT NULL);
@@ -141,7 +161,7 @@ def ensure() -> None:
 
 
 def _raw_settings() -> dict[str,str]:
-    ensure()
+    ensure(force=False)
     with _connect() as db:
         return {row["key"]:row["value"] for row in db.execute("SELECT key,value FROM firewall_settings")}
 
@@ -221,7 +241,7 @@ def add_rule(kind:str,value:str,note:str="",expires_at:int|None=None,actor:str="
         protected=[ipaddress.ip_network(item,strict=False) for item in settings()["trusted_networks"]]
         if any(net.version==candidate.version and (net.subnet_of(candidate) or candidate.subnet_of(net)) for net in protected):
             raise ValueError("Eigene oder vertrauenswürdige Netze dürfen nicht gesperrt werden.")
-    ensure(); now=int(time.time())
+    ensure(force=False); now=int(time.time())
     with _connect() as db:
         db.execute("""INSERT INTO firewall_rules(kind,value,note,created_at,expires_at,created_by,enabled)
           VALUES(?,?,?,?,?,?,1) ON CONFLICT(kind,value) DO UPDATE SET note=excluded.note,
@@ -231,14 +251,14 @@ def add_rule(kind:str,value:str,note:str="",expires_at:int|None=None,actor:str="
 
 
 def delete_rule(rule_id:int) -> bool:
-    ensure()
+    ensure(force=False)
     with _connect() as db: return db.execute("DELETE FROM firewall_rules WHERE id=?",(int(rule_id),)).rowcount>0
 
 
 def unban(kind:str,value:str) -> int:
     kind={"ip":"block","user":"user_block"}.get(kind,kind)
     clean=_valid_network(value) if kind=="block" else _valid_user(value) if kind=="user_block" else value.strip()
-    ensure()
+    ensure(force=False)
     with _connect() as db: removed=db.execute("DELETE FROM firewall_rules WHERE kind=? AND value=?",(kind,clean)).rowcount
     if kind=="block":
         with _lock:
@@ -247,7 +267,7 @@ def unban(kind:str,value:str) -> int:
 
 
 def rules(include_disabled:bool=False) -> list[dict[str,Any]]:
-    ensure(); now=int(time.time())
+    ensure(force=False); now=int(time.time())
     enabled="" if include_disabled else "enabled=1 AND "
     with _connect() as db:
         return [dict(row) for row in db.execute(f"SELECT * FROM firewall_rules WHERE {enabled}(expires_at IS NULL OR expires_at>?) ORDER BY priority ASC,created_at DESC",(now,))]
@@ -268,7 +288,7 @@ def _configured_owner(actor_id:str) -> bool:
 
 
 def log_event(ip:str,method:str,path:str,user_agent:str,country:str,category:str,severity:str,status:int=0,count:int=1,blocked:bool=False,note:str="",actor_id:str="",source:str="external") -> int:
-    ensure()
+    ensure(force=False)
     with _connect() as db:
         cur=db.execute("""INSERT INTO firewall_events(created_at,ip,method,path,user_agent,country,category,severity,status,request_count,blocked,note,actor_id,source)
           VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",(int(time.time()),ip,method[:12],path[:500],user_agent[:500],country[:8],category,severity,int(status),int(count),int(blocked),note[:500],actor_id[:30],source[:30]))
@@ -349,14 +369,14 @@ def inspect(ip:str="",actor_id:str="",user_agent:str="",country:str="",path:str=
 
 
 def events(limit:int=200,active_only:bool=False) -> list[dict[str,Any]]:
-    ensure(); cap=max(1,min(1000,int(limit)))
+    ensure(force=False); cap=max(1,min(1000,int(limit)))
     if active_only: where="WHERE stopped_at IS NULL AND severity IN ('high','critical') AND created_at>=?"; params=(int(time.time())-900,cap)
     else: where=""; params=(cap,)
     with _connect() as db:return [dict(row) for row in db.execute(f"SELECT * FROM firewall_events {where} ORDER BY created_at DESC LIMIT ?",params)]
 
 
 def stop_incident(event_id:int,actor:str) -> dict[str,Any]:
-    ensure(); now=int(time.time())
+    ensure(force=False); now=int(time.time())
     with _connect() as db:
         row=db.execute("SELECT * FROM firewall_events WHERE id=?",(int(event_id),)).fetchone()
         if not row:raise ValueError("Ereignis nicht gefunden.")
@@ -368,14 +388,14 @@ def stop_incident(event_id:int,actor:str) -> dict[str,Any]:
 
 def acknowledge_incident(event_id:int,actor:str) -> bool:
     """Close an alert without blocking its IP or user."""
-    ensure()
+    ensure(force=False)
     with _connect() as db:
         return db.execute("UPDATE firewall_events SET stopped_at=?,note=note||? WHERE id=? AND stopped_at IS NULL",(int(time.time()),f"; acknowledged by {actor}",int(event_id))).rowcount>0
 
 
 def trust_incident(event_id:int,scope:str,actor:str) -> dict[str,Any]:
     """Mark a false positive safe and add an explicit reversible allow rule."""
-    ensure()
+    ensure(force=False)
     with _connect() as db:
         row=db.execute("SELECT * FROM firewall_events WHERE id=?",(int(event_id),)).fetchone()
         if not row:raise ValueError("Ereignis nicht gefunden.")
@@ -401,7 +421,7 @@ def extend_rule(rule_id:int,minutes:int,note:str|None=None,enabled:bool|None=Non
     """Change duration, note, state and priority without replacing a rule."""
     if minutes<0 or minutes>525600:raise ValueError("Ungültige Dauer.")
     if priority is not None and not 1<=int(priority)<=1000:raise ValueError("Priorität muss zwischen 1 und 1000 liegen.")
-    ensure(); expires=None if minutes==0 else int(time.time())+minutes*60
+    ensure(force=False); expires=None if minutes==0 else int(time.time())+minutes*60
     with _connect() as db:
         row=db.execute("SELECT * FROM firewall_rules WHERE id=?",(int(rule_id),)).fetchone()
         if not row:raise ValueError("Regel nicht gefunden.")
@@ -421,7 +441,7 @@ def reset_runtime_counters() -> dict[str,int]:
 
 
 def bulk_unban(scope:str) -> int:
-    ensure(); now=int(time.time())
+    ensure(force=False); now=int(time.time())
     clauses={
         "automatic":("created_by='firewall'",()),
         "temporary":("expires_at IS NOT NULL",()),
@@ -449,7 +469,7 @@ def apply_preset(name:str) -> dict[str,Any]:
 
 def clone_rule(rule_id:int,new_value:str,minutes:int,actor:str) -> dict[str,Any]:
     """Create a new rule using an existing rule as a safe template."""
-    ensure()
+    ensure(force=False)
     with _connect() as db:row=db.execute("SELECT * FROM firewall_rules WHERE id=?",(int(rule_id),)).fetchone()
     if not row:raise ValueError("Regel nicht gefunden.")
     if not new_value.strip():raise ValueError("Neuer Regelwert fehlt.")
@@ -461,7 +481,7 @@ def clone_rule(rule_id:int,new_value:str,minutes:int,actor:str) -> dict[str,Any]
 def annotate_event(event_id:int,note:str,actor:str) -> dict[str,Any]:
     clean=note.strip()
     if not clean:raise ValueError("Notiz darf nicht leer sein.")
-    ensure()
+    ensure(force=False)
     with _connect() as db:
         row=db.execute("SELECT * FROM firewall_events WHERE id=?",(int(event_id),)).fetchone()
         if not row:raise ValueError("Ereignis nicht gefunden.")
@@ -494,7 +514,7 @@ def is_management_path(path:str) -> bool:
 
 
 def record_audit(actor:str,action:str,target_type:str,target_id:str="",reason:str="",before:Any=None,after:Any=None) -> int:
-    ensure()
+    ensure(force=False)
     encode=lambda value:None if value is None else json.dumps(value,ensure_ascii=False,sort_keys=True)
     with _connect() as db:
         cur=db.execute("INSERT INTO firewall_audit_log(created_at,actor,action,target_type,target_id,reason,before_json,after_json) VALUES(?,?,?,?,?,?,?,?)",(int(time.time()),str(actor or "dashboard")[:80],action[:80],target_type[:30],str(target_id)[:100],reason[:300],encode(before),encode(after)))
@@ -502,7 +522,7 @@ def record_audit(actor:str,action:str,target_type:str,target_id:str="",reason:st
 
 
 def audit_entries(limit:int=300) -> list[dict[str,Any]]:
-    ensure(); cap=max(1,min(1000,int(limit)))
+    ensure(force=False); cap=max(1,min(1000,int(limit)))
     with _connect() as db:rows=[dict(row) for row in db.execute("SELECT * FROM firewall_audit_log ORDER BY created_at DESC,id DESC LIMIT ?",(cap,))]
     for row in rows:
         row["before"]=json.loads(row.pop("before_json")) if row.get("before_json") else None
@@ -519,7 +539,7 @@ def _restore_rule_state(state:dict[str,Any]) -> dict[str,Any]:
 
 
 def rollback_audit(entry_id:int,actor:str,reason:str="") -> dict[str,Any]:
-    ensure()
+    ensure(force=False)
     with _connect() as db:row=db.execute("SELECT * FROM firewall_audit_log WHERE id=?",(int(entry_id),)).fetchone()
     if not row:raise ValueError("Audit-Eintrag nicht gefunden.")
     if row["rolled_back_at"]:raise ValueError("Diese Änderung wurde bereits rückgängig gemacht.")
@@ -546,7 +566,7 @@ def rollback_audit(entry_id:int,actor:str,reason:str="") -> dict[str,Any]:
 
 
 def compare_snapshot(snapshot_id:int) -> dict[str,Any]:
-    ensure()
+    ensure(force=False)
     with _connect() as db:row=db.execute("SELECT * FROM firewall_snapshots WHERE id=?",(int(snapshot_id),)).fetchone()
     if not row:raise ValueError("Sicherung nicht gefunden.")
     saved_settings=json.loads(row["settings_json"]); current_settings=settings()
@@ -582,17 +602,17 @@ def create_snapshot(name:str,actor:str) -> dict[str,Any]:
 
 
 def snapshots() -> list[dict[str,Any]]:
-    ensure()
+    ensure(force=False)
     with _connect() as db:return [dict(row) for row in db.execute("SELECT id,name,created_at,created_by FROM firewall_snapshots ORDER BY created_at DESC,id DESC LIMIT 30")]
 
 
 def delete_snapshot(snapshot_id:int) -> bool:
-    ensure()
+    ensure(force=False)
     with _connect() as db:return db.execute("DELETE FROM firewall_snapshots WHERE id=?",(int(snapshot_id),)).rowcount>0
 
 
 def restore_snapshot(snapshot_id:int,actor:str) -> dict[str,Any]:
-    ensure()
+    ensure(force=False)
     with _connect() as db:row=db.execute("SELECT * FROM firewall_snapshots WHERE id=?",(int(snapshot_id),)).fetchone()
     if not row:raise ValueError("Sicherung nicht gefunden.")
     cfg=json.loads(row["settings_json"]); saved_rules=json.loads(row["rules_json"])
@@ -617,7 +637,7 @@ def export_configuration() -> dict[str,Any]:
 
 
 def overview() -> dict[str,Any]:
-    ensure(); now=int(time.time()); since=now-86400
+    ensure(force=False); now=int(time.time()); since=now-86400
     with _connect() as db:
         total=db.execute("SELECT COUNT(*) FROM firewall_events WHERE created_at>=?",(since,)).fetchone()[0]
         blocked=db.execute("SELECT COUNT(*) FROM firewall_events WHERE created_at>=? AND blocked=1",(since,)).fetchone()[0]

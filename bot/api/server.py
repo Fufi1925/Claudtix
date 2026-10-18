@@ -65,14 +65,14 @@ async def lifespan(app: FastAPI):
         logger.warning(f"Schema guard failed: {exc}")
 
     try:
-        firewall.ensure()
+        await asyncio.to_thread(firewall.ensure)
     except Exception as exc:
         logger.warning(f"Firewall preload failed: {exc}")
 
     # One-time cut-over requested for Premium v2: old account/server grants
     # disappear, while every configured Premium feature remains untouched.
     try:
-        if premium_membership.migrate_reset_legacy():
+        if await asyncio.to_thread(premium_membership.migrate_reset_legacy):
             logger.info("Premium v2 initialized; legacy grants were removed.")
         await feature_gates.refresh_premium_guilds()
     except Exception as exc:
@@ -346,7 +346,7 @@ def create_app() -> FastAPI:
         client_ip = forwarded or peer_ip
         try: trusted_internal=not forwarded and ipaddress.ip_address(peer_ip).is_loopback
         except ValueError: trusted_internal=False
-        decision = firewall.evaluate(
+        decision = await asyncio.to_thread(firewall.evaluate,
             client_ip, request.method, request.url.path,
             request.headers.get("user-agent", ""),
             request.headers.get("x-firewall-country", request.headers.get("cf-ipcountry", "")),
