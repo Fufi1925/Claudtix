@@ -1,6 +1,12 @@
 {
  "commits": [
   {
+   "commit": "581d912018f9a75d30af3ffe370c5772c07f68ff",
+   "at": "1792315928",
+   "subject": "Aiven-PostgreSQL-Anbindung und lesende Migrationsvorbereitung ergänzen",
+   "body": "Native PostgreSQL-Verbindung mit psycopg, verpflichtender CA- und Hostnamenprüfung, Zeitlimits und vertraulicher Konfiguration vorbereitet. AIVEN_DATABASE_URL und AIVEN_CA_CERT sind in der Beispielkonfiguration dokumentiert; Zugangsdaten werden weder ausgegeben noch gespeichert. Das lesende Readiness-Werkzeug inventarisiert SQLite-Dateien und kann separat die Aiven-Verbindung prüfen. Es wird auch ins Hauptbot-Image kopiert.\n\nDie deutsche Anleitung beschreibt Aiven-Erstellung, Railway-Variablen, Sicherung vorhandener Daten und die noch erforderliche native SQL-/Store-Migration. Wichtig: Der laufende Bot wurde nicht auf PostgreSQL umgestellt, bestehende SQL-Stores und Daten bleiben unverändert; es gibt keinen automatischen Import, keine SQL-Übersetzung und keinen vermeintlichen Backendwechsel allein durch Setzen der Variablen.\n\nTatsächlich ausgeführt: Lesende Bestandsaufnahme des lokalen Bot-Ordners mit 44 Datenbanken, 120 Tabellen, 37 Zeilen und null Inventarisierungsfehlern; git diff --check ohne Befund. Produktionsdaten wurden nicht erreicht. Keine automatisierten Tests und keine PostgreSQL-Verbindungsprüfung ausgeführt, da Aiven-Zugang und CA-Zertifikat fehlen. Archiv vor dem Commit aktualisiert. Nichts gepusht oder auf Railway ausgerollt."
+  },
+  {
    "commit": "b29f4a42e141d0a3dca6a0ac0dad3ee61317eda7",
    "at": "1792276311",
    "subject": "Cloudy-Effekte für alle Nutzer freigeben und Desktop-Animationen aktiv halten",

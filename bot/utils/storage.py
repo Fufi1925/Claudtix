@@ -39,8 +39,12 @@ STRAY_DATABASES = (
     "j2c_data.db",
 )
 
+# These are live user settings, not application assets. shared_json resolves
+# symlinks before atomic replacement, so future writes stay on the volume.
+STRAY_STATE_FILES = ("ignore.json", "channels.json")
+
 # Directories that hold state and therefore belong on the volume.
-STATE_DIRECTORIES = ("db", "jsondb")
+STATE_DIRECTORIES = ("db", "jsondb", "instructions")
 
 
 def bot_dir() -> str:
@@ -66,6 +70,34 @@ def is_persistent() -> bool:
     return os.path.normpath(data_dir()) != os.path.normpath(bot_dir())
 
 
+def _preserve_source(source: str) -> str:
+    """Keep a conflicting source instead of deleting it during volume linking."""
+    import uuid
+    # A copy beside the code would disappear with the next container.
+    backup_root = os.path.join(data_dir(), "backups", "before-volume")
+    os.makedirs(backup_root, exist_ok=True)
+    backup = os.path.join(backup_root, os.path.basename(source) + "." + uuid.uuid4().hex)
+    shutil.move(source, backup)
+    return backup
+
+
+def _copy_missing_tree(source: str, target: str) -> None:
+    """Include nested state without overwriting an existing volume version."""
+    def unreadable_directory(error):
+        raise error
+
+    for directory, dirs, files in os.walk(source, followlinks=False, onerror=unreadable_directory):
+        if any(os.path.islink(os.path.join(directory, name)) for name in (*dirs, *files)):
+            raise RuntimeError("State directory contains a symlink; automatic volume migration stopped")
+        destination = os.path.join(target, os.path.relpath(directory, source))
+        os.makedirs(destination, exist_ok=True)
+        for name in files:
+            src = os.path.join(directory, name)
+            dst = os.path.join(destination, name)
+            if not os.path.lexists(dst):
+                shutil.copy2(src, dst)
+
+
 def _link_or_copy(source: str, target: str) -> str:
     """
     Make `source` resolve to `target`.
@@ -89,11 +121,7 @@ def _link_or_copy(source: str, target: str) -> str:
             # Both exist. The one in the data directory wins -- it is the
             # one that persists -- but the other is kept aside rather
             # than deleted, because guessing wrong here loses data.
-            backup = source + ".before-volume"
-            if not os.path.exists(backup):
-                shutil.move(source, backup)
-            else:
-                os.remove(source)
+            _preserve_source(source)
             action = "kept the volume copy"
     else:
         action = "linked"
@@ -131,16 +159,15 @@ def prepare() -> list[str]:
         os.makedirs(target, exist_ok=True)
 
         if os.path.islink(source):
-            continue
+            if os.path.realpath(source) == os.path.realpath(target):
+                continue
+            raise RuntimeError(f"State directory {name} points outside configured DATA_DIR")
 
         if os.path.isdir(source):
-            # Copy anything already there into the volume, once.
-            for entry in os.listdir(source):
-                src_file = os.path.join(source, entry)
-                dst_file = os.path.join(target, entry)
-                if os.path.isfile(src_file) and not os.path.exists(dst_file):
-                    shutil.copy2(src_file, dst_file)
-            shutil.rmtree(source)
+            # Nested emoji maps, uploads and custom instructions belong here
+            # too. Preserve the source tree for recovery after copying.
+            _copy_missing_tree(source, target)
+            _preserve_source(source)
 
         try:
             os.symlink(target, source)
@@ -149,7 +176,7 @@ def prepare() -> list[str]:
             os.makedirs(source, exist_ok=True)
             notes.append(f"{name}/ could not be linked: {err}")
 
-    for name in STRAY_DATABASES:
+    for name in (*STRAY_DATABASES, *STRAY_STATE_FILES):
         source = os.path.join(base, name)
         target = os.path.join(data, name)
         result = _link_or_copy(source, target)
@@ -192,5 +219,5 @@ def describe() -> dict:
         "persistent": is_persistent(),
         "mounted": looks_mounted(),
         "env_var_set": bool((os.environ.get("DATA_DIR") or "").strip()),
-        "strays": list(STRAY_DATABASES),
+        "strays": list((*STRAY_DATABASES, *STRAY_STATE_FILES)),
     }

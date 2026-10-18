@@ -4,7 +4,9 @@
 
 **Der laufende Bot verwendet weiterhin SQLite. Es wurde noch keine vollständige
 PostgreSQL-Umstellung und kein Datenimport vorgenommen.** Die neuen Variablen
-allein ändern das nicht. Nichts wurde gepusht oder auf Railway ausgerollt.
+allein ändern das nicht. Der vorbereitete Startablauf sichert das bestehende
+Volume nach Aiven, bevor Bot, Dashboard oder Bootstrap starten. Diese Sicherung
+ist kein natives PostgreSQL-Live-Backend.
 
 Vorbereitet sind ein nativer PostgreSQL-Treiber, eine Verbindung mit zwingender
 CA- und Hostnamenprüfung und ein lesendes Bestandsaufnahme-Werkzeug. Es gibt
@@ -69,8 +71,70 @@ Dashboard- und Custom-Bot-Secrets unverändert lassen. Insbesondere
 Railway-Volume **nicht löschen**. Auch nach einer späteren SQL-Migration
 bleiben hochgeladene Dateien und weitere Dateizustände persistent zu speichern.
 
-Diese Variablen sind aktuell nur für die vorbereitete PostgreSQL-Verbindung
-wirksam. Ein Redeploy führt noch keinen Datenbankwechsel aus.
+Sobald einer der beiden Werte gesetzt ist, verlangt der vorbereitete Startablauf
+eine erfolgreiche Sicherung nach Aiven. Ein Redeploy führt noch keinen
+Datenbankwechsel aus. Teilweise gesetzte oder ungültige Werte brechen den
+neuen Start ab, anstatt ungesichert fortzufahren.
+
+## Zusätzliche Deploy-Sicherung
+
+`start.sh` ruft vor allen schreibenden Bot-/Dashboard-Imports
+`tools/aiven_deploy_backup.py --before-start` auf. Das Werkzeug:
+
+- liest ausschließlich das vorhandene `DATA_DIR`, nicht die hochgeladene ZIP
+  und nicht die mit dem Repository ausgelieferten Beispieldatenbanken;
+- verlangt auf Railway ein erkanntes Volume und mindestens eine befüllte
+  SQLite-Datenbank. Ohne diese Voraussetzungen startet es nicht mit einem
+  leeren Stand weiter;
+- erstellt pro SQLite-Datei eine konsistente Kopie über die SQLite-Backup-API,
+  inklusive bestätigter WAL-Daten. Jede Kopie erhält eine Strukturprüfung;
+- nimmt reguläre Dateien auf dem Volume mit, einschließlich JSON, Schlüsseln
+  und Uploads. Alte Backup-Verzeichnisse, temporäre Journale/Locks und
+  `.env`-Dateien sind ausgeschlossen;
+- prüft ZIP und Dateiprüfsummen, überträgt das Archiv mit geprüftem TLS in
+  `public.cloudtix_deploy_backups` und liest die gespeicherten Bytes zum
+  Prüfsummenvergleich zurück;
+- behält nach einer erfolgreichen Sicherung die drei neuesten Sicherungen
+  je Railway-Service und Umgebung. Anlegen, Prüfen und Rotation liegen in
+  einer PostgreSQL-Transaktion unter einer Deploy-Sperre. Fehler rollen die
+  neue Sicherung und deren Rotation zurück;
+- führt **keine automatische Wiederherstellung** aus und überschreibt keine
+  Live-Dateien. Bei Fehlern wird der neue Start abgebrochen.
+
+Grenzen: 256 MiB Quelldateien und 100 MiB komprimiertes Archiv. Das ist bewusst
+begrenzt für den kleinen Aiven-Tarif; bei Überschreitung wird abgebrochen,
+statt Daten auszulassen. Drei Archive können bis zu 300 MiB plus PostgreSQL-
+Verwaltungsaufwand belegen. Vor dem späteren nativen Import Speicher prüfen.
+
+Einzelne SQLite-Dateien sind konsistent, **alle Dateien zusammen sind bei
+gleichzeitigen Schreibzugriffen nicht atomar**. Für die abschließende Migration
+müssen der bisherige Hauptbot und seine Custom-Bot-Worker gestoppt werden.
+Diese Deploy-Sicherung ersetzt kein abgestimmtes Wartungsfenster.
+
+Die Sicherung umfasst nur Dateien im Volume dieses Services. Das eigenständige
+Statusbot-Volume und Dateien außerhalb von `DATA_DIR` sind damit nicht
+automatisch abgedeckt. `ignore.json`, `channels.json` und `instructions/`
+werden künftig ebenfalls im Volume gehalten. Ihre aktuellen Werte aus einem
+noch laufenden älteren Container müssen **vor dessen Austausch** gesichert
+werden, falls sie bislang außerhalb des Volumes lagen. Ein neuer Container
+kann alte, nur dort vorhandene Dateien nicht nachträglich auslesen.
+Bei der Verknüpfung von Code- und Volume-Pfaden werden verschachtelte Dateien
+mitgenommen, vorhandene Volume-Dateien behalten und abweichende Quelldateien
+unter `DATA_DIR/backups/before-volume/` erhalten. Diese lokalen Konfliktkopien
+werden nicht automatisch gelöscht; ihren Platzverbrauch später beobachten.
+
+Download der neuesten Sicherung, im selben Railway-Service mit dessen
+Variablen, z. B. aus `/app`:
+
+```bash
+python tools/aiven_deploy_backup.py --download-latest /tmp/cloudtix-recovery.zip
+```
+
+Der Zielpfad muss neu sein. Die Datei erhält Modus 0600 und wird verifiziert,
+aber **nicht eingespielt**. Das Archivformat `cloudtix-deploy-snapshot` enthält
+sein eigenes Manifest `cloudtix-snapshot.json`; es ist nicht direkt mit dem
+bisherigen Dashboard-Umzugsimport austauschbar. Es dient als überprüfbare
+Rückfallsicherung und als Quelle für eine gezielte Wiederherstellung.
 
 ## 3. Lesende Bestandsaufnahme
 

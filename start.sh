@@ -1,6 +1,13 @@
 #!/bin/bash
 set -u
 
+# Save the existing live volume before bootstrap, default files or any writer.
+# Neither the uploaded user ZIP nor repository databases are recovery sources.
+if ! python "$(dirname "$0")/tools/aiven_deploy_backup.py" --before-start; then
+  echo "❌ Existing live data could not be secured in Aiven; this start is stopped."
+  exit 1
+fi
+
 export PORT=${PORT:-8080}
 export DASHBOARD_PORT=${DASHBOARD_PORT:-3000}
 
