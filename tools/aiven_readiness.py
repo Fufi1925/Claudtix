@@ -31,7 +31,8 @@ def inventory(root: Path) -> dict:
         if resolved in seen:
             continue
         seen.add(resolved)
-        result = {"path": relative.as_posix(), "bytes": path.stat().st_size}
+        from database.runtime import database_size
+        result = {"path": relative.as_posix(), "bytes": database_size(path)}
         try:
             # mode=ro sees committed WAL data; immutable=1 would ignore it.
             db = sqlite3.connect(path.resolve().as_uri() + "?mode=ro", uri=True, timeout=5)
@@ -82,6 +83,9 @@ def main() -> int:
         root = args.source.resolve()
         if not root.is_dir():
             parser.error("Source directory does not exist")
+        if (root / ".cloudtix-postgres-active.json").exists():
+            from database.runtime import install_if_enabled
+            install_if_enabled()
         report["source"] = inventory(root)
         failed = report["source"]["errors"] > 0
     if args.check_aiven:

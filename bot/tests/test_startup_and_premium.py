@@ -399,7 +399,7 @@ def _install(speedrun, templates, premium: bool):
         return 200, {"templates": templates}
 
     speedrun._call_template = fake_call
-    speedrun._has_premium = lambda _user: premium
+    speedrun._has_premium = lambda _guild, _user=None: premium
 
 
 def test_premium_is_the_hurdle():
@@ -509,7 +509,7 @@ def test_premium_is_the_hurdle():
         #    MIT Premium, sonst prallt der Start schon an der
         #    Premium-Pruefung ab und ueber die Vorlage waere nichts
         #    gesagt.
-        speedrun._has_premium = lambda _u: True
+        speedrun._has_premium = lambda _guild, _user=None: True
         speedrun.BETA_TEMPLATES.add("gibtsnicht")
         try:
             asyncio.run(

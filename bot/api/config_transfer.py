@@ -285,7 +285,9 @@ async def write_snapshot(target: str, *, database_paths: list[str] | None = None
     # verified backup. Never fill the volume or delete that backup to make room.
     database_paths = list(iter_database_files() if database_paths is None else database_paths)
     sources = database_paths + [name for name in JSON_CONFIG_FILES if os.path.isfile(name)]
-    estimate = sum(os.path.getsize(path) + (os.path.getsize(path + "-wal") if os.path.isfile(path + "-wal") else 0)
+    from database.runtime import database_sizes
+    sizes = database_sizes(sources)
+    estimate = sum(sizes[path] + (os.path.getsize(path + "-wal") if os.path.isfile(path + "-wal") else 0)
                    for path in sources)
     ancestor = os.path.abspath(target)
     while not os.path.exists(ancestor):
@@ -307,6 +309,9 @@ async def write_snapshot(target: str, *, database_paths: list[str] | None = None
                     await source.backup(destination)
             copied += 1
         except Exception:
+            from database.runtime import enabled
+            if enabled():
+                raise  # A cache file is not a verified PostgreSQL backup.
             try:
                 shutil.copy2(path, stored_as)
                 copied += 1
@@ -369,8 +374,8 @@ def _restore_json_files(files: dict[str, Any], *, replace: bool) -> dict[str, in
                     target = payload
 
             os.makedirs(os.path.dirname(name) or ".", exist_ok=True)
-            with open(name, "w", encoding="utf-8") as handle:
-                json.dump(target, handle, indent=4, ensure_ascii=False)
+            from utils.shared_json import write
+            write(name, target)
             written[name] = len(target) if hasattr(target, "__len__") else 1
         except Exception as exc:
             print(f"[config_transfer] cannot write {name}: {exc}")

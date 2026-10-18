@@ -426,11 +426,8 @@ def test_admin_tab_groups():
     check("the section shows how many tabs it holds", "{availableTabs.length}" in body)
 
     check("es gibt mehrere Gruppen", len(gruppen) >= 6, str(len(gruppen)))
-    zu_gross = [
-        f"{name}({len(re.findall(chr(34) + r'(\w+)' + chr(34), ids))})"
-        for name, ids in gruppen
-        if len(re.findall(chr(34) + r"(\w+)" + chr(34), ids)) > 6
-    ]
+    gruppen_groessen = [(name, len(re.findall(r'"(\w+)"', ids))) for name, ids in gruppen]
+    zu_gross = [f"{name}({anzahl})" for name, anzahl in gruppen_groessen if anzahl > 6]
     check("keine Gruppe ist eine Restekiste", not zu_gross, str(zu_gross))
     leer = [name for name, ids in gruppen if not re.findall(r'"(\w+)"', ids)]
     check("keine Gruppe ist leer", not leer, str(leer))

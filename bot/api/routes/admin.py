@@ -60,10 +60,10 @@ async def get_admin_stats(bot: "universitybot" = Depends(get_bot)):
     db_count = 0
     db_dir = "db"
     if os.path.exists(db_dir):
-        for f in os.listdir(db_dir):
-            if f.endswith(".db"):
-                total_size += float(os.path.getsize(os.path.join(db_dir, f)))
-                db_count += 1
+        from database.runtime import database_sizes
+        paths = [os.path.join(db_dir, f) for f in os.listdir(db_dir) if f.endswith(".db")]
+        total_size = float(sum(database_sizes(paths).values()))
+        db_count = len(paths)
     
     mb_size = total_size / (1024 * 1024)
     db_size_str = f"{mb_size:.2f} MB"
@@ -1290,10 +1290,14 @@ async def download_live():
     from api.config_transfer import JSON_CONFIG_FILES, iter_database_files
 
     buffer = io.BytesIO()
-    with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as archive:
+    import tempfile
+    from api.umzug import _konsistente_kopie
+    with tempfile.TemporaryDirectory(prefix="cloudtix-live-export-") as directory, zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as archive:
         # Keep the real relative path so the archive mirrors the layout.
-        for file_path in iter_database_files():
-            archive.write(file_path, file_path)
+        for index, file_path in enumerate(iter_database_files()):
+            snapshot = os.path.join(directory, f"{index}.db")
+            _konsistente_kopie(file_path, snapshot)
+            archive.write(snapshot, file_path)
         # The JSON config is part of a complete backup too.
         for name in JSON_CONFIG_FILES:
             if os.path.exists(name):
@@ -1516,7 +1520,7 @@ async def restore_backup(name: str):
     try:
         safety = await _create_snapshot(prefix="pre-restore")
     except Exception as exc:
-        print(f"[admin] safety backup before restore failed: {exc}")
+        raise HTTPException(status_code=503, detail="Safety backup failed; no data was restored.") from exc
 
     from api.config_transfer import db_path_from_key
 
@@ -1527,13 +1531,23 @@ async def restore_backup(name: str):
         target = db_path_from_key(os.path.basename(path))
         os.makedirs(os.path.dirname(target) or ".", exist_ok=True)
         try:
+            from database.runtime import restore_payload
+            with open(path, "rb") as handle:
+                handled = restore_payload(target, handle.read())
+            if handled:
+                restored += 1
+                continue
             # sqlite's backup API writes a consistent copy even while the
             # bot keeps using the destination file.
             async with aiosqlite.connect(path) as source:
                 async with aiosqlite.connect(target) as destination:
                     await source.backup(destination)
             restored += 1
-        except Exception:
+        except Exception as restore_error:
+            from database.runtime import enabled
+            if enabled():
+                failed.append(f"{os.path.basename(path)} ({type(restore_error).__name__})")
+                continue
             try:
                 shutil.copy2(path, target)
                 restored += 1
@@ -1550,7 +1564,11 @@ async def restore_backup(name: str):
             continue
         try:
             os.makedirs(os.path.dirname(name) or ".", exist_ok=True)
-            shutil.copy2(stored, name)
+            from database.runtime import restore_payload
+            with open(stored, "rb") as handle:
+                handled = restore_payload(name, handle.read())
+            if not handled:
+                shutil.copy2(stored, name)
             json_restored += 1
         except Exception as exc:
             failed.append(f"{name} ({exc})")

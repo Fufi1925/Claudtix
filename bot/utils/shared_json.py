@@ -21,14 +21,16 @@ def transaction(path):
             yield
             return
         Path(key).parent.mkdir(parents=True, exist_ok=True)
-        with open(key + ".lock", "a") as handle:
-            fcntl.flock(handle, fcntl.LOCK_EX)
-            _held.paths = held | {key}
-            try:
-                yield
-            finally:
-                _held.paths = held
-                fcntl.flock(handle, fcntl.LOCK_UN)
+        from database.runtime import file_write_gate
+        with file_write_gate(key):
+            with open(key + ".lock", "a") as handle:
+                fcntl.flock(handle, fcntl.LOCK_EX)
+                _held.paths = held | {key}
+                try:
+                    yield
+                finally:
+                    _held.paths = held
+                    fcntl.flock(handle, fcntl.LOCK_UN)
 
 
 def write(path, data):
@@ -41,6 +43,8 @@ def write(path, data):
                 json.dump(data, handle, indent=4, ensure_ascii=False)
                 handle.flush()
                 os.fsync(handle.fileno())
+            from database.runtime import write_file_before_local
+            write_file_before_local(path, Path(temporary).read_bytes())
             os.replace(temporary, path)
         finally:
             if temporary and os.path.exists(temporary):

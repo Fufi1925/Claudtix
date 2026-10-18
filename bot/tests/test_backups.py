@@ -183,7 +183,10 @@ async def test_rotation_waits_for_a_good_backup():
 
     real = transfer.write_snapshot
 
-    async def corrupt(target):
+    injected_calls = []
+
+    async def corrupt(target, *, database_paths=None):
+        injected_calls.append("corrupt")
         os.makedirs(target, exist_ok=True)
         # Right size, right name, not a database. A size check would
         # pass this, which is why the verifier opens the file instead.
@@ -202,6 +205,8 @@ async def test_rotation_waits_for_a_good_backup():
         transfer.write_snapshot = real
     after = snapshots(fs)
 
+    check("the corrupt writer was actually exercised", "corrupt" in injected_calls)
+
     check("a corrupt backup does not delete the good one",
           before == after, f"{before} -> {after}")
     check("and the broken one is not left lying around",
@@ -210,7 +215,8 @@ async def test_rotation_waits_for_a_good_backup():
 
     # An empty file is the other realistic failure -- a disk that filled
     # up mid-write.
-    async def empty(target):
+    async def empty(target, *, database_paths=None):
+        injected_calls.append("empty")
         os.makedirs(target, exist_ok=True)
         for name in ("leveling.db", "rr.db"):
             open(os.path.join(target, name), "wb").close()
@@ -223,11 +229,13 @@ async def test_rotation_waits_for_a_good_backup():
         await instance._backup_loop()
     finally:
         transfer.write_snapshot = real
+    check("the empty writer was actually exercised", "empty" in injected_calls)
     check("an empty backup is refused too", snapshots(fs) == before,
           str(snapshots(fs)))
 
     # A file missing entirely.
-    async def incomplete(target):
+    async def incomplete(target, *, database_paths=None):
+        injected_calls.append("incomplete")
         os.makedirs(target, exist_ok=True)
         import aiosqlite
 
@@ -245,6 +253,7 @@ async def test_rotation_waits_for_a_good_backup():
         await instance._backup_loop()
     finally:
         transfer.write_snapshot = real
+    check("the incomplete writer was actually exercised", "incomplete" in injected_calls)
     check("a snapshot with a file missing is refused",
           snapshots(fs) == before,
           "half a backup restores as a wiped database")

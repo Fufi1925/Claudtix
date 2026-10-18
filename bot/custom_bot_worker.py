@@ -53,18 +53,24 @@ def safe_origin(error):
 
 def report_failure(code, delay=300, origin=""):
     try:
+        from database import store
+        from database.runtime import enabled
+        if store.configured() and not enabled():
+            return  # Failed remote initialization must not write a local fallback.
         # No utils import here: this also works when the bot's import graph
         # fails. Match both revision and runtime to exclude obsolete workers.
         with sqlite3.connect(os.environ["CUSTOM_BOT_DB_PATH"], timeout=5) as db:
             db.execute("UPDATE custom_bots SET status='error',error_code=?,error_origin=?,retry_at=?,updated_at=? WHERE guild_id=? AND revision=? AND runtime_id=? AND token_encrypted IS NOT NULL",
                        (code, origin, time.time() + delay, time.time(), os.environ["CUSTOM_BOT_GUILD_ID"],
                         int(os.environ["CUSTOM_BOT_REVISION"]), os.environ["CUSTOM_BOT_RUNTIME_ID"]))
-    except (OSError, ValueError, KeyError, sqlite3.Error):
+    except Exception:
         pass  # The supervisor still observes the process exit.
 
 
 if __name__ == "__main__":
     try:
+        from database.runtime import install_if_enabled
+        install_if_enabled()
         runpy.run_path(str(Path(__file__).with_name("university_bot.py")), run_name="__main__")
     except SystemExit as error:
         if error.code:

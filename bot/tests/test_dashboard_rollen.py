@@ -470,9 +470,10 @@ def test_ohne_rolle_kein_zugang():
     # ab -- im Mutationstest blieb der Test gruen, obwohl die
     # Rollenpruefung ins Leere lief.
     seite = strip_ts(read_dash("app", "dashboard", "admin", "page.tsx"))
+    redirect_count = seite.count('redirect("/dashboard")')
     check("die Seite hat beide Weiterleitungen",
-          seite.count('redirect("/dashboard")') == 2,
-          f"nur {seite.count(chr(39))and seite.count('redirect(\"/dashboard\")')}")
+          redirect_count == 2,
+          f"nur {redirect_count}")
     check("die Rollenpruefung ist da",
           "access.roles.length > 0" in seite)
 

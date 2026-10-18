@@ -16,6 +16,10 @@ import os
 import sys
 import json
 import subprocess
+# Install before custom-worker supervision or any cog can open a database.
+# The pre-start command has already completed the atomic first import.
+from database.runtime import install_if_enabled
+install_if_enabled()
 # os.system("")
 
 import asyncio
@@ -40,7 +44,9 @@ if os.getenv("CUSTOM_BOT_WORKER") == "true":
                     row = db.execute("SELECT runtime_id FROM custom_bots WHERE guild_id=?", (os.environ["CUSTOM_BOT_GUILD_ID"],)).fetchone()
                 if not row or row[0] != os.environ["CUSTOM_BOT_RUNTIME_ID"]:
                     os._exit(0)
-            except sqlite3.Error:
+            except Exception:
+                # Also survive a transient PostgreSQL outage; the parent-PID
+                # watchdog must keep running even if its lease query fails.
                 pass
         os._exit(0)  # Also covers a parent exit during emoji synchronization.
 

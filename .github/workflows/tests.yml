@@ -119,6 +119,14 @@ jobs:
         # status bot's set-literal edit.
         run: python ../.github/scripts/boot_test.py
 
+      - name: PostgreSQL migration and persistence integration
+        if: matrix.python == '3.11'
+        # Manual workflow only, as before. Disposable local PostgreSQL with
+        # verified TLS; no production secrets or Discord connections.
+        run: |
+          pip install -r bot/requirements-test.txt
+          bash tools/run_aiven_storage_tests.sh
+
       - name: Test suite
         working-directory: bot
         # No network on purpose. The YouTube tests notice and skip

@@ -20,14 +20,24 @@ def main() -> int:
     args = parser.parse_args()
     configured = any(os.environ.get(name, "").strip() for name in ("AIVEN_DATABASE_URL", "AIVEN_CA_CERT"))
     if args.before_start and not configured:
+        marker = Path(os.environ.get("DATA_DIR", "/data")) / ".cloudtix-postgres-active.json"
+        if marker.exists():
+            print("[storage] PostgreSQL wurde aktiviert. Start ohne Aiven-Secrets abgebrochen.", file=sys.stderr)
+            return 1
         print("[storage] Aiven nicht konfiguriert; bestehender SQLite-Start unverändert.")
         return 0
-    from database.deploy_backup import BackupError, ConfigurationError, download_latest, run_before_start
+    from database.deploy_backup import BackupError, download_latest, run_before_start
+    from database.postgres import ConfigurationError
     try:
         if args.before_start:
+            from database.migration import activate
+            migration = activate()
+            print("[storage] PostgreSQL-Speicher aktiviert: " + json.dumps(migration))
+            from database.runtime import install_if_enabled
+            install_if_enabled()
             result = run_before_start()
             print("[storage] Aiven-Sicherung verifiziert: " + json.dumps(result))
-            print("[storage] Live-Backend bleibt SQLite auf dem bestehenden Volume. Keine Wiederherstellung ausgeführt.")
+            print("[storage] PostgreSQL ist verbindlicher Speicher; lokale SQLite-Dateien sind Caches. Kein ZIP-Rollback ausgeführt.")
         else:
             backup_id = download_latest(args.download_latest)
             print(f"[storage] Sicherung {backup_id} verifiziert heruntergeladen. Keine Live-Daten verändert.")

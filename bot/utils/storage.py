@@ -220,4 +220,5 @@ def describe() -> dict:
         "mounted": looks_mounted(),
         "env_var_set": bool((os.environ.get("DATA_DIR") or "").strip()),
         "strays": list((*STRAY_DATABASES, *STRAY_STATE_FILES)),
+        "backend": "postgresql-sqlite-images" if os.path.isfile(os.path.join(data_dir(), ".cloudtix-postgres-active.json")) else "sqlite",
     }

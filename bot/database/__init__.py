@@ -1,1 +1,1 @@
-"""Native database integrations; existing SQLite stores are not redirected here."""
+"""PostgreSQL persistence with the existing SQLite SQL semantics preserved."""

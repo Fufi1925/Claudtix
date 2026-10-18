@@ -1,192 +1,247 @@
-# Aiven PostgreSQL: Vorbereitung und verbleibende Migration
+# Aiven: automatischer erster Deploy und dauerhafter Datenzugriff
 
-## Aktueller Stand
+## Was die Umstellung macht
 
-**Der laufende Bot verwendet weiterhin SQLite. Es wurde noch keine vollständige
-PostgreSQL-Umstellung und kein Datenimport vorgenommen.** Die neuen Variablen
-allein ändern das nicht. Der vorbereitete Startablauf sichert das bestehende
-Volume nach Aiven, bevor Bot, Dashboard oder Bootstrap starten. Diese Sicherung
-ist kein natives PostgreSQL-Live-Backend.
+Nach Freigabe und Push führt Railway die Übergabe und den Import automatisch
+vor dem neuen Bot-Start aus. Ein manueller ZIP-Upload bei Aiven ist nicht nötig.
+Die persönlich bereitgestellte ZIP wird ausschließlich als private Testquelle
+verwendet und niemals ins Repository oder Docker-Image aufgenommen.
 
-Vorbereitet sind ein nativer PostgreSQL-Treiber, eine Verbindung mit zwingender
-CA- und Hostnamenprüfung und ein lesendes Bestandsaufnahme-Werkzeug. Es gibt
-absichtlich keinen SQL-Adapter, der SQLite-Abfragen nur teilweise übersetzt,
-und keinen stillen Rückfall auf eine leere lokale Datenbank.
+**Speichermodell:** PostgreSQL ist der verbindliche Speicher der bestehenden
+SQLite-Datenbanken. Die vorhandene SQLite-Engine interpretiert deren SQL
+weiterhin in privaten Arbeitsspeichern. In PostgreSQL liegen versionierte
+Metadaten und 4-KiB-Speicherblöcke, nicht 490 nach PostgreSQL übersetzte
+Fachtabellen. Es gibt keine teilweise SQL-Übersetzung. SQLite-Schema, Datentypen,
+IDs, Indizes, Constraints und Autoincrement bleiben dadurch erhalten.
 
-Die Bestandsaufnahme des Checkouts hat 44 SQLite-Dateien mit 120 Tabellen und
-37 Zeilen gefunden. Das sind **keine nachgewiesenen Produktionsdaten**. Im
-Hauptbot importieren 195 Python-Dateien außerhalb der Tests SQLite-Bibliotheken.
-Louckup und der eigenständige Statusbot verwenden ebenfalls SQLite. Dazu kommen
-JSON-Dateien, Bilder, Audiodateien und Verschlüsselungsschlüssel auf dem Volume.
+Bei einem Schreibvorgang werden nur geänderte Blöcke übertragen. Metadaten,
+Prüfsumme, Revision und Blöcke werden gemeinsam in einer PostgreSQL-Transaktion
+gespeichert. Eine Schichtänderung wird erst nach erfolgreichem PostgreSQL-Commit
+bestätigt. Die bisherigen Datenbankpfade enthalten anschließend nur Verweisdateien.
+Dadurch kann auch ein alter Bot nach einem Code-Rollback nicht unbemerkt in
+veraltete lokale SQLite-Daten schreiben. Gültige lokale SQLite-Rückfallkopien
+liegen getrennt unter `DATA_DIR/backups/pg-current/`. Es gibt keine Offline-
+Schreibalternative zum verbindlichen PostgreSQL-Stand.
 
-## 1. Service bei Aiven anlegen
+## Bereits vorhandene Railway-Einstellungen
 
-1. Unter <https://console.aiven.io/> anmelden und ein Projekt auswählen/anlegen.
-2. Einen **Aiven for PostgreSQL**-Service erstellen. Nicht MySQL oder Valkey.
-3. Den ausdrücklich als **Free** gekennzeichneten Tarif auswählen, sofern er
-   im Konto angeboten wird. Vor dem Erstellen prüfen, dass die angezeigten
-   Kosten 0 sind. Keine kostenpflichtige Variante als Ersatz auswählen.
-4. Eine möglichst nahe an der Railway-Region gelegene angebotene Region nutzen.
-   Servicename beispielsweise `cloudtix-db`; die verfügbare Standardversion von
-   PostgreSQL verwenden. Falls Free keine Region-/Versionsauswahl anbietet,
-   gelten die Vorgaben des Tarifs.
-5. Warten, bis der Service läuft. Unter **Overview / Connection information**
-   die vollständige **Service URI** kopieren. Der übliche Standardbenutzer ist
-   `avnadmin`, die Standarddatenbank `defaultdb`. Die tatsächlichen Werte der
-   Konsole verwenden; den Port nicht durch 5432 ersetzen.
-6. Dort das **CA certificate** herunterladen. Benötigt wird der gesamte
-   PEM-Dateiinhalt einschließlich `BEGIN CERTIFICATE` und `END CERTIFICATE`.
-
-Die Service URI enthält das Datenbankpasswort und ist ein Secret. Kein
-separater Aiven-API-Token ist für die Datenbankverbindung erforderlich.
-Bei IP-Einschränkungen braucht der Railway-Service einen erlaubten ausgehenden
-IP-Bereich. Ohne statische Egress-IP keine wechselnde Railway-IP fest eintragen;
-die vom Tarif erlaubte Erreichbarkeit und die Railway-Netzwerkkonfiguration
-prüfen. TLS und Passwortschutz bleiben immer aktiv.
-
-## 2. Railway-Variablen
-
-Im **Hauptbot-Service → Variables** vorbereiten:
+Im Hauptbot-Service bleiben erforderlich:
 
 | Variable | Inhalt |
 | --- | --- |
-| `AIVEN_DATABASE_URL` | Vollständige Service URI aus Aiven, inklusive Benutzer, Passwort, Host, Port und Datenbank |
-| `AIVEN_CA_CERT` | Vollständiger Inhalt der CA-PEM-Datei; mehrzeilig oder mit literalen `\n` |
+| `AIVEN_DATABASE_URL` | Vollständige PostgreSQL-Service-URI aus Aiven einschließlich Benutzer, Passwort, Host, Port und Datenbank |
+| `AIVEN_CA_CERT` | Vollständiges Aiven-CA-Zertifikat als PEM, inklusive BEGIN/END; mehrzeilig oder mit literalen `\n` |
+| `DATA_DIR` | Der bestehende Volume-Pfad, standardmäßig `/data` aus dem Dockerfile |
+| `DASHBOARD_API_KEY` | Bestehender Schlüssel des laufenden Bots; für die authentifizierte automatische Übergabe |
+| `RAILWAY_PUBLIC_DOMAIN` oder `NEXTAUTH_URL` | Bestehende öffentliche HTTPS-Adresse des Hauptbots |
 
-Schema, **kein gültiger Zugang**:
+Für Aiven wird kein API-Key benötigt. Niemals `NEXT_PUBLIC_`-Variablen für diese
+Werte nutzen. Alle bisherigen OAuth-, Dashboard-, Bot- und Verschlüsselungs-
+Secrets behalten, insbesondere `CUSTOM_BOT_ENCRYPTION_KEY`. Das vorhandene
+Railway-Volume nicht löschen. Das Dashboard selbst spricht weiter die Bot-API
+an und braucht keine PostgreSQL-Zugangsdaten.
 
-```text
-AIVEN_DATABASE_URL=postgres://avnadmin:PASSWORT@HOST:PORT/defaultdb?sslmode=require
-```
+Die Verbindung erzwingt `sslmode=verify-full`, CA- und Hostnamenprüfung,
+Verbindungs-, Abfrage- und Sperrzeitlimits. Fehlerausgaben der Deploy-Werkzeuge
+enthalten weder Service-URI noch Passwort oder Datei-/Datensatzinhalte.
 
-Die Verbindungsfunktion verschärft `sslmode=require` auf `verify-full` und prüft
-zusätzlich das Aiven-Zertifikat und den Hostnamen. Keine echten Zugangsdaten
-in Dateien oder Chat schreiben. URI vollständig kopieren, damit Sonderzeichen
-im Passwort korrekt kodiert bleiben. Die CA-Datei ist kein privater Schlüssel.
+## Ablauf beim ersten Deploy
 
-Kein `NEXT_PUBLIC_`-Präfix verwenden. Das Dashboard benötigt keine eigenen
-Datenbank-Secrets: Es greift auf die Bot-API zu. Bestehende Bot-, OAuth-,
-Dashboard- und Custom-Bot-Secrets unverändert lassen. Insbesondere
-`CUSTOM_BOT_ENCRYPTION_KEY`, andere Verschlüsselungsschlüssel und das
-Railway-Volume **nicht löschen**. Auch nach einer späteren SQL-Migration
-bleiben hochgeladene Dateien und weitere Dateizustände persistent zu speichern.
+1. **Pre-Deploy-Übergabe:** `railway.toml` startet im neuen Image
+   `tools/aiven_legacy_capture.py`, während der bisherige Bot noch erreichbar
+   sein muss. Der vorhandene authentifizierte Endpunkt
+   `/api/v1/admin/umzug/download` liefert ein frisches vollständiges Archiv.
+   HTTP-Weiterleitungen werden nicht mit dem Bearer-Schlüssel verfolgt.
+2. **Archivprüfung:** Dateiliste, Pfade, Archivversion, Vollständigkeitsmerkmal
+   und jede SHA-256-Dateiprüfsumme werden kontrolliert. Das Archiv wird in
+   Aiven gespeichert und zurückgelesen. Bei Fehlern schlägt bereits der
+   Pre-Deploy fehl; es wird kein vermeintlich erfolgreicher Import gemeldet.
+3. **Volume übernehmen:** Vor Dashboard, Bot, Worker und Bootstrap startet
+   `tools/aiven_deploy_backup.py --before-start`. Das bestehende `DATA_DIR`
+   muss ein erkanntes Railway-Volume sein. Das Übergabearchiv wird in einem
+   privaten temporären Ordner vorbereitet. Neuere Dateien vom Live-Volume
+   haben Vorrang; sie werden nicht durch das Übergabearchiv ersetzt.
+4. **SQLite-Quellen einfrieren:** Alle erfassten Live-SQLite-Dateien werden
+   für alte Schreiber gesperrt. Die Backup-API übernimmt auch bereits
+   bestätigte WAL-Daten. Jede Kopie wird strukturell geprüft.
+5. **Atomarer Import:** Alle Datenbankstände, ihr Katalog und die zusätzlichen
+   Zustandsdateien werden innerhalb einer PostgreSQL-Transaktion importiert.
+   Gespeicherte Daten werden zurückgelesen und auf Bytegleichheit geprüft.
+   Vor dem Abschluss wird zusätzlich eine vollständige, verifizierte lokale
+   ZIP-Rückfallsicherung unter `DATA_DIR/backups/aiven-first-import/` angelegt.
+   Erst danach wird der Abschlussmarker gemeinsam mit dem Import committed.
+6. **Start:** Lokale Verweise und Rückfallkopien werden aufgebaut. Eine
+   zusätzliche vollständige Deploy-Sicherung wird verifiziert und der Bot startet mit dem verbindlichen
+   PostgreSQL-Speicher. Gehostete Custom-Bot-Prozesse aktivieren dieselbe
+   Anbindung vor ihrem ersten Datenbankzugriff und nutzen denselben Datenstand.
 
-Sobald einer der beiden Werte gesetzt ist, verlangt der vorbereitete Startablauf
-eine erfolgreiche Sicherung nach Aiven. Ein Redeploy führt noch keinen
-Datenbankwechsel aus. Teilweise gesetzte oder ungültige Werte brechen den
-neuen Start ab, anstatt ungesichert fortzufahren.
+Scheitert der erste Import vor dem PostgreSQL-Commit, werden seine
+Datenbankänderungen zurückgerollt und die ursprünglichen SQLite-Pfade noch
+nicht ersetzt. Nach erfolgreichem Commit sind PostgreSQL und die lokale
+Erstsicherung maßgeblich. Ein späterer Fehler beim Aufbau von Verweisen oder
+Sicherungen bricht den Start ab; ein Wiederanlauf setzt den bereits importierten
+Stand fort. Es wird niemals automatisch auf einen älteren SQLite-Stand
+zurückgeschaltet. Die Pre-Deploy-Übergabe bleibt zusätzlich in Aiven erhalten.
 
-## Zusätzliche Deploy-Sicherung
+**Zeitliche Grenze der Übergabe:** Daten auf dem Live-Volume werden beim Start
+neu gelesen und für den SQL-Import gesperrt. Dateien, die im alten Container
+außerhalb dieses Volumes liegen, stammen aus dem Pre-Deploy-Export. Spätere
+Änderungen nur an solchen alten Containerdateien kann der neue Container nicht
+nachträglich lesen. Die bisher verstreuten `ignore.json`, `channels.json` und
+`instructions/` werden mit dieser Version dauerhaft ans Volume gebunden.
+Eine absolut atomare Transaktion über den alten HTTP-Export, beliebige Dateien,
+Discord und den Plattform-Containerwechsel gibt es nicht.
 
-`start.sh` ruft vor allen schreibenden Bot-/Dashboard-Imports
-`tools/aiven_deploy_backup.py --before-start` auf. Das Werkzeug:
+## Spätere Deploys und Neustarts
 
-- liest ausschließlich das vorhandene `DATA_DIR`, nicht die hochgeladene ZIP
-  und nicht die mit dem Repository ausgelieferten Beispieldatenbanken;
-- verlangt auf Railway ein erkanntes Volume und mindestens eine befüllte
-  SQLite-Datenbank. Ohne diese Voraussetzungen startet es nicht mit einem
-  leeren Stand weiter;
-- erstellt pro SQLite-Datei eine konsistente Kopie über die SQLite-Backup-API,
-  inklusive bestätigter WAL-Daten. Jede Kopie erhält eine Strukturprüfung;
-- nimmt reguläre Dateien auf dem Volume mit, einschließlich JSON, Schlüsseln
-  und Uploads. Alte Backup-Verzeichnisse, temporäre Journale/Locks und
-  `.env`-Dateien sind ausgeschlossen;
-- prüft ZIP und Dateiprüfsummen, überträgt das Archiv mit geprüftem TLS in
-  `public.cloudtix_deploy_backups` und liest die gespeicherten Bytes zum
-  Prüfsummenvergleich zurück;
-- behält nach einer erfolgreichen Sicherung die drei neuesten Sicherungen
-  je Railway-Service und Umgebung. Anlegen, Prüfen und Rotation liegen in
-  einer PostgreSQL-Transaktion unter einer Deploy-Sperre. Fehler rollen die
-  neue Sicherung und deren Rotation zurück;
-- führt **keine automatische Wiederherstellung** aus und überschreibt keine
-  Live-Dateien. Bei Fehlern wird der neue Start abgebrochen.
+- Der PostgreSQL-Abschlussmarker verhindert erneuten Import alter ZIP-/Volume-
+  Datenbanken. Änderungen seit dem ersten Deploy bleiben maßgeblich.
+- Jeder Datenbankzugriff prüft unter einer PostgreSQL-Sperre die aktuelle
+  Revision. Ein begrenzter Arbeitsspeicher-Cache spart erneute Downloads
+  unveränderter Stände. Gleichzeitig schreibende Haupt- und Custom-Bots werden je
+  Datenbanktransaktion serialisiert.
+- Neue Datenbanken erhalten einen Katalogeintrag. Fehlt später der Stand einer
+  bereits registrierten Datenbank, wird ein Fehler gemeldet; es wird keine
+  leere Ersatzdatenbank erzeugt.
+- Fehlende Secrets nach Aktivierung führen zum Startabbruch. Ein lokaler
+  Marker verhindert einen stillen Rückfall auf veraltete SQLite-Dateien.
+- Gemeinsame JSON-Schreibfunktionen speichern Änderungen zuerst in PostgreSQL
+  und ersetzen danach die lokale Datei. Diese Dateien werden beim Neustart
+  aus ihrem verbindlichen PostgreSQL-Stand hergestellt.
+- Andere Dateien, insbesondere Uploads, bleiben auf dem persistenten Volume
+  und werden bei jedem Deploy nach Aiven gespiegelt. Neue Dateien werden
+  erfasst; gelöschte Dateien auf einem intakten Volume werden nicht durch
+  alte Spiegelkopien wieder angelegt. Bei vollständiger Volume-Rekonstruktion
+  kann der letzte gespiegelte Stand hergestellt werden. Uploads zwischen zwei
+  Deploys benötigen weiterhin das Volume; sie sind keine durchgehend
+  synchronisierte PostgreSQL-Objektspeicherung.
+- Explizite Dashboard-Wiederherstellungen schreiben auch den PostgreSQL-Stand,
+  statt bloß lokale Cachedateien auszutauschen. Bestehende SQLite-Exporte
+  bleiben über die Backup-API nutzbar.
 
-Grenzen: 256 MiB Quelldateien und 100 MiB komprimiertes Archiv. Das ist bewusst
-begrenzt für den kleinen Aiven-Tarif; bei Überschreitung wird abgebrochen,
-statt Daten auszulassen. Drei Archive können bis zu 300 MiB plus PostgreSQL-
-Verwaltungsaufwand belegen. Vor dem späteren nativen Import Speicher prüfen.
+## Sicherungen und Rückweg
 
-Einzelne SQLite-Dateien sind konsistent, **alle Dateien zusammen sind bei
-gleichzeitigen Schreibzugriffen nicht atomar**. Für die abschließende Migration
-müssen der bisherige Hauptbot und seine Custom-Bot-Worker gestoppt werden.
-Diese Deploy-Sicherung ersetzt kein abgestimmtes Wartungsfenster.
+`public.cloudtix_deploy_backups` enthält die drei jüngsten verifizierten
+Deploy-Sicherungen je Railway-Service und Umgebung. Speichern, Rücklesen und
+Rotation erfolgen in einer gesperrten PostgreSQL-Transaktion. Live-Daten werden
+niemals automatisch durch eine ältere Sicherung überschrieben.
 
-Die Sicherung umfasst nur Dateien im Volume dieses Services. Das eigenständige
-Statusbot-Volume und Dateien außerhalb von `DATA_DIR` sind damit nicht
-automatisch abgedeckt. `ignore.json`, `channels.json` und `instructions/`
-werden künftig ebenfalls im Volume gehalten. Ihre aktuellen Werte aus einem
-noch laufenden älteren Container müssen **vor dessen Austausch** gesichert
-werden, falls sie bislang außerhalb des Volumes lagen. Ein neuer Container
-kann alte, nur dort vorhandene Dateien nicht nachträglich auslesen.
-Bei der Verknüpfung von Code- und Volume-Pfaden werden verschachtelte Dateien
-mitgenommen, vorhandene Volume-Dateien behalten und abweichende Quelldateien
-unter `DATA_DIR/backups/before-volume/` erhalten. Diese lokalen Konfliktkopien
-werden nicht automatisch gelöscht; ihren Platzverbrauch später beobachten.
-
-Download der neuesten Sicherung, im selben Railway-Service mit dessen
-Variablen, z. B. aus `/app`:
+Download aus `/app` im selben Railway-Service:
 
 ```bash
 python tools/aiven_deploy_backup.py --download-latest /tmp/cloudtix-recovery.zip
 ```
 
-Der Zielpfad muss neu sein. Die Datei erhält Modus 0600 und wird verifiziert,
-aber **nicht eingespielt**. Das Archivformat `cloudtix-deploy-snapshot` enthält
-sein eigenes Manifest `cloudtix-snapshot.json`; es ist nicht direkt mit dem
-bisherigen Dashboard-Umzugsimport austauschbar. Es dient als überprüfbare
-Rückfallsicherung und als Quelle für eine gezielte Wiederherstellung.
+Der Zielpfad muss neu sein. Die Datei wird mit Modus 0600 angelegt und geprüft,
+aber nicht eingespielt. Das Format `cloudtix-deploy-snapshot` mit
+`cloudtix-snapshot.json` ist nicht direkt der bisherige Dashboard-Umzugsimport.
+Eine Wiederherstellung ist eine ausdrücklich auszuführende Aktion. Die
+Verweisdateien blockieren den Zugriff alter SQLite-Versionen. Ein
+Rollback nur des Codes stellt keine Daten wieder her und wird durch diese
+Sperre am unbemerkten lokalen Weiterschreiben gehindert. Für eine ausdrücklich
+geplante Rückkehr zu SQLite muss der letzte Datenstand kontrolliert exportiert
+werden; aktive Schreiber dürfen dabei nicht parallel weiterlaufen.
 
-## 3. Lesende Bestandsaufnahme
+Die lokalen Datenbankpfade sind Verweisdateien und selbst keine SQLite-
+Datensicherung. Dashboard-Exporte und die Sicherungsfunktionen lesen den
+aktuellen PostgreSQL-Stand und liefern weiterhin gültige SQLite-Kopien.
+Zusätzlich liegen laufend aktualisierte native Rückfallkopien getrennt unter
+`DATA_DIR/backups/pg-current/`; verspätete ältere Cacheveröffentlichungen
+überschreiben dort keine neuere Revision. Die verifizierte Erstsicherung unter
+`DATA_DIR/backups/aiven-first-import/` wird nicht automatisch gelöscht.
 
-Auf dem System mit den **echten** Daten, aus dem Repository-Stamm:
+Konfliktkopien aus der Volume-Verknüpfung bleiben zusätzlich unter
+`DATA_DIR/backups/before-volume/` erhalten. Verschachtelte Dateien werden
+mitgenommen; vorhandene Volume-Dateien und Originale werden nicht gelöscht.
+
+## Grenzen und Betriebsbedingungen
+
+- Es wird das Hauptbot-Volume einschließlich dort abgelegter Louckup-Daten
+  verwendet. Ein eigenständiger Statusbot in einem anderen Railway-Service
+  wird nicht umkonfiguriert; in seinem Image existiert das Pre-Deploy-Werkzeug
+  nicht. Im alten Export enthaltene Statusbot-Dateien bleiben unter
+  `legacy/statusbot/` erhalten, ohne einen zweiten laufenden Service zu starten.
+- Umfangsgrenzen der Übergabe/Sicherung: 256 MiB entpackte Quelldateien und
+  100 MiB komprimiertes Archiv. Überschreitung bricht ab, statt Daten auszulassen.
+  Tarifplatz, gespeicherte Sicherungen und PostgreSQL-Verwaltungsaufwand zählen
+  zusätzlich. Lokale Konfliktkopien werden nicht automatisch rotiert.
+- Pro Prozess werden höchstens vier PostgreSQL-Verbindungen gepoolt. Viele
+  gehostete Worker benötigen ein dazu passendes Aiven-Verbindungslimit.
+- Der Speicher lädt einen gesamten Datenbankstand bei einem Cachemiss, schreibt
+  aber nur geänderte 4-KiB-Blöcke. Das erhält die vorhandene SQLite-Semantik;
+  es ersetzt keinen Nachweis der Leistung unter produktiver Spitzenlast.
+- Netzwerkfehler beim Commit können wie bei anderen Datenbanken ein unklares
+  Bestätigungsergebnis erzeugen. Es gibt keinen ehrlichen 100-Prozent-Nachweis
+  für jeden zukünftigen Netzwerk-, Plattform- oder Hardwarefehler.
+
+## Reproduzierbare Tests
+
+Benötigt: Python 3.11, `bot/requirements.txt`, `bot/requirements-test.txt`,
+Docker und OpenSSL. Der Runner erzeugt einen eigenen lokalen PostgreSQL 16
+mit überprüftem TLS und entfernt seinen Container anschließend:
 
 ```bash
-python tools/aiven_readiness.py --source /data
+bash tools/run_aiven_storage_tests.sh
 ```
 
-Oder lokal für die im Checkout vorhandenen Dateien:
+Optional mit einer privaten Umzugs-ZIP für den vollständigen Datenvergleich:
 
 ```bash
-python tools/aiven_readiness.py --source bot
+bash tools/run_aiven_storage_tests.sh /sicherer/pfad/umzug.zip
 ```
 
-Das Werkzeug öffnet SQLite mit `mode=ro`, zählt Tabellen und Zeilen und erfasst
-Indizes, Trigger, Views und generierte Spalten. Es gibt keine Zeileninhalte
-aus und überspringt Backup-Ordner. Vorhandene WAL-Dateien bleiben berücksichtigt.
-Für eine konsistente Datenübernahme über mehrere Datenbanken muss später ein
-Wartungsfenster alle schreibenden Prozesse einschließlich Custom-Bot-Worker
-anhalten. Eine Bestandsaufnahme allein ist kein vollständiges Backup.
-
-Mit installierten `bot/requirements.txt` und sicher gesetzten Variablen lässt
-sich die Zielverbindung separat lesend prüfen:
+Mit einem bestimmten Interpreter:
 
 ```bash
-python tools/aiven_readiness.py --check-aiven
+CLOUDTIX_TEST_PYTHON=/pfad/venv/bin/python bash tools/run_aiven_storage_tests.sh
 ```
 
-Dabei werden PostgreSQL-Version, Datenbankgröße und TLS-Zustand abgefragt.
-Es werden keine Tabellen angelegt und keine Daten importiert. Der Befehl
-endet bei Fehlern mit Exitcode 1. Verbindungsfehler geben keine URI aus.
+Das private Audit akzeptiert ausschließlich einen lokalen PostgreSQL-Testhost.
+Es vergleicht für jede Tabelle das vollständige Schema und sämtliche typisierten
+Zeilen, prüft Zustandsdateien byteweise und testet einen neuen Prozess nach dem
+Löschen sämtlicher lokaler Datenbankkopien. Es gibt nur Zählwerte aus und räumt
+seinen Test-Namensraum auf. Die Original-ZIP wird nicht verändert.
 
-## 4. Noch erforderliche Arbeiten vor dem Backendwechsel
+Die lokalen Tests ersetzen keine noch nicht ausgeführte Verbindung zum echten
+Aiven-Service und keinen tatsächlichen Railway-Rollout. Die Railway-Secrets
+sind in diesem Entwicklungs-Workspace nicht automatisch verfügbar. Bis zur
+expliziten Push-Freigabe wird nichts hochgeschoben oder ausgerollt.
 
-1. Vollständiges Produktionsbackup inklusive JSON-Dateien, Schlüsseln und
-   Uploads erstellen und dessen Wiederherstellbarkeit absichern.
-2. Alle produktiven SQLite-Verbindungsstellen auf native PostgreSQL-Stores
-   umstellen, einschließlich synchroner Zugriffe und Custom-Bot-Worker.
-3. SQLite-spezifische SQL-Semantik portieren: `PRAGMA`, `sqlite_master`,
-   `INSERT OR REPLACE/IGNORE`, `lastrowid`, Autoincrement, JSON-Ausdrücke,
-   Zeitfunktionen und `BEGIN IMMEDIATE` einschließlich Konkurrenzschutz.
-4. Schema-Migrationen und einen expliziten Import mit Tabellen-/Zeilenzahlen,
-   Discord-ID-Erhalt, Sequenzen, Constraints und konfliktfreiem Wiederanlauf
-   implementieren. Gleichnamige Tabellen verschiedener SQLite-Dateien dürfen
-   nicht miteinander vermischt werden.
-5. Datei-basierte Backups, Umzug, Konfigurationsübernahme und Statusanzeigen
-   für das neue Backend anpassen. Geschwisterdienste separat berücksichtigen.
-6. In einem Wartungsfenster importieren, Daten vergleichen und erst danach
-   PostgreSQL als produktives Backend aktivieren. Kein paralleles Schreiben
-   in alte und neue Datenbanken. Rollbackstand erhalten.
 
-Ohne diese Schritte wäre „alles auf Aiven umgestellt“ eine falsche Aussage.
-Auch eine regelmäßig nach Aiven hochgeladene SQLite-Datei wäre lediglich eine
-Sicherung und keine native PostgreSQL-Umstellung.
+## Prüfprotokoll vom 18.10.2026
+
+- **70/70 PostgreSQL-Integrationstests bestanden**, keine übersprungenen Fälle.
+  Darunter Importabbruch, parallele Erstaktivierung, WAL, Transaktionen,
+  Savepoints, Prozessabsturz, Neustart, fehlende Secrets, falsche CA,
+  beschädigte/fehlende Blöcke, spät publizierte alte Cachekopien, Dateierhalt,
+  alte SQLite-Clients nach dem Cutover, lokale Rückfallsicherungen und
+  individuell verschachtelte Louckup-Datenbankpfade,
+  explizite Wiederherstellung, Sperren bis nach dem Commit, alle registrierten
+  produktiven Cogs und die echten Schicht-/Aktivitäts-/Sticky-/Nickname-Stores.
+- Die bereitgestellte private ZIP wurde gegen einen **isolierten lokalen
+  PostgreSQL 16 mit geprüftem TLS** geprüft: **94 Datenbanken, 490 Tabellen,
+  29.914 typisierte Datensätze und 21 zusätzliche Zustandsdateien** unverändert.
+  Sämtliche Schemata/Indizes und Zeilen wurden verglichen. Nach Löschen aller
+  lokalen Datenbankpfade konnte ein neuer Prozess alle 94 Stände lesen.
+  Ein weiterer Deploy importierte keinen alten Stand erneut.
+- Die vier vorhandenen Standalone-Suites für Umzug, Backups, Persistenz je
+  Modul sowie Start/Premium bestanden mit **190 positiven Prüfpunkten**.
+  Veraltete Mock-Signaturen wurden korrigiert; die Backup-Fehlerpfade werden
+  ausdrücklich tatsächlich ausgeführt. Ein anfänglicher gemeinsamer pytest-
+  Aufruf war nicht der vorgesehene Runner dieser alten Skripte; maßgeblich
+  sind ihre erneut ausgeführten dokumentierten Standalone-Läufe.
+- Python-Syntax, Shell-Syntax, TOML-Konfiguration, relevante Ruff-Prüfungen
+  und `git diff --check` bestanden. Der vollständige Python-3.11-Compilelauf
+  umfasst Bot, Statusbot, Louckup und die Integrationssuite. Zwei ältere
+  Test-f-Strings wurden dafür ohne Änderung ihrer Prüfregeln kompatibel gemacht. SQLite-Serialisierung wurde zusätzlich
+  im echten `python:3.11-slim`-Basisimage geprüft.
+- Der bestehende **manuelle** GitHub-Workflow führt die neue Integrationssuite
+  separat unter Python 3.11 aus. Seine manuellen Trigger bleiben erhalten;
+  die neue pytest-Suite wird vom alten Skript-Runner nicht als leerer Test
+  fehlgezählt.
+- Eine DeprecationWarning von Discords `audioop`-Import unter Python 3.11
+  ist kein fehlgeschlagener Test. **Nicht geprüft:** tatsächlicher Aiven-
+  Account, produktive Railway-Installation, produktiver Discord-Login oder
+  Spitzenlast. Es wurde kein vollständiger Produktions-Docker-Build ausgeführt.
+  Erfolgreiche lokale Tests sind keine Zusicherung für jeden zukünftigen
+  Provider-/Netzwerkfehler und keine Behauptung vollständiger Codeabdeckung.

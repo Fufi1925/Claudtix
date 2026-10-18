@@ -1,4 +1,4 @@
-"""Pre-start recovery snapshots in PostgreSQL; SQLite remains the live backend.
+"""Pre-start recovery snapshots alongside the PostgreSQL-backed SQLite runtime.
 
 Snapshots are never restored automatically. A stale ZIP must not overwrite the
 newer volume. This module has no Discord/API imports or source-archive access.
@@ -16,7 +16,7 @@ import tempfile
 import time
 import zipfile
 
-from database.postgres import ConfigurationError, connection
+from database.postgres import connection
 
 MAX_ARCHIVE_BYTES = 100 * 1024 * 1024
 MAX_SOURCE_BYTES = 256 * 1024 * 1024
@@ -70,7 +70,7 @@ def _source_files(root: Path) -> list[Path]:
         if any((base / name).is_symlink() for name in dirs):
             raise BackupError("Ein verknüpfter Datenordner ist nicht vollständig erfassbar.")
         for name in sorted(names):
-            if name.startswith(".env") or name.endswith((".lock", "-wal", "-shm", "-journal")):
+            if name.startswith((".env", ".pg-cache-", ".json-", ".cloudtix-emojis-", ".cloudtix-emoji-retirement-")) or name.endswith((".lock", "-wal", "-shm", "-journal")):
                 continue
             path = base / name
             if path.is_symlink() or not stat.S_ISREG(path.stat().st_mode):
@@ -241,7 +241,7 @@ def run_before_start() -> dict:
         target = Path(directory) / "live.zip"
         manifest = create_snapshot(root, target)
         backup_id = save_to_aiven(target.read_bytes(), manifest)
-    return {"backup_id": backup_id, "files": len(manifest["files"]), "databases": manifest["sqlite_databases"], "tables": manifest["tables"], "rows": manifest["rows"], "runtime_backend": "sqlite"}
+    return {"backup_id": backup_id, "files": len(manifest["files"]), "databases": manifest["sqlite_databases"], "tables": manifest["tables"], "rows": manifest["rows"], "runtime_backend": "postgresql-sqlite-images"}
 
 
 def download_latest(output: Path) -> int:

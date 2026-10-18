@@ -167,6 +167,8 @@ def sammle_dateien() -> list[str]:
     # Konfigurationen und verschluesselte Dateien ohne Registry-Aenderung da.
     if os.path.isdir(wurzel):
         for name in os.listdir(wurzel):
+            if name == ".cloudtix-postgres-active.json":
+                continue  # Infrastructure identity must not move to another service.
             voll = os.path.join(wurzel, name)
             if os.path.isfile(voll) and name.lower().endswith(PERSISTENTE_ENDUNGEN):
                 if not name.endswith(UEBERSPRINGEN):
@@ -306,7 +308,13 @@ def _sha256(pfad: str) -> str:
 def _ist_sqlite(pfad: str) -> bool:
     try:
         with open(pfad, "rb") as handle:
-            return handle.read(16) == b"SQLite format 3\x00"
+            header = handle.read(40)
+        if header[:16] == b"SQLite format 3\x00":
+            return True
+        if header.startswith(b"CLOUDTIX_POSTGRESQL_REFERENCE_V1\n"):
+            from database.runtime import enabled, managed_path
+            return enabled() and managed_path(pfad) is not None
+        return False
     except OSError:
         return False
 
@@ -536,6 +544,7 @@ def _spiele_ein(
         )
 
     sicherungs_ordner = ""
+    sicherungs_fehler = []
     if sicherung:
         stempel = time.strftime("%Y%m%d-%H%M%S")
         sicherungs_ordner = os.path.join("db", "backups", f"vor-umzug-{stempel}")
@@ -547,9 +556,12 @@ def _spiele_ein(
                 continue
             abgelegt = os.path.join(ziel, rel.replace("/", "__"))
             try:
-                shutil.copy2(quelle, abgelegt)
-            except Exception as exc:
-                print(f"[umzug] Sicherung von {rel} fehlgeschlagen: {exc}")
+                _konsistente_kopie(quelle, abgelegt)
+            except Exception:
+                sicherungs_fehler.append(rel)
+        if sicherungs_fehler:
+            archiv.close()
+            raise ValueError("Sicherheitskopie unvollständig; es wurden keine Daten ersetzt.")
 
     geschrieben: list[str] = []
     fehlgeschlagen: list[str] = []
@@ -567,7 +579,13 @@ def _spiele_ein(
             vorlaeufig = f"{ziel}.umzug-neu"
             with archiv.open(name) as quelle, open(vorlaeufig, "wb") as senke:
                 shutil.copyfileobj(quelle, senke, length=1024 * 1024)
-            os.replace(vorlaeufig, ziel)
+            from database.runtime import restore_payload
+            with open(vorlaeufig, "rb") as handle:
+                handled = restore_payload(ziel, handle.read())
+            if handled:
+                os.unlink(vorlaeufig)
+            else:
+                os.replace(vorlaeufig, ziel)
             geschrieben.append(name)
         except Exception as exc:
             fehlgeschlagen.append(f"{name}: {exc}")

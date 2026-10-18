@@ -11,6 +11,7 @@ builder = "DOCKERFILE"
 #   status bot  ->  statusbot/Dockerfile
 
 [deploy]
+preDeployCommand = ["sh -c 'if [ -f /app/tools/aiven_legacy_capture.py ]; then python /app/tools/aiven_legacy_capture.py; fi'"]
 restartPolicyType = "ON_FAILURE"
 restartPolicyMaxRetries = 5
 

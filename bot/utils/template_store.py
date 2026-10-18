@@ -319,6 +319,8 @@ def _secret() -> bytes:
         # 0600: nur der Bot selbst. Auf Railway laeuft ohnehin nur ein
         # Prozess, aber ein weltlesbarer Schluessel neben der Datenbank
         # waere schlicht schlampig.
+        from database.runtime import write_file_before_local
+        write_file_before_local(SECRET_FILE, raw)
         handle = os.open(SECRET_FILE, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
         with os.fdopen(handle, "wb") as file:
             file.write(raw)

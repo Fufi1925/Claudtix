@@ -1,0 +1,477 @@
+"""SQLite API backed by authoritative, transactionally locked PostgreSQL images.
+
+Connections use a private SQLite interpreter. Reads refresh from PostgreSQL;
+writes are acknowledged only after the PostgreSQL commit succeeds. Persistent
+files are caches for discovery/export, never an offline write fallback.
+"""
+from __future__ import annotations
+
+from collections import OrderedDict
+from contextlib import nullcontext
+import hashlib
+import json
+import fcntl
+import logging
+import os
+from pathlib import Path
+import sqlite3
+import tempfile
+import threading
+from urllib.parse import unquote, urlsplit, parse_qs
+
+from database import store
+
+native_connect = sqlite3.connect
+_installed = False
+_cache = OrderedDict()
+_cache_size = 0
+_cache_lock = threading.Lock()
+_MAX_CACHE = 32 * 1024 * 1024
+LOGGER = logging.getLogger(__name__)
+
+
+def enabled():
+    return _installed
+
+
+def managed_path(database, *, uri=False):
+    value = os.fsdecode(database)
+    if value == ":memory:" or value == "":
+        return None
+    if uri and value.startswith("file:"):
+        parsed = urlsplit(value)
+        if parsed.netloc not in {"", "localhost"}:
+            raise sqlite3.OperationalError("Remote SQLite URI is unsupported")
+        if parse_qs(parsed.query).get("mode") == ["memory"]:
+            return None
+        value = unquote(parsed.path)
+    absolute = Path(value).resolve()
+    root = Path(os.environ["DATA_DIR"]).resolve()
+    if absolute.is_relative_to(root):
+        relative = absolute.relative_to(root)
+        if "backups" in relative.parts:
+            return None
+        return relative.as_posix(), absolute
+    # Known legacy paths may be opened before storage.py links them.
+    bot = Path(__file__).resolve().parents[1]
+    if absolute.is_relative_to(bot):
+        relative = absolute.relative_to(bot)
+        if "backups" not in relative.parts and (
+            relative.parts[0] == "db" or len(relative.parts) == 1
+        ) and absolute.suffix.lower() in {".db", ".sqlite", ".sqlite3"}:
+            return relative.as_posix(), root / relative
+    return None
+
+
+def file_path(path):
+    root = Path(os.environ["DATA_DIR"]).resolve()
+    absolute = Path(path).resolve()
+    if absolute.is_relative_to(root) and "backups" not in absolute.relative_to(root).parts:
+        return absolute.relative_to(root).as_posix()
+    return None
+
+
+def write_file_before_local(path, data: bytes):
+    if _installed and (relative := file_path(path)) is not None:
+        store.save_file(relative, data)
+
+
+def file_write_gate(path):
+    return store.file_write_gate() if _installed and file_path(path) is not None else nullcontext()
+
+
+def restore_payload(path, payload: bytes) -> bool:
+    """Explicit restore into the authoritative store; never a cache-only import."""
+    if not _installed:
+        return False
+    relative = file_path(path)
+    if relative is None:
+        return False
+    destination = Path(path).resolve()
+    if destination.suffix.lower() in {".db", ".sqlite", ".sqlite3"}:
+        from database.migration import image_of
+        source = native_connect(":memory:")
+        try:
+            normalized = bytearray(payload)
+            if normalized[:16] != b"SQLite format 3\x00":
+                raise sqlite3.DatabaseError("Restore source is not a SQLite database")
+            normalized[18:20] = b"\x01\x01"
+            source.deserialize(bytes(normalized))
+            image, _ = image_of(source)
+        finally:
+            source.close()
+        with store.transaction() as db:
+            store.live_access_gate(db)
+            if not store.ready(db):
+                raise sqlite3.OperationalError("PostgreSQL import is incomplete")
+            store.database_lock(db, relative)
+            revision = store.write_image(db, relative, image)
+        materialize_database(destination, relative, revision, hashlib.sha256(image).hexdigest(), image)
+    else:
+        store.save_file(relative, payload)
+        materialize(destination, payload)
+    return True
+
+
+def _cached(path, revision, payload=None):
+    global _cache_size
+    key = (store.scope(), path, revision)
+    with _cache_lock:
+        if payload is None:
+            result = _cache.get(key)
+            if result is not None:
+                _cache.move_to_end(key)
+            return result
+        if key not in _cache and len(payload) <= _MAX_CACHE:
+            _cache[key] = payload
+            _cache_size += len(payload)
+            while _cache_size > _MAX_CACHE:
+                _, removed = _cache.popitem(last=False)
+                _cache_size -= len(removed)
+        return payload
+
+
+def empty_image():
+    db = native_connect(":memory:")
+    try:
+        db.execute("PRAGMA user_version=0")
+        return db.serialize()
+    finally:
+        db.close()
+
+
+def materialize(path: Path, payload: bytes):
+    """Refresh a non-authoritative discovery/export cache atomically."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temporary = None
+    try:
+        with tempfile.NamedTemporaryFile(dir=path.parent, prefix=".pg-cache-", delete=False) as handle:
+            temporary = handle.name
+            os.chmod(temporary, 0o600)
+            handle.write(payload)
+            handle.flush()
+            os.fsync(handle.fileno())
+        os.replace(temporary, path)
+    finally:
+        if temporary and os.path.exists(temporary):
+            os.unlink(temporary)
+
+
+def materialize_reference(path, relative, revision, digest, size):
+    # Intentionally NOT a SQLite database: an old image must fail closed,
+    # rather than acknowledge writes into a stale local copy after rollback.
+    reference = {"scope": store.scope(), "path": relative, "revision": revision, "sha256": digest, "bytes": size}
+    materialize(path, b"CLOUDTIX_POSTGRESQL_REFERENCE_V1\n" + json.dumps(reference).encode())
+
+
+def materialize_database(path, relative, revision, digest, payload):
+    # Keep a valid, private SQLite recovery copy outside the legacy live
+    # paths. Old images cannot accidentally write into it on rollback.
+    root = Path(os.environ["DATA_DIR"]).resolve()
+    locks = root / "backups" / "pg-cache-locks"
+    locks.mkdir(parents=True, exist_ok=True)
+    lock_path = locks / hashlib.sha256(relative.encode()).hexdigest()
+    descriptor = os.open(lock_path, os.O_RDWR | os.O_CREAT | os.O_NOFOLLOW, 0o600)
+    with os.fdopen(descriptor, "a") as handle:
+        fcntl.flock(handle, fcntl.LOCK_EX)
+        try:
+            try:
+                raw = path.read_bytes()
+                prefix = b"CLOUDTIX_POSTGRESQL_REFERENCE_V1\n"
+                current = json.loads(raw[len(prefix):]) if raw.startswith(prefix) else {}
+                if not isinstance(current, dict):
+                    current = {}
+                if current.get("scope") == store.scope() and int(current.get("revision", 0)) > revision:
+                    return  # A newer writer already published its recovery copy.
+            except (OSError, ValueError, TypeError, OverflowError):
+                pass
+            recovery = root / "backups" / "pg-current" / relative
+            materialize(recovery, payload)
+            materialize_reference(path, relative, revision, digest, len(payload))
+        finally:
+            fcntl.flock(handle, fcntl.LOCK_UN)
+
+
+def database_size(path):
+    return database_sizes([path])[path]
+
+
+def database_sizes(paths):
+    managed = {path: managed_path(path) for path in paths} if _installed else {}
+    remote = {}
+    names = [entry[0] for entry in managed.values() if entry is not None]
+    if names:
+        with store.transaction() as db:
+            remote = dict(db.execute("SELECT path,size FROM public.cloudtix_sqlite_images WHERE scope=%s AND path=ANY(%s)", (store.scope(), names)).fetchall())
+    result = {}
+    for path in paths:
+        entry = managed.get(path)
+        result[path] = remote[entry[0]] if entry and entry[0] in remote else os.path.getsize(path)
+    return result
+
+
+class Cursor(sqlite3.Cursor):
+    def execute(self, sql, parameters=()):
+        self._buffer = []
+        self._offset = 0
+        def run():
+            super(Cursor, self).execute(sql, parameters)
+            if self.description is not None:
+                self._buffer = super(Cursor, self).fetchall()
+        self.connection._operation(run)
+        return self
+
+    def executemany(self, sql, parameters):
+        self._buffer = []
+        self._offset = 0
+        self.connection._operation(lambda: super(Cursor, self).executemany(sql, parameters))
+        return self
+
+    def executescript(self, script):
+        self._buffer = []
+        self._offset = 0
+        if self.connection.in_transaction:
+            self.connection.commit()
+        def run():
+            super(Cursor, self).executescript(script)
+            if self.description is not None:
+                self._buffer = super(Cursor, self).fetchall()
+        self.connection._operation(run)
+        return self
+
+    def fetchone(self):
+        if self._offset >= len(self._buffer):
+            return None
+        row = self._buffer[self._offset]
+        self._offset += 1
+        return row
+
+    def fetchmany(self, size=None):
+        size = self.arraysize if size is None else size
+        if size < 0:
+            return self.fetchall()
+        result = self._buffer[self._offset:self._offset + size]
+        self._offset += len(result)
+        return result
+
+    def fetchall(self):
+        result = self._buffer[self._offset:]
+        self._offset = len(self._buffer)
+        return result
+
+    def __iter__(self):
+        return self
+
+    def __next__(self):
+        row = self.fetchone()
+        if row is None:
+            raise StopIteration
+        return row
+
+
+class Connection(sqlite3.Connection):
+    def __init__(self, path, cache_path, *, timeout=5, isolation_level="", check_same_thread=True, readonly=False, **kwargs):
+        super().__init__(":memory:", timeout=timeout, isolation_level=isolation_level,
+                         check_same_thread=check_same_thread, **kwargs)
+        self._path = path
+        self._scope = store.scope()
+        self._cache_path = cache_path
+        self._readonly = readonly
+        self._postgres = None
+        self._lease_pool = None
+        self._revision = None
+        self._original_hash = None
+        self._original_image = None
+        self._closed = False
+        self._mutex = threading.RLock()
+
+    def _acquire(self):
+        if store.scope() != self._scope:
+            raise sqlite3.OperationalError("PostgreSQL scope changed; open a new connection")
+        if self._postgres is not None:
+            return
+        self._lease_pool = store.pool()
+        db = self._lease_pool.getconn(timeout=20)
+        try:
+            store.live_access_gate(db)
+            if not store.ready(db):
+                raise sqlite3.OperationalError("PostgreSQL import is incomplete")
+            store.database_lock(db, self._path)
+            row = db.execute("SELECT revision,sha256,size FROM public.cloudtix_sqlite_images WHERE scope=%s AND path=%s", (store.scope(), self._path)).fetchone()
+            if row is None:
+                known = db.execute("SELECT 1 FROM public.cloudtix_sqlite_catalog WHERE scope=%s AND path=%s", (store.scope(), self._path)).fetchone()
+                if known:
+                    raise sqlite3.DatabaseError("A registered PostgreSQL database image is missing; refusing an empty replacement")
+                if self._readonly:
+                    raise sqlite3.OperationalError("Database does not exist")
+                payload = empty_image()
+                digest = hashlib.sha256(payload).hexdigest()
+                store.write_image(db, self._path, payload)
+                row = (1, digest, len(payload))
+                _cached(self._path, 1, payload)
+            revision, digest, size = row
+            payload = _cached(self._path, revision)
+            if payload is None:
+                try:
+                    payload = store.read_image(db, self._path, expected=(digest, size))
+                except RuntimeError:
+                    raise sqlite3.DatabaseError("PostgreSQL database image failed integrity verification") from None
+                _cached(self._path, revision, payload)
+            # Always verify a reused cache against the authoritative digest too.
+            if hashlib.sha256(payload).hexdigest() != digest:
+                raise sqlite3.DatabaseError("Database cache digest mismatch")
+            if self._revision != revision:
+                super().deserialize(payload)
+                # Serialized disk WAL databases must become standalone memory DBs.
+                self._revision = revision
+            if self._readonly:
+                super().execute("PRAGMA query_only=ON")
+            self._original_hash = digest
+            self._original_image = payload
+            self._postgres = db
+        except BaseException:
+            db.rollback()
+            store.pool().putconn(db)
+            raise
+
+    def _release(self, *, commit):
+        db, self._postgres = self._postgres, None
+        if db is None:
+            return
+        try:
+            if commit:
+                payload = super().serialize()
+                digest = hashlib.sha256(payload).hexdigest()
+                if digest != self._original_hash:
+                    revision = store.write_image(db, self._path, payload, previous=self._original_image)
+                else:
+                    revision = self._revision
+                db.commit()
+                self._revision = revision
+                _cached(self._path, revision, payload)
+                # Cache writes happen after durable commit. A full disk must not
+                # turn a successful remote commit into a misleading SQL failure.
+                try:
+                    if digest != self._original_hash or not self._cache_path.exists():
+                        materialize_database(self._cache_path, self._path, revision, digest, payload)
+                except Exception:
+                    LOGGER.warning("PostgreSQL write committed; local discovery cache could not be refreshed")
+            else:
+                db.rollback()
+                self._revision = None
+        except BaseException:
+            self._revision = None
+            db.rollback()
+            raise
+        finally:
+            store.pool().putconn(db)
+
+    def _operation(self, operation):
+        with self._mutex:
+            if self._closed:
+                raise sqlite3.ProgrammingError("Cannot operate on a closed database")
+            self._acquire()
+            try:
+                result = operation()
+            except BaseException:
+                if not self.in_transaction:
+                    self._release(commit=False)
+                raise
+            if not self.in_transaction:
+                self._release(commit=True)
+            return result
+
+    def cursor(self, factory=Cursor):
+        if not isinstance(factory, type) or not issubclass(factory, Cursor):
+            raise sqlite3.NotSupportedError("Managed databases require the PostgreSQL-aware cursor")
+        return super().cursor(factory)
+
+    def __del__(self):
+        # sqlite3 normally rolls back an abandoned connection. Its remote
+        # lease must be returned too, even when GC runs on another thread.
+        db = getattr(self, "_postgres", None)
+        if db is not None:
+            self._postgres = None
+            try:
+                db.rollback()
+            except Exception:
+                pass
+            try:
+                self._lease_pool.putconn(db)
+            except Exception:
+                db.close()
+
+    def execute(self, sql, parameters=()):
+        return self.cursor().execute(sql, parameters)
+
+    def executemany(self, sql, parameters):
+        return self.cursor().executemany(sql, parameters)
+
+    def executescript(self, script):
+        return self.cursor().executescript(script)
+
+    def commit(self):
+        with self._mutex:
+            super().commit()
+            self._release(commit=True)
+
+    def rollback(self):
+        with self._mutex:
+            super().rollback()
+            self._release(commit=False)
+
+    def close(self):
+        with self._mutex:
+            if self._closed:
+                return
+            try:
+                super().rollback()
+                self._release(commit=False)
+            finally:
+                self._closed = True
+                super().close()
+
+    def backup(self, target, *, pages=-1, progress=None, name="main", sleep=0.250):
+        return self._operation(lambda: super(Connection, self).backup(target, pages=pages, progress=progress, name=name, sleep=sleep))
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, exc_type, exc_value, traceback):
+        if exc_type is None:
+            self.commit()
+        else:
+            self.rollback()
+        return False
+
+
+def connect(database, timeout=5.0, detect_types=0, isolation_level="", check_same_thread=True, factory=None, cached_statements=128, uri=False, **kwargs):
+    managed = managed_path(database, uri=uri)
+    if managed is None:
+        options = dict(timeout=timeout, detect_types=detect_types, isolation_level=isolation_level,
+                       check_same_thread=check_same_thread, cached_statements=cached_statements, uri=uri, **kwargs)
+        if factory is not None:
+            options["factory"] = factory
+        return native_connect(database, **options)
+    if factory not in (None, sqlite3.Connection):
+        raise sqlite3.NotSupportedError("Custom connection factory is unsupported for managed PostgreSQL databases")
+    readonly = uri and parse_qs(urlsplit(os.fsdecode(database)).query).get("mode") == ["ro"]
+    return Connection(*managed, timeout=timeout, detect_types=detect_types, isolation_level=isolation_level,
+                      check_same_thread=check_same_thread, cached_statements=cached_statements, readonly=readonly, **kwargs)
+
+
+def install_if_enabled():
+    global _installed
+    if _installed:
+        return True
+    marker = Path(os.environ.get("DATA_DIR", "/data")) / ".cloudtix-postgres-active.json"
+    if not store.configured():
+        if marker.exists():
+            raise RuntimeError("PostgreSQL was activated; refusing a local SQLite fallback without Aiven configuration")
+        return False
+    with store.transaction() as db:
+        if not store.ready(db):
+            raise RuntimeError("Automatic PostgreSQL import must finish before starting bot workers")
+    sqlite3.connect = connect
+    _installed = True
+    return True

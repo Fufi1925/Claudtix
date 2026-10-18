@@ -1,0 +1,925 @@
+"""Integration tests require a disposable PostgreSQL server with verified TLS.
+
+Set CLOUDTIX_TEST_POSTGRES_URL and CLOUDTIX_TEST_CA (PEM file path). Production
+Railway scopes are never used. No Discord login is performed.
+"""
+from __future__ import annotations
+
+import asyncio
+from concurrent.futures import ThreadPoolExecutor
+import hashlib
+import io
+import json
+import os
+from pathlib import Path
+import sqlite3
+import sys
+import uuid
+import zipfile
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "bot"))
+from database import runtime, store
+from database.deploy_backup import BackupError, create_snapshot, verify_snapshot
+from database.migration import activate, capture_legacy, validate_legacy
+from database.postgres import ConfigurationError, Settings, connection
+
+
+def legacy_zip(files):
+    buffer = io.BytesIO()
+    metadata = {"archiv_version": 2, "vollstaendig": True, "sha256": {}}
+    with zipfile.ZipFile(buffer, "w", compression=zipfile.ZIP_DEFLATED) as archive:
+        for name, data in files.items():
+            archive.writestr(name, data)
+            metadata["sha256"][name] = hashlib.sha256(data).hexdigest()
+        archive.writestr("umzug-info.json", json.dumps(metadata))
+    return buffer.getvalue()
+
+
+def sqlite_payload(tmp_path, values=None):
+    path = tmp_path / (uuid.uuid4().hex + ".db")
+    db = runtime.native_connect(path)
+    db.executescript("CREATE TABLE people (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT, extra BLOB, discord_id INTEGER UNIQUE); CREATE INDEX people_name ON people(name);")
+    db.executemany("INSERT INTO people(name,extra,discord_id) VALUES (?,?,?)", values or [("Cloudy", b"\x00\xff", 1303627964734246944)])
+    db.commit()
+    db.close()
+    return path.read_bytes()
+
+
+@pytest.fixture
+def pg(monkeypatch, tmp_path):
+    url = os.environ.get("CLOUDTIX_TEST_POSTGRES_URL")
+    ca = os.environ.get("CLOUDTIX_TEST_CA")
+    if not url or not ca:
+        pytest.fail("Disposable TLS PostgreSQL test configuration is required; tests are not silently skipped")
+    monkeypatch.delenv("RAILWAY_ENVIRONMENT_ID", raising=False)
+    monkeypatch.setenv("RAILWAY_SERVICE_ID", "integration-" + uuid.uuid4().hex)
+    monkeypatch.setenv("AIVEN_DATABASE_URL", url)
+    monkeypatch.setenv("AIVEN_CA_CERT", Path(ca).read_text())
+    root = tmp_path / "volume"
+    root.mkdir()
+    monkeypatch.setenv("DATA_DIR", str(root))
+    monkeypatch.delenv("LOUCKUP_DB_PATH", raising=False)
+    store.shutdown()
+    with store.transaction() as db:
+        store.ensure_schema(db)
+    yield root
+    sqlite3.connect = runtime.native_connect
+    runtime._installed = False
+    store.shutdown()
+    runtime._cache.clear()
+    runtime._cache_size = 0
+
+
+def seed_handoff(payload):
+    validate_legacy(payload)
+    with store.transaction() as db:
+        db.execute("INSERT INTO public.cloudtix_legacy_handoffs(scope,sha256,payload) VALUES (%s,%s,%s)", (store.scope(), hashlib.sha256(payload).hexdigest(), payload))
+
+
+def imported(pg, tmp_path):
+    seed_handoff(legacy_zip({"db/people.db": sqlite_payload(tmp_path), "ignore.json": b'{"guilds":{}}', "db/template_secret.key": b"test-key-never-production"}))
+    result = activate()
+    runtime.install_if_enabled()
+    return pg / "db" / "people.db", result
+
+
+def test_first_import_preserves_values_indexes_and_key(pg, tmp_path):
+    path, result = imported(pg, tmp_path)
+    assert (result["databases"], result["tables"], result["rows"]) == (1, 1, 1)
+    with sqlite3.connect(path) as db:
+        assert db.execute("SELECT name,extra,discord_id FROM people").fetchall() == [("Cloudy", b"\x00\xff", 1303627964734246944)]
+        assert db.execute("SELECT name FROM sqlite_master WHERE type='index' AND name='people_name'").fetchone()
+    assert (pg / "db/template_secret.key").read_bytes() == b"test-key-never-production"
+
+
+def test_volume_newer_than_handoff_wins(pg, tmp_path):
+    old = sqlite_payload(tmp_path)
+    fresh = sqlite_payload(tmp_path, [("newer", b"fresh", 987654321098765432)])
+    (pg / "db").mkdir()
+    (pg / "db/people.db").write_bytes(fresh)
+    seed_handoff(legacy_zip({"db/people.db": old, "channels.json": b"{}"}))
+    assert activate()["rows"] == 1
+    runtime.install_if_enabled()
+    with sqlite3.connect(pg / "db/people.db") as db:
+        assert db.execute("SELECT name FROM people").fetchone()[0] == "newer"
+
+
+def test_wal_data_is_imported(pg, tmp_path):
+    (pg / "db").mkdir()
+    path = pg / "db/live.db"
+    live = runtime.native_connect(path)
+    try:
+        live.execute("PRAGMA journal_mode=WAL")
+        live.execute("CREATE TABLE events(id INTEGER PRIMARY KEY, message TEXT)")
+        live.execute("INSERT INTO events VALUES (1,'confirmed WAL event')")
+        live.commit()
+        seed_handoff(legacy_zip({"db/people.db": sqlite_payload(tmp_path)}))
+        assert activate()["databases"] == 2
+    finally:
+        live.close()
+    runtime.install_if_enabled()
+    with sqlite3.connect(path) as db:
+        assert db.execute("SELECT message FROM events").fetchone()[0] == "confirmed WAL event"
+
+
+def test_no_handoff_aborts_without_creating_ready_marker(pg):
+    with pytest.raises(BackupError):
+        activate()
+    with store.transaction() as db:
+        assert not store.ready(db)
+        assert db.execute("SELECT COUNT(*) FROM public.cloudtix_sqlite_images WHERE scope=%s", (store.scope(),)).fetchone()[0] == 0
+
+
+def test_import_failure_rolls_back_all_images(pg, tmp_path):
+    # Correct archive hashes, but one source is not a database.
+    seed_handoff(legacy_zip({"db/a.db": sqlite_payload(tmp_path), "db/z.db": b"not sqlite"}))
+    with pytest.raises(sqlite3.DatabaseError):
+        activate()
+    with store.transaction() as db:
+        assert not store.ready(db)
+        assert db.execute("SELECT COUNT(*) FROM public.cloudtix_sqlite_images WHERE scope=%s", (store.scope(),)).fetchone()[0] == 0
+
+
+def test_commit_is_durable_after_local_cache_is_deleted(pg, tmp_path):
+    path, _ = imported(pg, tmp_path)
+    with sqlite3.connect(path) as db:
+        db.execute("UPDATE people SET name='durable'")
+    path.unlink()
+    with sqlite3.connect(path) as db:
+        assert db.execute("SELECT name FROM people").fetchone()[0] == "durable"
+
+
+def test_redeploy_never_reimports_old_handoff(pg, tmp_path):
+    path, _ = imported(pg, tmp_path)
+    with sqlite3.connect(path) as db:
+        db.execute("UPDATE people SET name='after first deploy'")
+    # Even a stale local cache is not a migration source after activation.
+    path.write_bytes(sqlite_payload(tmp_path))
+    result = activate()
+    assert result["already_migrated"] is True
+    with sqlite3.connect(path) as db:
+        assert db.execute("SELECT name FROM people").fetchone()[0] == "after first deploy"
+
+
+def test_rollback_and_context_exception_do_not_save(pg, tmp_path):
+    path, _ = imported(pg, tmp_path)
+    with pytest.raises(ValueError):
+        with sqlite3.connect(path) as db:
+            db.execute("UPDATE people SET name='must roll back'")
+            raise ValueError("cancel")
+    db = sqlite3.connect(path)
+    db.execute("UPDATE people SET name='also roll back'")
+    db.rollback()
+    assert db.execute("SELECT name FROM people").fetchone()[0] == "Cloudy"
+    db.close()
+
+
+def test_close_discards_uncommitted_changes(pg, tmp_path):
+    path, _ = imported(pg, tmp_path)
+    db = sqlite3.connect(path)
+    db.execute("DELETE FROM people")
+    db.close()
+    with sqlite3.connect(path) as db:
+        assert db.execute("SELECT COUNT(*) FROM people").fetchone()[0] == 1
+
+
+def test_many_concurrent_transactions_do_not_lose_updates(pg, tmp_path):
+    path, _ = imported(pg, tmp_path)
+    with sqlite3.connect(path) as db:
+        db.execute("CREATE TABLE counter(value INTEGER NOT NULL)")
+        db.execute("INSERT INTO counter VALUES (0)")
+    def increment(_):
+        with sqlite3.connect(path) as db:
+            db.execute("BEGIN IMMEDIATE")
+            value = db.execute("SELECT value FROM counter").fetchone()[0]
+            db.execute("UPDATE counter SET value=?", (value + 1,))
+    with ThreadPoolExecutor(max_workers=8) as executor:
+        list(executor.map(increment, range(60)))
+    with sqlite3.connect(path) as db:
+        assert db.execute("SELECT value FROM counter").fetchone()[0] == 60
+
+
+def test_row_factory_cursor_buffer_and_lastrowid(pg, tmp_path):
+    path, _ = imported(pg, tmp_path)
+    with sqlite3.connect(path) as db:
+        db.row_factory = sqlite3.Row
+        cursor = db.cursor()
+        cursor.execute("INSERT INTO people(name) VALUES (?)", ("second",))
+        assert cursor.lastrowid == 2
+        cursor.execute("SELECT name FROM people ORDER BY id")
+        db.execute("SELECT 1")
+        assert cursor.fetchone()["name"] == "Cloudy"
+        assert cursor.fetchmany(1)[0]["name"] == "second"
+        assert cursor.fetchall() == []
+
+
+def test_sqlite_specific_sql_is_preserved(pg, tmp_path):
+    path, _ = imported(pg, tmp_path)
+    with sqlite3.connect(path) as db:
+        db.executescript("CREATE TABLE data(id INTEGER PRIMARY KEY, value TEXT COLLATE NOCASE); INSERT OR IGNORE INTO data VALUES(1,'Alpha');")
+        db.execute("INSERT OR REPLACE INTO data VALUES(1,'Beta')")
+        assert db.execute("SELECT value FROM data WHERE value='beta' COLLATE NOCASE").fetchone()[0] == "Beta"
+        assert db.execute("SELECT json_extract('{\"x\":2}','$.x')").fetchone()[0] == 2
+        assert len(db.execute("PRAGMA table_info(data)").fetchall()) == 2
+        assert db.execute("SELECT strftime('%Y',0,'unixepoch')").fetchone()[0] == "1970"
+
+
+def test_readonly_managed_uri_rejects_write(pg, tmp_path):
+    path, _ = imported(pg, tmp_path)
+    db = sqlite3.connect(path.as_uri() + "?mode=ro", uri=True)
+    try:
+        assert db.execute("SELECT COUNT(*) FROM people").fetchone()[0] == 1
+        with pytest.raises(sqlite3.OperationalError):
+            db.execute("DELETE FROM people")
+    finally:
+        db.close()
+
+
+def test_export_backup_is_plain_sqlite(pg, tmp_path):
+    path, _ = imported(pg, tmp_path)
+    with sqlite3.connect(path) as source:
+        with sqlite3.connect(tmp_path / "export.db") as target:
+            source.backup(target)
+            assert target.execute("SELECT name FROM people").fetchone()[0] == "Cloudy"
+            assert not isinstance(target, runtime.Connection)
+
+
+def test_new_feature_database_is_created_in_postgres(pg, tmp_path):
+    imported(pg, tmp_path)
+    with sqlite3.connect(pg / "db/new-feature.db") as db:
+        db.execute("CREATE TABLE state(id INTEGER PRIMARY KEY, value TEXT)")
+        db.execute("INSERT INTO state VALUES (1,'new feature')")
+    with store.transaction() as db:
+        assert db.execute("SELECT revision FROM public.cloudtix_sqlite_images WHERE scope=%s AND path='db/new-feature.db'", (store.scope(),)).fetchone()[0] >= 2
+
+
+def test_async_aiosqlite_context_managers(pg, tmp_path):
+    path, _ = imported(pg, tmp_path)
+    import aiosqlite
+    async def run():
+        async with aiosqlite.connect(path) as db:
+            db.row_factory = aiosqlite.Row
+            await db.execute("UPDATE people SET name='async'")
+            await db.commit()
+            async with db.execute("SELECT name FROM people") as cursor:
+                assert (await cursor.fetchone())["name"] == "async"
+    asyncio.run(run())
+
+
+def test_two_async_connections_observe_commits(pg, tmp_path):
+    path, _ = imported(pg, tmp_path)
+    import aiosqlite
+    async def run():
+        async with aiosqlite.connect(path) as first, aiosqlite.connect(path) as second:
+            await first.execute("UPDATE people SET name='other worker'")
+            await first.commit()
+            assert (await (await second.execute("SELECT name FROM people")).fetchone())[0] == "other worker"
+    asyncio.run(run())
+
+
+def test_missing_secrets_after_activation_blocks_sqlite_fallback(pg, tmp_path, monkeypatch):
+    imported(pg, tmp_path)
+    runtime._installed = False
+    sqlite3.connect = runtime.native_connect
+    monkeypatch.delenv("AIVEN_DATABASE_URL")
+    monkeypatch.delenv("AIVEN_CA_CERT")
+    with pytest.raises(RuntimeError, match="refusing"):
+        runtime.install_if_enabled()
+
+
+def test_missing_ready_marker_blocks_runtime(pg):
+    with pytest.raises(RuntimeError, match="import"):
+        runtime.install_if_enabled()
+
+
+def test_corrupt_remote_image_is_rejected(pg, tmp_path):
+    path, _ = imported(pg, tmp_path)
+    runtime._cache.clear()
+    with store.transaction() as db:
+        db.execute("UPDATE public.cloudtix_sqlite_pages SET payload=%s WHERE scope=%s", (b"corrupt", store.scope()))
+    with sqlite3.connect(path) as db:
+        with pytest.raises(sqlite3.DatabaseError, match="integrity"):
+            db.execute("SELECT name FROM people")
+
+
+def test_json_write_is_durable_before_local_replace(pg, tmp_path):
+    imported(pg, tmp_path)
+    path = pg / "ignore.json"
+    runtime.write_file_before_local(path, b'{"guilds":{"new":{}}}')
+    # Simulates a crash between the PG commit and the filesystem replace.
+    activate()
+    assert json.loads(path.read_text()) == {"guilds": {"new": {}}}
+
+
+def test_new_upload_on_volume_is_not_overwritten_by_old_mirror(pg, tmp_path):
+    seed_handoff(legacy_zip({"db/people.db": sqlite_payload(tmp_path), "db/audio/wait.mp3": b"old audio"}))
+    activate()
+    audio = pg / "db/audio/wait.mp3"
+    audio.write_bytes(b"new audio")
+    activate()
+    assert audio.read_bytes() == b"new audio"
+    with store.transaction() as db:
+        assert bytes(db.execute("SELECT payload FROM public.cloudtix_state_files WHERE scope=%s AND path='db/audio/wait.mp3'", (store.scope(),)).fetchone()[0]) == b"new audio"
+
+
+@pytest.mark.parametrize("name", ["../escape", "/absolute", "dir/../escape", "C:/escape", "dir\\escape"])
+def test_archive_rejects_unsafe_paths(name):
+    with pytest.raises(BackupError):
+        validate_legacy(legacy_zip({name: b"data"}))
+
+
+def test_archive_rejects_tampered_hash():
+    payload = legacy_zip({"ignore.json": b"{}"})
+    out = io.BytesIO()
+    with zipfile.ZipFile(io.BytesIO(payload)) as original, zipfile.ZipFile(out, "w") as changed:
+        for name in original.namelist():
+            changed.writestr(name, b"modified" if name == "ignore.json" else original.read(name))
+    with pytest.raises(BackupError, match="Prüfsumme"):
+        validate_legacy(out.getvalue())
+
+
+def test_ssl_configuration_errors_do_not_expose_credentials(monkeypatch):
+    monkeypatch.setenv("AIVEN_DATABASE_URL", "postgres://secret-user:secret-password@host:bad/db")
+    monkeypatch.setenv("AIVEN_CA_CERT", "invalid")
+    with pytest.raises(ConfigurationError) as error:
+        Settings.from_environment()
+    assert "secret-password" not in str(error.value)
+    assert "secret-user" not in str(error.value)
+
+
+def test_postgres_tls_is_actually_enabled(pg):
+    with connection(read_only=True) as db:
+        assert db.execute("SELECT ssl FROM pg_stat_ssl WHERE pid=pg_backend_pid()").fetchone()[0] is True
+
+
+def test_scope_isolation(pg, tmp_path, monkeypatch):
+    path, _ = imported(pg, tmp_path)
+    monkeypatch.setenv("RAILWAY_SERVICE_ID", "other-service-" + uuid.uuid4().hex)
+    with sqlite3.connect(path) as db:
+        with pytest.raises(sqlite3.OperationalError, match="incomplete"):
+            db.execute("SELECT name FROM people")
+
+
+def test_snapshot_after_migration_reads_postgres(pg, tmp_path):
+    path, _ = imported(pg, tmp_path)
+    with sqlite3.connect(path) as db:
+        db.execute("UPDATE people SET name='latest remote data'")
+    result = create_snapshot(pg, tmp_path / "snapshot.zip")
+    assert result["rows"] == 1
+    verify_snapshot((tmp_path / "snapshot.zip").read_bytes())
+
+
+def test_explicit_database_restore_changes_authoritative_data(pg, tmp_path):
+    path, _ = imported(pg, tmp_path)
+    replacement = sqlite_payload(tmp_path, [("restored intentionally", b"restored", 5)])
+    assert runtime.restore_payload(path, replacement) is True
+    with sqlite3.connect(path) as db:
+        assert db.execute("SELECT name FROM people").fetchone()[0] == "restored intentionally"
+
+
+def test_failed_restore_preserves_remote_data(pg, tmp_path):
+    path, _ = imported(pg, tmp_path)
+    with pytest.raises(sqlite3.DatabaseError):
+        runtime.restore_payload(path, b"not SQLite")
+    with sqlite3.connect(path) as db:
+        assert db.execute("SELECT name FROM people").fetchone()[0] == "Cloudy"
+
+
+def test_missing_volume_secrets_do_not_reveal_password(pg, monkeypatch):
+    monkeypatch.setenv("AIVEN_DATABASE_URL", "postgres://very-private-password@bad")
+    with pytest.raises(ConfigurationError) as error:
+        Settings.from_environment()
+    assert "very-private-password" not in str(error.value)
+
+
+def test_predeploy_captures_fresh_legacy_archive(pg, tmp_path, monkeypatch):
+    import httpx
+    payload = legacy_zip({"db/people.db": sqlite_payload(tmp_path), "ignore.json": b"{}"})
+    requested = []
+    original = httpx.Client
+    def handler(request):
+        requested.append(request)
+        return httpx.Response(200, content=payload)
+    monkeypatch.setattr(httpx, "Client", lambda **kwargs: original(transport=httpx.MockTransport(handler), **kwargs))
+    assert capture_legacy("https://cloudtix.example", "test-only-key")["captured"] is True
+    assert str(requested[0].url) == "https://cloudtix.example/api/v1/admin/umzug/download"
+    assert requested[0].headers["Authorization"] == "Bearer test-only-key"
+    assert activate()["rows"] == 1
+
+
+def test_predeploy_does_not_follow_redirect_with_secret(pg, monkeypatch):
+    import httpx
+    original = httpx.Client
+    requested = []
+    def handler(request):
+        requested.append(request)
+        return httpx.Response(302, headers={"Location": "https://untrusted.example"})
+    monkeypatch.setattr(httpx, "Client", lambda **kwargs: original(transport=httpx.MockTransport(handler), **kwargs))
+    with pytest.raises(BackupError):
+        capture_legacy("https://cloudtix.example", "test-only-key")
+    assert len(requested) == 1
+
+
+def test_predeploy_is_idempotent_without_contacting_old_bot(pg, tmp_path, monkeypatch):
+    imported(pg, tmp_path)
+    import httpx
+    def no_request(**kwargs):
+        raise AssertionError("Old bot must not be contacted after activation")
+    monkeypatch.setattr(httpx, "Client", no_request)
+    assert capture_legacy("https://cloudtix.example", "test-only-key")["already_migrated"] is True
+
+
+def test_restart_subprocess_uses_committed_remote_state(pg, tmp_path):
+    import subprocess
+    path, _ = imported(pg, tmp_path)
+    with sqlite3.connect(path) as db:
+        db.execute("UPDATE people SET name='survives process restart'")
+    path.unlink()
+    command = "import sys,sqlite3;sys.path.insert(0,'bot');from database.runtime import install_if_enabled;install_if_enabled();db=sqlite3.connect(sys.argv[1]);print(db.execute('SELECT name FROM people').fetchone()[0]);db.close()"
+    result = subprocess.run([sys.executable, "-c", command, str(path)], cwd=ROOT, capture_output=True, text=True, timeout=20)
+    assert result.returncode == 0, result.stderr
+    assert result.stdout.strip() == "survives process restart"
+
+
+def test_remote_failure_does_not_write_only_to_cache(pg, tmp_path, monkeypatch):
+    path, _ = imported(pg, tmp_path)
+    original = path.read_bytes()
+    def unavailable(*args, **kwargs):
+        raise ConnectionError("simulated PostgreSQL outage")
+    monkeypatch.setattr(store.pool(), "getconn", unavailable)
+    db = sqlite3.connect(path)
+    with pytest.raises(ConnectionError):
+        db.execute("UPDATE people SET name='must never save only locally'")
+    db.close()
+    assert path.read_bytes() == original
+
+
+def test_commit_failure_is_reported_and_not_reused_as_success(pg, tmp_path, monkeypatch):
+    path, _ = imported(pg, tmp_path)
+    db = sqlite3.connect(path)
+    db.execute("UPDATE people SET name='not acknowledged'")
+    remote = db._postgres
+    original = remote.commit
+    calls = []
+    def fail_once():
+        calls.append(1)
+        raise ConnectionError("simulated network failure at commit")
+    monkeypatch.setattr(remote, "commit", fail_once)
+    with pytest.raises(ConnectionError):
+        db.commit()
+    monkeypatch.setattr(remote, "commit", original)
+    assert db.execute("SELECT name FROM people").fetchone()[0] == "Cloudy"
+    db.close()
+
+
+def test_full_prestart_command_migrates_and_secures_snapshot(pg, tmp_path):
+    import subprocess
+    seed_handoff(legacy_zip({"db/people.db": sqlite_payload(tmp_path), "ignore.json": b"{}"}))
+    result = subprocess.run([sys.executable, "tools/aiven_deploy_backup.py", "--before-start"], cwd=ROOT, capture_output=True, text=True, timeout=30)
+    assert result.returncode == 0, result.stderr
+    assert "postgresql-sqlite-images" in result.stdout
+    with store.transaction() as db:
+        assert store.ready(db)
+        assert db.execute("SELECT COUNT(*) FROM public.cloudtix_deploy_backups WHERE source_id=%s", (store.scope(),)).fetchone()[0] == 1
+
+
+def test_empty_managed_database_and_explicit_autocommit(pg, tmp_path):
+    imported(pg, tmp_path)
+    with sqlite3.connect(pg / "db/empty.db", isolation_level=None) as db:
+        db.execute("CREATE TABLE values_list(value INTEGER)")
+        db.execute("INSERT INTO values_list VALUES (1)")
+    with sqlite3.connect(pg / "db/empty.db") as db:
+        assert db.execute("SELECT value FROM values_list").fetchone()[0] == 1
+
+
+def test_new_connection_sees_external_worker_changes(pg, tmp_path):
+    import subprocess
+    path, _ = imported(pg, tmp_path)
+    db = sqlite3.connect(path)
+    assert db.execute("SELECT name FROM people").fetchone()[0] == "Cloudy"
+    command = "import sys,sqlite3;sys.path.insert(0,'bot');from database.runtime import install_if_enabled;install_if_enabled();db=sqlite3.connect(sys.argv[1]);db.execute(\"UPDATE people SET name='custom worker'\");db.commit();db.close()"
+    result = subprocess.run([sys.executable, "-c", command, str(path)], cwd=ROOT, capture_output=True, text=True, timeout=20)
+    assert result.returncode == 0, result.stderr
+    assert db.execute("SELECT name FROM people").fetchone()[0] == "custom worker"
+    db.close()
+
+
+def test_files_created_after_first_deploy_are_uploaded(pg, tmp_path):
+    imported(pg, tmp_path)
+    path = pg / "db/new-upload.gif"
+    path.write_bytes(b"new uploaded file")
+    activate()
+    with store.transaction() as db:
+        assert bytes(db.execute("SELECT payload FROM public.cloudtix_state_files WHERE scope=%s AND path='db/new-upload.gif'", (store.scope(),)).fetchone()[0]) == b"new uploaded file"
+
+
+def test_deleted_file_on_intact_volume_is_not_resurrected(pg, tmp_path):
+    seed_handoff(legacy_zip({"db/people.db": sqlite_payload(tmp_path), "db/deleted.gif": b"old upload"}))
+    activate()
+    path = pg / "db/deleted.gif"
+    path.unlink()
+    activate()
+    assert not path.exists()
+    with store.transaction() as db:
+        assert db.execute("SELECT 1 FROM public.cloudtix_state_files WHERE scope=%s AND path='db/deleted.gif'", (store.scope(),)).fetchone() is None
+
+
+def test_complete_volume_recovery_uses_postgres_not_source_archive(pg, tmp_path):
+    import shutil
+    path, _ = imported(pg, tmp_path)
+    with sqlite3.connect(path) as db:
+        db.execute("UPDATE people SET name='latest database'")
+    shutil.rmtree(pg)
+    pg.mkdir()
+    assert activate()["already_migrated"] is True
+    with sqlite3.connect(path) as db:
+        assert db.execute("SELECT name FROM people").fetchone()[0] == "latest database"
+    assert (pg / "db/template_secret.key").read_bytes() == b"test-key-never-production"
+
+
+def test_parallel_first_activation_imports_once(pg, tmp_path):
+    seed_handoff(legacy_zip({"db/people.db": sqlite_payload(tmp_path)}))
+    with ThreadPoolExecutor(max_workers=2) as executor:
+        result = list(executor.map(lambda _: activate(), range(2)))
+    assert sum(not row.get("already_migrated", False) for row in result) == 1
+    with store.transaction() as db:
+        assert db.execute("SELECT COUNT(*) FROM public.cloudtix_sqlite_images WHERE scope=%s", (store.scope(),)).fetchone()[0] == 1
+
+
+def test_savepoints_and_integrity_errors_preserve_transaction(pg, tmp_path):
+    path, _ = imported(pg, tmp_path)
+    with sqlite3.connect(path) as db:
+        db.execute("BEGIN IMMEDIATE")
+        db.execute("UPDATE people SET name='outer transaction'")
+        db.execute("SAVEPOINT inner_work")
+        with pytest.raises(sqlite3.IntegrityError):
+            db.execute("INSERT INTO people(id) VALUES(1)")
+        db.execute("ROLLBACK TO inner_work")
+        db.execute("RELEASE inner_work")
+    with sqlite3.connect(path) as db:
+        assert db.execute("SELECT name FROM people").fetchone()[0] == "outer transaction"
+
+
+def test_two_processes_cannot_overwrite_each_others_transactions(pg, tmp_path):
+    import subprocess
+    path, _ = imported(pg, tmp_path)
+    with sqlite3.connect(path) as db:
+        db.execute("CREATE TABLE counter(value INTEGER)")
+        db.execute("INSERT INTO counter VALUES(0)")
+    command = """
+import sys,sqlite3
+sys.path.insert(0,'bot')
+from database.runtime import install_if_enabled
+install_if_enabled()
+for _ in range(20):
+    with sqlite3.connect(sys.argv[1]) as db:
+        db.execute('BEGIN IMMEDIATE')
+        value=db.execute('SELECT value FROM counter').fetchone()[0]
+        db.execute('UPDATE counter SET value=?',(value+1,))
+"""
+    processes = [subprocess.Popen([sys.executable, "-c", command, str(path)], cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.PIPE) for _ in range(2)]
+    for process in processes:
+        _, errors = process.communicate(timeout=30)
+        assert process.returncode == 0, errors.decode()
+    with sqlite3.connect(path) as db:
+        assert db.execute("SELECT value FROM counter").fetchone()[0] == 40
+
+
+def test_wrong_ca_rejects_database_connection(pg, tmp_path, monkeypatch):
+    import subprocess
+    import psycopg
+    certificate = tmp_path / "untrusted.crt"
+    subprocess.run(["openssl", "req", "-x509", "-newkey", "rsa:2048", "-nodes", "-keyout", str(tmp_path / "untrusted.key"), "-out", str(certificate), "-days", "1", "-subj", "/CN=wrong-ca"], check=True, capture_output=True)
+    monkeypatch.setenv("AIVEN_CA_CERT", certificate.read_text())
+    with pytest.raises(psycopg.OperationalError):
+        with connection(read_only=True):
+            pytest.fail("Connection with wrong CA must not succeed")
+
+
+def test_killed_writer_does_not_commit_partial_shift(pg, tmp_path):
+    import subprocess
+    path, _ = imported(pg, tmp_path)
+    command = """
+import os,sys,sqlite3
+sys.path.insert(0,'bot')
+from database.runtime import install_if_enabled
+install_if_enabled()
+db=sqlite3.connect(sys.argv[1])
+db.execute("UPDATE people SET name='uncommitted shift'")
+os._exit(17)
+"""
+    process = subprocess.run([sys.executable, "-c", command, str(path)], cwd=ROOT, capture_output=True, timeout=20)
+    assert process.returncode == 17
+    with sqlite3.connect(path) as db:
+        assert db.execute("SELECT name FROM people").fetchone()[0] == "Cloudy"
+
+
+def test_registered_missing_database_is_not_replaced_with_empty_data(pg, tmp_path):
+    path, _ = imported(pg, tmp_path)
+    with store.transaction() as db:
+        db.execute("DELETE FROM public.cloudtix_sqlite_pages WHERE scope=%s", (store.scope(),))
+        db.execute("DELETE FROM public.cloudtix_sqlite_images WHERE scope=%s", (store.scope(),))
+    with sqlite3.connect(path) as db:
+        with pytest.raises(sqlite3.DatabaseError, match="empty replacement"):
+            db.execute("SELECT name FROM people")
+
+
+def test_only_changed_pages_are_rewritten(pg, tmp_path):
+    path, _ = imported(pg, tmp_path)
+    with sqlite3.connect(path) as db:
+        db.execute("CREATE TABLE blocks(id INTEGER PRIMARY KEY, value BLOB)")
+        db.executemany("INSERT INTO blocks VALUES(?,?)", [(index, b"x" * 4000) for index in range(100)])
+    with store.transaction() as db:
+        before = dict(db.execute("SELECT page,xmin::text FROM public.cloudtix_sqlite_pages WHERE scope=%s AND path='db/people.db'", (store.scope(),)).fetchall())
+    with sqlite3.connect(path) as db:
+        db.execute("UPDATE blocks SET value=? WHERE id=50", (b"y" * 4000,))
+    with store.transaction() as db:
+        after = dict(db.execute("SELECT page,xmin::text FROM public.cloudtix_sqlite_pages WHERE scope=%s AND path='db/people.db'", (store.scope(),)).fetchall())
+    assert len(before) > 50
+    assert 0 < sum(before[page] != after[page] for page in before) < len(before) // 2
+
+
+def test_vacuum_removes_obsolete_remote_pages(pg, tmp_path):
+    path, _ = imported(pg, tmp_path)
+    with sqlite3.connect(path) as db:
+        db.execute("CREATE TABLE blocks(value BLOB)")
+        db.executemany("INSERT INTO blocks VALUES(?)", [(b"z" * 4000,) for _ in range(40)])
+    with store.transaction() as db:
+        before = db.execute("SELECT COUNT(*) FROM public.cloudtix_sqlite_pages WHERE scope=%s", (store.scope(),)).fetchone()[0]
+    with sqlite3.connect(path) as db:
+        db.execute("DELETE FROM blocks")
+        db.commit()
+        db.execute("VACUUM")
+    with store.transaction() as db:
+        after = db.execute("SELECT COUNT(*) FROM public.cloudtix_sqlite_pages WHERE scope=%s", (store.scope(),)).fetchone()[0]
+        image = store.read_image(db, "db/people.db")
+    assert after < before
+    restored = runtime.native_connect(":memory:")
+    restored.deserialize(image)
+    assert restored.execute("PRAGMA quick_check").fetchall() == [("ok",)]
+    assert restored.execute("SELECT COUNT(*) FROM blocks").fetchone()[0] == 0
+    restored.close()
+
+
+def test_existing_activity_check_and_shift_stores(pg, tmp_path, monkeypatch):
+    from types import SimpleNamespace
+    imported(pg, tmp_path)
+    # Module bootstrap files are isolated; the actual store is explicitly
+    # pointed at the managed test volume.
+    monkeypatch.chdir(tmp_path)
+    from utils import team_operations as teams
+    monkeypatch.setattr(teams, "DB_PATH", str(pg / "db/team_operations.db"))
+    monkeypatch.setattr(teams, "_schema_lock", asyncio.Lock())
+    monkeypatch.setattr(teams, "_locks", {})
+    async def eligible(_member):
+        return True
+    monkeypatch.setattr(teams, "eligible", eligible)
+    member = SimpleNamespace(id=1303627964734246944, guild=SimpleNamespace(id=123))
+    async def run():
+        check = await teams.start_check(123, 456, member.id, "Activity", 60, [member.id, 999], "en")
+        assert await teams.confirm(check, 123, member.id) is True
+        assert await teams.confirm(check, 123, member.id) is False
+        assert await teams.result(check) == ([member.id], [999])
+        assert (await teams.set_shift(member, True))[0] is True
+        assert (await teams.set_shift(member, True))[0] is False
+        assert await teams.set_pause(123, member.id, True) is True
+        assert await teams.set_pause(123, member.id, True) is False
+        active = await teams.active_shifts(123)
+        assert active[0]["user_id"] == member.id and active[0]["paused_at"] is not None
+        await teams.end_shift(123, member.id)
+        assert await teams.active_shifts(123) == []
+        async with teams.connection() as db:
+            assert (await (await db.execute("SELECT COUNT(*) FROM shift_sessions")).fetchone())[0] == 1
+            assert (await (await db.execute("SELECT ended_at FROM shift_breaks")).fetchone())[0] is not None
+    asyncio.run(run())
+
+
+def test_existing_sticky_and_nickname_stores(pg, tmp_path, monkeypatch):
+    imported(pg, tmp_path)
+    monkeypatch.chdir(tmp_path)
+    from utils import sticky_messages as sticky, nickname_rules as nicknames
+    monkeypatch.setattr(sticky, "DB_PATH", str(pg / "db/stickymessages.db"))
+    monkeypatch.setattr(sticky, "_schema_ready", False)
+    monkeypatch.setattr(sticky, "_schema_lock", asyncio.Lock())
+    monkeypatch.setattr(nicknames, "DB_PATH", str(pg / "db/nickname_rules.db"))
+    async def run():
+        settings = dict(enabled=True, delay_seconds=2, auto_delete_after=0, ignore_bots=True, ignore_commands=True, trigger_count=1)
+        await sticky.save(123, 456, {"kind": "text", "content": "Persistent sticky"}, settings)
+        assert (await sticky.get(123, 456))["message_content"] == "Persistent sticky"
+        async with nicknames.connection() as db:
+            await db.execute("INSERT INTO nickname_rules VALUES (?,?,?,?,?)", (123, 987, "[Team] ", "", 1))
+            await db.commit()
+        async with nicknames.connection() as db:
+            rules = await nicknames.rules_for(db, 123)
+            assert rules[0]["prefix"] == "[Team] "
+    asyncio.run(run())
+
+
+def test_live_writers_and_restart_refresh_do_not_mix_page_revisions(pg, tmp_path):
+    path, _ = imported(pg, tmp_path)
+    with sqlite3.connect(path) as db:
+        db.execute("CREATE TABLE counter(value INTEGER)")
+        db.execute("INSERT INTO counter VALUES(0)")
+    def writer():
+        for _ in range(30):
+            with sqlite3.connect(path) as db:
+                db.execute("UPDATE counter SET value=value+1")
+    def refresh():
+        for _ in range(5):
+            activate()
+    with ThreadPoolExecutor(max_workers=2) as executor:
+        tasks = [executor.submit(writer), executor.submit(refresh)]
+        for task in tasks:
+            task.result(timeout=30)
+    with sqlite3.connect(path) as db:
+        assert db.execute("SELECT value FROM counter").fetchone()[0] == 30
+
+
+def test_shared_json_writers_and_restart_keep_latest_value(pg, tmp_path, monkeypatch):
+    imported(pg, tmp_path)
+    monkeypatch.chdir(tmp_path)
+    from utils.shared_json import write
+    path = pg / "ignore.json"
+    def writer():
+        for value in range(20):
+            write(path, {"value": value})
+    def refresh():
+        for _ in range(5):
+            activate()
+    with ThreadPoolExecutor(max_workers=2) as executor:
+        tasks = [executor.submit(writer), executor.submit(refresh)]
+        for task in tasks:
+            task.result(timeout=30)
+    assert json.loads(path.read_text()) == {"value": 19}
+    with store.transaction() as db:
+        assert json.loads(bytes(db.execute("SELECT payload FROM public.cloudtix_state_files WHERE scope=%s AND path='ignore.json'", (store.scope(),)).fetchone()[0])) == {"value": 19}
+
+
+def test_full_export_and_intentional_restore_use_postgres(pg, tmp_path, monkeypatch):
+    path, _ = imported(pg, tmp_path)
+    monkeypatch.chdir(pg)
+    from api import umzug
+    archive = tmp_path / "export.zip"
+    with archive.open("w+b") as output:
+        umzug.schreibe_archiv_nach(output)
+    with zipfile.ZipFile(archive) as exported:
+        assert ".cloudtix-postgres-active.json" not in exported.namelist()
+    with sqlite3.connect(path) as db:
+        db.execute("UPDATE people SET name='changed after backup'")
+    result = umzug.spiele_datei_ein(str(archive), verifiziert_erforderlich=True)
+    assert result["vollstaendig"] is True
+    with sqlite3.connect(path) as db:
+        assert db.execute("SELECT name FROM people").fetchone()[0] == "Cloudy"
+
+
+def test_legacy_sqlite_writer_remains_frozen_through_remote_commit(pg, tmp_path, monkeypatch):
+    from database import migration
+    (pg / "db").mkdir()
+    path = pg / "db/people.db"
+    path.write_bytes(sqlite_payload(tmp_path))
+    seed_handoff(legacy_zip({"db/people.db": path.read_bytes()}))
+    original = migration._restore_caches
+    checked = []
+    def verify_before_refresh(root, db, **kwargs):
+        assert store.ready(db), "Remote commit must already be complete"
+        legacy = runtime.native_connect(path, timeout=0.01)
+        try:
+            with pytest.raises(sqlite3.OperationalError, match="locked"):
+                legacy.execute("BEGIN IMMEDIATE")
+            checked.append(True)
+        finally:
+            legacy.close()
+        return original(root, db, **kwargs)
+    monkeypatch.setattr(migration, "_restore_caches", verify_before_refresh)
+    activate()
+    assert checked == [True]
+
+
+def test_failed_import_releases_legacy_writer_locks(pg, tmp_path):
+    (pg / "db").mkdir()
+    path = pg / "db/people.db"
+    path.write_bytes(sqlite_payload(tmp_path))
+    original = path.read_bytes()
+    seed_handoff(legacy_zip({"db/people.db": original, "db/z.db": b"broken image"}))
+    with pytest.raises(sqlite3.DatabaseError):
+        activate()
+    with runtime.native_connect(path, timeout=0.1) as db:
+        db.execute("BEGIN IMMEDIATE")
+        assert db.execute("SELECT name FROM people").fetchone()[0] == "Cloudy"
+        db.rollback()
+    assert path.read_bytes() == original
+
+
+def test_all_production_cogs_load_with_postgres_without_discord_login(pg, tmp_path):
+    import subprocess
+    import shutil
+    imported(pg, tmp_path)
+    sandbox = tmp_path / "bot-copy"
+    shutil.copytree(ROOT / "bot", sandbox, ignore=shutil.ignore_patterns(
+        "db", "jsondb", "instructions", "tests", "__pycache__", "*.db", "*.sqlite3", "*.key", ".env*", "*.lock"
+    ))
+    for name in ("db", "jsondb", "instructions"):
+        (pg / name).mkdir(exist_ok=True)
+        (sandbox / name).symlink_to(pg / name, target_is_directory=True)
+    command = """
+import os,runpy,socket,sys
+sys.path.insert(0,sys.argv[1])
+os.environ['TOKEN']='x'
+os.environ['EMOJI_SYNC']='false'
+os.environ['CLOUDTIX_EMOJI_SYNC']='false'
+connect=socket.socket.connect
+def local_only(self,address):
+    if isinstance(address,tuple) and address[0] not in ('localhost','127.0.0.1','::1'):
+        raise OSError('External network disabled for cog import verification')
+    return connect(self,address)
+socket.socket.connect=local_only
+from database.runtime import install_if_enabled
+install_if_enabled()
+runpy.run_path(sys.argv[2]+'/.github/scripts/boot_test.py',run_name='__main__')
+"""
+    result = subprocess.run([sys.executable, "-c", command, str(sandbox), str(ROOT)], cwd=sandbox, capture_output=True, text=True, timeout=90)
+    assert result.returncode == 0, result.stdout[-6000:] + result.stderr[-2000:]
+    assert "RESULT_FAILED 0" in result.stdout
+
+
+def test_old_sqlite_client_cannot_write_after_cutover(pg, tmp_path):
+    path, _ = imported(pg, tmp_path)
+    old = runtime.native_connect(path)
+    try:
+        with pytest.raises(sqlite3.DatabaseError, match="not a database"):
+            old.execute("CREATE TABLE IF NOT EXISTS people(id INTEGER PRIMARY KEY)")
+    finally:
+        old.close()
+    with sqlite3.connect(path) as current:
+        assert current.execute("SELECT name FROM people").fetchone()[0] == "Cloudy"
+
+
+def test_database_size_uses_remote_image_not_reference_size(pg, tmp_path):
+    path, _ = imported(pg, tmp_path)
+    assert runtime.database_size(path) > path.stat().st_size
+    with store.transaction() as db:
+        assert runtime.database_size(path) == len(store.read_image(db, "db/people.db"))
+
+
+def test_first_import_has_verified_local_recovery_archive(pg, tmp_path):
+    _, result = imported(pg, tmp_path)
+    archive = pg / result["recovery_archive"]
+    report = verify_snapshot(archive.read_bytes())
+    assert report["sqlite_databases"] == 1 and report["rows"] == 1
+
+
+def test_latest_local_sqlite_recovery_copy_is_separate_from_legacy_path(pg, tmp_path):
+    path, _ = imported(pg, tmp_path)
+    with sqlite3.connect(path) as db:
+        db.execute("UPDATE people SET name='latest local recovery'")
+    recovery = pg / "backups/pg-current/db/people.db"
+    raw = runtime.native_connect(recovery)
+    try:
+        assert raw.execute("SELECT name FROM people").fetchone()[0] == "latest local recovery"
+        assert raw.execute("PRAGMA quick_check").fetchall() == [("ok",)]
+    finally:
+        raw.close()
+
+
+def test_repeat_start_keeps_intact_volume_marker_ready(pg, tmp_path, monkeypatch):
+    from database import migration
+    imported(pg, tmp_path)
+    original = migration._restore_caches
+    def checked(root, db, **kwargs):
+        assert json.loads((root / migration.MARKER).read_text())["state"] == "ready"
+        assert kwargs["recover_files"] is False
+        return original(root, db, **kwargs)
+    monkeypatch.setattr(migration, "_restore_caches", checked)
+    assert activate()["already_migrated"] is True
+
+
+def test_late_old_cache_publication_cannot_overwrite_new_recovery(pg, tmp_path):
+    path, _ = imported(pg, tmp_path)
+    with store.transaction() as db:
+        old_image = store.read_image(db, "db/people.db")
+        old_revision = db.execute("SELECT revision FROM public.cloudtix_sqlite_images WHERE scope=%s AND path='db/people.db'", (store.scope(),)).fetchone()[0]
+    with sqlite3.connect(path) as db:
+        db.execute("UPDATE people SET name='newest recovery'")
+    runtime.materialize_database(path, "db/people.db", old_revision, hashlib.sha256(old_image).hexdigest(), old_image)
+    recovery = runtime.native_connect(pg / "backups/pg-current/db/people.db")
+    try:
+        assert recovery.execute("SELECT name FROM people").fetchone()[0] == "newest recovery"
+    finally:
+        recovery.close()
+
+
+def test_custom_nested_louckup_path_is_not_rewritten_as_legacy(pg, tmp_path, monkeypatch):
+    path = pg / "louckup/data/louckup.db"
+    path.parent.mkdir(parents=True)
+    path.write_bytes(sqlite_payload(tmp_path, [("nested lookup", b"unchanged", 77)]))
+    monkeypatch.setenv("LOUCKUP_DB_PATH", str(path))
+    seed_handoff(legacy_zip({"db/people.db": sqlite_payload(tmp_path)}))
+    activate()
+    assert path.read_bytes().startswith(b"CLOUDTIX_POSTGRESQL_REFERENCE_V1\n")
+    assert not (pg / "louckup/louckup.db").exists()
+    runtime.install_if_enabled()
+    with sqlite3.connect(path) as db:
+        assert db.execute("SELECT name FROM people").fetchone()[0] == "nested lookup"
