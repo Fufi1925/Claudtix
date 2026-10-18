@@ -47,4 +47,5 @@ if [ "$#" -gt 0 ]; then
     exit 2
   fi
   "$test_python" tools/aiven_archive_audit.py --archive "$1"
+  "$test_python" tools/aiven_archive_audit.py --archive "$1" --volume-recovery
 fi

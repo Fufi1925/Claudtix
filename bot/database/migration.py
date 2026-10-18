@@ -190,12 +190,12 @@ def _require_complete_legacy_volume(root, files):
             continue
         data = (root / name).read_bytes()
         if not data:
-            raise BackupError("Eine notwendige Zustandsdatei auf dem Volume ist leer.")
+            raise BackupError("Eine notwendige Zustandsdatei auf dem Volume ist leer: " + name)
         if name.endswith(".json"):
             try:
                 json.loads(data)
             except (ValueError, UnicodeError):
-                raise BackupError("Eine notwendige JSON-Zustandsdatei ist beschädigt.") from None
+                raise BackupError("Eine notwendige JSON-Zustandsdatei ist beschädigt: " + name) from None
     return recoverable
 
 

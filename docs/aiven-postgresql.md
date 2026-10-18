@@ -82,6 +82,11 @@ enthalten weder Service-URI noch Passwort oder Datei-/Datensatzinhalte.
    Inhalte werden dafür nicht ins Image aufgenommen.
    Alle folgenden Sperren, Integritätsprüfungen, Rückleseprüfungen und die lokale
    Erstsicherung gelten auch für diesen Weg. `import_source` zeigt die Quelle an.
+   Alte Dateien entfernter Funktionen, etwa `jsondb/birthdays.json`, gehören
+   nicht zu den aktiven Pflichtkonfigurationen. Sie werden einschließlich ihres
+   ursprünglichen Formats bytegetreu importiert und gesichert. Eine alte leere
+   UTF-16-Datei blockiert daher nicht den gesamten Bot. Fehler in tatsächlich
+   benötigten JSON-Dateien nennen den betroffenen Pfad, ohne Inhalte auszugeben.
 4. **SQLite-Quellen einfrieren:** Alle erfassten Live-SQLite-Dateien werden
    für alte Schreiber gesperrt. Die Backup-API übernimmt auch bereits
    bestätigte WAL-Daten. Jede Kopie wird strukturell geprüft.
@@ -282,3 +287,28 @@ expliziten Push-Freigabe wird nichts hochgeschoben oder ausgerollt.
   Spitzenlast. Es wurde kein vollständiger Produktions-Docker-Build ausgeführt.
   Erfolgreiche lokale Tests sind keine Zusicherung für jeden zukünftigen
   Provider-/Netzwerkfehler und keine Behauptung vollständiger Codeabdeckung.
+
+## Ergänzung: vollständiger Starttest nach den Deploy-Fehlern
+
+Am 18.10.2026 wurden **95/95 Integrationstests** erfolgreich ausgeführt, ohne
+übersprungene Fälle. Der fehlerauslösende Altbestand enthält eine leere
+UTF-16-Geburtstagsdatei einer längst entfernten Funktion. Sie bleibt als
+unveränderte Altdatei erhalten; die aktive Konfiguration wird weiterhin geprüft.
+
+Der optionale ZIP-Test führt jetzt zwei getrennte Durchläufe aus: den bisherigen
+Import mit HTTP-Übergabe und zusätzlich den tatsächlichen Starthelfer
+`tools/aiven_deploy_backup.py --before-start` gegen eine private Kopie des
+vollständigen bereitgestellten Altbestands. Im zweiten Fall fehlen wie im
+Railway-Log das Übergabearchiv sowie `channels.json` und `ignore.json`.
+Der reale Starthelfer läuft zweimal erfolgreich durch und erzeugt zwei erneut
+verifizierte Deploy-Sicherungen. Danach werden alle 94 Datenbanken mit 490
+Tabellen und 29.914 typisierten Zeilen sowie 21 Zustandsdateien verglichen.
+Die zwei ergänzten Leerstände werden semantisch verglichen; alle übrigen
+Zustandsdateien einschließlich der UTF-16-Altdatei bleiben bytegleich.
+Ein neuer Prozess liest alle 94 Datenbanken nach Löschen lokaler DB-Pfade.
+Die vier bestehenden Standalone-Suites für Umzug, Backups, Modul-Persistenz
+und Start/Premium wurden ebenfalls erneut erfolgreich ausgeführt.
+
+Diese Prüfungen nutzen einen isolierten lokalen PostgreSQL-Server mit
+verifiziertem TLS. Der produktive Railway-Start und Aiven-Service sind von
+hier aus weiterhin nicht überprüft; es erfolgt kein produktiver Discord-Login.

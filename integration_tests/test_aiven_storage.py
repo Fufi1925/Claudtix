@@ -1117,3 +1117,38 @@ def test_failed_import_does_not_materialize_recovered_empty_defaults(pg, tmp_pat
     with store.transaction() as db:
         assert not store.ready(db)
         assert db.execute('SELECT COUNT(*) FROM public.cloudtix_state_files WHERE scope=%s', (store.scope(),)).fetchone()[0] == 0
+
+
+@pytest.mark.parametrize('payload', [b'\xff\xfe\r\x00\n\x00', b'', b'legacy file that is not JSON'])
+def test_removed_birthday_file_is_preserved_without_blocking_import(pg, tmp_path, payload):
+    complete_legacy_volume(pg, tmp_path)
+    path = pg / 'jsondb/birthdays.json'
+    path.write_bytes(payload)
+    (pg / 'ignore.json').unlink()
+    (pg / 'channels.json').unlink()
+    result = activate()
+    assert result['recovered_empty_state'] == ['channels.json', 'ignore.json']
+    assert path.read_bytes() == payload
+    with store.transaction() as db:
+        assert bytes(db.execute('SELECT payload FROM public.cloudtix_state_files WHERE scope=%s AND path=%s', (store.scope(), 'jsondb/birthdays.json')).fetchone()[0]) == payload
+    with zipfile.ZipFile(pg / result['recovery_archive']) as archive:
+        assert archive.read('jsondb/birthdays.json') == payload
+    assert activate()['already_migrated'] is True
+    assert path.read_bytes() == payload
+
+
+def test_active_invalid_json_reports_filename_without_exposing_contents(pg, tmp_path):
+    complete_legacy_volume(pg, tmp_path)
+    (pg / 'jsondb/logging_config.json').write_bytes(b'private-corrupt-content')
+    with pytest.raises(BackupError) as error:
+        activate()
+    assert 'jsondb/logging_config.json' in str(error.value)
+    assert 'private-corrupt-content' not in str(error.value)
+    with store.transaction() as db:
+        assert not store.ready(db)
+
+
+def test_removed_birthday_file_is_not_required_for_migration(pg, tmp_path):
+    complete_legacy_volume(pg, tmp_path)
+    assert not (pg / 'jsondb/birthdays.json').exists()
+    assert activate()['databases'] == 94

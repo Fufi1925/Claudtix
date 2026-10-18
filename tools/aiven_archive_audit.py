@@ -31,6 +31,7 @@ def rows_digest(rows):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--archive", required=True, type=Path)
+    parser.add_argument("--volume-recovery", action="store_true", help="Run the actual startup helper against an extracted old volume without HTTP handoff or the two legacy root JSON files")
     args = parser.parse_args()
     url = os.environ.get("CLOUDTIX_TEST_POSTGRES_URL", "")
     certificate = os.environ.get("CLOUDTIX_TEST_CA", "")
@@ -53,8 +54,35 @@ def main():
             os.environ["DATA_DIR"] = str(root)
             with store.transaction() as db:
                 store.ensure_schema(db)
-                db.execute("INSERT INTO public.cloudtix_legacy_handoffs(scope,sha256,payload) VALUES (%s,%s,%s)", (store.scope(), hashlib.sha256(payload).hexdigest(), payload))
-            activate()
+                if not args.volume_recovery:
+                    db.execute("INSERT INTO public.cloudtix_legacy_handoffs(scope,sha256,payload) VALUES (%s,%s,%s)", (store.scope(), hashlib.sha256(payload).hexdigest(), payload))
+            if args.volume_recovery:
+                # Model the actual failed Railway deploy, not only a handoff
+                # into an empty volume. This includes old non-JSON .json files.
+                with zipfile.ZipFile(args.archive) as archive:
+                    for entry in archive.infolist():
+                        if entry.is_dir() or entry.filename in {"umzug-info.json", "channels.json", "ignore.json"} or entry.filename.endswith(".lock"):
+                            continue
+                        target = root / safe_name(entry.filename, legacy=True)
+                        target.parent.mkdir(parents=True, exist_ok=True)
+                        target.write_bytes(archive.read(entry))
+                command = [sys.executable, "tools/aiven_deploy_backup.py", "--before-start"]
+                for _ in range(2):
+                    process = subprocess.run(command, cwd=Path(__file__).resolve().parents[1], capture_output=True, text=True, timeout=180)
+                    assert process.returncode == 0, "Actual pre-start helper failed: " + process.stderr
+                    assert "Aiven-Sicherung verifiziert:" in process.stdout
+                with store.transaction() as db:
+                    migration = db.execute("SELECT manifest FROM public.cloudtix_storage_migrations WHERE scope=%s", (store.scope(),)).fetchone()[0]
+                    assert migration["recovered_empty_state"] == ["channels.json", "ignore.json"]
+                    backups = db.execute("SELECT payload FROM public.cloudtix_deploy_backups WHERE source_id=%s", (store.scope(),)).fetchall()
+                    assert len(backups) == 2
+                from database.deploy_backup import verify_snapshot
+                for (backup,) in backups:
+                    verify_snapshot(bytes(backup))
+                report["actual_prestart_helper_passed_twice_without_handoff"] = True
+                report["verified_deploy_backups"] = len(backups)
+            else:
+                activate()
             runtime.install_if_enabled()
             paths = []
             with zipfile.ZipFile(args.archive) as archive:
@@ -66,7 +94,10 @@ def main():
                     if Path(relative).suffix.lower() not in {".db", ".sqlite", ".sqlite3"}:
                         with store.transaction() as db:
                             stored = db.execute("SELECT payload FROM public.cloudtix_state_files WHERE scope=%s AND path=%s", (store.scope(), relative)).fetchone()
-                        assert stored and bytes(stored[0]) == data, "State-file contents differ"
+                        if args.volume_recovery and relative in {"channels.json", "ignore.json"}:
+                            assert stored and json.loads(bytes(stored[0])) == json.loads(data), "Recovered empty state differs"
+                        else:
+                            assert stored and bytes(stored[0]) == data, "State-file contents differ"
                         report["state_files"] += 1
                         continue
                     source_path = Path(directory) / "source.db"
@@ -125,6 +156,8 @@ print(len(paths))
         with store.transaction() as db:
             for table in ["cloudtix_storage_migrations", "cloudtix_sqlite_pages", "cloudtix_sqlite_images", "cloudtix_sqlite_catalog", "cloudtix_state_files", "cloudtix_legacy_handoffs"]:
                 db.execute(f"DELETE FROM public.{table} WHERE scope=%s", (store.scope(),))
+            if args.volume_recovery and db.execute("SELECT to_regclass('public.cloudtix_deploy_backups')").fetchone()[0] is not None:
+                db.execute("DELETE FROM public.cloudtix_deploy_backups WHERE source_id=%s", (store.scope(),))
         store.shutdown()
 
 

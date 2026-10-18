@@ -100,7 +100,6 @@
     "channels.json",
     "ignore.json",
     "db/template_secret.key",
-    "jsondb/birthdays.json",
     "jsondb/cloudtix-emojis.json",
     "jsondb/joindm_messages.json",
     "jsondb/logging_config.json"
