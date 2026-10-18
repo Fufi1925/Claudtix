@@ -71,8 +71,93 @@ print('Isolation passed')
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory)/'test_timeout_fixture.py'
             path.write_text('import time\ntime.sleep(30)\n')
-            result = await system_self_test.isolated_test(path, timeout=.1)
+            processes = []
+            spawn = asyncio.create_subprocess_exec
+            async def capture(*args, **kwargs):
+                process = await spawn(*args, **kwargs)
+                processes.append(process)
+                return process
+            with patch.object(system_self_test,'BOT_ROOT',Path(directory)), \
+                    patch.object(asyncio,'create_subprocess_exec',side_effect=capture):
+                result = await system_self_test.isolated_test(path, timeout=1)
             self.assertEqual(result['status'],'timeout')
+            self.assertTrue(processes)
+            self.assertIsNotNone(processes[0].returncode)
+
+    async def test_source_preparation_is_bounded_and_does_not_copy_runtime_data(self):
+        from utils import system_self_test
+        import threading
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root/'tests').mkdir()
+            path = root/'tests'/'test_copy_fixture.py'
+            path.write_text('assert True\n')
+            (root/'data').mkdir()
+            (root/'data'/'private.py').write_text("raise AssertionError('Runtime data copied')")
+            copied = []
+            original = system_self_test.shutil.copyfile
+            def capture(source, target):
+                copied.append(str(source))
+                return original(source,target)
+            with patch.object(system_self_test,'BOT_ROOT',root), \
+                    patch.object(system_self_test.shutil,'copyfile',side_effect=capture):
+                result = await system_self_test.isolated_test(path)
+            self.assertEqual(result['status'],'pass',result)
+            self.assertFalse(any('private.py' in item for item in copied))
+            release = threading.Event()
+            def stalled(source,target):
+                release.wait(.5)
+                return original(source,target)
+            started = asyncio.get_running_loop().time()
+            with patch.object(system_self_test,'BOT_ROOT',root), \
+                    patch.object(system_self_test.shutil,'copyfile',side_effect=stalled):
+                result = await system_self_test.isolated_test(path,timeout=.05)
+                release.set()
+            self.assertEqual(result['status'],'timeout')
+            self.assertLess(asyncio.get_running_loop().time()-started,2)
+
+    async def test_total_watchdog_returns_file_and_clears_running_after_stalled_audit(self):
+        from cogs.commands import system_self_test as command
+        from utils import system_self_test
+        status = SimpleNamespace(edit=AsyncMock())
+        reports = []
+        cancelled = asyncio.Event()
+        async def stalled(*args):
+            try:
+                await asyncio.Event().wait()
+            finally:
+                cancelled.set()
+        async def reply(**kwargs):
+            if 'file' in kwargs:
+                reports.append(json.loads(kwargs['file'].fp.read()))
+            return status
+        message = SimpleNamespace(author=SimpleNamespace(id=system_self_test.USER_ID,bot=False),guild=None,reply=AsyncMock(side_effect=reply))
+        cog = command.SystemSelfTest(SimpleNamespace())
+        with patch.object(system_self_test,'run',side_effect=stalled), \
+                patch.object(command,'TOTAL_TIMEOUT',.06), patch.object(command,'STATUS_INTERVAL',.01):
+            await asyncio.wait_for(cog.run_for(message),1)
+        await asyncio.wait_for(cancelled.wait(),.2)
+        self.assertEqual(reports[0]['errors'][0]['error'],'TimeoutError')
+        self.assertFalse(cog.running)
+        self.assertGreaterEqual(status.edit.await_count,3)
+
+    async def test_stalled_storage_phase_is_reported_and_tests_still_advance(self):
+        from utils import system_self_test
+        import time
+        bot = SimpleNamespace(cogs={},walk_commands=lambda:[],tree=SimpleNamespace(walk_commands=lambda:[]),is_ready=lambda:True,latency=.1)
+        def stalled(*args):
+            time.sleep(.2)
+            return {'databases':[], 'stored_panels':[]}
+        progress = AsyncMock()
+        fixture = Path('test_fixture.py')
+        with patch.object(system_self_test,'source_inventory',return_value=[]), \
+                patch.object(system_self_test,'storage_audit',side_effect=stalled), \
+                patch.object(system_self_test,'test_files',return_value=[fixture]), \
+                patch.object(system_self_test,'isolated_test',new=AsyncMock(return_value={'file':fixture.name,'status':'pass'})):
+            report = await system_self_test.run(bot,None,progress,phase_timeout=.03)
+        self.assertEqual(report['errors'][0]['error'],'TimeoutError')
+        self.assertEqual(report['tests'][0]['status'],'pass')
+        self.assertIn(1,[item.args[1] for item in progress.await_args_list])
 
     async def test_runtime_trigger_ignores_guild_prefix_and_consumes_private_command(self):
         from core.universitybot import universitybot

@@ -272,14 +272,14 @@ class ToolsView(discord.ui.View):
         protect_actions(self)
 
     async def allowed(self,interaction,staff=True):
-        from utils.ticket_interactions import storage, read_state
+        from utils.ticket_recovery import resolve_state
         if not guild_modules.is_enabled(interaction.guild.id, 'tickets'):
             await ticket_reply(interaction, view=Panel('Tickets pausiert', 'Das Ticket-Modul ist auf diesem Server deaktiviert.'), ephemeral=True)
             return False
         if interaction.channel_id != self.channel_id:
             await ticket_reply(interaction, view=Panel('Aktion nicht verfügbar', 'Diese Auswahl gehört zu einem anderen Ticket.'), ephemeral=True)
             return False
-        state = await storage(interaction, read_state, self.cog, interaction.guild.id, self.channel_id)
+        state = await resolve_state(interaction, self.cog, interaction.guild.id, self.channel_id)
         team = state and (interaction.user.guild_permissions.administrator or bool(state['roles'].intersection(role.id for role in interaction.user.roles)))
         okay = state and not state['ticket']['closed_at'] and (team or (not staff and state['settings']['allow_participants'] and state['ticket']['creator_id']==interaction.user.id))
         if state:

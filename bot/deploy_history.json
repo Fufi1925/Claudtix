@@ -1,6 +1,12 @@
 {
  "commits": [
   {
+   "commit": "77b21552a7f2f769697f86919ed1721c809c7e8c",
+   "at": "1792355742",
+   "subject": "Fehlenden Dispatcher für Ticket-Befehle mit Prefix und Slash ergänzen",
+   "body": "Die bestehenden ticket-Unterbefehle close, claim, lock und unlock riefen _dispatch_action auf, obwohl diese Methode nicht existierte. Sie benutzen jetzt den reparierten, gemeinsamen Ticket-Aktionsweg samt Server-/Kanalbindung, Team-/Erstellerrechten und Modulschalter. Slash-Aufrufe behalten ihre echte Discord-Interaktion. Prefix-Aufrufe antworten regulär im Kanal, entfernen dabei das ausschließlich für Interaktionen gültige ephemeral-Argument und öffnen erforderliche Formulare über einen echten persönlichen Discord-Knopf. Dafür wird keine Discord-Bestätigung vorgetäuscht und kein bestehendes Befehlsereignis umgeschrieben.\n\nBenutzung: Im Ticket die vorhandenen Befehle ticket close, ticket claim, ticket lock oder ticket unlock mit dem Serverpräfix aufrufen; die vorhandenen Slash-Varianten bleiben verfügbar. Der neue private Gesamtcheck >test-all und seine Nutzer-ID-Sperre bleiben unverändert.\n\nGeprüft: 43 gezielte Python-Tests bestehen, einschließlich neuer tatsächlicher Prefix- und Slash-Ticket-Aufrufe mit Datenbankzustandsprüfung. Der PostgreSQL-Test für einen einzelnen Remote-Berechtigungszugriff und unveränderte Datenbankrevisionen nach dem Audit besteht erneut; die vorausgegangene vollständige Prüfung aller 120 PostgreSQL-TLS-Tests bleibt erfolgreich. Diff-Prüfung und Historienaktualisierung erfolgreich. Echte Live-Discord-Aufrufe wurden ohne Nutzerzugang nicht behauptet. Die Benutzungsdokumentation wurde ergänzt."
+  },
+  {
    "commit": "d95f97f2dbcc29124d5c10078d0bb280e632aa32",
    "at": "1792355499",
    "subject": "Ticket-Aktionen alter und neuer Nachrichten reparieren und privaten Gesamtcheck ergänzen",

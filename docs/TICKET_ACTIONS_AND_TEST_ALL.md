@@ -29,6 +29,40 @@ geprüften Aktionsweg. Prefix-Befehle antworten regulär im Kanal; benötigte
 Formulare öffnen einen echten Discord-Knopf statt einer nachgebildeten
 Modal-Interaktion.
 
+## Nachtrag: fehlende Alt-Ticket-Einträge und Stillstand bei Schritt 0
+
+Der bisherige Startabgleich löschte offene Ticket-Zeilen bereits bei einem
+Cache-Miss. Hauptbot und Custom-Bots teilen den Speicher, haben aber
+unterschiedliche Server-Caches. Jetzt bleiben unbekannte, nicht erreichbare
+und vorübergehend nicht verfügbare Kanäle erhalten. Nur ein bestätigtes
+Discord-404 für einen Server dieses Bot-Prozesses erlaubt die Bereinigung;
+Löschung und Neuberechnung des Nutzerzählers erfolgen gemeinsam.
+
+Fehlt ein Ticket-Eintrag bereits, wird er beim nächsten Knopf- oder
+Ticket-Befehlsaufruf vor der eigentlichen Aktion wiederhergestellt. Dazu
+liest der Bot höchstens die ersten 50 und letzten 100 Nachrichten sowie die
+Quellnachricht des Klicks. Nur eigene Bot-Nachrichten mit echten
+Ticket-Aktionskomponenten zählen als Beleg. Ersteller, Fallnummer und
+Kategorie stammen aus der ursprünglichen Karte; bei älteren Karten kann
+der erhaltene Benachrichtigungsdatensatz den Ersteller belegen. Die neueste
+Aktionskarte bestimmt den offenen/geschlossenen Zustand. Unbekannte frühere
+Claim-Daten werden nicht erfunden. Die reguläre Team-/Erstellerprüfung gilt
+auch nach der Reparatur. Ohne ausreichende Belege bleibt der Kanal erhalten
+und eine verständliche Meldung erklärt den fehlenden Eintrag.
+
+Beim Gesamtcheck erfasste das bisherige Datei-Zeitlimit nur den gestarteten
+Testprozess. Quellkopie, Prozessvorbereitung und Dateibereinigung waren
+ungeschützt; Fortschritt wurde außerdem nur zwischen Arbeitsschritten
+aktualisiert. Jetzt umfasst die Zeitgrenze auch die Vorbereitung. Kopien
+sind auf bekannte Quellverzeichnisse und 128 MiB begrenzt; Datenvolumes,
+Logs und Abhängigkeiten werden nicht rekursiv durchsucht. Dateibereinigung
+läuft außerhalb des Discord-Loops. Quellinventar und Speicheraudit erhalten
+je 20 Sekunden. Ein unabhängiger Gesamtwächter beendet die Prüfung nach
+sechs Minuten und liefert auch dann einen Fehlerbericht. Die Statuskarte
+zeigt alle acht Sekunden die Laufzeit; Discord-Anfragen haben eigene
+Zeitgrenzen. Nach einem Deploy muss ein zuvor hängen gebliebener Check mit
+`>test-all` neu gestartet werden.
+
 ## `>test-all`
 
 Ausschließlich das Discord-Konto **1303627964734246944** darf den Befehl
@@ -72,7 +106,7 @@ in jeder produktiven Situation geprüft wurde**.
 
 ## Durchgeführte Prüfungen
 
-43 gezielte Python-Tests bestehen, einschließlich Prefix-/Slash-Ticket-Befehlen, echter SDK-V2-Dispatches
+47 gezielte Python-Tests bestehen, einschließlich Prefix-/Slash-Ticket-Befehlen, echter SDK-V2-Dispatches
 und SQLite-Zustandsänderungen für alte und neue Ticket-Nachrichten:
 Übernehmen/Freigeben, Schließanfragen, Sperren/Entsperren, Optionen,
 Priorität, gespeicherte Antworten, Teilnehmer, Schließen, Wiederöffnen,
@@ -81,10 +115,22 @@ Die Tests prüfen außerdem die exakte Nutzerbindung, den V2-Dateianhang,
 entfernte Zugangsdaten, gesperrte Netzwerkaufrufe in Kindprozessen,
 Zeitüberschreitungen und die Zuordnung beobachteter Funktionsaufrufe.
 
-120 PostgreSQL-TLS-Tests bestehen. Der neue Test verlangt genau einen Remote-Zugriff für die doppelt
+121 PostgreSQL-TLS-Tests bestehen. Eine Prüfung verlangt genau einen Remote-Zugriff für die doppelt
 aufgerufene V2-Berechtigungsprüfung und unveränderte Revisionen/Hashes nach
 dem Speicheraudit. Die vollständigen PostgreSQL-TLS-Prüfungen umfassen
 weiterhin den echten Cog-/API-Start und 117 simulierte Server nach Login.
+Zusätzlich wird ein verlorenes Ticket über den tatsächlichen Dispatcher
+wiederhergestellt und übernommen; Ersteller, Kategorie, Claim und Zähler
+bleiben nach dem Schließen und erneuten Öffnen der Datenbankverbindung
+erhalten.
+
+Die neun Gesamtcheck-Tests prüfen außerdem blockierte Kopiervorbereitung,
+einen tatsächlich gestarteten und anschließend beendeten Timeout-Prozess,
+laufende Statusaktualisierung, den unabhängigen Gesamtwächter und das
+Weiterlaufen nach einem Speicheraudit-Timeout. Ein echter isolierter
+Probelauf mit 45 Sekunden Testbudget endete nach 46,91 Sekunden, führte
+16 Dateien aus und wies alle übrigen Dateien ausdrücklich als nicht
+ausgeführt aus. Der erste Test war nach 9,28 Sekunden abgeschlossen.
 
 Fünf ausgewählte Testdateien wurden zusätzlich über den neuen isolierten
 Runner ausgeführt. Bestehende drei Feedback-Fixture-Fehler aus

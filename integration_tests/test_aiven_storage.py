@@ -238,6 +238,66 @@ def test_readonly_managed_uri_rejects_write(pg, tmp_path):
         db.close()
 
 
+def test_orphaned_ticket_recovery_is_committed_to_postgres_and_survives_reconnect(pg, tmp_path, monkeypatch):
+    from datetime import datetime, timezone
+    from types import SimpleNamespace
+    from unittest.mock import AsyncMock
+    import discord
+    imported(pg, tmp_path)
+    from cogs.commands import ticket
+    from utils.panels import from_embed
+    path = str(pg/'db/ticket.db')
+    db = ticket.TicketDatabase(path)
+    db.execute('CREATE TABLE ticket_panels(panel_id INTEGER PRIMARY KEY,guild_id INTEGER,staff_roles TEXT)')
+    db.execute("INSERT INTO guild_configs(guild_id,staff_roles) VALUES(42,'12')")
+    db.execute("INSERT INTO ticket_categories(category_id,guild_id,name,discord_category_id) VALUES(1,42,'Support',8)")
+    db.execute('INSERT INTO user_ticket_counts VALUES(42,99,1)')
+    cog = ticket.TicketCog.__new__(ticket.TicketCog)
+    cog.db, cog._action_locks = db, {}
+    guild = SimpleNamespace(id=42,get_role=lambda _:None)
+    channel = SimpleNamespace(id=123,guild=guild,category_id=8,send=AsyncMock())
+    cog.bot = SimpleNamespace(user=SimpleNamespace(id=66),get_guild=lambda _:guild,
+        get_channel=lambda _:None,fetch_channel=AsyncMock(return_value=channel))
+    async def exercise():
+        embed = discord.Embed(title='Ticket #0001')
+        for name,value in (('Case ID','`T-42-0001`'),('Category','Support'),('Creator','<@99>')):
+            embed.add_field(name=name,value=value,inline=False)
+        card = from_embed(embed,ticket.TicketActionsView(cog,123,1))
+        source = SimpleNamespace(id=456,author=SimpleNamespace(id=66),embeds=[],created_at=datetime.now(timezone.utc),
+            components=[SimpleNamespace(to_dict=lambda raw=raw:raw) for raw in card.to_components()])
+        async def history(**kwargs):
+            yield source
+        channel.history = history
+        done = False
+        async def defer(**kwargs):
+            nonlocal done
+            done = True
+        interaction = SimpleNamespace(guild=guild,guild_id=42,channel=channel,channel_id=123,
+            user=SimpleNamespace(id=77,mention='<@77>',guild_permissions=SimpleNamespace(administrator=False),roles=[SimpleNamespace(id=12)]),
+            data={'custom_id':'t_claim','component_type':2},extras={},message=source,
+            response=SimpleNamespace(is_done=lambda:done,defer=defer),followup=SimpleNamespace(send=AsyncMock()))
+        # The actual action dispatcher repairs first, then runs claim's real SQL.
+        await cog._dispatch_ticket_button(interaction,'t_claim')
+        recovered = db.fetchone('SELECT creator_id,claimed_by_id FROM open_tickets WHERE channel_id=123')
+        assert tuple(recovered) == (99,77)
+        assert db.fetchone('SELECT ticket_count FROM user_ticket_counts')[0] == 1
+        await cog.reconcile_counts()  # Cache miss + successful Discord fetch.
+        assert db.fetchone('SELECT COUNT(*) FROM open_tickets')[0] == 1
+    try:
+        asyncio.run(exercise())
+        db.close()
+        runtime._cache.clear()
+        runtime._cache_size = 0
+        reopened = ticket.TicketDatabase(path)
+        try:
+            assert tuple(reopened.fetchone('SELECT creator_id,claimed_by_id,category_db_id FROM open_tickets WHERE channel_id=123')) == (99,77,1)
+            assert reopened.fetchone('SELECT ticket_count FROM user_ticket_counts')[0] == 1
+        finally:
+            reopened.close()
+    finally:
+        db.close()
+
+
 def test_export_backup_is_plain_sqlite(pg, tmp_path):
     path, _ = imported(pg, tmp_path)
     with sqlite3.connect(path) as source:

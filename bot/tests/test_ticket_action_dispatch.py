@@ -237,6 +237,100 @@ class TicketDispatchTests(unittest.IsolatedAsyncioTestCase):
             await self.dispatch('t_claim')
         self.assertFalse(self.db.fetchone('SELECT is_claimed FROM open_tickets')[0])
 
+    def orphan(self, *, author=66, closed=False, embeds=False):
+        import discord
+        from datetime import datetime, timezone
+        from utils.panels import from_embed
+        self.db.execute('DELETE FROM open_tickets')
+        self.cog.bot.user = SimpleNamespace(id=66)
+        self.channel.category_id = 8
+        embed = discord.Embed(title='Ticket #0001')
+        embed.add_field(name='Creator',value='<@99>',inline=False)
+        embed.add_field(name='Case ID',value='`T-42-0001`',inline=False)
+        embed.add_field(name='Category',value='Support',inline=False)
+        panel = from_embed(embed,self.module.TicketActionsView(self.cog,123,1))
+        def message(mid, view, embed_list=()):
+            return SimpleNamespace(id=mid,author=SimpleNamespace(id=author),
+                created_at=datetime(2026,10,18,tzinfo=timezone.utc),embeds=list(embed_list),
+                components=[SimpleNamespace(to_dict=lambda raw=raw:raw) for raw in view.to_components()])
+        if embeds:
+            view = discord.ui.View(timeout=None)
+            view.add_item(discord.ui.Button(label='Close',custom_id='t_close'))
+            initial = message(456,view,[embed])
+        else:
+            initial = message(456,panel)
+        messages = [initial]
+        if closed:
+            messages.append(message(789,self.module.ClosedTicketActionsView(self.cog,123,1)))
+        async def history(**kwargs):
+            for item in (messages if kwargs['oldest_first'] else reversed(messages)):
+                yield item
+        self.channel.history = history
+        return initial
+
+    async def test_orphaned_old_and_new_ticket_cards_restore_before_claim_and_close(self):
+        for modern, embeds in ((False,False),(True,False),(False,True)):
+            with self.subTest(modern=modern,embeds=embeds):
+                initial = self.orphan(embeds=embeds)
+                inter = self.interaction('t_claim')
+                inter.message = initial
+                await self.dispatch('t_claim',modern=modern,inter=inter)
+                ticket = self.db.fetchone('SELECT * FROM open_tickets')
+                self.assertIsNotNone(ticket)
+                self.assertEqual((ticket['creator_id'],ticket['guild_id'],ticket['category_db_id'],ticket['claimed_by_id']),(99,42,1,77))
+                self.assertEqual(self.db.fetchone('SELECT ticket_count FROM user_ticket_counts')[0],1)
+                await self.dispatch('t_close',modern=modern)
+                self.assertIsNotNone(self.db.fetchone('SELECT closed_at FROM open_tickets')[0])
+                self.assertEqual(self.db.fetchone('SELECT ticket_count FROM user_ticket_counts')[0],0)
+
+    async def test_orphan_recovery_preserves_latest_closed_state_and_can_reopen(self):
+        self.orphan(closed=True)
+        await self.dispatch('c_reopen',modern=False)
+        self.assertIsNone(self.db.fetchone('SELECT closed_at FROM open_tickets')[0])
+        self.assertEqual(self.db.fetchone('SELECT ticket_count FROM user_ticket_counts')[0],1)
+
+    async def test_recovery_rejects_forged_cards_and_does_not_grant_staff_permissions(self):
+        self.orphan(author=55)
+        with patch.object(self.module.ticket_notify,'get_state',new=AsyncMock(return_value=None)):
+            await self.dispatch('t_claim',modern=False)
+        self.assertIsNone(self.db.fetchone('SELECT * FROM open_tickets'))
+        self.orphan()
+        await self.dispatch('t_claim',modern=False,inter=self.interaction('t_claim',user=55,staff=False))
+        self.assertIsNotNone(self.db.fetchone('SELECT * FROM open_tickets'))
+        self.assertFalse(self.db.fetchone('SELECT is_claimed FROM open_tickets')[0])
+
+    async def test_notification_evidence_restores_legacy_card_without_creator_fields(self):
+        initial = self.orphan()
+        # Some old greetings only contain a description and the controls.
+        initial.components = [SimpleNamespace(to_dict=lambda:{'type':1,'components':[{'type':2,'custom_id':'t_claim'}]})]
+        with patch.object(self.module.ticket_notify,'get_state',new=AsyncMock(return_value={'guild_id':42,'creator_id':99})):
+            await self.dispatch('t_claim',modern=False)
+        self.assertEqual(self.db.fetchone('SELECT creator_id,claimed_by_id FROM open_tickets')[:],(99,77))
+
+    async def test_startup_reconciliation_never_deletes_on_cache_misses_or_access_errors(self):
+        import discord
+        self.cog.bot.get_channel = lambda _:None
+        self.cog.bot.fetch_channel = AsyncMock()
+        self.cog.bot.get_guild = lambda _:None
+        await self.cog.reconcile_counts()
+        self.cog.bot.fetch_channel.assert_not_awaited()
+        self.assertIsNotNone(self.db.fetchone('SELECT * FROM open_tickets'))
+        self.cog.bot.get_guild = lambda _:self.guild
+        self.cog.bot.fetch_channel.side_effect = discord.Forbidden(SimpleNamespace(status=403,reason='Forbidden'),'No access')
+        await self.cog.reconcile_counts()
+        self.assertIsNotNone(self.db.fetchone('SELECT * FROM open_tickets'))
+        self.cog.bot.fetch_channel.side_effect = None
+        await self.cog.reconcile_counts()
+        self.assertEqual(self.db.fetchone('SELECT ticket_count FROM user_ticket_counts')[0],1)
+
+    async def test_startup_reconciliation_only_removes_confirmed_deleted_channels(self):
+        import discord
+        self.cog.bot.get_channel = lambda _:None
+        self.cog.bot.fetch_channel = AsyncMock(side_effect=discord.NotFound(SimpleNamespace(status=404,reason='Not Found'),'Unknown channel'))
+        await self.cog.reconcile_counts()
+        self.assertIsNone(self.db.fetchone('SELECT * FROM open_tickets'))
+        self.assertEqual(self.db.fetchone('SELECT ticket_count FROM user_ticket_counts')[0],0)
+
 
 if __name__ == '__main__':
     unittest.main()

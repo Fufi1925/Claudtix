@@ -866,19 +866,28 @@ class TicketCog(commands.Cog, name="Ticket System"):
 
         verwaist = []
         for ticket in tickets:
-            if self.bot.get_channel(ticket["channel_id"]) is None:
+            # Each main/custom-bot process sees only its own guild cache.
+            # A cache miss is never evidence of a deleted Discord channel.
+            guild = self.bot.get_guild(ticket['guild_id'])
+            if guild is None or getattr(guild, 'unavailable', False):
+                continue
+            if self.bot.get_channel(ticket['channel_id']) is not None:
+                continue
+            try:
+                async with asyncio.timeout(5):
+                    await self.bot.fetch_channel(ticket['channel_id'])
+            except discord.NotFound:
                 verwaist.append(ticket)
+            except (discord.HTTPException, TimeoutError):
+                continue
 
         for ticket in verwaist:
-            (await asyncio.to_thread(self.db.execute,
-                "UPDATE user_ticket_counts SET ticket_count=MAX(0, ticket_count-1)"
-                " WHERE guild_id=? AND user_id=?",
-                (ticket["guild_id"], ticket["creator_id"]),
-            ))
-            (await asyncio.to_thread(self.db.execute,
-                "DELETE FROM open_tickets WHERE channel_id=?",
-                (ticket["channel_id"],),
-            ))
+            def remove_verified_missing():
+                db = self.db.conn
+                db.execute('DELETE FROM open_tickets WHERE channel_id=? AND guild_id=? AND closed_at IS NULL', (ticket['channel_id'],ticket['guild_id']))
+                db.execute('UPDATE user_ticket_counts SET ticket_count=(SELECT COUNT(*) FROM open_tickets WHERE guild_id=? AND creator_id=? AND closed_at IS NULL) WHERE guild_id=? AND user_id=?',
+                    (ticket['guild_id'],ticket['creator_id'],ticket['guild_id'],ticket['creator_id']))
+            await asyncio.to_thread(self.db.snapshot, remove_verified_missing)
 
         if verwaist:
             print(f"[tickets] {len(verwaist)} verwaiste Tickets aufgeraeumt.")
@@ -919,9 +928,9 @@ class TicketCog(commands.Cog, name="Ticket System"):
             return await handle_rating_interaction(self, inter, cid)
 
         if cid in ('ticket_tool_priority', 'ticket_tool_snippet', 'ticket_tool_participant'):
-            from utils.ticket_interactions import storage, read_state
+            from utils.ticket_recovery import resolve_state
             from cogs.commands.ticket_workflow import ToolsView
-            state = await storage(inter, read_state, self, inter.guild_id, inter.channel_id)
+            state = await resolve_state(inter, self, inter.guild_id, inter.channel_id)
             if not state or state['ticket']['closed_at']:
                 return await ticket_reply(inter, view=Panel('Ticket nicht verfügbar', 'Bitte benutze ein offenes Ticket.'), ephemeral=True)
             view = ToolsView(self, inter.channel_id, state['ticket']['category_db_id'], settings=state['settings'])
@@ -987,9 +996,10 @@ class TicketCog(commands.Cog, name="Ticket System"):
         """
         art, methode = self.TICKET_BUTTONS[cid]
 
-        from utils.ticket_interactions import storage, read_state, check
+        from utils.ticket_interactions import check
+        from utils.ticket_recovery import resolve_state
         try:
-            state = await storage(inter, read_state, self, inter.guild_id, inter.channel_id)
+            state = await resolve_state(inter, self, inter.guild_id, inter.channel_id)
         except Exception:
             import logging
             logging.getLogger(__name__).exception('Restored ticket action could not read storage')
@@ -997,8 +1007,8 @@ class TicketCog(commands.Cog, name="Ticket System"):
         ticket = state['ticket'] if state else None
         if ticket is None:
             return await ticket_reply(inter,
-                "Dieses Ticket steht nicht mehr in der Datenbank. "
-                "Der Kanal kann gelöscht werden.",
+                "Der Ticket-Eintrag fehlt und konnte aus den ursprünglichen Bot-Nachrichten nicht sicher wiederhergestellt werden. "
+                "Bitte dem Support-Team melden; der Kanal bleibt erhalten.",
                 ephemeral=True,
             )
 

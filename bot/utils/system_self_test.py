@@ -12,6 +12,8 @@ import sys
 import tempfile
 import time
 import shutil
+from contextlib import asynccontextmanager
+import threading
 
 import discord
 from discord.ext import tasks
@@ -286,25 +288,61 @@ def test_files():
     return sorted(files, key=lambda path: (priority.index(path.name) if path.name in priority else len(priority), path.name))
 
 
+@asynccontextmanager
+async def test_directory():
+    directory = tempfile.TemporaryDirectory(prefix='cloudtix-selftest-')
+    try:
+        yield directory.name
+    finally:
+        # Recursive deletion must never stop the Discord event loop.
+        try:
+            await asyncio.wait_for(asyncio.to_thread(directory.cleanup), 5)
+        except TimeoutError:
+            pass
+
+
 async def isolated_test(path, *, timeout=15):
     started = time.monotonic()
-    with tempfile.TemporaryDirectory(prefix='cloudtix-selftest-') as directory:
+    try:
+        # Includes source preparation, subprocess startup and execution.
+        async with asyncio.timeout(timeout):
+            return await _isolated_test(path, timeout=timeout)
+    except TimeoutError:
+        return {'file':path.name, 'status':'timeout',
+            'seconds':round(time.monotonic()-started, 3),
+            'reason':'Zeitlimit einschließlich Vorbereitung erreicht'}
+
+
+async def _isolated_test(path, *, timeout):
+    started = time.monotonic()
+    async with test_directory() as directory:
         root = Path(directory)
         (root/'data').mkdir()
         # Source-relative fixture paths must resolve into this copy too.
         # Runtime databases, symlinks, dotenv files and keys never enter it.
         code = root/'bot'
+        stopped = threading.Event()
         def copy_source():
+            size = 0
             for source in BOT_ROOT.iterdir():
-                if source.is_symlink() or source.name.startswith('.') or source.name in {'db','jsondb','instructions','__pycache__','backups'}:
+                if source.is_symlink() or source.name.startswith('.'):
+                    continue
+                # Explicit source roots: never recurse into mounted data,
+                # logs, backups, dependency environments or nested fixtures.
+                if source.is_dir() and source.name not in {'cogs','utils','api','core','database','games','lang','tests','assets'}:
                     continue
                 for original in (source.rglob('*') if source.is_dir() else (source,)):
+                    if stopped.is_set() or time.monotonic()-started >= timeout:
+                        raise TimeoutError('Source preparation deadline')
                     if original.is_symlink() or not original.is_file() or '__pycache__' in original.parts:
                         continue
                     static = original.is_relative_to(BOT_ROOT/'assets') and original.suffix in {'.json','.png','.svg','.ttf','.otf'}
                     static = static or original.relative_to(BOT_ROOT).as_posix() in {'utils/dm_translations.json','database/legacy_volume_inventory.json'}
                     if original.suffix != '.py' and not static:
                         continue
+                    size += original.stat().st_size
+                    if size > 128*1024*1024:
+                        raise RuntimeError('Source copy exceeds bounded size budget')
                     destination = code/original.relative_to(BOT_ROOT)
                     destination.parent.mkdir(parents=True, exist_ok=True)
                     shutil.copyfile(original, destination)
@@ -314,7 +352,17 @@ async def isolated_test(path, *, timeout=15):
             if not target.exists():
                 shutil.copyfile(path, target)
             return target
-        target = await asyncio.to_thread(copy_source)
+        copying = asyncio.create_task(asyncio.to_thread(copy_source))
+        copying.add_done_callback(lambda task: None if task.cancelled() else task.exception())
+        try:
+            target = await asyncio.shield(copying)
+        finally:
+            stopped.set()
+            # Let a cancelled copy stop before removing its directory.
+            try:
+                await asyncio.wait_for(asyncio.shield(copying), 1)
+            except Exception:
+                pass
         # Propagates the network restriction to test-created child processes.
         (root/'sitecustomize.py').write_text(CHILD.split('calls = set()')[0])
         environment = {key: os.environ[key] for key in ('PATH','LANG','LC_ALL','SYSTEMROOT') if key in os.environ}
@@ -334,7 +382,7 @@ async def isolated_test(path, *, timeout=15):
                     os.killpg(process.pid, signal.SIGKILL)
                 except ProcessLookupError:
                     pass
-                await process.wait()
+                await asyncio.wait_for(process.wait(), 2)
                 if isinstance(error, asyncio.CancelledError):
                     raise
                 status = 'timeout'
@@ -358,20 +406,26 @@ async def isolated_test(path, *, timeout=15):
             'called_functions': coverage, 'isolated_storage': True, 'python_network_blocked': True}
 
 
-async def run(bot, guild, progress, *, test_budget=240):
+async def run(bot, guild, progress, *, test_budget=240, phase_timeout=20):
     report = {'format': 1, 'started_at': time.time(), 'scope_guild_id': str(guild.id) if guild else None,
         'mode': 'read_only_runtime_and_isolated_tests',
         'coverage_notice': 'Registrierung und Syntax bedeuten keinen bestandenen Funktionstest. Nicht ausgeführte Funktionen bleiben ausdrücklich ungeprüft.',
         'runtime': inventory(bot, guild), 'errors': []}
     await progress('Quellmodule und Datenbanken prüfen', 0, 0)
-    report['source_modules'] = await asyncio.to_thread(source_inventory)
+    report['source_modules'] = []
+    report['tests'] = []
     try:
-        storage = await asyncio.to_thread(storage_audit, guild.id if guild else None)
+        report['source_modules'] = await asyncio.wait_for(asyncio.to_thread(source_inventory), phase_timeout)
+    except Exception as error:
+        report['errors'].append({'phase':'source_inventory', 'error':type(error).__name__})
+    try:
+        await progress('Datenbanken prüfen', 0, 0)
+        storage = await asyncio.wait_for(asyncio.to_thread(storage_audit, guild.id if guild else None), phase_timeout)
         report['storage'] = storage
-        report['panels'] = await panel_audit(bot, guild, storage['stored_panels'])
+        await progress('Gespeicherte Panels prüfen', 0, 0)
+        report['panels'] = await asyncio.wait_for(panel_audit(bot, guild, storage['stored_panels']), 65)
     except Exception as error:
         report['errors'].append({'phase':'storage_or_panels', 'error':type(error).__name__})
-    report['tests'] = []
     started = time.monotonic()
     files = test_files()
     for index, path in enumerate(files):
@@ -384,6 +438,7 @@ async def run(bot, guild, progress, *, test_budget=240):
             report['tests'].append(await isolated_test(path, timeout=min(15, remaining)))
         except Exception as error:
             report['tests'].append({'file':path.name, 'status':'fail', 'error':type(error).__name__})
+        await progress('Funktionstest beendet: '+path.name, index+1, len(files))
     report['finished_at'] = time.time()
     observed = {}
     for test in report['tests']:

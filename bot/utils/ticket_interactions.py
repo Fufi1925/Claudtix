@@ -137,7 +137,8 @@ async def check(view, interaction, *, archived=False, state=None):
             await reply(interaction, view=Panel('Tickets pausiert', 'Das Ticket-Modul ist auf diesem Server deaktiviert.'), ephemeral=True)
             return False
         if state is None:
-            state = await storage(interaction, read_state, view.cog, guild_id, view.ch_id)
+            from utils.ticket_recovery import resolve_state
+            state = await resolve_state(interaction, view.cog, guild_id, view.ch_id)
         valid = state is not None and (channel_id is None or int(channel_id) == int(view.ch_id))
         valid = valid and bool(state['ticket']['closed_at']) == archived
         if not valid:
