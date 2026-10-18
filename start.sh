@@ -29,9 +29,15 @@ fi
 # origin before Next.js starts, while keeping intentional custom domains.
 NORMALIZED_NEXTAUTH_URL="$(python - "$NEXTAUTH_URL" "${RAILWAY_PUBLIC_DOMAIN:-}" "$(dirname "$0")/bot" <<'PY'
 import sys
+import runpy
+from pathlib import Path
 from urllib.parse import urlsplit
-sys.path.insert(0, sys.argv[3])
-from utils.links import PUBLIC_WEBSITE_URL, normalize_public_url
+# Importing utils.links also executes utils/__init__.py -> Tools, which opens
+# prefix.db. With PostgreSQL enabled that path is deliberately a reference,
+# not a SQLite database. URL normalization must never bootstrap bot storage.
+links = runpy.run_path(str(Path(sys.argv[3]) / "utils" / "links.py"))
+PUBLIC_WEBSITE_URL = links["PUBLIC_WEBSITE_URL"]
+normalize_public_url = links["normalize_public_url"]
 raw = (sys.argv[1] or "").strip().strip('"').strip("'")
 railway = (sys.argv[2] or "").strip()
 if raw and "://" not in raw:
@@ -63,8 +69,10 @@ while IFS= read -r public_setting; do
 done < <(python - "$(dirname "$0")/bot" <<'PY'
 import os
 import sys
-sys.path.insert(0, sys.argv[1])
-from utils.links import normalize_public_url
+import runpy
+from pathlib import Path
+links = runpy.run_path(str(Path(sys.argv[1]) / "utils" / "links.py"))
+normalize_public_url = links["normalize_public_url"]
 
 base = os.environ["NEXTAUTH_URL"]
 defaults = {

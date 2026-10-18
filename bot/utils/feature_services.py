@@ -90,6 +90,7 @@ async def _verify_snapshot(target: str, expected_paths) -> tuple[bool, str]:
 class RuntimeState:
     started_at: float = field(default_factory=time.time)
     last_heartbeat: float = field(default_factory=time.time)
+    last_heartbeat_monotonic: float = field(default_factory=time.monotonic)
 
     shard_latency: dict[str, float] = field(default_factory=dict)
     lavalink_nodes: dict[str, str] = field(default_factory=dict)
@@ -139,6 +140,11 @@ class RuntimeState:
 
 
 runtime = RuntimeState()
+
+
+def _record_heartbeat() -> None:
+    runtime.last_heartbeat = time.time()
+    runtime.last_heartbeat_monotonic = time.monotonic()
 
 
 # ── Log capture (railway_log_watch) ───────────────────────────────────────
@@ -231,8 +237,13 @@ class FeatureServices:
 
     def start(self) -> None:
         install_log_capture()
+        _record_heartbeat()
+        # Liveness is independent of Discord readiness. Gateway startup can
+        # take minutes while the event loop is still processing requests.
+        self._tasks.append(asyncio.create_task(self._runner(
+            self._heartbeat_loop, 15, wait_until_ready=False,
+        )))
         loops = (
-            (self._heartbeat_loop, 15),
             (self._health_loop, 60),
             (self._discord_status_loop, 300),
             (self._integrity_loop, 3600),
@@ -249,8 +260,9 @@ class FeatureServices:
             task.cancel()
         self._tasks.clear()
 
-    async def _runner(self, coro, interval: int) -> None:
-        await self.bot.wait_until_ready()
+    async def _runner(self, coro, interval: int, *, wait_until_ready: bool = True) -> None:
+        if wait_until_ready:
+            await self.bot.wait_until_ready()
         while not self.bot.is_closed():
             try:
                 await coro()
@@ -266,10 +278,10 @@ class FeatureServices:
         """
         Liveness marker for auto_restart_on_deadlock.
 
-        A separate watchdog thread compares this timestamp against wall clock
-        time; if the event loop stalls the process exits so Railway restarts it.
+        A separate watchdog thread measures elapsed time on a monotonic clock;
+        if the event loop stalls the process exits so Railway restarts it.
         """
-        runtime.last_heartbeat = time.time()
+        _record_heartbeat()
 
     async def _health_loop(self) -> None:
         if flags.is_enabled("shard_health_monitor"):
@@ -606,12 +618,16 @@ def start_deadlock_watchdog(threshold_seconds: int = 90) -> None:
     """
     import threading
 
+    # RuntimeState is imported before the slow cog/storage startup. Its initial
+    # timestamp is not evidence of a stalled event loop when arming the watcher.
+    _record_heartbeat()
+
     def watch() -> None:
         while True:
             time.sleep(15)
             if not flags.is_enabled("auto_restart_on_deadlock"):
                 continue
-            stalled_for = time.time() - runtime.last_heartbeat
+            stalled_for = time.monotonic() - runtime.last_heartbeat_monotonic
             if stalled_for > threshold_seconds:
                 print(
                     f"[feature_services] Event loop stalled for {stalled_for:.0f}s — "
