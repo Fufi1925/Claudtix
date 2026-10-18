@@ -66,15 +66,15 @@ def capture_legacy(url: str, token: str) -> dict:
     from urllib.parse import urlsplit
     import httpx
 
+    with store.transaction() as db:
+        store.ensure_schema(db)
+        if store.ready(db):
+            return {"already_migrated": True}
     parsed = urlsplit(url)
     if parsed.scheme != "https" or not parsed.hostname or parsed.username or parsed.password or parsed.query or parsed.fragment:
         raise BackupError("Eine gültige öffentliche HTTPS-Adresse ist für die automatische Übergabe erforderlich.")
     if not token:
         raise BackupError("DASHBOARD_API_KEY fehlt für die automatische Übergabe vom bisherigen Bot.")
-    with store.transaction() as db:
-        store.ensure_schema(db)
-        if store.ready(db):
-            return {"already_migrated": True}
     address = f"{parsed.scheme}://{parsed.netloc}/api/v1/admin/umzug/download"
     headers = {"Authorization": "Bearer " + token, "User-Agent": "CloudTIX-Deployment-Migration"}
     owner = next((value.strip() for value in os.getenv("OWNER_IDS", "").split(",") if value.strip().isdigit()), None)
@@ -160,6 +160,34 @@ def _verify_marker(root):
     return None
 
 
+def _require_complete_legacy_volume(root, files):
+    """A populated DB alone cannot prove that a lost handoff is replaceable.
+
+    The generic inventory comes from the pre-migration export, without any
+    exported contents or user-specific paths. Missing files require recovering
+    the old export, rather than silently initializing replacement settings.
+    """
+    inventory = json.loads(Path(__file__).with_name("legacy_volume_inventory.json").read_text())
+    names = {path.relative_to(root).as_posix() for path in files}
+    required = set(inventory["databases"]) | set(inventory["state_files"])
+    missing = sorted(required - names)
+    if missing:
+        raise BackupError(
+            "Pre-Deploy-Übergabe fehlt und das Volume enthält nicht den vollständigen "
+            "bekannten Altbestand. Fehlende Pflichtdateien: " + ", ".join(missing) +
+            ". Alten Bot/Umzugsexport wiederherstellen; keine leeren Ersatzdaten importiert."
+        )
+    for name in inventory["state_files"]:
+        data = (root / name).read_bytes()
+        if not data:
+            raise BackupError("Eine notwendige Zustandsdatei auf dem Volume ist leer.")
+        if name.endswith(".json"):
+            try:
+                json.loads(data)
+            except (ValueError, UnicodeError):
+                raise BackupError("Eine notwendige JSON-Zustandsdatei ist beschädigt.") from None
+
+
 @contextmanager
 def _file_lock(target):
     target.parent.mkdir(parents=True, exist_ok=True)
@@ -235,17 +263,18 @@ def activate() -> dict:
                 result["already_migrated"] = True
             else:
                 handoff = db.execute("SELECT sha256,payload FROM public.cloudtix_legacy_handoffs WHERE scope=%s", (store.scope(),)).fetchone()
-                if handoff is None:
-                    raise BackupError("Die automatische Pre-Deploy-Übergabe fehlt. Kein Import aus möglicherweise unvollständigen Dateien.")
-                archive = bytes(handoff[1])
-                if hashlib.sha256(archive).hexdigest() != handoff[0]:
+                archive = bytes(handoff[1]) if handoff is not None else None
+                if archive is not None and hashlib.sha256(archive).hexdigest() != handoff[0]:
                     raise BackupError("Übergabearchiv in Aiven ist beschädigt.")
                 with tempfile.TemporaryDirectory(prefix="cloudtix-import-") as directory:
                     stage = Path(directory)
-                    _extract_handoff(archive, stage)
+                    if archive is not None:
+                        _extract_handoff(archive, stage)
                     # Freeze live legacy SQLite writers before overlaying their
                     # newest committed contents on top of the fresh handoff.
                     files = _source_files(root)
+                    if archive is None:
+                        _require_complete_legacy_volume(root, files)
                     snapshots = {}
                     for path in files:
                         if path.suffix.lower() in SUFFIXES:
@@ -270,7 +299,8 @@ def activate() -> dict:
                                 raise BackupError("Zustandsdatei änderte sich während der Migration.")
                             materialize(target, data)
                     result = {"databases": 0, "tables": 0, "rows": 0, "files": 0,
-                              "backend": "postgresql-sqlite-images", "manifest": {}}
+                              "backend": "postgresql-sqlite-images", "manifest": {},
+                              "import_source": "pre-deploy-and-volume" if archive is not None else "verified-existing-volume"}
                     for path in _source_files(stage):
                         relative = path.relative_to(stage).as_posix()
                         if path.suffix.lower() in SUFFIXES:

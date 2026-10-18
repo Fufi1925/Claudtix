@@ -19,8 +19,13 @@ def main():
         print("[migration] Übergabe gesichert; bereits migriert: " + str(result.get("already_migrated", False)))
         return 0
     except Exception as error:
-        print(f"[migration] Pre-Deploy abgebrochen ({type(error).__name__}); bisheriger Datenstand wird nicht ersetzt.", file=sys.stderr)
-        return 1
+        # A failed deployment may already have stopped the old HTTP exporter.
+        # Railway pre-deploy has no volume: only the guarded startup importer
+        # can decide whether the complete existing volume is sufficient.
+        print(f"[migration] HTTP-Übergabe nicht verfügbar ({type(error).__name__}). "
+              "Start prüft den vollständigen Altbestand auf dem Volume; "
+              "bei fehlenden Dateien bleibt der Import gesperrt.", file=sys.stderr)
+        return 0
 
 
 if __name__ == "__main__":

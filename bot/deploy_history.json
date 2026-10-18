@@ -1,6 +1,12 @@
 {
  "commits": [
   {
+   "commit": "d4759a77fe07721224ca7b06b34992c1590c5791",
+   "at": "1792322423",
+   "subject": "Erst-Cutover bei vollem Volume und frühen Sicherungsfehlern absichern",
+   "body": "Vor Abschluss des ersten Imports wird der tatsächlich freie Volume-Speicher gegen zwei Quelldateigrößen plus 64 MiB Reserve geprüft. Reicht er für Erstsicherung und Rückfallkopien nicht, wird die PostgreSQL-Importtransaktion zurückgerollt, bevor lokale Datenbankpfade umgeschaltet werden. Die neueren Quelldaten bleiben erhalten.\n\nBeim Aufbau der Verweise wird db/prefix.db als erster Zugriff alter Bot-Versionen bevorzugt. Nach gesichertem PostgreSQL-Commit und verifizierter Erstsicherung wird ein noch vorhandener alter SQLite-Pfad bereits vor dem Schreiben seiner weiteren lokalen Schattenkopie gesperrt. Scheitert diese spätere Kopie, kann eine alte Bot-Version nicht unbemerkt wieder lokal weiterschreiben; vollständiger PostgreSQL-Stand und lokale Erstsicherung stehen bereits zur Verfügung. Dokumentation und Prüfprotokoll aktualisiert.\n\nTatsächlich geprüft: 72/72 Integrationsfälle gegen einen neu gestarteten lokalen PostgreSQL 16 mit überprüftem TLS bestanden, keine übersprungenen Fälle. Die zwei neuen Fälle prüfen Rückrollen bei fehlendem Volume-Platz sowie den Schutz des Legacy-Botstarts bei einem absichtlich ausgelösten Schattenkopierfehler nach dem PostgreSQL-Commit. Vollständiger privater Archivvergleich erneut erfolgreich: 94 Datenbanken, 490 Tabellen, 29.914 typisierte Zeilen und 21 Zustandsdateien identisch; sämtliche 94 Datenbanken auch aus einem neuen Prozess nach Löschen aller lokalen Datenbankpfade lesbar. Folgedeploy importiert keinen alten Stand erneut. Relevante Ruff-Prüfungen und git diff --check erfolgreich. Bestehende vier Regression-Suites mit 190 positiven Prüfpunkten waren im Haupt-Implementierungslauf ebenfalls erfolgreich; sie wurden für diese zusätzliche, gezielt getestete Migrationsergänzung nicht erneut ausgeführt. Kein produktiver Aiven-/Railway-Zugriff, kein produktiver Discord-Login, kein vollständiger Produktions-Docker-Build und kein Spitzenlastnachweis. Keine Zusicherung für jeden zukünftigen Provider-/Hardwarefehler.\n\nHistorienarchiv vor dem Commit aktualisiert. Nichts gepusht oder produktiv ausgerollt; Push weiterhin erst auf ausdrückliche Nutzeranweisung."
+  },
+  {
    "commit": "5cfac669a993c5a35a1762bc58d35172dfe336c9",
    "at": "1792322026",
    "subject": "Automatischen Aiven-Erstimport und verbindlichen PostgreSQL-Speicher fertigstellen",

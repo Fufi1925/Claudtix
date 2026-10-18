@@ -966,3 +966,99 @@ def test_failed_first_shadow_copy_still_blocks_legacy_bot_startup(pg, tmp_path, 
             legacy.execute("CREATE TABLE prefixes(id INTEGER)")
     finally:
         legacy.close()
+
+
+def complete_legacy_volume(root, tmp_path):
+    inventory = json.loads((ROOT / 'bot/database/legacy_volume_inventory.json').read_text())
+    payload = sqlite_payload(tmp_path)
+    for name in inventory['databases']:
+        target = root / name
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(payload)
+    for name in inventory['state_files']:
+        target = root / name
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(b'{}' if name.endswith('.json') else b'original-secret')
+    return inventory
+
+
+def test_missing_handoff_complete_volume_migrates_and_restarts(pg, tmp_path):
+    inventory = complete_legacy_volume(pg, tmp_path)
+    (pg / 'db/new-module.db').write_bytes(sqlite_payload(tmp_path))
+    result = activate()
+    assert result['import_source'] == 'verified-existing-volume'
+    assert result['databases'] == len(inventory['databases']) + 1
+    verify_snapshot((pg / result['recovery_archive']).read_bytes())
+    runtime.install_if_enabled()
+    with sqlite3.connect(pg / 'db/prefix.db') as db:
+        assert db.execute('SELECT name FROM people').fetchone()[0] == 'Cloudy'
+        db.execute("UPDATE people SET name='after recovery'")
+    assert activate()['already_migrated'] is True
+    with sqlite3.connect(pg / 'db/prefix.db') as db:
+        assert db.execute('SELECT name FROM people').fetchone()[0] == 'after recovery'
+    assert (pg / 'db/template_secret.key').read_bytes() == b'original-secret'
+
+
+@pytest.mark.parametrize('missing', ['rr.db', 'j2c_data.db', 'db/premium.db', 'ignore.json', 'channels.json', 'db/template_secret.key'])
+def test_volume_fallback_rejects_missing_old_state(pg, tmp_path, missing):
+    complete_legacy_volume(pg, tmp_path)
+    (pg / missing).unlink()
+    original = (pg / 'db/prefix.db').read_bytes()
+    with pytest.raises(BackupError, match='Fehlende Pflichtdateien'):
+        activate()
+    assert (pg / 'db/prefix.db').read_bytes() == original
+    with store.transaction() as db:
+        assert not store.ready(db)
+        assert db.execute('SELECT COUNT(*) FROM public.cloudtix_sqlite_images WHERE scope=%s', (store.scope(),)).fetchone()[0] == 0
+
+
+@pytest.mark.parametrize('name,data', [('db/teamlist.db', b'broken'), ('channels.json', b'{bad'), ('db/template_secret.key', b'')])
+def test_volume_fallback_rejects_corruption(pg, tmp_path, name, data):
+    complete_legacy_volume(pg, tmp_path)
+    (pg / name).write_bytes(data)
+    original = (pg / 'db/prefix.db').read_bytes()
+    with pytest.raises((BackupError, sqlite3.DatabaseError)):
+        activate()
+    assert (pg / 'db/prefix.db').read_bytes() == original
+    with store.transaction() as db:
+        assert not store.ready(db)
+
+
+def test_completed_migration_does_not_require_exporter_credentials(pg, tmp_path):
+    imported(pg, tmp_path)
+    assert capture_legacy('', '') == {'already_migrated': True}
+
+
+def test_corrupt_handoff_cannot_be_bypassed_by_volume_fallback(pg, tmp_path):
+    complete_legacy_volume(pg, tmp_path)
+    with store.transaction() as db:
+        db.execute('INSERT INTO public.cloudtix_legacy_handoffs(scope,sha256,payload) VALUES (%s,%s,%s)', (store.scope(), 'bad', b'broken'))
+    with pytest.raises(BackupError, match='beschädigt'):
+        activate()
+    with store.transaction() as db:
+        assert not store.ready(db)
+
+
+def test_volume_fallback_requires_mounted_volume_on_railway(pg, tmp_path, monkeypatch):
+    from database import deploy_backup
+    complete_legacy_volume(pg, tmp_path)
+    monkeypatch.setenv('RAILWAY_ENVIRONMENT_ID', 'disposable-environment')
+    monkeypatch.setattr(deploy_backup, '_mounted', lambda _: False)
+    with pytest.raises(BackupError, match='kein erkanntes Volume'):
+        activate()
+    assert (pg / 'db/prefix.db').read_bytes().startswith(b'SQLite format 3')
+
+
+def test_unavailable_exporter_defers_to_guarded_startup(pg, monkeypatch, capsys):
+    import importlib.util
+    import database.migration
+    spec = importlib.util.spec_from_file_location('aiven_legacy_capture_test', ROOT / 'tools/aiven_legacy_capture.py')
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    def unavailable(*args):
+        raise RuntimeError('must-not-leak-password-or-provider-response')
+    monkeypatch.setattr(database.migration, 'capture_legacy', unavailable)
+    assert module.main() == 0
+    output = capsys.readouterr().err
+    assert 'Volume' in output
+    assert 'must-not-leak' not in output

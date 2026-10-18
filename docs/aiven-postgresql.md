@@ -54,13 +54,23 @@ enthalten weder Service-URI noch Passwort oder Datei-/Datensatzinhalte.
    HTTP-Weiterleitungen werden nicht mit dem Bearer-Schlüssel verfolgt.
 2. **Archivprüfung:** Dateiliste, Pfade, Archivversion, Vollständigkeitsmerkmal
    und jede SHA-256-Dateiprüfsumme werden kontrolliert. Das Archiv wird in
-   Aiven gespeichert und zurückgelesen. Bei Fehlern schlägt bereits der
-   Pre-Deploy fehl; es wird kein vermeintlich erfolgreicher Import gemeldet.
+   Aiven gespeichert und zurückgelesen. Ist der alte Exporter nach einem
+   fehlgeschlagenen Deploy bereits offline, meldet Pre-Deploy dies und überlässt
+   die verbindliche Entscheidung dem Start mit gemountetem Volume.
 3. **Volume übernehmen:** Vor Dashboard, Bot, Worker und Bootstrap startet
    `tools/aiven_deploy_backup.py --before-start`. Das bestehende `DATA_DIR`
    muss ein erkanntes Railway-Volume sein. Das Übergabearchiv wird in einem
    privaten temporären Ordner vorbereitet. Neuere Dateien vom Live-Volume
    haben Vorrang; sie werden nicht durch das Übergabearchiv ersetzt.
+   Fehlt die Übergabe, wird ausschließlich ein vorhandenes Volume mit dem
+   vollständigen bekannten Pflichtbestand übernommen. Die generische Inventarliste
+   in `bot/database/legacy_volume_inventory.json` enthält die 94 Datenbankpfade
+   des bisherigen Exportstands sowie erforderliche JSON-Dateien und den
+   Template-Schlüssel, jedoch keine exportierten Inhalte oder Nutzer-IDs.
+   Auch neue zusätzliche Dateien werden übernommen. Keine Repository-Daten,
+   Standarddateien oder alten Test-ZIPs dienen als Ersatz für fehlende Live-Daten.
+   Alle folgenden Sperren, Integritätsprüfungen, Rückleseprüfungen und die lokale
+   Erstsicherung gelten auch für diesen Weg. `import_source` zeigt die Quelle an.
 4. **SQLite-Quellen einfrieren:** Alle erfassten Live-SQLite-Dateien werden
    für alte Schreiber gesperrt. Die Backup-API übernimmt auch bereits
    bestätigte WAL-Daten. Jede Kopie wird strukturell geprüft.
@@ -86,6 +96,15 @@ Erstsicherung maßgeblich. Ein späterer Fehler beim Aufbau von Verweisen oder
 Sicherungen bricht den Start ab; ein Wiederanlauf setzt den bereits importierten
 Stand fort. Es wird niemals automatisch auf einen älteren SQLite-Stand
 zurückgeschaltet. Die Pre-Deploy-Übergabe bleibt zusätzlich in Aiven erhalten.
+
+**Fehlende Übergabe und unvollständiges Volume:** Der Start benennt fehlende
+Pflichtdateien und bleibt gesperrt. Ein Volume, das nur die Hauptdatenbanken
+enthält, reicht nicht aus. Insbesondere konnten `ignore.json`, `channels.json`
+und Dateien außerhalb des alten Volumes mit dem alten Container verschwinden.
+Dann muss der bisherige Bot mit seinen Originaldaten für einen frischen Export
+wiederhergestellt werden. Der Fix kann bereits verlorene Containerdateien nicht
+rekonstruieren. Die Inventarprüfung erkennt bekannte fehlende Dateien, beweist
+jedoch nicht, dass unbekannte individuelle Dateien außerhalb des Volumes existieren.
 
 **Zeitliche Grenze der Übergabe:** Daten auf dem Live-Volume werden beim Start
 neu gelesen und für den SQL-Import gesperrt. Dateien, die im alten Container
