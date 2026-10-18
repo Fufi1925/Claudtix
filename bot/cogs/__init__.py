@@ -206,6 +206,8 @@ from .events.todo import Todo
 from .events.growth import Growth
 
 async def setup(bot: universitybot):
+  from .commands.system_self_test import SystemSelfTest
+  await bot.add_cog(SystemSelfTest(bot))
   await bot.add_cog(Todo(bot))
   await bot.add_cog(Growth(bot))
   cogs_to_load = [

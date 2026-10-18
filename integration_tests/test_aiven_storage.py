@@ -1663,3 +1663,51 @@ def test_ticket_dashboard_reads_many_panels_in_one_lease_under_network_latency(p
             await tickets.db_manager.close_all()
         asyncio.run(exercise())
         store.shutdown()
+
+
+def test_ticket_v2_permission_snapshot_uses_one_remote_lease_and_audit_is_readonly(pg, tmp_path, monkeypatch):
+    from types import SimpleNamespace
+    from unittest.mock import AsyncMock
+    import discord
+    imported(pg, tmp_path)
+    from cogs.commands.ticket import TicketDatabase, TicketCog, TicketActionsView
+    from cogs.commands import ticket_workflow
+    from utils.panels import from_embed
+    from utils.system_self_test import storage_audit
+    db = TicketDatabase(str(pg/'db/ticket.db'))
+    db.execute('CREATE TABLE ticket_panels(panel_id INTEGER PRIMARY KEY,guild_id INTEGER,staff_roles TEXT)')
+    db.execute("INSERT INTO guild_configs(guild_id,staff_roles) VALUES(42,'12')")
+    db.execute("INSERT INTO ticket_categories(category_id,guild_id,name) VALUES(1,42,'Support')")
+    db.execute("INSERT INTO open_tickets(channel_id,guild_id,creator_id,category_db_id,created_at) VALUES(123,42,99,1,'2026-10-18')")
+    cog = TicketCog.__new__(TicketCog)
+    cog.db = db
+    done = False
+    async def defer(**kwargs):
+        nonlocal done
+        done = True
+    inter = SimpleNamespace(guild_id=42, channel_id=123, guild=SimpleNamespace(id=42), channel=SimpleNamespace(id=123),
+        user=SimpleNamespace(id=77,guild_permissions=SimpleNamespace(administrator=False),roles=[SimpleNamespace(id=12)]),
+        extras={}, data={'custom_id':'t_claim','component_type':2}, response=SimpleNamespace(is_done=lambda:done,defer=defer),
+        followup=SimpleNamespace(send=AsyncMock()))
+    monkeypatch.setattr(ticket_workflow,'claim',AsyncMock(return_value=True))
+    async def exercise():
+        panel = from_embed(discord.Embed(title='Ticket'), TicketActionsView(cog,123,1))
+        button = next(item for item in panel.walk_children() if getattr(item,'custom_id',None)=='t_claim')
+        panel.on_error = AsyncMock()
+        before = store.pool().get_stats()['requests_num']
+        await panel._scheduled_task(button,inter)
+        panel.on_error.assert_not_awaited()
+        ticket_workflow.claim.assert_awaited_once()
+        assert store.pool().get_stats()['requests_num']-before == 1
+    try:
+        asyncio.run(exercise())
+        with store.transaction() as remote:
+            before = remote.execute('SELECT path,revision,sha256 FROM public.cloudtix_sqlite_images WHERE scope=%s ORDER BY path',(store.scope(),)).fetchall()
+        report = storage_audit(42)
+        assert all(row['status']=='pass' for row in report['databases'])
+        assert any(row['table']=='open_tickets' for row in report['stored_panels'])
+        with store.transaction() as remote:
+            after = remote.execute('SELECT path,revision,sha256 FROM public.cloudtix_sqlite_images WHERE scope=%s ORDER BY path',(store.scope(),)).fetchall()
+        assert before == after
+    finally:
+        db.close()

@@ -13,6 +13,7 @@ from utils import ticket_settings, ticket_notify, guild_modules
 from utils.emoji import TICK, CROSS, MESSAGE, WARNING
 from utils.panels import Panel, container
 from utils.dm_i18n import translate
+from utils.ticket_interactions import reply as ticket_reply, defer as ticket_defer, modal as ticket_modal
 
 
 async def remove_lock_controls(message):
@@ -203,12 +204,12 @@ class ActionFormModal(discord.ui.Modal):
     async def on_submit(self,interaction):
         try: answers=form_answers(self.inputs)
         except ValueError as exc:
-            return await interaction.response.send_message(view=Panel(f'{WARNING} Check your answers',str(exc)),ephemeral=True)
+            return await ticket_reply(interaction, view=Panel(f'{WARNING} Check your answers',str(exc)),ephemeral=True)
         await self.submit(interaction,answers)
 
     async def on_error(self,interaction,error):
         if not interaction.response.is_done():
-            await interaction.response.send_message(view=Panel(f'{CROSS} Could not submit', 'Please try again or contact the support team.'),ephemeral=True)
+            await ticket_reply(interaction, view=Panel(f'{CROSS} Could not submit', 'Please try again or contact the support team.'),ephemeral=True)
 
 
 # Keep the old import path available for callers and pre-existing feedback DMs.
@@ -232,11 +233,12 @@ async def claim(cog,channel,category_id,user):
 
 
 async def release(view,interaction):
-    ticket=view.cog.db.fetchone('SELECT * FROM open_tickets WHERE channel_id=?',(view.ch_id,))
+    await ticket_defer(interaction, ephemeral=True)
+    ticket=await asyncio.to_thread(view.cog.db.fetchone, 'SELECT * FROM open_tickets WHERE channel_id=?',(view.ch_id,))
     if not ticket or not ticket['is_claimed']:
-        return await interaction.response.send_message(view=Panel('Ticket not claimed','This ticket is already available to the team.'),ephemeral=True)
-    await interaction.response.defer(ephemeral=True)
-    settings=view.cog.preferences(interaction.guild.id,view.cat_id)
+        return await ticket_reply(interaction, view=Panel('Ticket not claimed','This ticket is already available to the team.'),ephemeral=True)
+    from utils.ticket_interactions import preferences
+    settings=await preferences(view, interaction)
     await restore_claim(view.cog,interaction.channel,ticket,settings)
     await interaction.followup.send(view=Panel('Ticket released','The ticket is available to the support team again.'),ephemeral=True)
 
@@ -267,32 +269,46 @@ class ToolsView(discord.ui.View):
         if self.settings['allow_participants']:
             participants=discord.ui.UserSelect(placeholder='Add a participant',custom_id='ticket_tool_participant',max_values=1)
             participants.callback=self.participant;self.add_item(participants)
+        protect_actions(self)
 
     async def allowed(self,interaction,staff=True):
-        ticket=(await asyncio.to_thread(self.cog.db.fetchone, 'SELECT * FROM open_tickets WHERE channel_id=?',(self.channel_id,)))
-        okay=ticket and not ticket['closed_at'] and ((await asyncio.to_thread(is_staff, self.cog,interaction.user,self.category_id)) or (not staff and ticket['creator_id']==interaction.user.id))
-        if not okay: await interaction.response.send_message(view=Panel(f'{CROSS} Action unavailable','Please ask the support team to perform this action.'),ephemeral=True)
+        from utils.ticket_interactions import storage, read_state
+        if not guild_modules.is_enabled(interaction.guild.id, 'tickets'):
+            await ticket_reply(interaction, view=Panel('Tickets pausiert', 'Das Ticket-Modul ist auf diesem Server deaktiviert.'), ephemeral=True)
+            return False
+        if interaction.channel_id != self.channel_id:
+            await ticket_reply(interaction, view=Panel('Aktion nicht verfügbar', 'Diese Auswahl gehört zu einem anderen Ticket.'), ephemeral=True)
+            return False
+        state = await storage(interaction, read_state, self.cog, interaction.guild.id, self.channel_id)
+        team = state and (interaction.user.guild_permissions.administrator or bool(state['roles'].intersection(role.id for role in interaction.user.roles)))
+        okay = state and not state['ticket']['closed_at'] and (team or (not staff and state['settings']['allow_participants'] and state['ticket']['creator_id']==interaction.user.id))
+        if state:
+            self.settings = state['settings']
+        if not okay: await ticket_reply(interaction, view=Panel(f'{CROSS} Action unavailable','Please ask the support team to perform this action.'),ephemeral=True)
         return okay
 
     async def priority(self,interaction):
         if not await self.allowed(interaction):return
         value=interaction.data['values'][0]
         if value not in ('low','normal','high','urgent'):return
-        (await asyncio.to_thread(self.cog.db.execute, 'UPDATE ticket_workflow SET priority=? WHERE channel_id=?',(value,self.channel_id)))
-        await interaction.response.send_message(view=Panel('Priority updated',value.title()),ephemeral=True)
+        (await asyncio.to_thread(self.cog.db.execute, 'INSERT INTO ticket_workflow(channel_id,last_activity,priority) VALUES(?,?,?) ON CONFLICT(channel_id) DO UPDATE SET priority=excluded.priority',(self.channel_id,time.time(),value)))
+        await ticket_reply(interaction, view=Panel('Priority updated',value.title()),ephemeral=True)
 
     async def snippet(self,interaction):
         if not await self.allowed(interaction):return
-        item=self.settings['snippets'][int(interaction.data['values'][0])]
-        await interaction.response.defer(ephemeral=True)
+        value = str((interaction.data.get('values') or [''])[0])
+        if not value.isdigit() or int(value) >= len(self.settings['snippets']):
+            return await ticket_reply(interaction, view=Panel('Antwort geändert', 'Bitte öffne die Ticket-Optionen erneut.'), ephemeral=True)
+        item=self.settings['snippets'][int(value)]
+        await ticket_defer(interaction, ephemeral=True)
         await interaction.channel.send(view=Panel(f'{MESSAGE} Support reply',item['text']))
         await interaction.followup.send(view=Panel('Reply sent','The saved reply was posted in this ticket.'),ephemeral=True)
 
     async def participant(self,interaction):
         if not await self.allowed(interaction,staff=False):return
         member=interaction.guild.get_member(int(interaction.data['values'][0]))
-        if not member:return await interaction.response.send_message(view=Panel('Member unavailable','This member is no longer on the server.'),ephemeral=True)
-        await interaction.response.defer(ephemeral=True)
+        if not member:return await ticket_reply(interaction, view=Panel('Member unavailable','This member is no longer on the server.'),ephemeral=True)
+        await ticket_defer(interaction, ephemeral=True)
         await interaction.channel.set_permissions(member,view_channel=True,send_messages=True,read_message_history=True,attach_files=True)
         await interaction.followup.send(view=Panel('Participant added',member.mention),ephemeral=True)
 
@@ -407,11 +423,17 @@ def protect_actions(view):
     for item in view.children:
         original = item.callback
         async def guarded(interaction, callback=original):
+            from utils.ticket_interactions import acknowledge_later
+            acknowledgement = asyncio.create_task(acknowledge_later(interaction))
             try:
                 if await view.interaction_check(interaction):
                     await callback(interaction)
-            except discord.HTTPException:
-                reply = interaction.followup.send if interaction.response.is_done() else interaction.response.send_message
-                await reply(view=Panel(f'{CROSS} Action could not be completed', 'Please check the bot permissions and try again. The bot needs access to this ticket and permission to manage channels.'),ephemeral=True)
+            except Exception:
+                import logging
+                logging.getLogger(__name__).exception("Ticket action failed")
+                await ticket_reply(interaction, view=Panel(f'{CROSS} Action could not be completed', 'Please check the bot permissions and try again. The bot needs access to this ticket and permission to manage channels.'),ephemeral=True)
+            finally:
+                acknowledgement.cancel()
+                await asyncio.gather(acknowledgement, return_exceptions=True)
         guarded._university_ticket_action = True
         item.callback = guarded

@@ -31,6 +31,7 @@ from types import SimpleNamespace
 from utils.config import *
 from utils.panels import Panel, container, from_embed
 from utils.links import dashboard_url
+from utils.ticket_interactions import reply as ticket_reply, defer as ticket_defer, modal as ticket_modal, preferences as ticket_preferences, disable_message
 from utils import dashboard_roles, feature_gates, ticket_ai, ticket_notify, ticket_settings
 from discord.ui import ActionRow, LayoutView, Separator, TextDisplay
 
@@ -917,6 +918,18 @@ class TicketCog(commands.Cog, name="Ticket System"):
             from cogs.commands.ticket_feedback import handle_rating_interaction
             return await handle_rating_interaction(self, inter, cid)
 
+        if cid in ('ticket_tool_priority', 'ticket_tool_snippet', 'ticket_tool_participant'):
+            from utils.ticket_interactions import storage, read_state
+            from cogs.commands.ticket_workflow import ToolsView
+            state = await storage(inter, read_state, self, inter.guild_id, inter.channel_id)
+            if not state or state['ticket']['closed_at']:
+                return await ticket_reply(inter, view=Panel('Ticket nicht verfügbar', 'Bitte benutze ein offenes Ticket.'), ephemeral=True)
+            view = ToolsView(self, inter.channel_id, state['ticket']['category_db_id'], settings=state['settings'])
+            item = next((item for item in view.children if item.custom_id == cid), None)
+            if item is None:
+                return await ticket_reply(inter, view=Panel('Option geändert', 'Diese Funktion wurde deaktiviert. Öffne die Ticket-Optionen erneut.'), ephemeral=True)
+            return await item.callback(inter)
+
         # Die Knoepfe IM Ticket, nach einem Neustart.
         #
         # Vorher fing dieser Listener nur `create_ticket_` ab. Die
@@ -974,13 +987,16 @@ class TicketCog(commands.Cog, name="Ticket System"):
         """
         art, methode = self.TICKET_BUTTONS[cid]
 
-        ticket = (await asyncio.to_thread(self.db.fetchone,
-            "SELECT channel_id, category_db_id, closed_at FROM open_tickets"
-            " WHERE channel_id=?",
-            (inter.channel_id,),
-        ))
+        from utils.ticket_interactions import storage, read_state, check
+        try:
+            state = await storage(inter, read_state, self, inter.guild_id, inter.channel_id)
+        except Exception:
+            import logging
+            logging.getLogger(__name__).exception('Restored ticket action could not read storage')
+            return await ticket_reply(inter, view=Panel('Ticket-Prüfung fehlgeschlagen', 'Bitte versuche es erneut.'), ephemeral=True)
+        ticket = state['ticket'] if state else None
         if ticket is None:
-            return await inter.response.send_message(
+            return await ticket_reply(inter,
                 "Dieses Ticket steht nicht mehr in der Datenbank. "
                 "Der Kanal kann gelöscht werden.",
                 ephemeral=True,
@@ -992,7 +1008,7 @@ class TicketCog(commands.Cog, name="Ticket System"):
         # zu tun.
         geschlossen = bool(ticket["closed_at"])
         if (art == "closed") != geschlossen:
-            return await inter.response.send_message(
+            return await ticket_reply(inter,
                 "Diese Nachricht gehört zu einem anderen Stand des Tickets. "
                 "Bitte die neueste Nachricht im Kanal benutzen.",
                 ephemeral=True,
@@ -1009,7 +1025,7 @@ class TicketCog(commands.Cog, name="Ticket System"):
 
         # Die Rollenpruefung des Views gilt weiter -- sonst duerfte nach
         # einem Neustart jeder das Ticket schliessen.
-        if not await view.interaction_check(inter):
+        if not await check(view, inter, archived=geschlossen, state=state):
             return
 
         knopf = getattr(view, methode, None)
@@ -1211,9 +1227,9 @@ class TicketCog(commands.Cog, name="Ticket System"):
                 f"You have reached the max of {preferences['ticket_limit']} open tickets.",
                 ephemeral=True,
             )
-        
+
         t_num = ((await asyncio.to_thread(self.db.fetchone, "SELECT MAX(ticket_number) as n FROM open_tickets WHERE guild_id=?", (guild.id,)))['n'] or 0) + 1
-        
+
         # Die Rechte im frischen Ticket.
         #
         # Vorher stand hier ueberall nur `view_channel=True` -- also
@@ -1273,7 +1289,7 @@ class TicketCog(commands.Cog, name="Ticket System"):
                     )
                     if preferences['ping_team'] and (reported_member is None or role.id not in {r.id for r in reported_member.roles}):
                         pings.append(role.mention)
-        
+
         if reported_member is not None:
             # A member-specific deny overrides ordinary staff-role access;
             # Discord administrators still bypass channel overwrites.
@@ -1285,7 +1301,7 @@ class TicketCog(commands.Cog, name="Ticket System"):
         name = re.sub(r'[^\w-]', '-', name.lower()).strip('-')[:100] or f'ticket-{t_num:04d}'
         try: ch = await disc_cat.create_text_channel(name=name, overwrites=overwrites)
         except: return await inter.followup.send("I lack permissions to create a channel.", ephemeral=True)
-        
+
         (await asyncio.to_thread(self.db.execute, 'INSERT INTO open_tickets VALUES (?,?,?,?,?,?,?,?,?,?,?)', (ch.id,t_num,guild.id,user.id,cat_id,datetime.now().isoformat(),None,None,False,False,None)))
         (await asyncio.to_thread(self.db.execute, 'INSERT OR REPLACE INTO ticket_workflow(channel_id,last_activity,priority) VALUES(?,?,?)', (ch.id,time.time(),preferences['priority'])))
         (await asyncio.to_thread(self.db.execute, 'INSERT INTO user_ticket_counts VALUES (?,?,1) ON CONFLICT(guild_id,user_id) DO UPDATE SET ticket_count=ticket_count+1', (guild.id,user.id)))
@@ -1299,7 +1315,7 @@ class TicketCog(commands.Cog, name="Ticket System"):
         except Exception:
             # Eine fehlende Benachrichtigung darf kein Ticket verhindern.
             pass
-        
+
         # Die Begruessung im frischen Ticket.
         #
         # Zwei Fehler steckten hier, und zusammen sorgten sie dafuer,
@@ -1413,15 +1429,15 @@ class TicketCog(commands.Cog, name="Ticket System"):
     @ticket.command(name="close", description="Close the current ticket channel.")
     @commands.has_permissions(manage_channels=True)
     async def close(self, ctx): await self._dispatch_action(ctx, "close")
-    
+
     @ticket.command(name="lock", description="Lock the ticket, preventing the user from sending messages.")
     @commands.has_permissions(manage_channels=True)
     async def lock(self, ctx): await self._dispatch_action(ctx, "lock")
-    
+
     @ticket.command(name="unlock", description="Unlock the ticket, allowing the user to send messages again.")
     @commands.has_permissions(manage_channels=True)
     async def unlock(self, ctx): await self._dispatch_action(ctx, "unlock")
-    
+
     @ticket.command(name="claim", description="Claim the ticket to notify others that you are handling it.")
     @commands.has_permissions(manage_channels=True)
     async def claim(self, ctx): await self._dispatch_action(ctx, "claim")
@@ -1496,46 +1512,33 @@ class TicketActionsView(discord.ui.View):
         protect_actions(self)
 
     async def interaction_check(self, interaction: discord.Interaction) -> bool:
-        ticket = (await asyncio.to_thread(self.cog.db.fetchone, 'SELECT * FROM open_tickets WHERE channel_id=?', (self.ch_id,)))
-        if not ticket or ticket['closed_at']:
-            await interaction.response.send_message(view=Panel(f'{ERROR_EMOJI} Ticket unavailable', 'This ticket is closed or no longer exists.'), ephemeral=True)
-            return False
-        preferences = (await asyncio.to_thread(self.cog.preferences, interaction.guild.id, self.cat_id))
-        cat = (await asyncio.to_thread(self.cog.db.fetchone, 'SELECT notified_roles FROM ticket_categories WHERE category_id=?', (self.cat_id,)))
-        from cogs.commands.ticket_workflow import staff_ids
-        role_ids = (await asyncio.to_thread(staff_ids, self.cog, interaction.guild.id, self.cat_id))
-        staff = interaction.user.guild_permissions.administrator or bool(role_ids.intersection(r.id for r in interaction.user.roles))
-        creator = ticket['creator_id'] == interaction.user.id
-        operation = (interaction.data or {}).get('custom_id', '')
-        allowed = staff or (creator and (operation in ('t_request','t_confirm','t_cancel') or (operation == 't_close' and not preferences['staff_only_close']) or (operation == 't_tools' and preferences['allow_participants'])))
-        if not allowed:
-            await interaction.response.send_message(view=Panel(f'{ERROR_EMOJI} Staff action', 'Please ask the support team to perform this action.'), ephemeral=True)
-        return allowed
+        from utils.ticket_interactions import check
+        return await check(self, interaction)
 
     @discord.ui.button(label="Lock", emoji=LOCK_EMOJI, custom_id="t_lock", style=discord.ButtonStyle.secondary)
     async def b_lock(self, i, b):
         t = (await asyncio.to_thread(self.cog.db.fetchone, "SELECT * FROM open_tickets WHERE channel_id=?", (self.ch_id,)))
-        if t['is_locked']: return await i.response.send_message("This ticket is already locked.", ephemeral=True)
+        if t['is_locked']: return await ticket_reply(i, "This ticket is already locked.", ephemeral=True)
         creator = i.guild.get_member(t['creator_id'])
         if creator: await i.channel.set_permissions(creator, send_messages=False)
         (await asyncio.to_thread(self.cog.db.execute, "UPDATE open_tickets SET is_locked=1 WHERE channel_id=?", (self.ch_id,)))
-        await i.response.send_message(f"{LOCK_EMOJI} Ticket locked by {i.user.mention}.")
+        await ticket_reply(i, f"{LOCK_EMOJI} Ticket locked by {i.user.mention}.")
         await log_ticket_action(self.cog.db, i.guild, i.user, "Locked", f"{i.channel.mention}")
 
     @discord.ui.button(label="Unlock", emoji=UNLOCK_EMOJI, custom_id="t_unlock", style=discord.ButtonStyle.secondary)
     async def b_unlock(self, i, b):
         t = (await asyncio.to_thread(self.cog.db.fetchone, "SELECT * FROM open_tickets WHERE channel_id=?", (self.ch_id,)))
-        if not t['is_locked']: return await i.response.send_message("This ticket is already unlocked.", ephemeral=True)
+        if not t['is_locked']: return await ticket_reply(i, "This ticket is already unlocked.", ephemeral=True)
         creator = i.guild.get_member(t['creator_id'])
         if creator: await i.channel.set_permissions(creator, send_messages=True)
         (await asyncio.to_thread(self.cog.db.execute, "UPDATE open_tickets SET is_locked=0 WHERE channel_id=?", (self.ch_id,)))
-        await i.response.send_message(f"{UNLOCK_EMOJI} Ticket unlocked by {i.user.mention}.")
+        await ticket_reply(i, f"{UNLOCK_EMOJI} Ticket unlocked by {i.user.mention}.")
         await log_ticket_action(self.cog.db, i.guild, i.user, "Unlocked", f"{i.channel.mention}")
 
     @discord.ui.button(label="Claim", emoji=CLAIM_EMOJI, custom_id="t_claim", style=discord.ButtonStyle.primary)
     async def b_claim(self, i, b):
         from cogs.commands.ticket_workflow import claim
-        await i.response.defer(ephemeral=True)
+        await ticket_defer(i, ephemeral=True)
         if await claim(self.cog, i.channel, self.cat_id, i.user):
             await i.followup.send(view=Panel(f'{SUCCESS_EMOJI} Ticket claimed', 'You are now handling this request.'), ephemeral=True)
         else:
@@ -1545,16 +1548,16 @@ class TicketActionsView(discord.ui.View):
     async def b_close(self, i, b):
         lock = self.cog._action_locks.setdefault(self.ch_id, asyncio.Lock())
         if lock.locked():
-            return await i.response.send_message(view=Panel('Please wait', 'This ticket is already being updated.'), ephemeral=True)
+            return await ticket_reply(i, view=Panel('Please wait', 'This ticket is already being updated.'), ephemeral=True)
         async with lock:
             await self._close(i, b)
 
     async def _close(self, i, b):
-        preferences = (await asyncio.to_thread(self.cog.preferences, i.guild.id, self.cat_id))
+        preferences = (await ticket_preferences(self, i))
         if preferences['closing_questions'] and not hasattr(self, '_closing_answers'):
             from cogs.commands.ticket_workflow import ActionFormModal
-            return await i.response.send_modal(ActionFormModal(self.cog, self.cat_id, preferences['closing_questions'], 'Close ticket', self.finish_close))
-        await i.response.defer(ephemeral=True)
+            return await ticket_modal(i, ActionFormModal(self.cog, self.cat_id, preferences['closing_questions'], 'Close ticket', self.finish_close))
+        await ticket_defer(i, ephemeral=True)
         t = (await asyncio.to_thread(self.cog.db.fetchone, "SELECT * FROM open_tickets WHERE channel_id=?", (self.ch_id,)))
         if t is None or t['closed_at']:
             return await i.followup.send(view=Panel('Ticket already closed', 'Use the latest message in the ticket.'), ephemeral=True)
@@ -1564,13 +1567,13 @@ class TicketActionsView(discord.ui.View):
             await restore_claim(self.cog,i.channel,t,preferences)
         if creator:
             await i.channel.set_permissions(creator, send_messages=False, view_channel=False)
-        
+
         category_info = (await asyncio.to_thread(self.cog.db.fetchone, "SELECT name FROM ticket_categories WHERE category_id=?", (self.cat_id,)))
         category_name = category_info['name'] if category_info else "Unknown"
 
         closed_category = await get_or_create_closed_category(self.cog.db, i.guild)
         if closed_category: await i.channel.edit(category=closed_category)
-        
+
         (await asyncio.to_thread(self.cog.db.execute, "UPDATE open_tickets SET closed_by_id=?, closed_at=? WHERE channel_id=?", (i.user.id, datetime.now().isoformat(), self.ch_id)))
         self.cog.forget_opening_ai(self.ch_id)
         (await asyncio.to_thread(self.cog.db.execute, "UPDATE user_ticket_counts SET ticket_count=MAX(0,ticket_count-1) WHERE guild_id=? AND user_id=?", (i.guild.id,t['creator_id'])))
@@ -1583,7 +1586,7 @@ class TicketActionsView(discord.ui.View):
             await ticket_notify.forget(self.ch_id)
         except Exception:
             pass
-        
+
         closed_embed = discord.Embed(
             title=f"{CLOSE_EMOJI} Ticket Closed",
             description=f"This ticket has been officially closed and archived by {i.user.mention}.\nThe user has been removed from the channel.\n\nStaff can use the buttons below to reopen or permanently delete the channel.",
@@ -1593,11 +1596,11 @@ class TicketActionsView(discord.ui.View):
         closed_embed.add_field(name="Ticket Creator", value=f"<@{t['creator_id']}>", inline=True)
         closed_embed.add_field(name="Closed By", value=i.user.mention, inline=True)
         closed_embed.add_field(name="Original Category", value=category_name, inline=True)
-        
+
         await i.channel.send(view=from_embed(closed_embed, ClosedTicketActionsView(self.cog, self.ch_id, self.cat_id)))
         if getattr(i, 'message', None):
             try:
-                await i.message.edit(view=None)
+                await disable_message(i.message)
             except discord.HTTPException:
                 pass
         if getattr(self, '_closing_answers', None):
@@ -1617,15 +1620,16 @@ class TicketActionsView(discord.ui.View):
         self.stop()
 
     async def finish_close(self, interaction, answers):
+        await ticket_defer(interaction, ephemeral=True, thinking=True)
         from cogs.commands.ticket_workflow import is_staff
         ticket = (await asyncio.to_thread(self.cog.db.fetchone, 'SELECT * FROM open_tickets WHERE channel_id=?', (self.ch_id,)))
-        settings = (await asyncio.to_thread(self.cog.preferences, interaction.guild.id,self.cat_id))
+        settings = (await ticket_preferences(self, interaction))
         if not ticket or ticket['closed_at'] or not ((await asyncio.to_thread(is_staff, self.cog,interaction.user,self.cat_id)) or (ticket['creator_id']==interaction.user.id and (not settings['staff_only_close'] or getattr(self,'_request_confirmed',False)))):
-            return await interaction.response.send_message(view=Panel('Action unavailable','This ticket is closed or you no longer have permission to close it.'),ephemeral=True)
+            return await ticket_reply(interaction, view=Panel('Action unavailable','This ticket is closed or you no longer have permission to close it.'),ephemeral=True)
         self._closing_answers = answers
         lock=self.cog._action_locks.setdefault(self.ch_id,asyncio.Lock())
         if lock.locked():
-            return await interaction.response.send_message(view=Panel('Please wait','This ticket is already being updated.'),ephemeral=True)
+            return await ticket_reply(interaction, view=Panel('Please wait','This ticket is already being updated.'),ephemeral=True)
         async with lock:
             await self._close(interaction,None)
 
@@ -1637,32 +1641,32 @@ class TicketActionsView(discord.ui.View):
     @discord.ui.button(label='Request close', custom_id='t_request', emoji=MESSAGE, row=1)
     async def b_request(self, i, b):
         (await asyncio.to_thread(self.cog.db.execute, 'INSERT INTO ticket_workflow(channel_id,last_activity,close_requested_by) VALUES(?,?,?) ON CONFLICT(channel_id) DO UPDATE SET close_requested_by=excluded.close_requested_by', (self.ch_id,time.time(),i.user.id)))
-        await i.response.send_message(view=Panel('Close this ticket?', 'The support team or ticket creator can confirm this request.', buttons=[discord.ui.Button(label='Confirm',custom_id='t_confirm',style=discord.ButtonStyle.danger),discord.ui.Button(label='Keep open',custom_id='t_cancel')]))
+        await ticket_reply(i, view=Panel('Close this ticket?', 'The support team or ticket creator can confirm this request.', buttons=[discord.ui.Button(label='Confirm',custom_id='t_confirm',style=discord.ButtonStyle.danger),discord.ui.Button(label='Keep open',custom_id='t_cancel')]))
 
     @discord.ui.button(label='Confirm close', custom_id='t_confirm', row=2)
     async def b_confirm(self, i, b):
         state = (await asyncio.to_thread(self.cog.db.fetchone, 'SELECT close_requested_by FROM ticket_workflow WHERE channel_id=?', (self.ch_id,)))
         if not state or not state['close_requested_by']:
-            return await i.response.send_message(view=Panel('No active request', 'There is no close request to confirm.'), ephemeral=True)
+            return await ticket_reply(i, view=Panel('No active request', 'There is no close request to confirm.'), ephemeral=True)
         if state['close_requested_by'] == i.user.id:
-            return await i.response.send_message(view=Panel('Waiting for confirmation', 'The other party must confirm your request.'), ephemeral=True)
-        settings = (await asyncio.to_thread(self.cog.preferences, i.guild.id,self.cat_id))
+            return await ticket_reply(i, view=Panel('Waiting for confirmation', 'The other party must confirm your request.'), ephemeral=True)
+        settings = (await ticket_preferences(self, i))
         (await asyncio.to_thread(self.cog.db.execute, 'UPDATE ticket_workflow SET close_requested_by=NULL WHERE channel_id=?', (self.ch_id,)))
         if settings['close_after_request']:
             self._request_confirmed = True
             return await self.b_close.callback(i)
-        await i.response.send_message(view=Panel('Close request accepted', 'The support team can now close this ticket.'))
+        await ticket_reply(i, view=Panel('Close request accepted', 'The support team can now close this ticket.'))
 
     @discord.ui.button(label='Keep open', custom_id='t_cancel', row=2)
     async def b_cancel(self, i, b):
         (await asyncio.to_thread(self.cog.db.execute, 'UPDATE ticket_workflow SET close_requested_by=NULL WHERE channel_id=?', (self.ch_id,)))
-        await i.response.send_message(view=Panel('Ticket stays open', 'The close request has been cancelled.'))
+        await ticket_reply(i, view=Panel('Ticket stays open', 'The close request has been cancelled.'))
 
     @discord.ui.button(label='Ticket options', custom_id='t_tools', emoji=ZWRENCH, row=1)
     async def b_tools(self, i, b):
         from cogs.commands.ticket_workflow import ToolsView
-        settings = await asyncio.to_thread(self.cog.preferences, i.guild.id, self.cat_id)
-        await i.response.send_message(view=Panel('Ticket options', 'Manage priority, participants and saved replies.', buttons=ToolsView(self.cog,self.ch_id,self.cat_id,settings=settings).children), ephemeral=True)
+        settings = await ticket_preferences(self, i)
+        await ticket_reply(i, view=Panel('Ticket options', 'Manage priority, participants and saved replies.', buttons=ToolsView(self.cog,self.ch_id,self.cat_id,settings=settings).children), ephemeral=True)
 
 class ClosedTicketActionsView(discord.ui.View):
     def __init__(self, cog, ch_id, cat_id):
@@ -1670,27 +1674,24 @@ class ClosedTicketActionsView(discord.ui.View):
         self.cog, self.ch_id, self.cat_id = cog, ch_id, cat_id
         from cogs.commands.ticket_workflow import protect_actions
         protect_actions(self)
-    
+
     async def interaction_check(self, interaction: discord.Interaction) -> bool:
-        from cogs.commands.ticket_workflow import is_staff
-        if not (await asyncio.to_thread(is_staff, self.cog,interaction.user,self.cat_id)):
-            await interaction.response.send_message(view=Panel(f'{ERROR_EMOJI} Staff action','Only the support team can manage archived tickets.'),ephemeral=True)
-            return False
-        return True
+        from utils.ticket_interactions import check
+        return await check(self, interaction, archived=True)
 
     @discord.ui.button(label="Reopen", emoji=REOPEN_EMOJI, style=discord.ButtonStyle.success, custom_id="c_reopen")
     async def b_reopen(self, i: discord.Interaction, button: discord.ui.Button):
         lock=self.cog._action_locks.setdefault(self.ch_id,asyncio.Lock())
         if lock.locked():
-            return await i.response.send_message(view=Panel('Please wait','This ticket is already being updated.'),ephemeral=True)
+            return await ticket_reply(i, view=Panel('Please wait','This ticket is already being updated.'),ephemeral=True)
         async with lock:
             await self._reopen(i,button)
 
     async def _reopen(self, i, button):
-        await i.response.defer(ephemeral=True)
+        await ticket_defer(i, ephemeral=True)
         t = (await asyncio.to_thread(self.cog.db.fetchone, "SELECT * FROM open_tickets WHERE channel_id=?", (self.ch_id,)))
         cat_info = (await asyncio.to_thread(self.cog.db.fetchone, "SELECT discord_category_id FROM ticket_categories WHERE category_id=?", (self.cat_id,)))
-        
+
         if not t or not t['closed_at']:
             return await i.followup.send(view=Panel('Already open','This ticket has already been reopened.'),ephemeral=True)
         original_category = i.guild.get_channel(cat_info['discord_category_id']) if cat_info else None
@@ -1700,20 +1701,24 @@ class ClosedTicketActionsView(discord.ui.View):
         if creator:
             await i.channel.set_permissions(creator, view_channel=True, send_messages=True)
             (await asyncio.to_thread(self.cog.db.execute, "INSERT INTO user_ticket_counts VALUES (?,?,1) ON CONFLICT(guild_id,user_id) DO UPDATE SET ticket_count=ticket_count+1", (i.guild.id, creator.id)))
-        
+
         (await asyncio.to_thread(self.cog.db.execute, "UPDATE open_tickets SET closed_by_id=NULL, closed_at=NULL, is_claimed=0, claimed_by_id=NULL WHERE channel_id=?", (self.ch_id,)))
-        
+
         (await asyncio.to_thread(self.cog.db.execute, 'UPDATE ticket_workflow SET last_activity=?,alerted=NULL,team_alerted=NULL,close_requested_by=NULL WHERE channel_id=?',(time.time(),self.ch_id)))
         await ticket_notify.register_ticket(self.ch_id,i.guild.id,t['creator_id'])
         reopen_embed = discord.Embed(title=f"{REOPEN_EMOJI} Ticket Reopened", description=f"This ticket has been reopened by {i.user.mention}.", color=EMBED_COLOR)
         await i.channel.send(view=from_embed(reopen_embed, TicketActionsView(self.cog, self.ch_id, self.cat_id)))
-        await i.message.edit(view=None)
+        try:
+            await disable_message(getattr(i, 'message', None))
+        except discord.HTTPException:
+            pass
+        await i.followup.send(view=Panel('Ticket wieder geöffnet', 'Das Ticket ist wieder verfügbar.'), ephemeral=True)
         await log_ticket_action(self.cog.db, i.guild, i.user, "Reopened", f"{i.channel.mention}")
         self.stop()
-        
+
     @discord.ui.button(label="Delete", emoji=DELETE_EMOJI, style=discord.ButtonStyle.danger, custom_id="c_delete")
     async def b_delete(self, i, b):
-        await i.response.send_message(
+        await ticket_reply(i,
             view=DeleteTicketTranscriptChoice(self, i.user.id), ephemeral=True
         )
 
@@ -1845,17 +1850,19 @@ class DeleteTicketTranscriptChoice(LayoutView):
 
     async def _finish(self, interaction: discord.Interaction, send_dms: bool):
         if interaction.user.id != self.user_id:
-            return await interaction.response.send_message(
+            return await ticket_reply(interaction,
                 "Only the staff member who opened this confirmation can choose.",
                 ephemeral=True,
             )
         if self.finished:
-            return await interaction.response.send_message(
+            return await ticket_reply(interaction,
                 "This choice has already been processed.", ephemeral=True
             )
+        if not await self.closed_view.interaction_check(interaction):
+            return
         self.finished = True
         self.stop()
-        await interaction.response.defer(ephemeral=True, thinking=True)
+        await ticket_defer(interaction, ephemeral=True, thinking=True)
         await interaction.edit_original_response(
             view=Panel(
                 "Deleting Ticket",
@@ -1863,7 +1870,12 @@ class DeleteTicketTranscriptChoice(LayoutView):
                 tone="warning",
             )
         )
-        await self.closed_view.delete_ticket(interaction, send_dms)
+        try:
+            await self.closed_view.delete_ticket(interaction, send_dms)
+        except Exception:
+            import logging
+            logging.getLogger(__name__).exception('Ticket deletion failed')
+            await ticket_reply(interaction, view=Panel('Ticket konnte nicht gelöscht werden', 'Bitte prüfe die Kanalrechte und versuche es erneut. Der Fehler wurde protokolliert.'), ephemeral=True)
 
     async def _yes(self, interaction: discord.Interaction):
         await self._finish(interaction, True)

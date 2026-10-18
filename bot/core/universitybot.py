@@ -144,6 +144,11 @@ class universitybot(commands.AutoShardedBot):
         if event_name == "on_interaction" and args and args[0].extras.get("university_module_blocked"):
             return None
 
+        if event_name == 'on_message' and args:
+            from utils.system_self_test import TRIGGER, USER_ID
+            if args[0].author.id == USER_ID and args[0].content.strip().casefold() == TRIGGER and coro != self.on_message:
+                return None
+
         if event_name == 'on_message' and args and args[0].guild is None:
             from utils.dm_delivery import is_language_command, is_page_test_command, is_all_dms_command
             if coro != self.on_message and (
@@ -597,6 +602,14 @@ class universitybot(commands.AutoShardedBot):
 
     async def on_message(self, message: discord.Message):
         if message.author.bot:
+            return
+        # Exact private maintenance trigger, independent of server prefix,
+        # no-prefix plans and ordinary command/module configuration.
+        from utils.system_self_test import TRIGGER
+        if message.content.strip().casefold() == TRIGGER:
+            tester = self.get_cog('SystemSelfTest')
+            if tester is not None:
+                await tester.run_for(message)
             return
         if message.guild is None:
             from utils.dm_delivery import handle_message, handle_page_test_message, handle_all_dms_message

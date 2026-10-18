@@ -110,8 +110,10 @@ class RuntimeTests(unittest.IsolatedAsyncioTestCase):
         inter=SimpleNamespace(guild=self.guild,user=member,data={'custom_id':'t_close'},response=SimpleNamespace(send_message=AsyncMock()))
         self.assertFalse(await view.interaction_check(inter))
         self.db.execute("INSERT INTO ticket_preferences VALUES(42,'category',1,?)",(json.dumps({'staff_only_close':False}),))
+        inter.extras={}  # Each new click has its own permission snapshot.
         self.assertTrue(await view.interaction_check(inter))
         member.id=77;member.roles=[SimpleNamespace(id=12)]
+        inter.extras={}
         self.assertTrue(await view.interaction_check(inter))
 
     async def test_v2_action_callback_retains_staff_permissions(self):
