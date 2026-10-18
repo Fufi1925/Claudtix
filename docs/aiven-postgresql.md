@@ -69,10 +69,14 @@ enthalten weder Service-URI noch Passwort oder Datei-/Datensatzinhalte.
    Gespeicherte Daten werden zurückgelesen und auf Bytegleichheit geprüft.
    Vor dem Abschluss wird zusätzlich eine vollständige, verifizierte lokale
    ZIP-Rückfallsicherung unter `DATA_DIR/backups/aiven-first-import/` angelegt.
+   Vorher müssen mindestens das Doppelte der Quelldateigröße plus 64 MiB
+   Reserve auf dem Volume frei sein; andernfalls wird der Import zurückgerollt.
    Erst danach wird der Abschlussmarker gemeinsam mit dem Import committed.
 6. **Start:** Lokale Verweise und Rückfallkopien werden aufgebaut. Eine
    zusätzliche vollständige Deploy-Sicherung wird verifiziert und der Bot startet mit dem verbindlichen
-   PostgreSQL-Speicher. Gehostete Custom-Bot-Prozesse aktivieren dieselbe
+   PostgreSQL-Speicher. Der erste alte SQLite-Startzugriff auf `db/prefix.db`
+   wird bevorzugt gesperrt, bevor eine weitere lokale Rückfallkopie fehlschlagen
+   könnte. Gehostete Custom-Bot-Prozesse aktivieren dieselbe
    Anbindung vor ihrem ersten Datenbankzugriff und nutzen denselben Datenstand.
 
 Scheitert der erste Import vor dem PostgreSQL-Commit, werden seine
@@ -210,12 +214,13 @@ expliziten Push-Freigabe wird nichts hochgeschoben oder ausgerollt.
 
 ## Prüfprotokoll vom 18.10.2026
 
-- **70/70 PostgreSQL-Integrationstests bestanden**, keine übersprungenen Fälle.
+- **72/72 PostgreSQL-Integrationstests bestanden**, keine übersprungenen Fälle.
   Darunter Importabbruch, parallele Erstaktivierung, WAL, Transaktionen,
   Savepoints, Prozessabsturz, Neustart, fehlende Secrets, falsche CA,
   beschädigte/fehlende Blöcke, spät publizierte alte Cachekopien, Dateierhalt,
   alte SQLite-Clients nach dem Cutover, lokale Rückfallsicherungen und
-  individuell verschachtelte Louckup-Datenbankpfade,
+  individuell verschachtelte Louckup-Datenbankpfade, zu wenig Volume-Speicher
+  und Fehler beim Aufbau der ersten lokalen Rückfallkopie,
   explizite Wiederherstellung, Sperren bis nach dem Commit, alle registrierten
   produktiven Cogs und die echten Schicht-/Aktivitäts-/Sticky-/Nickname-Stores.
 - Die bereitgestellte private ZIP wurde gegen einen **isolierten lokalen

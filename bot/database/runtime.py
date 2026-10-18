@@ -175,8 +175,10 @@ def materialize_database(path, relative, revision, digest, payload):
     with os.fdopen(descriptor, "a") as handle:
         fcntl.flock(handle, fcntl.LOCK_EX)
         try:
+            legacy_sqlite = False
             try:
                 raw = path.read_bytes()
+                legacy_sqlite = raw.startswith(b"SQLite format 3\x00")
                 prefix = b"CLOUDTIX_POSTGRESQL_REFERENCE_V1\n"
                 current = json.loads(raw[len(prefix):]) if raw.startswith(prefix) else {}
                 if not isinstance(current, dict):
@@ -185,6 +187,11 @@ def materialize_database(path, relative, revision, digest, payload):
                     return  # A newer writer already published its recovery copy.
             except (OSError, ValueError, TypeError, OverflowError):
                 pass
+            if legacy_sqlite:
+                # The full first-import recovery ZIP already exists and PG is
+                # committed. Fence legacy startup before a later shadow copy
+                # can fail, especially for its first db/prefix.db access.
+                materialize_reference(path, relative, revision, digest, len(payload))
             recovery = root / "backups" / "pg-current" / relative
             materialize(recovery, payload)
             materialize_reference(path, relative, revision, digest, len(payload))

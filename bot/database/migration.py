@@ -7,6 +7,7 @@ import hashlib
 import io
 import json
 import os
+import shutil
 from pathlib import Path, PurePosixPath
 import tempfile
 import zipfile
@@ -172,7 +173,7 @@ def _file_lock(target):
 
 
 def _restore_caches(root, db, *, recover_files=False):
-    images = db.execute("SELECT path,sha256,size,revision FROM public.cloudtix_sqlite_images WHERE scope=%s ORDER BY path", (store.scope(),)).fetchall()
+    images = db.execute("SELECT path,sha256,size,revision FROM public.cloudtix_sqlite_images WHERE scope=%s ORDER BY CASE WHEN path IN ('db/prefix.db','prefix.db') THEN 0 ELSE 1 END,path", (store.scope(),)).fetchall()
     for path, digest, size, revision in images:
         payload = store.read_image(db, path, expected=(digest, size))
         name = safe_name(path)
@@ -291,6 +292,9 @@ def activate() -> dict:
                             raise BackupError("Aiven-Rückleseprüfung ist fehlgeschlagen. Import wird zurückgerollt.")
                     if not result["databases"] or not result["rows"]:
                         raise BackupError("Leere Migration wird nicht aktiviert.")
+                    source_bytes = sum(path.stat().st_size for path in _source_files(stage))
+                    if shutil.disk_usage(root).free < 2 * source_bytes + 64 * 1024 * 1024:
+                        raise BackupError("Zu wenig freier Volume-Speicher für Erstsicherung und Rückfallkopien. Import wird zurückgerollt.")
                     # A verified fresh local recovery archive exists before
                     # any original SQLite path is replaced by a reference.
                     # The archive must be outside stage, or it would include

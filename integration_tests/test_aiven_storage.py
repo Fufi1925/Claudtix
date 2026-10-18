@@ -923,3 +923,46 @@ def test_custom_nested_louckup_path_is_not_rewritten_as_legacy(pg, tmp_path, mon
     runtime.install_if_enabled()
     with sqlite3.connect(path) as db:
         assert db.execute("SELECT name FROM people").fetchone()[0] == "nested lookup"
+
+
+def test_low_volume_space_rolls_back_import_before_cutover(pg, tmp_path, monkeypatch):
+    from database import migration
+    from types import SimpleNamespace
+    (pg / "db").mkdir()
+    path = pg / "db/prefix.db"
+    original = sqlite_payload(tmp_path)
+    path.write_bytes(original)
+    seed_handoff(legacy_zip({"db/prefix.db": original}))
+    monkeypatch.setattr(migration.shutil, "disk_usage", lambda _: SimpleNamespace(free=0))
+    with pytest.raises(BackupError, match="Volume-Speicher"):
+        activate()
+    assert path.read_bytes() == original
+    with store.transaction() as db:
+        assert not store.ready(db)
+
+
+def test_failed_first_shadow_copy_still_blocks_legacy_bot_startup(pg, tmp_path, monkeypatch):
+    (pg / "db").mkdir()
+    path = pg / "db/prefix.db"
+    original = sqlite_payload(tmp_path)
+    path.write_bytes(original)
+    seed_handoff(legacy_zip({"db/prefix.db": original}))
+    materialize = runtime.materialize
+    def fail_shadow(target, data):
+        if "pg-current" in target.parts:
+            raise OSError("simulated recovery-copy write failure")
+        return materialize(target, data)
+    monkeypatch.setattr(runtime, "materialize", fail_shadow)
+    with pytest.raises(OSError):
+        activate()
+    assert path.read_bytes().startswith(b"CLOUDTIX_POSTGRESQL_REFERENCE_V1\n")
+    with store.transaction() as db:
+        assert store.ready(db)
+        report = db.execute("SELECT manifest FROM public.cloudtix_storage_migrations WHERE scope=%s", (store.scope(),)).fetchone()[0]
+    verify_snapshot((pg / report["recovery_archive"]).read_bytes())
+    legacy = runtime.native_connect(path)
+    try:
+        with pytest.raises(sqlite3.DatabaseError, match="not a database"):
+            legacy.execute("CREATE TABLE prefixes(id INTEGER)")
+    finally:
+        legacy.close()
