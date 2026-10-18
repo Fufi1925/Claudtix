@@ -2,14 +2,20 @@
 from __future__ import annotations
 
 import base64
+import asyncio
+from concurrent.futures import ThreadPoolExecutor
 import hashlib
+import logging
 import os
 import re
 import sqlite3
 import time
+import threading
 from contextlib import contextmanager
 
 from cryptography.fernet import Fernet, InvalidToken
+from psycopg import Error as PostgresError
+from psycopg_pool import PoolTimeout
 
 DB = "db/custom_bots.db"
 WORKER_GUILD = int(os.getenv("CUSTOM_BOT_GUILD_ID", "0"))
@@ -17,41 +23,59 @@ WORKER = bool(WORKER_GUILD)
 SNOWFLAKE = re.compile(r"^[1-9][0-9]{16,19}$")
 
 
+_schema_key = None
+_schema_lock = threading.Lock()
+
+
 @contextmanager
 def connection():
+    global _schema_key
     os.makedirs("db", exist_ok=True)
     db = sqlite3.connect(DB, timeout=10)
     db.row_factory = sqlite3.Row
     try:
-        db.execute("PRAGMA journal_mode=WAL")
-        db.execute("""CREATE TABLE IF NOT EXISTS custom_bots (
-            guild_id TEXT PRIMARY KEY, user_id TEXT NOT NULL,
-            token_encrypted TEXT, application_id TEXT UNIQUE, bot_name TEXT,
-            revision INTEGER NOT NULL DEFAULT 0, active_bot_id TEXT,
-            lease_until REAL NOT NULL DEFAULT 0, status TEXT NOT NULL DEFAULT 'main',
-            detail TEXT NOT NULL DEFAULT '', updated_at REAL NOT NULL DEFAULT 0,
-            granted_by TEXT NOT NULL, panel_report TEXT NOT NULL DEFAULT '{}', runtime_id TEXT,
-            installation_stage INTEGER NOT NULL DEFAULT 0, error_code TEXT NOT NULL DEFAULT '',
-            retry_at REAL NOT NULL DEFAULT 0, error_origin TEXT NOT NULL DEFAULT '')""")
-        if "runtime_id" not in {row[1] for row in db.execute("PRAGMA table_info(custom_bots)")}:
-            db.execute("ALTER TABLE custom_bots ADD COLUMN runtime_id TEXT")
-        if "installation_stage" not in {row[1] for row in db.execute("PRAGMA table_info(custom_bots)")}:
-            db.execute("ALTER TABLE custom_bots ADD COLUMN installation_stage INTEGER NOT NULL DEFAULT 0")
-        for name, definition in (("error_code", "TEXT NOT NULL DEFAULT ''"), ("retry_at", "REAL NOT NULL DEFAULT 0"),
-                                 ("error_origin", "TEXT NOT NULL DEFAULT ''")):
-            if name not in {row[1] for row in db.execute("PRAGMA table_info(custom_bots)")}:
-                db.execute(f"ALTER TABLE custom_bots ADD COLUMN {name} {definition}")
-        db.execute("""CREATE TABLE IF NOT EXISTS custom_bot_panel_moves (
-            guild_id TEXT NOT NULL, old_message_id TEXT NOT NULL,
-            channel_id TEXT NOT NULL, target_bot_id TEXT NOT NULL,
-            new_message_id TEXT, state TEXT NOT NULL DEFAULT 'pending',
-            PRIMARY KEY(guild_id,old_message_id,target_bot_id))""")
-        db.execute("""CREATE TABLE IF NOT EXISTS custom_bot_identities (
-            guild_id TEXT NOT NULL, bot_id TEXT NOT NULL, PRIMARY KEY(guild_id,bot_id))""")
+        key = (os.path.realpath(DB), os.getenv("DATA_DIR", ""), sqlite3.connect)
+        with _schema_lock:
+            if key != _schema_key:
+                db.execute("PRAGMA journal_mode=WAL")
+                db.execute("BEGIN")
+                _initialize(db)
+                db.commit()
+                _schema_key = key
+        # Group each operation under one remote lease, instead of repeating
+        # lock/revision round trips for every SELECT/schema statement.
+        db.execute("BEGIN")
         yield db
         db.commit()
     finally:
         db.close()
+
+
+def _initialize(db):
+    db.execute("""CREATE TABLE IF NOT EXISTS custom_bots (
+        guild_id TEXT PRIMARY KEY, user_id TEXT NOT NULL,
+        token_encrypted TEXT, application_id TEXT UNIQUE, bot_name TEXT,
+        revision INTEGER NOT NULL DEFAULT 0, active_bot_id TEXT,
+        lease_until REAL NOT NULL DEFAULT 0, status TEXT NOT NULL DEFAULT 'main',
+        detail TEXT NOT NULL DEFAULT '', updated_at REAL NOT NULL DEFAULT 0,
+        granted_by TEXT NOT NULL, panel_report TEXT NOT NULL DEFAULT '{}', runtime_id TEXT,
+        installation_stage INTEGER NOT NULL DEFAULT 0, error_code TEXT NOT NULL DEFAULT '',
+        retry_at REAL NOT NULL DEFAULT 0, error_origin TEXT NOT NULL DEFAULT '')""")
+    if "runtime_id" not in {row[1] for row in db.execute("PRAGMA table_info(custom_bots)")}:
+        db.execute("ALTER TABLE custom_bots ADD COLUMN runtime_id TEXT")
+    if "installation_stage" not in {row[1] for row in db.execute("PRAGMA table_info(custom_bots)")}:
+        db.execute("ALTER TABLE custom_bots ADD COLUMN installation_stage INTEGER NOT NULL DEFAULT 0")
+    for name, definition in (("error_code", "TEXT NOT NULL DEFAULT ''"), ("retry_at", "REAL NOT NULL DEFAULT 0"),
+                             ("error_origin", "TEXT NOT NULL DEFAULT ''")):
+        if name not in {row[1] for row in db.execute("PRAGMA table_info(custom_bots)")}:
+            db.execute(f"ALTER TABLE custom_bots ADD COLUMN {name} {definition}")
+    db.execute("""CREATE TABLE IF NOT EXISTS custom_bot_panel_moves (
+        guild_id TEXT NOT NULL, old_message_id TEXT NOT NULL,
+        channel_id TEXT NOT NULL, target_bot_id TEXT NOT NULL,
+        new_message_id TEXT, state TEXT NOT NULL DEFAULT 'pending',
+        PRIMARY KEY(guild_id,old_message_id,target_bot_id))""")
+    db.execute("""CREATE TABLE IF NOT EXISTS custom_bot_identities (
+        guild_id TEXT NOT NULL, bot_id TEXT NOT NULL, PRIMARY KEY(guild_id,bot_id))""")
 
 
 def _encryption_secret():
@@ -122,33 +146,107 @@ def public(row):
 
 _cached = {}
 _cached_until = 0.0
+_cached_at = 0.0
+_cache_valid = False
+_cache_generation = 0
+_cache_lock = threading.Lock()
+_refresh = None
+# A single dedicated reader cannot flood the shared PostgreSQL pool, even
+# when thousands of gateway events arrive while that pool is saturated.
+_reader = ThreadPoolExecutor(max_workers=1, thread_name_prefix="custom-bot-routing")
 
 
 def invalidate():
-    global _cached_until
-    _cached_until = 0
+    global _cached_until, _cache_valid, _cache_generation
+    with _cache_lock:
+        _cached_until = 0
+        _cache_valid = False
+        _cache_generation += 1
+
+
+def _read_assignments(generation):
+    global _cached, _cached_until, _cached_at, _cache_valid
+    try:
+        # The PostgreSQL adapter may wait for a connection here. This must
+        # never run in Discord's synchronous dispatch/HTTP guards.
+        db = sqlite3.connect(f"file:{DB}?mode=ro", uri=True, timeout=.1)
+        try:
+            rows = {str(g): (str(a or ""), float(lease), runtime) for g, a, lease, runtime in db.execute(
+                "SELECT guild_id,active_bot_id,lease_until,runtime_id FROM custom_bots")}
+        finally:
+            db.close()
+    except (sqlite3.Error, PostgresError, PoolTimeout) as exc:
+        logging.getLogger(__name__).warning("Custom Bot routing refresh failed (%s)", type(exc).__name__)
+        rows = None
+    with _cache_lock:
+        if generation == _cache_generation:
+            if rows is not None:
+                _cached = rows
+                _cache_valid = True
+                _cached_at = time.monotonic()
+            # Preserve known assignments during transient failures. An
+            # explicit handover invalidation stays closed until verified.
+            _cached_until = time.monotonic() + .25
+
+
+def initialize_assignments():
+    """Create/preload routing before the gateway can dispatch guild events."""
+    global _refresh
+    with connection():
+        pass
+    invalidate()
+    with _cache_lock:
+        _refresh = _reader.submit(_read_assignments, _cache_generation)
+        pending = _refresh
+    pending.result()
+    with _cache_lock:
+        if not _cache_valid:
+            raise RuntimeError("Custom Bot routing could not be loaded")
 
 
 def assignments():
-    global _cached, _cached_until
-    if time.monotonic() >= _cached_until:
-        # Reads are cheap WAL snapshots. No schema mutation on the hot path.
-        try:
-            with sqlite3.connect(f"file:{DB}?mode=ro", uri=True, timeout=.1) as db:
-                _cached = {str(g): (str(a or ""), float(lease), runtime) for g, a, lease, runtime in db.execute(
-                    "SELECT guild_id,active_bot_id,lease_until,runtime_id FROM custom_bots")}
-        except sqlite3.Error:
-            # Preserve known assignments on a transient lock; leases expire.
-            pass
-        _cached_until = time.monotonic() + .25
-    return _cached
+    global _refresh
+    try:
+        asyncio.get_running_loop()
+        asynchronous = True
+    except RuntimeError:
+        asynchronous = False
+    with _cache_lock:
+        if time.monotonic() >= _cached_until:
+            if _refresh is None or _refresh.done():
+                _refresh = _reader.submit(_read_assignments, _cache_generation)
+            pending = _refresh
+        else:
+            pending = None
+    if pending is not None and not asynchronous:
+        pending.result()
+    with _cache_lock:
+        return _cached.copy()
+
+
+async def refresh_assignments():
+    """Proactively refresh once per process, independently of gateway traffic."""
+    global _refresh
+    while True:
+        with _cache_lock:
+            if _refresh is None or _refresh.done():
+                _refresh = _reader.submit(_read_assignments, _cache_generation)
+            pending = _refresh
+        await asyncio.shield(asyncio.wrap_future(pending))
+        await asyncio.sleep(.2)
 
 
 def owns(guild_id, bot_id=None):
     guild_id = str(guild_id)
     if WORKER and guild_id != str(WORKER_GUILD):
         return False
-    active, lease, runtime = assignments().get(guild_id, ("", 0, None))
+    assignments()
+    with _cache_lock:
+        # Never route using unknown or indefinitely stale assignments. Pool
+        # exhaustion closes access rather than giving both bots ownership.
+        if not _cache_valid or time.monotonic() - _cached_at > 1:
+            return False
+        active, lease, runtime = _cached.get(guild_id, ("", 0, None))
     if lease <= time.time():
         active = ""
     return (active == str(bot_id) and runtime == os.getenv("CUSTOM_BOT_RUNTIME_ID")) if WORKER else not active

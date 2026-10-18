@@ -131,14 +131,41 @@ def _verified_image(pages, digest, size):
 
 
 def read_images(db, metadata):
-    """Batch verified pages; caller freezes writers with the startup gate."""
+    """Bound transfers; caller uses a consistent snapshot or freezes writers."""
     result = {}
-    for offset in range(0, len(metadata), 16):
-        chunk = metadata[offset:offset + 16]
+    # A count-only batch could download 32 MiB (64 MiB in bytea text format)
+    # in one statement. Bound both image count and bytes on remote Aiven.
+    budget = 1024 * 1024
+    chunks, chunk, size = [], [], 0
+    for row in metadata:
+        if chunk and (len(chunk) >= 16 or size + row[2] > budget):
+            chunks.append(chunk)
+            chunk, size = [], 0
+        chunk.append(row)
+        size += row[2]
+    if chunk:
+        chunks.append(chunk)
+    for chunk in chunks:
         groups = {row[0]: [] for row in chunk}
-        rows = db.execute("SELECT path,page,payload FROM public.cloudtix_sqlite_pages WHERE scope=%s AND path=ANY(%s) ORDER BY path,page", (scope(), list(groups))).fetchall()
-        for path, page, payload in rows:
-            groups[path].append((page, payload))
+        if len(chunk) == 1 and chunk[0][2] > budget:
+            path, _, length, *_ = chunk[0]
+            pages = (length + PAGE_BYTES - 1) // PAGE_BYTES
+            step = budget // PAGE_BYTES
+            for first in range(0, pages, step):
+                groups[path].extend(db.execute(
+                    "SELECT page,payload FROM public.cloudtix_sqlite_pages WHERE scope=%s AND path=%s AND page>=%s AND page<%s ORDER BY page",
+                    (scope(), path, first, min(first + step, pages)),
+                ).fetchall())
+            # Fetch out-of-range pages too: an extra page is corruption, not
+            # something a bounded reader may silently ignore.
+            groups[path].extend(db.execute(
+                "SELECT page,payload FROM public.cloudtix_sqlite_pages WHERE scope=%s AND path=%s AND (page<0 OR page>=%s) ORDER BY page",
+                (scope(), path, pages),
+            ).fetchall())
+        else:
+            rows = db.execute("SELECT path,page,payload FROM public.cloudtix_sqlite_pages WHERE scope=%s AND path=ANY(%s) ORDER BY path,page", (scope(), list(groups))).fetchall()
+            for path, page, payload in rows:
+                groups[path].append((page, payload))
         for path, digest, size, *_ in chunk:
             result[path] = _verified_image(groups[path], digest, size)
     return result

@@ -91,6 +91,51 @@ class PremiumSchemaTests(unittest.TestCase):
 
 
 class WebsiteIndependenceTests(unittest.IsolatedAsyncioTestCase):
+    async def test_health_reports_blocked_gateway_even_when_discord_ready_flag_is_true(self):
+        from api import dependencies, server
+        loop = asyncio.new_event_loop()
+        thread = threading.Thread(target=loop.run_forever)
+        thread.start()
+        blocked, release = threading.Event(), threading.Event()
+        requested = []
+        class Dashboard:
+            async def __aenter__(self):
+                return self
+            async def __aexit__(self, *args):
+                pass
+            async def get(self, url):
+                requested.append(url)
+                return SimpleNamespace(status_code=200, json=lambda: {'status':'ok'})
+        app = server.create_app()
+        app.state.bot = SimpleNamespace(is_ready=lambda: True)
+        health = next(route.endpoint for route in app.routes if getattr(route, 'path', '') == '/health')
+        def block():
+            blocked.set()
+            release.wait(5)
+        try:
+            with patch.object(server.httpx, 'AsyncClient', return_value=Dashboard()), \
+                    patch.object(dependencies, '_bot_loop', loop), \
+                    patch.object(server.feature_flags, 'is_enabled', return_value=True):
+                payload = await health()
+                self.assertTrue(payload['bot_responsive'])
+                loop.call_soon_threadsafe(block)
+                self.assertTrue(await asyncio.to_thread(blocked.wait, 1))
+                response = await asyncio.wait_for(health(), 1.5)
+                self.assertEqual(response.status_code, 503)
+                payload = json.loads(response.body)
+                self.assertTrue(payload['bot_ready'])
+                self.assertFalse(payload['bot_responsive'])
+                self.assertEqual(payload['dashboard'], 'online')
+                release.set()
+                await asyncio.sleep(.02)
+                self.assertTrue((await health())['bot_responsive'])
+                self.assertTrue(all(url.endswith('/api/health') for url in requested))
+        finally:
+            release.set()
+            loop.call_soon_threadsafe(loop.stop)
+            await asyncio.to_thread(thread.join, 2)
+            loop.close()
+
     async def test_critical_routes_work_while_discord_is_blocked_and_keep_api_auth(self):
         import httpx
         from fastapi import Depends, FastAPI

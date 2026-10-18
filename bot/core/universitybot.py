@@ -110,6 +110,14 @@ class universitybot(commands.AutoShardedBot):
         return channel
 
     async def close(self):
+        routing = getattr(self, "custom_routing_refresh", None)
+        if routing:
+            routing.cancel()
+            try:
+                await routing
+            except asyncio.CancelledError:
+                pass
+            self.custom_routing_refresh = None
         manager = getattr(self, "custom_bots", None)
         if manager:
             await manager.close()
@@ -166,6 +174,10 @@ class universitybot(commands.AutoShardedBot):
         from utils.custom_bot_runtime import prepare_worker
 
         await prepare_worker(self)
+        await asyncio.to_thread(custom_bots.initialize_assignments)
+        self.custom_routing_refresh = asyncio.create_task(
+            custom_bots.refresh_assignments(), name="custom-bot-routing-refresh"
+        )
         original_view_dispatch = self._connection._view_store.dispatch_view
         original_modal_dispatch = self._connection._view_store.dispatch_modal
 

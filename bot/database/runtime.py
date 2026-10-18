@@ -482,22 +482,30 @@ def install_if_enabled():
         if marker.exists():
             raise RuntimeError("PostgreSQL was activated; refusing a local SQLite fallback without Aiven configuration")
         return False
+    from psycopg.errors import QueryCanceled, LockNotAvailable
+    # Readiness is mandatory; cache warming is optional. A slow warm-up must
+    # not restart the entire service or enable an unverified local fallback.
     with store.transaction() as db:
         if not store.ready(db):
             raise RuntimeError("Automatic PostgreSQL import must finish before starting bot workers")
-        # One verified bulk read, rather than one cold download per cog. The
-        # exclusive gate prevents mixing metadata/pages across live writers.
-        db.execute("SELECT pg_advisory_xact_lock(730196285)")
-        all_metadata = db.execute("SELECT path,sha256,size,revision FROM public.cloudtix_sqlite_images WHERE scope=%s ORDER BY size,path", (store.scope(),)).fetchall()
-        metadata = []
-        warm_bytes = 0
-        for row in all_metadata:
-            if warm_bytes + row[2] <= _MAX_CACHE:
-                metadata.append(row)
-                warm_bytes += row[2]
-        revisions = {row[0]: row[3] for row in metadata}
-        for path, payload in store.read_images(db, metadata).items():
+    try:
+        with store.transaction() as db:
+            # MVCC keeps metadata/pages at one committed revision without
+            # blocking the previous deployment's writers during a rollout.
+            db.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY")
+            all_metadata = db.execute("SELECT path,sha256,size,revision FROM public.cloudtix_sqlite_images WHERE scope=%s ORDER BY size,path", (store.scope(),)).fetchall()
+            metadata = []
+            warm_bytes = 0
+            for row in all_metadata:
+                if warm_bytes + row[2] <= _MAX_CACHE:
+                    metadata.append(row)
+                    warm_bytes += row[2]
+            revisions = {row[0]: row[3] for row in metadata}
+            images = store.read_images(db, metadata)
+        for path, payload in images.items():
             _cached(path, revisions[path], payload)
+    except (QueryCanceled, LockNotAvailable):
+        LOGGER.warning("PostgreSQL cache warm-up timed out; databases will be verified individually on first access")
     sqlite3.connect = connect
     _installed = True
     return True

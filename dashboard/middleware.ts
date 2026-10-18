@@ -298,6 +298,8 @@ async function firewallGate(request: NextRequest): Promise<NextResponse | null> 
 }
 
 export default async function middleware(request: NextRequest, event: any) {
+  // Liveness must not call the bot API whose health check called us.
+  if (request.nextUrl.pathname === "/api/health") return NextResponse.next();
   const firewallResponse = await firewallGate(request);
   if (firewallResponse) return firewallResponse;
   // Maintenance first. withAuth sends anonymous visitors to the sign-in

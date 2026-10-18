@@ -19,6 +19,19 @@ from utils import custom_bots as store
 LOG = logging.getLogger("cloudtix.custom-bots")
 
 
+def _panel_bot_ids(guild_id, *initial):
+    ids = set(initial)
+    with store.connection() as db:
+        ids.update(r[0] for r in db.execute("SELECT DISTINCT target_bot_id FROM custom_bot_panel_moves WHERE guild_id=?", (str(guild_id),)))
+        ids.update(r[0] for r in db.execute("SELECT bot_id FROM custom_bot_identities WHERE guild_id=?", (str(guild_id),)))
+    return ids
+
+
+def _write(query, parameters):
+    with store.connection() as db:
+        db.execute(query, parameters)
+
+
 async def validate_token(token, guild_id, main_id, application_id):
     from fastapi import HTTPException
     if not isinstance(token, str) or not 30 <= len(token) <= 256 or any(c.isspace() for c in token):
@@ -65,22 +78,19 @@ async def prepare_worker(bot):
     if not store.WORKER:
         return
     revision = int(os.environ["CUSTOM_BOT_REVISION"])
-    row = store.get(store.WORKER_GUILD)
+    row = await asyncio.to_thread(store.get, store.WORKER_GUILD)
     if not row or row["revision"] != revision or row["runtime_id"] != os.environ["CUSTOM_BOT_RUNTIME_ID"] or not row["token_encrypted"] or str(bot.user.id) != row["application_id"]:
         raise RuntimeError("Custom Bot grant changed during startup.")
-    store.set_runtime(store.WORKER_GUILD, active="switching", status="switching", detail="Moving saved panels.",
+    await asyncio.to_thread(store.set_runtime, store.WORKER_GUILD, active="switching", status="switching", detail="Moving saved panels.",
                       lease=time.time() + 60, revision=revision, stage=3)
-    ids = {os.environ.get("CUSTOM_BOT_MAIN_ID"), row["application_id"]}
-    with store.connection() as db:
-        ids.update(r[0] for r in db.execute("SELECT DISTINCT target_bot_id FROM custom_bot_panel_moves WHERE guild_id=?", (str(store.WORKER_GUILD),)))
-        ids.update(r[0] for r in db.execute("SELECT bot_id FROM custom_bot_identities WHERE guild_id=?", (str(store.WORKER_GUILD),)))
+    ids = await asyncio.to_thread(_panel_bot_ids, store.WORKER_GUILD, os.environ.get("CUSTOM_BOT_MAIN_ID"), row["application_id"])
     await migrate_with_deadline(bot, store.WORKER_GUILD, ids)
     bot.custom_bot_prepared = True
-    current = store.get(store.WORKER_GUILD)
+    current = await asyncio.to_thread(store.get, store.WORKER_GUILD)
     if not current or current["revision"] != revision or current["runtime_id"] != os.environ["CUSTOM_BOT_RUNTIME_ID"] or not current["token_encrypted"]:
         raise RuntimeError("Custom Bot grant changed during handover.")
     # Cogs' on_ready listeners must see their own guild on the first login.
-    store.set_runtime(store.WORKER_GUILD, active=str(bot.user.id), status="starting", detail="Loading server features.",
+    await asyncio.to_thread(store.set_runtime, store.WORKER_GUILD, active=str(bot.user.id), status="starting", detail="Loading server features.",
                       lease=time.time() + 60, revision=revision, stage=4)
 
 
@@ -129,9 +139,8 @@ async def migrate_with_deadline(bot, guild_id, ids):
     except TimeoutError:
         # Individual moves are journalled before source deletion. A partial
         # handover must not prevent the bot from connecting to the gateway.
-        with store.connection() as db:
-            db.execute("UPDATE custom_bots SET panel_report=? WHERE guild_id=?",
-                       (json.dumps({"incomplete": True}), str(guild_id)))
+        await asyncio.to_thread(_write, "UPDATE custom_bots SET panel_report=? WHERE guild_id=?",
+                                (json.dumps({"incomplete": True}), str(guild_id)))
         LOG.warning("Custom Bot panel transfer reached its time budget for guild %s", guild_id)
         return {"incomplete": True}
 
@@ -145,8 +154,6 @@ class CustomBotManager:
         self.leader = None
 
     def start(self):
-        with store.connection():
-            pass
         self.task = asyncio.create_task(self.run(), name="custom-bot-supervisor")
         self.heartbeat_task = asyncio.create_task(self.heartbeat(), name="custom-bot-leases")
 
@@ -155,9 +162,8 @@ class CustomBotManager:
             try:
                 for gid, worker in list(self.workers.items()):
                     if worker.process.returncode is None:
-                        with store.connection() as db:
-                            db.execute("UPDATE custom_bots SET lease_until=? WHERE guild_id=? AND revision=? AND runtime_id=? AND active_bot_id IS NOT NULL",
-                                       (time.time() + 45, gid, worker.revision, worker.runtime_id))
+                        await asyncio.to_thread(_write, "UPDATE custom_bots SET lease_until=? WHERE guild_id=? AND revision=? AND runtime_id=? AND active_bot_id IS NOT NULL",
+                                                (time.time() + 45, gid, worker.revision, worker.runtime_id))
             except Exception as exc:
                 LOG.warning("Custom Bot lease update will retry (%s)", type(exc).__name__)
             await asyncio.sleep(5)
@@ -218,9 +224,8 @@ class CustomBotManager:
         env["CLOUDTIX_EMOJI_CACHE_DIR"] = str((Path(os.getenv("DATA_DIR") or ".") / "jsondb/custom-bot-emojis" / row["application_id"]).resolve())
         try:
             token = store.decrypt(row["token_encrypted"])
-            with store.connection() as db:
-                db.execute("UPDATE custom_bots SET runtime_id=?,error_origin='' WHERE guild_id=? AND revision=?", (runtime_id, row["guild_id"], row["revision"]))
-            store.set_runtime(row["guild_id"], status="starting", detail="Preparing custom emojis and connecting to Discord.", revision=row["revision"], stage=2, error_code="", retry_at=0)
+            await asyncio.to_thread(_write, "UPDATE custom_bots SET runtime_id=?,error_origin='' WHERE guild_id=? AND revision=?", (runtime_id, row["guild_id"], row["revision"]))
+            await asyncio.to_thread(store.set_runtime, row["guild_id"], status="starting", detail="Preparing custom emojis and connecting to Discord.", revision=row["revision"], stage=2, error_code="", retry_at=0)
             process = await asyncio.create_subprocess_exec(sys.executable, "custom_bot_worker.py", cwd=str(Path(__file__).resolve().parents[1]),
                 env=env, stdin=asyncio.subprocess.PIPE, stdout=asyncio.subprocess.DEVNULL, stderr=asyncio.subprocess.DEVNULL)
             process.stdin.write(json.dumps({"token": token}).encode() + b"\n")
@@ -236,20 +241,17 @@ class CustomBotManager:
             raise
 
     async def restore(self, guild_id, previous_id=None):
-        store.set_runtime(guild_id, active="switching", lease=time.time() + 180,
+        await asyncio.to_thread(store.set_runtime, guild_id, active="switching", lease=time.time() + 180,
                           status="switching", detail="Restoring the main bot.")
         try:
             # The main bot stays in the guild throughout the hosted session.
             if self.bot._connection._get_guild(int(guild_id)):
-                ids = {previous_id}
-                with store.connection() as db:
-                    ids.update(r[0] for r in db.execute("SELECT DISTINCT target_bot_id FROM custom_bot_panel_moves WHERE guild_id=?", (str(guild_id),)))
-                    ids.update(r[0] for r in db.execute("SELECT bot_id FROM custom_bot_identities WHERE guild_id=?", (str(guild_id),)))
+                ids = await asyncio.to_thread(_panel_bot_ids, guild_id, previous_id)
                 await migrate_with_deadline(self.bot, int(guild_id), ids)
         except Exception as exc:
             LOG.warning("Some fallback panels need another handover (%s)", type(exc).__name__)
         finally:
-            store.set_runtime(guild_id, status="main", detail="The main bot is active.", error_code="", retry_at=0)
+            await asyncio.to_thread(store.set_runtime, guild_id, status="main", detail="The main bot is active.", error_code="", retry_at=0)
         try:
             async with asyncio.timeout(30):
                 await self.refresh_fallback(guild_id)
@@ -288,7 +290,7 @@ class CustomBotManager:
                     LOG.warning("Custom Bot fallback refresh needs attention (%s)", type(exc).__name__)
 
     async def fail(self, gid, row, code):
-        current = store.get(gid)
+        current = await asyncio.to_thread(store.get, gid)
         if current and current["revision"] == row["revision"]:
             # The process may have reported a failure after the loop's snapshot.
             row = current
@@ -304,7 +306,7 @@ class CustomBotManager:
         finally:
             delay = max(300, min(float(row.get("retry_at") or 0) - time.time(), 86400))
             self.retry[gid] = time.monotonic() + delay
-            store.set_runtime(gid, status="error", detail="Custom bot unavailable. The main bot is active.",
+            await asyncio.to_thread(store.set_runtime, gid, status="error", detail="Custom bot unavailable. The main bot is active.",
                               error_code=code, retry_at=time.time() + delay, revision=row["revision"])
             # Only a predefined code, never exception bodies or credentials.
             LOG.warning("Custom Bot stopped for guild %s (%s); %s", gid, code, row.get("error_origin") or "no source reported")
@@ -313,7 +315,7 @@ class CustomBotManager:
         await self.bot.wait_until_ready()
         while self.leader is None:
             try:
-                self.acquire_leadership()
+                await asyncio.to_thread(self.acquire_leadership)
             except Exception as exc:
                 LOG.warning("Custom Bot supervisor startup will retry (%s)", type(exc).__name__)
             if self.leader is None:
@@ -321,7 +323,7 @@ class CustomBotManager:
         while True:
             try:
                 async with self.lock:
-                    rows = {row["guild_id"]: row for row in store.rows()}
+                    rows = {row["guild_id"]: row for row in await asyncio.to_thread(store.rows)}
                     for gid, worker in list(self.workers.items()):
                         row = rows.get(gid)
                         if not row or not row["token_encrypted"] or row["revision"] != worker.revision or row["runtime_id"] != worker.runtime_id:
@@ -339,7 +341,7 @@ class CustomBotManager:
                             if worker:
                                 await worker.close()
                                 self.workers.pop(gid, None)
-                            store.set_runtime(gid, status="error", detail="Invite the main bot back to this server before using Custom Bot.", error_code="main_bot_missing", retry_at=0)
+                            await asyncio.to_thread(store.set_runtime, gid, status="error", detail="Invite the main bot back to this server before using Custom Bot.", error_code="main_bot_missing", retry_at=0)
                             continue
                         if worker is None:
                             if self.retry.get(gid, 0) > time.monotonic() or row["retry_at"] > time.time():
@@ -348,7 +350,7 @@ class CustomBotManager:
                                 await self.spawn(row)
                             except Exception as exc:
                                 code = "encryption_error" if isinstance(exc, ValueError) else "hosting_error"
-                                store.set_runtime(gid, status="error", detail="Could not start the custom bot. Check the encryption key and hosting resources.", error_code=code, retry_at=time.time() + 300)
+                                await asyncio.to_thread(store.set_runtime, gid, status="error", detail="Could not start the custom bot. Check the encryption key and hosting resources.", error_code=code, retry_at=time.time() + 300)
                                 self.retry[gid] = time.monotonic() + 300
                             continue
                         if row["installation_stage"] > worker.last_stage:
@@ -378,8 +380,9 @@ class CustomBotManager:
                                     worker.progress_at = progress_at
                                     worker.last_progress = time.monotonic()
                                 # Keep a handover lease alive while panels are moving.
-                                if store.get(gid)["active_bot_id"] == "switching":
-                                    store.set_runtime(gid, active="switching", status="switching", lease=time.time() + 45, revision=row["revision"])
+                                current = await asyncio.to_thread(store.get, gid)
+                                if current and current["active_bot_id"] == "switching":
+                                    await asyncio.to_thread(store.set_runtime, gid, active="switching", status="switching", lease=time.time() + 45, revision=row["revision"])
                                 continue
                             worker.failed_probes = 0
                             worker.ready_once = True
@@ -387,7 +390,7 @@ class CustomBotManager:
                             for voice in list(self.bot.voice_clients):
                                 if str(voice.guild.id) == gid:
                                     await voice.disconnect(force=True)
-                            store.set_runtime(gid, active=row["application_id"], lease=time.time() + 45,
+                            await asyncio.to_thread(store.set_runtime, gid, active=row["application_id"], lease=time.time() + 45,
                                               status="active", detail="The custom bot is active.", revision=row["revision"], stage=5, error_code="", retry_at=0)
                         except (httpx.HTTPError, RuntimeError, ValueError, KeyError):
                             # No socket/API response is expected during emoji

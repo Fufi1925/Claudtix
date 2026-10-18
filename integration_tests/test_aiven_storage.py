@@ -1386,3 +1386,152 @@ def test_postgres_ticket_restoration_keeps_discord_loop_responsive(pg, tmp_path,
         assert path.read_bytes().startswith(b'CLOUDTIX_POSTGRESQL_REFERENCE_V1\n')
     finally:
         db.close()
+
+
+@pytest.mark.parametrize('error_name', ['QueryCanceled', 'LockNotAvailable'])
+def test_optional_warmup_timeout_keeps_authoritative_storage_and_verification(pg, tmp_path, monkeypatch, error_name):
+    import psycopg.errors
+    path, _ = imported(pg, tmp_path)
+    runtime._installed = False
+    runtime._cache.clear()
+    runtime._cache_size = 0
+    sqlite3.connect = runtime.native_connect
+    read = store.read_images
+    def timeout(*args):
+        raise getattr(psycopg.errors, error_name)('simulated slow cache warmup')
+    monkeypatch.setattr(store, 'read_images', timeout)
+    assert runtime.install_if_enabled()
+    assert runtime.enabled()
+    assert path.read_bytes().startswith(b'CLOUDTIX_POSTGRESQL_REFERENCE_V1\n')
+    monkeypatch.setattr(store, 'read_images', read)
+    with sqlite3.connect(path) as db:
+        assert db.execute('SELECT name FROM people').fetchone()[0] == 'Cloudy'
+    runtime._cache.clear()
+    runtime._cache_size = 0
+    with store.transaction() as db:
+        db.execute('UPDATE public.cloudtix_sqlite_pages SET payload=%s WHERE scope=%s AND page=0', (b'broken', store.scope()))
+    with sqlite3.connect(path) as db, pytest.raises(sqlite3.DatabaseError, match='integrity'):
+        db.execute('SELECT name FROM people')
+
+
+def test_warmup_snapshot_allows_live_writer_without_mixing_revisions(pg, tmp_path, monkeypatch):
+    path, _ = imported(pg, tmp_path)
+    with store.transaction() as db:
+        old_revision = db.execute('SELECT revision FROM public.cloudtix_sqlite_images WHERE scope=%s AND path=%s', (store.scope(), 'db/people.db')).fetchone()[0]
+    runtime._installed = False
+    runtime._cache.clear()
+    runtime._cache_size = 0
+    read = store.read_images
+    def update():
+        with sqlite3.connect(path) as db:
+            db.execute("UPDATE people SET name='committed during warmup'")
+    def concurrent_read(db, metadata):
+        with ThreadPoolExecutor(max_workers=1) as executor:
+            executor.submit(update).result(timeout=3)
+        return read(db, metadata)
+    monkeypatch.setattr(store, 'read_images', concurrent_read)
+    assert runtime.install_if_enabled()
+    old = runtime._cached('db/people.db', old_revision)
+    assert old is not None
+    with runtime.native_connect(':memory:') as db:
+        db.deserialize(old)
+        assert db.execute('SELECT name FROM people').fetchone()[0] == 'Cloudy'
+    with sqlite3.connect(path) as db:
+        assert db.execute('SELECT name FROM people').fetchone()[0] == 'committed during warmup'
+
+
+def test_bulk_reads_bound_transfer_size_and_reject_extra_pages(pg, tmp_path):
+    imported(pg, tmp_path)
+    images = {}
+    for number, length in enumerate((400_000, 400_000, 400_000, 2_500_000)):
+        with runtime.native_connect(':memory:') as db:
+            db.execute('CREATE TABLE data(payload BLOB)')
+            db.execute('INSERT INTO data VALUES(?)', (b'x'*length,))
+            db.commit()
+            images[f'db/bulk-{number}.db'] = db.serialize()
+    with store.transaction() as db:
+        for path, payload in images.items():
+            store.write_image(db, path, payload)
+    transfers = []
+    class Recording:
+        def __init__(self, connection):
+            self.db = connection
+        def execute(self, query, parameters):
+            rows = self.db.execute(query, parameters).fetchall()
+            transfers.append(sum(len(row[-1]) for row in rows))
+            return type('Rows', (), {'fetchall': lambda _: rows})()
+    with store.transaction() as db:
+        metadata = db.execute("SELECT path,sha256,size FROM public.cloudtix_sqlite_images WHERE scope=%s AND path LIKE 'db/bulk-%%' ORDER BY path", (store.scope(),)).fetchall()
+        assert store.read_images(Recording(db), metadata) == images
+    assert len(transfers) >= 5
+    assert max(transfers) <= 1024*1024
+    large_path = 'db/bulk-3.db'
+    with store.transaction() as db:
+        db.execute('INSERT INTO public.cloudtix_sqlite_pages(scope,path,page,payload) VALUES(%s,%s,%s,%s)',
+                   (store.scope(), large_path, len(images[large_path])//store.PAGE_BYTES+5, b'extra'))
+    with store.transaction() as db, pytest.raises(RuntimeError, match='pages'):
+        store.read_images(db, [row for row in metadata if row[0] == large_path])
+
+
+def test_custom_routing_keeps_heartbeats_alive_when_all_postgres_connections_are_busy(pg, tmp_path, monkeypatch):
+    import time
+    from utils import custom_bots
+    imported(pg, tmp_path)
+    monkeypatch.setattr(custom_bots, 'DB', str(pg / 'db/custom_bots.db'))
+    monkeypatch.setattr(custom_bots, 'WORKER', False)
+    custom_bots.initialize_assignments()
+    pool = store.pool()
+    held = [pool.getconn() for _ in range(4)]
+    custom_bots._cached_until = 0
+    async def exercise():
+        ticks = []
+        refresh = asyncio.create_task(custom_bots.refresh_assignments())
+        try:
+            started = time.monotonic()
+            while time.monotonic()-started < 1.2:
+                for _ in range(100):
+                    custom_bots.owns(42, 100)
+                ticks.append(time.monotonic())
+                await asyncio.sleep(.005)
+            assert pool.get_stats().get('requests_waiting', 0) == 1
+            assert len(ticks) > 50
+            assert max(b-a for a,b in zip(ticks,ticks[1:])) < .15
+            assert not custom_bots.owns(42, 100), 'Expired routing must stay closed during a database outage'
+            for db in held:
+                pool.putconn(db)
+            held.clear()
+            await asyncio.wait_for(asyncio.wrap_future(custom_bots._refresh), 3)
+            assert custom_bots.owns(42, 100)
+        finally:
+            refresh.cancel()
+            await asyncio.gather(refresh, return_exceptions=True)
+    try:
+        asyncio.run(exercise())
+    finally:
+        for db in held:
+            pool.putconn(db)
+        pending = custom_bots._refresh
+        if pending:
+            pending.result(timeout=5)
+        custom_bots.invalidate()
+
+
+def test_custom_bot_schema_runs_once_and_each_operation_uses_one_remote_lease(pg, tmp_path, monkeypatch):
+    from utils import custom_bots
+    imported(pg, tmp_path)
+    monkeypatch.setattr(custom_bots, 'DB', str(pg / 'db/custom_bots.db'))
+    initialize = custom_bots._initialize
+    schemas = []
+    def record_schema(db):
+        schemas.append(True)
+        initialize(db)
+    monkeypatch.setattr(custom_bots, '_initialize', record_schema)
+    with custom_bots.connection() as db:
+        db.execute("INSERT INTO custom_bots(guild_id,user_id,granted_by) VALUES('42','123','456')")
+    before = store.pool().get_stats()['requests_num']
+    assert custom_bots.get(42)['status'] == 'main'
+    assert len(custom_bots.rows()) == 1
+    custom_bots.set_runtime(42, active='200', lease=9_999_999_999, status='active')
+    assert custom_bots.get(42)['active_bot_id'] == '200'
+    assert schemas == [True]
+    assert store.pool().get_stats()['requests_num'] - before == 4

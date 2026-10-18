@@ -292,24 +292,34 @@ def create_app() -> FastAPI:
         dashboard_ok = False
         try:
             async with httpx.AsyncClient(timeout=3.0) as client:
-                r = await client.get(f"{DASHBOARD_URL}/")
-                dashboard_ok = r.status_code < 500
+                r = await client.get(f"{DASHBOARD_URL}/api/health")
+                dashboard_ok = r.status_code == 200 and r.json().get("status") == "ok"
         except Exception:
             pass
 
         bot_instance = getattr(app.state, "bot", None)
         bot_ready = bool(bot_instance and bot_instance.is_ready())
+        bot_responsive = False
+        loop = get_bot_loop()
+        if bot_ready and loop and loop.is_running() and not loop.is_closed():
+            try:
+                async def tick():
+                    return True
+                bot_responsive = await asyncio.wait_for(run_on_bot_loop(tick()), timeout=1.0)
+            except (TimeoutError, RuntimeError):
+                pass
 
         payload = {
             "status": "ok",
             "bot": BRAND_NAME,
             "bot_ready": bot_ready,
+            "bot_responsive": bot_responsive,
             "dashboard": "online" if dashboard_ok else "starting",
         }
 
         # deployment_health_gate: report unhealthy until the bot is actually
         # connected, so a rolling deploy does not send traffic too early.
-        if feature_flags.is_enabled("deployment_health_gate") and not (bot_ready and dashboard_ok):
+        if feature_flags.is_enabled("deployment_health_gate") and not (bot_ready and bot_responsive and dashboard_ok):
             payload["status"] = "starting"
             return Response(
                 content=json.dumps(payload),
