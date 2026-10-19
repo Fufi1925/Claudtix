@@ -163,6 +163,62 @@ Discord-Zustellung geliefert. Die größte gemessene Loop-Lücke betrug
 0,119 Sekunden. Produktive Discord-/Datenbankzugriffe waren in diesem
 Probelauf ersetzt; es wurde kein Live-Nutzeraufruf ausgeführt.
 
+## Nachtrag: Leerlauf-Prüfung b61539a801 und Speicherbedarf
+
+Der hochgeladene Live-Bericht enthielt 173 wegen fehlender Speicherreserve
+übersprungene Dateien. Die 94 Datenbankabbilder und 449 Quellmodule bestanden
+ihre Integritäts- beziehungsweise Syntaxprüfung; daraus folgt keine
+Funktionsfreigabe. Im anschließenden Railway-Log endete der Bot mit Exitcode
+137 (`Killed`). Das ist mit Speicherdruck vereinbar; ein Kernel-OOM-Ereignis
+ist im bereitgestellten Log nicht enthalten.
+
+Funktionstests laufen jetzt vor dem Datenbank- und Panelcheck. Der
+Datenbankcheck lädt und verwirft jeweils ein einzelnes verifiziertes Abbild
+im selben schreibgeschützten PostgreSQL-Snapshot. Er hält nicht mehr sämtliche
+Abbilder gleichzeitig im Bot. Das Budget je Abbild beträgt höchstens 16 MiB
+und wird bei wenig freiem Speicher weiter reduziert. Überschrittene Speicher-
+und Zeitbudgets werden als nicht ausgeführt mit Grund ausgewiesen.
+Freigegebene native Puffer werden unter glibc ans Betriebssystem zurückgegeben;
+eine vollständige Garbage Collection erfolgt nur an Phasengrenzen.
+
+Die Speichermessung berücksichtigt sichtbare verschachtelte cgroup-v2-Limits,
+Dateicache und weiterhin belasteten tmpfs-Speicher. Ungültige beziehungsweise
+unbegrenzte Limits gelten nicht als null Byte verfügbarer RAM. Messwerte stehen
+an Phasengrenzen und beim Teststart im JSON. Bei fehlender Startreserve wird
+ein eindeutiger Ressourcenfehler gemeldet, statt hunderte aussichtslose
+Startversuche zu protokollieren. Die vorhandenen Speicher- und Zeitgrenzen
+für Testprozesse bleiben wirksam.
+
+Das bisherige Inventar behandelte auch normale Anonchat-Protokolle,
+Versandbestätigungen und historische Custom-Command-Importreferenzen als
+interaktive Panels. Jetzt werden gespeicherte Funktionspanels und Tickets
+zuerst geprüft. Ergänzend gibt es höchstens 20 eindeutige aktuelle Referenzen
+aus dem allgemeinen Nachrichtenregister; weitere Referenzen bleiben
+ausdrücklich ungeprüft. Dynamische Discord-Callbacks zählen zur registrierten
+Zuordnung. Bei einem fehlenden Kanal im Cache erfolgt eine begrenzte
+Discord-Abfrage. Gelöschte oder unzugängliche konfigurierte Nachrichten
+bleiben mit verständlichem Discord-404-Hinweis sichtbar; vorhandene
+Konfigurationen und Ticketdaten werden vom Check nicht verändert.
+
+Die Ergebnisnachricht zählt tatsächlich geprüfte Panels und übersprungene
+Prüfungen getrennt. Ein Lauf ohne ausgeführte Tests heißt jetzt ausdrücklich
+„Gesamtcheck unvollständig“. Ein registrierter Callback oder beobachteter
+Funktionsaufruf ersetzt weiterhin keinen Verhaltenstest.
+
+Geprüft: 72 gezielte Python-Tests und acht Untertests bestanden, darunter zehn
+neue Regressionen für Speicherwerte, einzelne Datenbankabbilder, Inventar,
+Prüfreihenfolge, Ressourcenabbruch, historische Stichproben, dynamische
+Callbacks, Cache-Misses und die Ergebnisanzeige. Drei PostgreSQL-TLS-Prüfungen
+bestätigten den Cog-/API-Start sowie Ticketzugriff und unveränderte Revisionen
+nach dem schreibgeschützten Audit; Abbildabrufe erfolgten einzeln. Ein Probelauf
+unter Python 3.11.17 mit produktiven Python-Abhängigkeiten und vollständig
+blockiertem gemeinsamem App-Executor bestand die vier priorisierten Dateien
+sowie die neue Audit-Datei. Der JSON-Anhang wurde nach 25,72 Sekunden an die
+simulierte Zustellung übergeben; die größte gemessene Loop-Lücke betrug
+0,139 Sekunden. Produktive Discord-/Datenbankabfragen waren in diesem Probelauf
+ersetzt. Eine erfolgreiche Vollprüfung sämtlicher Bot-Funktionen wird damit
+nicht behauptet.
+
 ## `>test-all`
 
 Ausschließlich das Discord-Konto **1303627964734246944** darf den Befehl

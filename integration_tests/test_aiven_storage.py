@@ -1763,8 +1763,15 @@ def test_ticket_v2_permission_snapshot_uses_one_remote_lease_and_audit_is_readon
         asyncio.run(exercise())
         with store.transaction() as remote:
             before = remote.execute('SELECT path,revision,sha256 FROM public.cloudtix_sqlite_images WHERE scope=%s ORDER BY path',(store.scope(),)).fetchall()
+        read_images = store.read_images
+        read_batches = []
+        def one_at_a_time(remote, metadata):
+            read_batches.append(len(metadata))
+            return read_images(remote, metadata)
+        monkeypatch.setattr(store, 'read_images', one_at_a_time)
         report = storage_audit(42)
         assert all(row['status']=='pass' for row in report['databases'])
+        assert read_batches and set(read_batches) == {1}
         assert any(row['table']=='open_tickets' for row in report['stored_panels'])
         with store.transaction() as remote:
             after = remote.execute('SELECT path,revision,sha256 FROM public.cloudtix_sqlite_images WHERE scope=%s ORDER BY path',(store.scope(),)).fetchall()

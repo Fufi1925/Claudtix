@@ -6,12 +6,13 @@ import asyncio
 import gzip
 import inspect
 import json
+import logging
 import os
 from pathlib import Path
 import sys
 import tempfile
 import time
-from utils.self_test_process import bounded_work
+from utils.self_test_process import bounded_work, memory_snapshot, release_diagnostic_memory
 
 import discord
 from discord.ext import tasks
@@ -19,6 +20,7 @@ from discord.ext import tasks
 BOT_ROOT = Path(__file__).resolve().parents[1]
 USER_ID = 1303627964734246944
 TRIGGER = '>test-all'
+log = logging.getLogger(__name__)
 
 # The child inherits no application credentials. It can use socketpair for
 # asyncio, but cannot contact Discord, PostgreSQL, the local API or the web.
@@ -191,51 +193,84 @@ def source_inventory():
     return result
 
 
+def panel_references(db, path, guild_id):
+    """Configured feature messages first; broad artwork registries are discovery only."""
+    panels = []
+    tables = [row[0] for row in db.execute("SELECT name FROM sqlite_master WHERE type='table'")]
+    for table in tables:
+        quoted = '"'+table.replace('"', '""')+'"'
+        columns = {row[1] for row in db.execute('PRAGMA table_info('+quoted+')')}
+        if 'guild_id' not in columns:
+            continue
+        if table == 'open_tickets' and {'channel_id','closed_at'} <= columns:
+            for cid, closed in db.execute('SELECT channel_id,closed_at FROM open_tickets WHERE guild_id=?', (guild_id,)):
+                if str(cid or '').isdigit() and int(cid):
+                    panels.append({'database':path,'table':table,'channel_id':str(cid),'message_id':None,'closed':bool(closed)})
+        # Logs, send-job receipts and legacy migration queues are not panels.
+        feature_table = table in {'Giveaway','teamlist','teamlist_messages','todo_tasks','reaction_roles','honeypot','sticky_messages','panel_refs'}
+        if not (feature_table or table.endswith('_panels') or {'panel_channel_id','panel_message_id'} <= columns):
+            continue
+        pair = next(((channel,message) for channel,message in (
+            ('panel_channel_id','panel_message_id'),('channel_id','message_id'))
+            if channel in columns and message in columns),None)
+        if pair is None:
+            continue
+        channel,message = pair
+        for cid,mid in db.execute(f'SELECT "{channel}","{message}" FROM {quoted} WHERE guild_id=?',(guild_id,)):
+            if str(cid or '').isdigit() and str(mid or '').isdigit() and int(cid) and int(mid):
+                panels.append({'database':path,'table':table,'channel_id':str(cid),'message_id':str(mid),
+                    'discovery_only':table=='panel_refs'})
+    return panels
+
+
 def storage_audit(guild_id):
     from database import runtime, store
     output, panels = [], []
+    deadline = time.monotonic()+18
     def inspect_image(path, payload):
         db = runtime.native_connect(':memory:')
         try:
             db.deserialize(payload)
+            db.set_progress_handler(lambda:int(time.monotonic()>=deadline),10000)
             healthy = db.execute('PRAGMA quick_check').fetchall() == [('ok',)]
             output.append({'path': path, 'status': 'pass' if healthy else 'fail'})
-            if not guild_id:
-                return
-            tables = [row[0] for row in db.execute("SELECT name FROM sqlite_master WHERE type='table'")]
-            for table in tables:
-                quoted = '"'+table.replace('"', '""')+'"'
-                columns = {row[1] for row in db.execute('PRAGMA table_info('+quoted+')')}
-                if 'guild_id' not in columns:
-                    continue
-                if table == 'open_tickets' and {'channel_id','closed_at'} <= columns:
-                    for cid, closed in db.execute('SELECT channel_id,closed_at FROM open_tickets WHERE guild_id=?', (guild_id,)):
-                        panels.append({'database':path, 'table':table, 'channel_id':str(cid), 'message_id':None, 'closed':bool(closed)})
-                pair = next(((channel, message) for channel, message in (
-                    ('channel_id','message_id'), ('panel_channel_id','panel_message_id'))
-                    if channel in columns and message in columns), None)
-                if pair is None:
-                    continue
-                channel, message = pair
-                for cid, mid in db.execute(f'SELECT "{channel}","{message}" FROM {quoted} WHERE guild_id=?', (guild_id,)):
-                    if str(cid or '').isdigit() and str(mid or '').isdigit() and int(cid) and int(mid):
-                        panels.append({'database': path, 'table': table, 'channel_id': str(cid), 'message_id': str(mid)})
+            if healthy and guild_id:
+                panels.extend(panel_references(db,path,guild_id))
         finally:
             db.close()
+    def permitted(path,size):
+        if time.monotonic()>=deadline:
+            output.append({'path':path,'status':'not_executed','reason':'Datenbank-Zeitbudget erreicht'})
+            return False
+        headroom = memory_snapshot()['headroom_bytes']
+        budget = 16*1024*1024
+        if headroom is not None:
+            budget = min(budget,max(0,(headroom-64*1024*1024)//4))
+        if size>budget:
+            output.append({'path':path,'status':'not_executed','reason':'Speicherbudget des Datenbankchecks erreicht','size_bytes':size})
+            return False
+        return True
     if runtime.enabled():
         with store.pool().connection() as db:
             db.execute('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY')
             if not store.ready(db):
                 raise RuntimeError('Authoritative storage is not ready')
             metadata = db.execute('SELECT path,sha256,size FROM public.cloudtix_sqlite_images WHERE scope=%s ORDER BY path', (store.scope(),)).fetchall()
-            if sum(row[2] for row in metadata) > 128*1024*1024:
-                raise RuntimeError('Storage audit exceeds bounded memory budget')
-            images = store.read_images(db, metadata)
-        for path, payload in images.items():
-            inspect_image(path, payload)
+            # Never retain every database image in the live bot at once.
+            for row in metadata:
+                if not permitted(row[0],row[2]):
+                    continue
+                images = store.read_images(db,[row])
+                try:
+                    inspect_image(row[0],images[row[0]])
+                finally:
+                    images.clear()
+                    release_diagnostic_memory(collect=False)
     else:
         for path in sorted(Path('db').glob('*.db')):
             try:
+                if not permitted(path.name,path.stat().st_size):
+                    continue
                 db = runtime.native_connect(f'file:{path.resolve()}?mode=ro', uri=True)
                 try:
                     inspect_image(path.name, db.serialize())
@@ -243,6 +278,7 @@ def storage_audit(guild_id):
                     db.close()
             except Exception as error:
                 output.append({'path': path.name, 'status': 'fail', 'error': type(error).__name__})
+    release_diagnostic_memory()
     return {'databases': output, 'stored_panels': panels}
 
 
@@ -256,8 +292,12 @@ async def panel_audit(bot, guild, panels):
                 lookup = getattr(guild, 'get_channel_or_thread', guild.get_channel)
                 channel = lookup(int(panel['channel_id']))
                 if channel is None:
-                    result.update(status='fail', reason='Kanal nicht im Server verfügbar')
-                    return result
+                    # A cache miss alone is not proof that a saved panel is broken.
+                    async with asyncio.timeout(5):
+                        channel = await bot.fetch_channel(int(panel['channel_id']))
+                    if getattr(getattr(channel,'guild',None),'id',None)!=guild.id:
+                        result.update(status='not_executed',reason='Kanal gehört nicht zum aufrufenden Server')
+                        return result
                 async with asyncio.timeout(10):
                     if panel['message_id'] is None:
                         from cogs.commands.ticket import TicketCog
@@ -289,29 +329,45 @@ async def panel_audit(bot, guild, panels):
                     if not cid:
                         continue
                     known = any((item.type.value, cid) in store._views.get(key, {}) for key in (message.id, None))
+                    known = known or any(pattern.fullmatch(cid) for pattern in getattr(store,'_dynamic_items',{}))
                     fallback = bot.get_cog('Ticket System') is not None and (cid in TicketCog.TICKET_BUTTONS or cid.startswith(('create_ticket_', 'ticket_rating_')))
                     callbacks.append({'custom_id': cid, 'routing': 'pass' if known or fallback else 'not_verified', 'action_executed': False})
                 permissions = channel.permissions_for(guild.me)
                 result.update(status='pass' if callbacks and all(row['routing']=='pass' for row in callbacks) and permissions.view_channel and permissions.read_message_history and permissions.send_messages else 'warning',
                     components_v2=message.flags.components_v2, components=callbacks)
+                if not callbacks:
+                    result.update(status='not_executed' if panel.get('discovery_only') else 'warning',
+                        reason='Nachricht hat keine interaktiven Komponenten')
+                elif result['status']=='warning':
+                    result['reason']='Callback-Zuordnung oder Kanalrechte unvollständig'
+            except discord.NotFound:
+                result.update(status='warning' if panel.get('discovery_only') else 'fail',
+                    reason='Gespeicherter Kanal oder Nachricht nicht abrufbar (Discord 404); Panel-Konfiguration prüfen')
             except Exception as error:
                 result.update(status='fail', error=type(error).__name__)
         return result
     selected = []
-    for panel in panels:
+    discovery_count = 0
+    omitted = []
+    for panel in sorted(panels,key=lambda item:(bool(item.get('discovery_only')), -int(item.get('message_id') or 0))):
         key = (panel['channel_id'], panel['message_id'])
         if key not in seen:
             seen.add(key)
+            if panel.get('discovery_only'):
+                discovery_count += 1
+                if discovery_count>20:
+                    omitted.append({**panel,'status':'not_executed','reason':'Historisches Nachrichtenregister: Stichprobe auf 20 begrenzt'})
+                    continue
             selected.append(panel)
     if not guild or not selected:
-        return []
+        return omitted
     pending = [asyncio.create_task(check(panel)) for panel in selected]
     done, waiting = await asyncio.wait(pending, timeout=60)
     for task in waiting:
         task.cancel()
     await asyncio.gather(*waiting, return_exceptions=True)
     return [task.result() if task in done else {**panel, 'status':'not_executed', 'reason':'Panel-Zeitbudget erreicht'}
-            for panel, task in zip(selected, pending)]
+            for panel, task in zip(selected, pending)]+omitted
 
 
 def test_files():
@@ -332,24 +388,24 @@ async def run(bot, guild, progress, *, test_budget=240, phase_timeout=20):
         'mode': 'read_only_runtime_and_isolated_tests',
         'coverage_notice': 'Registrierung und Syntax bedeuten keinen bestandenen Funktionstest. Nicht ausgeführte Funktionen bleiben ausdrücklich ungeprüft.',
         'runtime': inventory(bot, guild), 'errors': []}
-    await progress('Quellmodule und Datenbanken prüfen', 0, 0)
+    report['resources'] = {'at_start':memory_snapshot()}
+    await progress('Quellmodule prüfen', 0, 0)
     report['source_modules'] = []
     report['tests'] = []
     try:
         report['source_modules'] = await bounded_work(source_inventory,timeout=phase_timeout)
     except Exception as error:
         report['errors'].append({'phase':'source_inventory', 'error':type(error).__name__})
-    try:
-        await progress('Datenbanken prüfen', 0, 0)
-        storage = await bounded_work(storage_audit,guild.id if guild else None,timeout=phase_timeout)
-        report['storage'] = storage
-        await progress('Gespeicherte Panels prüfen', 0, 0)
-        report['panels'] = await asyncio.wait_for(panel_audit(bot, guild, storage['stored_panels']), 65)
-    except Exception as error:
-        report['errors'].append({'phase':'storage_or_panels', 'error':type(error).__name__})
+    await bounded_work(release_diagnostic_memory,timeout=phase_timeout)
+    report['resources']['before_tests'] = memory_snapshot()
     started = time.monotonic()
     files = test_files()
+    resource_block = None
     for index, path in enumerate(files):
+        if resource_block is not None:
+            report['tests'].append({'file':path.name,'status':'not_executed',
+                'resource_limit':'memory_reserve','reason':resource_block['reason']})
+            continue
         remaining = test_budget-(time.monotonic()-started)
         if remaining < 1:
             report['tests'].append({'file': path.name, 'status':'not_executed', 'reason':'Zeitbudget erreicht'})
@@ -360,6 +416,21 @@ async def run(bot, guild, progress, *, test_budget=240, phase_timeout=20):
         except Exception as error:
             report['tests'].append({'file':path.name, 'status':'fail', 'error':type(error).__name__})
         await progress('Funktionstest beendet: '+path.name, index+1, len(files))
+        if report['tests'][-1].get('resource_limit')=='memory_reserve':
+            resource_block = report['tests'][-1]
+            report['errors'].append({'phase':'isolated_tests','error':'InsufficientMemory',
+                'reason':resource_block['reason'],'memory':resource_block.get('memory_at_start')})
+            log.warning('[test-all] Tests wegen fehlender Speicherreserve beendet: %s',resource_block.get('memory_at_start'))
+    report['resources']['after_tests'] = memory_snapshot()
+    try:
+        await progress('Datenbanken einzeln prüfen', 0, 0)
+        storage = await bounded_work(storage_audit,guild.id if guild else None,timeout=phase_timeout)
+        report['storage'] = storage
+        await progress('Aktive Panels und begrenzte historische Stichprobe prüfen', 0, 0)
+        report['panels'] = await asyncio.wait_for(panel_audit(bot, guild, storage['stored_panels']), 65)
+    except Exception as error:
+        report['errors'].append({'phase':'storage_or_panels', 'error':type(error).__name__})
+    report['resources']['at_finish'] = memory_snapshot()
     report['finished_at'] = time.time()
     observed = {}
     for test in report['tests']:

@@ -41,18 +41,49 @@ async def bounded_work(callback,*args,timeout):
         return await completed
 
 
-def memory_headroom():
-    """Reclaimable file cache is not application memory; tmpfs still is."""
+def memory_snapshot(root=Path('/sys/fs/cgroup'), membership=Path('/proc/self/cgroup')):
+    """Use the tightest visible cgroup-v2 limit, including nested containers."""
+    directories = {root}
     try:
-        root = Path('/sys/fs/cgroup')
-        maximum = (root/'memory.max').read_text().strip()
-        if maximum == 'max':
-            return None
-        current = int((root/'memory.current').read_text())
-        stats = dict(line.split() for line in (root/'memory.stat').read_text().splitlines())
-        return int(maximum)-max(0,current-int(stats.get('file',0))+int(stats.get('shmem',0)))
-    except (OSError, ValueError):
-        return None
+        group = next(line[3:] for line in membership.read_text().splitlines() if line.startswith('0::'))
+        nested = (root/group.lstrip('/')).resolve()
+        if nested.is_relative_to(root.resolve()):
+            while nested != root.resolve():
+                directories.add(nested)
+                nested = nested.parent
+    except (OSError, StopIteration):
+        pass
+    limits = []
+    for directory in directories:
+        try:
+            maximum = int((directory/'memory.max').read_text())
+            if maximum <= 0:  # Invalid/unlimited provider metadata is not zero RAM.
+                continue
+            current = int((directory/'memory.current').read_text())
+            stats = dict(line.split() for line in (directory/'memory.stat').read_text().splitlines())
+            # File cache is reclaimable; tmpfs is charged to the application.
+            working = max(0,current-int(stats.get('file',0))+int(stats.get('shmem',0)))
+            limits.append({'limit_bytes':maximum,'current_bytes':current,
+                'working_bytes':working,'headroom_bytes':maximum-working})
+        except (OSError, ValueError):
+            continue
+    return min(limits,key=lambda item:item['headroom_bytes']) if limits else {'headroom_bytes':None}
+
+
+def memory_headroom():
+    return memory_snapshot()['headroom_bytes']
+
+
+def release_diagnostic_memory(*, collect=True):
+    """Return freed SQLite/transfer buffers before starting another phase."""
+    if collect:
+        import gc
+        gc.collect()
+    if sys.platform.startswith('linux'):
+        import ctypes
+        trim = getattr(ctypes.CDLL(None),'malloc_trim',None)
+        if trim is not None:
+            trim(0)
 
 
 def process_memory(pid):
@@ -94,6 +125,7 @@ class TestProcess:
         self.pid = None
         self.phase = 'worker_queue'
         self.pid_lock = threading.Lock()
+        self.memory_at_start = None
 
     def terminate(self):
         # Called by the bot loop too: a stalled native spawn must never
@@ -119,7 +151,7 @@ class TestProcess:
     def result(self, status, **values):
         return {'file':self.path.name,'status':status,'phase':self.phase,
             'seconds':round(time.monotonic()-self.started,3),
-            'output_tail':'','called_functions':[],**values}
+            'output_tail':'','called_functions':[], 'memory_at_start':self.memory_at_start,**values}
 
     def prepare(self, root):
         code = root/'bot'
@@ -229,9 +261,11 @@ class TestProcess:
             acquired = _slot.acquire(timeout=max(0,self.deadline-time.monotonic()))
             if not acquired:
                 return self.result('not_executed',reason='Vorheriger Testprozess wird noch beendet')
-            headroom = memory_headroom()
+            self.memory_at_start = memory_snapshot()
+            headroom = self.memory_at_start['headroom_bytes']
             if headroom is not None and headroom < 64*1024*1024:
-                return self.result('not_executed',reason='Zu wenig freier Arbeitsspeicher für isolierten Test')
+                return self.result('not_executed',resource_limit='memory_reserve',
+                    reason='Zu wenig freier Arbeitsspeicher für isolierten Test (64 MiB Startreserve erforderlich)')
             directory = tempfile.TemporaryDirectory(prefix='cloudtix-selftest-')
             try:
                 return self.execute(Path(directory.name))

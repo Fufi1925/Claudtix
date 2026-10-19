@@ -146,17 +146,22 @@ class SystemSelfTest(commands.Cog):
                 await progress('Auswertung und Ergebnisdatei erstellen', len(report['tests']), len(report['tests']))
                 counts = Counter(item['status'] for item in report['tests'])
                 panel_counts = Counter(item['status'] for item in report.get('panels', []))
+                storage_counts = Counter(item['status'] for item in report.get('storage',{}).get('databases',[]))
+                checked_panels = sum(panel_counts[key] for key in ('pass','fail','warning'))
+                incomplete = not counts['pass'] and not counts['fail'] or counts['not_executed']>0 or panel_counts['not_executed']>0 or storage_counts['not_executed']>0
+                issues = report['errors'] or any(counts[key] for key in ('fail','timeout','warning')) or panel_counts['fail'] or panel_counts['warning'] or storage_counts['fail']
                 functions = [function for module in report.get('source_modules', []) for function in module.get('functions', [])]
                 called = sum(function['execution']=='called_in_isolated_test' for function in functions)
                 name, payload = await bounded_work(checks.attachment,report,timeout=20)
-                result = Panel('Gesamtcheck abgeschlossen',
-                    'Zeitlimit oder Prüfungsfehler: siehe Fehlerabschnitt der Datei.' if report['errors'] else 'Prüflauf beendet.',
+                result = Panel('Gesamtcheck unvollständig' if incomplete else 'Gesamtcheck abgeschlossen',
+                    'Zeitlimit, Speichergrenze oder Prüfungsfehler: Details stehen in der Datei.' if report['errors'] else ('Nicht alle Prüfungen ausgeführt; Gründe stehen in der Datei.' if incomplete else 'Prüflauf beendet.'),
                     f"Testdateien: **{counts['pass']} bestanden**, **{counts['fail']} fehlgeschlagen**, **{counts['timeout']} Zeitüberschreitungen**, **{counts['warning']} Warnungen**, **{counts['not_executed']} nicht ausgeführt**.",
-                    f"Geladene Module: **{len(report.get('runtime', {}).get('cogs', []))}** · registrierte Befehle: **{len(report.get('runtime', {}).get('commands', []))}** · geprüfte Panel-Nachrichten: **{len(report.get('panels', []))}**.",
-                    f"Server-Panels: **{panel_counts['pass']} geprüft**, **{panel_counts['fail']} Fehler**, **{panel_counts['warning']} Warnungen**. Funktionsaufrufe in den isolierten Tests: **{called}/{len(functions)}** erfasst.",
+                    f"Geladene Module: **{len(report.get('runtime', {}).get('cogs', []))}** · registrierte Befehle: **{len(report.get('runtime', {}).get('commands', []))}** · geprüfte Panel-Nachrichten: **{checked_panels}**.",
+                    f"Server-Panels: **{panel_counts['pass']} bestanden**, **{panel_counts['fail']} Fehler**, **{panel_counts['warning']} Warnungen**, **{panel_counts['not_executed']} nicht ausgeführt**. Datenbanken: **{storage_counts['pass']} bestanden**, **{storage_counts['fail']} Fehler**, **{storage_counts['not_executed']} nicht ausgeführt**.",
+                    f'Funktionsaufrufe in den isolierten Tests: **{called}/{len(functions)}** erfasst.',
                     'Nicht ausgeführte Funktionen bleiben ungeprüft. Echte Moderationsaktionen werden nicht automatisch ausgeführt.',
                     f'Prüflauf: {run_id}',
-                    tone='warning' if report['errors'] or any(counts[key] for key in ('fail','timeout','warning','not_executed')) else 'info')
+                    tone='warning' if issues or incomplete else 'info')
                 result.children[0].add_item(discord.ui.File('attachment://'+name))
                 self.pending_delivery = (name, payload, result)
             else:
