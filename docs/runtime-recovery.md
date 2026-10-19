@@ -119,3 +119,9 @@ Discord-Berechtigungen oder vollständigen Live-Funktionsumfang.
 - Nach dem ersten Stabilitätsdeploy antworteten Website, Health und Zahlen-API
   zuletzt mit HTTP 200 in 331–362 ms; der Bot meldete bereit und reaktionsfähig.
   Die zweite Veröffentlichung benötigt eine eigene anschließende Live-Kontrolle.
+
+Die anschließende CI-Nachprüfung bestand ebenfalls: vollständige Python-Syntaxprüfung
+mit Ruff E9 und die im manuellen Workflow gepflegte F/E9-Auswahl ohne Fehler.
+Vier neu aufgebaute Laufzeittests haben einen eigenen Importpfad und wurden aus
+einem fremden Arbeitsordner ohne PYTHONPATH und ohne Zugangsdaten erfolgreich
+als Skripte ausgeführt. Vier danach erneut geprüfte Statusbot-Testdateien bestanden.

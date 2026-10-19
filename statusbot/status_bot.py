@@ -37,13 +37,11 @@ import os
 import re
 import sys
 import time
-from datetime import datetime, timezone
 from pathlib import Path
 
 import aiohttp
 import discord
 
-import emojis
 import history
 from view import HistoryView, IncidentView
 from service_errors import MainServiceError

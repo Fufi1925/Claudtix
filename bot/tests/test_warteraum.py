@@ -9,6 +9,10 @@ from unittest.mock import AsyncMock, patch
 
 import aiosqlite
 import discord
+import sys
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
 from cogs.commands import supportqueue as queue
 from utils import support_queue as store, support_audio as audio
 from dashboard_contracts import assert_contracts

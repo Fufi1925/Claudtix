@@ -178,7 +178,6 @@ class IncidentView(LayoutView):
 class LookupModal(Modal, title="CloudTIX · Server Lookup"):
     def __init__(self, callback, banner):
         super().__init__(timeout=180)
-        import discord
         self.lookup = callback
         self.banner = banner
         self.server_id = TextInput(label="Discord server ID", placeholder="For example, 1530378233579704370", min_length=17, max_length=20)
