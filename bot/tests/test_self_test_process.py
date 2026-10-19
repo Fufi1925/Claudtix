@@ -112,7 +112,7 @@ class ProcessTests(unittest.IsolatedAsyncioTestCase):
             root = Path(directory)
             path = root/'test_fixture.py'
             path.write_text('import threading\nlock=threading.Lock()\nlock.acquire()\nlock.acquire()\n')
-            result = await process.isolated_process(root,path,CHILD,timeout=1)
+            result = await process.isolated_process(root,path,CHILD,timeout=2)
             self.assertEqual(result['status'],'timeout',result)
             self.assertIn('Timeout (',result['output_tail'])
 

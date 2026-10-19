@@ -12,6 +12,7 @@ from pathlib import Path
 import sys
 import tempfile
 import time
+from urllib.parse import urlsplit
 from utils.self_test_process import bounded_work, memory_snapshot, release_diagnostic_memory
 
 import discord
@@ -34,17 +35,50 @@ if sys.platform.startswith('linux'):
     expected_parent = int(os.environ.get('CLOUDTIX_SELFTEST_PARENT', os.getppid()))
     if os.getppid() != expected_parent:
         os._exit(125)
+import weakref
+fixture_sockets = weakref.WeakKeyDictionary()
+original_bind = socket.socket.bind
+def fixture_bind(self, address):
+    result = original_bind(self, address)
+    if self.family in (socket.AF_INET, socket.AF_INET6) and isinstance(address, tuple) and address[1] == 0:
+        fixture_sockets[self] = (self.family, self.getsockname()[1])
+    return result
+socket.socket.bind = fixture_bind
+def fixture_address(sock, address):
+    return (isinstance(address, tuple) and address[0] in ('127.0.0.1','::1','localhost')
+        and any(listener.fileno() >= 0 and value == (sock.family,address[1]) for listener,value in list(fixture_sockets.items())))
 def blocked(self, *args, **kwargs):
-    if self.family in (socket.AF_INET, socket.AF_INET6):
+    if self.family in (socket.AF_INET, socket.AF_INET6) and not fixture_address(self,args[0] if args else None):
         raise PermissionError('Network disabled in isolated self-test')
     return original_connect(self, *args, **kwargs)
 original_connect = socket.socket.connect
+original_connect_ex = socket.socket.connect_ex
 socket.socket.connect = blocked
-socket.socket.connect_ex = blocked
+def blocked_ex(self,address):
+    if self.family in (socket.AF_INET,socket.AF_INET6) and not fixture_address(self,address):
+        raise PermissionError('Network disabled in isolated self-test')
+    return original_connect_ex(self,address)
+socket.socket.connect_ex = blocked_ex
+original_sendto = socket.socket.sendto
+def blocked_sendto(self,data,*args):
+    if self.family in (socket.AF_INET,socket.AF_INET6) and not fixture_address(self,args[-1] if args else None):
+        raise PermissionError('Network disabled in isolated self-test')
+    return original_sendto(self,data,*args)
+socket.socket.sendto = blocked_sendto
 original_popen = subprocess.Popen
 def guarded_popen(args, *positional, **kwargs):
     values = list(args) if isinstance(args, (list, tuple)) else []
     child_env = kwargs.get('env') if kwargs.get('env') is not None else os.environ
+    import shutil
+    node = shutil.which('node')
+    if values and node and os.path.realpath(shutil.which(str(values[0])) or str(values[0])) == os.path.realpath(node):
+        guard = os.environ.get('CLOUDTIX_SELFTEST_NODE_GUARD')
+        if (kwargs.get('shell') or kwargs.get('start_new_session') or kwargs.get('process_group',-1) not in (-1,None)
+            or not guard or child_env.get('CLOUDTIX_SELFTEST_NODE_GUARD') != guard):
+            raise PermissionError('Only isolated Node test processes are allowed')
+        kwargs['env'] = dict(child_env,NODE_OPTIONS='--require='+guard)
+        kwargs['close_fds'] = True
+        return original_popen(args,*positional,**kwargs)
     same_guard = child_env.get('PYTHONPATH') == os.environ.get('PYTHONPATH')
     if not same_guard:
         try:
@@ -80,11 +114,12 @@ if original_posix_spawn is not None:
         return original_posix_spawn(executable,args,env,**kwargs)
     os.posix_spawn = guarded_posix_spawn
 calls = set()
+executed_assertions = set()
 # The worker uses native spawn without cwd/asyncio hooks. Only this test
 # entry point changes cwd; ordinary protected grandchildren keep theirs.
 os.chdir(os.environ['CLOUDTIX_SELFTEST_ROOT'])
-import faulthandler, resource
-seconds = max(.05, float(os.environ['CLOUDTIX_SELFTEST_SECONDS'])-.1)
+import faulthandler, resource, time
+seconds = max(.01, float(os.environ.get('CLOUDTIX_SELFTEST_DEADLINE', time.monotonic()+float(os.environ['CLOUDTIX_SELFTEST_SECONDS'])))-time.monotonic()-.2)
 faulthandler.dump_traceback_later(seconds, exit=True)
 resource.setrlimit(resource.RLIMIT_FSIZE,(8*1024*1024,8*1024*1024))
 os.nice(10)
@@ -94,6 +129,12 @@ def profile(frame, event, arg):
         code = frame.f_code
         if code.co_filename.startswith(prefix) and '/tests/' not in code.co_filename:
             calls.add((code.co_filename[len(prefix):], code.co_qualname))
+def trace_assertions(frame, event, arg):
+    if frame.f_code.co_filename == path:
+        if event == 'line' and frame.f_lineno in assertion_lines:
+            executed_assertions.add(frame.f_lineno)
+        return trace_assertions
+    return None
 def save_coverage():
     sys.setprofile(None)
     target = os.environ.get('CLOUDTIX_COVERAGE_FILE')
@@ -103,11 +144,23 @@ atexit.register(save_coverage)
 sys.setprofile(profile)
 path = sys.argv[1]
 sys.argv = [path]
+sys.path.insert(0, os.path.dirname(path))
 tree = ast.parse(open(path, encoding='utf-8').read())
-if any(isinstance(n, ast.If) and '__name__' in ast.unparse(n.test) for n in tree.body):
+assertion_lines = {node.lineno for node in ast.walk(tree) if isinstance(node, ast.Assert)}
+pytest_test = any(isinstance(node, (ast.Import, ast.ImportFrom)) and
+    (getattr(node, 'module', '') or '').startswith(('pytest','pytest_asyncio')) or
+    isinstance(node, ast.Import) and any(alias.name.startswith('pytest') for alias in node.names) for node in ast.walk(tree))
+if pytest_test:
+    os.environ['PYTEST_DISABLE_PLUGIN_AUTOLOAD'] = '1'
+    import pytest
+    code = pytest.main([path, '-q', '-p', 'no:cacheprovider', '-p', 'pytest_asyncio.plugin'])
+    sys.exit(77 if code == 5 else code)
+elif any(isinstance(n, ast.If) and '__name__' in ast.unparse(n.test) for n in tree.body):
     runpy.run_path(path, run_name='__main__')
 else:
+    sys.settrace(trace_assertions)
     namespace = runpy.run_path(path, run_name='isolated_self_test')
+    sys.settrace(None)
     suite = unittest.TestSuite()
     for value in namespace.values():
         if inspect.isclass(value) and issubclass(value, unittest.TestCase):
@@ -124,7 +177,7 @@ else:
             count += 1
             result = value()
             if inspect.isawaitable(result): asyncio.run(result)
-    if not count and any(isinstance(node, ast.Assert) for node in tree.body): count = 1
+    if not count and executed_assertions: count = 1
     if not count: sys.exit(77)
 '''
 
@@ -216,10 +269,23 @@ def panel_references(db, path, guild_id):
         if pair is None:
             continue
         channel,message = pair
-        for cid,mid in db.execute(f'SELECT "{channel}","{message}" FROM {quoted} WHERE guild_id=?',(guild_id,)):
+        optional = [name for name in ('private','ended','ends_at','status','enabled') if name in columns]
+        projection = ','.join('"'+name+'"' for name in (channel,message,*optional))
+        for row in db.execute(f'SELECT {projection} FROM {quoted} WHERE guild_id=?',(guild_id,)):
+            cid,mid,*values = row
+            metadata = dict(zip(optional,values))
             if str(cid or '').isdigit() and str(mid or '').isdigit() and int(cid) and int(mid):
-                panels.append({'database':path,'table':table,'channel_id':str(cid),'message_id':str(mid),
-                    'discovery_only':table=='panel_refs'})
+                panel = {'database':path,'table':table,'channel_id':str(cid),'message_id':str(mid),
+                    'discovery_only':table=='panel_refs','display_only':table in {'teamlist','teamlist_messages','support_queue'}}
+                if table=='custom_command_panels' and metadata.get('private'):
+                    panel['audit_unavailable'] = 'Privates Discord-Panel kann nicht über die Kanal-API abgerufen werden'
+                if table=='Giveaway' and metadata.get('ended'):
+                    panel['audit_unavailable'] = 'Abgeschlossenes Giveaway; historischer Nachrichteneintrag'
+                if table=='todo_tasks' and metadata.get('status') in {'done','closed','completed'}:
+                    panel['audit_unavailable'] = 'Abgeschlossene Aufgabe; historische Nachricht'
+                if table=='verification_config' and metadata.get('enabled')==0:
+                    panel['display_only'] = True
+                panels.append(panel)
     return panels
 
 
@@ -287,6 +353,8 @@ async def panel_audit(bot, guild, panels):
     seen = set()
     async def check(panel):
         result = dict(panel)
+        if panel.get('audit_unavailable'):
+            return {**result,'status':'not_executed','reason':panel['audit_unavailable']}
         async with semaphore:
             try:
                 lookup = getattr(guild, 'get_channel_or_thread', guild.get_channel)
@@ -327,6 +395,12 @@ async def panel_audit(bot, guild, panels):
                 for item in view.walk_children():
                     cid = getattr(item, 'custom_id', None)
                     if not cid:
+                        url = getattr(item,'url',None)
+                        if url:
+                            parsed = urlsplit(url)
+                            callbacks.append({'kind':'link','host':parsed.hostname,
+                                'routing':'pass' if parsed.scheme in {'http','https'} and parsed.hostname else 'not_verified',
+                                'action_executed':False})
                         continue
                     known = any((item.type.value, cid) in store._views.get(key, {}) for key in (message.id, None))
                     known = known or any(pattern.fullmatch(cid) for pattern in getattr(store,'_dynamic_items',{}))
@@ -336,8 +410,11 @@ async def panel_audit(bot, guild, panels):
                 result.update(status='pass' if callbacks and all(row['routing']=='pass' for row in callbacks) and permissions.view_channel and permissions.read_message_history and permissions.send_messages else 'warning',
                     components_v2=message.flags.components_v2, components=callbacks)
                 if not callbacks:
-                    result.update(status='not_executed' if panel.get('discovery_only') else 'warning',
-                        reason='Nachricht hat keine interaktiven Komponenten')
+                    if panel.get('display_only') and permissions.view_channel and permissions.read_message_history and permissions.send_messages:
+                        result.update(status='pass',reason='Statisches Informationspanel; keine Callback-Steuerung vorgesehen')
+                    else:
+                        result.update(status='not_executed' if panel.get('discovery_only') else 'warning',
+                            reason='Nachricht hat keine interaktiven Komponenten')
                 elif result['status']=='warning':
                     result['reason']='Callback-Zuordnung oder Kanalrechte unvollständig'
             except discord.NotFound:
@@ -383,7 +460,7 @@ async def isolated_test(path, *, timeout=15):
     return await isolated_process(BOT_ROOT,path,CHILD,timeout=timeout)
 
 
-async def run(bot, guild, progress, *, test_budget=240, phase_timeout=20):
+async def run(bot, guild, progress, *, test_budget=600, phase_timeout=20):
     report = {'format': 1, 'started_at': time.time(), 'scope_guild_id': str(guild.id) if guild else None,
         'mode': 'read_only_runtime_and_isolated_tests',
         'coverage_notice': 'Registrierung und Syntax bedeuten keinen bestandenen Funktionstest. Nicht ausgeführte Funktionen bleiben ausdrücklich ungeprüft.',
@@ -412,7 +489,8 @@ async def run(bot, guild, progress, *, test_budget=240, phase_timeout=20):
             continue
         await progress('Isolierte Funktionstests: '+path.name, index, len(files))
         try:
-            report['tests'].append(await isolated_test(path, timeout=min(15, remaining)))
+            file_limit = 60 if path.name in {'test_v2_buttons.py','test_v2_and_emojis.py'} else (45 if path.name in {'test_system_self_test.py','test_self_test_process.py'} else 20)
+            report['tests'].append(await isolated_test(path, timeout=min(file_limit, remaining)))
         except Exception as error:
             report['tests'].append({'file':path.name, 'status':'fail', 'error':type(error).__name__})
         await progress('Funktionstest beendet: '+path.name, index+1, len(files))

@@ -237,6 +237,8 @@ class FeatureServices:
 
     def start(self) -> None:
         install_log_capture()
+        from utils.resource_guard import start as start_resource_guard
+        start_resource_guard()
         _record_heartbeat()
         # Liveness is independent of Discord readiness. Gateway startup can
         # take minutes while the event loop is still processing requests.

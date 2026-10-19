@@ -12,7 +12,7 @@ from utils import system_self_test as checks
 from utils.panels import Panel
 from utils.self_test_process import bounded_work
 
-TOTAL_TIMEOUT = 360
+TOTAL_TIMEOUT = 720
 STATUS_INTERVAL = 8
 log = logging.getLogger(__name__)
 
@@ -94,6 +94,15 @@ class SystemSelfTest(commands.Cog):
         self.last_started = time.monotonic()
         run_id = uuid.uuid4().hex[:10]
         status = heartbeat = audit = None
+        heartbeat_stopped = asyncio.Event()
+        async def stop_heartbeat():
+            # Python 3.11 wait_for can consume cancellation when an edit finishes
+            # simultaneously. A separate stop signal prevents another loop, and
+            # wait() bounds cleanup even if a transport ignores cancellation.
+            heartbeat_stopped.set()
+            if heartbeat is not None:
+                heartbeat.cancel()
+                await asyncio.wait({heartbeat}, timeout=6)
         latest = ('Bestandsaufnahme', 0, 0)
         started_at = time.monotonic()
         log.info('[test-all] %s started', run_id)
@@ -109,13 +118,13 @@ class SystemSelfTest(commands.Cog):
                     time.monotonic()-started_at, phase, current, total)
             async def update_status():
                 nonlocal status
-                while True:
+                while not heartbeat_stopped.is_set():
                     phase, current, total = latest
                     elapsed = int(time.monotonic()-started_at)
                     try:
                         view = Panel('Gesamtcheck läuft', phase,
                             f'Testdateien: {current}/{total}' if total else 'Bestandsaufnahme',
-                            f'Laufzeit: {elapsed//60}:{elapsed%60:02d} · Prüflimit: 6 Minuten',
+                            f'Laufzeit: {elapsed//60}:{elapsed%60:02d} · Prüflimit: {TOTAL_TIMEOUT//60} Minuten',
                             f'Prüflauf: {run_id}')
                         await asyncio.wait_for(status.edit(view=view), 5)
                     except discord.NotFound:
@@ -127,7 +136,11 @@ class SystemSelfTest(commands.Cog):
                             log.warning('[test-all] %s status replacement failed', run_id)
                     except Exception as error:
                         log.warning('[test-all] %s status update failed: %s', run_id, type(error).__name__)
-                    await asyncio.sleep(STATUS_INTERVAL)
+                    if not heartbeat_stopped.is_set():
+                        try:
+                            await asyncio.wait_for(heartbeat_stopped.wait(), STATUS_INTERVAL)
+                        except TimeoutError:
+                            pass
             heartbeat = asyncio.create_task(update_status())
             if self.pending_delivery is None:
                 try:
@@ -136,7 +149,7 @@ class SystemSelfTest(commands.Cog):
                     done, _ = await asyncio.wait({audit}, timeout=TOTAL_TIMEOUT)
                     if not done:
                         audit.cancel()
-                        raise TimeoutError('Gesamtlimit von sechs Minuten erreicht')
+                        raise TimeoutError(f'Gesamtlimit von {TOTAL_TIMEOUT//60} Minuten erreicht')
                     report = audit.result()
                 except Exception as error:
                     log.exception('[test-all] %s audit failed', run_id)
@@ -170,8 +183,7 @@ class SystemSelfTest(commands.Cog):
             await progress('Ergebnisdatei zustellen', 0, 0)
             await self._send(message, view=result, upload=(name,payload))
             self.pending_delivery = None
-            heartbeat.cancel()
-            await asyncio.gather(heartbeat, return_exceptions=True)
+            await stop_heartbeat()
             try:
                 await asyncio.wait_for(status.edit(view=Panel('Gesamtcheck beendet',
                     'Auswertung und Testdatei stehen in der Ergebnisnachricht.', f'Prüflauf: {run_id}')), 5)
@@ -180,9 +192,7 @@ class SystemSelfTest(commands.Cog):
             log.info('[test-all] %s completed and delivered after %.1fs', run_id, time.monotonic()-started_at)
         except asyncio.CancelledError:
             log.warning('[test-all] %s cancelled during %s', run_id, latest[0])
-            if heartbeat is not None:
-                heartbeat.cancel()
-                await asyncio.gather(heartbeat, return_exceptions=True)
+            await stop_heartbeat()
             if status is not None:
                 try:
                     await asyncio.wait_for(status.edit(view=Panel('Gesamtcheck unterbrochen',
@@ -193,9 +203,7 @@ class SystemSelfTest(commands.Cog):
             raise
         except Exception as error:
             log.exception('[test-all] %s failed during %s', run_id, latest[0])
-            if heartbeat is not None:
-                heartbeat.cancel()
-                await asyncio.gather(heartbeat, return_exceptions=True)
+            await stop_heartbeat()
             explanation = ('Die Prüfung ist beendet. Die Datei konnte nicht zugestellt werden. '
                 'Schreibe >test-all erneut, um denselben Bericht abzurufen.' if self.pending_delivery else
                 'Die Prüfung konnte nicht abgeschlossen werden. Starte >test-all erneut.')
@@ -207,6 +215,7 @@ class SystemSelfTest(commands.Cog):
                 except Exception:
                     log.warning('[test-all] %s terminal status could not be delivered', run_id)
         finally:
+            heartbeat_stopped.set()
             for task in (heartbeat, audit):
                 if task is not None and not task.done():
                     task.cancel()

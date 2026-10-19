@@ -17,195 +17,216 @@ from core import universitybot
 from colorama import Fore, Style, init
 
 
-from .commands.help import Help
-from .commands.general import General
-from .commands.music import Music
-from .commands.automod import Automod
-from .commands.welcome import Welcomer
-from .commands.fun import Fun
-from .commands.Games import Games
-from .commands.extra import Extra
-from .commands.owner import Owner
-from .commands.voice import Voice
-from .commands.afk import afk
-from .commands.ignore import Ignore
-from .commands.Media import Media
-from .commands.Invc import Invcrole
-from .events.anonchat_service import AnonymousChatService
-from .events.custom_commands_service import CustomCommandsService
-from .commands.giveaway import Giveaway
-from .commands.honeypot import Honeypot
-from .commands.backup_auto import BackupAuto
-from .commands.supportqueue import SupportQueue
-from .commands.Embed import Embed
-from .commands.steal import Steal
-from .commands.timer import Timer
-from .commands.blacklist import Blacklist
-from .commands.block import Block
-from .commands.nightmode import Nightmode
-from .commands.tracking import Tracking
-from .commands.owner import Badges
-from .commands.autoresponder import AutoResponder
-from .commands.customrole import Customrole
-from .commands.autorole import AutoRole
-from .commands.ticket import TicketCog
-from .commands.logging import Logging
-from .commands.translate import TranslateCog
-from .commands.jail import Jail
-from .commands.antinuke import Antinuke
-from .commands.extraown import Extraowner
-from .commands.anti_wl import Whitelist
-from .commands.anti_unwl import Unwhitelist
-from .commands.slots import Slots
-from .commands.blackjack import Blackjack
-from .commands.autoreact import AutoReaction
-from .commands.stats import Stats
-from .commands.emergency import Emergency
-from .commands.notify import NotifCommands
-from .commands.status import Status
-from .commands.np import NoPrefix
-from .commands.filters import FilterCog
-from .commands.owner2 import Global
-from .commands.qr import QR
-from .commands.vanityroles import VanityRoles
-from .commands.reactionroles import ReactionRoles 
-from .commands.messages import Messages
-from .commands.fastgreet import FastGreet
-from .commands.counting import Counting
-from .commands.premium import Premium
-from .commands.j2c import JoinToCreate
-from .commands.ai import AI 
-from .commands.dms import StaffDMCog
-from .commands.booster import Booster
-from .commands.leveling import Leveling
-from .commands.stickymessage import StickyMessage
-from .commands.verification import Verification
-from .commands.minecraft import Minecraft
-from .commands.encryption import encryption
-from .commands.calc import calculator
-from .commands.joindm import JoinDM
-from .commands.nitro import Nitro
-from .commands.image import ImageCommands
-from .commands.youtube import Youtube
 #____________ Events _____________
 
-from .events.nightmode_schedule import NightmodeSchedule
-from .events.partner_handoff import PartnerHandoff
-from .events.teamlist import TeamList
-from .events.nickname import NicknameRules
-from .events.ticket_notify import TicketNotify
-from .commands.applications import Applications
-from .commands.team_update import TeamUpdate
-from .commands.team_operations import TeamOperations
-from .commands.planning import Planning
-from .commands.ai_chat import AIChat
-from .commands.support_owner_console import SupportOwnerConsole
-from .events.Errors import Errors
-from .events.on_guild import Guild
-from .events.autorole import Autorole2
-from .events.auto import Autorole
-from .events.greet2 import greet
-from .events.selfroles import SelfRoles
-from .events.mention import Mention
-from .events.react import React
-from .events.autoreact import AutoReactListener
 #from .events.topgg import TopGG
-from .events.ai import AIResponses 
-from .events.stickymessage import StickyMessageListener
-from .events.feature_enforcement import FeatureEnforcement
-from .events.guild_settings_enforcement import GuildSettingsEnforcement
-from .events.guild_history import GuildHistory
-from .events.server_stats import ServerStats
 
 ########-------HELP-------########
-from .universitybot.antinuke import _antinuke
-from .universitybot.extra import _extra
-from .universitybot.general import _general
-from .universitybot.automod import _automod 
-from .universitybot.moderation import _moderation
 #from .universitybot.inviteTracker import _inviteTracker
-from .universitybot.music import _music
-from .universitybot.fun import _fun
-from .universitybot.games import _games
-from .universitybot.ignore import _ignore
-from .universitybot.server import _server
-from .universitybot.voice import _voice 
-from .universitybot.welcome import _welcome 
-from .universitybot.anonchat import _anonchat
-from .universitybot.giveaway import _giveaway
 #from .axon.vanityroles import Vanityroles69999
-from .universitybot.logging import _logging
-from .universitybot.vanity import _vanity
-from .universitybot.inviteTracker import inviteTracker 
-from .universitybot.counting import _Counting
-from .universitybot.j2c import _J2C
-from .universitybot.ai import _ai
-from .universitybot.booster import __boost 
-from .universitybot.leveling import _leveling
-from .universitybot.sticky import _sticky
-from .universitybot.verify import _verify
-from .events.bot_ban_guard import BotBanGuard
-from .events.verification_membership_guard import VerificationMembershipGuard
-from .universitybot.ticket import _ticket
-from .universitybot.encryption import _encrypt
-from .universitybot.mc import _mc
-from .universitybot.joindm import _joindm
 
 #########ANTINUKE#########
 
-from .antinuke.anti_member_update import AntiMemberUpdate
-from .antinuke.antiban import AntiBan
-from .antinuke.antibotadd import AntiBotAdd
-from .antinuke.antichcr import AntiChannelCreate
-from .antinuke.antichdl import AntiChannelDelete
-from .antinuke.antichup import AntiChannelUpdate
-from .antinuke.antieveryone import AntiEveryone
-from .antinuke.antiguild import AntiGuildUpdate
-from .antinuke.antiIntegration import AntiIntegration
-from .antinuke.antikick import AntiKick
-from .antinuke.antiprune import AntiPrune
-from .antinuke.antirlcr import AntiRoleCreate
-from .antinuke.antirldl import AntiRoleDelete
-from .antinuke.antirlup import AntiRoleUpdate
-from .antinuke.antiwebhook import AntiWebhookUpdate
-from .antinuke.antiwebhookcr import AntiWebhookCreate
-from .antinuke.antiwebhookdl import AntiWebhookDelete
 
 #Extra Optional Events 
 
 
 ############ AUTOMOD ############
-from .automod.antispam import AntiSpam
-from .automod.anticaps import AntiCaps
-from .automod.antilink import AntiLink
-from .automod.anti_invites import AntiInvite
-from .automod.anti_mass_mention import AntiMassMention
-from .automod.anti_emoji_spam import AntiEmojiSpam
 
 
-from .moderation.ban import Ban
-from .moderation.unban import Unban
-from .moderation.timeout import Mute
-from .moderation.unmute import Unmute
-from .moderation.lock import Lock
-from .moderation.unlock import Unlock
-from .moderation.hide import Hide
-from .moderation.unhide import Unhide
-from .moderation.kick import Kick
-from .moderation.warn import Warn
-from .moderation.role import Role
-from .moderation.message import Message
-from .moderation.moderation import Moderation
-from .moderation.topcheck import TopCheck
-from .moderation.snipe import Snipe
+# Import individual features without importing every cog and allocating every
+# module's database/cache. Full startup still loads the same complete registry.
+from importlib import import_module
+
+_COG_IMPORTS = {'Help': ('.commands.help', 'Help'),
+ 'General': ('.commands.general', 'General'),
+ 'Music': ('.commands.music', 'Music'),
+ 'Automod': ('.commands.automod', 'Automod'),
+ 'Welcomer': ('.commands.welcome', 'Welcomer'),
+ 'Fun': ('.commands.fun', 'Fun'),
+ 'Games': ('.commands.Games', 'Games'),
+ 'Extra': ('.commands.extra', 'Extra'),
+ 'Owner': ('.commands.owner', 'Owner'),
+ 'Voice': ('.commands.voice', 'Voice'),
+ 'afk': ('.commands.afk', 'afk'),
+ 'Ignore': ('.commands.ignore', 'Ignore'),
+ 'Media': ('.commands.Media', 'Media'),
+ 'Invcrole': ('.commands.Invc', 'Invcrole'),
+ 'AnonymousChatService': ('.events.anonchat_service', 'AnonymousChatService'),
+ 'CustomCommandsService': ('.events.custom_commands_service', 'CustomCommandsService'),
+ 'Giveaway': ('.commands.giveaway', 'Giveaway'),
+ 'Honeypot': ('.commands.honeypot', 'Honeypot'),
+ 'BackupAuto': ('.commands.backup_auto', 'BackupAuto'),
+ 'SupportQueue': ('.commands.supportqueue', 'SupportQueue'),
+ 'Embed': ('.commands.Embed', 'Embed'),
+ 'Steal': ('.commands.steal', 'Steal'),
+ 'Timer': ('.commands.timer', 'Timer'),
+ 'Blacklist': ('.commands.blacklist', 'Blacklist'),
+ 'Block': ('.commands.block', 'Block'),
+ 'Nightmode': ('.commands.nightmode', 'Nightmode'),
+ 'Tracking': ('.commands.tracking', 'Tracking'),
+ 'Badges': ('.commands.owner', 'Badges'),
+ 'AutoResponder': ('.commands.autoresponder', 'AutoResponder'),
+ 'Customrole': ('.commands.customrole', 'Customrole'),
+ 'AutoRole': ('.commands.autorole', 'AutoRole'),
+ 'TicketCog': ('.commands.ticket', 'TicketCog'),
+ 'Logging': ('.commands.logging', 'Logging'),
+ 'TranslateCog': ('.commands.translate', 'TranslateCog'),
+ 'Jail': ('.commands.jail', 'Jail'),
+ 'Antinuke': ('.commands.antinuke', 'Antinuke'),
+ 'Extraowner': ('.commands.extraown', 'Extraowner'),
+ 'Whitelist': ('.commands.anti_wl', 'Whitelist'),
+ 'Unwhitelist': ('.commands.anti_unwl', 'Unwhitelist'),
+ 'Slots': ('.commands.slots', 'Slots'),
+ 'Blackjack': ('.commands.blackjack', 'Blackjack'),
+ 'AutoReaction': ('.commands.autoreact', 'AutoReaction'),
+ 'Stats': ('.commands.stats', 'Stats'),
+ 'Emergency': ('.commands.emergency', 'Emergency'),
+ 'NotifCommands': ('.commands.notify', 'NotifCommands'),
+ 'Status': ('.commands.status', 'Status'),
+ 'NoPrefix': ('.commands.np', 'NoPrefix'),
+ 'FilterCog': ('.commands.filters', 'FilterCog'),
+ 'Global': ('.commands.owner2', 'Global'),
+ 'QR': ('.commands.qr', 'QR'),
+ 'VanityRoles': ('.commands.vanityroles', 'VanityRoles'),
+ 'ReactionRoles': ('.commands.reactionroles', 'ReactionRoles'),
+ 'Messages': ('.commands.messages', 'Messages'),
+ 'FastGreet': ('.commands.fastgreet', 'FastGreet'),
+ 'Counting': ('.commands.counting', 'Counting'),
+ 'Premium': ('.commands.premium', 'Premium'),
+ 'JoinToCreate': ('.commands.j2c', 'JoinToCreate'),
+ 'AI': ('.commands.ai', 'AI'),
+ 'StaffDMCog': ('.commands.dms', 'StaffDMCog'),
+ 'Booster': ('.commands.booster', 'Booster'),
+ 'Leveling': ('.commands.leveling', 'Leveling'),
+ 'StickyMessage': ('.commands.stickymessage', 'StickyMessage'),
+ 'Verification': ('.commands.verification', 'Verification'),
+ 'Minecraft': ('.commands.minecraft', 'Minecraft'),
+ 'encryption': ('.commands.encryption', 'encryption'),
+ 'calculator': ('.commands.calc', 'calculator'),
+ 'JoinDM': ('.commands.joindm', 'JoinDM'),
+ 'Nitro': ('.commands.nitro', 'Nitro'),
+ 'ImageCommands': ('.commands.image', 'ImageCommands'),
+ 'Youtube': ('.commands.youtube', 'Youtube'),
+ 'NightmodeSchedule': ('.events.nightmode_schedule', 'NightmodeSchedule'),
+ 'PartnerHandoff': ('.events.partner_handoff', 'PartnerHandoff'),
+ 'TeamList': ('.events.teamlist', 'TeamList'),
+ 'NicknameRules': ('.events.nickname', 'NicknameRules'),
+ 'TicketNotify': ('.events.ticket_notify', 'TicketNotify'),
+ 'Applications': ('.commands.applications', 'Applications'),
+ 'TeamUpdate': ('.commands.team_update', 'TeamUpdate'),
+ 'TeamOperations': ('.commands.team_operations', 'TeamOperations'),
+ 'Planning': ('.commands.planning', 'Planning'),
+ 'AIChat': ('.commands.ai_chat', 'AIChat'),
+ 'SupportOwnerConsole': ('.commands.support_owner_console', 'SupportOwnerConsole'),
+ 'Errors': ('.events.Errors', 'Errors'),
+ 'Guild': ('.events.on_guild', 'Guild'),
+ 'Autorole2': ('.events.autorole', 'Autorole2'),
+ 'Autorole': ('.events.auto', 'Autorole'),
+ 'greet': ('.events.greet2', 'greet'),
+ 'SelfRoles': ('.events.selfroles', 'SelfRoles'),
+ 'Mention': ('.events.mention', 'Mention'),
+ 'React': ('.events.react', 'React'),
+ 'AutoReactListener': ('.events.autoreact', 'AutoReactListener'),
+ 'AIResponses': ('.events.ai', 'AIResponses'),
+ 'StickyMessageListener': ('.events.stickymessage', 'StickyMessageListener'),
+ 'FeatureEnforcement': ('.events.feature_enforcement', 'FeatureEnforcement'),
+ 'GuildSettingsEnforcement': ('.events.guild_settings_enforcement', 'GuildSettingsEnforcement'),
+ 'GuildHistory': ('.events.guild_history', 'GuildHistory'),
+ 'ServerStats': ('.events.server_stats', 'ServerStats'),
+ '_antinuke': ('.universitybot.antinuke', '_antinuke'),
+ '_extra': ('.universitybot.extra', '_extra'),
+ '_general': ('.universitybot.general', '_general'),
+ '_automod': ('.universitybot.automod', '_automod'),
+ '_moderation': ('.universitybot.moderation', '_moderation'),
+ '_music': ('.universitybot.music', '_music'),
+ '_fun': ('.universitybot.fun', '_fun'),
+ '_games': ('.universitybot.games', '_games'),
+ '_ignore': ('.universitybot.ignore', '_ignore'),
+ '_server': ('.universitybot.server', '_server'),
+ '_voice': ('.universitybot.voice', '_voice'),
+ '_welcome': ('.universitybot.welcome', '_welcome'),
+ '_anonchat': ('.universitybot.anonchat', '_anonchat'),
+ '_giveaway': ('.universitybot.giveaway', '_giveaway'),
+ '_logging': ('.universitybot.logging', '_logging'),
+ '_vanity': ('.universitybot.vanity', '_vanity'),
+ 'inviteTracker': ('.universitybot.inviteTracker', 'inviteTracker'),
+ '_Counting': ('.universitybot.counting', '_Counting'),
+ '_J2C': ('.universitybot.j2c', '_J2C'),
+ '_ai': ('.universitybot.ai', '_ai'),
+ '__boost': ('.universitybot.booster', '__boost'),
+ '_leveling': ('.universitybot.leveling', '_leveling'),
+ '_sticky': ('.universitybot.sticky', '_sticky'),
+ '_verify': ('.universitybot.verify', '_verify'),
+ 'BotBanGuard': ('.events.bot_ban_guard', 'BotBanGuard'),
+ 'VerificationMembershipGuard': ('.events.verification_membership_guard', 'VerificationMembershipGuard'),
+ '_ticket': ('.universitybot.ticket', '_ticket'),
+ '_encrypt': ('.universitybot.encryption', '_encrypt'),
+ '_mc': ('.universitybot.mc', '_mc'),
+ '_joindm': ('.universitybot.joindm', '_joindm'),
+ 'AntiMemberUpdate': ('.antinuke.anti_member_update', 'AntiMemberUpdate'),
+ 'AntiBan': ('.antinuke.antiban', 'AntiBan'),
+ 'AntiBotAdd': ('.antinuke.antibotadd', 'AntiBotAdd'),
+ 'AntiChannelCreate': ('.antinuke.antichcr', 'AntiChannelCreate'),
+ 'AntiChannelDelete': ('.antinuke.antichdl', 'AntiChannelDelete'),
+ 'AntiChannelUpdate': ('.antinuke.antichup', 'AntiChannelUpdate'),
+ 'AntiEveryone': ('.antinuke.antieveryone', 'AntiEveryone'),
+ 'AntiGuildUpdate': ('.antinuke.antiguild', 'AntiGuildUpdate'),
+ 'AntiIntegration': ('.antinuke.antiIntegration', 'AntiIntegration'),
+ 'AntiKick': ('.antinuke.antikick', 'AntiKick'),
+ 'AntiPrune': ('.antinuke.antiprune', 'AntiPrune'),
+ 'AntiRoleCreate': ('.antinuke.antirlcr', 'AntiRoleCreate'),
+ 'AntiRoleDelete': ('.antinuke.antirldl', 'AntiRoleDelete'),
+ 'AntiRoleUpdate': ('.antinuke.antirlup', 'AntiRoleUpdate'),
+ 'AntiWebhookUpdate': ('.antinuke.antiwebhook', 'AntiWebhookUpdate'),
+ 'AntiWebhookCreate': ('.antinuke.antiwebhookcr', 'AntiWebhookCreate'),
+ 'AntiWebhookDelete': ('.antinuke.antiwebhookdl', 'AntiWebhookDelete'),
+ 'AntiSpam': ('.automod.antispam', 'AntiSpam'),
+ 'AntiCaps': ('.automod.anticaps', 'AntiCaps'),
+ 'AntiLink': ('.automod.antilink', 'AntiLink'),
+ 'AntiInvite': ('.automod.anti_invites', 'AntiInvite'),
+ 'AntiMassMention': ('.automod.anti_mass_mention', 'AntiMassMention'),
+ 'AntiEmojiSpam': ('.automod.anti_emoji_spam', 'AntiEmojiSpam'),
+ 'Ban': ('.moderation.ban', 'Ban'),
+ 'Unban': ('.moderation.unban', 'Unban'),
+ 'Mute': ('.moderation.timeout', 'Mute'),
+ 'Unmute': ('.moderation.unmute', 'Unmute'),
+ 'Lock': ('.moderation.lock', 'Lock'),
+ 'Unlock': ('.moderation.unlock', 'Unlock'),
+ 'Hide': ('.moderation.hide', 'Hide'),
+ 'Unhide': ('.moderation.unhide', 'Unhide'),
+ 'Kick': ('.moderation.kick', 'Kick'),
+ 'Warn': ('.moderation.warn', 'Warn'),
+ 'Role': ('.moderation.role', 'Role'),
+ 'Message': ('.moderation.message', 'Message'),
+ 'Moderation': ('.moderation.moderation', 'Moderation'),
+ 'TopCheck': ('.moderation.topcheck', 'TopCheck'),
+ 'Snipe': ('.moderation.snipe', 'Snipe'),
+ 'Todo': ('.events.todo', 'Todo'),
+ 'Growth': ('.events.growth', 'Growth')}
+
+
+def __getattr__(name):
+    target = _COG_IMPORTS.get(name)
+    if target is None:
+        raise AttributeError(name)
+    module,attribute = target
+    value = getattr(import_module(module,__name__),attribute)
+    globals()[name] = value
+    return value
+
+
+def _load_registry():
+    for name in _COG_IMPORTS:
+        if name not in globals():
+            __getattr__(name)
 
 
 from utils.config import BotName
 
-from .events.todo import Todo
-from .events.growth import Growth
 
 async def setup(bot: universitybot):
+  _load_registry()
   from .commands.system_self_test import SystemSelfTest
   await bot.add_cog(SystemSelfTest(bot))
   await bot.add_cog(Todo(bot))
@@ -393,11 +414,6 @@ async def setup(bot: universitybot):
   await bot.add_cog(AntiLink(bot))
   await bot.add_cog(AntiMassMention(bot))
   await bot.add_cog(AntiEmojiSpam(bot))
-
-
-
-
-
 
 
   await bot.add_cog(Ban(bot))

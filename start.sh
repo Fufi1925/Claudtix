@@ -1,6 +1,10 @@
 #!/bin/bash
 set -u
 
+# Bound glibc arenas before any Python/SQLite worker starts.
+export MALLOC_ARENA_MAX="${MALLOC_ARENA_MAX:-2}"
+export MALLOC_TRIM_THRESHOLD_="${MALLOC_TRIM_THRESHOLD_:-131072}"
+
 # Save the existing live volume before bootstrap, default files or any writer.
 # Neither the uploaded user ZIP nor repository databases are recovery sources.
 if ! python "$(dirname "$0")/tools/aiven_deploy_backup.py" --before-start; then
@@ -154,8 +158,9 @@ fi
 
 # Runtime API environment for the Dashboard server must be exported BEFORE
 # starting Next.js. The Dashboard itself runs on port 3000, but its server-side
-# API calls must go to the FastAPI/Bot proxy on port 8080.
-export API_BASE_URL="http://127.0.0.1:$PORT/api/v1"
+# API calls use the private bot port; the supervisor sets it for each worker.
+export BOT_API_PORT="${BOT_API_PORT:-8081}"
+export API_BASE_URL="http://127.0.0.1:$BOT_API_PORT/api/v1"
 
 # SECURITY: the API key must never be exposed to the browser. Anything named
 # NEXT_PUBLIC_* is inlined into the client bundle by Next.js, so the key is
@@ -185,74 +190,11 @@ fi
 echo "=========================================="
 echo "🤖 Starting CloudTIX..."
 echo "=========================================="
-echo "📡 Bot + API: port $PORT"
+echo "🌐 Public frontend: port $PORT"
+echo "📡 Bot + API: port $BOT_API_PORT"
 echo "🖥️ Dashboard: port $DASHBOARD_PORT"
 echo "=========================================="
 
-DASHBOARD_PID=""
-cleanup() {
-  if [ -n "$DASHBOARD_PID" ] && kill -0 "$DASHBOARD_PID" 2>/dev/null; then
-    echo "🧹 Stopping Dashboard (PID: $DASHBOARD_PID)"
-    kill "$DASHBOARD_PID" 2>/dev/null || true
-    wait "$DASHBOARD_PID" 2>/dev/null || true
-  fi
-}
-trap cleanup EXIT INT TERM
-
-# Start Dashboard standalone server
-cd /app/dashboard/standalone
-ls -la server.js 2>/dev/null || echo "⚠️ server.js not found!"
-# Keep the real Node PID for cleanup, mirror errors into Railway logs, and
-# retain the local log used by the readiness checks below.
-HOSTNAME=0.0.0.0 PORT=$DASHBOARD_PORT node server.js > >(tee /tmp/dashboard.log) 2>&1 &
-DASHBOARD_PID=$!
-echo "✅ Dashboard started on port $DASHBOARD_PORT (PID: $DASHBOARD_PID)"
-
-# Wait for dashboard to be ready
-echo "⏳ Waiting for Dashboard to be ready..."
-for i in $(seq 1 30); do
-  if curl --fail --silent --max-time 2 "http://127.0.0.1:$DASHBOARD_PORT" > /dev/null 2>&1; then
-    echo "✅ Dashboard is ready!"
-    break
-  fi
-  if ! kill -0 "$DASHBOARD_PID" 2>/dev/null; then
-    echo "❌ Dashboard process exited early. Logs:"
-    cat /tmp/dashboard.log 2>/dev/null | tail -30
-    exit 1
-  fi
-  if [ "$i" = "30" ]; then
-    echo "❌ Dashboard failed to start. Logs:"
-    cat /tmp/dashboard.log 2>/dev/null | tail -30
-    exit 1
-  fi
-  sleep 1
-done
-
-# Start Bot (logs go to stdout for visibility)
-echo ""
-echo "🚀 Starting Bot + API server on port $PORT..."
-echo "=========================================="
-cd /app/bot
-python university_bot.py 2>&1
-BOT_EXIT=$?
-
-echo ""
-echo "❌ Bot exited with code $BOT_EXIT"
-cleanup
-trap - EXIT INT TERM
-
-# Exit code 75 means Discord is rate limiting our login attempts. Restarting
-# quickly makes that worse — every attempt extends the block — so back off
-# for a long time instead. Anything else is likely a crash worth retrying.
-if [ "$BOT_EXIT" = "75" ]; then
-  RATE_LIMIT_BACKOFF=${RATE_LIMIT_BACKOFF:-900}
-  echo "🛑 Discord login rate limit hit."
-  echo "   Waiting ${RATE_LIMIT_BACKOFF}s before trying again so the block can expire."
-  echo "   Restarting the service now would only extend it."
-  sleep "$RATE_LIMIT_BACKOFF"
-else
-  echo "Restarting in 15 seconds..."
-  sleep 15
-fi
-
-exec "$0"
+# The frontend, dashboard and Discord/API worker recover independently.
+# A bot crash must not terminate the website or its OAuth sessions.
+exec python "$(dirname "$0")/tools/service_supervisor.py"

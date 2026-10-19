@@ -29,7 +29,7 @@ import time
 import threading
 from types import SimpleNamespace
 from utils.config import *
-from utils.panels import Panel, container, from_embed
+from utils.panels import Panel, container, from_embed, from_view
 from utils.links import dashboard_url
 from utils.ticket_interactions import reply as ticket_reply, defer as ticket_defer, modal as ticket_modal, preferences as ticket_preferences, disable_message
 from utils import dashboard_roles, feature_gates, ticket_ai, ticket_notify, ticket_settings
@@ -1193,7 +1193,7 @@ class TicketCog(commands.Cog, name="Ticket System"):
                     await interaction.response.send_modal(TicketQuestionsModal(self, cat_id, panel_config))
                 button.callback = open_form
                 view.add_item(button)
-                return await inter.followup.send("Dein Ticket-Formular ist bereit.", view=view, ephemeral=True)
+                return await inter.followup.send(view=from_view(view, "Dein Ticket-Formular ist bereit."), ephemeral=True)
             return await inter.response.send_modal(
                 TicketQuestionsModal(self, cat_id, panel_config)
             )

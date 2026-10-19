@@ -929,6 +929,24 @@ def test_old_sqlite_client_cannot_write_after_cutover(pg, tmp_path):
         assert current.execute("SELECT name FROM people").fetchone()[0] == "Cloudy"
 
 
+def test_idle_and_closed_connections_do_not_pin_previous_postgres_images(pg, tmp_path):
+    path,_ = imported(pg,tmp_path)
+    retained = []
+    for index in range(10):
+        db = sqlite3.connect(path)
+        assert db.execute('SELECT name FROM people').fetchone()[0]=='Cloudy'
+        assert db._original_image is None
+        db.execute('UPDATE people SET name=?',('Cloudy',))
+        assert db._original_image is not None  # Active transaction still needs previous pages.
+        db.commit()
+        assert db._original_image is None
+        db.close()
+        retained.append(db)
+    assert all(db._closed and db._original_image is None for db in retained)
+    with sqlite3.connect(path) as db:
+        assert db.execute('PRAGMA quick_check').fetchall()==[('ok',)]
+
+
 def test_database_size_uses_remote_image_not_reference_size(pg, tmp_path):
     path, _ = imported(pg, tmp_path)
     assert runtime.database_size(path) > path.stat().st_size

@@ -185,7 +185,8 @@ class TeamOperations(commands.Cog):
         if config.get("image_url"): embed.set_image(url=config["image_url"])
         embed.set_footer(text=f"CloudTIX · {check_id}")
         try:
-            message = await channel.send(embed=embed,view=ActivityButtons(self,check["language"],config),allowed_mentions=discord.AllowedMentions.none())
+            from utils.panels import from_embed
+            message = await channel.send(view=from_embed(embed,ActivityButtons(self,check["language"],config)),allowed_mentions=discord.AllowedMentions.none())
         except discord.HTTPException:
             async with store.connection() as db:
                 await db.execute("UPDATE activity_checks SET state='cancelled' WHERE id=?",(check_id,)); await db.commit()

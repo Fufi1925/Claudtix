@@ -6,7 +6,7 @@ FROM python:3.11-slim AS history-builder
 RUN apt-get update && apt-get install -y --no-install-recommends git && rm -rf /var/lib/apt/lists/*
 WORKDIR /source
 COPY . ./
-RUN python tools/freeze_history.py
+RUN python tools/freeze_history.py && python tools/build_self_test_sources.py
 
 # Stage 1: Build Dashboard
 FROM node:18-alpine AS dashboard-builder
@@ -41,7 +41,7 @@ WORKDIR /app
 # Debian's default "nodejs" package lags behind and is not pinned, which made
 # the build and runtime environments drift apart.
 RUN apt-get update && \
-    apt-get install -y --no-install-recommends curl ca-certificates gnupg ffmpeg libopus0 tzdata && \
+    apt-get install -y --no-install-recommends curl ca-certificates gnupg ffmpeg libopus0 tzdata nginx-light && \
     curl -fsSL https://deb.nodesource.com/setup_18.x | bash - && \
     apt-get install -y --no-install-recommends nodejs && \
     apt-get purge -y gnupg && apt-get autoremove -y && \
@@ -49,11 +49,13 @@ RUN apt-get update && \
 
 # Install Python dependencies
 COPY bot/requirements.txt ./requirements.txt
-RUN pip install --no-cache-dir -r requirements.txt
+COPY bot/requirements-test.txt ./requirements-test.txt
+RUN pip install --no-cache-dir -r requirements.txt -r requirements-test.txt
 
 # Copy bot code
 COPY bot/ ./bot/
 COPY --from=history-builder /source/bot/deploy_history.json ./bot/deploy_history.json
+COPY --from=history-builder /source/self-test-sources.zip ./self-test-sources.zip
 
 # Louckup — eigener Bereich unter /louckup (eigene OAuth-App, eigene DB).
 # Eigene requirements, damit der Bereich auch allein laufen kann; die
@@ -95,6 +97,7 @@ COPY start.sh ./start.sh
 COPY tools/aiven_readiness.py ./tools/aiven_readiness.py
 COPY tools/aiven_deploy_backup.py ./tools/aiven_deploy_backup.py
 COPY tools/aiven_legacy_capture.py ./tools/aiven_legacy_capture.py
+COPY tools/service_supervisor.py tools/frontend.nginx.conf ./tools/
 RUN chmod +x start.sh
 
 # Environment

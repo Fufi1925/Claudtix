@@ -195,7 +195,7 @@ print('Isolation passed')
         cog = SystemSelfTest(SimpleNamespace())
         report = {'errors':[],'tests':[{'file':'test.py','status':'pass'}]}
         with patch.object(system_self_test,'run',new=AsyncMock(return_value=report)) as run:
-            await cog.run_for(message)
+            await asyncio.wait_for(cog.run_for(message), 2)
             self.assertFalse(cog.running)
             self.assertIsNotNone(cog.pending_delivery)
             self.assertIn('Abschluss fehlgeschlagen',str(status.edit.call_args.kwargs['view'].to_components()))

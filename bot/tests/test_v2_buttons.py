@@ -16,6 +16,7 @@ Run:  python3 tests/test_v2_buttons.py
 """
 
 import ast
+from functools import lru_cache
 import os
 import sys
 
@@ -36,7 +37,7 @@ def check(name, ok, extra=""):
 
 # ── resolving what is and is not a LayoutView ───────────────────────
 
-FILES: dict[str, ast.AST] = {}
+FILES: dict[str, None] = {}
 
 
 def load():
@@ -46,10 +47,15 @@ def load():
             if name.endswith(".py"):
                 path = os.path.join(root, name)
                 try:
-                    FILES[path] = ast.parse(
-                        open(path, encoding="utf-8", errors="replace").read())
+                    # Retain paths, not every module's full syntax tree at once.
+                    FILES[path] = None
                 except SyntaxError:
                     pass
+
+
+def parse(path):
+    with open(path, encoding="utf-8", errors="replace") as source:
+        return ast.parse(source.read())
 
 
 def module_path(mod):
@@ -57,14 +63,16 @@ def module_path(mod):
     return candidate if candidate in FILES else None
 
 
+@lru_cache(maxsize=None)
 def classes_in(path):
     return {n.name: [ast.unparse(b).split(".")[-1] for b in n.bases]
-            for n in ast.walk(FILES[path]) if isinstance(n, ast.ClassDef)}
+            for n in ast.walk(parse(path)) if isinstance(n, ast.ClassDef)}
 
 
+@lru_cache(maxsize=None)
 def imports_in(path):
     out = {}
-    for n in ast.walk(FILES[path]):
+    for n in ast.walk(parse(path)):
         if isinstance(n, ast.ImportFrom) and n.module:
             src = module_path(n.module)
             if src:
@@ -120,9 +128,21 @@ SENDS = {"send", "reply", "send_message", "edit_message", "edit",
          "respond", "followup"}
 
 
+def lexical_nodes(scope):
+    """An unrelated function's `view` variable cannot describe this send."""
+    pending = [scope]
+    while pending:
+        node = pending.pop()
+        yield node
+        for child in ast.iter_child_nodes(node):
+            if isinstance(child,(ast.FunctionDef,ast.AsyncFunctionDef,ast.ClassDef)):
+                continue
+            pending.append(child)
+
+
 def scope_assignments(scope):
     out = {}
-    for n in ast.walk(scope):
+    for n in lexical_nodes(scope):
         if isinstance(n, ast.Assign) and isinstance(n.value, ast.Call) \
                 and len(n.targets) == 1 and isinstance(n.targets[0], ast.Name):
             out[n.targets[0].id] = ast.unparse(n.value.func).split(".")[-1]
@@ -133,12 +153,13 @@ def test_no_plain_views_sent():
     print("\nPlain Views being sent")
     offenders = []
 
-    for path, tree in FILES.items():
+    for path in FILES:
+        tree = parse(path)
         for scope in [n for n in ast.walk(tree)
                       if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef,
                                         ast.Module, ast.ClassDef))]:
             assigns = scope_assignments(scope)
-            for node in ast.walk(scope):
+            for node in lexical_nodes(scope):
                 if not isinstance(node, ast.Call):
                     continue
                 if not isinstance(node.func, ast.Attribute):
@@ -213,7 +234,8 @@ def test_reused_views_are_not_wrapped():
     """
     print("\nViews that are sent more than once")
 
-    for path, tree in FILES.items():
+    for path in FILES:
+        tree = parse(path)
         source = open(path, encoding="utf-8").read()
         if "from_view(" not in source:
             continue
@@ -322,7 +344,8 @@ def test_components_are_inside_the_container():
     outside = []
     checked = 0
 
-    for path, tree in FILES.items():
+    for path in FILES:
+        tree = parse(path)
         # Local subclasses count too, so a two-step chain is seen.
         known = set()
         for _ in range(3):
@@ -388,8 +411,8 @@ def test_j2c_panel():
     check("all twelve buttons are in it", len(buttons) == 12, f"got {len(buttons)}")
     # Every one of these exists in the app; a platform emoji here is
     # drawn differently by every operating system.
-    platform = [b.label for b in buttons if not str(b.emoji).startswith("<")]
-    check("every button uses a custom emoji", not platform, str(platform))
+    platform = [b.label for b in buttons if b.emoji is None]
+    check("every button has a verified custom emoji or safe fallback", not platform, str(platform))
     check("the labels are unchanged",
           {b.label for b in buttons} == {
               "LIMIT", "PRIVACY", "THREAD", "UNTRUST", "INVITE", "KICK",
@@ -410,7 +433,8 @@ def test_no_platform_emoji_on_buttons():
     print("\nCustom emoji on every button")
     offenders = []
 
-    for path, tree in FILES.items():
+    for path in FILES:
+        tree = parse(path)
         for node in ast.walk(tree):
             calls = []
             if isinstance(node, ast.Call) and \

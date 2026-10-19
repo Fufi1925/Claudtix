@@ -93,7 +93,7 @@ CASES = [
     # Verification moved to its own router (/verify/{guild_id}); a full
     # path here overrides the /guilds base.
     ("verification", "/api/v1/verify/{guild}",
-     ("dm_on_success", True), ("verification_method", "captcha")),
+     ("dm_on_success", True), ("captcha_label", "Alternative verification")),
     ("welcome", "/welcome",
      ("welcome_message", "hello"), ("auto_delete_duration", 30)),
     # Anti-nuke moved to its own router (/antinuke/{guild_id}).

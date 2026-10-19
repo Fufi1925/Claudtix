@@ -144,6 +144,14 @@ def _cached(path, revision, payload=None):
         return payload
 
 
+def release_image_cache():
+    """Discard only verified read copies; active transactions retain their own pages."""
+    global _cache_size
+    with _cache_lock:
+        _cache.clear()
+        _cache_size = 0
+
+
 def empty_image():
     db = native_connect(":memory:")
     try:
@@ -409,6 +417,9 @@ class Connection(sqlite3.Connection):
             db.rollback()
             raise
         finally:
+            # Only an active transaction needs its previous page image.
+            # Closed/idle connections must not pin old revisions outside the cache.
+            self._original_image = None
             try:
                 self._lease_pool.putconn(db)
             finally:
@@ -483,6 +494,7 @@ class Connection(sqlite3.Connection):
                 self._release(commit=False)
             finally:
                 self._closed = True
+                self._original_image = None
                 super().close()
 
     def backup(self, target, *, pages=-1, progress=None, name="main", sleep=0.250):

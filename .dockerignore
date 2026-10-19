@@ -13,3 +13,4 @@
 **/*.log
 .git/config
 .git/hooks
+!**/.env.example

@@ -7,6 +7,7 @@ import sys
 import tempfile
 import unittest
 from unittest.mock import AsyncMock, patch
+from types import SimpleNamespace
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
@@ -27,7 +28,7 @@ class LouckupTests(unittest.TestCase):
             patch.object(store.time, 'time', return_value=1_000_000_000)]
         for p in self.patches: p.start()
         app = FastAPI(); app.include_router(route.router, prefix='/owner-louckup')
-        app.dependency_overrides[get_bot] = lambda: object()
+        app.dependency_overrides[get_bot] = lambda: SimpleNamespace(guilds=[])
         self.client = TestClient(app)
         self.headers = {'Authorization': 'Bearer service-test-key', 'X-Louckup-Actor': OWNER, 'X-Louckup-Session': 'a'*64}
 

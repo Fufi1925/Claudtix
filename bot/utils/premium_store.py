@@ -757,21 +757,12 @@ def grant_direct(user_id: int | str, *, duration_days: int = 0,
     if vorhanden.get("premium"):
         return {"ok": True, "already": True, **vorhanden}
 
-    key = generate_key()
-    now = int(time.time())
-    expires = None if duration_days <= 0 else now + duration_days * 86400
-
-    with _connect() as conn:
-        conn.execute(
-            "INSERT INTO premium_keys "
-            "(key_hash, product, duration, created_at, created_by, note, "
-            " redeemed_by, redeemed_at, expires_at) "
-            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
-            (hash_key(key), product, max(0, int(duration_days)), now,
-             "beta", str(note or "")[:200], user_id, now, expires),
-        )
-
-    return {"ok": True, "already": False, **status(user_id, product=product)}
+    # Membership v2 is authoritative. Writing another legacy key grants no
+    # current access and made accepted beta applications silently ineffective.
+    from utils import premium_membership
+    current = premium_membership.grant_custom(user_id,
+        int(duration_days) if int(duration_days)>0 else None,source='beta',note=note)
+    return {"ok": True, "already": False, **current}
 
 
 def revoke_user(user_id: int | str, product: str = PRODUCT) -> int:
@@ -782,10 +773,12 @@ def revoke_user(user_id: int | str, product: str = PRODUCT) -> int:
     """
     ensure()
     product = normalise_product(product)
+    from utils import premium_membership
+    account_revoked = premium_membership.revoke(user_id)
     with _connect() as conn:
         cur = conn.execute(
             "UPDATE premium_keys SET revoked = 1 "
             "WHERE redeemed_by = ? AND product = ? AND revoked = 0",
             (str(user_id), product),
         )
-        return cur.rowcount or 0
+        return (cur.rowcount or 0)+int(account_revoked)

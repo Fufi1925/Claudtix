@@ -82,7 +82,9 @@ async def ensure_schema(db) -> None:
     async with db.execute("PRAGMA table_info(greet_extras)") as cursor:
         columns = {row[1] for row in await cursor.fetchall()}
     for name, declaration in {
-        "leave_type": "TEXT DEFAULT 'embed'",
+        # Existing custom plain text stays plain. Fresh settings still use
+        # DEFAULTS['leave_type']; untouched standards upgrade separately.
+        "leave_type": "TEXT DEFAULT 'simple'",
         "leave_embed_data": "TEXT DEFAULT '{}'",
         "leave_auto_delete_duration": "INTEGER DEFAULT 0",
     }.items():

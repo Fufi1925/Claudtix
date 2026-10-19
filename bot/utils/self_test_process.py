@@ -15,6 +15,19 @@ import time
 
 _slot = threading.BoundedSemaphore(1)
 SOURCE_DIRECTORIES = {'cogs','utils','api','core','database','games','lang','tests','assets'}
+NODE_GUARD = '''
+const blocked = () => { throw new Error('Network disabled in isolated self-test'); };
+const net = require('node:net');
+net.Socket.prototype.connect = blocked;
+require('node:tls').connect = blocked;
+const dns = require('node:dns');
+for (const key of Object.keys(dns)) if (typeof dns[key] === 'function' && /^(lookup|resolve|reverse)/.test(key)) dns[key] = blocked;
+for (const key of Object.keys(dns.promises)) if (typeof dns.promises[key] === 'function') dns.promises[key] = blocked;
+require('node:dgram').Socket.prototype.send = blocked;
+require('node:dgram').Socket.prototype.connect = blocked;
+const child = require('node:child_process');
+for (const key of ['spawn','spawnSync','exec','execSync','execFile','execFileSync','fork']) child[key] = blocked;
+'''
 
 
 async def bounded_work(callback,*args,timeout):
@@ -169,6 +182,8 @@ class TestProcess:
                 relative = original.relative_to(self.source_root)
                 static = original.is_relative_to(self.source_root/'assets') and original.suffix in {'.json','.png','.svg','.ttf','.otf'}
                 static = static or relative.as_posix() in {'utils/dm_translations.json','database/legacy_volume_inventory.json'}
+                static = static or relative.parts[:2]==('tests','data') and original.suffix=='.json'
+                static = static or relative.as_posix()=='tests/measure_bridge.js'
                 if original.suffix != '.py' and not static:
                     continue
                 size += original.stat().st_size
@@ -177,6 +192,9 @@ class TestProcess:
                 target = code/relative
                 target.parent.mkdir(parents=True,exist_ok=True)
                 shutil.copyfile(original,target)
+        if (self.source_root/'utils/system_self_test.py').is_file():
+            from utils.self_test_sources import copy as copy_fixtures
+            copy_fixtures(self.source_root.parent,root,self.expired)
         target = code/'tests'/self.path.name
         target.parent.mkdir(parents=True,exist_ok=True)
         if not target.exists():
@@ -220,12 +238,15 @@ class TestProcess:
         if self.expired():
             raise TimeoutError('source preparation')
         (root/'sitecustomize.py').write_text(self.runner.split('calls = set()')[0])
+        (root/'node-guard.cjs').write_text(NODE_GUARD)
         environment = {key:os.environ[key] for key in ('PATH','LANG','LC_ALL','SYSTEMROOT') if key in os.environ}
         environment.update(HOME=str(root),TMPDIR=str(root),DATA_DIR=str(root/'data'),
             PYTHONPATH=os.pathsep.join((str(root),str(code))),PYTHON_DOTENV_DISABLED='1',PYTHONUNBUFFERED='1',
             CLOUDTIX_CODE_ROOT=str(code),CLOUDTIX_COVERAGE_FILE=str(root/'coverage.json'),
             CLOUDTIX_SELFTEST_ROOT=str(root),CLOUDTIX_SELFTEST_SECONDS=str(max(.05,self.deadline-time.monotonic())),
+            CLOUDTIX_SELFTEST_DEADLINE=str(self.deadline),
             CLOUDTIX_SELFTEST_PARENT=str(os.getpid()))
+        environment['CLOUDTIX_SELFTEST_NODE_GUARD'] = str(root/'node-guard.cjs')
         self.phase = 'spawn'
         with (root/'output.log').open('wb') as output:
             with self.pid_lock:
@@ -239,7 +260,7 @@ class TestProcess:
             output.seek(max(0,output.tell()-6000))
             log = output.read().decode('utf-8',errors='replace')
         status = 'pass' if returncode == 0 else ('not_executed' if returncode == 77 else 'fail')
-        if reason == 'timeout' or 'Timeout (' in log:
+        if reason == 'timeout' or returncode != 0 and re.search(r'^Timeout \([0-9:.]+\)!$',log,re.M):
             status = 'timeout'
         elif reason == 'memory_limit':
             status = 'warning'
