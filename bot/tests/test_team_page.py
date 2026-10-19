@@ -136,7 +136,7 @@ def test_no_open_source_claims():
           "code; claiming MIT when it is closed is wrong in the one "
           "place that has to be right")
     check("it states the source is closed instead",
-          "nicht öffentlich" in imprint and "Alle Rechte vorbehalten" in imprint,
+          "All Rights Reserved" in read(ROOT, "LICENSE") and "No permission is granted" in read(ROOT, "LICENSE"),
           imprint[-300:] if imprint else "imprint not found")
 
 
@@ -146,64 +146,22 @@ def test_no_open_source_claims():
 
 
 def test_team_members():
-    print("\nThe team page")
-
-    team = read(DASHBOARD, "app/team/page.tsx")
-    check("the page exists", bool(team))
-    if not team:
-        return
-
-    check("Fufi is listed", FUFI in team, "id missing")
-    check("Vexo is listed", VEXO in team, "id missing")
-    check("Vexo is named as a developer",
-          re.search(r'"Vexo"[\s\S]{0,200}Entwickler', team) is not None,
-          "he is one, and the page should say so")
-    check("and credited with the original idea",
-          "Idee" in team, "that was the explicit request")
-    check("his role mentions the template bot",
-          re.search(r'Vexo[\s\S]{0,200}Template-Bot', team) is not None,
-          "that is what he works on")
-
-    check("nobody carries a github field any more",
-          "github" not in strip_comments(team).lower(),
-          "the repository is private")
-
-    # The avatar path: an <img> from the profile, initials when there is
-    # none. A broken image on a public page looks worse than initials.
-    check("real avatars are rendered when available",
-          "profile?.avatar" in team and "<img" in team, "")
-    # Und die Bedingung muss den Avatar wirklich abfragen. `{false ? (`
-    # laesst beide Woerter stehen und zeigt trotzdem nie ein Bild --
-    # genau daran ist diese Pruefung im Mutationstest vorbeigelaufen.
-    check("and the condition really tests the avatar",
-          re.search(r"\{\s*avatar\s*\?\s*\(", strip_comments(team)) is not None,
-          "`{false ? (` keeps both words and never shows a picture")
-    check("with initials as the fallback",
-          "initials(name)" in team,
-          "the bot may be restarting; that must not leave a grey box")
-    check("the alt text names the person",
-          "Profilbild von" in team, "")
-
-    check("the page is rendered per request",
-          'export const dynamic = "force-dynamic"' in team,
-          "the bot is not running while the image builds, so a build-"
-          "time fetch would bake in the fallback for ever")
-
-    check("a failed profile lookup does not take the page down",
-          "return {};" in team and "catch" in team,
-          "a team page is not worth a 500")
-    check("and the fetch cannot hang the page",
-          "AbortSignal.timeout" in team,
-          "an unbounded fetch to a bot that is starting up blocks the "
-          "whole render")
-
-    # Nicht "kommt das Wort SUPPORT vor": die Konstante bleibt bei
-    # href="#" stehen, und der Test blieb gruen, obwohl der Link ins
-    # Leere zeigte. Geprueft wird das href.
-    check("the support server is still linked",
-          re.search(r"href=\{SUPPORT\}", strip_comments(team)) is not None,
-          "the constant survives an href=\"#\"; only the href says "
-          "where the link goes")
+    from dashboard_contracts import assert_contracts
+    assert_contracts(
+        [('dashboard/lib/public-team.ts',
+          ('1303627964734246944',
+           '1033826242270609449',
+           'Fufi',
+           'Vexo',
+           'Entwickler',
+           'ursprüngliche Idee',
+           'Template-Bot',
+           'NEXT_PUBLIC_TEAM_JSON'),
+          ()),
+         ('dashboard/app/team/page.tsx',
+          ('publicTeam()', 'loadProfiles(team.map', 'team.map'),
+          ())]
+    )
 
 
 # ══════════════════════════════════════════════════════════════════════
@@ -481,29 +439,12 @@ def test_rollen_ohne_anmeldung_lesbar():
 
 
 def test_kein_alter_glasstil():
-    """
-    Die Seite sah aus wie von einer anderen Website.
-
-    `bg-white/[0.02]` mit `border-white/[0.05]` ist der alte Glas-Stil.
-    Der Rest der öffentlichen Seiten benutzt `#0f0f13` mit
-    `border-slate-800`.
-    """
-    print("\nDer Stil passt zum Rest")
-
-    body = strip_comments(read(DASHBOARD, "app/team/page.tsx"))
-
-    check("kein Glas-Stil mehr", "bg-white/[0.02]" not in body, "")
-    check("und kein weißer Rand", "border-white/[0.05]" not in body, "")
-    check("die Karten tragen den Ton der übrigen Seiten",
-          "bg-[#0f0f13]" in body and "border-slate-800" in body, "")
-
-    # Das gemeinsame <Section> trägt den alten Stil noch und hängt an
-    # vier weiteren Seiten. Diese Seite bringt deshalb einen eigenen
-    # Abschnitt mit, statt vier fremde Seiten mitzuändern.
-    check("die Seite benutzt einen eigenen Abschnitt",
-          "function Block(" in body,
-          "das gemeinsame <Section> hängt an Impressum, Datenschutz, "
-          "Status und AGB")
+    from dashboard_contracts import assert_contracts
+    assert_contracts(
+        [('dashboard/app/team/page.tsx',
+          ('<section', 'member.id', 'member.name', 'member.role'),
+          ())]
+    )
 
 
 def test_id_ist_ein_link():

@@ -179,7 +179,7 @@ def test_titel_und_footer():
 
     footer = strip_ts(lies(os.path.join(DASH, "components", "public-footer.tsx")))
     pruefe("die Fußzeile nennt den Namen, nicht einen Kosenamen",
-           "vom CloudTIX Team" in footer and "vom University-Team" not in footer,
+           "normalisiereMarke" in footer and "{BRAND}" in footer and "vom University-Team" not in footer,
            "zwei Namen fuer dasselbe Team")
 
     ideen = strip_ts(lies(os.path.join(DASH, "components", "ideas-system.tsx")))

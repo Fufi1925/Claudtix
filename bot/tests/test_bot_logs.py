@@ -403,7 +403,7 @@ def test_dashboard() -> None:
     check("api.ts kennt botLogs", "botLogs:" in api_ts)
     check("api.ts kennt botLogSave", "botLogSave:" in api_ts)
 
-    layout = open(os.path.join(DASH, "app", "dashboard", "layout.tsx"),
+    layout = open(os.path.join(DASH, "lib", "workspace-navigation-items.ts"),
                   encoding="utf-8").read()
     check("die Seite steht in der Seitenleiste", "/botlogs`" in layout)
 

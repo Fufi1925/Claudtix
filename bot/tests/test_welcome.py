@@ -117,7 +117,9 @@ class FakeBot:
         return self.guilds[0].get_channel(cid)
 
     def get_cog(self, _n):
-        return None
+        from types import SimpleNamespace
+        from unittest.mock import AsyncMock
+        return SimpleNamespace(build_banner=AsyncMock(return_value=None)) if _n == "greet" else None
 
     def add_view(self, *a, **k):
         pass
@@ -228,8 +230,8 @@ def run():
     check("a broken image link is dropped instead of breaking the embed",
           broken.thumbnail.url is None, str(broken.thumbnail))
 
-    check("nothing configured means nothing is sent",
-          greet_render.render({"welcome_type": "simple"}, member) == (None, None))
+    check("fresh servers get the configured default welcome card",
+          greet_render.render({"welcome_type": "simple"}, member) != (None, None))
     check("broken JSON does not raise",
           greet_render.render(
               {"welcome_type": "embed", "embed_data": "{kaputt"}, member
@@ -261,7 +263,8 @@ def run():
     )
     check("the preview can be sent", r.status_code == 200, r.text[:120])
 
-    posted = guild.channel.sent[-1].content or ""
+    message = guild.channel.sent[-1]
+    posted = message.content or "\n".join(item.content for item in message.view.walk_children() if isinstance(item, discord.ui.TextDisplay))
     check("the preview fills the same placeholders as the greeter",
           "Mein Server" in posted and "1204" in posted, posted)
     check("the preview leaves no raw placeholder behind",

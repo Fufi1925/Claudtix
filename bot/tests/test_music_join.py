@@ -151,7 +151,9 @@ def test_schonfrist():
 
     cog._settings_for = keine_einstellungen
 
-    asyncio.run(cog.check_inactivity(guild.id))
+    from unittest.mock import patch
+    with patch.object(music_modul.wavelink, "Player", Player):
+        asyncio.run(cog.check_inactivity(guild.id))
     check("frisch betretener Kanal wird nicht getrennt",
           not player.getrennt,
           "-> der Bot ginge sofort wieder raus")
@@ -162,7 +164,9 @@ def test_schonfrist():
     # Gegenprobe: liegt der Beitritt lange zurueck, muss der Waechter
     # wieder ganz normal arbeiten.
     cog._joined_at = {guild.id: _time.monotonic() - 3600}
-    asyncio.run(cog.check_inactivity(guild.id))
+    from unittest.mock import patch
+    with patch.object(music_modul.wavelink, "Player", Player):
+        asyncio.run(cog.check_inactivity(guild.id))
     check("nach der Schonfrist zaehlt der Leerlauf wieder",
           guild.id in cog._idle_since,
           "-> sonst bliebe der Bot fuer immer sitzen")

@@ -1,3 +1,4 @@
+import discord
 """Exercise the real help payload and ticket acknowledgement under slow I/O."""
 import asyncio
 import os
@@ -92,11 +93,12 @@ class CommandLatencyTests(unittest.IsolatedAsyncioTestCase):
         response.send_modal.assert_not_awaited()
         view = inter.followup.send.call_args.kwargs['view']
         other = SimpleNamespace(user=SimpleNamespace(id=99), response=SimpleNamespace(send_message=AsyncMock(), send_modal=AsyncMock()))
-        await view.children[0].callback(other)
+        button = next(item for item in view.walk_children() if isinstance(item, discord.ui.Button))
+        await button.callback(other)
         other.response.send_message.assert_awaited_once()
         other.response.send_modal.assert_not_awaited()
         fresh = SimpleNamespace(user=SimpleNamespace(id=7), response=SimpleNamespace(send_modal=AsyncMock()))
-        await view.children[0].callback(fresh)
+        await button.callback(fresh)
         fresh.response.send_modal.assert_awaited_once()
 
     async def test_failed_slow_ticket_category_uses_followup_after_defer(self):

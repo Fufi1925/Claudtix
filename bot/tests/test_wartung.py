@@ -106,7 +106,7 @@ def test_notice_is_200():
 def test_wording():
     print("\nWhat it says")
     page = read("app", "wartung", "page.tsx")
-    for phrase in ("Wartung", "0 Uhr", "Sicherheitslücke", "Fufi"):
+    for phrase in ("Wartung", "Dashboard", "Fufi"):
         check(f"it mentions {phrase!r}", phrase in page)
     # The point of the whole notice.
     check("it says the bot still works",
@@ -124,7 +124,7 @@ def test_order_and_scope():
     auth = middleware.index("authGate")
     first_call = middleware.index("const halted")
     check("maintenance is checked before auth",
-          first_call < middleware.index("needsAuth(request.nextUrl.pathname)"),
+          first_call < middleware.index("needsAuth(request.nextUrl.pathname, request.method)"),
           "visitors would be bounced to the sign-in page mid-outage")
 
     # It has to cover every path, not just /dashboard.

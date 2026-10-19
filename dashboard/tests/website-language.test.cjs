@@ -13,7 +13,18 @@ function load(file, imports = {}, globals = {}) {
   }).outputText;
   const module = { exports: {} };
   vm.runInNewContext(code, { module, exports: module.exports, process, Buffer,
-    require: name => Object.hasOwn(imports, name) ? imports[name] : require(name), ...globals });
+    require: name => {
+      if (Object.hasOwn(imports, name)) return imports[name];
+      if (name.startsWith('@/') || name.startsWith('.')) {
+        const target = name.startsWith('@/') ? name.slice(2) : path.join(path.dirname(file), name);
+        for (const extension of ['.ts', '.tsx']) {
+          if (fs.existsSync(path.join(__dirname, '..', target + extension))) {
+            return load(target + extension, imports, globals);
+          }
+        }
+      }
+      return require(name);
+    }, ...globals });
   return module.exports;
 }
 const dictionary = load('lib/i18n/dom-translations.ts');

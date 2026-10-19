@@ -228,7 +228,8 @@ def get_featured_servers(bot: "universitybot" = Depends(get_bot)):
     return {"servers": servers}
 
 
-@router.api_route("/visitor-map", methods=["GET", "POST"], summary="Anonyme Homepage-Aufrufe nach Land")
+@router.get("/visitor-map", summary="Anonyme Homepage-Aufrufe nach Land")
+@router.post("/visitor-map", summary="Anonyme Homepage-Aufrufe nach Land")
 async def homepage_visitor_map(request: Request):
     """Öffentliche, echte Kartenstatistik ohne IP- oder Geräte-Speicherung.
 

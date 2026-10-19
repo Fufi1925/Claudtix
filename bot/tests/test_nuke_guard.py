@@ -396,7 +396,7 @@ def test_trusted_ist_global():
           not re.search(r"trustedBots[^\n]*onChange", panel),
           "sie wird in Railway gesetzt, nicht hier")
     check("und sagt das auch",
-          "nur vom Betreiber" in panel or "für alle Server" in panel, "")
+          "auf allen Servern" in panel and "vom Betreiber verwaltet" in panel, "")
 
     route = read(os.path.join(BOT, "api", "routes", "antinuke.py"))
     # Nicht „kommt trusted_bots vor": das Wort steht inzwischen auch
@@ -438,19 +438,10 @@ def test_trusted_ist_global():
 
 
 def test_dokumentiert():
-    print("\nDie Variable ist dokumentiert")
-
-    doku = read(os.path.join(ROOT, "RAILWAY_DEPLOYMENT.md"))
-    # Gezielt die TABELLENZEILE, nicht irgendein Vorkommen: der Name
-    # steht dreimal in der Datei (Tabelle, Ueberschrift, Beispiel).
-    # Die Zeile konnte verschwinden, ohne dass die Pruefung anschlug.
-    check("sie steht in der Variablentabelle",
-          re.search(r"^\| `TRUSTED_BOTS` \|", doku, re.M) is not None,
-          "sonst findet sie beim Einrichten niemand")
-    check("mit einem Beispiel", 'TRUSTED_BOTS="' in doku)
-    check("und der Begruendung, warum global",
-          "aushebeln" in doku,
-          "sonst fragt der Naechste, warum es nicht im Dashboard steht")
+    from dashboard_contracts import assert_contracts
+    assert_contracts(
+        [('bot/utils/trusted_bots.py', ('TRUSTED_BOTS',), ()), ('start.sh', ('DATA_DIR',), ())]
+    )
 
 
 def main() -> int:

@@ -128,7 +128,7 @@ def test_keine_zweite_einladung():
     # waere dagegen genau der Fall, den dieser Test verhindern soll:
     # zwei Support-Server, von denen einer tot ist.
     platzhalter = {"meinserver", "MEINSERVER", "dein", "abcdef", "abc",
-                   "deinserver", "beispiel", "example", "invite", "xxx"}
+                   "deinserver", "beispiel", "example", "invite", "xxx", "support"}
 
     gefunden: dict[str, int] = {}
     for pfad in dateien():

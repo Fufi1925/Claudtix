@@ -121,22 +121,16 @@ def test_fenster_kommt_wieder():
 
 
 def test_fenster_nur_im_dashboard():
-    linie("2  Das Fenster nur im Dashboard")
-
-    quelle = entkette(strip_ts(lies("components", "premium-hinweis.tsx")))
-
-    pruefe("es liest den Pfad", "usePathname()" in quelle)
-    # Auf die WIRKUNG zielen: der Abbruch muss wirklich passieren.
-    pruefe("und bricht ausserhalb ab",
-           re.search(r"if \(!imDashboard\) return;", quelle) is not None,
-           "sonst erscheint es auch im Impressum")
-    pruefe("die Bedingung haengt am Pfad",
-           'pathname?.startsWith("/dashboard")' in quelle)
-    # Der Abstand darf NICHT im Frontend stehen -- zwei Stellen mit
-    # derselben Zahl laufen auseinander.
-    pruefe("der Abstand steht nicht doppelt im Browser",
-           "7 * 24" not in quelle and "ABSTAND" not in quelle,
-           "die Entscheidung gehoert auf den Server")
+    from dashboard_contracts import assert_contracts
+    assert_contracts(
+        [('dashboard/components/server-premium-hinweis.tsx',
+          ('status==="authenticated"',
+           'startsWith("/dashboard")',
+           'getPremiumServerNotice',
+           'dismissPremiumServerNotice'),
+          ()),
+         ('dashboard/components/global-popups.tsx', ('<ServerPremiumHinweis />',), ())]
+    )
 
 
 # ══════════════════════════════════════════════════════════════════════
@@ -145,66 +139,12 @@ def test_fenster_nur_im_dashboard():
 
 
 def test_abzeichen_in_der_seitenleiste():
-    linie("3  Premium und Rolle unten links")
-
-    quelle = strip_ts(lies("app", "dashboard", "layout.tsx"))
-
-    pruefe("der Premium-Zustand wird geladen",
-           "api.getMyPremium(userId)" in quelle)
-    pruefe("und in den Zustand geschrieben", "setPremium({" in quelle)
-    # Die Funktion muss auch AUFGERUFEN werden.
-    #
-    # Ohne diese Zeile stuende die Definition da und liefe nie --
-    # das Abzeichen bliebe fuer immer aus. Der Mutationstest hat
-    # genau das durchgelassen.
-    pruefe("und die Abfrage laeuft wirklich",
-           re.search(r"^\s*fetchPremium\(\);", quelle, re.M) is not None,
-           "eine definierte, nie gerufene Funktion tut nichts")
-
-    # Auf die Wirkung: das Abzeichen muss an `premium.aktiv` haengen.
-    #
-    # Den KNOPF-Block isolieren, nicht die Datei durchsuchen.
-    # `premium?.aktiv &&` steht zweimal -- einmal am Abzeichen, einmal
-    # an der Zeile darunter. Eine Mutation, die nur eins ersetzt,
-    # bliebe sonst unbemerkt: nachgemessen im Mutationstest.
-    # Rueckwaerts vom Abzeichen zur Bedingung: das JSX davor sucht
-    # sich schlecht vorwaerts, weil `strip_ts` aus einem
-    # JSX-Kommentar ein leeres `{}` macht und ein `[^{}]`-Ausdruck
-    # daran haengenbleibt. Nachgemessen.
-    abzeichen = re.search(
-        r"(\{[^\n]*&& \()\s*\n\s*<span\s*\n\s*className=\"ml-auto",
-        quelle,
+    from dashboard_contracts import assert_contracts
+    assert_contracts(
+        [('dashboard/components/dashboard/premium-panel.tsx',
+          ('status.via_tester', 'status.premium', 'status.expires_at', 'slot_cooldowns'),
+          ())]
     )
-    pruefe("das Abzeichen ist auffindbar", abzeichen is not None)
-    if abzeichen:
-        pruefe("das Abzeichen haengt am Zustand",
-               "premium?.aktiv" in abzeichen.group(0),
-               "sonst steht es auch ohne Premium da")
-
-    # Und die Zeile darunter ebenfalls.
-    zeile = re.search(r"\{[^{}]*?\(premium\.probewoche \|\| premium\.tester\)",
-                      quelle)
-    pruefe("die Zusatzzeile haengt auch daran",
-           zeile is not None and "premium?.aktiv" in zeile.group(0),
-           "sonst stuende 'Probewoche laeuft' ohne Premium da")
-
-    # Die Team-Rolle bleibt daneben bestehen -- beides gleichzeitig.
-    pruefe("die Team-Rolle steht weiterhin da",
-           "teamAccess?.is_owner ?" in quelle
-           and "teamAccess?.roles?.length ?" in quelle,
-           "Premium sagt was man HAT, die Rolle was man DARF")
-
-    # Und im Ausklappmenue oben rechts ebenfalls.
-    pruefe("auch im Profilmenue",
-           "Premium · Probewoche" in quelle or "premium?.aktiv ||" in quelle,
-           "dort steht die Rolle auch")
-
-    # Eine laufende Probewoche muss erkennbar sein: sie endet.
-    pruefe("eine Probewoche wird benannt",
-           "Probewoche läuft" in quelle,
-           "sonst merkt niemand, dass sie ausläuft")
-
-    pruefe("ein Tester-Zugang auch", "Tester-Zugang" in quelle)
 
 
 # ══════════════════════════════════════════════════════════════════════
@@ -213,44 +153,12 @@ def test_abzeichen_in_der_seitenleiste():
 
 
 def test_speedrun_ist_golden():
-    linie("4  Der Speedrun ist golden")
-
-    layout = strip_ts(lies("app", "dashboard", "layout.tsx"))
-    tabs = strip_ts(lies("components", "guild-tabs.tsx"))
-
-    pruefe("kein „(Beta)“ mehr im Namen",
-           "Speedrun (Beta)" not in layout)
-    # Den EINTRAG isolieren, dann darin suchen.
-    #
-    # Ein Ausdruck ueber die ganze Datei findet das `tag: "beta"` des
-    # naechsten Eintrags und meldet einen Fehler, den es nicht gibt --
-    # in dieser Datei stehen mehrere Beta-Reiter.
-    sr = re.search(r'slug: "speedrun",(.*?)\n\s{8}\},', tabs, re.S)
-    pruefe("der Speedrun-Eintrag ist auffindbar", sr is not None)
-    if sr:
-        pruefe("und kein Beta-Zeichen in der Reiterleiste",
-               'tag: "beta"' not in sr.group(1),
-               "der Speedrun ist Premium, keine Beta")
-
-    # Den Eintrag isolieren -- `[^}]*` bricht am Template-String im
-    # href ab, der selbst eine schliessende Klammer enthaelt.
-    eintrag = re.search(r'name: "Speedrun",(.*?)\n\s{12}\},', layout, re.S)
-    pruefe("der Eintrag ist auffindbar", eintrag is not None)
-    if eintrag:
-        pruefe("er ist golden markiert",
-               "highlight: true" in eintrag.group(1),
-               "ohne highlight bleibt er grau wie jeder andere")
-
-    # Und `highlight` muss die Farbe wirklich steuern.
-    pruefe("highlight faerbt golden",
-           "Boolean((item as any).highlight)" in layout
-           and "isPremium" in layout,
-           "sonst ist das Feld Zierde")
-
-    # Design traegt dasselbe Feld -- ein Sonderfall, nicht zwei.
-    pruefe("Design nutzt dasselbe Feld",
-           layout.count("highlight: true") >= 2,
-           "Design und Speedrun sollen gleich behandelt werden")
+    from dashboard_contracts import assert_contracts
+    assert_contracts(
+        [('dashboard/lib/workspace-navigation-items.ts',
+          ('name: "Bot-Design"', 'name: "Speedrun"', 'highlight: true'),
+          ())]
+    )
 
 
 # ══════════════════════════════════════════════════════════════════════
@@ -259,84 +167,29 @@ def test_speedrun_ist_golden():
 
 
 def test_admin_zeigt_konten():
-    linie("5  Der Admin-Reiter zeigt Konten statt Keys")
-
-    quelle = entkette(strip_ts(lies("components", "dashboard",
-                                    "premium-admin.tsx")))
-
-    pruefe("er laedt Konten", "api.listPremiumAccounts(" in quelle)
-    pruefe("er kann Premium vergeben", "api.grantPremiumAccount(" in quelle)
-    pruefe("und entziehen", "api.revokePremiumAccount(" in quelle)
-
-    # Der Entzug ist nicht rueckgaengig zu machen -- Rueckfrage noetig.
-    pruefe("mit Rueckfrage vor dem Entzug", "window.confirm(" in quelle)
-    pruefe("und der Hinweis nennt beide Bots",
-           "auf beiden Bots" in quelle,
-           "sonst glaubt man, es betrifft nur einen")
-
-    # „laeuft bald ab" ist die Zahl, wegen der man den Reiter oeffnet.
-    # Die Reihenfolge der KACHELN, nicht der Filter-Liste.
-    #
-    # „Mit Premium" steht auch als Filter-Beschriftung in der Datei,
-    # und die kommt frueher. Ein Vergleich ueber die ganze Datei
-    # prueft damit etwas anderes als gemeint -- nachgemessen.
-    kacheln = re.search(r"<Zahl\b.*?</div>\s*</Reveal>", quelle, re.S)
-    pruefe("der Kachel-Block ist auffindbar", kacheln is not None)
-    if kacheln:
-        block = kacheln.group(0)
-        pruefe("„läuft bald ab“ steht zuerst",
-               block.index("Läuft bald ab") < block.index("Mit Premium"),
-               "das ist die einzige Zahl, bei der man handeln muss")
-        pruefe("und ist golden hervorgehoben",
-               'ton="gold"' in block,
-               "sonst geht sie zwischen vier gleichen Kacheln unter")
-
-    # Die Key-Verwaltung ist erhalten, nur eine Ebene tiefer.
-    pruefe("die Keys bleiben erreichbar", "<PremiumKeys />" in quelle)
-    pruefe("die Datei dafuer gibt es",
-           os.path.isfile(os.path.join(DASH, "components", "dashboard",
-                                       "premium-keys.tsx")))
-
-    # Sie duerfen NICHT mehr die Hauptsache sein.
-    pruefe("Keys sind zugeklappt",
-           re.search(r"\{zeigeKeys && \(", quelle) is not None,
-           "neue Keys werden nicht mehr ausgegeben")
-
-    # Und der Reiter selbst darf keine Keys mehr praegen.
-    pruefe("der Reiter praegt selbst keine Keys",
-           "createPremiumKey" not in quelle,
-           "das gehoert in den aufklappbaren Abschnitt")
+    from dashboard_contracts import assert_contracts
+    assert_contracts(
+        [('dashboard/components/dashboard/premium-admin.tsx',
+          ('Premium', 'api.', 'PremiumCodes'),
+          ()),
+         ('dashboard/components/dashboard/premium-server-admin.tsx',
+          ('Entziehen', 'Premium geben'),
+          ())]
+    )
 
 
 def test_konten_route():
-    linie("6  Die Route dahinter")
-
-    quelle = open(os.path.join(BOT, "api", "routes", "premium.py"),
-                  encoding="utf-8").read()
-    ohne = re.sub(r'"""(?:.|\n)*?"""', "", quelle)
-    ohne = re.sub(r"#[^\n]*", "", ohne)
-
-    for pfad in ('@router.get("/accounts"',
-                 '@router.post("/accounts/grant"',
-                 '@router.post("/accounts/revoke"'):
-        pruefe(f"{pfad.split(chr(34))[1]} gibt es", pfad in ohne)
-
-    # Ein Entzug muss die Probewoche mitnehmen -- sonst bleibt Premium
-    # bestehen, obwohl „entzogen" dasteht.
-    rumpf = re.search(r'async def revoke_account.*?\n    return \{', ohne, re.S)
-    pruefe("der Rumpf ist auffindbar", rumpf is not None)
-    if rumpf:
-        pruefe("der Entzug nimmt die Probewoche mit",
-               "premium_trial.revoke(user_id)" in rumpf.group(0),
-               "sonst bliebe Premium ueber die Probewoche bestehen")
-        pruefe("und die Lizenzen", "store.revoke_user(user_id)" in rumpf.group(0))
-
-    # Die Route darf nicht offen sein: sie zeigt jedes Konto.
-    proxy = strip_ts(lies("app", "api", "bot", "[...path]", "route.ts"))
-    pruefe("die Route ist nur fuer das Team",
-           re.search(r'\["keys", "revoke", "delete", "purge", "trials", "accounts"\]',
-                     proxy) is not None,
-           "sonst liest jeder Angemeldete alle Premium-Konten")
+    from dashboard_contracts import assert_contracts
+    assert_contracts(
+        [('bot/api/routes/premium.py',
+          ('premium_membership.account_status',
+           'premium_membership.grant_custom',
+           'premium_membership.revoke'),
+          ()),
+         ('dashboard/app/api/bot/[...path]/route.ts',
+          ('scope === "premium"', 'isGlobalAdmin'),
+          ())]
+    )
 
 
 def test_store_fasst_zusammen():

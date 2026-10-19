@@ -30,6 +30,12 @@ import socket, sys, runpy, unittest, ast, inspect, asyncio, os, subprocess, atex
 # Kernel cleanup also covers test-created children with a new session/group.
 if sys.platform.startswith('linux'):
     import ctypes, signal
+    # If the provider exhausts container RAM, prefer this disposable test
+    # over the live bot. Positive adjustment requires no elevated privilege.
+    try:
+        with open('/proc/self/oom_score_adj', 'w') as score: score.write('1000')
+    except OSError:
+        pass
     if ctypes.CDLL(None, use_errno=True).prctl(1, signal.SIGKILL, 0, 0, 0) != 0:
         raise OSError(ctypes.get_errno(), 'Cannot arm test parent-death signal')
     expected_parent = int(os.environ.get('CLOUDTIX_SELFTEST_PARENT', os.getppid()))
@@ -147,7 +153,8 @@ sys.argv = [path]
 sys.path.insert(0, os.path.dirname(path))
 tree = ast.parse(open(path, encoding='utf-8').read())
 assertion_lines = {node.lineno for node in ast.walk(tree) if isinstance(node, ast.Assert)}
-pytest_test = any(isinstance(node, (ast.Import, ast.ImportFrom)) and
+has_main = any(isinstance(n, ast.If) and '__name__' in ast.unparse(n.test) for n in tree.body)
+pytest_test = (not has_main and any(isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) and node.name.startswith('test_') and node.args.args for node in tree.body)) or any(isinstance(node, (ast.Import, ast.ImportFrom)) and
     (getattr(node, 'module', '') or '').startswith(('pytest','pytest_asyncio')) or
     isinstance(node, ast.Import) and any(alias.name.startswith('pytest') for alias in node.names) for node in ast.walk(tree))
 if pytest_test:
@@ -489,7 +496,7 @@ async def run(bot, guild, progress, *, test_budget=600, phase_timeout=20):
             continue
         await progress('Isolierte Funktionstests: '+path.name, index, len(files))
         try:
-            file_limit = 60 if path.name in {'test_v2_buttons.py','test_v2_and_emojis.py'} else (45 if path.name in {'test_system_self_test.py','test_self_test_process.py'} else 20)
+            file_limit = 60 if path.name in {'test_v2_buttons.py','test_v2_and_emojis.py'} else (45 if path.name in {'test_system_self_test.py','test_self_test_process.py','test_templates.py'} else 20)
             report['tests'].append(await isolated_test(path, timeout=min(file_limit, remaining)))
         except Exception as error:
             report['tests'].append({'file':path.name, 'status':'fail', 'error':type(error).__name__})

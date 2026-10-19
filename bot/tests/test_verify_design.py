@@ -18,16 +18,16 @@ def test_english_defaults_migrate_stock_fields_without_overwriting_custom_text()
         "panel_title": f"{emoji.WARNING} Server-Verifizierung",
         "panel_text": "My server's custom instructions: {role}",
         "panel_footer": "Bereitgestellt von CloudTIX",
-        "button_label": "Verifizieren",
+        "button_label": "Verify with Discord",
         "dm_success_text": "Our custom welcome",
     })
     assert settings["panel_title"] == verify_store.DEFAULTS["panel_title"]
     assert settings["panel_text"] == "My server's custom instructions: {role}"
-    assert settings["panel_footer"] == "Powered by CloudTIX"
-    assert settings["button_label"] == "Verify with Discord"
+    assert settings["panel_footer"] == verify_store.DEFAULTS["panel_footer"]
+    assert settings["button_label"] == verify_store.DEFAULTS["button_label"]
     assert settings["dm_success_text"] == "Our custom welcome"
-    assert "How to verify" in verify_store.DEFAULTS["panel_text"]
-    assert "Your privacy" in verify_store.DEFAULTS["panel_text"]
+    assert "verify" in verify_store.DEFAULTS["panel_text"]
+    assert verify_store.DEFAULTS["verification_method"] == "oauth"
 
 
 def test_public_panel_and_success_errors_use_v2_custom_emojis_and_english():
@@ -39,11 +39,11 @@ def test_public_panel_and_success_errors_use_v2_custom_emojis_and_english():
         panel = cog.build_panel(guild, settings)
         assert isinstance(panel, ConfigurablePanel) and panel.has_components_v2()
         body = text_of(panel)
-        assert "Verify your account" in body and "Example Server" in body and "@Verified" in body
-        assert emoji.WARNING in body and emoji.INFO in body and emoji.LOCK in body
+        assert "Server verification" in body and verify_store.DEFAULTS["panel_text"] in body
+        assert emoji.TICK in body
         buttons = [item for item in panel.walk_children() if isinstance(item, discord.ui.Button)]
-        assert buttons[0].label == "Verify with Discord" and buttons[0].url.endswith("/api/verify/start?guild=123")
-        assert buttons[1].label == "21 verified members" and buttons[1].disabled
+        assert buttons[0].label == "Verify" and buttons[0].url.endswith("/api/verify/start?guild=123")
+        assert len(buttons) == 1
         preview = cog.build_panel(guild, settings, preview=True)
         assert "Preview" in text_of(preview)
         assert all(item.disabled for item in preview.walk_children() if isinstance(item, discord.ui.Button))
@@ -85,5 +85,5 @@ def test_startup_refreshes_existing_panels_once_and_preserves_custom_text(tmp_pa
         assert kwargs["content"] is None and kwargs["embeds"] == []
         assert kwargs["view"].has_components_v2()
         body = text_of(kwargs["view"])
-        assert "Verify your account" in body and "My custom instructions remain intact." in body
+        assert "Server verification" in body and "My custom instructions remain intact." in body
     asyncio.run(scenario())

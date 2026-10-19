@@ -25,6 +25,14 @@ class ServiceTests(unittest.TestCase):
         self.assertEqual(result.returncode,0,result.stderr)
         self.assertIn('isolated feature import passed',result.stdout)
 
+    def test_diagnostic_budget_reserves_memory_for_live_requests(self):
+        from utils.self_test_process import diagnostic_memory_budget
+        mib = 1024*1024
+        self.assertEqual(diagnostic_memory_budget(256*mib, 256*mib), 160*mib)
+        self.assertEqual(diagnostic_memory_budget(1024*mib, 256*mib), 256*mib)
+        self.assertEqual(diagnostic_memory_budget(None, 256*mib), 256*mib)
+        self.assertIsNone(diagnostic_memory_budget(127*mib, 256*mib))
+
     def test_public_dashboard_and_api_use_distinct_ports_and_same_internal_api(self):
         source = {'PORT':'8080','DASHBOARD_PORT':'3000','BOT_API_PORT':'8081'}
         bot = supervisor.worker_environment(source,'bot')

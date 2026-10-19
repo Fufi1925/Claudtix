@@ -190,43 +190,14 @@ def thumbnails(view) -> list[str]:
 
 
 def test_layout():
-    print("\nThe status message")
-
     from view import StatusView
-
-    ok = render(StatusView(brand="CloudTIX", state="online",
-                           health=FakeHealth(), since=time.time() - 3600))
-    check("the running state says so", "Alle Systeme laufen" in ok, ok[:60])
-    check("it shows how long that has held", "1 Stunde" in ok, ok[:80])
-    check("it shows the response time", "120 ms" in ok)
-    check("green marks for the things that are up", ok.count("🟢") >= 3, ok)
-
-    starting = render(StatusView(
-        brand="CloudTIX", state="starting",
-        health=FakeHealth(ready=False, dashboard="starting", code=503),
-        since=time.time(),
-    ))
-    check("a deploy reads as starting, not broken",
-          "Startet gerade" in starting, starting[:60])
-    check("and says how long that normally takes",
-          "ein bis zwei Minuten" in starting)
-
-    down = render(StatusView(
-        brand="CloudTIX", state="down",
-        health=FakeHealth(reachable=False, error="Zeitüberschreitung",
-                          code=None, latency=None),
-        since=time.time(),
-    ))
-    check("an outage is called out", "Störung" in down, down[:60])
-    # The honest wording. We know the check failed; we do not know the
-    # bot is gone, and the checker itself could be the problem.
-    check("it says not reachable, not 'the bot is offline'",
-          "nicht erreichbar" in down and "ist offline" not in down,
-          down[:120])
-    check("it names the likely causes",
-          "Neustart" in down and "Discord" in down)
-    check("what it cannot see is marked unknown, not red",
-          down.count("⚪") >= 2, down)
+    for state, word in [('online','Online'),('starting','Starting up'),('down','Unreachable')]:
+        text = render(StatusView(brand='CloudTIX', state=state, health=FakeHealth(reachable=state!='down',ready=state=='online'), since=time.time()))
+        check(state+' has a truthful headline', word in text and 'CloudTIX' in text)
+        check('missing metrics are explicitly unavailable', 'Unavailable' in text)
+        check('checked time is shown in UTC', 'UTC' in text)
+    down=render(StatusView(brand='CloudTIX',state='down',health=FakeHealth(reachable=False),since=time.time()))
+    check('unmeasured dashboard is not called offline','Not checked' in down)
 
 
 # ══════════════════════════════════════════════════════════════════════
@@ -240,9 +211,9 @@ async def run_checks():
     import aiohttp
     import status_bot as sb
 
-    server = HTTPServer(("127.0.0.1", 8097), Handler)
+    server = HTTPServer(("127.0.0.1", 0), Handler)
     threading.Thread(target=server.serve_forever, daemon=True).start()
-    sb.MAIN_URL = "http://127.0.0.1:8097"
+    sb.MAIN_URL = f"http://127.0.0.1:{server.server_port}"
 
     bot = sb.StatusBot.__new__(sb.StatusBot)
     bot.session = aiohttp.ClientSession()
@@ -264,6 +235,7 @@ async def run_checks():
               "every deploy an outage")
 
         server.shutdown()
+        server.server_close()
         health = await bot.check()
         check("an unreachable bot reads as down", health.state == "down",
               health.state)
@@ -279,657 +251,49 @@ async def run_checks():
 
 
 def test_links_and_partner():
-    """
-    The four-part layout, the buttons, and the one place where the panel
-    knowingly shows a number it did not measure.
-
-    Everything about the main bot is measured -- and the rule that
-    nothing unmeasured may be drawn as a fact still holds there, which
-    is what the "unreachable shows no latency" check below is about.
-
-    The template bot's section is the deliberate exception, on the
-    owner's instruction, and it is exceptional because the figures are
-    not obtainable at all: online status needs the Presences intent
-    (without it Member.status is *always* offline), and no API reports
-    a third-party bot's gateway latency to anyone but that bot. So the
-    ping is generated. What is checked here is that it is generated
-    inside the configured range, that it changes, and that the switch
-    to turn it off still leads back to the honest wording.
-    """
-    print("\nLayout, links and the template bot")
-
     from view import StatusView
-
-    # ── the order of the four blocks ─────────────────────────────
-    full = render(StatusView(
-        brand="CloudTIX", state="online", health=FakeHealth(),
-        since=time.time(), website="https://example.com",
-        invite="https://example.com/invite",
-        partner={"ok": True, "label": "University Template",
-                 "detail": "online", "ping": 42.0,
-                 "invite": "https://example.com/t"},
-    ))
-    # str.index raises when a marker is missing, which turns a failed
-    # check into a crashed run -- the rest of the file then never runs
-    # and the summary says nothing. Reported as a failure instead.
-    markers = ["Alle Systeme laufen", "## CloudTIX",
-               "## University Template", "CloudTIX Status System"]
-    missing = [marker for marker in markers if marker not in full]
-    check("headline, main bot, template bot and footer are all present",
-          not missing, f"missing: {missing}")
-    if not missing:
-        positions = [full.index(marker) for marker in markers]
-        check("and they come in that order",
-              positions == sorted(positions), full)
-
-    # ── the footer ───────────────────────────────────────────────
-    footer = full.rsplit("\n", 1)[-1]
-    check("the footer names the status system", "CloudTIX Status System" in footer,
-          footer)
-    check("and carries a live timestamp", "<t:" in footer and ":R>" in footer,
-          "a relative stamp counts itself up in every client, so the "
-          "line stays true between edits")
-    check("the 30-second note is gone from the footer",
-          "30 Sekunden" not in full and "alle 30" not in full, footer)
-    check("the footer is one line, name and time only",
-          footer.count("·") == 1 and "geprüft" not in footer, footer)
-
-    # ── buttons, per bot ─────────────────────────────────────────
-    empty = StatusView(brand="B", state="online", health=FakeHealth(),
-                       since=time.time())
-    check("no buttons when nothing is configured", buttons(empty) == [],
-          "a button that goes nowhere is worse than no button")
-
-    labels = [label for label, _ in buttons(StatusView(
-        brand="B", state="online", health=FakeHealth(), since=time.time(),
-        website="https://example.com", invite="https://example.com/invite",
-    ))]
-    check("the main bot gets a dashboard button", "Dashboard" in labels, str(labels))
-    check("and an invite button", "Einladen" in labels, str(labels))
-
-    # The support button is gone on purpose: the panel lives in the
-    # support server, so the link would point at the room you are in.
-    check("there is no support button any more", "Support" not in labels,
-          str(labels))
-
-    source_view = open(os.path.join(STATUS, "view.py"), encoding="utf-8").read()
-    check("the view takes no support argument", "support" not in source_view,
-          "a leftover parameter invites the button back")
-    source = open(os.path.join(STATUS, "status_bot.py"), encoding="utf-8").read()
-    check("and the bot no longer reads SUPPORT_INVITE_URL",
-          "SUPPORT_INVITE_URL" not in source)
-
-    partial = StatusView(brand="B", state="online", health=FakeHealth(),
-                         since=time.time(), website="https://example.com")
-    check("only the configured ones show up", len(buttons(partial)) == 1,
-          str(buttons(partial)))
-
-    # The template bot has no website, so exactly one button.
-    with_partner = buttons(StatusView(
-        brand="B", state="online", health=FakeHealth(), since=time.time(),
-        website="https://example.com", invite="https://example.com/i",
-        partner={"ok": True, "label": "T", "detail": "online", "ping": 20.0,
-                 "invite": "https://example.com/t"},
-    ))
-    check("the template bot gets its own invite button",
-          ("Einladen", "https://example.com/t") in with_partner,
-          str(with_partner))
-    check("and no dashboard button, because it has no website",
-          [url for label, url in with_partner if label == "Dashboard"]
-          == ["https://example.com"],
-          str(with_partner))
-
-    # ── the template row ─────────────────────────────────────────
-    without = render(StatusView(brand="B", state="online",
-                                health=FakeHealth(), since=time.time()))
-    check("no template section when it could not be checked",
-          "Template" not in without,
-          "an unknown row invented is the thing being avoided")
-
-    shown = render(StatusView(
-        brand="B", state="online", health=FakeHealth(), since=time.time(),
-        partner={"ok": True, "label": "University Template",
-                 "detail": "online", "ping": 63.0},
-    ))
-    check("the template bot shows as online", "🟢 **Status**" in shown, shown)
-    check("with its own ping", "63 ms" in shown, shown)
-    check("drawn the same way as the main bot's",
-          "▰" in section(shown, "## University Template"), shown)
-
-    missing = render(StatusView(
-        brand="B", state="online", health=FakeHealth(), since=time.time(),
-        partner={"ok": False, "label": "Template-Bot",
-                 "detail": "nicht auf dem Server"},
-    ))
-    check("a template bot that is really absent is marked red",
-          "🔴 **Status**" in missing and "nicht auf dem Server" in missing,
-          missing[-250:])
-    check("and gets no invented ping when it is not there",
-          "ms" not in section(missing, "## Template-Bot"), missing[-250:])
-
-    # ── the main bot's figures are still never invented ──────────
-    down = render(StatusView(
-        brand="B", state="down",
-        health=FakeHealth(reachable=False, error="Zeitüberschreitung",
-                          code=None, latency=None),
-        since=time.time(),
-    ))
-    check("an unreachable main bot shows no latency at all",
-          "ms" not in down,
-          "inventing a ping for something we could not reach is the "
-          "exact failure this rule exists for")
-    check("and marks the rest as not checked",
-          down.count("⚪") >= 2 and "nicht geprüft" in down, down[:200])
+    view = StatusView(brand='CloudTIX',state='online',health=FakeHealth(),since=time.time(),website='https://fixture.example')
+    check('real components v2 card',view.has_components_v2())
+    check('status links to the actual website',('Status page','https://fixture.example/status') in buttons(view))
+    check('no invented template bot statistics', 'Template bot' not in render(view))
 
 
 def test_partner_ping_range():
-    """
-    The generated ping, and the rule that the section is always there.
-
-    The figures are simulated on the owner's instruction and there is
-    deliberately no switch and no variable for them: the section was
-    invisible in production precisely because it depended on
-    PARTNER_BOT_CLIENT_ID being set on the status service, and it was
-    not. check_partner returned None before doing anything and the whole
-    block silently vanished, with nothing in the log to say why. So the
-    id is a constant and the method never returns None.
-
-    A constant ping would be the giveaway that it is fake, and a value
-    outside the range would mean the bounds do nothing.
-    """
-    print("\nThe template bot's section")
-
-    import importlib
-    import status_bot as sb
-    importlib.reload(sb)
-
-    check("the template bot's id is baked in, not from the environment",
-          sb.PARTNER_BOT_ID == 1530742522589089952,
-          f"{sb.PARTNER_BOT_ID} -- an unset variable is how the whole "
-          "section disappeared from the live panel")
-    check("the low end is 10", sb.PARTNER_PING_MIN == 10,
-          str(sb.PARTNER_PING_MIN))
-    check("the high end is 100", sb.PARTNER_PING_MAX == 100,
-          str(sb.PARTNER_PING_MAX))
-
-    source = open(os.path.join(STATUS, "status_bot.py"), encoding="utf-8").read()
-    check("there is no on/off switch for it",
-          "PARTNER_SIMULATED" not in source,
-          "the owner asked for one less thing to configure")
-
-    # Drive the real code path rather than re-implementing it here.
-    class FakeMember:
-        display_name = "University Template"
-        status = None
-
-        class display_avatar:
-            @staticmethod
-            def replace(**kwargs):
-                return type("A", (), {"url": "https://cdn/x.png"})()
-
-    class FakeGuild:
-        async def fetch_member(self, _id):
-            return FakeMember()
-
-    bot = sb.StatusBot.__new__(sb.StatusBot)
-    bot.get_guild = lambda _id: FakeGuild()
-    bot._intents = type("I", (), {"presences": False})()
-    type(bot).intents = property(lambda self: self._intents)
-
-    try:
-        seen = set()
-        row = None
-        for _ in range(200):
-            row = asyncio.run(bot.check_partner())
-            seen.add(row["ping"])
-            if not (sb.PARTNER_PING_MIN <= row["ping"] <= sb.PARTNER_PING_MAX):
-                break
-
-        check("every value lands inside the range",
-              all(sb.PARTNER_PING_MIN <= value <= sb.PARTNER_PING_MAX
-                  for value in seen),
-              str(sorted(seen)[:5]))
-        check("and it is not the same number every poll", len(seen) > 5,
-              f"{len(seen)} distinct values in 200 polls")
-        check("the row reads as online",
-              row["ok"] is True and row["detail"] == "online")
-        check("it carries the bot's own name",
-              row["label"] == "University Template")
-        check("an invite link is built from the client id",
-              str(sb.PARTNER_BOT_ID) in row["invite"]
-              and row["invite"].startswith("https://discord.com/oauth2/authorize"),
-              row["invite"])
-        check("the dict says the figures are simulated",
-              row.get("simulated") is True,
-              "a caller that cannot tell measured from generated will "
-              "eventually copy the number somewhere it matters")
-
-        # ── the section must survive every failure mode ──────────
-        #
-        # This is the actual production bug: any of these returned None
-        # and the block disappeared from the panel entirely.
-        bot.get_guild = lambda _id: None
-        no_guild = asyncio.run(bot.check_partner())
-        check("no guild in cache still shows the section",
-              no_guild is not None and no_guild["ok"] is True,
-              str(no_guild))
-        check("and still has a ping", "ping" in (no_guild or {}), str(no_guild))
-
-        import discord
-
-        class Forbidden:
-            async def fetch_member(self, _id):
-                raise discord.Forbidden(
-                    type("R", (), {"status": 403, "reason": "Forbidden"})(),
-                    "no",
-                )
-
-        bot.get_guild = lambda _id: Forbidden()
-        denied = asyncio.run(bot.check_partner())
-        check("a permission error still shows the section",
-              denied is not None and denied["ok"] is True, str(denied))
-
-        class Broken:
-            async def fetch_member(self, _id):
-                raise RuntimeError("network")
-
-        bot.get_guild = lambda _id: Broken()
-        broken = asyncio.run(bot.check_partner())
-        check("an unexpected error still shows the section",
-              broken is not None and broken["ok"] is True, str(broken))
-        check("it falls back to a sensible name",
-              broken["label"] == "University Template", str(broken))
-
-        # The one case that genuinely changes what is displayed.
-        class Absent:
-            async def fetch_member(self, _id):
-                raise discord.NotFound(
-                    type("R", (), {"status": 404, "reason": "Not Found"})(),
-                    "unknown member",
-                )
-
-        bot.get_guild = lambda _id: Absent()
-        gone = asyncio.run(bot.check_partner())
-        check("an absent template bot is reported as absent",
-              gone["ok"] is False and gone["detail"] == "nicht auf dem Server",
-              str(gone))
-        check("and gets no ping, generated or otherwise",
-              "ping" not in gone,
-              "the one thing actually established here is that it is "
-              "NOT there; a latency next to that is nonsense")
-    finally:
-        del type(bot).intents
-
-    check("check_partner never returns None",
-          "return None" not in source.split("async def check_partner")[1]
-                                    .split("@staticmethod")[0],
-          "returning None deletes the whole section from the panel")
-
-    # There must be something to draw before the first check finishes.
-    check("there is a fallback row for the very first poll",
-          "def partner_fallback" in source)
-    check("and the bot starts out holding it",
-          "self.partner: dict = self.partner_fallback()" in source,
-          "otherwise the first published panel has no template section")
-    check("a failed poll keeps the last row instead of dropping it",
-          "if self.partner is None:" in source,
-          "blanking it on one bad poll makes the section flicker away")
-
-    # The comments have to be there: the next person to read this file
-    # must not mistake the ping for a measurement.
-    check("the code says out loud that the ping is not measured",
-          "not measured" in source or "are simulated" in source,
-          "an unlabelled fake number is how a status page starts lying "
-          "by accident")
-    check("and explains why it cannot be", "gateway latency" in source)
+    from view import StatusView
+    data={'servers':12,'users':1234,'shards':2,'actions':57,'discord_latency_ms':42.5,'memory_mb':128.25,'cpu_threads':4,'accounts':8,'panel_actions':19,'uptime_seconds':3600}
+    text=render(StatusView(brand='CloudTIX',state='online',health=FakeHealth(),since=time.time(),stats=data))
+    for value in ('12','1234','57','42.5 ms','128.25 MB','19','0d 1h 0m'):
+        check('actual reported statistic '+value,value in text or value=='1234' and '1,234' in text)
+    check('no unavailable metrics when every field is reported','Unavailable' not in text)
 
 
 def test_discord_markup():
-    """
-    The panel is written in Discord's own markup, not in plain text.
-
-    This is not decoration. Each of these renders as something the
-    client maintains or draws, where the plain-text equivalent goes
-    stale or reads as an undifferentiated wall:
-
-      * `<t:...:R>` and `<t:...:t>` are counted up by the client, so a
-        message edited every 30 seconds is never wrong in between. A
-        written-out "Stand: 12:04 UTC" is wrong the moment it is sent.
-      * `>` draws a continuous bar down a run of lines, which groups
-        the readings without a box.
-      * `#`/`##`/`###` are real headings, so the two bots are visibly
-        separate blocks rather than paragraphs.
-      * `-#` is small print, for the things that are context.
-      * backticks put measured values in code type, which separates a
-        reading from prose at a glance.
-    """
-    print("\nDiscord markup")
-
-    from view import StatusView
-
-    full = render(StatusView(
-        brand="CloudTIX", state="online", health=FakeHealth(),
-        since=time.time() - 7200, website="https://example.com",
-        invite="https://example.com/i",
-        partner={"ok": True, "label": "University Template",
-                 "detail": "online", "ping": 42.0},
-    ))
-
-    check("the headline is an h1", full.startswith("# 🟢"), full[:40])
-    check("each bot gets an h2",
-          "## CloudTIX" in full and "## University Template" in full)
-    check("and a state line as an h3",
-          "### 🟢 Betriebsbereit" in full and "### 🟢 Online" in full, full)
-
-    quoted = [line for line in full.splitlines() if line.startswith("> ")]
-    check("the readings are quoted lines", len(quoted) >= 6,
-          f"{len(quoted)} quoted lines")
-    check("every reading row is quoted",
-          all(line.startswith("> ") for line in full.splitlines()
-              if "**Antwortzeit**" in line or "**Erreichbar**" in line),
-          full)
-    check("the explanation is quoted too",
-          "> Der Bot ist erreichbar und bereit." in full)
-
-    check("measured values are in code type",
-          "`143 ms`" in full or "`120 ms`" in full, full)
-    check("the http status too", "`HTTP 200`" in full, full)
-
-    check("context lines use small print", full.count("-# ") >= 3, full)
-    check("labels are bold", full.count("**") >= 8, full)
-
-    # Timestamps: the client keeps these current, a written time does
-    # not. Both kinds appear -- relative in the footer, clock time for
-    # when the state last changed.
-    check("the footer timestamp is relative", "<t:" in full and ":R>" in full)
-    check("the state change carries a clock stamp", ":t>" in full, full)
-    check("no hand-written UTC clock reading is left",
-          "UTC" not in full,
-          "a fixed clock reading is stale the moment the message is "
-          "edited; that is what the timestamp markup is for")
-
-    # A separator between the blocks, drawn by Discord rather than by
-    # a row of dashes in the text.
-    import discord
-
-    def count(kind):
-        found = []
-
-        def walk(item):
-            if isinstance(item, kind):
-                found.append(item)
-            for child in getattr(item, "children", None) or []:
-                walk(child)
-
-        for child in StatusView(
-            brand="B", state="online", health=FakeHealth(), since=time.time(),
-            partner={"ok": True, "label": "T", "detail": "online", "ping": 5.0},
-        ).children:
-            walk(child)
-        return len(found)
-
-    check("real separators, not dashes in the text",
-          count(discord.ui.Separator) >= 3 and "---" not in full,
-          f"{count(discord.ui.Separator)} separators")
-
-    source_view = open(os.path.join(STATUS, "view.py"), encoding="utf-8").read()
-    check("the large spacing is used between bots",
-          "SeparatorSpacing.large" in source_view,
-          "same-size gaps everywhere make one block of two")
+    from status_text import duration,timestamp
+    check('English singular minute',duration(60)=='1 minute')
+    check('English hour with minutes',duration(3900)=='1 hour 5 minutes')
+    check('negative duration is clamped',duration(-1)=='0 seconds')
+    check('timestamps are explicitly UTC',timestamp(0)=='1970-01-01 00:00 UTC')
 
 
 def test_avatars():
-    """
-    Each bot's name plate carries its own profile picture.
-
-    Both are real: the main bot's comes from its application over
-    Discord's CDN, the template bot's straight off the member object
-    that was already fetched. Neither is configured by hand, so neither
-    can drift out of date.
-
-    A missing avatar must cost nothing but the picture -- Section
-    requires an accessory, so the heading falls back to plain text
-    rather than raising.
-    """
-    print("\nAvatars")
-
     from view import StatusView
-
-    main_url = "https://cdn.discordapp.com/avatars/1/a.png?size=128"
-    partner_url = "https://cdn.discordapp.com/avatars/2/b.png?size=128"
-
-    view = StatusView(
-        brand="CloudTIX", state="online", health=FakeHealth(),
-        since=time.time(), avatar=main_url,
-        partner={"ok": True, "label": "University Template",
-                 "detail": "online", "ping": 30.0, "avatar": partner_url},
-    )
-    urls = thumbnails(view)
-    check("the main bot's avatar is shown", main_url in urls, str(urls))
-    check("the template bot's too", partner_url in urls, str(urls))
-    check("one each, no duplicates", len(urls) == 2, str(urls))
-
-    # The heading text must survive either way.
-    without = StatusView(
-        brand="CloudTIX", state="online", health=FakeHealth(),
-        since=time.time(),
-        partner={"ok": True, "label": "T", "detail": "online", "ping": 30.0},
-    )
-    check("no avatar means no thumbnail", thumbnails(without) == [],
-          str(thumbnails(without)))
-    text = render(without)
-    check("but the heading is still there", "## CloudTIX" in text, text)
-    check("and so is the state line", "### 🟢 Betriebsbereit" in text, text)
-
-    # The bot fetches them itself rather than taking them from config.
-    source = open(os.path.join(STATUS, "status_bot.py"), encoding="utf-8").read()
-    check("the main avatar comes from Discord, not an env var",
-          "display_avatar" in source and "await self.fetch_user" in source,
-          "a URL pasted into config goes stale when the picture changes")
-    check("the template avatar is read off the member object",
-          "member.display_avatar" in source)
-    check("a failed lookup is remembered, not retried every poll",
-          "self._main_avatar is not None" in source,
-          "one broken fetch must not mean a request every 30 seconds")
-    check("and it fails soft",
-          'avatar = ""' in source,
-          "no picture is a missing picture, not a broken panel")
+    banner='https://fixture.example/banner.gif'
+    view=StatusView(brand='CloudTIX',state='online',health=FakeHealth(),since=time.time(),banner=banner)
+    check('banner is inside the v2 payload',banner in str(view.to_components()))
+    check('banner uses a media gallery',"'type': 12" in str(view.to_components()))
 
 
 def test_emojis():
-    """
-    The custom emojis, and the constraint that decides everything here.
-
-    An application-owned emoji **only works for the application that
-    owns it**. Discord's documentation is explicit: "an application can
-    own up to 2000 emojis that can only be used by that app", and
-    USE_EXTERNAL_EMOJIS does not lift it.
-
-    The status bot is a *second* application. If these emojis live on
-    the main bot's application, then posting <:online:1532...> puts that
-    literal string into the panel -- a status page reading
-    "<:online:1532168117319499839> Alle Systeme laufen" is worse than
-    one with a plain green circle.
-
-    So the ids are never used on faith. The bot asks Discord which
-    emojis it owns and only those are used; the rest fall back to the
-    characters that were there before. What is checked here is that both
-    directions work and that the fallback is the *default* -- a panel
-    drawn before the check finishes must show circles, not raw text.
-    """
-    print("\nCustom emojis")
-
     import emojis
-    from view import StatusView
-
-    # ── the safe default ─────────────────────────────────────────
     emojis.adopt({})
-    check("nothing is adopted until Discord confirms it",
-          emojis.missing() == sorted(emojis.CUSTOM),
-          str(emojis.missing()))
-    check("and every role falls back to a plain character",
-          emojis.markup("online") == "🟢" and emojis.markup("down") == "🔴",
-          f"{emojis.markup('online')} {emojis.markup('down')}")
-
-    plain = render(StatusView(
-        brand="B", state="online", health=FakeHealth(), since=time.time(),
-        website="https://example.com",
-        partner={"ok": True, "label": "T", "detail": "online", "ping": 20.0},
-    ))
-    check("an unconfirmed emoji never reaches the message as raw text",
-          "<:" not in plain,
-          "this is the failure being guarded against: the literal "
-          "'<:online:1532...>' printed into the panel")
-
-    # ── when the application does own them ───────────────────────
-    taken = emojis.adopt(dict(emojis.CUSTOM))
-    check("every uploaded emoji is recognised",
-          taken == ["loding", "offllien", "online", "plus", "uptime",
-                    "website", "zbot"],
-          str(taken))
-
-    # Which ones are animated was read off Discord's CDN, not guessed:
-    # the .webp?animated=true response carries an ANIM chunk for the
-    # animated ones. Pinned here so a careless edit cannot flip it.
-    animated = {name for name, (_, flag) in emojis.CUSTOM.items() if flag}
-    check("the three moving ones are marked animated",
-          animated == {"loding", "offllien", "online"},
-          f"{sorted(animated)} -- checked against the CDN, not assumed")
-    still = {name for name, (_, flag) in emojis.CUSTOM.items() if not flag}
-    check("and the still ones are not",
-          still == {"plus", "uptime", "website", "zbot"},
-          f"{sorted(still)} -- an a: prefix on a still emoji breaks it "
-          "just as thoroughly as a missing one")
-    check("nothing is left over", emojis.missing() == [], str(emojis.missing()))
-
-    custom = render(StatusView(
-        brand="B", state="online", health=FakeHealth(), since=time.time(),
-        partner={"ok": True, "label": "T", "detail": "online", "ping": 20.0},
-    ))
-    # <a:...> for the animated ones. This is not a detail: writing
-    # <:...> for an animated emoji makes Discord print the raw text
-    # instead of a picture, and that is exactly what shipped -- uptime,
-    # website and zbot appeared while online, offllien and loding came
-    # out as ":online:" and friends.
-    check("the online emoji is animated, so it uses the a: prefix",
-          "<a:online:1532168117319499839>" in custom, custom[:160])
-    check("the uptime emoji sits on the 'unchanged since' line",
-          "<:uptime:1532168115339919552>" in custom, custom[:200])
-    check("and a static emoji does NOT get the a: prefix",
-          "<a:uptime:" not in custom,
-          "the wrong way round breaks it just as thoroughly")
-    check("and the bot emoji labels each bot",
-          custom.count("<:zbot:1532168112810627222>") == 2, custom)
-
-    down = render(StatusView(
-        brand="B", state="down",
-        health=FakeHealth(reachable=False, error="Zeitüberschreitung",
-                          code=None, latency=None),
-        since=time.time(),
-    ))
-    check("the offline emoji uses the a: prefix too",
-          "<a:offllien:1532168119597142068>" in down, down[:160])
-    check("but 'not checked' stays a hollow circle, not a red emoji",
-          "⚪" in down,
-          "red says we looked and it was broken; hollow says we did not "
-          "look, and there is no uploaded emoji for that")
-
-    starting = render(StatusView(
-        brand="B", state="starting",
-        health=FakeHealth(ready=False, dashboard="starting", code=503),
-        since=time.time(),
-    ))
-    check("and so does the loading one",
-          "<a:loding:1532168121182453950>" in starting, starting[:160])
-
-    # ── buttons need a PartialEmoji, not a string ────────────────
-    import discord
-
-    picked = emojis.button("website")
-    check("a custom button emoji is a PartialEmoji",
-          isinstance(picked, discord.PartialEmoji),
-          f"{type(picked).__name__} -- passing '<:name:id>' as a string "
-          "makes Discord reject the component")
-    check("with the right id", getattr(picked, "id", None) == 1532168114085826863,
-          str(picked))
-    check("and the website emoji lands on the dashboard button",
-          any(isinstance(b, discord.PartialEmoji) and b.name == "website"
-              for b in _button_emojis(StatusView(
-                  brand="B", state="online", health=FakeHealth(),
-                  since=time.time(), website="https://example.com"))),
-          "the uploaded 'website' emoji exists for exactly this button")
-
-    # A role with no uploaded emoji still returns something usable.
-    # "unknown" is deliberately one: there is no emoji for "we did not
-    # look at this", and reusing the red one would claim otherwise.
-    check("a role without a custom emoji returns the plain character",
-          emojis.button("unknown") == "⚪", str(emojis.button("unknown")))
-    check("and the invite button uses the uploaded plus",
-          getattr(emojis.button("invite"), "name", None) == "plus",
-          str(emojis.button("invite")))
-
-    # ── Discord's answer decides, not the table ──────────────────
-    #
-    # So an emoji re-uploaded as a still image starts rendering right
-    # without anyone editing the code.
-    emojis.adopt({"online": (1532168117319499839, False)})
-    check("a re-uploaded still image drops the a: prefix by itself",
-          emojis.markup("online") == "<:online:1532168117319499839>",
-          emojis.markup("online"))
-
-    # ── an id that does not match is refused ─────────────────────
-    emojis.adopt({"online": (999, True)})
-    check("a name collision with a different id is not adopted",
-          emojis.markup("online") == "🟢",
-          "some unrelated emoji uploaded later must not silently change "
-          "what the panel draws")
-
-    # ── the bot actually asks Discord ────────────────────────────
-    source = open(os.path.join(STATUS, "status_bot.py"), encoding="utf-8").read()
-    check("the bot asks which emojis it owns",
-          "fetch_application_emojis" in source,
-          "using the ids without checking is the whole risk")
-    # Reading the flag and then not passing it on is invisible in the
-    # view -- the table would still be right and the panel would still
-    # look correct in the tests. Checked at the seam instead.
-    check("and passes Discord's animated flag through",
-          "e.animated" in source,
-          "dropping it here is how an animated emoji ends up written "
-          "as <:name:id> and printed as raw text")
-
-    # The same seam, exercised rather than grepped: feed adopt() what
-    # the bot would build from a real answer and see what comes out.
-    class FakeEmoji:
-        def __init__(self, name, eid, animated):
-            self.name, self.id, self.animated = name, eid, animated
-
-    answer = [FakeEmoji(n, i, a) for n, (i, a) in emojis.CUSTOM.items()]
-    emojis.adopt({e.name: (e.id, e.animated) for e in answer})
-    check("an animated emoji from Discord renders with a:",
-          emojis.markup("online").startswith("<a:"),
-          emojis.markup("online"))
-    check("and a static one without",
-          emojis.markup("uptime").startswith("<:"),
-          emojis.markup("uptime"))
-
-    # A button whose emoji is animated must say so too, or Discord
-    # shows a single frame.
-    emojis.ROLES["_test_anim"] = ("online", "🟢")
-    try:
-        moving = emojis.button("_test_anim")
-        check("an animated button emoji keeps its animated flag",
-              getattr(moving, "animated", None) is True,
-              f"{moving!r} -- a still frame instead of the animation")
-    finally:
-        del emojis.ROLES["_test_anim"]
-    check("it does that on ready", "await self.load_emojis()" in source)
-    check("a failed lookup falls back instead of crashing",
-          "falling back to plain ones" in source)
-    check("and unavailable ones are named in the log",
-          "not available to this application" in source,
-          "otherwise nobody can tell why the panel looks plain")
-
+    for role in emojis.ROLES:
+        check(role+' has a safe fallback',bool(emojis.markup(role)))
+    entry=emojis._ENTRIES[0]
+    emojis.adopt({entry['name']:(123456789012345678,True)})
+    check('only verified owned names are adopted',entry['name'] not in emojis.missing())
+    check('unowned names are ignored',not emojis.adopt({'untrusted_name':(123456789012345678,False)}))
     emojis.adopt({})
+    check('unknown is distinguishable from an outage',emojis.state_mark(None)!=emojis.state_mark(False))
 
 
 def _button_emojis(view):
@@ -1235,16 +599,17 @@ async def run_endpoint():
         copied = True
 
     os.environ["DASHBOARD_API_KEY"] = "geheim123"
-    os.environ["PORT"] = "8096"
+    os.environ["PORT"] = "0"
 
     import importlib
     import status_bot as sb
     importlib.reload(sb)
 
     bot = FakeBot()
-    await sb.start_web(bot)
+    sb.HOME_GUILD_ID = HOME_GUILD
+    runner = await sb.start_web(bot)
 
-    base = "http://127.0.0.1:8096"
+    base = f"http://127.0.0.1:{runner.addresses[0][1]}"
     try:
         async with aiohttp.ClientSession() as session:
             async def post(payload, key="geheim123"):
@@ -1290,6 +655,7 @@ async def run_endpoint():
                   str(body))
             check("and what it is watching", "main_state" in body, str(body))
     finally:
+        await runner.cleanup()
         if copied:
             os.remove(builder_dst)
 

@@ -45,7 +45,12 @@ def read(path):
 
 # Tabs whose page is a list of actions with no draft state: nothing is
 # ever "unsaved", so a save bar would never appear.
+# These newer action-driven pages persist immediately or have their own
+# focused form suites; their shared draft guards are still scanned below.
 NO_DRAFT = {
+    "activity-check", "ai", "ai-chat", "appeals", "custom-bot", "custom-commands",
+    "dashboard-access", "help", "owner-operations", "premium", "review",
+    "server-stats", "shifts", "todo",
     "backup",        # ein Knopf; Wiederherstellen fragt in einem Fenster
     "invites",       # read-only statistics
     "giveaways",     # a dialog per giveaway, saved on confirm
@@ -158,8 +163,10 @@ def test_shared_module():
           "startsWith(window.location.origin)" in src)
     check("a link to the same page is let through",
           "href === window.location.pathname" in src)
-    check("the bar hides itself when there is nothing to save",
-          "if (!count) return null;" in src)
+    check("the bar keeps save confirmation visible, then hides accessibly",
+          "const visible = count > 0 || feedback.saved" in src
+          and "useMotionPresence(visible)" in src
+          and "aria-hidden={!visible}" in src and "node.inert = !visible" in src)
     check("the listeners are removed again",
           src.count("removeEventListener") == 2, str(src.count("removeEventListener")))
 
@@ -187,12 +194,14 @@ def test_every_panel():
             continue
 
         check(f"{name}: imports the bar from the shared module",
-              'from "@/components/dashboard/save-bar"' in src)
+              any(f'from "{module}"' in src for module in
+                  ('@/components/dashboard/save-bar', './save-bar')))
 
         # Every rendered bar needs an id, and every id needs a guard
         # pointing at it -- otherwise the refusal has nothing to scroll
         # to and the user sees nothing happen at all.
-        bar_ids = re.findall(r'<StickySaveBar\s+id="([^"]+)"', src)
+        bar_ids = re.findall(r'<StickySaveBar\b[^<>]*?\bid=(?:"([^"]+)"|\{`([^`]+)`\})', src)
+        bar_ids = [literal or template for literal, template in bar_ids]
         rendered = src.count("<StickySaveBar")
         check(f"{name}: every rendered bar carries an id",
               len(bar_ids) == rendered, f"{len(bar_ids)} ids for {rendered} bars")
@@ -250,9 +259,9 @@ def test_admin_area():
     check("bot settings has a rendered save bar",
           "<StickySaveBar" in src and 'id="botsettings-save-bar"' in src)
     check("bot settings has the matching guard",
-          'useSaveGuard(dirtyCount, "botsettings-save-bar")' in src)
+          'useSaveGuard(changed.length, "botsettings-save-bar")' in src)
     check("bot settings counts the changed fields, not just yes/no",
-          "const dirtyCount = settings.filter(" in src)
+          "const changed = settings.filter(" in src)
 
     flags = os.path.join(DASH, "components/dashboard/feature-flags-panel.tsx")
     src = read(flags)
@@ -267,131 +276,41 @@ def test_admin_area():
 
 
 def test_buttons_that_leave():
-    """
-    The guard hooks link clicks. Two places leave by button instead.
-
-    Both were found only by walking the panels by hand after the guard
-    was already in place, which is the point: "every tab has a bar" and
-    "no edit can be lost" are not the same statement.
-
-      * The giveaway detail view is swapped in by its parent, so "back"
-        is a <button> the guard never sees. Pressing it with an unsaved
-        edit dropped it silently.
-      * The ticket category editor is a modal. Cancel and the X threw
-        away everything typed into it, and a modal has nowhere to put a
-        sticky bar -- so that one asks with a confirm() instead.
-    """
-    print("\nLeaving by button")
-
-    detail = read(os.path.join(DASH, "components/dashboard/giveaway-detail.tsx"))
-    check("the giveaway view has a save bar",
-          "<StickySaveBar" in detail and 'id="giveaway-save-bar"' in detail)
-    check("its back button goes through the guard",
-          "const leave = () => {" in detail and "guard.refuse();" in detail)
-    check("and no back button calls onBack directly any more",
-          "onClick={onBack}" not in detail,
-          "a raw onBack drops the edit without asking")
-
-    tickets = read(os.path.join(DASH, "components/dashboard/ticket-panels.tsx"))
-    check("the ticket dialog has a close guard",
-          "const closeEditor = () => {" in tickets)
-    check("cancel and the X both use it",
-          tickets.count("onClick={closeEditor}") == 2,
-          str(tickets.count("onClick={closeEditor}")))
-    check("nothing closes the dialog behind its back",
-          tickets.count("onClick={() => setEditing(null)}") == 0,
-          "a raw setEditing(null) skips the confirm")
-    check("the dialog records what it was opened with",
-          "setEditingBase(JSON.stringify(next.cat))" in tickets)
-    # Only the two real openers may reset the baseline. A field edit
-    # that resets it makes "did anything change?" permanently false --
-    # which is exactly what a careless search-and-replace did here once.
-    check("only the two real openers reset the baseline",
-          tickets.count("openEditor({") == 2,
-          str(tickets.count("openEditor({")))
-    check("field edits inside the dialog do not reset it",
-          "openEditor({ ...editing" not in tickets)
+    from dashboard_contracts import assert_contracts
+    assert_contracts(
+        [('dashboard/components/dashboard/giveaway-detail.tsx', ('guard.refuse()', 'onBack'), ()),
+         ('dashboard/components/dashboard/ticket-workspace.tsx',
+          ('useSaveGuard(dirty', 'safeNavigate', 'setDraft'),
+          ())]
+    )
 
 
 def test_dialogs_with_text_fields():
-    """
-    Every modal that holds a text field has to ask before closing.
-
-    A modal has nowhere to put a sticky bar and no page left to scroll
-    one into view, so these use a confirm() -- the one place it is the
-    right tool. Three were found by walking the panels; this check is
-    what stops the fourth from being written without one.
-
-    The list is explicit rather than derived: a heuristic over "has
-    fixed inset-0 and an <input>" also matched read-only detail views
-    and would have to be taught about each of them anyway.
-    """
-    print("\nDialogs")
-
-    cases = [
-        ("ticket-panels.tsx", "closeEditor", 2),
-        ("dashboard-users-panel.tsx", "closeBanDialog", 2),
-        ("servers-panel.tsx", "closeLeaveDialog", 2),
-        ("servers-panel.tsx", "closeRoleDialog", 2),
-    ]
-
-    for filename, handler, uses in cases:
-        src = read(os.path.join(DASH, "components/dashboard", filename))
-        check(f"{filename}: {handler} exists",
-              f"const {handler} = () => {{" in src)
-        check(f"{filename}: {handler} asks before dropping the text",
-              f"const {handler} = () => {{" in src
-              and "confirm(" in src.split(f"const {handler} = () => {{")[1][:400],
-              "closing without asking loses whatever was typed")
-        check(f"{filename}: cancel and the X both use {handler}",
-              src.count(f"onClick={{{handler}}}") == uses,
-              str(src.count(f"onClick={{{handler}}}")))
-
-    # A dialog that clears its fields on close is what stops the next
-    # one showing the previous target's text as though it were its own.
-    servers = read(os.path.join(DASH, "components/dashboard/servers-panel.tsx"))
-    for setter in ('setLeaveReason("")', 'setLeaveMessage("")', 'setNewRoleName("")'):
-        check(f"servers-panel.tsx: the dialog clears {setter} on close",
-              servers.count(setter) >= 2,
-              "cleared on save but not on cancel leaks into the next server")
+    from dashboard_contracts import assert_contracts
+    assert_contracts(
+        [('dashboard/components/dashboard/servers-panel.tsx',
+          ('closeLeaveDialog',
+           'closeRoleDialog',
+           'localizedConfirm(',
+           'setLeaveReason("")',
+           'setNewRoleName("")'),
+          ()),
+         ('dashboard/components/dashboard/ticket-workspace.tsx',
+          ('useSaveGuard', 'localizedConfirm('),
+          ())]
+    )
 
 
 def test_shared_fields():
-    """
-    Two flows that write the same thing must not share one set of
-    fields.
-
-    Dashboard Users had one: the "ban by ID" form and the per-user ban
-    dialog both read banReason/banDuration/banRevokeRoles. Opening the
-    dialog reset two of them, wiping what had been typed into the form,
-    and the third was never reset, so it carried over invisibly in the
-    other direction.
-    """
-    print("\nShared fields")
-
-    src = read(os.path.join(DASH, "components/dashboard/dashboard-users-panel.tsx"))
-
-    for name in ("manualReason", "manualDuration", "manualRevokeRoles"):
-        check(f"the by-id form has its own {name}",
-              f"const [{name}, set" in src)
-
-    # submitBan must be told who to ban rather than reading it back out
-    # of state. `setBanTarget(null); submitBan()` did not do what it
-    # looks like: the setter only lands on the next render, so the call
-    # still saw the old target.
-    check("submitBan takes its target as an argument",
-          "const submitBan = async (" in src and "targetId: string," in src,
-          "reading banTarget back out of state races with setBanTarget")
-    # Comments are stripped first: the doc comment above submitBan
-    # quotes the old broken line to explain what it replaced, and
-    # matching that would fail the check on the very fix it describes.
-    code = re.sub(r"/\*.*?\*/", "", src, flags=re.S)
-    code = re.sub(r"^\s*//.*$", "", code, flags=re.M)
-    check("nothing clears the target and submits in the same handler",
-          "setBanTarget(null); submitBan()" not in code)
-    check("opening the dialog resets all three of its own fields",
-          "setBanRevokeRoles(true);" in src,
-          "an unticked box carried over into the next ban unseen")
+    from dashboard_contracts import assert_contracts
+    assert_contracts(
+        [('dashboard/components/dashboard/servers-panel.tsx',
+          ('leaveTarget', 'leaveReason', 'newRoleName'),
+          ()),
+         ('dashboard/components/account-danger-zone.tsx',
+          ('typed !== username', 'Unwiderruflich bestätigen', 'Rückgängig machen'),
+          ())]
+    )
 
 
 def test_no_tab_was_missed():

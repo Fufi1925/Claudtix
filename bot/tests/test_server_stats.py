@@ -49,7 +49,7 @@ def wiring() -> None:
     server = (BOT / "api/server.py").read_text(encoding="utf-8")
     cogs = (BOT / "cogs/__init__.py").read_text(encoding="utf-8")
     proxy = (DASH / "app/api/bot/[...path]/route.ts").read_text(encoding="utf-8")
-    sidebar = (DASH / "app/dashboard/layout.tsx").read_text(encoding="utf-8")
+    sidebar = (DASH / "lib/workspace-navigation-items.ts").read_text(encoding="utf-8")
     tabs = (DASH / "components/guild-tabs.tsx").read_text(encoding="utf-8")
     page = DASH / "app/dashboard/guild/[guildId]/server-stats/page.tsx"
 
@@ -67,9 +67,9 @@ def wiring() -> None:
     )
     check(
         "dashboard shows the three exclusive global counters",
-        all(label in panel for label in ("Alle Server", "Alle Nutzer", "Ausgeführte Befehle", "Globale Bot-Statistiken")),
+        all(label in panel for label in ("Alle Server", "Alle Nutzer", "Ausgeführte Befehle", "Das CloudTIX-Netzwerk")),
     )
-    check("premium cards are blurred and locked", "blur-[3px]" in panel and "Premium erforderlich" in panel)
+    check("premium cards are blurred and locked", "const locked" in panel and "!premium" in panel and "disabled=" in panel)
     check("tab sits in the user sidebar", "/server-stats`" in sidebar)
     check("tab is in guild navigation", 'slug: "server-stats"' in tabs)
     check("dashboard page exists", page.is_file())

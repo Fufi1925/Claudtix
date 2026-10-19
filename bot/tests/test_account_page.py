@@ -25,7 +25,7 @@ proxy = (DASH / "app/api/bot/[...path]/route.ts").read_text(encoding="utf-8")
 api = (DASH / "lib/api.ts").read_text(encoding="utf-8")
 route = (BOT / "api/routes/bot.py").read_text(encoding="utf-8")
 store = (BOT / "utils/leveling_store.py").read_text(encoding="utf-8")
-nav = (DASH / "components/site-nav.tsx").read_text(encoding="utf-8")
+nav = (DASH / "components/global-navigation.tsx").read_text(encoding="utf-8")
 
 check("account page retains a login fallback", "<AccountLoginGate />" in page and 'role="dialog"' in gate)
 check("login returns through the success screen", "openLoginPanel" in gate and "loginCallbackUrl(target" in (DASH / "app/auth/login/page.tsx").read_text() and "/auth/success?next=" in navigation)
@@ -40,7 +40,7 @@ check("five useful actions are rendered", actions.count("label:") == 4 and "Abme
 check("the danger zone has two confirmations and exact username", "Bist du sicher?" in danger and "Unwiderruflich bestätigen" in danger and "typed !== username" in danger)
 check("the deletion request has a ten-second undo", "Rückgängig machen" in danger and "10-Sekunden-Rücknahmefrist" in danger)
 check("retained data is explained", all(word in danger for word in ("XP", "Voice-Zeit", "Servereinstellungen", "Art. 17 Abs. 3")))
-check("the account page is reachable from navigation", 'href="/konto"' in nav and 'label="Mein Konto"' in nav)
+check("the account page is reachable from navigation", 'href="/konto"' in nav and 'aria-label={copy("Mein Konto", "My account")}' in nav)
 check("no reference-site demo statistics remain", "Total wealth" not in page and "Commands used" not in page and "Dragon Pearls" not in page)
 
 print(f"\n{len(failures)} failures")

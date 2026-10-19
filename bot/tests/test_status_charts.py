@@ -86,7 +86,7 @@ def test_latency_chart():
     check("the caption names the scale", "ms" in caption and "0–" in caption,
           f"{caption} -- a bar chart without a maximum shows the shape "
           "and nothing else")
-    check("and the average", "ø" in caption, caption)
+    check("and the average", "avg" in caption, caption)
 
     # Rising values must produce rising bars, or the chart is decorative.
     rising = charts.latency_chart([slot(50 * (i + 1)) for i in range(8)])[0]
@@ -131,7 +131,7 @@ def test_latency_chart():
     check("and differs from every bar height",
           charts.UNKNOWN not in charts.BLOCKS, charts.UNKNOWN)
     check("and the legend explains it",
-          "keine Daten" in gapped[1], gapped[1])
+          "no data" in gapped[1], gapped[1])
 
     # The outage rule -- the bug found while building this.
     outage = charts.latency_chart(
@@ -143,12 +143,12 @@ def test_latency_chart():
           "as 'slowest measurement', not 'no measurement'")
     check("it appears in the chart", charts.OUTAGE in outage[0], outage[0])
     check("and is explained",
-          "nicht erreichbar" in outage[1], outage[1])
+          "unreachable" in outage[1], outage[1])
 
     # The legend must not list marks that are not there.
     clean = charts.latency_chart([slot(120)] * 24)
     check("no legend when nothing needs explaining",
-          "keine Daten" not in clean[1] and "nicht erreichbar" not in clean[1],
+          "no data" not in clean[1] and "unreachable" not in clean[1],
           f"{clean[1]} -- otherwise the caption is longer than the chart")
 
 
@@ -159,20 +159,20 @@ def test_availability_chart():
 
     marks, caption = charts.availability_chart([slot(120)] * 24)
     check("all good is all green", marks.count("🟩") == 24, marks)
-    check("and says so", "keine Störung" in caption, caption)
+    check("and says so", "no outages" in caption, caption)
 
     marks, caption = charts.availability_chart(
         [slot(120)] * 10 + [slot(bad=True)] * 2 + [slot(120)] * 12
     )
     check("an outage is red", marks.count("🟥") == 2, marks)
-    check("and counted", "2× Störung" in caption, caption)
+    check("and counted", "2× outage" in caption, caption)
 
     marks, caption = charts.availability_chart(
         [slot(120)] * 10 + [slot(known=False)] * 3 + [slot(120)] * 11
     )
     check("a gap is neither green nor red", marks.count("⬛") == 3, marks)
     check("and is named",
-          "keine Daten" in caption,
+          "no data" in caption,
           "these are the slots where the watcher itself was not running")
 
     # The two charts must disagree about nothing.
@@ -337,14 +337,14 @@ def test_panel():
         ))
 
         check("it has an availability section",
-              "Erreichbarkeit" in text, text[:120])
-        check("and a latency chart", "Antwortzeit" in text, "")
+              "Availability" in text, text[:120])
+        check("and a latency chart", "Response time" in text, "")
         check("and the longer uptime figure",
               "99." in text and "%" in text, "")
         check("the outage is visible", "🟥" in text, "")
-        check("the window is stated", "letzte 24 Stunden" in text, text[:120])
+        check("the window is stated", "last 24 hours" in text, text[:120])
         check("it says the values are measured",
-              "gemessen" in text,
+              "measured" in text,
               "this panel has no simulated figure on it, unlike the "
               "template bot's row on the live panel")
 
@@ -358,7 +358,7 @@ def test_panel():
             hours=24, persistent=False,
         ))
         check("no volume is warned about",
-              "ohne Volume" in warned,
+              "No persistent volume" in warned,
               "otherwise the chart quietly covers whatever survived the "
               "last deploy")
 
@@ -371,9 +371,9 @@ def test_panel():
             hours=24, persistent=True,
         ))
         check("an empty record says so",
-              "keine Messwerte" in blank, blank[:200])
+              "no measurements" in blank, blank[:200])
         check("and claims nothing about that window",
-              "keine Störung" not in blank,
+              "no outages" not in blank,
               "an unwatched window is not a quiet one")
         check("and invents no percentage",
               "%" not in blank, blank[:200])
@@ -387,12 +387,12 @@ def test_command():
 
     source = open(os.path.join(STATUS, "status_bot.py"), encoding="utf-8").read()
 
-    check("there is a /verlauf command", 'name="verlauf"' in source, "")
+    check("there is a /verlauf command", 'name="history"' in source, "")
 
-    body = source.split('name="verlauf"')[1].split("@self.tree.command")[0]
-    check("the window can be chosen", "stunden" in body, "")
+    body = source.split('name="history"')[1].split("@self.tree.command")[0]
+    check("the window can be chosen", "hours" in body, "")
     check("and is clamped",
-          "max(1, min(168, stunden))" in body,
+          "max(1, min(168, hours))" in body,
           "an unbounded window reads the whole table into memory")
     check("the chart is always 24 columns wide",
           "count=24" in body,

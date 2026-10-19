@@ -90,9 +90,11 @@ def test_support_proxy_is_owner_gated_and_tab_is_grouped():
     assert "ownsGuildOnDiscord(guildId)" in proxy
     assert "hasAcceptedSupportAccess" in auth
     assert 'name: "Support"' in admin and 'ids: ["support", "support-rankings"]' in admin
-    assert 'name: "Hilfe"' in layout and "pendingSupportRequests" in layout
-    assert "Es kann sich um ein ernstes Problem handeln" in guild_panel
-    assert "Bitte bewerte unseren Admin von 1 bis 10 Sternen" in guild_panel
+    navigation = open("dashboard/lib/workspace-navigation-items.ts", encoding="utf-8").read()
+    assert 'name: "Hilfe"' in navigation and "access.supportRequests" in navigation
+    assert "pendingSupportRequests" in layout
+    assert "Was die Freigabe bedeutet" in guild_panel
+    assert "Bitte eine Bewertung auswählen" in guild_panel
     assert "Dashboard-Bugs prüfen" in admin_panel and "Discord-Bugs prüfen" in admin_panel
     assert "Anfrage löschen" in admin_panel
     assert 'label: "Rankings"' in admin and 'ids: ["support", "support-rankings"]' in admin

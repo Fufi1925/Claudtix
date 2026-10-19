@@ -281,9 +281,9 @@ def test_zahlen_stimmen():
     treffer = re.search(r'const PREFIX = "([^"]+)"', code)
     check("das Praefix steht als Konstante da", treffer is not None)
     if treffer:
-        startseite = read(os.path.join(DASH, "app", "page.tsx"))
+        startseite = read(os.path.join(BOT, "utils", "Tools.py"))
         check("und passt zur Startseite",
-              f"Standard ist {treffer.group(1)}" in startseite,
+              f'DEFAULT_PREFIX = "{treffer.group(1)}"' in startseite,
               "zwei Angaben zum Praefix laufen auseinander")
 
     # Die aufgezaehlten Bereiche duerfen nicht mehr sein als es gibt.

@@ -78,12 +78,12 @@ async def log(guild, settings, user_id, reason, blocked, status):
             pass
 
 
-async def revoke(bot, guild_id, user_id, reason, blocked=(), *, generation=None):
+async def revoke(bot, guild_id, user_id, reason, blocked=(), *, generation=None, notify=True):
     async with watch_lock(guild_id, user_id):
-        return await _revoke(bot, guild_id, user_id, reason, blocked, generation=generation)
+        return await _revoke(bot, guild_id, user_id, reason, blocked, generation=generation, notify=notify)
 
 
-async def _revoke(bot, guild_id, user_id, reason, blocked=(), *, generation=None):
+async def _revoke(bot, guild_id, user_id, reason, blocked=(), *, generation=None, notify=True):
     guild = bot.get_guild(int(guild_id))
     if guild is None:
         return
@@ -128,7 +128,7 @@ async def _revoke(bot, guild_id, user_id, reason, blocked=(), *, generation=None
         changed = old is None or not old[1] or old[2] != status
         if changed:
             await log(guild, settings, user_id, reason, blocked, status)
-        if changed and status != "role_error":
+        if notify and changed and status != "role_error":
             try:
                 await member.send(view=StatusCard(
                     "Erneute Verifizierung erforderlich",

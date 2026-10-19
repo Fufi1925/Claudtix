@@ -108,6 +108,8 @@ async def _handle(bot, guild_id, action, data=None, delete_message=True):
                     raise HTTPException(403, "Das Teamlisten-Modul ist deaktiviert.")
                 if action == "publish" and not groups:
                     raise HTTPException(400, "Bitte zuerst mindestens eine Teamrolle hinzufügen.")
+                if action == "publish" and not config.get("channel_id"):
+                    raise HTTPException(400, "Bitte einen vorhandenen Textkanal auswählen.")
                 upload = await asyncio.to_thread(media.decode_upload, data["image_upload"]) if "image_upload" in data else None
                 if config.get("show_image") and config.get("image_source") == "upload" and not (upload or ("image_upload" not in data and config.get("image_key"))):
                     raise ValueError("Bitte zuerst ein eigenes Bild oder GIF auswählen.")

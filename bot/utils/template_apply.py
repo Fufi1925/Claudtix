@@ -647,6 +647,10 @@ async def apply_features(guild, payload: dict, wanted: dict[str, bool],
                 # Serialize quota checks and writes with other dashboard saves.
                 await db.execute("BEGIN IMMEDIATE")
                 tables = block.get("tables") or {}
+                for unknown in tables.keys() - set(allowed_tables):
+                    report.skipped.append(
+                        f"Einstellungen {label}: Tabelle {unknown} gehört nicht dazu"
+                    )
                 # Parents must exist before local category foreign keys are mapped.
                 for table in allowed_tables:
                     rows = tables.get(table) or []

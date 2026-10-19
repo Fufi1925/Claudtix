@@ -46,6 +46,17 @@ class PytestFixtureTests(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(result['status'],'pass',result)
             self.assertIn('1 passed',result['output_tail'])
 
+    async def test_builtin_fixture_without_pytest_import_executes_assertions(self):
+        from utils.system_self_test import isolated_test
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory)/'test_implicit_fixture.py'
+            for expected in ("42", "43"):
+                path.write_text('import os\ndef test_env(monkeypatch):\n'
+                    '    monkeypatch.setenv("CLOUDTIX_FIXTURE_VALUE", "42")\n'
+                    f'    assert os.getenv("CLOUDTIX_FIXTURE_VALUE") == "{expected}"\n')
+                result = await isolated_test(path, timeout=15)
+                self.assertEqual(result['status'], 'pass' if expected == "42" else 'fail', result)
+
     async def test_own_ephemeral_http_fixture_works_but_live_api_remains_blocked(self):
         from utils.system_self_test import isolated_test
         with tempfile.TemporaryDirectory() as directory:

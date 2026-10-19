@@ -1658,9 +1658,9 @@ class TicketActionsView(discord.ui.View):
     @discord.ui.button(label='Request close', custom_id='t_request', emoji=MESSAGE, row=1)
     async def b_request(self, i, b):
         (await asyncio.to_thread(self.cog.db.execute, 'INSERT INTO ticket_workflow(channel_id,last_activity,close_requested_by) VALUES(?,?,?) ON CONFLICT(channel_id) DO UPDATE SET close_requested_by=excluded.close_requested_by', (self.ch_id,time.time(),i.user.id)))
-        await ticket_reply(i, view=Panel('Close this ticket?', 'The support team or ticket creator can confirm this request.', buttons=[discord.ui.Button(label='Confirm',custom_id='t_confirm',style=discord.ButtonStyle.danger),discord.ui.Button(label='Keep open',custom_id='t_cancel')]))
+        await ticket_reply(i, view=Panel('Close this ticket?', 'The support team or ticket creator can confirm this request.', buttons=[discord.ui.Button(label='Confirm',emoji=TICK,custom_id='t_confirm',style=discord.ButtonStyle.danger),discord.ui.Button(label='Keep open',custom_id='t_cancel')]))
 
-    @discord.ui.button(label='Confirm close', custom_id='t_confirm', row=2)
+    @discord.ui.button(label='Confirm close', custom_id='t_confirm', emoji=TICK, row=2)
     async def b_confirm(self, i, b):
         state = (await asyncio.to_thread(self.cog.db.fetchone, 'SELECT close_requested_by FROM ticket_workflow WHERE channel_id=?', (self.ch_id,)))
         if not state or not state['close_requested_by']:

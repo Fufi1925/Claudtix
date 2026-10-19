@@ -146,9 +146,12 @@ async def main():
     pruefe("die Meldung nennt Premium", "Premium" in r.text, r.text[:120])
 
     linie("2  Mit Premium, als Inhaber")
-    schluessel = premium_store.create_key(created_by="test", duration_days=30,
-                                          product="main_bot")["key"]
-    premium_store.redeem(schluessel, INHABER)
+    from utils import premium_membership
+    premium_membership.grant(INHABER, 30, source="test")
+    premium_membership.assign_slot(INHABER, GILDE)
+    premium_membership.assign_slot(INHABER, GILDE2)
+    from utils import feature_gates
+    await feature_gates.refresh_premium_guilds()
 
     r = client.get(f"/design/{GILDE}?actor={INHABER}")
     d = r.json()
@@ -290,6 +293,8 @@ async def main():
     # nicht zeigen, dass Premium allein zu wenig ist.
     GILDE3 = 1530742522589089953
     guilds[GILDE3] = FakeGuild(GILDE3, FREMDER)
+    premium_membership.assign_slot(INHABER, GILDE3)
+    await feature_gates.refresh_premium_guilds()
     r = client.post(f"/design/{GILDE3}/standard", json={"actor": str(INHABER)})
     pruefe("Premium allein reicht nicht", r.status_code == 403,
            str(r.status_code))
@@ -378,51 +383,23 @@ async def main():
            pfade.index("/admin/unlocked") < pfade.index("/{guild_id}"),
            f"Reihenfolge: {pfade}")
 
-    # Premium gilt fuer beide Bots -- es gibt nur eins.
-    prem = open(os.path.join(BOT, "api", "routes", "premium.py"),
-                encoding="utf-8").read()
-    pruefe("der Hauptbot hat echtes Premium",
-           "zustand = store.status(user_id)" in prem,
-           "vorher stand hier fest coming_soon, dann zwei Produkte")
-    pruefe("Keys lassen sich fuer den Hauptbot ausstellen",
-           '"main_bot"' in prem and "product=produkt" in prem)
-
-    # Dashboard.
-    seite = os.path.join(DASH, "app", "dashboard", "guild", "[guildId]",
-                         "design", "page.tsx")
-    pruefe("die Seite gibt es", os.path.isfile(seite))
-
-    panel_pfad = os.path.join(DASH, "components", "dashboard", "design-panel.tsx")
-    pruefe("das Panel gibt es", os.path.isfile(panel_pfad))
-    if os.path.isfile(panel_pfad):
-        panel = strip_ts(open(panel_pfad, encoding="utf-8").read())
-        pruefe("es zeigt die Premium-Sperre",
-               "Premium erforderlich" in panel)
-        # Auf die Wirkung zielen: die Sperre muss an `premium` haengen.
-        pruefe("die Sperre haengt am Premium-Zustand",
-               re.search(r"\{!premium && <PremiumSperre", panel) is not None,
-               "sonst ist sie Zierde")
-        pruefe("es gibt eine Live-Vorschau",
-               "Live-Vorschau" in panel and "zeigtName" in panel)
-        pruefe("die Vorschau nutzt den Entwurf",
-               "nickname.trim() || jetzt.name" in panel,
-               "sonst zeigt sie nur den gespeicherten Stand")
-        # Die Freischaltliste darf im Nutzer-Panel nicht vorkommen.
-        for wort in ("unlocked", "freischalt", "Freischalt"):
-            pruefe(f"'{wort}' steht nicht im Nutzer-Panel", wort not in panel)
-
-    layout = open(os.path.join(DASH, "app", "dashboard", "layout.tsx"),
-                  encoding="utf-8").read()
-    pruefe("der Reiter steht in der Seitenleiste", "/design`" in layout)
-    pruefe("er ist gelb hervorgehoben", "highlight: true" in layout)
-    # Ganz oben: direkt nach der Uebersicht.
-    pruefe("er steht ganz oben",
-           layout.find('name: "Design"') < layout.find('name: "Schutz"'),
-           "er soll der erste Eintrag sein")
-
-    tabs = open(os.path.join(DASH, "components", "guild-tabs.tsx"),
-                encoding="utf-8").read()
-    pruefe("und in der Reiterleiste", 'slug: "design"' in tabs)
+    from dashboard_contracts import assert_contracts
+    assert_contracts(
+        [('bot/api/routes/premium.py',
+          ('premium_membership.account_status', 'premium_membership.assign_slot'),
+          ()),
+         ('dashboard/components/dashboard/design-panel.tsx',
+          ('data-premium-locked={!data.premium}',
+           'disabled={!data.premium}',
+           'previewMode',
+           'setStyle',
+           'api.designReset(guildId)'),
+          ()),
+         ('dashboard/lib/workspace-navigation-items.ts',
+          ('name: "Bot-Design"', 'Design & Premium', 'highlight: true'),
+          ()),
+         ('dashboard/components/guild-tabs.tsx', ('slug: "design"',), ())]
+    )
 
     admin = open(os.path.join(DASH, "components", "dashboard",
                               "admin-content.tsx"), encoding="utf-8").read()

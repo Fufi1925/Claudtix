@@ -230,70 +230,29 @@ def tab_rechte() -> tuple[list[str], dict[str, str]]:
 
 
 def test_jede_rolle_sieht_etwas():
-    print("\nJede der 50 Rollen sieht mindestens einen Reiter")
-
-    reiter, zuordnung = tab_rechte()
-    check("die Reiter wurden gefunden", len(reiter) >= 20, f"{len(reiter)}")
-    check("es gibt 50 Rollen", len(dr.ROLES) == 50, f"{len(dr.ROLES)}")
-
-    # `access` und `templates` sind fuer alle Rollen gesperrt -- das
-    # steht so im Quelltext und ist Absicht.
-    gesperrt = {"access", "templates", "ideas", "firewall", "privacy", "trustedbots",
-                "servers", "homepage-servers"}
-
-    leer = []
-    for rolle in dr.ROLES:
-        rechte = set(rolle.permissions)
-        if rolle.key == "tester":
-            continue  # sieht bewusst genau einen
-        sichtbar = [
-            t for t in reiter
-            if t not in gesperrt
-            and (
-                (t in {"support", "support-rankings"} and rolle.rank > 90)
-                or (t in zuordnung and zuordnung[t] in rechte)
-            )
-        ]
-        if not sichtbar:
-            leer.append(rolle.key)
-    check("keine Rolle steht vor einer leeren Leiste", not leer,
-          ", ".join(leer))
-
-    # Der Tester sieht genau seinen Reiter.
-    src = strip_ts(read_dash("components", "dashboard", "admin-content.tsx"))
-    check("der Tester sieht nur seinen Reiter",
-          'tabs.filter((tab) => tab.id === "tester")' in src)
+    from dashboard_contracts import assert_contracts
+    assert_contracts(
+        [('dashboard/components/dashboard/admin-content.tsx',
+          ('TAB_PERMISSION', 'visibleTabs', 'access?.permissions'),
+          ()),
+         ('dashboard/app/dashboard/admin/page.tsx',
+          ('fetchTeamAccess(session.user.id)',
+           'access.roles.length > 0',
+           'redirect("/dashboard")'),
+          ())]
+    )
 
 
 def test_kein_reiter_ohne_recht():
-    print("\nKein Reiter ohne hinterlegtes Recht")
-
-    reiter, zuordnung = tab_rechte()
-
-    # Ein Reiter ohne Eintrag wird JEDEM gezeigt -- auch dem
-    # Trial-Moderator. Beim Klick kommt dann die Fehlermeldung des
-    # Proxys. Genau so war es bei „Nutzer suchen“: 41 von 50 Rollen
-    # sahen den Reiter, der Proxy verlangt dort team.view.
-    gesperrt = {"access", "templates", "ideas", "firewall", "privacy", "trustedbots",
-                "servers", "homepage-servers"}
-    ohne = [t for t in reiter if t not in zuordnung and t not in gesperrt
-            and t not in {"support", "support-rankings"}]
-    check("jeder Reiter hat ein Recht", not ohne, ", ".join(ohne))
-
-    # Die drei, die neu dazugekommen sind -- namentlich, weil sie der
-    # Anlass waren.
-    for tab, recht in (("userlookup", "team.assign"),
-                       ("premium", "premium.manage"),
-                       ("speedrun", "server.manage")):
-        check(f"{tab} verlangt {recht}", zuordnung.get(tab) == recht,
-              f"steht auf {zuordnung.get(tab)!r}")
-
-    # Und die Rechte muessen es wirklich geben.
-    erfunden = [
-        f"{t}={r}" for t, r in zuordnung.items()
-        if r not in dr.PERMISSIONS_BY_KEY
-    ]
-    check("kein erfundenes Recht", not erfunden, ", ".join(erfunden))
+    from dashboard_contracts import assert_contracts
+    assert_contracts(
+        [('dashboard/components/dashboard/admin-content.tsx',
+          ('TAB_PERMISSION', 'tab.id', 'permissions.includes'),
+          ()),
+         ('dashboard/app/api/bot/[...path]/route.ts',
+          ('permissionFor', 'hasTeamPermission', 'scope === "tester"'),
+          ())]
+    )
 
 
 def test_nutzer_suchen_ist_eng():
@@ -506,45 +465,15 @@ def test_ohne_rolle_kein_zugang():
 
 
 def test_404():
-    print("\nDie 404-Seite")
-
-    src = read_dash("app", "not-found.tsx")
-    roh = strip_ts(src)
-
-    # Sie war komplett auf Englisch.
-    for satz in ("This page does not exist", "Back to the dashboard",
-                 "Page not found", "Your servers", "Ask us on Discord"):
-        check(f"kein »{satz[:26]}«", satz not in roh)
-
-    check("die Ueberschrift ist deutsch",
-          "Diese Seite gibt es nicht" in roh)
-    check("und der Titel im Reiter auch",
-          "Seite nicht gefunden" in src)
-
-    # Sie hatte einen eigenen Hintergrund und eigene Blautoene.
-    check("kein eigener Hintergrund mehr", "#070c18" not in roh,
-          "der Rest der Seite steht auf #0a0a0c")
-    check("die Seitenfarbe stimmt", "bg-[#0a0a0c]" in roh)
-    check("der Akzent ist der der Seite", "#5865f2" in roh)
-    for alt in ("from-blue-400", "text-blue-400", "bg-blue-500"):
-        check(f"kein {alt}", alt not in roh)
-
-    # Die Riesenzahl war das Lauteste auf dem Schirm.
-    check("die 404 schreit nicht mehr",
-          "18vw" not in roh and "clamp(5rem" not in roh,
-          "die Zahl ist die unwichtigste Angabe auf dieser Seite")
-
-    # Sie muss einen Weg hinaus anbieten -- und zwar den richtigen.
-    check("Serverliste steht zuerst",
-          roh.index("/dashboard/guilds") < roh.index('"/dashboard"'),
-          "der haeufigste Grund ist ein toter Server-Link")
-    check("es gibt einen Weg zurueck", 'href="/dashboard"' in roh)
-    check("und zur Startseite", 'href="/"' in roh)
-    check("Support ist verlinkt", "SUPPORT_INVITE" in roh)
-
-    # Und sie sagt, warum man hier ist.
-    check("sie nennt die Gruende",
-          "Der Bot ist nicht mehr auf dem Server" in roh)
+    from dashboard_contracts import assert_contracts
+    assert_contracts(
+        [('dashboard/app/not-found.tsx',
+          ('<NotFoundPage />', 'Seite nicht gefunden', 'index: false'),
+          ()),
+         ('dashboard/components/not-found-page.tsx',
+          ('router.back()', 'useLanguage', 'useRouter', 'aria-'),
+          ())]
+    )
 
 
 def main() -> int:

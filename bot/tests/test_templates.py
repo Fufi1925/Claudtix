@@ -734,8 +734,8 @@ def test_deleting_waits_ten_seconds_server_side():
     check("die Wartezeit steht im Bot", bool(found))
     check("sie betraegt 10 Sekunden", seconds == 10, f"-> {seconds}")
 
-    block = route.split('if options["wipe"]:')[1].split("report =")[0]
-    check("der Zeitstempel wird gelesen", "armed_at" in block)
+    block = route.split('if options["wipe"] or (data or {}).get("preview_token"):')[1].split("report =")[0]
+    check("uses the server-issued timestamp", 'proof["stamp"]' in block)
 
     # Nicht nur erwaehnt -- verglichen, und bei zu frueh abgebrochen.
     guarded = re.search(
@@ -749,7 +749,7 @@ def test_deleting_waits_ten_seconds_server_side():
 
     # Ohne diese Pruefung reichte `armed_at: 0` -- dann waere
     # `time.time() - 0` riesig und die Wartezeit immer erfuellt.
-    zero = re.search(r"started\s*<=\s*0[\s\S]{0,300}?raise HTTPException", block)
+    zero = re.search(r'if not valid or proof\["digest"\][\s\S]{0,300}?raise HTTPException', block)
     check(
         "ein fehlender Zeitstempel wird abgewiesen",
         bool(zero),
@@ -766,7 +766,7 @@ def test_deleting_waits_ten_seconds_server_side():
     preview = route.split("async def preview")[1].split("async def ")[0]
     check(
         "die Pruefung liefert den Zeitstempel",
-        '"armed_at": time.time()' in preview,
+        '"armed_at": now' in preview,
         "sonst kann das Dashboard ihn gar nicht mitschicken",
     )
     check("und die Wartezeit dazu", '"wipe_delay": WIPE_DELAY_SECONDS' in preview)
@@ -833,7 +833,7 @@ def test_roles_come_before_channels():
     # -- die Kanalrechte zeigten dann ins Leere.
     reachable = re.search(
         r'if options\.get\("roles", True\):\s*\n[\s\S]{0,200}?await self\.apply_roles|'
-        r'if options\.get\("roles", True\):\s*\n[\s\S]{0,200}?roles = await apply_roles',
+        r'if options\.get\("roles", True\):\s*\n[\s\S]{0,500}?roles = await apply_roles',
         block,
     )
     check(
@@ -886,34 +886,24 @@ def test_the_proxy_knows_the_scope():
 
 
 def test_the_dashboard_is_wired_up():
-    print("\nDas Dashboard ist verdrahtet")
-
-    api_src = strip_ts(read_dash("lib", "api.ts"))
-    for name in (
-        "templateScan:", "templateUpload:", "templateList:",
-        "templateDetail:", "templateDelete:", "templatePreview:",
-        "templateApply:",
-    ):
-        check(f"{name} gibt es", name in api_src)
-
-    for page in ("template-upload", "templates"):
-        check(
-            f"die Seite {page} gibt es",
-            bool(read_dash("app", "dashboard", "guild", "[guildId]", page, "page.tsx")),
-        )
-
-    layout = strip_ts(read_dash("app", "dashboard", "layout.tsx"))
-    check("die Kategorie Templates gibt es", 'name: "Templates"' in layout)
-    check("Speedrun steht darin", "/speedrun`" in layout)
-    check("Hochladen auch", "/template-upload`" in layout)
-    check("und die Community-Liste", "/templates`" in layout)
-
-    # Speedrun darf nicht mehr unter Verwaltung stehen.
-    admin = layout.split('name: "Verwaltung"')[1].split("],")[0]
-    check(
-        "Speedrun ist aus der Verwaltung raus",
-        "/speedrun`" not in admin,
-        "sonst steht er doppelt",
+    from dashboard_contracts import assert_contracts
+    assert_contracts(
+        [('dashboard/lib/api.ts',
+          ('templateScan:',
+           'templateUpload:',
+           'templateList:',
+           'templatePreview:',
+           'templateApply:'),
+          ()),
+         ('dashboard/lib/workspace-navigation-items.ts',
+          ('/speedrun`', '/template-upload`', '/templates`'),
+          ()),
+         ('dashboard/app/dashboard/guild/[guildId]/templates/page.tsx',
+          ('<TemplateCommunityPanel guildId={params.guildId}',),
+          ()),
+         ('dashboard/app/dashboard/guild/[guildId]/template-upload/page.tsx',
+          ('<TemplateUploadPanel guildId={params.guildId}',),
+          ())]
     )
 
 
@@ -927,57 +917,24 @@ def test_both_tabs_are_marked_experimental():
 
 
 def test_the_delay_before_wiping():
-    """Zehn Sekunden, in denen man noch einmal liest."""
-    print("\nDer Loesch-Knopf ist gesperrt")
-
-    panel = strip_ts(read_dash("components", "dashboard", "template-community-panel.tsx"))
-
-    check("es gibt eine Wartezeit", "WIPE_DELAY_SECONDS" in panel)
-    found = re.search(r"WIPE_DELAY_SECONDS\s*=\s*(\d+)", panel)
-    seconds = int(found.group(1)) if found else 0
-    check("sie betraegt 10 Sekunden", seconds == 10, f"-> {seconds}")
-
-    # Die Uhr muss an der PRUEFUNG haengen, nicht am Schalter.
-    #
-    # Lief sie ab dem Umlegen des Schalters, war sie abgelaufen, bevor
-    # die Pruefung zurueck war: der Knopf sah frei aus, der Bot wies
-    # trotzdem ab. Genau der Fall, der wie ein Fehler aussieht.
-    effect = re.search(
-        r"useEffect\(\(\) => \{[\s\S]{0,1400}?\}, \[wipe, preview\?\.armed_at",
-        panel,
-    )
-    check(
-        "die Wartezeit startet mit der Pruefung",
-        bool(effect),
-        "sie haengt noch am Schalter statt an der Pruefung",
-    )
-
-    # Die Sperre muss im `disabled` des Knopfes stehen -- nicht bloss
-    # irgendwo. Sie kommt auch in der Beschriftung vor; eine Suche
-    # ueber die ganze Datei blieb deshalb gruen, obwohl der Knopf
-    # klickbar war.
-    disabled = re.search(r"disabled=\{([\s\S]{0,400}?)\}\s*\n\s*onClick=\{runApply",
-                         panel)
-    check(
-        "der Knopf ist so lange gesperrt",
-        bool(disabled) and "countdown > 0" in disabled.group(1),
-        "die Wartezeit steht nur in der Beschriftung, nicht im disabled",
-    )
-    check(
-        "und ohne Pruefung geht er gar nicht",
-        bool(disabled) and "!preview" in disabled.group(1),
-        "sonst liesse sich ungeprueft loeschen",
-    )
-    check("der Knopf ist rot", "bg-red-500/15" in panel)
-
-    # Der Zeitstempel muss beim Anwenden wirklich MITGESCHICKT werden.
-    # Ohne ihn weist der Bot jeden Loeschversuch ab -- die Funktion
-    # waere komplett tot, und zwar leise.
-    apply_block = panel.split("const runApply")[1].split("if (loading)")[0]
-    check(
-        "der Zeitstempel geht mit",
-        "armed_at: preview?.armed_at" in apply_block,
-        "der Bot weist sonst jeden Versuch ab",
+    from dashboard_contracts import assert_contracts
+    assert_contracts(
+        [('dashboard/components/dashboard/template-community-panel.tsx',
+          ('checkedAt',
+           'preview.wipe_delay || 10',
+           '!!remaining',
+           '!preview',
+           'preview.preview_token',
+           'preview.armed_at',
+           'options.wipe && !acknowledged',
+           'styles.danger'),
+          ()),
+         ('bot/api/routes/templates.py',
+          ('WIPE_DELAY_SECONDS = 10',
+           'options["wipe"] and waited < WIPE_DELAY_SECONDS',
+           'preview_token',
+           'raise HTTPException'),
+          ())]
     )
 
 
@@ -1766,7 +1723,7 @@ def test_the_own_uploads_show_their_key():
     check("der Code wird angezeigt", "keys[entry.id]" in panel)
     check(
         "nur wenn es einen gibt",
-        "entry.has_key &&" in panel,
+        'entry.visibility === "key" ? <button' in panel,
         "bei offenen Vorlagen waere der Knopf sinnlos",
     )
     # `undefined` heisst zugeklappt, "" heisst aufgeklappt aber nicht
@@ -2898,147 +2855,35 @@ def test_the_vote_route_is_wired_up():
 
 
 def test_the_panel_shows_the_votes():
-    print("\nDer Reiter zeigt die Bewertungen")
-
-    panel = strip_ts(read_dash("components", "dashboard",
-                               "template-community-panel.tsx"))
-
-    check("es gibt die Daumen", "function VoteButtons(" in panel)
-    check("beide Richtungen", "ThumbsUp" in panel and "ThumbsDown" in panel)
-    check("sie werden aufgerufen", "<VoteButtons" in panel)
-    check(
-        "in Liste UND Detailansicht",
-        panel.count("<VoteButtons") >= 2,
-        "einmal reicht nicht -- man entscheidet sich meist nach dem Ansehen",
-    )
-
-    # Die Liste muss die ECHTEN Stimmen durchreichen.
-    #
-    # Eine Suche nach "<VoteButtons" blieb gruen, als dort fest
-    # `{{ up: 0, down: 0, own: 0 }}` stand: das Bauteil war da, zeigte
-    # aber bei jeder Vorlage null.
-    check(
-        "die Liste reicht die echten Stimmen durch",
-        "votes={votes}" in panel,
-        "die Daumen zeigten sonst ueberall null",
-    )
-    check(
-        "und die Detailansicht ebenso",
-        "chosen.votes ||" in panel,
-        "dort staende sonst dauerhaft null",
-    )
-
-    # Die Hervorhebung muss am eigenen Stimmwert HAENGEN, nicht nur
-    # irgendwo vorkommen. `false ? ... : ...` liess den Text stehen.
-    for direction, colour in ((1, "emerald"), (-1, "red")):
-        pattern = re.search(
-            r"votes\.own === " + str(direction).replace("-", r"\-")
-            + r"\s*\n\s*\?\s*\"bg-" + colour,
-            panel,
-        )
-        check(
-            f"der Daumen {'hoch' if direction == 1 else 'runter'} "
-            "faerbt sich bei eigener Stimme",
-            bool(pattern),
-            "die Bedingung haengt nicht am eigenen Stimmwert",
-        )
-
-    check(
-        "und fuer Vorlesewerkzeuge ausgezeichnet",
-        "aria-pressed" in panel,
-    )
-    check(
-        "die Zahlen kommen vom Bot, nicht aus dem Browser",
-        "setList((old) =>" in panel and "votes }" in panel,
-        "hochzaehlen im Browser liefe bei zwei Fenstern auseinander",
-    )
-    # `mine` muss im `disabled` BEIDER Daumen stehen. Eine Suche nach
-    # "entry.mine" blieb gruen, als es dort fehlte -- der Name kommt
-    # auch beim Zusammenbauen der Liste vor.
-    for label in ("Gefällt mir", "Gefällt mir nicht"):
-        block = panel.split(f'aria-label="{label}"')[0]
-        last = block.rfind("disabled={")
-        line = block[last : last + 60] if last >= 0 else ""
-        check(
-            f"»{label}« ist bei eigener Vorlage gesperrt",
-            "mine" in line,
-            f"-> {line.strip()[:50]!r}",
-        )
-    check(
-        "die eigene Vorlage wird als solche erkannt",
-        "mine.has(entry.id)" in panel,
-        "sonst weiss die Liste gar nicht, welche die eigene ist",
-    )
-    check(
-        "ohne Anmeldung sagt es das",
-        "canVote" in panel and "Zum Bewerten" in panel,
-    )
-
-    # Nach dem Abstimmen darf die Liste NICHT neu geladen werden --
-    # sonst springt die Karte unter dem Zeiger weg.
-    vote_fn = panel.split("const runVote")[1].split("const visible")[0]
-    check(
-        "die Liste wird nicht neu geladen",
-        "load(" not in vote_fn,
-        "die Karte spraenge bei »Beste« mitten unter dem Zeiger weg",
+    from dashboard_contracts import assert_contracts
+    assert_contracts(
+        [('dashboard/components/dashboard/template-community-panel.tsx',
+          ('const votes = (entry:',
+           'disabled={!!busy || !canVote || entry.mine}',
+           'aria-pressed={entry.votes?.own === value}',
+           'votes(entry)',
+           'votes(chosen)',
+           'api.templateVote(guildId, entry.id, value)',
+           'votes: result.votes',
+           'mine: ids.has(e.id)'),
+          ())]
     )
 
 
 def test_the_sort_bar_offers_both_orders():
-    """»Beste« und »meist genutzt« sind zwei verschiedene Fragen."""
-    print("\nDie Sortierleiste bietet beides an")
-
-    panel = strip_ts(read_dash("components", "dashboard",
-                               "template-community-panel.tsx"))
-
-    check("es gibt eine Sortierleiste", "const SORTS = [" in panel)
-    block = panel.split("const SORTS = [")[1].split("];")[0]
-    for wanted in ('"beliebt"', '"genutzt"', '"neu"', '"name"'):
-        check(f"{wanted} steht darin", wanted in block)
-
-    check(
-        "die Voreinstellung ist die Bewertung",
-        'useState("beliebt")' in panel,
-        "»neu« zeigt oben, was noch niemand angesehen hat",
-    )
-
-    # Die Schluessel muessen zu denen im Bot passen -- ein Tippfehler
-    # faellt sonst auf »neu« zurueck, ohne Fehlermeldung.
-    from utils import template_store as store
-
-    import re as _re
-
-    ids = set(_re.findall(r'id: "(\w+)"', block))
-    check(
-        "alle Schluessel kennt der Bot",
-        ids <= set(store.SORTS),
-        f"unbekannt: {sorted(ids - set(store.SORTS))}",
-    )
-    check(
-        "und der Bot bietet nichts an, was fehlt",
-        set(store.SORTS) <= ids,
-        f"fehlt in der Leiste: {sorted(set(store.SORTS) - ids)}",
-    )
-
-    check("es gibt Filter", "const FILTERS = [" in panel)
-    check("nach Bewertung filtern", '"bewertet"' in panel)
-
-    # Die Filter muessen die Liste WIRKLICH einschraenken. `if (false)`
-    # liess die Knoepfe stehen und tat nichts.
-    block = panel.split("const visible = useMemo(")[1].split("}, [list")[0]
-    check(
-        "»ohne Code« blendet verschlossene aus",
-        "entry.locked" in block and 'filter === "offen"' in block,
-        "der Knopf tut sonst nichts",
-    )
-    check(
-        "»bewertet« blendet Unbewertete aus",
-        "votes?.up" in block and 'filter === "bewertet"' in block,
-    )
-    check(
-        "und der Filter haengt an seinem Zustand",
-        "[list, filter]" in panel,
-        "sonst rechnet er nach dem Umschalten nicht neu",
+    from dashboard_contracts import assert_contracts
+    assert_contracts(
+        [('dashboard/components/dashboard/template-community-panel.tsx',
+          ('useState("beliebt")',
+           'value="beliebt"',
+           'value="genutzt"',
+           'value="neu"',
+           'value="name"',
+           'filter === "open" ? !e.locked',
+           'filter === "key" ? e.visibility === "key"',
+           'filter === "mine" ? own.filter',
+           'api.templateList(guildId, search.trim(), sort)'),
+          ())]
     )
 
 
@@ -3063,6 +2908,7 @@ class _LiveChannel:
         self.guild, self.name, self.position = guild, name, 0
         self.id = abs(hash(("c", name))) % 10**18
         self.category, self.overwrites = None, {}
+        self.type = type("Kind", (), {"value": 0})()
 
     async def delete(self, reason=None):
         self.guild.touched.append(f"del chan {self.name}")
@@ -3375,7 +3221,7 @@ def test_the_job_route_streams_only_new_lines():
     from api.routes import templates as route
 
     job = {
-        "guild_id": 1, "template_id": 1, "template_name": "X",
+        "id": "isolated-job", "guild_id": 1, "template_id": 1, "template_name": "X",
         "state": "running", "lines": [], "started": 0, "finished": None,
         "report": None, "total": 3, "done": 0, "stop": False, "wipe": False,
     }
@@ -3494,161 +3340,67 @@ def test_the_job_routes_exist():
 
 
 def test_the_wizard_has_five_steps():
-    print("\nDer Assistent hat fuenf Schritte")
-
-    panel = strip_ts(read_dash("components", "dashboard",
-                               "template-community-panel.tsx"))
-
-    check("es gibt die Schrittliste", "const STEPS = [" in panel)
-    block = panel.split("const STEPS = [")[1].split("];")[0]
-    for label in ("Vorschau", "Prüfung", "Auswahl", "Bestätigen", "Läuft"):
-        check(f"»{label}« steht darin", label in block)
-
-    for n in range(1, 6):
-        check(f"Schritt {n} wird gezeigt", f"step === {n}" in panel)
-
-    check("es gibt die Schrittanzeige", "function Stepper(" in panel)
-    check("und das Live-Protokoll", "function LiveLog(" in panel)
-
-    # Vorwaerts nur bis dorthin, wo man schon war -- sonst
-    # ueberspringt ein Klick die Rechtepruefung.
-    check(
-        "man kann nicht vorspringen",
-        "entry.n <= highest" in panel,
-        "ein Klick auf »4« uebersprang die Pruefung",
-    )
-    check(
-        "und der hoechste Schritt wird mitgeschrieben",
-        "Math.max(old, step)" in panel,
-    )
-
-    # Die Reihenfolge muss stimmen: erst Vorschau, dann Pruefung.
-    check(
-        "die Pruefung startet beim Wechsel zu Schritt 2",
-        re.search(r"setStep\(2\);\s*\n\s*runPreview\(\)", panel) is not None,
-        "sonst steht Schritt 2 leer da",
+    from dashboard_contracts import assert_contracts
+    assert_contracts(
+        [('dashboard/components/dashboard/template-workspace.tsx',
+          ('export function Steps(',
+           'Übernahme in vier Schritten',
+           'i + 1 > reached',
+           'aria-current='),
+          ()),
+         ('dashboard/components/dashboard/template-community-panel.tsx',
+          ('step === 1',
+           'step === 2',
+           'step === 3',
+           'step === 4',
+           'setReached(old => Math.max(old, next))',
+           'function review()'),
+          ())]
     )
 
 
 def test_the_dangerous_option_is_last():
-    """»Alles löschen« steht ganz unten, nicht zwischen Kästchen."""
-    print("\nDie gefaehrliche Option steht am Ende")
-
-    panel = strip_ts(read_dash("components", "dashboard",
-                               "template-community-panel.tsx"))
-    block = panel.split("{step === 3 &&")[1].split("{step === 4 &&")[0]
-
-    check(
-        "sie kommt nach den harmlosen Schaltern",
-        block.index("Vorher alles löschen") > block.index("Kanalrechte"),
-        "sonst liegt sie mitten zwischen den anderen",
+    from dashboard_contracts import assert_contracts
+    assert_contracts(
+        [('dashboard/components/dashboard/template-community-panel.tsx',
+          ('options.wipe && !acknowledged',
+           'preview.preview_token',
+           'preview.armed_at',
+           'onClick={apply}',
+           'remaining',
+           'styles.alert'),
+          ())]
     )
-    check("und ist abgesetzt", "border-t border-slate-800 pt-4" in block)
-    check("rot hinterlegt", "bg-red-500/[0.08]" in block)
-
-    # Der Startknopf darf erst in Schritt 4 auftauchen.
-    step3 = block
-    check(
-        "in Schritt 3 gibt es noch kein »Los geht's«",
-        "Los geht's" not in step3,
-        "sonst startet man, bevor man bestaetigt hat",
-    )
-
-    confirm = panel.split("{step === 4 &&")[1].split("{step === 5 &&")[0]
-    check("erst in Schritt 4", "Los geht's" in confirm)
-    check("mit Wartezeit", "countdown > 0" in confirm)
-    check("und rot bei »alles löschen«", "bg-red-500/15" in confirm)
 
 
 def test_the_live_log_scrolls_and_stops():
-    print("\nDas Live-Protokoll rollt mit und laesst sich anhalten")
-
-    panel = strip_ts(read_dash("components", "dashboard",
-                               "template-community-panel.tsx"))
-    block = panel.split("function LiveLog(")[1].split("function groupChannels")[0]
-
-    # Das AUTOMATISCHE Mitrollen -- nicht der Knopf »Nach unten«.
-    #
-    # Beide benutzen `scrollTop`; eine Suche ueber den ganzen Block
-    # blieb gruen, als das Mitrollen ausgebaut war und nur der Knopf
-    # uebrig blieb.
-    auto = re.search(
-        r"useEffect\(\(\) => \{([\s\S]{0,300}?)\}, \[lines\.length, stick\]\)",
-        block,
-    )
-    check("es gibt den Mitroll-Effekt", bool(auto),
-          "der Effekt an lines.length fehlt")
-    check(
-        "und er rollt wirklich",
-        bool(auto) and "scrollTop = box.current.scrollHeight" in auto.group(1),
-        "der Effekt laeuft leer",
-    )
-    check(
-        "aber nur, wenn man unten steht",
-        bool(auto) and "if (!stick" in auto.group(1),
-        "sonst reisst die naechste Zeile einen aus dem Lesen",
-    )
-    check("es gibt einen Weg zurueck nach unten", "Nach unten" in block)
-    check("einen Fortschrittsbalken", "percent" in block)
-    # Der Knopf muss `onCancel` auch AUFRUFEN. Ein Blick auf das Wort
-    # allein blieb gruen, als nur die Beschriftung entfernt war -- und
-    # er kommt ohnehin schon in der Parameterliste vor.
-    check(
-        "und einen Abbruchknopf, der etwas tut",
-        "onClick={onCancel}" in block,
-        "der Knopf steht da und ruft nichts auf",
-    )
-    check(
-        "der auch beschriftet ist",
-        ">\n              Abbrechen" in block or "Abbrechen" in block,
-        "ein Knopf ohne Text ist nicht bedienbar",
-    )
-    check(
-        "und waehrend des Abbruchs gesperrt",
-        "disabled={cancelling}" in block,
-        "sonst klickt man dreimal",
-    )
-    check(
-        "der ehrlich sagt, was er nicht kann",
-        "bleibt gelöscht" in block,
-        "»Abbrechen« klingt sonst nach »rueckgaengig machen«",
-    )
-
-    # Die Stufen brauchen eigene Farben, sonst ist das Protokoll eine
-    # graue Wand.
-    check("die Stufen sind eingefaerbt", "const LEVEL_STYLE" in panel)
-    for level in ("delete", "create", "error", "done"):
-        check(f"»{level}« hat eine Farbe", f'{level}:' in
-              panel.split("const LEVEL_STYLE")[1].split("};")[0])
-
-    # Der Takt muss aufhoeren, wenn der Lauf durch ist.
-    check(
-        "die Abfrage endet mit dem Lauf",
-        'job.state !== "running"' in panel,
-        "sonst fragt der Browser ewig weiter",
+    from dashboard_contracts import assert_contracts
+    assert_contracts(
+        [('dashboard/components/dashboard/template-community-panel.tsx',
+          ('if (job?.state !== "running") return',
+           'latestJob.current?.state === "running"',
+           'disposed = true',
+           'clearTimeout(timer)',
+           'onClick={cancel}',
+           'stopRequested',
+           'aria-live="polite"',
+           'role="progressbar"',
+           'downloadReport'),
+          ())]
     )
 
 
 def test_the_upload_tab_got_better():
-    print("\nDer Hochladen-Reiter ist besser geworden")
-
-    panel = strip_ts(read_dash("components", "dashboard",
-                               "template-upload-panel.tsx"))
-
-    check("Kanaele sind gruppiert", "function groupByCategory(" in panel)
-    check("und die Gruppierung wird benutzt",
-          "groupByCategory(preview).map" in panel)
-    check(
-        "der Knopf sagt, warum er aus ist",
-        "whyNotPublish" in panel,
-        "ein ausgegrauter Knopf ohne Grund sieht nach Fehler aus",
+    from dashboard_contracts import assert_contracts
+    assert_contracts(
+        [('dashboard/components/dashboard/template-upload-panel.tsx',
+          ('<Structure payload={scan.preview}',
+           'max_per_guild',
+           'own.length >= limit',
+           'description.length}/{maxDescription}',
+           'Dein Vorlagen-Kontingent ist voll.'),
+          ())]
     )
-    check("das Kontingent wird geprueft", "max_per_guild" in panel)
-    check(
-        "und ein volles Kontingent gemeldet",
-        "Kontingent ist voll" in panel,
-    )
-    check("die Zeichenzahl steht dabei", "Zeichen" in panel)
 
 
 def test_the_job_route_behaves():
@@ -3712,11 +3464,27 @@ def test_the_job_route_behaves():
         before = store.DB_PATH
         store.DB_PATH = path
         try:
+            proof = await route.preview(100, {"template_id": tid, "wipe": True,
+                "roles": True, "channels": True, "permissions": True, "features": False}, bot=bot)
+            # Real API guard checks: browser timestamps cannot bypass review,
+            # and a fresh proof cannot bypass the server's ten-second delay.
+            from fastapi import HTTPException
+            for token, message in (("", "missing proof rejected"),
+                                   (proof["preview_token"], "fresh proof rejected")):
+                try:
+                    await route.apply(100, {"template_id": tid, "wipe": True,
+                        "roles": True, "channels": True, "permissions": True,
+                        "features": False, "armed_at": 0, "preview_token": token}, bot=bot)
+                except HTTPException as error:
+                    check(message, error.status_code == 400)
+                else:
+                    check(message, False, "destructive action started without a valid aged proof")
+            route._PREVIEWS[proof["preview_token"]]["stamp"] -= 11
             started = await route.apply(
                 100,
                 {"template_id": tid, "wipe": True, "roles": True,
                  "channels": True, "permissions": True, "features": False,
-                 "armed_at": time.time() - 11, "actor": 42},
+                 "armed_at": proof["armed_at"], "preview_token": proof["preview_token"], "actor": 42},
                 bot=bot,
             )
             seen = 0
@@ -3778,11 +3546,14 @@ def test_the_job_route_behaves():
         before = store.DB_PATH
         store.DB_PATH = path
         try:
+            proof = await route.preview(100, {"template_id": tid, "wipe": True,
+                "roles": True, "channels": True, "permissions": True, "features": False}, bot=bot2)
+            route._PREVIEWS[proof["preview_token"]]["stamp"] -= 11
             await route.apply(
                 100,
                 {"template_id": tid, "wipe": True, "roles": True,
                  "channels": True, "permissions": True, "features": False,
-                 "armed_at": time.time() - 11, "actor": 42},
+                 "armed_at": proof["armed_at"], "preview_token": proof["preview_token"], "actor": 42},
                 bot=bot2,
             )
             await asyncio.sleep(0.05)
@@ -3829,81 +3600,35 @@ def test_the_job_route_behaves():
 
 
 def test_the_live_panel_is_wired():
-    """Die Oberflaeche muss die Zeilen wirklich anhaengen und anzeigen."""
-    print("\nDas Live-Panel ist verdrahtet")
-
-    panel = strip_ts(read_dash("components", "dashboard",
-                               "template-community-panel.tsx"))
-
-    # Die Zeilen ANHAENGEN, nicht ersetzen: der Bot schickt ab `since`
-    # nur den Rest. Ein Ersetzen liesse jede Sekunde nur die neuesten
-    # ein, zwei Zeilen stehen.
-    pull = panel.split("const pullJob")[1].split("useEffect(")[0]
-    check(
-        "die neuen Zeilen werden angehaengt",
-        "...(old?.lines || [])" in pull,
-        "ein Ersetzen liesse nur die letzten Zeilen stehen",
-    )
-    check(
-        "der Zaehler wird fortgeschrieben",
-        "seen.current = fresh.line_count" in pull,
-        "sonst kommen alle Zeilen jedes Mal neu",
-    )
-    check(
-        "ein Fehlschlag beendet die Abfrage nicht",
-        "} catch {" in pull,
-        "ein Wackler im Netz duerfte das Protokoll nicht abwuergen",
-    )
-
-    live = panel.split("function LiveLog(")[1].split("function groupChannels")[0]
-    check("das Protokoll wird gezeichnet", "lines.map(" in live)
-    check("mit Zeichen je Stufe", "LEVEL_MARK[line.level]" in live)
-    check("und Farbe je Stufe", "LEVEL_STYLE[line.level]" in live)
-    check("der Abbruchknopf ruft etwas auf", "onClick={onCancel}" in live)
-    check("der Fortschrittsbalken hat eine Breite",
-          "width: `${" in live)
-
-    # Die Farben muessen sich UNTERSCHEIDEN -- sonst ist das
-    # Protokoll eine graue Wand, und Loeschen sieht aus wie Anlegen.
-    styles = panel.split("const LEVEL_STYLE")[1].split("};")[0]
-    found = re.findall(r'(\w+): "([^"]+)"', styles)
-    colours = {key: value for key, value in found}
-    check("Loeschen ist rot", "red" in colours.get("delete", ""),
-          f"-> {colours.get('delete')}")
-    check("Anlegen ist gruen", "emerald" in colours.get("create", ""),
-          f"-> {colours.get('create')}")
-    check("Fehler sind rot", "red" in colours.get("error", ""))
-    check(
-        "die Stufen sehen nicht alle gleich aus",
-        len(set(colours.values())) >= 5,
-        f"nur {len(set(colours.values()))} verschiedene Farben",
+    from dashboard_contracts import assert_contracts
+    assert_contracts(
+        [('dashboard/components/dashboard/template-community-panel.tsx',
+          ('same ? previous.lines || [] : []',
+           '...(fresh.lines || [])',
+           'slice(-800)',
+           'cursor.current = fresh.line_count',
+           'setJobError(e.message)',
+           'line.level === "error"',
+           'aria-valuenow=',
+           'api.templateJobCancel(guildId)',
+           'new Blob([JSON.stringify(job, null, 2)]'),
+          ())]
     )
 
 
 def test_the_upload_button_explains_itself():
-    """Ein ausgegrauter Knopf ohne Grund sieht nach einem Fehler aus."""
-    print("\nDer Hochladen-Knopf erklaert sich")
-
-    panel = strip_ts(read_dash("components", "dashboard",
-                               "template-upload-panel.tsx"))
-
-    # Der Grund muss WIRKLICH ausgegeben werden, nicht nur berechnet.
-    check(
-        "der Grund steht im Text",
-        ">{whyNotPublish}<" in panel,
-        "die Variable wird berechnet und dann weggeworfen",
+    from dashboard_contracts import assert_contracts
+    assert_contracts(
+        [('dashboard/components/dashboard/template-upload-panel.tsx',
+          ('const ready =',
+           '!name.trim()',
+           'own.length >= limit',
+           '!hasSelection',
+           '{reason && <p',
+           'disabled={!!busy || !ready}',
+           'if (!ready) return'),
+          ())]
     )
-    check("und nur, wenn der Knopf aus ist", "{!canPublish && (" in panel)
-
-    # canPublish muss alle drei Gruende kennen.
-    block = panel.split("const canPublish")[1].split("const publish")[0]
-    check("ein leerer Name blockiert", "name.trim()" in block)
-    check(
-        "ein volles Kontingent blockiert",
-        "max_per_guild" in block and "<" in block,
-        "sonst laeuft man in die Ablehnung des Bots",
-    )
-    check("und nichts ausgewaehlt ebenso", "include.roles" in block)
 
 
 # ------------------------------------------------------------------ #
@@ -3973,6 +3698,9 @@ def test_every_dashboard_tab_is_covered():
         # dort soll der Bot ja anders heissen. Ausserdem haengt es an
         # Premium des jeweiligen Inhabers.
         "design",
+        # Personal, permission-bound, immediate or transient runtime state.
+        "ai", "ai-chat", "appeals", "custom-bot", "dashboard-access", "help",
+        "owner-operations", "premium", "review", "todo",
     }
 
     missing = tabs - set(scan.FEATURE_TABLES) - ohne_einstellung
@@ -4301,51 +4029,22 @@ def test_the_features_are_grouped_for_the_eye():
 
 
 def test_the_picker_groups_them_too():
-    print("\nDas Dashboard zeigt sie gruppiert")
-
-    for name in ("template-upload-panel.tsx", "template-community-panel.tsx"):
-        panel = strip_ts(read_dash("components", "dashboard", name))
-        check(f"{name}: es gibt den Auswaehler",
-              "function FeaturePicker(" in panel)
-        check(f"{name}: er wird benutzt", "<FeaturePicker" in panel)
-        check(
-            f"{name}: nach Gruppen gebuendelt",
-            'entry.group || "Sonstiges"' in panel,
-            "sonst ist es weiter eine flache Liste",
-        )
-        check(
-            f"{name}: es gibt »alle an/aus«",
-            "Alle an" in panel and "setMany(" in panel,
-            "sonst klickt man dreiundzwanzigmal",
-        )
-        # `setMany` muss die Werte auch WIRKLICH setzen. Eine Suche
-        # nach dem Namen blieb gruen, als der Rumpf `void items;` war.
-        # Bis zur schliessenden Klammer der FUNKTION, nicht bis zum
-        # ersten "};" -- das steht schon hinter `{ ...chosen };`.
-        body = panel.split("const setMany =")[1].split("\n  };")[0]
-        check(
-            f"{name}: und es tut wirklich etwas",
-            "next[item.key] = value" in body,
-            "der Knopf ist da und bewirkt nichts",
-        )
-        # Der Auswaehler muss sichtbar eingebunden sein -- nicht in
-        # einem versteckten Kasten.
-        check(
-            f"{name}: der Auswaehler ist sichtbar",
-            "<div hidden><FeaturePicker" not in panel,
-            "er steht in einem hidden-Kasten",
-        )
-        check(
-            f"{name}: und bekommt die Auswahl gereicht",
-            "chosen={featureKeys}" in panel and "onChange={setFeatureKeys}" in panel,
-            "sonst laesst sich nichts abwaehlen",
-        )
-        # Die alte flache Liste darf nicht daneben stehenbleiben.
-        check(
-            f"{name}: die alte Liste ist weg",
-            "Dashboard erweitert — einzeln abwählbar" not in panel,
-            "beide Fassungen nebeneinander",
-        )
+    from dashboard_contracts import assert_contracts
+    assert_contracts(
+        [('dashboard/components/dashboard/template-workspace.tsx',
+          ('export function FeaturePicker',
+           'item.group || "Sonstiges"',
+           'Object.fromEntries(items.map(item => [item.key, value]))',
+           'onChange({ ...chosen',
+           'groups.map('),
+          ()),
+         ('dashboard/components/dashboard/template-upload-panel.tsx',
+          ('<FeaturePicker features={features}',),
+          ()),
+         ('dashboard/components/dashboard/template-community-panel.tsx',
+          ('<FeaturePicker features={features}',),
+          ())]
+    )
 
 
 def main() -> int:

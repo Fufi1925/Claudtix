@@ -554,7 +554,7 @@ def test_verdrahtung():
     print("\n8. Cog, Route, Schema und Dashboard")
     init = read("cogs/__init__.py")
     check("Cog wird importiert",
-          "from .commands.applications import Applications" in init)
+          "'Applications': ('.commands.applications', 'Applications')" in init)
     check("Cog wird hinzugefuegt", "add_cog(Applications(bot))" in init)
 
     quelle = read("cogs/commands/applications.py")
@@ -712,7 +712,7 @@ def test_verdrahtung():
           bool(re.search(r"^\s*ClipboardList,\s*$", tabs, re.M)))
     suche = read_dash("components/global-search.tsx")
     check("in der Suche eingetragen", "/applications" in suche)
-    layout = read_dash("app/dashboard/layout.tsx")
+    layout = read_dash("lib/workspace-navigation-items.ts")
     check("in der Seitenleiste eingetragen", "/applications`" in layout)
     bars = read("tests/test_dashboard_save_bars.py")
     check("in der Ausnahmeliste der Speicherleisten", '"applications",' in bars)

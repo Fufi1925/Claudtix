@@ -133,7 +133,7 @@ def test_header_component():
     # Ownership has to be a fact, not a label.
     check("the header takes isOwner as a prop", "isOwner," in src)
     check("and says something different for a non-owner",
-          "Du verwaltest diesen Server" in src)
+          "Serververwaltung" in src)
     check("the old blanket claim is gone",
           "Serverinhaber-Dashboard" not in code)
 

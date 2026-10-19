@@ -87,6 +87,9 @@ RUN test -f bot/deploy_history.json \
     && echo "[build] deploy history present" \
     || echo "[build] no deploy history -- tester tab will be empty"
 
+# A single compiler fixture runs the real popover geometry test without npm/network.
+COPY --from=dashboard-builder /app/dashboard/node_modules/typescript/lib/typescript.js ./self-test-tooling/typescript.js
+
 # Copy dashboard standalone build
 COPY --from=dashboard-builder /app/dashboard/.next/standalone ./dashboard/standalone
 COPY --from=dashboard-builder /app/dashboard/.next/static ./dashboard/standalone/.next/static

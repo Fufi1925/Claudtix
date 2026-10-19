@@ -284,16 +284,16 @@ def test_announcements():
 
     check("there is an announce method", bool(body.strip()), "")
     check("it fires when the state becomes down",
-          'if now == "down":' in body, "")
+          'if now != "down" and not (previous == "down"' in body, "")
     check("and when it recovers",
           'previous == "down"' in body, "")
     check("the recovery message says how long it lasted",
-          "_duration(outage)" in body,
+          "IncidentView(" in body and "since=since" in body,
           "'it is back' without a duration tells nobody anything")
 
     # The important restraint: everything else is silent.
     check("nothing else is announced",
-              "        else:\n            return" in body,
+              'now in ("online", "starting")' in body,
           "online->starting on a deploy must not ping anybody")
     check("and maintenance is silent",
           "if self.maintenance:\n            return" in body,
@@ -346,15 +346,15 @@ def test_announcements():
           "into an accidental ping")
 
     # The duration wording.
-    check("seconds read as seconds", "Sekunden" in sb._duration(30),
+    check("seconds read as seconds", "seconds" in sb._duration(30),
           sb._duration(30))
-    check("minutes read as minutes", sb._duration(300) == "5 Minuten",
+    check("minutes read as minutes", sb._duration(300) == "5 minutes",
           sb._duration(300))
-    check("one minute is singular", sb._duration(60) == "1 Minute",
+    check("one minute is singular", sb._duration(60) == "1 minute",
           sb._duration(60))
     check("hours include the minutes",
-          sb._duration(3900) == "1 Stunde 5 Minuten", sb._duration(3900))
-    check("and days are days", sb._duration(2 * DAY).startswith("2 Tage"),
+          sb._duration(3900) == "1 hour 5 minutes", sb._duration(3900))
+    check("and days are days", sb._duration(2 * DAY).startswith("2 days"),
           sb._duration(2 * DAY))
 
 
@@ -405,11 +405,11 @@ def test_maintenance():
         maintenance=True, maintenance_note="Datenbank-Umzug",
     ))
     check("maintenance changes the headline",
-          "Geplante Wartung" in during, during[:80])
+          "Scheduled maintenance" in during, during[:80])
     check("and shows the reason",
           "Datenbank-Umzug" in during, during[:200])
     check("but the readings stay real",
-          "HTTP 200" in during and "120 ms" in during,
+          "Statistics are currently unavailable" in during and "Availability: **Online**" in during,
           "maintenance is not a reason to hide what is happening")
 
     # It has to win even while the bot is genuinely unreachable --
@@ -428,19 +428,19 @@ def test_maintenance():
         maintenance=True,
     ))
     check("a restart during maintenance does not say 'Störung'",
-          "Geplante Wartung" in restarting
+          "Scheduled maintenance" in restarting
           and not restarting.startswith("# 🔴"),
           restarting[:80])
     check("while still showing the bot is unreachable",
           "Zeitüberschreitung" in restarting, restarting[:250])
 
     source = read(os.path.join(STATUS, "status_bot.py"))
-    check("there is a /wartung command", 'name="wartung"' in source, "")
+    check("there is a /wartung command", 'name="maintenance"' in source, "")
     check("it is limited to people who manage the server",
           "manage_guild" in source,
           "this changes what every member sees")
     check("and the reply is only shown to whoever ran it",
-          source.split('name="wartung"')[1].count("ephemeral=True") >= 2, "")
+          source.split('name="maintenance"')[1].count("ephemeral=True") >= 2, "")
 
 
 # ══════════════════════════════════════════════════════════════════════
@@ -466,7 +466,7 @@ def test_public_endpoint():
     check("it carries the uptime figures",
           "history.summary()" in body, "")
     check("and the partner flag comes along",
-          "bot.partner" in body,
+          "bot.health" in body,
           "a website reading this must be able to tell a generated "
           "figure from a measured one")
 

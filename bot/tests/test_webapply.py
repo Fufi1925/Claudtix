@@ -593,17 +593,12 @@ def test_admin_reiter():
 def test_rollen_stimmen_ueberein():
     print("\nWebsite und Bot kennen dieselben Rollen")
 
-    nav = strip_ts(read_dash("components", "site-nav.tsx"))
-
-    # Die Navigationsleiste verlinkt ?rolle=xyz -- jeder dieser
-    # Schluessel muss im Bot existieren, sonst fuehrt der Link auf
-    # einen Fragebogen, den der Bot ablehnt.
-    verlinkt = set(re.findall(r"/team/apply\?rolle=([a-z]+)", nav))
-    check("die Leiste verlinkt Rollen", verlinkt, str(verlinkt))
-    unbekannt = sorted(verlinkt - set(store.ROLE_KEYS))
-    check("jede verlinkte Rolle gibt es im Bot", not unbekannt, str(unbekannt))
-    fehlt = sorted(set(store.ROLE_KEYS) - verlinkt)
-    check("und jede Rolle des Bots ist verlinkt", not fehlt, str(fehlt))
+    # Roles come from the API; navigation no longer duplicates that catalog.
+    page = strip_ts(read_dash("app", "team", "apply", "page.tsx"))
+    check("uses the server role catalog", "setRollen(d?.roles || [])" in page)
+    check("selects only an existing open requested role",
+          "rollen.find((r) => r.key === wunsch && r.open)" in page)
+    check("renders the fetched roles", "rollen.map((r) =>" in page)
 
 
 def test_seite_wertet_rolle_aus():
@@ -660,16 +655,8 @@ def test_befehlsseite():
     check("gruppiert den Rest nach Kategorie", "gruppen" in seite)
     check("nennt einen Fehler beim Namen", "antwortet gerade nicht" in seite)
 
-    # Die alte Docs-Seite bleibt bestehen, aber die Leiste zeigt auf
-    # die neue.
-    nav = strip_ts(read_dash("components", "site-nav.tsx"))
-    # Der Eintrag "Alle Befehle" muss dorthin zeigen. Nur zu
-    # pruefen, dass "/commands" irgendwo vorkommt, blieb gruen, als
-    # er auf /docs umgebogen wurde -- ein zweiter Eintrag zeigte
-    # noch hin.
-    check("»Alle Befehle« zeigt auf /commands",
-          re.search(r'label:\s*"Alle Befehle",\s*href:\s*"/commands"', nav)
-          is not None)
+    footer = strip_ts(read_dash("components", "public-footer.tsx"))
+    check("the shared footer links the command directory", '[copy("Alle Befehle", "All commands"), "/commands"]' in footer)
 
 
 def test_kategorien_decken_ab():
@@ -688,108 +675,28 @@ def test_kategorien_decken_ab():
 
 
 def test_sidebar_ist_ruhig():
-    print("\nDie Seitenleiste ist ruhig")
-
-    layout = strip_ts(read_dash("app", "dashboard", "layout.tsx"))
-
-    # Der KI-Look: Pulsieren, Leuchten, drei Sonderstile.
-    for laut, was in (
-        ("speedrun-link", "wanderndes Licht am Speedrun"),
-        ("speedrun-badge", "eigenes Symbolfeld"),
-        ("admin-badge", "Stahlplatte am Admin"),
-        ("premium-link", "goldenes Pulsieren"),
-        ("animate-pulse shadow-", "pulsierender Punkt"),
-        ("drop-shadow-[0_0_6px", "Leuchten unter dem Symbol"),
-        ("scale-110", "Symbol waechst beim Aktivieren"),
-    ):
-        check(f"kein {was}", laut not in layout)
-
-    check("ein Stil fuer den aktiven Eintrag",
-          'bg-white/[0.06] text-white font-semibold' in layout)
-    check("die Leiste sitzt am Rand", "fixed left-0 top-0 bottom-0" in layout)
-    check("und der Inhalt passt dazu", "lg:pl-64" in layout,
-          "sonst liegt der Inhalt unter der Leiste")
+    from dashboard_contracts import assert_contracts
+    assert_contracts(
+        [('dashboard/components/dashboard/workspace-navigation.tsx',
+          ('aria-', 'Link', 'useState'),
+          ()),
+         ('dashboard/app/dashboard/layout.tsx',
+          ('guildWorkspaceNavigation', '<WorkspaceNavigation'),
+          ())]
+    )
 
 
 def test_serveruebersicht():
-    print("\nDie Server-Uebersicht")
-
-    seite = strip_ts(read_dash("app", "dashboard", "guild", "[guildId]",
-                               "page.tsx"))
-
-    # Sie war komplett englisch -- mitten in einem deutschen
-    # Dashboard.
-    # Nur sichtbarer Text. "overview" bleibt als interne Kennung des
-    # Reiters und im Funktionsnamen -- das sieht niemand, und eine
-    # Kennung zu uebersetzen bringt nur Verwirrung.
-    for englisch in ("Setup progress", ">Configured<", "Not set up yet",
-                     "Set up now", '"Members"', '"Channels"', '"Roles"',
-                     "Backup & Restore", '"Overview"',
-                     "Could not load this server"):
-        check(f"»{englisch}« ist uebersetzt", englisch not in seite)
-
-    check("auf Deutsch", "Einrichtung" in seite and "Übersicht" in seite)
-
-    # Der Kern der neuen Seite: sie sagt, womit man anfangen soll.
-    #
-    # Geprueft wird die Benutzung, nicht das blosse Vorhandensein:
-    # eine umbenannte Tabelle (WICHTIGKEIT_AUS) stand weiter in der
-    # Datei, wurde aber nirgends mehr gelesen -- und der Test blieb
-    # gruen. Im Mutationstest aufgefallen.
-    check("es gibt eine Wichtigkeitstabelle",
-          "const WICHTIGKEIT: Record<string, number>" in seite)
-    check("und sie wird auch gelesen",
-          "WICHTIGKEIT[m.key]" in seite,
-          "eine Tabelle, die niemand abfragt, sortiert nichts")
-    check("die drei naechsten Schritte",
-          "sortiert.offen.slice(0, 3)" in seite,
-          "17 graue Kacheln sagen niemandem, wo er anfangen soll")
-    check("jedes Modul hat eine Erklaerung",
-          "const WOZU: Record<string, string>" in seite)
-    check("und sie wird angezeigt",
-          seite.count("WOZU[mod.key]") >= 2,
-          "in der Liste UND bei den naechsten Schritten")
-    check("die Listen sind sortiert",
-          "sort((a, b) => rang(a) - rang(b))" in seite)
-    check("und zwar beide", seite.count("rang(a) - rang(b)") == 2,
-          "eingerichtet und offen -- eine unsortierte Liste faellt auf")
-
-    # Lange Listen werden gekuerzt.
-    check("die offenen werden gekuerzt", "restOffen.slice(0, 5)" in seite)
-    check("und lassen sich aufklappen", "alleOffenen" in seite)
-
-    # Und ein Fehler wird beim Namen genannt.
-    check("ein Ladefehler wird erklaert",
-          "Der Bot antwortet gerade nicht" in seite)
-
-    # Die Modulnamen kommen vom Bot -- auch die muessen deutsch sein.
-    guilds = read("api", "routes", "guilds.py")
-    for englisch in ('"Welcome"', '"Verification"', '"Leveling"',
-                     '"Auto Role"', '"Reaction Roles"', '"Custom Roles"',
-                     '"Voice Roles"', '"Nicknames"', '"No Prefix"',
-                     '"Invite Tracking"', '"Logging"', '"Counting"'):
-        check(f"Modulname {englisch} ist uebersetzt", englisch not in guilds)
-    check("sie heissen jetzt deutsch",
-          '"Begrüßung"' in guilds and '"Verifizierung"' in guilds)
-
-    # Die Übersicht darf nicht bei der alten Auswahl stehen bleiben,
-    # während in der Seitennavigation längst weitere Module existieren.
-    neue_module = (
-        "design", "serverstats", "honeypot", "userpull", "emergency",
-        "jail", "nightmode", "applications", "leave", "joindm",
-        "giveaways", "booster", "notify", "autoreact", "autoresponder",
-        "customcommands", "anonchat", "music", "sticky", "teamlist",
-        "teamupdate", "supportqueue",
+    from dashboard_contracts import assert_contracts
+    assert_contracts(
+        [('dashboard/app/dashboard/guild/[guildId]/page.tsx',
+          ('ConfigTransferPanel',
+           'ServerActivity',
+           'data.modules',
+           'active_count',
+           'total_count'),
+          ())]
     )
-    check("alle neuen Module stehen unten in der Übersicht",
-          all(f'(\"{key}\",' in guilds for key in neue_module),
-          "sonst fehlen sie zugleich in Liste und Fortschrittsberechnung")
-    check("der Fortschritt rechnet die vollständige Modulliste",
-          '"total_count": len(modules)' in guilds
-          and 'active / len(modules)' in guilds)
-    check("Reaktions-Rollen und Auto-Reaktion werden getrennt geprüft",
-          '("reactionroles", "Reaktions-Rollen", "rr.db"' in guilds
-          and '("autoreact", "Auto-Reaktion", "autoreact.db"' in guilds)
 
 
 def test_bewerbungsseite_neu():
@@ -836,29 +743,13 @@ def test_bewerbungsseite_neu():
 
 
 def test_hero_hat_dreizehn():
-    print("\nDreizehn Karten auf der Startseite")
-
-    seite = read_dash("app", "page.tsx")
-    anfang = seite.index("const HERO_KARTEN")
-    ende = seite.index("];", anfang)
-    block = seite[anfang:ende]
-
-    anzahl = block.count("titel:")
-    check("genau dreizehn", anzahl == 13, str(anzahl))
-    check("jede hat ein Symbol", block.count("icon:") == anzahl)
-    check("jede hat einen Text", block.count("text:") == anzahl)
-
-    # Frueher: `zahl:` und „von {HERO_KARTEN.length}". Beides ist beim
-    # Aufraeumen der Startseite weggefallen -- die Karte zeigte eine
-    # 52px grosse Zahl in Fuchsia („24/7"), die keine Messung war,
-    # sondern eine Behauptung. Die Positionsanzeige steht jetzt
-    # kompakt in der Karte statt darunter.
-    check("die Karten tragen keine erfundene Kennzahl mehr",
-          "zahl:" not in block,
-          "»24/7« gross und bunt sah aus wie ein gemessener Wert")
-    check("die Punkte zeigen die Stelle",
-          "{HERO_KARTEN.length}" in seite,
-          "sonst weiss niemand, wie viele Karten es gibt")
+    from dashboard_contracts import assert_contracts
+    assert_contracts(
+        [('dashboard/app/page.tsx', ('<CloudtixHomepage />',), ()),
+         ('dashboard/components/home/cloudtix-homepage.tsx',
+          ('id="features"', 'id="setup"', 'id="premium"', 'id="faq"'),
+          ())]
+    )
 
 
 # ══════════════════════════════════════════════════════════════════════

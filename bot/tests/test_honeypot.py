@@ -291,7 +291,7 @@ def test_kanal() -> None:
     ohne = strip_py(quelle)
 
     check("der Kanal heisst wie gewuenscht",
-          store.DEFAULT_CHANNEL_NAME == "dont-sent-here",
+          store.DEFAULT_CHANNEL_NAME == "D0NT-S3NT-H3R3",
           store.DEFAULT_CHANNEL_NAME)
 
     rumpf = ohne[ohne.find("async def _lege_kanal_an"):]
@@ -331,7 +331,7 @@ def test_kanal() -> None:
     finde = ohne[ohne.find("def _finde_alten_kanal"):]
     finde = finde[:finde.find("async def _stelle_kanal_sicher")]
     check("ein alter Kanal wird am Namen wiedererkannt",
-          "DEFAULT_CHANNEL_NAME" in finde,
+          "is_default_channel_name" in finde,
           "sonst entstehen bei jedem Umschalten neue Kanaele")
 
     sicher = ohne[ohne.find("async def _stelle_kanal_sicher"):]
@@ -407,7 +407,7 @@ def test_anbindung() -> None:
 
     # Cog registriert?
     init = open(os.path.join(BOT, "cogs", "__init__.py"), encoding="utf-8").read()
-    check("der Cog wird importiert", "from .commands.honeypot import Honeypot" in init)
+    check("der Cog wird importiert", "'Honeypot': ('.commands.honeypot', 'Honeypot')" in init)
     check("und hinzugefuegt", "await bot.add_cog(Honeypot(bot))" in init)
 
     # Router eingebunden?
@@ -450,7 +450,7 @@ def test_anbindung() -> None:
                          "honeypot", "page.tsx")
     check("die Dashboard-Seite gibt es", os.path.isfile(seite))
 
-    layout = open(os.path.join(DASH, "app", "dashboard", "layout.tsx"),
+    layout = open(os.path.join(DASH, "lib", "workspace-navigation-items.ts"),
                   encoding="utf-8").read()
     check("die Seite steht in der Navigation", "/honeypot`" in layout,
           "sonst ist sie nur ueber die Adresszeile erreichbar")
@@ -470,7 +470,7 @@ def test_anbindung() -> None:
         check("das Panel zeigt den Zaehler", "kicks" in p)
         # Deutsche Zahlen.
         check("Zahlen werden deutsch formatiert",
-              'toLocaleString("de-DE")' in p,
+              'toLocaleString(websiteLocale())' in p,
               "toFixed liefert immer einen Punkt")
 
     # Uebertragung auf andere Server.

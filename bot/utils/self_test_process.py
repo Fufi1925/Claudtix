@@ -99,6 +99,14 @@ def release_diagnostic_memory(*, collect=True):
             trim(0)
 
 
+def diagnostic_memory_budget(headroom, requested):
+    """Leave 96 MiB for live traffic; do not start an unusably small child."""
+    if headroom is None:
+        return requested
+    available = headroom - 96*1024*1024
+    return min(requested, available) if available >= 32*1024*1024 else None
+
+
 def process_memory(pid):
     import psutil
     try:
@@ -164,7 +172,8 @@ class TestProcess:
     def result(self, status, **values):
         return {'file':self.path.name,'status':status,'phase':self.phase,
             'seconds':round(time.monotonic()-self.started,3),
-            'output_tail':'','called_functions':[], 'memory_at_start':self.memory_at_start,**values}
+            'output_tail':'','called_functions':[], 'memory_at_start':self.memory_at_start,
+            'memory_limit_bytes':self.memory_limit,**values}
 
     def prepare(self, root):
         code = root/'bot'
@@ -184,6 +193,7 @@ class TestProcess:
                 static = static or relative.as_posix() in {'utils/dm_translations.json','database/legacy_volume_inventory.json'}
                 static = static or relative.parts[:2]==('tests','data') and original.suffix=='.json'
                 static = static or relative.as_posix()=='tests/measure_bridge.js'
+                static = static or self.path.name=='test_tester_area.py' and relative.as_posix()=='deploy_history.json'
                 if original.suffix != '.py' and not static:
                     continue
                 size += original.stat().st_size
@@ -195,6 +205,9 @@ class TestProcess:
         if (self.source_root/'utils/system_self_test.py').is_file():
             from utils.self_test_sources import copy as copy_fixtures
             copy_fixtures(self.source_root.parent,root,self.expired)
+            if self.path.name == "test_popover_layer.py":
+                from utils.self_test_sources import copy_typescript
+                copy_typescript(self.source_root.parent, root)
         target = code/'tests'/self.path.name
         target.parent.mkdir(parents=True,exist_ok=True)
         if not target.exists():
@@ -284,9 +297,11 @@ class TestProcess:
                 return self.result('not_executed',reason='Vorheriger Testprozess wird noch beendet')
             self.memory_at_start = memory_snapshot()
             headroom = self.memory_at_start['headroom_bytes']
-            if headroom is not None and headroom < 64*1024*1024:
+            budget = diagnostic_memory_budget(headroom, self.memory_limit)
+            if budget is None:
                 return self.result('not_executed',resource_limit='memory_reserve',
-                    reason='Zu wenig freier Arbeitsspeicher für isolierten Test (64 MiB Startreserve erforderlich)')
+                    reason='Zu wenig freier Arbeitsspeicher für isolierten Test (128 MiB Startreserve erforderlich)')
+            self.memory_limit = budget
             directory = tempfile.TemporaryDirectory(prefix='cloudtix-selftest-')
             try:
                 return self.execute(Path(directory.name))

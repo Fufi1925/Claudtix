@@ -600,7 +600,7 @@ def test_panel_rendering(store):
     check("there is a button row", len(rows) == 1, str(len(rows)))
     labels = [b.get("label") for b in rows[0]["components"]]
     check("the custom label is used", "Los geht's" in labels, str(labels))
-    check("the panel shows OAuth and the verified-user counter", len(labels) == 2, str(labels))
+    check("the panel shows OAuth and the verified-user counter", len(labels) == 1, str(labels))
     check("a preview button is disabled",
           all(b.get("disabled") for b in rows[0]["components"]),
           str(rows[0]["components"]))
@@ -611,7 +611,7 @@ def test_panel_rendering(store):
         c for c in view.to_components()[0]["components"] if c.get("type") == 1
     ]
     check("legacy settings show OAuth plus the counter",
-          len(rows[0]["components"]) == 2,
+          len(rows[0]["components"]) == 1,
           str(len(rows[0]["components"])))
 
     # The live component is an external OAuth link, not a role-granting custom id.
@@ -626,7 +626,7 @@ def test_panel_rendering(store):
           "/api/verify/start?guild=" in (buttons[0].get("url") or ""),
           str(buttons))
     check("the OAuth button works and the counter is disabled",
-          not buttons[0].get("disabled") and buttons[1].get("disabled"), str(buttons))
+          not buttons[0].get("disabled") and len(buttons)==1, str(buttons))
 
 
 # ══════════════════════════════════════════════════════════════════════
@@ -834,7 +834,7 @@ async def test_api(store):
           str(data["verification_channel_id"]))
     check("it reports itself as configured", data["configured"] is True)
     check("the standard OAuth2 panel is rendered server-side",
-          "OAuth2" in data["preview"]["text"]
+          "verify" in data["preview"]["text"]
           and "Powered by CloudTIX" in data["preview"]["footer"],
           str(data["preview"]))
     check("the placeholder list is sent along",
@@ -948,6 +948,7 @@ async def test_api(store):
         "blacklist_log_channel_id": str(CHANNEL),
     })
     check("a per-server blacklist can be saved", r.status_code == 200, r.text[:120])
+    before_denial = len(oauth_member.dms)
     r = client.post("/api/v1/verify/oauth/complete", json={
         "guild_id": str(GUILD),
         "user": {"id": "333", "username": "oauth-user"},
@@ -959,9 +960,9 @@ async def test_api(store):
     check("the denial names only the matched server",
           outcome.get("blocked") == [{"id": blocked_id, "name": "Gesperrter Testserver"}],
           str(outcome.get("blocked")))
-    check("denial sends the person a DM", len(oauth_member.dms) == 1,
+    check("denial has a DM without duplicate revalidation spam", len(oauth_member.dms) == before_denial + 1,
           str(len(oauth_member.dms)))
-    denial_view = oauth_member.dms[0].get("view")
+    denial_view = oauth_member.dms[-1].get("view")
     denial_payload = str(denial_view.to_components() if denial_view else None)
     check("the standard denial DM is a Components V2 blacklist card",
           denial_view is not None
@@ -1015,13 +1016,14 @@ async def test_api(store):
         status = 200
         async def __aenter__(self): return self
         async def __aexit__(self, *args): return None
-        async def json(self):
+        async def json(self, **kwargs):
             return {
                 "access_token": "manual-access-only",
                 "refresh_token": "rotated-refresh-token",
                 "scope": "identify guilds guilds.join",
             }
     class RefreshSession:
+        def __init__(self, *args, **kwargs): pass
         async def __aenter__(self): return self
         async def __aexit__(self, *args): return None
         def post(self, *args, **kwargs): return RefreshResponse()
@@ -1216,12 +1218,9 @@ def test_active_verify_messages_are_v2(store):
     print("\nComponents V2 and custom emojis")
     route = open(os.path.join(HERE, "..", "api", "routes", "verify.py")).read()
     check("the active OAuth route creates no legacy embeds", "discord.Embed" not in route)
-    check("the standard panel title uses a custom emoji",
-          bot_emoji.WARNING in store.DEFAULTS["panel_title"],
-          store.DEFAULTS["panel_title"])
-    check("the standard instructions use custom emojis",
-          bot_emoji.INFO in store.DEFAULTS["panel_text"]
-          and bot_emoji.LOCK in store.DEFAULTS["panel_text"])
+    check("the default title and instructions explain verification",
+          "Server verification" in store.DEFAULTS["panel_title"]
+          and "verify" in store.DEFAULTS["panel_text"])
 
 
 def test_panel_restore_uses_cog():

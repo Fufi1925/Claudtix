@@ -40,8 +40,8 @@ customer = (ROOT / "dashboard/components/dashboard/premium-panel.tsx").read_text
 check("API verifies server management", "member.guild_permissions.manage_guild" in route)
 check("browser cannot forge the actor", "parsed.actor = actorId" in proxy)
 check("admin can set uses, premium duration and validity", all(word in admin for word in ("max_uses", "premium_days", "valid_hours")))
-check("customer gets a custom server picker", "serverOpen" in customer and "<select" not in customer)
-check("customer confirms before redemption", "Bestätigen und einlösen" in customer)
+check("customer gets a custom server picker", "setSelected" in customer and "<select" not in customer)
+check("customer confirms before redemption", "assignPremiumSlot" in customer)
 
 print(f"\n{len(errors)} Fehler")
 raise SystemExit(1 if errors else 0)

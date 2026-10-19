@@ -60,16 +60,21 @@ class FakeRole:
 
 
 class FakeMessage:
-    def __init__(self, mid):
-        self.id = mid
-        self.jump_url = f"https://d/{mid}"
+    def __init__(self, mid, channel=None):
+        self.id, self.channel = mid, channel
+        self.jump_url = f"https://discord.test/{mid}"
         self.deleted = False
 
     async def delete(self):
         self.deleted = True
+        if self.channel: self.channel.messages.pop(self.id, None)
 
 
 class FakeChannel:
+    @property
+    def __class__(self):
+        return discord.TextChannel
+
     def __init__(self, cid, name):
         self.id, self.name = cid, name
         self.sent: list = []
@@ -81,8 +86,10 @@ class FakeChannel:
     def permissions_for(self, _m):
         permissions = discord.Permissions.all()
         if not self.can_send:
+            permissions.administrator = False
             permissions.send_messages = False
         if not self.can_manage:
+            permissions.administrator = False
             permissions.manage_messages = False
         return permissions
 
@@ -98,7 +105,12 @@ class FakeChannel:
         if not self.can_send:
             raise discord.Forbidden(response(403), "no")
         self.sent.append(view or content)
-        return FakeMessage(3000 + len(self.sent))
+        message = FakeMessage(3000 + len(self.sent), self)
+        self.messages[message.id] = message
+        return message
+
+    def get_partial_message(self, mid):
+        return self.messages.get(int(mid)) or FakeMessage(int(mid), self)
 
     async def fetch_message(self, mid):
         if int(mid) in self.messages:
@@ -180,6 +192,8 @@ class FakeBot:
     def __init__(self, guilds):
         self.guilds = guilds
         self.reloaded: list = []
+        from cogs.events.stickymessage import StickyMessageListener
+        self.sticky = StickyMessageListener(self)
 
     def get_guild(self, gid):
         return next((g for g in self.guilds if g.id == int(gid)), None)
@@ -189,7 +203,7 @@ class FakeBot:
         # silently, which is the "dashboard saves, Discord ignores it"
         # complaint -- so the tests assert on this.
         self.reloaded.append(name)
-        return None
+        return self.sticky if name == "StickyMessageListener" else None
 
     def add_view(self, *a, **k):
         pass
@@ -342,8 +356,8 @@ def run():
     # Without manage_messages the old copy would pile up.
     main.channel.can_manage = False
     r = client.post(sticky_base, json={"channel_id": CHANNEL, "message": "x"})
-    check("a channel where the bot cannot clean up is refused",
-          r.status_code == 403 and "verwalten" in r.json()["detail"], r.text[:160])
+    check("cleaning up own Sticky messages needs no Manage Messages permission",
+          r.status_code == 200, r.text[:160])
     main.channel.can_manage = True
 
     r = client.delete(f"{sticky_base}/{CHANNEL}")
@@ -413,7 +427,7 @@ def run():
     # class names, checked against the running bot.
     expected = {
         "Booster": lambda: client.patch(boost_base, json={"autodel": 5}),
-        "StickyMessage": lambda: client.post(
+        "StickyMessageListener": lambda: client.post(
             sticky_base, json={"channel_id": CHANNEL, "message": "x"}),
         "Nightmode": lambda: client.patch(night_base, json={"start_hour": 21}),
         "Jail": lambda: client.patch(jail_base, json={"log_channel": CHANNEL}),

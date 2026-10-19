@@ -90,7 +90,7 @@ def test_knoepfe_ueberleben():
     dq = ast.get_source_segment(ROH, dispatch) if dispatch else ""
     check("der View wird neu gebaut",
           "TicketActionsView(" in dq and "ClosedTicketActionsView(" in dq)
-    check("die Rollenpruefung gilt weiter", "interaction_check" in dq,
+    check("die Rollenpruefung gilt weiter", "from utils.ticket_interactions import check" in dq and "await check(" in dq,
           "-> sonst duerfte nach einem Neustart jeder das Ticket schliessen")
     check("offene und geschlossene Tickets werden getrennt",
           "closed_at" in dq)
@@ -144,7 +144,7 @@ def test_zaehler_wirkung():
 
     with tempfile.TemporaryDirectory() as tmp:
         pfad = os.path.join(tmp, "t.db")
-        conn = sqlite3.connect(pfad)
+        conn = sqlite3.connect(pfad, check_same_thread=False)
         conn.row_factory = sqlite3.Row
         conn.executescript("""
             CREATE TABLE open_tickets (channel_id INTEGER PRIMARY KEY,
@@ -172,6 +172,12 @@ def test_zaehler_wirkung():
         conn.commit()
 
         class FakeDB:
+            @property
+            def conn(self): return conn
+
+            def snapshot(self, callback, *args):
+                with conn: return callback(*args)
+
             def fetchall(self, q, p=()):
                 return conn.execute(q, p).fetchall()
 
@@ -186,11 +192,21 @@ def test_zaehler_wirkung():
             def __init__(self, vorhanden):
                 self.vorhanden = vorhanden
 
+            def get_guild(self, gid):
+                from types import SimpleNamespace
+                return SimpleNamespace(id=gid, unavailable=False)
+
+            async def fetch_channel(self, cid):
+                import discord
+                from types import SimpleNamespace
+                raise discord.NotFound(SimpleNamespace(status=404, reason='Not Found'), 'Missing fixture channel')
+
             def get_channel(self, cid):
                 # Nur die Kanaele, die es noch gibt.
                 return object() if cid in self.vorhanden else None
 
         cog = TicketCog.__new__(TicketCog)
+        cog.forget_opening_ai = lambda _: None
         cog.db = FakeDB()
         # Zwei der drei Kanaele wurden von Hand geloescht.
         cog.bot = FakeBot({101})
@@ -241,7 +257,7 @@ def test_listener_wirkung():
     from cogs.commands.ticket import TicketCog
 
     with tempfile.TemporaryDirectory() as tmp:
-        conn = sqlite3.connect(os.path.join(tmp, "t.db"))
+        conn = sqlite3.connect(os.path.join(tmp, "t.db"), check_same_thread=False)
         conn.row_factory = sqlite3.Row
         conn.executescript("""
             CREATE TABLE open_tickets (channel_id INTEGER PRIMARY KEY,
@@ -263,6 +279,12 @@ def test_listener_wirkung():
         conn.commit()
 
         class FakeDB:
+            @property
+            def conn(self): return conn
+
+            def snapshot(self, callback, *args):
+                with conn: return callback(*args)
+
             def fetchall(self, q, p=()):
                 return conn.execute(q, p).fetchall()
 
@@ -282,6 +304,7 @@ def test_listener_wirkung():
                 self.guild = FakeGuild()
 
         cog = TicketCog.__new__(TicketCog)
+        cog.forget_opening_ai = lambda _: None
         cog.db = FakeDB()
 
         def stand():
@@ -309,7 +332,7 @@ def test_listener_wirkung():
 
     # Die Knopf-Verteilung: baut sie den richtigen View?
     with tempfile.TemporaryDirectory() as tmp:
-        conn = sqlite3.connect(os.path.join(tmp, "t2.db"))
+        conn = sqlite3.connect(os.path.join(tmp, "t2.db"), check_same_thread=False)
         conn.row_factory = sqlite3.Row
         conn.executescript("""
             CREATE TABLE open_tickets (channel_id INTEGER PRIMARY KEY,
@@ -335,6 +358,12 @@ def test_listener_wirkung():
         class FakeDB2:
             def fetchone(self, q, p=()):
                 return conn.execute(q, p).fetchone()
+
+            @property
+            def conn(self): return conn
+
+            def snapshot(self, callback, *args):
+                with conn: return callback(*args)
 
             def fetchall(self, q, p=()):
                 return conn.execute(q, p).fetchall()
@@ -362,11 +391,13 @@ def test_listener_wirkung():
                 self.channel_id = kanal
                 self.guild_id = 7
                 self.guild = SimpleNamespace(id=7)
+                self.channel = SimpleNamespace(id=kanal, guild=self.guild)
                 self.user = SimpleNamespace(id=42,roles=[],guild_permissions=SimpleNamespace(administrator=False))
                 self.data = {'custom_id':'t_close'}
                 self.response = FakeResponse()
 
         cog = TicketCog.__new__(TicketCog)
+        cog.bot = SimpleNamespace(user=SimpleNamespace(id=1))
         cog.db = FakeDB2()
 
         # Ein Knopf des OFFENEN Tickets auf einem GESCHLOSSENEN --
@@ -380,7 +411,7 @@ def test_listener_wirkung():
         gesendet.clear()
         asyncio.run(cog._dispatch_ticket_button(FakeInter(999), "t_close"))
         check("ein unbekanntes Ticket wird gemeldet",
-              gesendet and "Datenbank" in gesendet[0], f"({gesendet})")
+              gesendet and "fehlt" in gesendet[0], f"({gesendet})")
 
         # Und der richtige Fall kommt bis zur Rollenpruefung. Die
         # Kategorie hat keine Rollen -> interaction_check lehnt ab und
@@ -389,7 +420,7 @@ def test_listener_wirkung():
         gesendet.clear()
         asyncio.run(cog._dispatch_ticket_button(FakeInter(301), "t_close"))
         check("beim richtigen Stand wird der View gebaut und geprueft",
-              gesendet and "staff action" in gesendet[0].lower(),
+              gesendet and "team-aktion" in gesendet[0].lower(),
               f"-> die Rollenpruefung des Views lief nicht: {gesendet}")
         conn.close()
 

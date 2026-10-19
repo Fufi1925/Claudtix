@@ -135,7 +135,7 @@ def test_stray_list_matches_the_code():
               "a stray nobody opens is dead weight")
 
     check("db and jsondb are both treated as state",
-          set(storage.STATE_DIRECTORIES) == {"db", "jsondb"},
+          set(storage.STATE_DIRECTORIES) == {"db", "jsondb", "instructions"},
           str(storage.STATE_DIRECTORIES))
 
 
@@ -286,7 +286,7 @@ def test_never_deletes_data():
     con.close()
     check("the volume copy wins", rows == ["⭐"], str(rows))
     check("the local one is kept, not deleted",
-          os.path.exists(os.path.join(bot, "rr.db.before-volume")),
+          any(__import__("pathlib").Path(volume, "backups", "before-volume").glob("rr.db.*")),
           "guessing wrong here loses somebody's data")
 
     shutil.rmtree(os.path.dirname(bot))

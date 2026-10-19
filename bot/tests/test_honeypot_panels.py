@@ -18,7 +18,7 @@ def test_persistent_button_opens_private_real_statistics_with_own_brand(tmp_path
     monkeypatch.setenv("NEXTAUTH_URL", "https://cloudtix.up.railway.app")
     async def scenario():
         views = []
-        bot = SimpleNamespace(guilds=[1, 2, 3], add_view=views.append,
+        bot = SimpleNamespace(guilds=[1, 2, 3], add_view=views.append, wait_until_ready=AsyncMock(),
                               user=SimpleNamespace(id=1530349205372145715, display_avatar=SimpleNamespace(url="https://cdn.discordapp.com/avatars/123/logo.png")))
         cog = Honeypot(bot)
         bot.get_cog = lambda name: cog
@@ -36,7 +36,7 @@ def test_persistent_button_opens_private_real_statistics_with_own_brand(tmp_path
             reply = interaction.followup.send.call_args.kwargs
             assert reply["ephemeral"] and reply["view"].has_components_v2()
             body = text_of(reply["view"])
-            assert "What is a Honeypot?" in body and "<:" in body
+            assert "What is a Honeypot?" in body and __import__("utils.emoji", fromlist=["ICONS_WARNING"]).ICONS_WARNING in body
             assert "Total moderated in this server: `2`" in body and "Total moderations: `5`" in body
             assert "Total servers: `3`" in body
             links = [item.url for item in reply["view"].walk_children() if isinstance(item, discord.ui.Button)]
@@ -69,7 +69,7 @@ def test_disabled_notice_distinguishes_members_and_administrators():
             reply = inter.response.send_message.call_args.kwargs
             assert reply["ephemeral"] and reply["view"].has_components_v2()
             body = text_of(reply["view"])
-            assert expected in body and "<:" in body
+            assert expected in body and __import__("utils.emoji", fromlist=["ICONS_WARNING"]).ICONS_WARNING in body
             if not permissions.administrator and not permissions.manage_guild:
                 assert "disabled intentionally" in body
     asyncio.run(scenario())
@@ -78,7 +78,7 @@ def test_disabled_notice_distinguishes_members_and_administrators():
 def test_existing_panels_are_upgraded_once_after_startup(tmp_path, monkeypatch):
     monkeypatch.setattr(store, "DB_PATH", str(tmp_path / "honeypot.db"))
     async def scenario():
-        bot = SimpleNamespace(add_view=lambda view: None, get_guild=lambda guild_id: SimpleNamespace(id=guild_id))
+        bot = SimpleNamespace(wait_until_ready=AsyncMock(), add_view=lambda view: None, get_guild=lambda guild_id: SimpleNamespace(id=guild_id))
         cog = Honeypot(bot)
         await cog.cog_load()
         try:

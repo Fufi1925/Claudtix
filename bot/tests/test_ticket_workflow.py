@@ -192,17 +192,22 @@ class RuntimeTests(unittest.IsolatedAsyncioTestCase):
     async def test_feedback_survives_deleted_channel_and_is_only_saved_once(self):
         from cogs.commands.ticket_workflow import RatingModal
         ticket=dict(self.db.fetchone('SELECT * FROM open_tickets WHERE channel_id=123'))
-        ticket['closed_at']='2026-10-08T13:00:00';ticket['_settings']=settings.resolve({'rating_enabled':True})
+        ticket['closed_at']='2026-10-08T13:00:00'
+        ticket['_settings']=settings.resolve({'rating_enabled':True})
         self.db.execute('DELETE FROM open_tickets WHERE channel_id=123')
         self.db.execute('DELETE FROM ticket_categories WHERE category_id=1')
-        interaction=SimpleNamespace(user=SimpleNamespace(id=99),response=SimpleNamespace(defer=AsyncMock(),send_message=AsyncMock()),followup=SimpleNamespace(send=AsyncMock()))
+        original=SimpleNamespace(id=543,edit=AsyncMock(return_value=SimpleNamespace(attachments=[])))
+        interaction=SimpleNamespace(user=SimpleNamespace(id=99),message=original,
+            response=SimpleNamespace(is_done=lambda:True,defer=AsyncMock(),send_message=AsyncMock()),followup=SimpleNamespace(send=AsyncMock()))
         modal=RatingModal(self.cog,ticket);modal.score._values=['5']
         await modal.on_submit(interaction)
-        first=interaction.followup.send.call_args.kwargs
-        self.assertIn('Your feedback has been successfully submitted.',str(first['view'].to_components()))
-        self.assertTrue(first['ephemeral'])
+        original.edit.assert_awaited_once()
+        payload=str(original.edit.call_args.kwargs['view'].to_components())
+        self.assertIn('Thank you for your rating',payload)
+        self.assertIn('5 / 5',payload)
+        interaction.followup.send.assert_not_awaited()
         await modal.on_submit(interaction)
-        self.assertIn('Already rated',str(interaction.followup.send.call_args.kwargs['view'].to_components()))
+        original.edit.assert_awaited_once()
         self.assertEqual(self.db.fetchone('SELECT COUNT(*) AS n FROM ticket_ratings')['n'],1)
         self.assertEqual(self.db.fetchone('SELECT score FROM ticket_ratings')['score'],5)
 
@@ -215,7 +220,7 @@ class RuntimeTests(unittest.IsolatedAsyncioTestCase):
         private=SimpleNamespace(send=AsyncMock());public=SimpleNamespace(send=AsyncMock())
         self.guild.get_channel=lambda cid:private if cid==456 else public
         modal=RatingModal(self.cog,ticket);modal.score._values=['4'];modal.inputs[0][1]._value='Great support!\n<@&12> <@99> @everyone'
-        inter=SimpleNamespace(user=SimpleNamespace(id=99),response=SimpleNamespace(defer=AsyncMock(),send_message=AsyncMock()),followup=SimpleNamespace(send=AsyncMock()))
+        inter=SimpleNamespace(user=SimpleNamespace(id=99),message=SimpleNamespace(id=543,edit=AsyncMock(return_value=SimpleNamespace(attachments=[]))),response=SimpleNamespace(is_done=lambda:True,defer=AsyncMock(),send_message=AsyncMock()),followup=SimpleNamespace(send=AsyncMock()))
         await modal.on_submit(inter)
         for channel in (private,public):
             self.assertEqual(channel.send.await_count,2)
@@ -254,14 +259,18 @@ class RuntimeTests(unittest.IsolatedAsyncioTestCase):
             await log_ticket_action(self.db,self.guild,user,'Created','<@&12> <@99> @everyone')
         self.assertEqual(self.channel.send.call_args.kwargs['allowed_mentions'].to_dict()['parse'],[])
 
-    async def test_second_rating_button_click_confirms_existing_feedback_without_modal(self):
+    async def test_second_rating_click_restores_saved_score_in_original_dm_without_modal(self):
         import discord
         self.db.execute("UPDATE open_tickets SET closed_at='2026-10-08T13:00:00' WHERE channel_id=123")
         self.db.execute('INSERT INTO ticket_ratings VALUES(123,42,99,5,?,0)',('Original feedback',))
-        inter=SimpleNamespace(type=discord.InteractionType.component,guild_id=42,user=SimpleNamespace(id=99),data={'custom_id':'ticket_rating_123'},response=SimpleNamespace(is_done=lambda:False,send_message=AsyncMock(),send_modal=AsyncMock()))
+        self.db.execute("INSERT INTO ticket_preferences VALUES(42,'category',1,?)",(json.dumps({'rating_enabled':True}),))
+        original=SimpleNamespace(id=543,edit=AsyncMock(return_value=SimpleNamespace(attachments=[])))
+        inter=SimpleNamespace(type=discord.InteractionType.component,guild_id=42,user=SimpleNamespace(id=99),message=original,
+            data={'custom_id':'ticket_rating_123'},response=SimpleNamespace(is_done=lambda:False,defer=AsyncMock(),send_message=AsyncMock(),send_modal=AsyncMock()),followup=SimpleNamespace(send=AsyncMock()))
         await self.cog.on_interaction(inter)
         inter.response.send_modal.assert_not_awaited()
-        self.assertIn('Already rated',str(inter.response.send_message.call_args.kwargs['view'].to_components()))
+        original.edit.assert_awaited_once()
+        self.assertIn('5 / 5',str(original.edit.call_args.kwargs['view'].to_components()))
         self.assertEqual(self.db.fetchone('SELECT comment FROM ticket_ratings WHERE channel_id=123')[0],'Original feedback')
 
     async def test_priority_exemption_blocks_automatic_close(self):

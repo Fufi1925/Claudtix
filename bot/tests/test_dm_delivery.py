@@ -55,7 +55,7 @@ class DeliveryTests(unittest.IsolatedAsyncioTestCase):
         prefs.select(12,'de')
         await self.sender.send(view=build_view({'title':'Warning','message':'Your idea was accepted'}))
         self.assertIn('Warning',self.calls[-1][2]);self.assertIn('Your idea was accepted',self.calls[-1][2])
-        self.assertIn('<:',self.calls[-1][2])
+        self.assertIn('CloudTIX',self.calls[-1][2])
 
     async def test_failed_dm_does_not_record_or_prompt(self):
         error=discord.Forbidden(NS(status=403,reason='Forbidden'),'closed')
@@ -138,7 +138,7 @@ class DeliveryTests(unittest.IsolatedAsyncioTestCase):
         button=discord.ui.Button(label='Support',custom_id='long-control')
         await self.sender.send(view=Panel('Long message',content,buttons=[button]),file=discord.File(io.BytesIO(b'file'),filename='long.txt'))
         self.assertGreater(len(self.calls),1)
-        self.assertEqual(sum(call[2].count('X') for call in self.calls),8500)
+        self.assertEqual(sum(line.count('X') for call in self.calls for line in call[2].splitlines() if not line.startswith('-#')),8500)
         for call in self.calls:
             self.assertLessEqual(len(call[2]),4000);self.assertIsInstance(call[1]['view'],discord.ui.LayoutView)
         self.assertIn('long-control',str(self.calls[-1][1]['view'].to_components()))

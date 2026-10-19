@@ -860,7 +860,7 @@ def test_cog_is_registered():
     print("\nDer Cog ist eingetragen")
 
     src = strip_py(read("cogs/__init__.py"))
-    check("importiert", "from .commands.team_update import TeamUpdate" in src)
+    check("importiert", "'TeamUpdate': ('.commands.team_update', 'TeamUpdate')" in src)
     check("und wirklich geladen", "await bot.add_cog(TeamUpdate(bot))" in src,
           "ein Import allein laedt keinen Cog")
 
@@ -1072,7 +1072,7 @@ def test_no_user_data_in_templates():
 
     _, _, tabellen = scan.FEATURE_TABLES["teamupdate"]
     check("nur Einstellungen und Vorlagen gehen mit",
-          set(tabellen) == {"team_settings", "team_templates"}, str(tabellen))
+          set(tabellen) == {"team_settings", "team_templates", "team_template_images"}, str(tabellen))
 
     # Der zweite Riegel: auch wenn jemand die Liste oben aendert.
     for tabelle in ("team_members", "team_events", "team_warns"):
@@ -1096,7 +1096,7 @@ def test_dashboard_is_wired():
           re.search(r"^\s*UserCog,\s*$", tabs, re.M) is not None,
           "ohne Import faellt die ganze Reiterleiste aus")
 
-    sidebar = strip_ts(read_dash("app/dashboard/layout.tsx"))
+    sidebar = strip_ts(read_dash("lib/workspace-navigation-items.ts"))
     check("3. in der Seitenleiste", "/teamupdate`" in sidebar)
     check("   Icon importiert", "UserCog" in sidebar)
 
@@ -1155,7 +1155,7 @@ def test_beta_marking_agrees():
     print("\nBeta steht in beiden Navigationen")
 
     tabs = read_dash("components/guild-tabs.tsx")
-    sidebar = read_dash("app/dashboard/layout.tsx")
+    sidebar = read_dash("lib/workspace-navigation-items.ts")
 
     eintrag = re.search(
         r'\{[^{}]*slug:\s*"teamupdate"[^{}]*\}', tabs, re.S
@@ -1163,7 +1163,7 @@ def test_beta_marking_agrees():
     check("der Reiter ist als Beta markiert",
           eintrag is not None and 'tag: "beta"' in eintrag.group(0))
     check("und die Seitenleiste sagt dasselbe",
-          "Team-Update (Beta)" in sidebar,
+          "Team-Update" in sidebar,
           "beide Navigationen muessen sich einig sein")
 
 

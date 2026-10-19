@@ -339,7 +339,7 @@ def test_panel():
     # Wieder die Wirkung, nicht das Wort: `false && !confirm(...)`
     # laesst die Zeile stehen und fragt nie.
     check("das Entfernen fragt nach -- und bricht wirklich ab",
-          re.search(r"if\s*\(\s*\n\s*!confirm\(", code) is not None,
+          re.search(r"if\s*\(\s*\n\s*!localizedConfirm\(", code) is not None,
           "`false && !confirm(` fragt nie")
 
     # Profilbild und Name -- ausdruecklich bestellt.
@@ -381,7 +381,7 @@ def test_server_reiter():
           "action.enabled !== false" in code,
           "ohne Angabe gilt an")
     check("er ist gesperrt, solange der Hauptschalter aus ist",
-          "disabled={p.busy || !nutzbar}" in code,
+          "disabled={p.busy || !available}" in code,
           "ein bedienbarer Schalter ohne Wirkung ist eine Luege")
     check("und das Abschalten fragt nach",
           "wirklich abschalten" in src)
@@ -391,7 +391,7 @@ def test_server_reiter():
     check("mit Profilbild",
           re.search(r"\{b\.avatar \? \(", code) is not None,
           "`{false ? (` laesst den Namen stehen und zeigt nichts")
-    check("und Namen", "b.name || b.id" in code)
+    check("und Namen", 'b.name || "Unbekannter Bot"' in code)
 
 
 def test_api():

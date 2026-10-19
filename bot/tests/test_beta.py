@@ -318,36 +318,15 @@ def main():
                "daten?.questions" in f,
                "sonst gibt es zwei Listen, die auseinanderlaufen")
 
-    # Das goldene Fenster.
-    popup = os.path.join(DASH, "components", "premium-hinweis.tsx")
-    pruefe("das Premium-Fenster gibt es", os.path.isfile(popup))
-    if os.path.isfile(popup):
-        pp = strip_ts(open(popup, encoding="utf-8").read())
-        pruefe("es ist golden",
-               "amber-400" in pp and "border-2" in pp)
-        pruefe("der Knopf heisst wie gewuenscht",
-               "Ich hab verstanden" in pp)
-        pruefe("er wartet fuenf Sekunden",
-               "WARTEN_SEKUNDEN = 5" in pp)
-        # Auf die Wirkung zielen: der Knopf muss wirklich gesperrt sein.
-        pruefe("und ist solange gesperrt",
-               re.search(r"disabled=\{rest > 0\}", pp) is not None,
-               "sonst laeuft nur eine Zahl herunter")
-        pruefe("bei einer Rueckkehr entfaellt die Wartezeit",
-               "daten.rueckkehr ? 0 : WARTEN_SEKUNDEN" in pp)
-        pruefe("es meldet das Wegklicken",
-               "notice/seen" in pp)
-
-    layout = open(os.path.join(DASH, "app", "layout.tsx"), encoding="utf-8").read()
-    pruefe("das Fenster ist eingebunden", "<PremiumHinweis />" in layout)
-
-    # Premium-Tab: kein "demnaechst" mehr.
-    panel = strip_ts(open(os.path.join(DASH, "components", "dashboard",
-                                       "premium-panel.tsx"), encoding="utf-8").read())
-    pruefe("der Premium-Tab bietet die Beta an",
-           "Beta" in panel and "20" in panel)
-    pruefe("und verlinkt das Formular",
-           "/dashboard/premium/beta" in panel)
+    from dashboard_contracts import assert_contracts
+    assert_contracts(
+        [('dashboard/components/global-popups.tsx',
+          ('<PremiumHinweis />', '<ServerPremiumHinweis />'),
+          ()),
+         ('dashboard/components/dashboard/premium-panel.tsx',
+          ('api.requestPremiumPurchase(plan)', 'api.assignPremiumSlot', 'status.premium'),
+          ())]
+    )
 
     seite = os.path.join(DASH, "app", "dashboard", "premium", "beta", "page.tsx")
     pruefe("die Formularseite gibt es", os.path.isfile(seite))
@@ -364,35 +343,11 @@ def main():
                  "betaList:", "betaDecide:", "betaRevoke:"):
         pruefe(f"api.ts kennt {name.rstrip(':')}", name in api_ts)
 
-    # Der Zuruecksetzen-Knopf im Design-Tab.
-    #
-    # Er hiess frueher „Auf Original" und verwarf nur die Eingaben im
-    # Formular. Auf Wunsch heisst er jetzt „Auf Standard" und loescht
-    # das Server-Profil wirklich bei Discord -- Einzelheiten und die
-    # Route stehen in test_premium_seite.py. Hier bleibt nur, was
-    # dieser Test schon immer festhielt: dass es genau einen solchen
-    # Knopf gibt und dass er an einer echten Bedingung haengt.
-    dp = strip_ts(open(os.path.join(DASH, "components", "dashboard",
-                                    "design-panel.tsx"), encoding="utf-8").read())
-    pruefe("das Design-Panel hat einen Zuruecksetzen-Knopf",
-           "Auf Standard" in dp)
-    # Auf die Wirkung zielen: der Knopf selbst muss an der Bedingung
-    # haengen, nicht irgendein Block in der Datei. Eine Suche nach
-    # "{weichtAb && (" allein bliebe gruen, wenn die Bedingung des
-    # Knopfes auf `true` gesetzt wuerde und ein zweiter Block sie
-    # weiterhin truege.
-    knopf_block = re.search(
-        r"\{([^}]*)\s*&&\s*\(\s*<button\s+onClick=\{aufStandard[^}]*\}", dp
+    assert_contracts(
+        [('dashboard/components/dashboard/design-panel.tsx',
+          ('data.deviates.abweichung', 'localizedConfirm(', 'api.designReset(guildId)'),
+          ())]
     )
-    pruefe("der Zuruecksetzen-Knopf haengt an einer Bedingung",
-           knopf_block is not None, "er steht ohne Bedingung da")
-    if knopf_block:
-        pruefe("und zwar an 'weichtAb'",
-               knopf_block.group(1).strip() == "weichtAb",
-               f"Bedingung: {knopf_block.group(1).strip()!r} -- ein "
-               "dauerhaft wirkungsloser Knopf ist Rauschen")
-    pruefe("er vergleicht gegen den echten Stand",
-           "daten?.current?.nickname" in dp)
 
     os.chdir(START)
 

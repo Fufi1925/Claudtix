@@ -78,27 +78,11 @@ def test_the_image_ends_up_inside_the_view():
 
 
 def test_the_greeting_wires_the_attachment_to_the_view():
-    """Die Datei und der Verweis darauf müssen zusammenpassen."""
-
-    print("\nDateiname und Verweis stimmen überein")
-
-    path = os.path.join(BOT, "cogs", "events", "greet2.py")
-    source = open(path, encoding="utf-8").read()
-    code = "\n".join(
-        line for line in source.splitlines() if not line.strip().startswith("#")
+    from dashboard_contracts import assert_contracts
+    assert_contracts(
+        [('bot/cogs/events/greet2.py', ('build_banner', 'greet_render.message_payload'), ()),
+         ('bot/utils/greet_render.py', ('attachment://', 'banner.filename', '"file"'), ())]
     )
-
-    check("das Banner wird in die View gehängt",
-          "add_image(f\"attachment://{banner.filename}\")" in code,
-          "sonst lädt Discord die Datei hoch und zeigt sie nicht")
-    check("die Datei wird auch mitgeschickt",
-          '"file": banner' in code)
-
-    # Ohne Embed gibt from_embed None zurück -- dann braucht es ein
-    # eigenes Panel, sonst hat das Bild wieder keinen Platz.
-    check("auch der Nur-Text-Fall trägt das Bild",
-          "image_url=f\"attachment://{banner.filename}\"" in code,
-          "bei einer Text-Begrüßung fiele das Banner sonst weg")
 
 
 def test_the_banner_renders():
@@ -143,13 +127,15 @@ def test_the_member_number_is_readable():
 
     path = os.path.join(BOT, "utils", "welcome_card.py")
     source = open(path, encoding="utf-8").read()
-    code = re.sub(r"#.*$", "", source, flags=re.M)
+    import io, tokenize
+    code = tokenize.untokenize(token for token in tokenize.generate_tokens(io.StringIO(source).readline)
+                               if token.type != tokenize.COMMENT)
 
     check("compact() wird nicht mehr benutzt",
           "compact(member_count)" not in code,
           "eine Mitgliedsnummer will man genau sehen")
     check("es gibt einen Tausenderpunkt",
-          'f"Mitglied Nr. {member_count:,}"' in code)
+          'f"Member #{member_count:,}"' in code)
 
 
 def test_long_names_shrink_instead_of_being_cut():

@@ -317,6 +317,7 @@ async def toggle_rule(user_id: int, data: dict | None = None):
         note=entry["note"],
         enabled=wanted,
         added_by=entry["added_by"],
+        _trusted_defaults=tuple(default_owner_reactions(user_id)),
     )
     await store.load(db, force=True)
 

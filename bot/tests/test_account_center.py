@@ -131,7 +131,7 @@ def main() -> int:
     check("alle persönlichen Auswahlfelder sind vorhanden",
           all(term in preferences for term in ("language", "theme", "timezone", "number_format", "date_format", "start_page")))
     check("BFF bindet Kontoaktionen an die eigene Sitzung",
-          "rest[1] !== session.user.id" in proxy and '"session", "revoke"' in proxy and 'action === "preferences"' in proxy)
+          "rest[1] !== session.user.id" in proxy and '"session", "revoke"' in proxy and 'request.method === "PATCH" && ["preferences", "companion"].includes(action)' in proxy)
     check("JWTs werden serverseitig gegen den Widerruf geprüft",
           "revokedBefore" in auth and "sessionRevoked" in auth)
     check("die Widerrufsprüfung hat ein festes Timeout", "AbortSignal.timeout(2000)" in auth)

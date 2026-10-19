@@ -44,13 +44,11 @@ assert f"/{{guild_id}}/support-access/revoke" in names
 assert f"/{{guild_id}}/templates/{{template_id}}" in names
 
 layout = (ROOT / "dashboard/app/dashboard/layout.tsx").read_text()
-owner_at = layout.index('name: "Owner-Konsole"')
-ai_at = layout.index('name: "KI"')
-assert owner_at < ai_at
-assert "supportOperationsAllowed" in layout
-assert "api.getSupportOperationsAccess(currentGuildId)" in layout
-assert 'currentGuildId === "1530378233579704370" && sessionUserId && supportOperationsAllowed' in layout
-assert '["Übersicht", "Owner-Konsole", "KI", "Einstellungen"]' in layout
+navigation = (ROOT / "dashboard/lib/workspace-navigation-items.ts").read_text()
+assert 'access.ownerOperations' in navigation
+assert 'name: "Owner-Konsole"' in navigation
+assert 'supportOperationsAllowed' in layout
+assert 'api.getSupportOperationsAccess(currentGuildId)' in layout
 
 bff = (ROOT / "dashboard/app/api/bot/[...path]/route.ts").read_text()
 assert 'scope === "support-operations"' in bff
@@ -66,6 +64,7 @@ page = ROOT / "dashboard/app/dashboard/guild/[guildId]/owner-operations/page.tsx
 panel = ROOT / "dashboard/components/dashboard/support-operations-panel.tsx"
 assert page.exists() and panel.exists()
 body = panel.read_text()
-for feature in ("Globale Fehlerzentrale", "Server-Diagnose", "Incident eröffnen", "Feature Flags", "Server-Lookup", "Premium-Historie", "Supportzugriff", "Template-Inspektor"):
+for feature in ('getSupportOperations','Fehler','Diagnose','Incidents','Funktionen','Server & Premium','Zugriffe & Vorlagen'):
     assert feature in body, feature
+
 print("support operations dashboard: all checks passed")

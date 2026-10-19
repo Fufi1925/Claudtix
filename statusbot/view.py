@@ -279,6 +279,8 @@ class StatusView(LayoutView):
             parts.append(TextDisplay(f"-# Check: {health.error[:160]}"))
         if uptime and uptime.get("known"):
             parts.append(TextDisplay(_uptime_line(uptime)))
+        if partner_server:
+            parts.append(TextDisplay(f"-# Partner server: {partner_server[:100]}"))
         parts.extend([_rule(), TextDisplay(f"-# {FOOTER_NAME} · Metrics reported by the main bot.")])
         buttons = ActionRow()
         if lookup:

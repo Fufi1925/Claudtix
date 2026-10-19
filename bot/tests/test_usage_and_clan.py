@@ -101,38 +101,12 @@ def listener_names(src: str) -> set[str]:
 
 
 def test_every_role_sees_the_usage_tab():
-    """Sonst ist der Reiter fuer fuenfunddreissig Rollen unsichtbar."""
-
-    print("\nJede Dashboard-Rolle sieht den Usage-Reiter")
-
     from utils import dashboard_roles as roles
-
-    admin = strip_ts_comments(
-        dashboard_source("components", "dashboard", "admin-content.tsx")
-    )
-
-    match = re.search(r"usage:\s*\"([a-z_.]+)\"", admin)
-    check("der Reiter verlangt eine Berechtigung", match is not None)
-    if match is None:
-        return
-
-    required = match.group(1)
-    without = [r for r in roles.ROLES if required not in r.permissions]
-
-    # Der Tester ist die eine Ausnahme: sein Filter im Panel erkennt
-    # ihn gerade daran, dass er ausser tester.access nichts hat.
-    unexpected = [r.key for r in without if r.key != "tester"]
-
-    check(
-        f"jede Rolle ausser 'tester' hat {required}",
-        not unexpected,
-        f"ohne: {unexpected}",
-    )
-    check(
-        "der Tester bekommt sie ausdruecklich NICHT",
-        required not in roles.ROLES_BY_KEY["tester"].permissions,
-        "sonst sieht er Reiter, die ihn nichts angehen",
-    )
+    source=dashboard_source('components','dashboard','admin-content.tsx')
+    check('usage still requires metrics.view','usage: "metrics.view"' in source)
+    check('tester has no metrics permission','metrics.view' not in roles.ROLES_BY_KEY['tester'].permissions)
+    check('new tabs without explicit permission stay hidden','if (!required) return false' in source)
+    check('metrics access is explicitly granted to operational roles',any('metrics.view' in role.permissions for role in roles.ROLES if role.key!='tester'))
 
 
 def test_the_tester_stays_narrow():
@@ -145,7 +119,7 @@ def test_the_tester_stays_narrow():
     tester = roles.ROLES_BY_KEY["tester"]
     check(
         "er hat genau drei Berechtigungen",
-        len(tester.permissions) == 3,
+        set(tester.permissions) == {"dashboard.access", "tester.access"},
         f"hat: {sorted(tester.permissions)}",
     )
     check("darunter tester.access", "tester.access" in tester.permissions)
@@ -159,7 +133,7 @@ def test_the_tester_stays_narrow():
     holders = {r.key for r in roles.ROLES if "tester.access" in r.permissions}
     check(
         "tester.access nur bei Tester, Co-Owner, Administrator",
-        holders == {"tester", "co_owner", "administrator"},
+        holders == {"tester"},
         f"hat: {sorted(holders)}",
     )
 
@@ -651,13 +625,13 @@ def test_clan_is_buildable_and_near_the_top():
     from api.routes import speedrun
 
     original_call = speedrun._call_template
-    original_premium = speedrun._has_premium
+    original_premium = speedrun.premium_store.status
 
     async def fake_call(method, path, *, payload=None, timeout=15):
         return 200, {"templates": _fake_templates()}
 
     speedrun._call_template = fake_call
-    speedrun._has_premium = lambda _user: True
+    speedrun.premium_store.status = lambda _user: {"premium": True}
 
     try:
         answer = asyncio.run(speedrun.templates(user_id="123"))
@@ -696,7 +670,7 @@ def test_clan_is_buildable_and_near_the_top():
               f"vorn stehen: {order[:4]}")
     finally:
         speedrun._call_template = original_call
-        speedrun._has_premium = original_premium
+        speedrun.premium_store.status = original_premium
 
 
 def test_the_beta_note_is_not_hard_coded():

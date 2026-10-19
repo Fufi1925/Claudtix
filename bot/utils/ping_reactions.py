@@ -141,6 +141,7 @@ async def save(
     note: str = "",
     enabled: bool = True,
     added_by: str = "",
+    _trusted_defaults: tuple[str, ...] = (),
 ) -> dict:
     """Einen Eintrag anlegen oder aendern.
 
@@ -153,7 +154,7 @@ async def save(
         value = str(entry or "").strip()
         if not value:
             continue
-        if not is_custom_emoji(value):
+        if not is_custom_emoji(value) and value not in _trusted_defaults:
             raise RuleError(
                 f"»{value[:40]}« ist kein eigenes Emoji des Bots. "
                 "Nimm eines aus der Auswahl."

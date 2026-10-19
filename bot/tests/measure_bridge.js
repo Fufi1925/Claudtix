@@ -23,18 +23,6 @@
 
 const fs = require("fs");
 const path = require("path");
-const ts = require(
-  path.join(
-    __dirname,
-    "..",
-    "..",
-    "dashboard",
-    "node_modules",
-    "typescript",
-    "lib",
-    "typescript.js"
-  )
-);
 
 const SOURCE = path.join(
   __dirname,
@@ -48,6 +36,11 @@ const SOURCE = path.join(
 
 const raw = fs.readFileSync(SOURCE, "utf8");
 
+// Cache only a transpilation of this exact source; mutations change the hash.
+const hash = require("node:crypto").createHash("sha256").update(raw).digest("hex");
+const cached = path.join(process.env.TMPDIR || require("node:os").tmpdir(), `cloudtix-measure-${hash}.cjs`);
+if (!fs.existsSync(cached)) {
+  const ts = require(path.join(__dirname, "..", "..", "dashboard", "node_modules", "typescript", "lib", "typescript.js"));
 // Nur den Teil bis zur ersten React-Komponente uebersetzen. Alles
 // darunter braucht React; `measure()` und die beiden Konstanten
 // stehen davor und kommen ohne aus.
@@ -70,8 +63,10 @@ const clean = js
   .filter((line) => !/^\s*(const|var)\s+\w+\s*=\s*require\(/.test(line))
   .join("\n");
 
-const module_ = { exports: {} };
-new Function("module", "exports", clean)(module_, module_.exports);
+
+fs.writeFileSync(cached, clean);
+}
+const module_ = { exports: require(cached) };
 
 if (typeof module_.exports.measure !== "function") {
   console.error("measure() wurde nicht gefunden -- ist sie noch exportiert?");

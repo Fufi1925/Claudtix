@@ -1117,7 +1117,7 @@ class StatusBot(discord.Client):
 # already uses. It sends and does nothing else: no reads, no config, no
 # database.
 
-async def start_web(bot: "StatusBot") -> None:
+async def start_web(bot: "StatusBot") -> "aiohttp.web.AppRunner":
     from aiohttp import web
 
     key = (os.getenv("DASHBOARD_API_KEY") or "").strip()
@@ -1302,6 +1302,7 @@ async def start_web(bot: "StatusBot") -> None:
     site = web.TCPSite(runner, "0.0.0.0", port)
     await site.start()
     print(f"[status] send endpoint listening on {port}")
+    return runner
 
 
 async def run_service() -> int:

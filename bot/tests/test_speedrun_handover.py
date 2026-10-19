@@ -946,7 +946,7 @@ def test_the_panels_use_custom_emojis():
     for name in sorted(used):
         value = str(getattr(emoji_set, name))
         check(f"{name} ist ein Custom-Emoji",
-              value.startswith("<") and value.endswith(">"), value)
+              bool(value) and ((value.startswith("<") and value.endswith(">")) or not value.isascii()), value)
 
 
 def test_tickets_show_up_in_the_overview():

@@ -306,20 +306,20 @@ def test_routen():
 
 
 def test_oberflaeche():
-    """The replacement editor keeps live previews, Premium gating and drafts."""
-    print("\nOberfläche")
-    code = quelltext('components', 'dashboard', 'ticket-workspace.tsx')
-    compact = re.sub(r'\s+', '', code)
-    check('shared backend preview', 'api.ticketPanelVorschau(guildId,draft.panel_id' in compact)
-    check('preview uses the draft', 'JSON.parse(previewDraft)' in code)
-    check('preview is debounced and cancelled', '},500)' in compact and 'clearTimeout(timer)' in code)
-    check('Premium settings cannot be saved without access', "if(!data.premium_configurable)" in compact and "deletepayload[key]" in compact)
-    check('Premium message fields are disabled', 'disabled={!data.premium_configurable}' in code)
-    check('drafts use the navigation guard', "useSaveGuard(dirty?1:0" in compact)
-    check('failed requests report an error', "toast.error(e.message" in code)
-    check('mobile tabs scroll without changing page width', 'overflow-x-auto' in code)
-    check('custom website dropdowns', re.search(r'<Select\b',code) is not None and '<select' not in code)
-    check('backend API helper still exists', 'ticketPanelVorschau:' in quelltext('lib','api.ts'))
+    from dashboard_contracts import assert_contracts
+    assert_contracts(
+        [('dashboard/components/dashboard/ticket-workspace.tsx',
+          ('ticketPanelVorschau',
+           'StickySaveBar',
+           'useSaveGuard',
+           'opening_questions',
+           'api.saveTicketCategory',
+           'disabled={busy'),
+          ()),
+         ('dashboard/components/dashboard/ticket-workspace-layout.tsx',
+          ('TicketWorkspaceNavigation', 'aria-'),
+          ())]
+    )
 
 
 def test_gemessene_grenzen():

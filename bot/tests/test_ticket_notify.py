@@ -501,7 +501,7 @@ def test_verdrahtung():
     print("\n11. Cog, Route und Schema sind eingetragen")
     init = open(os.path.join(BOT, "cogs/__init__.py"), encoding="utf-8").read()
     check("Cog wird importiert",
-          "from .events.ticket_notify import TicketNotify" in init)
+          "'TicketNotify': ('.events.ticket_notify', 'TicketNotify')" in init)
     check("Cog wird hinzugefuegt", "add_cog(TicketNotify(bot))" in init)
 
     cog_src = open(os.path.join(BOT, "cogs/events/ticket_notify.py"),

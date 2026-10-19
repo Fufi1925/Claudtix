@@ -38,7 +38,8 @@ def assert_private_card(inter, phrase):
     assert isinstance(kwargs["view"], discord.ui.LayoutView)
     assert kwargs["view"].has_components_v2()
     assert phrase in text_of(kwargs["view"])
-    assert "<:" in text_of(kwargs["view"]), "use the bot's custom status emoji"
+    from utils import emoji
+    assert emoji.WARNING in text_of(kwargs["view"]), "use the verified warning emoji or its safe fallback"
     assert "content" not in kwargs and "embed" not in kwargs
 
 

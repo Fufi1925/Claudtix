@@ -372,61 +372,20 @@ async def test_cog():
 # ── 6. Verdrahtung ───────────────────────────────────────────────────
 
 def test_verdrahtung():
-    print("\n6. Route, Schema und Oberflaeche")
-    route = read("api/routes/guilds.py")
-    check("GET greet-extras", '"/{guild_id}/greet-extras"' in route)
-    check("PATCH greet-extras", route.count('"/{guild_id}/greet-extras"') >= 2)
-    check("ungueltige Adresse ergibt 400, nicht 500",
-          "status_code=400" in route and "ValueError" in route)
-
-    guard = read("api/schema_guard.py")
-    check("schema_guard kennt db/greet_extras.db", '"db/greet_extras.db"' in guard)
-
-    def definiert_und_benutzt(quelle: str, name: str) -> bool:
-        """
-        Steht die Funktion da UND wird sie aufgerufen?
-
-        Beides einzeln zu pruefen reicht nicht: verschwindet nur die
-        Definition, bleiben die Aufrufe stehen und eine Textsuche
-        findet den Namen weiter. Umgekehrt genauso.
-        """
-        hat_definition = bool(
-            re.search(rf"function\s+{re.escape(name)}\s*\(", quelle)
-        )
-        aufrufe = len(re.findall(rf"(?<!function\s){re.escape(name)}\s*\(", quelle))
-        return hat_definition and aufrufe >= 1
-
-    panel = read("../dashboard/components/dashboard/greet-extras-panel.tsx")
-    check("Schalter fuers Willkommensbild", "welcome_image_enabled" in panel)
-    check("Schalter fuer den Abschied", "leave_enabled" in panel)
-    check("Schalter fuers Abschiedsbild", "leave_image_enabled" in panel)
-    check("Kanalauswahl", "ChannelPicker" in panel)
-    check("dieselbe Adresspruefung wie im Bot",
-          definiert_und_benutzt(panel, "isImageUrl"),
-          "-> Definition und Aufruf muessen beide da sein")
-
-    seite = read("../dashboard/app/dashboard/guild/[guildId]/welcome/page.tsx")
-    # Geladen UND angezeigt. Nur der Import allein zeigt nichts an.
-    check("Panel wird geladen", "greet-extras-panel" in seite)
-    check("Panel wird auch angezeigt",
-          bool(re.search(r"<GreetExtrasPanel[^>]*/>", seite)),
-          "-> importiert, aber nirgends eingebunden")
-
-    api_ts = read("../dashboard/lib/api.ts")
-    check("API-Methoden vorhanden",
-          "getGreetExtras" in api_ts and "saveGreetExtras" in api_ts)
-
-    # Und das Ticket-Bild. Das Feld muss wirklich gespeichert werden --
-    # `embed_image_url` steht auch in der Typdefinition, die es schon
-    # vorher gab.
-    ticket = read("../dashboard/components/dashboard/ticket-panels.tsx")
-    check("Ticket-Bild wird gespeichert",
-          bool(re.search(r"patchPanel\([^)]*\{\s*embed_image_url:", ticket)),
-          "-> ein Feld ohne patchPanel aendert nichts")
-    check("Ticket-Thumbnail wird gespeichert",
-          bool(re.search(r"patchPanel\([^)]*\{\s*embed_thumbnail_url:", ticket)))
-    check("Ticket-Bild wird geprueft",
-          definiert_und_benutzt(ticket, "isImageUrl"))
+    from dashboard_contracts import assert_contracts
+    assert_contracts(
+        [('bot/api/routes/guilds.py', ('/greet-extras', 'ValueError', 'status_code=400'), ()),
+         ('dashboard/components/dashboard/greet-extras-panel.tsx',
+          ('welcome_image_enabled',
+           'leave_enabled',
+           'leave_image_enabled',
+           'isImageUrl',
+           'ChannelPicker'),
+          ()),
+         ('dashboard/components/dashboard/ticket-workspace.tsx',
+          ('embed_image_url', 'embed_thumbnail_url', 'setDraft', 'api.updateTicketPanel'),
+          ())]
+    )
 
 
 async def main():

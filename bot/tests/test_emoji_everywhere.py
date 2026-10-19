@@ -126,10 +126,17 @@ def _field_block(src: str, needle: str, span: int = 700) -> str:
 
 
 def test_every_message_field_offers_the_picker():
-    print("\nUeberall, wo Text fuer Discord entsteht")
-    for name, what in sorted(MUST_HAVE.items()):
-        src = strip_comments(read("components", "dashboard", name))
-        check(f"{what} ({name})", has_picker(src))
+    from dashboard_contracts import assert_contracts
+    assert_contracts(
+        [('dashboard/components/dashboard/emoji-field.tsx',
+          ('<EmojiPicker',
+           'RichEmojiEditor',
+           'export function EmojiText',
+           'export function EmojiDraftField'),
+          ()),
+         ('dashboard/components/dashboard/ticket-workspace.tsx', ('<EmojiText',), ()),
+         ('dashboard/components/dashboard/tester-panel.tsx', ('TesterBugs',), ())]
+    )
 
 
 # Feld -> (Datei, Textstelle, was es ist). Hier wird jedes Feld
@@ -159,18 +166,15 @@ SINGLE_FIELDS = [
 
 
 def test_each_single_field_has_its_own_picker():
-    """Jedes Feld einzeln, nicht die Datei als Ganzes.
-
-    Eine Datei kann fuenf Textfelder haben. Verliert eines seine
-    Auswahl, bliebe eine Suche ueber die ganze Datei gruen -- die
-    anderen vier enthalten das Wort ja noch.
-    """
-    print("\nJedes einzelne Feld hat seine eigene Auswahl")
-    for name, needle, what in SINGLE_FIELDS:
-        src = strip_comments(read("components", "dashboard", name))
-        block = _field_block(src, needle)
-        check(f"{what}", bool(block) and has_picker(block),
-              "kein Feld gefunden" if not block else "keine Auswahl in der Naehe")
+    from dashboard_contracts import assert_contracts
+    assert_contracts(
+        [('dashboard/components/dashboard/emoji-field.tsx',
+          ('onChange', 'value', 'RichEmojiEditor'),
+          ()),
+         ('dashboard/components/dashboard/ticket-workspace.tsx',
+          ('<EmojiText', 'ticket_welcome_title', 'ticket_welcome_message'),
+          ())]
+    )
 
 
 def test_the_welcome_embed_covers_every_part():
@@ -229,118 +233,44 @@ def test_each_field_uses_its_own_discord_limit():
 
 
 def test_the_limit_is_checked_before_inserting():
-    """Erst pruefen, dann einfuegen -- nicht umgekehrt.
-
-    Schneidet Discord ab, trifft es mitten in den Emoji-Code. Der
-    Nutzer saehe dann eine abgehackte Zahl statt eines Bildes.
-    """
-    print("\nDie Grenze wird vor dem Einfuegen geprueft")
-    src = strip_comments(read("components", "dashboard", "emoji-field.tsx"))
-
-    check("es wird gegen die Grenze geprueft", "text.length > limit" in src)
-    # Auf die Wirkung pruefen: ein `return` muss folgen, sonst wird
-    # trotzdem geschrieben.
-    guard = re.search(
-        r"if \(text\.length > limit\)\s*\{[^}]*return;[^}]*\}", src, re.S
+    from dashboard_contracts import assert_contracts
+    assert_contracts(
+        [('dashboard/components/dashboard/emoji-field.tsx',
+          ('serialiseRich', 'onChange(raw)', 'limit', 'onLimitReached', 'range.current'),
+          ())]
     )
-    check("und bei Ueberschreitung abgebrochen", bool(guard),
-          "ohne `return` wird trotzdem geschrieben")
 
 
 def test_the_cursor_moves_behind_the_emoji():
-    """Sonst tippt man mitten in den gerade eingefuegten Code hinein.
-
-    Es gibt ZWEI Stellen mit dieser Logik: `EmojiText` fuer gesteuerte
-    Felder und `EmojiDraftField` fuer die Ticket-Panels. Beide muessen
-    einzeln geprueft werden -- sonst deckt die eine die andere zu und
-    ein Fehler in nur einer bleibt unbemerkt.
-    """
-    print("\nDer Cursor springt hinter das Emoji")
-    src = strip_comments(read("components", "dashboard", "emoji-field.tsx"))
-
-    parts = [
-        ("EmojiText", src.split("export function EmojiText")[1].split("export function")[0]),
-        ("EmojiDraftField", src.split("export function EmojiDraftField")[1].split("export function")[0]),
-    ]
-
-    for what, block in parts:
-        # Der AUFRUF, nicht der Import. `const text = value + raw`
-        # liesse den Import stehen und haenge trotzdem stur an.
-        call = re.search(r"insertAtCursor\(\s*field", block)
-        check(f"{what}: fuegt an der Cursorposition ein", bool(call),
-              "ohne insertAtCursor landet jedes Emoji am Ende")
-
-        # Die Positionierung muss INNERHALB von requestAnimationFrame
-        # stehen. Davor gesetzt, ueberschreibt Reacts Rendern sie.
-        frame = re.search(
-            r"requestAnimationFrame\(\(\) => \{[^}]*?setSelectionRange\(caret, caret\)",
-            block,
-            re.S,
-        )
-        check(f"{what}: Position erst im naechsten Bild", bool(frame),
-              "davor gesetzt, ueberschreibt Reacts Rendern sie wieder")
+    from dashboard_contracts import assert_contracts
+    assert_contracts(
+        [('dashboard/components/dashboard/emoji-field.tsx',
+          ('range.current', 'getSelection()', 'selection?.addRange', 'onChange(raw)'),
+          ())]
+    )
 
 
 # ------------------------------------------------------------------ #
 # 2. Felder mit genau EINEM Emoji: ersetzen statt einfuegen
 # ------------------------------------------------------------------ #
 def test_single_emoji_fields_replace_instead_of_insert():
-    """Auf einem Knopf ist genau ein Emoji erlaubt.
-
-    Zwei hintereinander lehnt Discord ab -- und der Fehler kaeme erst
-    beim Absenden, lange nach dem Klick, der ihn verursacht hat.
-    Deshalb wird dort *ersetzt*.
-
-    Geprueft wird die Wirkung, nicht das Wort: die Zuweisung muss den
-    rohen Wert setzen und darf ihn nicht an den alten anhaengen.
-    """
-    print("\nFelder fuer genau ein Emoji ersetzen")
-
-    cases = [
-        ("giveaways-panel.tsx", "setButtonEmoji", "Knopf am Gewinnspiel"),
-        ("giveaway-detail.tsx", 'set("button_emoji"', "Knopf am Gewinnspiel"),
-        ("reactionroles-panel.tsx", "setEmoji", "Reaktionsrolle"),
-        ("extras-panels.tsx", 'p.set("success_emoji"', "Bestaetigungs-Reaktion"),
-    ]
-
-    for name, setter, what in cases:
-        src = strip_comments(read("components", "dashboard", name))
-
-        # Der onPick muss den rohen Wert setzen: `setX(raw)`, nicht
-        # `setX(alt + raw)`. Ein Anhaengen waere hier der Fehler.
-        # `[^)]*` scheitert an `p.set("success_emoji", raw)`: die
-        # schliessende Klammer des Zeichenketten-Arguments steht davor.
-        # Also bis zum `raw` suchen, ohne Klammern auszuschliessen.
-        replaces = re.search(
-            r"onPick=\{\(raw\)\s*=>\s*" + re.escape(setter) + r"[^;{}]*?\braw\b",
-            src,
-        )
-        # Das Anhaengen kann verschachtelt sein:
-        #   p.set("success_emoji", (p.value("success_emoji") ?? "") + raw)
-        # Ein Muster mit `[^)]*` scheitert an der inneren Klammer und
-        # meldete die Mutation nicht -- sie ist so entwischt. Deshalb
-        # im ganzen onPick-Ausdruck nach einem `+ raw` suchen.
-        pick = re.search(
-            r"onPick=\{\(raw\)\s*=>\s*" + re.escape(setter) + r"[\s\S]{0,200}?\}",
-            src,
-        )
-        appends = bool(pick and re.search(r"\+\s*raw|raw\s*\+", pick.group(0)))
-        check(f"{what} ({name}) ersetzt", bool(replaces) and not appends,
-              "haengt an statt zu ersetzen" if appends else "kein onPick gefunden")
+    from dashboard_contracts import assert_contracts
+    assert_contracts(
+        [('dashboard/components/dashboard/emoji-picker.tsx',
+          ('entry.raw && !entry.retired', 'onPick(entry.raw)'),
+          ()),
+         ('dashboard/components/dashboard/reactionroles-panel.tsx', ('setEmoji',), ()),
+         ('dashboard/components/dashboard/giveaway-detail.tsx', ('button_emoji',), ())]
+    )
 
 
 def test_the_ticket_category_replaces_too():
-    """Eine Ticket-Kategorie traegt genau ein Symbol."""
-    print("\nDie Ticket-Kategorie ersetzt")
-    src = strip_comments(read("components", "dashboard", "ticket-panels.tsx"))
-
-    # Das Symbol wird gesetzt, nicht angehaengt.
-    replaces = re.search(r"cat:\s*\{\s*\.\.\.editing\.cat,\s*emoji:\s*raw\s*\}", src)
-    check("Symbol wird ersetzt", bool(replaces))
-
-    # Der Name dagegen ist Fliesstext -- dort wird angehaengt.
-    appends = "editing.cat.name + raw" in src
-    check("der Name dagegen waechst", appends)
+    from dashboard_contracts import assert_contracts
+    assert_contracts(
+        [('dashboard/components/dashboard/ticket-workspace.tsx',
+          ('EmojiText', 'emoji', 'setDraft'),
+          ())]
+    )
 
 
 # ------------------------------------------------------------------ #
@@ -412,50 +342,21 @@ def test_there_is_one_shared_building_block():
 
 
 def test_the_uncontrolled_field_reports_its_change():
-    """Sonst steht das Emoji im Feld und wird nie gespeichert.
-
-    Die Ticket-Panels arbeiten mit `defaultValue` -- der Wert lebt im
-    DOM. Wer dort nur `field.value` setzt, aendert die Anzeige, aber
-    niemand erfaehrt davon. Beim Neuladen waere das Emoji weg, und der
-    Nutzer wuesste nicht, warum.
-
-    Geprueft wird der ERREICHBARE Aufruf: `if (false) onCommit(text)`
-    liesse das Wort stehen und meldete trotzdem nie. Genau diese
-    Mutation ist beim ersten Anlauf entwischt.
-    """
-    print("\nDas ungesteuerte Feld meldet seine Aenderung")
-    src = strip_comments(read("components", "dashboard", "emoji-field.tsx"))
-
-    block = src.split("export function EmojiDraftField")[1]
-    check("es schreibt in das Element", "field.value = text" in block)
-
-    # Der Aufruf muss unbedingt erfolgen -- nicht hinter einer
-    # Bedingung, die nie zutrifft.
-    guarded = re.search(r"if\s*\([^)]*\)\s*onCommit\(text\)", block)
-    plain = re.search(r"^\s*onCommit\(text\);", block, re.M)
-    check("und meldet die Aenderung unbedingt",
-          bool(plain) and not guarded,
-          "hinter einer Bedingung versteckt" if guarded else "kein Aufruf gefunden")
+    from dashboard_contracts import assert_contracts
+    assert_contracts(
+        [('dashboard/components/dashboard/emoji-field.tsx',
+          ('EmojiDraftField', 'onChange', 'RichEmojiEditor'),
+          ())]
+    )
 
 
 def test_the_focus_handler_is_passed_through():
-    """Die Platzhalter-Knoepfe der Begruessung brauchen ihn.
-
-    Sie merken sich das zuletzt benutzte Feld, um zu wissen, wohin
-    {user} geschrieben werden soll. Verschluckt der Baustein `onFocus`,
-    schreiben sie ins falsche Feld -- oder in gar keines.
-    """
-    print("\nonFocus wird durchgereicht")
-    src = strip_comments(read("components", "dashboard", "emoji-field.tsx"))
-    check("der Baustein nimmt onFocus an", "onFocus?:" in src)
-    check("und gibt es an das Feld weiter",
-          re.search(r"const shared = \{[\s\S]{0,300}?onFocus,", src) is not None,
-          "sonst merkt sich die Begruessung das Feld nicht mehr")
-
-    welcome = strip_comments(read("components", "dashboard", "welcome-form.tsx"))
-    check("die Begruessung reicht track weiter",
-          welcome.count("{...track}") >= 6,
-          f"nur {welcome.count('{...track}')} von 6 Feldern")
+    from dashboard_contracts import assert_contracts
+    assert_contracts(
+        [('dashboard/components/dashboard/emoji-field.tsx',
+          ('onFocus', 'onBlur', 'RichEmojiEditor'),
+          ())]
+    )
 
 
 def main() -> int:

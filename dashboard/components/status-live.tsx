@@ -95,7 +95,7 @@ interface Verlauf {
 const KARTE = "rounded-2xl border border-slate-800 bg-[var(--cloudtix-card)]";
 
 async function hole(pfad: string) {
-  const antwort = await fetch(pfad, { cache: "no-store" });
+  const antwort = await fetch(pfad, { cache: "no-store", signal: AbortSignal.timeout(5000) });
   const daten = await antwort.json();
   if (!daten?.ok) return null;
   return daten.data;

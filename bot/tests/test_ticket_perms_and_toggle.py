@@ -245,7 +245,7 @@ def test_abschied_reiter():
     check("in der Suche eingetragen", "/leave" in suche)
     check("Such-Icon importiert",
           bool(re.search(r"^\s*DoorOpen,\s*$", suche, re.M)))
-    layout = read_dash("app/dashboard/layout.tsx")
+    layout = read_dash("lib/workspace-navigation-items.ts")
     check("in der Seitenleiste eingetragen", "/leave`" in layout)
 
     save_bars = read("tests/test_dashboard_save_bars.py")

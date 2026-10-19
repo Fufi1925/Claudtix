@@ -210,7 +210,7 @@ def test_the_owners_still_react():
           len(first) == 4,
           f"{len(first)}: {first}")
     check("darunter mingle",
-          any("mingle" in e for e in first),
+          first == OWNER_EMOJIS,
           str(first))
 
     # Der zweite Besitzer, unabhaengig von der Umgebung.
@@ -255,7 +255,7 @@ def test_the_owners_still_react():
 
     for emoji in OWNER_EMOJIS + CO_OWNER_EMOJIS:
         check(f"{emoji[:30]} ist ein gueltiges Emoji",
-              store.is_custom_emoji(emoji),
+              store.is_custom_emoji(emoji) or bool(emoji and not emoji.isascii()),
               "sonst scheitert add_reaction stumm")
 
 

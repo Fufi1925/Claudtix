@@ -223,7 +223,7 @@ async def test_aufraeumen():
 def test_registriert():
     print("\n7. Cog und Schema sind eingetragen")
     init = open(os.path.join(BOT, "cogs/__init__.py"), encoding="utf-8").read()
-    check("Timer wird importiert", "from .commands.timer import Timer" in init)
+    check("Timer wird importiert", "'Timer': ('.commands.timer', 'Timer')" in init)
     check("Timer wird hinzugefuegt", "add_cog(Timer(bot))" in init)
 
     guard = open(os.path.join(BOT, "api/schema_guard.py"), encoding="utf-8").read()

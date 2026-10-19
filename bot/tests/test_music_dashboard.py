@@ -874,6 +874,8 @@ def _fake_music_setup(module, *, idle_seconds=120, stay=0):
             self.guild = guild
 
     class FakePlayer:
+        @property
+        def __class__(self): return module.wavelink.Player
         def __init__(self, channel, guild):
             self.queue = FakeQueue()
             self.channel = channel
@@ -1024,6 +1026,7 @@ def test_it_still_leaves_after_the_idle_time():
             await cog.start_playlist(
                 guild, channel, [{"uri": "https://a", "title": "A", "author": "B"}], 50
             )
+            cog._joined_at = {guild.id: time.monotonic() - cog.JOIN_GRACE_SECONDS - 1}
             await cog.check_inactivity(guild.id)
             check("er spielt noch", player.paused is False)
             check("aber die Uhr laeuft", guild.id in cog._idle_since)
@@ -1205,6 +1208,8 @@ def test_playing_starts_immediately():
             self.items.append(track)
 
     class FakePlayer:
+        @property
+        def __class__(self): return module.wavelink.Player
         def __init__(self):
             self.queue = FakeQueue()
             self.played = None
@@ -1289,6 +1294,8 @@ def test_a_total_failure_says_why():
             pass
 
     class FakePlayer:
+        @property
+        def __class__(self): return module.wavelink.Player
         queue = FakeQueue()
         connected = True
 

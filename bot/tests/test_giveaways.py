@@ -119,6 +119,8 @@ class FakeBot:
     user = type("U", (), {"name": "Bot", "id": 1})()
 
     def __init__(self):
+        from utils.custom_bots import initialize_assignments
+        initialize_assignments()
         self.guilds = [FakeGuild()]
 
     def get_guild(self, gid):

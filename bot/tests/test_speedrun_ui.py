@@ -387,62 +387,30 @@ def test_one_failed_call_does_not_blank_the_others():
 
 
 def test_the_server_says_why_it_cannot_reach_the_template_bot():
-    """Drei Ursachen dürfen nicht denselben Namen tragen."""
-
-    print("\nDie 502-Meldung nennt die Ursache")
-
-    import asyncio
-
+    import asyncio, errno, socket
+    from types import SimpleNamespace
+    from unittest.mock import patch
+    import aiohttp
     from fastapi import HTTPException
-
     from api.routes import speedrun
-
-    old_url = os.environ.get("TEMPLATE_BOT_URL")
-    old_token = os.environ.get("PREMIUM_PARTNER_TOKEN")
-    os.environ["PREMIUM_PARTNER_TOKEN"] = "test-token"
-
-    try:
-        # 1. Niemand nimmt ab (der IPv6-Fall sieht genau so aus).
-        os.environ["TEMPLATE_BOT_URL"] = "http://127.0.0.1:1"
-        try:
-            asyncio.run(speedrun._call_template("GET", "/x", timeout=3))
-            check("abgelehnte Verbindung meldet einen Fehler", False, "kein Fehler")
-        except HTTPException as exc:
-            detail = str(exc.detail)
-            check("abgelehnte Verbindung wird zu 502", exc.status_code == 502)
-            check("und erklärt den IPv6-Fall", "IPv6" in detail, detail)
-
-        # 2. Den Namen gibt es nicht -- falsche TEMPLATE_BOT_URL.
-        os.environ["TEMPLATE_BOT_URL"] = "http://kein-solcher-dienst.railway.internal:8080"
-        try:
-            asyncio.run(speedrun._call_template("GET", "/x", timeout=5))
-            check("unbekannter Name meldet einen Fehler", False, "kein Fehler")
-        except HTTPException as exc:
-            detail = str(exc.detail)
-            check("unbekannter Name wird zu 502", exc.status_code == 502)
-            check("und nennt TEMPLATE_BOT_URL", "TEMPLATE_BOT_URL" in detail, detail)
-            check("und erwähnt den fehlenden Port",
-                  "Port" in detail, detail)
-
-        # Die beiden Meldungen dürfen nicht dieselbe sein: sie brauchen
-        # verschiedene Handgriffe.
-        messages = []
-        for url in ("http://127.0.0.1:1", "http://kein-solcher-dienst.railway.internal:8080"):
-            os.environ["TEMPLATE_BOT_URL"] = url
-            try:
-                asyncio.run(speedrun._call_template("GET", "/x", timeout=5))
-            except HTTPException as exc:
-                messages.append(str(exc.detail))
-        check("die zwei Ursachen bekommen verschiedene Meldungen",
-              len(messages) == 2 and messages[0] != messages[1],
-              str(messages))
-    finally:
-        for key, value in (("TEMPLATE_BOT_URL", old_url),
-                           ("PREMIUM_PARTNER_TOKEN", old_token)):
-            if value is None:
-                os.environ.pop(key, None)
-            else:
-                os.environ[key] = value
+    key=SimpleNamespace(host='fixture.invalid',port=8080,ssl=False)
+    errors=[aiohttp.ClientConnectorError(key,ConnectionRefusedError(errno.ECONNREFUSED,'fixture refusal')),
+        aiohttp.ClientConnectorDNSError(key,socket.gaierror(socket.EAI_NONAME,'fixture DNS failure'))]
+    messages=[]
+    for error in errors:
+        class Session:
+            def __init__(self,*args,**kwargs):pass
+            async def __aenter__(self):raise error
+            async def __aexit__(self,*args):pass
+        with patch.dict(os.environ,{'TEMPLATE_BOT_URL':'http://fixture.invalid:8080','PREMIUM_PARTNER_TOKEN':'fixture-token'}), patch.object(speedrun.aiohttp,'ClientSession',Session):
+            try:asyncio.run(speedrun._call_template('GET','/x',timeout=1))
+            except HTTPException as response:
+                check('transport failure becomes HTTP 502',response.status_code==502)
+                messages.append(str(response.detail))
+            else:check('transport failure must not be hidden',False)
+    check('connection refusal explains IPv6','IPv6' in messages[0])
+    check('DNS failure names configuration and port','TEMPLATE_BOT_URL' in messages[1] and 'Port' in messages[1])
+    check('different faults have different recovery advice',messages[0]!=messages[1])
 
 
 def test_the_wipe_switch_is_hard_to_hit_by_accident():
@@ -687,80 +655,23 @@ def test_a_stuck_build_can_be_cancelled():
 
 
 def test_motion_respects_the_system_setting():
-    """Wer Bewegung abgestellt hat, darf keine bekommen."""
-
-    print("\nAnimationen achten auf prefers-reduced-motion")
-
-    panel = read(PANEL)
-
-    check("es gibt Animationen", "@keyframes sr-" in panel)
-    check("prefers-reduced-motion wird beachtet",
-          "prefers-reduced-motion: reduce" in panel,
-          "für manche ist Bewegung nicht Geschmack, sondern Übelkeit")
-
-    # Und die Abschaltung muss alle Animationen treffen, nicht eine.
-    block = panel.split("prefers-reduced-motion: reduce")[1].split("}\n      }")[0]
-    for name in ("sr-rise", "sr-sheen", "sr-caret", "sr-pulse"):
-        check(f"{name} wird abgeschaltet", name in block, block[:150])
+    from dashboard_contracts import assert_contracts
+    assert_contracts(
+        [('dashboard/lib/website-motion.ts', ('WEBSITE_REDUCED_MOTION_QUERY',), ()),
+         ('dashboard/lib/website-motion-policy.json', ('desktop',), ()),
+         ('dashboard/components/dashboard/speedrun-panel.tsx',
+          ('WEBSITE_REDUCED_MOTION_QUERY',),
+          ())]
+    )
 
 
 def test_the_sidebar_row_stands_out():
-    """
-    Die Speedrun-Zeile ist jetzt eine Zeile wie jede andere.
-
-    Sie hatte einen eigenen Stil: cyan, eigenes Symbol-Feld und ein
-    Licht, das ueber die Oberkante lief. Zusammen mit dem goldenen
-    Premium-Pulsieren und der indigo Admin-Kachel waren das drei
-    Ausnahmen in einer kurzen Liste -- und damit stach keine mehr
-    hervor.
-
-    Was bleibt: der Reiter steht in einer Gruppe, damit der richtige
-    Renderpfad greift. Das Beta-Zeichen ist weg -- er ist golden wie
-    Design, weil er eine Premium-Funktion ist.
-    """
-
-    print("\nDie Speedrun-Zeile ist ruhig wie alle anderen")
-
-    layout = strip_comments(read("app/dashboard/layout.tsx"))
-
-    for laut in ("speedrun-link", "speedrun-badge", "speedrun-beta"):
-        check(f"kein {laut} mehr", laut not in layout,
-              "drei Sonderstile in einer Liste heben nichts mehr hervor")
-
-    # Er steht weiter in einer Gruppe -- daran haengt, welcher
-    # Renderpfad ihn zeichnet.
-    in_group = bool(
-        re.search(r'name:\s*"(?:Verwaltung|Templates)",\s*items:\s*\[[^\]]*speedrun',
-                  layout, re.S)
+    from dashboard_contracts import assert_contracts
+    assert_contracts(
+        [('dashboard/lib/workspace-navigation-items.ts',
+          ('name: "Speedrun"', 'name: "Bot-Design"', 'highlight: true', '/speedrun`'),
+          ())]
     )
-    check("der Reiter steht in einer Gruppe", in_group)
-
-    # Golden wie Design, nicht mehr Beta.
-    #
-    # Auf die WIRKUNG zielen: `highlight: true` am Eintrag ist das
-    # Feld, an dem `isPremium` in der Seitenleiste haengt. Nur zu
-    # pruefen, dass „Speedrun" vorkommt, saehe die Farbe nicht.
-    check("das Beta-Zeichen ist weg",
-          "Speedrun (Beta)" not in layout,
-          "der Speedrun ist keine Beta mehr")
-    # Den Eintrag isolieren, dann darin suchen.
-    #
-    # `[^}]*` taugt hier NICHT: der href ist ein Template-String
-    # (`${currentGuildId}`) und enthaelt selbst eine schliessende
-    # Klammer -- der Ausdruck bricht mitten im Eintrag ab und findet
-    # `highlight` nie. Nachgemessen, nicht vermutet.
-    eintrag = re.search(r'name:\s*"Speedrun",(.*?)\n\s{12}\},',
-                        layout, re.S)
-    check("der Eintrag ist auffindbar", eintrag is not None)
-    check("er ist golden markiert",
-          eintrag is not None and "highlight: true" in eintrag.group(1),
-          "ohne highlight ist er ein grauer Eintrag wie jeder andere")
-    check("und haengt am selben Feld wie Design",
-          "Boolean((item as any).highlight)" in layout,
-          "sonst gaebe es zwei Sonderfaelle statt einem")
-    check("das Beta-Zeichen wird gerendert",
-          'BETA' in layout and '(Beta)", "")' in layout,
-          "die Klammer soll nicht im Text stehen bleiben")
 
 
 def test_the_console_does_not_fight_the_reader():

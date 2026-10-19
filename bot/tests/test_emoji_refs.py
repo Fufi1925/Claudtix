@@ -1,117 +1,60 @@
-#!/usr/bin/env python3
-"""
-Guard the emoji table in utils/emoji.py.
-
-Three real bugs lived here at once and all of them showed up in Discord as
-raw text like "<:error:1397218903389044776>" in the middle of a sentence:
-
-  1. `ERROR`, `PARTNER_BADGE`, `BUG_HUNTER_LVL2` and `HYPESQUAD_EVENTS`
-     pointed at emojis that no longer exist. EmojiSync tried to re-upload
-     them every single boot, failed to download the source, and gave up —
-     four failures on every restart, forever.
-  2. `king` is animated on Discord but was written as `<:king:...>`.
-     A wrong "a" prefix makes Discord render the tag as plain text.
-  3. EmojiSync itself preserved the template's own prefix when rewriting an
-     ID, so bug 2 could never heal on its own.
-
-These checks are offline: they read the file and compare it against a
-snapshot of what the application really hosts. No token, no network.
-
-    python3 tests/test_emoji_refs.py
-"""
-
+"""Only verified application/name/hash records become Discord emoji codes."""
+from copy import deepcopy
 import json
-import os
-import re
-import sys
-
-HERE = os.path.dirname(os.path.abspath(__file__))
-BOT = os.path.dirname(HERE)
-sys.path.insert(0, BOT)
-
-EMOJI_PY = os.path.join(BOT, "utils", "emoji.py")
-SNAPSHOT = os.path.join(HERE, "data", "app_emojis.json")
-
-TAG = re.compile(r"<(a?):(\w+):(\d+)>")
-
-failures = []
+from pathlib import Path
+import tempfile
+import unittest
+from unittest.mock import patch
+from utils import application_emojis as emojis
 
 
-def check(label, ok, detail=""):
-    print(f"  {'PASS' if ok else 'FAIL'}  {label}" + (f" — {detail}" if detail and not ok else ""))
-    if not ok:
-        failures.append(label)
+class EmojiTrustTests(unittest.TestCase):
+    def entry(self):
+        return next(entry for entry in emojis.MANIFEST['emojis'] if not emojis._retired(entry))
+
+    def test_missing_cache_uses_safe_fallbacks(self):
+        entry = self.entry()
+        with patch.object(emojis, '_cache', return_value={}):
+            collection = emojis.load_collection('fixture-app')
+        self.assertEqual(collection[entry['key']], entry['fallback'])
+        self.assertIsNone(emojis._code(entry, {}))
+
+    def test_matching_record_keeps_id_and_animation(self):
+        entry = self.entry()
+        for animated in (False, True):
+            record = {entry['key']: {'name': entry['name'], 'sha256': entry['sha256'],
+                'id': '123456789012345678', 'animated': animated}}
+            self.assertEqual(emojis._code(entry, record),
+                f"<{'a' if animated else ''}:{entry['name']}:123456789012345678>")
+
+    def test_wrong_name_hash_id_or_animation_is_never_insertable(self):
+        entry = self.entry()
+        valid = {'name': entry['name'], 'sha256': entry['sha256'], 'id': '123456789012345678', 'animated': False}
+        for field, value in [('name', 'obsolete_name'), ('sha256', 'old'), ('id', '1'), ('animated', 'false')]:
+            with self.subTest(field=field):
+                self.assertIsNone(emojis._code(entry, {entry['key']: {**valid, field: value}}))
+
+    def test_cache_cannot_be_reused_for_another_application(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory)/'cache.json'
+            path.write_text(json.dumps({'application_id': '123', 'emojis': {'fixture': {'id': '123456789012345678'}}}))
+            with patch.object(emojis, '_cache_path', return_value=path):
+                self.assertIn('fixture', emojis._cache('123'))
+                self.assertEqual(emojis._cache('456'), {})
+
+    def test_optional_cloudy_art_never_overwrites_automatic_constants(self):
+        optional = [entry for entry in emojis.MANIFEST['emojis'] if entry.get('manual_only')]
+        self.assertTrue(optional)
+        baseline = {constant: 'keep-standard' for entry in optional for constant in entry['constants']}
+        with patch.object(emojis, '_cache', return_value={}):
+            collection = emojis.load_collection('fixture-app')
+        result = deepcopy(baseline)
+        emojis.apply_constants(result, collection)
+        for constant, value in baseline.items():
+            self.assertEqual(result[constant], value)
+        for entry in optional:
+            self.assertIn('CT_'+entry['key'].upper(), result)
 
 
-def main() -> int:
-    source = open(EMOJI_PY, encoding="utf-8").read()
-    # Drop comment lines so the explanations above a constant can never be
-    # mistaken for a real emoji reference.
-    body = "\n".join(l for l in source.splitlines() if not l.lstrip().startswith("#"))
-    refs = TAG.findall(body)
-
-    print("emoji.py references")
-    check("file contains emoji tags", len(refs) > 100, f"only {len(refs)}")
-
-    hosted = {e["name"]: e for e in json.load(open(SNAPSHOT, encoding="utf-8"))}
-
-    # 1. Every referenced emoji must actually be hosted by the application.
-    unknown = sorted({n for _, n, _ in refs if n not in hosted})
-    check("every emoji is hosted by the application", not unknown, f"missing: {unknown}")
-
-    # 2. Every ID must match the hosted one, or the tag renders as text.
-    wrong_id = sorted(
-        {(n, i, hosted[n]["id"]) for _, n, i in refs if n in hosted and hosted[n]["id"] != i}
-    )
-    check("every emoji ID matches the hosted ID", not wrong_id, f"stale: {wrong_id}")
-
-    # 3. The "a" prefix must match. This is the bug that hit `king`.
-    wrong_anim = sorted(
-        {
-            (n, f"<{a}:{n}:{i}>")
-            for a, n, i in refs
-            if n in hosted and (a == "a") != bool(hosted[n]["animated"])
-        }
-    )
-    check("animated prefix matches Discord", not wrong_anim, f"wrong: {wrong_anim}")
-
-    # 4. The constants that were dead must resolve to a real hosted emoji.
-    from utils import emoji as emoji_mod
-
-    for const in ("ERROR", "PARTNER_BADGE", "BUG_HUNTER_LVL2", "HYPESQUAD_EVENTS", "KING"):
-        value = getattr(emoji_mod, const, "")
-        m = TAG.fullmatch(value.strip())
-        ok = bool(m) and m.group(2) in hosted and hosted[m.group(2)]["id"] == m.group(3)
-        check(f"{const} resolves to a live emoji", ok, f"got {value!r}")
-
-    print("\nsync_emojis rewrites the animated prefix")
-    sync = open(os.path.join(BOT, "utils", "sync_emojis.py"), encoding="utf-8").read()
-    sync_body = "\n".join(l for l in sync.splitlines() if not l.lstrip().startswith("#"))
-    # The rewritten tag must be built from Discord's answer, never from the
-    # prefix we happened to read out of the template.
-    check(
-        "ID rewrite derives the prefix from the API",
-        'new_prefix = "a" if existing.get("animated")' in sync_body,
-        "prefix still copied from the template",
-    )
-    check(
-        "upload rewrite derives the prefix from the API",
-        'up_prefix = "a" if new_emoji.get("animated")' in sync_body,
-        "prefix still copied from the template",
-    )
-    check(
-        "download tries more than one extension",
-        'order = ["gif", "png", "webp"] if animated else ["png", "webp", "gif"]' in sync_body,
-        "single-extension download is back",
-    )
-
-    print()
-    if failures:
-        print(f"FAILED: {len(failures)} check(s): {', '.join(failures)}")
-        return 1
-    print("All emoji reference checks passed.")
-    return 0
-
-
-if __name__ == "__main__":
-    sys.exit(main())
+if __name__ == '__main__':
+    unittest.main()

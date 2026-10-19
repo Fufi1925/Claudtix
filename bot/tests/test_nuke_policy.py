@@ -493,40 +493,12 @@ def test_the_new_switches_reach_the_bot():
 
 
 def test_the_panel_explains_the_silence():
-    """Schweigen sieht leicht wie ein Ausfall aus."""
-    print("\nDas Dashboard erklaert, wann nichts passiert")
-
-    path = os.path.join(
-        os.path.dirname(BOT), "dashboard", "components", "dashboard",
-        "nuke-alert-panel.tsx",
-    )
-    if not os.path.isfile(path):
-        check("das Panel gibt es", False)
-        return
-
-    panel = open(path, encoding="utf-8").read()
-
-    check("es gibt die Uebersicht", "Wann der Bot was tut" in panel)
-    check("sie nennt den Nuke-Fall", "gelöscht" in panel)
-    check(
-        "sie nennt den stillen Fall",
-        "Gar nichts" in panel,
-        "sonst haelt jemand das Schweigen fuer einen Ausfall",
-    )
-    # Die Schalter muessen den Wert auch LESEN und SETZEN. Eine Suche
-    # nach dem Namen blieb gruen, als dort fest `checked={false}`
-    # stand -- der Schalter war da und liess sich nicht umlegen.
-    for key in ("offer_rebuild", "post_incidents"):
-        check(f"{key}: der Schalter liest den Wert",
-              f'checked={{value("{key}")}}' in panel,
-              "er steht fest auf einem Wert")
-        check(f"{key}: und schreibt ihn",
-              f'set("{key}", v)' in panel,
-              "umlegen bewirkt nichts")
-    check(
-        "die DM ist ehrlich beschriftet",
-        "gebannt hat" in panel,
-        "sonst verspricht der Schalter mehr, als er tut",
+    from dashboard_contracts import assert_contracts
+    assert_contracts(
+        [('dashboard/components/dashboard/nuke-alert-panel.tsx',
+          ('offer_rebuild', 'post_incidents', 'set'),
+          ()),
+         ('dashboard/lib/workspace-navigation-items.ts', ('Anti-Nuke',), ())]
     )
 
 

@@ -114,7 +114,12 @@ def migrate_reset_legacy() -> bool:
 
 def _tester_access(user_id: int | str) -> bool:
     from utils import dashboard_roles
-    return dashboard_roles.is_tester(str(user_id))
+    try:
+        return dashboard_roles.is_tester(str(user_id))
+    except Exception as error:
+        import logging
+        logging.getLogger(__name__).warning("Tester entitlement unavailable (%s); no role bypass granted", type(error).__name__)
+        return False
 
 
 def account_status(user_id: int | str) -> dict[str, Any]:

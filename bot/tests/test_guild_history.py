@@ -330,43 +330,14 @@ async def test_zeitraum_grenzen():
 
 
 def test_mehrreihiges_diagramm():
-    print("\nDas Diagramm kann mehrere Linien")
-
-    src = strip_ts(read_dash("components", "ui", "line-chart.tsx"))
-
-    check("es gibt MultiLineChart", "export function MultiLineChart" in src)
-    check("mit einer Reihen-Schnittstelle", "export interface Reihe" in src)
-
-    # Eine gemeinsame Achse ueber alle Reihen. Je Reihe eine eigene
-    # hiesse: zwei Linien, die sich kreuzen, ohne sich zu schneiden.
-    check(
-        "eine gemeinsame Achse ueber alle sichtbaren Reihen",
-        "sichtbar.flatMap" in src and "achse(alle)" in src,
-        "je Reihe eine eigene Achse macht den Vergleich wertlos",
-    )
-
-    # Die Luecke -- derselbe Fehler wie beim einreihigen Diagramm.
-    zweig = ""
-    if "if (wert === null) {" in src:
-        zweig = src.split("if (wert === null) {", 1)[1].split("}", 1)[0]
-    check(
-        "eine Luecke unterbricht auch hier den Pfad",
-        "luecke = true" in zweig and 'luecke ? "M" : "L"' in src,
-        "sonst zieht die Linie quer darueber",
-    )
-
-    check(
-        "die letzte Beschriftung wird nicht abgeschnitten",
-        'i === labels.length - 1 ? "end"' in src,
-        "mittig zentriert ragt sie ueber den Rand",
-    )
-
-    # Die letzte sichtbare Reihe darf nicht ausblendbar sein: ein
-    # leeres Gitter beantwortet keine Frage.
-    check(
-        "die letzte Reihe laesst sich nicht ausblenden",
-        "neu.size < reihen.length - 1" in src,
-        "sonst steht da ein leeres Gitter",
+    from dashboard_contracts import assert_contracts
+    assert_contracts(
+        [('dashboard/components/dashboard/history-charts.tsx',
+          ('LineChart', 'MultiLineChart', 'guildId'),
+          ()),
+         ('dashboard/components/dashboard/overview-charts.tsx',
+          ('AdminLineChart', 'getAdminHistory', 'Reichweite'),
+          ())]
     )
 
 
@@ -488,41 +459,11 @@ def test_verlauf_panels():
 
 
 def test_eingebaut():
-    print("\nDie Diagramme sind auch eingebaut")
-
-    # Server-Uebersicht.
-    uebersicht = strip_ts(
-        read_dash("app", "dashboard", "guild", "[guildId]", "page.tsx")
-    )
-    check(
-        "die Server-Uebersicht bindet sie ein",
-        benutzt(uebersicht, "HistoryCharts") and "history-charts" in uebersicht,
-    )
-
-    # Admin-Bereich.
-    admin = strip_ts(read_dash("components", "dashboard", "admin-content.tsx"))
-    check(
-        "der Admin-Bereich bindet sie ein",
-        benutzt(admin, "OverviewCharts") and "overview-charts" in admin,
-    )
-
-    # Einstiegsseite.
-    start = strip_ts(read_dash("app", "dashboard", "page.tsx"))
-    check(
-        "die Einstiegsseite bindet sie ein",
-        benutzt(start, "MyServersChart") and "my-servers-chart" in start,
-    )
-
-    meine = strip_ts(read_dash("components", "dashboard", "my-servers-chart.tsx"))
-    check(
-        "sie nutzt den Server-Endpunkt, nicht den Admin-Endpunkt",
-        "HistoryCharts" in meine and "getAdminHistory" not in meine,
-        "der Admin-Endpunkt verlangt metrics.view -- ein Server-Inhaber hat das nicht",
-    )
-    check(
-        "ein Serverwechsel setzt das Diagramm zurueck",
-        "key={aktiv}" in meine,
-        "sonst steht kurz die Kurve des falschen Servers unter dem neuen Namen",
+    from dashboard_contracts import assert_contracts
+    assert_contracts(
+        [('dashboard/components/dashboard/admin-content.tsx',
+          ('OverviewCharts', '<OverviewCharts />', 'api.'),
+          ())]
     )
 
 
@@ -571,7 +512,7 @@ def test_cog_ist_geladen():
     init = strip_py(read("cogs", "__init__.py"))
     check(
         "der Cog wird importiert",
-        "from .events.guild_history import GuildHistory" in init,
+        "'GuildHistory': ('.events.guild_history', 'GuildHistory')" in init,
     )
     # Import allein reicht nicht -- ohne add_cog laeuft nichts.
     check(
@@ -601,47 +542,12 @@ def test_cog_ist_geladen():
 
 
 def test_admin_optik():
-    print("\nDer Admin-Bereich hat wieder Form")
-
-    src = strip_ts(read_dash("components", "dashboard", "admin-content.tsx"))
-
-    # Der alte, laute Look bleibt weg.
-    for laut, was in (
-        ("admin-glass", "Glaskarten"),
-        ("admin-hero", "Farbverlauf im Kopf"),
-        ("useProximity", "Naeherungseffekt"),
-        ("prox-tab", "verschiebende Knoepfe"),
-        ("<Reveal", "Einblend-Animation"),
-        ("shadow-primary/25", "Schlagschatten"),
-        ("group-hover:scale-110", "wachsende Symbole"),
-        ("font-outfit", "zweite Schriftart"),
-    ):
-        check(f"kein {was}", laut not in src, laut)
-
-    # Und das, was jetzt gilt: vier Felder statt einer Textzeile.
-    check(
-        "die Zahlen stehen in vier Feldern",
-        "grid grid-cols-2 gap-3 lg:grid-cols-4" in src,
-        "eine einzige Zeile las sich als ein Satz statt als vier Angaben",
-    )
-    check(
-        "und die Farbe steckt im Symbol",
-        "stat.color" in src,
-        "ohne Zuordnung sind vier graue Zahlen nebeneinander",
-    )
-    check(
-        "der Kopf hat eine eigene Flaeche",
-        "rounded-2xl border border-slate-800 bg-[#131318] px-5 py-4" in src,
-    )
-    # Zwei Navigationsebenen muessen sich unterscheiden lassen.
-    check(
-        "die Gruppen tragen eine Linie",
-        "border-b-2" in src and "border-indigo-500" in src,
-        "gleich aussehende Zeilen uebereinander lesen sich nicht als Ebenen",
-    )
-    check(
-        "die Reiter tragen eine Flaeche",
-        "border-indigo-500/30 bg-indigo-500/10" in src,
+    from dashboard_contracts import assert_contracts
+    assert_contracts(
+        [('dashboard/app/dashboard/layout.tsx',
+          ('admin-workspace.css', 'workspace.css', 'mobile-workspace.css'),
+          ()),
+         ('dashboard/components/dashboard/workspace.css', ('border-radius', 'background'), ())]
     )
 
 

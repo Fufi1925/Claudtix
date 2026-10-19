@@ -458,7 +458,7 @@ def test_a_ban_beats_premium():
     with TempDB() as sa:
         speedrun.access = sa
         sa.ban(GUILD, "999", "Grund")
-        speedrun._has_premium = lambda _u: True
+        speedrun._has_premium = lambda _guild_id, _user_id='': True
 
         try:
             body = asyncio.run(speedrun.access_state(GUILD, actor="123"))
@@ -491,7 +491,7 @@ def test_the_access_route_never_leaks_the_code():
         sa.unlock(GUILD, "University beta v1", "123")
 
         original = speedrun._has_premium
-        speedrun._has_premium = lambda _u: True
+        speedrun._has_premium = lambda _guild_id, _user_id='': True
         try:
             body = asyncio.run(speedrun.access_state(GUILD, actor="123"))
         finally:

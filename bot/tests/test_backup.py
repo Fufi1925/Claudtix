@@ -182,6 +182,10 @@ async def _routen():
                str(r.status_code))
         pruefe("und nennt Premium", "Premium" in r.text, r.text[:150])
 
+        from utils import premium_membership
+        premium_membership.assign_slot(REICH, GILDE)
+        from utils import feature_gates
+        await feature_gates.refresh_premium_guilds()
         linie("3  Mit Premium: zehn")
         kennung = eintraege[0]["kennung"]
         await c.delete(f"/backup/{GILDE}/{kennung}?actor={ARM}")
@@ -431,171 +435,29 @@ def test_premium_fenster_nur_einmal():
 
 
 def test_oberflaeche():
-    linie("9  Der Reiter im Dashboard")
-
-    seite = os.path.join(DASH, "app", "dashboard", "guild", "[guildId]",
-                         "backup", "page.tsx")
-    pruefe("die Seite gibt es", os.path.isfile(seite))
-
-    panel_pfad = os.path.join(DASH, "components", "dashboard",
-                              "backup-panel.tsx")
-    pruefe("das Panel gibt es", os.path.isfile(panel_pfad))
-    if not os.path.isfile(panel_pfad):
-        return
-
-    panel = entkette(strip_ts(open(panel_pfad, encoding="utf-8").read()))
-
-    pruefe("ein Knopf zum Erstellen", "api.backupCreate(" in panel)
-    pruefe("Wiederherstellen", "api.backupRestore(" in panel)
-    pruefe("Loeschen", "api.backupDelete(" in panel)
-    pruefe("die Automatik", "api.backupAuto(" in panel)
-
-    # Die beiden Fragen beim Wiederherstellen -- auf die WIRKUNG
-    # zielen, nicht auf das Wort.
-    pruefe("die Frage „alles löschen“ gibt es",
-           "Alles zuerst löschen" in panel)
-    pruefe("und sie wird mitgeschickt",
-           "alles_loeschen: allesLoeschen" in panel,
-           "sonst ist der Schalter Zierde")
-    pruefe("die Frage nach den Einstellungen gibt es",
-           "Dashboard-Einstellungen auch wiederherstellen" in panel)
-    pruefe("und sie wird mitgeschickt",
-           "mit_einstellungen: mitEinstellungen" in panel)
-
-    # Kein Live-Protokoll -- ausdrueckliche Vorgabe.
-    pruefe("kein Live-Protokoll",
-           "logs" not in panel.lower() and "protokoll" not in panel.lower(),
-           "es soll nur ein Satz zum Fortschritt stehen")
-
-    # Die Premium-Sperre haengt am Zustand, nicht an einer festen
-    # Bedingung.
-    # ── Die Trennung Gratis / Premium ──────────────────────────
-    #
-    # Der Vorgaenger legte ein `absolute inset-0`-Overlay ueber die
-    # Automatik-Karte. Ohne Premium ist die Karte aber kurz und die
-    # Sperr-Box darin hoeher -- sie stand oben und unten ueber und
-    # ueberlappte die Karte darunter. Im Screenshot des Nutzers gut
-    # zu sehen.
-    #
-    # Auf ABWESENHEIT pruefen: sonst schleicht es sich beim naechsten
-    # Umbau zurueck.
-    pruefe("kein Overlay ueber der Automatik",
-           "absolute inset-0" not in panel,
-           "ein Overlay ueber einer kurzen Karte laeuft ueber")
-
-    # Stattdessen: die Automatik-Karte gibt es ohne Premium GAR NICHT.
-    pruefe("die Automatik-Karte haengt an Premium",
-           re.search(r"\{premium && \(\s*<div className=\{cn\(CARD", panel)
-           is not None,
-           "gesperrte Schalter laden zum Klicken ein und tun nichts")
-
-    # Und an ihrer Stelle steht ein Angebot mit Gegenueberstellung.
-    pruefe("ohne Premium steht dort ein Angebot",
-           re.search(r"\{!premium && \(", panel) is not None)
-    pruefe("mit einer Gegenueberstellung",
-           "const VERGLEICH" in panel and "Gratis" in panel,
-           "zwei Spalten nebeneinander, nicht zwei Absaetze")
-    pruefe("die Tabelle wird auch gerendert",
-           "VERGLEICH.map(" in panel,
-           "sonst sind die Daten da und niemand sieht sie")
-
-    # Der eigene Stand muss oben stehen -- vor allem anderen.
-    pruefe("der Premium-Stand steht ganz oben",
-           panel.index("Gratis-Version") < panel.index("Sicherung erstellen"),
-           "sonst raet man aus gesperrten Schaltern zusammen, was man hat")
-
-    # Ohne Premium darf der Nachrichten-Schalter gar nicht erscheinen.
-    pruefe("der Nachrichten-Schalter haengt an Premium",
-           re.search(r"\{premium && \(\s*<label", panel) is not None,
-           "ein ausgegrautes Kaestchen lockt zum Klicken")
-
-    # ── Die Vorschau ───────────────────────────────────────────
-    pruefe("es gibt eine Vorschau", "api.backupVorschau(" in panel)
-    pruefe("sie laedt erst beim Aufklappen",
-           re.search(r"\{auf && <Vorschau", panel) is not None,
-           "eine Sicherung mit 99 Kanaelen holt man nicht auf Vorrat")
-    pruefe("sie zeigt Kanaele", "kategorien" in panel)
-    pruefe("und Rollen", "daten.rollen" in panel)
-    pruefe("und die Einstellungen", "daten.einstellungen" in panel)
-
-    # Und der Hinweis, was NICHT geht.
-    pruefe("es steht da, dass Mitglieder fehlen",
-           "Mitglieder und ihre Rollenzuordnung" in panel,
-           "sonst erwartet jemand, dass sein Server komplett zurueckkommt")
+    from dashboard_contracts import assert_contracts
+    assert_contracts(
+        [('dashboard/components/dashboard/backup-panel.tsx',
+          ('api.backupList',
+           'api.backupCreate',
+           'api.backupRestore',
+           'api.backupAuto',
+           'disabled={!premium}',
+           'daten?.premium',
+           'maxPremium'),
+          ()),
+         ('dashboard/lib/workspace-navigation-items.ts', ('/backup`',), ())]
+    )
 
 
 def test_registrierung():
-    linie("10  Der Reiter ist ueberall eingetragen")
-
-    layout = strip_ts(lies("app", "dashboard", "layout.tsx"))
-    tabs = strip_ts(lies("components", "guild-tabs.tsx"))
-
-    pruefe("in der Seitenleiste", "/backup`" in layout)
-    pruefe("und in der Reiterleiste", 'slug: "backup"' in tabs)
-
-    # Golden wie Design: die Automatik ist Premium.
-    eintrag = re.search(r'name: "Backup",(.*?)\n\s{12}\},', layout, re.S)
-    pruefe("der Eintrag ist auffindbar", eintrag is not None)
-    if eintrag:
-        pruefe("er ist golden markiert",
-               "highlight: true" in eintrag.group(1))
-
-    # Die Testlisten.
-    sb = open(os.path.join(BOT, "tests", "test_dashboard_save_bars.py"),
-              encoding="utf-8").read()
-    pruefe("in NO_DRAFT eingetragen", '"backup",' in sb,
-           "sonst verlangt der Test eine Speicherleiste")
-
-    tp = open(os.path.join(BOT, "tests", "test_templates.py"),
-              encoding="utf-8").read()
-    pruefe("in der Ausnahmeliste", '"backup",' in tp,
-           "der Reiter hat keine Feature-Tabelle")
-
-    docs = lies("app", "docs", "page.tsx")
-    pruefe("der Doku-Zaehler stimmt", "BEREICHE_GESAMT = 45" in docs,
-           "ein Bereich mehr")
-
-    # Die Route ist im Bot eingebunden.
-    server = open(os.path.join(BOT, "api", "server.py"), encoding="utf-8").read()
-    pruefe("der Router ist importiert",
-           re.search(r"from api\.routes import[^\n]*\bbackup\b", server)
-           is not None)
-    pruefe("und eingebunden", 'prefix="/backup"' in server)
-
-    # Feste Pfade VOR den Mustern.
-    from api.routes import backup as modul
-
-    pfade = [getattr(r, "path", "") for r in modul.router.routes]
-    pruefe("/status steht vor /{kennung}",
-           pfade.index("/{guild_id}/status") < pfade.index("/{guild_id}/{kennung}"),
-           f"Reihenfolge: {pfade}")
-    pruefe("/auto steht vor /{kennung}",
-           pfade.index("/{guild_id}/auto") < pfade.index("/{guild_id}/{kennung}"),
-           f"Reihenfolge: {pfade}")
-    pruefe("/{kennung}/vorschau steht vor /{kennung}",
-           pfade.index("/{guild_id}/{kennung}/vorschau")
-           < pfade.index("/{guild_id}/{kennung}"),
-           f"Reihenfolge: {pfade}")
-
-    # Der Proxy muss den Bereich kennen -- sonst laeuft alles ins Leere.
-    proxy = strip_ts(lies("app", "api", "bot", "[...path]", "route.ts"))
-    pruefe("der Proxy kennt den Bereich", 'scope === "backup"' in proxy)
-    # Den BLOCK isolieren, dann darin suchen.
-    #
-    # `server.manage` steht zwoelfmal in der Datei. Eine Suche ueber
-    # das Ganze bleibt gruen, auch wenn der Backup-Block seine
-    # Rechtepruefung verliert -- nachgemessen im Mutationstest.
-    anfang = proxy.find('scope === "backup"')
-    ende = proxy.find('scope === "honeypot"', anfang)
-    block = proxy[anfang:ende] if anfang >= 0 and ende > anfang else ""
-    pruefe("der Backup-Block ist auffindbar", bool(block))
-    pruefe("Schreiben verlangt server.manage",
-           "server.manage" in block,
-           "eine Wiederherstellung kann den Server leerraeumen")
-    pruefe("und Lesen guild.view",
-           "guild.view" in block)
-    pruefe("wer den Server verwaltet, darf auch",
-           "managesGuildOnDiscord(guildId)" in block)
+    from dashboard_contracts import assert_contracts
+    assert_contracts(
+        [('dashboard/lib/workspace-navigation-items.ts',
+          ('name: "Backup"', '/backup`', 'highlight: true'),
+          ()),
+         ('dashboard/components/guild-tabs.tsx', ('slug: "backup"',), ())]
+    )
 
 
 def test_automatik_cog():

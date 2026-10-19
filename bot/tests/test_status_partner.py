@@ -80,6 +80,7 @@ class FakeMessage:
         self.geloescht = False
         self.edit_faellt_aus = False
         self.jump_url = f"https://discord.test/{mid}"
+        self.components = [type("Component", (), {"custom_id":"cloudtix:status:server-lookup", "children": []})()]
 
     async def edit(self, **_kwargs):
         if self.edit_faellt_aus:
@@ -153,6 +154,8 @@ def leerer_bot(kanal=None, guilds=None):
     gesundheit.dashboard = "online"
     bot.health = gesundheit
     bot.partner = None
+    bot.maintenance_since = None
+    bot.stats = None
     bot.maintenance = False
     bot.maintenance_note = ""
     bot._main_avatar = ""
@@ -408,7 +411,7 @@ async def test_kein_schreibrecht():
 
     ok, note = await bot.post_partner_panel(kanal, guild)
     check("es meldet einen Fehlschlag", ok is False)
-    check("und sagt warum", "nicht schreiben" in note, note)
+    check("und sagt warum", "cannot send" in note, note)
     check("nichts wurde gemerkt", history.all_panels() == [],
           "ein Panel, das es nicht gibt, darf nicht in der Liste stehen")
 
@@ -451,12 +454,12 @@ def test_fusszeile():
         since=0.0, partner_server="Partner-Server",
     )
     check("der Name steht drin", "Partner-Server" in text_von(mit))
-    check("mit dem Zusatz", "gesendet von" in text_von(mit))
+    check("mit dem Zusatz", "Partner server:" in text_von(mit))
 
     ohne = StatusView(
         brand="CloudTIX", state="online", health=gesundheit, since=0.0,
     )
-    check("ohne Partner steht er nicht da", "gesendet von" not in text_von(ohne),
+    check("ohne Partner steht er nicht da", "Partner server:" not in text_von(ohne),
           "auf dem eigenen Server waere das falsch")
 
 

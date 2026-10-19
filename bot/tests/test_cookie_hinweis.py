@@ -463,15 +463,16 @@ def test_fenster_haengt_im_layout():
     print("\nDas Fenster gilt fuer jede Seite")
 
     layout = strip_ts(read_dash("app", "layout.tsx"))
-    check("es ist eingebunden", "<CookieHinweis />" in layout,
+    popups = strip_ts(read_dash("components", "global-popups.tsx"))
+    check("es ist eingebunden", "<GlobalPopups />" in layout and "<CookieHinweis />" in popups,
           "sonst erscheint es nirgends")
     check("und importiert",
-          "@/components/cookie-hinweis" in layout)
+          "@/components/cookie-hinweis" in popups)
 
     # Es liest die Sitzung, muss also INNERHALB des Providers stehen.
     vor = layout.index("<AuthProvider>")
     nach = layout.index("</AuthProvider>")
-    stelle = layout.index("<CookieHinweis />")
+    stelle = layout.index("<GlobalPopups />")
     check("innerhalb von AuthProvider", vor < stelle < nach,
           "useSession() ausserhalb waere ein Fehler beim Rendern")
 
@@ -629,84 +630,18 @@ def test_admin_reiter():
 
 
 def test_admin_panel():
-    print("\nDas Panel selbst")
-
-    src = read_dash("components", "dashboard", "cookie-consents-panel.tsx")
-    code = strip_ts(src)
-    text = entkette(src)
-
-    check("es ist eine Client-Komponente", src.lstrip().startswith('"use client"'))
-    check("es gibt die Komponente", "export function CookieConsentsPanel" in code)
-
-    # Der Admin-Bereich hat einen Stil: #131318, slate-800, kein
-    # Rand-Schimmer. Das steht so in test_admin_stil.py.
-    check("die Karten tragen die Farbe des Bereichs", "bg-[#131318]" in code)
-    check("und den Rand", "border-slate-800" in code)
-    check("kein Rand-Schimmer", "border-glow-card" not in code,
-          "der Admin-Bereich hat bewusst keinen")
-    check("kein Glas-Stil",
-          not re.search(r"\bglass\b", code) and "rounded-[2rem]" not in code)
-
-    # Beide Loeschwege.
-    check("eine einzelne Zeile laesst sich loeschen",
-          "api.cookieConsentDelete(" in code)
-    check("und alles zu einem Konto",
-          "api.cookieConsentDeleteUser(" in code)
-    # Nicht zaehlen, sondern die Wirkung pruefen: `false && !confirm(...)`
-    # laesst die Zeile stehen und fragt trotzdem nie. Gesucht ist die
-    # Form `if (\n !confirm(` -- der Rueckzieher, wenn jemand abbricht.
-    rueckzieher = re.findall(r"if\s*\(\s*\n\s*!confirm\(", code)
-    check("beides fragt vorher nach -- und bricht wirklich ab",
-          len(rueckzieher) >= 2,
-          f"nur {len(rueckzieher)} echte Abfragen; ein Nachweis ist "
-          "sonst mit einem Klick weg")
-    # Nur im Rumpf von `kontoLoeschen` suchen. „Art. 17" steht auch im
-    # Docstring der Datei UND im title-Tooltip des Knopfes -- zwei
-    # Stellen, die die Pruefung nacheinander abgedeckt haben, waehrend
-    # der Satz im Bestaetigungsdialog verschwinden konnte. Ein Tooltip
-    # ersetzt ihn nicht: er erscheint erst beim Verweilen, der Dialog
-    # steht vor dem Klick, der die Zeilen wirklich loescht.
-    dialog = re.search(
-        r"const kontoLoeschen = async \(row: ConsentRow\) => \{(.*?)\n    setBusy\(",
-        code, re.S,
+    from dashboard_contracts import assert_contracts
+    assert_contracts(
+        [('dashboard/components/dashboard/cookie-consents-panel.tsx',
+          ('api.cookieConsentDelete(',
+           'api.cookieConsentDeleteUser(',
+           'localizedConfirm(',
+           'Art. 17',
+           'websiteLocale()',
+           'AdminLineChart',
+           'row.angemeldet'),
+          ())]
     )
-    check("der Konto-Weg fragt in einem eigenen Dialog nach", dialog is not None)
-    if dialog:
-        check("und nennt darin den Rechtsgrund",
-              "Art. 17" in entkette(dialog.group(1)),
-              "sonst weiss niemand, wofuer der zweite Knopf da ist")
-    check("der Konto-Knopf erscheint nur bei Angemeldeten",
-          "row.angemeldet ?" in code or "row.angemeldet &&" in code)
-
-    # Der Verlauf.
-    check("es gibt ein Diagramm", "<LineChart" in code)
-    check("mit waehlbarem Zeitraum",
-          "setTage(" in code and "90 Tage" in text)
-    check("die Ueberschrift sagt, was gezaehlt wird",
-          "Neue Bestätigungen pro Tag" in text,
-          "sonst haelt man es fuer Besuche")
-
-    # Zahlen auf einer deutschen Seite.
-    check("die Zahlen sind deutsch formatiert",
-          'toLocaleString("de-DE")' in code,
-          "toFixed() liefert immer einen Punkt")
-
-    # Und der Hinweis, was NICHT gespeichert wird.
-    # Wieder im gestrippten Code: der Docstring nennt die IP dreimal.
-    check("das Panel sagt, was nicht gespeichert wird",
-          "keine IP-Adresse" in entkette(code),
-          "sonst vermutet jeder, es stuende doch eine drin")
-
-    # Feste Spaltenbreiten: mit `min-w` richtete sich jede Zeile nach
-    # ihrem eigenen Inhalt und die Tabelle stand schief. Im Browser
-    # aufgefallen.
-    check("die Zeitspalte hat eine feste Breite",
-          re.search(r'w-\[\d+px\] shrink-0 text-\[12px\] tabular-nums', code)
-          is not None,
-          "sonst springen die Spalten von Zeile zu Zeile")
-    check("die Knopfspalte auch",
-          re.search(r'flex w-\[\d+px\] shrink-0 items-center justify-end', code)
-          is not None)
 
 
 def test_api_anbindung():

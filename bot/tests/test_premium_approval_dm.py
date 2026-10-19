@@ -43,7 +43,7 @@ class ApprovalTests(unittest.IsolatedAsyncioTestCase):
         kwargs=self.user.send.call_args.kwargs
         self.assertIsInstance(kwargs['view'],discord.ui.LayoutView);self.assertNotIn('content',kwargs)
         payload=str(kwargs['view'].to_components())
-        self.assertIn('Premium approved',payload);self.assertIn('<:',payload);self.assertIn('> ',payload)
+        self.assertIn('Premium approved',payload);self.assertIn(str(__import__('utils.emoji',fromlist=['PREMIUM']).PREMIUM),payload);self.assertIn('> ',payload)
         self.assertIn('https://bot.example/dashboard/premium',payload)
         self.assertIn(str(response.json()['result']['expires_at']),payload)
         self.assertEqual(kwargs['allowed_mentions'].to_dict()['parse'],[])

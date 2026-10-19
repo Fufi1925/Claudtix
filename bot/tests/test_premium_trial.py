@@ -231,32 +231,19 @@ def test_neue_spalte():
 
 
 def test_status_zaehlt_mit():
-    print("\nDie Probewoche zaehlt als Premium")
+    """Old trial history cannot grant the current membership product."""
     frische_db()
-
-    from utils import premium_store
-
-    # premium_store hat eine eigene Datei; nur die Probewoche wird hier
-    # gesetzt, Keys gibt es keine.
-    premium_store.DB_PATH = os.path.join(tempfile.mkdtemp(), "premium.db")
-
-    vorher = premium_store.status(USER)
-    check("ohne alles: kein Premium", vorher["premium"] is False)
-    check("und keine Probewoche", vorher.get("via_trial") is False)
-
-    trial.grant(USER, expires_at=int(time.time()) + 7 * 86400, duration_days=7)
-    nachher = premium_store.status(USER)
-    check("mit Probewoche: Premium", nachher["premium"] is True)
-    check("und als solche erkennbar", nachher["via_trial"] is True,
-          "sonst steht im Dashboard 'Premium' statt '7 Tage kostenlos'")
-    check("mit Ablaufdatum", bool(nachher["expires_at"]))
-    check("und sieben Tagen", nachher["duration_days"] == 7,
-          str(nachher["duration_days"]))
-    check("nicht als Lifetime", nachher["lifetime"] is False)
-
-    # Nach Ablauf faellt sie weg.
-    trial.revoke(USER)
-    check("abgelaufen: kein Premium mehr", premium_store.status(USER)["premium"] is False)
+    from utils import premium_store, premium_membership
+    from unittest.mock import patch
+    with tempfile.TemporaryDirectory() as directory, patch.object(premium_membership,'DB_PATH',os.path.join(directory,'membership.db')):
+        trial.grant(USER, expires_at=int(time.time())+7*86400, duration_days=7)
+        check('legacy trial does not grant current membership',not premium_store.status(USER)['premium'])
+        premium_membership.grant_custom(USER,7,source='admin')
+        current=premium_store.status(USER)
+        check('explicit grant activates current membership',current['premium'] and current['duration_days']==7)
+        check('old trial is not presented as a new membership',not current['via_trial'])
+        trial.revoke(USER)
+        check('legacy history cannot revoke paid membership',premium_store.status(USER)['premium'])
 
 
 # ══════════════════════════════════════════════════════════════════════
@@ -315,46 +302,17 @@ def test_proxy():
 
 
 def test_oberflaeche():
-    print("\nDie Oberflaeche")
-
-    # Der Nutzer sieht, dass es eine Probewoche ist.
-    panel = strip_ts(read_dash("components", "dashboard", "premium-panel.tsx"))
-    check("das Nutzer-Panel kennt die Probewoche",
-          "zustand?.via_trial" in panel,
-          "frueher hiess das Feld template?.via_trial -- es gibt nur "
-          "noch ein Produkt")
-    # Das Panel muss den NEUEN Schluessel bevorzugen.
-    #
-    # Ohne diese Pruefung bliebe der Test gruen, wenn jemand wieder
-    # `status?.template_bot` allein liest: `via_trial` stuende dann
-    # immer noch in der Datei. Der Mutationstest hat genau das
-    # durchgelassen.
-    check("und liest den neuen Schluessel zuerst",
-          "status?.premium ?? status?.template_bot" in panel,
-          "sonst haengt die Anzeige wieder am alten Produkt")
-    check("und schreibt es hin",
-          "Tage Premium – kostenlos" in panel,
-          "'Premium ist aktiv' liest sich wie etwas Bezahltes")
-    check("es sagt auch, dass sie endet",
-          "nur einmal pro Konto" in panel)
-
-    # Der Admin-Bereich.
-    admin = strip_ts(read_dash("components", "dashboard", "premium-trials.tsx"))
-    check("es gibt den Baustein", "export function PremiumTrials" in admin)
-    check("er laedt die Liste", "listPremiumTrials" in admin)
-    check("beenden geht", "revokePremiumTrial" in admin)
-    check("zuruecksetzen auch", "resetPremiumTrial" in admin)
-    check(
-        "der Unterschied steht auf dem Bildschirm",
-        "Beenden" in admin and "Zurücksetzen" in admin
-        and "verbraucht" in admin,
-        "zwei Knoepfe, deren Unterschied man nicht sieht, sind eine Falle",
+    from dashboard_contracts import assert_contracts
+    assert_contracts(
+        [('dashboard/components/dashboard/premium-panel.tsx',
+          ('status.premium',
+           'status.lifetime',
+           'status.expires_at',
+           'api.assignPremiumSlot',
+           'api.requestPremiumPurchase',
+           '[1, 2, 3]'),
+          ())]
     )
-
-    eingebaut = strip_ts(read_dash("components", "dashboard", "premium-admin.tsx"))
-    check("und ist im Premium-Reiter eingebaut",
-          re.search(r"<PremiumTrials\b", eingebaut) is not None
-          and "premium-trials" in eingebaut)
 
 
 def test_dm_cog():

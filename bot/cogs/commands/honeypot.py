@@ -48,7 +48,7 @@ from discord.ext import commands, tasks
 from discord.ext.commands import Cog
 
 from utils import honeypot as store
-from utils.emoji import ICONS_WARNING
+from utils.emoji import ICONS_WARNING, NEXT
 from utils.panels import from_embed
 from utils.moderation_notices import notice_context, revise
 
@@ -98,7 +98,7 @@ class KicksButton(discord.ui.View):
             ), accessory=discord.ui.Thumbnail(logo),
         ))
         info.add_item(discord.ui.ActionRow(
-            discord.ui.Button(label="Invite CloudTIX", style=discord.ButtonStyle.link,
+            discord.ui.Button(label="Invite CloudTIX", emoji=NEXT, style=discord.ButtonStyle.link,
                               url=f"https://discord.com/oauth2/authorize?client_id={app_id}&permissions=8&scope=bot%20applications.commands"),
             discord.ui.Button(label="Documentation", style=discord.ButtonStyle.link, url=f"{site}/docs"),
             discord.ui.Button(label="CloudTIX", style=discord.ButtonStyle.link, url=site),

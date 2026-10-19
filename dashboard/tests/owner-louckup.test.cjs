@@ -26,6 +26,7 @@ const { DISCORD_USER_SCOPES } = require('../lib/discord-oauth.ts');
 const verifyStart = require('../app/api/verify/start/route.ts');
 const verifyCallback = require('../app/api/verify/callback/route.ts');
 const { createVerifyState, readVerifyState, readVerifyResult } = require('../lib/verification-oauth.ts');
+const { VERIFY_STATE_COOKIE } = require('../lib/verification-security.ts');
 const owner = '870179991462236170', other = '1033826242270609449';
 function setup() {
   process.env.OWNER_IDS = owner; process.env.ADMIN_IDS = other; process.env.DASHBOARD_API_KEY = 'test-service-key'; process.env.NODE_ENV = 'production';
@@ -177,7 +178,9 @@ test('verification forwards actual granted scopes and a transient token only to 
     return new Response(JSON.stringify(data));
   };
   const state = createVerifyState(other, 'en');
-  const response = await verifyCallback.GET(new NextRequest('https://example.test/api/verify/callback?code=test-code&state=' + encodeURIComponent(state)));
+  const response = await verifyCallback.GET(new NextRequest('https://example.test/api/verify/callback?code=test-code&state=' + encodeURIComponent(state), {
+    headers: { cookie: `${VERIFY_STATE_COOKIE}=${state}` },
+  }));
   const body = JSON.parse(requests.at(-1).options.body);
   assert.ok(requests.at(-1).url.endsWith('/verify/oauth/complete'));
   assert.equal(body.oauth_scope, DISCORD_USER_SCOPES); assert.equal(body.oauth_access_token, 'transient-test-token');
@@ -188,6 +191,20 @@ test('verification forwards actual granted scopes and a transient token only to 
   assert.equal(result.status, 'success'); assert.equal(result.language, 'en');
   requests = [];
   const minimalState = createVerifyState(other, 'en', 'identify guilds');
-  await verifyCallback.GET(new NextRequest('https://example.test/api/verify/callback?code=test-code&state=' + encodeURIComponent(minimalState)));
+  await verifyCallback.GET(new NextRequest('https://example.test/api/verify/callback?code=test-code&state=' + encodeURIComponent(minimalState), {
+    headers: { cookie: `${VERIFY_STATE_COOKIE}=${minimalState}` },
+  }));
   assert.equal(JSON.parse(requests.at(-1).options.body).oauth_scope, 'identify guilds');
+});
+
+test('verification refuses a missing or mismatched browser state before token exchange', async () => {
+  setup(); process.env.NEXTAUTH_SECRET = 'verify-state-test-only';
+  const state = createVerifyState(other, 'en');
+  for (const cookie of ['', `${VERIFY_STATE_COOKIE}=${createVerifyState(other, 'en')}`]) {
+    const response = await verifyCallback.GET(new NextRequest('https://example.test/api/verify/callback?code=test-code&state=' + encodeURIComponent(state), {
+      headers: { cookie },
+    }));
+    assert.equal(new URL(response.headers.get('location')).pathname, '/verify/invalid');
+    assert.equal(requests.length, 0);
+  }
 });

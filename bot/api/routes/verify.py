@@ -460,7 +460,7 @@ async def _finish_oauth_verification(data: dict, bot, *, security_policy=None):
 
     if denial_reason:
         if matched:
-            await run_on_bot_loop(verification_guard.revoke(bot, guild.id, member.id, "server_blacklist", matched_ids))
+            await run_on_bot_loop(verification_guard.revoke(bot, guild.id, member.id, "server_blacklist", matched_ids, notify=False))
         blocked_names = ", ".join(item["name"] for item in matched) or "—"
         if settings.get("blacklist_custom_message"):
             title = settings.get("blacklist_title") or "Verification declined"
