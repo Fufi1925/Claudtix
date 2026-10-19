@@ -831,7 +831,7 @@ export const api = {
    * Serverunabhängig: es geht um die Emojis, die der Bot mitbringt,
    * nicht um die eines bestimmten Servers.
    */
-  getBotEmojis: () => request<any>(`/compose/emojis`),
+  getBotEmojis: (signal?: AbortSignal) => request<any>(`/compose/emojis`, { signal }),
   getGuildEmojis: (guildId: string) => request<any>(`/compose/${guildId}/emojis`),
   createComposeCode: (guildId: string, data: any) =>
     request<any>(`/compose/${guildId}/codes`, {

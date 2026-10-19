@@ -345,6 +345,6 @@ export function PopoverLayer({
     >
       {children}
     </div>,
-    document.body,
+    anchor.current?.closest("dialog[open]") || document.body,
   );
 }

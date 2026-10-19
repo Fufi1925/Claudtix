@@ -179,7 +179,7 @@ def test_dashboard_wires_codes_and_appends_server_emojis():
     assert "Import über Code" in panel
     assert "Als Code speichern" in panel
     assert "saved.blocks.map" in panel and "id: nextId++" in panel
-    assert ".getBotEmojis()" in picker
+    assert ".getBotEmojis(signal)" in picker
     assert "entry.raw && !entry.retired" in picker
     assert "createComposeCode" in api and "importComposeCode" in api
     assert 'rest[1] === "emojis" && request.method === "GET"' in proxy

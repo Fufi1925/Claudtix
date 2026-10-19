@@ -15,6 +15,7 @@ import { toast } from "sonner";
 import { api } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import { SwitchToggle } from "@/components/dashboard/form-elements";
+import { EmojiDraftField } from "./emoji-field";
 import { ChannelPicker } from "@/components/dashboard/pickers";
 
 interface Extras {
@@ -234,19 +235,10 @@ export function GreetExtrasPanel({
             <label className="text-[11px] font-black uppercase tracking-wider text-slate-400">
               Nachricht
             </label>
-            <textarea
-              key={data.leave_message}
-              defaultValue={data.leave_message}
+            <EmojiDraftField key={data.leave_message} defaultValue={data.leave_message}
+              onCommit={leave_message => patch({ leave_message })} limit={2000} rows={2}
               disabled={!data.leave_enabled || saving}
-              rows={2}
-              maxLength={2000}
-              onBlur={(e) => {
-                if (e.target.value === data.leave_message) return;
-                patch({ leave_message: e.target.value });
-              }}
-              placeholder="**{user_nick}** has left **{server_name}**. Thanks for being part of us."
-              className="w-full bg-slate-900/60 border border-slate-700 rounded-2xl px-4 py-3 text-sm text-white outline-none focus:border-blue-500 resize-y"
-            />
+              placeholder="**{user_nick}** has left **{server_name}**. Thanks for being part of us." />
             <p className="text-[11px] text-slate-500">
               Platzhalter:{" "}
               {["{user}", "{user.name}", "{user.display}", "{server}", "{count}"].map(

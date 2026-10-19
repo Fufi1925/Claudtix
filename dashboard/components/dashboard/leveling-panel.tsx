@@ -25,7 +25,7 @@ import { cn } from "@/lib/utils";
 import { ChannelPicker, RolePicker } from "@/components/dashboard/pickers";
 import { InlineToggle } from "@/components/dashboard/form-elements";
 import { StickySaveBar, useSaveGuard } from "@/components/dashboard/save-bar";
-import { EmojiPicker } from "@/components/dashboard/emoji-picker";
+import { EmojiText } from "@/components/dashboard/emoji-field";
 import { DiscordEmojiText } from "@/components/dashboard/discord-emoji";
 
 const INPUT =
@@ -362,21 +362,8 @@ export function LevelingPanel({ guildId }: { guildId: string }) {
             </div>
 
             <Field label="Text">
-              <textarea
-                value={value("level_message") ?? ""}
-                onChange={(e) => set("level_message", e.target.value)}
-                rows={3}
-                maxLength={2000}
-                className={cn(INPUT, "resize-y")}
-              />
-              <div className="pt-1">
-                <EmojiPicker
-                  onPick={(raw) => {
-                    const now = String(value("level_message") ?? "");
-                    if ((now + raw).length <= 2000) set("level_message", now + raw);
-                  }}
-                />
-              </div>
+              <EmojiText value={value("level_message") ?? ""} onChange={(text: string) => set("level_message", text)} limit={2000} className={cn(INPUT, "resize-y")} rows={3} />
+
               <div className="flex flex-wrap gap-1.5 pt-1">
                 {Object.entries(data.placeholders || {}).map(([key, hint]) => (
                   <button

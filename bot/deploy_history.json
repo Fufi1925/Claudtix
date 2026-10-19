@@ -1,6 +1,12 @@
 {
  "commits": [
   {
+   "commit": "6725e6191a9b4d7b4c4918a3a5be20d489d7a29a",
+   "at": "1792412302",
+   "subject": "Direkte CI-Aufrufe der migrierten Laufzeittests absichern",
+   "body": "Premium-, Emoji-Vertrauens-, Emoji-Auswahl- und Warteraumtests finden ihre\nBot-Module jetzt auch bei direktem Skriptaufruf aus einem fremden Arbeitsordner.\nDer produktive Gesamtcheck hatte diese Module bereits über seinen isolierten\nPython-Pfad geladen; nun funktioniert auch der vorhandene direkte CI-Einstieg.\nVier ungenutzte Importe im Statusbot sind entfernt, damit die ausdrücklich im\nmanuellen Workflow gepflegte F/E9-Prüfung ohne Fehler durchläuft.\n\nTatsächlich geprüft unter Python 3.11: alle vier betroffenen Testskripte aus /tmp\nmit leerem PYTHONPATH und ohne Zugangsdaten erfolgreich, die vier Statusbot-\nTestdateien danach erneut in der Produktionsisolation bestanden. Vollständige\nPython-Syntaxprüfung mit Ruff E9 sowie die F/E9-Auswahl des bestehenden Workflows\nbestanden. Zuvor bestand der vollständige produktive Command-Runner mit allen\n178 Testdateien und Ergebnisdatei nach 6:42; zusätzlich 122 PostgreSQL- und\n60 Dashboardtests, TypeScript ohne Fehler. Kein neuer vollständiger Live-Audit\nwird durch diese lokale Nachprüfung behauptet. Der Verlauf wurde vor dem Commit\nvollständig aktualisiert; die bisherigen deutschen Beschreibungen bleiben erhalten."
+  },
+  {
    "commit": "4c3209e63bf17a5a2343271a6ec4c27f6136770e",
    "at": "1792412154",
    "subject": "Gesamtcheck auf aktuelle Funktionen umstellen und weitere Laufzeitfehler beheben",

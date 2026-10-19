@@ -7,7 +7,7 @@ import { toast } from "sonner";
 import { api } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import { UserPicker } from "@/components/dashboard/user-picker";
-import { EmojiPicker } from "@/components/dashboard/emoji-picker";
+import { EmojiText } from "@/components/dashboard/emoji-field";
 
 interface WarnEntry {
   id: number;
@@ -131,22 +131,10 @@ export function WarningsPanel({ guildId }: { guildId: string }) {
             <span className="text-xs font-black uppercase tracking-widest text-slate-500">
               Reason
             </span>
-            <input
-              value={reason}
-              onChange={(e) => setReason(e.target.value)}
-              placeholder="What happened?"
-              maxLength={500}
-              className="w-full cloudtix-admin-field bg-[#0f0f0f] border border-slate-800 rounded-2xl px-4 py-3 text-sm text-white focus:outline-none focus:ring-1 focus:ring-primary"
-            />
+            <EmojiText value={reason} onChange={(text: string) => setReason(text)} limit={500} placeholder="What happened?" className="w-full cloudtix-admin-field bg-[#0f0f0f] border border-slate-800 rounded-2xl px-4 py-3 text-sm text-white focus:outline-none focus:ring-1 focus:ring-primary" />
             {/* Der Grund geht dem Mitglied per DM zu -- also echter
                 Discord-Text. Die Grenze 500 kommt aus der Route. */}
-            <div className="pt-1">
-              <EmojiPicker
-                onPick={(raw) =>
-                  setReason((old) => ((old + raw).length > 500 ? old : old + raw))
-                }
-              />
-            </div>
+
           </label>
         </div>
 

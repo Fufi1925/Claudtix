@@ -21,6 +21,7 @@ import { api } from "@/lib/api";
 import { Select } from "@/components/ui/select";
 import { ChannelPicker, MultiRolePicker } from "@/components/dashboard/pickers";
 import { InlineToggle } from "@/components/dashboard/form-elements";
+import { DiscordEmojiText } from "./discord-emoji";
 import { EmojiText } from "@/components/dashboard/emoji-field";
 import { StickySaveBar, useSaveGuard } from "@/components/dashboard/save-bar";
 import { useSaveFeedback } from "@/components/ui/use-save-feedback";
@@ -1383,14 +1384,14 @@ export function TicketPanels({ guildId }: { guildId: string }) {
                           className="space-y-3 rounded-xl border-l-4 border-[#83c8a1] cloudtix-workspace-field bg-[#1a1a1a] p-4"
                         >
                           <h4 className="font-semibold text-white">
-                            {preview?.titel ||
+                            <DiscordEmojiText text={preview?.titel ||
                               (category || draft).ticket_welcome_title ||
-                              draft.ticket_welcome_title}
+                              draft.ticket_welcome_title} />
                           </h4>
                           <p className="whitespace-pre-wrap break-words text-sm text-slate-300">
-                            {preview?.nachricht ||
+                            <DiscordEmojiText text={preview?.nachricht ||
                               (category || draft).ticket_welcome_message ||
-                              draft.ticket_welcome_message}
+                              draft.ticket_welcome_message} />
                           </p>
                           {preferences.welcome_image_url && (
                             <img

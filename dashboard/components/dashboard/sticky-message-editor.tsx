@@ -3,8 +3,8 @@
 import { useRef } from "react";
 import { ArrowDown, ArrowUp, Image, Link2, Plus, Trash2, Type, Minus, Copy } from "lucide-react";
 import { useLanguage } from "@/lib/i18n/LanguageContext";
-import { EmojiOnly } from "./emoji-field";
-import { EmojiPicker, insertAtCursor, type BotEmoji } from "./emoji-picker";
+import { EmojiOnly, EmojiText } from "./emoji-field";
+import { type BotEmoji } from "./emoji-picker";
 import { DiscordEmoji } from "./discord-emoji";
 import { dizzyControlTemplate } from "./sticky-templates";
 import styles from "./sticky.module.css";
@@ -17,17 +17,12 @@ export function initialPayload(kind: StickyPayload["kind"] = "text"): StickyPayl
 }
 
 function TextField({ label, value, onChange, limit, rows = 2, suggestions }: { label: string; value: string; onChange: (text: string) => void; limit: number; rows?: number; suggestions?: BotEmoji[] }) {
-  const input = useRef<HTMLTextAreaElement>(null);
+  const wrapper = useRef<HTMLDivElement>(null);
   const { language } = useLanguage();
   function insert(raw: string) {
-    const node = input.current;
-    const next = insertAtCursor(node, value, raw);
-    if (next.text.length <= limit) {
-      onChange(next.text);
-      requestAnimationFrame(() => { node?.focus(); node?.setSelectionRange(next.caret, next.caret); });
-    }
+    wrapper.current?.querySelector<HTMLElement>("[contenteditable]")?.dispatchEvent(new CustomEvent("rich-text-insert", { detail: raw }));
   }
-  return <div className={styles.editorField}><label><span>{label}</span><textarea ref={input} className={styles.field} value={value} onChange={e => onChange(e.target.value)} rows={rows} maxLength={limit} spellCheck={false} /></label><div className={styles.textTools}><EmojiPicker onPick={insert} label={language === "en" ? "Custom emojis" : "Custom-Emojis"} /><span>{value.length}/{limit}</span></div>{!!suggestions?.length && <div className={styles.suggestions}>{suggestions.map(emoji => <button type="button" key={emoji.key} onClick={() => insert(emoji.raw!)} title={emoji.name} aria-label={`${language === "en" ? "Insert emoji" : "Emoji einfügen"}: ${emoji.name}`}><DiscordEmoji value={emoji.raw!} /></button>)}</div>}</div>;
+  return <div ref={wrapper} className={styles.editorField}><span>{label}</span><EmojiText inputLabel={label} value={value} onChange={onChange} limit={limit} rows={rows > 1 ? rows : undefined} className={styles.field} showCount />{!!suggestions?.length && <div className={styles.suggestions}>{suggestions.map(emoji => <button type="button" key={emoji.key} onClick={() => { if (emoji.raw && !emoji.retired) insert(emoji.raw); }} title={emoji.label || "Emoji"} aria-label={language === "en" ? "Insert emoji" : "Emoji einfügen"}><DiscordEmoji value={emoji.raw || ""} /></button>)}</div>}</div>;
 }
 
 export function StickyMessageEditor({ value, onChange, suggestions, templateEmoji = "🎮" }: { value: StickyPayload; onChange: (payload: StickyPayload) => void; suggestions: BotEmoji[]; templateEmoji?: string }) {
@@ -77,7 +72,7 @@ export function StickyMessageEditor({ value, onChange, suggestions, templateEmoj
         {block.type === "image" && <label className={styles.editorField}>{t("Bild-URL", "Image URL")}<input type="url" className={styles.field} placeholder="https://…" value={block.url || ""} onChange={e => editBlock(index, { url: e.target.value })} /></label>}
         {block.type === "divider" && <label className={styles.check}><input type="checkbox" checked={!!block.invisible} onChange={e => editBlock(index, { invisible: e.target.checked })} />{t("Nur Abstand, keine sichtbare Linie", "Spacing only, no visible line")}</label>}
         {block.type === "buttons" && <div className={styles.linkButtons}>{(block.buttons || []).map((button, i) => <div key={i} className={styles.linkButton}>
-          <label className={styles.editorField}>{t("Beschriftung", "Label")}<input className={styles.field} maxLength={80} value={button.label} onChange={e => editBlock(index, { buttons: block.buttons!.map((b, n) => n === i ? { ...b, label: e.target.value } : b) })} /></label>
+          <label className={styles.editorField}>{t("Beschriftung", "Label")}<EmojiText inputLabel={t("Beschriftung", "Label")} className={styles.field} limit={80} value={button.label} onChange={text => editBlock(index, { buttons: block.buttons!.map((b, n) => n === i ? { ...b, label: text } : b) })} /></label>
           <label className={styles.editorField}>{t("Ziel-Link", "Destination URL")}<input type="url" className={styles.field} value={button.url} placeholder="https://…" onChange={e => editBlock(index, { buttons: block.buttons!.map((b, n) => n === i ? { ...b, url: e.target.value } : b) })} /></label>
           <div className={styles.buttonEmoji}><EmojiOnly value={button.emoji || ""} onChange={emoji => editBlock(index, { buttons: block.buttons!.map((b, n) => n === i ? { ...b, emoji } : b) })} label={t("Custom-Emoji wählen", "Choose custom emoji")} /><button type="button" className={styles.iconButton} aria-label={t("Knopf entfernen", "Remove button")} onClick={() => editBlock(index, { buttons: block.buttons!.filter((_, n) => n !== i) })}><Trash2 size={15} /></button></div>
         </div>)}<button type="button" className={styles.button} disabled={(block.buttons?.length || 0) >= 5} onClick={() => editBlock(index, { buttons: [...(block.buttons || []), { label: "", url: "", emoji: "" }] })}><Plus size={15} />{t("Link-Knopf hinzufügen", "Add link button")}</button></div>}

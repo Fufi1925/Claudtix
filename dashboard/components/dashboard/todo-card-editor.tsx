@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { ArrowDown, ArrowUp, Check, Lock, Plus, Trash2, X } from "lucide-react";
+import { EmojiText } from "./emoji-field";
 import { ComposeMessagePreview } from "./compose-message-preview";
 
 export type TaskBlock = {
@@ -196,7 +197,7 @@ export function TaskCardEditor({
   const [query, setQuery] = useState("");
   const [problem, setProblem] = useState("");
   const lastField = useRef<{
-    node: HTMLInputElement | HTMLTextAreaElement;
+    node: HTMLInputElement | HTMLTextAreaElement | HTMLDivElement;
     update: (text: string) => void;
   } | null>(null);
   useEffect(() => {
@@ -227,7 +228,9 @@ export function TaskCardEditor({
     return (
       <label className="ct-card-editor-field">
         {label}
-        {multiline ? <textarea {...props} rows={4} /> : <input {...props} />}
+        {label.includes("URL") ? <input {...props} type="url" /> : <EmojiText
+          inputLabel={label} value={value} onChange={update} limit={maxLength}
+          rows={multiline ? 4 : undefined} onFocus={props.onFocus} /> }
       </label>
     );
   };
@@ -252,6 +255,10 @@ export function TaskCardEditor({
       return;
     }
     const { node, update } = target;
+    if (node instanceof HTMLDivElement) {
+      node.dispatchEvent(new CustomEvent("rich-text-insert", { detail: variable }));
+      return;
+    }
     const start = node.selectionStart ?? node.value.length;
     const end = node.selectionEnd ?? start;
     const text = node.value.slice(0, start) + variable + node.value.slice(end);

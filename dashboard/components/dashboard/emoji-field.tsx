@@ -42,6 +42,13 @@
 import React from "react";
 import { cn } from "@/lib/utils";
 import { EmojiPicker } from "@/components/dashboard/emoji-picker";
+import {
+  CUSTOM_EMOJI_PATTERN,
+  serialiseEmojiDom as serialiseRich,
+  emojiSelection,
+  restoreEmojiSelection,
+} from "@/lib/emoji-editor-dom";
+import { recoverEmojiImage, upgradeEmojiArtwork } from "./discord-emoji";
 import { DiscordEmoji } from "@/components/dashboard/discord-emoji";
 
 /** Der Feldrahmen, wie ihn die Panels benutzen. */
@@ -50,18 +57,7 @@ const INPUT =
   "text-sm text-white placeholder:text-slate-600 focus:outline-none " +
   "focus:border-primary/50 transition-colors";
 
-const CUSTOM = /<(a?):([A-Za-z0-9_]+):(\d{5,22})>|<emoji:(\d{5,22})>/g;
-
-function serialiseRich(root: HTMLElement): string {
-  let out = "";
-  for (const node of Array.from(root.childNodes)) {
-    if (node.nodeType === Node.TEXT_NODE) out += node.textContent || "";
-    else if (node instanceof HTMLImageElement && node.dataset.emojiRaw) out += node.dataset.emojiRaw;
-    else if (node instanceof HTMLBRElement) out += "\n";
-    else if (node instanceof HTMLElement) out += serialiseRich(node);
-  }
-  return out;
-}
+const CUSTOM = CUSTOM_EMOJI_PATTERN;
 
 function drawRich(root: HTMLElement, raw: string) {
   const fragment = document.createDocumentFragment();
@@ -69,21 +65,29 @@ function drawRich(root: HTMLElement, raw: string) {
   let match: RegExpExecArray | null;
   CUSTOM.lastIndex = 0;
   while ((match = CUSTOM.exec(raw)) !== null) {
-    if (match.index > cursor) fragment.append(document.createTextNode(raw.slice(cursor, match.index)));
+    if (match.index > cursor)
+      fragment.append(document.createTextNode(raw.slice(cursor, match.index)));
     const img = document.createElement("img");
     const id = match[3] || match[4];
     const name = match[2] || "emoji";
-    img.src = `https://cdn.discordapp.com/emojis/${id}.${match[1] === "a" ? "gif" : "png"}?size=48&quality=lossless`;
-    img.alt = `:${name}:`;
-    img.title = `:${name}:`;
+    img.src = `https://cdn.discordapp.com/emojis/${id}.${match[1] === "a" || match[4] ? "gif" : "png"}?size=48&quality=lossless`;
+    img.alt = "";
+    img.setAttribute("aria-label", "Emoji");
+    img.dataset.emojiName = name;
+    img.addEventListener("error", () => {
+      void recoverEmojiImage(img);
+    });
     img.dataset.emojiRaw = match[0];
     img.contentEditable = "false";
     img.draggable = false;
-    img.className = "inline-block h-[1.35em] w-[1.35em] object-contain align-[-0.22em] mx-0.5";
+    img.className =
+      "inline-block h-[1.35em] w-[1.35em] object-contain align-[-0.22em] mx-0.5";
     fragment.append(img);
+    void upgradeEmojiArtwork(img);
     cursor = match.index + match[0].length;
   }
-  if (cursor < raw.length) fragment.append(document.createTextNode(raw.slice(cursor)));
+  if (cursor < raw.length)
+    fragment.append(document.createTextNode(raw.slice(cursor)));
   root.replaceChildren(fragment);
   root.dataset.empty = raw ? "false" : "true";
 }
@@ -91,20 +95,45 @@ function drawRich(root: HTMLElement, raw: string) {
 /** A contenteditable field is required here: textarea/input elements can only
  * paint characters, never Discord emoji images. The raw Discord syntax still
  * lives in React state and is what gets saved. */
-function RichEmojiEditor({
-  value, onChange, limit, rows, placeholder, disabled, className, onLimitReached, onFocus, onBlur,
+export function RichEmojiEditor({
+  value: providedValue,
+  onChange,
+  limit,
+  rows,
+  placeholder,
+  disabled,
+  className,
+  onLimitReached,
+  onFocus,
+  onBlur,
+  ariaLabel,
+  editorRef,
 }: {
-  value: string; onChange: (next: string) => void; limit: number; rows?: number;
-  placeholder?: string; disabled?: boolean; className?: string;
-  onLimitReached?: (limit: number) => void; onFocus?: (event: any) => void;
+  value: string;
+  onChange: (next: string) => void;
+  limit: number;
+  rows?: number;
+  placeholder?: string;
+  disabled?: boolean;
+  className?: string;
+  onLimitReached?: (limit: number) => void;
+  onFocus?: (event: any) => void;
   onBlur?: (event: React.FocusEvent<HTMLDivElement>) => void;
+  ariaLabel?: string;
+  editorRef?: React.Ref<HTMLDivElement>;
 }) {
-  const ref = React.useRef<HTMLDivElement>(null);
+  const value = String(providedValue ?? "");
+  const ref = React.useRef<HTMLDivElement | null>(null);
   const range = React.useRef<Range | null>(null);
+  const change = React.useRef(onChange);
+  change.current = onChange;
+  const composing = React.useRef(false);
+  const inserting = React.useRef(false);
 
   React.useLayoutEffect(() => {
     const root = ref.current;
-    if (root && serialiseRich(root) !== value) drawRich(root, value);
+    if (root && !composing.current && serialiseRich(root) !== value)
+      drawRich(root, value);
   }, [value]);
 
   const remember = () => {
@@ -124,87 +153,175 @@ function RichEmojiEditor({
       onLimitReached?.(limit);
       return;
     }
-    onChange(raw);
+    CUSTOM.lastIndex = 0;
+    const hasRawEmoji =
+      Array.from(raw.matchAll(CUSTOM)).length !==
+      root.querySelectorAll("img[data-emoji-raw]").length;
+    if (!composing.current && (hasRawEmoji || root.querySelector("div,p"))) {
+      const offsets = emojiSelection(root);
+      drawRich(root, raw);
+      if (offsets) restoreEmojiSelection(root, offsets);
+    }
+    change.current(raw);
     remember();
   };
 
-  const insertRaw = React.useCallback((raw: string) => {
-    const root = ref.current;
-    if (!root || disabled) return;
-    root.focus();
-    const selection = window.getSelection();
-    const saved = range.current;
-    if (saved && root.contains(saved.commonAncestorContainer)) {
-      selection?.removeAllRanges(); selection?.addRange(saved);
-    }
-    let active = selection?.rangeCount ? selection.getRangeAt(0) : null;
-    if (!active || !root.contains(active.commonAncestorContainer)) {
-      active = document.createRange();
-      active.selectNodeContents(root);
-      active.collapse(false);
-      selection?.removeAllRanges();
-      selection?.addRange(active);
-    }
-    const current = serialiseRich(root);
-    if (current.length + raw.length > limit) return onLimitReached?.(limit);
-    const holder = document.createElement("span");
-    drawRich(holder, raw);
-    const nodes = Array.from(holder.childNodes);
-    if (active) {
-      active.deleteContents();
-      for (const node of nodes) { active.insertNode(node); active.setStartAfter(node); active.collapse(true); }
-      selection?.removeAllRanges(); selection?.addRange(active);
-    } else {
-      nodes.forEach((node) => root.append(node));
-    }
-    commit();
-  }, [disabled, limit, onLimitReached, value]);
+  const insertRaw = React.useCallback(
+    (raw: string) => {
+      const root = ref.current;
+      if (!root || disabled) return;
+      inserting.current = true;
+      root.focus();
+      inserting.current = false;
+      const selection = window.getSelection();
+      const saved = range.current;
+      if (saved && root.contains(saved.commonAncestorContainer)) {
+        selection?.removeAllRanges();
+        selection?.addRange(saved);
+      }
+      let active = selection?.rangeCount ? selection.getRangeAt(0) : null;
+      if (!active || !root.contains(active.commonAncestorContainer)) {
+        active = document.createRange();
+        active.selectNodeContents(root);
+        active.collapse(false);
+        selection?.removeAllRanges();
+        selection?.addRange(active);
+      }
+      const current = serialiseRich(root);
+      if (
+        current.length -
+          (active ? serialiseRich(active.cloneContents()).length : 0) +
+          raw.length >
+        limit
+      )
+        return onLimitReached?.(limit);
+      const holder = document.createElement("span");
+      drawRich(holder, raw);
+      const nodes = Array.from(holder.childNodes);
+      if (active) {
+        active.deleteContents();
+        for (const node of nodes) {
+          active.insertNode(node);
+          active.setStartAfter(node);
+          active.collapse(true);
+        }
+        selection?.removeAllRanges();
+        selection?.addRange(active);
+      } else {
+        nodes.forEach((node) => root.append(node));
+      }
+      commit();
+    },
+    [disabled, limit, onLimitReached, value],
+  );
 
   React.useEffect(() => {
     const root = ref.current;
     if (!root) return;
-    const handler = (event: Event) => insertRaw(String((event as CustomEvent).detail || ""));
+    const handler = (event: Event) =>
+      insertRaw(String((event as CustomEvent).detail || ""));
     root.addEventListener("rich-text-insert", handler);
     return () => root.removeEventListener("rich-text-insert", handler);
   }, [insertRaw]);
 
   return (
     <div
-      ref={ref}
+      ref={(node) => {
+        ref.current = node;
+        if (typeof editorRef === "function") editorRef(node);
+        else if (editorRef)
+          (editorRef as React.MutableRefObject<HTMLDivElement | null>).current =
+            node;
+      }}
       contentEditable={!disabled}
       role="textbox"
+      aria-label={ariaLabel || placeholder || "Nachricht"}
+      data-no-translate
+      aria-disabled={disabled || undefined}
       aria-multiline={Boolean(rows)}
       data-placeholder={placeholder || ""}
       data-empty={value ? "false" : "true"}
       suppressContentEditableWarning
       onFocus={(event) => {
-        window.dispatchEvent(new Event("close-emoji-pickers"));
+        if (!inserting.current)
+          window.dispatchEvent(new Event("close-emoji-pickers"));
         onFocus?.(event);
       }}
-      onPointerDown={() => window.dispatchEvent(new Event("close-emoji-pickers"))}
+      onPointerDown={() =>
+        window.dispatchEvent(new Event("close-emoji-pickers"))
+      }
       onInput={commit}
+      onCompositionStart={() => {
+        composing.current = true;
+      }}
+      onCompositionEnd={() => {
+        composing.current = false;
+        commit();
+      }}
       onKeyUp={remember}
       onMouseUp={remember}
-      onBlur={(event) => { remember(); onBlur?.(event); }}
+      onBlur={(event) => {
+        remember();
+        onBlur?.(event);
+      }}
+      onCopy={(event) => {
+        const selected = window.getSelection();
+        if (
+          !selected?.rangeCount ||
+          !ref.current?.contains(selected.getRangeAt(0).commonAncestorContainer)
+        )
+          return;
+        event.preventDefault();
+        event.clipboardData.setData(
+          "text/plain",
+          serialiseRich(selected.getRangeAt(0).cloneContents()),
+        );
+      }}
+      onCut={(event) => {
+        if (disabled) return;
+        const selected = window.getSelection();
+        if (
+          !selected?.rangeCount ||
+          !ref.current?.contains(selected.getRangeAt(0).commonAncestorContainer)
+        )
+          return;
+        event.preventDefault();
+        const active = selected.getRangeAt(0);
+        event.clipboardData.setData(
+          "text/plain",
+          serialiseRich(active.cloneContents()),
+        );
+        active.deleteContents();
+        commit();
+      }}
+      onDrop={(event) => {
+        event.preventDefault();
+        const text = event.dataTransfer.getData("text/plain");
+        if (text) insertRaw(text);
+      }}
       onPaste={(event) => {
         event.preventDefault();
         insertRaw(event.clipboardData.getData("text/plain"));
       }}
       onKeyDown={(event) => {
         if (event.key === "Enter") {
+          if (event.nativeEvent.isComposing) return;
           if (!rows) return event.preventDefault();
-          event.preventDefault(); insertRaw("\n");
+          event.preventDefault();
+          insertRaw("\n");
         }
       }}
       className={cn(
         INPUT,
         "min-h-[46px] h-auto whitespace-pre-wrap break-words cursor-text",
-        "[data-empty=true]:before:content-[attr(data-placeholder)] [data-empty=true]:before:text-slate-600",
+        "data-[empty=true]:before:content-[attr(data-placeholder)] data-[empty=true]:before:text-slate-600",
         rows && "overflow-y-auto",
         disabled && "opacity-50 cursor-not-allowed",
-        className
+        className,
       )}
-      style={rows ? { minHeight: `${Math.max(3, rows) * 24 + 26}px` } : undefined}
+      style={
+        rows ? { minHeight: `${Math.max(3, rows) * 24 + 26}px` } : undefined
+      }
     />
   );
 }
@@ -230,9 +347,11 @@ export function EmojiText({
   showCount,
   onLimitReached,
   onFocus,
+  inputLabel,
 }: {
   value: string;
   onChange: (next: string) => void;
+  inputLabel?: string;
   limit: number;
   /** Gesetzt = mehrzeilig. Fehlt = einzeilig. */
   rows?: number;
@@ -253,13 +372,15 @@ export function EmojiText({
    * schrieben sie nach dem Umbau ins falsche Feld -- oder in gar
    * keines.
    */
-  onFocus?: (event: React.FocusEvent<HTMLTextAreaElement | HTMLInputElement>) => void;
+  onFocus?: (
+    event: React.FocusEvent<HTMLTextAreaElement | HTMLInputElement>,
+  ) => void;
 }) {
   const wrapper = React.useRef<HTMLDivElement>(null);
   const insert = (raw: string) => {
-    wrapper.current?.querySelector<HTMLElement>("[contenteditable]")?.dispatchEvent(
-      new CustomEvent("rich-text-insert", { detail: raw })
-    );
+    wrapper.current
+      ?.querySelector<HTMLElement>("[contenteditable]")
+      ?.dispatchEvent(new CustomEvent("rich-text-insert", { detail: raw }));
   };
 
   return (
@@ -274,13 +395,14 @@ export function EmojiText({
         className={className}
         onLimitReached={onLimitReached}
         onFocus={onFocus}
+        ariaLabel={inputLabel}
       />
 
       <div className="flex items-center gap-2">
-        <EmojiPicker onPick={insert} label={label} />
+        <EmojiPicker onPick={insert} label={label} disabled={disabled} />
         {showCount && (
           <p className="text-[11px] text-slate-600 ml-auto">
-            {value.length} / {limit}
+            {String(value ?? "").length} / {limit}
           </p>
         )}
       </div>
@@ -304,8 +426,10 @@ export function EmojiDraftField({
   placeholder,
   className,
   label = "Emoji einfügen",
+  disabled,
 }: {
   defaultValue: string;
+  disabled?: boolean;
   /** Wird beim Verlassen des Feldes und nach jedem Emoji gerufen. */
   onCommit: (next: string) => void;
   limit: number;
@@ -322,21 +446,29 @@ export function EmojiDraftField({
     <div className="space-y-2" ref={wrapper}>
       <RichEmojiEditor
         value={draft}
+        disabled={disabled}
         onChange={setDraft}
         limit={limit}
         rows={rows}
         placeholder={placeholder}
         className={className}
-        onBlur={() => { if (draft !== defaultValue) onCommit(draft); }}
+        onBlur={() => {
+          if (draft !== defaultValue) onCommit(draft);
+        }}
       />
       <EmojiPicker
         label={label}
+        disabled={disabled}
         onPick={(raw) => {
-          wrapper.current?.querySelector<HTMLElement>("[contenteditable]")?.dispatchEvent(
-            new CustomEvent("rich-text-insert", { detail: raw })
+          const node =
+            wrapper.current?.querySelector<HTMLElement>("[contenteditable]");
+          node?.dispatchEvent(
+            new CustomEvent("rich-text-insert", { detail: raw }),
           );
-          // The rich editor updates draft synchronously through its input path;
-          // committing on blur keeps the previous API behaviour.
+          if (node) {
+            const next = serialiseRich(node);
+            if (next !== defaultValue) onCommit(next);
+          }
         }}
       />
     </div>
@@ -355,7 +487,7 @@ export function EmojiDraftField({
  * Tastatur und stehen nicht in der Liste des Bots.
  */
 export function EmojiOnly({
-  value,
+  value: providedValue,
   onChange,
   placeholder = "🎉",
   className,
@@ -369,7 +501,10 @@ export function EmojiOnly({
   disabled?: boolean;
   label?: string;
 }) {
-  const custom = /^(?:<a?:[A-Za-z0-9_]+:\d{5,22}>|<emoji:\d{5,22}>)$/.test(value);
+  const value = String(providedValue ?? "");
+  const custom = /^(?:<a?:[A-Za-z0-9_]+:\d{5,22}>|<emoji:\d{5,22}>)$/.test(
+    value.trim(),
+  );
 
   return (
     <div className={cn("flex items-center gap-2", className)}>
@@ -382,11 +517,13 @@ export function EmojiOnly({
           className={cn(
             "relative w-16 h-[46px] cloudtix-workspace-card bg-[#0b1626] border border-primary/30 rounded-xl",
             "flex items-center justify-center hover:border-primary/60 transition-colors",
-            disabled && "opacity-50 cursor-not-allowed"
+            disabled && "opacity-50 cursor-not-allowed",
           )}
         >
-          <DiscordEmoji value={value} className="h-7 w-7" />
-          <span className="absolute right-1 top-0.5 text-[10px] text-slate-600">×</span>
+          <DiscordEmoji value={value.trim()} className="h-7 w-7" />
+          <span className="absolute right-1 top-0.5 text-[10px] text-slate-600">
+            ×
+          </span>
         </button>
       ) : (
         <input
@@ -397,11 +534,15 @@ export function EmojiOnly({
           className={cn(
             "w-16 cloudtix-workspace-card bg-[#0b1626] border border-slate-800 rounded-xl px-2 py-3",
             "text-sm text-white text-center focus:outline-none",
-            "focus:border-primary/50 transition-colors"
+            "focus:border-primary/50 transition-colors",
           )}
         />
       )}
-      <EmojiPicker label={label} onPick={(raw) => onChange(raw)} />
+      <EmojiPicker
+        label={label}
+        disabled={disabled}
+        onPick={(raw) => onChange(raw)}
+      />
     </div>
   );
 }

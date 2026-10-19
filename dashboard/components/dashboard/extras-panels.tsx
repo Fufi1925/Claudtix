@@ -30,7 +30,7 @@ import { InlineToggle } from "@/components/dashboard/form-elements";
 import {
   Loading, StickySaveBar, usePanel, useSaveGuard,
 } from "@/components/dashboard/save-bar";
-import { EmojiPicker } from "@/components/dashboard/emoji-picker";
+import { EmojiText, EmojiOnly } from "@/components/dashboard/emoji-field";
 import { DiscordEmojiText } from "@/components/dashboard/discord-emoji";
 
 const INPUT =
@@ -172,21 +172,8 @@ export function BoosterPanel({ guildId }: { guildId: string }) {
         </Field>
 
         <Field label="Nachricht">
-          <textarea
-            value={boost.message ?? ""}
-            onChange={(e) => setBoost({ message: e.target.value })}
-            rows={3}
-            maxLength={2000}
-            className={cn(INPUT, "resize-y")}
-          />
-          <div className="pt-1">
-            <EmojiPicker
-              onPick={(raw) => {
-                const now = boost.message ?? "";
-                if ((now + raw).length <= 2000) setBoost({ message: now + raw });
-              }}
-            />
-          </div>
+          <EmojiText value={boost.message ?? ""} onChange={(text: string) => setBoost({ message: text })} limit={2000} className={cn(INPUT, "resize-y")} rows={3} />
+
           <div className="flex flex-wrap gap-1.5 pt-1">
             {Object.keys(p.data?.placeholders || {}).map((token) => (
               <button
@@ -802,20 +789,10 @@ export function CountingPanel({ guildId }: { guildId: string }) {
             label="Eigenes Emoji"
             hint="Leer lassen für den Standard-Haken. Eigene Emojis nur von Servern, auf denen der Bot ist — sonst nimmt er wieder den Haken."
           >
-            <input
-              className={INPUT}
-              value={p.value("success_emoji") ?? ""}
-              onChange={(e) => p.set("success_emoji", e.target.value)}
-              placeholder="z.B. ✅ oder <:name:123456789>"
-            />
+            <EmojiOnly value={p.value("success_emoji") ?? ""} onChange={text => p.set("success_emoji", text)} />
             {/* Ersetzen statt anhaengen: als Reaktion ist genau ein
                 Emoji erlaubt. */}
-            <div className="mt-2">
-              <EmojiPicker
-                label="Eigenes Emoji des Bots"
-                onPick={(raw) => p.set("success_emoji", raw)}
-              />
-            </div>
+
           </Field>
         )}
 

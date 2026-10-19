@@ -30,7 +30,7 @@ import { cn } from "@/lib/utils";
 import { RolePicker } from "@/components/dashboard/pickers";
 import { InlineToggle } from "@/components/dashboard/form-elements";
 import { StickySaveBar, useSaveGuard } from "@/components/dashboard/save-bar";
-import { EmojiPicker } from "@/components/dashboard/emoji-picker";
+import { EmojiText, EmojiOnly } from "@/components/dashboard/emoji-field";
 import { DiscordEmojiText } from "@/components/dashboard/discord-emoji";
 
 const INPUT =
@@ -483,70 +483,24 @@ export function GiveawayDetail({
 
             <div className="grid lg:grid-cols-2 gap-5">
               <Field label="Überschrift" hint="Leer = 🎉 Gewinnspiel">
-                <input
-                  value={value("title")}
-                  onChange={(e) => set("title", e.target.value)}
-                  placeholder="🎉 Gewinnspiel"
-                  maxLength={256}
-                  className={INPUT}
-                />
-                <div className="mt-2">
-                  <EmojiPicker
-                    onPick={(raw) => {
-                      const now = String(value("title") ?? "");
-                      if ((now + raw).length <= 256) set("title", now + raw);
-                    }}
-                  />
-                </div>
+                <EmojiText value={value("title")} onChange={(text: string) => set("title", text)} limit={256} placeholder="🎉 Gewinnspiel" className={INPUT} />
+
               </Field>
               <Field label="Knopf-Text" hint="Leer = 🎉 Teilnehmen">
                 <div className="flex gap-2">
-                  <input
-                    value={value("button_emoji")}
-                    onChange={(e) => set("button_emoji", e.target.value)}
-                    placeholder="🎉"
-                    className="w-16 cloudtix-workspace-field bg-[#0f0f0f] border border-slate-800 rounded-xl px-3 py-3 text-sm text-white text-center focus:outline-none focus:border-primary/50"
-                  />
+                  <EmojiOnly value={value("button_emoji")} onChange={(text: string) => set("button_emoji", text)}   />
                   {/* Ersetzen statt anhaengen: ein Knopf traegt genau
                       ein Emoji, zwei lehnt Discord ab. */}
-                  <EmojiPicker
-                    label="Emoji für den Knopf"
-                    onPick={(raw) => set("button_emoji", raw)}
-                  />
-                  <input
-                    value={value("button_label")}
-                    onChange={(e) => set("button_label", e.target.value)}
-                    placeholder="Teilnehmen"
-                    maxLength={80}
-                    className={cn(INPUT, "flex-1")}
-                  />
-                  <EmojiPicker
-                    label="Emoji in die Beschriftung"
-                    onPick={(raw) => {
-                      const now = String(value("button_label") ?? "");
-                      if ((now + raw).length <= 80) set("button_label", now + raw);
-                    }}
-                  />
+
+                  <EmojiText value={value("button_label")} onChange={(text: string) => set("button_label", text)} limit={80} placeholder="Teilnehmen" className={cn(INPUT, "flex-1")} />
+
                 </div>
               </Field>
             </div>
 
             <Field label="Beschreibung">
-              <textarea
-                value={value("description")}
-                onChange={(e) => set("description", e.target.value)}
-                rows={4}
-                maxLength={4096}
-                className={cn(INPUT, "resize-y font-mono text-[13px]")}
-              />
-              <div className="mt-2">
-                <EmojiPicker
-                  onPick={(raw) => {
-                    const now = String(value("description") ?? "");
-                    if ((now + raw).length <= 4096) set("description", now + raw);
-                  }}
-                />
-              </div>
+              <EmojiText value={value("description")} onChange={(text: string) => set("description", text)} limit={4000} className={cn(INPUT, "resize-y font-mono text-[13px]")} rows={4} />
+
             </Field>
             <Preview
               text={value("description")}
@@ -581,13 +535,7 @@ export function GiveawayDetail({
             {MESSAGE_FIELDS.map((f) => (
               <div key={f.key} className="space-y-2.5 border-t border-slate-800 pt-5">
                 <Field label={f.label} hint={f.when}>
-                  <textarea
-                    value={value(f.key)}
-                    onChange={(e) => set(f.key, e.target.value)}
-                    rows={2}
-                    placeholder={data.defaults?.[f.key]}
-                    className={cn(INPUT, "resize-y")}
-                  />
+                  <EmojiText value={value(f.key)} onChange={(text: string) => set(f.key, text)} limit={2000} placeholder={data.defaults?.[f.key]} className={cn(INPUT, "resize-y")} rows={2} />
                 </Field>
                 <Preview
                   text={value(f.key)}
@@ -715,20 +663,8 @@ export function GiveawayDetail({
               />
             </Field>
             <Field label="Preis">
-              <input
-                value={value("prize") || data.prize}
-                onChange={(e) => set("prize", e.target.value)}
-                maxLength={200}
-                className={INPUT}
-              />
-              <div className="mt-2">
-                <EmojiPicker
-                  onPick={(raw) => {
-                    const now = String(value("prize") || data.prize || "");
-                    if ((now + raw).length <= 200) set("prize", now + raw);
-                  }}
-                />
-              </div>
+              <EmojiText value={value("prize") || data.prize} onChange={(text: string) => set("prize", text)} limit={200} className={INPUT} />
+
             </Field>
           </div>
         </div>

@@ -25,7 +25,7 @@ import { api } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import { ChannelPicker, RolePicker } from "@/components/dashboard/pickers";
 import { InlineToggle } from "@/components/dashboard/form-elements";
-import { EmojiPicker } from "@/components/dashboard/emoji-picker";
+import { EmojiText, EmojiOnly } from "@/components/dashboard/emoji-field";
 import { DiscordEmoji } from "@/components/dashboard/discord-emoji";
 
 const INPUT =
@@ -174,18 +174,10 @@ export function ReactionRolesPanel({ guildId }: { guildId: string }) {
 
           <Field label="Emoji" hint="Server-Emojis gehen nur von Servern, auf denen der Bot ist.">
             <div className="space-y-2">
-              <input
-                value={emoji}
-                onChange={(e) => setEmoji(e.target.value.trim())}
-                placeholder="✅"
-                className={INPUT}
-              />
+              <EmojiOnly value={emoji} onChange={(text: string) => setEmoji(text.trim())}   />
               {/* Ersetzen statt anhaengen: eine Reaktion ist genau ein
                   Emoji. Die Knoepfe darunter machen es genauso. */}
-              <EmojiPicker
-                label="Eigenes Emoji des Bots"
-                onPick={(raw) => setEmoji(raw)}
-              />
+
               <div className="flex flex-wrap gap-1.5">
                 {COMMON_EMOJI.map((e) => (
                   <button

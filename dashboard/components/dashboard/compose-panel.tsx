@@ -12,7 +12,7 @@ import { DashboardPrimaryAction } from "@/components/dashboard/dashboard-page-he
  * this look like over there".
  */
 
-import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
   AlertTriangle, ArrowDown, ArrowUp, Check, Copy, Eye, FileText, Image as ImageIcon,
   KeyRound, Layers, Link2, Loader2, Minus, MousePointerClick, Pencil, Plus, Save, Send,
@@ -21,7 +21,7 @@ import {
 import { toast } from "sonner";
 import { api } from "@/lib/api";
 import { cn } from "@/lib/utils";
-import { EmojiPicker, insertAtCursor } from "@/components/dashboard/emoji-picker";
+import { EmojiText, EmojiOnly } from "@/components/dashboard/emoji-field";
 import { ComposeMessagePreview } from "./compose-message-preview";
 import { ComposeCodeLibrary } from "./compose-code-library";
 import { ChannelPicker } from "@/components/dashboard/pickers";
@@ -69,44 +69,6 @@ export function ComposePanel({ guildId }: { guildId: string }) {
 
   // text
   const [content, setContent] = useState("");
-
-  // Wohin ein ausgewähltes Emoji geschrieben wird.
-  //
-  // Für das freie Textfeld reicht ein Ref. Die V2-Blöcke brauchen eins
-  // je Block: mit einem einzelnen zeigte es immer auf den zuletzt
-  // gerenderten, und das Emoji landete im falschen Feld.
-  const contentRef = useRef<HTMLTextAreaElement | null>(null);
-  const blockRefs = useRef<Record<number, HTMLTextAreaElement | null>>({});
-
-  // Dieselbe Sache für die Embed-Felder. Titel, Beschreibung und die
-  // beiden Fußzeilen tragen Fließtext -- dort gehört ein Emoji genauso
-  // hin wie in eine freie Nachricht.
-  const embedRefs = useRef<
-    Record<string, HTMLInputElement | HTMLTextAreaElement | null>
-  >({});
-
-  /**
-   * Ein Emoji in ein Embed-Feld setzen.
-   *
-   * Einmal geschrieben statt viermal: Titel, Beschreibung, Autor und
-   * Fußzeile unterscheiden sich nur im Namen und in ihrer Grenze.
-   * Discord zählt jedes Feld einzeln, und ein abgeschnittener
-   * Emoji-Code hinterlässt eine nackte Zahl im Text.
-   */
-  const insertIntoEmbed = (field: string, raw: string, limit: number) => {
-    const node = embedRefs.current[field] ?? null;
-    const current = String(embed[field] ?? "");
-    const { text, caret } = insertAtCursor(node, current, raw);
-    if (text.length > limit) {
-      toast.error(`Das passt nicht mehr in ${limit} Zeichen.`);
-      return;
-    }
-    setEmbed({ ...embed, [field]: text });
-    requestAnimationFrame(() => {
-      node?.focus();
-      node?.setSelectionRange(caret, caret);
-    });
-  };
 
   // embed
   const [embed, setEmbed] = useState<any>({
@@ -405,36 +367,9 @@ export function ComposePanel({ guildId }: { guildId: string }) {
               label="Nachricht"
               hint="Discord-Formatierung geht: **fett**, *kursiv*, `Code`, > Zitat."
             >
-              <textarea
-                ref={contentRef}
-                value={content}
-                onChange={(e) => setContent(e.target.value)}
-                rows={8}
-                maxLength={2000}
-                placeholder="Was der Bot schreiben soll …"
-                className={cn(INPUT, "resize-y")}
-              />
+              <EmojiText inputLabel="Nachricht" value={content} onChange={(text: string) => setContent(text)} limit={2000} placeholder="Was der Bot schreiben soll …" className={cn(INPUT, "resize-y")} rows={8} />
               <div className="flex items-center gap-2">
-                <EmojiPicker
-                  onPick={(raw) => {
-                    const field = contentRef.current;
-                    const { text, caret } = insertAtCursor(field, content, raw);
-                    // 2000 ist Discords Grenze. Ohne die Prüfung
-                    // schneidet der Server hinten ab, und zwar mitten
-                    // im Emoji -- übrig bliebe eine kaputte Zahl.
-                    if (text.length > 2000) {
-                      toast.error("Das passt nicht mehr in 2000 Zeichen.");
-                      return;
-                    }
-                    setContent(text);
-                    // Den Cursor hinter das Emoji setzen, damit man
-                    // einfach weitertippen kann.
-                    requestAnimationFrame(() => {
-                      field?.focus();
-                      field?.setSelectionRange(caret, caret);
-                    });
-                  }}
-                />
+
                 <p className="text-[11px] text-slate-600 ml-auto">{content.length} / 2000</p>
               </div>
             </Field>
@@ -448,27 +383,13 @@ export function ComposePanel({ guildId }: { guildId: string }) {
               label="Text über dem Embed"
               hint="Nur hier funktionieren Erwähnungen — ein Ping im Embed benachrichtigt niemanden."
             >
-              <input
-                value={content}
-                onChange={(e) => setContent(e.target.value)}
-                placeholder="Optional"
-                className={INPUT}
-              />
+              <EmojiText inputLabel="Nachricht" value={content} onChange={(text: string) => setContent(text)} limit={2000} placeholder="Optional" className={INPUT} />
             </Field>
 
             <div className="grid md:grid-cols-2 gap-5">
               <Field label="Titel">
-                <input
-                  ref={(node) => { embedRefs.current.title = node; }}
-                  value={embed.title}
-                  onChange={(e) => setEmbed({ ...embed, title: e.target.value })}
-                  maxLength={256}
-                  className={INPUT}
-                />
-                <EmojiPicker
-                  className="mt-2"
-                  onPick={(raw) => insertIntoEmbed("title", raw, 256)}
-                />
+                <EmojiText inputLabel="Titel" value={embed.title} onChange={(text: string) => setEmbed({ ...embed, title: text })} limit={256} className={INPUT} />
+
               </Field>
               <Field label="Farbe">
                 <div className="flex items-center gap-2">
@@ -488,44 +409,18 @@ export function ComposePanel({ guildId }: { guildId: string }) {
             </div>
 
             <Field label="Beschreibung">
-              <textarea
-                ref={(node) => { embedRefs.current.description = node; }}
-                value={embed.description}
-                onChange={(e) => setEmbed({ ...embed, description: e.target.value })}
-                rows={5}
-                maxLength={4096}
-                className={cn(INPUT, "resize-y")}
-              />
-              <EmojiPicker
-                className="mt-2"
-                onPick={(raw) => insertIntoEmbed("description", raw, 4096)}
-              />
+              <EmojiText inputLabel="Beschreibung" value={embed.description} onChange={(text: string) => setEmbed({ ...embed, description: text })} limit={4096} className={cn(INPUT, "resize-y")} rows={5} />
+
             </Field>
 
             <div className="grid md:grid-cols-2 gap-5">
               <Field label="Autor (Kopfzeile)">
-                <input
-                  ref={(node) => { embedRefs.current.author_name = node; }}
-                  value={embed.author_name}
-                  onChange={(e) => setEmbed({ ...embed, author_name: e.target.value })}
-                  className={INPUT}
-                />
-                <EmojiPicker
-                  className="mt-2"
-                  onPick={(raw) => insertIntoEmbed("author_name", raw, 256)}
-                />
+                <EmojiText inputLabel="Autor" value={embed.author_name} onChange={(text: string) => setEmbed({ ...embed, author_name: text })} limit={256} className={INPUT} />
+
               </Field>
               <Field label="Fußzeile">
-                <input
-                  ref={(node) => { embedRefs.current.footer_text = node; }}
-                  value={embed.footer_text}
-                  onChange={(e) => setEmbed({ ...embed, footer_text: e.target.value })}
-                  className={INPUT}
-                />
-                <EmojiPicker
-                  className="mt-2"
-                  onPick={(raw) => insertIntoEmbed("footer_text", raw, 2048)}
-                />
+                <EmojiText inputLabel="Fußzeile" value={embed.footer_text} onChange={(text: string) => setEmbed({ ...embed, footer_text: text })} limit={2048} className={INPUT} />
+
               </Field>
               <Field label="Großes Bild (URL)">
                 <input
@@ -568,16 +463,11 @@ export function ComposePanel({ guildId }: { guildId: string }) {
               {embed.fields.map((field: any, index: number) => (
                 <div key={index} className="cloudtix-workspace-field bg-[#0f0f0f] border border-slate-800 rounded-2xl p-4 space-y-3">
                   <div className="flex gap-2">
-                    <input
-                      value={field.name}
-                      onChange={(e) => {
+                    <EmojiText inputLabel="Feldname" value={field.name} onChange={(text: string) => {
                         const fields = [...embed.fields];
-                        fields[index] = { ...field, name: e.target.value };
+                        fields[index] = { ...field, name: text };
                         setEmbed({ ...embed, fields });
-                      }}
-                      placeholder="Name"
-                      className={cn(INPUT, "flex-1")}
-                    />
+                      }} limit={256} placeholder="Name" className={cn(INPUT, "flex-1")} />
                     <button
                       onClick={() =>
                         setEmbed({
@@ -590,17 +480,11 @@ export function ComposePanel({ guildId }: { guildId: string }) {
                       <Trash2 className="h-4 w-4" />
                     </button>
                   </div>
-                  <textarea
-                    value={field.value}
-                    onChange={(e) => {
+                  <EmojiText inputLabel="Feldinhalt" value={field.value} onChange={(text: string) => {
                       const fields = [...embed.fields];
-                      fields[index] = { ...field, value: e.target.value };
+                      fields[index] = { ...field, value: text };
                       setEmbed({ ...embed, fields });
-                    }}
-                    rows={2}
-                    placeholder="Inhalt"
-                    className={cn(INPUT, "resize-y")}
-                  />
+                    }} limit={1024} placeholder="Inhalt" className={cn(INPUT, "resize-y")} rows={2} />
                   <InlineToggle
                     checked={field.inline}
                     onCheckedChange={(v: boolean) => {
@@ -694,34 +578,8 @@ export function ComposePanel({ guildId }: { guildId: string }) {
 
                     {block.type === "text" && (
                       <>
-                        <textarea
-                          ref={(node) => {
-                            // Pro Block ein Feld merken, damit das
-                            // Emoji im richtigen landet -- ein
-                            // einzelnes Ref zeigte immer auf den
-                            // zuletzt gerenderten Block.
-                            blockRefs.current[block.id] = node;
-                          }}
-                          value={block.text || ""}
-                          onChange={(e) => patchBlock(block.id, { text: e.target.value })}
-                          rows={3}
-                          placeholder="**Fett**, *kursiv*, `Code` …"
-                          className={cn(INPUT, "resize-y")}
-                        />
-                        <EmojiPicker
-                          className="mt-2"
-                          onPick={(raw) => {
-                            const field = blockRefs.current[block.id] ?? null;
-                            const { text, caret } = insertAtCursor(
-                              field, block.text || "", raw
-                            );
-                            patchBlock(block.id, { text });
-                            requestAnimationFrame(() => {
-                              field?.focus();
-                              field?.setSelectionRange(caret, caret);
-                            });
-                          }}
-                        />
+                        <EmojiText inputLabel="Nachrichtentext" value={block.text || ""} onChange={(text: string) => patchBlock(block.id, { text: text })} limit={4000} placeholder="**Fett**, *kursiv*, `Code` …" className={cn(INPUT, "resize-y")} rows={3} />
+
                       </>
                     )}
 
@@ -747,37 +605,20 @@ export function ComposePanel({ guildId }: { guildId: string }) {
                       <div className="space-y-2">
                         {(block.buttons || []).map((button, bi) => (
                           <div key={bi} className="flex gap-2 flex-wrap">
-                            <input
-                              value={button.emoji || ""}
-                              onChange={(e) => {
+                            <EmojiOnly value={button.emoji || ""} onChange={(text: string) => {
                                 const buttons = [...(block.buttons || [])];
-                                buttons[bi] = { ...button, emoji: e.target.value };
+                                buttons[bi] = { ...button, emoji: text };
                                 patchBlock(block.id, { buttons });
-                              }}
-                              placeholder="🔗"
-                              className="w-14 cloudtix-workspace-card bg-[#0b1626] border border-slate-800 rounded-xl px-2 py-3 text-sm text-white text-center focus:outline-none"
-                            />
+                              }}   />
                             {/* Hier wird ersetzt statt eingefügt: ein
                                 Knopf trägt genau ein Emoji, und zwei
                                 hintereinander lehnt Discord ab. */}
-                            <EmojiPicker
-                              label="Emoji für diesen Knopf"
-                              onPick={(raw) => {
+
+                            <EmojiText inputLabel="Knopf-Beschriftung" value={button.label} onChange={(text: string) => {
                                 const buttons = [...(block.buttons || [])];
-                                buttons[bi] = { ...button, emoji: raw };
+                                buttons[bi] = { ...button, label: text };
                                 patchBlock(block.id, { buttons });
-                              }}
-                            />
-                            <input
-                              value={button.label}
-                              onChange={(e) => {
-                                const buttons = [...(block.buttons || [])];
-                                buttons[bi] = { ...button, label: e.target.value };
-                                patchBlock(block.id, { buttons });
-                              }}
-                              placeholder="Beschriftung"
-                              className={cn(INPUT, "flex-1 min-w-[120px]")}
-                            />
+                              }} limit={80} placeholder="Beschriftung" className={cn(INPUT, "flex-1 min-w-[120px]")} />
                             <input
                               value={button.url}
                               onChange={(e) => {

@@ -1,9 +1,10 @@
 "use client";
+import { useEffect, useRef } from "react";
 
 import { Link2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { BRAND } from "@/lib/brand";
-import { DiscordEmoji, DiscordEmojiText, customEmojiHtml } from "./discord-emoji";
+import { DiscordEmoji, DiscordEmojiText, customEmojiHtml, recoverEmojiImage, upgradeEmojiArtwork } from "./discord-emoji";
 import { useWebsiteLocale } from "@/lib/i18n/locale";
 
 /**
@@ -14,12 +15,18 @@ import { useWebsiteLocale } from "@/lib/i18n/locale";
  * hash as literal text while Discord would have rendered a heading --
  * the preview was lying about what would be posted.
  */
-function markdown(text: string) {
+export function markdown(text: string) {
+  const emojiImages: string[] = [];
   const escaped = (text || "")
     .replace(/&/g, "&amp;")
     .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;");
-  return customEmojiHtml(escaped)
+    .replace(/>/g, "&gt;")
+    .replace(/\uE000/g, "&#57344;").replace(/\uE001/g, "&#57345;")
+    .replace(/&lt;(?:a?:[A-Za-z0-9_]+:\d{5,22}|emoji:\d{5,22})&gt;/g, token => {
+      const index = emojiImages.push(customEmojiHtml(token)) - 1;
+      return `\uE000${index}\uE001`;
+    });
+  return escaped
     .replace(/```([\s\S]*?)```/g, '<pre class="bg-black/40 rounded p-2 my-1 text-[12px] overflow-x-auto">$1</pre>')
     .replace(/`([^`]+)`/g, '<code class="bg-black/40 rounded px-1">$1</code>')
     // Headings first: they are line-anchored, and running them after
@@ -32,12 +39,17 @@ function markdown(text: string) {
     .replace(/__([^_]+)__/g, "<u>$1</u>")
     .replace(/\*([^*]+)\*/g, "<i>$1</i>")
     .replace(/^&gt; (.*)$/gm, '<span class="border-l-2 border-slate-600 pl-2 block">$1</span>')
-    .replace(/\n/g, "<br/>");
+    .replace(/\n/g, "<br/>")
+    .replace(/\uE000(\d+)\uE001/g, (_token, index) => emojiImages[Number(index)]);
 }
 
 
 /** The same Discord-style preview for the editor and stored message designs. */
 export function ComposeMessagePreview({ payload }: { payload: any }) {
+  const root = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    root.current?.querySelectorAll<HTMLImageElement>("img[data-emoji-name]").forEach(img => { void upgradeEmojiArtwork(img); });
+  }, [payload]);
   const locale = useWebsiteLocale();
   const t = (de: string, en: string) => locale === "en-GB" ? en : de;
   const kind = payload.kind || "text";
@@ -46,7 +58,7 @@ export function ComposeMessagePreview({ payload }: { payload: any }) {
   const accent = /^#[0-9a-f]{6}$/i.test(payload.color || "") ? payload.color : "#5865f2";
   const blocks = (Array.isArray(payload.blocks) ? payload.blocks : []).map((block: any, index: number) => ({ ...block, id: index }));
   return (
-            <div data-no-translate data-theme-fixed="dark" className="rounded-2xl bg-[#313338] p-4 space-y-2">
+            <div ref={root} onErrorCapture={event => { const img = event.target; if (img instanceof HTMLImageElement && img.dataset.emojiName) void recoverEmojiImage(img); }} data-no-translate data-theme-fixed="dark" className="rounded-2xl bg-[#313338] p-4 space-y-2">
               <div className="flex items-center gap-2">
                 <div className="h-8 w-8 rounded-full bg-primary/30 shrink-0" />
                 {/* The bot's own name, so the preview matches what the
@@ -210,7 +222,7 @@ export function ComposeMessagePreview({ payload }: { payload: any }) {
                               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded bg-[#525252] text-white text-[13px] font-medium"
                             >
                               {b.emoji && <DiscordEmoji value={b.emoji} />}
-                              {b.label || t("Knopf", "Button")}
+                              <DiscordEmojiText text={b.label || t("Knopf", "Button")} />
                               <Link2 className="h-3 w-3 opacity-60" />
                             </span>
                           ))}

@@ -18,6 +18,12 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Loader2, RefreshCw, Search, Smile, X } from "lucide-react";
 import { api } from "@/lib/api";
 import { cn } from "@/lib/utils";
+import { recoverEmojiImage } from "./discord-emoji";
+import {
+  cachedBotEmojis,
+  emojiArtwork,
+  loadBotEmojis,
+} from "@/lib/bot-emoji-catalog";
 import { PopoverLayer } from "@/components/ui/popover-layer";
 
 export interface BotEmoji {
@@ -70,15 +76,17 @@ export function EmojiPicker({
   onPick,
   label = "Emoji einfügen",
   className,
+  disabled = false,
 }: {
   onPick: (raw: string) => void;
   label?: string;
   className?: string;
+  disabled?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
-  const [emojis, setEmojis] = useState<BotEmoji[]>([]);
+  const [emojis, setEmojis] = useState<BotEmoji[]>(cachedBotEmojis);
   const [query, setQuery] = useState("");
   const [reload, setReload] = useState(0);
   const [style, setStyle] = useState<"color" | "gray">("color");
@@ -93,6 +101,8 @@ export function EmojiPicker({
   }, [open]);
   function chooseStyle(value: "color" | "gray") {
     setStyle(value);
+    setCategory("all");
+    setQuery("");
     try {
       localStorage.setItem("cloudtix.emoji-style", value);
     } catch {
@@ -133,16 +143,23 @@ export function EmojiPicker({
   // Textfeld; alle beim Aufbau der Seite laden zu lassen wären ein
   // Dutzend gleicher Abfragen für etwas, das oft nicht gebraucht wird.
   useEffect(() => {
-    if (!open) return;
+    if (!open || disabled) return;
     let cancelled = false;
     setLoading(true);
     setError("");
-    setEmojis([]);
-    // Reload on opening to pick up newly uploaded application IDs.
-    api
-      .getBotEmojis()
-      .then((answer) => {
-        if (!cancelled) setEmojis(answer?.emojis ?? []);
+    let verified = false;
+    if (!emojis.length)
+      emojiArtwork()
+        .then((entries) => {
+          if (!cancelled && !verified) setEmojis(entries);
+        })
+        .catch(() => {
+          /* The API can still deliver the catalog. */
+        });
+    loadBotEmojis((signal) => api.getBotEmojis(signal), reload > 0)
+      .then((entries) => {
+        verified = true;
+        if (!cancelled) setEmojis(entries);
       })
       .catch((err: any) => {
         if (!cancelled)
@@ -154,7 +171,23 @@ export function EmojiPicker({
     return () => {
       cancelled = true;
     };
-  }, [open, reload]);
+  }, [open, reload, disabled]);
+
+  useEffect(() => {
+    if (!open || !error) return;
+    const retry = () => {
+      if (document.visibilityState !== "hidden")
+        setReload((value) => value + 1);
+    };
+    const timer = setTimeout(retry, 5000);
+    window.addEventListener("online", retry);
+    document.addEventListener("visibilitychange", retry);
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener("online", retry);
+      document.removeEventListener("visibilitychange", retry);
+    };
+  }, [open, error]);
 
   // Especially on mobile, the search input otherwise keeps the software
   // keyboard focus when the user taps back into the rich-text field.
@@ -192,6 +225,7 @@ export function EmojiPicker({
     [emojis, effectiveStyle],
   );
   const categories = [...new Set(styled.map(emojiCategory))];
+  const effectiveCategory = categories.includes(category) ? category : "all";
   const grouped = useMemo(() => {
     const normalize = (value: string) =>
       value
@@ -201,7 +235,8 @@ export function EmojiPicker({
     const needle = normalize(query.trim());
     const shown = styled.filter(
       (entry) =>
-        (category === "all" || emojiCategory(entry) === category) &&
+        (effectiveCategory === "all" ||
+          emojiCategory(entry) === effectiveCategory) &&
         (!needle ||
           normalize(
             [
@@ -221,7 +256,7 @@ export function EmojiPicker({
       buckets.set(entry.group, list);
     }
     return [...buckets.entries()];
-  }, [styled, query, category]);
+  }, [styled, query, effectiveCategory]);
 
   const cloudtix = emojis.filter(
     (entry) =>
@@ -236,7 +271,14 @@ export function EmojiPicker({
     <div className={cn("relative", className)} ref={boxRef}>
       <button
         type="button"
-        onClick={() => setOpen((old) => !old)}
+        disabled={disabled}
+        onClick={() => {
+          if (!open) {
+            setQuery("");
+            setCategory("all");
+          }
+          setOpen((old) => !old);
+        }}
         title={label}
         className={cn(
           "inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-[11px] font-black uppercase tracking-wider transition-colors",
@@ -251,7 +293,7 @@ export function EmojiPicker({
 
       <PopoverLayer
         anchor={boxRef}
-        open={open}
+        open={open && !disabled}
         onClose={() => setOpen(false)}
         width={360}
         maxHeight={420}
@@ -322,7 +364,7 @@ export function EmojiPicker({
           Bereich
           <WebsiteSelect
             aria-label="Emoji-Bereich"
-            value={category}
+            value={effectiveCategory}
             onChange={(event) => setCategory(event.target.value)}
             className="min-w-0 flex-1 rounded-lg border border-white/10 bg-[#171717] px-2 py-1.5 text-slate-200"
           >
@@ -336,7 +378,7 @@ export function EmojiPicker({
         </label>
 
         <div className="flex-1 min-h-0 overflow-y-auto p-2.5">
-          {loading && (
+          {loading && !emojis.length && (
             <div className="flex items-center justify-center py-8">
               <Loader2 className="h-5 w-5 text-primary animate-spin opacity-50" />
             </div>
@@ -369,7 +411,7 @@ export function EmojiPicker({
                       entry.retired
                         ? `${entry.label || entry.key} – deaktiviert`
                         : entry.raw
-                          ? `${entry.label || entry.key} · :${entry.name}:`
+                          ? entry.label || "Emoji"
                           : `${entry.label || entry.key} – noch nicht bei Discord verfügbar`
                     }
                     aria-label={
@@ -390,7 +432,12 @@ export function EmojiPicker({
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
                       src={entry.url}
-                      alt={`:${entry.name}:`}
+                      data-emoji-name={entry.name}
+                      onError={(event) => {
+                        void recoverEmojiImage(event.currentTarget);
+                      }}
+                      alt=""
+                      draggable={false}
                       loading="lazy"
                       className="h-6 w-6 object-contain"
                     />

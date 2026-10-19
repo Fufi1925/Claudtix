@@ -39,8 +39,8 @@ class EmojiPickerTests(unittest.IsolatedAsyncioTestCase):
     def test_picker_lazy_loads_and_cannot_insert_pending_or_retired_assets(self):
         assert_contracts(
             [('dashboard/components/dashboard/emoji-picker.tsx',
-              ('if (!open) return',
-               '.getBotEmojis()',
+              ('if (!open || disabled) return',
+               '.getBotEmojis(signal)',
                'cancelled = true',
                'disabled={!entry.raw || entry.retired}',
                'entry.raw && !entry.retired',
