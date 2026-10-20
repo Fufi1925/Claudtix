@@ -14,10 +14,14 @@ _context = ContextVar("cloudtix_guild_language", default=None)
 def _connect():
     Path(DB_PATH).parent.mkdir(parents=True, exist_ok=True)
     db = sqlite3.connect(DB_PATH, timeout=10)
-    db.execute("CREATE TABLE IF NOT EXISTS prefixes(guild_id INTEGER PRIMARY KEY, prefix TEXT NOT NULL)")
-    db.execute("CREATE TABLE IF NOT EXISTS guild_setup(guild_id INTEGER PRIMARY KEY, language TEXT NOT NULL DEFAULT 'en')")
-    db.execute("CREATE TABLE IF NOT EXISTS guild_setup_visits(guild_id INTEGER NOT NULL, user_id INTEGER NOT NULL, PRIMARY KEY(guild_id,user_id))")
     try:
+        # The PostgreSQL-backed SQLite adapter otherwise acquires/releases a
+        # remote lease for every autocommit statement, including every read.
+        # Keep schema checks and related reads/writes in one bounded lease.
+        db.execute("BEGIN")
+        db.execute("CREATE TABLE IF NOT EXISTS prefixes(guild_id INTEGER PRIMARY KEY, prefix TEXT NOT NULL)")
+        db.execute("CREATE TABLE IF NOT EXISTS guild_setup(guild_id INTEGER PRIMARY KEY, language TEXT NOT NULL DEFAULT 'en')")
+        db.execute("CREATE TABLE IF NOT EXISTS guild_setup_visits(guild_id INTEGER NOT NULL, user_id INTEGER NOT NULL, PRIMARY KEY(guild_id,user_id))")
         yield db
         db.commit()
     finally:

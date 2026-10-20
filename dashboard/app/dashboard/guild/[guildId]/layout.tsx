@@ -15,11 +15,11 @@ export default async function GuildLayout({ children, params }: { children: Reac
   const guildId = params.guildId;
   const access = await verifyGuildAccess(guildId);
   if (!access.allowed) redirect("/dashboard");
-  let guild;
-  try { guild = await api.getGuildDetails(guildId); }
-  catch (error) { console.error("Failed to fetch guild details:", error); }
+  const [guild, setup] = await Promise.all([
+    api.getGuildDetails(guildId).catch((error) => { console.error("Failed to fetch guild details:", error); return null; }),
+    api.getGuildSetup(guildId, String(access.userId ?? "")),
+  ]);
   if (!guild) redirect("/dashboard");
-  const setup = await api.getGuildSetup(guildId, String(access.userId ?? ""));
 
   return <GuildSetupBoundary initial={setup} userId={String(access.userId ?? "")}><div className="cloudtix-workspace-guild-content space-y-6">
     <nav aria-label="Seitennavigation" className="flex min-w-0 items-center gap-2 text-[11px] text-slate-500"><Link href="/dashboard/guilds" className="inline-flex shrink-0 items-center gap-2 hover:text-white"><Server size={13} />Deine Server</Link><ChevronRight size={12} /><span data-no-translate className="truncate text-slate-300">{guild.name}</span></nav>
