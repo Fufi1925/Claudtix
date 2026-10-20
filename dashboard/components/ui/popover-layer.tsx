@@ -308,6 +308,8 @@ export function PopoverLayer({
       ref={popRef}
       id={layerId}
       data-popover-layer=""
+      data-mono-dashboard={anchor.current?.closest("[data-mono-dashboard]")?.getAttribute("data-mono-dashboard") || undefined}
+      data-theme-fixed={anchor.current?.closest('[data-mono-dashboard][data-theme-fixed="monochrome"]') ? "monochrome" : undefined}
       data-side={spot.up ? "top" : "bottom"}
       data-popover-parent={anchor.current?.closest("[data-popover-layer]")?.id}
       data-dashboard-surface={

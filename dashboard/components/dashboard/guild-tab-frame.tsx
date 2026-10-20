@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { ArrowRight, Upload } from "lucide-react";
 import { usePathname } from "next/navigation";
+import { isMonochromeGuild } from "@/lib/monochrome-workspace";
 import { GUILD_TAB_DETAILS } from "@/lib/dashboard-tab-details";
 import { DashboardTabFrame, DashboardPrimaryAction } from "./dashboard-page-header";
 
@@ -10,6 +11,7 @@ export function GuildTabFrame({ guildId, children }: { guildId: string; children
   const pathname = usePathname();
   const route = pathname.split(`/dashboard/guild/${guildId}`)[1]?.replace(/^\//, "") || "";
   const details = GUILD_TAB_DETAILS[route];
+  if (isMonochromeGuild(guildId) && route === "") return <>{children}</>;
   if (!details) return <>{children}</>;
   const root = `/dashboard/guild/${guildId}`;
   const navigationAction = route === "templates" ? { href: `${root}/template-upload`, label: "Vorlage hochladen", icon: Upload }

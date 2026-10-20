@@ -1,0 +1,2149 @@
+/* Every rule is scoped to the single-server shell or one of its own portals. */
+[data-mono-dashboard="1558791919444697191"] {
+  --theme-bg: #09090b !important;
+  --theme-card: #111113 !important;
+  --theme-field: #0c0c0e !important;
+  --theme-border: #27272b !important;
+  --theme-text: #f3f3f4 !important;
+  --theme-muted: #88888e !important;
+  --theme-primary: #ededee !important;
+  --theme-primary-text: #0a0a0c !important;
+  --theme-primary-soft: #ffffff0b !important;
+  --theme-hover: #ffffff08 !important;
+  --mono-border: #242427;
+  --mono-dim: #818188;
+  --mono-ease: cubic-bezier(0.2, 0.75, 0.2, 1);
+  color-scheme: dark;
+}
+.mono-workspace[data-mono-dashboard] {
+  position: relative;
+  min-height: 100vh;
+  background: #09090b;
+  color: #e9e9ec;
+  font-family: inherit;
+  font-size: 13px;
+  isolation: isolate;
+  letter-spacing: -0.015em;
+  -webkit-font-smoothing: antialiased;
+}
+[data-mono-dashboard] * {
+  box-sizing: border-box;
+}
+[data-mono-dashboard] .mono-skip {
+  position: fixed;
+  left: 20px;
+  top: -100px;
+  z-index: 10000;
+  border-radius: 7px;
+  padding: 12px;
+  background: white;
+  color: black;
+}
+[data-mono-dashboard] .mono-skip:focus {
+  top: 12px;
+}
+[data-mono-dashboard] button,
+[data-mono-dashboard] a {
+  -webkit-tap-highlight-color: transparent;
+}
+[data-mono-dashboard]
+  :is(button, a, input, textarea, select, [role="button"]):focus-visible {
+  outline: 2px solid #c9c9ce;
+  outline-offset: 4px;
+}
+[data-mono-dashboard] .mono-atmosphere {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+  background: radial-gradient(ellipse at 65% 0%, #ffffff04, transparent 56%);
+}
+[data-mono-dashboard] .mono-atmosphere > div:first-child {
+  position: absolute;
+  right: 0;
+  top: 20%;
+  width: 55vw;
+  height: 50vh;
+  background: radial-gradient(ellipse, #ffffff02, transparent 65%);
+  animation: mono-atmosphere 22s ease-in-out infinite alternate;
+}
+[data-mono-dashboard] .mono-sidebar {
+  position: fixed;
+  z-index: 55;
+  inset: 0 auto 0 0;
+  width: 252px;
+  padding: 23px 16px 12px;
+  background: #0d0d0f;
+  border-right: 1px solid #242426;
+  display: flex;
+  flex-direction: column;
+  transition:
+    width 0.35s var(--mono-ease),
+    transform 0.35s var(--mono-ease);
+  overflow: hidden;
+}
+[data-mono-dashboard] .mono-brand {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  height: 38px;
+  flex-shrink: 0;
+  margin: 0 2px 28px 4px;
+}
+[data-mono-dashboard] .mono-brand > a {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+[data-mono-dashboard] .mono-logomark {
+  display: grid;
+  place-items: center;
+  width: 29px;
+  height: 29px;
+  border-radius: 8px;
+  background: #e9e9ec;
+  color: #111;
+  box-shadow: 0 0 24px #ffffff09;
+}
+[data-mono-dashboard] .mono-brand strong {
+  font-size: 17px;
+  font-weight: 650;
+  letter-spacing: -0.6px;
+  line-height: 1.1;
+  display: flex;
+  flex-direction: column;
+}
+[data-mono-dashboard] .mono-brand strong > span {
+  font-size: 9px;
+  color: #73737b;
+  letter-spacing: 0.11em;
+  margin-top: 5px;
+  font-weight: 450;
+}
+[data-mono-dashboard] .mono-collapse {
+  margin-left: auto;
+  color: #6d6d75;
+  padding: 5px;
+  border-radius: 6px;
+  background: transparent;
+}
+[data-mono-dashboard] .mono-collapse:hover {
+  background: #ffffff08;
+  color: #eee;
+}
+[data-mono-dashboard] .mono-mobile-close,
+[data-mono-dashboard] .mono-mobile-menu {
+  display: none;
+}
+[data-mono-dashboard] .mono-server {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 18px;
+  padding: 10px 8px;
+  border: 1px solid #27272c;
+  border-radius: 9px;
+  background: #151518;
+  transition:
+    background 0.2s,
+    border-color 0.2s;
+  flex-shrink: 0;
+}
+[data-mono-dashboard] .mono-server:hover {
+  background: #1b1b1f;
+  border-color: #414148;
+}
+[data-mono-dashboard] .mono-server-icon {
+  width: 29px;
+  height: 29px;
+  flex-shrink: 0;
+  background: #26262c;
+  border-radius: 7px;
+  display: grid;
+  place-items: center;
+  color: #b9b9c1;
+  overflow: hidden;
+}
+[data-mono-dashboard] .mono-server img,
+[data-mono-dashboard] .mono-avatar img,
+[data-mono-dashboard] .mono-guild-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: grayscale(1);
+}
+[data-mono-dashboard] .mono-server > .mono-nav-label {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+[data-mono-dashboard] .mono-server b {
+  font-size: 12px;
+  font-weight: 550;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+[data-mono-dashboard] .mono-server small {
+  font-size: 10px;
+  color: #74747d;
+}
+[data-mono-dashboard] .mono-server > svg {
+  color: #777780;
+  flex-shrink: 0;
+}
+[data-mono-dashboard] .mono-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 35px;
+  padding: 0 10px;
+  background: #141416;
+  border: 1px solid #252529;
+  border-radius: 7px;
+  color: #777780;
+  flex-shrink: 0;
+}
+[data-mono-dashboard] .mono-search:focus-within {
+  border-color: #6f6f78;
+}
+[data-mono-dashboard] .mono-search input {
+  background: transparent !important;
+  color: #d9d9df !important;
+  border: 0 !important;
+  outline: 0 !important;
+  box-shadow: none !important;
+  width: 100%;
+  min-width: 0;
+  padding: 0 !important;
+  font-size: 11px !important;
+}
+[data-mono-dashboard] .mono-search kbd {
+  font-family: inherit;
+  font-size: 10px;
+  line-height: 16px;
+  text-align: center;
+  min-width: 16px;
+  border: 1px solid #303037;
+  border-radius: 3px;
+}
+[data-mono-dashboard] .mono-search-collapsed {
+  display: none;
+}
+[data-mono-dashboard] .mono-nav {
+  min-height: 0;
+  flex: 1;
+  overflow-y: auto;
+  overflow-x: hidden;
+  margin: 19px -7px 0;
+  padding: 0 7px 18px;
+  scrollbar-width: thin;
+  scrollbar-color: #303036 transparent;
+}
+[data-mono-dashboard] .mono-nav-section {
+  margin-bottom: 18px;
+}
+[data-mono-dashboard] .mono-nav-section > p,
+[data-mono-dashboard] .mono-group-toggle {
+  font-size: 10px;
+  letter-spacing: 0.035em;
+  color: #707078;
+  font-weight: 550;
+  margin: 0 9px 7px;
+}
+[data-mono-dashboard] .mono-group-toggle {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  width: calc(100% - 18px);
+  background: transparent;
+  padding: 0;
+  text-align: left;
+  min-height: 20px;
+}
+[data-mono-dashboard] .mono-group-toggle:hover {
+  color: #c8c8d0;
+}
+[data-mono-dashboard] .mono-group-toggle svg {
+  transition: transform 0.25s var(--mono-ease);
+  transform: rotate(-90deg);
+}
+[data-mono-dashboard] .mono-group-toggle svg.mono-rotated {
+  transform: rotate(0);
+}
+[data-mono-dashboard] .mono-group-content {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    grid-template-rows 0.3s var(--mono-ease),
+    opacity 0.25s,
+    visibility 0.3s;
+}
+[data-mono-dashboard] .mono-group-content > div {
+  min-height: 0;
+  overflow: hidden;
+}
+[data-mono-dashboard] .mono-group-content.mono-group-open {
+  grid-template-rows: 1fr;
+  opacity: 1;
+  visibility: visible;
+}
+[data-mono-dashboard] .mono-nav-link {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 35px;
+  margin: 2px 0;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  padding: 7px 9px;
+  color: #93939d;
+  font-size: 11px;
+  font-weight: 450;
+  transition:
+    color 0.2s,
+    background 0.2s,
+    border-color 0.2s,
+    transform 0.25s var(--mono-ease);
+  overflow: hidden;
+}
+[data-mono-dashboard] .mono-nav-link > svg {
+  color: #85858f;
+  flex-shrink: 0;
+  stroke-width: 1.55;
+  transition:
+    color 0.2s,
+    transform 0.25s;
+}
+[data-mono-dashboard] .mono-nav-label {
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+[data-mono-dashboard] .mono-nav-link:hover {
+  background: #ffffff05;
+  color: #eee;
+  transform: translateX(2px);
+}
+[data-mono-dashboard] .mono-nav-link:hover > svg {
+  color: #ddd;
+}
+[data-mono-dashboard] .mono-nav-link.mono-selected {
+  background: linear-gradient(105deg, #ffffff0c, #ffffff06);
+  border-color: #ffffff09;
+  color: #fafafa;
+  font-weight: 550;
+}
+[data-mono-dashboard] .mono-nav-link.mono-selected > svg {
+  color: #f2f2f6;
+}
+[data-mono-dashboard] .mono-nav-active-mark {
+  position: absolute;
+  right: 8px;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: #ddd;
+  box-shadow: 0 0 8px #ffffff55;
+  animation: mono-dot-in 0.3s var(--mono-ease);
+}
+[data-mono-dashboard] .mono-nested {
+  margin-left: 12px;
+  font-size: 10px;
+}
+[data-mono-dashboard] .mono-nested svg {
+  width: 13px;
+}
+[data-mono-dashboard] .mono-module-off {
+  width: 5px;
+  height: 5px;
+  border: 1px solid #686870;
+  border-radius: 50%;
+  margin-left: auto;
+  flex-shrink: 0;
+}
+[data-mono-dashboard] .mono-nav-badge {
+  font-size: 9px;
+  line-height: 15px;
+  min-width: 15px;
+  border-radius: 4px;
+  background: #3b3b44;
+  color: #eee;
+  text-align: center;
+  margin-left: auto;
+}
+[data-mono-dashboard] .mono-unavailable {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+[data-mono-dashboard] .mono-no-results {
+  padding: 20px 8px;
+  color: #7c7c84;
+  font-size: 11px;
+  line-height: 1.8;
+}
+[data-mono-dashboard] .mono-sidebar-bottom {
+  border-top: 1px solid #252529;
+  padding-top: 10px;
+  margin-top: 6px;
+  flex-shrink: 0;
+}
+[data-mono-dashboard] .mono-support-link {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: #7a7a83;
+  padding: 8px 10px;
+  margin-bottom: 11px;
+  font-size: 10px;
+}
+[data-mono-dashboard] .mono-support-link > svg:last-child {
+  margin-left: auto;
+}
+[data-mono-dashboard] .mono-support-link:hover {
+  color: #eee;
+}
+[data-mono-dashboard] .mono-account {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 8px;
+  border: 1px solid #26262b;
+  border-radius: 8px;
+  background: #151518;
+  transition: background 0.2s;
+}
+[data-mono-dashboard] .mono-account:hover {
+  background: #202025;
+}
+[data-mono-dashboard] .mono-avatar {
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
+  background: linear-gradient(140deg, #44444c, #25252b);
+  color: #eee;
+  display: grid;
+  place-items: center;
+  font-size: 11px;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+[data-mono-dashboard] .mono-account .mono-nav-label {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 3px;
+}
+[data-mono-dashboard] .mono-account b {
+  font-size: 10px;
+  font-weight: 550;
+}
+[data-mono-dashboard] .mono-account small {
+  font-size: 9px;
+  color: #7e7e87;
+}
+[data-mono-dashboard] .mono-account > svg {
+  color: #77777f;
+  flex-shrink: 0;
+}
+[data-mono-dashboard] .mono-frame {
+  position: relative;
+  margin-left: 252px;
+  min-height: 100vh;
+  transition: margin-left 0.35s var(--mono-ease);
+}
+[data-mono-dashboard] .mono-topbar {
+  height: 64px;
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  border-bottom: 1px solid #242426;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 0 35px;
+  background: #0b0b0de8;
+  backdrop-filter: blur(18px);
+}
+[data-mono-dashboard] .mono-breadcrumb {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  font-size: 10px;
+  color: #686871;
+  min-width: 0;
+}
+[data-mono-dashboard] .mono-breadcrumb strong {
+  font-weight: 450;
+  color: #d0d0d7;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+[data-mono-dashboard] .mono-top-actions {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-left: auto;
+  color: #92929b;
+  flex-shrink: 0;
+}
+[data-mono-dashboard] .mono-command-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 10px;
+  background: transparent;
+  color: #81818b;
+}
+[data-mono-dashboard] .mono-command-search kbd {
+  border: 1px solid #303036;
+  padding: 2px 4px;
+  border-radius: 4px;
+  font-size: 9px;
+  font-family: inherit;
+  color: #aaaab2;
+}
+[data-mono-dashboard] .mono-language {
+  display: flex;
+  gap: 6px;
+  font-size: 9px;
+  color: #aaaab1;
+  align-items: center;
+}
+[data-mono-dashboard] .mono-top-divider {
+  height: 16px;
+  width: 1px;
+  background: #303036;
+}
+[data-mono-dashboard] .mono-bell {
+  position: relative;
+  padding: 5px;
+  background: transparent;
+  color: #aaaab1;
+}
+[data-mono-dashboard] .mono-bell i {
+  position: absolute;
+  right: 4px;
+  top: 3px;
+  width: 4px;
+  height: 4px;
+  background: #fff;
+  border-radius: 50%;
+  box-shadow: 0 0 7px #ffffff66;
+}
+[data-mono-dashboard] .mono-top-avatar {
+  display: grid;
+  place-items: center;
+  width: 25px;
+  height: 25px;
+  border-radius: 50%;
+  border: 1px solid #4a4a52;
+  background: #2a2a30;
+  color: #ddd;
+  font-size: 9px;
+}
+[data-mono-dashboard] .mono-main {
+  padding: 30px 35px 20px;
+  max-width: 1600px;
+  margin: 0 auto;
+  outline: none;
+}
+[data-mono-dashboard] .mono-page-enter {
+  animation: mono-page-in 0.55s var(--mono-ease) both;
+}
+[data-mono-dashboard] .mono-page-footer {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 40px;
+  padding-top: 17px;
+  border-top: 1px solid #252529;
+  color: #56565f;
+  font-size: 9px;
+}
+[data-mono-dashboard] .mono-page-footer b {
+  font-weight: 400;
+  color: #84848d;
+  margin-left: 5px;
+}
+[data-mono-dashboard] .mono-guild-identity {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 0 22px;
+  border-bottom: 1px solid #252529;
+  margin-bottom: 5px;
+}
+[data-mono-dashboard] .mono-guild-avatar {
+  width: 41px;
+  height: 41px;
+  border-radius: 10px;
+  overflow: hidden;
+  background: #232329;
+  color: #bbb;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+[data-mono-dashboard] .mono-guild-name {
+  min-width: 0;
+}
+[data-mono-dashboard] .mono-guild-name > p {
+  font-size: 8px;
+  letter-spacing: 0.13em;
+  color: #74747e;
+  margin: 0 0 4px;
+  font-weight: 550;
+}
+[data-mono-dashboard] .mono-guild-name h2 {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 15px;
+  line-height: 1.3;
+  font-weight: 550;
+  letter-spacing: -0.3px;
+  color: #f2f2f5;
+}
+[data-mono-dashboard] .mono-copy-id {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 5px;
+  color: #62626d;
+  font-size: 8px;
+  background: transparent;
+  font-family: ui-monospace, monospace;
+}
+[data-mono-dashboard] .mono-copy-id:hover {
+  color: #aaa;
+}
+[data-mono-dashboard] .mono-guild-details {
+  flex-shrink: 0;
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  color: #75757f;
+  font-size: 10px;
+}
+[data-mono-dashboard] .mono-guild-details > span {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+[data-mono-dashboard] .mono-status-pill {
+  padding: 5px 8px;
+  border: 1px solid #35353b;
+  background: #18181b;
+  border-radius: 5px;
+  font-size: 9px;
+  color: #aaaab2;
+}
+[data-mono-dashboard] .mono-status-pill i {
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: #777;
+}
+[data-mono-dashboard] .mono-status-pill[data-state="online"] i {
+  background: #ddd;
+  box-shadow: 0 0 6px #ffffff33;
+}
+[data-mono-dashboard] .mono-refresh {
+  color: #9999a1;
+  background: transparent;
+  padding: 6px;
+  border: 1px solid #29292f;
+  border-radius: 5px;
+}
+[data-mono-dashboard] .mono-overview-tabs {
+  display: flex;
+  align-items: center;
+  gap: 23px;
+  border-bottom: 1px solid #242428;
+  margin-top: 14px;
+}
+[data-mono-dashboard] .mono-overview-tabs button {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 43px;
+  background: transparent;
+  color: #74747e;
+  font-size: 10px;
+  padding: 0 0 2px;
+}
+[data-mono-dashboard] .mono-overview-tabs button[aria-pressed="true"] {
+  color: #ececf0;
+}
+[data-mono-dashboard] .mono-overview-tabs button[aria-pressed="true"]:after {
+  content: "";
+  position: absolute;
+  bottom: -1px;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: #eee;
+  animation: mono-underline-in 0.25s var(--mono-ease);
+}
+[data-mono-dashboard] .mono-hero {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1.3fr 1fr;
+  min-height: 290px;
+  align-items: center;
+  gap: 20px;
+  overflow: hidden;
+  padding: 38px 0 40px;
+}
+[data-mono-dashboard] .mono-eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: #74747e;
+  font-size: 8px;
+  font-weight: 550;
+  letter-spacing: 0.12em;
+}
+[data-mono-dashboard] .mono-eyebrow > span {
+  width: 4px;
+  height: 4px;
+  flex-shrink: 0;
+  background: #b7b7c0;
+  border-radius: 50%;
+}
+[data-mono-dashboard] .mono-hero h1 {
+  font-size: clamp(35px, 4vw, 54px);
+  line-height: 1.03;
+  letter-spacing: -2.7px;
+  font-weight: 500;
+  margin: 18px 0 14px;
+  color: #f4f4f6;
+}
+[data-mono-dashboard] .mono-hero h1 > span {
+  color: #87878f;
+}
+[data-mono-dashboard] .mono-hero-copy {
+  font-size: 11px;
+  color: #85858f;
+  line-height: 1.8;
+  margin-bottom: 21px;
+}
+[data-mono-dashboard] .mono-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  min-height: 34px;
+  padding: 8px 13px;
+  border-radius: 6px;
+  font-size: 10px;
+  font-weight: 550;
+  transition:
+    transform 0.2s var(--mono-ease),
+    box-shadow 0.2s,
+    background 0.2s;
+}
+[data-mono-dashboard] .mono-button:hover {
+  transform: translateY(-2px);
+}
+[data-mono-dashboard] .mono-button-white {
+  background: #eaeaec;
+  color: #111;
+  border: 1px solid #fafafa;
+  box-shadow: 0 1px 5px #0004;
+}
+[data-mono-dashboard] .mono-button-white:hover {
+  background: white;
+  box-shadow: 0 3px 20px #ffffff12;
+}
+[data-mono-dashboard] .mono-button-outline {
+  border: 1px solid #37373f;
+  background: #ffffff03;
+  color: #d2d2da;
+}
+[data-mono-dashboard] .mono-button-outline:hover {
+  background: #ffffff08;
+}
+[data-mono-dashboard] .mono-hero-index {
+  position: absolute;
+  right: 0;
+  bottom: 27px;
+  color: #3f3f48;
+  font:
+    8px ui-monospace,
+    monospace;
+  letter-spacing: 0.12em;
+}
+[data-mono-dashboard] .mono-orbit {
+  position: relative;
+  width: 240px;
+  height: 240px;
+  justify-self: center;
+  display: grid;
+  place-items: center;
+  perspective: 700px;
+}
+[data-mono-dashboard] .mono-orbit:before {
+  content: "";
+  position: absolute;
+  inset: 25px;
+  background: radial-gradient(circle, #ffffff0b, transparent 65%);
+  animation: mono-breathe 7s ease-in-out infinite;
+}
+[data-mono-dashboard] .mono-orbit-ring {
+  position: absolute;
+  border: 1px solid #ffffff09;
+  border-radius: 50%;
+  inset: 10px;
+  animation: mono-orbit-spin 50s linear infinite;
+}
+[data-mono-dashboard] .mono-orbit-ring:before {
+  content: "";
+  position: absolute;
+  top: 40px;
+  left: 23px;
+  width: 4px;
+  height: 4px;
+  background: #72727d;
+  border-radius: 50%;
+  box-shadow: 0 0 8px #ffffff11;
+}
+[data-mono-dashboard] .mono-ring-two {
+  inset: 36px;
+  border-style: dashed;
+  border-color: #ffffff09;
+  animation-direction: reverse;
+  animation-duration: 65s;
+}
+[data-mono-dashboard] .mono-ring-three {
+  inset: 64px;
+  border-color: #ffffff10;
+  animation-duration: 28s;
+}
+[data-mono-dashboard] .mono-orbit-core {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 66px;
+  height: 66px;
+  border: 1px solid #515159;
+  border-radius: 18px;
+  background: linear-gradient(130deg, #303034, #151518);
+  color: #ddd;
+  box-shadow:
+    0 18px 35px #0006,
+    inset 0 1px 0 #ffffff13;
+  transform: rotate(-10deg);
+  animation: mono-core-float 7s ease-in-out infinite;
+}
+[data-mono-dashboard] .mono-orbit-satellite {
+  position: absolute;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 33px;
+  height: 33px;
+  border: 1px solid #393940;
+  border-radius: 9px;
+  background: #1a1a1e;
+  color: #8d8d98;
+  box-shadow: 0 9px 22px #0005;
+  animation: mono-satellite-float 6s ease-in-out infinite;
+}
+[data-mono-dashboard] .mono-satellite-one {
+  left: 25px;
+  top: 42px;
+  animation-delay: -2s;
+  transform: rotate(-8deg);
+}
+[data-mono-dashboard] .mono-satellite-two {
+  right: 17px;
+  top: 85px;
+  animation-delay: -4s;
+}
+[data-mono-dashboard] .mono-satellite-three {
+  bottom: 38px;
+  left: 65px;
+  animation-delay: -1s;
+}
+[data-mono-dashboard] .mono-orbit-caption {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  text-align: center;
+  font:
+    7px ui-monospace,
+    monospace;
+  color: #45454f;
+  letter-spacing: 0.19em;
+}
+[data-mono-dashboard] .mono-metrics {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  border: 1px solid #2b2b30;
+  border-radius: 10px;
+  background: linear-gradient(130deg, #161619, #101012);
+  overflow: hidden;
+  margin-bottom: 22px;
+}
+[data-mono-dashboard] .mono-metric {
+  position: relative;
+  min-width: 0;
+  padding: 18px 20px;
+  border-right: 1px solid #28282e;
+  animation: mono-page-in 0.6s var(--mono-ease) both;
+  animation-delay: calc(var(--mono-order) * 65ms);
+}
+[data-mono-dashboard] .mono-metric:last-child {
+  border-right: 0;
+}
+[data-mono-dashboard] .mono-metric > div {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 10px;
+  color: #90909b;
+  gap: 8px;
+}
+[data-mono-dashboard] .mono-metric > div svg {
+  color: #696975;
+  stroke-width: 1.4;
+}
+[data-mono-dashboard] .mono-metric > strong {
+  display: block;
+  font-size: 29px;
+  line-height: 1.4;
+  font-weight: 450;
+  letter-spacing: -1px;
+  color: #f3f3f5;
+  font-variant-numeric: tabular-nums;
+  margin: 12px 0 5px;
+}
+[data-mono-dashboard] .mono-metric > small {
+  font-size: 9px;
+  color: #61616d;
+}
+[data-mono-dashboard] .mono-overview-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.9fr) minmax(220px, 1fr);
+  gap: 20px;
+  margin-bottom: 32px;
+}
+[data-mono-dashboard] .mono-card {
+  background: linear-gradient(140deg, #131316, #0f0f11);
+  border: 1px solid #29292f;
+  border-radius: 10px;
+  padding: 22px;
+  min-width: 0;
+  transition:
+    border-color 0.3s,
+    box-shadow 0.3s;
+}
+[data-mono-dashboard] .mono-card:hover {
+  border-color: #36363e;
+  box-shadow: 0 8px 24px #0001;
+}
+[data-mono-dashboard] .mono-section-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+[data-mono-dashboard] .mono-section-heading h2,
+[data-mono-dashboard] .mono-setup-status > h2 {
+  font-size: 15px;
+  font-weight: 500;
+  letter-spacing: -0.3px;
+  color: #e7e7ee;
+  margin-top: 7px;
+}
+[data-mono-dashboard] .mono-section-heading > span {
+  font-size: 9px;
+  color: #777781;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+[data-mono-dashboard] .mono-setup-status > .mono-section-heading {
+  color: #676773;
+}
+[data-mono-dashboard] .mono-setup-status > h2 {
+  margin-top: 20px;
+  font-size: 22px;
+  letter-spacing: -0.7px;
+}
+[data-mono-dashboard] .mono-setup-status > p {
+  font-size: 10px;
+  color: #72727f;
+  margin: 7px 0 18px;
+}
+[data-mono-dashboard] .mono-progress-number {
+  font-size: 39px;
+  line-height: 1.3;
+  font-weight: 450;
+  letter-spacing: -1.6px;
+  color: #eee;
+}
+[data-mono-dashboard] .mono-progress-number > span {
+  font-size: 20px;
+  color: #71717c;
+  margin-left: 2px;
+}
+[data-mono-dashboard] .mono-progress-track {
+  height: 3px;
+  margin: 13px 0 20px;
+  background: #28282f;
+  border-radius: 99px;
+  overflow: hidden;
+}
+[data-mono-dashboard] .mono-progress-track > span {
+  display: block;
+  height: 100%;
+  border-radius: 99px;
+  background: linear-gradient(90deg, #72727e, #e2e2e7);
+  transform-origin: left;
+  animation: mono-progress-in 1.1s var(--mono-ease) both;
+}
+[data-mono-dashboard] .mono-setup-facts {
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+  font-size: 9px;
+  color: #80808c;
+  margin-bottom: 21px;
+}
+[data-mono-dashboard] .mono-setup-facts > span {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+[data-mono-dashboard] .mono-setup-facts code,
+[data-mono-dashboard] .mono-setup-facts b {
+  margin-left: auto;
+  color: #b1b1bc;
+  font-weight: 450;
+}
+[data-mono-dashboard] .mono-setup-status > .mono-button {
+  width: 100%;
+  justify-content: space-between;
+}
+[data-mono-dashboard] .mono-chart-ranges {
+  display: flex;
+  gap: 3px;
+  padding: 3px;
+  border: 1px solid #2a2a30;
+  border-radius: 6px;
+  background: #101012;
+}
+[data-mono-dashboard] .mono-chart-ranges button {
+  font-size: 8px;
+  padding: 4px 7px;
+  border-radius: 4px;
+  background: transparent;
+  color: #757582;
+  transition:
+    background 0.2s,
+    color 0.2s;
+}
+[data-mono-dashboard] .mono-chart-ranges button[aria-pressed="true"] {
+  background: #2b2b32;
+  color: #d9d9df;
+}
+[data-mono-dashboard] .mono-chart-total {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  font-size: 27px;
+  letter-spacing: -0.9px;
+  color: #eaeaf0;
+  margin: 25px 0 24px;
+  min-height: 37px;
+  font-variant-numeric: tabular-nums;
+}
+[data-mono-dashboard] .mono-chart-total > span {
+  font-size: 9px;
+  letter-spacing: 0;
+  color: #737380;
+}
+[data-mono-dashboard] .mono-chart {
+  position: relative;
+  padding-left: 28px;
+  min-height: 140px;
+}
+[data-mono-dashboard] .mono-chart svg {
+  display: block;
+  width: 100%;
+  height: 165px;
+  overflow: visible;
+}
+[data-mono-dashboard] .mono-chart-y {
+  position: absolute;
+  inset: 0 auto 0 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  font-size: 8px;
+  color: #585865;
+  line-height: 1;
+}
+[data-mono-dashboard] .mono-chart-line {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: mono-chart-draw 1.4s var(--mono-ease) forwards;
+}
+[data-mono-dashboard] .mono-chart-fill {
+  animation: mono-chart-fill 1.8s ease both;
+}
+[data-mono-dashboard] .mono-chart-axis {
+  display: flex;
+  justify-content: space-between;
+  margin: 11px 0 22px 28px;
+  color: #61616f;
+  font-size: 8px;
+}
+[data-mono-dashboard] .mono-chart-legend {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  border-top: 1px solid #28282e;
+  padding-top: 14px;
+  color: #7d7d88;
+  font-size: 8px;
+}
+[data-mono-dashboard] .mono-chart-legend > span:first-child {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+[data-mono-dashboard] .mono-chart-legend i {
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: #ddd;
+}
+[data-mono-dashboard] .mono-chart-empty {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  flex-direction: column;
+  font-size: 10px;
+  color: #777782;
+  text-align: center;
+}
+[data-mono-dashboard] .mono-skeleton-number {
+  display: block;
+  width: 70px;
+  height: 25px;
+  border-radius: 4px;
+  background: linear-gradient(100deg, #202025, #303037, #202025);
+  background-size: 200%;
+  animation: mono-shimmer 1.6s linear infinite;
+}
+[data-mono-dashboard] .mono-quick-section {
+  margin-bottom: 26px;
+}
+[data-mono-dashboard] .mono-quick-section > .mono-section-heading {
+  margin-bottom: 17px;
+}
+[data-mono-dashboard] .mono-quick-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+[data-mono-dashboard] .mono-quick-link {
+  position: relative;
+  min-width: 0;
+  border: 1px solid #29292e;
+  border-radius: 9px;
+  background: linear-gradient(135deg, #17171a, #111113);
+  padding: 16px;
+  transition:
+    transform 0.3s var(--mono-ease),
+    border-color 0.3s,
+    background 0.3s,
+    box-shadow 0.3s;
+  overflow: hidden;
+}
+[data-mono-dashboard] .mono-quick-link:before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(105deg, transparent, #ffffff04, transparent);
+  transform: translateX(-100%);
+  transition: transform 0.6s var(--mono-ease);
+}
+[data-mono-dashboard] .mono-quick-link:hover {
+  transform: translateY(-4px);
+  border-color: #4c4c57;
+  box-shadow: 0 14px 22px #0003;
+}
+[data-mono-dashboard] .mono-quick-link:hover:before {
+  transform: translateX(100%);
+}
+[data-mono-dashboard] .mono-quick-icon {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 7px;
+  border: 1px solid #38383f;
+  background: linear-gradient(140deg, #303037, #1e1e24);
+  color: #aeaec0;
+  margin-bottom: 19px;
+}
+[data-mono-dashboard] .mono-quick-link > svg {
+  position: absolute;
+  right: 14px;
+  top: 16px;
+  color: #666674;
+  transition:
+    transform 0.2s,
+    color 0.2s;
+}
+[data-mono-dashboard] .mono-quick-link:hover > svg {
+  transform: translate(2px, -2px);
+  color: #ddd;
+}
+[data-mono-dashboard] .mono-quick-link h3 {
+  font-size: 11px;
+  font-weight: 550;
+  margin-bottom: 6px;
+  color: #d9d9e3;
+}
+[data-mono-dashboard] .mono-quick-link p {
+  font-size: 9px;
+  line-height: 1.6;
+  color: #72727f;
+}
+[data-mono-dashboard] .mono-modules {
+  margin-bottom: 20px;
+}
+[data-mono-dashboard] .mono-module-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  column-gap: 25px;
+  margin-top: 22px;
+}
+[data-mono-dashboard] .mono-module-item {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 12px 0;
+  border-top: 1px solid #24242a;
+  min-width: 0;
+  transition: padding-left 0.2s;
+}
+[data-mono-dashboard] .mono-module-item:hover {
+  padding-left: 3px;
+}
+[data-mono-dashboard] .mono-module-item > div {
+  min-width: 0;
+  flex: 1;
+}
+[data-mono-dashboard] .mono-module-item b {
+  display: block;
+  font-size: 10px;
+  font-weight: 450;
+  color: #b1b1bc;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+[data-mono-dashboard] .mono-module-item small {
+  display: block;
+  margin-top: 4px;
+  font-size: 8px;
+  color: #585868;
+}
+[data-mono-dashboard] .mono-module-item > svg {
+  color: #545461;
+  flex-shrink: 0;
+}
+[data-mono-dashboard] .mono-module-icon {
+  display: grid;
+  place-items: center;
+  border: 1px solid #323239;
+  border-radius: 5px;
+  width: 24px;
+  height: 24px;
+  color: #5f5f6c;
+  flex-shrink: 0;
+}
+[data-mono-dashboard] .mono-module-icon.mono-module-configured {
+  color: #c1c1cc;
+  border-color: #4d4d57;
+  background: #ffffff05;
+}
+[data-mono-dashboard] .mono-plan-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  border: 1px solid #25252b;
+  border-radius: 8px;
+  padding: 13px 16px;
+  color: #82828f;
+  font-size: 9px;
+}
+[data-mono-dashboard] .mono-plan-strip > span,
+[data-mono-dashboard] .mono-plan-strip > a {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+[data-mono-dashboard] .mono-plan-strip b {
+  font-weight: 450;
+  color: #a8a8b5;
+}
+[data-mono-dashboard] .mono-plan-mark {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  background: #dedee4;
+  border-radius: 4px;
+  color: #16161b;
+  font-size: 10px;
+}
+[data-mono-dashboard] .mono-text-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  background: transparent;
+  color: #aaaab6;
+  font-size: 9px;
+  transition: color 0.2s;
+}
+[data-mono-dashboard] .mono-text-button:hover {
+  color: #f2f2f5;
+}
+[data-mono-dashboard] .mono-maintenance {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  border: 1px solid #505057;
+  background: #222227;
+  color: #ddd;
+  padding: 13px;
+  border-radius: 8px;
+  margin-bottom: 20px;
+  font-size: 11px;
+}
+[data-mono-dashboard] .mono-muted {
+  font-size: 10px;
+  line-height: 1.7;
+  color: #777781;
+  margin-top: 12px;
+}
+[data-mono-dashboard].mono-notifications {
+  background: #151518;
+  border: 1px solid #383840;
+  border-radius: 10px;
+  box-shadow: 0 20px 50px #0008;
+  color: #ccc;
+}
+[data-mono-dashboard].mono-notifications section {
+  padding: 17px;
+  overflow-y: auto;
+}
+[data-mono-dashboard].mono-notifications header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 20px;
+  font-size: 12px;
+}
+[data-mono-dashboard].mono-notifications header button {
+  color: #85858e;
+  background: transparent;
+}
+[data-mono-dashboard].mono-notifications p {
+  color: #888894;
+  font-size: 11px;
+  line-height: 1.7;
+  margin-bottom: 15px;
+}
+[data-mono-dashboard].mono-notifications a {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 14px 0;
+  border-block: 1px solid #33333a;
+  font-size: 11px;
+  margin-bottom: 16px;
+}
+/* Restyle every existing feature panel without touching its handlers or data. */
+[data-mono-dashboard]
+  .mono-main
+  :is(
+    .cloudtix-workspace-card,
+    .ct-overview-card,
+    .cloudtix-workspace-section
+  ) {
+  background: #111113 !important;
+  border: 1px solid #2c2c32 !important;
+  border-radius: 10px !important;
+  box-shadow: none !important;
+}
+[data-mono-dashboard]
+  .mono-main
+  :is(.cloudtix-workspace-field, .ct-overview-card input) {
+  background: #0c0c0f !important;
+  border-color: #2e2e36 !important;
+  border-radius: 7px !important;
+}
+[data-mono-dashboard]
+  .mono-main
+  :is(
+    input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+    textarea,
+    [data-website-select-trigger],
+    select
+  ):not([data-theme-fixed]:not([data-theme-fixed="monochrome"]) *) {
+  background: #0e0e11;
+  border-color: #303039;
+  border-radius: 7px;
+  color: #ddd;
+  font-size: 12px;
+}
+[data-mono-dashboard] .mono-main :is(input, textarea, select):focus {
+  border-color: #6a6a76 !important;
+  --tw-ring-color: #ffffff10 !important;
+}
+[data-mono-dashboard]
+  .mono-main
+  :is(.ct-tab-frame, .cloudtix-workspace-guild-content) {
+  min-width: 0;
+}
+[data-mono-dashboard] .mono-main .cloudtix-workspace-guild-content {
+  gap: 0;
+}
+[data-mono-dashboard] .mono-main .ct-tab-heading {
+  padding: 28px 0 23px !important;
+  border-bottom: 1px solid #29292e !important;
+  margin-bottom: 24px !important;
+  background: none !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+[data-mono-dashboard] .mono-main .ct-tab-heading h1 {
+  font-size: 29px !important;
+  font-weight: 500 !important;
+  letter-spacing: -1.2px !important;
+  line-height: 1.2 !important;
+  color: #ececf1 !important;
+}
+[data-mono-dashboard] .mono-main .ct-tab-eyebrow {
+  font-size: 8px !important;
+  letter-spacing: 0.12em !important;
+  color: #6d6d78 !important;
+  margin-bottom: 10px !important;
+}
+[data-mono-dashboard] .mono-main .ct-tab-description {
+  font-size: 11px !important;
+  line-height: 1.8 !important;
+  color: #82828e !important;
+  max-width: 620px;
+}
+[data-mono-dashboard] .mono-main .ct-tab-primary-button {
+  background: #e9e9ed !important;
+  color: #111 !important;
+  border: 1px solid #f4f4f4 !important;
+  border-radius: 6px !important;
+  box-shadow: none !important;
+  min-height: 35px !important;
+  font-size: 10px !important;
+  font-weight: 550 !important;
+}
+[data-mono-dashboard] .mono-main .ct-tab-primary-button svg {
+  color: inherit !important;
+}
+[data-mono-dashboard]
+  .mono-main
+  :is(
+    [class*="text-blue-"],
+    [class*="text-indigo-"],
+    [class*="text-purple-"],
+    [class*="text-primary"]
+  ):not(
+    [data-theme-fixed]:not([data-theme-fixed="monochrome"]),
+    [data-theme-fixed]:not([data-theme-fixed="monochrome"]) *
+  ) {
+  color: #c3c3cf !important;
+}
+[data-mono-dashboard]
+  .mono-main
+  :is(
+    [class*="bg-blue-"],
+    [class*="bg-indigo-"],
+    [class*="bg-purple-"],
+    [class*="bg-primary"]
+  ):not(
+    [data-theme-fixed]:not([data-theme-fixed="monochrome"]),
+    [data-theme-fixed]:not([data-theme-fixed="monochrome"]) *
+  ) {
+  background-color: #24242b !important;
+  background-image: none !important;
+}
+[data-mono-dashboard]
+  .mono-main
+  :is(
+    [class*="border-blue-"],
+    [class*="border-indigo-"],
+    [class*="border-primary"]
+  ):not(
+    [data-theme-fixed]:not([data-theme-fixed="monochrome"]),
+    [data-theme-fixed]:not([data-theme-fixed="monochrome"]) *
+  ) {
+  border-color: #575762 !important;
+}
+[data-mono-dashboard]
+  .mono-main
+  :is(button, a)[class*="bg-blue-"]:not(
+    [role="switch"],
+    [data-theme-fixed]:not([data-theme-fixed="monochrome"]),
+    [data-theme-fixed]:not([data-theme-fixed="monochrome"]) *
+  ) {
+  background: #e2e2e8 !important;
+  color: #111 !important;
+  border-color: #e5e5e9 !important;
+}
+[data-mono-dashboard]
+  .mono-main
+  :is(button, a)[class*="bg-blue-"]
+  :is(svg, span):not(
+    [data-theme-fixed]:not([data-theme-fixed="monochrome"]) *
+  ) {
+  color: inherit !important;
+}
+[data-mono-dashboard] .mono-main [role="switch"][aria-checked="true"] {
+  background: #d8d8df !important;
+  border-color: #bdbdc5 !important;
+}
+[data-mono-dashboard] .mono-main [role="switch"][aria-checked="true"] > span {
+  background: #18181d !important;
+}
+[data-mono-dashboard] .mono-main .ct-todo-page,
+[data-mono-dashboard] .mono-main .ct-task-editor {
+  --theme-primary: #ddd !important;
+  background: transparent;
+}
+[data-mono-dashboard] .mono-main table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 11px;
+}
+[data-mono-dashboard] .mono-main th {
+  color: #777784;
+  font-size: 9px;
+  font-weight: 500;
+  letter-spacing: 0.03em;
+}
+[data-mono-dashboard] .mono-main td {
+  border-color: #29292f;
+}
+[data-mono-dashboard] .mono-main details {
+  border-color: #2e2e35 !important;
+  border-radius: 8px !important;
+}
+[data-mono-dashboard] .mono-main summary {
+  font-size: 12px;
+}
+[data-mono-dashboard] .mono-main .cloudtix-workspace-segmented {
+  display: inline-flex;
+  border: 1px solid #303037;
+  border-radius: 7px;
+  background: #121215;
+  padding: 3px;
+  gap: 3px;
+}
+[data-mono-dashboard] .mono-main .cloudtix-workspace-segmented button {
+  padding: 5px 9px;
+  border-radius: 4px;
+  background: transparent;
+  color: #777785;
+  font-size: 10px;
+}
+[data-mono-dashboard]
+  .mono-main
+  .cloudtix-workspace-segmented
+  button[aria-pressed="true"] {
+  background: #2c2c33;
+  color: #eee;
+}
+[data-mono-dashboard] .mono-main .sticky-save-bar {
+  background: #1b1b20 !important;
+  border: 1px solid #44444f !important;
+  border-radius: 9px !important;
+  color: #eee !important;
+}
+[data-mono-dashboard] .mono-main .cloudtix-workspace-action {
+  font-size: 11px;
+  border: 1px solid #393943;
+  background: #1d1d23;
+  color: #ccc;
+  border-radius: 6px;
+  padding: 7px 10px;
+}
+[data-mono-dashboard] .mono-main .cloudtix-workspace-progress-track {
+  background: #2c2c33;
+  border-radius: 99px;
+  height: 4px;
+  overflow: hidden;
+}
+[data-mono-dashboard] .mono-main .cloudtix-workspace-progress-track > div {
+  background: #ddd;
+  height: 100%;
+}
+@media (min-width: 1024px) {
+  [data-mono-dashboard].mono-collapsed .mono-sidebar {
+    width: 76px;
+    padding-inline: 12px;
+  }
+  [data-mono-dashboard].mono-collapsed .mono-frame {
+    margin-left: 76px;
+  }
+  [data-mono-dashboard].mono-collapsed
+    .mono-sidebar
+    :is(
+      .mono-nav-label,
+      .mono-brand strong,
+      .mono-server > svg,
+      .mono-account > svg,
+      .mono-nav-badge,
+      .mono-support-link > svg:last-child,
+      .mono-search,
+      .mono-group-toggle,
+      .mono-nav-section > p
+    ) {
+    display: none;
+  }
+  [data-mono-dashboard].mono-collapsed .mono-brand {
+    height: 64px;
+    align-items: flex-start;
+    margin-bottom: 14px;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  [data-mono-dashboard].mono-collapsed .mono-collapse {
+    margin: 0;
+    width: 28px;
+    padding: 4px;
+    display: flex;
+    justify-content: center;
+  }
+  [data-mono-dashboard].mono-collapsed .mono-server {
+    padding: 8px;
+    justify-content: center;
+  }
+  [data-mono-dashboard].mono-collapsed .mono-search-collapsed {
+    display: grid;
+    place-items: center;
+    color: #aaa;
+    padding: 7px;
+    background: transparent;
+    border: 1px solid #303036;
+    border-radius: 7px;
+  }
+  [data-mono-dashboard].mono-collapsed .mono-nav-link {
+    justify-content: center;
+    padding-inline: 6px;
+    min-height: 37px;
+  }
+  [data-mono-dashboard].mono-collapsed .mono-nav-section {
+    margin-bottom: 12px;
+  }
+  [data-mono-dashboard].mono-collapsed .mono-account {
+    padding: 8px 0;
+    justify-content: center;
+  }
+  [data-mono-dashboard].mono-collapsed .mono-support-link {
+    padding: 8px 0;
+    justify-content: center;
+  }
+  [data-mono-dashboard].mono-collapsed .mono-module-off {
+    position: absolute;
+    right: 1px;
+    top: 6px;
+  }
+  [data-mono-dashboard].mono-collapsed .mono-nav-active-mark {
+    right: 2px;
+  }
+  [data-mono-dashboard].mono-collapsed .mono-nested {
+    margin-left: 0;
+  }
+}
+[data-mono-dashboard][data-motion-paused="true"] *,
+[data-mono-dashboard][data-motion-paused="true"] *:before,
+[data-mono-dashboard][data-motion-paused="true"] *:after {
+  animation-play-state: paused !important;
+}
+@keyframes mono-page-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+@keyframes mono-orbit-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes mono-core-float {
+  0%,
+  100% {
+    transform: translateY(0) rotate(-10deg);
+  }
+  50% {
+    transform: translateY(-7px) rotate(-4deg);
+  }
+}
+@keyframes mono-satellite-float {
+  0%,
+  100% {
+    translate: 0 0;
+  }
+  50% {
+    translate: 0 -6px;
+  }
+}
+@keyframes mono-breathe {
+  0%,
+  100% {
+    opacity: 0.4;
+    transform: scale(0.9);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.1);
+  }
+}
+@keyframes mono-dot-in {
+  from {
+    transform: scale(0);
+  }
+  to {
+    transform: scale(1);
+  }
+}
+@keyframes mono-underline-in {
+  from {
+    transform: scaleX(0.4);
+    opacity: 0;
+  }
+  to {
+    transform: scaleX(1);
+    opacity: 1;
+  }
+}
+@keyframes mono-progress-in {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+@keyframes mono-chart-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes mono-chart-fill {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes mono-shimmer {
+  to {
+    background-position: -200% 0;
+  }
+}
+@keyframes mono-atmosphere {
+  to {
+    transform: translate(-10%, -10%);
+  }
+}
+@media (min-width: 1600px) {
+  [data-mono-dashboard] .mono-main {
+    padding-inline: 55px;
+  }
+  [data-mono-dashboard] .mono-topbar {
+    padding-inline: 55px;
+  }
+  [data-mono-dashboard] .mono-hero {
+    min-height: 330px;
+  }
+  [data-mono-dashboard] .mono-orbit {
+    width: 280px;
+    height: 280px;
+  }
+}
+@media (max-width: 1199px) {
+  [data-mono-dashboard] .mono-sidebar {
+    width: 226px;
+  }
+  [data-mono-dashboard] .mono-frame {
+    margin-left: 226px;
+  }
+  [data-mono-dashboard] .mono-main {
+    padding-inline: 25px;
+  }
+  [data-mono-dashboard] .mono-topbar {
+    padding-inline: 25px;
+  }
+  [data-mono-dashboard] .mono-metric {
+    padding: 17px 14px;
+  }
+  [data-mono-dashboard] .mono-overview-grid {
+    grid-template-columns: minmax(0, 1.6fr) minmax(200px, 1fr);
+    gap: 14px;
+  }
+  [data-mono-dashboard] .mono-quick-grid {
+    gap: 10px;
+  }
+  [data-mono-dashboard] .mono-quick-link {
+    padding: 13px;
+  }
+  [data-mono-dashboard] .mono-card {
+    padding: 18px;
+  }
+}
+@media (max-width: 1023px) {
+  [data-mono-dashboard] .mono-sidebar {
+    width: 270px !important;
+    max-width: 86vw;
+    padding: 20px 16px 12px !important;
+    transform: translateX(-100%);
+    visibility: hidden;
+    pointer-events: none;
+    transition:
+      transform 0.35s var(--mono-ease),
+      visibility 0.35s;
+  }
+  [data-mono-dashboard] .mono-sidebar.mono-mobile-open {
+    transform: translateX(0);
+    visibility: visible;
+    pointer-events: auto;
+    transition: transform 0.35s var(--mono-ease);
+  }
+  [data-mono-dashboard] .mono-frame,
+  [data-mono-dashboard].mono-collapsed .mono-frame {
+    margin-left: 0;
+  }
+  [data-mono-dashboard] .mono-collapse {
+    display: none !important;
+  }
+  [data-mono-dashboard] .mono-mobile-close {
+    display: grid;
+    place-items: center;
+    margin-left: auto;
+    width: 28px;
+    height: 28px;
+    color: #aaa;
+    background: transparent;
+  }
+  [data-mono-dashboard] .mono-mobile-menu {
+    display: grid;
+    place-items: center;
+    color: #bbb;
+    background: transparent;
+  }
+  [data-mono-dashboard] .mono-topbar {
+    height: 57px;
+    padding: 0 20px;
+    gap: 15px;
+  }
+  [data-mono-dashboard] .mono-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 54;
+    border: 0;
+    background: #0009;
+    backdrop-filter: blur(4px);
+    animation: mono-chart-fill 0.2s ease;
+  }
+  [data-mono-dashboard] .mono-main {
+    padding: 25px 24px 18px;
+  }
+  [data-mono-dashboard].mono-collapsed .mono-sidebar .mono-nav-label {
+    display: initial;
+  }
+  [data-mono-dashboard].mono-collapsed .mono-sidebar .mono-brand strong {
+    display: flex;
+  }
+  [data-mono-dashboard].mono-collapsed .mono-sidebar .mono-search {
+    display: flex;
+  }
+  [data-mono-dashboard].mono-collapsed .mono-sidebar .mono-group-toggle {
+    display: flex;
+  }
+  [data-mono-dashboard].mono-collapsed .mono-sidebar .mono-nav-section > p {
+    display: block;
+  }
+  [data-mono-dashboard].mono-collapsed
+    .mono-sidebar
+    :is(.mono-server > svg, .mono-account > svg) {
+    display: block;
+  }
+  [data-mono-dashboard].mono-collapsed
+    .mono-sidebar
+    :is(.mono-server, .mono-account, .mono-support-link) {
+    justify-content: initial;
+  }
+  [data-mono-dashboard].mono-collapsed .mono-sidebar .mono-search-collapsed {
+    display: none;
+  }
+  [data-mono-dashboard].mono-collapsed .mono-sidebar .mono-brand {
+    height: 38px;
+    flex-wrap: nowrap;
+    justify-content: initial;
+    margin-bottom: 28px;
+  }
+  [data-mono-dashboard].mono-collapsed .mono-sidebar .mono-nav-link {
+    justify-content: initial;
+    padding-inline: 9px;
+  }
+}
+@media (max-width: 700px) {
+  [data-mono-dashboard] .mono-main {
+    padding: 20px 17px 18px;
+  }
+  [data-mono-dashboard] .mono-topbar {
+    padding-inline: 17px;
+  }
+  [data-mono-dashboard] .mono-breadcrumb {
+    font-size: 9px;
+    gap: 7px;
+  }
+  [data-mono-dashboard] .mono-breadcrumb > span {
+    display: none;
+  }
+  [data-mono-dashboard] .mono-breadcrumb > svg {
+    display: none;
+  }
+  [data-mono-dashboard] .mono-top-actions {
+    gap: 12px;
+  }
+  [data-mono-dashboard] .mono-command-search > span,
+  [data-mono-dashboard] .mono-command-search kbd {
+    display: none;
+  }
+  [data-mono-dashboard] .mono-top-divider {
+    display: none;
+  }
+  [data-mono-dashboard] .mono-guild-details {
+    gap: 10px;
+  }
+  [data-mono-dashboard] .mono-guild-details > span:not(.mono-status-pill) {
+    display: none;
+  }
+  [data-mono-dashboard] .mono-guild-name h2 {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 13px;
+  }
+  [data-mono-dashboard] .mono-guild-name {
+    min-width: 0;
+  }
+  [data-mono-dashboard] .mono-guild-name > p {
+    font-size: 7px;
+  }
+  [data-mono-dashboard] .mono-copy-id {
+    font-size: 7px;
+  }
+  [data-mono-dashboard] .mono-guild-avatar {
+    width: 34px;
+    height: 34px;
+  }
+  [data-mono-dashboard] .mono-status-pill {
+    font-size: 8px;
+    padding: 4px 5px;
+  }
+  [data-mono-dashboard] .mono-hero {
+    grid-template-columns: 1.1fr 1fr;
+    gap: 0;
+    min-height: 265px;
+    padding-block: 32px;
+  }
+  [data-mono-dashboard] .mono-hero h1 {
+    font-size: 40px;
+    letter-spacing: -2px;
+  }
+  [data-mono-dashboard] .mono-hero .mono-eyebrow {
+    font-size: 6px;
+    letter-spacing: 0.08em;
+  }
+  [data-mono-dashboard] .mono-hero-copy {
+    font-size: 9px;
+    max-width: 210px;
+  }
+  [data-mono-dashboard] .mono-orbit {
+    width: 170px;
+    height: 210px;
+    margin-right: -27px;
+    align-self: center;
+  }
+  [data-mono-dashboard] .mono-orbit-core {
+    width: 48px;
+    height: 48px;
+    border-radius: 12px;
+  }
+  [data-mono-dashboard] .mono-orbit-core svg {
+    width: 25px;
+  }
+  [data-mono-dashboard] .mono-orbit-satellite {
+    width: 25px;
+    height: 25px;
+  }
+  [data-mono-dashboard] .mono-orbit-caption {
+    font-size: 5px;
+  }
+  [data-mono-dashboard] .mono-ring-three {
+    inset: 54px 40px;
+  }
+  [data-mono-dashboard] .mono-ring-two {
+    inset: 28px 15px;
+  }
+  [data-mono-dashboard] .mono-orbit-ring:before {
+    width: 3px;
+    height: 3px;
+    left: 9px;
+  }
+  [data-mono-dashboard] .mono-hero-index {
+    font-size: 6px;
+    bottom: 19px;
+  }
+  [data-mono-dashboard] .mono-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  [data-mono-dashboard] .mono-metric {
+    padding: 15px 17px;
+  }
+  [data-mono-dashboard] .mono-metric:nth-child(2) {
+    border-right: 0;
+  }
+  [data-mono-dashboard] .mono-metric:nth-child(-n + 2) {
+    border-bottom: 1px solid #28282e;
+  }
+  [data-mono-dashboard] .mono-metric > strong {
+    font-size: 28px;
+    margin-top: 9px;
+  }
+  [data-mono-dashboard] .mono-overview-grid {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+  [data-mono-dashboard] .mono-quick-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  [data-mono-dashboard] .mono-quick-link {
+    padding: 16px;
+  }
+  [data-mono-dashboard] .mono-module-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 20px;
+  }
+  [data-mono-dashboard] .mono-section-heading > span {
+    font-size: 8px;
+  }
+  [data-mono-dashboard] .mono-main .ct-tab-heading {
+    gap: 15px !important;
+    flex-wrap: wrap !important;
+  }
+  [data-mono-dashboard] .mono-main .ct-tab-heading h1 {
+    font-size: 26px !important;
+  }
+  [data-mono-dashboard] .mono-main .ct-tab-description {
+    font-size: 10px !important;
+  }
+  [data-mono-dashboard] .mono-page-footer {
+    font-size: 8px;
+    margin-top: 30px;
+  }
+  [data-mono-dashboard] .mono-setup-status {
+    display: block;
+  }
+  [data-mono-dashboard] .mono-setup-status > h2 {
+    margin-top: 17px;
+  }
+  [data-mono-dashboard] .mono-chart-legend {
+    font-size: 7px;
+  }
+}
+@media (max-width: 359px) {
+  [data-mono-dashboard] .mono-top-actions {
+    gap: 8px;
+  }
+  [data-mono-dashboard] .mono-guild-details {
+    gap: 5px;
+  }
+  [data-mono-dashboard] .mono-status-pill {
+    font-size: 7px;
+  }
+  [data-mono-dashboard] .mono-hero h1 {
+    font-size: 34px;
+  }
+  [data-mono-dashboard] .mono-orbit {
+    width: 145px;
+    height: 185px;
+  }
+  [data-mono-dashboard] .mono-metric > div {
+    font-size: 9px;
+  }
+  [data-mono-dashboard] .mono-section-heading {
+    gap: 8px;
+  }
+}
+@media (prefers-reduced-motion: reduce) and (max-width: 1023px) and (hover: none),
+  (prefers-reduced-motion: reduce) and (max-width: 1023px) and (pointer: coarse),
+  (prefers-reduced-motion: reduce) and (max-width: 1023px) and (pointer: none) {
+  [data-mono-dashboard] *,
+  [data-mono-dashboard] *:before,
+  [data-mono-dashboard] *:after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+[data-mono-dashboard] .mono-wallet button {
+  background: #202025 !important;
+  border-color: #35353c !important;
+  color: #aaa !important;
+  box-shadow: none !important;
+  font-size: 10px;
+  padding: 4px 8px;
+  min-height: 26px;
+}
+[data-mono-dashboard] .mono-wallet button svg {
+  width: 14px;
+  height: 14px;
+}

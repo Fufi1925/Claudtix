@@ -131,7 +131,8 @@ module.exports = () => ({
     // Tell webpack that every transformed stylesheet depends on this palette
     // compiler too, so a palette update cannot reuse old dark-only CSS.
     result.messages.push({ type: "dependency", plugin: "cloudtix-light-theme", file: __filename, parent: file });
-    if (/theme-palette\.css$|cloudy-motion\.css$/.test(file)) return;
+    // The isolated monochrome workspace has a fixed palette, like the Cloudy artwork.
+    if (/theme-palette\.css$|cloudy-motion\.css$|monochrome-workspace\.css$/.test(file)) return;
     const rules = [];
     root.walkRules(rule => rules.push(rule));
     for (const rule of rules) {

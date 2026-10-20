@@ -56,6 +56,8 @@ import "@/components/dashboard/dashboard-page-header.css";
 import { guildWorkspaceNavigation } from "@/lib/workspace-navigation-items";
 import { WorkspaceNavigation } from "@/components/dashboard/workspace-navigation";
 import { WorkspaceDotField } from "@/components/dashboard/workspace-dot-field";
+import { MonochromeWorkspace } from "@/components/dashboard/monochrome-workspace";
+import { isMonochromeGuildPath } from "@/lib/monochrome-workspace";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { DiscordIdInspector } from "@/components/dashboard/discord-id-inspector";
 import { CoinBadge, CoinPanel } from "@/components/coins/coin-panel";
@@ -337,6 +339,19 @@ export default function DashboardLayout({
           ? [{ name: "Admin-Dashboard", href: "/dashboard/admin", icon: Shield }]
           : []),
       ];
+
+  if (isMonochromeGuildPath(pathname)) return (
+    <CloudyDashboardMotion userId={sessionUserId} authenticated={status === "authenticated"} guildId={currentGuildId} readyGuildId={sidebarGuild?.id}>
+      <MonochromeWorkspace items={mainSidebarItems} guild={sidebarGuild} moduleStates={moduleStates}
+        user={{ id: sessionUserId || "guest", name: session?.user?.name || "Account", image: session?.user?.image }}
+        role={teamAccess?.is_owner ? "Owner" : teamAccess?.roles?.[0]?.label || (language === "de" ? "Mitglied" : "Member")}
+        premium={Boolean(premium?.aktiv)} supportInvite={supportInvite} notification={globalNotification}
+        supportRequests={pendingSupportRequests} maintenance={maintenance} onClearNotification={() => setGlobalNotification(null)}>
+        <DashboardDetailsMotion /><RoleImpactReviewHost /><DiscordIdInspector /><CoinPanel />
+        {children}
+      </MonochromeWorkspace>
+    </CloudyDashboardMotion>
+  );
 
   return (
     <CloudyDashboardMotion userId={sessionUserId} authenticated={status === "authenticated"} guildId={currentGuildId} readyGuildId={sidebarGuild?.id}>

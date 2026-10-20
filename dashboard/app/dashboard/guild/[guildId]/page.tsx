@@ -1,4 +1,6 @@
 "use client";
+import { isMonochromeGuild } from "@/lib/monochrome-workspace";
+import { MonochromeOverview } from "@/components/dashboard/monochrome-overview";
 import { DashboardHeadingContent } from "@/components/dashboard/dashboard-page-header";
 
 /** Compact server overview and configuration transfer. */
@@ -120,6 +122,7 @@ export default function GuildOverviewPage({
 
   const completion = Math.max(0, Math.min(100, data.completion));
   const openModules = () => {
+    if (isMonochromeGuild(params.guildId)) { window.dispatchEvent(new Event("cloudtix-mono-open-search")); return; }
     const panel = document.getElementById("cloudtix-workspace-navigation");
     if (!panel) return;
     if (window.matchMedia("(min-width: 1024px)").matches) {
@@ -141,6 +144,8 @@ export default function GuildOverviewPage({
         ?.focus();
     });
   };
+
+  if (isMonochromeGuild(params.guildId)) return <MonochromeOverview guildId={params.guildId} data={data} premium={premium} userName={session?.user?.name} userId={(session?.user as any)?.id} onOpenModules={openModules} />;
 
   return (
     <div className="cloudtix-workspace-server-overview">
