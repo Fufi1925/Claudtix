@@ -1,6 +1,12 @@
 {
  "commits": [
   {
+   "commit": "0224e34d2212bbc0011e038a0cb487fb62c38267",
+   "at": "1792521816",
+   "subject": "Sprachwechsel der Konfigurationssicherung im neuen Server-Workspace erhalten",
+   "body": "Im ausschließlich für Server 1558791919444697191 eingeführten Layout darf die ausdrücklich zweisprachige Übersicht die vorhandene DOM-Übersetzung des eingebetteten Backup-/Restore-Formulars nicht abschalten. Die Übersetzungssperre gilt jetzt nur für den Übersichtsinhalt und die eigenen Tab-Beschriftungen; der Konfigurationsbereich verwendet weiter seine bestehende Deutsch-/Englisch-Übersetzung. Andere Server und Seiten werden nicht geändert.\n\nPrüfungen: TypeScript ohne Fehler. Vollständiger Chromium-Check des echten Dashboard-Layouts und des echten Team-Update-Editors mit lokalen API-/Sitzungsfixtures erneut bestanden, zusätzlich Konfigurationsbereich in Englisch und Deutsch, Wechsel Deutsch → Englisch → Deutsch bei geöffnetem Formular und bedienbares Kontrollkästchen für Mitgliederdaten. Bereits enthaltene Prüfungen zu exakter Server-Isolation, unveränderten Layout-Werten anderer Server, Editor-Speichern, Popover-Farbauswahl, Aktivitätsfehlern, Navigation, mobilem Fokus und Touch-Bewegungsrichtlinie bleiben bestanden. Keine JavaScript-Seitenfehler, keine produktiven Exporte oder Discord-Aktionen ausgeführt.\n\nTester-Archiv mit tools/freeze_history.py ergänzt, vollständige Historie bleibt erhalten."
+  },
+  {
    "commit": "ecef7dcefcfd2fff7fcbc5a110b22c64e0af610e",
    "at": "1792521650",
    "subject": "Eigenes animiertes React-Dashboard nur für Server 1558791919444697191 einbauen",

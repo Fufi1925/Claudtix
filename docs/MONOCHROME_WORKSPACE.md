@@ -33,8 +33,8 @@ Gestalterische Referenzen, ohne übernommene Assets:
 
 Prüfungen:
 
-- `cd dashboard && npm run typecheck`
-- `cd dashboard && npm test`
+- `cd dashboard && npx tsc --noEmit`
+- `cd dashboard && node --test tests/*.test.cjs`
 - `node tools/test_monochrome_workspace.cjs`
 - `cd dashboard && npm run build`
 
