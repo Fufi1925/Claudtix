@@ -76,6 +76,11 @@ for(const folder of ['dashboard/components','dashboard/app','dashboard/lib']){
   const file=folder+'/'+p;if(/i18n\/dom-translations|i18n\/translations/.test(file))continue;
   const tree=ts.createSourceFile(file,fs.readFileSync(file,'utf8'),ts.ScriptTarget.Latest,true);
   function walk(n){
+   let ancestor=n.parent;
+   while(ancestor && !ts.isSourceFile(ancestor)){
+    if(ts.isJsxAttribute(ancestor) && ['className','style'].includes(ancestor.name.text))return;
+    ancestor=ancestor.parent;
+   }
    if(ts.isStringLiteral(n)||ts.isNoSubstitutionTemplateLiteral(n)||ts.isJsxText(n))result.add(n.text.trim());
    if(ts.isTemplateExpression(n))result.add(n.head.text+n.templateSpans.map((s,i)=>'{'+(i+1)+'}'+s.literal.text).join(''));
    ts.forEachChild(n,walk);

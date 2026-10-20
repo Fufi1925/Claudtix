@@ -243,7 +243,13 @@ def build_values(
     def mention_of(rolle) -> str:
         return rolle.mention if rolle is not None else "—"
 
+    actor = getattr(guild, 'get_member', lambda _: None)(int(actor_id)) if actor_id else None
+    actor_name = str(getattr(actor, 'name', '') or '').replace('`', 'ˋ')
+    actor_mention = f'<@{actor_id}>' if actor_id else '—'
     return {
+        "user_username": str(getattr(member, 'name', '') or '').replace('`', 'ˋ'),
+        "actor_name": actor_name or '—',
+        "actor_details": actor_mention + (f' (`{actor_name}`)' if actor_name else ''),
         "user": getattr(member, "mention", f"<@{getattr(member, 'id', 0)}>"),
         "user_name": getattr(member, "display_name", "")
         or getattr(member, "name", ""),
@@ -277,7 +283,8 @@ async def announce(bot, guild, action: str, settings: dict, templates: dict,
     """
     import discord
 
-    from utils.panels import Panel
+    from utils.team_update_cards import TeamUpdateCard
+    from utils import guild_locale
 
     vorlage = templates.get(action) or {}
     if not vorlage.get("enabled", True):
@@ -311,7 +318,7 @@ async def announce(bot, guild, action: str, settings: dict, templates: dict,
     # sondern verhindert das Senden ganz.
     if ping_ids:
         erwaehnungen = " ".join(f"<@{int(i)}>" for i in ping_ids if str(i).isdigit())
-        if erwaehnungen:
+        if erwaehnungen and any(f"<@{int(i)}>" not in text for i in ping_ids if str(i).isdigit()):
             text = f"{erwaehnungen}\n\n{text}"
 
     # Nur die Person, um die es geht, darf gepingt werden -- keine
@@ -327,10 +334,10 @@ async def announce(bot, guild, action: str, settings: dict, templates: dict,
     try:
         from utils.team_update_media import discord_media
         bilder, dateien = await discord_media(guild.id, action, vorlage)
-        karte = Panel(
+        karte = TeamUpdateCard(
             titel,
-            text,
-            accent=int(vorlage.get("colour") or store.DEFAULT_COLOURS.get(action, 0x3B82F6)),
+            text, language=guild_locale.language(guild.id),
+            accent=int(vorlage.get("colour", store.DEFAULT_COLOURS.get(action, 0x3B82F6))),
             thumbnail_url=bilder.get("thumbnail"), image_url=bilder.get("image"),
         )
 
@@ -355,7 +362,8 @@ async def send_dm(bot, guild, member, action: str, templates: dict, values: dict
 
     import discord
 
-    from utils.panels import Panel
+    from utils.team_update_cards import TeamUpdateCard
+    from utils import guild_locale
     from utils.team_update_media import discord_media
 
     vorlage = templates.get(action) or {}
@@ -370,14 +378,11 @@ async def send_dm(bot, guild, member, action: str, templates: dict, values: dict
         return False
     dateien = []
     try:
-        from utils.dm_i18n import preserve_values
         bilder, dateien = await discord_media(guild.id, action, vorlage)
-        custom = []
-        if vorlage.get('title') != store.DEFAULT_TITLES.get(action): custom.append(titel)
-        if vorlage.get('dm_body') != store.DEFAULT_DM.get(action): custom.append(text)
-        await nutzer.send(view=preserve_values(Panel(titel, text,
-            accent=int(vorlage.get("colour") or store.DEFAULT_COLOURS.get(action, 0)),
-            thumbnail_url=bilder.get("thumbnail"), image_url=bilder.get("image")), custom),
+        await nutzer.send(view=TeamUpdateCard(titel, text,
+            language=guild_locale.language(guild.id),
+            accent=int(vorlage.get("colour", store.DEFAULT_COLOURS.get(action, 0))),
+            thumbnail_url=bilder.get("thumbnail"), image_url=bilder.get("image")),
             files=dateien, allowed_mentions=discord.AllowedMentions.none())
         return True
     except (discord.Forbidden, discord.HTTPException, AttributeError):
@@ -489,6 +494,10 @@ async def run_action(
         signers=unterschriften, actor_id=actor_id,
         warn_count=ergebnis.warn_count,
     )
+    if action == store.ACTION_KICK and old_role is None:
+        removed_roles = [role for role in nehmen if role.name in ergebnis.removed]
+        werte['alt'] = ', '.join(role.mention for role in removed_roles) or '—'
+        werte['alt_name'] = ', '.join(role.name for role in removed_roles) or '—'
     ping = [int(member.id)] if settings.get("ping_user") else []
     gesendet, kanal_id, hinweis = await announce(
         bot, guild, action, settings, templates, werte, ping_ids=ping

@@ -127,7 +127,7 @@ async def get_all(guild_id: int, bot: "universitybot" = Depends(get_bot)):
         "roles": _roles_of(guild),
         "channels": _channels_of(guild),
         "actions": [
-            {"key": a, "label": store.ACTION_LABELS[a]} for a in store.ACTIONS
+            {"key": a, "label": templates[a]["label"]} for a in store.ACTIONS
         ],
         "followups": list(store.FOLLOWUPS),
         "placeholders": list(store.PLACEHOLDERS),
@@ -217,18 +217,24 @@ async def preview(
     # direkt als Platzhalter-Tabelle -- das ist genau das, was
     # store.render() verlangt.
     import time as _time
+    from utils import guild_locale
+    from utils.team_update_copy import footer
+    language = guild_locale.language(guild_id)
 
     beispiel = {
-        "user": "@Beispiel",
+        "user": "@Alex",
+        "user_username": "alex",
+        "actor_name": "jordan",
+        "actor_details": "@Jordan (`jordan`)",
         "user_name": "Beispiel",
         "user_id": "1303627964734246944",
         "alt": "@Supporter",
         "alt_name": "Supporter",
         "neu": "@Moderator",
         "neu_name": "Moderator",
-        "grund": "Zuverlässig und hilfsbereit",
-        "unterschriften": "@Du, @Kollegin",
-        "actor": "@Du",
+        "grund": "Zuverlässig und hilfsbereit" if language == "de" else "Reliable and helpful",
+        "unterschriften": "@Jordan, @Sam",
+        "actor": "@Jordan",
         "server": getattr(guild, "name", ""),
         "anzahl": "2",
         "datum": f"<t:{int(_time.time())}:F>",
@@ -236,10 +242,13 @@ async def preview(
 
     return {
         "action": action,
-        "label": store.ACTION_LABELS[action],
+        "label": vorlage["label"],
         "title": store.render(vorlage["title"], beispiel),
         "text": store.render(vorlage["body"], beispiel),
         "dm_text": store.render(vorlage["dm_body"], beispiel),
+        "values": beispiel,
+        "language": language,
+        "footer": footer(language),
         "colour": vorlage["colour"],
         "enabled": vorlage["enabled"],
         "channel_id": store.channel_for(settings, action),

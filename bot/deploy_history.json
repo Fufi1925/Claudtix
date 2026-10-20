@@ -1,6 +1,12 @@
 {
  "commits": [
   {
+   "commit": "7fd91c08cf83d323d46cfbc51682f8a1045f9207",
+   "at": "1792503825",
+   "subject": "Doppelte Standardbanner bei Welcome und Abschied beheben",
+   "body": "Die Dashboard-Vorschau erkannte bisher nur die englischen Standardbanner. Ein gespeichertes deutsches Banner wurde deshalb als eigenes Bild gerendert; zusätzlich erschien darunter immer das fest eingetragene englische Standardbanner. Welcome und Abschied erkennen jetzt beide bestehenden Sprachvarianten als Standard und zeigen genau ein Banner entsprechend der Bot-Sprache aus Setup. Das gilt auch für einfache Textnachrichten, deaktivierte Abschiedsbilder und den Wechsel zwischen Deutsch und Englisch. GIF und reduzierte mobile Standbildvariante verwenden dieselbe Sprache.\n\nDie Standardvorlage und leere Fallback-Karten erzeugen Bildadresse und Standardtexte direkt in der gewählten Sprache. Auch eine ältere englische Standardvorlage vom API-Endpunkt wird bei der Auswahl an die Bot-Sprache angepasst. Eigene Bilder und Texte bleiben erhalten. Die erklärenden Bildtexte verweisen nun auf Setup; die zwei neuen Formulierungen wurden manuell auf Englisch übersetzt und in die vorhandenen Offline-Kataloge übernommen.\n\nGeprüft: sechs neue Dashboard-Regressionstests reproduzierten vor dem Fix den Fehler und bestehen danach. Insgesamt 73 Dashboard-Tests erfolgreich. Echter Browser mit dem realen Editor und Sprachprovider: acht Sprach-/Bestandsbild-Kombinationen sowie vier Auswahlen der Standardvorlage bestanden, keine JavaScript-Fehler. Fünf isolierte Python-Testdateien für Welcome, Begrüßungsbanner, Abschied, Vorlagen-Emojis und Server-Sprach-API bestanden; der zusätzliche Payload-Test bestätigt für beide Sprachen und beide Grußarten genau einen Banner-Anhang bei gespeicherter jeweils anderer Standard-Sprache. TypeScript und Produktionsbuild erfolgreich; bestehende Bild-/Hook-Hinweise bleiben. Vollständiges Historienarchiv vor dem Commit aktualisiert. Produktive Discord-Nachrichten wurden für diese Prüfungen nicht versendet."
+  },
+  {
    "commit": "5642fb6ce3a54ad5f2bfde5adaed3b4e8bf5786f",
    "at": "1792502830",
    "subject": "Setup-Datenbankzugriffe bündeln und Serverdaten parallel laden",

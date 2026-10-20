@@ -1,0 +1,86 @@
+{
+  "en": {
+    "uprank": {
+      "title": "Team promotion",
+      "body": "<:profil:1555917001657163826> **Member:** {user} (`{user_username}`)\n\n<:forward:1530375267560722522> **Updated by:** {actor_details}\n\n<:croix:1555917005310132255> **Previous role:** {alt}\n\n<:999720bluecheckmark:1555849298682454036> **New role:** {neu}\n\n<:66880info:1555917027670097981> **Reason:** {grund}\n\n<a:staff:1530375157988720792> **Approved by:** {unterschriften}\n\n<:universitybot_time:1530375094893936800> **Date:** {datum}",
+      "dm_body": "You have been promoted on **{server}**.\n\n<:profil:1555917001657163826> **Member:** {user} (`{user_username}`)\n\n<:forward:1530375267560722522> **Updated by:** {actor_details}\n\n<:croix:1555917005310132255> **Previous role:** {alt}\n\n<:999720bluecheckmark:1555849298682454036> **New role:** {neu}\n\n<:66880info:1555917027670097981> **Reason:** {grund}\n\n<a:staff:1530375157988720792> **Approved by:** {unterschriften}\n\n<:universitybot_time:1530375094893936800> **Date:** {datum}",
+      "colour": 5793266,
+      "enabled": true,
+      "media": {}
+    },
+    "downrank": {
+      "title": "Team demotion",
+      "body": "<:profil:1555917001657163826> **Member:** {user} (`{user_username}`)\n\n<:forward:1530375267560722522> **Updated by:** {actor_details}\n\n<:croix:1555917005310132255> **Previous role:** {alt}\n\n<:999720bluecheckmark:1555849298682454036> **New role:** {neu}\n\n<:66880info:1555917027670097981> **Reason:** {grund}\n\n<a:staff:1530375157988720792> **Approved by:** {unterschriften}\n\n<:universitybot_time:1530375094893936800> **Date:** {datum}",
+      "dm_body": "You have been demoted on **{server}**.\n\n<:profil:1555917001657163826> **Member:** {user} (`{user_username}`)\n\n<:forward:1530375267560722522> **Updated by:** {actor_details}\n\n<:croix:1555917005310132255> **Previous role:** {alt}\n\n<:999720bluecheckmark:1555849298682454036> **New role:** {neu}\n\n<:66880info:1555917027670097981> **Reason:** {grund}\n\n<a:staff:1530375157988720792> **Approved by:** {unterschriften}\n\n<:universitybot_time:1530375094893936800> **Date:** {datum}",
+      "colour": 5793266,
+      "enabled": true,
+      "media": {}
+    },
+    "kick": {
+      "title": "Team removal",
+      "body": "<:profil:1555917001657163826> **Member:** {user} (`{user_username}`)\n\n<:forward:1530375267560722522> **Updated by:** {actor_details}\n\n<:croix:1555917005310132255> **Previous role:** {alt}\n\n<:66880info:1555917027670097981> **Reason:** {grund}\n\n<a:staff:1530375157988720792> **Approved by:** {unterschriften}\n\n<:universitybot_time:1530375094893936800> **Date:** {datum}",
+      "dm_body": "You have been removed from the team on **{server}**.\n\n<:profil:1555917001657163826> **Member:** {user} (`{user_username}`)\n\n<:forward:1530375267560722522> **Updated by:** {actor_details}\n\n<:croix:1555917005310132255> **Previous role:** {alt}\n\n<:66880info:1555917027670097981> **Reason:** {grund}\n\n<a:staff:1530375157988720792> **Approved by:** {unterschriften}\n\n<:universitybot_time:1530375094893936800> **Date:** {datum}",
+      "colour": 5793266,
+      "enabled": true,
+      "media": {}
+    },
+    "warn": {
+      "title": "Team warning",
+      "body": "<:profil:1555917001657163826> **Member:** {user} (`{user_username}`)\n\n<:forward:1530375267560722522> **Updated by:** {actor_details}\n\n<:warning:1530375219733201036> **Active warnings:** {anzahl}\n\n<:66880info:1555917027670097981> **Reason:** {grund}\n\n<a:staff:1530375157988720792> **Approved by:** {unterschriften}\n\n<:universitybot_time:1530375094893936800> **Date:** {datum}",
+      "dm_body": "You have received a team warning on **{server}**.\n\n<:profil:1555917001657163826> **Member:** {user} (`{user_username}`)\n\n<:forward:1530375267560722522> **Updated by:** {actor_details}\n\n<:warning:1530375219733201036> **Active warnings:** {anzahl}\n\n<:66880info:1555917027670097981> **Reason:** {grund}\n\n<a:staff:1530375157988720792> **Approved by:** {unterschriften}\n\n<:universitybot_time:1530375094893936800> **Date:** {datum}",
+      "colour": 5793266,
+      "enabled": true,
+      "media": {}
+    },
+    "join": {
+      "title": "Welcome to the team",
+      "body": "<:profil:1555917001657163826> **Member:** {user} (`{user_username}`)\n\n<:forward:1530375267560722522> **Updated by:** {actor_details}\n\n<:999720bluecheckmark:1555849298682454036> **New role:** {neu}\n\n<:66880info:1555917027670097981> **Reason:** {grund}\n\n<a:staff:1530375157988720792> **Approved by:** {unterschriften}\n\n<:universitybot_time:1530375094893936800> **Date:** {datum}",
+      "dm_body": "Welcome to the team on **{server}**!\n\n<:profil:1555917001657163826> **Member:** {user} (`{user_username}`)\n\n<:forward:1530375267560722522> **Updated by:** {actor_details}\n\n<:999720bluecheckmark:1555849298682454036> **New role:** {neu}\n\n<:66880info:1555917027670097981> **Reason:** {grund}\n\n<a:staff:1530375157988720792> **Approved by:** {unterschriften}\n\n<:universitybot_time:1530375094893936800> **Date:** {datum}",
+      "colour": 5793266,
+      "enabled": true,
+      "media": {}
+    }
+  },
+  "de": {
+    "uprank": {
+      "title": "Uprank im Team",
+      "body": "<:profil:1555917001657163826> **Mitglied:** {user} (`{user_username}`)\n\n<:forward:1530375267560722522> **Von:** {actor_details}\n\n<:croix:1555917005310132255> **Bisherige Rolle:** {alt}\n\n<:999720bluecheckmark:1555849298682454036> **Neue Rolle:** {neu}\n\n<:66880info:1555917027670097981> **Grund:** {grund}\n\n<a:staff:1530375157988720792> **Unterschriften:** {unterschriften}\n\n<:universitybot_time:1530375094893936800> **Datum:** {datum}",
+      "dm_body": "Du wurdest auf **{server}** befördert.\n\n<:profil:1555917001657163826> **Mitglied:** {user} (`{user_username}`)\n\n<:forward:1530375267560722522> **Von:** {actor_details}\n\n<:croix:1555917005310132255> **Bisherige Rolle:** {alt}\n\n<:999720bluecheckmark:1555849298682454036> **Neue Rolle:** {neu}\n\n<:66880info:1555917027670097981> **Grund:** {grund}\n\n<a:staff:1530375157988720792> **Unterschriften:** {unterschriften}\n\n<:universitybot_time:1530375094893936800> **Datum:** {datum}",
+      "colour": 5793266,
+      "enabled": true,
+      "media": {}
+    },
+    "downrank": {
+      "title": "Downrank im Team",
+      "body": "<:profil:1555917001657163826> **Mitglied:** {user} (`{user_username}`)\n\n<:forward:1530375267560722522> **Von:** {actor_details}\n\n<:croix:1555917005310132255> **Bisherige Rolle:** {alt}\n\n<:999720bluecheckmark:1555849298682454036> **Neue Rolle:** {neu}\n\n<:66880info:1555917027670097981> **Grund:** {grund}\n\n<a:staff:1530375157988720792> **Unterschriften:** {unterschriften}\n\n<:universitybot_time:1530375094893936800> **Datum:** {datum}",
+      "dm_body": "Du wurdest auf **{server}** zurückgestuft.\n\n<:profil:1555917001657163826> **Mitglied:** {user} (`{user_username}`)\n\n<:forward:1530375267560722522> **Von:** {actor_details}\n\n<:croix:1555917005310132255> **Bisherige Rolle:** {alt}\n\n<:999720bluecheckmark:1555849298682454036> **Neue Rolle:** {neu}\n\n<:66880info:1555917027670097981> **Grund:** {grund}\n\n<a:staff:1530375157988720792> **Unterschriften:** {unterschriften}\n\n<:universitybot_time:1530375094893936800> **Datum:** {datum}",
+      "colour": 5793266,
+      "enabled": true,
+      "media": {}
+    },
+    "kick": {
+      "title": "Team-Ausschluss",
+      "body": "<:profil:1555917001657163826> **Mitglied:** {user} (`{user_username}`)\n\n<:forward:1530375267560722522> **Von:** {actor_details}\n\n<:croix:1555917005310132255> **Bisherige Rolle:** {alt}\n\n<:66880info:1555917027670097981> **Grund:** {grund}\n\n<a:staff:1530375157988720792> **Unterschriften:** {unterschriften}\n\n<:universitybot_time:1530375094893936800> **Datum:** {datum}",
+      "dm_body": "Du wurdest auf **{server}** aus dem Team entfernt.\n\n<:profil:1555917001657163826> **Mitglied:** {user} (`{user_username}`)\n\n<:forward:1530375267560722522> **Von:** {actor_details}\n\n<:croix:1555917005310132255> **Bisherige Rolle:** {alt}\n\n<:66880info:1555917027670097981> **Grund:** {grund}\n\n<a:staff:1530375157988720792> **Unterschriften:** {unterschriften}\n\n<:universitybot_time:1530375094893936800> **Datum:** {datum}",
+      "colour": 5793266,
+      "enabled": true,
+      "media": {}
+    },
+    "warn": {
+      "title": "Team-Verwarnung",
+      "body": "<:profil:1555917001657163826> **Mitglied:** {user} (`{user_username}`)\n\n<:forward:1530375267560722522> **Von:** {actor_details}\n\n<:warning:1530375219733201036> **Aktive Verwarnungen:** {anzahl}\n\n<:66880info:1555917027670097981> **Grund:** {grund}\n\n<a:staff:1530375157988720792> **Unterschriften:** {unterschriften}\n\n<:universitybot_time:1530375094893936800> **Datum:** {datum}",
+      "dm_body": "Du hast auf **{server}** eine Team-Verwarnung erhalten.\n\n<:profil:1555917001657163826> **Mitglied:** {user} (`{user_username}`)\n\n<:forward:1530375267560722522> **Von:** {actor_details}\n\n<:warning:1530375219733201036> **Aktive Verwarnungen:** {anzahl}\n\n<:66880info:1555917027670097981> **Grund:** {grund}\n\n<a:staff:1530375157988720792> **Unterschriften:** {unterschriften}\n\n<:universitybot_time:1530375094893936800> **Datum:** {datum}",
+      "colour": 5793266,
+      "enabled": true,
+      "media": {}
+    },
+    "join": {
+      "title": "Beitritt zum Team",
+      "body": "<:profil:1555917001657163826> **Mitglied:** {user} (`{user_username}`)\n\n<:forward:1530375267560722522> **Von:** {actor_details}\n\n<:999720bluecheckmark:1555849298682454036> **Neue Rolle:** {neu}\n\n<:66880info:1555917027670097981> **Grund:** {grund}\n\n<a:staff:1530375157988720792> **Unterschriften:** {unterschriften}\n\n<:universitybot_time:1530375094893936800> **Datum:** {datum}",
+      "dm_body": "Willkommen im Team von **{server}**!\n\n<:profil:1555917001657163826> **Mitglied:** {user} (`{user_username}`)\n\n<:forward:1530375267560722522> **Von:** {actor_details}\n\n<:999720bluecheckmark:1555849298682454036> **Neue Rolle:** {neu}\n\n<:66880info:1555917027670097981> **Grund:** {grund}\n\n<a:staff:1530375157988720792> **Unterschriften:** {unterschriften}\n\n<:universitybot_time:1530375094893936800> **Datum:** {datum}",
+      "colour": 5793266,
+      "enabled": true,
+      "media": {}
+    }
+  }
+}

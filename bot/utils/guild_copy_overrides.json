@@ -388,5 +388,300 @@
     "Das animierte CloudTIX-Banner folgt der Bot-Sprache im Setup. Aus heißt: nur die Textnachricht.",
     "The animated CloudTIX banner follows the bot language selected in Setup. When disabled, only the text message is sent.",
     "Das animierte CloudTIX-Banner folgt der Bot-Sprache im Setup. Aus heißt: nur die Textnachricht."
+  ],
+  [
+    "Uprank im Team",
+    "Team promotion",
+    "Uprank im Team"
+  ],
+  [
+    "Team promotion",
+    "Team promotion",
+    "Uprank im Team"
+  ],
+  [
+    "Downrank im Team",
+    "Team demotion",
+    "Downrank im Team"
+  ],
+  [
+    "Team demotion",
+    "Team demotion",
+    "Downrank im Team"
+  ],
+  [
+    "Team-Ausschluss",
+    "Team removal",
+    "Team-Ausschluss"
+  ],
+  [
+    "Team removal",
+    "Team removal",
+    "Team-Ausschluss"
+  ],
+  [
+    "Team-Verwarnung",
+    "Team warning",
+    "Team-Verwarnung"
+  ],
+  [
+    "Team warning",
+    "Team warning",
+    "Team-Verwarnung"
+  ],
+  [
+    "Beitritt zum Team",
+    "Welcome to the team",
+    "Beitritt zum Team"
+  ],
+  [
+    "Welcome to the team",
+    "Welcome to the team",
+    "Beitritt zum Team"
+  ],
+  [
+    "Mitglied",
+    "Member",
+    "Mitglied"
+  ],
+  [
+    "Member",
+    "Member",
+    "Mitglied"
+  ],
+  [
+    "Von",
+    "Updated by",
+    "Von"
+  ],
+  [
+    "Updated by",
+    "Updated by",
+    "Von"
+  ],
+  [
+    "Bisherige Rolle",
+    "Previous role",
+    "Bisherige Rolle"
+  ],
+  [
+    "Previous role",
+    "Previous role",
+    "Bisherige Rolle"
+  ],
+  [
+    "Neue Rolle",
+    "New role",
+    "Neue Rolle"
+  ],
+  [
+    "New role",
+    "New role",
+    "Neue Rolle"
+  ],
+  [
+    "Grund",
+    "Reason",
+    "Grund"
+  ],
+  [
+    "Reason",
+    "Reason",
+    "Grund"
+  ],
+  [
+    "Datum",
+    "Date",
+    "Datum"
+  ],
+  [
+    "Date",
+    "Date",
+    "Datum"
+  ],
+  [
+    "Unterschriften",
+    "Approved by",
+    "Unterschriften"
+  ],
+  [
+    "Approved by",
+    "Approved by",
+    "Unterschriften"
+  ],
+  [
+    "Aktive Verwarnungen",
+    "Active warnings",
+    "Aktive Verwarnungen"
+  ],
+  [
+    "Active warnings",
+    "Active warnings",
+    "Aktive Verwarnungen"
+  ],
+  [
+    "Du wurdest auf **{server}** befördert.",
+    "You have been promoted on **{server}**.",
+    "Du wurdest auf **{server}** befördert."
+  ],
+  [
+    "You have been promoted on **{server}**.",
+    "You have been promoted on **{server}**.",
+    "Du wurdest auf **{server}** befördert."
+  ],
+  [
+    "Du wurdest auf **{server}** zurückgestuft.",
+    "You have been demoted on **{server}**.",
+    "Du wurdest auf **{server}** zurückgestuft."
+  ],
+  [
+    "You have been demoted on **{server}**.",
+    "You have been demoted on **{server}**.",
+    "Du wurdest auf **{server}** zurückgestuft."
+  ],
+  [
+    "Du wurdest auf **{server}** aus dem Team entfernt.",
+    "You have been removed from the team on **{server}**.",
+    "Du wurdest auf **{server}** aus dem Team entfernt."
+  ],
+  [
+    "You have been removed from the team on **{server}**.",
+    "You have been removed from the team on **{server}**.",
+    "Du wurdest auf **{server}** aus dem Team entfernt."
+  ],
+  [
+    "Du hast auf **{server}** eine Team-Verwarnung erhalten.",
+    "You have received a team warning on **{server}**.",
+    "Du hast auf **{server}** eine Team-Verwarnung erhalten."
+  ],
+  [
+    "You have received a team warning on **{server}**.",
+    "You have received a team warning on **{server}**.",
+    "Du hast auf **{server}** eine Team-Verwarnung erhalten."
+  ],
+  [
+    "Willkommen im Team von **{server}**!",
+    "Welcome to the team on **{server}**!",
+    "Willkommen im Team von **{server}**!"
+  ],
+  [
+    "Welcome to the team on **{server}**!",
+    "Welcome to the team on **{server}**!",
+    "Willkommen im Team von **{server}**!"
+  ],
+  [
+    "Bereitgestellt von CloudTIX",
+    "Powered by CloudTIX",
+    "Bereitgestellt von CloudTIX"
+  ],
+  [
+    "Powered by CloudTIX",
+    "Powered by CloudTIX",
+    "Bereitgestellt von CloudTIX"
+  ],
+  [
+    "Ungespeicherter Entwurf",
+    "Unsaved draft",
+    "Ungespeicherter Entwurf"
+  ],
+  [
+    "Unsaved draft",
+    "Unsaved draft",
+    "Ungespeicherter Entwurf"
+  ],
+  [
+    "Gespeicherte Vorlage",
+    "Saved template",
+    "Gespeicherte Vorlage"
+  ],
+  [
+    "Saved template",
+    "Saved template",
+    "Gespeicherte Vorlage"
+  ],
+  [
+    "Live-Vorschau",
+    "Live preview",
+    "Live-Vorschau"
+  ],
+  [
+    "Live preview",
+    "Live preview",
+    "Live-Vorschau"
+  ],
+  [
+    "Discord-Kanalnachricht",
+    "Discord channel message",
+    "Discord-Kanalnachricht"
+  ],
+  [
+    "Discord channel message",
+    "Discord channel message",
+    "Discord-Kanalnachricht"
+  ],
+  [
+    "Private Discord-Nachricht",
+    "Private Discord message",
+    "Private Discord-Nachricht"
+  ],
+  [
+    "Private Discord message",
+    "Private Discord message",
+    "Private Discord-Nachricht"
+  ],
+  [
+    "Kein Nachrichtentext eingestellt.",
+    "No message text configured.",
+    "Kein Nachrichtentext eingestellt."
+  ],
+  [
+    "No message text configured.",
+    "No message text configured.",
+    "Kein Nachrichtentext eingestellt."
+  ],
+  [
+    "Akzentfarbe",
+    "Accent colour",
+    "Akzentfarbe"
+  ],
+  [
+    "Accent colour",
+    "Accent colour",
+    "Akzentfarbe"
+  ],
+  [
+    "Text im Kanal",
+    "Channel message",
+    "Text im Kanal"
+  ],
+  [
+    "Channel message",
+    "Channel message",
+    "Text im Kanal"
+  ],
+  [
+    "Text der DM",
+    "Direct message",
+    "Text der DM"
+  ],
+  [
+    "Direct message",
+    "Direct message",
+    "Text der DM"
+  ],
+  [
+    "Überschrift",
+    "Heading",
+    "Überschrift"
+  ],
+  [
+    "Heading",
+    "Heading",
+    "Überschrift"
+  ],
+  [
+    "Reliable and helpful",
+    "Reliable and helpful",
+    "Zuverlässig und hilfsbereit"
   ]
 ]

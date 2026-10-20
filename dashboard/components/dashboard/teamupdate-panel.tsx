@@ -40,6 +40,9 @@ import { toast } from "sonner";
 import { api } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import { InlineToggle, SwitchToggle } from "@/components/dashboard/form-elements";
+import { useLanguage } from "@/lib/i18n/LanguageContext";
+import { EmojiText } from "@/components/dashboard/emoji-field";
+import { TeamUpdateMessagePreview, fillTeamTemplate } from "./team-update-message-preview";
 import { DiscordEmojiText } from "@/components/dashboard/discord-emoji";
 import { ChannelPicker, MultiRolePicker, RolePicker } from "@/components/dashboard/pickers";
 
@@ -195,6 +198,7 @@ function ArtworkField({ value, label, onChange, onReading }: {
 
 export function TeamUpdatePanel({ guildId }: { guildId: string }) {
   useWebsiteLocale();
+  const { language } = useLanguage();
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState("");
   const [settings, setSettings] = useState<any>(null);
@@ -285,6 +289,7 @@ export function TeamUpdatePanel({ guildId }: { guildId: string }) {
         title: draft.title,
         body: draft.body,
         dm_body: draft.dm_body,
+        colour: draft.colour,
         enabled: draft.enabled,
         media: draft.media || {},
       });
@@ -722,40 +727,36 @@ export function TeamUpdatePanel({ guildId }: { guildId: string }) {
         {draft && (
           <fieldset disabled={busy === "template"} className="min-w-0 space-y-4">
             <Field label="Überschrift">
-              <input
-                value={draft.title || ""}
-                maxLength={200}
-                onChange={(e) => setDraft({ ...draft, title: e.target.value })}
-                className={INPUT}
-              />
+              <EmojiText value={draft.title || ""} limit={200} disabled={busy === "template"}
+                inputLabel={language === "de" ? "Überschrift" : "Heading"}
+                onChange={title => setDraft({ ...draft, title })} className={INPUT} />
             </Field>
 
             <Field
               label="Text im Kanal"
               hint="Platzhalter werden ersetzt. Eine geschweifte Klammer im Grund bricht nichts — unbekannte Platzhalter bleiben stehen."
             >
-              <textarea
-                value={draft.body || ""}
-                maxLength={limits.template ?? 1500}
-                rows={7}
-                onChange={(e) => setDraft({ ...draft, body: e.target.value })}
-                className={cn(INPUT, "font-mono text-[12px] leading-relaxed")}
-              />
+              <EmojiText value={draft.body || ""} limit={limits.template ?? 1500} rows={7}
+                inputLabel={language === "de" ? "Text im Kanal" : "Channel message"}
+                disabled={busy === "template"} onChange={body => setDraft({ ...draft, body })}
+                className={cn(INPUT, "text-[12px] leading-relaxed")} />
             </Field>
 
             <Field
               label="Text der DM"
               hint="Leer lassen heißt: keine DM für diese Aktion."
             >
-              <textarea
-                value={draft.dm_body || ""}
-                maxLength={limits.template ?? 1500}
-                rows={4}
-                onChange={(e) => setDraft({ ...draft, dm_body: e.target.value })}
-                className={cn(INPUT, "font-mono text-[12px] leading-relaxed")}
-              />
+              <EmojiText value={draft.dm_body || ""} limit={limits.template ?? 1500} rows={4}
+                inputLabel={language === "de" ? "Text der DM" : "Direct message"}
+                disabled={busy === "template"} onChange={dm_body => setDraft({ ...draft, dm_body })}
+                className={cn(INPUT, "text-[12px] leading-relaxed")} />
             </Field>
 
+            <Field label={language === "de" ? "Akzentfarbe" : "Accent colour"}>
+              <input type="color" aria-label={language === "de" ? "Akzentfarbe" : "Accent colour"}
+                value={'#' + Number(draft.colour ?? 0x5865f2).toString(16).padStart(6,'0')}
+                onChange={event => setDraft({ ...draft, colour: parseInt(event.target.value.slice(1),16) })} className="h-10 w-16 rounded-lg border border-white/10 bg-transparent" />
+            </Field>
             <div className="grid min-w-0 gap-4 md:grid-cols-2">
               {(["thumbnail", "image"] as const).map(slot => <ArtworkField key={`${guildId}-${openAction}-${slot}`}
                 value={draft.media?.[slot] || { source: "none" }}
@@ -799,42 +800,27 @@ export function TeamUpdatePanel({ guildId }: { guildId: string }) {
           </fieldset>
         )}
 
-        {/* Vorschau */}
-        {preview && (
-          <div className={SUB}>
-            <div className={LBL}>
-              <Eye className="h-3 w-3" />
-              So sähe es aus
+        {/* Website presentation is separate; both previews use the current draft. */}
+        {preview?.action === openAction && draft && (
+          <div className="space-y-4 border-t border-white/10 pt-5">
+            <div className="flex items-center justify-between gap-3" data-no-translate>
+              <h4 className="flex items-center gap-2 text-sm font-semibold text-white"><Eye size={16} />{language === "de" ? "Live-Vorschau" : "Live preview"}</h4>
+              <span className="rounded-full border border-white/10 px-3 py-1 text-[10px] text-slate-400">{drafts[openAction] ? (language === "de" ? "Ungespeicherter Entwurf" : "Unsaved draft") : (language === "de" ? "Gespeicherte Vorlage" : "Saved template")}</span>
             </div>
-            <div
-              className="rounded-xl cloudtix-workspace-card bg-[#151515] border-l-4 p-3.5"
-              style={{
-                borderLeftColor: `#${Number(preview.colour || 0)
-                  .toString(16)
-                  .padStart(6, "0")}`,
-              }}
-            >
-              <div className="flex items-start justify-between gap-3">
-                <div className="min-w-0 flex-1">
-                  <div className="font-bold text-white text-sm mb-1.5">
-                    <DiscordEmojiText text={preview.action === openAction ? preview.title : draft?.title || ""} />
-                  </div>
-                  <div className="text-[12px] text-slate-300 whitespace-pre-wrap leading-relaxed">
-                    <DiscordEmojiText text={preview.action === openAction ? preview.text : draft?.body || ""} />
-                  </div>
-                </div>
-                <ArtworkPreview small src={artworkUrl(draft?.media?.thumbnail, guildId, openAction, "thumbnail")} />
-              </div>
-              <ArtworkPreview src={artworkUrl(draft?.media?.image, guildId, openAction, "image")} />
+            <div className="grid min-w-0 gap-5 xl:grid-cols-2">
+              {(["body", "dm_body"] as const).map(field => <section key={field} className="min-w-0 space-y-3">
+                <p data-no-translate className="text-xs font-semibold text-slate-400">{field === "body" ? (language === "de" ? "Discord-Kanalnachricht" : "Discord channel message") : (language === "de" ? "Private Discord-Nachricht" : "Private Discord message")}</p>
+                {draft[field]?.trim() ? <TeamUpdateMessagePreview
+                  title={fillTeamTemplate(draft.title || "", preview.values || {})}
+                  body={fillTeamTemplate(draft[field], preview.values || {})}
+                  colour={draft.colour ?? preview.colour} language={language}
+                  footer={language === "de" ? "Bereitgestellt von CloudTIX" : "Powered by CloudTIX"}
+                  thumbnail={artworkUrl(draft.media?.thumbnail, guildId, openAction, "thumbnail")}
+                  image={artworkUrl(draft.media?.image, guildId, openAction, "image")} />
+                  : <p data-no-translate className="rounded-xl border border-dashed border-white/10 p-5 text-xs text-slate-500">{language === "de" ? "Kein Nachrichtentext eingestellt." : "No message text configured."}</p>}
+              </section>)}
             </div>
-            <p className="mt-2 text-xs text-slate-500">Textvorschau der gespeicherten Vorlage. Bilder zeigen deinen aktuellen Entwurf.</p>
-            <p className="text-[11px] text-slate-500 italic mt-2">
-              {preview.enabled
-                ? preview.channel_id
-                  ? `Geht nach #${channelName(preview.channel_id)}.`
-                  : "Kein Kanal eingestellt — wird nicht gesendet."
-                : "Diese Ankündigung ist ausgeschaltet."}
-            </p>
+            <p className="text-[11px] text-slate-500 italic">{draft.enabled ? targetOf(openAction) ? `Geht nach #${channelName(targetOf(openAction))}.` : "Kein Kanal eingestellt — wird nicht gesendet." : "Diese Ankündigung ist ausgeschaltet."}</p>
           </div>
         )}
       </div>

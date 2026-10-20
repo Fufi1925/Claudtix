@@ -123,6 +123,9 @@ PLACEHOLDERS = (
     "{user}",        # Erwaehnung der betroffenen Person
     "{user_name}",   # ihr Anzeigename
     "{user_id}",
+    "{user_username}",
+    "{actor_details}",
+    "{actor_name}",
     "{alt}",         # alte Rolle (Erwaehnung)
     "{alt_name}",
     "{neu}",         # neue Rolle (Erwaehnung)
@@ -207,6 +210,27 @@ DEFAULT_DM = {
         "**Grund:** {grund}"
     ),
 }
+
+
+# Keep exact old stock text recognizable without rewriting custom templates.
+LEGACY_DEFAULTS = {action: {'title': DEFAULT_TITLES[action], 'body': DEFAULT_TEMPLATES[action], 'dm_body': DEFAULT_DM[action]} for action in ACTIONS}
+from utils.team_update_copy import defaults as card_defaults
+DEFAULT_TITLES = {action: card_defaults(action)['title'] for action in ACTIONS}
+DEFAULT_TEMPLATES = {action: card_defaults(action)['body'] for action in ACTIONS}
+DEFAULT_DM = {action: card_defaults(action)['dm_body'] for action in ACTIONS}
+DEFAULT_COLOURS[ACTION_UPRANK] = 0x5865F2
+
+
+def template_copy(action, field, value, language):
+    import re
+    from utils import guild_i18n
+    def normalized(text):
+        return ' '.join(re.sub(r'<a?:([A-Za-z0-9_]+):[0-9]+>', r'<emoji:\1>', str(text or '')).split())
+    if field == "dm_body" and value == "": return ""
+    legacy = LEGACY_DEFAULTS[action][field]
+    known = [legacy, guild_i18n.translate(legacy, 'en'), guild_i18n.translate(legacy, 'de')]
+    known += [card_defaults(action, code)[field] for code in ('en','de')]
+    return card_defaults(action, language)[field] if not value or normalized(value) in {normalized(v) for v in known} else value
 
 
 # ── Schema ───────────────────────────────────────────────────────────
@@ -572,18 +596,21 @@ async def get_templates(guild_id: int) -> dict[str, dict]:
                     "enabled": bool(row["enabled"]),
                 }
 
+    from utils import guild_locale
+    language = guild_locale.language(guild_id)
     out: dict[str, dict] = {}
     for aktion in ACTIONS:
         eintrag = gespeichert.get(aktion, {})
         out[aktion] = {
             "action": aktion,
+            "language": language,
             "media": {slot: artwork.get((aktion, slot), {"source": "none", "url": ""})
                       for slot in team_update_media.SLOTS},
-            "label": ACTION_LABELS[aktion],
-            "title": eintrag.get("title") or DEFAULT_TITLES[aktion],
-            "body": eintrag.get("body") or DEFAULT_TEMPLATES[aktion],
-            "dm_body": eintrag.get("dm_body") or DEFAULT_DM[aktion],
-            "colour": eintrag.get("colour") or DEFAULT_COLOURS[aktion],
+            "label": card_defaults(aktion, language)["title"],
+            "title": template_copy(aktion, "title", eintrag.get("title"), language),
+            "body": template_copy(aktion, "body", eintrag.get("body"), language),
+            "dm_body": template_copy(aktion, "dm_body", eintrag.get("dm_body"), language),
+            "colour": eintrag.get("colour", DEFAULT_COLOURS[aktion]),
             # Fehlt der Eintrag, ist die Aktion an: ein Server, der nie
             # eine Vorlage angefasst hat, soll trotzdem ankuendigen.
             "enabled": eintrag.get("enabled", True),
@@ -1017,11 +1044,9 @@ def render(vorlage: str, werte: dict) -> str:
     KeyError auffliegen, und die Ankuendigung fiele ganz aus. Ein
     unbekannter Platzhalter bleibt hier einfach stehen.
     """
-    text = str(vorlage or "")
-    for schluessel in PLACEHOLDERS:
-        name = schluessel.strip("{}")
-        text = text.replace(schluessel, str(werte.get(name, "")))
-    return text
+    import re
+    allowed = {token.strip('{}') for token in PLACEHOLDERS}
+    return re.sub(r'\{([a-z_]+)\}', lambda match: str(werte.get(match[1], '')) if match[1] in allowed else match[0], str(vorlage or ''))
 
 
 def signature_line(signer_ids: list[int]) -> str:
