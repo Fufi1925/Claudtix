@@ -119,9 +119,8 @@ const server = http.createServer((req, res) => {
             namespace: "fixture",
           }));
           build.onLoad({ filter: /.*/, namespace: "fixture" }, () => ({
-            contents:
-              'export const api={getBotEmojis:(signal)=>fetch("/catalog",{signal}).then(async r=>{if(!r.ok)throw new Error("Catalog temporarily unavailable");return r.json()})};',
-            loader: "js",
+            contents: fs.readFileSync(root + "/tests/fixtures/emoji-api.ts", "utf8"),
+            loader: "ts",
           }));
         },
       },
@@ -378,6 +377,26 @@ const server = http.createServer((req, res) => {
         .isEnabled(),
     );
     await cold.close();
+    // Real application panel: category icons and question text keep animated
+    // Discord values through the existing save callbacks; titles render images.
+    const applications = page.locator("#applications");
+    assert.equal(await applications.locator('[role="textbox"] img').count(), 2);
+    const categoryButton = applications.getByRole("button", { name: /Moderator.*3 Fragen/ });
+    const category = categoryButton.locator("..");
+    await categoryButton.click();
+    const question = category.getByRole("textbox", { name: "Frage 1", exact: true });
+    await question.fill("Warum <a:cloudy__test__emoji:123456789012345678>?");
+    assert.equal(await question.locator("img").count(), 1);
+    await category.getByTitle("Emoji wählen").click();
+    await popup.waitFor();
+    await popup.getByRole("button", { name: "Farbe", exact: true }).click();
+    await popup.locator('button[aria-label="COLOR"]').click();
+    await popup.getByRole("button", { name: "Emoji-Auswahl schließen" }).click();
+    await category.getByRole("button", { name: /Speichern/ }).click();
+    await page.waitForFunction(() => window.applicationCategorySaved);
+    const saved = await page.evaluate(() => window.applicationCategorySaved);
+    assert.equal(saved.emoji, "<a:cloudy__test__emoji:123456789012345678>");
+    assert.equal(saved.questions[0], "Warum <a:cloudy__test__emoji:123456789012345678>?");
     assert.deepEqual(errors, []);
     await page.screenshot({ path: output + "/screenshot.png", fullPage: true });
     console.log(
@@ -403,6 +422,7 @@ const server = http.createServer((req, res) => {
           "legacy animation flag",
           "label-wrapped editor clicks",
           "return to typing from picker",
+          "application category and question emoji save",
         ],
       }),
     );

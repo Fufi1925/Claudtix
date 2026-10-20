@@ -9,6 +9,7 @@ import { DiscordEmojiText } from "@/components/dashboard/discord-emoji";
 import { ComposeMessagePreview } from "@/components/dashboard/compose-message-preview";
 import { StickyMessageEditor } from "@/components/dashboard/sticky-message-editor";
 import { TaskCardEditor } from "@/components/dashboard/todo-card-editor";
+import { ApplicationsPanel } from "@/components/dashboard/applications-panel";
 const raw = "<a:cloudy__test__emoji:123456789012345678>";
 function App() {
   const [value, change] = useState("Start " + raw + " Ende");
@@ -65,6 +66,9 @@ function App() {
           suggestions={[]}
         />
         <output>{JSON.stringify(sticky)}</output>
+      </section>
+      <section id="applications">
+        <ApplicationsPanel guildId="123" />
       </section>
       <button id="dialog-open" onClick={() => setDialog(true)}>
         Dialog

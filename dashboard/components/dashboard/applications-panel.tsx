@@ -23,6 +23,7 @@ import { toast } from "sonner";
 import { api } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import { DiscordEmoji } from "@/components/dashboard/discord-emoji";
+import { EmojiDraftField, EmojiOnly, EmojiText } from "@/components/dashboard/emoji-field";
 import { ChannelPicker, MultiRolePicker } from "@/components/dashboard/pickers";
 import { SwitchToggle } from "@/components/dashboard/form-elements";
 
@@ -113,17 +114,20 @@ function QuestionList({
           <span className="shrink-0 mt-3 text-[11px] font-black text-slate-500 w-5">
             {index + 1}.
           </span>
-          <input
-            value={frage}
-            maxLength={300}
-            onChange={(e) => {
-              const next = [...questions];
-              next[index] = e.target.value;
-              onChange(next);
-            }}
-            placeholder="Warum möchtest du ins Team?"
-            className={INPUT}
-          />
+          <div className="min-w-0 flex-1">
+            <EmojiText
+              value={frage}
+              limit={300}
+              inputLabel={`Frage ${index + 1}`}
+              onChange={(value) => {
+                const next = [...questions];
+                next[index] = value;
+                onChange(next);
+              }}
+              placeholder="Warum möchtest du ins Team?"
+              className={INPUT}
+            />
+          </div>
           <button
             onClick={() => onChange(questions.filter((_, i) => i !== index))}
             className="shrink-0 mt-2.5 text-slate-600 hover:text-red-400 transition-colors"
@@ -238,12 +242,10 @@ function CategoryCard({
               </Field>
             </div>
             <Field label="Emoji" hint="Steht im Auswahlmenü.">
-              <input
+              <EmojiOnly
                 value={entwurf.emoji}
-                maxLength={80}
-                onChange={(e) => setEntwurf({ ...entwurf, emoji: e.target.value })}
+                onChange={(emoji) => setEntwurf((current) => ({ ...current, emoji }))}
                 placeholder="🛡️"
-                className={INPUT}
               />
             </Field>
           </div>
@@ -557,13 +559,10 @@ export function ApplicationsPanel({ guildId }: { guildId: string }) {
 
                 <div className="grid md:grid-cols-2 gap-5">
                   <Field label="Überschrift">
-                    <input
+                    <EmojiDraftField
                       defaultValue={panel.embed_title}
-                      maxLength={250}
-                      onBlur={(e) =>
-                        e.target.value !== panel.embed_title &&
-                        patchPanel(panel.panel_id, { embed_title: e.target.value })
-                      }
+                      limit={250}
+                      onCommit={(embed_title) => patchPanel(panel.panel_id, { embed_title })}
                       className={INPUT}
                     />
                   </Field>
@@ -584,16 +583,11 @@ export function ApplicationsPanel({ guildId }: { guildId: string }) {
                 </div>
 
                 <Field label="Beschreibung">
-                  <textarea
+                  <EmojiDraftField
                     defaultValue={panel.embed_description}
                     rows={2}
-                    maxLength={4000}
-                    onBlur={(e) =>
-                      e.target.value !== panel.embed_description &&
-                      patchPanel(panel.panel_id, {
-                        embed_description: e.target.value,
-                      })
-                    }
+                    limit={4000}
+                    onCommit={(embed_description) => patchPanel(panel.panel_id, { embed_description })}
                     placeholder="Wähle unten aus, wofür du dich bewerben möchtest."
                     className={INPUT}
                   />

@@ -1382,7 +1382,7 @@ class Verification (commands .Cog ):
 
         # One external link is the entire user flow. Discord OAuth runs on the
         # website, where only the `identify` and `guilds` scopes are requested.
-        label = (settings.get("button_label") or "Verify")[:80]
+        label = (settings.get("button_label") or verify_store.DEFAULTS["button_label"])[:80]
         button_emojis = verify_store.panel_button_emojis()
         if preview:
             buttons = [
@@ -1405,7 +1405,7 @@ class Verification (commands .Cog ):
             sections.append(verify_store.blacklist_notice())
         footer = fill("panel_footer")
         if preview:
-            footer = f"{footer} · Preview — button disabled.".strip(" ·")
+            footer = f"{footer} · Vorschau — Button deaktiviert.".strip(" ·")
 
         return ConfigurablePanel(
             title=fill("panel_title"),

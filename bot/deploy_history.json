@@ -1,6 +1,12 @@
 {
  "commits": [
   {
+   "commit": "2dfd11852cfabf92bbda5f204a8d7299c2fed612",
+   "at": "1792484749",
+   "subject": "Unbeabsichtigtes Öffnen der Emoji-Auswahl beim Textklick verhindern",
+   "body": "Einige Dashboard-Panels, darunter die Verifizierung, umschließen den\nBild-Emoji-Editor und seinen Auswahlbutton mit einem HTML-Label. Weil ein\ncontenteditable-Element für den Browser kein zugeordnetes Formularelement\nist, leitete das Label einen Klick in den Text zusätzlich an den ersten\nButton weiter. Die Emoji-Auswahl öffnete sich und übernahm den Fokus.\n\nDer gemeinsame RichEmojiEditor unterbindet diese Standardaktion des\nKlickereignisses. Text und Bild-Emojis lassen sich anklicken, ohne die\nAuswahl auszulösen. Ein Klick zurück ins Textfeld schließt eine geöffnete\nAuswahl und erlaubt direktes Weiterschreiben. Der ausdrückliche Klick auf\nden Emoji-Button bleibt wirksam; Fokus, Cursor und Ereignisweitergabe\nbleiben erhalten. Die Änderung gilt auch für Entwurfsfelder und die\nweiteren Panels mit dem gemeinsamen Editor.\n\nDie Browser-Testseite bildet jetzt ein Label um Textfeld und Emoji-Button\nwie im betroffenen Panel ab. Vor der Korrektur reproduzierte der neue\nTest das unerwünschte Öffnen (eine Auswahl statt null). Nach der Korrektur\nbestanden alle 16 Chromium-Szenarien ohne JavaScriptfehler, einschließlich\nText-/Bildklicks, ausbleibender Katalogabfrage beim Textklick, expliziter\nAuswahlöffnung und Weiterschreiben nach Rückkehr aus der Auswahl.\nAlle 65 Dashboard-JavaScript-Tests und die TypeScript-Prüfung bestanden.\ngit diff --check war sauber. Kein zusätzlicher lokaler Produktionsbuild\nund keine erneuten Python-Laufzeittests für diese reine Klickkorrektur.\nDie Dokumentation wurde ergänzt und das vollständige Tester-Archiv mit\ntools/freeze_history.py vor dem Commit aktualisiert."
+  },
+  {
    "commit": "fbdd65a86cfd401b5f404a961031b86523e64e71",
    "at": "1792445182",
    "subject": "Emoji-Bilder beim Bearbeiten erhalten und leere Auswahlfenster beheben",

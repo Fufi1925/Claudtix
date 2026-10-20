@@ -725,11 +725,11 @@ export function VerifyPanel({ guildId }: { guildId: string }) {
                 subtitle="Diese Nachricht sehen neue Mitglieder im Discord-Kanal."
               >
                 <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/[.07] cloudtix-workspace-field bg-[#1a1a1a] p-4">
-                  <p className="max-w-sm text-sm leading-relaxed text-slate-400">Die Standardvorlage ist Englisch, nutzt Custom-Emojis und wird als Components V2 gesendet. Eigene Texte sind weiterhin möglich.</p>
+                  <p className="max-w-sm text-sm leading-relaxed text-slate-400">Die deutsche Standardvorlage nutzt Custom-Emojis, einen animierten deutschen Banner und Components V2. Eigene Texte sind weiterhin möglich.</p>
                   <button type="button" disabled={p.busy || !p.data?.text_defaults} className="rounded-xl border border-white/10 px-4 py-2.5 text-sm text-slate-200 hover:bg-white/5 disabled:opacity-50" onClick={() => {
                     for (const key of ["panel_title", "panel_text", "panel_footer", "button_label"]) p.set(key, p.data.text_defaults[key]);
-                    toast.info("Englische Standardvorlage geladen. Speichern und das Discord-Panel aktualisieren, um sie zu veröffentlichen.");
-                  }}>Englische Vorlage verwenden</button>
+                    toast.info("Deutsche Standardvorlage geladen. Speichern und das Discord-Panel aktualisieren, um sie zu veröffentlichen.");
+                  }}>Deutsche Vorlage verwenden</button>
                 </div>
                 <div className="flex flex-wrap gap-1.5">
                   {Object.entries(p.data?.placeholders || {}).map(
@@ -1087,13 +1087,13 @@ export function VerifyPanel({ guildId }: { guildId: string }) {
                         APP
                       </span>
                     </p>
-                    <p className="text-xs text-slate-600">Components V2 · English defaults</p>
+                    <p className="text-xs text-slate-600">Components V2 · Deutsche Standardvorlage</p>
                   </div>
                 </div>
                 <p className="text-lg font-bold text-white">
                   <DiscordEmojiText
                     text={fill(
-                      p.value("panel_title") || "Server verification",
+                      p.value("panel_title") || "Server-Verifizierung",
                       roleName,
                       serverName,
                     )}
@@ -1103,7 +1103,7 @@ export function VerifyPanel({ guildId }: { guildId: string }) {
                   <DiscordEmojiText
                     text={fill(
                       p.value("panel_text") ||
-                        "Please use the button below to verify and access the server.",
+                        "Verifiziere dich über den Button unten, um Zugang zum Server zu erhalten.",
                       roleName,
                       serverName,
                     )}
@@ -1111,17 +1111,17 @@ export function VerifyPanel({ guildId }: { guildId: string }) {
                 </p>
                 {p.value("server_blacklist_enabled") && (p.value("blacklisted_guild_ids") || []).length > 0 && (
                   <p className="mt-3 whitespace-pre-wrap text-xs leading-relaxed text-slate-400">
-                    <DiscordEmojiText text={p.data?.blacklist_notice || "Your authorized server list is checked regularly. Joining a restricted server removes your verification roles. Leave it, then verify again."} />
+                    <DiscordEmojiText text={p.data?.blacklist_notice || "Deine autorisierten Servermitgliedschaften werden regelmäßig geprüft. Wenn du einem gesperrten Server beitrittst, werden deine Verifizierungsrollen entfernt. Verlasse ihn und verifiziere dich erneut."} />
                   </p>
                 )}
                 {/* Use the same public artwork as the Discord Components-V2 panel. */}
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={p.data?.panel_banner_url || "/verify-cloudtix-v2.gif"} alt="Please verify yourself to gain access — CloudTIX" className="mt-3 aspect-[25/8] w-full rounded-xl bg-[#101113] object-contain" />
+                <img src={p.data?.panel_banner_url || "/verify-cloudtix-de-v2.gif"} alt="Bitte verifiziere dich, um Zugang zu erhalten — CloudTIX" className="mt-3 aspect-[25/8] w-full rounded-xl bg-[#101113] object-contain" />
                 <div className="mt-4 flex flex-wrap gap-2 border-t border-white/15 pt-3">
                   <div className="flex items-center justify-center gap-2 rounded-lg border border-white/15 bg-[#202124] px-4 py-2.5 text-sm font-semibold text-white">
                     <DiscordEmojiText text={p.data?.button_emojis?.verify || "✅"} />
                     <DiscordEmojiText
-                      text={p.value("button_label") || "Verify"}
+                      text={p.value("button_label") || "Verifizieren"}
                     />
                   </div>
                 </div>

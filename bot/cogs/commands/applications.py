@@ -38,6 +38,7 @@ from discord.ext import commands, tasks
 from utils import application_store as store
 from utils.cv2 import CV2
 from utils.emoji import CROSS, TICK, ZWRENCH
+from utils.component_emojis import label_emoji
 from utils.panels import from_embed
 
 logger = logging.getLogger(__name__)
@@ -64,10 +65,10 @@ class ApplicationPanelView(discord.ui.View):
 
         optionen = []
         for kategorie in (panel or {}).get("categories", []):
-            emoji = kategorie.get("emoji") or None
+            label, emoji = label_emoji(kategorie["name"], kategorie.get("emoji"))
             optionen.append(
                 discord.SelectOption(
-                    label=kategorie["name"][:100],
+                    label=label,
                     value=str(kategorie["category_id"]),
                     description=(kategorie.get("description") or "")[:100] or None,
                     emoji=emoji,

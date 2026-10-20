@@ -80,16 +80,17 @@ LEGACY_PANEL_TEXT = (
 
 def panel_banner_url() -> str:
     from utils.links import dashboard_url, PUBLIC_WEBSITE_URL
-    return f"{dashboard_url() or PUBLIC_WEBSITE_URL}/verify-cloudtix-v2.gif"
+    return f"{dashboard_url() or PUBLIC_WEBSITE_URL}/verify-cloudtix-de-v2.gif"
 
 
 def blacklist_notice() -> str:
     from utils.links import dashboard_url, PUBLIC_WEBSITE_URL
     return (
-        f"{bot_emoji.LOCK} **Server membership checks**\n"
-        "Server memberships are rechecked. Joining a restricted server removes your roles; "
-        "leave it and verify again. Your revocable refresh grant is encrypted. "
-        f"[Privacy]({dashboard_url() or PUBLIC_WEBSITE_URL}/privacy)"
+        f"{bot_emoji.LOCK} **Prüfung der Servermitgliedschaften**\n"
+        "Servermitgliedschaften werden regelmäßig geprüft. Wenn du einem gesperrten Server beitrittst, "
+        "werden deine Verifizierungsrollen entfernt. Verlasse ihn und verifiziere dich erneut. "
+        "Deine widerrufbare Autorisierung wird verschlüsselt gespeichert. "
+        f"[Datenschutz]({dashboard_url() or PUBLIC_WEBSITE_URL}/privacy)"
     )
 
 
@@ -107,12 +108,12 @@ DEFAULTS: dict[str, Any] = {
     # ── the texts ────────────────────────────────────────────────
     # The defaults are what most servers will never change, so they say
     # what happens rather than just "verify yourself".
-    "panel_title": f"{bot_emoji.TICK} Server verification",
+    "panel_title": f"{bot_emoji.TICK} Server-Verifizierung",
     "panel_text": (
-        "Please use the button below to verify and access the server."
+        "Verifiziere dich über den Button unten, um Zugang zum Server zu erhalten."
     ),
-    "panel_footer": "Powered by CloudTIX Bot",
-    "button_label": "Verify",
+    "panel_footer": "Bereitgestellt von CloudTIX Bot",
+    "button_label": "Verifizieren",
     "captcha_label": "Use CAPTCHA instead",
     "success_text": (
         f"{bot_emoji.TADAA} You're verified, {{user}}!\n"
@@ -419,19 +420,21 @@ def normalise(settings: dict) -> dict:
         "Verifizierung erforderlich",
         "Verification Required", f"{bot_emoji.WARNING} Server-Verifizierung",
         f"{bot_emoji.WARNING} Verify your account",
+        f"{bot_emoji.TICK} Server verification",
     }:
         out["panel_title"] = DEFAULTS["panel_title"]
 
     if str(out.get("panel_text") or "").strip() in {
         LEGACY_PANEL_TEXT,
         LEGACY_PANEL_TEXT.replace("CloudTIX Bot checks", "CloudTIX checks"),
+        "Please use the button below to verify and access the server.",
         "Welcome to **{server}**! Click **Verify with Discord** to unlock your server roles.\n"
         "Sign in on Discord and approve the verification request.",
     }:
         out["panel_text"] = DEFAULTS["panel_text"]
-    if str(out.get("button_label") or "").strip() == "Verify with Discord":
+    if str(out.get("button_label") or "").strip() in {"Verify with Discord", "Verify"}:
         out["button_label"] = DEFAULTS["button_label"]
-    if str(out.get("panel_footer") or "").strip() in {"Powered by CloudTIX", "Bereitgestellt von CloudTIX"}:
+    if str(out.get("panel_footer") or "").strip() in {"Powered by CloudTIX", "Powered by CloudTIX Bot", "Bereitgestellt von CloudTIX"}:
         out["panel_footer"] = DEFAULTS["panel_footer"]
 
     if str(out.get("blacklist_text") or "").strip() == (
