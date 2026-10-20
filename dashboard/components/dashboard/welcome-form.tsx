@@ -25,6 +25,8 @@ import { toast } from "sonner";
 import { useSession } from "next-auth/react";
 import { api } from "@/lib/api";
 import { PUBLIC_WEBSITE_URL } from "@/lib/website";
+import { useLanguage } from "@/lib/i18n/LanguageContext";
+import { translateWebsiteText } from "@/lib/i18n/dom-translations";
 import { cn } from "@/lib/utils";
 import { InlineToggle } from "@/components/dashboard/form-elements";
 import { ChannelPicker } from "@/components/dashboard/pickers";
@@ -69,17 +71,20 @@ const TOKENS = [
  * soll. Ohne Verbindung bekommt man schlichte Vorlagen -- brauchbar,
  * nur ohne Bild.
  */
-function standardCard(kind: "welcome" | "leave") {
+function standardCard(kind: "welcome" | "leave", language: "en" | "de" = "en") {
   return {
-    title: kind === "leave" ? "Goodbye" : "Welcome",
-    description: kind === "leave" ? "**{user_nick}** has left **{server_name}**. Thanks for being part of us." : "Welcome {user} to **{server_name}**! Make yourself at home.",
+    title: translateWebsiteText(kind === "leave" ? "Goodbye" : "Welcome", language),
+    description: translateWebsiteText(kind === "leave" ? "**{user_nick}** has left **{server_name}**. Thanks for being part of us." : "Welcome {user} to **{server_name}**! Make yourself at home.", language),
     color: "#000000",
     thumbnail: "{user_avatar}",
-    image: `${PUBLIC_WEBSITE_URL}/greetings/${kind === "leave" ? "goodbye" : "welcome"}-cloudtix-v1.gif`,
+    image: `${PUBLIC_WEBSITE_URL}/greetings/${kind === "leave" ? "goodbye" : "welcome"}${language === "de" ? "-de" : ""}-cloudtix-v1.gif`,
   };
 }
 function isStandardBanner(url: string, kind: "welcome" | "leave") {
-  try { return new URL(url, PUBLIC_WEBSITE_URL).pathname === `/greetings/${kind === "leave" ? "goodbye" : "welcome"}-cloudtix-v1.gif`; }
+  try {
+    const name = kind === "leave" ? "goodbye" : "welcome";
+    return ["", "-de"].some(suffix => new URL(url, PUBLIC_WEBSITE_URL).pathname === `/greetings/${name}${suffix}-cloudtix-v1.gif`);
+  }
   catch { return false; }
 }
 
@@ -165,14 +170,15 @@ export function WelcomeForm({
   guildId: string;
 }) {
   const { data: session } = useSession();
+  const { language } = useLanguage();
   const previewAvatar = session?.user?.image || "https://cdn.discordapp.com/embed/avatars/0.png";
   const [config, setConfig] = useState<GreetingConfig>(() => {
     const existing = initialConfig.embed_data || {};
     const hasCard = Object.values(existing).some(value => value !== null && value !== "");
     return { ...initialConfig,
       welcome_type: initialConfig.welcome_type || "embed",
-      welcome_message: initialConfig.welcome_message || standardCard(kind).description,
-      embed_data: hasCard ? { ...existing, color: existing.color || "#000000" } : standardCard(kind),
+      welcome_message: initialConfig.welcome_message || standardCard(kind, language).description,
+      embed_data: hasCard ? { ...existing, color: existing.color || "#000000" } : standardCard(kind, language),
     };
   });
   const [saved, setSaved] = useState<GreetingConfig>(config);
@@ -190,7 +196,7 @@ export function WelcomeForm({
     return () => { alive = false; window.removeEventListener("cloudtix-greeting-image", changed); };
   }, [guildId, kind]);
   const showStandardBanner = kind === "leave" ? config.image_enabled !== false && !config.image_url?.trim() : welcomeImage.enabled && !welcomeImage.url;
-  const bannerKind = kind === "leave" ? "goodbye" : "welcome";
+  const bannerKind = `${kind === "leave" ? "goodbye" : "welcome"}${language === "de" ? "-de" : ""}`;
 
 
   // Die Vorlagen vom Bot holen. Er liest die Emoji-Codes aus
@@ -349,7 +355,7 @@ export function WelcomeForm({
               ].map((o) => (
                 <button
                   key={o.id}
-                  onClick={() => setConfig({ ...config, welcome_type: o.id, ...(o.id === "embed" && !config.embed_data ? { embed_data: standardCard(kind) } : {}) })}
+                  onClick={() => setConfig({ ...config, welcome_type: o.id, ...(o.id === "embed" && !config.embed_data ? { embed_data: standardCard(kind, language) } : {}) })}
                   className={cn(
                     "text-left rounded-2xl border p-4 transition-all",
                     (config.welcome_type || "embed") === o.id
@@ -414,7 +420,7 @@ export function WelcomeForm({
         </div>
 
         {kind === "leave" && <section className="rounded-2xl border border-white/[.07] cloudtix-workspace-card bg-[#202124] p-4 sm:p-6 space-y-5">
-          <InlineToggle disabled={saving || testing} checked={!!config.image_enabled} onCheckedChange={value => setConfig({ ...config, image_enabled: value })} label="Bild beim Abschied" hint="Animiertes CloudTIX-Banner mit englischem Abschied und Logo." />
+          <InlineToggle disabled={saving || testing} checked={!!config.image_enabled} onCheckedChange={value => setConfig({ ...config, image_enabled: value })} label="Bild beim Abschied" hint="Animiertes CloudTIX-Banner in der Bot-Sprache aus dem Setup." />
           <Field label="Eigenes Hintergrundbild" hint="Leer lassen für das animierte CloudTIX-Standardbanner.">
             <input aria-label="Eigenes Hintergrundbild" value={config.image_url || ""} disabled={!config.image_enabled || saving || testing} onChange={e => setConfig({ ...config, image_url: e.target.value })} placeholder="https://…/hintergrund.png" className={INPUT} />
           </Field>
@@ -731,7 +737,7 @@ export function WelcomeForm({
                     welcome_type: t.type,
                     ...(t.type === "simple"
                       ? { welcome_message: t.message }
-                      : { embed_data: t.embed as any }),
+                      : { embed_data: isStandardBanner(t.embed?.image || "", kind) ? standardCard(kind, language) : t.embed as any }),
                   })
                 }
                 className="w-full text-left px-4 py-3 rounded-xl cloudtix-workspace-field bg-[#0f0f0f] border border-slate-800 text-sm text-slate-300 hover:text-primary hover:border-primary/30 transition-all"

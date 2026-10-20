@@ -173,8 +173,7 @@ export function GreetExtrasPanel({
             <div>
               <h3 className="font-bold text-white">Bild bei der Begrüßung</h3>
               <p className="text-[11px] text-slate-500 mt-0.5">
-                Das animierte CloudTIX-Banner mit englischer Begrüßung. Aus heißt:
-                nur die Textnachricht.
+                Das animierte CloudTIX-Banner folgt der Bot-Sprache im Setup. Aus heißt: nur die Textnachricht.
               </p>
             </div>
           </div>

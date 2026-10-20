@@ -378,5 +378,15 @@
     "{0} Rollen liegen auf/über der Botrolle: ",
     "{0} roles are at or above the bot role: ",
     "{0} Rollen liegen auf/über der Botrolle: "
+  ],
+  [
+    "Animiertes CloudTIX-Banner in der Bot-Sprache aus dem Setup.",
+    "Animated CloudTIX banner in the bot language selected in Setup.",
+    "Animiertes CloudTIX-Banner in der Bot-Sprache aus dem Setup."
+  ],
+  [
+    "Das animierte CloudTIX-Banner folgt der Bot-Sprache im Setup. Aus heißt: nur die Textnachricht.",
+    "The animated CloudTIX banner follows the bot language selected in Setup. When disabled, only the text message is sent.",
+    "Das animierte CloudTIX-Banner folgt der Bot-Sprache im Setup. Aus heißt: nur die Textnachricht."
   ]
 ]

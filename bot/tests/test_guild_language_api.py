@@ -86,3 +86,38 @@ def test_ticket_ai_uses_the_server_language_even_with_a_legacy_module_language(m
                 assert expected in prompts[-1]
                 assert ('English' if gid == 123 else 'German') in guild_locale.ai_instruction()
     asyncio.run(scenario())
+
+
+def test_greeting_payloads_include_one_selected_banner_not_both_languages(monkeypatch):
+    from io import BytesIO
+    from types import SimpleNamespace
+    import discord
+    from utils import greet_render, greet_extras
+    monkeypatch.setattr(guild_locale, '_languages', {123: 'en', 456: 'de'})
+    guild = SimpleNamespace(id=123, name='Fixture server', member_count=3, members=[], icon=None)
+    member = SimpleNamespace(guild=guild, id=7, name='Fixture', display_name='Fixture', mention='<@7>',
+                             display_avatar=SimpleNamespace(url='https://example.com/avatar.png'))
+    def media_urls(node):
+        if isinstance(node, list): return [url for child in node for url in media_urls(child)]
+        if not isinstance(node, dict): return []
+        own = [node['media']['url']] if isinstance(node.get('media'), dict) and 'url' in node['media'] else []
+        return own + [url for child in node.values() if isinstance(child, (dict, list)) for url in media_urls(child)]
+    async def scenario():
+        for gid in (123, 456):
+            guild.id = gid
+            for kind in ('welcome', 'leave'):
+                with guild_locale.scope(456 if gid == 123 else 123):
+                    saved = greeting_defaults.default_card(kind)
+                with guild_locale.scope(gid):
+                    name = greeting_defaults.banner_file(kind, gid)
+                    banner = discord.File(BytesIO(b'local fixture'), filename=name)
+                    try:
+                        if kind == 'welcome':
+                            payload = greet_render.message_payload({'welcome_type': 'embed', 'embed_data': saved}, member, banner)
+                        else:
+                            payload = greet_extras.message_payload({'leave_type': 'embed', 'leave_embed_data': saved}, member, banner)
+                        urls = media_urls(payload['view'].to_components())
+                        assert [url for url in urls if '/greetings/' in url or url.startswith('attachment://')] == ['attachment://' + name]
+                    finally:
+                        banner.close()
+    asyncio.run(scenario())

@@ -1,6 +1,12 @@
 {
  "commits": [
   {
+   "commit": "5642fb6ce3a54ad5f2bfde5adaed3b4e8bf5786f",
+   "at": "1792502830",
+   "subject": "Setup-Datenbankzugriffe bündeln und Serverdaten parallel laden",
+   "body": "Die zentrale Setup-Verbindung beginnt eine ausdrückliche Transaktion vor den Schema- und Datenabfragen. Der PostgreSQL-Adapter muss dadurch nicht für jede einzelne Schema- oder Leseanweisung eine neue Verbindung ausleihen und freigeben. Zusammengehörige Abfragen und Speicherungen teilen eine Transaktion; auch Fehler während der Schema-Prüfung schließen die Verbindung zuverlässig.\n\nDas Serverlayout lädt Serverdetails und Setup nach der bestehenden Zugangsprüfung parallel. Die beiden unabhängigen Wartezeiten addieren sich nicht mehr. Sprache, Präfix, Rechteprüfung und getrennte Erstbesuche bleiben erhalten.\n\nGeprüft: alle acht gezielten Python-Testdateien für Setup-Speicherung, Sprachzustellung, API-Kontext, Ticket-KI, Dashboard-KI und Verify erneut bestanden. TypeScript ohne Fehler geprüft; keine neuen Produkttexte oder Assets geändert. Der vollständige Produktionsbuild und die umfassenden Browser-/Regressionstests sind im vorherigen Commit dokumentiert. Es wird keine ungemessene produktive Ladezeit zugesichert. Vollständiges Historienarchiv vor dem Commit aktualisiert."
+  },
+  {
    "commit": "8879991065773643bbecb0ab8c2693c892203902",
    "at": "1792502661",
    "subject": "Server-Setup mit zentraler Sprache und Präfix einführen",
