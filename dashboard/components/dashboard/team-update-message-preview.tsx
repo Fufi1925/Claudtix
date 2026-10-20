@@ -15,8 +15,8 @@ function Inline({ text, language }: { text: string; language: 'en' | 'de' }) {
 }
 
 /** A separate website renderer for the native Discord card, with live drafts. */
-export function TeamUpdateMessagePreview({ title, body, colour, language, footer, thumbnail, image }: {
-  title: string; body: string; colour: number; language: 'en' | 'de'; footer: string; thumbnail?: string; image?: string;
+export function TeamUpdateMessagePreview({ title, body, colour, language, showBanner = true, thumbnail, image }: {
+  title: string; body: string; colour: number; language: 'en' | 'de'; showBanner?: boolean; thumbnail?: string; image?: string;
 }) {
   const accent = '#' + Math.max(0, Math.min(0xffffff, Number.isFinite(Number(colour)) ? Number(colour) : 0x5865f2)).toString(16).padStart(6,'0');
   return <article data-team-update-card data-no-translate data-theme-fixed="dark" className="relative overflow-hidden rounded-xl border border-white/[.08] bg-[#111214] px-5 py-5 shadow-lg sm:px-6" style={{ borderLeft:`4px solid ${accent}` }}>
@@ -29,6 +29,6 @@ export function TeamUpdateMessagePreview({ title, body, colour, language, footer
       return <div key={index} className="flex items-start gap-2.5"><span className="mt-0.5 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-white/[.045]"><DiscordEmojiText text={row[1]} /></span><p className="min-w-0 whitespace-pre-wrap break-words"><strong className="font-semibold text-[#dbdee1]">{row[2]}:</strong>{' '}<span className={mention ? (role ? 'rounded bg-emerald-500/10 px-1 text-emerald-400' : 'rounded bg-indigo-500/10 px-1 text-indigo-300') : ''}><Inline text={row[3]} language={language} /></span></p></div>;
     })}</div>
     {image && <img src={image} alt="" referrerPolicy="no-referrer" className="mt-5 max-h-64 w-full rounded-lg object-contain" />}
-    <div className="mt-5 border-t border-white/[.09] pt-3 text-xs text-[#949ba4]">{footer}</div>
+    {showBanner && <div className="mt-5 border-t border-white/[.09] pt-3"><img data-team-branding src="/support-footer.gif" alt="CloudTIX" className="h-auto w-full" /></div>}
   </article>;
 }

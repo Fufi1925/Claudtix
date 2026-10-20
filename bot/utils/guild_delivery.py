@@ -61,6 +61,20 @@ def _register(interaction):
     return gid
 
 
+def _followup_guild(token):
+    entry = _followups.get(token)
+    if entry and entry[1] > time.monotonic():
+        return entry[0]
+    _followups.pop(token, None)
+    return None
+
+
+def _webhook_guild(webhook):
+    # A deferred reply belongs to its interaction, even inside another job's
+    # context. Incoming webhook objects often have no cached guild object.
+    return getattr(webhook, "guild_id", None) or _followup_guild(webhook.token) or _guild(webhook)
+
+
 def _copy(kwargs):
     protected = set(_protected.get())
     protected.update(guild_i18n.protect(kwargs.get("view")))
@@ -80,7 +94,7 @@ def transform(route, kwargs, *, bot=None):
     """All JSON and multipart message sends/edits, including webhook callbacks."""
     if route.method not in ("POST", "PATCH") or not (any(part in route.path for part in ("/messages", "/callback")) or route.path.startswith("/webhooks/")):
         return kwargs
-    gid = getattr(route, "guild_id", None) or guild_locale.current_guild()
+    gid = getattr(route, "guild_id", None) or _followup_guild(getattr(route, "webhook_token", None)) or guild_locale.current_guild()
     cid = getattr(route, "channel_id", None)
     if cid:
         channel = bot._connection.get_channel(int(cid)) if bot is not None else None
@@ -143,7 +157,15 @@ def install(bot):
         patch(discord.InteractionResponse, name, lambda self, _: _register(self._parent))
     patch(discord.Interaction, "edit_original_response", lambda self, _: _register(self))
     for name in ("send", "edit_message"):
-        patch(discord.Webhook, name, lambda self, _: _guild(self) or (_followups.get(self.token, (None, 0))[0]))
+        patch(discord.Webhook, name, lambda self, _: _webhook_guild(self))
+    # Discord schedules slash/context-menu commands separately from gateway
+    # events. Keep preparation, deferred followups and error handlers in the
+    # server's scope, including tasks created by the command itself.
+    from discord.app_commands import CommandTree
+    from discord.ext.commands.bot import BotBase
+    for name in ("_call", "_dispatch_error"):
+        patch(CommandTree, name, lambda self, args: _register(args[0]))
+    patch(BotBase, "invoke", lambda self, args: _guild(args[0]))
     # Persistent component callbacks run before on_interaction dispatch.
     patch(discord.ui.View, "_scheduled_task", lambda self, args: _register(args[1]))
     patch(discord.ui.LayoutView, "_scheduled_task", lambda self, args: _register(args[1]))

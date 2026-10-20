@@ -262,6 +262,7 @@ SETTINGS_COLUMNS = (
     ("staff_roles", "TEXT DEFAULT ''"),
     ("require_reason", "INTEGER DEFAULT 1"),
     ("dm_user", "INTEGER DEFAULT 1"),
+    ("show_banner", "INTEGER DEFAULT 1"),
     ("ping_user", "INTEGER DEFAULT 0"),
     ("warn_threshold", "INTEGER DEFAULT 0"),
     ("warn_action", "TEXT DEFAULT 'none'"),
@@ -417,6 +418,7 @@ DEFAULTS = {
     "staff_roles": [],
     "require_reason": True,
     "dm_user": True,
+    "show_banner": True,
     "ping_user": False,
     "warn_threshold": 0,
     "warn_action": FOLLOWUP_NONE,
@@ -452,6 +454,7 @@ def _row_to_settings(row) -> dict:
         "staff_roles": _ids(row["staff_roles"]),
         "require_reason": bool(row["require_reason"]),
         "dm_user": bool(row["dm_user"]),
+        "show_banner": row["show_banner"] is None or bool(row["show_banner"]),
         "ping_user": bool(row["ping_user"]),
         "warn_threshold": int(row["warn_threshold"] or 0),
         "warn_action": row["warn_action"] or FOLLOWUP_NONE,
@@ -495,6 +498,7 @@ SETTING_FIELDS = {
     "staff_roles": ("staff_roles", "idlist"),
     "require_reason": ("require_reason", "bool"),
     "dm_user": ("dm_user", "bool"),
+    "show_banner": ("show_banner", "bool"),
     "ping_user": ("ping_user", "bool"),
     "warn_threshold": ("warn_threshold", "count"),
     "warn_action": ("warn_action", "followup"),
@@ -539,6 +543,8 @@ def _clean(art: str, wert):
 
 
 async def save_settings(guild_id: int, data: dict) -> dict:
+    if "show_banner" in data and not bool(data["show_banner"]) and not await banner_customizable(guild_id):
+        raise PermissionError("Only Premium servers can hide the CloudTIX banner.")
     zuweisungen, werte = [], []
     for feld, (spalte, art) in SETTING_FIELDS.items():
         if feld not in data:
@@ -567,6 +573,23 @@ async def save_settings(guild_id: int, data: dict) -> dict:
         await db.commit()
 
     return await get_settings(guild_id)
+
+
+async def banner_customizable(guild_id: int) -> bool:
+    import asyncio
+    from utils.feature_gates import can_configure_premium_guild
+    return await asyncio.to_thread(can_configure_premium_guild, guild_id)
+
+
+async def banner_enabled(guild_id: int, settings: dict) -> bool:
+    # An expired or removed entitlement never leaves an unbranded free server.
+    return bool(settings.get("show_banner", True)) or not await banner_customizable(guild_id)
+
+
+async def banner_options(guild_id: int, settings: dict) -> dict:
+    customizable = await banner_customizable(guild_id)
+    return {"banner_customizable": customizable,
+            "banner_effective": bool(settings.get("show_banner", True)) or not customizable}
 
 
 # ── Vorlagen ─────────────────────────────────────────────────────────

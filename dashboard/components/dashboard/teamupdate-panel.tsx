@@ -220,6 +220,7 @@ export function TeamUpdatePanel({ guildId }: { guildId: string }) {
   const [readingMedia, setReadingMedia] = useState<Record<string, boolean>>({});
   const mediaBusy = Object.values(readingMedia).some(Boolean);
   const [preview, setPreview] = useState<any>(null);
+  const [bannerCustomizable, setBannerCustomizable] = useState(false);
 
   const [history, setHistory] = useState<any[]>([]);
   const [members, setMembers] = useState<any[]>([]);
@@ -230,6 +231,7 @@ export function TeamUpdatePanel({ guildId }: { guildId: string }) {
     try {
       const answer = await api.getTeamUpdate(guildId);
       setSettings(answer?.settings || null);
+      setBannerCustomizable(answer?.banner_customizable === true);
       setTemplates(answer?.templates || {});
       setChannels(answer?.channels || []);
       setRoles(answer?.roles || []);
@@ -273,6 +275,7 @@ export function TeamUpdatePanel({ guildId }: { guildId: string }) {
     try {
       const answer = await api.saveTeamUpdate(guildId, change);
       setSettings(answer?.settings || { ...before, ...change });
+      setBannerCustomizable(answer?.banner_customizable === true);
     } catch (error: any) {
       toast.error(error?.message || "Konnte nicht gespeichert werden.");
       // Zurückdrehen: sonst zeigt das Dashboard einen Zustand, den der
@@ -576,6 +579,15 @@ export function TeamUpdatePanel({ guildId }: { guildId: string }) {
             label="Die Person in der Ankündigung anpingen"
             hint="Aus: sie wird erwähnt, aber nicht benachrichtigt. Rollen und @everyone werden nie gepingt."
           />
+          <div data-no-translate data-team-banner-setting>
+            <InlineToggle
+              checked={!bannerCustomizable || settings?.show_banner !== false}
+              disabled={!bannerCustomizable}
+              onCheckedChange={(value) => patch({ show_banner: value })}
+              label={language === "de" ? "CloudTIX-Banner anzeigen" : "Show CloudTIX banner"}
+              hint={language === "de" ? "Das animierte Banner erscheint unten in Kanalnachrichten und DMs. Nur Premium-Server können es ausblenden." : "The animated banner appears at the bottom of channel messages and DMs. Only Premium servers can hide it."}
+            />
+          </div>
         </div>
       </div>
 
@@ -814,7 +826,7 @@ export function TeamUpdatePanel({ guildId }: { guildId: string }) {
                   title={fillTeamTemplate(draft.title || "", preview.values || {})}
                   body={fillTeamTemplate(draft[field], preview.values || {})}
                   colour={draft.colour ?? preview.colour} language={language}
-                  footer={language === "de" ? "Bereitgestellt von CloudTIX" : "Powered by CloudTIX"}
+                  showBanner={!bannerCustomizable || settings?.show_banner !== false}
                   thumbnail={artworkUrl(draft.media?.thumbnail, guildId, openAction, "thumbnail")}
                   image={artworkUrl(draft.media?.image, guildId, openAction, "image")} />
                   : <p data-no-translate className="rounded-xl border border-dashed border-white/10 p-5 text-xs text-slate-500">{language === "de" ? "Kein Nachrichtentext eingestellt." : "No message text configured."}</p>}

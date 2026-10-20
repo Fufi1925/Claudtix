@@ -8,11 +8,40 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 import argparse, ast, difflib, hashlib, html, json, re, subprocess, time
 import urllib.parse, urllib.request
+from itertools import product
 
 ROOT = Path(__file__).resolve().parents[1]
 NATURAL = re.compile(r"[A-Za-zÄÖÜäöüß]{2,}[ \n][A-Za-zÄÖÜäöüß{]|[äöüÄÖÜß]")
 PROTECTED = re.compile(r"```[\s\S]*?```|`[^`\n]+`|<a?:\w+:\d+>|<[@#][!&]?\d+>|https?://[^\s)<>]+|\{[^{}\n]*\}|\b(?:CloudTIX|Discord|OAuth2|CAPTCHA|Turnstile|Components V2|YouTube|Twitch|Spotify|SoundCloud|Lavalink|GitHub)\b")
 QUALITY_ISSUES = []
+
+
+def literal_choices(node):
+    if isinstance(node, ast.Constant) and isinstance(node.value, str):
+        return [node.value]
+    if isinstance(node, ast.IfExp):
+        left, right = literal_choices(node.body), literal_choices(node.orelse)
+        if left and right:
+            return left + right
+    return []
+
+
+def conditional_frames(node):
+    """Expand authored status choices, keeping names/IDs as opaque slots."""
+    choices, index, expanded = [], 0, False
+    for part in node.values:
+        if isinstance(part, ast.Constant):
+            choices.append([str(part.value)])
+        else:
+            fixed = literal_choices(part.value) if isinstance(part.value, ast.IfExp) else []
+            choices.append(fixed or ["{" + str(index) + "}"])
+            expanded |= bool(fixed)
+            index += 1
+    count = 1
+    for options in choices: count *= len(options)
+    if expanded and count <= 16:
+        return ["".join(parts) for parts in product(*choices)]
+    return []
 
 
 def public_bot_copy():
@@ -49,21 +78,27 @@ def public_bot_copy():
                     value = "".join(parts)
                 else:
                     continue
-                if re.match(r"^\s*(?:You are (?:CloudTIX|Cloudy|the strictly|a helpful|a friendly)|Du bist (?:der streng|CloudTIX|Cloudy)|Return JSON:|Erlaubte Operationen:)", value):
+                if re.match(r"^\s*(?:You are (?:CloudTIX|Cloudy|the strictly|a helpful|a friendly)|Du bist (?:der streng|der Ticket-Assistent|CloudTIX|Cloudy)|Return JSON:|Erlaubte Operationen:)", value):
                     continue
                 if value.lstrip().startswith(("Reply only in ", "Write all explanatory prose in ", "Write explanatory prose in ", ". Preserve names, code,")):
                     continue
                 if value == "Server-language panel refresh will retry (%s)":
                     continue
-                if not 2 <= len(value) <= 4000 or not (NATURAL.search(value) or direct_label):
+                # Short acknowledgements such as "{0} Gegeben: **{1}**"
+                # contain only one word, but are still visible command copy.
+                short_frame = re.search(r"\{\d+\}", value) and re.search(r"[A-Za-zÄÖÜäöüß]{3,}\s*[:!?](?:\*\*)?(?:\s|$)", value)
+                if not 2 <= len(value) <= 4000 or not (NATURAL.search(value) or direct_label or short_frame):
                     continue
                 if re.match(r"^\s*(?:SELECT|UPDATE|INSERT|CREATE|ALTER|DELETE|PRAGMA|DROP|WITH)\b", value, re.I):
+                    continue
+                if re.search(r"\bLIKE\s+\?|\bESCAPE\s+['\"]", value):
                     continue
                 if re.search(r"\b(?:def |from \w+ import|import \w+|async def|sys\.|os\.getenv|console\.|SELECT .* FROM|CREATE TABLE)\b", value):
                     continue
                 if re.search(r"\b(?:Bearer |sk-[A-Za-z0-9]{20}|gh[pousr]_[A-Za-z0-9]|postgres(?:ql)?://|mysql://|redis://)", value):
                     continue
                 values.add(value)
+                if isinstance(node, ast.JoinedStr): values.update(conditional_frames(node))
     return values
 
 

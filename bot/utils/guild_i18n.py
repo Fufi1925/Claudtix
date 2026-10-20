@@ -48,7 +48,20 @@ def _first_word(text):
     return found[0].casefold() if found else ""
 
 
-for original, en, de in _rows:
+def _aligned_lines(rows):
+    # Composite status panels join independently translated lines. Include
+    # aligned source lines from longer frames without cutting across slots or
+    # guessing which user-authored parameter might need translation.
+    for original, en, de in rows:
+        yield original, en, de
+        lines = [part.split("\n") for part in (original, en, de)]
+        if len(lines[0]) > 1 and len({len(parts) for parts in lines}) == 1:
+            for triple in zip(*lines):
+                if triple[0].strip() and len({frozenset(_slot.findall(part)) for part in triple}) == 1:
+                    yield triple
+
+
+for original, en, de in _aligned_lines(_rows):
     for source in set((original, en, de)):
         if not _slot.search(source):
             _exact.setdefault(source, (en, de))
@@ -70,10 +83,11 @@ del _rows
 @lru_cache(maxsize=512)
 def _pattern(source):
     parts, seen = [], set()
+    capture = ".*?" if "\n" in source else "[^\n]*?"
     for piece in re.split(r"(\{\d+\})", source):
         if _slot.fullmatch(piece):
             key = "p" + piece[1:-1]
-            parts.append(f"(?P={key})" if key in seen else f"(?P<{key}>.*?)")
+            parts.append(f"(?P={key})" if key in seen else f"(?P<{key}>{capture})")
             seen.add(key)
         else:
             parts.append(re.escape(piece))
@@ -88,22 +102,28 @@ def translate(value, language="en"):
     if value in _exact:
         return _exact[value][index]
     candidates = [(value, "", "")]
-    decorated = re.match(r"^(\s*(?:#{1,3}\s+|-#\s+|>\s+)?(?:(?:<a?:\w+:\d+>|[^\w\s*`<])\s*)?(?:\*\*)?)(.*?)(\*\*)?$", value, re.S)
-    if decorated and decorated[2] != value:
-        candidates.append((decorated[2], decorated[1], decorated[3] or ""))
+    decorated = re.match(r"^(\s*(?:#{1,3}\s+|-#\s+|>\s+)?(?:(?:<a?:\w+:\d+>|[^\w\s*`<])\s*)?)(.*)$", value, re.S)
+    if decorated and decorated[1]:
+        candidates.append((decorated[2], decorated[1], ""))
+    for body, prefix, suffix in list(candidates):
+        if body.startswith("**") and body.endswith("**") and len(body) > 4:
+            candidates.append((body[2:-2], prefix + "**", "**" + suffix))
     for body, prefix, suffix in candidates:
         if body in _exact:
             return prefix + _exact[body][index] + suffix
-    for body, prefix, suffix in candidates:
-        for source, en, de, literal in (*_rules.get(_first_word(body), ()), *_leading):
-            if literal not in body:
-                continue
-            found = _pattern(source).fullmatch(body)
-            if found:
-                target = de if index else en
-                if set(_slot.findall(target)) - set(_slot.findall(source)):
+    # A known frame after an icon/Markdown prefix is more precise than a
+    # leading-slot rule such as "{0} in {1}". Try all anchored candidates first.
+    for leading in (False, True):
+        for body, prefix, suffix in candidates:
+            for source, en, de, literal in (_leading if leading else _rules.get(_first_word(body), ())):
+                if literal not in body:
                     continue
-                return prefix + _slot.sub(lambda slot: found.group("p" + slot[0][1:-1]), target) + suffix
+                found = _pattern(source).fullmatch(body)
+                if found:
+                    target = de if index else en
+                    if set(_slot.findall(target)) - set(_slot.findall(source)):
+                        continue
+                    return prefix + _slot.sub(lambda slot: found.group("p" + slot[0][1:-1]), target) + suffix
     if "\n" in value and not value.lstrip().startswith("```"):
         return "\n".join(translate(line, language) for line in value.split("\n"))
     return value
@@ -149,8 +169,9 @@ def protect(view):
     values = set()
     if view is None:
         return values
+    whole_view = bool(getattr(view, "_university_dm_custom_copy", False))
     for item in (view, *getattr(view, "walk_children", lambda: [])()):
-        current, custom = item, False
+        current, custom = item, whole_view
         while current is not None:
             custom |= bool(getattr(current, "_university_dm_custom_copy", False))
             current = getattr(current, "parent", None)

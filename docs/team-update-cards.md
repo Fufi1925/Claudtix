@@ -3,7 +3,9 @@
 Die fünf bestehenden Aktionen Uprank, Downrank, Team-Ausschluss, Verwarnung und
 Teambeitritt verwenden eigene Discord-Karten mit Mitglied, ausführender Person,
 passenden Rollen bzw. Verwarnungszahl, Grund, Unterschriften und Datum. Die Karte
-endet mit einer Trennlinie und dem CloudTIX-Footer. Discord-Zeitstempel verwenden
+endet standardmäßig mit einer Trennlinie und demselben animierten CloudTIX-Banner
+wie Supportfall-Nachrichten im Support-Warteraum. Eine zusätzliche „Powered by“-Textzeile
+gibt es nicht. Discord-Zeitstempel verwenden
 die Zeitzone des betrachtenden Nutzers. Bei einem Team-Ausschluss ohne einzeln
 angegebene alte Rolle zeigt die Karte die entfernten Teamrollen.
 
@@ -25,6 +27,15 @@ bestehen. Anders benannte manuell ausgewählte Emojis zählen als eigene Vorlage
 die optionalen Cloudy-Motive werden nicht automatisch als Standard eingesetzt.
 Nur die betroffene Person darf bei aktivierter Ping-Einstellung benachrichtigt
 werden; Rollen-, @everyone- und DM-Pings bleiben unterdrückt.
+
+Unter den allgemeinen Team-Update-Einstellungen schalten Premium-Server das
+Banner für Kanalnachrichten und private Nachrichten gemeinsam aus oder wieder
+ein. Die Vorschauen reagieren sofort; die Einstellung wird direkt gespeichert.
+Ohne aktives Server-Premium bleibt das Banner sichtbar und der Schalter gesperrt.
+Die API prüft die Berechtigung unabhängig vom Dashboard. Ein gespeichertes „aus“
+unterdrückt das Banner nach Ablauf oder Entfernung von Premium nicht mehr.
+Eigene Nachrichtenbilder und Vorschaubilder sind davon unabhängig. Der Bot benötigt
+im Ankündigungskanal die Berechtigung „Dateien anhängen“ für das Banner.
 
 Prüfungen: `test_team_update_design.py`,
 `dashboard/tests/team-update-preview.test.cjs` sowie der echte Browsercheck

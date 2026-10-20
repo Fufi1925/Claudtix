@@ -123,6 +123,7 @@ async def get_all(guild_id: int, bot: "universitybot" = Depends(get_bot)):
     return {
         "guild_id": str(guild_id),
         "settings": settings,
+        **await store.banner_options(guild_id, settings),
         "templates": templates,
         "roles": _roles_of(guild),
         "channels": _channels_of(guild),
@@ -150,13 +151,16 @@ async def patch_settings(
 ):
     _guild_or_404(bot, guild_id)
 
-    settings = await store.save_settings(guild_id, data or {})
+    try:
+        settings = await store.save_settings(guild_id, data or {})
+    except PermissionError as exc:
+        raise HTTPException(403, str(exc)) from exc
     await feature_audit.log_action(
         "team_update_config",
         actor=str((data or {}).get("actor", "dashboard")),
         guild_id=guild_id,
     )
-    return {"status": "success", "settings": settings}
+    return {"status": "success", "settings": settings, **await store.banner_options(guild_id, settings)}
 
 
 @router.put("/{guild_id}/templates/{action}", summary="Vorlage sichern")
@@ -218,7 +222,6 @@ async def preview(
     # store.render() verlangt.
     import time as _time
     from utils import guild_locale
-    from utils.team_update_copy import footer
     language = guild_locale.language(guild_id)
 
     beispiel = {
@@ -248,7 +251,7 @@ async def preview(
         "dm_text": store.render(vorlage["dm_body"], beispiel),
         "values": beispiel,
         "language": language,
-        "footer": footer(language),
+        **await store.banner_options(guild_id, settings),
         "colour": vorlage["colour"],
         "enabled": vorlage["enabled"],
         "channel_id": store.channel_for(settings, action),

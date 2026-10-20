@@ -283,7 +283,7 @@ async def announce(bot, guild, action: str, settings: dict, templates: dict,
     """
     import discord
 
-    from utils.team_update_cards import TeamUpdateCard
+    from utils.team_update_cards import TeamUpdateCard, FOOTER
     from utils import guild_locale
 
     vorlage = templates.get(action) or {}
@@ -334,11 +334,15 @@ async def announce(bot, guild, action: str, settings: dict, templates: dict,
     try:
         from utils.team_update_media import discord_media
         bilder, dateien = await discord_media(guild.id, action, vorlage)
+        show_banner = await store.banner_enabled(guild.id, settings)
+        if show_banner:
+            dateien.append(discord.File(FOOTER))
         karte = TeamUpdateCard(
             titel,
             text, language=guild_locale.language(guild.id),
             accent=int(vorlage.get("colour", store.DEFAULT_COLOURS.get(action, 0x3B82F6))),
             thumbnail_url=bilder.get("thumbnail"), image_url=bilder.get("image"),
+            show_banner=show_banner,
         )
 
         if dateien and ich is not None:
@@ -357,12 +361,12 @@ async def announce(bot, guild, action: str, settings: dict, templates: dict,
             datei.close()
 
 
-async def send_dm(bot, guild, member, action: str, templates: dict, values: dict):
+async def send_dm(bot, guild, member, action: str, templates: dict, values: dict, *, settings=None):
     """Die DM an die betroffene Person. Geschlossene DMs sind kein Fehler."""
 
     import discord
 
-    from utils.team_update_cards import TeamUpdateCard
+    from utils.team_update_cards import TeamUpdateCard, FOOTER
     from utils import guild_locale
     from utils.team_update_media import discord_media
 
@@ -379,10 +383,13 @@ async def send_dm(bot, guild, member, action: str, templates: dict, values: dict
     dateien = []
     try:
         bilder, dateien = await discord_media(guild.id, action, vorlage)
+        show_banner = await store.banner_enabled(guild.id, settings if settings is not None else await store.get_settings(guild.id))
+        if show_banner:
+            dateien.append(discord.File(FOOTER))
         await nutzer.send(view=TeamUpdateCard(titel, text,
             language=guild_locale.language(guild.id),
             accent=int(vorlage.get("colour", store.DEFAULT_COLOURS.get(action, 0))),
-            thumbnail_url=bilder.get("thumbnail"), image_url=bilder.get("image")),
+            thumbnail_url=bilder.get("thumbnail"), image_url=bilder.get("image"), show_banner=show_banner),
             files=dateien, allowed_mentions=discord.AllowedMentions.none())
         return True
     except (discord.Forbidden, discord.HTTPException, AttributeError):
@@ -510,7 +517,7 @@ async def run_action(
     # 6. DM.
     if settings.get("dm_user"):
         ergebnis.dm_sent = await send_dm(
-            bot, guild, member, action, templates, werte
+            bot, guild, member, action, templates, werte, settings=settings
         )
 
     return ergebnis

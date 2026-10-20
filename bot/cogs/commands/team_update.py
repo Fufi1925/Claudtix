@@ -43,6 +43,7 @@ from discord.ext import commands
 
 from utils import team_update as service
 from utils import team_update_store as store
+from utils import guild_i18n, guild_locale, team_update_copy
 from utils.cv2 import CV2
 from utils.emoji import CROSS, TICK, WARNING
 
@@ -61,7 +62,7 @@ def _extra_signers(*mitglieder) -> list[int]:
     return out[:store.MAX_EXTRA_SIGNERS]
 
 
-def _summary(ergebnis: service.Result, settings: dict) -> str:
+def _summary(ergebnis: service.Result, settings: dict, language="en") -> str:
     """Was der Ausfuehrende danach zu sehen bekommt.
 
     Ausfuehrlich mit Absicht: eine Rolle, die nicht vergeben werden
@@ -69,25 +70,26 @@ def _summary(ergebnis: service.Result, settings: dict) -> str:
     davon wissen. Ein blosses "Erledigt" haette das verschluckt.
     """
     zeilen = []
+    def tr(de, en):
+        return de if language == "de" else en
     if ergebnis.given:
-        zeilen.append(f"{TICK} Gegeben: **{', '.join(ergebnis.given)}**")
+        zeilen.append(TICK + " " + tr("Gegeben: **{0}**", "Assigned: **{0}**").format(', '.join(ergebnis.given)))
     if ergebnis.removed:
-        zeilen.append(f"{TICK} Entfernt: **{', '.join(ergebnis.removed)}**")
+        zeilen.append(TICK + " " + tr("Entfernt: **{0}**", "Removed: **{0}**").format(', '.join(ergebnis.removed)))
     if ergebnis.failed:
         zeilen.append(
-            f"{CROSS} Nicht geklappt: {', '.join(ergebnis.failed)}\n"
-            "Bitte von Hand nachtragen."
+            CROSS + " " + tr("Nicht geklappt: {0}\nBitte von Hand nachtragen.", "Failed: {0}\nPlease apply these changes manually.").format(', '.join(guild_i18n.translate(item, language) for item in ergebnis.failed))
         )
     if ergebnis.announced and ergebnis.channel_id:
-        zeilen.append(f"{TICK} Angekündigt in <#{ergebnis.channel_id}>")
+        zeilen.append(TICK + " " + tr("Angekündigt in <#{0}>", "Announced in <#{0}>").format(ergebnis.channel_id))
     elif ergebnis.note:
-        zeilen.append(f"{WARNING} Keine Ankündigung: {ergebnis.note}")
+        zeilen.append(WARNING + " " + tr("Keine Ankündigung: {0}", "No announcement: {0}").format(guild_i18n.translate(ergebnis.note, language)))
     if settings.get("dm_user"):
         zeilen.append(
-            f"{TICK} DM zugestellt" if ergebnis.dm_sent
-            else f"{WARNING} DM ging nicht raus (geschlossene Direktnachrichten)"
+            TICK + " " + tr("DM zugestellt", "DM delivered") if ergebnis.dm_sent
+            else WARNING + " " + tr("DM ging nicht raus (geschlossene Direktnachrichten)", "DM could not be delivered (direct messages are closed)")
         )
-    return "\n".join(zeilen) or "Erledigt."
+    return "\n".join(zeilen) or tr("Erledigt.", "Done.")
 
 
 class TeamUpdate(commands.Cog):
@@ -178,13 +180,16 @@ class TeamUpdate(commands.Cog):
     async def _finish(self, interaction, ergebnis, settings, templates, ziel):
         """Antworten -- und bei einer Verwarnung die Folge ausfuehren."""
 
-        text = _summary(ergebnis, settings)
+        language = guild_locale.language(interaction.guild_id)
+        def tr(de, en):
+            return de if language == "de" else en
+        text = _summary(ergebnis, settings, language)
 
         if ergebnis.action == store.ACTION_WARN:
             schwelle = int(settings.get("warn_threshold") or 0)
-            zusatz = f"\n\n**Verwarnungen:** {ergebnis.warn_count}"
+            zusatz = "\n\n" + tr("**Verwarnungen:** {0}", "**Warnings:** {0}").format(ergebnis.warn_count)
             if schwelle > 0:
-                zusatz += f" von {schwelle}"
+                zusatz += tr(" von {0}", " of {0}").format(schwelle)
             text += zusatz
 
             if ergebnis.followup != store.FOLLOWUP_NONE:
@@ -194,18 +199,20 @@ class TeamUpdate(commands.Cog):
                 )
                 if folge is not None:
                     wort = (
-                        "zurückgestuft"
+                        tr("zurückgestuft", "demoted")
                         if folge.action == store.ACTION_DOWNRANK
-                        else "aus dem Team genommen"
+                        else tr("aus dem Team genommen", "removed from the team")
                     )
                     text += (
-                        f"\n\n{WARNING} **Schwelle erreicht** — "
-                        f"automatisch {wort}.\n{_summary(folge, settings)}"
+                        "\n\n" + WARNING + " " + tr("**Schwelle erreicht** — automatisch {0}.", "**Threshold reached** — automatically {0}.").format(wort)
+                        + "\n" + _summary(folge, settings, language)
                     )
 
-        titel = store.ACTION_LABELS.get(ergebnis.action, "Team-Update")
+        titel = team_update_copy.TITLES[language].get(ergebnis.action, "Team-Update" if language == "de" else "Team update")
+        view = CV2(f"{titel}: {ziel.display_name}", text)
+        view._university_dm_custom_copy = True
         await interaction.followup.send(
-            view=CV2(f"{titel}: {ziel.display_name}", text), ephemeral=True
+            view=view, ephemeral=True
         )
 
     # ── /uprank ──────────────────────────────────────────────────────

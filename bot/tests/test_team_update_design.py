@@ -26,10 +26,89 @@ def test_all_event_cards_have_the_right_fields_in_both_languages(monkeypatch):
                 assert 'Our {server} stays literal.' in actual
                 assert '<t:1792410000:F>' in actual
                 assert ('Grund:' if language == 'de' else 'Reason:') in actual
-                assert ('Bereitgestellt von CloudTIX' if language == 'de' else 'Powered by CloudTIX') in actual
+                assert 'Powered by' not in actual and 'Bereitgestellt von' not in actual
+                assert payload[0]['components'][-1]['items'][0]['media']['url'] == 'attachment://support-footer.gif'
                 assert ('<@&301>' in actual) == (action in ('uprank','downrank','kick'))
                 assert ('<@&302>' in actual) == (action in ('uprank','downrank','join'))
                 assert all(getattr(item,'_university_dm_custom_copy',False) for item in card.walk_children() if hasattr(item,'content'))
+    asyncio.run(scenario())
+
+
+def test_premium_can_hide_banner_without_dm_branding_being_added_again():
+    from utils.team_update_cards import TeamUpdateCard
+    from utils import dm_delivery
+    async def scenario():
+        view = TeamUpdateCard('Our title', 'Our text without emojis.', language='de', accent=0, show_banner=False)
+        view = dm_delivery.localize(view, 'en')
+        serialized = str(view.to_components())
+        assert 'support-footer.gif' not in serialized and 'CloudTIX' not in serialized
+        assert not any(child['type'] in (12, 14) for child in view.to_components()[0]['components'])
+    asyncio.run(scenario())
+
+
+def test_banner_setting_requires_server_premium_and_expires_safely(tmp_path, monkeypatch):
+    from utils import feature_gates
+    monkeypatch.setattr(store, 'DB_PATH', str(tmp_path/'team.db'))
+    active = False
+    monkeypatch.setattr(feature_gates, 'can_configure_premium_guild', lambda gid: active and gid == 123)
+    async def scenario():
+        nonlocal active
+        assert (await store.get_settings(123))['show_banner'] is True
+        with pytest.raises(PermissionError):
+            await store.save_settings(123, {'show_banner':False, 'dm_user':False})
+        assert (await store.get_settings(123))['dm_user'] is True
+        assert await store.banner_enabled(123, {'show_banner':False}) is True
+        active = True
+        settings = await store.save_settings(123, {'show_banner':False})
+        assert not settings['show_banner'] and not await store.banner_enabled(123, settings)
+        assert await store.banner_options(123, settings) == {'banner_customizable':True, 'banner_effective':False}
+        active = False
+        assert await store.banner_options(123, settings) == {'banner_customizable':False, 'banner_effective':True}
+        assert (await store.save_settings(123, {'show_banner':True}))['show_banner']
+    asyncio.run(scenario())
+
+
+def test_api_rejects_banner_bypass_and_returns_effective_entitlement(tmp_path, monkeypatch):
+    from api.routes import teamupdate as api
+    from fastapi import HTTPException
+    monkeypatch.setattr(store, 'DB_PATH', str(tmp_path/'team.db'))
+    monkeypatch.setattr(store, 'banner_customizable', AsyncMock(return_value=False))
+    monkeypatch.setattr(api.feature_audit, 'log_action', AsyncMock())
+    bot = SimpleNamespace(get_guild=lambda _:SimpleNamespace(id=123))
+    async def scenario():
+        with pytest.raises(HTTPException) as error:
+            await api.patch_settings(123, {'show_banner':False}, bot)
+        assert error.value.status_code == 403
+        api.feature_audit.log_action.assert_not_awaited()
+        answer = await api.patch_settings(123, {'show_banner':True}, bot)
+        assert answer['banner_effective'] and not answer['banner_customizable']
+    asyncio.run(scenario())
+
+
+def test_delivery_banner_uploads_follow_effective_premium_for_channel_and_dm(monkeypatch):
+    from utils import team_update_media
+    from utils.team_update_cards import FOOTER
+    from utils.support_case_views import FOOTER as SUPPORT_FOOTER
+    assert FOOTER == SUPPORT_FOOTER
+    channel = SimpleNamespace(send=AsyncMock())
+    guild = SimpleNamespace(id=123, me=None, get_channel=lambda _:channel)
+    member = SimpleNamespace(send=AsyncMock())
+    templates = {'uprank':{**copy.defaults('uprank','en'),'enabled':True,'colour':0}}
+    monkeypatch.setattr(team_update_media, 'discord_media', AsyncMock(side_effect=lambda *args: ({},[])))
+    active = False
+    async def customizable(_): return active
+    monkeypatch.setattr(store, 'banner_customizable', customizable)
+    async def scenario():
+        nonlocal active
+        for active, preference, expected in [(False,True,True),(True,False,False),(True,True,True),(False,False,True)]:
+            settings = {'channel_id':'456','show_banner':preference}
+            assert (await service.announce(None,guild,'uprank',settings,templates,{}))[0]
+            assert await service.send_dm(None,guild,member,'uprank',templates,{},settings=settings)
+            for sender in (channel.send, member.send):
+                sent = sender.call_args.kwargs
+                assert ('support-footer.gif' in str(sent['view'].to_components())) == expected
+                assert [f.filename for f in sent['files']] == (['support-footer.gif'] if expected else [])
+                assert all(f.fp.closed for f in sent['files'])
     asyncio.run(scenario())
 
 
@@ -63,7 +142,7 @@ def test_saved_custom_template_and_disabled_dm_survive_language_changes(tmp_path
 def test_delivery_keeps_ping_permissions_and_separate_dm_copy(monkeypatch):
     from utils import team_update_media
     monkeypatch.setattr(guild_locale,'_languages',{123:'de'})
-    monkeypatch.setattr(team_update_media,'discord_media',AsyncMock(return_value=({},[])))
+    monkeypatch.setattr(team_update_media,'discord_media',AsyncMock(side_effect=lambda *args: ({},[])))
     channel = SimpleNamespace(send=AsyncMock())
     actor = SimpleNamespace(name='jordan')
     guild = SimpleNamespace(id=123,name='Our server',me=None,get_channel=lambda _:channel,get_member=lambda _:actor)

@@ -9,11 +9,18 @@ const {TeamUpdateMessagePreview,fillTeamTemplate}=load('components/dashboard/tea
 const templates=require('./fixtures/team-update-copy.json');
 const values={user:'@Alex',user_username:'alex',actor_details:'@Jordan (`jordan`)',actor:'@Jordan',actor_name:'jordan',alt:'@Supporter',neu:'@Senior Supporter',grund:'Our custom {server} reason',server:'Our server',unterschriften:'@Jordan, @Sam',datum:'<t:1792410000:F>',anzahl:'3'};
 for(const language of ['en','de'])for(const action of Object.keys(templates[language]))test(`${language} ${action} renders a localized structured card without emoji or timestamp code`,()=>{
- const template=templates[language][action];const html=renderToStaticMarkup(React.createElement(TeamUpdateMessagePreview,{title:template.title,body:fillTeamTemplate(template.body,values),language,colour:template.colour,footer:language==='de'?'Bereitgestellt von CloudTIX':'Powered by CloudTIX'}));
+ const template=templates[language][action];const html=renderToStaticMarkup(React.createElement(TeamUpdateMessagePreview,{title:template.title,body:fillTeamTemplate(template.body,values),language,colour:template.colour}));
+ assert.match(html,/src="\/support-footer.gif"/);assert.doesNotMatch(html,/Powered by|Bereitgestellt von/);
  assert.match(html,/data-no-translate/);assert.match(html,/<strong[^>]*>/);assert.match(html,/Our custom \{server\} reason/);assert.match(html,/cdn.discordapp.com\/emojis/);assert.doesNotMatch(html,/&lt;t:|&lt;:|\*\*/);assert.match(html,language==='de'?/Grund:/:/Reason:/);assert.match(html,/Alex/);assert.match(html,/jordan/);
 });
 test('draft substitutions are single-pass, preserve unknown tokens and escape user HTML',()=>{
  assert.equal(fillTeamTemplate('{grund} {unknown}',{grund:'Leave {server} alone',server:'Wrong replacement'}),'Leave {server} alone {unknown}');
- const html=renderToStaticMarkup(React.createElement(TeamUpdateMessagePreview,{title:'<script>bad()</script>',body:'**Our title**\n\n<img src=x onerror=bad()>',language:'en',colour:0x123456,footer:'Powered by CloudTIX'}));
+ const html=renderToStaticMarkup(React.createElement(TeamUpdateMessagePreview,{title:'<script>bad()</script>',body:'**Our title**\n\n<img src=x onerror=bad()>',language:'en',colour:0x123456}));
  assert.doesNotMatch(html,/<script>|onerror="bad/);assert.match(html,/&lt;script&gt;/);assert.match(html,/#123456/);
+});
+test('Premium can render both languages without any banner or advertising text',()=>{
+ for(const language of ['en','de']){
+  const html=renderToStaticMarkup(React.createElement(TeamUpdateMessagePreview,{title:'Custom',body:'Our text',language,colour:0,showBanner:false}));
+  assert.doesNotMatch(html,/support-footer|data-team-branding|CloudTIX|Powered by|Bereitgestellt von/);
+ }
 });

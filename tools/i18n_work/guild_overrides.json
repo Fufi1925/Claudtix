@@ -683,5 +683,1185 @@
     "Reliable and helpful",
     "Reliable and helpful",
     "Zuverlässig und hilfsbereit"
+  ],
+  [
+    "Assigned: **{0}**",
+    "Assigned: **{0}**",
+    "Gegeben: **{0}**"
+  ],
+  [
+    "Gegeben: **{0}**",
+    "Assigned: **{0}**",
+    "Gegeben: **{0}**"
+  ],
+  [
+    "Removed: **{0}**",
+    "Removed: **{0}**",
+    "Entfernt: **{0}**"
+  ],
+  [
+    "Entfernt: **{0}**",
+    "Removed: **{0}**",
+    "Entfernt: **{0}**"
+  ],
+  [
+    "No announcement: {0}",
+    "No announcement: {0}",
+    "Keine Ankündigung: {0}"
+  ],
+  [
+    "Keine Ankündigung: {0}",
+    "No announcement: {0}",
+    "Keine Ankündigung: {0}"
+  ],
+  [
+    "DM could not be delivered (direct messages are closed)",
+    "DM could not be delivered (direct messages are closed)",
+    "DM ging nicht raus (geschlossene Direktnachrichten)"
+  ],
+  [
+    "DM ging nicht raus (geschlossene Direktnachrichten)",
+    "DM could not be delivered (direct messages are closed)",
+    "DM ging nicht raus (geschlossene Direktnachrichten)"
+  ],
+  [
+    "Only Premium servers can hide the CloudTIX banner.",
+    "Only Premium servers can hide the CloudTIX banner.",
+    "Nur Premium-Server können das CloudTIX-Banner ausblenden."
+  ],
+  [
+    "Nur Premium-Server können das CloudTIX-Banner ausblenden.",
+    "Only Premium servers can hide the CloudTIX banner.",
+    "Nur Premium-Server können das CloudTIX-Banner ausblenden."
+  ],
+  [
+    "The animated banner appears at the bottom of channel messages and DMs. Only Premium servers can hide it.",
+    "The animated banner appears at the bottom of channel messages and DMs. Only Premium servers can hide it.",
+    "Das animierte Banner erscheint unten in Kanalnachrichten und DMs. Nur Premium-Server können es ausblenden."
+  ],
+  [
+    "Das animierte Banner erscheint unten in Kanalnachrichten und DMs. Nur Premium-Server können es ausblenden.",
+    "The animated banner appears at the bottom of channel messages and DMs. Only Premium servers can hide it.",
+    "Das animierte Banner erscheint unten in Kanalnachrichten und DMs. Nur Premium-Server können es ausblenden."
+  ],
+  [
+    "Failed: {0}\nPlease apply these changes manually.",
+    "Failed: {0}\nPlease apply these changes manually.",
+    "Nicht geklappt: {0}\nBitte von Hand nachtragen."
+  ],
+  [
+    "Nicht geklappt: {0}\nBitte von Hand nachtragen.",
+    "Failed: {0}\nPlease apply these changes manually.",
+    "Nicht geklappt: {0}\nBitte von Hand nachtragen."
+  ],
+  [
+    "**Threshold reached** — automatically {0}.",
+    "**Threshold reached** — automatically {0}.",
+    "**Schwelle erreicht** — automatisch {0}."
+  ],
+  [
+    "**Schwelle erreicht** — automatisch {0}.",
+    "**Threshold reached** — automatically {0}.",
+    "**Schwelle erreicht** — automatisch {0}."
+  ],
+  [
+    " of {0}",
+    " of {0}",
+    " von {0}"
+  ],
+  [
+    " von {0}",
+    " of {0}",
+    " von {0}"
+  ],
+  [
+    "Show CloudTIX banner",
+    "Show CloudTIX banner",
+    "CloudTIX-Banner anzeigen"
+  ],
+  [
+    "CloudTIX-Banner anzeigen",
+    "Show CloudTIX banner",
+    "CloudTIX-Banner anzeigen"
+  ],
+  [
+    "VC is now 🔒 locked!",
+    "VC is now 🔒 locked!",
+    "Der Sprachkanal ist jetzt 🔒 gesperrt!"
+  ],
+  [
+    "Der Sprachkanal ist jetzt 🔒 gesperrt!",
+    "VC is now 🔒 locked!",
+    "Der Sprachkanal ist jetzt 🔒 gesperrt!"
+  ],
+  [
+    "VC is now 🔓 unlocked!",
+    "VC is now 🔓 unlocked!",
+    "Der Sprachkanal ist jetzt 🔓 entsperrt!"
+  ],
+  [
+    "Der Sprachkanal ist jetzt 🔓 entsperrt!",
+    "VC is now 🔓 unlocked!",
+    "Der Sprachkanal ist jetzt 🔓 entsperrt!"
+  ],
+  [
+    "Regular: {0}/100 | Animated: {1}/100 | Total: {2}/200",
+    "Regular: {0}/100 | Animated: {1}/100 | Total: {2}/200",
+    "Statisch: {0}/100 | Animiert: {1}/100 | Gesamt: {2}/200"
+  ],
+  [
+    "Statisch: {0}/100 | Animiert: {1}/100 | Gesamt: {2}/200",
+    "Regular: {0}/100 | Animated: {1}/100 | Total: {2}/200",
+    "Statisch: {0}/100 | Animiert: {1}/100 | Gesamt: {2}/200"
+  ],
+  [
+    "Dealer's hand: {0}",
+    "Dealer's hand: {0}",
+    "Hand des Dealers: {0}"
+  ],
+  [
+    "Hand des Dealers: {0}",
+    "Dealer's hand: {0}",
+    "Hand des Dealers: {0}"
+  ],
+  [
+    "Auto-fixing: {0} {1}-> {2}",
+    "Auto-fixing: {0} {1}-> {2}",
+    "Automatische Korrektur: {0} {1}-> {2}"
+  ],
+  [
+    "Automatische Korrektur: {0} {1}-> {2}",
+    "Auto-fixing: {0} {1}-> {2}",
+    "Automatische Korrektur: {0} {1}-> {2}"
+  ],
+  [
+    "**On error:** keep counting\n**Alternating users required:** yes",
+    "**On error:** keep counting\n**Alternating users required:** yes",
+    "**Bei Fehler:** weiterzählen\n**Abwechseln nötig:** ja"
+  ],
+  [
+    "**Bei Fehler:** weiterzählen\n**Abwechseln nötig:** ja",
+    "**On error:** keep counting\n**Alternating users required:** yes",
+    "**Bei Fehler:** weiterzählen\n**Abwechseln nötig:** ja"
+  ],
+  [
+    "**On error:** keep counting\n**Alternating users required:** no",
+    "**On error:** keep counting\n**Alternating users required:** no",
+    "**Bei Fehler:** weiterzählen\n**Abwechseln nötig:** nein"
+  ],
+  [
+    "**Bei Fehler:** weiterzählen\n**Abwechseln nötig:** nein",
+    "**On error:** keep counting\n**Alternating users required:** no",
+    "**Bei Fehler:** weiterzählen\n**Abwechseln nötig:** nein"
+  ],
+  [
+    "**On error:** reset to 0\n**Alternating users required:** yes",
+    "**On error:** reset to 0\n**Alternating users required:** yes",
+    "**Bei Fehler:** zurück auf 0\n**Abwechseln nötig:** ja"
+  ],
+  [
+    "**Bei Fehler:** zurück auf 0\n**Abwechseln nötig:** ja",
+    "**On error:** reset to 0\n**Alternating users required:** yes",
+    "**Bei Fehler:** zurück auf 0\n**Abwechseln nötig:** ja"
+  ],
+  [
+    "**On error:** reset to 0\n**Alternating users required:** no",
+    "**On error:** reset to 0\n**Alternating users required:** no",
+    "**Bei Fehler:** zurück auf 0\n**Abwechseln nötig:** nein"
+  ],
+  [
+    "**Bei Fehler:** zurück auf 0\n**Abwechseln nötig:** nein",
+    "**On error:** reset to 0\n**Alternating users required:** no",
+    "**Bei Fehler:** zurück auf 0\n**Abwechseln nötig:** nein"
+  ],
+  [
+    "**Status:** ✅ On",
+    "**Status:** ✅ On",
+    "**Status:** ✅ An"
+  ],
+  [
+    "**Status:** ✅ An",
+    "**Status:** ✅ On",
+    "**Status:** ✅ An"
+  ],
+  [
+    "**Status:** 🛑 Off",
+    "**Status:** 🛑 Off",
+    "**Status:** 🛑 Aus"
+  ],
+  [
+    "**Status:** 🛑 Aus",
+    "**Status:** 🛑 Off",
+    "**Status:** 🛑 Aus"
+  ],
+  [
+    "**Status:** {0} Off",
+    "**Status:** {0} Off",
+    "**Status:** {0} Aus"
+  ],
+  [
+    "**Status:** {0} Aus",
+    "**Status:** {0} Off",
+    "**Status:** {0} Aus"
+  ],
+  [
+    "Avatar is now **on**.",
+    "Avatar is now **on**.",
+    "Profilbild ist jetzt **an**."
+  ],
+  [
+    "Profilbild ist jetzt **an**.",
+    "Avatar is now **on**.",
+    "Profilbild ist jetzt **an**."
+  ],
+  [
+    "Avatar is now **off**.",
+    "Avatar is now **off**.",
+    "Profilbild ist jetzt **aus**."
+  ],
+  [
+    "Profilbild ist jetzt **aus**.",
+    "Avatar is now **off**.",
+    "Profilbild ist jetzt **aus**."
+  ],
+  [
+    "User DM on, team DM on",
+    "User DM on, team DM on",
+    "Nutzer-DM an, Team-DM an"
+  ],
+  [
+    "Nutzer-DM an, Team-DM an",
+    "User DM on, team DM on",
+    "Nutzer-DM an, Team-DM an"
+  ],
+  [
+    "User DM on, team DM off",
+    "User DM on, team DM off",
+    "Nutzer-DM an, Team-DM aus"
+  ],
+  [
+    "Nutzer-DM an, Team-DM aus",
+    "User DM on, team DM off",
+    "Nutzer-DM an, Team-DM aus"
+  ],
+  [
+    "User DM off, team DM on",
+    "User DM off, team DM on",
+    "Nutzer-DM aus, Team-DM an"
+  ],
+  [
+    "Nutzer-DM aus, Team-DM an",
+    "User DM off, team DM on",
+    "Nutzer-DM aus, Team-DM an"
+  ],
+  [
+    "User DM off, team DM off",
+    "User DM off, team DM off",
+    "Nutzer-DM aus, Team-DM aus"
+  ],
+  [
+    "Nutzer-DM aus, Team-DM aus",
+    "User DM off, team DM off",
+    "Nutzer-DM aus, Team-DM aus"
+  ],
+  [
+    "Welcome image on, goodbye image on",
+    "Welcome image on, goodbye image on",
+    "Willkommensbild an, Abschied an"
+  ],
+  [
+    "Willkommensbild an, Abschied an",
+    "Welcome image on, goodbye image on",
+    "Willkommensbild an, Abschied an"
+  ],
+  [
+    "Welcome image on, goodbye image off",
+    "Welcome image on, goodbye image off",
+    "Willkommensbild an, Abschied aus"
+  ],
+  [
+    "Willkommensbild an, Abschied aus",
+    "Welcome image on, goodbye image off",
+    "Willkommensbild an, Abschied aus"
+  ],
+  [
+    "Welcome image off, goodbye image on",
+    "Welcome image off, goodbye image on",
+    "Willkommensbild aus, Abschied an"
+  ],
+  [
+    "Willkommensbild aus, Abschied an",
+    "Welcome image off, goodbye image on",
+    "Willkommensbild aus, Abschied an"
+  ],
+  [
+    "Welcome image off, goodbye image off",
+    "Welcome image off, goodbye image off",
+    "Willkommensbild aus, Abschied aus"
+  ],
+  [
+    "Willkommensbild aus, Abschied aus",
+    "Welcome image off, goodbye image off",
+    "Willkommensbild aus, Abschied aus"
+  ],
+  [
+    "“{0}” is now on.",
+    "“{0}” is now on.",
+    "„{0}“ ist jetzt an."
+  ],
+  [
+    "„{0}“ ist jetzt an.",
+    "“{0}” is now on.",
+    "„{0}“ ist jetzt an."
+  ],
+  [
+    "“{0}” is now off.",
+    "“{0}” is now off.",
+    "„{0}“ ist jetzt aus."
+  ],
+  [
+    "„{0}“ ist jetzt aus.",
+    "“{0}” is now off.",
+    "„{0}“ ist jetzt aus."
+  ],
+  [
+    "Channel created: #{1}",
+    "Channel created: #{1}",
+    "Kanal angelegt: #{1}"
+  ],
+  [
+    "Kanal angelegt: #{1}",
+    "Channel created: #{1}",
+    "Kanal angelegt: #{1}"
+  ],
+  [
+    "Channel created: 🔊 {1}",
+    "Channel created: 🔊 {1}",
+    "Kanal angelegt: 🔊 {1}"
+  ],
+  [
+    "Kanal angelegt: 🔊 {1}",
+    "Channel created: 🔊 {1}",
+    "Kanal angelegt: 🔊 {1}"
+  ],
+  [
+    "Request {0}: approved, DM {2}",
+    "Request {0}: approved, DM {2}",
+    "Antrag {0}: angenommen, DM {2}"
+  ],
+  [
+    "Antrag {0}: angenommen, DM {2}",
+    "Request {0}: approved, DM {2}",
+    "Antrag {0}: angenommen, DM {2}"
+  ],
+  [
+    "Request {0}: declined, DM {2}",
+    "Request {0}: declined, DM {2}",
+    "Antrag {0}: abgelehnt, DM {2}"
+  ],
+  [
+    "Antrag {0}: abgelehnt, DM {2}",
+    "Request {0}: declined, DM {2}",
+    "Antrag {0}: abgelehnt, DM {2}"
+  ],
+  [
+    "Your application for **{0}** ({1}) was accepted.\n\n**Reason:**\n{3}",
+    "Your application for **{0}** ({1}) was accepted.\n\n**Reason:**\n{3}",
+    "Deine Bewerbung als **{0}** ({1}) wurde angenommen.\n\n**Begründung:**\n{3}"
+  ],
+  [
+    "Deine Bewerbung als **{0}** ({1}) wurde angenommen.\n\n**Begründung:**\n{3}",
+    "Your application for **{0}** ({1}) was accepted.\n\n**Reason:**\n{3}",
+    "Deine Bewerbung als **{0}** ({1}) wurde angenommen.\n\n**Begründung:**\n{3}"
+  ],
+  [
+    "Your application for **{0}** ({1}) was declined.\n\n**Reason:**\n{3}",
+    "Your application for **{0}** ({1}) was declined.\n\n**Reason:**\n{3}",
+    "Deine Bewerbung als **{0}** ({1}) wurde abgelehnt.\n\n**Begründung:**\n{3}"
+  ],
+  [
+    "Deine Bewerbung als **{0}** ({1}) wurde abgelehnt.\n\n**Begründung:**\n{3}",
+    "Your application for **{0}** ({1}) was declined.\n\n**Reason:**\n{3}",
+    "Deine Bewerbung als **{0}** ({1}) wurde abgelehnt.\n\n**Begründung:**\n{3}"
+  ],
+  [
+    "`{0}` is now **enabled**, rollout **{2}%**.",
+    "`{0}` is now **enabled**, rollout **{2}%**.",
+    "`{0}` ist jetzt **aktiv**, Rollout **{2}%**."
+  ],
+  [
+    "`{0}` ist jetzt **aktiv**, Rollout **{2}%**.",
+    "`{0}` is now **enabled**, rollout **{2}%**.",
+    "`{0}` ist jetzt **aktiv**, Rollout **{2}%**."
+  ],
+  [
+    "`{0}` is now **disabled**, rollout **{2}%**.",
+    "`{0}` is now **disabled**, rollout **{2}%**.",
+    "`{0}` ist jetzt **deaktiviert**, Rollout **{2}%**."
+  ],
+  [
+    "`{0}` ist jetzt **deaktiviert**, Rollout **{2}%**.",
+    "`{0}` is now **disabled**, rollout **{2}%**.",
+    "`{0}` ist jetzt **deaktiviert**, Rollout **{2}%**."
+  ],
+  [
+    "**{0}** · `{1}`\nStatus: **Enabled**\nRollout: **{3}%**\n{4}",
+    "**{0}** · `{1}`\nStatus: **Enabled**\nRollout: **{3}%**\n{4}",
+    "**{0}** · `{1}`\nStatus: **Aktiv**\nRollout: **{3}%**\n{4}"
+  ],
+  [
+    "**{0}** · `{1}`\nStatus: **Aktiv**\nRollout: **{3}%**\n{4}",
+    "**{0}** · `{1}`\nStatus: **Enabled**\nRollout: **{3}%**\n{4}",
+    "**{0}** · `{1}`\nStatus: **Aktiv**\nRollout: **{3}%**\n{4}"
+  ],
+  [
+    "**{0}** · `{1}`\nStatus: **Disabled**\nRollout: **{3}%**\n{4}",
+    "**{0}** · `{1}`\nStatus: **Disabled**\nRollout: **{3}%**\n{4}",
+    "**{0}** · `{1}`\nStatus: **Deaktiviert**\nRollout: **{3}%**\n{4}"
+  ],
+  [
+    "**{0}** · `{1}`\nStatus: **Deaktiviert**\nRollout: **{3}%**\n{4}",
+    "**{0}** · `{1}`\nStatus: **Disabled**\nRollout: **{3}%**\n{4}",
+    "**{0}** · `{1}`\nStatus: **Deaktiviert**\nRollout: **{3}%**\n{4}"
+  ],
+  [
+    "Autoplay enabled by **{1}**.",
+    "Autoplay enabled by **{1}**.",
+    "Autoplay von **{1}** aktiviert."
+  ],
+  [
+    "Autoplay von **{1}** aktiviert.",
+    "Autoplay enabled by **{1}**.",
+    "Autoplay von **{1}** aktiviert."
+  ],
+  [
+    "{0} Autoplay enabled by {2}.",
+    "{0} Autoplay enabled by {2}.",
+    "{0} Autoplay von {2} aktiviert."
+  ],
+  [
+    "{0} Autoplay von {2} aktiviert.",
+    "{0} Autoplay enabled by {2}.",
+    "{0} Autoplay von {2} aktiviert."
+  ],
+  [
+    "Autoplay disabled by **{1}**.",
+    "Autoplay disabled by **{1}**.",
+    "Autoplay von **{1}** deaktiviert."
+  ],
+  [
+    "Autoplay von **{1}** deaktiviert.",
+    "Autoplay disabled by **{1}**.",
+    "Autoplay von **{1}** deaktiviert."
+  ],
+  [
+    "{0} Autoplay disabled by {2}.",
+    "{0} Autoplay disabled by {2}.",
+    "{0} Autoplay von {2} deaktiviert."
+  ],
+  [
+    "{0} Autoplay von {2} deaktiviert.",
+    "{0} Autoplay disabled by {2}.",
+    "{0} Autoplay von {2} deaktiviert."
+  ],
+  [
+    "Loop enabled by **{1}**.",
+    "Loop enabled by **{1}**.",
+    "Wiederholung von **{1}** aktiviert."
+  ],
+  [
+    "Wiederholung von **{1}** aktiviert.",
+    "Loop enabled by **{1}**.",
+    "Wiederholung von **{1}** aktiviert."
+  ],
+  [
+    "{0} Loop enabled by {2}.",
+    "{0} Loop enabled by {2}.",
+    "{0} Wiederholung von {2} aktiviert."
+  ],
+  [
+    "{0} Wiederholung von {2} aktiviert.",
+    "{0} Loop enabled by {2}.",
+    "{0} Wiederholung von {2} aktiviert."
+  ],
+  [
+    "Loop disabled by **{1}**.",
+    "Loop disabled by **{1}**.",
+    "Wiederholung von **{1}** deaktiviert."
+  ],
+  [
+    "Wiederholung von **{1}** deaktiviert.",
+    "Loop disabled by **{1}**.",
+    "Wiederholung von **{1}** deaktiviert."
+  ],
+  [
+    "{0} Loop disabled by {2}.",
+    "{0} Loop disabled by {2}.",
+    "{0} Wiederholung von {2} deaktiviert."
+  ],
+  [
+    "{0} Wiederholung von {2} deaktiviert.",
+    "{0} Loop disabled by {2}.",
+    "{0} Wiederholung von {2} deaktiviert."
+  ],
+  [
+    "{0} DM messages for reaction roles enabled.",
+    "{0} DM messages for reaction roles enabled.",
+    "{0} Direktnachrichten für Reaktionsrollen aktiviert."
+  ],
+  [
+    "{0} Direktnachrichten für Reaktionsrollen aktiviert.",
+    "{0} DM messages for reaction roles enabled.",
+    "{0} Direktnachrichten für Reaktionsrollen aktiviert."
+  ],
+  [
+    "{0} DM messages for reaction roles disabled.",
+    "{0} DM messages for reaction roles disabled.",
+    "{0} Direktnachrichten für Reaktionsrollen deaktiviert."
+  ],
+  [
+    "{0} Direktnachrichten für Reaktionsrollen deaktiviert.",
+    "{0} DM messages for reaction roles disabled.",
+    "{0} Direktnachrichten für Reaktionsrollen deaktiviert."
+  ],
+  [
+    "{0} Registering slash commands (this server only) …",
+    "{0} Registering slash commands (this server only) …",
+    "{0} Melde die Slash-Befehle an (nur hier) …"
+  ],
+  [
+    "{0} Melde die Slash-Befehle an (nur hier) …",
+    "{0} Registering slash commands (this server only) …",
+    "{0} Melde die Slash-Befehle an (nur hier) …"
+  ],
+  [
+    "{0} Registering slash commands (globally) …",
+    "{0} Registering slash commands (globally) …",
+    "{0} Melde die Slash-Befehle an (global) …"
+  ],
+  [
+    "{0} Melde die Slash-Befehle an (global) …",
+    "{0} Registering slash commands (globally) …",
+    "{0} Melde die Slash-Befehle an (global) …"
+  ],
+  [
+    "\n\n**Fehlt:** {0}",
+    "\n\n**Missing:** {0}",
+    "\n\n**Fehlt:** {0}"
+  ],
+  [
+    "\n**Name:** {0}\n**ID:** {1}\n**Nickname:** {2}\n**Bot?:** {CROSS} No\n**Badges:** {4}\n**Account Created:** <t:{5}:R>\n**Server Joined:** {6}\n            ",
+    "\n**Name:** {0}\n**ID:** {1}\n**Nickname:** {2}\n**Bot?:** {CROSS} No\n**Badges:** {4}\n**Account Created:** <t:{5}:R>\n**Server Joined:** {6}\n            ",
+    "\n**Name:** {0}\n**ID:** {1}\n**Spitzname:** {2}\n**Bot?:** {CROSS} Nein\n**Abzeichen:** {4}\n**Konto erstellt:** <t:{5}:R>\n**Server beigetreten:** {6}\n            "
+  ],
+  [
+    "\n**Name:** {0}\n**ID:** {1}\n**Nickname:** {2}\n**Bot?:** {TICK}> Yes\n**Badges:** {4}\n**Account Created:** <t:{5}:R>\n**Server Joined:** {6}\n            ",
+    "\n**Name:** {0}\n**ID:** {1}\n**Nickname:** {2}\n**Bot?:** {TICK}> Yes\n**Badges:** {4}\n**Account Created:** <t:{5}:R>\n**Server Joined:** {6}\n            ",
+    "\n**Name:** {0}\n**ID:** {1}\n**Spitzname:** {2}\n**Bot?:** {TICK}> Ja\n**Abzeichen:** {4}\n**Konto erstellt:** <t:{5}:R>\n**Server beigetreten:** {6}\n            "
+  ],
+  [
+    "\n> **CaseID:** `#{0}`\n> {1} <@{2}>",
+    "\n> **CaseID:** `#{0}`\n> {1} <@{2}>",
+    "\n> **Fall-ID:** `#{0}`\n> {1} <@{2}>"
+  ],
+  [
+    "\nMembers : {0}\nHumans : {1}\nBots : {2}\n                ",
+    "\nMembers : {0}\nHumans : {1}\nBots : {2}\n                ",
+    "\nMitglieder : {0}\nMenschen : {1}\nBots : {2}\n                "
+  ],
+  [
+    "\nReason: {0}",
+    "\nReason: {0}",
+    "\nGrund: {0}"
+  ],
+  [
+    " (guilds: {0})",
+    " (guilds: {0})",
+    " (Server: {0})"
+  ],
+  [
+    "**Aktion:** {0}",
+    "**Action:** {0}",
+    "**Aktion:** {0}"
+  ],
+  [
+    "**Author:** {0}",
+    "**Author:** {0}",
+    "**Autor:** {0}"
+  ],
+  [
+    "**Boosting:** {0}\n**Voice :** {1}",
+    "**Boosting:** {0}\n**Voice :** {1}",
+    "**Boostet den Server:** {0}\n**Sprachkanal :** {1}"
+  ],
+  [
+    "**Bot (WebSocket):** `{0}ms`\n**API (Roundtrip):** `{1}ms`\n**Database:** `{2}`",
+    "**Bot (WebSocket):** `{0}ms`\n**API (Roundtrip):** `{1}ms`\n**Database:** `{2}`",
+    "**Bot (WebSocket):** `{0}ms`\n**API (Hin- und Rückweg):** `{1}ms`\n**Datenbank:** `{2}`"
+  ],
+  [
+    "**Channels**\n{0}\n\n**Message**\n```{1}```\n**Embed:** {2}\n**Ping:** {3}\n**Auto-delete:** {4}",
+    "**Channels**\n{0}\n\n**Message**\n```{1}```\n**Embed:** {2}\n**Ping:** {3}\n**Auto-delete:** {4}",
+    "**Kanäle**\n{0}\n\n**Nachricht**\n```{1}```\n**Embed:** {2}\n**Ping:** {3}\n**Automatisch löschen:** {4}"
+  ],
+  [
+    "**Color:** `#{0}`",
+    "**Color:** `#{0}`",
+    "**Farbe:** `#{0}`"
+  ],
+  [
+    "**Description:** {0}",
+    "**Description:** {0}",
+    "**Beschreibung:** {0}"
+  ],
+  [
+    "**Executor:** <@!{0}> │ **Target:** <@!{1}>",
+    "**Executor:** <@!{0}> │ **Target:** <@!{1}>",
+    "**Ausgeführt von:** <@!{0}> │ **Ziel:** <@!{1}>"
+  ],
+  [
+    "**Fehlt:** {0}\n\n",
+    "**Missing:** {0}\n\n",
+    "**Fehlt:** {0}\n\n"
+  ],
+  [
+    "**Footer:** {0}",
+    "**Footer:** {0}",
+    "**Fußzeile:** {0}"
+  ],
+  [
+    "**Gewonnen:** {0}",
+    "**Won:** {0}",
+    "**Gewonnen:** {0}"
+  ],
+  [
+    "**IP:** `{0}`\n**Type:** {1} {2}\n**Version:** `{3}`\n",
+    "**IP:** `{0}`\n**Type:** {1} {2}\n**Version:** `{3}`\n",
+    "**IP:** `{0}`\n**Typ:** {1} {2}\n**Version:** `{3}`\n"
+  ],
+  [
+    "**Image:** [Set]({0})",
+    "**Image:** [Set]({0})",
+    "**Bild:** [Festgelegt]({0})"
+  ],
+  [
+    "**Language:** {0}\n**Task:** {1}\n\n{2}",
+    "**Language:** {0}\n**Task:** {1}\n\n{2}",
+    "**Sprache:** {0}\n**Aufgabe:** {1}\n\n{2}"
+  ],
+  [
+    "**Level:** {0}",
+    "**Level:** {0}",
+    "**Level:** {0}"
+  ],
+  [
+    "**Online:** `{0}/{1}`\n",
+    "**Online:** `{0}/{1}`\n",
+    "**Online:** `{0}/{1}`\n"
+  ],
+  [
+    "**Preview:** {0}",
+    "**Preview:** {0}",
+    "**Vorschau:** {0}"
+  ],
+  [
+    "**Result: {0}**",
+    "**Result: {0}**",
+    "**Ergebnis: {0}**"
+  ],
+  [
+    "**Rollen:**\n{0}",
+    "**Roles:**\n{0}",
+    "**Rollen:**\n{0}"
+  ],
+  [
+    "**Status:** {0}",
+    "**Status:** {0}",
+    "**Status:** {0}"
+  ],
+  [
+    "**Status:** {0}\n**Method:** {1}\n**Channel:** {2}\n**Role:** {3}\n**Logs:** {4}",
+    "**Status:** {0}\n**Method:** {1}\n**Channel:** {2}\n**Role:** {3}\n**Logs:** {4}",
+    "**Status:** {0}\n**Methode:** {1}\n**Kanal:** {2}\n**Rolle:** {3}\n**Protokolle:** {4}"
+  ],
+  [
+    "**Teilnehmer:** {0}",
+    "**Participants:** {0}",
+    "**Teilnehmer:** {0}"
+  ],
+  [
+    "**Thumbnail:** [Set]({0})",
+    "**Thumbnail:** [Set]({0})",
+    "**Vorschaubild:** [Festgelegt]({0})"
+  ],
+  [
+    "**Title:** {0}",
+    "**Title:** {0}",
+    "**Titel:** {0}"
+  ],
+  [
+    "**User:** {0}\n**Moderator:** {1}\n**Reason:** {2}\n**Duration:** {3}\n**Time:** <t:{4}:f>",
+    "**User:** {0}\n**Moderator:** {1}\n**Reason:** {2}\n**Duration:** {3}\n**Time:** <t:{4}:f>",
+    "**Nutzer:** {0}\n**Moderator:** {1}\n**Grund:** {2}\n**Dauer:** {3}\n**Zeit:** <t:{4}:f>"
+  ],
+  [
+    "**User:** {0}\n**Time:** <t:{1}:f>",
+    "**User:** {0}\n**Time:** <t:{1}:f>",
+    "**Nutzer:** {0}\n**Zeit:** <t:{1}:f>"
+  ],
+  [
+    "**User:** {0} (`{1}`)\n**ID:** `{2}`\n**Method:** {3}\n**Time:** {4}",
+    "**User:** {0} (`{1}`)\n**ID:** `{2}`\n**Method:** {3}\n**Time:** {4}",
+    "**Nutzer:** {0} (`{1}`)\n**ID:** `{2}`\n**Methode:** {3}\n**Zeit:** {4}"
+  ],
+  [
+    "**Verwarnungen:** {0}",
+    "**Warnings:** {0}",
+    "**Verwarnungen:** {0}"
+  ],
+  [
+    "**Von:** {0} (`{1}`)\n**Kanal:** <#{2}>",
+    "**By:** {0} (`{1}`)\n**Channel:** <#{2}>",
+    "**Von:** {0} (`{1}`)\n**Kanal:** <#{2}>"
+  ],
+  [
+    "**Was:** {0}",
+    "**Action:** {0}",
+    "**Was:** {0}"
+  ],
+  [
+    "**Wer:** {0} (`{1}`)",
+    "**User:** {0} (`{1}`)",
+    "**Wer:** {0} (`{1}`)"
+  ],
+  [
+    "**{0} Einrichten:** [Dashboard]({1})\n",
+    "**{0} Configure:** [Dashboard]({1})\n",
+    "**{0} Einrichten:** [Dashboard]({1})\n"
+  ],
+  [
+    "**{0}**\n\nStatus: **{1}**",
+    "**{0}**\n\nStatus: **{1}**",
+    "**{0}**\n\nStatus: **{1}**"
+  ],
+  [
+    "**{0}** (`{1}`) ist auf deinem Server:\n{3}{4}\n\n**Grund des Hinweises:**\n{5}\n\nDas ist nur eine Information — es wurde nichts unternommen. Ob du etwas tust, entscheidest du.",
+    "**{0}** (`{1}`) is on your server:\n{3}{4}\n\n**Reason for this notification:**\n{5}\n\nThis is for information only — no action has been taken. You decide whether to act.",
+    "**{0}** (`{1}`) ist auf deinem Server:\n{3}{4}\n\n**Grund des Hinweises:**\n{5}\n\nDas ist nur eine Information — es wurde nichts unternommen. Ob du etwas tust, entscheidest du."
+  ],
+  [
+    "**{0}** (`{1}`) ist auf deinen Servern:\n{3}{4}\n\n**Grund des Hinweises:**\n{5}\n\nDas ist nur eine Information — es wurde nichts unternommen. Ob du etwas tust, entscheidest du.",
+    "**{0}** (`{1}`) is on your servers:\n{3}{4}\n\n**Reason for this notification:**\n{5}\n\nThis is for information only — no action has been taken. You decide whether to act.",
+    "**{0}** (`{1}`) ist auf deinen Servern:\n{3}{4}\n\n**Grund des Hinweises:**\n{5}\n\nDas ist nur eine Information — es wurde nichts unternommen. Ob du etwas tust, entscheidest du."
+  ],
+  [
+    "**{0}** · `{1}`\nStatus: **{2}**\nRollout: **{3}%**\n{4}",
+    "**{0}** · `{1}`\nStatus: **{2}**\nRollout: **{3}%**\n{4}",
+    "**{0}** · `{1}`\nStatus: **{2}**\nRollout: **{3}%**\n{4}"
+  ],
+  [
+    "-# Description : {0}\n​",
+    "-# Description : {0}\n​",
+    "-# Beschreibung : {0}\n​"
+  ],
+  [
+    "Abbruch: {0}: {1}",
+    "Aborted: {0}: {1}",
+    "Abbruch: {0}: {1}"
+  ],
+  [
+    "Abklingzeit: **{0} Sekunden**.",
+    "Cooldown: **{0} seconds**.",
+    "Abklingzeit: **{0} Sekunden**."
+  ],
+  [
+    "Angekündigt in <#{0}>",
+    "Announced in <#{0}>",
+    "Angekündigt in <#{0}>"
+  ],
+  [
+    "Automod: {0}",
+    "Automod: {0}",
+    "Automod: {0}"
+  ],
+  [
+    "Bearbeiter: {0}",
+    "Assigned to: {0}",
+    "Bearbeiter: {0}"
+  ],
+  [
+    "CPU: {0}% | RAM: {1}MB",
+    "CPU: {0}% | RAM: {1}MB",
+    "CPU: {0}% | RAM: {1}MB"
+  ],
+  [
+    "Category: {0} → {1}",
+    "Category: {0} → {1}",
+    "Kategorie: {0} → {1}"
+  ],
+  [
+    "Color: {0} → {1}",
+    "Color: {0} → {1}",
+    "Farbe: {0} → {1}"
+  ],
+  [
+    "Currently: {0}",
+    "Currently: {0}",
+    "Aktuell: {0}"
+  ],
+  [
+    "Dashboard lockdown: {1}",
+    "Dashboard lockdown: {1}",
+    "Dashboard-Sperre: {1}"
+  ],
+  [
+    "Dashboard unlock: {1}",
+    "Dashboard unlock: {1}",
+    "Dashboard-Entsperrung: {1}"
+  ],
+  [
+    "Dashboard: {0}",
+    "Dashboard: {0}",
+    "Dashboard: {0}"
+  ],
+  [
+    "Discord: {0}",
+    "Discord: {0}",
+    "Discord: {0}"
+  ],
+  [
+    "Einstellungen: {0}",
+    "Settings: {0}",
+    "Einstellungen: {0}"
+  ],
+  [
+    "Endet <t:{0}:R>\nGenau: <t:{1}:F>\n\nDauer: **{2}**",
+    "Ends <t:{0}:R>\nExact date: <t:{1}:F>\n\nDuration: **{2}**",
+    "Endet <t:{0}:R>\nGenau: <t:{1}:F>\n\nDauer: **{2}**"
+  ],
+  [
+    "Error: {0}",
+    "Error: {0}",
+    "Fehler: {0}"
+  ],
+  [
+    "Fall **#{0}** · Status **{1}**\nServer: `{2}` · Supporter: `{3}`\nErstellt: {4}\nAkzeptiert: {5}\nGeschlossen: {6}\n\nProblem: {7}",
+    "Case **#{0}** · Status **{1}**\nServer: `{2}` · Supporter: `{3}`\nCreated: {4}\nAccepted: {5}\nClosed: {6}\n\nProblem: {7}",
+    "Fall **#{0}** · Status **{1}**\nServer: `{2}` · Supporter: `{3}`\nErstellt: {4}\nAkzeptiert: {5}\nGeschlossen: {6}\n\nProblem: {7}"
+  ],
+  [
+    "Kanal: <#{0}>",
+    "Channel: <#{0}>",
+    "Kanal: <#{0}>"
+  ],
+  [
+    "Kanal: {0}",
+    "Channel: {0}",
+    "Kanal: {0}"
+  ],
+  [
+    "Massenentsperrung: {0}",
+    "Bulk unblock: {0}",
+    "Massenentsperrung: {0}"
+  ],
+  [
+    "Mentionable: {0} → {1}",
+    "Mentionable: {0} → {1}",
+    "Erwähnbar: {0} → {1}"
+  ],
+  [
+    "Name: {0} → {1}",
+    "Name: {0} → {1}",
+    "Name: {0} → {1}"
+  ],
+  [
+    "Protokoll: {0}",
+    "Log: {0}",
+    "Protokoll: {0}"
+  ],
+  [
+    "Servers: `{0}`\nUsers: `{1}`\nChannels: `{2}`",
+    "Servers: `{0}`\nUsers: `{1}`\nChannels: `{2}`",
+    "Server: `{0}`\nNutzer: `{1}`\nKanäle: `{2}`"
+  ],
+  [
+    "Shard: {0} | Latency: {1}",
+    "Shard: {0} | Latency: {1}",
+    "Shard: {0} | Latenz: {1}"
+  ],
+  [
+    "Softbans: {0}",
+    "Softbans: {0}",
+    "Banns mit anschließender Entbannung: {0}"
+  ],
+  [
+    "Stand: {0} → {1}",
+    "Progress: {0} → {1}",
+    "Stand: {0} → {1}"
+  ],
+  [
+    "Testdateien: {0}/{1}",
+    "Test files: {0}/{1}",
+    "Testdateien: {0}/{1}"
+  ],
+  [
+    "Topic: {0} → {1}",
+    "Topic: {0} → {1}",
+    "Kanalthema: {0} → {1}"
+  ],
+  [
+    "User: `{0}`\nAction: `{1}`\nTarget: `{2}`\nReason: `{3}`\n\n",
+    "User: `{0}`\nAction: `{1}`\nTarget: `{2}`\nReason: `{3}`\n\n",
+    "Nutzer: `{0}`\nAktion: `{1}`\nZiel: `{2}`\nGrund: `{3}`\n\n"
+  ],
+  [
+    "`{0}` · **{1}**\nSchweregrad: **{2}**\n{3}",
+    "`{0}` · **{1}**\nSeverity: **{2}**\n{3}",
+    "`{0}` · **{1}**\nSchweregrad: **{2}**\n{3}"
+  ],
+  [
+    "`{0}` · **{1}**\nStatus: {2} → **{3}**\nNotiz: {4}",
+    "`{0}` · **{1}**\nStatus: {2} → **{3}**\nNote: {4}",
+    "`{0}` · **{1}**\nStatus: {2} → **{3}**\nNotiz: {4}"
+  ],
+  [
+    "error: {0}",
+    "error: {0}",
+    "Fehler: {0}"
+  ],
+  [
+    "{0}\n\n{1}-Seite: {2}",
+    "{0}\n\n{1}-page: {2}",
+    "{0}\n\n{1}-Seite: {2}"
+  ],
+  [
+    "{0}  Error: {1}",
+    "{0}  Error: {1}",
+    "{0}  Fehler: {1}"
+  ],
+  [
+    "{0} (prev: {1})",
+    "{0} (prev: {1})",
+    "{0} (vorher: {1})"
+  ],
+  [
+    "{0} **Botrechte**\nAdministrator: **{1}** · Rollen: **{2}** · Nachrichten: **{3}**",
+    "{0} **Bot permissions**\nAdministrator: **{1}** · Roles: **{2}** · Messages: **{3}**",
+    "{0} **Botrechte**\nAdministrator: **{1}** · Rollen: **{2}** · Nachrichten: **{3}**"
+  ],
+  [
+    "{0} **Deployment:** `{1}`\n{2} **Commit:** `{3}`\n{4} **Instanz:** `{5}`\n{6} **Heartbeat:** {7}\n{8} **Discord:** `{9}`",
+    "{0} **Deployment:** `{1}`\n{2} **Commit:** `{3}`\n{4} **Instance:** `{5}`\n{6} **Heartbeat:** {7}\n{8} **Discord:** `{9}`",
+    "{0} **Deployment:** `{1}`\n{2} **Commit:** `{3}`\n{4} **Instanz:** `{5}`\n{6} **Heartbeat:** {7}\n{8} **Discord:** `{9}`"
+  ],
+  [
+    "{0} **Extensions**\nFehlgeschlagen: {1}\nWiederhergestellt: {2}",
+    "{0} **Extensions**\nFailed: {1}\nRecovered: {2}",
+    "{0} **Extensions**\nFehlgeschlagen: {1}\nWiederhergestellt: {2}"
+  ],
+  [
+    "{0} **Inhalt**\nModule/Bereiche: {1}\nGröße: **{2} Zeichen**\nSecret-Prüfung: **WARNUNG – möglicher geheimer Wert**\n\n-# Inhalte werden bewusst nicht vollständig in Discord ausgegeben, damit keine Tokens oder Kundendaten in Chatlogs gelangen.",
+    "{0} **Content**\nModules/sections: {1}\nSize: **{2} characters**\nSecret check: **WARNING – possible secret value**\n\n-# The full contents are deliberately omitted from Discord to keep tokens and customer data out of chat logs.",
+    "{0} **Inhalt**\nModule/Bereiche: {1}\nGröße: **{2} Zeichen**\nSecret-Prüfung: **WARNUNG – möglicher geheimer Wert**\n\n-# Inhalte werden bewusst nicht vollständig in Discord ausgegeben, damit keine Tokens oder Kundendaten in Chatlogs gelangen."
+  ],
+  [
+    "{0} **Inhalt**\nModule/Bereiche: {1}\nGröße: **{2} Zeichen**\nSecret-Prüfung: **unauffällig**\n\n-# Inhalte werden bewusst nicht vollständig in Discord ausgegeben, damit keine Tokens oder Kundendaten in Chatlogs gelangen.",
+    "{0} **Content**\nModules/sections: {1}\nSize: **{2} characters**\nSecret check: **no findings**\n\n-# The full contents are deliberately omitted from Discord to keep tokens and customer data out of chat logs.",
+    "{0} **Inhalt**\nModule/Bereiche: {1}\nGröße: **{2} Zeichen**\nSecret-Prüfung: **unauffällig**\n\n-# Inhalte werden bewusst nicht vollständig in Discord ausgegeben, damit keine Tokens oder Kundendaten in Chatlogs gelangen."
+  ],
+  [
+    "{0} **Server `{1}`**\nAktiv: **{2}** · Quelle: `{3}`\nInhaber: `{4}`\nAblauf: {5}",
+    "{0} **Server `{1}`**\nActive: **{2}** · Source: `{3}`\nOwner: `{4}`\nExpires: {5}",
+    "{0} **Server `{1}`**\nAktiv: **{2}** · Quelle: `{3}`\nInhaber: `{4}`\nAblauf: {5}"
+  ],
+  [
+    "{0} **{1}** · ID `{2}`\nSichtbarkeit: **{3}** · Gesperrt: **{4}**\nQuelle: Server `{5}` · Nutzer `{6}`\nErstellt: {7} · Nutzungen: **{8}**\nBewertung: **{9}**",
+    "{0} **{1}** · ID `{2}`\nVisibility: **{3}** · Locked: **{4}**\nSource: Server `{5}` · User `{6}`\nCreated: {7} · Uses: **{8}**\nRating: **{9}**",
+    "{0} **{1}** · ID `{2}`\nSichtbarkeit: **{3}** · Gesperrt: **{4}**\nQuelle: Server `{5}` · Nutzer `{6}`\nErstellt: {7} · Nutzungen: **{8}**\nBewertung: **{9}**"
+  ],
+  [
+    "{0} **{1}** · `{2}`\nOwner: {3} · `{4}`\nMitglieder: **{5}** · Kanäle: **{6}** · Rollen: **{7}**\nBeigetreten: {8}\nPremium: **Aktiv** · Quelle: `Account-Platz`",
+    "{0} **{1}** · `{2}`\nOwner: {3} · `{4}`\nMembers: **{5}** · Channels: **{6}** · Roles: **{7}**\nJoined: {8}\nPremium: **Active** · Source: `Account slot`",
+    "{0} **{1}** · `{2}`\nInhaber: {3} · `{4}`\nMitglieder: **{5}** · Kanäle: **{6}** · Rollen: **{7}**\nBeigetreten: {8}\nPremium: **Aktiv** · Quelle: `Account-Platz`"
+  ],
+  [
+    "{0} **{1}** · `{2}`\nOwner: {3} · `{4}`\nMitglieder: **{5}** · Kanäle: **{6}** · Rollen: **{7}**\nBeigetreten: {8}\nPremium: **Aktiv** · Quelle: `Admin-Freigabe`",
+    "{0} **{1}** · `{2}`\nOwner: {3} · `{4}`\nMembers: **{5}** · Channels: **{6}** · Roles: **{7}**\nJoined: {8}\nPremium: **Active** · Source: `Admin grant`",
+    "{0} **{1}** · `{2}`\nInhaber: {3} · `{4}`\nMitglieder: **{5}** · Kanäle: **{6}** · Rollen: **{7}**\nBeigetreten: {8}\nPremium: **Aktiv** · Quelle: `Admin-Freigabe`"
+  ],
+  [
+    "{0} **{1}** · `{2}`\nOwner: {3} · `{4}`\nMitglieder: **{5}** · Kanäle: **{6}** · Rollen: **{7}**\nBeigetreten: {8}\nPremium: **Aktiv** · Quelle: `–`",
+    "{0} **{1}** · `{2}`\nOwner: {3} · `{4}`\nMembers: **{5}** · Channels: **{6}** · Roles: **{7}**\nJoined: {8}\nPremium: **Active** · Source: `–`",
+    "{0} **{1}** · `{2}`\nInhaber: {3} · `{4}`\nMitglieder: **{5}** · Kanäle: **{6}** · Rollen: **{7}**\nBeigetreten: {8}\nPremium: **Aktiv** · Quelle: `–`"
+  ],
+  [
+    "{0} **{1}** · `{2}`\nOwner: {3} · `{4}`\nMitglieder: **{5}** · Kanäle: **{6}** · Rollen: **{7}**\nBeigetreten: {8}\nPremium: **Nein** · Quelle: `Account-Platz`",
+    "{0} **{1}** · `{2}`\nOwner: {3} · `{4}`\nMembers: **{5}** · Channels: **{6}** · Roles: **{7}**\nJoined: {8}\nPremium: **No** · Source: `Account slot`",
+    "{0} **{1}** · `{2}`\nInhaber: {3} · `{4}`\nMitglieder: **{5}** · Kanäle: **{6}** · Rollen: **{7}**\nBeigetreten: {8}\nPremium: **Nein** · Quelle: `Account-Platz`"
+  ],
+  [
+    "{0} **{1}** · `{2}`\nOwner: {3} · `{4}`\nMitglieder: **{5}** · Kanäle: **{6}** · Rollen: **{7}**\nBeigetreten: {8}\nPremium: **Nein** · Quelle: `Admin-Freigabe`",
+    "{0} **{1}** · `{2}`\nOwner: {3} · `{4}`\nMembers: **{5}** · Channels: **{6}** · Roles: **{7}**\nJoined: {8}\nPremium: **No** · Source: `Admin grant`",
+    "{0} **{1}** · `{2}`\nInhaber: {3} · `{4}`\nMitglieder: **{5}** · Kanäle: **{6}** · Rollen: **{7}**\nBeigetreten: {8}\nPremium: **Nein** · Quelle: `Admin-Freigabe`"
+  ],
+  [
+    "{0} **{1}** · `{2}`\nOwner: {3} · `{4}`\nMitglieder: **{5}** · Kanäle: **{6}** · Rollen: **{7}**\nBeigetreten: {8}\nPremium: **Nein** · Quelle: `–`",
+    "{0} **{1}** · `{2}`\nOwner: {3} · `{4}`\nMembers: **{5}** · Channels: **{6}** · Roles: **{7}**\nJoined: {8}\nPremium: **No** · Source: `–`",
+    "{0} **{1}** · `{2}`\nInhaber: {3} · `{4}`\nMitglieder: **{5}** · Kanäle: **{6}** · Rollen: **{7}**\nBeigetreten: {8}\nPremium: **Nein** · Quelle: `–`"
+  ],
+  [
+    "{0} Bewerbung: {1}",
+    "{0} Application: {1}",
+    "{0} Bewerbung: {1}"
+  ],
+  [
+    "{0} Error!",
+    "{0} Error!",
+    "{0} Fehler!"
+  ],
+  [
+    "{0} Fehlgeschlagen: {1}: {2}",
+    "{0} Failed: {1}: {2}",
+    "{0} Fehlgeschlagen: {1}: {2}"
+  ],
+  [
+    "{0} Members : {1}\n {2} Humans : {3}\n {4} Bots : {5}\n                ",
+    "{0} Members : {1}\n {2} Humans : {3}\n {4} Bots : {5}\n                ",
+    "{0} Mitglieder : {1}\n {2} Menschen : {3}\n {4} Bots : {5}\n                "
+  ],
+  [
+    "{0} Paused: {1}",
+    "{0} Paused: {1}",
+    "{0} Pausiert: {1}"
+  ],
+  [
+    "{0} Playing: {1}",
+    "{0} Playing: {1}",
+    "{0} Wiedergabe: {1}"
+  ],
+  [
+    "{0} Welcome!",
+    "{0} Welcome!",
+    "{0} Willkommen!"
+  ],
+  [
+    "{0}'s token: `{1}`",
+    "{0}'s token: `{1}`",
+    "{0} – Token: `{1}`"
+  ],
+  [
+    "• **Author:** `{0}`\n• **Duration:** `{1}`\n• **Requester:** {2}",
+    "• **Author:** `{0}`\n• **Duration:** `{1}`\n• **Requester:** {2}",
+    "• **Autor:** `{0}`\n• **Dauer:** `{1}`\n• **Angefragt von:** {2}"
+  ],
+  [
+    "• {0} **CaseID:** `#{1}`",
+    "• {0} **CaseID:** `#{1}`",
+    "• {0} **Fall-ID:** `#{1}`"
+  ],
+  [
+    "📚 Explanation: {0}",
+    "📚 Explanation: {0}",
+    "📚 Erklärung: {0}"
+  ],
+  [
+    "\n**Nachricht:** [ansehen]({0})",
+    "\n**Message:** [view]({0})",
+    "\n**Nachricht:** [ansehen]({0})"
+  ],
+  [
+    "\n{0} Team-Update: {1}",
+    "\n{0} Team update: {1}",
+    "\n{0} Team-Update: {1}"
+  ],
+  [
+    "**Warnings:** {0}",
+    "**Warnings:** {0}",
+    "**Verwarnungen:** {0}"
+  ],
+  [
+    "Admin-Gutschrift: {0}",
+    "Admin grant: {0}",
+    "Admin-Gutschrift: {0}"
+  ],
+  [
+    "Announced in <#{0}>",
+    "Announced in <#{0}>",
+    "Angekündigt in <#{0}>"
+  ],
+  [
+    "Discord-Fehler: {0}",
+    "Discord error: {0}",
+    "Discord-Fehler: {0}"
+  ],
+  [
+    "Dringlichkeit: {0} → {1}",
+    "Priority: {0} → {1}",
+    "Dringlichkeit: {0} → {1}"
+  ],
+  [
+    "Logging has been configured successfully.\n\n**Configuration Summary**\nConfigured {0} out of {1} categories",
+    "Logging has been configured successfully.\n\n**Configuration summary**\nConfigured {0} out of {1} categories",
+    "Die Protokollierung wurde erfolgreich eingerichtet.\n\n**Zusammenfassung**\n{0} von {1} Kategorien eingerichtet"
+  ],
+  [
+    "Du darfst die Team-Befehle nicht benutzen.",
+    "You are not allowed to use the team commands.",
+    "Du darfst die Team-Befehle nicht benutzen."
+  ],
+  [
+    "Title updated.",
+    "Title updated.",
+    "Überschrift aktualisiert."
+  ],
+  [
+    "Description updated.",
+    "Description updated.",
+    "Beschreibung aktualisiert."
+  ],
+  [
+    "Color updated.",
+    "Color updated.",
+    "Farbe aktualisiert."
+  ],
+  [
+    "Footer_text updated.",
+    "Footer_text updated.",
+    "Fußzeilentext aktualisiert."
+  ],
+  [
+    "Footer_icon updated.",
+    "Footer_icon updated.",
+    "Fußzeilensymbol aktualisiert."
+  ],
+  [
+    "Author_name updated.",
+    "Author_name updated.",
+    "Autorenname aktualisiert."
+  ],
+  [
+    "Author_icon updated.",
+    "Author_icon updated.",
+    "Autorensymbol aktualisiert."
+  ],
+  [
+    "Thumbnail updated.",
+    "Thumbnail updated.",
+    "Vorschaubild aktualisiert."
+  ],
+  [
+    "Image updated.",
+    "Image updated.",
+    "Bild aktualisiert."
+  ],
+  [
+    "Welcome updated.",
+    "Welcome updated.",
+    "Willkommensnachricht aktualisiert."
+  ],
+  [
+    "Goodbye updated.",
+    "Goodbye updated.",
+    "Abschiedsnachricht aktualisiert."
   ]
 ]

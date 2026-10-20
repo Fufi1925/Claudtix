@@ -97,3 +97,97 @@ def test_install_covers_persistent_v2_and_modal_callbacks(monkeypatch):
         assert seen == ["de", "de"]
         assert guild_locale.current_guild() is None
     asyncio.run(scenario())
+
+
+def test_warning_confirmation_localizes_threshold_and_followup(monkeypatch):
+    from cogs.commands.team_update import TeamUpdate
+    from utils import team_update, team_update_store
+    monkeypatch.setattr(guild_locale,'_languages',{123:'en'})
+    warning=team_update.Result('warn',7)
+    warning.warn_count=3;warning.followup=team_update_store.FOLLOWUP_DOWNRANK
+    followup=team_update.Result('downrank',7)
+    followup.given=['Moderator']
+    monkeypatch.setattr(team_update,'apply_followup',AsyncMock(return_value=followup))
+    async def scenario():
+        interaction=SimpleNamespace(guild_id=123,guild=SimpleNamespace(id=123),user=SimpleNamespace(id=8),followup=SimpleNamespace(send=AsyncMock()))
+        cog=TeamUpdate(None)
+        for language in ('en','de'):
+            guild_locale._languages[123]=language
+            await cog._finish(interaction,warning,{'warn_threshold':3},{},SimpleNamespace(display_name='Alex'))
+            text='\n'.join(item.content for item in interaction.followup.send.call_args.kwargs['view'].walk_children() if hasattr(item,'content'))
+            assert ('**Warnings:** 3 of 3' if language=='en' else '**Verwarnungen:** 3 von 3') in text
+            assert ('**Threshold reached** — automatically demoted.' if language=='en' else '**Schwelle erreicht** — automatisch zurückgestuft.') in text
+    asyncio.run(scenario())
+
+
+def test_slash_prefix_errors_and_deferred_webhooks_keep_each_server_scope(monkeypatch):
+    from discord.app_commands import CommandTree
+    from discord.ext.commands.bot import BotBase
+    monkeypatch.setattr(guild_delivery, '_installed', False)
+    monkeypatch.setattr(guild_delivery, '_adapter_installed', True)
+    monkeypatch.setattr(guild_delivery, '_followups', {})
+    monkeypatch.setattr(guild_locale, '_languages', {123:'de',456:'en'})
+    seen = []
+    async def invoke(self, interaction, *args):
+        await asyncio.sleep(0)
+        async def child():
+            await asyncio.sleep(0)
+            return guild_locale.language()
+        seen.append((interaction.guild_id, guild_locale.language(), await asyncio.create_task(child())))
+    monkeypatch.setattr(CommandTree, '_call', invoke)
+    monkeypatch.setattr(CommandTree, '_dispatch_error', invoke)
+    monkeypatch.setattr(BotBase, 'invoke', invoke)
+    async def scenario():
+        bot = SimpleNamespace(_run_event=AsyncMock(), http=SimpleNamespace(request=AsyncMock()))
+        guild_delivery.install(bot)
+        a = SimpleNamespace(guild_id=123, channel_id=7, token='test-de')
+        b = SimpleNamespace(guild_id=456, channel_id=8, token='test-en')
+        await asyncio.gather(CommandTree._call(None,a), CommandTree._call(None,b), CommandTree._dispatch_error(None,a,Exception()), BotBase.invoke(None,b))
+        assert sorted(seen) == [(123,'de','de'),(123,'de','de'),(456,'en','en'),(456,'en','en')]
+        assert guild_locale.current_guild() is None
+        webhook = SimpleNamespace(guild_id=None, token='test-de')
+        with guild_locale.scope(456):
+            assert guild_delivery._webhook_guild(webhook) == 123
+            route=Route('POST','/webhooks/{webhook_id}/{webhook_token}',webhook_id=1,webhook_token='test-de')
+            payload=guild_delivery.transform(route,{'json':{'content':'Ticket successfully closed and archived.'}})['json']
+            assert payload['content']=='Ticket erfolgreich geschlossen und archiviert.'
+        guild_delivery._followups['expired']=(123,0)
+        assert guild_delivery._followup_guild('expired') is None
+        assert 'expired' not in guild_delivery._followups
+    asyncio.run(scenario())
+
+
+def test_short_markdown_and_conditional_confirmations_preserve_names_and_ids():
+    icon='<:neutral_check:123456789012345678>'
+    source=f'{icon} Gegeben: **Welcome**\n{icon} Angekündigt in <#123456789012345679>'
+    english=f'{icon} Assigned: **Welcome**\n{icon} Announced in <#123456789012345679>'
+    assert guild_i18n.translate(source,'en')==english
+    assert guild_i18n.translate(english,'de')==source
+    assert guild_i18n.translate('VC is now 🔒 locked!','de')=='Der Sprachkanal ist jetzt 🔒 gesperrt!'
+    assert guild_i18n.translate('VC is now 🔓 unlocked!','de')=='Der Sprachkanal ist jetzt 🔓 entsperrt!'
+    assert guild_i18n.translate('**Gegeben: **Welcome****','en')=='**Assigned: **Welcome****'
+    assert guild_i18n.translate('Autoplay enabled by **Alex**.','de')=='Autoplay von **Alex** aktiviert.'
+    assert guild_i18n.translate('Title updated.','de')=='Überschrift aktualisiert.'
+
+
+def test_team_private_confirmation_uses_server_language_and_protects_user_names(monkeypatch):
+    from cogs.commands.team_update import TeamUpdate
+    from utils import team_update, team_update_copy
+    monkeypatch.setattr(guild_locale,'_languages',{123:'en'})
+    async def scenario():
+        cog=TeamUpdate(None)
+        interaction=SimpleNamespace(guild_id=123,followup=SimpleNamespace(send=AsyncMock()))
+        result=team_update.Result('uprank',7)
+        result.given=['Willkommen'];result.removed=['Welcome'];result.announced=True;result.channel_id='456';result.dm_sent=True
+        for lang in ('en','de'):
+            guild_locale._languages[123]=lang
+            await cog._finish(interaction,result,{'dm_user':True},{},SimpleNamespace(display_name='Warnings'))
+            sent=interaction.followup.send.call_args.kwargs
+            view=sent['view'];text='\n'.join(i.content for i in view.walk_children() if hasattr(i,'content'))
+            assert team_update_copy.TITLES[lang]['uprank']+': Warnings' in text
+            assert ('Assigned:' if lang=='en' else 'Gegeben:') in text
+            assert ('DM delivered' if lang=='en' else 'DM zugestellt') in text
+            assert '**Willkommen**' in text and '**Welcome**' in text and sent['ephemeral']
+            translated=guild_i18n.payload({'components':view.to_components()},'de' if lang=='en' else 'en',guild_i18n.protect(view))
+            assert translated['components']==view.to_components()
+    asyncio.run(scenario())

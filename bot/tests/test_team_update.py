@@ -117,6 +117,8 @@ class FakePerms:
         self.manage_guild = kw.get("manage_guild", True)
         self.view_channel = kw.get("view_channel", True)
         self.send_messages = kw.get("send_messages", True)
+        self.attach_files = kw.get("attach_files", True)
+        self.administrator = kw.get("administrator", False)
 
 
 class _Resp:

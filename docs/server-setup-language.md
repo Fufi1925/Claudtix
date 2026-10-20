@@ -38,3 +38,18 @@ Sprachwechsel in beide Richtungen und Fehlererholung. Die Python-Tests
 `test_guild_setup.py`, `test_guild_language_delivery.py` und
 `test_guild_language_api.py` prüfen Speicherung, Scope-Isolation, Discord-Payloads,
 Interaktionscallbacks und die Erhaltung eigener Texte.
+
+Auch nur für den ausführenden Nutzer sichtbare Bestätigungen folgen der
+Serversprache. Slash- und Kontextmenü-Befehle, Prefix-Aufrufe, verzögerte Antworten
+und Fehlerhandler behalten ihren Serverkontext über den gesamten Aufruf.
+Ein Followup-Webhook verwendet den Server seines ursprünglichen Interaktionstokens;
+gleichzeitige Aufrufe anderer Server ändern diese Zuordnung nicht.
+Team-Aktionen setzen ihre Bestätigung ausdrücklich in der gewählten Sprache
+zusammen und schützen eingesetzte Rollen- und Nutzernamen vor weiterer Übersetzung.
+
+Der Katalog berücksichtigt kurze Statuszeilen und feste Zustandsalternativen
+in Quelltexten, etwa „gesperrt/entsperrt“ oder „aktiviert/deaktiviert“.
+Unbekannte Nutzerwerte bleiben Platzhalter. Die Übersetzung erkennt Markdown
+und vorangestellte Emojis; ein einzeiliges Muster darf keine weiteren Zeilen
+eines zusammengesetzten Statusberichts verschlucken. Der zusätzliche Test
+`test_language_catalog_frames.py` prüft die Extraktion ohne Auswertung von Laufzeitdaten.

@@ -1,5 +1,6 @@
 """Build the compact animated CloudTIX footer used by support case cards."""
 from pathlib import Path
+import shutil
 from PIL import Image, ImageDraw, ImageFont
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -21,4 +22,5 @@ for frame in range(20):
     frames.append(image)
 OUTPUT.parent.mkdir(parents=True, exist_ok=True)
 frames[0].save(OUTPUT, save_all=True, append_images=frames[1:], duration=100, loop=0, optimize=True)
+shutil.copyfile(OUTPUT, ROOT / 'dashboard/public/support-footer.gif')
 print(OUTPUT)
