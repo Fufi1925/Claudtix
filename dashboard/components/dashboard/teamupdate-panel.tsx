@@ -1,4 +1,6 @@
 "use client";
+
+import { MessageColorPicker } from "./design-color-picker";
 import { DashboardPrimaryAction, DashboardReloadAction } from "@/components/dashboard/dashboard-page-header";
 
 import { websiteLocale, useWebsiteLocale } from "@/lib/i18n/locale";
@@ -765,9 +767,7 @@ export function TeamUpdatePanel({ guildId }: { guildId: string }) {
             </Field>
 
             <Field label={language === "de" ? "Akzentfarbe" : "Accent colour"}>
-              <input type="color" aria-label={language === "de" ? "Akzentfarbe" : "Accent colour"}
-                value={'#' + Number(draft.colour ?? 0x5865f2).toString(16).padStart(6,'0')}
-                onChange={event => setDraft({ ...draft, colour: parseInt(event.target.value.slice(1),16) })} className="h-10 w-16 rounded-lg border border-white/10 bg-transparent" />
+<MessageColorPicker format="number" label={language === "de" ? "Akzentfarbe" : "Accent colour"} value={draft.colour ?? 0x5865f2} onChange={colour => setDraft({ ...draft, colour })} />
             </Field>
             <div className="grid min-w-0 gap-4 md:grid-cols-2">
               {(["thumbnail", "image"] as const).map(slot => <ArtworkField key={`${guildId}-${openAction}-${slot}`}

@@ -1,4 +1,8 @@
 "use client";
+
+import { cssColor } from "@/lib/message-color";
+
+import { MessageColorPicker } from "./design-color-picker";
 import Link from "next/link";
 
 import { WebsiteSelect } from "@/components/ui/website-select";
@@ -182,7 +186,7 @@ export function TeamlistPanel({ guildId }: { guildId: string }) {
           <div className={styles.full}><p className={styles.label}>{t("Zielkanal")}</p><ChannelPicker guildId={guildId} value={config.channel_id} options={data.channels} disabled={Boolean(busy)} placeholder={t("Textkanal auswählen")} onChange={id => patch({ channel_id: id || "" })} /></div>
           <div className={styles.full}><p className={styles.label}>{t("Überschrift")}</p><EmojiText value={config.title} onChange={title => patch({ title })} limit={200} disabled={Boolean(busy)} /></div>
           <p>{language === "de" ? "Die Sprache der Discord-Liste folgt dem" : "The Discord list follows your server language in"} <Link href={`/dashboard/guild/${guildId}/setup`}>Setup</Link>.</p>
-          <label><span>{t("Kartenfarbe")}</span><input type="color" value={config.colour || "#000000"} onChange={event => patch({ colour: event.target.value })} /></label>
+          <div><span>{t("Kartenfarbe")}</span><MessageColorPicker label={t("Kartenfarbe")} value={config.colour} onChange={colour => patch({ colour })} /></div>
         </fieldset>
         <button type="button" disabled={Boolean(busy)} className={styles.textButton} onClick={applyDefault}><RefreshCcw size={14} />{t("Standardlayout übernehmen")}</button>
         {config.message_id && <p className={styles.note}>{t("Veröffentlichte Karten werden bearbeitet. Längere Listen werden automatisch aufgeteilt.")}</p>}
@@ -276,7 +280,7 @@ export function TeamlistPanel({ guildId }: { guildId: string }) {
     <aside className={styles.previewAside}>
       <header className={styles.previewHeader}><Eye size={16} /><strong>{t("Discord-Vorschau")}</strong>{previewBusy && <Loader2 size={15} className="animate-spin" />}</header>
       <p className={styles.note}>{t("Die Vorschau wird aus deinem aktuellen Entwurf vom Bot berechnet.")}</p>
-      {previewError ? <p className={styles.error} role="alert">{previewError}</p> : preview?.pages?.map((page: any, index: number) => <div key={index} className={styles.discordCard} data-no-translate data-theme-fixed="dark" style={{ borderLeftColor: config.colour || "#000000" }}>
+      {previewError ? <p className={styles.error} role="alert">{previewError}</p> : preview?.pages?.map((page: any, index: number) => <div key={index} className={styles.discordCard} data-no-translate data-theme-fixed="dark" style={{ borderLeftColor: cssColor(config.colour, "#000000") }}>
         {page.blocks.map((block: string, blockIndex: number) => <div key={blockIndex} className={styles.block}><PreviewBlock text={block} preview={preview} roles={data.roles} /></div>)}
         {((config.show_image && config.image_source === "upload" && imageDraft && index === preview.pages.length - 1) || page.image_url) && <div className={styles.block}>
           <ImagePreview src={config.show_image && config.image_source === "upload" && imageDraft && index === preview.pages.length - 1 ? imageDraft.data_url : page.image_url} />

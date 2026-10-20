@@ -37,7 +37,7 @@ const server=http.createServer((req,res)=>{
   const field=page.getByRole('textbox',{name:'Channel message',exact:true});await field.fill('**Our live draft**\n\nReason with {server}.');
   await page.waitForFunction(()=>document.querySelector('[data-team-update-card]')?.textContent.includes('Our live draft'));
   assert(!(await page.locator('[data-team-update-card]').nth(1).innerText()).includes('Our live draft'));
-  await page.getByLabel('Accent colour',{exact:true}).evaluate(input=>{const setter=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set;setter.call(input,'#000000');input.dispatchEvent(new Event('input',{bubbles:true}));input.dispatchEvent(new Event('change',{bubbles:true}));});
+  await page.getByRole('button',{name:/^Accent colour:/}).click();await page.getByRole('textbox',{name:'HEX code',exact:true}).fill('000000');await page.keyboard.press('Escape');
   await page.getByRole('button',{name:'Save template',exact:true}).click();await page.waitForFunction(()=>window.savedTeamTemplate?.body.includes('Our live draft'));
   assert.equal(await page.evaluate(()=>window.savedTeamTemplate.colour),0);
   await page.setViewportSize({width:390,height:1000});assert(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1));

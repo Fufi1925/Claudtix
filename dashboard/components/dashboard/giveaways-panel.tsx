@@ -1,4 +1,8 @@
 "use client";
+
+import { cssColor, colorNumber } from "@/lib/message-color";
+
+import { MessageColorPicker } from "./design-color-picker";
 import { DashboardPrimaryAction } from "@/components/dashboard/dashboard-page-header";
 
 import { websiteLocale, useWebsiteLocale } from "@/lib/i18n/locale";
@@ -42,7 +46,6 @@ const DURATIONS = [
   { label: "1 Woche", minutes: 10080 },
 ];
 
-const PRESET_COLORS = ["#f59e0b", "#5865f2", "#2ecc71", "#e74c3c", "#9b59b6"];
 
 const INPUT =
   "w-full cloudtix-workspace-field bg-[#0f0f0f] border border-slate-800 rounded-xl px-4 py-3 text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-primary/50 transition-colors";
@@ -166,7 +169,7 @@ export function GiveawaysPanel({ guildId }: { guildId: string }) {
         description: description.trim(),
         button_label: buttonLabel.trim(),
         button_emoji: buttonEmoji.trim(),
-        colour: parseInt(colour.slice(1), 16),
+        colour: colorNumber(colour),
         image_url: imageUrl.trim(),
         required_role_id: requiredRole || null,
         blocked_role_id: blockedRole || null,
@@ -373,26 +376,7 @@ export function GiveawaysPanel({ guildId }: { guildId: string }) {
             </Field>
 
             <div className="grid lg:grid-cols-2 gap-5">
-              <Field label="Farbe">
-                <div className="flex items-center gap-2">
-                  <input
-                    type="color"
-                    value={colour}
-                    onChange={(e) => setColour(e.target.value)}
-                    className="h-11 w-14 rounded-xl bg-transparent border border-slate-800 cursor-pointer p-1"
-                  />
-                  <div className="flex gap-1.5">
-                    {PRESET_COLORS.map((hex) => (
-                      <button
-                        key={hex}
-                        onClick={() => setColour(hex)}
-                        style={{ background: hex }}
-                        className="h-7 w-7 rounded-lg border border-white/20 hover:scale-110 transition-transform"
-                      />
-                    ))}
-                  </div>
-                </div>
-              </Field>
+              <Field label="Farbe"><MessageColorPicker label="Farbe" value={colour} onChange={setColour} /></Field>
 
               <Field label="Bild (URL)" hint="Wird unter dem Text angezeigt.">
                 <input
@@ -512,7 +496,7 @@ export function GiveawaysPanel({ guildId }: { guildId: string }) {
         {prize.trim() && (
           <div
             className="mt-6 rounded-2xl border-l-4 cloudtix-workspace-field bg-[#0f0f0f] p-5"
-            style={{ borderLeftColor: colour }}
+            style={{ borderLeftColor: cssColor(colour) }}
           >
             <p className="text-[10px] font-black uppercase tracking-widest text-slate-500 mb-2">
               Vorschau

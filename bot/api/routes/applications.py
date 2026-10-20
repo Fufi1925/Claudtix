@@ -9,6 +9,7 @@ Interaktion danach bei ihm ankommen muss.
 
 from __future__ import annotations
 
+from utils import message_colors
 import logging
 from typing import TYPE_CHECKING
 
@@ -166,7 +167,7 @@ async def send_panel(
     embed = discord.Embed(
         title=panel.get("embed_title") or "Bewerbungen",
         description=panel.get("embed_description") or "",
-        color=panel.get("embed_color") or 0x3B82F6,
+        color=message_colors.parse_colour(panel.get("embed_color"), 0x3B82F6),
     )
     if panel.get("embed_image_url"):
         embed.set_image(url=panel["embed_image_url"])

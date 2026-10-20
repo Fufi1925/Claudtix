@@ -32,6 +32,7 @@ function load(file, overrides = {}, globals = {}) {
       ...globals,
       require: (name) => {
         if (Object.hasOwn(overrides, name)) return overrides[name];
+        if (name === "@/lib/message-color") return load("lib/message-color.ts");
         if (name === "@/lib/utils")
           return { cn: (...values) => values.filter(Boolean).join(" ") };
         if (name === "@/lib/brand") return { BRAND: "CloudTIX" };

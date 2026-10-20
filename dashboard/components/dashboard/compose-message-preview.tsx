@@ -1,4 +1,6 @@
 "use client";
+
+import { cssColor } from "@/lib/message-color";
 import { useEffect, useRef } from "react";
 
 import { Link2 } from "lucide-react";
@@ -55,7 +57,7 @@ export function ComposeMessagePreview({ payload }: { payload: any }) {
   const kind = payload.kind || "text";
   const content = String(payload.content || "");
   const embed = { ...(payload.embed || {}), fields: Array.isArray(payload.embed?.fields) ? payload.embed.fields : [] };
-  const accent = /^#[0-9a-f]{6}$/i.test(payload.color || "") ? payload.color : "#5865f2";
+  const accent = cssColor(payload.color);
   const blocks = (Array.isArray(payload.blocks) ? payload.blocks : []).map((block: any, index: number) => ({ ...block, id: index }));
   return (
             <div ref={root} onErrorCapture={event => { const img = event.target; if (img instanceof HTMLImageElement && img.dataset.emojiName) void recoverEmojiImage(img); }} data-no-translate data-theme-fixed="dark" className="rounded-2xl bg-[#313338] p-4 space-y-2">
@@ -92,8 +94,7 @@ export function ComposeMessagePreview({ payload }: { payload: any }) {
                   <div
                     className="rounded border-l-4 bg-[#2b2d31] p-3.5 space-y-2"
                     style={{
-                      borderLeftColor: /^#[0-9a-f]{6}$/i.test(embed.color)
-                        ? embed.color : "#5865f2",
+                      borderLeftColor: cssColor(embed.color),
                     }}
                   >
                     <div className="flex gap-3">

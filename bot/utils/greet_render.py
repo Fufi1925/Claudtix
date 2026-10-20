@@ -17,6 +17,7 @@ Both now call `render()` here, which means a preview is the real thing.
 """
 
 from __future__ import annotations
+from utils import message_colors
 
 import json
 import re
@@ -97,18 +98,8 @@ def fill(text: str, values: dict[str, Any]) -> str:
     return re.sub(r"\{([\w.]+)\}", replace, text or "")
 
 
-def parse_colour(value) -> int:
-    """Accept `#3498db`, `3498db` or a plain integer."""
-    if value is None or value == "":
-        return DEFAULT_COLOUR
-    if isinstance(value, int):
-        return value
-    text = str(value).strip().lstrip("#")
-    try:
-        return int(text, 16)
-    except ValueError:
-        return DEFAULT_COLOUR
-
+def parse_colour(value) -> int | None:
+    return message_colors.parse_colour(value, DEFAULT_COLOUR)
 
 def _valid_url(text: str) -> str | None:
     """Discord rejects the whole embed on a malformed URL, so check first."""
@@ -184,7 +175,7 @@ def message_payload(row: dict, member, banner=None) -> dict:
         return {}
     if embed is not None:
         title, sections, image, thumbnail = embed_sections(embed)
-        view = Panel(title, content or "", *sections, accent=embed.colour.value,
+        view = Panel(title, content or "", *sections, accent=embed.colour.value if embed.colour is not None else -1,
                      image_url=None if is_standard_banner(image) else image, thumbnail_url=thumbnail)
         if banner is not None:
             view.add_image(f"attachment://{banner.filename}")

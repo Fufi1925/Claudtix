@@ -1,4 +1,8 @@
 "use client";
+
+import { cssColor } from "@/lib/message-color";
+
+import { MessageColorPicker } from "./design-color-picker";
 import Link from "next/link";
 
 import { WebsiteSelect } from "@/components/ui/website-select";
@@ -151,7 +155,7 @@ export function TeamToolPanel({ guildId, kind }: { guildId: string; kind: Kind }
             {kind === "activity-check" && <label>{s("Dauer in Minuten", "Duration in minutes")}<input type="number" min={1} max={10080} value={draft.minutes ?? 1440} onChange={e => change("minutes", Number(e.target.value))} /></label>}
             <label>{s("Nachrichtentext", "Message text")}<textarea rows={4} maxLength={1200} value={draft.message || ""} placeholder={s("Leer lassen für den Standardtext.", "Leave blank to use the default text.")} onChange={e => change("message", e.target.value)} /></label>
             <label>{s("Bild oder GIF als HTTPS-Link", "Image or GIF as an HTTPS link")}<input type="url" maxLength={2048} placeholder="https://…" value={draft.image_url || ""} onChange={e => change("image_url", e.target.value)} /></label>
-            <label>{s("Nachrichtenfarbe", "Message colour")}<input type="color" value={draft.color || "#83c8a1"} onChange={e => change("color", e.target.value)} /></label>
+            <div><span>{s("Nachrichtenfarbe", "Message colour")}</span><MessageColorPicker label={s("Nachrichtenfarbe", "Message colour")} value={draft.color} onChange={color => change("color", color)} /></div>
             {kind === "activity-check" ? <>
               <label>{s("Text des Bestätigungsbuttons", "Confirmation button text")}<input maxLength={80} value={draft.confirm_label || ""} placeholder={s("Bestätigen", "Confirm")} onChange={e => change("confirm_label", e.target.value)} /></label>
               <label>{s("Zusatztext der Auswertung", "Additional summary text")}<textarea rows={3} maxLength={1200} value={draft.result_text || ""} onChange={e => change("result_text", e.target.value)} /></label>
@@ -178,7 +182,7 @@ export function TeamToolPanel({ guildId, kind }: { guildId: string; kind: Kind }
         {!!dirty && <p className={`${styles.hint} mt-3`}>{s("Speichere deine Änderungen vor dem Veröffentlichen.", "Save your changes before publishing.")}</p>}
       </section>
       <aside className={styles.card}>
-        {kind === "activity-check" && <section className={styles.preview} style={{ borderLeftColor: draft.color || "#83c8a1" }}>
+        {kind === "activity-check" && <section className={styles.preview} style={{ borderLeftColor: cssColor(draft.color, "#83c8a1") }}>
           <p className={styles.hint}>{s("Nachrichtenvorschau", "Message preview")}</p><h3 className="font-semibold mt-2">{draft.title}</h3>
           <p className="text-sm whitespace-pre-wrap my-3">{draft.message || (language === "de" ? "Bestätige mit dem Button, dass du aktiv bist." : "Press the button to confirm that you are active.")}</p>
           {draft.image_url?.startsWith("https://") && imageFailed !== draft.image_url && <>
@@ -188,7 +192,7 @@ export function TeamToolPanel({ guildId, kind }: { guildId: string; kind: Kind }
           {draft.image_url && imageFailed === draft.image_url && <p className={styles.error}>{s("Das Bild konnte nicht geladen werden. Prüfe den direkten Bildlink.", "The image could not be loaded. Check the direct image URL.")}</p>}
           <div className={styles.actions}><span className={styles.status}>{draft.confirm_label || (language === "de" ? "Bestätigen" : "Confirm")}</span></div>
         </section>}
-        {kind === "shifts" && <section className={styles.preview} style={{ borderLeftColor: draft.color || "#83c8a1" }}>
+        {kind === "shifts" && <section className={styles.preview} style={{ borderLeftColor: cssColor(draft.color, "#83c8a1") }}>
           <p className={styles.hint}>{s("Components-v2-Vorschau · Buttons werden in Discord bedient", "Components v2 preview · Use the buttons in Discord")}</p>
           <h3 className="font-semibold mt-2"><DiscordEmojiText text={draft.title || panelText("Schichtsystem", "Shift system")} /></h3>
           <p className="text-sm whitespace-pre-wrap my-3"><DiscordEmojiText text={draft.message || panelText("Melde dich zum Dienst an und verwalte deine Schicht direkt hier.", "Check in for duty and manage your shift right here.")} /></p>

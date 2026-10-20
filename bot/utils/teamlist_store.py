@@ -512,7 +512,7 @@ def validate_config(raw, current):
         raise ValueError("Unbekanntes Teamlisten-Layout.")
     if "language" in out and out["language"] not in {"de", "en"}:
         raise ValueError("Bitte Deutsch oder Englisch auswählen.")
-    if "colour" in out and not re.fullmatch(r"#[0-9a-fA-F]{6}", str(out["colour"])):
+    if "colour" in out and out["colour"] != "none" and not re.fullmatch(r"#[0-9a-fA-F]{6}", str(out["colour"])):
         raise ValueError("Bitte eine gültige Hex-Farbe verwenden.")
     if "channel_id" in out and out["channel_id"] and not re.fullmatch(r"[1-9][0-9]{0,18}", str(out["channel_id"])):
         raise ValueError("Bitte einen gültigen Textkanal auswählen.")

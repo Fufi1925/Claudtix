@@ -489,7 +489,7 @@ async def send_panel(
     view = Panel(
         panel["embed_title"] or panel["name"],
         description[:max(100,3800-len(panel['embed_title'] or panel['name']))],
-        accent=panel["embed_color"] or ACCENT["brand"],
+        accent=panel["embed_color"] if panel["embed_color"] is not None else ACCENT["brand"],
         image_url=panel["embed_image_url"] or None,
         thumbnail_url=panel["embed_thumbnail_url"] or None,
         buttons=controls,

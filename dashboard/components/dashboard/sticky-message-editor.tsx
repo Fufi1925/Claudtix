@@ -1,5 +1,7 @@
 "use client";
 
+import { MessageColorPicker } from "./design-color-picker";
+
 import { useRef } from "react";
 import { ArrowDown, ArrowUp, Image, Link2, Plus, Trash2, Type, Minus, Copy } from "lucide-react";
 import { useLanguage } from "@/lib/i18n/LanguageContext";
@@ -50,7 +52,7 @@ export function StickyMessageEditor({ value, onChange, suggestions, templateEmoj
     </div>
     <div className={styles.formatSwitch} aria-label={t("Nachrichtenformat", "Message format")}>{(["text", "embed", "v2"] as const).map(kind => <button type="button" key={kind} aria-pressed={value.kind === kind} onClick={() => onChange({ ...value, kind, ...(kind === "embed" && !value.embed ? { embed: initialPayload("embed").embed } : {}), ...(kind === "v2" && !value.blocks ? { blocks: initialPayload("v2").blocks, color: "#000000" } : {}) })}>{kind === "text" ? t("Text", "Text") : kind === "embed" ? "Embed" : "Components v2"}</button>)}</div>
     {value.kind !== "v2" && <TextField label={value.kind === "text" ? t("Deine Nachricht", "Your message") : t("Text vor dem Embed (optional)", "Text above the embed (optional)")} value={value.content || ""} onChange={content => onChange({ ...value, content })} limit={2000} rows={value.kind === "text" ? 6 : 2} suggestions={suggestions} />}
-    {value.kind !== "text" && <label className={styles.colour}><span>{t("Akzentfarbe", "Accent colour")}</span><input type="color" aria-label={t("Farbe wählen", "Choose colour")} value={/^#[\da-f]{6}$/i.test(colour) ? colour : "#000000"} onChange={e => value.kind === "embed" ? editEmbed({ color: e.target.value }) : onChange({ ...value, color: e.target.value })} /><input className={styles.field} aria-label={t("Hex-Farbe", "Hex colour")} maxLength={7} value={colour} onChange={e => value.kind === "embed" ? editEmbed({ color: e.target.value }) : onChange({ ...value, color: e.target.value })} /></label>}
+    {value.kind !== "text" && <div className={styles.colour}><span>{t("Akzentfarbe", "Accent colour")}</span><MessageColorPicker label={t("Akzentfarbe", "Accent colour")} value={colour} onChange={color => value.kind === "embed" ? editEmbed({ color }) : onChange({ ...value, color })} /></div>}
     {value.kind === "embed" && <>
       <TextField label={t("Titel", "Title")} value={embed.title || ""} onChange={title => editEmbed({ title })} limit={256} rows={1} />
       <TextField label={t("Beschreibung", "Description")} value={embed.description || ""} onChange={description => editEmbed({ description })} limit={4096} rows={5} suggestions={suggestions} />

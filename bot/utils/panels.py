@@ -15,6 +15,7 @@ already owns the view (and its persistence); we only need the components.
 """
 
 from __future__ import annotations
+from utils import message_colors
 
 import discord
 from utils.component_emojis import normalize_controls
@@ -64,7 +65,7 @@ except ImportError:  # pragma: no cover
 
 def container(*items, accent_color=None) -> Container:
     """Container() takes no positional children, so add them one by one."""
-    box = Container(accent_color=accent_color)
+    box = Container(accent_color=message_colors.discord_colour(accent_color))
     for item in items:
         if item is not None:
             box.add_item(normalize_controls(item))
@@ -359,7 +360,7 @@ def from_embed(embed: discord.Embed | None, view: discord.ui.View | None = None,
         title,
         *sections,
         tone=tone or "info",
-        accent=embed.colour.value if embed.colour is not None else None,
+        accent=embed.colour.value if embed.colour is not None else -1,
         image_url=image_url,
         thumbnail_url=thumb_url,
         buttons=buttons,
@@ -446,7 +447,7 @@ def from_embeds(embeds, view: discord.ui.View | None = None,
         for item in buttons:
             view.remove_item(item)
 
-    accent = None
+    accent = -1
     for candidate in embeds:
         if candidate.colour is not None:
             accent = candidate.colour.value

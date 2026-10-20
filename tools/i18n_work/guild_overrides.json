@@ -1863,5 +1863,35 @@
     "Goodbye updated.",
     "Goodbye updated.",
     "Abschiedsnachricht aktualisiert."
+  ],
+  [
+    "No color",
+    "No color",
+    "Keine Farbe"
+  ],
+  [
+    "Keine Farbe",
+    "No color",
+    "Keine Farbe"
+  ],
+  [
+    "Colour area",
+    "Colour area",
+    "Farbfläche"
+  ],
+  [
+    "Farbfläche",
+    "Colour area",
+    "Farbfläche"
+  ],
+  [
+    "Enter six hexadecimal characters.",
+    "Enter six hexadecimal characters.",
+    "Bitte sechs Hex-Zeichen eingeben."
+  ],
+  [
+    "Bitte sechs Hex-Zeichen eingeben.",
+    "Enter six hexadecimal characters.",
+    "Bitte sechs Hex-Zeichen eingeben."
   ]
 ]

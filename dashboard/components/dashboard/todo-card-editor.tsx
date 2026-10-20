@@ -1,5 +1,7 @@
 "use client";
 
+import { MessageColorPicker } from "./design-color-picker";
+
 import { useEffect, useRef, useState } from "react";
 import { ArrowDown, ArrowUp, Check, Lock, Plus, Trash2, X } from "lucide-react";
 import { EmojiText } from "./emoji-field";
@@ -278,7 +280,7 @@ export function TaskCardEditor({
       card.kind === "embed"
         ? card.embed?.description || ""
         : (card.blocks || []).map((block) => block.text || "").join("\n");
-    if (!/^#[0-9a-f]{6}$/i.test(accent)) {
+    if (accent !== "none" && !/^#[0-9a-f]{6}$/i.test(accent)) {
       setProblem("Bitte eine gültige Hex-Farbe eingeben.");
       return;
     }
@@ -286,7 +288,7 @@ export function TaskCardEditor({
       setProblem("Die Aufgabenkarte benötigt {task} oder {description}.");
       return;
     }
-    onApply(card, accent.toUpperCase());
+    onApply(card, accent === "none" ? accent : accent.toUpperCase());
   };
   return (
     <dialog
@@ -403,22 +405,7 @@ export function TaskCardEditor({
                       </button>
                     ))}
                   </div>
-                  <div className="ct-todo-color">
-                    <input
-                      type="color"
-                      aria-label="Akzentfarbe auswählen"
-                      value={
-                        /^#[0-9a-f]{6}$/i.test(accent) ? accent : "#9CACE1"
-                      }
-                      onChange={(e) => setAccent(e.target.value)}
-                    />
-                    <input
-                      aria-label="Hex-Farbe"
-                      maxLength={7}
-                      value={accent}
-                      onChange={(e) => setAccent(e.target.value)}
-                    />
-                  </div>
+                  <MessageColorPicker label="Akzentfarbe" value={accent} onChange={setAccent} />
                   <p className="ct-muted">
                     Ein Formatwechsel startet mit der passenden Standardkarte.
                   </p>

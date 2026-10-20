@@ -1,4 +1,6 @@
 "use client";
+
+import { MessageColorPicker } from "./design-color-picker";
 import { DashboardPrimaryAction } from "@/components/dashboard/dashboard-page-header";
 
 /**
@@ -391,21 +393,7 @@ export function ComposePanel({ guildId }: { guildId: string }) {
                 <EmojiText inputLabel="Titel" value={embed.title} onChange={(text: string) => setEmbed({ ...embed, title: text })} limit={256} className={INPUT} />
 
               </Field>
-              <Field label="Farbe">
-                <div className="flex items-center gap-2">
-                  <input
-                    type="color"
-                    value={/^#[0-9a-f]{6}$/i.test(embed.color) ? embed.color : "#5865f2"}
-                    onChange={(e) => setEmbed({ ...embed, color: e.target.value })}
-                    className="h-11 w-14 rounded-xl bg-transparent border border-slate-800 cursor-pointer p-1 shrink-0"
-                  />
-                  <input
-                    value={embed.color}
-                    onChange={(e) => setEmbed({ ...embed, color: e.target.value })}
-                    className={cn(INPUT, "font-mono")}
-                  />
-                </div>
-              </Field>
+              <Field label="Farbe"><MessageColorPicker label="Farbe" value={embed.color} onChange={color => setEmbed({ ...embed, color })} /></Field>
             </div>
 
             <Field label="Beschreibung">
@@ -509,12 +497,7 @@ export function ComposePanel({ guildId }: { guildId: string }) {
               </p>
               <div className="flex items-center gap-2">
                 <span className="text-[11px] text-slate-600">Farbstreifen</span>
-                <input
-                  type="color"
-                  value={accent}
-                  onChange={(e) => setAccent(e.target.value)}
-                  className="h-9 w-12 rounded-lg bg-transparent border border-slate-800 cursor-pointer p-1"
-                />
+<MessageColorPicker label="Farbstreifen" value={accent} onChange={setAccent} />
               </div>
             </div>
 

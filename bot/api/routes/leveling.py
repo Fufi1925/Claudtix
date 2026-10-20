@@ -19,6 +19,7 @@ dashboard and the chat commands cannot drift apart.
 """
 
 from __future__ import annotations
+from utils import message_colors
 
 from typing import TYPE_CHECKING
 
@@ -130,7 +131,7 @@ async def get_leveling(guild_id: int, bot: "universitybot" = Depends(get_bot)):
         **{k: v for k, v in settings.items() if k not in ("channel_id", "embed_color")},
         "channel_id": str(settings["channel_id"]) if settings["channel_id"] else None,
         "embed_color": settings["embed_color"],
-        "embed_color_hex": f"#{settings['embed_color']:06x}",
+        "embed_color_hex": message_colors.hex_value(settings["embed_color"]),
         "enabled": bool(settings["enabled"]),
         "thumbnail_enabled": bool(settings["thumbnail_enabled"]),
         "delete_command_message": bool(settings["delete_command_message"]),
@@ -165,7 +166,7 @@ async def patch_leveling(
     # The colour may arrive as "#5865f2" from a colour input.
     if "embed_color_hex" in data and "embed_color" not in updates:
         try:
-            updates["embed_color"] = int(str(data["embed_color_hex"]).lstrip("#"), 16)
+            updates["embed_color"] = -1 if message_colors.is_none(data["embed_color_hex"]) else int(str(data["embed_color_hex"]).lstrip("#"), 16)
         except (TypeError, ValueError):
             raise HTTPException(status_code=400, detail="Ungültige Farbe.")
 
@@ -182,7 +183,7 @@ async def patch_leveling(
     return {
         "status": "success",
         "result": "Gespeichert.",
-        "settings": {**merged, "embed_color_hex": f"#{merged['embed_color']:06x}"},
+        "settings": {**merged, "embed_color_hex": message_colors.hex_value(merged["embed_color"])},
     }
 
 

@@ -1,4 +1,6 @@
 "use client";
+
+import { MessageColorPicker } from "./design-color-picker";
 import { WEBSITE_REDUCED_MOTION_QUERY } from "@/lib/website-motion";
 
 import { DashboardHeadingContent, DashboardSaveAction } from "@/components/dashboard/dashboard-page-header";
@@ -378,24 +380,7 @@ export function TodoPanel({ guildId }: { guildId: string }) {
           </label>
           <label>
             EMBED-FARBE
-            <div className="ct-todo-color">
-              <input
-                type="color"
-                value={
-                  /^#[0-9a-f]{6}$/i.test(settings.color)
-                    ? settings.color
-                    : "#9CACE1"
-                }
-                aria-label="Embed-Farbe"
-                onChange={(e) => patch({ color: e.target.value.toUpperCase() })}
-              />
-              <input
-                aria-label="Embed-Farbe als Hex-Code"
-                maxLength={7}
-                value={settings.color}
-                onChange={(e) => patch({ color: e.target.value.toUpperCase() })}
-              />
-            </div>
+            <MessageColorPicker label="Embed-Farbe" value={settings.color} onChange={color => patch({ color })} />
           </label>
         </section>
         <div className="ct-overview-grid">

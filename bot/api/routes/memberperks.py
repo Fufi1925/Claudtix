@@ -21,6 +21,7 @@ The bugs behind the rewrite:
 """
 
 from __future__ import annotations
+from utils import message_colors
 
 import time
 from typing import TYPE_CHECKING
@@ -79,7 +80,7 @@ async def get_joindm(guild_id: int, bot: "universitybot" = Depends(get_bot)):
         "guild_id": str(guild_id),
         **settings,
         "enabled": bool(settings["enabled"]),
-        "colour_hex": f"#{settings['colour']:06x}",
+        "colour_hex": message_colors.hex_value(settings["colour"]),
         "placeholders": joindm.PLACEHOLDERS,
     }
 
@@ -94,7 +95,7 @@ async def patch_joindm(
     updates = {k: v for k, v in data.items() if k in joindm.DEFAULTS}
     if "colour_hex" in data and "colour" not in updates:
         try:
-            updates["colour"] = int(str(data["colour_hex"]).lstrip("#"), 16)
+            updates["colour"] = -1 if message_colors.is_none(data["colour_hex"]) else int(str(data["colour_hex"]).lstrip("#"), 16)
         except (TypeError, ValueError):
             raise HTTPException(status_code=400, detail="Ungültige Farbe.")
 
@@ -123,7 +124,7 @@ async def patch_joindm(
     return {
         "status": "success",
         "result": "Gespeichert.",
-        "settings": {**merged, "colour_hex": f"#{merged['colour']:06x}"},
+        "settings": {**merged, "colour_hex": message_colors.hex_value(merged["colour"])},
     }
 
 

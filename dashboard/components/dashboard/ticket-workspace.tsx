@@ -1,4 +1,6 @@
 "use client";
+
+import { MessageColorPicker } from "./design-color-picker";
 import { WEBSITE_REDUCED_MOTION_QUERY } from "@/lib/website-motion";
 
 import { DashboardPrimaryAction, DashboardSaveAction } from "@/components/dashboard/dashboard-page-header";
@@ -1254,22 +1256,7 @@ export function TicketPanels({ guildId }: { guildId: string }) {
                               limit={3000}
                             />
                           </Field>
-                          <Field label="Farbe">
-                            <input
-                              aria-label="Farbe"
-                              type="color"
-                              className="h-10 w-16 rounded-lg bg-transparent"
-                              value={`#${Number(draft.embed_color ?? 0x5865f2)
-                                .toString(16)
-                                .padStart(6, "0")}`}
-                              onChange={(e) =>
-                                patch(
-                                  "embed_color",
-                                  parseInt(e.target.value.slice(1), 16),
-                                )
-                              }
-                            />
-                          </Field>
+                          <Field label="Farbe"><MessageColorPicker label="Farbe" format="number" value={draft.embed_color ?? 0x5865f2} onChange={color => patch("embed_color", color)} /></Field>
                           {[
                             ["embed_image_url", "Großes Bild"],
                             ["embed_thumbnail_url", "Kleines Bild"],

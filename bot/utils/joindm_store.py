@@ -21,6 +21,7 @@ flag, which is the part that actually persists.
 """
 
 from __future__ import annotations
+from utils import message_colors
 
 import json
 import os
@@ -139,13 +140,7 @@ def normalise(settings: dict) -> dict:
         value = str(out.get(key) or "").strip()
         out[key] = value[:400] if value.startswith(("http://", "https://")) else ""
 
-    colour = out.get("colour")
-    if isinstance(colour, str):
-        try:
-            colour = int(colour.lstrip("#"), 16)
-        except ValueError:
-            colour = DEFAULTS["colour"]
-    out["colour"] = max(0, min(int(colour or 0), 0xFFFFFF))
+    out["colour"] = message_colors.stored_number(out.get("colour"), DEFAULTS["colour"])
 
     out["delay_seconds"] = max(0, min(int(out.get("delay_seconds") or 0), 3600))
     out["min_account_days"] = max(0, min(int(out.get("min_account_days") or 0), 3650))
@@ -248,7 +243,7 @@ def build_view(settings: dict, member, guild):
     view = Panel(
         fill(settings.get("title"), member, guild) or "Willkommen",
         *sections,
-        accent=settings.get("colour") or DEFAULTS["colour"],
+        accent=settings.get("colour", DEFAULTS["colour"]),
         image_url=settings.get("image_url") or None,
         buttons=buttons,
     )

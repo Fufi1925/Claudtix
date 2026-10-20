@@ -1,4 +1,6 @@
 "use client";
+
+import { MessageColorPicker } from "./design-color-picker";
 import { DashboardPrimaryAction } from "@/components/dashboard/dashboard-page-header";
 
 import { WebsiteSelect } from "@/components/ui/website-select";
@@ -224,24 +226,7 @@ export function GuildSettingsForm({
     }
 
     if (setting.key === "embed_color") {
-      const hex = String(value || "").replace("#", "");
-      const valid = /^[0-9a-fA-F]{6}$/.test(hex);
-      return (
-        <div className="flex items-center gap-2">
-          <input
-            type="color"
-            value={valid ? `#${hex}` : "#5865F2"}
-            onChange={(e) => update(e.target.value.replace("#", ""))}
-            className="h-9 w-10 rounded-lg bg-transparent border border-white/10 cursor-pointer"
-          />
-          <input
-            value={hex}
-            onChange={(e) => update(e.target.value.replace("#", ""))}
-            placeholder="5865F2"
-            className="w-28 bg-white/[0.03] border border-white/5 rounded-xl px-3 py-2 text-sm text-white font-mono focus:outline-none focus:ring-1 focus:ring-primary"
-          />
-        </div>
-      );
+      return <MessageColorPicker label="Embed-Farbe" value={value} format="bare" onChange={update} />;
     }
 
     return (

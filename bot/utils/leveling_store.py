@@ -26,6 +26,7 @@ can be tested without a bot.
 """
 
 from __future__ import annotations
+from utils import message_colors
 
 import math
 import random
@@ -293,13 +294,7 @@ def normalise(settings: dict) -> dict:
     if out.get("card_style") not in CARD_STYLES:
         out["card_style"] = "image"
 
-    colour = out.get("embed_color")
-    if isinstance(colour, str):
-        try:
-            colour = int(colour.lstrip("#"), 16)
-        except ValueError:
-            colour = DEFAULTS["embed_color"]
-    out["embed_color"] = max(0, min(int(colour or 0), 0xFFFFFF))
+    out["embed_color"] = message_colors.stored_number(out.get("embed_color"), DEFAULTS["embed_color"])
 
     out["level_message"] = str(out.get("level_message") or DEFAULTS["level_message"])[:1000]
 

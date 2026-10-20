@@ -50,7 +50,7 @@ def validate(guild, kind, data, current):
             if key in config and (not isinstance(config[key],str) or len(config[key])>1200):
                 raise ValueError("Nachrichtentexte dürfen höchstens 1200 Zeichen enthalten.")
         config["image_url"]=image_url(config.get("image_url",""))
-        if not isinstance(config["color"],str) or not re.fullmatch(r"#[0-9a-fA-F]{6}",config["color"]):
+        if not isinstance(config["color"],str) or (config["color"] != "none" and not re.fullmatch(r"#[0-9a-fA-F]{6}",config["color"])):
             raise ValueError("Bitte eine gültige Hex-Farbe eingeben.")
         for key in ("confirm_label","on_label","off_label"):
             if key in config and (not isinstance(config[key],str) or len(config[key])>80):

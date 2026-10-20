@@ -1,5 +1,9 @@
 "use client";
 
+import { cssColor } from "@/lib/message-color";
+
+import { MessageColorPicker } from "./design-color-picker";
+
 /**
  * The leveling system.
  *
@@ -154,6 +158,7 @@ export function LevelingPanel({ guildId }: { guildId: string }) {
 
   const colourHex = useMemo(() => {
     const raw = "embed_color" in draft ? draft.embed_color : data?.embed_color;
+    if (raw === -1) return "none";
     if (typeof raw === "number") return `#${raw.toString(16).padStart(6, "0")}`;
     return data?.embed_color_hex || "#5865f2";
   }, [draft, data]);
@@ -384,7 +389,7 @@ export function LevelingPanel({ guildId }: { guildId: string }) {
               </p>
               <div
                 className="rounded border-l-4 bg-[#2b2d31] p-3.5"
-                style={{ borderLeftColor: colourHex }}
+                style={{ borderLeftColor: cssColor(colourHex) }}
               >
                 <p className="text-xs font-bold text-white mb-1">Level aufgestiegen</p>
                 <p className="text-sm text-[#dbdee1] whitespace-pre-line break-words">
@@ -394,26 +399,7 @@ export function LevelingPanel({ guildId }: { guildId: string }) {
             </div>
 
             <div className="grid lg:grid-cols-2 gap-5">
-              <Field label="Farbe">
-                <div className="flex items-center gap-2">
-                  <input
-                    type="color"
-                    value={colourHex}
-                    onChange={(e) =>
-                      set("embed_color", parseInt(e.target.value.slice(1), 16))
-                    }
-                    className="h-11 w-14 rounded-xl bg-transparent border border-slate-800 cursor-pointer p-1 shrink-0"
-                  />
-                  <input
-                    value={colourHex}
-                    onChange={(e) => {
-                      const v = e.target.value.replace("#", "");
-                      if (/^[0-9a-f]{6}$/i.test(v)) set("embed_color", parseInt(v, 16));
-                    }}
-                    className={cn(INPUT, "font-mono")}
-                  />
-                </div>
-              </Field>
+              <Field label="Farbe"><MessageColorPicker label="Farbe" format="number" value={value("embed_color") ?? 0x5865f2} onChange={color => set("embed_color", color)} /></Field>
 
               <Field label="Bild in der Nachricht" hint="Optional, muss mit https:// anfangen.">
                 <input

@@ -205,7 +205,7 @@ def build_view(
     return Panel(
         title,
         *sections,
-        accent=record.get("colour") or ACCENT["giveaway"],
+        accent=record.get("colour") if record.get("colour") is not None else ACCENT["giveaway"],
         image_url=record.get("image_url") or None,
         buttons=buttons,
     )

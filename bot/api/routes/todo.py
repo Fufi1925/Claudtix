@@ -43,7 +43,7 @@ async def put_settings(guild_id: int, data: TodoSettings, bot=Depends(get_bot)):
     guild = bot.get_guild(guild_id)
     if not guild:
         raise HTTPException(404, "Server nicht gefunden.")
-    if not re.fullmatch(r"#[0-9a-fA-F]{6}", data.color):
+    if data.color != "none" and not re.fullmatch(r"#[0-9a-fA-F]{6}", data.color):
         raise HTTPException(400, "Bitte eine gültige Embed-Farbe auswählen.")
     if data.channel_id:
         if not re.fullmatch(r"\d{15,22}", data.channel_id):

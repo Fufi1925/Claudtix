@@ -1,4 +1,5 @@
 """Validated task designs and the single renderer for open/completed cards."""
+from utils import message_colors
 import json
 import re
 from urllib.parse import urlparse
@@ -83,8 +84,8 @@ def render(settings, context, button_factory, done=False):
     status = "Erledigt" if done else "Offen"
     context = {**context, "status": status}
     try:
-        color = 0x57b879 if done else int(settings.get("color", "#9CACE1").lstrip("#"), 16)
-        if not 0 <= color <= 0xFFFFFF:
+        color = None if message_colors.is_none(settings.get("color")) else 0x57b879 if done else int(settings.get("color", "#9CACE1").lstrip("#"), 16)
+        if color is not None and not 0 <= color <= 0xFFFFFF:
             raise ValueError()
     except (ValueError, TypeError, AttributeError):
         raise ValueError("Die gespeicherte Aufgabenfarbe ist ungültig. Wähle eine gültige Hex-Farbe und speichere die Einstellungen.") from None
@@ -98,7 +99,7 @@ def render(settings, context, button_factory, done=False):
         values["fields"] = [{**field, "name": replace(field.get("name"), context), "value": replace(field.get("value"), context)} for field in values.get("fields") or []]
         if len(values["fields"]) > 22:
             raise ValueError("Die Aufgabenkarte hat zu viele eigene Felder. Drei Plätze werden für Status, Abteilung und Ersteller benötigt.")
-        values["color"] = f"#{color:06x}"
+        values["color"] = "none" if color is None else f"#{color:06x}"
         if len(str(values.get("author_name") or "")) > 256 or len(str(values.get("footer_text") or "")) > 2048:
             raise ValueError("Autor oder Fußzeile der ausgefüllten Aufgabenkarte ist zu lang. Kürze das Layout.")
         for field in ("image", "thumbnail", "author_icon", "footer_icon"):
@@ -119,7 +120,7 @@ def render(settings, context, button_factory, done=False):
         view.add_item(button_factory(done))
         return {"embed": embed, "view": view}
     view = discord.ui.LayoutView(timeout=None)
-    container = discord.ui.Container(accent_color=color)
+    container = discord.ui.Container(accent_color=message_colors.discord_colour(color))
     total_text = 0
     for block in card.get("blocks", []):
         kind = block["type"]

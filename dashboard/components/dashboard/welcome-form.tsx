@@ -1,4 +1,8 @@
 "use client";
+
+import { cssColor } from "@/lib/message-color";
+
+import { MessageColorPicker } from "./design-color-picker";
 import { WEBSITE_REDUCED_MOTION_QUERY } from "@/lib/website-motion";
 
 
@@ -484,26 +488,7 @@ export function WelcomeForm({
                   }
                 />
               </Field>
-              <Field label="Farbe">
-                <div className="flex items-center gap-2">
-                  <input
-                    type="color"
-                    value={
-                      /^#[0-9a-f]{6}$/i.test(embed.color || "")
-                        ? embed.color
-                        : "#000000"
-                    }
-                    onChange={(e) => setEmbed({ color: e.target.value })}
-                    className="h-11 w-14 rounded-xl bg-transparent border border-slate-800 cursor-pointer p-1 shrink-0"
-                  />
-                  <input
-                    value={embed.color || ""}
-                    onChange={(e) => setEmbed({ color: e.target.value })}
-                    placeholder="#000000"
-                    className={cn(INPUT, "font-mono")}
-                  />
-                </div>
-              </Field>
+              <Field label="Farbe"><MessageColorPicker label="Farbe" value={embed.color} onChange={color => setEmbed({ color })} /></Field>
             </div>
 
             <Field label="Beschreibung">
@@ -630,9 +615,7 @@ export function WelcomeForm({
                 <div
                   className="rounded border-l-4 bg-[#2b2d31] p-3.5 space-y-2"
                   style={{
-                    borderLeftColor: /^#[0-9a-f]{6}$/i.test(preview.colour)
-                      ? preview.colour
-                      : "#000000",
+                    borderLeftColor: cssColor(preview.colour, "#000000"),
                   }}
                 >
                   <div className="flex gap-3">

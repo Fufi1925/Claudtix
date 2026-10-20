@@ -53,6 +53,7 @@ Automatik zaehlt wieder bei null.
 """
 
 from __future__ import annotations
+from utils import message_colors
 
 import json
 import time
@@ -655,7 +656,7 @@ async def save_template(guild_id: int, action: str, data: dict) -> None:
     text = str(data.get("body", vorher["body"]))[:MAX_TEMPLATE]
     dm = str(data.get("dm_body", vorher["dm_body"]))[:MAX_TEMPLATE]
     try:
-        farbe = max(0, min(0xFFFFFF, int(data.get("colour", vorher["colour"]))))
+        farbe = message_colors.stored_number(data.get("colour", vorher["colour"]), vorher["colour"])
     except (TypeError, ValueError):
         farbe = vorher["colour"]
     an = int(bool(data.get("enabled", vorher["enabled"])))

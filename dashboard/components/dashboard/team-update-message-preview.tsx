@@ -1,4 +1,6 @@
 "use client";
+
+import { cssColor } from "@/lib/message-color";
 import React from 'react';
 import { DiscordEmojiText } from './discord-emoji';
 
@@ -18,7 +20,7 @@ function Inline({ text, language }: { text: string; language: 'en' | 'de' }) {
 export function TeamUpdateMessagePreview({ title, body, colour, language, showBanner = true, thumbnail, image }: {
   title: string; body: string; colour: number; language: 'en' | 'de'; showBanner?: boolean; thumbnail?: string; image?: string;
 }) {
-  const accent = '#' + Math.max(0, Math.min(0xffffff, Number.isFinite(Number(colour)) ? Number(colour) : 0x5865f2)).toString(16).padStart(6,'0');
+  const accent = cssColor(colour);
   return <article data-team-update-card data-no-translate data-theme-fixed="dark" className="relative overflow-hidden rounded-xl border border-white/[.08] bg-[#111214] px-5 py-5 shadow-lg sm:px-6" style={{ borderLeft:`4px solid ${accent}` }}>
     <div className="flex items-start justify-between gap-4"><h4 className="min-w-0 break-words text-lg font-bold leading-7 text-[#dbdee1]"><Inline text={title} language={language} /></h4>{thumbnail && <img src={thumbnail} alt="" referrerPolicy="no-referrer" className="h-14 w-14 shrink-0 rounded-lg object-contain" />}</div>
     <div className="mt-5 space-y-4 text-[13px] leading-6 text-[#b5bac1]">{body.split(/\n\s*\n/).filter(Boolean).map((block,index) => {

@@ -1,6 +1,7 @@
 """Runtime listener for dashboard-defined text and slash commands."""
 
 from __future__ import annotations
+from utils import message_colors
 
 import asyncio
 from datetime import datetime
@@ -297,10 +298,7 @@ class CustomCommandsService(Cog):
                 if isinstance(embed_data, dict) and embed_data.get("enabled"):
                     title = self._render(str(embed_data.get("title", "")), member, guild, channel, arguments, variables)
                     description = self._render(str(embed_data.get("description", "")), member, guild, channel, arguments, variables)
-                    try:
-                        color = int(str(embed_data.get("color", "#2563eb")).lstrip("#"), 16)
-                    except ValueError:
-                        color = 0x2563EB
+                    color = message_colors.parse_colour(embed_data.get("color"), 0x2563EB)
                     embed = discord.Embed(title=title or None, description=description or None, color=color)
                     if embed_data.get("image_url"):
                         embed.set_image(url=str(embed_data["image_url"]))

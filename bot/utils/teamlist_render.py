@@ -1,5 +1,6 @@
 """Hierarchical Components-v2 team directory shared by preview and publication."""
 from __future__ import annotations
+from utils import message_colors
 
 import asyncio
 import io
@@ -290,7 +291,7 @@ def build(guild, config, groups):
 def make_view(page, config):
     view = discord.ui.LayoutView(timeout=None)
     raw = config.get("colour") or "#000000"
-    box = discord.ui.Container(accent_colour=discord.Colour(int(raw.lstrip("#"), 16)))
+    box = discord.ui.Container(accent_colour=message_colors.discord_colour(message_colors.parse_colour(raw, 0)))
     for index, text in enumerate(page["blocks"]):
         if index:
             box.add_item(discord.ui.Separator())

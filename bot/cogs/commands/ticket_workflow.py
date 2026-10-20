@@ -412,7 +412,7 @@ async def refresh_panels(cog):
         controls=(await cog.create_panel_view_async(guild.id,panel['panel_id']))
         try:
             message=await channel.fetch_message(panel['message_id'])
-            await message.edit(view=Panel(panel['embed_title'] or panel['name'],description[:max(100,3800-len(panel['embed_title'] or panel['name']))],accent=panel['embed_color'] or 0x5865f2,
+            await message.edit(view=Panel(panel['embed_title'] or panel['name'],description[:max(100,3800-len(panel['embed_title'] or panel['name']))],accent=panel['embed_color'] if panel['embed_color'] is not None else 0x5865f2,
                 image_url=panel['embed_image_url'] or None,thumbnail_url=panel['embed_thumbnail_url'] or None,buttons=list(controls.children) if controls else []))
             cache[panel['panel_id']]=signature
         except discord.HTTPException:pass

@@ -1,5 +1,6 @@
 """Activity confirmation buttons and persistent on/off-shift commands."""
 from __future__ import annotations
+from utils import message_colors
 
 import asyncio
 import logging
@@ -55,14 +56,14 @@ def result_embeds(check, yes, no):
         for index, value in enumerate(chunks):
             if embed is None or len(embed.fields) >= 4:
                 embed = discord.Embed(title=tr(lang,"Aktivitäts-Check","Activity check"),
-                    description=(config.get("result_text","")+"\n\n" if config.get("result_text") else "")+f"**{discord.utils.escape_markdown(check['title'])}**\n{len(yes)} {tr(lang,'reagiert','responded')} · {len(no)} {tr(lang,'nicht reagiert','not responded')}", colour=int(config.get("color","#83c8a1").lstrip("#"),16))
+                    description=(config.get("result_text","")+"\n\n" if config.get("result_text") else "")+f"**{discord.utils.escape_markdown(check['title'])}**\n{len(yes)} {tr(lang,'reagiert','responded')} · {len(no)} {tr(lang,'nicht reagiert','not responded')}", colour=message_colors.parse_colour(config.get("color"), 0x83c8a1))
                 pages.append(embed)
             embed.add_field(name=f"{label} ({len(members)})" + (f" · {index + 1}" if len(chunks)>1 else ""), value=value, inline=False)
     if pages and config.get("image_url"): pages[0].set_image(url=config["image_url"])
     if pages and config.get("result_roles_enabled"):
         text=f"{progress.get('done',0)} {tr(lang,'angewendet','applied')} · {progress.get('failed',0)} {tr(lang,'fehlgeschlagen','failed')} · {progress.get('pending',0)} {tr(lang,'ausstehend','pending')} · {progress.get('left',0)} {tr(lang,'nicht mehr auf dem Server','no longer on this server')}"
         # A separate embed keeps long result fields below Discord's 6000 limit.
-        pages.append(discord.Embed(title=tr(lang,"Statusrollen","Status roles"),description=text,colour=int(config.get("color","#83c8a1").lstrip("#"),16)))
+        pages.append(discord.Embed(title=tr(lang,"Statusrollen","Status roles"),description=text,colour=message_colors.parse_colour(config.get("color"), 0x83c8a1)))
     for index, embed in enumerate(pages):
         embed.set_footer(text=f"CloudTIX · {check['id']} · {index + 1}/{len(pages)}")
     return pages
@@ -181,7 +182,7 @@ class TeamOperations(commands.Cog):
         if not enabled(guild): raise ValueError("Das Modul ist deaktiviert.")
         check_id = await store.start_check(guild.id,channel.id,creator_id,config["title"],config["minutes"],roster,config["language"],config)
         check = await store.get_check(check_id)
-        embed = discord.Embed(title=config["title"],description=(config.get("message") or tr(check["language"],"Bestätige mit dem Button, dass du aktiv bist.","Press the button to confirm that you are active."))+f"\n\n{len(roster)} {tr(check['language'],'Teammitglieder','team members')} · <t:{int(check['deadline'])}:R>",colour=int(config.get("color","#83c8a1").lstrip("#"),16))
+        embed = discord.Embed(title=config["title"],description=(config.get("message") or tr(check["language"],"Bestätige mit dem Button, dass du aktiv bist.","Press the button to confirm that you are active."))+f"\n\n{len(roster)} {tr(check['language'],'Teammitglieder','team members')} · <t:{int(check['deadline'])}:R>",colour=message_colors.parse_colour(config.get("color"), 0x83c8a1))
         if config.get("image_url"): embed.set_image(url=config["image_url"])
         embed.set_footer(text=f"CloudTIX · {check_id}")
         try:

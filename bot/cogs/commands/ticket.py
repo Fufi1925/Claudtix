@@ -14,6 +14,7 @@
 
 # cogs/commands/ticket.py
 
+from utils import message_colors
 import discord
 from utils.component_emojis import normalize_controls
 from utils.emoji import CROSS, DELETE_ALT1, HANDSHAKE, LOCK, MESSAGE, TICK, UNLOCK, WARNING, ZBAN, ZMODULE, ZWRENCH
@@ -462,7 +463,7 @@ class CategoryConfigView(discord.ui.View):
             (await asyncio.to_thread(db.execute, 'INSERT INTO ticket_categories (guild_id, name, emoji, notified_roles, button_style, discord_category_id) VALUES (?,?,?,?,?,?)', (guild_id,cat['name'],cat['emoji'],cat['notified_roles'],cat['button_style'],cat_ch.id)))
         config = (await asyncio.to_thread(db.fetchone, "SELECT * FROM guild_configs WHERE guild_id=?", (guild_id,)))
         panel_ch = self.ctx.guild.get_channel(config['panel_channel_id'])
-        panel_embed = discord.Embed(title=config['embed_title'], description=config['embed_description'], color=config['embed_color'])
+        panel_embed = discord.Embed(title=config['embed_title'], description=config['embed_description'], color=message_colors.parse_colour(config['embed_color']))
         if img_url := config['embed_image_url']: panel_embed.set_image(url=img_url)
         if thumb_url := config['embed_thumbnail_url']: panel_embed.set_thumbnail(url=thumb_url)
         final_view = (await self.cog.create_panel_view_async(guild_id))

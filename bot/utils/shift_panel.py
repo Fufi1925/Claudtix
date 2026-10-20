@@ -1,6 +1,7 @@
 """Persistent public Components-v2 shift panel and private team roster."""
 
 from __future__ import annotations
+from utils import message_colors
 
 import discord
 
@@ -126,7 +127,7 @@ class PublicShiftPanel(discord.ui.LayoutView):
             discord.ui.TextDisplay(overview),
             discord.ui.TextDisplay(roster),
             discord.ui.Separator(),
-            accent_color=int(config.get("color", "#83c8a1").lstrip("#"), 16),
+            accent_color=message_colors.parse_colour(config.get("color"), 0x83c8a1),
         )
         locked = disabled or moved
         rows = [

@@ -190,7 +190,7 @@ async def list_panels(guild_id: int) -> list[dict]:
                 "results_channel_id": str(r[4]) if r[4] else None,
                 "embed_title": r[5] or "",
                 "embed_description": r[6] or "",
-                "embed_color": int(r[7] or 3447003),
+                "embed_color": int(r[7]) if r[7] is not None else 3447003,
                 "embed_image_url": r[8] or "",
                 "embed_thumbnail_url": r[9] or "",
                 "placeholder": r[10] or "",
@@ -274,7 +274,7 @@ async def update_panel(guild_id: int, panel_id: int, data: dict) -> None:
             wert = int(text) if text.isdigit() else None
         elif spalte == "embed_color":
             try:
-                wert = max(0, min(0xFFFFFF, int(wert)))
+                wert = max(-1, min(0xFFFFFF, int(wert)))
             except (TypeError, ValueError):
                 continue
         elif grenze:

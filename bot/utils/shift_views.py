@@ -1,5 +1,6 @@
 """Private, status-dependent Components V2 shift controls and reports."""
 
+from utils import message_colors
 from datetime import date, datetime, timedelta
 import time
 
@@ -129,7 +130,7 @@ class PersonalShiftPanel(discord.ui.LayoutView):
             ),
             discord.ui.Separator(),
             discord.ui.TextDisplay("\n".join(lines)),
-            accent_colour=color,
+            accent_colour=message_colors.discord_colour(color),
         )
         own = viewer == target
         allowed = guild_modules.is_enabled(guild_id, "shifts")
@@ -305,5 +306,5 @@ async def build(cog, interaction, target=None, *, mode="stats", page=0, week=Non
         page=page,
         week=week,
         eligible=await store.eligible(interaction.user),
-        color=int(config.get("color", "#83c8a1").lstrip("#"), 16),
+        color=message_colors.parse_colour(config.get("color"), 0x83c8a1),
     )

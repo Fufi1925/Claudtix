@@ -18,6 +18,7 @@ checked first and reported as a plain sentence.
 """
 
 from __future__ import annotations
+from utils import message_colors
 
 from typing import Any
 
@@ -54,17 +55,9 @@ def is_url(value: str) -> bool:
     return str(value or "").strip().startswith(("http://", "https://"))
 
 
-def parse_colour(value: Any, fallback: int = 0x5865F2) -> int:
-    """Accept `#5865f2`, `5865f2` or an integer."""
-    if value is None or value == "":
-        return fallback
-    if isinstance(value, int):
-        return max(0, min(value, 0xFFFFFF))
-    try:
-        return max(0, min(int(str(value).strip().lstrip("#"), 16), 0xFFFFFF))
-    except ValueError:
-        return fallback
-
+def parse_colour(value: Any, fallback: int = 0x5865F2) -> int | None:
+    """Accept a hex colour, integer or the explicit no-colour marker."""
+    return message_colors.parse_colour(value, fallback)
 
 # ── validation ──────────────────────────────────────────────────────
 
@@ -261,7 +254,7 @@ def build_v2(data: dict):
     )
 
     view = LayoutView(timeout=None)
-    container = Container(accent_color=parse_colour(data.get("color")))
+    container = Container(accent_color=message_colors.discord_colour(parse_colour(data.get("color"))))
 
     for block in data.get("blocks") or []:
         block_type = str(block.get("type") or "")

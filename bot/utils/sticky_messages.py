@@ -1,5 +1,6 @@
 """One compatible Sticky schema, payload format and effective permission check."""
 from __future__ import annotations
+from utils import message_colors
 
 import asyncio
 import json
@@ -75,7 +76,7 @@ def payload_of(row) -> dict:
         except (ValueError, TypeError):
             embed = {}
         embed = dict(embed)
-        embed["color"] = f"#{message_builder.parse_colour(embed.get('color'), 0):06x}"
+        embed["color"] = message_colors.hex_value(embed.get("color"), 0)
         if "footer" in embed and "footer_text" not in embed:
             embed["footer_text"] = embed.pop("footer")
         return {"kind": "embed", "embed": embed}
@@ -96,7 +97,7 @@ def normalize_payload(raw) -> dict:
             raise ValueError("Bitte einen gültigen HTTP- oder HTTPS-Link verwenden.")
         return value
     def colour(value):
-        if not isinstance(value, str) or not re.fullmatch(r"#[0-9a-fA-F]{6}", value):
+        if not isinstance(value, str) or (value != "none" and not re.fullmatch(r"#[0-9a-fA-F]{6}", value)):
             raise ValueError("Bitte eine gültige Hex-Farbe eingeben.")
         return value
     kind = raw.get("kind", "text")

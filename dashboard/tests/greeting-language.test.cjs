@@ -7,12 +7,14 @@ const ts = require('typescript');
 const React = require('react');
 const { renderToStaticMarkup } = require('react-dom/server');
 
+const colorModule={exports:{}};vm.runInNewContext(ts.transpileModule(fs.readFileSync(path.join(__dirname,'../lib/message-color.ts'),'utf8'),{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS}}).outputText,{module:colorModule,exports:colorModule.exports});
 const source = fs.readFileSync(path.join(__dirname, '../components/dashboard/welcome-form.tsx'), 'utf8');
 const code = ts.transpileModule(source, { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX, esModuleInterop: true } }).outputText;
 function preview(kind, language, savedLanguage, extra = {}) {
   const none = () => null;
   const icons = new Proxy({}, { get: () => none });
   const imports = {
+    '@/lib/message-color': colorModule.exports, './design-color-picker': {MessageColorPicker:()=>null},
     react: React, 'lucide-react': icons, sonner: { toast: {} },
     'next-auth/react': { useSession: () => ({ data: null }) },
     '@/lib/api': { api: {} }, '@/lib/website': { PUBLIC_WEBSITE_URL: 'https://example.com' },
