@@ -205,6 +205,22 @@ const server = http.createServer((req, res) => {
       await page.locator(".mono-nav-link[aria-current=page]").count(),
       1,
     );
+    await page
+      .getByRole("button", { name: "Configuration", exact: true })
+      .click();
+    await page
+      .getByRole("button", { name: "Download configuration", exact: true })
+      .waitFor();
+    const memberData = page.getByRole("checkbox").first();
+    await memberData.check();
+    assert(await memberData.isChecked());
+    await page
+      .locator(".mono-overview-tabs")
+      .getByRole("button", { name: "Overview", exact: true })
+      .click();
+    await page.waitForFunction(() =>
+      document.querySelector(".mono-chart-line"),
+    );
     await page.getByRole("button", { name: "7D", exact: true }).click();
     await page.waitForFunction(() => window.activityRequests?.at(-1) === 7);
     await page.waitForFunction(() =>
@@ -322,6 +338,24 @@ const server = http.createServer((req, res) => {
     await page
       .getByRole("button", { name: "Module entdecken", exact: true })
       .waitFor();
+    await page
+      .getByRole("button", { name: "Konfiguration", exact: true })
+      .click();
+    await page
+      .getByRole("button", { name: "Konfiguration herunterladen", exact: true })
+      .waitFor();
+    await page.evaluate(() => window.monoLanguage("en"));
+    await page
+      .getByRole("button", { name: "Download configuration", exact: true })
+      .waitFor();
+    await page.evaluate(() => window.monoLanguage("de"));
+    await page
+      .getByRole("button", { name: "Konfiguration herunterladen", exact: true })
+      .waitFor();
+    await page
+      .locator(".mono-overview-tabs")
+      .getByRole("button", { name: "Übersicht", exact: true })
+      .click();
     await page.emulateMedia({ reducedMotion: "reduce" });
     const desktopAnimation = await page
       .locator(".mono-orbit-core")
@@ -431,6 +465,7 @@ const server = http.createServer((req, res) => {
         mobile: true,
         touchMotionPolicy: true,
         language: true,
+        backupLanguageSwitch: true,
         pageErrors: errors,
       }),
     );

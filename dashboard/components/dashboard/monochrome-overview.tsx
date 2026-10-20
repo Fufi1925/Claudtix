@@ -144,9 +144,12 @@ export function MonochromeOverview({
     },
   ];
   return (
-    <div className="mono-overview" data-no-translate>
+    <div
+      className="mono-overview"
+      data-no-translate={tab === "overview" || undefined}
+    >
       <CloudySetupCurtain guildId={guildId} onStart={onOpenModules} />
-      <div className="mono-overview-tabs">
+      <div className="mono-overview-tabs" data-no-translate>
         <button
           aria-pressed={tab === "overview"}
           onClick={() => setTab("overview")}
