@@ -191,7 +191,7 @@ const server = http.createServer((req, res) => {
       await page
         .locator(".mono-workspace")
         .evaluate((el) => getComputedStyle(el).backgroundColor),
-      "rgb(9, 9, 11)",
+      "rgb(10, 10, 10)",
     );
     await page.evaluate(
       () => (document.documentElement.dataset.theme = "dark"),
@@ -221,6 +221,21 @@ const server = http.createServer((req, res) => {
     await page.waitForFunction(() =>
       document.querySelector(".mono-chart-line"),
     );
+    const camera = page.locator(".mono-sculpture-camera");
+    const before = await camera.evaluate(
+      (el) => getComputedStyle(el).transform,
+    );
+    const sculpture = await page.locator(".mono-sculpture").boundingBox();
+    await page.mouse.move(
+      sculpture.x + sculpture.width * 0.9,
+      sculpture.y + sculpture.height * 0.2,
+    );
+    await page.waitForTimeout(400);
+    assert.notEqual(
+      await camera.evaluate((el) => getComputedStyle(el).transform),
+      before,
+    );
+    await page.mouse.move(5, 5);
     await page.getByRole("button", { name: "7D", exact: true }).click();
     await page.waitForFunction(() => window.activityRequests?.at(-1) === 7);
     await page.waitForFunction(() =>
@@ -358,7 +373,7 @@ const server = http.createServer((req, res) => {
       .click();
     await page.emulateMedia({ reducedMotion: "reduce" });
     const desktopAnimation = await page
-      .locator(".mono-orbit-core")
+      .locator(".mono-sculpture-assembly")
       .evaluate((el) => getComputedStyle(el).animationDuration);
     assert.notEqual(desktopAnimation, "1e-05s");
     await page.setViewportSize({ width: 390, height: 844 });
@@ -436,10 +451,10 @@ const server = http.createServer((req, res) => {
       const touch = await touchContext.newPage();
       touch.on("pageerror", (e) => errors.push(String(e)));
       await touch.goto(origin + target);
-      await touch.locator(".mono-orbit-core").waitFor();
+      await touch.locator(".mono-sculpture-assembly").waitFor();
       assert(
         await touch
-          .locator(".mono-orbit-core")
+          .locator(".mono-sculpture-assembly")
           .evaluate(
             (el) => parseFloat(getComputedStyle(el).animationDuration) <= 0.001,
           ),

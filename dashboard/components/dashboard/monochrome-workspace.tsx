@@ -7,6 +7,7 @@ import React, {
   useState,
 } from "react";
 import Link from "next/link";
+import { motion, MotionConfig } from "motion/react";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
 import {
@@ -37,6 +38,8 @@ import { GUILD_TAB_DETAILS } from "@/lib/dashboard-tab-details";
 import type { WorkspaceNavigationItem } from "./workspace-navigation";
 import { PopoverLayer } from "@/components/ui/popover-layer";
 import "./monochrome-workspace.css";
+import "./monochrome-studio.css";
+import { useStudioMotion } from "./monochrome-motion";
 
 type Destination = Extract<WorkspaceNavigationItem, { href: string }>;
 type Props = {
@@ -62,6 +65,7 @@ export function MonochromeWorkspace(props: Props) {
   );
 }
 function Workspace(props: Props) {
+  const motionEnabled = useStudioMotion();
   const pathname = usePathname(),
     { language } = useLanguage();
   const s = (de: string, en: string) => (language === "de" ? de : en);
@@ -265,7 +269,13 @@ function Workspace(props: Props) {
             title={s("Modul deaktiviert", "Module disabled")}
           />
         )}{" "}
-        {selected && <span className="mono-nav-active-mark" />}
+        {selected && (
+          <motion.span
+            className="mono-nav-active-mark"
+            layoutId="studio-active-nav"
+            transition={{ type: "spring", stiffness: 340, damping: 32 }}
+          />
+        )}
       </>
     );
     return disabled ? (
@@ -292,370 +302,372 @@ function Workspace(props: Props) {
     );
   };
   return (
-    <div
-      data-theme-fixed="monochrome"
-      data-mono-dashboard={MONOCHROME_GUILD_ID}
-      data-motion-paused={paused || undefined}
-      className={`mono-workspace user-dashboard-theme ${collapsed && !narrow ? "mono-collapsed" : ""}`}
-    >
-      <a className="mono-skip" href="#mono-main">
-        {s("Zum Inhalt", "Skip to content")}
-      </a>
-      <div className="mono-atmosphere" aria-hidden="true">
-        <div />
-        <div />
-      </div>
-      {mobile && (
-        <button
-          className="mono-backdrop"
-          onClick={close}
-          aria-label={s("Navigation schließen", "Close navigation")}
-          tabIndex={-1}
-        />
-      )}
-      <aside
-        ref={sidebar}
-        id="cloudtix-monochrome-navigation"
-        data-no-translate
-        className={`mono-sidebar ${mobile ? "mono-mobile-open" : ""}`}
-        role={mobile ? "dialog" : undefined}
-        aria-modal={mobile || undefined}
-        aria-label={s("Dashboard-Navigation", "Dashboard navigation")}
+    <MotionConfig reducedMotion={motionEnabled ? "never" : "always"}>
+      <div
+        data-theme-fixed="monochrome"
+        data-mono-dashboard={MONOCHROME_GUILD_ID}
+        data-motion-paused={paused || undefined}
+        className={`mono-workspace user-dashboard-theme ${collapsed && !narrow ? "mono-collapsed" : ""}`}
       >
-        <div className="mono-brand">
-          <Link href={root} onClick={close} aria-label="CloudTIX">
-            <span className="mono-logomark">
-              <Command size={19} />
-            </span>
-            <strong>
-              cloudtix<span>workspace</span>
-            </strong>
-          </Link>
+        <a className="mono-skip" href="#mono-main">
+          {s("Zum Inhalt", "Skip to content")}
+        </a>
+        <div className="mono-atmosphere" aria-hidden="true">
+          <div />
+          <div />
+        </div>
+        {mobile && (
           <button
-            className="mono-collapse"
-            onClick={toggle}
-            aria-label={s(
-              collapsed ? "Sidebar ausklappen" : "Sidebar einklappen",
-              collapsed ? "Expand sidebar" : "Collapse sidebar",
-            )}
-          >
-            {collapsed ? (
-              <PanelLeftOpen size={16} />
-            ) : (
-              <PanelLeftClose size={16} />
-            )}
-          </button>
-          <button
-            data-mono-close
-            className="mono-mobile-close"
+            className="mono-backdrop"
             onClick={close}
             aria-label={s("Navigation schließen", "Close navigation")}
-          >
-            <X size={19} />
-          </button>
-        </div>
-        <Link
-          href="/dashboard/guilds"
-          onClick={close}
-          className="mono-server"
-          title={s("Server wechseln", "Switch server")}
-        >
-          <span className="mono-server-icon">
-            {props.guild?.id === MONOCHROME_GUILD_ID && props.guild.icon ? (
-              <Image
-                src={props.guild.icon}
-                alt=""
-                width={29}
-                height={29}
-                unoptimized
-              />
-            ) : (
-              <ShieldCheck size={19} />
-            )}
-          </span>
-          <span className="mono-nav-label">
-            <b data-no-translate>
-              <CloudyServerName guildId={MONOCHROME_GUILD_ID}>
-                {props.guild?.id === MONOCHROME_GUILD_ID
-                  ? props.guild.name
-                  : s("Dein Server", "Your server")}
-              </CloudyServerName>
-            </b>
-            <small>{s("Server-Workspace", "Server workspace")}</small>
-          </span>
-          <ChevronDown size={15} />
-        </Link>
-        <div className="mono-search">
-          <Search size={15} />
-          <input
-            ref={search}
-            aria-label={s("Module durchsuchen", "Search modules")}
-            placeholder={s("Suchen …", "Search …")}
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
+            tabIndex={-1}
           />
-          {query ? (
-            <button
-              onClick={() => setQuery("")}
-              aria-label={s("Suche löschen", "Clear search")}
-            >
-              <X size={14} />
-            </button>
-          ) : (
-            <kbd>/</kbd>
-          )}
-        </div>
-        {collapsed && (
-          <button
-            className="mono-search-collapsed"
-            onClick={openSearch}
-            aria-label={s("Module durchsuchen", "Search modules")}
-          >
-            <Search size={19} />
-          </button>
         )}
-        <nav
-          className="mono-nav"
-          aria-label={s("Server-Bereiche", "Server sections")}
+        <aside
+          ref={sidebar}
+          id="cloudtix-monochrome-navigation"
+          data-no-translate
+          className={`mono-sidebar ${mobile ? "mono-mobile-open" : ""}`}
+          role={mobile ? "dialog" : undefined}
+          aria-modal={mobile || undefined}
+          aria-label={s("Dashboard-Navigation", "Dashboard navigation")}
         >
-          {query ? (
-            <section className="mono-nav-section">
-              <p>{s("Suchergebnisse", "Search results")}</p>
-              {all.filter(matches).map((item) => link(item))}
-              {!all.some(matches) && (
-                <div className="mono-no-results">
-                  {s("Keine passenden Module.", "No matching modules.")}
-                </div>
+          <div className="mono-brand">
+            <Link href={root} onClick={close} aria-label="CloudTIX">
+              <span className="mono-logomark">
+                <Command size={19} />
+              </span>
+              <strong>
+                cloudtix<span>studio</span>
+              </strong>
+            </Link>
+            <button
+              className="mono-collapse"
+              onClick={toggle}
+              aria-label={s(
+                collapsed ? "Sidebar ausklappen" : "Sidebar einklappen",
+                collapsed ? "Expand sidebar" : "Collapse sidebar",
               )}
-            </section>
-          ) : (
-            <>
-              <section className="mono-nav-section mono-primary-nav">
-                <p>Workspace</p>
-                {props.items
-                  .filter((item): item is Destination => !("items" in item))
-                  .map((item) => link(item))}
-              </section>
-              {props.items
-                .filter(
-                  (
-                    item,
-                  ): item is Extract<
-                    WorkspaceNavigationItem,
-                    { items: Destination[] }
-                  > => "items" in item,
-                )
-                .map((group, index) => {
-                  const open =
-                    (collapsed && !narrow) || expanded[group.name] === true;
-                  return (
-                    <section className="mono-nav-section" key={group.name}>
-                      <button
-                        className="mono-group-toggle"
-                        onClick={() =>
-                          setExpanded((current) => ({
-                            ...current,
-                            [group.name]: !open,
-                          }))
-                        }
-                        aria-expanded={open}
-                        aria-controls={`mono-nav-group-${index}`}
-                      >
-                        <span>{label(group.name)}</span>
-                        <ChevronDown
-                          size={13}
-                          className={open ? "mono-rotated" : ""}
-                        />
-                      </button>
-                      <div
-                        id={`mono-nav-group-${index}`}
-                        className={`mono-group-content ${open ? "mono-group-open" : ""}`}
-                        {...(!open ? { "aria-hidden": true } : {})}
-                      >
-                        <div>
-                          {group.items.map((item) => (
-                            <React.Fragment key={item.href}>
-                              {link(item)}
-                              {item.children
-                                ?.filter((child) => child.href !== item.href)
-                                .map((child) => link(child, true))}
-                            </React.Fragment>
-                          ))}
-                        </div>
-                      </div>
-                    </section>
-                  );
-                })}
-            </>
-          )}
-        </nav>
-        <div className="mono-sidebar-bottom">
-          <a
-            href={props.supportInvite}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="mono-support-link"
+            >
+              {collapsed ? (
+                <PanelLeftOpen size={16} />
+              ) : (
+                <PanelLeftClose size={16} />
+              )}
+            </button>
+            <button
+              data-mono-close
+              className="mono-mobile-close"
+              onClick={close}
+              aria-label={s("Navigation schließen", "Close navigation")}
+            >
+              <X size={19} />
+            </button>
+          </div>
+          <Link
+            href="/dashboard/guilds"
+            onClick={close}
+            className="mono-server"
+            title={s("Server wechseln", "Switch server")}
           >
-            <LifeBuoy size={16} />
-            <span className="mono-nav-label">
-              {s("Support & Hilfe", "Support & help")}
-            </span>
-            <ArrowUpRight size={13} />
-          </a>
-          <Link href="/konto" className="mono-account" onClick={close}>
-            <span className="mono-avatar">
-              {props.user.image ? (
+            <span className="mono-server-icon">
+              {props.guild?.id === MONOCHROME_GUILD_ID && props.guild.icon ? (
                 <Image
-                  src={props.user.image}
+                  src={props.guild.icon}
                   alt=""
-                  width={28}
-                  height={28}
+                  width={29}
+                  height={29}
                   unoptimized
                 />
               ) : (
-                props.user.name.charAt(0).toUpperCase()
+                <ShieldCheck size={19} />
               )}
             </span>
             <span className="mono-nav-label">
-              <b data-no-translate>{props.user.name}</b>
-              <small>
-                {props.role}
-                {props.premium ? " · Premium" : ""}
-              </small>
+              <b data-no-translate>
+                <CloudyServerName guildId={MONOCHROME_GUILD_ID}>
+                  {props.guild?.id === MONOCHROME_GUILD_ID
+                    ? props.guild.name
+                    : s("Dein Server", "Your server")}
+                </CloudyServerName>
+              </b>
+              <small>{s("Server-Workspace", "Server workspace")}</small>
             </span>
-            <ChevronRight size={14} />
+            <ChevronDown size={15} />
           </Link>
-        </div>
-      </aside>
-      <div ref={content} className="mono-frame">
-        <header className="mono-topbar" data-no-translate>
-          <button
-            className="mono-mobile-menu"
-            aria-controls="cloudtix-monochrome-navigation"
-            aria-expanded={mobile}
-            onClick={() => setMobile(true)}
-            aria-label={s("Navigation öffnen", "Open navigation")}
-          >
-            <Menu size={20} />
-          </button>
-          <div className="mono-breadcrumb">
-            <span>Workspace</span>
-            <ChevronRight size={12} />
-            <strong>{label(title)}</strong>
+          <div className="mono-search">
+            <Search size={15} />
+            <input
+              ref={search}
+              aria-label={s("Module durchsuchen", "Search modules")}
+              placeholder={s("Suchen …", "Search …")}
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+            />
+            {query ? (
+              <button
+                onClick={() => setQuery("")}
+                aria-label={s("Suche löschen", "Clear search")}
+              >
+                <X size={14} />
+              </button>
+            ) : (
+              <kbd>/</kbd>
+            )}
           </div>
-          <div className="mono-top-actions">
-            <span className="mono-wallet">
-              <CoinBadge />
-            </span>
+          {collapsed && (
             <button
-              className="mono-command-search"
+              className="mono-search-collapsed"
               onClick={openSearch}
               aria-label={s("Module durchsuchen", "Search modules")}
             >
-              <Search size={15} />
-              <span>{s("Suchen", "Search")}</span>
-              <kbd>⌘ K</kbd>
+              <Search size={19} />
             </button>
-            <Link
-              href={`${root}/setup`}
-              className="mono-language"
-              aria-label={s("Serversprache ändern", "Change server language")}
-            >
-              <Globe2 size={15} />
-              {language.toUpperCase()}
-            </Link>
-            <span className="mono-top-divider" />
-            <button
-              ref={bell}
-              className="mono-bell"
-              onClick={() => setNotifications((v) => !v)}
-              aria-label={s("Benachrichtigungen", "Notifications")}
-              aria-expanded={notifications}
-            >
-              <Bell size={17} />
-              {(props.notification || props.supportRequests > 0) && <i />}
-            </button>
-            <Link
-              href="/konto"
-              className="mono-top-avatar"
-              aria-label={s("Mein Konto", "My account")}
-              data-no-translate
-            >
-              {props.user.name.charAt(0).toUpperCase()}
-            </Link>
-          </div>
-        </header>
-        <PopoverLayer
-          anchor={bell}
-          open={notifications}
-          onClose={() => setNotifications(false)}
-          width={320}
-          align="end"
-          minHeight={0}
-          maxHeight={360}
-          className="mono-notifications"
-        >
-          <section data-no-translate>
-            <header>
-              <b>{s("Benachrichtigungen", "Notifications")}</b>
-              <button
-                onClick={() => setNotifications(false)}
-                aria-label={s("Schließen", "Close")}
-              >
-                <X size={16} />
-              </button>
-            </header>
-            {props.supportRequests > 0 && (
-              <Link
-                href={`${root}/help`}
-                onClick={() => setNotifications(false)}
-              >
-                <LifeBuoy size={17} />
-                <span>
-                  {s(
-                    "Eine Support-Anfrage wartet auf dich.",
-                    "A support request is waiting for you.",
-                  )}
-                </span>
-                <ArrowUpRight size={15} />
-              </Link>
-            )}
-            {props.notification && <p>{props.notification}</p>}
-            {!props.notification && !props.supportRequests && (
-              <p>
-                {s("Alles auf dem neuesten Stand.", "You’re all caught up.")}
-              </p>
-            )}
-            {props.notification && (
-              <button
-                className="mono-text-button"
-                onClick={props.onClearNotification}
-              >
-                {s("Als gelesen markieren", "Mark as read")}
-              </button>
-            )}
-          </section>
-        </PopoverLayer>
-        <main id="mono-main" tabIndex={-1} className="mono-main">
-          {props.maintenance && (
-            <div className="mono-maintenance" role="status">
-              <ShieldCheck size={17} />
-              {s("Wartungsmodus aktiv.", "Maintenance mode is active.")}
-            </div>
           )}
-          <div key={pathname} className="mono-page-enter">
-            {props.children}
+          <nav
+            className="mono-nav"
+            aria-label={s("Server-Bereiche", "Server sections")}
+          >
+            {query ? (
+              <section className="mono-nav-section">
+                <p>{s("Suchergebnisse", "Search results")}</p>
+                {all.filter(matches).map((item) => link(item))}
+                {!all.some(matches) && (
+                  <div className="mono-no-results">
+                    {s("Keine passenden Module.", "No matching modules.")}
+                  </div>
+                )}
+              </section>
+            ) : (
+              <>
+                <section className="mono-nav-section mono-primary-nav">
+                  <p>Workspace</p>
+                  {props.items
+                    .filter((item): item is Destination => !("items" in item))
+                    .map((item) => link(item))}
+                </section>
+                {props.items
+                  .filter(
+                    (
+                      item,
+                    ): item is Extract<
+                      WorkspaceNavigationItem,
+                      { items: Destination[] }
+                    > => "items" in item,
+                  )
+                  .map((group, index) => {
+                    const open =
+                      (collapsed && !narrow) || expanded[group.name] === true;
+                    return (
+                      <section className="mono-nav-section" key={group.name}>
+                        <button
+                          className="mono-group-toggle"
+                          onClick={() =>
+                            setExpanded((current) => ({
+                              ...current,
+                              [group.name]: !open,
+                            }))
+                          }
+                          aria-expanded={open}
+                          aria-controls={`mono-nav-group-${index}`}
+                        >
+                          <span>{label(group.name)}</span>
+                          <ChevronDown
+                            size={13}
+                            className={open ? "mono-rotated" : ""}
+                          />
+                        </button>
+                        <div
+                          id={`mono-nav-group-${index}`}
+                          className={`mono-group-content ${open ? "mono-group-open" : ""}`}
+                          {...(!open ? { "aria-hidden": true } : {})}
+                        >
+                          <div>
+                            {group.items.map((item) => (
+                              <React.Fragment key={item.href}>
+                                {link(item)}
+                                {item.children
+                                  ?.filter((child) => child.href !== item.href)
+                                  .map((child) => link(child, true))}
+                              </React.Fragment>
+                            ))}
+                          </div>
+                        </div>
+                      </section>
+                    );
+                  })}
+              </>
+            )}
+          </nav>
+          <div className="mono-sidebar-bottom">
+            <a
+              href={props.supportInvite}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="mono-support-link"
+            >
+              <LifeBuoy size={16} />
+              <span className="mono-nav-label">
+                {s("Support & Hilfe", "Support & help")}
+              </span>
+              <ArrowUpRight size={13} />
+            </a>
+            <Link href="/konto" className="mono-account" onClick={close}>
+              <span className="mono-avatar">
+                {props.user.image ? (
+                  <Image
+                    src={props.user.image}
+                    alt=""
+                    width={28}
+                    height={28}
+                    unoptimized
+                  />
+                ) : (
+                  props.user.name.charAt(0).toUpperCase()
+                )}
+              </span>
+              <span className="mono-nav-label">
+                <b data-no-translate>{props.user.name}</b>
+                <small>
+                  {props.role}
+                  {props.premium ? " · Premium" : ""}
+                </small>
+              </span>
+              <ChevronRight size={14} />
+            </Link>
           </div>
-          <footer className="mono-page-footer" data-no-translate>
-            <span>
-              CloudTIX <b>Workspace</b>
-            </span>
-            <span>
-              {s("Dein Server. Deine Regeln.", "Your server. Your rules.")}
-            </span>
-          </footer>
-        </main>
+        </aside>
+        <div ref={content} className="mono-frame">
+          <header className="mono-topbar" data-no-translate>
+            <button
+              className="mono-mobile-menu"
+              aria-controls="cloudtix-monochrome-navigation"
+              aria-expanded={mobile}
+              onClick={() => setMobile(true)}
+              aria-label={s("Navigation öffnen", "Open navigation")}
+            >
+              <Menu size={20} />
+            </button>
+            <div className="mono-breadcrumb">
+              <span>Workspace</span>
+              <ChevronRight size={12} />
+              <strong>{label(title)}</strong>
+            </div>
+            <div className="mono-top-actions">
+              <span className="mono-wallet">
+                <CoinBadge />
+              </span>
+              <button
+                className="mono-command-search"
+                onClick={openSearch}
+                aria-label={s("Module durchsuchen", "Search modules")}
+              >
+                <Search size={15} />
+                <span>{s("Suchen", "Search")}</span>
+                <kbd>⌘ K</kbd>
+              </button>
+              <Link
+                href={`${root}/setup`}
+                className="mono-language"
+                aria-label={s("Serversprache ändern", "Change server language")}
+              >
+                <Globe2 size={15} />
+                {language.toUpperCase()}
+              </Link>
+              <span className="mono-top-divider" />
+              <button
+                ref={bell}
+                className="mono-bell"
+                onClick={() => setNotifications((v) => !v)}
+                aria-label={s("Benachrichtigungen", "Notifications")}
+                aria-expanded={notifications}
+              >
+                <Bell size={17} />
+                {(props.notification || props.supportRequests > 0) && <i />}
+              </button>
+              <Link
+                href="/konto"
+                className="mono-top-avatar"
+                aria-label={s("Mein Konto", "My account")}
+                data-no-translate
+              >
+                {props.user.name.charAt(0).toUpperCase()}
+              </Link>
+            </div>
+          </header>
+          <PopoverLayer
+            anchor={bell}
+            open={notifications}
+            onClose={() => setNotifications(false)}
+            width={320}
+            align="end"
+            minHeight={0}
+            maxHeight={360}
+            className="mono-notifications"
+          >
+            <section data-no-translate>
+              <header>
+                <b>{s("Benachrichtigungen", "Notifications")}</b>
+                <button
+                  onClick={() => setNotifications(false)}
+                  aria-label={s("Schließen", "Close")}
+                >
+                  <X size={16} />
+                </button>
+              </header>
+              {props.supportRequests > 0 && (
+                <Link
+                  href={`${root}/help`}
+                  onClick={() => setNotifications(false)}
+                >
+                  <LifeBuoy size={17} />
+                  <span>
+                    {s(
+                      "Eine Support-Anfrage wartet auf dich.",
+                      "A support request is waiting for you.",
+                    )}
+                  </span>
+                  <ArrowUpRight size={15} />
+                </Link>
+              )}
+              {props.notification && <p>{props.notification}</p>}
+              {!props.notification && !props.supportRequests && (
+                <p>
+                  {s("Alles auf dem neuesten Stand.", "You’re all caught up.")}
+                </p>
+              )}
+              {props.notification && (
+                <button
+                  className="mono-text-button"
+                  onClick={props.onClearNotification}
+                >
+                  {s("Als gelesen markieren", "Mark as read")}
+                </button>
+              )}
+            </section>
+          </PopoverLayer>
+          <main id="mono-main" tabIndex={-1} className="mono-main">
+            {props.maintenance && (
+              <div className="mono-maintenance" role="status">
+                <ShieldCheck size={17} />
+                {s("Wartungsmodus aktiv.", "Maintenance mode is active.")}
+              </div>
+            )}
+            <div key={pathname} className="mono-page-enter">
+              {props.children}
+            </div>
+            <footer className="mono-page-footer" data-no-translate>
+              <span>
+                CloudTIX <b>Workspace</b>
+              </span>
+              <span>
+                {s("Dein Server. Deine Regeln.", "Your server. Your rules.")}
+              </span>
+            </footer>
+          </main>
+        </div>
       </div>
-    </div>
+    </MotionConfig>
   );
 }

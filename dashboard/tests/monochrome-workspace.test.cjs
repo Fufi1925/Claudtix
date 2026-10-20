@@ -104,3 +104,54 @@ test("The monochrome palette stays fixed while ordinary pages still receive ligh
   assert(ordinary.css.includes('html[data-theme="light"]'));
   assert(ordinary.css.includes(".ordinary-card"));
 });
+
+test("Studio styles retain their server boundary and fixed palette", async () => {
+  const file = path.join(
+      __dirname,
+      "../components/dashboard/monochrome-studio.css",
+    ),
+    source = fs.readFileSync(file, "utf8"),
+    tree = postcss.parse(source);
+  tree.walkRules((rule) => {
+    let parent = rule.parent;
+    while (parent) {
+      if (parent.type === "atrule" && /keyframes$/i.test(parent.name)) return;
+      parent = parent.parent;
+    }
+    for (const selector of rule.selectors)
+      assert(selector.includes("[data-mono-dashboard"), selector);
+  });
+  const result = await postcss([lightTheme()]).process(source, { from: file });
+  assert.equal(result.css, source);
+});
+test("The browser audit includes every real server page", () => {
+  const root = path.join(__dirname, "../app/dashboard/guild/[guildId]"),
+    routes = [];
+  function walk(dir) {
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      const file = path.join(dir, entry.name);
+      if (entry.isDirectory()) walk(file);
+      else if (entry.name === "page.tsx") {
+        const route = path.relative(root, dir).split(path.sep).join("/");
+        routes.push(route);
+      }
+    }
+  }
+  walk(root);
+  const text = fs.readFileSync(
+    path.join(__dirname, "fixtures/monochrome-audit-routes.ts"),
+    "utf8",
+  );
+  const file = ts.createSourceFile(
+    "routes.ts",
+    text,
+    ts.ScriptTarget.Latest,
+    true,
+  );
+  const declaration = file.statements
+    .filter(ts.isVariableStatement)
+    .flatMap((s) => s.declarationList.declarations)
+    .find((d) => d.name.getText(file) === "auditRoutes");
+  const listed = declaration.initializer.properties.map((p) => p.name.text);
+  assert.deepEqual(listed.sort(), routes.sort());
+});

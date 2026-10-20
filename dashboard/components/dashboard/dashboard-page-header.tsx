@@ -32,8 +32,8 @@ export function DashboardHeadingContent({ children }: { children: React.ReactNod
   return useContext(HeaderContext) ? null : <>{children}</>;
 }
 
-export function DashboardTabFrame({ title, description, eyebrow = "DEIN WORKSPACE", children, enabled = true }: {
-  title: React.ReactNode; description: React.ReactNode; eyebrow?: React.ReactNode; children: React.ReactNode; enabled?: boolean;
+export function DashboardTabFrame({ title, description, eyebrow = "DEIN WORKSPACE", children, enabled = true, decoration }: {
+  title: React.ReactNode; description: React.ReactNode; eyebrow?: React.ReactNode; children: React.ReactNode; enabled?: boolean; decoration?: React.ReactNode;
 }) {
   const tr = useWebsiteText();
   const { language } = useLanguage();
@@ -53,6 +53,7 @@ export function DashboardTabFrame({ title, description, eyebrow = "DEIN WORKSPAC
     <SelectedActionContext.Provider value={selected?.[0] || null}>
     <div className="ct-tab-frame">
       <header className="ct-tab-heading">
+        {decoration}
         <div className="ct-tab-heading-copy">
           {eyebrow && <p data-no-translate={typeof eyebrow === "string" ? true : undefined} className="ct-tab-eyebrow">{typeof eyebrow === "string" ? tr(eyebrow) : eyebrow}</p>}
           <h1 data-no-translate={typeof title === "string" ? true : undefined} id="dashboard-tab-title">{typeof title === "string" ? translateNavigationLabel(title, language) : title}</h1>

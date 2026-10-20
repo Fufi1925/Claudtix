@@ -1,0 +1,1032 @@
+/* Studio is exclusive to the exact server shell. Never style html/body or other workspaces. */
+[data-mono-dashboard="1558791919444697191"] {
+  --studio-ink: #f1f1f1;
+  --studio-muted: #999;
+  --studio-line: #ffffff12;
+  --studio-panel: #141414;
+  --card-bg: #141414;
+  --card-border: #ffffff14;
+  --accent: #eee;
+  --primary: #eee;
+  --green: #ddd;
+  --blue: #ddd;
+  --text: #eee;
+  --muted: #999;
+  --bg: #0a0a0a;
+  --panel: #141414;
+}
+.mono-workspace[data-mono-dashboard] {
+  background: #0a0a0a;
+  font-size: 14px;
+  letter-spacing: -0.015em;
+}
+[data-mono-dashboard] .mono-atmosphere {
+  background:
+    radial-gradient(ellipse at 80% 0, #fff6 0, transparent 1px),
+    radial-gradient(ellipse at 80% -10%, #ffffff08, transparent 40%), #0a0a0a;
+  background-size:
+    38px 38px,
+    100% 100%,
+    100% 100%;
+  opacity: 0.75;
+  mask-image: linear-gradient(#000, transparent 65%);
+}
+[data-mono-dashboard] .mono-sidebar {
+  inset: 16px auto 16px 16px;
+  width: 244px;
+  padding: 22px 16px 14px;
+  border: 1px solid #ffffff13;
+  border-radius: 18px;
+  background: linear-gradient(155deg, #1a1a1af5, #101010fa 65%);
+  box-shadow: 0 20px 60px #0004;
+}
+[data-mono-dashboard] .mono-brand {
+  margin: 0 0 30px 3px;
+  height: 35px;
+}
+[data-mono-dashboard] .mono-logomark {
+  width: 31px;
+  height: 31px;
+  border-radius: 9px;
+  box-shadow:
+    0 2px 0 #999,
+    inset 0 1px 0 #fff;
+}
+[data-mono-dashboard] .mono-brand strong {
+  font-size: 18px;
+  letter-spacing: -0.8px;
+}
+[data-mono-dashboard] .mono-brand strong > span {
+  font-size: 8px;
+  letter-spacing: 0.23em;
+  text-transform: uppercase;
+  margin-top: 5px;
+}
+[data-mono-dashboard] .mono-server {
+  border-color: #ffffff14;
+  border-radius: 10px;
+  background: #ffffff04;
+  padding: 12px 10px;
+  margin-bottom: 16px;
+}
+[data-mono-dashboard] .mono-server b {
+  font-size: 12px;
+  letter-spacing: -0.15px;
+}
+[data-mono-dashboard] .mono-search {
+  height: 38px;
+  border-radius: 8px;
+  background: #0003;
+  border-color: #ffffff0d;
+}
+[data-mono-dashboard] .mono-search input {
+  font-size: 12px !important;
+}
+[data-mono-dashboard] .mono-nav {
+  margin-top: 25px;
+}
+[data-mono-dashboard] .mono-nav-link {
+  font-size: 12px;
+  min-height: 38px;
+  padding: 9px 10px;
+  border-radius: 8px;
+  gap: 11px;
+  color: #9c9c9c;
+}
+[data-mono-dashboard] .mono-nav-link:hover {
+  background: #ffffff07;
+  color: #fff;
+  transform: translateX(0);
+}
+[data-mono-dashboard] .mono-nav-link.mono-selected {
+  background: linear-gradient(110deg, #ffffff10, #ffffff04);
+  border-color: #ffffff0c;
+  box-shadow: inset 0 1px 0 #ffffff05;
+}
+[data-mono-dashboard] .mono-nav-active-mark {
+  height: 16px;
+  width: 2px;
+  border-radius: 2px;
+  right: 0;
+  background: #ddd;
+  box-shadow: 0 0 12px #fff5;
+}
+[data-mono-dashboard] .mono-nav-section {
+  margin-bottom: 20px;
+}
+[data-mono-dashboard] .mono-group-toggle,
+[data-mono-dashboard] .mono-nav-section > p {
+  color: #787878;
+  font-size: 10px;
+  letter-spacing: 0.04em;
+}
+[data-mono-dashboard] .mono-sidebar-bottom {
+  border-color: #ffffff0e;
+}
+[data-mono-dashboard] .mono-account {
+  background: #ffffff04;
+  border-color: #ffffff0c;
+}
+[data-mono-dashboard] .mono-support-link {
+  font-size: 11px;
+}
+[data-mono-dashboard] .mono-frame {
+  margin-left: 276px;
+}
+[data-mono-dashboard] .mono-topbar {
+  height: 74px;
+  background: #0a0a0ae8;
+  border-color: #ffffff0d;
+  padding: 0 42px;
+  backdrop-filter: blur(20px);
+}
+[data-mono-dashboard] .mono-breadcrumb {
+  font-size: 11px;
+}
+[data-mono-dashboard] .mono-main {
+  padding: 30px 42px 24px;
+  max-width: 1550px;
+}
+[data-mono-dashboard] .mono-guild-identity {
+  padding-bottom: 24px;
+  border-color: #ffffff0f;
+  gap: 13px;
+}
+[data-mono-dashboard] .mono-guild-avatar {
+  width: 38px;
+  height: 38px;
+  border: 1px solid #ffffff14;
+  background: #181818;
+}
+[data-mono-dashboard] .mono-guild-name h2 {
+  font-size: 15px;
+  letter-spacing: -0.4px;
+}
+[data-mono-dashboard] .mono-guild-name > p {
+  font-size: 8px;
+  letter-spacing: 0.15em;
+}
+[data-mono-dashboard] .mono-status-pill {
+  background: #ffffff03;
+  border-color: #ffffff15;
+  border-radius: 20px;
+  padding: 6px 10px;
+  font-size: 10px;
+}
+[data-mono-dashboard] .mono-overview-tabs {
+  gap: 28px;
+  border-color: #ffffff10;
+  margin-top: 12px;
+}
+[data-mono-dashboard] .mono-overview-tabs button {
+  font-size: 12px;
+  min-height: 48px;
+  gap: 8px;
+}
+[data-mono-dashboard] .mono-hero {
+  grid-template-columns: 1.15fr 1fr;
+  min-height: 370px;
+  padding: 36px 0;
+  gap: 18px;
+  overflow: visible;
+}
+[data-mono-dashboard] .mono-eyebrow {
+  font-size: 9px;
+  letter-spacing: 0.15em;
+  color: #898989;
+}
+[data-mono-dashboard] .mono-hero h1 {
+  font-size: clamp(46px, 4.7vw, 74px);
+  font-weight: 450;
+  line-height: 1.02;
+  letter-spacing: -3.8px;
+  margin: 24px 0 20px;
+}
+.mono-workspace[data-mono-dashboard] .mono-hero h1 {
+  font-size: clamp(46px, 4.7vw, 74px) !important;
+  font-weight: 450 !important;
+  line-height: 1.02 !important;
+  letter-spacing: -3.8px !important;
+}
+[data-mono-dashboard] .mono-hero h1 > span {
+  background: linear-gradient(120deg, #bdbdbd, #5b5b5b);
+  background-clip: text;
+  -webkit-background-clip: text;
+  color: transparent;
+}
+[data-mono-dashboard] .mono-hero-copy {
+  font-size: 12px;
+  line-height: 1.9;
+  max-width: 360px;
+  color: #969696;
+  margin-bottom: 24px;
+}
+[data-mono-dashboard] .mono-button {
+  font-size: 12px;
+  min-height: 40px;
+  border-radius: 8px;
+  padding: 10px 15px;
+  gap: 18px;
+}
+[data-mono-dashboard] .mono-button-white {
+  background: linear-gradient(#f9f9f9, #d9d9d9);
+  border-color: #fff;
+  box-shadow:
+    0 2px 0 #8b8b8b,
+    inset 0 1px 0 #fff;
+}
+[data-mono-dashboard] .mono-button-white:hover {
+  box-shadow:
+    0 3px 0 #999,
+    0 7px 30px #ffffff15;
+}
+[data-mono-dashboard] .mono-hero-index {
+  display: none;
+}
+[data-mono-dashboard] .mono-metrics {
+  border-color: #ffffff13;
+  border-radius: 14px;
+  background: linear-gradient(140deg, #1b1b1b, #111);
+  margin-bottom: 24px;
+}
+[data-mono-dashboard] .mono-metric {
+  padding: 22px 24px;
+  border-color: #ffffff0e;
+}
+[data-mono-dashboard] .mono-metric > div {
+  font-size: 12px;
+  color: #a5a5a5;
+}
+[data-mono-dashboard] .mono-metric > strong {
+  font-size: 34px;
+  font-weight: 450;
+  letter-spacing: -1.4px;
+  margin: 15px 0 8px;
+}
+[data-mono-dashboard] .mono-metric > small {
+  font-size: 10px;
+  color: #777;
+}
+[data-mono-dashboard] .mono-card {
+  border-color: #ffffff12;
+  border-radius: 14px;
+  background: linear-gradient(145deg, #181818, #101010);
+  padding: 26px;
+  box-shadow: inset 0 1px 0 #ffffff03;
+}
+[data-mono-dashboard] .mono-card:hover {
+  border-color: #ffffff20;
+  box-shadow:
+    inset 0 1px 0 #ffffff04,
+    0 10px 30px #0002;
+}
+[data-mono-dashboard] .mono-section-heading h2 {
+  font-size: 17px;
+  letter-spacing: -0.4px;
+}
+[data-mono-dashboard] .mono-chart-ranges button {
+  font-size: 10px;
+  padding: 5px 8px;
+}
+[data-mono-dashboard] .mono-chart-total {
+  font-size: 32px;
+  margin-block: 25px;
+}
+[data-mono-dashboard] .mono-chart-total > span,
+[data-mono-dashboard] .mono-chart-legend {
+  font-size: 10px;
+}
+[data-mono-dashboard] .mono-chart-axis,
+[data-mono-dashboard] .mono-chart-y {
+  font-size: 9px;
+}
+[data-mono-dashboard] .mono-setup-status > p,
+[data-mono-dashboard] .mono-setup-facts {
+  font-size: 11px;
+  line-height: 1.7;
+}
+[data-mono-dashboard] .mono-progress-number {
+  font-size: 46px;
+}
+[data-mono-dashboard] .mono-quick-grid {
+  gap: 14px;
+}
+[data-mono-dashboard] .mono-quick-link {
+  border-color: #ffffff13;
+  border-radius: 13px;
+  background: linear-gradient(150deg, #1b1b1b, #111);
+  padding: 22px;
+}
+[data-mono-dashboard] .mono-quick-link:hover {
+  transform: translateY(-5px);
+  border-color: #ffffff30;
+  box-shadow: 0 15px 24px #0005;
+}
+[data-mono-dashboard] .mono-quick-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: linear-gradient(140deg, #373737, #1a1a1a);
+  border-color: #ffffff20;
+  color: #ccc;
+  box-shadow: inset 0 1px 0 #fff1;
+}
+[data-mono-dashboard] .mono-quick-link h3 {
+  font-size: 13px;
+}
+[data-mono-dashboard] .mono-quick-link p {
+  font-size: 11px;
+  line-height: 1.7;
+}
+[data-mono-dashboard] .mono-module-item {
+  gap: 12px;
+  padding: 16px 0;
+  border-color: #ffffff0b;
+}
+[data-mono-dashboard] .mono-module-item b {
+  font-size: 12px;
+  color: #ccc;
+}
+[data-mono-dashboard] .mono-module-item small {
+  font-size: 10px;
+  color: #777;
+}
+[data-mono-dashboard] .mono-module-icon {
+  width: 29px;
+  height: 29px;
+  border-radius: 8px;
+}
+[data-mono-dashboard] .mono-plan-strip {
+  font-size: 11px;
+  padding: 16px 20px;
+  background: #111;
+  border-color: #ffffff13;
+  border-radius: 11px;
+}
+/* Sculptural chrome with actual CSS perspective; no canvas loop or remote assets. */
+[data-mono-dashboard] .mono-sculpture {
+  position: relative;
+  width: min(100%, 360px);
+  height: 340px;
+  display: grid;
+  place-items: center;
+  perspective: 1000px;
+  isolation: isolate;
+}
+[data-mono-dashboard] .mono-sculpture:before {
+  display: none;
+}
+[data-mono-dashboard] .mono-sculpture-halo {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at 50% 48%, #ffffff0f, transparent 65%);
+  filter: blur(10px);
+}
+[data-mono-dashboard] .mono-sculpture-floor {
+  position: absolute;
+  left: 10%;
+  right: 10%;
+  bottom: 35px;
+  height: 45px;
+  border-radius: 50%;
+  background: radial-gradient(ellipse, #000b, transparent 67%);
+  transform: rotateX(65deg);
+  filter: blur(9px);
+}
+[data-mono-dashboard] .mono-sculpture-camera {
+  width: 240px;
+  height: 240px;
+  position: relative;
+  transform-style: preserve-3d;
+}
+[data-mono-dashboard] .mono-sculpture-assembly {
+  width: 100%;
+  height: 100%;
+  position: relative;
+  transform-style: preserve-3d;
+  animation: mono-sculpture-turn 28s linear infinite;
+}
+[data-mono-dashboard] .mono-sculpture-ring {
+  position: absolute;
+  inset: 10px;
+  border-radius: 50%;
+  border: 17px solid #aaa;
+  transform-style: preserve-3d;
+  background: transparent;
+  box-shadow:
+    inset 1px 1px 0 #fff,
+    inset -3px -3px 7px #0009,
+    2px 3px 0 #4c4c4c,
+    5px 6px 0 #1e1e1e,
+    6px 7px 0 #fff2,
+    0 18px 28px #0006;
+  border-color: #e6e6e6 #545454 #909090 #f3f3f3;
+}
+[data-mono-dashboard] .mono-sculpture-ring:after {
+  content: "";
+  position: absolute;
+  inset: -9px;
+  border-radius: 50%;
+  border: 1px solid #fff6;
+  box-shadow: 0 0 10px #ffffff08;
+}
+[data-mono-dashboard] .mono-sculpture-ring-a {
+  transform: rotateY(62deg) rotateX(24deg);
+}
+[data-mono-dashboard] .mono-sculpture-ring-b {
+  transform: rotateY(-52deg) rotateX(-36deg);
+}
+[data-mono-dashboard] .mono-sculpture-ring-c {
+  inset: 38px;
+  border-width: 11px;
+  transform: rotateX(72deg) rotateZ(-20deg);
+}
+[data-mono-dashboard] .mono-sculpture-pearl.mono-orbit-core {
+  position: absolute;
+  left: calc(50% - 34px);
+  top: calc(50% - 34px);
+  width: 68px;
+  height: 68px;
+  border-radius: 50%;
+  border: 0;
+  background: radial-gradient(
+    circle at 30% 22%,
+    #fff,
+    #c9c9c9 13%,
+    #5d5d5d 38%,
+    #151515 65%,
+    #555 82%,
+    #eee 99%
+  );
+  box-shadow: 0 10px 20px #0008;
+  transform: translateZ(40px);
+  animation: none;
+}
+[data-mono-dashboard] .mono-sculpture-dot {
+  position: absolute;
+  right: 20px;
+  top: 20px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 25% 20%, #fff, #888 45%, #222);
+  transform: translateZ(60px);
+}
+[data-mono-dashboard] .mono-sculpture-coordinate {
+  position: absolute;
+  top: 28px;
+  right: 0;
+  color: #5a5a5a;
+  font:
+    9px ui-monospace,
+    monospace;
+  letter-spacing: 0.08em;
+}
+[data-mono-dashboard] .mono-sculpture-caption {
+  position: absolute;
+  bottom: 10px;
+  color: #626262;
+  font-size: 8px;
+  letter-spacing: 0.25em;
+}
+@keyframes mono-sculpture-turn {
+  0% {
+    transform: rotateX(-8deg) rotateY(0) rotateZ(-15deg);
+  }
+  50% {
+    transform: rotateX(8deg) rotateY(180deg) rotateZ(5deg);
+  }
+  100% {
+    transform: rotateX(-8deg) rotateY(360deg) rotateZ(-15deg);
+  }
+}
+/* Every existing module gets a readable, coherent editing surface. */
+[data-mono-dashboard] .mono-feature {
+  min-width: 0;
+  width: 100%;
+}
+[data-mono-dashboard] .mono-feature .ct-tab-frame,
+[data-mono-dashboard] .mono-feature .ct-tab-heading-copy {
+  min-width: 0;
+  max-width: 100%;
+}
+[data-mono-dashboard] .mono-feature .ct-tab-content {
+  overflow-wrap: anywhere;
+}
+[data-mono-dashboard] .mono-main .module-banner-position {
+  padding-top: 0 !important;
+}
+[data-mono-dashboard] .mono-main .cloudtix-workspace-module-state {
+  padding: 15px 20px !important;
+  max-width: none;
+  border: 1px solid #ffffff14 !important;
+  border-radius: 13px !important;
+  background: #ffffff03 !important;
+  gap: 15px !important;
+}
+[data-mono-dashboard]
+  .mono-main
+  .cloudtix-workspace-module-state
+  :where([class*="text-emerald"], [class*="text-rose"]) {
+  color: #c8c8c8 !important;
+}
+[data-mono-dashboard]
+  .mono-main
+  .cloudtix-workspace-module-state
+  :where([class*="bg-emerald"], [class*="bg-rose"]) {
+  background: #ffffff06 !important;
+}
+[data-mono-dashboard]
+  .mono-feature
+  .ct-tab-content
+  :where(.grid, [class*="grid"]) {
+  max-width: 100%;
+}
+[data-mono-dashboard]
+  .mono-feature
+  .ct-tab-content
+  :where(.grid, [class*="grid"])
+  > * {
+  min-width: 0;
+}
+[data-mono-dashboard] .mono-feature #verify-workspace {
+  grid-template-columns: minmax(0, 1fr);
+}
+[data-mono-dashboard] .mono-feature :where(pre, .overflow-x-auto) {
+  max-width: 100%;
+}
+[data-mono-dashboard] .mono-feature :where([class*="ct-todo-"]) {
+  font-family: inherit;
+  letter-spacing: inherit;
+}
+[data-mono-dashboard] .mono-feature .ct-tab-heading {
+  display: grid !important;
+  grid-template-columns: 52px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 20px !important;
+  padding: 28px 0 30px !important;
+  margin-bottom: 26px !important;
+  border-color: #ffffff10 !important;
+}
+[data-mono-dashboard] .mono-feature-mark {
+  position: relative;
+  align-self: start;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border: 1px solid #ffffff22;
+  border-radius: 14px;
+  background: linear-gradient(140deg, #303030, #161616);
+  box-shadow:
+    0 5px 12px #0004,
+    inset 0 1px 0 #ffffff16;
+  color: #dedede;
+}
+[data-mono-dashboard] .mono-feature-mark > i {
+  position: absolute;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: #eee;
+  top: 6px;
+  right: 7px;
+  box-shadow: 0 0 5px #fff5;
+}
+[data-mono-dashboard] .mono-feature-mark > small {
+  display: none;
+}
+[data-mono-dashboard] .mono-feature .ct-tab-eyebrow {
+  font-size: 9px !important;
+  letter-spacing: 0.15em !important;
+  color: #898989 !important;
+  margin-bottom: 8px !important;
+}
+[data-mono-dashboard] .mono-feature .ct-tab-heading h1 {
+  font-size: 32px !important;
+  font-weight: 480 !important;
+  letter-spacing: -1.2px !important;
+  line-height: 1.15 !important;
+}
+[data-mono-dashboard] .mono-feature .ct-tab-description {
+  font-size: 13px !important;
+  line-height: 1.75 !important;
+  margin-top: 10px !important;
+  max-width: 680px !important;
+  color: #999 !important;
+}
+[data-mono-dashboard] .mono-feature .ct-tab-primary {
+  justify-self: end;
+  align-self: center;
+}
+[data-mono-dashboard] .mono-feature .ct-tab-primary-button {
+  min-height: 42px !important;
+  padding: 10px 16px !important;
+  font-size: 12px !important;
+  border-radius: 9px !important;
+  white-space: normal;
+}
+[data-mono-dashboard] .mono-feature .ct-tab-primary-button:not(:disabled) {
+  background: linear-gradient(#f5f5f5, #dedede) !important;
+  color: #111 !important;
+  border-color: #fff !important;
+  opacity: 1;
+}
+[data-mono-dashboard] .mono-feature .ct-tab-primary-button:disabled {
+  background: #252525 !important;
+  color: #999 !important;
+  border-color: #444 !important;
+  opacity: 0.75;
+}
+[data-mono-dashboard] .mono-feature .ct-tab-primary-button :is(span, svg) {
+  color: inherit !important;
+}
+[data-mono-dashboard] .mono-feature .ct-tab-content {
+  min-width: 0;
+}
+[data-mono-dashboard] .mono-feature .ct-tab-content > :where(div, section) {
+  max-width: none;
+  margin-inline: 0;
+  min-width: 0;
+}
+[data-mono-dashboard] .mono-feature [data-studio-panel] {
+  border: 1px solid #ffffff12 !important;
+  border-radius: 14px !important;
+  background: linear-gradient(145deg, #191919, #121212) !important;
+  box-shadow: inset 0 1px 0 #ffffff04 !important;
+  padding: 24px !important;
+  min-width: 0;
+  transition:
+    border-color 0.25s,
+    box-shadow 0.25s;
+}
+[data-mono-dashboard] .mono-feature [data-studio-panel]:hover {
+  border-color: #ffffff20 !important;
+  box-shadow:
+    inset 0 1px 0 #ffffff06,
+    0 8px 30px #0002 !important;
+}
+[data-mono-dashboard]
+  .mono-feature
+  [data-studio-panel]
+  > :where(header, div:first-child):has(h2, h3) {
+  padding-bottom: 18px;
+  border-bottom: 1px solid #ffffff0b;
+  margin-bottom: 20px;
+}
+[data-mono-dashboard] .mono-feature :where(h2, h3, h4) {
+  letter-spacing: -0.35px;
+  font-weight: 550 !important;
+}
+[data-mono-dashboard] .mono-feature :where(h2, h3) {
+  font-size: 16px;
+}
+[data-mono-dashboard] .mono-feature :where(p) {
+  line-height: 1.75;
+}
+[data-mono-dashboard] .mono-feature :where(label, legend) {
+  font-size: 13px;
+  line-height: 1.6;
+}
+[data-mono-dashboard]
+  .mono-feature
+  :where(
+    input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not(
+        [type="color"]
+      ),
+    textarea,
+    select,
+    [data-website-select-trigger]
+  ):not([data-theme-fixed="dark"] *, [data-theme-fixed="light"] *) {
+  font-size: 13px !important;
+  line-height: 1.6 !important;
+  min-height: 43px;
+  border: 1px solid #ffffff17 !important;
+  background: #0d0d0d !important;
+  border-radius: 9px !important;
+  color: #eee !important;
+  box-shadow: inset 0 1px 3px #0004;
+  max-width: 100%;
+}
+[data-mono-dashboard] .mono-feature :where(textarea) {
+  min-height: 115px;
+  resize: vertical;
+}
+[data-mono-dashboard] .mono-feature :where(input, textarea)::placeholder {
+  color: #777 !important;
+}
+[data-mono-dashboard] .mono-feature :where(input, textarea, select):focus {
+  border-color: #ffffff55 !important;
+  box-shadow: 0 0 0 3px #ffffff06 !important;
+  outline: 0;
+}
+[data-mono-dashboard] .mono-feature [contenteditable="true"] {
+  font-size: 13px !important;
+  line-height: 1.8 !important;
+  min-height: 100px;
+  padding: 16px !important;
+  border-radius: 9px !important;
+}
+[data-mono-dashboard] .mono-feature :where(button) {
+  line-height: 1.5;
+  max-width: 100%;
+}
+[data-mono-dashboard] .mono-feature :where(nav, [role="tablist"]) {
+  min-width: 0;
+  flex-wrap: wrap;
+}
+[data-mono-dashboard] .mono-feature :where(nav, [role="tablist"]) button {
+  min-height: 38px;
+  font-size: 12px !important;
+  padding: 8px 13px;
+  border-radius: 8px;
+  letter-spacing: 0;
+  text-transform: none;
+}
+[data-mono-dashboard]
+  .mono-feature
+  :where(nav, [role="tablist"])
+  button:is(
+    [aria-pressed="true"],
+    [aria-selected="true"],
+    [aria-current="page"]
+  ) {
+  background: #ffffff12 !important;
+  color: #fff !important;
+}
+[data-mono-dashboard] .mono-feature :where(table) {
+  display: table;
+  font-size: 12px;
+  min-width: 100%;
+}
+[data-mono-dashboard] .mono-feature :where(th, td) {
+  padding: 12px !important;
+  overflow-wrap: anywhere;
+}
+[data-mono-dashboard] .mono-feature :where(details) {
+  background: #ffffff02;
+  border: 1px solid #ffffff12 !important;
+  border-radius: 12px !important;
+  max-width: 100%;
+}
+[data-mono-dashboard] .mono-feature :where(summary) {
+  padding: 13px 16px;
+  font-size: 13px !important;
+  line-height: 1.6;
+}
+[data-mono-dashboard] .mono-feature .cloudtix-workspace-module-state {
+  background: #141414 !important;
+  border-color: #ffffff16 !important;
+  border-radius: 14px !important;
+}
+[data-mono-dashboard] .mono-feature .sticky-save-bar {
+  font-size: 13px !important;
+  backdrop-filter: blur(18px);
+}
+[data-mono-dashboard] .mono-feature :where([class*="text-slate-600"]) {
+  color: #888 !important;
+}
+[data-mono-dashboard] .mono-feature :where([class*="grid"]) {
+  min-width: 0;
+}
+[data-mono-dashboard] .mono-feature :where(img, video, canvas) {
+  max-width: 100%;
+}
+[data-mono-dashboard] .mono-page-footer {
+  font-size: 10px;
+  border-color: #ffffff10;
+  margin-top: 42px;
+}
+@media (min-width: 1024px) {
+  [data-mono-dashboard].mono-collapsed .mono-sidebar {
+    inset-inline-start: 16px;
+    width: 74px;
+  }
+  [data-mono-dashboard].mono-collapsed .mono-frame {
+    margin-left: 106px;
+  }
+}
+@media (max-width: 1199px) and (min-width: 1024px) {
+  [data-mono-dashboard] .mono-main {
+    padding-inline: 28px;
+  }
+  [data-mono-dashboard] .mono-topbar {
+    padding-inline: 28px;
+  }
+  [data-mono-dashboard] .mono-hero h1 {
+    font-size: 58px;
+  }
+  [data-mono-dashboard] .mono-sculpture-camera {
+    width: 210px;
+    height: 210px;
+  }
+  [data-mono-dashboard] .mono-metric {
+    padding: 20px 17px;
+  }
+}
+@media (max-width: 1023px) {
+  [data-mono-dashboard] .mono-sidebar {
+    inset: 0 auto 0 0;
+    border-radius: 0 20px 20px 0;
+    width: 280px !important;
+    background: #121212;
+    box-shadow: 20px 0 70px #0007;
+  }
+  [data-mono-dashboard] .mono-frame {
+    margin-left: 0;
+  }
+  [data-mono-dashboard] .mono-topbar {
+    height: 64px;
+    padding-inline: 24px;
+  }
+  [data-mono-dashboard] .mono-main {
+    padding: 24px;
+  }
+  [data-mono-dashboard] .mono-hero {
+    min-height: 330px;
+  }
+  [data-mono-dashboard] .mono-sculpture {
+    height: 290px;
+  }
+  [data-mono-dashboard] .mono-hero h1 {
+    font-size: 58px;
+  }
+  [data-mono-dashboard] .mono-feature .ct-tab-heading {
+    grid-template-columns: 48px minmax(0, 1fr);
+    gap: 16px !important;
+  }
+  [data-mono-dashboard] .mono-feature .ct-tab-primary {
+    grid-column: 2;
+    justify-self: start;
+    max-width: 100%;
+  }
+}
+@media (max-width: 700px) {
+  [data-mono-dashboard] .mono-main {
+    padding: 22px 18px;
+  }
+  [data-mono-dashboard] .mono-topbar {
+    padding-inline: 18px;
+  }
+  [data-mono-dashboard] .mono-top-actions {
+    gap: 11px;
+  }
+  [data-mono-dashboard] .mono-guild-name h2 {
+    font-size: 14px;
+  }
+  [data-mono-dashboard] .mono-guild-name > p {
+    font-size: 8px;
+  }
+  [data-mono-dashboard] .mono-status-pill {
+    font-size: 9px;
+    padding: 5px 7px;
+  }
+  [data-mono-dashboard] .mono-overview-tabs {
+    gap: 25px;
+  }
+  [data-mono-dashboard] .mono-hero {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 36px 0 24px;
+    gap: 0;
+    overflow: hidden;
+  }
+  [data-mono-dashboard] .mono-hero h1 {
+    font-size: 52px;
+    letter-spacing: -2.9px;
+    margin: 20px 0 18px;
+  }
+  [data-mono-dashboard] .mono-hero-copy {
+    font-size: 12px;
+    max-width: 90%;
+    line-height: 1.8;
+  }
+  [data-mono-dashboard] .mono-eyebrow {
+    font-size: 8px;
+  }
+  [data-mono-dashboard] .mono-sculpture {
+    width: 100%;
+    height: 260px;
+    margin: 0;
+    justify-self: center;
+  }
+  [data-mono-dashboard] .mono-sculpture-camera {
+    width: 205px;
+    height: 205px;
+  }
+  [data-mono-dashboard] .mono-sculpture-ring {
+    border-width: 14px;
+  }
+  [data-mono-dashboard] .mono-sculpture-coordinate {
+    top: 20px;
+    right: 10px;
+  }
+  [data-mono-dashboard] .mono-sculpture-caption {
+    bottom: 0;
+  }
+  [data-mono-dashboard] .mono-metric {
+    padding: 19px 18px;
+  }
+  [data-mono-dashboard] .mono-metric > strong {
+    font-size: 31px;
+  }
+  [data-mono-dashboard] .mono-metric > small {
+    font-size: 10px;
+    line-height: 1.6;
+    display: block;
+  }
+  [data-mono-dashboard] .mono-card {
+    padding: 21px;
+  }
+  [data-mono-dashboard] .mono-overview-grid {
+    gap: 18px;
+  }
+  [data-mono-dashboard] .mono-quick-link {
+    padding: 19px;
+  }
+  [data-mono-dashboard] .mono-quick-link p {
+    font-size: 11px;
+  }
+  [data-mono-dashboard] .mono-module-grid {
+    column-gap: 18px;
+  }
+  [data-mono-dashboard] .mono-module-item b {
+    font-size: 11px;
+  }
+  [data-mono-dashboard] .mono-module-item small {
+    font-size: 9px;
+  }
+  [data-mono-dashboard] .mono-feature .ct-tab-heading {
+    grid-template-columns: 42px minmax(0, 1fr);
+    padding: 25px 0 !important;
+    gap: 14px !important;
+  }
+  [data-mono-dashboard] .mono-feature-mark {
+    width: 41px;
+    height: 41px;
+    border-radius: 12px;
+  }
+  [data-mono-dashboard] .mono-feature-mark svg {
+    width: 19px;
+  }
+  [data-mono-dashboard] .mono-feature .ct-tab-heading h1 {
+    font-size: 28px !important;
+    overflow-wrap: anywhere;
+  }
+  [data-mono-dashboard] .mono-feature .ct-tab-description {
+    font-size: 12px !important;
+    line-height: 1.7 !important;
+  }
+  [data-mono-dashboard] .mono-feature .ct-tab-eyebrow {
+    font-size: 8px !important;
+  }
+  [data-mono-dashboard] .mono-feature [data-studio-panel] {
+    padding: 19px !important;
+    border-radius: 12px !important;
+  }
+  [data-mono-dashboard] .mono-feature :where(th, td) {
+    padding: 9px !important;
+    font-size: 11px;
+  }
+  [data-mono-dashboard] .mono-page-footer {
+    font-size: 9px;
+  }
+  [data-mono-dashboard] .mono-plan-strip {
+    font-size: 10px;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+}
+@media (prefers-reduced-motion: reduce) and (max-width: 1023px) and (hover: none),
+  (prefers-reduced-motion: reduce) and (max-width: 1023px) and (pointer: coarse),
+  (prefers-reduced-motion: reduce) and (max-width: 1023px) and (pointer: none) {
+  [data-mono-dashboard] .mono-sculpture-assembly {
+    animation: none !important;
+  }
+}
+
+[data-mono-dashboard] .mono-feature .ct-todo-fields > label,
+[data-mono-dashboard] .mono-feature .ct-todo-label {
+  font-family: inherit !important;
+  font-size: 12px !important;
+  font-weight: 500 !important;
+  letter-spacing: 0 !important;
+  text-transform: none;
+}
+@media (min-width: 1024px) {
+  [data-mono-dashboard] .mono-feature #verify-workspace {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 340px);
+  }
+  [data-mono-dashboard] .mono-feature #verify-workspace > aside {
+    top: 96px;
+  }
+}
+@media (max-width: 600px) {
+  /* Keep the editor title on its own row instead of squeezing it between actions. */
+  [data-mono-dashboard]
+    [data-studio-route="tickets"]
+    .cloudtix-workspace-card
+    > .flex:has(> .flex-1 > h2)
+    > .flex-1 {
+    flex: 1 1 100%;
+  }
+}

@@ -1,0 +1,1151 @@
+{
+  "getPrefix": {
+    "prefix": ">"
+  },
+  "getChannels": [
+    {
+      "id": "500",
+      "name": "general",
+      "type": "text"
+    },
+    {
+      "id": "501",
+      "name": "Support",
+      "type": "voice"
+    }
+  ],
+  "getRoles": [
+    {
+      "id": "600",
+      "name": "Member",
+      "color": 0,
+      "position": 1,
+      "permissions": "0",
+      "managed": false
+    },
+    {
+      "id": "601",
+      "name": "Support",
+      "color": 0,
+      "position": 2,
+      "permissions": "0",
+      "managed": false
+    }
+  ],
+  "getCustomBot": {
+    "allowed": true,
+    "enabled": false,
+    "configured": false
+  },
+  "getSupportOperationsAccess": {
+    "allowed": false
+  },
+  "getAutoRole": {
+    "role_ids": [],
+    "bot_role_ids": [],
+    "enabled": true
+  },
+  "getWelcome": {
+    "guild_id": "1558791919444697191",
+    "enabled": true,
+    "message": "Welcome {user} to {server_name}.",
+    "embed_title": "Welcome",
+    "embed_description": "Welcome {user}.",
+    "embed_color": "#5865F2",
+    "channel_id": "500"
+  },
+  "getDashboardAiAccess": {
+    "allowed": true,
+    "provider_configured": true
+  },
+  "getTeamTool": {
+    "config": {
+      "enabled": true,
+      "title": "Community check",
+      "message": "Please confirm your activity.",
+      "minutes": 60,
+      "role_ids": [],
+      "channel_id": "500",
+      "color": "#ffffff"
+    },
+    "channels": [
+      {
+        "id": "500",
+        "name": "general",
+        "type": "text"
+      },
+      {
+        "id": "501",
+        "name": "Support",
+        "type": "voice"
+      }
+    ],
+    "roles": [
+      {
+        "id": "600",
+        "name": "Member",
+        "color": 0,
+        "position": 1,
+        "permissions": "0",
+        "managed": false
+      },
+      {
+        "id": "601",
+        "name": "Support",
+        "color": 0,
+        "position": 2,
+        "permissions": "0",
+        "managed": false
+      }
+    ],
+    "module_enabled": true,
+    "provider_configured": true,
+    "checks": [],
+    "active": []
+  },
+  "getAnonChat": {
+    "channels": [],
+    "blocked": [],
+    "modes": [],
+    "stats": {
+      "messages": 0,
+      "last_24h": 0,
+      "people": 0
+    }
+  },
+  "getAntiNuke": {
+    "enabled": true,
+    "rules": [
+      {
+        "key": "channel_delete",
+        "label": "Channel deletion",
+        "description": "Protect your channels.",
+        "enabled": true,
+        "limit": 3,
+        "window": 60,
+        "punishment": "remove_roles"
+      }
+    ],
+    "whitelist": [],
+    "trusted": [],
+    "stats": {},
+    "recent": []
+  },
+  "getAutomod": {
+    "enabled": true,
+    "rules": [
+      {
+        "key": "spam",
+        "label": "Spam",
+        "description": "Limit repeated messages.",
+        "enabled": true,
+        "limit": 5,
+        "seconds": 5,
+        "punishment": "delete",
+        "mute_seconds": 60,
+        "threshold": 5,
+        "threshold_min": 2,
+        "threshold_max": 20,
+        "threshold_label": "messages",
+        "duration": 60,
+        "defaults": {
+          "threshold": 5,
+          "duration": 60,
+          "punishment": "delete"
+        },
+        "has_window": true,
+        "window": 5
+      }
+    ],
+    "excluded_channels": [],
+    "excluded_roles": [],
+    "whitelist": []
+  },
+  "operationsState": {
+    "actor_id": "100000000000000001",
+    "can_manage": true,
+    "roles": [
+      {
+        "id": "600",
+        "name": "Member",
+        "color": 0,
+        "position": 1,
+        "permissions": "0",
+        "managed": false
+      },
+      {
+        "id": "601",
+        "name": "Support",
+        "color": 0,
+        "position": 2,
+        "permissions": "0",
+        "managed": false
+      }
+    ],
+    "bookings": [],
+    "packages": [],
+    "cases": [],
+    "appeals": [],
+    "review": [],
+    "shift_slot": [],
+    "appointment": [],
+    "policies": [],
+    "names": {},
+    "progress": {
+      "active_seconds": 0,
+      "target_seconds": 0,
+      "percent": null
+    }
+  },
+  "getApplicationPanels": {
+    "panels": [
+      {
+        "panel_id": 1,
+        "name": "Join our team",
+        "channel_id": "500",
+        "message_id": null,
+        "results_channel_id": "500",
+        "embed_title": "Join our team",
+        "embed_description": "Tell us about yourself.",
+        "embed_color": 16777215,
+        "placeholder": "Choose an application",
+        "deny_cooldown_enabled": false,
+        "deny_cooldown_days": 7,
+        "categories": [
+          {
+            "category_id": 1,
+            "name": "Supporter",
+            "emoji": "👋",
+            "description": "Help the community.",
+            "questions": [
+              "Why would you like to join?"
+            ],
+            "results_channel_id": "500",
+            "accept_roles": [
+              "601"
+            ],
+            "staff_roles": [
+              "601"
+            ]
+          }
+        ]
+      }
+    ],
+    "limits": {
+      "panels": 3,
+      "questions": 10,
+      "min_questions": 1,
+      "max_questions": 20,
+      "max_panels": 3,
+      "max_categories": 10
+    }
+  },
+  "getAutoReact": {
+    "channels": [],
+    "reactions": [],
+    "triggers": []
+  },
+  "getAutoresponders": {
+    "responses": []
+  },
+  "getBooster": {
+    "boost": {
+      "enabled": true,
+      "message": "Thank you {user.mention}!",
+      "channel_id": "500"
+    },
+    "roles": [],
+    "rewards": [],
+    "stats": {}
+  },
+  "getCounting": {
+    "enabled": true,
+    "channel_id": "500",
+    "count": 0,
+    "mode": "reset",
+    "roles": [],
+    "channels": [],
+    "stats": {}
+  },
+  "getCustomCommands": {
+    "commands": [],
+    "limit": 3,
+    "premium": false
+  },
+  "getCustomRoles": {
+    "enabled": true,
+    "prefix": ">",
+    "roles": [],
+    "channels": [],
+    "commands": []
+  },
+  "getEmergency": {
+    "active": false,
+    "enabled": true,
+    "channels": [],
+    "snapshots": [],
+    "state": "normal",
+    "settings": {},
+    "locked_channels": [],
+    "open_channels": [],
+    "active_locks": [],
+    "history": [],
+    "permissions": {
+      "ok": true,
+      "detail": ""
+    },
+    "authorised_users": [],
+    "locked_roles": []
+  },
+  "getGiveaways": {
+    "giveaways": []
+  },
+  "getGuildAccess": {
+    "roles": [],
+    "users": []
+  },
+  "getGreetExtras": {
+    "welcome_image_enabled": true,
+    "welcome_image_url": "",
+    "leave_enabled": true,
+    "leave_channel_id": "500",
+    "leave_image_enabled": true,
+    "leave_image_url": "",
+    "leave_message": "Goodbye {user.name}."
+  },
+  "getGuildBehaviour": {
+    "settings": [],
+    "groups": []
+  },
+  "getInvites": {
+    "data": []
+  },
+  "getJ2C": {
+    "enabled": true,
+    "channel_id": "501",
+    "category_id": null,
+    "name_template": "{user}'s room",
+    "roles": [],
+    "channels": [],
+    "rooms": []
+  },
+  "getJail": {
+    "enabled": true,
+    "role_id": null,
+    "channel_id": null,
+    "members": [],
+    "jailed": []
+  },
+  "getJoinDM": {
+    "enabled": true,
+    "message": "Welcome {user}!",
+    "embed_title": "Welcome",
+    "embed_description": "Make yourself at home.",
+    "embed_color": "#ffffff"
+  },
+  "getLeaderboard": [],
+  "getLeveling": {
+    "enabled": true,
+    "xp_min": 15,
+    "xp_max": 25,
+    "cooldown": 60,
+    "rewards": [],
+    "multipliers": [],
+    "excluded": [],
+    "roles": [
+      {
+        "id": "600",
+        "name": "Member",
+        "color": 0,
+        "position": 1,
+        "permissions": "0",
+        "managed": false
+      },
+      {
+        "id": "601",
+        "name": "Support",
+        "color": 0,
+        "position": 2,
+        "permissions": "0",
+        "managed": false
+      }
+    ],
+    "channels": [
+      {
+        "id": "500",
+        "name": "general",
+        "type": "text"
+      },
+      {
+        "id": "501",
+        "name": "Support",
+        "type": "voice"
+      }
+    ],
+    "stats": {},
+    "members": []
+  },
+  "getLogging": {
+    "enabled": true,
+    "groups": [],
+    "events": [],
+    "excluded": [],
+    "channels": [
+      {
+        "id": "500",
+        "name": "general",
+        "type": "text"
+      },
+      {
+        "id": "501",
+        "name": "Support",
+        "type": "voice"
+      }
+    ],
+    "active": 0,
+    "total": 0
+  },
+  "getNicknameRules": {
+    "rules": []
+  },
+  "getNightmode": {
+    "enabled": true,
+    "start_hour": 22,
+    "end_hour": 7,
+    "channels": [],
+    "roles": []
+  },
+  "getNoPrefix": {
+    "enabled": true,
+    "users": [],
+    "roles": []
+  },
+  "getNotify": {
+    "enabled": true,
+    "feeds": [],
+    "channels": [],
+    "subscriptions": [],
+    "sources": []
+  },
+  "getReactionRolesV2": {
+    "panels": [],
+    "roles": [
+      {
+        "id": "600",
+        "name": "Member",
+        "color": 0,
+        "position": 1,
+        "permissions": "0",
+        "managed": false
+      },
+      {
+        "id": "601",
+        "name": "Support",
+        "color": 0,
+        "position": 2,
+        "permissions": "0",
+        "managed": false
+      }
+    ],
+    "channels": [
+      {
+        "id": "500",
+        "name": "general",
+        "type": "text"
+      },
+      {
+        "id": "501",
+        "name": "Support",
+        "type": "voice"
+      }
+    ],
+    "limits": {}
+  },
+  "getSenders": {
+    "options": []
+  },
+  "getServerOverview": {
+    "guild": {
+      "id": "1558791919444697191",
+      "name": "CloudTIX Community",
+      "member_count": 2480,
+      "role_count": 24,
+      "channel_count": 32
+    },
+    "counts": {},
+    "security": {
+      "verification_level": "medium",
+      "mfa_level": 1
+    },
+    "permissions": {},
+    "warnings": [],
+    "roles": 24,
+    "channels": {
+      "text": 24,
+      "voice": 8,
+      "categories": 6
+    },
+    "verification_level": "medium",
+    "bot": {},
+    "members": {
+      "total": 2480,
+      "humans": 2473,
+      "bots": 7,
+      "cached": 2480
+    },
+    "boosts": 8,
+    "boost_level": 2,
+    "permissions_missing": [],
+    "bot_permissions": [],
+    "created_at": "2026-01-01T00:00:00Z"
+  },
+  "getServerStats": {
+    "enabled": true,
+    "counts": {
+      "humans": 2473,
+      "bots": 7,
+      "boosts": 8,
+      "online": 250,
+      "roles": 24,
+      "channels": 32
+    },
+    "channels": [],
+    "stats": [],
+    "role_stats": [],
+    "premium": false,
+    "config": {}
+  },
+  "getVoiceRole": {
+    "enabled": true,
+    "roles": [],
+    "channels": [],
+    "rules": []
+  },
+  "honeypot": {
+    "enabled": true,
+    "channels": [
+      {
+        "id": "500",
+        "name": "general",
+        "type": "text"
+      },
+      {
+        "id": "501",
+        "name": "Support",
+        "type": "voice"
+      }
+    ],
+    "roles": [
+      {
+        "id": "600",
+        "name": "Member",
+        "color": 0,
+        "position": 1,
+        "permissions": "0",
+        "managed": false
+      },
+      {
+        "id": "601",
+        "name": "Support",
+        "color": 0,
+        "position": 2,
+        "permissions": "0",
+        "managed": false
+      }
+    ],
+    "config": {
+      "enabled": true,
+      "channel_id": "500",
+      "action": "timeout",
+      "timeout_seconds": 300,
+      "role_ids": []
+    },
+    "stats": {},
+    "recent": [],
+    "events": [],
+    "logs": [],
+    "permissions": {
+      "ok": true,
+      "detail": ""
+    },
+    "delete_days": 1,
+    "whitelist_roles": [],
+    "kicks": 0,
+    "channel_name": "honeypot"
+  },
+  "listComposeCodes": {
+    "codes": [],
+    "total": 0,
+    "next_offset": null
+  },
+  "music": {
+    "config": {
+      "enabled": true,
+      "channel_id": "501",
+      "volume": 50
+    },
+    "playlists": [],
+    "live": {
+      "connected": false,
+      "playing": false,
+      "paused": false,
+      "queue": [],
+      "current": null,
+      "position": 0,
+      "measured_at": 1792410000
+    },
+    "channels": [
+      {
+        "id": "500",
+        "name": "general",
+        "type": "text"
+      },
+      {
+        "id": "501",
+        "name": "Support",
+        "type": "voice"
+      }
+    ]
+  },
+  "checkMessage": {
+    "problems": []
+  },
+  "backupList": {
+    "backups": [],
+    "auto": {
+      "enabled": false,
+      "interval_hours": 24
+    },
+    "limits": {
+      "max_backups": 30
+    },
+    "total": 0,
+    "total_bytes": 0
+  },
+  "botLogs": {
+    "channels": [
+      {
+        "id": "500",
+        "name": "general",
+        "type": "text"
+      },
+      {
+        "id": "501",
+        "name": "Support",
+        "type": "voice"
+      }
+    ],
+    "groups": [],
+    "excluded": [],
+    "active": 0,
+    "total": 0
+  },
+  "design": {
+    "guild_id": "1558791919444697191",
+    "premium": false,
+    "may_edit": true,
+    "guild_name": "CloudTIX Community",
+    "editable_nickname": "CloudTIX",
+    "bio": "Your community, connected.",
+    "logo_id": null,
+    "logos": [],
+    "display_name_style": {
+      "font": "standard",
+      "effect": "solid",
+      "color": "#FFFFFF",
+      "preview_font": "standard",
+      "secondary_color": "#FFFFFF"
+    },
+    "permissions": {
+      "ok": true,
+      "detail": ""
+    },
+    "deviates": {
+      "abweichung": false
+    },
+    "limits": {
+      "nickname": 32,
+      "bio": 190,
+      "image_bytes": 10485760,
+      "types": [
+        "png",
+        "gif",
+        "jpeg",
+        "webp"
+      ]
+    },
+    "current": {
+      "name": "CloudTIX",
+      "nickname": null,
+      "avatar": null,
+      "guild_avatar": null,
+      "global_avatar": null,
+      "banner": null
+    }
+  },
+  "getSticky": {
+    "messages": [],
+    "channels": [
+      {
+        "id": "500",
+        "name": "general",
+        "administrator": true,
+        "can_post": true,
+        "can_embed": true,
+        "missing_permissions": []
+      }
+    ],
+    "settings": {},
+    "enabled": true,
+    "entries": [],
+    "module_enabled": true,
+    "bot_administrator": true
+  },
+  "getTicketAiAvailability": {
+    "available": false
+  },
+  "getTicketPanels": {
+    "panels": [
+      {
+        "panel_id": 1,
+        "name": "Community support",
+        "channel_id": "500",
+        "message_id": null,
+        "embed_title": "How can we help?",
+        "embed_description": "Choose a category to open a ticket.",
+        "embed_color": 16777215,
+        "placeholder": "Choose a category",
+        "settings": {},
+        "categories": [
+          {
+            "category_id": 1,
+            "name": "General support",
+            "emoji": "🎫",
+            "description": "Get help from the team.",
+            "discord_category_id": null,
+            "staff_roles": [
+              "601"
+            ],
+            "settings": {}
+          }
+        ]
+      }
+    ],
+    "limits": {
+      "panels": 3,
+      "categories": 10
+    },
+    "channels": [
+      {
+        "id": "500",
+        "name": "general",
+        "type": "text"
+      },
+      {
+        "id": "501",
+        "name": "Support",
+        "type": "voice"
+      }
+    ],
+    "roles": [
+      {
+        "id": "600",
+        "name": "Member",
+        "color": 0,
+        "position": 1,
+        "permissions": "0",
+        "managed": false
+      },
+      {
+        "id": "601",
+        "name": "Support",
+        "color": 0,
+        "position": 2,
+        "permissions": "0",
+        "managed": false
+      }
+    ],
+    "open_tickets": 0,
+    "server": {}
+  },
+  "getTodo": {
+    "config": {
+      "enabled": true,
+      "channel_id": "500",
+      "role_ids": [],
+      "title": "Your tasks",
+      "color": "#ffffff"
+    },
+    "tasks": [],
+    "items": [],
+    "columns": [],
+    "roles": [
+      {
+        "id": "600",
+        "name": "Member",
+        "color": 0,
+        "position": 1,
+        "permissions": "0",
+        "managed": false
+      },
+      {
+        "id": "601",
+        "name": "Support",
+        "color": 0,
+        "position": 2,
+        "permissions": "0",
+        "managed": false
+      }
+    ],
+    "channels": [
+      {
+        "id": "500",
+        "name": "general",
+        "type": "text"
+      },
+      {
+        "id": "501",
+        "name": "Support",
+        "type": "voice"
+      }
+    ],
+    "can_manage": true
+  },
+  "getTracking": {
+    "channels": [],
+    "roles": [],
+    "users": [],
+    "settings": {},
+    "enabled": true,
+    "stats": {},
+    "entries": []
+  },
+  "getVanityRoles": {
+    "enabled": true,
+    "roles": [],
+    "rules": [],
+    "vanity": "cloudtix"
+  },
+  "getVerify": {
+    "enabled": true,
+    "channel_id": "500",
+    "role_ids": [],
+    "role_id": null,
+    "title": "Welcome",
+    "description": "Verify to access the server.",
+    "color": "#ffffff",
+    "recent": [],
+    "pull_premium": true,
+    "verified_count": 0,
+    "verification_channel_id": "500",
+    "verified_role_ids": [
+      "600"
+    ],
+    "verified_role_id": "600"
+  },
+  "getWelcomeTemplates": {
+    "templates": [
+      {
+        "name": "CloudTIX Standard",
+        "type": "embed",
+        "embed": {
+          "title": "Welcome",
+          "description": "Welcome {user}.",
+          "color": "#FFFFFF"
+        }
+      }
+    ]
+  },
+  "getBotEmojis": {
+    "emojis": []
+  },
+  "speedrunAccess": {
+    "allowed": true,
+    "premium": false,
+    "reason": ""
+  },
+  "supportQueue": {
+    "config": {
+      "enabled": true,
+      "channel_id": "501",
+      "role_ids": [],
+      "title": "Support",
+      "color": "#ffffff"
+    },
+    "waiting": [],
+    "channels": [
+      {
+        "id": "500",
+        "name": "general",
+        "type": "text"
+      },
+      {
+        "id": "501",
+        "name": "Support",
+        "type": "voice"
+      }
+    ],
+    "roles": [
+      {
+        "id": "600",
+        "name": "Member",
+        "color": 0,
+        "position": 1,
+        "permissions": "0",
+        "managed": false
+      },
+      {
+        "id": "601",
+        "name": "Support",
+        "color": 0,
+        "position": 2,
+        "permissions": "0",
+        "managed": false
+      }
+    ],
+    "settings": {},
+    "stats": {},
+    "premium": false
+  },
+  "teamlist": {
+    "config": {
+      "enabled": true,
+      "channel_id": "500",
+      "title": "Our team",
+      "color": "#ffffff",
+      "sections": [
+        {
+          "id": "team",
+          "name": "Our team",
+          "emoji": "",
+          "show_count": true
+        }
+      ],
+      "language": "en",
+      "message_id": null
+    },
+    "settings": {},
+    "groups": [],
+    "levels": [],
+    "members": [],
+    "channels": [
+      {
+        "id": "500",
+        "name": "general",
+        "type": "text"
+      },
+      {
+        "id": "501",
+        "name": "Support",
+        "type": "voice"
+      }
+    ],
+    "roles": [
+      {
+        "id": "600",
+        "name": "Member",
+        "color": 0,
+        "position": 1,
+        "permissions": "0",
+        "managed": false
+      },
+      {
+        "id": "601",
+        "name": "Support",
+        "color": 0,
+        "position": 2,
+        "permissions": "0",
+        "managed": false
+      }
+    ],
+    "preview": {
+      "pages": []
+    },
+    "limits": {
+      "max_sections": 12,
+      "max_groups": 60,
+      "max_image_bytes": 8388608
+    },
+    "images": []
+  },
+  "templateJob": {
+    "job": null
+  },
+  "templateList": {
+    "templates": [],
+    "total": 0,
+    "next_offset": null,
+    "categories": []
+  },
+  "getNukeAlerts": {
+    "incidents": [],
+    "enabled": true,
+    "settings": {}
+  },
+  "teamlistPreview": {
+    "pages": []
+  },
+  "getShiftStatistics": {
+    "user_id": "100000000000000001",
+    "name": "Alex",
+    "guild": {
+      "id": "1558791919444697191",
+      "name": "CloudTIX Community"
+    },
+    "as_of": 1792410000,
+    "timezone": "Europe/Berlin",
+    "can_manage": true,
+    "can_start": true,
+    "module_enabled": true,
+    "total_active_seconds": 0,
+    "total_pause_seconds": 0,
+    "completed_count": 0,
+    "current": null,
+    "week": {
+      "start": "2026-10-19",
+      "end": "2026-10-26",
+      "started_at": 1792368000,
+      "ends_at": 1792972800,
+      "archived": false,
+      "closed_at": null,
+      "active_seconds": 0,
+      "pause_seconds": 0,
+      "completed_count": 0,
+      "session_count": 0,
+      "days": [
+        {
+          "date": "2026-10-19",
+          "active_seconds": 0,
+          "pause_seconds": 0
+        },
+        {
+          "date": "2026-10-20",
+          "active_seconds": 0,
+          "pause_seconds": 0
+        },
+        {
+          "date": "2026-10-21",
+          "active_seconds": 0,
+          "pause_seconds": 0
+        },
+        {
+          "date": "2026-10-22",
+          "active_seconds": 0,
+          "pause_seconds": 0
+        },
+        {
+          "date": "2026-10-23",
+          "active_seconds": 0,
+          "pause_seconds": 0
+        },
+        {
+          "date": "2026-10-24",
+          "active_seconds": 0,
+          "pause_seconds": 0
+        },
+        {
+          "date": "2026-10-25",
+          "active_seconds": 0,
+          "pause_seconds": 0
+        }
+      ]
+    },
+    "archives": [],
+    "history": [],
+    "page": 0,
+    "history_count": 0
+  },
+  "getAutomodStatus": {
+    "enabled": true,
+    "loaded": true,
+    "rules": [],
+    "permissions": {},
+    "stats": {},
+    "missing_permissions": [],
+    "modules": [],
+    "ignored_roles": [],
+    "ignored_channels": [],
+    "master_enabled": true,
+    "active_count": 0,
+    "live": "Ready"
+  },
+  "getApplicationEntries": {
+    "entries": []
+  },
+  "getPullTargets": {
+    "targets": [],
+    "active_challenge": null
+  },
+  "getPullMembers": {
+    "members": [],
+    "pull_enabled": false
+  },
+  "getPullJob": {
+    "job": null
+  },
+  "getAnonChatLogs": {
+    "logs": []
+  },
+  "getLevelingBoard": {
+    "members": [],
+    "entries": [],
+    "total": 0,
+    "page": 1,
+    "pages": 1
+  },
+  "runSecurityScan": {
+    "score": 100,
+    "counts": {
+      "high": 0,
+      "medium": 0,
+      "low": 0,
+      "info": 0
+    },
+    "stats": {
+      "admin_roles": 1,
+      "webhooks": 0,
+      "new_accounts_7d": 0
+    },
+    "findings": []
+  },
+  "getRoleAudit": {
+    "roles": [],
+    "summary": {}
+  },
+  "getChannelAudit": {
+    "channels": [],
+    "summary": {}
+  },
+  "getInviteAudit": {
+    "invites": []
+  },
+  "getWebhookAudit": {
+    "webhooks": []
+  },
+  "getAnonLog": {
+    "entries": [],
+    "logs": []
+  },
+  "getTicketNotify": {
+    "settings": [],
+    "groups": []
+  },
+  "getLevelCurve": {
+    "levels": [],
+    "average_xp_per_message": 20,
+    "cooldown_seconds": 60
+  },
+  "ticketPanelVorschau": {
+    "title": "Support",
+    "description": "Welcome {user}.",
+    "fields": []
+  },
+  "getPullAuthorizationCheck": {
+    "status": "done",
+    "total": 0,
+    "completed": 0
+  },
+  "startPullAuthorizationCheck": {
+    "status": "done"
+  }
+}

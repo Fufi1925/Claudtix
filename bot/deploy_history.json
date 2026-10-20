@@ -1,6 +1,12 @@
 {
  "commits": [
   {
+   "commit": "d3753e65710aa6dccdc87c4d8675a411c140da7b",
+   "at": "1792522175",
+   "subject": "Prüfbefehle für den isolierten Server-Workspace direkt ausführbar dokumentieren",
+   "body": "Die Dokumentation verwendet jetzt npx tsc --noEmit und node --test tests/*.test.cjs direkt. Damit lassen sich die bereits geprüften TypeScript- und Dashboard-Tests auch im veröffentlichten Repository ausführen, ohne zusätzliche lokale npm-Skripte vorauszusetzen. Dashboard-Verhalten, Serverbegrenzung und andere Seiten ändern sich nicht.\n\nPrüfung: Befehle mit den tatsächlich verwendeten und bestandenen Prüfungen abgeglichen, Git-Diff ohne Formatfehler. Das Tester-Archiv wurde mit tools/freeze_history.py ergänzt; alle historischen Einträge bleiben erhalten."
+  },
+  {
    "commit": "0224e34d2212bbc0011e038a0cb487fb62c38267",
    "at": "1792521816",
    "subject": "Sprachwechsel der Konfigurationssicherung im neuen Server-Workspace erhalten",

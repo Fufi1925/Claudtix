@@ -1,6 +1,7 @@
 "use client";
 import React, { useEffect, useId, useRef, useState } from "react";
 import Link from "next/link";
+import { MonochromeSculpture } from "./monochrome-motion";
 import {
   Activity,
   ArrowDownRight,
@@ -173,15 +174,12 @@ export function MonochromeOverview({
             <div>
               <p className="mono-eyebrow">
                 <span />
-                {s(
-                  "DEINE COMMUNITY, AUF EINEN BLICK",
-                  "YOUR COMMUNITY, AT A GLANCE",
-                )}
+                {s("DEIN RAUM FÜR GROSSE IDEEN", "A SPACE FOR BIG IDEAS")}
               </p>
               <h1>
-                {s("Alles unter", "Everything under")}
+                {s("Dein Server.", "Your server.")}
                 <br />
-                <span>{s("Kontrolle.", "control.")}</span>
+                <span>{s("Klarer gedacht.", "In focus.")}</span>
               </h1>
               <p className="mono-hero-copy">
                 {s("Willkommen zurück", "Welcome back")}
@@ -199,26 +197,7 @@ export function MonochromeOverview({
                 <ArrowUpRight size={16} />
               </button>
             </div>
-            <div className="mono-orbit" aria-hidden="true">
-              <div className="mono-orbit-ring mono-ring-one" />
-              <div className="mono-orbit-ring mono-ring-two" />
-              <div className="mono-orbit-ring mono-ring-three" />
-              <span className="mono-orbit-core">
-                <Command size={34} />
-              </span>
-              <span className="mono-orbit-satellite mono-satellite-one">
-                <ShieldCheck size={16} />
-              </span>
-              <span className="mono-orbit-satellite mono-satellite-two">
-                <MessageSquare size={15} />
-              </span>
-              <span className="mono-orbit-satellite mono-satellite-three">
-                <Zap size={15} />
-              </span>
-              <span className="mono-orbit-caption">
-                {s("DEIN RAUM. VERBUNDEN.", "YOUR SPACE. CONNECTED.")}
-              </span>
-            </div>
+            <MonochromeSculpture />
             <span className="mono-hero-index">01 / WORKSPACE</span>
           </section>
           <section
