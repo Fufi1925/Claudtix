@@ -35,7 +35,7 @@ for filename in panels:
     check(f"{filename} uses the shared emoji renderer", "DiscordEmoji" in body or "EmojiText" in body)
 
 emoji_field = (DASH / "emoji-field.tsx").read_text(encoding="utf-8")
-check("single emoji fields show the image after selection", "<DiscordEmoji value={value}" in emoji_field)
+check("single emoji fields show the image after selection", "<DiscordEmoji" in emoji_field and "value={value.trim()}" in emoji_field)
 check("message fields use a rich editor instead of a plain textarea", "contentEditable={!disabled}" in emoji_field)
 check("rich fields preserve the raw value for Discord", "dataset.emojiRaw" in emoji_field)
 check("the picker inserts into the rich field", 'new CustomEvent("rich-text-insert"' in emoji_field)

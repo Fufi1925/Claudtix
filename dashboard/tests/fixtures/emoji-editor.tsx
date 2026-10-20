@@ -10,6 +10,7 @@ import { ComposeMessagePreview } from "@/components/dashboard/compose-message-pr
 import { StickyMessageEditor } from "@/components/dashboard/sticky-message-editor";
 import { TaskCardEditor } from "@/components/dashboard/todo-card-editor";
 import { ApplicationsPanel } from "@/components/dashboard/applications-panel";
+import { LanguageProvider } from "@/lib/i18n/LanguageContext";
 const raw = "<a:cloudy__test__emoji:123456789012345678>";
 function App() {
   const [value, change] = useState("Start " + raw + " Ende");
@@ -89,4 +90,4 @@ function App() {
     </main>
   );
 }
-createRoot(document.getElementById("root")!).render(<App />);
+createRoot(document.getElementById("root")!).render(<LanguageProvider initialLanguage="de"><App /></LanguageProvider>);

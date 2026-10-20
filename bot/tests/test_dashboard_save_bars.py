@@ -48,6 +48,7 @@ def read(path):
 # These newer action-driven pages persist immediately or have their own
 # focused form suites; their shared draft guards are still scanned below.
 NO_DRAFT = {
+    "setup",  # shared StickySaveBar and useSaveGuard scanned below; browser suite exercises drafts
     "activity-check", "ai", "ai-chat", "appeals", "custom-bot", "custom-commands",
     "dashboard-access", "help", "owner-operations", "premium", "review",
     "server-stats", "shifts", "todo",

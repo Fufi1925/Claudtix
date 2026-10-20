@@ -4,12 +4,16 @@ from pathlib import Path
 
 import discord
 
-from utils import dm_preferences, emoji
+from utils import dm_preferences, emoji, guild_locale
 from utils.panels import container
 from utils import support_cases as cases
 
 FOOTER = Path(__file__).resolve().parent.parent / "assets" / "support-footer.gif"
 CASE_BUTTON_PATTERN = r"cloudtix:sc:(S-[A-F0-9]{10}):(claim|close|transfer|comment|review|rate[1-5])"
+
+
+def case_language(case):
+    return guild_locale.language(case.get("guild_id"))
 
 
 def tr(language, de, en):
@@ -33,7 +37,7 @@ def finish(box, *, show_banner=True):
 
 
 def case_view(case, role_id=None, *, show_banner=True):
-    lang = case["language"]
+    lang = case_language(case)
     def text(de, en):
         return tr(lang, de, en)
     uid, sid = case["user_id"], case["supporter_id"]
@@ -103,11 +107,13 @@ def case_view(case, role_id=None, *, show_banner=True):
             label=text("Support-Notizen", "Support notes"), emoji=emoji.MESSAGE,
             style=discord.ButtonStyle.link,
             url=f"https://discord.com/channels/{case['guild_id']}/{case['notes_thread_id']}")))
-    return finish(box, show_banner=show_banner)
+    view = finish(box, show_banner=show_banner)
+    view._cloudtix_guild_id = case.get("guild_id")
+    return view
 
 
 def rating_view(case, *, show_banner=True):
-    lang = dm_preferences.language(case["user_id"])
+    lang = case_language(case)
     def text(de, en):
         return tr(lang, de, en)
     score = case.get("rating")
@@ -122,7 +128,9 @@ def rating_view(case, *, show_banner=True):
     box.add_item(discord.ui.Separator())
     box.add_item(discord.ui.ActionRow(*[button(case, f"rate{n}", str(n), emoji.STAR, score == n) for n in range(1, 6)]))
     box.add_item(discord.ui.ActionRow(button(case, "review", text("Feedback schreiben", "Write feedback"), emoji.MESSAGE)))
-    return finish(box, show_banner=show_banner)
+    view = finish(box, show_banner=show_banner)
+    view._cloudtix_guild_id = case.get("guild_id")
+    return view
 
 
 def response_view(language, de, en, *, error=False, footer=False):

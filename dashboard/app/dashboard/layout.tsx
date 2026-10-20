@@ -466,7 +466,7 @@ export default function DashboardLayout({
             {/* Auf Handys liegen Sprache und Design im globalen Menü;
                 die Arbeitsplatzleiste bleibt für Navigation und Kontomenü frei. */}
             <div className="dashboard-workspace-preferences">
-              <LanguageSwitcher />
+              {currentGuildId ? <Link href={`/dashboard/guild/${currentGuildId}/setup`} className="text-xs text-slate-400 hover:text-white">{language === "de" ? "Sprache: Deutsch" : "Language: English"}</Link> : <LanguageSwitcher />}
               <ThemeToggle embedded />
             </div>
 

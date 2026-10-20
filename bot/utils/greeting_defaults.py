@@ -1,4 +1,4 @@
-"""English standard messages; exact legacy templates are upgraded on read."""
+"""Language-aware stock greetings; preserve custom text and artwork."""
 from __future__ import annotations
 
 import json
@@ -9,6 +9,18 @@ WELCOME_TEXT = "Welcome {user} to **{server_name}**! Make yourself at home."
 GOODBYE_TEXT = "**{user_nick}** has left **{server_name}**. Thanks for being part of us."
 BANNER_DIR = Path(__file__).resolve().parents[1] / "assets" / "greetings"
 BANNER_FILES = {"welcome": "welcome-cloudtix-v1.gif", "leave": "goodbye-cloudtix-v1.gif"}
+
+BANNER_FILES_DE = {"welcome": "welcome-de-cloudtix-v1.gif", "leave": "goodbye-de-cloudtix-v1.gif"}
+
+
+def banner_file(kind="welcome", guild_id=None):
+    from utils import guild_locale
+    return (BANNER_FILES_DE if guild_locale.language(guild_id) == "de" else BANNER_FILES)[kind]
+
+
+def _localized(value):
+    from utils import guild_i18n, guild_locale
+    return guild_i18n.translate(value, guild_locale.language())
 
 
 def _plain(text):
@@ -27,8 +39,11 @@ def standard_text(text, kind="welcome"):
             "**{user_nick}** hat **{server_name}** verlassen. Alles Gute!",
         },
     }
-    if not text or _plain(text) in legacy.get(kind, set()):
-        return WELCOME_TEXT if kind == "welcome" else GOODBYE_TEXT
+    standard = WELCOME_TEXT if kind == "welcome" else GOODBYE_TEXT
+    from utils import guild_i18n
+    known = {_plain(standard), _plain(guild_i18n.translate(standard, "de"))}
+    if not text or _plain(text) in legacy.get(kind, set()) | known:
+        return _localized(standard)
     return text
 
 
@@ -83,11 +98,11 @@ def default_card(kind="welcome"):
 
     base = (dashboard_url() or PUBLIC_WEBSITE_URL).rstrip("/")
     return {
-        "title": "Welcome" if kind == "welcome" else "Goodbye",
-        "description": WELCOME_TEXT if kind == "welcome" else GOODBYE_TEXT,
+        "title": _localized("Welcome" if kind == "welcome" else "Goodbye"),
+        "description": _localized(WELCOME_TEXT if kind == "welcome" else GOODBYE_TEXT),
         "color": CARD_COLOUR,
         "thumbnail": "{user_avatar}",
-        "image": f"{base}/greetings/{BANNER_FILES[kind]}",
+        "image": f"{base}/greetings/{banner_file(kind)}",
     }
 
 
@@ -95,7 +110,7 @@ def is_standard_banner(url, kind="welcome"):
     from urllib.parse import urlsplit
 
     try:
-        return urlsplit(str(url or "")).path == f"/greetings/{BANNER_FILES[kind]}"
+        return urlsplit(str(url or "")).path in {f"/greetings/{BANNER_FILES[kind]}", f"/greetings/{BANNER_FILES_DE[kind]}"}
     except ValueError:
         return False
 
@@ -111,6 +126,13 @@ def card_data(raw, kind="welcome", text=None):
         raise ValueError("Invalid greeting card.")
     if not any(value not in (None, "") for value in result.values()):
         return fallback
+    from utils import guild_i18n
+    for key in ("title", "description", "footer_text"):
+        base = default_card(kind).get(key)
+        if base and result.get(key) in {base, guild_i18n.translate(base, "en"), guild_i18n.translate(base, "de")}:
+            result[key] = _localized(base)
+    if is_standard_banner(result.get("image"), kind):
+        result["image"] = fallback["image"]
     colour = result.get("color")
     if isinstance(colour, int) and not isinstance(colour, bool) and 0 <= colour <= 0xFFFFFF:
         colour = f"#{colour:06x}"

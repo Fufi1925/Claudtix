@@ -325,7 +325,7 @@ def run():
         "kind": "text", "content": "", "channel_id": CHANNEL,
     })
     check("an empty message is refused with a reason",
-          r.status_code == 400 and "leer" in r.json()["detail"], r.text[:140])
+          r.status_code == 400 and "empty" in r.json()["detail"], r.text[:140])
 
     r = client.post(f"{base}/send", json={"kind": "text", "content": "x"})
     check("sending without a channel is refused", r.status_code == 400)
@@ -341,7 +341,7 @@ def run():
         "kind": "text", "content": "x", "channel_id": CHANNEL,
     })
     check("a channel the bot cannot write in is refused with a reason",
-          r.status_code == 403 and "schreiben" in r.json()["detail"], r.text[:140])
+          r.status_code == 403 and "write" in r.json()["detail"], r.text[:140])
     guild.channel.can_send = True
 
     guild.channel.can_embed = False
@@ -349,7 +349,7 @@ def run():
         "kind": "embed", "channel_id": CHANNEL, "embed": {"title": "x"},
     })
     check("a missing 'embed links' permission is caught up front",
-          r.status_code == 403 and "einbetten" in r.json()["detail"], r.text[:140])
+          r.status_code == 403 and "Embed links" in r.json()["detail"], r.text[:140])
     guild.channel.can_embed = True
 
     # Pinning.
@@ -387,7 +387,7 @@ def run():
         "kind": "text", "content": "x", "channel_id": CHANNEL, "message_id": "6000",
     })
     check("a message from somebody else is refused with a reason",
-          r.status_code == 400 and "nicht vom Bot" in r.json()["detail"],
+          r.status_code == 400 and "does not come from the bot" in r.json()["detail"],
           r.text[:160])
 
     r = client.post(f"{base}/edit", json={

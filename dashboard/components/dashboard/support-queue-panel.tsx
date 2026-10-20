@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 
 import { StageConfiguration } from "./operations-workspace";
 import { WebsiteSelect } from "@/components/ui/website-select";
@@ -277,7 +278,7 @@ export function SupportQueuePanel({ guildId }: { guildId: string }) {
             <Switch checked={data.banner_customizable ? draft.show_banner : !!data.banner_effective} disabled={!data.banner_customizable} onChange={v => patch({ show_banner: v })} label={tr("CloudTIX-Banner anzeigen")} description={tr("Zeigt die kleine animierte Fußzeile in Supportfall-Nachrichten und Bewertungs-DMs. Bestehende Nachrichten werden beim Speichern aktualisiert.")} />
             {!data.banner_customizable && <p className={styles.hint}>{tr("Nur Premium-Server können das kleine Banner ein- oder ausschalten.")}</p>}
           </div>
-          <div className={styles.formGroup}><label htmlFor="support-language">{tr("Sprache der Fallnachrichten")}</label><WebsiteSelect id="support-language" className={field} value={draft.language} onChange={e => patch({ language: e.target.value as "de" | "en" })}><option value="en">English</option><option value="de">Deutsch</option></WebsiteSelect><p className={styles.hint}>{tr("Gilt für neue Fälle. Bewertungs-DMs verwenden die persönliche Bot-Sprache des Nutzers, standardmäßig Englisch.")}</p></div>
+          <div className={styles.formGroup}><p className={styles.hint}>{tr("Fallnachrichten und zugehörige Bewertungs-DMs folgen der Server-Sprache im")} <Link href={`/dashboard/guild/${guildId}/setup`}>Setup</Link>.</p></div>
           <p className={styles.hint}>{tr("Benötigte Kanalrechte: Kanal ansehen, Nachrichten senden, Nachrichtenverlauf lesen und Dateien anhängen.")}</p>
           {data.notification_error && <p role="alert" className={styles.warning}>{tr(data.notification_error)}</p>}
         </section>

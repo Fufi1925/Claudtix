@@ -219,6 +219,9 @@ class universitybot(commands.AutoShardedBot):
         dm_delivery.install(self)
         from utils import panel_emojis
         panel_emojis.install(self)
+        from utils import guild_locale, guild_delivery
+        await asyncio.to_thread(guild_locale.initialize)
+        guild_delivery.install(self)
         from utils import moderation_notices
         moderation_notices.install(self)
         feature_gates.setup_gates(self)

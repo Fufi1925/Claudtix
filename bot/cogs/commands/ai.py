@@ -1,3 +1,4 @@
+from utils import guild_locale
 # ╔══════════════════════════════════════════════════════════════════╗
 # ║                                                                  ║
 # ║   ░█▀▀░█▀█░█▀▄░█▀▀░█░█   ░█▀▄░█▀▀░█░█░█▀▀                     ║
@@ -457,7 +458,7 @@ class AI (commands .Cog ):
             await chat_service.send(message.channel,response,reply_to=message)
         except chat_service.ChatError as error:
             if chat_service.allow_notice(message.author.id):
-                await message.reply(chat_service.error_text(error,message.guild.preferred_locale), mention_author=False, allowed_mentions=discord.AllowedMentions.none())
+                await message.reply(chat_service.error_text(error,guild_locale.language(message.guild.id)), mention_author=False, allowed_mentions=discord.AllowedMentions.none())
         except (discord.HTTPException, aiosqlite.Error):
             logger.warning("Could not deliver AI channel response")
 
@@ -467,7 +468,7 @@ class AI (commands .Cog ):
                 return "Gemini API key not configured. Please set the GOOGLE_API_KEY environment variable."
 
             genai .configure (api_key =self .gemini_api_key )
-            model =genai .GenerativeModel ("gemini-1.5-pro")
+            model =genai .GenerativeModel ("gemini-1.5-pro", system_instruction="Write all explanatory prose in " + ("German" if guild_locale.language(guild_id) == "de" else "English") + ". Preserve names, code, and explicitly requested translation targets.")
             chat =model .start_chat (history =history )
             response =await asyncio .to_thread (chat .send_message ,message )
             return response .text .strip ()
@@ -488,7 +489,7 @@ class AI (commands .Cog ):
             }
 
 
-            api_messages =[]
+            api_messages =[{"role": "system", "content": "Write explanatory prose in " + ("German" if guild_locale.language() == "de" else "English") + ". Preserve names, code, and explicitly requested translation targets."}]
             for msg in context_messages :
 
                 if isinstance (msg ,dict ):
@@ -658,7 +659,7 @@ Support server: https://discord.gg/F3TedBAVZT"""
             prompt ="What is shown in this image? Provide a detailed description."
 
 
-            response =model .generate_content ([prompt ,image ])
+            response =await asyncio.to_thread(model.generate_content, [prompt + "\n" + guild_locale.ai_instruction(), image])
 
             return CV2View("🖼️ Image Analysis", response.text, f"🔗 [View Image]({image_url})", f"Analyzed by **{ctx.author}**")
         except Exception as e :
@@ -938,7 +939,7 @@ Support server: https://discord.gg/F3TedBAVZT"""
             for start in range(0,len(answer),1900):
                 await ctx.send(answer[start:start+1900],allowed_mentions=discord.AllowedMentions.none())
         except chat_service.ChatError as error:
-            await ctx.send(chat_service.error_text(error,ctx.guild.preferred_locale),allowed_mentions=discord.AllowedMentions.none())
+            await ctx.send(chat_service.error_text(error,guild_locale.language(ctx.guild.id)),allowed_mentions=discord.AllowedMentions.none())
 
     @ai .command (name ="fact",description ="Get a random fact or fact on a specific topic")
     @app_commands .describe (topic ="Topic to get a fact about (optional)")
@@ -1251,7 +1252,7 @@ Support server: https://discord.gg/F3TedBAVZT"""
             prompt ="What is shown in this image? Provide a detailed description."
 
 
-            response =model .generate_content ([prompt ,image ])
+            response =await asyncio.to_thread(model.generate_content, [prompt + "\n" + guild_locale.ai_instruction(), image])
 
             return CV2View("🖼️ Image Analysis", response.text, f"🔗 [View Image]({image_url})", f"Analyzed by **{ctx.author}**")
         except Exception as e :

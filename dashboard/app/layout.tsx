@@ -109,7 +109,7 @@ export default async function RootLayout({
   children: React.ReactNode;
 }>) {
   const language: Language =
-    cookies().get("website-language")?.value === "en" ? "en" : "de";
+    cookies().get("website-language")?.value === "de" ? "de" : "en";
   const previewPage = previewBySlug(
     headers().get("x-cloudtix-public-page") || "",
   );

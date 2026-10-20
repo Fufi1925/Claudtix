@@ -54,12 +54,13 @@ def test_only_validated_dashboard_actions_are_applied():
 def test_language_and_local_discord_resolution():
     store = read("bot/utils/dashboard_ai.py")
     page = read("dashboard/app/dashboard/guild/[guildId]/ai/page.tsx")
-    assert "Detect the language of the NEW instruction" in store
-    assert "reply in English" in store
+    assert "language = server_language(guild.id)" in store
+    assert "English" in store and "German" in store
     assert "_existing_welcome_channel" in store
     assert "_resolve_member" in store
     assert 'getattr(guild, "members"' in store
-    assert "messageLanguage" in page
+    assert "const { language } = useLanguage()" in page
+    assert "messageLanguage" not in page
     assert "Nenne niemals den Modellnamen" in store
     assert "_safe_reply" in store
     assert "wurde nicht gespeichert" in read("bot/api/routes/dashboard_ai.py")

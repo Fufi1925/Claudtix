@@ -12,15 +12,15 @@ service configuration, session protection and provider behavior.
 A failed initial load shows a retry action. User Pull cannot discard pending
 configuration changes by being toggled during an unsaved edit.
 
-Discord's standard panel now uses German, following the previous English layout:
-German verification heading, one sentence, a dedicated animated banner reading
-"Bitte verifiziere dich, um Zugang zu erhalten" with mint shield,
+Discord's standard panel follows the language selected in server Setup (English
+by default, German optional): a localized verification heading, one sentence,
+a matching animated English or German banner with mint shield,
 separator, a single OAuth button and a small footer below another separator.
 The extra disabled member-counter button is omitted (the dashboard retains its
 verification statistics). The container accent is near-black; Discord controls
 the actual card surface and link button rendering according to client theme.
 The optional membership
-blacklist notice is German and explains recurring checks, encrypted revocable
+blacklist notice uses the selected server language and explains recurring checks, encrypted revocable
 authorization and how to regain verification after leaving a restricted server.
 The dashboard preview uses the same banner URL and blacklist notice as Discord.
 The banner has fixed legible lettering over our existing moving CloudTIX clouds.
@@ -29,13 +29,11 @@ ffmpeg. The generated source art, GIF and still are included in public assets;
 deployment does not require ffmpeg. The original homepage/status banner remains
 unchanged. The previous English banner assets remain available. Use `en` to
 rebuild them or `all` to rebuild both languages.
-Previous stock English title, body, footer and button migrate independently
-to the German copy; custom texts
-remain intact. Existing posted panels receive this design during the startup
+Stock title, body, footer and button follow Setup in either direction; custom
+texts remain intact. Existing posted panels receive this design during the startup
 refresh, or through the dashboard's publish/update action.
-Panels and responses are Components V2 with custom emoji markers. The dashboard
-can load the German panel template as an unsaved draft, which must be saved and
-published explicitly. Existing server-written texts remain editable and intact;
+Panels and responses are Components V2 with custom emoji markers. The separate language-template buttons have been removed; Setup controls the
+stock panel language. Existing server-written texts remain editable and intact;
 stock fields migrate independently instead of replacing the entire message.
 Success messages only claim access to channels permitted by the member's roles.
 

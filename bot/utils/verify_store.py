@@ -78,19 +78,29 @@ LEGACY_PANEL_TEXT = (
 )
 
 
-def panel_banner_url() -> str:
+def panel_banner_url(guild_id=None) -> str:
     from utils.links import dashboard_url, PUBLIC_WEBSITE_URL
-    return f"{dashboard_url() or PUBLIC_WEBSITE_URL}/verify-cloudtix-de-v2.gif"
+    from utils import guild_locale
+    filename = "verify-cloudtix-de-v2.gif" if guild_locale.language(guild_id) == "de" else "verify-cloudtix-v2.gif"
+    return f"{dashboard_url() or PUBLIC_WEBSITE_URL}/{filename}"
 
 
-def blacklist_notice() -> str:
+def blacklist_notice(guild_id=None) -> str:
     from utils.links import dashboard_url, PUBLIC_WEBSITE_URL
+    from utils import guild_locale
+    if guild_locale.language(guild_id) == "de":
+        return (
+            f"{bot_emoji.LOCK} **Prüfung der Servermitgliedschaften**\n"
+            "Servermitgliedschaften werden regelmäßig geprüft. Wenn du einem gesperrten Server beitrittst, "
+            "werden deine Verifizierungsrollen entfernt. Verlasse ihn und verifiziere dich erneut. "
+            "Deine widerrufbare Autorisierung wird verschlüsselt gespeichert. "
+            f"[Datenschutz]({dashboard_url() or PUBLIC_WEBSITE_URL}/privacy)"
+        )
     return (
-        f"{bot_emoji.LOCK} **Prüfung der Servermitgliedschaften**\n"
-        "Servermitgliedschaften werden regelmäßig geprüft. Wenn du einem gesperrten Server beitrittst, "
-        "werden deine Verifizierungsrollen entfernt. Verlasse ihn und verifiziere dich erneut. "
-        "Deine widerrufbare Autorisierung wird verschlüsselt gespeichert. "
-        f"[Datenschutz]({dashboard_url() or PUBLIC_WEBSITE_URL}/privacy)"
+        f"{bot_emoji.LOCK} **Server membership checks**\n"
+        "Server memberships are rechecked. Joining a restricted server removes your roles; "
+        "leave it and verify again. Your revocable refresh grant is encrypted. "
+        f"[Privacy]({dashboard_url() or PUBLIC_WEBSITE_URL}/privacy)"
     )
 
 
@@ -108,12 +118,12 @@ DEFAULTS: dict[str, Any] = {
     # ── the texts ────────────────────────────────────────────────
     # The defaults are what most servers will never change, so they say
     # what happens rather than just "verify yourself".
-    "panel_title": f"{bot_emoji.TICK} Server-Verifizierung",
+    "panel_title": f"{bot_emoji.TICK} Server verification",
     "panel_text": (
-        "Verifiziere dich über den Button unten, um Zugang zum Server zu erhalten."
+        "Please use the button below to verify and access the server."
     ),
-    "panel_footer": "Bereitgestellt von CloudTIX Bot",
-    "button_label": "Verifizieren",
+    "panel_footer": "Powered by CloudTIX Bot",
+    "button_label": "Verify",
     "captcha_label": "Use CAPTCHA instead",
     "success_text": (
         f"{bot_emoji.TADAA} You're verified, {{user}}!\n"
@@ -180,6 +190,12 @@ TEXT_KEYS = (
     "captcha_label", "success_text", "dm_success_text",
     "blacklist_title", "blacklist_text",
 )
+
+def defaults(guild_id=None):
+    from utils import guild_i18n, guild_locale
+    language = guild_locale.language(guild_id)
+    return {**DEFAULTS, **{key: guild_i18n.translate(DEFAULTS[key], language) for key in TEXT_KEYS}}
+
 
 BOOL_KEYS = (
     "enabled", "dm_on_success", "dm_on_delete", "remove_unverified_role",
@@ -334,7 +350,7 @@ async def get_settings(db: aiosqlite.Connection, guild_id: int) -> dict:
     ) as cursor:
         row = await cursor.fetchone()
 
-    settings = dict(DEFAULTS)
+    settings = defaults(guild_id)
     if row is None:
         return settings
 
@@ -354,12 +370,13 @@ async def get_settings(db: aiosqlite.Connection, guild_id: int) -> dict:
             continue
         settings[key] = value
 
-    return normalise(settings)
+    return normalise(settings, guild_id)
 
 
-def normalise(settings: dict) -> dict:
+def normalise(settings: dict, guild_id=None) -> dict:
     """Force every field into the type the rest of the code expects."""
-    out = {**DEFAULTS, **(settings or {})}
+    stock = defaults(guild_id)
+    out = {**stock, **(settings or {})}
     # Stored panels outlive source defaults. Normalize before migration and
     # rendering, including older text with a different set of custom emoji IDs.
     for key in TEXT_KEYS:
@@ -420,28 +437,29 @@ def normalise(settings: dict) -> dict:
         "Verifizierung erforderlich",
         "Verification Required", f"{bot_emoji.WARNING} Server-Verifizierung",
         f"{bot_emoji.WARNING} Verify your account",
-        f"{bot_emoji.TICK} Server verification",
+        f"{bot_emoji.TICK} Server verification", f"{bot_emoji.TICK} Server-Verifizierung",
     }:
-        out["panel_title"] = DEFAULTS["panel_title"]
+        out["panel_title"] = stock["panel_title"]
 
     if str(out.get("panel_text") or "").strip() in {
         LEGACY_PANEL_TEXT,
         LEGACY_PANEL_TEXT.replace("CloudTIX Bot checks", "CloudTIX checks"),
         "Please use the button below to verify and access the server.",
+        "Verifiziere dich über den Button unten, um Zugang zum Server zu erhalten.",
         "Welcome to **{server}**! Click **Verify with Discord** to unlock your server roles.\n"
         "Sign in on Discord and approve the verification request.",
     }:
-        out["panel_text"] = DEFAULTS["panel_text"]
+        out["panel_text"] = stock["panel_text"]
     if str(out.get("button_label") or "").strip() in {"Verify with Discord", "Verify"}:
-        out["button_label"] = DEFAULTS["button_label"]
-    if str(out.get("panel_footer") or "").strip() in {"Powered by CloudTIX", "Powered by CloudTIX Bot", "Bereitgestellt von CloudTIX"}:
-        out["panel_footer"] = DEFAULTS["panel_footer"]
+        out["button_label"] = stock["button_label"]
+    if str(out.get("panel_footer") or "").strip() in {"Powered by CloudTIX", "Powered by CloudTIX Bot", "Bereitgestellt von CloudTIX", "Bereitgestellt von CloudTIX Bot"}:
+        out["panel_footer"] = stock["panel_footer"]
 
     if str(out.get("blacklist_text") or "").strip() == (
         "You are a member of a server restricted by the team of **{server}**. "
         "Restricted server: **{blocked_server}**. Please contact this server's staff for help."
     ):
-        out["blacklist_text"] = DEFAULTS["blacklist_text"]
+        out["blacklist_text"] = stock["blacklist_text"]
 
     legacy_texts = {
         "panel_text": ("Klicke auf den Button unten, um dich zu verifizieren und Zugang zum Server zu erhalten.\n\n"
@@ -458,7 +476,15 @@ def normalise(settings: dict) -> dict:
     }
     for key, old in legacy_texts.items():
         if str(out.get(key) or "").strip() == old:
-            out[key] = DEFAULTS[key]
+            out[key] = stock[key]
+
+    # Recognise a saved stock field in either language when the server changes
+    # language; do not treat a previously localised default as custom copy.
+    from utils.guild_i18n import translate
+    for key in TEXT_KEYS:
+        presets = {DEFAULTS[key], translate(DEFAULTS[key], "en"), translate(DEFAULTS[key], "de")}
+        if out.get(key) in presets:
+            out[key] = stock[key]
 
     # All legacy button/CAPTCHA settings migrate to the single OAuth flow.
     out["verification_method"] = "oauth"
@@ -466,7 +492,7 @@ def normalise(settings: dict) -> dict:
     for key in TEXT_KEYS:
         text = str(out.get(key) or "").strip()
         if not text:
-            text = DEFAULTS[key]
+            text = stock[key]
         limit = MAX_BUTTON_LABEL if key.endswith("_label") else (
             MAX_TITLE if key == "panel_title" else MAX_TEXT
         )
@@ -488,7 +514,7 @@ async def save_settings(
     merged = normalise({
         **current,
         **{k: v for k, v in (updates or {}).items() if k in DEFAULTS},
-    })
+    }, guild_id)
 
     columns = list(DEFAULTS)
     placeholders = ", ".join("?" * (len(columns) + 1))

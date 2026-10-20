@@ -118,7 +118,7 @@ const DASHBOARD_BEREICHE = [
 ];
 
 /** Wie viele Bereiche es wirklich gibt. */
-const BEREICHE_GESAMT = 59;
+const BEREICHE_GESAMT = 60;
 
 const ABSCHNITTE: Abschnitt[] = [
   {

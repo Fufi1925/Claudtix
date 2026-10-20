@@ -15,6 +15,7 @@ export function guildWorkspaceNavigation(guildId: string, access: {
 }): WorkspaceNavigationItem[] {
   const root = `/dashboard/guild/${guildId}`;
   return [
+    { name: "Setup", href: `${root}/setup`, icon: Settings, keywords: "language sprache prefix präfix einrichtung" },
     ...(access.customBot ? [{ name: "Custom Bot", href: `${root}/custom-bot`, icon: Bot, keywords: "eigener bot token hosting" }] : []),
     { name: "Übersicht", href: root, icon: LayoutDashboard },
     { name: "Einstellungen", href: `${root}/settings`, icon: Settings },

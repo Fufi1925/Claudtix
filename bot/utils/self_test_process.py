@@ -190,7 +190,7 @@ class TestProcess:
                     continue
                 relative = original.relative_to(self.source_root)
                 static = original.is_relative_to(self.source_root/'assets') and original.suffix in {'.json','.png','.svg','.ttf','.otf'}
-                static = static or relative.as_posix() in {'utils/dm_translations.json','database/legacy_volume_inventory.json'}
+                static = static or relative.as_posix() in {'utils/dm_translations.json','utils/guild_translations.json','utils/guild_copy_overrides.json','database/legacy_volume_inventory.json'}
                 static = static or relative.parts[:2]==('tests','data') and original.suffix=='.json'
                 static = static or relative.as_posix()=='tests/measure_bridge.js'
                 static = static or self.path.name=='test_tester_area.py' and relative.as_posix()=='deploy_history.json'

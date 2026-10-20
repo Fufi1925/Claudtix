@@ -169,10 +169,13 @@ async def answer(guild_id,user_id,channel_id,text,*,personality="",automatic=Fal
             # Keep complete recent pairs; other users/channels are never read.
             while sum(len(item["content"]) for item in history)>18000:
                 history=history[2:]
-            system="You are CloudTIX, a helpful Discord assistant. Reply in the user's language. Be concise and honest about uncertainty. You can only provide text; do not claim to have moderated users, changed settings or accessed private Discord data."
+            from utils.guild_locale import language as server_language
+            chosen_language = "German" if server_language(guild_id) == "de" else "English"
+            system="You are CloudTIX, a helpful Discord assistant. Be concise and honest about uncertainty. You can only provide text; do not claim to have moderated users, changed settings or accessed private Discord data."
             personality = "\n".join(filter(None,[config["personality"],personality]))
             if personality:
                 system+="\nRequested conversational style: "+str(personality)[:2000]
+            system += f"\nReply only in {chosen_language}, the selected server language. Preserve names and code. Do not change language to match the user or the requested style."
             try:
                 response=await _provider([{"role":"system","content":system},*history,{"role":"user","content":text}])
             except (aiohttp.ClientError,asyncio.TimeoutError,KeyError,IndexError,TypeError,ValueError) as error:

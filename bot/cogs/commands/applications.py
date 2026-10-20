@@ -364,10 +364,14 @@ class Applications(commands.Cog):
         try:
             dm = await user.create_dm()
             from utils.dm_i18n import preserve_body
-            await dm.send(view=preserve_body(CV2(
-                f"Frage {index + 1} von {len(fragen)}",
-                fragen[index],
-            )))
+            from utils import guild_locale
+            session = None if guild_locale.current_guild() else await store.get_session(user.id)
+            gid = guild_locale.current_guild() or (session["guild_id"] if session else None)
+            with guild_locale.scope(gid):
+                await dm.send(view=preserve_body(CV2(
+                    f"Frage {index + 1} von {len(fragen)}",
+                    fragen[index],
+                )))
             return True
         except (discord.Forbidden, discord.HTTPException):
             return False
@@ -383,6 +387,11 @@ class Applications(commands.Cog):
             return
 
         sitzung = await store.get_session(message.author.id)
+        from utils import guild_locale
+        with guild_locale.scope(sitzung["guild_id"] if sitzung else None):
+            return await self._handle_application_reply(message, sitzung)
+
+    async def _handle_application_reply(self, message, sitzung):
         if sitzung is None:
             # Kein laufendes Gespraech -- aber vielleicht eine
             # abgeschickte Bewerbung, die zurueckgezogen werden soll.

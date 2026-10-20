@@ -5,14 +5,11 @@ import React, { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Bot, Check, Loader2, Send, ShieldCheck, Sparkles, X } from "lucide-react";
 import { toast } from "sonner";
+import { useLanguage } from "@/lib/i18n/LanguageContext";
 import { api } from "@/lib/api";
 
 interface Message { role: "user" | "assistant"; content: string; }
 interface Plan { plan_id: string; reply: string; operations: any[]; }
-
-function messageLanguage(text: string): "de" | "en" {
-  return /[äöüß]|\b(ich|mache|mach|bitte|und|der|die|das|ein|eine|schalte|richte|willkommen)\b/i.test(text) ? "de" : "en";
-}
 
 const MODULE_NAMES: Record<string, string> = {
   antinuke: "Anti-Nuke", automod: "Automod", welcome: "Willkommen", leave: "Abschied",
@@ -40,13 +37,14 @@ function operationText(operation: any) {
 
 export default function DashboardAiPage({ params }: { params: { guildId: string } }) {
   const router = useRouter();
+  const { language } = useLanguage();
   const [accessChecked, setAccessChecked] = useState(false);
   const [messages, setMessages] = useState<Message[]>([
-    { role: "assistant", content: "Tell me what you want to configure on this server. I will create a preview first and change nothing without your confirmation. You can also write in German; I will answer in the language of each message." },
+    { role: "assistant", content: "Tell me what you want to configure on this server. I will create a preview first and change nothing without your confirmation. I will answer in the language selected in server Setup." },
   ]);
   const [input, setInput] = useState("");
   const [plan, setPlan] = useState<Plan | null>(null);
-  const [replyLanguage, setReplyLanguage] = useState<"de" | "en">("en");
+  const replyLanguage = language;
   const [busy, setBusy] = useState(false);
   const bottomRef = useRef<HTMLDivElement>(null);
 
@@ -66,7 +64,6 @@ export default function DashboardAiPage({ params }: { params: { guildId: string 
     const text = input.trim();
     if (!text || busy) return;
     const next = [...messages, { role: "user" as const, content: text }];
-    setReplyLanguage(messageLanguage(text));
     setMessages(next);
     setInput("");
     setPlan(null);

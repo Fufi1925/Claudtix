@@ -6,8 +6,8 @@ export function validLanguage(value: unknown): Language | null {
 }
 
 export function currentWebsiteLanguage(): Language {
-  if (typeof document === "undefined") return "de";
-  return validLanguage(document.documentElement.lang) || "de";
+  if (typeof document === "undefined") return "en";
+  return validLanguage(document.documentElement.lang) || "en";
 }
 
 export function localizedConfirm(message: string): boolean {

@@ -223,6 +223,9 @@ async def generate_text(
                 {"type": "image_url", "image_url": {"url": url}} for url in image_urls
             ]) if image_urls else prompt
             messages = [{"role": "user", "content": content}]
+            from utils import guild_locale
+            if guild_locale.current_guild() is not None:
+                messages.insert(0, {"role": "system", "content": guild_locale.ai_instruction()})
             payload: dict[str, Any] = {
                 "model": model,
                 "messages": messages,
@@ -425,6 +428,9 @@ async def grounded_answer(question: str, excerpts: list[str], instructions: str 
     key = os.getenv(API_KEY_ENV, "").strip()
     if not key or not excerpts:
         return None
+    from utils import guild_locale
+    if guild_locale.current_guild() is not None:
+        language = guild_locale.language()
     source = "\n\n---\n\n".join(excerpts)
     prompt = f"""Du bist der Ticket-Assistent eines Discord-Servers.
 Antworte {'auf Englisch' if language == 'en' else 'auf Deutsch'}, freundlich und knapp. Verwende AUSSCHLIESSLICH Fakten aus WISSEN.

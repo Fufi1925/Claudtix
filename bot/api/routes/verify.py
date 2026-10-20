@@ -1322,10 +1322,10 @@ async def get_verification(guild_id: int, actor: str = "", bot: "universitybot" 
         "configured": store.is_configured(settings),
         "panel_posted": panel_alive,
         "placeholders": store.PLACEHOLDERS,
-        "text_defaults": {key: store.DEFAULTS[key] for key in store.TEXT_KEYS},
+        "text_defaults": {key: store.defaults(guild_id)[key] for key in store.TEXT_KEYS},
         "button_emojis": store.panel_button_emojis(),
-        "panel_banner_url": store.panel_banner_url(),
-        "blacklist_notice": store.blacklist_notice(),
+        "panel_banner_url": store.panel_banner_url(guild_id),
+        "blacklist_notice": store.blacklist_notice(guild_id),
         "membership_guard": await verification_guard.status(db, guild_id),
         "security_capabilities": web_security.capabilities(),
         "preview": {

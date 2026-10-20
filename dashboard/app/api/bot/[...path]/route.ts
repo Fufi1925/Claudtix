@@ -217,6 +217,13 @@ async function authorize(
 
     const access = await verifyGuildAccess(guildId);
     if (!access.allowed) return { ok: false, response: deny(access.status, access.reason) };
+    if (rest[1] === "setup" && rest[2] !== "seen" && request.method !== "GET") {
+      const session = await getServerSession(authOptions);
+      const actor = session?.user?.id;
+      if (!actor || !(isGlobalAdmin(actor) || await managesGuildOnDiscord(guildId) || await hasTeamPermission(actor, "settings.edit", guildId))) {
+        return { ok: false, response: deny(403, "Changing server setup requires Manage Server or settings.edit.") };
+      }
+    }
     return { ok: true };
   }
 

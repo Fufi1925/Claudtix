@@ -329,7 +329,7 @@ def run():
 
     r = client.patch(boost_base, json={"roles": [str(ROLE_TOO_HIGH)]})
     check("a reward role above the bot is refused with a reason",
-          r.status_code == 400 and "Bot" in r.json()["detail"], r.text[:160])
+          r.status_code == 400 and "bot role" in r.json()["detail"], r.text[:160])
 
     r = client.patch(boost_base, json={"roles": [str(ROLE_OK)]})
     check("a usable role is accepted", r.status_code == 200, r.text[:140])
@@ -405,7 +405,7 @@ def run():
 
     r = client.patch(jail_base, json={"jail_role": str(ROLE_TOO_HIGH)})
     check("a jail role above the bot is refused",
-          r.status_code == 400 and "Bot" in r.json()["detail"], r.text[:160])
+          r.status_code == 400 and "bot role" in r.json()["detail"], r.text[:160])
 
     r = client.post(f"{jail_base}/setup", json={})
     check("the jail can be set up in one call", r.status_code == 200, r.text[:160])

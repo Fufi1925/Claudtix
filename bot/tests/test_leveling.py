@@ -456,7 +456,7 @@ def run():
 
     r = client.post(f"{base}/rewards", json={"level": 4, "role_id": str(ROLE_TOP)})
     check("a role above the bot is refused with a reason",
-          r.status_code == 400 and "Bot" in r.json()["detail"],
+          r.status_code == 400 and "bot role" in r.json()["detail"],
           r.text[:140])
 
     r = client.post(f"{base}/rewards", json={"level": 4, "role_id": "12345"})

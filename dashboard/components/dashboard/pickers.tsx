@@ -235,7 +235,7 @@ function SinglePicker({
                   className="h-3 w-3 rounded-full shrink-0"
                   style={{ background: roleColor(current.color) }}
                 />
-                <span className="truncate text-sm text-white">
+                <span data-no-translate className="truncate text-sm text-white">
                   {current.name}
                 </span>
               </>
@@ -246,7 +246,7 @@ function SinglePicker({
                 ) : (
                   <Hash className="h-4 w-4 text-slate-500 shrink-0" />
                 )}
-                <span className="truncate text-sm text-white">
+                <span data-no-translate className="truncate text-sm text-white">
                   {current.name}
                 </span>
               </>
@@ -357,7 +357,7 @@ function SinglePicker({
                   ) : (
                     <Hash className="h-4 w-4 text-slate-500 shrink-0" />
                   )}
-                  <span className="truncate flex-1">{item.name}</span>
+                  <span data-no-translate className="truncate flex-1">{item.name}</span>
                   {active && <Check className="h-3.5 w-3.5 shrink-0" />}
                 </button>
               );
@@ -634,7 +634,7 @@ function MultiPicker({
                   ) : (
                     <span className="text-slate-500 shrink-0">#</span>
                   )}
-                  <span className="truncate flex-1">{role.name}</span>
+                  <span data-no-translate className="truncate flex-1">{role.name}</span>
                   {active && <Check className="h-3.5 w-3.5 shrink-0" />}
                 </button>
               );

@@ -53,6 +53,41 @@ if TYPE_CHECKING:
 router = APIRouter()
 
 
+class GuildSetupUpdate(BaseModel):
+    language: str
+    prefix: str
+
+
+@router.get("/{guild_id}/setup")
+async def get_guild_setup(guild_id: int, actor: str = ""):
+    from utils import guild_locale
+    return await asyncio.to_thread(guild_locale.settings, guild_id, actor or 0)
+
+
+@router.post("/{guild_id}/setup/seen")
+async def visit_guild_setup(guild_id: int, actor: str = ""):
+    from utils import guild_locale
+    try:
+        await asyncio.to_thread(guild_locale.mark_seen, guild_id, actor)
+    except ValueError as error:
+        raise HTTPException(400, detail=str(error))
+    return {"status": "success"}
+
+
+@router.put("/{guild_id}/setup")
+async def update_guild_setup(guild_id: int, data: GuildSetupUpdate, actor: str = "", bot=Depends(get_bot)):
+    from utils import guild_locale
+    try:
+        previous = guild_locale.language(guild_id)
+        result = await asyncio.to_thread(guild_locale.save, guild_id, actor, data.language, data.prefix)
+    except ValueError as error:
+        raise HTTPException(400, detail=str(error))
+    if previous != data.language:
+        from utils.guild_delivery import refresh_existing
+        refresh_existing(bot, guild_id)
+    return result
+
+
 def _member_count(guild) -> int:
     """
     Best available member count for a guild.

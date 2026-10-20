@@ -49,7 +49,8 @@ def translate(text, language='en'):
     if '\n' in value:
         lines = value.split('\n')
         return '\n'.join(translate(line, language) if line else '' for line in lines)
-    return value
+    from utils.guild_i18n import translate as translate_offline
+    return translate_offline(value, language)
 
 
 def preserve(view):
@@ -83,7 +84,7 @@ def preserve_values(view, values):
     """Protect only the exact server-authored fields, leaving bot copy localizable."""
     values = {str(x) for x in values if x}
     for item in view.walk_children():
-        if type(item).__name__ == 'TextDisplay' and (item.content in values or re.sub(r'^#{1,3}\s+', '', item.content).removeprefix('**').removesuffix('**') in values):
+        if type(item).__name__ == 'TextDisplay' and (item.content in values or re.sub(r'^(?:#{1,3}|-#)\s+', '', item.content).removeprefix('**').removesuffix('**') in values):
             item._university_dm_custom_copy = True
         if type(item).__name__ == 'Button' and item.label in values:
             item._university_dm_custom_copy = True

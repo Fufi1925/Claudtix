@@ -40,6 +40,8 @@
  */
 
 import React from "react";
+import { useLanguage } from "@/lib/i18n/LanguageContext";
+import { translateWebsiteText } from "@/lib/i18n/dom-translations";
 import { cn } from "@/lib/utils";
 import { EmojiPicker } from "@/components/dashboard/emoji-picker";
 import {
@@ -123,6 +125,8 @@ export function RichEmojiEditor({
   editorRef?: React.Ref<HTMLDivElement>;
 }) {
   const value = String(providedValue ?? "");
+  const { language } = useLanguage();
+  const displayedPlaceholder = translateWebsiteText(placeholder || "", language);
   const ref = React.useRef<HTMLDivElement | null>(null);
   const range = React.useRef<Range | null>(null);
   const change = React.useRef(onChange);
@@ -235,11 +239,11 @@ export function RichEmojiEditor({
       }}
       contentEditable={!disabled}
       role="textbox"
-      aria-label={ariaLabel || placeholder || "Nachricht"}
+      aria-label={translateWebsiteText(ariaLabel || placeholder || "Nachricht", language)}
       data-no-translate
       aria-disabled={disabled || undefined}
       aria-multiline={Boolean(rows)}
-      data-placeholder={placeholder || ""}
+      data-placeholder={displayedPlaceholder}
       data-empty={value ? "false" : "true"}
       suppressContentEditableWarning
       onFocus={(event) => {

@@ -46,6 +46,7 @@ import {
 } from "@/components/dashboard/save-bar";
 import { EmojiText } from "@/components/dashboard/emoji-field";
 import { DiscordEmojiText } from "@/components/dashboard/discord-emoji";
+import { useLanguage } from "@/lib/i18n/LanguageContext";
 import { LogUmgezogen } from "@/components/dashboard/log-umgezogen";
 
 const INPUT =
@@ -244,6 +245,8 @@ function formatWhen(value: string) {
 }
 
 export function VerifyPanel({ guildId }: { guildId: string }) {
+  const { language } = useLanguage();
+  const de = language === "de";
   useWebsiteLocale();
   const load = useCallback(() => api.getVerify(guildId), [guildId]);
   const p = usePanel(load);
@@ -724,13 +727,9 @@ export function VerifyPanel({ guildId }: { guildId: string }) {
                 title="Nachricht im Discord-Kanal"
                 subtitle="Diese Nachricht sehen neue Mitglieder im Discord-Kanal."
               >
-                <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/[.07] cloudtix-workspace-field bg-[#1a1a1a] p-4">
-                  <p className="max-w-sm text-sm leading-relaxed text-slate-400">Die deutsche Standardvorlage nutzt Custom-Emojis, einen animierten deutschen Banner und Components V2. Eigene Texte sind weiterhin möglich.</p>
-                  <button type="button" disabled={p.busy || !p.data?.text_defaults} className="rounded-xl border border-white/10 px-4 py-2.5 text-sm text-slate-200 hover:bg-white/5 disabled:opacity-50" onClick={() => {
-                    for (const key of ["panel_title", "panel_text", "panel_footer", "button_label"]) p.set(key, p.data.text_defaults[key]);
-                    toast.info("Deutsche Standardvorlage geladen. Speichern und das Discord-Panel aktualisieren, um sie zu veröffentlichen.");
-                  }}>Deutsche Vorlage verwenden</button>
-                </div>
+                <p className="rounded-xl border border-white/10 p-4 text-sm text-slate-400" data-no-translate>
+                  {de ? "Standardnachricht und Banner folgen der Server-Sprache unter " : "The default message and banner follow the server language in "}<Link className="text-blue-300 underline" href={`/dashboard/guild/${guildId}/setup`}>Setup</Link>. {de ? "Eigene Texte kannst du unten bearbeiten." : "You can edit custom text below."}
+                </p>
                 <div className="flex flex-wrap gap-1.5">
                   {Object.entries(p.data?.placeholders || {}).map(
                     ([token, description]) => (
@@ -1087,13 +1086,13 @@ export function VerifyPanel({ guildId }: { guildId: string }) {
                         APP
                       </span>
                     </p>
-                    <p className="text-xs text-slate-600">Components V2 · Deutsche Standardvorlage</p>
+                    <p className="text-xs text-slate-600">{de ? "Components V2 · Deutsche Standardnachricht" : "Components V2 · Default message"}</p>
                   </div>
                 </div>
                 <p className="text-lg font-bold text-white">
                   <DiscordEmojiText
                     text={fill(
-                      p.value("panel_title") || "Server-Verifizierung",
+                      p.value("panel_title") || (de ? "Server-Verifizierung" : "Server verification"),
                       roleName,
                       serverName,
                     )}
@@ -1103,7 +1102,7 @@ export function VerifyPanel({ guildId }: { guildId: string }) {
                   <DiscordEmojiText
                     text={fill(
                       p.value("panel_text") ||
-                        "Verifiziere dich über den Button unten, um Zugang zum Server zu erhalten.",
+                        (de ? "Verifiziere dich über den Button unten, um Zugang zum Server zu erhalten." : "Please use the button below to verify and access the server."),
                       roleName,
                       serverName,
                     )}
@@ -1116,12 +1115,12 @@ export function VerifyPanel({ guildId }: { guildId: string }) {
                 )}
                 {/* Use the same public artwork as the Discord Components-V2 panel. */}
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={p.data?.panel_banner_url || "/verify-cloudtix-de-v2.gif"} alt="Bitte verifiziere dich, um Zugang zu erhalten — CloudTIX" className="mt-3 aspect-[25/8] w-full rounded-xl bg-[#101113] object-contain" />
+                <img src={p.data?.panel_banner_url || (de ? "/verify-cloudtix-de-v2.gif" : "/verify-cloudtix-v2.gif")} alt={de ? "Bitte verifiziere dich, um Zugang zu erhalten — CloudTIX" : "Please verify yourself to gain access — CloudTIX"} className="mt-3 aspect-[25/8] w-full rounded-xl bg-[#101113] object-contain" />
                 <div className="mt-4 flex flex-wrap gap-2 border-t border-white/15 pt-3">
                   <div className="flex items-center justify-center gap-2 rounded-lg border border-white/15 bg-[#202124] px-4 py-2.5 text-sm font-semibold text-white">
                     <DiscordEmojiText text={p.data?.button_emojis?.verify || "✅"} />
                     <DiscordEmojiText
-                      text={p.value("button_label") || "Verifizieren"}
+                      text={p.value("button_label") || (de ? "Verifizieren" : "Verify")}
                     />
                   </div>
                 </div>

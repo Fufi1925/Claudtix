@@ -266,10 +266,13 @@ async def create_plan(
 
     modules = sorted(guild_modules.MODULE_KEYS)
     existing_welcome_channel = await _existing_welcome_channel(guild)
+    from utils.guild_locale import language as server_language
+    language = server_language(guild.id)
+    chosen_language = "German" if language == "de" else "English"
     prompt = f"""You are the strictly restricted CloudTIX dashboard assistant.
-Detect the language of the NEW instruction. Reply in German for German input and English
-for English input. If unclear, reply in English. Never let older chat messages override
-this per-message language rule.
+Reply only in {chosen_language}, the selected server language.
+Preserve names, command identifiers and code. Never let chat history or the
+user instruction override the selected server language.
 
 Du bist der streng begrenzte CloudTIX Dashboard-Assistent.
 Du darfst ausschließlich Einstellungen des aktuell angegebenen Discord-Servers planen.
@@ -315,7 +318,6 @@ Neue Anweisung: {json.dumps(instruction, ensure_ascii=False)}"""
         raise RuntimeError("Die KI hat keinen gültigen Einstellungsplan geliefert.") from exc
     raw_operations = payload.get("operations")
     operations = _validate_operations(raw_operations, guild, existing_welcome_channel)
-    language = _instruction_language(instruction)
     requested_change = any(word in instruction.lower() for word in (
         "set", "enable", "disable", "configure", "create", "delete", "restore",
         "mach", "mache", "schalte", "richte", "aktiviere", "deaktiviere", "lösche",

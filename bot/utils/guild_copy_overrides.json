@@ -1,0 +1,382 @@
+[
+  [
+    "Ich schicke in {0} Sekunden `{1}` — du musst nichts tippen.",
+    "I will send `{1}` in {0} seconds — you do not need to type anything.",
+    "Ich schicke in {0} Sekunden `{1}` — du musst nichts tippen."
+  ],
+  [
+    "Nur öffentlich sichtbare, von Discord bestätigte GitHub-Verknüpfungen. Die Konto-ID wird vor der Zuordnung geprüft. Andere Webdienste werden nicht automatisch durchsucht.",
+    "Only publicly visible GitHub connections confirmed by Discord are used. The account ID is checked before linking it. Other web services are not searched automatically.",
+    "Nur öffentlich sichtbare, von Discord bestätigte GitHub-Verknüpfungen. Die Konto-ID wird vor der Zuordnung geprüft. Andere Webdienste werden nicht automatisch durchsucht."
+  ],
+  [
+    "Was unten steht, ist deshalb ungeprüft — nicht\n                    unbedingt falsch.",
+    "The information below is therefore unverified — it is not necessarily wrong.",
+    "Was unten steht, ist deshalb ungeprüft — nicht\n                    unbedingt falsch."
+  ],
+  [
+    "Claim",
+    "Claim",
+    "Übernehmen"
+  ],
+  [
+    "CLAIM",
+    "CLAIM",
+    "ÜBERNEHMEN"
+  ],
+  [
+    "Claimed",
+    "Claimed",
+    "Übernommen"
+  ],
+  [
+    "Unclaim",
+    "Unclaim",
+    "Freigeben"
+  ],
+  [
+    "Close",
+    "Close",
+    "Schließen"
+  ],
+  [
+    "CLOSE",
+    "CLOSE",
+    "SCHLIESSEN"
+  ],
+  [
+    "Closed",
+    "Closed",
+    "Geschlossen"
+  ],
+  [
+    "Reopen",
+    "Reopen",
+    "Erneut öffnen"
+  ],
+  [
+    "Reopened",
+    "Reopened",
+    "Erneut geöffnet"
+  ],
+  [
+    "Delete",
+    "Delete",
+    "Löschen"
+  ],
+  [
+    "Archive",
+    "Archive",
+    "Archivieren"
+  ],
+  [
+    "Accept",
+    "Accept",
+    "Annehmen"
+  ],
+  [
+    "Decline",
+    "Decline",
+    "Ablehnen"
+  ],
+  [
+    "Reject",
+    "Reject",
+    "Ablehnen"
+  ],
+  [
+    "Mute",
+    "Mute",
+    "Stummschalten"
+  ],
+  [
+    "Unmute",
+    "Unmute",
+    "Stummschaltung aufheben"
+  ],
+  [
+    "Muted",
+    "Muted",
+    "Stummgeschaltet"
+  ],
+  [
+    "Unmuted",
+    "Unmuted",
+    "Stummschaltung aufgehoben"
+  ],
+  [
+    "Ban",
+    "Ban",
+    "Sperren"
+  ],
+  [
+    "Unban",
+    "Unban",
+    "Entsperren"
+  ],
+  [
+    "Banned",
+    "Banned",
+    "Gesperrt"
+  ],
+  [
+    "Unbanned",
+    "Unbanned",
+    "Entsperrt"
+  ],
+  [
+    "Kick",
+    "Kick",
+    "Kicken"
+  ],
+  [
+    "Kicked",
+    "Kicked",
+    "Gekickt"
+  ],
+  [
+    "Warn",
+    "Warn",
+    "Verwarnen"
+  ],
+  [
+    "Warnings",
+    "Warnings",
+    "Verwarnungen"
+  ],
+  [
+    "Warned",
+    "Warned",
+    "Verwarnt"
+  ],
+  [
+    "Duty",
+    "Duty",
+    "Dienst"
+  ],
+  [
+    "On duty",
+    "On duty",
+    "Im Dienst"
+  ],
+  [
+    "Off duty",
+    "Off duty",
+    "Außer Dienst"
+  ],
+  [
+    "Made private by {0}",
+    "Made private by {0}",
+    "Von {0} auf privat gestellt"
+  ],
+  [
+    "Steal an emoji or sticker",
+    "Steal an emoji or sticker",
+    "Übernimm ein Emoji oder einen Sticker"
+  ],
+  [
+    "Your moderators will lose their permissions until you lift this. Use it\n                when the server is under attack.",
+    "Your moderators will lose their permissions until you lift this. Use it\n                when the server is under attack.",
+    "Deine Moderatoren verlieren ihre Berechtigungen, bis du die Sperre aufhebst. Verwende diese Funktion, wenn der Server angegriffen wird."
+  ],
+  [
+    "Choose English or German.",
+    "Choose English or German.",
+    "Wähle Englisch oder Deutsch."
+  ],
+  [
+    "The prefix must contain 1–10 characters without spaces.",
+    "The prefix must contain 1–10 characters without spaces.",
+    "Das Präfix muss 1–10 Zeichen ohne Leerzeichen enthalten."
+  ],
+  [
+    "A signed-in user is required.",
+    "A signed-in user is required.",
+    "Ein angemeldeter Nutzer ist erforderlich."
+  ],
+  [
+    "Changing server setup requires Manage Server or settings.edit.",
+    "Changing server setup requires Manage Server or settings.edit.",
+    "Zum Ändern des Server-Setups benötigst du die Berechtigung „Server verwalten“ oder settings.edit."
+  ],
+  [
+    "Already claimed",
+    "Already claimed",
+    "Bereits übernommen"
+  ],
+  [
+    "Claim the ticket to notify others that you are handling it.",
+    "Claim the ticket to notify others that you are handling it.",
+    "Übernimm das Ticket, damit andere sehen, dass du es bearbeitest."
+  ],
+  [
+    "No VCs available to claim!",
+    "No VCs available to claim!",
+    "Es sind keine Sprachkanäle zum Übernehmen verfügbar!"
+  ],
+  [
+    "Ticket not claimed",
+    "Ticket not claimed",
+    "Ticket noch nicht übernommen"
+  ],
+  [
+    "Unsupported action. Use ban, kick, mute, or unmute.",
+    "Unsupported action. Use ban, kick, mute, or unmute.",
+    "Nicht unterstützte Aktion. Verwende `ban`, `kick`, `mute` oder `unmute`."
+  ],
+  [
+    "You are about to be kicked",
+    "You are about to be kicked",
+    "Du wirst gleich vom Server entfernt"
+  ],
+  [
+    "You cannot kick me.",
+    "You cannot kick me.",
+    "Du kannst mich nicht vom Server entfernen."
+  ],
+  [
+    "You cannot kick yourself.",
+    "You cannot kick yourself.",
+    "Du kannst dich nicht selbst vom Server entfernen."
+  ],
+  [
+    "You were kicked",
+    "You were kicked",
+    "Du wurdest vom Server entfernt"
+  ],
+  [
+    "You cannot kick a member with a higher or equal role than you.",
+    "You cannot kick a member whose highest role is equal to or higher than yours.",
+    "Du kannst kein Mitglied kicken, dessen höchste Rolle gleich hoch oder höher als deine ist."
+  ],
+  [
+    "Die Sprache der Discord-Liste folgt dem",
+    "The Discord list follows your server language in",
+    "Die Sprache der Discord-Liste folgt dem"
+  ],
+  [
+    "The Discord list follows your server language in",
+    "The Discord list follows your server language in",
+    "Die Sprache der Discord-Liste folgt dem"
+  ],
+  [
+    "Die Sprache der Discord-Nachrichten wird zentral festgelegt:",
+    "Discord message language is managed centrally:",
+    "Die Sprache der Discord-Nachrichten wird zentral festgelegt:"
+  ],
+  [
+    "Discord message language is managed centrally:",
+    "Discord message language is managed centrally:",
+    "Die Sprache der Discord-Nachrichten wird zentral festgelegt:"
+  ],
+  [
+    "Fallnachrichten und zugehörige Bewertungs-DMs folgen der Server-Sprache im",
+    "Case messages and rating DMs follow the server language in",
+    "Fallnachrichten und zugehörige Bewertungs-DMs folgen der Server-Sprache im"
+  ],
+  [
+    "Case messages and rating DMs follow the server language in",
+    "Case messages and rating DMs follow the server language in",
+    "Fallnachrichten und zugehörige Bewertungs-DMs folgen der Server-Sprache im"
+  ],
+  [
+    "Mit dem Bot schreiben. Antworten folgen der Server-Sprache im Setup.",
+    "Talk to the bot. Replies follow the server language in Setup.",
+    "Mit dem Bot schreiben. Antworten folgen der Server-Sprache im Setup."
+  ],
+  [
+    "Talk to the bot. Replies follow the server language in Setup.",
+    "Talk to the bot. Replies follow the server language in Setup.",
+    "Mit dem Bot schreiben. Antworten folgen der Server-Sprache im Setup."
+  ],
+  [
+    "Sag mir, was du auf diesem Server einrichten möchtest. Ich erstelle zuerst eine Vorschau und ändere nichts ohne deine Bestätigung. Ich antworte in der im Server-Setup gewählten Sprache.",
+    "Tell me what you want to configure on this server. I will create a preview first and change nothing without your confirmation. I will answer in the language selected in server Setup.",
+    "Sag mir, was du auf diesem Server einrichten möchtest. Ich erstelle zuerst eine Vorschau und ändere nichts ohne deine Bestätigung. Ich antworte in der im Server-Setup gewählten Sprache."
+  ],
+  [
+    "Tell me what you want to configure on this server. I will create a preview first and change nothing without your confirmation. I will answer in the language selected in server Setup.",
+    "Tell me what you want to configure on this server. I will create a preview first and change nothing without your confirmation. I will answer in the language selected in server Setup.",
+    "Sag mir, was du auf diesem Server einrichten möchtest. Ich erstelle zuerst eine Vorschau und ändere nichts ohne deine Bestätigung. Ich antworte in der im Server-Setup gewählten Sprache."
+  ],
+  [
+    "Willkommen {user} auf **{server_name}**! Fühl dich wie zu Hause.",
+    "Welcome {user} to **{server_name}**! Make yourself at home.",
+    "Willkommen {user} auf **{server_name}**! Fühl dich wie zu Hause."
+  ],
+  [
+    "Welcome {user} to **{server_name}**! Make yourself at home.",
+    "Welcome {user} to **{server_name}**! Make yourself at home.",
+    "Willkommen {user} auf **{server_name}**! Fühl dich wie zu Hause."
+  ],
+  [
+    "**{user_nick}** hat **{server_name}** verlassen. Danke für deine Zeit bei uns.",
+    "**{user_nick}** has left **{server_name}**. Thanks for being part of us.",
+    "**{user_nick}** hat **{server_name}** verlassen. Danke für deine Zeit bei uns."
+  ],
+  [
+    "**{user_nick}** has left **{server_name}**. Thanks for being part of us.",
+    "**{user_nick}** has left **{server_name}**. Thanks for being part of us.",
+    "**{user_nick}** hat **{server_name}** verlassen. Danke für deine Zeit bei uns."
+  ],
+  [
+    "Auf Wiedersehen",
+    "Goodbye",
+    "Auf Wiedersehen"
+  ],
+  [
+    "Goodbye",
+    "Goodbye",
+    "Auf Wiedersehen"
+  ],
+  [
+    "Willkommen",
+    "Welcome",
+    "Willkommen"
+  ],
+  [
+    "Welcome",
+    "Welcome",
+    "Willkommen"
+  ],
+  [
+    "@{0} steht über der Bot-Rolle — er kann sie niemandem geben. Schieb die Bot-Rolle darüber.",
+    "@{0} is above the bot role — it cannot assign that role. Move the bot role above it.",
+    "@{0} steht über der Bot-Rolle — er kann sie niemandem geben. Schieb die Bot-Rolle darüber."
+  ],
+  [
+    "@{0} steht über der Bot-Rolle — er könnte sie niemandem geben. Schieb die Bot-Rolle darüber.",
+    "@{0} is above the bot role — it cannot assign that role. Move the bot role above it.",
+    "@{0} steht über der Bot-Rolle — er könnte sie niemandem geben. Schieb die Bot-Rolle darüber."
+  ],
+  [
+    "@{0} steht über der Rolle des Bots — er könnte sie niemandem geben. Schieb die Bot-Rolle darüber.",
+    "@{0} is above the bot role — it cannot assign that role. Move the bot role above it.",
+    "@{0} steht über der Rolle des Bots — er könnte sie niemandem geben. Schieb die Bot-Rolle darüber."
+  ],
+  [
+    "{0} steht über der Bot-Rolle — er könnte sie niemandem geben. Schieb die Bot-Rolle darüber.",
+    "{0} is above the bot role — it cannot assign that role. Move the bot role above it.",
+    "{0} steht über der Bot-Rolle — er könnte sie niemandem geben. Schieb die Bot-Rolle darüber."
+  ],
+  [
+    "{0} steht über der Bot-Rolle. Schieb die Bot-Rolle darüber.",
+    "{0} is above the bot role. Move the bot role above it.",
+    "{0} steht über der Bot-Rolle. Schieb die Bot-Rolle darüber."
+  ],
+  [
+    "In #{0} fehlt „Links einbetten“ — Embeds und Karten kämen dort leer an.",
+    "The bot is missing “Embed links” in #{0} — embeds and cards would appear empty.",
+    "In #{0} fehlt „Links einbetten“ — Embeds und Karten kämen dort leer an."
+  ],
+  [
+    "Hier kommen alle neun neuen Karten mit Beispieldaten. Es wird keine Moderationsaktion ausgeführt. Rückkehr-Buttons verwenden den öffentlichen Support-Link.",
+    "Here are all nine new cards with sample data. No moderation action will be performed. Return buttons use the public support link.",
+    "Hier kommen alle neun neuen Karten mit Beispieldaten. Es wird keine Moderationsaktion ausgeführt. Rückkehr-Buttons verwenden den öffentlichen Support-Link."
+  ],
+  [
+    "{0} Rollen liegen auf/über der Botrolle: ",
+    "{0} roles are at or above the bot role: ",
+    "{0} Rollen liegen auf/über der Botrolle: "
+  ]
+]

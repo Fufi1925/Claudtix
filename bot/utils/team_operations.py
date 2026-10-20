@@ -256,6 +256,8 @@ async def settings(guild_id, kind):
         async with db.execute("SELECT settings FROM team_tool_settings WHERE guild_id=? AND kind=?", (guild_id,kind)) as cursor:
             row = await cursor.fetchone()
         config = {**DEFAULTS[kind], **(json.loads(row[0]) if row else {})}
+        from utils import guild_locale
+        config["language"] = guild_locale.language(guild_id)
         if kind == "shifts":
             async with db.execute("SELECT role_id FROM shift_roles WHERE guild_id=?", (guild_id,)) as cursor:
                 config["role_ids"] = [str(item[0]) for item in await cursor.fetchall()]

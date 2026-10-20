@@ -28,7 +28,7 @@ const gif = fs.readFileSync(
 );
 const catalog = [
   {
-    key: "COLOR",
+    key: "CT_FIXTURE_COLOR",
     name: "cloudy__test__emoji",
     id: "123456789012345678",
     animated: true,
@@ -39,7 +39,7 @@ const catalog = [
     url: "/fixture.gif",
   },
   {
-    key: "GRAY",
+    key: "CT_FIXTURE_GRAY",
     name: "gray_emoji",
     id: "123456789012345679",
     animated: false,
@@ -210,7 +210,7 @@ const server = http.createServer((req, res) => {
     assert.equal(await page.evaluate(() => window.limited), "neu");
     await page.locator("#editor button").click();
     await page
-      .locator('[data-popover-layer] button[aria-label="COLOR"]')
+      .locator('[data-popover-layer] button[aria-label="CT_FIXTURE_COLOR"]')
       .waitFor();
     const popup = page.locator("[data-popover-layer]");
     // Returning to the text closes the open picker without reopening it or
@@ -225,7 +225,7 @@ const server = http.createServer((req, res) => {
     await popup.waitFor();
     await popup.locator("select").selectOption("Nur Farbe", { force: true });
     await popup.getByRole("button", { name: "Grau", exact: true }).click();
-    assert.equal(await popup.locator('button[aria-label="GRAY"]').count(), 1);
+    assert.equal(await popup.locator('button[aria-label="CT_FIXTURE_GRAY"]').count(), 1);
     await popup
       .getByRole("button", { name: "Emoji-Auswahl schließen" })
       .click();
@@ -239,9 +239,9 @@ const server = http.createServer((req, res) => {
       .getByRole("button", { name: "Emoji-Auswahl aktualisieren" })
       .click();
     await page.waitForTimeout(700);
-    assert.equal(await popup.locator('button[aria-label="GRAY"]').count(), 1);
+    assert.equal(await popup.locator('button[aria-label="CT_FIXTURE_GRAY"]').count(), 1);
     assert.equal(
-      await popup.locator('button[aria-label="GRAY"]').isEnabled(),
+      await popup.locator('button[aria-label="CT_FIXTURE_GRAY"]').isEnabled(),
       true,
     );
     mode = "good";
@@ -301,7 +301,7 @@ const server = http.createServer((req, res) => {
       .click();
     await page.locator("dialog[open] [data-popover-layer]").waitFor();
     await page
-      .locator('dialog[open] [data-popover-layer] button[aria-label="GRAY"]')
+      .locator('dialog[open] [data-popover-layer] button[aria-label="CT_FIXTURE_GRAY"]')
       .click();
     assert.equal(
       await page
@@ -369,11 +369,11 @@ const server = http.createServer((req, res) => {
       .getByRole("button", { name: "Emoji-Auswahl aktualisieren" })
       .click();
     await cold
-      .locator('[data-popover-layer] button[aria-label="COLOR"]')
+      .locator('[data-popover-layer] button[aria-label="CT_FIXTURE_COLOR"]')
       .waitFor();
     assert(
       await cold
-        .locator('[data-popover-layer] button[aria-label="COLOR"]')
+        .locator('[data-popover-layer] button[aria-label="CT_FIXTURE_COLOR"]')
         .isEnabled(),
     );
     await cold.close();
@@ -390,7 +390,7 @@ const server = http.createServer((req, res) => {
     await category.getByTitle("Emoji wählen").click();
     await popup.waitFor();
     await popup.getByRole("button", { name: "Farbe", exact: true }).click();
-    await popup.locator('button[aria-label="COLOR"]').click();
+    await popup.locator('button[aria-label="CT_FIXTURE_COLOR"]').click();
     await popup.getByRole("button", { name: "Emoji-Auswahl schließen" }).click();
     await category.getByRole("button", { name: /Speichern/ }).click();
     await page.waitForFunction(() => window.applicationCategorySaved);

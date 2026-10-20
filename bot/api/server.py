@@ -376,6 +376,8 @@ def create_app() -> FastAPI:
     # across loops: its response events belong to the loop that created them.
     api_app.add_middleware(CustomBotRoutingMiddleware)
     api_app.add_middleware(BotLoopMiddleware, loop_provider=get_bot_loop)
+    from api.guild_language import GuildLanguageMiddleware
+    api_app.add_middleware(GuildLanguageMiddleware)
 
     api_app.include_router(custom_bots.router, tags=["Custom Bot"])
 

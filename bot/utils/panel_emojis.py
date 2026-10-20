@@ -256,12 +256,13 @@ async def discover_recent(bot):
             await asyncio.sleep(.3)
 
 
-async def refresh_panels(bot):
+async def refresh_panels(bot, guild_id=None, protected=None):
     actor_scope, actor_ids = _actor_scope(bot)
     async with aiosqlite.connect(DB, timeout=30) as db:
         await schema(db)
-        async with db.execute("SELECT message_id,channel_id,guild_id,attempts FROM panel_refs WHERE revision<>? AND retry_at<=? AND " + actor_scope + " ORDER BY retry_at LIMIT 100",
-                              (_revision, time.time(), *actor_ids)) as cursor:
+        selected_guild = " AND guild_id=?" if guild_id else ""
+        async with db.execute("SELECT message_id,channel_id,guild_id,attempts FROM panel_refs WHERE revision<>? AND retry_at<=? AND " + actor_scope + selected_guild + " ORDER BY retry_at LIMIT 100",
+                              (_revision, time.time(), *actor_ids, *([str(guild_id)] if guild_id else []))) as cursor:
             rows = await cursor.fetchall()
         updated = 0
         for mid, cid, gid, attempts in rows:
@@ -286,6 +287,14 @@ async def refresh_panels(bot):
                 if message.content:
                     old["content"] = message.content
                 new = normalize(old)
+                locale_guild = gid or getattr(getattr(channel, "guild", None), "id", None)
+                if locale_guild:
+                    from utils import guild_i18n, guild_locale
+                    copy_values = set((protected or {}).get(str(mid), ()))
+                    view_store = getattr(getattr(bot, "_connection", None), "_view_store", None)
+                    for item in getattr(view_store, "_views", {}).get(int(mid), {}).values():
+                        copy_values.update(guild_i18n.protect(getattr(item, "view", None)))
+                    new = guild_i18n.payload(new, guild_locale.language(locale_guild), copy_values)
                 if new != old:
                     patch = {key: value for key, value in new.items() if value != old.get(key)}
                     patch["allowed_mentions"] = {"parse": []}
@@ -311,6 +320,7 @@ async def refresh_panels(bot):
             await asyncio.sleep(.3)
         if rows:
             LOG.info("Panel emojis: checked %s saved panels, updated %s", len(rows), updated)
+        return len(rows)
 
 
 async def worker(bot):

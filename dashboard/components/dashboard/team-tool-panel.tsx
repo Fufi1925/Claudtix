@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 
 import { WebsiteSelect } from "@/components/ui/website-select";
 import { useEffect, useRef, useState } from "react";
@@ -109,7 +110,7 @@ export function TeamToolPanel({ guildId, kind }: { guildId: string; kind: Kind }
   if (loading) return <div role="status" className="flex items-center gap-3 py-10"><RefreshCw className="animate-spin" size={20} />{s("Einstellungen werden geladen …", "Loading settings…")}</div>;
   if (!state || !draft) return <div className={styles.page}><p role="alert" className={styles.error}>{t(error)}</p><Button onClick={() => setRevision(value => value + 1)}>{s("Erneut versuchen", "Try again")}</Button></div>;
 
-  const panelText = (de: string, en: string) => draft.language === "de" ? de : en;
+  const panelText = (de: string, en: string) => language === "de" ? de : en;
   const previewControls = [
     ["check", draft.on_label || panelText("Schicht starten", "Start shift")],
     ["cross", draft.off_label || panelText("Schicht beenden", "End shift")],
@@ -146,7 +147,7 @@ export function TeamToolPanel({ guildId, kind }: { guildId: string; kind: Kind }
           </label>
           {kind !== "ai-chat" ? <>
             <label>{s("Titel der Discord-Nachricht", "Discord message title")}<input value={draft.title || ""} maxLength={120} onChange={e => change("title", e.target.value)} /></label>
-            <label>{s("Sprache der Discord-Nachricht", "Discord message language")}<WebsiteSelect value={draft.language} onChange={e => change("language", e.target.value)}><option value="en">English</option><option value="de">Deutsch</option></WebsiteSelect></label>
+            <p className={styles.hint}>{s("Die Sprache der Discord-Nachrichten wird zentral festgelegt:", "Discord message language is managed centrally:")} <Link href={`/dashboard/guild/${guildId}/setup`}>Setup</Link></p>
             {kind === "activity-check" && <label>{s("Dauer in Minuten", "Duration in minutes")}<input type="number" min={1} max={10080} value={draft.minutes ?? 1440} onChange={e => change("minutes", Number(e.target.value))} /></label>}
             <label>{s("Nachrichtentext", "Message text")}<textarea rows={4} maxLength={1200} value={draft.message || ""} placeholder={s("Leer lassen für den Standardtext.", "Leave blank to use the default text.")} onChange={e => change("message", e.target.value)} /></label>
             <label>{s("Bild oder GIF als HTTPS-Link", "Image or GIF as an HTTPS link")}<input type="url" maxLength={2048} placeholder="https://…" value={draft.image_url || ""} onChange={e => change("image_url", e.target.value)} /></label>
@@ -179,13 +180,13 @@ export function TeamToolPanel({ guildId, kind }: { guildId: string; kind: Kind }
       <aside className={styles.card}>
         {kind === "activity-check" && <section className={styles.preview} style={{ borderLeftColor: draft.color || "#83c8a1" }}>
           <p className={styles.hint}>{s("Nachrichtenvorschau", "Message preview")}</p><h3 className="font-semibold mt-2">{draft.title}</h3>
-          <p className="text-sm whitespace-pre-wrap my-3">{draft.message || (draft.language === "de" ? "Bestätige mit dem Button, dass du aktiv bist." : "Press the button to confirm that you are active.")}</p>
+          <p className="text-sm whitespace-pre-wrap my-3">{draft.message || (language === "de" ? "Bestätige mit dem Button, dass du aktiv bist." : "Press the button to confirm that you are active.")}</p>
           {draft.image_url?.startsWith("https://") && imageFailed !== draft.image_url && <>
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img className={styles.previewImage} src={draft.image_url} alt={s("Nachrichtenbild", "Message image")} loading="lazy" referrerPolicy="no-referrer" onError={() => setImageFailed(draft.image_url || "")} />
           </>}
           {draft.image_url && imageFailed === draft.image_url && <p className={styles.error}>{s("Das Bild konnte nicht geladen werden. Prüfe den direkten Bildlink.", "The image could not be loaded. Check the direct image URL.")}</p>}
-          <div className={styles.actions}><span className={styles.status}>{draft.confirm_label || (draft.language === "de" ? "Bestätigen" : "Confirm")}</span></div>
+          <div className={styles.actions}><span className={styles.status}>{draft.confirm_label || (language === "de" ? "Bestätigen" : "Confirm")}</span></div>
         </section>}
         {kind === "shifts" && <section className={styles.preview} style={{ borderLeftColor: draft.color || "#83c8a1" }}>
           <p className={styles.hint}>{s("Components-v2-Vorschau · Buttons werden in Discord bedient", "Components v2 preview · Use the buttons in Discord")}</p>
@@ -226,7 +227,7 @@ export function TeamToolPanel({ guildId, kind }: { guildId: string; kind: Kind }
           <p className={`${styles.hint} mt-4`}>{s("Pro Server gibt es ein aktives Schichtpanel. Veröffentlichst du es in einem neuen Kanal, ersetzt es das vorherige Panel.", "Each server has one active shift panel. Publishing in a new channel replaces the previous panel.")}</p>
         </> : <>
           <h2>{s("KI-Chat im Überblick", "AI chat at a glance")}</h2><p className={state.provider_configured ? styles.status : styles.error}>{state.provider_configured ? s("KI-Anbieter eingerichtet", "AI provider configured") : s("Noch kein KI-Anbieter eingerichtet. Der Bot-Inhaber muss den API-Key in der Serverumgebung hinterlegen.", "No AI provider configured yet. The bot owner needs to set the API key in the server environment.")}</p>
-          <div className={styles.row}><strong>/chat</strong><p className={styles.hint}>{s("Mit dem Bot schreiben. Antworten erfolgen in der Sprache der Frage.", "Talk to the bot. Replies follow the language of the question.")}</p></div>
+          <div className={styles.row}><strong>/chat</strong><p className={styles.hint}>{s("Mit dem Bot schreiben. Antworten folgen der Server-Sprache im Setup.", "Talk to the bot. Replies follow the server language in Setup.")}</p></div>
           <div className={styles.row}><strong>/chat-clear</strong><p className={styles.hint}>{s("Löscht den eigenen gespeicherten Gesprächsverlauf auf diesem Server.", "Deletes your own saved conversation history on this server.")}</p></div>
           <p className={`${styles.hint} mt-4`}>{s("Verläufe sind nach Person, Server und Kanal getrennt und werden höchstens 30 Tage gespeichert. Fragen werden zur Beantwortung an den eingerichteten KI-Anbieter gesendet. Der Bot führt keine Aktionen aus.", "History is separate for each person, server and channel and is kept for up to 30 days. Questions are sent to the configured AI provider for a reply. The bot cannot perform actions.")}</p>
         </>}

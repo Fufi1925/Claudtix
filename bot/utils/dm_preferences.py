@@ -20,6 +20,9 @@ def _connect():
 
 
 def language(user_id):
+    from utils import guild_locale
+    if guild_locale.current_guild():
+        return guild_locale.language()
     with _connect() as db:
         row = db.execute('SELECT language FROM dm_preferences WHERE user_id=?', (int(user_id),)).fetchone()
     return row[0] if row and row[0] in ('en', 'de') else 'en'

@@ -21,7 +21,7 @@ import asyncio
 from discord.ext import commands
 
 from utils import greet_extras, greet_render, welcome_card
-from utils.greeting_defaults import BANNER_DIR, BANNER_FILES
+from utils.greeting_defaults import BANNER_DIR, banner_file
 
 # Groessengrenze fuer ein eigenes Hintergrundbild. Acht Megabyte sind
 # grosszuegig fuer ein Banner und klein genug, dass ein Versehen den
@@ -107,7 +107,7 @@ class greet(commands.Cog):
         # No avatar HTTP request or Pillow render is required for this path.
         background_url = extras.get("welcome_image_url" if kind == "welcome" else "leave_image_url", "")
         if not background_url:
-            path = BANNER_DIR / BANNER_FILES[kind]
+            path = BANNER_DIR / banner_file(kind, member.guild.id)
             try:
                 return discord.File(path, filename=path.name)
             except OSError:

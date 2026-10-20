@@ -18,7 +18,7 @@ from discord .ext import commands
 from discord import app_commands 
 from discord .ui import LayoutView ,TextDisplay ,Separator ,ActionRow ,MediaGallery 
 from utils .cv2 import build_container 
-from utils import verify_store 
+from utils import verify_store, guild_locale
 import aiosqlite 
 import random 
 import string 
@@ -1361,6 +1361,7 @@ class Verification (commands .Cog ):
         preview cannot drift away from what actually gets posted --
         a second renderer is how a preview starts lying.
         """
+        settings = verify_store.normalise(settings, guild.id)
         configured_roles = [
             guild.get_role(int(role_id))
             for role_id in settings.get("verified_role_ids", [])
@@ -1396,24 +1397,28 @@ class Verification (commands .Cog ):
             buttons = [
                 discord.ui.Button(
                     label=label, emoji=button_emojis["verify"], style=discord.ButtonStyle.link,
-                    url=f"{base}/api/verify/start?guild={guild.id}",
+                    url=f"{base}/api/verify/start?guild={guild.id}&lang={guild_locale.language(guild.id)}",
                 ),
             ]
 
         sections = [fill("panel_text")]
         if settings.get("server_blacklist_enabled") and settings.get("blacklisted_guild_ids"):
-            sections.append(verify_store.blacklist_notice())
+            sections.append(verify_store.blacklist_notice(guild.id))
         footer = fill("panel_footer")
         if preview:
-            footer = f"{footer} · Vorschau — Button deaktiviert.".strip(" ·")
+            from utils.guild_i18n import text
+            footer = f"{footer} · {text('Preview — button disabled.', guild.id)}".strip(" ·")
 
-        return ConfigurablePanel(
+        view = ConfigurablePanel(
             title=fill("panel_title"),
             sections=sections,
             buttons=buttons,
-            image_url=verify_store.panel_banner_url(),
+            image_url=verify_store.panel_banner_url(guild.id),
             footer=footer,
         )
+        from utils.dm_i18n import preserve_values
+        stock = verify_store.defaults(guild.id)
+        return preserve_values(view, [fill(key) for key in ("panel_title", "panel_text", "panel_footer", "button_label") if settings.get(key) != stock[key]])
 
     async def create_tables (self ):
         """Create database tables for verification system"""

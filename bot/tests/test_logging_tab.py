@@ -497,7 +497,7 @@ async def test_api():
     logs.allow_send = False
     r = client.post(f"{base}/test/message_events")
     check("a refused post is reported as a permission problem",
-          r.status_code == 400 and "nicht schreiben" in r.text, r.text[:160])
+          r.status_code == 400 and "not allowed to write" in r.text, r.text[:160])
     logs.allow_send = True
 
     # ── One channel for everything ───────────────────────────────

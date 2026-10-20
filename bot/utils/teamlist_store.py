@@ -201,7 +201,8 @@ async def get_config(db: aiosqlite.Connection, guild_id: int) -> dict:
     ) as cursor:
         row = await cursor.fetchone()
 
-    return _row_to_config(row) if row else {**DEFAULTS, "sections": default_sections()}
+    from utils import guild_locale
+    return {**(_row_to_config(row) if row else {**DEFAULTS, "sections": default_sections()}), "language": guild_locale.language(guild_id)}
 
 
 async def get_groups(db: aiosqlite.Connection, guild_id: int) -> list[dict]:

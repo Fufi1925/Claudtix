@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 
 import { WebsiteSelect } from "@/components/ui/website-select";
 import React, { useEffect, useRef, useState } from "react";
@@ -180,7 +181,7 @@ export function TeamlistPanel({ guildId }: { guildId: string }) {
         <fieldset disabled={Boolean(busy)} className={styles.fields}>
           <div className={styles.full}><p className={styles.label}>{t("Zielkanal")}</p><ChannelPicker guildId={guildId} value={config.channel_id} options={data.channels} disabled={Boolean(busy)} placeholder={t("Textkanal auswählen")} onChange={id => patch({ channel_id: id || "" })} /></div>
           <div className={styles.full}><p className={styles.label}>{t("Überschrift")}</p><EmojiText value={config.title} onChange={title => patch({ title })} limit={200} disabled={Boolean(busy)} /></div>
-          <label><span>{t("Sprache der Discord-Liste")}</span><WebsiteSelect value={config.language} onChange={event => patch({ language: event.target.value })}><option value="de">Deutsch</option><option value="en">English</option></WebsiteSelect></label>
+          <p>{language === "de" ? "Die Sprache der Discord-Liste folgt dem" : "The Discord list follows your server language in"} <Link href={`/dashboard/guild/${guildId}/setup`}>Setup</Link>.</p>
           <label><span>{t("Kartenfarbe")}</span><input type="color" value={config.colour || "#000000"} onChange={event => patch({ colour: event.target.value })} /></label>
         </fieldset>
         <button type="button" disabled={Boolean(busy)} className={styles.textButton} onClick={applyDefault}><RefreshCcw size={14} />{t("Standardlayout übernehmen")}</button>

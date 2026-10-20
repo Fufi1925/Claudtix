@@ -1,6 +1,6 @@
 "use client";
 
-import React, { createContext, useContext, useState, useEffect, ReactNode } from "react";
+import React, { createContext, useContext, useState, useEffect, useCallback, ReactNode } from "react";
 import { Language, translations, TranslationKey } from "./translations";
 import { translateDashboardDom } from "./dom-translations";
 import { validLanguage } from "./browser-language";
@@ -13,12 +13,12 @@ interface LanguageContextType {
 }
 
 const LanguageContext = createContext<LanguageContextType>({
-  language: "de",
+  language: "en",
   setLanguage: () => {},
   t: (key: TranslationKey) => key,
 });
 
-export function LanguageProvider({ children, initialLanguage = "de" }: { children: ReactNode; initialLanguage?: Language }) {
+export function LanguageProvider({ children, initialLanguage = "en" }: { children: ReactNode; initialLanguage?: Language }) {
   const [language, setLanguageState] = useState<Language>(initialLanguage);
 
   useEffect(() => {
@@ -82,7 +82,7 @@ export function LanguageProvider({ children, initialLanguage = "de" }: { childre
     return () => { observer.disconnect(); cancelAnimationFrame(frame); };
   }, [language]);
 
-  const setLanguage = (lang: Language) => {
+  const setLanguage = useCallback((lang: Language) => {
     setLanguageState(lang);
     const url = new URL(window.location.href);
     if (url.searchParams.has("lang")) {
@@ -94,7 +94,7 @@ export function LanguageProvider({ children, initialLanguage = "de" }: { childre
     document.documentElement.lang = lang;
     notifyLocaleChange();
     translateDashboardDom(lang);
-  };
+  }, []);
 
   const t = (key: TranslationKey): string => {
     return translations[language][key] || translations.en[key] || key;

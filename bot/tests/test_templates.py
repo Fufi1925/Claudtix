@@ -3671,6 +3671,7 @@ def test_every_dashboard_tab_is_covered():
     # auffaellt: er ist weder erfasst noch hier vermerkt, und der Test
     # wird rot. Genau das soll er.
     ohne_einstellung = {
+        "setup",             # server language/prefix and private user visits stay local
         "backup",            # eigener Speicher, keine Feature-Tabelle
         "admin-dashboard",   # Berichte
         "compose",           # einmal senden

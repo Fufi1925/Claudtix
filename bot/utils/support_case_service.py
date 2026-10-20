@@ -11,7 +11,7 @@ import discord
 
 from utils import dm_preferences, guild_modules, support_queue, team_operations
 from utils import support_cases as db
-from utils.support_case_views import CASE_BUTTON_PATTERN, FOOTER, case_view, rating_view, response_view, tr
+from utils.support_case_views import CASE_BUTTON_PATTERN, FOOTER, case_view, rating_view, response_view, tr, case_language
 from utils.support_case_rooms import RoomError, move_participants
 
 log = logging.getLogger(__name__)
@@ -269,7 +269,7 @@ class SupportCases:
             return await self.reply(inter, "en", "Supportfall nicht gefunden.", "Support case not found.", True)
         inter.extras["cloudtix_support_guild"] = case["guild_id"]
         rating = action.startswith("rate") or action == "review"
-        language = dm_preferences.language(inter.user.id) if rating else case["language"]
+        language = case_language(case)
         expected = case["dm_message_id"] if rating else case["message_id"]
         if not inter.message or inter.message.id != expected:
             return await self.reply(inter, language, "Diese Nachricht gehört nicht zum Fall.", "This message does not belong to this case.", True)
@@ -316,10 +316,10 @@ class SupportCases:
         if rating:
             await inter.delete_original_response()
         else:
-            await self.reply(inter, case["language"], "Gespeichert.", "Saved.")
+            await self.reply(inter, case_language(case), "Gespeichert.", "Saved.")
 
     async def authorize(self, inter, case, settings, action):
-        lang = case["language"]
+        lang = case_language(case)
         if inter.user.id == case["user_id"]:
             await self.reply(inter, lang, "Du kannst dich nicht selbst supporten\nDu kannst keine Aktionen bei eigenen Supportfällen ausführen.",
                              "You cannot support yourself\nYou cannot perform actions on your own support cases.", True)
@@ -363,15 +363,15 @@ class SupportCases:
         elif not person or not person.voice or person.voice.channel.id != (case["voice_channel_id"] if transfer else getattr(source, "id", None)):
             error = ("Der Nutzer ist nicht mehr im erwarteten Sprachkanal.", "The requester is no longer in the expected voice channel.")
         if error:
-            await self.reply(inter, case["language"], *error, True)
+            await self.reply(inter, case_language(case), *error, True)
             return False
         try:
             target = await move_participants(guild, case, settings, supporter, person, transfer)
         except RoomError as exc:
-            await self.reply(inter, case["language"], exc.de, exc.en, True)
+            await self.reply(inter, case_language(case), exc.de, exc.en, True)
             return False
         except discord.HTTPException:
-            await self.reply(inter, case["language"], "Verschieben fehlgeschlagen. Bitte Kanalrechte prüfen.", "Could not move the user. Please check channel permissions.", True)
+            await self.reply(inter, case_language(case), "Verschieben fehlgeschlagen. Bitte Kanalrechte prüfen.", "Could not move the user. Please check channel permissions.", True)
             return False
         await db.update(case["id"], status="active", supporter_id=supporter.id, voice_channel_id=target.id,
                         started_at=case["started_at"] or time.time())
@@ -381,7 +381,7 @@ class SupportCases:
 
 class CaseComment(discord.ui.Modal):
     def __init__(self, service, case, actor, review=False):
-        language = dm_preferences.language(actor) if review else case["language"]
+        language = case_language(case)
         super().__init__(title=tr(language, "Feedback" if review else "Kommentar hinzufügen", "Feedback" if review else "Add comment"), timeout=300)
         self.service, self.case_id, self.actor, self.review = service, case["id"], actor, review
         self.field = discord.ui.TextInput(label=tr(language, "Dein Text", "Your message"), style=discord.TextStyle.paragraph, max_length=500)
@@ -415,7 +415,7 @@ class CaseComment(discord.ui.Modal):
                     return
                 notes = db.comments(case)
                 if len(notes) >= 50:
-                    return await self.service.reply(inter, case["language"], "Maximal 50 Kommentare pro Fall.", "A case can contain up to 50 comments.", True)
+                    return await self.service.reply(inter, case_language(case), "Maximal 50 Kommentare pro Fall.", "A case can contain up to 50 comments.", True)
                 notes.append({"author": inter.user.id, "text": self.field.value.strip(), "time": time.time()})
                 case = await db.update(case["id"], comments=json.dumps(notes))
             guild = self.service.bot.get_guild(case["guild_id"])
@@ -424,17 +424,17 @@ class CaseComment(discord.ui.Modal):
         if self.review:
             await inter.delete_original_response()
         else:
-            await self.service.reply(inter, case["language"], "Gespeichert.", "Saved.")
+            await self.service.reply(inter, case_language(case), "Gespeichert.", "Saved.")
 
 
 class TransferPicker(discord.ui.LayoutView):
     def __init__(self, service, case, actor):
         super().__init__(timeout=180)
         self.service, self.case_id, self.actor = service, case["id"], actor
-        picker = discord.ui.UserSelect(placeholder=tr(case["language"], "Neuen Supporter auswählen", "Select the new supporter"), min_values=1, max_values=1)
+        picker = discord.ui.UserSelect(placeholder=tr(case_language(case), "Neuen Supporter auswählen", "Select the new supporter"), min_values=1, max_values=1)
         picker.callback = self.choose
         self.picker = picker
-        box = discord.ui.Container(discord.ui.TextDisplay(tr(case["language"], "### Supportfall übertragen", "### Transfer support case")))
+        box = discord.ui.Container(discord.ui.TextDisplay(tr(case_language(case), "### Supportfall übertragen", "### Transfer support case")))
         box.add_item(discord.ui.ActionRow(picker))
         self.add_item(box)
 
@@ -451,9 +451,9 @@ class TransferPicker(discord.ui.LayoutView):
                 return
             target = self.picker.values[0]
             if not isinstance(target, discord.Member):
-                return await self.service.reply(inter, case["language"], "Mitglied nicht gefunden.", "Member not found.", True)
+                return await self.service.reply(inter, case_language(case), "Mitglied nicht gefunden.", "Member not found.", True)
             if not await self.service.claim(inter, case, settings, target, transfer=True):
                 return
             await self.service.publish(inter.guild, await db.get(self.case_id), settings)
-        await self.service.reply(inter, case["language"], "Supportfall übertragen.", "Support case transferred.")
+        await self.service.reply(inter, case_language(case), "Supportfall übertragen.", "Support case transferred.")
         self.stop()

@@ -65,7 +65,8 @@ async def get(db, guild_id):
     result["room_name"] = result["room_name"] or "Support"
     result["channel_prefix"] = result["channel_prefix"] or ""
     result["timezone"] = result["timezone"] or "Europe/Berlin"
-    result["language"] = result["language"] or "en"
+    from utils import guild_locale
+    result["language"] = guild_locale.language(guild_id)
     result["volume"] = 35 if result["volume"] is None else result["volume"]
     result["updated_at"] = result["updated_at"] or 0
     return result

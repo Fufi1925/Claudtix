@@ -324,7 +324,7 @@ def run():
     guild.channel.can_manage_messages = False
     r = client.post(base, json={"channel_id": CHANNEL})
     check("a channel the bot cannot clean up is refused",
-          r.status_code == 400 and "verwalten" in r.json()["detail"],
+          r.status_code == 400 and "Manage Messages" in r.json()["detail"],
           r.text[:160])
     guild.channel.can_manage_messages = True
 

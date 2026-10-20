@@ -5,7 +5,13 @@ set -euo pipefail
 repo_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 public_dir="$repo_dir/dashboard/public"
 mkdir -p "$repo_dir/bot/assets/greetings" "$public_dir/greetings"
-for kind in welcome goodbye; do
+language="${1:-all}"
+[[ "$language" =~ ^(en|de|all)$ ]] || { echo 'Usage: build_greeting_banners.sh [en|de|all]' >&2; exit 2; }
+for locale in en de; do
+  [[ "$language" == all || "$language" == "$locale" ]] || continue
+for base_kind in welcome goodbye; do
+  kind="$base_kind"
+  [[ "$locale" != de ]] || kind="$base_kind-de"
   ffmpeg -hide_banner -loglevel error -y \
     -stream_loop -1 -t 5.4 -i "$public_dir/banner_cloudtix_nur_wolken_weiss.gif" \
     -loop 1 -t 5.4 -i "$public_dir/greetings/$kind-artwork.png" \
@@ -16,4 +22,5 @@ for kind in welcome goodbye; do
     -i "$public_dir/greetings/$kind-cloudtix-v1.gif" -frames:v 1 \
     "$public_dir/greetings/$kind-cloudtix-v1-still.png"
   cp "$public_dir/greetings/$kind-cloudtix-v1.gif" "$repo_dir/bot/assets/greetings/"
+done
 done

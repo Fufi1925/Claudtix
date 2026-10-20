@@ -446,14 +446,14 @@ def run():
         "emoji": "🎉", "role_id": str(ROLE_OK),
     })
     check("the same emoji twice on one message is refused",
-          r.status_code == 400 and "schon" in r.json()["detail"], r.text[:140])
+          r.status_code == 400 and "already taken" in r.json()["detail"], r.text[:140])
 
     r = client.post(rr_base, json={
         "channel_id": CHANNEL, "message_id": "9001",
         "emoji": "⭐", "role_id": str(ROLE_TOO_HIGH),
     })
     check("a role above the bot is refused with a reason",
-          r.status_code == 400 and "Bot" in r.json()["detail"], r.text[:160])
+          r.status_code == 400 and "bot role" in r.json()["detail"], r.text[:160])
     check("and no reaction was added for it",
           len(message.reactions) == 1, str(len(message.reactions)))
 

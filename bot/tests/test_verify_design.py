@@ -13,7 +13,7 @@ def text_of(view):
     return "\n".join(item.content for item in view.walk_children() if isinstance(item, discord.ui.TextDisplay))
 
 
-def test_german_defaults_migrate_stock_fields_without_overwriting_custom_text():
+def test_english_defaults_migrate_stock_fields_without_overwriting_custom_text():
     settings = verify_store.normalise({
         "panel_title": f"{emoji.WARNING} Server-Verifizierung",
         "panel_text": "My server's custom instructions: {role}",
@@ -26,11 +26,11 @@ def test_german_defaults_migrate_stock_fields_without_overwriting_custom_text():
     assert settings["panel_footer"] == verify_store.DEFAULTS["panel_footer"]
     assert settings["button_label"] == verify_store.DEFAULTS["button_label"]
     assert settings["dm_success_text"] == "Our custom welcome"
-    assert "Verifiziere" in verify_store.DEFAULTS["panel_text"]
+    assert "verify" in verify_store.DEFAULTS["panel_text"]
     assert verify_store.DEFAULTS["verification_method"] == "oauth"
 
 
-def test_public_panel_uses_german_v2_defaults_and_custom_emojis():
+def test_public_panel_uses_english_v2_defaults_and_custom_emojis():
     async def scenario():
         guild = SimpleNamespace(id=123, name="Example Server", member_count=42,
                                 get_role=lambda role_id: SimpleNamespace(name="Verified"))
@@ -39,13 +39,13 @@ def test_public_panel_uses_german_v2_defaults_and_custom_emojis():
         panel = cog.build_panel(guild, settings)
         assert isinstance(panel, ConfigurablePanel) and panel.has_components_v2()
         body = text_of(panel)
-        assert "Server-Verifizierung" in body and verify_store.DEFAULTS["panel_text"] in body
+        assert "Server verification" in body and verify_store.DEFAULTS["panel_text"] in body
         assert emoji.TICK in body
         buttons = [item for item in panel.walk_children() if isinstance(item, discord.ui.Button)]
-        assert buttons[0].label == "Verifizieren" and buttons[0].url.endswith("/api/verify/start?guild=123")
+        assert buttons[0].label == "Verify" and buttons[0].url.endswith("/api/verify/start?guild=123&lang=en")
         assert len(buttons) == 1
         preview = cog.build_panel(guild, settings, preview=True)
-        assert "Vorschau" in text_of(preview)
+        assert "Preview" in text_of(preview)
         assert all(item.disabled for item in preview.walk_children() if isinstance(item, discord.ui.Button))
         for tone, marker in [("success", emoji.TICK), ("warning", emoji.WARNING), ("error", emoji.CROSS_ALT)]:
             view = VCard("Verification complete" if tone == "success" else "Verification unavailable", "Please try again.", tone=tone)
@@ -85,7 +85,7 @@ def test_startup_refreshes_existing_panels_once_and_preserves_custom_text(tmp_pa
         assert kwargs["content"] is None and kwargs["embeds"] == []
         assert kwargs["view"].has_components_v2()
         body = text_of(kwargs["view"])
-        assert "Server-Verifizierung" in body and "My custom instructions remain intact." in body
+        assert "Server verification" in body and "My custom instructions remain intact." in body
     asyncio.run(scenario())
 
 
@@ -102,10 +102,16 @@ def test_previous_english_stock_migrates_but_custom_english_stays():
     assert all(verify_store.normalise(custom)[key] == value for key, value in custom.items())
 
 
-def test_german_banner_url_is_shared_by_panel_and_dashboard():
+def test_banner_and_template_follow_setup_instead_of_separate_language_buttons(monkeypatch):
     from pathlib import Path
+    from utils import guild_locale
     root = Path(__file__).resolve().parents[2]
-    assert verify_store.panel_banner_url().endswith("/verify-cloudtix-de-v2.gif")
+    monkeypatch.setattr(guild_locale, "_languages", {123: "en"})
+    assert verify_store.panel_banner_url(123).endswith("/verify-cloudtix-v2.gif")
+    guild_locale._languages[123] = "de"
+    assert verify_store.panel_banner_url(123).endswith("/verify-cloudtix-de-v2.gif")
     dashboard = (root / "dashboard/components/dashboard/verify-panel.tsx").read_text()
-    assert "Deutsche Vorlage verwenden" in dashboard
-    assert 'p.data?.panel_banner_url || "/verify-cloudtix-de-v2.gif"' in dashboard
+    assert "Deutsche Vorlage verwenden" not in dashboard
+    assert "Englische Vorlage verwenden" not in dashboard
+    assert '/dashboard/guild/${guildId}/setup' in dashboard
+    assert 'de ? "/verify-cloudtix-de-v2.gif" : "/verify-cloudtix-v2.gif"' in dashboard

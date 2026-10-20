@@ -17,6 +17,7 @@ function load(file, imports = {}, globals = {}) {
       if (Object.hasOwn(imports, name)) return imports[name];
       if (name.startsWith('@/') || name.startsWith('.')) {
         const target = name.startsWith('@/') ? name.slice(2) : path.join(path.dirname(file), name);
+        if (target.endsWith('.json')) return JSON.parse(fs.readFileSync(path.join(__dirname, '..', target), 'utf8'));
         for (const extension of ['.ts', '.tsx']) {
           if (fs.existsSync(path.join(__dirname, '..', target + extension))) {
             return load(target + extension, imports, globals);
@@ -95,4 +96,23 @@ test('all verification outcomes have complete English and German views with safe
     const invalid = renderToStaticMarkup(React.createElement(VerifyResult, { guildId: 'invalid', language, outcome: null }));
     assert.doesNotMatch(invalid, /\/api\/verify\/start\?/);
   }
+});
+
+test('generated messages retain reordered parameters and custom text', () => {
+  const source = 'Ich schicke in 17 Sekunden `>help` — du musst nichts tippen.';
+  const english = dictionary.translateWebsiteText(source, 'en');
+  assert.equal(english, 'I will send `>help` in 17 seconds — you do not need to type anything.');
+  assert.equal(dictionary.translateWebsiteText(english, 'de'), source);
+  assert.equal(dictionary.translateWebsiteText('Our own server text for Alice', 'de'), 'Our own server text for Alice');
+});
+
+test('setup writes require server permissions and use the authenticated actor', () => {
+  const bff = fs.readFileSync(path.join(__dirname, '..', 'app/api/bot/[...path]/route.ts'), 'utf8');
+  const block = bff.slice(bff.indexOf('if (rest[1] === "setup"'), bff.indexOf('if (scope === "leveling"'));
+  assert.match(block, /rest\[2\] !== "seen"/);
+  assert.match(block, /request\.method !== "GET"/);
+  assert.match(block, /settings\.edit/);
+  assert.match(block, /deny\(403/);
+  assert.match(bff, /const actorId = session\?\.user\?\.id/);
+  assert.match(bff, /searchParams\.set\("actor", actorId\)/);
 });

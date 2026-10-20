@@ -1,4 +1,6 @@
 import { Language } from "./translations";
+import generatedCopy from "./generated-copy.json";
+const generatedRows = generatedCopy as [string, string, string][];
 
 /**
  * Phrase-level translations for legacy dashboard text that is still hard-coded
@@ -10584,6 +10586,7 @@ export const patternPairs: Array<[de: string, en: string]> = [
 interface PatternMatcher {
   pattern: RegExp;
   replacement: string;
+  hint: string;
 }
 
 function escapeRegex(text: string) {
@@ -10594,24 +10597,27 @@ function templateToRegex(template: string) {
   // Erst alles escapen, dann die (escapten) Platzhalter zu
   // Fanggruppen machen — so kann kein Template-Inhalt die Regex
   // umbiegen.
-  return new RegExp(
-    "^" + escapeRegex(template).replace(/\\\{(\d+)\\\}/g, "(.+?)") + "$",
-  );
+  const seen = new Set<string>();
+  return new RegExp("^" + escapeRegex(template).replace(/\\\{(\d+)\\\}/g, (_, number: string) => {
+    if (seen.has(number)) return `\\k<p${number}>`;
+    seen.add(number);
+    return `(?<p${number}>.*?)`;
+  }) + "$");
 }
 
 function templateToReplacement(template: string) {
-  return template.replace(/\{(\d+)\}/g, "$$$1");
+  return template.replace(/\{(\d+)\}/g, (_, number: string) => `$<p${number}>`);
 }
 
 function buildPatternMatchers(language: Language): PatternMatcher[] {
-  return patternPairs.map(([de, en]) => {
-    const source = language === "de" ? en : de;
-    const target = language === "de" ? de : en;
+  const generatedPatterns = generatedRows.filter(row => /\{\d+\}/.test(row[0])).flatMap(([source, en, de]) => [...new Set([source, en, de])].map(original => [original, language === "de" ? de : en]));
+  return [...patternPairs.map(([de, en]) => [language === "de" ? en : de, language === "de" ? de : en]), ...generatedPatterns].map(([source, target]) => {
     return {
       pattern: templateToRegex(normalise(source)),
       replacement: templateToReplacement(target),
+      hint: normalise(source).split(/\{\d+\}/).sort((a, b) => b.length - a.length)[0],
     };
-  });
+  }).sort((a, b) => b.hint.length - a.hint.length);
 }
 
 function normalise(text: string) {
@@ -10636,6 +10642,13 @@ function buildMap(language: Language) {
     const folded = source.toLocaleLowerCase();
     if (!map.has(folded)) map.set(folded, target);
   }
+  for (const [source, en, de] of generatedRows) {
+    const target = language === "de" ? de : en;
+    for (const original of [source, en, de]) {
+      const key = normalise(original);
+      if (!map.has(key)) map.set(key, target);
+    }
+  }
   return map;
 }
 
@@ -10658,7 +10671,8 @@ function translateValue(
   // Kein exakter Treffer — dann die Vorlagen probieren. Die laufen auf
   // dem normalisierten Text, damit Zeilenumbrueche in Bestaetigungen
   // nicht zum Match killer werden.
-  for (const { pattern, replacement } of patterns) {
+  for (const { pattern, replacement, hint } of patterns) {
+    if (hint && !key.includes(hint)) continue;
     if (pattern.test(key)) {
       return preserveWhitespace(value, key.replace(pattern, replacement));
     }

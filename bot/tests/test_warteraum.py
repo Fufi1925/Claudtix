@@ -130,7 +130,11 @@ class QueueTests(unittest.IsolatedAsyncioTestCase):
                 self.assertEqual(changed['channel_id'],500)
                 self.assertEqual(changed['notify_channel_id'],700)
                 self.assertEqual(changed['volume'],65)
-                self.assertEqual(changed['language'],'de')
+                # An old per-module value cannot override the central server language.
+                self.assertEqual(changed['language'],'en')
+                from utils import guild_locale
+                with patch.dict(guild_locale._languages, {100: 'de'}):
+                    self.assertEqual((await store.get(db,100))['language'],'de')
                 self.assertIsNone(changed['staff_role_id'])
                 self.assertNotIn('greeting',changed)
 

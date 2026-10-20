@@ -834,8 +834,8 @@ async def test_api(store):
           str(data["verification_channel_id"]))
     check("it reports itself as configured", data["configured"] is True)
     check("the standard OAuth2 panel is rendered server-side",
-          "Verifiziere" in data["preview"]["text"]
-          and "Bereitgestellt von CloudTIX" in data["preview"]["footer"],
+          "verify" in data["preview"]["text"]
+          and "Powered by CloudTIX" in data["preview"]["footer"],
           str(data["preview"]))
     check("the placeholder list is sent along",
           "{server}" in data["placeholders"], str(data.get("placeholders")))
@@ -1219,8 +1219,8 @@ def test_active_verify_messages_are_v2(store):
     route = open(os.path.join(HERE, "..", "api", "routes", "verify.py")).read()
     check("the active OAuth route creates no legacy embeds", "discord.Embed" not in route)
     check("the default title and instructions explain verification",
-          "Server-Verifizierung" in store.DEFAULTS["panel_title"]
-          and "Verifiziere" in store.DEFAULTS["panel_text"])
+          "Server verification" in store.DEFAULTS["panel_title"]
+          and "verify" in store.DEFAULTS["panel_text"])
 
 
 def test_panel_restore_uses_cog():

@@ -269,7 +269,7 @@ def run():
 
     r = client.post(base, json={"vanity": ".gg/x", "role_id": str(ROLE_TOO_HIGH)})
     check("a role above the bot is refused with a reason",
-          r.status_code == 400 and "Bot" in r.json()["detail"], r.text[:160])
+          r.status_code == 400 and "bot role" in r.json()["detail"], r.text[:160])
 
     r = client.post(base, json={"vanity": "", "role_id": str(ROLE_OK)})
     check("an empty trigger is rejected", r.status_code == 400)

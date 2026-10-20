@@ -96,7 +96,9 @@ async def _with_db(func):
 
     import aiosqlite
 
-    from utils import teamlist_store as store
+    from utils import teamlist_store as store, guild_locale
+    # This fixture explicitly configures the server language in central Setup.
+    guild_locale._languages[100] = "de"
 
     handle, path = tempfile.mkstemp(suffix=".db")
     os.close(handle)
@@ -289,7 +291,9 @@ def _prepared(config=None, groups=_KEINE):
 
     import aiosqlite
 
-    from utils import teamlist_store as store
+    from utils import teamlist_store as store, guild_locale
+    # This fixture explicitly configures the server language in central Setup.
+    guild_locale._languages[100] = (config or {}).get("language", "de")
 
     handle, path = tempfile.mkstemp(suffix=".db")
     os.close(handle)

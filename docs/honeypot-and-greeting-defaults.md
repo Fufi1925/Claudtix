@@ -25,7 +25,9 @@ dass ein automatisierter Angreifer den Kanal nicht erkennt.
 
 ## Begrüßung und Abschied
 
-Die neuen Standardtexte sind Englisch:
+Die Standardsprache ist Englisch. Die zentrale Serversprache im Setup stellt
+Standardtexte und Banner gemeinsam auf Englisch oder Deutsch um. Eigene Texte
+und Bilder bleiben erhalten. Englische Standardtexte:
 
 - `Welcome {user} to **{server_name}**! Make yourself at home.`
 - `**{user_nick}** has left **{server_name}**. Thanks for being part of us.`
