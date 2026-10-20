@@ -250,6 +250,11 @@ export function RichEmojiEditor({
       onPointerDown={() =>
         window.dispatchEvent(new Event("close-emoji-pickers"))
       }
+      // A contenteditable div is not a labelable form control. In panels
+      // wrapping this editor in <label>, the browser otherwise forwards its
+      // click to the first button: the emoji picker. Cancel only that click
+      // default; pointer selection, focus and event propagation stay intact.
+      onClick={(event) => event.preventDefault()}
       onInput={commit}
       onCompositionStart={() => {
         composing.current = true;

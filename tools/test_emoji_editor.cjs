@@ -150,6 +150,14 @@ const server = http.createServer((req, res) => {
     await page.goto("http://127.0.0.1:" + server.address().port);
     const editor = page.locator('#editor [role="textbox"]');
     await editor.waitFor();
+    // Panel labels contain a rich editor and its emoji button. A click in
+    // contenteditable must not activate that button through the label default.
+    await editor.click();
+    assert.equal(await page.locator("[data-popover-layer]").count(), 0);
+    assert(await editor.evaluate((el) => el === document.activeElement));
+    await editor.locator("img").click();
+    assert.equal(await page.locator("[data-popover-layer]").count(), 0);
+    assert.equal(requests, 0);
     assert.equal(await editor.locator("img").count(), 1);
     assert.equal(await editor.textContent(), "Start  Ende");
     assert.match(await editor.locator("img").getAttribute("src"), /\.gif/);
@@ -206,6 +214,16 @@ const server = http.createServer((req, res) => {
       .locator('[data-popover-layer] button[aria-label="COLOR"]')
       .waitFor();
     const popup = page.locator("[data-popover-layer]");
+    // Returning to the text closes the open picker without reopening it or
+    // stealing the caret; subsequent typing goes to this same editor.
+    await editor.click();
+    assert.equal(await popup.count(), 0);
+    await editor.press("End");
+    await page.keyboard.type(" weiter");
+    assert((await page.locator("#editor output").textContent()).endsWith(" weiter"));
+    assert.equal(await popup.count(), 0);
+    await page.locator("#editor button").click();
+    await popup.waitFor();
     await popup.locator("select").selectOption("Nur Farbe", { force: true });
     await popup.getByRole("button", { name: "Grau", exact: true }).click();
     assert.equal(await popup.locator('button[aria-label="GRAY"]').count(), 1);
@@ -383,6 +401,8 @@ const server = http.createServer((req, res) => {
           "cross-field edits",
           "copy payload",
           "legacy animation flag",
+          "label-wrapped editor clicks",
+          "return to typing from picker",
         ],
       }),
     );

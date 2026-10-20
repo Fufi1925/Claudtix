@@ -26,13 +26,20 @@ Bot-Neustart erreichbar. Ohne bestätigte Discord-ID bleiben sie nicht einfügba
 es werden keine IDs erfunden. Neue Katalogabfragen beginnen beim Öffnen und werden zwischen den Feldern geteilt.
 In geöffneten Dialogen liegt die Auswahl innerhalb des Dialogs statt dahinter.
 
+Klicks auf Text oder Bild-Emojis im Editor aktivieren nicht den Emoji-Button,
+auch wenn das Panel beide Elemente in einem HTML-Label zusammenfasst. Ein Klick
+zurück in den Text schließt die Auswahl und erhält den Fokus zum Weiterschreiben.
+Die automatische Label-Weiterleitung wird beim Editor-Klick unterbunden;
+der ausdrückliche Klick auf den Emoji-Button funktioniert weiter.
+
 ## Geprüft
 
-- 14 Browser-Szenarien in Chromium: Animation, Markdown/XSS, Texteingabe und
+- 16 Browser-Szenarien in Chromium: Animation, Markdown/XSS, Texteingabe und
   Cursor, Einfügen, Ersetzen am Zeichenlimit, Filterwechsel, Cache bei Fehlern,
   Sticky-Editor, Dialogauswahl, Grafik-Fallback bei alter ID, leere erste
-  Katalogantwort mit Wiederherstellung, Änderungen mehrerer Felder, Kopieren
-  und alte Animationskennzeichen. Keine Browser-JavaScriptfehler.
+  Katalogantwort mit Wiederherstellung, Änderungen mehrerer Felder, Kopieren,
+  alte Animationskennzeichen, Klicks in Label-umschlossene Editoren und
+  Weiterschreiben nach geöffneter Auswahl. Keine Browser-JavaScriptfehler.
 - 65 JavaScript-Tests einschließlich fünf neuer Emoji-Regressionstests bestanden.
 - 13 gezielte Python-Testdateien unter Python 3.12 bestanden; darunter Auswahl,
   gespeicherte Nachrichten-Codes, Tickets, Abschied, Extras, Gewinnspiele,

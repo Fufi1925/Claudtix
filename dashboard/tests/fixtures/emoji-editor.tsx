@@ -20,13 +20,16 @@ function App() {
     <main>
       <h1>Emoji regression harness</h1>
       <section id="editor">
-        <EmojiText
-          value={value}
-          onChange={change}
-          limit={2000}
-          rows={3}
-          inputLabel="Nachricht bearbeiten"
-        />
+        <label>
+          <span>Beschreibung</span>
+          <EmojiText
+            value={value}
+            onChange={change}
+            limit={2000}
+            rows={3}
+            inputLabel="Nachricht bearbeiten"
+          />
+        </label>
         <output>{value}</output>
       </section>
       <section id="preview">
