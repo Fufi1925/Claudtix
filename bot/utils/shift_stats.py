@@ -159,6 +159,8 @@ async def archive_due(guild_id):
             await db.executemany("INSERT OR IGNORE INTO shift_week_stats VALUES (?,?,?,?,?,?,?,?)",
                 [(guild_id,week.isoformat(),uid,w["active_seconds"],w["pause_seconds"],w["completed_count"],w["session_count"],json.dumps(w["days"])) for uid,w in rows if w["session_count"] or w["completed_count"]])
             await db.execute("INSERT OR IGNORE INTO shift_week_closures VALUES (?,?,?,?,?)",(guild_id,week.isoformat(),(week+timedelta(days=7)).isoformat(),ZONE.key,now))
+            from utils import shift_logs
+            await shift_logs.queue(db,guild_id,"week_archive",{"start":midnight(week),"end":midnight(week+timedelta(days=7))},at=now)
             week += timedelta(days=7)
         await db.commit()
 

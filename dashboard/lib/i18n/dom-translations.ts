@@ -9525,6 +9525,9 @@ export const phrasePairs: Array<[de: string, en: string]> = [
   ["Die Einrichtung wurde entfernt. Die letzte Discord-Nachricht konnte nicht gelöscht werden.", "The configuration was removed. The last Discord message could not be deleted."],
   ["Bitte die markierten Zahlenwerte prüfen.", "Please check the highlighted number fields."],
   ["Bitte einen vorhandenen Textkanal auswählen.", "Please select an existing text channel."],
+  ["Bitte einen vorhandenen Textkanal für das Schichtprotokoll auswählen.", "Please select an existing text channel for the shift log."],
+  ["Eigene Dienstzeiten, historische Wochenstatistiken und ausstehende Schichtprotokolle", "Your duty times, historical weekly statistics and pending shift logs"],
+  ["Der Bot benötigt im Schicht-Log-Kanal Kanal ansehen, Nachrichten senden und Links einbetten.", "The bot needs View Channel, Send Messages and Embed Links in the shift log channel."],
   ["Fehlende Kanalrechte:", "Missing channel permissions:"],
   ["Sticky-Nachricht gespeichert.", "Sticky message saved."],
 

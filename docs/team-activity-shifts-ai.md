@@ -81,6 +81,9 @@ nachgeholt; die ursprüngliche Antwortfrist wird dadurch nicht verlängert.
 
 ## 3. Schichtsystem
 
+Ein separat konfigurierbarer Kanal protokolliert Schichten, Pausen und Planung.
+Einrichtung und Umfang: [Separates Schichtprotokoll](shift-logging.md).
+
 ```text
 /shift panel role:@Support
 /shift on

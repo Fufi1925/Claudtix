@@ -239,7 +239,7 @@ NEVER_EXPORT = frozenset(
         "restore_roles",
         "role_positions",
         "activity_checks", "activity_members", "activity_reports", "activity_role_actions",
-        "shift_sessions", "shift_breaks", "shift_week_stats", "shift_week_closures", "shift_panels",
+        "shift_sessions", "shift_breaks", "shift_week_stats", "shift_week_closures", "shift_panels", "shift_log_events",
         "support_cases", "support_owned_rooms", "ticket_transcripts", "teamlist_messages",
         "ticket_workflow", "ticket_feedback_requests", "ticket_ratings", "nickname_members",
         "custom_command_panels", "custom_command_marketplace",

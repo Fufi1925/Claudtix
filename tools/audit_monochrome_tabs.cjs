@@ -179,6 +179,10 @@ const server = http.createServer((req, res) => {
           { timeout: 8000 },
         )
         .catch(() => {});
+      if (process.env.AUDIT_LANGUAGE === "de") {
+        await page.evaluate(() => window.monoLanguage("de"));
+        await page.waitForTimeout(250);
+      }
       const details = await page.evaluate(() => ({
         error: window.auditError,
         missing: window.auditMissing,
@@ -285,6 +289,34 @@ const server = http.createServer((req, res) => {
           ...mobileState,
           overflow: desktop.overflow || mobileOverflow,
         };
+      }
+      if (route === "shifts" && process.env.AUDIT_SHIFT_LOGS === "1") {
+        const section = page.locator('section[aria-labelledby="shift-log-heading"]');
+        const settings = page.locator("details").filter({has:section}).first();
+        await settings.locator("summary").first().click();
+        await section.waitFor({state:"visible"});
+        assert.match(await section.locator("h3").innerText(),process.env.AUDIT_LANGUAGE==="de"?/Separates Schichtprotokoll/:/Separate shift log/);
+        await section.getByRole("combobox").click();
+        await page.getByRole("option",{name:"#shift-logs",exact:true}).click();
+        await page.locator("#team-tool-save-shifts").getByRole("button",{name:/^(Save|Speichern)$/}).click();
+        await page.waitForFunction(()=>window.auditSavedShiftConfig?.log_channel_id==="502");
+        states.push(await inspectState("Separate shift log saved"));
+        // Re-enter the real route to prove that loading restores the persisted config.
+        await page.evaluate((target)=>window.monoNavigate(target),target);
+        await page.waitForTimeout(200);
+        await page.evaluate((target)=>window.monoNavigate(target+"/shifts"),target);
+        await page.waitForTimeout(900);
+        if (process.env.AUDIT_LANGUAGE === "de") {
+          await page.evaluate(() => window.monoLanguage("de"));
+          await page.waitForTimeout(250);
+        }
+        await page.locator("details").filter({has:section}).first().locator("summary").first().click();
+        assert.match(await section.getByRole("combobox").innerText(),/shift-logs/);
+        await section.getByRole("combobox").click();
+        await page.getByRole("option",{name:/Disabled.*no log channel|Deaktiviert.*kein Log-Kanal/}).click();
+        await page.locator("#team-tool-save-shifts").getByRole("button",{name:/^(Save|Speichern)$/}).click();
+        await page.waitForFunction(()=>window.auditSavedShiftConfig?.log_channel_id===null);
+        states.push(await inspectState("Separate shift log disabled"));
       }
       const tabNames = await page
         .locator('.ct-tab-content nav button,[role="tablist"] button')

@@ -340,7 +340,7 @@ async def _change(guild, actor, action, data):
                 raise ValueError(
                     "No active shift to end. Add a handover to an already ended shift instead."
                 )
-            await shifts._finish_shift(db, current, time.time())
+            await shifts._finish_shift(db, current, time.time(),reason="handover")
             return await store.create(
                 db, guild.id, "handover", uid, {**resolved, "session_id": current["id"]}
             )

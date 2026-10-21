@@ -35,6 +35,15 @@ def validate(guild, kind, data, current):
             raise ValueError("Der Gesprächsstil darf höchstens 2000 Zeichen enthalten.")
         if config["enabled"] and not channel_id: raise ValueError("Bitte einen vorhandenen Textkanal auswählen.")
     else:
+        if kind == "shifts":
+            value=config.get("log_channel_id")
+            if value is not None:
+                channel=guild.get_channel(int(value)) if isinstance(value,str) and value.isdigit() and len(value)<=20 else None
+                if not isinstance(channel,discord.TextChannel):
+                    raise ValueError("Bitte einen vorhandenen Textkanal für das Schichtprotokoll auswählen.")
+                permissions=channel.permissions_for(guild.me) if guild.me else None
+                if not permissions or not (permissions.administrator or (permissions.view_channel and permissions.send_messages and permissions.embed_links)):
+                    raise ValueError("Der Bot benötigt im Schicht-Log-Kanal Kanal ansehen, Nachrichten senden und Links einbetten.")
         if not isinstance(config["role_ids"],list) or len(config["role_ids"])>25:
             raise ValueError("Bitte höchstens 25 Teamrollen auswählen.")
         for role_id in config["role_ids"]:
@@ -128,7 +137,7 @@ async def handle(bot,guild_id,kind,action,data=None,check_id=None,expected_diges
                 config=validate(guild,kind,data.get("config",{}),current)
                 if kind=="ai-chat": await ai_chat.save_settings(guild_id,config)
                 else:
-                    await store.save_settings(guild_id,kind,config)
+                    await store.save_settings(guild_id,kind,config,actor_id=data.get("actor"))
                     if kind=="shifts" and bot.get_cog("TeamOperations"):
                         bot.get_cog("TeamOperations")._next_reconcile.pop(guild_id,None)
                         await bot.get_cog("TeamOperations").refresh_panel(guild)
@@ -143,7 +152,7 @@ async def handle(bot,guild_id,kind,action,data=None,check_id=None,expected_diges
                         actor=str(data.get("actor",""))
                         if not actor.isdigit(): raise HTTPException(400,"Fehlende Benutzerkennung.")
                         await cog.publish_activity(guild,channel,int(actor),config)
-                    else: await cog.publish_shift_panel(guild,channel)
+                    else: await cog.publish_shift_panel(guild,channel,actor_id=data.get("actor"))
                 elif kind=="activity-check" and action in {"end","cancel","report","retry-roles"}:
                     check=await store.get_check(check_id)
                     if not check or check["guild_id"]!=guild_id: raise HTTPException(404,"Check nicht gefunden.")

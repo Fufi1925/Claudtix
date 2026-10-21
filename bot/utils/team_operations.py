@@ -9,7 +9,7 @@ import time
 import uuid
 
 import aiosqlite
-from utils import teamlist_store, team_update_store
+from utils import teamlist_store, team_update_store, shift_logs
 
 DB_PATH = "db/team_operations.db"
 _locks: dict[int, asyncio.Lock] = {}
@@ -68,7 +68,7 @@ async def connection():
                     guild_id INTEGER PRIMARY KEY, channel_id INTEGER NOT NULL, message_id INTEGER NOT NULL);
                 CREATE TABLE IF NOT EXISTS shift_roles (
                     guild_id INTEGER NOT NULL, role_id INTEGER NOT NULL, PRIMARY KEY(guild_id,role_id));
-            """)
+            """ + shift_logs.SCHEMA)
             async with db.execute("PRAGMA table_info(activity_checks)") as cursor:
                 columns={row[1] for row in await cursor.fetchall()}
             if "config_json" not in columns:
@@ -162,7 +162,8 @@ async def set_shift(member, active):
             if not eligible_member:
                 raise ValueError("Nur Mitglieder der konfigurierten Teamrollen können eine Schicht starten.")
             now = time.time()
-            await db.execute("INSERT INTO shift_sessions(guild_id,user_id,started_at) VALUES (?,?,?)", (guild_id,member.id,now))
+            cursor = await db.execute("INSERT INTO shift_sessions(guild_id,user_id,started_at) VALUES (?,?,?)", (guild_id,member.id,now))
+            await shift_logs.session_event(db,cursor.lastrowid,"shift_start",now)
         else:
             if current is None:
                 return False, None
@@ -172,19 +173,23 @@ async def set_shift(member, active):
         return True, now
 
 
-async def _finish_shift(db, current, now):
+async def _finish_shift(db, current, now, *, reason="manual"):
     ended = max(float(current["started_at"]), now)
-    await db.execute("UPDATE shift_breaks SET ended_at=MAX(started_at,?) WHERE session_id=? AND ended_at IS NULL", (ended,current["id"]))
-    await db.execute("UPDATE shift_sessions SET ended_at=? WHERE id=? AND ended_at IS NULL", (ended,current["id"]))
+    pause = await db.execute("UPDATE shift_breaks SET ended_at=MAX(started_at,?) WHERE session_id=? AND ended_at IS NULL", (ended,current["id"]))
+    if pause.rowcount:
+        await shift_logs.session_event(db,current["id"],"break_end",ended,reason=reason if reason in {"left","role_lost"} else "shift_end")
+    cursor = await db.execute("UPDATE shift_sessions SET ended_at=? WHERE id=? AND ended_at IS NULL", (ended,current["id"]))
+    if cursor.rowcount:
+        await shift_logs.session_event(db,current["id"],"shift_end",ended,reason=reason)
 
 
-async def end_shift(guild_id, user_id):
+async def end_shift(guild_id, user_id, *, reason="left"):
     """Also used when a member leaves, so an open break always closes with it."""
     async with lock(guild_id), connection() as db:
         await db.execute("BEGIN IMMEDIATE")
         current = await (await db.execute("SELECT id,started_at FROM shift_sessions WHERE guild_id=? AND user_id=? AND ended_at IS NULL", (guild_id,user_id))).fetchone()
         if current:
-            await _finish_shift(db,current,time.time())
+            await _finish_shift(db,current,time.time(),reason=reason)
         await db.commit()
 
 
@@ -202,6 +207,7 @@ async def set_pause(guild_id, user_id, active):
             await db.execute("INSERT INTO shift_breaks(session_id,guild_id,user_id,started_at) VALUES (?,?,?,?)", (session["id"],guild_id,user_id,now))
         else:
             await db.execute("UPDATE shift_breaks SET ended_at=MAX(started_at,?) WHERE id=? AND ended_at IS NULL", (now,pause["id"]))
+        await shift_logs.session_event(db,session["id"],"break_start" if active else "break_end",now)
         await db.commit()
         return True
 
@@ -246,7 +252,7 @@ DEFAULTS = {
     "activity-check": {"channel_id": None, "role_ids": [], "minutes": 1440, "title": "Team activity", "language": "en",
         "message": "", "result_text": "", "image_url": "", "color": "#83c8a1", "confirm_label": "",
         "result_roles_enabled": False, "active_role_id": None, "inactive_role_id": None},
-    "shifts": {"channel_id": None, "role_ids": [], "title": "On-Shift", "language": "en",
+    "shifts": {"channel_id": None, "log_channel_id": None, "role_ids": [], "title": "On-Shift", "language": "en",
         "message": "", "image_url": "", "color": "#83c8a1", "on_label": "On-Shift", "off_label": "Off-Shift"},
 }
 
@@ -268,12 +274,13 @@ async def settings(guild_id, kind):
     return config
 
 
-async def save_settings(guild_id, kind, config):
+async def save_settings(guild_id, kind, config, *, actor_id=None):
     async with lock(guild_id), connection() as db:
         await db.execute("INSERT OR REPLACE INTO team_tool_settings VALUES (?,?,?)", (guild_id,kind,json.dumps(config)))
         if kind == "shifts":
             await db.execute("DELETE FROM shift_roles WHERE guild_id=?", (guild_id,))
             await db.executemany("INSERT INTO shift_roles VALUES (?,?)", [(guild_id,int(role)) for role in config["role_ids"]])
+            await shift_logs.queue(db,guild_id,"settings_update",{"actor_id":str(actor_id or "")})
         await db.commit()
     return await settings(guild_id,kind)
 

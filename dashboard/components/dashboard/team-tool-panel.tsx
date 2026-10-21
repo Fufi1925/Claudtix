@@ -20,7 +20,7 @@ import { DiscordEmojiText } from "./discord-emoji";
 import styles from "./team-tool.module.css";
 
 type Kind = "activity-check" | "shifts" | "ai-chat";
-type Config = { channel_id: string | null; role_ids?: string[]; minutes?: number; title?: string; language?: string;
+type Config = { channel_id: string | null; log_channel_id?: string | null; role_ids?: string[]; minutes?: number; title?: string; language?: string;
   message?: string; result_text?: string; image_url?: string; color?: string; confirm_label?: string; on_label?: string; off_label?: string;
   result_roles_enabled?: boolean; active_role_id?: string | null; inactive_role_id?: string | null;
   enabled?: boolean; commands_enabled?: boolean; cooldown_seconds?: number; history_pairs?: number; personality?: string };
@@ -149,6 +149,18 @@ export function TeamToolPanel({ guildId, kind }: { guildId: string; kind: Kind }
           <label>{s("Discord-Textkanal", "Discord text channel")}
             <WebsiteSelect value={draft.channel_id || ""} onChange={e => change("channel_id", e.target.value || null)}><option value="">{s("Kanal auswählen", "Select a channel")}</option>{state.channels.map(channel => <option key={channel.id} value={channel.id}>#{channel.name}</option>)}</WebsiteSelect>
           </label>
+          {kind === "shifts" && <section className="rounded-xl border border-[var(--card-border)] p-4 space-y-3" aria-labelledby="shift-log-heading">
+            <h3 id="shift-log-heading" className="font-semibold">{s("Separates Schichtprotokoll", "Separate shift log")}</h3>
+            <label>{s("Schicht-Log-Kanal", "Shift log channel")}
+              <WebsiteSelect value={draft.log_channel_id || ""} onChange={e => change("log_channel_id", e.target.value || null)}>
+                <option value="">{s("Deaktiviert – kein Log-Kanal", "Disabled – no log channel")}</option>
+                {draft.log_channel_id && !state.channels.some(channel => channel.id === draft.log_channel_id) && <option value={draft.log_channel_id}>{s("Kanal nicht verfügbar", "Channel unavailable")} · {draft.log_channel_id}</option>}
+                {state.channels.map(channel => <option key={channel.id} value={channel.id}>#{channel.name}</option>)}
+              </WebsiteSelect>
+            </label>
+            <p className={styles.hint}>{s("Protokolliert Schichtbeginn und -ende, Pausen, automatische Abmeldungen, Schichtplanung, Buchungen, Tausch, Übergaben, Ziele und Abwesenheiten. Jede Meldung zeigt die beteiligten Personen und den Zeitpunkt. Die Sprache folgt dem Server-Setup.", "Logs shift starts and ends, breaks, automatic check-outs, planning, bookings, exchanges, handovers, goals and absences. Each entry shows the people involved and the time. Messages follow the server language.")}</p>
+            <p className={styles.hint}>{s("Unabhängig vom Panel-Kanal. Der Bot benötigt Kanal ansehen, Nachrichten senden und Links einbetten. Änderungen unten speichern.", "Independent of the panel channel. The bot needs View Channel, Send Messages and Embed Links. Save your changes below.")}</p>
+          </section>}
           {kind !== "ai-chat" ? <>
             <label>{s("Titel der Discord-Nachricht", "Discord message title")}<input value={draft.title || ""} maxLength={120} onChange={e => change("title", e.target.value)} /></label>
             <p className={styles.hint}>{s("Die Sprache der Discord-Nachrichten wird zentral festgelegt:", "Discord message language is managed centrally:")} <Link href={`/dashboard/guild/${guildId}/setup`}>Setup</Link></p>

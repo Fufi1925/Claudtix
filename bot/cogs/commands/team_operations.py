@@ -11,7 +11,7 @@ import discord
 from discord import app_commands
 from discord.ext import commands, tasks
 
-from utils import team_operations as store, guild_modules, shift_stats, shift_views, shift_panel
+from utils import team_operations as store, guild_modules, shift_stats, shift_views, shift_panel, shift_logs
 from utils.teamlist_render import ensure_members
 from utils.emoji import TICK, CROSS, ICONS_PAUSE
 from utils.panels import StatusCard
@@ -115,9 +115,11 @@ class TeamOperations(commands.Cog):
         self.bot.add_view(self.activity_view)
         self.bot.add_view(self.shift_view)
         self.maintain.start()
+        self.deliver_shift_logs.start()
 
     def cog_unload(self):
         self.maintain.cancel()
+        self.deliver_shift_logs.cancel()
         for task in list(self._finish_jobs.values()): task.cancel()
         self.activity_view.stop(); self.shift_view.stop()
 
@@ -459,13 +461,13 @@ class TeamOperations(commands.Cog):
                 if role.is_default(): raise ValueError("Bitte eine Teamrolle außer @everyone auswählen.")
                 config = await store.settings(interaction.guild_id,"shifts")
                 config["role_ids"] = [str(role.id)]
-                await store.save_settings(interaction.guild_id,"shifts",config)
-            message = await self.publish_shift_panel(interaction.guild,interaction.channel)
+                await store.save_settings(interaction.guild_id,"shifts",config,actor_id=interaction.user.id)
+            message = await self.publish_shift_panel(interaction.guild,interaction.channel,actor_id=interaction.user.id)
             await send_notice(interaction, tr(interaction.locale, "Schichtpanel veröffentlicht: ", "Shift panel published: ") + message.jump_url, system="shifts", tone="success")
         except ValueError as error:
             await send_notice(interaction, store.error_text(error,interaction.locale), system="shifts", tone="error")
 
-    async def publish_shift_panel(self,guild,channel):
+    async def publish_shift_panel(self,guild,channel,*,actor_id=None):
         if not enabled(guild,"shifts"): raise ValueError("Das Modul ist deaktiviert.")
         if not isinstance(channel,discord.TextChannel): raise ValueError("Bitte einen vorhandenen Textkanal auswählen.")
         self.channel_permissions(guild,channel)
@@ -485,7 +487,9 @@ class TeamOperations(commands.Cog):
                     except discord.NotFound: message=None
                 if message is None:
                     message=await channel.send(view=await shift_panel.build_public(self,guild,config=config), allowed_mentions=discord.AllowedMentions.none())
-                await db.execute("INSERT OR REPLACE INTO shift_panels VALUES (?,?,?)",(guild.id,channel.id,message.id)); await db.commit()
+                await db.execute("INSERT OR REPLACE INTO shift_panels VALUES (?,?,?)",(guild.id,channel.id,message.id))
+                await shift_logs.queue(db,guild.id,"panel_publish",{"actor_id":str(actor_id or ""),"channel_id":str(channel.id),"message_id":str(message.id)})
+                await db.commit()
         if old and old["channel_id"]!=channel.id:
             previous=guild.get_channel_or_thread(old["channel_id"])
             if previous:
@@ -551,13 +555,13 @@ class TeamOperations(commands.Cog):
 
     @commands.Cog.listener()
     async def on_member_remove(self,member):
-        await store.set_shift(member,False)
+        await store.end_shift(member.guild.id,member.id,reason="left")
         await self.refresh_panel(member.guild)
 
     @commands.Cog.listener()
     async def on_member_update(self,before,after):
         if before.roles!=after.roles and not await store.eligible(after):
-            await store.set_shift(after,False)
+            await store.end_shift(after.guild.id,after.id,reason="role_lost")
             await self.refresh_panel(after.guild)
 
     async def reconcile_shifts(self,guild):
@@ -569,7 +573,18 @@ class TeamOperations(commands.Cog):
             if member is None:
                 await store.end_shift(guild.id,row["user_id"])
             elif not await store.eligible(member):
-                await store.set_shift(member,False)
+                await store.end_shift(guild.id,member.id,reason="role_lost")
+
+    @tasks.loop(seconds=5)
+    async def deliver_shift_logs(self):
+        try:
+            await shift_logs.deliver(self.bot)
+        except Exception:
+            log.exception("Shift log delivery will retry")
+
+    @deliver_shift_logs.before_loop
+    async def before_shift_logs(self):
+        await self.bot.wait_until_ready()
 
     @tasks.loop(seconds=15)
     async def maintain(self):

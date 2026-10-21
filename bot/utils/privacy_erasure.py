@@ -186,6 +186,7 @@ def subject_export(user_id: str) -> dict[str, Any]:
         "shift_sessions": _export_rows("db/team_operations.db", "shift_sessions", "CAST(user_id AS TEXT)=?", (uid,)),
         "shift_breaks": _export_rows("db/team_operations.db", "shift_breaks", "CAST(user_id AS TEXT)=?", (uid,)),
         "shift_week_stats": _export_rows("db/team_operations.db", "shift_week_stats", "CAST(user_id AS TEXT)=?", (uid,)),
+        "shift_log_events": _export_rows("db/team_operations.db", "shift_log_events", "json_extract(data,'$.member_id')=? OR json_extract(data,'$.actor_id')=? OR json_extract(data,'$.candidate_id')=?", (uid,uid,uid)),
         "custom_bot_grants": [{key: value for key, value in row.items()
             if key in {"guild_id", "user_id", "application_id", "bot_name", "status", "updated_at", "granted_by"}}
             for row in _export_rows("db/custom_bots.db", "custom_bots", "user_id=?", (uid,))],
@@ -272,7 +273,7 @@ def subject_export(user_id: str) -> dict[str, Any]:
 
     descriptions = [
         {"key": "support_cases", "label": "Supportfälle und Bewertungen", "count": len(datasets["support_cases"]) + len(datasets["support_case_comments"]) + len(datasets["support_case_notifications"]), "purpose": "Supportzuweisung, Fallverlauf und persönliches Feedback"},
-        {"key": "shift_sessions", "label": "Schichten, Pausen und Wochenarchive", "count": len(datasets["shift_sessions"]) + len(datasets["shift_breaks"]) + len(datasets["shift_week_stats"]), "purpose": "Eigene Dienstzeiten und historische Wochenstatistiken"},
+        {"key": "shift_sessions", "label": "Schichten, Pausen und Wochenarchive", "count": len(datasets["shift_sessions"]) + len(datasets["shift_breaks"]) + len(datasets["shift_week_stats"]) + len(datasets["shift_log_events"]), "purpose": "Eigene Dienstzeiten, historische Wochenstatistiken und ausstehende Schichtprotokolle"},
         {"key": "custom_bot_grants", "label": "Custom-Bot-Freigaben", "count": len(datasets["custom_bot_grants"]), "purpose": "Eigenen Bot für den freigegebenen Server betreiben"},
         {"key": "custom_command_panels", "label": "Eigene Custom-Command-Panels", "count": len(datasets["custom_command_panels"]), "purpose": "Dauerhafte Buttons und Auswahlleisten wiederherstellen"},
         {"key": "verification_membership_watch", "label": "Laufende Verifizierungs-Blacklist-Prüfung", "count": len(datasets["verification_membership_watch"]), "purpose": "Nachprüfung und Anforderung einer neuen Verifizierung"},
@@ -459,6 +460,7 @@ def erase_subject(user_id: str, username: str = "") -> dict[str, int]:
     result["shift_breaks"] = _delete("db/team_operations.db", "shift_breaks", "CAST(user_id AS TEXT)=?", (uid,))
     result["shift_sessions"] = _delete("db/team_operations.db", "shift_sessions", "CAST(user_id AS TEXT)=?", (uid,))
     result["shift_week_stats"] = _delete("db/team_operations.db", "shift_week_stats", "CAST(user_id AS TEXT)=?", (uid,))
+    result["shift_log_events"] = _delete("db/team_operations.db", "shift_log_events", "json_extract(data,'$.member_id')=? OR json_extract(data,'$.actor_id')=? OR json_extract(data,'$.candidate_id')=?", (uid,uid,uid))
     # The supervisor stops a worker whose grant disappears and restores the
     # main bot. Credential ciphertext is removed with the account's grant.
     result["custom_bot_grants"] = _delete("db/custom_bots.db", "custom_bots", "user_id=?", (uid,))

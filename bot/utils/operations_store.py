@@ -93,6 +93,8 @@ async def audit(db, guild_id, actor, item_id, action):
         "INSERT INTO operation_audit(guild_id,actor_id,item_id,action,created_at) VALUES(?,?,?,?,?)",
         (guild_id, str(actor), item_id, action, time.time()),
     )
+    from utils import shift_logs
+    await shift_logs.planning_event(db,guild_id,actor,item_id,action)
 
 
 async def create(db, guild_id, kind, actor, data, status="open"):

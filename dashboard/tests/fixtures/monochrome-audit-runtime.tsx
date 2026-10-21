@@ -62,6 +62,7 @@ const basics = new Set([
   "saveTeamUpdate",
   "saveTeamUpdateTemplate",
 ]);
+let savedShiftConfig: any = null;
 export const api: any = new Proxy(
   {},
   {
@@ -72,6 +73,20 @@ export const api: any = new Proxy(
           ...((window as any).auditCalls || []),
           key,
         ];
+        if (key === "getTeamTool" && args[1] === "shifts") {
+          const state = structuredClone(fixtures.getTeamTool);
+          state.channels.push({id:"502",name:"shift-logs",type:"text"});
+          if (savedShiftConfig) state.config = structuredClone(savedShiftConfig);
+          return state;
+        }
+        if (key === "saveTeamTool" && args[1] === "shifts") {
+          savedShiftConfig = structuredClone(args[2]);
+          (window as any).auditSavedShiftConfig = savedShiftConfig;
+          const state = structuredClone(fixtures.getTeamTool);
+          state.config = savedShiftConfig;
+          state.channels.push({id:"502",name:"shift-logs",type:"text"});
+          return state;
+        }
         if (key === "getGuildSetup")
           return {
             guild_id: args[0],
