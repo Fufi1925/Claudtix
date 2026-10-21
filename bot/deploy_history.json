@@ -1,6 +1,12 @@
 {
  "commits": [
   {
+   "commit": "6a7f838e393ff6e5b01c703ad936b51a7f53c859",
+   "at": "1792545524",
+   "subject": "Server-Statistiken: eigene Texte und Emojis für Premium ergänzen",
+   "body": "Im Dashboard bietet jede Statistik-Karte eigene Texte, normale Emojis,\nEmoji-Vorschläge, eine Option ohne Emoji und eine aktuelle Kanalvorschau.\nMit Speichern werden bestehende Statistikkanäle umbenannt; Kanal-IDs und\nautomatische Zählung bleiben erhalten. Zurücksetzen stellt den Standard\nin der gewählten Bot-Sprache Deutsch oder Englisch wieder her. Eigene\nTexte werden nicht übersetzt. Discord unterstützt Custom-Emoji-Bilder\nnicht in Sprachkanalnamen; solche Codes werden verständlich abgelehnt.\n\nDie API erzwingt Premium unabhängig vom Dashboard, validiert Eingaben und\nbehält die Serverbeschränkung globaler Statistiken bei. Beim Kanalabgleich\nprüft der Bot Premium erneut: Nach Ablauf gelten die Standardnamen,\ngespeicherte Anpassungen bleiben für eine Verlängerung erhalten. Das\nZurücksetzen ist auch ohne Premium möglich. Die serverbezogene Migration\nverändert keine bisherigen Schalter oder Kanal-IDs.\n\nGeprüft: acht isolierte Python-Tests mit temporärer SQLite-Datenbank und\nsimulierten Discord-Aufrufen, bestehender Server-Stats-Test mit isolierten\nImports, 92 Dashboard-Tests, TypeScript und Produktions-Build erfolgreich.\nEchte Dashboard-Seite auf Deutsch und Englisch im Browser geprüft:\nBearbeiten, Speichern, erneutes Öffnen, Emoji entfernen, Premium-Sperre und\nZurücksetzen; Desktop und Mobilansicht ohne Überlauf oder JavaScript-Fehler.\nKeine echten Discord-Kanäle durch die Tests verändert. Tester-Archiv\nfortgeschrieben und Benutzung in docs/server-stats-styles.md dokumentiert."
+  },
+  {
    "commit": "43cb50066f2d386ef9ccfdfc71e41d3bc5413a6d",
    "at": "1792544464",
    "subject": "Separaten konfigurierbaren Schicht-Log-Kanal mit dauerhaftem Ereignisversand ergänzen",

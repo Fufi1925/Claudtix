@@ -77,6 +77,42 @@ class ServerStats(Cog):
                 await store.save_styles(guild.id, styles, actor)
             return await self._sync_guild(guild)
 
+    async def _rename_counter(self, channel, wanted: str) -> None:
+        """Keep the saved channel and its placement, even after a category move.
+
+        A category permission sync can remove this bot's channel access. Repair
+        only its own overwrite when Discord still permits managing permissions.
+        Never change the category's overwrites or other members' permissions.
+        """
+        me = channel.guild.me
+        permissions = channel.permissions_for(me)
+        if not permissions.view_channel or not permissions.manage_channels:
+            # VoiceChannel.permissions_for also clears manage_roles when
+            # Connect is denied. Check the explicit overwrite permission
+            # before that implicit voice-channel restriction instead.
+            explicit = discord.abc.GuildChannel.permissions_for(channel, me)
+            if not explicit.manage_roles:
+                raise RuntimeError("Statistikkanal: Bot benötigt Kanalzugriff, Verbinden und Kanäle verwalten; die Kategorie verweigert diese Rechte.")
+            overwrite = channel.overwrites_for(me)
+            overwrite.view_channel = True
+            overwrite.manage_channels = True
+            overwrite.connect = True
+            await channel.set_permissions(
+                me, overwrite=overwrite,
+                reason="CloudTIX: Zugriff auf eigenen Statistikkanal nach Kategorieänderung wiederherstellen",
+            )
+        if channel.name != wanted:
+            await channel.edit(name=wanted, reason="Server-Stats aktualisiert")
+
+    async def _update_counter(self, channel, wanted: str, errors: list) -> None:
+        try:
+            await self._rename_counter(channel, wanted)
+        except (discord.HTTPException, RuntimeError) as exc:
+            # Keep the ID: inaccessible is different from deleted. One blocked
+            # counter must not prevent the remaining channels from updating.
+            errors.append(channel.id)
+            print(f"[server_stats] Kanal {channel.id}: {exc}")
+
     async def _sync_guild(self, guild: discord.Guild) -> dict:
         from utils import feature_gates, guild_modules, guild_locale
         if not guild_modules.is_enabled(guild.id, "server-stats"):
@@ -92,15 +128,19 @@ class ServerStats(Cog):
             counts.update(await self.global_counts())
         created: list[str] = []
         deleted: list[str] = []
+        errors: list[int] = []
 
         me = guild.me
         if me is None or not me.guild_permissions.manage_channels:
             raise RuntimeError("Dem Bot fehlt das Recht „Kanäle verwalten“.")
 
-        # Niemand soll diese Zähler als normale Sprachkanäle verwenden. Der
-        # Bot kann sie dank Administrator/Manage Channels trotzdem umbenennen.
+        # Niemand soll diese Zähler als normale Sprachkanäle verwenden.
+        # Der Bot braucht eine eigene Connect-Ausnahme zum Umbenennen.
         overwrites = {
-            guild.default_role: discord.PermissionOverwrite(connect=False)
+            guild.default_role: discord.PermissionOverwrite(connect=False),
+            # Voice-channel renames require Connect even though the bot never
+            # joins these counters. Preserve the lock for everyone else.
+            guild.me: discord.PermissionOverwrite(view_channel=True, connect=True, manage_channels=True),
         }
 
         for kind in kinds:
@@ -112,7 +152,14 @@ class ServerStats(Cog):
 
             if not enabled:
                 if channel is not None:
-                    await channel.delete(reason="Server-Stats im Dashboard deaktiviert")
+                    try:
+                        await channel.delete(reason="Server-Stats im Dashboard deaktiviert")
+                    except discord.NotFound:
+                        pass
+                    except discord.HTTPException as exc:
+                        errors.append(channel.id)
+                        print(f"[server_stats] Kanal {channel.id}: {exc}")
+                        continue
                     deleted.append(kind)
                 if saved_id:
                     await store.set_channel(guild.id, kind, None)
@@ -138,8 +185,8 @@ class ServerStats(Cog):
                 )
                 await store.set_channel(guild.id, kind, channel.id)
                 created.append(kind)
-            elif channel.name != wanted:
-                await channel.edit(name=wanted, reason="Server-Stats aktualisiert")
+            else:
+                await self._update_counter(channel, wanted, errors)
 
         custom = await store.custom_entries(guild.id, include_deleted=True)
         role_counts = None
@@ -156,6 +203,10 @@ class ServerStats(Cog):
                         await channel.delete(reason="CloudTIX: Rollen-Zähler deaktiviert oder nicht verfügbar")
                     except discord.NotFound:
                         pass
+                    except discord.HTTPException as exc:
+                        errors.append(channel.id)
+                        print(f"[server_stats] Kanal {channel.id}: {exc}")
+                        continue
                     deleted.append(f"custom:{entry['id']}")
                 if entry["channel_id"]:
                     await store.set_custom_channel(guild.id, entry["id"], None)
@@ -170,10 +221,10 @@ class ServerStats(Cog):
                     reason="CloudTIX: Eigener Premium-Rollen-Zähler")
                 await store.set_custom_channel(guild.id, entry["id"], channel.id)
                 created.append(f"custom:{entry['id']}")
-            elif channel.name != wanted:
-                await channel.edit(name=wanted, reason="CloudTIX: Rollen-Zähler aktualisiert")
+            else:
+                await self._update_counter(channel, wanted, errors)
 
-        return {"counts": counts, "created": created, "deleted": deleted}
+        return {"counts": counts, "created": created, "deleted": deleted, "errors": errors}
 
     def schedule(self, guild: discord.Guild) -> None:
         self._dirty.add(guild.id)
@@ -251,6 +302,24 @@ class ServerStats(Cog):
     @commands.Cog.listener()
     async def on_guild_channel_delete(self, channel: discord.abc.GuildChannel):
         self.schedule(channel.guild)
+
+    @commands.Cog.listener()
+    async def on_guild_channel_update(self, before, after):
+        # Name-only edits include our own updates. Do not feed those back into
+        # the scheduler. Moves and permission syncs need an immediate recheck.
+        if (before.category_id != after.category_id
+                or before.overwrites != after.overwrites):
+            self.schedule(after.guild)
+
+    @commands.Cog.listener()
+    async def on_guild_role_update(self, before, after):
+        if before.permissions != after.permissions:
+            self.schedule(after.guild)
+
+    @commands.Cog.listener()
+    async def on_presence_update(self, before, after):
+        if not after.bot and (str(before.status) == "offline") != (str(after.status) == "offline"):
+            self.schedule(after.guild)
 
     @tasks.loop(minutes=10)
     async def refresh_loop(self):

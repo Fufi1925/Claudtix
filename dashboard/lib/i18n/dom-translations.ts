@@ -13,6 +13,8 @@ const generatedRows = generatedCopy as [string, string, string][];
  * tools/build_dom_translations.py neu laufen lassen.
  */
 export const phrasePairs: Array<[de: string, en: string]> = [
+  // Statistics category permissions (batch_071_server_stats_categories).
+  ["Die Kategorie-Berechtigungen blockieren einige Statistikkanäle. Erlaube dem Bot dort Kanal sehen, Verbinden und Kanäle verwalten; danach werden sie automatisch weiter aktualisiert.", "Category permissions are blocking some statistics channels. Allow the bot to View Channel, Connect and Manage Channels there; automatic updates will then resume."],
   // Premium counter appearance (batch_069_server_stats_styles).
   ["Gestrichelte Kanäle werden neu angelegt. Bestehende Kanäle erhalten beim Speichern den gewählten Text und das Emoji.", "Dashed channels will be created. Existing channels receive the selected text and emoji when you save."],
   ["Ungültiger Statistik-Zähler.", "Invalid statistics counter."],

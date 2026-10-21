@@ -55,6 +55,14 @@ async def _payload(bot, guild, settings: dict, *, premium: bool) -> dict:
         counts.update(await global_counts(bot))
 
     channels = {}
+    blocked_channels = False
+
+    def can_update(channel):
+        if channel is None or guild.me is None:
+            return False
+        permissions = channel.permissions_for(guild.me)
+        return bool(permissions.view_channel and permissions.manage_channels)
+
     for kind in store.KINDS:
         channel_id = settings[f"{kind}_channel_id"]
         channel = guild.get_channel(channel_id) if channel_id else None
@@ -62,7 +70,11 @@ async def _payload(bot, guild, settings: dict, *, premium: bool) -> dict:
             "id": str(channel_id) if channel_id else None,
             "name": getattr(channel, "name", None),
             "missing": bool(channel_id and channel is None),
+            "can_update": can_update(channel),
+            "category_id": str(channel.category_id) if channel is not None and channel.category_id else None,
         }
+        if channel is not None and not can_update(channel):
+            blocked_channels = True
 
     me = guild.me
     can_manage = bool(me and me.guild_permissions.manage_channels)
@@ -78,6 +90,8 @@ async def _payload(bot, guild, settings: dict, *, premium: bool) -> dict:
     for entry in custom:
         role = guild.get_role(entry["role_id"])
         channel = guild.get_channel(entry["channel_id"]) if entry["channel_id"] else None
+        if channel is not None and not can_update(channel):
+            blocked_channels = True
         counters.append({
             "id": entry["id"], "name": entry["name"], "emoji": entry["emoji"],
             "role_id": str(entry["role_id"]), "role_name": role.name if role else None,
@@ -85,6 +99,7 @@ async def _payload(bot, guild, settings: dict, *, premium: bool) -> dict:
             "count": role_counts.get(role.id, 0) if role_counts is not None and role else None,
             "channel_id": str(entry["channel_id"]) if entry["channel_id"] else None,
             "channel_name": getattr(channel, "name", None),
+            "can_update": can_update(channel),
         })
     return {
         "guild_id": str(guild.id),
@@ -97,7 +112,8 @@ async def _payload(bot, guild, settings: dict, *, premium: bool) -> dict:
         "counts": counts,
         "channels": channels,
         "can_manage_channels": can_manage,
-        "warning": "" if can_manage else "Dem Bot fehlt das Recht „Kanäle verwalten“.",
+        "warning": ("Dem Bot fehlt das Recht „Kanäle verwalten“." if not can_manage
+            else "Die Kategorie-Berechtigungen blockieren einige Statistikkanäle. Erlaube dem Bot dort Kanal sehen, Verbinden und Kanäle verwalten; danach werden sie automatisch weiter aktualisiert." if blocked_channels else ""),
         "custom_counters": counters,
         "custom_limit": store.MAX_CUSTOM_COUNTERS,
         "custom_warning": custom_warning,

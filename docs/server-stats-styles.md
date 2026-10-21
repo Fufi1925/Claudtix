@@ -43,3 +43,36 @@ AUDIT_LANGUAGE=de AUDIT_STATS_STYLES=1 AUDIT_STRICT=1 AUDIT_ROUTES='["server-sta
 
 Die Browserprüfung verwendet lokale API-Fixtures; sie erstellt oder verändert
 keine echten Discord-Kanäle.
+
+## Statistikkanäle in Kategorien
+
+Bestehende Standard- und Rollen-Zähler können in Discord in eine beliebige
+Kategorie verschoben werden. Der Bot behält Kanal-ID, Kategorie und Position
+bei; seine Aktualisierung bearbeitet ausschließlich den Namen. Verschieben,
+Synchronisieren der Kanalrechte und Rollen-Berechtigungsänderungen lösen nun
+wie Mitgliederänderungen einen gebündelten Abgleich aus. Änderungen des
+Online-Status werden ebenfalls berücksichtigt. Eigene Namensaktualisierungen
+lösen keine Aktualisierungsschleife aus.
+
+Wichtig für Bots ohne Administrator: Ein Discord-Sprachkanal darf nur bearbeitet
+werden, wenn der Bot auch „Verbinden“ hat. Die allgemeine Sperre für Mitglieder
+hatte zuvor auch den Bot ausgesperrt. Neue Statistikkanäle erhalten deshalb eine
+Ausnahme für das Bot-Mitglied mit Kanal sehen, Verbinden und Kanäle verwalten.
+Bei vorhandenen Kanälen ergänzt der Bot diese drei Rechte nur in seinem eigenen
+Overwrite, sofern er Berechtigungen verwalten darf. Die Kategorie-Rechte und
+Ausnahmen anderer Mitglieder oder Rollen werden nicht verändert.
+
+Falls Discord die Reparatur verweigert, bleibt der Kanal gespeichert. Andere
+Zähler werden weiter aktualisiert. Das Dashboard zeigt einen übersetzten Hinweis
+auf die fehlenden Kategorie-/Kanalrechte. Sobald die nötigen Rechte wieder
+erlaubt sind, löst die Berechtigungsänderung einen neuen Abgleich aus. Discords
+Limits für Kanalumbenennungen gelten weiterhin.
+
+Geprüft: 19 isolierte Python-Tests insgesamt, einschließlich echter
+Discord-Guild-/VoiceChannel-Objekte zur Berechtigungsberechnung, mit simulierten
+HTTP-Aufrufen. Abgedeckt sind Kategorie und Position, gesperrtes Verbinden,
+gezielte Bot-Ausnahme, neue Kanäle, Standard-/Premium-Zähler, fortgesetzte
+Aktualisierung bei Berechtigungsfehlern, fehlgeschlagenes Entfernen und
+Ereignisfilter gegen Aktualisierungsschleifen. Zusätzlich sind der bestehende
+Server-Stats-Test und die sechs Dashboard-Sprachtests erfolgreich. Es wurden
+keine echten Discord-Kanäle für diese Tests verändert.

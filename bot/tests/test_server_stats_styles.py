@@ -68,9 +68,7 @@ class CounterStyles(unittest.IsolatedAsyncioTestCase):
             channels=[self.channel],
             premium_subscription_count=0,
             default_role=object(),
-            me=types.SimpleNamespace(
-                guild_permissions=types.SimpleNamespace(manage_channels=True)
-            ),
+            me=Mock(guild_permissions=types.SimpleNamespace(manage_channels=True)),
             get_channel=lambda value: (
                 self.channel if value == self.channel.id else None
             ),
@@ -239,6 +237,293 @@ class CounterStyles(unittest.IsolatedAsyncioTestCase):
         fresh._locks = {}
         await fresh._sync_guild(self.guild)
         self.assertEqual(self.channel.edit.await_args.kwargs["name"], "Crew: 2")
+
+    def category_guild(self, *, deny_manage=False, deny_roles=False):
+        """Real discord.py permission calculation; HTTP is mocked throughout."""
+        state = Mock()
+        state.self_id = 200
+        state.user = types.SimpleNamespace(id=200)
+        state.store_user = lambda data: discord.User(state=state, data=data)
+        state.member_cache_flags = discord.MemberCacheFlags.all()
+        state.http.edit_channel_permissions = AsyncMock()
+        permissions = discord.Permissions(
+            view_channel=True, connect=True, manage_channels=True, manage_roles=True
+        )
+        denied = discord.Permissions(
+            manage_channels=deny_manage, manage_roles=deny_roles
+        )
+        data = {
+            "id": "100",
+            "name": "Counter tests",
+            "owner_id": "999",
+            "roles": [
+                {
+                    "id": "100",
+                    "name": "@everyone",
+                    "permissions": str(permissions.value),
+                },
+                {"id": "600", "name": "Players", "permissions": "0"},
+            ],
+            "members": [
+                {
+                    "user": {
+                        "id": "200",
+                        "username": "Bot",
+                        "discriminator": "0",
+                        "avatar": None,
+                        "bot": True,
+                    },
+                    "roles": [],
+                    "flags": 0,
+                }
+            ],
+            "channels": [
+                {"id": "300", "type": 4, "name": "My category", "position": 0},
+                {
+                    "id": "400",
+                    "type": 2,
+                    "name": "Old",
+                    "position": 2,
+                    "parent_id": "300",
+                    "bitrate": 64000,
+                    "user_limit": 0,
+                    "permission_overwrites": [
+                        {
+                            "id": "100",
+                            "type": 0,
+                            "allow": "0",
+                            "deny": str(denied.value),
+                        }
+                    ],
+                },
+                {
+                    "id": "401",
+                    "type": 2,
+                    "name": "Other",
+                    "position": 3,
+                    "parent_id": "300",
+                    "bitrate": 64000,
+                    "user_limit": 0,
+                },
+            ],
+        }
+        return discord.Guild(state=state, data=data), state
+
+    async def test_category_channel_keeps_id_category_and_position(self):
+        guild, state = self.category_guild()
+        await store.set_channel(100, "humans", 400)
+        calls = []
+
+        async def edit(channel, **kwargs):
+            calls.append((channel.id, kwargs))
+
+        with patch.object(discord.VoiceChannel, "edit", edit):
+            await self.cog._sync_guild(guild)
+        self.assertEqual(
+            calls,
+            [(400, {"name": "👤 Members: 0", "reason": "Server-Stats aktualisiert"})],
+        )
+        self.assertEqual((await store.get(100))["humans_channel_id"], 400)
+        self.assertEqual(guild.get_channel(400).category_id, 300)
+        self.assertEqual(guild.get_channel(400).position, 2)
+        state.http.edit_channel_permissions.assert_not_awaited()
+
+    async def test_category_deny_repairs_only_bot_overwrite(self):
+        guild, state = self.category_guild(deny_manage=True)
+        channel = guild.get_channel(400)
+        self.assertFalse(channel.permissions_for(guild.me).manage_channels)
+        before = dict(channel.overwrites)
+        with patch.object(discord.VoiceChannel, "edit", AsyncMock()) as edit:
+            await self.cog._rename_counter(channel, "Members: 3")
+        edit.assert_awaited_once_with(
+            name="Members: 3", reason="Server-Stats aktualisiert"
+        )
+        args = state.http.edit_channel_permissions.await_args
+        self.assertEqual(args.args[:2], (400, 200))
+        self.assertEqual(args.args[4], 1)
+        allow = discord.Permissions(int(args.args[2]))
+        self.assertTrue(allow.view_channel)
+        self.assertTrue(allow.manage_channels)
+        self.assertTrue(allow.connect)
+        self.assertFalse(allow.administrator)
+        self.assertEqual(channel.overwrites, before)
+        self.assertEqual(channel.category_id, 300)
+
+    async def test_locked_voice_channel_connect_deny_can_be_repaired(self):
+        guild, state = self.category_guild()
+        channel = guild.get_channel(400)
+        channel._fill_overwrites(
+            {
+                "permission_overwrites": [
+                    {
+                        "id": "100",
+                        "type": 0,
+                        "allow": "0",
+                        "deny": str(discord.Permissions(connect=True).value),
+                    }
+                ]
+            }
+        )
+        self.assertFalse(channel.permissions_for(guild.me).manage_roles)
+        self.assertTrue(
+            discord.abc.GuildChannel.permissions_for(channel, guild.me).manage_roles
+        )
+        with patch.object(discord.VoiceChannel, "edit", AsyncMock()) as edit:
+            await self.cog._rename_counter(channel, "Members: 3")
+        edit.assert_awaited_once()
+        args = state.http.edit_channel_permissions.await_args
+        self.assertEqual(args.args[:2], (400, 200))
+        self.assertTrue(discord.Permissions(int(args.args[2])).connect)
+        self.assertEqual(channel.category_id, 300)
+
+    async def test_new_counter_keeps_everyone_locked_and_grants_bot_access(self):
+        guild, state = self.category_guild()
+        await store.set_channel(100, "humans", None)
+        with patch.object(
+            discord.Guild,
+            "create_voice_channel",
+            AsyncMock(return_value=guild.get_channel(400)),
+        ) as create:
+            await self.cog._sync_guild(guild)
+        overwrites = create.await_args.kwargs["overwrites"]
+        self.assertFalse(overwrites[guild.default_role].connect)
+        self.assertTrue(overwrites[guild.me].connect)
+        self.assertTrue(overwrites[guild.me].view_channel)
+        self.assertTrue(overwrites[guild.me].manage_channels)
+        self.assertIsNone(overwrites[guild.me].administrator)
+
+    async def test_discord_permission_error_only_skips_affected_channel(self):
+        guild, state = self.category_guild()
+        await store.set_channel(100, "humans", 400)
+        await store.save(100, {"bots_enabled": True})
+        await store.set_channel(100, "bots", 401)
+        calls = []
+
+        async def edit(channel, **kwargs):
+            if channel.id == 400:
+                raise discord.Forbidden(
+                    types.SimpleNamespace(status=403, reason="Forbidden"),
+                    "Missing permissions",
+                )
+            calls.append(channel.id)
+
+        with patch.object(discord.VoiceChannel, "edit", edit):
+            result = await self.cog._sync_guild(guild)
+        self.assertEqual(result["errors"], [400])
+        self.assertEqual(calls, [401])
+        self.assertEqual((await store.get(100))["humans_channel_id"], 400)
+
+    async def test_blocked_disabled_counter_preserves_id_and_does_not_stop_updates(
+        self,
+    ):
+        guild, state = self.category_guild()
+        await store.save(100, {"humans_enabled": False, "bots_enabled": True})
+        await store.set_channel(100, "humans", 400)
+        await store.set_channel(100, "bots", 401)
+        denied = discord.Forbidden(
+            types.SimpleNamespace(status=403, reason="Forbidden"), "Missing permissions"
+        )
+        with patch.object(
+            discord.VoiceChannel, "delete", AsyncMock(side_effect=denied)
+        ), patch.object(discord.VoiceChannel, "edit", AsyncMock()) as edit:
+            result = await self.cog._sync_guild(guild)
+        self.assertEqual(result["errors"], [400])
+        edit.assert_awaited_once_with(
+            name="🤖 Bots: 1", reason="Server-Stats aktualisiert"
+        )
+        self.assertEqual((await store.get(100))["humans_channel_id"], 400)
+
+    async def test_blocked_counter_does_not_stop_other_counters(self):
+        guild, state = self.category_guild(deny_manage=True, deny_roles=True)
+        await store.set_channel(100, "humans", 400)
+        await store.save(100, {"bots_enabled": True})
+        await store.set_channel(100, "bots", 401)
+        calls = []
+
+        async def edit(channel, **kwargs):
+            calls.append(channel.id)
+
+        with patch.object(discord.VoiceChannel, "edit", edit):
+            result = await self.cog._sync_guild(guild)
+        self.assertEqual(result["errors"], [400])
+        self.assertEqual(calls, [401])
+        self.assertEqual((await store.get(100))["humans_channel_id"], 400)
+        state.http.edit_channel_permissions.assert_not_awaited()
+        result = await route._payload(
+            self.bot, guild, await store.get(100), premium=False
+        )
+        self.assertFalse(result["channels"]["humans"]["can_update"])
+        self.assertEqual(result["channels"]["humans"]["category_id"], "300")
+        self.assertTrue(result["warning"])
+
+    async def test_custom_role_counter_in_category_updates_without_moving(self):
+        guild, state = self.category_guild(deny_manage=True)
+        await store.save(100, {"humans_enabled": False})
+        await store.save_custom(
+            100,
+            [
+                {
+                    "id": "players",
+                    "name": "Players",
+                    "emoji": "🎮",
+                    "role_id": 600,
+                    "enabled": True,
+                }
+            ],
+            "500",
+        )
+        await store.set_custom_channel(100, "players", 400)
+        with patch.object(discord.VoiceChannel, "edit", AsyncMock()) as edit:
+            result = await self.cog._sync_guild(guild)
+        self.assertEqual(result["errors"], [])
+        edit.assert_awaited_once_with(
+            name="🎮 Players: 0", reason="Server-Stats aktualisiert"
+        )
+        self.assertEqual(guild.get_channel(400).category_id, 300)
+        self.assertEqual((await store.custom_entries(100))[0]["channel_id"], 400)
+        self.assertEqual(
+            state.http.edit_channel_permissions.await_args.args[:2], (400, 200)
+        )
+
+    async def test_role_permission_changes_recheck_statistics(self):
+        self.cog.schedule = Mock()
+        before = types.SimpleNamespace(permissions=discord.Permissions.none())
+        after = types.SimpleNamespace(
+            permissions=discord.Permissions(manage_channels=True), guild=self.guild
+        )
+        await self.cog.on_guild_role_update(before, after)
+        self.cog.schedule.assert_called_once_with(self.guild)
+        self.cog.schedule.reset_mock()
+        before.permissions = after.permissions
+        await self.cog.on_guild_role_update(before, after)
+        self.cog.schedule.assert_not_called()
+
+    async def test_category_and_permission_updates_schedule_but_name_edits_do_not(self):
+        self.cog.schedule = Mock()
+        before = types.SimpleNamespace(category_id=None, overwrites={}, name="Old")
+        after = types.SimpleNamespace(
+            category_id=300, overwrites={}, name="Old", guild=self.guild
+        )
+        await self.cog.on_guild_channel_update(before, after)
+        self.cog.schedule.assert_called_once_with(self.guild)
+        self.cog.schedule.reset_mock()
+        before.category_id = 300
+        after.name = "New name"
+        await self.cog.on_guild_channel_update(before, after)
+        self.cog.schedule.assert_not_called()
+        after.overwrites = {"role": "deny"}
+        await self.cog.on_guild_channel_update(before, after)
+        self.cog.schedule.assert_called_once_with(self.guild)
+
+    async def test_online_counter_only_refreshes_for_counted_presence_changes(self):
+        self.cog.schedule = Mock()
+        before = types.SimpleNamespace(status="online")
+        after = types.SimpleNamespace(status="idle", bot=False, guild=self.guild)
+        await self.cog.on_presence_update(before, after)
+        self.cog.schedule.assert_not_called()
+        after.status = "offline"
+        await self.cog.on_presence_update(before, after)
+        self.cog.schedule.assert_called_once_with(self.guild)
 
 
 if __name__ == "__main__":
