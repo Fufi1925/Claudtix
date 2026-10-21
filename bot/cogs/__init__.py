@@ -133,6 +133,7 @@ _COG_IMPORTS = {'Help': ('.commands.help', 'Help'),
  'FeatureEnforcement': ('.events.feature_enforcement', 'FeatureEnforcement'),
  'GuildSettingsEnforcement': ('.events.guild_settings_enforcement', 'GuildSettingsEnforcement'),
  'GuildHistory': ('.events.guild_history', 'GuildHistory'),
+ 'PremiumBoosts': ('.events.premium_boosts', 'PremiumBoosts'),
  'ServerStats': ('.events.server_stats', 'ServerStats'),
  '_antinuke': ('.universitybot.antinuke', '_antinuke'),
  '_extra': ('.universitybot.extra', '_extra'),
@@ -378,6 +379,7 @@ async def setup(bot: universitybot):
   await bot.add_cog(GuildSettingsEnforcement(bot))
   await bot.add_cog(GuildHistory(bot))
   await bot.add_cog(ServerStats(bot))
+  await bot.add_cog(PremiumBoosts(bot))
 
 
   await bot.add_cog(AntiMemberUpdate(bot))

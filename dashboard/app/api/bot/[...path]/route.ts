@@ -1332,6 +1332,19 @@ async function authorize(
   if (scope === "premium") {
     const session = await getServerSession(authOptions);
     if (!session?.user?.id) return { ok: false, response: deny(401, "Not signed in.") };
+    if (rest[0] === "admin" && rest[1] === "boosts" && request.method !== "GET" &&
+        request.headers.get("origin") !== new URL(websiteOrigin(new URL(request.url).origin)).origin)
+      return {ok:false,response:deny(403,"Invalid request origin.")};
+    if (rest[0] === "boosts") {
+      const valid = (request.method === "GET" && (rest.length === 1 ||
+        (rest.length === 4 && rest[1] === "orders" && /^[a-f0-9]{32}$/.test(rest[2]) && rest[3] === "confirmation"))) ||
+        (request.method === "POST" && ((rest.length === 2 && ["orders", "check"].includes(rest[1])) ||
+        (rest.length === 4 && rest[1] === "orders" && /^[a-f0-9]{32}$/.test(rest[2]) && rest[3] === "withdraw")));
+      if (!valid) return {ok:false,response:deny(404,"Unknown boost redemption action.")};
+      if (request.method === "POST" && request.headers.get("origin") !== new URL(websiteOrigin(new URL(request.url).origin)).origin)
+        return {ok:false,response:deny(403,"Invalid request origin.")};
+      return {ok:true};
+    }
     if (rest[0] === "slots") {
       const valid = request.method === "POST" && (
         (rest.length === 2 && rest[1] === "assign") ||

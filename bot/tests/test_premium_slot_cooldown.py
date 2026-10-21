@@ -156,11 +156,12 @@ class SlotRouteTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual((await self.client.post('/premium/slots/1/release', json={'actor': '999'})).status_code, 400)
         self.assertTrue(store.guild_status(10)['runtime'])
 
-    async def test_request_requires_explicit_plan_and_supports_lifetime(self):
-        self.assertEqual((await self.client.post('/premium/purchase-request', json={'actor': '200'})).status_code, 400)
-        result = await self.client.post('/premium/purchase-request', json={'actor': '200', 'duration_days': 0})
-        self.assertEqual(result.status_code, 200)
-        self.assertEqual(store.list_requests()[0]['duration_days'], 0)
+    async def test_old_purchase_requests_are_retired_including_lifetime(self):
+        for payload in ({'actor':'200'}, {'actor':'200','duration_days':0}, {'actor':'200','duration_days':30}):
+            response=await self.client.post('/premium/purchase-request',json=payload)
+            self.assertEqual(response.status_code,410)
+        self.assertEqual(store.list_requests(),[])
+
 
 
 if __name__ == '__main__': unittest.main()

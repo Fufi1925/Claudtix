@@ -110,7 +110,6 @@ export default async function AccountPage() {
     : "Free";
   const lastActive = realStats?.last_active ? new Date(realStats.last_active * 1000) : null;
   const premiumSlots = Array.isArray(premium?.slots) ? premium.slots : [];
-  const premiumRequests = Array.isArray(premium?.purchase_requests) ? premium.purchase_requests : [];
   const premiumDaysLeft = remainingDays(premium?.expires_at);
   const guildById = new Map(manageableGuilds.map(guild => [String(guild.id), guild]));
 
@@ -156,7 +155,7 @@ export default async function AccountPage() {
             {premium?.premium ? <>
               <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                 <PremiumFact label="Status" value="Premium aktiv" detail={premium.lifetime ? "Lebenslanger Zugang" : `${premiumDaysLeft} Tage verbleibend`} icon={CheckCircle2} />
-                <PremiumFact label="Gekauft / vergeben" value={formatTimestamp(premium.granted_at)} detail={premium.source === "purchase_request" ? "Bestätigte Kaufanfrage" : "Durch einen Admin vergeben"} icon={CalendarDays} />
+                <PremiumFact label="Gekauft / vergeben" value={formatTimestamp(premium.granted_at)} detail={premium.source === "boost" ? "Boost-Prämie" : premium.source === "purchase_request" ? "Historische Freigabe" : "Durch einen Admin vergeben"} icon={CalendarDays} />
                 <PremiumFact label="Läuft ab" value={premium.lifetime ? "Lebenslang" : formatTimestamp(premium.expires_at)} detail={premium.lifetime ? "Lifetime" : `${premium.duration_days || "–"}-Tage-Paket`} icon={Clock3} />
                 <PremiumFact label="Serverplätze" value={`${premiumSlots.length} von 3 belegt`} detail={`${premium.available_slots ?? 3 - premiumSlots.length} Plätze verfügbar`} icon={Server} />
               </div>
@@ -164,7 +163,7 @@ export default async function AccountPage() {
                 <div className="mb-2 flex justify-between text-xs"><span className="font-bold text-slate-400">Verbleibende Laufzeit</span><span className="text-amber-300">{premiumDaysLeft} Tage</span></div>
                 <div className="h-2 overflow-hidden rounded-full bg-slate-800"><div className="h-full rounded-full bg-gradient-to-r from-amber-500 to-yellow-300" style={{ width: `${Math.max(2, Math.min(100, (premiumDaysLeft / Math.max(1, premium.duration_days || 1)) * 100))}%` }} /></div>
               </div>}
-            </> : <div className="flex flex-col gap-4 rounded-2xl border border-dashed border-slate-700 p-5 sm:flex-row sm:items-center"><Gem className="h-8 w-8 text-slate-600"/><div className="flex-1"><h3 className="font-black text-white">Noch kein aktives Premium</h3><p className="mt-1 text-sm text-slate-500">Sende eine Kaufanfrage für 30 Tage, ein Jahr oder Lifetime und erhalte drei Serverplätze.</p></div><Link href="/dashboard/premium" className="rounded-xl border border-amber-400/30 px-4 py-2.5 text-center text-sm font-bold text-amber-300">Pakete ansehen</Link></div>}
+            </> : <div className="flex flex-col gap-4 rounded-2xl border border-dashed border-slate-700 p-5 sm:flex-row sm:items-center"><Gem className="h-8 w-8 text-slate-600"/><div className="flex-1"><h3 className="font-black text-white">Noch kein aktives Premium</h3><p className="mt-1 text-sm text-slate-500">Löse nach Freigabe des Angebots Premium über Server-Boosts ein und erhalte drei Serverplätze.</p></div><Link href="/dashboard/premium" className="rounded-xl border border-amber-400/30 px-4 py-2.5 text-center text-sm font-bold text-amber-300">Pakete ansehen</Link></div>}
 
             <div className="mt-6 grid gap-3 md:grid-cols-3">
               {[1, 2, 3].map(slotNo => {
@@ -179,10 +178,7 @@ export default async function AccountPage() {
               })}
             </div>
 
-            {premiumRequests.length > 0 && <div className="mt-6 border-t border-slate-800 pt-5">
-              <h3 className="font-black text-white">Kauf- und Anfrageverlauf</h3>
-              <div className="mt-3 space-y-2">{premiumRequests.map((request: any) => <div key={request.id} className="flex flex-col gap-2 rounded-xl border border-slate-800 bg-black/10 px-4 py-3 sm:flex-row sm:items-center"><div className="flex-1"><p className="text-sm font-bold text-white">{request.duration_days === 0 ? "Lifetime" : `${request.duration_days}-Tage-Paket`}</p><p className="mt-0.5 text-xs text-slate-600">Angefragt am {formatTimestamp(request.created_at)}</p></div><span className={`w-fit rounded-full px-2.5 py-1 text-[11px] font-black ${request.status === "approved" ? "bg-emerald-500/10 text-emerald-300" : request.status === "pending" ? "bg-amber-400/10 text-amber-300" : "bg-slate-800 text-slate-400"}`}>{request.status === "approved" ? `Bestätigt${request.decided_at ? ` am ${formatTimestamp(request.decided_at)}` : ""}` : request.status === "pending" ? "Wird geprüft" : request.status === "denied" ? "Abgelehnt" : "Beendet"}</span></div>)}</div>
-            </div>}
+
           </div>
         </section>
 

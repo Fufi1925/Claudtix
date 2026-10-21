@@ -213,11 +213,8 @@ async def my_premium(user_id: int, bot: "universitybot" = Depends(get_bot)):
 
 @router.post("/purchase-request", summary="Request one Premium plan")
 async def create_purchase_request(data: dict):
-    actor = _code_actor(data)
-    try:
-        return premium_membership.request_purchase(actor, int(data.get("duration_days")))
-    except (TypeError, ValueError) as exc:
-        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    _code_actor(data)
+    raise HTTPException(status_code=410, detail="Premium purchase requests have been discontinued. Boost redemption is not available yet.")
 
 
 @router.post("/slots/assign", summary="Assign one available Premium slot")
@@ -398,19 +395,9 @@ async def premium_v2_accounts(bot: "universitybot" = Depends(get_bot)):
 
 @router.post("/requests/{request_id}/decide", summary="Approve or deny a Premium purchase request")
 async def decide_purchase_request(request_id: int, data: dict, bot: "universitybot" = Depends(get_bot)):
-    try:
-        approved = bool(data.get("approve"))
-        result = premium_membership.decide_request(request_id, approved, str(data.get("actor") or "dashboard"))
-        if approved:
-            from utils import premium_notice
-            premium_notice.zuruecksetzen(result["user_id"])
-    except ValueError as exc:
-        raise HTTPException(status_code=400, detail=str(exc)) from exc
-    dm_sent = None
-    if approved:
-        from utils.premium_notifications import notify_approved
-        dm_sent = await notify_approved(bot,result)
-    return {"status": "ok", "result": result, "dm_sent": dm_sent}
+    # Keep the old URL as an explicit tombstone for stale browser tabs.
+    # Historical requests never activate new access or send an approval DM.
+    raise HTTPException(status_code=410, detail="Premium purchase requests have been discontinued.")
 
 
 @router.post("/redeem", summary="Redeem a licence key")
@@ -1234,3 +1221,123 @@ async def revoke_trial(data: dict):
         detail=f"user={user_id}",
     )
     return {"status": "success", "result": "Die Probewoche wurde beendet."}
+
+
+@router.get("/boosts", summary="Own boost offers and redemptions")
+async def boost_status(actor: str = "", language: str = "en"):
+    from utils import premium_boosts as rewards
+    _code_actor({"actor": actor})
+    language = "de" if language == "de" else "en"
+    return {**rewards.catalog(language), "orders": await asyncio.to_thread(rewards.orders, actor)}
+
+
+@router.post("/boosts/orders", summary="Accept boost reward terms")
+async def boost_order(data: dict, bot: "universitybot" = Depends(get_bot)):
+    from utils import premium_boosts as rewards
+    from api.dependencies import run_on_bot_loop
+    actor = _code_actor(data)
+    language = "de" if data.get("language") == "de" else "en"
+    if premium_membership._tester_access(actor):
+        raise HTTPException(400, "Your account already has Tester Premium.")
+    cog = bot.get_cog("PremiumBoosts")
+    if cog is None or bot.get_guild(rewards.HOME_GUILD_ID) is None:
+        raise HTTPException(503, "Boost verification is not ready. No redemption has been registered.")
+    try:
+        order = await asyncio.to_thread(rewards.create_order, actor, data.get("plan"), data.get("consent"), language)
+    except ValueError as exc:
+        raise HTTPException(400, str(exc)) from exc
+    await run_on_bot_loop(cog.check_user(actor))
+    return {"order": next(item for item in await asyncio.to_thread(rewards.orders, actor) if item["id"] == order["id"]),
+            "support_invite": rewards.catalog(language)["support_invite"]}
+
+
+@router.post("/boosts/check", summary="Recheck own official Discord booster status")
+async def boost_check(data: dict, bot: "universitybot" = Depends(get_bot)):
+    from api.dependencies import run_on_bot_loop
+    actor = _code_actor(data)
+    cog = bot.get_cog("PremiumBoosts")
+    if cog is None:
+        raise HTTPException(503, "Boost verification is not ready.")
+    await run_on_bot_loop(cog.check_user(actor))
+    return await boost_status(actor, data.get("language", "en"))
+
+
+@router.get("/boosts/orders/{order_id}/confirmation", summary="Download own boost acceptance and current status")
+async def boost_confirmation(order_id: str, actor: str = ""):
+    from utils import premium_boosts as rewards
+    _code_actor({"actor": actor})
+    try:
+        return await asyncio.to_thread(rewards.confirmation, actor, order_id)
+    except ValueError as exc:
+        raise HTTPException(404, str(exc)) from exc
+
+
+@router.post("/boosts/orders/{order_id}/withdraw", summary="Withdraw own boost redemption")
+async def boost_withdraw(order_id: str, data: dict, bot: "universitybot" = Depends(get_bot)):
+    from utils import premium_boosts as rewards, feature_gates
+    actor = _code_actor(data)
+    try:
+        result = await asyncio.to_thread(rewards.withdraw, actor, order_id)
+    except ValueError as exc:
+        raise HTTPException(400, str(exc)) from exc
+    await feature_gates.refresh_premium_guilds()
+    cog = bot.get_cog("PremiumBoosts")
+    if cog is not None:
+        from api.dependencies import run_on_bot_loop
+        await run_on_bot_loop(cog.changed())
+    return {"order": result}
+
+
+def _boost_staff(actor):
+    _code_actor({"actor": actor})
+    if not dashboard_roles.is_owner(actor) and not dashboard_roles.has_permission(actor, "premium.manage"):
+        raise HTTPException(403, "Premium management permission is required.")
+
+
+@router.get("/admin/boosts", summary="Boost redemptions requiring staff verification")
+async def admin_boosts(actor: str = ""):
+    from utils import premium_boosts as rewards
+    _boost_staff(actor)
+    return {"orders": await asyncio.to_thread(rewards.orders), "launch": await asyncio.to_thread(rewards.launch_settings), "can_activate": dashboard_roles.is_owner(actor)}
+
+
+@router.post("/admin/boosts/{order_id}/decide", summary="Attest or revoke a boost reward")
+async def decide_boost(order_id: str, data: dict, bot: "universitybot" = Depends(get_bot)):
+    from utils import premium_boosts as rewards, feature_gates
+    from api.dependencies import run_on_bot_loop
+    actor = _code_actor(data)
+    _boost_staff(actor)
+    if data.get("verified") is not True:
+        raise HTTPException(400, "Explicit verification is required.")
+    target = next((item for item in await asyncio.to_thread(rewards.orders) if item["id"] == order_id), None)
+    if target is None:
+        raise HTTPException(404, "Boost redemption not found.")
+    cog = bot.get_cog("PremiumBoosts")
+    if data.get("action") == "approve":
+        if cog is None:
+            raise HTTPException(503, "Boost verification is not ready.")
+        await run_on_bot_loop(cog.check_user(target["user_id"], force=True))
+    try:
+        result = await asyncio.to_thread(rewards.manual_decision, order_id, actor, data.get("action"), both_since=data.get("both_since"), note=data.get("note", ""))
+    except (ValueError, TypeError) as exc:
+        raise HTTPException(400, str(exc)) from exc
+    await feature_gates.refresh_premium_guilds()
+    if cog is not None:
+        await run_on_bot_loop(cog.changed())
+    await feature_audit.log_action("premium_boost_review", actor=actor, detail=f"order={order_id}; action={data.get('action')}; user={target['user_id']}")
+    return {"order": result}
+
+
+@router.post("/admin/boosts/settings", summary="Activate boost redemption after Discord setup")
+async def boost_launch_settings(data: dict):
+    from utils import premium_boosts as rewards
+    actor = _code_actor(data)
+    if not dashboard_roles.is_owner(actor):
+        raise HTTPException(403, "Only the deployment owner can activate boost offers.")
+    try:
+        result = await asyncio.to_thread(rewards.set_launch, data.get("enabled"), actor,
+            monetization=data.get("monetization"), terms_reviewed=data.get("terms_reviewed"))
+    except ValueError as exc:
+        raise HTTPException(400, str(exc)) from exc
+    await feature_audit.log_action("premium_boost_launch", actor=actor, detail=f"enabled={result['enabled']}; version={rewards.VERSION}")
+    return result

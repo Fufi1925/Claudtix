@@ -1,4 +1,5 @@
 "use client";
+import { PremiumBoostsAdmin } from "./premium-boosts-admin";
 import { DashboardReloadAction } from "@/components/dashboard/dashboard-page-header";
 
 /**
@@ -45,7 +46,6 @@ import { api } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import { CountUp, Reveal } from "@/components/ui/reveal";
 import { PremiumTrials } from "@/components/dashboard/premium-trials";
-import { PremiumRequestsAdmin } from "@/components/dashboard/premium-requests-admin";
 import { PremiumServerAdmin } from "@/components/dashboard/premium-server-admin";
 import { PremiumKeys } from "@/components/dashboard/premium-keys";
 import { PremiumCodes } from "@/components/dashboard/premium-codes";
@@ -282,9 +282,9 @@ export function PremiumAdmin() {
 
   return (
     <div className="space-y-5">
+      <PremiumBoostsAdmin />
       <DashboardReloadAction onReload={() => void laden()} busy={false} label="Premium-Konten aktualisieren" />
 
-      <PremiumRequestsAdmin />
       <section className="overflow-hidden rounded-xl border border-white/[.06] cloudtix-admin-card bg-[#222222]">
         <div className="flex flex-col gap-4 border-b border-white/[.06] px-5 py-4 sm:flex-row sm:items-center">
           <div className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-amber-400/10">

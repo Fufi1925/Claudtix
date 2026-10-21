@@ -324,7 +324,7 @@ def main():
           ('<PremiumHinweis />', '<ServerPremiumHinweis />'),
           ()),
          ('dashboard/components/dashboard/premium-panel.tsx',
-          ('api.requestPremiumPurchase(plan)', 'api.assignPremiumSlot', 'status.premium'),
+          ('PremiumBoosts', 'api.assignPremiumSlot', 'status.premium'),
           ())]
     )
 

@@ -309,7 +309,7 @@ def test_oberflaeche():
            'status.lifetime',
            'status.expires_at',
            'api.assignPremiumSlot',
-           'api.requestPremiumPurchase',
+           'PremiumBoosts',
            '[1, 2, 3]'),
           ())]
     )

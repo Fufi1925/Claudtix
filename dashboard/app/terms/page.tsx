@@ -1,6 +1,7 @@
 import { linkPreviewMetadata } from "@/lib/link-preview-metadata";
 import { previewBySlug } from "@/lib/link-previews";
 import React from "react";
+import { PremiumBoostLegal } from "@/components/premium-boost-legal";
 import { Scale } from "lucide-react";
 import { LegalPage, Section } from "@/components/legal-page";
 import {
@@ -43,9 +44,7 @@ export default function TermsPage() {
     >
       <Section title="Worum es geht">
         <p>
-          {BRAND} ist ein kostenloser Discord-Bot mit Web-Dashboard, betrieben
-          als privates Projekt. Wer den Bot auf einen Server einlädt oder das
-          Dashboard benutzt, akzeptiert diese Bedingungen.
+          {BRAND} bietet einen Discord-Bot mit Web-Dashboard, kostenlosen Basisfunktionen und optionalen Premium-Prämien an. Für die Nutzung gelten diese Bedingungen.
         </p>
         <p>
           Zusätzlich gelten die{" "}
@@ -74,9 +73,11 @@ export default function TermsPage() {
         <p>
           Den Bot auf eigenen Servern einsetzen, konfigurieren und benutzen —
           privat wie in Vereinen, Klassen oder Lerngruppen. Es gibt keine
-          Nutzerobergrenze und keine kostenpflichtigen Funktionen.
+          Nutzerobergrenze. Für optionale Premium-Prämien gelten die unten beschriebenen Bedingungen.
         </p>
       </Section>
+
+      <PremiumBoostLegal />
 
       <Section title="Was nicht erlaubt ist">
         <ul className="list-disc pl-5 space-y-2 text-slate-400">
@@ -140,10 +141,7 @@ export default function TermsPage() {
           vorhersehbaren Schaden.
         </p>
         <p>
-          Für Datenverluste, entgangene Konfigurationen oder Folgen von
-          Ausfällen wird darüber hinaus nicht gehaftet. Es handelt sich um
-          ein kostenloses Angebot — wichtige Konfigurationen sollten
-          exportiert und selbst gesichert werden.
+          Gesetzliche Rechte bei Mängeln digitaler Dienstleistungen und sonstige zwingende Verbraucherrechte bleiben unberührt. Wichtige Konfigurationen sollten regelmäßig exportiert und gesichert werden.
         </p>
       </Section>
 

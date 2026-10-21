@@ -1,0 +1,66 @@
+{
+  "en": {
+    "plans": [
+      {
+        "id": "one",
+        "boosts": 1,
+        "months": 2,
+        "manual": false
+      },
+      {
+        "id": "two",
+        "boosts": 2,
+        "months": 5,
+        "manual": true
+      }
+    ],
+    "terms": {
+      "version": "boost-2026-10-21-v1",
+      "operator": "Laurenz Spicker",
+      "address": "Berliner Straße 4, 13187 Berlin",
+      "email": "fufi1925@proton.me",
+      "summary": "1 boost: 2 calendar months of Premium. 2 boosts: 5 calendar months of Premium with manual verification. Three server slots. No automatic reward renewal.",
+      "holding": "Keep boosting for at least 28 consecutive days. A new boost uses the start confirmed by Discord. For two boosts staff verify the shared start and check again after 28 days. Early removal ends the boost reward. The two-boost reward pauses after 28 days until the final check. Independently acquired access is retained.",
+      "verification": "Discord does not expose a per-user boost count to bots. Loss of all boosts is detected automatically. Loss of one of two boosts requires staff verification. API outages are not evidence of boost removal.",
+      "costs": "The consideration is 1 or 2 server boosts on the support server. CloudTIX collects no payment. Boosts or Nitro may cost money and renew automatically at Discord. Discord checkout displays the applicable price and terms. Following the link does not purchase a boost.",
+      "withdrawal": "Any applicable statutory withdrawal right is retained. Within 14 days of registering, withdraw the reward in the dashboard or by email to the operator. Suggested wording: I withdraw my Boost Premium redemption, order ID, Discord ID, date. We acknowledge receipt. Manage Discord subscriptions separately with Discord; we cannot independently refund their charges. Consent to immediate service does not in itself extinguish a withdrawal right for this ongoing service on activation.",
+      "reuse": "Each continuous boosting period can be redeemed once. Existing boosts older than 28 days can qualify for the one-boost offer. Reward access starts on activation, after staff approval for two boosts."
+    },
+    "support_invite": "https://discord.gg/F3TedBAVZT",
+    "support_guild_id": "1530378233579704370",
+    "minimum_days": 28,
+    "enabled": true
+  },
+  "de": {
+    "plans": [
+      {
+        "id": "one",
+        "boosts": 1,
+        "months": 2,
+        "manual": false
+      },
+      {
+        "id": "two",
+        "boosts": 2,
+        "months": 5,
+        "manual": true
+      }
+    ],
+    "terms": {
+      "version": "boost-2026-10-21-v1",
+      "operator": "Laurenz Spicker",
+      "address": "Berliner Straße 4, 13187 Berlin",
+      "email": "fufi1925@proton.me",
+      "summary": "1 Boost: 2 Kalendermonate Premium. 2 Boosts: 5 Kalendermonate Premium mit manueller Prüfung. Drei Serverplätze. Keine automatische Verlängerung der Prämie.",
+      "holding": "Mindestens 28 zusammenhängende Tage boosten. Bei einem neuen Boost zählt der von Discord bestätigte Beginn. Für zwei Boosts bestätigt das Team den gemeinsamen Beginn und prüft nach 28 Tagen erneut. Ein früher Entzug beendet die Boost-Prämie. Ohne Abschlussprüfung nach 28 Tagen pausiert das Zwei-Boost-Angebot. Andere unabhängig erworbene Rechte bleiben erhalten.",
+      "verification": "Discord zeigt Bots keine Boost-Anzahl pro Nutzer. Ein Verlust aller Boosts wird automatisch erkannt. Der Verlust nur eines von zwei Boosts muss vom Team geprüft werden. API-Ausfälle gelten nicht als Nachweis eines Boost-Verlusts.",
+      "costs": "Die Gegenleistung sind 1 oder 2 Server-Boosts auf dem Support-Server. CloudTIX zieht kein Geld ein. Boosts oder Nitro können bei Discord kostenpflichtig sein und sich dort automatisch verlängern. Maßgeblich sind der Preis und die Vertragsbedingungen im Discord-Checkout. Die Weiterleitung kauft noch keinen Boost.",
+      "withdrawal": "Ein anwendbares gesetzliches Widerrufsrecht bleibt bestehen. Du kannst die Prämie innerhalb von 14 Tagen ab Anmeldung im Dashboard widerrufen oder per E-Mail an den Betreiber. Formulierung: Hiermit widerrufe ich die Boost-Premium-Einlösung, Bestell-ID, Discord-ID, Datum. Wir bestätigen den Eingang. Discord-Abonnements müssen separat bei Discord verwaltet werden; wir können deren Kosten nicht eigenständig erstatten. Eine Zustimmung zum sofortigen Beginn lässt ein Widerrufsrecht an dieser laufenden Dienstleistung nicht schon mit Freischaltung erlöschen.",
+      "reuse": "Eine zusammenhängende Booster-Phase kann nur einmal eingelöst werden. Bereits länger als 28 Tage bestehende Boosts können beim Ein-Boost-Angebot zählen. Die Prämienlaufzeit beginnt mit der Freischaltung, bei zwei Boosts nach Team-Bestätigung."
+    },
+    "support_invite": "https://discord.gg/F3TedBAVZT",
+    "support_guild_id": "1530378233579704370",
+    "minimum_days": 28,
+    "enabled": true
+  }
+}

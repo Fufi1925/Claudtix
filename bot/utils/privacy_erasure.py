@@ -249,6 +249,9 @@ def subject_export(user_id: str) -> dict[str, Any]:
         "coin_transactions": _export_rows("db/premium_membership.db", "coin_transactions", "user_id=?", (uid,)),
         "coin_admin_grants": _export_rows("db/premium_membership.db", "coin_admin_grants", "user_id=? OR actor_id=?", (uid, uid)),
         "coin_redemptions": _export_rows("db/premium_membership.db", "coin_redemptions", "user_id=?", (uid,)),
+        "premium_boost_orders": _export_rows("db/premium_membership.db", "premium_boost_orders", "user_id=?", (uid,)),
+        "premium_boost_episodes": _export_rows("db/premium_membership.db", "premium_boost_episodes", "user_id=?", (uid,)),
+        "premium_boost_notices": _export_rows("db/premium_membership.db", "premium_boost_notices", "user_id=?", (uid,)),
         "premium_account": _export_rows("db/premium_membership.db", "premium_accounts", "user_id=?", (uid,)),
         "premium_slots": _export_rows("db/premium_membership.db", "premium_slots", "user_id=?", (uid,)),
         "premium_slot_cooldowns": _export_rows("db/premium_membership.db", "premium_slot_cooldowns", "user_id=?", (uid,)),
@@ -291,7 +294,7 @@ def subject_export(user_id: str) -> dict[str, Any]:
         {"key": "team_application", "label": "Team-Bewerbung", "count": len(datasets["team_application"]), "purpose": "Bearbeitung deiner Bewerbung"},
         {"key": "beta_applications", "label": "Premium-Beta-Anträge", "count": len(datasets["beta_applications"]), "purpose": "Prüfung und Verwaltung des Zugangs"},
         {"key": "tester_feedback", "label": "Tester-Feedback, Bewertungen und Verlauf", "count": len(datasets["tester_feedback"]) + len(datasets["tester_feedback_votes"]) + len(datasets["tester_feedback_log"]), "purpose": "Nachverfolgung deiner Meldungen"},
-        {"key": "premium", "label": "Premium-Zuordnung, Kaufanfragen, Cooldowns und Hinweise", "count": sum(len(datasets[key]) for key in ("premium_keys", "premium_trials", "premium_trial_resets", "premium_notices", "premium_account", "premium_slots", "premium_slot_cooldowns", "premium_purchase_requests")), "purpose": "Bereitstellung und Missbrauchsschutz"},
+        {"key": "premium", "label": "Premium-Zuordnung, Kaufanfragen, Cooldowns und Hinweise", "count": sum(len(datasets[key]) for key in ("premium_keys", "premium_trials", "premium_trial_resets", "premium_notices", "premium_account", "premium_slots", "premium_slot_cooldowns", "premium_purchase_requests", "premium_boost_orders", "premium_boost_episodes", "premium_boost_notices")), "purpose": "Bereitstellung und Missbrauchsschutz"},
         {"key": "dashboard_access", "label": "Vom Serverinhaber erteilter Dashboard-Zugang", "count": len(datasets["dashboard_access"]), "purpose": "Zugriff auf die Verwaltung bestimmter Discord-Server"},
         {"key": "erasure_requests", "label": "Datenschutz- und Löschanträge", "count": len(datasets["erasure_requests"]), "purpose": "Bearbeitung und Nachweis deiner Anträge"},
         {"key": "guild_content", "label": "Serverinhalte, Sprachaktivität und Moderationsnachweise", "count": None, "purpose": "Vom jeweiligen Discord-Server verwaltete Inhalte; können gesetzlichen oder berechtigten Aufbewahrungsgründen unterliegen"},
@@ -521,7 +524,8 @@ def erase_subject(user_id: str, username: str = "") -> dict[str, int]:
     )
     result["premium_notice"] = _delete("db/premium_notice.db", "premium_notice", "user_id = ?", (uid,))
     _delete("db/premium_membership.db", "coin_admin_grants", "actor_id=?", (uid,))
-    for table in ("coin_wallets", "coin_transactions", "coin_redemptions", "coin_admin_grants", "premium_accounts", "premium_slots", "premium_slot_cooldowns", "premium_purchase_requests", "premium_server_notices"):
+    _update("db/premium_membership.db", "premium_boost_orders", "UPDATE premium_boost_orders SET manual_checked_by='' WHERE manual_checked_by=?", (uid,))
+    for table in ("premium_boost_orders", "premium_boost_episodes", "premium_boost_notices", "coin_wallets", "coin_transactions", "coin_redemptions", "coin_admin_grants", "premium_accounts", "premium_slots", "premium_slot_cooldowns", "premium_purchase_requests", "premium_server_notices"):
         result[table] = _delete("db/premium_membership.db", table, "user_id=?", (uid,))
     try:
         from utils import account_security

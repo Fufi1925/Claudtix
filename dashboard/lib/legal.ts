@@ -52,4 +52,4 @@ export function missingFields(): string[] {
 }
 
 /** Date of the shared terms/privacy text; the imprint has no date label. */
-export const LEGAL_UPDATED = "31. August 2026";
+export const LEGAL_UPDATED = "21. Oktober 2026";

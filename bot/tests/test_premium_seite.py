@@ -88,7 +88,7 @@ def test_preise():
     from dashboard_contracts import assert_contracts
     assert_contracts(
         [('dashboard/app/premium/page.tsx',
-          ('days: 30', '2,99', 'days: 365', '12,99', 'Lifetime', '29,99'),
+          ('PremiumBoostOffers', '/dashboard/premium'),
           ())]
     )
 
@@ -97,7 +97,7 @@ def test_kauf_ist_aus():
     from dashboard_contracts import assert_contracts
     assert_contracts(
         [('dashboard/components/dashboard/premium-panel.tsx',
-          ('api.requestPremiumPurchase(plan)', 'busy', 'status.premium', 'purchase_requests'),
+          ('PremiumBoosts', 'busy', 'status.premium', 'onChanged'),
           ())]
     )
 
@@ -120,7 +120,7 @@ def test_keine_falschen_versprechen():
     from dashboard_contracts import assert_contracts
     assert_contracts(
         [('dashboard/app/premium/page.tsx',
-          ('keine automatische Verlängerung', 'bleiben Einstellungen', 'Ein Admin prüft'),
+          ('PremiumBoostOffers', 'bleiben Einstellungen', 'manuell geprüft'),
           ())]
     )
 

@@ -388,8 +388,8 @@ export const LINK_PREVIEW_PAGES: LinkPreviewPage[] = [
     label: "Premiumverwaltung",
     title: "CloudTIX Premium verwalten",
     description:
-      "Ordne deine Premium-Serverplätze zu und behalte Laufzeit und Kaufanfragen im Blick. Deine persönliche Übersicht öffnet sich nach der Anmeldung.",
-    highlights: ["Serverplätze", "Laufzeit", "Kaufanfragen"],
+      "Ordne deine Premium-Serverplätze zu und behalte Laufzeit und Boost-Einlösungen im Blick. Deine persönliche Übersicht öffnet sich nach der Anmeldung.",
+    highlights: ["Serverplätze", "Laufzeit", "Boost-Einlösungen"],
     image: {
       heading: "Dein Premium.\nDeine Plätze.",
       caption: "Verwalte die Zuordnung zu deinen Servern.",

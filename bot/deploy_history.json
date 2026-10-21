@@ -1,6 +1,12 @@
 {
  "commits": [
   {
+   "commit": "e4441152d4a38ef30ad956bb2adbb21287e19e61",
+   "at": "1792546696",
+   "subject": "Statistikkanäle nach Kategorieverschiebung zuverlässig aktualisieren",
+   "body": "Standard- und Premium-Rollen-Zähler behalten beim Aktualisieren ihre Kanal-ID,\nKategorie und Position. Verschieben und Synchronisieren von Kanalrechten sowie\nRollen-Berechtigungsänderungen lösen jetzt einen gebündelten Abgleich aus.\nOnline-Zähler reagieren auf relevante Statuswechsel; reine Namensänderungen\ndurch den Bot starten keine Aktualisierungsschleife.\n\nDiscord sperrt bei Sprachkanälen ohne Verbinden auch das Umbenennen. Neue\nStatistikkanäle erhalten daher eine Ausnahme nur für den Bot mit Kanal sehen,\nVerbinden und Kanäle verwalten. Vorhandene Kanäle werden über das gespeicherte\nBot-Mitglied-Overwrite repariert, wenn der Bot Berechtigungen verwalten darf.\nKategorie, Rollenrechte und fremde Mitglieder-Ausnahmen bleiben erhalten.\nIst die Reparatur nicht erlaubt, bleibt die Kanal-ID gespeichert; der betroffene\nKanal blockiert andere Zähler auch bei einem Discord-Berechtigungsfehler nicht.\nDas Dashboard weist auf fehlende Kategorie-/Kanalrechte auf Deutsch und Englisch\nhin. Eine spätere Rechtekorrektur stößt den nächsten Abgleich automatisch an.\n\nGeprüft: 19 isolierte Statistik-Tests mit temporärer Datenbank, echten Discord-\nGuild-/VoiceChannel-Objekten und simulierten HTTP-Aufrufen, bestehender\nServer-Stats-Test mit isolierten Imports sowie sechs Dashboard-Sprachtests\nerfolgreich. Geprüft wurden unter anderem Kategorie und Position, gesperrtes\nVerbinden, minimale Bot-Ausnahme, Erstellung, Standard-/Premium-Zähler,\nFehlerisolation, fehlgeschlagenes Entfernen und Ereignisfilter. Keine echten\nDiscord-Kanäle für Tests verändert. Tester-Archiv und Dokumentation ergänzt."
+  },
+  {
    "commit": "6a7f838e393ff6e5b01c703ad936b51a7f53c859",
    "at": "1792545524",
    "subject": "Server-Statistiken: eigene Texte und Emojis für Premium ergänzen",

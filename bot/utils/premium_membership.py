@@ -20,6 +20,7 @@ def _connect() -> sqlite3.Connection:
     os.makedirs(os.path.dirname(DB_PATH), exist_ok=True)
     db = sqlite3.connect(DB_PATH)
     db.row_factory = sqlite3.Row
+    db.create_function("premium_now", 0, lambda: int(time.time()))
     return db
 
 
@@ -74,6 +75,15 @@ def _initialize() -> None:
           key TEXT PRIMARY KEY, value TEXT NOT NULL
         );
         """)
+        from utils.premium_boosts import ensure_schema
+        ensure_schema(db)
+        # Keep historical requests, but never leave old customers waiting for
+        # a purchase approval that no longer exists.
+        db.execute("BEGIN IMMEDIATE")
+        if not db.execute("SELECT 1 FROM premium_v2_meta WHERE key='boost_requests_retired_v1'").fetchone():
+            db.execute("UPDATE premium_purchase_requests SET status='cancelled',decided_at=?,decided_by='boost_transition' WHERE status='pending'", (int(time.time()),))
+            db.execute("INSERT INTO premium_v2_meta(key,value) VALUES('boost_requests_retired_v1','1')")
+        db.commit()
         # Serialize schema upgrades across API workers so simultaneous startup
         # cannot both attempt to add the same column.
         db.execute("BEGIN IMMEDIATE")
@@ -125,7 +135,7 @@ def _tester_access(user_id: int | str) -> bool:
 def account_status(user_id: int | str) -> dict[str, Any]:
     ensure(); now = int(time.time()); uid = str(user_id)
     with _connect() as db:
-        row = db.execute("SELECT * FROM premium_accounts WHERE user_id=?", (uid,)).fetchone()
+        row = db.execute("SELECT * FROM premium_effective_accounts WHERE user_id=?", (uid,)).fetchone()
         slots = db.execute("SELECT * FROM premium_slots WHERE user_id=? ORDER BY slot_no", (uid,)).fetchall()
         cooldowns = db.execute("SELECT slot_no,released_at,available_at FROM premium_slot_cooldowns WHERE user_id=? AND available_at>? ORDER BY slot_no", (uid, now)).fetchall()
         requests = db.execute("SELECT id,duration_days,status,created_at,decided_at FROM premium_purchase_requests WHERE user_id=? ORDER BY created_at DESC LIMIT 20", (uid,)).fetchall()
@@ -194,7 +204,8 @@ def revoke(user_id: int | str) -> bool:
     ensure()
     with _connect() as db:
         cur = db.execute("UPDATE premium_accounts SET revoked=1, notice_pending=0 WHERE user_id=?", (str(user_id),))
-        return cur.rowcount > 0
+        boosts = db.execute("UPDATE premium_boost_orders SET status='revoked',reason='Revoked by administrator',ended_at=? WHERE user_id=? AND status IN ('active','qualified','manual_review')", (int(time.time()), str(user_id)))
+        return cur.rowcount > 0 or boosts.rowcount > 0
 
 
 def dismiss_notice(user_id: int | str) -> None:
@@ -225,14 +236,14 @@ def assign_slot(user_id: int | str, guild_id: int, *, guild_name: str = "", guil
     uid = str(user_id); gid = int(guild_id); now = int(time.time())
     with _connect() as db:
         db.execute("BEGIN IMMEDIATE")
-        account = db.execute("SELECT expires_at,revoked,lifetime FROM premium_accounts WHERE user_id=?", (uid,)).fetchone()
+        account = db.execute("SELECT expires_at,revoked,lifetime FROM premium_effective_accounts WHERE user_id=?", (uid,)).fetchone()
         if not _tester_access(uid) and (not account or account["revoked"] or (not account["lifetime"] and int(account["expires_at"]) <= now)):
             raise ValueError("Dein Konto hat kein aktives Premium.")
         direct = db.execute("SELECT expires_at,revoked FROM premium_server_grants WHERE guild_id=?", (gid,)).fetchone()
         if direct and not direct["revoked"] and int(direct["expires_at"]) > now:
             raise ValueError("Dieser Server hat bereits Admin-Premium. Warte bis die Laufzeit abgelaufen ist.")
         existing = db.execute("""SELECT s.user_id,s.slot_no,a.expires_at,a.revoked,a.lifetime FROM premium_slots s
-          LEFT JOIN premium_accounts a ON a.user_id=s.user_id WHERE s.guild_id=?""", (gid,)).fetchone()
+          LEFT JOIN premium_effective_accounts a ON a.user_id=s.user_id WHERE s.guild_id=?""", (gid,)).fetchone()
         if existing:
             existing_active = _tester_access(existing["user_id"]) or (existing["revoked"] == 0 and (bool(existing["lifetime"]) or int(existing["expires_at"] or 0) > now))
             if existing["user_id"] == uid:
@@ -288,7 +299,7 @@ def grant_server(guild_id: int, owner_user_id: int | str, duration_days: int | N
         raise ValueError("Die Laufzeit muss mindestens einen Tag betragen.")
     with _connect() as db:
         slot = db.execute("""SELECT a.expires_at,a.revoked FROM premium_slots s
-          JOIN premium_accounts a ON a.user_id=s.user_id WHERE s.guild_id=?""", (gid,)).fetchone()
+          JOIN premium_effective_accounts a ON a.user_id=s.user_id WHERE s.guild_id=?""", (gid,)).fetchone()
         if slot and not slot["revoked"] and int(slot["expires_at"]) > now:
             raise ValueError("Dieser Server belegt bereits einen aktiven Premium-Platz.")
         current = db.execute("SELECT expires_at FROM premium_server_grants WHERE guild_id=? AND revoked=0", (gid,)).fetchone()
@@ -402,7 +413,7 @@ def guild_statuses(guild_ids) -> dict[int, dict[str, Any]]:
     with _connect() as db:
         db.execute("BEGIN")
         rows = db.execute("""SELECT s.*,a.expires_at,a.duration_days,a.revoked,a.lifetime,s.user_id account_user_id
-          FROM premium_slots s LEFT JOIN premium_accounts a ON a.user_id=s.user_id
+          FROM premium_slots s LEFT JOIN premium_effective_accounts a ON a.user_id=s.user_id
           """).fetchall()
         grants = db.execute("SELECT * FROM premium_server_grants").fetchall()
     slots = {int(row["guild_id"]): row for row in rows if int(row["guild_id"]) in ids}
@@ -442,7 +453,7 @@ def runtime_guilds() -> tuple[set[int], dict[int, int | None]]:
     ensure(); now = int(time.time()); guilds=set(); expiry={}
     with _connect() as db:
         rows=db.execute("""SELECT s.guild_id,s.user_id,s.expiry_action,a.expires_at,a.revoked,a.lifetime
-          FROM premium_slots s LEFT JOIN premium_accounts a ON a.user_id=s.user_id""").fetchall()
+          FROM premium_slots s LEFT JOIN premium_effective_accounts a ON a.user_id=s.user_id""").fetchall()
         direct_rows=db.execute("SELECT guild_id,expiry_action,expires_at,revoked FROM premium_server_grants").fetchall()
     for row in [*rows, *direct_rows]:
         tester = "user_id" in row.keys() and _tester_access(row["user_id"])
@@ -495,12 +506,12 @@ def active_user_ids() -> set[str]:
     ensure(); now = int(time.time())
     with _connect() as db:
         return {str(r[0]) for r in db.execute(
-            "SELECT user_id FROM premium_accounts WHERE revoked=0 AND expires_at>?", (now,)
+            "SELECT user_id FROM premium_effective_accounts WHERE revoked=0 AND expires_at>?", (now,)
         )}
 
 
 def list_accounts() -> list[dict[str, Any]]:
     ensure()
     with _connect() as db:
-        rows=db.execute("SELECT * FROM premium_accounts ORDER BY granted_at DESC").fetchall()
+        rows=db.execute("SELECT * FROM premium_effective_accounts ORDER BY granted_at DESC").fetchall()
     return [{**dict(r), **account_status(r["user_id"])} for r in rows]

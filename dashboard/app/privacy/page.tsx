@@ -1,3 +1,4 @@
+import { PremiumBoostLegal } from "@/components/premium-boost-legal";
 import { linkPreviewMetadata } from "@/lib/link-preview-metadata";
 import { previewBySlug } from "@/lib/link-previews";
 import React from "react";
@@ -498,6 +499,7 @@ export default function PrivacyPage() {
           Support-Server an.
         </p>
       </Section>
+    <PremiumBoostLegal privacy />
     </LegalPage>
   );
 }
