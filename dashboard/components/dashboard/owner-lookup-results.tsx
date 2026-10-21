@@ -23,6 +23,7 @@ import {
   type OwnerOAuthSnapshot,
 } from "./owner-oauth-details";
 import styles from "./owner-louckup.module.css";
+import { OwnerLookupActivity, type LookupActivity } from "./owner-lookup-activity";
 
 type BotGuild = {
   guild_id: string;
@@ -116,9 +117,10 @@ export type LookupResult = {
   } | null;
   oauth: OwnerOAuthSnapshot | null;
   public_sources: PublicSource[];
+  activity?: LookupActivity;
   retrieved_at: number;
 };
-type Tab = "overview" | "servers" | "accounts" | "sources";
+type Tab = "overview" | "servers" | "accounts" | "sources" | "activity";
 
 function cdn(value: string | null | undefined): value is string {
   if (!value) return false;
@@ -257,6 +259,11 @@ export function OwnerLookupResults({
       label: t("Konten & Quellen", "Accounts & sources"),
       count: snapshot?.connections?.length || 0,
       icon: Link2,
+    },
+    {
+      id: "activity" as const,
+      label: t("Verlauf & Herkunft", "Activity & provenance"),
+      icon: Fingerprint,
     },
     {
       id: "sources" as const,
@@ -1177,6 +1184,7 @@ export function OwnerLookupResults({
           </section>
         </div>
       )}
+      {tab === "activity" && <OwnerLookupActivity activity={result.activity} snapshot={snapshot} guildNames={Object.fromEntries([...result.bot.guilds.map(guild=>[guild.guild_id,guild.guild_name]),...(snapshot?.guilds||[]).map(guild=>[guild.id,guild.name])])} />}
       {tab === "sources" && (
         <div className={styles.stack}>
           <section className={styles.card}>
@@ -1314,8 +1322,8 @@ export function OwnerLookupResults({
             <h3>{t("Umfang der Recherche", "Research scope")}</h3>
             <p className={styles.note}>
               {t(
-                "Es gibt keine vollständige Internet-Suche über eine Discord-ID. Der Lookup zeigt abrufbare Discord-Metadaten, autorisierte Bot- und OAuth-Daten sowie die genannten öffentlichen Quellen. Passwörter, Tokens, E-Mails, private Nachrichten und private GitHub-Inhalte werden nicht angezeigt.",
-                "A Discord ID cannot provide a complete internet search. Lookup displays accessible Discord metadata, authorized bot and OAuth data, and the public sources listed above. Passwords, tokens, email addresses, private messages and private GitHub content are not displayed.",
+                "Es gibt keine vollständige Internet-Suche über eine Discord-ID. Der Lookup zeigt abrufbare Discord-Metadaten, autorisierte Bot- und OAuth-Daten sowie die genannten öffentlichen Quellen. IP-Adressen, Passwörter, Tokens, private Nachrichten und private GitHub-Inhalte werden nicht angezeigt. Eine E-Mail-Adresse erscheint nur aus einer ausdrücklich dafür freigegebenen Discord-Momentaufnahme.",
+                "A Discord ID cannot provide a complete internet search. Lookup displays accessible Discord metadata, authorized bot and OAuth data, and the public sources listed above. IP addresses, passwords, tokens, private messages and private GitHub content are not displayed. An email address is shown only from a Discord snapshot expressly authorized for that purpose.",
               )}
             </p>
           </section>

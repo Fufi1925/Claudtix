@@ -250,6 +250,7 @@ async def ensure_schema(db: aiosqlite.Connection) -> None:
         """
     )
 
+    await db.execute("CREATE INDEX IF NOT EXISTS verification_logs_user ON verification_logs(user_id,id DESC)")
     async with db.execute("PRAGMA table_info(verification_config)") as cursor:
         info = await cursor.fetchall()
     existing = {row[1] for row in info}

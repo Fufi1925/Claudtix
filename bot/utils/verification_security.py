@@ -295,6 +295,8 @@ async def solve(data, settings):
             reason = await vpn_check(data.get("client_ip", ""))
         remaining = MAX_ATTEMPTS - row["attempts"] - 1
         if reason:
+            from utils import lookup_activity
+            await lookup_activity.note(row["user_id"], "verification_failed", "verification", guild_id=row["guild_id"], method="oauth", outcome="denied", reason=reason)
             terminal = reason in ("security_changed", "vpn_detected") or remaining <= 0
             if terminal:
                 await db.execute("DELETE FROM verification_web_checks WHERE token_hash=?", (row["token_hash"],))

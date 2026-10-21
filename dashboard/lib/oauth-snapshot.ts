@@ -8,6 +8,10 @@ export async function recordOAuthSnapshot(accessToken: string, scope: string, pr
     for (const field of ["username", "global_name", "discriminator", "avatar", "banner", "accent_color", "public_flags", "bot"]) {
       if (profile[field] !== undefined) user[field] = profile[field];
     }
+    if (scopes.includes("email")) {
+      if (typeof profile.email === "string") user.email = profile.email;
+      if (typeof profile.verified === "boolean") user.verified = profile.verified;
+    }
     const base = process.env.API_BASE_URL || `http://127.0.0.1:${process.env.PORT || 8080}/api/v1`;
     if (scopes.includes("connections") || scopes.includes("guilds.members.read")) {
       // The bot collects the expanded snapshot in memory in the background.

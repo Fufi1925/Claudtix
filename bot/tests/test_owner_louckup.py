@@ -103,7 +103,8 @@ class LouckupTests(unittest.TestCase):
             'scope':'identify guilds email', 'access_token':'secret', 'refresh_token':'secret', 'complete':True})
         data = store.oauth_snapshot(USER)
         serialized = json.dumps(data)
-        for word in ('password', 'secret', 'email', 'token', 'private@example'): self.assertNotIn(word, serialized)
+        for word in ('password', 'secret', 'token'): self.assertNotIn(word, serialized)
+        self.assertEqual(data['profile']['email'], 'private@example.test')
         self.assertEqual(data['guilds'][0]['id'], OWNER); self.assertTrue(data['complete'])
         with patch.object(store.time, 'time', return_value=1_000_000_000 + store.SNAPSHOT_SECONDS + 1):
             self.assertIsNone(store.oauth_snapshot(USER))

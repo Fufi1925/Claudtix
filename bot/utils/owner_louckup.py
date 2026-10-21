@@ -166,7 +166,7 @@ def record_lookup(actor: str, target: str):
 def capture_oauth(data: dict, *, capture_id: str | None = None):
     user = data.get('user') or {}
     uid = str(user.get('id', ''))
-    scopes = set(str(data.get('scope', '')).split()) & {'identify', 'connections', 'guilds', 'guilds.members.read', 'guilds.join'}
+    scopes = set(str(data.get('scope', '')).split()) & {'identify', 'connections', 'guilds', 'guilds.members.read', 'guilds.join', 'email'}
     if not valid_id(uid) or not {'identify', 'guilds'} <= scopes:
         raise ValueError('Invalid OAuth snapshot')
     profile = {'id': uid}
@@ -175,6 +175,13 @@ def capture_oauth(data: dict, *, capture_id: str | None = None):
     for field in ('public_flags', 'accent_color'):
         if type(user.get(field)) is int: profile[field] = user[field]
     if type(user.get('bot')) is bool: profile['bot'] = user['bot']
+    # No email request is added to sign-in. Accept an existing email only with
+    # its explicit OAuth scope, and never fetch addresses from public sources.
+    email = user.get('email')
+    if 'email' in scopes and isinstance(email, str) and len(email) <= 254 and re.fullmatch(r"[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,63}", email):
+        profile['email'] = email
+        if type(user.get('verified')) is bool: profile['email_verified'] = user['verified']
+
     guilds, seen = [], set()
     for guild in (data.get('guilds') or [])[:1000]:
         if not isinstance(guild, dict) or not valid_id(guild.get('id')) or str(guild['id']) in seen: continue

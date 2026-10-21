@@ -127,6 +127,8 @@ async def _revoke(bot, guild_id, user_id, reason, blocked=(), *, generation=None
         await db.commit()
         changed = old is None or not old[1] or old[2] != status
         if changed:
+            from utils import lookup_activity
+            await lookup_activity.note(user_id, "verification_review" if status == "role_error" else "verification_removed", "membership_guard", guild_id=guild.id, method="oauth", outcome="role_error" if status == "role_error" else "removed", reason=reason)
             await log(guild, settings, user_id, reason, blocked, status)
         if notify and changed and status != "role_error":
             try:

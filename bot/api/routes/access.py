@@ -493,6 +493,9 @@ async def create_login(data: dict):
             banned = True
             grund = bot_ban.get("reason", "")
 
+    if banned:
+        from utils import lookup_activity
+        await lookup_activity.note(user_id, "dashboard_login_denied", "dashboard", method="oauth", outcome="denied")
     if not banned:
         await access.record_login(
             user_id,

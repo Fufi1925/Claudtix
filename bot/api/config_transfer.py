@@ -31,6 +31,7 @@ SCHEMA_VERSION = 1
 # Tables holding user history rather than configuration. Skipped on export
 # so a config file stays portable between servers.
 USER_DATA_TABLES = {
+    "lookup_activity_events",
     "coin_wallets", "coin_transactions", "coin_redemptions", "coin_admin_grants",
     "todo_tasks", "todo_send_jobs",
     "honeypot_daily",

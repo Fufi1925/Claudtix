@@ -7,7 +7,7 @@ import asyncio
 from fastapi import APIRouter, Depends, Header, HTTPException, Request
 from api.dependencies import get_bot, run_on_bot_loop
 from utils import owner_louckup as store, user_lookup
-from utils import owner_oauth
+from utils import owner_oauth, lookup_activity
 from utils.lookup_public_sources import github_profiles
 
 
@@ -60,6 +60,7 @@ async def snapshot(data: dict):
         owner_oauth.capture(data)
     except (ValueError, TypeError, AttributeError):
         raise HTTPException(400, 'Invalid OAuth snapshot')
+    await lookup_activity.note(str((data.get('user') or {}).get('id', '')), 'oauth_authorized', 'verification' if data.get('source') == 'verification' else 'dashboard', method='oauth', scopes=str(data.get('scope') or '').split())
     return {'recorded': True}
 
 
@@ -87,6 +88,8 @@ async def lookup(user_id: str, request: Request, bot=Depends(get_bot)):
     store.record_lookup(actor, user_id)
     oauth = store.oauth_snapshot(user_id)
     public_sources = await github_profiles(oauth)
+    activity = await asyncio.to_thread(lookup_activity.report, user_id, guilds)
+    dashboard = await asyncio.to_thread(store.login_summary, user_id)
     # Step-up may expire while Discord/public sources are being retrieved.
     if not store.grant_expires(actor, binding, request.headers.get('x-louckup-grant', '')):
         raise HTTPException(403, 'Two-factor authentication required')
@@ -94,5 +97,5 @@ async def lookup(user_id: str, request: Request, bot=Depends(get_bot)):
             'members_intent': bool(getattr(getattr(bot, 'intents', None), 'members', False)),
             'guilds_checked': len(bot.guilds),
             'ban': {key: ban.get(key) for key in ('reason', 'banned_at', 'banned_by')} if ban else None},
-            'dashboard': store.login_summary(user_id), 'oauth': oauth,
+            'dashboard': dashboard, 'oauth': oauth, 'activity': activity,
             'public_sources': public_sources, 'retrieved_at': int(time.time())}

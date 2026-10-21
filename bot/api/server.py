@@ -124,7 +124,8 @@ async def lifespan(app: FastAPI):
     privacy_task = asyncio.create_task(privacy_worker())
     async def louckup_retention_worker():
         while True:
-            for cleanup in (owner_louckup_store.purge_expired, account_security.ensure):
+            from utils import lookup_activity
+            for cleanup in (owner_louckup_store.purge_expired, account_security.ensure, lookup_activity.purge_expired):
                 try:
                     await asyncio.to_thread(cleanup)
                 except Exception:

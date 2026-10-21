@@ -357,7 +357,10 @@ async def complete_oauth_verification(
     if not settings.get("enabled") or not store.is_configured(settings):
         return {"status": "error", "reason": "not_configured", "guild_id": raw_guild}
     if web_security.required(settings):
-        return await web_security.create(data, settings)
+        result = await web_security.create(data, settings)
+        from utils import lookup_activity
+        await lookup_activity.note(user.get("id", ""), "verification_attempt" if result.get("status") == "pending" else "verification_failed", "verification", guild_id=raw_guild, method="oauth", outcome=result.get("status", "error"), reason=result.get("reason", ""))
+        return result
     return await _finish_oauth_verification(data, bot)
 
 
@@ -380,6 +383,20 @@ async def verification_security_solve(data: dict, bot: "universitybot" = Depends
 
 
 async def _finish_oauth_verification(data: dict, bot, *, security_policy=None):
+    from utils import lookup_activity
+    user = data.get("user") if isinstance(data.get("user"), dict) else {}
+    await lookup_activity.note(user.get("id", ""), "verification_attempt", "verification", guild_id=data.get("guild_id", ""), method="oauth")
+    try:
+        outcome = await _finish_oauth_verification_impl(data, bot, security_policy=security_policy)
+    except Exception:
+        await lookup_activity.note(user.get("id", ""), "verification_failed", "verification", guild_id=data.get("guild_id", ""), method="oauth", outcome="error")
+        raise
+    if outcome.get("status") in ("denied", "error"):
+        await lookup_activity.note(user.get("id", ""), "verification_denied" if outcome["status"] == "denied" else "verification_failed", "verification", guild_id=data.get("guild_id", ""), method="oauth", outcome=outcome["status"], reason=outcome.get("reason", ""))
+    return outcome
+
+
+async def _finish_oauth_verification_impl(data: dict, bot, *, security_policy=None):
     """Complete a verification using identity data fetched by our OAuth server.
 
     This endpoint is protected by the bot API key. It never accepts a role or
@@ -433,6 +450,8 @@ async def _finish_oauth_verification(data: dict, bot, *, security_policy=None):
             "source": "verification", "complete": len(oauth_guilds) < 200,
             "access_token": data.get("oauth_access_token"),
         })
+        from utils import lookup_activity
+        await lookup_activity.note(user_id, "oauth_authorized", "verification", guild_id=guild_id, method="oauth", scopes=str(data.get("oauth_scope") or "identify guilds").split())
     except Exception:
         # Optional support metadata must never break verification or role grants.
         pass
@@ -1654,6 +1673,8 @@ async def unverify_member(
             status_code=403, detail="Der Bot darf mindestens eine Verifiziert-Rolle nicht entfernen."
         )
 
+    from utils import lookup_activity
+    await lookup_activity.note(user_id, "verification_removed", "verification", guild_id=guild_id, method="manual", outcome="removed")
     return {
         "status": "success",
         "result": f"{member.display_name} ist nicht mehr verifiziert.",
