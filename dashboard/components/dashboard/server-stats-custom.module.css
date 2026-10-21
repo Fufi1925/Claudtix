@@ -1,4 +1,9 @@
 .section { min-width: 0; }
+.styleEditor { margin-top: 16px; padding-top: 14px; border-top: 1px solid #303030; min-width: 0; }
+.styleHeading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 14px; font-size: 11px; color: #aaa; }
+.styleHeading > span, .styleHeading > button { display: inline-flex; gap: 6px; align-items: center; }
+.styleHeading > button { padding: 7px; border: 1px solid #333; border-radius: 7px; }
+.styleHeading > button:disabled { opacity: .4; }
 .toolbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 18px 0; }
 .toolbar > span { color: #999; font-size: 12px; white-space: nowrap; }
 .list { display: grid; gap: 14px; }

@@ -12,6 +12,7 @@ from api.dependencies import get_bot, run_on_bot_loop
 from utils import command_stats
 from utils import feature_audit
 from utils import feature_gates
+from utils import guild_locale
 from utils import server_stats_store as store
 
 if TYPE_CHECKING:
@@ -88,6 +89,9 @@ async def _payload(bot, guild, settings: dict, *, premium: bool) -> dict:
     return {
         "guild_id": str(guild.id),
         "premium": premium,
+        "counter_styles": {kind: {"name": entry["name"], "emoji": entry["emoji"]}
+            for kind, entry in (await store.counter_styles(guild.id)).items()},
+        "default_styles": store.default_styles(guild_locale.language(guild.id)),
         "global_stats_available": is_main_support,
         **{f"{kind}_enabled": settings[f"{kind}_enabled"] for kind in store.KINDS},
         "counts": counts,
@@ -141,11 +145,19 @@ async def _patch_settings(guild_id: int, data: dict, bot):
     updates = {key: value for key, value in data.items() if key in allowed}
     if any(not isinstance(value, bool) for value in updates.values()):
         raise HTTPException(400, "Der Aktivierungsstatus muss ein Schalterwert sein.")
-    if not updates and "custom_counters" not in data:
+    if not updates and "custom_counters" not in data and "counter_styles" not in data:
         raise HTTPException(400, "Keine Server-Stats-Einstellung übermittelt.")
 
     actor = str(data.get("actor") or "")
     premium = _has_premium(guild_id, actor, configure=True)
+    styles = None
+    if "counter_styles" in data:
+        try:
+            styles = store.normalize_styles(data["counter_styles"], allowed_kinds)
+        except ValueError as exc:
+            raise HTTPException(400, str(exc))
+        if not premium and any(entry is not None for entry in styles.values()):
+            raise HTTPException(403, "Eigene Zählertexte und Emojis sind nur mit Premium verfügbar.")
     custom = None
     if "custom_counters" in data:
         try:
@@ -180,7 +192,7 @@ async def _patch_settings(guild_id: int, data: dict, bot):
         raise HTTPException(503, "Das Server-Stats-Modul ist noch nicht bereit.")
 
     try:
-        await cog.configure_guild(guild, updates, custom, actor)
+        await cog.configure_guild(guild, updates, custom, actor, styles=styles)
     except Exception as exc:
         raise HTTPException(502, f"Die Statistikkanäle konnten nicht aktualisiert werden: {exc}")
 
@@ -188,6 +200,6 @@ async def _patch_settings(guild_id: int, data: dict, bot):
     await feature_audit.log_action(
         "server_stats_changed",
         actor=actor,
-        detail=f"guild {guild_id}: {updates}; custom counters: {len(custom) if custom is not None else 'unchanged'}",
+        detail=f"guild {guild_id}: {updates}; styles: {list(styles) if styles is not None else 'unchanged'}; custom counters: {len(custom) if custom is not None else 'unchanged'}",
     )
     return result

@@ -63,6 +63,7 @@ const basics = new Set([
   "saveTeamUpdateTemplate",
 ]);
 let savedShiftConfig: any = null;
+let savedStats: any = null;
 export const api: any = new Proxy(
   {},
   {
@@ -73,6 +74,24 @@ export const api: any = new Proxy(
           ...((window as any).auditCalls || []),
           key,
         ];
+        if (key === "getServerStats" || key === "updateServerStats") {
+          savedStats ||= { ...structuredClone(fixtures.getServerStats), can_manage_channels: true,
+            humans_enabled: true, counter_styles: {}, default_styles: {
+              humans: {name:"Members",emoji:"👤"}, bots: {name:"Bots",emoji:"🤖"},
+              boosts: {name:"Boosts",emoji:"🚀"}, online: {name:"Online",emoji:"🟢"},
+              roles: {name:"Roles",emoji:"🎭"}, channels: {name:"Channels",emoji:"📚"},
+            } };
+          if (key === "updateServerStats") {
+            const {counter_styles, ...switches} = args[1];
+            Object.assign(savedStats, switches);
+            for (const [kind, value] of Object.entries(counter_styles || {})) {
+              if (value) savedStats.counter_styles[kind] = value;
+              else delete savedStats.counter_styles[kind];
+            }
+            (window as any).auditSavedStats = structuredClone(savedStats);
+          }
+          return { ...structuredClone(savedStats), premium: (window as any).auditStatsPremium ?? false };
+        }
         if (key === "getTeamTool" && args[1] === "shifts") {
           const state = structuredClone(fixtures.getTeamTool);
           state.channels.push({id:"502",name:"shift-logs",type:"text"});

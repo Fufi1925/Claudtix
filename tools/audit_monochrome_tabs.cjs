@@ -167,6 +167,8 @@ const server = http.createServer((req, res) => {
     );
     for (const route of routes) {
       errors = [];
+      if (process.env.AUDIT_STATS_STYLES === "1")
+        await page.evaluate(() => window.auditStatsPremium = true);
       await page.evaluate(
         (href) => window.monoNavigate(href),
         target + (route ? "/" + route : ""),
@@ -289,6 +291,45 @@ const server = http.createServer((req, res) => {
           ...mobileState,
           overflow: desktop.overflow || mobileOverflow,
         };
+      }
+      if (route === "server-stats" && process.env.AUDIT_STATS_STYLES === "1") {
+        const editor = page.locator('[data-counter-style="humans"]');
+        const save = () => page.locator("#server-stats-save-bar").getByRole("button",{name:/^(Save|Speichern)$/}).click();
+        const reload = async () => {
+          await page.evaluate(target => window.monoNavigate(target),target);
+          await page.waitForTimeout(100);
+          await page.evaluate(target => window.monoNavigate(target+"/server-stats"),target);
+          await page.locator("#counter-name-humans").waitFor();
+          if (process.env.AUDIT_LANGUAGE === "de") {
+            await page.evaluate(() => window.monoLanguage("de"));
+            await page.waitForTimeout(150);
+          }
+        };
+        await editor.locator("#counter-name-humans").fill("My gaming crew");
+        await editor.getByRole("button",{name:"🎮",exact:true}).click();
+        assert.match(await editor.innerText(),/🎮 My gaming crew: 2473/);
+        states.push(await inspectState("Custom counter draft"));
+        await save();
+        await page.waitForFunction(() => window.auditSavedStats?.counter_styles?.humans?.emoji === "🎮");
+        await reload();
+        assert.equal(await editor.locator("#counter-name-humans").inputValue(),"My gaming crew");
+        assert.equal(await editor.locator("#counter-emoji-humans").inputValue(),"🎮");
+        states.push(await inspectState("Saved counter restored after navigation"));
+        await editor.getByRole("button",{name:/^(No emoji|Ohne Emoji)$/}).click();
+        await save();
+        await page.waitForFunction(() => window.auditSavedStats.counter_styles.humans.emoji === "");
+        await page.evaluate(() => window.auditStatsPremium = false);
+        await reload();
+        assert.equal(await editor.locator("#counter-name-humans").isDisabled(),true);
+        assert.equal(await editor.locator("#counter-emoji-humans").isDisabled(),true);
+        assert.doesNotMatch(await editor.locator('[class*="preview"]').innerText(),/My gaming crew/);
+        states.push(await inspectState("Premium expired; customization locked"));
+        await editor.getByRole("button",{name:/^(Restore default|Standard wiederherstellen)$/}).click();
+        await save();
+        await page.waitForFunction(() => !window.auditSavedStats.counter_styles.humans);
+        await reload();
+        assert.equal(await editor.locator("#counter-name-humans").inputValue(),"Members");
+        states.push(await inspectState("Reset allowed without Premium"));
       }
       if (route === "shifts" && process.env.AUDIT_SHIFT_LOGS === "1") {
         const section = page.locator('section[aria-labelledby="shift-log-heading"]');

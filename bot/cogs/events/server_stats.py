@@ -17,18 +17,6 @@ from core import Cog, universitybot
 from utils import command_stats
 from utils import server_stats_store as store
 
-NAMES = {
-    "humans": "👤 Nutzer: {count}",
-    "bots": "🤖 Bots: {count}",
-    "boosts": "🚀 Boosts: {count}",
-    "online": "🟢 Online: {count}",
-    "roles": "🎭 Rollen: {count}",
-    "channels": "📚 Kanäle: {count}",
-    "global_servers": "🌐 Alle Server: {count}",
-    "global_users": "👥 Alle Nutzer: {count}",
-    "global_commands": "⌨️ Befehle: {count}",
-}
-
 
 class ServerStats(Cog):
     def __init__(self, client: universitybot):
@@ -80,18 +68,23 @@ class ServerStats(Cog):
         async with self._locks.setdefault(guild.id, asyncio.Lock()):
             return await self._sync_guild(guild)
 
-    async def configure_guild(self, guild, updates, custom, actor):
+    async def configure_guild(self, guild, updates, custom, actor, styles=None):
         async with self._locks.setdefault(guild.id, asyncio.Lock()):
             await store.save(guild.id, updates)
             if custom is not None:
                 await store.save_custom(guild.id, custom, actor)
+            if styles is not None:
+                await store.save_styles(guild.id, styles, actor)
             return await self._sync_guild(guild)
 
     async def _sync_guild(self, guild: discord.Guild) -> dict:
-        from utils import feature_gates, guild_modules
+        from utils import feature_gates, guild_modules, guild_locale
         if not guild_modules.is_enabled(guild.id, "server-stats"):
             return {"counts": self.counts(guild), "created": [], "deleted": []}
         settings = await store.get(guild.id)
+        styles = await store.counter_styles(guild.id)
+        defaults = store.default_styles(guild_locale.language(guild.id))
+        premium_actors = {}
         counts = self.counts(guild)
         is_main_support = guild.id == store.MAIN_SUPPORT_GUILD_ID
         kinds = store.KINDS if is_main_support else store.LOCAL_KINDS
@@ -129,7 +122,14 @@ class ServerStats(Cog):
             # Gesamtzahl. Vor dem Erstellen rechnen wir ihn deshalb bereits ein.
             if kind == "channels":
                 counts[kind] = len(guild.channels) + (1 if channel is None else 0)
-            wanted = NAMES[kind].format(count=counts[kind])
+            style = styles.get(kind)
+            if style:
+                actor = style["configured_by"]
+                if actor not in premium_actors:
+                    premium_actors[actor] = feature_gates.has_premium_access(guild.id, actor)
+                if not premium_actors[actor]:
+                    style = None
+            wanted = store.custom_channel_name(style or defaults[kind], counts[kind])
             if channel is None:
                 channel = await guild.create_voice_channel(
                     wanted,

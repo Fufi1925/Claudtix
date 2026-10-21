@@ -25,8 +25,95 @@ DEFAULTS = {
     **{f"{kind}_channel_id": None for kind in KINDS},
 }
 
+DEFAULT_LABELS = {
+    "humans": ("👤", "Nutzer", "Members"),
+    "bots": ("🤖", "Bots", "Bots"),
+    "boosts": ("🚀", "Boosts", "Boosts"),
+    "online": ("🟢", "Online", "Online"),
+    "roles": ("🎭", "Rollen", "Roles"),
+    "channels": ("📚", "Kanäle", "Channels"),
+    "global_servers": ("🌐", "Alle Server", "All servers"),
+    "global_users": ("👥", "Alle Nutzer", "All members"),
+    "global_commands": ("⌨️", "Befehle", "Commands"),
+}
+
+
+def default_styles(language: str) -> dict:
+    return {
+        kind: {"emoji": labels[0], "name": labels[1 if language == "de" else 2]}
+        for kind, labels in DEFAULT_LABELS.items()
+    }
+
+
+def normalize_styles(raw, allowed_kinds=KINDS) -> dict:
+    """Partial update: null resets one counter, omitted kinds stay unchanged."""
+    if not isinstance(raw, dict) or any(kind not in allowed_kinds for kind in raw):
+        raise ValueError("Ungültiger Statistik-Zähler.")
+    result = {}
+    for kind, entry in raw.items():
+        if entry is None:
+            result[kind] = None
+            continue
+        if not isinstance(entry, dict):
+            raise ValueError("Ungültige Zähler-Gestaltung.")
+        name, emoji = entry.get("name"), entry.get("emoji")
+        if not isinstance(name, str) or not isinstance(emoji, str):
+            raise ValueError("Name und Emoji müssen Text sein.")
+        name, emoji = name.strip(), emoji.strip()
+        if not 1 <= len(name) <= 60 or any(
+            unicodedata.category(char).startswith("C") for char in name
+        ) or any(char in name for char in "<>"):
+            raise ValueError("Der Zählername muss 1 bis 60 Zeichen enthalten, ohne Steuerzeichen oder Discord-Codes.")
+        if not valid_channel_emoji(emoji):
+            raise ValueError("Bitte ein normales Emoji statt eines Custom-Emoji-Codes verwenden.")
+        result[kind] = {"name": name, "emoji": emoji}
+    return result
+
+
+def valid_channel_emoji(emoji: str) -> bool:
+    return len(emoji) <= 16 and all(
+        unicodedata.category(char) in {"So", "Sk", "Mn", "Me"}
+        or char == "\u200d"
+        or (char in "0123456789#*" and "\u20e3" in emoji)
+        for char in emoji
+    )
+
+
+async def counter_styles(guild_id: int) -> dict:
+    async with aiosqlite.connect(DB_PATH) as db:
+        db.row_factory = aiosqlite.Row
+        await _ensure(db)
+        async with db.execute(
+            "SELECT kind, name, emoji, configured_by FROM server_stats_styles WHERE guild_id=?",
+            (int(guild_id),),
+        ) as cursor:
+            return {row["kind"]: dict(row) for row in await cursor.fetchall()}
+
+
+async def save_styles(guild_id: int, updates: dict, actor: str) -> None:
+    updates = normalize_styles(updates)
+    async with aiosqlite.connect(DB_PATH) as db:
+        await _ensure(db)
+        await db.execute("BEGIN IMMEDIATE")
+        for kind, entry in updates.items():
+            if entry is None:
+                await db.execute("DELETE FROM server_stats_styles WHERE guild_id=? AND kind=?", (int(guild_id), kind))
+            else:
+                await db.execute(
+                    """INSERT INTO server_stats_styles(guild_id,kind,name,emoji,configured_by)
+                    VALUES(?,?,?,?,?) ON CONFLICT(guild_id,kind) DO UPDATE SET
+                    name=excluded.name,emoji=excluded.emoji,configured_by=excluded.configured_by""",
+                    (int(guild_id), kind, entry["name"], entry["emoji"], str(actor)),
+                )
+        await db.commit()
+
 
 async def _ensure(db: aiosqlite.Connection) -> None:
+    await db.execute("""CREATE TABLE IF NOT EXISTS server_stats_styles (
+        guild_id INTEGER NOT NULL, kind TEXT NOT NULL, name TEXT NOT NULL,
+        emoji TEXT NOT NULL DEFAULT '', configured_by TEXT NOT NULL DEFAULT '',
+        PRIMARY KEY(guild_id,kind)
+    )""")
     await db.execute("""CREATE TABLE IF NOT EXISTS server_stats_custom (
         guild_id INTEGER NOT NULL, id TEXT NOT NULL, name TEXT NOT NULL,
         emoji TEXT NOT NULL DEFAULT '', role_id INTEGER NOT NULL,

@@ -3,6 +3,7 @@ import { useSaveFeedback } from "@/components/ui/use-save-feedback";
 import { useWebsiteLocale } from "@/lib/i18n/locale";
 import { useWebsiteText } from "@/lib/i18n/use-website-text";
 import { ServerStatsCustom, roleStatsFrom, roleStatName, type RoleStatDraft } from "./server-stats-custom";
+import { ServerStatsStyle, counterStyleChanges, counterName, type CounterStyles, type CounterStyle } from "./server-stats-style";
 import { DashboardHeadingContent, DashboardSaveAction } from "@/components/dashboard/dashboard-page-header";
 
 import React, { useEffect, useState } from "react";
@@ -174,6 +175,7 @@ export function ServerStatsPanel({ guildId }: { guildId: string }) {
   const [data, setData] = useState<any>(null);
   const [form, setForm] = useState<Form>(EMPTY_FORM);
   const [custom, setCustom] = useState<RoleStatDraft[]>([]);
+  const [styles, setStyles] = useState<CounterStyles>({});
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [revision, setRevision] = useState(0);
@@ -193,7 +195,12 @@ export function ServerStatsPanel({ guildId }: { guildId: string }) {
   const customChanges = data ? new Set([...custom, ...previousCustom].map(entry => entry.id)) : new Set<string>();
   const customDirtyCount = Array.from(customChanges).filter(id =>
     JSON.stringify(custom.find(entry => entry.id === id)) !== JSON.stringify(previousCustom.find(entry => entry.id === id))).length;
-  const dirtyCount = changedItems.length + customDirtyCount;
+  const styleChanges = counterStyleChanges(styles, data?.counter_styles || {});
+  const dirtyCount = changedItems.length + customDirtyCount + Object.keys(styleChanges).length;
+  const styleError = Object.values(styleChanges).some(entry => entry &&
+    (!entry.name.trim() || Array.from(entry.name.trim()).length > 60 || /[<>\p{Cc}\p{Cf}]/u.test(entry.name) ||
+      Array.from(entry.emoji.trim()).length > 16 || /[<>\p{L}]/u.test(entry.emoji)))
+    ? (locale.startsWith("de") ? "Bitte einen gültigen Text und ein normales Emoji verwenden." : "Please enter valid text and a regular emoji.") : null;
   const customError = customDirtyCount && custom.some(entry => !entry.name.trim() || !entry.role_id ||
     (entry.enabled && !data?.role_options?.some((role: any) => role.id === entry.role_id)))
     ? t("Bitte für jeden eigenen Zähler einen Namen und eine vorhandene Rolle auswählen.")
@@ -207,6 +214,7 @@ export function ServerStatsPanel({ guildId }: { guildId: string }) {
     setData(null);
     setForm(EMPTY_FORM);
     setCustom([]);
+    setStyles({});
     api
       .getServerStats(guildId)
       .then((answer) => {
@@ -214,6 +222,7 @@ export function ServerStatsPanel({ guildId }: { guildId: string }) {
         setData(answer);
         setForm(formFrom(answer));
         setCustom(roleStatsFrom(answer));
+        setStyles(answer.counter_styles || {});
       })
       .catch((error) => {
         if (!cancelled)
@@ -231,7 +240,7 @@ export function ServerStatsPanel({ guildId }: { guildId: string }) {
 
   const save = async () => {
     if (!data?.can_manage_channels || !dirtyCount || saving) return;
-    if (customError) { toast.error(customError); return; }
+    if (customError || styleError) { toast.error(customError || styleError); return; }
     setSaving(true);
     try {
       // Only send switches available to this guild. The API also enforces permissions.
@@ -239,10 +248,12 @@ export function ServerStatsPanel({ guildId }: { guildId: string }) {
       for (const { kind } of availableItems)
         payload[`${kind}_enabled`] = form[`${kind}_enabled`];
       if (customDirtyCount) payload.custom_counters = custom;
+      if (Object.keys(styleChanges).length) payload.counter_styles = styleChanges;
       const answer = await api.updateServerStats(guildId, payload);
       setData(answer);
       setForm(formFrom(answer));
       setCustom(roleStatsFrom(answer));
+      setStyles(answer.counter_styles || {});
       toast.success("Server-Stats wurden aktualisiert.");
     } catch (error: any) {
       toast.error(
@@ -288,6 +299,11 @@ export function ServerStatsPanel({ guildId }: { guildId: string }) {
   const customManaged = (data.custom_counters || []).filter((entry: any) => entry.channel_name);
   const customCreated = customSelected.filter(entry => !data.custom_counters?.some((old: any) => old.id === entry.id && old.channel_name));
   const customRemoved = customManaged.filter((entry: any) => !custom.some(draft => draft.id === entry.id && draft.enabled));
+  const defaultStyle = (kind: Kind): CounterStyle => data.default_styles?.[kind] || (() => {
+    const name = ITEMS.find(item => item.kind === kind)!.preview(0).replace(/: 0$/, "");
+    const space = name.indexOf(" ");
+    return { emoji: name.slice(0, space), name: t(name.slice(space + 1)) };
+  })();
   const renderItem = ({
     kind,
     title,
@@ -341,6 +357,13 @@ export function ServerStatsPanel({ guildId }: { guildId: string }) {
             {Number(data.counts?.[kind] || 0).toLocaleString(locale)}
           </strong>
         </footer>
+        <ServerStatsStyle kind={kind} value={styles[kind]} fallback={defaultStyle(kind)}
+          count={Number(data.counts?.[kind] || 0)} premium={premium}
+          blocked={saving || !data.can_manage_channels} onChange={value => setStyles(previous => {
+            const next = { ...previous };
+            if (value) next[kind] = value; else delete next[kind];
+            return next;
+          })} />
       </article>
     );
   };
@@ -356,7 +379,7 @@ export function ServerStatsPanel({ guildId }: { guildId: string }) {
             automatisch auf dem neuesten Stand.
           </p>
         </div></DashboardHeadingContent>
-        <DashboardSaveAction count={dirtyCount} onSave={save} busy={saving} blocked={!data.can_manage_channels ? "CloudTIX benötigt das Recht Kanäle verwalten." : customError} fallbackOnly={false} className={"cloudtix-workspace-action"} feedback={saveFeedback} />
+        <DashboardSaveAction count={dirtyCount} onSave={save} busy={saving} blocked={!data.can_manage_channels ? "CloudTIX benötigt das Recht Kanäle verwalten." : customError || styleError} fallbackOnly={false} className={"cloudtix-workspace-action"} feedback={saveFeedback} />
       </header>
       <SecurityMetrics
         items={[
@@ -467,9 +490,8 @@ export function ServerStatsPanel({ guildId }: { guildId: string }) {
                     className={`cloudtix-stats-channel ${!channelFor(item.kind) ? "is-pending" : ""}`}
                   >
                     <Volume2 size={16} />
-                    <span>
-                      {channelFor(item.kind)?.name ||
-                        item.preview(Number(data.counts?.[item.kind] || 0))}
+                    <span data-no-translate>
+                      {counterName((premium && styles[item.kind]) || defaultStyle(item.kind), Number(data.counts?.[item.kind] || 0))}
                     </span>
                     <Lock size={11} />
                   </div>
@@ -498,7 +520,7 @@ export function ServerStatsPanel({ guildId }: { guildId: string }) {
             )}
             <p className="cloudtix-security-note">
               Gestrichelte Kanäle werden neu angelegt. Bestehende Kanäle
-              behalten ihren aktuellen Namen bis zur nächsten Aktualisierung.
+              erhalten beim Speichern den gewählten Text und das Emoji.
             </p>
           </SecurityCard>
           <SecurityCard icon={Activity} title="Automatisch aktuell">
@@ -543,9 +565,9 @@ export function ServerStatsPanel({ guildId }: { guildId: string }) {
         blocked={
           !data.can_manage_channels
             ? "CloudTIX benötigt das Recht „Kanäle verwalten“."
-            : customError
+            : customError || styleError
         }
-        onDiscard={() => { setForm(formFrom(data)); setCustom(roleStatsFrom(data)); }}
+        onDiscard={() => { setForm(formFrom(data)); setCustom(roleStatsFrom(data)); setStyles(data.counter_styles || {}); }}
         onSave={save}
       />
     </section>

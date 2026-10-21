@@ -13,6 +13,16 @@ const generatedRows = generatedCopy as [string, string, string][];
  * tools/build_dom_translations.py neu laufen lassen.
  */
 export const phrasePairs: Array<[de: string, en: string]> = [
+  // Premium counter appearance (batch_069_server_stats_styles).
+  ["Gestrichelte Kanäle werden neu angelegt. Bestehende Kanäle erhalten beim Speichern den gewählten Text und das Emoji.", "Dashed channels will be created. Existing channels receive the selected text and emoji when you save."],
+  ["Ungültiger Statistik-Zähler.", "Invalid statistics counter."],
+  ["Ungültige Zähler-Gestaltung.", "Invalid counter appearance."],
+  ["Name und Emoji müssen Text sein.", "Name and emoji must be text."],
+  ["Der Zählername muss 1 bis 60 Zeichen enthalten, ohne Steuerzeichen oder Discord-Codes.", "The counter name must contain 1–60 characters, without control characters or Discord codes."],
+  ["Eigene Zählertexte und Emojis sind nur mit Premium verfügbar.", "Custom counter text and emojis require Premium."],
+  ["Bitte einen gültigen Text und ein normales Emoji verwenden.", "Please enter valid text and a regular emoji."],
+  ["Bestehende Kanäle erhalten beim Speichern den gewählten Text und das Emoji.", "Existing channels receive the selected text and emoji when you save."],
+
   // Owner Louckup necessary-cookie copy (batch_031_owner_louckup).
   ["Bestätigt die zusätzliche Authenticator-Prüfung im separaten Owner-Louckup. Nur für Owner, HttpOnly und an die Anmeldung gebunden.", "Confirms the additional authenticator check in the separate owner Louckup. Owner-only, HttpOnly and bound to the login session."],
   ["10 Minuten", "10 minutes"],
