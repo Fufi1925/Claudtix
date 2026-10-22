@@ -230,6 +230,8 @@ async def setup(bot: universitybot):
   _load_registry()
   from .commands.system_self_test import SystemSelfTest
   await bot.add_cog(SystemSelfTest(bot))
+  from .commands.partnership import Partnership
+  await bot.add_cog(Partnership(bot))
   await bot.add_cog(Todo(bot))
   await bot.add_cog(Growth(bot))
   cogs_to_load = [

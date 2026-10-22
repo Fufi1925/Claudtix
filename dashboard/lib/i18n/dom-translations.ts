@@ -13,6 +13,29 @@ const generatedRows = generatedCopy as [string, string, string][];
  * tools/build_dom_translations.py neu laufen lassen.
  */
 export const phrasePairs: Array<[de: string, en: string]> = [
+  ["Partnerschaft", "Partnership"],
+  ["CloudTIX Farbe · Partnerschaft", "CloudTIX Color · Partnership"],
+  ["Pinker Punkt", "Pink dot"],
+  ["Gelber Punkt", "Yellow dot"],
+  ["Grüner Punkt", "Green dot"],
+  ["Goldener Pokal", "Gold trophy"],
+  ["Weltkugel", "Globe"],
+  ["Grüner Pfeil", "Green arrow"],
+  ["Partner-Netzwerk", "Partner network"],
+  ["Verknüpfung", "Link"],
+  ["Mitglied", "Member"],
+  ["Ankündigung", "Announcement"],
+  ["Oranger Aufwärtspfeil", "Orange up arrow"],
+  ["Kalender", "Calendar"],
+  ["Partnerschaftsticket", "Partnership ticket"],
+  ["Grünes Bestätigt-Siegel", "Green verified seal"],
+  ["Grüne Code-Klammern", "Green code braces"],
+  ["Grünes Ausrufezeichen", "Green exclamation"],
+  ["Information", "Information"],
+  ["Bot hinzufügen", "Add bot"],
+  ["CloudTIX-Cloud", "CloudTIX cloud"],
+  ["Dashboard-Einstellungen", "Dashboard settings"],
+
   // Premium boost rewards (batch_073_premium_boost_rewards).
   ["21. Oktober 2026", "21 October 2026"],
   ["Stand: 21. Oktober 2026", "Updated: 21 October 2026"],
