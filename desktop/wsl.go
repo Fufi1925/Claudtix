@@ -147,12 +147,17 @@ func (a *App) install() error {
 		if err = a.download(runtime.URL, runtime.SHA, archive); err != nil {
 			return err
 		}
+		a.log("Geprüftes Ubuntu für die automatische Einrichtung vorbereiten …")
+		prepared := filepath.Join(a.root, "ubuntu-cloudtix.tar.gz")
+		if err = prepareRootfs(archive, prepared); err != nil {
+			return errors.New("Ubuntu-Umgebung konnte nicht vorbereitet werden. Download und freien Speicher prüfen")
+		}
 		location := filepath.Join(a.root, "linux")
 		if err = os.MkdirAll(location, 0700); err != nil {
 			return err
 		}
 		a.log("Eigene WSL-2-Distribution importieren. Andere Linux-Installationen bleiben erhalten …")
-		if err = a.run(wslPath(), "--import", distro, location, archive, "--version", "2"); err != nil {
+		if err = a.run(wslPath(), "--import", distro, location, prepared, "--version", "2"); err != nil {
 			return errors.New("WSL-Import fehlgeschlagen. WSL 2 und Hardware-Virtualisierung müssen verfügbar sein. Nach Windows-Neustart erneut versuchen")
 		}
 		// Claim only a distribution just created successfully by this invocation.
@@ -166,7 +171,7 @@ func (a *App) install() error {
 	if err = atomicWrite(filepath.Join(a.root, "app.zip"), payloadBytes()); err != nil {
 		return err
 	}
-	if err = atomicWrite(filepath.Join(a.root, "install.sh"), []byte(mustRead("host/install.sh"))); err != nil {
+	if err = atomicWrite(filepath.Join(a.root, "install.sh"), []byte(strings.ReplaceAll(mustRead("host/install.sh"), "\r\n", "\n"))); err != nil {
 		return err
 	}
 	zipPath, err := wslOutput("--distribution", distro, "--user", "root", "--exec", "wslpath", "-u", filepath.Join(a.root, "app.zip"))

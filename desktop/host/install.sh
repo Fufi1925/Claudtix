@@ -39,14 +39,14 @@ runuser -u cloudtix -- /opt/cloudtix/venv/bin/python -m pip install --disable-pi
 echo '[Einrichtung] Node.js für die isolierten Bot-Funktionstests installieren …'
 python3 /opt/cloudtix/app/desktop/host/node_install.py
 chown -R cloudtix:cloudtix /opt/cloudtix/node
-export PATH="/opt/cloudtix/node/bin:$PATH"
+CLOUDTIX_NODE_PATH="/opt/cloudtix/node/bin:/usr/local/bin:/usr/bin:/bin"
 install -d -m 700 -o cloudtix -g cloudtix /opt/cloudtix/test-tooling /opt/cloudtix/app/self-test-tooling
-runuser -u cloudtix --preserve-environment -- /opt/cloudtix/node/bin/npm --prefix /opt/cloudtix/test-tooling install --ignore-scripts --no-audit --no-fund --save-exact typescript@5.9.3
+runuser -u cloudtix -- env PATH="$CLOUDTIX_NODE_PATH" /opt/cloudtix/node/bin/npm --prefix /opt/cloudtix/test-tooling install --ignore-scripts --no-audit --no-fund --save-exact typescript@5.9.3
 runuser -u cloudtix -- cp /opt/cloudtix/test-tooling/node_modules/typescript/lib/typescript.js /opt/cloudtix/app/self-test-tooling/typescript.js
 if [ "${2:-false}" = true ]; then
     echo '[Einrichtung] Optionales lokales Dashboard installieren …'
-    runuser -u cloudtix --preserve-environment -- /opt/cloudtix/node/bin/npm --prefix /opt/cloudtix/app/dashboard ci --no-audit --no-fund
-    runuser -u cloudtix --preserve-environment -- env NEXT_TELEMETRY_DISABLED=1 /opt/cloudtix/node/bin/npm --prefix /opt/cloudtix/app/dashboard run build
+    runuser -u cloudtix -- env PATH="$CLOUDTIX_NODE_PATH" /opt/cloudtix/node/bin/npm --prefix /opt/cloudtix/app/dashboard ci --no-audit --no-fund
+    runuser -u cloudtix -- env PATH="$CLOUDTIX_NODE_PATH" NEXT_TELEMETRY_DISABLED=1 /opt/cloudtix/node/bin/npm --prefix /opt/cloudtix/app/dashboard run build
 fi
 # A successful marker is written only after all requested steps succeeded.
 runuser -u cloudtix -- /opt/cloudtix/venv/bin/python -c 'import discord,fastapi,aiosqlite,psycopg,PIL; print("[Einrichtung] Python-Importprüfung erfolgreich.")'

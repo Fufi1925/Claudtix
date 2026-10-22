@@ -331,6 +331,10 @@ func (a *App) handler() http.Handler {
 					}
 				}
 			}
+			if err = validValues(c.Values); err != nil {
+				a.mu.Unlock()
+				break
+			}
 			err = a.saveConfig(c)
 			if err == nil {
 				a.config = c

@@ -12,7 +12,10 @@ keine Live-Datenbanken. Die erste Einrichtung benötigt Internet.
    den PC gegebenenfalls neu starten. Aktuelles WSL 2 und aktivierte
    Hardware-Virtualisierung sind erforderlich.
 2. Datenbestand auswählen, bei Bedarf Railway-Variablen als `.env` oder
-   JSON importieren, **Secrets & Auswahl speichern** drücken. Für nur den Bot
+   JSON importieren oder den kompletten Inhalt aus Railway Raw Editor in das
+   große **Raw Editor**-Feld einfügen. **Gesamten Block übernehmen** akzeptiert
+   auch 100+ Einträge und mehrzeilige Zertifikate; insgesamt bis zu 250
+   Anwendungsvariablen. Anschließend **Secrets & Auswahl speichern** drücken. Für nur den Bot
    sind mindestens `TOKEN` und `OWNER_IDS` notwendig. Token nur lokal
    eintragen, niemals in Nachrichten oder Quellcode.
 3. **Umgebung einrichten / reparieren** drücken. Der Assistent lädt Ubuntu
@@ -76,6 +79,10 @@ gebunden; der Bot erhält sie über stdin und Prozessumgebungen. Es wird keine
 Klartext-`.env` erzeugt. Die bereinigte Protokollansicht bleibt im Arbeitsspeicher.
 Angezeigte Konfiguration enthält ausschließlich Variablennamen, keine Werte.
 Leere Eingabefelder erhalten vorhandene Werte.
+Ein übernommener Raw-Block wird sofort aus dem Textfeld entfernt. Fehlerhafte
+Blöcke werden vor dem Vormerken vollständig geprüft; es gibt keinen Teilimport.
+Leere Werte im Import lassen bestehende Werte unverändert. Vom Starter
+verwaltete Prozessvariablen werden mit sichtbarer Zählung übersprungen.
 
 FFmpeg/Opus sind enthalten. Musik benötigt zusätzlich einen erreichbaren
 Lavalink-Dienst mit passenden `LAVALINK_*`-Werten; KI/GIF-Dienste benötigen

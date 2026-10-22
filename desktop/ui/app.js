@@ -22,7 +22,25 @@ function add(key, value) {
   if (value.trim()) pending[key] = value.trim();
   pendingInfo();
 }
+function importText(text) {
+  const values = parseEnv(text), accepted = Object.create(null);
+  let count=0, skipped=0, empty=0;
+  for(const [key,value] of Object.entries(values)) {
+    if(!/^[A-Za-z_][A-Za-z_0-9]{0,99}$/.test(key)) throw new Error('Ungültiger Variablenname im Block.');
+    if(blocked(key)){skipped++;continue;}
+    if(!value.trim()){empty++;continue;}
+    accepted[key]=value.trim();count++;
+  }
+  const total=new Set([...(current?.saved_keys || []),...Object.keys(pending),...Object.keys(accepted)]).size;
+  if(total>250)throw new Error('Maximal 250 Anwendungsvariablen insgesamt. Der Block wurde nicht übernommen.');
+  Object.assign(pending,accepted);pendingInfo();
+  return count+' Variablen vorgemerkt, '+skipped+' verwaltete Variablen übersprungen. Jetzt speichern.'+(empty?' '+empty+' leere Werte unverändert gelassen.':'');
+}
 async function save() {
+  if($('bulk').value.trim()) {
+    if(new TextEncoder().encode($('bulk').value).length>1024*1024)throw new Error('Block zu groß (maximal 1 MiB).');
+    $('bulk-info').textContent=importText($('bulk').value);$('bulk').value='';
+  }
   const values = {...pending};
   for (const input of document.querySelectorAll('input[name]:not([type="radio"]),textarea[name]')) { if (input.value.trim()) values[input.name] = input.value.trim(); }
   const mode = document.querySelector('input[name="mode"]:checked')?.value || '';
@@ -46,7 +64,7 @@ async function refresh() {
   $('dot').className = 'dot' + (state.bot_ready && state.bot_responsive ? ' online' : (state.busy || state.running) ? ' working' : '');
   $('start').disabled = state.busy || state.running || !state.installed;
   $('stop').disabled = !state.running;
-  for (const id of ['install','enable-wsl','save','add','custom-add','import','dashboard']) $(id).disabled = state.busy || state.running;
+  for (const id of ['install','enable-wsl','save','add','custom-add','import','dashboard','bulk','bulk-add','bulk-clear']) $(id).disabled = state.busy || state.running;
   for (const input of document.querySelectorAll('input[name],textarea[name]')) input.disabled = state.busy || state.running;
   $('quit').disabled = state.busy;
   $('dashboard-link').hidden = !state.running || !state.dashboard;
@@ -79,8 +97,13 @@ $('quit').onclick = async () => {try { await api('quit',{}); $('status').textCon
 $('add').onclick = () => {try {add($('field').value,$('field-value').value);$('field-value').value='';}catch(e){alertMessage(e.message);} };
 $('custom-add').onclick = () => {try {add($('custom-key').value.trim(),$('custom-value').value);$('custom-key').value='';$('custom-value').value='';}catch(e){alertMessage(e.message);} };
 $('dashboard').onchange = panels; for(const radio of document.querySelectorAll('[name="mode"]')) radio.onchange=panels;
+$('bulk-add').onclick = () => {
+  try {if(!$('bulk').value.trim())throw new Error('Bitte zuerst den kompletten ENV- oder JSON-Block einfügen.');if(new TextEncoder().encode($('bulk').value).length>1024*1024)throw new Error('Block zu groß (maximal 1 MiB).');$('bulk-info').textContent=importText($('bulk').value);$('bulk').value='';alertMessage('');}
+  catch(e){alertMessage(e.message);}
+};
+$('bulk-clear').onclick = () => {$('bulk').value='';$('bulk-info').textContent='Eingabe geleert. Bereits vorgemerkte Variablen bleiben erhalten.';};
 $('import').onchange = async () => {
-  try { const file=$('import').files[0];if(!file)return;if(file.size>1024*1024)throw new Error('Datei zu groß (maximal 1 MiB).');const values=parseEnv(await file.text());let count=0,skipped=0;for(const [key,value] of Object.entries(values)){if(blocked(key)){skipped++;continue;}add(key,value);count++;} $('import-info').textContent=count+' Variablen vorgemerkt, '+skipped+' verwaltete Variablen übersprungen. Jetzt speichern.';alertMessage(''); }
+  try { const file=$('import').files[0];if(!file)return;if(file.size>1024*1024)throw new Error('Datei zu groß (maximal 1 MiB).');$('import-info').textContent=importText(await file.text());alertMessage(''); }
   catch(e) {alertMessage(e.message);} finally {$('import').value='';}
 };
 refresh().catch(e=>alertMessage(e.message));

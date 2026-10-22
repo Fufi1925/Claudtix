@@ -8,6 +8,7 @@ import os
 from pathlib import Path
 import re
 import subprocess
+import sys
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -48,6 +49,8 @@ def source_files():
 
 
 def build_payload():
+    # PC bundles have no .git at runtime; include this commit in the tester log.
+    subprocess.run([sys.executable, str(ROOT / 'tools/freeze_history.py')], cwd=ROOT, check=True)
     payload = DESKTOP / 'payload'
     payload.mkdir(exist_ok=True)
     archive = payload / 'app.zip'
@@ -57,9 +60,12 @@ def build_payload():
             info = zipfile.ZipInfo(name, (2026, 1, 1, 0, 0, 0))
             info.compress_type = zipfile.ZIP_DEFLATED
             info.external_attr = 0o100644 << 16
-            output.writestr(info, source.read_bytes())
+            content = source.read_bytes()
+            if source.suffix == '.sh':
+                content = content.replace(b'\r\n', b'\n')
+            output.writestr(info, content)
     fields = []
-    for line in (ROOT / '.env.example').read_text().splitlines():
+    for line in (ROOT / '.env.example').read_text(encoding='utf-8').splitlines():
         match = re.match(r'^([A-Za-z_][A-Za-z_0-9]*)=', line)
         if match:
             fields.append(match[1])

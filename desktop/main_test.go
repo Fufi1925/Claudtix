@@ -2,8 +2,11 @@ package main
 
 import (
 	"bytes"
+	"crypto/sha256"
 	"encoding/json"
+	"fmt"
 	"io"
+	"net/http"
 	"net/http/httptest"
 	"os"
 	"strings"
@@ -153,6 +156,34 @@ func TestStructuredHealthIsRequiredForOnlineStatus(t *testing.T) {
 	var state map[string]any
 	if json.Unmarshal(w.Body.Bytes(), &state) != nil || state["bot_ready"] != true {
 		t.Fatal("health not visible")
+	}
+}
+
+func TestDownloadsRequireMatchingChecksumAndReuseVerifiedCache(t *testing.T) {
+	a := testApp(t)
+	content := []byte("public runtime download fixture")
+	hash := fmt.Sprintf("%x", sha256.Sum256(content))
+	requests := 0
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		requests++
+		w.Write(content)
+	}))
+	defer server.Close()
+	path := a.root + "/runtime.wsl"
+	if err := a.download(server.URL, strings.Repeat("0", 64), path); err == nil {
+		t.Fatal("corrupt runtime accepted")
+	}
+	if _, err := os.Stat(path); !os.IsNotExist(err) {
+		t.Fatal("unverified runtime published")
+	}
+	if err := a.download(server.URL, hash, path); err != nil {
+		t.Fatal(err)
+	}
+	if err := a.download(server.URL, hash, path); err != nil {
+		t.Fatal(err)
+	}
+	if requests != 2 {
+		t.Fatal("verified cache was downloaded again")
 	}
 }
 
