@@ -25,13 +25,16 @@ jobs:
       - name: Native Windows tests including DPAPI and instance locking
         working-directory: desktop
         run: go test -count=1 -v ./...
+      - name: Real Microsoft WSL package install and version check
+        shell: powershell
+        run: .\desktop\windows\test_package_install.ps1
       - name: Build executable
-        run: python desktop/build.py --output artifacts/CloudTIX-PC-Host-v3.exe
+        run: python desktop/build.py --output artifacts/CloudTIX-PC-Host-v4.exe
       - uses: actions/upload-artifact@v4
         with:
-          name: CloudTIX-PC-Host-v3-Windows-x64
+          name: CloudTIX-PC-Host-v4-Windows-x64
           path: |
-            artifacts/CloudTIX-PC-Host-v3.exe
-            artifacts/CloudTIX-PC-Host-v3.exe.sha256
+            artifacts/CloudTIX-PC-Host-v4.exe
+            artifacts/CloudTIX-PC-Host-v4.exe.sha256
             artifacts/START-HIER.txt
           retention-days: 14

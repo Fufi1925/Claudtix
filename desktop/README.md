@@ -1,4 +1,4 @@
-# CloudTIX PC Host v3 — vollständigen ENV-Block einfügen und starten
+# CloudTIX PC Host v4 — vollständigen ENV-Block einfügen und starten
 
 Der Windows-Starter hostet den Discord-Bot auf deinem PC. Eine Domain ist nicht
 nötig. Er enthält den Bot und seine Assets, aber keine echten Zugangsdaten oder
@@ -9,7 +9,7 @@ Gigabyte freien Speicher und je nach Verbindung/PC ungefähr 10–30 Minuten.
 ## Nur ein Eingabefeld
 
 1. Die ZIP aus dem privaten GitHub-Workflow-Artefakt herunterladen, vollständig
-   entpacken und **CloudTIX-PC-Host-v3.exe** öffnen. Der Assistent öffnet sich
+   entpacken und **CloudTIX-PC-Host-v4.exe** öffnen. Der Assistent öffnet sich
    lokal im Browser. Die alte EXE vorher über „Starter beenden“ schließen.
 2. Den **gesamten** Railway-Export aus Variables → Raw Editor → ENV einfügen
    oder als vollständige `.env`-Datei laden. Auch 100+ Variablen und mehrzeilige
@@ -71,9 +71,13 @@ Die Windows-Aktivierung wird als Prozess überwacht; Exitcodes und erforderliche
 Neustarts werden ausgewertet. Die beiden optionalen Komponenten
 `Microsoft-Windows-Subsystem-Linux` und `VirtualMachinePlatform` werden getrennt
 geprüft und bei Bedarf mit Administratorbestätigung aktiviert. Fehlt das moderne
-WSL-Paket, wird das offizielle, systemweite Microsoft-MSI 3.0.3 ohne Microsoft
-Store installiert. Sowohl die fest hinterlegte SHA256-Prüfsumme als auch eine
-gültige Microsoft-Signatur sind dafür erforderlich. Ein zusätzliches Ubuntu-
+WSL-Paket oder verlangt Windows ein Update, wird zuerst der offizielle Updater
+mit `wsl --update --web-download` verwendet. Scheitert er, installiert der
+Assistent das offizielle systemweite Microsoft-MSI 3.0.3 ohne Microsoft Store.
+Eine bereits neuere installierte WSL-Version wird mit ihrem identischen
+Originalpaket repariert und niemals auf die festgelegte Version zurückgesetzt.
+Sowohl die offizielle SHA256-Prüfsumme als auch eine gültige Microsoft-Signatur
+sind dafür erforderlich. Ein zusätzliches Ubuntu-
 Terminal und eine Linux-Benutzereinrichtung sind nicht nötig.
 
 Nur ausdrücklich von diesen Komponenten oder diesem Installer angeforderte
@@ -84,6 +88,19 @@ wiederholt einen Neustart zu verlangen. Erkennt Windows deaktivierte Hardware-
 Virtualisierung, muss VT-x/AMD-V/SVM im BIOS/UEFI aktiviert werden; das kann die
 EXE nicht selbst einschalten. Die erhöht ausgeführte Einrichtung erhält keine
 Bot-Secrets. Distribution und Bot bleiben beim ursprünglichen Windows-Benutzer.
+
+Bei MSI 1603/1612/1638 wird eine anhand der Windows-Registrierung eindeutig
+erkannte alte WSL-MSI-Installation mit ihrem passenden, geprüften Originalpaket
+repariert und dessen Installationsquelle wiederhergestellt. Das Update wird
+höchstens einmal wiederholt. Distributionen werden weder abgemeldet noch gelöscht.
+Pakete bleiben unter `%ProgramData%\CloudTIX-PC-Host\wsl-packages` erhalten,
+damit spätere WSL-Updates ihre Quelle wiederfinden. Die letzten zehn eigenen
+MSI-Protokolle bleiben unter `%ProgramData%\CloudTIX-PC-Host\wsl-install-logs`.
+Der Starter zeigt die erste Fehlerstelle samt vorangehendem Kontext statt nur
+der letzten SQL-Fehlertabellenmeldungen. Tastaturabfragen bekommen keine offene
+Konsole; reine Versionsprüfungen haben ein Acht-Sekunden-Limit. Native Ausgabe
+wird parallel aus beiden Kanälen gelesen und als UTF-16/UTF-8 bzw. Windows-ANSI
+dekodiert, damit deutsche Windows-Fehler lesbar bleiben.
 
 Ein bereits vorhandener gleichnamiger Linux-Bestand
 wird nur repariert, wenn seine CloudTIX-Kennung stimmt oder sein in Windows
@@ -129,7 +146,7 @@ nicht löschen, wenn die Daten weiterhin gebraucht werden.
 Python 3, Go ab 1.24:
 
 ```
-python desktop/build.py --go go --output artifacts/CloudTIX-PC-Host-v3.exe
+python desktop/build.py --go go --output artifacts/CloudTIX-PC-Host-v4.exe
 cd desktop
 go test -race -count=1 ./...
 go vet ./...
@@ -144,8 +161,11 @@ Mehrdeutigkeitsabbruch, ausschließlich lesendes Wiederherstellen eines echten
 SQLite-Beispiels, persistente lokale Daten und Linux-Prozessgruppen bei Stop/EOF.
 `node desktop/test_ui.cjs` prüft die tatsächliche Oberfläche mit Chromium und
 Playwright. Auf Windows prüft der manuell gestartete Workflow **Windows PC Host**
-zusätzlich echte DPAPI-Verschlüsselung, Dateisperren und zwölf Szenarien des
+zusätzlich echte DPAPI-Verschlüsselung, Dateisperren und Szenarien des
 tatsächlichen PowerShell-Aktivierungsskripts mit ersetzten Windows-Eingriffen.
-Der Workflow liefert die neue ZIP.
+Native Prozessprüfungen testen Ein-/Ausgabe, Zeitlimit, Exitcode und Kodierung.
+Ein zusätzlicher Smoke-Test installiert/repariert das echte offizielle WSL-MSI
+auf der kurzlebigen GitHub-Windows-VM und prüft anschließend `wsl --version`.
+Der Workflow liefert die neue ZIP nur nach erfolgreichen Prüfungen.
 Diese Prüfungen ersetzen keine vollständige WSL-/BIOS-/Neustartinstallation auf
 dem Ziel-PC und keine Live-Anmeldung mit dessen echten Discord-/Aiven-Secrets.

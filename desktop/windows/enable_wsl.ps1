@@ -34,58 +34,159 @@ function Get-SetupVirtualization {
     return @{Hypervisor=[bool]$system.HypervisorPresent;
         Firmware=(@($cpu | Where-Object { $_.VirtualizationFirmwareEnabled }).Count -gt 0)}
 }
+function ConvertFrom-SetupBytes([byte[]]$Bytes) {
+    if ($Bytes.Length -eq 0) { return '' }
+    if (($Bytes.Length -ge 2 -and $Bytes[0] -eq 255 -and $Bytes[1] -eq 254) -or $Bytes -contains 0) {
+        return [Text.Encoding]::Unicode.GetString($Bytes).Trim([char]0xfeff).Trim()
+    }
+    try { return (New-Object Text.UTF8Encoding($false, $true)).GetString($Bytes).Trim() }
+    catch { return [Text.Encoding]::Default.GetString($Bytes).Trim() }
+}
+function ConvertTo-SetupArgument([string]$Value) {
+    # Native Windows CommandLineToArgvW quoting; no cmd.exe/PowerShell shell.
+    $escaped = [regex]::Replace($Value, '(\\*)"', '$1$1\"')
+    $escaped = [regex]::Replace($escaped, '(\\+)$', '$1$1')
+    return '"' + $escaped + '"'
+}
+function Invoke-SetupNative([string]$File, [string[]]$Arguments, [int]$TimeoutSeconds) {
+    $info = New-Object Diagnostics.ProcessStartInfo
+    $info.FileName = $File
+    $info.Arguments = (($Arguments | ForEach-Object { ConvertTo-SetupArgument $_ }) -join ' ')
+    $info.UseShellExecute = $false
+    $info.CreateNoWindow = $true
+    $info.RedirectStandardInput = $true
+    $info.RedirectStandardOutput = $true
+    $info.RedirectStandardError = $true
+    $process = New-Object Diagnostics.Process
+    $process.StartInfo = $info
+    $stdout = New-Object IO.MemoryStream
+    $stderr = New-Object IO.MemoryStream
+    try {
+        [void]$process.Start()
+        # Drain both pipes concurrently, preserving native bytes. EOF on stdin
+        # prevents bootstrap/repair prompts from waiting for a keyboard.
+        $outTask = $process.StandardOutput.BaseStream.CopyToAsync($stdout)
+        $errTask = $process.StandardError.BaseStream.CopyToAsync($stderr)
+        $process.StandardInput.Close()
+        $timedOut = -not $process.WaitForExit($TimeoutSeconds * 1000)
+        if ($timedOut) { $process.Kill(); [void]$process.WaitForExit(3000) }
+        if (-not $outTask.Wait(3000) -or -not $errTask.Wait(3000)) { throw 'Windows-Prozess hat seine Ausgabekanaele nicht geschlossen.' }
+        $output = ((ConvertFrom-SetupBytes $stdout.ToArray()) + "`n" + (ConvertFrom-SetupBytes $stderr.ToArray())).Trim()
+        if ($output.Length -gt 32000) { $output = $output.Substring(0, 16000) + "`n[...]`n" + $output.Substring($output.Length - 16000) }
+        return @{Code=$process.ExitCode; Output=$output; TimedOut=$timedOut}
+    } finally { $process.Dispose(); $stdout.Dispose(); $stderr.Dispose() }
+}
 function Get-SetupWSL {
     $wsl = Join-Path $env:SystemRoot 'System32\wsl.exe'
-    if (-not (Test-Path -LiteralPath $wsl)) { return @{Code=2; Output='wsl.exe fehlt'} }
-    # PowerShell 5.1 handles native stderr differently from PS7. Capture it
-    # without turning a normal nonzero WSL probe into a terminating exception.
-    $saved = $ErrorActionPreference
-    try {
-        $ErrorActionPreference = 'Continue'
-        $output = (& $wsl --version 2>&1 | Out-String).Trim()
-        $code = $LASTEXITCODE
-        return @{Code=$code; Output=$output}
-    } finally { $ErrorActionPreference = $saved }
+    if (-not (Test-Path -LiteralPath $wsl)) { return @{Code=2; Output='wsl.exe fehlt'; TimedOut=$false} }
+    return Invoke-SetupNative $wsl @('--version') 8
+}
+function Update-SetupWSL {
+    Write-SetupLog 'Offiziellen WSL-Updater starten: wsl --update --web-download (ohne Store) ...'
+    return Invoke-SetupNative (Join-Path $env:SystemRoot 'System32\wsl.exe') @('--update', '--web-download') 300
+}
+function Write-SetupMsiFailure([string]$Path) {
+    if (-not (Test-Path -LiteralPath $Path)) { return }
+    # First failure and its preceding context contain the real cause. SQL
+    # Error-table lookup warnings at the end previously displaced that cause.
+    $lines = @(Get-Content -LiteralPath $Path)
+    $indices = New-Object 'Collections.Generic.SortedSet[int]'
+    for ($i = 0; $i -lt $lines.Count; $i++) {
+        if ($lines[$i] -match 'Return value 3|(?:Error|Fehler) (?:1[0-9]{3}|2[0-9]{3})|SOURCEMGMT:.*(?:invalid|failed|not found|absent)') {
+            for ($j = [Math]::Max(0, $i-18); $j -le [Math]::Min($lines.Count-1, $i+2); $j++) { [void]$indices.Add($j) }
+            if ($indices.Count -ge 100) { break }
+        }
+    }
+    foreach ($index in $indices) { Write-SetupLog $lines[$index] }
+}
+function Get-SetupInstalledVersion {
+    # Read registry metadata only. Win32_Product would trigger unrelated MSI
+    # repairs and must never be used here.
+    $key = Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Lxss\MSI' -ErrorAction SilentlyContinue
+    if ($key -and $key.Version -match '^\d+\.\d+\.\d+\.\d+$') { return [string]$key.Version }
+    foreach ($base in @('HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall', 'HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall')) {
+        foreach ($entry in @(Get-ChildItem $base -ErrorAction SilentlyContinue | Get-ItemProperty -ErrorAction SilentlyContinue)) {
+            if ($entry.DisplayName -eq 'Windows Subsystem for Linux' -and $entry.Publisher -eq 'Microsoft Corporation' -and $entry.DisplayVersion -match '^\d+\.\d+\.\d+\.\d+$') {
+                return [string]$entry.DisplayVersion
+            }
+        }
+    }
+    return $null
+}
+function Get-SetupPackage([string]$Version) {
+    if ($Version -notmatch '^\d+\.\d+\.\d+\.\d+$') { throw 'Ungueltige Microsoft-WSL-Paketversion.' }
+    $tag = ($Version -replace '\.0$', '')
+    $name = 'wsl.' + $Version + '.x64.msi'
+    $address = 'https://github.com/microsoft/WSL/releases/download/' + $tag + '/' + $name
+    $digest = 'ae977286974255bd26bf925f00f40f5692c6b2084155cbc0563c09aea091f211'
+    [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+    if ($Version -ne '3.0.3.0') {
+        $release = Invoke-RestMethod -Uri ('https://api.github.com/repos/microsoft/WSL/releases/tags/' + $tag) -Headers @{'User-Agent'='CloudTIX-PC-Host'} -TimeoutSec 45
+        $asset = @($release.assets | Where-Object { $_.name -eq $name })
+        if ($asset.Count -ne 1 -or $asset[0].digest -notmatch '^sha256:([a-f0-9]{64})$') { throw ('Offizielle SHA256-Pruefsumme fuer WSL ' + $Version + ' nicht verfuegbar. Keine ungepruefte Reparatur.') }
+        $digest = $Matches[1]
+    }
+    # Retain the original, verified source MSI. Deleting it can break a future
+    # WSL upgrade when Windows Installer has lost its own package cache.
+    $folder = Join-Path $env:ProgramData ('CloudTIX-PC-Host\wsl-packages\' + $Version)
+    [void][IO.Directory]::CreateDirectory($folder)
+    $package = Join-Path $folder $name
+    if (-not (Test-Path -LiteralPath $package) -or (Get-FileHash -LiteralPath $package -Algorithm SHA256).Hash.ToLowerInvariant() -ne $digest) {
+        Write-SetupLog ('Offizielles Microsoft-WSL-Paket ' + $Version + ' herunterladen ...')
+        $part = Join-Path $folder ([guid]::NewGuid().ToString('N') + '.part')
+        try {
+            Invoke-WebRequest -UseBasicParsing -Uri $address -OutFile $part -TimeoutSec 180
+            if ((Get-FileHash -LiteralPath $part -Algorithm SHA256).Hash.ToLowerInvariant() -ne $digest) { throw 'SHA256-Pruefsumme des WSL-Pakets stimmt nicht.' }
+            Move-Item -LiteralPath $part -Destination $package -Force
+        } finally { Remove-Item -LiteralPath $part -Force -ErrorAction SilentlyContinue }
+    }
+    $signature = Get-AuthenticodeSignature -LiteralPath $package
+    if ($signature.Status -ne 'Valid' -or $signature.SignerCertificate.Subject -notmatch '(?:^|,\s*)O=Microsoft Corporation(?:,|$)') { throw 'WSL-Paket hat keine gueltige Microsoft-Signatur.' }
+    Write-SetupLog ('SHA256 und Microsoft-Signatur bestaetigt: WSL ' + $Version)
+    return $package
+}
+function Invoke-SetupMSI([string]$Package, [bool]$Repair) {
+    $mode = '/i'
+    if ($Repair) { $mode = '/fvomus' }
+    $folder = Join-Path $env:ProgramData 'CloudTIX-PC-Host\wsl-install-logs'
+    [void][IO.Directory]::CreateDirectory($folder)
+    $installerLog = Join-Path $folder ([guid]::NewGuid().ToString('N') + '.log')
+    Write-SetupLog ('Microsoft-WSL-Installer starten (' + $mode + ') ...')
+    $result = Invoke-SetupNative (Join-Path $env:SystemRoot 'System32\msiexec.exe') @($mode, $Package, '/qn', '/norestart', '/L*v', $installerLog) 300
+    if ($result.TimedOut) { throw 'WSL-Installer hat das Zeitlimit erreicht. Keinen weiteren Installer starten; Windows-Installerstatus pruefen.' }
+    $result.LogPath = $installerLog
+    Write-SetupLog ('Microsoft-WSL-Installer: Exitcode ' + $result.Code)
+    if ($result.Code -notin @(0,3010,1641)) { Write-SetupMsiFailure $installerLog }
+    # Keep only ten logs created by this assistant, never unrelated Temp logs.
+    Get-ChildItem -LiteralPath $folder -Filter '*.log' | Sort-Object LastWriteTime -Descending | Select-Object -Skip 10 | Remove-Item -Force -ErrorAction SilentlyContinue
+    return $result
 }
 function Install-SetupWSL {
-    # Official per-machine MSI: works without Store and without installing a
-    # default Ubuntu/OOBE for the elevated administrator's account.
-    $address = 'https://github.com/microsoft/WSL/releases/download/3.0.3/wsl.3.0.3.0.x64.msi'
-    $digest = 'ae977286974255bd26bf925f00f40f5692c6b2084155cbc0563c09aea091f211'
-    $folder = Join-Path ([IO.Path]::GetTempPath()) ('CloudTIX-WSL-' + [guid]::NewGuid().ToString('N'))
-    [void][IO.Directory]::CreateDirectory($folder)
-    try {
-        $package = Join-Path $folder 'wsl.msi'
-        Write-SetupLog 'Offizielles Microsoft-WSL-Paket 3.0.3 herunterladen (ohne Microsoft Store) ...'
-        [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
-        Invoke-WebRequest -UseBasicParsing -Uri $address -OutFile $package -TimeoutSec 600
-        if ((Get-FileHash -LiteralPath $package -Algorithm SHA256).Hash.ToLowerInvariant() -ne $digest) {
-            throw 'Die SHA256-Pruefsumme des WSL-Pakets stimmt nicht. Installation abgebrochen.'
+    $installed = Get-SetupInstalledVersion
+    if ($installed -and [version]$installed -ge [version]'3.0.3.0') {
+        Write-SetupLog ('Vorhandenes WSL ' + $installed + ' mit identischer Originalversion reparieren (kein Downgrade) ...')
+        $source = Get-SetupPackage $installed
+        $repair = Invoke-SetupMSI $source $true
+        if ($repair.Code -in @(0,3010,1641)) { return $repair.Code }
+        throw ('Reparatur der vorhandenen WSL-Installation fehlgeschlagen (MSI ' + $repair.Code + '). Die erste Fehlerstelle steht oben im Protokoll.')
+    }
+    $package = Get-SetupPackage '3.0.3.0'
+    $result = Invoke-SetupMSI $package $false
+    if ($result.Code -in @(1603,1612,1638)) {
+        if ($installed) {
+            Write-SetupLog ('Vorhandene WSL-MSI-Installation ' + $installed + ' reparieren und Originalquelle wiederherstellen; keine Distribution wird entfernt ...')
+            $source = Get-SetupPackage $installed
+            $repair = Invoke-SetupMSI $source $true
+            if ($repair.Code -in @(3010,1641)) { return $repair.Code }
+            if ($repair.Code -ne 0) { throw ('Reparatur der vorhandenen WSL-Installation fehlgeschlagen (MSI ' + $repair.Code + '). Die erste Fehlerstelle steht oben im Protokoll.') }
+            if ([version]$installed -ge [version]'3.0.3.0') { return 0 }
+            $result = Invoke-SetupMSI $package $false
         }
-        $signature = Get-AuthenticodeSignature -LiteralPath $package
-        if ($signature.Status -ne 'Valid' -or $signature.SignerCertificate.Subject -notmatch '(?:^|,\s*)O=Microsoft Corporation(?:,|$)') {
-            throw 'Das WSL-Paket hat keine gueltige Microsoft-Signatur. Installation abgebrochen.'
-        }
-        Write-SetupLog 'SHA256 und Microsoft-Signatur bestaetigt. WSL systemweit installieren ...'
-        $installerLog = Join-Path $folder 'install.log'
-        $installer = Start-Process -FilePath (Join-Path $env:SystemRoot 'System32\msiexec.exe') -ArgumentList @('/i', ('"' + $package + '"'), '/qn', '/norestart', '/L*v', ('"' + $installerLog + '"')) -PassThru
-        # Cache the handle before WaitForExit: Windows PowerShell's process
-        # wrapper otherwise sometimes loses ExitCode when the installer exits.
-        $null = $installer.Handle
-        if (-not $installer.WaitForExit(600000)) { throw 'Microsoft-WSL-Installation dauert laenger als 10 Minuten. Der Windows-Installer laeuft noch; keinen zweiten Installer starten.' }
-        $installer.Refresh()
-        $code = $installer.ExitCode
-        if ($null -eq $code) { throw 'Microsoft-WSL-Installer hat keinen auswertbaren Exitcode geliefert.' }
-        Write-SetupLog ('Microsoft-WSL-Installer: Exitcode ' + $code)
-        if ($code -ne 0 -and $code -ne 3010 -and $code -ne 1641) {
-            # Report only relevant installer errors, never the whole system log.
-            if (Test-Path -LiteralPath $installerLog) {
-                Get-Content -LiteralPath $installerLog | Select-String -Pattern 'error|failed|Return value 3' | Select-Object -Last 8 | ForEach-Object { Write-SetupLog ([string]$_) }
-            }
-            throw ('Microsoft-WSL-Installation fehlgeschlagen (MSI ' + $code + ').')
-        }
-        return $code
-    } finally { Remove-Item -LiteralPath $folder -Recurse -Force -ErrorAction SilentlyContinue }
+    }
+    if ($result.Code -notin @(0,3010,1641)) {
+        throw ('Microsoft-WSL-Installation fehlgeschlagen (MSI ' + $result.Code + '). Die erste Fehlerstelle steht oben im Protokoll. Installerlog: ' + $result.LogPath)
+    }
+    return $result.Code
 }
 
 function Invoke-CloudTIXWSL {
@@ -122,9 +223,20 @@ function Invoke-CloudTIXWSL {
     $probe = Get-SetupWSL
     if ($probe.Code -ne 0) {
         Write-SetupLog ('WSL-Paket fehlt oder ist nicht verwendbar (Exitcode ' + $probe.Code + '): ' + $probe.Output)
-        $code = Install-SetupWSL
-        if ($code -eq 3010 -or $code -eq 1641) { return @{status='restart'; message='Der Microsoft-WSL-Installer fordert einen Neustart an. Danach diese EXE erneut oeffnen.'} }
-        $probe = Get-SetupWSL
+        $updateStarted = [DateTime]::UtcNow
+        $update = Update-SetupWSL
+        Write-SetupLog ('WSL-Updater: Exitcode ' + $update.Code)
+        if ($update.Output) { $update.Output -split '\r?\n' | ForEach-Object { if ($_) { Write-SetupLog $_ } } }
+        if ($update.TimedOut) { throw 'Der WSL-Updater hat das Zeitlimit erreicht. Keinen zweiten Installer starten; laufenden Windows-Installer pruefen.' }
+        if ($update.Code -in @(3010,1641)) { return @{status='restart'; message='Der WSL-Updater fordert einen Neustart an. Danach diese EXE erneut oeffnen.'} }
+        if ($update.Code -eq 0) { $probe = Get-SetupWSL }
+        if ($probe.Code -ne 0) {
+            $updateLog = Join-Path ([IO.Path]::GetTempPath()) 'wsl-install-logs.txt'
+            if ((Test-Path -LiteralPath $updateLog) -and (Get-Item -LiteralPath $updateLog).LastWriteTimeUtc -ge $updateStarted.AddSeconds(-5)) { Write-SetupMsiFailure $updateLog }
+            $code = Install-SetupWSL
+            if ($code -eq 3010 -or $code -eq 1641) { return @{status='restart'; message='Der Microsoft-WSL-Installer fordert einen Neustart an. Danach diese EXE erneut oeffnen.'} }
+            $probe = Get-SetupWSL
+        }
     }
     if ($probe.Code -ne 0) {
         throw ('WSL ist nach der Einrichtung nicht verwendbar (Exitcode ' + $probe.Code + '): ' + $probe.Output)

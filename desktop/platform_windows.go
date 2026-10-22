@@ -122,7 +122,7 @@ func enableWSL(root string, log func(string)) error {
 		return errors.New("Windows hat keinen WSL-Installationsprozess bestätigt")
 	}
 	defer syscall.CloseHandle(info.Process)
-	deadline := time.Now().Add(25 * time.Minute)
+	deadline := time.Now().Add(35 * time.Minute)
 	printed := 0
 	var events []setupEvent
 	readReport := func() error {
@@ -153,7 +153,7 @@ func enableWSL(root string, log func(string)) error {
 			return setupResult(exit, events)
 		}
 	}
-	return errors.New("Windows-WSL-Einrichtung nach 25 Minuten noch nicht abgeschlossen. Protokoll speichern und den laufenden Windows-Installer prüfen; keinen zweiten Installer starten")
+	return errors.New("Windows-WSL-Einrichtung nach 35 Minuten noch nicht abgeschlossen. Protokoll speichern und den laufenden Windows-Installer prüfen; keinen zweiten Installer starten")
 }
 
 func ownedWSLDistribution(location string) bool {
