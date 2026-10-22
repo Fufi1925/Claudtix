@@ -1,7 +1,7 @@
 # CloudTIX-Partnerschaftsnachrichten
 
-Nur Discord-Nutzer **1303627964734246944** kann diese beiden versteckten
-Präfix-Befehle in einem Server ausführen:
+Nur die Discord-Nutzer **1303627964734246944** und **1033826242270609449**
+können diese beiden versteckten Präfix-Befehle in einem Server ausführen:
 
 - `>partnerschaft-main`: Partner-Vorteile, Voraussetzungen und zwei Link-Buttons.
 - `>partnerschaft`: Vorstellungstext für Partner-Server mit Funktionen,
@@ -9,7 +9,7 @@ Präfix-Befehle in einem Server ausführen:
 
 `>` steht hier für den jeweils eingestellten Server-Präfix. Bei `!` lautet der
 Befehl beispielsweise `!partnerschaft`. Andere Nutzer, Bots und Direktnachrichten
-werden abgewiesen. Owner-/Adminrechte ersetzen die genaue Nutzer-ID nicht.
+werden abgewiesen. Owner-/Adminrechte ersetzen die ausdrückliche Nutzerfreigabe nicht.
 Die Befehle sind nicht Teil der öffentlichen Hilfe und keine Slash-Befehle.
 Es gilt eine kurze Abklingzeit je Befehl und Kanal gegen Doppelversand.
 

@@ -4,11 +4,11 @@ import discord
 from discord.ext import commands
 
 from utils import guild_locale
-from utils.partnership_messages import USER_ID, build_card
+from utils.partnership_messages import USER_IDS, build_card
 
 
 def permitted(ctx):
-    return ctx.author.id == USER_ID and not ctx.author.bot
+    return ctx.author.id in USER_IDS and not ctx.author.bot
 
 
 class Partnership(commands.Cog):

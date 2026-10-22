@@ -27,8 +27,12 @@ import discord
 from discord.ext import commands
 from PIL import Image, ImageChops
 from utils import application_emojis as emojis, guild_locale
-from utils.partnership_messages import ASSETS, USER_ID, build_card, links
+from utils.partnership_messages import ASSETS, USER_IDS, build_card, links
 from cogs.commands.partnership import Partnership
+
+
+USER_ID = 1303627964734246944
+SECOND_USER_ID = 1033826242270609449
 
 
 def walk(value):
@@ -143,8 +147,11 @@ class PartnershipTests(unittest.IsolatedAsyncioTestCase):
             send=send,
         )
         with patch.dict(guild_locale._languages, {123: "de"}):
-            await Partnership(None).post(ctx, "benefits")
-        self.assertEqual(len(captured), 1)
+            for user_id in (USER_ID, SECOND_USER_ID):
+                ctx.author.id = user_id
+                await Partnership(None).post(ctx, "benefits")
+        self.assertEqual(USER_IDS, {USER_ID, SECOND_USER_ID})
+        self.assertEqual(len(captured), 2)
         self.assertEqual(
             captured[0]["file"].filename, "cloudtix-partner-benefits-de.gif"
         )
@@ -152,7 +159,7 @@ class PartnershipTests(unittest.IsolatedAsyncioTestCase):
         self.assertNotIn("embed", captured[0])
 
     async def test_owner_or_admin_does_not_bypass_the_exact_id(self):
-        for uid, bot in ((USER_ID + 1, False), (USER_ID, True)):
+        for uid, bot in ((USER_ID + 1, False), (USER_ID, True), (SECOND_USER_ID, True)):
             ctx = types.SimpleNamespace(
                 author=types.SimpleNamespace(
                     id=uid,
@@ -195,12 +202,14 @@ class PartnershipTests(unittest.IsolatedAsyncioTestCase):
             ctx = await bot.get_context(message)
             self.assertEqual(ctx.command.name, command)
             self.assertTrue(ctx.command.hidden)
-            self.assertTrue(await ctx.command.can_run(ctx))
-            with patch.object(
-                bot.get_cog("Partnership"), "post", new_callable=AsyncMock
-            ) as post:
-                await ctx.command.callback(bot.get_cog("Partnership"), ctx)
-                post.assert_awaited_once_with(ctx, kind)
+            for user_id in (USER_ID, SECOND_USER_ID):
+                message.author.id = user_id
+                self.assertTrue(await ctx.command.can_run(ctx))
+                with patch.object(
+                    bot.get_cog("Partnership"), "post", new_callable=AsyncMock
+                ) as post:
+                    await ctx.command.callback(bot.get_cog("Partnership"), ctx)
+                    post.assert_awaited_once_with(ctx, kind)
             message.author.id = USER_ID + 1
             self.assertFalse(await ctx.command.can_run(ctx))
             message.content = ">" + command

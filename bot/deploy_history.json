@@ -1,6 +1,12 @@
 {
  "commits": [
   {
+   "commit": "4457dd5c30e322a7f2b7c7297e737e3619671508",
+   "at": "1792632722",
+   "subject": "CloudTIX-Markenregel für künftige animierte Nachrichtenbanner festhalten",
+   "body": "Die ausdrückliche Nutzervorgabe bleibt dauerhaft in AGENTS.md: neue Discord-Nachrichtenbanner verwenden Schwarz/Grau/Weiß, das eigene CloudTIX-Logo und das vorhandene animierte Wolkenbanner mit erhaltener Bewegung. Fremde Vorlagen bestimmen Aufbau und Texte, übernehmen aber keine fremden Markenfarben oder Logos. Separat gewünschte farbige Custom-Emojis bleiben davon getrennt. Nur Dokumentation und Tester-Archiv geändert; git diff --check erfolgreich. Keine zusätzlichen Laufzeittests erforderlich. Tester-Archiv vor dem Commit aktualisiert; vollständige historische Einträge bleiben erhalten."
+  },
+  {
    "commit": "62ce713c74f01f0568778f8eca76d5c1e84ec66f",
    "at": "1792632662",
    "subject": "Private Partnerschaftskarten mit animiertem CloudTIX-Banner und eigenen Custom-Emojis ergänzen",

@@ -23,7 +23,7 @@ from utils.links import (
     support_url,
 )
 
-USER_ID = 1303627964734246944
+USER_IDS = frozenset({1303627964734246944, 1033826242270609449})
 BOT_ID = 1530349205372145715
 ASSETS = Path(__file__).resolve().parents[1] / "assets/partnership"
 
