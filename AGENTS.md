@@ -45,3 +45,15 @@ nachlesen können.
   diese übereinstimmend. Auf kleinen Touch-Geräten wird reduzierte Bewegung
   weiter berücksichtigt. Bewusst pausierte/deaktivierte Funktionen und
   versteckte Browser-Tabs dürfen nicht wieder gestartet werden.
+
+# CloudTIX-Banner in Discord-Nachrichten
+
+- Neue Nachrichtenbanner verwenden die eigenen CloudTIX-Farben Schwarz,
+  Grau und Weiß sowie das vorhandene CloudTIX-Logo.
+- Als Hintergrund das vorhandene animierte Wolkenbanner
+  `dashboard/public/banner_cloudtix_nur_wolken_weiss.gif` verwenden und seine
+  Bewegung erhalten. Ein Standbild ersetzt diese Animation nicht.
+- Aufbau und Texte fremder Nachrichtenvorlagen an CloudTIX anpassen; die
+  Markenfarben, Logos und Banner-Hintergründe der Vorlage nicht übernehmen.
+- Diese Vorgabe betrifft Banner. Separat gewünschte farbige Custom-Emojis
+  dürfen die Farben ihrer jeweiligen Motivvorlage verwenden.
