@@ -26,11 +26,12 @@ jobs:
         working-directory: desktop
         run: go test -count=1 -v ./...
       - name: Build executable
-        run: python desktop/build.py --output artifacts/CloudTIX-PC-Host-v2.exe
+        run: python desktop/build.py --output artifacts/CloudTIX-PC-Host-v3.exe
       - uses: actions/upload-artifact@v4
         with:
-          name: CloudTIX-PC-Host-v2-Windows-x64
+          name: CloudTIX-PC-Host-v3-Windows-x64
           path: |
-            artifacts/CloudTIX-PC-Host-v2.exe
-            artifacts/CloudTIX-PC-Host-v2.exe.sha256
+            artifacts/CloudTIX-PC-Host-v3.exe
+            artifacts/CloudTIX-PC-Host-v3.exe.sha256
+            artifacts/START-HIER.txt
           retention-days: 14

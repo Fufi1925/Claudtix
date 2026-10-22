@@ -5,10 +5,21 @@ package main
 import (
 	"bytes"
 	"os"
+	"os/exec"
+	"path/filepath"
 	"strings"
 	"testing"
 	"unsafe"
 )
+
+func TestWindowsActivationPowerShellScenarios(t *testing.T) {
+	cmd := exec.Command(filepath.Join(systemDirectory(), "WindowsPowerShell", "v1.0", "powershell.exe"), "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", "windows/test_enable_wsl.ps1")
+	output, err := cmd.CombinedOutput()
+	if err != nil {
+		t.Fatalf("PowerShell activation scenarios: %v\n%s", err, output)
+	}
+	t.Log(string(output))
+}
 
 func TestWindowsDPAPIAndExclusiveLock(t *testing.T) {
 	if unsafe.Sizeof(shellExecuteInfo{}) != 112 || unsafe.Offsetof(shellExecuteInfo{}.Process) != 104 {

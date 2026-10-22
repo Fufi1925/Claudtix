@@ -78,7 +78,7 @@ def build_payload():
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--go', default='go', help='Actual Go compiler executable')
-    parser.add_argument('--output', type=Path, default=ROOT.parent / 'artifacts' / 'CloudTIX-PC-Host-v2.exe')
+    parser.add_argument('--output', type=Path, default=ROOT.parent / 'artifacts' / 'CloudTIX-PC-Host-v3.exe')
     parser.add_argument('--payload-only', action='store_true')
     args = parser.parse_args()
     archive = build_payload()
@@ -91,6 +91,7 @@ def main():
     subprocess.run([args.go, 'build', '-trimpath', '-ldflags=-s -w -H=windowsgui', '-o', str(args.output), '.'], cwd=DESKTOP, env=env, check=True)
     digest = hashlib.sha256(args.output.read_bytes()).hexdigest()
     args.output.with_suffix('.exe.sha256').write_text(f'{digest}  {args.output.name}\n')
+    (args.output.parent / 'START-HIER.txt').write_bytes((DESKTOP / 'START-HIER.txt').read_bytes())
     print(f'Built {args.output} ({args.output.stat().st_size // 1024} KiB), SHA256 {digest}')
 
 

@@ -1,0 +1,22 @@
+CloudTIX PC Host v3 (Windows 10/11, 64 Bit)
+
+1. Den alten Starter mit "Starter beenden" schliessen.
+2. Diese ZIP vollstaendig entpacken und CloudTIX-PC-Host-v3.exe oeffnen.
+3. Im lokalen Browserfenster "ENV uebernehmen & Bot starten" druecken.
+   Vorhandene verschluesselte Einstellungen werden weiterverwendet.
+   Falls noch nicht gespeichert: den gesamten ENV-Block einmal einfuegen.
+4. Die Windows-Administratorabfrage fuer die WSL-Einrichtung bestaetigen.
+   Linux nicht separat oeffnen oder konfigurieren.
+5. Nur wenn dieser Starter einen Neustart ausdruecklich anfordert:
+   Windows neu starten und danach dieselbe v3-EXE wieder oeffnen.
+
+Der Starter aktiviert die Windows-WSL-Komponenten gezielt und installiert
+bei Bedarf das offizielle, gepruefte Microsoft-WSL-Paket ohne Store.
+Wiederholtes Neustarten behebt keine fehlgeschlagene Komponenteninstallation.
+Bei einem Fehler "Protokoll speichern" druecken und die genaue Meldung melden.
+Ist VT-x/AMD-V/SVM deaktiviert, muss es im BIOS/UEFI eingeschaltet werden.
+
+Gespeicherte Daten unter %LOCALAPPDATA%\CloudTIX-PC-Host nicht loeschen.
+PC und Internet muessen eingeschaltet bleiben; Schlafmodus vermeiden.
+Nur eine Bot-Instanz betreiben: Railway-Bot waehrenddessen ausgeschaltet lassen.
+Keine Secrets, Passwoerter oder Bot-Tokens im Chat veroeffentlichen.

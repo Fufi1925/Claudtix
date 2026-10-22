@@ -1,4 +1,4 @@
-# CloudTIX PC Host v2 — vollständigen ENV-Block einfügen und starten
+# CloudTIX PC Host v3 — vollständigen ENV-Block einfügen und starten
 
 Der Windows-Starter hostet den Discord-Bot auf deinem PC. Eine Domain ist nicht
 nötig. Er enthält den Bot und seine Assets, aber keine echten Zugangsdaten oder
@@ -9,7 +9,7 @@ Gigabyte freien Speicher und je nach Verbindung/PC ungefähr 10–30 Minuten.
 ## Nur ein Eingabefeld
 
 1. Die ZIP aus dem privaten GitHub-Workflow-Artefakt herunterladen, vollständig
-   entpacken und **CloudTIX-PC-Host-v2.exe** öffnen. Der Assistent öffnet sich
+   entpacken und **CloudTIX-PC-Host-v3.exe** öffnen. Der Assistent öffnet sich
    lokal im Browser. Die alte EXE vorher über „Starter beenden“ schließen.
 2. Den **gesamten** Railway-Export aus Variables → Raw Editor → ENV einfügen
    oder als vollständige `.env`-Datei laden. Auch 100+ Variablen und mehrzeilige
@@ -68,7 +68,24 @@ bestehenden Daten ab. Lokale und Aiven-Daten liegen getrennt unter
 Das Auflisten von WSL-Distributionen ist keine Startvoraussetzung: eine leere
 WSL-Installation wird direkt durch Import der eigenen Distribution eingerichtet.
 Die Windows-Aktivierung wird als Prozess überwacht; Exitcodes und erforderliche
-Neustarts werden ausgewertet. Ein bereits vorhandener gleichnamiger Linux-Bestand
+Neustarts werden ausgewertet. Die beiden optionalen Komponenten
+`Microsoft-Windows-Subsystem-Linux` und `VirtualMachinePlatform` werden getrennt
+geprüft und bei Bedarf mit Administratorbestätigung aktiviert. Fehlt das moderne
+WSL-Paket, wird das offizielle, systemweite Microsoft-MSI 3.0.3 ohne Microsoft
+Store installiert. Sowohl die fest hinterlegte SHA256-Prüfsumme als auch eine
+gültige Microsoft-Signatur sind dafür erforderlich. Ein zusätzliches Ubuntu-
+Terminal und eine Linux-Benutzereinrichtung sind nicht nötig.
+
+Nur ausdrücklich von diesen Komponenten oder diesem Installer angeforderte
+Neustarts unterbrechen die Einrichtung zur späteren Fortsetzung. Ein beliebiger
+offener Windows-Update-Neustart reicht dafür nicht. Fehler werden mit ihrem
+Windows-/MSI-Code und der eigentlichen Meldung im Protokoll angezeigt, statt
+wiederholt einen Neustart zu verlangen. Erkennt Windows deaktivierte Hardware-
+Virtualisierung, muss VT-x/AMD-V/SVM im BIOS/UEFI aktiviert werden; das kann die
+EXE nicht selbst einschalten. Die erhöht ausgeführte Einrichtung erhält keine
+Bot-Secrets. Distribution und Bot bleiben beim ursprünglichen Windows-Benutzer.
+
+Ein bereits vorhandener gleichnamiger Linux-Bestand
 wird nur repariert, wenn seine CloudTIX-Kennung stimmt oder sein in Windows
 registrierter Speicherpfad nachweislich dem privaten Starter-Verzeichnis entspricht.
 Es wird keine Distribution gelöscht oder abgemeldet.
@@ -83,7 +100,7 @@ Installiert werden Python, die Bot-/Louckup-/Testabhängigkeiten, FFmpeg, Opus,
 Node.js und TypeScript für die bestehenden Funktionstests. Ubuntu und Node werden
 mit fest hinterlegten offiziellen SHA256-Prüfsummen geprüft. Das Ubuntu-Archiv
 wird ohne interaktive Erstbenutzerabfrage vorbereitet; Linux-Rechte und Links
-bleiben erhalten. Eine zusätzliche Dashboard-Installation ist in v2 nicht Teil
+bleiben erhalten. Eine zusätzliche Dashboard-Installation ist nicht Teil
 der Bedienung. Öffentliche Website-/Verify-Links benötigen weiterhin eine von
 außen erreichbare Website; lokales Hosting veröffentlicht deinen PC nicht.
 Musik benötigt einen erreichbaren Lavalink-Dienst, KI/GIF-Funktionen ihre API-Keys.
@@ -112,7 +129,7 @@ nicht löschen, wenn die Daten weiterhin gebraucht werden.
 Python 3, Go ab 1.24:
 
 ```
-python desktop/build.py --go go --output artifacts/CloudTIX-PC-Host-v2.exe
+python desktop/build.py --go go --output artifacts/CloudTIX-PC-Host-v3.exe
 cd desktop
 go test -race -count=1 ./...
 go vet ./...
@@ -127,6 +144,8 @@ Mehrdeutigkeitsabbruch, ausschließlich lesendes Wiederherstellen eines echten
 SQLite-Beispiels, persistente lokale Daten und Linux-Prozessgruppen bei Stop/EOF.
 `node desktop/test_ui.cjs` prüft die tatsächliche Oberfläche mit Chromium und
 Playwright. Auf Windows prüft der manuell gestartete Workflow **Windows PC Host**
-zusätzlich echte DPAPI-Verschlüsselung und Dateisperren und liefert die neue ZIP.
+zusätzlich echte DPAPI-Verschlüsselung, Dateisperren und zwölf Szenarien des
+tatsächlichen PowerShell-Aktivierungsskripts mit ersetzten Windows-Eingriffen.
+Der Workflow liefert die neue ZIP.
 Diese Prüfungen ersetzen keine vollständige WSL-/BIOS-/Neustartinstallation auf
 dem Ziel-PC und keine Live-Anmeldung mit dessen echten Discord-/Aiven-Secrets.

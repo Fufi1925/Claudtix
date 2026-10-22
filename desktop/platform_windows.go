@@ -6,6 +6,8 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
+	"os"
 	"os/exec"
 	"path/filepath"
 	"runtime"
@@ -88,10 +90,25 @@ type shellExecuteInfo struct {
 	Process    syscall.Handle
 }
 
-func enableWSL() error {
+func enableWSL(root string, log func(string)) error {
+	// Only this credential-free helper is elevated. Distro import and all bot
+	// processes stay in the original Windows user's profile.
+	folder, err := os.MkdirTemp(root, "windows-setup-")
+	if err != nil {
+		return err
+	}
+	defer os.RemoveAll(folder)
+	scriptPath := filepath.Join(folder, "enable_wsl.ps1")
+	reportPath := filepath.Join(folder, "report.jsonl")
+	if err := os.WriteFile(scriptPath, windowsSetupScript, 0600); err != nil {
+		return err
+	}
+	if err := os.WriteFile(reportPath, nil, 0600); err != nil {
+		return err
+	}
 	verb, _ := syscall.UTF16PtrFromString("runas")
-	file, _ := syscall.UTF16PtrFromString(wslPath())
-	args, _ := syscall.UTF16PtrFromString("--install --no-distribution")
+	file, _ := syscall.UTF16PtrFromString(filepath.Join(systemDirectory(), "WindowsPowerShell", "v1.0", "powershell.exe"))
+	args, _ := syscall.UTF16PtrFromString("-NoLogo -NoProfile -NonInteractive -ExecutionPolicy Bypass -File " + syscall.EscapeArg(scriptPath) + " -ReportPath " + syscall.EscapeArg(reportPath))
 	info := shellExecuteInfo{Mask: 0x40, Verb: verb, File: file, Parameters: args, Show: 0}
 	info.Size = uint32(unsafe.Sizeof(info))
 	result, _, err := shell32.NewProc("ShellExecuteExW").Call(uintptr(unsafe.Pointer(&info)))
@@ -99,48 +116,44 @@ func enableWSL() error {
 		if err == syscall.Errno(1223) {
 			return errors.New("Windows-Aktivierung wurde abgebrochen. Erneut starten und die Windows-Abfrage bestätigen")
 		}
-		return errors.New("Windows konnte WSL nicht aktivieren. Administratorrechte und Windows-Updates prüfen")
+		return fmt.Errorf("Windows konnte den WSL-Assistenten nicht mit Administratorrechten öffnen: %v", err)
 	}
 	if info.Process == 0 {
 		return errors.New("Windows hat keinen WSL-Installationsprozess bestätigt")
 	}
 	defer syscall.CloseHandle(info.Process)
-	deadline := time.Now().Add(15 * time.Minute)
+	deadline := time.Now().Add(25 * time.Minute)
+	printed := 0
+	var events []setupEvent
+	readReport := func() error {
+		parsed, err := readSetupReport(reportPath)
+		if err != nil {
+			return err
+		}
+		events = parsed
+		for printed < len(events) {
+			log(events[printed].Message)
+			printed++
+		}
+		return nil
+	}
 	for time.Now().Before(deadline) {
 		status, err := syscall.WaitForSingleObject(info.Process, 1000)
 		if err != nil {
 			return errors.New("Windows-WSL-Aktivierung konnte nicht überwacht werden")
+		}
+		if err := readReport(); err != nil {
+			return err
 		}
 		if status == syscall.WAIT_OBJECT_0 {
 			var exit uint32
 			if syscall.GetExitCodeProcess(info.Process, &exit) != nil {
 				return errors.New("Windows-Installationsstatus konnte nicht gelesen werden")
 			}
-			if exit == 3010 || exit == 1641 {
-				return errWindowsRestart
-			}
-			if windowsRebootPending() {
-				return errWindowsRestart
-			}
-			if exit != 0 {
-				return errors.New("WSL-Aktivierung wurde von Windows nicht erfolgreich abgeschlossen. Windows neu starten, Updates/Virtualisierung prüfen und diese EXE erneut öffnen")
-			}
-			return nil
+			return setupResult(exit, events)
 		}
 	}
-	return errors.New("Windows hat die WSL-Aktivierung nach 15 Minuten noch nicht abgeschlossen. Windows-Neustart und Update-Status prüfen")
-}
-
-func windowsRebootPending() bool {
-	for _, key := range []string{`SOFTWARE\Microsoft\Windows\CurrentVersion\Component Based Servicing\RebootPending`, `SOFTWARE\Microsoft\Windows\CurrentVersion\WindowsUpdate\Auto Update\RebootRequired`} {
-		name, _ := syscall.UTF16PtrFromString(key)
-		var handle syscall.Handle
-		if syscall.RegOpenKeyEx(syscall.HKEY_LOCAL_MACHINE, name, 0, syscall.KEY_READ, &handle) == nil {
-			syscall.RegCloseKey(handle)
-			return true
-		}
-	}
-	return false
+	return errors.New("Windows-WSL-Einrichtung nach 25 Minuten noch nicht abgeschlossen. Protokoll speichern und den laufenden Windows-Installer prüfen; keinen zweiten Installer starten")
 }
 
 func ownedWSLDistribution(location string) bool {

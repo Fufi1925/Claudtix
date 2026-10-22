@@ -127,7 +127,7 @@ func (a *App) activate() error {
 	if a.activateWSL != nil {
 		return a.activateWSL()
 	}
-	return enableWSL()
+	return enableWSL(a.root, a.log)
 }
 func (a *App) checkDistro() error {
 	name, err := a.query("--distribution", distro, "--user", "root", "--exec", "/bin/sh", "-c", "if test -f /etc/cloudtix-desktop; then cat /etc/cloudtix-desktop; else printf __CLOUDTIX_NO_MARKER__; fi")
