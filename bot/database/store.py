@@ -10,11 +10,12 @@ import atexit
 from contextlib import contextmanager
 import hashlib
 import os
+import re
 from pathlib import Path
 import tempfile
 import threading
 
-from database.postgres import Settings
+from database.postgres import Settings, ConfigurationError
 
 _pool = None
 _routing_pool = None
@@ -24,6 +25,11 @@ _file_session = threading.local()
 
 
 def scope() -> str:
+    explicit = os.getenv("CLOUDTIX_STORAGE_SCOPE", "").strip()
+    if explicit:
+        if not re.fullmatch(r"[a-f0-9]{64}", explicit):
+            raise ConfigurationError("Ungültige CloudTIX-Speicherzuordnung.")
+        return explicit
     return hashlib.sha256((os.getenv("RAILWAY_ENVIRONMENT_ID", "local") + ":" + os.getenv("RAILWAY_SERVICE_ID", "cloudtix-main")).encode()).hexdigest()
 
 

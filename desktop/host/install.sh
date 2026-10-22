@@ -3,9 +3,12 @@
 set -euo pipefail
 export DEBIAN_FRONTEND=noninteractive
 umask 077
+install -d -m 755 /var/lib/cloudtix
+exec 9>/var/lib/cloudtix/install.lock
+flock -n 9 || { echo '[Einrichtung] Eine andere CloudTIX-Einrichtung läuft noch. Bitte abwarten.'; exit 73; }
 echo '[Einrichtung] Linux-Pakete installieren …'
-apt-get update -qq
-apt-get install -y --no-install-recommends python3 python3-venv python3-pip ca-certificates ffmpeg libopus0 curl xz-utils
+apt-get -o Acquire::Retries=3 -o Acquire::http::Timeout=30 update -qq
+apt-get -o DPkg::Lock::Timeout=120 -o Acquire::Retries=3 -o Acquire::http::Timeout=30 install -y --no-install-recommends python3 python3-venv python3-pip ca-certificates ffmpeg libopus0 fonts-dejavu-core curl xz-utils
 id cloudtix >/dev/null 2>&1 || useradd --create-home --shell /bin/bash cloudtix
 install -d -m 700 -o cloudtix -g cloudtix /opt/cloudtix /var/lib/cloudtix /var/lib/cloudtix/data
 # This directory identifies our distro; unrelated WSL distributions are untouched.
@@ -34,8 +37,8 @@ PY
 chown -R cloudtix:cloudtix /opt/cloudtix/app
 echo '[Einrichtung] Python-Umgebung und Bot-Abhängigkeiten installieren …'
 runuser -u cloudtix -- python3 -m venv /opt/cloudtix/venv
-runuser -u cloudtix -- /opt/cloudtix/venv/bin/python -m pip install --disable-pip-version-check --upgrade pip
-runuser -u cloudtix -- /opt/cloudtix/venv/bin/python -m pip install --disable-pip-version-check -r /opt/cloudtix/app/bot/requirements.txt -r /opt/cloudtix/app/louckup/requirements.txt -r /opt/cloudtix/app/bot/requirements-test.txt
+runuser -u cloudtix -- /opt/cloudtix/venv/bin/python -m pip install --no-input --timeout 30 --retries 3 --disable-pip-version-check --upgrade pip
+runuser -u cloudtix -- /opt/cloudtix/venv/bin/python -m pip install --no-input --timeout 30 --retries 3 --disable-pip-version-check -r /opt/cloudtix/app/bot/requirements.txt -r /opt/cloudtix/app/louckup/requirements.txt -r /opt/cloudtix/app/bot/requirements-test.txt
 echo '[Einrichtung] Node.js für die isolierten Bot-Funktionstests installieren …'
 python3 /opt/cloudtix/app/desktop/host/node_install.py
 chown -R cloudtix:cloudtix /opt/cloudtix/node
@@ -51,4 +54,10 @@ fi
 # A successful marker is written only after all requested steps succeeded.
 runuser -u cloudtix -- /opt/cloudtix/venv/bin/python -c 'import discord,fastapi,aiosqlite,psycopg,PIL; print("[Einrichtung] Python-Importprüfung erfolgreich.")'
 printf '%s\n' "${2:-false}" > /opt/cloudtix/dashboard-installed
-echo '[Einrichtung] Installation abgeschlossen. Jetzt Secrets speichern und Bot starten.'
+python3 - "${3:?Paketkennung fehlt}" <<'PY'
+import json, pathlib, sys
+path = pathlib.Path('/opt/cloudtix/installed.json')
+path.write_text(json.dumps({'stamp': sys.argv[1]}), encoding='utf-8')
+path.chmod(0o644)
+PY
+echo '[Einrichtung] Installation abgeschlossen. Der Bot wird jetzt automatisch gestartet.'

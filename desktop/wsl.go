@@ -111,12 +111,135 @@ func (a *App) download(address, digest, destination string) error {
 	return os.Rename(tmp.Name(), destination)
 }
 
-func (a *App) checkDistro() error {
-	name, err := wslOutput("--distribution", distro, "--user", "root", "--exec", "cat", "/etc/cloudtix-desktop")
-	if err != nil || !strings.HasPrefix(name, "CloudTIX Desktop v1") {
-		return errors.New("Eine WSL-Distribution namens CloudTIX-PC existiert bereits ohne CloudTIX-Kennung. Sie wird nicht verändert. Bitte einen freien Namen verwenden lassen")
+func (a *App) query(args ...string) (string, error) {
+	if a.queryWSL != nil {
+		return a.queryWSL(args...)
 	}
-	return nil
+	return wslOutput(args...)
+}
+func (a *App) execWSL(args ...string) error {
+	if a.executeWSL != nil {
+		return a.executeWSL(args...)
+	}
+	return a.run(wslPath(), args...)
+}
+func (a *App) activate() error {
+	if a.activateWSL != nil {
+		return a.activateWSL()
+	}
+	return enableWSL()
+}
+func (a *App) checkDistro() error {
+	name, err := a.query("--distribution", distro, "--user", "root", "--exec", "/bin/sh", "-c", "if test -f /etc/cloudtix-desktop; then cat /etc/cloudtix-desktop; else printf __CLOUDTIX_NO_MARKER__; fi")
+	if err != nil {
+		if name != "" {
+			a.log(name)
+		}
+		return errors.New("Die CloudTIX-Linux-Umgebung konnte nicht geöffnet werden. Der Windows-/WSL-Fehler steht im Protokoll; Installation erneut ausführen")
+	}
+	if strings.HasPrefix(name, "CloudTIX Desktop v1") {
+		return nil
+	}
+	owns := a.ownsDistro
+	if owns == nil {
+		owns = ownedWSLDistribution
+	}
+	if owns(filepath.Join(a.root, "linux")) {
+		a.log("Unterbrochene eigene CloudTIX-Installation erkannt; Einrichtung wird fortgesetzt.")
+		return a.execWSL("--distribution", distro, "--user", "root", "--exec", "/bin/sh", "-c", "umask 077; printf 'CloudTIX Desktop v1\\n' > /etc/cloudtix-desktop")
+	}
+	return errOtherDistribution
+}
+
+func (a *App) prepareImage() (string, error) {
+	if a.imagePath != nil {
+		return a.imagePath()
+	}
+	a.stage("setup", "Eigene Ubuntu-Umgebung herunterladen und prüfen (etwa 371 MiB) …")
+	var runtime struct {
+		URL string `json:"ubuntu_url"`
+		SHA string `json:"ubuntu_sha256"`
+	}
+	if err := json.Unmarshal([]byte(mustRead("runtimes.json")), &runtime); err != nil {
+		return "", err
+	}
+	archive := filepath.Join(a.root, "ubuntu.wsl")
+	if err := a.download(runtime.URL, runtime.SHA, archive); err != nil {
+		return "", err
+	}
+	a.stage("setup", "Geprüftes Ubuntu ohne interaktive Benutzerabfrage vorbereiten …")
+	prepared := filepath.Join(a.root, "ubuntu-cloudtix.tar.gz")
+	if err := prepareRootfs(archive, prepared); err != nil {
+		return "", errors.New("Ubuntu-Archiv konnte nicht vorbereitet werden. Freien Speicher und Protokoll prüfen")
+	}
+	return prepared, nil
+}
+
+func (a *App) ensureDistribution() error {
+	// --list may fail when WSL has no installed distribution. That is exactly
+	// the case import handles; it must never be treated as a readiness gate.
+	listed, listErr := a.query("--list", "--quiet")
+	found := false
+	for _, name := range strings.Split(listed, "\n") {
+		if strings.TrimSpace(name) == distro {
+			found = true
+		}
+	}
+	if listErr != nil {
+		a.log("WSL meldet noch keine verwendbare Distributionsliste. Die eigene Distribution wird direkt geprüft/importiert.")
+		if listed != "" {
+			a.log(listed)
+		}
+		owns := a.ownsDistro
+		if owns == nil {
+			owns = ownedWSLDistribution
+		}
+		found = owns(filepath.Join(a.root, "linux"))
+	}
+	if !found {
+		// Missing wsl.exe or the optional component can be fixed before the
+		// large download. A version command does not require a default distro.
+		if _, err := a.query("--version"); err != nil {
+			if _, statusErr := a.query("--status"); statusErr != nil {
+				a.stage("setup", "Windows-Komponenten für WSL aktivieren. Bitte die Windows-Abfrage bestätigen …")
+				if err = a.activate(); err != nil {
+					return err
+				}
+			}
+		}
+		image, err := a.prepareImage()
+		if err != nil {
+			return err
+		}
+		location := filepath.Join(a.root, "linux")
+		if err = os.MkdirAll(location, 0700); err != nil {
+			return err
+		}
+		a.stage("setup", "Eigene WSL-2-Umgebung importieren …")
+		if err = a.execWSL("--import", distro, location, image, "--version", "2"); err != nil {
+			// An installed WSL package can still have inactive Windows features.
+			// Try component activation once, honor restart, then retry import.
+			a.stage("setup", "WSL-Import noch nicht möglich. Windows-Komponenten prüfen und aktivieren …")
+			if activationErr := a.activate(); activationErr != nil {
+				return activationErr
+			}
+			if retryErr := a.execWSL("--import", distro, location, image, "--version", "2"); retryErr != nil {
+				return errors.New("Windows konnte die WSL-2-Umgebung nicht importieren. Das genaue Ergebnis steht im Protokoll. Hardware-Virtualisierung und einen eventuell ausstehenden Windows-Neustart prüfen")
+			}
+		}
+		if err = a.execWSL("--distribution", distro, "--user", "root", "--exec", "/bin/sh", "-c", "umask 077; printf 'CloudTIX Desktop v1\\n' > /etc/cloudtix-desktop"); err != nil {
+			return errors.New("Die eigene WSL-Umgebung wurde importiert, konnte aber noch nicht geöffnet werden. Windows-Neustart prüfen; anschließend erneut starten")
+		}
+	}
+	err := a.checkDistro()
+	if err == nil || errors.Is(err, errOtherDistribution) {
+		return err
+	}
+	a.stage("setup", "Vorhandene eigene Linux-Umgebung ist noch nicht startbereit. Windows-Komponenten aktivieren …")
+	if err = a.activate(); err != nil {
+		return err
+	}
+	return a.checkDistro()
 }
 
 func (a *App) install() error {
@@ -124,73 +247,42 @@ func (a *App) install() error {
 	dashboard := a.config.Dashboard
 	a.installed = false
 	a.mu.Unlock()
-	listed, err := wslOutput("--list", "--quiet")
-	if err != nil {
-		return errors.New("WSL ist noch nicht bereit. Klicke auf „WSL für Windows aktivieren“, bestätige Windows und starte den PC bei Bedarf neu. Danach diese EXE erneut öffnen")
-	}
-	found := false
-	for _, name := range strings.Split(listed, "\n") {
-		if strings.TrimSpace(name) == distro {
-			found = true
-		}
-	}
-	if !found {
-		a.log("Eigene Ubuntu-Umgebung herunterladen (etwa 371 MiB); SHA256 wird geprüft …")
-		var runtime struct {
-			URL string `json:"ubuntu_url"`
-			SHA string `json:"ubuntu_sha256"`
-		}
-		if err = json.Unmarshal([]byte(mustRead("runtimes.json")), &runtime); err != nil {
-			return err
-		}
-		archive := filepath.Join(a.root, "ubuntu.wsl")
-		if err = a.download(runtime.URL, runtime.SHA, archive); err != nil {
-			return err
-		}
-		a.log("Geprüftes Ubuntu für die automatische Einrichtung vorbereiten …")
-		prepared := filepath.Join(a.root, "ubuntu-cloudtix.tar.gz")
-		if err = prepareRootfs(archive, prepared); err != nil {
-			return errors.New("Ubuntu-Umgebung konnte nicht vorbereitet werden. Download und freien Speicher prüfen")
-		}
-		location := filepath.Join(a.root, "linux")
-		if err = os.MkdirAll(location, 0700); err != nil {
-			return err
-		}
-		a.log("Eigene WSL-2-Distribution importieren. Andere Linux-Installationen bleiben erhalten …")
-		if err = a.run(wslPath(), "--import", distro, location, prepared, "--version", "2"); err != nil {
-			return errors.New("WSL-Import fehlgeschlagen. WSL 2 und Hardware-Virtualisierung müssen verfügbar sein. Nach Windows-Neustart erneut versuchen")
-		}
-		// Claim only a distribution just created successfully by this invocation.
-		if err = a.run(wslPath(), "--distribution", distro, "--user", "root", "--exec", "/bin/sh", "-c", "umask 077; printf 'CloudTIX Desktop v1\\n' > /etc/cloudtix-desktop"); err != nil {
-			return errors.New("Neue WSL-Umgebung konnte nicht initialisiert werden")
-		}
-	}
-	if err = a.checkDistro(); err != nil {
+	if err := a.ensureDistribution(); err != nil {
 		return err
 	}
-	if err = atomicWrite(filepath.Join(a.root, "app.zip"), payloadBytes()); err != nil {
+	stamp := a.installStamp(dashboard)
+	if _, err := a.query("--distribution", distro, "--user", "cloudtix", "--exec", "/opt/cloudtix/venv/bin/python", "/opt/cloudtix/app/desktop/host/check_install.py", stamp); err == nil {
+		a.mu.Lock()
+		a.installed = true
+		a.mu.Unlock()
+		return nil
+	}
+	a.stage("install", "Bot-Dateien und Abhängigkeiten automatisch installieren/reparieren …")
+	if err := atomicWrite(filepath.Join(a.root, "app.zip"), payloadBytes()); err != nil {
 		return err
 	}
-	if err = atomicWrite(filepath.Join(a.root, "install.sh"), []byte(strings.ReplaceAll(mustRead("host/install.sh"), "\r\n", "\n"))); err != nil {
+	if err := atomicWrite(filepath.Join(a.root, "install.sh"), []byte(strings.ReplaceAll(mustRead("host/install.sh"), "\r\n", "\n"))); err != nil {
 		return err
 	}
-	zipPath, err := wslOutput("--distribution", distro, "--user", "root", "--exec", "wslpath", "-u", filepath.Join(a.root, "app.zip"))
+	zipPath, err := a.query("--distribution", distro, "--user", "root", "--exec", "wslpath", "-u", filepath.Join(a.root, "app.zip"))
 	if err != nil {
-		return errors.New("Windows-Pfad konnte nicht in WSL geöffnet werden")
+		return errors.New("Bot-Paket ist aus WSL nicht erreichbar. Windows-Laufwerkseinbindung prüfen")
 	}
-	scriptPath, err := wslOutput("--distribution", distro, "--user", "root", "--exec", "wslpath", "-u", filepath.Join(a.root, "install.sh"))
+	scriptPath, err := a.query("--distribution", distro, "--user", "root", "--exec", "wslpath", "-u", filepath.Join(a.root, "install.sh"))
 	if err != nil {
-		return errors.New("Installationsskript ist in WSL nicht erreichbar")
+		return errors.New("Einrichtungsskript ist aus WSL nicht erreichbar")
 	}
-	if err = a.run(wslPath(), "--distribution", distro, "--user", "root", "--exec", "/bin/bash", scriptPath, zipPath, fmt.Sprint(dashboard)); err != nil {
-		return errors.New("Einrichtung fehlgeschlagen. Siehe Protokoll. Daten und Secrets bleiben erhalten; Einrichtung kann erneut gestartet werden")
+	if err = a.execWSL("--distribution", distro, "--user", "root", "--exec", "/bin/bash", "--noprofile", "--norc", scriptPath, zipPath, fmt.Sprint(dashboard), stamp); err != nil {
+		return errors.New("Die Bot-Installation ist fehlgeschlagen. Den konkreten Paket-/Windows-Fehler im Protokoll prüfen. Mit demselben ENV-Block kann die Einrichtung fortgesetzt werden")
 	}
-	if err = atomicWrite(filepath.Join(a.root, "installed.txt"), []byte(a.installStamp(dashboard))); err != nil {
+	if _, err = a.query("--distribution", distro, "--user", "cloudtix", "--exec", "/opt/cloudtix/venv/bin/python", "/opt/cloudtix/app/desktop/host/check_install.py", stamp); err != nil {
+		return errors.New("Die Installation wurde noch nicht vollständig bestätigt. Bot startet erst nach erfolgreicher Prüfung; Protokoll speichern und Einrichtung erneut starten")
+	}
+	if err = atomicWrite(filepath.Join(a.root, "installed.txt"), []byte(stamp)); err != nil {
 		return err
 	}
 	a.mu.Lock()
 	a.installed = true
-	a.message = "Einrichtung fertig. Secrets speichern und „Bot starten“ drücken."
 	a.mu.Unlock()
 	return nil
 }
@@ -210,6 +302,16 @@ func (a *App) start() error {
 		return err
 	}
 	cmd := exec.Command(wslPath(), "--distribution", distro, "--user", "cloudtix", "--exec", "/opt/cloudtix/venv/bin/python", "-u", "/opt/cloudtix/app/desktop/host/runtime.py")
+	return a.runHostProcess(cmd, packet)
+}
+
+func (a *App) runHostProcess(cmd *exec.Cmd, packet []byte) error {
+	a.mu.Lock()
+	a.ready = false
+	a.responsive = false
+	a.guilds = 0
+	a.phase = "storage"
+	a.mu.Unlock()
 	hideWindow(cmd)
 	input, err := cmd.StdinPipe()
 	if err != nil {
@@ -223,11 +325,21 @@ func (a *App) start() error {
 		reader.Close()
 		return errors.New("WSL-Bot-Prozess konnte nicht gestartet werden")
 	}
-	if _, err = input.Write(append(packet, '\n')); err != nil {
+	scanned := make(chan struct{})
+	go func() { defer close(scanned); a.scan(reader) }()
+	sent := make(chan error, 1)
+	go func() { _, writeErr := input.Write(append(packet, '\n')); sent <- writeErr }()
+	select {
+	case err = <-sent:
+	case <-time.After(45 * time.Second):
+		err = errors.New("WSL hat die Startdaten nicht angenommen")
+	}
+	if err != nil {
 		input.Close()
 		cmd.Process.Kill()
 		cmd.Wait()
 		writer.Close()
+		<-scanned
 		reader.Close()
 		return errors.New("Secrets konnten nicht an den Bot übergeben werden")
 	}
@@ -237,13 +349,12 @@ func (a *App) start() error {
 	a.input = input
 	a.workerDone = done
 	a.running = true
-	a.ready = false
-	a.responsive = false
-	a.message = "Bot startet … Die Anzeige „Verbunden“ erscheint erst nach bestätigter Discord-Verbindung."
+	if !a.ready {
+		a.message = "Vorhandene Serverdaten werden automatisch geprüft; Discord-Verbindung wird aufgebaut …"
+		a.phase = "storage"
+	}
 	a.mu.Unlock()
 	go func() {
-		scanned := make(chan struct{})
-		go func() { defer close(scanned); a.scan(reader) }()
 		err := cmd.Wait()
 		input.Close()
 		writer.Close()
@@ -256,9 +367,11 @@ func (a *App) start() error {
 		a.worker = nil
 		a.input = nil
 		if err != nil {
-			a.message = "Bot-Host beendet. Protokoll prüfen und gegebenenfalls erneut starten."
+			a.message = "Bot-Start fehlgeschlagen. Den konkreten Fehler im Protokoll prüfen und den vollständigen ENV-Block gegebenenfalls ersetzen."
+			a.phase = "error"
 		} else {
 			a.message = "Bot gestoppt. Deine Daten bleiben gespeichert."
+			a.phase = "stopped"
 		}
 		a.mu.Unlock()
 		close(done)

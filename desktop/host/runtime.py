@@ -68,7 +68,7 @@ def check_health():
             response = error  # A deployment gate can return 503 with useful readiness JSON.
         with response:
             data = json.load(response)
-        event(bot_ready=data.get('bot_ready') is True, bot_responsive=data.get('bot_responsive') is True)
+        event(bot_ready=data.get('bot_ready') is True, bot_responsive=data.get('bot_responsive') is True, guild_count=data.get('guild_count', 0))
     except Exception:
         event(bot_ready=False, bot_responsive=False)
 
@@ -91,7 +91,7 @@ def configure_environment(values, dashboard):
 
 
 def main():
-    packet = json.loads(sys.stdin.readline(1024 * 1024))
+    packet = json.loads(sys.stdin.readline(3 * 1024 * 1024))
     dashboard = packet.get('dashboard') is True
     values = packet['values']
     configure_environment(values, dashboard)
@@ -100,7 +100,7 @@ def main():
     signal.signal(signal.SIGINT, lambda *_: STOP.set())
     sys.path.insert(0, str(ROOT / 'bot'))
     from storage import configure
-    print('[Speicher] Gewählten Datenbestand prüfen …', flush=True)
+    event(phase='storage', message='Vorhandene Serverdaten automatisch erkennen und prüfen …')
     try:
         configure(values, packet['mode'])
     except Exception as error:
@@ -143,7 +143,7 @@ def main():
                     event(message=f'{name} beendet (Code {code}); Neustart in {wait} Sekunden.', bot_ready=False, bot_responsive=False)
                 if now >= next_start[name] and name not in processes:
                     working = ROOT / ('bot' if name == 'Bot' else 'dashboard')
-                    print(f'[Host] {name} wird gestartet …', flush=True)
+                    event(phase='connecting', message=f'{name} wird gestartet; Discord-Server werden automatisch erkannt …')
                     processes[name] = subprocess.Popen(command, cwd=working, env=os.environ.copy(), stdin=subprocess.DEVNULL, start_new_session=True)
                     started_at[name] = now
             if now >= health_due:

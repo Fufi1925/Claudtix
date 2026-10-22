@@ -5,9 +5,11 @@ import contextlib
 import importlib.util
 import io
 import json
+import hashlib
 import os
 from pathlib import Path
 import signal
+import sqlite3
 import subprocess
 import sys
 import tempfile
@@ -71,6 +73,9 @@ class StorageSafety(unittest.TestCase):
             def fetchone(self):
                 return None
 
+            def fetchall(self):
+                return []
+
         @contextlib.contextmanager
         def connection(**kwargs):
             self.assertTrue(kwargs['read_only'])
@@ -81,6 +86,64 @@ class StorageSafety(unittest.TestCase):
                 storage.configure({}, 'aiven', base=Path(temp))
             self.assertTrue(all(sql.startswith(('SET TRANSACTION', 'SELECT')) for sql in calls), calls)
             self.assertFalse(any(Path(temp).rglob('.cloudtix-postgres-active.json')))
+
+    def test_scope_discovery_uses_existing_data_and_refuses_ambiguity(self):
+        from database import store
+
+        class DB:
+            def __init__(self, scopes): self.scopes = scopes
+            def execute(self, sql, *args):
+                self.last = sql
+                return self
+            def fetchall(self): return [(value,) for value in self.scopes]
+
+        with patch.dict(os.environ, {}, clear=True):
+            expected = hashlib.sha256(b'local:cloudtix-main').hexdigest()
+            self.assertEqual(store.scope(), expected)
+            self.assertEqual(storage.resolve_scope(DB(['a' * 64])), 'a' * 64)
+            self.assertEqual(store.scope(), 'a' * 64)
+            os.environ.pop('CLOUDTIX_STORAGE_SCOPE')
+            with self.assertRaises(storage.StorageSetupError):
+                storage.resolve_scope(DB(['a' * 64, 'b' * 64]))
+            self.assertNotIn('CLOUDTIX_STORAGE_SCOPE', os.environ)
+            known = hashlib.sha256(b'28bd9b17-7cd6-4011-af9f-7ad642df7ed6:0f61839e-0fab-4073-b19d-aa3068d5c554').hexdigest()
+            self.assertEqual(storage.resolve_scope(DB(['a' * 64, known])), known)
+            os.environ['CLOUDTIX_STORAGE_SCOPE'] = '../unsafe'
+            with self.assertRaises(ValueError): store.scope()
+
+    def test_discovered_scope_restores_real_verified_sqlite_without_remote_writes(self):
+        from database import postgres, store
+        with sqlite3.connect(':memory:') as source:
+            source.execute('CREATE TABLE guilds (id TEXT PRIMARY KEY, prefix TEXT)')
+            source.execute("INSERT INTO guilds VALUES ('1558791919444697191', '>')")
+            payload = source.serialize()
+        digest = hashlib.sha256(payload).hexdigest()
+        queries = []
+
+        class DB:
+            def execute(self, sql, *args):
+                queries.append(sql)
+                if 'm.scope FROM' in sql: self.rows = [('c' * 64,)]
+                elif 'path,sha256,size,revision' in sql: self.rows = [('db/prefix.db', digest, len(payload), 1)]
+                elif 'SELECT path,page,payload' in sql: self.rows = [('db/prefix.db', i // store.PAGE_BYTES, payload[i:i+store.PAGE_BYTES]) for i in range(0, len(payload), store.PAGE_BYTES)]
+                elif 'path,sha256,payload' in sql: self.rows = []
+                else: self.rows = []
+                return self
+            def fetchall(self): return self.rows
+
+        @contextlib.contextmanager
+        def connection(**kwargs):
+            self.assertTrue(kwargs['read_only'])
+            yield DB()
+
+        with tempfile.TemporaryDirectory() as temp, patch.dict(os.environ, {}, clear=True), patch.object(postgres, 'connection', connection):
+            root = storage.configure({}, 'aiven', base=Path(temp))
+            self.assertEqual(store.scope(), 'c' * 64)
+            self.assertTrue((root / '.cloudtix-postgres-active.json').exists())
+            restored = root / 'backups/pg-current/db/prefix.db'
+            with sqlite3.connect(restored) as db:
+                self.assertEqual(db.execute('SELECT * FROM guilds').fetchall(), [('1558791919444697191', '>')])
+            self.assertTrue(all(sql.startswith(('SET TRANSACTION', 'SELECT')) for sql in queries))
 
 
 class SupervisorIntegration(unittest.TestCase):

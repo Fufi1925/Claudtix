@@ -7,9 +7,13 @@ import (
 	"os"
 	"strings"
 	"testing"
+	"unsafe"
 )
 
 func TestWindowsDPAPIAndExclusiveLock(t *testing.T) {
+	if unsafe.Sizeof(shellExecuteInfo{}) != 112 || unsafe.Offsetof(shellExecuteInfo{}.Process) != 104 {
+		t.Fatal("ShellExecuteExW structure does not match Windows x64")
+	}
 	plain := []byte("test-only-secret-with-unicode-äöü")
 	encrypted, err := protect(plain)
 	if err != nil {
@@ -45,11 +49,14 @@ func TestWindowsDPAPIAndExclusiveLock(t *testing.T) {
 
 func TestWindowsConfigPersistsWithoutSecretDisclosure(t *testing.T) {
 	a := testApp(t)
-	body := `{"values":{"TOKEN":"new-private-token-for-windows"},"mode":"local","dashboard":false}`
-	response := request(a, "/api/config", "POST", body, a.token, a.origin, "127.0.0.1:31991")
-	if response.Code != 200 {
-		t.Fatal(response.Body.String())
+	c, _, err := a.prepareENV("TOKEN=new-private-token-for-windows\nOWNER_IDS=1303627964734246944")
+	if err != nil {
+		t.Fatal(err)
 	}
+	if err = a.saveConfig(c); err != nil {
+		t.Fatal(err)
+	}
+	a.config = c
 	raw, err := os.ReadFile(a.root + "/secrets.dpapi")
 	if err != nil {
 		t.Fatal(err)
@@ -57,9 +64,9 @@ func TestWindowsConfigPersistsWithoutSecretDisclosure(t *testing.T) {
 	if bytes.Contains(raw, []byte("new-private-token")) {
 		t.Fatal("plaintext persisted")
 	}
-	response = request(a, "/api/config", "POST", `{"values":{"TOKEN":""},"mode":"local","dashboard":false}`, a.token, a.origin, "127.0.0.1:31991")
-	if response.Code != 200 || !strings.HasPrefix(a.config.Values["TOKEN"], "new-private-token") {
-		t.Fatal("blank field erased saved secret")
+	resumed, _, err := a.prepareENV("")
+	if err != nil || !strings.HasPrefix(resumed.Values["TOKEN"], "new-private-token") {
+		t.Fatal("saved complete ENV could not resume")
 	}
 	if len(a.config.Values["DASHBOARD_API_KEY"]) < 32 {
 		t.Fatal("local session key not generated")

@@ -3,11 +3,15 @@
 package main
 
 import (
+	"context"
+	"encoding/json"
 	"errors"
 	"os/exec"
 	"path/filepath"
 	"runtime"
+	"strings"
 	"syscall"
+	"time"
 	"unsafe"
 )
 
@@ -65,7 +69,113 @@ func shell(verb, path, args string) error {
 	return nil
 }
 func openBrowser(url string) error { return shell("open", url, "") }
-func enableWSL() error             { return shell("runas", wslPath(), "--install --no-distribution") }
+
+type shellExecuteInfo struct {
+	Size       uint32
+	Mask       uint32
+	Window     uintptr
+	Verb       *uint16
+	File       *uint16
+	Parameters *uint16
+	Directory  *uint16
+	Show       int32
+	Instance   uintptr
+	IDList     uintptr
+	Class      *uint16
+	ClassKey   uintptr
+	HotKey     uint32
+	Icon       uintptr
+	Process    syscall.Handle
+}
+
+func enableWSL() error {
+	verb, _ := syscall.UTF16PtrFromString("runas")
+	file, _ := syscall.UTF16PtrFromString(wslPath())
+	args, _ := syscall.UTF16PtrFromString("--install --no-distribution")
+	info := shellExecuteInfo{Mask: 0x40, Verb: verb, File: file, Parameters: args, Show: 0}
+	info.Size = uint32(unsafe.Sizeof(info))
+	result, _, err := shell32.NewProc("ShellExecuteExW").Call(uintptr(unsafe.Pointer(&info)))
+	if result == 0 {
+		if err == syscall.Errno(1223) {
+			return errors.New("Windows-Aktivierung wurde abgebrochen. Erneut starten und die Windows-Abfrage bestätigen")
+		}
+		return errors.New("Windows konnte WSL nicht aktivieren. Administratorrechte und Windows-Updates prüfen")
+	}
+	if info.Process == 0 {
+		return errors.New("Windows hat keinen WSL-Installationsprozess bestätigt")
+	}
+	defer syscall.CloseHandle(info.Process)
+	deadline := time.Now().Add(15 * time.Minute)
+	for time.Now().Before(deadline) {
+		status, err := syscall.WaitForSingleObject(info.Process, 1000)
+		if err != nil {
+			return errors.New("Windows-WSL-Aktivierung konnte nicht überwacht werden")
+		}
+		if status == syscall.WAIT_OBJECT_0 {
+			var exit uint32
+			if syscall.GetExitCodeProcess(info.Process, &exit) != nil {
+				return errors.New("Windows-Installationsstatus konnte nicht gelesen werden")
+			}
+			if exit == 3010 || exit == 1641 {
+				return errWindowsRestart
+			}
+			if windowsRebootPending() {
+				return errWindowsRestart
+			}
+			if exit != 0 {
+				return errors.New("WSL-Aktivierung wurde von Windows nicht erfolgreich abgeschlossen. Windows neu starten, Updates/Virtualisierung prüfen und diese EXE erneut öffnen")
+			}
+			return nil
+		}
+	}
+	return errors.New("Windows hat die WSL-Aktivierung nach 15 Minuten noch nicht abgeschlossen. Windows-Neustart und Update-Status prüfen")
+}
+
+func windowsRebootPending() bool {
+	for _, key := range []string{`SOFTWARE\Microsoft\Windows\CurrentVersion\Component Based Servicing\RebootPending`, `SOFTWARE\Microsoft\Windows\CurrentVersion\WindowsUpdate\Auto Update\RebootRequired`} {
+		name, _ := syscall.UTF16PtrFromString(key)
+		var handle syscall.Handle
+		if syscall.RegOpenKeyEx(syscall.HKEY_LOCAL_MACHINE, name, 0, syscall.KEY_READ, &handle) == nil {
+			syscall.RegCloseKey(handle)
+			return true
+		}
+	}
+	return false
+}
+
+func ownedWSLDistribution(location string) bool {
+	// Read only HKCU metadata. A matching name alone never authorizes touching a
+	// pre-existing distro; its registered BasePath must match our private folder.
+	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+	defer cancel()
+	command := `$OutputEncoding = [Console]::OutputEncoding = New-Object System.Text.UTF8Encoding($false); Get-ChildItem -LiteralPath 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Lxss' -ErrorAction Stop | ForEach-Object { Get-ItemProperty -LiteralPath $_.PSPath } | Select-Object DistributionName,BasePath | ConvertTo-Json -Compress`
+	process := exec.CommandContext(ctx, filepath.Join(systemDirectory(), "WindowsPowerShell", "v1.0", "powershell.exe"), "-NoLogo", "-NoProfile", "-NonInteractive", "-Command", command)
+	hideWindow(process)
+	raw, err := process.Output()
+	if err != nil {
+		return false
+	}
+	var rows []struct {
+		Name string `json:"DistributionName"`
+		Path string `json:"BasePath"`
+	}
+	rawString := strings.TrimSpace(decodeWSL(raw))
+	if strings.HasPrefix(rawString, "{") {
+		rawString = "[" + rawString + "]"
+	}
+	if json.Unmarshal([]byte(rawString), &rows) != nil {
+		return false
+	}
+	clean := func(path string) string {
+		return strings.TrimRight(strings.ToLower(filepath.Clean(strings.TrimPrefix(path, `\\?\`))), `\/`)
+	}
+	for _, row := range rows {
+		if row.Name == distro && clean(row.Path) == clean(location) {
+			return true
+		}
+	}
+	return false
+}
 func showError(message string) {
 	m, _ := syscall.UTF16PtrFromString(message)
 	t, _ := syscall.UTF16PtrFromString("CloudTIX PC Host")

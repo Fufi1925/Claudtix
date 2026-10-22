@@ -315,6 +315,7 @@ def create_app() -> FastAPI:
             "bot": BRAND_NAME,
             "bot_ready": bot_ready,
             "bot_responsive": bot_responsive,
+            "guild_count": len(getattr(bot_instance, "guilds", [])) if bot_ready else 0,
             "dashboard": "online" if dashboard_ok else "starting",
         }
 

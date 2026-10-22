@@ -1,6 +1,12 @@
 {
  "commits": [
   {
+   "commit": "c0172899828c42fd07833e0f4d55b9d7195ad558",
+   "at": "1792678388",
+   "subject": "Tester-Historie beim Windows-EXE-Build vollständig als UTF-8 verarbeiten",
+   "body": "Der PC-Paketbau startet den Changelog-Export ausdrücklich im Python-UTF-8-Modus. Damit verarbeitet auch dessen Git-Unterprozess deutsche Texte und Emojis unabhängig von der Windows-Systemcodepage. Historische Beschreibungstexte bleiben erhalten, statt beim Windows-Build an CP1252 zu scheitern oder falsch dekodiert zu werden.\n\nGeprüft: Buildskript syntaktisch gültig. Die Windows-x64-EXE mit Raw Editor wurde bereits erfolgreich gebaut und ihre PE-Signatur, SHA256 und enthaltene aktuelle Tester-Historie geprüft. Alle vier Python-Pack-/Speicher-/Prozessgruppenprüfungen wurden mit freigegebenem lokalem Netzwerk erfolgreich wiederholt. Die Go-, Chromium-, Node- und vollständigen Ubuntu-Archivprüfungen des vorausgehenden Commits bleiben unverändert. Die native Windows-CI läuft zur abschließenden Bestätigung; keine Live-Anmeldung mit Discord-/Aiven-Secrets behauptet."
+  },
+  {
    "commit": "77f429a00c2b84517c270b449fdabb29a3701c3b",
    "at": "1792678160",
    "subject": "ENV-Raw-Editor für 100+ Secrets ergänzen und Windows-Ersteinrichtung absichern",
