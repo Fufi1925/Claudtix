@@ -1,6 +1,12 @@
 {
  "commits": [
   {
+   "commit": "13b75752f3b7f299ee4ad1556d6c7312976b77c2",
+   "at": "1792686436",
+   "subject": "WSL-Prozesse ohne versteckte BOM-Eingabe starten",
+   "body": "Die native Windows-Prüfung hat Exitcode 19 ihrer EOF-Sonde geliefert: .NET Framework erzeugt beim Umleiten der Standardeingabe automatisch einen BOM, der als tatsächliche Eingabe im Kindprozess ankommt. Der Windows-Helfer vererbt stattdessen einen schreibgeschützten NUL-Handle und stellt den ursprünglichen Handle unmittelbar nach dem Prozessstart wieder her. Damit bekommt der WSL-Bootstrap weder eine unsichtbare Tastenbestätigung noch einen BOM. Parallel gelesene Ausgaben, Zeitlimit und geprüfte MSI-Pakete bleiben erhalten. Die Windows-Regression prüft weiterhin echtes EOF und wird nicht aufgeweicht. Tatsächlich geprüft: Ursache anhand des nativen Windows-Fehlerprotokolls und des .NET-Framework-Quellcodes nachvollzogen; Diff-Prüfung bestanden. Native Prozess-/MSI-Tests werden erneut im manuellen Windows-Workflow ausgeführt; noch keine erfolgreiche Nutzerinstallation behauptet."
+  },
+  {
    "commit": "c599b0c42759627464cc663a9938a23cc745c63b",
    "at": "1792686183",
    "subject": "Windows-Prozessprüfung: tatsächliches Testergebnis bei Fehlschlag ausgeben",

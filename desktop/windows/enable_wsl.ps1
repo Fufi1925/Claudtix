@@ -196,9 +196,23 @@ function Invoke-SetupMSI([string]$Package, [bool]$Repair) {
     [void][IO.Directory]::CreateDirectory($folder)
     $installerLog = Join-Path $folder ([guid]::NewGuid().ToString('N') + '.log')
     Write-SetupLog ('Microsoft-WSL-Installer starten (' + $mode + ') ...')
-    $result = Invoke-SetupNative (Join-Path $env:SystemRoot 'System32\msiexec.exe') @($mode, $Package, '/qn', '/norestart', '/L*v', $installerLog) 300
-    if ($result.TimedOut) { throw 'WSL-Installer hat das Zeitlimit erreicht. Keinen weiteren Installer starten; Windows-Installerstatus pruefen.' }
-    $result.LogPath = $installerLog
+    # MSI is already silent and writes its own complete log. Do not attach its
+    # service/custom actions to redirected console pipes; those may outlive the
+    # installer client. Only WSL console probes use the native pipe reader.
+    $arguments = @($mode, $Package, '/qn', '/norestart', '/L*v', $installerLog)
+    $quoted = (($arguments | ForEach-Object { ConvertTo-SetupArgument $_ }) -join ' ')
+    $installer = Start-Process -FilePath (Join-Path $env:SystemRoot 'System32\msiexec.exe') -ArgumentList $quoted -WindowStyle Hidden -PassThru
+    try {
+        $null = $installer.Handle
+        if (-not $installer.WaitForExit(300000)) {
+            Write-SetupMsiFailure $installerLog
+            if (Test-Path -LiteralPath $installerLog) { Get-Content -LiteralPath $installerLog -Tail 25 | ForEach-Object { Write-SetupLog $_ } }
+            throw ('WSL-Installer hat das Zeitlimit erreicht. Keinen weiteren Installer starten. Installerlog: ' + $installerLog)
+        }
+        $installer.Refresh()
+        if ($null -eq $installer.ExitCode) { throw ('WSL-Installer lieferte keinen Exitcode. Installerlog: ' + $installerLog) }
+        $result = @{Code=$installer.ExitCode; LogPath=$installerLog}
+    } finally { $installer.Dispose() }
     Write-SetupLog ('Microsoft-WSL-Installer: Exitcode ' + $result.Code)
     if ($result.Code -notin @(0,3010,1641)) { Write-SetupMsiFailure $installerLog }
     # Keep only ten logs created by this assistant, never unrelated Temp logs.
