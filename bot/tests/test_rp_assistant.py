@@ -35,6 +35,8 @@ class RPTests(unittest.IsolatedAsyncioTestCase):
     async def asyncSetUp(self):
         self.temp=tempfile.TemporaryDirectory();self.addCleanup(self.temp.cleanup)
         self.enterContext(patch.object(store,'DB_PATH',self.temp.name+'/rp.db'))
+        service._last_targets.clear()
+        service._cache.clear()
         self.enterContext(patch.object(service,'premium',return_value=True))
         self.enterContext(patch.object(service.feature_gates,'can_configure_premium_guild',return_value=True))
         self.enterContext(patch.object(service.guild_modules,'is_enabled',return_value=True))
@@ -65,7 +67,7 @@ class RPTests(unittest.IsolatedAsyncioTestCase):
         self.addAsyncCleanup(self.client.aclose)
 
     def message(self,mid=MID,content='',bot=True,embeds=None):
-        return types.SimpleNamespace(guild=self.guild,channel=self.source,id=mid,created_at=__import__('datetime').datetime.now(__import__('datetime').timezone.utc),content=content,author=types.SimpleNamespace(id=UID,bot=bot),webhook_id=SENDER if bot else None,embeds=embeds or [])
+        return types.SimpleNamespace(guild=self.guild,channel=self.source,id=mid,created_at=__import__('datetime').datetime.now(__import__('datetime').timezone.utc),content=content,author=types.SimpleNamespace(id=UID,bot=bot),webhook_id=SENDER if bot else None,embeds=embeds or [],reply=AsyncMock())
 
     def test_screenshot_fields_actor_target_and_actions(self):
         parsed=parser.parse_embed(embed())
@@ -331,5 +333,239 @@ class RPTests(unittest.IsolatedAsyncioTestCase):
         data=await service.facts(self.guild,self.member,self.config,target=self.member,event_type='shift_start')
         self.assertFalse(data['external_shift']['on_shift'])
         self.assertEqual(data['event_count'],1)
+
+    def member_extra(self,uid,name):
+        member=types.SimpleNamespace(id=uid,bot=False,name=name,display_name=name,roles=[self.role],guild=self.guild)
+        self.guild.members.append(member)
+        self.guild.get_member=lambda user_id:next((m for m in self.guild.members if m.id==user_id),None)
+        return member
+
+    def request(self,user='',target_type='auto',kind='profile'):
+        return dict(user=user,target_type=target_type,kind=kind,days=7,search='',event_type='all')
+
+    async def test_reverse_lookup_name_case_profile_link_and_id(self):
+        await store.correct(GID,UID,{'id':'42','name':'Police'},ADMIN)
+        for value in ('Police','pOlIcE','42','https://www.roblox.com/users/42/profile'):
+            with self.subTest(value=value),patch.object(service,'resolve',AsyncMock()) as resolve:
+                target,lookup=await service.query_target(self.guild,self.member,self.config,self.request(value,'roblox'),QID)
+                self.assertEqual(target.id,UID);self.assertEqual(lookup['via'],'roblox')
+                self.assertFalse(lookup['approximate']);resolve.assert_not_awaited()
+
+    async def test_reverse_full_ai_question_returns_discord_card_and_data(self):
+        await store.correct(GID,UID,{'id':'42','name':'Police'},ADMIN)
+        question='WEM gehrt PoLiCe? wer steckt dahinter'
+        raw=json.dumps(self.request('PoLiCe','roblox'))
+        with patch.object(service.ticket_ai,'generate_text',AsyncMock(return_value=raw)) as provider:
+            data,explanation,degraded=await service.answer(self.guild,self.member,self.channel,question,self.config)
+        self.assertEqual(data['profile']['user_id'],str(UID));self.assertFalse(degraded)
+        self.assertIn(question,provider.await_args.args[0])
+        view=views.card(GID,data,explanation,degraded);payload=json.dumps(view.to_components(),ensure_ascii=False);view.stop()
+        self.assertIn('Stored Discord association',payload);self.assertIn('`'+str(UID)+'`',payload)
+        self.assertIn('ownership unverified',payload)
+        self.assertEqual((await store.rows(GID,'rp_profiles'))['total'],1)
+
+    async def test_short_discord_mention_overrides_wrong_model_namespace(self):
+        question='<@'+str(UID)+'>: wer ist das?'
+        raw=json.dumps(self.request('Invented','roblox'))
+        with patch.object(service.ticket_ai,'generate_text',AsyncMock(return_value=raw)):
+            request,degraded=await service.intent(GID,question)
+            self.assertEqual((request['user'],request['target_type']),(str(UID),'discord'))
+            self.assertFalse(degraded)
+            data,_,_=await service.answer(self.guild,self.member,self.channel,question,self.config)
+        self.assertEqual(data['profile']['user_id'],str(UID))
+
+    async def test_unique_discord_transposition_is_marked_approximate(self):
+        await store.correct(GID,UID,{'id':'42','name':'Police'},ADMIN)
+        with patch.object(service,'resolve',AsyncMock()) as external:
+            target,lookup=await service.query_target(self.guild,self.member,self.config,self.request('Pual'),QID)
+        self.assertEqual(target.id,UID);self.assertTrue(lookup['approximate']);external.assert_not_awaited()
+        data=await service.facts(self.guild,self.member,self.config,target=target);data['lookup']=lookup
+        view=views.card(GID,data);self.assertIn('similar name',json.dumps(view.to_components()));view.stop()
+
+    async def test_roblox_typo_is_marked_and_competing_near_matches_are_rejected(self):
+        await store.correct(GID,UID,{'id':'42','name':'Police'},ADMIN)
+        request=self.request('Polcie','roblox')
+        with patch.object(service,'resolve',AsyncMock(side_effect=service.RPError('roblox_missing'))):
+            target,lookup=await service.query_target(self.guild,self.member,self.config,request,QID)
+            self.assertEqual(target.id,UID);self.assertTrue(lookup['approximate'])
+            self.member_extra(ADMIN,'Other')
+            await store.correct(GID,ADMIN,{'id':'99','name':'Polciee'},ADMIN)
+            with self.assertRaisesRegex(service.RPError,'ambiguous'):await service.query_target(self.guild,self.member,self.config,request,QID)
+
+    async def test_exact_other_real_roblox_account_is_never_assigned_as_a_typo(self):
+        await store.correct(GID,UID,{'id':'42','name':'Police'},ADMIN)
+        with patch.object(service,'resolve',AsyncMock(return_value={'id':'99','name':'Policee'})):
+            with self.assertRaisesRegex(service.RPError,'unlinked'):
+                await service.query_target(self.guild,self.member,self.config,self.request('Policee','roblox'),QID)
+
+    async def test_discord_and_roblox_same_name_require_namespace_when_owners_differ(self):
+        self.member.name=self.member.display_name='Police'
+        self.member_extra(ADMIN,'Owner')
+        await store.correct(GID,ADMIN,{'id':'42','name':'Police'},ADMIN)
+        with self.assertRaisesRegex(service.RPError,'ambiguous'):
+            await service.query_target(self.guild,self.member,self.config,self.request('Police'),QID)
+        target,_=await service.query_target(self.guild,self.member,self.config,self.request('Police','roblox'),QID)
+        self.assertEqual(target.id,ADMIN)
+        target,_=await service.query_target(self.guild,self.member,self.config,self.request('Police','discord'),QID)
+        self.assertEqual(target.id,UID)
+
+    async def test_reverse_lookup_excludes_other_guild_and_unreadable_source(self):
+        await store.correct(OTHER,UID,{'id':'42','name':'Police'},ADMIN)
+        with self.assertRaisesRegex(service.RPError,'unlinked'):
+            await service.query_target(self.guild,self.member,self.config,self.request('Police','roblox'),QID)
+        await store.replace_message(GID,CID,MID,time.time(),claim=(UID,'42','Police'))
+        self.source.permissions_for=lambda _:types.SimpleNamespace(view_channel=False,read_message_history=False)
+        with self.assertRaisesRegex(service.RPError,'unlinked'):
+            await service.query_target(self.guild,self.member,self.config,self.request('42','roblox'),QID)
+
+    async def test_reverse_conflicts_and_removed_links_never_claim_an_owner(self):
+        await store.replace_message(GID,CID,MID,time.time(),claim=(UID,'42','Police'))
+        await store.replace_message(GID,CID,MID+1,time.time(),claim=(ADMIN,'42','Police'))
+        with self.assertRaisesRegex(service.RPError,'identity_conflict'):
+            await service.query_target(self.guild,self.member,self.config,self.request('42','roblox'),QID)
+        await store.forget(GID,UID,ADMIN);await store.forget(GID,ADMIN,ADMIN)
+        with self.assertRaisesRegex(service.RPError,'unlinked'):
+            await service.query_target(self.guild,self.member,self.config,self.request('42','roblox'),QID)
+
+    async def test_canonical_rename_resolves_through_stable_roblox_id(self):
+        await store.correct(GID,UID,{'id':'42','name':'OldName'},ADMIN)
+        with patch.object(service,'resolve',AsyncMock(return_value={'id':'42','name':'NewName'})):
+            target,lookup=await service.query_target(self.guild,self.member,self.config,self.request('NewName','roblox'),QID)
+        self.assertEqual(target.id,UID);self.assertEqual(lookup['canonical_name'],'NewName')
+        self.assertFalse(lookup['approximate'])
+
+    async def test_followup_reference_is_short_lived_and_scoped_to_sender_and_channel(self):
+        service._last_targets[(GID,UID,QID)]=(time.monotonic()+300,UID)
+        request=self.request('',target_type='previous',kind='shifts')
+        target,_=await service.query_target(self.guild,self.member,self.config,request,QID)
+        self.assertEqual(target.id,UID)
+        with self.assertRaisesRegex(service.RPError,'ambiguous'):
+            await service.query_target(self.guild,self.member,self.config,request,QID+1)
+        other=self.member_extra(ADMIN,'Other')
+        with self.assertRaisesRegex(service.RPError,'ambiguous'):
+            await service.query_target(self.guild,other,self.config,request,QID)
+        service._last_targets[(GID,UID,QID)]=(time.monotonic()-1,UID)
+        with self.assertRaisesRegex(service.RPError,'ambiguous'):
+            await service.query_target(self.guild,self.member,self.config,request,QID)
+
+    async def test_ai_grounding_rejects_invented_subject_substrings_and_context(self):
+        for question,raw in [('Who is Pauline?',self.request('Paul')),('Who is active?',self.request('',target_type='previous')),('Who is active?',self.request('',target_type='self'))]:
+            with self.subTest(question=question,raw=raw),patch.object(service.ticket_ai,'generate_text',AsyncMock(return_value=json.dumps(raw))):
+                _,degraded=await service.intent(GID,question)
+                self.assertTrue(degraded)
+
+    async def test_knowledge_uses_relevance_and_scopes_before_result_limit(self):
+        knowledge=self.config|{'sources':[self.config['sources'][0]|{'kind':'knowledge'}]}
+        await store.replace_message(GID,CID,MID,time.time()-100,knowledge=(UID,'Roblox rules for team members'))
+        await store.replace_message(GID,CID,MID+1,time.time(),knowledge=(UID,'Roblox vehicles are red'))
+        await store.replace_message(OTHER,CID,MID+2,time.time(),knowledge=(UID,'Roblox rules PRIVATE FOREIGN'))
+        await store.replace_message(GID,CID+100,MID+3,time.time(),knowledge=(UID,'Roblox rules PRIVATE CHANNEL'))
+        data=await service.facts(self.guild,self.member,knowledge,kind='knowledge',search='Roblox rules')
+        self.assertEqual(data['knowledge'][0]['message_id'],str(MID))
+        self.assertNotIn('PRIVATE',json.dumps(data))
+        data=await service.facts(self.guild,self.member,knowledge,kind='knowledge',search='')
+        self.assertEqual(len(data['knowledge']),2)
+
+    async def test_greeting_is_understood_without_dumping_private_roster(self):
+        raw=json.dumps(self.request('',kind='help'))
+        with patch.object(service.ticket_ai,'generate_text',AsyncMock(side_effect=[raw,'Hello! Ask me about RP profiles or server knowledge.'])),patch.object(service,'facts',AsyncMock()) as facts:
+            data,answer,_=await service.answer(self.guild,self.member,self.channel,'Hallo',self.config)
+        facts.assert_not_awaited();self.assertEqual(data['kind'],'help');self.assertEqual(data['team'],[])
+        view=views.card(GID,data,answer);payload=json.dumps(view.to_components());view.stop()
+        self.assertNotIn(str(UID),payload);self.assertNotIn('On shift',payload)
+
+    async def test_replaced_mapping_during_ai_generation_discards_old_owner_response(self):
+        await store.correct(GID,UID,{'id':'42','name':'Police'},ADMIN)
+        async def generated(*args,**kwargs):
+            await store.correct(GID,UID,{'id':'99','name':'Player'},ADMIN)
+            return 'Old association must not be sent.'
+        with patch.object(service,'intent',AsyncMock(return_value=(self.request('Police','roblox','summary'),False))),patch.object(service.ticket_ai,'generate_text',side_effect=generated):
+            with self.assertRaisesRegex(service.RPError,'association_changed'):
+                await service.answer(self.guild,self.member,self.channel,'Who is Police?',self.config)
+
+    async def test_numeric_username_cache_is_distinct_from_roblox_id_cache(self):
+        original=httpx.AsyncClient;requests=[]
+        def handle(request):
+            requests.append(request)
+            return httpx.Response(200,json={'data':[{'id':99,'name':'4242'}]} if request.method=='POST' else {'id':4242,'name':'Different'})
+        with patch.object(service.httpx,'AsyncClient',side_effect=lambda **kwargs:original(transport=httpx.MockTransport(handle),**kwargs)):
+            a=await service.resolve({'name':'4242'});b=await service.resolve({'id':'4242'})
+        self.assertEqual((a['id'],b['id']),('99','4242'));self.assertEqual(len(requests),2)
+
+    async def test_repeated_question_has_a_throttled_notice_instead_of_silent_drop(self):
+        message=self.message(content='Who is Paul?',bot=False)
+        message.channel=self.channel;message.author=self.member
+        await self.cog.on_message(message)
+        await self.cog.on_message(message)
+        await self.cog.on_message(message)
+        self.assertEqual(self.cog.query_queue.qsize(),1)
+        self.assertEqual(message.reply.await_count,1)
+        view=message.reply.await_args.kwargs['view']
+        self.assertIn('Please wait',json.dumps(view.to_components()));view.stop()
+
+    async def test_full_message_is_sent_to_ai_and_self_lookup_remains_explicit(self):
+        question='Warum '+('RP information '*180)+' wem gehört Police?'
+        with patch.object(service.ticket_ai,'generate_text',AsyncMock(return_value=json.dumps(self.request('Police','roblox')))) as provider:
+            request,degraded=await service.intent(GID,question)
+        self.assertFalse(degraded);self.assertIn(question,provider.await_args.args[0])
+        with patch.object(service.ticket_ai,'generate_text',AsyncMock(return_value=json.dumps(self.request('',target_type='self')))):
+            request,_=await service.intent(GID,'Wer bin ich?')
+        target,_=await service.query_target(self.guild,self.member,self.config,request,QID)
+        self.assertEqual(target.id,UID)
+
+    async def test_explicit_profile_url_is_not_confused_with_numeric_username(self):
+        self.member_extra(ADMIN,'Other')
+        await store.correct(GID,UID,{'id':'99','name':'4242'},ADMIN)
+        await store.correct(GID,ADMIN,{'id':'4242','name':'Different'},ADMIN)
+        target,_=await service.query_target(self.guild,self.member,self.config,self.request('https://www.roblox.com/users/4242/profile','roblox'),QID)
+        self.assertEqual(target.id,ADMIN)
+        with self.assertRaisesRegex(service.RPError,'ambiguous'):
+            await service.query_target(self.guild,self.member,self.config,self.request('4242','roblox'),QID)
+
+    async def test_wem_gehoert_der_uses_own_recent_context(self):
+        service._last_targets[(GID,UID,QID)]=(time.monotonic()+300,UID)
+        raw=json.dumps(self.request('',target_type='previous'))
+        with patch.object(service.ticket_ai,'generate_text',AsyncMock(return_value=raw)):
+            request,degraded=await service.intent(GID,'wem gehört der?')
+        self.assertFalse(degraded)
+        target,_=await service.query_target(self.guild,self.member,self.config,request,QID)
+        self.assertEqual(target.id,UID)
+
+    async def test_discord_delivery_of_reverse_lookup_uses_v2_reply(self):
+        from contextlib import asynccontextmanager
+        @asynccontextmanager
+        async def typing():yield
+        self.channel.typing=typing
+        await store.correct(GID,UID,{'id':'42','name':'Police'},ADMIN)
+        message=self.message(content='Wem gehört Police?',bot=False)
+        message.channel=self.channel;message.author=self.member
+        with patch.object(service.ticket_ai,'generate_text',AsyncMock(return_value=json.dumps(self.request('Police','roblox')))):
+            await self.cog.query(message,self.config)
+        self.assertEqual(message.reply.await_count,1)
+        view=message.reply.await_args.kwargs['view'];payload=json.dumps(view.to_components());view.stop()
+        self.assertIn('Stored Discord association',payload)
+        self.assertIn(str(UID),payload)
+        self.assertFalse(message.reply.await_args.kwargs['mention_author'])
+
+    async def test_association_removed_before_delivery_only_sends_changed_notice(self):
+        from contextlib import asynccontextmanager
+        @asynccontextmanager
+        async def typing():yield
+        self.channel.typing=typing
+        await store.correct(GID,UID,{'id':'42','name':'Police'},ADMIN)
+        _,lookup=await service.query_target(self.guild,self.member,self.config,self.request('Police','roblox'),QID)
+        data=await service.facts(self.guild,self.member,self.config,target=self.member);data['lookup']=lookup
+        original_load=self.cog.load
+        async def load(gid):
+            await store.forget(gid,UID,ADMIN)
+            return await original_load(gid)
+        self.cog.load=load
+        message=self.message(content='Wem gehört Police?',bot=False)
+        message.channel=self.channel;message.author=self.member
+        with patch.object(service,'answer',AsyncMock(return_value=(data,'Old private facts',False))):await self.cog.query(message,self.config)
+        self.assertEqual(message.reply.await_count,1)
+        view=message.reply.await_args.kwargs['view'];payload=json.dumps(view.to_components());view.stop()
+        self.assertIn('association changed',payload)
+        self.assertNotIn('Old private facts',payload);self.assertNotIn(str(UID),payload)
 
 if __name__=='__main__':unittest.main()

@@ -14,12 +14,18 @@ def card(gid,data=None,explanation='',degraded=False,error=None):
     else:
         data=data or {};p=data.get('profile')
         if explanation:lines.append(explanation)
+        if data.get('lookup',{}).get('approximate'):
+            lines.append(t('Ähnlicher Name gefunden. Bitte prüfe, ob dieses Profil gemeint ist.','A similar name was found. Please check that this is the intended profile.'))
+        if data.get('lookup',{}).get('via')=='roblox':
+            lines.append(t('**Gespeicherte Discord-Zuordnung zum Roblox-Konto:**','**Stored Discord association for the Roblox account:**'))
         if p:
             uid=p['user_id'];lines.extend([f"**{t('Mitglied','Member')}:** <@{uid}>",f"**Team:** {t('Ja','Yes') if p['team'] else t('Nein','No')}"])
+            lines.append(f"**Discord ID:** `{uid}`")
+            if p.get('username'):lines.append(f"**Discord:** {discord.utils.escape_markdown(p['username'])}")
             roblox=p.get('roblox')
             if roblox and roblox['status']!='conflict':
                 rid=roblox['roblox_id']
-                status=t('Manuell zugeordnet','Manually linked') if roblox['status']=='manual' else t('Eigenangabe · Besitz nicht bestätigt','Self-reported · ownership unverified')
+                status=t('Manuell zugeordnet · Besitz nicht bestätigt','Manually linked · ownership unverified') if roblox['status']=='manual' else t('Eigenangabe · Besitz nicht bestätigt','Self-reported · ownership unverified')
                 lines.extend([f"**Roblox:** [{discord.utils.escape_markdown(roblox['name'])}](https://www.roblox.com/users/{rid}/profile)",f"**Roblox ID:** `{rid}`",f"-# {status}"])
             else:lines.append(t('Roblox: Zuordnung widersprüchlich – im Dashboard prüfen.','Roblox: conflicting claims — review in the dashboard.') if roblox else t('Roblox: noch nicht zugeordnet.','Roblox: not linked yet.'))
             if 'shifts' in data:
@@ -38,7 +44,7 @@ def card(gid,data=None,explanation='',degraded=False,error=None):
                 lines.append(f"**{t('Abmeldung','Absence')}:** {label}")
                 for absence in own[:2]:
                     lines.append(f"<t:{int(absence['started_at'])}:f> → "+(f"<t:{int(absence['ends_at'])}:f>" if absence['ends_at'] else t('bis zur Rückmeldung','until return')))
-        if not p:
+        if not p and data.get('kind') not in {'knowledge','help'}:
             if data.get('kind') in {'team','summary'}:
                 lines.append(f"**{t('Erfasste Teammitglieder','Known team members')}:** {len(data.get('team',[]))}")
             for row in (data.get('shifts') or [])[:8]:

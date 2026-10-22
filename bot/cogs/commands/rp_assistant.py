@@ -14,7 +14,7 @@ class RPAssistant(commands.Cog):
     def __init__(self,bot):
         self.bot=bot;self.configs={};self.queue=asyncio.Queue(maxsize=300);self.query_queue=asyncio.Queue(maxsize=4)
         self.workers=[];self.scan_lock=asyncio.Lock();self.query_slots=asyncio.Semaphore(2)
-        self.pending=set();self.cooldowns={};self.queued_queries=set();self.enqueue_limits={};self.last_cleanup=0;self.member_cursor={};self.member_guild_cursor=0
+        self.pending=set();self.cooldowns={};self.notice_limits={};self.queued_queries=set();self.enqueue_limits={};self.last_cleanup=0;self.member_cursor={};self.member_guild_cursor=0
 
     def owns(self,gid):
         from utils.custom_bots import owns
@@ -54,7 +54,12 @@ class RPAssistant(commands.Cog):
             if context.valid:return
         if query:
             key=(message.guild.id,message.author.id)
-            if key in self.queued_queries or self.enqueue_limits.get(key,0)>time.monotonic():return
+            if key in self.queued_queries or self.enqueue_limits.get(key,0)>time.monotonic():
+                if self.notice_limits.get(key,0)<=time.monotonic():
+                    self.notice_limits[key]=time.monotonic()+10
+                    if len(self.notice_limits)>5000:self.notice_limits={k:v for k,v in self.notice_limits.items() if v>time.monotonic()}
+                    await message.reply(view=views.card(message.guild.id,error='wait'),mention_author=False,allowed_mentions=discord.AllowedMentions.none())
+                return
             self.enqueue_limits[key]=time.monotonic()+10
             self.queued_queries.add(key)
             if len(self.enqueue_limits)>5000:self.enqueue_limits={k:v for k,v in self.enqueue_limits.items() if v>time.monotonic()}
@@ -124,6 +129,7 @@ class RPAssistant(commands.Cog):
             service.authorize_query(message.author,message.channel,fresh)
             allowed={s['channel_id'] for s in service.readable_sources(message.guild,fresh,message.guild.get_member(message.author.id))}
             if any(row['channel_id'] not in allowed for row in data.get('events',[])+data.get('knowledge',[])):return
+            await service.validate_association(message.guild,message.guild.get_member(message.author.id),fresh,data.get('lookup',{}))
             await message.reply(view=views.card(message.guild.id,data,explanation,degraded),mention_author=False,allowed_mentions=discord.AllowedMentions.none())
         except service.RPError as error:
             if str(error) in {'channel','team','disabled','premium'}:return
