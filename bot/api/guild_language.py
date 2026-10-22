@@ -109,4 +109,7 @@ class GuildLanguageMiddleware:
                 await send(start); await send({**message, "body": raw}); return
             await send(message)
         with guild_locale.scope(gid):
-            await self.app(scope, receive, localized_send)
+            # Absence copy is authored in both languages explicitly. Preserve
+            # server-authored titles/text verbatim, including words such as
+            # "Abmelden" that the generic website catalogue means as sign-out.
+            await self.app(scope, receive, send if parts[0] == "absences" else localized_send)

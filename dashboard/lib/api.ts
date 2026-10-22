@@ -181,6 +181,10 @@ async function request<T>(
 }
 
 export const api = {
+  getAbsences: (guildId: string, offset = 0, query = "", activeOnly = false) => request<import("./absences").AbsenceOverview>(`/absences/${guildId}?${new URLSearchParams({offset:String(offset), query, active_only:String(activeOnly)})}`, {signal:AbortSignal.timeout(15000)}),
+  saveAbsences: (guildId: string, settings: import("./absences").AbsenceSettings) => request<{settings: import("./absences").AbsenceSettings; banner_customizable: boolean; banner_effective: boolean}>(`/absences/${guildId}`, {method:"PUT",body:JSON.stringify(settings),signal:AbortSignal.timeout(15000)}),
+  publishAbsencePanel: (guildId: string) => request<{panel: import("./absences").AbsenceOverview["panel"]}>(`/absences/${guildId}/panel`, {method:"POST",body:"{}",signal:AbortSignal.timeout(25000)}),
+  endAbsence: (guildId: string, entryId: string) => request<import("./absences").AbsenceEntry>(`/absences/${guildId}/entries/${entryId}/end`, {method:"POST",body:"{}",signal:AbortSignal.timeout(15000)}),
   getPartnerships: (guildId: string, offset = 0) => request<import("./partnerships").PartnershipOverview>(`/partnerships/${guildId}?offset=${offset}`, { signal: AbortSignal.timeout(15000) }),
   savePartnerships: (guildId: string, settings: import("./partnerships").PartnershipSettings) => request<import("./partnerships").PartnershipSettings>(`/partnerships/${guildId}`, { method: "PUT", body: JSON.stringify(settings), signal: AbortSignal.timeout(15000) }),
   requestPartnership: (guildId: string, target_id: string, message: string) => request<import("./partnerships").Partnership>(`/partnerships/${guildId}/requests`, { method: "POST", body: JSON.stringify({ target_id, message }), signal: AbortSignal.timeout(15000) }),

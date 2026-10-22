@@ -232,6 +232,8 @@ async def setup(bot: universitybot):
   await bot.add_cog(SystemSelfTest(bot))
   from .commands.partnership import Partnership
   await bot.add_cog(Partnership(bot))
+  from .commands.absences import Absences
+  await bot.add_cog(Absences(bot))
   await bot.add_cog(Todo(bot))
   await bot.add_cog(Growth(bot))
   cogs_to_load = [

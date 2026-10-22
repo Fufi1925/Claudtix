@@ -166,12 +166,14 @@ async function authorize(
     }
   }
 
-  if (scope === "partnerships") {
+  if (scope === "partnerships" || scope === "absences") {
     const [guildId, collection, requestId, action] = rest;
     const shape = /^[1-9][0-9]{16,19}$/.test(guildId || "") && (
       rest.length === 1 && ["GET", "PUT"].includes(request.method) ||
-      rest.length === 2 && collection === "requests" && request.method === "POST" ||
-      rest.length === 4 && collection === "requests" && /^[a-f0-9]{32}$/.test(requestId || "") &&
+      scope === "absences" && rest.length === 2 && collection === "panel" && request.method === "POST" ||
+      scope === "absences" && rest.length === 4 && collection === "entries" && /^[a-f0-9]{32}$/.test(requestId || "") && action === "end" && request.method === "POST" ||
+      scope === "partnerships" && rest.length === 2 && collection === "requests" && request.method === "POST" ||
+      scope === "partnerships" && rest.length === 4 && collection === "requests" && /^[a-f0-9]{32}$/.test(requestId || "") &&
         ["accept", "reject", "confirm", "cancel", "end"].includes(action) && request.method === "POST"
     );
     if (!shape) return { ok: false, response: deny(404, "Not found.") };
@@ -2041,8 +2043,9 @@ async function handler(request: NextRequest, context: { params: { path?: string[
   let body: string | undefined;
   if (!["GET", "HEAD"].includes(request.method)) {
     const customBotPayload = segments[0] === "custom-bot" || segments[0] === "admin" && segments[1] === "custom-bots";
-    if ((["supportqueue", "teamlist", "teamupdate", "partnerships"].includes(segments[0]) || customBotPayload) && request.body) {
-      const limit = segments[0] === "partnerships" ? 16 * 1024 : customBotPayload ? 2048 : (segments[0] === "teamupdate" ? 24 : 12) * 1024 * 1024;
+    if ((["supportqueue", "teamlist", "teamupdate", "partnerships", "absences"].includes(segments[0]) || customBotPayload) && request.body) {
+      const smallPayload = ["partnerships", "absences"].includes(segments[0]);
+      const limit = smallPayload ? 16 * 1024 : customBotPayload ? 2048 : (segments[0] === "teamupdate" ? 24 : 12) * 1024 * 1024;
       const reader = request.body.getReader();
       const decoder = new TextDecoder();
       let size = 0;
@@ -2051,7 +2054,7 @@ async function handler(request: NextRequest, context: { params: { path?: string[
         const { done, value } = await reader.read();
         if (done) break;
         size += value.byteLength;
-        if (size > limit) { await reader.cancel(); return deny(413, segments[0] === "partnerships" ? "Partnership request is too large (16 KiB maximum)." : customBotPayload ? "Custom Bot request is too large." : "Die Datei darf höchstens 8 MiB groß sein."); }
+        if (size > limit) { await reader.cancel(); return deny(413, smallPayload ? "Request is too large (16 KiB maximum)." : customBotPayload ? "Custom Bot request is too large." : "Die Datei darf höchstens 8 MiB groß sein."); }
         parts.push(decoder.decode(value, { stream: true }));
       }
       parts.push(decoder.decode());

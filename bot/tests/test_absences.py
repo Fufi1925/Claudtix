@@ -1,0 +1,307 @@
+"""Real SQLite/V2, mocked Discord; no credentials, DMs or live server writes."""
+import asyncio
+import json
+import os
+from pathlib import Path
+import sys
+import tempfile
+import types
+import unittest
+from unittest.mock import AsyncMock, patch
+
+os.environ["PYTHON_DOTENV_DISABLED"] = "1"
+BOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0,str(BOT))
+for name,directory in (("utils","utils"),("api","api"),("api.routes","api/routes"),("cogs","cogs"),("cogs.commands","cogs/commands")):
+    if name not in sys.modules:
+        package=types.ModuleType(name);package.__path__=[str(BOT/directory)];sys.modules[name]=package
+
+import discord
+import httpx
+from fastapi import FastAPI
+from api.dependencies import get_bot
+from api.routes import absences as routes
+from cogs.commands.absences import Absences, AbsenceForm
+from utils import absence_store as store, absence_views as views, application_emojis, guild_locale
+
+GID, OTHER, UID, ADMIN, CHANNEL, MESSAGE = 1558791919444697191,1562053460227137537,1033826242270609449,1303627964734246944,1562841979165876295,1562841979165876296
+
+
+class AbsenceTests(unittest.IsolatedAsyncioTestCase):
+    async def asyncSetUp(self):
+        self.temp=tempfile.TemporaryDirectory();self.addCleanup(self.temp.cleanup)
+        self.enterContext(patch.object(store,"DB_PATH",self.temp.name+"/absences.db"))
+        self.enterContext(patch.object(application_emojis,"_cache",return_value={}))
+        self.premium=self.enterContext(patch.object(views,"can_hide_banner",AsyncMock(return_value=False)))
+        self.enterContext(patch.dict(guild_locale._languages,{GID:"de",OTHER:"en"}))
+        self.user=types.SimpleNamespace(id=UID,bot=False,display_name="Alex",send=AsyncMock(),guild_permissions=types.SimpleNamespace(manage_guild=False))
+        self.message=types.SimpleNamespace(id=MESSAGE,edit=AsyncMock())
+        self.message.edit.return_value=self.message
+        perms=types.SimpleNamespace(view_channel=True,send_messages=True,attach_files=True,embed_links=True)
+        self.channel=types.SimpleNamespace(id=CHANNEL,name="abmeldung",permissions_for=lambda _:perms,get_partial_message=lambda _:self.message,send=AsyncMock(return_value=self.message))
+        self.guild=types.SimpleNamespace(id=GID,name="Test server",owner_id=ADMIN,me=object(),text_channels=[self.channel],get_channel=lambda cid:self.channel if cid==CHANNEL else None,get_member=lambda uid:self.user if uid==UID else None,fetch_member=AsyncMock())
+        self.bot=types.SimpleNamespace(user=types.SimpleNamespace(id=999),get_guild=lambda gid:self.guild if gid==GID else None,get_user=lambda uid:self.user,fetch_user=AsyncMock(),add_view=lambda _:None)
+        self.cog=Absences(self.bot);self.cog.owns=lambda gid:gid==GID
+        self.bot.get_cog=lambda name:self.cog if name=="Absences" else None
+        self.addCleanup(self.cog.persistent.stop)
+        self.config=store.DEFAULTS|{"enabled":True,"channel_id":str(CHANNEL)}
+        await store.save_settings(GID,self.config,ADMIN)
+        operation,_=await store.reserve_panel(GID)
+        await store.finish_panel(GID,operation,ADMIN,channel_id=CHANNEL,message_id=MESSAGE)
+        await self.cog.load(GID)
+        app=FastAPI();app.include_router(routes.router,prefix="/absences");app.dependency_overrides[get_bot]=lambda:self.bot
+        self.client=httpx.AsyncClient(transport=httpx.ASGITransport(app=app),base_url="http://test")
+        self.addAsyncCleanup(self.client.aclose)
+
+    def interaction(self):
+        response=types.SimpleNamespace(is_done=lambda:False,send_message=AsyncMock(),send_modal=AsyncMock(),defer=AsyncMock())
+        return types.SimpleNamespace(guild_id=GID,guild=self.guild,user=self.user,message=self.message,channel_id=CHANNEL,response=response,followup=types.SimpleNamespace(send=AsyncMock()))
+
+    async def start(self,**kwargs):
+        return await store.start(GID,kwargs.pop("user_id",UID),"Alex",kwargs.pop("reason","Holiday"),kwargs.pop("duration","2d"),**kwargs)
+
+    def test_duration_units_and_bounds(self):
+        for text,expected in (("2d",172800),("3 Stunden",10800),("1w 2d",777600),("1 hour 30 minutes",5400),("365 days",31536000),("1m",60)):
+            self.assertEqual(store.duration_seconds(text),expected)
+        for text in ("2","-2d","2.5d","tomorrow","0m","366d","2d garbage","1m<script>","1 day;2 hours",""):
+            with self.subTest(text=text),self.assertRaisesRegex(store.Conflict,"invalid_duration"):store.duration_seconds(text)
+
+    async def test_four_prompt_combinations_and_ignored_disabled_fields(self):
+        for reason in (False,True):
+            for duration in (False,True):
+                await store.save_settings(GID,self.config|{"ask_reason":reason,"ask_duration":duration},ADMIN)
+                form=AbsenceForm(self.cog,self.interaction(),self.config|{"ask_reason":reason,"ask_duration":duration})
+                self.assertEqual(len(form.children),int(reason)+int(duration))
+                row=await self.start(reason="My reason",duration="1h" if duration else "do not save this")
+                self.assertEqual(row["reason"],"My reason" if reason else "")
+                self.assertEqual(row["ends_at"] is not None,duration)
+                await store.end(GID,UID,user_id=UID)
+                form.stop()
+
+    async def test_concurrent_double_click_and_cross_server_isolation(self):
+        results=await asyncio.gather(self.start(),self.start(),return_exceptions=True)
+        self.assertEqual(sum(isinstance(r,store.Conflict) for r in results),1)
+        row=next(r for r in results if isinstance(r,dict))
+        with self.assertRaises(store.Conflict):await store.end(OTHER,ADMIN,entry_id=row["id"])
+        data=await store.overview(OTHER)
+        self.assertEqual((data["stats"]["active"],data["entries"],data["audit"],data["delivery"]),(0,[],[],[]))
+        await store.end(GID,UID,user_id=UID)
+        with self.assertRaisesRegex(store.Conflict,"not_active"):await store.end(GID,UID,user_id=UID)
+
+    async def test_expiry_is_live_and_releases_unique_slot_after_restart(self):
+        with patch.object(store.time,"time",return_value=100000):row=await self.start(duration="1m")
+        store._initialized.discard(store.DB_PATH)
+        with patch.object(store.time,"time",return_value=100061):
+            before=await store.overview(GID)
+            self.assertEqual(before["stats"]["active"],0)
+            self.assertEqual(before["entries"][0]["display_state"],"expired")
+            self.assertEqual(await store.expire(GID),1)
+            self.assertEqual(await store.expire(GID),0)
+            await self.start()
+        data=await store.overview(GID)
+        self.assertEqual(data["stats"]["total"],2)
+        self.assertEqual(sum(r["action"]=="expired" for r in data["audit"]),1)
+        self.assertEqual(data["users"][0]["count"],2)
+
+    async def test_optional_time_remains_until_return_and_module_off_allows_return(self):
+        await store.save_settings(GID,self.config|{"ask_duration":False,"ask_reason":False},ADMIN)
+        row=await self.start(duration="",reason="secret ignored")
+        self.assertIsNone(row["ends_at"])
+        await store.save_settings(GID,self.config|{"enabled":False},ADMIN)
+        with self.assertRaisesRegex(store.Conflict,"disabled"):await self.start(user_id=ADMIN)
+        ended=await store.end(GID,UID,user_id=UID)
+        self.assertEqual(ended["state"],"returned")
+
+    async def test_stale_panel_and_changed_settings_cannot_submit(self):
+        with self.assertRaisesRegex(store.Conflict,"old_panel"):
+            await self.start(panel_message=MESSAGE+1,panel_channel=CHANNEL)
+        await store.save_settings(GID,self.config|{"channel_id":str(CHANNEL+1)},ADMIN)
+        with self.assertRaisesRegex(store.Conflict,"old_panel"):
+            await self.start(panel_message=MESSAGE,panel_channel=CHANNEL)
+        await store.save_settings(GID,self.config,ADMIN)
+        with self.assertRaisesRegex(store.Conflict,"reason_required"):await self.start(reason=" ")
+
+    async def test_search_literal_wildcards_pagination_and_statistics(self):
+        for i in range(27):await self.start(user_id=UID+i,reason="reason")
+        data=await store.overview(GID)
+        self.assertEqual((data["entries_total"],len(data["entries"]),len(data["active"])),(27,25,27))
+        self.assertEqual(len((await store.overview(GID,offset=25))["entries"]),2)
+        self.assertEqual((await store.overview(GID,query="%"))["entries_total"],0)
+        self.assertEqual((await store.overview(GID,query=str(UID)))["entries_total"],1)
+
+    async def test_rate_limit(self):
+        for _ in range(10):await self.start();await store.end(GID,UID,user_id=UID)
+        with self.assertRaisesRegex(store.Conflict,"rate_limit"):await self.start()
+
+    async def test_dm_block_does_not_rollback_and_restart_claim_is_once(self):
+        await self.start()
+        self.user.send.side_effect=discord.Forbidden(types.SimpleNamespace(status=403,reason="Forbidden"),"DM blocked")
+        await asyncio.gather(self.cog.deliver(GID),self.cog.deliver(GID))
+        self.assertEqual(self.user.send.await_count,1)
+        data=await store.overview(GID)
+        self.assertEqual(data["stats"]["active"],1)
+        self.assertEqual(data["delivery"][0]["detail"],"dm_blocked")
+        await store.end(GID,UID,user_id=UID)
+        self.user.send.side_effect=TimeoutError()
+        await self.cog.deliver(GID)
+        self.assertEqual((await store.overview(GID))["delivery"][0]["status"],"unknown")
+
+    async def test_abandoned_claim_becomes_unknown_without_duplicate(self):
+        await self.start()
+        claimed=await store.claim_notifications(GID)
+        self.assertEqual(len(claimed),1)
+        with patch.object(store.time,"time",return_value=claimed[0]["created_at"]+121):
+            self.assertEqual(await store.claim_notifications(GID),[])
+        self.assertEqual((await store.overview(GID))["delivery"][0]["status"],"unknown")
+
+    async def test_persistent_v2_panel_and_localized_dm_preserve_user_reason(self):
+        for language in ("en","de"):
+            panel=views.AbsencePanel(self.cog,self.config,language,banner=True)
+            self.assertTrue(panel.is_persistent())
+            payload=panel.to_components()
+            self.assertEqual(payload[0]["type"],17)
+            self.assertIn("attachment://support-footer.gif",json.dumps(payload))
+            self.assertIn("Abmelden" if language=="de" else "Mark absent",json.dumps(payload))
+            self.assertTrue(panel._university_dm_custom_copy)
+            panel.stop()
+        self.assertTrue(views.FOOTER.is_file())
+        row=await self.start(reason="My reason <:custom:123456789012345678> @everyone")
+        dm=views.confirmation(row,self.guild.name,"de")
+        payload=json.dumps(dm.to_components())
+        self.assertIn("Du bist abgemeldet",payload)
+        self.assertIn("<:custom:123456789012345678>",payload)
+        self.assertNotIn("@everyone",payload)
+        self.assertNotIn("support-footer",payload)
+        dm.stop()
+
+    async def test_cold_panel_click_responds_without_waiting_for_storage(self):
+        self.cog.cached.clear()
+        blocked=asyncio.Event()
+        async def load_blocked(_): await blocked.wait()
+        with patch.object(self.cog,"load",AsyncMock(side_effect=load_blocked)):
+            interaction=self.interaction()
+            await asyncio.wait_for(self.cog.panel_action(interaction,"start"),.1)
+            interaction.response.send_message.assert_awaited_once()
+        self.cog.cog_unload()
+
+    async def test_modal_dispatch_and_no_prompt_immediate_path(self):
+        interaction=self.interaction()
+        await self.cog.panel_action(interaction,"start")
+        self.assertIsInstance(interaction.response.send_modal.call_args.args[0],AbsenceForm)
+        interaction.response.send_modal.call_args.args[0].stop()
+        await store.save_settings(GID,self.config|{"ask_duration":False,"ask_reason":False},ADMIN)
+        await self.cog.load(GID)
+        interaction=self.interaction()
+        await self.cog.panel_action(interaction,"start")
+        interaction.response.defer.assert_awaited_once()
+        self.assertEqual((await store.overview(GID))["stats"]["active"],1)
+
+    async def test_premium_guard_publish_update_and_expiry_restores_footer(self):
+        headers={"X-Firewall-Actor":str(ADMIN)}
+        self.assertEqual((await self.client.put(f"/absences/{GID}",json=self.config|{"show_banner":False},headers=headers)).status_code,403)
+        self.premium.return_value=True
+        result=await self.client.put(f"/absences/{GID}",json=self.config|{"show_banner":False},headers=headers)
+        self.assertEqual(result.status_code,200)
+        self.assertFalse(result.json()["banner_effective"])
+        await self.cog.publish(self.guild,ADMIN)
+        self.assertEqual(self.message.edit.call_args.kwargs["attachments"],[])
+        self.premium.return_value=False
+        await self.cog.publish(self.guild,"system",automatic=True)
+        self.assertEqual(len(self.message.edit.call_args.kwargs["attachments"]),1)
+        self.assertIn("support-footer.gif",json.dumps(self.message.edit.call_args.kwargs["view"].to_components()))
+
+    async def test_publication_reservation_and_uncertain_send_keep_old_identity(self):
+        operation,_=await store.reserve_panel(GID)
+        with self.assertRaisesRegex(store.Conflict,"publishing"):await store.reserve_panel(GID)
+        await store.finish_panel(GID,operation,ADMIN,status="error")
+        self.message.edit.side_effect=TimeoutError()
+        with self.assertRaises(TimeoutError):await self.cog.publish(self.guild,ADMIN)
+        result=await store.panel(GID)
+        self.assertEqual((result["status"],result["message_id"]),("uncertain",str(MESSAGE)))
+
+    async def test_api_management_ownership_body_spoofing_and_duration_flags(self):
+        path=f"/absences/{GID}"
+        self.assertEqual((await self.client.get(path)).status_code,401)
+        self.assertEqual((await self.client.get(path,headers={"X-Firewall-Actor":str(UID)})).status_code,403)
+        headers={"X-Firewall-Actor":str(ADMIN)}
+        response=await self.client.put(path,json=self.config|{"actor":str(UID),"ask_reason":False},headers=headers)
+        self.assertEqual(response.status_code,200)
+        self.assertEqual((await store.overview(GID))["audit"][0]["actor_id"],str(ADMIN))
+        self.assertEqual((await self.client.put(path,json=self.config|{"ask_reason":"yes"},headers=headers)).status_code,422)
+        self.assertEqual((await self.client.put(path,json=self.config|{"channel_id":str(CHANNEL+1)},headers=headers)).status_code,400)
+        self.assertEqual((await self.client.get(path,headers=headers)).status_code,200)
+
+    async def test_modal_submission_private_reason_and_return_button(self):
+        form=AbsenceForm(self.cog,self.interaction(),self.config)
+        form.reason=types.SimpleNamespace(value="Privater Grund <:custom:123456789012345678>")
+        form.duration=types.SimpleNamespace(value="2 Stunden")
+        interaction=self.interaction()
+        await form.on_submit(interaction)
+        form.stop()
+        self.assertEqual(self.user.send.await_count,1)
+        self.assertIn("Privater Grund",json.dumps(self.user.send.call_args.kwargs["view"].to_components()))
+        self.assertTrue(interaction.followup.send.call_args.kwargs["ephemeral"])
+        await self.cog.panel_action(self.interaction(),"back")
+        self.assertEqual((await store.overview(GID))["stats"]["active"],0)
+        self.assertEqual(self.user.send.await_count,2)
+
+    async def test_deleted_panel_is_not_republished_automatically(self):
+        self.message.edit.side_effect=discord.NotFound(types.SimpleNamespace(status=404,reason="Not found"),"Deleted")
+        await self.cog.publish(self.guild,"system",automatic=True)
+        self.assertEqual((await store.panel(GID))["status"],"missing")
+        self.channel.send.assert_not_awaited()
+        await self.cog.publish(self.guild,ADMIN)
+        self.channel.send.assert_awaited_once()
+
+    async def test_delivery_runs_only_for_the_server_owned_by_this_bot(self):
+        await self.start()
+        self.cog.owns=lambda _:False
+        await self.cog.deliver(GID)
+        self.user.send.assert_not_awaited()
+        self.assertEqual((await store.overview(GID))["delivery"][0]["status"],"pending")
+
+    async def test_server_language_context_keeps_custom_absence_copy_exact(self):
+        from api.guild_language import GuildLanguageMiddleware
+        routing=types.ModuleType("api.custom_bot_routing");routing.GUILD_SCOPES={"absences"}
+        app=FastAPI()
+        @app.get("/absences/{gid}")
+        async def authored(gid:int):return {"panel_title":"Abmelden","panel_text":"Welcome","context":guild_locale.current_guild()}
+        with patch.dict(sys.modules,{"api.custom_bot_routing":routing}):
+            async with httpx.AsyncClient(transport=httpx.ASGITransport(app=GuildLanguageMiddleware(app)),base_url="http://test") as client:
+                result=await client.get(f"/absences/{GID}")
+        self.assertEqual(result.json(),{"panel_title":"Abmelden","panel_text":"Welcome","context":GID})
+
+    async def test_changed_channel_disables_old_starts_without_auto_publishing(self):
+        other=types.SimpleNamespace(id=CHANNEL+1,name="other",send=AsyncMock(return_value=types.SimpleNamespace(id=MESSAGE+1)))
+        self.guild.get_channel=lambda cid:self.channel if cid==CHANNEL else other if cid==CHANNEL+1 else None
+        await store.save_settings(GID,self.config|{"channel_id":str(CHANNEL+1)},ADMIN)
+        await self.cog.publish(self.guild,"system",automatic=True)
+        other.send.assert_not_awaited()
+        buttons=[c for c in self.message.edit.call_args.kwargs["view"].walk_children() if isinstance(c,discord.ui.Button)]
+        self.assertTrue(buttons[0].disabled)
+        self.assertFalse(buttons[1].disabled)
+        self.assertEqual((await store.panel(GID))["channel_id"],str(CHANNEL))
+        await self.cog.publish(self.guild,ADMIN)
+        other.send.assert_awaited_once()
+        self.assertEqual((await store.panel(GID))["channel_id"],str(CHANNEL+1))
+
+    async def test_interrupted_publication_becomes_visible_without_auto_resend(self):
+        operation,_=await store.reserve_panel(GID)
+        with patch.object(store.time,"time",return_value=store.time.time()+61):
+            await store.runtime_state()
+        self.assertEqual((await store.panel(GID))["status"],"uncertain")
+        await self.cog.publish(self.guild,"system",automatic=True)
+        self.channel.send.assert_not_awaited()
+
+    async def test_restarted_maintenance_finishes_overdue_absence_and_sends_dm(self):
+        with patch.object(store.time,"time",return_value=100000):await self.start(duration="1m")
+        self.cog.cached.clear();store._initialized.discard(store.DB_PATH)
+        with patch.object(store.time,"time",return_value=100061):await self.cog.maintain()
+        data=await store.overview(GID)
+        self.assertEqual(data["stats"]["active"],0)
+        self.assertEqual(data["entries"][0]["ended_at"],100060)
+        self.assertEqual(self.user.send.await_count,2)
+        self.assertIn("Deine Abmeldung ist abgelaufen",json.dumps(self.user.send.call_args.kwargs["view"].to_components()))
+
+
+if __name__=="__main__":unittest.main()

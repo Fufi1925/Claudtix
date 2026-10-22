@@ -1,0 +1,126 @@
+"""Manager-only configuration and records for the public absence panel."""
+import asyncio
+import re
+import discord
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, Request
+from pydantic import BaseModel, ConfigDict, Field
+from api.dependencies import get_bot
+from utils.absence_views import banner_options, error_text
+from utils import absence_store as store, guild_locale
+
+router = APIRouter()
+ID = re.compile(r"^[1-9][0-9]{16,19}$")
+
+
+def tr(gid, de, en):
+    return de if guild_locale.language(gid) == "de" else en
+
+
+async def authorize(bot, gid, request):
+    value = request.headers.get("x-firewall-actor", "")
+    if not ID.fullmatch(value) or int(value) > 2**63-1:
+        raise HTTPException(401, tr(gid,"Bitte melde dich an.","Please sign in."))
+    guild = bot.get_guild(gid)
+    if not guild: raise HTTPException(404, tr(gid,"Server nicht verfügbar.","Server unavailable."))
+    uid = int(value)
+    if uid != guild.owner_id:
+        member = guild.get_member(uid)
+        if not member:
+            try:
+                async with asyncio.timeout(5): member = await guild.fetch_member(uid)
+            except (discord.HTTPException, TimeoutError):
+                raise HTTPException(403,tr(gid,"Die Serverrechte konnten nicht bestätigt werden.","Server permissions could not be verified.")) from None
+        if member.bot or not member.guild_permissions.manage_guild:
+            raise HTTPException(403,tr(gid,"Du benötigst die Berechtigung „Server verwalten“.","Manage Server permission is required."))
+    return guild, uid
+
+
+def cog_for(bot, gid):
+    cog = bot.get_cog("Absences")
+    if not cog: raise HTTPException(503,tr(gid,"Das Abmeldesystem wird noch geladen.","The absence system is still loading."))
+    return cog
+
+
+class Settings(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+    enabled: bool = False
+    channel_id: str | None = None
+    ask_reason: bool = True
+    ask_duration: bool = True
+    show_banner: bool = True
+    panel_title: str = Field(default="", max_length=100)
+    panel_text: str = Field(default="", max_length=1200)
+    actor: str | None = None  # The BFF adds this; identity comes only from its header.
+
+
+class Action(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    actor: str | None = None
+
+
+def channels(guild):
+    if not guild.me: return []
+    return [c for c in guild.text_channels if (p:=c.permissions_for(guild.me)).view_channel and p.send_messages and p.attach_files and p.embed_links]
+
+
+@router.get("/{guild_id}")
+async def overview(guild_id: int, request: Request, offset: int = Query(0,ge=0,le=100000), query: str = Query("",max_length=100), active_only: bool = False, bot=Depends(get_bot)):
+    guild,_ = await authorize(bot,guild_id,request)
+    data = await store.overview(guild_id,offset=offset,query=query.strip(),active_only=active_only)
+    data.update(await banner_options(guild_id,data["settings"]))
+    data["channels"] = [{"id":str(c.id),"name":c.name} for c in channels(guild)]
+    data["language"] = guild_locale.language(guild_id)
+    data["guild_name"] = guild.name
+    data["members"] = {}
+    ids = {r["user_id"] for r in data["entries"] + data["active"] + data["users"]}
+    ids.update(r["actor_id"] for r in data["audit"] if ID.fullmatch(r["actor_id"]))
+    for uid in ids:
+        member = guild.get_member(int(uid))
+        if member:
+            data["members"][uid] = {"name":member.display_name}
+    return data
+
+
+@router.put("/{guild_id}")
+async def save(guild_id: int, data: Settings, request: Request, bot=Depends(get_bot)):
+    guild,actor = await authorize(bot,guild_id,request)
+    value = data.model_dump(exclude={"actor"})
+    if value["channel_id"] and (not ID.fullmatch(value["channel_id"]) or value["channel_id"] not in {str(c.id) for c in channels(guild)}):
+        raise HTTPException(400,tr(guild_id,"Wähle einen Textkanal. Der Bot benötigt Kanal ansehen, Nachrichten senden, Links einbetten und Dateien anhängen.","Select a text channel where the bot may view, send messages, embed links and attach files."))
+    if value["enabled"] and not value["channel_id"]:
+        raise HTTPException(400,tr(guild_id,"Wähle zuerst einen Panel-Kanal.","Choose a panel channel first."))
+    options = await banner_options(guild_id,value)
+    if not value["show_banner"] and not options["banner_customizable"]:
+        raise HTTPException(403,tr(guild_id,"Nur mit aktivem Server-Premium kannst du das Banner ausblenden.","Active server Premium is required to hide the banner."))
+    await store.save_settings(guild_id,value,actor)
+    # The maintenance loop updates an existing panel after a configuration
+    # change; saving never publishes a new message or moves a panel silently.
+    cog = bot.get_cog("Absences")
+    if cog: await cog.load(guild_id)
+    return {"settings":value,**options}
+
+
+@router.post("/{guild_id}/panel")
+async def publish(guild_id: int, data: Action, request: Request, bot=Depends(get_bot)):
+    guild,actor = await authorize(bot,guild_id,request)
+    try:
+        config = await store.settings(guild_id)
+        if config["channel_id"] not in {str(c.id) for c in channels(guild)}:
+            raise HTTPException(400,tr(guild_id,"Der Panel-Kanal fehlt oder der Bot hat dort nicht alle benötigten Rechte.","The panel channel is missing or the bot lacks the required permissions."))
+        return {"panel":await cog_for(bot,guild_id).publish(guild,actor)}
+    except store.Conflict as error:
+        raise HTTPException(409,error_text(guild_id,error)) from None
+    except (discord.HTTPException,TimeoutError):
+        raise HTTPException(502,tr(guild_id,"Discord hat die Veröffentlichung nicht bestätigt. Prüfe den Kanal, bevor du erneut sendest.","Discord did not confirm publication. Check the channel before publishing again.")) from None
+
+
+@router.post("/{guild_id}/entries/{entry_id}/end")
+async def end(guild_id: int, entry_id: str, data: Action, request: Request, background: BackgroundTasks, bot=Depends(get_bot)):
+    guild,actor = await authorize(bot,guild_id,request)
+    cog = cog_for(bot,guild_id)
+    try:
+        row = await store.end(guild_id,actor,entry_id=entry_id)
+    except store.Conflict as error:
+        raise HTTPException(409,error_text(guild_id,error)) from None
+    background.add_task(cog.deliver,guild.id)
+    return row

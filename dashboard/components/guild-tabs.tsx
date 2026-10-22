@@ -265,6 +265,7 @@ function buildGroups(t: TranslateFn): Group[] {
             "moderatoren", "supporter", "wer ist wer",
           ],
         },
+        { name: "Abmeldung", slug: "absences", icon: UserCog, also: ["abwesenheit", "absence", "away", "urlaub", "rückkehr"] },
         { name: "Aktivitäts-Check", slug: "activity-check", icon: Activity, also: ["activity", "aktiv", "reagiert", "bestätigung"] },
         { name: "Schichtsystem", slug: "shifts", icon: UserCog, also: ["shift", "on-shift", "off-shift", "dienst"] },
         { name: "KI-Chat", slug: "ai-chat", icon: Bot, disabled: true, also: ["ai", "chatbot", "unterhaltung", "cooldown"] },
