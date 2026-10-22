@@ -1,6 +1,12 @@
 {
  "commits": [
   {
+   "commit": "c599b0c42759627464cc663a9938a23cc745c63b",
+   "at": "1792686183",
+   "subject": "Windows-Prozessprüfung: tatsächliches Testergebnis bei Fehlschlag ausgeben",
+   "body": "Die native Windows-Regression hat einen Fehler beim neuen Prozess-/Ausgabecheck gemeldet. Der Test gibt nun Exitcode, Timeout-Status und seine ausschließlich künstliche Testausgabe aus, damit die Ursache anhand der tatsächlichen Windows-Ausführung behoben werden kann. Es werden keine Secrets oder Nutzerdaten ausgegeben. Der vorige Windows-Lauf war fehlgeschlagen und hat keine EXE veröffentlicht; dieser Commit behauptet keine erfolgreiche Installation. Lokal wurde die Änderung auf fehlerfreie Diff-Formatierung geprüft; die native Prüfung wird erneut im manuellen Workflow ausgeführt."
+  },
+  {
    "commit": "52397e5eca8bce954253650c2747afd96de6b13f",
    "at": "1792685996",
    "subject": "Windows-Starter v4: WSL-Updater, MSI-Reparatur und echte Paketprüfung ergänzen",

@@ -48,33 +48,77 @@ function ConvertTo-SetupArgument([string]$Value) {
     $escaped = [regex]::Replace($escaped, '(\\+)$', '$1$1')
     return '"' + $escaped + '"'
 }
+function Initialize-SetupNative {
+    if ('CloudTIX.NullInputProcess' -as [type]) { return }
+    # .NET Framework's redirected StreamWriter automatically writes a BOM on
+    # creation/close. That is real input, so it can accept a bootstrap prompt.
+    # Inherit a read-only NUL handle instead: genuine EOF, no keyboard or BOM.
+    Add-Type -TypeDefinition @'
+using System;
+using System.ComponentModel;
+using System.Diagnostics;
+using System.Runtime.InteropServices;
+using Microsoft.Win32.SafeHandles;
+namespace CloudTIX {
+    public static class NullInputProcess {
+        private static readonly object Gate = new object();
+        [StructLayout(LayoutKind.Sequential)]
+        private struct SecurityAttributes {
+            public int Length;
+            public IntPtr Descriptor;
+            [MarshalAs(UnmanagedType.Bool)] public bool Inherit;
+        }
+        [DllImport("kernel32.dll", SetLastError=true, CharSet=CharSet.Unicode)]
+        private static extern SafeFileHandle CreateFileW(string name, uint access, uint share, ref SecurityAttributes security, uint disposition, uint flags, IntPtr template);
+        [DllImport("kernel32.dll", SetLastError=true)]
+        private static extern IntPtr GetStdHandle(int kind);
+        [DllImport("kernel32.dll", SetLastError=true)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        private static extern bool SetStdHandle(int kind, IntPtr value);
+        public static Process Start(ProcessStartInfo info) {
+            lock (Gate) {
+                var security = new SecurityAttributes();
+                security.Length = Marshal.SizeOf(typeof(SecurityAttributes));
+                security.Inherit = true;
+                using (var input = CreateFileW("NUL", 0x80000000, 3, ref security, 3, 0x80, IntPtr.Zero)) {
+                    if (input.IsInvalid) throw new Win32Exception(Marshal.GetLastWin32Error());
+                    var previous = GetStdHandle(-10);
+                    if (!SetStdHandle(-10, input.DangerousGetHandle())) throw new Win32Exception(Marshal.GetLastWin32Error());
+                    try { return Process.Start(info); }
+                    finally { SetStdHandle(-10, previous); }
+                }
+            }
+        }
+    }
+}
+'@
+}
 function Invoke-SetupNative([string]$File, [string[]]$Arguments, [int]$TimeoutSeconds) {
+    Initialize-SetupNative
     $info = New-Object Diagnostics.ProcessStartInfo
     $info.FileName = $File
     $info.Arguments = (($Arguments | ForEach-Object { ConvertTo-SetupArgument $_ }) -join ' ')
     $info.UseShellExecute = $false
     $info.CreateNoWindow = $true
-    $info.RedirectStandardInput = $true
+    $info.RedirectStandardInput = $false
     $info.RedirectStandardOutput = $true
     $info.RedirectStandardError = $true
-    $process = New-Object Diagnostics.Process
-    $process.StartInfo = $info
+    $process = $null
     $stdout = New-Object IO.MemoryStream
     $stderr = New-Object IO.MemoryStream
     try {
-        [void]$process.Start()
+        $process = [CloudTIX.NullInputProcess]::Start($info)
         # Drain both pipes concurrently, preserving native bytes. EOF on stdin
         # prevents bootstrap/repair prompts from waiting for a keyboard.
         $outTask = $process.StandardOutput.BaseStream.CopyToAsync($stdout)
         $errTask = $process.StandardError.BaseStream.CopyToAsync($stderr)
-        $process.StandardInput.Close()
         $timedOut = -not $process.WaitForExit($TimeoutSeconds * 1000)
         if ($timedOut) { $process.Kill(); [void]$process.WaitForExit(3000) }
         if (-not $outTask.Wait(3000) -or -not $errTask.Wait(3000)) { throw 'Windows-Prozess hat seine Ausgabekanaele nicht geschlossen.' }
         $output = ((ConvertFrom-SetupBytes $stdout.ToArray()) + "`n" + (ConvertFrom-SetupBytes $stderr.ToArray())).Trim()
         if ($output.Length -gt 32000) { $output = $output.Substring(0, 16000) + "`n[...]`n" + $output.Substring($output.Length - 16000) }
         return @{Code=$process.ExitCode; Output=$output; TimedOut=$timedOut}
-    } finally { $process.Dispose(); $stdout.Dispose(); $stderr.Dispose() }
+    } finally { if ($process) { $process.Dispose() }; $stdout.Dispose(); $stderr.Dispose() }
 }
 function Get-SetupWSL {
     $wsl = Join-Path $env:SystemRoot 'System32\wsl.exe'
