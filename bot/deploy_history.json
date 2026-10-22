@@ -1,6 +1,12 @@
 {
  "commits": [
   {
+   "commit": "f5428b02429f7f9412754cf29a550f4a3dff7d51",
+   "at": "1792687431",
+   "subject": "MSI-Schalter unverändert übergeben und nur erforderliche Argumente quotieren",
+   "body": "Die Argumentaufbereitung übernimmt einfache native Schalter jetzt unverändert. Nur leere Argumente oder Werte mit Leerzeichen/Anführungszeichen werden nach Windows-Regeln maskiert. Damit werden die MSI-Schalter /i und /qn im üblichen Format übergeben, während Paket-/Logpfade mit Leerzeichen weiterhin korrekt geschützt sind. Eine native Regression prüft beide Fälle ausdrücklich. Der bisherige echte MSI-Smoke-Test hat sein Zeitlimit erreicht; diese Änderung behauptet dessen Ursache nicht als auf dem Nutzer-PC bewiesen. Tatsächlich geprüft: vorherige native Prozess-/Reparatursuite erfolgreich, Diff-Prüfung der Änderung bestanden; erneute native Suite und echter Pakettest werden im manuellen Windows-Workflow ausgeführt."
+  },
+  {
    "commit": "ed0289e5d3581f069a591aeeeb7a6c642fe01757",
    "at": "1792687200",
    "subject": "WSL-MSI separat überwachen und Installerdiagnose bei Zeitlimit erhalten",

@@ -1,7 +1,9 @@
 """Private prefix commands for the two reference-based partnership messages."""
 
+import logging
+import os
 import discord
-from discord.ext import commands
+from discord.ext import commands, tasks
 
 from utils import guild_locale
 from utils.partnership_messages import USER_IDS, build_card
@@ -14,6 +16,27 @@ def permitted(ctx):
 class Partnership(commands.Cog):
     def __init__(self, bot):
         self.bot = bot
+
+    async def cog_load(self):
+        # The primary bot alone runs the cross-server notification outbox.
+        if os.getenv("CUSTOM_BOT_GUILD_ID", "0") in {"", "0"}:
+            self.notifications.start()
+
+    def cog_unload(self):
+        self.notifications.cancel()
+
+    @tasks.loop(seconds=15)
+    async def notifications(self):
+        from utils import partnership_delivery, partnership_store
+        try:
+            for request_id in await partnership_store.pending_deliveries():
+                await partnership_delivery.deliver(self.bot, request_id)
+        except Exception:
+            logging.getLogger(__name__).exception("Partnership notification outbox unavailable")
+
+    @notifications.before_loop
+    async def notifications_ready(self):
+        await self.bot.wait_until_ready()
 
     async def post(self, ctx, kind):
         if not permitted(ctx):

@@ -30,6 +30,7 @@ interface SearchTarget {
 // Everything the dashboard can navigate to. `{g}` is replaced with the
 // current guild id.
 const TARGETS: SearchTarget[] = [
+  { label: "Partnerschaften", href: "/dashboard/guild/{g}/partnerships", icon: Users, group: "Server", keywords: "partnerschaft partner partnership community anfragen requests", guildScoped: true },
   { label: "Dashboard", href: "/dashboard", icon: Layers, group: "General", keywords: "home start overview" },
   { label: "Servers", href: "/dashboard/guilds", icon: Bot, group: "General", keywords: "guilds server list" },
   { label: "Wachstum", href: "/growth", icon: Activity, group: "General", keywords: "growth statistics stats wachstum" },

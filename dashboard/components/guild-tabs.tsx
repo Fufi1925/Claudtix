@@ -280,6 +280,7 @@ function buildGroups(t: TranslateFn): Group[] {
             "aufnahme", "unterschrift",
           ],
         },
+        { name: "Partnerschaften", slug: "partnerships", icon: Users, also: ["partner", "partnership", "community", "anfragen"] },
         { name: "Logs", slug: "logging", icon: FileText,
           also: ["logging", "logs", "audit", "protokoll", "protokollierung"] },
         { name: "Bot-Logs", slug: "botlogs", icon: ScrollText, also: ["botlogs", "bot-logs", "protokoll", "honeypot-log", "verify-log"] },

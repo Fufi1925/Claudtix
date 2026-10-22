@@ -166,6 +166,28 @@ async function authorize(
     }
   }
 
+  if (scope === "partnerships") {
+    const [guildId, collection, requestId, action] = rest;
+    const shape = /^[1-9][0-9]{16,19}$/.test(guildId || "") && (
+      rest.length === 1 && ["GET", "PUT"].includes(request.method) ||
+      rest.length === 2 && collection === "requests" && request.method === "POST" ||
+      rest.length === 4 && collection === "requests" && /^[a-f0-9]{32}$/.test(requestId || "") &&
+        ["accept", "reject", "confirm", "cancel", "end"].includes(action) && request.method === "POST"
+    );
+    if (!shape) return { ok: false, response: deny(404, "Not found.") };
+    const access = await verifyGuildAccess(guildId);
+    if (!access.allowed) return { ok: false, response: deny(access.status, access.reason) };
+    // Cross-server consent requires actual Discord management rights; global
+    // dashboard roles never grant permission to partner a foreign server.
+    if (!await managesGuildOnDiscord(guildId)) return { ok: false, response: deny(403, "Manage Server permission is required.") };
+    if (request.method !== "GET") {
+      const origin = request.headers.get("origin");
+      if (!origin || ![request.nextUrl.origin, websiteOrigin()].includes(origin)) return { ok: false, response: deny(403, "Start this action in CloudTIX.") };
+      if (!request.headers.get("content-type")?.startsWith("application/json")) return { ok: false, response: deny(415, "JSON required.") };
+    }
+    return { ok: true };
+  }
+
   if (scope === "custom-bot") {
     const guildId = rest[0];
     if (!guildId || !/^[1-9][0-9]{16,19}$/.test(guildId) || rest.length !== 1)
@@ -2019,8 +2041,8 @@ async function handler(request: NextRequest, context: { params: { path?: string[
   let body: string | undefined;
   if (!["GET", "HEAD"].includes(request.method)) {
     const customBotPayload = segments[0] === "custom-bot" || segments[0] === "admin" && segments[1] === "custom-bots";
-    if ((["supportqueue", "teamlist", "teamupdate"].includes(segments[0]) || customBotPayload) && request.body) {
-      const limit = customBotPayload ? 2048 : (segments[0] === "teamupdate" ? 24 : 12) * 1024 * 1024;
+    if ((["supportqueue", "teamlist", "teamupdate", "partnerships"].includes(segments[0]) || customBotPayload) && request.body) {
+      const limit = segments[0] === "partnerships" ? 16 * 1024 : customBotPayload ? 2048 : (segments[0] === "teamupdate" ? 24 : 12) * 1024 * 1024;
       const reader = request.body.getReader();
       const decoder = new TextDecoder();
       let size = 0;
@@ -2029,7 +2051,7 @@ async function handler(request: NextRequest, context: { params: { path?: string[
         const { done, value } = await reader.read();
         if (done) break;
         size += value.byteLength;
-        if (size > limit) { await reader.cancel(); return deny(413, customBotPayload ? "Custom Bot request is too large." : "Die Datei darf höchstens 8 MiB groß sein."); }
+        if (size > limit) { await reader.cancel(); return deny(413, segments[0] === "partnerships" ? "Partnership request is too large (16 KiB maximum)." : customBotPayload ? "Custom Bot request is too large." : "Die Datei darf höchstens 8 MiB groß sein."); }
         parts.push(decoder.decode(value, { stream: true }));
       }
       parts.push(decoder.decode());

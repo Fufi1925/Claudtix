@@ -65,6 +65,7 @@ export function guildWorkspaceNavigation(guildId: string, access: {
         { name: "Booster", href: `${root}/booster`, icon: Gem },
         { name: "Anonymer Chat", href: `${root}/anonchat`, icon: Lock, keywords: "beta anonym" },
       ] },
+    { name: "Partnerschaften", href: `${root}/partnerships`, icon: Users, keywords: "partnerschaft partner partnership anfragen community" },
     { name: "Tickets & Support", items: [
         { name: "Tickets", href: `${root}/tickets`, icon: Ticket, keywords: "support ticket panel" },
         { name: "Bewerbungen", href: `${root}/applications`, icon: FileText, keywords: "application formular" },

@@ -181,6 +181,10 @@ async function request<T>(
 }
 
 export const api = {
+  getPartnerships: (guildId: string, offset = 0) => request<import("./partnerships").PartnershipOverview>(`/partnerships/${guildId}?offset=${offset}`, { signal: AbortSignal.timeout(15000) }),
+  savePartnerships: (guildId: string, settings: import("./partnerships").PartnershipSettings) => request<import("./partnerships").PartnershipSettings>(`/partnerships/${guildId}`, { method: "PUT", body: JSON.stringify(settings), signal: AbortSignal.timeout(15000) }),
+  requestPartnership: (guildId: string, target_id: string, message: string) => request<import("./partnerships").Partnership>(`/partnerships/${guildId}/requests`, { method: "POST", body: JSON.stringify({ target_id, message }), signal: AbortSignal.timeout(15000) }),
+  changePartnership: (guildId: string, requestId: string, action: import("./partnerships").PartnershipAction, channel_id?: string) => request<import("./partnerships").Partnership>(`/partnerships/${guildId}/requests/${requestId}/${action}`, { method: "POST", body: JSON.stringify({ channel_id }), signal: AbortSignal.timeout(15000) }),
   getCustomBot: (guildId: string) => request<import("./custom-bot").CustomBotStatus>(`/custom-bot/${guildId}`, { signal: AbortSignal.timeout(15000) }),
   connectCustomBot: (guildId: string, token: string, application_id: string) => request<import("./custom-bot").CustomBotStatus>(`/custom-bot/${guildId}`, { method: "POST", body: JSON.stringify({ token, application_id }), signal: AbortSignal.timeout(75000) }),
   removeCustomBot: (guildId: string) => request<import("./custom-bot").CustomBotStatus>(`/custom-bot/${guildId}`, { method: "DELETE", signal: AbortSignal.timeout(150000) }),

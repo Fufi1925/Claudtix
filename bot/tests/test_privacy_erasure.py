@@ -73,7 +73,16 @@ with tempfile.TemporaryDirectory() as tmp:
         ("INSERT INTO ticket_ai_coaching VALUES(?,?,?)", (42, "999", "another account's chat")),
         ("INSERT INTO ticket_ai_memories VALUES(?,?)", (42, "Premium costs 5 euros")),
     ])
+    make("db/partnerships.db", [
+        ("CREATE TABLE partnership_requests(id TEXT,created_by TEXT,state TEXT)", ()),
+        ("CREATE TABLE partnership_audit(id INTEGER,actor_id TEXT)", ()),
+        ("INSERT INTO partnership_requests VALUES('own',?,'active')", (uid,)),
+        ("INSERT INTO partnership_requests VALUES('other','999','active')", ()),
+        ("INSERT INTO partnership_audit VALUES(1,?)", (uid,)),
+        ("INSERT INTO partnership_audit VALUES(2,'999')", ()),
+    ])
     exported = privacy.subject_export(uid)
+    check("partnership export is scoped to the acting account", [row["id"] for row in exported["data"]["partnership_requests"]] == ["own"] and [row["id"] for row in exported["data"]["partnership_audit"]] == [1])
     check("personal coaching export excludes other accounts", "my private coaching chat" in json.dumps(exported) and "another account's chat" not in json.dumps(exported))
 
     request = privacy.create_request(uid, name)
@@ -86,6 +95,8 @@ with tempfile.TemporaryDirectory() as tmp:
         conn.execute("UPDATE erasure_requests SET status='pending' WHERE id=?", (request["id"],))
     result = privacy.approve(request["id"], "owner")
     check("approved request completes", result and result["status"] == "completed")
+    check("partnership actors are anonymised without ending server partnerships", one("db/partnerships.db", "SELECT created_by,state FROM partnership_requests WHERE id='own'") == ("", "active") and one("db/partnerships.db", "SELECT actor_id FROM partnership_audit WHERE id=1") == ("",))
+    check("other partnership actors remain untouched", one("db/partnerships.db", "SELECT created_by FROM partnership_requests WHERE id='other'") == ("999",) and one("db/partnerships.db", "SELECT actor_id FROM partnership_audit WHERE id=2") == ("999",))
     check("dashboard profile is deleted", one("db/admin_config.db", "SELECT COUNT(*) FROM dashboard_logins")[0] == 0)
     check("cookie link is deleted", one("db/cookie_consent.db", "SELECT COUNT(*) FROM cookie_consents")[0] == 0)
     check("personal preferences are deleted", one("db/account_preferences.db", "SELECT COUNT(*) FROM account_preferences")[0] == 0)

@@ -203,6 +203,8 @@ def subject_export(user_id: str) -> dict[str, Any]:
         "ticket_ai_coaching": _export_rows(
             "db/ticket.db", "ticket_ai_coaching", "user_id=?", (uid,)
         ),
+        "partnership_requests": _export_rows("db/partnerships.db", "partnership_requests", "created_by=?", (uid,)),
+        "partnership_audit": _export_rows("db/partnerships.db", "partnership_audit", "actor_id=?", (uid,)),
         "lookup_activity": _export_rows("db/lookup_activity.db", "lookup_activity_events", "user_id=? AND at>=?", (uid, int(time.time()) - 90 * 86400)),
         "verification_history": _export_rows("db/verification.db", "verification_logs", "user_id=?", (uid,)),
         "dashboard_login": _export_rows(
@@ -288,6 +290,7 @@ def subject_export(user_id: str) -> dict[str, Any]:
         {"key": "discord_ai_limits", "label": "Discord-KI-Cooldown", "count": len(datasets["discord_ai_limits"]), "purpose": "Schutz vor zu vielen KI-Anfragen"},
         {"key": "ticket_ai_coaching", "label": "Persönlicher Ticket-KI-Chat", "count": len(datasets["ticket_ai_coaching"]), "purpose": "Serverwissen hinterlegen und Ticket-Antworten testen"},
         {"key": "lookup_activity", "label": "Lookup-Ereignisverlauf und Verifizierungen", "count": len(datasets["lookup_activity"]) + len(datasets["verification_history"]), "purpose": "Kontosupport und Herkunft aufgezeichneter Ereignisse; keine IPs oder Zugangsdaten"},
+        {"key": "partnerships", "label": "Partnerschaftsaktionen", "count": len(datasets["partnership_requests"]) + len(datasets["partnership_audit"]), "purpose": "Eigene Anfragen und Entscheidungen zwischen Servern"},
         {"key": "dashboard_login", "label": "Dashboard-Profil und Anmeldezeitpunkte", "count": len(datasets["dashboard_login"]), "purpose": "Anmeldung und Kontosicherheit"},
         {"key": "account_preferences", "label": "Persönliche Einstellungen", "count": len(datasets["account_preferences"]), "purpose": "Sprache, Darstellung, bevorzugte Startseite und Cloudy-Einstellungen"},
         {"key": "account_sessions", "label": "Geräte und Sitzungen", "count": len(datasets["account_sessions"]), "purpose": "Sicherheitswarnungen; keine IP-Adressen"},
@@ -471,6 +474,8 @@ def erase_subject(user_id: str, username: str = "") -> dict[str, int]:
     # main bot. Credential ciphertext is removed with the account's grant.
     result["custom_bot_grants"] = _delete("db/custom_bots.db", "custom_bots", "user_id=?", (uid,))
 
+    result["partnership_requests_actor"] = _update("db/partnerships.db", "partnership_requests", "UPDATE partnership_requests SET created_by='' WHERE created_by=?", (uid,))
+    result["partnership_audit_actor"] = _update("db/partnerships.db", "partnership_audit", "UPDATE partnership_audit SET actor_id='' WHERE actor_id=?", (uid,))
     result["lookup_activity"] = _delete("db/lookup_activity.db", "lookup_activity_events", "user_id=?", (uid,))
     result["lookup_activity_actor"] = _update("db/lookup_activity.db", "lookup_activity_events", "UPDATE lookup_activity_events SET actor_id='' WHERE actor_id=?", (uid,))
     result["verification_history"] = _delete("db/verification.db", "verification_logs", "user_id=?", (uid,))
