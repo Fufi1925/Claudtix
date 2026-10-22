@@ -1,33 +1,50 @@
 "use client";
 
-import React, { createContext, useContext, useEffect, useState } from "react";
+import React, { createContext, useContext, useEffect, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { Globe2, Loader2, Save, Terminal } from "lucide-react";
 import { api } from "@/lib/api";
 import { useLanguage } from "@/lib/i18n/LanguageContext";
 import { StickySaveBar, useSaveGuard } from "./save-bar";
+import { GuildLanguageWelcome } from "./guild-language-welcome";
 
 export interface GuildSetup {
   guild_id: string; language: "en" | "de"; prefix: string; seen: boolean;
 }
 const SetupContext = createContext<{ setup: GuildSetup; saved: (value: GuildSetup) => void } | null>(null);
 
-export function GuildSetupBoundary({ initial, userId, children }: { initial: GuildSetup; userId: string; children: React.ReactNode }) {
+export function GuildSetupBoundary({ initial, userId, guildName, children }: { initial: GuildSetup; userId: string; guildName?: string; children: React.ReactNode }) {
   const [setup, setSetup] = useState(initial);
   const { language, setLanguage } = useLanguage();
   const pathname = usePathname();
   const router = useRouter();
   const target = `/dashboard/guild/${initial.guild_id}/setup`;
+  const identity = `${userId}:${initial.guild_id}`;
+  const active = useRef<string | null>(identity);
+  useEffect(() => {
+    active.current = identity;
+    return () => { active.current = null; };
+  }, [identity]);
   useEffect(() => { setSetup(initial); }, [initial]);
   useEffect(() => { if (language !== setup.language) setLanguage(setup.language); }, [language, setup.language, setLanguage]);
   useEffect(() => {
     if (!setup.seen && pathname !== target) router.replace(target);
-    if (!setup.seen && pathname === target) {
-      void api.markGuildSetupSeen(setup.guild_id).then(() => setSetup(current => ({ ...current, seen: true }))).catch(() => {});
-    }
   }, [setup.seen, setup.guild_id, pathname, target, router, userId]);
   if (!setup.seen && pathname !== target) return <p role="status" data-no-translate>{setup.language === "de" ? "Setup wird geöffnet …" : "Opening setup …"}</p>;
-  return <SetupContext.Provider value={{ setup, saved: setSetup }}>{children}</SetupContext.Provider>;
+  const applyLanguage = async (selected: "en" | "de") => {
+    const next = await api.updateGuildSetup(setup.guild_id, { language: selected, prefix: setup.prefix });
+    if (active.current !== identity) return;
+    setSetup(next); setLanguage(next.language); router.refresh();
+  };
+  const skipLanguage = async () => {
+    await api.markGuildSetupSeen(setup.guild_id);
+    if (active.current !== identity) return;
+    setSetup(current => ({ ...current, seen: true })); router.refresh();
+  };
+  return <SetupContext.Provider value={{ setup, saved: setSetup }}>
+    {children}
+    {!setup.seen && pathname === target && <GuildLanguageWelcome key={identity} language={setup.language} guildName={guildName} onApply={applyLanguage} onSkip={skipLanguage} />}
+  </SetupContext.Provider>;
 }
 
 export function GuildSetupPanel() {

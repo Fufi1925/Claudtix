@@ -5,11 +5,12 @@ const root = path.resolve(__dirname, "../dashboard");
 const output = fs.mkdtempSync(path.join(os.tmpdir(), "cloudtix-setup-browser-"));
 const server = http.createServer((request, response) => {
   if (request.url.startsWith("/app.js")) { response.setHeader("content-type", "application/javascript"); response.end(fs.readFileSync(output + "/app.js")); }
-  else { response.setHeader("content-type", "text/html"); response.end('<html lang="en"><head><style>body{font:16px sans-serif;max-width:750px;margin:30px auto;background:#151515;color:white}button,input{padding:10px;margin:8px}section{padding:20px}label{display:block;margin:12px}p{line-height:1.6}</style></head><body><div id="root"></div><script src="/app.js"></script></body></html>'); }
+  else if (request.url.startsWith("/app.css")) { response.setHeader("content-type", "text/css"); response.end(fs.readFileSync(output + "/app.css")); }
+  else { response.setHeader("content-type", "text/html"); response.end('<html lang="en"><head><link rel="stylesheet" href="/app.css"><style>body{font:16px sans-serif;max-width:750px;margin:30px auto;background:#151515;color:white}button,input{padding:10px;margin:8px}section{padding:20px}label{display:block;margin:12px}p{line-height:1.6}</style></head><body><div id="root"></div><script src="/app.js"></script></body></html>'); }
 });
 (async () => {
   const runtime = root + "/tests/fixtures/guild-setup-runtime.ts";
-  await tooling("esbuild").build({ entryPoints: [root + "/tests/fixtures/guild-setup.tsx"], bundle: true, outfile: output + "/app.js", jsx: "automatic", nodePaths: [root + "/node_modules"], alias: { "@": root }, define: { "process.env": "{}", "process.env.NODE_ENV": '"development"' }, plugins: [{ name: "setup-services", setup(build) { build.onResolve({ filter: /^(?:@\/lib\/api|next\/navigation)$/ }, () => ({ path: runtime })); } }] });
+  await tooling("esbuild").build({ entryPoints: [root + "/tests/fixtures/guild-setup.tsx"], bundle: true, outfile: output + "/app.js", loader: { ".css": "local-css" }, jsx: "automatic", nodePaths: [root + "/node_modules"], alias: { "@": root }, define: { "process.env": "{}", "process.env.NODE_ENV": '"development"' }, plugins: [{ name: "setup-services", setup(build) { build.onResolve({ filter: /^(?:@\/lib\/api|next\/navigation)$/ }, () => ({ path: runtime })); } }] });
   await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
   const browser = await tooling("playwright").chromium.launch({ headless: true, executablePath: process.env.CLOUDTIX_BROWSER_BINARY || "/usr/bin/chromium", args: ["--no-sandbox"] });
   const page = await browser.newPage({ viewport: { width: 1000, height: 1000 } });
@@ -18,6 +19,7 @@ const server = http.createServer((request, response) => {
   try {
     await page.goto(base + "/dashboard/guild/123?user=10");
     await page.waitForURL("**/dashboard/guild/123/setup?user=10");
+    await page.getByRole("dialog").getByRole("button", { name: "Skip for now" }).click();
     await page.getByRole("heading", { name: "Your server setup" }).waitFor();
     assert.equal(await page.locator("#active-language").textContent(), "en");
     await page.waitForFunction(() => document.getElementById("translated-copy").textContent === "Settings");
@@ -39,6 +41,7 @@ const server = http.createServer((request, response) => {
     // belong to the server and survive that user's first visit.
     await page.goto(base + "/dashboard/guild/123?user=11");
     await page.waitForURL("**/dashboard/guild/123/setup?user=11");
+    await page.getByRole("dialog").getByRole("button", { name: "Vorerst überspringen" }).click();
     await page.getByRole("heading", { name: "Dein Server-Setup" }).waitFor();
     assert.equal(await page.getByRole("textbox", { name: "Befehlspräfix" }).inputValue(), "!");
     await page.getByRole("radio", { name: "Englisch", exact: true }).check();
@@ -48,6 +51,7 @@ const server = http.createServer((request, response) => {
     // A new server starts in English even if this browser previously chose DE.
     await page.goto(base + "/dashboard/guild/456?user=10");
     await page.waitForURL("**/dashboard/guild/456/setup?user=10");
+    await page.getByRole("dialog").getByRole("button", { name: "Skip for now" }).click();
     await page.getByRole("heading", { name: "Your server setup" }).waitFor();
     assert.equal(await page.getByRole("textbox", { name: "Command prefix" }).inputValue(), ">");
     await page.getByRole("textbox", { name: "Command prefix" }).fill("bad prefix");

@@ -23,7 +23,7 @@ export default async function GuildLayout({ children, params }: { children: Reac
   ]);
   if (!guild) redirect("/dashboard");
 
-  return <GuildSetupBoundary initial={setup} userId={String(access.userId ?? "")}><div className="cloudtix-workspace-guild-content space-y-6">
+  return <GuildSetupBoundary key={`${access.userId}:${guildId}`} initial={setup} userId={String(access.userId ?? "")} guildName={guild.name}><div className="cloudtix-workspace-guild-content space-y-6">
     {!isMonochromeGuild(guildId) && <nav aria-label="Seitennavigation" className="flex min-w-0 items-center gap-2 text-[11px] text-slate-500"><Link href="/dashboard/guilds" className="inline-flex shrink-0 items-center gap-2 hover:text-white"><Server size={13} />Deine Server</Link><ChevronRight size={12} /><span data-no-translate className="truncate text-slate-300">{guild.name}</span></nav>}
     {isMonochromeGuild(guildId) ? <MonochromeGuildHeader guild={guild} isOwner={String(guild.owner_id) === String(access.userId ?? "")} /> : <GuildHeader guild={guild} isOwner={String(guild.owner_id) === String(access.userId ?? "")} />}
     <GuildModuleStatus guildId={guildId}><GuildTabFrame guildId={guildId}>{children}</GuildTabFrame></GuildModuleStatus>
