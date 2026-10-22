@@ -528,7 +528,7 @@ def run_api():
     if socket:
         uvicorn.run(fastapi_app, uds=socket, log_level="warning", access_log=False)
     else:
-        uvicorn.run(fastapi_app, host='0.0.0.0', port=API_PORT, log_level="warning")
+        uvicorn.run(fastapi_app, host=os.getenv("API_HOST", "0.0.0.0"), port=API_PORT, log_level="warning")
 
 def keep_alive():
     if not API_ENABLED:

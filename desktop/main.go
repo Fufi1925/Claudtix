@@ -1,0 +1,468 @@
+package main
+
+import (
+	"bufio"
+	"crypto/rand"
+	"crypto/sha256"
+	"crypto/subtle"
+	"embed"
+	"encoding/hex"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"io/fs"
+	"net"
+	"net/http"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"regexp"
+	"sort"
+	"strings"
+	"sync"
+	"time"
+)
+
+//go:embed ui/* payload/app.zip payload/fields.json payload/version.txt host/install.sh runtimes.json
+var assets embed.FS
+
+type Config struct {
+	Values    map[string]string `json:"values"`
+	Dashboard bool              `json:"dashboard"`
+	Mode      string            `json:"mode"`
+}
+
+type App struct {
+	mu         sync.Mutex
+	root       string
+	token      string
+	origin     string
+	config     Config
+	fields     []string
+	logs       []string
+	message    string
+	busy       bool
+	installed  bool
+	running    bool
+	ready      bool
+	responsive bool
+	worker     *exec.Cmd
+	input      io.WriteCloser
+	workerDone chan struct{}
+	quit       chan struct{}
+	quitOnce   sync.Once
+}
+
+var keyPattern = regexp.MustCompile(`^[A-Za-z_][A-Za-z_0-9]{0,99}$`)
+var idPattern = regexp.MustCompile(`^[0-9]{15,22}(,[0-9]{15,22})*$`)
+var forbidden = map[string]bool{
+	"PATH": true, "HOME": true, "SHELL": true, "ENV": true, "BASH_ENV": true,
+	"NODE_OPTIONS": true, "PYTHONPATH": true, "PYTHONHOME": true, "LD_PRELOAD": true,
+	"LD_LIBRARY_PATH": true, "DATA_DIR": true, "PORT": true, "API_PORT": true,
+	"API_HOST": true, "API_ENABLED": true, "API_BASE_URL": true, "CUSTOM_BOT_WORKER": true,
+	"CUSTOM_BOT_GUILD_ID": true, "CUSTOM_BOT_SOCKET": true, "CUSTOM_BOT_TOKEN_STDIN": true,
+	"NEXT_PUBLIC_DASHBOARD_API_KEY": true,
+}
+
+func randomSecret() string {
+	b := make([]byte, 32)
+	if _, err := rand.Read(b); err != nil {
+		panic(err)
+	}
+	return hex.EncodeToString(b)
+}
+
+func (a *App) log(line string) {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	line = redact(line, a.config.Values)
+	if len(line) > 4000 {
+		line = line[:4000] + " …"
+	}
+	a.logs = append(a.logs, time.Now().Format("15:04:05")+"  "+line)
+	if len(a.logs) > 450 {
+		a.logs = a.logs[len(a.logs)-450:]
+	}
+}
+
+var tokenPattern = regexp.MustCompile(`(?:mfa\.[\w-]{20,}|[A-Za-z0-9_-]{20,}\.[A-Za-z0-9_-]{5,}\.[A-Za-z0-9_-]{20,})`)
+var credentialURL = regexp.MustCompile(`(?i)(postgres(?:ql)?://)[^\s]+`)
+var webhookURL = regexp.MustCompile(`https://(?:\w+\.)?discord(?:app)?\.com/api/webhooks/[^\s]+`)
+var ansi = regexp.MustCompile("\x1b\\[[0-9;]*[a-zA-Z]")
+
+func redact(line string, values map[string]string) string {
+	line = ansi.ReplaceAllString(line, "")
+	// Replace longer values first so a contained value cannot expose a suffix.
+	var secrets []string
+	for _, v := range values {
+		if len(v) >= 8 {
+			secrets = append(secrets, v)
+			for _, part := range strings.Split(v, "\n") {
+				if len(part) >= 8 {
+					secrets = append(secrets, part)
+				}
+			}
+		}
+	}
+	sort.Slice(secrets, func(i, j int) bool { return len(secrets[i]) > len(secrets[j]) })
+	for _, v := range secrets {
+		line = strings.ReplaceAll(line, v, "[VERBORGEN]")
+	}
+	line = tokenPattern.ReplaceAllString(line, "[TOKEN VERBORGEN]")
+	line = credentialURL.ReplaceAllString(line, "[DATENBANK-URL VERBORGEN]")
+	return webhookURL.ReplaceAllString(line, "[WEBHOOK VERBORGEN]")
+}
+
+func atomicWrite(path string, content []byte) error {
+	f, err := os.CreateTemp(filepath.Dir(path), ".cloudtix-*")
+	if err != nil {
+		return err
+	}
+	name := f.Name()
+	defer os.Remove(name)
+	if err = f.Chmod(0600); err == nil {
+		_, err = f.Write(content)
+	}
+	if closeErr := f.Close(); err == nil {
+		err = closeErr
+	}
+	if err == nil {
+		err = os.Rename(name, path)
+	}
+	return err
+}
+
+func (a *App) saveConfig(c Config) error {
+	data, err := json.Marshal(c)
+	if err != nil {
+		return err
+	}
+	sealed, err := protect(data)
+	if err != nil {
+		return errors.New("Windows konnte die Secrets nicht verschlüsseln")
+	}
+	return atomicWrite(filepath.Join(a.root, "secrets.dpapi"), sealed)
+}
+
+func validValues(values map[string]string) error {
+	if len(values) > 250 {
+		return errors.New("Zu viele Variablen")
+	}
+	for k, v := range values {
+		if !keyPattern.MatchString(k) || forbidden[strings.ToUpper(k)] || strings.HasPrefix(strings.ToUpper(k), "LD_") || strings.HasPrefix(strings.ToUpper(k), "PYTHON") || strings.ContainsRune(v, 0) || len(v) > 128*1024 {
+			return errors.New("Ungültige oder vom lokalen Starter verwaltete Variable: " + safeKey(k))
+		}
+		if strings.HasPrefix(k, "NEXT_PUBLIC_") && !map[string]bool{"NEXT_PUBLIC_ADMIN_IDS": true, "NEXT_PUBLIC_BRAND_NAME": true, "NEXT_PUBLIC_BRAND_NAME_WORD": true}[k] {
+			return errors.New("Öffentliche Browservariablen sind hier aus Sicherheitsgründen auf Branding und Admin-IDs begrenzt")
+		}
+	}
+	return nil
+}
+
+func safeKey(k string) string {
+	if keyPattern.MatchString(k) {
+		return k
+	}
+	return "(Name ungültig)"
+}
+
+func validateStart(c Config) error {
+	if strings.TrimSpace(c.Values["TOKEN"]) == "" {
+		return errors.New("Discord-Bot-Token fehlt")
+	}
+	if !idPattern.MatchString(c.Values["OWNER_IDS"]) {
+		return errors.New("OWNER_IDS: mindestens eine gültige Discord-Nutzer-ID eintragen")
+	}
+	if c.Mode != "aiven" && c.Mode != "local" {
+		return errors.New("Bitte vorhandenen Aiven-Speicher oder bewusst eine neue lokale Datenbank auswählen")
+	}
+	if c.Mode == "aiven" {
+		for _, k := range []string{"AIVEN_DATABASE_URL", "AIVEN_CA_CERT", "RAILWAY_ENVIRONMENT_ID", "RAILWAY_SERVICE_ID", "DASHBOARD_API_KEY", "NEXTAUTH_SECRET"} {
+			if strings.TrimSpace(c.Values[k]) == "" {
+				return errors.New("Für vorhandene Daten fehlt: " + k + ". Ursprünglichen Wert aus Railway übernehmen")
+			}
+		}
+	}
+	if c.Dashboard && (firstValue(c.Values, "UNIVERSITY_DISCORD_CLIENT_ID", "MAIN_BOT_CLIENT_ID", "DISCORD_CLIENT_ID") == "" || firstValue(c.Values, "UNIVERSITY_DISCORD_CLIENT_SECRET", "MAIN_BOT_CLIENT_SECRET", "DISCORD_CLIENT_SECRET") == "") {
+		return errors.New("Für das optionale Dashboard fehlen Discord-Client-ID und Client-Secret")
+	}
+	return nil
+}
+
+func firstValue(values map[string]string, keys ...string) string {
+	for _, k := range keys {
+		if v := strings.TrimSpace(values[k]); v != "" {
+			return v
+		}
+	}
+	return ""
+}
+
+func clone(c Config) Config {
+	copy := Config{Values: map[string]string{}, Dashboard: c.Dashboard, Mode: c.Mode}
+	for k, v := range c.Values {
+		copy.Values[k] = v
+	}
+	return copy
+}
+
+func (a *App) run(name string, args ...string) error {
+	cmd := exec.Command(name, args...)
+	hideWindow(cmd)
+	reader, writer := io.Pipe()
+	cmd.Stdout, cmd.Stderr = writer, writer
+	done := make(chan struct{})
+	go func() { defer close(done); a.scan(reader) }()
+	err := cmd.Run()
+	writer.Close()
+	<-done
+	return err
+}
+
+func (a *App) scan(reader io.Reader) {
+	scanner := bufio.NewScanner(reader)
+	scanner.Buffer(make([]byte, 8192), 1024*1024)
+	for scanner.Scan() {
+		line := scanner.Text()
+		var event struct {
+			Event      bool   `json:"cloudtix_event"`
+			Ready      bool   `json:"bot_ready"`
+			Responsive bool   `json:"bot_responsive"`
+			Message    string `json:"message"`
+		}
+		if json.Unmarshal([]byte(line), &event) == nil && event.Event {
+			a.mu.Lock()
+			a.ready, a.responsive = event.Ready, event.Responsive
+			a.mu.Unlock()
+			if event.Message != "" {
+				a.log(event.Message)
+			}
+		} else {
+			a.log(line)
+		}
+	}
+	if scanner.Err() != nil {
+		a.log("Eine überlange Protokollzeile wurde verworfen.")
+		io.Copy(io.Discard, reader) // A verbose child must not block on a full pipe.
+	}
+}
+
+func (a *App) action(message string, fn func() error) error {
+	a.mu.Lock()
+	if a.busy || a.running {
+		a.mu.Unlock()
+		return errors.New("Es läuft bereits eine Aktion oder der Bot. Erst stoppen")
+	}
+	a.busy, a.message = true, message
+	a.mu.Unlock()
+	go func() {
+		err := fn()
+		a.mu.Lock()
+		a.busy = false
+		if err != nil {
+			a.message = err.Error()
+		}
+		a.mu.Unlock()
+		if err != nil {
+			a.log(err.Error())
+		}
+	}()
+	return nil
+}
+
+func (a *App) handler() http.Handler {
+	mux := http.NewServeMux()
+	ui, _ := fs.Sub(assets, "ui")
+	mux.Handle("/", http.FileServer(http.FS(ui)))
+	mux.HandleFunc("/api/", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json; charset=utf-8")
+		if r.Host != strings.TrimPrefix(a.origin, "http://") || (r.Header.Get("Origin") != "" && r.Header.Get("Origin") != a.origin) || subtle.ConstantTimeCompare([]byte(strings.TrimPrefix(r.Header.Get("Authorization"), "Bearer ")), []byte(a.token)) != 1 {
+			http.Error(w, `{"error":"Keine Berechtigung"}`, 403)
+			return
+		}
+		if r.URL.Path == "/api/state" && r.Method == "GET" {
+			a.mu.Lock()
+			defer a.mu.Unlock()
+			var names []string
+			for k, v := range a.config.Values {
+				if v != "" {
+					names = append(names, k)
+				}
+			}
+			sort.Strings(names)
+			json.NewEncoder(w).Encode(map[string]any{"message": redact(a.message, a.config.Values), "busy": a.busy, "installed": a.installed, "running": a.running, "bot_ready": a.ready, "bot_responsive": a.responsive, "logs": a.logs, "saved_keys": names, "fields": a.fields, "dashboard": a.config.Dashboard, "mode": a.config.Mode, "version": strings.TrimSpace(mustRead("payload/version.txt"))})
+			return
+		}
+		if r.Method != "POST" {
+			http.Error(w, `{"error":"Methode nicht erlaubt"}`, 405)
+			return
+		}
+		r.Body = http.MaxBytesReader(w, r.Body, 1024*1024)
+		var err error
+		switch r.URL.Path {
+		case "/api/config":
+			var incoming Config
+			if json.NewDecoder(r.Body).Decode(&incoming) != nil {
+				err = errors.New("Ungültige Eingabe")
+				break
+			}
+			if err = validValues(incoming.Values); err != nil {
+				break
+			}
+			a.mu.Lock()
+			if a.busy || a.running {
+				a.mu.Unlock()
+				err = errors.New("Vor Änderungen den Bot stoppen")
+				break
+			}
+			c := clone(a.config)
+			for k, v := range incoming.Values {
+				if v != "" {
+					c.Values[k] = strings.TrimSpace(v)
+				}
+			}
+			c.Dashboard, c.Mode = incoming.Dashboard, incoming.Mode
+			// Generate shared local keys only for an explicitly new local store.
+			if c.Mode == "local" {
+				for _, k := range []string{"DASHBOARD_API_KEY", "NEXTAUTH_SECRET", "CUSTOM_BOT_ENCRYPTION_KEY"} {
+					if c.Values[k] == "" {
+						c.Values[k] = randomSecret()
+					}
+				}
+			}
+			err = a.saveConfig(c)
+			if err == nil {
+				a.config = c
+				stamp, _ := os.ReadFile(filepath.Join(a.root, "installed.txt"))
+				a.installed = string(stamp) == a.installStamp(c.Dashboard)
+				a.message = "Secrets lokal und mit deinem Windows-Konto verschlüsselt gespeichert."
+			}
+			a.mu.Unlock()
+		case "/api/install":
+			err = a.action("Einrichtung läuft …", a.install)
+		case "/api/enable-wsl":
+			err = a.action("Windows-Einrichtung für WSL angefordert. Danach gegebenenfalls neu starten.", func() error { return enableWSL() })
+		case "/api/start":
+			a.mu.Lock()
+			c := clone(a.config)
+			installed := a.installed
+			a.mu.Unlock()
+			if !installed {
+				err = errors.New("Zuerst die Einrichtung abschließen")
+				break
+			}
+			if err = validateStart(c); err == nil {
+				err = a.action("Bot wird gestartet. Die erste Discord-Anmeldung kann einige Minuten dauern.", a.start)
+			}
+		case "/api/stop":
+			go a.stop()
+			a.mu.Lock()
+			a.message = "Eigene Bot-Prozesse werden gestoppt …"
+			a.mu.Unlock()
+		case "/api/quit":
+			a.mu.Lock()
+			busy := a.busy
+			a.mu.Unlock()
+			if busy {
+				err = errors.New("Bitte die laufende Einrichtung abwarten")
+				break
+			}
+			go func() { a.stop(); a.quitOnce.Do(func() { close(a.quit) }) }()
+		default:
+			http.NotFound(w, r)
+			return
+		}
+		if err != nil {
+			a.mu.Lock()
+			message := redact(err.Error(), a.config.Values)
+			a.mu.Unlock()
+			w.WriteHeader(400)
+			json.NewEncoder(w).Encode(map[string]string{"error": message})
+			return
+		}
+		io.WriteString(w, `{"ok":true}`)
+	})
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Cache-Control", "no-store")
+		w.Header().Set("X-Content-Type-Options", "nosniff")
+		w.Header().Set("Referrer-Policy", "no-referrer")
+		w.Header().Set("Content-Security-Policy", "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'")
+		mux.ServeHTTP(w, r)
+	})
+}
+
+func mustRead(name string) string {
+	b, err := assets.ReadFile(name)
+	if err != nil {
+		panic(err)
+	}
+	return string(b)
+}
+
+func main() {
+	root, err := os.UserCacheDir()
+	if err != nil {
+		showError("Windows-Benutzerverzeichnis fehlt.")
+		return
+	}
+	root = filepath.Join(root, "CloudTIX-PC-Host")
+	if err = os.MkdirAll(root, 0700); err != nil {
+		showError("CloudTIX-Ordner konnte nicht erstellt werden.")
+		return
+	}
+	release, err := instanceLock(filepath.Join(root, "host.lock"))
+	if err != nil {
+		if encrypted, readErr := os.ReadFile(filepath.Join(root, "window.dpapi")); readErr == nil {
+			if link, decryptErr := unprotect(encrypted); decryptErr == nil && strings.HasPrefix(string(link), "http://127.0.0.1:") {
+				if openBrowser(string(link)) == nil {
+					return
+				}
+			}
+		}
+		showError("CloudTIX PC Host läuft bereits. Öffne das vorhandene Starter-Fenster.")
+		return
+	}
+	defer release()
+	a := &App{root: root, token: randomSecret(), config: Config{Values: map[string]string{}}, quit: make(chan struct{}), message: "Nur Bot ist voreingestellt. Wähle zunächst deinen Datenbestand und richte die Umgebung ein."}
+	json.Unmarshal([]byte(mustRead("payload/fields.json")), &a.fields)
+	if raw, err := os.ReadFile(filepath.Join(root, "secrets.dpapi")); err == nil {
+		if plain, err := unprotect(raw); err == nil {
+			if json.Unmarshal(plain, &a.config) != nil {
+				showError("Gespeicherte Konfiguration ist beschädigt.")
+				return
+			}
+		} else {
+			showError("Die Secrets gehören zu einem anderen Windows-Konto oder sind beschädigt. Starte mit dem ursprünglichen Konto.")
+			return
+		}
+	}
+	if a.config.Values == nil {
+		a.config.Values = map[string]string{}
+	}
+	stamp, _ := os.ReadFile(filepath.Join(root, "installed.txt"))
+	a.installed = string(stamp) == a.installStamp(a.config.Dashboard)
+	listener, err := net.Listen("tcp4", "127.0.0.1:0")
+	if err != nil {
+		showError("Lokaler Einrichtungsserver konnte nicht gestartet werden.")
+		return
+	}
+	a.origin = "http://" + listener.Addr().String()
+	server := &http.Server{Handler: a.handler(), ReadHeaderTimeout: 10 * time.Second, ReadTimeout: 30 * time.Second, WriteTimeout: 30 * time.Second, IdleTimeout: 60 * time.Second}
+	go server.Serve(listener)
+	url := a.origin + "/#" + a.token
+	if encrypted, encryptErr := protect([]byte(url)); encryptErr == nil {
+		atomicWrite(filepath.Join(root, "window.dpapi"), encrypted)
+	}
+	if err = openBrowser(url); err != nil {
+		showError("Öffne im Browser: " + url)
+	}
+	<-a.quit
+	server.Close()
+}
+
+func payloadBytes() []byte { b, _ := assets.ReadFile("payload/app.zip"); return b }
+func (a *App) installStamp(dashboard bool) string {
+	hash := sha256.Sum256(payloadBytes())
+	return fmt.Sprintf("%x:%t", hash, dashboard)
+}

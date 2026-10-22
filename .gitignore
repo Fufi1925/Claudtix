@@ -80,3 +80,10 @@ bot/jsondb/custom-bot-emojis/
 
 # Private support audio uploads (persistent runtime data)
 **/db/support_audio/
+
+# Windows PC host: generated source bundle, compiler artifacts and local secrets.
+desktop/payload/
+desktop/*.exe
+desktop/*.test
+desktop/*.exe.sha256
+artifacts/

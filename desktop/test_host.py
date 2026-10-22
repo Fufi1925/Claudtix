@@ -1,0 +1,137 @@
+"""Local-only tests for the PC package, cache safety and real process shutdown."""
+from __future__ import annotations
+
+import contextlib
+import importlib.util
+import io
+import json
+import os
+from pathlib import Path
+import signal
+import subprocess
+import sys
+import tempfile
+import time
+import unittest
+from unittest.mock import patch
+import zipfile
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parent
+sys.path.insert(0, str(ROOT / 'bot'))
+
+
+def module(name, path):
+    spec = importlib.util.spec_from_file_location(name, path)
+    result = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(result)
+    return result
+
+
+builder = module('pc_builder', HERE / 'build.py')
+storage = module('pc_storage', HERE / 'host/storage.py')
+
+
+class PackageSafety(unittest.TestCase):
+    def test_no_runtime_secrets_or_user_data_are_packaged(self):
+        for name in ['bot/.env', 'dashboard/.env.local', 'bot/jsondb/tokens.json', 'bot/db/tickets.db', 'bot/ignore.json', 'bot/channels.json', 'louckup/data/users.db', 'bot/data/123456789.png', '.git/config', 'dashboard/node_modules/test.js', 'desktop/secrets.dpapi']:
+            self.assertFalse(builder.allowed(name), name)
+        self.assertTrue(builder.allowed('bot/university_bot.py'))
+        self.assertTrue(builder.allowed('dashboard/app/page.tsx'))
+        archive = HERE / 'payload/app.zip'
+        if archive.exists():
+            with zipfile.ZipFile(archive) as source:
+                names = source.namelist()
+                self.assertEqual(len(names), len(set(names)))
+                for name in names:
+                    self.assertTrue(builder.allowed(name) or name.startswith('bot/data/cards/'), name)
+                self.assertTrue('bot/assets/emojis/cloudtix/emojis.json' in names, 'Emoji-Manifest fehlt')
+                self.assertTrue('desktop/host/runtime.py' in names, 'Host-Laufzeit fehlt')
+
+
+class StorageSafety(unittest.TestCase):
+    def test_local_storage_removes_remote_routing_and_persists_files(self):
+        with tempfile.TemporaryDirectory() as temp, patch.dict(os.environ, {'AIVEN_DATABASE_URL': 'never-use', 'AIVEN_CA_CERT':'never-use', 'RAILWAY_SERVICE_ID':'old', 'RAILWAY_ENVIRONMENT_ID':'old'}, clear=False):
+            directory = storage.configure({}, 'local', base=Path(temp))
+            (directory / 'preserved.txt').write_text('keep')
+            self.assertNotIn('AIVEN_DATABASE_URL', os.environ)
+            self.assertNotIn('RAILWAY_SERVICE_ID', os.environ)
+            storage.configure({}, 'local', base=Path(temp))
+            self.assertEqual((directory / 'preserved.txt').read_text(), 'keep')
+
+    def test_unknown_aiven_scope_cannot_create_or_migrate_remote_data(self):
+        from database import store, postgres
+        calls = []
+
+        class DB:
+            def execute(self, sql, *args):
+                calls.append(sql)
+                return self
+
+            def fetchone(self):
+                return None
+
+        @contextlib.contextmanager
+        def connection(**kwargs):
+            self.assertTrue(kwargs['read_only'])
+            yield DB()
+
+        with tempfile.TemporaryDirectory() as temp, patch.dict(os.environ, {}, clear=False), patch.object(postgres, 'connection', connection):
+            with self.assertRaises(storage.StorageSetupError):
+                storage.configure({}, 'aiven', base=Path(temp))
+            self.assertTrue(all(sql.startswith(('SET TRANSACTION', 'SELECT')) for sql in calls), calls)
+            self.assertFalse(any(Path(temp).rglob('.cloudtix-postgres-active.json')))
+
+
+class SupervisorIntegration(unittest.TestCase):
+    @unittest.skipUnless(sys.platform.startswith('linux'), 'Linux/WSL process groups')
+    def test_stdin_stop_and_lost_launcher_stop_bot_and_grandchild(self):
+        runtime_path = HERE / 'host/runtime.py'
+        for stop_command in ('stop', 'eof'):
+            with self.subTest(stop=stop_command), tempfile.TemporaryDirectory() as temp:
+                root = Path(temp)
+                (root / 'bot').mkdir()
+                (root / 'bot/university_bot.py').write_text(
+                    'import subprocess,sys,time,pathlib,os\n'
+                    'child=subprocess.Popen([sys.executable,"-c","import time; time.sleep(600)"])\n'
+                    'pathlib.Path("worker.json").write_text(__import__("json").dumps([os.getpid(),child.pid]))\n'
+                    'time.sleep(600)\n'
+                )
+                runner = (
+                    'import importlib.util,pathlib,sys,types\n'
+                    f'spec=importlib.util.spec_from_file_location("pc_runtime",{str(runtime_path)!r})\n'
+                    'worker=importlib.util.module_from_spec(spec);spec.loader.exec_module(worker)\n'
+                    f'worker.ROOT=pathlib.Path({temp!r})\n'
+                    'sys.modules["storage"]=types.SimpleNamespace(configure=lambda *a,**k:None)\n'
+                    'worker.main()\n'
+                )
+                process = subprocess.Popen([sys.executable, '-u', '-c', runner], stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True)
+                pids = []
+                try:
+                    process.stdin.write(json.dumps({'values':{},'mode':'local','dashboard':False}) + '\n')
+                    process.stdin.flush()
+                    end = time.monotonic() + 15
+                    while time.monotonic() < end and not (root / 'bot/worker.json').exists() and process.poll() is None:
+                        time.sleep(.1)
+                    self.assertTrue((root / 'bot/worker.json').exists(), 'stub bot did not start')
+                    pids = json.loads((root / 'bot/worker.json').read_text())
+                    if stop_command == 'stop':
+                        process.stdin.write('{"command":"stop"}\n'); process.stdin.flush()
+                    else:
+                        process.stdin.close()
+                    self.assertEqual(process.wait(timeout=20), 0, process.stderr.read())
+                    for pid in pids:
+                        path = Path(f'/proc/{pid}/stat')
+                        self.assertTrue(not path.exists() or path.read_text().split()[2] == 'Z', f'process {pid} survived')
+                finally:
+                    if process.poll() is None:
+                        process.kill(); process.wait()
+                    for pid in pids:
+                        try: os.kill(pid, signal.SIGKILL)
+                        except ProcessLookupError: pass
+                    if not process.stdin.closed: process.stdin.close()
+                    process.stderr.close()
+
+
+if __name__ == '__main__':
+    unittest.main()

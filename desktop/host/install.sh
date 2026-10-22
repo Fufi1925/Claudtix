@@ -1,0 +1,54 @@
+#!/usr/bin/env bash
+# Invoked in the dedicated CloudTIX WSL distribution as root. No secrets here.
+set -euo pipefail
+export DEBIAN_FRONTEND=noninteractive
+umask 077
+echo '[Einrichtung] Linux-Pakete installieren …'
+apt-get update -qq
+apt-get install -y --no-install-recommends python3 python3-venv python3-pip ca-certificates ffmpeg libopus0 curl xz-utils
+id cloudtix >/dev/null 2>&1 || useradd --create-home --shell /bin/bash cloudtix
+install -d -m 700 -o cloudtix -g cloudtix /opt/cloudtix /var/lib/cloudtix /var/lib/cloudtix/data
+# This directory identifies our distro; unrelated WSL distributions are untouched.
+printf 'CloudTIX Desktop v1\n' > /etc/cloudtix-desktop
+python3 - "$1" <<'PY'
+import pathlib, zipfile, stat
+source = pathlib.Path(__import__('sys').argv[1])
+root = pathlib.Path('/opt/cloudtix/app')
+root.mkdir(parents=True, exist_ok=True)
+with zipfile.ZipFile(source) as archive:
+    entries = archive.infolist()
+    if len(entries) > 20000 or sum(e.file_size for e in entries) > 1024**3:
+        raise ValueError('Paket zu groß')
+    for entry in entries:
+        name = pathlib.PurePosixPath(entry.filename)
+        if name.is_absolute() or '..' in name.parts or '\\' in entry.filename or stat.S_ISLNK(entry.external_attr >> 16):
+            raise ValueError('Unsicherer Paketpfad')
+        target = root.joinpath(*name.parts)
+        # Refuse traversal through any existing data link from an earlier run.
+        if any(p.is_symlink() for p in (target, *target.parents)):
+            raise ValueError('Paketpfad ist bereits eine Verknüpfung')
+        if not entry.is_dir():
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_bytes(archive.read(entry))
+PY
+chown -R cloudtix:cloudtix /opt/cloudtix/app
+echo '[Einrichtung] Python-Umgebung und Bot-Abhängigkeiten installieren …'
+runuser -u cloudtix -- python3 -m venv /opt/cloudtix/venv
+runuser -u cloudtix -- /opt/cloudtix/venv/bin/python -m pip install --disable-pip-version-check --upgrade pip
+runuser -u cloudtix -- /opt/cloudtix/venv/bin/python -m pip install --disable-pip-version-check -r /opt/cloudtix/app/bot/requirements.txt -r /opt/cloudtix/app/louckup/requirements.txt -r /opt/cloudtix/app/bot/requirements-test.txt
+echo '[Einrichtung] Node.js für die isolierten Bot-Funktionstests installieren …'
+python3 /opt/cloudtix/app/desktop/host/node_install.py
+chown -R cloudtix:cloudtix /opt/cloudtix/node
+export PATH="/opt/cloudtix/node/bin:$PATH"
+install -d -m 700 -o cloudtix -g cloudtix /opt/cloudtix/test-tooling /opt/cloudtix/app/self-test-tooling
+runuser -u cloudtix --preserve-environment -- /opt/cloudtix/node/bin/npm --prefix /opt/cloudtix/test-tooling install --ignore-scripts --no-audit --no-fund --save-exact typescript@5.9.3
+runuser -u cloudtix -- cp /opt/cloudtix/test-tooling/node_modules/typescript/lib/typescript.js /opt/cloudtix/app/self-test-tooling/typescript.js
+if [ "${2:-false}" = true ]; then
+    echo '[Einrichtung] Optionales lokales Dashboard installieren …'
+    runuser -u cloudtix --preserve-environment -- /opt/cloudtix/node/bin/npm --prefix /opt/cloudtix/app/dashboard ci --no-audit --no-fund
+    runuser -u cloudtix --preserve-environment -- env NEXT_TELEMETRY_DISABLED=1 /opt/cloudtix/node/bin/npm --prefix /opt/cloudtix/app/dashboard run build
+fi
+# A successful marker is written only after all requested steps succeeded.
+runuser -u cloudtix -- /opt/cloudtix/venv/bin/python -c 'import discord,fastapi,aiosqlite,psycopg,PIL; print("[Einrichtung] Python-Importprüfung erfolgreich.")'
+printf '%s\n' "${2:-false}" > /opt/cloudtix/dashboard-installed
+echo '[Einrichtung] Installation abgeschlossen. Jetzt Secrets speichern und Bot starten.'

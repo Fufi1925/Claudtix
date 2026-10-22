@@ -1,6 +1,12 @@
 {
  "commits": [
   {
+   "commit": "8af614377e9647f280a48ccaec4c3fa9b52f3c0d",
+   "at": "1792632863",
+   "subject": "Partnerschaftsbefehle für zweite ausdrücklich freigegebene Nutzer-ID öffnen",
+   "body": "Die beiden versteckten Präfix-Befehle partnerschaft-main und partnerschaft sind zusätzlich für Discord-Nutzer 1033826242270609449 freigegeben. Nutzer 1303627964734246944 bleibt berechtigt. Eine gemeinsame unveränderliche Liste prüft beide IDs sowohl am registrierten Befehl als auch unmittelbar vor dem Versand. Andere Nutzer und Bot-Konten bleiben ausgeschlossen; es werden keine weiteren Owner-, Admin- oder Wartungsrechte erteilt. Der jeweilige Server-Präfix, die bisherigen Nachrichten, Banner, Sprachen und Abklingzeiten bleiben erhalten. Dokumentation auf beide Nutzer aktualisiert.\n\nTatsächlich geprüft: alle zehn Partnerschaftstests erfolgreich. Die bestehenden Tests prüfen jetzt den echten Versandpfad und beide registrierten Präfix-Befehle für beide freigegebenen Nutzer sowie die Ablehnung weiterer Nutzer und beider Bot-Identitäten. Tests senden keine echten Discord-Nachrichten. git diff --check erfolgreich. Tester-Archiv vor dem Commit aktualisiert; historische Einträge bleiben erhalten. Ein produktives Deployment ist zu diesem Commit-Zeitpunkt nicht bestätigt."
+  },
+  {
    "commit": "4457dd5c30e322a7f2b7c7297e737e3619671508",
    "at": "1792632722",
    "subject": "CloudTIX-Markenregel für künftige animierte Nachrichtenbanner festhalten",

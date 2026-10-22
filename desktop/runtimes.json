@@ -1,0 +1,6 @@
+{
+  "ubuntu_url": "https://cdimage.ubuntu.com/ubuntu-wsl/noble/daily-live/20260908/noble-wsl-amd64.wsl",
+  "ubuntu_sha256": "bb415d824822c4b878125729af451a5d18fb13d1cf5cbed9a7393ad64ac6039e",
+  "node_url": "https://nodejs.org/dist/v22.23.4/node-v22.23.4-linux-x64.tar.xz",
+  "node_sha256": "1805bcd35e6815559bd2eb97db438d3fdb0eb3a5e6a977b7c1badca76337e9ce"
+}
