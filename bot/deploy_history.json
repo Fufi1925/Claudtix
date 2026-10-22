@@ -1,6 +1,12 @@
 {
  "commits": [
   {
+   "commit": "ed0289e5d3581f069a591aeeeb7a6c642fe01757",
+   "at": "1792687200",
+   "subject": "WSL-MSI separat überwachen und Installerdiagnose bei Zeitlimit erhalten",
+   "body": "Die native Prozess-/Reparatursuite ist im Windows-Workflow bestanden; der zusätzliche echte Pakettest ist nach rund fünf Minuten fehlgeschlagen. GitHub hält dessen bereits beendete Schritte noch als laufend fest und verweigert den normalen Logabruf; der direkte Joblog-Download ist in dieser Umgebung nicht zugänglich. Deshalb wird keine erfolgreiche MSI-Installation behauptet. MSI wird wieder über seinen eigenen stillen Windows-Installerprozess ohne umgeleitete Konsolenpipes überwacht; Versionsprüfung und Updater behalten echte NUL-Eingabe und parallele Ausgabekanäle. Bei MSI-Zeitlimit werden jetzt ebenfalls die erste Fehlerstelle, die letzten Installeraktionen und der Pfad zum aufbewahrten Originalprotokoll erfasst. Der VM-Smoke-Test protokolliert Fortschritt sofort und schreibt Fehlerinformationen zusätzlich in lesbare GitHub-Prüfannotationen, damit verzögerte Lauf-Archivierung keine Diagnose verhindert. Tatsächlich geprüft: vorherige native Windows-Suite erfolgreich; Diff-Prüfung dieser Änderung bestanden. Echte Paketinstallation wird im manuellen Workflow erneut ausgeführt."
+  },
+  {
    "commit": "13b75752f3b7f299ee4ad1556d6c7312976b77c2",
    "at": "1792686436",
    "subject": "WSL-Prozesse ohne versteckte BOM-Eingabe starten",

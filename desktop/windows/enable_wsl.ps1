@@ -44,6 +44,9 @@ function ConvertFrom-SetupBytes([byte[]]$Bytes) {
 }
 function ConvertTo-SetupArgument([string]$Value) {
     # Native Windows CommandLineToArgvW quoting; no cmd.exe/PowerShell shell.
+    # Legacy msiexec parses switches itself; /qn and /i must remain switches,
+    # not quoted strings. Quote paths/arguments only when actually necessary.
+    if ($Value.Length -gt 0 -and $Value -notmatch '[\s"]') { return $Value }
     $escaped = [regex]::Replace($Value, '(\\*)"', '$1$1\"')
     $escaped = [regex]::Replace($escaped, '(\\+)$', '$1$1')
     return '"' + $escaped + '"'

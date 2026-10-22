@@ -8,6 +8,8 @@ if ($actualPlatform.Build -lt 19041) { throw 'Unexpected Windows test runner.' }
 $realInstall = ${function:Install-SetupWSL}
 
 function Assert([bool]$Condition, [string]$Message) { if (-not $Condition) { throw $Message } }
+Assert ((ConvertTo-SetupArgument '/qn') -eq '/qn' -and (ConvertTo-SetupArgument '/i') -eq '/i') 'MSI switches were converted into quoted strings.'
+Assert ((ConvertTo-SetupArgument 'C:\verified source\wsl.msi') -eq '"C:\verified source\wsl.msi"') 'MSI path containing spaces was not quoted.'
 function Run-NativeProbe([string]$Source, [int]$Seconds=10) {
     $encoded = [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($Source))
     return Invoke-SetupNative (Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe') @('-NoProfile', '-NonInteractive', '-EncodedCommand', $encoded) $Seconds
