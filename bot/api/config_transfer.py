@@ -66,6 +66,8 @@ USER_DATA_TABLES = {
 
 # Tables that are global, not per guild.
 GLOBAL_TABLES = {
+    # RP observations and identity links are private runtime data, never server templates.
+    "rp_profiles", "rp_claims", "rp_events", "rp_knowledge", "rp_cursors", "rp_audit", "rp_erased",
     "support_cases", "support_owned_rooms",
     # Linked operational ledgers must not be cloned through server templates.
     # Whole-database backups still retain all shift data.

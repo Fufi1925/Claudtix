@@ -30,6 +30,7 @@ interface SearchTarget {
 // Everything the dashboard can navigate to. `{g}` is replaced with the
 // current guild id.
 const TARGETS: SearchTarget[] = [
+  { label: "RP-Assistent", href: "/dashboard/guild/{g}/rp-assistant", icon: Users, group: "Server", keywords: "roblox notruf hamburg rp assistant ki team schicht", guildScoped: true },
   { label: "Abmeldung", href: "/dashboard/guild/{g}/absences", icon: Users, group: "Server", keywords: "abmeldung abwesenheit absence away urlaub rückkehr live stats audit", guildScoped: true },
   { label: "Partnerschaften", href: "/dashboard/guild/{g}/partnerships", icon: Users, group: "Server", keywords: "partnerschaft partner partnership community anfragen requests", guildScoped: true },
   { label: "Dashboard", href: "/dashboard", icon: Layers, group: "General", keywords: "home start overview" },

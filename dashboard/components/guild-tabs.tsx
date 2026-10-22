@@ -265,6 +265,7 @@ function buildGroups(t: TranslateFn): Group[] {
             "moderatoren", "supporter", "wer ist wer",
           ],
         },
+        { name: "RP-Assistent", slug: "rp-assistant", icon: UserCog, also: ["roblox", "notruf hamburg", "rp assistant", "ki", "schicht", "team"] },
         { name: "Abmeldung", slug: "absences", icon: UserCog, also: ["abwesenheit", "absence", "away", "urlaub", "rückkehr"] },
         { name: "Aktivitäts-Check", slug: "activity-check", icon: Activity, also: ["activity", "aktiv", "reagiert", "bestätigung"] },
         { name: "Schichtsystem", slug: "shifts", icon: UserCog, also: ["shift", "on-shift", "off-shift", "dienst"] },

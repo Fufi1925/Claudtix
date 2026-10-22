@@ -176,10 +176,50 @@ def _export_rows(path: str, table: str, where: str, params: tuple) -> list[dict[
         return []
 
 
+def _rp_export(uid):
+    profiles = _export_rows("db/rp_assistant.db", "rp_profiles", "user_id=?", (uid,))
+    claims = _export_rows("db/rp_assistant.db", "rp_claims", "user_id=?", (uid,))
+    events = []
+    seen = set()
+    for profile in profiles + claims:
+        for row in _export_rows("db/rp_assistant.db", "rp_events", "guild_id=? AND (actor_roblox=? OR target_roblox=?) AND at>=?",
+                (profile["guild_id"], profile["roblox_id"], profile["roblox_id"], time.time()-90*86400)):
+            key = (row["guild_id"], row["channel_id"], row["message_id"], row["position"])
+            if key not in seen: events.append(row); seen.add(key)
+    return {"profiles": profiles, "claims": claims, "events": events}
+
+
+def _erase_rp(uid):
+    data = _rp_export(uid)
+    path = "db/rp_assistant.db"
+    if not os.path.isfile(path): return 0
+    count = 0
+    with _connect(path) as conn:
+        if not _table_exists(conn, "rp_profiles"): return 0
+        for row in conn.execute("SELECT DISTINCT guild_id FROM rp_knowledge WHERE user_id=?", (uid,)).fetchall():
+            conn.execute("INSERT OR REPLACE INTO rp_erased VALUES(?,?,?)", (row["guild_id"], uid, time.time()))
+        for profile in data["profiles"] + data["claims"]:
+            conn.execute("INSERT OR REPLACE INTO rp_erased VALUES(?,?,?)", (profile["guild_id"], uid, time.time()))
+            count += conn.execute("DELETE FROM rp_events WHERE guild_id=? AND (actor_roblox=? OR target_roblox=?)",
+                (profile["guild_id"], profile["roblox_id"], profile["roblox_id"])).rowcount
+        for table in ("rp_profiles", "rp_claims", "rp_knowledge"):
+            count += conn.execute(f"DELETE FROM {table} WHERE user_id=?", (uid,)).rowcount
+        count += conn.execute("UPDATE rp_audit SET actor_id='' WHERE actor_id=?", (uid,)).rowcount
+        count += conn.execute("UPDATE rp_audit SET subject_id='' WHERE subject_id=?", (uid,)).rowcount
+    return count
+
+
 def subject_export(user_id: str) -> dict[str, Any]:
     """Maschinenlesbare Kopie der direkt zum Konto gespeicherten Daten."""
     uid = str(user_id)
+    rp_data = _rp_export(uid)
     datasets = {
+        "rp_profiles": rp_data["profiles"],
+        "rp_claims": rp_data["claims"],
+        "rp_events": rp_data["events"],
+        "rp_knowledge": _export_rows("db/rp_assistant.db", "rp_knowledge", "user_id=?", (uid,)),
+        "rp_audit": _export_rows("db/rp_assistant.db", "rp_audit", "actor_id=? OR subject_id=?", (uid,uid)),
+        "rp_reimport_blocks": _export_rows("db/rp_assistant.db", "rp_erased", "user_id=?", (uid,)),
         "support_cases": _export_rows("db/support_queue.db", "support_cases", "CAST(user_id AS TEXT)=? OR CAST(supporter_id AS TEXT)=?", (uid, uid)),
         "support_case_comments": _support_comments(uid),
         "support_case_notifications": _support_notifications(uid),
@@ -294,6 +334,7 @@ def subject_export(user_id: str) -> dict[str, Any]:
         {"key": "ticket_ai_coaching", "label": "Persönlicher Ticket-KI-Chat", "count": len(datasets["ticket_ai_coaching"]), "purpose": "Serverwissen hinterlegen und Ticket-Antworten testen"},
         {"key": "lookup_activity", "label": "Lookup-Ereignisverlauf und Verifizierungen", "count": len(datasets["lookup_activity"]) + len(datasets["verification_history"]), "purpose": "Kontosupport und Herkunft aufgezeichneter Ereignisse; keine IPs oder Zugangsdaten"},
         {"key": "partnerships", "label": "Partnerschaftsaktionen", "count": len(datasets["partnership_requests"]) + len(datasets["partnership_audit"]), "purpose": "Eigene Anfragen und Entscheidungen zwischen Servern"},
+        {"key": "rp_assistant", "label": "RP-Assistent", "count": sum(len(datasets[k]) for k in ("rp_profiles", "rp_claims", "rp_events", "rp_knowledge", "rp_audit", "rp_reimport_blocks")), "purpose": "Roblox-Zuordnungen, RP-Beobachtungen, Quellen und Schutz vor erneutem Einlesen"},
         {"key": "absences", "label": "Abmeldungen und Rückkehr", "count": len(datasets["absence_entries"]) + len(datasets["absence_audit"]) + len(datasets["absence_notifications"]), "purpose": "Eigene Abmeldungen, Gründe und Zustellstatus der Bestätigungen"},
         {"key": "dashboard_login", "label": "Dashboard-Profil und Anmeldezeitpunkte", "count": len(datasets["dashboard_login"]), "purpose": "Anmeldung und Kontosicherheit"},
         {"key": "account_preferences", "label": "Persönliche Einstellungen", "count": len(datasets["account_preferences"]), "purpose": "Sprache, Darstellung, bevorzugte Startseite und Cloudy-Einstellungen"},
@@ -469,6 +510,7 @@ def erase_subject(user_id: str, username: str = "") -> dict[str, int]:
     # retaining the Discord snowflake.
     anon_number = -(int(digest[:15], 16) or 1)
     result: dict[str, int] = {}
+    result["rp_assistant"] = _erase_rp(uid)
     result["support_cases"] = _erase_support_cases(uid)
     result["shift_breaks"] = _delete("db/team_operations.db", "shift_breaks", "CAST(user_id AS TEXT)=?", (uid,))
     result["shift_sessions"] = _delete("db/team_operations.db", "shift_sessions", "CAST(user_id AS TEXT)=?", (uid,))

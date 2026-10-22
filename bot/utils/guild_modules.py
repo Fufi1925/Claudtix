@@ -25,11 +25,12 @@ MODULE_KEYS = frozenset({
     "autoreact", "autoresponder", "custom-commands", "anonchat", "music", "j2c",
     "invcrole", "tickets", "sticky", "invites", "tracking", "noprefix",
     "teamlist", "teamupdate", "logging",
-    "supportqueue", "todo", "activity-check", "shifts", "ai-chat",
+    "supportqueue", "todo", "activity-check", "shifts", "ai-chat", "rp-assistant",
 })
 
 # Python module/cog names do not always match their dashboard route.
 RUNTIME_ALIASES = {
+    "rp_assistant": "rp-assistant",
     "todo": "todo",
     "welcome": "welcome", "leave": "leave", "autorole": "autorole",
     "reactionroles": "reactionroles", "reaction_roles": "reactionroles",

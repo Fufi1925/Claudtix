@@ -181,6 +181,12 @@ async function request<T>(
 }
 
 export const api = {
+  getRpAssistant: (guildId: string, section = "profiles", offset = 0, query = "") => request<import("./rp-assistant").RPOverview>(`/rp-assistant/${guildId}?${new URLSearchParams({section,offset:String(offset),query})}`, {signal:AbortSignal.timeout(15000)}),
+  saveRpAssistant: (guildId: string, settings: import("./rp-assistant").RPSettings) => request(`/rp-assistant/${guildId}`, {method:"PUT",body:JSON.stringify(settings),signal:AbortSignal.timeout(15000)}),
+  scanRpAssistant: (guildId: string, action: string) => request(`/rp-assistant/${guildId}/scan`, {method:"POST",body:JSON.stringify({action}),signal:AbortSignal.timeout(30000)}),
+  correctRpProfile: (guildId: string, userId: string, roblox: string) => request(`/rp-assistant/${guildId}/profiles/${userId}`, {method:"PUT",body:JSON.stringify({roblox}),signal:AbortSignal.timeout(15000)}),
+  removeRpProfile: (guildId: string, userId: string) => request(`/rp-assistant/${guildId}/profiles/${userId}/remove`, {method:"POST",body:"{}",signal:AbortSignal.timeout(15000)}),
+  rpLogSample: (guildId: string, channelId: string) => request<import("./rp-assistant").RPSamples>(`/rp-assistant/${guildId}/sources/${channelId}/sample`, {signal:AbortSignal.timeout(10000)}),
   getAbsences: (guildId: string, offset = 0, query = "", activeOnly = false) => request<import("./absences").AbsenceOverview>(`/absences/${guildId}?${new URLSearchParams({offset:String(offset), query, active_only:String(activeOnly)})}`, {signal:AbortSignal.timeout(15000)}),
   saveAbsences: (guildId: string, settings: import("./absences").AbsenceSettings) => request<{settings: import("./absences").AbsenceSettings; banner_customizable: boolean; banner_effective: boolean}>(`/absences/${guildId}`, {method:"PUT",body:JSON.stringify(settings),signal:AbortSignal.timeout(15000)}),
   publishAbsencePanel: (guildId: string) => request<{panel: import("./absences").AbsenceOverview["panel"]}>(`/absences/${guildId}/panel`, {method:"POST",body:"{}",signal:AbortSignal.timeout(25000)}),

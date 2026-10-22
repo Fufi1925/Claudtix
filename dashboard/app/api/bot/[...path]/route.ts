@@ -166,10 +166,14 @@ async function authorize(
     }
   }
 
-  if (scope === "partnerships" || scope === "absences") {
+  if (scope === "partnerships" || scope === "absences" || scope === "rp-assistant") {
     const [guildId, collection, requestId, action] = rest;
     const shape = /^[1-9][0-9]{16,19}$/.test(guildId || "") && (
       rest.length === 1 && ["GET", "PUT"].includes(request.method) ||
+      scope === "rp-assistant" && rest.length === 2 && collection === "scan" && request.method === "POST" ||
+      scope === "rp-assistant" && rest.length === 3 && collection === "profiles" && /^[1-9][0-9]{16,19}$/.test(requestId || "") && request.method === "PUT" ||
+      scope === "rp-assistant" && rest.length === 4 && collection === "profiles" && /^[1-9][0-9]{16,19}$/.test(requestId || "") && action === "remove" && request.method === "POST" ||
+      scope === "rp-assistant" && rest.length === 4 && collection === "sources" && /^[1-9][0-9]{16,19}$/.test(requestId || "") && action === "sample" && request.method === "GET" ||
       scope === "absences" && rest.length === 2 && collection === "panel" && request.method === "POST" ||
       scope === "absences" && rest.length === 4 && collection === "entries" && /^[a-f0-9]{32}$/.test(requestId || "") && action === "end" && request.method === "POST" ||
       scope === "partnerships" && rest.length === 2 && collection === "requests" && request.method === "POST" ||
@@ -2043,8 +2047,8 @@ async function handler(request: NextRequest, context: { params: { path?: string[
   let body: string | undefined;
   if (!["GET", "HEAD"].includes(request.method)) {
     const customBotPayload = segments[0] === "custom-bot" || segments[0] === "admin" && segments[1] === "custom-bots";
-    if ((["supportqueue", "teamlist", "teamupdate", "partnerships", "absences"].includes(segments[0]) || customBotPayload) && request.body) {
-      const smallPayload = ["partnerships", "absences"].includes(segments[0]);
+    if ((["supportqueue", "teamlist", "teamupdate", "partnerships", "absences", "rp-assistant"].includes(segments[0]) || customBotPayload) && request.body) {
+      const smallPayload = ["partnerships", "absences", "rp-assistant"].includes(segments[0]);
       const limit = smallPayload ? 16 * 1024 : customBotPayload ? 2048 : (segments[0] === "teamupdate" ? 24 : 12) * 1024 * 1024;
       const reader = request.body.getReader();
       const decoder = new TextDecoder();

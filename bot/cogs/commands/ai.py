@@ -436,6 +436,9 @@ class AI (commands .Cog ):
         context = await self.bot.get_context(message)
         if context.valid:
             return
+        rp = self.bot.get_cog("RPAssistant")
+        if rp and rp.reserves(message.guild.id, message.channel.id):
+            return
         settings = await chat_service.channel_settings(message.guild.id)
         from utils import guild_modules
         if not guild_modules.is_enabled(message.guild.id,"ai-chat"):

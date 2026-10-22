@@ -1,0 +1,22 @@
+export type RPSource = {
+  channel_id:string;kind:"control"|"knowledge"|"logs";sender_ids:string[];
+  mapping:{action:string;author:string;target:string;event_map:Record<string,string>};
+};
+export type RPSettings = {
+  enabled:boolean;team_role_ids:string[];query_channel_id:string|null;sources:RPSource[];
+  use_shifts:boolean;use_absences:boolean;use_team_updates:boolean;
+};
+export type RPRecord = {
+  user_id?:string;roblox_id?:string;name?:string;status?:string;channel_id?:string;message_id?:string;
+  at?:number;updated_at?:number;kind?:string;action?:string;actor_name?:string;target_name?:string;
+  actor_id?:string;subject_id?:string;content?:string;
+  claims?:{roblox_id:string;name:string;channel_id:string;message_id:string;at:number}[];
+};
+export type RPCursor = {channel_id:string;state:string;count:number;last_id:string|null;error:string;updated_at:number};
+export type RPOverview = {
+  premium:boolean;language:"en"|"de";settings?:RPSettings;records?:{items:RPRecord[];total:number};
+  cursors?:RPCursor[];ai_configured?:boolean;channel_safe?:boolean;source_warnings?:string[];
+  channels?:{id:string;name:string}[];roles?:{id:string;name:string}[];
+};
+export type RPSamples = {samples:{message_id:string;sender_id:string;fields:{name:string;value:string}[];
+  parsed:null|{kind:string;action:string;actor:{id:string;name:string};target:null|{id:string;name:string};external_state:string}}[]};

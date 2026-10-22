@@ -234,6 +234,8 @@ async def setup(bot: universitybot):
   await bot.add_cog(Partnership(bot))
   from .commands.absences import Absences
   await bot.add_cog(Absences(bot))
+  from .commands.rp_assistant import RPAssistant
+  await bot.add_cog(RPAssistant(bot))
   await bot.add_cog(Todo(bot))
   await bot.add_cog(Growth(bot))
   cogs_to_load = [

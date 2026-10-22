@@ -1,0 +1,63 @@
+# RP-Assistent / RP assistant
+
+Lokale Implementierung. Nicht veröffentlicht. Im Server-Dashboard unter **RP-Assistent**.
+
+## Einrichtung
+
+1. Dem Server einen aktiven Premium-Platz zuweisen. Persönliches Premium allein reicht nicht.
+2. Server verwalten → RP-Assistent → Teamrollen und einen ausschließlich für diese Rollen sichtbaren Textkanal auswählen. Administratoren sehen Kanäle gemäß Discord-Rechten, benötigen für Fragen trotzdem eine eingestellte Teamrolle. CloudTIX ändert keine Kanalrechte.
+3. Datenquellen hinzufügen: Roblox-Kontrolle, Serverwissen oder Spiel-/Team-/Schichtlogs. Alle gewählten Teamrollen und der Bot benötigen Quellzugriff und Nachrichtenverlauf. Der Fragekanal darf keine Quelle sein.
+4. Für Logs ausdrücklich erlaubte Bot-/Webhook-IDs eintragen. Die Voreinstellung liest Embedfelder `Author`, `Target`, `Action`. Nach dem Speichern mit **Gespeicherte Quelle prüfen** kontrollieren. Fremde Schicht-/Teamaktionen lassen sich anhand ihres exakten Action-Texts zuordnen.
+5. Gewünschte CloudTIX-Module einschalten, Einstellungen speichern und aktivieren. Der bestehende `GROQ_TICKET_AI_KEY` und die Ticket-KI-Modellkonfiguration werden verwendet. Keine zusätzlichen Zugangsdaten erforderlich. Discord Message Content Intent muss aktiviert sein.
+
+Die Oberfläche ist in Deutsch und Englisch verfasst. Die Serversprache bestimmt auch die Discord-Karten. Ohne Server-Premium liefert die API nur den Sperrzustand, keine Einstellungen oder Nutzerdaten.
+
+## Roblox und Logs
+
+Im Kontrollkanal gilt ein einzelner Benutzername oder ein Roblox-Profil-Link als **Eigenangabe des Absenders**. Optional ist ein Präfix wie `Roblox: Paul_123` erlaubt. Anzeigenamen, Freitext oder fremde Erwähnungen werden nicht als Kontoinhaberschaft interpretiert. Die öffentliche Roblox-API liefert kanonischen Namen und numerische ID; Cookies oder Roblox-Secrets werden nicht benötigt.
+
+Konflikte zwischen Angaben und mehreren Discord-Konten sind im Dashboard sichtbar. Konfliktbehaftete Konten werden nicht für personenbezogene Spielauswertungen verwendet. Manager können eine Zuordnung korrigieren; auch eine manuelle Zuordnung ist kein Besitznachweis. Ein bereits anders zugeordnetes Roblox-Konto muss erst freigegeben werden. Regelmäßige Prüfungen aktualisieren bekannte Roblox-Namen anhand der stabilen ID.
+
+Bei Notruf-Hamburg-Embeds ist `Author` der Ausführende und `Target` der betroffene Spieler. Titel wie Vehicle, Package, Time change und Moderation action bleiben als Ereignistypen erhalten. Farben und der Discord-Absender werden nicht als handelnder Spieler interpretiert. Profil-Links werden als Roblox-IDs ausgewertet, keine beliebigen URLs abgerufen. Unbekannte Formate und nicht auflösbare Namen erzeugen Hinweise; fehlende Daten werden nicht erfunden.
+
+## Fragen und Auswertungen
+
+Beispiele: `Wie heißt @Paul auf Roblox?`, `Wer ist im Dienst?`, `Welche Aktionen hatte @Paul gestern?`, `Zeige die Upranks der letzten Woche`, `Was besagen unsere Regeln zur Discord-Kontrolle?`.
+
+Die KI erkennt das Anliegen und kann passende Fakten erläutern. Rollen, Zahlen, Zeiträume und Zustände stammen aus begrenzten Backend-Abfragen; das Modell erhält keinen SQL-Zugang und führt keine Aktionen aus. Unklare Namen führen zu einer Rückfrage nach einer eindeutigen Erwähnung. Ein Roblox-Nutzername allein beweist keine Discord-Identität.
+
+Components-v2-Antworten enthalten bekannte Profilinformationen, Roblox-Link, ID in Codeformatierung, Teamstatus, CloudTIX-Schicht/Pause, Abmeldestatus ohne persönliche Gründe, relevante Teamänderungen und beobachtete Spielaktionen samt Quellen. Ein externer Schichtstatus wird gesondert als letzte Log-Beobachtung ausgewiesen. Ein Logeintrag beweist keine aktuelle Anwesenheit im Spiel. Fehlende oder unvollständige Daten werden angezeigt. Kalenderwörter und Datumsangaben verwenden wie das Schichtsystem Europe/Berlin; Discord-Zeitstempel zeigen Besuchern ihre lokale Zeit.
+
+KI-Aufrufe haben feste Zeitlimits. Bei Providerproblemen bleiben Faktenkarten für eindeutig erwähnte Nutzer möglich. Rollen, Premium, Quellrechte und Kanalrechte werden vor der Ausgabe erneut geprüft. Fragen und ihre Antworten werden nicht dauerhaft als Chatverlauf gespeichert.
+
+## Betrieb und Aufbewahrung
+
+- Eigene Datenbank `db/rp_assistant.db` über den vorhandenen Datenbankadapter. Serverdaten und Custom-Bot-Zuständigkeiten bleiben getrennt.
+- Erstscan ab 90 Tagen vor Aktivierung, in kleinen Seiten mit dauerhaften Cursors. Neue Quellen starten automatisch; Neustarts setzen fort. Der Fortschritt zeigt verarbeitete Nachrichten, nicht behauptete Vollständigkeit. Fehlgeschlagene Seiten werden erneut versucht.
+- Historischen Scan pausieren/fortsetzen oder 90 Tage erneut lesen. Pause stoppt nicht die laufende Erfassung neuer Nachrichten; das Deaktivieren des Moduls stoppt Erfassung und Antworten.
+- Fragen und Live-Erfassung haben getrennte, begrenzte Warteschlangen. Zwei Frage-Worker, zwei Erfassungs-Worker, zwei Roblox-Verbindungen; pro Nutzer mindestens zehn Sekunden Abstand. Bei Überlastung erscheint eine Meldung. Historische Scans laufen unabhängig von Fragen.
+- Live empfangene Änderungen/Löschungen aktualisieren Quellen. Während einer vollständigen Bot-Ausfallzeit verpasste Löschereignisse können nicht unmittelbar erkannt werden. Ein Quellenlink ist kein Beleg dafür, dass eine alte Nachricht weiterhin existiert.
+- Eingelesene Logs, Wissen, Claims und Audit-Metadaten werden nach 90 Tagen bereinigt; Abfragen begrenzen den Zeitraum auch vor dem nächsten Bereinigungslauf. Bestehende Originaldaten anderer Module werden nicht gelöscht.
+- Aktuelle Roblox-Zuordnungen bleiben bis zur Löschung oder zum Serveraustritt. Mitgliedschaft wird nach Neustarts schrittweise nachgeprüft. Entfernte Zuordnungen und gelöschte eigene Wissenseinträge werden durch eine minimale, serverbezogene Sperre vor erneutem Einlesen geschützt. Eine ausdrückliche manuelle Zuordnung hebt diese Sperre auf.
+- Konto-Datenexport und die bestehende geprüfte Kontolöschung umfassen RP-Daten und verknüpfte Ereignisse. Server-Templates dürfen die privaten RP-Tabellen nicht klonen. Bestehende Backups können die Datenbank für Neustarts sichern.
+- Bei Premium-Ablauf stoppen Erfassung und Antworten; Einstellungen bleiben erhalten. Bereinigung läuft weiter. Keine automatischen DMs oder Moderationsmaßnahmen.
+
+## Schnittstellen und lokale Prüfungen
+
+Serverseitig `/api/v1/rp-assistant/{guild_id}`, browserseitig über `/api/bot/rp-assistant/{guild_id}`. Nur authentifizierte Server-Verwalter können Einstellungen und Datensätze abrufen. Der Proxy setzt die Actor-ID aus der Sitzung; Body- und Browserheader werden dafür nicht vertraut.
+
+- `GET /`: Sperrzustand oder Konfiguration und paginierte `profiles`, `events`, `knowledge`, `audit` mit `section`, `offset`, `query`.
+- `PUT /`: Konfiguration, Quellen, Teamrollen und native Datenquellen.
+- `POST /scan`: `pause`, `resume`, `restart`.
+- `PUT /profiles/{user_id}`: administrative Roblox-Zuordnung; `POST /profiles/{user_id}/remove`: Zuordnung entfernen und Wiedereinlesen sperren.
+- `GET /sources/{channel_id}/sample`: begrenzte Vorschau ausschließlich einer gespeicherten, freigegebenen Logquelle.
+
+Prüfkommandos aus dem Repository:
+
+```sh
+python bot/tests/test_rp_assistant.py
+node --test dashboard/tests/rp-assistant-access.test.cjs
+node dashboard/tests/rp-assistant-browser.cjs
+```
+
+Browserprüfung benötigt Chromium (`CHROME_BIN` optional) und vorhandene Dashboard-Abhängigkeiten. Sie rendert die tatsächliche Komponente mit künstlichen Daten, bedient alle fünf Bereiche, prüft Deutsch/Englisch, Desktop/Mobil, Speichern, Logvorschau und Premium-Sperre. Screenshots landen unter `/tmp/cloudtix-rp-preview-*`. Es werden keine echten Discord-Nachrichten oder Provideranfragen gesendet. Ein produktiver Verbindungstest bleibt nach späterer Freigabe erforderlich.

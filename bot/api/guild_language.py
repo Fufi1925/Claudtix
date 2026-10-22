@@ -112,4 +112,4 @@ class GuildLanguageMiddleware:
             # Absence copy is authored in both languages explicitly. Preserve
             # server-authored titles/text verbatim, including words such as
             # "Abmelden" that the generic website catalogue means as sign-out.
-            await self.app(scope, receive, send if parts[0] == "absences" else localized_send)
+            await self.app(scope, receive, send if parts[0] in {"absences", "rp-assistant"} else localized_send)
