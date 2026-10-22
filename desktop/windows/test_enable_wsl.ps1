@@ -19,7 +19,7 @@ $out = [Console]::OpenStandardOutput(); $out.Write($bytes, 0, $bytes.Length)
 $err = [Console]::OpenStandardError(); $bytes = [Text.Encoding]::UTF8.GetBytes('error detail'); $err.Write($bytes, 0, $bytes.Length)
 exit 7
 '@
-Assert ($native.Code -eq 7 -and $native.Output.Contains(('f' + [char]0xfc + 'r')) -and $native.Output.Contains('error detail')) 'Native Unicode/stderr/EOF/exit-code capture failed.'
+Assert ($native.Code -eq 7 -and $native.Output.Contains(('f' + [char]0xfc + 'r')) -and $native.Output.Contains('error detail')) ('Native Unicode/stderr/EOF/exit-code capture failed: ' + ($native | ConvertTo-Json -Compress))
 $bytes = [byte[]]@(0x66,0xfc,0x72)
 Assert ((ConvertFrom-SetupBytes $bytes) -eq ('f' + [char]0xfc + 'r')) 'Windows ANSI output was garbled.'
 $native = Run-NativeProbe @'
