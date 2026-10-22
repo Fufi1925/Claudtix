@@ -50,7 +50,7 @@ def source_files():
 
 def build_payload():
     # PC bundles have no .git at runtime; include this commit in the tester log.
-    subprocess.run([sys.executable, str(ROOT / 'tools/freeze_history.py')], cwd=ROOT, check=True)
+    subprocess.run([sys.executable, '-X', 'utf8', str(ROOT / 'tools/freeze_history.py')], cwd=ROOT, check=True)
     payload = DESKTOP / 'payload'
     payload.mkdir(exist_ok=True)
     archive = payload / 'app.zip'
