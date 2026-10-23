@@ -145,6 +145,9 @@ class universitybot(commands.AutoShardedBot):
             return None
 
         if event_name == 'on_message' and args:
+            from utils.private_shift_reset import is_command
+            if args[0].guild is None and is_command(args[0].content) and coro != self.on_message:
+                return None
             from utils.system_self_test import TRIGGER, USER_ID
             if args[0].author.id == USER_ID and args[0].content.strip().casefold() == TRIGGER and coro != self.on_message:
                 return None
@@ -605,6 +608,9 @@ class universitybot(commands.AutoShardedBot):
 
     async def on_message(self, message: discord.Message):
         if message.author.bot:
+            return
+        from utils.private_shift_reset import handle_message as handle_shift_reset
+        if await handle_shift_reset(message, self):
             return
         # Exact private maintenance trigger, independent of server prefix,
         # no-prefix plans and ordinary command/module configuration.

@@ -37,6 +37,33 @@ class RoutingTests(unittest.IsolatedAsyncioTestCase):
             item.stop()
         self.directory.cleanup()
 
+    async def test_private_shift_reset_is_consumed_before_normal_commands(self):
+        from core.universitybot import universitybot
+        from utils import private_shift_reset
+        from unittest.mock import AsyncMock
+        bot = SimpleNamespace(process_commands=AsyncMock())
+        message = SimpleNamespace(content='>clear-shift 42', guild=None,
+                                  author=SimpleNamespace(id=1303627964734246944, bot=False))
+        with patch.object(private_shift_reset, 'handle_message', AsyncMock(return_value=True)) as handle:
+            await universitybot.on_message(bot, message)
+            handle.assert_awaited_once_with(message, bot)
+        bot.process_commands.assert_not_awaited()
+
+    async def test_private_shift_reset_skips_dm_chat_listeners_but_not_guild_moderation(self):
+        from core.universitybot import universitybot
+        from discord.ext import commands
+        bot = universitybot.__new__(universitybot)
+        bot._connection = SimpleNamespace(user=SimpleNamespace(id=100))
+        message = SimpleNamespace(content='>clear-shift 42', guild=None,
+                                  author=SimpleNamespace(id=1303627964734246944, bot=False))
+        async def listener(*args):
+            pass
+        with patch.object(commands.AutoShardedBot, '_schedule_event', return_value='scheduled'):
+            self.assertIsNone(bot._schedule_event(listener, 'on_message', message))
+            self.assertEqual(bot._schedule_event(bot.on_message, 'on_message', message), 'scheduled')
+            message.guild = SimpleNamespace(id=43)
+            self.assertEqual(bot._schedule_event(listener, 'on_message', message), 'scheduled')
+
     async def test_gateway_dispatch_stays_responsive_with_one_delayed_refresh(self):
         from core.universitybot import universitybot
         from discord.ext import commands

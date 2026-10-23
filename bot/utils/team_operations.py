@@ -218,6 +218,50 @@ async def active_shifts(guild_id):
             return [dict(row) for row in await cursor.fetchall()]
 
 
+async def clear_shift_data(guild_id):
+    """Erase this guild's shift records atomically, without end events or notices.
+
+    Settings, panels, team roles and weekly targets remain configured. Planning
+    records belonging to other modules (support, absences, moderation) survive.
+    The outbox lock also drains any delivery already in flight before erasure.
+    """
+    from utils import operations_store
+
+    async with shift_logs._delivery_lock, lock(guild_id), operations_store.connection(write=True) as db:
+        active = await (await db.execute(
+            "SELECT COUNT(*),COUNT(b.id) FROM shift_sessions s LEFT JOIN shift_breaks b "
+            "ON b.session_id=s.id AND b.ended_at IS NULL "
+            "WHERE s.guild_id=? AND s.ended_at IS NULL", (guild_id,)
+        )).fetchone()
+        counts = {"active": active[0], "paused": active[1]}
+        # Bookings and their audit entries must be removed before their slots.
+        shift_items = "SELECT id FROM operation_items WHERE guild_id=? AND kind IN ('shift_slot','swap','handover')"
+        shift_bookings = "SELECT id FROM operation_bookings WHERE guild_id=? AND slot_id IN (" + shift_items + ")"
+        audit = await db.execute(
+            "DELETE FROM operation_audit WHERE guild_id=? AND (item_id IN (" + shift_items + ") "
+            "OR item_id IN (" + shift_bookings + "))", (guild_id, guild_id, guild_id, guild_id)
+        )
+        counts["planning_audit"] = audit.rowcount
+        bookings = await db.execute(
+            "DELETE FROM operation_bookings WHERE guild_id=? AND slot_id IN (" + shift_items + ")",
+            (guild_id, guild_id)
+        )
+        counts["bookings"] = bookings.rowcount
+        items = await db.execute(
+            "DELETE FROM operation_items WHERE guild_id=? AND kind IN ('shift_slot','swap','handover')",
+            (guild_id,)
+        )
+        counts["planning"] = items.rowcount
+        for table, key in (
+            ("shift_breaks", "breaks"), ("shift_sessions", "sessions"),
+            ("shift_week_stats", "weekly_stats"), ("shift_week_closures", "weekly_archives"),
+            ("shift_log_events", "pending_logs"),
+        ):
+            cursor = await db.execute(f"DELETE FROM {table} WHERE guild_id=?", (guild_id,))
+            counts[key] = cursor.rowcount
+        return counts
+
+
 def error_text(error, language):
     text=str(error)
     if str(language).startswith("de"):
