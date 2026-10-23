@@ -1,4 +1,4 @@
-"""Build the compact animated CloudTIX footer used by support case cards."""
+"""Build the compact animated CloudTIX footer with a transparent background."""
 from pathlib import Path
 import shutil
 from PIL import Image, ImageDraw, ImageFont
@@ -10,17 +10,23 @@ logo = Image.open(ROOT / "dashboard/public/design-logos/cloud.png").convert("RGB
 logo.thumbnail((38, 38), Image.Resampling.LANCZOS)
 frames = []
 for frame in range(20):
-    image = Image.new("RGB", (1000, 64), "#0b0b0b")
+    image = Image.new("RGBA", (1000, 64), (0, 0, 0, 0))
     draw = ImageDraw.Draw(image)
     for start, end in ((12, 393), (607, 988)):
         for x in range(start, end):
             mix = ((x + frame * 8) % 700) / 700
             color = tuple(int(a + (b - a) * mix) for a, b in zip((131, 200, 161), (161, 174, 221)))
             draw.line((x, 29, x, 35), fill=color)
-    image.paste(logo, (419, (64 - logo.height) // 2), logo)
+    image.alpha_composite(logo, (419, (64 - logo.height) // 2))
     draw.text((464, 18), "CloudTIX", font=FONT, fill="white")
-    frames.append(image)
+    # GIF supports a single transparent palette entry. Reserve index 255 so
+    # opaque artwork can never accidentally become transparent after quantizing.
+    palette = image.convert("RGB").quantize(colors=255)
+    palette.putpalette(palette.getpalette()[:765] + [0, 0, 0])
+    palette.paste(255, mask=image.getchannel("A").point(lambda a: 255 if a < 128 else 0))
+    frames.append(palette)
 OUTPUT.parent.mkdir(parents=True, exist_ok=True)
-frames[0].save(OUTPUT, save_all=True, append_images=frames[1:], duration=100, loop=0, optimize=True)
+frames[0].save(OUTPUT, save_all=True, append_images=frames[1:], duration=100, loop=0,
+               transparency=255, background=255, disposal=2, optimize=False)
 shutil.copyfile(OUTPUT, ROOT / 'dashboard/public/support-footer.gif')
 print(OUTPUT)

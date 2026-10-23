@@ -38,7 +38,7 @@ def humans(channel):
 def card(title, text, *, button=False, channel=None):
     view = discord.ui.LayoutView(timeout=None)
     container = discord.ui.Container(
-        discord.ui.TextDisplay(f"## {emoji.TICKET} {title}\n{text}"), accent_colour=0x151515)
+        discord.ui.TextDisplay(f"## {emoji.TICKET} {title}\n{text}"))
     if button:
         row = discord.ui.ActionRow()
         take = discord.ui.Button(label="Support übernehmen", style=discord.ButtonStyle.secondary,

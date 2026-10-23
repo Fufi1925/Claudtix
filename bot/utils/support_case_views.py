@@ -55,7 +55,7 @@ def case_view(case, role_id=None, *, show_banner=True):
         "closed": text(f"<@{uid}> wurde von <@{sid}> supportet!", f"<@{uid}> was helped by <@{sid}>!"),
         "cancelled": text(f"<@{uid}> braucht keine Hilfe mehr!", f"<@{uid}> no longer needs help!"),
     }[state]
-    box = container(accent_color=0x000000)
+    box = container()
     if state == "waiting":
         if case.get("notification_ready"):
             users = json.loads(case.get("notify_users") or "[]")
@@ -120,7 +120,7 @@ def rating_view(case, *, show_banner=True):
     title = text("Danke für deine Bewertung!", "Thank you for your rating!") if score else text("Wie war dein Support?", "How was your support?")
     box = container(discord.ui.TextDisplay(f"### {emoji.HOME} Support\n## {emoji.STAR} {title}"),
                     discord.ui.TextDisplay(text("Dein Supportfall ist abgeschlossen.", "Your support case has been completed.") +
-                        f"\n> **CaseID:** `#{case['id']}`\n> {emoji.MANAGER} <@{case['supporter_id']}>") , accent_color=0x000000)
+                        f"\n> **CaseID:** `#{case['id']}`\n> {emoji.MANAGER} <@{case['supporter_id']}>"))
     if score:
         box.add_item(discord.ui.TextDisplay(f"{emoji.STAR} **{score} / 5**"))
     if case.get("review"):
@@ -136,7 +136,7 @@ def rating_view(case, *, show_banner=True):
 def response_view(language, de, en, *, error=False, footer=False):
     icon = emoji.CROSS_ALT if error else emoji.TICK
     title, _, body = tr(language, de, en).partition("\n")
-    box = container(discord.ui.TextDisplay(f"## {icon} {title}"), accent_color=0xE74C3C if error else 0x000000)
+    box = container(discord.ui.TextDisplay(f"## {icon} {title}"))
     if body:
         box.add_item(discord.ui.TextDisplay(body))
     if footer:

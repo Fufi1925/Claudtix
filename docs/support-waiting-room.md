@@ -110,6 +110,13 @@ bestehende Kontodatenexport enthält eigene Fälle, Bewertungen und selbst
 verfasste Kommentare; die vorhandene bestätigte Datenlöschung entfernt diese
 Daten ebenfalls aus der Datenbank.
 
+Alle Support-Warteraum-Karten (Fallstatus, Bewertung, Bestätigung und Fehler)
+verwenden Components V2 ohne Akzentfarbe oder seitlichen Farbstreifen.
+Die animierte Werbefußzeile hat einen transparenten statt schwarzen Hintergrund;
+Logo, Schrift und die animierten Linien bleiben sichtbar. Bot und Dashboard
+verwenden dieselbe GIF-Datei. Bei der nächsten normalen Bearbeitung einer
+bestehenden Fallkarte oder Bewertungs-DM wird auch ihr Banneranhang erneuert.
+
 Die Fußzeile ist als `bot/assets/support-footer.gif` enthalten. Nur für Änderungen
 an der Grafik: `python tools/build_support_footer.py` mit Pillow und DejaVuSans
 baut sie lokal neu. Beim Botstart wird nichts generiert oder heruntergeladen.

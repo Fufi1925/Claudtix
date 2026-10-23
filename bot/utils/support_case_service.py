@@ -17,12 +17,14 @@ from utils.support_case_rooms import RoomError, move_participants
 log = logging.getLogger(__name__)
 
 
-def artwork(show_banner, *, editing=False, previous=True):
+def artwork(show_banner, *, editing=False):
     if not editing:
         return {"file": discord.File(FOOTER)} if show_banner else {}
     if not show_banner:
         return {"attachments": []}
-    return {} if previous else {"attachments": [discord.File(FOOTER)]}
+    # Replace the stored attachment too, so existing case/feedback cards receive
+    # the current transparent artwork on their next normal edit.
+    return {"attachments": [discord.File(FOOTER)]}
 
 
 class SupportCases:
@@ -136,7 +138,7 @@ class SupportCases:
             try:
                 if case["message_id"]:
                     await target.get_partial_message(case["message_id"]).edit(view=view,
-                        **artwork(show_banner, editing=True, previous=case["banner_visible"]),
+                        **artwork(show_banner, editing=True),
                         allowed_mentions=discord.AllowedMentions.none())
                 elif not case["send_attempted"]:
                     # Reserve before sending: ambiguous HTTP failures must not create duplicates.
@@ -248,7 +250,7 @@ class SupportCases:
         view = rating_view(case, show_banner=show_banner)
         try:
             await channel.get_partial_message(case["dm_message_id"]).edit(view=view,
-                **artwork(show_banner, editing=True, previous=case["dm_banner_visible"]),
+                **artwork(show_banner, editing=True),
                 allowed_mentions=discord.AllowedMentions.none())
             await db.presentation(case["id"], dm_banner_visible=show_banner)
             case["dm_banner_visible"] = show_banner
