@@ -1,4 +1,5 @@
 "use client";
+import { WebsiteSelect } from "@/components/ui/website-select";
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Handshake, Inbox, Send, Users, ScrollText, Settings2, Plus, X, Check, ExternalLink, RefreshCw, ChevronLeft, ChevronRight, AlertCircle, ArrowUpRight } from "lucide-react";
@@ -95,10 +96,10 @@ export function PartnershipsPanel({ guildId }: { guildId: string }) {
     server_unavailable: t("Server nicht erreichbar", "Server unavailable"), delivery_uncertain: t("Discord hat die Zustellung nicht bestätigt. Keine automatische Wiederholung.", "Discord did not confirm delivery. No automatic retry."), delivery_failed: t("Zustellung fehlgeschlagen", "Delivery failed"),
   };
   const switchTab = (value: Tab) => { setTab(value); setOffset(0); };
-  const selectChannel = (value: string, onChange: (value: string) => void, label: string) => <select aria-label={label} value={value} onChange={e => onChange(e.target.value)} disabled={busy}>
+  const selectChannel = (value: string, onChange: (value: string) => void, label: string) => <WebsiteSelect aria-label={label} value={value} onChange={e => onChange(e.target.value)} disabled={busy}>
     <option value="">{t("Kein zusätzlicher Kanal", "No additional channel")}</option>
     {data?.channels.map(c => <option key={c.id} value={c.id}># {c.name}</option>)}
-  </select>;
+  </WebsiteSelect>;
 
   const requestCard = (row: Partnership) => {
     const source = row.source_id === guildId;

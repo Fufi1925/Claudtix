@@ -1,6 +1,12 @@
 {
  "commits": [
   {
+   "commit": "1a8311e6de24bd576896afa45cac537ca8fa87e8",
+   "at": "1792795134",
+   "subject": "PC-Host: direkten Aiven-Anmeldetest ohne Datenänderungen ergänzen",
+   "body": "Separater Windows-Diagnosetest liest nur die vorhandene DPAPI-Konfiguration unter dem aktuellen Konto und übergibt ausschließlich Aiven-URI und CA per stdin an die bereits eingerichtete CloudTIX-WSL-Umgebung. Er prüft dieselbe PostgreSQL-Anmeldung mit strenger TLS-Prüfung und ausschließlich SELECT 1 in einer schreibgeschützten Transaktion. Kein Bot-Start, keine Migration und keine Änderung an Serverdaten.\n\nBenutzung: Diagnose-ZIP vollständig entpacken und die CMD unter demselben Windows-Konto wie den PC-Host öffnen. Angezeigten Server, Port, Datenbank und Datenbanknutzer mit Aiven vergleichen; nur Ziel- und Ergebniszeilen zur Diagnose weitergeben. Passwörter, komplette URIs, CA-Inhalt, Passwort-Hashes und rohe Treiberfehler bleiben verborgen. Zwei Zeitlimits begrenzen die Prüfung. Vorhandene Daten bleiben erhalten.\n\nGeprüft: zwölf Python-Hosttests erfolgreich, darunter der tatsächlich eingebettete Python-Prüfer mit lesender Erfolgsantwort, Authentifizierungsfehler ohne Secret-Ausgabe und ungültiger Konfiguration ohne Verbindungsaufbau. Zusätzlicher Go-Test bestätigt Übernahme neuer URI bis Speicherung und Start einschließlich URI-kodierter Sonderzeichen. Gesamte Go-Suite und go vet erfolgreich unter Linux. PowerShell/DPAPI/WSL auf dem Nutzer-PC und dessen echte Aiven-Anmeldung hier nicht ausführbar; der gemeldete Live-Authentifizierungsfehler wird nicht als behoben behauptet. Quelländerung nur lokal, kein Push von main und kein Deployment."
+  },
+  {
    "commit": "5de0642ebc1ced5b3655cc2aac05e3b26c3b3a30",
    "at": "1792793021",
    "subject": "PC-Host: Speicherfehler sicher unterscheiden und Reparaturhinweise anzeigen",

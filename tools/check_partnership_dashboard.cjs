@@ -55,6 +55,8 @@ let server,browser;
   });
   await page.goto(base+"?lang=en");
   await page.getByRole("heading",{name:"Partnerships",exact:true}).waitFor();
+  const picker=page.getByRole("combobox").first();await picker.click();await page.getByRole("option").first().waitFor();await page.keyboard.press("Escape");assert.equal(await picker.getAttribute("aria-expanded"),"false");
+  for(const native of await page.locator("select").all())assert.equal(await native.isVisible(),false);
   await page.getByRole("switch",{name:"Receive requests"}).click();
   await page.getByRole("button",{name:"Save",exact:true}).click();
   await page.getByRole("status").filter({hasText:"Settings saved."}).waitFor();assert.equal(settings.receive_requests,true);

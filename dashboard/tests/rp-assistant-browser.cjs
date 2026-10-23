@@ -25,6 +25,11 @@ const page=await browser.newPage({viewport:{width,height:1000}});const errors=[]
 const labels=lang==='de'?['Einrichtung','Daten und Profile','Wissen und Logs','Scan und Status','Audit']:['Setup','Data and profiles','Knowledge and logs','Scan and status','Audit'];
 for(let index=0;index<labels.length;index++){await page.getByRole('navigation').getByRole('button',{name:labels[index],exact:true}).click();await page.waitForTimeout(80);if(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+2))throw Error('Horizontal overflow '+lang+' '+width+' '+labels[index]);if(index===1){await page.getByText(lang==='de'?'Roblox-Anzeigename: Police Display':'Roblox display name: Police Display',{exact:true}).waitFor();await page.getByText(lang==='de'?'Angegebener Anzeigename: Submitted Police':'Submitted display name: Submitted Police',{exact:true}).waitFor();count+=2;}count++;if(width===1440)await page.screenshot({path:tmp+'/'+lang+'-'+index+'.png',fullPage:true});}
 await page.getByRole('navigation').getByRole('button',{name:labels[0],exact:true}).click();
+const sourceType=page.getByRole('combobox',{name:lang==='de'?'Quellentyp':'Source type',exact:true});
+await sourceType.click();await page.getByRole('option',{name:lang==='de'?'Serverwissen':'Server knowledge',exact:true}).click();
+if(!(await sourceType.textContent()).includes(lang==='de'?'Serverwissen':'Server knowledge'))throw Error('Custom source picker did not apply its option');
+await sourceType.click();await page.getByRole('option',{name:lang==='de'?'Spiel-/Team-/Schichtlogs':'Game / team / shift logs',exact:true}).click();
+for(const native of await page.locator('select').all())if(await native.isVisible())throw Error('A native selector is visible');count+=2;
 await page.getByRole('button',{name:'Management',exact:true}).click();
 await page.getByRole('button',{name:lang==='de'?'Speichern':'Save',exact:true}).click();
 await page.getByText(lang==='de'?'Einstellungen gespeichert.':'Settings saved.',{exact:true}).waitFor();
