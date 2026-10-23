@@ -8,9 +8,10 @@ export type RPSettings = {
 };
 export type RPRecord = {
   user_id?:string;roblox_id?:string;name?:string;status?:string;channel_id?:string;message_id?:string;
+  display_name?:string;submitted_display_name?:string;
   at?:number;updated_at?:number;kind?:string;action?:string;actor_name?:string;target_name?:string;
   actor_id?:string;subject_id?:string;content?:string;
-  claims?:{roblox_id:string;name:string;channel_id:string;message_id:string;at:number}[];
+  claims?:{roblox_id:string;name:string;display_name?:string;submitted_display_name?:string;channel_id:string;message_id:string;at:number}[];
 };
 export type RPCursor = {channel_id:string;state:string;count:number;last_id:string|null;error:string;updated_at:number};
 export type RPOverview = {

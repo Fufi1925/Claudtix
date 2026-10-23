@@ -43,6 +43,14 @@ async def connection():
                 CREATE INDEX IF NOT EXISTS rp_audit_time ON rp_audit(guild_id,at);
                 CREATE TABLE IF NOT EXISTS rp_erased(guild_id TEXT,user_id TEXT,at REAL,PRIMARY KEY(guild_id,user_id));
                 ''')
+                for table in ('rp_profiles','rp_claims'):
+                    columns={r[1] for r in await (await db.execute(f'PRAGMA table_info({table})')).fetchall()}
+                    for column in ('display_name','submitted_display_name'):
+                        if column not in columns:
+                            await db.execute(f"ALTER TABLE {table} ADD COLUMN {column} TEXT NOT NULL DEFAULT ''")
+                columns={r[1] for r in await (await db.execute('PRAGMA table_info(rp_cursors)')).fetchall()}
+                if 'parser_version' not in columns:
+                    await db.execute('ALTER TABLE rp_cursors ADD COLUMN parser_version INTEGER NOT NULL DEFAULT 0')
                 await db.commit()
                 _initialized.add(DB_PATH)
         yield db
@@ -78,8 +86,8 @@ async def save(gid, config, actor):
 
 async def _reconcile(db,gid):
     # Rebuild an older surviving claim after the newest source message is edited/deleted.
-    await db.execute("""INSERT INTO rp_profiles
-        SELECT c.guild_id,c.user_id,c.roblox_id,c.name,'self_reported',c.channel_id,c.message_id,c.at
+    await db.execute("""INSERT INTO rp_profiles(guild_id,user_id,roblox_id,name,status,channel_id,message_id,updated_at,display_name,submitted_display_name)
+        SELECT c.guild_id,c.user_id,c.roblox_id,c.name,'self_reported',c.channel_id,c.message_id,c.at,c.display_name,c.submitted_display_name
         FROM rp_claims c WHERE c.guild_id=? AND NOT EXISTS(
             SELECT 1 FROM rp_profiles p WHERE p.guild_id=c.guild_id AND p.user_id=c.user_id)
         AND NOT EXISTS(SELECT 1 FROM rp_erased e WHERE e.guild_id=c.guild_id AND e.user_id=c.user_id)
@@ -91,7 +99,8 @@ async def _reconcile(db,gid):
         user_id IN (SELECT user_id FROM rp_claims WHERE guild_id=? GROUP BY user_id HAVING count(DISTINCT roblox_id)>1)
         OR roblox_id IN (SELECT roblox_id FROM rp_profiles WHERE guild_id=? GROUP BY roblox_id HAVING count(*)>1))""",(gid,gid,gid))
 
-async def replace_message(gid,cid,mid,at,*,claim=None,events=(),knowledge=None):
+async def replace_message(gid,cid,mid,at,*,claim=None,events=(),knowledge=None,
+                          claim_display_name='',claim_submitted_display_name=''):
     gid,cid,mid = str(gid),str(cid),str(mid)
     async with connection() as db:
         await db.execute('BEGIN IMMEDIATE')
@@ -102,12 +111,15 @@ async def replace_message(gid,cid,mid,at,*,claim=None,events=(),knowledge=None):
             uid,rid,name = map(str,claim)
             erased = await (await db.execute('SELECT 1 FROM rp_erased WHERE guild_id=? AND user_id=?',(gid,uid))).fetchone()
             if not erased:
-                await db.execute('INSERT INTO rp_claims VALUES(?,?,?,?,?,?,?)',(gid,cid,mid,uid,rid,name,at))
-                await db.execute("""INSERT INTO rp_profiles VALUES(?,?,?,?,?,?,?,?) ON CONFLICT(guild_id,user_id)
+                await db.execute('INSERT INTO rp_claims(guild_id,channel_id,message_id,user_id,roblox_id,name,at,display_name,submitted_display_name) VALUES(?,?,?,?,?,?,?,?,?)',
+                    (gid,cid,mid,uid,rid,name,at,str(claim_display_name)[:100],str(claim_submitted_display_name)[:100]))
+                await db.execute("""INSERT INTO rp_profiles(guild_id,user_id,roblox_id,name,status,channel_id,message_id,updated_at,display_name,submitted_display_name)
+                    VALUES(?,?,?,?,?,?,?,?,?,?) ON CONFLICT(guild_id,user_id)
                     DO UPDATE SET roblox_id=excluded.roblox_id,name=excluded.name,channel_id=excluded.channel_id,
-                    message_id=excluded.message_id,updated_at=excluded.updated_at
+                    message_id=excluded.message_id,updated_at=excluded.updated_at,display_name=excluded.display_name,
+                    submitted_display_name=excluded.submitted_display_name
                     WHERE rp_profiles.status!='manual' AND excluded.updated_at>=rp_profiles.updated_at""",
-                    (gid,uid,rid,name,'self_reported',cid,mid,at))
+                    (gid,uid,rid,name,'self_reported',cid,mid,at,str(claim_display_name)[:100],str(claim_submitted_display_name)[:100]))
         for pos,event in enumerate(events):
             await db.execute('INSERT INTO rp_events VALUES(?,?,?,?,?,?,?,?,?,?,?)',
                 (gid,cid,mid,pos,event['kind'],event['action'],event.get('actor_roblox',''),event.get('target_roblox',''),
@@ -126,8 +138,8 @@ async def correct(gid,uid,profile,actor):
         await db.execute('DELETE FROM rp_erased WHERE guild_id=? AND user_id=?',(str(gid),str(uid)))
         other=await (await db.execute('SELECT 1 FROM rp_profiles WHERE guild_id=? AND roblox_id=? AND user_id!=?',(str(gid),str(profile['id']),str(uid)))).fetchone()
         if other:raise ValueError('identity_conflict')
-        await db.execute("INSERT OR REPLACE INTO rp_profiles VALUES(?,?,?,?,?,?,?,?)",
-            (str(gid),str(uid),str(profile['id']),profile['name'],'manual','','',time.time()))
+        await db.execute("INSERT OR REPLACE INTO rp_profiles(guild_id,user_id,roblox_id,name,status,channel_id,message_id,updated_at,display_name,submitted_display_name) VALUES(?,?,?,?,?,?,?,?,?,?)",
+            (str(gid),str(uid),str(profile['id']),profile['name'],'manual','','',time.time(),str(profile.get('display_name',''))[:100],''))
         await _reconcile(db,str(gid))
         await db.commit()
     await audit(gid,actor,'profile_corrected',uid)
@@ -148,7 +160,7 @@ async def rows(gid, table, limit=100, offset=0, query=''):
     if table in {'rp_events','rp_knowledge','rp_audit'}:
         where+=' AND at>=?';args.append(time.time()-RETENTION)
     if query:
-        columns={'rp_profiles':['user_id','name','roblox_id'], 'rp_events':['kind','action','actor_name','target_name'],
+        columns={'rp_profiles':['user_id','name','roblox_id','display_name','submitted_display_name'], 'rp_events':['kind','action','actor_name','target_name'],
                  'rp_knowledge':['content'],'rp_cursors':['channel_id'],'rp_audit':['actor_id','action','subject_id']}[table]
         where+=' AND ('+' OR '.join(f'instr(lower({c}),lower(?))>0' for c in columns)+')'
         args.extend([query]*len(columns))
@@ -164,10 +176,15 @@ async def rows(gid, table, limit=100, offset=0, query=''):
                 for item in items:item['claims']=[dict(c) for c in claims if c['user_id']==item['user_id']]
     return {'items':items,'total':total}
 
-async def cursor(gid,cid,*,reset=False):
+async def cursor(gid,cid,*,reset=False,version=None):
     async with connection() as db:
+        await db.execute('BEGIN IMMEDIATE')
         if reset: await db.execute('DELETE FROM rp_cursors WHERE guild_id=? AND channel_id=?',(str(gid),str(cid)))
-        await db.execute("INSERT OR IGNORE INTO rp_cursors VALUES(?,?,NULL,?,'queued',0,'',?)",(str(gid),str(cid),time.time()-RETENTION,time.time()))
+        await db.execute("INSERT OR IGNORE INTO rp_cursors(guild_id,channel_id,last_id,since,state,count,error,updated_at) VALUES(?,?,NULL,?,'queued',0,'',?)",(str(gid),str(cid),time.time()-RETENTION,time.time()))
+        if version is not None:
+            await db.execute("UPDATE rp_cursors SET last_id=NULL,since=?,state=CASE WHEN state='paused' THEN 'paused' ELSE 'queued' END,count=0,error='',parser_version=?,updated_at=? "
+                "WHERE guild_id=? AND channel_id=? AND parser_version!=?",
+                (time.time()-RETENTION,int(version),time.time(),str(gid),str(cid),int(version)))
         await db.commit()
         return dict(await (await db.execute('SELECT * FROM rp_cursors WHERE guild_id=? AND channel_id=?',(str(gid),str(cid)))).fetchone())
 

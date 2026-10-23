@@ -27,6 +27,10 @@ def card(gid,data=None,explanation='',degraded=False,error=None):
                 rid=roblox['roblox_id']
                 status=t('Manuell zugeordnet · Besitz nicht bestätigt','Manually linked · ownership unverified') if roblox['status']=='manual' else t('Eigenangabe · Besitz nicht bestätigt','Self-reported · ownership unverified')
                 lines.extend([f"**Roblox:** [{discord.utils.escape_markdown(roblox['name'])}](https://www.roblox.com/users/{rid}/profile)",f"**Roblox ID:** `{rid}`",f"-# {status}"])
+                if roblox.get('display_name'):
+                    lines.append(f"**{t('Roblox-Anzeigename','Roblox display name')}:** {discord.utils.escape_mentions(discord.utils.escape_markdown(roblox['display_name']))}")
+                if roblox.get('submitted_display_name') and roblox['submitted_display_name']!=roblox.get('display_name'):
+                    lines.append(f"**{t('Angegebener Anzeigename','Submitted display name')}:** {discord.utils.escape_mentions(discord.utils.escape_markdown(roblox['submitted_display_name']))}")
             else:lines.append(t('Roblox: Zuordnung widersprüchlich – im Dashboard prüfen.','Roblox: conflicting claims — review in the dashboard.') if roblox else t('Roblox: noch nicht zugeordnet.','Roblox: not linked yet.'))
             if 'shifts' in data:
                 shifts=data['shifts'];own=next((s for s in shifts or [] if s['user_id']==uid),None)

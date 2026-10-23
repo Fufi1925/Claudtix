@@ -1,5 +1,6 @@
 """Parse untrusted log data without asking an LLM to invent actor identities."""
 import re
+import unicodedata
 from urllib.parse import urlparse
 from utils.ticket_ai_scan import _redact
 
@@ -26,12 +27,64 @@ def identity(value):
         return {'id':'','name':label[1]}
     return None
 
-def control_identity(content):
-    value=str(content).strip()
-    # A single self-submitted name/link, optionally with an explicit label.
-    value=re.sub(r'^(?:roblox(?:[- ]?(?:name|username))?|benutzername|username)\s*[:=]\s*','',value,flags=re.I)
+CONTROL_VERSION = 2
+CONTROL_LABEL = re.compile(
+    r'(?<![\w@])(?:(?P<display>anzeige[\s_-]*name|display[\s_-]*name|anzeige)|'
+    r'(?P<user>@?name|roblox(?:[\s_-]*(?:benutzername|username|name))?|benutzername|username|in[\s_-]*game[\s_-]*name))'
+    r'(?=\s|[:=]|$)\s*[:=]?\s*', re.I)
+
+
+def _control_candidate(value):
+    value=value.strip()
+    if value.startswith('@') and USERNAME.fullmatch(value[1:]):
+        value=value[1:]
+    # Require a complete value; free text containing a link is not a claim.
+    if USERNAME.fullmatch(value) or PROFILE.fullmatch(value) or MARKDOWN.fullmatch(value):
+        return identity(value)
+    return None
+
+
+def control_submission(content):
+    """Read one self-reported username plus an optional, distinct display name.
+
+    Channel-specific structured formats only; never choose a display name as
+    a fallback username, and never turn a Discord mention into an owner claim.
+    """
+    value=unicodedata.normalize('NFKC',str(content)).strip()
+    if not value or len(value)>4000 or SECRET.search(value):return None
+    if re.search(r'<[@#][^>]*>|@(?:everyone|here)\b',value,re.I):return None
+    value=re.sub(r'(?m)^\s{0,3}(?:#{1,6}\s+|>\s?)','',value)
+    value=value.replace('**','').replace('`','')
+    value=re.sub(r'(?<!\w)__([^\n]+?)__(?!\w)',r'\1',value)
     if len(PROFILE.findall(value))>1:return None
-    return identity(value)
+    direct=_control_candidate(value)
+    if direct:return direct | {'submitted_display_name':''}
+    labels=[match for match in CONTROL_LABEL.finditer(value)
+            if match.group('display') or ':' in match[0] or '=' in match[0]
+            or match.group('user').casefold()=='@name']
+    if not labels:return None
+    head=value[:labels[0].start()].strip()
+    fields={}
+    for index,label in enumerate(labels):
+        key='display' if label.group('display') else 'user'
+        if key in fields:return None
+        fields[key]=value[label.end():labels[index+1].start() if index+1<len(labels) else len(value)].strip()
+    username=fields.get('user',head)
+    if head and 'user' in fields:
+        # Common format: "RobloxUser @name\nAnzeigename: Display".
+        if fields['user'] or not labels[0].group('user') or labels[0].group('user').casefold()!='@name':return None
+        username=head
+    if not username:return None
+    candidate=_control_candidate(username)
+    if not candidate:return None
+    display=fields.get('display','')
+    if 'display' in fields and (not display or len(display)>100 or '\n' in display or '\r' in display or '://' in display):return None
+    return candidate | {'submitted_display_name':clean(display,100)}
+
+
+def control_identity(content):
+    value=control_submission(content)
+    return {'id':value['id'],'name':value['name']} if value else None
 
 def parse_embed(embed,mapping=None):
     data=embed.to_dict() if hasattr(embed,'to_dict') else embed

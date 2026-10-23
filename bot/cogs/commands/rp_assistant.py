@@ -6,7 +6,7 @@ import time
 from datetime import datetime, timezone
 import discord
 from discord.ext import commands,tasks
-from utils import rp_store as store,rp_assistant as service,rp_views as views
+from utils import rp_store as store,rp_assistant as service,rp_views as views,rp_parser as parser
 
 LOG=logging.getLogger(__name__)
 
@@ -155,7 +155,7 @@ class RPAssistant(commands.Cog):
 
     async def batch(self,guild,config,source):
         cid=source['channel_id'];channel=guild.get_channel(int(cid))
-        cursor=await store.cursor(guild.id,cid)
+        cursor=await store.cursor(guild.id,cid,version=parser.CONTROL_VERSION if source['kind']=='control' else None)
         if cursor['state']=='paused':return
         after=discord.Object(id=int(cursor['last_id'])) if cursor['last_id'] else datetime.fromtimestamp(cursor['since'],timezone.utc)
         count=0;warning=""
@@ -179,7 +179,7 @@ class RPAssistant(commands.Cog):
 
     async def refresh_profile(self,gid,guild,config):
         async with store.connection() as db:
-            profiles=await (await db.execute('SELECT user_id,roblox_id,status,name FROM rp_profiles WHERE guild_id=? ORDER BY user_id LIMIT 1 OFFSET ?',
+            profiles=await (await db.execute('SELECT user_id,roblox_id,status,name,display_name FROM rp_profiles WHERE guild_id=? ORDER BY user_id LIMIT 1 OFFSET ?',
                 (str(gid),self.member_cursor.get(gid,0)))).fetchall()
         if profiles:
             self.member_cursor[gid]=self.member_cursor.get(gid,0)+1
@@ -195,10 +195,11 @@ class RPAssistant(commands.Cog):
             profile=profiles[0]
             try:
                 async with asyncio.timeout(3):resolved=await service.resolve({'id':profile['roblox_id']})
-                if resolved['name']!=profile['name']:
+                display_name=resolved.get('display_name',profile['display_name'])
+                if resolved['name']!=profile['name'] or display_name!=profile['display_name']:
                     async with store.connection() as db:
-                        await db.execute('UPDATE rp_profiles SET name=? WHERE guild_id=? AND user_id=? AND roblox_id=?',
-                            (resolved['name'],str(gid),profile['user_id'],profile['roblox_id']))
+                        await db.execute('UPDATE rp_profiles SET name=?,display_name=? WHERE guild_id=? AND user_id=? AND roblox_id=?',
+                            (resolved['name'],display_name,str(gid),profile['user_id'],profile['roblox_id']))
                         await db.commit()
             except (service.RPError,TimeoutError):pass
 
@@ -221,7 +222,7 @@ class RPAssistant(commands.Cog):
                 if not guild:continue
                 if not self.active(gid,config):continue
                 for source in service.readable_sources(guild,config):
-                    cursor=await store.cursor(gid,source['channel_id'])
+                    cursor=await store.cursor(gid,source['channel_id'],version=parser.CONTROL_VERSION if source['kind']=='control' else None)
                     if cursor['state']!='paused':choices.append((cursor['updated_at'],guild,config,source))
             if choices:
                 _,guild,config,source=min(choices,key=lambda item:item[0])

@@ -79,7 +79,7 @@ class RPTests(unittest.IsolatedAsyncioTestCase):
         self.assertIsNone(parser.parse_embed(embed(author='@unknown')))
 
     def test_no_url_host_or_username_guessing_and_secret_redaction(self):
-        for value in ['https://roblox.com.evil/users/42/profile','https://evil.com/users/42/profile','Paul Alex','@Paul','https://roblox.com/users/42.evil']:
+        for value in ['https://roblox.com.evil/users/42/profile','https://evil.com/users/42/profile','Paul Alex','<@123456789012345678>','https://roblox.com/users/42.evil']:
             self.assertIsNone(parser.control_identity(value),value)
         self.assertEqual(parser.control_identity('Roblox: Paul_123')['name'],'Paul_123')
         self.assertNotIn('supersecret',parser.clean('token=supersecret'))
@@ -251,6 +251,186 @@ class RPTests(unittest.IsolatedAsyncioTestCase):
         with patch.object(service,'resolve',AsyncMock(side_effect=service.RPError('roblox_missing'))):
             self.assertEqual(await service.ingest(msg,source),'unresolved_profile')
         self.assertEqual((await store.rows(GID,'rp_profiles'))['total'],0)
+
+    def screenshot_submissions(self):
+        return [
+            ('Ciwansmk201','Ciwansmk201',''),
+            ('dean132010','dean132010',''),
+            ('maxpau37','maxpau37',''),
+            ('Ali_baba3766399 @name\n\nAnzeige Name: Banane_nimtif','Ali_baba3766399','Banane_nimtif'),
+            ('@Name: Prime_lven27\nAnzeigeName: PrimeVex','Prime_lven27','PrimeVex'),
+            ('@Name: SchoasOrgel Anzeige\nName: Sevi','SchoasOrgel','Sevi'),
+            ('@APXDR1P Anzeige name: OGHexx','APXDR1P','OGHexx'),
+            ('# **@Name: Bettsy79**\n## **Anzeigename: Bettsy79**','Bettsy79','Bettsy79'),
+            ('Name: Habibi2015000\nAnzeigename: RimuruTV','Habibi2015000','RimuruTV'),
+            ('Name: btwichhassedich\nAnzeigename\nbtwichhassedich','btwichhassedich','btwichhassedich'),
+            ('Name: 809tuan\nAnzeigename:809tuan','809tuan','809tuan'),
+            ('Name: Stuli87\nAnzeige Auraagency','Stuli87','Auraagency'),
+            ('Name: Tox1c_kp Anzeige: Brk47','Tox1c_kp','Brk47'),
+        ]
+
+    def test_control_parser_handles_screenshot_names_labels_linebreaks_and_markdown(self):
+        for content,name,display in self.screenshot_submissions()+[
+            ('@Paul','Paul',''),
+            ('__Username: `Foo_bar`__\nDisplay Name = My Display','Foo_bar','My Display'),
+            ('Anzeigename: Paul\nRoblox-Name: Paul_123','Paul_123','Paul'),
+            ('Name: Roblox\nAnzeigename: Name','Roblox','Name'),
+            ('[Profile](https://www.roblox.com/users/42/profile)\nAnzeigename: Paul','','Paul'),
+        ]:
+            with self.subTest(content=content):
+                parsed=parser.control_submission(content)
+                self.assertIsNotNone(parsed)
+                self.assertEqual(parsed['name'],name or 'Profile')
+                self.assertEqual(parsed['submitted_display_name'],display)
+
+    def test_control_parser_rejects_display_only_mentions_multiple_names_and_freestyle(self):
+        for content in ('Anzeigename: Paul','Anzeige Name: Paul','Display Name: Paul',
+                        'Name: Paul\nName: Alex','Name: Paul Alex\nAnzeige: One',
+                        'Name: Paul\nAnzeigename: One\nAnzeigename: Two',
+                        'Name: <@123456789012345678>\nAnzeige: Paul',
+                        'Name: Paul\nAnzeige: @everyone','Name: Paul\nAnzeige: https://evil.test',
+                        'Please link Paul to me','Name: https://roblox.com.evil/users/42/profile',
+                        'Name: Paul\nDisplay name:', 'token=private\nName: Paul'):
+            with self.subTest(content=content):self.assertIsNone(parser.control_submission(content))
+
+    async def test_screenshot_scan_resolves_username_only_and_keeps_canonical_and_submitted_display_names(self):
+        source=self.config['sources'][0]|{'kind':'control'}
+        examples=self.screenshot_submissions()
+        lookup={name.casefold():(1000+i,name,display) for i,(_,name,display) in enumerate(examples)}
+        original=httpx.AsyncClient;requests=[]
+        def handle(request):
+            requests.append(request)
+            self.assertEqual(request.url.host,'users.roblox.com')
+            self.assertEqual(request.url.path,'/v1/usernames/users')
+            names=json.loads(request.content)['usernames']
+            self.assertEqual(len(names),1)
+            rid,name,_=lookup[names[0].casefold()]
+            return httpx.Response(200,json={'data':[{'id':rid,'name':name,'displayName':'OfficialDisplay'+str(rid)}]})
+        with patch.object(service.httpx,'AsyncClient',side_effect=lambda **kwargs:original(transport=httpx.MockTransport(handle),**kwargs)):
+            for i,(content,_,_) in enumerate(examples):
+                message=self.message(mid=MID+i,content=content,bot=False)
+                message.author.id=UID+i
+                await service.ingest(message,source)
+        records=(await store.rows(GID,'rp_profiles'))['items']
+        self.assertEqual(len(records),len(examples))
+        self.assertEqual(len(requests),len(examples))
+        for row in records:
+            i=int(row['user_id'])-UID
+            self.assertEqual(row['roblox_id'],str(1000+i))
+            self.assertEqual(row['display_name'],'OfficialDisplay'+str(1000+i))
+            self.assertEqual(row['submitted_display_name'],examples[i][2])
+            self.assertEqual(row['status'],'self_reported')
+            self.assertEqual(row['message_id'],str(MID+i))
+
+    async def test_profile_display_metadata_survives_edits_deletion_fallback_and_manual_override(self):
+        await store.replace_message(GID,CID,MID,time.time()-10,claim=(UID,'42','Police'),
+            claim_display_name='Official One',claim_submitted_display_name='Submitted One')
+        await store.replace_message(GID,CID,MID+1,time.time(),claim=(UID,'42','Police'),
+            claim_display_name='Official Two',claim_submitted_display_name='Submitted Two')
+        await store.replace_message(GID,CID,MID+1,time.time())
+        row=(await store.rows(GID,'rp_profiles'))['items'][0]
+        self.assertEqual((row['display_name'],row['submitted_display_name']),('Official One','Submitted One'))
+        await store.correct(GID,UID,dict(id='42',name='Police',display_name='Manual Display'),ADMIN)
+        await store.replace_message(GID,CID,MID+2,time.time(),claim=(UID,'42','Police'),claim_display_name='Ignored')
+        row=(await store.rows(GID,'rp_profiles',query='Manual Display'))['items'][0]
+        self.assertEqual(row['display_name'],'Manual Display')
+        self.assertEqual(row['submitted_display_name'],'')
+
+    async def test_live_source_messages_and_edits_update_the_same_discord_association(self):
+        source=self.config['sources'][0]|{'kind':'control'}
+        config=self.config|{'sources':[source]}
+        await store.save(GID,config,ADMIN);self.cog.configs[GID]=config
+        message=self.message(content='@Name: Police\nAnzeigename: Submitted Before',bot=False)
+        worker=asyncio.create_task(self.cog.consume(self.cog.queue))
+        try:
+            with patch.object(service,'resolve',AsyncMock(return_value=dict(id='42',name='Police',display_name='Official'))):
+                await self.cog.on_message(message)
+                await asyncio.wait_for(self.cog.queue.join(),2)
+                first=(await store.rows(GID,'rp_profiles'))['items'][0]
+                self.assertEqual(first['submitted_display_name'],'Submitted Before')
+                message.content='Name: Police\nAnzeigename: Submitted After'
+                message.edited_at=__import__('datetime').datetime.now(__import__('datetime').timezone.utc)
+                self.source.fetch_message=AsyncMock(return_value=message)
+                await self.cog.on_raw_message_edit(types.SimpleNamespace(guild_id=GID,channel_id=CID,message_id=MID))
+                await asyncio.wait_for(self.cog.queue.join(),2)
+            records=await store.rows(GID,'rp_profiles')
+            self.assertEqual(records['total'],1)
+            self.assertEqual(records['items'][0]['user_id'],str(UID))
+            self.assertEqual(records['items'][0]['submitted_display_name'],'Submitted After')
+            self.assertEqual(records['items'][0]['display_name'],'Official')
+        finally:
+            worker.cancel();await asyncio.gather(worker,return_exceptions=True)
+
+    async def test_updated_control_parser_rewinds_once_and_respects_paused_or_log_sources(self):
+        await store.cursor(GID,CID)
+        await store.checkpoint(GID,CID,last_id=str(MID),state='synced',count=300)
+        cursor=await store.cursor(GID,CID,version=parser.CONTROL_VERSION)
+        self.assertEqual((cursor['last_id'],cursor['count'],cursor['state']),(None,0,'queued'))
+        await store.checkpoint(GID,CID,last_id=str(MID+1),state='paused',count=7)
+        cursor=await store.cursor(GID,CID,version=parser.CONTROL_VERSION)
+        self.assertEqual((cursor['last_id'],cursor['count'],cursor['state']),(str(MID+1),7,'paused'))
+        cursor=await store.cursor(GID,CID,version=parser.CONTROL_VERSION+1)
+        self.assertEqual((cursor['last_id'],cursor['count'],cursor['state']),(None,0,'paused'))
+        await store.cursor(GID,CID+10)
+        await store.checkpoint(GID,CID+10,last_id=str(MID),state='synced',count=99)
+        cursor=await store.cursor(GID,CID+10)
+        self.assertEqual((cursor['last_id'],cursor['count'],cursor['state']),(str(MID),99,'synced'))
+
+    async def test_legacy_synced_control_source_is_re_read_by_actual_scan_batch(self):
+        source=self.config['sources'][0]|{'kind':'control'}
+        config=self.config|{'sources':[source]}
+        await store.save(GID,config,ADMIN);self.cog.configs[GID]=config
+        await store.cursor(GID,CID)
+        await store.checkpoint(GID,CID,last_id=str(MID+100),state='synced',count=100)
+        history_calls=[]
+        async def history(**kwargs):
+            history_calls.append(kwargs)
+            yield self.message(content='Name: Police\nAnzeigename: Submitted',bot=False)
+        self.source.history=history
+        with patch.object(service,'resolve',AsyncMock(return_value=dict(id='42',name='Police',display_name='Official'))):
+            await self.cog.batch(self.guild,config,source)
+        self.assertIsInstance(history_calls[0]['after'],__import__('datetime').datetime)
+        cursor=await store.cursor(GID,CID)
+        self.assertEqual((cursor['last_id'],cursor['count'],cursor['state']),(str(MID),1,'synced'))
+        self.assertEqual(cursor['parser_version'],parser.CONTROL_VERSION)
+        self.assertEqual((await store.rows(GID,'rp_profiles'))['items'][0]['display_name'],'Official')
+
+    async def test_ambiguous_control_input_does_not_search_the_display_name(self):
+        source=self.config['sources'][0]|{'kind':'control'}
+        with patch.object(service,'resolve',AsyncMock()) as resolve:
+            warning=await service.ingest(self.message(content='Anzeigename: Paul',bot=False),source)
+            resolve.assert_not_awaited()
+        self.assertEqual(warning,'control_format_unrecognized')
+        self.assertEqual((await store.rows(GID,'rp_profiles'))['total'],0)
+
+    async def test_old_profile_and_cursor_schema_migrate_without_losing_associations(self):
+        await store.replace_message(GID,CID,MID,time.time(),claim=(UID,'42','Police'))
+        await store.cursor(GID,CID)
+        await store.checkpoint(GID,CID,last_id=str(MID),count=15)
+        with sqlite3.connect(store.DB_PATH) as db:
+            for table in ('rp_profiles','rp_claims'):
+                for column in ('display_name','submitted_display_name'):
+                    db.execute(f'ALTER TABLE {table} DROP COLUMN {column}')
+            db.execute('ALTER TABLE rp_cursors DROP COLUMN parser_version')
+        store._initialized.discard(store.DB_PATH)
+        row=(await store.rows(GID,'rp_profiles'))['items'][0]
+        self.assertEqual((row['roblox_id'],row['display_name'],row['submitted_display_name']),('42','',''))
+        self.assertEqual((await store.cursor(GID,CID))['last_id'],str(MID))
+
+    async def test_public_display_name_refresh_and_localized_facts_card(self):
+        await store.correct(GID,UID,dict(id='42',name='Police',display_name='Before'),ADMIN)
+        with patch.object(service,'resolve',AsyncMock(return_value=dict(id='42',name='Renamed',display_name='After'))):
+            await self.cog.refresh_profile(GID,self.guild,self.config)
+        row=(await store.rows(GID,'rp_profiles'))['items'][0]
+        self.assertEqual((row['name'],row['display_name']),('Renamed','After'))
+        for lang in ('de','en'):
+            with patch.dict(guild_locale._languages,{GID:lang}):
+                view=views.card(GID,dict(profile=dict(user_id=str(UID),team=True,roblox=row|{'submitted_display_name':'Submitted'})))
+                raw=json.dumps(view.to_components(),ensure_ascii=False)
+                self.assertIn('After',raw);self.assertIn('Submitted',raw)
+                self.assertIn('Roblox-Anzeigename' if lang=='de' else 'Roblox display name',raw)
+                self.assertIn('https://www.roblox.com/users/42/profile',raw)
+                view.stop()
 
     async def test_name_resolution_uses_only_official_api_and_canonical_identity(self):
         original=httpx.AsyncClient;calls=[]

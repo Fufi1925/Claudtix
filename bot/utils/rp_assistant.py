@@ -106,6 +106,8 @@ async def resolve(identity):
                 data=rows[0]
             value={'id':str(int(data['id'])),'name':str(data['name'])[:100]}
             if not parser.USERNAME.fullmatch(value['name']):raise RPError('roblox')
+            if isinstance(data.get('displayName'),str) and data['displayName'].strip():
+                value['display_name']=parser.clean(data['displayName'].strip(),100)
     except RPError:raise
     except (httpx.HTTPError,KeyError,ValueError,TypeError,TimeoutError):raise RPError('roblox') from None
     if len(_cache)>2000:_cache.clear()
@@ -119,9 +121,9 @@ async def ingest(message,source):
     edited=getattr(message,'edited_at',None)
     if edited and kind in {'control','knowledge'}:at=max(at,edited.timestamp())
     if at<time.time()-store.RETENTION:return
-    claim=knowledge=None;events=[]
+    claim=knowledge=None;events=[];claim_display_name=claim_submitted_display_name=''
     if kind=='control' and not message.author.bot and not message.webhook_id:
-        candidate=parser.control_identity(message.content)
+        candidate=parser.control_submission(message.content)
         if candidate:
             try:profile=await resolve(candidate)
             except RPError as error:
@@ -129,6 +131,8 @@ async def ingest(message,source):
                 await store.replace_message(gid,cid,mid,at)
                 return 'unresolved_profile'
             claim=(message.author.id,profile['id'],profile['name'])
+            claim_display_name=profile.get('display_name','')
+            claim_submitted_display_name=candidate['submitted_display_name']
     elif kind=='knowledge' and not message.author.bot and not message.webhook_id:
         content=parser.clean(message.content,2000).strip()
         if content:knowledge=(message.author.id,content)
@@ -150,7 +154,9 @@ async def ingest(message,source):
             events.append(dict(kind=value['external_state'] if value['external_state']!='event' else value['kind'],action=value['action'],
                 actor_roblox=actor['id'],actor_name=actor['name'],target_roblox=victim['id'] if victim else '',target_name=victim['name'] if victim else ''))
     else:return
-    await store.replace_message(gid,cid,mid,at,claim=claim,events=events,knowledge=knowledge)
+    await store.replace_message(gid,cid,mid,at,claim=claim,events=events,knowledge=knowledge,
+        claim_display_name=claim_display_name,claim_submitted_display_name=claim_submitted_display_name)
+    if kind=='control' and str(message.content).strip() and not claim:return 'control_format_unrecognized'
     if kind=='logs' and message.embeds and not events:return 'log_format_unrecognized'
 
 async def native_rows(path,table,gid,columns,where='',args=(),limit=5000,allow_partial=False):
