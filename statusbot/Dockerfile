@@ -17,6 +17,7 @@ COPY statusbot/ ./statusbot/
 COPY bot/assets/emojis/cloudtix/ ./statusbot/assets/emojis/cloudtix/
 # Public URL normalization also migrates existing settings to the new domain.
 COPY bot/utils/links.py ./statusbot/public_links.py
+COPY bot/utils/gateway_presence.py ./statusbot/gateway_presence.py
 
 # The message builder is shared with the main bot rather than copied.
 # Two versions of "how do we turn dashboard JSON into a Discord message"

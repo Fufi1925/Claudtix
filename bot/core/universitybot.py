@@ -38,18 +38,13 @@ extensions: List[str] = [
 ]
 
 class universitybot(commands.AutoShardedBot):
-    # Der Online-Status des Bots -- an genau einer Stelle.
-    #
-    # Er stand vorher zweimal da: einmal im Konstruktor und implizit in
-    # der Presence-Schleife, die ihn ohne `status=` wieder auf "online"
-    # zurücksetzte. Zwei Quellen für denselben Wert laufen auseinander,
-    # und genau das ist passiert.
-    #
-    # Auf "online": der Bot soll ansprechbar wirken. Vorher stand hier
-    # do_not_disturb, was ihn dauerhaft rot erscheinen ließ.
+    # Availability is independent of the Discord VR client properties sent
+    # at IDENTIFY. Discord has no separate Status.vr value.
     PRESENCE_STATUS = discord.Status.online
 
     def __init__(self, *arg, **kwargs):
+        from utils.gateway_presence import install
+        install()
         intents = discord.Intents.all()
         intents.presences = True
         intents.members = True

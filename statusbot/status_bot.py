@@ -42,6 +42,16 @@ from pathlib import Path
 import aiohttp
 import discord
 
+try:
+    from gateway_presence import install as install_vr_presence
+except ModuleNotFoundError as error:
+    if error.name != "gateway_presence":
+        raise
+    # Local checkout: load the standalone helper without utils/__init__ or
+    # any main-bot configuration/database imports. Docker copies this file.
+    from runpy import run_path
+    install_vr_presence = run_path(str(Path(__file__).resolve().parent.parent / "bot/utils/gateway_presence.py"))["install"]
+
 import history
 from view import HistoryView, IncidentView
 from service_errors import MainServiceError
@@ -205,6 +215,7 @@ class Health:
 
 class StatusBot(discord.Client):
     def __init__(self) -> None:
+        install_vr_presence()
         # Still almost nothing: no members, no presences, no reactions.
         #
         # message_content is the exception, and only when asked for.
