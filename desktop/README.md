@@ -141,12 +141,29 @@ Konfiguration und WSL-Dateisystem: `%LOCALAPPDATA%\CloudTIX-PC-Host`.
 Eine v1-Konfiguration wird übernommen. Dieses Verzeichnis oder die Distribution
 nicht löschen, wenn die Daten weiterhin gebraucht werden.
 
+Wenn der Start bei „Vorhandene Serverdaten automatisch erkennen“ abbricht,
+zeigt Version 5 vor der allgemeinen Host-Meldung einen sicheren `[Speicher]`-Code:
+
+- `AIVEN_CONNECTION`: PostgreSQL in Aiven muss „Running“ sein. Service-URI und
+  Netzwerkfreigabe für den PC prüfen; danach erneut starten.
+- `AIVEN_AUTH` / `AIVEN_TLS`: Den vollständigen ursprünglichen ENV-Block mit
+  aktueller `AIVEN_DATABASE_URL` und vollständiger `AIVEN_CA_CERT` desselben
+  Dienstes erneut einfügen. Keine einzelnen Secrets im Chat veröffentlichen.
+- `AIVEN_DNS`: Namensauflösung/Internet in Windows und WSL prüfen.
+- `LOCAL_SPACE` / `LOCAL_ACCESS` / `LOCAL_LOCKED`: Speicherplatz, Rechte oder
+  parallele Host-Prozesse prüfen. Vorhandene Daten und die WSL-Distribution erhalten.
+
+Die Fehlerklassifikation gibt ausschließlich feste Hilfetexte aus, keine
+Treiberfehlermeldungen mit Verbindungsdaten. Ein unbekannter Fehler bleibt
+`STORAGE_UNKNOWN`; die EXE weicht niemals auf einen leeren Ersatzbestand aus.
+Beim Wechsel zur neuen EXE zuerst den alten Starter vollständig schließen.
+
 ## Build und Prüfung
 
 Python 3, Go ab 1.24:
 
 ```
-python desktop/build.py --go go --output artifacts/CloudTIX-PC-Host-v4.exe
+python desktop/build.py --go go --output artifacts/CloudTIX-PC-Host-v5.exe
 cd desktop
 go test -race -count=1 ./...
 go vet ./...

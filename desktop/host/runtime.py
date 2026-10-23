@@ -107,6 +107,9 @@ def main():
         from storage import StorageSetupError
         if isinstance(error, StorageSetupError):
             print('[Speicher] ' + str(error), flush=True)
+        else:
+            from diagnostics import storage_diagnostic
+            print('[Speicher] ' + storage_diagnostic(error), flush=True)
         raise
     if STOP.is_set() or time.monotonic() - LAST_HEARTBEAT > 45:
         return

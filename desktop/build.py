@@ -78,7 +78,7 @@ def build_payload():
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--go', default='go', help='Actual Go compiler executable')
-    parser.add_argument('--output', type=Path, default=ROOT.parent / 'artifacts' / 'CloudTIX-PC-Host-v4.exe')
+    parser.add_argument('--output', type=Path, default=ROOT.parent / 'artifacts' / 'CloudTIX-PC-Host-v5.exe')
     parser.add_argument('--payload-only', action='store_true')
     args = parser.parse_args()
     archive = build_payload()

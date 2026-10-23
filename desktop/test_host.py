@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import contextlib
+import errno
 import importlib.util
 import io
 import json
@@ -32,6 +33,55 @@ def module(name, path):
 
 builder = module('pc_builder', HERE / 'build.py')
 storage = module('pc_storage', HERE / 'host/storage.py')
+diagnostics = module('pc_diagnostics', HERE / 'host/diagnostics.py')
+
+
+class StorageDiagnostics(unittest.TestCase):
+    def test_classifies_driver_errors_without_echoing_credentials_or_sql(self):
+        secret = 'postgresql://private-user:DO-NOT-PRINT@private-host:1234/private-db'
+        cases = [
+            ('password authentication failed', '28P01', 'AIVEN_AUTH'),
+            ('certificate verify failed', None, 'AIVEN_TLS'),
+            ('could not translate host name', None, 'AIVEN_DNS'),
+            ('connection refused', None, 'AIVEN_CONNECTION'),
+            ('timeout expired', None, 'AIVEN_CONNECTION'),
+            ('server unavailable', '08006', 'AIVEN_CONNECTION'),
+            ('SELECT private_data FROM internal', '42501', 'AIVEN_PERMISSION'),
+            ('missing relation', '42P01', 'AIVEN_DATABASE'),
+            ('canceling statement', '57014', 'AIVEN_QUERY_TIMEOUT'),
+            ('unknown failure', None, 'STORAGE_UNKNOWN'),
+        ]
+        for message, state, code in cases:
+            with self.subTest(code=code):
+                error = Exception(message + ' ' + secret)
+                error.sqlstate = state
+                result = diagnostics.storage_diagnostic(error)
+                self.assertTrue(result.startswith(code + ':'), result)
+                for private in ('private-user', 'DO-NOT-PRINT', 'private-host', 'private-db', 'SELECT private_data'):
+                    self.assertNotIn(private, result)
+
+    def test_distinguishes_local_storage_failures(self):
+        for error, code in [
+            (OSError(errno.ENOSPC, 'private path'), 'LOCAL_SPACE'),
+            (PermissionError(errno.EACCES, 'private path'), 'LOCAL_ACCESS'),
+            (sqlite3.OperationalError('database is locked'), 'LOCAL_LOCKED'),
+            (sqlite3.OperationalError('unable to open database file'), 'LOCAL_DATABASE'),
+        ]:
+            with self.subTest(code=code):
+                self.assertTrue(diagnostics.storage_diagnostic(error).startswith(code + ':'))
+
+    def test_runtime_reports_storage_diagnostic_and_does_not_launch_bot(self):
+        runtime = module('pc_runtime_diagnostic', HERE / 'host/runtime.py')
+        failure = Exception('connection refused postgresql://secret:password@private-host/db')
+        output = io.StringIO()
+        with patch.dict(sys.modules, {'storage': storage, 'diagnostics': diagnostics}), patch.object(storage, 'configure', side_effect=failure), patch.object(runtime, 'configure_environment'), patch.object(runtime.threading, 'Thread'), patch.object(runtime.signal, 'signal'), patch.object(runtime.subprocess, 'Popen') as launch, patch.object(sys, 'stdin', io.StringIO('{"values":{},"mode":"aiven"}\n')), contextlib.redirect_stdout(output):
+            with self.assertRaises(Exception) as caught:
+                runtime.main()
+        self.assertIs(caught.exception, failure)
+        launch.assert_not_called()
+        self.assertIn('[Speicher] AIVEN_CONNECTION:', output.getvalue())
+        self.assertNotIn('secret', output.getvalue())
+        self.assertNotIn('private-host', output.getvalue())
 
 
 class PackageSafety(unittest.TestCase):
