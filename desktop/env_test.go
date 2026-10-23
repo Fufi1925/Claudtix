@@ -81,6 +81,46 @@ func TestWholeBlockReplacementAndDataProtection(t *testing.T) {
 	}
 }
 
+func TestRotatedDatabaseURIReplacesSavedValueThroughLaunch(t *testing.T) {
+	for _, uri := range []string{
+		"postgresql://fixture:new-password@fixture.invalid:17003/defaultdb?sslmode=require",
+		"postgres://fixture:P%40ss%3A%25%23%2F%5C%6E@fixture.invalid:17003/defaultdb?sslmode=require",
+	} {
+		a := testApp(t)
+		a.config = Config{Mode: "aiven", Values: map[string]string{"TOKEN": "fixture", "AIVEN_DATABASE_URL": "postgresql://stale:old@old.invalid:1234/old"}}
+		raw := "TOKEN=fixture-token\nOWNER_IDS=1303627964734246944\nAIVEN_DATABASE_URL=\"" + uri + "\"\nAIVEN_CA_CERT=fixture-ca\nDASHBOARD_API_KEY=fixture-key\nNEXTAUTH_SECRET=fixture-session\n"
+		config, skipped, err := a.prepareENV(raw)
+		if err != nil {
+			t.Fatal(err)
+		}
+		a.probeIdentity = func(map[string]string) (botIdentity, error) {
+			return botIdentity{ID: "123456789012345678", Owner: "1303627964734246944"}, nil
+		}
+		persisted, started := false, false
+		a.persistConfig = func(c Config) error {
+			if c.Values["AIVEN_DATABASE_URL"] != uri {
+				t.Fatal("new URI changed before persistence")
+			}
+			persisted = true
+			return nil
+		}
+		a.installEnv = func() error { return nil }
+		a.startHost = func() error {
+			if a.config.Values["AIVEN_DATABASE_URL"] != uri {
+				t.Fatal("start reused stale or changed credentials")
+			}
+			started = true
+			return nil
+		}
+		if err := a.launch(config, skipped); err != nil {
+			t.Fatal(err)
+		}
+		if !persisted || !started {
+			t.Fatal("updated configuration did not reach persistence and start")
+		}
+	}
+}
+
 func TestSetupAutomaticallyInstallsThenStartsAndResumesAfterRestart(t *testing.T) {
 	a := testApp(t)
 	var order []string

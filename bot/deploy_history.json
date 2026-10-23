@@ -1,6 +1,12 @@
 {
  "commits": [
   {
+   "commit": "5de0642ebc1ced5b3655cc2aac05e3b26c3b3a30",
+   "at": "1792793021",
+   "subject": "PC-Host: Speicherfehler sicher unterscheiden und Reparaturhinweise anzeigen",
+   "body": "Beim Startabbruch während der Übernahme vorhandener Serverdaten zeigt der Host jetzt feste Diagnosecodes für Aiven-Verbindung, DNS, Anmeldung, Zertifikate, Berechtigungen, fehlende Tabellen und Abfragezeitlimits sowie lokale Speicher-, Rechte- und Sperrfehler. Treibertexte, URLs, SQL und Zugangsdaten werden niemals ausgegeben. Unbekannte Ursachen bleiben ausdrücklich unbestimmt; vorhandene Daten werden nicht gelöscht und es gibt keinen leeren Ersatzbestand.\n\nBedienung: Alten Starter schließen, neue Version 5 öffnen und bei Bedarf den vollständigen aktuellen ENV-Block desselben Aiven-Dienstes importieren. Die zusätzliche Speicherzeile nennt passende nächste Schritte. README ergänzt; Standardname des Windows-Builds auf v5 umgestellt.\n\nGeprüft: Neun Python-Hosttests einschließlich Fehlerklassifikation mit künstlichen Secrets, Startabbruch vor Bot-Prozessstart, bestehender lesender Datenübernahme und Prozessgruppen-Stopp erfolgreich. Quellpaket-Sicherheitsprüfung nach Paketaufbau erfolgreich. Go-Tests und go vet erfolgreich unter Linux. Kein Live-Test mit Nutzer-Secrets und keine Windows-/Aiven-Erfolgsmeldung behauptet. Änderungen ausschließlich lokal; kein Push und kein Deployment."
+  },
+  {
    "commit": "0c0acb1192f73a4cd24d896e9374c730c5a2bd9d",
    "at": "1792779627",
    "subject": "RP-Assistent: Team-Ingame-Namen aus strukturierten Kontrollnachrichten erkennen",

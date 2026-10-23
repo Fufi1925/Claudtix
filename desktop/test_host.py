@@ -15,6 +15,7 @@ import subprocess
 import sys
 import tempfile
 import time
+import types
 import unittest
 from unittest.mock import patch
 import zipfile
@@ -34,6 +35,66 @@ def module(name, path):
 builder = module('pc_builder', HERE / 'build.py')
 storage = module('pc_storage', HERE / 'host/storage.py')
 diagnostics = module('pc_diagnostics', HERE / 'host/diagnostics.py')
+
+
+class DirectDatabaseProbe(unittest.TestCase):
+    def load_probe(self):
+        source = (HERE / 'windows/test_database_connection.ps1').read_text(encoding='utf-8-sig')
+        embedded = source.split("$probe = @'\n", 1)[1].split("\n'@", 1)[0]
+        namespace = {'__name__': 'pc_database_probe'}
+        exec(compile(embedded, 'embedded_database_probe.py', 'exec'), namespace)
+        return namespace['probe_values']
+
+    def test_probe_uses_saved_values_and_only_reads_without_exposing_password(self):
+        from database import postgres
+        probe = self.load_probe()
+        queries = []
+        uri = 'postgresql://fixture-user:PRIVATE%40password@fixture.invalid:17003/defaultdb?sslmode=require'
+        values = {'AIVEN_DATABASE_URL': uri, 'AIVEN_CA_CERT': 'PRIVATE-CERT'}
+
+        class DB:
+            def execute(self, sql):
+                queries.append(sql)
+                return self
+            def fetchone(self):
+                return (1,)
+
+        @contextlib.contextmanager
+        def connection(**kwargs):
+            self.assertEqual(kwargs, {'read_only': True})
+            self.assertEqual(os.environ['AIVEN_DATABASE_URL'], uri)
+            self.assertEqual(os.environ['AIVEN_CA_CERT'], 'PRIVATE-CERT')
+            yield DB()
+
+        output = io.StringIO()
+        with patch.dict(os.environ, {'AIVEN_DATABASE_URL': 'stale-value'}, clear=False), patch.dict(sys.modules, {'diagnostics': diagnostics}), patch.object(postgres.Settings, 'from_environment', return_value=types.SimpleNamespace(url=uri)), patch.object(postgres, 'connection', connection), contextlib.redirect_stdout(output):
+            self.assertEqual(probe(values, ROOT), 0)
+        self.assertEqual(queries, ['SELECT 1'])
+        self.assertIn('AIVEN_OK:', output.getvalue())
+        self.assertIn('fixture.invalid', output.getvalue())
+        for value in ('PRIVATE', uri, 'stale-value'):
+            self.assertNotIn(value, output.getvalue())
+
+    def test_auth_rejection_does_not_disclose_raw_driver_error(self):
+        from database import postgres
+        probe = self.load_probe()
+        uri = 'postgresql://fixture-user:PRIVATE-password@fixture.invalid:17003/defaultdb'
+        failure = Exception('password authentication failed URI=' + uri)
+        output = io.StringIO()
+        with patch.dict(os.environ, {}, clear=False), patch.dict(sys.modules, {'diagnostics': diagnostics}), patch.object(postgres.Settings, 'from_environment', return_value=types.SimpleNamespace(url=uri)), patch.object(postgres, 'connection', side_effect=failure), contextlib.redirect_stdout(output):
+            self.assertEqual(probe({'AIVEN_DATABASE_URL':uri, 'AIVEN_CA_CERT':'PRIVATE-CERT'}, ROOT), 1)
+        self.assertIn('AIVEN_AUTH:', output.getvalue())
+        self.assertNotIn('PRIVATE', output.getvalue())
+        self.assertNotIn(uri, output.getvalue())
+
+    def test_invalid_saved_configuration_fails_before_connection(self):
+        from database import postgres
+        probe = self.load_probe()
+        output = io.StringIO()
+        with patch.dict(os.environ, {}, clear=False), patch.dict(sys.modules, {'diagnostics': diagnostics}), patch.object(postgres, 'connection') as connect, contextlib.redirect_stdout(output):
+            self.assertEqual(probe({}, ROOT), 2)
+        connect.assert_not_called()
+        self.assertIn('AIVEN_CONFIG:', output.getvalue())
 
 
 class StorageDiagnostics(unittest.TestCase):

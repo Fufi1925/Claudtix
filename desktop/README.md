@@ -158,6 +158,21 @@ Treiberfehlermeldungen mit Verbindungsdaten. Ein unbekannter Fehler bleibt
 `STORAGE_UNKNOWN`; die EXE weicht niemals auf einen leeren Ersatzbestand aus.
 Beim Wechsel zur neuen EXE zuerst den alten Starter vollständig schließen.
 
+Wenn `AIVEN_AUTH` trotz neu importierter Service-URI bleibt, gibt es einen
+separaten direkten Verbindungstest: `CloudTIX-Aiven-Pruefung.ps1` und
+`CloudTIX-Aiven-Pruefung.cmd` gemeinsam herunterladen bzw. das Diagnose-ZIP
+entpacken und die CMD öffnen. Unter demselben Windows-Konto wie der PC-Host
+ausführen; Administratorrechte sind nicht nötig. Der Test liest ausschließlich
+die vorhandene DPAPI-Konfiguration, übergibt nur URI/CA über stdin an die
+vorhandene CloudTIX-WSL-Umgebung und führt mit geprüfter TLS-Verbindung nur
+`SELECT 1` in einer schreibgeschützten Transaktion aus. Er startet keinen Bot.
+Er zeigt den angesprochenen Server, Port, Datenbank und Datenbanknutzer zum
+Vergleich mit Aiven sowie einen festen Ergebniscode. Passwörter, komplette
+URIs, Zertifikate, Treiberfehler und Passwort-Hashes werden nicht ausgegeben.
+Es gibt keine Klartext-Konfigurationsdatei und keinen Upload von Secrets.
+Ein Erfolg dieses Tests bestätigt die Datenbankanmeldung, noch nicht den
+vollständigen Bot-Start oder die Zuordnung des vorhandenen Datenbestands.
+
 ## Build und Prüfung
 
 Python 3, Go ab 1.24:
