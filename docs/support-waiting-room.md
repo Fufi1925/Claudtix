@@ -114,8 +114,11 @@ Alle Support-Warteraum-Karten (Fallstatus, Bewertung, Bestätigung und Fehler)
 verwenden Components V2 ohne Akzentfarbe oder seitlichen Farbstreifen.
 Die animierte Werbefußzeile hat einen transparenten statt schwarzen Hintergrund;
 Logo, Schrift und die animierten Linien bleiben sichtbar. Bot und Dashboard
-verwenden dieselbe GIF-Datei. Bei der nächsten normalen Bearbeitung einer
-bestehenden Fallkarte oder Bewertungs-DM wird auch ihr Banneranhang erneuert.
+verwenden dieselbe GIF-Datei. Eine gemeinsame Inhaltsversion sorgt dafür, dass
+gespeicherte Fallkarten und Bewertungs-DMs bei der Wartung automatisch einmal
+aktualisiert werden. Das ersetzt den vorhandenen Anhang ohne neue Nachricht
+oder erneuten Ping. Fehlende Originalnachrichten werden nicht neu erstellt;
+fehlgeschlagene Bearbeitungen bleiben für einen späteren Versuch vorgemerkt.
 
 Die Fußzeile ist als `bot/assets/support-footer.gif` enthalten. Nur für Änderungen
 an der Grafik: `python tools/build_support_footer.py` mit Pillow und DejaVuSans

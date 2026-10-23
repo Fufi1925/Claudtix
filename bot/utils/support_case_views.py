@@ -1,14 +1,13 @@
 """Photo-style Components V2 support cards with stable component IDs."""
 import json
-from pathlib import Path
 
 import discord
 
 from utils import dm_preferences, emoji, guild_locale
 from utils.panels import container
 from utils import support_cases as cases
+from utils.advertising_banner import FOOTER, ATTACHMENT_URL
 
-FOOTER = Path(__file__).resolve().parent.parent / "assets" / "support-footer.gif"
 CASE_BUTTON_PATTERN = r"cloudtix:sc:(S-[A-F0-9]{10}):(claim|close|transfer|comment|review|rate[1-5])"
 
 
@@ -28,7 +27,7 @@ def button(case, action, label, icon, disabled=False):
 def finish(box, *, show_banner=True):
     if show_banner:
         box.add_item(discord.ui.Separator())
-        box.add_item(discord.ui.MediaGallery(discord.MediaGalleryItem("attachment://support-footer.gif")))
+        box.add_item(discord.ui.MediaGallery(discord.MediaGalleryItem(ATTACHMENT_URL)))
     view = discord.ui.LayoutView(timeout=None)
     view.add_item(box)
     view._university_dm_custom_copy = True

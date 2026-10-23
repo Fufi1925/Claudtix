@@ -1,5 +1,7 @@
 """Build the compact animated CloudTIX footer with a transparent background."""
 from pathlib import Path
+from hashlib import sha256
+import json
 import shutil
 from PIL import Image, ImageDraw, ImageFont
 
@@ -29,4 +31,6 @@ OUTPUT.parent.mkdir(parents=True, exist_ok=True)
 frames[0].save(OUTPUT, save_all=True, append_images=frames[1:], duration=100, loop=0,
                transparency=255, background=255, disposal=2, optimize=False)
 shutil.copyfile(OUTPUT, ROOT / 'dashboard/public/support-footer.gif')
+metadata = {"filename": OUTPUT.name, "revision": sha256(OUTPUT.read_bytes()).hexdigest()[:12]}
+(ROOT / 'dashboard/lib/advertising-banner.json').write_text(json.dumps(metadata, indent=2) + "\n", encoding="utf-8")
 print(OUTPUT)

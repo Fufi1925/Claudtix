@@ -1,6 +1,7 @@
 "use client";
 
 import { cssColor } from "@/lib/message-color";
+import { ADVERTISING_BANNER_URL } from "@/lib/advertising-banner";
 import React from 'react';
 import { DiscordEmojiText } from './discord-emoji';
 
@@ -31,6 +32,6 @@ export function TeamUpdateMessagePreview({ title, body, colour, language, showBa
       return <div key={index} className="flex items-start gap-2.5"><span className="mt-0.5 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-white/[.045]"><DiscordEmojiText text={row[1]} /></span><p className="min-w-0 whitespace-pre-wrap break-words"><strong className="font-semibold text-[#dbdee1]">{row[2]}:</strong>{' '}<span className={mention ? (role ? 'rounded bg-emerald-500/10 px-1 text-emerald-400' : 'rounded bg-indigo-500/10 px-1 text-indigo-300') : ''}><Inline text={row[3]} language={language} /></span></p></div>;
     })}</div>
     {image && <img src={image} alt="" referrerPolicy="no-referrer" className="mt-5 max-h-64 w-full rounded-lg object-contain" />}
-    {showBanner && <div className="mt-5 border-t border-white/[.09] pt-3"><img data-team-branding src="/support-footer.gif" alt="CloudTIX" className="h-auto w-full" /></div>}
+    {showBanner && <div className="mt-5 border-t border-white/[.09] pt-3"><img data-team-branding src={ADVERTISING_BANNER_URL} alt="CloudTIX" className="h-auto w-full" /></div>}
   </article>;
 }

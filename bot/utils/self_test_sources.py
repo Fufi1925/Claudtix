@@ -9,6 +9,7 @@ DIRECTORIES = ('dashboard/app','dashboard/components','dashboard/lib','dashboard
 FILES = ('Dockerfile','start.sh','README.md','LICENSE','RAILWAY_DEPLOYMENT.md','SECURITY.md','ARCHITECTURE.md','bot/ARCHITECTURE.md','docker-compose.yml','.env.example',
     'dashboard/package.json','dashboard/next.config.js','dashboard/next.config.mjs',
     'dashboard/middleware.ts','dashboard/tailwind.config.ts','dashboard/tsconfig.json',
+    'dashboard/public/support-footer.gif',
     'bot/.env.example','bot/README.md','bot/LICENSE','statusbot/.env.example','louckup/.env.example')
 SUFFIXES = {'.py','.ts','.tsx','.js','.cjs','.mjs','.json','.css','.md','.yml','.yaml','.html','.svg','.sh','.txt','.conf'}
 MAX_BYTES = 64*1024*1024

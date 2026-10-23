@@ -1,9 +1,7 @@
 """Native Components V2 cards; the dashboard has its own presentation."""
 import discord
-from pathlib import Path
 from utils.panels import container
-
-FOOTER = Path(__file__).resolve().parent.parent / 'assets' / 'support-footer.gif'
+from utils.advertising_banner import FOOTER, ATTACHMENT_URL
 
 
 class TeamUpdateCard(discord.ui.LayoutView):
@@ -20,7 +18,7 @@ class TeamUpdateCard(discord.ui.LayoutView):
         if image_url:
             items.append(discord.ui.MediaGallery(discord.MediaGalleryItem(image_url)))
         if show_banner:
-            items += [discord.ui.Separator(), discord.ui.MediaGallery(discord.MediaGalleryItem('attachment://support-footer.gif'))]
+            items += [discord.ui.Separator(), discord.ui.MediaGallery(discord.MediaGalleryItem(ATTACHMENT_URL))]
         self.add_item(container(*items, accent_color=accent))
         # Already localized. Keep names, reasons and server-authored copy exact.
         for item in (heading, body):

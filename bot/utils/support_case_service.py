@@ -10,6 +10,7 @@ import time
 import discord
 
 from utils import dm_preferences, guild_modules, support_queue, team_operations
+from utils import advertising_banner
 from utils import support_cases as db
 from utils.support_case_views import CASE_BUTTON_PATTERN, FOOTER, case_view, rating_view, response_view, tr, case_language
 from utils.support_case_rooms import RoomError, move_participants
@@ -82,11 +83,24 @@ class SupportCases:
         show_banner = int(support_queue.banner_enabled(settings))
         dirty = await db.rows("SELECT * FROM support_cases WHERE guild_id=? AND "
                               "(updated_at>rendered_at OR (status='closed' AND dm_attempted=0) OR banner_visible!=? "
-                              "OR (dm_message_id IS NOT NULL AND dm_banner_visible!=?)) "
-                              "ORDER BY (status IN ('waiting','active')) DESC,updated_at LIMIT 100", (guild.id, show_banner, show_banner))
+                              "OR (dm_message_id IS NOT NULL AND dm_banner_visible!=?) "
+                              "OR (message_id IS NOT NULL AND banner_revision!=?) "
+                              "OR (dm_message_id IS NOT NULL AND dm_banner_revision!=?)) "
+                              "ORDER BY (updated_at>rendered_at OR (status='closed' AND dm_attempted=0)) DESC,"
+                              "(status IN ('waiting','active')) DESC,updated_at LIMIT 100",
+                              (guild.id, show_banner, show_banner, advertising_banner.REVISION, advertising_banner.REVISION))
+        banner_upgrades = 3  # Backfill old artwork gradually; live case changes take priority.
         for case in dirty:
             if time.time() < self.retry.get(case["id"], 0):
                 continue
+            artwork_only = (case["updated_at"] <= case["rendered_at"]
+                            and not (case["status"] == "closed" and not case["dm_attempted"])
+                            and bool(case["banner_visible"]) == bool(show_banner)
+                            and (not case["dm_message_id"] or bool(case["dm_banner_visible"]) == bool(show_banner)))
+            if artwork_only:
+                if banner_upgrades <= 0:
+                    continue
+                banner_upgrades -= 1
             await self.publish(guild, case, settings)
         await self.cleanup_rooms(guild)
 
@@ -152,14 +166,14 @@ class SupportCases:
                 else:
                     self.errors[guild.id] = "Message delivery could not be confirmed. No replacement is sent to avoid duplicates."
                 await db.rendered(case)
-                await db.presentation(case["id"], banner_visible=show_banner)
+                await db.presentation(case["id"], banner_visible=show_banner, banner_revision=advertising_banner.REVISION)
                 if case["message_id"]:
                     self.errors.pop(guild.id, None)
                     delivered = True
             except discord.NotFound:
                 # Deleted cards are not recreated behind the team's back.
                 await db.rendered(case)
-                await db.presentation(case["id"], banner_visible=show_banner)
+                await db.presentation(case["id"], banner_visible=show_banner, banner_revision=advertising_banner.REVISION)
                 self.errors[guild.id] = "The original case message was deleted. It will not be recreated."
             except discord.Forbidden:
                 if not case["message_id"]:
@@ -178,13 +192,14 @@ class SupportCases:
                 await self.notes_thread(guild, target, case)
         else:
             await db.rendered(case)
-            await db.presentation(case["id"], banner_visible=show_banner)
-        if case["dm_message_id"] and bool(case["dm_banner_visible"]) != show_banner:
+            await db.presentation(case["id"], banner_visible=show_banner, banner_revision=advertising_banner.REVISION)
+        if case["dm_message_id"] and (bool(case["dm_banner_visible"]) != show_banner
+                                      or case.get("dm_banner_revision") != advertising_banner.REVISION):
             try:
                 await self.edit_dm(case, settings=settings)
             except discord.NotFound:
                 # A removed original is never replaced with another DM.
-                await db.presentation(case["id"], dm_banner_visible=show_banner)
+                await db.presentation(case["id"], dm_banner_visible=show_banner, dm_banner_revision=advertising_banner.REVISION)
             except discord.HTTPException:
                 self.retry[case["id"]] = time.time() + 60
                 log.info("Could not update support feedback banner for %s", case["id"])
@@ -195,7 +210,7 @@ class SupportCases:
                 recipient = self.bot.get_user(case["user_id"]) or await self.bot.fetch_user(case["user_id"])
                 msg = await recipient.send(view=view, **artwork(show_banner), allowed_mentions=discord.AllowedMentions.none())
                 await db.update(case["id"], dm_channel_id=msg.channel.id, dm_message_id=msg.id)
-                await db.presentation(case["id"], dm_banner_visible=show_banner)
+                await db.presentation(case["id"], dm_banner_visible=show_banner, dm_banner_revision=advertising_banner.REVISION)
             except discord.HTTPException:
                 log.info("Support feedback DM unavailable for case %s", case["id"])
             finally:
@@ -252,8 +267,9 @@ class SupportCases:
             await channel.get_partial_message(case["dm_message_id"]).edit(view=view,
                 **artwork(show_banner, editing=True),
                 allowed_mentions=discord.AllowedMentions.none())
-            await db.presentation(case["id"], dm_banner_visible=show_banner)
+            await db.presentation(case["id"], dm_banner_visible=show_banner, dm_banner_revision=advertising_banner.REVISION)
             case["dm_banner_visible"] = show_banner
+            case["dm_banner_revision"] = advertising_banner.REVISION
         finally:
             view.stop()
 

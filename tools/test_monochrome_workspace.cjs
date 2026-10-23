@@ -27,7 +27,7 @@ const server = http.createServer((req, res) => {
     ? out + req.url
     : /^\/(emojis|fonts)\//.test(req.url)
       ? root + "/public" + req.url.split("?")[0]
-      : req.url === "/support-footer.gif"
+      : req.url.split("?")[0] === "/support-footer.gif"
         ? root + "/public/support-footer.gif"
         : null;
   if (file && fs.existsSync(file)) {

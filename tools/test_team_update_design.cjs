@@ -3,7 +3,7 @@ const fs=require('fs'),path=require('path'),os=require('os'),http=require('http'
 function tooling(name){try{return require(name);}catch(error){if(!process.env.CLOUDTIX_BROWSER_TOOLS)throw error;return require(require.resolve(name,{paths:[process.env.CLOUDTIX_BROWSER_TOOLS]}));}}
 const root=path.resolve(__dirname,'../dashboard'),output=fs.mkdtempSync(path.join(os.tmpdir(),'cloudtix-team-update-'));
 const server=http.createServer((req,res)=>{
- let file=req.url==='/app.js'||req.url==='/app.css'||req.url==='/tailwind.css'?output+req.url:req.url.startsWith('/emojis/')||req.url==='/support-footer.gif'?root+'/public'+req.url.split('?')[0]:null;
+ let file=req.url==='/app.js'||req.url==='/app.css'||req.url==='/tailwind.css'?output+req.url:req.url.startsWith('/emojis/')||req.url.split('?')[0]==='/support-footer.gif'?root+'/public'+req.url.split('?')[0]:null;
  if(file&&fs.existsSync(file)){res.setHeader('content-type',file.endsWith('.js')?'application/javascript':file.endsWith('.css')?'text/css':file.endsWith('.json')?'application/json':file.endsWith('.gif')?'image/gif':'image/png');return res.end(fs.readFileSync(file));}
  if(req.url.startsWith('/api/')){res.setHeader('content-type','application/json');return res.end('{"emojis":[]}');}
  res.setHeader('content-type','text/html');res.end('<html lang="de"><head><link rel="stylesheet" href="/tailwind.css"><link rel="stylesheet" href="/app.css"><style>body{background:#09090b;color:white;font-family:Arial,sans-serif}button{cursor:pointer}.cloudtix-workspace-field{background:#111214}</style></head><body><div id="root"></div><script src="/app.js"></script></body></html>');

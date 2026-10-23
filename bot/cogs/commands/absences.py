@@ -9,6 +9,7 @@ from utils import absence_store as store, absence_views as views, guild_locale
 
 LOG = logging.getLogger(__name__)
 from utils.absence_views import banner_options, error_text
+from utils import advertising_banner
 
 
 class AbsenceForm(discord.ui.Modal):
@@ -161,11 +162,11 @@ class Absences(commands.Cog):
         if not automatic and not config["enabled"]: raise store.Conflict("disabled")
         options = await banner_options(guild.id, config)
         language = guild_locale.language(guild.id)
-        signature = json.dumps([config, language, options["banner_effective"]], sort_keys=True)
+        signature = json.dumps([config, language, options["banner_effective"], advertising_banner.REVISION], sort_keys=True)
         if automatic and self.fingerprints.get(guild.id) == signature:
             return previous
         operation, previous = await store.reserve_panel(guild.id)
-        banner = discord.File(views.FOOTER, filename="support-footer.gif") if options["banner_effective"] else None
+        banner = discord.File(views.FOOTER, filename=advertising_banner.FILENAME) if options["banner_effective"] else None
         rendered = config | {"enabled":False} if automatic and config["channel_id"] != previous["channel_id"] else config
         view = views.AbsencePanel(self, rendered, language, banner=options["banner_effective"])
         try:

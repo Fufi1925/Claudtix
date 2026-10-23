@@ -219,6 +219,18 @@ class AbsenceTests(unittest.IsolatedAsyncioTestCase):
         result=await store.panel(GID)
         self.assertEqual((result["status"],result["message_id"]),("uncertain",str(MESSAGE)))
 
+    async def test_banner_revision_refreshes_existing_panel_without_duplicate_message(self):
+        from utils import advertising_banner
+        await self.cog.publish(self.guild, "system", automatic=True)
+        self.message.edit.reset_mock()
+        await self.cog.publish(self.guild, "system", automatic=True)
+        self.message.edit.assert_not_awaited()
+        with patch.object(advertising_banner, "REVISION", "new-artwork"):
+            await self.cog.publish(self.guild, "system", automatic=True)
+            self.message.edit.assert_awaited_once()
+            self.assertEqual(len(self.message.edit.call_args.kwargs["attachments"]), 1)
+        self.channel.send.assert_not_awaited()
+
     async def test_api_management_ownership_body_spoofing_and_duration_flags(self):
         path=f"/absences/{GID}"
         self.assertEqual((await self.client.get(path)).status_code,401)

@@ -32,7 +32,8 @@ async def setup():
                            ("notification_ready", "INTEGER DEFAULT 0"), ("notes_thread_id", "INTEGER"),
                            ("owned_voice_channel_id", "INTEGER"), ("room_name", "TEXT DEFAULT 'Support'"),
                            ("topic_id", "TEXT DEFAULT ''"), ("topic_name", "TEXT DEFAULT ''"), ("topic_role_id", "INTEGER"),
-                           ("banner_visible", "INTEGER DEFAULT 1"), ("dm_banner_visible", "INTEGER DEFAULT 1")):
+                           ("banner_visible", "INTEGER DEFAULT 1"), ("dm_banner_visible", "INTEGER DEFAULT 1"),
+                           ("banner_revision", "TEXT NOT NULL DEFAULT ''"), ("dm_banner_revision", "TEXT NOT NULL DEFAULT ''")):
             if name not in names:
                 try:
                     await db.execute(f"ALTER TABLE support_cases ADD COLUMN {name} {kind}")
@@ -103,9 +104,12 @@ async def rendered(case):
         await db.commit()
 
 
-async def presentation(case_id, *, banner_visible=None, dm_banner_visible=None):
+async def presentation(case_id, *, banner_visible=None, dm_banner_visible=None,
+                       banner_revision=None, dm_banner_revision=None):
     """Save delivery metadata without making unchanged message content dirty again."""
     fields = {key: int(value) for key, value in {"banner_visible": banner_visible, "dm_banner_visible": dm_banner_visible}.items() if value is not None}
+    fields.update({key: str(value) for key, value in {"banner_revision": banner_revision,
+                  "dm_banner_revision": dm_banner_revision}.items() if value is not None})
     if not fields:
         return
     async with aiosqlite.connect(DB_PATH, timeout=15) as db:

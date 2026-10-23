@@ -1,6 +1,12 @@
 {
  "commits": [
   {
+   "commit": "5135251c29c5ae163abeec45f32a5d4cbfa18416",
+   "at": "1792757465",
+   "subject": "Support-Warteraum ohne Karten-Akzent und mit transparentem Werbebanner",
+   "body": "Die Components-V2-Karten des Support-Warteraums verwenden keine Akzentfarbe\nmehr. Das gilt für neue, aktive, beendete und abgebrochene Supportfälle,\nBewertungs-DMs, Bestätigungen, Fehlermeldungen und das allgemeine Supportpanel.\nBisherige schwarze beziehungsweise rote Farbstreifen entfallen. Texte,\nCustom-Emojis, Buttons und Sprachwahl bleiben erhalten.\n\nDen vorhandenen Banner-Generator auf einen transparenten RGBA-Hintergrund\numstellen. Eine reservierte GIF-Palettenposition sowie Disposal 2 erhalten die\nTransparenz in jedem Animationsbild. Logo, CloudTIX-Schrift und animierte Linien\nbleiben sichtbar. Das Banner enthält weiter 20 Bilder mit je 100 ms und läuft\nendlos. Beide ausgelieferten Dateien für Bot und Dashboard identisch neu erzeugt;\nauch andere Module mit derselben Werbefußzeile nutzen deren Transparenz.\n\nBeim Bearbeiten bestehender Supportkarten und Bewertungs-DMs wird der\nBanneranhang durch die aktuelle Datei ersetzt. Das neue Bild wird dadurch bei\nder nächsten normalen Aktualisierung übernommen, ohne eine neue Fallnachricht\nzu erzeugen. Die vorhandene Premium-Option zum Abschalten bleibt bestehen.\nVerhalten und Aktualisierung bestehender Anhänge dokumentiert.\n\nTatsächliche lokale Prüfungen:\n- 32 gerenderte V2-Kartenkombinationen geprüft: Deutsch/Englisch, Fallstatus,\n  Bewertung und Erfolgs-/Fehlerantworten, jeweils mit/ohne Banner; kein Akzent.\n- Beide GIF-Dateien bytegleich; alle 20 unterschiedlichen Bilder geprüft,\n  transparenter Hintergrund, sichtbare Grafik, 100-ms-Dauer und Endlosschleife.\n- Alle vier Anhangkombinationen für neue/bearbeitete Karten und ein-/ausgeblendetes\n  Banner geprüft; Bild bei Bearbeitung ersetzt, bei Abschaltung entfernt.\n- test_team_update_design.py: 10 bestehende Tests für die gemeinsam genutzte\n  Fußzeile, Sprachwahl und Premium-Steuerung bestanden.\n- git diff --check ohne Fehler; Tester-Archiv mit freeze_history.py aktualisiert.\nKeine produktiven Discord-Nachrichten bearbeitet, kein Live-Discord-Test,\nkein Push und kein Deployment. Ausschließlich lokal vorbereitet und committet."
+  },
+  {
    "commit": "f271e05acc7103ad839aba0a5f5be8bbfd0d2459",
    "at": "1792756934",
    "subject": "Privaten Schicht-Reset ausschließlich per Owner-DM ergänzen",

@@ -1,10 +1,8 @@
 """Explicit EN/DE Components-v2 absence cards using our existing footer GIF."""
 import asyncio
-from pathlib import Path
 import discord
 from utils import application_emojis, guild_locale
-
-FOOTER = Path(__file__).resolve().parents[1] / "assets/support-footer.gif"
+from utils.advertising_banner import FOOTER, ATTACHMENT_URL
 
 
 ERRORS = {
@@ -83,7 +81,7 @@ class AbsencePanel(discord.ui.LayoutView):
         box.add_item(discord.ui.TextDisplay(t("-# Deine Bestätigung und dein Grund werden dir privat per DM gesendet. Server-Verwalter können die Abmeldung im Dashboard sehen.", "-# Your confirmation and reason are sent privately by DM. Server managers can view your absence in the dashboard.")))
         if banner:
             box.add_item(discord.ui.Separator())
-            box.add_item(discord.ui.MediaGallery(discord.MediaGalleryItem("attachment://support-footer.gif")))
+            box.add_item(discord.ui.MediaGallery(discord.MediaGalleryItem(ATTACHMENT_URL)))
         self.add_item(box)
 
 
