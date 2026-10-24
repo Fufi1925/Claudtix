@@ -28,11 +28,12 @@ func TestCompleteENVExportAndAutomaticConfiguration(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if c.Mode != "aiven" || c.Dashboard || c.Values["OWNER_IDS"] != "1303627964734246944" {
+	if c.Mode != "aiven" || !c.Dashboard || c.Values["OWNER_IDS"] != "1303627964734246944" {
 		t.Fatal("automatic setup failed")
 	}
 	// Railway's automatically injected metadata is absent in a raw export; the
 	// PC must discover its actual existing scope instead of requiring typed IDs.
+	c.Values["DISCORD_CLIENT_ID"], c.Values["DISCORD_CLIENT_SECRET"] = "123456789012345678", "oauth-fixture"
 	if err := validateStart(c); err != nil {
 		t.Fatal(err)
 	}
@@ -93,6 +94,7 @@ func TestRotatedDatabaseURIReplacesSavedValueThroughLaunch(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
+		config.Values["DISCORD_CLIENT_ID"], config.Values["DISCORD_CLIENT_SECRET"] = "123456789012345678", "oauth-fixture"
 		a.probeIdentity = func(map[string]string) (botIdentity, error) {
 			return botIdentity{ID: "123456789012345678", Owner: "1303627964734246944"}, nil
 		}
@@ -135,6 +137,7 @@ func TestSetupAutomaticallyInstallsThenStartsAndResumesAfterRestart(t *testing.T
 	if err != nil {
 		t.Fatal(err)
 	}
+	c.Values["DISCORD_CLIENT_ID"], c.Values["DISCORD_CLIENT_SECRET"] = "123456789012345678", "oauth-fixture"
 	if err := a.launch(c, 0); !errors.Is(err, errWindowsRestart) {
 		t.Fatal("restart not distinguished", err)
 	}
@@ -173,5 +176,20 @@ func TestIndividualConfigurationEndpointRemoved(t *testing.T) {
 	w = request(a, "/api/launch", "POST", `{"env":"BAD LINE"}`, a.token, a.origin, "127.0.0.1:31991")
 	if w.Code != 400 || a.busy {
 		t.Fatal("bad ENV started setup")
+	}
+}
+
+func TestSavedBotOnlyProfileEnablesDashboardWithoutChangingSecrets(t *testing.T) {
+	a := testApp(t)
+	a.config.Dashboard = false
+	a.config.Mode = "local"
+	a.config.Values["DISCORD_CLIENT_ID"] = "123456789012345678"
+	a.config.Values["DISCORD_CLIENT_SECRET"] = "saved-oauth-secret"
+	config, _, err := a.prepareENV("")
+	if err != nil || !config.Dashboard || config.Values["TOKEN"] != a.config.Values["TOKEN"] || config.Values["DISCORD_CLIENT_SECRET"] != "saved-oauth-secret" {
+		t.Fatal("saved bot-only profile not safely upgraded", err)
+	}
+	if err := validateStart(config); err != nil {
+		t.Fatal(err)
 	}
 }

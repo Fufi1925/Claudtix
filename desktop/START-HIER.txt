@@ -1,15 +1,18 @@
-CloudTIX PC Host v7 (Windows 10/11, 64 Bit)
+CloudTIX PC Host v8 (Windows 10/11, 64 Bit)
 
 1. Den alten Starter mit "Starter beenden" schliessen.
-2. CloudTIX-PC-Host-v7.exe herunterladen und oeffnen.
+2. CloudTIX-PC-Host-v8.exe herunterladen und oeffnen.
    Bei ZIP-Download zuerst vollstaendig entpacken.
-3. Im lokalen Browserfenster "ENV uebernehmen & Bot starten" druecken.
+3. Im Discord Developer Portal unter OAuth2 -> Redirects zusaetzlich eintragen:
+   http://localhost:3000/api/auth/callback/discord
+   Die passende Discord-Client-ID und Client-Secret muessen im gesamten ENV stehen.
+4. Im lokalen Browserfenster "ENV uebernehmen & alles starten" druecken.
    Vorhandene verschluesselte Einstellungen werden weiterverwendet.
    Falls noch nicht gespeichert: den gesamten ENV-Block einmal einfuegen.
-4. Die Windows-Administratorabfrage fuer die WSL-Einrichtung bestaetigen.
+5. Die Windows-Administratorabfrage fuer die WSL-Einrichtung bestaetigen.
    Linux nicht separat oeffnen oder konfigurieren.
-5. Nur wenn dieser Starter einen Neustart ausdruecklich anfordert:
-   Windows neu starten und danach dieselbe v7-EXE wieder oeffnen.
+6. Nur wenn dieser Starter einen Neustart ausdruecklich anfordert:
+   Windows neu starten und danach dieselbe v8-EXE wieder oeffnen.
 
 Der Starter aktiviert die Windows-WSL-Komponenten gezielt und installiert
 bei Bedarf das offizielle, gepruefte Microsoft-WSL-Paket ohne Store.
@@ -24,3 +27,6 @@ Gespeicherte Daten unter %LOCALAPPDATA%\CloudTIX-PC-Host nicht loeschen.
 PC und Internet muessen eingeschaltet bleiben; Schlafmodus vermeiden.
 Nur eine Bot-Instanz betreiben: Railway-Bot waehrenddessen ausgeschaltet lassen.
 Keine Secrets, Passwoerter oder Bot-Tokens im Chat veroeffentlichen.
+
+Website: http://localhost:3000 (nur auf deinem PC)
+Bot und Website starten und stoppen gemeinsam. Der Starter zeigt den Website-Status.

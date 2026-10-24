@@ -36,38 +36,39 @@ type Config struct {
 }
 
 type App struct {
-	mu            sync.Mutex
-	root          string
-	token         string
-	origin        string
-	config        Config
-	fields        []string
-	logs          []string
-	message       string
-	busy          bool
-	installed     bool
-	running       bool
-	ready         bool
-	responsive    bool
-	worker        *exec.Cmd
-	input         io.WriteCloser
-	workerDone    chan struct{}
-	quit          chan struct{}
-	quitOnce      sync.Once
-	phase         string
-	revision      int64
-	guilds        int
-	botName       string
-	needsRestart  bool
-	queryWSL      func(...string) (string, error)
-	executeWSL    func(...string) error
-	imagePath     func() (string, error)
-	ownsDistro    func(string) bool
-	persistConfig func(Config) error
-	probeIdentity func(map[string]string) (botIdentity, error)
-	installEnv    func() error
-	startHost     func() error
-	activateWSL   func() error
+	mu             sync.Mutex
+	root           string
+	token          string
+	origin         string
+	config         Config
+	fields         []string
+	logs           []string
+	message        string
+	busy           bool
+	installed      bool
+	running        bool
+	ready          bool
+	responsive     bool
+	dashboardReady bool
+	worker         *exec.Cmd
+	input          io.WriteCloser
+	workerDone     chan struct{}
+	quit           chan struct{}
+	quitOnce       sync.Once
+	phase          string
+	revision       int64
+	guilds         int
+	botName        string
+	needsRestart   bool
+	queryWSL       func(...string) (string, error)
+	executeWSL     func(...string) error
+	imagePath      func() (string, error)
+	ownsDistro     func(string) bool
+	persistConfig  func(Config) error
+	probeIdentity  func(map[string]string) (botIdentity, error)
+	installEnv     func() error
+	startHost      func() error
+	activateWSL    func() error
 }
 
 var keyPattern = regexp.MustCompile(`^[A-Za-z_][A-Za-z_0-9]{0,99}$`)
@@ -204,7 +205,7 @@ func validateStart(c Config) error {
 		}
 	}
 	if c.Dashboard && (firstValue(c.Values, "UNIVERSITY_DISCORD_CLIENT_ID", "MAIN_BOT_CLIENT_ID", "DISCORD_CLIENT_ID") == "" || firstValue(c.Values, "UNIVERSITY_DISCORD_CLIENT_SECRET", "MAIN_BOT_CLIENT_SECRET", "DISCORD_CLIENT_SECRET") == "") {
-		return errors.New("Für das optionale Dashboard fehlen Discord-Client-ID und Client-Secret")
+		return errors.New("Für die Website fehlen Discord-Client-ID und Client-Secret im vollständigen ENV-Block (UNIVERSITY_DISCORD_CLIENT_ID/SECRET, MAIN_BOT_CLIENT_ID/SECRET oder DISCORD_CLIENT_ID/SECRET). In Discord außerdem http://localhost:3000/api/auth/callback/discord als OAuth2-Redirect erlauben")
 	}
 	return nil
 }
@@ -248,23 +249,32 @@ func (a *App) scan(reader io.Reader) {
 	for scanner.Scan() {
 		line := scanner.Text()
 		var event struct {
-			Event      bool   `json:"cloudtix_event"`
-			Ready      bool   `json:"bot_ready"`
-			Guilds     int    `json:"guild_count"`
-			Phase      string `json:"phase"`
-			Responsive bool   `json:"bot_responsive"`
-			Message    string `json:"message"`
+			Event          bool   `json:"cloudtix_event"`
+			Ready          *bool  `json:"bot_ready"`
+			Guilds         *int   `json:"guild_count"`
+			Phase          string `json:"phase"`
+			Responsive     *bool  `json:"bot_responsive"`
+			DashboardReady *bool  `json:"dashboard_ready"`
+			Message        string `json:"message"`
 		}
 		if json.Unmarshal([]byte(line), &event) == nil && event.Event {
 			a.mu.Lock()
-			a.ready, a.responsive = event.Ready, event.Responsive
-			if event.Guilds >= 0 {
-				a.guilds = event.Guilds
+			if event.Ready != nil {
+				a.ready = *event.Ready
+			}
+			if event.Responsive != nil {
+				a.responsive = *event.Responsive
+			}
+			if event.DashboardReady != nil {
+				a.dashboardReady = *event.DashboardReady
+			}
+			if event.Guilds != nil && *event.Guilds >= 0 {
+				a.guilds = *event.Guilds
 			}
 			if event.Phase != "" {
 				a.phase = event.Phase
 			}
-			if event.Ready && event.Responsive {
+			if a.ready && a.responsive {
 				a.phase = "online"
 				a.message = "Der Bot ist verbunden. Seine Discord-Server wurden automatisch erkannt."
 			}
@@ -330,7 +340,7 @@ func (a *App) handler() http.Handler {
 				}
 			}
 			sort.Strings(names)
-			json.NewEncoder(w).Encode(map[string]any{"message": redact(a.message, a.config.Values), "busy": a.busy, "installed": a.installed, "running": a.running, "bot_ready": a.ready, "bot_responsive": a.responsive, "guild_count": a.guilds, "phase": a.phase, "needs_restart": a.needsRestart, "logs": a.logs, "saved_count": len(names), "has_config": a.config.Values["TOKEN"] != "", "revision": a.revision, "bot_name": a.botName, "version": strings.TrimSpace(mustRead("payload/version.txt"))})
+			json.NewEncoder(w).Encode(map[string]any{"message": redact(a.message, a.config.Values), "busy": a.busy, "installed": a.installed, "running": a.running, "bot_ready": a.ready, "bot_responsive": a.responsive, "dashboard_enabled": true, "dashboard_ready": a.dashboardReady, "dashboard_url": "http://localhost:3000", "guild_count": a.guilds, "phase": a.phase, "needs_restart": a.needsRestart, "logs": a.logs, "saved_count": len(names), "has_config": a.config.Values["TOKEN"] != "", "revision": a.revision, "bot_name": a.botName, "version": strings.TrimSpace(mustRead("payload/version.txt"))})
 			return
 		}
 		if r.URL.Path == "/api/logs" && r.Method == "GET" {
@@ -361,13 +371,13 @@ func (a *App) handler() http.Handler {
 			var skipped int
 			config, skipped, err = a.prepareENV(packet.ENV)
 			if err == nil {
-				err = a.action("ENV prüfen und Bot einrichten …", func() error { return a.launch(config, skipped) })
+				err = a.action("ENV prüfen und Bot/Website einrichten …", func() error { return a.launch(config, skipped) })
 			}
 
 		case "/api/stop":
 			go func() { os.Remove(filepath.Join(a.root, "start.pending")); a.stop() }()
 			a.mu.Lock()
-			a.message = "Eigene Bot-Prozesse werden gestoppt …"
+			a.message = "Bot und Website werden gestoppt …"
 			a.mu.Unlock()
 		case "/api/quit":
 			a.mu.Lock()

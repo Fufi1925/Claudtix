@@ -120,7 +120,7 @@ func managedKey(key string) bool {
 }
 
 func normalizeConfig(values map[string]string, previous Config) (Config, error) {
-	c := Config{Values: values, Mode: "local", Dashboard: false}
+	c := Config{Values: values, Mode: "local", Dashboard: true}
 	if c.Values["TOKEN"] == "" {
 		c.Values["TOKEN"] = firstValue(values, "DISCORD_BOT_TOKEN", "BOT_TOKEN", "DISCORD_TOKEN")
 	}

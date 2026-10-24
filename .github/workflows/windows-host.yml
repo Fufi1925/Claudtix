@@ -10,7 +10,7 @@ on:
         default: false
 
       publish_release:
-        description: 'Geprueften PC-Host v7 im privaten GitHub-Repository veroeffentlichen'
+        description: 'Geprueften PC-Host v8 im privaten GitHub-Repository veroeffentlichen'
         type: boolean
         default: false
 
@@ -36,8 +36,33 @@ jobs:
           curl --fail --location --silent --show-error --retry 2 https://nodejs.org/dist/v22.23.4/node-v22.23.4-linux-x64.tar.xz -o "$CLOUDTIX_NODE_22_ARCHIVE"
           curl --fail --location --silent --show-error --retry 2 https://nodejs.org/dist/v24.22.1/node-v24.22.1-linux-x64.tar.xz -o "$CLOUDTIX_NODE_24_ARCHIVE"
           python -m unittest discover -s desktop -p test_node_install.py -v
+  website:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24.22.1'
+      - name: Build local production website
+        working-directory: dashboard
+        env:
+          NEXT_TELEMETRY_DISABLED: '1'
+          NEXTAUTH_URL: http://localhost:3000
+          WEBSITE_URL: http://localhost:3000
+        run: |
+          npm ci --include=dev --no-audit --no-fund
+          npm run build
+          mkdir -p .next/standalone/.next/static .next/standalone/public
+          cp -a .next/static/. .next/standalone/.next/static/
+          cp -a public/. .next/standalone/public/
+      - name: Test actual standalone website, OAuth redirect and access control
+        run: python desktop/test_dashboard_smoke.py --dashboard dashboard --node "$(command -v node)"
   windows:
-    needs: installer
+    needs: [installer, website]
     runs-on: windows-latest
     timeout-minutes: 20
     steps:
@@ -59,19 +84,19 @@ jobs:
         shell: powershell
         run: .\desktop\windows\test_package_install.ps1
       - name: Build executable
-        run: python desktop/build.py --output artifacts/CloudTIX-PC-Host-v7.exe
+        run: python desktop/build.py --output artifacts/CloudTIX-PC-Host-v8.exe
       - uses: actions/upload-artifact@v4
         with:
-          name: CloudTIX-PC-Host-v7-Windows-x64
+          name: CloudTIX-PC-Host-v8-Windows-x64
           path: |
-            artifacts/CloudTIX-PC-Host-v7.exe
-            artifacts/CloudTIX-PC-Host-v7.exe.sha256
+            artifacts/CloudTIX-PC-Host-v8.exe
+            artifacts/CloudTIX-PC-Host-v8.exe.sha256
             artifacts/START-HIER.txt
           retention-days: 14
 
   publish:
     if: inputs.publish_release
-    needs: [installer, windows]
+    needs: [installer, website, windows]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -82,8 +107,8 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
-          name: CloudTIX-PC-Host-v7-Windows-x64
-          path: pc-host-v7
+          name: CloudTIX-PC-Host-v8-Windows-x64
+          path: pc-host-v8
       - name: Verify executable and prepare download
         shell: bash
         run: |
@@ -91,29 +116,29 @@ jobs:
           python - <<'PYCODE'
           import hashlib, os, shutil, struct, zipfile
           from pathlib import Path
-          root = Path('pc-host-v7')
-          exe = root/'CloudTIX-PC-Host-v7.exe'
+          root = Path('pc-host-v8')
+          exe = root/'CloudTIX-PC-Host-v8.exe'
           binary = exe.read_bytes()
           assert hashlib.sha256(binary).hexdigest() == exe.with_suffix('.exe.sha256').read_text().split()[0]
           offset = struct.unpack_from('<I', binary, 0x3c)[0]
           assert binary[offset:offset+4] == b'PE\0\0'
           assert struct.unpack_from('<H', binary, offset+4)[0] == 0x8664
           assert struct.unpack_from('<H', binary, offset+24+68)[0] == 2
-          shutil.copyfile('desktop/PRUEFSTATUS-v7.txt', root/'PRUEFSTATUS-v7.txt')
-          names = ['CloudTIX-PC-Host-v7.exe', 'CloudTIX-PC-Host-v7.exe.sha256', 'START-HIER.txt', 'PRUEFSTATUS-v7.txt']
-          with zipfile.ZipFile(root/'CloudTIX-PC-Host-v7-Windows-x64.zip', 'w', zipfile.ZIP_DEFLATED, compresslevel=6) as archive:
+          shutil.copyfile('desktop/PRUEFSTATUS-v8.txt', root/'PRUEFSTATUS-v8.txt')
+          names = ['CloudTIX-PC-Host-v8.exe', 'CloudTIX-PC-Host-v8.exe.sha256', 'START-HIER.txt', 'PRUEFSTATUS-v8.txt']
+          with zipfile.ZipFile(root/'CloudTIX-PC-Host-v8-Windows-x64.zip', 'w', zipfile.ZIP_DEFLATED, compresslevel=6) as archive:
               for name in names: archive.write(root/name, name)
-          note = Path('desktop/PC_HOST_V7_RELEASE.md').read_text()
+          note = Path('desktop/PC_HOST_V8_RELEASE.md').read_text()
           note += '\nQuellcommit: `' + os.environ['GITHUB_SHA'] + '`. Prueflauf: https://github.com/' + os.environ['GITHUB_REPOSITORY'] + '/actions/runs/' + os.environ['GITHUB_RUN_ID'] + '\n'
-          Path('release-v7.md').write_text(note)
+          Path('release-v8.md').write_text(note)
           PYCODE
       - name: Publish verified private release
         shell: bash
         run: |
           set -euo pipefail
-          gh release create pc-host-v7 --repo "$GITHUB_REPOSITORY" \
-            --target "$GITHUB_SHA" --title 'CloudTIX PC Host v7 - npm-Reparatur' \
-            --notes-file release-v7.md pc-host-v7/CloudTIX-PC-Host-v7.exe \
-            pc-host-v7/CloudTIX-PC-Host-v7.exe.sha256 \
-            pc-host-v7/CloudTIX-PC-Host-v7-Windows-x64.zip \
-            pc-host-v7/START-HIER.txt pc-host-v7/PRUEFSTATUS-v7.txt
+          gh release create pc-host-v8 --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" --title 'CloudTIX PC Host v8 - npm-Reparatur' \
+            --notes-file release-v8.md pc-host-v8/CloudTIX-PC-Host-v8.exe \
+            pc-host-v8/CloudTIX-PC-Host-v8.exe.sha256 \
+            pc-host-v8/CloudTIX-PC-Host-v8-Windows-x64.zip \
+            pc-host-v8/START-HIER.txt pc-host-v8/PRUEFSTATUS-v8.txt

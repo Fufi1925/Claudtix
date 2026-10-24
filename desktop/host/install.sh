@@ -48,9 +48,12 @@ install -d -m 700 -o cloudtix -g cloudtix /opt/cloudtix/test-tooling /opt/cloudt
 runuser -u cloudtix -- env PATH="$CLOUDTIX_NODE_PATH" /opt/cloudtix/node/bin/npm --prefix /opt/cloudtix/test-tooling install --ignore-scripts --no-audit --no-fund --save-exact typescript@5.9.3
 runuser -u cloudtix -- cp /opt/cloudtix/test-tooling/node_modules/typescript/lib/typescript.js /opt/cloudtix/app/self-test-tooling/typescript.js
 if [ "${2:-false}" = true ]; then
-    echo '[Einrichtung] Optionales lokales Dashboard installieren …'
-    runuser -u cloudtix -- env PATH="$CLOUDTIX_NODE_PATH" /opt/cloudtix/node/bin/npm --prefix /opt/cloudtix/app/dashboard ci --no-audit --no-fund
-    runuser -u cloudtix -- env PATH="$CLOUDTIX_NODE_PATH" NEXT_TELEMETRY_DISABLED=1 /opt/cloudtix/node/bin/npm --prefix /opt/cloudtix/app/dashboard run build
+    echo '[Einrichtung] Lokale Website installieren und erstellen (http://localhost:3000) …'
+    runuser -u cloudtix -- env PATH="$CLOUDTIX_NODE_PATH" /opt/cloudtix/node/bin/npm --prefix /opt/cloudtix/app/dashboard ci --include=dev --no-audit --no-fund
+    runuser -u cloudtix -- env PATH="$CLOUDTIX_NODE_PATH" NEXT_TELEMETRY_DISABLED=1 NEXTAUTH_URL=http://localhost:3000 WEBSITE_URL=http://localhost:3000 /opt/cloudtix/node/bin/npm --prefix /opt/cloudtix/app/dashboard run build
+    runuser -u cloudtix -- mkdir -p /opt/cloudtix/app/dashboard/.next/standalone/.next/static /opt/cloudtix/app/dashboard/.next/standalone/public
+    runuser -u cloudtix -- cp -a /opt/cloudtix/app/dashboard/.next/static/. /opt/cloudtix/app/dashboard/.next/standalone/.next/static/
+    runuser -u cloudtix -- cp -a /opt/cloudtix/app/dashboard/public/. /opt/cloudtix/app/dashboard/.next/standalone/public/
 fi
 # A successful marker is written only after all requested steps succeeded.
 runuser -u cloudtix -- /opt/cloudtix/venv/bin/python -c 'import discord,fastapi,aiosqlite,psycopg,PIL; print("[Einrichtung] Python-Importprüfung erfolgreich.")'

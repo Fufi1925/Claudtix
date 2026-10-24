@@ -208,3 +208,16 @@ func TestUIBrowserFixture(t *testing.T) {
 	t.Log(a.origin + "/#" + a.token)
 	<-time.After(120 * time.Second)
 }
+
+func TestWebsiteHealthEventsDoNotChangeDiscordReadiness(t *testing.T) {
+	a := testApp(t)
+	a.scan(strings.NewReader(`{"cloudtix_event":true,"bot_ready":true,"bot_responsive":true,"guild_count":7}` + "\n"))
+	a.scan(strings.NewReader(`{"cloudtix_event":true,"dashboard_ready":true}` + "\n"))
+	if !a.ready || !a.responsive || a.guilds != 7 || !a.dashboardReady {
+		t.Fatal("website health erased Discord state")
+	}
+	a.scan(strings.NewReader(`{"cloudtix_event":true,"dashboard_ready":false}` + "\n"))
+	if !a.ready || a.dashboardReady {
+		t.Fatal("website failure hid bot status")
+	}
+}

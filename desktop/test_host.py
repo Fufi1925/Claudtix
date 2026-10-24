@@ -261,38 +261,104 @@ class StorageSafety(unittest.TestCase):
             self.assertTrue(all(sql.startswith(('SET TRANSACTION', 'SELECT')) for sql in queries))
 
 
+class WebsiteInstallation(unittest.TestCase):
+    def test_previous_bot_only_marker_requires_website_installation(self):
+        checker = module('pc_install_checker_marker', HERE/'host/check_install.py')
+        with tempfile.TemporaryDirectory() as directory:
+            base = Path(directory)
+            (base/'installed.json').write_text('{"stamp":"fixture"}')
+            (base/'dashboard-installed').write_text('false')
+            with self.assertRaisesRegex(RuntimeError, 'Website'):
+                checker.verify('fixture', base=base)
+
+    def test_missing_standalone_build_prevents_false_installation_success(self):
+        checker = module('pc_install_checker_missing', HERE/'host/check_install.py')
+        with tempfile.TemporaryDirectory() as directory:
+            base = Path(directory)
+            (base/'installed.json').write_text('{"stamp":"fixture"}')
+            (base/'dashboard-installed').write_text('true')
+            for name in ('app/bot/university_bot.py', 'app/desktop/host/runtime.py', 'app/self-test-tooling/typescript.js', 'node/bin/node'):
+                path = base/name; path.parent.mkdir(parents=True, exist_ok=True); path.touch()
+            with self.assertRaisesRegex(RuntimeError, 'Datei fehlt'):
+                checker.verify('fixture', base=base)
+
+
+class WebsiteRuntime(unittest.TestCase):
+    def test_local_urls_override_old_railway_origin_without_changing_secrets(self):
+        runtime = module('pc_runtime_local_urls', HERE/'host/runtime.py')
+        with patch.dict(os.environ, {}, clear=True):
+            runtime.configure_environment({'NEXTAUTH_URL':'https://old.invalid', 'WEBSITE_URL':'https://old.invalid', 'RAILWAY_PUBLIC_DOMAIN':'old.invalid', 'NEXTAUTH_SECRET':'original-secret', 'DASHBOARD_API_KEY':'original-key'}, True)
+            self.assertEqual(os.environ['NEXTAUTH_URL'], 'http://localhost:3000')
+            self.assertEqual(os.environ['WEBSITE_URL'], 'http://localhost:3000')
+            self.assertNotIn('RAILWAY_PUBLIC_DOMAIN', os.environ)
+            self.assertEqual(os.environ['NEXTAUTH_SECRET'], 'original-secret')
+            self.assertEqual(os.environ['DASHBOARD_API_KEY'], 'original-key')
+
+    def test_website_readiness_requires_http_success_independent_of_discord(self):
+        runtime = module('pc_runtime_website_health', HERE/'host/runtime.py')
+        for healthy in (True, False):
+            with self.subTest(healthy=healthy):
+                bot = io.StringIO('{"bot_ready":true,"bot_responsive":true,"guild_count":7}')
+                website = types.SimpleNamespace(status=200)
+                @contextlib.contextmanager
+                def response(): yield website
+                values = [bot, response() if healthy else OSError('offline')]
+                with patch.object(runtime.urllib.request, 'urlopen', side_effect=values) as urlopen, patch.object(runtime, 'event') as event:
+                    runtime.check_health(True)
+                self.assertEqual(event.call_args.kwargs['dashboard_ready'], healthy)
+                self.assertTrue(event.call_args.kwargs['bot_ready'])
+                self.assertEqual(urlopen.call_args_list[1].args[0], 'http://127.0.0.1:3000/api/auth/providers')
+
+
 class SupervisorIntegration(unittest.TestCase):
     @unittest.skipUnless(sys.platform.startswith('linux'), 'Linux/WSL process groups')
     def test_stdin_stop_and_lost_launcher_stop_bot_and_grandchild(self):
         runtime_path = HERE / 'host/runtime.py'
-        for stop_command in ('stop', 'eof'):
-            with self.subTest(stop=stop_command), tempfile.TemporaryDirectory() as temp:
+        for stop_command, dashboard in (('stop', False), ('eof', False), ('stop', True), ('eof', True)):
+            with self.subTest(stop=stop_command, dashboard=dashboard), tempfile.TemporaryDirectory() as temp:
                 root = Path(temp)
                 (root / 'bot').mkdir()
+                (root / 'dashboard').mkdir()
                 (root / 'bot/university_bot.py').write_text(
                     'import subprocess,sys,time,pathlib,os\n'
                     'child=subprocess.Popen([sys.executable,"-c","import time; time.sleep(600)"])\n'
                     'pathlib.Path("worker.json").write_text(__import__("json").dumps([os.getpid(),child.pid]))\n'
+                    'pathlib.Path("environment.json").write_text(__import__("json").dumps({k:os.environ.get(k) for k in ("PORT","HOSTNAME","API_BASE_URL","NEXTAUTH_URL")}))\n'
                     'time.sleep(600)\n'
                 )
+                (root / 'dashboard/stub.py').write_text((root / 'bot/university_bot.py').read_text())
                 runner = (
                     'import importlib.util,pathlib,sys,types\n'
                     f'spec=importlib.util.spec_from_file_location("pc_runtime",{str(runtime_path)!r})\n'
                     'worker=importlib.util.module_from_spec(spec);spec.loader.exec_module(worker)\n'
                     f'worker.ROOT=pathlib.Path({temp!r})\n'
                     'sys.modules["storage"]=types.SimpleNamespace(configure=lambda *a,**k:None)\n'
+                    'worker.check_health=lambda *a:None\n'
+                    f'worker.worker_commands=lambda enabled: {{"Bot":[sys.executable,"university_bot.py"],**({{"Dashboard":[sys.executable,"stub.py"]}} if enabled else {{}})}}\n'
                     'worker.main()\n'
                 )
                 process = subprocess.Popen([sys.executable, '-u', '-c', runner], stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True)
                 pids = []
                 try:
-                    process.stdin.write(json.dumps({'values':{},'mode':'local','dashboard':False}) + '\n')
+                    process.stdin.write(json.dumps({'values':{},'mode':'local','dashboard':dashboard}) + '\n')
                     process.stdin.flush()
                     end = time.monotonic() + 15
                     while time.monotonic() < end and not (root / 'bot/worker.json').exists() and process.poll() is None:
                         time.sleep(.1)
                     self.assertTrue((root / 'bot/worker.json').exists(), 'stub bot did not start')
                     pids = json.loads((root / 'bot/worker.json').read_text())
+                    if dashboard:
+                        end = time.monotonic() + 10
+                        while time.monotonic() < end and not (root/'dashboard/environment.json').exists(): time.sleep(.05)
+                        self.assertTrue((root/'dashboard/worker.json').exists(), 'dashboard did not start')
+                        pids += json.loads((root/'dashboard/worker.json').read_text())
+                        web = json.loads((root/'dashboard/environment.json').read_text())
+                        bot = json.loads((root/'bot/environment.json').read_text())
+                        self.assertEqual(web['PORT'], '3000')
+                        self.assertEqual(web['HOSTNAME'], '127.0.0.1')
+                        self.assertEqual(bot['PORT'], '8081')
+                        self.assertEqual(web['API_BASE_URL'], 'http://127.0.0.1:8081/api/v1')
+                        self.assertEqual(web['NEXTAUTH_URL'], 'http://localhost:3000')
                     if stop_command == 'stop':
                         process.stdin.write('{"command":"stop"}\n'); process.stdin.flush()
                     else:

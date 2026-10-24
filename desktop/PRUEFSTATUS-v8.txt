@@ -1,0 +1,25 @@
+CloudTIX PC Host v8 - Bot und Website
+
+Veroeffentlichung nur nach erfolgreicher CI:
+- Linux-Installer-Regression fuer Node/npm und Fehlerbehandlung.
+- Next.js-Produktionsbuild mit Node 24.22.1 und npm ci aus dem Lockfile.
+- Echter lokaler Standalone-Server mit synthetischer Bot-API und OAuth-Konfiguration.
+- Homepage und Build-Assets HTTP 200, private API HTTP 401, Dashboard-Anmeldeschutz.
+- Tatsaechlicher NextAuth-Anmelde-URL mit localhost-Callback und CSRF/State.
+- Ausgehende Node-Verbindungen im Smoke-Test auf Loopback/Unix begrenzt.
+- Native Windows-Go-Tests fuer ENV, Profilupgrade, DPAPI, Sperren und Statusmeldungen.
+- Windows-x64-Build mit SHA256 und PE-Pruefung.
+Quellcommit und CI-Lauf stehen in den Release-Notizen.
+
+Lokal zusaetzlich: Tests der gemeinsamen Prozessverwaltung und geordneten Beendigung
+beider Worker samt Kindprozessen sowie Starter-Browserpruefung.
+Kein echter Discord-Login oder produktiver DB-Zugriff in den Tests.
+Der echte Microsoft-MSI-Test ist standardmaessig nicht aktiviert.
+Kein vollstaendiger WSL-/BIOS-/Neustartablauf auf dem Ziel-PC bestaetigt.
+Bestehende Drittanbieter-Sicherheitswarnungen bleiben offen.
+
+Website: http://localhost:3000
+Discord OAuth2 Redirect: http://localhost:3000/api/auth/callback/discord
+Die Redirect-Adresse selbst im Discord Developer Portal erlauben.
+Passende Client-ID/Client-Secret muessen im gesamten ENV-Block stehen.
+Keine Secrets, Daten oder WSL-Distributionen zur Installation loeschen.

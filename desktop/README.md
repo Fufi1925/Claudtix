@@ -1,20 +1,35 @@
-# CloudTIX PC Host v7 — vollständigen ENV-Block einfügen und starten
+# CloudTIX PC Host v8 — vollständigen ENV-Block einfügen und starten
 
-Der Windows-Starter hostet den Discord-Bot auf deinem PC. Eine Domain ist nicht
+Der Windows-Starter hostet den Discord-Bot und das Dashboard auf deinem PC. Eine Domain ist nicht
 nötig. Er enthält den Bot und seine Assets, aber keine echten Zugangsdaten oder
 Live-Datenbanken. Unterstützt werden Windows 10/11 x64, aktuelles WSL 2 und
 Hardware-Virtualisierung. Die Erstinstallation benötigt Internet, einige
 Gigabyte freien Speicher und je nach Verbindung/PC ungefähr 10–30 Minuten.
 
+## Website und Discord-Anmeldung
+
+Ab v8 wird das Dashboard automatisch mitinstalliert und mitgestartet. Adresse:
+**http://localhost:3000**. Der Starter zeigt einen getrennten Website-Status und
+einen Öffnen-Button. Beide Prozesse werden bei Stop/Beenden gemeinsam beendet.
+Die Website bindet ausschließlich lokal; kein öffentlicher Tunnel oder Router-Port.
+
+Für die Anmeldung im Discord Developer Portal unter OAuth2 → Redirects zusätzlich
+`http://localhost:3000/api/auth/callback/discord` eintragen. Der vollständige ENV-
+Block muss zur selben OAuth-Anwendung gehörende Client-ID und Client-Secret
+enthalten (`UNIVERSITY_DISCORD_CLIENT_*`, `MAIN_BOT_CLIENT_*` oder `DISCORD_CLIENT_*`).
+Die vorhandenen Verschlüsselungsschlüssel bleiben erhalten. Keine Umgehung der
+Discord-Anmeldung oder Serverberechtigungen. Der erste Website-Build braucht
+zusätzlich Zeit und Speicher. Die folgenden v6-/v7-Angaben sind historische Stände.
+
 ## Nur ein Eingabefeld
 
 1. Die neue EXE aus dem privaten GitHub-Release herunterladen (ZIP alternativ vollständig
-   entpacken) und **CloudTIX-PC-Host-v7.exe** öffnen. Der Assistent öffnet sich
+   entpacken) und **CloudTIX-PC-Host-v8.exe** öffnen. Der Assistent öffnet sich
    lokal im Browser. Die alte EXE vorher über „Starter beenden“ schließen.
 2. Den **gesamten** Railway-Export aus Variables → Raw Editor → ENV einfügen
    oder als vollständige `.env`-Datei laden. Auch 100+ Variablen und mehrzeilige
    CA-Zertifikate funktionieren; insgesamt bis zu 250 Anwendungsvariablen.
-3. **ENV übernehmen & Bot starten** drücken. Der Starter prüft den Bot-Token,
+3. **ENV übernehmen & alles starten** drücken. Der Starter prüft den Bot-Token,
    erkennt bei fehlendem OWNER_IDS den Discord-Application-Besitzer, speichert
    den ganzen Block verschlüsselt, richtet die Umgebung ein und startet den Bot.
    Es gibt keine einzelnen Secret-Felder und keine manuelle Serverauswahl.
@@ -178,7 +193,7 @@ vollständigen Bot-Start oder die Zuordnung des vorhandenen Datenbestands.
 Python 3, Go ab 1.24:
 
 ```
-python desktop/build.py --go go --output artifacts/CloudTIX-PC-Host-v7.exe
+python desktop/build.py --go go --output artifacts/CloudTIX-PC-Host-v8.exe
 cd desktop
 go test -race -count=1 ./...
 go vet ./...

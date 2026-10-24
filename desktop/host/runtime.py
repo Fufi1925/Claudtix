@@ -60,7 +60,8 @@ def ensure_ports(ports):
             probe.bind(('127.0.0.1', port))
 
 
-def check_health():
+def check_health(dashboard=False):
+    status = {'bot_ready': False, 'bot_responsive': False}
     try:
         try:
             response = urllib.request.urlopen('http://127.0.0.1:8081/health', timeout=4)
@@ -68,9 +69,17 @@ def check_health():
             response = error  # A deployment gate can return 503 with useful readiness JSON.
         with response:
             data = json.load(response)
-        event(bot_ready=data.get('bot_ready') is True, bot_responsive=data.get('bot_responsive') is True, guild_count=data.get('guild_count', 0))
+        status.update(bot_ready=data.get('bot_ready') is True, bot_responsive=data.get('bot_responsive') is True, guild_count=data.get('guild_count', 0))
     except Exception:
-        event(bot_ready=False, bot_responsive=False)
+        pass
+    status['dashboard_ready'] = False
+    if dashboard:
+        try:
+            with urllib.request.urlopen('http://127.0.0.1:3000/api/auth/providers', timeout=3) as response:
+                status['dashboard_ready'] = response.status == 200
+        except Exception:
+            pass
+    event(**status)
 
 
 def configure_environment(values, dashboard):
@@ -84,10 +93,18 @@ def configure_environment(values, dashboard):
         'CORS_ORIGINS': 'http://localhost:3000', 'NEXTAUTH_URL': 'http://localhost:3000',
         'NEXTAUTH_URL_INTERNAL': 'http://127.0.0.1:3000',
         'DASHBOARD_URL': 'http://localhost:3000',
+        'WEBSITE_URL': 'http://localhost:3000', 'NODE_ENV': 'production',
     })
     os.environ.pop('RAILWAY_PUBLIC_DOMAIN', None)
     os.environ.pop('CUSTOM_BOT_WORKER', None)
     os.environ['PATH'] = '/opt/cloudtix/node/bin:' + os.environ.get('PATH', '')
+
+
+def worker_commands(dashboard):
+    workers = {'Bot': [sys.executable, 'university_bot.py']}
+    if dashboard:
+        workers['Dashboard'] = ['/opt/cloudtix/node/bin/node', '.next/standalone/server.js']
+    return workers
 
 
 def main():
@@ -114,9 +131,7 @@ def main():
     if STOP.is_set() or time.monotonic() - LAST_HEARTBEAT > 45:
         return
     ensure_ports([8081, 3000] if dashboard else [8081])
-    workers = {'Bot': [sys.executable, 'university_bot.py']}
-    if dashboard:
-        workers['Dashboard'] = ['/opt/cloudtix/node/bin/node', 'node_modules/next/dist/bin/next', 'start', '--hostname', '127.0.0.1', '-p', '3000']
+    workers = worker_commands(dashboard)
     processes = {}
     failures = {name: [] for name in workers}
     next_start = {name: 0.0 for name in workers}
@@ -143,19 +158,23 @@ def main():
                         raise RuntimeError(f'{name}: wiederholter Startfehler. Secrets und Protokoll prüfen, anschließend neu starten.')
                     wait = 1800 if code == 75 else min(120, 15 * 2 ** (len(failures[name]) - 1))
                     next_start[name] = now + wait
-                    event(message=f'{name} beendet (Code {code}); Neustart in {wait} Sekunden.', bot_ready=False, bot_responsive=False)
+                    status = {'dashboard_ready': False} if name == 'Dashboard' else {'bot_ready': False, 'bot_responsive': False}
+                    event(message=f'{name} beendet (Code {code}); Neustart in {wait} Sekunden.', **status)
                 if now >= next_start[name] and name not in processes:
                     working = ROOT / ('bot' if name == 'Bot' else 'dashboard')
-                    event(phase='connecting', message=f'{name} wird gestartet; Discord-Server werden automatisch erkannt …')
-                    processes[name] = subprocess.Popen(command, cwd=working, env=os.environ.copy(), stdin=subprocess.DEVNULL, start_new_session=True)
+                    event(phase='connecting', message='Website wird unter http://localhost:3000 gestartet …' if name == 'Dashboard' else 'Bot wird gestartet; Discord-Server werden automatisch erkannt …')
+                    environment = os.environ.copy()
+                    if name == 'Dashboard':
+                        environment.update(PORT='3000', HOSTNAME='127.0.0.1')
+                    processes[name] = subprocess.Popen(command, cwd=working, env=environment, stdin=subprocess.DEVNULL, start_new_session=True)
                     started_at[name] = now
             if now >= health_due:
-                check_health()
+                check_health(dashboard)
                 health_due = now + 10
     finally:
         for process in processes.values():
             stop_process(process)
-        event(bot_ready=False, bot_responsive=False, message='Eigene Bot-/Dashboard-Prozesse beendet.')
+        event(bot_ready=False, bot_responsive=False, dashboard_ready=False, message='Eigene Bot-/Dashboard-Prozesse beendet.')
 
 
 if __name__ == '__main__':

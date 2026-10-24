@@ -309,6 +309,7 @@ func (a *App) runHostProcess(cmd *exec.Cmd, packet []byte) error {
 	a.mu.Lock()
 	a.ready = false
 	a.responsive = false
+	a.dashboardReady = false
 	a.guilds = 0
 	a.phase = "storage"
 	a.mu.Unlock()
@@ -323,7 +324,7 @@ func (a *App) runHostProcess(cmd *exec.Cmd, packet []byte) error {
 		input.Close()
 		writer.Close()
 		reader.Close()
-		return errors.New("WSL-Bot-Prozess konnte nicht gestartet werden")
+		return errors.New("WSL-Host-Prozess konnte nicht gestartet werden")
 	}
 	scanned := make(chan struct{})
 	go func() { defer close(scanned); a.scan(reader) }()
@@ -364,13 +365,14 @@ func (a *App) runHostProcess(cmd *exec.Cmd, packet []byte) error {
 		a.running = false
 		a.ready = false
 		a.responsive = false
+		a.dashboardReady = false
 		a.worker = nil
 		a.input = nil
 		if err != nil {
-			a.message = "Bot-Start fehlgeschlagen. Den konkreten Fehler im Protokoll prüfen und den vollständigen ENV-Block gegebenenfalls ersetzen."
+			a.message = "Bot-/Website-Start fehlgeschlagen. Den konkreten Fehler im Protokoll prüfen und den vollständigen ENV-Block gegebenenfalls ersetzen."
 			a.phase = "error"
 		} else {
-			a.message = "Bot gestoppt. Deine Daten bleiben gespeichert."
+			a.message = "Bot und Website gestoppt. Deine Daten bleiben gespeichert."
 			a.phase = "stopped"
 		}
 		a.mu.Unlock()
