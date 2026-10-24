@@ -7,6 +7,8 @@ import json
 import re
 import sqlite3
 import time
+import threading
+from contextlib import contextmanager
 from typing import Any
 
 DB_PATH = "db/account_preferences.db"
@@ -46,15 +48,32 @@ ALLOWED = {
 }
 
 
-def _connect() -> sqlite3.Connection:
+@contextmanager
+def _connect():
     os.makedirs(os.path.dirname(DB_PATH) or ".", exist_ok=True)
     conn = sqlite3.connect(DB_PATH, timeout=10)
     conn.row_factory = sqlite3.Row
-    return conn
+    try:
+        with conn:yield conn
+    finally:conn.close()
 
 
-def ensure() -> None:
+_schema_key=None
+_schema_lock=threading.RLock()
+
+
+def ensure(*,force=False) -> None:
+    global _schema_key
+    key=(os.path.realpath(DB_PATH),os.getenv('DATA_DIR',''),sqlite3.connect,_connect)
+    with _schema_lock:
+        if force or key!=_schema_key:
+            _initialize()
+            _schema_key=key
+
+
+def _initialize() -> None:
     with _connect() as conn:
+        conn.execute('BEGIN IMMEDIATE')
         conn.execute(
             "CREATE TABLE IF NOT EXISTS account_preferences ("
             "user_id TEXT PRIMARY KEY, language TEXT NOT NULL DEFAULT 'de',"

@@ -31,6 +31,9 @@ greift die Sperre sofort ueberall.
 from __future__ import annotations
 
 import time
+import os
+import sqlite3
+from utils.async_locks import CrossLoopLock
 
 from utils import db_paths
 
@@ -48,7 +51,20 @@ STANDARD_GRUENDE = (
 )
 
 
+_schema_key=None
+_schema_lock=CrossLoopLock()
+
+
 async def ensure_schema(db) -> None:
+    global _schema_key
+    key=(os.path.realpath(LOOKUP_DB),os.getenv('DATA_DIR',''),sqlite3.connect,db_paths.connect)
+    async with _schema_lock:
+        if key!=_schema_key:
+            await _initialize_schema(db)
+            _schema_key=key
+
+
+async def _initialize_schema(db) -> None:
     await db.execute(
         "CREATE TABLE IF NOT EXISTS bot_bans ("
         " user_id TEXT PRIMARY KEY,"

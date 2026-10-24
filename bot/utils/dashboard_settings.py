@@ -4,6 +4,8 @@ import json
 from pathlib import Path
 import sqlite3
 import time
+import os
+import threading
 
 DB_PATH = 'db/dashboard_settings.db'
 REQUIRED_SCOPES = ('identify', 'guilds')
@@ -11,14 +13,39 @@ OPTIONAL_SCOPES = ('connections', 'guilds.members.read')
 ALL_SCOPES = ('identify', 'connections', 'guilds', 'guilds.members.read')
 
 
-def connect():
-    Path(DB_PATH).parent.mkdir(parents=True, exist_ok=True)
-    db = sqlite3.connect(DB_PATH, timeout=10)
-    db.row_factory = sqlite3.Row
-    db.execute('CREATE TABLE IF NOT EXISTS dashboard_settings (id INTEGER PRIMARY KEY CHECK(id=1),scopes TEXT NOT NULL,updated_at INTEGER NOT NULL DEFAULT 0,updated_by TEXT NOT NULL DEFAULT "",revoked_before_ms INTEGER NOT NULL DEFAULT 0,last_logout_by TEXT NOT NULL DEFAULT "")')
-    db.execute('INSERT OR IGNORE INTO dashboard_settings(id,scopes) VALUES(1,?)', (json.dumps(ALL_SCOPES),))
-    db.commit()
+_schema_key=None
+_schema_lock=threading.RLock()
+
+
+def _connect():
+    Path(DB_PATH).parent.mkdir(parents=True,exist_ok=True)
+    db=sqlite3.connect(DB_PATH,timeout=10)
+    db.row_factory=sqlite3.Row
     return db
+
+
+def _initialize():
+    db=_connect()
+    try:
+        with db:
+            db.execute('BEGIN IMMEDIATE')
+            db.execute('CREATE TABLE IF NOT EXISTS dashboard_settings (id INTEGER PRIMARY KEY CHECK(id=1),scopes TEXT NOT NULL,updated_at INTEGER NOT NULL DEFAULT 0,updated_by TEXT NOT NULL DEFAULT "",revoked_before_ms INTEGER NOT NULL DEFAULT 0,last_logout_by TEXT NOT NULL DEFAULT "")')
+            db.execute('INSERT OR IGNORE INTO dashboard_settings(id,scopes) VALUES(1,?)',(json.dumps(ALL_SCOPES),))
+    finally:db.close()
+
+
+def ensure(*,force=False):
+    global _schema_key
+    key=(os.path.realpath(DB_PATH),os.getenv('DATA_DIR',''),sqlite3.connect,_connect)
+    with _schema_lock:
+        if force or key!=_schema_key:
+            _initialize()
+            _schema_key=key
+
+
+def connect():
+    ensure()
+    return _connect()
 
 
 def read():

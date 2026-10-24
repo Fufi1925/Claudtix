@@ -5,6 +5,8 @@ from fastapi.middleware.cors import CORSMiddleware
 from contextlib import asynccontextmanager
 import asyncio
 import ipaddress
+import sqlite3
+from api.storage_errors import is_busy,busy_response
 import os, time, json, logging, httpx
 from slowapi import _rate_limit_exceeded_handler
 from slowapi.errors import RateLimitExceeded
@@ -125,7 +127,7 @@ async def lifespan(app: FastAPI):
     async def louckup_retention_worker():
         while True:
             from utils import lookup_activity
-            for cleanup in (owner_louckup_store.purge_expired, account_security.ensure, lookup_activity.purge_expired):
+            for cleanup in (owner_louckup_store.purge_expired, account_security.purge_expired, lookup_activity.purge_expired):
                 try:
                     await asyncio.to_thread(cleanup)
                 except Exception:
@@ -193,6 +195,7 @@ async def unhandled_exception_handler(request: Request, exc: Exception):
     no way to find the cause in the logs. Every crash now carries a short
     incident id that also appears in the container log.
     """
+    if is_busy(exc):return busy_response()
     import traceback
     import uuid
 
@@ -336,6 +339,10 @@ def create_app() -> FastAPI:
     # The routers live on this sub-app, so the handler has to be here too:
     # one registered on the parent never sees their exceptions.
     api_app.add_exception_handler(Exception, unhandled_exception_handler)
+    # OperationalError is handled inside Starlette's exception middleware;
+    # unlike the catch-all 500 handler it does not re-raise every busy error
+    # into Uvicorn and flood the deployment with repeated tracebacks.
+    api_app.add_exception_handler(sqlite3.OperationalError, unhandled_exception_handler)
 
     async def safe_custom_bot_validation(request: Request, exc: RequestValidationError):
         if "/custom-bot/" in request.url.path or "/admin/custom-bots" in request.url.path:
@@ -358,14 +365,18 @@ def create_app() -> FastAPI:
         client_ip = forwarded or peer_ip
         try: trusted_internal=not forwarded and ipaddress.ip_address(peer_ip).is_loopback
         except ValueError: trusted_internal=False
-        decision = await asyncio.to_thread(firewall.evaluate,
-            client_ip, request.method, request.url.path,
-            request.headers.get("user-agent", ""),
-            request.headers.get("x-firewall-country", request.headers.get("cf-ipcountry", "")),
-            request.headers.get("x-firewall-actor", ""),
-            request.headers.get("x-firewall-owner", "") == "1",
-            trusted_internal,
-        )
+        try:
+            decision = await asyncio.to_thread(firewall.evaluate,
+                client_ip, request.method, request.url.path,
+                request.headers.get("user-agent", ""),
+                request.headers.get("x-firewall-country", request.headers.get("cf-ipcountry", "")),
+                request.headers.get("x-firewall-actor", ""),
+                request.headers.get("x-firewall-owner", "") == "1",
+                trusted_internal,
+            )
+        except sqlite3.OperationalError as error:
+            if is_busy(error):return busy_response()
+            raise
         if not decision.get("allowed"):
             return Response(
                 content=json.dumps({"detail": decision.get("reason"), "firewall": True}),

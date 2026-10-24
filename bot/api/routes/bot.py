@@ -298,7 +298,7 @@ async def get_account_security(user_id: int, request: Request):
         request.headers.get("user-agent", "")
     )
     login = await dashboard_access.get_login(str(user_id))
-    sessions = account_security.sessions_for(str(user_id))
+    sessions = await asyncio.to_thread(account_security.sessions_for,str(user_id))
     current_session = next(
         (item for item in sessions if item.get("device") == current_device), None
     )
@@ -435,15 +435,17 @@ async def send_cloudy_chat(user_id: int, data: dict, request: Request):
 async def revoke_account_sessions(user_id: int):
     from utils import account_security
 
-    return {"revoked_before_ms": account_security.revoke_all(str(user_id))}
+    return {"revoked_before_ms": await asyncio.to_thread(account_security.revoke_all,str(user_id))}
 
 
 @router.get("/account/{user_id}/session-valid", summary="JWT-Widerruf prüfen")
 async def account_session_valid(user_id: int, issued_at_ms: int = 0):
     from utils import account_security, dashboard_settings
 
-    revoked = max(await asyncio.to_thread(account_security.revoked_before, str(user_id)),
-                  await asyncio.to_thread(dashboard_settings.revoked_before))
+    personal,global_cutoff=await asyncio.gather(
+        asyncio.to_thread(account_security.revoked_before,str(user_id)),
+        asyncio.to_thread(dashboard_settings.revoked_before))
+    revoked=max(personal,global_cutoff)
     return {
         "valid": not revoked or int(issued_at_ms or 0) > revoked,
         "revoked_before_ms": revoked,

@@ -2,6 +2,7 @@
 import asyncio
 import json
 import os
+import sqlite3
 from pathlib import Path
 import sys
 import tempfile
@@ -182,6 +183,27 @@ class WebsiteIndependenceTests(unittest.IsolatedAsyncioTestCase):
             loop.call_soon_threadsafe(loop.stop)
             await asyncio.to_thread(thread.join, 2)
             loop.close()
+
+    async def test_real_api_handles_busy_auth_and_firewall_without_rethrowing_or_allowing(self):
+        import httpx
+        from api import server,dependencies,storage_errors
+        from utils import account_security,firewall,dashboard_settings
+        app=server.create_app()
+        api=next(route.app for route in app.routes if getattr(route,'path','')=='/api/v1')
+        api.dependency_overrides[dependencies.verify_api_key]=lambda:None
+        api.dependency_overrides[server.api_rate_limit]=lambda:None
+        with patch.object(account_security,'revoked_before',side_effect=sqlite3.OperationalError('database is locked')),patch.object(dashboard_settings,'revoked_before',return_value=0),patch.object(storage_errors,'_next_warning',0),patch.object(storage_errors.LOG,'warning') as warning:
+            # raise_app_exceptions stays True: Starlette must handle the error,
+            # rather than only sending 503 and re-raising it into Uvicorn logs.
+            async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app),base_url='http://127.0.0.1') as client:
+                response=await client.get('/api/v1/bot/account/123/session-valid')
+                self.assertEqual(response.status_code,503,response.text)
+                self.assertEqual(response.json()['code'],'storage_busy')
+                self.assertNotIn('valid',response.json())
+                with patch.object(firewall,'evaluate',side_effect=sqlite3.OperationalError('database is locked')):
+                    response=await client.get('/api/v1/bot/numbers',headers={'x-firewall-client-ip':'203.0.113.40'})
+                    self.assertEqual(response.status_code,503,response.text)
+                self.assertEqual(warning.call_count,1)
 
 
 if __name__ == '__main__':

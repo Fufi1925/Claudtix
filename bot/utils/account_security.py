@@ -11,6 +11,8 @@ import os
 import re
 import sqlite3
 import time
+import threading
+from contextlib import contextmanager
 from typing import Any
 
 DB_PATH = os.path.join("db", "account_security.db")
@@ -18,14 +20,30 @@ HISTORY_LIMIT = 200
 HISTORY_SECONDS = 90 * 86400
 
 
-def _connect() -> sqlite3.Connection:
+@contextmanager
+def _connect():
     os.makedirs(os.path.dirname(DB_PATH), exist_ok=True)
     conn = sqlite3.connect(DB_PATH)
     conn.row_factory = sqlite3.Row
-    return conn
+    try:
+        with conn:yield conn
+    finally:conn.close()
 
 
-def ensure() -> None:
+_schema_key=None
+_schema_lock=threading.RLock()
+
+
+def ensure(*,force=False) -> None:
+    global _schema_key
+    key=(os.path.realpath(DB_PATH),os.getenv('DATA_DIR',''),sqlite3.connect,_connect)
+    with _schema_lock:
+        if force or key!=_schema_key:
+            _initialize()
+            _schema_key=key
+
+
+def _initialize() -> None:
     with _connect() as conn:
         # Serialize migrations with the API's background retention worker.
         conn.execute("BEGIN IMMEDIATE")
@@ -51,7 +69,13 @@ def ensure() -> None:
                 conn.execute(f'ALTER TABLE account_sessions ADD COLUMN {name} {declaration}')
         conn.execute("CREATE UNIQUE INDEX IF NOT EXISTS account_sessions_login ON account_sessions(user_id,session_issued_at_ms) WHERE session_issued_at_ms>0")
         conn.execute("CREATE INDEX IF NOT EXISTS account_sessions_retention ON account_sessions(created_at)")
-        conn.execute("DELETE FROM account_sessions WHERE created_at<?", (int(time.time()) - HISTORY_SECONDS,))
+
+
+def purge_expired() -> int:
+    """Retention is background work; authentication checks only read data."""
+    ensure()
+    with _connect() as conn:
+        return conn.execute("DELETE FROM account_sessions WHERE created_at<?",(int(time.time())-HISTORY_SECONDS,)).rowcount or 0
 
 
 def describe_device(user_agent: str) -> tuple[str, str]:
@@ -134,8 +158,8 @@ def sessions_for(user_id: str, limit: int = 20) -> list[dict[str, Any]]:
     with _connect() as conn:
         rows = conn.execute(
             "SELECT id,device,device_class,created_at,unusual,session_issued_at_ms,entry_path FROM account_sessions"
-            " WHERE user_id=? ORDER BY created_at DESC,id DESC LIMIT ?",
-            (str(user_id), max(1, min(HISTORY_LIMIT, int(limit)))),
+            " WHERE user_id=? AND created_at>=? ORDER BY created_at DESC,id DESC LIMIT ?",
+            (str(user_id),int(time.time())-HISTORY_SECONDS, max(1, min(HISTORY_LIMIT, int(limit)))),
         ).fetchall()
     return [dict(row) for row in rows]
 
