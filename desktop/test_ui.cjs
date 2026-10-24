@@ -44,6 +44,8 @@ const server=http.createServer((req,res)=>{
   await page.locator('#alert').filter({hasText:'Ungültiges ENV-Format'}).waitFor();
   assert.equal(await page.locator('#env').inputValue(),'BAD LINE');
   await page.locator('#file').setInputFiles({name:'export.env',mimeType:'text/plain',buffer:Buffer.from(env)});
+  // File.text() completes asynchronously after Playwright dispatches change.
+  await page.waitForFunction(value=>document.getElementById('env').value===value,env);
   assert.equal(await page.locator('#env').inputValue(),env);
   const downloadPromise=page.waitForEvent('download');await page.locator('#logs-download').click();
   const download=await downloadPromise;assert.equal(download.suggestedFilename(),'cloudtix-pc-host.log.txt');

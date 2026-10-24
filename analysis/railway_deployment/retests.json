@@ -1,0 +1,92 @@
+{
+  "boundary": "disposable source copy; sanitized environment; loopback/Unix only",
+  "source_commit": "b6fec57a936b4922a5b3e8f8c81004183d5c9473",
+  "tests": [
+    {
+      "test": "test_application_custom_emojis.py",
+      "exit_code": 0,
+      "wall_seconds": 0.5086452219999842
+    },
+    {
+      "test": "test_dashboard_save_bars.py",
+      "exit_code": 0,
+      "wall_seconds": 0.04171356499998069
+    },
+    {
+      "test": "test_docs_seite.py",
+      "exit_code": 0,
+      "wall_seconds": 0.02326727199999823
+    },
+    {
+      "test": "test_firewall.py",
+      "exit_code": 0,
+      "wall_seconds": 0.07868315999999709
+    },
+    {
+      "test": "test_guild_language_api.py",
+      "exit_code": 0,
+      "wall_seconds": 0.36514929300000176
+    },
+    {
+      "test": "test_guild_language_delivery.py",
+      "exit_code": 0,
+      "wall_seconds": 0.5798989050000216
+    },
+    {
+      "test": "test_guild_modules.py",
+      "exit_code": 0,
+      "wall_seconds": 0.30935121900000695
+    },
+    {
+      "test": "test_guild_setup.py",
+      "exit_code": 0,
+      "wall_seconds": 0.3383489049999753
+    },
+    {
+      "test": "test_honeypot_panels.py",
+      "exit_code": 0,
+      "wall_seconds": 0.3947226859999944
+    },
+    {
+      "test": "test_interaction_notices.py",
+      "exit_code": 0,
+      "wall_seconds": 0.2963832920000016
+    },
+    {
+      "test": "test_live_statistics.py",
+      "exit_code": 0,
+      "wall_seconds": 0.34436752799999226
+    },
+    {
+      "test": "test_louckup_mount.py",
+      "exit_code": 0,
+      "wall_seconds": 0.020719189999994114
+    },
+    {
+      "test": "test_message_colors.py",
+      "exit_code": 0,
+      "wall_seconds": 0.29876699499999404
+    },
+    {
+      "test": "test_support_link.py",
+      "exit_code": 0,
+      "wall_seconds": 0.1653867089999892
+    },
+    {
+      "test": "test_team_update_design.py",
+      "exit_code": 0,
+      "wall_seconds": 0.34187831500000243
+    },
+    {
+      "test": "test_templates.py",
+      "exit_code": 0,
+      "wall_seconds": 7.0904856070000335
+    },
+    {
+      "test": "test_verify_design.py",
+      "exit_code": 0,
+      "wall_seconds": 0.32469952100001365
+    }
+  ],
+  "project": "/tmp/cloudtix-optimization-jiyxlvlo/project"
+}

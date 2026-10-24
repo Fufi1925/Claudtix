@@ -198,12 +198,12 @@ class PartnershipWorkflowTests(unittest.IsolatedAsyncioTestCase):
     async def test_api_invites_permissions_and_validation(self):
         headers = {"X-Firewall-Actor": str(USER_A)}
         base = f"/partnerships/{A}"
-        for value in ("http://127.0.0.1/private", "https://discord.gg/valid"):
+        for value in ("http://127.0.0.1/private", "https://discord.gg/example"):
             self.bot.fetch_invite.return_value = types.SimpleNamespace(guild=self.b)
             result = await self.client.put(base, json=store.DEFAULTS | {"invite_url": value}, headers=headers)
             self.assertEqual(result.status_code, 400)
         self.bot.fetch_invite.return_value = types.SimpleNamespace(guild=self.a)
-        result = await self.client.put(base, json=store.DEFAULTS | {"enabled": True, "receive_requests": True, "invite_url": "https://discord.gg/valid"}, headers=headers)
+        result = await self.client.put(base, json=store.DEFAULTS | {"enabled": True, "receive_requests": True, "invite_url": "https://discord.gg/example"}, headers=headers)
         self.assertEqual(result.status_code, 200)
         result = await self.client.post(base + "/requests", json={"target_id": str(A)}, headers=headers)
         self.assertEqual(result.status_code, 409)

@@ -5,7 +5,11 @@ deployment instructions and limitations. No tool pushes or deploys.
 
 - `verify.py`: disposable source copy, synthetic environment, external Python/Node
   network guards. Runs 17 Python programs and all dashboard Node tests. `--only`
-  selects Python tests; `--node-only --build --keep` builds an isolated dashboard.
+  selects Python tests; `--all` enumerates every bot test script. `--node-only
+  --build --keep` builds an isolated dashboard. The full suite also needs the
+  declared Louckup dependencies; an isolated `/tmp/cloudtix-...` install can be
+  supplied through `CLOUDTIX_TEST_DEPENDENCIES`. Real `.env` files stay excluded;
+  only the tracked `.env.example` is copied. External YouTube checks stay off.
 - `dashboard_start.py --project <retained-copy>`: start that built copy on loopback,
   check health/auth rejection and immutable GIF hashes/headers, then stop Node.
 - `measure.py --source <checkout> --output <json>`: same microbenchmarks for the

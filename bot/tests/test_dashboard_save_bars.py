@@ -48,6 +48,9 @@ def read(path):
 # These newer action-driven pages persist immediately or have their own
 # focused form suites; their shared draft guards are still scanned below.
 NO_DRAFT = {
+    # Focused explicit-save forms plus immediate workflow actions. Covered
+    # by their own dashboard suites; do not add a second global save bar.
+    "absences", "partnerships", "rp-assistant",
     "setup",  # shared StickySaveBar and useSaveGuard scanned below; browser suite exercises drafts
     "activity-check", "ai", "ai-chat", "appeals", "custom-bot", "custom-commands",
     "dashboard-access", "help", "owner-operations", "premium", "review",

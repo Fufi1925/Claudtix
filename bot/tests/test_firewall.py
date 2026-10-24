@@ -1,5 +1,7 @@
 """Deterministic firewall regression tests. Run directly, not through pytest."""
 import importlib.util, os, sqlite3, tempfile, time
+from pathlib import Path
+ROOT=Path(__file__).resolve().parents[2]
 spec=importlib.util.spec_from_file_location("firewall",os.path.join(os.path.dirname(__file__),"../utils/firewall.py"))
 fw=importlib.util.module_from_spec(spec); spec.loader.exec_module(fw)
 
@@ -101,14 +103,14 @@ def main():
         with sqlite3.connect(fw.DB_PATH) as db: db.execute("UPDATE firewall_settings SET value='2' WHERE key='safety_profile_version'")
         fw.ensure()
         assert all(e["id"]!=false_event for e in fw.events())
-        server=open("bot/api/server.py",encoding="utf-8").read()
+        server=(ROOT/"bot/api/server.py").read_text(encoding="utf-8")
         assert "firewall.is_management_path(firewall_path)" in server
         assert fw.is_management_path("/api/v1/firewall/check")
-        panel=open("dashboard/components/dashboard/firewall-panel.tsx",encoding="utf-8").read()
+        panel=(ROOT/"dashboard/components/dashboard/firewall-panel.tsx").read_text(encoding="utf-8")
         assert "<select" not in panel and "CustomSelect" in panel
         assert "bulkUnbanFirewall" in panel and "acknowledgeFirewallIncident" in panel
         # The Grok route may persist a report, but never calls mutation functions.
-        route=open("bot/api/routes/firewall.py",encoding="utf-8").read()
+        route=(ROOT/"bot/api/routes/firewall.py").read_text(encoding="utf-8")
         analyze=route[route.index('async def analyze_attack'):route.index('@router.post("/check")')]
         assert "advisory_only" in analyze
         assert "stop_incident(" not in analyze and "add_rule(" not in analyze and "update_settings(" not in analyze

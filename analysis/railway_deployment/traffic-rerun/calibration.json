@@ -1,0 +1,366 @@
+{
+  "sqlite": [
+    {
+      "events": 10,
+      "batch": 1,
+      "seed_bytes": 278528,
+      "measurement": "actual SQLite serialization and production store.write_image; captured SQL/parameter payload excludes TLS and PostgreSQL framing",
+      "wall_seconds": 0.0034231449999424512,
+      "cpu_seconds": 0.0,
+      "rss_before_bytes": 25747456,
+      "rss_after_bytes": 25812992,
+      "process_peak_rss_bytes": 25722880,
+      "sql_statements": 50,
+      "sql_and_parameter_bytes": 94380,
+      "changed_pages": 20,
+      "page_payload_bytes": 81920,
+      "final_image_bytes": 278528,
+      "full_image_per_commit_counterfactual_bytes": 2785280,
+      "retained_events": 10
+    },
+    {
+      "events": 10,
+      "batch": 10,
+      "seed_bytes": 278528,
+      "measurement": "actual SQLite serialization and production store.write_image; captured SQL/parameter payload excludes TLS and PostgreSQL framing",
+      "wall_seconds": 0.0004860220005866722,
+      "cpu_seconds": 0.0,
+      "rss_before_bytes": 25817088,
+      "rss_after_bytes": 25817088,
+      "process_peak_rss_bytes": 25722880,
+      "sql_statements": 5,
+      "sql_and_parameter_bytes": 9438,
+      "changed_pages": 2,
+      "page_payload_bytes": 8192,
+      "final_image_bytes": 278528,
+      "full_image_per_commit_counterfactual_bytes": 278528,
+      "retained_events": 10
+    },
+    {
+      "events": 100,
+      "batch": 1,
+      "seed_bytes": 278528,
+      "measurement": "actual SQLite serialization and production store.write_image; captured SQL/parameter payload excludes TLS and PostgreSQL framing",
+      "wall_seconds": 0.025159079999866663,
+      "cpu_seconds": 0.022995499000000003,
+      "rss_before_bytes": 25817088,
+      "rss_after_bytes": 26300416,
+      "process_peak_rss_bytes": 26087424,
+      "sql_statements": 507,
+      "sql_and_parameter_bytes": 974289,
+      "changed_pages": 207,
+      "page_payload_bytes": 847872,
+      "final_image_bytes": 294912,
+      "full_image_per_commit_counterfactual_bytes": 28717056,
+      "retained_events": 100
+    },
+    {
+      "events": 100,
+      "batch": 10,
+      "seed_bytes": 278528,
+      "measurement": "actual SQLite serialization and production store.write_image; captured SQL/parameter payload excludes TLS and PostgreSQL framing",
+      "wall_seconds": 0.005005277000236674,
+      "cpu_seconds": 0.004897553999999998,
+      "rss_before_bytes": 26300416,
+      "rss_after_bytes": 26320896,
+      "process_peak_rss_bytes": 26218496,
+      "sql_statements": 59,
+      "sql_and_parameter_bytes": 133496,
+      "changed_pages": 29,
+      "page_payload_bytes": 118784,
+      "final_image_bytes": 294912,
+      "full_image_per_commit_counterfactual_bytes": 2879488,
+      "retained_events": 100
+    },
+    {
+      "events": 1000,
+      "batch": 1,
+      "seed_bytes": 278528,
+      "measurement": "actual SQLite serialization and production store.write_image; captured SQL/parameter payload excludes TLS and PostgreSQL framing",
+      "wall_seconds": 0.37247486900014337,
+      "cpu_seconds": 0.3707335829999999,
+      "rss_before_bytes": 26320896,
+      "rss_after_bytes": 31215616,
+      "process_peak_rss_bytes": 31457280,
+      "sql_statements": 5119,
+      "sql_and_parameter_bytes": 9957293,
+      "changed_pages": 2119,
+      "page_payload_bytes": 8679424,
+      "final_image_bytes": 454656,
+      "full_image_per_commit_counterfactual_bytes": 366501888,
+      "retained_events": 1000
+    },
+    {
+      "events": 1000,
+      "batch": 10,
+      "seed_bytes": 278528,
+      "measurement": "actual SQLite serialization and production store.write_image; captured SQL/parameter payload excludes TLS and PostgreSQL framing",
+      "wall_seconds": 0.040777981000246655,
+      "cpu_seconds": 0.041407391000000016,
+      "rss_before_bytes": 30437376,
+      "rss_after_bytes": 31801344,
+      "process_peak_rss_bytes": 32120832,
+      "sql_statements": 645,
+      "sql_and_parameter_bytes": 1574112,
+      "changed_pages": 345,
+      "page_payload_bytes": 1413120,
+      "final_image_bytes": 454656,
+      "full_image_per_commit_counterfactual_bytes": 36720640,
+      "retained_events": 1000
+    }
+  ],
+  "routing": {
+    "sql_statements": 4,
+    "request_sql_and_parameter_bytes": 534,
+    "decoded_response_payload_bytes": 8192,
+    "measurement": "actual store.routing_image with local recording pool; ingress image is NOT Railway egress"
+  },
+  "storage_read": {
+    "cold": {
+      "request_sql_and_parameter_bytes": 567,
+      "pg_statements": 6
+    },
+    "warm": {
+      "request_sql_and_parameter_bytes": 399,
+      "pg_statements": 5
+    },
+    "meaning": "actual runtime.Connection for one SELECT; application SQL+parameter lengths exclude PG framing/TLS; warm metadata remains authoritative"
+  },
+  "http": {
+    "benchmark": {
+      "baseline": {
+        "wall_seconds": 0.04859576899980311,
+        "cpu_seconds": 0.047358031999999994,
+        "rss_before_bytes": 31297536,
+        "rss_after_bytes": 31543296,
+        "process_peak_rss_bytes": 32120832,
+        "requests": 60,
+        "request_bytes": 5700,
+        "response_bytes": 500280,
+        "tcp_connections": 60
+      },
+      "connection_reuse": {
+        "wall_seconds": 0.00872665200040501,
+        "cpu_seconds": 0.00901645799999995,
+        "rss_before_bytes": 31543296,
+        "rss_after_bytes": 31567872,
+        "process_peak_rss_bytes": 32120832,
+        "requests": 60,
+        "request_bytes": 4560,
+        "response_bytes": 500280,
+        "tcp_connections": 1
+      },
+      "gzip": {
+        "wall_seconds": 0.017581948000042757,
+        "cpu_seconds": 0.017668329000000038,
+        "rss_before_bytes": 31563776,
+        "rss_after_bytes": 31789056,
+        "process_peak_rss_bytes": 32120832,
+        "requests": 60,
+        "request_bytes": 4320,
+        "response_bytes": 161340,
+        "tcp_connections": 1
+      },
+      "conditional_304": {
+        "wall_seconds": 0.011956676999943738,
+        "cpu_seconds": 0.012323197999999924,
+        "rss_before_bytes": 31789056,
+        "rss_after_bytes": 31805440,
+        "process_peak_rss_bytes": 32120832,
+        "requests": 60,
+        "request_bytes": 5600,
+        "response_bytes": 173600,
+        "tcp_connections": 1
+      },
+      "concurrent_5": {
+        "wall_seconds": 0.018033407999610063,
+        "cpu_seconds": 0.02519433400000004,
+        "rss_before_bytes": 31932416,
+        "rss_after_bytes": 32182272,
+        "process_peak_rss_bytes": 32120832,
+        "requests": 60,
+        "request_bytes": 4560,
+        "response_bytes": 500280,
+        "tcp_connections": 5
+      }
+    },
+    "failure_benchmark": {
+      "fixed_250ms": {
+        "attempts": 241,
+        "failed_attempts": 240,
+        "virtual_recovery_second": 60.0,
+        "request_bytes": 23939,
+        "response_bytes": 59992
+      },
+      "exponential_backoff": {
+        "attempts": 7,
+        "failed_attempts": 6,
+        "virtual_recovery_second": 61.0,
+        "request_bytes": 689,
+        "response_bytes": 1726
+      }
+    },
+    "units": {
+      "overview": {
+        "path": "/overview",
+        "request_bytes": 95,
+        "response_bytes": 8338,
+        "body_bytes": 8174,
+        "gzip_body_bytes": 2501
+      },
+      "small": {
+        "path": "/small",
+        "request_bytes": 92,
+        "response_bytes": 232,
+        "body_bytes": 70,
+        "gzip_body_bytes": 82
+      },
+      "status_report": {
+        "path": "/status_report",
+        "request_bytes": 100,
+        "response_bytes": 362,
+        "body_bytes": 199,
+        "gzip_body_bytes": 153
+      },
+      "large_roster": {
+        "path": "/large_roster",
+        "request_bytes": 99,
+        "response_bytes": 185667,
+        "body_bytes": 185501,
+        "gzip_body_bytes": 35984
+      },
+      "discord_get": {
+        "path": "/discord_get",
+        "request_bytes": 98,
+        "response_bytes": 1031,
+        "body_bytes": 868,
+        "gzip_body_bytes": 539
+      },
+      "discord_edit": {
+        "path": "/discord_edit",
+        "request_bytes": 99,
+        "response_bytes": 1010,
+        "body_bytes": 847,
+        "gzip_body_bytes": 519
+      },
+      "ai": {
+        "path": "/ai",
+        "request_bytes": 17126,
+        "response_bytes": 17178,
+        "body_bytes": 17013,
+        "gzip_body_bytes": 10031
+      }
+    },
+    "measurement": "actual loopback HTTP/1.1 bytes including HTTP headers; excludes IP/TCP/TLS. Connection-reuse HTTP bytes change little; TLS handshake savings are modeled separately."
+  },
+  "websocket": [
+    {
+      "wall_seconds": 0.0009469959995840327,
+      "cpu_seconds": 0.0009701270000000983,
+      "rss_before_bytes": 32198656,
+      "rss_after_bytes": 32198656,
+      "process_peak_rss_bytes": 32120832,
+      "events": 10,
+      "outgoing_bytes": 175,
+      "incoming_bytes": 1130,
+      "heartbeat_out_bytes": 20,
+      "event_frame_in_bytes": 99,
+      "presence_frame_out_bytes": 82,
+      "measurement": "actual local WebSocket frames; TLS and Discord negotiated compression absent"
+    },
+    {
+      "wall_seconds": 0.0010270470002069487,
+      "cpu_seconds": 0.0011066560000000392,
+      "rss_before_bytes": 32202752,
+      "rss_after_bytes": 32198656,
+      "process_peak_rss_bytes": 32120832,
+      "events": 100,
+      "outgoing_bytes": 175,
+      "incoming_bytes": 10040,
+      "heartbeat_out_bytes": 20,
+      "event_frame_in_bytes": 99,
+      "presence_frame_out_bytes": 82,
+      "measurement": "actual local WebSocket frames; TLS and Discord negotiated compression absent"
+    },
+    {
+      "wall_seconds": 0.00746565300050861,
+      "cpu_seconds": 0.006328396999999986,
+      "rss_before_bytes": 32202752,
+      "rss_after_bytes": 32198656,
+      "process_peak_rss_bytes": 32120832,
+      "events": 1000,
+      "outgoing_bytes": 175,
+      "incoming_bytes": 99140,
+      "heartbeat_out_bytes": 20,
+      "event_frame_in_bytes": 99,
+      "presence_frame_out_bytes": 82,
+      "measurement": "actual local WebSocket frames; TLS and Discord negotiated compression absent"
+    }
+  ],
+  "audio": {
+    "seconds": 30,
+    "pcm_bytes": 5760000,
+    "ffmpeg_child_cpu_seconds": 0.168991,
+    "variants": {
+      "128": {
+        "wall_seconds": 0.4695743579995906,
+        "cpu_seconds": 0.46774177400000005,
+        "rss_before_bytes": 56266752,
+        "rss_after_bytes": 56565760,
+        "process_peak_rss_bytes": 56922112,
+        "packets": 1500,
+        "encoded_opus_bytes": 476126,
+        "encoded_bytes_per_second": 15870.866666666667,
+        "assumed_transport_overhead_per_packet": 60,
+        "projected_ip_bytes_per_second": 18870.866666666665
+      },
+      "96": {
+        "wall_seconds": 0.467858865999915,
+        "cpu_seconds": 0.46568235700000016,
+        "rss_before_bytes": 56569856,
+        "rss_after_bytes": 56569856,
+        "process_peak_rss_bytes": 56922112,
+        "packets": 1500,
+        "encoded_opus_bytes": 363809,
+        "encoded_bytes_per_second": 12126.966666666667,
+        "assumed_transport_overhead_per_packet": 60,
+        "projected_ip_bytes_per_second": 15126.966666666667
+      },
+      "64": {
+        "wall_seconds": 0.441169161000289,
+        "cpu_seconds": 0.437524963,
+        "rss_before_bytes": 56569856,
+        "rss_after_bytes": 56569856,
+        "process_peak_rss_bytes": 56922112,
+        "packets": 1500,
+        "encoded_opus_bytes": 242390,
+        "encoded_bytes_per_second": 8079.666666666667,
+        "assumed_transport_overhead_per_packet": 60,
+        "projected_ip_bytes_per_second": 11079.666666666666
+      }
+    },
+    "source": "tracked public waiting-room audio only; no user recordings"
+  },
+  "safety": {
+    "external_targets_blocked": 1,
+    "live_discord_clients": 0,
+    "production_data_reads": 0,
+    "environment": "must be launched by run.py with an allowlisted subprocess environment",
+    "guard": "Python socket audit blocks non-loopback connect/sendto and external DNS; ffmpeg is restricted to file,pipe"
+  },
+  "resources": {
+    "wall_seconds": 2.7944753410001795,
+    "cpu_seconds": 2.171401795,
+    "process_peak_rss_bytes": 56922112,
+    "meaning": "accelerated laboratory process, NOT full production bot+Next RSS/CPU"
+  },
+  "versions": {
+    "python": "3.12.14",
+    "system": "Linux",
+    "architecture": "x86_64",
+    "discord.py": "2.7.1",
+    "psycopg": "3.3.6",
+    "libopus": "libopus.so.0",
+    "ffmpeg": "ffmpeg version 7.1.5-0+deb13u1 Copyright (c) 2000-2026 the FFmpeg developers"
+  }
+}

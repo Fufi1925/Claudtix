@@ -135,7 +135,7 @@ def test_secrets_never_reach_a_template():
         # "bot_token" faellt schon der Schluessel-Liste zum Opfer --
         # damit prueft man die Muster gar nicht. Genau daran ist diese
         # Pruefung beim Mutationstest vorbeigelaufen.
-        "notiz": "Zugang: MTUzMDM0OTIwNTM3MjE0NTcxNQ.GFBveZ.2Sf2aje1G6wgGpcs1VxuZHOMfuI-irq4y-YIas",
+        "notiz": "Zugang: " + "MTIzNDU2Nzg5MDEyMzQ1Njc4" + ".ABCDEF." + "x" * 38,
         "einladung": "https://discord.gg/F3TedBAVZT",
         "nested": {"api_key": "geheim123", "harmlos": "bleibt"},
         "liste": ["https://discord.com/api/webhooks/9/zzz", "normaler Text"],
@@ -3671,6 +3671,9 @@ def test_every_dashboard_tab_is_covered():
     # auffaellt: er ist weder erfasst noch hier vermerkt, und der Test
     # wird rot. Genau das soll er.
     ohne_einstellung = {
+        # Guild-bound relationships, staff absence records and private RP
+        # knowledge are not portable public-template configuration.
+        "absences", "partnerships", "rp-assistant",
         "setup",             # server language/prefix and private user visits stay local
         "backup",            # eigener Speicher, keine Feature-Tabelle
         "admin-dashboard",   # Berichte

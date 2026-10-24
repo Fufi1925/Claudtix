@@ -1,0 +1,169 @@
+{
+  "recorded_at_utc": "2026-10-24T16:14:27.496512+00:00",
+  "baseline_commit": "03af2b1792e65ba0fe1d6d22e86c1be6822d70c0",
+  "optimization_commit": "b6fec57a936b4922a5b3e8f8c81004183d5c9473",
+  "tested_state": "optimization commit plus documented uncommitted release-preparation fixes; per-source hashes below; full main suite preceded the later desktop test-only async wait correction, verified separately in Chromium",
+  "runtime": {
+    "python": "3.12.14",
+    "project_python": "3.12.14",
+    "node": "24.19.0",
+    "next": "14.2.35",
+    "go": "1.27.3",
+    "database_fixture": "16.15"
+  },
+  "checks": [
+    {
+      "name": "bot_scripts",
+      "passed": 197,
+      "skipped": 0,
+      "evidence": "final-tests.json",
+      "sha256": "166d792cb128bad31e298419dde99d7e1636bbcf1a3eaed6695b6ab0d21aeb7a"
+    },
+    {
+      "name": "dashboard_node_tests",
+      "passed": 115,
+      "skipped": 0,
+      "evidence": "dashboard-tests.log",
+      "sha256": "9f6ef3ee28998d10c18281ea8e15748a07d18d3d487727c99ee2e15bbe6affd7"
+    },
+    {
+      "name": "next_production_build",
+      "passed": 1,
+      "skipped": 0,
+      "evidence": "dashboard-build.log",
+      "sha256": "f14c00e2903a337784a22ba76fdf0f3358caced36fd7ca6dcb04647e052916c9"
+    },
+    {
+      "name": "typescript",
+      "passed": 1,
+      "skipped": 0,
+      "evidence": "typescript.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "tls_postgres",
+      "passed": 122,
+      "skipped": 0,
+      "evidence": "tls-integration.log",
+      "sha256": "2ae5755866c023d2694ca5e00efa4056cfa62462a015c7b7c3e9c6ffe69f1199"
+    },
+    {
+      "name": "supervisor_and_desktop_python",
+      "passed": 13,
+      "skipped": 0,
+      "evidence": "extra-python.log",
+      "sha256": "82f54fa0ca530ae6d290d15fd0e529f1894642b5ff5a8cc6e77c4f184ca7e17d"
+    },
+    {
+      "name": "louckup_assertions",
+      "passed": 157,
+      "skipped": 0,
+      "evidence": "louckup-flow.log",
+      "sha256": "093305a0af7efefa0aed29c2f5b050ea5e9247dbdb61239409975c319c06819b"
+    },
+    {
+      "name": "linux_go_top_level",
+      "passed": 20,
+      "skipped": 3,
+      "evidence": "desktop-go.log",
+      "sha256": "a7a6f47cda09332038a25d30344bb8e14b21cef5a64e354141b64f951320780d"
+    },
+    {
+      "name": "chromium_desktop_ui",
+      "passed": 1,
+      "skipped": 0,
+      "evidence": "desktop-ui.log",
+      "sha256": "441e3af421019228ac6611e28e84ef854b0475c50f63079c0d6dcf794622496f"
+    },
+    {
+      "name": "full_cog_boot",
+      "passed": 171,
+      "skipped": 0,
+      "evidence": "full-cog-boot.log",
+      "sha256": "7849feb622a97382ec22c40c6fad4bbf2310291fa06e14a7c50a174e4cb7905c"
+    },
+    {
+      "name": "postgres_optimization",
+      "passed": 1,
+      "skipped": 0,
+      "evidence": "postgres-check.log",
+      "sha256": "59e8d0fc567c4bc95c2ea13df9b02b902ac7f3da7d8e247f9013b5826162a60a"
+    },
+    {
+      "name": "nginx_real_filter",
+      "passed": 1,
+      "skipped": 0,
+      "evidence": "nginx-recheck.log",
+      "sha256": "22b36b8f048f5e24c3c58f16ed42bcbb90ddd16e8f6d117abc6f08413afc35ff"
+    },
+    {
+      "name": "dashboard_local_start",
+      "passed": 1,
+      "skipped": 0,
+      "evidence": "dashboard-start.log",
+      "sha256": "9ed3177de45f74d8ba54365c070ca16d8786cc7439b0e0ec0ad9296fa5a49e8d"
+    }
+  ],
+  "note": "passed counts use each suite's own units; do not sum different assertions/programs as one total. Go excludes native Windows-only tests. YouTube has one optional network skip. Python extras include 16 passed subtests.",
+  "source_sha256": {
+    "bot/api/server.py": "f40f7bf222d4a66f5ac2dc529be4636601286caf7beaeb98e95f16f6daef505e",
+    "bot/cogs/commands/supportqueue.py": "21d41a5d0b1a0d87384a0ce86b06e00d36e2bdefac50e8b3d41f6c1483e2286e",
+    "bot/cogs/commands/team_operations.py": "9616e5a8f6fca57c894306de13ac874041330bb82f22bc73e85cc8783d484992",
+    "bot/core/universitybot.py": "265c97010509078cc4e0a6aed08bed9e0cab89d17c5d45ef22b9b7a6a07b8455",
+    "bot/database/runtime.py": "dfc6f66248680b3a9de14a674ed559d8838d623f422b1dbb2f5d22c748e5380d",
+    "bot/database/store.py": "fe8ba941e636f1be0e90150b83bb22c16cdc5dc55a728455780a8e389c45e23e",
+    "bot/tests/test_dashboard_save_bars.py": "22f99cd8a5901f776938d36ac4447dd6c2002b0d4dda05fc0fea93d2c39dacaf",
+    "bot/tests/test_firewall.py": "455e39b6f1f8b9d4a2788062ecbddcb8cfee6132f9e2be26d83399f2964e34f4",
+    "bot/tests/test_partnership_workflow.py": "6eedf4602f6ec521f280e1c7d532a134bf9324207eb70276e9bb5cc91dbcc924",
+    "bot/tests/test_railway_optimization.py": "a12307543d8866d1c1fae57d34210f23a0f4163ca1e7778795791ff797cd34dd",
+    "bot/tests/test_templates.py": "feba26c41d1f667d08fd19b0462f8ad1e7d71ef151efcb1d3b9a4786cb4dda89",
+    "bot/utils/custom_bots.py": "704409d6911931bf9eca6cf5cee55b19e980a356aa6250b049bc46dc4f716c57",
+    "bot/utils/http_clients.py": "2101f4aca84246f37057a04fca48071225afa35cc7582e2f3244fee0857c5da1",
+    "bot/utils/rp_assistant.py": "c1a712c35c8485e59aa1da0739ce9d8a92ab3f7b32602ca812d687d5ca28a896",
+    "bot/utils/support_queue.py": "fe17ff950fa1b1dfba2c1372e921f789d70f5d6cf8b845e52b7ef55be32becb4",
+    "bot/utils/team_operations.py": "6a070cd2cd66fc3718d5a7d6ec905752083adf2db87cc3dffd51a6fc90b1c3db",
+    "bot/utils/ticket_ai.py": "88b2be84ebb7d4c8840b107f5e041b665bc4b7ff66582c6d7a9ff144a56cccba",
+    "bot/utils/voice_traffic.py": "a0a612d992f5aac4394b7b2a9d6810c010b6daa08bee2809bb851a5aa02a6ba9",
+    "dashboard/app/api/bot/[...path]/route.ts": "24e144398d159dbe81ef0be6f36191c7f10717293b5397f1b46cf88d96651b50",
+    "dashboard/app/dashboard/layout.tsx": "b0c091efabfab4c9b9fef2947568d94828dfcee52a981c1c32f7890385b70006",
+    "dashboard/app/docs/page.tsx": "928b9584c31e65f8a4fda6ec687c1ea272ae9dd0dd80b8951b872241228ddc83",
+    "dashboard/components/dashboard/rp-assistant-panel.tsx": "182bf9670cd872ff800bf313d91c480a115e98b17be7e0f4f6dbef3150a090f0",
+    "dashboard/components/home/cloudtix-homepage.tsx": "878f1ab79a5611d44151d89c0abaa65b7ee8d7590ad348459d6fc061ce55be99",
+    "dashboard/lib/brand.ts": "0423a3f576ade9e61c9cf658df38d9ce97b6b5c12e8a9ce3d6fb26c8489924fb",
+    "dashboard/lib/private-json-validator.ts": "7b28ad71d76bc3a4377e703ca96aba1f908a5ace6396ef9fb81e4f71fb646505",
+    "dashboard/lib/visible-polling.ts": "ad9b4e12ef24d2b1f3171aa9c7c2cc2cd1fcbbaf222dc23e96254e5b55f2d495",
+    "dashboard/next.config.js": "e47d3bdf527aa3a2adebb7ce6836f09964bf8dc0b878e73b4c240330a3a3f071",
+    "dashboard/tests/fixtures/monochrome-audit-routes.ts": "3d8409d93bb84a908a1e24812624d99e0a8dc95753045c0d9dab91bce7e016c8",
+    "dashboard/tests/railway-performance.test.cjs": "100e0d7913f15e407581f80003b4b67b11d0a4f35cb1cb0f04a61705e00f4fb9",
+    "dashboard/tests/rp-assistant-access.test.cjs": "1e02042621717bb049c38dc9074ee90ef49e5e753b5cd199aa3f52f4fc976691",
+    "desktop/test_ui.cjs": "86527cedeee23fb9fd012432f69793e1a14153b42a9a26b1bfc1d1295ced01b9",
+    "tools/cost_analysis/inventory.py": "81206c4c52dc50016c34f27eff7129ece8816496160a10bfdc59a3f3dfb69c5e",
+    "tools/cost_analysis/lab.py": "79851b590a120551f763debdd58369a43efa0c08474fa9a99bd01917e8a284fc",
+    "tools/cost_analysis/model.py": "dac02dba9aeec08e3ec3fbe2d11d82eb610222249e5201b6a8fade6380219cd4",
+    "tools/cost_analysis/report.py": "1352f28a46d34644ba181f5b5a73d9b565da84213b73f7f387009cd251d0badb",
+    "tools/cost_analysis/run.py": "494aa3fc91d3bce33cda743a4cbb506cb23968ad6f8ecaff7f97fd1824cfb298",
+    "tools/cost_analysis/test_analysis.py": "ca358c19009a9e90b7c29f83ff062f9ede78fba6c59f1d3393edc0b9377890d8",
+    "tools/frontend.nginx.conf": "fb0bbe67e7fca0792ccc23d4f3981a6f59ae73e93d955ae556d1b1a2eb40f718",
+    "tools/optimization/compare.py": "6688df386b8e94716942250f3419de084d50bf0ef9dddfed51d988007dc23ede",
+    "tools/optimization/dashboard_start.py": "2222f54e0dbe6464833fb183f4615b510b37f65dd34e94e4d60d910d06c22229",
+    "tools/optimization/measure.py": "a78655b1bbcb32597bcef5b958b53cd3d297e06db18688e3028499a0e5d436fc",
+    "tools/optimization/nginx_check.py": "c29c798bd4f3739a5a7b760e7aa4e4ea2c316e68efc99ca271612c77039d2d93",
+    "tools/optimization/postgres_check.py": "6426d249bd2d94e51b0c3474db4224d9be942943d654c9d1e87a83a98692c74b",
+    "tools/optimization/report.py": "743a1d27737a1df5df981feddab521cfcfdff2505912a658f8d5106c7c67c796",
+    "tools/optimization/test_projection.py": "a1c969011329ce646c367ba14bd9f8759a3ed45ff271cb883590513f82bc8030",
+    "tools/optimization/verify.py": "b6a19674ffb7b11515ebbfd3f880b140317aa0075c898cf220dbc9c225d51860",
+    "tools/release_check/project_traffic.py": "723be5ff73c1e3ef82d8ef953f79d07f967bf91425d47d968befa455d8548ec4",
+    "tools/release_check/secret_scan.py": "8cc57271d2ff6acf2b1261b0bb12865b095a06fe618805919f9816cf2cd812ae",
+    "tools/update_brand_assets.py": "db3041bd09e5edbb14f3f9998b6e276e12c298a39bfeca960474e319fd90fd69"
+  },
+  "deployment_gate": "STOP",
+  "gate_reasons": [
+    "Railway read tools return MCP Unknown tool; deployed commit/config/metrics unverified",
+    "No isolated Discord/test-OAuth staging demonstrated",
+    "Production runtime matrix and full Docker build not executed",
+    "No final push/deployment approval requested or granted for this reviewed candidate"
+  ],
+  "production_mutations": false,
+  "pushes": false,
+  "deployments": false
+}

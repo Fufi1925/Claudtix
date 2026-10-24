@@ -28,13 +28,13 @@ def copy_source(destination):
     for relative in sorted(paths):
         path=ROOT/relative
         if not relative or not path.is_file() or path.is_symlink():continue
-        if path.name.startswith('.env') or path.suffix in ('.db','.sqlite','.sqlite3','.zip') or 'node_modules' in path.parts:continue
+        if (path.name.startswith('.env') and path.name != '.env.example') or path.suffix in ('.db','.sqlite','.sqlite3','.zip') or 'node_modules' in path.parts:continue
         target=destination/relative;target.parent.mkdir(parents=True,exist_ok=True);shutil.copy2(path,target)
     (destination/'dashboard/node_modules').symlink_to((ROOT/'dashboard/node_modules').resolve(),target_is_directory=True)
 
 
 def main():
-    p=argparse.ArgumentParser();p.add_argument('--only',nargs='*');p.add_argument('--node-only',action='store_true');p.add_argument('--build',action='store_true');p.add_argument('--output',type=Path,default=ROOT/'analysis/railway_optimization/tests.json');p.add_argument('--keep',action='store_true');args=p.parse_args()
+    p=argparse.ArgumentParser();p.add_argument('--only',nargs='*');p.add_argument('--all',action='store_true',help='Run every existing bot test script, not only the optimization regressions');p.add_argument('--node-only',action='store_true');p.add_argument('--build',action='store_true');p.add_argument('--output',type=Path,default=ROOT/'analysis/railway_optimization/tests.json');p.add_argument('--keep',action='store_true');args=p.parse_args()
     directory=Path(tempfile.mkdtemp(prefix='cloudtix-optimization-'))
     project=directory/'project';project.mkdir();copy_source(project)
     guard=directory/'guard';guard.mkdir()
@@ -51,8 +51,11 @@ net.Socket.prototype.connect=function(...args){const normalized=net._normalizeAr
 if(!normalized.path&&!['localhost','127.0.0.1','::1'].includes(host))throw Error('External network forbidden in optimization tests');
 return original.apply(this,args)};
 ''')
-    environment={'PATH':os.environ.get('PATH',os.defpath),'LANG':'C.UTF-8','PYTHON_DOTENV_DISABLED':'1','PYTHONPATH':str(guard),'DATA_DIR':str(directory/'data'),'NEXT_TELEMETRY_DISABLED':'1','NEXTAUTH_SECRET':'offline-fixture-signing-key-not-production','ALLOW_KEYLESS_API':'true','NODE_OPTIONS':'--require='+str(guard/'network.cjs')}
-    cases=[(name,[sys.executable,str(project/'bot/tests'/name)],project/'bot') for name in (args.only or TESTS)]
+    extra_dependencies=os.environ.get('CLOUDTIX_TEST_DEPENDENCIES','')
+    if extra_dependencies and not extra_dependencies.startswith('/tmp/cloudtix-'):p.error('Test dependencies must be in an isolated /tmp/cloudtix- directory')
+    environment={'PATH':os.environ.get('PATH',os.defpath),'LANG':'C.UTF-8','PYTHON_DOTENV_DISABLED':'1','PYTHONPATH':os.pathsep.join(filter(None,(str(guard),extra_dependencies,str(project/'bot'),str(project)))),'DATA_DIR':str(directory/'data'),'NO_NETWORK':'1','NEXT_TELEMETRY_DISABLED':'1','NEXTAUTH_SECRET':'offline-fixture-signing-key-not-production','ALLOW_KEYLESS_API':'true','NODE_OPTIONS':'--require='+str(guard/'network.cjs')}
+    selected=args.only or ([path.name for path in sorted((project/'bot/tests').glob('test_*.py'))] if args.all else TESTS)
+    cases=[(name,[sys.executable,str(project/'bot/tests'/name)],project/'bot') for name in selected]
     if args.node_only:cases=[]
     if not args.only:cases.append(('dashboard-tests',['node','--test','--test-concurrency=2',*map(str,sorted((project/'dashboard/tests').glob('*.test.cjs')))],project/'dashboard'))
     if args.build:cases.append(('dashboard-build',['node','node_modules/next/dist/bin/next','build'],project/'dashboard'))
