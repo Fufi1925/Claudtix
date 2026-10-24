@@ -18,7 +18,7 @@ fs.writeFileSync(path.join(fixture,'app/style.css'),`@tailwind base;@tailwind co
 fs.writeFileSync(path.join(fixture,'app/page.tsx'),`'use client';import {AbsencesPanel} from '@/components/dashboard/absences-panel';import {LanguageProvider} from '@/lib/i18n/LanguageContext';export default function Page(){return <LanguageProvider><main><AbsencesPanel guildId="1558791919444697191" /></main></LanguageProvider>}`);
 const gid='1558791919444697191',uid='1033826242270609449',second='1303627964734246944',channel='1562841979165876295';
 const now=Date.now()/1000;
-let premium=false,reads=0,settings={enabled:true,channel_id:channel,ask_reason:true,ask_duration:true,show_banner:true,panel_title:'',panel_text:''};
+let premium=false,reads=0,settings={enabled:true,channel_id:channel,ask_reason:true,ask_duration:true,log_in_chat:false,show_banner:true,panel_title:'',panel_text:''};
 let panel={channel_id:channel,message_id:'1562841979165876296',status:'ready'};
 const make=(id,user,state='active')=>({id:id.repeat(32),guild_id:gid,user_id:user,user_name:user===uid?'Alex':'Jordan',reason:'Urlaub · <:custom:123456789012345678>',started_at:now-7200,ends_at:now+86400,ended_at:state==='active'?null:now-600,state,display_state:state});
 let entries=[make('a',uid),make('b',second),make('c',uid,'returned')];
@@ -26,7 +26,7 @@ let audit=[{id:1,entry_id:entries[0].id,user_id:uid,actor_id:uid,action:'started
 const state=(url)=>{
  const q=(url.searchParams.get('query')||'').toLowerCase(),activeOnly=url.searchParams.get('active_only')==='true';
  const filtered=entries.filter(e=>(!activeOnly||e.state==='active')&&(!q||(e.user_name+e.user_id).toLowerCase().includes(q)));
- return {settings,banner_customizable:premium,banner_effective:!premium||settings.show_banner,channels:[{id:channel,name:'abmeldungen'}],guild_name:'Leipzig RP',language:'en',entries:filtered,entries_total:filtered.length,active:entries.filter(e=>e.state==='active'),stats:{total:entries.length,users:2,active:entries.filter(e=>e.state==='active').length,started_7d:entries.length,returned:entries.filter(e=>e.state==='returned').length,expired:0},users:[{user_id:uid,count:entries.filter(e=>e.user_id===uid).length,last_at:now-7200},{user_id:second,count:1,last_at:now-7200}],audit,audit_total:audit.length,delivery:[{id:'dm1',entry_id:entries[0].id,user_id:uid,event:'started',status:'failed',detail:'dm_blocked',created_at:now-7200}],panel,members:{[uid]:{name:'Alex'},[second]:{name:'Jordan'}},server_time:now};
+ return {settings,chat_log_customizable:premium,chat_log_effective:premium&&settings.log_in_chat,chat_delivery:[{entry_id:entries[0].id,user_id:uid,channel_id:channel,message_id:"1562841979165876300",status:"sent",detail:"",created_at:now}],banner_customizable:premium,banner_effective:!premium||settings.show_banner,channels:[{id:channel,name:'abmeldungen'}],guild_name:'Leipzig RP',language:'en',entries:filtered,entries_total:filtered.length,active:entries.filter(e=>e.state==='active'),stats:{total:entries.length,users:2,active:entries.filter(e=>e.state==='active').length,started_7d:entries.length,returned:entries.filter(e=>e.state==='returned').length,expired:0},users:[{user_id:uid,count:entries.filter(e=>e.user_id===uid).length,last_at:now-7200},{user_id:second,count:1,last_at:now-7200}],audit,audit_total:audit.length,delivery:[{id:'dm1',entry_id:entries[0].id,user_id:uid,event:'started',status:'failed',detail:'dm_blocked',created_at:now-7200}],panel,members:{[uid]:{name:'Alex'},[second]:{name:'Jordan'}},server_time:now};
 };
 let browser,server;
 (async()=>{
@@ -54,6 +54,7 @@ let browser,server;
  await channelPicker.click();await page.getByRole('option').first().waitFor();await page.keyboard.press('Escape');
  assert.equal(await channelPicker.getAttribute('aria-expanded'),'false');
  for(const native of await page.locator('select').all())assert.equal(await native.isVisible(),false);
+ const chat=page.getByRole('checkbox',{name:/^Chat log in panel channel/});assert.equal(await chat.isDisabled(),true);assert.equal(await chat.isChecked(),false);
  const ad=page.getByRole('checkbox',{name:/^Show CloudTIX banner/});assert.equal(await ad.isDisabled(),true);assert.equal(await ad.isChecked(),true);
  await page.getByRole('checkbox',{name:/^Ask for a reason/}).uncheck();
  await page.getByRole('textbox',{name:'Panel title',exact:true}).fill('Our absence panel');
@@ -71,14 +72,20 @@ let browser,server;
  entries.push(make('d',uid));await page.clock.fastForward(15000);await page.locator(`[data-entry-id="${'d'.repeat(32)}"]`).waitFor();
  const previous=reads;await page.evaluate(()=>Object.defineProperty(document,'hidden',{configurable:true,value:true}));await page.clock.fastForward(30000);assert.equal(reads,previous);await page.evaluate(()=>Object.defineProperty(document,'hidden',{configurable:true,value:false}));
  await page.screenshot({path:path.join(output,'live-en.png'),fullPage:true});console.log('Search, active filter, return, live polling and hidden-tab pause: OK');
- await page.getByRole('button',{name:'Audit log',exact:true}).click();await page.getByRole('heading',{name:'Latest DM confirmations',exact:true}).waitFor();await page.screenshot({path:path.join(output,'audit-en.png'),fullPage:true});
- premium=true;await page.goto(base+'?lang=en&premium=1');await page.getByRole('checkbox',{name:/^Show CloudTIX banner/}).uncheck();await page.getByRole('button',{name:'Save',exact:true}).click();await page.getByRole('status').filter({hasText:'Settings saved.'}).waitFor();assert.equal(await page.locator('img[src^="/support-footer.gif?v="]').count(),0);assert.equal(settings.show_banner,false);
- premium=false;await page.goto(base+'?lang=de');await page.getByRole('heading',{name:'Abmeldung',level:1}).waitFor();assert.equal(await page.locator('img[src^="/support-footer.gif?v="]').count(),1);
+ await page.getByRole('button',{name:'Audit log',exact:true}).click();await page.getByRole('heading',{name:'Latest DM confirmations',exact:true}).waitFor();await page.getByRole('heading',{name:'Chat log and panel delivery',exact:true}).waitFor();await page.getByText('Log and panel delivered',{exact:false}).waitFor();await page.screenshot({path:path.join(output,'audit-en.png'),fullPage:true});
+ premium=true;await page.goto(base+'?lang=en&premium=1');await page.getByRole('checkbox',{name:/^Chat log in panel channel/}).check();await page.getByRole('checkbox',{name:/^Ask for a reason/}).check();await page.getByLabel('Chat log preview',{exact:true}).waitFor();await page.getByText('Chat log enabled: member, reason and duration appear in this channel. Confirmation also sent by DM.',{exact:true}).waitFor();await page.getByRole('checkbox',{name:/^Show CloudTIX banner/}).uncheck();await page.getByRole('button',{name:'Save',exact:true}).click();await page.getByRole('status').filter({hasText:'Settings saved.'}).waitFor();assert.equal(await page.locator('img[src^="/support-footer.gif?v="]').count(),0);assert.equal(settings.show_banner,false);assert.equal(settings.log_in_chat,true);
+ premium=false;await page.goto(base+'?lang=de');await page.getByRole('heading',{name:'Abmeldung',level:1}).waitFor();assert.equal(await page.locator('img[src^="/support-footer.gif?v="]').count(),1);assert.equal(await page.getByRole('checkbox',{name:/^Chat-Log im Panel-Kanal/}).isChecked(),false);assert.equal(await page.getByRole('checkbox',{name:/^Chat-Log im Panel-Kanal/}).isDisabled(),true);
  await page.setViewportSize({width:390,height:844});
  for(const [name,file] of [[/^Konfiguration$/,'configuration-mobile'],[/^Abmeldungen/,'entries-mobile'],[/^Audit-Log$/,'audit-mobile'],[/^Live-Stats$/,'live-mobile']]){
   await page.getByRole('button',{name}).click();await page.waitForTimeout(200);
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth),'Mobile horizontal overflow');
   await page.screenshot({path:path.join(output,file+'.png'),fullPage:true});
  }
+ premium=true;await page.goto(base+'?lang=de&premium=1');await page.getByRole('heading',{name:'Abmeldung',level:1}).waitFor();
+ await page.getByLabel('Chat-Log-Vorschau',{exact:true}).waitFor();assert.equal(await page.getByRole('checkbox',{name:/^Chat-Log im Panel-Kanal/}).isChecked(),true);
+ assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth),'Premium preview mobile overflow');
+ await page.screenshot({path:path.join(output,'premium-chat-mobile.png'),fullPage:true});
+ await page.setViewportSize({width:1440,height:1050});await page.screenshot({path:path.join(output,'premium-chat-desktop.png'),fullPage:true});
+ console.log('Premium chat log: guard, enable/save, public reason notice, delivery status, expiry and EN/DE mobile/desktop preview: OK');
  assert.deepEqual(errors,[]);console.log('Premium toggle, expired-Premium banner, EN/DE and all mobile tabs: OK');console.log('Screenshots: '+output);
 })().catch(e=>{console.error(e);process.exitCode=1}).finally(async()=>{await browser?.close();server?.kill('SIGTERM')});

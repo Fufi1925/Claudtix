@@ -47,6 +47,7 @@ class Settings(BaseModel):
     channel_id: str | None = None
     ask_reason: bool = True
     ask_duration: bool = True
+    log_in_chat: bool = False
     show_banner: bool = True
     panel_title: str = Field(default="", max_length=100)
     panel_text: str = Field(default="", max_length=1200)
@@ -92,6 +93,8 @@ async def save(guild_id: int, data: Settings, request: Request, bot=Depends(get_
     options = await banner_options(guild_id,value)
     if not value["show_banner"] and not options["banner_customizable"]:
         raise HTTPException(403,tr(guild_id,"Nur mit aktivem Server-Premium kannst du das Banner ausblenden.","Active server Premium is required to hide the banner."))
+    if value["log_in_chat"] and not options["chat_log_customizable"]:
+        raise HTTPException(403,tr(guild_id,"Nur mit aktivem Server-Premium kannst du den Chat-Log aktivieren.","Active server Premium is required to enable the chat log."))
     await store.save_settings(guild_id,value,actor)
     # The maintenance loop updates an existing panel after a configuration
     # change; saving never publishes a new message or moves a panel silently.

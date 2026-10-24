@@ -17,7 +17,7 @@ DB_PATH = "db/absences.db"
 _schema_lock = CrossLoopLock()
 _initialized: set[str] = set()
 DEFAULTS = {"enabled": False, "channel_id": None, "ask_reason": True, "ask_duration": True,
-            "show_banner": True, "panel_title": "", "panel_text": ""}
+            "log_in_chat": False, "show_banner": True, "panel_title": "", "panel_text": ""}
 
 
 class Conflict(ValueError):
@@ -34,6 +34,12 @@ async def connection():
                     CREATE TABLE IF NOT EXISTS absence_settings(guild_id TEXT PRIMARY KEY, settings TEXT NOT NULL);
                     CREATE TABLE IF NOT EXISTS absence_panels(guild_id TEXT PRIMARY KEY, channel_id TEXT,
                         message_id TEXT, status TEXT NOT NULL DEFAULT 'ready', operation TEXT, claimed_at REAL);
+                    CREATE TABLE IF NOT EXISTS absence_panel_aliases(guild_id TEXT NOT NULL, message_id TEXT NOT NULL,
+                        channel_id TEXT NOT NULL, created_at REAL NOT NULL, PRIMARY KEY(guild_id,message_id));
+                    CREATE TABLE IF NOT EXISTS absence_chat_logs(entry_id TEXT PRIMARY KEY, guild_id TEXT NOT NULL,
+                        user_id TEXT NOT NULL, channel_id TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'pending',
+                        message_id TEXT, detail TEXT NOT NULL DEFAULT '', claimed_at REAL, created_at REAL NOT NULL);
+                    CREATE INDEX IF NOT EXISTS absence_chat_work ON absence_chat_logs(guild_id,status,created_at);
                     CREATE TABLE IF NOT EXISTS absence_entries(id TEXT PRIMARY KEY, guild_id TEXT NOT NULL,
                         user_id TEXT NOT NULL, user_name TEXT NOT NULL, reason TEXT NOT NULL,
                         started_at REAL NOT NULL, ends_at REAL, ended_at REAL, state TEXT NOT NULL DEFAULT 'active');
@@ -112,7 +118,7 @@ async def _finish(db, row, actor, state, at):
     return row
 
 
-async def start(gid, user_id, name, reason, duration, *, panel_message=None, panel_channel=None):
+async def start(gid, user_id, name, reason, duration, *, panel_message=None, panel_channel=None, chat_eligible=False):
     now = time.time()
     async with connection() as db:
         await db.execute("BEGIN IMMEDIATE")
@@ -120,8 +126,14 @@ async def start(gid, user_id, name, reason, duration, *, panel_message=None, pan
         if not config["enabled"]:
             raise Conflict("disabled")
         panel = await (await db.execute("SELECT * FROM absence_panels WHERE guild_id=?", (str(gid),))).fetchone()
-        if panel_message is not None and (not panel or panel["message_id"] != str(panel_message) or panel["channel_id"] != str(panel_channel) or config["channel_id"] != str(panel_channel)):
-            raise Conflict("old_panel")
+        if panel_message is not None:
+            current=bool(panel and panel["message_id"]==str(panel_message) and panel["channel_id"]==str(panel_channel))
+            # Only modals opened before our own successful rotation may finish
+            # against a retired panel. Normal old button clicks remain rejected.
+            alias=await (await db.execute("SELECT 1 FROM absence_panel_aliases WHERE guild_id=? AND message_id=? AND channel_id=? AND created_at>?",
+                (str(gid),str(panel_message),str(panel_channel),now-600))).fetchone()
+            if not panel or panel["channel_id"]!=str(panel_channel) or config["channel_id"]!=str(panel_channel) or not (current or alias):
+                raise Conflict("old_panel")
         clean_reason = reason.strip() if config["ask_reason"] else ""
         if config["ask_reason"] and not clean_reason:
             raise Conflict("reason_required")
@@ -144,6 +156,9 @@ async def start(gid, user_id, name, reason, duration, *, panel_message=None, pan
         await db.execute(f"INSERT INTO absence_entries({','.join(row)}) VALUES({','.join('?' for _ in row)})", tuple(row.values()))
         await _audit(db, gid, "started", user_id, entry=row["id"], user=user_id)
         await _notify(db, row, "started")
+        if chat_eligible and config.get("log_in_chat",False) and panel and panel["message_id"] and panel["channel_id"]==config["channel_id"]:
+            await db.execute("INSERT INTO absence_chat_logs(entry_id,guild_id,user_id,channel_id,created_at) VALUES(?,?,?,?,?)",
+                (row["id"],str(gid),str(user_id),panel["channel_id"],now))
         await db.commit()
         return row
 
@@ -189,10 +204,13 @@ async def reserve_panel(gid):
         return operation, dict(row) if row else None
 
 
-async def finish_panel(gid, operation, actor, *, channel_id=None, message_id=None, status="ready"):
+async def finish_panel(gid, operation, actor, *, channel_id=None, message_id=None, status="ready", remember_previous=False):
     async with connection() as db:
         await db.execute("BEGIN IMMEDIATE")
         if status == "ready":
+            if remember_previous:
+                await db.execute("INSERT OR REPLACE INTO absence_panel_aliases SELECT guild_id,message_id,channel_id,? FROM absence_panels WHERE guild_id=? AND operation=? AND channel_id=? AND message_id IS NOT NULL",
+                    (time.time(),str(gid),operation,str(channel_id)))
             cursor = await db.execute("UPDATE absence_panels SET channel_id=?,message_id=?,status='ready' WHERE guild_id=? AND operation=?", (str(channel_id), str(message_id), str(gid), operation))
             if cursor.rowcount:
                 await _audit(db, gid, "panel", actor)
@@ -212,8 +230,10 @@ async def runtime_state():
         # A cancelled request/process may have sent a message before dying.
         # Expose the uncertainty; never automatically publish a second panel.
         await db.execute("UPDATE absence_panels SET status='uncertain' WHERE status='publishing' AND claimed_at<?", (time.time()-60,))
+        await db.execute("DELETE FROM absence_panel_aliases WHERE created_at<?",(time.time()-600,))
         configured = [dict(row) for row in await (await db.execute("SELECT s.guild_id,s.settings,p.channel_id,p.message_id,p.status FROM absence_settings s LEFT JOIN absence_panels p ON s.guild_id=p.guild_id")).fetchall()]
         work = {int(row[0]) for row in await (await db.execute("SELECT guild_id FROM absence_notifications WHERE status='pending' OR (status='sending' AND claimed_at<?) UNION SELECT guild_id FROM absence_entries WHERE state='active' AND ends_at<=?", (time.time()-120,time.time()))).fetchall()}
+        work.update(int(row[0]) for row in await (await db.execute("SELECT DISTINCT guild_id FROM absence_chat_logs WHERE status IN ('pending','posted') OR (status IN ('sending','moving') AND claimed_at<?)",(time.time()-120,))).fetchall())
         await db.commit()
         return configured, work
 
@@ -239,11 +259,12 @@ async def overview(gid, *, offset=0, query="", active_only=False):
         audit = [dict(row) for row in await (await db.execute("SELECT * FROM absence_audit WHERE guild_id=? ORDER BY id DESC LIMIT 25 OFFSET ?", (str(gid), offset))).fetchall()]
         audit_total = (await (await db.execute("SELECT count(*) FROM absence_audit WHERE guild_id=?", (str(gid),))).fetchone())[0]
         deliveries = [dict(row) for row in await (await db.execute("SELECT id,entry_id,user_id,event,status,detail,created_at FROM absence_notifications WHERE guild_id=? ORDER BY created_at DESC LIMIT 25", (str(gid),))).fetchall()]
+        chat_deliveries=[dict(row) for row in await (await db.execute("SELECT * FROM absence_chat_logs WHERE guild_id=? ORDER BY created_at DESC LIMIT 25",(str(gid),))).fetchall()]
         config = await _settings(db, gid)
         configured_panel = await (await db.execute("SELECT * FROM absence_panels WHERE guild_id=?", (str(gid),))).fetchone()
         return {"settings": config, "entries": rows, "entries_total": total, "active": live,
                 "stats": dict(counts), "users": users, "audit": audit, "audit_total": audit_total,
-                "delivery": deliveries, "panel": dict(configured_panel) if configured_panel else None,
+                "delivery": deliveries, "chat_delivery":chat_deliveries, "panel": dict(configured_panel) if configured_panel else None,
                 "server_time": now}
 
 
@@ -261,4 +282,31 @@ async def claim_notifications(gid):
 async def notification_result(nid, status, detail=""):
     async with connection() as db:
         await db.execute("UPDATE absence_notifications SET status=?,detail=? WHERE id=?", (status, detail, nid))
+        await db.commit()
+
+
+async def claim_chat_log(gid):
+    """At most one public post in flight per guild, including after restarts."""
+    async with connection() as db:
+        await db.execute('BEGIN IMMEDIATE')
+        await db.execute("UPDATE absence_chat_logs SET status='unknown',detail='uncertain' WHERE guild_id=? AND status IN ('sending','moving') AND claimed_at<?",(str(gid),time.time()-120))
+        if await (await db.execute("SELECT 1 FROM absence_chat_logs WHERE guild_id=? AND status IN ('sending','moving')",(str(gid),))).fetchone():
+            await db.commit()
+            return None
+        row=await (await db.execute("SELECT c.*,e.user_name,e.reason,e.started_at,e.ends_at,e.ended_at,e.state FROM absence_chat_logs c JOIN absence_entries e ON e.id=c.entry_id WHERE c.guild_id=? AND c.status IN ('pending','posted') ORDER BY c.created_at,c.entry_id LIMIT 1",(str(gid),))).fetchone()
+        if row:
+            await db.execute("UPDATE absence_chat_logs SET status=?,claimed_at=? WHERE entry_id=?",('moving' if row['message_id'] else 'sending',time.time(),row['entry_id']))
+        await db.commit()
+        return dict(row) if row else None
+
+
+async def chat_result(entry_id,status,*,message_id=None,detail=''):
+    async with connection() as db:
+        await db.execute("UPDATE absence_chat_logs SET status=?,message_id=coalesce(?,message_id),detail=? WHERE entry_id=?",(status,str(message_id) if message_id is not None else None,detail,entry_id))
+        await db.commit()
+
+
+async def restore_panel(gid,operation,previous):
+    async with connection() as db:
+        await db.execute("UPDATE absence_panels SET status=?,operation=NULL,claimed_at=NULL WHERE guild_id=? AND operation=?",(previous['status'],str(gid),operation))
         await db.commit()

@@ -18,6 +18,27 @@ nachlesen können.
 
 - Wenn der Nutzer „aleks“ schreibt, meint er „alles“.
 
+# Changelog bei jedem Push
+
+- Zu jedem zukünftigen Push einen verständlichen deutschen Changelog im
+  Markdown-Codeblock mit Sprache `diff` im Commit-Text und in der
+  Abschlussnachricht angeben.
+- Zuerst sämtliche bisherigen Zustände als Zeilen mit `-` aufführen.
+  Danach sämtliche neuen Zustände als Zeilen mit `+` aufführen.
+  Minus- und Pluszeilen niemals abwechselnd oder paarweise verschachteln.
+- Konkrete Änderungen beschreiben; keine erfundenen früheren Fehler oder
+  neuen Funktionen nennen. Die vollständige Änderungsbeschreibung und
+  tatsächlich ausgeführte Prüfungen zusätzlich erhalten.
+
+Beispiel:
+
+```diff
+- Bisheriger Zustand A
+- Bisheriger Zustand B
++ Neuer Zustand A
++ Neuer Zustand B
+```
+
 # Optionale Cloudy-Emojis
 
 - Die sieben Emojis `cloudy_on_duty`, `cloudy_break`, `cloudy_swap`,

@@ -10,6 +10,7 @@ from utils import absence_store as store, absence_views as views, guild_locale
 LOG = logging.getLogger(__name__)
 from utils.absence_views import banner_options, error_text
 from utils import advertising_banner
+from utils.async_locks import CrossLoopLock
 
 
 class AbsenceForm(discord.ui.Modal):
@@ -19,19 +20,20 @@ class AbsenceForm(discord.ui.Modal):
         super().__init__(title=t("Abmelden", "Mark absent"), timeout=600)
         self.cog, self.guild_id, self.user_id = cog, interaction.guild_id, interaction.user.id
         self.message_id, self.channel_id = interaction.message.id, interaction.channel_id
+        self.chat_visible=bool(config.get("log_in_chat",False))
         self.duration = self.reason = None
         if config["ask_duration"]:
             self.duration = discord.ui.TextInput(label=t("Wie lange bist du nicht da?", "How long will you be away?"), placeholder=t("z. B. 2d, 3 Stunden oder 1w 2d", "e.g. 2d, 3 hours or 1w 2d"), required=True, max_length=80)
             self.add_item(self.duration)
         if config["ask_reason"]:
-            self.reason = discord.ui.TextInput(label=t("Warum meldest du dich ab?", "Why are you marking yourself absent?"), style=discord.TextStyle.paragraph, required=True, max_length=1000)
+            self.reason = discord.ui.TextInput(label=t("Grund (im Panel-Kanal sichtbar)", "Reason (visible in the panel channel)") if config.get("log_in_chat",False) else t("Warum meldest du dich ab?", "Why are you marking yourself absent?"), style=discord.TextStyle.paragraph, required=True, max_length=1000)
             self.add_item(self.reason)
 
     async def on_submit(self, interaction):
         await interaction.response.defer(ephemeral=True, thinking=True)
         if interaction.guild_id != self.guild_id or interaction.user.id != self.user_id:
             return await self.cog.reply(interaction, error_text(self.guild_id, "old_panel"))
-        await self.cog.start(interaction, str(self.reason.value) if self.reason else "", str(self.duration.value) if self.duration else "", self.message_id, self.channel_id)
+        await self.cog.start(interaction, str(self.reason.value) if self.reason else "", str(self.duration.value) if self.duration else "", self.message_id, self.channel_id,chat_visible=self.chat_visible)
 
     async def on_error(self, interaction, error):
         LOG.error("Absence form failed: %s", type(error).__name__)
@@ -44,6 +46,7 @@ class Absences(commands.Cog):
         self.cached = {}
         self.fingerprints = {}
         self.warming = {}
+        self.panel_locks = {}
         self.persistent = views.AbsencePanel(self, store.DEFAULTS, banner=False)
 
     async def cog_load(self):
@@ -90,7 +93,7 @@ class Absences(commands.Cog):
             return await interaction.response.send_modal(AbsenceForm(self, interaction, config))
         await interaction.response.defer(ephemeral=True, thinking=True)
         if action == "start":
-            return await self.start(interaction, "", "", interaction.message.id, interaction.channel_id)
+            return await self.start(interaction, "", "", interaction.message.id, interaction.channel_id,chat_visible=bool(config.get("log_in_chat",False)))
         try:
             # Revalidate the stored panel after acknowledging a return click.
             _, current = await self.load(gid)
@@ -105,14 +108,18 @@ class Absences(commands.Cog):
             LOG.error("Absence return failed: %s", type(error).__name__)
             await self.reply(interaction, error_text(gid, error))
 
-    async def start(self, interaction, reason, duration, message_id, channel_id):
+    async def start(self, interaction, reason, duration, message_id, channel_id, *, chat_visible=None):
         gid = interaction.guild_id
         try:
             if not self.owns(gid): raise store.Conflict("old_panel")
+            config=await store.settings(gid)
+            chat_eligible=chat_visible is not False and bool(config.get("log_in_chat",False)) and await views.can_hide_banner(gid)
             row = await store.start(gid, interaction.user.id, interaction.user.display_name, reason, duration,
-                                    panel_message=message_id, panel_channel=channel_id)
+                                    panel_message=message_id, panel_channel=channel_id, chat_eligible=chat_eligible)
             await interaction.followup.send(view=views.confirmation(row, interaction.guild.name, guild_locale.language(gid)), ephemeral=True, allowed_mentions=discord.AllowedMentions.none())
-            statuses = await self.deliver(gid)
+            statuses, chat_statuses = await asyncio.gather(self.deliver(gid),self.deliver_chat(gid))
+            if any(entry_id==row['id'] and status not in {'sent','skipped'} for entry_id,status in chat_statuses):
+                await self.reply(interaction,views.tr(guild_locale.language(gid),"Deine Abmeldung ist gespeichert. Chat-Log oder Panelaktualisierung wurden nicht bestätigt; der Status steht im Dashboard.","Your absence is saved. The chat log or panel update could not be confirmed; check its status in the dashboard."))
             if any(uid == str(interaction.user.id) and status in {"failed","unknown"} for uid,status in statuses):
                 await self.reply(interaction, views.tr(guild_locale.language(gid), "Deine Abmeldung ist gespeichert. Die DM konnte aber nicht sicher zugestellt werden. Prüfe deine DM-Einstellungen.", "Your absence is saved, but the DM could not be confirmed. Check your DM settings."))
         except store.Conflict as error:
@@ -149,7 +156,14 @@ class Absences(commands.Cog):
         await asyncio.gather(*(send_user(records) for records in grouped.values()))
         return statuses
 
+    def panel_lock(self,gid):
+        return self.panel_locks.setdefault(gid,CrossLoopLock())
+
     async def publish(self, guild, actor, *, automatic=False):
+        async with self.panel_lock(guild.id):
+            return await self._publish(guild,actor,automatic=automatic)
+
+    async def _publish(self, guild, actor, *, automatic=False):
         config, previous = await self.load(guild.id)
         if not self.owns(guild.id): raise store.Conflict("old_panel")
         if automatic and (not previous or not previous["message_id"] or previous["status"] != "ready"):
@@ -162,12 +176,13 @@ class Absences(commands.Cog):
         if not automatic and not config["enabled"]: raise store.Conflict("disabled")
         options = await banner_options(guild.id, config)
         language = guild_locale.language(guild.id)
-        signature = json.dumps([config, language, options["banner_effective"], advertising_banner.REVISION], sort_keys=True)
+        signature = json.dumps([config, language, options["banner_effective"], options["chat_log_effective"], advertising_banner.REVISION, views.REVISION], sort_keys=True)
         if automatic and self.fingerprints.get(guild.id) == signature:
             return previous
         operation, previous = await store.reserve_panel(guild.id)
         banner = discord.File(views.FOOTER, filename=advertising_banner.FILENAME) if options["banner_effective"] else None
         rendered = config | {"enabled":False} if automatic and config["channel_id"] != previous["channel_id"] else config
+        rendered=rendered|{"log_in_chat":options['chat_log_effective']}
         view = views.AbsencePanel(self, rendered, language, banner=options["banner_effective"])
         try:
             async with asyncio.timeout(15):
@@ -201,6 +216,92 @@ class Absences(commands.Cog):
                 except discord.HTTPException: pass
         return await store.panel(guild.id)
 
+    async def deliver_chat(self,gid):
+        if not self.owns(gid):return []
+        guild=self.bot.get_guild(gid)
+        if not guild:return []
+        statuses=[]
+        async with self.panel_lock(gid):
+            for _ in range(10):
+                row=await store.claim_chat_log(gid)
+                if not row:break
+                config,panel=await self.load(gid)
+                options=await banner_options(gid,config)
+                config,panel=await self.load(gid)
+                if not self.owns(gid) or not options['chat_log_customizable'] or not config.get('log_in_chat',False) or not config['enabled'] or not panel or config['channel_id']!=row['channel_id'] or panel['channel_id']!=row['channel_id']:
+                    await store.chat_result(row['entry_id'],'skipped',detail='disabled_or_moved')
+                    statuses.append((row['entry_id'],'skipped'));continue
+                if panel['status']=='publishing':
+                    await store.chat_result(row['entry_id'],'posted' if row['message_id'] else 'pending')
+                    break
+                if panel['status']!='ready':
+                    await store.chat_result(row['entry_id'],'unknown' if panel['status']=='uncertain' else 'failed',detail='panel_unavailable')
+                    statuses.append((row['entry_id'],'failed'));continue
+                options['banner_effective']=bool(config['show_banner']) or not options['banner_customizable']
+                try:
+                    status=await self.rotate_after_log(guild,config,options,row)
+                except store.Conflict:
+                    await store.chat_result(row['entry_id'],'posted' if row['message_id'] else 'pending')
+                    break
+                statuses.append((row['entry_id'],status))
+                if status!='sent':break
+        return statuses
+
+    async def rotate_after_log(self,guild,config,options,row):
+        channel=guild.get_channel(int(row['channel_id']))
+        if not channel:
+            await store.chat_result(row['entry_id'],'failed',detail='channel_missing')
+            return 'failed'
+        operation,previous=await store.reserve_panel(guild.id)
+        phase='log';banner=None
+        try:
+            if not row['message_id']:
+                async with asyncio.timeout(10):
+                    message=await channel.send(view=views.chat_log(row,guild_locale.language(guild.id)),allowed_mentions=discord.AllowedMentions.none())
+                row['message_id']=str(message.id)
+                await store.chat_result(row['entry_id'],'posted',message_id=message.id)
+            phase='panel'
+            await store.chat_result(row['entry_id'],'moving')
+            banner=discord.File(views.FOOTER,filename=advertising_banner.FILENAME) if options['banner_effective'] else None
+            async with asyncio.timeout(15):
+                message=await channel.send(view=views.AbsencePanel(self,config,guild_locale.language(guild.id),banner=options['banner_effective']),
+                    **({'file':banner} if banner else {}),allowed_mentions=discord.AllowedMentions.none())
+            # Only now retire the previous panel. The public log is never deleted.
+            phase='persist'
+            await store.finish_panel(guild.id,operation,row['user_id'],channel_id=channel.id,message_id=message.id,remember_previous=True)
+            await store.chat_result(row['entry_id'],'sent')
+            await self.load(guild.id)
+            self.fingerprints.pop(guild.id,None)
+        except asyncio.CancelledError:
+            # On restart an abandoned in-flight attempt becomes unknown, never
+            # an automatic duplicate of a possibly delivered Discord message.
+            raise
+        except (discord.Forbidden,discord.NotFound) as error:
+            await store.restore_panel(guild.id,operation,previous)
+            status='posted' if row['message_id'] else 'failed'
+            await store.chat_result(row['entry_id'],status,detail='panel_failed' if row['message_id'] else 'channel_unavailable')
+            LOG.warning('Absence chat delivery rejected for %s: %s',guild.id,type(error).__name__)
+            return status
+        except Exception as error:
+            if phase=='log':await store.restore_panel(guild.id,operation,previous)
+            else:await store.finish_panel(guild.id,operation,row['user_id'],status='uncertain')
+            await store.chat_result(row['entry_id'],'unknown',detail='panel_uncertain' if phase!='log' else 'uncertain')
+            LOG.warning('Absence chat delivery unconfirmed for %s: %s',guild.id,type(error).__name__)
+            return 'unknown'
+        finally:
+            if banner:banner.close()
+        try:
+            async with asyncio.timeout(5):await channel.get_partial_message(int(previous['message_id'])).delete()
+        except discord.NotFound:pass
+        except (discord.HTTPException,TimeoutError):
+            # The stored current ID already makes old buttons unusable.
+            try:
+                async with asyncio.timeout(5):
+                    await channel.get_partial_message(int(previous['message_id'])).edit(view=views.AbsencePanel(self,config,guild_locale.language(guild.id),banner=False,moved=True),attachments=[],allowed_mentions=discord.AllowedMentions.none())
+            except (discord.HTTPException,TimeoutError):
+                await store.chat_result(row['entry_id'],'sent',detail='old_panel_cleanup_failed')
+        return 'sent'
+
     @tasks.loop(seconds=30)
     async def maintain(self):
         try:
@@ -215,6 +316,7 @@ class Absences(commands.Cog):
                     if gid in work:
                         await store.expire(gid)
                         await self.deliver(gid)
+                        await self.deliver_chat(gid)
                     if row["message_id"] and row["status"] == "ready":
                         await self.publish(guild, "system", automatic=True)
                 except Exception as error:

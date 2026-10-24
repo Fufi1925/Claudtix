@@ -32,6 +32,50 @@ wieder an. Die Wartung prüft bestehende Panels regelmäßig, ungefähr alle
 bei einem Neustart möglicherweise bereits versandte Nachricht wird nicht
 automatisch als zweites Panel neu veröffentlicht.
 
+## Premium: Chat-Log im Panel-Kanal
+
+Unter **Konfiguration → Chat-Log im Panel-Kanal · Premium** lässt sich die
+neue Option aktivieren und speichern. Sie ist standardmäßig aus. Das Dashboard
+sperrt den Schalter ohne aktive Server-Premium-Berechtigung; die API lehnt ein
+unberechtigtes Einschalten ab. Auch vor dem tatsächlichen Versand wird Premium
+geprüft. Nach Premium-Ablauf gibt es keine weiteren öffentlichen Abmeldeposts;
+DMs, Abmeldungen und das normale Panel funktionieren weiter. Das Abschalten
+bleibt möglich. Zuvor private Abmeldungen werden durch Einschalten nicht
+nachträglich veröffentlicht. Ein vor dem Einschalten geöffnetes privates
+Grund-Formular bleibt für diese Abmeldung privat.
+
+Bei einer neuen Abmeldung wird zuerst eine Components-v2-Karte mit den
+vorhandenen CloudTIX-Custom-Emojis für Mitglied, Grund, Beginn, Dauer und
+geplante Rückkehr gesendet. Nicht abgefragte Gründe werden ausgelassen;
+ohne Zeitangabe steht dort „Bis zur Rückmeldung“. Erwähnungen lösen keine
+Benachrichtigungen aus. Anschließend wird ein neues Panel darunter gesendet
+und dessen ID gespeichert. Erst danach wird das vorherige Panel entfernt.
+Abmeldeposts werden dabei nie gelöscht. Falls ein altes Panel nicht entfernt
+werden kann, werden seine Buttons nach Möglichkeit deaktiviert; ausschließlich
+die gespeicherte aktuelle Panel-ID wird weiter akzeptiert.
+
+Damit steht das Panel nach jeder durch den Bot geposteten Abmeldung wieder
+unten. Gewöhnliche Chatnachrichten lösen keinen erneuten Panelversand aus.
+Bereits vor einem Panelwechsel geöffnete Formulare können noch bis zu ihrem
+zehnminütigen Ablauf eingereicht werden. Andere Kanäle, fremde/abgelaufene
+Panel-IDs und alte Button-Klicks werden weiterhin zurückgewiesen.
+
+Die öffentliche Veröffentlichung hat einen eigenen dauerhaften Versandauftrag,
+der mit der Abmeldung gespeichert wird. Gleichzeitige Abmeldungen und
+Panelaktualisierungen werden je Server serialisiert. Ein bestätigter Logpost
+wird bei einem fehlgeschlagenen Panelversand nicht erneut gesendet; nach einer
+bestätigten Ablehnung kann ausschließlich das Panel erneut versucht werden.
+Bei unbestätigten Discord-Timeouts oder unterbrochenen laufenden Versuchen
+wird keine möglicherweise bereits versandte Nachricht blind verdoppelt.
+**Audit-Log → Chat-Log und Panelversand** zeigt Zustand und Link zur bestätigten
+Lognachricht. Ein unklarer Versand verlangt die Kontrolle im Discord-Kanal.
+Gesperrte DMs verhindern den öffentlichen Post und die Abmeldung nicht.
+
+Standardpanel, Bestätigungen, Rückkehr-/Ablaufnachrichten und Chatposts sind
+auf Deutsch und Englisch neu gegliedert. Eigene Panel-Texte und selbst gewählte
+Emojis bleiben erhalten. Die bestehende Premium-Regel für das animierte Banner
+bleibt wirksam; neue Chatposts haben keinen zusätzlichen Werbebanner.
+
 ## Nutzung in Discord
 
 - **Abmelden** öffnet nur die eingeschalteten Fragen. Sind beide ausgeschaltet,
@@ -41,8 +85,10 @@ automatisch als zweites Panel neu veröffentlicht.
   bis 365 Tage. Bloße Zahlen, Kalenderdaten und uneindeutige Angaben werden
   mit einer verständlichen Fehlermeldung abgelehnt.
 - Der Nutzer erhält eine private Bestätigung mit Server, Beginn, geplanter
-  Rückkehr und seinem Grund sowie eine entsprechende DM. Der Grund wird
-  **nicht öffentlich im Panel** angezeigt.
+  Rückkehr und seinem Grund sowie eine entsprechende DM. Bei ausgeschaltetem Chat-Log wird der Grund
+  **nicht öffentlich im Panel** angezeigt. Ist der Premium-Chat-Log ausdrücklich
+  aktiviert, erscheint eine eigene Nachricht mit Mitglied, Grund und Dauer
+  im Panel-Kanal; das Panel und das Grund-Formular weisen auf diese Sichtbarkeit hin.
 - **Wieder da** beendet die eigene aktive Abmeldung vorzeitig. Abmeldungen
   ohne Zeitangabe lassen sich ebenso beenden. Auch bei deaktiviertem Modul
   bleiben Rückmeldungen möglich.
@@ -93,8 +139,8 @@ Custom-Bot-Routing und die vorhandene Serverzuständigkeit werden eingehalten.
 `db/absences.db` verwendet die vorhandene autoritative Datenbankanbindung.
 Änderung, Audit und DM-Auftrag werden zusammen gespeichert. Discord-Abfragen
 halten keine Datenbanktransaktion offen. Eigene Einträge, Audit-Aktionen und
-DM-Status sind im Datenschutzexport enthalten. Eine genehmigte Kontolöschung
-entfernt persönliche Abmeldungen einschließlich Gründen und Versandaufträgen
+DM- und Chatversandstatus sind im Datenschutzexport enthalten. Eine genehmigte Kontolöschung
+entfernt persönliche Abmeldungen einschließlich Gründen und DM-/Chatversandaufträgen
 und anonymisiert die zugehörigen Audit-Identitäten; andere Nutzer bleiben erhalten.
 
 Lokale Prüfungen ohne Discord-Zugang:
@@ -113,6 +159,7 @@ Der Browsercheck rendert die echte React-Komponente in einer isolierten
 Next-Testseite mit simulierter API und prüft die vier Tabs auf Desktop und Handy,
 Speichern, Panelversand, Suche, Rückkehr, Live-Abfragen, pausierte Abfragen in
 unsichtbaren Tabs, beide Sprachen und Premium-Bannerregeln. Discord-Versand und
-API-Sitzungen sind in den Prüfungen simuliert; ein Live-Test erfolgt erst nach
-einem später ausdrücklich erlaubten Push/Deployment. Diese Änderung bleibt
-zunächst ausschließlich lokal committet.
+API-Sitzungen sind in den Prüfungen simuliert; tatsächlicher Discord-Versand
+wird dadurch nicht bestätigt. Zusätzliche Prüfungen decken den Premium-Chat-Log,
+Panelwechsel, gleichzeitige Abmeldungen, offene Formulare, Versandunsicherheit
+und den Datenschutzexport beziehungsweise die Kontolöschung ab.

@@ -35,10 +35,16 @@ class AbsenceTests(unittest.IsolatedAsyncioTestCase):
         self.premium=self.enterContext(patch.object(views,"can_hide_banner",AsyncMock(return_value=False)))
         self.enterContext(patch.dict(guild_locale._languages,{GID:"de",OTHER:"en"}))
         self.user=types.SimpleNamespace(id=UID,bot=False,display_name="Alex",send=AsyncMock(),guild_permissions=types.SimpleNamespace(manage_guild=False))
-        self.message=types.SimpleNamespace(id=MESSAGE,edit=AsyncMock())
+        self.message=types.SimpleNamespace(id=MESSAGE,edit=AsyncMock(),delete=AsyncMock())
         self.message.edit.return_value=self.message
+        self.messages={MESSAGE:self.message}
+        def partial(mid):
+            if mid not in self.messages:
+                message=types.SimpleNamespace(id=mid,edit=AsyncMock(),delete=AsyncMock())
+                message.edit.return_value=message;self.messages[mid]=message
+            return self.messages[mid]
         perms=types.SimpleNamespace(view_channel=True,send_messages=True,attach_files=True,embed_links=True)
-        self.channel=types.SimpleNamespace(id=CHANNEL,name="abmeldung",permissions_for=lambda _:perms,get_partial_message=lambda _:self.message,send=AsyncMock(return_value=self.message))
+        self.channel=types.SimpleNamespace(id=CHANNEL,name="abmeldung",permissions_for=lambda _:perms,get_partial_message=partial,send=AsyncMock(return_value=self.message))
         self.guild=types.SimpleNamespace(id=GID,name="Test server",owner_id=ADMIN,me=object(),text_channels=[self.channel],get_channel=lambda cid:self.channel if cid==CHANNEL else None,get_member=lambda uid:self.user if uid==UID else None,fetch_member=AsyncMock())
         self.bot=types.SimpleNamespace(user=types.SimpleNamespace(id=999),get_guild=lambda gid:self.guild if gid==GID else None,get_user=lambda uid:self.user,fetch_user=AsyncMock(),add_view=lambda _:None)
         self.cog=Absences(self.bot);self.cog.owns=lambda gid:gid==GID
@@ -315,5 +321,247 @@ class AbsenceTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(self.user.send.await_count,2)
         self.assertIn("Deine Abmeldung ist abgelaufen",json.dumps(self.user.send.call_args.kwargs["view"].to_components()))
 
+
+
+    async def enable_chat(self,**kwargs):
+        self.premium.return_value=True
+        self.config=self.config|{'log_in_chat':True}|kwargs
+        await store.save_settings(GID,self.config,ADMIN);await self.cog.load(GID)
+        self.events=[]
+        async def send(**kwargs):
+            self.events.append(('send',kwargs))
+            message=self.channel.get_partial_message(MESSAGE+len(self.events))
+            return message
+        self.channel.send.side_effect=send
+        self.message.delete.side_effect=lambda:self.events.append(('delete',MESSAGE))
+
+    async def chat_start(self,**kwargs):
+        return await self.start(chat_eligible=True,panel_message=MESSAGE,panel_channel=CHANNEL,**kwargs)
+
+    async def test_chat_log_setting_is_premium_only_and_can_be_disabled_after_expiry(self):
+        headers={'X-Firewall-Actor':str(ADMIN)}
+        response=await self.client.put(f'/absences/{GID}',headers=headers,json=self.config|{'log_in_chat':True})
+        self.assertEqual(response.status_code,403)
+        await self.enable_chat()
+        response=await self.client.put(f'/absences/{GID}',headers=headers,json=self.config)
+        self.assertEqual(response.status_code,200)
+        self.assertTrue(response.json()['chat_log_effective'])
+        self.premium.return_value=False
+        response=await self.client.get(f'/absences/{GID}',headers=headers)
+        self.assertFalse(response.json()['chat_log_effective'])
+        response=await self.client.put(f'/absences/{GID}',headers=headers,json=self.config|{'log_in_chat':False})
+        self.assertEqual(response.status_code,200)
+
+    async def test_no_retroactive_chat_posts_and_runtime_entitlement_is_required(self):
+        await self.start()
+        await self.enable_chat()
+        await self.cog.deliver_chat(GID)
+        self.channel.send.assert_not_awaited()
+        await store.end(GID,UID,user_id=UID)
+        await self.start(chat_eligible=False)
+        self.assertEqual((await store.overview(GID))['chat_delivery'],[])
+        self.premium.return_value=False
+        await store.end(GID,UID,user_id=UID)
+        await self.cog.start(self.interaction(),'Private reason','2d',MESSAGE,CHANNEL)
+        self.assertEqual((await store.overview(GID))['chat_delivery'],[])
+
+    async def test_chat_log_post_then_panel_then_old_panel_deletion_preserves_log(self):
+        await self.enable_chat(show_banner=False)
+        row=await self.chat_start(reason='Holiday <:custom:123456789012345678> @everyone')
+        result=await self.cog.deliver_chat(GID)
+        self.assertEqual(result,[(row['id'],'sent')])
+        self.assertEqual([e[0] for e in self.events],['send','send','delete'])
+        log=self.events[0][1];panel=self.events[1][1]
+        payload=json.dumps(log['view'].to_components(),ensure_ascii=False)
+        self.assertIn('Abmeldung erfasst',payload);self.assertIn(str(UID),payload)
+        self.assertIn('Holiday',payload);self.assertIn('2d',payload)
+        self.assertIn('<:custom:123456789012345678>',payload);self.assertNotIn('@everyone',payload)
+        self.assertEqual(log['view'].to_components()[0]['type'],17)
+        self.assertEqual(log['allowed_mentions'].to_dict()['parse'],[])
+        self.assertNotIn('file',panel)
+        current=await store.panel(GID)
+        self.assertEqual(current['message_id'],str(MESSAGE+2))
+        self.messages[MESSAGE+1].delete.assert_not_awaited()
+        self.assertEqual((await store.overview(GID))['chat_delivery'][0]['message_id'],str(MESSAGE+1))
+        await self.cog.deliver_chat(GID)
+        self.assertEqual(self.channel.send.await_count,2)
+
+    async def test_simultaneous_chat_deliveries_and_panel_refresh_do_not_duplicate(self):
+        await self.enable_chat()
+        await self.chat_start();await self.chat_start(user_id=ADMIN)
+        await asyncio.gather(self.cog.deliver_chat(GID),self.cog.deliver_chat(GID),self.cog.publish(self.guild,'system',automatic=True))
+        self.assertEqual(self.channel.send.await_count,4)
+        rows=(await store.overview(GID))['chat_delivery']
+        self.assertEqual([r['status'] for r in rows],['sent','sent'])
+        self.assertEqual((await store.panel(GID))['message_id'],str(MESSAGE+5))
+        self.messages[MESSAGE+1].delete.assert_not_awaited()
+        self.messages[MESSAGE+4].delete.assert_not_awaited()
+
+    async def test_open_modal_survives_rotation_but_old_buttons_and_expired_aliases_do_not(self):
+        await self.enable_chat()
+        form=AbsenceForm(self.cog,self.interaction(),self.config)
+        await self.chat_start(user_id=ADMIN)
+        await self.cog.deliver_chat(GID)
+        old=self.interaction();await self.cog.panel_action(old,'start')
+        old.response.send_modal.assert_not_awaited()
+        form.reason=types.SimpleNamespace(value='From open modal');form.duration=types.SimpleNamespace(value='1h')
+        await form.on_submit(self.interaction());form.stop()
+        self.assertEqual((await store.overview(GID))['stats']['active'],2)
+        await store.end(GID,UID,user_id=UID)
+        with patch.object(store.time,'time',return_value=store.time.time()+601),self.assertRaisesRegex(store.Conflict,'old_panel'):
+            await self.chat_start()
+        with self.assertRaisesRegex(store.Conflict,'old_panel'):
+            await self.start(panel_message=MESSAGE,panel_channel=CHANNEL+1)
+
+    async def test_log_timeout_is_unknown_without_retry_and_leaves_old_panel(self):
+        await self.enable_chat();await self.chat_start()
+        self.channel.send.side_effect=TimeoutError()
+        await self.cog.deliver_chat(GID);await self.cog.deliver_chat(GID)
+        self.assertEqual(self.channel.send.await_count,1)
+        data=await store.overview(GID)
+        self.assertEqual(data['chat_delivery'][0]['status'],'unknown')
+        self.assertEqual((data['panel']['message_id'],data['panel']['status']),(str(MESSAGE),'ready'))
+        self.message.delete.assert_not_awaited()
+        self.assertEqual(data['stats']['active'],1)
+
+    async def test_panel_timeout_does_not_delete_old_panel_or_repeat_the_log(self):
+        await self.enable_chat();await self.chat_start()
+        log=self.channel.get_partial_message(MESSAGE+1)
+        self.channel.send.side_effect=[log,TimeoutError()]
+        await self.cog.deliver_chat(GID);await self.cog.deliver_chat(GID)
+        data=await store.overview(GID)
+        self.assertEqual(self.channel.send.await_count,2)
+        self.assertEqual((data['chat_delivery'][0]['status'],data['panel']['status']),('unknown','uncertain'))
+        self.message.delete.assert_not_awaited();log.delete.assert_not_awaited()
+        await self.cog.publish(self.guild,'system',automatic=True)
+        self.assertEqual(self.channel.send.await_count,2)
+
+    async def test_confirmed_panel_rejection_retries_only_panel_after_restart(self):
+        await self.enable_chat();await self.chat_start()
+        log=self.channel.get_partial_message(MESSAGE+1)
+        self.channel.send.side_effect=[log,discord.Forbidden(types.SimpleNamespace(status=403,reason='Forbidden'),'missing permission')]
+        await self.cog.deliver_chat(GID)
+        self.assertEqual((await store.overview(GID))['chat_delivery'][0]['status'],'posted')
+        self.cog.cached.clear();store._initialized.discard(store.DB_PATH)
+        self.channel.send.side_effect=None;self.channel.send.return_value=self.channel.get_partial_message(MESSAGE+2)
+        await self.cog.deliver_chat(GID)
+        self.assertEqual(self.channel.send.await_count,3)
+        self.assertIsInstance(self.channel.send.await_args.kwargs['view'],views.AbsencePanel)
+        self.assertEqual((await store.overview(GID))['chat_delivery'][0]['status'],'sent')
+        log.delete.assert_not_awaited()
+
+    async def test_pending_publication_is_skipped_if_premium_settings_or_channel_changed(self):
+        await self.enable_chat();await self.chat_start()
+        self.premium.return_value=False
+        await self.cog.deliver_chat(GID)
+        self.channel.send.assert_not_awaited()
+        self.assertEqual((await store.overview(GID))['chat_delivery'][0]['status'],'skipped')
+        self.premium.return_value=True
+        await self.chat_start(user_id=ADMIN)
+        await store.save_settings(GID,self.config|{'channel_id':str(CHANNEL+1)},ADMIN)
+        await self.cog.deliver_chat(GID)
+        self.channel.send.assert_not_awaited()
+        self.assertTrue(all(r['status']=='skipped' for r in (await store.overview(GID))['chat_delivery']))
+
+    async def test_runtime_chat_posts_even_when_dm_is_blocked_and_default_panel_warns(self):
+        await self.enable_chat()
+        self.user.send.side_effect=discord.Forbidden(types.SimpleNamespace(status=403,reason='Forbidden'),'DM blocked')
+        await self.cog.start(self.interaction(),'Holiday','2d',MESSAGE,CHANNEL)
+        data=await store.overview(GID)
+        self.assertEqual((data['stats']['active'],data['delivery'][0]['status'],data['chat_delivery'][0]['status']),(1,'failed','sent'))
+        for language in ('de','en'):
+            panel=views.AbsencePanel(self.cog,self.config,language,banner=False)
+            text=json.dumps(panel.to_components(),ensure_ascii=False);panel.stop()
+            self.assertIn('Chat-Log aktiv' if language=='de' else 'Chat log enabled',text)
+            self.assertIn('Grund und Dauer' if language=='de' else 'reason and duration',text)
+            form=AbsenceForm(self.cog,self.interaction(),self.config)
+            self.assertIn('sichtbar',form.reason.label);form.stop()
+        self.premium.return_value=False
+        await self.cog.publish(self.guild,'system',automatic=True)
+        text=json.dumps(self.messages[int((await store.panel(GID))['message_id'])].edit.await_args.kwargs['view'].to_components())
+        self.assertNotIn('Chat-Log aktiv',text)
+
+    async def test_public_log_is_localized_and_contains_custom_application_emoji(self):
+        row=await self.start()
+        icons={key:f'<:icon:12345678901234567{n}>' for n,key in enumerate(views.symbols())}
+        with patch.object(views,'symbols',return_value=icons):
+            for language in ('de','en'):
+                view=views.chat_log(row,language);text=json.dumps(view.to_components(),ensure_ascii=False);view.stop()
+                self.assertIn('Abmeldung erfasst' if language=='de' else 'Absence recorded',text)
+                self.assertIn(icons['person'],text);self.assertIn(icons['clock'],text)
+                self.assertNotIn('support-footer',text)
+
+    async def test_missing_duration_and_reason_have_clean_fallback_and_no_private_details(self):
+        await self.enable_chat(ask_duration=False,ask_reason=False)
+        row=await self.chat_start(reason='DO NOT SAVE',duration='DO NOT SAVE')
+        view=views.chat_log(row,'en');text=json.dumps(view.to_components());view.stop()
+        self.assertIn('Until marked back',text);self.assertNotIn('DO NOT SAVE',text)
+        self.assertNotIn('Reason',text)
+
+    async def test_abandoned_public_claim_is_not_resent_and_appears_in_runtime_work(self):
+        await self.enable_chat();row=await self.chat_start()
+        self.assertIn(GID,(await store.runtime_state())[1])
+        claimed=await store.claim_chat_log(GID);self.assertEqual(claimed['entry_id'],row['id'])
+        with patch.object(store.time,'time',return_value=store.time.time()+121):
+            self.assertIsNone(await store.claim_chat_log(GID))
+        self.assertEqual((await store.overview(GID))['chat_delivery'][0]['status'],'unknown')
+        await self.cog.deliver_chat(GID);self.channel.send.assert_not_awaited()
+
+    async def test_other_bot_never_sends_this_guild_chat_logs(self):
+        await self.enable_chat();await self.chat_start()
+        self.cog.owns=lambda _:False
+        await self.cog.deliver_chat(GID)
+        self.channel.send.assert_not_awaited()
+        self.assertEqual((await store.overview(GID))['chat_delivery'][0]['status'],'pending')
+
+
+    async def test_form_opened_before_public_logging_was_enabled_stays_private(self):
+        form=AbsenceForm(self.cog,self.interaction(),self.config)
+        form.reason=types.SimpleNamespace(value='PRIVATE FORM REASON');form.duration=types.SimpleNamespace(value='1h')
+        await self.enable_chat()
+        await form.on_submit(self.interaction());form.stop()
+        self.assertEqual((await store.overview(GID))['chat_delivery'],[])
+        self.channel.send.assert_not_awaited()
+
+    async def test_legacy_settings_and_entries_survive_added_chat_tables(self):
+        row=await self.start()
+        legacy=dict(self.config);legacy.pop('log_in_chat')
+        await store.save_settings(GID,legacy,ADMIN)
+        async with store.connection() as db:
+            await db.execute('DROP TABLE absence_chat_logs');await db.execute('DROP TABLE absence_panel_aliases');await db.commit()
+        store._initialized.discard(store.DB_PATH)
+        data=await store.overview(GID)
+        self.assertEqual(data['entries'][0]['id'],row['id'])
+        self.assertFalse(data['settings']['log_in_chat']);self.assertEqual(data['chat_delivery'],[])
+
+    async def test_deleted_old_panel_never_deletes_the_public_log(self):
+        await self.enable_chat();await self.chat_start()
+        self.message.delete.side_effect=discord.NotFound(types.SimpleNamespace(status=404,reason='Not found'),'Deleted')
+        await self.cog.deliver_chat(GID)
+        self.assertEqual((await store.overview(GID))['chat_delivery'][0]['status'],'sent')
+        self.messages[MESSAGE+1].delete.assert_not_awaited()
+
+    async def test_cleanup_failure_disables_old_buttons_and_is_visible_in_audit(self):
+        await self.enable_chat();await self.chat_start()
+        denied=discord.Forbidden(types.SimpleNamespace(status=403,reason='Forbidden'),'Denied')
+        self.message.delete.side_effect=denied;self.message.edit.side_effect=denied
+        await self.cog.deliver_chat(GID)
+        data=await store.overview(GID)
+        self.assertEqual(data['chat_delivery'][0]['detail'],'old_panel_cleanup_failed')
+        self.assertNotEqual(data['panel']['message_id'],str(MESSAGE))
+        old=self.interaction();await self.cog.panel_action(old,'start')
+        old.response.send_modal.assert_not_awaited()
+
+
+    async def test_premium_expiry_refreshes_public_notice_even_when_banner_stays_enabled(self):
+        await self.enable_chat(show_banner=True)
+        await self.cog.publish(self.guild,'system',automatic=True)
+        before=self.message.edit.await_count
+        self.premium.return_value=False
+        await self.cog.publish(self.guild,'system',automatic=True)
+        self.assertEqual(self.message.edit.await_count,before+1)
+        payload=json.dumps(self.message.edit.await_args.kwargs['view'].to_components())
+        self.assertNotIn('Chat-Log aktiv',payload)
+        self.assertIn('support-footer.gif',payload)
 
 if __name__=="__main__":unittest.main()
