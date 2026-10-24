@@ -6,7 +6,7 @@ import time
 from datetime import datetime, timezone
 import discord
 from discord.ext import commands,tasks
-from utils import rp_store as store,rp_assistant as service,rp_views as views,rp_parser as parser
+from utils import rp_store as store,rp_assistant as service,rp_views as views,rp_parser as parser,rp_scan
 
 LOG=logging.getLogger(__name__)
 
@@ -15,6 +15,7 @@ class RPAssistant(commands.Cog):
         self.bot=bot;self.configs={};self.queue=asyncio.Queue(maxsize=300);self.query_queue=asyncio.Queue(maxsize=4)
         self.workers=[];self.scan_lock=asyncio.Lock();self.query_slots=asyncio.Semaphore(2)
         self.pending=set();self.cooldowns={};self.notice_limits={};self.queued_queries=set();self.enqueue_limits={};self.last_cleanup=0;self.member_cursor={};self.member_guild_cursor=0
+        self.scan_jobs={};self.scan_slots=asyncio.Semaphore(2)
 
     def owns(self,gid):
         from utils.custom_bots import owns
@@ -22,12 +23,17 @@ class RPAssistant(commands.Cog):
 
     async def cog_load(self):
         self.configs=dict(await store.guild_configs())
+        async with store.connection() as db:
+            for gid in self.configs:
+                if self.owns(gid):await db.execute("UPDATE rp_cursors SET state=CASE WHEN finished_at>0 THEN 'synced' ELSE 'queued' END WHERE guild_id=? AND state='running'",(str(gid),))
+            await db.commit()
         self.workers=[asyncio.create_task(self.consume(queue)) for queue in (self.queue,self.query_queue) for _ in range(2)]
         self.maintain.start()
 
     def cog_unload(self):
         self.maintain.cancel()
         for worker in self.workers:worker.cancel()
+        for job in list(self.scan_jobs.values()):job.cancel()
 
     async def load(self,gid):
         config=await store.settings(gid);self.configs[gid]=config
@@ -40,6 +46,46 @@ class RPAssistant(commands.Cog):
     def reserves(self,gid,cid):
         config=self.configs.get(gid,{})
         return bool(config.get('enabled') and config.get('query_channel_id')==str(cid))
+
+    async def control_scan(self,gid,action):
+        # History work never owns this lock. Controls cancel only this guild's
+        # scan task, then update durable cursors before allowing another batch.
+        async with self.scan_lock:
+            job=self.scan_jobs.get(gid)
+            if job and not job.done():
+                job.cancel()
+                await asyncio.gather(job,return_exceptions=True)
+            config=await self.load(gid)
+            await rp_scan.prepare(gid,config,action)
+            if action!='pause':await self.kick_scan(gid)
+
+    async def kick_scan(self,gid):
+        if gid in self.scan_jobs:return
+        config=self.configs.get(gid,{})
+        guild=self.bot.get_guild(gid)
+        if not guild or not self.active(gid,config):return
+        choices=[];now=time.time()
+        saved={row['channel_id']:row for row in (await store.rows(gid,'rp_cursors',200))['items']}
+        for source in service.readable_sources(guild,config):
+            cursor=saved.get(source['channel_id'])
+            if cursor is None or source['kind']=='control' and cursor['parser_version']!=parser.CONTROL_VERSION:
+                cursor=await store.cursor(gid,source['channel_id'],version=parser.CONTROL_VERSION if source['kind']=='control' else None)
+            if cursor['state']=='paused' or cursor['retry_at']>now:continue
+            if cursor['state']=='synced' and cursor['target_id'] and cursor['updated_at']>now-60:continue
+            choices.append((cursor['state']=='synced',cursor['updated_at'],source,cursor))
+        if not choices:return
+        _,_,source,cursor=min(choices,key=lambda value:value[:2])
+        if cursor['state']=='retry':await store.checkpoint(gid,source['channel_id'],state='queued',retry_at=0)
+        async def work():
+            try:
+                async with self.scan_slots:
+                    fresh=self.configs.get(gid,{})
+                    if self.active(gid,fresh) and source in fresh['sources']:await self.batch(guild,fresh,source)
+            except asyncio.CancelledError:raise
+            except Exception as error:LOG.warning('RP scan worker: %s',type(error).__name__)
+            finally:
+                if self.scan_jobs.get(gid) is asyncio.current_task():self.scan_jobs.pop(gid,None)
+        self.scan_jobs[gid]=asyncio.create_task(work())
 
     @commands.Cog.listener()
     async def on_message(self,message):
@@ -157,14 +203,21 @@ class RPAssistant(commands.Cog):
         cid=source['channel_id'];channel=guild.get_channel(int(cid))
         cursor=await store.cursor(guild.id,cid,version=parser.CONTROL_VERSION if source['kind']=='control' else None)
         if cursor['state']=='paused':return
+        if not cursor['target_id']:
+            await rp_scan.prepare(guild.id,config|{'sources':[source]},'resume')
+            cursor=await store.cursor(guild.id,cid)
+        live=bool(cursor['finished_at'])
+        target=rp_scan.boundary() if live else cursor['target_id']
         after=discord.Object(id=int(cursor['last_id'])) if cursor['last_id'] else datetime.fromtimestamp(cursor['since'],timezone.utc)
         count=0;warning=""
         await store.checkpoint(guild.id,cid,state='running',error='')
         try:
             async with asyncio.timeout(20):
-                async for message in channel.history(limit=100,after=after,oldest_first=True):
+                async for message in channel.history(limit=100,after=after,before=discord.Object(id=int(target)+1),oldest_first=True):
                     fresh=self.configs.get(guild.id,{})
-                    if fresh!=config or not self.active(guild.id,fresh):return
+                    if fresh!=config or not self.active(guild.id,fresh):
+                        await store.checkpoint(guild.id,cid,state='queued')
+                        return
                     if source not in service.readable_sources(guild,config):raise service.RPError('source_permission')
                     outcome=await service.ingest(message,source)
                     if outcome:
@@ -172,10 +225,14 @@ class RPAssistant(commands.Cog):
                         await store.audit(guild.id,"",outcome)
                     count+=1
                     await store.checkpoint(guild.id,cid,last_id=str(message.id),count=cursor['count']+count)
-            await store.checkpoint(guild.id,cid,state='synced' if count<100 else 'queued',error=warning)
+            await store.checkpoint(guild.id,cid,state='synced' if count<100 else 'queued',error=warning,
+                pages=cursor['pages']+1,finished_at=(cursor['finished_at'] if live else time.time()) if count<100 else cursor['finished_at'],
+                failures=0,retry_at=0)
         except asyncio.CancelledError:raise
         except Exception as error:
-            await store.checkpoint(guild.id,cid,state='retry',error=str(error)[:80] if isinstance(error,service.RPError) else type(error).__name__)
+            failures=cursor['failures']+1
+            code=str(error) if isinstance(error,service.RPError) and str(error) in {'source_permission','roblox','roblox_missing','disabled'} else type(error).__name__
+            await store.checkpoint(guild.id,cid,state='retry',error=code,failures=failures,retry_at=time.time()+min(300,5*2**min(failures-1,6)))
 
     async def refresh_profile(self,gid,guild,config):
         async with store.connection() as db:
@@ -215,18 +272,11 @@ class RPAssistant(commands.Cog):
                 gid,config,guild=local[self.member_guild_cursor%len(local)]
                 self.member_guild_cursor+=1
                 await self.refresh_profile(gid,guild,config)
-            choices=[]
-            for gid,config in list(self.configs.items()):
-                if not self.owns(gid):continue
-                guild=self.bot.get_guild(gid)
-                if not guild:continue
-                if not self.active(gid,config):continue
-                for source in service.readable_sources(guild,config):
-                    cursor=await store.cursor(gid,source['channel_id'],version=parser.CONTROL_VERSION if source['kind']=='control' else None)
-                    if cursor['state']!='paused':choices.append((cursor['updated_at'],guild,config,source))
-            if choices:
-                _,guild,config,source=min(choices,key=lambda item:item[0])
-                async with self.scan_lock:await self.batch(guild,config,source)
+            # Schedule short-lived, cancellable tasks. A slow guild cannot
+            # hold the scan controls or prevent other guilds from progressing.
+            for gid in list(self.configs):
+                if self.owns(gid):
+                    async with self.scan_lock:await self.kick_scan(gid)
         except asyncio.CancelledError:raise
         except Exception as error:LOG.warning('RP maintenance: %s',type(error).__name__)
 

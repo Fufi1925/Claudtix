@@ -6,7 +6,7 @@ from fastapi import APIRouter,Depends,HTTPException,Query,Request
 from pydantic import BaseModel,ConfigDict,Field,field_validator
 from api.dependencies import get_bot
 from api.routes.absences import authorize
-from utils import rp_store as store,rp_assistant as service,rp_parser as parser,ticket_ai,guild_locale
+from utils import rp_store as store,rp_assistant as service,rp_parser as parser,rp_scan,ticket_ai,guild_locale
 
 router=APIRouter()
 ID=re.compile(r'^[1-9][0-9]{16,19}$')
@@ -92,15 +92,17 @@ async def access(bot,gid,request,locked=False):
     return guild,uid,premium
 
 @router.get('/{guild_id}')
-async def overview(guild_id:int,request:Request,section:str=Query('profiles',pattern='^(profiles|events|knowledge|audit)$'),offset:int=Query(0,ge=0,le=100000),query:str=Query('',max_length=100),bot=Depends(get_bot)):
+async def overview(guild_id:int,request:Request,section:str=Query('profiles',pattern='^(profiles|events|knowledge|audit|scan)$'),offset:int=Query(0,ge=0,le=100000),query:str=Query('',max_length=100),bot=Depends(get_bot)):
     guild,_,premium=await access(bot,guild_id,request,locked=True)
     if not premium:return {'premium':False,'language':guild_locale.language(guild_id)}
     config=await store.settings(guild_id)
-    data=await store.rows(guild_id,'rp_'+section,25,offset,query.strip())
+    data=await store.rows(guild_id,'rp_'+section,25,offset,query.strip()) if section!='scan' else {'items':[],'total':0}
     cursors=await store.rows(guild_id,'rp_cursors',200)
+    cog=bot.get_cog('RPAssistant')
+    scan_sources,scan_status=rp_scan.snapshot(guild,config,cursors['items'],available=bool(cog and cog.owns(guild_id)))
     readable={s['channel_id'] for s in service.readable_sources(guild,config)}
     problem=service.channel_problem(guild,guild.get_channel(int(config['query_channel_id'])) if config['query_channel_id'] else None,config)
-    return dict(premium=True,language=guild_locale.language(guild_id),settings=config,records=data,cursors=cursors['items'],
+    return dict(premium=True,language=guild_locale.language(guild_id),settings=config,records=data,cursors=scan_sources,scan=scan_status,
         ai_configured=ticket_ai.api_key_configured(),channel_safe=problem is None,channel_problem=service.problem_text(guild_id,problem) if problem else '',
         source_warnings=[s['channel_id'] for s in config['sources'] if s['channel_id'] not in readable],
         channels=[{'id':str(c.id),'name':c.name} for c in guild.text_channels if guild.me and c.permissions_for(guild.me).view_channel],
@@ -135,18 +137,26 @@ async def save(guild_id:int,data:Settings,request:Request,bot=Depends(get_bot)):
 
 @router.post('/{guild_id}/scan')
 async def scan(guild_id:int,data:Action,request:Request,bot=Depends(get_bot)):
-    guild,uid,_=await access(bot,guild_id,request)
-    if data.action not in {'pause','resume','restart'}:raise HTTPException(400,'Invalid action')
+    if data.action not in {'start','pause','resume','restart'}:raise HTTPException(400,'Invalid action')
+    guild,uid,_=await access(bot,guild_id,request,locked=data.action=='pause')
     config=await store.settings(guild_id)
     cog=bot.get_cog('RPAssistant')
     if not cog:raise HTTPException(503,service.text(guild_id,'busy'))
-    # Serialize cursor control with a running batch so pause/reset cannot be overwritten.
-    async with cog.scan_lock:
+    if data.action!='pause':
+        if not cog.owns(guild_id):raise failure(guild_id,'busy',503)
+        if not service.premium(guild_id):raise failure(guild_id,'premium',403)
+        if not config['enabled'] or not service.guild_modules.is_enabled(guild_id,'rp-assistant'):raise failure(guild_id,'disabled')
+        if not config['sources']:raise failure(guild_id,'scan_sources')
+        readable={s['channel_id'] for s in service.readable_sources(guild,config)}
         for source in config['sources']:
-            await store.cursor(guild_id,source['channel_id'],reset=data.action=='restart')
-            await store.checkpoint(guild_id,source['channel_id'],state='paused' if data.action=='pause' else 'queued',error='')
+            if source['channel_id'] not in readable:
+                channel=guild.get_channel(int(source['channel_id']))
+                raise HTTPException(400,service.problem_text(guild_id,('source_access',channel.name if channel else source['channel_id'])))
+    await cog.control_scan(guild_id,data.action)
     await store.audit(guild_id,uid,'scan_'+data.action)
-    return {'status':data.action}
+    cursors=await store.rows(guild_id,'rp_cursors',200)
+    rows,status=rp_scan.snapshot(guild,config,cursors['items'])
+    return {'status':data.action,'scan':status,'cursors':rows}
 
 @router.put('/{guild_id}/profiles/{user_id}')
 async def correct(guild_id:int,user_id:str,data:Correction,request:Request,bot=Depends(get_bot)):

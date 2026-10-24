@@ -22,7 +22,7 @@ import httpx
 from fastapi import FastAPI
 from api.dependencies import get_bot
 from api.routes import rp_assistant as routes
-from utils import rp_store as store,rp_parser as parser,rp_assistant as service,rp_views as views,guild_locale,application_emojis
+from utils import rp_store as store,rp_parser as parser,rp_assistant as service,rp_views as views,rp_scan,guild_locale,application_emojis
 from cogs.commands.rp_assistant import RPAssistant
 
 GUILD_MODULE_IS_ENABLED=service.guild_modules.is_enabled
@@ -84,6 +84,11 @@ class RPTests(unittest.IsolatedAsyncioTestCase):
         await store.save(GID,self.config,ADMIN)
         self.bot=types.SimpleNamespace(user=types.SimpleNamespace(id=123),get_guild=lambda gid:self.guild if gid==GID else None,intents=types.SimpleNamespace(message_content=True),get_context=AsyncMock(return_value=types.SimpleNamespace(valid=False)))
         self.cog=RPAssistant(self.bot);self.cog.owns=lambda gid:gid==GID;self.cog.configs[GID]=self.config
+        async def stop_workers():
+            jobs=list(self.cog.scan_jobs.values())+self.cog.workers
+            self.cog.cog_unload()
+            await asyncio.gather(*jobs,return_exceptions=True)
+        self.addAsyncCleanup(stop_workers)
         self.bot.get_cog=lambda name:self.cog if name=='RPAssistant' else None
         app=FastAPI();app.include_router(routes.router,prefix='/rp-assistant');app.dependency_overrides[get_bot]=lambda:self.bot
         self.client=httpx.AsyncClient(transport=httpx.ASGITransport(app=app),base_url='http://test',headers={'x-firewall-actor':str(ADMIN)})
@@ -91,6 +96,150 @@ class RPTests(unittest.IsolatedAsyncioTestCase):
 
     def message(self,mid=MID,content='',bot=True,embeds=None):
         return types.SimpleNamespace(guild=self.guild,channel=self.source,id=mid,created_at=__import__('datetime').datetime.now(__import__('datetime').timezone.utc),content=content,author=types.SimpleNamespace(id=UID,bot=bot),webhook_id=SENDER if bot else None,embeds=embeds or [],reply=AsyncMock())
+
+    async def test_scan_start_progress_and_pause_do_not_wait_for_history_batch(self):
+        entered=asyncio.Event();release=asyncio.Event()
+        async def history(**kwargs):
+            if not isinstance(kwargs['after'],discord.Object) or kwargs['after'].id<MID:
+                yield self.message(MID)
+            entered.set()
+            await release.wait()
+            yield self.message(MID+1)
+        self.source.history=history
+        with patch.object(service,'ingest',AsyncMock(return_value=None)):
+            response=await asyncio.wait_for(self.client.post(f'/rp-assistant/{GID}/scan',json={'action':'start'}),2)
+            self.assertEqual(response.status_code,200,response.text)
+            await asyncio.wait_for(entered.wait(),2)
+            response=await self.client.get(f'/rp-assistant/{GID}?section=scan')
+            self.assertEqual(response.json()['records'],{'items':[],'total':0})
+            self.assertEqual(response.json()['scan']['processed_messages'],1)
+            self.assertEqual(response.json()['scan']['state'],'running')
+            old=await store.cursor(GID,CID)
+            response=await asyncio.wait_for(self.client.post(f'/rp-assistant/{GID}/scan',json={'action':'pause'}),2)
+            self.assertEqual(response.status_code,200,response.text)
+            self.assertEqual((await store.cursor(GID,CID))['state'],'paused')
+            self.assertNotIn(GID,self.cog.scan_jobs)
+            release.set()
+            await self.cog.control_scan(GID,'resume')
+            await self.cog.scan_jobs[GID]
+        cursor=await store.cursor(GID,CID)
+        self.assertEqual((cursor['count'],cursor['state']),(2,'synced'))
+        self.assertEqual(cursor['target_id'],old['target_id'])
+        self.assertEqual(cursor['scan_id'],old['scan_id'])
+        response=await self.client.get(f'/rp-assistant/{GID}?section=scan')
+        self.assertEqual(response.json()['scan']['completed_sources'],1)
+        self.assertEqual(response.json()['scan']['state'],'complete')
+
+    async def test_fixed_scan_window_finishes_with_multiple_pages_and_new_live_messages(self):
+        calls=[]
+        messages=[self.message(MID+i) for i in range(150)]
+        async def history(**kwargs):
+            calls.append(kwargs)
+            after=kwargs['after'].id if isinstance(kwargs['after'],discord.Object) else 0
+            for message in [*messages,self.message(kwargs['before'].id+1000)]:
+                if after<message.id<kwargs['before'].id:
+                    yield message
+                    if sum(after<m.id<=message.id for m in messages)>=kwargs['limit']:break
+        self.source.history=history
+        with patch.object(service,'ingest',AsyncMock(return_value=None)):
+            await self.cog.control_scan(GID,'start')
+            await self.cog.scan_jobs[GID]
+            self.assertEqual((await store.cursor(GID,CID))['count'],100)
+            await self.cog.kick_scan(GID)
+            await self.cog.scan_jobs[GID]
+        cursor=await store.cursor(GID,CID)
+        self.assertEqual((cursor['count'],cursor['pages'],cursor['state']),(150,2,'synced'))
+        self.assertGreater(cursor['finished_at'],0)
+        self.assertEqual(calls[0]['before'].id,calls[1]['before'].id)
+        self.assertEqual(calls[1]['after'].id,MID+99)
+
+    async def test_scan_restart_preserves_knowledge_and_resume_recovers_after_cog_restart(self):
+        async def history(**kwargs):
+            yield self.message(MID)
+        self.source.history=history
+        await store.replace_message(GID,CID,MID,time.time(),knowledge=(UID,'retained knowledge'))
+        await rp_scan.prepare(GID,self.config,'start')
+        await store.checkpoint(GID,CID,state='running',last_id=str(MID),count=7)
+        before=await store.cursor(GID,CID)
+        with patch.object(self.cog.maintain,'start'):
+            await self.cog.cog_load()
+        recovered=await store.cursor(GID,CID)
+        self.assertEqual((recovered['state'],recovered['last_id'],recovered['count']),('queued',str(MID),7))
+        self.assertEqual(recovered['scan_id'],before['scan_id'])
+        with patch.object(service,'ingest',AsyncMock(return_value=None)):
+            await self.cog.control_scan(GID,'restart')
+            await self.cog.scan_jobs[GID]
+        self.assertEqual((await store.cursor(GID,CID))['count'],1)
+        self.assertNotEqual((await store.cursor(GID,CID))['scan_id'],before['scan_id'])
+        self.assertEqual((await store.rows(GID,'rp_knowledge'))['total'],1)
+
+    async def test_scan_retries_preserve_progress_and_back_off(self):
+        async def history(**kwargs):
+            yield self.message(MID)
+            raise TimeoutError('PRIVATE provider error')
+        self.source.history=history
+        with patch.object(service,'ingest',AsyncMock(return_value=None)):
+            await self.cog.control_scan(GID,'start')
+            await self.cog.scan_jobs[GID]
+        cursor=await store.cursor(GID,CID)
+        self.assertEqual((cursor['count'],cursor['state'],cursor['error']),(1,'retry','TimeoutError'))
+        self.assertGreater(cursor['retry_at'],time.time())
+        await self.cog.kick_scan(GID)
+        self.assertNotIn(GID,self.cog.scan_jobs)
+        response=await self.client.get(f'/rp-assistant/{GID}?section=scan')
+        self.assertEqual(response.json()['scan']['failed_sources'],1)
+        self.assertNotIn('PRIVATE',response.text)
+
+    async def test_scan_cannot_start_when_disabled_empty_or_source_inaccessible(self):
+        with patch.object(service,'premium',return_value=False):
+            self.assertEqual((await self.client.post(f'/rp-assistant/{GID}/scan',json={'action':'start'})).status_code,403)
+        with patch.object(self.cog,'owns',return_value=False):
+            self.assertEqual((await self.client.post(f'/rp-assistant/{GID}/scan',json={'action':'start'})).status_code,503)
+        for config in (self.config|{'enabled':False},self.config|{'sources':[]}):
+            await store.save(GID,config,ADMIN)
+            self.assertEqual((await self.client.post(f'/rp-assistant/{GID}/scan',json={'action':'start'})).status_code,400)
+        await store.save(GID,self.config,ADMIN)
+        self.source.permissions_for=lambda _:types.SimpleNamespace(view_channel=False,read_message_history=False)
+        self.assertEqual((await self.client.post(f'/rp-assistant/{GID}/scan',json={'action':'start'})).status_code,400)
+        overview=(await self.client.get(f'/rp-assistant/{GID}?section=scan')).json()
+        self.assertFalse(overview['scan']['can_start'])
+        self.assertEqual(overview['cursors'][0]['state'],'not_started')
+        self.assertEqual(overview['scan']['total_sources'],1)
+
+    async def test_scan_cursor_migration_preserves_existing_read_position(self):
+        await store.cursor(GID,CID)
+        await store.checkpoint(GID,CID,last_id=str(MID),count=42,state='paused')
+        with sqlite3.connect(store.DB_PATH) as db:
+            for column in ('scan_id','target_id','started_at','finished_at','pages','retry_at','failures'):
+                db.execute('ALTER TABLE rp_cursors DROP COLUMN '+column)
+        store._initialized.discard(store.DB_PATH)
+        cursor=await store.cursor(GID,CID)
+        self.assertEqual((cursor['last_id'],cursor['count'],cursor['state']),(str(MID),42,'paused'))
+        self.assertEqual(cursor['pages'],0)
+        self.assertIsNone(cursor['target_id'])
+
+    async def test_pausing_one_server_does_not_block_another_servers_scan(self):
+        other=types.SimpleNamespace(**vars(self.guild));other.id=OTHER
+        self.bot.get_guild=lambda gid:self.guild if gid==GID else other if gid==OTHER else None
+        self.cog.owns=lambda gid:gid in {GID,OTHER}
+        await store.save(OTHER,self.config,ADMIN)
+        entered=asyncio.Event();release=asyncio.Event();readers=0
+        async def history(**kwargs):
+            nonlocal readers
+            readers+=1
+            if readers==2:entered.set()
+            await release.wait()
+            if False:yield
+        self.source.history=history
+        await self.cog.control_scan(GID,'start')
+        await self.cog.control_scan(OTHER,'start')
+        await asyncio.wait_for(entered.wait(),2)
+        other_job=self.cog.scan_jobs[OTHER]
+        await asyncio.wait_for(self.cog.control_scan(GID,'pause'),2)
+        self.assertFalse(other_job.done())
+        self.assertEqual((await store.cursor(GID,CID))['state'],'paused')
+        release.set();await other_job
+        self.assertEqual((await store.cursor(OTHER,CID))['state'],'synced')
 
     def test_screenshot_fields_actor_target_and_actions(self):
         parsed=parser.parse_embed(embed())

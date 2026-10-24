@@ -39,6 +39,7 @@ MESSAGES={
  'source_sender':('Trage für die Logquelle „{detail}“ mindestens eine erlaubte Bot- oder Webhook-ID ein.','Add at least one allowed bot or webhook ID for the log source “{detail}”.'),
  'source_overlap':('Der Fragekanal darf nicht zugleich Datenquelle sein; Quellkanäle dürfen nur einmal ausgewählt werden.','The question channel cannot also be a data source; select each source channel only once.'),
  'message_content':('Der Message-Content-Intent ist beim Bot nicht aktiv. Aktiviere ihn im Discord Developer Portal und starte den Bot neu.','The bot does not have the Message Content Intent enabled. Enable it in the Discord Developer Portal and restart the bot.'),
+ 'scan_sources':('Speichere zuerst mindestens eine lesbare Datenquelle.','Save at least one readable data source first.'),
  'ai_setup':('Die Ticket-KI-Anbindung muss vor dem Aktivieren eingerichtet werden.','Set up the Ticket AI connection before enabling the assistant.'),
  'disabled':('Der RP-Assistent ist deaktiviert.','The RP assistant is disabled.'),
  'wait':('Bitte warte kurz und sende deine nächste Frage dann erneut. Die vorige Anfrage läuft noch oder du hast gerade erst gefragt.','Please wait briefly and send your next question again. Your previous request is still running or you just asked another question.'),

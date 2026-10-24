@@ -13,10 +13,14 @@ export type RPRecord = {
   actor_id?:string;subject_id?:string;content?:string;
   claims?:{roblox_id:string;name:string;display_name?:string;submitted_display_name?:string;channel_id:string;message_id:string;at:number}[];
 };
-export type RPCursor = {channel_id:string;state:string;count:number;last_id:string|null;error:string;updated_at:number};
+export type RPCursor = {channel_id:string;state:string;count:number;last_id:string|null;error:string;updated_at:number;
+  name?:string;kind?:string;readable?:boolean;completed?:boolean;scan_id?:string;target_id?:string|null;
+  started_at?:number;finished_at?:number;pages?:number;retry_at?:number;failures?:number};
+export type RPScan = {state:string;total_sources:number;completed_sources:number;processed_messages:number;processed_batches:number;
+  active_sources:number;paused_sources:number;failed_sources:number;started_at:number;finished_at:number;updated_at:number;can_start:boolean;blocked_reason:string;live_enabled:boolean};
 export type RPOverview = {
   premium:boolean;language:"en"|"de";settings?:RPSettings;records?:{items:RPRecord[];total:number};
-  cursors?:RPCursor[];ai_configured?:boolean;channel_safe?:boolean;channel_problem?:string;source_warnings?:string[];
+  cursors?:RPCursor[];scan?:RPScan;ai_configured?:boolean;channel_safe?:boolean;channel_problem?:string;source_warnings?:string[];
   channels?:{id:string;name:string}[];roles?:{id:string;name:string}[];
 };
 export type RPSamples = {samples:{message_id:string;sender_id:string;fields:{name:string;value:string}[];

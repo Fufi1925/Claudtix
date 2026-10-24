@@ -51,6 +51,13 @@ async def connection():
                 columns={r[1] for r in await (await db.execute('PRAGMA table_info(rp_cursors)')).fetchall()}
                 if 'parser_version' not in columns:
                     await db.execute('ALTER TABLE rp_cursors ADD COLUMN parser_version INTEGER NOT NULL DEFAULT 0')
+                for column,definition in {
+                    'scan_id':"TEXT NOT NULL DEFAULT ''",'target_id':'TEXT',
+                    'started_at':'REAL NOT NULL DEFAULT 0','finished_at':'REAL NOT NULL DEFAULT 0',
+                    'pages':'INTEGER NOT NULL DEFAULT 0','retry_at':'REAL NOT NULL DEFAULT 0',
+                    'failures':'INTEGER NOT NULL DEFAULT 0',
+                }.items():
+                    if column not in columns:await db.execute(f'ALTER TABLE rp_cursors ADD COLUMN {column} {definition}')
                 await db.commit()
                 _initialized.add(DB_PATH)
         yield db
@@ -182,14 +189,14 @@ async def cursor(gid,cid,*,reset=False,version=None):
         if reset: await db.execute('DELETE FROM rp_cursors WHERE guild_id=? AND channel_id=?',(str(gid),str(cid)))
         await db.execute("INSERT OR IGNORE INTO rp_cursors(guild_id,channel_id,last_id,since,state,count,error,updated_at) VALUES(?,?,NULL,?,'queued',0,'',?)",(str(gid),str(cid),time.time()-RETENTION,time.time()))
         if version is not None:
-            await db.execute("UPDATE rp_cursors SET last_id=NULL,since=?,state=CASE WHEN state='paused' THEN 'paused' ELSE 'queued' END,count=0,error='',parser_version=?,updated_at=? "
+            await db.execute("UPDATE rp_cursors SET last_id=NULL,since=?,state=CASE WHEN state='paused' THEN 'paused' ELSE 'queued' END,count=0,error='',scan_id='',target_id=NULL,started_at=0,finished_at=0,pages=0,retry_at=0,failures=0,parser_version=?,updated_at=? "
                 "WHERE guild_id=? AND channel_id=? AND parser_version!=?",
                 (time.time()-RETENTION,int(version),time.time(),str(gid),str(cid),int(version)))
         await db.commit()
         return dict(await (await db.execute('SELECT * FROM rp_cursors WHERE guild_id=? AND channel_id=?',(str(gid),str(cid)))).fetchone())
 
 async def checkpoint(gid,cid,**values):
-    if not values or not set(values)<={'last_id','state','count','error'}:raise ValueError('cursor')
+    if not values or not set(values)<={'last_id','state','count','error','scan_id','target_id','started_at','finished_at','pages','retry_at','failures'}:raise ValueError('cursor')
     async with connection() as db:
         await db.execute('UPDATE rp_cursors SET '+','.join(f'{k}=?' for k in values)+',updated_at=? WHERE guild_id=? AND channel_id=?',
                          (*values.values(),time.time(),str(gid),str(cid)))
