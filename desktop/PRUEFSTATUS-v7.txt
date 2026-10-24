@@ -1,0 +1,19 @@
+CloudTIX PC Host v7 - Pruefstatus
+
+Veroeffentlichung nur nach erfolgreicher CI:
+- Python-3.12-Installer-Tests unter Linux mit offiziellen Node-22-/24-Archiven.
+- Exakte Reproduktion des npm-Fehlers, sauberes Upgrade, echtes Offline-npm-install.
+- Fehlerbehandlung bei Hash, Download, npm-Validierung, Paketpfaden und Ordnerwechsel.
+- Native Windows-Go-Tests einschliesslich DPAPI, Instanzsperre und ENV-Persistenz.
+- PowerShell-Aktivierungsszenarien mit ersetzten Windows-Eingriffen.
+- Windows-x64-Build, SHA256- und PE-Pruefung vor Veroeffentlichung.
+Den genauen Quellcommit und Lauf-Link enthalten die Release-Notizen.
+
+Der echte Microsoft-MSI-Installationstest ist standardmaessig nicht aktiviert.
+Kein vollstaendiger WSL-/BIOS-/Neustartablauf auf dem Ziel-PC bestaetigt.
+Kein echter Discord-Login oder produktiver Datenbankzugriff in den Tests.
+Bestehende GitHub-Dependency-Sicherheitswarnungen bleiben offen.
+
+Alten Starter beenden, v7 starten und gespeicherten ENV-Block verwenden.
+Keine Secrets, Daten oder WSL-Distributionen zur Reparatur loeschen.
+Nur eine Instanz desselben Bot-Tokens betreiben.

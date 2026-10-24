@@ -1,4 +1,4 @@
-# CloudTIX PC Host v6 — vollständigen ENV-Block einfügen und starten
+# CloudTIX PC Host v7 — vollständigen ENV-Block einfügen und starten
 
 Der Windows-Starter hostet den Discord-Bot auf deinem PC. Eine Domain ist nicht
 nötig. Er enthält den Bot und seine Assets, aber keine echten Zugangsdaten oder
@@ -9,7 +9,7 @@ Gigabyte freien Speicher und je nach Verbindung/PC ungefähr 10–30 Minuten.
 ## Nur ein Eingabefeld
 
 1. Die neue EXE aus dem privaten GitHub-Release herunterladen (ZIP alternativ vollständig
-   entpacken) und **CloudTIX-PC-Host-v6.exe** öffnen. Der Assistent öffnet sich
+   entpacken) und **CloudTIX-PC-Host-v7.exe** öffnen. Der Assistent öffnet sich
    lokal im Browser. Die alte EXE vorher über „Starter beenden“ schließen.
 2. Den **gesamten** Railway-Export aus Variables → Raw Editor → ENV einfügen
    oder als vollständige `.env`-Datei laden. Auch 100+ Variablen und mehrzeilige
@@ -178,7 +178,7 @@ vollständigen Bot-Start oder die Zuordnung des vorhandenen Datenbestands.
 Python 3, Go ab 1.24:
 
 ```
-python desktop/build.py --go go --output artifacts/CloudTIX-PC-Host-v6.exe
+python desktop/build.py --go go --output artifacts/CloudTIX-PC-Host-v7.exe
 cd desktop
 go test -race -count=1 ./...
 go vet ./...
@@ -223,3 +223,26 @@ Release-Constraints und `pip check`. Zusätzlich 20 Host-/Runtime-Tests mit
 wurden lokal übersprungen. Ein nativer Windows-/WSL-Start ist dadurch noch nicht
 bestätigt; der veröffentlichte Download erhält seinen tatsächlichen Prüfstatus
 in den Release-Notizen.
+
+## Version 7 – npm-Upgrade repariert
+
+Der bisherige Installer hat Node 24 über den vorhandenen Node-22-/npm-Ordner
+entpackt. Übrig gebliebene npm-Abhängigkeiten lösten beim Laden von `npm install`
+`Class extends value undefined is not a constructor or null` aus. `npm --version`
+konnte gleichzeitig erfolgreich sein. Der Fehler wurde mit beiden offiziellen,
+SHA256-geprüften Releasearchiven lokal exakt reproduziert.
+
+v7 entpackt in einen getrennten Ordner, prüft Node, npm und ausdrücklich den
+Install-Befehl und ersetzt erst danach den alten Runtime-Ordner. Scheitert die
+Prüfung oder das Umbenennen, bleibt die bisherige Runtime erhalten beziehungsweise
+wird zurückgesetzt. Der vollständige Node-/npm-Ordner wird ersetzt; Konfiguration,
+Secrets, Datenbank und andere WSL-Distributionen bleiben unberührt. Die Startprüfung
+kontrolliert außerdem den npm-Install-Befehl und das tatsächlich installierte
+TypeScript-Testwerkzeug. Den alten Starter beenden und v7 mit gespeichertem ENV
+starten; der neue Paketstand stößt die Reparatur automatisch an.
+
+Neue Regressionen: sieben Installer-Tests einschließlich exakter Fehlerreproduktion,
+sauberem Upgrade, echtem Offline-`npm install`, Hashfehler, Downloadfehler,
+defektem npm, unsicheren Archivpfaden und Wiederherstellung nach fehlgeschlagenem
+Ordnerwechsel. Die bisherigen v6-Testergebnisse oben sind historische Prüfungen;
+der neue Windows-Build dokumentiert seine eigenen Ergebnisse im GitHub-Lauf.

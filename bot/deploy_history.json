@@ -1,6 +1,12 @@
 {
  "commits": [
   {
+   "commit": "d5905717685f3e92626d33ae2e059864f11a5317",
+   "at": "1792867783",
+   "subject": "Geprüften Windows-PC-Host v6 über manuellen GitHub-Workflow veröffentlichen",
+   "body": "Native Windows-Prüfung 40122046287 für Commit 6982974e war erfolgreich:\n23 Go-Tests bestanden, drei optionale Fälle übersprungen. DPAPI, Sperren,\nENV-Persistenz und simulierte PowerShell-Aktivierung geprüft. Der tatsächliche\nWSL-MSI-Test war nicht aktiviert; keine Live-Discord-/Aiven-Anmeldung ausgeführt.\nDie Browserprüfung mit vollständigem 102-Einträge-ENV bestand ebenfalls.\n\nDer direkte Release-Asset-Upload wird von der lokalen GitHub-Anbindung mit\n401 abgewiesen, obwohl Git-Push, Workflow und API funktionieren. Ein separater,\nausschließlich manuell gestarteter Veröffentlichungsworkflow lädt daher das\nbereits geprüfte Windows-Artefakt innerhalb GitHub herunter. Er bestätigt den\nerfolgreichen Testlauf, Repository, Workflowpfad und exakten Quellcommit und\nprüft zusätzlich die festgelegte SHA256 sowie Windows-x64-GUI-PE-Kennung.\nEr veröffentlicht genau diese EXE, Prüfsumme, ZIP und Start-/Prüfanleitung im\nbestehenden privaten Repository. Keine Neuerstellung des Bots, kein Railway-\nDeployment, keine Secrets im Paket, keine produktiven Datenänderungen.\n\nDie ZIP und die aus dem nativen Windows-Build geladene EXE wurden lokal gegen\ndie veröffentlichten CI-SHA256-Digests geprüft. Workflow-YAML und eingebettete\nPython-Programme wurden vor dem Commit geparst/kompiliert. Der eigentliche\nVeröffentlichungslauf folgt nach diesem Push, sein Ergebnis wird separat geprüft.\n\n```diff\n- Die lokale GitHub-Anbindung wies den direkten EXE-Upload mit 401 ab.\n+ Ein manueller Workflow veröffentlicht ausschließlich das bereits geprüfte Windows-Artefakt.\n+ Download und Prüfstatus enthalten die verifizierte EXE mit festgelegter SHA256.\n```"
+  },
+  {
    "commit": "6982974e77faf9c674b6059bf3a09c1b21938768",
    "at": "1792867423",
    "subject": "PC-Host v6 mit freigegebenem Bot-Code und geprüften Paketversionen bereitstellen",

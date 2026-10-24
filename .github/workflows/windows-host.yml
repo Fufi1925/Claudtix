@@ -9,11 +9,35 @@ on:
         type: boolean
         default: false
 
+      publish_release:
+        description: 'Geprueften PC-Host v7 im privaten GitHub-Repository veroeffentlichen'
+        type: boolean
+        default: false
+
 permissions:
   contents: read
 
 jobs:
+  installer:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Test exact Node upgrade and failure recovery
+        shell: bash
+        env:
+          CLOUDTIX_NODE_22_ARCHIVE: ${{ runner.temp }}/node22.tar.xz
+          CLOUDTIX_NODE_24_ARCHIVE: ${{ runner.temp }}/node24.tar.xz
+        run: |
+          set -euo pipefail
+          curl --fail --location --silent --show-error --retry 2 https://nodejs.org/dist/v22.23.4/node-v22.23.4-linux-x64.tar.xz -o "$CLOUDTIX_NODE_22_ARCHIVE"
+          curl --fail --location --silent --show-error --retry 2 https://nodejs.org/dist/v24.22.1/node-v24.22.1-linux-x64.tar.xz -o "$CLOUDTIX_NODE_24_ARCHIVE"
+          python -m unittest discover -s desktop -p test_node_install.py -v
   windows:
+    needs: installer
     runs-on: windows-latest
     timeout-minutes: 20
     steps:
@@ -35,12 +59,61 @@ jobs:
         shell: powershell
         run: .\desktop\windows\test_package_install.ps1
       - name: Build executable
-        run: python desktop/build.py --output artifacts/CloudTIX-PC-Host-v6.exe
+        run: python desktop/build.py --output artifacts/CloudTIX-PC-Host-v7.exe
       - uses: actions/upload-artifact@v4
         with:
-          name: CloudTIX-PC-Host-v6-Windows-x64
+          name: CloudTIX-PC-Host-v7-Windows-x64
           path: |
-            artifacts/CloudTIX-PC-Host-v6.exe
-            artifacts/CloudTIX-PC-Host-v6.exe.sha256
+            artifacts/CloudTIX-PC-Host-v7.exe
+            artifacts/CloudTIX-PC-Host-v7.exe.sha256
             artifacts/START-HIER.txt
           retention-days: 14
+
+  publish:
+    if: inputs.publish_release
+    needs: [installer, windows]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: CloudTIX-PC-Host-v7-Windows-x64
+          path: pc-host-v7
+      - name: Verify executable and prepare download
+        shell: bash
+        run: |
+          set -euo pipefail
+          python - <<'PYCODE'
+          import hashlib, os, shutil, struct, zipfile
+          from pathlib import Path
+          root = Path('pc-host-v7')
+          exe = root/'CloudTIX-PC-Host-v7.exe'
+          binary = exe.read_bytes()
+          assert hashlib.sha256(binary).hexdigest() == exe.with_suffix('.exe.sha256').read_text().split()[0]
+          offset = struct.unpack_from('<I', binary, 0x3c)[0]
+          assert binary[offset:offset+4] == b'PE\0\0'
+          assert struct.unpack_from('<H', binary, offset+4)[0] == 0x8664
+          assert struct.unpack_from('<H', binary, offset+24+68)[0] == 2
+          shutil.copyfile('desktop/PRUEFSTATUS-v7.txt', root/'PRUEFSTATUS-v7.txt')
+          names = ['CloudTIX-PC-Host-v7.exe', 'CloudTIX-PC-Host-v7.exe.sha256', 'START-HIER.txt', 'PRUEFSTATUS-v7.txt']
+          with zipfile.ZipFile(root/'CloudTIX-PC-Host-v7-Windows-x64.zip', 'w', zipfile.ZIP_DEFLATED, compresslevel=6) as archive:
+              for name in names: archive.write(root/name, name)
+          note = Path('desktop/PC_HOST_V7_RELEASE.md').read_text()
+          note += '\nQuellcommit: `' + os.environ['GITHUB_SHA'] + '`. Prueflauf: https://github.com/' + os.environ['GITHUB_REPOSITORY'] + '/actions/runs/' + os.environ['GITHUB_RUN_ID'] + '\n'
+          Path('release-v7.md').write_text(note)
+          PYCODE
+      - name: Publish verified private release
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh release create pc-host-v7 --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" --title 'CloudTIX PC Host v7 - npm-Reparatur' \
+            --notes-file release-v7.md pc-host-v7/CloudTIX-PC-Host-v7.exe \
+            pc-host-v7/CloudTIX-PC-Host-v7.exe.sha256 \
+            pc-host-v7/CloudTIX-PC-Host-v7-Windows-x64.zip \
+            pc-host-v7/START-HIER.txt pc-host-v7/PRUEFSTATUS-v7.txt
