@@ -25,11 +25,34 @@ from api.routes import rp_assistant as routes
 from utils import rp_store as store,rp_parser as parser,rp_assistant as service,rp_views as views,guild_locale,application_emojis
 from cogs.commands.rp_assistant import RPAssistant
 
+GUILD_MODULE_IS_ENABLED=service.guild_modules.is_enabled
+
 GID=1558791919444697191;OTHER=1562053460227137537;UID=1033826242270609449;ADMIN=1303627964734246944
 CID=1562841979165876295;QID=CID+1;RID=CID+2;MID=CID+3;SENDER=CID+4
 
 def embed(kind='Moderation action',author='[Police](https://www.roblox.com/users/42/profile)',target='[Player](https://www.roblox.com/users/99/profile)',action='Banned a player'):
     return {'title':kind,'fields':[{'name':'Target','value':target},{'name':'Author','value':author},{'name':'Action','value':action}]}
+
+def real_permissions_fixture(*,outsider=False,complete=True):
+    from discord.state import ConnectionState
+    state=ConnectionState(dispatch=lambda *a:None,handlers={},hooks={},http=Mock(),intents=discord.Intents.all())
+    bot_id=ADMIN+10;rank_id=RID+10
+    state.user=discord.ClientUser(state=state,data={'id':str(bot_id),'username':'fixture-bot','discriminator':'0','avatar':None,'bot':True})
+    def user(uid,bot=False):return {'id':str(uid),'username':'fixture','discriminator':'0','avatar':None,'bot':bot}
+    members=[{'user':user(bot_id,True),'roles':[str(RID+20)],'flags':0}, {'user':user(UID),'roles':[str(RID),str(rank_id)],'flags':0}]
+    if outsider:members.append({'user':user(UID+1),'roles':[str(rank_id)],'flags':0})
+    permissions=discord.Permissions(view_channel=True,read_message_history=True,send_messages=True,embed_links=True)
+    def channel(cid):return {'id':str(cid),'name':'questions' if cid==QID else 'logs','type':0,'position':0,'permission_overwrites':[
+        {'id':str(GID),'type':0,'allow':'0','deny':str(discord.Permissions(view_channel=True).value)},
+        {'id':str(rank_id),'type':0,'allow':str(discord.Permissions(view_channel=True).value),'deny':'0'}]}
+    guild=discord.Guild(state=state,data={'id':str(GID),'name':'fixture','owner_id':str(ADMIN),'member_count':len(members)+(0 if complete else 1),
+        'roles':[{'id':str(GID),'name':'@everyone','permissions':str(permissions.value)},
+                 {'id':str(RID),'name':'Team','permissions':'0'},
+                 {'id':str(rank_id),'name':'Support rank','permissions':'0'},
+                 {'id':str(RID+20),'name':'Bot','permissions':'8'}],
+        'members':members,'channels':[channel(CID),channel(QID)]})
+    state._add_guild(guild)
+    return guild
 
 class RPTests(unittest.IsolatedAsyncioTestCase):
     async def asyncSetUp(self):
@@ -158,6 +181,85 @@ class RPTests(unittest.IsolatedAsyncioTestCase):
         with patch.object(service,'premium',return_value=False),self.assertRaisesRegex(service.RPError,'premium'):service.authorize_query(self.member,self.channel,self.config)
         self.channel.permissions_for=lambda _:types.SimpleNamespace(view_channel=True,send_messages=True,embed_links=True)
         with self.assertRaisesRegex(service.RPError,'channel'):service.authorize_query(self.member,self.channel,self.config)
+
+    def test_real_discord_role_combinations_allow_protected_team_rank_and_source(self):
+        guild=real_permissions_fixture()
+        self.assertTrue(guild.chunked)
+        channel=guild.get_channel(QID)
+        self.assertFalse(channel.permissions_for(guild.get_role(RID)).view_channel)
+        self.assertTrue(channel.permissions_for(guild.get_member(UID)).view_channel)
+        self.assertTrue(service.protected_channel(guild,channel,self.config))
+        self.assertEqual(service.readable_sources(guild,self.config,guild.get_member(UID)),self.config['sources'])
+        service.authorize_query(guild.get_member(UID),channel,self.config)
+        # Revoking the team role must close both the audience proof and queries.
+        guild.get_member(UID)._roles=discord.utils.SnowflakeList([RID+10])
+        self.assertFalse(service.protected_channel(guild,channel,self.config))
+        with self.assertRaisesRegex(service.RPError,'team'):service.authorize_query(guild.get_member(UID),channel,self.config)
+
+    def test_role_combination_never_trusts_partial_cache_or_outside_viewers(self):
+        for options in ({'outsider':True},{'complete':False}):
+            guild=real_permissions_fixture(**options)
+            with self.subTest(options=options):
+                problem=service.channel_problem(guild,guild.get_channel(QID),self.config)
+                self.assertEqual(problem,('channel_role','Support rank'))
+                self.assertFalse(service.protected_channel(guild,guild.get_channel(QID),self.config))
+        guild=real_permissions_fixture(complete=False)
+        self.assertEqual(service.readable_sources(guild,self.config),[])
+
+    def test_uncached_direct_viewer_is_not_treated_as_protected(self):
+        self.channel.overwrites={discord.Object(id=UID+55,type=discord.User):discord.PermissionOverwrite(view_channel=True)}
+        self.assertEqual(service.channel_problem(self.guild,self.channel,self.config),('channel_unknown',''))
+        self.assertFalse(service.protected_channel(self.guild,self.channel,self.config))
+
+    def test_detailed_permission_messages_follow_guild_language(self):
+        self.channel.permissions_for=lambda _:types.SimpleNamespace(view_channel=True,send_messages=True,embed_links=False)
+        for language,label in (('de','Links einbetten'),('en','Embed Links')):
+            with self.subTest(language=language),patch.dict(guild_locale._languages,{GID:language}):
+                self.assertIn(label,service.problem_text(GID,service.channel_problem(self.guild,self.channel,self.config)))
+                message=service.problem_text(GID,('source_access','logs'))
+                self.assertIn('Quelle' if language=='de' else 'source',message)
+
+    async def test_save_reports_actual_source_intent_and_bot_permission_failures(self):
+        permissions=self.source.permissions_for
+        with patch.object(routes.ticket_ai,'api_key_configured',return_value=True):
+            self.source.permissions_for=lambda _:types.SimpleNamespace(view_channel=True,read_message_history=False)
+            response=await self.client.put(f'/rp-assistant/{GID}',json=self.config)
+            self.assertEqual(response.status_code,400)
+            self.assertIn('source',response.json()['detail'])
+            self.assertIn('logs',response.json()['detail'])
+            self.source.permissions_for=permissions
+            self.bot.intents.message_content=False
+            response=await self.client.put(f'/rp-assistant/{GID}',json=self.config)
+            self.assertIn('Message Content Intent',response.json()['detail'])
+            self.bot.intents.message_content=True
+            self.channel.permissions_for=lambda _:types.SimpleNamespace(view_channel=True,send_messages=True,embed_links=False)
+            response=await self.client.put(f'/rp-assistant/{GID}',json=self.config)
+            self.assertIn('Embed Links',response.json()['detail'])
+
+    async def test_overview_reports_saved_channel_problem_and_disabled_draft_can_save(self):
+        self.channel.permissions_for=lambda _:types.SimpleNamespace(view_channel=True,send_messages=True,embed_links=True)
+        response=await self.client.get(f'/rp-assistant/{GID}')
+        self.assertFalse(response.json()['channel_safe'])
+        self.assertIn('Everyone',response.json()['channel_problem'])
+        response=await self.client.put(f'/rp-assistant/{GID}',json=self.config|{'enabled':False})
+        self.assertEqual(response.status_code,200)
+
+    async def test_module_switch_uses_rp_owner_and_premium_authorization(self):
+        from api.routes import guilds
+        app=FastAPI();app.include_router(guilds.router,prefix='/guilds')
+        app.dependency_overrides[get_bot]=lambda:self.bot
+        with patch.object(service.guild_modules,'DB_PATH',self.temp.name+'/modules.db'),patch.object(service.guild_modules,'_loaded',False),patch.object(service.guild_modules,'_disabled',set()),patch.object(service.guild_modules,'is_enabled',GUILD_MODULE_IS_ENABLED),patch.object(service.feature_gates,'is_owner',side_effect=lambda uid:uid==UID):
+            async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app),base_url='http://test') as client:
+                url=f'/guilds/{GID}/modules/rp-assistant'
+                headers={'x-firewall-actor':str(UID)}
+                for enabled in (False,True):
+                    response=await client.patch(url,headers=headers,json={'enabled':enabled})
+                    self.assertEqual(response.status_code,200,response.text)
+                    self.assertEqual((await client.get(url,headers=headers)).json()['enabled'],enabled)
+                with patch.object(service.feature_gates,'can_configure_premium_guild',return_value=False):
+                    self.assertEqual((await client.patch(url,headers=headers,json={'enabled':True})).status_code,403)
+                    self.assertEqual((await client.patch(url,headers=headers,json={'enabled':False})).status_code,200)
+                self.assertEqual((await client.patch(url,headers={'x-firewall-actor':str(UID+1),'x-firewall-owner':'1'},json={'enabled':True})).status_code,403)
 
     async def test_api_nonpremium_only_returns_lock_no_sensitive_payload(self):
         with patch.object(service.feature_gates,'can_configure_premium_guild',return_value=False):

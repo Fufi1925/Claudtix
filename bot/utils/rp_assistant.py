@@ -28,6 +28,18 @@ MESSAGES={
  'premium':('Server-Premium erforderlich.','Server Premium is required.'),
  'team':('Nur die eingestellten Teamrollen dürfen diesen Kanal nutzen.','Only the configured team roles may use this channel.'),
  'channel':('Der Fragekanal ist nicht ausreichend geschützt oder der Bot hat dort keine Rechte.','The question channel is not sufficiently restricted or the bot lacks permissions.'),
+ 'team_setup':('Wähle mindestens eine gültige Teamrolle aus.','Select at least one valid team role.'),
+ 'channel_missing':('Wähle einen Textkanal als Fragekanal aus.','Select a text channel for questions.'),
+ 'channel_bot':('Dem Bot fehlen im Fragekanal folgende Rechte: {detail}.','The bot is missing these permissions in the question channel: {detail}.'),
+ 'channel_public':('Im Fragekanal kann @everyone mitlesen. Deaktiviere für @everyone „Kanal ansehen“ in diesem Kanal oder seiner Kategorie.','Everyone can read the question channel. Disable View Channel for @everyone in that channel or its category.'),
+ 'channel_role':('Die zusätzliche Rolle „{detail}“ kann den Fragekanal sehen. Wähle sie als Teamrolle aus oder entziehe ihr den Kanalzugriff.','The additional role “{detail}” can see the question channel. Select it as a team role or remove its channel access.'),
+ 'channel_member':('Ein Mitglied ohne Teamrolle hat direkten Zugriff auf den Fragekanal. Prüfe die individuellen Kanalrechte.','A member without a team role has direct access to the question channel. Review individual channel permissions.'),
+ 'channel_unknown':('Ein direkter Kanalzugriff lässt sich noch keinem geladenen Mitglied oder keiner Rolle zuordnen. Prüfe die individuellen Kanalrechte.','A direct channel access grant cannot be matched to a loaded member or role yet. Review individual channel permissions.'),
+ 'source_access':('Die Quelle „{detail}“ kann nicht vom Bot und allen ausgewählten Teamrollen gelesen werden. Prüfe dort „Kanal ansehen“ und „Nachrichtenverlauf anzeigen“.','The source “{detail}” cannot be read by the bot and all selected team roles. Check View Channel and Read Message History there.'),
+ 'source_sender':('Trage für die Logquelle „{detail}“ mindestens eine erlaubte Bot- oder Webhook-ID ein.','Add at least one allowed bot or webhook ID for the log source “{detail}”.'),
+ 'source_overlap':('Der Fragekanal darf nicht zugleich Datenquelle sein; Quellkanäle dürfen nur einmal ausgewählt werden.','The question channel cannot also be a data source; select each source channel only once.'),
+ 'message_content':('Der Message-Content-Intent ist beim Bot nicht aktiv. Aktiviere ihn im Discord Developer Portal und starte den Bot neu.','The bot does not have the Message Content Intent enabled. Enable it in the Discord Developer Portal and restart the bot.'),
+ 'ai_setup':('Die Ticket-KI-Anbindung muss vor dem Aktivieren eingerichtet werden.','Set up the Ticket AI connection before enabling the assistant.'),
  'disabled':('Der RP-Assistent ist deaktiviert.','The RP assistant is disabled.'),
  'wait':('Bitte warte kurz und sende deine nächste Frage dann erneut. Die vorige Anfrage läuft noch oder du hast gerade erst gefragt.','Please wait briefly and send your next question again. Your previous request is still running or you just asked another question.'),
  'busy':('Der Assistent ist ausgelastet. Bitte versuche es gleich erneut.','The assistant is busy. Please try again shortly.'),
@@ -51,18 +63,50 @@ def premium(gid):
 def team(member,config):
     return bool(not member.bot and {str(r.id) for r in member.roles}.intersection(config['team_role_ids']))
 
-def protected_channel(guild,channel,config):
-    if not isinstance(channel,discord.TextChannel) or not guild.me:return False
+def channel_problem(guild,channel,config):
+    if not config['team_role_ids']:return ('team_setup','')
+    if not isinstance(channel,discord.TextChannel):return ('channel_missing','')
+    labels={'view_channel':('Kanal ansehen','View Channel'),'send_messages':('Nachrichten senden','Send Messages'),'embed_links':('Links einbetten','Embed Links')}
+    if not guild.me:return ('channel_bot',', '.join(pair[0 if guild_locale.language(guild.id)=='de' else 1] for pair in labels.values()))
     mine=channel.permissions_for(guild.me)
-    if not (mine.view_channel and mine.send_messages and mine.embed_links):return False
+    missing=[pair[0 if guild_locale.language(guild.id)=='de' else 1] for key,pair in labels.items() if not getattr(mine,key,False)]
+    if missing:return ('channel_bot',', '.join(missing))
     allowed=set(config['team_role_ids'])
     for role in guild.roles:
         if role.permissions.administrator or (getattr(role,"is_bot_managed",lambda:False)()):continue  # Discord administrators inherently see every channel.
-        if channel.permissions_for(role).view_channel and str(role.id) not in allowed:return False
-    for subject in channel.overwrites:
+        if channel.permissions_for(role).view_channel and str(role.id) not in allowed:
+            if role.is_default():return ('channel_public','')
+            # A rank role need not be selected twice when every actual viewer
+            # already has a selected team role. Only prove this with a complete
+            # member cache, and recheck before every reply as usual.
+            members=getattr(guild,'members',())
+            if getattr(guild,'chunked',False) and all(
+                m.bot or m.guild_permissions.administrator or team(m,config) or not channel.permissions_for(m).view_channel
+                for m in members if any(r.id==role.id for r in m.roles)
+            ):continue
+            return ('channel_role',getattr(role,'name',str(role.id)))
+    for subject,overwrite in channel.overwrites.items():
+        if isinstance(subject,discord.Object) and overwrite.view_channel is True:
+            return ('channel_unknown','')
         if isinstance(subject,discord.Member) and not subject.bot and not subject.guild_permissions.administrator:
-            if channel.permissions_for(subject).view_channel and not team(subject,config):return False
-    return True
+            if channel.permissions_for(subject).view_channel and not team(subject,config):return ('channel_member','')
+    return None
+
+def problem_text(gid,problem):
+    return text(gid,problem[0]).format(detail=problem[1])
+
+def protected_channel(guild,channel,config):
+    return channel_problem(guild,channel,config) is None
+
+def source_role_readable(guild,channel,role):
+    if role is None:return False
+    permissions=channel.permissions_for(role)
+    if permissions.view_channel and permissions.read_message_history:return True
+    # Discord combines a member's roles. A base team role may get access
+    # through a rank role; don't misdiagnose that as missing source rights.
+    if not getattr(guild,'chunked',False):return False
+    holders=[m for m in getattr(guild,'members',()) if not m.bot and any(r.id==role.id for r in m.roles)]
+    return bool(holders) and all((p:=channel.permissions_for(m)).view_channel and p.read_message_history for m in holders)
 
 def authorize_query(member,channel,config):
     guild=member.guild
@@ -80,9 +124,8 @@ def readable_sources(guild,config,member=None):
     for source in config['sources']:
         channel=guild.get_channel(int(source['channel_id']))
         if not channel or not guild.me:continue
-        subjects=[guild.me]+[guild.get_role(int(r)) for r in config['team_role_ids']]
-        if member:subjects.append(member)
-        if all(s is not None and (p:=channel.permissions_for(s)).view_channel and p.read_message_history for s in subjects):
+        subjects=[guild.me]+([member] if member else [])
+        if all((p:=channel.permissions_for(s)).view_channel and p.read_message_history for s in subjects) and all(source_role_readable(guild,channel,guild.get_role(int(r))) for r in config['team_role_ids']):
             result.append(source)
     return result
 

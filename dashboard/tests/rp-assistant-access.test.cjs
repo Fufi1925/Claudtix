@@ -25,6 +25,34 @@ async function request(parts=[],method='GET',body,extra={}){
    method,headers:{origin:'https://example.test','content-type':'application/json','x-firewall-actor':'999',...extra},body:body===undefined?undefined:JSON.stringify(body)
  }),{params:{path:segments}});
 }
+async function moduleRequest(method='GET',body,extra={}){
+ const segments=['guilds',gid,'modules','rp-assistant'];
+ return route[method](new NextRequest('https://example.test/api/bot/'+segments.join('/'),{
+  method,headers:{origin:'https://example.test','content-type':'application/json',...extra},body:body===undefined?undefined:JSON.stringify(body)
+ }),{params:{path:segments}});
+}
+test('the global RP module switch uses the same configured and trusted owner authority',async()=>{
+ canManage=false;guildAccess=false;calls=[];
+ try{
+  for(const owner of ['configured','bot']){
+   configuredOwner=owner==='configured';botOwner=owner==='bot';
+   assert.equal((await moduleRequest()).status,200);
+   assert.equal((await moduleRequest('PATCH',{enabled:true})).status,200);
+  }
+  configuredOwner=false;botOwner=false;calls=[];
+  assert.equal((await moduleRequest('PATCH',{enabled:true},{'x-firewall-owner':'1'})).status,403);
+  assert.equal(calls.length,0);
+ }finally{configuredOwner=false;botOwner=false;canManage=true;guildAccess=true;}
+});
+test('RP module changes still require a session, JSON and same-origin requests',async()=>{
+ configuredOwner=true;calls=[];
+ try{
+  assert.equal((await moduleRequest('PATCH',{enabled:true},{origin:'https://attacker.test'})).status,403);
+  assert.equal((await moduleRequest('PATCH',{enabled:true},{'content-type':'text/plain'})).status,415);
+  const saved=session;session=null;assert.equal((await moduleRequest()).status,401);session=saved;
+  assert.equal(calls.length,0);
+ }finally{configuredOwner=false;}
+});
 test('ordinary global admins need actual server management and an authenticated session',async()=>{
  canManage=false;calls=[];
  assert.equal((await request()).status,403);

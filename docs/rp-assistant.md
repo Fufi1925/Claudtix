@@ -75,3 +75,11 @@ node dashboard/tests/rp-assistant-browser.cjs
 ```
 
 Browserprüfung benötigt Chromium (`CHROME_BIN` optional) und vorhandene Dashboard-Abhängigkeiten. Sie rendert die tatsächliche Komponente mit künstlichen Daten, bedient alle fünf Bereiche, prüft Deutsch/Englisch, Desktop/Mobil, Speichern, Logvorschau und Premium-Sperre. Screenshots landen unter `/tmp/cloudtix-rp-preview-*`. Es werden keine echten Discord-Nachrichten oder Provideranfragen gesendet. Ein produktiver Verbindungstest bleibt nach späterer Freigabe erforderlich.
+
+## Aktivierung und Kanalrechte
+
+Der allgemeine Modul-Schalter und Speichern im RP-Assistenten verwenden dieselbe Serververwalter-/OWNER_IDS-Prüfung, einschließlich der vertrauenswürdigen Bot-Owner-Auskunft. Die Bot-API prüft auch den einzelnen RP-Modulstatus selbst. Einschalten erfordert Server-Premium; Ausschalten bleibt nach Premium-Ablauf möglich.
+
+Discord kombiniert mehrere Rollen eines Mitglieds. Bei vollständig geladenem Mitgliederbestand akzeptiert die Kanalprüfung zusätzliche Rangrollen, wenn jeder tatsächliche menschliche Leser bereits eine ausgewählte Teamrolle besitzt oder Discord-Administrator ist. Quellenrechte können ebenfalls über die tatsächliche Rollenkombination aller Mitglieder einer ausgewählten Rolle bestätigt werden. Bei unvollständigem Cache wird daraus keine Berechtigung geraten. @everyone-Zugriff sowie tatsächliche Leser ohne Teamrolle blockieren weiterhin Antworten. Vor jeder Antwort und bei den bestehenden Nachprüfungen werden die aktuellen Rechte erneut geprüft; Rollenverlust beendet den Zugriff.
+
+Gespeicherte Warnungen werden nicht auf geänderte, noch ungeprüfte Entwürfe übertragen. Beim Speichern wird die neue Konfiguration geprüft. Fehlende Bot-Rechte, öffentliche Fragekanäle, zusätzliche lesende Rollen, unlesbare Quellen, fehlende erlaubte Log-Absender, fehlende KI-Anbindung und fehlender Message-Content-Intent werden getrennt auf Deutsch oder Englisch benannt. Ein deaktivierter Entwurf kann weiterhin vor vollständiger Einrichtung gespeichert werden. CloudTIX ändert keine Discord-Kanalrechte automatisch.

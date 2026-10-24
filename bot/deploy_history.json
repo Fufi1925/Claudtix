@@ -1,6 +1,12 @@
 {
  "commits": [
   {
+   "commit": "09f59498c3ea2059031765cedc14d99c12aca2f6",
+   "at": "1792802344",
+   "subject": "Konfigurierten Owner-IDs die Verwaltung des RP-Assistenten erlauben",
+   "body": "Im Server-Dashboard dürfen OWNER_IDS den RP-KI-Assistenten nun auch ohne Servermitgliedschaft oder Discord-Recht Server verwalten einrichten. Die Ausnahme gilt nur für den RP-Assistenten und umfasst dessen vorhandene Lese-, Konfigurations-, Scan- und Profilrouten. Dashboard-Proxy prüft die signierte Sitzung und die konfigurierte Owner-Liste; als Ersatz ist ausschließlich die vertrauenswürdige Owner-Auskunft des Bots zugelassen. Die Bot-API überprüft die Actor-ID erneut gegen ihre eigene OWNER_IDS-Konfiguration. Allgemeine Adminrollen, Browserheader, Query- und Body-Angaben verleihen keine Owner-Rechte.\n\nBedienung: Mit einem in OWNER_IDS eingetragenen Konto anmelden, Server-Dashboard öffnen und RP-Assistent konfigurieren. Bestehendes Server-Premium, private Fragekanäle, freigegebene Quellen und Teamrollenpflicht für Discord-Fragen bleiben bestehen. Partnerschaften und Abmeldungen behalten ihre bisherigen Rechte. Audit-Einträge speichern die tatsächliche Actor-ID. Dokumentation ergänzt.\n\nTatsächlich geprüft: alle 63 RP-Python-Tests erfolgreich, darunter neue Owner-Konfiguration ohne Mitgliedschaft, Speichern, Scansteuerung und korrekte Audit-Identität, unbekannter Server, Premium-Sperre, unsicherer Fragekanal und gefälschte Owner-Angaben. Elf Dashboard-Zugriffstests für RP, Partnerschaften und Abmeldungen erfolgreich, einschließlich aller RP-Routen, Owner-Fallback, Sitzungszwang, Origin-Prüfung und unveränderter Fremdserver-Grenzen der anderen Module. Produktionsbuild mit TypeScript und ESLint erfolgreich; bestehende Bild-/Hook-Hinweise bleiben Warnungen. Keine echten Discord-Nachrichten oder Nutzerdaten zu Testzwecken verändert."
+  },
+  {
    "commit": "24dc4a358aecac65b8142db37d030174e8d6e446",
    "at": "1792799647",
    "subject": "Neue Dashboard-Module mit gemeinsamer Auswahl produktionsfähig machen",

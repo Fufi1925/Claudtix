@@ -139,6 +139,22 @@ function deny(status: number, message: string) {
   return NextResponse.json({ detail: message }, { status });
 }
 
+async function authorizeRpManagement(guildId: string): Promise<{ ok: true } | { ok: false; response: NextResponse }> {
+  const session = await getServerSession(authOptions);
+  if (!session?.user?.id) return { ok: false, response: deny(401, "Not signed in.") };
+  const access = await verifyGuildAccess(guildId);
+  let rpOwner = isOwnerId(session.user.id);
+  if (!rpOwner && (!access.allowed || !await managesGuildOnDiscord(guildId))) {
+    // The trusted bot lookup covers deployments where only the bot knows
+    // OWNER_IDS. Ordinary global dashboard/admin roles do not qualify.
+    rpOwner = Boolean((await fetchTeamAccess(session.user.id, true))?.is_owner);
+    if (!rpOwner) return { ok: false, response: access.allowed
+    ? deny(403, "Manage Server permission is required.")
+    : deny(access.status, access.reason) };
+  }
+  return { ok: true };
+}
+
 async function authorize(
   segments: string[],
   request: NextRequest
@@ -181,17 +197,15 @@ async function authorize(
         ["accept", "reject", "confirm", "cancel", "end"].includes(action) && request.method === "POST"
     );
     if (!shape) return { ok: false, response: deny(404, "Not found.") };
-    const session = await getServerSession(authOptions);
-    if (!session?.user?.id) return { ok: false, response: deny(401, "Not signed in.") };
-    const access = await verifyGuildAccess(guildId);
-    let rpOwner = scope === "rp-assistant" && isOwnerId(session.user.id);
-    if (!rpOwner && (!access.allowed || !await managesGuildOnDiscord(guildId))) {
-      // The trusted bot lookup covers deployments where only the bot knows
-      // OWNER_IDS. Ordinary global dashboard/admin roles do not qualify.
-      if (scope === "rp-assistant") rpOwner = Boolean((await fetchTeamAccess(session.user.id, true))?.is_owner);
-      if (!rpOwner) return { ok: false, response: access.allowed
-        ? deny(403, "Manage Server permission is required.")
-        : deny(access.status, access.reason) };
+    if (scope === "rp-assistant") {
+      const access = await authorizeRpManagement(guildId);
+      if (!access.ok) return access;
+    } else {
+      const session = await getServerSession(authOptions);
+      if (!session?.user?.id) return { ok: false, response: deny(401, "Not signed in.") };
+      const access = await verifyGuildAccess(guildId);
+      if (!access.allowed) return { ok: false, response: deny(access.status, access.reason) };
+      if (!await managesGuildOnDiscord(guildId)) return { ok: false, response: deny(403, "Manage Server permission is required.") };
     }
     if (request.method !== "GET") {
       const origin = request.headers.get("origin");
@@ -237,6 +251,20 @@ async function authorize(
     const isPublicRead = request.method === "GET" && !["me", "rewards"].includes(rest[0] ?? "");
     if (isPublicRead) return { ok: true };
     if (!session?.user?.id) return { ok: false, response: deny(401, "Melde dich mit Discord an.") };
+    return { ok: true };
+  }
+
+  if (scope === "guilds" && rest[1] === "modules" && rest[2] === "rp-assistant") {
+    if (rest.length !== 3 || !/^[1-9][0-9]{16,19}$/.test(rest[0]) || !["GET", "PATCH"].includes(request.method)) {
+      return { ok: false, response: deny(404, "Not found.") };
+    }
+    const access = await authorizeRpManagement(rest[0]);
+    if (!access.ok) return access;
+    if (request.method !== "GET") {
+      const origin = request.headers.get("origin");
+      if (!origin || ![request.nextUrl.origin, websiteOrigin()].includes(origin)) return { ok: false, response: deny(403, "Start this action in CloudTIX.") };
+      if (!request.headers.get("content-type")?.startsWith("application/json")) return { ok: false, response: deny(415, "JSON required.") };
+    }
     return { ok: true };
   }
 

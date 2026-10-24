@@ -172,10 +172,14 @@ async def get_guild_module_states(
 async def get_guild_module_state(
     guild_id: int,
     module: str,
+    request: Request,
     bot: "universitybot" = Depends(get_bot),
 ):
     if not bot.get_guild(guild_id):
         raise HTTPException(status_code=404, detail="Guild not found")
+    if module == "rp-assistant":
+        from api.routes.rp_assistant import access
+        await access(bot, guild_id, request, locked=True)
     try:
         enabled = await guild_modules.get_enabled(guild_id, module)
     except ValueError as exc:
@@ -188,10 +192,14 @@ async def update_guild_module_state(
     guild_id: int,
     module: str,
     data: GuildModuleUpdate,
+    request: Request,
     bot: "universitybot" = Depends(get_bot),
 ):
     if not bot.get_guild(guild_id):
         raise HTTPException(status_code=404, detail="Guild not found")
+    if module == "rp-assistant":
+        from api.routes.rp_assistant import access
+        await access(bot, guild_id, request, locked=not data.enabled)
     try:
         guild_modules.validate_key(module)
     except ValueError as exc:

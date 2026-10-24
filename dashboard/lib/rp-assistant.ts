@@ -16,7 +16,7 @@ export type RPRecord = {
 export type RPCursor = {channel_id:string;state:string;count:number;last_id:string|null;error:string;updated_at:number};
 export type RPOverview = {
   premium:boolean;language:"en"|"de";settings?:RPSettings;records?:{items:RPRecord[];total:number};
-  cursors?:RPCursor[];ai_configured?:boolean;channel_safe?:boolean;source_warnings?:string[];
+  cursors?:RPCursor[];ai_configured?:boolean;channel_safe?:boolean;channel_problem?:string;source_warnings?:string[];
   channels?:{id:string;name:string}[];roles?:{id:string;name:string}[];
 };
 export type RPSamples = {samples:{message_id:string;sender_id:string;fields:{name:string;value:string}[];

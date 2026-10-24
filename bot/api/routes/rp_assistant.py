@@ -99,8 +99,9 @@ async def overview(guild_id:int,request:Request,section:str=Query('profiles',pat
     data=await store.rows(guild_id,'rp_'+section,25,offset,query.strip())
     cursors=await store.rows(guild_id,'rp_cursors',200)
     readable={s['channel_id'] for s in service.readable_sources(guild,config)}
+    problem=service.channel_problem(guild,guild.get_channel(int(config['query_channel_id'])) if config['query_channel_id'] else None,config)
     return dict(premium=True,language=guild_locale.language(guild_id),settings=config,records=data,cursors=cursors['items'],
-        ai_configured=ticket_ai.api_key_configured(),channel_safe=service.protected_channel(guild,guild.get_channel(int(config['query_channel_id'])) if config['query_channel_id'] else None,config),
+        ai_configured=ticket_ai.api_key_configured(),channel_safe=problem is None,channel_problem=service.problem_text(guild_id,problem) if problem else '',
         source_warnings=[s['channel_id'] for s in config['sources'] if s['channel_id'] not in readable],
         channels=[{'id':str(c.id),'name':c.name} for c in guild.text_channels if guild.me and c.permissions_for(guild.me).view_channel],
         roles=[{'id':str(r.id),'name':r.name} for r in guild.roles if not r.is_default() and not r.managed])
@@ -110,19 +111,23 @@ async def save(guild_id:int,data:Settings,request:Request,bot=Depends(get_bot)):
     guild,uid,_=await access(bot,guild_id,request)
     value=data.model_dump(exclude={'actor'})
     if any(not (role:=guild.get_role(int(r))) or role.is_default() or role.managed for r in value['team_role_ids']):
-        raise failure(guild_id,'team')
+        raise failure(guild_id,'team_setup')
     cids=[s['channel_id'] for s in value['sources']]
-    if len(set(cids))!=len(cids) or value['query_channel_id'] in cids:raise failure(guild_id,'channel')
+    if len(set(cids))!=len(cids) or value['query_channel_id'] in cids:raise failure(guild_id,'source_overlap')
     for source in value['sources']:
         channel=guild.get_channel(int(source['channel_id']))
-        if not isinstance(channel,discord.TextChannel):raise failure(guild_id,'channel')
-        if source['kind']=='logs' and not source['sender_ids']:raise failure(guild_id,'channel')
+        if not isinstance(channel,discord.TextChannel):raise failure(guild_id,'channel_missing')
+        if source['kind']=='logs' and not source['sender_ids']:raise HTTPException(400,service.problem_text(guild_id,('source_sender',channel.name)))
     if value['enabled']:
         channel=guild.get_channel(int(value['query_channel_id'])) if value['query_channel_id'] else None
-        if not value['team_role_ids'] or not service.protected_channel(guild,channel,value):raise failure(guild_id,'channel')
-        if len(service.readable_sources(guild,value))!=len(value['sources']):raise failure(guild_id,'channel')
-        if not ticket_ai.api_key_configured():raise failure(guild_id,'ai')
-        if not getattr(bot.intents,'message_content',False):raise failure(guild_id,'channel')
+        problem=service.channel_problem(guild,channel,value)
+        if problem:raise HTTPException(400,service.problem_text(guild_id,problem))
+        readable={s['channel_id'] for s in service.readable_sources(guild,value)}
+        for source in value['sources']:
+            if source['channel_id'] not in readable:
+                raise HTTPException(400,service.problem_text(guild_id,('source_access',guild.get_channel(int(source['channel_id'])).name)))
+        if not ticket_ai.api_key_configured():raise failure(guild_id,'ai_setup')
+        if not getattr(bot.intents,'message_content',False):raise failure(guild_id,'message_content')
     await store.save(guild_id,value,uid)
     cog=bot.get_cog('RPAssistant')
     if cog:await cog.load(guild_id)
