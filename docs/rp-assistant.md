@@ -1,6 +1,6 @@
 # RP-Assistent / RP assistant
 
-Lokale Implementierung. Nicht veröffentlicht. Im Server-Dashboard unter **RP-Assistent**.
+Im Server-Dashboard unter **RP-Assistent**.
 
 ## Einrichtung
 
@@ -56,7 +56,9 @@ KI-Aufrufe haben feste Zeitlimits. Bei Providerproblemen bleiben Faktenkarten f�
 
 ## Schnittstellen und lokale Prüfungen
 
-Serverseitig `/api/v1/rp-assistant/{guild_id}`, browserseitig über `/api/bot/rp-assistant/{guild_id}`. Nur authentifizierte Server-Verwalter können Einstellungen und Datensätze abrufen. Der Proxy setzt die Actor-ID aus der Sitzung; Body- und Browserheader werden dafür nicht vertraut.
+Serverseitig `/api/v1/rp-assistant/{guild_id}`, browserseitig über `/api/bot/rp-assistant/{guild_id}`. Authentifizierte Server-Verwalter und konfigurierte `OWNER_IDS` können Einstellungen und Datensätze abrufen und bearbeiten. Owner benötigen dafür keine Mitgliedschaft oder Discord-Verwaltungsrechte auf dem betreffenden Server; der Bot muss den Server kennen. Die Bot-API prüft Owner-IDs selbst. Falls die Dashboard-Umgebung keine Owner-Liste hat, darf nur die vertrauenswürdige Owner-Auskunft des Bots als Ersatz dienen. Allgemeine Admin-/Dashboard-Rollen erhalten keine zusätzliche Berechtigung. Der Proxy setzt die Actor-ID aus der Sitzung; Body- und Browserheader werden dafür nicht vertraut. Audit-Einträge behalten diese tatsächliche Identität.
+
+Die Ausnahme gilt ausschließlich für die Verwaltung des RP-Assistenten. Server-Premium, zulässige Quellen, private Fragekanäle und die Teamrollenpflicht für Discord-Fragen bleiben bestehen. Partnerschaften und Abmeldungen behalten ihre bisherigen Berechtigungen.
 
 - `GET /`: Sperrzustand oder Konfiguration und paginierte `profiles`, `events`, `knowledge`, `audit` mit `section`, `offset`, `query`.
 - `PUT /`: Konfiguration, Quellen, Teamrollen und native Datenquellen.

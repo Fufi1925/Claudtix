@@ -1,6 +1,12 @@
 {
  "commits": [
   {
+   "commit": "24dc4a358aecac65b8142db37d030174e8d6e446",
+   "at": "1792799647",
+   "subject": "Neue Dashboard-Module mit gemeinsamer Auswahl produktionsfähig machen",
+   "body": "Partnerschaften, Abmeldungen und RP-Assistent verwenden für Kanal-, Quellen-, Ereignis- und Wissensauswahl jetzt WebsiteSelect. Damit entsprechen sie den bestehenden Dashboard-Regeln und der Produktionsbuild wird nicht mehr wegen nativer Auswahlfelder abgebrochen. Bestehende Werte und Änderungsereignisse bleiben erhalten; ergänzte Beschriftungen machen die Auswahlfelder eindeutig zugänglich.\n\nDie lokale Freigabereihe enthält Partnerschaftsanfragen mit beidseitiger Bestätigung, Abmeldungen mit Audit und Live-Stats, Cloudia-Sprachauswahl beim Erstbesuch, den Premium-RP-Assistenten mit Rückwärtssuche und strukturierten Ingame-Namen, privaten Schicht-Reset, transparente Werbebanner ohne Support-Kartenakzent, gemeinsame VR-Gateway-Kennung und PC-Host-Diagnosen. Die bisherigen einzelnen ausführlichen Commit-Berichte und historischen Einträge bleiben erhalten.\n\nTatsächlich erneut geprüft: 158 Bot-Testfälle in sieben unittest- und vier pytest-Dateien erfolgreich; zusätzlich vier bestehende Prüfskripte für Datenschutz, Support und Team-Updates erfolgreich. 21 Dashboard-Zugriffs- und Vorschautests, zwölf PC-Hosttests und gesamte Go-Suite erfolgreich. Produktionsbuild nach npm ci mit Sperrdatei einschließlich ESLint und TypeScript erfolgreich; bestehende Hinweise zu Bildern und Hooks bleiben Warnungen.\n\nBrowserprüfungen für Partnerschaften und Abmeldungen unter Deutsch/Englisch und Mobil einschließlich neuer Auswahlmenüs erfolgreich. RP-Assistent mit 45 Checks einschließlich echter Auswahländerungen, versteckter nativer Felder, Daten, Profilen und Premium-Sperre erfolgreich. Erstbesuch/Sprachauswahl ebenfalls mit Konten-/Servertrennung, Fehlversuchen, Fokus und Animationen geprüft. Lokale Testdaten und simulierte APIs verwendet; keine Live-Discord-Aktionen ausgeführt. Öffentliche Website und Health vor der Freigabe mit HTTP 200 sowie bot_ready=true und bot_responsive=true beobachtet; das bestätigt noch keinen neuen Railway-Deploy."
+  },
+  {
    "commit": "1a8311e6de24bd576896afa45cac537ca8fa87e8",
    "at": "1792795134",
    "subject": "PC-Host: direkten Aiven-Anmeldetest ohne Datenänderungen ergänzen",

@@ -1,4 +1,4 @@
-"""Manage-Server API for the Premium RP assistant; no browser provider secrets."""
+"""Manager/OWNER_IDS API for the Premium RP assistant; no provider secrets."""
 import asyncio
 import re
 import discord
@@ -76,7 +76,17 @@ class Correction(BaseModel):
     roblox:str=Field(min_length=1,max_length=200)
 
 async def access(bot,gid,request,locked=False):
-    guild,uid=await authorize(bot,gid,request)
+    actor=request.headers.get('x-firewall-actor','')
+    # Resolve owner authority from the bot's configured IDs, never a browser
+    # body, query parameter or the forwarded owner flag. Other modules keep
+    # their existing manager-only authorization.
+    if ID.fullmatch(actor) and int(actor)<=2**63-1 and service.feature_gates.is_owner(int(actor)):
+        uid=int(actor)
+        guild=bot.get_guild(gid)
+        if guild is None:
+            raise HTTPException(404,'Server nicht verfügbar.' if guild_locale.language(gid)=='de' else 'Server unavailable.')
+    else:
+        guild,uid=await authorize(bot,gid,request)
     premium=await asyncio.to_thread(service.feature_gates.can_configure_premium_guild,gid)
     if not premium and not locked:raise failure(gid,'premium',403)
     return guild,uid,premium

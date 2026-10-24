@@ -181,11 +181,18 @@ async function authorize(
         ["accept", "reject", "confirm", "cancel", "end"].includes(action) && request.method === "POST"
     );
     if (!shape) return { ok: false, response: deny(404, "Not found.") };
+    const session = await getServerSession(authOptions);
+    if (!session?.user?.id) return { ok: false, response: deny(401, "Not signed in.") };
     const access = await verifyGuildAccess(guildId);
-    if (!access.allowed) return { ok: false, response: deny(access.status, access.reason) };
-    // Cross-server consent requires actual Discord management rights; global
-    // dashboard roles never grant permission to partner a foreign server.
-    if (!await managesGuildOnDiscord(guildId)) return { ok: false, response: deny(403, "Manage Server permission is required.") };
+    let rpOwner = scope === "rp-assistant" && isOwnerId(session.user.id);
+    if (!rpOwner && (!access.allowed || !await managesGuildOnDiscord(guildId))) {
+      // The trusted bot lookup covers deployments where only the bot knows
+      // OWNER_IDS. Ordinary global dashboard/admin roles do not qualify.
+      if (scope === "rp-assistant") rpOwner = Boolean((await fetchTeamAccess(session.user.id, true))?.is_owner);
+      if (!rpOwner) return { ok: false, response: access.allowed
+        ? deny(403, "Manage Server permission is required.")
+        : deny(access.status, access.reason) };
+    }
     if (request.method !== "GET") {
       const origin = request.headers.get("origin");
       if (!origin || ![request.nextUrl.origin, websiteOrigin()].includes(origin)) return { ok: false, response: deny(403, "Start this action in CloudTIX.") };

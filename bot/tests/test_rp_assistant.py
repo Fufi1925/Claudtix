@@ -168,6 +168,42 @@ class RPTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(response.status_code,403)
         self.assertEqual((await self.client.get(f'/rp-assistant/{OTHER}')).status_code,404)
 
+    async def test_configured_owner_can_read_save_and_scan_without_guild_membership(self):
+        self.guild.get_member=lambda uid:None
+        self.guild.fetch_member=AsyncMock(side_effect=RuntimeError('Membership lookup must not be needed'))
+        with patch.object(service.feature_gates,'is_owner',side_effect=lambda uid:uid==UID),patch.object(routes.ticket_ai,'api_key_configured',return_value=True):
+            headers={'x-firewall-actor':str(UID)}
+            self.assertEqual((await self.client.get(f'/rp-assistant/{GID}',headers=headers)).status_code,200)
+            response=await self.client.put(f'/rp-assistant/{GID}',headers=headers,json=self.config|{'actor':str(ADMIN)})
+            self.assertEqual(response.status_code,200,response.text)
+            response=await self.client.post(f'/rp-assistant/{GID}/scan',headers=headers,json={'action':'pause','actor':str(ADMIN)})
+            self.assertEqual(response.status_code,200,response.text)
+            self.assertEqual((await self.client.get(f'/rp-assistant/{OTHER}',headers=headers)).status_code,404)
+        self.guild.fetch_member.assert_not_awaited()
+        audit=(await store.rows(GID,'rp_audit'))['items']
+        self.assertTrue(any(row['action']=='settings' and row['actor_id']==str(UID) for row in audit))
+        self.assertTrue(any(row['action']=='scan_pause' and row['actor_id']==str(UID) for row in audit))
+
+    async def test_configured_owner_still_requires_premium_and_safe_team_channel(self):
+        headers={'x-firewall-actor':str(UID)}
+        with patch.object(service.feature_gates,'is_owner',side_effect=lambda uid:uid==UID):
+            with patch.object(service.feature_gates,'can_configure_premium_guild',return_value=False):
+                response=await self.client.get(f'/rp-assistant/{GID}',headers=headers)
+                self.assertEqual(response.json(),{'premium':False,'language':'en'})
+                self.assertEqual((await self.client.put(f'/rp-assistant/{GID}',headers=headers,json=self.config)).status_code,403)
+            self.channel.permissions_for=lambda _:types.SimpleNamespace(view_channel=True,send_messages=True,embed_links=True)
+            with patch.object(routes.ticket_ai,'api_key_configured',return_value=True):
+                self.assertEqual((await self.client.put(f'/rp-assistant/{GID}',headers=headers,json=self.config)).status_code,400)
+            self.member.roles=[]
+            with self.assertRaisesRegex(service.RPError,'team'):service.authorize_query(self.member,self.channel,self.config)
+
+    async def test_browser_owner_flag_or_body_actor_cannot_grant_owner_access(self):
+        with patch.object(service.feature_gates,'is_owner',side_effect=lambda uid:uid==ADMIN):
+            headers={'x-firewall-actor':str(UID),'x-firewall-owner':'1'}
+            response=await self.client.put(f'/rp-assistant/{GID}',headers=headers,json=self.config|{'actor':str(ADMIN)})
+            self.assertEqual(response.status_code,403)
+            self.assertEqual((await self.client.get(f'/rp-assistant/{GID}',headers={'x-firewall-actor':'invalid','x-firewall-owner':'1'})).status_code,401)
+
     async def test_api_validates_source_and_channel_and_derives_actor(self):
         with patch.object(service.ticket_ai,'api_key_configured',return_value=True):
             response=await self.client.put(f'/rp-assistant/{GID}',json=self.config|{'actor':'999'})

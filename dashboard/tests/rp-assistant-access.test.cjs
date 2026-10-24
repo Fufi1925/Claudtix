@@ -1,14 +1,15 @@
 const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),Module=require('node:module'),ts=require('typescript'),{NextRequest}=require('next/server');
 const root=path.resolve(__dirname,'..'),resolve=Module._resolveFilename,compile=Module._extensions['.ts'],load=Module._load,originalFetch=global.fetch;
-let session={user:{id:'1303627964734246944'}},canManage=true,calls=[];
+let session={user:{id:'1303627964734246944'}},canManage=true,configuredOwner=false,botOwner=false,guildAccess=true,calls=[];
 Module._resolveFilename=function(name,...args){return resolve.call(this,name.startsWith('@/')?path.join(root,name.slice(2)):name,...args)};
 Module._load=function(name,...args){
   if(name==='next-auth/next')return {getServerSession:async()=>session};
   if(name==='@/lib/auth')return {authOptions:{}};
   if(name==='@/lib/website')return {websiteOrigin:()=> 'https://example.test'};
   if(name==='@/lib/guild-auth')return {
-    fetchBanState:async()=>({banned:false}),isGlobalAdmin:()=>true,isOwnerId:()=>true,
-    verifyGuildAccess:async()=>session?{allowed:true}:{allowed:false,status:401,reason:'Sign in'},
+    fetchBanState:async()=>({banned:false}),isGlobalAdmin:()=>true,isOwnerId:()=>configuredOwner,
+    fetchTeamAccess:async()=>({is_owner:botOwner}),
+    verifyGuildAccess:async()=>!session?{allowed:false,status:401,reason:'Sign in'}:guildAccess?{allowed:true}:{allowed:false,status:403,reason:'No guild access'},
     managesGuildOnDiscord:async()=>!!session&&canManage,
   };
   return load.call(this,name,...args);
@@ -24,12 +25,31 @@ async function request(parts=[],method='GET',body,extra={}){
    method,headers:{origin:'https://example.test','content-type':'application/json','x-firewall-actor':'999',...extra},body:body===undefined?undefined:JSON.stringify(body)
  }),{params:{path:segments}});
 }
-test('RP data requires actual server management and an authenticated session',async()=>{
+test('ordinary global admins need actual server management and an authenticated session',async()=>{
  canManage=false;calls=[];
  assert.equal((await request()).status,403);
  assert.equal((await request(['scan'],'POST',{action:'resume'})).status,403);
  assert.equal(calls.length,0);canManage=true;
  session=null;assert.equal((await request()).status,401);session={user:{id:'1303627964734246944'}};
+});
+test('configured owners may configure RP without Discord guild management',async()=>{
+ configuredOwner=true;canManage=false;guildAccess=false;calls=[];
+ try{
+  for(const [parts,method,body] of [[[],'GET'],[[],'PUT',{actor:'999'}],[['scan'],'POST',{action:'resume'}],[['profiles',gid],'PUT',{roblox:'Paul'}],[['profiles',gid,'remove'],'POST',{}],[['sources',gid,'sample'],'GET']])assert.equal((await request(parts,method,body)).status,200);
+  assert.equal(calls.length,6);
+  for(const call of calls)assert.equal(call.options.headers['X-Firewall-Actor'],session.user.id);
+  assert.equal((await request([],'PUT',{}, {origin:'https://attacker.test'})).status,403);
+  const saved=session;session=null;assert.equal((await request()).status,401);session=saved;
+ }finally{configuredOwner=false;canManage=true;guildAccess=true;}
+});
+test('only trusted bot owner status is accepted as fallback; browser flags do not grant it',async()=>{
+ canManage=false;guildAccess=false;botOwner=true;calls=[];
+ try{
+  assert.equal((await request([],'PUT',{})).status,200);
+  botOwner=false;calls=[];
+  assert.equal((await request([],'PUT',{actor:'1303627964734246944'},{'x-firewall-owner':'1'})).status,403);
+  assert.equal(calls.length,0);
+ }finally{botOwner=false;canManage=true;guildAccess=true;}
 });
 test('RP routes reject arbitrary paths, cross-origin writes and oversized input',async()=>{
  calls=[];
