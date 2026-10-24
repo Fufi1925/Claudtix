@@ -1,0 +1,74 @@
+name: Publish verified PC Host v6
+
+# Explicit manual publication only. Reuses the already tested Windows binary.
+on:
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      actions: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      CLOUDTIX_SOURCE: 6982974e77faf9c674b6059bf3a09c1b21938768
+      CLOUDTIX_RUN: '40122046287'
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify successful run and exact source commit
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$CLOUDTIX_RUN" > "$RUNNER_TEMP/pc-host-run.json"
+          python - <<'PYCODE'
+          import json, os
+          from pathlib import Path
+          run = json.loads((Path(os.environ['RUNNER_TEMP']) / 'pc-host-run.json').read_text())
+          assert run['status'] == 'completed' and run['conclusion'] == 'success'
+          assert run['head_sha'] == os.environ['CLOUDTIX_SOURCE']
+          assert run['path'] == '.github/workflows/windows-host.yml'
+          assert run['repository']['full_name'] == os.environ['GITHUB_REPOSITORY']
+          PYCODE
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: '40122046287'
+          name: CloudTIX-PC-Host-v6-Windows-x64
+          path: pc-host-v6
+      - name: Verify native executable and create download ZIP
+        shell: bash
+        run: |
+          set -euo pipefail
+          python - <<'PYCODE'
+          import hashlib, shutil, struct, zipfile
+          from pathlib import Path
+          root = Path('pc-host-v6')
+          exe = root / 'CloudTIX-PC-Host-v6.exe'
+          binary = exe.read_bytes()
+          expected = 'bcbed11f54bf3fd7bbf39ff7ffdc7d5f93f2d2a3b7dbc8d7bb767198e21d1d4a'
+          assert hashlib.sha256(binary).hexdigest() == expected
+          assert exe.with_suffix('.exe.sha256').read_text().split()[0] == expected
+          offset = struct.unpack_from('<I', binary, 0x3c)[0]
+          assert binary[offset:offset+4] == b'PE\0\0'
+          assert struct.unpack_from('<H', binary, offset+4)[0] == 0x8664
+          assert struct.unpack_from('<H', binary, offset+24+68)[0] == 2
+          shutil.copyfile('desktop/PRUEFSTATUS-v6.txt', root/'PRUEFSTATUS-v6.txt')
+          names = ['CloudTIX-PC-Host-v6.exe', 'CloudTIX-PC-Host-v6.exe.sha256', 'START-HIER.txt', 'PRUEFSTATUS-v6.txt']
+          with zipfile.ZipFile(root/'CloudTIX-PC-Host-v6-Windows-x64.zip', 'w', zipfile.ZIP_DEFLATED, compresslevel=6) as archive:
+              for name in names: archive.write(root/name, name)
+          PYCODE
+      - name: Publish private repository release
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh release create pc-host-v6 --repo "$GITHUB_REPOSITORY" \
+            --target "$CLOUDTIX_SOURCE" --title 'CloudTIX PC Host v6 - Windows x64' \
+            --notes-file desktop/PC_HOST_V6_RELEASE.md \
+            pc-host-v6/CloudTIX-PC-Host-v6.exe \
+            pc-host-v6/CloudTIX-PC-Host-v6.exe.sha256 \
+            pc-host-v6/CloudTIX-PC-Host-v6-Windows-x64.zip \
+            pc-host-v6/START-HIER.txt pc-host-v6/PRUEFSTATUS-v6.txt

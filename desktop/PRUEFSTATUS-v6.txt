@@ -1,0 +1,23 @@
+CloudTIX PC Host v6 - Pruefstatus (24.10.2026)
+Quellcommit: 6982974e77faf9c674b6059bf3a09c1b21938768
+Windows-Build und native Tests:
+https://github.com/Fufi1925/Claudtix/actions/runs/40122046287
+Ergebnis: erfolgreich; 23 Go-Tests bestanden, 3 optionale Faelle uebersprungen.
+DPAPI, Datei-/Instanzsperre, ENV-Speicherung und PowerShell-Aktivierungsszenarien bestanden.
+Die Szenarien ersetzen Windows-Eingriffe durch Mocks.
+Der echte Microsoft-MSI-Installationstest war ausdruecklich nicht aktiviert.
+Vollstaendiger WSL-/BIOS-/Neustartablauf auf dem Ziel-PC nicht bestaetigt.
+
+Zusaetzlich lokal: alle 197 Bot-Testprogramme und 115 Dashboard-Tests,
+20 Host-/Runtime-Tests und 16 Untertests bestanden. Python 3.12.14 mit
+Release-Constraints und pip check. Browserpruefung: kompletter ENV-Import mit
+102 Eintraegen, gespeicherter Block, Fehlerbehandlung und Mobilansicht bestanden.
+Keine echten Discord-Tokens oder Produktionsdaten wurden in den Tests benutzt.
+
+Das Programm enthaelt keine Zugangsdaten. Es verwendet deinen gespeicherten
+verschluesselten ENV-Block oder fragt einmal nach dem vollstaendigen Export.
+PC-Betrieb benoetigt keine eigene Domain. Dashboard ist standardmaessig aus.
+Keine zweite Instanz desselben Bot-Tokens auf Railway starten.
+
+Bestehende GitHub-Dependency-Warnungen bleiben offen. Funktionstests ersetzen
+keine vollstaendige Sicherheitspruefung aller Drittanbieterpakete.
