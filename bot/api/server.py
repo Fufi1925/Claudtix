@@ -56,7 +56,11 @@ async def lifespan(app: FastAPI):
         try:
             yield
         finally:
-            await db_manager.close_all()
+            try:
+                await db_manager.close_all()
+            finally:
+                from utils.http_clients import close_provider_clients
+                await close_provider_clients()
         return
     # Cogs create their tables lazily, but the API reads the same tables and
     # usually gets there first on a fresh deployment. Without this the
@@ -149,7 +153,11 @@ async def lifespan(app: FastAPI):
             await privacy_task
         except asyncio.CancelledError:
             pass
-        await db_manager.close_all()
+        try:
+            await db_manager.close_all()
+        finally:
+            from utils.http_clients import close_provider_clients
+            await close_provider_clients()
 
 
 # api_rate_limit_boost: authenticated dashboard traffic gets a much higher

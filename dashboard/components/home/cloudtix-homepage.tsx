@@ -263,7 +263,7 @@ export function CloudtixHomepage() {
               srcSet="/banner_cloudtix_nur_wolken_weiss-still.png"
             />
             <img
-              src="/banner_cloudtix_nur_wolken_weiss.gif"
+              src={brandAsset("banner_cloudtix_nur_wolken_weiss.gif")}
               alt={copy(
                 "Animierte Wolken mit dem CloudTIX-Logo",
                 "Animated clouds with the CloudTIX logo",

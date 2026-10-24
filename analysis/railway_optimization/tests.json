@@ -1,0 +1,97 @@
+{
+  "boundary": "disposable source copy; sanitized environment; loopback/Unix only",
+  "source_commit": "03af2b1792e65ba0fe1d6d22e86c1be6822d70c0",
+  "tests": [
+    {
+      "test": "test_railway_optimization.py",
+      "exit_code": 0,
+      "wall_seconds": 0.8345832519989926
+    },
+    {
+      "test": "test_custom_bot_routing_responsiveness.py",
+      "exit_code": 0,
+      "wall_seconds": 2.1136429100006353
+    },
+    {
+      "test": "test_dashboard_storage_contention.py",
+      "exit_code": 0,
+      "wall_seconds": 1.1551959019998321
+    },
+    {
+      "test": "test_background_storage_responsiveness.py",
+      "exit_code": 0,
+      "wall_seconds": 0.7493221679978888
+    },
+    {
+      "test": "test_ticket_workflow.py",
+      "exit_code": 0,
+      "wall_seconds": 0.5774697249944438
+    },
+    {
+      "test": "test_ticket_restart.py",
+      "exit_code": 0,
+      "wall_seconds": 0.39027924800029723
+    },
+    {
+      "test": "test_ticket_action_dispatch.py",
+      "exit_code": 0,
+      "wall_seconds": 4.191057443997124
+    },
+    {
+      "test": "test_ticket_ai_workspace.py",
+      "exit_code": 0,
+      "wall_seconds": 2.0086788479966344
+    },
+    {
+      "test": "test_support_operations_api.py",
+      "exit_code": 0,
+      "wall_seconds": 0.7389877809982863
+    },
+    {
+      "test": "test_shift_logs.py",
+      "exit_code": 0,
+      "wall_seconds": 0.8527939010018599
+    },
+    {
+      "test": "test_private_shift_reset.py",
+      "exit_code": 0,
+      "wall_seconds": 0.5263256309990538
+    },
+    {
+      "test": "test_panel_permission_check.py",
+      "exit_code": 0,
+      "wall_seconds": 0.8275761180047994
+    },
+    {
+      "test": "test_premium_boosts.py",
+      "exit_code": 0,
+      "wall_seconds": 0.9417395489945193
+    },
+    {
+      "test": "test_rp_assistant.py",
+      "exit_code": 0,
+      "wall_seconds": 3.6170196530001704
+    },
+    {
+      "test": "test_api_latency.py",
+      "exit_code": 0,
+      "wall_seconds": 0.7823554099959438
+    },
+    {
+      "test": "test_cold_start.py",
+      "exit_code": 0,
+      "wall_seconds": 0.404490959001123
+    },
+    {
+      "test": "test_storage.py",
+      "exit_code": 0,
+      "wall_seconds": 0.10171089199866401
+    },
+    {
+      "test": "dashboard-tests",
+      "exit_code": 0,
+      "wall_seconds": 7.175770860994817
+    }
+  ],
+  "project": null
+}

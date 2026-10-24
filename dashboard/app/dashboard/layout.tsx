@@ -38,6 +38,7 @@ import {
 import { useSession, signOut } from "next-auth/react";
 import { cn, isAdmin } from "@/lib/utils";
 import { api } from "@/lib/api";
+import { startVisiblePolling } from "@/lib/visible-polling";
 import { AdminConfig } from "@/types/api";
 import { SUPPORT_INVITE } from "@/lib/legal";
 import { guildModuleFromHref } from "@/lib/guild-modules";
@@ -96,9 +97,8 @@ export default function DashboardLayout({
         if (active) setCustomBotAccess(data.allowed ? currentGuildId : null);
       } catch { if (active) setCustomBotAccess(null); }
     };
-    void refresh();
-    const timer = window.setInterval(refresh, 30000);
-    return () => { active = false; window.clearInterval(timer); };
+    const stop = startVisiblePolling(refresh, 30000);
+    return () => { active = false; stop(); };
   }, [currentGuildId, sessionUserId]);
   const moduleStateRevision = useRef(0);
   // Driven by the maintenance_mode config plus the maintenance_banner feature flag.
@@ -304,9 +304,8 @@ export default function DashboardLayout({
     const load = () => api.getGuildSupportCases(currentGuildId)
       .then((data) => { if (active) setPendingSupportRequests(Math.min(1, Number(data?.pending_count || 0))); })
       .catch(() => { if (active) setPendingSupportRequests(0); });
-    load();
-    const timer = window.setInterval(load, 30_000);
-    return () => { active = false; window.clearInterval(timer); };
+    const stop = startVisiblePolling(load, 30_000);
+    return () => { active = false; stop(); };
   }, [currentGuildId, sessionUserId]);
 
   if (status === "loading" || status === "unauthenticated") {

@@ -8,9 +8,12 @@
 export const BRAND = "CloudTIX";
 
 /** Version of the shared Cloudtix artwork; also refreshes cached favicons. */
+import assetManifest from "./brand-asset-manifest.json";
 export const BRAND_ASSET_VERSION = "26d55bf24aa4";
 
 export function brandAsset(filename: string): string {
+  const asset = (assetManifest as Record<string, { hash: string; slug: string }>)[filename];
+  if (asset) return `/brand-assets/${asset.hash}/${asset.slug}`;
   return `/${encodeURIComponent(filename)}?v=${BRAND_ASSET_VERSION}`;
 }
 

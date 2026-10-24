@@ -1,9 +1,9 @@
 const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),Module=require('node:module'),ts=require('typescript'),{NextRequest}=require('next/server');
 const root=path.resolve(__dirname,'..'),resolve=Module._resolveFilename,compile=Module._extensions['.ts'],load=Module._load,originalFetch=global.fetch;
-let session={user:{id:'1303627964734246944'}},canManage=true,configuredOwner=false,botOwner=false,guildAccess=true,calls=[];
+let session={user:{id:'1303627964734246944'}},canManage=true,configuredOwner=false,botOwner=false,guildAccess=true,calls=[],sessionReads=0,upstreamFixture='{}';
 Module._resolveFilename=function(name,...args){return resolve.call(this,name.startsWith('@/')?path.join(root,name.slice(2)):name,...args)};
 Module._load=function(name,...args){
-  if(name==='next-auth/next')return {getServerSession:async()=>session};
+  if(name==='next-auth/next')return {getServerSession:async()=>{sessionReads++;return session}};
   if(name==='@/lib/auth')return {authOptions:{}};
   if(name==='@/lib/website')return {websiteOrigin:()=> 'https://example.test'};
   if(name==='@/lib/guild-auth')return {
@@ -16,7 +16,7 @@ Module._load=function(name,...args){
 };
 Module._extensions['.ts']=(mod,file)=>mod._compile(ts.transpileModule(fs.readFileSync(file,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,esModuleInterop:true}}).outputText,file);
 const route=require('../app/api/bot/[...path]/route.ts');
-global.fetch=async(url,options)=>{calls.push({url:String(url),options});return new Response('{}',{headers:{'content-type':'application/json'}})};
+global.fetch=async(url,options)=>{calls.push({url:String(url),options});return new Response(upstreamFixture,{headers:{'content-type':'application/json','content-length':String(Buffer.byteLength(upstreamFixture))}})};
 test.after(()=>{global.fetch=originalFetch;Module._resolveFilename=resolve;Module._load=load;if(compile)Module._extensions['.ts']=compile;else delete Module._extensions['.ts']});
 const gid='1558791919444697191',rid='a'.repeat(32);
 async function request(parts=[],method='GET',body,extra={}){
@@ -31,6 +31,16 @@ async function moduleRequest(method='GET',body,extra={}){
   method,headers:{origin:'https://example.test','content-type':'application/json',...extra},body:body===undefined?undefined:JSON.stringify(body)
  }),{params:{path:segments}});
 }
+test('RP validators always reauthorize/refetch and session checks run once per HTTP request',async()=>{
+ calls=[];sessionReads=0;upstreamFixture=JSON.stringify({fixture:'x'.repeat(5000)});
+ try {
+  const first=await request();const etag=first.headers.get('etag');assert.ok(etag);assert.equal(sessionReads,1);
+  const second=await request([],'GET',undefined,{'if-none-match':etag});assert.equal(second.status,304);
+  assert.equal(sessionReads,2);assert.equal(calls.length,2);
+  canManage=false;const denied=await request([],'GET',undefined,{'if-none-match':etag});
+  assert.equal(denied.status,403);assert.equal(calls.length,2);
+ }finally{canManage=true;upstreamFixture='{}'}
+});
 test('the global RP module switch uses the same configured and trusted owner authority',async()=>{
  canManage=false;guildAccess=false;calls=[];
  try{

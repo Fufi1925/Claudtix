@@ -7,6 +7,7 @@ PostgreSQL record. There is never a write fallback to a local cache.
 from __future__ import annotations
 
 import atexit
+from collections import OrderedDict
 from contextlib import contextmanager
 import hashlib
 import os
@@ -22,6 +23,11 @@ _routing_pool = None
 _certificate_directory = None
 _lock = threading.Lock()
 _file_session = threading.local()
+_routing_images = OrderedDict()
+_routing_image_bytes = 0
+_routing_image_lock = threading.Lock()
+_ROUTING_CACHE_BYTES = 4 * 1024 * 1024
+_ROUTING_CACHE_ENTRIES = 64
 
 
 def scope() -> str:
@@ -84,6 +90,14 @@ def shutdown():
         if _certificate_directory is not None:
             _certificate_directory.cleanup()
             _certificate_directory = None
+    clear_routing_cache()
+
+
+def clear_routing_cache():
+    global _routing_image_bytes
+    with _routing_image_lock:
+        _routing_images.clear()
+        _routing_image_bytes = 0
 
 
 atexit.register(shutdown)
@@ -164,7 +178,30 @@ def routing_image(path):
         expected = metadata.fetchone()
         if expected is None:
             raise RuntimeError("PostgreSQL routing database is missing")
-        return read_image(db, path, expected=expected)
+        # Fresh authoritative metadata is mandatory on EVERY call. Only the
+        # immutable, already verified bytes may be reused across snapshots.
+        key = (scope(), path)
+        with _routing_image_lock:
+            cached = _routing_images.get(key)
+            if cached is not None and cached[:2] == tuple(expected):
+                payload = cached[2]
+                if len(payload) != expected[1] or hashlib.sha256(payload).hexdigest() != expected[0]:
+                    raise RuntimeError("PostgreSQL routing cache failed integrity verification")
+                _routing_images.move_to_end(key)
+                return payload
+        payload = read_image(db, path, expected=expected)
+        global _routing_image_bytes
+        with _routing_image_lock:
+            old = _routing_images.pop(key, None)
+            if old is not None:
+                _routing_image_bytes -= len(old[2])
+            if len(payload) <= _ROUTING_CACHE_BYTES:
+                _routing_images[key] = (*expected, payload)
+                _routing_image_bytes += len(payload)
+            while _routing_image_bytes > _ROUTING_CACHE_BYTES or len(_routing_images) > _ROUTING_CACHE_ENTRIES:
+                _, removed = _routing_images.popitem(last=False)
+                _routing_image_bytes -= len(removed[2])
+        return payload
 
 
 def _verified_image(pages, digest, size):
@@ -285,6 +322,15 @@ def save_file(path: str, data: bytes):
         if not ready(db):
             raise RuntimeError("PostgreSQL import is incomplete")
         database_lock(db, "file:" + path)
+        # Check under the SAME gate/lock as the write, never a local TTL/hash.
+        # Verify matching bytes on PostgreSQL too, so a damaged payload with
+        # a stale digest is repaired instead of mistaken for an unchanged file.
+        current = db.execute("""SELECT sha256,authoritative,
+            CASE WHEN sha256=%s THEN encode(sha256(payload),'hex') END
+            FROM public.cloudtix_state_files WHERE scope=%s AND path=%s""",
+            (digest, scope(), path)).fetchone()
+        if current and current[1] and current[0] == digest and current[2] == digest:
+            return
         db.execute("""INSERT INTO public.cloudtix_state_files(scope,path,sha256,payload,authoritative)
             VALUES (%s,%s,%s,%s,true) ON CONFLICT(scope,path) DO UPDATE SET
             sha256=excluded.sha256,payload=excluded.payload,authoritative=true,updated_at=now()""", (scope(), path, digest, data))

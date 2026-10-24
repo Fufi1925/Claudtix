@@ -3,6 +3,7 @@ import { WebsiteSelect } from "@/components/ui/website-select";
 import {useCallback,useEffect,useRef,useState} from "react";
 import {BrainCircuit,Settings2,Users,BookOpen,Activity,ScrollText,LockKeyhole,Check,RefreshCw,ArrowUpRight} from "lucide-react";
 import {api} from "@/lib/api";
+import {startVisiblePolling} from "@/lib/visible-polling";
 import {useLanguage} from "@/lib/i18n/LanguageContext";
 import type {RPOverview,RPSettings,RPSamples} from "@/lib/rp-assistant";
 import base from "./partnerships-panel.module.css";
@@ -25,7 +26,7 @@ export function RPAssistantPanel({guildId}:{guildId:string}){
  const refresh=useCallback(async()=>{const current=++revision.current;const value=await api.getRpAssistant(guildId,records,offset,query);if(!mounted.current||current!==revision.current)return;setData(value);if(!initialized.current&&value.settings){setDraft(value.settings);initialized.current=true}},[guildId,records,offset,query]);
  useEffect(()=>{mounted.current=true;return()=>{mounted.current=false;revision.current++}},[]);
  useEffect(()=>{const timer=setTimeout(()=>{setQuery(search.trim());setOffset(0)},300);return()=>clearTimeout(timer)},[search]);
- useEffect(()=>{let inFlight=false;const poll=async()=>{if(inFlight||document.hidden||busyRef.current)return;inFlight=true;try{await refresh()}catch(e){setError(e instanceof Error?e.message:String(e))}finally{inFlight=false}};void poll();const timer=setInterval(()=>void poll(),tab==="scan"?2000:15000);return()=>{revision.current++;clearInterval(timer)}},[refresh,tab]);
+ useEffect(()=>{const stop=startVisiblePolling(async()=>{if(busyRef.current)return;try{await refresh()}catch(e){setError(e instanceof Error?e.message:String(e))}},tab==="scan"?2000:30000);return()=>{revision.current++;stop()}},[refresh,tab]);
  async function run(action:()=>Promise<unknown>,message:string){if(busyRef.current)return;busyRef.current=true;setBusy(true);setError("");setNotice("");revision.current++;try{await action();setNotice(message);await refresh()}catch(e){setError(e instanceof Error?e.message:t("Aktion fehlgeschlagen.","Action failed."))}finally{busyRef.current=false;setBusy(false)}}
  const date=(stamp?:number)=>stamp?new Intl.DateTimeFormat(de?"de-DE":"en-GB",{dateStyle:"medium",timeStyle:"short"}).format(stamp*1000):"—";
  const channelName=(id:string)=>data?.channels?.find(c=>c.id===id)?.name||id;

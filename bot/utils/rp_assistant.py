@@ -139,7 +139,8 @@ async def resolve(identity):
     if not value_key:raise RPError('roblox')
     if key in _cache and _cache[key][0]>time.monotonic():return dict(_cache[key][1])
     try:
-        async with asyncio.timeout(10),_roblox_slots,httpx.AsyncClient(timeout=7,follow_redirects=False) as client:
+        from utils.http_clients import provider_client
+        async with asyncio.timeout(10),_roblox_slots,provider_client("roblox",timeout=7) as client:
             if identity.get('id'):
                 response=await client.get('https://users.roblox.com/v1/users/'+str(int(identity['id'])))
                 if response.status_code==404:raise RPError('roblox_missing')
@@ -181,7 +182,8 @@ async def enrich_log_names(guild,config):
     if not names:return
     requested={name.casefold() for name in names};resolved={}
     try:
-        async with asyncio.timeout(5),_roblox_slots,httpx.AsyncClient(timeout=4,follow_redirects=False) as client:
+        from utils.http_clients import provider_client
+        async with asyncio.timeout(5),_roblox_slots,provider_client("roblox",timeout=4) as client:
             response=await client.post('https://users.roblox.com/v1/usernames/users',json={'usernames':names,'excludeBannedUsers':False})
             response.raise_for_status()
             records=response.json()

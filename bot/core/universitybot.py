@@ -117,7 +117,11 @@ class universitybot(commands.AutoShardedBot):
         if manager:
             await manager.close()
             self.custom_bots = None
-        await super().close()
+        try:
+            await super().close()
+        finally:
+            from utils.http_clients import close_provider_clients
+            await close_provider_clients()
 
     def _schedule_event(self, coro, event_name, *args, **kwargs):
         """Do not dispatch a disabled module's listeners for this guild.

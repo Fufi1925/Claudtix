@@ -1,0 +1,22 @@
+{
+  "startup_seconds": 0.4033316070017463,
+  "health": 200,
+  "unauthenticated_dashboard_redirect": 307,
+  "unauthorized_rp_api": 401,
+  "assets": {
+    "logo.gif": {
+      "status": 200,
+      "bytes": 3030097,
+      "cache_control": "public, max-age=31536000, immutable",
+      "conditional_status": 304
+    },
+    "clouds.gif": {
+      "status": 200,
+      "bytes": 591793,
+      "cache_control": "public, max-age=31536000, immutable",
+      "conditional_status": 304
+    }
+  },
+  "node_rss_bytes_after_smoke": 93552640,
+  "boundary": "local full Next start, static assets, auth rejection; no Discord/OAuth login or authenticated UI E2E; RSS is one local sample, not production total"
+}

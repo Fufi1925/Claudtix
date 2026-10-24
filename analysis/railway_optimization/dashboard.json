@@ -1,0 +1,22 @@
+{
+  "boundary": "disposable source copy; sanitized environment; loopback/Unix only",
+  "source_commit": "03af2b1792e65ba0fe1d6d22e86c1be6822d70c0",
+  "tests": [
+    {
+      "test": "dashboard-tests",
+      "exit_code": 0,
+      "wall_seconds": 7.599800864001736
+    },
+    {
+      "test": "dashboard-build",
+      "exit_code": 0,
+      "wall_seconds": null,
+      "initial_failed_attempt": {
+        "reason": "inferred generic session type; corrected using typed readSession factory",
+        "wall_seconds": 68.67519784899923
+      },
+      "final_validation": "subsequent isolated next build completed, typecheck and 62 static pages passed; final wall time not captured"
+    }
+  ],
+  "project": "/tmp/cloudtix-optimization-41287a2b/project"
+}

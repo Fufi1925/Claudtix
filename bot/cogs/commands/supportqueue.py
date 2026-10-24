@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import asyncio
+from collections import OrderedDict
 import importlib.util
 import logging
 import shutil
@@ -18,6 +19,7 @@ from utils import support_queue as store
 from utils import support_cases
 from utils.support_case_service import SupportCases
 from utils.support_case_views import CASE_BUTTON_PATTERN
+from utils.voice_traffic import MeteredVoiceClient, VoiceTraffic
 
 LOGGER = logging.getLogger("universitybot.supportqueue")
 if not LOGGER.handlers:
@@ -67,6 +69,7 @@ class SupportQueue(Cog):
         self._refresh_tasks = {}
         self._view = None
         self.cases = SupportCases(self)
+        self._audio_traffic = OrderedDict()
 
     async def cog_load(self):
         self._connection = await aiosqlite.connect(store.DB_PATH)
@@ -90,6 +93,7 @@ class SupportQueue(Cog):
         for task in tasks_to_stop:
             task.cancel()
         await asyncio.gather(*tasks_to_stop, return_exceptions=True)
+        self._audio_traffic.clear()
         if self._view:
             self._view.stop()
         if self._connection:
@@ -101,8 +105,10 @@ class SupportQueue(Cog):
 
     def diagnostics(self, guild_id):
         voice = self._voices.get(guild_id)
+        traffic = getattr(voice, "traffic", None) or self._audio_traffic.get(guild_id)
         deps = all(importlib.util.find_spec(n) for n in ("nacl", "davey")) and bool(shutil.which("ffmpeg"))
         return {"dependencies_ready": deps,
+                "voice_traffic": (traffic or VoiceTraffic()).snapshot(),
                 "connected": bool(voice and voice.is_connected()),
                 "playing": bool(voice and voice.is_playing()),
                 **self._status.get(guild_id, {"state": "idle", "detail": "Bereit, sobald jemand wartet."})}
@@ -135,9 +141,19 @@ class SupportQueue(Cog):
 
     @tasks.loop(seconds=10)
     async def maintain(self):
+        epoch = store.settings_epoch()
+        try:
+            records = await store.get_many(self._connection, [guild.id for guild in self.client.guilds])
+        except asyncio.CancelledError:
+            raise
+        except Exception:
+            # tasks.loop must survive a storage outage; retry on its next tick
+            # without generating another failing query for every guild.
+            LOGGER.exception("Support settings snapshot failed; retrying next cycle")
+            return
         for guild in self.client.guilds:
             try:
-                await self.reconcile(guild)
+                await self.reconcile(guild, snapshot=(epoch, records.get(guild.id)))
             except Exception:
                 LOGGER.exception("Reconcile failed for guild %s", guild.id)
 
@@ -154,10 +170,20 @@ class SupportQueue(Cog):
         except Exception:
             LOGGER.exception("Voice update failed for guild %s", member.guild.id)
 
-    async def reconcile(self, guild):
+    async def reconcile(self, guild, *, snapshot=None):
         lock = self._locks.setdefault(guild.id, asyncio.Lock())
         async with lock:
-            record = await self.settings(guild.id)
+            # Awaiting the guild lock may overlap a dashboard save. A changed
+            # epoch always discards the snapshot. Voice/event reads never use it.
+            record = snapshot[1] if snapshot and snapshot[0] == store.settings_epoch() else None
+            if record is None:
+                record = await self.settings(guild.id)
+            else:
+                # Server-language saves use their own store, not support.save.
+                # Delivery language is an immediate memory read, never part of
+                # a settings snapshot that can outlive that separate save.
+                from utils import guild_locale
+                record = {**record, "language": guild_locale.language(guild.id)}
             enabled = record["enabled"] and guild_modules.is_enabled(guild.id, "supportqueue")
             channel = guild.get_channel(record.get("channel_id")) if enabled else None
             present = humans(channel)
@@ -208,7 +234,11 @@ class SupportQueue(Cog):
             self._status[guild.id] = {"state": "connecting", "detail": "Verbindung zu Discord wird aufgebaut."}
             def voice_factory(client, target):
                 nonlocal voice
-                voice = discord.VoiceClient(client, target)
+                traffic = self._audio_traffic.setdefault(guild.id, VoiceTraffic())
+                self._audio_traffic.move_to_end(guild.id)
+                while len(self._audio_traffic) > 512:
+                    self._audio_traffic.popitem(last=False)
+                voice = MeteredVoiceClient(client, target, traffic=traffic)
                 self._voices[guild.id] = voice
                 return voice
             # Retain the instance even when connect() is cancelled during its handshake.

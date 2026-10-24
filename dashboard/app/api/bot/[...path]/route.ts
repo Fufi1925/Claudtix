@@ -17,6 +17,7 @@ import { websiteOrigin } from "@/lib/website";
 
 import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth/next";
+import { validatePrivateJson } from "@/lib/private-json-validator";
 import { authOptions } from "@/lib/auth";
 import {
   verifyGuildAccess,
@@ -37,6 +38,14 @@ export const dynamic = "force-dynamic";
 const API_BASE_URL =
   process.env.API_BASE_URL || `http://127.0.0.1:${process.env.PORT || 8080}/api/v1`;
 const API_KEY = process.env.DASHBOARD_API_KEY || "";
+// Per HTTP request only. A new request always reruns session/revocation checks.
+const readSession = () => getServerSession(authOptions);
+const requestSessions = new WeakMap<NextRequest, ReturnType<typeof readSession>>();
+function sessionForRequest(request: NextRequest) {
+  let pending = requestSessions.get(request);
+  if (!pending) { pending = readSession(); requestSessions.set(request, pending); }
+  return pending;
+}
 
 /** Admin endpoints that take a guild_id in the body and act on that guild. */
 const GUILD_SCOPED_ADMIN_ACTIONS = new Set(["member-action", "quick-action"]);
@@ -139,8 +148,8 @@ function deny(status: number, message: string) {
   return NextResponse.json({ detail: message }, { status });
 }
 
-async function authorizeRpManagement(guildId: string): Promise<{ ok: true } | { ok: false; response: NextResponse }> {
-  const session = await getServerSession(authOptions);
+async function authorizeRpManagement(guildId: string, request: NextRequest): Promise<{ ok: true } | { ok: false; response: NextResponse }> {
+  const session = await sessionForRequest(request);
   if (!session?.user?.id) return { ok: false, response: deny(401, "Not signed in.") };
   const access = await verifyGuildAccess(guildId);
   let rpOwner = isOwnerId(session.user.id);
@@ -165,7 +174,7 @@ async function authorize(
   // middleware catches page loads; this catches everything the browser fires
   // afterwards.
   {
-    const session = await getServerSession(authOptions);
+    const session = await sessionForRequest(request);
     if (session?.user?.id) {
       const ban = await fetchBanState(session.user.id);
       if (ban.banned) {
@@ -198,10 +207,10 @@ async function authorize(
     );
     if (!shape) return { ok: false, response: deny(404, "Not found.") };
     if (scope === "rp-assistant") {
-      const access = await authorizeRpManagement(guildId);
+      const access = await authorizeRpManagement(guildId, request);
       if (!access.ok) return access;
     } else {
-      const session = await getServerSession(authOptions);
+      const session = await sessionForRequest(request);
       if (!session?.user?.id) return { ok: false, response: deny(401, "Not signed in.") };
       const access = await verifyGuildAccess(guildId);
       if (!access.allowed) return { ok: false, response: deny(access.status, access.reason) };
@@ -227,7 +236,7 @@ async function authorize(
   }
 
   if (scope === "coins") {
-    const session = await getServerSession(authOptions);
+    const session = await sessionForRequest(request);
     if (!session?.user?.id || !session.accessToken || session.revoked) return { ok: false, response: deny(401, "Melde dich zuerst mit Discord an.") };
     const methods: Record<string, string> = { me: "GET", claim: "POST", visibility: "PUT", leaderboard: "GET", servers: "GET", redeem: "POST", grant: "POST" };
     if (rest.length !== 1 || methods[rest[0]] !== request.method) return { ok: false, response: deny(404, "Unbekannte Coin-Aktion.") };
@@ -240,7 +249,7 @@ async function authorize(
   }
 
   if (scope === "ideas") {
-    const session = await getServerSession(authOptions);
+    const session = await sessionForRequest(request);
     const adminAction = rest.includes("admin") || request.method === "DELETE";
     if (adminAction) {
       if (!session?.user?.id || !isGlobalAdmin(session.user.id)) {
@@ -258,7 +267,7 @@ async function authorize(
     if (rest.length !== 3 || !/^[1-9][0-9]{16,19}$/.test(rest[0]) || !["GET", "PATCH"].includes(request.method)) {
       return { ok: false, response: deny(404, "Not found.") };
     }
-    const access = await authorizeRpManagement(rest[0]);
+    const access = await authorizeRpManagement(rest[0], request);
     if (!access.ok) return access;
     if (request.method !== "GET") {
       const origin = request.headers.get("origin");
@@ -273,7 +282,7 @@ async function authorize(
     // down to the servers the user actually administrates.
     const guildId = rest[0];
     if (!guildId) {
-      const session = await getServerSession(authOptions);
+      const session = await sessionForRequest(request);
       if (!session?.user?.id) return { ok: false, response: deny(401, "Not signed in.") };
       return { ok: true };
     }
@@ -281,7 +290,7 @@ async function authorize(
     const access = await verifyGuildAccess(guildId);
     if (!access.allowed) return { ok: false, response: deny(access.status, access.reason) };
     if (rest[1] === "setup" && rest[2] !== "seen" && request.method !== "GET") {
-      const session = await getServerSession(authOptions);
+      const session = await sessionForRequest(request);
       const actor = session?.user?.id;
       if (!actor || !(isGlobalAdmin(actor) || await managesGuildOnDiscord(guildId) || await hasTeamPermission(actor, "settings.edit", guildId))) {
         return { ok: false, response: deny(403, "Changing server setup requires Manage Server or settings.edit.") };
@@ -295,7 +304,7 @@ async function authorize(
     if (!/^\d{17,20}$/.test(guildId)) {
       return { ok: false, response: deny(400, "Invalid guild id.") };
     }
-    const session = await getServerSession(authOptions);
+    const session = await sessionForRequest(request);
     if (!session?.user?.id) return { ok: false, response: deny(401, "Not signed in.") };
     const access = await verifyGuildAccess(guildId);
     if (!access.allowed) return { ok: false, response: deny(access.status, access.reason) };
@@ -304,7 +313,7 @@ async function authorize(
 
   if (scope === "support-operations") {
     const guildId = rest[0] ?? "";
-    const session = await getServerSession(authOptions);
+    const session = await sessionForRequest(request);
     if (!session?.user?.id) return { ok: false, response: deny(401, "Not signed in.") };
     if (guildId !== "1530378233579704370") {
       return { ok: false, response: deny(404, "Not found.") };
@@ -324,7 +333,7 @@ async function authorize(
     // Administrator / Manage Server or a global bot admin may widen it: only
     // Discord's actual server owner can view and change the grants.
     const guildId = rest[0] ?? "";
-    const session = await getServerSession(authOptions);
+    const session = await sessionForRequest(request);
     if (!session?.user?.id) return { ok: false, response: deny(401, "Not signed in.") };
     if (!/^\d{17,20}$/.test(guildId)) {
       return { ok: false, response: deny(400, "Invalid guild id.") };
@@ -339,7 +348,7 @@ async function authorize(
   }
 
   if (scope === "support") {
-    const session = await getServerSession(authOptions);
+    const session = await sessionForRequest(request);
     if (!session?.user?.id) return { ok: false, response: deny(401, "Not signed in.") };
 
     // The internal access-check endpoint is used server-to-server by
@@ -369,7 +378,7 @@ async function authorize(
   }
 
   if (scope === "firewall") {
-    const session = await getServerSession(authOptions);
+    const session = await sessionForRequest(request);
     if (!session?.user?.id) return { ok: false, response: deny(401, "Not signed in.") };
     const team = await fetchTeamAccess(session.user.id, true);
     if (!isGlobalAdmin(session.user.id) && !isOwnerId(session.user.id) && !team?.is_owner) {
@@ -383,13 +392,13 @@ async function authorize(
 
     // Read-only shell data (banner, maintenance state) for any signed-in user.
     if (request.method === "GET" && PUBLIC_ADMIN_READS.has(action)) {
-      const session = await getServerSession(authOptions);
+      const session = await sessionForRequest(request);
       if (!session?.user?.id) return { ok: false, response: deny(401, "Not signed in.") };
       return { ok: true };
     }
 
     if (request.method === "POST" && PUBLIC_ADMIN_WRITES.has(action)) {
-      const session = await getServerSession(authOptions);
+      const session = await sessionForRequest(request);
       if (!session?.user?.id) return { ok: false, response: deny(401, "Not signed in.") };
       return { ok: true };
     }
@@ -397,7 +406,7 @@ async function authorize(
     // Actions that mutate a specific guild: allow guild managers too,
     // but only for the guild named in the request body.
     if (GUILD_SCOPED_ADMIN_ACTIONS.has(action)) {
-      const session = await getServerSession(authOptions);
+      const session = await sessionForRequest(request);
       if (!session?.user?.id) return { ok: false, response: deny(401, "Not signed in.") };
 
       let body: any = {};
@@ -470,7 +479,7 @@ async function authorize(
     }
 
     // Everything else: check the permission mapped to this endpoint.
-    const session = await getServerSession(authOptions);
+    const session = await sessionForRequest(request);
     if (!session?.user?.id) return { ok: false, response: deny(401, "Not signed in.") };
     if (isGlobalAdmin(session.user.id)) return { ok: true };
 
@@ -501,7 +510,7 @@ async function authorize(
     const access = await verifyGuildAccess(guildId);
     if (!access.allowed) return { ok: false, response: deny(access.status, access.reason) };
 
-    const session = await getServerSession(authOptions);
+    const session = await sessionForRequest(request);
     if (!session?.user?.id) return { ok: false, response: deny(401, "Not signed in.") };
     if (isGlobalAdmin(session.user.id)) return { ok: true };
 
@@ -532,7 +541,7 @@ async function authorize(
     const access = await verifyGuildAccess(guildId);
     if (!access.allowed) return { ok: false, response: deny(access.status, access.reason) };
 
-    const session = await getServerSession(authOptions);
+    const session = await sessionForRequest(request);
     if (!session?.user?.id) return { ok: false, response: deny(401, "Not signed in.") };
     if (isGlobalAdmin(session.user.id)) return { ok: true };
 
@@ -565,7 +574,7 @@ async function authorize(
     // Einstellungen aendern darf: wer sie pro Server pflegen duerfte,
     // traegt seinen Zweitbot ein und hebelt den Schutz aus.
     if (rest[0] === "trusted") {
-      const session = await getServerSession(authOptions);
+      const session = await sessionForRequest(request);
       if (!session?.user?.id) return { ok: false, response: deny(401, "Not signed in.") };
       if (isGlobalAdmin(session.user.id)) return { ok: true };
 
@@ -586,7 +595,7 @@ async function authorize(
     const access = await verifyGuildAccess(guildId);
     if (!access.allowed) return { ok: false, response: deny(access.status, access.reason) };
 
-    const session = await getServerSession(authOptions);
+    const session = await sessionForRequest(request);
     if (!session?.user?.id) return { ok: false, response: deny(401, "Not signed in.") };
     if (isGlobalAdmin(session.user.id)) return { ok: true };
 
@@ -613,7 +622,7 @@ async function authorize(
     const access = await verifyGuildAccess(guildId);
     if (!access.allowed) return { ok: false, response: deny(access.status, access.reason) };
 
-    const session = await getServerSession(authOptions);
+    const session = await sessionForRequest(request);
     if (!session?.user?.id) return { ok: false, response: deny(401, "Not signed in.") };
     if (isGlobalAdmin(session.user.id)) return { ok: true };
 
@@ -633,7 +642,7 @@ async function authorize(
   }
 
   if (scope === "beta") {
-    const session = await getServerSession(authOptions);
+    const session = await sessionForRequest(request);
     if (!session?.user?.id) return { ok: false, response: deny(401, "Not signed in.") };
 
     // Alles unter /beta/admin/* gehoert dem Admin-Bereich: dort wird
@@ -658,7 +667,7 @@ async function authorize(
     // es ist. Wer sie sehen oder aendern kann, koennte sich sonst
     // selbst freischalten.
     if (rest[0] === "admin") {
-      const session = await getServerSession(authOptions);
+      const session = await sessionForRequest(request);
       if (!session?.user?.id) return { ok: false, response: deny(401, "Not signed in.") };
       if (!isGlobalAdmin(session.user.id)) {
         return { ok: false, response: deny(404, "Not found.") };
@@ -672,7 +681,7 @@ async function authorize(
     const access = await verifyGuildAccess(guildId);
     if (!access.allowed) return { ok: false, response: deny(access.status, access.reason) };
 
-    const session = await getServerSession(authOptions);
+    const session = await sessionForRequest(request);
     if (!session?.user?.id) return { ok: false, response: deny(401, "Not signed in.") };
     if (isGlobalAdmin(session.user.id)) return { ok: true };
 
@@ -692,7 +701,7 @@ async function authorize(
   }
 
   if (scope === "bot-ban") {
-    const session = await getServerSession(authOptions);
+    const session = await sessionForRequest(request);
     if (!session?.user?.id) return { ok: false, response: deny(401, "Not signed in.") };
     if (!isGlobalAdmin(session.user.id)) return { ok: false, response: deny(403, "Global administrator access required.") };
     const valid = rest.length === 0 || (rest.length === 1 && /^\d{17,20}$/.test(rest[0])) ||
@@ -710,7 +719,7 @@ async function authorize(
     const access = await verifyGuildAccess(guildId);
     if (!access.allowed) return { ok: false, response: deny(access.status, access.reason) };
 
-    const session = await getServerSession(authOptions);
+    const session = await sessionForRequest(request);
     if (!session?.user?.id) return { ok: false, response: deny(401, "Not signed in.") };
     if (isGlobalAdmin(session.user.id) || await managesGuildOnDiscord(guildId)) {
       return { ok: true };
@@ -738,7 +747,7 @@ async function authorize(
     const access = await verifyGuildAccess(guildId);
     if (!access.allowed) return { ok: false, response: deny(access.status, access.reason) };
 
-    const session = await getServerSession(authOptions);
+    const session = await sessionForRequest(request);
     if (!session?.user?.id) return { ok: false, response: deny(401, "Not signed in.") };
     if (isGlobalAdmin(session.user.id)) return { ok: true };
 
@@ -768,7 +777,7 @@ async function authorize(
     const access = await verifyGuildAccess(guildId);
     if (!access.allowed) return { ok: false, response: deny(access.status, access.reason) };
 
-    const session = await getServerSession(authOptions);
+    const session = await sessionForRequest(request);
     if (!session?.user?.id) return { ok: false, response: deny(401, "Not signed in.") };
     if (isGlobalAdmin(session.user.id)) return { ok: true };
 
@@ -807,7 +816,7 @@ async function authorize(
     const access = await verifyGuildAccess(guildId);
     if (!access.allowed) return { ok: false, response: deny(access.status, access.reason) };
 
-    const session = await getServerSession(authOptions);
+    const session = await sessionForRequest(request);
     if (!session?.user?.id) return { ok: false, response: deny(401, "Not signed in.") };
     if (isGlobalAdmin(session.user.id)) return { ok: true };
 
@@ -848,7 +857,7 @@ async function authorize(
     // verifyGuildAccess("admin") und käme dort mit einer irreführenden
     // Meldung heraus, statt sauber abgewiesen zu werden.
     if (first === "admin") {
-      const session = await getServerSession(authOptions);
+      const session = await sessionForRequest(request);
       if (!session?.user?.id) return { ok: false, response: deny(401, "Not signed in.") };
       if (!isGlobalAdmin(session.user.id)) {
         return {
@@ -870,7 +879,7 @@ async function authorize(
     const access = await verifyGuildAccess(guildId);
     if (!access.allowed) return { ok: false, response: deny(access.status, access.reason) };
 
-    const session = await getServerSession(authOptions);
+    const session = await sessionForRequest(request);
     if (!session?.user?.id) return { ok: false, response: deny(401, "Not signed in.") };
     if (isGlobalAdmin(session.user.id)) return { ok: true };
 
@@ -892,7 +901,7 @@ async function authorize(
   }
 
   if (scope === "operations") {
-    const session = await getServerSession(authOptions);
+    const session = await sessionForRequest(request);
     if (!session?.user?.id || session.revoked) return { ok: false, response: deny(401, "Not signed in.") };
     const ban = await fetchBanState(session.user.id);
     if (ban.banned) return { ok: false, response: deny(403, "You are banned from this dashboard.") };
@@ -905,7 +914,7 @@ async function authorize(
   }
 
   if (scope === "shift-tools") {
-    const session = await getServerSession(authOptions);
+    const session = await sessionForRequest(request);
     if (!session?.user?.id || session.revoked) return { ok: false, response: deny(401, "Not signed in.") };
     const ban = await fetchBanState(session.user.id);
     if (ban.banned) return { ok: false, response: deny(403, "You are banned from this dashboard.") };
@@ -924,7 +933,7 @@ async function authorize(
       return { ok: false, response: deny(404, "Unknown team tool.") };
     const access = await verifyGuildAccess(guildId);
     if (!access.allowed) return { ok: false, response: deny(access.status, access.reason) };
-    const session = await getServerSession(authOptions);
+    const session = await sessionForRequest(request);
     if (!session?.user?.id) return { ok: false, response: deny(401, "Not signed in.") };
     if (isGlobalAdmin(session.user.id) || await managesGuildOnDiscord(guildId)) return { ok: true };
     const required = request.method === "GET" || rest[3] === "report" ? "guild.view"
@@ -955,7 +964,7 @@ async function authorize(
     const access = await verifyGuildAccess(guildId);
     if (!access.allowed) return { ok: false, response: deny(access.status, access.reason) };
 
-    const session = await getServerSession(authOptions);
+    const session = await sessionForRequest(request);
     if (!session?.user?.id) return { ok: false, response: deny(401, "Not signed in.") };
     if (isGlobalAdmin(session.user.id)) return { ok: true };
 
@@ -991,7 +1000,7 @@ async function authorize(
     const access = await verifyGuildAccess(guildId);
     if (!access.allowed) return { ok: false, response: deny(access.status, access.reason) };
 
-    const session = await getServerSession(authOptions);
+    const session = await sessionForRequest(request);
     if (!session?.user?.id) return { ok: false, response: deny(401, "Not signed in.") };
     if (isGlobalAdmin(session.user.id)) return { ok: true };
 
@@ -1055,7 +1064,7 @@ async function authorize(
       return { ok: true };
     }
 
-    const session = await getServerSession(authOptions);
+    const session = await sessionForRequest(request);
     if (!session?.user?.id) return { ok: false, response: deny(401, "Not signed in.") };
 
     const erste = rest[0] ?? "";
@@ -1095,7 +1104,7 @@ async function authorize(
     const access = await verifyGuildAccess(guildId);
     if (!access.allowed) return { ok: false, response: deny(access.status, access.reason) };
 
-    const session = await getServerSession(authOptions);
+    const session = await sessionForRequest(request);
     if (!session?.user?.id) return { ok: false, response: deny(401, "Not signed in.") };
     if (isGlobalAdmin(session.user.id)) return { ok: true };
 
@@ -1129,7 +1138,7 @@ async function authorize(
     const access = await verifyGuildAccess(guildId);
     if (!access.allowed) return { ok: false, response: deny(access.status, access.reason) };
 
-    const session = await getServerSession(authOptions);
+    const session = await sessionForRequest(request);
     if (!session?.user?.id) return { ok: false, response: deny(401, "Not signed in.") };
     if (isGlobalAdmin(session.user.id)) return { ok: true };
 
@@ -1158,7 +1167,7 @@ async function authorize(
     // Global admins, Administrator, Manage Server and team roles do not bypass
     // this check. The bot independently verifies the target owner as well.
     if (rest[1] === "pull") {
-      const session = await getServerSession(authOptions);
+      const session = await sessionForRequest(request);
       if (!session?.user?.id) {
         return { ok: false, response: deny(401, "Not signed in.") };
       }
@@ -1174,7 +1183,7 @@ async function authorize(
     const access = await verifyGuildAccess(guildId);
     if (!access.allowed) return { ok: false, response: deny(access.status, access.reason) };
 
-    const session = await getServerSession(authOptions);
+    const session = await sessionForRequest(request);
     if (!session?.user?.id) return { ok: false, response: deny(401, "Not signed in.") };
     if (isGlobalAdmin(session.user.id)) return { ok: true };
 
@@ -1202,7 +1211,7 @@ async function authorize(
     const access = await verifyGuildAccess(guildId);
     if (!access.allowed) return { ok: false, response: deny(access.status, access.reason) };
 
-    const session = await getServerSession(authOptions);
+    const session = await sessionForRequest(request);
     if (!session?.user?.id) return { ok: false, response: deny(401, "Not signed in.") };
     if (isGlobalAdmin(session.user.id)) return { ok: true };
 
@@ -1228,7 +1237,7 @@ async function authorize(
     // Verify, Anti-Nuke und Tickets scharf. Das ist die eingreifendste
     // Aktion im ganzen Dashboard, deshalb liegt die Latte hier auf
     // "server.manage" statt auf "settings.edit".
-    const session = await getServerSession(authOptions);
+    const session = await sessionForRequest(request);
     if (!session?.user?.id) return { ok: false, response: deny(401, "Not signed in.") };
 
     const first = rest[0] ?? "";
@@ -1295,7 +1304,7 @@ async function authorize(
     const access = await verifyGuildAccess(guildId);
     if (!access.allowed) return { ok: false, response: deny(access.status, access.reason) };
 
-    const session = await getServerSession(authOptions);
+    const session = await sessionForRequest(request);
     if (!session?.user?.id) return { ok: false, response: deny(401, "Not signed in.") };
     if (isGlobalAdmin(session.user.id)) return { ok: true };
 
@@ -1322,7 +1331,7 @@ async function authorize(
     const access = await verifyGuildAccess(guildId);
     if (!access.allowed) return { ok: false, response: deny(access.status, access.reason) };
 
-    const session = await getServerSession(authOptions);
+    const session = await sessionForRequest(request);
     if (!session?.user?.id) return { ok: false, response: deny(401, "Not signed in.") };
     if (isGlobalAdmin(session.user.id)) return { ok: true };
 
@@ -1350,7 +1359,7 @@ async function authorize(
     const access = await verifyGuildAccess(guildId);
     if (!access.allowed) return { ok: false, response: deny(access.status, access.reason) };
 
-    const session = await getServerSession(authOptions);
+    const session = await sessionForRequest(request);
     if (!session?.user?.id) return { ok: false, response: deny(401, "Not signed in.") };
     if (isGlobalAdmin(session.user.id)) return { ok: true };
 
@@ -1387,13 +1396,13 @@ async function authorize(
     // Die user_id wird aus der Sitzung gesetzt und nicht aus dem
     // Aufruf übernommen: sonst schreibt sich jeder eine fremde ID in
     // die Anfrage und liest deren Meldungen.
-    const session = await getServerSession(authOptions);
+    const session = await sessionForRequest(request);
     if (!session?.user?.id) return { ok: false, response: deny(401, "Not signed in.") };
     return { ok: true };
   }
 
   if (scope === "premium") {
-    const session = await getServerSession(authOptions);
+    const session = await sessionForRequest(request);
     if (!session?.user?.id) return { ok: false, response: deny(401, "Not signed in.") };
     if (rest[0] === "admin" && rest[1] === "boosts" && request.method !== "GET" &&
         request.headers.get("origin") !== new URL(websiteOrigin(new URL(request.url).origin)).origin)
@@ -1482,7 +1491,7 @@ async function authorize(
     // achtzehnstellige Zahl ist und sonst als fehlende guild_id
     // abgewiesen würde, bevor sie jemand erreichen kann.
     if (rest[0] === "emojis") {
-      const session = await getServerSession(authOptions);
+      const session = await sessionForRequest(request);
       if (!session?.user?.id) return { ok: false, response: deny(401, "Not signed in.") };
       return { ok: true };
     }
@@ -1492,7 +1501,7 @@ async function authorize(
     // Auch hier vor der guild_id-Prüfung, weil "templates" keine
     // achtzehnstellige Zahl ist.
     if (rest[0] === "templates") {
-      const session = await getServerSession(authOptions);
+      const session = await sessionForRequest(request);
       if (!session?.user?.id) return { ok: false, response: deny(401, "Not signed in.") };
       return { ok: true };
     }
@@ -1503,7 +1512,7 @@ async function authorize(
     const access = await verifyGuildAccess(guildId);
     if (!access.allowed) return { ok: false, response: deny(access.status, access.reason) };
 
-    const session = await getServerSession(authOptions);
+    const session = await sessionForRequest(request);
     if (!session?.user?.id) return { ok: false, response: deny(401, "Not signed in.") };
     // Guild emoji names and CDN ids are read-only presentation data used by
     // the shared picker on every module page. Guild access above is enough;
@@ -1541,7 +1550,7 @@ async function authorize(
     const access = await verifyGuildAccess(guildId);
     if (!access.allowed) return { ok: false, response: deny(access.status, access.reason) };
 
-    const session = await getServerSession(authOptions);
+    const session = await sessionForRequest(request);
     if (!session?.user?.id) return { ok: false, response: deny(401, "Not signed in.") };
     if (isGlobalAdmin(session.user.id)) return { ok: true };
 
@@ -1567,7 +1576,7 @@ async function authorize(
     const access = await verifyGuildAccess(guildId);
     if (!access.allowed) return { ok: false, response: deny(access.status, access.reason) };
 
-    const session = await getServerSession(authOptions);
+    const session = await sessionForRequest(request);
     if (!session?.user?.id) return { ok: false, response: deny(401, "Not signed in.") };
     if (isGlobalAdmin(session.user.id)) return { ok: true };
 
@@ -1595,7 +1604,7 @@ async function authorize(
     const access = await verifyGuildAccess(guildId);
     if (!access.allowed) return { ok: false, response: deny(access.status, access.reason) };
 
-    const session = await getServerSession(authOptions);
+    const session = await sessionForRequest(request);
     if (!session?.user?.id) return { ok: false, response: deny(401, "Not signed in.") };
     if (isGlobalAdmin(session.user.id)) return { ok: true };
 
@@ -1623,7 +1632,7 @@ async function authorize(
     const access = await verifyGuildAccess(guildId);
     if (!access.allowed) return { ok: false, response: deny(access.status, access.reason) };
 
-    const session = await getServerSession(authOptions);
+    const session = await sessionForRequest(request);
     if (!session?.user?.id) return { ok: false, response: deny(401, "Not signed in.") };
     if (isGlobalAdmin(session.user.id)) return { ok: true };
 
@@ -1652,7 +1661,7 @@ async function authorize(
     const access = await verifyGuildAccess(guildId);
     if (!access.allowed) return { ok: false, response: deny(access.status, access.reason) };
 
-    const session = await getServerSession(authOptions);
+    const session = await sessionForRequest(request);
     if (!session?.user?.id) return { ok: false, response: deny(401, "Not signed in.") };
 
     // Ticket AI follows the guild dashboard access list. Once
@@ -1689,7 +1698,7 @@ async function authorize(
     const access = await verifyGuildAccess(guildId);
     if (!access.allowed) return { ok: false, response: deny(access.status, access.reason) };
 
-    const session = await getServerSession(authOptions);
+    const session = await sessionForRequest(request);
     if (!session?.user?.id) return { ok: false, response: deny(401, "Not signed in.") };
     if (isGlobalAdmin(session.user.id)) return { ok: true };
 
@@ -1720,7 +1729,7 @@ async function authorize(
     const access = await verifyGuildAccess(guildId);
     if (!access.allowed) return { ok: false, response: deny(access.status, access.reason) };
 
-    const session = await getServerSession(authOptions);
+    const session = await sessionForRequest(request);
     if (!session?.user?.id) return { ok: false, response: deny(401, "Not signed in.") };
     if (isGlobalAdmin(session.user.id)) return { ok: true };
 
@@ -1745,7 +1754,7 @@ async function authorize(
   }
 
   if (scope === "team") {
-    const session = await getServerSession(authOptions);
+    const session = await sessionForRequest(request);
     if (!session?.user?.id) return { ok: false, response: deny(401, "Not signed in.") };
     if (isGlobalAdmin(session.user.id)) return { ok: true };
 
@@ -1811,7 +1820,7 @@ async function authorize(
     // Dashboard user management: who signed in, who is banned. Reading the
     // list needs team.view, banning somebody needs team.assign — same bar as
     // handing out roles, because a ban is the mirror image of that.
-    const session = await getServerSession(authOptions);
+    const session = await sessionForRequest(request);
     if (!session?.user?.id || session.revoked) return { ok: false, response: deny(401, "Not signed in.") };
     if (!["GET", "HEAD"].includes(request.method)) {
       const origin = new URL(websiteOrigin(request.nextUrl.origin)).origin;
@@ -1835,7 +1844,7 @@ async function authorize(
     // server; duplicating that here is how the previous version ended up
     // rejecting the deployer's own requests with 403. The proxy only checks
     // "is this a signed-in human", and the bot makes the real decision.
-    const session = await getServerSession(authOptions);
+    const session = await sessionForRequest(request);
     if (!session?.user?.id) return { ok: false, response: deny(401, "Not signed in.") };
     if (isGlobalAdmin(session.user.id)) return { ok: true };
 
@@ -1862,7 +1871,7 @@ async function authorize(
   }
 
   if (scope === "privacy") {
-    const session = await getServerSession(authOptions);
+    const session = await sessionForRequest(request);
     if (!session?.user?.id) return { ok: false, response: deny(401, "Not signed in.") };
 
     if (rest[0] === "admin") {
@@ -1890,7 +1899,7 @@ async function authorize(
     // eigenen Sitzung gelesen werden. Ein bloßes „angemeldet“ würde sonst
     // das Durchprobieren fremder Discord-IDs erlauben.
     if (rest[0] === "account") {
-      const session = await getServerSession(authOptions);
+      const session = await sessionForRequest(request);
       if (!session?.user?.id) return { ok: false, response: deny(401, "Not signed in.") };
       if (rest[1] !== session.user.id) {
         return { ok: false, response: deny(403, "Only your own account is available.") };
@@ -1945,7 +1954,7 @@ async function authorize(
     if (rest[0] === "visitor-map" && ["GET", "POST"].includes(request.method)) {
       return { ok: true };
     }
-    const session = await getServerSession(authOptions);
+    const session = await sessionForRequest(request);
     if (!session?.user?.id) return { ok: false, response: deny(401, "Not signed in.") };
     return { ok: true };
   }
@@ -1966,7 +1975,7 @@ async function authorize(
     // Dashboard-Nutzer: team.view zum Lesen, team.assign zum Loeschen.
     // Ein Loeschen ist hier keine Kleinigkeit -- es entfernt den
     // Nachweis einer Einwilligung.
-    const session = await getServerSession(authOptions);
+    const session = await sessionForRequest(request);
     if (!session?.user?.id) return { ok: false, response: deny(401, "Not signed in.") };
     if (isGlobalAdmin(session.user.id)) return { ok: true };
 
@@ -2000,7 +2009,7 @@ async function handler(request: NextRequest, context: { params: { path?: string[
   const browserAgent = request.headers.get("user-agent");
   if (browserAgent) headers["User-Agent"] = browserAgent;
 
-  const session = await getServerSession(authOptions);
+  const session = await sessionForRequest(request);
   const actorId = session?.user?.id;
   if (actorId && segments[0] === "bot" && segments[1] === "account" && segments[2] === actorId && segments[3] === "session") {
     // The browser cannot fabricate another authentication timestamp or identity.
@@ -2310,6 +2319,13 @@ async function handler(request: NextRequest, context: { params: { path?: string[
 
     const length = upstream.headers.get("content-length");
     if (length) headersOut["Content-Length"] = length;
+
+    // RP only: validate the freshly authorized current representation. No
+    // upstream/auth cache, no public data cache, no buffering file streams.
+    if (request.method === "GET" && segments[0] === "rp-assistant" && segments.length === 2 && actorId) {
+      const validated = await validatePrivateJson(request, upstream, actorId, targetUrl);
+      if (validated) return validated;
+    }
 
     // Pass the body straight through as a stream. Buffering it first
     // (arrayBuffer/text) holds the whole file in memory, which breaks large

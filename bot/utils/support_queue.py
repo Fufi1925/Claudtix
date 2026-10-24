@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import time
+import threading
 from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 import aiosqlite
@@ -30,6 +31,21 @@ COLUMNS = (
     ("show_banner", "INTEGER DEFAULT 1"),
 )
 JSON_FIELDS = {"opening_hours", "audio_open", "audio_closed"}
+# An invalidation epoch, not a TTL cache. Maintenance snapshots must never
+# overwrite a newer settings save in this process (API and bot use two loops).
+_settings_epoch = 0
+_epoch_lock = threading.Lock()
+
+
+def settings_epoch():
+    with _epoch_lock:
+        return _settings_epoch
+
+
+def invalidate_settings():
+    global _settings_epoch
+    with _epoch_lock:
+        _settings_epoch += 1
 
 async def ensure_schema(db):
     await db.execute("CREATE TABLE IF NOT EXISTS support_queue (guild_id INTEGER PRIMARY KEY)")
@@ -51,7 +67,10 @@ async def get(db, guild_id):
     async with db.execute("SELECT * FROM support_queue WHERE guild_id = ?", (guild_id,)) as c:
         row = await c.fetchone()
         names = [d[0] for d in c.description]
-    result = dict(zip(names, row)) if row else {}
+    return normalize(guild_id, dict(zip(names, row)) if row else {})
+
+
+def normalize(guild_id, result):
     result = {k: result.get(k) for k, _ in COLUMNS} | {"guild_id": guild_id}
     for name in JSON_FIELDS:
         try:
@@ -71,7 +90,26 @@ async def get(db, guild_id):
     result["updated_at"] = result["updated_at"] or 0
     return result
 
+
+async def get_many(db, guild_ids):
+    """One fresh authoritative read per maintenance cycle, including defaults.
+
+    No persisted cache: direct reads, voice checks and permissions remain fresh.
+    Fixed batches also stay within SQLite's parameter limit on large bots.
+    """
+    ids = list(dict.fromkeys(int(value) for value in guild_ids))
+    found = {}
+    for start in range(0, len(ids), 500):
+        batch = ids[start:start + 500]
+        async with db.execute("SELECT * FROM support_queue WHERE guild_id IN (" + ",".join("?" for _ in batch) + ")", batch) as cursor:
+            names = [column[0] for column in cursor.description]
+            for row in await cursor.fetchall():
+                value = dict(zip(names, row))
+                found[int(value['guild_id'])] = value
+    return {gid: normalize(gid, found.get(gid, {})) for gid in ids}
+
 async def save(db, guild_id, **fields):
+    invalidate_settings()
     allowed = {n for n, _ in COLUMNS}
     fields = {k: v for k, v in fields.items() if k in allowed}
     for key in list(fields):
@@ -86,6 +124,7 @@ async def save(db, guild_id, **fields):
     await db.execute(f"UPDATE support_queue SET {', '.join(k + ' = ?' for k in fields)} WHERE guild_id = ?",
                      (*fields.values(), guild_id))
     await db.commit()
+    invalidate_settings()
     return await get(db, guild_id)
 
 

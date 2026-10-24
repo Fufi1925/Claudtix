@@ -6,28 +6,57 @@ import json
 from contextlib import asynccontextmanager
 from pathlib import Path
 import time
+import threading
 import uuid
+from weakref import WeakValueDictionary
 
 import aiosqlite
 from utils import teamlist_store, team_update_store, shift_logs
+from utils.async_locks import CrossLoopLock
 
 DB_PATH = "db/team_operations.db"
-_locks: dict[int, asyncio.Lock] = {}
-_schema_lock = asyncio.Lock()
+_locks = WeakValueDictionary()
+_locks_guard = threading.Lock()
+_schema_lock = CrossLoopLock()
+_schema_key = None
 
 
 def lock(guild_id):
-    return _locks.setdefault(int(guild_id), asyncio.Lock())
+    # API and Discord use different event loops. Active holders/waiters keep
+    # a strong reference; unused guild locks disappear instead of accumulating.
+    with _locks_guard:
+        key = int(guild_id)
+        guard = _locks.get(key)
+        if guard is None:
+            guard = CrossLoopLock()
+            _locks[key] = guard
+        return guard
 
 
 @asynccontextmanager
 async def connection():
+    global _schema_key
     Path(DB_PATH).parent.mkdir(parents=True, exist_ok=True)
     async with aiosqlite.connect(DB_PATH, timeout=20) as db:
         db.row_factory = aiosqlite.Row
         await db.execute("PRAGMA foreign_keys=ON")
         async with _schema_lock:
-            await db.executescript("""
+            async with db.execute("PRAGMA schema_version") as cursor:
+                version = (await cursor.fetchone())[0]
+            from database import store as storage
+            key = (str(Path(DB_PATH).resolve()), storage.scope(), version)
+            if key != _schema_key:
+                await _initialize_schema(db)
+                async with db.execute("PRAGMA schema_version") as cursor:
+                    version = (await cursor.fetchone())[0]
+                _schema_key = (*key[:2], version)
+        yield db
+
+
+async def _initialize_schema(db):
+    # One transaction/remote lease for the complete idempotent migration.
+    # Failed/cancelled initialization is rolled back by connection teardown.
+    await db.executescript("""BEGIN IMMEDIATE;
                 CREATE TABLE IF NOT EXISTS team_tool_settings (
                     guild_id INTEGER NOT NULL, kind TEXT NOT NULL, settings TEXT NOT NULL,
                     PRIMARY KEY(guild_id,kind));
@@ -69,12 +98,11 @@ async def connection():
                 CREATE TABLE IF NOT EXISTS shift_roles (
                     guild_id INTEGER NOT NULL, role_id INTEGER NOT NULL, PRIMARY KEY(guild_id,role_id));
             """ + shift_logs.SCHEMA)
-            async with db.execute("PRAGMA table_info(activity_checks)") as cursor:
-                columns={row[1] for row in await cursor.fetchall()}
-            if "config_json" not in columns:
-                await db.execute("ALTER TABLE activity_checks ADD COLUMN config_json TEXT NOT NULL DEFAULT '{}'")
-            await db.commit()
-        yield db
+    async with db.execute("PRAGMA table_info(activity_checks)") as cursor:
+        columns={row[1] for row in await cursor.fetchall()}
+    if "config_json" not in columns:
+        await db.execute("ALTER TABLE activity_checks ADD COLUMN config_json TEXT NOT NULL DEFAULT '{}'")
+    await db.commit()
 
 
 async def team_role_ids(guild_id):

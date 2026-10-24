@@ -205,7 +205,8 @@ async def generate_text(
     if not api_key_configured():
         raise RuntimeError(f"Railway-Variable {API_KEY_ENV} fehlt oder enthält keinen gültigen Groq-Key.")
     headers = {"Authorization": f"Bearer {key}", "Content-Type": "application/json"}
-    async with httpx.AsyncClient(timeout=timeout) as client:
+    from utils.http_clients import provider_client
+    async with provider_client("groq", timeout=timeout) as client:
         async def post_with_rate_limit(payload: dict[str, Any]) -> httpx.Response:
             response: httpx.Response | None = None
             for attempt in range(5):

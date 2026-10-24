@@ -248,6 +248,7 @@ async def refresh_assignments():
 
 def _poll_assignments(stop):
     global _refresh
+    failures = 0
     while not stop.is_set():
         with _cache_lock:
             if _refresh is None or _refresh.done():
@@ -257,7 +258,12 @@ def _poll_assignments(stop):
             pending.result()
         except Exception as exc:
             logging.getLogger(__name__).warning("Custom Bot routing reader failed (%s)", type(exc).__name__)
-        stop.wait(.2)
+        with _cache_lock:
+            fresh = _cache_valid and time.monotonic() - _cached_at < .5
+        failures = 0 if fresh else min(failures + 1, 4)
+        # Stay below the existing 1s ownership freshness limit on success.
+        # Failures never extend that limit; active owns_async still refreshes.
+        stop.wait(.5 if not failures else min(5, .5 * 2 ** failures))
 
 
 async def owns_async(guild_id, bot_id=None):

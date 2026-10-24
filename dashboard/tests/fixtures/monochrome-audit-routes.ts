@@ -1,4 +1,16 @@
 export const auditRoutes = {
+  "rp-assistant": {
+    load: () => import("@/app/dashboard/guild/[guildId]/rp-assistant/page"),
+    async: false,
+  },
+  "partnerships": {
+    load: () => import("@/app/dashboard/guild/[guildId]/partnerships/page"),
+    async: false,
+  },
+  "absences": {
+    load: () => import("@/app/dashboard/guild/[guildId]/absences/page"),
+    async: false,
+  },
   "activity-check": {
     load: () => import("@/app/dashboard/guild/[guildId]/activity-check/page"),
     async: false,

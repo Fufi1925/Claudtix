@@ -135,6 +135,12 @@ def _cached(path, revision, payload=None):
             if result is not None:
                 _cache.move_to_end(key)
             return result
+        # Keep one immutable revision per image. Open transactions already
+        # own their bytes; retaining superseded cache entries only evicts
+        # useful images and increases re-downloads under frequent writes.
+        for old in list(_cache):
+            if old[:2] == key[:2] and old != key:
+                _cache_size -= len(_cache.pop(old))
         if key not in _cache and len(payload) <= _MAX_CACHE:
             _cache[key] = payload
             _cache_size += len(payload)

@@ -1,0 +1,12 @@
+{
+  "identical_files_100_parallel_saves_uploads": 1,
+  "same_hash_damaged_payload_repaired": true,
+  "verified_routing_warm_and_cold": true,
+  "parallel_committed_increments_without_lost_updates": 80,
+  "rollback_preserves_committed_state": true,
+  "routing_sees_new_commit": true,
+  "corruption_rejected": true,
+  "postgres_version": "16.15",
+  "wall_seconds": 0.201573135000217,
+  "boundary": "real PostgreSQL in disposable --network none container; synthetic data; Unix socket only"
+}

@@ -3,6 +3,9 @@ from __future__ import annotations
 from utils import message_colors
 
 import asyncio
+from collections import OrderedDict
+import hashlib
+import json
 import logging
 import time
 from contextlib import aclosing
@@ -106,6 +109,7 @@ class TeamOperations(commands.Cog):
         self._finishing = {}
         self._finish_jobs = {}
         self._panels = {}
+        self._shift_panel_state = OrderedDict()
         self._next_reconcile = {}
         self._next_archive = {}
         self.activity_view = ActivityButtons(self)
@@ -122,6 +126,7 @@ class TeamOperations(commands.Cog):
         self.deliver_shift_logs.cancel()
         for task in list(self._finish_jobs.values()): task.cancel()
         self.activity_view.stop(); self.shift_view.stop()
+        self._shift_panel_state.clear()
 
     async def allowed(self, interaction, *, manager=False, system="activity-check"):
         if not enabled(interaction.guild,system):
@@ -544,14 +549,38 @@ class TeamOperations(commands.Cog):
             if not panel: return
             channel=guild.get_channel_or_thread(panel["channel_id"])
             if not channel: return
+            config=await store.settings(guild.id,"shifts")
+            view=await shift_panel.build_public(self,guild,config=config)
+            fingerprint=hashlib.sha256(json.dumps(view.to_components(),sort_keys=True,separators=(",",":"),ensure_ascii=False).encode()).hexdigest()
+            target=(channel.id,panel["message_id"])
+            previous=self._shift_panel_state.get(guild.id)
+            if previous == (*target,fingerprint):
+                view.stop()
+                self._shift_panel_state.move_to_end(guild.id)
+                return True
             try:
-                message=await channel.fetch_message(panel["message_id"])
-                if message.author.id==self.bot.user.id:
-                    config=await store.settings(guild.id,"shifts")
-                    await message.edit(content=None, embeds=[], attachments=[], view=await shift_panel.build_public(self,guild,config=config), allowed_mentions=discord.AllowedMentions.none())
+                message=(channel.get_partial_message(panel["message_id"]) if previous and previous[:2]==target
+                         else await channel.fetch_message(panel["message_id"]))
+                # A partial message is used only after verifying this exact
+                # target's author once. Any failed edit clears that proof.
+                if previous and previous[:2]==target or message.author.id==self.bot.user.id:
+                    await message.edit(content=None, embeds=[], attachments=[], view=view, allowed_mentions=discord.AllowedMentions.none())
+                    self._shift_panel_state[guild.id]=(*target,fingerprint)
+                    self._shift_panel_state.move_to_end(guild.id)
+                    while len(self._shift_panel_state)>512:
+                        self._shift_panel_state.popitem(last=False)
                     return True
+                view.stop()
             except discord.HTTPException:
+                view.stop()
+                self._shift_panel_state.pop(guild.id,None)
                 log.warning("Could not refresh shift panel for guild %s",guild.id)
+
+    @commands.Cog.listener()
+    async def on_raw_message_delete(self,payload):
+        previous=self._shift_panel_state.get(payload.guild_id)
+        if previous and previous[1]==payload.message_id:
+            self._shift_panel_state.pop(payload.guild_id,None)
 
     @commands.Cog.listener()
     async def on_member_remove(self,member):
