@@ -7,6 +7,7 @@ import asyncio
 import ipaddress
 import sqlite3
 from api.storage_errors import is_busy,busy_response
+from psycopg_pool import PoolTimeout
 import os, time, json, logging, httpx
 from slowapi import _rate_limit_exceeded_handler
 from slowapi.errors import RateLimitExceeded
@@ -101,6 +102,8 @@ async def lifespan(app: FastAPI):
     # The ban list is consulted on every dashboard request, so it has to be
     # in memory before the first one arrives.
     try:
+        from utils import user_lookup
+        await user_lookup.initialize()
         await dashboard_access.load()
         await dashboard_access.purge_expired()
     except Exception as exc:
@@ -279,6 +282,7 @@ def create_app() -> FastAPI:
     app.add_middleware(SlowAPIMiddleware)
 
     app.add_exception_handler(Exception, unhandled_exception_handler)
+    app.add_exception_handler(PoolTimeout, unhandled_exception_handler)
 
     _extra_origins = [normalize_public_url(o, origin_only=True) or o.strip()
                       for o in os.getenv("CORS_ORIGINS", "").split(",") if o.strip()]
@@ -351,6 +355,7 @@ def create_app() -> FastAPI:
     # unlike the catch-all 500 handler it does not re-raise every busy error
     # into Uvicorn and flood the deployment with repeated tracebacks.
     api_app.add_exception_handler(sqlite3.OperationalError, unhandled_exception_handler)
+    api_app.add_exception_handler(PoolTimeout, unhandled_exception_handler)
 
     async def safe_custom_bot_validation(request: Request, exc: RequestValidationError):
         if "/custom-bot/" in request.url.path or "/admin/custom-bots" in request.url.path:

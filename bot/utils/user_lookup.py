@@ -175,6 +175,12 @@ async def get_ban(user_id: int | str) -> dict | None:
     }
 
 
+async def initialize() -> None:
+    """Prepare the shared ban schema before serving authentication traffic."""
+    async with db_paths.connect(LOOKUP_DB) as db:
+        await ensure_schema(db)
+
+
 async def is_banned(user_id: int | str) -> bool:
     return await get_ban(user_id) is not None
 

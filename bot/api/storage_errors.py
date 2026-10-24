@@ -6,6 +6,7 @@ import threading
 import time
 import uuid
 from starlette.responses import Response
+from psycopg_pool import PoolTimeout
 
 LOG=logging.getLogger('api_request_logs')
 _lock=threading.Lock()
@@ -14,7 +15,7 @@ _suppressed=0
 
 
 def is_busy(error):
-    return isinstance(error,sqlite3.OperationalError) and any(text in str(error).lower() for text in ('database is locked','database table is locked','database is busy'))
+    return isinstance(error,PoolTimeout) or isinstance(error,sqlite3.OperationalError) and any(text in str(error).lower() for text in ('database is locked','database table is locked','database is busy'))
 
 
 def busy_response():

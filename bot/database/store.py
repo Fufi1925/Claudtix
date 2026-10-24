@@ -20,6 +20,7 @@ from database.postgres import Settings, ConfigurationError
 
 _pool = None
 _routing_pool = None
+_read_pool = None
 _certificate_directory = None
 _lock = threading.Lock()
 _file_session = threading.local()
@@ -52,35 +53,63 @@ def routing_pool():
     return _get_pool(routing=True)
 
 
-def _get_pool(*, routing):
-    global _pool, _routing_pool, _certificate_directory
+@contextmanager
+def read_connection():
+    """Use free general capacity; retain one reader when writers occupy it.
+
+    Three general + one read + one routing connection keep the previous
+    five-connection per-process ceiling. Routing never shares its reserve.
+    """
+    from psycopg_pool import PoolTimeout
+    lease = pool()
+    try:
+        db = lease.getconn(timeout=.01)
+    except PoolTimeout:
+        with _get_pool(routing=False, reading=True).connection() as db:
+            yield db
+    else:
+        try:
+            with db:
+                yield db
+        finally:
+            lease.putconn(db)
+
+
+def _get_pool(*, routing, reading=False):
+    global _pool, _routing_pool, _read_pool, _certificate_directory
     with _lock:
-        selected = _routing_pool if routing else _pool
+        selected = _routing_pool if routing else _read_pool if reading else _pool
         if selected is None:
             from psycopg_pool import ConnectionPool
             settings = Settings.from_environment()
             if _certificate_directory is None:
                 _certificate_directory = tempfile.TemporaryDirectory(prefix="cloudtix-postgres-ca-")
+                certificate = Path(_certificate_directory.name) / "ca.pem"
+                certificate.write_text(settings.ca_certificate, encoding="ascii")
+                certificate.chmod(0o600)
             certificate = Path(_certificate_directory.name) / "ca.pem"
-            certificate.write_text(settings.ca_certificate, encoding="ascii")
-            certificate.chmod(0o600)
             selected = ConnectionPool(
-                settings.url, min_size=0, max_size=1 if routing else 4, timeout=20,
+                settings.url, min_size=0, max_size=1 if routing or reading else 3, timeout=20,
                 kwargs={"sslmode": "verify-full", "sslrootcert": str(certificate),
-                        "connect_timeout": 10, "application_name": "cloudtix-routing" if routing else "cloudtix-storage",
+                        "connect_timeout": 10, "application_name": "cloudtix-routing" if routing else "cloudtix-reading" if reading else "cloudtix-storage",
                         "options": "-c statement_timeout=30000 -c lock_timeout=15000"},
                 open=True,
             )
             if routing:
                 _routing_pool = selected
+            elif reading:
+                _read_pool = selected
             else:
                 _pool = selected
         return selected
 
 
 def shutdown():
-    global _pool, _routing_pool, _certificate_directory
+    global _pool, _routing_pool, _read_pool, _certificate_directory
     with _lock:
+        if _read_pool is not None:
+            _read_pool.close()
+            _read_pool = None
         if _routing_pool is not None:
             _routing_pool.close()
             _routing_pool = None

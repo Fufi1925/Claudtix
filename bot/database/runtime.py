@@ -13,6 +13,7 @@ import json
 import fcntl
 import logging
 import os
+import re
 from pathlib import Path
 import sqlite3
 import tempfile
@@ -31,6 +32,7 @@ _MAX_CACHE = 32 * 1024 * 1024
 _database_guards = WeakValueDictionary()
 _database_guards_lock = threading.Lock()
 LOGGER = logging.getLogger(__name__)
+_MISSING_IMAGE = object()
 
 
 def _database_guard(scope, path):
@@ -252,7 +254,7 @@ class Cursor(sqlite3.Cursor):
             super(Cursor, self).execute(sql, parameters)
             if self.description is not None:
                 self._buffer = super(Cursor, self).fetchall()
-        self.connection._operation(run)
+        self.connection._operation(run, read_only=isinstance(sql, str) and re.match(r'\s*SELECT\b', sql, re.IGNORECASE) is not None)
         return self
 
     def executemany(self, sql, parameters):
@@ -397,6 +399,7 @@ class Connection(sqlite3.Connection):
         if db is None:
             return
         guard, self._local_guard = self._local_guard, None
+        returned = False
         try:
             if commit:
                 payload = super().serialize()
@@ -408,6 +411,10 @@ class Connection(sqlite3.Connection):
                 db.commit()
                 self._revision = revision
                 _cached(self._path, revision, payload)
+                # The authoritative commit is complete. A slow local fsync or
+                # cache-file lock must not keep a PostgreSQL slot occupied.
+                returned = True
+                self._lease_pool.putconn(db)
                 # Cache writes happen after durable commit. A full disk must not
                 # turn a successful remote commit into a misleading SQL failure.
                 try:
@@ -420,22 +427,83 @@ class Connection(sqlite3.Connection):
                 self._revision = None
         except BaseException:
             self._revision = None
-            db.rollback()
+            if not returned:
+                db.rollback()
             raise
         finally:
             # Only an active transaction needs its previous page image.
             # Closed/idle connections must not pin old revisions outside the cache.
             self._original_image = None
             try:
-                self._lease_pool.putconn(db)
+                if not returned:
+                    self._lease_pool.putconn(db)
             finally:
                 if guard is not None:
                     guard.release()
 
-    def _operation(self, operation):
+    def _read_operation(self, operation):
+        """Read a verified committed MVCC image without taking a writer lock.
+
+        Explicit SQLite transactions keep the existing locked path. Every
+        independent SELECT checks authoritative metadata, never a TTL cache.
+        The PostgreSQL lease ends before local evaluation/fetching begins.
+        """
+        if store.scope() != self._scope:
+            raise sqlite3.OperationalError("PostgreSQL scope changed; open a new connection")
+        with store.read_connection() as db:
+            with db.pipeline():
+                db.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY")
+                ready = db.execute("SELECT version FROM public.cloudtix_storage_migrations WHERE scope=%s", (self._scope,))
+                metadata = db.execute("SELECT revision,sha256,size FROM public.cloudtix_sqlite_images WHERE scope=%s AND path=%s", (self._scope, self._path))
+            version = ready.fetchone()
+            if not version or version[0] != 1:
+                raise sqlite3.OperationalError("PostgreSQL import is incomplete")
+            row = metadata.fetchone()
+            if row is None:
+                # Missing registered images must still fail closed. A genuinely
+                # new database uses the established writer/create path below.
+                known = db.execute("SELECT 1 FROM public.cloudtix_sqlite_catalog WHERE scope=%s AND path=%s", (self._scope, self._path)).fetchone()
+                if known:
+                    raise sqlite3.DatabaseError("A registered PostgreSQL database image is missing; refusing an empty replacement")
+                return _MISSING_IMAGE
+            revision, digest, size = row
+            payload = _cached(self._path, revision)
+            if payload is None:
+                try:
+                    payload = store.read_image(db, self._path, expected=(digest, size))
+                except RuntimeError:
+                    raise sqlite3.DatabaseError("PostgreSQL database image failed integrity verification") from None
+            if len(payload) != size or hashlib.sha256(payload).hexdigest() != digest:
+                raise sqlite3.DatabaseError("Database cache digest mismatch")
+        _cached(self._path, revision, payload)
+        if self._revision != revision:
+            super().deserialize(payload)
+            self._revision = revision
+        # SELECT callbacks cannot silently turn this path into a local-only
+        # write. Restore the caller's previous query_only setting afterwards.
+        query_only = super().execute("PRAGMA query_only").fetchone()[0]
+        super().execute("PRAGMA query_only=ON")
+        try:
+            result = operation()
+        finally:
+            super().execute("PRAGMA query_only=" + ("ON" if query_only or self._readonly else "OFF"))
+        # Retain legacy discovery/recovery behavior if a local reference was
+        # removed. This is optional cache I/O, after returning the remote lease.
+        if not self._cache_path.exists():
+            try:
+                materialize_database(self._cache_path, self._path, revision, digest, payload)
+            except Exception:
+                LOGGER.warning("Verified PostgreSQL read succeeded; local discovery cache could not be refreshed")
+        return result
+
+    def _operation(self, operation, *, read_only=False):
         with self._mutex:
             if self._closed:
                 raise sqlite3.ProgrammingError("Cannot operate on a closed database")
+            if read_only and self._postgres is None and not self.in_transaction:
+                result = self._read_operation(operation)
+                if result is not _MISSING_IMAGE:
+                    return result
             self._acquire()
             try:
                 result = operation()

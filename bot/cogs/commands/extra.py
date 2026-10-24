@@ -896,11 +896,11 @@ class Extra(commands.Cog):
     
     db_latency = "Not Available"
     try:
+        db_start_time = time.perf_counter()
         async with aiosqlite.connect("db/afk.db") as db:
-            db_start_time = time.perf_counter()
-            await db.execute("SELECT 1")
-            db_end_time = time.perf_counter()
-            db_latency = f"{round((db_end_time - db_start_time) * 1000)}ms"
+            async with db.execute("SELECT 1") as cursor:
+                await cursor.fetchone()
+        db_latency = f"{round((time.perf_counter() - db_start_time) * 1000)}ms"
     except Exception as e:
         print(f"Database latency check failed: {e}")
 

@@ -1,6 +1,12 @@
 {
  "commits": [
   {
+   "commit": "d175cf3043702dfe3004e086bdb0fd1e62d68cf6",
+   "at": "1792877077",
+   "subject": "Node-Prüfung unabhängig vom geschützten Startordner ausführen",
+   "body": "Die neue Root-/Worker-Pflichtprüfung hat im ersten GitHub-Lauf zwei Fehler\ngefunden: Node suchte beim Laden des npm-Install-Befehls aus dem geerbten\nArbeitsverzeichnis nach /home/runner/package.json. Der absichtlich andere\nPrüfbenutzer darf diesen privaten Ordner nicht lesen. Der v9-Download wurde\ndurch das fehlgeschlagene Gate nicht veröffentlicht.\n\nDie Runtime-Prüfung führt ihre Node-/npm-Aufrufe jetzt ausdrücklich im eigenen\nRuntime-Verzeichnis aus. Es werden keine Rechte fremder Startordner erweitert\nund keine Installationsprüfungen übersprungen. Der Root-/Worker-Test startet\nnun auch lokal aus einem root-exklusiven Verzeichnis, sodass dieser bisherige\nUnterschied zwischen lokaler Testumgebung und GitHub dauerhaft abgedeckt ist.\nDer Dateirechtefix und alle Bot-/Website-Funktionen bleiben erhalten.\n\nTatsächlich erneut geprüft: alle vier Root-/Worker-Fälle im netzwerkisolierten\nContainer mit echten Python-Abhängigkeiten und offiziellem Node 24.22.1 bestanden,\nauch bei für den Prüfbenutzer gesperrtem Startverzeichnis. Alle sieben Node-\nInstaller-Regressionen mit beiden offiziellen Archiven bestanden. Keine echten\nDiscord-Tokens, Produktionsdatenbanken oder produktiven Dateisystemänderungen.\nDokumentation und v9-Prüfstatus ergänzen diese Grenze. git diff --check bestanden.\nEin neuer vollständiger CI-/Windows-/Website-Lauf folgt nach diesem Push;\nkeine noch nicht ausgeführten Tests als bestanden ausgegeben.\n\n```diff\n- Die Node-Prüfung hing vom Arbeitsverzeichnis des Starters ab und scheiterte bei einem geschützten Startordner.\n+ Node und npm werden im eigenen Runtime-Verzeichnis geprüft.\n+ Der Linux-Test deckt einen gesperrten Startordner mit einem anderen Benutzer ausdrücklich ab.\n```"
+  },
+  {
    "commit": "d2fae8e5ef04486088833b835f2212eeb43a1b7c",
    "at": "1792876774",
    "subject": "PC-Host v9: Dateirechte der Abschlussprüfung nach Website-Build reparieren",

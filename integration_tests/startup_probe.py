@@ -30,14 +30,14 @@ sync_storage = []
 original_operation = storage_runtime.Connection._operation
 
 
-def record_operation(connection, operation):
+def record_operation(connection, operation, **kwargs):
     if postlogin:
         try:
             asyncio.get_running_loop()
             sync_storage.append(connection._path)
         except RuntimeError:
             pass
-    return original_operation(connection, operation)
+    return original_operation(connection, operation, **kwargs)
 
 
 storage_runtime.Connection._operation = record_operation

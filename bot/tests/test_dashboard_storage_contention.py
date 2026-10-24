@@ -1,7 +1,7 @@
 """Exercise auth reads against the real image/locking adapter and a fake PG pool."""
 import asyncio
 from concurrent.futures import ThreadPoolExecutor
-from contextlib import nullcontext
+from contextlib import nullcontext, contextmanager
 import hashlib
 import json
 import os
@@ -33,7 +33,11 @@ class Result:
 class FakePG:
     def __init__(self,pool):self.pool=pool;self.path=None;self.staged={}
     def pipeline(self):return nullcontext()
+    def __enter__(self):return self
+    def __exit__(self,kind,value,trace):
+        self.rollback() if kind else self.commit()
     def execute(self,sql,args=()):
+        if sql.startswith('SET TRANSACTION'):return Result(None)
         if 'SELECT version' in sql:return Result((1,))
         if 'SELECT revision,sha256,size' in sql:
             time.sleep(.002)
@@ -77,6 +81,13 @@ class ImageAdapterTests(unittest.IsolatedAsyncioTestCase):
         self.enterContext(patch.dict(os.environ,{'DATA_DIR':str(root)}))
         self.enterContext(patch.object(store,'scope',return_value='a'*64))
         self.enterContext(patch.object(store,'pool',return_value=self.pool))
+        @contextmanager
+        def read_connection():
+            db=self.pool.getconn()
+            try:
+                with db:yield db
+            finally:self.pool.putconn(db)
+        self.enterContext(patch.object(store,'read_connection',read_connection))
         self.enterContext(patch.object(store,'live_access_gate'))
         self.enterContext(patch.object(store,'database_lock',side_effect=lambda db,path:setattr(db,'path',path)))
         self.enterContext(patch.object(store,'write_image',side_effect=self.pool.write))
@@ -167,6 +178,30 @@ class ImageAdapterTests(unittest.IsolatedAsyncioTestCase):
 
 
 class BusyResponseTests(unittest.IsolatedAsyncioTestCase):
+    async def test_failed_ban_load_is_not_cached_as_an_empty_verified_list(self):
+        from utils import dashboard_access
+        from psycopg_pool import PoolTimeout
+        with patch.object(dashboard_access,'_ban_cache_loaded',False), patch.object(dashboard_access,'_ban_cache',{'123':{'reason':'retained'}}), patch.object(dashboard_access.db_paths,'connect',side_effect=PoolTimeout('synthetic pool unavailable')):
+            with self.assertRaises(PoolTimeout):await dashboard_access.load()
+            self.assertFalse(dashboard_access._ban_cache_loaded)
+            self.assertIn('123',dashboard_access._ban_cache)
+
+    async def test_pool_timeout_is_a_bounded_unavailable_response_without_secret_details(self):
+        from fastapi import FastAPI
+        from psycopg_pool import PoolTimeout
+        import httpx
+        app=FastAPI()
+        async def handler(request,error):return storage_errors.busy_response()
+        app.add_exception_handler(PoolTimeout,handler)
+        @app.get('/check')
+        async def unavailable():raise PoolTimeout('PRIVATE connection detail')
+        async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app),base_url='http://fixture') as client:
+            response=await client.get('/check')
+        self.assertTrue(storage_errors.is_busy(PoolTimeout()))
+        self.assertEqual(response.status_code,503)
+        self.assertEqual(response.headers['retry-after'],'2')
+        self.assertNotIn('PRIVATE',response.text)
+
     async def test_busy_requests_remain_unavailable_and_logs_are_bounded(self):
         from fastapi import FastAPI
         import httpx

@@ -1568,7 +1568,7 @@ def test_custom_routing_keeps_heartbeats_alive_when_all_postgres_connections_are
         db.execute("INSERT INTO custom_bots(guild_id,user_id,granted_by,active_bot_id,lease_until,runtime_id) VALUES('99','1','1','200',?,'worker')", (time.time()+60,))
     custom_bots.initialize_assignments()
     pool = store.pool()
-    held = [pool.getconn() for _ in range(4)]
+    held = [pool.getconn() for _ in range(pool.max_size)]
     # Even an exclusive snapshot/backup gate must not hide ordinary guilds.
     held[0].execute('SELECT pg_advisory_xact_lock(730196285)')
     custom_bots._cached_until = 0
@@ -1659,6 +1659,9 @@ def test_same_image_waiters_do_not_exhaust_pool_needed_by_transaction_owner(pg, 
     def read(index):
         with sqlite3.connect(path) as db:
             started[index].set()
+            # Explicit transactions still serialize with the owner. Independent
+            # SELECT snapshots are covered by the separate v10 regressions.
+            db.execute('BEGIN')
             return db.execute('SELECT name FROM people').fetchone()[0]
     before = store.pool().get_stats()['requests_num']
     with ThreadPoolExecutor(max_workers=3) as executor:
@@ -1796,3 +1799,131 @@ def test_ticket_v2_permission_snapshot_uses_one_remote_lease_and_audit_is_readon
         assert before == after
     finally:
         db.close()
+
+
+def test_storage_v10_reads_answer_while_all_writer_slots_are_held(pg, tmp_path):
+    import time
+    path, _ = imported(pg, tmp_path)
+    pool = store.pool()
+    held = [pool.getconn() for _ in range(pool.max_size)]
+    try:
+        began = time.perf_counter()
+        with sqlite3.connect(path) as db:
+            assert db.execute('SELECT name FROM people').fetchone()[0] == 'Cloudy'
+        elapsed = time.perf_counter() - began
+        assert elapsed < 2, elapsed
+        assert store._read_pool is not None
+        assert pool.max_size + store._read_pool.max_size + store.routing_pool().max_size == 5
+        print('STORAGE_SPEED '+json.dumps({'scenario':'all_general_slots_held','read_seconds':elapsed,'max_connections':5}))
+    finally:
+        for db in held:pool.putconn(db)
+
+
+def test_storage_v10_committed_snapshot_does_not_wait_for_writer_and_refreshes(pg, tmp_path):
+    path, _ = imported(pg, tmp_path)
+    writer = sqlite3.connect(path)
+    reader = sqlite3.connect(path)
+    try:
+        writer.execute("UPDATE people SET name='freshly-committed'")
+        # No stale TTL and no dirty read: pending writes are invisible.
+        assert reader.execute('SELECT name FROM people').fetchone()[0] == 'Cloudy'
+        writer.commit()
+        assert reader.execute('SELECT name FROM people').fetchone()[0] == 'freshly-committed'
+        assert not reader.in_transaction and reader._postgres is None
+        reader.execute("UPDATE people SET name='writer-after-reader'")
+        reader.commit()
+        assert writer.execute('SELECT name FROM people').fetchone()[0] == 'writer-after-reader'
+    finally:writer.close();reader.close()
+
+
+def test_storage_v10_frees_postgres_before_slow_local_cache_write(pg, tmp_path, monkeypatch):
+    import threading
+    import time
+    path, _ = imported(pg, tmp_path)
+    entered, release = threading.Event(), threading.Event()
+    materialize = runtime.materialize_database
+    def slow_cache(*args):
+        entered.set()
+        assert release.wait(5)
+        return materialize(*args)
+    monkeypatch.setattr(runtime, 'materialize_database', slow_cache)
+    def update():
+        with sqlite3.connect(path) as db:db.execute("UPDATE people SET name='durable-before-cache'")
+    with ThreadPoolExecutor(max_workers=1) as worker:
+        task = worker.submit(update)
+        held = []
+        try:
+            assert entered.wait(2)
+            pool = store.pool()
+            held = [pool.getconn(timeout=.5) for _ in range(pool.max_size)]
+            with sqlite3.connect(path) as reader:
+                assert reader.execute('SELECT name FROM people').fetchone()[0] == 'durable-before-cache'
+        finally:
+            release.set()
+            for db in held:pool.putconn(db)
+            task.result(timeout=3)
+
+
+def test_storage_v10_parallel_auth_checks_keep_event_loop_responsive(pg, tmp_path, monkeypatch):
+    import time
+    from utils import user_lookup
+    imported(pg, tmp_path)
+    monkeypatch.setattr(user_lookup, 'LOOKUP_DB', str(pg/'db/lookup-v10.db'))
+    monkeypatch.setattr(user_lookup, '_schema_key', None)
+    assert asyncio.run(user_lookup.get_ban('123')) is None
+    held = [store.pool().getconn() for _ in range(store.pool().max_size)]
+    async def exercise():
+        times, gaps = [], []
+        stop = asyncio.Event()
+        async def heartbeat():
+            while not stop.is_set():gaps.append(time.perf_counter());await asyncio.sleep(.005)
+        async def read(index):
+            began=time.perf_counter();value=await user_lookup.get_ban(str(index));times.append(time.perf_counter()-began);return value
+        pulse=asyncio.create_task(heartbeat())
+        began=time.perf_counter()
+        try:
+            values=await asyncio.wait_for(asyncio.gather(*(read(i) for i in range(40))),5)
+            assert values == [None]*40
+        finally:
+            stop.set();await pulse
+        elapsed=time.perf_counter()-began
+        maximum=max((b-a for a,b in zip(gaps,gaps[1:])),default=0)
+        assert maximum < .25, maximum
+        print('STORAGE_SPEED '+json.dumps({'scenario':'40_parallel_auth_reads_writers_held','seconds':elapsed,'p95_seconds':sorted(times)[37],'max_loop_gap_seconds':maximum}))
+    try:asyncio.run(exercise())
+    finally:
+        for db in held:store.pool().putconn(db)
+
+
+def test_storage_v10_read_error_and_corruption_return_pool_leases(pg, tmp_path):
+    path, _ = imported(pg, tmp_path)
+    with sqlite3.connect(path) as db:
+        with pytest.raises(sqlite3.OperationalError):db.execute('SELECT missing_column FROM people')
+        assert db._postgres is None and not db.in_transaction
+        assert db.execute('SELECT name FROM people').fetchone()[0] == 'Cloudy'
+    runtime.release_image_cache()
+    with store.transaction() as db:db.execute('UPDATE public.cloudtix_sqlite_pages SET payload=%s WHERE scope=%s AND page=0',(b'corrupt',store.scope()))
+    with sqlite3.connect(path) as db:
+        with pytest.raises(sqlite3.DatabaseError):db.execute('SELECT name FROM people')
+        assert db._postgres is None
+
+
+def test_storage_v10_select_function_cannot_make_cache_only_writes(pg, tmp_path):
+    path, _ = imported(pg, tmp_path)
+    with sqlite3.connect(path) as db:
+        def forbidden():
+            # A SELECT callback must never turn a snapshot into an unpersisted write.
+            runtime.sqlite3.Connection.execute(db,"UPDATE people SET name='not-durable'")
+            return 1
+        db.create_function('attempt_write',0,forbidden)
+        with pytest.raises(sqlite3.OperationalError):db.execute('SELECT attempt_write()')
+        assert db.execute('SELECT name FROM people').fetchone()[0] == 'Cloudy'
+
+
+def test_storage_v10_snapshot_restores_missing_reference_without_remote_write(pg, tmp_path):
+    path, _ = imported(pg, tmp_path)
+    path.unlink()
+    with store.transaction() as db:before=db.execute('SELECT revision,sha256 FROM public.cloudtix_sqlite_images WHERE scope=%s AND path=%s',(store.scope(),'db/people.db')).fetchone()
+    with sqlite3.connect(path) as db:assert db.execute('SELECT name FROM people').fetchone()[0] == 'Cloudy'
+    assert path.read_bytes().startswith(b'CLOUDTIX_POSTGRESQL_REFERENCE_V1\n')
+    with store.transaction() as db:assert db.execute('SELECT revision,sha256 FROM public.cloudtix_sqlite_images WHERE scope=%s AND path=%s',(store.scope(),'db/people.db')).fetchone() == before

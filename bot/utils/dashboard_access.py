@@ -95,9 +95,11 @@ async def load(force: bool = False) -> None:
                             "expires_at": int(expires_at or 0),
                         }
         except Exception as exc:
-            print(f"[dashboard_access] load failed: {exc}")
-            _ban_cache_loaded = True
-            return
+            print(f"[dashboard_access] load failed: {type(exc).__name__}")
+            # A transient storage failure is not an empty, verified ban list.
+            # Retry later and let the request remain unavailable meanwhile.
+            _ban_cache_loaded = False
+            raise
 
         _ban_cache.clear()
         _ban_cache.update(bans)
