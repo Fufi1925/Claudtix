@@ -57,11 +57,17 @@ if [ "${2:-false}" = true ]; then
 fi
 # A successful marker is written only after all requested steps succeeded.
 runuser -u cloudtix -- /opt/cloudtix/venv/bin/python -c 'import discord,fastapi,aiosqlite,psycopg,PIL; print("[Einrichtung] Python-Importprüfung erfolgreich.")'
+# These non-secret markers are written by root with umask 077, but must be
+# readable by the cloudtix account that verifies and runs the application.
+# BEGIN INSTALL METADATA
 printf '%s\n' "${2:-false}" > /opt/cloudtix/dashboard-installed
+chmod 0644 /opt/cloudtix/dashboard-installed
 python3 - "${3:?Paketkennung fehlt}" <<'PY'
 import json, pathlib, sys
 path = pathlib.Path('/opt/cloudtix/installed.json')
 path.write_text(json.dumps({'stamp': sys.argv[1]}), encoding='utf-8')
 path.chmod(0o644)
 PY
+# END INSTALL METADATA
+runuser -u cloudtix -- /opt/cloudtix/venv/bin/python /opt/cloudtix/app/desktop/host/check_install.py "${3:?Paketkennung fehlt}"
 echo '[Einrichtung] Installation abgeschlossen. Der Bot wird jetzt automatisch gestartet.'

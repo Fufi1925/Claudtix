@@ -275,7 +275,10 @@ func (a *App) install() error {
 	if err = a.execWSL("--distribution", distro, "--user", "root", "--exec", "/bin/bash", "--noprofile", "--norc", scriptPath, zipPath, fmt.Sprint(dashboard), stamp); err != nil {
 		return errors.New("Die Bot-Installation ist fehlgeschlagen. Den konkreten Paket-/Windows-Fehler im Protokoll prüfen. Mit demselben ENV-Block kann die Einrichtung fortgesetzt werden")
 	}
-	if _, err = a.query("--distribution", distro, "--user", "cloudtix", "--exec", "/opt/cloudtix/venv/bin/python", "/opt/cloudtix/app/desktop/host/check_install.py", stamp); err != nil {
+	if output, checkErr := a.query("--distribution", distro, "--user", "cloudtix", "--exec", "/opt/cloudtix/venv/bin/python", "/opt/cloudtix/app/desktop/host/check_install.py", stamp); checkErr != nil {
+		if strings.TrimSpace(output) != "" {
+			a.log(output)
+		}
 		return errors.New("Die Installation wurde noch nicht vollständig bestätigt. Bot startet erst nach erfolgreicher Prüfung; Protokoll speichern und Einrichtung erneut starten")
 	}
 	if err = atomicWrite(filepath.Join(a.root, "installed.txt"), []byte(stamp)); err != nil {

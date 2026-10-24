@@ -1,0 +1,24 @@
+CloudTIX PC Host v9 - Abschlusspruefung repariert
+
+Neue Pruefung:
+- Root schreibt den echten Metadatenabschnitt des Installers mit umask 077.
+- Eine andere, unprivilegierte Linux-UID fuehrt den echten Installationspruefer aus.
+- Altfehler (root/0600) wird reproduziert; reparierter Marker, erneuter Lauf und
+  weiterhin abgelehnte fehlende Website-Dateien werden geprueft.
+- Lokal: vier Tests in einem netzwerkisolierten Container, echte Python-Abhaengigkeiten
+  (Python 3.11.17) und offizielles Node 24.22.1.
+- CI: Python 3.12, echtes Node/npm, synthetische Import-Fixtures fuer Drittanbieter-
+  Python-Module. Ausdruecklicher sudo-Aufruf verhindert einen uebersprungenen UID-Test.
+- Sichere Diagnosekategorien geben keine beliebigen Exception-Inhalte aus.
+
+Weitere Veroeffentlichungsgates: Node-Installer-Regressionen, kompletter Next.js-
+Produktionsbuild, echter Website-Smoke mit synthetischer API/OAuth und nativer
+Windows-Build/Go-Tests. Quellcommit und Lauf stehen in den Release-Notizen.
+
+Kein echter Discord-Login oder produktiver DB-Zugriff. Kein vollstaendiger
+WSL-/BIOS-/Neustartablauf auf dem Ziel-PC. Der echte MSI-Test bleibt optional.
+Bestehende Drittanbieter-Sicherheitswarnungen bleiben offen.
+
+Alte EXE beenden, v9 oeffnen und gespeicherten ENV starten. Keine Daten loeschen.
+Website: http://localhost:3000
+OAuth2-Redirect: http://localhost:3000/api/auth/callback/discord

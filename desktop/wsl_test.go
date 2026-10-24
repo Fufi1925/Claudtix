@@ -65,7 +65,7 @@ func TestStartRequiresActualLinuxInstallationProof(t *testing.T) {
 					if installed && complete {
 						return "verified", nil
 					}
-					return "incomplete", errors.New("missing package")
+					return "LOCAL_ACCESS: fixture unreadable marker", errors.New("missing package")
 				}
 				if strings.Contains(all, "wslpath") {
 					return "/mnt/c/fixture", nil
@@ -87,6 +87,9 @@ func TestStartRequiresActualLinuxInstallationProof(t *testing.T) {
 			}
 			if !complete && (err == nil || a.installed) {
 				t.Fatal("incomplete install allowed to start")
+			}
+			if !complete && !strings.Contains(strings.Join(a.logs, "\n"), "LOCAL_ACCESS") {
+				t.Fatal("final Linux failure detail was discarded")
 			}
 		})
 	}

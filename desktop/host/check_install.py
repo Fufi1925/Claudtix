@@ -2,6 +2,7 @@
 import json
 from pathlib import Path
 import sys
+import subprocess
 
 
 def verify(expected, *, base=Path('/opt/cloudtix')):
@@ -25,10 +26,23 @@ def verify(expected, *, base=Path('/opt/cloudtix')):
     return True
 
 
+def failure_message(error):
+    # Fixed categories only: never echo arbitrary paths, URLs or driver errors.
+    if isinstance(error, PermissionError):
+        return 'LOCAL_ACCESS: Eine Installationsdatei ist für den Bot-Benutzer nicht lesbar. Einrichtung erneut ausführen.'
+    if isinstance(error, FileNotFoundError):
+        return 'LOCAL_FILES: Eine notwendige Installationsdatei fehlt.'
+    if isinstance(error, ModuleNotFoundError):
+        return 'LOCAL_DEPENDENCY: Eine Python-Abhängigkeit fehlt.'
+    if isinstance(error, (subprocess.SubprocessError, OSError)):
+        return 'LOCAL_RUNTIME: Node/npm oder eine lokale Datei konnte nicht geprüft werden.'
+    return 'LOCAL_CHECK: Installationsprüfung nicht erfolgreich (' + type(error).__name__ + ').'
+
+
 if __name__ == '__main__':
     try:
         verify(sys.argv[1])
         print('CloudTIX-Installation vollständig geprüft.')
     except Exception as error:
-        print('CloudTIX-Installation unvollständig: ' + type(error).__name__)
+        print('CloudTIX-Installation unvollständig: ' + failure_message(error))
         sys.exit(1)

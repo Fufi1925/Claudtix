@@ -1,4 +1,4 @@
-# CloudTIX PC Host v8 — vollständigen ENV-Block einfügen und starten
+# CloudTIX PC Host v9 — vollständigen ENV-Block einfügen und starten
 
 Der Windows-Starter hostet den Discord-Bot und das Dashboard auf deinem PC. Eine Domain ist nicht
 nötig. Er enthält den Bot und seine Assets, aber keine echten Zugangsdaten oder
@@ -24,7 +24,7 @@ zusätzlich Zeit und Speicher. Die folgenden v6-/v7-Angaben sind historische St�
 ## Nur ein Eingabefeld
 
 1. Die neue EXE aus dem privaten GitHub-Release herunterladen (ZIP alternativ vollständig
-   entpacken) und **CloudTIX-PC-Host-v8.exe** öffnen. Der Assistent öffnet sich
+   entpacken) und **CloudTIX-PC-Host-v9.exe** öffnen. Der Assistent öffnet sich
    lokal im Browser. Die alte EXE vorher über „Starter beenden“ schließen.
 2. Den **gesamten** Railway-Export aus Variables → Raw Editor → ENV einfügen
    oder als vollständige `.env`-Datei laden. Auch 100+ Variablen und mehrzeilige
@@ -193,7 +193,7 @@ vollständigen Bot-Start oder die Zuordnung des vorhandenen Datenbestands.
 Python 3, Go ab 1.24:
 
 ```
-python desktop/build.py --go go --output artifacts/CloudTIX-PC-Host-v8.exe
+python desktop/build.py --go go --output artifacts/CloudTIX-PC-Host-v9.exe
 cd desktop
 go test -race -count=1 ./...
 go vet ./...
@@ -261,3 +261,19 @@ sauberem Upgrade, echtem Offline-`npm install`, Hashfehler, Downloadfehler,
 defektem npm, unsicheren Archivpfaden und Wiederherstellung nach fehlgeschlagenem
 Ordnerwechsel. Die bisherigen v6-Testergebnisse oben sind historische Prüfungen;
 der neue Windows-Build dokumentiert seine eigenen Ergebnisse im GitHub-Lauf.
+
+## Version 9 – Abschlussprüfung nach erfolgreichem Build
+
+v8 schrieb den nicht geheimen Website-Statusmarker als root mit `umask 077`.
+Der anschließend als `cloudtix` ausgeführte Prüfer konnte die Datei nicht lesen;
+der vollständig erfolgreiche Website-Build wurde deshalb noch nicht gestartet.
+v9 setzt beide Statusdateien ausdrücklich lesbar (0644); das übergeordnete
+Profil bleibt privat (0700). Daten, Secrets und WSL-Distributionen bleiben erhalten.
+
+Der Installer führt die vollständige Prüfung vor seiner Erfolgsmeldung unter
+dem tatsächlichen Bot-Benutzer aus. Fehler erhalten feste Kategorien wie
+`LOCAL_ACCESS`, deren Ausgabe der Starter bewahrt. Beliebige Exception-Inhalte
+mit möglichen Secrets werden nicht ausgegeben. Ein Root-/Worker-Regressionstest
+führt den echten Metadatenabschnitt bei `umask 077` aus, reproduziert den alten
+Zugriffsfehler mit anderer UID und prüft Reparatur, Wiederholung und Ablehnung
+fehlender Website-Dateien. Keine Lockerung der Discord- oder Dashboard-Rechte.

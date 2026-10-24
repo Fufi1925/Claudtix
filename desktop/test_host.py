@@ -261,6 +261,19 @@ class StorageSafety(unittest.TestCase):
             self.assertTrue(all(sql.startswith(('SET TRANSACTION', 'SELECT')) for sql in queries))
 
 
+class InstallFailureDiagnostics(unittest.TestCase):
+    def test_failure_categories_never_echo_exception_details(self):
+        checker = module('pc_install_diagnostics', HERE/'host/check_install.py')
+        cases = [(PermissionError('PRIVATE'), 'LOCAL_ACCESS'), (FileNotFoundError('PRIVATE'), 'LOCAL_FILES'),
+                 (ModuleNotFoundError('PRIVATE'), 'LOCAL_DEPENDENCY'),
+                 (subprocess.CalledProcessError(1,['PRIVATE']), 'LOCAL_RUNTIME'), (RuntimeError('PRIVATE'), 'LOCAL_CHECK')]
+        for error, category in cases:
+            with self.subTest(category=category):
+                message = checker.failure_message(error)
+                self.assertIn(category,message)
+                self.assertNotIn('PRIVATE',message)
+
+
 class WebsiteInstallation(unittest.TestCase):
     def test_previous_bot_only_marker_requires_website_installation(self):
         checker = module('pc_install_checker_marker', HERE/'host/check_install.py')
