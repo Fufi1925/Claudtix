@@ -57,3 +57,57 @@ tokens or create an extra production bot instance for it.
 before its final run so they are included. Review candidates manually: being in a
 test file does not automatically make a credential safe. The scan is heuristic
 and does not certify all formats or rewrite old Git history.
+
+## Verified production runtimes and isolated stack
+
+The current Dockerfiles pin Python 3.11.17 and Node 24.22.1; Python requirements
+are constrained by `requirements-release.lock`. Both images were built and tested,
+not merely type-checked on the workspace's different interpreter.
+
+For a clean committed checkout, `python tools/release_check/prepare_context.py`
+exports only tracked files to a new temporary directory and adds the current
+complete tester history there. It does not modify the checkout or copy `.git`
+credentials/untracked state. Build that directory with the managed local Docker
+socket; keep registry/proxy configuration unchanged. A writable `BUILDX_CONFIG`
+may be needed in this managed workspace. Outside the proxy environment the
+optional CA secret can be omitted; never disable TLS verification.
+
+```bash
+docker --host=unix:///var/run/docker.sock build --secret id=proxy_ca,src=/etc/ssl/certs/ca-certificates.crt -t cloudtix-main:release-locked -f Dockerfile <exported-context>
+docker --host=unix:///var/run/docker.sock build --secret id=proxy_ca,src=/etc/ssl/certs/ca-certificates.crt -t cloudtix-status:release-locked -f statusbot/Dockerfile <exported-context>
+python tools/release_check/staging_smoke.py
+```
+
+`staging_smoke.py` expects the tracked fixture source at
+`/workspace/scratch/cloudtix-docker-release` for its storage suite. The main and
+status images remain separate. The script creates a fresh TLS PostgreSQL fixture,
+uses a network-none loopback namespace, runs 122 storage tests with the production
+interpreter, then runs the real start/supervisor paths with fixture-only Discord
+login/branding. It tests API authorization, settings, cross-guild isolation,
+restart/backups/persistence, independent dashboard/nginx and orderly shutdown.
+No external ports, production secrets or volumes are used; containers/certificates
+are removed even on failure. `--skip-storage-suite` repeats only the stack fixture
+and explicitly records that no new full storage suite was executed.
+
+`runtime_suite.py` is run **inside** the main production image, with a read-only
+tracked source mount at `/source` and result directory at `/results`. It copies
+only safe source to temporary storage, sanitizes its child environment and runs
+all 197 bot programs plus boot/Louckup/recovery/package/model checks. Optional exact
+builder dependencies mount at `/node-dependencies` for JS-assisted fixtures.
+A full current Node suite runs with `node --test --test-concurrency=2 tests/*.test.cjs`
+inside the `dashboard-builder` target. Docker network-none still permits loopback
+mocks. A skipped optional YouTube/live test is not a confirmed live interaction.
+
+The production nginx variant is checked without changing historical evidence:
+
+```bash
+python tools/optimization/nginx_check.py --image cloudtix-main:release-locked --output analysis/railway_release/nginx.json
+python tools/release_check/project_traffic.py --baseline-calibration analysis/railway_release/calibration-before.json --after-calibration analysis/railway_release/calibration-after.json --nginx-calibration analysis/railway_release/nginx.json --output analysis/railway_release/projection.json
+python tools/release_check/secret_scan.py --output analysis/railway_release/secret-scan.json
+```
+
+Calibrate both revisions in separate Python processes using the **same** production
+image and the existing `measure.py`; compare only like workloads. Node/Python/Opus
+versions, local image IDs and source hashes are recorded under
+`analysis/railway_release/`. Real Railway savings require a later comparable live
+window. All commands above are local; none pushes or deploys.

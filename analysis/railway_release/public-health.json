@@ -1,0 +1,47 @@
+{
+  "https://cloudtix.up.railway.app/api/health": {
+    "status": 200,
+    "content_type": "application/json",
+    "body_bytes_sampled": 15,
+    "json_keys": [
+      "status"
+    ],
+    "health_fields": {
+      "status": "ok"
+    }
+  },
+  "https://cloudtix.up.railway.app/health": {
+    "status": 200,
+    "content_type": "application/json",
+    "body_bytes_sampled": 110,
+    "json_keys": [
+      "status",
+      "bot",
+      "bot_ready",
+      "bot_responsive",
+      "guild_count",
+      "dashboard"
+    ],
+    "health_fields": {
+      "status": "ok",
+      "bot_ready": true
+    }
+  },
+  "https://cloudtix-status.up.railway.app/api/health": {
+    "error_type": "HTTPError",
+    "status": 404
+  },
+  "https://cloudtix-status.up.railway.app/health": {
+    "status": 200,
+    "content_type": "application/json; charset=utf-8",
+    "body_bytes_sampled": 87,
+    "json_keys": [
+      "status",
+      "watching",
+      "main_state"
+    ],
+    "health_fields": {
+      "status": "ok"
+    }
+  }
+}

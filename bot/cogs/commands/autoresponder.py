@@ -136,7 +136,7 @@ class AutoResponder(commands.Cog):
 
     @commands.Cog.listener()
     async def on_message(self, message):
-        if message.author == self.bot.user:
+        if message.guild is None or message.author == self.bot.user:
             return
 
         async with aiosqlite.connect(DB_PATH) as db:

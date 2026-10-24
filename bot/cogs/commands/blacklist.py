@@ -185,7 +185,7 @@ class Blacklist(commands.Cog):
 
     @commands.Cog.listener()
     async def on_message(self, message):
-        if message.author.bot:
+        if message.guild is None or message.author.bot:
             return
 
         guild_id = str(message.guild.id)

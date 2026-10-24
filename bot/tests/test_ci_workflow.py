@@ -206,9 +206,11 @@ def test_versions_match_the_container(data):
     # to something it refuses to run on.
     package = read(os.path.join(ROOT, "dashboard", "package.json"))
     if '"next": "^14' in package:
+        configured = re.search(r'node-version:\s*"(\d+)(?:\.(\d+))?"', raw)
+        version = (int(configured.group(1)), int(configured.group(2) or 0)) if configured else (0, 0)
         check("the node version is pinned past next's minimum",
-              re.search(r'node-version:\s*"18\.\d+"', raw) is not None,
-              "next 14 needs >=18.17; a bare \"18\" may resolve lower")
+              version >= (18, 17),
+              "next 14 needs >=18.17, including supported newer LTS releases")
 
 
 # ══════════════════════════════════════════════════════════════════════

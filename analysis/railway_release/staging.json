@@ -1,0 +1,66 @@
+{
+  "boundary": "full production images; isolated synthetic TLS PostgreSQL; shared network-none loopback; fixture Discord login; not live Discord/OAuth/Voice E2E",
+  "tls_suite_exit": null,
+  "tls_suite_note": "Skipped explicitly on fixture rerun; use prior python311-tls.log, not a new suite pass",
+  "startup_probe": {
+    "/api/health": {
+      "status": 200
+    },
+    "/health": {
+      "status": 200,
+      "bot_ready": true,
+      "bot_responsive": true
+    },
+    "/api/bot/rp-assistant/123456789012345678": {
+      "status": 401,
+      "error_type": "HTTPError"
+    },
+    "workers": {
+      "frontend": 26,
+      "dashboard": 27,
+      "bot": 28
+    }
+  },
+  "settings_and_fixture": "settings refreshed, guilds isolated, persisted fixture retained",
+  "recovery_probe": {
+    "/api/health": {
+      "status": 200
+    },
+    "/health": {
+      "status": 200,
+      "bot_ready": true,
+      "bot_responsive": true
+    },
+    "/api/bot/rp-assistant/123456789012345678": {
+      "status": 401,
+      "error_type": "HTTPError"
+    },
+    "workers": {
+      "frontend": 26,
+      "dashboard": 27,
+      "bot": 569
+    }
+  },
+  "website_samples": [
+    200,
+    200,
+    200,
+    200,
+    200,
+    200,
+    200,
+    200,
+    200,
+    200
+  ],
+  "after_restart_persistence": "settings refreshed, guilds isolated, persisted fixture retained",
+  "verified_backups": 2,
+  "resource_sample": "{\"BlockIO\":\"201kB / 17.9MB\",\"CPUPerc\":\"9.32%\",\"Container\":\"cloudtix-stage-app-49560\",\"ID\":\"38f40fc55505\",\"MemPerc\":\"48.67%\",\"MemUsage\":\"237.6MiB / 488.3MiB\",\"Name\":\"cloudtix-stage-app-49560\",\"NetIO\":\"0B / 0B\",\"PIDs\":\"59\"}",
+  "postgres_tables": 7,
+  "status_health": "200",
+  "shutdown": {
+    "exit_code": 0,
+    "oom_killed": false
+  },
+  "passed": true
+}

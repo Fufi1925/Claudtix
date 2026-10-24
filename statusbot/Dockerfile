@@ -1,3 +1,4 @@
+# syntax=docker/dockerfile:1
 # The status bot runs as its own Railway service.
 #
 # Not a second process in the main container: when Railway restarts that
@@ -6,12 +7,15 @@
 # when it is supposed to report. Two containers die separately, which is
 # the entire reason this is a separate service.
 
-FROM python:3.11-slim
+FROM python:3.11.17-slim-bookworm
 
 WORKDIR /app
 
 COPY statusbot/requirements.txt ./requirements.txt
-RUN pip install --no-cache-dir -r requirements.txt
+COPY requirements-release.lock ./constraints.txt
+RUN --mount=type=secret,id=proxy_ca \
+    if [ -f /run/secrets/proxy_ca ]; then export PIP_CERT=/run/secrets/proxy_ca; fi; \
+    pip install --no-cache-dir -c constraints.txt -r requirements.txt && pip check
 
 COPY statusbot/ ./statusbot/
 COPY bot/assets/emojis/cloudtix/ ./statusbot/assets/emojis/cloudtix/

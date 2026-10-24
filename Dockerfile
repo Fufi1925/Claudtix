@@ -1,15 +1,16 @@
+# syntax=docker/dockerfile:1
 # CloudTIX - Single Railway Deployment
 # Bot + Dashboard together in one container
 
 # Export every available commit during each build, without shipping .git.
-FROM python:3.11-slim AS history-builder
+FROM python:3.11.17-slim-bookworm AS history-builder
 RUN apt-get update && apt-get install -y --no-install-recommends git && rm -rf /var/lib/apt/lists/*
 WORKDIR /source
 COPY . ./
 RUN python tools/freeze_history.py && python tools/build_self_test_sources.py
 
 # Stage 1: Build Dashboard
-FROM node:18-alpine AS dashboard-builder
+FROM node:24.22.1-bookworm-slim AS dashboard-builder
 
 WORKDIR /app/dashboard
 
@@ -25,83 +26,46 @@ ARG NEXT_PUBLIC_ADMIN_IDS=""
 ENV NEXT_PUBLIC_BRAND_NAME=${NEXT_PUBLIC_BRAND_NAME}
 ENV NEXT_PUBLIC_BRAND_NAME_WORD=${NEXT_PUBLIC_BRAND_NAME_WORD}
 ENV NEXT_PUBLIC_ADMIN_IDS=${NEXT_PUBLIC_ADMIN_IDS}
+ENV NEXT_TELEMETRY_DISABLED=1
 
 COPY dashboard/package.json dashboard/package-lock.json* ./
-RUN npm install
+RUN --mount=type=secret,id=proxy_ca \
+    if [ -f /run/secrets/proxy_ca ]; then export NODE_EXTRA_CA_CERTS=/run/secrets/proxy_ca; fi; \
+    npm ci --no-audit --no-fund
 
 COPY dashboard/ ./
 RUN npm run build
 
-# Stage 2: Production
-FROM python:3.11-slim
+# Assemble application files before adding them to the dependency-heavy image.
+# In particular, VFS builders must not snapshot the whole Python runtime for
+# every small COPY. The runtime receives exactly the same /app layout once.
+FROM scratch AS app-files
+COPY bot/ /app/bot/
+COPY --from=history-builder /source/bot/deploy_history.json /app/bot/deploy_history.json
+COPY --from=history-builder /source/self-test-sources.zip /app/self-test-sources.zip
+COPY louckup/ /app/louckup/
+COPY --from=dashboard-builder /app/dashboard/node_modules/typescript/lib/typescript.js /app/self-test-tooling/typescript.js
+COPY --from=dashboard-builder /app/dashboard/.next/standalone /app/dashboard/standalone
+COPY --from=dashboard-builder /app/dashboard/.next/static /app/dashboard/standalone/.next/static
+COPY --from=dashboard-builder /app/dashboard/public /app/dashboard/standalone/public
+COPY --chmod=755 start.sh /app/start.sh
+COPY tools/aiven_readiness.py tools/aiven_deploy_backup.py tools/aiven_legacy_capture.py tools/service_supervisor.py tools/frontend.nginx.conf /app/tools/
 
+# Stage 2: Production. Keep Python 3.11; use supported Node 24 LTS consistently.
+FROM python:3.11.17-slim-bookworm AS runtime
 WORKDIR /app
-
-# Install curl plus the SAME Node major version used to build the dashboard.
-# Debian's default "nodejs" package lags behind and is not pinned, which made
-# the build and runtime environments drift apart.
-RUN apt-get update && \
-    apt-get install -y --no-install-recommends curl ca-certificates gnupg ffmpeg libopus0 tzdata nginx-light && \
-    curl -fsSL https://deb.nodesource.com/setup_18.x | bash - && \
-    apt-get install -y --no-install-recommends nodejs && \
-    apt-get purge -y gnupg && apt-get autoremove -y && \
-    rm -rf /var/lib/apt/lists/*
-
-# Install Python dependencies
-COPY bot/requirements.txt ./requirements.txt
-COPY bot/requirements-test.txt ./requirements-test.txt
-RUN pip install --no-cache-dir -r requirements.txt -r requirements-test.txt
-
-# Copy bot code
-COPY bot/ ./bot/
-COPY --from=history-builder /source/bot/deploy_history.json ./bot/deploy_history.json
-COPY --from=history-builder /source/self-test-sources.zip ./self-test-sources.zip
-
-# Louckup — eigener Bereich unter /louckup (eigene OAuth-App, eigene DB).
-# Eigene requirements, damit der Bereich auch allein laufen kann; die
-# Pakete landen im selben Interpreter wie der Hauptbot.
-COPY louckup/ ./louckup/
-RUN pip install --no-cache-dir -r ./louckup/requirements.txt
-
-# Die Deploy-Historie fuer den Tester-Reiter.
-#
-# Im fertigen Image gibt es kein .git -- oben wird nur bot/ und
-# dashboard/ kopiert. Der Reiter zeigt aber, was zuletzt ausgeliefert
-# wurde, und braucht die Angaben zur Laufzeit.
-#
-# Erzeugt wird die Datei *vor* dem Build mit
-#
-#     python tools/freeze_history.py
-#
-# und sie liegt dann als bot/deploy_history.json im Kontext. Sie wird
-# oben mit `COPY bot/` mitkopiert.
-#
-# Warum nicht einfach .git ins Image kopieren und hier `git log`
-# aufrufen: .git enthaelt die komplette Geschichte und unter Umstaenden
-# Zugangsdaten in .git/config. Das gehoert in kein Laufzeit-Image.
-#
-# Fehlt die Datei, faellt der Reiter auf `git log` zurueck und zeigt
-# lokal trotzdem etwas. Im Image bleibt er dann leer -- unschoen, aber
-# kein Grund, den Deploy abzubrechen.
-RUN test -f bot/deploy_history.json \
-    && echo "[build] deploy history present" \
-    || echo "[build] no deploy history -- tester tab will be empty"
-
-# A single compiler fixture runs the real popover geometry test without npm/network.
-COPY --from=dashboard-builder /app/dashboard/node_modules/typescript/lib/typescript.js ./self-test-tooling/typescript.js
-
-# Copy dashboard standalone build
-COPY --from=dashboard-builder /app/dashboard/.next/standalone ./dashboard/standalone
-COPY --from=dashboard-builder /app/dashboard/.next/static ./dashboard/standalone/.next/static
-COPY --from=dashboard-builder /app/dashboard/public ./dashboard/standalone/public
-
-# Copy start script
-COPY start.sh ./start.sh
-COPY tools/aiven_readiness.py ./tools/aiven_readiness.py
-COPY tools/aiven_deploy_backup.py ./tools/aiven_deploy_backup.py
-COPY tools/aiven_legacy_capture.py ./tools/aiven_legacy_capture.py
-COPY tools/service_supervisor.py tools/frontend.nginx.conf ./tools/
-RUN chmod +x start.sh
+COPY --from=dashboard-builder /usr/local/bin/node /usr/local/bin/node
+COPY bot/requirements.txt bot/requirements-test.txt /tmp/cloudtix-requirements/
+COPY louckup/requirements.txt /tmp/cloudtix-requirements/louckup.txt
+COPY requirements-release.lock /tmp/cloudtix-requirements/constraints.txt
+RUN --mount=type=secret,id=proxy_ca \
+    if [ -f /run/secrets/proxy_ca ]; then export PIP_CERT=/run/secrets/proxy_ca; fi; \
+    apt-get update && \
+    apt-get install -y --no-install-recommends curl ca-certificates ffmpeg libopus0 tzdata nginx-light libstdc++6 libatomic1 && \
+    pip install --no-cache-dir -c /tmp/cloudtix-requirements/constraints.txt -r /tmp/cloudtix-requirements/requirements.txt -r /tmp/cloudtix-requirements/requirements-test.txt -r /tmp/cloudtix-requirements/louckup.txt && \
+    pip check && \
+    rm -rf /var/lib/apt/lists/* /tmp/cloudtix-requirements
+COPY --from=app-files /app/ /app/
 
 # Environment
 ENV PYTHONUNBUFFERED=1

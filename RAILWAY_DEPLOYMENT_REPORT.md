@@ -1,318 +1,323 @@
-# CloudTIX: abschließende Release-Prüfung
+# CloudTIX – geprüfter Release und Railway-Bestandsaufnahme
 
-Stand: 24. Oktober 2026. **Lokal geprüft und zur weiteren Freigabe vorbereitet;
-nicht gepusht, nicht gemergt, nicht deployt. Produktiver Rollout bleibt gesperrt.**
+Stand: 24.10.2026, abschließende lokale Prüfung. **Kein Push, Merge oder Deployment
+und keine produktive Konfigurations-, Secret- oder Datenänderung.**
 
-Die Anmeldung der Railway-App wurde vom Nutzer erneut bestätigt. Die danach
-verfügbaren Railway-Lesewerkzeuge scheitern jedoch mit `MCP -32001: Unknown tool`
-(unter anderem `railway.describe-environment`, `railway.list-projects` und
-`railway.get-status`). Die Plugin-Verwaltung meldet Railway als installiert und
-aktiviert. Dieser Schnittstellenfehler ist **kein Nachweis eines Railway-Ausfalls**.
-Weder Live-Konfiguration noch produktive Metriken konnten damit gelesen werden.
+Die frühere Sperre wegen unbekannter MCP-Werkzeuge ist nicht mehr reproduzierbar.
+Railway-Lesezugriff und isoliertes Docker-Staging funktionieren jetzt. Der finale
+Freigabestatus und alle offenen Live-Grenzen stehen in
+[RAILWAY_RELEASE_READINESS.md](RAILWAY_RELEASE_READINESS.md).
+Der vorherige Prüfbericht bleibt im Git-Commit `ef321599` vollständig erhalten.
 
-Der Nutzer hat keine zusätzliche Testumgebung oder eigene Tests bestätigt
-(„alles ist im code … keine weiteren test …“). Es wurde keine isolierte
-Discord-/OAuth-Staging-Konfiguration nachgewiesen. Gemäß dem ausdrücklichen
-Auftrag erfolgt deshalb kein ungetesteter Live-Rollout. Eine spätere ausdrückliche
-Push-Freigabe ist zusätzlich erforderlich; „Weiter“ ersetzt diese nicht.
+## 1. Railway-Verbindung und richtiges Projekt
 
-## 1. Git, Ausgangsstand und Rückweg
+Die aktuellen Werkzeuge wurden aus dem tatsächlich verfügbaren Toolkatalog samt
+TypeScript-Aufrufschema geprüft. Erfolgreich verwendet wurden unter anderem:
 
-| Gegenstand | Geprüfter Stand |
-|---|---|
-| Repository | `Fufi1925/Claudtix` |
-| Ausgangscommit / zuletzt abgerufenes `origin/main` | `03af2b1792e65ba0fe1d6d22e86c1be6822d70c0` |
-| Bestehender Optimierungscommit | `b6fec57a936b4922a5b3e8f8c81004183d5c9473` |
-| Arbeitsbranch | `perf/railway-optimization` |
-| Vorhandener Backup-Branch | `backup/before-railway-optimization` → `03af2b17` |
-| Zusätzlicher lokaler Backup-Branch | `backup/origin-main-before-release-20261024-133945` → `03af2b17` |
-| Unterschied vor dem lokalen Prüfcommit | `origin/main...perf/railway-optimization`: 0 nur auf main, 1 nur auf perf |
-| Fremde Änderungen | Beim erneuten Fetch keine neuen main-Commits; nichts überschrieben |
-| Änderungen an main / Push / Deployment | Keine |
+- `mcp__codex_apps__railway_list_projects({})`;
+- `mcp__codex_apps__railway_list_services({projectId})`;
+- `mcp__codex_apps__railway_describe_environment({projectId, environmentId})`;
+- `mcp__codex_apps__railway_describe_service({projectId, environmentId, serviceId})`;
+- `mcp__codex_apps__railway_list_deployments({projectId, environmentId, serviceId, limit})`;
+- `mcp__codex_apps__railway_environment_status({projectId, environmentId, includeSuccessful, hoursBack})`;
+- `mcp__codex_apps__railway_get_service_metrics({projectId, environmentId, serviceId, hoursBack, sampleRateSeconds, measurements})`;
+- `mcp__codex_apps__railway_get_logs({projectId, serviceId, environmentId, types, limit, startDate, endDate, filter})`.
 
-Das Arbeitsverzeichnis war zu Beginn sauber. Der separate, ältere und bereits
-veränderte main-Worktree wurde nicht verändert. Die hier beschriebenen
-Vorbereitungsänderungen werden separat auf dem Arbeitsbranch committed. Dessen
-aktuellen vollständigen Prüfcommit liefert `git rev-parse perf/railway-optimization`.
-Der Bericht enthält absichtlich nicht seinen eigenen, erst durch den Commit
-entstehenden Hash.
+Insbesondere heißen die aktuellen Logparameter `types` und `limit`, und das
+Metrikfenster `hoursBack`. Die Schemata wurden geprüft; ein angezeigter Toolname
+allein ist kein Nachweis eines funktionierenden Aufrufs.
 
-**Wichtig:** Die Backups sichern den abgerufenen Git-main-Stand. Ob genau dieser
-Commit aktuell in Railway läuft, ist unbekannt. Ein Backup des tatsächlichen
-Produktionscommits muss nach Wiederherstellung des Railway-Lesezugangs zusätzlich
-erstellt werden. Beide neuen Remote-Pushes bleiben bis zur Freigabe aus.
+Der alte `MCP -32001: Unknown tool` war ein Schnittstellen-/Toolauflösungsfehler,
+kein Beweis eines Railway-Ausfalls. Jetzt funktionieren die Tools tatsächlich;
+es wurde keine Repository-Codeänderung als vermeintliche MCP-Reparatur ausgegeben.
+Die genaue serverseitige Ursache des früheren Fehlers bleibt unbekannt.
 
-## 2. Vollständige lokale Prüfung und Korrekturen
+Die im Auftrag zunächst angegebene ID `cc07f89d-2778-4349-829d-6818f5919b3e`
+antwortet mit fehlender Rolle `viewer` (`INVALID_ARGUMENT`). Das ist ein
+Ressourcen-/Berechtigungsproblem, weder ein fehlendes Tool noch eine abgelaufene
+Anmeldung. Der Nutzer hat danach ausdrücklich diesen Ziel-Link bestätigt:
 
-`RAILWAY_COST_ANALYSIS.md`, `RAILWAY_OPTIMIZATION_RESULTS.md` und `AGENTS.md` wurden
-vollständig gelesen. Die Optimierung wurde fortgesetzt und nicht neu geschrieben.
-Die vollständige lokale Suite lief in einer wegwerfbaren Quellkopie mit
-synthetischen Einstellungen. Produktions-ENV, Datenbanken, Uploads und Tokens
-wurden nicht übernommen. Python-/Node-Netzwerkguards sperren externe Verbindungen
-der Hauptsuite; HTTP-/WebSocket-Messungen nutzen Loopback, nginx/SQL-Sondertests
-abgeschottete lokale Container. PostgreSQL-TLS-Integration nutzt ausschließlich
-einen temporären, an 127.0.0.1 gebundenen Testserver mit eigener Testauthentifizierung.
-Es gab keine echten Discord-Aktionen oder externen Lasttests.
+`https://railway.com/project/96ce3c3a-7849-4baf-90b1-0e46f0af8d34/service/0f61839e-0fab-4073-b19d-aa3068d5c554?environmentId=28bd9b17-7cd6-4011-af9f-7ad642df7ed6`
 
-| Prüfung | Ergebnis und Grenze |
-|---|---|
-| Alle 197 vorhandenen `bot/tests/test_*.py`-Programme | Exit 0 für alle 197; YouTube-Netzprüfung erwartungsgemäß übersprungen |
-| Dashboard-Node-Suite, 22 Dateien | 115 bestanden, 0 fehlgeschlagen, 0 übersprungen |
-| Vollständiger Next.js-Produktionsbuild | Exit 0, 88,21 s; Kompilierung, Lint und Typprüfung erfolgreich |
-| Separates `tsc --noEmit` | Exit 0 |
-| Vollständiges Cog-Laden ohne Discord-Login | 171 Cogs, 549 Prefix-Befehle, 74 registrierte App-Command-Einträge, 0 Ladefehler |
-| TLS-PostgreSQL-Migration/Persistenz | 122 bestanden, 166,82 s; temporäre Datenbank entfernt |
-| Optimierungs-SQL-/Parallelitätsprüfung | 100 identische parallele Dateisaves ergeben 1 Upload; beschädigte Datei repariert; 80/80 parallele Inkremente erhalten; Rollback, neue Revision und Korruptionserkennung bestanden |
-| Supervisor-Recovery und Python-PC-Host | 13 Tests und 16 Untertests bestanden; simulierte Prozesse, kein Produktionsbot |
-| Louckup-Login-/Owner-/OAuth-Ablauf mit Mocks | Alle 157 Prüfungen bestanden |
-| Desktop-Go unter Linux | 20 Top-Level-Tests bestanden, 3 optionale/helper Tests übersprungen |
-| Desktop-Windows-Testprogramm | Erfolgreich nach Windows/amd64 kompiliert; nicht unter Windows ausgeführt |
-| Desktop-UI in echtem Chromium | ENV-Import, Dateiimport, Start/Stop, Status, Fehlererhalt, Logdownload, Desktop/Mobil bestanden; keine externen Requests/JS-Fehler |
-| Compileall und Ruff | Bot/Status/Louckup kompiliert; E9 über Bot/Status sowie gepflegte F/E9-CI-Auswahl bestanden |
-| Kostenlabor / Projektionsregressionen | 14 + 5 Tests bestanden |
-| Erneute virtuelle Traffic-Simulation | 56 virtuelle Tages-Szenarien im bestehenden Labor; zusätzlich 12 Vorher/Nachher-Kombinationen nur umgesetzter Optimierungen |
-| Echtes nginx mit tatsächlicher Konfiguration | 60 JSON-Antworten je Variante: 502.920 → 175.603 HTTP-Bytes; kleine Antworten/GIF nicht gzip-komprimiert |
-| Lokaler `next start` | Start 0,396 s; Health 200, unangemeldetes Dashboard 307, private RP-API 401; beide Asset-URLs 200/304 mit immutable-Header |
+Railway CLI und lokale CLI-Anmeldung sind nicht eingerichtet; es gibt keine
+bereitgestellten Railway-Tokenvariablen oder Cloud-Zugangsbindungen. Da MCP für
+das bestätigte Projekt erfolgreich arbeitet, war kein CLI-/GraphQL-Login oder
+neues Zugangsmittel nötig. Keine Zugangsdaten wurden erzeugt, ausgegeben oder
+zwischen Verbindungen übernommen. Die lokalen Testpasswörter/-zertifikate sind
+rein synthetische, nach Testende entfernte Fixtures.
 
-Die endgültige Hauptsuite hat **199 erfolgreiche Programme**: 197 Botprogramme,
-eine Node-Suite und ein Build. Das ist keine Behauptung, jeder einzelne Pfad sei
-getestet oder ein echter Discord-/OAuth-/Voice-Liveablauf bestanden.
+## 2. Tatsächliche Produktion, lesend geprüft
 
-Der erste umfassende Lauf hatte 17 fehlgeschlagene Programme. Ursachen wurden
-gezielt korrigiert und anschließend sowohl einzeln als auch im Gesamtlauf geprüft:
-
-- Testkopie: Paketpfade und die ungefährliche getrackte `.env.example` ergänzt;
-  echte ENV-Dateien bleiben ausgeschlossen. `NO_NETWORK=1` verhindert optionale
-  echte YouTube-Abfragen. Fehlende deklarierte Louckup-Testabhängigkeiten separat
-  unter `/tmp/cloudtix-...` installiert, nicht in Produktion verändert.
-- `test_firewall.py`: Quelldateien relativ zum Repository statt zufälligem CWD.
-- Veraltete generische Testlisten: Abmeldung, Partnerschaften und RP-Assistent
-  verwenden bereits eigene Speicherformulare/private, servergebundene Daten.
-  Keine zweite globale Speicherleiste oder öffentliche Template-Übertragung
-  dieser Daten ergänzt; die jeweiligen Funktionssuiten bleiben ausgeführt.
-- Partnerschafts-Testeinladung durch einen eindeutigen Platzhalter ersetzt.
-- Dokumentationszähler von 60 auf tatsächlich vorhandene 63 Serverbereiche gesetzt.
-- Tokenförmige alte Sanitizer-Testkonstante durch einen ausdrücklich synthetisch
-  zusammengesetzten Musterwert ersetzt. Die Sanitizer-Prüfung bleibt erhalten.
-- Browser-Test wartete zu früh auf `File.text()`; wartet jetzt auf das fertige
-  Dateieinlesen. Kein Produktions-UI-Verhalten dafür geändert.
-
-### Grenzen und Warnungen
-
-Die lokale Hauptsuite verwendet Python 3.12.14 und Node 24.19.0, der vorhandene
-Dockerfile dagegen Python 3.11 und Node 18. Ein vollständiger Docker-Build und
-die native CI-Matrix 3.11/3.13 wurden hier **nicht** ausgeführt. Das muss vor einem
-Rollout in der Build-/Staging-Umgebung geprüft werden. Node 18 ist eine bestehende
-veraltete Runtime; ein Runtime-Upgrade ist eine gesondert zu testende Änderung.
-Go wurde mit dem offiziellen, SHA256-geprüften Go-1.27.3-Werkzeug ausgeführt,
-mit synthetischem eingebettetem Testpayload. Das ersetzt weder den vollständigen
-EXE-Releasebuild noch native WSL-/DPAPI-/Microsoft-Installer-Tests.
-
-Optionale Go-Skips: interaktiver Browser-Fixture-Server, vollständiges Ubuntu-Image
-und direkter Worker-Helfer. Der separate Chromium-UI-Test und Worker-Pipe-Test
-liefen erfolgreich. Die Live-YouTube-Prüfung bleibt auftragsgemäß aus.
-`audioop` meldet eine bestehende DeprecationWarning; ein Test-Dokstring eine
-Escape-SyntaxWarning. Der erfolgreiche Next-Build meldet bestehende img-/Hook-
-Lintwarnungen. Diese Warnungen sind kein belegter neuer Laufzeitfehler, aber auch
-nicht als behoben ausgewiesen.
-
-## 3. Sicherheitsprüfung der Änderungen
-
-- Routing liest bei jedem Zugriff autoritative Metadaten. Nur unveränderliche,
-  digest-geprüfte Bildbytes werden wiederverwendet; Freshness-/Lease-Grenzen
-  werden nicht erweitert. Fehler erlauben keinen lokalen Schreib-Fallback.
-- Dateideduplizierung erfolgt unter demselben PostgreSQL-Gate/Lock und prüft den
-  Remote-Payload-Hash zusätzlich; beschädigte Dateien werden weiterhin repariert.
-- Support-Snapshots gelten nur für einen Wartungsdurchlauf. Speichern invalidiert
-  vor und nach dem Commit; direkte Voice-/Berechtigungsabfragen bleiben frisch.
-  Sprache wird separat aktuell gelesen.
-- Datenbankintegrität, Backups und Wiederherstellung bleiben aktiv. Kein Pool-
-  Limit wurde ohne Nachweis erhöht; die vorhandenen Connection-Pools bleiben.
-- Private RP-ETags entstehen erst nach Authentifizierung und frischer
-  Upstream-Antwort, getrennt nach Akteur, Ziel und Inhaltsbytes. Keine öffentlich
-  gecachten Nutzer-/Serverdaten; Dateidownloads bleiben Streams.
-- Öffentliche immutable-URLs betreffen ausschließlich content-gehashte eigene
-  Logo-/Bannerdateien. GIF-Bytes, Animationen und Audio-Bitrate bleiben erhalten.
-- Voice-Zähler erfassen erfolgreiche UDP-Payload-Sendungen, keine Audioinhalte.
-  Sie sind speicherbegrenzt und keine dauerhaften Billing-Metriken.
-- Provider-Clients behalten Zugangsdaten nicht als globale Standardheader;
-  sie sind looplokal, begrenzt und werden beim Shutdown geschlossen.
-
-Der wertfreie Scan `tools/release_check/secret_scan.py` prüft getrackte Textdateien
-einschließlich gestagter neuer Dateien und verbotener ENV-/Schlüssel-/DB-Dateinamen.
-Er gibt nur Dateipfad, Zeile und Regel aus. Elf verbliebene URI-Kandidaten wurden
-manuell als vorhandene lokale/synthetische Testdaten geprüft:
-`desktop/env_test.go` (3), `desktop/main_test.go` (2), `desktop/test_host.py` (4),
-`integration_tests/test_aiven_storage.py` (1 ungültiger URL-Test),
-`tools/run_aiven_storage_tests.sh` (1 ausschließlich lokaler Testserver).
-Keine echten getrackten ENV-/Schlüssel-/DB-Dateien wurden festgestellt; keine
-Produktionswerte wurden übernommen. Das heuristische Ergebnis ist keine Garantie
-für sämtliche denkbaren Geheimnisformate und kein vollständiges Git-Historienaudit.
-
-## 4. Railway-Konfiguration: Quellcode versus unbekannter Livezustand
-
-Zielprojekt laut Auftrag: `cc07f89d-2778-4349-829d-6818f5919b3e`.
-Keine stillschweigende Auswahl älterer Projekte aus dem Gespräch.
-
-| Bereich | Im Repository gesehen | Liveprüfung |
+| Bereich | Hauptservice Claudtix | Status-Service |
 |---|---|---|
-| Build | `railway.toml`: DOCKERFILE; kein global erzwungener dockerfilePath | Blockiert |
-| Hauptservice | `Dockerfile`: Python-Bot/API, Node-Dashboard und nginx, Supervisor über `start.sh` | Tatsächliche Prozesse/Instanzen unbekannt |
-| Status-Service | Eigener `statusbot/Dockerfile`; darf nicht Haupt-Dockerfile verwenden | Servicezuordnung unbekannt |
-| Restart-Policy | ON_FAILURE, maximal 5 Versuche im TOML | Effektive Overrides/Neustarts unbekannt |
-| Predeploy | Bedingter Legacy-Capture; Start führt vorhandene Datensicherung aus | Erfolg nicht behauptet |
-| Speicher | DATA_DIR=/data im Hauptimage; bestehende PostgreSQL-Speicherpfade erhalten | Volumes/Mounts/DB-Ziel nicht auslesbar |
-| Netzwerk | nginx vor API und Dashboard; interne Loopback-Kommunikation | Domains/Privatnetz/Healthcheck unbekannt |
-| Replikate | Keine neue Instanz durch diese Arbeit erstellt | Anzahl/Doppelbetrieb unbekannt |
+| Projekt | `96ce3c3a-7849-4baf-90b1-0e46f0af8d34` | dasselbe |
+| Environment | production, `28bd9b17-7cd6-4011-af9f-7ad642df7ed6` | dasselbe |
+| Service | `0f61839e-0fab-4073-b19d-aa3068d5c554` | `77692672-a995-46fb-83df-6aba5c36b2d0` |
+| Deployment | `616c0c3f-e743-43c1-9fe7-f288af64b01b` | `7b7a6eaa-0cff-4515-ae50-4e40e1b1a231` |
+| Commit | `03af2b1792e65ba0fe1d6d22e86c1be6822d70c0` | `01a09316eeef111fc5e781950c1226c84cc8e092` |
+| Zustand beim Lesen | SUCCESS, online, 1/1 Replica | SUCCESS, online, 1/1 Replica |
+| Quelle | `Fufi1925/Claudtix@main` | `Fufi1925/Claudtix@main` |
+| Dockerfile | `Dockerfile`, durch Buildlogs bestätigt | `/statusbot/Dockerfile` explizit konfiguriert |
+| Region | europe-west4-drams3a | ams |
+| Volume | claudtix-volume, 500 MB, `/data` | Data status, 500 MB, `/data` |
+| Domain | `cloudtix.up.railway.app`, Port 8080 | `cloudtix-status.up.railway.app` |
+| Privater Endpunkt | claudtix | disciplined-prosperity |
+| Ausstehende Änderungen | keine | keine |
 
-Nach Reparatur der Anbindung sind Servicequellen, Commit, Dockerfile-Pfade,
-Startbefehle, effektive Healthchecks, Restart-Policies, Replikate, Mounts, Domains,
-Verbindungsziele und ausstehende Änderungen **lesend** zu prüfen. Variablennamen
-genügen für die Bestandsaufnahme; Werte und Tokens gehören nicht in den Bericht.
-Keinen Service löschen, kein Volume ersetzen, keine Secrets ändern. Unklare
-Doppelinstanzen zunächst belegen; nicht auf Verdacht abschalten.
+Der Hauptservice zeigt in der gespeicherten Konfiguration RAILPACK; die gezielt
+auf den Buildbeginn begrenzten tatsächlichen Logs belegen aber den Build aus dem
+Root-Dockerfile (bisher Python 3.11 / Node 18). Das Repository-TOML wählt
+DOCKERFILE. Der Statusservice hat ausdrücklich seinen eigenen Dockerfilepfad.
+Es wurde keine scheinbar falsche Einstellung auf Verdacht überschrieben.
 
-## 5. Erneuter Ressourcen- und Kostenvergleich
+Ein erneuter Environment-Check über 24 Stunden meldete je einen laufenden und
+keinen abgestürzten Replica, keine fehlgeschlagenen Deployments oder aktiven
+Warnungen. Das beweist nicht, dass kein interner Botworker neu gestartet wurde.
+Eine produktive Prozessliste und interne Custom-Bot-Anzahl wurden nicht ausgelesen.
 
-Die historischen Angaben betreffen 34 Tage, 130 Server und 40 Dashboardnutzer.
-73,35 GB / 34 Tage sind rund **2,157 GB/Tag bzw. 89,89 MB/Stunde** als historischer
-Gesamtdurchschnitt, nicht ein aktueller Messwert nach dieser Änderung. Gleichmäßig
-auf 30 Tage normiert wären das 64,721 GB; das ist vom synthetischen Basismodell
-mit 58,458 GB/30 Tage zu unterscheiden. Nutzungsstunden und Voice-Dauer fehlen
-für eine sichere historische Ursachenattribution.
+Beide Services haben `sleepApplication=true` in der ausgelesenen Konfiguration.
+Diese bestehende Einstellung ist für dauerhafte Bots zu beobachten; sie wurde
+nicht geändert. Keine expliziten Startbefehl-/Restart-/Healthcheck-Overrides waren
+in dieser Konfiguration sichtbar. Die Quellvorgaben sind `./start.sh` mit
+Supervisor beziehungsweise `python statusbot/status_bot.py`, sowie ON_FAILURE
+mit maximal fünf Plattform-Neustartversuchen. Effektive Overrides vor dem späteren
+Rollout erneut kontrollieren.
 
-`analysis/railway_deployment/projection.json` verwendet die ursprüngliche
-Baseline-Kalibrierung, dieselben Workload-Annahmen und erneut gemessene lokale
-Nachher-Kalibrierung. Es bewertet ausschließlich die tatsächlich implementierten
-Flags. Die frühere Vergleichsdatei bleibt unverändert erhalten.
+Risikoarme öffentliche Prüfungen: Hauptservice `/health` HTTP 200 mit
+`bot_ready=true`; Next `/api/health` HTTP 200; Statusservice `/health` HTTP 200.
+Status `/api/health` liefert 404 und ist dort kein vorgesehener Health-Endpunkt.
+Für den Release ist `/health` mit 300 Sekunden Timeout im TOML vorbereitet und
+für beide Images lokal geprüft. Diese neue Quellkonfiguration wurde noch nicht
+auf Railway angewendet. Variablenwerte wurden nie ausgelesen; vorhandene Aiven-
+Anbindung ist an den Variablennamen erkennbar. DB-Verbindungsziel, TLS-Verbindung
+und Integrität wurden in Produktion nicht separat abgefragt.
 
-| Kennzahl | Vorher-Modell | Erneutes Nachher-Modell |
-|---|---:|---:|
-| Egress erste 24 h, inklusive einmaliger Daten | 1,956712 GB | ca. 1,002467 GB |
-| Egress 30 Tage | 58,458042 GB | 29,830680 GB |
-| Externe HTTP-Anfragen/Tag | 178.700 | 49.550 |
-| PostgreSQL-Statements/Tag | 9.979.471,9 | 2.850.892,9 |
-| Kosten erste 24 h ohne Volume/Status | ca. 0,170635 USD | ca. 0,122923 USD |
-| Kosten 30 Tage ohne Volume/Status | 5,106889 USD | 3,675521 USD |
+## 3. Behobene reproduzierbare Fehler
 
-Modellierte Egress-Reduktion **48,9708 %**, modellierte Einsparung **1,431368
-USD/30 Tage** (ca. 0,047712 USD/Tag). Die Änderung gegenüber dem früheren
-Nachherwert 29,828491 GB ist klein und beruht auf der erneut gemessenen
-nginx-HTTP-Übertragung einschließlich Chunk-/Headerbytes; nicht auf einer neu
-beobachteten Produktivlast.
+Begrenzte Logs enthielten wiederholt drei DM-Listenerfehler sowie abgelehnte
+Aktivitätsauswertungen. Es wurden ausschließlich Fehlerklassen und Quellstellen
+übernommen, keine Nachrichteninhalte, IP-Adressen oder Nutzerlisten.
 
-RAM-/CPU-Kosten bleiben im Modell bei der historischen Rate. Keine zusätzliche
-RAM-/CPU-Ersparnis wird behauptet. Der lokale Next-Smoke hatte 94.314.496 Bytes
-Node-RSS nach seinen Requests; dies ist ein einzelner Prozesssample, nicht der
-Gesamtspeicher des Produktivcontainers. Schema-Mikrobenchmark: 50 warme
-Verbindungen, 150 SQLite-Statements, 0 DDL, 0,0328 CPU-s. Support-Benchmark:
-130 Server × 20 Durchläufe, 20 SELECTs, 0,0138 CPU-s. Diese kleinen Messungen sind
-keine produktiven Ressourcenprognosen und keine Wiederholung der CPU-Vorhermessung.
+1. `blacklist.py`, `Media.py`, `autoresponder.py`: serverbezogene Listener prüfen
+   jetzt vor jedem Guild-Zugriff, ob die Nachricht überhaupt zu einem Server
+   gehört. DMs öffnen dafür keine Serverdatenbank mehr. Die zentrale Verarbeitung
+   privater Befehle bleibt bestehen, und serverseitige Moderation bleibt aktiv.
+2. `team_operations.py:finish`: ein einmaliges Components-V2-Panel darf nicht
+   zurück in eine klassische Embed-Nachricht editiert werden. Ergebnisse verwenden
+   jetzt `from_embed` als V2-Ansicht, entfernen alte Embeds ausdrücklich und
+   behalten Inhalt, Erwähnungen ohne Pings, Bild, Farbe, Auswertung und Referenzen.
+   Gleichzeitige Abschlüsse bleiben serialisiert und schließen genau einmal ab.
+3. Quelltexttests erkennen die neue gemeinsame Louckup-Abhängigkeitsinstallation
+   und das zulässige Leeren alter Embeds. Kein nichtleeres Embed mit V2 wurde
+   freigegeben. Acht neue Regressionen testen DM-Speicherverzicht, fortbestehende
+   Guild-Moderation sowie beide Sprachen und bestehende/neue Aktivitätsnachrichten.
 
-Der erneute 128-kbit-Opus-Test kodiert 30 Sekunden in 1.500 Pakete und 476.126
-Opus-Bytes. Transportheader im Kostenmodell sind Annahmen. Es wurden weder
-Bitrate noch Audiofunktionen reduziert. Varianten 96/64 bleiben Vergleichsdaten,
-keine ausgerollte Qualitätsänderung.
+Keine Produktionsnachricht oder Datenbankzeile wurde für diese Korrekturen geändert.
 
-**Bestätigte Einsparung in Produktion: unbekannt.** Deploymentzeitpunkt,
-MB/Stunde, CPU, RAM, Neustarts, Datenbank- und Voice-Aktivität nach dem Release
-sind noch nicht verfügbar. Der Bericht behauptet weder 49 % echte Einsparung
-noch eine eindeutig bewiesene historische Ursache für die 73,35 GB.
+## 4. Docker, Laufzeit und Abhängigkeiten
 
-## 6. Verbindliche Gates und spätere Bereitstellung
+Beide endgültigen Produktionsbuilds sind erfolgreich, getrennt nach Dockerfile.
+Python bleibt 3.11, jetzt als `3.11.17-slim-bookworm`; Node 18 ist EOL und wurde
+nach kompatiblem Build/Test durch `24.22.1-bookworm-slim` ersetzt. Der Runtime-
+Container verwendet exakt die Node-Binärdatei des Builders. Eine zweite NodeSource-
+Installation samt zusätzlicher Paketquelle und Shellinstaller entfällt.
 
-1. Railway-Lesewerkzeuge reparieren; Zielprojekt und Production-Environment
-   eindeutig bestimmen. Tatsächlich laufenden Haupt-/Statuscommit und effektive
-   Konfiguration erfassen. Bei zwischenzeitlichem main-Fortschritt neu fetchen,
-   Änderungen erhalten und sichere Integration auf separatem Branch erneut testen.
-2. Backup-Referenz des **wirklichen Produktionscommits** erstellen. Vorhandene
-   Datenbackup-/Recovery-Mechanismen und schema-kompatiblen Rückweg prüfen; kein
-   Datenbank- oder Volumereset. Ein Codebranch ersetzt kein Datenbackup.
-3. Isoliertes Staging mit eigenem Discord-Testbot, Testserver, Testdatenbank und
-   Test-OAuth nachweisen. Keine Produktionstokens für eine zweite Instanz und
-   keine echten Nutzerdaten kopieren. Zusätzliche kostenpflichtige Services werden
-   hier nicht automatisch angelegt.
-4. Vollständigen Build mit Produktionsruntimes und Staging-E2E testen: Bot/Gateway,
-   OAuth/Dashboard, Ticket, Supportqueue, Voice/Musik, Custom-Bot-Routing/Leases,
-   Berechtigungs-/Premiumwechsel, Backups, Fehlererholung und Shutdown. Optionales
-   Windows-Testmatrix-Ergebnis separat behandeln. Bei Fehlern gezielt korrigieren
-   und betroffene Gates wiederholen.
-5. Fertigen integrierten Commit, vollständigen Diff, produktiven Backupcommit und
-   Staging-Nachweise vorlegen. **Erst jetzt ausdrücklich Push/Deploy freigeben lassen.**
-6. Nach Freigabe Backupbranch und geprüften main-Stand ohne Force-Push übertragen.
-   Ein separater sauberer Integrations-Worktree erhält den alten lokalen main-
-   Worktree. GitHub-Autodeploy beobachten; keinen zusätzlichen manuellen Deploy
-   starten. Staged Railway-Änderungen nicht ungeprüft mit anwenden.
-7. Build-/Start-/Healthlogs kontrollieren, relevante Secrets bereinigen, auf
-   erfolgreichen Datensicherungs-/Readiness-Schritt warten. Haupt- und Statusbot
-   sowie Dashboard/API/OAuth mit wenigen risikoarmen Zugriffen prüfen. Keine
-   Testtickets, Moderationsaktionen oder Lasttests auf echten Servern erzeugen.
+Die in Python 3.11 tatsächlich getesteten 107 Paketversionen sind in
+`requirements-release.lock` als Constraints gesichert. Anforderungen für Bot,
+Tests und Louckup bleiben erhalten und werden gemeinsam aufgelöst. Status nutzt
+dieselben Constraints nur für seine kleinere Anforderungsmenge. `pip check` ist
+erfolgreich. Die Paketmenge im endgültigen Hauptimage stimmt mit jener des
+umfassenden Produktionsruntime-Testlaufs überein. npm verwendet den vorhandenen
+Lockfile mit `npm ci`; die manuelle CI testet Node 24 und gemeinsame Python-
+Abhängigkeiten mit richtigen Paketpfaden. Sie wurde nicht automatisch gestartet.
 
-Der aktuelle Gate-Status ist **STOP**: fehlende Railway-Liveprüfung, fehlendes
-isoliertes Staging und fehlender Build mit Produktionsruntimes. Die lokale
-Regressionssuite ist grün. Eine Push-Freigabe wird nicht als Ersatz für diese
-technischen Nachweise angefordert.
+Die App-Dateien werden zunächst separat zusammengestellt und dann einmal in das
+abhängigkeitsreiche Runtimeimage kopiert. Das verhindert teure wiederholte
+VFS-Vollkopien nach jedem kleinen COPY. Reiner Quellcodewechsel installiert damit
+nicht erneut Python-Abhängigkeiten. Buildartefakte, lokale Analyseausgaben und
+PC-Payloads gehören nicht in den Buildkontext. TLS-Prüfung blieb aktiv; die
+Umgebungs-CA wird nur als optionales BuildKit-Secret eingebunden und nicht ins
+Image kopiert. Next-Buildtelemetrie ist aus.
 
-## 7. Reale Verbrauchskontrolle nach einem späteren Deploy
+| Endgültiger Build | Dauer | Imagegröße | Dateisystemlayer |
+|---|---:|---:|---:|
+| Hauptimage | 209,61 s | 1.318.545.235 B | 11 |
+| Statusimage | 13,57 s | 183.301.028 B | 13 |
 
-- Vorher mindestens einen vergleichbaren 24-Stunden-Zeitraum sichern, nachher
-  zunächst stündlich und anschließend mindestens 24–72 Stunden erfassen.
-  Rolloutzeit, Warmup, Server-/aktive Dashboardzahl, Voice-Sekunden und laufende
-  Custom-Bots dokumentieren. Unterschiedliche Last nicht als Optimierung verkaufen.
-- Pro Service/Replica Zeitfenster, Egress-Byte-Differenz, CPU-Zeit/-Rate, RAM-
-  Zeitreihe, Neustarts und Fehlerquote speichern. Monotone Zähler vor der
-  Summierung differenzieren; Counterresets beachten. Ingress und interne
-  Loopbackbytes nicht zusätzlich als externen Railway-Egress verbuchen.
-- `MB/h = Egressbytes / 10^6 / Stunden`; `GB/Tag = Bytes / 10^9 / Stunden × 24`.
-  CPU-/RAM-Abrechnung aus integrierten vCPU-Minuten/GB-Minuten berechnen.
-- Vorhandene private Voice-Diagnose zählt UDP-Payloadbytes im Speicher. Vorher/
-  Nachherdifferenzen und Botneustarts beachten; IP-/UDP-Header oder verlorene
-  Samples nicht als gemessen ausgeben. Die Zähler sind keine vollständigen
-  Discord-/TLS-/Railway-Netzwerkzähler.
-- HTTP-/DB-Zahlen nur aus tatsächlich verfügbaren Zählern/aggregierten Logs
-  übernehmen. nginx hat derzeit `access_log off`; es gibt keinen belegten
-  produktiven HTTP-Gesamtzähler. Keine nachträglich erfundenen Requestzahlen.
-- Preise: Egress 0,05 USD/GB; RAM 10 USD/GB-Monat; CPU 20 USD/vCPU-Monat;
-  Volume 0,15 USD/GB-Monat, 43.200 Minuten/30 Tage. Status und Volume getrennt
-  ausweisen, bevor sie zur Gesamtprognose addiert werden.
-- Vergleich: `100 × (1 − Nachher/Vorher)` bei positiver Vorhermenge und gleicher
-  Einheit. `USD/Tag` aus denselben vergleichbaren Zeitfenstern; `× 30` ausdrücklich
-  als Prognose bezeichnen. Mit nur einer Stunde Daten Ergebnis vorläufig nennen.
+Die Image-IDs und Paketstände stehen in `analysis/railway_release/images.json`.
+Zusätzlich wurden 1.257 ausgelieferte Hauptimage-Quelldateien und elf Status-
+Quelldateien direkt im fertigen Image gehasht und ohne Abweichung gegen den
+Release-Code verglichen (`image-source-verification.json`). Dynamisch erzeugte
+Tester-Historie und spätere reine Berichts-/Testharnessdateien sind davon getrennt.
+Das sind lokale Testartefakte, keine hochgeladenen Railway-Deployments. Die erste
+Buildvariante und ein späterer Wiederholungsversuch mit mehreren alten Images
+scheiterten am 32-GB-Testlaufwerk/VFS, nicht an einem Paketfehler. Nur die in diesem
+Auftrag erzeugten alten Images, Dependency-Exporte und ungenutzten Buildcaches
+wurden entfernt. Docker-Treiber, andere Workspace-Prozesse und produktive Volumes
+blieben unangetastet. Eine Größenersparnis gegenüber dem alten Produktionsimage
+wird mangels verifizierter Altgröße nicht behauptet.
 
-## 8. Fehlererkennung und Rollback ohne Datenverlust
+## 5. Tests und sicheres Staging
 
-Abbruchkriterien: wiederholter Healthcheck-Ausfall/Crashloop, Schema-/Integritäts-
-fehler, fremde Routingzuständigkeit oder Lease-Verletzung, Berechtigungsleck,
-persistenter OAuth-Fehler, nicht funktionierende Kern-Interactions oder
-unkontrollierte Request-/Egress-Zunahme bei vergleichbarer Last.
+| Prüfung | Ergebnis | Aussagegrenze |
+|---|---|---|
+| Alle 197 Bot-Testprogramme in Python 3.11.17 | BESTANDEN nach zwei gezielten Quelltexttest-Korrekturen | 195 initial grün, zwei anschließend separat grün; kein behaupteter neuer kompletter Gesamtlauf |
+| Dashboard unter Node 24.22.1 | 115/115 BESTANDEN | synthetische Sessions, echte lokale OAuth-Mockantworten, Rechte, RP, ETags, Polling, Assets |
+| Next.js-Produktionsbuild | BESTANDEN | mit echten Builder-Abhängigkeiten, Typprüfung/Lint; bestehende Warnungen bleiben |
+| Vollständiges Cog-Laden | 171 Cogs, 549 Prefix-Befehle, 74 App-Einträge, 0 Fehler | ohne echten Discord-Login |
+| TLS-PostgreSQL-Integration im endgültigen Image | 122/122 BESTANDEN in 149,41 s | Migration, Locks, parallele Writes, Integrität, Backups, Routing und Erholung; neue synthetische Scopes |
+| Neue Logregressionen + Recovery/PC-Host | 21 Tests + 16 Untertests BESTANDEN | umfasst die acht neuen Fehlerfälle |
+| Louckup | 157 Prüfungen BESTANDEN | eigene OAuth-/Owner-Fixtures, keine echten Accounts |
+| Produktionspakete | pip check BESTANDEN | 107 installierte Hauptimage-Pakete überprüft |
+| Kosten-/Projektionsprüfungen | 14 + 5 BESTANDEN | keine produktive Kostenmessung |
+| Compile/Lint | E9 und gepflegte F/E9-Auswahl BESTANDEN | bestehende allgemeine Lintwarnungen nicht pauschal entfernt |
+| Live-Discord/OAuth/Voice-E2E | NICHT GEPRÜFT | erfordert eigenen Testbot, Testserver und Test-OAuth; keine Produktionstokens wiederverwendet |
+| Native Windows-/WSL-Tests und zusätzliche Python-3.13-CI | NICHT ERNEUT GEPRÜFT | keine neue EXE ausgeliefert; Produktionsruntime 3.11 ist geprüft |
 
-1. Zeit, neuen Commit und betroffenen Service festhalten; bereinigte Logs sichern.
-   Nicht blind Haupt- und Statusservice gleichzeitig neu starten.
-2. Den unmittelbar vorher verifizierten erfolgreichen Deploymentstand für den
-   betroffenen Service wählen. Vorher Schema-/Datenkompatibilität des alten Codes
-   bestätigen. Bei Unklarheit zunächst Fehler isolieren und einen Fix vorbereiten.
-3. Nach Freigabe entweder das nachweislich funktionierende Codeartefakt über
-   Railway erneut bereitstellen **oder** einen nachvollziehbaren Git-Revert-Commit
-   deployen; nicht beide Wege parallel. Kein Force-Push und kein Hard-Reset fremder
-   main-Commits. Neue Dienständerungen nicht unbemerkt mit zurückrollen.
-4. **Keine produktive Datenbank, Volumes, Backups oder Secrets automatisch auf
-   einen alten Zustand zurücksetzen.** Nach dem Deploy entstandene Daten bleiben.
-   Die hier vorbereiteten Optimierungen enthalten keine neue destruktive Migration.
-5. Health, Bot/API, Routing und Datenintegrität mit risikoarmen Checks bestätigen;
-   Vorfall und neue Messgrenze im Bericht ergänzen. Keine Wiederholungsschleife
-   aus Redeploys starten.
+Der erste Runtime-Gesamtlauf enthält 203 Programme (197 Botprogramme plus sechs
+Zusatzprogramme). Seine zwei damaligen Fehler sind dokumentiert und durch
+`corrected-tests-final.json` korrigiert; die aktuelle CI-Datei wird zusätzlich
+separat geprüft. Keine falsche Behauptung eines einzigen durchgehend grünen Laufs.
 
-## 9. Nachweise und Reproduktion
+Das vollständige Stack-Staging verwendet die unveränderten Startbefehle aus den
+gebauten Images: nginx, Next-Standalone und tatsächlichen Python-Bot/API-Code.
+Eine frische PostgreSQL-Instanz mit eigenem TLS-Zertifikat läuft in einem
+`--network none`-Namespace; die Testcontainer teilen ausschließlich dessen
+Loopback. Es gibt keine veröffentlichten Ports oder Internetroute. Der reale
+`setup_hook` des Bots läuft mit einem ausschließlich in der Testfixture ersetzten
+Discord-Login und Brandingtransport. Keine solche Umgehung ist im Produktivcode.
 
-Maschinenlesbare Nachweise liegen unter `analysis/railway_deployment/`:
-`final-tests.json`, `retests.json`, `postgres.json`, `dashboard-start.json`,
-`nginx.json`, `calibration.json`, `projection.json`, `secret-scan.json` und
-`checks.json`. Die vollständigen Ausgaben bleiben lokal in ignorierten `.log`-
-Dateien. `checks.json` enthält Prüfsummen der Testlogs und getesteten Quellstände.
-Die Ausgangsberichte und historischen Messdateien wurden nicht überschrieben.
+Nachgewiesen bei 1 CPU und 512.000.000 B Hauptcontainer-Limit:
 
-Werkzeuge und Befehle stehen in `tools/release_check/README.md`. Für eine erneute
-Prüfung ohne Netzwerkzugriff auf Produktivdienste dieselben isolierten Quellkopien,
-Allowlist-Umgebungen und frischen PostgreSQL-Container verwenden. Ein lokaler
-Umgebungsneustart während der Prüfung hat nur temporäre Dateien entfernt; die
-abschließenden Prüfungen wurden danach vollständig erneut ausgeführt.
+- `/health` und `/api/health` HTTP 200; private RP-BFF-Anfrage ohne Sitzung HTTP 401.
+- Deutsch/Englisch und Präfixwechsel gespeichert und sofort frisch gelesen;
+  Einstellungen zweier synthetischer Server bleiben getrennt.
+- Erzwungener Botprozessabsturz, dann verifizierte Sicherung und automatischer
+  Wiederanlauf. nginx und Next behalten ihre PIDs; zehn Websiteproben bleiben 200.
+- Konfiguration und ein kontrollierter Datenbankinhalt bleiben nach dem Restart
+  erhalten; zwei tatsächlich verifizierte Backupdatensätze.
+- Separates Statusimage startet seine API mit `/health` 200.
+- Geordneter Hauptcontainer-Shutdown mit Exit 0 und ohne OOM.
+
+Die erste Stackprüfung hatte lediglich den durch Next geänderten Prozesstitel
+nicht erkannt; diese Harness-Prüfung wurde berichtigt. Der TLS-Gesamtlauf war dort
+bereits grün und wurde bei den folgenden Stackwiederholungen ausdrücklich nicht
+nochmals behauptet. `staging-initial.json`, die TLS-Logs und das endgültige
+`staging.json` unterscheiden diese Schritte.
+
+Ein letzter lokaler Ressourcenpunkt: 237,6 MiB bei 488,3 MiB Limit; die Auslastung
+ist eine kurze synthetische Stichprobe, keine Aussage für 130 echte Server. NetIO
+0 ist hier eine Namespace-/Loopback-Eigenschaft und kein Produktivegress-Beweis.
+Aktivitäts-, Ticket-, Premium-, Voice- und Moderationsfälle der Suiten verwenden
+synthetische Discord-Objekte; dieser Stack-Smoke allein prüft nicht jeden Befehl.
+
+## 6. Erneuter fairer Performance-Vergleich
+
+Beide Quellstände wurden zusätzlich im selben endgültigen Python-/FFmpeg-/Opus-
+Image kalibriert. Der alte Code stammt aus `origin/main`, der neue aus dem
+Optimierungsstand. Keine Anpassung an 73,35 GB, keine produktiven APIs.
+
+| Kennzahl | Vorher | Optimiert | Art |
+|---|---:|---:|---|
+| Support-SELECTs, 20 × 130 Server | 2.600 | 20 | gemessene Funktionsaufrufe |
+| Warme Schema-DDL, 50 Verbindungen | 950 | 0 | gemessene SQL-Tracezählung |
+| Schema-CPU | 57,41 ms | 38,35 ms | einzelne lokale Mikroprobe |
+| Support-CPU | 356,45 ms | 21,11 ms | einzelne lokale Mikroprobe |
+| 128-kbit-Opus / 30 s | 476.188 B | 476.188 B | tatsächlicher Codec im Produktionsimage |
+| Egress / 30 Tage | 58,459828 GB | 29,832005 GB | Modell |
+| Externe HTTP-Requests / Tag | 178.700 | 49.550 | Modell |
+| PostgreSQL-Statements / Tag | 9.979.472 | 2.850.893 | Modell |
+| Kosten / 30 Tage ohne Volume/Status | 5,106978 USD | 3,675587 USD | Modell mit historischer CPU-/RAM-Rate |
+
+Die modellierte Egress-Einsparung bleibt **48,9701 %**, etwa **1,431391 USD/30
+Tage** bzw. **0,047713 USD/Tag**. Die geringe Abweichung von den vorigen 29,831 GB
+stammt aus der erneuten Kalibrierung mit dem Produktionscodec und dem echten
+Debian-nginx. Es gab keine Bitraten-/Qualitätseinstellung oder Audioabschaltung.
+Der Decoder-/Codecstand unterscheidet sich vom älteren Hostlabor; eine subjektive
+Hörgleichheit wurde nicht behauptet. Es werden beide Quellstände unter identischen
+neuen Runtimes verglichen.
+
+Echter Produktionsimage-nginx: 60 identische JSON-Antworten ergeben einschließlich
+HTTP-Header/Chunks 502.920 → 175.467 B; Dekompression ist bytegleich. Kleine JSONs
+und GIFs bleiben unkomprimiert. TCP/IP/TLS sind nicht mitgemessen. Private ETag-
+Hitquoten, Dateisavededuplizierung und eingesparte Schemaarbeiten erhalten weiterhin
+keine unbelegte zusätzliche Modellgutschrift. Leases, Rechte und Audio bleiben.
+
+## 7. Tatsächliche Vorher-Metriken und Kostenkontrolle
+
+Lesende Railway-Snapshots vor einem neuen Release:
+
+- Hauptservice: CPU-Limit 1 vCPU, RAM-Limit 0,512 GB. Ein letzter 1-h-Snapshot
+  meldete CPU-Mittel 0,6297, RAM-Mittel 0,4903 GB, RAM-Maximum 0,512 GB.
+- Status: früherer 1-h-Snapshot CPU-Mittel 0,000442 und RAM-Mittel 0,04449 GB.
+  Eine zusätzliche Abfrage bestätigt aktuell 1 vCPU und 0,512 GB als Statuslimits.
+- Ein HTTP-Snapshot im Review enthielt 1.015 Requests/1 h, darunter 56 mit 5xx.
+  Ein später begrenzter aktueller Logausschnitt enthielt keine 5xx; daraus folgt
+  keine nachgewiesene Behebung und keine vollständige historische Attribution.
+- NETWORK_TX_GB und NETWORK_RX_GB sind als Current/Mean/Min/Max/Samplecount
+  auslesbar. Der MCP-Summary liefert hier keine verifizierte Fenstersumme oder
+  eindeutige Rate-/Bucketsemantik. Deshalb wird daraus kein erfundener gemessener
+  MB/h-Wert oder abgerechneter Egress-Kostenbetrag berechnet.
+- Produktive Voice-Zähler, DB-Statementzahlen, Worker-Neustarts und aktuelle
+  abgerechnete Kosten je Service wurden nicht separat ausgelesen. Es wurden keine
+  DB-Statistik-Erweiterungen oder zusätzliche Telemetriedienste eingerichtet.
+
+Die jüngere CPU-/RAM-Stichprobe ist deutlich höher als die historische 34-Tage-
+Mittelrate des Modells. **3,676 USD/Monat ist deshalb keine belastbare aktuelle
+Railway-Rechnungsprognose.** Auch die lokalen 237,6 MiB dürfen nicht als gemessene
+RAM-Ersparnis gegenüber dem produktiven 0,4903-GB-Snapshot verkauft werden.
+Produktive Einsparung nach dem Release: noch nicht gemessen, kein Deployment.
+
+Nach Freigabe mindestens vergleichbare 24–72 h beobachten: feste Zeitfenster,
+aktive Server-/Dashboard-/Voice-Nutzung, Egress-Zählersummen mit dokumentierter
+Metersemantik, CPU-/RAM-Zeitreihen, Neustarts, HTTP-Fehler und Voice-/DB-Aktivität.
+Zählerresets differenzieren, Ingress und Loopback nicht nochmals als Egress zählen.
+Keine Nutzer-IDs, IPs, Inhalte oder Secrets als Metriklabels.
+
+Preise: Egress 0,05 USD/GB; RAM 10 USD/GB-Monat; CPU 20 USD/vCPU-Monat;
+Volume 0,15 USD/GB-Monat; 43.200 Minuten/30 Tage, dezimale GB. Bei positiver
+vergleichbarer Vorhermenge: `100 × (1 − Nachher/Vorher)`. Tageskosten aus demselben
+Fenster ableiten und ×30 nur als Prognose ausweisen. Die zwei 500-MB-Volumes wären
+bei ganztägig voller Monatszuordnung zusammen 0,15 USD/Monat nach diesem Preis;
+abgerechnete Nutzung separat prüfen. Statuskosten nicht in Hauptserviceersparnis
+hineinrechnen.
+
+## 8. Git, Freigabe und Rückweg
+
+`origin/main` wurde erneut gefetcht und blieb `03af2b17`. Der Arbeitsbranch ist
+`perf/railway-optimization`; vorhandene Änderungen wurden erhalten. Main und der
+andere bestehende Worktree sind unverändert. Vor dem Commit wird das komplette
+Tester-Archiv mit `tools/freeze_history.py` ergänzt.
+
+Lokale Backups:
+
+- `backup/before-railway-optimization` → `03af2b17`;
+- `backup/origin-main-before-release-20261024-133945` → `03af2b17`;
+- `backup/railway-main-20261024-03af2b17` → tatsächlich laufender Hauptcommit;
+- `backup/railway-status-20261024-01a09316` → tatsächlich laufender Statuscommit.
+
+Der endgültige Release ist der diese Dateien enthaltende lokale Commit; seine
+vollständige ID wird in der Abschlussnachricht genannt und ist über
+`git rev-parse perf/railway-optimization` überprüfbar. Der Bericht kann nicht
+seinen eigenen erst durch den Commit entstehenden Hash enthalten.
+
+Vor späterer Ausführung erneut aktuelle main-/Produktivstände und ausstehende
+Änderungen prüfen. Bei unverändertem Ausgangsstand nach ausdrücklicher Freigabe
+nur den genannten geprüften Commit ohne Force-Push übernehmen. Ein neuer sauberer
+Integrations-Worktree erhält fremde lokale Änderungen. Automatische Deployments
+beobachten; kein zusätzliches manuelles Deployment starten. Build, Prestartbackup,
+Health und beide Services bis SUCCESS überwachen. Der freigegebene Code führt
+keinen destruktiven Datenformatwechsel aus.
+
+Rollback: betroffenen Service und Fehlerzeit dokumentieren, bereinigte Logs
+sichern, Schema-/Datenkompatibilität prüfen und nach Freigabe den oben verifizierten
+vorherigen Code beziehungsweise das erfolgreiche Deployment wählen. Alternativ
+nachvollziehbaren Git-Revert erstellen; nicht beide Wege gleichzeitig und keine
+fremden Commits zurücksetzen. **Datenbanken, Volumes und Secrets niemals automatisch
+auf einen alten Snapshot zurückrollen.** Neu entstandene Daten bleiben erhalten.
+Fehlgeschlagene Integritäts-/Backup-/Berechtigungsprüfungen sperren den Rollout.
+
+Alle aktuellen Nachweise stehen unter `analysis/railway_release/`; die historischen
+Analyse- und Optimierungsartefakte bleiben unverändert. Raw-Logs sind lokal und
+ignoriert. Testlog-Prüfsummen, Paketstände und Quellhashes machen die Überprüfung
+nachvollziehbar, ohne Produktionsdaten zu speichern.

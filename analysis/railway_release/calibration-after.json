@@ -1,0 +1,373 @@
+{
+  "sqlite": [
+    {
+      "events": 10,
+      "batch": 1,
+      "seed_bytes": 278528,
+      "measurement": "actual SQLite serialization and production store.write_image; captured SQL/parameter payload excludes TLS and PostgreSQL framing",
+      "wall_seconds": 0.003003002000696142,
+      "cpu_seconds": 0.0030022360000000053,
+      "rss_before_bytes": 31440896,
+      "rss_after_bytes": 31789056,
+      "process_peak_rss_bytes": 31735808,
+      "sql_statements": 50,
+      "sql_and_parameter_bytes": 94380,
+      "changed_pages": 20,
+      "page_payload_bytes": 81920,
+      "final_image_bytes": 278528,
+      "full_image_per_commit_counterfactual_bytes": 2785280,
+      "retained_events": 10
+    },
+    {
+      "events": 10,
+      "batch": 10,
+      "seed_bytes": 278528,
+      "measurement": "actual SQLite serialization and production store.write_image; captured SQL/parameter payload excludes TLS and PostgreSQL framing",
+      "wall_seconds": 0.0006111910006438848,
+      "cpu_seconds": 0.0006111359999999982,
+      "rss_before_bytes": 31522816,
+      "rss_after_bytes": 31805440,
+      "process_peak_rss_bytes": 31739904,
+      "sql_statements": 5,
+      "sql_and_parameter_bytes": 9438,
+      "changed_pages": 2,
+      "page_payload_bytes": 8192,
+      "final_image_bytes": 278528,
+      "full_image_per_commit_counterfactual_bytes": 278528,
+      "retained_events": 10
+    },
+    {
+      "events": 100,
+      "batch": 1,
+      "seed_bytes": 278528,
+      "measurement": "actual SQLite serialization and production store.write_image; captured SQL/parameter payload excludes TLS and PostgreSQL framing",
+      "wall_seconds": 0.02835539400075504,
+      "cpu_seconds": 0.028349129,
+      "rss_before_bytes": 31526912,
+      "rss_after_bytes": 31858688,
+      "process_peak_rss_bytes": 32079872,
+      "sql_statements": 507,
+      "sql_and_parameter_bytes": 974289,
+      "changed_pages": 207,
+      "page_payload_bytes": 847872,
+      "final_image_bytes": 294912,
+      "full_image_per_commit_counterfactual_bytes": 28717056,
+      "retained_events": 100
+    },
+    {
+      "events": 100,
+      "batch": 10,
+      "seed_bytes": 278528,
+      "measurement": "actual SQLite serialization and production store.write_image; captured SQL/parameter payload excludes TLS and PostgreSQL framing",
+      "wall_seconds": 0.003774224000153481,
+      "cpu_seconds": 0.0037745310000000115,
+      "rss_before_bytes": 31531008,
+      "rss_after_bytes": 31694848,
+      "process_peak_rss_bytes": 32120832,
+      "sql_statements": 59,
+      "sql_and_parameter_bytes": 133496,
+      "changed_pages": 29,
+      "page_payload_bytes": 118784,
+      "final_image_bytes": 294912,
+      "full_image_per_commit_counterfactual_bytes": 2879488,
+      "retained_events": 100
+    },
+    {
+      "events": 1000,
+      "batch": 1,
+      "seed_bytes": 278528,
+      "measurement": "actual SQLite serialization and production store.write_image; captured SQL/parameter payload excludes TLS and PostgreSQL framing",
+      "wall_seconds": 0.37008465999861073,
+      "cpu_seconds": 0.360248734,
+      "rss_before_bytes": 31531008,
+      "rss_after_bytes": 34959360,
+      "process_peak_rss_bytes": 35319808,
+      "sql_statements": 5119,
+      "sql_and_parameter_bytes": 9957293,
+      "changed_pages": 2119,
+      "page_payload_bytes": 8679424,
+      "final_image_bytes": 454656,
+      "full_image_per_commit_counterfactual_bytes": 366501888,
+      "retained_events": 1000
+    },
+    {
+      "events": 1000,
+      "batch": 10,
+      "seed_bytes": 278528,
+      "measurement": "actual SQLite serialization and production store.write_image; captured SQL/parameter payload excludes TLS and PostgreSQL framing",
+      "wall_seconds": 0.05070951800007606,
+      "cpu_seconds": 0.050589861999999985,
+      "rss_before_bytes": 34295808,
+      "rss_after_bytes": 35946496,
+      "process_peak_rss_bytes": 35946496,
+      "sql_statements": 645,
+      "sql_and_parameter_bytes": 1574112,
+      "changed_pages": 345,
+      "page_payload_bytes": 1413120,
+      "final_image_bytes": 454656,
+      "full_image_per_commit_counterfactual_bytes": 36720640,
+      "retained_events": 1000
+    }
+  ],
+  "routing": {
+    "sql_statements": 4,
+    "request_sql_and_parameter_bytes": 534,
+    "decoded_response_payload_bytes": 8192,
+    "measurement": "actual store.routing_image with local recording pool; ingress image is NOT Railway egress"
+  },
+  "routing_warm": {
+    "sql_statements": 3,
+    "request_sql_and_parameter_bytes": 355,
+    "decoded_response_payload_bytes": 8192,
+    "measurement": "actual store.routing_image with local recording pool; ingress image is NOT Railway egress"
+  },
+  "storage_read": {
+    "cold": {
+      "request_sql_and_parameter_bytes": 567,
+      "pg_statements": 6
+    },
+    "warm": {
+      "request_sql_and_parameter_bytes": 399,
+      "pg_statements": 5
+    },
+    "meaning": "actual runtime.Connection for one SELECT; application SQL+parameter lengths exclude PG framing/TLS; warm metadata remains authoritative"
+  },
+  "http": {
+    "benchmark": {
+      "baseline": {
+        "wall_seconds": 0.05782003700005589,
+        "cpu_seconds": 0.042504195999999994,
+        "rss_before_bytes": 35221504,
+        "rss_after_bytes": 35299328,
+        "process_peak_rss_bytes": 35946496,
+        "requests": 60,
+        "request_bytes": 5700,
+        "response_bytes": 500280,
+        "tcp_connections": 60
+      },
+      "connection_reuse": {
+        "wall_seconds": 0.013343083999643568,
+        "cpu_seconds": 0.01173131000000005,
+        "rss_before_bytes": 35299328,
+        "rss_after_bytes": 35303424,
+        "process_peak_rss_bytes": 35946496,
+        "requests": 60,
+        "request_bytes": 4560,
+        "response_bytes": 500280,
+        "tcp_connections": 1
+      },
+      "gzip": {
+        "wall_seconds": 0.026672498999687377,
+        "cpu_seconds": 0.02184591899999999,
+        "rss_before_bytes": 35303424,
+        "rss_after_bytes": 35487744,
+        "process_peak_rss_bytes": 35946496,
+        "requests": 60,
+        "request_bytes": 4320,
+        "response_bytes": 161340,
+        "tcp_connections": 1
+      },
+      "conditional_304": {
+        "wall_seconds": 0.013463035000313539,
+        "cpu_seconds": 0.012763136000000008,
+        "rss_before_bytes": 35487744,
+        "rss_after_bytes": 35491840,
+        "process_peak_rss_bytes": 35946496,
+        "requests": 60,
+        "request_bytes": 5600,
+        "response_bytes": 173600,
+        "tcp_connections": 1
+      },
+      "concurrent_5": {
+        "wall_seconds": 0.036249951999707264,
+        "cpu_seconds": 0.027664581999999993,
+        "rss_before_bytes": 35512320,
+        "rss_after_bytes": 35684352,
+        "process_peak_rss_bytes": 35946496,
+        "requests": 60,
+        "request_bytes": 4560,
+        "response_bytes": 500280,
+        "tcp_connections": 5
+      }
+    },
+    "failure_benchmark": {
+      "fixed_250ms": {
+        "attempts": 241,
+        "failed_attempts": 240,
+        "virtual_recovery_second": 60.0,
+        "request_bytes": 23939,
+        "response_bytes": 59992
+      },
+      "exponential_backoff": {
+        "attempts": 7,
+        "failed_attempts": 6,
+        "virtual_recovery_second": 61.0,
+        "request_bytes": 689,
+        "response_bytes": 1726
+      }
+    },
+    "units": {
+      "overview": {
+        "path": "/overview",
+        "request_bytes": 95,
+        "response_bytes": 8338,
+        "body_bytes": 8174,
+        "gzip_body_bytes": 2630
+      },
+      "small": {
+        "path": "/small",
+        "request_bytes": 92,
+        "response_bytes": 232,
+        "body_bytes": 70,
+        "gzip_body_bytes": 82
+      },
+      "status_report": {
+        "path": "/status_report",
+        "request_bytes": 100,
+        "response_bytes": 362,
+        "body_bytes": 199,
+        "gzip_body_bytes": 154
+      },
+      "large_roster": {
+        "path": "/large_roster",
+        "request_bytes": 99,
+        "response_bytes": 185667,
+        "body_bytes": 185501,
+        "gzip_body_bytes": 42694
+      },
+      "discord_get": {
+        "path": "/discord_get",
+        "request_bytes": 98,
+        "response_bytes": 1031,
+        "body_bytes": 868,
+        "gzip_body_bytes": 539
+      },
+      "discord_edit": {
+        "path": "/discord_edit",
+        "request_bytes": 99,
+        "response_bytes": 1010,
+        "body_bytes": 847,
+        "gzip_body_bytes": 518
+      },
+      "ai": {
+        "path": "/ai",
+        "request_bytes": 17126,
+        "response_bytes": 17178,
+        "body_bytes": 17013,
+        "gzip_body_bytes": 10245
+      }
+    },
+    "measurement": "actual loopback HTTP/1.1 bytes including HTTP headers; excludes IP/TCP/TLS. Connection-reuse HTTP bytes change little; TLS handshake savings are modeled separately."
+  },
+  "websocket": [
+    {
+      "wall_seconds": 0.0009282779992645374,
+      "cpu_seconds": 0.0009274309999999231,
+      "rss_before_bytes": 35704832,
+      "rss_after_bytes": 35766272,
+      "process_peak_rss_bytes": 35946496,
+      "events": 10,
+      "outgoing_bytes": 175,
+      "incoming_bytes": 1130,
+      "heartbeat_out_bytes": 20,
+      "event_frame_in_bytes": 99,
+      "presence_frame_out_bytes": 82,
+      "measurement": "actual local WebSocket frames; TLS and Discord negotiated compression absent"
+    },
+    {
+      "wall_seconds": 0.0020521509995887754,
+      "cpu_seconds": 0.0007788619999999913,
+      "rss_before_bytes": 35770368,
+      "rss_after_bytes": 35766272,
+      "process_peak_rss_bytes": 35946496,
+      "events": 100,
+      "outgoing_bytes": 175,
+      "incoming_bytes": 10040,
+      "heartbeat_out_bytes": 20,
+      "event_frame_in_bytes": 99,
+      "presence_frame_out_bytes": 82,
+      "measurement": "actual local WebSocket frames; TLS and Discord negotiated compression absent"
+    },
+    {
+      "wall_seconds": 0.007108880001396756,
+      "cpu_seconds": 0.0032508279999999834,
+      "rss_before_bytes": 35770368,
+      "rss_after_bytes": 35766272,
+      "process_peak_rss_bytes": 35946496,
+      "events": 1000,
+      "outgoing_bytes": 175,
+      "incoming_bytes": 99140,
+      "heartbeat_out_bytes": 20,
+      "event_frame_in_bytes": 99,
+      "presence_frame_out_bytes": 82,
+      "measurement": "actual local WebSocket frames; TLS and Discord negotiated compression absent"
+    }
+  ],
+  "audio": {
+    "seconds": 30,
+    "pcm_bytes": 5760000,
+    "ffmpeg_child_cpu_seconds": 0.124666,
+    "variants": {
+      "128": {
+        "wall_seconds": 0.7732648640012485,
+        "cpu_seconds": 0.7732259459999999,
+        "rss_before_bytes": 58327040,
+        "rss_after_bytes": 58454016,
+        "process_peak_rss_bytes": 63619072,
+        "packets": 1500,
+        "encoded_opus_bytes": 476188,
+        "encoded_bytes_per_second": 15872.933333333332,
+        "assumed_transport_overhead_per_packet": 60,
+        "projected_ip_bytes_per_second": 18872.933333333334
+      },
+      "96": {
+        "wall_seconds": 0.6970654739998281,
+        "cpu_seconds": 0.669086895,
+        "rss_before_bytes": 58454016,
+        "rss_after_bytes": 58454016,
+        "process_peak_rss_bytes": 63619072,
+        "packets": 1500,
+        "encoded_opus_bytes": 362959,
+        "encoded_bytes_per_second": 12098.633333333333,
+        "assumed_transport_overhead_per_packet": 60,
+        "projected_ip_bytes_per_second": 15098.633333333333
+      },
+      "64": {
+        "wall_seconds": 0.6469208069993329,
+        "cpu_seconds": 0.646885502,
+        "rss_before_bytes": 58482688,
+        "rss_after_bytes": 58482688,
+        "process_peak_rss_bytes": 63619072,
+        "packets": 1500,
+        "encoded_opus_bytes": 242364,
+        "encoded_bytes_per_second": 8078.8,
+        "assumed_transport_overhead_per_packet": 60,
+        "projected_ip_bytes_per_second": 11078.8
+      }
+    },
+    "source": "tracked public waiting-room audio only; no user recordings"
+  },
+  "schema_hot_path": {
+    "wall_seconds": 0.04134715899999719,
+    "cpu_seconds": 0.03835013499999995,
+    "rss_before_bytes": 61022208,
+    "rss_after_bytes": 61132800,
+    "process_peak_rss_bytes": 63619072,
+    "connections": 50,
+    "sqlite_statements": 150,
+    "ddl_statements": 0
+  },
+  "support_settings_hot_path": {
+    "wall_seconds": 0.021739650999734295,
+    "cpu_seconds": 0.02110563799999987,
+    "rss_before_bytes": 61444096,
+    "rss_after_bytes": 61480960,
+    "process_peak_rss_bytes": 63619072,
+    "cycles": 20,
+    "guilds": 130,
+    "sqlite_selects": 20
+  },
+  "source_root": "/source",
+  "wall_seconds": 3.830358037001133,
+  "boundary": "identical offline microbenchmarks; source imports in temporary DATA_DIR; external socket/DNS guard; SQL bytes are recording-mock application payload, not PostgreSQL wire bytes"
+}

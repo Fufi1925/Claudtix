@@ -1,5 +1,6 @@
 """Read tracked text only; report credential-shaped findings WITHOUT values."""
 from collections import Counter
+import argparse
 import json
 from pathlib import Path
 import re
@@ -17,6 +18,9 @@ RULES={
 
 
 def main():
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--output',type=Path,default=ROOT/'analysis/railway_deployment/secret-scan.json')
+    args=parser.parse_args()
     paths=subprocess.check_output(['git','ls-files','-z'],cwd=ROOT).decode().split('\0')
     added=set(subprocess.check_output(['git','diff','--name-only','origin/main','-z'],cwd=ROOT).decode().split('\0'))
     findings=[];scanned=0;forbidden=[]
@@ -31,7 +35,7 @@ def main():
             for match in pattern.finditer(text):
                 findings.append({'file':name,'line':text.count('\n',0,match.start())+1,'rule':rule,'changed_in_release':name in added,'test_or_example':any(part in path.parts for part in ('tests','integration_tests')) or path.name.startswith('test_') or path.name.endswith('_test.go') or 'example' in path.name.lower()})
     result={'boundary':'tracked text and known forbidden tracked filename checks; findings never contain matched secret values','files_scanned':scanned,'forbidden_tracked_files':forbidden,'candidate_count':len(findings),'by_rule':dict(Counter(x['rule'] for x in findings)),'findings':findings,'warning':'heuristic scan, not proof that every possible secret format is absent; fixture candidates require manual review'}
-    output=ROOT/'analysis/railway_deployment/secret-scan.json';output.parent.mkdir(parents=True,exist_ok=True);output.write_text(json.dumps(result,indent=2)+'\n')
+    output=args.output;output.parent.mkdir(parents=True,exist_ok=True);output.write_text(json.dumps(result,indent=2)+'\n')
     print(json.dumps(result))
 
 if __name__=='__main__':main()

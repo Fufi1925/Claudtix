@@ -180,7 +180,7 @@ class Media(commands.Cog):
 
     @commands.Cog.listener()
     async def on_message(self, message):
-        if message.author.bot:
+        if message.guild is None or message.author.bot:
             return
 
         async with aiosqlite.connect('db/media.db') as db:

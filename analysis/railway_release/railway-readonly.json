@@ -1,0 +1,322 @@
+{
+  "recorded_at_utc": "2026-10-24T17:26:59.676Z",
+  "requested_project": {
+    "id": "cc07f89d-2778-4349-829d-6818f5919b3e",
+    "result": "viewer role denied"
+  },
+  "accessible_project": {
+    "id": "96ce3c3a-7849-4baf-90b1-0e46f0af8d34",
+    "repository": "Fufi1925/Claudtix",
+    "environmentId": "28bd9b17-7cd6-4011-af9f-7ad642df7ed6",
+    "target_confirmation": "pending"
+  },
+  "main_config": {
+    "service": {
+      "id": "0f61839e-0fab-4073-b19d-aa3068d5c554",
+      "name": "Claudtix"
+    },
+    "environment": {
+      "id": "28bd9b17-7cd6-4011-af9f-7ad642df7ed6",
+      "name": "production"
+    },
+    "config": {
+      "source": {
+        "repo": "Fufi1925/Claudtix",
+        "branch": "main",
+        "checkSuites": false
+      },
+      "networking": {
+        "serviceDomains": {
+          "cloudtix.up.railway.app": {
+            "port": 8080
+          }
+        },
+        "privateNetworkEndpoint": "claudtix"
+      },
+      "build": {
+        "builder": "RAILPACK",
+        "buildEnvironment": "V3"
+      },
+      "deploy": {
+        "sleepApplication": true,
+        "useLegacyStacker": false,
+        "ipv6EgressEnabled": false,
+        "runtime": "V2",
+        "multiRegionConfig": {
+          "europe-west4-drams3a": {
+            "numReplicas": 1
+          }
+        }
+      },
+      "volumeMounts": {
+        "c62df18c-a908-49cd-8523-c8c6ee9dfb1c": {
+          "mountPath": "/data"
+        }
+      }
+    },
+    "variableNames": [
+      "ADMIN_IDS",
+      "AIVEN_CA_CERT",
+      "AIVEN_DATABASE_URL",
+      "API_ENABLED",
+      "B",
+      "CORS_ORIGINS",
+      "CUSTOM_BOT_ENCRYPTION_KEY",
+      "DASHBOARD_API_KEY",
+      "DASHBOARD_PORT",
+      "DATA_DIR",
+      "DISCORD_CLIENT_ID",
+      "DISCORD_CLIENT_SECRET",
+      "EMOJI_SYNC",
+      "GOOGLE_API_TICKET_KEY",
+      "GOOGLE_TICKET_AI_MODEL",
+      "GROQ_TICKET_AI_KEY",
+      "GROQ_TICKET_AI_MODEL",
+      "LAVALINK_HOST",
+      "LAVALINK_PASSWORD",
+      "LAVALINK_PORT",
+      "LAVALINK_SECURE",
+      "LBOST_SHOP_ALLOWED_GUILD_IDS",
+      "LBOST_SHOP_AUTHORIZED_IDS",
+      "LBOST_SHOP_BOT_TOKEN",
+      "LBOST_SHOP_DISCORD_CLIENT_ID",
+      "LBOST_SHOP_DISCORD_CLIENT_SECRET",
+      "LBOST_SHOP_SECRET_KEY",
+      "LBOST_SHOP_TOKEN_ENCRYPTION_KEY",
+      "LOUCKUP_DISCORD_CLIENT_ID",
+      "LOUCKUP_DISCORD_CLIENT_SECRET",
+      "LOUCKUP_OWNER_IDS",
+      "LOUCKUP_SECRET_KEY",
+      "NEXTAUTH_SECRET",
+      "NEXTAUTH_URL",
+      "NEXT_PUBLIC_ADMIN_IDS",
+      "NEXT_PUBLIC_API_URL",
+      "NEXT_PUBLIC_BRAND_NAME",
+      "NEXT_PUBLIC_BRAND_NAME_WORD",
+      "NEXT_PUBLIC_IMPRINT_ADDRESS",
+      "NEXT_PUBLIC_IMPRINT_EMAIL",
+      "NEXT_PUBLIC_IMPRINT_NAME",
+      "OWNER_IDS",
+      "OWNER_LOUCKUP_TOTP_SECRET",
+      "PARTNER_BOT_CLIENT_ID",
+      "PARTNER_HANDSHAKE_SECRET",
+      "PHANTOM_BASE_URL",
+      "PHANTOM_BOT_OWNER_IDS",
+      "PHANTOM_BOT_TOKEN",
+      "PHANTOM_BRAND_NAME",
+      "PHANTOM_COOKIE_NAME",
+      "PHANTOM_COOKIE_PATH",
+      "PHANTOM_DB_PATH",
+      "PHANTOM_DISCORD_CLIENT_ID",
+      "PHANTOM_DISCORD_CLIENT_SECRET",
+      "PHANTOM_FOOTER",
+      "PHANTOM_HOST",
+      "PHANTOM_PORT",
+      "PHANTOM_SECRET_KEY",
+      "PHANTOM_SESSION_MAX_AGE",
+      "PORT",
+      "PREMIUM_KEY_PEPPER",
+      "PREMIUM_PARTNER_TOKEN",
+      "PROXYCHECK_API_KEY",
+      "STATUS_BOT_URL",
+      "TEMPLATE_BOT_URL",
+      "TOKEN",
+      "TRUSTED_BOTS",
+      "TURNSTILE_SECRET_KEY",
+      "TURNSTILE_SITE_KEY",
+      "V",
+      "VERIFY_TRUSTED_IP_HEADER",
+      "WARTUNG"
+    ],
+    "staged": null
+  },
+  "status_config": {
+    "service": {
+      "id": "77692672-a995-46fb-83df-6aba5c36b2d0",
+      "name": "Status",
+      "state": "live"
+    },
+    "environment": {
+      "id": "28bd9b17-7cd6-4011-af9f-7ad642df7ed6",
+      "name": "production"
+    },
+    "staged": null,
+    "config": {
+      "source": {
+        "repo": "Fufi1925/Claudtix",
+        "branch": "main"
+      },
+      "networking": {
+        "serviceDomains": {
+          "cloudtix-status.up.railway.app": {}
+        },
+        "privateNetworkEndpoint": "disciplined-prosperity"
+      },
+      "build": {
+        "builder": "DOCKERFILE",
+        "buildEnvironment": "V3",
+        "dockerfilePath": "/statusbot/Dockerfile"
+      },
+      "deploy": {
+        "sleepApplication": true,
+        "useLegacyStacker": false,
+        "ipv6EgressEnabled": false,
+        "runtime": "V2",
+        "multiRegionConfig": {
+          "ams": {
+            "numReplicas": 1
+          }
+        }
+      },
+      "volumeMounts": {
+        "1f6a2683-be38-4be1-b386-03a68f1518a8": {
+          "mountPath": "/data"
+        }
+      }
+    },
+    "stagedChanges": [],
+    "variableNames": [
+      "BOT_INVITE_URL",
+      "DASHBOARD_API_KEY",
+      "HOME_GUILD_ID",
+      "MAIN_BOT_URL",
+      "NEXT_PUBLIC_BRAND_NAME",
+      "PARTNER_SERVER",
+      "PARTNER_SIMULATED",
+      "STATUS_BOT_TOKEN",
+      "STATUS_CHANNEL_ID",
+      "SUPPORT_INVITE_URL",
+      "WEBSITE_URL"
+    ],
+    "volumes": [
+      {
+        "id": "1f6a2683-be38-4be1-b386-03a68f1518a8",
+        "name": "Data status",
+        "mountPath": "/data",
+        "sizeMB": 500,
+        "region": "ams",
+        "state": "live"
+      }
+    ],
+    "domains": {
+      "serviceDomains": [
+        {
+          "id": "30f76bf2-a81c-46d7-8f83-bf9e11520c37",
+          "domain": "cloudtix-status.up.railway.app",
+          "targetPort": null
+        }
+      ],
+      "customDomains": []
+    },
+    "tcpProxies": [],
+    "latestDeployment": {
+      "id": "7b7a6eaa-0cff-4515-ae50-4e40e1b1a231",
+      "status": "SUCCESS",
+      "createdAt": "2026-10-23T23:28:38.608Z",
+      "url": null
+    },
+    "tracing": {
+      "tracingEnabled": false,
+      "autoInstrumentationEnabled": false,
+      "autoInstrumentationActive": false
+    }
+  },
+  "main_metrics": {
+    "service": {
+      "id": "0f61839e-0fab-4073-b19d-aa3068d5c554",
+      "name": "Claudtix"
+    },
+    "environment": {
+      "id": "28bd9b17-7cd6-4011-af9f-7ad642df7ed6",
+      "name": "production"
+    },
+    "metrics": [
+      {
+        "measurement": "CPU_USAGE",
+        "current": 0.3921398,
+        "average": 0.656799099726776,
+        "min": 0,
+        "max": 1.0436973333333335,
+        "sampleCount": 61
+      },
+      {
+        "measurement": "MEMORY_USAGE_GB",
+        "current": 0.491859968,
+        "average": 0.483314234754098,
+        "min": 0,
+        "max": 0.512,
+        "sampleCount": 61
+      },
+      {
+        "measurement": "NETWORK_TX_GB",
+        "current": 0.006656541,
+        "average": 0.014716920934426225,
+        "min": 0,
+        "max": 0.040460711,
+        "sampleCount": 61
+      },
+      {
+        "measurement": "NETWORK_RX_GB",
+        "current": 0.07574467,
+        "average": 0.2024276303442622,
+        "min": 0,
+        "max": 0.580227282,
+        "sampleCount": 61
+      }
+    ]
+  },
+  "environment_status": {
+    "environment": {
+      "id": "28bd9b17-7cd6-4011-af9f-7ad642df7ed6",
+      "name": "production"
+    },
+    "services": [],
+    "pendingWork": [],
+    "summary": {
+      "totalServices": 2,
+      "servicesWithIssues": 0,
+      "totalFailures": 0
+    }
+  },
+  "status_deployment": [
+    {
+      "id": "7b7a6eaa-0cff-4515-ae50-4e40e1b1a231",
+      "commit": "01a09316eeef111fc5e781950c1226c84cc8e092",
+      "status": "SUCCESS"
+    }
+  ],
+  "status_metrics": {
+    "service": {
+      "id": "0f61839e-0fab-4073-b19d-aa3068d5c554",
+      "name": "Claudtix"
+    },
+    "environment": {
+      "id": "28bd9b17-7cd6-4011-af9f-7ad642df7ed6",
+      "name": "production"
+    },
+    "metrics": [
+      {
+        "measurement": "CPU_USAGE",
+        "current": 0.35085456666666665,
+        "average": 0.656547180054645,
+        "min": 0,
+        "max": 1.0436973333333335,
+        "sampleCount": 61
+      },
+      {
+        "measurement": "MEMORY_USAGE_GB",
+        "current": 0.488972288,
+        "average": 0.4829258869508194,
+        "min": 0,
+        "max": 0.512,
+        "sampleCount": 61
+      }
+    ]
+  },
+  "main_deployment": {
+    "id": "616c0c3f-e743-43c1-9fe7-f288af64b01b",
+    "status": "SUCCESS",
+    "commit": "03af2b1792e65ba0fe1d6d22e86c1be6822d70c0",
+    "createdAt": "2026-10-24T10:54:35.637Z"
+  }
+}

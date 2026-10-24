@@ -133,6 +133,10 @@ def test_no_embed_with_v2():
                 continue
             if is_none(emb) or is_none(view):
                 continue
+            # An explicit empty embeds list clears old embed state on edit;
+            # it carries no embed and is required when upgrading old panels.
+            if "embeds" in kw and isinstance(emb, (ast.List, ast.Tuple)) and not emb.elts:
+                continue
             name = (
                 ast.unparse(view.func).split(".")[-1]
                 if isinstance(view, ast.Call)

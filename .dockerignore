@@ -14,3 +14,10 @@
 .git/config
 .git/hooks
 !**/.env.example
+
+# Local release artifacts and uploads are never application build inputs.
+artifacts/
+analysis/
+**/*.exe
+**/*.zip
+**/payload/

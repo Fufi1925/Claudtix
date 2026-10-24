@@ -17,7 +17,7 @@ from discord.ext import commands, tasks
 from utils import team_operations as store, guild_modules, shift_stats, shift_views, shift_panel, shift_logs
 from utils.teamlist_render import ensure_members
 from utils.emoji import TICK, CROSS, ICONS_PAUSE
-from utils.panels import StatusCard
+from utils.panels import StatusCard, from_embed
 
 log = logging.getLogger(__name__)
 
@@ -372,10 +372,12 @@ class TeamOperations(commands.Cog):
                     try:
                         message=await channel.fetch_message(message_id)
                         if message.author.id!=self.bot.user.id: raise ValueError("Die gespeicherte Nachricht gehört nicht diesem Bot.")
-                        await message.edit(content=None,embed=embed,view=None,allowed_mentions=discord.AllowedMentions.none())
+                        # Components V2 is permanent on a message. An activity
+                        # panel cannot be edited back into a classic embed.
+                        await message.edit(content=None,embeds=[],view=from_embed(embed),allowed_mentions=discord.AllowedMentions.none())
                     except discord.NotFound: message=None
                 if message is None:
-                    message=await channel.send(embed=embed,allowed_mentions=discord.AllowedMentions.none())
+                    message=await channel.send(view=from_embed(embed),allowed_mentions=discord.AllowedMentions.none())
                 async with store.connection() as db:
                     await db.execute("INSERT OR REPLACE INTO activity_reports VALUES (?,?,?)",(check["id"],page,message.id))
                     await db.commit()

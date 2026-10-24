@@ -1,0 +1,29 @@
+{
+  "captured_at_utc": "2026-10-24T18:23:56.604Z",
+  "service": {
+    "id": "77692672-a995-46fb-83df-6aba5c36b2d0",
+    "name": "Status"
+  },
+  "environment": {
+    "id": "28bd9b17-7cd6-4011-af9f-7ad642df7ed6",
+    "name": "production"
+  },
+  "metrics": [
+    {
+      "measurement": "CPU_LIMIT",
+      "current": 1,
+      "average": 0.9836065573770492,
+      "min": 0,
+      "max": 1,
+      "sampleCount": 61
+    },
+    {
+      "measurement": "MEMORY_LIMIT_GB",
+      "current": 0.512,
+      "average": 0.5036065573770496,
+      "min": 0,
+      "max": 0.512,
+      "sampleCount": 61
+    }
+  ]
+}

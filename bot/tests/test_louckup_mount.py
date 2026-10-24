@@ -102,7 +102,9 @@ def test_deployment_wiring():
     check("Dockerfile kopiert louckup/", "COPY louckup/" in docker)
     check(
         "Dockerfile installiert louckup-requirements",
-        "pip install --no-cache-dir -r ./louckup/requirements.txt" in docker,
+        "pip install --no-cache-dir -r ./louckup/requirements.txt" in docker or (
+            "COPY louckup/requirements.txt /tmp/cloudtix-requirements/louckup.txt" in docker
+            and "-r /tmp/cloudtix-requirements/louckup.txt" in docker),
     )
 
     start = read(os.path.join(ROOT, "start.sh"))

@@ -1,0 +1,25 @@
+{
+  "boundary": "full production images; isolated synthetic TLS PostgreSQL; shared network-none loopback; fixture Discord login; not live Discord/OAuth/Voice E2E",
+  "tls_suite_exit": 0,
+  "startup_probe": {
+    "/api/health": {
+      "status": 200
+    },
+    "/health": {
+      "status": 200,
+      "bot_ready": true,
+      "bot_responsive": true
+    },
+    "/api/bot/rp-assistant/123456789012345678": {
+      "status": 401,
+      "error_type": "HTTPError"
+    },
+    "workers": {
+      "frontend": 27,
+      "bot": 30
+    }
+  },
+  "passed": false,
+  "failure_type": "AssertionError",
+  "failure": ""
+}

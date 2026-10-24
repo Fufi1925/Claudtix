@@ -1,4 +1,5 @@
 """Exercise the actual nginx config against Unix-only synthetic HTTP mocks."""
+import argparse
 import gzip
 import http.client
 from http.server import BaseHTTPRequestHandler
@@ -18,6 +19,10 @@ DOCKER=['docker','--host=unix:///var/run/docker.sock']
 
 
 def main():
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--image',default='nginx:alpine')
+    parser.add_argument('--output',type=Path,default=ROOT/'analysis/railway_optimization/nginx.json')
+    args=parser.parse_args()
     environment=dict(os.environ)
     for key in ('DOCKER_HOST','DOCKER_CONTEXT','DOCKER_TLS','DOCKER_TLS_VERIFY','DOCKER_CERT_PATH'):environment.pop(key,None)
     sys.path.insert(0,str(ROOT/'tools/cost_analysis'))
@@ -38,7 +43,7 @@ def main():
         config=config.replace('listen 18080;','listen unix:/lab/edge.sock;').replace('proxy_pass http://127.0.0.1:8081;','proxy_pass http://unix:/lab/mock.sock:;').replace('proxy_pass http://127.0.0.1:3000;','proxy_pass http://unix:/lab/mock.sock:;')
         (root/'nginx.conf').write_text(config)
         name='cloudtix-cost-nginx-'+str(os.getpid())
-        command=DOCKER+['run','-d','--name',name,'--network','none','--user',str(os.getuid())+':'+str(os.getgid()),'--memory','64m','--cpus','1','--tmpfs','/var/cache/nginx:rw,mode=1777,size=8m','--mount','type=bind,src='+directory+',dst=/lab','--entrypoint','nginx','nginx:alpine','-c','/lab/nginx.conf','-g','daemon off;']
+        command=DOCKER+['run','-d','--name',name,'--network','none','--user',str(os.getuid())+':'+str(os.getgid()),'--memory','64m','--cpus','1','--tmpfs','/var/cache/nginx:rw,mode=1777,size=8m','--tmpfs','/var/lib/nginx:rw,mode=1777,size=8m','--mount','type=bind,src='+directory+',dst=/lab','--entrypoint','nginx',args.image,'-c','/lab/nginx.conf','-g','daemon off;']
         subprocess.run(command,env=environment,check=True,capture_output=True,timeout=20)
         try:
             deadline=time.monotonic()+10
@@ -71,6 +76,6 @@ def main():
             subprocess.run(DOCKER+['stop','-t','2',name],env=environment,capture_output=True,timeout=10)
             subprocess.run(DOCKER+['rm',name],env=environment,capture_output=True,timeout=10)
             server.shutdown();server.server_close();thread.join(2)
-    output=ROOT/'analysis/railway_optimization/nginx.json';output.parent.mkdir(parents=True,exist_ok=True);output.write_text(json.dumps(results,indent=2)+'\n');print(json.dumps(results))
+    output=args.output;output.parent.mkdir(parents=True,exist_ok=True);results['image']=args.image;output.write_text(json.dumps(results,indent=2)+'\n');print(json.dumps(results))
 
 if __name__=='__main__':main()

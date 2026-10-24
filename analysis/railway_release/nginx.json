@@ -1,0 +1,20 @@
+{
+  "identity": {
+    "requests": 60,
+    "response_wire_bytes": 502920,
+    "request_wire_bytes": 5700,
+    "body_bytes": 490440,
+    "wall_seconds": 0.03189316899988626
+  },
+  "gzip": {
+    "requests": 60,
+    "response_wire_bytes": 175467,
+    "request_wire_bytes": 5460,
+    "body_bytes": 159396,
+    "wall_seconds": 0.03524256399941805
+  },
+  "small_json_and_gif_not_compressed": true,
+  "boundary": "real nginx; Unix socket HTTP bytes including headers/chunks; isolated network-none container; no TCP/IP/TLS",
+  "uncompressed_body_bytes": 8174,
+  "image": "cloudtix-main:release-locked"
+}
