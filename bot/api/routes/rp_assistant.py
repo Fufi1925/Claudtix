@@ -35,6 +35,7 @@ class Source(BaseModel):
     channel_id:str
     kind:str
     sender_ids:list[str]=Field(default_factory=list,max_length=20)
+    sender_policy:str='ids'
     mapping:Mapping=Field(default_factory=Mapping)
     @field_validator('channel_id')
     @classmethod
@@ -46,6 +47,11 @@ class Source(BaseModel):
     @classmethod
     def valid_kind(cls,v):
         if v not in {'control','knowledge','logs'}:raise ValueError('Invalid source type')
+        return v
+    @field_validator('sender_policy')
+    @classmethod
+    def valid_policy(cls,v):
+        if v not in {'ids','channel_webhooks'}:raise ValueError('Invalid sender policy')
         return v
 
 class Settings(BaseModel):
@@ -112,6 +118,9 @@ async def overview(guild_id:int,request:Request,section:str=Query('profiles',pat
 async def save(guild_id:int,data:Settings,request:Request,bot=Depends(get_bot)):
     guild,uid,_=await access(bot,guild_id,request)
     value=data.model_dump(exclude={'actor'})
+    for source in value['sources']:
+        if source['sender_policy']=='ids':source.pop('sender_policy')
+        elif source['kind']!='logs':raise HTTPException(400,'Webhook-Modus nur für Logquellen.' if guild_locale.language(guild_id)=='de' else 'Webhook mode is only available for log sources.')
     if any(not (role:=guild.get_role(int(r))) or role.is_default() or role.managed for r in value['team_role_ids']):
         raise failure(guild_id,'team_setup')
     cids=[s['channel_id'] for s in value['sources']]
@@ -119,7 +128,7 @@ async def save(guild_id:int,data:Settings,request:Request,bot=Depends(get_bot)):
     for source in value['sources']:
         channel=guild.get_channel(int(source['channel_id']))
         if not isinstance(channel,discord.TextChannel):raise failure(guild_id,'channel_missing')
-        if source['kind']=='logs' and not source['sender_ids']:raise HTTPException(400,service.problem_text(guild_id,('source_sender',channel.name)))
+        if source['kind']=='logs' and source.get('sender_policy','ids')=='ids' and not source['sender_ids']:raise HTTPException(400,service.problem_text(guild_id,('source_sender',channel.name)))
     if value['enabled']:
         channel=guild.get_channel(int(value['query_channel_id'])) if value['query_channel_id'] else None
         problem=service.channel_problem(guild,channel,value)
@@ -193,11 +202,11 @@ async def sample(guild_id:int,channel_id:str,request:Request,bot=Depends(get_bot
     try:
         async with asyncio.timeout(6):
             async for message in channel.history(limit=20):
-                if str(message.webhook_id or message.author.id) not in source['sender_ids']:continue
+                if not parser.trusted_log_message(message,source):continue
                 for embed in message.embeds[:5]:
-                    parsed=parser.parse_embed(embed,source['mapping'])
+                    parsed=parser.webhook_observation(embed,source['mapping']) if source.get('sender_policy')=='channel_webhooks' else parser.parse_embed(embed,source['mapping'])
                     result.append({'message_id':str(message.id),'sender_id':str(message.webhook_id or message.author.id),
-                        'fields':[{'name':parser.clean(f.name,100),'value':parser.clean(f.value,500)} for f in embed.fields[:10]],'parsed':parsed})
+                        'fields':parser.embed_payload(embed)['fields'],'parsed':parsed})
                 if len(result)>=5:break
     except (TimeoutError,discord.HTTPException):raise failure(guild_id,'busy',502) from None
     return {'samples':result[:5]}

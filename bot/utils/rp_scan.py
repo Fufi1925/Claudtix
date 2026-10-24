@@ -12,7 +12,7 @@ def boundary():
 
 
 async def prepare(gid,config,action):
-    cursors=[await store.cursor(gid,s['channel_id'],version=parser.CONTROL_VERSION if s['kind']=='control' else None) for s in config['sources']]
+    cursors=[await store.cursor(gid,s['channel_id'],version=parser.source_version(s)) for s in config['sources']]
     new_run=action=='restart' or (action=='start' and all(c['finished_at'] for c in cursors))
     run_id=uuid.uuid4().hex[:10];now=time.time();target=boundary()
     for source,old in zip(config['sources'],cursors):
@@ -20,7 +20,7 @@ async def prepare(gid,config,action):
         if action=='pause':
             await store.checkpoint(gid,cid,state='paused',retry_at=0)
             continue
-        if action=='restart':old=await store.cursor(gid,cid,reset=True,version=parser.CONTROL_VERSION if source['kind']=='control' else None)
+        if action=='restart':old=await store.cursor(gid,cid,reset=True,version=parser.source_version(source))
         if new_run or not old['target_id']:
             await store.checkpoint(gid,cid,state='queued',scan_id=run_id,target_id=target,started_at=now,finished_at=0,error='',retry_at=0,failures=0)
         else:

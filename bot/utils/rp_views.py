@@ -1,7 +1,20 @@
 """Explicit EN/DE Components-v2 facts, with bounded evidence links."""
+import re
+import time
 import discord
 from utils import guild_locale, application_emojis, rp_assistant as service, rp_parser as parser
 
+
+def answer_copy(value):
+    # The card owns the timestamp and provenance layout. Keep factual answers,
+    # including an explicit lack of evidence for a requested fact.
+    lines=[]
+    for line in value.splitlines():
+        label=re.sub(r'^[\s#> -]+','',line).replace('**','').replace('__','').replace('`','').strip()
+        if re.match(r'(?:Stand|Datenstand|As of|Last updated|Wissensquellen?|Knowledge sources?)\s*[:：]',label,re.I):continue
+        if re.match(r'(?:Einige (?:Quellen|Angaben|Felder)|Some (?:sources|fields|member data)).*(?:unvollständig|incomplete)',label,re.I):continue
+        lines.append(line)
+    return '\n'.join(lines).strip()
 
 def card(gid,data=None,explanation='',degraded=False,error=None):
     t=lambda de,en: de if guild_locale.language(gid)=='de' else en
@@ -13,7 +26,7 @@ def card(gid,data=None,explanation='',degraded=False,error=None):
     if error:lines.append(service.text(gid,str(error)))
     else:
         data=data or {};p=data.get('profile')
-        if explanation:lines.append(explanation)
+        if explanation:lines.append(answer_copy(explanation))
         if data.get('lookup',{}).get('approximate'):
             lines.append(t('Ähnlicher Name gefunden. Bitte prüfe, ob dieses Profil gemeint ist.','A similar name was found. Please check that this is the intended profile.'))
         if data.get('lookup',{}).get('via')=='roblox':
@@ -31,8 +44,8 @@ def card(gid,data=None,explanation='',degraded=False,error=None):
                     lines.append(f"**{t('Roblox-Anzeigename','Roblox display name')}:** {discord.utils.escape_mentions(discord.utils.escape_markdown(roblox['display_name']))}")
                 if roblox.get('submitted_display_name') and roblox['submitted_display_name']!=roblox.get('display_name'):
                     lines.append(f"**{t('Angegebener Anzeigename','Submitted display name')}:** {discord.utils.escape_mentions(discord.utils.escape_markdown(roblox['submitted_display_name']))}")
-            else:lines.append(t('Roblox: Zuordnung widersprüchlich – im Dashboard prüfen.','Roblox: conflicting claims — review in the dashboard.') if roblox else t('Roblox: noch nicht zugeordnet.','Roblox: not linked yet.'))
-            if 'shifts' in data:
+            elif roblox:lines.append(t('Roblox: Zuordnung widersprüchlich – im Dashboard prüfen.','Roblox: conflicting claims — review in the dashboard.'))
+            if data.get('shifts') is not None:
                 shifts=data['shifts'];own=next((s for s in shifts or [] if s['user_id']==uid),None)
                 status=t('Unbekannt','Unknown') if shifts is None else t('Pause','On break') if own and own['paused'] else t('Im Dienst','On shift') if own and own['on_shift'] else t('Nicht im Dienst','Off shift')
                 lines.append(f"**{t('Schicht','Shift')}:** {status}")
@@ -42,7 +55,7 @@ def card(gid,data=None,explanation='',degraded=False,error=None):
                 state=t('Pause','Break') if external['paused'] else t('Im Dienst','On shift') if external['on_shift'] is True else t('Dienst beendet','Off shift') if external['on_shift'] is False else t('Unbekannt','Unknown')
                 lines.append(f"**{t('Letzter externer Schichtstatus','Last external shift observation')}:** {state} · <t:{int(external['at'])}:R>")
                 lines.append(t('-# Log-Beobachtung; kein garantierter aktueller Spielstatus.','-# Log observation; not a guaranteed live game status.'))
-            if 'absences' in data:
+            if data.get('absences') is not None:
                 away=data['absences'];own=[a for a in away or [] if str(a['user_id'])==uid]
                 label=t('Unbekannt','Unknown') if away is None else t('Abgemeldet','Absent') if own else t('Nicht abgemeldet','Not marked absent')
                 lines.append(f"**{t('Abmeldung','Absence')}:** {label}")
@@ -67,24 +80,20 @@ def card(gid,data=None,explanation='',degraded=False,error=None):
             if event.get('old_role_id'):roles+=f" <@&{event['old_role_id']}> →"
             if event.get('new_role_id'):roles+=f" <@&{event['new_role_id']}>"
             lines.append(f"• <@{event['user_id']}> · {labels.get(event['action'],event['action'])}{roles} · <t:{int(event['created_at'])}:R>")
-        for source in data.get('knowledge',[])[:3]:
-            link=f"https://discord.com/channels/{gid}/{source['channel_id']}/{source['message_id']}"
-            lines.append(f"[{t('Wissensquelle','Knowledge source')}]({link})")
-        if not data.get('events') and p:lines.append(t('Keine passenden Spielaktionen im erfassten Zeitraum.','No matching game actions in the observed period.'))
-        if degraded:lines.append(service.text(gid,'ai'))
-        if data.get('warnings') or not data.get('roster_complete',True):lines.append(t('Einige Quellen oder Mitgliederdaten sind unvollständig; Angaben sind keine vollständige Gesamtauswertung.','Some sources or member data are incomplete; this is not a complete overall assessment.'))
-        if data.get('period_start'):
-            lines.append(f"-# <t:{data['period_start']}:f> → <t:{data['period_end']}:f> · Europe/Berlin")
-        lines.append(f"-# {t('Stand','As of')}: <t:{data.get('as_of',0)}:f> · {t('Zeitraum','Period')}: {data.get('days',7)}d")
     # Discord counts UTF-16 units, so astral Unicode must count twice.
     chunk='';units=total=0
     for char in '\n'.join(lines):
         width=2 if ord(char)>0xFFFF else 1
-        if total+width>6500:break
+        if total+width>6000:break
         if units+width>3000:
             box.add_item(discord.ui.TextDisplay(chunk));chunk='';units=0
         chunk+=char;units+=width;total+=width
     if chunk:box.add_item(discord.ui.TextDisplay(chunk))
+    if not error:
+        stamp=int(data.get('as_of') or time.time())
+        period=(f"<t:{int(data['period_start'])}:d> → <t:{int(data['period_end'])}:d>"
+                if data.get('period_start') and data.get('period_end') else f"{data.get('days',7)}d")
+        box.add_item(discord.ui.TextDisplay(f"-# {t('Stand','As of')}: <t:{stamp}:f> · {t('Zeitraum','Period')}: {period}"))
     view=discord.ui.LayoutView(timeout=None)
     view._university_dm_custom_copy=True;view._university_dm_branded=True
     view.add_item(box)

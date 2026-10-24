@@ -28,6 +28,49 @@ def identity(value):
     return None
 
 CONTROL_VERSION = 2
+LOG_VERSION = 1
+
+def source_version(source):
+    return CONTROL_VERSION if source['kind']=='control' else LOG_VERSION if source['kind']=='logs' else None
+
+def trusted_log_message(message,source):
+    if source.get('sender_policy','ids')=='channel_webhooks':return bool(message.webhook_id)
+    return bool((message.author.bot or message.webhook_id) and str(message.webhook_id or message.author.id) in source['sender_ids'])
+
+def embed_payload(embed):
+    """Preserve every Discord embed field, without credentials or executable URLs."""
+    data=embed.to_dict() if hasattr(embed,'to_dict') else embed
+    def url(value):
+        value=clean(value or '',2048)
+        try:parsed=urlparse(value)
+        except ValueError:return ''
+        return value if parsed.scheme in {'http','https'} and parsed.hostname and not parsed.username and not parsed.password else ''
+    result={'title':clean(data.get('title',''),256),'description':clean(data.get('description',''),4096),
+        'fields':[{'name':clean(f.get('name',''),256),'value':clean(f.get('value',''),1024),'inline':bool(f.get('inline',False))} for f in data.get('fields',[])[:25]]}
+    for key in ('author','footer'):
+        value=data.get(key) or {}
+        if value:result[key]={k:clean(value[k],2048 if k=='text' else 256) for k in ('name','text') if k in value}
+        for k in ('url','icon_url'):
+            if value.get(k) and (link:=url(value[k])):result.setdefault(key,{})[k]=link
+    for key in ('image','thumbnail'):
+        if (link:=url((data.get(key) or {}).get('url'))):result[key]={'url':link}
+    if (link:=url(data.get('url'))):result['url']=link
+    if data.get('timestamp'):result['timestamp']=clean(data['timestamp'],64)
+    if isinstance(data.get('color'),int):result['color']=max(0,min(0xffffff,data['color']))
+    return result
+
+def webhook_observation(embed,mapping=None):
+    parsed=parse_embed(embed,mapping)
+    payload=embed_payload(embed)
+    if parsed:return parsed|{'payload':payload}
+    if not (payload['title'] or payload['description'] or payload['fields']):return None
+    fields={f['name'].strip().casefold():f['value'].strip() for f in payload['fields']}
+    mapping=mapping or {}
+    action=fields.get(mapping.get('action','Action').strip().casefold(),'')
+    author=fields.get(mapping.get('author','Author').strip().casefold(),'')
+    target=fields.get(mapping.get('target','Target').strip().casefold(),'')
+    return dict(kind=payload['title'] or 'Webhook',action=clean(action or payload['description'] or payload['title'],500),
+        actor=identity(author),target=identity(target) if target else None,external_state=mapping.get('event_map',{}).get(action,'event'),payload=payload)
 CONTROL_LABEL = re.compile(
     r'(?<![\w@])(?:(?P<display>anzeige[\s_-]*name|display[\s_-]*name|anzeige)|'
     r'(?P<user>@?name|roblox(?:[\s_-]*(?:benutzername|username|name))?|benutzername|username|in[\s_-]*game[\s_-]*name))'

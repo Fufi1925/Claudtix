@@ -1,5 +1,5 @@
 export type RPSource = {
-  channel_id:string;kind:"control"|"knowledge"|"logs";sender_ids:string[];
+  channel_id:string;kind:"control"|"knowledge"|"logs";sender_ids:string[];sender_policy?:"ids"|"channel_webhooks";
   mapping:{action:string;author:string;target:string;event_map:Record<string,string>};
 };
 export type RPSettings = {
@@ -10,7 +10,7 @@ export type RPRecord = {
   user_id?:string;roblox_id?:string;name?:string;status?:string;channel_id?:string;message_id?:string;
   display_name?:string;submitted_display_name?:string;
   at?:number;updated_at?:number;kind?:string;action?:string;actor_name?:string;target_name?:string;
-  actor_id?:string;subject_id?:string;content?:string;
+  payload?:Record<string,unknown>;actor_id?:string;subject_id?:string;content?:string;
   claims?:{roblox_id:string;name:string;display_name?:string;submitted_display_name?:string;channel_id:string;message_id:string;at:number}[];
 };
 export type RPCursor = {channel_id:string;state:string;count:number;last_id:string|null;error:string;updated_at:number;
@@ -24,4 +24,4 @@ export type RPOverview = {
   channels?:{id:string;name:string}[];roles?:{id:string;name:string}[];
 };
 export type RPSamples = {samples:{message_id:string;sender_id:string;fields:{name:string;value:string}[];
-  parsed:null|{kind:string;action:string;actor:{id:string;name:string};target:null|{id:string;name:string};external_state:string}}[]};
+  parsed:null|{kind:string;action:string;actor:null|{id:string;name:string};target:null|{id:string;name:string};external_state:string}}[]};

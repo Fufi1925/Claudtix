@@ -68,8 +68,8 @@ class RPAssistant(commands.Cog):
         saved={row['channel_id']:row for row in (await store.rows(gid,'rp_cursors',200))['items']}
         for source in service.readable_sources(guild,config):
             cursor=saved.get(source['channel_id'])
-            if cursor is None or source['kind']=='control' and cursor['parser_version']!=parser.CONTROL_VERSION:
-                cursor=await store.cursor(gid,source['channel_id'],version=parser.CONTROL_VERSION if source['kind']=='control' else None)
+            if cursor is None or parser.source_version(source) is not None and cursor['parser_version']!=parser.source_version(source):
+                cursor=await store.cursor(gid,source['channel_id'],version=parser.source_version(source))
             if cursor['state']=='paused' or cursor['retry_at']>now:continue
             if cursor['state']=='synced' and cursor['target_id'] and cursor['updated_at']>now-60:continue
             choices.append((cursor['state']=='synced',cursor['updated_at'],source,cursor))
@@ -201,7 +201,7 @@ class RPAssistant(commands.Cog):
 
     async def batch(self,guild,config,source):
         cid=source['channel_id'];channel=guild.get_channel(int(cid))
-        cursor=await store.cursor(guild.id,cid,version=parser.CONTROL_VERSION if source['kind']=='control' else None)
+        cursor=await store.cursor(guild.id,cid,version=parser.source_version(source))
         if cursor['state']=='paused':return
         if not cursor['target_id']:
             await rp_scan.prepare(guild.id,config|{'sources':[source]},'resume')
@@ -272,6 +272,7 @@ class RPAssistant(commands.Cog):
                 gid,config,guild=local[self.member_guild_cursor%len(local)]
                 self.member_guild_cursor+=1
                 await self.refresh_profile(gid,guild,config)
+                if self.active(gid,config):await service.enrich_log_names(guild,config)
             # Schedule short-lived, cancellable tasks. A slow guild cannot
             # hold the scan controls or prevent other guilds from progressing.
             for gid in list(self.configs):

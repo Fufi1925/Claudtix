@@ -48,6 +48,10 @@ async def connection():
                     for column in ('display_name','submitted_display_name'):
                         if column not in columns:
                             await db.execute(f"ALTER TABLE {table} ADD COLUMN {column} TEXT NOT NULL DEFAULT ''")
+                columns={r[1] for r in await (await db.execute('PRAGMA table_info(rp_events)')).fetchall()}
+                if 'payload' not in columns:await db.execute("ALTER TABLE rp_events ADD COLUMN payload TEXT NOT NULL DEFAULT '{}'")
+                await db.execute('CREATE INDEX IF NOT EXISTS rp_pending_actor ON rp_events(guild_id,actor_roblox,at)')
+                await db.execute('CREATE INDEX IF NOT EXISTS rp_pending_target ON rp_events(guild_id,target_roblox,at)')
                 columns={r[1] for r in await (await db.execute('PRAGMA table_info(rp_cursors)')).fetchall()}
                 if 'parser_version' not in columns:
                     await db.execute('ALTER TABLE rp_cursors ADD COLUMN parser_version INTEGER NOT NULL DEFAULT 0')
@@ -128,9 +132,9 @@ async def replace_message(gid,cid,mid,at,*,claim=None,events=(),knowledge=None,
                     WHERE rp_profiles.status!='manual' AND excluded.updated_at>=rp_profiles.updated_at""",
                     (gid,uid,rid,name,'self_reported',cid,mid,at,str(claim_display_name)[:100],str(claim_submitted_display_name)[:100]))
         for pos,event in enumerate(events):
-            await db.execute('INSERT INTO rp_events VALUES(?,?,?,?,?,?,?,?,?,?,?)',
+            await db.execute('INSERT INTO rp_events(guild_id,channel_id,message_id,position,kind,action,actor_roblox,target_roblox,actor_name,target_name,at,payload) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)',
                 (gid,cid,mid,pos,event['kind'],event['action'],event.get('actor_roblox',''),event.get('target_roblox',''),
-                 event.get('actor_name',''),event.get('target_name',''),at))
+                 event.get('actor_name',''),event.get('target_name',''),at,json.dumps(event.get('payload',{}),ensure_ascii=False)))
         if knowledge:
             uid,content = knowledge
             erased = await (await db.execute('SELECT 1 FROM rp_erased WHERE guild_id=? AND user_id=?',(gid,str(uid)))).fetchone()
@@ -176,6 +180,10 @@ async def rows(gid, table, limit=100, offset=0, query=''):
         total=(await (await db.execute(f'SELECT count(*) FROM {table} WHERE {where}',args)).fetchone())[0]
         result=await (await db.execute(f'SELECT * FROM {table} WHERE {where} ORDER BY {order} DESC LIMIT ? OFFSET ?',(*args,min(limit,200),offset))).fetchall()
         items=[dict(r) for r in result]
+        if table=='rp_events':
+            for item in items:
+                try:item['payload']=json.loads(item['payload'])
+                except (ValueError,TypeError):item['payload']={}
         if table=='rp_profiles':
             ids=[p['user_id'] for p in items if p['status']=='conflict']
             if ids:

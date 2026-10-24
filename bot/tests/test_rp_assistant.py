@@ -60,6 +60,7 @@ class RPTests(unittest.IsolatedAsyncioTestCase):
         self.enterContext(patch.object(store,'DB_PATH',self.temp.name+'/rp.db'))
         service._last_targets.clear()
         service._cache.clear()
+        service._log_retry.clear()
         self.enterContext(patch.object(service,'premium',return_value=True))
         self.enterContext(patch.object(service.feature_gates,'can_configure_premium_guild',return_value=True))
         self.enterContext(patch.object(service.guild_modules,'is_enabled',return_value=True))
@@ -1034,5 +1035,184 @@ class RPTests(unittest.IsolatedAsyncioTestCase):
         view=message.reply.await_args.kwargs['view'];payload=json.dumps(view.to_components());view.stop()
         self.assertIn('association changed',payload)
         self.assertNotIn('Old private facts',payload);self.assertNotIn(str(UID),payload)
+
+
+    async def webhook_config(self):
+        config=json.loads(json.dumps(self.config))
+        config['sources'][0].update(sender_ids=[],sender_policy='channel_webhooks')
+        await store.save(GID,config,ADMIN)
+        self.config=config;self.cog.configs[GID]=config
+        return config['sources'][0]
+
+    async def test_channel_webhook_mode_saves_without_manual_sender_ids_and_rejects_invalid_modes(self):
+        source=await self.webhook_config()
+        with patch.object(routes.ticket_ai,'api_key_configured',return_value=True):
+            response=await self.client.put(f'/rp-assistant/{GID}',json=self.config)
+            self.assertEqual(response.status_code,200,response.text)
+            source['kind']='knowledge'
+            response=await self.client.put(f'/rp-assistant/{GID}',json=self.config)
+            self.assertEqual(response.status_code,400)
+            source['kind']='logs';source['sender_policy']='everyone'
+            response=await self.client.put(f'/rp-assistant/{GID}',json=self.config)
+            self.assertEqual(response.status_code,422)
+
+    async def test_legacy_settings_save_keeps_existing_logs_and_read_position(self):
+        await service.ingest(self.message(embeds=[embed()]),self.config['sources'][0])
+        await store.cursor(GID,CID);await store.checkpoint(GID,CID,last_id=str(MID),count=1)
+        with patch.object(routes.ticket_ai,'api_key_configured',return_value=True):
+            response=await self.client.put(f'/rp-assistant/{GID}',json=self.config)
+        self.assertEqual(response.status_code,200,response.text)
+        self.assertEqual((await store.rows(GID,'rp_events'))['total'],1)
+        self.assertEqual((await store.cursor(GID,CID))['last_id'],str(MID))
+        self.assertNotIn('sender_policy',(await store.settings(GID))['sources'][0])
+
+    async def test_all_eh_embeds_and_long_fields_survive_roblox_outage_and_message_replacement(self):
+        source=await self.webhook_config()
+        entries=[embed('Time change','jk','', 'Locked time at 17:58'),
+                 embed('Time change','Police','', 'Set time to 14:00'),
+                 embed('Vehicle','etienne123480','', 'Spawned admin vehicle'),
+                 embed(author='Police',target='EliasPro2105')]
+        # Unknown/new formats and supplementary fields must also be retained.
+        entries.append({'title':'New game event','description':'Complete event description',
+            'fields':[{'name':f'Extra {n}','value':'v'*700} for n in range(12)],
+            'footer':{'text':'Game log'},'image':{'url':'https://example.com/event.png'}})
+        msg=self.message(content='Game notification',embeds=entries)
+        with patch.object(service,'resolve',AsyncMock(side_effect=service.RPError('roblox'))) as resolve:
+            self.assertIsNone(await service.ingest(msg,source));resolve.assert_not_awaited()
+        rows=(await store.rows(GID,'rp_events'))['items']
+        self.assertEqual(len(rows),5)
+        row=next(r for r in rows if r['kind']=='New game event')
+        self.assertEqual(len(row['payload']['fields']),12)
+        self.assertEqual(len(row['payload']['fields'][11]['value']),700)
+        self.assertEqual(row['payload']['description'],'Complete event description')
+        self.assertEqual(row['payload']['message_content'],'Game notification')
+        self.assertEqual(next(r for r in rows if r['kind']=='Vehicle')['actor_name'],'etienne123480')
+        msg.embeds=[embed(action='Unbanned a player')]
+        await service.ingest(msg,source)
+        self.assertEqual((await store.rows(GID,'rp_events'))['total'],1)
+        await self.cog.on_raw_message_delete(types.SimpleNamespace(guild_id=GID,channel_id=CID,message_id=MID))
+        self.assertEqual((await store.rows(GID,'rp_events'))['total'],0)
+
+    async def test_channel_webhook_policy_excludes_humans_and_regular_bots(self):
+        source=await self.webhook_config()
+        for bot in (False,True):
+            msg=self.message(bot=bot,embeds=[embed()]);msg.webhook_id=None
+            await service.ingest(msg,source)
+        self.assertEqual((await store.rows(GID,'rp_events'))['total'],0)
+        msg=self.message(content='Server status changed');msg.webhook_id=SENDER+50
+        await service.ingest(msg,source)
+        row=(await store.rows(GID,'rp_events'))['items'][0]
+        self.assertEqual(row['payload']['message_content'],'Server status changed')
+
+    async def test_username_enrichment_is_deferred_batched_scoped_and_retryable(self):
+        source=await self.webhook_config()
+        await service.ingest(self.message(embeds=[embed(author='Police',target='Player')]),source)
+        await store.replace_message(OTHER,CID,MID,time.time(),events=[dict(kind='Vehicle',action='Spawned admin vehicle',actor_name='Police')])
+        await store.replace_message(GID,CID+999,MID,time.time(),events=[dict(kind='Vehicle',action='Spawned admin vehicle',actor_name='Police')])
+        response=Mock();response.raise_for_status=Mock();response.json.return_value={'data':[
+            {'requestedUsername':'pOlIcE','id':42,'name':'Police'}, {'requestedUsername':'Player','id':99,'name':'Player'},
+            {'requestedUsername':'Intruder','id':123,'name':'Intruder'}]}
+        with patch.object(service.httpx.AsyncClient,'post',AsyncMock(side_effect=httpx.ConnectError('offline'))):
+            await service.enrich_log_names(self.guild,self.config)
+        row=(await store.rows(GID,'rp_events'))['items'][0]
+        self.assertEqual(row['actor_roblox'],'')
+        service._log_retry.clear()
+        with patch.object(service.httpx.AsyncClient,'post',AsyncMock(return_value=response)) as post:
+            await service.enrich_log_names(self.guild,self.config)
+        self.assertEqual(post.await_count,1)
+        self.assertEqual(set(post.await_args.kwargs['json']['usernames']),{'Police','Player'})
+        rows=(await store.rows(GID,'rp_events'))['items'];row=next(r for r in rows if r['channel_id']==str(CID))
+        self.assertEqual((row['actor_roblox'],row['target_roblox']),('42','99'))
+        self.assertEqual(next(r for r in rows if r['channel_id']!=str(CID))['actor_roblox'],'')
+        self.assertEqual((await store.rows(OTHER,'rp_events'))['items'][0]['actor_roblox'],'')
+
+    async def test_enrichment_does_not_update_removed_sources_after_external_io(self):
+        source=await self.webhook_config()
+        await service.ingest(self.message(embeds=[embed(author='Police')]),source)
+        async def changed(*args,**kwargs):
+            self.config['sources']=[];await store.save(GID,self.config,ADMIN)
+            result=Mock();result.json.return_value={'data':[{'requestedUsername':'Police','id':42,'name':'Police'}]}
+            return result
+        with patch.object(service.httpx.AsyncClient,'post',AsyncMock(side_effect=changed)):
+            await service.enrich_log_names(self.guild,json.loads(json.dumps(self.config)))
+        self.assertEqual((await store.rows(GID,'rp_events'))['total'],0)
+
+    async def test_unknown_roblox_mapping_never_matches_other_players_empty_event_ids(self):
+        source=await self.webhook_config()
+        await service.ingest(self.message(embeds=[embed(author='Police',target='Player')]),source)
+        data=await service.facts(self.guild,self.member,self.config,target=self.member)
+        self.assertEqual(data['events'],[])
+        self.assertEqual(data['event_count'],0)
+
+    async def test_webhook_history_and_live_ingestion_use_same_parser_and_upsert(self):
+        source=await self.webhook_config()
+        msg=self.message(embeds=[embed('Vehicle','Police','', 'Spawned admin vehicle')])
+        async def history(**kwargs):yield msg
+        self.source.history=history
+        await self.cog.batch(self.guild,self.config,source)
+        self.assertEqual((await store.cursor(GID,CID))['parser_version'],parser.LOG_VERSION)
+        self.assertEqual((await store.rows(GID,'rp_events'))['total'],1)
+        self.assertEqual((await store.rows(GID,'rp_events'))['items'][0]['actor_name'],'Police')
+        await self.cog.on_message(msg)
+        worker=asyncio.create_task(self.cog.consume(self.cog.queue))
+        try:await asyncio.wait_for(self.cog.queue.join(),1)
+        finally:worker.cancel();await asyncio.gather(worker,return_exceptions=True)
+        self.assertEqual((await store.rows(GID,'rp_events'))['total'],1)
+
+    async def test_webhook_sample_returns_full_fields_without_author_identity(self):
+        await self.webhook_config()
+        msg=self.message(embeds=[discord.Embed.from_dict({'title':'Package','fields':[{'name':str(i),'value':'x'*700} for i in range(12)]})])
+        async def history(**kwargs):yield msg
+        self.source.history=history
+        response=await self.client.get(f'/rp-assistant/{GID}/sources/{CID}/sample')
+        self.assertEqual(response.status_code,200,response.text)
+        row=response.json()['samples'][0]
+        self.assertIsNone(row['parsed']['actor']);self.assertEqual(len(row['fields']),12)
+        self.assertEqual(len(row['fields'][-1]['value']),700)
+
+    async def test_payload_migration_preserves_existing_game_events(self):
+        async with store.connection() as db:
+            await db.execute('DROP TABLE rp_events')
+            await db.execute('CREATE TABLE rp_events(guild_id TEXT,channel_id TEXT,message_id TEXT,position INTEGER,kind TEXT,action TEXT,actor_roblox TEXT,target_roblox TEXT,actor_name TEXT,target_name TEXT,at REAL,PRIMARY KEY(guild_id,channel_id,message_id,position))')
+            await db.execute('INSERT INTO rp_events VALUES(?,?,?,?,?,?,?,?,?,?,?)',(str(GID),str(CID),str(MID),0,'Vehicle','Spawned admin vehicle','42','','Police','',time.time()))
+            await db.commit()
+        store._initialized.discard(store.DB_PATH)
+        rows=await store.rows(GID,'rp_events')
+        self.assertEqual(rows['total'],1);self.assertEqual(rows['items'][0]['payload'],{})
+        await service.ingest(self.message(MID+1,embeds=[embed()]),self.config['sources'][0])
+        self.assertEqual((await store.rows(GID,'rp_events'))['total'],2)
+
+    def test_saved_payload_redacts_credentials_and_rejects_unsafe_media_urls(self):
+        value=parser.embed_payload({'description':'password=hidden @everyone','fields':[{'name':'Test','value':'token=hidden'}],
+            'url':'https://user:pass@example.com','image':{'url':'javascript:alert(1)'},'thumbnail':{'url':'https://[invalid'}})
+        self.assertNotIn('hidden',json.dumps(value));self.assertNotIn('url',value)
+        self.assertNotIn('image',value);self.assertNotIn('thumbnail',value)
+        self.assertNotIn('@everyone',value['description'])
+
+    async def test_clean_v2_has_one_timestamp_no_source_links_and_no_generic_missing_data(self):
+        for gid,label in ((GID,'As of'),(OTHER,'Stand')):
+            view=views.card(gid,dict(as_of=1234567890,days=7,profile=dict(user_id=str(UID),team=True),
+                events=[],knowledge=[dict(channel_id=str(CID),message_id=str(MID))],warnings=['sources_incomplete'],roster_complete=False,
+                shifts=None,absences=None),'Here is your answer.\n**Stand:** yesterday\nAs of: yesterday\nKnowledge source: hidden',True)
+            content='\n'.join(c.content for box in view.children for c in box.children if isinstance(c,discord.ui.TextDisplay));view.stop()
+            self.assertEqual(content.count(label+':'),1)
+            for unwanted in ('yesterday','Wissensquelle','Knowledge source','incomplete','unvollständig','No matching game actions','Unknown','Unbekannt','not linked yet'):
+                self.assertNotIn(unwanted,content)
+            self.assertIn('Here is your answer.',content)
+        view=views.card(GID,dict(as_of=1234567890), '😀'*10000)
+        self.assertIn('As of:',view.children[0].children[-1].content);view.stop()
+
+    async def test_retained_custom_embed_fields_reach_grounded_ai_context(self):
+        source=await self.webhook_config()
+        await store.correct(GID,UID,{'id':'42','name':'Police'},ADMIN)
+        event=embed();event['fields'].append({'name':'Reason','value':'Original game reason'})
+        await service.ingest(self.message(embeds=[event]),source)
+        request=dict(kind='events',user=str(UID),days=7,search='')
+        with patch.object(service,'intent',AsyncMock(return_value=(request,False))),patch.object(service.ticket_ai,'generate_text',AsyncMock(return_value='Observed action.')) as generate:
+            data,answer,degraded=await service.answer(self.guild,self.member,self.channel,'What did Paul do?',self.config)
+        self.assertEqual(answer,'Observed action.');self.assertFalse(degraded)
+        prompt=generate.await_args.args[0]
+        self.assertIn('Original game reason',prompt);self.assertIn('observed_content',prompt)
+        self.assertEqual(data['event_count'],1)
 
 if __name__=='__main__':unittest.main()
