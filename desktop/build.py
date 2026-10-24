@@ -14,7 +14,7 @@ import zipfile
 ROOT = Path(__file__).resolve().parents[1]
 DESKTOP = ROOT / 'desktop'
 BLOCKED = {'.git', '.venv', '__pycache__', 'node_modules', '.next', 'standalone', 'jsondb', 'instructions', 'backups', 'data', 'db'}
-TOP_FILES = {'.env.example', 'LICENSE', 'Dockerfile', 'docker-compose.yml', 'start.sh', 'README.md', 'SECURITY.md', 'ARCHITECTURE.md', 'RAILWAY_DEPLOYMENT.md'}
+TOP_FILES = {'.env.example', 'LICENSE', 'Dockerfile', 'docker-compose.yml', 'railway.toml', 'requirements-release.lock', 'start.sh', 'README.md', 'SECURITY.md', 'ARCHITECTURE.md', 'RAILWAY_DEPLOYMENT.md'}
 
 
 def allowed(name):
@@ -22,7 +22,7 @@ def allowed(name):
     parts = path.parts
     if not parts or any(p in BLOCKED or p.startswith('.env') for p in parts):
         return name == '.env.example'
-    if path.suffix.lower() in {'.db', '.sqlite', '.sqlite3', '.key', '.pem', '.p12', '.log', '.pyc', '.zip', '.exe'}:
+    if path.suffix.lower() in {'.db', '.sqlite', '.sqlite3', '.key', '.pem', '.p12', '.pfx', '.log', '.pyc', '.zip', '.exe'}:
         return False
     if name in {'bot/ignore.json', 'bot/channels.json'}:
         return False
@@ -78,7 +78,7 @@ def build_payload():
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--go', default='go', help='Actual Go compiler executable')
-    parser.add_argument('--output', type=Path, default=ROOT.parent / 'artifacts' / 'CloudTIX-PC-Host-v5.exe')
+    parser.add_argument('--output', type=Path, default=ROOT.parent / 'artifacts' / 'CloudTIX-PC-Host-v6.exe')
     parser.add_argument('--payload-only', action='store_true')
     args = parser.parse_args()
     archive = build_payload()

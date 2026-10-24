@@ -38,7 +38,8 @@ chown -R cloudtix:cloudtix /opt/cloudtix/app
 echo '[Einrichtung] Python-Umgebung und Bot-Abhängigkeiten installieren …'
 runuser -u cloudtix -- python3 -m venv /opt/cloudtix/venv
 runuser -u cloudtix -- /opt/cloudtix/venv/bin/python -m pip install --no-input --timeout 30 --retries 3 --disable-pip-version-check --upgrade pip
-runuser -u cloudtix -- /opt/cloudtix/venv/bin/python -m pip install --no-input --timeout 30 --retries 3 --disable-pip-version-check -r /opt/cloudtix/app/bot/requirements.txt -r /opt/cloudtix/app/louckup/requirements.txt -r /opt/cloudtix/app/bot/requirements-test.txt
+runuser -u cloudtix -- /opt/cloudtix/venv/bin/python -m pip install --no-input --timeout 30 --retries 3 --disable-pip-version-check -c /opt/cloudtix/app/requirements-release.lock -r /opt/cloudtix/app/bot/requirements.txt -r /opt/cloudtix/app/louckup/requirements.txt -r /opt/cloudtix/app/bot/requirements-test.txt
+runuser -u cloudtix -- /opt/cloudtix/venv/bin/python -m pip check
 echo '[Einrichtung] Node.js für die isolierten Bot-Funktionstests installieren …'
 python3 /opt/cloudtix/app/desktop/host/node_install.py
 chown -R cloudtix:cloudtix /opt/cloudtix/node

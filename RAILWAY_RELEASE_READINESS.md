@@ -1,9 +1,13 @@
 # CloudTIX – endgültige Release-Freigabeübersicht
 
-Stand: 24.10.2026. **Lokal vorbereitet; kein Push, Merge oder Deployment.**
+Stand: 24.10.2026. **Nutzerfreigabe erteilt und Release `0b6cf1c5` auf
+`origin/main` bestätigt.** Kein manuelles Deployment. Railway-Haupt- und
+Statusservice sind beim aktuellen Nachcheck offline; laut Nutzer fehlt Guthaben.
+Die folgende Prüfmatrix dokumentiert den Freigabestand vor diesem Push.
+PC-Host v6 ergänzt den lokalen Betrieb; produktive Einsparungen bleiben ungeprüft.
 
-**Empfehlung:** Der lokal geprüfte Release kann zur ausdrücklichen Push-/Rollout-
-Freigabe vorgelegt werden. Es gibt keinen aktuell fehlgeschlagenen lokalen
+**Empfehlung:** Der freigegebene Code ist auf GitHub; während des lokalen PC-Betriebs
+keine zweite Instanz desselben Discord-Tokens auf Railway starten. Es gibt keinen aktuell fehlgeschlagenen lokalen
 Sicherheits- oder Funktionstest. Echte Discord-/OAuth-/Voice-E2E und produktive
 Einsparungen sind ausdrücklich noch nicht bestätigt. Diese Einschränkung gehört
 zur Freigabeentscheidung; es wird kein Testbot mit Produktionstoken gestartet.
@@ -42,7 +46,7 @@ Ein Commit kann seinen eigenen Hash nicht in seinem Dateiinhalt festschreiben.
 | nginx/Assets/Voice-Messpfade | **BESTANDEN** | Tatsächlicher Image-nginx komprimiert korrekt; GIFs unverändert; Opus und Voice-Zähler getestet |
 | Erneute implementierte Traffic-Projektion | **BESTANDEN** | 48,9701 % weniger Modell-Egress bei gleichem Workload |
 | Secrets/versehentliche Dateien | **BESTANDEN nach manueller Review** | Wertfreier Scan, nur erklärte synthetische URI-Fixtures; keine echten ENV-/Schlüssel-/DB-Dateien |
-| Push/Produktivrollout-Freigabe | **NICHT ERTEILT** | Keine neue Freigabe vorausgesetzt, kein Autodeploy ausgelöst |
+| Push-Freigabe | **ERTEILT / PUSH BESTÄTIGT** | Nutzerauftrag; `origin/main` = `0b6cf1c5` zum Pushzeitpunkt; Railway bleibt offline |
 | Echte Discord-Gateway-/Slash-/Voice-Aktionen | **NICHT GEPRÜFT** | Lokale Objekte, WebSocket-/Codec- und Handlerprüfungen ersetzen kein echtes Testserver-E2E |
 | Echtes Discord-OAuth mit Testkonto | **NICHT GEPRÜFT** | Lokale OAuth-Erfolgs-/Fehler-/Owner-Fixtures geprüft, kein echter Login |
 | Native Windows-/WSL-Matrix und zusätzliche Python-3.13-CI | **NICHT ERNEUT GEPRÜFT** | Keine neue EXE; Produktionspython 3.11 tatsächlich geprüft |

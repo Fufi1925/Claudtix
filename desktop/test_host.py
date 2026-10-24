@@ -147,10 +147,12 @@ class StorageDiagnostics(unittest.TestCase):
 
 class PackageSafety(unittest.TestCase):
     def test_no_runtime_secrets_or_user_data_are_packaged(self):
-        for name in ['bot/.env', 'dashboard/.env.local', 'bot/jsondb/tokens.json', 'bot/db/tickets.db', 'bot/ignore.json', 'bot/channels.json', 'louckup/data/users.db', 'bot/data/123456789.png', '.git/config', 'dashboard/node_modules/test.js', 'desktop/secrets.dpapi']:
+        for name in ['bot/.env', 'dashboard/.env.local', 'bot/jsondb/tokens.json', 'bot/db/tickets.db', 'bot/ignore.json', 'bot/channels.json', 'louckup/data/users.db', 'bot/data/123456789.png', '.git/config', 'dashboard/node_modules/test.js', 'desktop/secrets.dpapi', 'bot/client.pfx']:
             self.assertFalse(builder.allowed(name), name)
         self.assertTrue(builder.allowed('bot/university_bot.py'))
         self.assertTrue(builder.allowed('dashboard/app/page.tsx'))
+        self.assertTrue(builder.allowed('requirements-release.lock'))
+        self.assertTrue(builder.allowed('railway.toml'))
         archive = HERE / 'payload/app.zip'
         if archive.exists():
             with zipfile.ZipFile(archive) as source:
@@ -160,6 +162,8 @@ class PackageSafety(unittest.TestCase):
                     self.assertTrue(builder.allowed(name) or name.startswith('bot/data/cards/'), name)
                 self.assertTrue('bot/assets/emojis/cloudtix/emojis.json' in names, 'Emoji-Manifest fehlt')
                 self.assertTrue('desktop/host/runtime.py' in names, 'Host-Laufzeit fehlt')
+                self.assertIn('requirements-release.lock', names, 'Geprüfte Paketversionen fehlen')
+                self.assertIn('railway.toml', names, 'Paket enthält eine unvollständige Deploymentquelle')
 
 
 class StorageSafety(unittest.TestCase):

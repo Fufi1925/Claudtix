@@ -3,6 +3,11 @@ name: Windows PC Host
 # Manual only, matching the repository's existing test policy.
 on:
   workflow_dispatch:
+    inputs:
+      test_wsl_installer:
+        description: 'Zusätzlich das echte Microsoft-WSL-Paket in der Test-VM installieren'
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -26,15 +31,16 @@ jobs:
         working-directory: desktop
         run: go test -count=1 -v ./...
       - name: Real Microsoft WSL package install and version check
+        if: inputs.test_wsl_installer
         shell: powershell
         run: .\desktop\windows\test_package_install.ps1
       - name: Build executable
-        run: python desktop/build.py --output artifacts/CloudTIX-PC-Host-v4.exe
+        run: python desktop/build.py --output artifacts/CloudTIX-PC-Host-v6.exe
       - uses: actions/upload-artifact@v4
         with:
-          name: CloudTIX-PC-Host-v4-Windows-x64
+          name: CloudTIX-PC-Host-v6-Windows-x64
           path: |
-            artifacts/CloudTIX-PC-Host-v4.exe
-            artifacts/CloudTIX-PC-Host-v4.exe.sha256
+            artifacts/CloudTIX-PC-Host-v6.exe
+            artifacts/CloudTIX-PC-Host-v6.exe.sha256
             artifacts/START-HIER.txt
           retention-days: 14

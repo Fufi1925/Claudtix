@@ -1,14 +1,15 @@
-CloudTIX PC Host v4 (Windows 10/11, 64 Bit)
+CloudTIX PC Host v6 (Windows 10/11, 64 Bit)
 
 1. Den alten Starter mit "Starter beenden" schliessen.
-2. Diese ZIP vollstaendig entpacken und CloudTIX-PC-Host-v4.exe oeffnen.
+2. CloudTIX-PC-Host-v6.exe herunterladen und oeffnen.
+   Bei ZIP-Download zuerst vollstaendig entpacken.
 3. Im lokalen Browserfenster "ENV uebernehmen & Bot starten" druecken.
    Vorhandene verschluesselte Einstellungen werden weiterverwendet.
    Falls noch nicht gespeichert: den gesamten ENV-Block einmal einfuegen.
 4. Die Windows-Administratorabfrage fuer die WSL-Einrichtung bestaetigen.
    Linux nicht separat oeffnen oder konfigurieren.
 5. Nur wenn dieser Starter einen Neustart ausdruecklich anfordert:
-   Windows neu starten und danach dieselbe v4-EXE wieder oeffnen.
+   Windows neu starten und danach dieselbe v6-EXE wieder oeffnen.
 
 Der Starter aktiviert die Windows-WSL-Komponenten gezielt und installiert
 bei Bedarf das offizielle, gepruefte Microsoft-WSL-Paket ohne Store.

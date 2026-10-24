@@ -1,4 +1,4 @@
-# CloudTIX PC Host v4 — vollständigen ENV-Block einfügen und starten
+# CloudTIX PC Host v6 — vollständigen ENV-Block einfügen und starten
 
 Der Windows-Starter hostet den Discord-Bot auf deinem PC. Eine Domain ist nicht
 nötig. Er enthält den Bot und seine Assets, aber keine echten Zugangsdaten oder
@@ -8,8 +8,8 @@ Gigabyte freien Speicher und je nach Verbindung/PC ungefähr 10–30 Minuten.
 
 ## Nur ein Eingabefeld
 
-1. Die ZIP aus dem privaten GitHub-Workflow-Artefakt herunterladen, vollständig
-   entpacken und **CloudTIX-PC-Host-v4.exe** öffnen. Der Assistent öffnet sich
+1. Die neue EXE aus dem privaten GitHub-Release herunterladen (ZIP alternativ vollständig
+   entpacken) und **CloudTIX-PC-Host-v6.exe** öffnen. Der Assistent öffnet sich
    lokal im Browser. Die alte EXE vorher über „Starter beenden“ schließen.
 2. Den **gesamten** Railway-Export aus Variables → Raw Editor → ENV einfügen
    oder als vollständige `.env`-Datei laden. Auch 100+ Variablen und mehrzeilige
@@ -178,7 +178,7 @@ vollständigen Bot-Start oder die Zuordnung des vorhandenen Datenbestands.
 Python 3, Go ab 1.24:
 
 ```
-python desktop/build.py --go go --output artifacts/CloudTIX-PC-Host-v5.exe
+python desktop/build.py --go go --output artifacts/CloudTIX-PC-Host-v6.exe
 cd desktop
 go test -race -count=1 ./...
 go vet ./...
@@ -196,8 +196,30 @@ Playwright. Auf Windows prüft der manuell gestartete Workflow **Windows PC Host
 zusätzlich echte DPAPI-Verschlüsselung, Dateisperren und Szenarien des
 tatsächlichen PowerShell-Aktivierungsskripts mit ersetzten Windows-Eingriffen.
 Native Prozessprüfungen testen Ein-/Ausgabe, Zeitlimit, Exitcode und Kodierung.
-Ein zusätzlicher Smoke-Test installiert/repariert das echte offizielle WSL-MSI
+Ein optional aktivierbarer Smoke-Test installiert/repariert das echte offizielle WSL-MSI
 auf der kurzlebigen GitHub-Windows-VM und prüft anschließend `wsl --version`.
 Der Workflow liefert die neue ZIP nur nach erfolgreichen Prüfungen.
 Diese Prüfungen ersetzen keine vollständige WSL-/BIOS-/Neustartinstallation auf
 dem Ziel-PC und keine Live-Anmeldung mit dessen echten Discord-/Aiven-Secrets.
+
+## Version 6
+
+Enthält den aktuellen optimierten Bot-Code, Node 24.22.1 LTS und die geprüften
+Python-Paketversionen. Der vollständige ENV-Import, verschlüsselte Einstellungen
+und bestehende Aiven-Zuordnungen bleiben erhalten. Bot-Betrieb benötigt keine
+Domain und das Dashboard bleibt standardmäßig aus. Railway bleibt während des
+PC-Betriebs ausgeschaltet; vor dem Wiederanlauf auf Railway den PC-Bot stoppen.
+
+Native Windows-Tests umfassen DPAPI, Instanzsperre und die simulierten WSL-
+Aktivierungsfälle. Der zusätzliche echte Microsoft-MSI-Test ist im manuellen
+Workflow ausdrücklich optional; ein übersprungener MSI-Test ist keine Bestätigung
+einer neuen WSL-Installation. Die EXE installiert bei Bedarf weiterhin das
+geprüfte Originalpaket nach Windows-Bestätigung.
+
+Lokal für v6 erneut geprüft: alle 197 Bot-Testprogramme und 115 Dashboard-Tests
+in einer Wegwerfkopie ohne externe Netzwerkzugriffe; Python 3.12.14 mit den
+Release-Constraints und `pip check`. Zusätzlich 20 Host-/Runtime-Tests mit
+16 Untertests sowie 20 Go-Tests bestanden. Drei optionale Go-Integrationsfälle
+wurden lokal übersprungen. Ein nativer Windows-/WSL-Start ist dadurch noch nicht
+bestätigt; der veröffentlichte Download erhält seinen tatsächlichen Prüfstatus
+in den Release-Notizen.

@@ -1,7 +1,20 @@
 # CloudTIX – geprüfter Release und Railway-Bestandsaufnahme
 
-Stand: 24.10.2026, abschließende lokale Prüfung. **Kein Push, Merge oder Deployment
-und keine produktive Konfigurations-, Secret- oder Datenänderung.**
+Stand: 24.10.2026, nach ausdrücklicher Nutzerfreigabe: **Release
+`0b6cf1c5e4dbc0e3f84700efdb11da28dfe6840b` auf `origin/main` gepusht und
+per Remote-Referenz bestätigt.** Die vier unten beschriebenen Backup-Branches
+wurden ebenfalls hochgeladen. Kein manueller Railway-Rollout, keine Änderung
+an produktiven Secrets, Einstellungen oder Daten.
+
+Aktueller lesender Railway-Nachcheck: Haupt- und Statusservice **Offline**, keine
+aktiven Deployments. Der Nutzer meldet fehlendes Railway-Guthaben. Die folgenden
+Online-/Metrikangaben dokumentieren den früheren Prüfzeitpunkt und sind keine
+Behauptung eines aktuell laufenden Bots. Eine Nachher-Kostenmessung ist deshalb
+weiterhin nicht möglich. PC-Host v6 wird als separater Windows-x64-Download mit
+dem freigegebenen Bot-Code vorbereitet; Details in `desktop/README.md`.
+GitHub meldet beim Push bestehende Dependency-Sicherheitswarnungen. Deren einzelne
+Alert-Details sind mit dem vorhandenen Integrationszugriff nicht lesbar (403);
+die bestandenen Funktionstests sind keine vollständige Sicherheitszertifizierung.
 
 Die frühere Sperre wegen unbekannter MCP-Werkzeuge ist nicht mehr reproduzierbar.
 Railway-Lesezugriff und isoliertes Docker-Staging funktionieren jetzt. Der finale
