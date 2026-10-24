@@ -24,6 +24,7 @@ class InstallPermissions(unittest.TestCase):
     def setUpClass(cls):
         cls.temporary = tempfile.TemporaryDirectory(prefix='cloudtix-permission-test-')
         cls.root = Path(cls.temporary.name); cls.root.chmod(0o755)
+        cls.launcher = cls.root/'launcher-only'; cls.launcher.mkdir(mode=0o700)
         cls.host = cls.root/'host'; cls.host.mkdir(mode=0o755)
         for name in ('check_install.py', 'node_install.py'):
             target = cls.host/name; shutil.copyfile(HERE/'host'/name,target);target.chmod(0o644)
@@ -77,7 +78,7 @@ class InstallPermissions(unittest.TestCase):
             'except Exception as error: print(check_install.failure_message(error));print(getattr(error,"stderr",""));sys.exit(1)\n'
         )
         def drop():os.setgroups([]);os.setgid(WORKER);os.setuid(WORKER)
-        return subprocess.run([sys.executable,'-c',code],preexec_fn=drop,capture_output=True,text=True,timeout=45,
+        return subprocess.run([sys.executable,'-c',code],cwd=self.launcher,preexec_fn=drop,capture_output=True,text=True,timeout=45,
                               env={'PATH':os.defpath,'HOME':str(self.base),'LANG':'C.UTF-8','PYTHON_DOTENV_DISABLED':'1','PYTHONPATH':str(self.modules),'DATA_DIR':str(self.base/'data')})
 
     def production_metadata(self):

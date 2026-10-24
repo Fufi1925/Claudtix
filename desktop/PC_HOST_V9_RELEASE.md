@@ -19,3 +19,5 @@ Kein echter Discord-Login, kein produktiver DB-Zugriff und keine vollstaendige W
 + Die vollstaendige Abschlusspruefung laeuft vor der Erfolgsmeldung unter dem Bot-Benutzer.
 + Sichere Fehlerkategorien bleiben im Protokoll sichtbar; Secrets und Serverdaten bleiben erhalten.
 ```
+
+Die Node-/npm-Pruefung verwendet ausdruecklich ihren eigenen Runtime-Ordner. Der Root-/Worker-Test startet aus einem fuer den Worker gesperrten Ordner und prueft damit auch die Unabhaengigkeit vom Arbeitsverzeichnis des Starters.

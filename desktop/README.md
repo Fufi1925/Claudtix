@@ -277,3 +277,5 @@ mit möglichen Secrets werden nicht ausgegeben. Ein Root-/Worker-Regressionstest
 führt den echten Metadatenabschnitt bei `umask 077` aus, reproduziert den alten
 Zugriffsfehler mit anderer UID und prüft Reparatur, Wiederholung und Ablehnung
 fehlender Website-Dateien. Keine Lockerung der Discord- oder Dashboard-Rechte.
+
+Die Node-/npm-Pruefung verwendet ausdruecklich ihren eigenen Runtime-Ordner. Der Root-/Worker-Test startet aus einem fuer den Worker gesperrten Ordner und prueft damit auch die Unabhaengigkeit vom Arbeitsverzeichnis des Starters.

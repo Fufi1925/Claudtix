@@ -15,7 +15,7 @@ def verify_runtime(destination):
     for command in ([str(node), '--version'],
                     [str(node), str(npm / 'bin/npm-cli.js'), '--version'],
                     [str(node), '-e', 'require(process.argv[1])', str(npm / 'lib/commands/install.js')]):
-        subprocess.run(command, check=True, capture_output=True, text=True, timeout=30)
+        subprocess.run(command, cwd=destination, check=True, capture_output=True, text=True, timeout=30)
 
 
 def install(manifest, destination=Path('/opt/cloudtix/node')):

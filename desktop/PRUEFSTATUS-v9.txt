@@ -22,3 +22,5 @@ Bestehende Drittanbieter-Sicherheitswarnungen bleiben offen.
 Alte EXE beenden, v9 oeffnen und gespeicherten ENV starten. Keine Daten loeschen.
 Website: http://localhost:3000
 OAuth2-Redirect: http://localhost:3000/api/auth/callback/discord
+
+Die Node-/npm-Pruefung verwendet ausdruecklich ihren eigenen Runtime-Ordner. Der Root-/Worker-Test startet aus einem fuer den Worker gesperrten Ordner und prueft damit auch die Unabhaengigkeit vom Arbeitsverzeichnis des Starters.
