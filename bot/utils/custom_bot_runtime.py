@@ -34,6 +34,8 @@ def _write(query, parameters):
 
 async def validate_token(token, guild_id, main_id, application_id):
     from fastapi import HTTPException
+    if os.getenv("CLOUDTIX_HOSTING_PROFILE") == "wispbyte":
+        raise HTTPException(409, "Wispbyte permits one Discord bot per server. Custom Bots require a separate compatible host; no credentials were changed.")
     if not isinstance(token, str) or not 30 <= len(token) <= 256 or any(c.isspace() for c in token):
         raise HTTPException(400, "Enter a Discord bot token without the Bot prefix.")
     try:
@@ -209,6 +211,8 @@ class CustomBotManager:
         return True
 
     async def spawn(self, row):
+        if os.getenv("CLOUDTIX_HOSTING_PROFILE") == "wispbyte":
+            raise RuntimeError("Custom Bot startup blocked by Wispbyte one-bot-per-server policy; retain a compatible host.")
         directory = tempfile.TemporaryDirectory(prefix="cloudtix-custom-")
         process = None
         runtime_id = uuid.uuid4().hex

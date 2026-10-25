@@ -1,3 +1,4 @@
+import { backendApiBaseUrl, backendFetch } from "@/lib/backend-url";
 import { NextRequest, NextResponse } from "next/server";
 import { VERIFY_STATE_COOKIE, VERIFY_CHALLENGE_COOKIE, verificationCookie, verificationClientIp } from "@/lib/verification-security";
 import {
@@ -11,8 +12,7 @@ export const dynamic = "force-dynamic";
 
 const DISCORD = "https://discord.com/api/v10";
 const API_BASE =
-  process.env.API_BASE_URL ||
-  `http://127.0.0.1:${process.env.PORT || 8080}/api/v1`;
+  backendApiBaseUrl();
 
 function resultRedirect(result: Omit<VerifyResult, "exp">) {
   const token = createVerifyResult(result);
@@ -49,8 +49,8 @@ export async function GET(request: NextRequest) {
   }
 
   const code = request.nextUrl.searchParams.get("code") || "";
-  const clientId = process.env.DISCORD_CLIENT_ID || "";
-  const clientSecret = process.env.DISCORD_CLIENT_SECRET || "";
+  const clientId = (process.env.UNIVERSITY_DISCORD_CLIENT_ID || process.env.MAIN_BOT_CLIENT_ID || process.env.DISCORD_CLIENT_ID) || "";
+  const clientSecret = (process.env.UNIVERSITY_DISCORD_CLIENT_SECRET || process.env.MAIN_BOT_CLIENT_SECRET || process.env.DISCORD_CLIENT_SECRET) || "";
   if (!code || !clientId || !clientSecret || !process.env.DASHBOARD_API_KEY) {
     return resultRedirect({
       guild_id: state.guildId,
@@ -142,7 +142,7 @@ export async function GET(request: NextRequest) {
         : [],
     });
     const complete = () =>
-      fetch(`${API_BASE}/verify/oauth/complete`, {
+      backendFetch(`${API_BASE}/verify/oauth/complete`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",

@@ -39,6 +39,8 @@ from utils.feature_services import record_request
 
 logger = logging.getLogger("api_request_logs")
 logger.setLevel(logging.INFO)
+if os.getenv("CLOUDTIX_HOSTING_PROFILE") == "wispbyte":
+    logger.propagate = False  # Own handler already emits the structured record.
 if not logger.handlers:
     handler = logging.StreamHandler()
     handler.setFormatter(logging.Formatter('%(message)s'))
@@ -283,6 +285,12 @@ def create_app() -> FastAPI:
 
     app.add_exception_handler(Exception, unhandled_exception_handler)
     app.add_exception_handler(PoolTimeout, unhandled_exception_handler)
+    if os.getenv("CLOUDTIX_HOSTING_PROFILE") == "wispbyte":
+        # nginx remains in the Railway stack. The Python-only stack needs its
+        # own equivalent filter; compressed media and SSE are left untouched.
+        from starlette.middleware.gzip import GZipMiddleware
+        app.add_middleware(GZipMiddleware, minimum_size=1024, compresslevel=3,
+                           exclude_content_types=("image/", "audio/", "video/", "application/zip", "application/octet-stream", "text/event-stream"))
 
     _extra_origins = [normalize_public_url(o, origin_only=True) or o.strip()
                       for o in os.getenv("CORS_ORIGINS", "").split(",") if o.strip()]
@@ -295,6 +303,8 @@ def create_app() -> FastAPI:
         *([_railway_origin] if _railway_origin else []),
         *(_extra_origins),
     ]))
+    if os.getenv("CLOUDTIX_HOSTING_PROFILE") == "wispbyte":
+        _allowed_origins = [dashboard_url()] if dashboard_url() else []
     app.add_middleware(
         CORSMiddleware,
         allow_origins=_allowed_origins,
@@ -305,13 +315,15 @@ def create_app() -> FastAPI:
 
     @app.get("/health")
     async def health():
+        split_hosting = os.getenv("CLOUDTIX_HOSTING_PROFILE") == "wispbyte"
         dashboard_ok = False
-        try:
-            async with httpx.AsyncClient(timeout=3.0) as client:
-                r = await client.get(f"{DASHBOARD_URL}/api/health")
-                dashboard_ok = r.status_code == 200 and r.json().get("status") == "ok"
-        except Exception:
-            pass
+        if not split_hosting:
+            try:
+                async with httpx.AsyncClient(timeout=3.0) as client:
+                    r = await client.get(f"{DASHBOARD_URL}/api/health")
+                    dashboard_ok = r.status_code == 200 and r.json().get("status") == "ok"
+            except Exception:
+                pass
 
         bot_instance = getattr(app.state, "bot", None)
         bot_ready = bool(bot_instance and bot_instance.is_ready())
@@ -331,12 +343,12 @@ def create_app() -> FastAPI:
             "bot_ready": bot_ready,
             "bot_responsive": bot_responsive,
             "guild_count": len(getattr(bot_instance, "guilds", [])) if bot_ready else 0,
-            "dashboard": "online" if dashboard_ok else "starting",
+            "dashboard": "external" if split_hosting else "online" if dashboard_ok else "starting",
         }
 
         # deployment_health_gate: report unhealthy until the bot is actually
         # connected, so a rolling deploy does not send traffic too early.
-        if feature_flags.is_enabled("deployment_health_gate") and not (bot_ready and bot_responsive and dashboard_ok):
+        if feature_flags.is_enabled("deployment_health_gate") and not (bot_ready and bot_responsive and (split_hosting or dashboard_ok)):
             payload["status"] = "starting"
             return Response(
                 content=json.dumps(payload),
@@ -593,6 +605,9 @@ def create_app() -> FastAPI:
     # Dashboard proxy — handles everything else (including /api/auth/*)
     @app.api_route("/{path:path}", methods=["GET","POST","PUT","DELETE","PATCH","OPTIONS","HEAD"])
     async def proxy_to_dashboard(request: Request, path: str):
+        if os.getenv("CLOUDTIX_HOSTING_PROFILE") == "wispbyte":
+            # No public open proxy and no backend->Vercel->backend loop.
+            return Response(content='{"detail":"not_found"}', status_code=404, media_type="application/json")
         target_url = f"{DASHBOARD_URL}/{path}"
         headers = dict(request.headers)
         # HTTP/2 clients and reverse proxies may split Cookie over several

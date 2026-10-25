@@ -5,7 +5,7 @@ import time
 import zipfile
 
 DIRECTORIES = ('dashboard/app','dashboard/components','dashboard/lib','dashboard/styles',
-    'dashboard/tests','dashboard/public/emojis','statusbot','louckup','tools','.github','docs')
+    'dashboard/tests','dashboard/scripts','dashboard/public/emojis','statusbot','louckup','tools','.github','docs','hosting')
 FILES = ('Dockerfile','start.sh','README.md','LICENSE','RAILWAY_DEPLOYMENT.md','SECURITY.md','ARCHITECTURE.md','bot/ARCHITECTURE.md','docker-compose.yml','.env.example',
     'dashboard/package.json','dashboard/next.config.js','dashboard/next.config.mjs',
     'dashboard/middleware.ts','dashboard/tailwind.config.ts','dashboard/tsconfig.json',

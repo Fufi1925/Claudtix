@@ -1,6 +1,12 @@
 {
  "commits": [
   {
+   "commit": "56e753213951a92b40c6c0e0c4a0bccf8a4f7d50",
+   "at": "1792880404",
+   "subject": "Offene PC-Host-Speicheroptimierungen vor Hostingwechsel lokal sichern",
+   "body": "Vorhandene uncommittete Arbeit bleibt auf perf/pc-host-v10-storage erhalten. PostgreSQL-Lesezugriffe nutzen verifizierte Read-only-Snapshots und reservierte Lesekapazität innerhalb desselben Gesamtlimits. Poolfehler liefern kontrollierte 503-Antworten; Sperrlistenfehler bleiben geschlossen. Stand bisher: 198 Testprogramme, TLS-Lauf mit 128 Fällen und acht gezielte Programme erfolgreich; zuletzt ergänzter Cachedatei-Fall noch erneut zu prüfen. Desktop-v10-Dateien sind unvollständige Entwürfe und werden nicht veröffentlicht. Kein Push, kein Deployment."
+  },
+  {
    "commit": "d175cf3043702dfe3004e086bdb0fd1e62d68cf6",
    "at": "1792877077",
    "subject": "Node-Prüfung unabhängig vom geschützten Startordner ausführen",

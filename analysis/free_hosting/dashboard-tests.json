@@ -1,0 +1,6 @@
+{
+  "boundary": "Node 24.22.1; local unit/transport tests, no production requests",
+  "passed": 122,
+  "failed": 0,
+  "command": "node --test --test-concurrency=2 dashboard/tests/*.test.cjs"
+}

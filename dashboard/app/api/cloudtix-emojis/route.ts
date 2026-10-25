@@ -1,3 +1,4 @@
+import { backendApiBaseUrl, backendFetch } from "@/lib/backend-url";
 import { NextResponse } from "next/server";
 
 export const dynamic = "force-dynamic";
@@ -6,11 +7,10 @@ export const dynamic = "force-dynamic";
 // application lookups, guild emojis or user data through this endpoint.
 export async function GET() {
   const base = (
-    process.env.API_BASE_URL ||
-    `http://127.0.0.1:${process.env.PORT || 8080}/api/v1`
+    backendApiBaseUrl()
   ).replace(/\/$/, "");
   try {
-    const response = await fetch(`${base}/bot/cloudtix-emojis`, {
+    const response = await backendFetch(`${base}/bot/cloudtix-emojis`, {
       headers: {
         Authorization: `Bearer ${process.env.DASHBOARD_API_KEY || ""}`,
       },

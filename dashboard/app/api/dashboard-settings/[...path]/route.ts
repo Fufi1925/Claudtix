@@ -1,3 +1,4 @@
+import { backendApiBaseUrl, backendFetch } from "@/lib/backend-url";
 import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/lib/auth";
@@ -33,8 +34,8 @@ async function handler(request: NextRequest, context: { params: { path: string[]
     }
   }
   try {
-    const base = process.env.API_BASE_URL || `http://127.0.0.1:${process.env.PORT || 8080}/api/v1`;
-    const response = await fetch(`${base}/dashboard-settings/${path[0]}`, {
+    const base = backendApiBaseUrl();
+    const response = await backendFetch(`${base}/dashboard-settings/${path[0]}`, {
       method: request.method, headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json", "X-Dashboard-Settings-Actor": session.user.id },
       body, cache: "no-store", signal: AbortSignal.timeout(10_000),
     });

@@ -7,13 +7,18 @@ const ts = require("typescript");
 
 function route(fetch) {
   const module = { exports: {} };
+  const backend = { exports: {} };
+  vm.runInNewContext(ts.transpileModule(fs.readFileSync(path.join(__dirname, "../lib/backend-url.ts"), "utf8"), {
+    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
+  }).outputText, { module: backend, exports: backend.exports, fetch, URL, AbortSignal, Headers, Response,
+    process: { env: { API_BASE_URL: "http://localhost:8080/api/v1" } } });
   const code = ts.transpileModule(fs.readFileSync(path.join(__dirname, "../app/api/honeypot-stats/route.ts"), "utf8"), {
     compilerOptions: { module: ts.ModuleKind.CommonJS },
   }).outputText;
   vm.runInNewContext(code, {
     module, exports: module.exports, fetch, AbortSignal,
     process: { env: { API_BASE_URL: "http://localhost:8080/api/v1", DASHBOARD_API_KEY: "test-only" } },
-    require: () => ({ NextResponse: { json: (body, options = {}) => ({ body, ...options }) } }),
+    require: name => name === "@/lib/backend-url" ? backend.exports : ({ NextResponse: { json: (body, options = {}) => ({ body, ...options }) } }),
   });
   return module.exports.GET;
 }

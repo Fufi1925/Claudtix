@@ -1,0 +1,2294 @@
+{
+  "meaning": "Statisches Quellinventar von Namen/Fundstellen, KEINE Werte. Einfache dynamische Listen/Konstanten/Reader sowie Pydantic enthalten. Beliebig dynamische Namen k\u00f6nnen zus\u00e4tzlich existieren. Nicht pauschal alle Runtime-/Featurewerte importieren.",
+  "variables": [
+    {
+      "name": "ADMIN_IDS",
+      "platforms": [
+        "Wispbyte",
+        "Vercel"
+      ],
+      "source": [
+        "bot/api/routes/admin.py:1975",
+        "bot/utils/dashboard_roles.py:683",
+        "bot/utils/firewall.py:289",
+        "dashboard/lib/guild-auth.ts:35",
+        "dashboard/lib/guild-auth.ts:50"
+      ],
+      "secret": false,
+      "classification": "optional/Featurekonfiguration",
+      "example": "EXISTING_CONFIGURATION",
+      "redeploy": "Vercel: ja; Python: kontrollierter Neustart nach Freigabe",
+      "shared": "identischer bestehender Wert, wenn beide Plattformen ihn verwenden; plattformspezifische URLs/Ports ausgenommen"
+    },
+    {
+      "name": "AIVEN_CA_CERT",
+      "platforms": [
+        "Wispbyte"
+      ],
+      "source": [
+        "bot/database/postgres.py:30",
+        "hosting/wispbyte/bootstrap.py"
+      ],
+      "secret": true,
+      "classification": "Pflicht/abh\u00e4ngig vom genutzten Feature",
+      "example": "EXISTING_PRIVATE_VALUE",
+      "redeploy": "Vercel: ja; Python: kontrollierter Neustart nach Freigabe",
+      "shared": "identischer bestehender Wert, wenn beide Plattformen ihn verwenden; plattformspezifische URLs/Ports ausgenommen"
+    },
+    {
+      "name": "AIVEN_DATABASE_URL",
+      "platforms": [
+        "Wispbyte"
+      ],
+      "source": [
+        "bot/database/postgres.py:29",
+        "hosting/wispbyte/bootstrap.py"
+      ],
+      "secret": true,
+      "classification": "Pflicht/abh\u00e4ngig vom genutzten Feature",
+      "example": "EXISTING_PRIVATE_VALUE",
+      "redeploy": "Vercel: ja; Python: kontrollierter Neustart nach Freigabe",
+      "shared": "identischer bestehender Wert, wenn beide Plattformen ihn verwenden; plattformspezifische URLs/Ports ausgenommen"
+    },
+    {
+      "name": "AI_CHAT_GEMINI_MODEL",
+      "platforms": [
+        "Wispbyte"
+      ],
+      "source": [
+        "bot/utils/ai_chat.py:131"
+      ],
+      "secret": false,
+      "classification": "optional/Featurekonfiguration",
+      "example": "EXISTING_CONFIGURATION",
+      "redeploy": "Vercel: ja; Python: kontrollierter Neustart nach Freigabe",
+      "shared": "identischer bestehender Wert, wenn beide Plattformen ihn verwenden; plattformspezifische URLs/Ports ausgenommen"
+    },
+    {
+      "name": "AI_CHAT_MODEL",
+      "platforms": [
+        "Wispbyte"
+      ],
+      "source": [
+        "bot/utils/ai_chat.py:124"
+      ],
+      "secret": false,
+      "classification": "optional/Featurekonfiguration",
+      "example": "EXISTING_CONFIGURATION",
+      "redeploy": "Vercel: ja; Python: kontrollierter Neustart nach Freigabe",
+      "shared": "identischer bestehender Wert, wenn beide Plattformen ihn verwenden; plattformspezifische URLs/Ports ausgenommen"
+    },
+    {
+      "name": "ALLOW_KEYLESS_API",
+      "platforms": [
+        "Wispbyte"
+      ],
+      "source": [
+        "bot/api/dependencies.py:85"
+      ],
+      "secret": false,
+      "classification": "automatisch/Hoststeuerung",
+      "example": "EXISTING_CONFIGURATION",
+      "redeploy": "Vercel: ja; Python: kontrollierter Neustart nach Freigabe",
+      "shared": "identischer bestehender Wert, wenn beide Plattformen ihn verwenden; plattformspezifische URLs/Ports ausgenommen"
+    },
+    {
+      "name": "API_BASE_URL",
+      "platforms": [
+        "Vercel"
+      ],
+      "source": [
+        "dashboard/app/Tickets/Transkript/[ticketId]/page.tsx:14",
+        "dashboard/app/team/page.tsx:21",
+        "dashboard/lib/backend-url.ts:3",
+        "dashboard/scripts/vercel-preflight.cjs"
+      ],
+      "secret": false,
+      "classification": "Pflicht/abh\u00e4ngig vom genutzten Feature",
+      "example": "EXISTING_CONFIGURATION",
+      "redeploy": "Vercel: ja; Python: kontrollierter Neustart nach Freigabe",
+      "shared": "identischer bestehender Wert, wenn beide Plattformen ihn verwenden; plattformspezifische URLs/Ports ausgenommen"
+    },
+    {
+      "name": "API_ENABLED",
+      "platforms": [
+        "Wispbyte"
+      ],
+      "source": [
+        "bot/university_bot.py:526"
+      ],
+      "secret": false,
+      "classification": "automatisch/Hoststeuerung",
+      "example": "EXISTING_CONFIGURATION",
+      "redeploy": "Vercel: ja; Python: kontrollierter Neustart nach Freigabe",
+      "shared": "identischer bestehender Wert, wenn beide Plattformen ihn verwenden; plattformspezifische URLs/Ports ausgenommen"
+    },
+    {
+      "name": "API_HOST",
+      "platforms": [
+        "Wispbyte"
+      ],
+      "source": [
+        "bot/university_bot.py:536",
+        "bot/university_bot.py:542"
+      ],
+      "secret": false,
+      "classification": "automatisch/Hoststeuerung",
+      "example": "EXISTING_CONFIGURATION",
+      "redeploy": "Vercel: ja; Python: kontrollierter Neustart nach Freigabe",
+      "shared": "identischer bestehender Wert, wenn beide Plattformen ihn verwenden; plattformspezifische URLs/Ports ausgenommen"
+    },
+    {
+      "name": "API_PORT",
+      "platforms": [
+        "Wispbyte"
+      ],
+      "source": [
+        "bot/university_bot.py:527"
+      ],
+      "secret": false,
+      "classification": "optional/Featurekonfiguration",
+      "example": "EXISTING_CONFIGURATION",
+      "redeploy": "Vercel: ja; Python: kontrollierter Neustart nach Freigabe",
+      "shared": "identischer bestehender Wert, wenn beide Plattformen ihn verwenden; plattformspezifische URLs/Ports ausgenommen"
+    },
+    {
+      "name": "BACKUP_INTERVAL_SECONDS",
+      "classification": "optional/Featurekonfiguration",
+      "example": "EXISTING_CONFIGURATION",
+      "redeploy": "Vercel: ja; Python: kontrollierter Neustart nach Freigabe",
+      "shared": "identischer bestehender Wert bei gemeinsamer Verwendung; plattformspezifische URLs/Ports ausgenommen",
+      "source": [
+        "bot/utils/feature_services.py:48"
+      ],
+      "platforms": [
+        "Wispbyte"
+      ],
+      "secret": false
+    },
+    {
+      "name": "BACKUP_KEEP",
+      "classification": "optional/Featurekonfiguration",
+      "example": "EXISTING_CONFIGURATION",
+      "redeploy": "Vercel: ja; Python: kontrollierter Neustart nach Freigabe",
+      "shared": "identischer bestehender Wert bei gemeinsamer Verwendung; plattformspezifische URLs/Ports ausgenommen",
+      "source": [
+        "bot/utils/feature_services.py:47"
+      ],
+      "platforms": [
+        "Wispbyte"
+      ],
+      "secret": false
+    },
+    {
+      "name": "BOT_INSTANCE",
+      "platforms": [
+        "Wispbyte"
+      ],
+      "source": [
+        "bot/utils/support_operations.py:126"
+      ],
+      "secret": false,
+      "classification": "optional/Featurekonfiguration",
+      "example": "EXISTING_CONFIGURATION",
+      "redeploy": "Vercel: ja; Python: kontrollierter Neustart nach Freigabe",
+      "shared": "identischer bestehender Wert, wenn beide Plattformen ihn verwenden; plattformspezifische URLs/Ports ausgenommen"
+    },
+    {
+      "name": "BOT_OWNER_IDS",
+      "platforms": [
+        "Wispbyte"
+      ],
+      "source": [
+        "bot/utils/firewall.py:289"
+      ],
+      "secret": false,
+      "classification": "optional/Featurekonfiguration",
+      "example": "EXISTING_CONFIGURATION",
+      "redeploy": "Vercel: ja; Python: kontrollierter Neustart nach Freigabe",
+      "shared": "identischer bestehender Wert, wenn beide Plattformen ihn verwenden; plattformspezifische URLs/Ports ausgenommen"
+    },
+    {
+      "name": "BRAND_NAME",
+      "platforms": [
+        "Wispbyte",
+        "separater Statushost"
+      ],
+      "source": [
+        "bot/utils/config.py:70",
+        "statusbot/status_bot.py:131"
+      ],
+      "secret": false,
+      "classification": "optional/Featurekonfiguration",
+      "example": "EXISTING_CONFIGURATION",
+      "redeploy": "Vercel: ja; Python: kontrollierter Neustart nach Freigabe",
+      "shared": "identischer bestehender Wert, wenn beide Plattformen ihn verwenden; plattformspezifische URLs/Ports ausgenommen"
+    },
+    {
+      "name": "CHANGELOG_DB_PATH",
+      "platforms": [
+        "Wispbyte"
+      ],
+      "source": [
+        "bot/utils/changelog.py:141"
+      ],
+      "secret": false,
+      "classification": "optional/Featurekonfiguration",
+      "example": "EXISTING_CONFIGURATION",
+      "redeploy": "Vercel: ja; Python: kontrollierter Neustart nach Freigabe",
+      "shared": "identischer bestehender Wert, wenn beide Plattformen ihn verwenden; plattformspezifische URLs/Ports ausgenommen"
+    },
+    {
+      "name": "CLOUDTIX_CUTOVER_APPROVED",
+      "platforms": [
+        "Wispbyte"
+      ],
+      "source": [
+        "hosting/wispbyte/bootstrap.py"
+      ],
+      "secret": false,
+      "classification": "optional/Featurekonfiguration",
+      "example": "EXISTING_CONFIGURATION",
+      "redeploy": "Vercel: ja; Python: kontrollierter Neustart nach Freigabe",
+      "shared": "identischer bestehender Wert, wenn beide Plattformen ihn verwenden; plattformspezifische URLs/Ports ausgenommen"
+    },
+    {
+      "name": "CLOUDTIX_EMOJI_CACHE_DIR",
+      "platforms": [
+        "Wispbyte"
+      ],
+      "source": [
+        "bot/utils/application_emojis.py:92",
+        "bot/utils/application_emojis.py:93"
+      ],
+      "secret": false,
+      "classification": "automatisch/Hoststeuerung",
+      "example": "EXISTING_CONFIGURATION",
+      "redeploy": "Vercel: ja; Python: kontrollierter Neustart nach Freigabe",
+      "shared": "identischer bestehender Wert, wenn beide Plattformen ihn verwenden; plattformspezifische URLs/Ports ausgenommen"
+    },
+    {
+      "name": "CLOUDTIX_EMOJI_SYNC",
+      "platforms": [
+        "Wispbyte",
+        "separater Statushost"
+      ],
+      "source": [
+        "bot/utils/application_emojis.py:220",
+        "statusbot/emoji_sync.py:32"
+      ],
+      "secret": false,
+      "classification": "optional/Featurekonfiguration",
+      "example": "EXISTING_CONFIGURATION",
+      "redeploy": "Vercel: ja; Python: kontrollierter Neustart nach Freigabe",
+      "shared": "identischer bestehender Wert, wenn beide Plattformen ihn verwenden; plattformspezifische URLs/Ports ausgenommen"
+    },
+    {
+      "name": "CLOUDTIX_HOSTING_PROFILE",
+      "platforms": [
+        "Wispbyte"
+      ],
+      "source": [
+        "bot/api/dependencies.py:83",
+        "bot/api/server.py:288",
+        "bot/api/server.py:306",
+        "bot/api/server.py:318",
+        "bot/api/server.py:42",
+        "bot/api/server.py:608",
+        "bot/university_bot.py:19",
+        "bot/university_bot.py:534",
+        "bot/university_bot.py:642",
+        "bot/utils/custom_bot_runtime.py:214",
+        "bot/utils/custom_bot_runtime.py:37"
+      ],
+      "secret": false,
+      "classification": "automatisch/Hoststeuerung",
+      "example": "EXISTING_CONFIGURATION",
+      "redeploy": "Vercel: ja; Python: kontrollierter Neustart nach Freigabe",
+      "shared": "identischer bestehender Wert, wenn beide Plattformen ihn verwenden; plattformspezifische URLs/Ports ausgenommen"
+    },
+    {
+      "name": "CLOUDTIX_STORAGE_SCOPE",
+      "platforms": [
+        "Wispbyte"
+      ],
+      "source": [
+        "bot/database/hosting.py:21",
+        "bot/database/store.py:35",
+        "hosting/wispbyte/bootstrap.py"
+      ],
+      "secret": false,
+      "classification": "Pflicht/abh\u00e4ngig vom genutzten Feature",
+      "example": "EXISTING_CONFIGURATION",
+      "redeploy": "Vercel: ja; Python: kontrollierter Neustart nach Freigabe",
+      "shared": "identischer bestehender Wert, wenn beide Plattformen ihn verwenden; plattformspezifische URLs/Ports ausgenommen"
+    },
+    {
+      "name": "CLOUDTIX_VERCEL_ACTIVATED",
+      "platforms": [
+        "Vercel"
+      ],
+      "source": [
+        "dashboard/scripts/vercel-preflight.cjs"
+      ],
+      "secret": false,
+      "classification": "optional/Featurekonfiguration",
+      "example": "EXISTING_CONFIGURATION",
+      "redeploy": "Vercel: ja; Python: kontrollierter Neustart nach Freigabe",
+      "shared": "identischer bestehender Wert, wenn beide Plattformen ihn verwenden; plattformspezifische URLs/Ports ausgenommen"
+    },
+    {
+      "name": "CLOUDTIX_VERIFIED_EMOJI_APPLICATION_ID",
+      "classification": "optional/Featurekonfiguration",
+      "example": "EXISTING_CONFIGURATION",
+      "redeploy": "Vercel: ja; Python: kontrollierter Neustart nach Freigabe",
+      "shared": "identischer bestehender Wert bei gemeinsamer Verwendung; plattformspezifische URLs/Ports ausgenommen",
+      "source": [
+        "bot/utils/application_emojis.py:232",
+        "bot/utils/application_emojis.py:48",
+        "bot/utils/application_emojis.py:99"
+      ],
+      "platforms": [
+        "Wispbyte"
+      ],
+      "secret": false
+    },
+    {
+      "name": "CMD_WEBHOOK_URL",
+      "platforms": [
+        "Wispbyte"
+      ],
+      "source": [
+        "bot/utils/config.py:78"
+      ],
+      "secret": true,
+      "classification": "optional/Featurekonfiguration",
+      "example": "EXISTING_PRIVATE_VALUE",
+      "redeploy": "Vercel: ja; Python: kontrollierter Neustart nach Freigabe",
+      "shared": "identischer bestehender Wert, wenn beide Plattformen ihn verwenden; plattformspezifische URLs/Ports ausgenommen"
+    },
+    {
+      "name": "CORS_ORIGINS",
+      "platforms": [
+        "Wispbyte"
+      ],
+      "source": [
+        "bot/api/server.py:296",
+        "bot/utils/links.py:82"
+      ],
+      "secret": false,
+      "classification": "automatisch/Hoststeuerung",
+      "example": "EXISTING_CONFIGURATION",
+      "redeploy": "Vercel: ja; Python: kontrollierter Neustart nach Freigabe",
+      "shared": "identischer bestehender Wert, wenn beide Plattformen ihn verwenden; plattformspezifische URLs/Ports ausgenommen"
+    },
+    {
+      "name": "CUSTOM_BOT_DB_PATH",
+      "platforms": [
+        "Wispbyte"
+      ],
+      "source": [
+        "bot/custom_bot_worker.py:62"
+      ],
+      "secret": false,
+      "classification": "optional/Featurekonfiguration",
+      "example": "EXISTING_CONFIGURATION",
+      "redeploy": "Vercel: ja; Python: kontrollierter Neustart nach Freigabe",
+      "shared": "identischer bestehender Wert, wenn beide Plattformen ihn verwenden; plattformspezifische URLs/Ports ausgenommen"
+    },
+    {
+      "name": "CUSTOM_BOT_ENCRYPTION_KEY",
+      "platforms": [
+        "Wispbyte"
+      ],
+      "source": [
+        "bot/utils/custom_bots.py:85",
+        "hosting/wispbyte/bootstrap.py"
+      ],
+      "secret": true,
+      "classification": "Pflicht/abh\u00e4ngig vom genutzten Feature",
+      "example": "EXISTING_PRIVATE_VALUE",
+      "redeploy": "Vercel: ja; Python: kontrollierter Neustart nach Freigabe",
+      "shared": "identischer bestehender Wert, wenn beide Plattformen ihn verwenden; plattformspezifische URLs/Ports ausgenommen"
+    },
+    {
+      "name": "CUSTOM_BOT_GUILD_ID",
+      "platforms": [
+        "Wispbyte"
+      ],
+      "source": [
+        "bot/cogs/commands/partnership.py:22",
+        "bot/custom_bot_worker.py:64",
+        "bot/university_bot.py:278",
+        "bot/university_bot.py:47",
+        "bot/university_bot.py:570",
+        "bot/university_bot.py:581",
+        "bot/utils/custom_bots.py:21"
+      ],
+      "secret": false,
+      "classification": "automatisch/Hoststeuerung",
+      "example": "EXISTING_CONFIGURATION",
+      "redeploy": "Vercel: ja; Python: kontrollierter Neustart nach Freigabe",
+      "shared": "identischer bestehender Wert, wenn beide Plattformen ihn verwenden; plattformspezifische URLs/Ports ausgenommen"
+    },
+    {
+      "name": "CUSTOM_BOT_MAIN_ID",
+      "platforms": [
+        "Wispbyte"
+      ],
+      "source": [
+        "bot/utils/custom_bot_runtime.py:88"
+      ],
+      "secret": false,
+      "classification": "automatisch/Hoststeuerung",
+      "example": "EXISTING_CONFIGURATION",
+      "redeploy": "Vercel: ja; Python: kontrollierter Neustart nach Freigabe",
+      "shared": "identischer bestehender Wert, wenn beide Plattformen ihn verwenden; plattformspezifische URLs/Ports ausgenommen"
+    },
+    {
+      "name": "CUSTOM_BOT_REVISION",
+      "platforms": [
+        "Wispbyte"
+      ],
+      "source": [
+        "bot/custom_bot_worker.py:65",
+        "bot/utils/custom_bot_runtime.py:82"
+      ],
+      "secret": false,
+      "classification": "automatisch/Hoststeuerung",
+      "example": "EXISTING_CONFIGURATION",
+      "redeploy": "Vercel: ja; Python: kontrollierter Neustart nach Freigabe",
+      "shared": "identischer bestehender Wert, wenn beide Plattformen ihn verwenden; plattformspezifische URLs/Ports ausgenommen"
+    },
+    {
+      "name": "CUSTOM_BOT_RUNTIME_ID",
+      "platforms": [
+        "Wispbyte"
+      ],
+      "source": [
+        "bot/custom_bot_worker.py:65",
+        "bot/university_bot.py:48",
+        "bot/utils/custom_bot_panels.py:176",
+        "bot/utils/custom_bot_runtime.py:84",
+        "bot/utils/custom_bot_runtime.py:92",
+        "bot/utils/custom_bots.py:300"
+      ],
+      "secret": false,
+      "classification": "automatisch/Hoststeuerung",
+      "example": "EXISTING_CONFIGURATION",
+      "redeploy": "Vercel: ja; Python: kontrollierter Neustart nach Freigabe",
+      "shared": "identischer bestehender Wert, wenn beide Plattformen ihn verwenden; plattformspezifische URLs/Ports ausgenommen"
+    },
+    {
+      "name": "CUSTOM_BOT_SOCKET",
+      "platforms": [
+        "Wispbyte"
+      ],
+      "source": [
+        "bot/university_bot.py:533"
+      ],
+      "secret": false,
+      "classification": "automatisch/Hoststeuerung",
+      "example": "EXISTING_CONFIGURATION",
+      "redeploy": "Vercel: ja; Python: kontrollierter Neustart nach Freigabe",
+      "shared": "identischer bestehender Wert, wenn beide Plattformen ihn verwenden; plattformspezifische URLs/Ports ausgenommen"
+    },
+    {
+      "name": "CUSTOM_BOT_WORKER",
+      "platforms": [
+        "Wispbyte"
+      ],
+      "source": [
+        "bot/university_bot.py:37",
+        "bot/university_bot.py:597",
+        "bot/utils/application_emojis.py:223"
+      ],
+      "secret": false,
+      "classification": "automatisch/Hoststeuerung",
+      "example": "EXISTING_CONFIGURATION",
+      "redeploy": "Vercel: ja; Python: kontrollierter Neustart nach Freigabe",
+      "shared": "identischer bestehender Wert, wenn beide Plattformen ihn verwenden; plattformspezifische URLs/Ports ausgenommen"
+    },
+    {
+      "name": "DASHBOARD_API_KEY",
+      "platforms": [
+        "Wispbyte",
+        "Vercel",
+        "separater Statushost"
+      ],
+      "source": [
+        "bot/api/custom_bot_routing.py:88",
+        "bot/api/dependencies.py:172",
+        "bot/api/dependencies.py:87",
+        "bot/api/routes/compose.py:264",
+        "bot/api/routes/owner_louckup.py:15",
+        "bot/api/routes/verify.py:330",
+        "bot/cogs/events/feature_enforcement.py:75",
+        "bot/utils/custom_bot_runtime.py:370",
+        "bot/utils/custom_bots.py:85",
+        "bot/utils/custom_bots.py:95",
+        "bot/utils/privacy_erasure.py:36",
+        "bot/utils/verification_tokens.py:149",
+        "dashboard/app/Tickets/Transkript/[ticketId]/page.tsx:151",
+        "dashboard/app/api/bot/[...path]/route.ts:41",
+        "dashboard/app/api/cloudtix-emojis/route.ts:15",
+        "dashboard/app/api/dashboard-settings/[...path]/route.ts:22",
+        "dashboard/app/api/honeypot-stats/route.ts:11",
+        "dashboard/app/api/owner-louckup/[...path]/route.ts:28",
+        "dashboard/app/api/verify/callback/route.ts:149",
+        "dashboard/app/api/verify/callback/route.ts:54",
+        "dashboard/app/api/verify/start/route.ts:47",
+        "dashboard/app/team/page.tsx:115",
+        "dashboard/app/team/page.tsx:141",
+        "dashboard/lib/api.ts:102",
+        "dashboard/lib/auth-session.ts:3",
+        "dashboard/lib/auth.ts:40",
+        "dashboard/lib/cloudy-context-server.ts:67",
+        "dashboard/lib/dashboard-oauth-policy.ts:6",
+        "dashboard/lib/discord-component-embed.ts:30",
+        "dashboard/lib/guild-auth.ts:296",
+        "dashboard/lib/guild-auth.ts:324",
+        "dashboard/lib/guild-auth.ts:377",
+        "dashboard/lib/guild-auth.ts:421",
+        "dashboard/lib/guild-auth.ts:452",
+        "dashboard/lib/guild-auth.ts:482",
+        "dashboard/lib/guild-auth.ts:503",
+        "dashboard/lib/oauth-snapshot.ts:5",
+        "dashboard/lib/public-team.ts:67",
+        "dashboard/lib/public-team.ts:68",
+        "dashboard/lib/public-team.ts:84",
+        "dashboard/lib/public-team.ts:85",
+        "dashboard/lib/verification-security.ts:25",
+        "dashboard/scripts/vercel-preflight.cjs",
+        "hosting/wispbyte/bootstrap.py",
+        "louckup/louckup_app/config.py:121",
+        "statusbot/status_bot.py:1066",
+        "statusbot/status_bot.py:1132",
+        "statusbot/status_bot.py:454"
+      ],
+      "secret": true,
+      "classification": "Pflicht/abh\u00e4ngig vom genutzten Feature",
+      "example": "EXISTING_PRIVATE_VALUE",
+      "redeploy": "Vercel: ja; Python: kontrollierter Neustart nach Freigabe",
+      "shared": "identischer bestehender Wert, wenn beide Plattformen ihn verwenden; plattformspezifische URLs/Ports ausgenommen"
+    },
+    {
+      "name": "DASHBOARD_PORT",
+      "platforms": [
+        "Wispbyte"
+      ],
+      "source": [
+        "bot/api/server.py:49"
+      ],
+      "secret": false,
+      "classification": "optional/Featurekonfiguration",
+      "example": "EXISTING_CONFIGURATION",
+      "redeploy": "Vercel: ja; Python: kontrollierter Neustart nach Freigabe",
+      "shared": "identischer bestehender Wert, wenn beide Plattformen ihn verwenden; plattformspezifische URLs/Ports ausgenommen"
+    },
+    {
+      "name": "DASHBOARD_PUBLIC_URL",
+      "classification": "optional/Featurekonfiguration",
+      "example": "EXISTING_CONFIGURATION",
+      "redeploy": "Vercel: ja; Python: kontrollierter Neustart nach Freigabe",
+      "shared": "identischer bestehender Wert bei gemeinsamer Verwendung; plattformspezifische URLs/Ports ausgenommen",
+      "source": [
+        "bot/utils/links.py:108",
+        "bot/utils/links.py:77"
+      ],
+      "platforms": [
+        "Wispbyte"
+      ],
+      "secret": false
+    },
+    {
+      "name": "DASHBOARD_URL",
+      "platforms": [
+        "Wispbyte"
+      ],
+      "source": [
+        "bot/utils/links.py:108",
+        "bot/utils/links.py:77"
+      ],
+      "secret": false,
+      "classification": "automatisch/Hoststeuerung",
+      "example": "EXISTING_CONFIGURATION",
+      "redeploy": "Vercel: ja; Python: kontrollierter Neustart nach Freigabe",
+      "shared": "identischer bestehender Wert, wenn beide Plattformen ihn verwenden; plattformspezifische URLs/Ports ausgenommen"
+    },
+    {
+      "name": "DATA_DIR",
+      "platforms": [
+        "Wispbyte"
+      ],
+      "source": [
+        "bot/database/deploy_backup.py:46",
+        "bot/database/runtime.py:199",
+        "bot/database/runtime.py:607",
+        "bot/database/runtime.py:64",
+        "bot/database/runtime.py:82",
+        "bot/utils/account_preferences.py:67",
+        "bot/utils/account_security.py:39",
+        "bot/utils/application_emojis.py:94",
+        "bot/utils/custom_bot_runtime.py:228",
+        "bot/utils/custom_bots.py:37",
+        "bot/utils/dashboard_settings.py:39",
+        "bot/utils/firewall.py:57",
+        "bot/utils/guild_backup.py:135",
+        "bot/utils/nickname_rules.py:67",
+        "bot/utils/premium_membership.py:29",
+        "bot/utils/premium_trial.py:117",
+        "bot/utils/privacy_erasure.py:50",
+        "bot/utils/storage.py:221",
+        "bot/utils/storage.py:62",
+        "bot/utils/support_audio.py:29",
+        "bot/utils/user_lookup.py:60",
+        "hosting/wispbyte/bootstrap.py",
+        "louckup/louckup_app/config.py:168"
+      ],
+      "secret": false,
+      "classification": "automatisch/Hoststeuerung",
+      "example": "EXISTING_CONFIGURATION",
+      "redeploy": "Vercel: ja; Python: kontrollierter Neustart nach Freigabe",
+      "shared": "identischer bestehender Wert, wenn beide Plattformen ihn verwenden; plattformspezifische URLs/Ports ausgenommen"
+    },
+    {
+      "name": "DISCORD_CLIENT_ID",
+      "platforms": [
+        "Wispbyte",
+        "Vercel"
+      ],
+      "source": [
+        "bot/api/routes/servers.py:861",
+        "bot/api/routes/verify.py:1135",
+        "bot/cogs/commands/honeypot.py:86",
+        "bot/utils/verification_security.py:207",
+        "bot/utils/verification_tokens.py:89",
+        "dashboard/app/api/verify/callback/route.ts:52",
+        "dashboard/app/api/verify/start/route.ts:22",
+        "dashboard/lib/auth.ts:20",
+        "dashboard/lib/discord-component-embed.ts:68"
+      ],
+      "secret": false,
+      "classification": "optional/Featurekonfiguration",
+      "example": "EXISTING_CONFIGURATION",
+      "redeploy": "Vercel: ja; Python: kontrollierter Neustart nach Freigabe",
+      "shared": "identischer bestehender Wert, wenn beide Plattformen ihn verwenden; plattformspezifische URLs/Ports ausgenommen"
+    },
+    {
+      "name": "DISCORD_CLIENT_SECRET",
+      "platforms": [
+        "Wispbyte",
+        "Vercel"
+      ],
+      "source": [
+        "bot/api/routes/verify.py:1136",
+        "bot/utils/verification_security.py:208",
+        "bot/utils/verification_tokens.py:90",
+        "dashboard/app/api/verify/callback/route.ts:53",
+        "dashboard/lib/auth.ts:26"
+      ],
+      "secret": true,
+      "classification": "optional/Featurekonfiguration",
+      "example": "EXISTING_PRIVATE_VALUE",
+      "redeploy": "Vercel: ja; Python: kontrollierter Neustart nach Freigabe",
+      "shared": "identischer bestehender Wert, wenn beide Plattformen ihn verwenden; plattformspezifische URLs/Ports ausgenommen"
+    },
+    {
+      "name": "EMOJI_SYNC",
+      "platforms": [
+        "Wispbyte"
+      ],
+      "source": [
+        "bot/utils/sync_emojis.py:180"
+      ],
+      "secret": false,
+      "classification": "optional/Featurekonfiguration",
+      "example": "EXISTING_CONFIGURATION",
+      "redeploy": "Vercel: ja; Python: kontrollierter Neustart nach Freigabe",
+      "shared": "identischer bestehender Wert, wenn beide Plattformen ihn verwenden; plattformspezifische URLs/Ports ausgenommen"
+    },
+    {
+      "name": "FOOTER_EMAIL",
+      "platforms": [
+        "Vercel"
+      ],
+      "source": [
+        "dashboard/app/layout.tsx:53"
+      ],
+      "secret": false,
+      "classification": "optional/Featurekonfiguration",
+      "example": "EXISTING_CONFIGURATION",
+      "redeploy": "Vercel: ja; Python: kontrollierter Neustart nach Freigabe",
+      "shared": "identischer bestehender Wert, wenn beide Plattformen ihn verwenden; plattformspezifische URLs/Ports ausgenommen"
+    },
+    {
+      "name": "GIPHY_API_KEY",
+      "platforms": [
+        "Wispbyte"
+      ],
+      "source": [
+        "bot/cogs/commands/fun.py:30"
+      ],
+      "secret": true,
+      "classification": "optional/Featurekonfiguration",
+      "example": "EXISTING_PRIVATE_VALUE",
+      "redeploy": "Vercel: ja; Python: kontrollierter Neustart nach Freigabe",
+      "shared": "identischer bestehender Wert, wenn beide Plattformen ihn verwenden; plattformspezifische URLs/Ports ausgenommen"
+    },
+    {
+      "name": "GIT_COMMIT",
+      "platforms": [
+        "Wispbyte"
+      ],
+      "source": [
+        "bot/api/routes/support_operations.py:44",
+        "bot/cogs/commands/support_owner_console.py:198"
+      ],
+      "secret": false,
+      "classification": "optional/Featurekonfiguration",
+      "example": "EXISTING_CONFIGURATION",
+      "redeploy": "Vercel: ja; Python: kontrollierter Neustart nach Freigabe",
+      "shared": "identischer bestehender Wert, wenn beide Plattformen ihn verwenden; plattformspezifische URLs/Ports ausgenommen"
+    },
+    {
+      "name": "GOOGLE_API_KEY",
+      "platforms": [
+        "Wispbyte"
+      ],
+      "source": [
+        "bot/api/routes/team_tools.py:119",
+        "bot/cogs/commands/ai.py:291",
+        "bot/utils/ai_chat.py:118",
+        "bot/utils/ai_chat.py:154"
+      ],
+      "secret": true,
+      "classification": "optional/Featurekonfiguration",
+      "example": "EXISTING_PRIVATE_VALUE",
+      "redeploy": "Vercel: ja; Python: kontrollierter Neustart nach Freigabe",
+      "shared": "identischer bestehender Wert, wenn beide Plattformen ihn verwenden; plattformspezifische URLs/Ports ausgenommen"
+    },
+    {
+      "name": "GOOGLE_SITE_VERIFICATION",
+      "platforms": [
+        "Vercel"
+      ],
+      "source": [
+        "dashboard/app/layout.tsx:69",
+        "dashboard/app/layout.tsx:70"
+      ],
+      "secret": false,
+      "classification": "optional/Featurekonfiguration",
+      "example": "EXISTING_CONFIGURATION",
+      "redeploy": "Vercel: ja; Python: kontrollierter Neustart nach Freigabe",
+      "shared": "identischer bestehender Wert, wenn beide Plattformen ihn verwenden; plattformspezifische URLs/Ports ausgenommen"
+    },
+    {
+      "name": "GROK_API_KEY",
+      "platforms": [
+        "Wispbyte"
+      ],
+      "source": [
+        "bot/api/routes/firewall.py:183"
+      ],
+      "secret": true,
+      "classification": "optional/Featurekonfiguration",
+      "example": "EXISTING_PRIVATE_VALUE",
+      "redeploy": "Vercel: ja; Python: kontrollierter Neustart nach Freigabe",
+      "shared": "identischer bestehender Wert, wenn beide Plattformen ihn verwenden; plattformspezifische URLs/Ports ausgenommen"
+    },
+    {
+      "name": "GROK_FIREWALL_MODEL",
+      "platforms": [
+        "Wispbyte"
+      ],
+      "source": [
+        "bot/api/routes/firewall.py:188"
+      ],
+      "secret": false,
+      "classification": "optional/Featurekonfiguration",
+      "example": "EXISTING_CONFIGURATION",
+      "redeploy": "Vercel: ja; Python: kontrollierter Neustart nach Freigabe",
+      "shared": "identischer bestehender Wert, wenn beide Plattformen ihn verwenden; plattformspezifische URLs/Ports ausgenommen"
+    },
+    {
+      "name": "GROQ_API_KEY",
+      "platforms": [
+        "Wispbyte"
+      ],
+      "source": [
+        "bot/api/routes/team_tools.py:119",
+        "bot/cogs/commands/ai.py:294",
+        "bot/utils/ai_chat.py:117",
+        "bot/utils/ai_chat.py:154"
+      ],
+      "secret": true,
+      "classification": "optional/Featurekonfiguration",
+      "example": "EXISTING_PRIVATE_VALUE",
+      "redeploy": "Vercel: ja; Python: kontrollierter Neustart nach Freigabe",
+      "shared": "identischer bestehender Wert, wenn beide Plattformen ihn verwenden; plattformspezifische URLs/Ports ausgenommen"
+    },
+    {
+      "name": "GROQ_TICKET_AI_KEY",
+      "classification": "optional/Featurekonfiguration",
+      "example": "EXISTING_PRIVATE_VALUE",
+      "redeploy": "Vercel: ja; Python: kontrollierter Neustart nach Freigabe",
+      "shared": "identischer bestehender Wert bei gemeinsamer Verwendung; plattformspezifische URLs/Ports ausgenommen",
+      "source": [
+        "bot/utils/ticket_ai.py:153",
+        "bot/utils/ticket_ai.py:204",
+        "bot/utils/ticket_ai.py:429"
+      ],
+      "platforms": [
+        "Wispbyte"
+      ],
+      "secret": true
+    },
+    {
+      "name": "GROQ_TICKET_AI_MODEL",
+      "classification": "optional/Featurekonfiguration",
+      "example": "EXISTING_CONFIGURATION",
+      "redeploy": "Vercel: ja; Python: kontrollierter Neustart nach Freigabe",
+      "shared": "identischer bestehender Wert bei gemeinsamer Verwendung; plattformspezifische URLs/Ports ausgenommen",
+      "source": [
+        "bot/utils/ticket_ai.py:159"
+      ],
+      "platforms": [
+        "Wispbyte"
+      ],
+      "secret": false
+    },
+    {
+      "name": "GROQ_TICKET_AI_VISION_MODEL",
+      "classification": "optional/Featurekonfiguration",
+      "example": "EXISTING_CONFIGURATION",
+      "redeploy": "Vercel: ja; Python: kontrollierter Neustart nach Freigabe",
+      "shared": "identischer bestehender Wert bei gemeinsamer Verwendung; plattformspezifische URLs/Ports ausgenommen",
+      "source": [
+        "bot/utils/ticket_ai.py:221"
+      ],
+      "platforms": [
+        "Wispbyte"
+      ],
+      "secret": false
+    },
+    {
+      "name": "HOME_GUILD_ID",
+      "platforms": [
+        "Wispbyte",
+        "separater Statushost"
+      ],
+      "source": [
+        "bot/api/routes/compose.py:216",
+        "bot/api/routes/premium.py:43",
+        "bot/cogs/commands/premium.py:40",
+        "bot/utils/premium_boosts.py:18",
+        "statusbot/status_bot.py:80"
+      ],
+      "secret": false,
+      "classification": "optional/Featurekonfiguration",
+      "example": "EXISTING_CONFIGURATION",
+      "redeploy": "Vercel: ja; Python: kontrollierter Neustart nach Freigabe",
+      "shared": "identischer bestehender Wert, wenn beide Plattformen ihn verwenden; plattformspezifische URLs/Ports ausgenommen"
+    },
+    {
+      "name": "HOSTNAME",
+      "platforms": [
+        "Wispbyte"
+      ],
+      "source": [
+        "bot/api/routes/support_operations.py:45",
+        "bot/cogs/commands/support_owner_console.py:201",
+        "bot/utils/support_operations.py:127"
+      ],
+      "secret": false,
+      "classification": "optional/Featurekonfiguration",
+      "example": "EXISTING_CONFIGURATION",
+      "redeploy": "Vercel: ja; Python: kontrollierter Neustart nach Freigabe",
+      "shared": "identischer bestehender Wert, wenn beide Plattformen ihn verwenden; plattformspezifische URLs/Ports ausgenommen"
+    },
+    {
+      "name": "JISHAKU_FORCE_PAGINATOR",
+      "platforms": [
+        "Wispbyte"
+      ],
+      "source": [
+        "bot/university_bot.py:140"
+      ],
+      "secret": false,
+      "classification": "optional/Featurekonfiguration",
+      "example": "EXISTING_CONFIGURATION",
+      "redeploy": "Vercel: ja; Python: kontrollierter Neustart nach Freigabe",
+      "shared": "identischer bestehender Wert, wenn beide Plattformen ihn verwenden; plattformspezifische URLs/Ports ausgenommen"
+    },
+    {
+      "name": "JISHAKU_HIDE",
+      "platforms": [
+        "Wispbyte"
+      ],
+      "source": [
+        "bot/university_bot.py:138"
+      ],
+      "secret": false,
+      "classification": "optional/Featurekonfiguration",
+      "example": "EXISTING_CONFIGURATION",
+      "redeploy": "Vercel: ja; Python: kontrollierter Neustart nach Freigabe",
+      "shared": "identischer bestehender Wert, wenn beide Plattformen ihn verwenden; plattformspezifische URLs/Ports ausgenommen"
+    },
+    {
+      "name": "JISHAKU_NO_DM_TRACEBACK",
+      "platforms": [
+        "Wispbyte"
+      ],
+      "source": [
+        "bot/university_bot.py:137"
+      ],
+      "secret": false,
+      "classification": "optional/Featurekonfiguration",
+      "example": "EXISTING_CONFIGURATION",
+      "redeploy": "Vercel: ja; Python: kontrollierter Neustart nach Freigabe",
+      "shared": "identischer bestehender Wert, wenn beide Plattformen ihn verwenden; plattformspezifische URLs/Ports ausgenommen"
+    },
+    {
+      "name": "JISHAKU_NO_UNDERSCORE",
+      "platforms": [
+        "Wispbyte"
+      ],
+      "source": [
+        "bot/university_bot.py:139"
+      ],
+      "secret": false,
+      "classification": "optional/Featurekonfiguration",
+      "example": "EXISTING_CONFIGURATION",
+      "redeploy": "Vercel: ja; Python: kontrollierter Neustart nach Freigabe",
+      "shared": "identischer bestehender Wert, wenn beide Plattformen ihn verwenden; plattformspezifische URLs/Ports ausgenommen"
+    },
+    {
+      "name": "LAVALINK_HOST",
+      "platforms": [
+        "Wispbyte"
+      ],
+      "source": [
+        "bot/cogs/commands/music.py:775"
+      ],
+      "secret": false,
+      "classification": "optional/Featurekonfiguration",
+      "example": "EXISTING_CONFIGURATION",
+      "redeploy": "Vercel: ja; Python: kontrollierter Neustart nach Freigabe",
+      "shared": "identischer bestehender Wert, wenn beide Plattformen ihn verwenden; plattformspezifische URLs/Ports ausgenommen"
+    },
+    {
+      "name": "LAVALINK_PASSWORD",
+      "platforms": [
+        "Wispbyte"
+      ],
+      "source": [
+        "bot/cogs/commands/music.py:776"
+      ],
+      "secret": true,
+      "classification": "optional/Featurekonfiguration",
+      "example": "EXISTING_PRIVATE_VALUE",
+      "redeploy": "Vercel: ja; Python: kontrollierter Neustart nach Freigabe",
+      "shared": "identischer bestehender Wert, wenn beide Plattformen ihn verwenden; plattformspezifische URLs/Ports ausgenommen"
+    },
+    {
+      "name": "LAVALINK_PORT",
+      "platforms": [
+        "Wispbyte"
+      ],
+      "source": [
+        "bot/cogs/commands/music.py:778"
+      ],
+      "secret": false,
+      "classification": "optional/Featurekonfiguration",
+      "example": "EXISTING_CONFIGURATION",
+      "redeploy": "Vercel: ja; Python: kontrollierter Neustart nach Freigabe",
+      "shared": "identischer bestehender Wert, wenn beide Plattformen ihn verwenden; plattformspezifische URLs/Ports ausgenommen"
+    },
+    {
+      "name": "LAVALINK_SECURE",
+      "platforms": [
+        "Wispbyte"
+      ],
+      "source": [
+        "bot/cogs/commands/music.py:777"
+      ],
+      "secret": false,
+      "classification": "optional/Featurekonfiguration",
+      "example": "EXISTING_CONFIGURATION",
+      "redeploy": "Vercel: ja; Python: kontrollierter Neustart nach Freigabe",
+      "shared": "identischer bestehender Wert, wenn beide Plattformen ihn verwenden; plattformspezifische URLs/Ports ausgenommen"
+    },
+    {
+      "name": "LOUCKUP_BASE_URL",
+      "platforms": [
+        "Wispbyte"
+      ],
+      "source": [
+        "louckup/louckup_app/config.py:40"
+      ],
+      "secret": false,
+      "classification": "automatisch/Hoststeuerung",
+      "example": "EXISTING_CONFIGURATION",
+      "redeploy": "Vercel: ja; Python: kontrollierter Neustart nach Freigabe",
+      "shared": "identischer bestehender Wert, wenn beide Plattformen ihn verwenden; plattformspezifische URLs/Ports ausgenommen"
+    },
+    {
+      "name": "LOUCKUP_BRAND_NAME",
+      "platforms": [
+        "Wispbyte"
+      ],
+      "source": [
+        "louckup/louckup_app/config.py:92"
+      ],
+      "secret": false,
+      "classification": "optional/Featurekonfiguration",
+      "example": "EXISTING_CONFIGURATION",
+      "redeploy": "Vercel: ja; Python: kontrollierter Neustart nach Freigabe",
+      "shared": "identischer bestehender Wert, wenn beide Plattformen ihn verwenden; plattformspezifische URLs/Ports ausgenommen"
+    },
+    {
+      "name": "LOUCKUP_COOKIE_NAME",
+      "platforms": [
+        "Wispbyte"
+      ],
+      "source": [
+        "louckup/louckup_app/config.py:45"
+      ],
+      "secret": false,
+      "classification": "optional/Featurekonfiguration",
+      "example": "EXISTING_CONFIGURATION",
+      "redeploy": "Vercel: ja; Python: kontrollierter Neustart nach Freigabe",
+      "shared": "identischer bestehender Wert, wenn beide Plattformen ihn verwenden; plattformspezifische URLs/Ports ausgenommen"
+    },
+    {
+      "name": "LOUCKUP_COOKIE_PATH",
+      "platforms": [
+        "Wispbyte"
+      ],
+      "source": [
+        "louckup/louckup_app/config.py:41"
+      ],
+      "secret": false,
+      "classification": "optional/Featurekonfiguration",
+      "example": "EXISTING_CONFIGURATION",
+      "redeploy": "Vercel: ja; Python: kontrollierter Neustart nach Freigabe",
+      "shared": "identischer bestehender Wert, wenn beide Plattformen ihn verwenden; plattformspezifische URLs/Ports ausgenommen"
+    },
+    {
+      "name": "LOUCKUP_DB_PATH",
+      "platforms": [
+        "Wispbyte"
+      ],
+      "source": [
+        "bot/database/deploy_backup.py:55",
+        "louckup/louckup_app/config.py:96"
+      ],
+      "secret": false,
+      "classification": "automatisch/Hoststeuerung",
+      "example": "EXISTING_CONFIGURATION",
+      "redeploy": "Vercel: ja; Python: kontrollierter Neustart nach Freigabe",
+      "shared": "identischer bestehender Wert, wenn beide Plattformen ihn verwenden; plattformspezifische URLs/Ports ausgenommen"
+    },
+    {
+      "name": "LOUCKUP_DISCORD_CLIENT_ID",
+      "platforms": [
+        "Wispbyte"
+      ],
+      "source": [
+        "louckup/louckup_app/config.py:51"
+      ],
+      "secret": false,
+      "classification": "optional/Featurekonfiguration",
+      "example": "EXISTING_CONFIGURATION",
+      "redeploy": "Vercel: ja; Python: kontrollierter Neustart nach Freigabe",
+      "shared": "identischer bestehender Wert, wenn beide Plattformen ihn verwenden; plattformspezifische URLs/Ports ausgenommen"
+    },
+    {
+      "name": "LOUCKUP_DISCORD_CLIENT_SECRET",
+      "platforms": [
+        "Wispbyte"
+      ],
+      "source": [
+        "louckup/louckup_app/config.py:52"
+      ],
+      "secret": true,
+      "classification": "optional/Featurekonfiguration",
+      "example": "EXISTING_PRIVATE_VALUE",
+      "redeploy": "Vercel: ja; Python: kontrollierter Neustart nach Freigabe",
+      "shared": "identischer bestehender Wert, wenn beide Plattformen ihn verwenden; plattformspezifische URLs/Ports ausgenommen"
+    },
+    {
+      "name": "LOUCKUP_FALLBACK_URL",
+      "platforms": [
+        "Wispbyte"
+      ],
+      "source": [
+        "louckup/louckup_app/config.py:66"
+      ],
+      "secret": false,
+      "classification": "optional/Featurekonfiguration",
+      "example": "EXISTING_CONFIGURATION",
+      "redeploy": "Vercel: ja; Python: kontrollierter Neustart nach Freigabe",
+      "shared": "identischer bestehender Wert, wenn beide Plattformen ihn verwenden; plattformspezifische URLs/Ports ausgenommen"
+    },
+    {
+      "name": "LOUCKUP_FOOTER",
+      "platforms": [
+        "Wispbyte"
+      ],
+      "source": [
+        "louckup/louckup_app/config.py:93"
+      ],
+      "secret": false,
+      "classification": "optional/Featurekonfiguration",
+      "example": "EXISTING_CONFIGURATION",
+      "redeploy": "Vercel: ja; Python: kontrollierter Neustart nach Freigabe",
+      "shared": "identischer bestehender Wert, wenn beide Plattformen ihn verwenden; plattformspezifische URLs/Ports ausgenommen"
+    },
+    {
+      "name": "LOUCKUP_HOST",
+      "platforms": [
+        "Wispbyte"
+      ],
+      "source": [
+        "louckup/louckup_app/config.py:97"
+      ],
+      "secret": false,
+      "classification": "optional/Featurekonfiguration",
+      "example": "EXISTING_CONFIGURATION",
+      "redeploy": "Vercel: ja; Python: kontrollierter Neustart nach Freigabe",
+      "shared": "identischer bestehender Wert, wenn beide Plattformen ihn verwenden; plattformspezifische URLs/Ports ausgenommen"
+    },
+    {
+      "name": "LOUCKUP_IP_AUFBEWAHREN_TAGE",
+      "platforms": [
+        "Wispbyte"
+      ],
+      "source": [
+        "louckup/louckup_app/config.py:89"
+      ],
+      "secret": false,
+      "classification": "optional/Featurekonfiguration",
+      "example": "EXISTING_CONFIGURATION",
+      "redeploy": "Vercel: ja; Python: kontrollierter Neustart nach Freigabe",
+      "shared": "identischer bestehender Wert, wenn beide Plattformen ihn verwenden; plattformspezifische URLs/Ports ausgenommen"
+    },
+    {
+      "name": "LOUCKUP_IP_SUCHEN_LIMIT",
+      "platforms": [
+        "Wispbyte"
+      ],
+      "source": [
+        "louckup/louckup_app/config.py:83"
+      ],
+      "secret": false,
+      "classification": "optional/Featurekonfiguration",
+      "example": "EXISTING_CONFIGURATION",
+      "redeploy": "Vercel: ja; Python: kontrollierter Neustart nach Freigabe",
+      "shared": "identischer bestehender Wert, wenn beide Plattformen ihn verwenden; plattformspezifische URLs/Ports ausgenommen"
+    },
+    {
+      "name": "LOUCKUP_IP_ZEITLIMIT",
+      "platforms": [
+        "Wispbyte"
+      ],
+      "source": [
+        "louckup/louckup_app/config.py:84"
+      ],
+      "secret": false,
+      "classification": "optional/Featurekonfiguration",
+      "example": "EXISTING_CONFIGURATION",
+      "redeploy": "Vercel: ja; Python: kontrollierter Neustart nach Freigabe",
+      "shared": "identischer bestehender Wert, wenn beide Plattformen ihn verwenden; plattformspezifische URLs/Ports ausgenommen"
+    },
+    {
+      "name": "LOUCKUP_LOGIN_RATE_LIMIT",
+      "platforms": [
+        "Wispbyte"
+      ],
+      "source": [
+        "louckup/louckup_app/config.py:48"
+      ],
+      "secret": false,
+      "classification": "optional/Featurekonfiguration",
+      "example": "EXISTING_CONFIGURATION",
+      "redeploy": "Vercel: ja; Python: kontrollierter Neustart nach Freigabe",
+      "shared": "identischer bestehender Wert, wenn beide Plattformen ihn verwenden; plattformspezifische URLs/Ports ausgenommen"
+    },
+    {
+      "name": "LOUCKUP_LOOKUP_MAX_REQUESTS",
+      "platforms": [
+        "Wispbyte"
+      ],
+      "source": [
+        "louckup/louckup_app/config.py:78"
+      ],
+      "secret": false,
+      "classification": "optional/Featurekonfiguration",
+      "example": "EXISTING_CONFIGURATION",
+      "redeploy": "Vercel: ja; Python: kontrollierter Neustart nach Freigabe",
+      "shared": "identischer bestehender Wert, wenn beide Plattformen ihn verwenden; plattformspezifische URLs/Ports ausgenommen"
+    },
+    {
+      "name": "LOUCKUP_LOOKUP_TIMEOUT",
+      "platforms": [
+        "Wispbyte"
+      ],
+      "source": [
+        "louckup/louckup_app/config.py:79"
+      ],
+      "secret": false,
+      "classification": "optional/Featurekonfiguration",
+      "example": "EXISTING_CONFIGURATION",
+      "redeploy": "Vercel: ja; Python: kontrollierter Neustart nach Freigabe",
+      "shared": "identischer bestehender Wert, wenn beide Plattformen ihn verwenden; plattformspezifische URLs/Ports ausgenommen"
+    },
+    {
+      "name": "LOUCKUP_OAUTH_SCOPES",
+      "platforms": [
+        "Wispbyte"
+      ],
+      "source": [
+        "louckup/louckup_app/config.py:60"
+      ],
+      "secret": false,
+      "classification": "optional/Featurekonfiguration",
+      "example": "EXISTING_CONFIGURATION",
+      "redeploy": "Vercel: ja; Python: kontrollierter Neustart nach Freigabe",
+      "shared": "identischer bestehender Wert, wenn beide Plattformen ihn verwenden; plattformspezifische URLs/Ports ausgenommen"
+    },
+    {
+      "name": "LOUCKUP_OWNER_IDS",
+      "platforms": [
+        "Wispbyte"
+      ],
+      "source": [
+        "louckup/louckup_app/config.py:65"
+      ],
+      "secret": false,
+      "classification": "automatisch/Hoststeuerung",
+      "example": "EXISTING_CONFIGURATION",
+      "redeploy": "Vercel: ja; Python: kontrollierter Neustart nach Freigabe",
+      "shared": "identischer bestehender Wert, wenn beide Plattformen ihn verwenden; plattformspezifische URLs/Ports ausgenommen"
+    },
+    {
+      "name": "LOUCKUP_PORT",
+      "platforms": [
+        "Wispbyte"
+      ],
+      "source": [
+        "louckup/louckup_app/config.py:98"
+      ],
+      "secret": false,
+      "classification": "optional/Featurekonfiguration",
+      "example": "EXISTING_CONFIGURATION",
+      "redeploy": "Vercel: ja; Python: kontrollierter Neustart nach Freigabe",
+      "shared": "identischer bestehender Wert, wenn beide Plattformen ihn verwenden; plattformspezifische URLs/Ports ausgenommen"
+    },
+    {
+      "name": "LOUCKUP_PRIMARY_BOT_ENABLED",
+      "platforms": [
+        "Wispbyte"
+      ],
+      "source": [
+        "louckup/louckup_app/config.py:73"
+      ],
+      "secret": false,
+      "classification": "optional/Featurekonfiguration",
+      "example": "EXISTING_CONFIGURATION",
+      "redeploy": "Vercel: ja; Python: kontrollierter Neustart nach Freigabe",
+      "shared": "identischer bestehender Wert, wenn beide Plattformen ihn verwenden; plattformspezifische URLs/Ports ausgenommen"
+    },
+    {
+      "name": "LOUCKUP_PRIMARY_BOT_LABEL",
+      "platforms": [
+        "Wispbyte"
+      ],
+      "source": [
+        "louckup/louckup_app/config.py:72"
+      ],
+      "secret": false,
+      "classification": "optional/Featurekonfiguration",
+      "example": "EXISTING_CONFIGURATION",
+      "redeploy": "Vercel: ja; Python: kontrollierter Neustart nach Freigabe",
+      "shared": "identischer bestehender Wert, wenn beide Plattformen ihn verwenden; plattformspezifische URLs/Ports ausgenommen"
+    },
+    {
+      "name": "LOUCKUP_SECRET_KEY",
+      "platforms": [
+        "Wispbyte"
+      ],
+      "source": [
+        "louckup/louckup_app/config.py:44"
+      ],
+      "secret": true,
+      "classification": "automatisch/Hoststeuerung",
+      "example": "EXISTING_PRIVATE_VALUE",
+      "redeploy": "Vercel: ja; Python: kontrollierter Neustart nach Freigabe",
+      "shared": "identischer bestehender Wert, wenn beide Plattformen ihn verwenden; plattformspezifische URLs/Ports ausgenommen"
+    },
+    {
+      "name": "LOUCKUP_SESSION_MAX_AGE",
+      "platforms": [
+        "Wispbyte"
+      ],
+      "source": [
+        "louckup/louckup_app/config.py:46"
+      ],
+      "secret": false,
+      "classification": "optional/Featurekonfiguration",
+      "example": "EXISTING_CONFIGURATION",
+      "redeploy": "Vercel: ja; Python: kontrollierter Neustart nach Freigabe",
+      "shared": "identischer bestehender Wert, wenn beide Plattformen ihn verwenden; plattformspezifische URLs/Ports ausgenommen"
+    },
+    {
+      "name": "MAIN_BOT_CLIENT_ID",
+      "platforms": [
+        "Vercel"
+      ],
+      "source": [
+        "dashboard/app/api/verify/callback/route.ts:52",
+        "dashboard/app/api/verify/start/route.ts:22",
+        "dashboard/lib/auth.ts:19",
+        "dashboard/lib/discord-component-embed.ts:67"
+      ],
+      "secret": false,
+      "classification": "optional/Featurekonfiguration",
+      "example": "EXISTING_CONFIGURATION",
+      "redeploy": "Vercel: ja; Python: kontrollierter Neustart nach Freigabe",
+      "shared": "identischer bestehender Wert, wenn beide Plattformen ihn verwenden; plattformspezifische URLs/Ports ausgenommen"
+    },
+    {
+      "name": "MAIN_BOT_CLIENT_SECRET",
+      "platforms": [
+        "Vercel"
+      ],
+      "source": [
+        "dashboard/app/api/verify/callback/route.ts:53",
+        "dashboard/lib/auth.ts:25"
+      ],
+      "secret": true,
+      "classification": "optional/Featurekonfiguration",
+      "example": "EXISTING_PRIVATE_VALUE",
+      "redeploy": "Vercel: ja; Python: kontrollierter Neustart nach Freigabe",
+      "shared": "identischer bestehender Wert, wenn beide Plattformen ihn verwenden; plattformspezifische URLs/Ports ausgenommen"
+    },
+    {
+      "name": "MAIN_BOT_URL",
+      "platforms": [
+        "separater Statushost"
+      ],
+      "source": [
+        "statusbot/status_bot.py:74"
+      ],
+      "secret": false,
+      "classification": "optional/Featurekonfiguration",
+      "example": "EXISTING_CONFIGURATION",
+      "redeploy": "Vercel: ja; Python: kontrollierter Neustart nach Freigabe",
+      "shared": "identischer bestehender Wert, wenn beide Plattformen ihn verwenden; plattformspezifische URLs/Ports ausgenommen"
+    },
+    {
+      "name": "NEXTAUTH_SECRET",
+      "platforms": [
+        "Wispbyte",
+        "Vercel"
+      ],
+      "source": [
+        "bot/cogs/events/feature_enforcement.py:75",
+        "dashboard/lib/auth-session.ts:3",
+        "dashboard/lib/verification-oauth.ts:19",
+        "dashboard/scripts/vercel-preflight.cjs"
+      ],
+      "secret": true,
+      "classification": "Pflicht/abh\u00e4ngig vom genutzten Feature",
+      "example": "EXISTING_PRIVATE_VALUE",
+      "redeploy": "Vercel: ja; Python: kontrollierter Neustart nach Freigabe",
+      "shared": "identischer bestehender Wert, wenn beide Plattformen ihn verwenden; plattformspezifische URLs/Ports ausgenommen"
+    },
+    {
+      "name": "NEXTAUTH_URL",
+      "platforms": [
+        "Wispbyte",
+        "Vercel",
+        "separater Statushost"
+      ],
+      "source": [
+        "bot/utils/links.py:108",
+        "bot/utils/links.py:77",
+        "dashboard/lib/auth.ts:10",
+        "dashboard/lib/auth.ts:11",
+        "dashboard/lib/website.ts:28",
+        "dashboard/scripts/vercel-preflight.cjs",
+        "hosting/wispbyte/bootstrap.py",
+        "statusbot/status_bot.py:144"
+      ],
+      "secret": false,
+      "classification": "Pflicht/abh\u00e4ngig vom genutzten Feature",
+      "example": "EXISTING_CONFIGURATION",
+      "redeploy": "Vercel: ja; Python: kontrollierter Neustart nach Freigabe",
+      "shared": "identischer bestehender Wert, wenn beide Plattformen ihn verwenden; plattformspezifische URLs/Ports ausgenommen"
+    },
+    {
+      "name": "NEXT_PUBLIC_ADMIN_IDS",
+      "platforms": [
+        "Wispbyte",
+        "Vercel"
+      ],
+      "source": [
+        "bot/utils/dashboard_roles.py:683",
+        "dashboard/lib/guild-auth.ts:37",
+        "dashboard/lib/utils.ts:37"
+      ],
+      "secret": false,
+      "classification": "optional/Featurekonfiguration",
+      "example": "EXISTING_CONFIGURATION",
+      "redeploy": "Vercel: ja; Python: kontrollierter Neustart nach Freigabe",
+      "shared": "identischer bestehender Wert, wenn beide Plattformen ihn verwenden; plattformspezifische URLs/Ports ausgenommen"
+    },
+    {
+      "name": "NEXT_PUBLIC_BOT_INVITE_URL",
+      "platforms": [
+        "Vercel"
+      ],
+      "source": [
+        "dashboard/app/dashboard/guilds/page.tsx:19"
+      ],
+      "secret": false,
+      "classification": "optional/Featurekonfiguration",
+      "example": "EXISTING_CONFIGURATION",
+      "redeploy": "Vercel: ja; Python: kontrollierter Neustart nach Freigabe",
+      "shared": "identischer bestehender Wert, wenn beide Plattformen ihn verwenden; plattformspezifische URLs/Ports ausgenommen"
+    },
+    {
+      "name": "NEXT_PUBLIC_BRAND_NAME",
+      "platforms": [
+        "Vercel",
+        "separater Statushost"
+      ],
+      "source": [
+        "dashboard/app/docs/page.tsx:57",
+        "dashboard/app/layout.tsx:52",
+        "dashboard/app/wartung/page.tsx:18",
+        "statusbot/status_bot.py:131"
+      ],
+      "secret": false,
+      "classification": "optional/Featurekonfiguration",
+      "example": "EXISTING_CONFIGURATION",
+      "redeploy": "Vercel: ja; Python: kontrollierter Neustart nach Freigabe",
+      "shared": "identischer bestehender Wert, wenn beide Plattformen ihn verwenden; plattformspezifische URLs/Ports ausgenommen"
+    },
+    {
+      "name": "NEXT_PUBLIC_BRAND_NAME_WORD",
+      "platforms": [
+        "Vercel"
+      ],
+      "source": [
+        "dashboard/lib/brand.ts:73"
+      ],
+      "secret": false,
+      "classification": "optional/Featurekonfiguration",
+      "example": "EXISTING_CONFIGURATION",
+      "redeploy": "Vercel: ja; Python: kontrollierter Neustart nach Freigabe",
+      "shared": "identischer bestehender Wert, wenn beide Plattformen ihn verwenden; plattformspezifische URLs/Ports ausgenommen"
+    },
+    {
+      "name": "NEXT_PUBLIC_DISCORD_CLIENT_ID",
+      "platforms": [
+        "Vercel"
+      ],
+      "source": [
+        "dashboard/lib/discord-component-embed.ts:69"
+      ],
+      "secret": false,
+      "classification": "optional/Featurekonfiguration",
+      "example": "EXISTING_CONFIGURATION",
+      "redeploy": "Vercel: ja; Python: kontrollierter Neustart nach Freigabe",
+      "shared": "identischer bestehender Wert, wenn beide Plattformen ihn verwenden; plattformspezifische URLs/Ports ausgenommen"
+    },
+    {
+      "name": "NEXT_PUBLIC_SUPPORT_INVITE",
+      "classification": "optional/Featurekonfiguration",
+      "example": "EXISTING_CONFIGURATION",
+      "redeploy": "Vercel: ja; Python: kontrollierter Neustart nach Freigabe",
+      "shared": "identischer bestehender Wert bei gemeinsamer Verwendung; plattformspezifische URLs/Ports ausgenommen",
+      "source": [
+        "bot/utils/links.py:108",
+        "bot/utils/links.py:77"
+      ],
+      "platforms": [
+        "Wispbyte"
+      ],
+      "secret": false
+    },
+    {
+      "name": "NEXT_PUBLIC_TEAM_JSON",
+      "platforms": [
+        "Vercel"
+      ],
+      "source": [
+        "dashboard/lib/public-team.ts:27"
+      ],
+      "secret": false,
+      "classification": "optional/Featurekonfiguration",
+      "example": "EXISTING_CONFIGURATION",
+      "redeploy": "Vercel: ja; Python: kontrollierter Neustart nach Freigabe",
+      "shared": "identischer bestehender Wert, wenn beide Plattformen ihn verwenden; plattformspezifische URLs/Ports ausgenommen"
+    },
+    {
+      "name": "NODE_ENV",
+      "platforms": [
+        "Vercel"
+      ],
+      "source": [
+        "dashboard/app/526etrzeqwgoqfu32qzi/page.tsx:39",
+        "dashboard/app/api/owner-louckup/[...path]/route.ts:63",
+        "dashboard/app/api/owner-louckup/[...path]/route.ts:68",
+        "dashboard/app/dashboard/error.tsx:12",
+        "dashboard/lib/auth.ts:10",
+        "dashboard/lib/auth.ts:206"
+      ],
+      "secret": false,
+      "classification": "automatisch/Hoststeuerung",
+      "example": "EXISTING_CONFIGURATION",
+      "redeploy": "Vercel: ja; Python: kontrollierter Neustart nach Freigabe",
+      "shared": "identischer bestehender Wert, wenn beide Plattformen ihn verwenden; plattformspezifische URLs/Ports ausgenommen"
+    },
+    {
+      "name": "OAUTH_TOKEN_SECRET",
+      "platforms": [
+        "Wispbyte"
+      ],
+      "source": [
+        "bot/utils/custom_bots.py:85",
+        "bot/utils/verification_tokens.py:149"
+      ],
+      "secret": true,
+      "classification": "optional/Featurekonfiguration",
+      "example": "EXISTING_PRIVATE_VALUE",
+      "redeploy": "Vercel: ja; Python: kontrollierter Neustart nach Freigabe",
+      "shared": "identischer bestehender Wert, wenn beide Plattformen ihn verwenden; plattformspezifische URLs/Ports ausgenommen"
+    },
+    {
+      "name": "OWNER_IDS",
+      "platforms": [
+        "Wispbyte",
+        "Vercel"
+      ],
+      "source": [
+        "bot/database/migration.py:87",
+        "bot/utils/config.py:91",
+        "bot/utils/firewall.py:289",
+        "bot/utils/owner_louckup.py:29",
+        "dashboard/lib/guild-auth.ts:36",
+        "dashboard/lib/guild-auth.ts:50",
+        "dashboard/lib/guild-auth.ts:64",
+        "hosting/wispbyte/bootstrap.py",
+        "louckup/louckup_app/config.py:130"
+      ],
+      "secret": false,
+      "classification": "Pflicht/abh\u00e4ngig vom genutzten Feature",
+      "example": "EXISTING_CONFIGURATION",
+      "redeploy": "Vercel: ja; Python: kontrollierter Neustart nach Freigabe",
+      "shared": "identischer bestehender Wert, wenn beide Plattformen ihn verwenden; plattformspezifische URLs/Ports ausgenommen"
+    },
+    {
+      "name": "OWNER_LOUCKUP_TOTP_SECRET",
+      "platforms": [
+        "Wispbyte"
+      ],
+      "source": [
+        "bot/utils/owner_louckup.py:37"
+      ],
+      "secret": true,
+      "classification": "optional/Featurekonfiguration",
+      "example": "EXISTING_PRIVATE_VALUE",
+      "redeploy": "Vercel: ja; Python: kontrollierter Neustart nach Freigabe",
+      "shared": "identischer bestehender Wert, wenn beide Plattformen ihn verwenden; plattformspezifische URLs/Ports ausgenommen"
+    },
+    {
+      "name": "PARTNERSHIP_APPLY_URL",
+      "platforms": [
+        "Wispbyte"
+      ],
+      "source": [
+        "bot/utils/partnership_messages.py:34"
+      ],
+      "secret": false,
+      "classification": "optional/Featurekonfiguration",
+      "example": "EXISTING_CONFIGURATION",
+      "redeploy": "Vercel: ja; Python: kontrollierter Neustart nach Freigabe",
+      "shared": "identischer bestehender Wert, wenn beide Plattformen ihn verwenden; plattformspezifische URLs/Ports ausgenommen"
+    },
+    {
+      "name": "PARTNER_BOT_CLIENT_ID",
+      "platforms": [
+        "Wispbyte"
+      ],
+      "source": [
+        "bot/api/routes/nukealert.py:158",
+        "bot/api/routes/nukealert.py:78",
+        "bot/api/routes/premium.py:171",
+        "bot/api/routes/speedrun.py:251",
+        "bot/utils/nuke_alert.py:488"
+      ],
+      "secret": false,
+      "classification": "optional/Featurekonfiguration",
+      "example": "EXISTING_CONFIGURATION",
+      "redeploy": "Vercel: ja; Python: kontrollierter Neustart nach Freigabe",
+      "shared": "identischer bestehender Wert, wenn beide Plattformen ihn verwenden; plattformspezifische URLs/Ports ausgenommen"
+    },
+    {
+      "name": "PARTNER_HANDSHAKE_SECRET",
+      "classification": "optional/Featurekonfiguration",
+      "example": "EXISTING_PRIVATE_VALUE",
+      "redeploy": "Vercel: ja; Python: kontrollierter Neustart nach Freigabe",
+      "shared": "identischer bestehender Wert bei gemeinsamer Verwendung; plattformspezifische URLs/Ports ausgenommen",
+      "source": [
+        "bot/utils/partner_bot.py:75"
+      ],
+      "platforms": [
+        "Wispbyte"
+      ],
+      "secret": true
+    },
+    {
+      "name": "PARTNER_SERVER",
+      "platforms": [
+        "separater Statushost"
+      ],
+      "source": [
+        "statusbot/status_bot.py:118"
+      ],
+      "secret": false,
+      "classification": "optional/Featurekonfiguration",
+      "example": "EXISTING_CONFIGURATION",
+      "redeploy": "Vercel: ja; Python: kontrollierter Neustart nach Freigabe",
+      "shared": "identischer bestehender Wert, wenn beide Plattformen ihn verwenden; plattformspezifische URLs/Ports ausgenommen"
+    },
+    {
+      "name": "PORT",
+      "platforms": [
+        "Wispbyte",
+        "Vercel",
+        "separater Statushost"
+      ],
+      "source": [
+        "bot/university_bot.py:527",
+        "dashboard/app/Tickets/Transkript/[ticketId]/page.tsx:14",
+        "dashboard/app/team/page.tsx:22",
+        "dashboard/lib/backend-url.ts:3",
+        "hosting/wispbyte/bootstrap.py",
+        "statusbot/status_bot.py:1310"
+      ],
+      "secret": false,
+      "classification": "automatisch/Hoststeuerung",
+      "example": "EXISTING_CONFIGURATION",
+      "redeploy": "Vercel: ja; Python: kontrollierter Neustart nach Freigabe",
+      "shared": "identischer bestehender Wert, wenn beide Plattformen ihn verwenden; plattformspezifische URLs/Ports ausgenommen"
+    },
+    {
+      "name": "PREMIUM_KEY_PEPPER",
+      "classification": "optional/Featurekonfiguration",
+      "example": "EXISTING_CONFIGURATION",
+      "redeploy": "Vercel: ja; Python: kontrollierter Neustart nach Freigabe",
+      "shared": "identischer bestehender Wert bei gemeinsamer Verwendung; plattformspezifische URLs/Ports ausgenommen",
+      "source": [
+        "bot/utils/premium_store.py:102"
+      ],
+      "platforms": [
+        "Wispbyte"
+      ],
+      "secret": false
+    },
+    {
+      "name": "PREMIUM_PARTNER_TOKEN",
+      "platforms": [
+        "Wispbyte"
+      ],
+      "source": [
+        "bot/api/dependencies.py:135",
+        "bot/api/routes/premium.py:1104",
+        "bot/api/routes/premium.py:60",
+        "bot/api/routes/premium.py:758",
+        "bot/api/routes/speedrun.py:70"
+      ],
+      "secret": true,
+      "classification": "optional/Featurekonfiguration",
+      "example": "EXISTING_PRIVATE_VALUE",
+      "redeploy": "Vercel: ja; Python: kontrollierter Neustart nach Freigabe",
+      "shared": "identischer bestehender Wert, wenn beide Plattformen ihn verwenden; plattformspezifische URLs/Ports ausgenommen"
+    },
+    {
+      "name": "PRIVACY_HASH_PEPPER",
+      "platforms": [
+        "Wispbyte"
+      ],
+      "source": [
+        "bot/utils/privacy_erasure.py:36"
+      ],
+      "secret": false,
+      "classification": "optional/Featurekonfiguration",
+      "example": "EXISTING_CONFIGURATION",
+      "redeploy": "Vercel: ja; Python: kontrollierter Neustart nach Freigabe",
+      "shared": "identischer bestehender Wert, wenn beide Plattformen ihn verwenden; plattformspezifische URLs/Ports ausgenommen"
+    },
+    {
+      "name": "PRIVACY_REVIEWER_ID",
+      "platforms": [
+        "Wispbyte"
+      ],
+      "source": [
+        "bot/utils/privacy_erasure.py:23"
+      ],
+      "secret": false,
+      "classification": "optional/Featurekonfiguration",
+      "example": "EXISTING_CONFIGURATION",
+      "redeploy": "Vercel: ja; Python: kontrollierter Neustart nach Freigabe",
+      "shared": "identischer bestehender Wert, wenn beide Plattformen ihn verwenden; plattformspezifische URLs/Ports ausgenommen"
+    },
+    {
+      "name": "PROXYCHECK_API_KEY",
+      "platforms": [
+        "Wispbyte"
+      ],
+      "source": [
+        "bot/utils/verification_security.py:164",
+        "bot/utils/verification_security.py:38"
+      ],
+      "secret": true,
+      "classification": "optional/Featurekonfiguration",
+      "example": "EXISTING_PRIVATE_VALUE",
+      "redeploy": "Vercel: ja; Python: kontrollierter Neustart nach Freigabe",
+      "shared": "identischer bestehender Wert, wenn beide Plattformen ihn verwenden; plattformspezifische URLs/Ports ausgenommen"
+    },
+    {
+      "name": "RAILWAY_DEPLOYMENT_ID",
+      "platforms": [
+        "Wispbyte"
+      ],
+      "source": [
+        "bot/api/routes/support_operations.py:43",
+        "bot/cogs/commands/support_owner_console.py:199"
+      ],
+      "secret": false,
+      "classification": "optional/Featurekonfiguration",
+      "example": "EXISTING_CONFIGURATION",
+      "redeploy": "Vercel: ja; Python: kontrollierter Neustart nach Freigabe",
+      "shared": "identischer bestehender Wert, wenn beide Plattformen ihn verwenden; plattformspezifische URLs/Ports ausgenommen"
+    },
+    {
+      "name": "RAILWAY_ENVIRONMENT_ID",
+      "platforms": [
+        "Wispbyte"
+      ],
+      "source": [
+        "bot/database/deploy_backup.py:208",
+        "bot/database/deploy_backup.py:52",
+        "bot/database/store.py:40"
+      ],
+      "secret": false,
+      "classification": "automatisch/Hoststeuerung",
+      "example": "EXISTING_CONFIGURATION",
+      "redeploy": "Vercel: ja; Python: kontrollierter Neustart nach Freigabe",
+      "shared": "identischer bestehender Wert, wenn beide Plattformen ihn verwenden; plattformspezifische URLs/Ports ausgenommen"
+    },
+    {
+      "name": "RAILWAY_GIT_COMMIT_MESSAGE",
+      "platforms": [
+        "Wispbyte"
+      ],
+      "source": [
+        "bot/utils/changelog.py:208"
+      ],
+      "secret": false,
+      "classification": "optional/Featurekonfiguration",
+      "example": "EXISTING_CONFIGURATION",
+      "redeploy": "Vercel: ja; Python: kontrollierter Neustart nach Freigabe",
+      "shared": "identischer bestehender Wert, wenn beide Plattformen ihn verwenden; plattformspezifische URLs/Ports ausgenommen"
+    },
+    {
+      "name": "RAILWAY_GIT_COMMIT_SHA",
+      "platforms": [
+        "Wispbyte"
+      ],
+      "source": [
+        "bot/api/routes/support_operations.py:44",
+        "bot/cogs/commands/support_owner_console.py:198",
+        "bot/utils/changelog.py:207"
+      ],
+      "secret": false,
+      "classification": "optional/Featurekonfiguration",
+      "example": "EXISTING_CONFIGURATION",
+      "redeploy": "Vercel: ja; Python: kontrollierter Neustart nach Freigabe",
+      "shared": "identischer bestehender Wert, wenn beide Plattformen ihn verwenden; plattformspezifische URLs/Ports ausgenommen"
+    },
+    {
+      "name": "RAILWAY_PUBLIC_DOMAIN",
+      "platforms": [
+        "Wispbyte",
+        "Vercel"
+      ],
+      "source": [
+        "bot/api/server.py:297",
+        "bot/utils/links.py:87",
+        "dashboard/lib/auth.ts:10",
+        "dashboard/lib/website.ts:29"
+      ],
+      "secret": false,
+      "classification": "automatisch/Hoststeuerung",
+      "example": "EXISTING_CONFIGURATION",
+      "redeploy": "Vercel: ja; Python: kontrollierter Neustart nach Freigabe",
+      "shared": "identischer bestehender Wert, wenn beide Plattformen ihn verwenden; plattformspezifische URLs/Ports ausgenommen"
+    },
+    {
+      "name": "RAILWAY_SERVICE_ID",
+      "platforms": [
+        "Wispbyte"
+      ],
+      "source": [
+        "bot/database/deploy_backup.py:207",
+        "bot/database/store.py:40"
+      ],
+      "secret": false,
+      "classification": "automatisch/Hoststeuerung",
+      "example": "EXISTING_CONFIGURATION",
+      "redeploy": "Vercel: ja; Python: kontrollierter Neustart nach Freigabe",
+      "shared": "identischer bestehender Wert, wenn beide Plattformen ihn verwenden; plattformspezifische URLs/Ports ausgenommen"
+    },
+    {
+      "name": "RAILWAY_SERVICE_NAME",
+      "platforms": [
+        "Wispbyte"
+      ],
+      "source": [
+        "bot/api/routes/support_operations.py:45",
+        "bot/cogs/commands/support_owner_console.py:201",
+        "bot/utils/support_operations.py:126"
+      ],
+      "secret": false,
+      "classification": "optional/Featurekonfiguration",
+      "example": "EXISTING_CONFIGURATION",
+      "redeploy": "Vercel: ja; Python: kontrollierter Neustart nach Freigabe",
+      "shared": "identischer bestehender Wert, wenn beide Plattformen ihn verwenden; plattformspezifische URLs/Ports ausgenommen"
+    },
+    {
+      "name": "STATUS_ALERT_ROLE_ID",
+      "platforms": [
+        "separater Statushost"
+      ],
+      "source": [
+        "statusbot/status_bot.py:152"
+      ],
+      "secret": false,
+      "classification": "optional/Featurekonfiguration",
+      "example": "EXISTING_CONFIGURATION",
+      "redeploy": "Vercel: ja; Python: kontrollierter Neustart nach Freigabe",
+      "shared": "identischer bestehender Wert, wenn beide Plattformen ihn verwenden; plattformspezifische URLs/Ports ausgenommen"
+    },
+    {
+      "name": "STATUS_BOT_TOKEN",
+      "platforms": [
+        "separater Statushost"
+      ],
+      "source": [
+        "statusbot/status_bot.py:70"
+      ],
+      "secret": true,
+      "classification": "optional/Featurekonfiguration",
+      "example": "EXISTING_PRIVATE_VALUE",
+      "redeploy": "Vercel: ja; Python: kontrollierter Neustart nach Freigabe",
+      "shared": "identischer bestehender Wert, wenn beide Plattformen ihn verwenden; plattformspezifische URLs/Ports ausgenommen"
+    },
+    {
+      "name": "STATUS_BOT_URL",
+      "platforms": [
+        "Wispbyte",
+        "Vercel"
+      ],
+      "source": [
+        "bot/api/routes/compose.py:220",
+        "dashboard/app/api/status/route.ts:35"
+      ],
+      "secret": false,
+      "classification": "optional/Featurekonfiguration",
+      "example": "EXISTING_CONFIGURATION",
+      "redeploy": "Vercel: ja; Python: kontrollierter Neustart nach Freigabe",
+      "shared": "identischer bestehender Wert, wenn beide Plattformen ihn verwenden; plattformspezifische URLs/Ports ausgenommen"
+    },
+    {
+      "name": "STATUS_CHANNEL_ID",
+      "platforms": [
+        "separater Statushost"
+      ],
+      "source": [
+        "statusbot/status_bot.py:77"
+      ],
+      "secret": false,
+      "classification": "optional/Featurekonfiguration",
+      "example": "EXISTING_CONFIGURATION",
+      "redeploy": "Vercel: ja; Python: kontrollierter Neustart nach Freigabe",
+      "shared": "identischer bestehender Wert, wenn beide Plattformen ihn verwenden; plattformspezifische URLs/Ports ausgenommen"
+    },
+    {
+      "name": "STATUS_DATA_DIR",
+      "platforms": [
+        "separater Statushost"
+      ],
+      "source": [
+        "statusbot/history.py:39"
+      ],
+      "secret": false,
+      "classification": "optional/Featurekonfiguration",
+      "example": "EXISTING_CONFIGURATION",
+      "redeploy": "Vercel: ja; Python: kontrollierter Neustart nach Freigabe",
+      "shared": "identischer bestehender Wert, wenn beide Plattformen ihn verwenden; plattformspezifische URLs/Ports ausgenommen"
+    },
+    {
+      "name": "STATUS_FAILURES_BEFORE_DOWN",
+      "platforms": [
+        "separater Statushost"
+      ],
+      "source": [
+        "statusbot/status_bot.py:139"
+      ],
+      "secret": false,
+      "classification": "optional/Featurekonfiguration",
+      "example": "EXISTING_CONFIGURATION",
+      "redeploy": "Vercel: ja; Python: kontrollierter Neustart nach Freigabe",
+      "shared": "identischer bestehender Wert, wenn beide Plattformen ihn verwenden; plattformspezifische URLs/Ports ausgenommen"
+    },
+    {
+      "name": "STATUS_HISTORY_DAYS",
+      "platforms": [
+        "separater Statushost"
+      ],
+      "source": [
+        "statusbot/history.py:43"
+      ],
+      "secret": false,
+      "classification": "optional/Featurekonfiguration",
+      "example": "EXISTING_CONFIGURATION",
+      "redeploy": "Vercel: ja; Python: kontrollierter Neustart nach Freigabe",
+      "shared": "identischer bestehender Wert, wenn beide Plattformen ihn verwenden; plattformspezifische URLs/Ports ausgenommen"
+    },
+    {
+      "name": "STATUS_HISTORY_KEEP_DAYS",
+      "platforms": [
+        "separater Statushost"
+      ],
+      "source": [
+        "statusbot/history.py:47"
+      ],
+      "secret": false,
+      "classification": "optional/Featurekonfiguration",
+      "example": "EXISTING_CONFIGURATION",
+      "redeploy": "Vercel: ja; Python: kontrollierter Neustart nach Freigabe",
+      "shared": "identischer bestehender Wert, wenn beide Plattformen ihn verwenden; plattformspezifische URLs/Ports ausgenommen"
+    },
+    {
+      "name": "STATUS_POLL_SECONDS",
+      "platforms": [
+        "separater Statushost"
+      ],
+      "source": [
+        "statusbot/status_bot.py:135"
+      ],
+      "secret": false,
+      "classification": "optional/Featurekonfiguration",
+      "example": "EXISTING_CONFIGURATION",
+      "redeploy": "Vercel: ja; Python: kontrollierter Neustart nach Freigabe",
+      "shared": "identischer bestehender Wert, wenn beide Plattformen ihn verwenden; plattformspezifische URLs/Ports ausgenommen"
+    },
+    {
+      "name": "STATUS_PREFIX",
+      "platforms": [
+        "separater Statushost"
+      ],
+      "source": [
+        "statusbot/status_bot.py:154"
+      ],
+      "secret": false,
+      "classification": "optional/Featurekonfiguration",
+      "example": "EXISTING_CONFIGURATION",
+      "redeploy": "Vercel: ja; Python: kontrollierter Neustart nach Freigabe",
+      "shared": "identischer bestehender Wert, wenn beide Plattformen ihn verwenden; plattformspezifische URLs/Ports ausgenommen"
+    },
+    {
+      "name": "STATUS_RATELIMIT_WAIT",
+      "platforms": [
+        "separater Statushost"
+      ],
+      "source": [
+        "statusbot/status_bot.py:171"
+      ],
+      "secret": false,
+      "classification": "optional/Featurekonfiguration",
+      "example": "EXISTING_CONFIGURATION",
+      "redeploy": "Vercel: ja; Python: kontrollierter Neustart nach Freigabe",
+      "shared": "identischer bestehender Wert, wenn beide Plattformen ihn verwenden; plattformspezifische URLs/Ports ausgenommen"
+    },
+    {
+      "name": "STATUS_SAMPLE_SECONDS",
+      "platforms": [
+        "separater Statushost"
+      ],
+      "source": [
+        "statusbot/history.py:52"
+      ],
+      "secret": false,
+      "classification": "optional/Featurekonfiguration",
+      "example": "EXISTING_CONFIGURATION",
+      "redeploy": "Vercel: ja; Python: kontrollierter Neustart nach Freigabe",
+      "shared": "identischer bestehender Wert, wenn beide Plattformen ihn verwenden; plattformspezifische URLs/Ports ausgenommen"
+    },
+    {
+      "name": "SUPPORT_INVITE_URL",
+      "classification": "optional/Featurekonfiguration",
+      "example": "EXISTING_CONFIGURATION",
+      "redeploy": "Vercel: ja; Python: kontrollierter Neustart nach Freigabe",
+      "shared": "identischer bestehender Wert bei gemeinsamer Verwendung; plattformspezifische URLs/Ports ausgenommen",
+      "source": [
+        "bot/utils/links.py:108",
+        "bot/utils/links.py:77"
+      ],
+      "platforms": [
+        "Wispbyte"
+      ],
+      "secret": false
+    },
+    {
+      "name": "TEMPLATE_BOT_URL",
+      "platforms": [
+        "Wispbyte"
+      ],
+      "source": [
+        "bot/api/routes/premium.py:1103",
+        "bot/api/routes/premium.py:761",
+        "bot/api/routes/speedrun.py:66"
+      ],
+      "secret": false,
+      "classification": "optional/Featurekonfiguration",
+      "example": "EXISTING_CONFIGURATION",
+      "redeploy": "Vercel: ja; Python: kontrollierter Neustart nach Freigabe",
+      "shared": "identischer bestehender Wert, wenn beide Plattformen ihn verwenden; plattformspezifische URLs/Ports ausgenommen"
+    },
+    {
+      "name": "TEMPLATE_KEY_SECRET",
+      "classification": "optional/Featurekonfiguration",
+      "example": "EXISTING_PRIVATE_VALUE",
+      "redeploy": "Vercel: ja; Python: kontrollierter Neustart nach Freigabe",
+      "shared": "identischer bestehender Wert bei gemeinsamer Verwendung; plattformspezifische URLs/Ports ausgenommen",
+      "source": [
+        "bot/utils/template_store.py:301"
+      ],
+      "platforms": [
+        "Wispbyte"
+      ],
+      "secret": true
+    },
+    {
+      "name": "TOKEN",
+      "platforms": [
+        "Wispbyte"
+      ],
+      "source": [
+        "bot/university_bot.py:119",
+        "bot/university_bot.py:144",
+        "bot/university_bot.py:38",
+        "bot/utils/config.py:68",
+        "bot/utils/panel_emojis.py:336",
+        "hosting/wispbyte/bootstrap.py",
+        "louckup/louckup_app/config.py:141"
+      ],
+      "secret": true,
+      "classification": "Pflicht/abh\u00e4ngig vom genutzten Feature",
+      "example": "EXISTING_PRIVATE_VALUE",
+      "redeploy": "Vercel: ja; Python: kontrollierter Neustart nach Freigabe",
+      "shared": "identischer bestehender Wert, wenn beide Plattformen ihn verwenden; plattformspezifische URLs/Ports ausgenommen"
+    },
+    {
+      "name": "TRUSTED_BOTS",
+      "classification": "optional/Featurekonfiguration",
+      "example": "EXISTING_CONFIGURATION",
+      "redeploy": "Vercel: ja; Python: kontrollierter Neustart nach Freigabe",
+      "shared": "identischer bestehender Wert bei gemeinsamer Verwendung; plattformspezifische URLs/Ports ausgenommen",
+      "source": [
+        "bot/utils/trusted_bots.py:107"
+      ],
+      "platforms": [
+        "Wispbyte"
+      ],
+      "secret": false
+    },
+    {
+      "name": "TURNSTILE_SECRET_KEY",
+      "platforms": [
+        "Wispbyte"
+      ],
+      "source": [
+        "bot/utils/verification_security.py:187",
+        "bot/utils/verification_security.py:37"
+      ],
+      "secret": true,
+      "classification": "optional/Featurekonfiguration",
+      "example": "EXISTING_PRIVATE_VALUE",
+      "redeploy": "Vercel: ja; Python: kontrollierter Neustart nach Freigabe",
+      "shared": "identischer bestehender Wert, wenn beide Plattformen ihn verwenden; plattformspezifische URLs/Ports ausgenommen"
+    },
+    {
+      "name": "TURNSTILE_SITE_KEY",
+      "platforms": [
+        "Wispbyte"
+      ],
+      "source": [
+        "bot/utils/verification_security.py:147",
+        "bot/utils/verification_security.py:37"
+      ],
+      "secret": true,
+      "classification": "optional/Featurekonfiguration",
+      "example": "EXISTING_PRIVATE_VALUE",
+      "redeploy": "Vercel: ja; Python: kontrollierter Neustart nach Freigabe",
+      "shared": "identischer bestehender Wert, wenn beide Plattformen ihn verwenden; plattformspezifische URLs/Ports ausgenommen"
+    },
+    {
+      "name": "UNIVERSITY_DISCORD_CLIENT_ID",
+      "platforms": [
+        "Vercel"
+      ],
+      "source": [
+        "dashboard/app/api/verify/callback/route.ts:52",
+        "dashboard/app/api/verify/start/route.ts:22",
+        "dashboard/lib/auth.ts:18",
+        "dashboard/lib/discord-component-embed.ts:66",
+        "dashboard/scripts/vercel-preflight.cjs"
+      ],
+      "secret": false,
+      "classification": "Pflicht/abh\u00e4ngig vom genutzten Feature",
+      "example": "EXISTING_CONFIGURATION",
+      "redeploy": "Vercel: ja; Python: kontrollierter Neustart nach Freigabe",
+      "shared": "identischer bestehender Wert, wenn beide Plattformen ihn verwenden; plattformspezifische URLs/Ports ausgenommen"
+    },
+    {
+      "name": "UNIVERSITY_DISCORD_CLIENT_SECRET",
+      "platforms": [
+        "Vercel"
+      ],
+      "source": [
+        "dashboard/app/api/verify/callback/route.ts:53",
+        "dashboard/lib/auth.ts:24",
+        "dashboard/scripts/vercel-preflight.cjs"
+      ],
+      "secret": true,
+      "classification": "Pflicht/abh\u00e4ngig vom genutzten Feature",
+      "example": "EXISTING_PRIVATE_VALUE",
+      "redeploy": "Vercel: ja; Python: kontrollierter Neustart nach Freigabe",
+      "shared": "identischer bestehender Wert, wenn beide Plattformen ihn verwenden; plattformspezifische URLs/Ports ausgenommen"
+    },
+    {
+      "name": "VERCEL",
+      "platforms": [
+        "Vercel"
+      ],
+      "source": [
+        "dashboard/lib/backend-url.ts:4"
+      ],
+      "secret": false,
+      "classification": "automatisch/Hoststeuerung",
+      "example": "EXISTING_CONFIGURATION",
+      "redeploy": "Vercel: ja; Python: kontrollierter Neustart nach Freigabe",
+      "shared": "identischer bestehender Wert, wenn beide Plattformen ihn verwenden; plattformspezifische URLs/Ports ausgenommen"
+    },
+    {
+      "name": "VERIFICATION_OAUTH_SECRET",
+      "platforms": [
+        "Vercel"
+      ],
+      "source": [
+        "dashboard/lib/verification-oauth.ts:19"
+      ],
+      "secret": true,
+      "classification": "optional/Featurekonfiguration",
+      "example": "EXISTING_PRIVATE_VALUE",
+      "redeploy": "Vercel: ja; Python: kontrollierter Neustart nach Freigabe",
+      "shared": "identischer bestehender Wert, wenn beide Plattformen ihn verwenden; plattformspezifische URLs/Ports ausgenommen"
+    },
+    {
+      "name": "VERIFY_TRUSTED_IP_HEADER",
+      "platforms": [
+        "Wispbyte",
+        "Vercel"
+      ],
+      "source": [
+        "bot/utils/verification_security.py:38",
+        "dashboard/lib/verification-security.ts:16"
+      ],
+      "secret": false,
+      "classification": "optional/Featurekonfiguration",
+      "example": "EXISTING_CONFIGURATION",
+      "redeploy": "Vercel: ja; Python: kontrollierter Neustart nach Freigabe",
+      "shared": "identischer bestehender Wert, wenn beide Plattformen ihn verwenden; plattformspezifische URLs/Ports ausgenommen"
+    },
+    {
+      "name": "WARTUNG",
+      "platforms": [
+        "Vercel"
+      ],
+      "source": [
+        "dashboard/lib/maintenance.ts:32"
+      ],
+      "secret": false,
+      "classification": "optional/Featurekonfiguration",
+      "example": "EXISTING_CONFIGURATION",
+      "redeploy": "Vercel: ja; Python: kontrollierter Neustart nach Freigabe",
+      "shared": "identischer bestehender Wert, wenn beide Plattformen ihn verwenden; plattformspezifische URLs/Ports ausgenommen"
+    },
+    {
+      "name": "WARTUNG_PASSWORT",
+      "platforms": [
+        "Vercel"
+      ],
+      "source": [
+        "dashboard/lib/maintenance.ts:41"
+      ],
+      "secret": false,
+      "classification": "optional/Featurekonfiguration",
+      "example": "EXISTING_CONFIGURATION",
+      "redeploy": "Vercel: ja; Python: kontrollierter Neustart nach Freigabe",
+      "shared": "identischer bestehender Wert, wenn beide Plattformen ihn verwenden; plattformspezifische URLs/Ports ausgenommen"
+    },
+    {
+      "name": "WEBSITE_URL",
+      "platforms": [
+        "Wispbyte",
+        "Vercel",
+        "separater Statushost"
+      ],
+      "source": [
+        "bot/utils/links.py:108",
+        "bot/utils/links.py:77",
+        "dashboard/lib/website.ts:28",
+        "statusbot/status_bot.py:144"
+      ],
+      "secret": false,
+      "classification": "automatisch/Hoststeuerung",
+      "example": "EXISTING_CONFIGURATION",
+      "redeploy": "Vercel: ja; Python: kontrollierter Neustart nach Freigabe",
+      "shared": "identischer bestehender Wert, wenn beide Plattformen ihn verwenden; plattformspezifische URLs/Ports ausgenommen"
+    },
+    {
+      "name": "XAI_API_KEY",
+      "platforms": [
+        "Wispbyte"
+      ],
+      "source": [
+        "bot/api/routes/firewall.py:183"
+      ],
+      "secret": true,
+      "classification": "optional/Featurekonfiguration",
+      "example": "EXISTING_PRIVATE_VALUE",
+      "redeploy": "Vercel: ja; Python: kontrollierter Neustart nach Freigabe",
+      "shared": "identischer bestehender Wert, wenn beide Plattformen ihn verwenden; plattformspezifische URLs/Ports ausgenommen"
+    }
+  ]
+}

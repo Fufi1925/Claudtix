@@ -1,0 +1,22 @@
+{
+  "boundary": "disposable source copy; sanitized environment; loopback/Unix only",
+  "source_commit": "56e753213951a92b40c6c0e0c4a0bccf8a4f7d50",
+  "tests": [
+    {
+      "test": "test_free_hosting.py",
+      "exit_code": 0,
+      "wall_seconds": 2.28319256100076
+    },
+    {
+      "test": "test_gateway_presence.py",
+      "exit_code": 0,
+      "wall_seconds": 0.6653488780066255
+    },
+    {
+      "test": "test_railway_optimization.py",
+      "exit_code": 0,
+      "wall_seconds": 0.7348173599966685
+    }
+  ],
+  "project": "/tmp/cloudtix-optimization-5y7u5ijv/project"
+}

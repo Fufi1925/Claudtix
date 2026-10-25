@@ -1,3 +1,4 @@
+import { backendApiBaseUrl, backendFetch } from "@/lib/backend-url";
 import { isIP } from "net";
 import type { NextRequest } from "next/server";
 import { websiteOrigin } from "@/lib/website";
@@ -18,8 +19,8 @@ export function verificationClientIp(request: NextRequest): string {
 }
 
 export async function verificationService(action: "view" | "solve", body: object) {
-  const base = process.env.API_BASE_URL || `http://127.0.0.1:${process.env.PORT || 8080}/api/v1`;
-  const response = await fetch(`${base}/verify/oauth/security/${action}`, {
+  const base = backendApiBaseUrl();
+  const response = await backendFetch(`${base}/verify/oauth/security/${action}`, {
     method: "POST", cache: "no-store", signal: AbortSignal.timeout(45000),
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${process.env.DASHBOARD_API_KEY || ""}` },
     body: JSON.stringify(body),

@@ -1,3 +1,4 @@
+import { backendApiBaseUrl, backendFetch } from "@/lib/backend-url";
 /**
  * Guild authorization helpers.
  *
@@ -294,7 +295,7 @@ export async function hasDelegatedGuildAccess(guildId: string, userId: string): 
     const headers: Record<string, string> = { "Content-Type": "application/json" };
     const key = process.env.DASHBOARD_API_KEY || "";
     if (key) headers.Authorization = `Bearer ${key}`;
-    const res = await fetch(
+    const res = await backendFetch(
       `${API_BASE_URL}/guild-access/${guildId}/check/${userId}`,
       { headers, cache: "no-store" }
     );
@@ -322,7 +323,7 @@ export async function fetchDelegatedGuilds(userId: string): Promise<DelegatedGui
     const headers: Record<string, string> = { "Content-Type": "application/json" };
     const key = process.env.DASHBOARD_API_KEY || "";
     if (key) headers.Authorization = `Bearer ${key}`;
-    const res = await fetch(`${API_BASE_URL}/guild-access/user/${userId}/guilds`, {
+    const res = await backendFetch(`${API_BASE_URL}/guild-access/user/${userId}/guilds`, {
       headers,
       cache: "no-store",
     });
@@ -357,7 +358,7 @@ export interface TeamAccess {
 }
 
 const API_BASE_URL =
-  process.env.API_BASE_URL || `http://127.0.0.1:${process.env.PORT || 8080}/api/v1`;
+  backendApiBaseUrl();
 
 const teamCache = new Map<string, { access: TeamAccess; expires: number }>();
 const TEAM_CACHE_TTL_MS = 30_000;
@@ -376,7 +377,7 @@ export async function fetchTeamAccess(
     const key = process.env.DASHBOARD_API_KEY || "";
     if (key) headers.Authorization = `Bearer ${key}`;
 
-    const res = await fetch(`${API_BASE_URL}/team/me/${userId}`, {
+    const res = await backendFetch(`${API_BASE_URL}/team/me/${userId}`, {
       headers,
       cache: "no-store",
     });
@@ -420,7 +421,7 @@ export async function fetchBanState(userId: string): Promise<BanState> {
     const key = process.env.DASHBOARD_API_KEY || "";
     if (key) headers.Authorization = `Bearer ${key}`;
 
-    const res = await fetch(`${API_BASE_URL}/access/check/${userId}`, {
+    const res = await backendFetch(`${API_BASE_URL}/access/check/${userId}`, {
       headers,
       cache: "no-store",
     });
@@ -451,7 +452,7 @@ export async function recordLogin(
     const key = process.env.DASHBOARD_API_KEY || "";
     if (key) headers.Authorization = `Bearer ${key}`;
 
-    const res = await fetch(`${API_BASE_URL}/access/logins`, {
+    const res = await backendFetch(`${API_BASE_URL}/access/logins`, {
       method: "POST",
       headers,
       cache: "no-store",
@@ -481,7 +482,7 @@ export async function recordAccountSignIn(userId: string, issuedAtMs: number, us
   const key = process.env.DASHBOARD_API_KEY || "";
   if (!key || !/^\d{15,20}$/.test(userId)) return;
   try {
-    await fetch(`${API_BASE_URL}/bot/account/${userId}/session`, {
+    await backendFetch(`${API_BASE_URL}/bot/account/${userId}/session`, {
       method: "POST", cache: "no-store", signal: AbortSignal.timeout(2000),
       headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json", "User-Agent": userAgent.slice(0, 1000),
         "X-Account-Session-Issued-At": String(issuedAtMs), "X-Account-Entry-Path": entryPath },
@@ -501,7 +502,7 @@ export async function hasAcceptedSupportAccess(guildId: string, userId: string):
     const headers: Record<string, string> = { "Content-Type": "application/json" };
     const key = process.env.DASHBOARD_API_KEY || "";
     if (key) headers.Authorization = `Bearer ${key}`;
-    const res = await fetch(`${API_BASE_URL}/support/access/${guildId}/${userId}`, {
+    const res = await backendFetch(`${API_BASE_URL}/support/access/${guildId}/${userId}`, {
       headers,
       cache: "no-store",
     });

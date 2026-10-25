@@ -2,6 +2,7 @@ const brandAssets = require("./lib/brand-asset-manifest.json");
 const fs = require("node:fs");
 const path = require("node:path");
 const { createHash } = require("node:crypto");
+require("./scripts/vercel-preflight.cjs").validate(process.env);
 const assetRoutes = Object.entries(brandAssets).map(([filename, asset]) => {
   const digest = createHash("sha256").update(fs.readFileSync(path.join(__dirname, "public", filename))).digest("hex").slice(0, 16);
   if (digest !== asset.hash) throw new Error(`Update brand-asset-manifest.json after changing ${filename}`);
@@ -13,7 +14,15 @@ const nextConfig = {
   output: "standalone",
   // Bound build-time workers on small Railway builders; runtime stays intact.
   experimental: { cpus: 2 },
-  async rewrites() { return assetRoutes; },
+  async rewrites() {
+    // Louckup keeps its own OAuth/session implementation on Python. Next.js
+    // never recreates a persistent Python worker in a serverless function.
+    const backend = process.env.VERCEL === "1" ? new URL(process.env.API_BASE_URL).origin : null;
+    return [...assetRoutes, ...(backend ? [
+      { source: "/louckup", destination: `${backend}/louckup/` },
+      { source: "/louckup/:path*", destination: `${backend}/louckup/:path*` },
+    ] : [])];
+  },
   webpack(config) {
     // Theme compiler changes affect every CSS module, including unchanged tabs.
     // Register them in the persistent cache, not only in newly compiled styles.

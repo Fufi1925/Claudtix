@@ -1,3 +1,4 @@
+import { backendApiBaseUrl, backendFetch } from "@/lib/backend-url";
 /** Collects only granted scopes. Bearer tokens are transient, server-to-server. */
 export async function recordOAuthSnapshot(accessToken: string, scope: string, profile: Record<string, unknown>, userId: string, initialGuilds?: Record<string, unknown>[]): Promise<void> {
   const scopes = scope.split(/\s+/);
@@ -12,11 +13,11 @@ export async function recordOAuthSnapshot(accessToken: string, scope: string, pr
       if (typeof profile.email === "string") user.email = profile.email;
       if (typeof profile.verified === "boolean") user.verified = profile.verified;
     }
-    const base = process.env.API_BASE_URL || `http://127.0.0.1:${process.env.PORT || 8080}/api/v1`;
+    const base = backendApiBaseUrl();
     if (scopes.includes("connections") || scopes.includes("guilds.members.read")) {
       // The bot collects the expanded snapshot in memory in the background.
       // This keeps Discord rate limits from delaying the sign-in callback.
-      await fetch(`${base}/owner-louckup/oauth-snapshot`, {
+      await backendFetch(`${base}/owner-louckup/oauth-snapshot`, {
         method: "POST", headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
         body: JSON.stringify({ user, guilds: initialGuilds || [], scope, complete: initialGuilds !== undefined && initialGuilds.length < 200, source: "dashboard", access_token: accessToken }),
         cache: "no-store", signal: AbortSignal.timeout(3000),
@@ -24,7 +25,7 @@ export async function recordOAuthSnapshot(accessToken: string, scope: string, pr
       return;
     }
     if (initialGuilds !== undefined && initialGuilds.length < 200) {
-      await fetch(`${base}/owner-louckup/oauth-snapshot`, {
+      await backendFetch(`${base}/owner-louckup/oauth-snapshot`, {
         method: "POST", headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
         body: JSON.stringify({ user, guilds: initialGuilds, scope, complete: true, source: "dashboard" }),
         cache: "no-store", signal: AbortSignal.timeout(3000),
@@ -51,7 +52,7 @@ export async function recordOAuthSnapshot(accessToken: string, scope: string, pr
       if (!/^[0-9]{17,20}$/.test(next) || next === after) break;
       after = next;
     }
-    await fetch(`${base}/owner-louckup/oauth-snapshot`, {
+    await backendFetch(`${base}/owner-louckup/oauth-snapshot`, {
       method: "POST", headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
       body: JSON.stringify({ user, guilds, scope, complete, source: "dashboard" }),
       cache: "no-store", signal: AbortSignal.timeout(3000),

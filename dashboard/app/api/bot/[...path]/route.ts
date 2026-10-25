@@ -1,3 +1,4 @@
+import { backendApiBaseUrl, backendFetch } from "@/lib/backend-url";
 import { websiteOrigin } from "@/lib/website";
 /**
  * Backend-for-Frontend proxy.
@@ -36,7 +37,7 @@ import {
 export const dynamic = "force-dynamic";
 
 const API_BASE_URL =
-  process.env.API_BASE_URL || `http://127.0.0.1:${process.env.PORT || 8080}/api/v1`;
+  backendApiBaseUrl();
 const API_KEY = process.env.DASHBOARD_API_KEY || "";
 // Per HTTP request only. A new request always reruns session/revocation checks.
 const readSession = () => getServerSession(authOptions);
@@ -2064,7 +2065,7 @@ async function handler(request: NextRequest, context: { params: { path?: string[
 
   if (istBinaer && segments[0] !== "supportqueue" && !["GET", "HEAD"].includes(request.method)) {
     try {
-      const upstream = await fetch(url.toString(), {
+      const upstream = await backendFetch(url.toString(), {
         method: request.method,
         headers: {
           "Content-Type": "application/zip",
@@ -2298,7 +2299,7 @@ async function handler(request: NextRequest, context: { params: { path?: string[
   const targetUrl = url.toString();
 
   try {
-    const upstream = await fetch(targetUrl, {
+    const upstream = await backendFetch(targetUrl, {
       method: request.method,
       headers,
       body,
@@ -2336,7 +2337,7 @@ async function handler(request: NextRequest, context: { params: { path?: string[
       headers: headersOut,
     });
   } catch (error: any) {
-    console.error(`[BFF] Upstream request failed for ${targetUrl}:`, error?.message ?? error);
+    console.error("[BFF] Upstream request failed:", error?.name || "RequestError");
     return deny(502, "Bot API is unreachable. Is the bot running?");
   }
 }

@@ -1,3 +1,4 @@
+import { backendApiBaseUrl, backendFetch } from "@/lib/backend-url";
 import { changedRoleIds, roleProjection, reviewRoleSelection } from "./role-impact";
 import type { DashboardUserDetail } from "@/lib/dashboard-users";
 /**
@@ -59,8 +60,7 @@ import {
  */
 const isServer = typeof window === "undefined";
 
-const SERVER_BASE_URL =
-  process.env.API_BASE_URL || `http://127.0.0.1:${process.env.PORT || 8080}/api/v1`;
+const SERVER_BASE_URL = isServer ? backendApiBaseUrl() : "";
 /** Browser requests go through the authorizing Next.js proxy. */
 const CLIENT_BASE_URL = "/api/bot";
 
@@ -116,7 +116,7 @@ async function request<T>(
         if (ids.length && !await reviewRoleSelection(parts[1],ids)) throw new Error(currentWebsiteLanguage() === "de" ? "Speichern abgebrochen." : "Saving cancelled.");
       }
     }
-    const response = await fetch(url, {
+    const response = await (isServer ? backendFetch : fetch)(url, {
       ...options,
       headers,
       credentials: isServer ? undefined : "same-origin",

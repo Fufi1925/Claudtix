@@ -1,3 +1,4 @@
+import { backendApiBaseUrl, backendFetch } from "@/lib/backend-url";
 /** Private, server-only choices for Cloudy's server navigation.
  *
  * `can_open` describes an existing workspace grant; it is never an authority
@@ -66,10 +67,9 @@ async function privateBotJson(path: string): Promise<unknown> {
   const key = process.env.DASHBOARD_API_KEY || "";
   if (!key) return undefined;
   const base =
-    process.env.API_BASE_URL ||
-    `http://127.0.0.1:${process.env.PORT || 8080}/api/v1`;
+    backendApiBaseUrl();
   try {
-    const response = await fetch(`${base.replace(/\/$/, "")}${path}`, {
+    const response = await backendFetch(`${base.replace(/\/$/, "")}${path}`, {
       headers: { Authorization: `Bearer ${key}` },
       cache: "no-store",
       signal: AbortSignal.timeout(SOURCE_TIMEOUT_MS),

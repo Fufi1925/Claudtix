@@ -1,0 +1,42 @@
+{
+  "boundary": "real Next build/root isolation, real signed synthetic session and HTTPS mock backend; no Vercel deployment or real OAuth/Discord",
+  "source_root_contains_only_dashboard": true,
+  "build_exit": 0,
+  "canonical_guild_list": 200,
+  "owner_read": 200,
+  "anonymous_read": 401,
+  "private_etag": 304,
+  "other_user_denied_despite_etag": 403,
+  "new_domain_oauth_callback": true,
+  "cross_owner_etag_isolated": true,
+  "concurrent": {
+    "users": 40,
+    "distinct_signed_sessions": 40,
+    "requests": 40,
+    "seconds": 2.591082902996277,
+    "response_bytes": 203760,
+    "node_cpu_seconds": 1.01,
+    "node_rss_bytes": 166592512
+  },
+  "backend_offline_status": 503,
+  "recovered_status": 200,
+  "assets": {
+    "logo.gif": {
+      "bytes": 3030097,
+      "hash_ok": true
+    },
+    "clouds.gif": {
+      "bytes": 591793,
+      "hash_ok": true
+    }
+  },
+  "backend_http_counts": {
+    "requests": 214,
+    "request_bytes": 81978,
+    "response_bytes": 11031,
+    "bad_auth": 0
+  },
+  "standalone_bytes": 37590756,
+  "passed": true,
+  "retained_project": "/workspace/scratch/cloudtix-free-dashboard-h9ptif26/dashboard"
+}

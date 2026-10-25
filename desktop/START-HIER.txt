@@ -1,7 +1,7 @@
-CloudTIX PC Host v10 (Windows 10/11, 64 Bit)
+CloudTIX PC Host v9 (Windows 10/11, 64 Bit)
 
 1. Den alten Starter mit "Starter beenden" schliessen.
-2. CloudTIX-PC-Host-v10.exe herunterladen und oeffnen.
+2. CloudTIX-PC-Host-v9.exe herunterladen und oeffnen.
    Bei ZIP-Download zuerst vollstaendig entpacken.
 3. Im Discord Developer Portal unter OAuth2 -> Redirects zusaetzlich eintragen:
    http://localhost:3000/api/auth/callback/discord
@@ -12,7 +12,7 @@ CloudTIX PC Host v10 (Windows 10/11, 64 Bit)
 5. Die Windows-Administratorabfrage fuer die WSL-Einrichtung bestaetigen.
    Linux nicht separat oeffnen oder konfigurieren.
 6. Nur wenn dieser Starter einen Neustart ausdruecklich anfordert:
-   Windows neu starten und danach dieselbe v10-EXE wieder oeffnen.
+   Windows neu starten und danach dieselbe v9-EXE wieder oeffnen.
 
 Der Starter aktiviert die Windows-WSL-Komponenten gezielt und installiert
 bei Bedarf das offizielle, gepruefte Microsoft-WSL-Paket ohne Store.

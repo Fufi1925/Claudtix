@@ -86,6 +86,49 @@ def imported(pg, tmp_path):
     return pg / "db" / "people.db", result
 
 
+def test_free_hosting_hydrates_existing_scope_without_remote_write(pg, tmp_path, monkeypatch):
+    from database.hosting import hydrate_existing_scope
+    imported(pg, tmp_path)
+    selected = store.scope()
+    monkeypatch.setenv("CLOUDTIX_STORAGE_SCOPE", selected)
+    target = tmp_path / "new-host"
+    with connection(read_only=True) as db:
+        before = db.execute("SELECT path,sha256,revision FROM public.cloudtix_sqlite_images WHERE scope=%s ORDER BY path", (selected,)).fetchall()
+    result = hydrate_existing_scope(target)
+    assert result == {"databases": 1, "state_files": 2, "remote_writes": 0}
+    assert (target / "db/template_secret.key").read_bytes() == b"test-key-never-production"
+    monkeypatch.setenv("DATA_DIR", str(target))
+    with sqlite3.connect(target / "db/people.db") as local:
+        assert local.execute("SELECT name FROM people").fetchone() == ("Cloudy",)
+    with connection(read_only=True) as db:
+        assert db.execute("SELECT path,sha256,revision FROM public.cloudtix_sqlite_images WHERE scope=%s ORDER BY path", (selected,)).fetchall() == before
+
+
+def test_free_hosting_requires_existing_explicit_scope(pg, tmp_path, monkeypatch):
+    from database.hosting import hydrate_existing_scope
+    imported(pg, tmp_path)
+    with pytest.raises(ConfigurationError, match="fehlt"):
+        hydrate_existing_scope(tmp_path / "missing")
+    monkeypatch.setenv("CLOUDTIX_STORAGE_SCOPE", "0" * 64)
+    with pytest.raises(ConfigurationError, match="nicht bereit"):
+        hydrate_existing_scope(tmp_path / "wrong")
+    assert not (tmp_path / "wrong").exists()
+
+
+def test_free_hosting_refuses_custom_bot_migration_without_changing_it(pg, tmp_path, monkeypatch):
+    from database.hosting import hydrate_existing_scope
+    imported(pg, tmp_path)
+    with sqlite3.connect(pg / "db/custom_bots.db") as db:
+        db.execute("CREATE TABLE custom_bots(token_encrypted TEXT)")
+        db.execute("INSERT INTO custom_bots VALUES ('synthetic-encrypted-not-token')")
+    monkeypatch.setenv("CLOUDTIX_STORAGE_SCOPE", store.scope())
+    with pytest.raises(ConfigurationError, match="Custom-Bot"):
+        hydrate_existing_scope(tmp_path / "blocked")
+    assert not (tmp_path / "blocked").exists()
+    with sqlite3.connect(pg / "db/custom_bots.db") as db:
+        assert db.execute("SELECT count(*) FROM custom_bots").fetchone() == (1,)
+
+
 def test_first_import_preserves_values_indexes_and_key(pg, tmp_path):
     path, result = imported(pg, tmp_path)
     assert (result["databases"], result["tables"], result["rows"]) == (1, 1, 1)

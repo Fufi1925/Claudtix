@@ -456,7 +456,9 @@ class universitybot(commands.AutoShardedBot):
         guild_count = len(guilds)
         channel_count = sum(len(g.channels) for g in guilds)
         shard_count = self.shard_count or 1
-        latency_ms = round(self.latency * 1000) if self.latency else 0
+        from api.metrics import latency_milliseconds
+        latency = latency_milliseconds(self.latency, 0)
+        latency_ms = int(latency) if latency is not None else "—"
 
         P = discord.ActivityType.playing
         W = discord.ActivityType.watching

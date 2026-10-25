@@ -1,3 +1,4 @@
+import { backendApiBaseUrl, backendFetch } from "@/lib/backend-url";
 import { NextRequest, NextResponse } from "next/server";
 import { createVerifyState, websiteOrigin } from "@/lib/verification-oauth";
 import { configuredOAuthScopes } from "@/lib/dashboard-oauth-policy";
@@ -6,8 +7,7 @@ import { VERIFY_STATE_COOKIE, verificationCookie } from "@/lib/verification-secu
 export const dynamic = "force-dynamic";
 
 const API_BASE =
-  process.env.API_BASE_URL ||
-  `http://127.0.0.1:${process.env.PORT || 8080}/api/v1`;
+  backendApiBaseUrl();
 
 export async function GET(request: NextRequest) {
   const language = request.nextUrl.searchParams.get("lang") || request.cookies.get("website-language")?.value;
@@ -19,7 +19,7 @@ export async function GET(request: NextRequest) {
       { status: 400 },
     );
   }
-  const clientId = process.env.DISCORD_CLIENT_ID;
+  const clientId = (process.env.UNIVERSITY_DISCORD_CLIENT_ID || process.env.MAIN_BOT_CLIENT_ID || process.env.DISCORD_CLIENT_ID);
   if (!clientId) {
     return NextResponse.json(
       { detail: selectedLanguage === "de" ? "Discord OAuth ist nicht konfiguriert." : "Discord OAuth is not configured." },
@@ -42,7 +42,7 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ detail: selectedLanguage === "de" ? "Die OAuth-Einstellungen sind momentan nicht erreichbar. Bitte versuche es gleich erneut." : "OAuth settings are currently unavailable. Please try again shortly." }, { status: 503 });
   }
   try {
-    const settingsResponse = await fetch(`${API_BASE}/verify/${guildId}`, {
+    const settingsResponse = await backendFetch(`${API_BASE}/verify/${guildId}`, {
       headers: {
         Authorization: `Bearer ${process.env.DASHBOARD_API_KEY || ""}`,
       },

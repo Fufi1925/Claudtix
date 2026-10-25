@@ -16,6 +16,9 @@ import os
 import sys
 import json
 import subprocess
+if os.getenv("CLOUDTIX_HOSTING_PROFILE") == "wispbyte":
+    from hosted_lifecycle import track_sqlite_connections
+    _close_hosted_storage = track_sqlite_connections()
 # Install before custom-worker supervision or any cog can open a database.
 # The pre-start command has already completed the atomic first import.
 from database.runtime import install_if_enabled
@@ -522,20 +525,30 @@ set_bot(client)
 
 API_ENABLED = os.getenv("API_ENABLED", "true").strip().lower() == "true"
 API_PORT = int(os.getenv("PORT", os.getenv("API_PORT", "8000")))
+_hosted_api_server = None
+_hosted_api_thread = None
 
 def run_api():
+    global _hosted_api_server
     socket = os.getenv("CUSTOM_BOT_SOCKET")
-    if socket:
+    if os.getenv("CLOUDTIX_HOSTING_PROFILE") == "wispbyte":
+        _hosted_api_server = uvicorn.Server(uvicorn.Config(fastapi_app,
+            host=os.getenv("API_HOST", "0.0.0.0"), port=API_PORT,
+            log_level="warning", access_log=False, timeout_graceful_shutdown=8))
+        _hosted_api_server.run()
+    elif socket:
         uvicorn.run(fastapi_app, uds=socket, log_level="warning", access_log=False)
     else:
         uvicorn.run(fastapi_app, host=os.getenv("API_HOST", "0.0.0.0"), port=API_PORT, log_level="warning")
 
 def keep_alive():
+    global _hosted_api_thread
     if not API_ENABLED:
         print(f"\033[33m◈ API+Dashboard Server: Disabled via API_ENABLED=false\033[0m")
         return
     print(f"\033[32m◈ API+Dashboard Server: Starting on port {API_PORT}\033[0m")
     server = Thread(target=run_api, daemon=True)
+    _hosted_api_thread = server
     server.start()
 
 keep_alive()
@@ -626,4 +639,13 @@ async def main():
         sys.exit(RATE_LIMIT_EXIT_CODE)
 
 if __name__ == "__main__":
-    asyncio.run(main())
+    if os.getenv("CLOUDTIX_HOSTING_PROFILE") == "wispbyte":
+        from hosted_lifecycle import run_with_shutdown
+        async def stop_hosted_api():
+            if _hosted_api_server:
+                _hosted_api_server.should_exit = True
+            if _hosted_api_thread:
+                await asyncio.to_thread(_hosted_api_thread.join, 10)
+        asyncio.run(run_with_shutdown(main, stop_hosted_api, _close_hosted_storage))
+    else:
+        asyncio.run(main())

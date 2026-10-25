@@ -5,6 +5,7 @@ __pycache__/
 *.so
 .Python
 .venv/
+.venv-wispbyte/
 venv/
 ENV/
 *.egg-info/
@@ -12,6 +13,8 @@ ENV/
 # Environment
 .env
 .env.local
+**/.env.*
+!**/.env.example
 bot/.env
 dashboard/.env.local
 

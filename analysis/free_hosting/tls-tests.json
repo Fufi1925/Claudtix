@@ -1,0 +1,18 @@
+{
+  "boundary": "isolated synthetic TLS PostgreSQL; no Aiven production data",
+  "runs": [
+    {
+      "python": "3.11.17",
+      "passed": 132,
+      "failed": 0,
+      "seconds": 148.87
+    },
+    {
+      "python": "3.12.14",
+      "passed": 132,
+      "failed": 0
+    }
+  ],
+  "warning": "discord/player audioop deprecated on Python 3.13; this migration validates 3.11/3.12 only",
+  "note": "An earlier concurrent build run missed a strict loop timing bound; the affected full TLS suite passed on idle rerun. Not a production capacity guarantee."
+}

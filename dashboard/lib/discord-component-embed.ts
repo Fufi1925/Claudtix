@@ -1,3 +1,4 @@
+import { backendApiBaseUrl, backendFetch } from "@/lib/backend-url";
 import "server-only";
 
 import { brandAsset } from "@/lib/brand";
@@ -24,12 +25,11 @@ type LinkButton = {
 
 async function previewData(): Promise<PreviewData> {
   const api = (
-    process.env.API_BASE_URL ||
-    `http://127.0.0.1:${process.env.PORT || 8080}/api/v1`
+    backendApiBaseUrl()
   ).replace(/\/$/, "");
   const key = process.env.DASHBOARD_API_KEY;
   try {
-    const response = await fetch(`${api}/bot/premium-preview`, {
+    const response = await backendFetch(`${api}/bot/premium-preview`, {
       headers: key ? { Authorization: `Bearer ${key}` } : {},
       cache: "no-store",
       signal: AbortSignal.timeout(2000),

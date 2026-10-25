@@ -1,0 +1,16 @@
+{
+  "files": 3880,
+  "zip_bytes": 85627189,
+  "source_bytes": 97304835,
+  "sha256": "eb90e7121bbc24892187a9b64a03773c4b83f743ae260f63569751c977d3514d",
+  "boundary": "local tracked-source package inspection, no provider upload",
+  "outer_entries": 3883,
+  "unpacked_bytes": 110243124,
+  "nested_fixture_files": 870,
+  "nested_fixture_unpacked_bytes": 10541937,
+  "all_manifest_hashes_match_current_source": true,
+  "no_private_env_database_keys_logs_symlinks": true,
+  "animated_brand_bytes_preserved": true,
+  "local_python312_site_packages_bytes": 436972570,
+  "dependency_size_meaning": "local installed directory logical size; not a Wispbyte disk quota measurement, runtime/native packages and production data extra"
+}

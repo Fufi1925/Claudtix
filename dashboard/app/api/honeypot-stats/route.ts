@@ -1,12 +1,13 @@
+import { backendApiBaseUrl, backendFetch } from "@/lib/backend-url";
 import { NextResponse } from "next/server";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
 export async function GET() {
-  const base = (process.env.API_BASE_URL || `http://127.0.0.1:${process.env.PORT || 8080}/api/v1`).replace(/\/$/, "");
+  const base = (backendApiBaseUrl()).replace(/\/$/, "");
   try {
-    const response = await fetch(`${base}/honeypot/live-stats`, {
+    const response = await backendFetch(`${base}/honeypot/live-stats`, {
       headers: { Authorization: `Bearer ${process.env.DASHBOARD_API_KEY || ""}` },
       cache: "no-store", signal: AbortSignal.timeout(8000),
     });

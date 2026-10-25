@@ -1,3 +1,4 @@
+import { backendApiBaseUrl, backendFetch } from "@/lib/backend-url";
 export type TeamMember = {
   id: string;
   name: string;
@@ -58,10 +59,9 @@ export async function teamProfile(
   id: string,
 ): Promise<{ name: string | null; avatar: string | null } | null> {
   const base =
-    process.env.API_BASE_URL ||
-    `http://127.0.0.1:${process.env.PORT || 8080}/api/v1`;
+    backendApiBaseUrl();
   try {
-    const response = await fetch(`${base}/bot/profiles?ids=${id}`, {
+    const response = await backendFetch(`${base}/bot/profiles?ids=${id}`, {
       cache: "no-store",
       signal: AbortSignal.timeout(4000),
       headers: process.env.DASHBOARD_API_KEY
@@ -76,10 +76,9 @@ export async function teamProfile(
 }
 export async function teamActivity(): Promise<Record<string, number>> {
   const base =
-    process.env.API_BASE_URL ||
-    `http://127.0.0.1:${process.env.PORT || 8080}/api/v1`;
+    backendApiBaseUrl();
   try {
-    const response = await fetch(`${base}/bot/growth`, {
+    const response = await backendFetch(`${base}/bot/growth`, {
       cache: "no-store",
       signal: AbortSignal.timeout(4000),
       headers: process.env.DASHBOARD_API_KEY

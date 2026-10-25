@@ -80,6 +80,8 @@ def _allow_keyless() -> bool:
     case. In every deployment DASHBOARD_API_KEY is set and the key is required.
     Set ALLOW_KEYLESS_API=false to forbid this even locally.
     """
+    if os.getenv("CLOUDTIX_HOSTING_PROFILE") == "wispbyte":
+        return False
     if os.getenv("ALLOW_KEYLESS_API", "true").strip().lower() != "true":
         return False
     return not os.getenv("DASHBOARD_API_KEY")

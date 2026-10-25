@@ -1,4 +1,4 @@
-# CloudTIX PC Host v10 — vollständigen ENV-Block einfügen und starten
+# CloudTIX PC Host v9 — vollständigen ENV-Block einfügen und starten
 
 Der Windows-Starter hostet den Discord-Bot und das Dashboard auf deinem PC. Eine Domain ist nicht
 nötig. Er enthält den Bot und seine Assets, aber keine echten Zugangsdaten oder
@@ -24,7 +24,7 @@ zusätzlich Zeit und Speicher. Die folgenden v6-/v7-Angaben sind historische St�
 ## Nur ein Eingabefeld
 
 1. Die neue EXE aus dem privaten GitHub-Release herunterladen (ZIP alternativ vollständig
-   entpacken) und **CloudTIX-PC-Host-v10.exe** öffnen. Der Assistent öffnet sich
+   entpacken) und **CloudTIX-PC-Host-v9.exe** öffnen. Der Assistent öffnet sich
    lokal im Browser. Die alte EXE vorher über „Starter beenden“ schließen.
 2. Den **gesamten** Railway-Export aus Variables → Raw Editor → ENV einfügen
    oder als vollständige `.env`-Datei laden. Auch 100+ Variablen und mehrzeilige
@@ -193,7 +193,7 @@ vollständigen Bot-Start oder die Zuordnung des vorhandenen Datenbestands.
 Python 3, Go ab 1.24:
 
 ```
-python desktop/build.py --go go --output artifacts/CloudTIX-PC-Host-v10.exe
+python desktop/build.py --go go --output artifacts/CloudTIX-PC-Host-v9.exe
 cd desktop
 go test -race -count=1 ./...
 go vet ./...
@@ -279,19 +279,3 @@ Zugriffsfehler mit anderer UID und prüft Reparatur, Wiederholung und Ablehnung
 fehlender Website-Dateien. Keine Lockerung der Discord- oder Dashboard-Rechte.
 
 Die Node-/npm-Pruefung verwendet ausdruecklich ihren eigenen Runtime-Ordner. Der Root-/Worker-Test startet aus einem fuer den Worker gesperrten Ordner und prueft damit auch die Unabhaengigkeit vom Arbeitsverzeichnis des Starters.
-
-## Version 10 – Datenbank-Lesezugriffe und Reaktionszeit
-
-Unabhängige SELECT-Abfragen lesen einen frisch verifizierten, konsistenten
-PostgreSQL-Snapshot ohne exklusive Schreibsperre. Explizite Transaktionen und
-Änderungen behalten ihre bisherigen Sperren und dauerhaft bestätigten Commits.
-Eine reservierte Leseverbindung antwortet auch bei belegtem allgemeinen Pool;
-der getrennte Routing-Leser bleibt unberührt. Drei allgemeine, ein Lese- und
-ein Routing-Platz behalten die bisherige Obergrenze von fünf pro Prozess.
-
-Die Verbindung wird nach dauerhaftem Commit vor lokalen Sicherungsdatei-Schreib-
-vorgängen freigegeben. Sperr-/Rechteprüfungen erhalten weiterhin aktuelle Daten,
-keinen TTL-Cache. Überlast liefert kurzzeitig HTTP 503 mit Retry-After, ohne
-Anmeldeschutz zu umgehen oder dieselben Fehler ständig vollständig zu loggen.
-Die Ping-Anzeige misst die komplette Datenbankoperation einschließlich Öffnen
-und Schließen. Details und lokale Messgrenzen: `PC_HOST_V10_PERFORMANCE.md`.

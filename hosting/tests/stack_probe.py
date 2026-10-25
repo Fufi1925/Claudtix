@@ -1,0 +1,166 @@
+"""Isolated Wispbyte-shaped bot/API probe, never an actual provider deployment.
+
+Requires already present local cloudtix-main:release-locked and postgres images.
+Uses their installed runtimes but overlays a sanitized CURRENT source copy.
+All containers share a network-none loopback namespace; Discord login is mocked
+in the fixture only. No host/production variables are passed into the app.
+"""
+from __future__ import annotations
+import argparse
+import hashlib
+import importlib.util
+import json
+import os
+from pathlib import Path
+import subprocess
+import tempfile
+import time
+
+ROOT = Path(__file__).resolve().parents[2]
+DOCKER = ["docker", "--host=unix:///var/run/docker.sock"]
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--output", type=Path, default=ROOT / "analysis/free_hosting/stack.json")
+    parser.add_argument("--storage-suite", action="store_true", help="Also rerun TLS regressions inside the pinned Python 3.11 image")
+    parser.add_argument("--members-per-guild", type=int, default=50, help="Synthetic cached members per guild; 0 repeats the small baseline")
+    args = parser.parse_args()
+    output = args.output.resolve(); output.parent.mkdir(parents=True, exist_ok=True)
+    env = dict(os.environ)
+    for key in ("DOCKER_HOST", "DOCKER_CONTEXT", "DOCKER_TLS", "DOCKER_TLS_VERIFY", "DOCKER_CERT_PATH"):
+        env.pop(key, None)
+    def docker(*command, timeout=120, check=True):
+        return subprocess.run(DOCKER + list(command), env=env, text=True, capture_output=True, timeout=timeout, check=check)
+    for image in ("cloudtix-main:release-locked", "postgres:16-alpine"):
+        docker("image", "inspect", image)
+    names = []
+    if not 0 <= args.members_per_guild <= 500: parser.error("Use a bounded 0–500 synthetic members per guild")
+    result = {"boundary": "local 130 synthetic guilds; actual current bot/API/setup_hook with mocked Discord login, TLS PostgreSQL; no external Discord/Roblox/AI connections or production data; NOT a 130-live-server capacity guarantee", "members_per_guild":args.members_per_guild, "synthetic_cached_members":130*args.members_per_guild}
+    with tempfile.TemporaryDirectory(prefix="cloudtix-free-stack-", dir="/workspace/scratch") as temporary:
+        folder = Path(temporary); source = folder / "source"; source.mkdir()
+        spec = importlib.util.spec_from_file_location("copy_source", ROOT / "tools/optimization/verify.py")
+        copier = importlib.util.module_from_spec(spec); spec.loader.exec_module(copier); copier.copy_source(source)
+        # Docker does not need the outer node_modules symlink.
+        (source / "dashboard/node_modules").unlink()
+        fixture = folder / "fixture"; fixture.mkdir()
+        subprocess.run(["openssl", "req", "-x509", "-newkey", "rsa:2048", "-nodes", "-keyout", str(fixture / "server.key"), "-out", str(fixture / "server.crt"), "-days", "2", "-subj", "/CN=localhost", "-addext", "subjectAltName=DNS:localhost,IP:127.0.0.1"], check=True, capture_output=True)
+        (fixture / "sitecustomize.py").write_text('''import sys
+if sys.argv[0].endswith('university_bot.py'):
+ import asyncio,discord
+ from unittest.mock import AsyncMock
+ async def offline_start(self,*args,**kwargs):
+  self._connection.user=discord.ClientUser(state=self._connection,data={'id':'111111111111111111','username':'LocalFixture','discriminator':'0','avatar':None,'bot':True})
+  from utils import branding
+  branding.sync_discord_branding=AsyncMock()
+  await self.setup_hook()
+  for n in range(130):
+   members=int(__import__('os').environ.get('CLOUDTIX_FIXTURE_MEMBERS','0'))
+   users=[{'user':{'id':str(300000000000000000+n*1000+i),'username':'SyntheticMember','discriminator':'0','avatar':None},'roles':[],'joined_at':'2026-01-01T00:00:00+00:00','deaf':False,'mute':False,'flags':0} for i in range(members)]
+   guild=discord.Guild(state=self._connection,data={'id':str(200000000000000000+n),'name':'Synthetic guild','roles':[],'channels':[],'emojis':[],'features':[],'owner_id':'111111111111111111','member_count':members,'members':users})
+   self._connection._add_guild(guild)
+  self._ready.set()
+  print('[fixture] real setup_hook finished; 130 synthetic guilds, no Discord login',flush=True)
+  await asyncio.Event().wait()
+ discord.Client.start=offline_start
+ discord.Client.change_presence=AsyncMock()
+ discord.Client.latency=property(lambda self:.05)
+''')
+        (fixture / "seed.py").write_text('''import io,json,hashlib,sqlite3,zipfile
+from database import store
+from database.migration import activate
+db=sqlite3.connect(':memory:');db.execute('CREATE TABLE retained(value TEXT)');db.execute("INSERT INTO retained VALUES('synthetic-preserved')");db.commit()
+files={'db/fixture.db':db.serialize(),'ignore.json':b'{"guilds":{}}','channels.json':b'{}'};db.close()
+meta={'archiv_version':2,'vollstaendig':True,'sha256':{k:hashlib.sha256(v).hexdigest() for k,v in files.items()}}
+payload=io.BytesIO()
+with zipfile.ZipFile(payload,'w',zipfile.ZIP_DEFLATED) as z:
+ for k,v in files.items():z.writestr(k,v)
+ z.writestr('umzug-info.json',json.dumps(meta))
+data=payload.getvalue()
+with store.transaction() as db:
+ store.ensure_schema(db)
+ db.execute('INSERT INTO public.cloudtix_legacy_handoffs(scope,sha256,payload) VALUES(%s,%s,%s)',(store.scope(),hashlib.sha256(data).hexdigest(),data))
+activate();store.shutdown();print('synthetic isolated scope ready')
+''')
+        (fixture / "load.py").write_text('''import concurrent.futures,http.client,json,statistics,time
+key='synthetic-fixture-api-key-at-least-40-characters'
+def request(path,authenticated=True):
+ started=time.perf_counter();client=http.client.HTTPConnection('127.0.0.1',8081,timeout=35)
+ try:
+  client.request('GET',path,headers={'Authorization':'Bearer '+key} if authenticated else {})
+  response=client.getresponse();body=response.read();return {'status':response.status,'bytes':len(body),'seconds':time.perf_counter()-started}
+ finally:client.close()
+assert request('/api/v1/bot/status',False)['status']==401
+paths=['/api/v1/bot/status','/api/v1/guilds/200000000000000000/setup','/api/v1/supportqueue/200000000000000000']
+started=time.perf_counter()
+with concurrent.futures.ThreadPoolExecutor(max_workers=40) as pool: results=list(pool.map(request,paths*40))
+elapsed=time.perf_counter()-started
+times=sorted(r['seconds'] for r in results);codes={str(code):sum(r['status']==code for r in results) for code in set(r['status'] for r in results)}
+print(json.dumps({'users':40,'requests':len(results),'seconds':elapsed,'requests_per_second':len(results)/elapsed,'response_bytes':sum(r['bytes'] for r in results),'mean_response_bytes':statistics.mean(r['bytes'] for r in results),'mean_seconds':statistics.mean(times),'p95_seconds':times[int(.95*(len(times)-1))],'http_status_counts':codes,'server_error_fraction':sum(r['status']>=500 for r in results)/len(results),'meaning':'real local HTTP load on current Python API; synthetic cached guilds/members, no configured heavy-feature channels; HTTP application response bytes, NOT TLS/IP/provider egress'}))
+''')
+        stamp = str(os.getpid()); pg = "cloudtix-free-pg-" + stamp; app = "cloudtix-free-app-" + stamp
+        mount = "type=bind,src=" + str(fixture) + ",dst=/fixture,readonly"
+        app_mount = "type=bind,src=" + str(source) + ",dst=/app"
+        values = {"AIVEN_DATABASE_URL": "postgresql://postgres:synthetic-local-password@127.0.0.1:5432/postgres?sslmode=require", "AIVEN_CA_CERT": (fixture / "server.crt").read_text().replace("\n", "\\n"),
+                  "CLOUDTIX_STORAGE_SCOPE": hashlib.sha256(("isolated-free-fixture:" + stamp).encode()).hexdigest(),
+                  "TOKEN": "synthetic-never-used-for-login", "OWNER_IDS": "111111111111111111", "DASHBOARD_API_KEY": "synthetic-fixture-api-key-at-least-40-characters",
+                  "CUSTOM_BOT_ENCRYPTION_KEY": "synthetic-existing-crypto-identity-at-least-40-characters", "NEXTAUTH_SECRET": "synthetic-session-secret-at-least-40-characters",
+                  "NEXTAUTH_URL": "https://frontend.example.test", "PORT": "8081", "DATA_DIR": "/data", "PYTHONPATH": "/fixture:/app/bot", "PYTHON_DOTENV_DISABLED": "1", "CLOUDTIX_CUTOVER_APPROVED": "1",
+                  "EMOJI_SYNC": "false", "CLOUDTIX_EMOJI_SYNC": "false"}
+        values["CLOUDTIX_FIXTURE_MEMBERS"] = str(args.members_per_guild)
+        config = folder / "synthetic.env"; config.write_text("\n".join(k + "=" + v for k,v in values.items()) + "\n")
+        identity = str(os.getuid()) + ":" + str(os.getgid())
+        try:
+            docker("run", "-d", "--rm", "--name", pg, "--network", "none", "--memory", "256m", "--mount", mount, "--tmpfs", "/var/lib/postgresql/data:rw,size=128m", "-e", "POSTGRES_PASSWORD=synthetic-local-password", "--entrypoint", "sh", "postgres:16-alpine", "-c", "cp /fixture/server.key /tmp/server.key; cp /fixture/server.crt /tmp/server.crt; chown postgres:postgres /tmp/server.*; chmod 600 /tmp/server.key; exec docker-entrypoint.sh postgres -c listen_addresses=127.0.0.1 -c ssl=on -c ssl_cert_file=/tmp/server.crt -c ssl_key_file=/tmp/server.key")
+            names.append(pg)
+            for _ in range(40):
+                if docker("exec", pg, "pg_isready", "-h", "127.0.0.1", "-U", "postgres", check=False).returncode == 0: break
+                time.sleep(.25)
+            if args.storage_suite:
+                suite = docker("run", "--rm", "--user", identity, "--network", "container:"+pg, "--memory", "768m", "--mount", mount, "--mount", app_mount,
+                    "-e", "CLOUDTIX_TEST_POSTGRES_URL=postgresql://postgres:synthetic-local-password@127.0.0.1:5432/postgres?sslmode=require",
+                    "-e", "CLOUDTIX_TEST_CA=/fixture/server.crt", "-e", "PYTHON_DOTENV_DISABLED=1", "-e", "PYTHONPATH=/app/bot:/app", "--entrypoint", "python", "cloudtix-main:release-locked",
+                    "-m", "pytest", "/app/integration_tests/test_aiven_storage.py", "-q", "--tb=short", check=False, timeout=420)
+                (output.parent / "python311-tls.log").write_text(suite.stdout+suite.stderr)
+                result["python311_tls_exit"] = suite.returncode
+                assert suite.returncode == 0, "TLS suite failed in production Python"
+            data_mount = "/data:rw,size=128m,uid=" + str(os.getuid()) + ",gid=" + str(os.getgid()) + ",mode=0700"
+            docker("run", "--rm", "--user", identity, "--network", "container:"+pg, "--mount", mount, "--mount", app_mount, "--tmpfs", data_mount, "--env-file", str(config), "--entrypoint", "python", "cloudtix-main:release-locked", "/fixture/seed.py")
+            started = time.monotonic()
+            docker("run", "-d", "--user", identity, "--name", app, "--network", "container:"+pg, "--memory", "512000000", "--cpus", "1", "--mount", mount, "--mount", app_mount, "--tmpfs", data_mount, "--env-file", str(config), "--entrypoint", "bash", "cloudtix-main:release-locked", "/app/hosting/wispbyte/start.sh", "--start")
+            names.append(app)
+            health = None
+            for _ in range(80):
+                probe = docker("exec", app, "python", "-c", "import urllib.request,json; r=urllib.request.urlopen('http://127.0.0.1:8081/health',timeout=3);print(r.read().decode())", check=False, timeout=6)
+                if probe.returncode == 0:
+                    health = json.loads(probe.stdout)
+                    if health.get("bot_ready") and health.get("guild_count") == 130: break
+                time.sleep(.5)
+            assert health and health["bot_ready"] and health["guild_count"] == 130, "Fixture startup failed"
+            assert health["dashboard"] == "external"
+            result["startup_seconds"] = time.monotonic() - started; result["health"] = health
+            # Emulate steady-state allocation after the startup CPU boost.
+            docker("update", "--cpus", "0.35", app)
+            result["load"] = json.loads(docker("exec", app, "python", "/fixture/load.py", timeout=180).stdout)
+            result["resources"] = json.loads(docker("stats", "--no-stream", "--format", "{{json .}}", app).stdout)
+            result["process_tree"] = docker("exec", app, "python", "-c", "import psutil,json;print(json.dumps([{'name':p.name(),'rss':p.memory_info().rss} for p in psutil.process_iter()]))").stdout.strip()
+            docker("stop", "--time", "20", app, timeout=30)
+            state = json.loads(docker("inspect", app).stdout)[0]["State"]
+            result["shutdown"] = {"exit_code":state["ExitCode"],"oom_killed":state["OOMKilled"]}
+            assert result["load"]["server_error_fraction"] == 0
+            assert not state["OOMKilled"] and state["ExitCode"] == 0
+            result["passed"] = True
+        except Exception as error:
+            result["passed"] = False; result["error_type"] = type(error).__name__
+            # No exception command or env values are included in the report.
+        finally:
+            for name in reversed(names):
+                log = docker("logs", name, check=False)
+                (output.parent / ("stack-app.log" if name == app else "stack-pg.log")).write_text(log.stdout + log.stderr)
+                docker("rm", "-f", name, check=False)
+            output.write_text(json.dumps(result, indent=2) + "\n")
+    print(json.dumps(result)); return int(not result.get("passed"))
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

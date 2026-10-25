@@ -1,3 +1,4 @@
+import { backendApiBaseUrl, backendFetch } from "@/lib/backend-url";
 import DiscordProvider from "next-auth/providers/discord";
 import { AuthOptions } from "next-auth";
 import { getAuthSecret } from "@/lib/auth-session";
@@ -26,7 +27,7 @@ const DISCORD_CLIENT_SECRET = (
   ""
 ).trim();
 const API_BASE_URL =
-  process.env.API_BASE_URL || `http://127.0.0.1:${process.env.PORT || 8080}/api/v1`;
+  backendApiBaseUrl();
 
 const revocationCache = new Map<string, { before: number; expires: number }>();
 
@@ -38,7 +39,7 @@ async function revokedBefore(userId: string): Promise<number | null> {
     const headers: Record<string, string> = {};
     const key = process.env.DASHBOARD_API_KEY || "";
     if (key) headers.Authorization = `Bearer ${key}`;
-    const response = await fetch(
+    const response = await backendFetch(
       `${API_BASE_URL}/bot/account/${userId}/session-valid?issued_at_ms=0`,
       { headers, cache: "no-store", signal: AbortSignal.timeout(2000) },
     );

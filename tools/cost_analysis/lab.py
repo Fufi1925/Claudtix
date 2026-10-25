@@ -144,6 +144,9 @@ def runtime_read_calibration():
  class Reader(Capture):
   def getconn(self,**kwargs):return self
   def putconn(self,db):pass
+  def __enter__(self):return self
+  def __exit__(self,kind,value,traceback):
+   self.rollback() if kind else self.commit()
   def execute(self,sql,parameters=()):super().execute(sql,parameters);return Response(sql)
   def commit(self):self.execute('COMMIT')
   def rollback(self):self.execute('ROLLBACK')

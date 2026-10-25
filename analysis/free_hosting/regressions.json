@@ -1,0 +1,1002 @@
+{
+  "boundary": "disposable source copy; sanitized environment; loopback/Unix only",
+  "source_commit": "56e753213951a92b40c6c0e0c4a0bccf8a4f7d50",
+  "tests": [
+    {
+      "test": "test_absences.py",
+      "exit_code": 0,
+      "wall_seconds": 7.42525157500495
+    },
+    {
+      "test": "test_account_center.py",
+      "exit_code": 0,
+      "wall_seconds": 0.3203417300028377
+    },
+    {
+      "test": "test_account_page.py",
+      "exit_code": 0,
+      "wall_seconds": 0.031024162999528926
+    },
+    {
+      "test": "test_admin_stil.py",
+      "exit_code": 0,
+      "wall_seconds": 0.06590121699991869
+    },
+    {
+      "test": "test_advertising_banner.py",
+      "exit_code": 0,
+      "wall_seconds": 0.6399057380040176
+    },
+    {
+      "test": "test_announcement_blocks.py",
+      "exit_code": 0,
+      "wall_seconds": 0.4548548060047324
+    },
+    {
+      "test": "test_announcements.py",
+      "exit_code": 0,
+      "wall_seconds": 0.029968194001412485
+    },
+    {
+      "test": "test_anonchat.py",
+      "exit_code": 0,
+      "wall_seconds": 2.905401144998905
+    },
+    {
+      "test": "test_antinuke_tab.py",
+      "exit_code": 0,
+      "wall_seconds": 2.5615887219973956
+    },
+    {
+      "test": "test_api_latency.py",
+      "exit_code": 0,
+      "wall_seconds": 0.9454273029987235
+    },
+    {
+      "test": "test_application_custom_emojis.py",
+      "exit_code": 0,
+      "wall_seconds": 0.345020877000934
+    },
+    {
+      "test": "test_applications.py",
+      "exit_code": 0,
+      "wall_seconds": 0.49395069500315003
+    },
+    {
+      "test": "test_automod.py",
+      "exit_code": 0,
+      "wall_seconds": 2.4744748619996244
+    },
+    {
+      "test": "test_background_storage_responsiveness.py",
+      "exit_code": 0,
+      "wall_seconds": 0.8690717240024242
+    },
+    {
+      "test": "test_backup.py",
+      "exit_code": 0,
+      "wall_seconds": 1.2651170099998126
+    },
+    {
+      "test": "test_backups.py",
+      "exit_code": 0,
+      "wall_seconds": 6.859615975001361
+    },
+    {
+      "test": "test_beta.py",
+      "exit_code": 0,
+      "wall_seconds": 0.5777006659991457
+    },
+    {
+      "test": "test_beta_membership.py",
+      "exit_code": 0,
+      "wall_seconds": 0.2680497760011349
+    },
+    {
+      "test": "test_border_glow.py",
+      "exit_code": 0,
+      "wall_seconds": 0.020457127000554465
+    },
+    {
+      "test": "test_bot_logs.py",
+      "exit_code": 0,
+      "wall_seconds": 0.26516520700533874
+    },
+    {
+      "test": "test_ci_workflow.py",
+      "exit_code": 0,
+      "wall_seconds": 2.0300448759953724
+    },
+    {
+      "test": "test_cold_start.py",
+      "exit_code": 0,
+      "wall_seconds": 0.3358187759949942
+    },
+    {
+      "test": "test_command_dashboard_latency.py",
+      "exit_code": 0,
+      "wall_seconds": 1.5588948349977727
+    },
+    {
+      "test": "test_component_emojis.py",
+      "exit_code": 0,
+      "wall_seconds": 0.2815370329990401
+    },
+    {
+      "test": "test_compose.py",
+      "exit_code": 0,
+      "wall_seconds": 1.9136406910038204
+    },
+    {
+      "test": "test_compose_codes_and_guild_emojis.py",
+      "exit_code": 0,
+      "wall_seconds": 0.1329592570036766
+    },
+    {
+      "test": "test_cookie_hinweis.py",
+      "exit_code": 0,
+      "wall_seconds": 0.833009576999757
+    },
+    {
+      "test": "test_counting.py",
+      "exit_code": 0,
+      "wall_seconds": 7.444129465002334
+    },
+    {
+      "test": "test_custom_bot_routing_responsiveness.py",
+      "exit_code": 0,
+      "wall_seconds": 2.0513133790009306
+    },
+    {
+      "test": "test_custom_commands.py",
+      "exit_code": 0,
+      "wall_seconds": 0.3459950030010077
+    },
+    {
+      "test": "test_dashboard_ai.py",
+      "exit_code": 0,
+      "wall_seconds": 0.021121454999956768
+    },
+    {
+      "test": "test_dashboard_emoji_rendering.py",
+      "exit_code": 0,
+      "wall_seconds": 0.022238557001401205
+    },
+    {
+      "test": "test_dashboard_home.py",
+      "exit_code": 0,
+      "wall_seconds": 0.021115777002705727
+    },
+    {
+      "test": "test_dashboard_links.py",
+      "exit_code": 0,
+      "wall_seconds": 0.30273930900148116
+    },
+    {
+      "test": "test_dashboard_proxy_cookies.py",
+      "exit_code": 0,
+      "wall_seconds": 1.490049045998603
+    },
+    {
+      "test": "test_dashboard_rollen.py",
+      "exit_code": 0,
+      "wall_seconds": 0.2398885570000857
+    },
+    {
+      "test": "test_dashboard_save_bars.py",
+      "exit_code": 0,
+      "wall_seconds": 0.04249433899531141
+    },
+    {
+      "test": "test_dashboard_settings.py",
+      "exit_code": 0,
+      "wall_seconds": 0.6999938709996059
+    },
+    {
+      "test": "test_dashboard_storage_contention.py",
+      "exit_code": 0,
+      "wall_seconds": 0.8371546990019851
+    },
+    {
+      "test": "test_dashboard_support.py",
+      "exit_code": 0,
+      "wall_seconds": 0.5166977639964898
+    },
+    {
+      "test": "test_deployment_startup.py",
+      "exit_code": 0,
+      "wall_seconds": 0.3084870169986971
+    },
+    {
+      "test": "test_design.py",
+      "exit_code": 0,
+      "wall_seconds": 0.695202736002102
+    },
+    {
+      "test": "test_dm_delivery.py",
+      "exit_code": 0,
+      "wall_seconds": 0.48243764899962116
+    },
+    {
+      "test": "test_docs_seite.py",
+      "exit_code": 0,
+      "wall_seconds": 0.024951270999736153
+    },
+    {
+      "test": "test_embed_lossless.py",
+      "exit_code": 0,
+      "wall_seconds": 0.21543630500673316
+    },
+    {
+      "test": "test_emoji_everywhere.py",
+      "exit_code": 0,
+      "wall_seconds": 0.026795257996127475
+    },
+    {
+      "test": "test_emoji_picker.py",
+      "exit_code": 0,
+      "wall_seconds": 0.527658633000101
+    },
+    {
+      "test": "test_emoji_refs.py",
+      "exit_code": 0,
+      "wall_seconds": 0.2476176630007103
+    },
+    {
+      "test": "test_error_handler.py",
+      "exit_code": 0,
+      "wall_seconds": 0.259475069004111
+    },
+    {
+      "test": "test_error_reporting_resilience.py",
+      "exit_code": 0,
+      "wall_seconds": 0.32128057799855014
+    },
+    {
+      "test": "test_event_loop_responsiveness.py",
+      "exit_code": 0,
+      "wall_seconds": 2.7895091039972613
+    },
+    {
+      "test": "test_extras.py",
+      "exit_code": 0,
+      "wall_seconds": 2.0756057320031687
+    },
+    {
+      "test": "test_firewall.py",
+      "exit_code": 0,
+      "wall_seconds": 0.06087320799997542
+    },
+    {
+      "test": "test_free_hosting.py",
+      "exit_code": 0,
+      "wall_seconds": 2.1824571860051947
+    },
+    {
+      "test": "test_gateway_presence.py",
+      "exit_code": 0,
+      "wall_seconds": 0.41313506000005873
+    },
+    {
+      "test": "test_giveaway_spam.py",
+      "exit_code": 0,
+      "wall_seconds": 1.452100918002543
+    },
+    {
+      "test": "test_giveaways.py",
+      "exit_code": 0,
+      "wall_seconds": 2.8690267230049358
+    },
+    {
+      "test": "test_greet_extras.py",
+      "exit_code": 0,
+      "wall_seconds": 1.0048638930020388
+    },
+    {
+      "test": "test_guild_dashboard_access.py",
+      "exit_code": 0,
+      "wall_seconds": 0.4526945789984893
+    },
+    {
+      "test": "test_guild_header.py",
+      "exit_code": 0,
+      "wall_seconds": 1.4124458079968463
+    },
+    {
+      "test": "test_guild_history.py",
+      "exit_code": 0,
+      "wall_seconds": 0.28508459799923
+    },
+    {
+      "test": "test_guild_language_api.py",
+      "exit_code": 0,
+      "wall_seconds": 0.31698460900224745
+    },
+    {
+      "test": "test_guild_language_delivery.py",
+      "exit_code": 0,
+      "wall_seconds": 0.5078563799979747
+    },
+    {
+      "test": "test_guild_modules.py",
+      "exit_code": 0,
+      "wall_seconds": 0.290771883999696
+    },
+    {
+      "test": "test_guild_setup.py",
+      "exit_code": 0,
+      "wall_seconds": 0.32574511699931463
+    },
+    {
+      "test": "test_guilds_seite.py",
+      "exit_code": 0,
+      "wall_seconds": 0.020351007995486725
+    },
+    {
+      "test": "test_help_menu.py",
+      "exit_code": 0,
+      "wall_seconds": 0.2149847350010532
+    },
+    {
+      "test": "test_homepage_visitors.py",
+      "exit_code": 0,
+      "wall_seconds": 0.023315161997743417
+    },
+    {
+      "test": "test_honeypot.py",
+      "exit_code": 0,
+      "wall_seconds": 0.32632428399665514
+    },
+    {
+      "test": "test_honeypot_panels.py",
+      "exit_code": 0,
+      "wall_seconds": 0.39022850200126413
+    },
+    {
+      "test": "test_ideas.py",
+      "exit_code": 0,
+      "wall_seconds": 0.047040541998285335
+    },
+    {
+      "test": "test_interaction_notices.py",
+      "exit_code": 0,
+      "wall_seconds": 0.2651155809944612
+    },
+    {
+      "test": "test_landing_modules.py",
+      "exit_code": 0,
+      "wall_seconds": 0.02867154400155414
+    },
+    {
+      "test": "test_language_catalog_frames.py",
+      "exit_code": 0,
+      "wall_seconds": 0.023667292996833567
+    },
+    {
+      "test": "test_leave_editor.py",
+      "exit_code": 0,
+      "wall_seconds": 0.7662680449939216
+    },
+    {
+      "test": "test_legal_pages.py",
+      "exit_code": 0,
+      "wall_seconds": 0.0321019340044586
+    },
+    {
+      "test": "test_leveling.py",
+      "exit_code": 0,
+      "wall_seconds": 2.3226410489951377
+    },
+    {
+      "test": "test_line_chart.py",
+      "exit_code": 0,
+      "wall_seconds": 0.020395312996697612
+    },
+    {
+      "test": "test_live_statistics.py",
+      "exit_code": 0,
+      "wall_seconds": 0.3422178550026729
+    },
+    {
+      "test": "test_logging_tab.py",
+      "exit_code": 0,
+      "wall_seconds": 2.1117402909949305
+    },
+    {
+      "test": "test_logging_ui.py",
+      "exit_code": 0,
+      "wall_seconds": 0.4704287570057204
+    },
+    {
+      "test": "test_login_success.py",
+      "exit_code": 0,
+      "wall_seconds": 0.020691959995019715
+    },
+    {
+      "test": "test_lookup_activity.py",
+      "exit_code": 0,
+      "wall_seconds": 0.45599196800321806
+    },
+    {
+      "test": "test_loop_bridge.py",
+      "exit_code": 0,
+      "wall_seconds": 1.4826440460019512
+    },
+    {
+      "test": "test_louckup_mount.py",
+      "exit_code": 0,
+      "wall_seconds": 0.021575511003902648
+    },
+    {
+      "test": "test_main_oauth_recovery.py",
+      "exit_code": 0,
+      "wall_seconds": 0.020799486999749206
+    },
+    {
+      "test": "test_marke.py",
+      "exit_code": 0,
+      "wall_seconds": 0.3228491230038344
+    },
+    {
+      "test": "test_memberperks.py",
+      "exit_code": 0,
+      "wall_seconds": 2.13784060600301
+    },
+    {
+      "test": "test_message_colors.py",
+      "exit_code": 0,
+      "wall_seconds": 0.2893357249995461
+    },
+    {
+      "test": "test_mobile_layout.py",
+      "exit_code": 0,
+      "wall_seconds": 0.020408884003700223
+    },
+    {
+      "test": "test_music_dashboard.py",
+      "exit_code": 0,
+      "wall_seconds": 3.3256168389998493
+    },
+    {
+      "test": "test_music_join.py",
+      "exit_code": 0,
+      "wall_seconds": 0.4521345579996705
+    },
+    {
+      "test": "test_music_node.py",
+      "exit_code": 0,
+      "wall_seconds": 0.40046548700047424
+    },
+    {
+      "test": "test_navigation.py",
+      "exit_code": 0,
+      "wall_seconds": 0.022269275003054645
+    },
+    {
+      "test": "test_nuke_alert.py",
+      "exit_code": 0,
+      "wall_seconds": 0.31831088900071336
+    },
+    {
+      "test": "test_nuke_guard.py",
+      "exit_code": 0,
+      "wall_seconds": 0.23818191199825378
+    },
+    {
+      "test": "test_nuke_policy.py",
+      "exit_code": 0,
+      "wall_seconds": 0.36264777700125705
+    },
+    {
+      "test": "test_nuke_report.py",
+      "exit_code": 0,
+      "wall_seconds": 0.48131900600128574
+    },
+    {
+      "test": "test_owner_louckup.py",
+      "exit_code": 0,
+      "wall_seconds": 0.6865012230045977
+    },
+    {
+      "test": "test_owner_oauth.py",
+      "exit_code": 0,
+      "wall_seconds": 0.813352910001413
+    },
+    {
+      "test": "test_owner_privileges.py",
+      "exit_code": 0,
+      "wall_seconds": 0.29399528200156055
+    },
+    {
+      "test": "test_panel_permission_check.py",
+      "exit_code": 0,
+      "wall_seconds": 0.9047675120018539
+    },
+    {
+      "test": "test_panel_restore.py",
+      "exit_code": 0,
+      "wall_seconds": 0.360144546997617
+    },
+    {
+      "test": "test_partial_updates.py",
+      "exit_code": 0,
+      "wall_seconds": 2.1459446600056253
+    },
+    {
+      "test": "test_partner_rescue.py",
+      "exit_code": 0,
+      "wall_seconds": 1.0522926319972612
+    },
+    {
+      "test": "test_partnership_messages.py",
+      "exit_code": 0,
+      "wall_seconds": 0.5235177930007922
+    },
+    {
+      "test": "test_partnership_workflow.py",
+      "exit_code": 0,
+      "wall_seconds": 0.9317787699983455
+    },
+    {
+      "test": "test_patch_utils.py",
+      "exit_code": 0,
+      "wall_seconds": 0.10558611399756046
+    },
+    {
+      "test": "test_persistence_per_module.py",
+      "exit_code": 0,
+      "wall_seconds": 0.5495493589987746
+    },
+    {
+      "test": "test_ping_reactions.py",
+      "exit_code": 0,
+      "wall_seconds": 0.4858760479983175
+    },
+    {
+      "test": "test_popover_layer.py",
+      "exit_code": 0,
+      "wall_seconds": 0.22540205100085586
+    },
+    {
+      "test": "test_premium.py",
+      "exit_code": 0,
+      "wall_seconds": 0.28282368300278904
+    },
+    {
+      "test": "test_premium_boosts.py",
+      "exit_code": 0,
+      "wall_seconds": 0.9734849489977933
+    },
+    {
+      "test": "test_premium_codes.py",
+      "exit_code": 0,
+      "wall_seconds": 0.03553770900180098
+    },
+    {
+      "test": "test_premium_membership_v2.py",
+      "exit_code": 0,
+      "wall_seconds": 0.32810336699913023
+    },
+    {
+      "test": "test_premium_seite.py",
+      "exit_code": 0,
+      "wall_seconds": 0.023948997004481498
+    },
+    {
+      "test": "test_premium_sichtbar.py",
+      "exit_code": 0,
+      "wall_seconds": 0.22269612699892605
+    },
+    {
+      "test": "test_premium_slot_cooldown.py",
+      "exit_code": 0,
+      "wall_seconds": 0.698656041000504
+    },
+    {
+      "test": "test_premium_trial.py",
+      "exit_code": 0,
+      "wall_seconds": 0.32179634799831547
+    },
+    {
+      "test": "test_privacy_erasure.py",
+      "exit_code": 0,
+      "wall_seconds": 0.23051500000292435
+    },
+    {
+      "test": "test_private_shift_reset.py",
+      "exit_code": 0,
+      "wall_seconds": 0.5310679170070216
+    },
+    {
+      "test": "test_public_footer.py",
+      "exit_code": 0,
+      "wall_seconds": 0.021874742000363767
+    },
+    {
+      "test": "test_railway_optimization.py",
+      "exit_code": 0,
+      "wall_seconds": 0.6538107860033051
+    },
+    {
+      "test": "test_response_types.py",
+      "exit_code": 0,
+      "wall_seconds": 1.9091774100015755
+    },
+    {
+      "test": "test_rp_assistant.py",
+      "exit_code": 0,
+      "wall_seconds": 3.5024052119988482
+    },
+    {
+      "test": "test_self_test_audit.py",
+      "exit_code": 0,
+      "wall_seconds": 0.40960048000124516
+    },
+    {
+      "test": "test_self_test_panels.py",
+      "exit_code": 0,
+      "wall_seconds": 0.3446523110033013
+    },
+    {
+      "test": "test_self_test_process.py",
+      "exit_code": 0,
+      "wall_seconds": 6.052293245003966
+    },
+    {
+      "test": "test_self_test_sources.py",
+      "exit_code": 0,
+      "wall_seconds": 4.464510678997613
+    },
+    {
+      "test": "test_server_stats.py",
+      "exit_code": 0,
+      "wall_seconds": 0.26891705200250726
+    },
+    {
+      "test": "test_server_stats_styles.py",
+      "exit_code": 0,
+      "wall_seconds": 1.2663215400025365
+    },
+    {
+      "test": "test_servertools.py",
+      "exit_code": 0,
+      "wall_seconds": 1.6590352069979417
+    },
+    {
+      "test": "test_service_memory.py",
+      "exit_code": 0,
+      "wall_seconds": 0.5560169270029292
+    },
+    {
+      "test": "test_shift_logs.py",
+      "exit_code": 0,
+      "wall_seconds": 0.8376622209980269
+    },
+    {
+      "test": "test_sidebar_complete.py",
+      "exit_code": 0,
+      "wall_seconds": 0.023085526998329442
+    },
+    {
+      "test": "test_slash_cleanup.py",
+      "exit_code": 0,
+      "wall_seconds": 1.5997347170050489
+    },
+    {
+      "test": "test_slash_surface.py",
+      "exit_code": 0,
+      "wall_seconds": 1.477526538001257
+    },
+    {
+      "test": "test_snowflake_ids.py",
+      "exit_code": 0,
+      "wall_seconds": 1.7401950610001222
+    },
+    {
+      "test": "test_speedrun.py",
+      "exit_code": 0,
+      "wall_seconds": 2.1048930610049865
+    },
+    {
+      "test": "test_speedrun_access.py",
+      "exit_code": 0,
+      "wall_seconds": 1.857187518995488
+    },
+    {
+      "test": "test_speedrun_handover.py",
+      "exit_code": 0,
+      "wall_seconds": 0.7292711240006611
+    },
+    {
+      "test": "test_speedrun_templates.py",
+      "exit_code": 0,
+      "wall_seconds": 0.46593762499833247
+    },
+    {
+      "test": "test_speedrun_ui.py",
+      "exit_code": 0,
+      "wall_seconds": 0.5225840749990311
+    },
+    {
+      "test": "test_speedrun_watchdog.py",
+      "exit_code": 0,
+      "wall_seconds": 1.2228443419953692
+    },
+    {
+      "test": "test_sprachwechsel.py",
+      "exit_code": 0,
+      "wall_seconds": 0.02160456799902022
+    },
+    {
+      "test": "test_startup_and_premium.py",
+      "exit_code": 0,
+      "wall_seconds": 0.589944564999314
+    },
+    {
+      "test": "test_status_bot.py",
+      "exit_code": 0,
+      "wall_seconds": 0.8024874800030375
+    },
+    {
+      "test": "test_status_charts.py",
+      "exit_code": 0,
+      "wall_seconds": 0.2576861280031153
+    },
+    {
+      "test": "test_status_history.py",
+      "exit_code": 0,
+      "wall_seconds": 0.26636298000084935
+    },
+    {
+      "test": "test_status_partner.py",
+      "exit_code": 0,
+      "wall_seconds": 0.2500168330007
+    },
+    {
+      "test": "test_status_website.py",
+      "exit_code": 0,
+      "wall_seconds": 0.021679177996702492
+    },
+    {
+      "test": "test_storage.py",
+      "exit_code": 0,
+      "wall_seconds": 0.09947022699634545
+    },
+    {
+      "test": "test_support_link.py",
+      "exit_code": 0,
+      "wall_seconds": 0.16360790000180714
+    },
+    {
+      "test": "test_support_operations.py",
+      "exit_code": 0,
+      "wall_seconds": 0.32773471800464904
+    },
+    {
+      "test": "test_support_operations_api.py",
+      "exit_code": 0,
+      "wall_seconds": 0.7255393570012529
+    },
+    {
+      "test": "test_support_operations_dashboard.py",
+      "exit_code": 0,
+      "wall_seconds": 0.496711628002231
+    },
+    {
+      "test": "test_system_self_test.py",
+      "exit_code": 0,
+      "wall_seconds": 5.707082911001635
+    },
+    {
+      "test": "test_team_page.py",
+      "exit_code": 0,
+      "wall_seconds": 0.6781906699980027
+    },
+    {
+      "test": "test_team_update.py",
+      "exit_code": 0,
+      "wall_seconds": 1.0234466289984994
+    },
+    {
+      "test": "test_team_update_design.py",
+      "exit_code": 0,
+      "wall_seconds": 0.3667905500042252
+    },
+    {
+      "test": "test_teamlist.py",
+      "exit_code": 0,
+      "wall_seconds": 2.804325721001078
+    },
+    {
+      "test": "test_template_emojis.py",
+      "exit_code": 0,
+      "wall_seconds": 0.6094020009986707
+    },
+    {
+      "test": "test_templates.py",
+      "exit_code": 0,
+      "wall_seconds": 6.336930074998236
+    },
+    {
+      "test": "test_tester_area.py",
+      "exit_code": 0,
+      "wall_seconds": 0.5459831740008667
+    },
+    {
+      "test": "test_theme_toggle.py",
+      "exit_code": 0,
+      "wall_seconds": 0.02242330899753142
+    },
+    {
+      "test": "test_ticket_action_dispatch.py",
+      "exit_code": 0,
+      "wall_seconds": 4.256750268999895
+    },
+    {
+      "test": "test_ticket_ai_pilot.py",
+      "exit_code": 0,
+      "wall_seconds": 0.02708273199823452
+    },
+    {
+      "test": "test_ticket_ai_workspace.py",
+      "exit_code": 0,
+      "wall_seconds": 1.9737951759962016
+    },
+    {
+      "test": "test_ticket_category_messages.py",
+      "exit_code": 0,
+      "wall_seconds": 0.023044087996822782
+    },
+    {
+      "test": "test_ticket_erweitert.py",
+      "exit_code": 0,
+      "wall_seconds": 1.8249892329986324
+    },
+    {
+      "test": "test_ticket_form_answers.py",
+      "exit_code": 0,
+      "wall_seconds": 0.3344275920026121
+    },
+    {
+      "test": "test_ticket_notify.py",
+      "exit_code": 0,
+      "wall_seconds": 0.4409794899984263
+    },
+    {
+      "test": "test_ticket_panels.py",
+      "exit_code": 0,
+      "wall_seconds": 1.9533077349988162
+    },
+    {
+      "test": "test_ticket_perms_and_toggle.py",
+      "exit_code": 0,
+      "wall_seconds": 0.11688760000106413
+    },
+    {
+      "test": "test_ticket_restart.py",
+      "exit_code": 0,
+      "wall_seconds": 0.3871540489999461
+    },
+    {
+      "test": "test_ticket_web_transcripts.py",
+      "exit_code": 0,
+      "wall_seconds": 0.020805576001293957
+    },
+    {
+      "test": "test_ticket_workflow.py",
+      "exit_code": 0,
+      "wall_seconds": 0.6313206639970304
+    },
+    {
+      "test": "test_timer.py",
+      "exit_code": 0,
+      "wall_seconds": 0.25094153200188885
+    },
+    {
+      "test": "test_trusted_bots.py",
+      "exit_code": 0,
+      "wall_seconds": 0.24317304199939827
+    },
+    {
+      "test": "test_umzug.py",
+      "exit_code": 0,
+      "wall_seconds": 0.06308979399909731
+    },
+    {
+      "test": "test_usage_and_clan.py",
+      "exit_code": 0,
+      "wall_seconds": 0.6157935350056505
+    },
+    {
+      "test": "test_user_lookup.py",
+      "exit_code": 0,
+      "wall_seconds": 1.5285281109972857
+    },
+    {
+      "test": "test_v2_and_emojis.py",
+      "exit_code": 0,
+      "wall_seconds": 4.7349607330033905
+    },
+    {
+      "test": "test_v2_buttons.py",
+      "exit_code": 0,
+      "wall_seconds": 9.877680103003513
+    },
+    {
+      "test": "test_v2_nesting.py",
+      "exit_code": 0,
+      "wall_seconds": 0.8556165639965911
+    },
+    {
+      "test": "test_vanity_broadcast.py",
+      "exit_code": 0,
+      "wall_seconds": 6.564278396006557
+    },
+    {
+      "test": "test_verify.py",
+      "exit_code": 0,
+      "wall_seconds": 3.0387694329983788
+    },
+    {
+      "test": "test_verify_dashboard.py",
+      "exit_code": 0,
+      "wall_seconds": 0.032098390998726245
+    },
+    {
+      "test": "test_verify_design.py",
+      "exit_code": 0,
+      "wall_seconds": 0.37457239699870115
+    },
+    {
+      "test": "test_voice.py",
+      "exit_code": 0,
+      "wall_seconds": 2.3033836710019386
+    },
+    {
+      "test": "test_warn_store.py",
+      "exit_code": 0,
+      "wall_seconds": 0.316797849998693
+    },
+    {
+      "test": "test_warteraum.py",
+      "exit_code": 0,
+      "wall_seconds": 0.4089932209972176
+    },
+    {
+      "test": "test_wartung.py",
+      "exit_code": 0,
+      "wall_seconds": 0.02209318200038979
+    },
+    {
+      "test": "test_webapply.py",
+      "exit_code": 0,
+      "wall_seconds": 0.6181986800002051
+    },
+    {
+      "test": "test_website_look.py",
+      "exit_code": 0,
+      "wall_seconds": 0.022335768000630196
+    },
+    {
+      "test": "test_welcome.py",
+      "exit_code": 0,
+      "wall_seconds": 1.9199008779978612
+    },
+    {
+      "test": "test_welcome_banner.py",
+      "exit_code": 0,
+      "wall_seconds": 0.6297241060019587
+    },
+    {
+      "test": "test_youtube_notify.py",
+      "exit_code": 0,
+      "wall_seconds": 2.2496019239988527
+    },
+    {
+      "test": "dashboard-tests",
+      "exit_code": 0,
+      "wall_seconds": 7.7047544500019285
+    }
+  ],
+  "project": null
+}
