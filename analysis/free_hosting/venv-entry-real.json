@@ -1,0 +1,7 @@
+{
+  "boundary": "real two isolated Python environments; base has no dotenv, app venv has only dotenv; synthetic ENV and offline check, no Discord/API/database connections",
+  "before_exit_code": 1,
+  "after_exit_code": 0,
+  "base_dotenv_missing_confirmed": true,
+  "offline_check_passed": true
+}

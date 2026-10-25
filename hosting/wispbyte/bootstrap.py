@@ -237,6 +237,12 @@ def main():
         runtime_check()
         print("[Wispbyte] Abhängigkeiten bereit:", install().relative_to(ROOT))
         return 0
+    # The image's python3 need not have python-dotenv (or any bot dependency).
+    # Enter the installed venv BEFORE importing dependencies or reading .env.
+    # Preserve the original action, including the offline --check action.
+    interpreter = ROOT / ".venv-wispbyte/bin/python"
+    if interpreter.exists() and Path(sys.executable).absolute() != interpreter.absolute():
+        os.execve(str(interpreter), [str(interpreter), str(Path(__file__).resolve()), *sys.argv[1:]], dict(os.environ))
     # Some eggs expose only predefined environment fields. A private .env at
     # this explicit root is the supported alternative, loaded BEFORE storage.
     # Existing panel values win; never search parent directories for secrets.
@@ -251,9 +257,6 @@ def main():
         return 0
     if args.start and values.get("CLOUDTIX_CUTOVER_APPROVED") != "1":
         raise SetupError("Umschaltung nicht freigegeben. Nach separater Freigabe und Stoppen des alten Hosts CLOUDTIX_CUTOVER_APPROVED=1 setzen.")
-    interpreter = ROOT / ".venv-wispbyte/bin/python"
-    if interpreter.exists() and Path(sys.executable).absolute() != interpreter.absolute():
-        os.execve(str(interpreter), [str(interpreter), str(Path(__file__).resolve()), "--check-storage" if args.check_storage else "--start"], values)
     os.environ.clear()
     os.environ.update(values)
     from database.postgres import Settings

@@ -73,7 +73,7 @@ Anwendungsbytes gemessen, nicht Ethernet/IP/TLS/Discord-Gateway-Bytes.
 
 ## Paket und 1-GB-Speicherbudget
 
-Das geprüfte ZIP ist **85.635.562 B** groß, entpackt **110.264.946 B**
+Das geprüfte ZIP ist **85.637.044 B** groß, entpackt **110.269.768 B**
 (einschließlich begrenztem, zunächst noch komprimiertem Tester-Quellarchiv).
 3.880 Quelldateien sind einzeln per SHA256 im Paketmanifest geprüft;
 die 870 inneren Testfixtures ebenfalls auf sichere Pfade/Dateitypen untersucht.
@@ -239,3 +239,21 @@ bestanden. Siehe `pip-temp-regressions.json` und `pip-temp-real.json`.
 Keine Behauptung, den konkreten Wispbyte-/tmp- oder Quotenfehler reproduziert
 oder die volle App dauerhaft in 1 GiB untergebracht zu haben. Kein neuer
 PostgreSQL-/Next-Komplettlauf für diese ausschließlich pip-bezogene Änderung.
+
+## Nachtrag: isolierte Python-Umgebung vor --check betreten
+
+Das Nutzerprotokoll zeigt ModuleNotFoundError vor der Offline-Prüfung nach
+erfolgreicher venv-Paketinstallation. Reproduziert mit zwei echten lokalen venvs:
+das äußere Python hat kein dotenv, die App-Umgebung hat dotenv. Alter Launcher
+endet mit genau ModuleNotFoundError/Exit 1, neuer Launcher mit erfolgreicher
+Offline-Konfiguration/Exit 0. Keine Datenbank-/Discord-/OAuth-Verbindung.
+
+Ursache: dotenv wurde vor dem Reexec importiert, --check verließ den alten Code
+sogar vor diesem Reexec. Der Wechsel in .venv-wispbyte erfolgt nun vor allen
+Zusatzimports und ENV-Lesen, mit unveränderter Aktion und ursprünglichem ENV.
+Im venv kein erneuter Reexec. Rechte-, Secrets-, Speicher- und Cutoverprüfungen
+bleiben erhalten. --install bleibt unabhängig und verlangt keine Neuinstallation.
+19 Hostingfälle und vier betroffene Regressionstestprogramme bestanden. Die
+19 Fälle prüfen zusätzlich fehlendes dotenv vor Reexec, alle drei Aktionen und
+Vermeidung einer Reexec-Schleife. Siehe venv-entry-real.json und
+venv-entry-regressions.json. Keine neue vollständige Next-/PG-/Produktionsabnahme.

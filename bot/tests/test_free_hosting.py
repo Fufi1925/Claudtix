@@ -97,6 +97,24 @@ class FreeHostingTest(unittest.TestCase):
             self.assertFalse((root/".venv-wispbyte/.cloudtix-dependencies").exists())
             self.assertEqual(list(root.glob(".pip-install-*")),[])
 
+    def test_reexec_precedes_dependency_import_and_preserves_action(self):
+        class Reexecuted(BaseException): pass
+        for action in ("--check", "--check-storage", "--start"):
+            with tempfile.TemporaryDirectory() as directory:
+                root=Path(directory); interpreter=root/".venv-wispbyte/bin/python"
+                interpreter.parent.mkdir(parents=True);interpreter.write_text("synthetic")
+                with patch.object(launcher,"ROOT",root),patch.object(sys,"argv",["bootstrap.py",action]),patch.dict(sys.modules,{"dotenv":None}),patch.object(launcher.os,"execve",side_effect=Reexecuted) as execute:
+                    with self.assertRaises(Reexecuted):launcher.main()
+                    call=execute.call_args.args
+                    self.assertEqual(call[0],str(interpreter));self.assertEqual(call[1][-1],action)
+
+    def test_installed_interpreter_does_not_reexec_forever(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root=Path(directory);interpreter=root/".venv-wispbyte/bin/python"
+            interpreter.parent.mkdir(parents=True);interpreter.write_text("synthetic")
+            with patch.object(launcher,"ROOT",root),patch.object(sys,"executable",str(interpreter)),patch.object(sys,"argv",["bootstrap.py","--check"]),patch.dict(os.environ,self.values(),clear=True),patch.object(launcher,"runtime_check"),patch.object(launcher.os,"execve") as execute:
+                self.assertEqual(launcher.main(),0);execute.assert_not_called()
+
     def values(self):
         return {"TOKEN": "synthetic-never-login", "OWNER_IDS": "111111111111111111", "DASHBOARD_API_KEY": "s" * 40,
                 "AIVEN_DATABASE_URL": "synthetic", "AIVEN_CA_CERT": "synthetic", "CLOUDTIX_STORAGE_SCOPE": "a" * 64,

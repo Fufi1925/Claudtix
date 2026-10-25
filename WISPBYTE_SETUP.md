@@ -138,3 +138,9 @@ auf der GitHub-Seite Branch `kostenlos` **Pull**, danach das bisherige
 Providerquote können abweichen. 1 GiB bleibt ein knappes, nicht garantiert
 ausreichendes Gesamtbudget. Der Installer steuert Wispbytes Restartpolicy nicht;
 keine künstliche Warteschleife wird zum Umgehen des Panels gestartet.
+
+Nach erfolgreichem Installieren darf `--check` nicht mit ModuleNotFoundError
+enden, nur weil das Image-Python keine Botpakete enthält: der aktuelle Launcher
+betritt zuerst .venv-wispbyte. Bei diesem alten Fehler auf Branch kostenlos
+Pull ausführen und das bestehende --check-Kommando wiederholen; keine Secrets
+ändern und keine erfolgreiche Paketinstallation dafür löschen.
