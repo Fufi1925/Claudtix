@@ -1,0 +1,32 @@
+{
+  "boundary": "disposable source copy; sanitized environment; loopback/Unix only",
+  "source_commit": "11e106b20b4aabbb0ccc98803a4f08f28171c24f",
+  "tests": [
+    {
+      "test": "test_free_hosting.py",
+      "exit_code": 0,
+      "wall_seconds": 2.7183392500010086
+    },
+    {
+      "test": "test_startup_and_premium.py",
+      "exit_code": 0,
+      "wall_seconds": 0.9688761670004169
+    },
+    {
+      "test": "test_deployment_startup.py",
+      "exit_code": 0,
+      "wall_seconds": 0.44042383700070786
+    },
+    {
+      "test": "test_custom_bot_routing_responsiveness.py",
+      "exit_code": 0,
+      "wall_seconds": 2.29715506499997
+    },
+    {
+      "test": "test_railway_optimization.py",
+      "exit_code": 0,
+      "wall_seconds": 1.0844850659996155
+    }
+  ],
+  "project": null
+}

@@ -410,11 +410,10 @@ async def load(force: bool = False) -> dict[str, bool]:
             async with aiosqlite.connect(CONFIG_DB) as db:
                 await _ensure_tables(db)
 
-                for key, default in FEATURE_DEFAULTS.items():
-                    await db.execute(
-                        "INSERT OR IGNORE INTO admin_features (key, value) VALUES (?, ?)",
-                        (key, str(default).lower()),
-                    )
+                await db.executemany(
+                    "INSERT OR IGNORE INTO admin_features (key, value) VALUES (?, ?)",
+                    [(key, str(default).lower()) for key, default in FEATURE_DEFAULTS.items()],
+                )
                 await db.commit()
 
                 async with db.execute("SELECT key, value FROM admin_features") as cursor:
@@ -429,6 +428,9 @@ async def load(force: bool = False) -> dict[str, bool]:
                 ) as cursor:
                     meta_row = await cursor.fetchone()
         except Exception as exc:
+            if os.getenv("CLOUDTIX_HOSTING_PROFILE") == "wispbyte":
+                # Do not announce a hosted bot ready with unknown safety flags.
+                raise
             print(f"[feature_flags] load failed, using defaults: {exc}")
             _loaded = True
             return dict(_values)

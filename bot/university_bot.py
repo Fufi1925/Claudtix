@@ -565,6 +565,9 @@ async def main():
         # every dashboard action that touches Discord fails with
         # "RuntimeError: Timeout context manager should be used inside a task".
         set_bot_loop(asyncio.get_running_loop())
+        if os.getenv("CLOUDTIX_HOSTING_PROFILE") == "wispbyte" and API_ENABLED:
+            from hosted_lifecycle import wait_for_api_startup
+            await wait_for_api_startup(lambda: _hosted_api_server, lambda: _hosted_api_thread)
         # The authorized emoji cleanup runs independently of gateway login and
         # resumes through Discord rate limits without holding up health checks.
         if not os.getenv("CUSTOM_BOT_GUILD_ID"):

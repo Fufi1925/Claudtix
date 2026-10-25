@@ -115,6 +115,61 @@ class FreeHostingTest(unittest.TestCase):
             with patch.object(launcher,"ROOT",root),patch.object(sys,"executable",str(interpreter)),patch.object(sys,"argv",["bootstrap.py","--check"]),patch.dict(os.environ,self.values(),clear=True),patch.object(launcher,"runtime_check"),patch.object(launcher.os,"execve") as execute:
                 self.assertEqual(launcher.main(),0);execute.assert_not_called()
 
+    def test_api_preloads_finish_before_features_without_blocking_loop(self):
+        import asyncio
+        from types import SimpleNamespace
+        from hosted_lifecycle import wait_for_api_startup
+        async def run():
+            server=SimpleNamespace(started=False); events=[]
+            async def initialize():
+                await asyncio.sleep(.02);events.append("schema committed");server.started=True
+            task=asyncio.create_task(initialize())
+            await wait_for_api_startup(lambda:server,lambda:SimpleNamespace(is_alive=lambda:True),timeout=1)
+            events.append("features started");await task
+            self.assertEqual(events,["schema committed","features started"])
+            with self.assertRaisesRegex(RuntimeError,"stopped"):
+                await wait_for_api_startup(lambda:server,lambda:SimpleNamespace(is_alive=lambda:False))
+            server.started=False
+            with self.assertRaisesRegex(RuntimeError,"deadline"):
+                await wait_for_api_startup(lambda:server,lambda:SimpleNamespace(is_alive=lambda:True),timeout=0)
+        asyncio.run(run())
+
+    def test_hosted_extension_failure_does_not_continue_gateway_start(self):
+        import asyncio,importlib
+        from types import SimpleNamespace
+        core=importlib.import_module("core.universitybot")
+        fake=SimpleNamespace(load_extension=AsyncMock(side_effect=RuntimeError("synthetic lock failure")))
+        with patch.dict(os.environ,{"CLOUDTIX_HOSTING_PROFILE":"wispbyte"}),patch.object(core,"extensions",["synthetic"]),patch("utils.custom_bots.WORKER",False):
+            with self.assertRaisesRegex(RuntimeError,"synthetic lock"):
+                asyncio.run(core.universitybot.load_extensions(fake))
+
+    def test_flag_batch_preserves_existing_safety_values(self):
+        import asyncio,sqlite3,aiosqlite
+        from utils import feature_flags as flags
+        async def run(path):
+            with sqlite3.connect(path) as db:
+                db.execute("CREATE TABLE admin_features(key TEXT PRIMARY KEY,value TEXT NOT NULL)")
+                db.execute("INSERT INTO admin_features VALUES('global_emergency_lockdown','true')")
+            calls=[];original=aiosqlite.Connection.executemany
+            def many(db,sql,parameters):
+                calls.append(len(parameters));return original(db,sql,parameters)
+            with patch.object(flags,"CONFIG_DB",str(path)),patch.object(flags,"_loaded",False),patch.object(flags,"_values",{}),patch.object(flags,"_rollouts",{}),patch.object(flags,"_reauth_epoch",0),patch.object(aiosqlite.Connection,"executemany",many):
+                result=await flags.load()
+                self.assertTrue(result['global_emergency_lockdown'])
+                self.assertEqual(calls,[len(flags.FEATURE_DEFAULTS)])
+                with sqlite3.connect(path) as db:
+                    self.assertEqual(db.execute('SELECT count(*) FROM admin_features').fetchone()[0],len(flags.FEATURE_DEFAULTS))
+        with tempfile.TemporaryDirectory() as directory:
+            asyncio.run(run(Path(directory)/'flags.db'))
+
+    def test_hosted_flag_failure_keeps_state_unloaded(self):
+        import asyncio,aiosqlite
+        from utils import feature_flags as flags
+        with patch.dict(os.environ,{"CLOUDTIX_HOSTING_PROFILE":"wispbyte"}),patch.object(flags,"_loaded",False),patch.object(aiosqlite,"connect",side_effect=RuntimeError("synthetic lock")):
+            with self.assertRaisesRegex(RuntimeError,"synthetic lock"):
+                asyncio.run(flags.load())
+            self.assertFalse(flags._loaded)
+
     def values(self):
         return {"TOKEN": "synthetic-never-login", "OWNER_IDS": "111111111111111111", "DASHBOARD_API_KEY": "s" * 40,
                 "AIVEN_DATABASE_URL": "synthetic", "AIVEN_CA_CERT": "synthetic", "CLOUDTIX_STORAGE_SCOPE": "a" * 64,

@@ -73,7 +73,7 @@ Anwendungsbytes gemessen, nicht Ethernet/IP/TLS/Discord-Gateway-Bytes.
 
 ## Paket und 1-GB-Speicherbudget
 
-Das geprüfte ZIP ist **85.637.044 B** groß, entpackt **110.269.768 B**
+Das geprüfte ZIP ist **85.639.465 B** groß, entpackt **110.277.801 B**
 (einschließlich begrenztem, zunächst noch komprimiertem Tester-Quellarchiv).
 3.880 Quelldateien sind einzeln per SHA256 im Paketmanifest geprüft;
 die 870 inneren Testfixtures ebenfalls auf sichere Pfade/Dateitypen untersucht.
@@ -257,3 +257,53 @@ bleiben erhalten. --install bleibt unabhängig und verlangt keine Neuinstallatio
 19 Fälle prüfen zusätzlich fehlendes dotenv vor Reexec, alle drei Aktionen und
 Vermeidung einer Reexec-Schleife. Siehe venv-entry-real.json und
 venv-entry-regressions.json. Keine neue vollständige Next-/PG-/Produktionsabnahme.
+
+## Nachtrag: überlappende API-/Botinitialisierung und unvollständiger Start
+
+Das Nutzerprotokoll bestätigt eine Gatewayanmeldung an 127 Guilds, aber zugleich
+LockNotAvailable/lock timeout beim Hauptpaket cogs, Fehler in schema_guard und
+Feature-/Rollenpreloads sowie nur einen geladenen Cog. Die Onlinebanner waren
+also kein Nachweis vollständiger Funktionsbereitschaft. Eine spätere externe
+Stopanforderung wurde sauber abgewickelt; deren Auslöser ist nicht bekannt.
+
+Konkrete Korrekturen: Im Wispbyte-Profil wartet der Bot nach Registrierung seines
+Eventloops asynchron auf den tatsächlichen Abschluss des API-lifespan/uvicorn-
+Starts, bevor Login und Coginitialisierung beginnen. Fehler oder ein begrenztes
+600-s-Startbudget brechen ab, ohne DB-Locks/Timeouts zu entfernen. Der Loop bleibt
+dabei verfügbar. Die Feature-Standardwerte werden mit einem executemany statt
+vielen einzelnen aiosqlite-Aufrufen eingefügt, weiterhin INSERT OR IGNORE mit
+Commit und unveränderten vorhandenen Sicherheitswerten. Dies verkürzt die Zahl
+der asynchronen Übergaben; es ist kein Nachweis entsprechender N-facher
+PostgreSQL-Egressersparnis, denn die bisherige explizite Schreibtransaktion
+hielt ihre PostgreSQL-Lease bereits über mehrere SQLite-Statements.
+
+Wispbyte akzeptiert fehlgeschlagene Featureflag-Preloads nicht als geladene
+Defaultkonfiguration. Ein fehlgeschlagenes Haupt-Extensionpaket lässt den Start
+vor der Gatewayfreigabe scheitern statt eine Teilinstallation online zu melden.
+Andere Hostingprofile behalten ihre bestehenden Fehler-/Recoveryregeln; bestehende
+Custom-Worker bleiben ebenfalls strikt. Der Stacktest verlangt ausdrücklich
+mindestens 130 erfolgreich geladene Cogs. Keine Produktionsdaten wurden zum
+Reproduzieren abgefragt oder gesperrt. Eine zusätzliche laufende Altinstanz als
+Ursache konkurrierender Sperren ist damit nicht ausgeschlossen.
+
+23/23 gezielte Hostingfälle und fünf betroffene Regressionstestprogramme grün.
+Neue Fälle prüfen responsive Startreihenfolge, API-Abbruch/Deadline, Extension-
+Fehler, fehlenden Sicherheitsflag-Fallback und Erhalt gespeicherter Flagwerte
+bei gebündelten Defaults. Maschinendaten: startup-lock-regressions.json.
+Der komplette TLS-/Stacklauf steht separat in startup-lock-stack.json und
+startup-lock-tls.json. Ein erster voller TLS-Lauf hatte 113 bestandene und
+19 wegen angesammelter temporärer Testkopien abgebrochene Fälle. Die Testumgebung
+bekam deshalb einen eigenen /tmp-Bereich und die offizielle pytest-Einstellung
+tmp_path_retention_policy=failed: erfolgreiche Fixturekopien werden nach ihren
+Prüfungen entfernt, fehlgeschlagene behalten. Keine Produktiv- oder Testassertion
+und kein Sicherungsbudget wurde dafür abgesenkt. Keine Behauptung, die genaue
+historische PostgreSQL-Sperrkette aus dem Nutzerlog eindeutig ermittelt zu haben.
+
+Der wiederholte TLS-Lauf besteht **132/132 Fälle** (Python 3.11.17, 134,33 s).
+Die strengere echte Wispbyte-Profilprobe besteht mit **172 geladenen Cogs**,
+130 synthetischen Guilds und 6.500 Mitgliedern. APIinitialisierung wird vor
+Botfeatures abgeschlossen, 120/120 HTTP-Aufrufe bei 40 parallelen Clients
+erfolgreich; sauberer SIGTERM Exit 0, kein OOM. Start 15,94 s lokal,
+CPU-Snapshot 34,89 %, Docker-Working-Set 242,1 MiB/488,3 MiB; kein behaupteter
+produktiver Geschwindigkeits- oder Kapazitätsnachweis. Die genaue Wispbyte-
+RTT und Sperrkette des historischen Fehlers wurden nicht reproduziert.

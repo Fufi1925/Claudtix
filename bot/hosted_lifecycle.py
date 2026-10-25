@@ -9,6 +9,28 @@ _connection_lock = threading.Lock()
 _tracking_installed = False
 
 
+async def wait_for_api_startup(server, thread, *, timeout=600):
+    """Finish API schema/preload transactions before Discord cog startup.
+
+    The bot loop is already registered and remains responsive. No DB lock is
+    weakened and no competing coroutine is allowed to block this loop in wait().
+    """
+    loop = asyncio.get_running_loop()
+    deadline = loop.time() + timeout
+    print("[startup] Waiting for API schema/preloads before bot features...", flush=True)
+    while True:
+        worker = thread()
+        api = server()
+        if worker is None or not worker.is_alive():
+            raise RuntimeError("API startup stopped; Discord login cancelled.")
+        if api is not None and api.started:
+            print("[startup] API initialization complete; continuing bot startup.", flush=True)
+            return
+        if loop.time() >= deadline:
+            raise RuntimeError("API startup deadline exceeded; Discord login cancelled.")
+        await asyncio.sleep(.1)
+
+
 def track_sqlite_connections():
     """Retain normal aiosqlite objects; close leftover workers after cog unload.
 

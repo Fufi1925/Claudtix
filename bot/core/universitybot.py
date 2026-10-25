@@ -19,6 +19,7 @@ import aiohttp
 import json
 import jishaku
 import asyncio
+import os
 import random
 import typing
 from typing import List
@@ -422,7 +423,7 @@ class universitybot(commands.AutoShardedBot):
                 print(Fore.GREEN + Style.BRIGHT + f"Loaded extension: {extension}")
             except Exception as e:
                 from utils.custom_bots import WORKER
-                if WORKER:
+                if WORKER or os.getenv("CLOUDTIX_HOSTING_PROFILE") == "wispbyte":
                     # A hosted bot must not continue with a half-loaded feature
                     # set. The entry point reports a safe startup error code.
                     raise

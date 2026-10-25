@@ -1,6 +1,12 @@
 {
  "commits": [
   {
+   "commit": "11e106b20b4aabbb0ccc98803a4f08f28171c24f",
+   "at": "1792933360",
+   "subject": "Wispbyte: installierte Python-Umgebung vor Offline-Prüfung betreten",
+   "body": "Nach erfolgreicher Paketinstallation meldet --check ModuleNotFoundError: das\nImage-Python besitzt dotenv nicht, der Launcher importierte es jedoch vor dem\nWechsel in die bereits installierte .venv-wispbyte. --check kehrte außerdem\nvor dem bisherigen späten Wechsel zurück. Das war ein Fehler im Startablauf,\nkein nachgewiesener Fehler an den Nutzerschlüsseln.\n\nDer Launcher wechselt bei --check, --check-storage und --start jetzt vor allen\nZusatzimports und dem privaten ENV-Lesen in den vorhandenen venv-Interpreter.\nUrsprüngliche Aktion und ENV bleiben erhalten; läuft er bereits dort, gibt es\nkeinen weiteren Reexec. Der unnötige späte Wechsel entfällt. --install bleibt\nunverändert; bestehende Pakete/Schlüssel/Daten werden nicht neu erzeugt oder\ngelöscht. Rechte-, Cutover-, Offline- und Speicherprüfungen bleiben erhalten.\n\nTatsächlich reproduziert und geprüft: zwei echte isolierte Python-Umgebungen,\näußere ohne dotenv, innere nur mit dotenv. Alter Quellstand endet mit\nModuleNotFoundError/Exit 1, korrigierter Stand besteht --check mit Exit 0.\nSynthetische ENV, keine Discord-/Datenbank-/OAuth-Verbindung. 19/19 Hostingfälle\nund vier betroffene Hosting-/Tester-/Optimierungsprogramme grün; Aktionen vor\nImport korrekt erhalten und Reexec-Schleife ausgeschlossen. Keine erneuten\nvollständigen Next-/PostgreSQL- oder echten Wispbyte-Tests behauptet.\n\nAnleitung, Testnachtrag und Paketmetadaten aktualisiert. Paketintegrität,\nManifesthashes, Dateipfade/-typen geprüft. Secret-Scan unverändert 16 bekannte\nTest-/Beispielkandidaten und keine verbotenen Dateien. Kein Main-Push,\nRailway-Deployment oder produktiver Datenzugriff. Verwendung: im Wispbyte-GitHub-\nTab Branch kostenlos Pull, danach bestehendes --check erneut starten. Keine\nPaketneuinstallation und keine Secretänderung zur Behebung dieses Importfehlers.\n\n```diff\n- Die Offline-Prüfung importierte Zusatzpakete vor dem Wechsel in die installierte Umgebung.\n+ Der Launcher betritt zuerst die vorhandene Python-Umgebung und erhält die gewählte Aktion.\n+ Die Prüfung funktioniert auch mit einem Basis-Python ohne dotenv; keine Neuinstallation nötig.\n```"
+  },
+  {
    "commit": "fa01682309919ed28f26d16c9a77bd6ae07909d4",
    "at": "1792928369",
    "subject": "Wispbyte: pip-Temporärdateien im Servervolume halten",

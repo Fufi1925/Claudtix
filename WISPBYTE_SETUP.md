@@ -144,3 +144,10 @@ enden, nur weil das Image-Python keine Botpakete enthält: der aktuelle Launcher
 betritt zuerst .venv-wispbyte. Bei diesem alten Fehler auf Branch kostenlos
 Pull ausführen und das bestehende --check-Kommando wiederholen; keine Secrets
 ändern und keine erfolgreiche Paketinstallation dafür löschen.
+
+Ein Onlinebanner allein reicht nach dem Start nicht: Hauptfunktionen dürfen
+nicht gleichzeitig mit LockNotAvailable/lock timeout ausgefallen sein. Die
+aktuelle Wispbyte-Version trennt API-Schema-/Preloadphase und Botinitialisierung
+und bricht bei einem fehlgeschlagenen Hauptpaket ab. Bei Sperrfehlern außerdem
+prüfen, ob auf PC/Railway eine zweite Instanz denselben Bestand bearbeitet.
+Keine DB-Locks umgehen, Datenbanken löschen oder ältere Datenbackups einspielen.

@@ -1,0 +1,7 @@
+{
+  "boundary": "isolated TLS PostgreSQL in network-none namespace, Python 3.11.17; no production database",
+  "passed": 132,
+  "failed": 0,
+  "seconds": 134.33,
+  "fixture_cleanup": "successful tmp_path fixtures removed after checks; failed fixtures retained; dedicated 512-MiB test tmpfs; product backup assertions unchanged"
+}

@@ -92,6 +92,8 @@ async def lifespan(app: FastAPI):
     try:
         await feature_flags.load()
     except Exception as exc:
+        if os.getenv("CLOUDTIX_HOSTING_PROFILE") == "wispbyte":
+            raise
         logger.warning(f"Feature flag preload failed: {exc}")
 
     try:

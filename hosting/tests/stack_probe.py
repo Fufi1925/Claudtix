@@ -54,6 +54,8 @@ if sys.argv[0].endswith('university_bot.py'):
   from utils import branding
   branding.sync_discord_branding=AsyncMock()
   await self.setup_hook()
+  assert len(self.cogs) >= 130, f'Incomplete feature startup: {len(self.cogs)} cogs'
+  print(f'[fixture] loaded features: {len(self.cogs)} cogs',flush=True)
   for n in range(130):
    members=int(__import__('os').environ.get('CLOUDTIX_FIXTURE_MEMBERS','0'))
    users=[{'user':{'id':str(300000000000000000+n*1000+i),'username':'SyntheticMember','discriminator':'0','avatar':None},'roles':[],'joined_at':'2026-01-01T00:00:00+00:00','deaf':False,'mute':False,'flags':0} for i in range(members)]
@@ -117,10 +119,10 @@ print(json.dumps({'users':40,'requests':len(results),'seconds':elapsed,'requests
                 if docker("exec", pg, "pg_isready", "-h", "127.0.0.1", "-U", "postgres", check=False).returncode == 0: break
                 time.sleep(.25)
             if args.storage_suite:
-                suite = docker("run", "--rm", "--user", identity, "--network", "container:"+pg, "--memory", "768m", "--mount", mount, "--mount", app_mount,
+                suite = docker("run", "--rm", "--user", identity, "--network", "container:"+pg, "--memory", "768m", "--tmpfs", "/tmp:rw,size=512m,mode=1777", "--mount", mount, "--mount", app_mount,
                     "-e", "CLOUDTIX_TEST_POSTGRES_URL=postgresql://postgres:synthetic-local-password@127.0.0.1:5432/postgres?sslmode=require",
                     "-e", "CLOUDTIX_TEST_CA=/fixture/server.crt", "-e", "PYTHON_DOTENV_DISABLED=1", "-e", "PYTHONPATH=/app/bot:/app", "--entrypoint", "python", "cloudtix-main:release-locked",
-                    "-m", "pytest", "/app/integration_tests/test_aiven_storage.py", "-q", "--tb=short", check=False, timeout=420)
+                    "-m", "pytest", "/app/integration_tests/test_aiven_storage.py", "-q", "--tb=short", "-o", "tmp_path_retention_policy=failed", check=False, timeout=420)
                 (output.parent / "python311-tls.log").write_text(suite.stdout+suite.stderr)
                 result["python311_tls_exit"] = suite.returncode
                 assert suite.returncode == 0, "TLS suite failed in production Python"

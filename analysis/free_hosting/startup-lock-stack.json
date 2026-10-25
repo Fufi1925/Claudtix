@@ -1,0 +1,48 @@
+{
+  "boundary": "local 130 synthetic guilds; actual current bot/API/setup_hook with mocked Discord login, TLS PostgreSQL; no external Discord/Roblox/AI connections or production data; NOT a 130-live-server capacity guarantee",
+  "members_per_guild": 50,
+  "synthetic_cached_members": 6500,
+  "python311_tls_exit": 0,
+  "startup_seconds": 15.93770180300271,
+  "health": {
+    "status": "ok",
+    "bot": "CloudTIX",
+    "bot_ready": true,
+    "bot_responsive": true,
+    "guild_count": 130,
+    "dashboard": "external"
+  },
+  "load": {
+    "users": 40,
+    "requests": 120,
+    "seconds": 5.506013854002958,
+    "requests_per_second": 21.794351264255923,
+    "response_bytes": 57520,
+    "mean_response_bytes": 479.3333333333333,
+    "mean_seconds": 1.772311708541747,
+    "p95_seconds": 5.211500913999771,
+    "http_status_counts": {
+      "200": 120
+    },
+    "server_error_fraction": 0.0,
+    "meaning": "real local HTTP load on current Python API; synthetic cached guilds/members, no configured heavy-feature channels; HTTP application response bytes, NOT TLS/IP/provider egress"
+  },
+  "resources": {
+    "BlockIO": "0B / 45.1kB",
+    "CPUPerc": "34.89%",
+    "Container": "cloudtix-free-app-5638",
+    "ID": "7f08bba757c1",
+    "MemPerc": "49.57%",
+    "MemUsage": "242.1MiB / 488.3MiB",
+    "Name": "cloudtix-free-app-5638",
+    "NetIO": "0B / 0B",
+    "PIDs": "93"
+  },
+  "process_tree": "[{\"name\": \"python3\", \"rss\": 46415872}, {\"name\": \"python3\", \"rss\": 272199680}, {\"name\": \"python\", \"rss\": 13733888}]",
+  "shutdown": {
+    "exit_code": 0,
+    "oom_killed": false
+  },
+  "passed": true,
+  "loaded_cogs": 172
+}
