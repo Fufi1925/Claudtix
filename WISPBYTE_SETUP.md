@@ -13,8 +13,12 @@ CloudTIX-Funktionen ist damit nicht zugesagt.
    Knowledge Base bestätigt Python-Images, aber keine verbindliche Versionsliste.
    Im tatsächlichen Panel prüfen. FFmpeg und libopus müssen vorhanden sein;
    der Launcher stoppt sonst mit einer klaren Meldung, statt Audio abzuschalten.
-   Node muss für die vorhandenen JavaScript-Testerfälle ebenfalls verfügbar sein;
-   es startet dadurch kein zweites dauerhaftes Web-/Bot-System auf Wispbyte.
+   Node wird für die vorhandenen JavaScript-Testerfälle benötigt. Fehlt es im
+   Python-Image, installiert `--install` einmalig Node 24.22.1 lokal aus dem
+   offiziellen, per fest hinterlegtem SHA256 geprüften Linux-Archiv. Kein Root
+   oder Imagewechsel nötig; kein zweiter dauerhafter Web-/Bot-Prozess. Bei späteren
+   Starts wird die lokale Installation geprüft und wiederverwendet. Vorübergehend
+   sind dafür 300 MiB freier Platz erforderlich; danach bleibt nur Node samt Lizenz.
 3. Files öffnen. Das bereinigte `CloudTIX-Wispbyte-kostenlos.zip` hochladen und
    entpacken, sodass `hosting/`, `bot/`, `louckup/` im Serverhauptverzeichnis liegen.
    Das ZIP erzeugt lokal `python hosting/wispbyte/package.py`. Keine eigenen

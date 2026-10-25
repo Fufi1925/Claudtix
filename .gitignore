@@ -90,3 +90,7 @@ desktop/*.exe
 desktop/*.test
 desktop/*.exe.sha256
 artifacts/
+
+# Private local Wispbyte Node runtime and interrupted installers.
+.node-wispbyte/
+.node-install-*/

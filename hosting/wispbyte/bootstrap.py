@@ -11,6 +11,10 @@ import ctypes.util
 import hashlib
 import json
 import os
+import platform
+import tarfile
+import tempfile
+import urllib.request
 from pathlib import Path
 import re
 import shutil
@@ -75,13 +79,88 @@ def environment(values):
     return values
 
 
+# Official Node LTS archives, SHA256 pinned from nodejs.org/dist/v24.22.1/.
+# Install only the node executable and LICENSE: no npm tree or extra daemon.
+NODE_VERSION = "24.22.1"
+NODE_ARCHIVES = {
+    "x86_64": ("x64", "6c172a9ab6718f7b801fb5a7bd486af2ee5e32758086a04b84fcce2aa77095e6"),
+    "aarch64": ("arm64", "dbabf7a1cbf947e6059ffad2c27b80041db97dea1e553b62afdee7f13fca336e"),
+}
+
+
+def local_node():
+    directory = ROOT / ".node-wispbyte"
+    executable = directory / "bin/node"
+    manifest = directory / "sha256"
+    if directory.is_symlink() or executable.parent.is_symlink() or executable.is_symlink() or manifest.is_symlink():
+        raise SetupError("Unsicherer lokaler Node-Pfad.")
+    if executable.is_file() and manifest.is_file():
+        if hashlib.sha256(executable.read_bytes()).hexdigest() != manifest.read_text().strip():
+            raise SetupError("Lokale Node-Prüfsumme stimmt nicht. Installation prüfen.")
+        return executable
+    return None
+
+
+def use_local_node():
+    executable = local_node()
+    if executable:
+        os.environ["PATH"] = str(executable.parent) + os.pathsep + os.environ.get("PATH", os.defpath)
+    return executable
+
+
+def install_node():
+    """No root/image change, only during explicit --install; never at startup."""
+    if use_local_node() or shutil.which("node"):
+        return
+    if platform.system() != "Linux" or platform.machine() not in NODE_ARCHIVES:
+        raise SetupError("Automatische Node-Installation unterstützt Linux x64/arm64; passende Runtime erforderlich.")
+    if shutil.disk_usage(ROOT).free < 300 * 1024 * 1024:
+        raise SetupError("Für die Node-Installation sind vorübergehend 300 MiB freier Speicher nötig.")
+    arch, digest = NODE_ARCHIVES[platform.machine()]
+    name = f"node-v{NODE_VERSION}-linux-{arch}"
+    url = f"https://nodejs.org/dist/v{NODE_VERSION}/{name}.tar.xz"
+    print(f"[Wispbyte] Node.js {NODE_VERSION} einmalig von nodejs.org laden und SHA256 prüfen …", flush=True)
+    with tempfile.TemporaryDirectory(prefix=".node-install-", dir=ROOT) as temporary:
+        folder = Path(temporary); archive = folder / "node.tar.xz"
+        total = 0; checksum = hashlib.sha256()
+        with urllib.request.urlopen(url, timeout=60) as response, archive.open("wb") as out:
+            if response.geturl() != url:
+                raise SetupError("Unerwartete Weiterleitung beim Node-Download.")
+            while chunk := response.read(128 * 1024):
+                total += len(chunk)
+                if total > 80 * 1024 * 1024:
+                    raise SetupError("Node-Download überschreitet das Größenlimit.")
+                checksum.update(chunk); out.write(chunk)
+        if checksum.hexdigest() != digest:
+            raise SetupError("SHA256 des offiziellen Node-Archivs stimmt nicht. Keine Ausführung.")
+        destination = folder / "runtime"; (destination / "bin").mkdir(parents=True)
+        with tarfile.open(archive, "r:xz") as source:
+            for relative in ("bin/node", "LICENSE"):
+                member = source.getmember(name + "/" + relative)
+                if not member.isfile() or member.size > 160 * 1024 * 1024:
+                    raise SetupError("Ungültiger Node-Archiveintrag.")
+                # Never extract paths/links from an archive: two explicit files.
+                with source.extractfile(member) as inp, (destination / relative).open("wb") as out:
+                    shutil.copyfileobj(inp, out, length=128 * 1024)
+        executable = destination / "bin/node"; executable.chmod(0o755)
+        if subprocess.check_output([str(executable), "--version"], text=True, timeout=10).strip() != "v" + NODE_VERSION:
+            raise SetupError("Die geprüfte Node-Version ist auf dieser Runtime nicht ausführbar.")
+        (destination / "sha256").write_text(hashlib.sha256(executable.read_bytes()).hexdigest() + "\n")
+        if (ROOT / ".node-wispbyte").exists():
+            raise SetupError("Unvollständige Node-Installation gefunden. Vor einer Reparatur prüfen.")
+        destination.rename(ROOT / ".node-wispbyte")
+    use_local_node()
+    print("[Wispbyte] Node lokal bereit; wird bei weiteren Starts wiederverwendet.", flush=True)
+
+
 def runtime_check():
+    use_local_node()
     if sys.version_info[:2] not in {(3, 11), (3, 12)}:
         raise SetupError("Python 3.11 oder 3.12 auswählen; nur diese Runtimes wurden geprüft.")
     if not shutil.which("ffmpeg") or not ctypes.util.find_library("opus"):
         raise SetupError("Die gewählte Runtime benötigt FFmpeg und libopus für Voice. Keine Audiofunktion wird heimlich abgeschaltet.")
     if not shutil.which("node"):
-        raise SetupError("Node wird für die bestehenden Tester-/JavaScript-Selbsttests benötigt. Eine kompatible Runtime bereitstellen; das Dashboard läuft trotzdem ausschließlich auf Vercel.")
+        raise SetupError("Node wird für die bestehenden Tester-/JavaScript-Selbsttests benötigt. Zuerst --install ausführen; das Dashboard bleibt auf Vercel.")
     subprocess.run(["ffmpeg", "-version"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=True, timeout=10)
 
 
@@ -142,6 +221,7 @@ def main():
         actions.add_argument("--" + name, action="store_true")
     args = parser.parse_args()
     if args.install:
+        install_node()
         runtime_check()
         print("[Wispbyte] Abhängigkeiten bereit:", install().relative_to(ROOT))
         return 0
@@ -152,6 +232,8 @@ def main():
     load_dotenv(ROOT / ".env", override=False)
     values = environment(os.environ)
     runtime_check()
+    # Preserve the verified local runtime path in venv re-exec and bot children.
+    values["PATH"] = os.environ.get("PATH", os.defpath)
     if args.check:
         print("[Wispbyte] Offline-Konfiguration gültig. Kein Netzwerkzugriff, keine Bot-Anmeldung.")
         return 0

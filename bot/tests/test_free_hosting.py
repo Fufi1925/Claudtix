@@ -17,6 +17,53 @@ spec.loader.exec_module(launcher)
 
 
 class FreeHostingTest(unittest.TestCase):
+    def node_fixture(self):
+        import io, tarfile, hashlib
+        payload = io.BytesIO()
+        with tarfile.open(fileobj=payload, mode="w:xz") as archive:
+            for name, content in [("bin/node", b"synthetic-executable"), ("LICENSE", b"synthetic-license")]:
+                info = tarfile.TarInfo("node-v" + launcher.NODE_VERSION + "-linux-x64/" + name)
+                info.size = len(content); archive.addfile(info, io.BytesIO(content))
+        return payload.getvalue(), hashlib.sha256(payload.getvalue()).hexdigest()
+
+    def test_node_install_verifies_and_reuses_without_download(self):
+        import io
+        payload, digest = self.node_fixture()
+        response = io.BytesIO(payload)
+        response.geturl = lambda: f"https://nodejs.org/dist/v{launcher.NODE_VERSION}/node-v{launcher.NODE_VERSION}-linux-x64.tar.xz"
+        with tempfile.TemporaryDirectory() as directory, patch.object(launcher, "ROOT", Path(directory)), patch.dict(os.environ, {"PATH":os.defpath}):
+            with patch.object(launcher.platform, "system", return_value="Linux"), patch.object(launcher.platform, "machine", return_value="x86_64"), patch.dict(launcher.NODE_ARCHIVES, {"x86_64":("x64", digest)}), patch.object(launcher.shutil, "which", return_value=None), patch.object(launcher.urllib.request, "urlopen", return_value=response) as download, patch.object(launcher.subprocess, "check_output", return_value="v"+launcher.NODE_VERSION+"\n"):
+                launcher.install_node()
+                self.assertEqual(launcher.local_node().read_bytes(), b"synthetic-executable")
+                launcher.install_node()
+                self.assertEqual(download.call_count, 1)
+                launcher.local_node().write_bytes(b"tampered")
+                with self.assertRaisesRegex(launcher.SetupError, "Prüfsumme"):
+                    launcher.use_local_node()
+
+    def test_bad_node_archive_never_executes_or_installs(self):
+        import io
+        response = io.BytesIO(b"bad")
+        response.geturl = lambda: f"https://nodejs.org/dist/v{launcher.NODE_VERSION}/node-v{launcher.NODE_VERSION}-linux-x64.tar.xz"
+        with tempfile.TemporaryDirectory() as directory, patch.object(launcher, "ROOT", Path(directory)), patch.object(launcher.platform, "system", return_value="Linux"), patch.object(launcher.platform, "machine", return_value="x86_64"), patch.object(launcher.shutil, "which", return_value=None), patch.object(launcher.urllib.request, "urlopen", return_value=response), patch.object(launcher.subprocess, "check_output") as execute:
+            with self.assertRaisesRegex(launcher.SetupError, "SHA256"):
+                launcher.install_node()
+            execute.assert_not_called()
+            self.assertFalse((Path(directory)/".node-wispbyte").exists())
+            self.assertEqual(list(Path(directory).iterdir()), [])
+
+    def test_unsupported_node_platform_fails_without_network(self):
+        with tempfile.TemporaryDirectory() as directory, patch.object(launcher, "ROOT", Path(directory)), patch.object(launcher.shutil, "which", return_value=None), patch.object(launcher.platform, "system", return_value="Unsupported"), patch.object(launcher.urllib.request, "urlopen") as download:
+            with self.assertRaises(launcher.SetupError):
+                launcher.install_node()
+            download.assert_not_called()
+
+    def test_local_node_path_survives_storage_environment_replacement(self):
+        with tempfile.TemporaryDirectory() as directory, patch.dict(os.environ, self.values() | {"PATH":"/synthetic/original"}, clear=True), patch.object(launcher, "ROOT", Path(directory)), patch.object(sys, "argv", ["bootstrap.py", "--check-storage"]):
+            with patch.object(launcher, "runtime_check", side_effect=lambda: os.environ.update(PATH="/synthetic/local-node/bin:/synthetic/original")), patch("database.postgres.Settings.from_environment"), patch("database.hosting.hydrate_existing_scope", return_value={"remote_writes":0}):
+                self.assertEqual(launcher.main(), 0)
+                self.assertEqual(os.environ["PATH"], "/synthetic/local-node/bin:/synthetic/original")
+
     def values(self):
         return {"TOKEN": "synthetic-never-login", "OWNER_IDS": "111111111111111111", "DASHBOARD_API_KEY": "s" * 40,
                 "AIVEN_DATABASE_URL": "synthetic", "AIVEN_CA_CERT": "synthetic", "CLOUDTIX_STORAGE_SCOPE": "a" * 64,

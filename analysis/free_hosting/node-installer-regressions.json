@@ -1,0 +1,27 @@
+{
+  "boundary": "disposable source copy; sanitized environment; loopback/Unix only",
+  "source_commit": "ea11e5835aef38a16af00233eea5ae54a6fc487b",
+  "tests": [
+    {
+      "test": "test_free_hosting.py",
+      "exit_code": 0,
+      "wall_seconds": 2.3514281739999205
+    },
+    {
+      "test": "test_self_test_sources.py",
+      "exit_code": 0,
+      "wall_seconds": 4.560471583000435
+    },
+    {
+      "test": "test_self_test_process.py",
+      "exit_code": 0,
+      "wall_seconds": 6.129916015999697
+    },
+    {
+      "test": "test_railway_optimization.py",
+      "exit_code": 0,
+      "wall_seconds": 0.8071136070002467
+    }
+  ],
+  "project": null
+}

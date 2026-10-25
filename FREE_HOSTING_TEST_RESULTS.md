@@ -73,7 +73,7 @@ Anwendungsbytes gemessen, nicht Ethernet/IP/TLS/Discord-Gateway-Bytes.
 
 ## Paket und 1-GB-Speicherbudget
 
-Das geprüfte ZIP ist **85.627.189 B** groß, entpackt **110.243.124 B**
+Das geprüfte ZIP ist **85.632.980 B** groß, entpackt **110.257.866 B**
 (einschließlich begrenztem, zunächst noch komprimiertem Tester-Quellarchiv).
 3.880 Quelldateien sind einzeln per SHA256 im Paketmanifest geprüft;
 die 870 inneren Testfixtures ebenfalls auf sichere Pfade/Dateitypen untersucht.
@@ -194,3 +194,28 @@ Blocker in [FREE_HOSTING_LIMITATIONS.md](FREE_HOSTING_LIMITATIONS.md) gelöst un
 echte Plattform-/OAuth-/Voiceabnahme sowie Datenbackup separat freigegeben sind.
 Backupcode ist kein Datenbankbackup. Der bestehende Main-/Railway-Stand bleibt
 erhalten; `kostenlos` ist die gesonderte Vorbereitung, kein zweiter Livebot.
+
+## Nachtrag: Python-Image ohne Node (Wispbyte-Panel)
+
+Das tatsächliche Panel zeigt ausschließlich Python-Images; der Clone war danach
+erfolgreich, aber der native Preflight stoppte wegen fehlendem Node. Der Installer
+ergänzt jetzt bei `--install` die offizielle Linux-x64/arm64-Version 24.22.1
+lokal unter `.node-wispbyte`. Archivhashes sind im Code gepinnt, TLS bleibt aktiv,
+es werden ausschließlich die beiden regulären Dateien `bin/node` und `LICENSE`
+übernommen. Kein Root, kein apt, kein zweiter Prozess, keine Ausführung bei
+falschem Hash. Neuinstallation nur ausdrücklich; spätere Starts verwenden die
+geprüfte lokale Datei auch in venv und Botkindprozessen. Lokale Runtime und
+Installationsreste sind von Git ausgeschlossen. 300 MiB temporärer Freiplatz
+wird vorab verlangt; Providerquoten sind damit nicht nachgewiesen.
+
+Echter lokaler Download und Ausführung bestanden: `v24.22.1`,
+126.879.696 B Node-Binärdatei, unveränderte Wiederverwendung ohne erneuten Download.
+Siehe `node-installer-real.json`. Beschädigtes Archiv wird vor Ausführung
+abgewiesen, nicht unterstützte Plattform greift nicht aufs Netz zu, Cachemanipulation
+wird erkannt und der PATH bleibt über den Speicherpreflight erhalten.
+Die betroffenen Hosting-/Tester-/Optimierungstestprogramme wurden erneut isoliert
+ausgeführt; `node-installer-regressions.json` enthält die Ergebnisse. Kein
+Produktionsstart und kein erneuter vollständiger Next-/PostgreSQL-Lauf für diesen
+rein Python-Launcher-bezogenen Nachtrag. Der vollständige Ausgangstest bleibt oben
+dokumentiert. Ein unisolierter Testaufruf blieb beim Import hängen, wurde beendet
+und durch den bestehenden netzgesperrten Testkopie-Runner ersetzt.
