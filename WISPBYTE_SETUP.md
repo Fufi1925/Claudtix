@@ -121,3 +121,20 @@ Quellen, geprüft am 24.10.2026:
 [Server Management](https://wispbyte.com/kb/server-management),
 [One Bot](https://wispbyte.com/kb/one-bot-per-server),
 [Startseite und Free-Ressourcen](https://wispbyte.com/).
+
+## Installation meldet ENOSPC trotz freier Server-Disk
+
+`[Errno 28] No space left on device` benennt nicht das betroffene Dateisystem.
+Auch ein separat begrenztes `/tmp`, ein kurzfristiger Platzbedarf oder eine
+Panelquota kann betroffen sein. Die aktuelle Version legt pips Download-,
+Entpack- und Builddateien über TMPDIR/TMP/TEMP in einem eigenen temporären
+Server-Unterordner ab und räumt ihn nach Erfolg oder regulärem Fehler auf.
+Kein permanenter pip-Cache, keine automatische Löschung bestehender Daten.
+
+Vor einem erneuten Versuch die Wispbyte-Neustartschleife mit **Stop** beenden,
+auf der GitHub-Seite Branch `kostenlos` **Pull**, danach das bisherige
+`bash hosting/wispbyte/start.sh --install` erneut starten. Bei Fehler die
+`[Speicher]`-Zeile und die letzten pip-Fehler prüfen. Dateisystemfreiplatz und
+Providerquote können abweichen. 1 GiB bleibt ein knappes, nicht garantiert
+ausreichendes Gesamtbudget. Der Installer steuert Wispbytes Restartpolicy nicht;
+keine künstliche Warteschleife wird zum Umgehen des Panels gestartet.

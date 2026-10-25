@@ -1,6 +1,12 @@
 {
  "commits": [
   {
+   "commit": "dd261d4eb8c22f6221da66ba7753a74dd5cacd29",
+   "at": "1792925010",
+   "subject": "Wispbyte: Node im Python-Image geprüft lokal ergänzen",
+   "body": "Das tatsächliche Wispbyte-Panel bietet nur Python-Images; der Installer stoppte\nnach erfolgreichem Git-Clone wegen der für vorhandene JS-Selbsttests benötigten\nNode-Laufzeit. --install ergänzt fehlendes Node jetzt ohne Root oder Imagewechsel\nunter .node-wispbyte. Offizielle Node-24.22.1-Linux-x64/arm64-Archive haben fest\nhinterlegte SHA256-Werte; vor erfolgreicher Prüfung wird nichts ausgeführt.\nNur die zwei regulären Dateien bin/node und LICENSE werden übernommen, keine\nArchivpfade oder Symlinks extrahiert. Temporäre Dateien werden aufgeräumt;\nGrößen-/Freiplatzgrenzen, Plattformprüfung und Versionsprobe bleiben verbindlich.\n\nNachfolgende Starts prüfen und verwenden die lokale Binärdatei ohne erneuten\nDownload. Der PATH bleibt auch bei venv-Reexec und Botkindprozessen erhalten.\nKein zusätzlicher Dienst, kein produktiver Botstart und keine Änderung an\nRailway oder main. Selbsttests und alle Hosting-Umschalt-/Datenprüfungen bleiben.\nLokale Runtime/Installationsreste sind ignoriert; Anleitungen, Limits,\nTestnachtrag und das lokal manifestgeprüfte Upload-Paket wurden aktualisiert.\n\nTatsächlich getestet: echter offizieller Download mit gepinntem SHA256,\nAusführung v24.22.1, erneute Wiederverwendung ohne Download; 15/15 isolierte\nHostingfälle mit ungültigem Archiv, manipulierter Datei, nicht unterstützter\nPlattform und PATH-Erhalt; vier betroffene Hosting-/Tester-/Optimierungsprogramme\nbestanden. Ein vorheriger unisolierter Test blieb beim Import hängen und wurde\nbeendet; Wiederholung über den vorhandenen netzgesperrten Testkopie-Runner grün.\nSecret-Scan unverändert nur 16 bekannte Test-/Beispiel-URI-Kandidaten; keine\nverbotenen privaten Dateien. Paketpfade, Typen, Archivintegrität und Manifesthashes\ngeprüft. Kein behaupteter Wispbyte-Livetest; tatsächliche Architektur, ABI,\nDownloadzugriff und kleiner Disketat müssen dort weiterhin passen.\n\n```diff\n- Im angebotenen Python-Image fehlte Node und die Installation stoppte.\n+ Der Installer ergänzt fehlendes Node aus einem offiziellen, SHA256-geprüften Archiv lokal.\n+ Weitere Starts verwenden die geprüfte Laufzeit ohne erneuten Download; Selbsttests bleiben erhalten.\n```"
+  },
+  {
    "commit": "ea11e5835aef38a16af00233eea5ae54a6fc487b",
    "at": "1792895826",
    "subject": "Kostenloses Hosting auf getrenntem Branch sicher vorbereiten",

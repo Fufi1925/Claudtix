@@ -1,0 +1,7 @@
+{
+  "boundary": "real offline pip/venv installation of synthetic local wheel; no external index, application login or production database",
+  "installed_import_value": 42,
+  "pip_check_passed": true,
+  "temporary_directory_cleaned": true,
+  "cached_repeat_unchanged": true
+}

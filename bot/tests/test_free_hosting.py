@@ -64,6 +64,39 @@ class FreeHostingTest(unittest.TestCase):
                 self.assertEqual(launcher.main(), 0)
                 self.assertEqual(os.environ["PATH"], "/synthetic/local-node/bin:/synthetic/original")
 
+    def install_fixture(self, directory):
+        root = Path(directory)
+        for name in ("bot/requirements.txt", "louckup/requirements.txt", "requirements-release.lock", "bot/requirements-test.txt", ".venv-wispbyte/bin/python"):
+            file = root/name; file.parent.mkdir(parents=True,exist_ok=True); file.write_text("synthetic")
+        return root
+
+    def test_pip_temp_uses_volume_is_cleaned_and_cached(self):
+        calls=[]
+        def run(command, **kwargs):
+            env=kwargs["env"]; folder=Path(env["TMPDIR"])
+            self.assertEqual(folder.parent, root)
+            self.assertTrue(folder.is_dir())
+            self.assertEqual(env["TMP"],str(folder)); self.assertEqual(env["TEMP"],str(folder))
+            self.assertIn("--no-cache-dir", command) if "install" in command else None
+            (folder/"download.tmp").write_bytes(b"synthetic")
+            calls.append(folder)
+        with tempfile.TemporaryDirectory() as directory:
+            root=self.install_fixture(directory)
+            with patch.object(launcher,"ROOT",root),patch.object(launcher.subprocess,"run",side_effect=run):
+                launcher.install(); launcher.install()
+            self.assertEqual(len(calls),2)  # install + check only; cached repeat does nothing
+            self.assertFalse(calls[0].exists())
+            self.assertTrue((root/".venv-wispbyte/.cloudtix-dependencies").is_file())
+
+    def test_failed_pip_cleans_temp_and_never_marks_success(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root=self.install_fixture(directory)
+            failure=launcher.subprocess.CalledProcessError(1,["synthetic-pip"])
+            with patch.object(launcher,"ROOT",root),patch.object(launcher.subprocess,"run",side_effect=failure),self.assertRaisesRegex(launcher.SetupError,"Panel Stop"):
+                launcher.install()
+            self.assertFalse((root/".venv-wispbyte/.cloudtix-dependencies").exists())
+            self.assertEqual(list(root.glob(".pip-install-*")),[])
+
     def values(self):
         return {"TOKEN": "synthetic-never-login", "OWNER_IDS": "111111111111111111", "DASHBOARD_API_KEY": "s" * 40,
                 "AIVEN_DATABASE_URL": "synthetic", "AIVEN_CA_CERT": "synthetic", "CLOUDTIX_STORAGE_SCOPE": "a" * 64,

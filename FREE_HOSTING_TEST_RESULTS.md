@@ -73,7 +73,7 @@ Anwendungsbytes gemessen, nicht Ethernet/IP/TLS/Discord-Gateway-Bytes.
 
 ## Paket und 1-GB-Speicherbudget
 
-Das geprüfte ZIP ist **85.632.980 B** groß, entpackt **110.257.866 B**
+Das geprüfte ZIP ist **85.635.562 B** groß, entpackt **110.264.946 B**
 (einschließlich begrenztem, zunächst noch komprimiertem Tester-Quellarchiv).
 3.880 Quelldateien sind einzeln per SHA256 im Paketmanifest geprüft;
 die 870 inneren Testfixtures ebenfalls auf sichere Pfade/Dateitypen untersucht.
@@ -219,3 +219,23 @@ Produktionsstart und kein erneuter vollständiger Next-/PostgreSQL-Lauf für die
 rein Python-Launcher-bezogenen Nachtrag. Der vollständige Ausgangstest bleibt oben
 dokumentiert. Ein unisolierter Testaufruf blieb beim Import hängen, wurde beendet
 und durch den bestehenden netzgesperrten Testkopie-Runner ersetzt.
+
+## Nachtrag: pip-Temporärspeicher
+
+Die Nutzeranzeige nach einem ENOSPC-Abbruch zeigt 435,8 MiB belegt und 588,2 MiB
+frei. Damit ist ein aktuell volles Servervolume nicht belegt; temporärer Peak,
+separates `/tmp`, Inodes oder Providerquoten bleiben mögliche Ursachen.
+Der Installer weist jetzt nur pip ein eigenes temporäres Verzeichnis unterhalb
+des Projektroots zu (TMPDIR/TMP/TEMP), meldet beide freien Dateisystemplätze
+ohne ENV-Werte und bereinigt seinen Ordner bei Erfolg oder regulärem Fehler.
+Fehler werden nicht als Erfolg markiert; die verständliche Meldung nennt auch
+Stop im Panel gegen automatische Wiederstarts. Die externe Restartpolicy wird
+nicht verändert und keine künstliche Endlosschleife eingeführt.
+
+17/17 Hostingfälle und die vier betroffenen Hosting-/Tester-/Optimierungsprogramme
+sind grün. Echte lokale Offline-pip-Installation eines synthetischen Wheels in
+einem eigenen venv, `pip check`, Import, Aufräumen und Cachewiederverwendung
+bestanden. Siehe `pip-temp-regressions.json` und `pip-temp-real.json`.
+Keine Behauptung, den konkreten Wispbyte-/tmp- oder Quotenfehler reproduziert
+oder die volle App dauerhaft in 1 GiB untergebracht zu haben. Kein neuer
+PostgreSQL-/Next-Komplettlauf für diese ausschließlich pip-bezogene Änderung.

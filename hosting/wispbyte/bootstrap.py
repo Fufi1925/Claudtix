@@ -176,8 +176,20 @@ def install():
     digest = hashlib.sha256(str(sys.version_info[:2]).encode() + b"".join(p.read_bytes() for p in requirements)).hexdigest()
     marker = directory / ".cloudtix-dependencies"
     if not marker.exists() or marker.read_text() != digest:
-        subprocess.run([str(interpreter), "-m", "pip", "install", "--no-cache-dir", "--disable-pip-version-check", "-c", str(requirements[2]), "-r", str(requirements[0]), "-r", str(requirements[1]), "-r", str(requirements[3])], cwd=ROOT, check=True)
-        subprocess.run([str(interpreter), "-m", "pip", "check"], check=True)
+        # Pterodactyl-style images may give /tmp a small separate tmpfs even
+        # while the server volume has room. All pip download/unpack/build files
+        # must use the server volume, not that unrelated temporary filesystem.
+        volume_free = shutil.disk_usage(ROOT).free // (1024 * 1024)
+        temp_free = shutil.disk_usage(tempfile.gettempdir()).free // (1024 * 1024)
+        print(f"[Speicher] Dateisystem frei: Server {volume_free} MiB; bisheriges Temp {temp_free} MiB. Panelquoten können abweichen.", flush=True)
+        with tempfile.TemporaryDirectory(prefix=".pip-install-", dir=ROOT) as temporary:
+            pip_env = dict(os.environ, TMPDIR=temporary, TMP=temporary, TEMP=temporary)
+            print("[Wispbyte] pip verwendet temporären Platz im Serververzeichnis; wird danach aufgeräumt.", flush=True)
+            try:
+                subprocess.run([str(interpreter), "-m", "pip", "install", "--no-cache-dir", "--disable-pip-version-check", "-c", str(requirements[2]), "-r", str(requirements[0]), "-r", str(requirements[1]), "-r", str(requirements[3])], cwd=ROOT, env=pip_env, check=True)
+                subprocess.run([str(interpreter), "-m", "pip", "check"], env=pip_env, check=True)
+            except subprocess.CalledProcessError:
+                raise SetupError("Paketinstallation fehlgeschlagen; siehe pip-Ausgabe oben. Bei 'No space left on device' Serverquota und freien Installationsplatz prüfen. Bei automatischen Neustarts im Panel Stop drücken; kein Bot wurde gestartet.") from None
         marker.write_text(digest)
     return interpreter
 
