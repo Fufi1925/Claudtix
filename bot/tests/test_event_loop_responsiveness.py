@@ -203,7 +203,8 @@ class WebsiteIndependenceTests(unittest.IsolatedAsyncioTestCase):
                 with patch.object(firewall,'evaluate',side_effect=sqlite3.OperationalError('database is locked')):
                     response=await client.get('/api/v1/bot/numbers',headers={'x-firewall-client-ip':'203.0.113.40'})
                     self.assertEqual(response.status_code,503,response.text)
-                self.assertEqual(warning.call_count,1)
+                storage_warnings = [call for call in warning.call_args_list if str(call.args[0]).startswith('Storage contention:')]
+                self.assertEqual(len(storage_warnings),1)
 
 
 if __name__ == '__main__':

@@ -41,7 +41,7 @@ function load(secret, origin, dedicated) {
   process.env.NEXTAUTH_URL = origin;
   process.env.WARTUNG = 'false';
   revoked = false;
-  for (const file of ['middleware.ts', 'lib/auth.ts', 'lib/auth-session.ts']) delete require.cache[path.join(root, file)];
+  for (const file of ['middleware.ts', 'lib/auth.ts', 'lib/auth-session.ts', 'lib/auth-checks.ts']) delete require.cache[path.join(root, file)];
   return { middleware: require('../middleware.ts').default, options: require('../lib/auth.ts').authOptions };
 }
 function cookie(origin, token) {
@@ -131,4 +131,30 @@ test('Railway auth logs retain the reason and omit credentials, tokens and state
   assert.equal(entries[0][1].providerId, 'discord');
   assert.equal(entries[1][1].message, 'state mismatch (values redacted)');
   assert(!JSON.stringify(entries).includes(marker));
+});
+
+test('parallel middleware and NextAuth checks share a cutoff while old and new sessions remain distinct', async () => {
+  const origin = 'https://dashboard.example.test';
+  const { middleware, options } = load(crypto.randomBytes(32).toString('hex'), origin, true);
+  const previousFetch = global.fetch; let sessionCalls = 0, banCalls = 0;
+  const cutoff = Date.now() - 5000;
+  global.fetch = async url => {
+    if (String(url).includes('/session-valid')) sessionCalls++;
+    if (String(url).includes('/access/check/')) banCalls++;
+    await new Promise(resolve => setTimeout(resolve, 20));
+    return new Response(JSON.stringify(String(url).includes('/session-valid') ? { revoked_before_ms: cutoff } :
+      String(url).includes('/access/check/') ? { banned: false } : { allowed: true }));
+  };
+  try {
+    const token = { sub: 'overlap-user', sessionIssuedAtMs: cutoff + 1000, authVersion: DASHBOARD_AUTH_VERSION };
+    const encoded = await encode({ secret: options.secret, token });
+    const cookies = cookie(origin, encoded);
+    const requests = await Promise.all(Array.from({ length: 20 }, () => middleware(request(origin, cookies))));
+    assert.ok(requests.every(response => response.status === 200));
+    const session = await options.callbacks.jwt({ token: { ...token }, account: null });
+    assert.equal(Boolean(session.sessionRevoked), false);
+    const old = await options.callbacks.jwt({ token: { ...token, sessionIssuedAtMs: cutoff - 1000 }, account: null });
+    assert.equal(old.sessionRevoked, true);
+    assert.equal(sessionCalls, 1); assert.equal(banCalls, 1);
+  } finally { global.fetch = previousFetch; }
 });

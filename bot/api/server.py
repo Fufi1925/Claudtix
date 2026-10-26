@@ -27,6 +27,7 @@ from utils import owner_louckup as owner_louckup_store
 from utils import owner_oauth, account_security
 from api.dependencies import verify_api_key, limiter, get_bot_loop, get_bot, run_on_bot_loop
 from api.loop_bridge import BotLoopMiddleware
+from api.request_logging import RequestLogPolicy
 from api.db_manager import db_manager
 from api.schema_guard import ensure_schema
 from utils import feature_flags
@@ -258,20 +259,15 @@ def create_app() -> FastAPI:
         openapi_url=None,
     )
 
+    request_log_policy = RequestLogPolicy()
+
     @app.middleware("http")
     async def log_requests(request: Request, call_next):
-        start_time = time.time()
+        start_time = time.perf_counter()
         response = await call_next(request)
-        process_time = time.time() - start_time
-        duration_ms = round(process_time * 1000, 2)
-        log_data = {
-            "timestamp": time.strftime('%Y-%m-%d %H:%M:%S'),
-            "method": request.method,
-            "path": request.url.path,
-            "status_code": response.status_code,
-            "duration_ms": duration_ms,
-        }
-        logger.info(json.dumps(log_data))
+        duration_ms = (time.perf_counter() - start_time) * 1000
+        request_log_policy.emit(logger, request.method, request.url.path,
+                                response.status_code, duration_ms)
 
         # Feeds dashboard_performance_metrics and slow_query_detector.
         try:

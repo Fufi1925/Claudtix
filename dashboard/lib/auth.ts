@@ -1,4 +1,4 @@
-import { backendApiBaseUrl, backendFetch } from "@/lib/backend-url";
+import { fetchSessionRevokedBefore } from "@/lib/auth-checks";
 import DiscordProvider from "next-auth/providers/discord";
 import { AuthOptions } from "next-auth";
 import { getAuthSecret } from "@/lib/auth-session";
@@ -26,31 +26,10 @@ const DISCORD_CLIENT_SECRET = (
   process.env.DISCORD_CLIENT_SECRET ||
   ""
 ).trim();
-const API_BASE_URL =
-  backendApiBaseUrl();
-
-const revocationCache = new Map<string, { before: number; expires: number }>();
-
 async function revokedBefore(userId: string): Promise<number | null> {
-  const now = Date.now();
-  const cached = revocationCache.get(userId);
-  if (cached && cached.expires > now) return cached.before;
-  try {
-    const headers: Record<string, string> = {};
-    const key = process.env.DASHBOARD_API_KEY || "";
-    if (key) headers.Authorization = `Bearer ${key}`;
-    const response = await backendFetch(
-      `${API_BASE_URL}/bot/account/${userId}/session-valid?issued_at_ms=0`,
-      { headers, cache: "no-store", signal: AbortSignal.timeout(2000) },
-    );
-    if (!response.ok) return null;
-    const data = await response.json();
-    const before = Number(data?.revoked_before_ms || 0);
-    revocationCache.set(userId, { before, expires: now + 15_000 });
-    return before;
-  } catch {
-    // Ein Ausfall der Bot-API darf nicht alle Konten abmelden. Sobald sie
-    // wieder antwortet, greift der Widerruf spätestens nach 15 Sekunden.
+  try { return await fetchSessionRevokedBefore(userId); }
+  catch {
+    // Preserve outage handling; failed reads are never stored as a verified zero.
     return null;
   }
 }

@@ -28,7 +28,10 @@ from utils.config import *
 if TYPE_CHECKING:
     from core.universitybot import universitybot
 
+from api.read_flights import ReadFlights
+
 router = APIRouter()
+_security_reads = ReadFlights()
 
 def _fleet_guilds(bot):
     guilds = getattr(getattr(bot, "_connection", None), "guilds", None)
@@ -443,8 +446,8 @@ async def account_session_valid(user_id: int, issued_at_ms: int = 0):
     from utils import account_security, dashboard_settings
 
     personal,global_cutoff=await asyncio.gather(
-        asyncio.to_thread(account_security.revoked_before,str(user_id)),
-        asyncio.to_thread(dashboard_settings.revoked_before))
+        _security_reads.run(('personal', user_id), lambda: asyncio.to_thread(account_security.revoked_before, str(user_id))),
+        _security_reads.run('global', lambda: asyncio.to_thread(dashboard_settings.revoked_before)))
     revoked=max(personal,global_cutoff)
     return {
         "valid": not revoked or int(issued_at_ms or 0) > revoked,

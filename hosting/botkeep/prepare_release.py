@@ -68,6 +68,9 @@ def prepare(output, tag=None):
     files = [archive, output/'restore.py', small_starter, output/'Startbefehl.txt', output/'LIESMICH.md']
     (output/'SHA256SUMS.txt').write_text(''.join(hashlib.sha256(p.read_bytes()).hexdigest()+'  '+p.name+'\n' for p in files))
     notes = ('Vollständige Wiederherstellung nach gelöschten Botkeep-Dateien.\n\n'
+             'Dieses Quellpaket enthält die Bündelung gleichzeitiger Sitzungs-/Sperrprüfungen '
+             'und die Begrenzung wiederholter langsamer API-Erfolgslogs. Der Website-Anteil '
+             'wird separat auf Vercel veröffentlicht.\n\n'
              'Den Inhalt von Startbefehl.txt als Startkommando des bestehenden Python-Servers übernehmen. '
              'Quellen und Starter werden mit SHA256 geprüft. Danach einmalig Abhängigkeiten installieren und '
              'den normalen Botstart übernehmen; vorhandene Quellen werden bei Neustarts wiederverwendet. '

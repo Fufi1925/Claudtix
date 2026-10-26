@@ -1,3 +1,5 @@
+import { backendApiBaseUrl } from "@/lib/backend-url";
+import { fetchSessionRevokedBefore, fetchDashboardBan } from "@/lib/auth-checks";
 import { websiteOrigin } from "@/lib/website";
 import { previewByPath, previewBySlug } from "@/lib/link-previews";
 import { loginDestination, loginUrl } from "@/lib/auth-navigation";
@@ -86,67 +88,21 @@ function maintenanceGate(request: NextRequest): NextResponse | null {
   return NextResponse.rewrite(new URL("/wartung", request.url));
 }
 
-const API_BASE_URL =
-  process.env.API_BASE_URL || `http://127.0.0.1:${process.env.PORT || 8080}/api/v1`;
-
-/**
- * Tiny cache so a click-heavy user does not trigger one API call per request.
- * Lives per edge instance; 15 seconds is short enough for a ban to feel
- * immediate.
- */
-const banCache = new Map<string, { banned: boolean; reason: string; expires: number }>();
-const validityCache = new Map<string, { valid: boolean; expires: number }>();
-const BAN_TTL_MS = 15_000;
-const VALIDITY_TTL_MS = 15_000;
+const API_BASE_URL = backendApiBaseUrl();
 
 async function isSessionValid(userId: string, issuedAtMs: number): Promise<boolean> {
   if (!issuedAtMs) return true; // Existing sessions are upgraded by the NextAuth JWT callback.
-  const cacheKey = `${userId}:${issuedAtMs}`;
-  const now = Date.now();
-  const cached = validityCache.get(cacheKey);
-  if (cached && cached.expires > now) return cached.valid;
-
   try {
-    const headers: Record<string, string> = {};
-    const key = process.env.DASHBOARD_API_KEY || "";
-    if (key) headers.Authorization = `Bearer ${key}`;
-    const res = await fetch(
-      `${API_BASE_URL}/bot/account/${encodeURIComponent(userId)}/session-valid?issued_at_ms=${issuedAtMs}`,
-      { headers, cache: "no-store", signal: AbortSignal.timeout(2000) },
-    );
-    if (!res.ok) return true; // API outages must not lock every account.
-    const valid = Boolean(((await res.json()) as { valid?: boolean }).valid);
-    validityCache.set(cacheKey, { valid, expires: now + VALIDITY_TTL_MS });
-    return valid;
+    const before = await fetchSessionRevokedBefore(userId);
+    return !before || issuedAtMs > before;
   } catch {
-    return true;
+    return true; // Preserve existing outage policy, without caching a failed read.
   }
 }
 
 async function isBanned(userId: string): Promise<{ banned: boolean; reason: string }> {
-  const now = Date.now();
-  const cached = banCache.get(userId);
-  if (cached && cached.expires > now) return { banned: cached.banned, reason: cached.reason };
-
-  try {
-    const headers: Record<string, string> = { "Content-Type": "application/json" };
-    const key = process.env.DASHBOARD_API_KEY || "";
-    if (key) headers.Authorization = `Bearer ${key}`;
-
-    const res = await fetch(`${API_BASE_URL}/access/check/${userId}`, {
-      headers,
-      cache: "no-store",
-    });
-    if (!res.ok) return { banned: false, reason: "" };
-
-    const data = (await res.json()) as { banned?: boolean; reason?: string };
-    const state = { banned: Boolean(data.banned), reason: data.reason || "" };
-    banCache.set(userId, { ...state, expires: now + BAN_TTL_MS });
-    return state;
-  } catch {
-    // Fail open: a bot API hiccup must not lock everyone out.
-    return { banned: false, reason: "" };
-  }
+  try { return await fetchDashboardBan(userId); }
+  catch { return { banned: false, reason: "" }; }
 }
 
 /** The signed-in checks, unchanged. Only runs on the protected paths. */

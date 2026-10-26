@@ -8,6 +8,12 @@ on:
       - hosting/tests/test_botkeep_restore.py
       - hosting/tests/test_botkeep_start_command.py
       - hosting/wispbyte/package.py
+      - bot/api/read_flights.py
+      - bot/api/request_logging.py
+      - bot/api/routes/access.py
+      - bot/api/routes/bot.py
+      - bot/api/server.py
+      - bot/tests/test_auth_read_flights.py
 permissions:
   contents: write
 concurrency:

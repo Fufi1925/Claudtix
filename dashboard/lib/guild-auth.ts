@@ -1,3 +1,4 @@
+import { fetchDashboardBan, rememberDashboardDenial } from "@/lib/auth-checks";
 import { backendApiBaseUrl, backendFetch } from "@/lib/backend-url";
 /**
  * Guild authorization helpers.
@@ -400,44 +401,14 @@ export async function fetchTeamAccess(
    session gets through.
    ──────────────────────────────────────────────────────────────────────── */
 
-const banCache = new Map<string, { banned: boolean; reason: string; expires: number }>();
-/** Short TTL: a ban must take effect quickly, but not cost a round trip per request. */
-const BAN_CACHE_TTL_MS = 15_000;
-
 export interface BanState {
   banned: boolean;
   reason: string;
 }
 
 export async function fetchBanState(userId: string): Promise<BanState> {
-  const now = Date.now();
-  const cached = banCache.get(userId);
-  if (cached && cached.expires > now) {
-    return { banned: cached.banned, reason: cached.reason };
-  }
-
-  try {
-    const headers: Record<string, string> = { "Content-Type": "application/json" };
-    const key = process.env.DASHBOARD_API_KEY || "";
-    if (key) headers.Authorization = `Bearer ${key}`;
-
-    const res = await backendFetch(`${API_BASE_URL}/access/check/${userId}`, {
-      headers,
-      cache: "no-store",
-    });
-    if (!res.ok) {
-      // Fail open on a transport error, otherwise a hiccup in the bot API
-      // would lock every user out of their own dashboard.
-      return cached ? { banned: cached.banned, reason: cached.reason } : { banned: false, reason: "" };
-    }
-
-    const data = (await res.json()) as { banned: boolean; reason?: string };
-    const state = { banned: Boolean(data.banned), reason: data.reason || "" };
-    banCache.set(userId, { ...state, expires: now + BAN_CACHE_TTL_MS });
-    return state;
-  } catch {
-    return cached ? { banned: cached.banned, reason: cached.reason } : { banned: false, reason: "" };
-  }
+  try { return await fetchDashboardBan(userId); }
+  catch { return { banned: false, reason: "" }; }
 }
 
 /** Records a sign-in with the bot and reports whether the user is banned. */
@@ -468,7 +439,7 @@ export async function recordLogin(
 
     const data = (await res.json()) as { banned?: boolean };
     if (data.banned) {
-      banCache.set(userId, { banned: true, reason: "", expires: Date.now() + BAN_CACHE_TTL_MS });
+      rememberDashboardDenial(userId);
     }
     return Boolean(data.banned);
   } catch {

@@ -34,7 +34,10 @@ from utils import user_lookup, account_security, dashboard_settings
 if TYPE_CHECKING:
     from core.universitybot import universitybot
 
+from api.read_flights import ReadFlights
+
 router = APIRouter()
+_ban_reads = ReadFlights()
 
 MANAGE_GUILD = 0x20
 ADMINISTRATOR = 0x8
@@ -532,6 +535,10 @@ async def delete_login(
 @router.get("/check/{user_id}", summary="Is this user banned?")
 async def check_user(user_id: str):
     """Cheap endpoint used by the dashboard middleware on every request."""
+    return await _ban_reads.run(user_id, lambda: _read_user_ban(user_id))
+
+
+async def _read_user_ban(user_id: str):
     await access.load()
     ban = access.get_ban(user_id)
 
