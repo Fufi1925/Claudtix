@@ -1,6 +1,12 @@
 {
  "commits": [
   {
+   "commit": "2402b73a94ed1101e06150e6e154f020de3ec8ec",
+   "at": "1793013188",
+   "subject": "Kostenlos: Verwaltungsseiten erst nach Serverauswahl laden",
+   "body": "Die Serverkarten verwendeten Next.js-Link-Vorladen ohne Einschränkung. Damit\nkann die bloße Anzeige zahlreicher Serverkarten bereits RSC-Aufrufe für deren\nVerwaltungsseiten samt Sitzungs-/Sperr- und Server-/Setupprüfungen verursachen.\nDas passt zum Muster vieler verschiedener Guild-IDs im gemeldeten Log; eine\nproduktive Browseraufzeichnung des konkreten Nutzervorgangs liegt nicht vor.\n\nDie installierten Serverkarten setzen prefetch=false. Ihre Zielseite wird beim\nAnklicken geladen. Namen, Icons, Suche, Sortierung, Premium-Kennzeichnung,\nEinladungslinks und Animationen bleiben erhalten. Es werden keine neuen Daten\nabgelegt und keine Rechteprüfung entfernt. Der zusätzliche Fix ergänzt die\nbereits veröffentlichten Bündelungen der Sicherheitsprüfungen im API-Paket\nbotkeep-recovery-02e4dd44. Dieses Botkeep-Paket bleibt passend; die kleine Änderung\nbetrifft ausschließlich die separat auf Vercel gebaute Website.\n\nTatsächlich geprüft: beide bestehenden Guild-Picker-Latenz-/Fehlerzustandstests\nbestanden; TypeScript-Projektprüfung tsc --noEmit --incremental false bestanden.\nKeine neue Testdatei für diese einzelne Link-Einstellung. Vor dem Commit das\nvollständige Testerarchiv mit python tools/freeze_history.py aktualisiert.\nNur kostenlos wird gepusht. Der Vercel-Build und die öffentliche Prüfung dieses\nCommits erfolgen nach dem Push, nicht als bereits erfolgte Live-Bestätigung.\n\n```diff\n- Sichtbare Serverkarten konnten Verwaltungsseiten automatisch vorladen.\n+ Serverdetails werden erst beim Anklicken der jeweiligen Karte geladen.\n```"
+  },
+  {
    "commit": "02e4dd4402f044df7d526eda214a7435d942fa1d",
    "at": "1793012897",
    "subject": "Kostenlos: parallele Sicherheitsprüfungen bündeln und API-Lograuschen senken",

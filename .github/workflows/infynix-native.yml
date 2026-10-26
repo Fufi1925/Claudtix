@@ -1,0 +1,54 @@
+name: Infynix native runtime
+on:
+  push:
+    branches: [kostenlos]
+    paths:
+      - .github/workflows/infynix-native.yml
+      - hosting/infynix/**
+      - hosting/tests/test_infynix_native.py
+      - INFYNIX_SETUP.md
+permissions:
+  contents: write
+concurrency:
+  group: infynix-native-${{ github.sha }}
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Read exact public source commit
+        env:
+          SOURCE_REPO: ${{ github.repository }}
+          SOURCE_SHA: ${{ github.sha }}
+        run: |
+          git init .
+          git remote add origin "https://github.com/${SOURCE_REPO}.git"
+          git fetch --depth=1 origin "$SOURCE_SHA"
+          git checkout --detach FETCH_HEAD
+      - name: Test archive guards and project discovery
+        run: python3 hosting/tests/test_infynix_native.py
+      - name: Build native tools from signed Alpine packages
+        run: |
+          docker build -f hosting/infynix/Dockerfile.native -t cloudtix-infynix-native:build hosting/infynix
+          mkdir -p "$RUNNER_TEMP/infynix-release"
+          docker run --rm --network none --mount "type=bind,src=$PWD/hosting/infynix/export-native.sh,dst=/export-native.sh,readonly" --mount "type=bind,src=$RUNNER_TEMP/infynix-release,dst=/out" cloudtix-infynix-native:build sh /export-native.sh
+          python3 hosting/infynix/prepare_release.py --output "$RUNNER_TEMP/infynix-release"
+      - name: Execute real native tools without root or host modifications
+        run: |
+          mkdir -p "$RUNNER_TEMP/infynix-probe"
+          cp "$RUNNER_TEMP/infynix-release/start.py" "$RUNNER_TEMP/infynix-probe/start.py"
+          docker run --rm --network none --user "$(id -u):$(id -g)" --read-only --tmpfs /tmp:rw,nosuid,nodev --mount "type=bind,src=$RUNNER_TEMP/infynix-probe,dst=/home/container" --mount "type=bind,src=$RUNNER_TEMP/infynix-release/native-musl-x86_64.tar.gz,dst=/native.tar.gz,readonly" --mount "type=bind,src=$PWD/hosting/infynix/verify_native.py,dst=/verify.py,readonly" --workdir /home/container python:3.11.14-alpine3.22 python /verify.py /home/container/start.py /native.tar.gz
+      - name: Publish checksum-pinned starter and native runtime
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          output="$RUNNER_TEMP/infynix-release"
+          tag="$(python3 -c 'import json,sys;print(json.load(open(sys.argv[1]))["tag"])' "$output/release.json")"
+          gh release create "$tag" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --draft --prerelease --title "CloudTIX Infynix native ${GITHUB_SHA:0:8}" --notes-file "$output/Release-notes.md"
+          gh release upload "$tag" --repo "$GITHUB_REPOSITORY" "$output/native-musl-x86_64.tar.gz" "$output/start.py" "$output/SHA256SUMS.txt" "$output/release.json"
+          mkdir -p "$RUNNER_TEMP/infynix-verify"
+          gh release download "$tag" --repo "$GITHUB_REPOSITORY" --dir "$RUNNER_TEMP/infynix-verify"
+          (cd "$RUNNER_TEMP/infynix-verify" && sha256sum -c SHA256SUMS.txt)
+          gh release edit "$tag" --repo "$GITHUB_REPOSITORY" --draft=false --prerelease
