@@ -1,0 +1,56 @@
+name: Botkeep recovery release
+on:
+  push:
+    branches: [kostenlos]
+    paths:
+      - .github/workflows/botkeep-recovery.yml
+      - hosting/botkeep/**
+      - hosting/tests/test_botkeep_restore.py
+      - hosting/tests/test_botkeep_start_command.py
+      - hosting/wispbyte/package.py
+permissions:
+  contents: write
+concurrency:
+  group: botkeep-recovery-${{ github.sha }}
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Read exact public source commit
+        env:
+          SOURCE_REPO: ${{ github.repository }}
+          SOURCE_SHA: ${{ github.sha }}
+        run: |
+          git init .
+          git remote add origin "https://github.com/${SOURCE_REPO}.git"
+          git fetch --depth=1 origin "$SOURCE_SHA"
+          git checkout --detach FETCH_HEAD
+      - name: Supply the pinned owner-test compiler
+        run: |
+          npm install --prefix "$RUNNER_TEMP/cloudtix-ts" --ignore-scripts --no-audit --no-fund typescript@5.9.3
+          ln -s "$RUNNER_TEMP/cloudtix-ts/node_modules" dashboard/node_modules
+      - name: Test recovery and generated startup
+        run: |
+          python3 hosting/tests/test_botkeep_restore.py
+          python3 hosting/tests/test_botkeep_start_command.py
+      - name: Build complete source archive
+        run: python3 hosting/botkeep/prepare_release.py --output "$RUNNER_TEMP/cloudtix-release"
+      - name: Stage, verify and publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          output="$RUNNER_TEMP/cloudtix-release"
+          tag="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["tag"])' "$output/release.json")"
+          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json isDraft > "$RUNNER_TEMP/existing-release.json" 2>/dev/null; then
+            python3 -c 'import json,sys; sys.exit(0 if json.load(open(sys.argv[1]))["isDraft"] else "Existing public release is immutable")' "$RUNNER_TEMP/existing-release.json"
+          else
+            gh release create "$tag" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --draft --prerelease --title "CloudTIX Botkeep recovery ${GITHUB_SHA:0:8}" --notes-file "$output/Release-notes.md"
+          fi
+          gh release upload "$tag" --repo "$GITHUB_REPOSITORY" --clobber "$output"/CloudTIX-Botkeep-Vollinstallation-*.zip "$output/restore.py" "$output/Startbefehl.txt" "$output/LIESMICH.md" "$output/SHA256SUMS.txt" "$output/release.json"
+          mkdir -p "$RUNNER_TEMP/cloudtix-verify"
+          gh release download "$tag" --repo "$GITHUB_REPOSITORY" --dir "$RUNNER_TEMP/cloudtix-verify"
+          (cd "$RUNNER_TEMP/cloudtix-verify" && sha256sum -c SHA256SUMS.txt)
+          gh release edit "$tag" --repo "$GITHUB_REPOSITORY" --draft=false --prerelease

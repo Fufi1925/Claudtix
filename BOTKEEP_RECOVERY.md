@@ -8,7 +8,7 @@ Verschlüsselungsschlüssel weiterverwenden.
 
 ## Einmaliger Einstieg in ein leeres Serververzeichnis
 
-Das GitHub-Release `botkeep-recovery-2026-10-26` enthält das vollständige
+Das GitHub-Release `botkeep-recovery-<Commitkurznummer>` enthält das vollständige
 Quellpaket, den Wiederhersteller `restore.py`, Prüfsummen und
 `Startbefehl.txt`. Den Inhalt dieser Textdatei als Startbefehl des bestehenden
 Python-Servers einsetzen. Der Befehl benötigt nur Python-Standardbibliothek;
@@ -59,3 +59,19 @@ TLS-PostgreSQL sind getrennt vom produktiven Botkeep-Rollout zu betrachten.
 Die ersten lokalen SFTP-Versuche scheiterten vor der Anmeldung; es erfolgte kein
 SFTP-Upload. Das hier beschriebene Verfahren verwendet normalen HTTPS-Quellbezug
 im bestehenden Hostingprozess und ändert keine Netzwerk-, Tarif- oder CPU-Grenzen.
+
+## Veröffentlichung
+
+Der Workflow `Botkeep recovery release` läuft bei passenden Änderungen auf
+`kostenlos` mit einem normalen öffentlichen Ubuntu-Runner. Er liest genau den
+auslösenden Commit, prüft den Wiederhersteller, baut das vollständige Paket und
+veröffentlicht mit dem kurzlebigen Repository-Token ausschließlich die
+Releaseartefakte dieses Repositorys. Keine Botkeep-Secrets werden an den Build
+übertragen. Der Token ist nur im Veröffentlichungsschritt als Umgebungsvariable
+verfügbar. Ein bereits öffentliches Release wird nicht überschrieben.
+
+Vor dem Freischalten werden die hochgeladenen Dateien erneut heruntergeladen
+und mit SHA256SUMS.txt verglichen. Der lokale Anhang-Upload scheiterte trotz
+funktionierendem Code-Push mit HTTP 401; der Build verwendet deshalb die
+normale GitHub-eigene Release-Veröffentlichung. Das zunächst angelegte leere
+lokale Entwurfsrelease zählt nicht als veröffentlichte Wiederherstellung.
