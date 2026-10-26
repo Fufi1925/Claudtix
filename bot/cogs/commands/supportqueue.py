@@ -144,6 +144,7 @@ class SupportQueue(Cog):
         epoch = store.settings_epoch()
         try:
             records = await store.get_many(self._connection, [guild.id for guild in self.client.guilds])
+            case_guilds = await support_cases.maintenance_guilds()
         except asyncio.CancelledError:
             raise
         except Exception:
@@ -153,7 +154,7 @@ class SupportQueue(Cog):
             return
         for guild in self.client.guilds:
             try:
-                await self.reconcile(guild, snapshot=(epoch, records.get(guild.id)))
+                await self.reconcile(guild, snapshot=(epoch, records.get(guild.id), guild.id not in case_guilds))
             except Exception:
                 LOGGER.exception("Reconcile failed for guild %s", guild.id)
 
@@ -175,7 +176,9 @@ class SupportQueue(Cog):
         async with lock:
             # Awaiting the guild lock may overlap a dashboard save. A changed
             # epoch always discards the snapshot. Voice/event reads never use it.
-            record = snapshot[1] if snapshot and snapshot[0] == store.settings_epoch() else None
+            snapshot_current = snapshot and snapshot[0] == store.settings_epoch()
+            record = snapshot[1] if snapshot_current else None
+            cases_absent = bool(snapshot_current and len(snapshot) > 2 and snapshot[2])
             if record is None:
                 record = await self.settings(guild.id)
             else:
@@ -205,7 +208,11 @@ class SupportQueue(Cog):
                 task = self._loops.get(guild.id)
                 if (not task or task.done()) and time.time() >= self._retry_at.get(guild.id, 0):
                     self._loops[guild.id] = asyncio.create_task(self._play(guild, channel))
-            await self.cases.reconcile(guild, record, present, enabled, opened)
+            # Never-used guilds need no per-guild case/history/room scans.
+            # A waiting member, a settings change, stored history/owned room,
+            # or a direct voice event always takes the complete fresh path.
+            if not cases_absent or present:
+                await self.cases.reconcile(guild, record, present, enabled, opened)
             await self._retire_panel(guild, record)
 
     async def handle_case_interaction(self, interaction):

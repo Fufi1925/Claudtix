@@ -38,7 +38,7 @@ def main():
     args = parser.parse_args(); output = args.output.resolve(); output.parent.mkdir(parents=True, exist_ok=True)
     if args.project:
         project = args.project.resolve(); work = project.parent
-        if project.name != "dashboard" or not str(work).startswith("/workspace/scratch/cloudtix-free-dashboard-"):
+        if project.name != "dashboard" or not str(work).startswith(("/workspace/scratch/cloudtix-free-dashboard-", "/tmp/cloudtix-free-dashboard-")):
             parser.error("Only a retained isolated fixture can be reused")
     else:
         work = Path(tempfile.mkdtemp(prefix="cloudtix-free-dashboard-", dir="/workspace/scratch"))
@@ -54,7 +54,7 @@ def main():
     if not (project / "node_modules").exists():
         shutil.copytree(ROOT / "dashboard/node_modules", project / "node_modules", symlinks=True)
     subprocess.run(["openssl", "req", "-x509", "-newkey", "rsa:2048", "-nodes", "-keyout", str(work / "server.key"), "-out", str(work / "server.crt"), "-days", "2", "-subj", "/CN=backend.example.test", "-addext", "subjectAltName=DNS:backend.example.test"], check=True, capture_output=True)
-    counter = {"requests":0, "request_bytes":0, "response_bytes":0, "bad_auth":0, "mode":"ok"}
+    counter = {"requests":0, "request_bytes":0, "response_bytes":0, "bad_auth":0, "mode":"ok", "public_previews":0}
     class Handler(BaseHTTPRequestHandler):
         def log_message(self, *_): pass
         def do_GET(self):
@@ -62,7 +62,11 @@ def main():
             counter["request_bytes"] += len(self.requestline.encode()) + len(str(self.headers).encode())
             if self.headers.get("Authorization") != "Bearer " + KEY:
                 counter["bad_auth"] += 1; self.send_response(401); self.end_headers(); return
-            if "session-valid" in self.path: data = {"valid":True, "revoked_before_ms":0}
+            if self.path == '/api/v1/bot/premium-preview':
+                counter['public_previews'] += 1
+                time.sleep(.15)  # measurable backend delay, fixture only
+                data = {'guilds':130,'users':6500,'command_uses':900,'application_id':OWNER,'emojis':{}}
+            elif "session-valid" in self.path: data = {"valid":True, "revoked_before_ms":0}
             elif "/access/check/" in self.path: data = {"banned":False, "reason":""}
             elif "/team/me/" in self.path: data = {"is_owner":any(self.path.endswith(user) for user in OWNERS), "permissions":[], "roles":[], "accessible_guilds":[], "highest_rank":0, "can_manage_owners":False}
             elif "oauth-policy" in self.path: data = {"scopes":["identify","guilds"]}
@@ -121,6 +125,16 @@ net.Socket.prototype.connect=function(...args){const options=net._normalizeArgs(
             except OSError: pass
             time.sleep(.1)
         assert response.status == 200, "Next liveness did not become healthy"
+        before_previews = counter['public_previews']
+        public_timings = []
+        for page in ('/', '/commands'):
+            started = time.monotonic()
+            page_response, _ = request(page)
+            assert page_response.status == 200, (page, page_response.status)
+            public_timings.append(time.monotonic()-started)
+        assert counter['public_previews']-before_previews == 1, 'Public pages did not share the actual Next data cache'
+        result['public_preview_cache'] = {'pages':2, 'backend_requests':1, 'seconds':public_timings, 'ttl_seconds':60,
+                                          'boundary':'public link-preview counters/branding only; authenticated routes below must remain fresh and isolated'}
         route = "/api/bot/rp-assistant/200000000000000000"
         assert request(route)[0].status == 401, "Anonymous BFF request was not rejected"
         def cookie(user):

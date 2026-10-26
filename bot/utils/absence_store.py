@@ -226,15 +226,26 @@ async def guild_ids():
 
 async def runtime_state():
     async with connection() as db:
-        await db.execute("BEGIN IMMEDIATE")
         # A cancelled request/process may have sent a message before dying.
         # Expose the uncertainty; never automatically publish a second panel.
-        await db.execute("UPDATE absence_panels SET status='uncertain' WHERE status='publishing' AND claimed_at<?", (time.time()-60,))
-        await db.execute("DELETE FROM absence_panel_aliases WHERE created_at<?",(time.time()-600,))
+        # Most polls have nothing to reclaim. Avoid an authoritative writer
+        # lease/image serialization for a pair of no-op UPDATE/DELETEs. The
+        # write transaction rechecks both predicates, so concurrent publication
+        # or alias changes cannot be overwritten using this read snapshot.
+        now = time.time()
+        stale = await (await db.execute(
+            "SELECT 1 FROM absence_panels WHERE status='publishing' AND claimed_at<? "
+            "UNION ALL SELECT 1 FROM absence_panel_aliases WHERE created_at<? LIMIT 1",
+            (now-60, now-600),
+        )).fetchone()
+        if stale:
+            await db.execute("BEGIN IMMEDIATE")
+            await db.execute("UPDATE absence_panels SET status='uncertain' WHERE status='publishing' AND claimed_at<?", (now-60,))
+            await db.execute("DELETE FROM absence_panel_aliases WHERE created_at<?", (now-600,))
+            await db.commit()
         configured = [dict(row) for row in await (await db.execute("SELECT s.guild_id,s.settings,p.channel_id,p.message_id,p.status FROM absence_settings s LEFT JOIN absence_panels p ON s.guild_id=p.guild_id")).fetchall()]
         work = {int(row[0]) for row in await (await db.execute("SELECT guild_id FROM absence_notifications WHERE status='pending' OR (status='sending' AND claimed_at<?) UNION SELECT guild_id FROM absence_entries WHERE state='active' AND ends_at<=?", (time.time()-120,time.time()))).fetchall()}
         work.update(int(row[0]) for row in await (await db.execute("SELECT DISTINCT guild_id FROM absence_chat_logs WHERE status IN ('pending','posted') OR (status IN ('sending','moving') AND claimed_at<?)",(time.time()-120,))).fetchall())
-        await db.commit()
         return configured, work
 
 

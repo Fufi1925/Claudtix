@@ -64,6 +64,40 @@ class QueueTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(queue.humans(self.channel), {111,333})
         self.assertEqual(queue.humans(None), set())
 
+    async def test_empty_maintenance_skips_case_scans_but_voice_and_changes_do_not(self):
+        epoch = store.settings_epoch()
+        await self.cog.reconcile(self.guild, snapshot=(epoch, self.record, True))
+        self.cog.cases.reconcile.assert_not_awaited()
+        self.assertEqual(self.cog._status[100]['state'], 'idle')
+        # Stored history/owned rooms still receive cleanup and banner upgrades.
+        await self.cog.reconcile(self.guild, snapshot=(epoch, self.record, False))
+        self.cog.cases.reconcile.assert_awaited_once()
+        self.cog.cases.reconcile.reset_mock()
+        # Direct voice/event reconciliation never uses the empty poll snapshot.
+        await self.cog.reconcile(self.guild)
+        self.cog.cases.reconcile.assert_awaited_once()
+        self.cog.cases.reconcile.reset_mock()
+        store.invalidate_settings()
+        await self.cog.reconcile(self.guild, snapshot=(epoch, self.record, True))
+        self.cog.cases.reconcile.assert_awaited_once()
+
+    async def test_waiting_member_overrides_empty_case_snapshot(self):
+        self.channel.voice_states[111] = object()
+        self.cog._play = AsyncMock()
+        await self.cog.reconcile(self.guild, snapshot=(store.settings_epoch(), self.record, True))
+        self.cog.cases.reconcile.assert_awaited_once()
+        self.assertIn(111, store.waiting(100))
+
+    async def test_case_discovery_keeps_closed_history_and_orphaned_rooms(self):
+        from utils import support_cases
+        with tempfile.TemporaryDirectory() as directory, patch.object(support_cases, 'DB_PATH', str(Path(directory)/'cases.db')):
+            await support_cases.setup()
+            async with aiosqlite.connect(support_cases.DB_PATH) as db:
+                await db.execute("INSERT INTO support_cases(id,guild_id,user_id,created_at,updated_at,status,channel_id) VALUES('closed',100,1,0,0,'closed',500)")
+                await db.execute("INSERT INTO support_owned_rooms(channel_id,guild_id,case_id) VALUES(501,200,'old')")
+                await db.commit()
+            self.assertEqual(await support_cases.maintenance_guilds(), {100, 200})
+
     async def test_arrivals_share_one_player_and_last_departure_allows_rejoin(self):
         starts = []
         async def play(guild, channel):

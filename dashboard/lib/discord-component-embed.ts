@@ -1,5 +1,6 @@
 import { backendApiBaseUrl, backendFetch } from "@/lib/backend-url";
 import "server-only";
+import { unstable_cache } from "next/cache";
 
 import { brandAsset } from "@/lib/brand";
 import { SUPPORT_INVITE } from "@/lib/legal";
@@ -23,10 +24,10 @@ type LinkButton = {
   emoji?: { name: string; id?: string; animated?: boolean };
 };
 
-async function previewData(): Promise<PreviewData> {
-  const api = (
-    backendApiBaseUrl()
-  ).replace(/\/$/, "");
+// Only public link-preview numbers/branding are shared for 60 seconds.
+// No sessions, guild settings, permission decisions or user data enter here.
+// The backend URL is part of the key, so environments cannot share results.
+const previewData = unstable_cache(async (api: string): Promise<PreviewData> => {
   const key = process.env.DASHBOARD_API_KEY;
   try {
     const response = await backendFetch(`${api}/bot/premium-preview`, {
@@ -35,12 +36,17 @@ async function previewData(): Promise<PreviewData> {
       signal: AbortSignal.timeout(2000),
     });
     if (!response.ok) return {};
-    return await response.json();
+    const data = await response.json();
+    return {
+      guilds: data.guilds, users: data.users, command_uses: data.command_uses,
+      application_id: data.application_id, support_url: data.support_url,
+      emojis: data.emojis,
+    };
   } catch {
     // The public preview still renders while the bot is restarting.
     return {};
   }
-}
+}, ["cloudtix-public-component-preview-v1"], { revalidate: 60 });
 
 function publicUrl(value: string | undefined, fallback: string): string {
   try {
@@ -56,7 +62,7 @@ function publicUrl(value: string | undefined, fallback: string): string {
 export async function pageComponentEmbed(
   page: LinkPreviewPage,
 ): Promise<string> {
-  const data = await previewData();
+  const data = await previewData(backendApiBaseUrl());
   const origin = websiteOrigin();
   const url = (path: string) => new URL(path, origin).href;
   const pageUrl = url(page.path);

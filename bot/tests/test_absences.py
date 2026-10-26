@@ -311,6 +311,32 @@ class AbsenceTests(unittest.IsolatedAsyncioTestCase):
         await self.cog.publish(self.guild,"system",automatic=True)
         self.channel.send.assert_not_awaited()
 
+    async def test_idle_runtime_poll_uses_no_write_transaction(self):
+        from contextlib import asynccontextmanager
+        await store.settings(GID)  # initialize schema before measuring
+        statements = []
+        original = store.connection
+        @asynccontextmanager
+        async def traced():
+            async with original() as db:
+                await db.set_trace_callback(statements.append)
+                yield db
+        with patch.object(store, 'connection', traced):
+            await store.runtime_state()
+        self.assertTrue(statements)
+        self.assertFalse(any(sql.lstrip().upper().startswith(('BEGIN', 'UPDATE', 'DELETE', 'INSERT')) for sql in statements), statements)
+
+    async def test_runtime_poll_cleans_only_expired_aliases(self):
+        async with store.connection() as db:
+            await db.executemany('INSERT INTO absence_panel_aliases VALUES(?,?,?,?)',
+                                 [(str(GID),'old','channel',100), (str(GID),'fresh','channel',999)])
+            await db.commit()
+        with patch.object(store.time, 'time', return_value=1000):
+            await store.runtime_state()
+        async with store.connection() as db:
+            aliases = await (await db.execute('SELECT message_id FROM absence_panel_aliases')).fetchall()
+        self.assertEqual([row[0] for row in aliases], ['fresh'])
+
     async def test_restarted_maintenance_finishes_overdue_absence_and_sends_dm(self):
         with patch.object(store.time,"time",return_value=100000):await self.start(duration="1m")
         self.cog.cached.clear();store._initialized.discard(store.DB_PATH)

@@ -25,7 +25,15 @@ def main():
     parser.add_argument("--output", type=Path, default=ROOT / "analysis/free_hosting/stack.json")
     parser.add_argument("--storage-suite", action="store_true", help="Also rerun TLS regressions inside the pinned Python 3.11 image")
     parser.add_argument("--members-per-guild", type=int, default=50, help="Synthetic cached members per guild; 0 repeats the small baseline")
+    parser.add_argument("--startup-cpus", type=float, default=1.0)
+    parser.add_argument("--steady-cpus", type=float, default=.35)
+    parser.add_argument("--idle-seconds", type=int, default=0)
+    parser.add_argument("--warmup-seconds", type=int, default=0, help="Let startup maintenance settle before load/idle measurements")
+    parser.add_argument("--profile-startup", action="store_true", help="Profile main-thread startup CPU; fixture only")
+    parser.add_argument("--profile-storage", action="store_true", help="Count authoritative database work in the isolated fixture only")
     args = parser.parse_args()
+    if not all(.05 <= value <= 1 for value in (args.startup_cpus,args.steady_cpus)) or not all(0 <= value <= 60 for value in (args.idle_seconds,args.warmup_seconds)):
+        parser.error("CPU fractions must be .05–1 and idle/warmup seconds 0–60")
     output = args.output.resolve(); output.parent.mkdir(parents=True, exist_ok=True)
     env = dict(os.environ)
     for key in ("DOCKER_HOST", "DOCKER_CONTEXT", "DOCKER_TLS", "DOCKER_TLS_VERIFY", "DOCKER_CERT_PATH"):
@@ -36,7 +44,7 @@ def main():
         docker("image", "inspect", image)
     names = []
     if not 0 <= args.members_per_guild <= 500: parser.error("Use a bounded 0–500 synthetic members per guild")
-    result = {"boundary": "local 130 synthetic guilds; actual current bot/API/setup_hook with mocked Discord login, TLS PostgreSQL; no external Discord/Roblox/AI connections or production data; NOT a 130-live-server capacity guarantee", "members_per_guild":args.members_per_guild, "synthetic_cached_members":130*args.members_per_guild}
+    result = {"boundary": "local 130 synthetic guilds; actual current bot/API/setup_hook with mocked Discord login, TLS PostgreSQL; no external Discord/Roblox/AI connections or production data; NOT a 130-live-server capacity guarantee", "startup_cpus":args.startup_cpus,"steady_cpus":args.steady_cpus,"members_per_guild":args.members_per_guild, "synthetic_cached_members":130*args.members_per_guild}
     with tempfile.TemporaryDirectory(prefix="cloudtix-free-stack-", dir="/workspace/scratch") as temporary:
         folder = Path(temporary); source = folder / "source"; source.mkdir()
         spec = importlib.util.spec_from_file_location("copy_source", ROOT / "tools/optimization/verify.py")
@@ -48,6 +56,10 @@ def main():
         (fixture / "sitecustomize.py").write_text('''import sys
 if sys.argv[0].endswith('university_bot.py'):
  import asyncio,discord
+ _profile=None
+ if __import__('os').environ.get('CLOUDTIX_FIXTURE_PROFILE')=='1':
+  import cProfile,time
+  _profile=cProfile.Profile(timer=time.thread_time);_profile.enable()
  from unittest.mock import AsyncMock
  async def offline_start(self,*args,**kwargs):
   self._connection.user=discord.ClientUser(state=self._connection,data={'id':'111111111111111111','username':'LocalFixture','discriminator':'0','avatar':None,'bot':True})
@@ -62,6 +74,34 @@ if sys.argv[0].endswith('university_bot.py'):
    guild=discord.Guild(state=self._connection,data={'id':str(200000000000000000+n),'name':'Synthetic guild','roles':[],'channels':[],'emojis':[],'features':[],'owner_id':'111111111111111111','member_count':members,'members':users})
    self._connection._add_guild(guild)
   self._ready.set()
+  if __import__('os').environ.get('CLOUDTIX_FIXTURE_STORAGE_PROFILE')=='1':
+   import threading,time,json
+   from pathlib import Path
+   from database import runtime
+   counts={};guard=threading.Lock()
+   def wrap(name):
+    original=getattr(runtime.Connection,name)
+    def measured(connection,*args,**kwargs):
+     started=time.thread_time()
+     try:return original(connection,*args,**kwargs)
+     finally:
+      with guard:
+       record=counts.setdefault(name+':'+connection._path,[0,0.]);record[0]+=1;record[1]+=time.thread_time()-started
+    setattr(runtime.Connection,name,measured)
+   for name in ('_read_operation','_acquire','_release'):wrap(name)
+   async def save_profile():
+    while True:
+     await asyncio.sleep(5)
+     with guard:payload=json.dumps(counts)
+     Path('/data/storage-profile.json').write_text(payload)
+   asyncio.create_task(save_profile())
+  if _profile:
+   _profile.disable()
+   import json,pstats
+   from pathlib import Path
+   stats=pstats.Stats(_profile)
+   top=sorted(stats.stats.items(),key=lambda pair:pair[1][2],reverse=True)[:40]
+   Path('/data/startup-main-thread-profile.json').write_text(json.dumps({'meaning':'main thread CPU timer only, excludes API/SQLite worker CPU; synthetic startup','total_main_thread_cpu_seconds':stats.total_tt,'top_self_cpu':[{'file':key[0],'line':key[1],'function':key[2],'calls':value[1],'self_cpu_seconds':value[2],'cumulative_cpu_seconds':value[3]} for key,value in top]}))
   print('[fixture] real setup_hook finished; 130 synthetic guilds, no Discord login',flush=True)
   await asyncio.Event().wait()
  discord.Client.start=offline_start
@@ -107,7 +147,7 @@ print(json.dumps({'users':40,'requests':len(results),'seconds':elapsed,'requests
                   "CLOUDTIX_STORAGE_SCOPE": hashlib.sha256(("isolated-free-fixture:" + stamp).encode()).hexdigest(),
                   "TOKEN": "synthetic-never-used-for-login", "OWNER_IDS": "111111111111111111", "DASHBOARD_API_KEY": "synthetic-fixture-api-key-at-least-40-characters",
                   "CUSTOM_BOT_ENCRYPTION_KEY": "synthetic-existing-crypto-identity-at-least-40-characters", "NEXTAUTH_SECRET": "synthetic-session-secret-at-least-40-characters",
-                  "NEXTAUTH_URL": "https://frontend.example.test", "PORT": "8081", "DATA_DIR": "/data", "PYTHONPATH": "/fixture:/app/bot", "PYTHON_DOTENV_DISABLED": "1", "CLOUDTIX_CUTOVER_APPROVED": "1",
+                  "NEXTAUTH_URL": "https://frontend.example.test", "PORT": "8081", "DATA_DIR": "/data", "PYTHONPATH": "/fixture:/app/bot", "PYTHON_DOTENV_DISABLED": "1", "CLOUDTIX_CUTOVER_APPROVED": "1", "CLOUDTIX_FIXTURE_PROFILE": "1" if args.profile_startup else "0", "CLOUDTIX_FIXTURE_STORAGE_PROFILE": "1" if args.profile_storage else "0",
                   "EMOJI_SYNC": "false", "CLOUDTIX_EMOJI_SYNC": "false"}
         values["CLOUDTIX_FIXTURE_MEMBERS"] = str(args.members_per_guild)
         config = folder / "synthetic.env"; config.write_text("\n".join(k + "=" + v for k,v in values.items()) + "\n")
@@ -129,22 +169,49 @@ print(json.dumps({'users':40,'requests':len(results),'seconds':elapsed,'requests
             data_mount = "/data:rw,size=128m,uid=" + str(os.getuid()) + ",gid=" + str(os.getgid()) + ",mode=0700"
             docker("run", "--rm", "--user", identity, "--network", "container:"+pg, "--mount", mount, "--mount", app_mount, "--tmpfs", data_mount, "--env-file", str(config), "--entrypoint", "python", "cloudtix-main:release-locked", "/fixture/seed.py")
             started = time.monotonic()
-            docker("run", "-d", "--user", identity, "--name", app, "--network", "container:"+pg, "--memory", "512000000", "--cpus", "1", "--mount", mount, "--mount", app_mount, "--tmpfs", data_mount, "--env-file", str(config), "--entrypoint", "bash", "cloudtix-main:release-locked", "/app/hosting/wispbyte/start.sh", "--start")
+            docker("run", "-d", "--user", identity, "--name", app, "--network", "container:"+pg, "--memory", "512000000", "--cpus", str(args.startup_cpus), "--mount", mount, "--mount", app_mount, "--tmpfs", data_mount, "--env-file", str(config), "--entrypoint", "bash", "cloudtix-main:release-locked", "/app/hosting/wispbyte/start.sh", "--start")
             names.append(app)
             health = None
-            for _ in range(80):
+            deadline = time.monotonic() + 240
+            while time.monotonic() < deadline:
                 probe = docker("exec", app, "python", "-c", "import urllib.request,json; r=urllib.request.urlopen('http://127.0.0.1:8081/health',timeout=3);print(r.read().decode())", check=False, timeout=6)
                 if probe.returncode == 0:
                     health = json.loads(probe.stdout)
                     if health.get("bot_ready") and health.get("guild_count") == 130: break
+                elif docker("inspect", "--format", "{{.State.Running}}", app).stdout.strip() == "false":
+                    raise AssertionError("Fixture process exited before readiness; see stack-app.log")
                 time.sleep(.5)
             assert health and health["bot_ready"] and health["guild_count"] == 130, "Fixture startup failed"
             assert health["dashboard"] == "external"
             result["startup_seconds"] = time.monotonic() - started; result["health"] = health
-            # Emulate steady-state allocation after the startup CPU boost.
-            docker("update", "--cpus", "0.35", app)
-            result["load"] = json.loads(docker("exec", app, "python", "/fixture/load.py", timeout=180).stdout)
+            def cpu_usage():
+                counters=dict(line.split() for line in docker("exec", app, "cat", "/sys/fs/cgroup/cpu.stat").stdout.splitlines())
+                return int(counters['usage_usec']) / 1_000_000
+            result['startup_container_cpu_seconds'] = cpu_usage()
+            result['startup_average_one_core_percent'] = 100 * result['startup_container_cpu_seconds'] / result['startup_seconds']
+            result['cpu_measurement_boundary'] = 'container CPU includes launcher, backup, bot, API and diagnostic execs; excludes separate PostgreSQL; not provider accounting'
+            if args.profile_startup:
+                result['startup_profile'] = json.loads(docker("exec",app,"cat","/data/startup-main-thread-profile.json").stdout)
+            # CPU limits are LOCAL test conditions, never a Wispbyte setting.
+            docker("update", "--cpus", str(args.steady_cpus), app)
+            if args.warmup_seconds:
+                time.sleep(args.warmup_seconds)
+                result['warmup_seconds'] = args.warmup_seconds
+            cpu_before=cpu_usage(); wall_before=time.monotonic()
+            load = docker("exec", app, "python", "/fixture/load.py", timeout=180, check=False)
+            (output.parent / "stack-load.log").write_text(load.stdout + load.stderr)
+            assert load.returncode == 0, "Local HTTP load failed; see stack-load.log"
+            result["load"] = json.loads(load.stdout)
+            result['load_container_cpu_seconds']=cpu_usage()-cpu_before
+            result['load_cpu_observation_seconds']=time.monotonic()-wall_before
+            if args.idle_seconds:
+                cpu_before=cpu_usage();wall_before=time.monotonic()
+                time.sleep(args.idle_seconds)
+                result['idle']={'seconds':time.monotonic()-wall_before,'cpu_seconds':cpu_usage()-cpu_before}
+                result['idle']['average_one_core_percent']=100 * result['idle']['cpu_seconds'] / result['idle']['seconds']
             result["resources"] = json.loads(docker("stats", "--no-stream", "--format", "{{json .}}", app).stdout)
+            if args.profile_storage:
+                result['storage_profile'] = json.loads(docker("exec",app,"cat","/data/storage-profile.json").stdout)
             result["process_tree"] = docker("exec", app, "python", "-c", "import psutil,json;print(json.dumps([{'name':p.name(),'rss':p.memory_info().rss} for p in psutil.process_iter()]))").stdout.strip()
             docker("stop", "--time", "20", app, timeout=30)
             state = json.loads(docker("inspect", app).stdout)[0]["State"]

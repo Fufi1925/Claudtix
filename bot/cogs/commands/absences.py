@@ -11,6 +11,7 @@ LOG = logging.getLogger(__name__)
 from utils.absence_views import banner_options, error_text
 from utils import advertising_banner
 from utils.async_locks import CrossLoopLock
+from utils.problem_tracker import ProblemTracker
 
 
 class AbsenceForm(discord.ui.Modal):
@@ -47,6 +48,7 @@ class Absences(commands.Cog):
         self.fingerprints = {}
         self.warming = {}
         self.panel_locks = {}
+        self._maintenance_problems = ProblemTracker()
         self.persistent = views.AbsencePanel(self, store.DEFAULTS, banner=False)
 
     async def cog_load(self):
@@ -319,10 +321,17 @@ class Absences(commands.Cog):
                         await self.deliver_chat(gid)
                     if row["message_id"] and row["status"] == "ready":
                         await self.publish(guild, "system", automatic=True)
+                    self._maintenance_problems.recover(gid)
                 except Exception as error:
-                    LOG.warning("Absence maintenance for %s: %s", gid, type(error).__name__)
+                    # Never store/log absence reasons, HTTP bodies or tokens.
+                    state = (type(error).__name__, str(error) if isinstance(error, store.Conflict) else getattr(error, "code", None))
+                    if self._maintenance_problems.changed(gid, state):
+                        LOG.warning("Absence maintenance: guild=%s error=%s code=%s; check panel channel and bot permissions (retries continue)", gid, *state,
+                                    exc_info=not isinstance(error, (store.Conflict, discord.HTTPException)))
+            self._maintenance_problems.recover("storage")
         except Exception as error:
-            LOG.warning("Absence maintenance unavailable: %s", type(error).__name__)
+            if self._maintenance_problems.changed("storage", type(error).__name__):
+                LOG.exception("Absence maintenance unavailable (%s); retrying next cycle", type(error).__name__)
 
     @maintain.before_loop
     async def ready(self):

@@ -1,0 +1,297 @@
+{
+  "date_utc": "2026-10-26",
+  "baseline_commit": "f31285862134d4d7b1da4bb96be119fe430852ec",
+  "source": "working tree changes on kostenlos; no production Discord or data writes during local tests",
+  "stack_before": {
+    "boundary": "local 130 synthetic guilds; actual current bot/API/setup_hook with mocked Discord login, TLS PostgreSQL; no external Discord/Roblox/AI connections or production data; NOT a 130-live-server capacity guarantee",
+    "startup_cpus": 1.0,
+    "steady_cpus": 0.35,
+    "members_per_guild": 50,
+    "synthetic_cached_members": 6500,
+    "startup_seconds": 15.387900935005746,
+    "health": {
+      "status": "ok",
+      "bot": "CloudTIX",
+      "bot_ready": true,
+      "bot_responsive": true,
+      "guild_count": 130,
+      "dashboard": "external"
+    },
+    "startup_container_cpu_seconds": 5.448251,
+    "startup_average_one_core_percent": 35.406070152205366,
+    "cpu_measurement_boundary": "container CPU includes launcher, backup, bot, API and diagnostic execs; excludes separate PostgreSQL; not provider accounting",
+    "warmup_seconds": 45,
+    "load": {
+      "users": 40,
+      "requests": 120,
+      "seconds": 3.893334665997827,
+      "requests_per_second": 30.821907258066414,
+      "response_bytes": 57720,
+      "mean_response_bytes": 481,
+      "mean_seconds": 1.2323577916416373,
+      "p95_seconds": 3.5952940079951077,
+      "http_status_counts": {
+        "200": 120
+      },
+      "server_error_fraction": 0.0,
+      "meaning": "real local HTTP load on current Python API; synthetic cached guilds/members, no configured heavy-feature channels; HTTP application response bytes, NOT TLS/IP/provider egress"
+    },
+    "load_container_cpu_seconds": 1.4792189999999987,
+    "load_cpu_observation_seconds": 4.20531476099859,
+    "idle": {
+      "seconds": 45.00014187100169,
+      "cpu_seconds": 4.178455999999999,
+      "average_one_core_percent": 9.285428503710154
+    },
+    "resources": {
+      "BlockIO": "13.5MB / 11MB",
+      "CPUPerc": "1.90%",
+      "Container": "cloudtix-free-app-39679",
+      "ID": "88c35fd6696e",
+      "MemPerc": "50.37%",
+      "MemUsage": "245.9MiB / 488.3MiB",
+      "Name": "cloudtix-free-app-39679",
+      "NetIO": "0B / 0B",
+      "PIDs": "94"
+    },
+    "process_tree": "[{\"name\": \"python3\", \"rss\": 46673920}, {\"name\": \"python3\", \"rss\": 262168576}, {\"name\": \"python\", \"rss\": 13729792}]",
+    "shutdown": {
+      "exit_code": 0,
+      "oom_killed": false
+    },
+    "passed": true
+  },
+  "stack_after": {
+    "boundary": "local 130 synthetic guilds; actual current bot/API/setup_hook with mocked Discord login, TLS PostgreSQL; no external Discord/Roblox/AI connections or production data; NOT a 130-live-server capacity guarantee",
+    "startup_cpus": 1.0,
+    "steady_cpus": 0.35,
+    "members_per_guild": 50,
+    "synthetic_cached_members": 6500,
+    "startup_seconds": 16.704104019001534,
+    "health": {
+      "status": "ok",
+      "bot": "CloudTIX",
+      "bot_ready": true,
+      "bot_responsive": true,
+      "guild_count": 130,
+      "dashboard": "external"
+    },
+    "startup_container_cpu_seconds": 5.476038,
+    "startup_average_one_core_percent": 32.78259039677199,
+    "cpu_measurement_boundary": "container CPU includes launcher, backup, bot, API and diagnostic execs; excludes separate PostgreSQL; not provider accounting",
+    "warmup_seconds": 45,
+    "load": {
+      "users": 40,
+      "requests": 120,
+      "seconds": 4.305401047000487,
+      "requests_per_second": 27.871967951418217,
+      "response_bytes": 57720,
+      "mean_response_bytes": 481,
+      "mean_seconds": 1.3998653973828672,
+      "p95_seconds": 4.108577302999038,
+      "http_status_counts": {
+        "200": 120
+      },
+      "server_error_fraction": 0.0,
+      "meaning": "real local HTTP load on current Python API; synthetic cached guilds/members, no configured heavy-feature channels; HTTP application response bytes, NOT TLS/IP/provider egress"
+    },
+    "load_container_cpu_seconds": 1.6447510000000012,
+    "load_cpu_observation_seconds": 4.684024522997788,
+    "idle": {
+      "seconds": 45.00013300900173,
+      "cpu_seconds": 1.2730119999999996,
+      "average_one_core_percent": 2.828907193997291
+    },
+    "resources": {
+      "BlockIO": "13.3MB / 11.1MB",
+      "CPUPerc": "1.18%",
+      "Container": "cloudtix-free-app-45301",
+      "ID": "bdf31a56e26b",
+      "MemPerc": "50.30%",
+      "MemUsage": "245.6MiB / 488.3MiB",
+      "Name": "cloudtix-free-app-45301",
+      "NetIO": "0B / 0B",
+      "PIDs": "90"
+    },
+    "process_tree": "[{\"name\": \"python3\", \"rss\": 46407680}, {\"name\": \"python3\", \"rss\": 261955584}, {\"name\": \"python\", \"rss\": 13729792}]",
+    "shutdown": {
+      "exit_code": 0,
+      "oom_killed": false
+    },
+    "passed": true
+  },
+  "logging_event_comparison": {
+    "boundary": "1000 identical role-create events with a deleted log destination; actual listeners/rendering, mocked audit network and warning sink, no Discord/production data; not whole-bot CPU or provider accounting",
+    "baseline_commit": "f31285862134d4d7b1da4bb96be119fe430852ec",
+    "before": {
+      "events": 1000,
+      "main_thread_cpu_seconds": 0.08251370699999999,
+      "audit_requests_mocked": 1000,
+      "warning_messages": 1000,
+      "errors": 0
+    },
+    "after": {
+      "events": 1000,
+      "main_thread_cpu_seconds": 0.001114510000000013,
+      "audit_requests_mocked": 0,
+      "warning_messages": 1,
+      "errors": 0
+    }
+  },
+  "dashboard": {
+    "boundary": "real Next build/root isolation, real signed synthetic session and HTTPS mock backend; no Vercel deployment or real OAuth/Discord",
+    "source_root_contains_only_dashboard": true,
+    "build_exit": 0,
+    "public_preview_cache": {
+      "pages": 2,
+      "backend_requests": 1,
+      "seconds": [
+        0.4658515620030812,
+        0.03151373400032753
+      ],
+      "ttl_seconds": 60,
+      "boundary": "public link-preview counters/branding only; authenticated routes below must remain fresh and isolated"
+    },
+    "canonical_guild_list": 200,
+    "owner_read": 200,
+    "anonymous_read": 401,
+    "private_etag": 304,
+    "other_user_denied_despite_etag": 403,
+    "new_domain_oauth_callback": true,
+    "cross_owner_etag_isolated": true,
+    "concurrent": {
+      "users": 40,
+      "distinct_signed_sessions": 40,
+      "requests": 40,
+      "seconds": 2.4715504909981973,
+      "response_bytes": 203760,
+      "node_cpu_seconds": 1.0099999999999998,
+      "node_rss_bytes": 221188096
+    },
+    "backend_offline_status": 503,
+    "recovered_status": 200,
+    "assets": {
+      "logo.gif": {
+        "bytes": 3030097,
+        "hash_ok": true
+      },
+      "clouds.gif": {
+        "bytes": 591793,
+        "hash_ok": true
+      }
+    },
+    "backend_http_counts": {
+      "requests": 215,
+      "request_bytes": 82287,
+      "response_bytes": 11136,
+      "bad_auth": 0,
+      "public_previews": 1
+    },
+    "standalone_bytes": 37321871,
+    "passed": true
+  },
+  "node": {
+    "boundary": "disposable source copy; sanitized environment; loopback/Unix only",
+    "source_commit": "f31285862134d4d7b1da4bb96be119fe430852ec",
+    "tests": [
+      {
+        "test": "dashboard-tests",
+        "exit_code": 0,
+        "wall_seconds": 13.338885124998342
+      }
+    ]
+  },
+  "python": {
+    "boundary": "disposable source copy; sanitized environment; loopback/Unix only",
+    "source_commit": "f31285862134d4d7b1da4bb96be119fe430852ec",
+    "tests": [
+      {
+        "test": "test_logging_efficiency.py",
+        "exit_code": 0,
+        "wall_seconds": 0.7251465149965952
+      },
+      {
+        "test": "test_logging_tab.py",
+        "exit_code": 0,
+        "wall_seconds": 2.964089851004246
+      },
+      {
+        "test": "test_logging_ui.py",
+        "exit_code": 0,
+        "wall_seconds": 0.5370937170009711
+      },
+      {
+        "test": "test_bot_logs.py",
+        "exit_code": 0,
+        "wall_seconds": 0.29717950099438895
+      },
+      {
+        "test": "test_absences.py",
+        "exit_code": 0,
+        "wall_seconds": 3.260246530000586
+      },
+      {
+        "test": "test_warteraum.py",
+        "exit_code": 0,
+        "wall_seconds": 0.4104426890044124
+      },
+      {
+        "test": "test_support_operations.py",
+        "exit_code": 0,
+        "wall_seconds": 0.3535825110011501
+      },
+      {
+        "test": "test_shift_logs.py",
+        "exit_code": 0,
+        "wall_seconds": 0.9784404020028887
+      },
+      {
+        "test": "test_custom_bot_routing_responsiveness.py",
+        "exit_code": 0,
+        "wall_seconds": 2.1169102459971327
+      },
+      {
+        "test": "test_background_storage_responsiveness.py",
+        "exit_code": 0,
+        "wall_seconds": 0.7230628160032211
+      }
+    ]
+  },
+  "final_logging": {
+    "boundary": "disposable source copy; sanitized environment; loopback/Unix only",
+    "source_commit": "f31285862134d4d7b1da4bb96be119fe430852ec",
+    "tests": [
+      {
+        "test": "test_logging_efficiency.py",
+        "exit_code": 0,
+        "wall_seconds": 0.7770773439988261
+      },
+      {
+        "test": "test_logging_tab.py",
+        "exit_code": 0,
+        "wall_seconds": 2.8755238280064077
+      },
+      {
+        "test": "test_logging_ui.py",
+        "exit_code": 0,
+        "wall_seconds": 0.47707100799743785
+      }
+    ]
+  },
+  "live_backend_observation": {
+    "endpoint": "https://c7rw7j.bot-keep.xyz/health",
+    "http": 200,
+    "ready": true,
+    "responsive": true,
+    "guild_count": 127,
+    "new_commit_verified": false
+  },
+  "limitations": [
+    "One sequential local before/after comparison, not provider CPU accounting or a live-server capacity guarantee.",
+    "Baseline and modified source use the same fixture runner; startup main-thread profiler and storage counters are off.",
+    "API latency is not improved in this run (p95 3.60s before / 4.11s after); idle CPU is the measured improvement.",
+    "Public preview backend call reuse is confirmed by real Next runtime; absolute local timings are not internet loading times.",
+    "No Botkeep panel control available: pushing a branch does not verify that the bot process has updated.",
+    "First local runs with disk-full or missing new-file overlays failed; only the subsequently passing runs above are accepted."
+  ]
+}

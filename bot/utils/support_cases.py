@@ -67,6 +67,16 @@ async def active(guild_id):
     return await rows("SELECT * FROM support_cases WHERE guild_id=? AND status IN ('waiting','active') ORDER BY created_at", (guild_id,))
 
 
+async def maintenance_guilds():
+    """Fresh discovery, including closed cards needing updates and owned rooms.
+
+    This is not a persistent cache. Direct voice/interaction paths still read
+    their guild immediately; maintenance rediscovers work on every tick.
+    """
+    found = await rows("SELECT guild_id FROM support_cases UNION SELECT guild_id FROM support_owned_rooms")
+    return {int(row["guild_id"]) for row in found}
+
+
 async def update(case_id, **fields):
     allowed = {"status", "supporter_id", "voice_channel_id", "started_at", "ended_at", "message_id",
                "send_attempted", "comments", "dm_channel_id", "dm_message_id", "dm_attempted", "rating", "review", "language",

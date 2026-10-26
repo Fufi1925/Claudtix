@@ -112,9 +112,10 @@ class ModerationLogs:
                 self.member_roles = dict(list(self.member_roles.items())[-8000:])
 
     async def enabled(self, guild):
-        config = await self.cog._get_log_config(guild.id)
-        return bool(config and config.get("log_enabled", {}).get("member_moderation")
-                    and config.get("log_channels", {}).get("member_moderation"))
+        # A configured but deleted destination must not trigger kick/ban audit
+        # retries or timeout/voice renders on every event. Recheck the actual
+        # channel/permissions each time so repair takes effect immediately.
+        return await self.cog._log_destination(guild, "member_moderation") is not None
 
     async def audit(self, guild, action, user_id, matches=None):
         """Never attribute an old punishment or cache hit to a new action."""
@@ -176,7 +177,14 @@ class ModerationLogs:
 
     async def removed(self, guild, user_id):
         if not await self.enabled(guild):
-            return None
+            # Preserve departure classification when a separate join/leave
+            # destination works. Otherwise a kick could be mislabeled as a
+            # voluntary departure just because the moderation channel broke.
+            config = await self.cog._get_log_config(guild.id)
+            configured = bool(config and config.get("log_enabled", {}).get("member_moderation")
+                              and config.get("log_channels", {}).get("member_moderation"))
+            if not configured or await self.cog._log_destination(guild, "join_leave_events") is None:
+                return None
         key = (guild.id, user_id)
         task = self.removal_tasks.get(key)
         if task is None or task.done():

@@ -58,6 +58,7 @@ from discord.ui import TextDisplay, Separator, ActionRow, LayoutView, Container,
 from utils.emoji import CHANNEL, INFO, NEXT, PREVIOUS, TICK, U_ADMIN, ZPEOPLE, ZSETTINGS
 from utils.panels import from_view
 from utils.moderation_logging import ModerationLogs
+from utils.problem_tracker import ProblemTracker
 
 
 class LogSetupLayoutView(LayoutView):
@@ -1134,6 +1135,9 @@ class Logging(commands.Cog):
         self.bot = bot
         self.config_cache: Dict[int, Dict[str, Any]] = {}
         self.audit_cache: Dict[tuple, tuple[Any, float]] = {}
+        self._destination_problems = ProblemTracker()
+        self._delivery_problems = ProblemTracker()
+        self._audit_problems = ProblemTracker()
         self.config_lock = asyncio.Lock()
         self.log_queue: Dict[int, List[Dict]] = {}
 
@@ -1281,7 +1285,7 @@ class Logging(commands.Cog):
             temp_file = f"{log_file}.tmp"
             try:
                 content = await asyncio.to_thread(
-                    json.dumps, logs, indent=2, default=str
+                    json.dumps, logs, separators=(",", ":"), default=str
                 )
                 async with aiofiles.open(temp_file, "w", encoding="utf-8") as f:
                     await f.write(content)
@@ -1404,6 +1408,7 @@ class Logging(commands.Cog):
 
         try:
             async for entry in guild.audit_logs(limit=15, action=action):
+                self._audit_problems.recover(guild.id)
                 if (discord.utils.utcnow() - entry.created_at).total_seconds() > 30:
                     break
                 if target_id is None or (
@@ -1411,12 +1416,51 @@ class Logging(commands.Cog):
                 ):
                     self.audit_cache[cache_key] = (entry, time.time())
                     return entry
-        except (discord.Forbidden, discord.HTTPException, discord.NotFound) as e:
-            logger.warning(f"Failed to fetch audit log for guild {guild.id}: {e}")
+            self._audit_problems.recover(guild.id)
+        except discord.HTTPException as e:
+            if self._audit_problems.changed(guild.id, (e.status, e.code)):
+                logger.warning("Audit log unavailable: guild=%s HTTP=%s code=%s; check View Audit Log permission (retries continue)",
+                               guild.id, e.status, e.code)
         except Exception as e:
             logger.error(f"Unexpected error fetching audit log: {e}")
 
         return None
+
+    async def _log_destination(self, guild, category, channel_id=None, author_id=None):
+        """Cheap, fresh cache checks before rendering or reading Discord audits.
+
+        Do not cache failed channel/permission lookups: a repaired channel must
+        work on the very next event. Only the diagnostic is deduplicated.
+        """
+        config = await self._get_log_config(guild.id)
+        if not config or not config.get("log_enabled", {}).get(category, False):
+            return None
+        if channel_id and channel_id in config.get("ignore_channels", []):
+            return None
+        if author_id:
+            if author_id in config.get("ignore_users", []):
+                return None
+            member = guild.get_member(author_id)
+            if member and any(role.id in config.get("ignore_roles", []) for role in member.roles):
+                return None
+        destination = config.get("log_channels", {}).get(category)
+        if not destination:
+            return None
+        key = (guild.id, destination)
+        channel = guild.get_channel(destination)
+        problem = "missing" if channel is None else (
+            "send_permission" if not channel.permissions_for(guild.me).send_messages else None
+        )
+        if problem:
+            if self._destination_problems.changed(key, problem):
+                logger.warning(
+                    "Logging unavailable: guild=%s channel=%s reason=%s; "
+                    "check the configured log channel and bot permissions (retries continue)",
+                    guild.id, destination, problem,
+                )
+            return None
+        self._destination_problems.recover(key)
+        return channel, config
 
     async def _send_log(
         self,
@@ -1429,42 +1473,12 @@ class Logging(commands.Cog):
         """Send log embed with comprehensive filtering and error handling."""
         log_channel_id = None
         try:
-            config = await self._get_log_config(guild.id)
-            if not config or not config.get("log_enabled", {}).get(category, False):
+            destination = await self._log_destination(guild, category, channel_id, author_id)
+            if destination is None:
                 return
-
-            log_channel_id = config.get("log_channels", {}).get(category)
-            if not log_channel_id:
-                return
-
-            channel = guild.get_channel(log_channel_id)
-            if not channel:
-                logger.warning(
-                    f"Log channel {log_channel_id} not found in guild {guild.id}"
-                )
-                return
-
-            if not channel.permissions_for(guild.me).send_messages:
-                logger.warning(
-                    f"No permission to send messages in log channel {log_channel_id}"
-                )
-                return
-
-            ignore_channels = config.get("ignore_channels", [])
-            ignore_roles = config.get("ignore_roles", [])
-            ignore_users = config.get("ignore_users", [])
+            channel, config = destination
+            log_channel_id = channel.id
             auto_delete_duration = config.get("auto_delete_duration")
-
-            if author_id and author_id in ignore_users:
-                return
-
-            if author_id:
-                member = guild.get_member(author_id)
-                if member and any(role.id in ignore_roles for role in member.roles):
-                    return
-
-            if channel_id and channel_id in ignore_channels:
-                return
 
             embed.color = 0xFF0000
 
@@ -1479,6 +1493,7 @@ class Logging(commands.Cog):
                 delete_after=delete_after,
                 allowed_mentions=discord.AllowedMentions.none(),
             )
+            self._delivery_problems.recover((guild.id, log_channel_id, category))
 
             log_data = {
                 "timestamp": datetime.utcnow().isoformat(),
@@ -1499,10 +1514,10 @@ class Logging(commands.Cog):
                 f"Sent {category} log to channel {log_channel_id} in guild {guild.id}"
             )
             return True
-        except discord.Forbidden:
-            logger.error(f"Missing permissions to send log to channel {log_channel_id}")
         except discord.HTTPException as e:
-            logger.error(f"HTTP error sending log: {e}")
+            if self._delivery_problems.changed((guild.id, log_channel_id, category), (e.status, e.code)):
+                logger.error("Log delivery failed: guild=%s channel=%s category=%s HTTP=%s code=%s; check Discord status, message format and channel permissions (retries continue)",
+                             guild.id, log_channel_id, category, e.status, e.code)
         except Exception as e:
             logger.error(
                 f"Failed to send {category} log to channel {log_channel_id}: {e}"
@@ -2381,6 +2396,8 @@ class Logging(commands.Cog):
             if not before.guild or before.author.bot or before.content == after.content:
                 return
 
+            if await self._log_destination(before.guild, 'message_events', before.channel.id, before.author.id) is None:
+                return
             embed = self._create_modern_embed("Message Edited")
             embed.set_author(
                 name=before.author.display_name,
@@ -2431,6 +2448,8 @@ class Logging(commands.Cog):
             ):
                 return
 
+            if await self._log_destination(message.guild, 'message_events', message.channel.id, message.author.id) is None:
+                return
             embed = self._create_modern_embed("Message Deleted")
             embed.set_author(
                 name=message.author.display_name,
@@ -2466,6 +2485,8 @@ class Logging(commands.Cog):
     async def on_member_join(self, member: discord.Member):
         """Log member joins with comprehensive information."""
         try:
+            if await self._log_destination(member.guild, 'join_leave_events', None, member.id) is None:
+                return
             embed = self._create_modern_embed("Member Joined")
             embed.set_author(
                 name=member.display_name, icon_url=member.display_avatar.url
@@ -2496,6 +2517,8 @@ class Logging(commands.Cog):
         try:
             self.moderation_logs.remember_member(member)
             if await self.moderation_logs.removed(member.guild, member.id):
+                return
+            if await self._log_destination(member.guild, 'join_leave_events', None, member.id) is None:
                 return
             embed = self._create_modern_embed("Member Left")
             embed.set_author(
@@ -2534,7 +2557,7 @@ class Logging(commands.Cog):
         """Log member updates including timeouts, role changes and nicknames."""
         try:
             await self.moderation_logs.changed(before, after)
-            if before.roles != after.roles:
+            if before.roles != after.roles and await self._log_destination(after.guild, "role_events", author_id=after.id) is not None:
                 embed = self._create_modern_embed("Member Roles Updated")
                 embed.set_author(
                     name=after.display_name, icon_url=after.display_avatar.url
@@ -2582,7 +2605,7 @@ class Logging(commands.Cog):
                     after.guild, "role_events", embed, None, after.id
                 )
 
-            if before.nick != after.nick:
+            if before.nick != after.nick and await self._log_destination(after.guild, "member_moderation", author_id=after.id) is not None:
                 embed = self._create_modern_embed("Nickname Changed")
                 embed.set_author(
                     name=after.display_name, icon_url=after.display_avatar.url
@@ -2654,6 +2677,8 @@ class Logging(commands.Cog):
             if before.channel == after.channel:
                 return
 
+            if await self._log_destination(member.guild, 'voice_events', None, member.id) is None:
+                return
             embed = self._create_modern_embed("Voice State Changed")
             embed.set_author(
                 name=member.display_name, icon_url=member.display_avatar.url
@@ -2686,6 +2711,8 @@ class Logging(commands.Cog):
     async def on_guild_channel_create(self, channel):
         """Log channel creation."""
         try:
+            if await self._log_destination(channel.guild, 'channel_events', channel.id, None) is None:
+                return
             embed = self._create_modern_embed("Channel Created")
 
             embed.add_field(name="Channel", value=channel.mention, inline=True)
@@ -2714,6 +2741,8 @@ class Logging(commands.Cog):
     async def on_guild_channel_delete(self, channel):
         """Log channel deletion."""
         try:
+            if await self._log_destination(channel.guild, 'channel_events', channel.id, None) is None:
+                return
             embed = self._create_modern_embed("Channel Deleted")
 
             embed.add_field(name="Channel", value=f"#{channel.name}", inline=True)
@@ -2760,6 +2789,8 @@ class Logging(commands.Cog):
             if not changes:
                 return
 
+            if await self._log_destination(after.guild, 'channel_events', after.id, None) is None:
+                return
             embed = self._create_modern_embed("Channel Updated")
             embed.add_field(name="Channel", value=after.mention, inline=True)
             embed.add_field(name="Changes", value="\n".join(changes), inline=False)
@@ -2782,6 +2813,8 @@ class Logging(commands.Cog):
     async def on_guild_role_create(self, role):
         """Log role creation."""
         try:
+            if await self._log_destination(role.guild, 'role_events', None, None) is None:
+                return
             embed = self._create_modern_embed("Role Created")
 
             embed.add_field(name="Role", value=role.mention, inline=True)
@@ -2810,6 +2843,8 @@ class Logging(commands.Cog):
     async def on_guild_role_delete(self, role):
         """Log role deletion."""
         try:
+            if await self._log_destination(role.guild, 'role_events', None, None) is None:
+                return
             embed = self._create_modern_embed("Role Deleted")
 
             embed.add_field(name="Role", value=f"@{role.name}", inline=True)
@@ -2853,6 +2888,8 @@ class Logging(commands.Cog):
             if not changes:
                 return
 
+            if await self._log_destination(after.guild, 'role_events', None, None) is None:
+                return
             embed = self._create_modern_embed("Role Updated")
             embed.add_field(name="Role", value=after.mention, inline=True)
             embed.add_field(name="Changes", value="\n".join(changes), inline=False)
@@ -2891,6 +2928,8 @@ class Logging(commands.Cog):
             if not changes:
                 return
 
+            if await self._log_destination(after, 'system_events', None, None) is None:
+                return
             embed = self._create_modern_embed("Server Updated")
             embed.add_field(name="Changes", value="\n".join(changes), inline=False)
 
@@ -2912,6 +2951,8 @@ class Logging(commands.Cog):
     async def on_guild_emojis_update(self, guild, before, after):
         """Log emoji updates."""
         try:
+            if await self._log_destination(guild, 'emoji_events', None, None) is None:
+                return
             added_emojis = set(after) - set(before)
             removed_emojis = set(before) - set(after)
 
@@ -2991,6 +3032,8 @@ class Logging(commands.Cog):
             ):
                 return
 
+            if await self._log_destination(first.guild, 'message_events', first.channel.id, None) is None:
+                return
             embed = self._create_modern_embed("Messages Purged")
             embed.add_field(name="Count", value=str(len(messages)), inline=True)
             embed.add_field(name="Channel", value=first.channel.mention, inline=True)
@@ -3025,6 +3068,8 @@ class Logging(commands.Cog):
     @commands.Cog.listener()
     async def on_thread_create(self, thread: discord.Thread):
         try:
+            if await self._log_destination(thread.guild, 'channel_events', thread.parent_id, None) is None:
+                return
             embed = self._create_modern_embed("Thread Created")
             embed.add_field(name="Thread", value=thread.mention, inline=True)
             if thread.parent is not None:
@@ -3041,6 +3086,8 @@ class Logging(commands.Cog):
     @commands.Cog.listener()
     async def on_thread_delete(self, thread: discord.Thread):
         try:
+            if await self._log_destination(thread.guild, 'channel_events', thread.parent_id, None) is None:
+                return
             embed = self._create_modern_embed("Thread Deleted")
             embed.add_field(name="Thread", value=f"#{thread.name}", inline=True)
             if thread.parent is not None:
@@ -3060,6 +3107,8 @@ class Logging(commands.Cog):
         try:
             guild = invite.guild
             if guild is None or not isinstance(guild, discord.Guild):
+                return
+            if await self._log_destination(guild, 'system_events', None, None) is None:
                 return
             embed = self._create_modern_embed("Invite Created")
             embed.add_field(name="Code", value=f"`{invite.code}`", inline=True)
@@ -3088,6 +3137,8 @@ class Logging(commands.Cog):
         try:
             guild = invite.guild
             if guild is None or not isinstance(guild, discord.Guild):
+                return
+            if await self._log_destination(guild, 'system_events', None, None) is None:
                 return
             embed = self._create_modern_embed("Invite Deleted")
             embed.add_field(name="Code", value=f"`{invite.code}`", inline=True)
@@ -3133,6 +3184,9 @@ class Logging(commands.Cog):
 
             guild = self.bot.get_guild(payload.guild_id)
             if guild is None:
+                return
+
+            if await self._log_destination(guild, "reaction_events", payload.channel_id, payload.user_id) is None:
                 return
 
             # payload.member is only populated on add, and only for
