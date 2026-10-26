@@ -49,7 +49,7 @@ jobs:
           else
             gh release create "$tag" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --draft --prerelease --title "CloudTIX Botkeep recovery ${GITHUB_SHA:0:8}" --notes-file "$output/Release-notes.md"
           fi
-          gh release upload "$tag" --repo "$GITHUB_REPOSITORY" --clobber "$output"/CloudTIX-Botkeep-Vollinstallation-*.zip "$output/restore.py" "$output/Startbefehl.txt" "$output/LIESMICH.md" "$output/SHA256SUMS.txt" "$output/release.json"
+          gh release upload "$tag" --repo "$GITHUB_REPOSITORY" --clobber "$output"/CloudTIX-Botkeep-Vollinstallation-*.zip "$output/restore.py" "$output/s.py" "$output/Startbefehl.txt" "$output/LIESMICH.md" "$output/SHA256SUMS.txt" "$output/release.json"
           mkdir -p "$RUNNER_TEMP/cloudtix-verify"
           gh release download "$tag" --repo "$GITHUB_REPOSITORY" --dir "$RUNNER_TEMP/cloudtix-verify"
           (cd "$RUNNER_TEMP/cloudtix-verify" && sha256sum -c SHA256SUMS.txt)

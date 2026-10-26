@@ -11,10 +11,14 @@ Verschlüsselungsschlüssel weiterverwenden.
 Das GitHub-Release `botkeep-recovery-<Commitkurznummer>` enthält das vollständige
 Quellpaket, den Wiederhersteller `restore.py`, Prüfsummen und
 `Startbefehl.txt`. Den Inhalt dieser Textdatei als Startbefehl des bestehenden
-Python-Servers einsetzen. Der Befehl benötigt nur Python-Standardbibliothek;
-keine vorher vorhandene main.py oder virtuelle Umgebung.
+Python-Servers einsetzen. Der Wiederhersteller verwendet nur Python-Standardbibliothek. Der kurze
+Einstiegsbefehl benötigt zusätzlich curl, sha256sum und grep; keine vorher
+vorhandene main.py oder virtuelle Umgebung.
 
-Der Einstieg prüft die SHA256 des kleinen Starters. Dieser lädt das Vollpaket
+Der Einstieg ist auf 255 Zeichen begrenzt und enthält keine Anführungszeichen.
+So bleibt er auch in einer zitierten Startvariablen syntaktisch unverändert.
+Die tatsächliche Botkeep-Feldgrenze ist damit nicht behauptet. Der Einstieg
+prüft die SHA256 der kleinen Startdatei; diese prüft wiederum den Wiederhersteller. Dieser lädt das Vollpaket
 über HTTPS, prüft dessen fest vorgegebene SHA256 und das Quellenmanifest und
 stellt die Dateien zunächst in einem temporären Verzeichnis bereit. Erst nach
 vollständiger Prüfung werden die Quelldateien übernommen. Traversalpfade,
@@ -26,6 +30,9 @@ vorhandene Installer mit `--install`; bei Erfolg übernimmt der bisherige
 unvollständigen Bot. Es gibt keine dauerhafte zusätzliche Downloader-Schleife.
 
 ## Neustarts und Daten
+
+Die kleine Startdatei wird beim Start über HTTPS geladen und vor Ausführung
+geprüft. Der große Quellendownload und der Wiederhersteller bleiben gecacht.
 
 Ein lokaler Marker merkt sich Paketidentität und Dateiliste. Sind alle Dateien
 vorhanden, wird das Vollpaket nicht nochmals heruntergeladen. Fehlt eine Datei,
@@ -75,3 +82,13 @@ und mit SHA256SUMS.txt verglichen. Der lokale Anhang-Upload scheiterte trotz
 funktionierendem Code-Push mit HTTP 401; der Build verwendet deshalb die
 normale GitHub-eigene Release-Veröffentlichung. Das zunächst angelegte leere
 lokale Entwurfsrelease zählt nicht als veröffentlichte Wiederherstellung.
+
+## Anführungszeichen im Panel
+
+Ein Nutzerprotokoll zeigt in `.botkeep/launch.sh` vor dem Pythonstart den Fehler
+`Unterminated quoted string`. Die genaue Panel-Einbettung ist nicht zugänglich;
+der bisherige lange Python-String ist dafür zu empfindlich. Der neue kurze
+Befehl vermeidet Shell-Anführungszeichen vollständig und bleibt unter 255
+Zeichen. Tests führen ihn direkt und innerhalb einfach/doppelt zitierter
+Startvariablen aus. Falsche SHA256, ein fehlgeschlagener Download oder ein
+verknüpfter Starterpfad erreichen keinen Pythonstart.
