@@ -695,7 +695,22 @@ def test_wrong_ca_rejects_database_connection(pg, tmp_path, monkeypatch):
     import subprocess
     import psycopg
     certificate = tmp_path / "untrusted.crt"
-    subprocess.run(["openssl", "req", "-x509", "-newkey", "rsa:2048", "-nodes", "-keyout", str(tmp_path / "untrusted.key"), "-out", str(certificate), "-days", "1", "-subj", "/CN=wrong-ca"], check=True, capture_output=True)
+    # Generate a real unrelated CA without requiring the openssl CLI in a
+    # minimal musl image. TLS verification must still reject its signature.
+    from cryptography import x509
+    from cryptography.hazmat.primitives import hashes, serialization
+    from cryptography.hazmat.primitives.asymmetric import rsa
+    from cryptography.x509.oid import NameOID
+    from datetime import datetime, timedelta, timezone
+    key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+    name = x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, "wrong-ca")])
+    now = datetime.now(timezone.utc)
+    ca = (x509.CertificateBuilder().subject_name(name).issuer_name(name)
+          .public_key(key.public_key()).serial_number(x509.random_serial_number())
+          .not_valid_before(now-timedelta(minutes=1)).not_valid_after(now+timedelta(days=1))
+          .add_extension(x509.BasicConstraints(ca=True,path_length=None),critical=True)
+          .sign(key,hashes.SHA256()))
+    certificate.write_bytes(ca.public_bytes(serialization.Encoding.PEM))
     monkeypatch.setenv("AIVEN_CA_CERT", certificate.read_text())
     with pytest.raises(psycopg.OperationalError):
         with connection(read_only=True):

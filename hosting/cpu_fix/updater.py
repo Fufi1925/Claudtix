@@ -1,0 +1,104 @@
+"""Small allowlisted source update; retain original sources and all user data."""
+import hashlib
+import io
+import json
+import os
+from pathlib import Path, PurePosixPath
+import shutil
+import tempfile
+import urllib.request
+import zipfile
+
+CPU_PATCH_URL = '__CPU_PATCH_URL__'
+CPU_PATCH_SHA256 = '__CPU_PATCH_SHA256__'
+CPU_FILES = {'bot/database/runtime.py','bot/utils/schema_once.py','bot/utils/timer_store.py',
+             'bot/utils/todo_store.py','bot/cpu_sample.py','hosting/cpu_fix/boot/sitecustomize.py'}
+
+
+def cpu_apply_bytes(project, payload, expected):
+    if hashlib.sha256(payload).hexdigest()!=expected:raise ValueError('CPU-Update-Pruefsumme falsch.')
+    files={}
+    with zipfile.ZipFile(io.BytesIO(payload)) as archive:
+        total=0
+        for item in archive.infolist():
+            name=item.filename;path=PurePosixPath(name)
+            if (path.is_absolute() or '..' in path.parts or str(path)!=name or name in files
+                    or name not in CPU_FILES|{'manifest.json'} or item.is_dir()
+                    or (item.external_attr>>16)&0o170000==0o120000):
+                raise ValueError('Unzulaessiger CPU-Update-Eintrag.')
+            total+=item.file_size
+            if total>1024*1024 or len(files)>10:raise ValueError('CPU-Update zu gross.')
+            files[name]=archive.read(item)
+    manifest=json.loads(files.pop('manifest.json'))
+    if set(files)!=CPU_FILES or set(manifest['files'])!=CPU_FILES:raise ValueError('CPU-Update unvollstaendig.')
+    for name,data in files.items():
+        if hashlib.sha256(data).hexdigest()!=manifest['files'][name]['after']:raise ValueError('CPU-Quelldatei nicht verifiziert.')
+    import re
+    if not re.fullmatch(r'[a-f0-9]{40}',manifest['commit']):raise ValueError('Ungueltige CPU-Update-Version.')
+    changed=[]
+    for name in sorted(CPU_FILES):
+        target=project/name
+        for parent in [target,*target.parents]:
+            if parent==project.parent:break
+            if parent.is_symlink():raise ValueError('Verknuepfter CPU-Update-Pfad.')
+        current=target.read_bytes() if target.exists() else None
+        digest=hashlib.sha256(current).hexdigest() if current is not None else None
+        if digest==manifest['files'][name]['after']:continue
+        if digest!=manifest['files'][name]['before']:
+            raise ValueError('Quelldatei weicht vom vorgesehenen Stand ab: '+name+'; keine Dateien geaendert.')
+        changed.append((name,current))
+    if not changed:return manifest
+    backup=project/'.cpu-source-backups'/manifest['commit']
+    if backup.is_symlink() or backup.parent.is_symlink():raise ValueError('Verknuepfter Sicherungsordner.')
+    backup.mkdir(parents=True,exist_ok=True)
+    for name,old in changed:
+        if old is not None:
+            target=backup/name
+            for parent in [target,*target.parents]:
+                if parent==project.parent:break
+                if parent.is_symlink():raise ValueError('Verknuepfter Quellsicherungspfad.')
+            target.parent.mkdir(parents=True,exist_ok=True)
+            if target.exists() and target.read_bytes()!=old:raise ValueError('Abweichende Quellsicherung vorhanden.')
+            if not target.exists():target.write_bytes(old)
+    applied=[]
+    with tempfile.TemporaryDirectory(prefix='.cpu-source-stage-',dir=project) as directory:
+        for name,_ in changed:
+            staged=Path(directory)/name;staged.parent.mkdir(parents=True,exist_ok=True);staged.write_bytes(files[name])
+        try:
+            for name,old in changed:
+                target=project/name;target.parent.mkdir(parents=True,exist_ok=True)
+                os.replace(Path(directory)/name,target);applied.append((name,old))
+        except BaseException:
+            for name,old in reversed(applied):
+                target=project/name
+                if old is None:target.unlink()
+                else:
+                    restored=Path(directory)/'rollback';restored.write_bytes(old);os.replace(restored,target)
+            raise
+    print('[CloudTIX CPU] Optimierte Quellen eingerichtet; bisherige Quellen gesichert unter '+str(backup),flush=True)
+    return manifest
+
+
+def cpu_apply_update(project):
+    import re
+    if not re.fullmatch(r'https://github.com/Fufi1925/Claudtix/releases/download/[A-Za-z0-9._-]+/cpu-update[.]zip',CPU_PATCH_URL):
+        raise ValueError('CPU-Update wurde noch nicht veroeffentlicht.')
+    if not re.fullmatch(r'[a-f0-9]{64}',CPU_PATCH_SHA256):raise ValueError('Ungueltige CPU-Update-Pruefsumme.')
+    cache=project/'.cpu-source-updates'
+    if cache.is_symlink():raise ValueError('Verknuepfter CPU-Update-Cache.')
+    cache.mkdir(exist_ok=True)
+    saved=cache/(CPU_PATCH_SHA256+'.zip')
+    if saved.is_symlink():raise ValueError('Verknuepftes CPU-Update-Archiv.')
+    payload=saved.read_bytes() if saved.is_file() and saved.stat().st_size<=1024*1024 else b''
+    if hashlib.sha256(payload).hexdigest()!=CPU_PATCH_SHA256:
+        with urllib.request.urlopen(CPU_PATCH_URL,timeout=60) as response:
+            if not response.geturl().startswith('https://'):raise ValueError('Unsichere CPU-Update-Weiterleitung.')
+            payload=response.read(1024*1024+1)
+        if len(payload)>1024*1024 or hashlib.sha256(payload).hexdigest()!=CPU_PATCH_SHA256:raise ValueError('CPU-Update-Groesse oder Pruefsumme falsch.')
+        saved.write_bytes(payload)
+    manifest=cpu_apply_bytes(project,payload,CPU_PATCH_SHA256)
+    # Hosting filters remove Railway metadata before backup. Carry neutral
+    # names until the bot-only hook restores the existing changelog interface.
+    os.environ['CLOUDTIX_CPU_SOURCE_COMMIT']=manifest['commit']
+    os.environ['CLOUDTIX_CPU_SOURCE_MESSAGE']=manifest.get('message','Infynix CPU-Update')
+    os.environ['PYTHONPATH']=str(project/'hosting/cpu_fix/boot')+os.pathsep+os.environ.get('PYTHONPATH','')

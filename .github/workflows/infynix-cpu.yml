@@ -1,0 +1,56 @@
+name: Infynix CPU source update
+on:
+  push:
+    branches: [kostenlos]
+    paths:
+      - .github/workflows/infynix-cpu.yml
+      - hosting/cpu_fix/**
+      - bot/cpu_sample.py
+      - bot/database/runtime.py
+      - bot/utils/schema_once.py
+      - bot/utils/timer_store.py
+      - bot/utils/todo_store.py
+      - bot/tests/test_cpu_sample.py
+      - bot/tests/test_readonly_pragma.py
+      - hosting/tests/test_cpu_update.py
+permissions:
+  contents: write
+concurrency:
+  group: infynix-cpu-${{ github.sha }}
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Read exact current and supported base sources
+        env:
+          SOURCE_REPO: ${{ github.repository }}
+          SOURCE_SHA: ${{ github.sha }}
+        run: |
+          git init .
+          git remote add origin "https://github.com/${SOURCE_REPO}.git"
+          git fetch --depth=1 origin "$SOURCE_SHA"
+          git checkout --detach FETCH_HEAD
+          git fetch --depth=1 origin 4e30506dec60aaf7ac704f8e4603966426713439
+      - name: Test updater and privacy boundaries
+        run: |
+          python3 hosting/tests/test_cpu_update.py
+          python3 bot/tests/test_cpu_sample.py
+      - name: Create source-only update and pinned starter
+        run: |
+          python3 hosting/cpu_fix/prepare_release.py --output "$RUNNER_TEMP/cpu-release"
+          python3 hosting/cpu_fix/verify_release.py "$RUNNER_TEMP/cpu-release"
+      - name: Publish and verify immutable assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          output="$RUNNER_TEMP/cpu-release"
+          tag="$(python3 -c 'import json,sys;print(json.load(open(sys.argv[1]))["tag"])' "$output/release.json")"
+          gh release create "$tag" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --draft --prerelease --title "CloudTIX Infynix CPU ${GITHUB_SHA:0:8}" --notes-file "$output/Release-notes.md"
+          gh release upload "$tag" --repo "$GITHUB_REPOSITORY" "$output/cpu-update.zip" "$output/start.py" "$output/SHA256SUMS.txt" "$output/release.json"
+          mkdir -p "$RUNNER_TEMP/cpu-verify"
+          gh release download "$tag" --repo "$GITHUB_REPOSITORY" --dir "$RUNNER_TEMP/cpu-verify"
+          (cd "$RUNNER_TEMP/cpu-verify" && sha256sum -c SHA256SUMS.txt)
+          gh release edit "$tag" --repo "$GITHUB_REPOSITORY" --draft=false --prerelease

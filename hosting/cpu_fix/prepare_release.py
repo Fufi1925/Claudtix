@@ -1,0 +1,60 @@
+"""Create a small source-only CPU update and preserve the existing native pin."""
+import hashlib
+import importlib.util
+import json
+from pathlib import Path
+import subprocess
+import zipfile
+
+ROOT=Path(__file__).resolve().parents[2]
+FILES=['bot/database/runtime.py','bot/utils/schema_once.py','bot/utils/timer_store.py',
+       'bot/utils/todo_store.py','bot/cpu_sample.py','hosting/cpu_fix/boot/sitecustomize.py']
+BASE='4e30506dec60aaf7ac704f8e4603966426713439'
+NATIVE_URL='https://github.com/Fufi1925/Claudtix/releases/download/infynix-native-4e30506d/native-musl-x86_64.tar.gz'
+NATIVE_SHA='a5285ffe43328605642bb7d18a93812accb6fdb0a06165dc29913cddde9b1f1a'
+
+
+def prepare(output):
+    subprocess.run(['git','cat-file','-e',BASE+'^{commit}'],cwd=ROOT,check=True)
+    output=Path(output);output.mkdir(parents=True,exist_ok=True)
+    commit=subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip()
+    message=subprocess.check_output(['git','log','-1','--format=%B'],cwd=ROOT,text=True).strip()
+    tag='infynix-cpu-'+commit[:8];manifest={'commit':commit,'base':BASE,'message':message,'files':{}}
+    archive=output/'cpu-update.zip'
+    with zipfile.ZipFile(archive,'w',zipfile.ZIP_DEFLATED) as zipped:
+        for name in FILES:
+            old=subprocess.run(['git','show',BASE+':'+name],cwd=ROOT,capture_output=True)
+            before=hashlib.sha256(old.stdout).hexdigest() if old.returncode==0 else None
+            data=(ROOT/name).read_bytes()
+            manifest['files'][name]={'before':before,'after':hashlib.sha256(data).hexdigest()}
+            zipped.writestr(name,data)
+        zipped.writestr('manifest.json',json.dumps(manifest))
+    sha=hashlib.sha256(archive.read_bytes()).hexdigest()
+    updater=(ROOT/'hosting/cpu_fix/updater.py').read_text().replace('__CPU_PATCH_URL__',f'https://github.com/Fufi1925/Claudtix/releases/download/{tag}/cpu-update.zip').replace('__CPU_PATCH_SHA256__',sha)
+    native=(ROOT/'hosting/infynix/start.py').read_text().replace('from __future__ import annotations\n','').replace('__NATIVE_URL__',NATIVE_URL).replace('__NATIVE_SHA256__',NATIVE_SHA)
+    needle='    if not args.install_only:\n        os.execv('
+    if native.count(needle)!=1:raise ValueError('Native starter shape changed; review CPU hook')
+    native=native.replace(needle,'    if not args.install_only:\n        cpu_apply_update(project)\n        os.execv(')
+    entry=updater+'\n\n'+native
+    compile(entry,'start.py','exec');(output/'start.py').write_text(entry)
+    (output/'SHA256SUMS.txt').write_text(''.join(hashlib.sha256(p.read_bytes()).hexdigest()+'  '+p.name+'\n' for p in [archive,output/'start.py']))
+    metadata={'tag':tag,'commit':commit,'base':BASE,'patch_sha256':sha,'files':FILES,'native_reused':NATIVE_URL}
+    (output/'release.json').write_text(json.dumps(metadata,indent=2)+'\n')
+    (output/'Release-notes.md').write_text('CPU-Arbeit im vorhandenen Bot reduzieren, Quellen sichern und normalen Betrieb messen.\n\n'
+        'Die erzeugte start.py direkt nach /home/container/start.py hochladen. MAIN FILE bleibt start.py, Python 3.11 behalten. '
+        'Sie prueft die kleine Quellaktualisierung vor allen Aenderungen und behaelt bestehende Dateien unter .cpu-source-backups. '
+        'ENV, Datenbanken, Schluessel und Funktionen werden nicht geloescht. Die bisherige native Laufzeit bleibt auf ihrer '
+        'veroeffentlichten Pruefsumme und wird erneut verwendet. Nach Discord-Bereitschaft schreibt eine einmalige '
+        '60-Sekunden-Messung einen Bericht unter .cpu-reports im Projektordner. Keine Nachrichteninhalte oder Secrets im Bericht. '
+        'Die Messung ist eine Diagnose, keine Zusage einer bestimmten CPU-Prozentgrenze.\n\n'
+        '```diff\n- Reine Strukturanfragen verwendeten den gesperrten Schreib-/Serialisierungspfad.\n'
+        '- Timer und Aufgaben wiederholten unveraenderte Schemaarbeit bei jedem Durchlauf.\n'
+        '+ Gepruefte Metadatenlesevorgaenge und lokale Verbindungsoptionen vermeiden unnoetige Arbeit.\n'
+        '+ Vorhandene Daten und Quellstaende bleiben erhalten; eine begrenzte CPU-Diagnose erfasst den echten Betrieb.\n```\n')
+    return metadata
+
+
+if __name__=='__main__':
+    import argparse
+    p=argparse.ArgumentParser();p.add_argument('--output',type=Path,required=True)
+    print(json.dumps(prepare(p.parse_args().output)))

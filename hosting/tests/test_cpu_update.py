@@ -1,0 +1,78 @@
+import hashlib
+import importlib.util
+import io
+import json
+from pathlib import Path
+import tempfile
+import unittest
+from unittest.mock import patch
+import zipfile
+
+ROOT=Path(__file__).resolve().parents[2]
+spec=importlib.util.spec_from_file_location('cpu_updater',ROOT/'hosting/cpu_fix/updater.py')
+m=importlib.util.module_from_spec(spec);spec.loader.exec_module(m)
+
+
+class UpdateTests(unittest.TestCase):
+    def setUp(self):
+        self.temp=tempfile.TemporaryDirectory();self.addCleanup(self.temp.cleanup);self.root=Path(self.temp.name)
+        self.before={}
+        for name in m.CPU_FILES:
+            old=None if name in {'bot/utils/schema_once.py','bot/cpu_sample.py','hosting/cpu_fix/boot/sitecustomize.py'} else b'retained source '+name.encode()
+            self.before[name]=old
+            if old is not None:
+                p=self.root/name;p.parent.mkdir(parents=True,exist_ok=True);p.write_bytes(old)
+        (self.root/'.env').write_bytes(b'SYNTHETIC_SECRET=retained')
+        (self.root/'data').mkdir();(self.root/'data/private.db').write_bytes(b'retained database fixture')
+    def payload(self,extra=None):
+        self.after={name:b'updated source '+name.encode() for name in m.CPU_FILES}
+        manifest={'commit':'a'*40,'files':{name:{'before':hashlib.sha256(old).hexdigest() if old is not None else None,'after':hashlib.sha256(self.after[name]).hexdigest()} for name,old in self.before.items()}}
+        out=io.BytesIO()
+        with zipfile.ZipFile(out,'w',zipfile.ZIP_DEFLATED) as z:
+            for name,data in self.after.items():z.writestr(name,data)
+            z.writestr('manifest.json',json.dumps(manifest))
+            if extra:z.writestr(*extra)
+        data=out.getvalue();return data,hashlib.sha256(data).hexdigest()
+    def intact(self):
+        self.assertEqual((self.root/'.env').read_bytes(),b'SYNTHETIC_SECRET=retained')
+        self.assertEqual((self.root/'data/private.db').read_bytes(),b'retained database fixture')
+    def test_update_retains_sources_and_all_data_and_can_repeat(self):
+        payload,sha=self.payload();m.cpu_apply_bytes(self.root,payload,sha)
+        for name,data in self.after.items():self.assertEqual((self.root/name).read_bytes(),data)
+        for name,data in self.before.items():
+            if data is not None:self.assertEqual((self.root/'.cpu-source-backups'/('a'*40)/name).read_bytes(),data)
+        m.cpu_apply_bytes(self.root,payload,sha);self.intact()
+    def test_wrong_hash_never_changes_files(self):
+        payload,_=self.payload()
+        with self.assertRaises(ValueError):m.cpu_apply_bytes(self.root,payload,'0'*64)
+        self.assertFalse((self.root/'.cpu-source-backups').exists());self.intact()
+    def test_unknown_user_source_aborts_before_any_change(self):
+        payload,sha=self.payload();name='bot/database/runtime.py';(self.root/name).write_bytes(b'user edited code')
+        with self.assertRaisesRegex(ValueError,'weicht'):m.cpu_apply_bytes(self.root,payload,sha)
+        self.assertEqual((self.root/name).read_bytes(),b'user edited code')
+        self.assertFalse((self.root/'bot/cpu_sample.py').exists());self.intact()
+    def test_outside_and_env_entries_are_refused(self):
+        for name in ['../outside','.env','data/private.db']:
+            payload,sha=self.payload((name,b'forbidden'))
+            with self.assertRaises(ValueError):m.cpu_apply_bytes(self.root,payload,sha)
+        self.intact()
+    def test_source_symlink_is_refused(self):
+        payload,sha=self.payload();target=self.root/'bot/database/runtime.py';target.unlink();target.symlink_to(self.root/'.env')
+        with self.assertRaises(ValueError):m.cpu_apply_bytes(self.root,payload,sha)
+        self.intact()
+    def test_replacement_failure_rolls_back_and_keeps_backups(self):
+        payload,sha=self.payload();original=m.os.replace;calls=0
+        def replace(*args):
+            nonlocal calls
+            calls+=1
+            if calls==2:raise OSError('fixture write failure')
+            return original(*args)
+        with patch.object(m.os,'replace',side_effect=replace):
+            with self.assertRaises(OSError):m.cpu_apply_bytes(self.root,payload,sha)
+        for name,data in self.before.items():
+            if data is None:self.assertFalse((self.root/name).exists())
+            else:self.assertEqual((self.root/name).read_bytes(),data)
+        self.intact()
+
+
+if __name__=='__main__':unittest.main()

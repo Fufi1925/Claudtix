@@ -5,13 +5,20 @@ import json
 import time
 import aiosqlite
 from utils import db_paths
+from utils.schema_once import SchemaOnce
 
 DB_PATH = "db/todo.db"
+_schema = SchemaOnce()
 DEFAULTS = {"channel_id": None, "color": "#9CACE1", "delete_completed": False,
             "delete_delay_minutes": 0, "card": None, "custom_embed": False, "title": "Neue Aufgabe", "description": "{task}", "mappings": []}
 
 
 async def ensure(db):
+    await _schema.ensure(db, DB_PATH, _initialize_schema)
+
+
+async def _initialize_schema(db):
+    await db.execute("BEGIN IMMEDIATE")
     await db.execute("CREATE TABLE IF NOT EXISTS todo_settings (guild_id TEXT PRIMARY KEY, settings TEXT NOT NULL)")
     await db.execute("CREATE TABLE IF NOT EXISTS todo_tasks (message_id TEXT PRIMARY KEY, guild_id TEXT NOT NULL, channel_id TEXT NOT NULL, department_id TEXT NOT NULL, creator_id TEXT NOT NULL, task TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'open', created_at INTEGER NOT NULL, completed_by TEXT, completed_at INTEGER)")
     async with db.execute("PRAGMA table_info(todo_tasks)") as cursor:

@@ -246,6 +246,25 @@ def database_sizes(paths):
     return result
 
 
+# These PRAGMAs inspect schema/header values without changing a database.
+# Keep setters, unknown commands and multi-statements on the locked write path.
+_READ_PRAGMA = re.compile(
+    r"\s*PRAGMA\s+(?:(?:main|temp)\.)?"
+    r"(?:(?:schema_version|user_version|application_id|page_count|freelist_count|database_list|compile_options)"
+    r"|(?:table_info|table_xinfo|index_list|index_info|index_xinfo|foreign_key_list)\s*"
+    r"\(\s*(?:[A-Za-z_][A-Za-z0-9_]*|\"[^\"]*\"|'[^']*'|`[^`]*`|\[[^\]]*\])\s*\))"
+    r"\s*;?\s*\Z", re.IGNORECASE,
+)
+_LOCAL_FOREIGN_KEYS = re.compile(
+    r"\s*PRAGMA\s+(?:main\.)?foreign_keys(?:\s*=\s*(?:ON|OFF|TRUE|FALSE|0|1))?\s*;?\s*\Z",
+    re.IGNORECASE,
+)
+
+
+def read_only_statement(sql):
+    return isinstance(sql, str) and (re.match(r'\s*SELECT\b', sql, re.IGNORECASE) is not None or _READ_PRAGMA.fullmatch(sql) is not None)
+
+
 class Cursor(sqlite3.Cursor):
     def execute(self, sql, parameters=()):
         self._buffer = []
@@ -254,7 +273,8 @@ class Cursor(sqlite3.Cursor):
             super(Cursor, self).execute(sql, parameters)
             if self.description is not None:
                 self._buffer = super(Cursor, self).fetchall()
-        self.connection._operation(run, read_only=isinstance(sql, str) and re.match(r'\s*SELECT\b', sql, re.IGNORECASE) is not None)
+        self.connection._operation(run, read_only=read_only_statement(sql),
+                                   connection_local=isinstance(sql,str) and _LOCAL_FOREIGN_KEYS.fullmatch(sql) is not None)
         return self
 
     def executemany(self, sql, parameters):
@@ -496,10 +516,14 @@ class Connection(sqlite3.Connection):
                 LOGGER.warning("Verified PostgreSQL read succeeded; local discovery cache could not be refreshed")
         return result
 
-    def _operation(self, operation, *, read_only=False):
+    def _operation(self, operation, *, read_only=False, connection_local=False):
         with self._mutex:
             if self._closed:
                 raise sqlite3.ProgrammingError("Cannot operate on a closed database")
+            if connection_local:
+                # Foreign-key enforcement is SQLite connection state, not image
+                # data. Applying it needs no PG lease or image serialization.
+                return operation()
             if read_only and self._postgres is None and not self.in_transaction:
                 result = self._read_operation(operation)
                 if result is not _MISSING_IMAGE:

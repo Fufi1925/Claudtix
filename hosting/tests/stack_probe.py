@@ -23,6 +23,8 @@ DOCKER = ["docker", "--host=unix:///var/run/docker.sock"]
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, default=ROOT / "analysis/free_hosting/stack.json")
+    parser.add_argument("--native-root", type=Path, help="Disposable musl test project with installed venv/native tools; no production ENV")
+    parser.add_argument("--memory-mib", type=int, default=489)
     parser.add_argument("--storage-suite", action="store_true", help="Also rerun TLS regressions inside the pinned Python 3.11 image")
     parser.add_argument("--members-per-guild", type=int, default=50, help="Synthetic cached members per guild; 0 repeats the small baseline")
     parser.add_argument("--startup-cpus", type=float, default=1.0)
@@ -40,11 +42,21 @@ def main():
         env.pop(key, None)
     def docker(*command, timeout=120, check=True):
         return subprocess.run(DOCKER + list(command), env=env, text=True, capture_output=True, timeout=timeout, check=check)
-    for image in ("cloudtix-main:release-locked", "postgres:16-alpine"):
-        docker("image", "inspect", image)
+    image = "python:3.11.14-alpine3.22" if args.native_root else "cloudtix-main:release-locked"
+    extra_mounts=[]
+    executable="python"
+    if args.native_root:
+        native=args.native_root.resolve()
+        if not (native/'.venv-wispbyte/bin/python').is_file() or not (native/'.infynix-native/library-paths.txt').is_file():
+            parser.error('Use only the prepared disposable musl fixture project')
+        extra_mounts=["--mount", "type=bind,src="+str(native)+",dst=/home/container/Claudtix-kostenlos"]
+        executable="/home/container/Claudtix-kostenlos/.venv-wispbyte/bin/python"
+    if not 384<=args.memory_mib<=4096:parser.error('Memory must be 384–4096 MiB')
+    for checked_image in (image, "postgres:16-alpine"):
+        docker("image", "inspect", checked_image)
     names = []
     if not 0 <= args.members_per_guild <= 500: parser.error("Use a bounded 0–500 synthetic members per guild")
-    result = {"boundary": "local 130 synthetic guilds; actual current bot/API/setup_hook with mocked Discord login, TLS PostgreSQL; no external Discord/Roblox/AI connections or production data; NOT a 130-live-server capacity guarantee", "startup_cpus":args.startup_cpus,"steady_cpus":args.steady_cpus,"members_per_guild":args.members_per_guild, "synthetic_cached_members":130*args.members_per_guild}
+    result = {"boundary": "local 130 synthetic guilds; actual current bot/API/setup_hook with mocked Discord login, TLS PostgreSQL; no external Discord/Roblox/AI connections or production data; NOT a 130-live-server capacity guarantee", "startup_cpus":args.startup_cpus,"steady_cpus":args.steady_cpus,"members_per_guild":args.members_per_guild, "synthetic_cached_members":130*args.members_per_guild, "memory_mib":args.memory_mib, "musl_fixture":bool(args.native_root)}
     with tempfile.TemporaryDirectory(prefix="cloudtix-free-stack-", dir="/workspace/scratch") as temporary:
         folder = Path(temporary); source = folder / "source"; source.mkdir()
         spec = importlib.util.spec_from_file_location("copy_source", ROOT / "tools/optimization/verify.py")
@@ -148,8 +160,14 @@ print(json.dumps({'users':40,'requests':len(results),'seconds':elapsed,'requests
                   "TOKEN": "synthetic-never-used-for-login", "OWNER_IDS": "111111111111111111", "DASHBOARD_API_KEY": "synthetic-fixture-api-key-at-least-40-characters",
                   "CUSTOM_BOT_ENCRYPTION_KEY": "synthetic-existing-crypto-identity-at-least-40-characters", "NEXTAUTH_SECRET": "synthetic-session-secret-at-least-40-characters",
                   "NEXTAUTH_URL": "https://frontend.example.test", "PORT": "8081", "DATA_DIR": "/data", "PYTHONPATH": "/fixture:/app/bot", "PYTHON_DOTENV_DISABLED": "1", "CLOUDTIX_CUTOVER_APPROVED": "1", "CLOUDTIX_FIXTURE_PROFILE": "1" if args.profile_startup else "0", "CLOUDTIX_FIXTURE_STORAGE_PROFILE": "1" if args.profile_storage else "0",
-                  "EMOJI_SYNC": "false", "CLOUDTIX_EMOJI_SYNC": "false"}
+                  "EMOJI_SYNC": "false", "CLOUDTIX_EMOJI_SYNC": "false", "MALLOC_ARENA_MAX":"2", "MALLOC_TRIM_THRESHOLD_":"131072", "PYTHONUNBUFFERED":"1"}
         values["CLOUDTIX_FIXTURE_MEMBERS"] = str(args.members_per_guild)
+        if args.native_root:
+            prefix="/home/container/Claudtix-kostenlos/.infynix-native"
+            values['PATH']=prefix+'/bin:/usr/local/bin:/usr/bin:/bin'
+            values['LD_LIBRARY_PATH']=':'.join(prefix+'/'+line for line in (args.native_root/'.infynix-native/library-paths.txt').read_text().splitlines())
+            values['ICU_DATA']=prefix+'/usr/share/icu/76.1'
+            values['OPENBLAS_NUM_THREADS']='1';values['OMP_NUM_THREADS']='1'
         config = folder / "synthetic.env"; config.write_text("\n".join(k + "=" + v for k,v in values.items()) + "\n")
         identity = str(os.getuid()) + ":" + str(os.getgid())
         try:
@@ -159,22 +177,22 @@ print(json.dumps({'users':40,'requests':len(results),'seconds':elapsed,'requests
                 if docker("exec", pg, "pg_isready", "-h", "127.0.0.1", "-U", "postgres", check=False).returncode == 0: break
                 time.sleep(.25)
             if args.storage_suite:
-                suite = docker("run", "--rm", "--user", identity, "--network", "container:"+pg, "--memory", "768m", "--tmpfs", "/tmp:rw,size=512m,mode=1777", "--mount", mount, "--mount", app_mount,
+                suite = docker("run", "--rm", "--user", identity, "--network", "container:"+pg, "--workdir", "/app/bot", "--memory", "768m", "--tmpfs", "/tmp:rw,size=512m,mode=1777", "--mount", mount, "--mount", app_mount, *extra_mounts, *sum((["-e", key+"="+values[key]] for key in ("PATH","LD_LIBRARY_PATH","ICU_DATA","OPENBLAS_NUM_THREADS","OMP_NUM_THREADS") if key in values), []),
                     "-e", "CLOUDTIX_TEST_POSTGRES_URL=postgresql://postgres:synthetic-local-password@127.0.0.1:5432/postgres?sslmode=require",
-                    "-e", "CLOUDTIX_TEST_CA=/fixture/server.crt", "-e", "PYTHON_DOTENV_DISABLED=1", "-e", "PYTHONPATH=/app/bot:/app", "--entrypoint", "python", "cloudtix-main:release-locked",
+                    "-e", "CLOUDTIX_TEST_CA=/fixture/server.crt", "-e", "PYTHON_DOTENV_DISABLED=1", "-e", "PYTHONPATH=/app/bot:/app", "--entrypoint", executable, image,
                     "-m", "pytest", "/app/integration_tests/test_aiven_storage.py", "-q", "--tb=short", "-o", "tmp_path_retention_policy=failed", check=False, timeout=420)
                 (output.parent / "python311-tls.log").write_text(suite.stdout+suite.stderr)
                 result["python311_tls_exit"] = suite.returncode
                 assert suite.returncode == 0, "TLS suite failed in production Python"
             data_mount = "/data:rw,size=128m,uid=" + str(os.getuid()) + ",gid=" + str(os.getgid()) + ",mode=0700"
-            docker("run", "--rm", "--user", identity, "--network", "container:"+pg, "--mount", mount, "--mount", app_mount, "--tmpfs", data_mount, "--env-file", str(config), "--entrypoint", "python", "cloudtix-main:release-locked", "/fixture/seed.py")
+            docker("run", "--rm", "--user", identity, "--network", "container:"+pg, "--mount", mount, "--mount", app_mount, "--tmpfs", data_mount, "--env-file", str(config), *extra_mounts, "--tmpfs", "/tmp:rw,size=128m", "--entrypoint", executable, image, "/fixture/seed.py")
             started = time.monotonic()
-            docker("run", "-d", "--user", identity, "--name", app, "--network", "container:"+pg, "--memory", "512000000", "--cpus", str(args.startup_cpus), "--mount", mount, "--mount", app_mount, "--tmpfs", data_mount, "--env-file", str(config), "--entrypoint", "bash", "cloudtix-main:release-locked", "/app/hosting/wispbyte/start.sh", "--start")
+            docker("run", "-d", "--user", identity, "--name", app, "--network", "container:"+pg, "--memory", str(args.memory_mib*1024*1024), "--cpus", str(args.startup_cpus), "--mount", mount, "--mount", app_mount, "--tmpfs", data_mount, "--env-file", str(config), *extra_mounts, "--tmpfs", "/tmp:rw,size=128m", "--entrypoint", executable, image, "/app/hosting/wispbyte/bootstrap.py", "--start")
             names.append(app)
             health = None
             deadline = time.monotonic() + 240
             while time.monotonic() < deadline:
-                probe = docker("exec", app, "python", "-c", "import urllib.request,json; r=urllib.request.urlopen('http://127.0.0.1:8081/health',timeout=3);print(r.read().decode())", check=False, timeout=6)
+                probe = docker("exec", app, executable, "-c", "import urllib.request,json; r=urllib.request.urlopen('http://127.0.0.1:8081/health',timeout=3);print(r.read().decode())", check=False, timeout=6)
                 if probe.returncode == 0:
                     health = json.loads(probe.stdout)
                     if health.get("bot_ready") and health.get("guild_count") == 130: break
@@ -198,7 +216,7 @@ print(json.dumps({'users':40,'requests':len(results),'seconds':elapsed,'requests
                 time.sleep(args.warmup_seconds)
                 result['warmup_seconds'] = args.warmup_seconds
             cpu_before=cpu_usage(); wall_before=time.monotonic()
-            load = docker("exec", app, "python", "/fixture/load.py", timeout=180, check=False)
+            load = docker("exec", app, executable, "/fixture/load.py", timeout=180, check=False)
             (output.parent / "stack-load.log").write_text(load.stdout + load.stderr)
             assert load.returncode == 0, "Local HTTP load failed; see stack-load.log"
             result["load"] = json.loads(load.stdout)
@@ -212,7 +230,7 @@ print(json.dumps({'users':40,'requests':len(results),'seconds':elapsed,'requests
             result["resources"] = json.loads(docker("stats", "--no-stream", "--format", "{{json .}}", app).stdout)
             if args.profile_storage:
                 result['storage_profile'] = json.loads(docker("exec",app,"cat","/data/storage-profile.json").stdout)
-            result["process_tree"] = docker("exec", app, "python", "-c", "import psutil,json;print(json.dumps([{'name':p.name(),'rss':p.memory_info().rss} for p in psutil.process_iter()]))").stdout.strip()
+            result["process_tree"] = docker("exec", app, executable, "-c", "import psutil,json;print(json.dumps([{'name':p.name(),'rss':p.memory_info().rss} for p in psutil.process_iter()]))").stdout.strip()
             docker("stop", "--time", "20", app, timeout=30)
             state = json.loads(docker("inspect", app).stdout)[0]["State"]
             result["shutdown"] = {"exit_code":state["ExitCode"],"oom_killed":state["OOMKilled"]}
@@ -221,6 +239,11 @@ print(json.dumps({'users':40,'requests':len(results),'seconds':elapsed,'requests
             result["passed"] = True
         except Exception as error:
             result["passed"] = False; result["error_type"] = type(error).__name__
+            if isinstance(error, subprocess.CalledProcessError):
+                detail=(error.stdout or '')+'\n'+(error.stderr or '')
+                for value in values.values():
+                    if len(value)>8: detail=detail.replace(value,'[fixture-value]')
+                (output.parent/'probe-command-error.log').write_text(detail[-12000:])
             # No exception command or env values are included in the report.
         finally:
             for name in reversed(names):

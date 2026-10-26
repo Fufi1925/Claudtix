@@ -31,11 +31,18 @@ from __future__ import annotations
 import time
 
 from utils import db_paths
+from utils.schema_once import SchemaOnce
 
 TIMER_DB = "db/timer.db"
+_schema = SchemaOnce()
 
 
 async def ensure_schema(db) -> None:
+    await _schema.ensure(db, TIMER_DB, _initialize_schema)
+
+
+async def _initialize_schema(db) -> None:
+    await db.execute("BEGIN IMMEDIATE")
     await db.execute(
         "CREATE TABLE IF NOT EXISTS timers ("
         " id INTEGER PRIMARY KEY AUTOINCREMENT,"
