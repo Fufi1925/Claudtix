@@ -70,6 +70,7 @@ function ServerCard({
       data-cloudy-guild-name={guild.name}
       className="ct-server-tile"
       href={`/dashboard/guild/${guild.id}`}
+      prefetch={false}
       aria-label={`${guild.name} verwalten`}
     >
       {contents}
