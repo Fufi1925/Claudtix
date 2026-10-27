@@ -17,6 +17,7 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 
 import aiosqlite
+from utils.schema_once import SchemaOnce
 
 DB_PATH = "db/teamlist.db"
 
@@ -55,15 +56,15 @@ REFRESH_SECONDS = 15 * 60
 # ── Schema ───────────────────────────────────────────────────────────
 
 
-_schema_lock = asyncio.Lock()
+_schema = SchemaOnce()
 
 
 async def ensure_schema(db: aiosqlite.Connection) -> None:
-    async with _schema_lock:
-        await _ensure_schema(db)
+    await _schema.ensure(db, DB_PATH, _ensure_schema)
 
 
 async def _ensure_schema(db: aiosqlite.Connection) -> None:
+    await db.execute("BEGIN IMMEDIATE")
     await db.execute(
         """
         CREATE TABLE IF NOT EXISTS teamlist (

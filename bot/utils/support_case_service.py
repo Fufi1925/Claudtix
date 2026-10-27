@@ -12,6 +12,7 @@ import discord
 from utils import dm_preferences, guild_modules, support_queue, team_operations
 from utils import advertising_banner
 from utils import support_cases as db
+from utils.runtime_faults import Faults
 from utils.support_case_views import CASE_BUTTON_PATTERN, FOOTER, case_view, rating_view, response_view, tr, case_language
 from utils.support_case_rooms import RoomError, move_participants
 
@@ -35,6 +36,7 @@ class SupportCases:
         self.retry = {}
         self.errors = {}
         self.room_retry = {}
+        self._faults = Faults()
 
     def staff(self, member, settings):
         return isinstance(member, discord.Member) and not member.bot and (
@@ -169,6 +171,7 @@ class SupportCases:
                 await db.presentation(case["id"], banner_visible=show_banner, banner_revision=advertising_banner.REVISION)
                 if case["message_id"]:
                     self.errors.pop(guild.id, None)
+                    self._faults.success(case["id"])
                     delivered = True
             except discord.NotFound:
                 # Deleted cards are not recreated behind the team's back.
@@ -181,11 +184,13 @@ class SupportCases:
                     await db.update(case["id"], send_attempted=0)
                 self.retry[case["id"]] = time.time() + 60
                 self.errors[guild.id] = "Check View Channel, Send Messages, Read Message History and Attach Files in the notification channel."
-                log.warning("Missing channel permissions for support case %s", case["id"])
-            except discord.HTTPException:
+                if self._faults.failed(case["id"], 'forbidden'):
+                    log.warning("Missing channel permissions for support case %s", case["id"])
+            except discord.HTTPException as error:
                 self.retry[case["id"]] = time.time() + 60
                 self.errors[guild.id] = "The case message could not be updated. Please check the notification channel."
-                log.warning("Could not update support case %s", case["id"])
+                if self._faults.failed(case["id"], (error.status,error.code)):
+                    log.warning("Could not update support case %s: HTTP=%s code=%s", case["id"],error.status,error.code)
             finally:
                 view.stop()  # Registered DynamicItems own the stable callbacks, not per-message views.
             if delivered and settings["notes_enabled"] and case["message_id"] and not case["notes_thread_id"] and case["status"] in ("waiting", "active"):

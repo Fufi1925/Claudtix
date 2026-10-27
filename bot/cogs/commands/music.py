@@ -26,6 +26,7 @@ from core import Cog, universitybot, Context
 from PIL import Image, ImageDraw, ImageFont, ImageOps
 import io
 import aiohttp
+import logging
 from typing import cast
 import asyncio
 import time
@@ -440,6 +441,8 @@ class Music(commands.Cog):
         # asyncio only holds a weak reference to a running task and will
         # happily collect it mid-connection.
         self._lavalink_tasks: list[asyncio.Task] = []
+        self._lavalink_nodes: list[wavelink.Node] = []
+        self._lavalink_sessions: list[aiohttp.ClientSession] = []
 
     async def cog_check(self, ctx):
         if ctx.voice_client is not None and not isinstance(ctx.voice_client, wavelink.Player):
@@ -454,9 +457,22 @@ class Music(commands.Cog):
         self._inactivity_task = asyncio.create_task(self.monitor_inactivity())
 
     async def cog_unload(self):
-        for task in (self._node_task, self._inactivity_task):
+        tasks = [task for task in (self._node_task, self._inactivity_task,
+                                  *self._lavalink_tasks, *self._fill_tasks) if task is not None]
+        for task in tasks:
             if task and not task.done():
                 task.cancel()
+        await asyncio.gather(*tasks, return_exceptions=True)
+        # Pool.nodes contains only connected candidates. Failed/in-progress
+        # candidates own sessions too, and Node.close() does not close them.
+        results = await asyncio.gather(*(node.close(eject=True) for node in self._lavalink_nodes),
+                                       return_exceptions=True)
+        await asyncio.gather(*(session.close() for session in self._lavalink_sessions))
+        self._lavalink_tasks.clear();self._lavalink_nodes.clear();self._lavalink_sessions.clear()
+        self._fill_tasks.clear()
+        for result in results:
+            if isinstance(result, Exception):
+                logging.getLogger(__name__).warning("Lavalink shutdown failed (%s); owned HTTP sessions closed",type(result).__name__)
 
     async def monitor_inactivity(self):
         await self.client.wait_until_ready()
@@ -831,9 +847,17 @@ class Music(commands.Cog):
         # So each candidate gets a bounded window to come up, and we
         # move on to the next rather than waiting on a dead host.
         for uri, node_password in candidates:
+            session = aiohttp.ClientSession()
+            try:
+                node = wavelink.Node(uri=uri, password=node_password, session=session)
+            except BaseException:
+                await session.close()
+                raise
+            self._lavalink_nodes.append(node)
+            self._lavalink_sessions.append(session)
             task = asyncio.create_task(
                 wavelink.Pool.connect(
-                    nodes=[wavelink.Node(uri=uri, password=node_password)],
+                    nodes=[node],
                     client=self.client,
                     cache_capacity=None,
                 )

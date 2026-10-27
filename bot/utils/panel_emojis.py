@@ -25,9 +25,12 @@ import discord
 
 from utils import application_emojis as applications
 from utils import emoji as icons
+from utils.runtime_faults import Faults
 
 LOG = logging.getLogger("cloudtix.panel-emojis")
 DB = "db/panel_emoji_refs.db"
+_scan_after = None
+_scan_faults = Faults()
 CUSTOM = re.compile(r"<a?:([A-Za-z0-9_]{1,32}):(\d{5,22})>")
 MANUAL_NAMES = {entry["name"] for entry in applications.MANIFEST["emojis"]
                 if entry.get("manual_only", False)}
@@ -186,12 +189,14 @@ async def remember(channel_id, message_id, guild_id=None):
 
 def stored_refs():
     """Read only channel/message reference columns, never stored user content."""
+    global _scan_after
     refs, channels = set(), set()
     deadline = time.monotonic() + 30
     quote = lambda name: '"' + name.replace('"', '""') + '"'
-    for path in sorted(Path("db").glob("*.db")):
-        if path.name == Path(DB).name:
-            continue
+    paths = sorted(path for path in Path("db").glob("*.db") if path.name != Path(DB).name)
+    if _scan_after is not None:
+        paths = [p for p in paths if p.name > _scan_after]+[p for p in paths if p.name <= _scan_after]
+    for path in paths:
         try:
             with closing(sqlite3.connect(path.resolve().as_uri() + "?mode=ro", uri=True, timeout=1)) as db:
                 db.set_progress_handler(lambda: int(time.monotonic() > deadline), 1000)
@@ -211,11 +216,20 @@ def stored_refs():
                         for cid, mid, gid in db.execute(f"SELECT {','.join(fields)} FROM {quote(table)} WHERE {quote(message)} IS NOT NULL"):
                             if str(cid or "").isdigit() and str(mid or "").isdigit():
                                 refs.add((str(mid), str(cid), str(gid) if gid else None))
-        except sqlite3.Error:
-            LOG.warning("Panel reference scan skipped an unavailable database: %s", path.name)
+            _scan_faults.success(path.name)
+        except sqlite3.Error as error:
+            if time.monotonic() < deadline and _scan_faults.failed(path.name,(type(error).__name__,getattr(error,'sqlite_errorcode',None))):
+                LOG.warning("Panel reference scan skipped an unavailable database: %s (%s)", path.name,type(error).__name__)
         if time.monotonic() > deadline:
-            LOG.warning("Panel reference discovery reached its time budget; retrying on next sweep")
+            # Continue AFTER the last attempted database next time. Always
+            # starting at the first file starved references near the end.
+            _scan_after = path.name
+            if _scan_faults.failed('budget','continuing'):
+                LOG.info("Panel reference discovery continues with the next database on its next sweep")
             break
+    else:
+        _scan_after = None
+        _scan_faults.success('budget')
     return refs, channels
 
 

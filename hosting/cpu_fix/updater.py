@@ -12,7 +12,11 @@ import zipfile
 CPU_PATCH_URL = '__CPU_PATCH_URL__'
 CPU_PATCH_SHA256 = '__CPU_PATCH_SHA256__'
 CPU_FILES = {'bot/database/runtime.py','bot/utils/schema_once.py','bot/utils/timer_store.py',
-             'bot/utils/todo_store.py','bot/cpu_sample.py','hosting/cpu_fix/boot/sitecustomize.py'}
+             'bot/utils/todo_store.py','bot/cpu_sample.py','hosting/cpu_fix/boot/sitecustomize.py',
+             'bot/hosted_lifecycle.py','bot/database/async_workers.py','bot/utils/runtime_faults.py',
+             'bot/utils/teamlist_store.py','bot/cogs/events/teamlist.py','bot/cogs/events/server_stats.py',
+             'bot/cogs/commands/team_operations.py','bot/utils/support_case_service.py','bot/utils/panel_emojis.py',
+             'bot/cogs/commands/general.py','bot/cogs/commands/music.py'}
 
 
 def cpu_apply_bytes(project, payload, expected):
@@ -27,7 +31,7 @@ def cpu_apply_bytes(project, payload, expected):
                     or (item.external_attr>>16)&0o170000==0o120000):
                 raise ValueError('Unzulaessiger CPU-Update-Eintrag.')
             total+=item.file_size
-            if total>1024*1024 or len(files)>10:raise ValueError('CPU-Update zu gross.')
+            if total>1024*1024 or len(files)>len(CPU_FILES):raise ValueError('CPU-Update zu gross.')
             files[name]=archive.read(item)
     manifest=json.loads(files.pop('manifest.json'))
     if set(files)!=CPU_FILES or set(manifest['files'])!=CPU_FILES:raise ValueError('CPU-Update unvollstaendig.')
@@ -44,7 +48,8 @@ def cpu_apply_bytes(project, payload, expected):
         current=target.read_bytes() if target.exists() else None
         digest=hashlib.sha256(current).hexdigest() if current is not None else None
         if digest==manifest['files'][name]['after']:continue
-        if digest!=manifest['files'][name]['before']:
+        allowed=manifest['files'][name].get('accepted_before',[manifest['files'][name]['before']])
+        if digest not in allowed:
             raise ValueError('Quelldatei weicht vom vorgesehenen Stand ab: '+name+'; keine Dateien geaendert.')
         changed.append((name,current))
     if not changed:return manifest

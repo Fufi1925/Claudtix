@@ -7,6 +7,17 @@ on:
       - hosting/cpu_fix/**
       - bot/cpu_sample.py
       - bot/database/runtime.py
+      - bot/database/async_workers.py
+      - bot/hosted_lifecycle.py
+      - bot/utils/runtime_faults.py
+      - bot/utils/teamlist_store.py
+      - bot/cogs/events/teamlist.py
+      - bot/cogs/events/server_stats.py
+      - bot/cogs/commands/team_operations.py
+      - bot/cogs/commands/general.py
+      - bot/cogs/commands/music.py
+      - bot/utils/support_case_service.py
+      - bot/utils/panel_emojis.py
       - bot/utils/schema_once.py
       - bot/utils/timer_store.py
       - bot/utils/todo_store.py
@@ -33,8 +44,11 @@ jobs:
           git fetch --depth=1 origin "$SOURCE_SHA"
           git checkout --detach FETCH_HEAD
           git fetch --depth=1 origin 4e30506dec60aaf7ac704f8e4603966426713439
+          git fetch --depth=1 origin 8f2786cf02851e540d75193d4a298440bedb1f14
       - name: Test updater and privacy boundaries
         run: |
+          python3 -m pip install --disable-pip-version-check aiosqlite==0.22.1
+          python3 bot/tests/test_async_workers.py
           python3 hosting/tests/test_cpu_update.py
           python3 bot/tests/test_cpu_sample.py
       - name: Create source-only update and pinned starter

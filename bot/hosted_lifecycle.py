@@ -40,6 +40,8 @@ def track_sqlite_connections():
     """
     global _tracking_installed
     import aiosqlite
+    from database.async_workers import install
+    install()
     if not _tracking_installed:
         original = aiosqlite.Connection.__init__
         def initialize(connection, *args, **kwargs):

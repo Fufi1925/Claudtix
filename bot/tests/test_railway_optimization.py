@@ -231,10 +231,11 @@ class AsyncTests(unittest.IsolatedAsyncioTestCase):
     async def test_bulk_failure_does_not_kill_support_maintenance(self):
         from cogs.commands.supportqueue import SupportQueue
         from utils import support_queue as support
+        from utils import support_cases
         cog=SupportQueue.__new__(SupportQueue)
         cog._connection=object();cog.client=SimpleNamespace(guilds=[SimpleNamespace(id=7)])
         cog.reconcile=AsyncMock()
-        with patch.object(support,'get_many',AsyncMock(side_effect=[RuntimeError('offline'),{7:{'enabled':False}}])):
+        with patch.object(support,'get_many',AsyncMock(side_effect=[RuntimeError('offline'),{7:{'enabled':False}}])),patch.object(support_cases,'maintenance_guilds',AsyncMock(return_value=set())):
             await SupportQueue.maintain.coro(cog)
             cog.reconcile.assert_not_awaited()
             await SupportQueue.maintain.coro(cog)
@@ -264,7 +265,57 @@ class AsyncTests(unittest.IsolatedAsyncioTestCase):
             value[:]=['changed'];await cog._refresh_shift_panel(guild);partial.edit.assert_awaited_once()
             value[:]=['newer'];partial.edit.side_effect=discord.NotFound(SimpleNamespace(status=404,reason='fixture'),'gone')
             await cog._refresh_shift_panel(guild);self.assertNotIn(7,cog._shift_panel_state)
-            await cog._refresh_shift_panel(guild);self.assertEqual(channel.fetch_message.await_count,2)
+            await cog._refresh_shift_panel(guild);self.assertEqual(channel.fetch_message.await_count,1)
+            # The next automatic tick respects backoff. Manual refresh bypasses
+            # it and must fetch/recheck ownership before editing again.
+            await cog._refresh_shift_panel(guild,force=True);self.assertEqual(channel.fetch_message.await_count,2)
+
+    async def test_presence_burst_shares_one_fresh_read_and_respects_show_status(self):
+        from cogs.events.teamlist import TeamList
+        from utils import teamlist_store,teamlist_render
+        from utils.runtime_faults import Faults
+        cog=TeamList.__new__(TeamList);cog._reading={};cog._faults=Faults()
+        cog.client=object();guild=SimpleNamespace(id=77)
+        before=SimpleNamespace(status='offline');after=SimpleNamespace(status='online',guild=guild)
+        release=asyncio.Event()
+        @asynccontextmanager
+        async def connection():yield object()
+        async def get_config(*args):
+            await release.wait()
+            return {'enabled':True,'channel_id':'99','show_status':False}
+        with patch.object(teamlist_store,'connection',connection),patch.object(teamlist_store,'get_config',AsyncMock(side_effect=get_config)) as read,patch.object(teamlist_render,'schedule') as render:
+            tasks=[asyncio.create_task(cog.on_presence_update(before,after)) for _ in range(256)]
+            await asyncio.sleep(.01);self.assertEqual(read.await_count,1)
+            release.set();await asyncio.gather(*tasks);render.assert_not_called()
+            read.side_effect=None;read.return_value={'enabled':True,'channel_id':'99','show_status':True}
+            await cog.on_presence_update(before,after)
+            self.assertEqual(read.await_count,2);render.assert_called_once_with(cog.client,77)
+
+    async def test_shift_http_fault_is_logged_once_then_resets_after_success(self):
+        import discord
+        from cogs.commands.team_operations import TeamOperations
+        from utils import team_operations as shifts,shift_panel
+        cog=TeamOperations(SimpleNamespace(user=SimpleNamespace(id=1)))
+        self.addCleanup(cog.cog_unload)
+        error=discord.Forbidden(SimpleNamespace(status=403,reason='fixture'),{'code':50013,'message':'permissions'})
+        message=SimpleNamespace(author=SimpleNamespace(id=1),edit=AsyncMock(side_effect=error))
+        channel=SimpleNamespace(id=44,fetch_message=AsyncMock(return_value=message))
+        guild=SimpleNamespace(id=7,get_channel_or_thread=lambda value:channel)
+        class Cursor:
+            async def __aenter__(self):return self
+            async def __aexit__(self,*args):pass
+            async def fetchone(self):return {'channel_id':44,'message_id':88}
+        @asynccontextmanager
+        async def connection():yield SimpleNamespace(execute=lambda *args:Cursor())
+        async def build(*args,**kwargs):return SimpleNamespace(to_components=lambda:[],stop=Mock())
+        with patch.object(shifts,'connection',connection),patch.object(shifts,'settings',AsyncMock(return_value={})),patch.object(shift_panel,'build_public',build),patch('cogs.commands.team_operations.log.warning') as warning:
+            for _ in range(3):await cog._refresh_shift_panel(guild,force=True)
+            warning.assert_called_once()
+            await cog._refresh_shift_panel(guild);self.assertEqual(message.edit.await_count,3)
+            message.edit.side_effect=None;await cog._refresh_shift_panel(guild,force=True)
+            message.edit.side_effect=error;cog._shift_panel_state.clear()
+            await cog._refresh_shift_panel(guild,force=True)
+            self.assertEqual(warning.call_count,2)
 
     async def test_real_shift_components_have_stable_fingerprints(self):
         from utils.shift_panel import PublicShiftPanel

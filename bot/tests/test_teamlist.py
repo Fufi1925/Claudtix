@@ -887,17 +887,16 @@ def test_it_listens_to_the_right_events():
     # Der innere `except` -- der aeussere faengt nur das Laden der
     # Liste. Eine Suche nach "except Exception" im ganzen Rumpf blieb
     # gruen, als der innere Zweig `raise` machte.
-    loop_body = body.split("async def refresh_loop")[1]
-    inner = re.search(
-        r"for guild_id in guild_ids:[\s\S]{0,400}?except Exception[\s\S]{0,200}",
-        loop_body,
-    )
-    check("die Schleife faengt Fehler ab", bool(inner))
-    check(
-        "ein kaputter Server haelt die anderen nicht auf",
-        bool(inner) and "raise" not in inner.group(0),
-        "ein raise hier beendet die ganze Runde",
-    )
+    loop_node = next(node for node in ast.walk(ast.parse(body))
+                     if isinstance(node, ast.AsyncFunctionDef) and node.name == "refresh_loop")
+    inner = [node for node in ast.walk(loop_node) if isinstance(node, ast.Try)
+             and any(isinstance(child, ast.Await) and isinstance(child.value, ast.Call)
+                     and isinstance(child.value.func, ast.Attribute) and child.value.func.attr == "refresh_guild"
+                     for child in ast.walk(node))]
+    check("die Schleife faengt Fehler ab", bool(inner) and bool(inner[0].handlers))
+    check("ein kaputter Server haelt die anderen nicht auf",
+          bool(inner) and all(not isinstance(child, ast.Raise)
+                              for handler in inner[0].handlers for child in ast.walk(handler)))
 
     # Und das Verhalten: ein Server, der wirft, darf die anderen nicht
     # mitnehmen.
@@ -914,13 +913,19 @@ def test_it_listens_to_the_right_events():
     original = renderer.refresh_guild
     renderer.refresh_guild = kaputt
     try:
+        from cogs.events.teamlist import TeamList
+        from contextlib import asynccontextmanager
+        from types import SimpleNamespace
+        from unittest.mock import AsyncMock, patch
+        from utils import teamlist_store, guild_modules
+        @asynccontextmanager
+        async def connection():
+            yield object()
+        cog = TeamList.__new__(TeamList)
+        cog.client = SimpleNamespace(get_guild=lambda value: object() if value != 4 else None)
         async def runde():
-            # Genau die Schleife aus dem Cog, ohne discord.py.
-            for guild_id in (1, 2, 3):
-                try:
-                    await renderer.refresh_guild(None, guild_id)
-                except Exception:
-                    pass
+            with patch.object(teamlist_store, "connection", connection), patch.object(teamlist_store, "all_enabled", AsyncMock(return_value=[1,2,3,4])), patch.object(guild_modules, "is_enabled", return_value=True), patch("asyncio.sleep", AsyncMock()):
+                await TeamList.refresh_loop.coro(cog)
 
         asyncio.run(runde())
     finally:

@@ -8,14 +8,19 @@ import zipfile
 
 ROOT=Path(__file__).resolve().parents[2]
 FILES=['bot/database/runtime.py','bot/utils/schema_once.py','bot/utils/timer_store.py',
-       'bot/utils/todo_store.py','bot/cpu_sample.py','hosting/cpu_fix/boot/sitecustomize.py']
+       'bot/utils/todo_store.py','bot/cpu_sample.py','hosting/cpu_fix/boot/sitecustomize.py',
+       'bot/hosted_lifecycle.py','bot/database/async_workers.py','bot/utils/runtime_faults.py',
+       'bot/utils/teamlist_store.py','bot/cogs/events/teamlist.py','bot/cogs/events/server_stats.py',
+       'bot/cogs/commands/team_operations.py','bot/utils/support_case_service.py','bot/utils/panel_emojis.py',
+       'bot/cogs/commands/general.py','bot/cogs/commands/music.py']
 BASE='4e30506dec60aaf7ac704f8e4603966426713439'
+BASES=[BASE,'8f2786cf02851e540d75193d4a298440bedb1f14']
 NATIVE_URL='https://github.com/Fufi1925/Claudtix/releases/download/infynix-native-4e30506d/native-musl-x86_64.tar.gz'
 NATIVE_SHA='a5285ffe43328605642bb7d18a93812accb6fdb0a06165dc29913cddde9b1f1a'
 
 
 def prepare(output):
-    subprocess.run(['git','cat-file','-e',BASE+'^{commit}'],cwd=ROOT,check=True)
+    for base in BASES:subprocess.run(['git','cat-file','-e',base+'^{commit}'],cwd=ROOT,check=True)
     output=Path(output);output.mkdir(parents=True,exist_ok=True)
     commit=subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip()
     message=subprocess.check_output(['git','log','-1','--format=%B'],cwd=ROOT,text=True).strip()
@@ -26,7 +31,12 @@ def prepare(output):
             old=subprocess.run(['git','show',BASE+':'+name],cwd=ROOT,capture_output=True)
             before=hashlib.sha256(old.stdout).hexdigest() if old.returncode==0 else None
             data=(ROOT/name).read_bytes()
-            manifest['files'][name]={'before':before,'after':hashlib.sha256(data).hexdigest()}
+            accepted=[]
+            for base in BASES:
+                previous=subprocess.run(['git','show',base+':'+name],cwd=ROOT,capture_output=True)
+                digest=hashlib.sha256(previous.stdout).hexdigest() if previous.returncode==0 else None
+                if digest not in accepted:accepted.append(digest)
+            manifest['files'][name]={'before':before,'accepted_before':accepted,'after':hashlib.sha256(data).hexdigest()}
             zipped.writestr(name,data)
         zipped.writestr('manifest.json',json.dumps(manifest))
     sha=hashlib.sha256(archive.read_bytes()).hexdigest()
@@ -38,19 +48,20 @@ def prepare(output):
     entry=updater+'\n\n'+native
     compile(entry,'start.py','exec');(output/'start.py').write_text(entry)
     (output/'SHA256SUMS.txt').write_text(''.join(hashlib.sha256(p.read_bytes()).hexdigest()+'  '+p.name+'\n' for p in [archive,output/'start.py']))
-    metadata={'tag':tag,'commit':commit,'base':BASE,'patch_sha256':sha,'files':FILES,'native_reused':NATIVE_URL}
+    metadata={'tag':tag,'commit':commit,'base':BASE,'bases':BASES,'patch_sha256':sha,'files':FILES,'native_reused':NATIVE_URL}
     (output/'release.json').write_text(json.dumps(metadata,indent=2)+'\n')
-    (output/'Release-notes.md').write_text('CPU-Arbeit im vorhandenen Bot reduzieren, Quellen sichern und normalen Betrieb messen.\n\n'
+    (output/'Release-notes.md').write_text('Thread-Ueberlastung und wiederholte Betriebsfehler beheben; Daten und Funktionen behalten.\n\n'
         'Die erzeugte start.py direkt nach /home/container/start.py hochladen. MAIN FILE bleibt start.py, Python 3.11 behalten. '
         'Sie prueft die kleine Quellaktualisierung vor allen Aenderungen und behaelt bestehende Dateien unter .cpu-source-backups. '
         'ENV, Datenbanken, Schluessel und Funktionen werden nicht geloescht. Die bisherige native Laufzeit bleibt auf ihrer '
         'veroeffentlichten Pruefsumme und wird erneut verwendet. Nach Discord-Bereitschaft schreibt eine einmalige '
         '60-Sekunden-Messung einen Bericht unter .cpu-reports im Projektordner. Keine Nachrichteninhalte oder Secrets im Bericht. '
         'Die Messung ist eine Diagnose, keine Zusage einer bestimmten CPU-Prozentgrenze.\n\n'
-        '```diff\n- Reine Strukturanfragen verwendeten den gesperrten Schreib-/Serialisierungspfad.\n'
-        '- Timer und Aufgaben wiederholten unveraenderte Schemaarbeit bei jedem Durchlauf.\n'
-        '+ Gepruefte Metadatenlesevorgaenge und lokale Verbindungsoptionen vermeiden unnoetige Arbeit.\n'
-        '+ Vorhandene Daten und Quellstaende bleiben erhalten; eine begrenzte CPU-Diagnose erfasst den echten Betrieb.\n```\n')
+        '```diff\n- Gleichzeitige Ereignisse oeffneten unbegrenzt kurzlebige Datenbank-Worker.\n'
+        '- Identische Kanal- und Panelprobleme erzeugten wiederholte Warnungen und Zugriffe.\n'
+        '+ Unabhaengige Datenbankarbeiten warten bei Lastspitzen; verschachtelte Aufrufe und Abbruchbereinigung bleiben moeglich.\n'
+        '+ Frische Teamlisten-Abfragen werden gebuendelt; Panel-Retries sind begrenzt und Warnungen auf neue Fehler beschraenkt.\n'
+        '+ Daten, Secrets, Originalquellen und Funktionen bleiben erhalten.\n```\n')
     return metadata
 
 

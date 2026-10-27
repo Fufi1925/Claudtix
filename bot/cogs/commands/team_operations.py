@@ -4,6 +4,7 @@ from utils import message_colors
 
 import asyncio
 from collections import OrderedDict
+from utils.runtime_faults import Faults
 import hashlib
 import json
 import logging
@@ -110,6 +111,7 @@ class TeamOperations(commands.Cog):
         self._finish_jobs = {}
         self._panels = {}
         self._shift_panel_state = OrderedDict()
+        self._shift_panel_failures = Faults()
         self._next_reconcile = {}
         self._next_archive = {}
         self.activity_view = ActivityButtons(self)
@@ -127,6 +129,7 @@ class TeamOperations(commands.Cog):
         for task in list(self._finish_jobs.values()): task.cancel()
         self.activity_view.stop(); self.shift_view.stop()
         self._shift_panel_state.clear()
+        self._shift_panel_failures.clear()
 
     async def allowed(self, interaction, *, manager=False, system="activity-check"):
         if not enabled(interaction.guild,system):
@@ -530,7 +533,7 @@ class TeamOperations(commands.Cog):
         if action == "refresh":
             if not await self.allowed(interaction, system="shifts"):
                 return
-            refreshed = await self._refresh_shift_panel(interaction.guild)
+            refreshed = await self._refresh_shift_panel(interaction.guild, force=True)
             return await send_notice(interaction, tr(interaction.locale, "Das Schichtpanel wurde aktualisiert.", "The shift panel has been refreshed.") if refreshed else tr(interaction.locale, "Das Schichtpanel konnte nicht aktualisiert werden. Bitte Kanalrechte prüfen.", "The shift panel could not be refreshed. Check channel permissions."), system="shifts", tone="success" if refreshed else "warning")
 
     async def shift_button(self, interaction, active):
@@ -544,13 +547,20 @@ class TeamOperations(commands.Cog):
         except Exception:
             log.exception("Shift panel refresh will retry for guild %s",guild.id)
 
-    async def _refresh_shift_panel(self,guild):
-        async with self._panels.setdefault(guild.id,asyncio.Lock()),store.connection() as db:
-            async with db.execute("SELECT * FROM shift_panels WHERE guild_id=?",(guild.id,)) as cursor:
-                panel=await cursor.fetchone()
+    async def _refresh_shift_panel(self,guild, *, force=False):
+        async with self._panels.setdefault(guild.id,asyncio.Lock()):
+            # No database worker/transaction is held across Discord requests,
+            # or while building a view that needs its own nested DB connections.
+            async with store.connection() as db:
+                async with db.execute("SELECT * FROM shift_panels WHERE guild_id=?",(guild.id,)) as cursor:
+                    row=await cursor.fetchone()
+                    panel=dict(row) if row else None
             if not panel: return
             channel=guild.get_channel_or_thread(panel["channel_id"])
             if not channel: return
+            retry_key=(guild.id,channel.id,panel["message_id"])
+            if not force and not self._shift_panel_failures.ready(retry_key):
+                return False
             config=await store.settings(guild.id,"shifts")
             view=await shift_panel.build_public(self,guild,config=config)
             fingerprint=hashlib.sha256(json.dumps(view.to_components(),sort_keys=True,separators=(",",":"),ensure_ascii=False).encode()).hexdigest()
@@ -571,12 +581,17 @@ class TeamOperations(commands.Cog):
                     self._shift_panel_state.move_to_end(guild.id)
                     while len(self._shift_panel_state)>512:
                         self._shift_panel_state.popitem(last=False)
+                    self._shift_panel_failures.success(retry_key)
                     return True
                 view.stop()
-            except discord.HTTPException:
+                if self._shift_panel_failures.failed(retry_key, 'foreign-author', delay=300):
+                    log.warning("Shift panel author differs from bot: guild=%s channel=%s message=%s", *retry_key)
+            except discord.HTTPException as error:
                 view.stop()
                 self._shift_panel_state.pop(guild.id,None)
-                log.warning("Could not refresh shift panel for guild %s",guild.id)
+                delay=300 if error.status in (403,404) else 30
+                if self._shift_panel_failures.failed(retry_key,(error.status,error.code),delay=delay):
+                    log.warning("Could not refresh shift panel: guild=%s channel=%s message=%s HTTP=%s code=%s; automatic retry delayed, manual refresh available",*retry_key,error.status,error.code)
 
     @commands.Cog.listener()
     async def on_raw_message_delete(self,payload):

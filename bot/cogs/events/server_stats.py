@@ -16,6 +16,7 @@ from discord.ext import commands, tasks
 from core import Cog, universitybot
 from utils import command_stats
 from utils import server_stats_store as store
+from utils.runtime_faults import Faults
 
 
 class ServerStats(Cog):
@@ -24,6 +25,7 @@ class ServerStats(Cog):
         self._pending: dict[int, asyncio.Task] = {}
         self._dirty: set[int] = set()
         self._locks: dict[int, asyncio.Lock] = {}
+        self._faults = Faults()
         self.refresh_loop.start()
 
     def cog_unload(self):
@@ -239,10 +241,12 @@ class ServerStats(Cog):
                     await asyncio.sleep(15)
                     self._dirty.discard(guild.id)
                     await self.sync_guild(guild)
+                    self._faults.success(guild.id)
             except asyncio.CancelledError:
                 return
             except Exception as exc:
-                print(f"[server_stats] {guild.id}: {exc}")
+                if self._faults.failed(guild.id,(type(exc).__name__,str(exc))):
+                    print(f"[server_stats] {guild.id}: {exc}")
             finally:
                 if self._pending.get(guild.id) is asyncio.current_task():
                     self._pending.pop(guild.id, None)
@@ -332,8 +336,10 @@ class ServerStats(Cog):
                 continue
             try:
                 await self.sync_guild(guild)
+                self._faults.success(guild.id)
             except Exception as exc:
-                print(f"[server_stats] Abgleich {guild_id}: {exc}")
+                if self._faults.failed(guild.id,(type(exc).__name__,str(exc))):
+                    print(f"[server_stats] Abgleich {guild_id}: {exc}")
             await asyncio.sleep(0)
 
     @refresh_loop.before_loop

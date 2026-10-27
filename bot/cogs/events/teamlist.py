@@ -52,16 +52,22 @@ from discord.ext import commands, tasks
 from core import Cog, universitybot
 from utils import teamlist_render as renderer
 from utils import teamlist_store as store
+from utils.runtime_faults import Faults
 
 
 class TeamList(Cog):
     def __init__(self, client: universitybot):
         self.client = client
+        self._reading = {}
+        self._faults = Faults()
         self.refresh_loop.start()
 
     def cog_unload(self):
         self.refresh_loop.cancel()
         renderer.cancel_pending(list(renderer._pending))
+        for task in self._reading.values():
+            task.cancel()
+        self._reading.clear()
 
     # ── Der Hauptfall: eine Rolle kommt oder geht ────────────────
 
@@ -87,10 +93,7 @@ class TeamList(Cog):
     @commands.Cog.listener()
     async def on_presence_update(self, before, after):
         if before.status != after.status:
-            async with store.connection() as db:
-                config = await store.get_config(db, after.guild.id)
-            if config.get("show_status"):
-                await self._maybe_refresh(after.guild)
+            await self._maybe_refresh(after.guild, presence_only=True)
 
     @commands.Cog.listener()
     async def on_member_remove(self, member: discord.Member):
@@ -109,7 +112,7 @@ class TeamList(Cog):
             return
         await self._maybe_refresh(after.guild)
 
-    async def _maybe_refresh(self, guild) -> None:
+    async def _maybe_refresh(self, guild, *, presence_only=False) -> None:
         """Auffrischen -- aber nur, wenn dieser Server eine Liste hat.
 
         Die Pruefung ist billig (eine Zeile aus einer kleinen Tabelle)
@@ -119,14 +122,32 @@ class TeamList(Cog):
         if guild is None:
             return
 
+        # Share only an IN-FLIGHT read. Every later event sees fresh settings;
+        # there is no TTL cache that can outlive a dashboard configuration save.
+        reading = self._reading.get(guild.id)
+        if reading is None:
+            async def read():
+                async with store.connection() as db:
+                    return await store.get_config(db, int(guild.id))
+            reading = asyncio.create_task(read())
+            self._reading[guild.id] = reading
+            def finished(task):
+                if self._reading.get(guild.id) is task:
+                    self._reading.pop(guild.id, None)
+                if not task.cancelled():
+                    task.exception()  # Retrieve failures even if all callers cancelled.
+            reading.add_done_callback(finished)
         try:
-            async with store.connection() as db:
-                config = await store.get_config(db, int(guild.id))
+            config = await asyncio.shield(reading)
         except Exception as error:
-            print(f"[teamlist] Konnte Einstellungen nicht lesen: {error}")
+            if self._faults.failed(guild.id, (type(error).__name__, str(error))):
+                print(f"[teamlist] {guild.id}: Konnte Einstellungen nicht lesen: {error}")
             return
+        self._faults.success(guild.id)
 
         if not config.get("enabled") or not config.get("channel_id"):
+            return
+        if presence_only and not config.get("show_status"):
             return
 
         # `schedule` sammelt mehrere Aenderungen zu einer Auffrischung.
@@ -147,6 +168,8 @@ class TeamList(Cog):
 
         from utils import guild_modules
         for guild_id in guild_ids:
+            if self.client.get_guild(int(guild_id)) is None:
+                continue  # Retain saved settings for rejoin; no repeated failed render.
             if not guild_modules.is_enabled(guild_id, "teamlist"):
                 continue
             try:

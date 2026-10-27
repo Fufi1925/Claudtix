@@ -104,6 +104,9 @@ class General(commands.Cog):
     self._URL_REGEX = r'(?P<url><[^: >]+:\/[^ >]+>|(?:https?|steam):\/\/[^\s<]+[^<.,:;"\'\\]\s])'
     self.color = 0xFF0000
 
+  async def cog_unload(self):
+    await self.aiohttp.close()
+
 
   @commands.hybrid_command(
     usage="Avatar <member>",
