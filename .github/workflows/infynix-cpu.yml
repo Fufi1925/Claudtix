@@ -38,15 +38,20 @@ jobs:
         env:
           SOURCE_REPO: ${{ github.repository }}
           SOURCE_SHA: ${{ github.sha }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           git init .
           git remote add origin "https://github.com/${SOURCE_REPO}.git"
+          git config credential.helper '!gh auth git-credential'
           git fetch --depth=1 origin "$SOURCE_SHA"
           git checkout --detach FETCH_HEAD
           git fetch --depth=1 origin 4e30506dec60aaf7ac704f8e4603966426713439
           git fetch --depth=1 origin 8f2786cf02851e540d75193d4a298440bedb1f14
       - name: Test updater and privacy boundaries
         run: |
+          python3 -m venv "$RUNNER_TEMP/cpu-tests"
+          export PATH="$RUNNER_TEMP/cpu-tests/bin:$PATH"
+          echo "$RUNNER_TEMP/cpu-tests/bin" >> "$GITHUB_PATH"
           python3 -m pip install --disable-pip-version-check aiosqlite==0.22.1
           python3 bot/tests/test_async_workers.py
           python3 hosting/tests/test_cpu_update.py

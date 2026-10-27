@@ -1,5 +1,6 @@
 """Create a small source-only CPU update and preserve the existing native pin."""
 import hashlib
+import base64
 import importlib.util
 import json
 from pathlib import Path
@@ -41,6 +42,7 @@ def prepare(output):
         zipped.writestr('manifest.json',json.dumps(manifest))
     sha=hashlib.sha256(archive.read_bytes()).hexdigest()
     updater=(ROOT/'hosting/cpu_fix/updater.py').read_text().replace('__CPU_PATCH_URL__',f'https://github.com/Fufi1925/Claudtix/releases/download/{tag}/cpu-update.zip').replace('__CPU_PATCH_SHA256__',sha)
+    updater=updater.replace("CPU_PATCH_INLINE = ''",'CPU_PATCH_INLINE = '+repr(base64.b64encode(archive.read_bytes()).decode('ascii')))
     native=(ROOT/'hosting/infynix/start.py').read_text().replace('from __future__ import annotations\n','').replace('__NATIVE_URL__',NATIVE_URL).replace('__NATIVE_SHA256__',NATIVE_SHA)
     needle='    if not args.install_only:\n        os.execv('
     if native.count(needle)!=1:raise ValueError('Native starter shape changed; review CPU hook')
@@ -52,7 +54,8 @@ def prepare(output):
     (output/'release.json').write_text(json.dumps(metadata,indent=2)+'\n')
     (output/'Release-notes.md').write_text('Thread-Ueberlastung und wiederholte Betriebsfehler beheben; Daten und Funktionen behalten.\n\n'
         'Die erzeugte start.py direkt nach /home/container/start.py hochladen. MAIN FILE bleibt start.py, Python 3.11 behalten. '
-        'Sie prueft die kleine Quellaktualisierung vor allen Aenderungen und behaelt bestehende Dateien unter .cpu-source-backups. '
+        'Sie enthaelt das kleine Quellupdate direkt, prueft es vor allen Aenderungen und behaelt bestehende Dateien unter .cpu-source-backups. '
+        'Kein GitHub-Schluessel fuer das private Repository noetig. Die bestehende native Laufzeit muss vorhanden sein. '
         'ENV, Datenbanken, Schluessel und Funktionen werden nicht geloescht. Die bisherige native Laufzeit bleibt auf ihrer '
         'veroeffentlichten Pruefsumme und wird erneut verwendet. Nach Discord-Bereitschaft schreibt eine einmalige '
         '60-Sekunden-Messung einen Bericht unter .cpu-reports im Projektordner. Keine Nachrichteninhalte oder Secrets im Bericht. '

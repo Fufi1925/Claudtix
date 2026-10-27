@@ -28,8 +28,13 @@ for base in metadata.get('bases',[metadata['base']]):
         (project/'.env').write_text(marker)
         (project/'data').mkdir();(project/'data/retained.db').write_bytes(b'retained fixture')
         payload=(release/'cpu-update.zip').read_bytes()
-        m.cpu_apply_bytes(project,payload,metadata['patch_sha256'])
-        m.cpu_apply_bytes(project,payload,metadata['patch_sha256'])
+        # The repository can be private. Neither first nor repeat source
+        # updates may need an anonymous download or a new host-side secret.
+        from unittest.mock import patch
+        def refuse_network(*args,**kwargs):raise AssertionError('Embedded update must not download')
+        with patch.object(m.urllib.request,'urlopen',refuse_network):
+            m.cpu_apply_update(project)
+            m.cpu_apply_update(project)
         for name in metadata['files']:compile((project/name).read_text(),name,'exec')
         for name,data in originals.items():
             assert (project/'.cpu-source-backups'/manifest['commit']/name).read_bytes()==data
@@ -53,4 +58,4 @@ time.sleep(25)
         assert marker not in json.dumps(report)
         assert (project/'.env').read_text()==marker
         assert (project/'data/retained.db').read_bytes()==b'retained fixture'
-        print(json.dumps({'base':base,'source_update':True,'repeat_update':True,'code_compiles':True,'originals_backed_up':True,'private_files_retained':True,'boot_report_written':True,'report_contains_no_marker':True,'actual_discord_login':False}),flush=True)
+        print(json.dumps({'base':base,'source_update':True,'repeat_update':True,'embedded_update_without_network':True,'code_compiles':True,'originals_backed_up':True,'private_files_retained':True,'boot_report_written':True,'report_contains_no_marker':True,'actual_discord_login':False}),flush=True)

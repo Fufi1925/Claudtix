@@ -11,6 +11,7 @@ import zipfile
 
 CPU_PATCH_URL = '__CPU_PATCH_URL__'
 CPU_PATCH_SHA256 = '__CPU_PATCH_SHA256__'
+CPU_PATCH_INLINE = ''
 CPU_FILES = {'bot/database/runtime.py','bot/utils/schema_once.py','bot/utils/timer_store.py',
              'bot/utils/todo_store.py','bot/cpu_sample.py','hosting/cpu_fix/boot/sitecustomize.py',
              'bot/hosted_lifecycle.py','bot/database/async_workers.py','bot/utils/runtime_faults.py',
@@ -96,9 +97,13 @@ def cpu_apply_update(project):
     if saved.is_symlink():raise ValueError('Verknuepftes CPU-Update-Archiv.')
     payload=saved.read_bytes() if saved.is_file() and saved.stat().st_size<=1024*1024 else b''
     if hashlib.sha256(payload).hexdigest()!=CPU_PATCH_SHA256:
-        with urllib.request.urlopen(CPU_PATCH_URL,timeout=60) as response:
-            if not response.geturl().startswith('https://'):raise ValueError('Unsichere CPU-Update-Weiterleitung.')
-            payload=response.read(1024*1024+1)
+        if CPU_PATCH_INLINE:
+            import base64
+            payload=base64.b64decode(CPU_PATCH_INLINE,validate=True)
+        else:
+            with urllib.request.urlopen(CPU_PATCH_URL,timeout=60) as response:
+                if not response.geturl().startswith('https://'):raise ValueError('Unsichere CPU-Update-Weiterleitung.')
+                payload=response.read(1024*1024+1)
         if len(payload)>1024*1024 or hashlib.sha256(payload).hexdigest()!=CPU_PATCH_SHA256:raise ValueError('CPU-Update-Groesse oder Pruefsumme falsch.')
         saved.write_bytes(payload)
     manifest=cpu_apply_bytes(project,payload,CPU_PATCH_SHA256)

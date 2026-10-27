@@ -84,6 +84,13 @@ Abweichende eigene Änderungen werden vor jeglicher Ersetzung abgelehnt.
 Alle geänderten Originalquellen bleiben in der Sicherung; keine gespeicherten
 Fälle, Panels oder Einstellungen werden entfernt.
 
+Das Repository ist privat. Der Build ruft Quellstände mit dem kurzlebigen
+GitHub-Actions-Token ab. Die ausgegebene `start.py` enthält das geprüfte kleine
+Quellupdate direkt; Infynix benötigt dafür weder einen GitHub-Schlüssel noch
+einen anonymen GitHub-Download. Die bereits eingerichtete native Laufzeit im
+Projektordner wird weiterverwendet. Diese kleine Datei ersetzt keinen neuen
+Download der vollständigen nativen Laufzeit bei einer kompletten Neuinstallation.
+
 Nachgestellt in Python 3.11.14/musl mit einem Container-Limit von 128 Prozessen/
 Threads, 80 bestehenden Verbindungen und 320 zusätzlichen Zugriffen: vorher
 302 `RuntimeError`-Abbrüche, danach 320 erfolgreiche Zugriffe mit maximal 97
