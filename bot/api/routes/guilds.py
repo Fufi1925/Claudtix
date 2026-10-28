@@ -1175,8 +1175,29 @@ async def get_guild_history(
     }
 
 
+_module_status_pending = {}
+
+
 @router.get("/{guild_id}/module-status", summary="Which modules are actually configured")
 async def get_module_status(guild_id: int, bot: "universitybot" = Depends(get_bot)):
+    # Share only in-flight reads for this bot/server/scope. The next request
+    # after completion always reads committed data again, with no TTL cache.
+    key = (asyncio.get_running_loop(), id(bot), guild_id, os.getcwd(), os.getenv("CLOUDTIX_STORAGE_SCOPE"))
+    pending = _module_status_pending.get(key)
+    if pending is None:
+        pending = asyncio.create_task(_get_module_status(guild_id, bot))
+        _module_status_pending[key] = pending
+        def completed(task):
+            if _module_status_pending.get(key) is task:
+                _module_status_pending.pop(key, None)
+            if not task.cancelled():
+                task.exception()
+        pending.add_done_callback(completed)
+    return await asyncio.shield(pending)
+
+
+async def _get_module_status(guild_id: int, bot: "universitybot"):
+
     """
     Real configuration state per module, for the server overview.
 
@@ -1184,37 +1205,6 @@ async def get_module_status(guild_id: int, bot: "universitybot" = Depends(get_bo
     "active". This checks the databases so the page reflects reality.
     """
     import glob as _glob
-
-    async def has_rows(db_file: str, table: str, condition: str = "") -> int:
-        # Most databases live in db/, but join-to-create keeps
-        # j2c_data.db in the working directory -- the cog opens it by
-        # that bare name, so the path has to match exactly.
-        path = db_file if os.path.exists(db_file) else f"db/{db_file}"
-        if not os.path.exists(path):
-            return 0
-        try:
-            async with aiosqlite.connect(path) as db:
-                async with db.execute(
-                    "SELECT name FROM sqlite_master WHERE type='table' AND name = ?", (table,)
-                ) as cursor:
-                    if not await cursor.fetchone():
-                        return 0
-                async with db.execute(f"PRAGMA table_info([{table}])") as cursor:
-                    columns = {str(row[1]) for row in await cursor.fetchall()}
-                guild_column = next(
-                    (name for name in ("guild_id", "guildId", "server_id") if name in columns),
-                    None,
-                )
-                if not guild_column:
-                    return 0
-                query = f"SELECT COUNT(*) FROM [{table}] WHERE [{guild_column}] = ?"
-                if condition:
-                    query += f" AND ({condition})"
-                async with db.execute(query, (guild_id,)) as cursor:
-                    row = await cursor.fetchone()
-                return int(row[0]) if row else 0
-        except Exception:
-            return 0
 
     async def has_json_entry(path: str, condition=None) -> int:
         """Für Module, die in einer JSON-Datei liegen statt in SQLite.
@@ -1310,9 +1300,10 @@ async def get_module_status(guild_id: int, bot: "universitybot" = Depends(get_bo
          lambda e: bool(e.get("enabled")) and bool(e.get("channel")), "counting"),
     ]
 
+    from utils.dashboard_reads import module_counts
+    counts = await asyncio.to_thread(module_counts, checks, guild_id)
     modules = []
-    for key, label, db_file, table, condition, path in checks:
-        count = await has_rows(db_file, table, condition)
+    for (key, label, db_file, table, condition, path), count in zip(checks, counts):
         modules.append(
             {
                 "key": key,

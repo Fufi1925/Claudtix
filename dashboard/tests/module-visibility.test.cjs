@@ -23,7 +23,7 @@ function render({ enabled = true, loading = false, error = false,
                   pathname = "/dashboard/guild/123/honeypot", loadedPath = pathname } = {}) {
   const states = [enabled, loading, false, error, 0, loadedPath];
   const { GuildModuleStatus } = load("components/dashboard/guild-module-status.tsx", {
-    react: { ...React, useState: () => [states.shift(), () => {}], useEffect: () => {}, useMemo: callback => callback() },
+    react: { ...React, useState: () => [states.shift(), () => {}], useRef: () => ({current: null}), useEffect: () => {}, useMemo: callback => callback() },
     "next/navigation": { usePathname: () => pathname },
     "@/lib/i18n/LanguageContext": { useLanguage: () => ({ language: "en" }) },
     "@/lib/utils": { cn: (...args) => args.filter(Boolean).join(" ") },
@@ -49,4 +49,22 @@ test("loading, failed state and navigating to another module hide settings", () 
 });
 test("tools without a module switch remain visible", () => {
   assert.match(render({ pathname: "/dashboard/guild/123/compose", loading: true }), /PRIVATE_MODULE_SETTINGS/);
+});
+
+test('authorized server seed renders enabled settings immediately and still hides disabled modules', () => {
+  const { GuildModuleStatus } = load('components/dashboard/guild-module-status.tsx', {
+    react: React,
+    'next/navigation': { usePathname: () => '/dashboard/guild/123/honeypot' },
+    '@/lib/i18n/LanguageContext': { useLanguage: () => ({ language: 'en' }) },
+    '@/lib/utils': { cn: (...args) => args.filter(Boolean).join(' ') },
+    '@/lib/api': { api: {} },
+    '@/lib/guild-modules': load('lib/guild-modules.ts', {}),
+  });
+  for (const enabled of [true, false]) {
+    const html = renderToStaticMarkup(React.createElement(GuildModuleStatus,
+      { guildId: '123', initialStates: { honeypot: enabled } },
+      React.createElement('div', {}, 'SEEDED_SETTINGS')));
+    assert.equal(html.includes('SEEDED_SETTINGS'), enabled);
+    assert.doesNotMatch(html, /animate-spin/);
+  }
 });

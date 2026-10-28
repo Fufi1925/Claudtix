@@ -16,6 +16,11 @@ on:
       - bot/cogs/commands/team_operations.py
       - bot/cogs/commands/general.py
       - bot/cogs/commands/music.py
+      - bot/utils/dashboard_reads.py
+      - bot/utils/guild_modules.py
+      - bot/utils/teamlist_render.py
+      - bot/api/routes/guilds.py
+      - bot/api/routes/shift_tools.py
       - bot/api/routes/supportqueue.py
       - bot/university_bot.py
       - bot/utils/support_cases.py
@@ -46,12 +51,15 @@ jobs:
           git init .
           git remote add origin "https://github.com/${SOURCE_REPO}.git"
           git config credential.helper '!gh auth git-credential'
+          git config gc.auto 0
+          git config maintenance.auto false
           git fetch --depth=1 origin "$SOURCE_SHA"
           git checkout --detach FETCH_HEAD
           git fetch --depth=1 origin 4e30506dec60aaf7ac704f8e4603966426713439
           git fetch --depth=1 origin 8f2786cf02851e540d75193d4a298440bedb1f14
           git fetch --depth=1 origin 37c0610fda2ff510c66e5e918efc36f1cb6ef6e9
           git fetch --depth=1 origin b98f3b2fe400bbe7a1db213d2992e9d940243578
+          git fetch --depth=1 origin fe73f788b24646b68a15d8785e2868fff43b9ddc
       - name: Test updater and privacy boundaries
         run: |
           python3 -m venv "$RUNNER_TEMP/cpu-tests"

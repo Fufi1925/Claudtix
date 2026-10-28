@@ -24,6 +24,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, default=ROOT / "analysis/free_hosting/stack.json")
     parser.add_argument("--native-root", type=Path, help="Disposable musl test project with installed venv/native tools; no production ENV")
+    parser.add_argument("--dashboard-load", action="store_true", help="Include module overview and personal shift server list under load")
     parser.add_argument("--api-https", action="store_true", help="Exercise the hosted API over hostname-verified TLS")
     parser.add_argument("--memory-mib", type=int, default=489)
     parser.add_argument("--storage-suite", action="store_true", help="Also rerun TLS regressions inside the pinned Python 3.11 image")
@@ -144,16 +145,17 @@ def request(path,authenticated=True):
  client=(http.client.HTTPSConnection('127.0.0.1',8081,timeout=35,context=ssl.create_default_context(cafile='/fixture/server.crt'))
          if os.environ.get('CLOUDTIX_FIXTURE_HTTPS')=='1' else http.client.HTTPConnection('127.0.0.1',8081,timeout=35))
  try:
-  client.request('GET',path,headers={'Authorization':'Bearer '+key} if authenticated else {})
-  response=client.getresponse();body=response.read();return {'status':response.status,'bytes':len(body),'seconds':time.perf_counter()-started}
+  client.request('GET',path,headers={'Authorization':'Bearer '+key,'x-firewall-actor':'300000000000000000'} if authenticated else {})
+  response=client.getresponse();body=response.read();return {'status':response.status,'bytes':len(body),'seconds':time.perf_counter()-started,'path':path}
  finally:client.close()
 assert request('/api/v1/bot/status',False)['status']==401
 paths=['/api/v1/bot/status','/api/v1/guilds/200000000000000000/setup','/api/v1/supportqueue/200000000000000000']
+if os.environ.get('CLOUDTIX_FIXTURE_DASHBOARD_LOAD')=='1':paths+=['/api/v1/guilds/200000000000000000/module-status','/api/v1/shift-tools/servers']
 started=time.perf_counter()
 with concurrent.futures.ThreadPoolExecutor(max_workers=40) as pool: results=list(pool.map(request,paths*40))
 elapsed=time.perf_counter()-started
 times=sorted(r['seconds'] for r in results);codes={str(code):sum(r['status']==code for r in results) for code in set(r['status'] for r in results)}
-print(json.dumps({'users':40,'requests':len(results),'seconds':elapsed,'requests_per_second':len(results)/elapsed,'response_bytes':sum(r['bytes'] for r in results),'mean_response_bytes':statistics.mean(r['bytes'] for r in results),'mean_seconds':statistics.mean(times),'p95_seconds':times[int(.95*(len(times)-1))],'http_status_counts':codes,'server_error_fraction':sum(r['status']>=500 for r in results)/len(results),'meaning':'real local HTTP load on current Python API; synthetic cached guilds/members, no configured heavy-feature channels; HTTP application response bytes, NOT TLS/IP/provider egress'}))
+print(json.dumps({'users':40,'requests':len(results),'seconds':elapsed,'requests_per_second':len(results)/elapsed,'response_bytes':sum(r['bytes'] for r in results),'mean_response_bytes':statistics.mean(r['bytes'] for r in results),'mean_seconds':statistics.mean(times),'p95_seconds':times[int(.95*(len(times)-1))],'http_status_counts':codes,'per_path':{path:{'requests':sum(r['path']==path for r in results),'mean_ms':1000*statistics.mean(r['seconds'] for r in results if r['path']==path)} for path in paths},'server_error_fraction':sum(r['status']>=500 for r in results)/len(results),'meaning':'real local HTTP load on current Python API; synthetic cached guilds/members, no configured heavy-feature channels; HTTP application response bytes, NOT TLS/IP/provider egress'}))
 ''')
         stamp = str(os.getpid()); pg = "cloudtix-free-pg-" + stamp; app = "cloudtix-free-app-" + stamp
         mount = "type=bind,src=" + str(fixture) + ",dst=/fixture,readonly"
@@ -164,6 +166,7 @@ print(json.dumps({'users':40,'requests':len(results),'seconds':elapsed,'requests
                   "CUSTOM_BOT_ENCRYPTION_KEY": "synthetic-existing-crypto-identity-at-least-40-characters", "NEXTAUTH_SECRET": "synthetic-session-secret-at-least-40-characters",
                   "NEXTAUTH_URL": "https://frontend.example.test", "PORT": "8081", "DATA_DIR": "/data", "PYTHONPATH": "/fixture:/app/bot", "PYTHON_DOTENV_DISABLED": "1", "CLOUDTIX_CUTOVER_APPROVED": "1", "CLOUDTIX_FIXTURE_PROFILE": "1" if args.profile_startup else "0", "CLOUDTIX_FIXTURE_STORAGE_PROFILE": "1" if args.profile_storage else "0",
                   "EMOJI_SYNC": "false", "CLOUDTIX_EMOJI_SYNC": "false", "MALLOC_ARENA_MAX":"2", "MALLOC_TRIM_THRESHOLD_":"131072", "PYTHONUNBUFFERED":"1"}
+        values["CLOUDTIX_FIXTURE_DASHBOARD_LOAD"] = "1" if args.dashboard_load else "0"
         values["CLOUDTIX_FIXTURE_MEMBERS"] = str(args.members_per_guild)
         result['api_https']=args.api_https
         if args.api_https:
@@ -240,7 +243,7 @@ print(json.dumps({'users':40,'requests':len(results),'seconds':elapsed,'requests
             docker("stop", "--time", "20", app, timeout=30)
             state = json.loads(docker("inspect", app).stdout)[0]["State"]
             result["shutdown"] = {"exit_code":state["ExitCode"],"oom_killed":state["OOMKilled"]}
-            assert result["load"]["http_status_counts"] == {"200": 120}
+            assert result["load"]["http_status_counts"] == {"200": result["load"]["requests"]}
             assert not state["OOMKilled"] and state["ExitCode"] == 0
             result["passed"] = True
         except Exception as error:

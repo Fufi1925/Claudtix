@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import { Check, Loader2, Power } from "lucide-react";
 import { toast } from "sonner";
@@ -9,18 +9,26 @@ import { cn } from "@/lib/utils";
 import { useLanguage } from "@/lib/i18n/LanguageContext";
 import { GUILD_MODULE_LABELS_DE, GUILD_MODULE_LABELS_EN, guildModuleFromPath } from "@/lib/guild-modules";
 
-export function GuildModuleStatus({ guildId, children }: { guildId: string; children: React.ReactNode }) {
+export function GuildModuleStatus({ guildId, initialStates, children }: { guildId: string; initialStates?: Record<string, boolean>; children: React.ReactNode }) {
   const pathname = usePathname();
   const { language } = useLanguage();
   const moduleKey = useMemo(() => guildModuleFromPath(pathname, guildId), [pathname, guildId]);
   const english = language === "en";
   const label = moduleKey ? (english ? GUILD_MODULE_LABELS_EN : GUILD_MODULE_LABELS_DE)[moduleKey] : "";
-  const [enabled, setEnabled] = useState(true);
-  const [loading, setLoading] = useState(true);
+  const seeded = Boolean(moduleKey && initialStates && typeof initialStates[moduleKey] === "boolean");
+  const [enabled, setEnabled] = useState(() => seeded ? initialStates![moduleKey!] : true);
+  const [loading, setLoading] = useState(!seeded);
   const [saving, setSaving] = useState(false);
   const [loadError, setLoadError] = useState(false);
   const [revision, setRevision] = useState(0);
-  const [loadedPath, setLoadedPath] = useState<string | null>(null);
+  const [loadedPath, setLoadedPath] = useState<string | null>(seeded ? pathname : null);
+  // Component-local only: reset with the user/guild layout, never share private
+  // state across sessions. API authorization and writes always remain fresh.
+  const snapshots = useRef<{ guildId: string; values: Map<string, { enabled: boolean; expires: number }> }>();
+  if (!snapshots.current || snapshots.current.guildId !== guildId) {
+    snapshots.current = { guildId, values: new Map(Object.entries(initialStates || {}).map(([key, value]) =>
+      [key, { enabled: value, expires: Date.now() + 10_000 }])) };
+  }
 
   useEffect(() => {
     let active = true;
@@ -28,12 +36,21 @@ export function GuildModuleStatus({ guildId, children }: { guildId: string; chil
       setLoading(false);
       return;
     }
+    const cached = snapshots.current?.values.get(moduleKey);
+    if (cached && cached.expires > Date.now() && revision === 0) {
+      setEnabled(cached.enabled);
+      setLoadedPath(pathname);
+      setLoadError(false);
+      setLoading(false);
+      return () => { active = false; };
+    }
     setLoading(true);
     setLoadError(false);
     api.getGuildModuleState(guildId, moduleKey)
       .then((data) => {
         if (active) {
           setEnabled(data.enabled !== false);
+          snapshots.current?.values.set(moduleKey, { enabled: data.enabled !== false, expires: Date.now() + 10_000 });
           setLoadedPath(pathname);
           window.dispatchEvent(new CustomEvent("guild-module-state", {
             detail: { guildId, module: moduleKey, enabled: data.enabled !== false },
@@ -53,7 +70,9 @@ export function GuildModuleStatus({ guildId, children }: { guildId: string; chil
   useEffect(() => {
     const onState = (event: Event) => {
       const detail = (event as CustomEvent).detail;
-      if (String(detail?.guildId) === guildId && detail?.module === moduleKey) setEnabled(Boolean(detail.enabled));
+      if (String(detail?.guildId) !== guildId || typeof detail?.module !== "string") return;
+      snapshots.current?.values.set(detail.module, { enabled: Boolean(detail.enabled), expires: Date.now() + 10_000 });
+      if (detail.module === moduleKey) setEnabled(Boolean(detail.enabled));
     };
     window.addEventListener("guild-module-state", onState);
     return () => window.removeEventListener("guild-module-state", onState);

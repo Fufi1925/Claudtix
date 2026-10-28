@@ -450,8 +450,8 @@ def test_it_edits_instead_of_sending_again():
         len(guild.channel.sent) == 2,
         f"-> {len(guild.channel.sent)} Nachrichten",
     )
-    check("sondern bearbeitet",
-          guild.channel.messages[int(first["config"]["message_id"])].edits == 1)
+    check("unveränderte Seiten werden nicht erneut bearbeitet",
+          guild.channel.messages[int(first["config"]["message_id"])].edits == 0)
     check("die ID bleibt dieselbe",
           second["config"]["message_id"] == first["config"]["message_id"])
 
@@ -985,7 +985,7 @@ def test_changes_are_collected_before_writing():
     async def five_changes():
         for _ in range(5):
             renderer.schedule(Bot(Guild()), 100)
-            await asyncio.sleep(0.005)
+        # Same event-loop tick: an actual burst, independent of runner CPU load.
         # Warten, bis die Pause vorbei ist.
         await asyncio.sleep(0.3)
 

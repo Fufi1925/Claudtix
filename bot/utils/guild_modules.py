@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from utils.async_locks import CrossLoopLock
 import os
+import asyncio
 from typing import Any, Optional
 
 import aiosqlite
@@ -112,26 +113,10 @@ async def get_enabled(guild_id: int, module: str) -> bool:
     if not _loaded:
         await load()
     enabled = is_enabled(guild_id, key)
-    if key == "verification":
-        from utils import verify_store
-        os.makedirs(os.path.dirname(verify_store.DB_PATH), exist_ok=True)
-        async with aiosqlite.connect(verify_store.DB_PATH) as db:
-            settings = await verify_store.get_settings(db, guild_id)
-        enabled = enabled and bool(settings["enabled"])
-    if key == "honeypot":
-        from utils import honeypot
-        os.makedirs(os.path.dirname(honeypot.DB_PATH), exist_ok=True)
-        async with aiosqlite.connect(honeypot.DB_PATH) as db:
-            await honeypot.ensure_schema(db)
-            settings = await honeypot.get(db, guild_id)
-        enabled = enabled and bool(settings["enabled"])
-    if key == "supportqueue":
-        from utils import support_queue
-        os.makedirs(os.path.dirname(support_queue.DB_PATH), exist_ok=True)
-        async with aiosqlite.connect(support_queue.DB_PATH) as db:
-            await support_queue.ensure_schema(db)
-            settings = await support_queue.get(db, guild_id)
-        enabled = enabled and bool(settings["enabled"])
+    if key in {"verification", "honeypot", "supportqueue"}:
+        from utils.dashboard_reads import module_switches
+        flags = await asyncio.to_thread(module_switches, guild_id, (key,))
+        enabled = enabled and flags[key]
     return enabled
 
 
@@ -140,9 +125,10 @@ async def get_states(guild_id: int) -> dict[str, bool]:
     if not _loaded:
         await load()
     states = {key: is_enabled(guild_id, key) for key in sorted(MODULE_KEYS)}
-    states["verification"] = await get_enabled(guild_id, "verification")
-    states["honeypot"] = await get_enabled(guild_id, "honeypot")
-    states["supportqueue"] = await get_enabled(guild_id, "supportqueue")
+    from utils.dashboard_reads import module_switches
+    flags = await asyncio.to_thread(module_switches, guild_id)
+    for key, configured in flags.items():
+        states[key] = states[key] and configured
     return states
 
 

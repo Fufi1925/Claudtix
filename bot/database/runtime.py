@@ -7,7 +7,7 @@ files are caches for discovery/export, never an offline write fallback.
 from __future__ import annotations
 
 from collections import OrderedDict
-from contextlib import nullcontext
+from contextlib import nullcontext, contextmanager, ExitStack, closing
 import hashlib
 import json
 import fcntl
@@ -47,6 +47,60 @@ def _database_guard(scope, path):
 
 def enabled():
     return _installed
+
+
+@contextmanager
+def read_snapshots(paths):
+    """One fresh committed read for a related group of dashboard queries.
+
+    No writer lease, TTL or local fallback for managed data. Call from a
+    worker thread; all returned native SQLite interpreters are query-only.
+    """
+    paths = list(dict.fromkeys(map(os.fspath, paths)))
+    managed = {path: managed_path(path) for path in paths} if _installed else {}
+    names = list({item[0] for item in managed.values() if item is not None})
+    images = {}
+    if names:
+        scope = store.scope()
+        with store.read_connection() as db:
+            with db.pipeline():
+                db.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY")
+                ready = db.execute("SELECT version FROM public.cloudtix_storage_migrations WHERE scope=%s", (scope,))
+                metadata = db.execute("SELECT path,revision,sha256,size FROM public.cloudtix_sqlite_images WHERE scope=%s AND path=ANY(%s)", (scope, names))
+            version = ready.fetchone()
+            if not version or version[0] != 1:
+                raise sqlite3.OperationalError("PostgreSQL import is incomplete")
+            for name, revision, digest, size in metadata.fetchall():
+                payload = _cached(name, revision)
+                if payload is None:
+                    payload = store.read_image(db, name, expected=(digest, size))
+                if len(payload) != size or hashlib.sha256(payload).hexdigest() != digest:
+                    raise sqlite3.DatabaseError("Database snapshot digest mismatch")
+                images[name] = payload
+                _cached(name, revision, payload)
+            missing = list(set(names) - images.keys())
+            if missing and db.execute("SELECT 1 FROM public.cloudtix_sqlite_catalog WHERE scope=%s AND path=ANY(%s) LIMIT 1", (scope, missing)).fetchone():
+                raise sqlite3.DatabaseError("Registered PostgreSQL database image is missing")
+        if store.scope() != scope:
+            raise sqlite3.OperationalError("PostgreSQL scope changed during snapshot")
+    with ExitStack() as stack:
+        result = {}
+        for path in paths:
+            item = managed.get(path)
+            if item is not None:
+                db = native_connect(":memory:")
+                stack.enter_context(closing(db))
+                if item[0] in images:
+                    db.deserialize(images[item[0]])
+            elif Path(path).is_file():
+                db = stack.enter_context(closing(native_connect(Path(path).resolve().as_uri() + "?mode=ro", uri=True)))
+            else:
+                result[path] = None
+                continue
+            db.row_factory = sqlite3.Row
+            db.execute("PRAGMA query_only=ON")
+            result[path] = db
+        yield result
 
 
 def managed_path(database, *, uri=False):

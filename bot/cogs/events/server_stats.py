@@ -9,6 +9,8 @@ versehentlich gelöschte aktivierte Kanäle neu.
 from __future__ import annotations
 
 import asyncio
+from collections import OrderedDict
+import time
 
 import discord
 from discord.ext import commands, tasks
@@ -26,6 +28,7 @@ class ServerStats(Cog):
         self._dirty: set[int] = set()
         self._locks: dict[int, asyncio.Lock] = {}
         self._faults = Faults()
+        self._rename_after = OrderedDict()
         self.refresh_loop.start()
 
     def cog_unload(self):
@@ -104,6 +107,19 @@ class ServerStats(Cog):
                 reason="CloudTIX: Zugriff auf eigenen Statistikkanal nach Kategorieänderung wiederherstellen",
             )
         if channel.name != wanted:
+            # Discord permits very few channel renames in a rolling window.
+            # Gateway bursts keep the latest count; periodic refresh retries
+            # it without holding a task inside Discord's long 429 sleep.
+            if not hasattr(self, "_rename_after"):
+                self._rename_after = OrderedDict()
+            now = time.monotonic()
+            recent = [stamp for stamp in self._rename_after.get(channel.id, ()) if now - stamp < 610]
+            if len(recent) >= 2:
+                return
+            self._rename_after[channel.id] = [*recent, now]
+            self._rename_after.move_to_end(channel.id)
+            while len(self._rename_after) > 4096:
+                self._rename_after.popitem(last=False)
             await channel.edit(name=wanted, reason="Server-Stats aktualisiert")
 
     async def _update_counter(self, channel, wanted: str, errors: list) -> None:

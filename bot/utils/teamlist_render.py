@@ -4,7 +4,10 @@ from utils import message_colors
 
 import asyncio
 import io
-from collections import Counter
+from collections import Counter, OrderedDict
+import hashlib
+import json
+from weakref import WeakValueDictionary
 import time
 
 import discord
@@ -17,6 +20,9 @@ STATUS_EMOJI = {"online": icons.ONLINE if hasattr(icons, "ONLINE") else icons.TI
 _locks: dict[int, asyncio.Lock] = {}
 _pending: dict[int, asyncio.Task] = {}
 _dirty: set[int] = set()
+_page_state = OrderedDict()
+_channel_after = OrderedDict()
+_channel_locks = WeakValueDictionary()
 
 
 def guild_lock(guild_id):
@@ -221,11 +227,11 @@ def role_heading(role, config):
     return head
 
 
-def build_pages(guild, config, groups):
+def build_pages(guild, config, groups, *, updated_at=None):
     document = build_document(guild, config, groups)
     pages = []
     de = config.get("language", "de") == "de"
-    timestamp = int(time.time())
+    timestamp = int(time.time() if updated_at is None else updated_at)
     for section in document["sections"]:
         heading = f"### {section.get('emoji', '')} {text_value(section['name'])}".replace("###  ", "### ")
         if config.get("show_counts", True) and section.get("show_count", True):
@@ -337,10 +343,19 @@ async def _write_page(channel, view, artwork=None, *, message=None):
             files = [discord.File(io.BytesIO(artwork["data"]), filename=filename)]
             attachments = files
     try:
-        if message is not None:
-            return await message.edit(content=None, embeds=[], attachments=attachments, view=view,
-                allowed_mentions=discord.AllowedMentions.none())
-        return await channel.send(view=view, allowed_mentions=discord.AllowedMentions.none(), **({"files": files} if files else {}))
+        # Pace all pages sharing a Discord channel, not just each message.
+        async with _channel_locks.setdefault(channel.id, asyncio.Lock()):
+            wait = _channel_after.get(channel.id, 0) - time.monotonic()
+            if wait > 0:
+                await asyncio.sleep(wait)
+            _channel_after[channel.id] = time.monotonic() + 1.25
+            _channel_after.move_to_end(channel.id)
+            while len(_channel_after) > 1024:
+                expired, _ = _channel_after.popitem(last=False)
+            if message is not None:
+                return await message.edit(content=None, embeds=[], attachments=attachments, view=view,
+                    allowed_mentions=discord.AllowedMentions.none())
+            return await channel.send(view=view, allowed_mentions=discord.AllowedMentions.none(), **({"files": files} if files else {}))
     finally:
         for file in files:
             file.close()
@@ -360,6 +375,8 @@ async def publish(bot, guild, config, groups, db=None):
         return {"ok": False, "reason": "Dem Bot fehlen Kanalzugriff oder Nachrichten senden."}
     await ensure_members(guild)
     _, pages = build_pages(guild, config, groups)
+    # The display timestamp alone is not a reason to PATCH every team page.
+    _, stable_pages = build_pages(guild, config, groups, updated_at=0)
     artwork = None
     if config.get("show_image") and config.get("image_source") == "upload":
         artwork = await store.get_image(db, guild.id, config.get("image_key", ""))
@@ -368,12 +385,14 @@ async def publish(bot, guild, config, groups, db=None):
         if not (perms.administrator or perms.attach_files):
             return {"ok": False, "reason": "Für eigene Bilder und GIFs benötigt der Bot Dateien anhängen."}
         pages[-1]["image_url"] = f"attachment://teamlist-{artwork['digest'][:20]}.{artwork['extension']}"
+        stable_pages[-1]["image_url"] = pages[-1]["image_url"]
     references = [ref for ref in await store.message_refs(db, guild.id)
         if ref["channel_id"] == channel.id and not ref["delete_pending"]]
     keep = []
     try:
         for index, page in enumerate(pages):
             view = make_view(page, config)
+            fingerprint = hashlib.sha256(json.dumps([stable_pages[index], config.get("colour")], sort_keys=True).encode()).hexdigest()
             page_artwork = artwork if index == len(pages) - 1 else None
             message = None
             if index < len(references):
@@ -382,12 +401,20 @@ async def publish(bot, guild, config, groups, db=None):
                     message = await channel.fetch_message(ref["message_id"])
                     if message.author.id != bot.user.id:
                         return {"ok": False, "reason": "Die gespeicherte Nachricht gehört nicht diesem Bot."}
-                    message = await _write_page(channel, view, page_artwork, message=message)
+                    previous = _page_state.get((channel.id, message.id))
+                    if not previous or previous[0] != fingerprint or time.monotonic() - previous[1] >= 900:
+                        message = await _write_page(channel, view, page_artwork, message=message)
+                        _page_state[(channel.id, message.id)] = (fingerprint, time.monotonic())
                 except discord.NotFound:
                     await store.forget_message(db, guild.id, ref["message_id"])
                     message = None
             if message is None:
                 message = await _write_page(channel, view, page_artwork)
+                _page_state[(channel.id, message.id)] = (fingerprint, time.monotonic())
+            view.stop()
+            _page_state.move_to_end((channel.id, message.id))
+            while len(_page_state) > 1024:
+                _page_state.popitem(last=False)
             keep.append(message.id)
             await store.remember_message(db, guild.id, channel.id, message.id, index)
         await store.set_message(db, guild.id, channel.id, keep[0])

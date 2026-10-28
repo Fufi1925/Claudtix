@@ -55,14 +55,22 @@ def week_value(value):
 @router.get("/servers")
 async def servers(request:Request,bot=Depends(get_bot)):
     user_id = actor(request)
-    async with store.connection() as db:
-        history = {row[0] for row in await (await db.execute("SELECT DISTINCT guild_id FROM shift_sessions WHERE user_id=?",(user_id,))).fetchall()}
+    from utils.dashboard_reads import shift_access
+    from utils import team_update_store
+    history, explicit, fallback, settings = await asyncio.to_thread(shift_access, user_id)
     result = []
-    # Primary fleet cache includes hosted servers; no global server metadata
-    # is returned unless this member belongs to that server's shift system.
+    # Same membership, role fallback and manager rules as eligible()/manager(),
+    # evaluated against one fresh database snapshot, without per-guild I/O.
     for guild in bot._connection.guilds:
         member = guild.get_member(user_id)
-        if member and (guild.id in history or await store.eligible(member) or await store.manager(member)):
+        if member is None:
+            continue
+        config = settings.get(guild.id, team_update_store.DEFAULTS)
+        role_ids = explicit.get(guild.id) or fallback.get(guild.id, set())
+        eligible = not member.bot and any(role.id in role_ids for role in member.roles)
+        manages = (member.guild_permissions.administrator or member.guild_permissions.manage_guild
+                   or bool(config.get("enabled") and team_update_store.may_use(config, member)))
+        if guild.id in history or eligible or manages:
             result.append({"id":str(guild.id),"name":guild.name})
     return {"servers":sorted(result,key=lambda row:row["name"].casefold())}
 
