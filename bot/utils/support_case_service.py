@@ -85,8 +85,6 @@ class SupportCases:
         show_banner = int(support_queue.banner_enabled(settings))
         dirty = await db.rows("SELECT * FROM support_cases WHERE guild_id=? AND "
                               "(updated_at>rendered_at OR (status='closed' AND dm_attempted=0) OR banner_visible!=? "
-                              "OR (status='waiting' AND message_id IS NULL AND send_attempted=0) "
-                              "OR (status='waiting' AND message_id IS NOT NULL AND ping_attempted=0) "
                               "OR (dm_message_id IS NOT NULL AND dm_banner_visible!=?) "
                               "OR (message_id IS NOT NULL AND banner_revision!=?) "
                               "OR (dm_message_id IS NOT NULL AND dm_banner_revision!=?)) "
@@ -161,9 +159,11 @@ class SupportCases:
                 elif not case["send_attempted"]:
                     # Reserve before sending: ambiguous HTTP failures must not create duplicates.
                     case = await db.update(case["id"], send_attempted=1)
-                    # The durable case card is edit-only and never re-pings.
-                    # Its first notification is a separate plain-text message.
-                    msg = await target.send(view=view, **artwork(show_banner), allowed_mentions=discord.AllowedMentions.none())
+                    role = guild.get_role(case.get("notify_role_id"))
+                    ping = role and case["status"] == "waiting"
+                    users = [discord.Object(id=int(uid)) for uid in json.loads(case["notify_users"])] if case["status"] == "waiting" else []
+                    msg = await target.send(view=view, **artwork(show_banner), allowed_mentions=discord.AllowedMentions(
+                        everyone=False, users=users, roles=[role] if ping else []))
                     case = await db.update(case["id"], message_id=msg.id)
                 else:
                     self.errors[guild.id] = "Message delivery could not be confirmed. No replacement is sent to avoid duplicates."
@@ -193,17 +193,11 @@ class SupportCases:
                     log.warning("Could not update support case %s: HTTP=%s code=%s", case["id"],error.status,error.code)
             finally:
                 view.stop()  # Registered DynamicItems own the stable callbacks, not per-message views.
-            if delivered:
-                await self.ping(guild, case, target)
             if delivered and settings["notes_enabled"] and case["message_id"] and not case["notes_thread_id"] and case["status"] in ("waiting", "active"):
                 await self.notes_thread(guild, target, case)
         else:
-            # A missing/inaccessible channel did not deliver anything. Keep the
-            # case pending so repairing channel access can restore its first send.
-            self.retry[case["id"]] = time.time() + 60
-            self.errors[guild.id] = "The notification channel is missing or unavailable. Check the selected channel and View Channel permission."
-            if self._faults.failed(case["id"], "notification-channel-unavailable"):
-                log.warning("Waiting-room notification channel unavailable: case=%s channel=%s", case["id"], case["channel_id"])
+            await db.rendered(case)
+            await db.presentation(case["id"], banner_visible=show_banner, banner_revision=advertising_banner.REVISION)
         if case["dm_message_id"] and (bool(case["dm_banner_visible"]) != show_banner
                                       or case.get("dm_banner_revision") != advertising_banner.REVISION):
             try:
@@ -226,47 +220,6 @@ class SupportCases:
                 log.info("Support feedback DM unavailable for case %s", case["id"])
             finally:
                 view.stop()
-
-    async def ping(self, guild, case, target):
-        if case["status"] != "waiting" or case.get("ping_attempted", 1) or not case["message_id"]:
-            return
-        if not await db.reserve_ping(case["id"]):
-            return
-        current = await db.get(case["id"])
-        if not current or current["status"] != "waiting":
-            return
-        role_id = current.get("notify_role_id")
-        role = guild.get_role(int(role_id)) if role_id else None
-        me = getattr(guild, "me", None)
-        if role and not role.mentionable and me and not target.permissions_for(me).mention_everyone:
-            await db.update(case["id"], ping_attempted=0)
-            self.retry[case["id"]] = time.time()+60
-            self.errors[guild.id] = "Make the selected ping role mentionable, or allow the bot to mention all roles in this channel."
-            if self._faults.failed(("ping",case["id"]),"role-not-mentionable"):
-                log.warning("Waiting-room ping role is not mentionable: case=%s role=%s",case["id"],role.id)
-            return
-        users = [discord.Object(id=int(uid)) for uid in json.loads(current.get("notify_users") or "[]")[:75]] if not role else []
-        mentions = role.mention if role else " ".join(f"<@{user.id}>" for user in users)
-        if not mentions:
-            return  # Explicitly disabled ping / no available staff in duty mode.
-        link = f"https://discord.com/channels/{guild.id}/{current['channel_id']}/{current['message_id']}"
-        text = tr(case_language(current), "Neue Anfrage im Support-Warteraum", "New support waiting-room request")
-        try:
-            message = await target.send(f"{mentions}\n{text}: {link}", suppress_embeds=True,
-                allowed_mentions=discord.AllowedMentions(everyone=False, users=users, roles=[role] if role else [], replied_user=False))
-            await db.update(case["id"], ping_message_id=message.id)
-            self._faults.success(("ping", case["id"]))
-        except discord.Forbidden:
-            # A definitive permission rejection did not deliver the ping.
-            await db.update(case["id"], ping_attempted=0)
-            self.retry[case["id"]] = time.time()+60
-            self.errors[guild.id] = "The waiting-room ping needs Send Messages and permission to mention the selected role."
-            if self._faults.failed(("ping",case["id"]),"forbidden"):
-                log.warning("Waiting-room ping lacks channel/mention permissions: case=%s",case["id"])
-        except discord.HTTPException as error:
-            # Ambiguous delivery must never automatically create duplicate pings.
-            if self._faults.failed(("ping",case["id"]),(error.status,error.code)):
-                log.warning("Waiting-room ping delivery unconfirmed: case=%s HTTP=%s code=%s",case["id"],error.status,error.code)
 
     async def notes_thread(self, guild, target, case):
         try:

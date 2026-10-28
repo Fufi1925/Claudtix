@@ -33,15 +33,10 @@ async def setup():
                            ("owned_voice_channel_id", "INTEGER"), ("room_name", "TEXT DEFAULT 'Support'"),
                            ("topic_id", "TEXT DEFAULT ''"), ("topic_name", "TEXT DEFAULT ''"), ("topic_role_id", "INTEGER"),
                            ("banner_visible", "INTEGER DEFAULT 1"), ("dm_banner_visible", "INTEGER DEFAULT 1"),
-                           ("ping_attempted", "INTEGER NOT NULL DEFAULT 0"), ("ping_message_id", "INTEGER"),
                            ("banner_revision", "TEXT NOT NULL DEFAULT ''"), ("dm_banner_revision", "TEXT NOT NULL DEFAULT ''")):
             if name not in names:
                 try:
                     await db.execute(f"ALTER TABLE support_cases ADD COLUMN {name} {kind}")
-                    if name == "ping_attempted":
-                        # Existing cards already had their notification attempt.
-                        # An upgrade must never ping every old waiting case.
-                        await db.execute("UPDATE support_cases SET ping_attempted=1 WHERE message_id IS NOT NULL OR send_attempted=1 OR status!='waiting'")
                 except aiosqlite.OperationalError as exc:
                     if "duplicate column name" not in str(exc).lower():
                         raise
@@ -68,14 +63,6 @@ async def get(case_id):
     return found[0] if found else None
 
 
-async def reserve_ping(case_id):
-    """Exactly one dispatcher may attempt the first notification of this case."""
-    async with aiosqlite.connect(DB_PATH, timeout=15) as db:
-        cursor = await db.execute("UPDATE support_cases SET ping_attempted=1 WHERE id=? AND ping_attempted=0 AND status='waiting' AND message_id IS NOT NULL", (case_id,))
-        await db.commit()
-        return cursor.rowcount == 1
-
-
 async def active(guild_id):
     return await rows("SELECT * FROM support_cases WHERE guild_id=? AND status IN ('waiting','active') ORDER BY created_at", (guild_id,))
 
@@ -93,8 +80,7 @@ async def maintenance_guilds():
 async def update(case_id, **fields):
     allowed = {"status", "supporter_id", "voice_channel_id", "started_at", "ended_at", "message_id",
                "send_attempted", "comments", "dm_channel_id", "dm_message_id", "dm_attempted", "rating", "review", "language",
-               "notify_users", "notify_role_id", "notification_ready", "topic_id", "topic_name", "topic_role_id", "notes_thread_id", "owned_voice_channel_id", "room_name",
-               "ping_attempted", "ping_message_id"}
+               "notify_users", "notify_role_id", "notification_ready", "topic_id", "topic_name", "topic_role_id", "notes_thread_id", "owned_voice_channel_id", "room_name"}
     if not fields or fields.keys() - allowed:
         raise ValueError("Unsupported case update")
     fields["updated_at"] = time.time()

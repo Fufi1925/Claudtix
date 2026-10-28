@@ -16,7 +16,7 @@ FILES=['bot/database/runtime.py','bot/utils/schema_once.py','bot/utils/timer_sto
        'bot/cogs/commands/general.py','bot/cogs/commands/music.py',
        'bot/university_bot.py','bot/api/routes/supportqueue.py','bot/utils/support_cases.py']
 BASE='4e30506dec60aaf7ac704f8e4603966426713439'
-BASES=[BASE,'8f2786cf02851e540d75193d4a298440bedb1f14','37c0610fda2ff510c66e5e918efc36f1cb6ef6e9']
+BASES=[BASE,'8f2786cf02851e540d75193d4a298440bedb1f14','37c0610fda2ff510c66e5e918efc36f1cb6ef6e9','b98f3b2fe400bbe7a1db213d2992e9d940243578']
 NATIVE_URL='https://github.com/Fufi1925/Claudtix/releases/download/infynix-native-4e30506d/native-musl-x86_64.tar.gz'
 NATIVE_SHA='a5285ffe43328605642bb7d18a93812accb6fdb0a06165dc29913cddde9b1f1a'
 
@@ -58,7 +58,7 @@ def prepare(output):
     metadata={'tag':tag,'commit':commit,'base':BASE,'bases':BASES,'patch_sha256':sha,'files':FILES,'native_reused':NATIVE_URL}
     (output/'release.json').write_text(json.dumps(metadata,indent=2)+'\n')
     (output/'Release-notes.md').write_text(
-        'Infynix: Website-HTTPS und Warteraum-Ping vorbereiten.\n\n'
+        'Infynix: Urspruenglichen Warteraum-Ping in der Fallkarte wiederherstellen.\n\n'
         'Die generische start.py direkt nach /home/container/start.py hochladen. MAIN FILE bleibt start.py; '
         'Python 3.11 und die vorhandene native Laufzeit behalten. Das eingebettete, gepruefte Quellupdate '
         'sichert bekannte Originalquellen unter .cpu-source-backups; ENV und Datenbanken bleiben erhalten. '
@@ -66,9 +66,9 @@ def prepare(output):
         'hosting/cpu_fix/prepare_tls_entry.py erstellt. Diese private Datei niemals veroeffentlichen. '
         'Vercel erhaelt nur API_BASE_URL und das oeffentliche BACKEND_TLS_CA_CERT. '
         'Anleitung und Testgrenzen: docs/infynix-vercel-website.md.\n\n'
-        '```diff\n- Fallkarten allein erzeugten keinen verlaesslichen neuen Warteraum-Ping.\n'
+        '```diff\n- Eine zusaetzliche Textnachricht war fuer neue Warteraum-Pings vorgesehen.\n'
         '- Veraltete Serverzuordnungen konnten voruebergehend einen falschen HTTP 404 melden.\n'
-        '+ Neue Faelle senden genau eine Textbenachrichtigung an die konfigurierten Empfaenger.\n'
+        '+ Die urspruengliche Fallkarte enthaelt den Ping wieder oben in ihren Komponenten, ohne separate Textnachricht.\n'
         '+ Warteraum-Abfragen pruefen die Serverzuordnung frisch und bleiben bei Ausfaellen gesperrt.\n'
         '+ Optionales HTTPS bewahrt vorhandene Zertifikate und alle Nutzerdaten.\n```\n')
     return metadata

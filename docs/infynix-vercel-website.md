@@ -25,13 +25,13 @@ Menüs laden keine komplette Sammlung von Dashboard-Seiten vor. Eine gezielt min
 
 ## Warteraum
 
-Fehlt der Meldekanal oder ist er nicht sichtbar, bleibt die erste Zustellung ausstehend und das Dashboard zeigt den Fehler. Nach Reparatur kann die Benachrichtigung gesendet werden. Neue Anfragen bekommen neben ihrer bearbeitbaren Fallkarte genau eine separate Textnachricht mit der konfigurierten Rolle oder den gespeicherten verfügbaren Dienstmitgliedern. Änderungen der Fallkarte pingen nicht erneut. Die Datenbank reserviert den Versand atomar. Alte Fälle lösen beim Update keinen Massen-Ping aus. Bei fehlenden Rollenrechten zeigt das Dashboard den Fehler und versucht nach Reparatur erneut; unklar zugestellte HTTP-Antworten werden nicht blind wiederholt.
+Wie ursprünglich steht der Ping oben in den Komponenten der Fallkarte. Die erste Fallkarte darf die konfigurierten Rollen oder die ausgewählten Dienstmitglieder erwähnen. Es gibt keine zusätzliche Textnachricht. Bearbeitungen derselben Fallkarte erzeugen keine weiteren Pings. Versand und Datenbankschema entsprechen wieder exakt dem Stand vor der zusätzlichen Textbenachrichtigung. Bereits vorhandene Datenbankspalten und historische Nachrichten werden nicht gelöscht.
 
 Die konfigurierten Discord-Rechte bleiben erforderlich. Es gibt keinen automatischen @everyone-Ping. Eine veraltete Custom-Bot-Zuordnung wird vor der Warteraum-API-Abfrage frisch geprüft; eine unlesbare Zuordnung führt zu HTTP 503, fremde Zuordnungen bleiben gesperrt.
 
-## Tatsächlich geprüfte Grenzen
+## Prüfgrenzen der vorherigen Website-Umstellung
 
-- 37 Python-Tests: Ping, Parallelzugriff, Migration, Warteraum, Zuordnung, Wiederanlauf, TLS-Dateien und geschütztes Quellupdate.
+- Bei der Website-Umstellung bestanden 37 Python-Tests. Die inzwischen zurückgenommene Textbenachrichtigung ist damit keine aktuelle Funktionszusage. Eigene Regressionstests prüfen jetzt die ursprüngliche einzelne Fallkarte, ihren Komponenten-Ping und das Ausbleiben zusätzlicher Nachrichten.
 - 20 Node-Tests: Vorladen, TLS-Host/Port-Bindung, falsche Zertifikate, Probe-Bündelung, Louckup und bestehende Authentifizierung.
 - Echter Next-Produktionsbuild, signierte synthetische Sessions und 40 getrennte Testkonten: keine Datenfreigabe zwischen Konten, ETag-Isolation, Backend-Ausfall und Erholung, bestehende Animationen unverändert.
 - Echter Python/API-Start unter musl mit lokalem TLS-PostgreSQL, 172 Funktionen, 130 synthetischen Servern und 6500 Cache-Mitgliedern; 120/120 HTTPS-Anfragen erfolgreich, sauberes Herunterfahren ohne OOM. Discord-Login und fremde Dienste wurden im Test ersetzt; keine Produktionsdaten verwendet.

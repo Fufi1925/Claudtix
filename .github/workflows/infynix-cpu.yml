@@ -51,6 +51,7 @@ jobs:
           git fetch --depth=1 origin 4e30506dec60aaf7ac704f8e4603966426713439
           git fetch --depth=1 origin 8f2786cf02851e540d75193d4a298440bedb1f14
           git fetch --depth=1 origin 37c0610fda2ff510c66e5e918efc36f1cb6ef6e9
+          git fetch --depth=1 origin b98f3b2fe400bbe7a1db213d2992e9d940243578
       - name: Test updater and privacy boundaries
         run: |
           python3 -m venv "$RUNNER_TEMP/cpu-tests"
