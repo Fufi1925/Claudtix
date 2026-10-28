@@ -12,7 +12,7 @@ from fastapi.responses import FileResponse
 
 from api.db_manager import db_manager
 from api.dependencies import get_bot, run_on_bot_loop
-from utils import feature_audit, guild_modules
+from utils import feature_audit, guild_modules, custom_bots
 from utils import support_audio as audio
 from utils import support_queue as store
 
@@ -25,7 +25,15 @@ async def _db():
     return connection
 
 
-def _guild_or_404(bot, guild_id: int):
+async def _guild_or_404(bot, guild_id: int):
+    # A stale synchronous ownership cache fails closed. Refresh it before
+    # looking up the guild, instead of reporting a transient false 404.
+    try:
+        owned = await custom_bots.owns_async(guild_id, getattr(bot.user, "id", None))
+    except (RuntimeError, TimeoutError):
+        raise HTTPException(503, "Serverzuordnung vorübergehend nicht verfügbar. Bitte erneut versuchen.") from None
+    if not owned:
+        raise HTTPException(404, "Der Bot ist nicht auf diesem Server.")
     guild = bot.get_guild(guild_id)
     if guild is None:
         raise HTTPException(
@@ -128,7 +136,7 @@ async def _antwort(bot, guild, record, actor):
 
 @router.get("/{guild_id}")
 async def get_settings(guild_id: int, actor: str = "", bot=Depends(get_bot)):
-    return await _antwort(bot, _guild_or_404(bot, guild_id), await store.get(await _db(), guild_id), actor)
+    return await _antwort(bot, await _guild_or_404(bot, guild_id), await store.get(await _db(), guild_id), actor)
 
 
 _settings_locks = {}
@@ -140,13 +148,13 @@ async def save_settings(guild_id: int, data: dict, actor: str = "", bot=Depends(
     async with _settings_locks.setdefault(guild_id, asyncio.Lock()):
         if expected_digest is not None:
             from utils.configuration_review import current_config, digest
-            if digest(await current_config(_guild_or_404(bot,guild_id),"supportqueue")) != expected_digest:
+            if digest(await current_config(await _guild_or_404(bot,guild_id),"supportqueue")) != expected_digest:
                 raise HTTPException(409,"Settings changed after review. Refresh the package.")
         return await _save_settings(guild_id,data,actor,bot)
 
 
 async def _save_settings(guild_id: int, data: dict, actor: str, bot):
-    guild = _guild_or_404(bot, guild_id)
+    guild = await _guild_or_404(bot, guild_id)
     db = await _db()
     record = await store.get(db, guild_id)
     fields = {}
@@ -257,7 +265,7 @@ async def _save_settings(guild_id: int, data: dict, actor: str, bot):
 
 @router.post("/{guild_id}/reconnect")
 async def reconnect(guild_id: int, actor: str = "", bot=Depends(get_bot)):
-    _guild_or_404(bot, guild_id)
+    await _guild_or_404(bot, guild_id)
     cog = bot.get_cog("SupportQueue")
     if not cog:
         raise HTTPException(503, "Warteraum-Modul ist nicht geladen.")
@@ -266,7 +274,7 @@ async def reconnect(guild_id: int, actor: str = "", bot=Depends(get_bot)):
 
 @router.post("/{guild_id}/audio/{kind}")
 async def import_audio(guild_id: int, kind: str, request: Request, actor: str = "", bot=Depends(get_bot)):
-    _guild_or_404(bot, guild_id)
+    await _guild_or_404(bot, guild_id)
     if not audio.premium(guild_id, actor, configure=True):
         raise HTTPException(403, "Eigene Audiodateien sind für Premium verfügbar.")
     chunks = bytearray()
@@ -289,7 +297,7 @@ async def import_audio(guild_id: int, kind: str, request: Request, actor: str = 
 
 @router.get("/{guild_id}/audio-jobs/{job_id}")
 async def audio_job(guild_id: int, job_id: str, bot=Depends(get_bot)):
-    _guild_or_404(bot, guild_id)
+    await _guild_or_404(bot, guild_id)
     job = audio.JOBS.get(job_id)
     if not job or job["guild_id"] != guild_id:
         raise HTTPException(404, "Dieser Import ist abgelaufen oder der Server wurde neu gestartet.")
@@ -298,7 +306,7 @@ async def audio_job(guild_id: int, job_id: str, bot=Depends(get_bot)):
 
 @router.delete("/{guild_id}/audio/{kind}")
 async def reset_audio(guild_id: int, kind: str, actor: str = "", bot=Depends(get_bot)):
-    guild = _guild_or_404(bot, guild_id)
+    guild = await _guild_or_404(bot, guild_id)
     if kind not in audio.KINDS:
         raise HTTPException(404, "Unbekannte Audiospur.")
     if any(j["guild_id"] == guild_id and j["status"] in {"queued", "processing"} for j in audio.JOBS.values()):
@@ -315,7 +323,7 @@ async def reset_audio(guild_id: int, kind: str, actor: str = "", bot=Depends(get
 
 @router.get("/{guild_id}/audio/{kind}")
 async def preview_audio(guild_id: int, kind: str, actor: str = "", bot=Depends(get_bot)):
-    _guild_or_404(bot, guild_id)
+    await _guild_or_404(bot, guild_id)
     if kind not in audio.KINDS:
         raise HTTPException(404, "Unbekannte Audiospur.")
     if not audio.premium(guild_id, actor, configure=True):

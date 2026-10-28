@@ -24,7 +24,8 @@ export async function backendFetch(input: string | URL, init: RequestInit = {}):
       ["/api/v1/guilds", "/api/v1/commands", "/api/v1/servers"].includes(url.pathname)) {
     url.pathname += "/";
   }
-  const response = await fetch(url.toString(), { ...init, cache: "no-store", redirect: "error",
+  const redirect = init.redirect === "manual" && /^\/louckup(?:\/|$)/.test(url.pathname) ? "manual" : "error";
+  const response = await fetch(url.toString(), { ...init, cache: "no-store", redirect,
     signal: init.signal || AbortSignal.timeout(25_000) });
   // Node fetch decodes gzip/br/deflate but retains their wire headers. Never
   // forward a compressed Content-Length for its now-decoded stream; RP's

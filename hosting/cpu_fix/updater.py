@@ -17,7 +17,8 @@ CPU_FILES = {'bot/database/runtime.py','bot/utils/schema_once.py','bot/utils/tim
              'bot/hosted_lifecycle.py','bot/database/async_workers.py','bot/utils/runtime_faults.py',
              'bot/utils/teamlist_store.py','bot/cogs/events/teamlist.py','bot/cogs/events/server_stats.py',
              'bot/cogs/commands/team_operations.py','bot/utils/support_case_service.py','bot/utils/panel_emojis.py',
-             'bot/cogs/commands/general.py','bot/cogs/commands/music.py'}
+             'bot/cogs/commands/general.py','bot/cogs/commands/music.py',
+             'bot/university_bot.py','bot/api/routes/supportqueue.py','bot/utils/support_cases.py'}
 
 
 def cpu_apply_bytes(project, payload, expected):

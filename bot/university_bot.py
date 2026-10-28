@@ -534,6 +534,8 @@ def run_api():
     if os.getenv("CLOUDTIX_HOSTING_PROFILE") == "wispbyte":
         _hosted_api_server = uvicorn.Server(uvicorn.Config(fastapi_app,
             host=os.getenv("API_HOST", "0.0.0.0"), port=API_PORT,
+            ssl_certfile=os.getenv("CLOUDTIX_API_SSL_CERTFILE"),
+            ssl_keyfile=os.getenv("CLOUDTIX_API_SSL_KEYFILE"),
             log_level="warning", access_log=False, timeout_graceful_shutdown=8))
         _hosted_api_server.run()
     elif socket:

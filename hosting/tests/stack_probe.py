@@ -24,6 +24,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, default=ROOT / "analysis/free_hosting/stack.json")
     parser.add_argument("--native-root", type=Path, help="Disposable musl test project with installed venv/native tools; no production ENV")
+    parser.add_argument("--api-https", action="store_true", help="Exercise the hosted API over hostname-verified TLS")
     parser.add_argument("--memory-mib", type=int, default=489)
     parser.add_argument("--storage-suite", action="store_true", help="Also rerun TLS regressions inside the pinned Python 3.11 image")
     parser.add_argument("--members-per-guild", type=int, default=50, help="Synthetic cached members per guild; 0 repeats the small baseline")
@@ -136,10 +137,12 @@ with store.transaction() as db:
  db.execute('INSERT INTO public.cloudtix_legacy_handoffs(scope,sha256,payload) VALUES(%s,%s,%s)',(store.scope(),hashlib.sha256(data).hexdigest(),data))
 activate();store.shutdown();print('synthetic isolated scope ready')
 ''')
-        (fixture / "load.py").write_text('''import concurrent.futures,http.client,json,statistics,time
+        (fixture / "load.py").write_text('''import concurrent.futures,http.client,json,statistics,time,os,ssl
 key='synthetic-fixture-api-key-at-least-40-characters'
 def request(path,authenticated=True):
- started=time.perf_counter();client=http.client.HTTPConnection('127.0.0.1',8081,timeout=35)
+ started=time.perf_counter()
+ client=(http.client.HTTPSConnection('127.0.0.1',8081,timeout=35,context=ssl.create_default_context(cafile='/fixture/server.crt'))
+         if os.environ.get('CLOUDTIX_FIXTURE_HTTPS')=='1' else http.client.HTTPConnection('127.0.0.1',8081,timeout=35))
  try:
   client.request('GET',path,headers={'Authorization':'Bearer '+key} if authenticated else {})
   response=client.getresponse();body=response.read();return {'status':response.status,'bytes':len(body),'seconds':time.perf_counter()-started}
@@ -162,6 +165,9 @@ print(json.dumps({'users':40,'requests':len(results),'seconds':elapsed,'requests
                   "NEXTAUTH_URL": "https://frontend.example.test", "PORT": "8081", "DATA_DIR": "/data", "PYTHONPATH": "/fixture:/app/bot", "PYTHON_DOTENV_DISABLED": "1", "CLOUDTIX_CUTOVER_APPROVED": "1", "CLOUDTIX_FIXTURE_PROFILE": "1" if args.profile_startup else "0", "CLOUDTIX_FIXTURE_STORAGE_PROFILE": "1" if args.profile_storage else "0",
                   "EMOJI_SYNC": "false", "CLOUDTIX_EMOJI_SYNC": "false", "MALLOC_ARENA_MAX":"2", "MALLOC_TRIM_THRESHOLD_":"131072", "PYTHONUNBUFFERED":"1"}
         values["CLOUDTIX_FIXTURE_MEMBERS"] = str(args.members_per_guild)
+        result['api_https']=args.api_https
+        if args.api_https:
+            values.update(CLOUDTIX_FIXTURE_HTTPS='1',CLOUDTIX_API_SSL_CERTFILE='/fixture/server.crt',CLOUDTIX_API_SSL_KEYFILE='/fixture/server.key')
         if args.native_root:
             prefix="/home/container/Claudtix-kostenlos/.infynix-native"
             values['PATH']=prefix+'/bin:/usr/local/bin:/usr/bin:/bin'
@@ -192,7 +198,7 @@ print(json.dumps({'users':40,'requests':len(results),'seconds':elapsed,'requests
             health = None
             deadline = time.monotonic() + 240
             while time.monotonic() < deadline:
-                probe = docker("exec", app, executable, "-c", "import urllib.request,json; r=urllib.request.urlopen('http://127.0.0.1:8081/health',timeout=3);print(r.read().decode())", check=False, timeout=6)
+                probe = docker("exec", app, executable, "-c", "import urllib.request,json,os,ssl; tls=os.environ.get('CLOUDTIX_FIXTURE_HTTPS')=='1'; r=urllib.request.urlopen(('https' if tls else 'http')+'://127.0.0.1:8081/health',context=ssl.create_default_context(cafile='/fixture/server.crt') if tls else None,timeout=3);print(r.read().decode())", check=False, timeout=6)
                 if probe.returncode == 0:
                     health = json.loads(probe.stdout)
                     if health.get("bot_ready") and health.get("guild_count") == 130: break
@@ -234,7 +240,7 @@ print(json.dumps({'users':40,'requests':len(results),'seconds':elapsed,'requests
             docker("stop", "--time", "20", app, timeout=30)
             state = json.loads(docker("inspect", app).stdout)[0]["State"]
             result["shutdown"] = {"exit_code":state["ExitCode"],"oom_killed":state["OOMKilled"]}
-            assert result["load"]["server_error_fraction"] == 0
+            assert result["load"]["http_status_counts"] == {"200": 120}
             assert not state["OOMKilled"] and state["ExitCode"] == 0
             result["passed"] = True
         except Exception as error:

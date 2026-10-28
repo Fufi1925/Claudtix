@@ -37,6 +37,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { translateNavigationLabel } from "@/lib/i18n/navigation";
 import { useLanguage } from "@/lib/i18n/LanguageContext";
+import { useIntentPrefetch } from "@/lib/use-intent-prefetch";
 
 /** Exactly what useLanguage() hands back, so the key union survives. */
 type TranslateFn = ReturnType<typeof useLanguage>["t"];
@@ -383,6 +384,8 @@ function TabLink({
   active: boolean;
   itemProps?: { ref: (el: HTMLElement | null) => void };
 }) {
+  const intentPrefetch = useIntentPrefetch(guildId);
+  const href = `/dashboard/guild/${guildId}/${tab.slug}`;
   if (tab.disabled) return (
     <span role="link" aria-disabled="true" {...itemProps}
       className="shrink-0 flex items-center gap-2 px-4 py-3 rounded-xl text-[11px] font-black uppercase tracking-wider whitespace-nowrap border border-neutral-800 text-neutral-500 opacity-50 cursor-not-allowed">
@@ -392,7 +395,12 @@ function TabLink({
   );
   return (
     <Link
-      href={`/dashboard/guild/${guildId}/${tab.slug}`}
+      href={href}
+      prefetch={false}
+      onPointerEnter={(event) => { if (event.pointerType !== "touch") intentPrefetch.schedule(href); }}
+      onPointerLeave={intentPrefetch.cancel}
+      onFocus={() => intentPrefetch.schedule(href)}
+      onBlur={intentPrefetch.cancel}
       className="shrink-0 prox-tab"
       {...itemProps}
     >

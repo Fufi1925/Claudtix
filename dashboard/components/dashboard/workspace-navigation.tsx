@@ -26,6 +26,7 @@ import { guildModuleFromHref } from "@/lib/guild-modules";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { LanguageSwitcher } from "@/components/language-switcher";
 import { CloudyServerName } from "@/components/cloudy/cloudy-dashboard-motion";
+import { useIntentPrefetch } from "@/lib/use-intent-prefetch";
 
 type Destination = {
   name: string;
@@ -74,6 +75,7 @@ export function WorkspaceNavigation({
   const label = (value: string) => translateNavigationLabel(value, language);
   const pathname = usePathname();
   const router = useRouter();
+  const intentPrefetch = useIntentPrefetch(`${userId}:${guildId || "account"}`);
   const [query, setQuery] = useState("");
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
   const [favoriteRecord, setFavoriteRecord] = useState<{
@@ -390,6 +392,11 @@ export function WorkspaceNavigation({
                 : undefined
           }
           href={item.href}
+          prefetch={false}
+          onPointerEnter={(event) => { if (event.pointerType !== "touch") intentPrefetch.schedule(item.href); }}
+          onPointerLeave={intentPrefetch.cancel}
+          onFocus={() => intentPrefetch.schedule(item.href)}
+          onBlur={intentPrefetch.cancel}
           onClick={visit}
           onKeyDown={(event) => {
             if (event.altKey && event.key.toLowerCase() === "p") {

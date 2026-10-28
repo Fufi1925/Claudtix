@@ -60,6 +60,15 @@ def main():
         def do_GET(self):
             counter["requests"] += 1
             counter["request_bytes"] += len(self.requestline.encode()) + len(str(self.headers).encode())
+            if self.path.startswith('/louckup/'):
+                assert self.headers.get('Cookie') == 'session=synthetic-louckup'
+                assert self.headers.get('Authorization') is None
+                self.send_response(302);self.send_header('Location','/louckup/')
+                self.send_header('Set-Cookie','session=synthetic-louckup; Secure; HttpOnly; Path=/louckup')
+                self.end_headers();return
+            if self.path == '/health':
+                self.send_response(200);self.send_header('Content-Type','application/json');self.end_headers()
+                self.wfile.write(b'{"bot_ready":true}');return
             if self.headers.get("Authorization") != "Bearer " + KEY:
                 counter["bad_auth"] += 1; self.send_response(401); self.end_headers(); return
             if self.path == '/api/v1/bot/premium-preview':
@@ -104,7 +113,7 @@ net.Socket.prototype.connect=function(...args){const options=net._normalizeArgs(
 ''')
     with socket.socket() as probe: probe.bind(("127.0.0.1",0)); frontend_port = probe.getsockname()[1]
     env = {"PATH":os.environ.get("PATH",os.defpath), "LANG":"C.UTF-8", "NODE_ENV":"production", "NEXT_TELEMETRY_DISABLED":"1", "NODE_OPTIONS":f"--max-old-space-size=1536 --require={guard}",
-           "NODE_EXTRA_CA_CERTS":str(work / "server.crt"), "VERCEL":"1", "VERCEL_GIT_COMMIT_REF":"kostenlos", "CLOUDTIX_VERCEL_ACTIVATED":"1", "NEXTAUTH_URL":"https://frontend.example.test", "NEXTAUTH_SECRET":SECRET,
+           "BACKEND_TLS_CA_CERT":(work / "server.crt").read_text(), "VERCEL":"1", "VERCEL_GIT_COMMIT_REF":"kostenlos", "CLOUDTIX_VERCEL_ACTIVATED":"1", "NEXTAUTH_URL":"https://frontend.example.test", "NEXTAUTH_SECRET":SECRET,
            "API_BASE_URL":f"https://backend.example.test:{backend.server_port}/api/v1", "DASHBOARD_API_KEY":KEY, "OWNER_IDS":','.join(OWNERS), "DISCORD_CLIENT_ID":OWNER, "DISCORD_CLIENT_SECRET":"synthetic-oauth-secret"}
     process = None; result = {"boundary":"real Next build/root isolation, real signed synthetic session and HTTPS mock backend; no Vercel deployment or real OAuth/Discord", "source_root_contains_only_dashboard":True}
     try:
@@ -125,6 +134,13 @@ net.Socket.prototype.connect=function(...args){const options=net._normalizeArgs(
             except OSError: pass
             time.sleep(.1)
         assert response.status == 200, "Next liveness did not become healthy"
+        connection,body=request('/api/health?backend=1')
+        assert connection.status==200 and json.loads(body)['backend_authenticated'] is True
+        result['verified_private_tls_backend']=True
+        louckup,_=request('/louckup/login','session=synthetic-louckup')
+        assert louckup.status==302 and louckup.headers.get('Location')=='/louckup/'
+        assert 'HttpOnly' in louckup.headers.get('Set-Cookie','')
+        result['louckup_cookie_redirect_preserved']=True
         before_previews = counter['public_previews']
         public_timings = []
         for page in ('/', '/commands'):

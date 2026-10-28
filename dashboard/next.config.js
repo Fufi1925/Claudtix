@@ -13,12 +13,12 @@ const nextConfig = {
   reactStrictMode: true,
   output: "standalone",
   // Bound build-time workers on small Railway builders; runtime stays intact.
-  experimental: { cpus: 2 },
+  experimental: { cpus: 2, instrumentationHook: true },
   async rewrites() {
     // Louckup keeps its own OAuth/session implementation on Python. Next.js
     // never recreates a persistent Python worker in a serverless function.
     const backend = process.env.VERCEL === "1" ? new URL(process.env.API_BASE_URL).origin : null;
-    return [...assetRoutes, ...(backend ? [
+    return [...assetRoutes, ...(backend && !process.env.BACKEND_TLS_CA_CERT ? [
       { source: "/louckup", destination: `${backend}/louckup/` },
       { source: "/louckup/:path*", destination: `${backend}/louckup/:path*` },
     ] : [])];
