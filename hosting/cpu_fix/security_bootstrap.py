@@ -18,7 +18,7 @@ SECURITY_KEYS = (
     'BACKUP_SIGNING_KEY', 'MAINTENANCE_CONFIRM_SECRET',
     'OWNER_LOUCKUP_TOTP_SECRET',
 )
-SECURITY_RINGS = ('CUSTOM_BOT_LEGACY_KEYS', 'OAUTH_TOKEN_LEGACY_KEYS', 'LOUCKUP_LEGACY_KEYS')
+SECURITY_RINGS = ('CUSTOM_BOT_LEGACY_KEYS', 'OAUTH_TOKEN_LEGACY_KEYS', 'LOUCKUP_LEGACY_KEYS', 'BACKUP_LEGACY_KEYS')
 
 
 def _private_path(path, directory=False):
@@ -155,12 +155,12 @@ def prepare_security_environment(project):
     old = read_previous_security(project)
     values = dict(proposed)
     # Preserve an already enrolled authenticator, and do not add maintenance owners.
-    if old.get('OWNER_LOUCKUP_TOTP_SECRET'):
-        values['OWNER_LOUCKUP_TOTP_SECRET'] = old['OWNER_LOUCKUP_TOTP_SECRET']
+    values['OWNER_LOUCKUP_TOTP_SECRET'] = old.get('OWNER_LOUCKUP_TOTP_SECRET', '')
     identities = {
         'CUSTOM_BOT_LEGACY_KEYS': (old.get('CUSTOM_BOT_ENCRYPTION_KEY') or old.get('OAUTH_TOKEN_SECRET') or old.get('DASHBOARD_API_KEY'), 'CUSTOM_BOT_ENCRYPTION_KEY'),
         'OAUTH_TOKEN_LEGACY_KEYS': (old.get('OAUTH_TOKEN_SECRET') or old.get('DASHBOARD_API_KEY'), 'OAUTH_TOKEN_SECRET'),
         'LOUCKUP_LEGACY_KEYS': (old.get('__louckup_previous'), 'LOUCKUP_SECRET_KEY'),
+        'BACKUP_LEGACY_KEYS': (old.get('BACKUP_SIGNING_KEY'), 'BACKUP_SIGNING_KEY'),
     }
     for ring, (previous, current) in identities.items():
         values[ring] = _legacy_ring(old.get(ring, ''), (previous or '').strip(), values[current])

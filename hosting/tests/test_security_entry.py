@@ -39,7 +39,7 @@ class SecurityEntry(unittest.TestCase):
         self.registry = {key: secrets.token_urlsafe(48) for key in entry.SECURITY_KEYS}
         self.registry['OWNER_LOUCKUP_TOTP_SECRET'] = base64.b32encode(secrets.token_bytes(20)).decode()
         self.previous = {key: '' for key in (*entry.SECURITY_KEYS, *entry.SECURITY_RINGS)}
-        self.previous.update(DASHBOARD_API_KEY=OLD, NEXTAUTH_SECRET=OLD, __louckup_previous=OLD, __missing=[])
+        self.previous.update(DASHBOARD_API_KEY=OLD, NEXTAUTH_SECRET=OLD, BACKUP_SIGNING_KEY=OLD, __louckup_previous=OLD, __missing=[])
         self.bundle = patch.object(entry, 'SECURITY_BUNDLE', base64.b64encode(json.dumps(self.registry).encode()).decode())
         self.bundle.start(); self.addCleanup(self.bundle.stop)
         self.env = patch.dict(os.environ, {'DASHBOARD_API_KEY': OLD, 'CLOUDTIX_STORAGE_SCOPE': 'a'*64, 'TOKEN': 'synthetic-bot-token'}, clear=True)
@@ -60,6 +60,7 @@ class SecurityEntry(unittest.TestCase):
             self.assertIn(OLD, json.loads(os.environ[ring]))
         self.assertEqual(os.environ['DASHBOARD_API_KEY'], self.registry['DASHBOARD_API_KEY'])
         self.assertNotIn('MAINTENANCE_OWNER_IDS', os.environ)
+        self.assertEqual(os.environ['OWNER_LOUCKUP_TOTP_SECRET'], '')
         for file in (self.project/'.security-start').iterdir():
             self.assertEqual(stat.S_IMODE(file.stat().st_mode), 0o600)
         self.assertEqual(stat.S_IMODE((self.project/'.security-start').stat().st_mode), 0o700)
@@ -114,6 +115,15 @@ class SecurityEntry(unittest.TestCase):
             try:decrypted.append(Fernet(base64.urlsafe_b64encode(hashlib.sha256(('cloudtix-custom-bot-v1:'+key).encode()).digest())).decrypt(encrypted))
             except Exception:pass
         self.assertEqual(decrypted, [b'synthetic-custom-token'])
+
+    def test_old_signed_backup_stays_authentic_after_key_rotation(self):
+        archive=load('personal_backup_security_test',ROOT/'bot/api/archive_security.py')
+        info={'archiv_version':3,'dateien':[],'sha256':{}}
+        info['signature']=archive.signature(info,OLD)
+        prepared=entry.prepare_security_environment(self.project)
+        with patch('sys.stdout',new_callable=io.StringIO):entry.activate_security_environment(self.project,prepared)
+        self.assertNotEqual(os.environ['BACKUP_SIGNING_KEY'],OLD)
+        self.assertTrue(archive.authenticate(info))
 
     def test_generator_creates_one_private_file_with_correct_install_order(self):
         starter = self.project/'generic.py'

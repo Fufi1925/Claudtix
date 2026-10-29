@@ -90,9 +90,10 @@ Die persönliche Datei enthält Secrets und gehört weder in Git noch in einen
 Vor der ersten Quelländerung liest der Starter die tatsächlich vorhandene
 Konfiguration mit der bestehenden Python-Laufzeit. TOKEN, Aiven-Zugang, Port,
 Storage-Scope, Owner-Listen und `.env` bleiben erhalten. Die vorher tatsächlich
-verwendeten Custom-Bot-, Pull-OAuth- und Louckup-Identitäten werden ausdrücklich
+verwendeten Custom-Bot-, Pull-OAuth-, Louckup- und Backup-Signatur-Identitäten werden ausdrücklich
 in die jeweiligen begrenzten Legacy-Leseringe übernommen. Ein bereits
-registrierter TOTP-Schlüssel bleibt bestehen; es werden keine zusätzlichen
+registrierter TOTP-Schlüssel bleibt bestehen; fehlende MFA wird nicht heimlich
+eingerichtet. Es werden keine zusätzlichen
 Wartungs-Owner eingetragen. Ein voller Legacy-Ring wird nicht gekürzt, sondern
 stoppt die Migration ohne Identitätsverlust.
 
