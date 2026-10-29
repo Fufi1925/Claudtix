@@ -110,19 +110,8 @@ async def server_overview(guild_id: int, bot: "universitybot" = Depends(get_bot)
     bots = sum(1 for m in guild.members if m.bot)
 
     me = guild.me
-    missing = [
-        name
-        for name in (
-            "manage_roles",
-            "manage_channels",
-            "kick_members",
-            "ban_members",
-            "manage_messages",
-            "moderate_members",
-            "view_audit_log",
-        )
-        if not getattr(me.guild_permissions, name, False)
-    ]
+    from utils import bot_permissions
+    missing = bot_permissions.required(guild)
 
     return {
         "guild_id": str(guild.id),
@@ -148,6 +137,7 @@ async def server_overview(guild_id: int, bot: "universitybot" = Depends(get_bot)
         "verification_level": str(guild.verification_level),
         "bot_role_position": me.top_role.position if me else None,
         "bot_missing_permissions": missing,
+        "bot_administrator": bot_permissions.administrator(guild),
     }
 
 

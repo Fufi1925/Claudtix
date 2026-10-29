@@ -8,6 +8,14 @@ on:
       - bot/database/resilience.py
       - bot/database/store.py
       - bot/utils/server_stats_store.py
+      - bot/utils/bot_permissions.py
+      - bot/api/routes/actions.py
+      - bot/api/routes/automod.py
+      - bot/api/routes/server_stats.py
+      - bot/api/routes/servers.py
+      - bot/api/routes/servertools.py
+      - bot/api/routes/support_operations.py
+      - bot/utils/nuke_alert.py
       - bot/api/storage_errors.py
       - bot/utils/voice_traffic.py
       - bot/utils/task_lifecycle.py
@@ -77,6 +85,7 @@ jobs:
           git config maintenance.auto false
           git fetch --depth=1 origin "$SOURCE_SHA"
           git checkout --detach FETCH_HEAD
+          git fetch --depth=1 origin 87fcaca8edddd737be409e697884502b82bd2289
           git fetch --depth=1 origin 64b4096e7ae23caafa2a64d4412d6d84a150ee28
           git fetch --depth=1 origin 16eef1b4344c9c7174c8ea69334e4b6695d42e51
           git fetch --depth=1 origin 6d469afbbf457de5d1606e5d5014067bf5d03205

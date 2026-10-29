@@ -78,31 +78,11 @@ def _warnings(guild, settings: dict) -> list[str]:
     me = getattr(guild, "me", None)
     perms = getattr(me, "guild_permissions", None) if me is not None else None
 
-    if perms is not None:
-        needed = {
-            "mute": ("moderate_members", "Mitglieder timeouten"),
-            "kick": ("kick_members", "Mitglieder kicken"),
-            "ban": ("ban_members", "Mitglieder bannen"),
-        }
-        wanted = {
-            entry.get("punishment")
-            for key, entry in (settings.get("rules") or {}).items()
-            if store.rule_active(settings, key)
-        }
-        for punishment in sorted(wanted):
-            pair = needed.get(punishment)
-            if pair and not getattr(perms, pair[0], False):
-                problems.append(
-                    f"Eine Regel bestraft mit „{punishment}“, aber dem Bot "
-                    f"fehlt „{pair[1]}“."
-                )
-
-        if not getattr(perms, "manage_messages", False) and any(
-            store.rule_active(settings, k) for k in store.RULES
-        ):
-            problems.append(
-                "Ohne „Nachrichten verwalten“ bleibt die auffällige Nachricht stehen."
-            )
+    from utils.bot_permissions import administrator
+    if perms is not None and not administrator(guild) and any(
+        store.rule_active(settings, k) for k in store.RULES
+    ):
+        problems.append("Dem Bot fehlt „Administrator“. Bitte die Bot-Rolle entsprechend freigeben.")
 
     log_id = settings.get("log_channel")
     if log_id and guild.get_channel(int(log_id)) is None:

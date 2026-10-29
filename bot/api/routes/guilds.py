@@ -1301,7 +1301,23 @@ async def _get_module_status(guild_id: int, bot: "universitybot"):
     ]
 
     from utils.dashboard_reads import module_counts
-    counts = await asyncio.to_thread(module_counts, checks, guild_id)
+    from utils import todo_store
+
+    async def read_prefix():
+        try:
+            from utils.Tools import getConfig
+            return (await getConfig(guild_id)).get("prefix", ">")
+        except Exception:
+            return ">"
+
+    # Independent read-only snapshots: don't serialize four database round trips
+    # before the overview can draw. The existing bulk reader still bounds work.
+    counts, states, todo_settings, prefix = await asyncio.gather(
+        asyncio.to_thread(module_counts, checks, guild_id),
+        guild_modules.get_states(guild_id),
+        todo_store.settings(guild_id),
+        read_prefix(),
+    )
     modules = []
     for (key, label, db_file, table, condition, path), count in zip(checks, counts):
         modules.append(
@@ -1326,14 +1342,12 @@ async def _get_module_status(guild_id: int, bot: "universitybot"):
             }
         )
 
-    states = await guild_modules.get_states(guild_id)
     for item in modules:
         gate = "verification" if item["key"] == "userpull" else item["path"].split("/")[0]
         item["enabled"] = states.get(gate, True)
         item["configured"] = item["configured"] and item["enabled"]
         if item["key"] == "todo":
-            from utils import todo_store
-            settings = await todo_store.settings(guild_id)
+            settings = todo_settings
             item["configured"] = bool(settings["channel_id"] and settings["mappings"] and item["enabled"])
 
     # Nach Name sortieren, damit die JSON-Module nicht als Anhängsel
@@ -1342,14 +1356,6 @@ async def _get_module_status(guild_id: int, bot: "universitybot"):
     modules.sort(key=lambda m: m["label"].lower())
 
     guild = bot.get_guild(guild_id)
-    prefix = ">"
-    try:
-        from utils.Tools import getConfig
-
-        prefix = (await getConfig(guild_id)).get("prefix", ">")
-    except Exception:
-        pass
-
     active = sum(1 for m in modules if m["configured"])
 
     return {

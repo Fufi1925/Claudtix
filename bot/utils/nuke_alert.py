@@ -453,21 +453,8 @@ def _describe(outcome: str, action: str, missing: str = "") -> tuple[str, str, s
 
 
 def missing_permissions(guild) -> list[str]:
-    """Which permissions the bot needs and does not have."""
-    me = guild.me
-    if me is None:
-        return []
-
-    needed = {
-        "ban_members": "Mitglieder bannen",
-        "kick_members": "Mitglieder kicken",
-        "manage_channels": "Kanäle verwalten",
-        "manage_roles": "Rollen verwalten",
-        "manage_webhooks": "Webhooks verwalten",
-        "view_audit_log": "Audit-Log einsehen",
-    }
-    permissions = me.guild_permissions
-    return [label for key, label in needed.items() if not getattr(permissions, key, False)]
+    from utils.bot_permissions import required
+    return required(guild)
 
 
 def recovery_buttons(guild, user_id: int = 0):

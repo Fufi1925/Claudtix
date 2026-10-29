@@ -34,6 +34,7 @@ jobs:
           python bot/tests/test_voice_crypto_runtime.py
           python bot/tests/test_voice_panel_lifecycle.py
           python bot/tests/test_gemini_native.py
+          python bot/tests/test_dashboard_administrator.py
           python bot/tests/test_postgres_recovery.py
           python bot/tests/test_login_admin_updates.py
           python bot/tests/test_security_foundation.py

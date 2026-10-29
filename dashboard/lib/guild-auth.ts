@@ -14,6 +14,7 @@ import { backendApiBaseUrl, backendFetch } from "@/lib/backend-url";
  */
 
 import { getServerSession } from "next-auth/next";
+import type { Session } from "next-auth";
 import { authOptions } from "@/lib/auth";
 
 const MANAGE_GUILD = BigInt(0x20);
@@ -254,8 +255,8 @@ export function hasManagePermission(guild: DiscordPartialGuild): boolean {
  * einer fehlgeschlagenen Anfrage an Discord wird die Rollenprüfung
  * angewandt — die ist enger, nicht weiter.
  */
-export async function managesGuildOnDiscord(guildId: string): Promise<boolean> {
-  const session = await getServerSession(authOptions);
+export async function managesGuildOnDiscord(guildId: string, checkedSession?: Session | null): Promise<boolean> {
+  const session = checkedSession === undefined ? await getServerSession(authOptions) : checkedSession;
   const accessToken = await getDiscordAccessToken(session);
   if (!session?.user?.id || !accessToken) return false;
   if (!/^\d{17,20}$/.test(String(guildId))) return false;
@@ -517,8 +518,8 @@ export async function hasTeamPermission(
  * Verifies that the currently logged-in user may manage `guildId`.
  * Global admins (ADMIN_IDS) bypass the per-guild check.
  */
-export async function verifyGuildAccess(guildId: string): Promise<GuildAccessResult> {
-  const session = await getServerSession(authOptions);
+export async function verifyGuildAccess(guildId: string, checkedSession?: Session | null): Promise<GuildAccessResult> {
+  const session = checkedSession === undefined ? await getServerSession(authOptions) : checkedSession;
 
   if (!session?.user?.id) {
     return { allowed: false, status: 401, reason: "Not signed in." };
@@ -551,6 +552,16 @@ export async function verifyGuildAccess(guildId: string): Promise<GuildAccessRes
     return { allowed: false, status: 400, reason: "Invalid guild id.", userId };
   }
 
+  // Native Discord administrators/owners already have access. Check that
+  // first instead of waiting for unrelated delegation, support and team APIs.
+  // The ban above still wins; this never grants global dashboard privileges.
+  const accessToken = await getDiscordAccessToken(session);
+  const guilds = accessToken ? await fetchUserGuilds(accessToken) : [];
+  const guild = guilds.find((g) => String(g.id) === String(guildId));
+  if (guild && hasManagePermission(guild)) {
+    return { allowed: true, status: 200, reason: "OK", userId };
+  }
+
   // A server owner can delegate access through a selected Discord role or to
   // one member directly. The bot verifies current guild membership and roles;
   // stale grants therefore do not open a server after somebody leaves.
@@ -562,7 +573,6 @@ export async function verifyGuildAccess(guildId: string): Promise<GuildAccessRes
     return { allowed: true, status: 200, reason: "Accepted support case.", userId };
   }
 
-  const accessToken = await getDiscordAccessToken(session);
   if (!accessToken) {
     return { allowed: false, status: 401, reason: "Discord session expired. Please sign in again.", userId };
   }
@@ -574,9 +584,6 @@ export async function verifyGuildAccess(guildId: string): Promise<GuildAccessRes
   if (team && team.accessible_guilds !== null && team.accessible_guilds.includes(String(guildId))) {
     return { allowed: true, status: 200, reason: "Guild-scoped dashboard team role.", userId };
   }
-
-  const guilds = await fetchUserGuilds(accessToken);
-  const guild = guilds.find((g) => String(g.id) === String(guildId));
 
   if (!guild) {
     return { allowed: false, status: 403, reason: "You are not a member of this server.", userId };

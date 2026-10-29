@@ -28,6 +28,7 @@ from utils import custom_command_messages
 from utils.panels import from_embed
 from utils.links import dashboard_url
 from utils.emoji import TICK
+from utils import bot_permissions
 
 if TYPE_CHECKING:
     from core.universitybot import universitybot
@@ -49,7 +50,7 @@ def _require_channel(guild: discord.Guild, channel_id: str) -> discord.TextChann
         raise HTTPException(status_code=400, detail="Please pick a text channel.")
 
     me = guild.me
-    if me is not None:
+    if me is not None and not bot_permissions.administrator(guild):
         perms = channel.permissions_for(me)
         missing = [
             name
@@ -502,21 +503,9 @@ async def automod_status(guild_id: int, bot: "universitybot" = Depends(get_bot))
     log_id = settings.get("log_channel")
     log_channel = guild.get_channel(int(log_id)) if log_id else None
 
-    # Permissions the punishments need to work at all.
-    me = guild.me
-    missing = []
-    if me is not None:
-        used = {
-            entry["punishment"] for entry in entries if entry["active"]
-        }
-        if not me.guild_permissions.manage_messages:
-            missing.append("Manage Messages")
-        if any(p in ("mute", "timeout") for p in used) and not me.guild_permissions.moderate_members:
-            missing.append("Timeout Members")
-        if "kick" in used and not me.guild_permissions.kick_members:
-            missing.append("Kick Members")
-        if "ban" in used and not me.guild_permissions.ban_members:
-            missing.append("Ban Members")
+    # Administrator covers every punishment and channel permission. Present
+    # only the invitation's Administrator requirement, never a redundant list.
+    missing = bot_permissions.required(guild)
 
     return {
         "guild_id": str(guild_id),
@@ -527,6 +516,7 @@ async def automod_status(guild_id: int, bot: "universitybot" = Depends(get_bot))
         "ignored_roles": [str(i) for i in settings["ignored_roles"]],
         "log_channel": log_channel.name if log_channel else None,
         "missing_permissions": missing,
+        "bot_administrator": bot_permissions.administrator(guild),
         "live": "Changes apply to the next message — the listeners read this on every message.",
     }
 

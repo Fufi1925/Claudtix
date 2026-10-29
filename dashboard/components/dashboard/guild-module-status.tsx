@@ -29,6 +29,11 @@ export function GuildModuleStatus({ guildId, initialStates, children }: { guildI
     snapshots.current = { guildId, values: new Map(Object.entries(initialStates || {}).map(([key, value]) =>
       [key, { enabled: value, expires: Date.now() + 10_000 }])) };
   }
+  // A confirmed state belongs to this guild/module, not to the previous tab.
+  // Render it synchronously so the page can start its own reads immediately;
+  // expired states are revalidated in parallel below. Unknown states stay gated.
+  const snapshot = moduleKey ? snapshots.current.values.get(moduleKey) : undefined;
+  const currentEnabled = !loading && loadedPath === pathname ? enabled : snapshot?.enabled;
 
   useEffect(() => {
     let active = true;
@@ -44,7 +49,11 @@ export function GuildModuleStatus({ guildId, initialStates, children }: { guildI
       setLoading(false);
       return () => { active = false; };
     }
-    setLoading(true);
+    if (cached) {
+      setEnabled(cached.enabled);
+      setLoadedPath(pathname);
+      setLoading(false);
+    } else setLoading(true);
     setLoadError(false);
     api.getGuildModuleState(guildId, moduleKey)
       .then((data) => {
@@ -84,7 +93,7 @@ export function GuildModuleStatus({ guildId, initialStates, children }: { guildI
       setRevision(value => value + 1);
       return;
     }
-    const next = !enabled;
+    const next = !currentEnabled;
     setSaving(true);
     try {
       const data = await api.setGuildModuleState(guildId, moduleKey, next);
@@ -104,7 +113,7 @@ export function GuildModuleStatus({ guildId, initialStates, children }: { guildI
 
   if (!moduleKey || moduleKey === "todo") return <>{children}</>;
 
-  if (loading || loadedPath !== pathname && !loadError) {
+  if (currentEnabled === undefined && (loading || loadedPath !== pathname) && !loadError) {
     return (
       <div className="flex min-h-[92px] items-center justify-center rounded-2xl border border-white/[.07] cloudtix-workspace-card bg-[#131313]">
         <Loader2 className="h-5 w-5 animate-spin text-slate-500" />
@@ -120,29 +129,29 @@ export function GuildModuleStatus({ guildId, initialStates, children }: { guildI
   }
 
   return (
-    <><div className="module-banner-position" style={{ paddingTop: enabled ? 0 : "clamp(3rem, 18vh, 10rem)" }}><section
+    <><div className="module-banner-position" style={{ paddingTop: currentEnabled ? 0 : "clamp(3rem, 18vh, 10rem)" }}><section
       className={cn(
         "cloudtix-workspace-module-state mx-auto flex w-full flex-col gap-4 rounded-2xl border px-5 py-5 transition-all duration-500 sm:flex-row sm:items-center",
-        enabled
+        currentEnabled
           ? "border-emerald-400/25 bg-emerald-500/[.075]"
           : "max-w-3xl border-rose-400/25 bg-rose-500/[.075]"
       )}
-      data-enabled={String(enabled)}
+      data-enabled={String(currentEnabled)}
       aria-live="polite"
     >
       <div className="flex min-w-0 flex-1 items-center gap-4">
         <span className={cn(
           "grid h-12 w-12 shrink-0 place-items-center rounded-xl",
-          enabled ? "bg-emerald-500/15 text-emerald-300" : "bg-rose-500/15 text-rose-300"
+          currentEnabled ? "bg-emerald-500/15 text-emerald-300" : "bg-rose-500/15 text-rose-300"
         )}>
-          {enabled ? <Check className="h-5 w-5" /> : <Power className="h-5 w-5" />}
+          {currentEnabled ? <Check className="h-5 w-5" /> : <Power className="h-5 w-5" />}
         </span>
         <div className="min-w-0">
-          <p className={cn("text-base font-bold", enabled ? "text-emerald-300" : "text-rose-300")}>
-            {label} {enabled ? (english ? "enabled" : "aktiviert") : (english ? "disabled" : "deaktiviert")}
+          <p className={cn("text-base font-bold", currentEnabled ? "text-emerald-300" : "text-rose-300")}>
+            {label} {currentEnabled ? (english ? "enabled" : "aktiviert") : (english ? "disabled" : "deaktiviert")}
           </p>
-          <p className={cn("mt-0.5 text-sm", enabled ? "text-emerald-400/65" : "text-rose-400/65")}>
-            {enabled
+          <p className={cn("mt-0.5 text-sm", currentEnabled ? "text-emerald-400/65" : "text-rose-400/65")}>
+            {currentEnabled
               ? english ? "The module is available. Its settings below determine how it runs." : "Das Modul ist freigegeben. Die Einstellungen darunter bestimmen, wie es ausgeführt wird."
               : english ? "The function will not run on this server." : "Die Funktion wird auf diesem Server nicht ausgeführt."}
           </p>
@@ -154,19 +163,19 @@ export function GuildModuleStatus({ guildId, initialStates, children }: { guildI
         disabled={saving}
         className={cn(
           "h-12 shrink-0 rounded-xl px-6 text-sm font-bold transition disabled:cursor-wait disabled:opacity-60",
-          enabled
+          currentEnabled
             ? "border border-emerald-400/30 bg-emerald-500/[.08] text-emerald-300 hover:bg-emerald-500/15"
             : "bg-rose-500 text-white hover:bg-rose-400"
         )}
       >
         {saving
           ? english ? "Saving …" : "Speichern …"
-          : enabled
+          : currentEnabled
             ? english ? "Disable" : "Deaktivieren"
             : english ? "Enable" : "Aktivieren"}
       </button>
     </section></div>
-    {enabled && <div className="module-content-enter min-h-[400px]">{children}</div>}
+    {currentEnabled && <div className="module-content-enter min-h-[400px]">{children}</div>}
     </>
   );
 }

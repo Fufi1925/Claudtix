@@ -279,3 +279,34 @@ Storage-Scope und Bestandsdaten bleiben erhalten. Die Website benötigt für
 diese ausschließlich serverseitigen Korrekturen kein neues Vercel-Deployment.
 Prüfnachweise und Grenzen stehen in
 `analysis/security/voice-panel-lifecycle-verification.json`.
+
+
+### Dashboard-Navigation und Administrator-Erkennung (29. Oktober 2026)
+
+Bestätigte Modulzustände des angemeldeten Server-Kontexts erscheinen beim
+Tabwechsel sofort; abgelaufene Zustände werden parallel zu den Seitendaten neu
+geprüft. Unbekannte und deaktivierte Module bleiben gesperrt. Die Werte werden
+nicht zwischen Konten oder Servern geteilt. Native Discord-Administratoren und
+Serverinhaber benötigen keine zusätzlichen Delegations-/Support-/Team-Abfragen
+für ihren eigenen Server. Der BFF verwendet dieselbe geprüfte Sitzung innerhalb
+einer HTTP-Anfrage erneut; Sitzungen werden nicht global zwischengespeichert.
+
+Die DOM-Übersetzung beobachtet nur geänderte Teilbäume, fasst sie pro Frame
+zusammen und beobachtet ihre eigenen Schreibvorgänge nicht erneut. Die
+Serverübersicht liest ihre voneinander unabhängigen Datenquellen parallel.
+Der Browser-Vergleichstest mit 1 Sekunde Modulstatus-Verzögerung und 300 ms
+Seitendaten-Verzögerung ergibt rund 1,32 s vorher und 0,31 s nachher. Das sind
+lokale Vergleichswerte, keine garantierten Ladezeiten im Internet.
+
+Die Bot-Rechteberichte prüfen Administrator zuerst und verlangen bei fehlendem
+Administrator nur dieses Recht. Administrator erfüllt sämtliche Einzelrechte,
+auch wenn ein rohes Rechte-Bitfeld nur dieses Bit enthält. Rollenrangfolge,
+Serverinhaber-Schutz und die Nutzerrechte des Dashboards gelten weiterhin.
+Die neue persönliche `start.py` aktualisiert diese Backend-Quellen unter
+`/home/container/Claudtix-kostenlos`; Vercel erhält den Dashboard-Teil getrennt.
+Bisherige TLS-/Zweckschlüssel und Datenbanken werden dabei beibehalten.
+
+Prüfungen: `tools/test_dashboard_navigation.cjs`,
+`bot/tests/test_dashboard_administrator.py` und
+`dashboard/tests/dashboard-tab-latency.test.cjs`; der vollständige
+Next-Produktionsfluss wird mit `hosting/tests/dashboard_probe.py` geprüft.

@@ -1,0 +1,51 @@
+{
+  "date": "2026-10-29",
+  "boundary": "Local Chromium and real isolated Next production build; synthetic delayed API and signed fixture accounts. These are not Vercel end-user latency guarantees.",
+  "tab_navigation": {
+    "before": {
+      "baseline": true,
+      "ready_ms": 1323,
+      "child_start_ms": 1004.2999999970198,
+      "status_start_ms": 2.2000000029802322,
+      "changed_subtree_only": true,
+      "self_observation_loop": false,
+      "disabled_module_hidden": true,
+      "browser_errors": 0
+    },
+    "after": {
+      "baseline": false,
+      "ready_ms": 307.09999999403954,
+      "child_start_ms": 2,
+      "status_start_ms": 2.0999999940395355,
+      "changed_subtree_only": true,
+      "self_observation_loop": false,
+      "disabled_module_hidden": true,
+      "browser_errors": 0
+    }
+  },
+  "full_flow": {
+    "passed": true,
+    "distinct_signed_accounts": 40,
+    "concurrent_requests_seconds": 0.7590515739939292,
+    "backend_offline_status": 503,
+    "recovered_status": 200,
+    "private_etag_cross_account_isolation": true,
+    "verified_private_tls_backend": true
+  },
+  "administrator_policy": "Bot Administrator satisfies all individual rights. Reports request only Administrator when absent. User authorization, bans, explicit delegation and role hierarchy remain enforced.",
+  "frontend_tests": 155,
+  "targeted_python_programs": 6,
+  "regression": {
+    "programs": 220,
+    "initial_source_assertions_updated": [
+      "test_dashboard_rollen.py",
+      "test_ticket_ai_pilot.py"
+    ],
+    "updated_assertions_rechecked": {
+      "test_ticket_ai_pilot.py": 0,
+      "test_dashboard_rollen.py": 0
+    },
+    "unresolved_failures": []
+  },
+  "production_build_passed": true
+}

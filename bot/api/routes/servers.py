@@ -71,27 +71,8 @@ def _permission_report(guild: discord.Guild) -> dict:
         return {"known": False, "missing": [], "administrator": False, "top_role_position": 0}
 
     perms = me.guild_permissions
-    wanted = {
-        "administrator": "Administrator",
-        "manage_guild": "Manage Server",
-        "manage_roles": "Manage Roles",
-        "manage_channels": "Manage Channels",
-        "ban_members": "Ban Members",
-        "kick_members": "Kick Members",
-        "moderate_members": "Timeout Members",
-        "manage_messages": "Manage Messages",
-        "create_instant_invite": "Create Invite",
-        "view_audit_log": "View Audit Log",
-        "manage_webhooks": "Manage Webhooks",
-        "manage_nicknames": "Manage Nicknames",
-        "embed_links": "Embed Links",
-        "attach_files": "Attach Files",
-        "add_reactions": "Add Reactions",
-    }
-    missing = [label for attr, label in wanted.items() if not getattr(perms, attr, False)]
-    # With Administrator nothing is really missing.
-    if perms.administrator:
-        missing = []
+    from utils.bot_permissions import required
+    missing = required(guild)
 
     return {
         "known": True,

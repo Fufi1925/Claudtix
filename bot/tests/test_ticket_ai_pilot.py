@@ -73,7 +73,7 @@ check('current txt is viewable and editable', "Wissensdatei bearbeiten" in PANEL
 check("long scan runs as a progress job", "ticket_ai_scan_jobs" in AI and "asyncio.create_task" in API and "getTicketAiScan" in PANEL)
 check("deploys hard-reset interrupted scans", "reset_interrupted_ai_scans" in API and "status='cancelled'" in API and "tickets.reset_interrupted_ai_scans()" in SERVER)
 check('running scans can be hard-cancelled and restarted', "/ai/scan/cancel" in API and "task.cancel()" in API and "cancelTicketAiScan" in CLIENT and "Scan abbrechen" in PANEL and "cancelled" in PANEL)
-check("all admitted dashboard users may manage AI knowledge", 'if (rest[1] === "ai") return { ok: true }' in BFF and "verifyGuildAccess(guildId)" in BFF)
+check("all admitted dashboard users may manage AI knowledge", 'if (rest[1] === "ai") return { ok: true }' in BFF and ("verifyGuildAccess(guildId)" in BFF or "verifyGuildAccess(guildId, await sessionForRequest(request))" in BFF))
 
 print(f"\n{len(failures)} Fehler")
 for failure in failures: print(f"  - {failure}")

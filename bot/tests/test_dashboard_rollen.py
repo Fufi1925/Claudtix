@@ -169,7 +169,7 @@ def test_rolle_ersetzt_nicht():
     ohne_id = [
         n for n, t in mit_rollen
         if "managesGuildOnDiscord" in t
-        and "managesGuildOnDiscord(guildId)" not in t
+        and not re.search(r"managesGuildOnDiscord\(guildId(?:\)|,\s*await sessionForRequest\(request\)\))", t)
     ]
     check("immer mit der guildId aufgerufen", not ohne_id, ", ".join(ohne_id))
 

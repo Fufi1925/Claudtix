@@ -8,7 +8,15 @@ import subprocess
 import zipfile
 
 ROOT=Path(__file__).resolve().parents[2]
-FILES=['bot/api/archive_jobs.py',
+FILES=['bot/api/routes/actions.py',
+ 'bot/utils/bot_permissions.py',
+ 'bot/api/routes/automod.py',
+ 'bot/api/routes/server_stats.py',
+ 'bot/api/routes/servers.py',
+ 'bot/api/routes/servertools.py',
+ 'bot/api/routes/support_operations.py',
+ 'bot/utils/nuke_alert.py',
+ 'bot/api/archive_jobs.py',
  'bot/api/archive_security.py',
  'bot/utils/voice_traffic.py',
  'bot/utils/task_lifecycle.py',
@@ -91,7 +99,7 @@ FILES=['bot/api/archive_jobs.py',
  'louckup/louckup_app/krypto.py',
  'requirements-release.lock']
 BASE='4e30506dec60aaf7ac704f8e4603966426713439'
-BASES=[BASE,'64b4096e7ae23caafa2a64d4412d6d84a150ee28','16eef1b4344c9c7174c8ea69334e4b6695d42e51','6d469afbbf457de5d1606e5d5014067bf5d03205','7ddd0bdd88f74726fbb7fb3d4c0e4cd72a655946','faa47945bfc4bc797ccb56b242a9d83f14d88bda','8f2786cf02851e540d75193d4a298440bedb1f14','37c0610fda2ff510c66e5e918efc36f1cb6ef6e9','b98f3b2fe400bbe7a1db213d2992e9d940243578','fe73f788b24646b68a15d8785e2868fff43b9ddc']
+BASES=[BASE,'87fcaca8edddd737be409e697884502b82bd2289','64b4096e7ae23caafa2a64d4412d6d84a150ee28','16eef1b4344c9c7174c8ea69334e4b6695d42e51','6d469afbbf457de5d1606e5d5014067bf5d03205','7ddd0bdd88f74726fbb7fb3d4c0e4cd72a655946','faa47945bfc4bc797ccb56b242a9d83f14d88bda','8f2786cf02851e540d75193d4a298440bedb1f14','37c0610fda2ff510c66e5e918efc36f1cb6ef6e9','b98f3b2fe400bbe7a1db213d2992e9d940243578','fe73f788b24646b68a15d8785e2868fff43b9ddc']
 NATIVE_URL='https://github.com/Fufi1925/Claudtix/releases/download/infynix-native-4e30506d/native-musl-x86_64.tar.gz'
 NATIVE_SHA='a5285ffe43328605642bb7d18a93812accb6fdb0a06165dc29913cddde9b1f1a'
 

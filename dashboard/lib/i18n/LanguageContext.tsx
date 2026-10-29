@@ -3,6 +3,7 @@
 import React, { createContext, useContext, useState, useEffect, useCallback, ReactNode } from "react";
 import { Language, translations, TranslationKey } from "./translations";
 import { translateDashboardDom } from "./dom-translations";
+import { startDomTranslations } from "./dom-observer";
 import { validLanguage } from "./browser-language";
 import { notifyLocaleChange } from "./locale";
 
@@ -36,50 +37,9 @@ export function LanguageProvider({ children, initialLanguage = "en" }: { childre
   }, [initialLanguage]);
 
   useEffect(() => {
-    let scheduled = false;
-    let frame = 0;
-
-    const applyTranslations = () => {
-      scheduled = false;
-      translateDashboardDom(language);
-    };
-
-    const scheduleTranslations = () => {
-      if (scheduled) return;
-      scheduled = true;
-      frame = requestAnimationFrame(applyTranslations);
-    };
-
     document.documentElement.lang = language;
     notifyLocaleChange();
-    scheduleTranslations();
-
-    // Translate content rendered after navigation, suspense/loading states, API
-    // responses, or client component state updates.
-    const observer = new MutationObserver((mutations) => {
-      if (
-        mutations.some(
-          (mutation) =>
-            mutation.type === "characterData" ||
-            mutation.type === "attributes" ||
-            Array.from(mutation.addedNodes).some(
-              (node) => node.nodeType === Node.TEXT_NODE || node.nodeType === Node.ELEMENT_NODE,
-            ),
-        )
-      ) {
-        scheduleTranslations();
-      }
-    });
-
-    observer.observe(document.body, {
-      childList: true,
-      characterData: true,
-      attributes: true,
-      attributeFilter: ["placeholder", "title", "aria-label", "alt"],
-      subtree: true,
-    });
-
-    return () => { observer.disconnect(); cancelAnimationFrame(frame); };
+    return startDomTranslations(language, translateDashboardDom);
   }, [language]);
 
   const setLanguage = useCallback((lang: Language) => {

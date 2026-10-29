@@ -189,8 +189,8 @@ async def server_lookup(guild_id: int, target_guild_id: str, actor: str = "", bo
             "members": guild.member_count or 0, "channels": len(guild.channels), "roles": len(guild.roles),
             "joined_at": int(me.joined_at.timestamp()) if me and me.joined_at else None,
             "bot_permissions": {"administrator": bool(me and me.guild_permissions.administrator),
-                                "manage_roles": bool(me and me.guild_permissions.manage_roles),
-                                "send_messages": bool(me and me.guild_permissions.send_messages)},
+                                "manage_roles": bool(me and (me.guild_permissions.administrator or me.guild_permissions.manage_roles)),
+                                "send_messages": bool(me and (me.guild_permissions.administrator or me.guild_permissions.send_messages))},
             "premium": premium}
 
 

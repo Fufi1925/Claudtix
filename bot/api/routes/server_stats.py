@@ -13,6 +13,7 @@ from utils import command_stats
 from utils import feature_audit
 from utils import feature_gates
 from utils import guild_locale
+from utils import bot_permissions
 from utils import server_stats_store as store
 
 if TYPE_CHECKING:
@@ -60,8 +61,7 @@ async def _payload(bot, guild, settings: dict, *, premium: bool) -> dict:
     def can_update(channel):
         if channel is None or guild.me is None:
             return False
-        permissions = channel.permissions_for(guild.me)
-        return bool(permissions.view_channel and permissions.manage_channels)
+        return bot_permissions.allows(guild, "view_channel", "manage_channels", channel=channel)
 
     for kind in store.KINDS:
         channel_id = settings[f"{kind}_channel_id"]
@@ -77,7 +77,7 @@ async def _payload(bot, guild, settings: dict, *, premium: bool) -> dict:
             blocked_channels = True
 
     me = guild.me
-    can_manage = bool(me and me.guild_permissions.manage_channels)
+    can_manage = bot_permissions.allows(guild, "manage_channels")
     custom = await store.custom_entries(guild.id)
     role_counts = None
     custom_warning = ""
@@ -112,7 +112,8 @@ async def _payload(bot, guild, settings: dict, *, premium: bool) -> dict:
         "counts": counts,
         "channels": channels,
         "can_manage_channels": can_manage,
-        "warning": ("Dem Bot fehlt das Recht „Kanäle verwalten“." if not can_manage
+        "bot_administrator": bot_permissions.administrator(guild),
+        "warning": ("Dem Bot fehlt „Administrator“. Bitte die Bot-Rolle entsprechend freigeben." if not can_manage
             else "Die Kategorie-Berechtigungen blockieren einige Statistikkanäle. Erlaube dem Bot dort Kanal sehen, Verbinden und Kanäle verwalten; danach werden sie automatisch weiter aktualisiert." if blocked_channels else ""),
         "custom_counters": counters,
         "custom_limit": store.MAX_CUSTOM_COUNTERS,
@@ -200,8 +201,8 @@ async def _patch_settings(guild_id: int, data: dict, bot):
         )
 
     me = guild.me
-    if me is None or not me.guild_permissions.manage_channels:
-        raise HTTPException(403, "Dem Bot fehlt das Recht „Kanäle verwalten“.")
+    if not bot_permissions.allows(guild, "manage_channels"):
+        raise HTTPException(403, "Dem Bot fehlt „Administrator“. Bitte die Bot-Rolle entsprechend freigeben.")
 
     cog = bot.get_cog("ServerStats")
     if cog is None:

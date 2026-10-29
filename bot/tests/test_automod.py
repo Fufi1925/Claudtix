@@ -812,8 +812,12 @@ async def test_api(store):
     # Warnings
     guild.me.guild_permissions = Perms(True, kick_members=False)
     warns = client.get(base).json()["warnings"]
-    check("a missing punishment permission is reported",
-          any("kicken" in w for w in warns), str(warns))
+    check("Administrator satisfies punishment permissions even without individual bits",
+          not any("kicken" in w or "Administrator" in w for w in warns), str(warns))
+    guild.me.guild_permissions = Perms(False)
+    warns = client.get(base).json()["warnings"]
+    check("the dashboard requests Administrator instead of individual permissions",
+          any("Administrator" in w for w in warns) and not any("kicken" in w for w in warns), str(warns))
     guild.me.guild_permissions = Perms(True)
 
     client.patch(base, json={"enabled": False})

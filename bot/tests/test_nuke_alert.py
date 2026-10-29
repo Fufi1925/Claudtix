@@ -165,9 +165,10 @@ def run():
     weak.send_messages = True
     limited = FakeGuild(permissions=weak)
     missing = nuke_alert.missing_permissions(limited)
-    check("a bot without rights reports them all", len(missing) == 6, str(missing))
-    check("banning is named", "Mitglieder bannen" in missing, str(missing))
-    check("the audit log is named", "Audit-Log einsehen" in missing, str(missing))
+    check("the dashboard requests only Administrator", missing == ["Administrator"], str(missing))
+    raw_admin = FakeGuild(permissions=discord.Permissions(administrator=True))
+    check("Administrator alone satisfies every reported right",
+          nuke_alert.missing_permissions(raw_admin) == [], str(nuke_alert.missing_permissions(raw_admin)))
 
     # ══ Finding somewhere to report ═══════════════════════════════
     async def scenario(guild, settings=None):
