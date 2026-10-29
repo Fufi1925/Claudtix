@@ -1,3 +1,20 @@
+const accountPermissionDe = "Dein angemeldetes Konto benötigt Zugriff auf das Dashboard dieses Servers. Lass dir den Server-Dashboard-Zugang freigeben; zusätzliche Discord-Verwaltungsrechte sind dann nicht nötig.";
+const accountPermissionEn = "Your signed-in account needs access to this server's dashboard. Ask for server dashboard access; additional Discord management permissions are then unnecessary.";
+const permissionErrors = new Set([
+  accountPermissionDe, accountPermissionEn,
+  "Manage Server permission is required.",
+  "Server permission is required. verwalten",
+  "Du benötigst die Berechtigung „Server verwalten“.",
+]);
+
+/** Keep old/new bot releases understandable without translating individual words. */
+export function absenceErrorMessage(error: unknown, language: string): string {
+  const message = error instanceof Error ? error.message : String(error);
+  const raw = error instanceof Error && "rawDetail" in error && typeof error.rawDetail === "string" ? error.rawDetail : message;
+  if (permissionErrors.has(raw)) return language === "de" ? accountPermissionDe : accountPermissionEn;
+  return message;
+}
+
 export type AbsenceSettings = {
   enabled: boolean; channel_id: string | null; ask_reason: boolean; ask_duration: boolean;
   log_in_chat: boolean; show_banner: boolean; panel_title: string; panel_text: string;

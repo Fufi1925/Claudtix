@@ -349,3 +349,32 @@ Prüfungen: 222 isolierte Prüfprogramme, darunter 158 Node-Tests, Produktionsbu
 mit TypeScript, sechs Support-Zustellfälle, drei Speicher-/Migrationstests,
 Chromium-Prüfung von Cloudy-Menü/Konto/Speicherung/Zurücksetzen und vollständiger
 Next-/HTTPS-Test mit 40 getrennten signierten Testkonten.
+
+### Abmeldung: bestehender Server-Dashboard-Zugang (29. Oktober 2026)
+
+Auf ausdrücklichen Nutzerwunsch gilt im Abmeldungs-Modul dieselbe serverbezogene
+Zugangsprüfung wie in den anderen Server-Tabs. Ein bereits freigegebener
+Dashboard-Zugang reicht für Konfiguration, Einträge, Audit-Log, Live-Statistiken,
+Panelversand und das Beenden einer Abmeldung. Zusätzliche Discord-Rechte wie
+„Server verwalten“ sind dafür nicht erforderlich. Nur die Bot-Rolle auf
+Administrator zu setzen, ersetzt weiterhin keine Freigabe des Kontos zum
+jeweiligen Server-Dashboard.
+
+Der BFF prüft bei jeder Anfrage Sitzung, Sperrstatus und `verifyGuildAccess` für
+die konkrete Server-ID. Erst danach fügt er eine serverseitige Zugangsbestätigung
+zur bestehenden internen HMAC-Signatur hinzu. Die Bestätigung ist an Konto,
+Methode, Pfad, Query und Schreibinhalt gebunden und läuft nach 30 Sekunden ab.
+Die Bot-API akzeptiert sie ausschließlich aus dem von `TrustedActorMiddleware`
+verifizierten Kontext. Browser-Header und Actor-Felder können sie nicht erzeugen
+oder auf einen anderen Server übertragen. Die strengere Regel für das separate
+Partnerschafts-Modul bleibt erhalten.
+
+Die Administrator-Prüfung des Bots umfasst alle erforderlichen Kanalrechte.
+Nach einer erfolgreichen Aktualisierung verschwindet eine alte Fehlermeldung.
+Alte und neue Bot-Fehler werden im Abmeldungs-Tab vollständig in der gewählten
+Sprache erklärt, statt einzelne Wörter umzusortieren.
+
+Für den neuen Dashboard-Zugang müssen Website und Bot-Quellen aktualisiert sein:
+Die persönliche Startdatei ersetzt `/home/container/start.py`; Bot vorher stoppen
+und danach starten. `MAIN FILE` bleibt `start.py`. Die bisherigen privaten
+Schlüssel, das HTTPS-Zertifikat, Umgebungsvariablen und Datenbanken bleiben erhalten.

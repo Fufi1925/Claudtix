@@ -1,4 +1,4 @@
-"""Manager-only configuration and records for the public absence panel."""
+"""Guild-dashboard-authorized configuration and records for the absence panel."""
 import asyncio
 import re
 import discord
@@ -6,7 +6,7 @@ from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, R
 from pydantic import BaseModel, ConfigDict, Field
 from api.dependencies import get_bot
 from utils.absence_views import banner_options, error_text
-from utils import absence_store as store, guild_locale
+from utils import absence_store as store, guild_locale, bot_permissions
 
 router = APIRouter()
 ID = re.compile(r"^[1-9][0-9]{16,19}$")
@@ -23,6 +23,15 @@ async def authorize(bot, gid, request):
     guild = bot.get_guild(gid)
     if not guild: raise HTTPException(404, tr(gid,"Server nicht verfügbar.","Server unavailable."))
     uid = int(value)
+    claim = getattr(request.state, "trusted_actor", None)
+    # Only middleware-verified BFF assertions may attest the existing guild
+    # dashboard grant. A browser header, body actor or global role is no proof.
+    if (isinstance(claim, dict) and claim.get("service") == "bff"
+            and claim.get("actor") == value
+            and claim.get("path") == request.url.path and claim.get("method") == request.method
+            and request.url.path.removeprefix("/api/v1").split("/")[1:3] == ["absences", str(gid)]
+            and (claim.get("headers") or {}).get("x-dashboard-guild-access") == str(gid)):
+        return guild, uid
     if uid != guild.owner_id:
         member = guild.get_member(uid)
         if not member:
@@ -30,8 +39,11 @@ async def authorize(bot, gid, request):
                 async with asyncio.timeout(5): member = await guild.fetch_member(uid)
             except (discord.HTTPException, TimeoutError):
                 raise HTTPException(403,tr(gid,"Die Serverrechte konnten nicht bestätigt werden.","Server permissions could not be verified.")) from None
-        if member.bot or not member.guild_permissions.manage_guild:
-            raise HTTPException(403,tr(gid,"Du benötigst die Berechtigung „Server verwalten“.","Manage Server permission is required."))
+        permissions = member.guild_permissions
+        if member.bot or not (getattr(permissions, "administrator", False) or getattr(permissions, "manage_guild", False)):
+            raise HTTPException(403,tr(gid,
+                "Dein angemeldetes Konto benötigt Zugriff auf das Dashboard dieses Servers. Lass dir den Server-Dashboard-Zugang freigeben; zusätzliche Discord-Verwaltungsrechte sind dann nicht nötig.",
+                "Your signed-in account needs access to this server's dashboard. Ask for server dashboard access; additional Discord management permissions are then unnecessary."))
     return guild, uid
 
 
@@ -61,7 +73,8 @@ class Action(BaseModel):
 
 def channels(guild):
     if not guild.me: return []
-    return [c for c in guild.text_channels if (p:=c.permissions_for(guild.me)).view_channel and p.send_messages and p.attach_files and p.embed_links]
+    return [c for c in guild.text_channels if bot_permissions.allows(guild,
+        "view_channel", "send_messages", "attach_files", "embed_links", channel=c)]
 
 
 @router.get("/{guild_id}")

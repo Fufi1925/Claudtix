@@ -112,6 +112,8 @@ def main():
                 data = {'balance':10,'earned':10,'days_collected':1,'streak':1,'longest_streak':1,'public':False,'can_claim':False,'last_claim_at':int(time.time()),'claimed_today':True,'next_claim_at':int(time.time())+86400,'daily_reward':10,'transactions':[],'offers':[]}
             elif "session-valid" in self.path: data = {"valid":True, "revoked_before_ms":0}
             elif "/access/check/" in self.path: data = {"banned":False, "reason":""}
+            elif urlsplit(self.path).path == '/api/v1/guild-access/200000000000000000/check/333333333333333333':
+                data = {"allowed":True,"source":"user"}
             elif "/team/me/" in self.path: data = {"is_owner":any(urlsplit(self.path).path.endswith(user) for user in OWNERS), "permissions":[], "roles":[], "accessible_guilds":[], "highest_rank":0, "can_manage_owners":False}
             elif "oauth-policy" in self.path: data = {"scopes":["identify","guilds"]}
             elif urlsplit(self.path).path == '/api/v1/guilds/':
@@ -134,6 +136,11 @@ def main():
                         'pending':{'premium_purchases':0,'ideas':0,'applications':0},
                         'system':{'api_latency_ms':20,'ready':True,'guilds_available':True}}
             elif urlsplit(self.path).path == '/api/v1/admin/config': data = {'maintenance_mode':False,'global_notification':''}
+            elif urlsplit(self.path).path == '/api/v1/absences/200000000000000000':
+                claim = self.actor_claim()
+                assert claim['actor'] in OWNERS + ['333333333333333333']
+                assert claim['headers']['x-dashboard-guild-access'] == '200000000000000000'
+                data = {"entries":[],"verified_dashboard_grant":True}
             elif "/rp-assistant/" in self.path:
                 if counter["mode"] == "offline": self.send_response(503); self.end_headers(); return
                 claim = self.actor_claim()
@@ -287,6 +294,14 @@ net.Socket.prototype.connect=function(...args){const options=net._normalizeArgs(
             response, body = request('/api/bot/' + collection, owner)
             assert response.status == 200, (collection, response.status)
         result['canonical_admin_collections_with_verified_claims'] = True
+        absence_route='/api/bot/absences/200000000000000000'
+        for account in (owner,cookie('333333333333333333')):
+            absence_response,absence_body=request(absence_route,account,{'x-dashboard-guild-access':'999999999999999999'})
+            assert absence_response.status==200,("absence dashboard grant",absence_response.status)
+            assert json.loads(absence_body)['verified_dashboard_grant'] is True
+        assert request(absence_route)[0].status==401
+        assert request(absence_route,cookie('222222222222222222'),{'x-dashboard-guild-access':'200000000000000000'})[0].status==403
+        result['absence_signed_dashboard_grant_without_discord_management']=True
         response, body = request(route, owner, {"x-firewall-actor":"999999999999999999"})
         assert response.status == 200, response.status
         assert len(json.loads(body)["synthetic"]) == 5000

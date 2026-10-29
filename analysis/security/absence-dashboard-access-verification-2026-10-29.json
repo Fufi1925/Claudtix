@@ -1,0 +1,37 @@
+{
+  "date": "2026-10-29",
+  "base_commit": "4732b3b083aef33a90cde0929368e1e59a837450",
+  "policy": "Explicit user instruction: existing access to the specific server dashboard is sufficient for absence configuration and records; no additional Discord management permission.",
+  "security": "Server-only proof after verifyGuildAccess; existing HMAC binds actor, service, scope, method, exact path, query and body for 30 seconds; raw browser flags do not grant access.",
+  "regression": {
+    "programs": 222,
+    "final_failed": 0,
+    "dashboard_node_tests": 161,
+    "resolved_retest": [
+      "test_absences.py",
+      "test_rp_assistant.py",
+      "test_security_boundaries.py",
+      "test_security_foundation.py"
+    ],
+    "note": "Initial RP test doubles lacked the new administrator attribute; fail-closed access handles missing attributes. Absence proof is explicitly excluded from shared RP authorization. All affected tests rerun successfully."
+  },
+  "absence_backend_tests": 51,
+  "personal_starter_tests": 12,
+  "source_updater_tests": 7,
+  "production_build_with_typescript": "passed",
+  "real_next_https_flow": {
+    "passed": true,
+    "dashboard_grant_without_discord_management": true,
+    "distinct_synthetic_accounts": 40,
+    "anonymous_denied": true,
+    "unrelated_account_denied": true
+  },
+  "mobile_browser": {
+    "mobile_permission_copy_names_account": true,
+    "administrator_hint": true,
+    "polling_recovery_clears_old_error": true,
+    "tabs_render": true,
+    "browser_errors": 0
+  },
+  "boundary": "Local synthetic accounts and mocked Discord only. No production user data or real Discord messages. Deployment and private starter installation recorded separately."
+}

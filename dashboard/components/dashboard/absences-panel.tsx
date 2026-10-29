@@ -7,6 +7,7 @@ import { api } from "@/lib/api";
 import { ADVERTISING_BANNER_URL } from "@/lib/advertising-banner";
 import { useLanguage } from "@/lib/i18n/LanguageContext";
 import type { AbsenceEntry, AbsenceOverview, AbsenceSettings } from "@/lib/absences";
+import { absenceErrorMessage } from "@/lib/absences";
 import { EmojiText } from "./emoji-field";
 import { DiscordEmojiText } from "./discord-emoji";
 import base from "./partnerships-panel.module.css";
@@ -41,16 +42,17 @@ export function AbsencesPanel({ guildId }: { guildId: string }) {
     const answer = await api.getAbsences(guildId,at,filter,active);
     if(current !== revision.current) return;
     setData(answer);
+    setError("");
     if(!initialized.current){setDraft({...defaults,...answer.settings});initialized.current=true;}
   },[guildId]);
   useEffect(()=>{const timer=setTimeout(()=>{setQuery(search.trim());setOffset(0);},300);return()=>clearTimeout(timer);},[search]);
   useEffect(()=>{
     let mounted=true;
-    const read=()=>refresh(offset,query,activeOnly).catch(e=>{if(mounted)setError(e.message)});
+    const read=()=>refresh(offset,query,activeOnly).catch(e=>{if(mounted)setError(absenceErrorMessage(e,language))});
     void read();
     const timer=setInterval(()=>{if(!document.hidden&&!busyRef.current)void read()},15000);
     return()=>{mounted=false;revision.current++;clearInterval(timer)};
-  },[refresh,offset,query,activeOnly]);
+  },[refresh,offset,query,activeOnly,language]);
   useEffect(()=>{
     if(!ending)return;
     const previous=document.activeElement as HTMLElement|null;
@@ -71,7 +73,7 @@ export function AbsencesPanel({ guildId }: { guildId: string }) {
     if(busyRef.current)return;
     busyRef.current=true;setBusy(true);setError("");setNotice("");revision.current++;
     try{await action();setNotice(success);const p=location.current;await refresh(p.offset,p.query,p.activeOnly)}
-    catch(e){setError(e instanceof Error?e.message:t("Die Aktion ist fehlgeschlagen.","The action failed."));const p=location.current;await refresh(p.offset,p.query,p.activeOnly).catch(()=>{})}
+    catch(e){const p=location.current;await refresh(p.offset,p.query,p.activeOnly).catch(()=>{});setError(absenceErrorMessage(e,language))}
     finally{busyRef.current=false;setBusy(false)}
   }
   const dirty=JSON.stringify(draft)!==JSON.stringify(data?.settings||defaults);
@@ -113,7 +115,7 @@ export function AbsencesPanel({ guildId }: { guildId: string }) {
       {!data.settings.enabled&&<div className={base.hint}>{t("Neue Abmeldungen sind deaktiviert. Bestehende Abmeldungen können weiterhin beendet werden.","New absences are disabled. Existing absences can still be ended.")}</div>}
       {tab==="configuration"&&<div className={base.configGrid}><div className={base.card}><h2>{t("Panel einrichten","Set up your panel")}</h2><p>{t("Wähle den Kanal für das öffentliche Panel. Gründe und Zeitangaben werden privat abgefragt.","Choose a channel for the public panel. Reasons and duration are collected privately.")}</p>
         <label className={base.field}>{t("Panel-Kanal","Panel channel")}<WebsiteSelect aria-label={t("Panel-Kanal","Panel channel")} value={draft.channel_id||""} disabled={busy} onChange={e=>setDraft(prev=>({...prev,channel_id:e.target.value||null}))}><option value="">{t("Kanal auswählen","Select a channel")}</option>{data.channels.map(c=><option key={c.id} value={c.id}># {c.name}</option>)}</WebsiteSelect></label>
-        <p className={base.small}>{t("Benötigt: Kanal ansehen, Nachrichten senden, Links einbetten und Dateien anhängen.","Required: View Channel, Send Messages, Embed Links and Attach Files.")}</p>
+        <p className={base.small}>{t("Administrator schließt alle benötigten Kanalrechte des Bots ein.","Administrator includes every channel permission the bot needs.")}</p>
         <div className={styles.options}>{option("ask_reason",t("Grund abfragen","Ask for a reason"),t("Ein Pflichtfeld im privaten Formular. Ausgeschaltet wird kein Grund gespeichert.","A required field in the private form. When off, no reason is saved."))}{option("ask_duration",t("Dauer abfragen","Ask for a duration"),t("Beispielsweise 2d oder 3 Stunden. Nach Ablauf endet die Abmeldung automatisch.","For example 2d or 3 hours. The absence ends automatically when the duration expires."))}{option("log_in_chat",t("Chat-Log im Panel-Kanal · Premium","Chat log in panel channel · Premium"),t("Veröffentlicht Mitglied, Grund und Dauer als Components-v2-Nachricht im Panel-Kanal. Danach wird das Panel neu darunter gesendet; die Abmeldungen bleiben im Chat stehen.","Posts the member, reason and duration as a Components v2 message in the panel channel. The panel is then reposted underneath; absence messages stay in the chat."),!data.chat_log_customizable)}{option("show_banner",t("CloudTIX-Banner anzeigen","Show CloudTIX banner"),data.banner_customizable?t("Premium: Du kannst das kleine Banner entfernen.","Premium: You can remove the small banner."):t("Das kleine Banner ist standardmäßig dabei. Zum Ausblenden wird Server-Premium benötigt.","The small banner is included by default. Server Premium is required to hide it."),!data.banner_customizable)}</div>
         {!data.banner_customizable&&<p className={base.small}><Crown size={13} className="inline"/> {t("Das gleiche animierte Banner wie beim Support-Warteraum.","The same animated banner as the support waiting room.")}</p>}
         <div className={base.field}><span>{t("Eigener Titel (optional)","Custom title (optional)")}</span><EmojiText value={draft.panel_title} onChange={panel_title=>setDraft(prev=>({...prev,panel_title}))} limit={100} disabled={busy} inputLabel={t("Panel-Titel","Panel title")}/></div>

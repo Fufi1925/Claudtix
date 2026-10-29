@@ -1,5 +1,6 @@
 """Real SQLite/V2, mocked Discord; no credentials, DMs or live server writes."""
 import asyncio
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -18,7 +19,7 @@ for name,directory in (("utils","utils"),("api","api"),("api.routes","api/routes
 
 import discord
 import httpx
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from api.dependencies import get_bot
 from api.routes import absences as routes
 from cogs.commands.absences import Absences, AbsenceForm
@@ -34,7 +35,7 @@ class AbsenceTests(unittest.IsolatedAsyncioTestCase):
         self.enterContext(patch.object(application_emojis,"_cache",return_value={}))
         self.premium=self.enterContext(patch.object(views,"can_hide_banner",AsyncMock(return_value=False)))
         self.enterContext(patch.dict(guild_locale._languages,{GID:"de",OTHER:"en"}))
-        self.user=types.SimpleNamespace(id=UID,bot=False,display_name="Alex",send=AsyncMock(),guild_permissions=types.SimpleNamespace(manage_guild=False))
+        self.user=types.SimpleNamespace(id=UID,bot=False,display_name="Alex",send=AsyncMock(),guild_permissions=discord.Permissions.none())
         self.message=types.SimpleNamespace(id=MESSAGE,edit=AsyncMock(),delete=AsyncMock())
         self.message.edit.return_value=self.message
         self.messages={MESSAGE:self.message}
@@ -56,6 +57,7 @@ class AbsenceTests(unittest.IsolatedAsyncioTestCase):
         await store.finish_panel(GID,operation,ADMIN,channel_id=CHANNEL,message_id=MESSAGE)
         await self.cog.load(GID)
         app=FastAPI();app.include_router(routes.router,prefix="/absences");app.dependency_overrides[get_bot]=lambda:self.bot
+        self.app=app
         self.client=httpx.AsyncClient(transport=httpx.ASGITransport(app=app),base_url="http://test")
         self.addAsyncCleanup(self.client.aclose)
 
@@ -248,6 +250,100 @@ class AbsenceTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual((await self.client.put(path,json=self.config|{"ask_reason":"yes"},headers=headers)).status_code,422)
         self.assertEqual((await self.client.put(path,json=self.config|{"channel_id":str(CHANNEL+1)},headers=headers)).status_code,400)
         self.assertEqual((await self.client.get(path,headers=headers)).status_code,200)
+
+    async def test_api_administrator_bit_alone_allows_all_absence_operations(self):
+        self.user.guild_permissions=discord.Permissions(administrator=True)
+        self.assertFalse(self.user.guild_permissions.manage_guild)
+        headers={"X-Firewall-Actor":str(UID)}
+        path=f"/absences/{GID}"
+        self.assertEqual((await self.client.get(path,headers=headers)).status_code,200)
+        saved=await self.client.put(path,json=self.config|{"actor":str(ADMIN)},headers=headers)
+        self.assertEqual(saved.status_code,200)
+        self.assertEqual((await store.overview(GID))["audit"][0]["actor_id"],str(UID))
+        self.assertEqual((await self.client.post(path+"/panel",json={},headers=headers)).status_code,200)
+        row=await self.start()
+        self.assertEqual((await self.client.post(path+f"/entries/{row['id']}/end",json={},headers=headers)).status_code,200)
+
+    async def test_bot_administrator_never_authorizes_an_unprivileged_user(self):
+        self.guild.me=types.SimpleNamespace(guild_permissions=discord.Permissions(administrator=True))
+        path=f"/absences/{GID}"
+        headers={"X-Firewall-Actor":str(UID)}
+        for method,tail in (("GET",""),("PUT",""),("POST","/panel")):
+            result=await self.client.request(method,path+tail,headers=headers,
+                **({} if method=="GET" else {"json":self.config if method=="PUT" else {}}))
+            self.assertEqual(result.status_code,403)
+            self.assertIn("Dein angemeldetes Konto benötigt Zugriff",result.json()["detail"])
+        self.message.edit.assert_not_awaited()
+        self.channel.send.assert_not_awaited()
+
+    async def test_bot_administrator_satisfies_channel_capabilities_without_individual_flags(self):
+        self.guild.me=types.SimpleNamespace(guild_permissions=discord.Permissions(administrator=True))
+        self.channel.permissions_for=lambda _:discord.Permissions.none()
+        self.assertEqual(routes.channels(self.guild),[self.channel])
+        self.guild.me.guild_permissions=discord.Permissions.none()
+        self.assertEqual(routes.channels(self.guild),[])
+
+    async def test_signed_dashboard_grant_allows_read_write_publish_and_end_without_discord_rights(self):
+        from api.trusted_actor import TrustedActorMiddleware
+        from utils import signed_claims
+        self.assertFalse(self.user.guild_permissions.administrator)
+        self.assertFalse(self.user.guild_permissions.manage_guild)
+        key="Synthetic-Absence-Actor-key-W8v2kR4nL9pD5xQ1tM7cA0s6"
+        with patch.dict(os.environ,{"INTERNAL_ACTOR_SECRET":key}):
+            async with httpx.AsyncClient(transport=httpx.ASGITransport(app=TrustedActorMiddleware(self.app)),base_url="http://test") as client:
+                async def call(method,tail="",payload=None):
+                    path=f"/absences/{GID}"+tail
+                    body=json.dumps(payload).encode() if payload is not None else b""
+                    token=signed_claims.issue("INTERNAL_ACTOR_SECRET","cloudtix:actor:v1",{
+                        "actor":str(UID),"service":"bff","method":method,"path":path,"query":"",
+                        "headers":{"x-dashboard-guild-access":str(GID)},"body":hashlib.sha256(body).hexdigest()})
+                    return await client.request(method,path,content=body,headers={"content-type":"application/json",
+                        "x-cloudtix-actor":token,"x-firewall-actor":str(ADMIN),"x-dashboard-guild-access":str(OTHER)})
+                self.assertEqual((await call("GET")).status_code,200)
+                self.assertEqual((await call("PUT",payload=self.config|{"actor":str(ADMIN)})).status_code,200)
+                self.assertEqual((await store.overview(GID))["audit"][0]["actor_id"],str(UID))
+                self.assertEqual((await call("POST","/panel",{})).status_code,200)
+                row=await self.start()
+                self.assertEqual((await call("POST",f"/entries/{row['id']}/end",{})).status_code,200)
+
+    async def test_dashboard_grant_requires_valid_signature_exact_guild_path_actor_and_service(self):
+        from api.trusted_actor import TrustedActorMiddleware
+        from utils import signed_claims
+        key="Synthetic-Absence-Actor-key-W8v2kR4nL9pD5xQ1tM7cA0s6"
+        path=f"/absences/{GID}"
+        with patch.dict(os.environ,{"INTERNAL_ACTOR_SECRET":key}):
+            async with httpx.AsyncClient(transport=httpx.ASGITransport(app=TrustedActorMiddleware(self.app)),base_url="http://test") as client:
+                claim={"actor":str(UID),"service":"bff","method":"GET","path":path,"query":"",
+                    "headers":{"x-dashboard-guild-access":str(GID)},"body":hashlib.sha256(b"").hexdigest()}
+                def signed(**changes):
+                    return signed_claims.issue("INTERNAL_ACTOR_SECRET","cloudtix:actor:v1",claim|changes)
+                for token,status in ((None,401),(signed(headers={}),403),
+                        (signed(headers={"x-dashboard-guild-access":str(OTHER)}),403),
+                        (signed(path=f"/absences/{OTHER}"),401),(signed(service="public"),401),
+                        (signed(method="POST"),401)):
+                    headers={"x-firewall-actor":str(ADMIN),"x-dashboard-guild-access":str(GID)}
+                    if token:headers["x-cloudtix-actor"]=token
+                    self.assertEqual((await client.get(path,headers=headers)).status_code,status)
+                token=signed()
+                self.assertEqual((await client.get(path+"?actor="+str(ADMIN),headers={"x-cloudtix-actor":token})).status_code,401)
+                with patch.object(signed_claims.time,"time",return_value=signed_claims.time.time()-60):expired=signed()
+                self.assertEqual((await client.get(path,headers={"x-cloudtix-actor":expired})).status_code,401)
+        self.channel.send.assert_not_awaited()
+
+    async def test_absence_grant_never_changes_shared_rp_authorization(self):
+        from api.trusted_actor import TrustedActorMiddleware
+        from utils import signed_claims
+        async def shared_route(request:Request):
+            await routes.authorize(self.bot,GID,request)
+            return {"allowed":True}
+        path=f"/rp-assistant/{GID}"
+        self.app.add_api_route(path,shared_route,methods=["GET"])
+        with patch.dict(os.environ,{"INTERNAL_ACTOR_SECRET":"Synthetic-Absence-Actor-key-W8v2kR4nL9pD5xQ1tM7cA0s6"}):
+            token=signed_claims.issue("INTERNAL_ACTOR_SECRET","cloudtix:actor:v1",{
+                "actor":str(UID),"service":"bff","method":"GET","path":path,"query":"",
+                "headers":{"x-dashboard-guild-access":str(GID)},"body":hashlib.sha256(b"").hexdigest()})
+            async with httpx.AsyncClient(transport=httpx.ASGITransport(app=TrustedActorMiddleware(self.app)),base_url="http://test") as client:
+                self.assertEqual((await client.get(path,headers={"x-cloudtix-actor":token})).status_code,403)
 
     async def test_modal_submission_private_reason_and_return_button(self):
         form=AbsenceForm(self.cog,self.interaction(),self.config)

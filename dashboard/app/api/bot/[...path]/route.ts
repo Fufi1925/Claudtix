@@ -218,7 +218,9 @@ async function authorize(
       if (!session?.user?.id) return { ok: false, response: deny(401, "Not signed in.") };
       const access = await verifyGuildAccess(guildId, await sessionForRequest(request));
       if (!access.allowed) return { ok: false, response: deny(access.status, access.reason) };
-      if (!await managesGuildOnDiscord(guildId, await sessionForRequest(request))) return { ok: false, response: deny(403, "Manage Server permission is required.") };
+      // Absences use the same per-server dashboard grant as the other tabs.
+      // Partnerships retain their separate Discord manager requirement.
+      if (scope !== "absences" && !await managesGuildOnDiscord(guildId, await sessionForRequest(request))) return { ok: false, response: deny(403, "Manage Server permission is required.") };
     }
     if (request.method !== "GET") {
       const origin = request.headers.get("origin");
@@ -2320,6 +2322,11 @@ async function handler(request: NextRequest, context: { params: Promise<{ path?:
     url.searchParams.set("avatar", session?.user?.image ?? "");
   }
 
+  if (segments[0] === "absences" && actorId) {
+    // authorize() has verified this exact guild. Never copy this proof from
+    // browser headers: it is signed, actor/path/body-bound and expires in 30s.
+    headers["X-Dashboard-Guild-Access"] = segments[1];
+  }
   if (actorId || !["GET", "HEAD"].includes(request.method)) headers["X-Cloudtix-Actor"] = await signedActorHeader(url, request.method, actorId || "public",
     Boolean(actorId && isOwnerId(actorId)), headers, body, actorId ? "bff" : "public");
   const targetUrl = url.toString();

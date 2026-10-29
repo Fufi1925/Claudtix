@@ -72,7 +72,7 @@ const pendingCloudyWrites = new Map<string, symbol>();
 let cloudyWriteRevision = 0;
 
 class ApiError extends Error {
-  constructor(public status: number, message: string) {
+  constructor(public status: number, message: string, public rawDetail: string = message) {
     super(message);
     this.name = "ApiError";
   }
@@ -145,7 +145,7 @@ async function request<T>(
       }
 
       console.error(`[API HTTP Error] Status ${response.status} for ${url}:`, errorData || detail);
-      throw new ApiError(response.status, translateWebsiteText(String(detail), currentWebsiteLanguage()));
+      throw new ApiError(response.status, translateWebsiteText(String(detail), currentWebsiteLanguage()), String(detail));
     }
 
     const contentType = response.headers.get("content-type") || "";
