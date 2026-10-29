@@ -11,7 +11,7 @@ function route(fetch) {
   const backend = { exports: {} };
   vm.runInNewContext(ts.transpileModule(fs.readFileSync(path.join(__dirname, "../lib/backend-url.ts"), "utf8"), {
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
-  }).outputText, { module: backend, exports: backend.exports, require(name) { if (name === "./internal-claims") return require("../lib/internal-claims.ts"); throw new Error(name); }, fetch, URL, AbortSignal, Headers, Response,
+  }).outputText, { module: backend, exports: backend.exports, require(name) { if (name === "./internal-claims") return require("../lib/internal-claims.ts"); if (name === "./backend-request-url") return require("../lib/backend-request-url.ts"); throw new Error(name); }, fetch, URL, AbortSignal, Headers, Response,
     process: { env: { API_BASE_URL: "http://localhost:8080/api/v1" } } });
   const code = ts.transpileModule(fs.readFileSync(path.join(__dirname, "../app/api/honeypot-stats/route.ts"), "utf8"), {
     compilerOptions: { module: ts.ModuleKind.CommonJS },

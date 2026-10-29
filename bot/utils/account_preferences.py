@@ -85,6 +85,7 @@ def _initialize() -> None:
         for key, definition in (
             ("admin_accent", "TEXT NOT NULL DEFAULT 'white'"),
             ("cloudy_enabled", "INTEGER NOT NULL DEFAULT 1"),
+            ("cloudy_movement_ms", "INTEGER NOT NULL DEFAULT 225"),
             ("cloudy_intro_version", "INTEGER NOT NULL DEFAULT 0"),
             ("cloudy_accessories", "TEXT NOT NULL DEFAULT '{}'"),
             ("cloudy_intro_step", "TEXT"),
@@ -97,7 +98,7 @@ def _initialize() -> None:
 def get_companion(user_id: str) -> dict[str, Any]:
     ensure()
     with _connect() as conn:
-        row = conn.execute("SELECT cloudy_enabled,cloudy_intro_version,cloudy_accessories,cloudy_intro_step,cloudy_intro_page FROM account_preferences WHERE user_id=?", (str(user_id),)).fetchone()
+        row = conn.execute("SELECT cloudy_enabled,cloudy_movement_ms,cloudy_intro_version,cloudy_accessories,cloudy_intro_step,cloudy_intro_page FROM account_preferences WHERE user_id=?", (str(user_id),)).fetchone()
     accessories = _cloudy_accessories(None)
     if row:
         try:
@@ -105,6 +106,7 @@ def get_companion(user_id: str) -> dict[str, Any]:
         except (ValueError, TypeError):
             pass
     return {"enabled": bool(row["cloudy_enabled"]) if row else True,
+            "movement_ms": row["cloudy_movement_ms"] if row and type(row["cloudy_movement_ms"]) is int and 50 <= row["cloudy_movement_ms"] <= 1000 else 225,
             "intro_version": int(row["cloudy_intro_version"]) if row else 0,
             "accessories": accessories,
             "intro_step": row["cloudy_intro_step"] if row else None,
@@ -113,12 +115,14 @@ def get_companion(user_id: str) -> dict[str, Any]:
 
 def save_companion(user_id: str, values: dict[str, Any]) -> dict[str, Any]:
     """Update only companion columns; other account preferences stay intact."""
-    allowed = {"enabled", "complete_intro", "actor", "accessories", "intro_step", "intro_page"}
+    allowed = {"enabled", "movement_ms", "complete_intro", "actor", "accessories", "intro_step", "intro_page"}
     if set(values) - allowed:
         raise ValueError("Unbekannte Cloudy-Einstellung.")
     for key in ("enabled", "complete_intro"):
         if key in values and not isinstance(values[key], bool):
             raise ValueError(f"{key} muss ein Wahrheitswert sein.")
+    if "movement_ms" in values and (type(values["movement_ms"]) is not int or not 50 <= values["movement_ms"] <= 1000):
+        raise ValueError("Cloudys Bewegung muss zwischen 50 und 1000 ms pro 100 Pixel liegen.")
     accessories = values.get("accessories")
     if "accessories" in values:
         if (not isinstance(accessories, dict)
@@ -140,6 +144,8 @@ def save_companion(user_id: str, values: dict[str, Any]) -> dict[str, Any]:
         conn.execute("INSERT OR IGNORE INTO account_preferences(user_id) VALUES(?)", (str(user_id),))
         if "enabled" in values:
             conn.execute("UPDATE account_preferences SET cloudy_enabled=?,updated_at=? WHERE user_id=?", (int(values["enabled"]), int(time.time()), str(user_id)))
+        if "movement_ms" in values:
+            conn.execute("UPDATE account_preferences SET cloudy_movement_ms=?,updated_at=? WHERE user_id=?", (values["movement_ms"], int(time.time()), str(user_id)))
         if "accessories" in values:
             # Older clients only send the original three fields. Preserve the
             # independent outfit slot rather than silently undressing Cloudy.

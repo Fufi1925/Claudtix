@@ -18,6 +18,7 @@ import {
   CLOUDY_COMPACT_QUERY,
   CLOUDY_INTRO_VERSION,
   CLOUDY_DEFAULTS,
+  normalizeCloudyMovement,
   type CloudySettings,
   type CloudyAccessories,
   type CloudyPreferencesPatch,
@@ -31,6 +32,7 @@ type ContextValue = {
   available: boolean;
   compact: boolean;
   enabled: boolean;
+  movementMs: number;
   ready: boolean;
   saving: boolean;
   userId: string | null;
@@ -47,6 +49,7 @@ type ContextValue = {
   pauseTour: () => void;
   replayTour: (restart?: boolean) => Promise<void>;
   setEnabled: (enabled: boolean) => Promise<void>;
+  setMovementMs: (milliseconds: number) => Promise<void>;
   saveAccessories: (accessories: CloudyAccessories) => Promise<void>;
   saveTourProgress: (step: string, page: string) => void;
 };
@@ -61,6 +64,7 @@ function normalize(value: Partial<Cache>): Cache {
   return {
     ...CLOUDY_DEFAULTS,
     ...value,
+    movement_ms: normalizeCloudyMovement(value.movement_ms),
     accessories: normalizeCloudyAccessories(value.accessories),
   };
 }
@@ -286,6 +290,10 @@ export function CloudyProvider({ children }: { children: React.ReactNode }) {
     (accessories: CloudyAccessories) => save({ accessories }),
     [save],
   );
+  const setMovementMs = useCallback(
+    (movement_ms: number) => save({ movement_ms }),
+    [save],
+  );
   const saveTourProgress = useCallback(
     (step: string, page: string) => {
       if (!userId) return;
@@ -374,6 +382,7 @@ export function CloudyProvider({ children }: { children: React.ReactNode }) {
         compact,
         ready,
         enabled,
+        movementMs: value.movement_ms,
         saving,
         userId,
         accessories: value.accessories,
@@ -389,6 +398,7 @@ export function CloudyProvider({ children }: { children: React.ReactNode }) {
           inDashboard &&
           (!ready || tourPending || tourActive),
         setEnabled,
+        setMovementMs,
         saveAccessories,
         saveTourProgress,
         beginTour,

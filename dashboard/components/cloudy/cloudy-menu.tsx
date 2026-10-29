@@ -1,4 +1,5 @@
 "use client";
+import { CloudyMotionSettings } from "./cloudy-motion-settings";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import {
@@ -251,6 +252,7 @@ export function CloudyMenu({
               <Power size={16} />
               {en ? "Switch Cloudy off" : "Cloudy ausschalten"}
             </button>
+            <CloudyMotionSettings />
             <small>
               {en
                 ? "Switch on again in Account → Cloudy."

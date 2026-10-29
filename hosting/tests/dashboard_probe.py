@@ -89,6 +89,8 @@ def main():
             self.send_response(200);self.send_header('Content-Type','application/json');self.end_headers()
             self.wfile.write(data)
         def do_GET(self):
+            if self.headers.get('X-Cloudtix-Actor'):
+                self.actor_claim()
             counter["requests"] += 1
             counter["request_bytes"] += len(self.requestline.encode()) + len(str(self.headers).encode())
             if self.path.startswith('/louckup/'):
@@ -116,6 +118,10 @@ def main():
                 if counter.get('guild_offline'):
                     self.send_response(503); self.send_header('Content-Type','application/json'); self.end_headers(); self.wfile.write(b'{"detail":"Synthetic optional list unavailable"}'); return
                 data = [{'id':'200000000000000000','name':'Synthetic guild'}]
+            elif urlsplit(self.path).path == '/api/v1/servers/':
+                data = {'servers':[{'id':'200000000000000000','name':'Synthetic guild'}], 'count':1}
+            elif urlsplit(self.path).path == '/api/v1/commands/':
+                data = {'commands':[]}
             elif urlsplit(self.path).path in ('/api/v1/admin/stats','/api/v1/admin/overview'):
                 claim = self.actor_claim()
                 assert claim['actor'] in OWNERS and claim['owner'] is True
@@ -277,6 +283,10 @@ net.Socket.prototype.connect=function(...args){const options=net._normalizeArgs(
         guild_response,guild_body = request('/api/bot/guilds', owner)
         assert guild_response.status == 200 and json.loads(guild_body)[0]['id'] == '200000000000000000'
         result['canonical_guild_list'] = 200
+        for collection in ('servers', 'commands'):
+            response, body = request('/api/bot/' + collection, owner)
+            assert response.status == 200, (collection, response.status)
+        result['canonical_admin_collections_with_verified_claims'] = True
         response, body = request(route, owner, {"x-firewall-actor":"999999999999999999"})
         assert response.status == 200, response.status
         assert len(json.loads(body)["synthetic"]) == 5000

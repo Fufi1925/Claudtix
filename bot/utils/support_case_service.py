@@ -6,6 +6,7 @@ import json
 import logging
 import re
 import time
+from datetime import datetime, timezone
 
 import discord
 
@@ -60,6 +61,9 @@ class SupportCases:
         known = {c["user_id"] for c in active}
         for case in active:
             fields = {}
+            if (not case["message_id"] and not case["send_attempted"] and settings.get("notify_channel_id")
+                    and case["channel_id"] != settings["notify_channel_id"]):
+                fields["channel_id"] = settings["notify_channel_id"]
             if case["room_name"] != settings["room_name"]:
                 fields["room_name"] = settings["room_name"]
             if settings["notes_enabled"] and case["message_id"] and not case["notes_thread_id"] and time.time() >= self.retry.get(case["id"], 0):
@@ -84,18 +88,18 @@ class SupportCases:
                     await db.update(case["id"], topic_id=topic["id"], topic_name=topic["data"]["name"], topic_role_id=int(topic["data"]["role_id"]))
         show_banner = int(support_queue.banner_enabled(settings))
         dirty = await db.rows("SELECT * FROM support_cases WHERE guild_id=? AND "
-                              "(updated_at>rendered_at OR (status='closed' AND dm_attempted=0) OR banner_visible!=? "
+                              "(updated_at>rendered_at OR (status='waiting' AND message_id IS NULL) OR (status='closed' AND dm_attempted=0) OR banner_visible!=? "
                               "OR (dm_message_id IS NOT NULL AND dm_banner_visible!=?) "
                               "OR (message_id IS NOT NULL AND banner_revision!=?) "
                               "OR (dm_message_id IS NOT NULL AND dm_banner_revision!=?)) "
-                              "ORDER BY (updated_at>rendered_at OR (status='closed' AND dm_attempted=0)) DESC,"
+                              "ORDER BY (updated_at>rendered_at OR (status='waiting' AND message_id IS NULL) OR (status='closed' AND dm_attempted=0)) DESC,"
                               "(status IN ('waiting','active')) DESC,updated_at LIMIT 100",
                               (guild.id, show_banner, show_banner, advertising_banner.REVISION, advertising_banner.REVISION))
         banner_upgrades = 3  # Backfill old artwork gradually; live case changes take priority.
         for case in dirty:
             if time.time() < self.retry.get(case["id"], 0):
                 continue
-            artwork_only = (case["updated_at"] <= case["rendered_at"]
+            artwork_only = (bool(case["message_id"]) and case["updated_at"] <= case["rendered_at"]
                             and not (case["status"] == "closed" and not case["dm_attempted"])
                             and bool(case["banner_visible"]) == bool(show_banner)
                             and (not case["dm_message_id"] or bool(case["dm_banner_visible"]) == bool(show_banner)))
@@ -145,8 +149,25 @@ class SupportCases:
         """Only the first delivery sends; all later states edit the saved message."""
         show_banner = support_queue.banner_enabled(settings)
         target = guild.get_channel(case["channel_id"])
+        if target is None and hasattr(guild, "fetch_channel"):
+            try:
+                target = await guild.fetch_channel(case["channel_id"])
+            except discord.HTTPException:
+                target = None
         if isinstance(target, discord.TextChannel):
-            if not case["message_id"] and not case["send_attempted"]:
+            if not case["message_id"] and case["send_attempted"]:
+                recent_nonce = bool(case.get("delivery_nonce") and time.time() - case.get("delivery_started_at", 0) < 90)
+                if not recent_nonce:
+                    recovered, absent = await self.recover_delivery(target, case)
+                    if recovered:
+                        case = await db.update(case["id"], message_id=recovered)
+                    elif absent:
+                        case = await db.update(case["id"], send_attempted=0)
+                    else:
+                        self.retry[case["id"]] = time.time() + 60
+                        self.errors[guild.id] = "Die Zustellung wird geprüft. Nachrichtenverlauf muss lesbar sein; es wird keine doppelte Nachricht gesendet."
+                        return
+            if not case["message_id"]:
                 users, role_id = await self.notification(guild, case, settings, target) if case["status"] == "waiting" else ([], None)
                 case = await db.update(case["id"], notification_ready=1, notify_users=json.dumps(users), notify_role_id=role_id)
             view = case_view(case, settings.get("ping_role_id"), show_banner=show_banner)
@@ -156,13 +177,18 @@ class SupportCases:
                     await target.get_partial_message(case["message_id"]).edit(view=view,
                         **artwork(show_banner, editing=True),
                         allowed_mentions=discord.AllowedMentions.none())
-                elif not case["send_attempted"]:
-                    # Reserve before sending: ambiguous HTTP failures must not create duplicates.
-                    case = await db.update(case["id"], send_attempted=1)
+                elif case["status"] == "waiting":
+                    # discord.py sends enforce_nonce=True when a nonce is set.
+                    # Persist it before POST so short retries recover the same
+                    # Discord message even if its response or DB update is lost.
+                    nonce = case.get("delivery_nonce") or case["id"]
+                    started_at = case.get("delivery_started_at", 0) if case["send_attempted"] else time.time()
+                    case = await db.update(case["id"], send_attempted=1, delivery_nonce=nonce,
+                                           delivery_started_at=started_at)
                     role = guild.get_role(case.get("notify_role_id"))
                     ping = role and case["status"] == "waiting"
                     users = [discord.Object(id=int(uid)) for uid in json.loads(case["notify_users"])] if case["status"] == "waiting" else []
-                    msg = await target.send(view=view, **artwork(show_banner), allowed_mentions=discord.AllowedMentions(
+                    msg = await target.send(view=view, nonce=nonce, **artwork(show_banner), allowed_mentions=discord.AllowedMentions(
                         everyone=False, users=users, roles=[role] if ping else []))
                     case = await db.update(case["id"], message_id=msg.id)
                 else:
@@ -174,6 +200,11 @@ class SupportCases:
                     self._faults.success(case["id"])
                     delivered = True
             except discord.NotFound:
+                if not case["message_id"]:
+                    await db.update(case["id"], send_attempted=0)
+                    self.retry[case["id"]] = time.time() + 30
+                    self.errors[guild.id] = "Der Benachrichtigungskanal ist nicht verfügbar. Bitte den eingestellten Kanal prüfen."
+                    return
                 # Deleted cards are not recreated behind the team's back.
                 await db.rendered(case)
                 await db.presentation(case["id"], banner_visible=show_banner, banner_revision=advertising_banner.REVISION)
@@ -187,15 +218,28 @@ class SupportCases:
                 if self._faults.failed(case["id"], 'forbidden'):
                     log.warning("Missing channel permissions for support case %s", case["id"])
             except discord.HTTPException as error:
+                if not case["message_id"] and error.status in (400, 413, 429):
+                    # These responses definitively refused the POST. A fixed
+                    # payload/configuration must not leave the case stuck.
+                    await db.update(case["id"], send_attempted=0)
                 self.retry[case["id"]] = time.time() + 60
                 self.errors[guild.id] = "The case message could not be updated. Please check the notification channel."
                 if self._faults.failed(case["id"], (error.status,error.code)):
                     log.warning("Could not update support case %s: HTTP=%s code=%s", case["id"],error.status,error.code)
+            except (OSError, asyncio.TimeoutError):
+                self.retry[case["id"]] = time.time() + 5
+                self.errors[guild.id] = "Die Verbindung beim Senden wurde unterbrochen. Die Zustellung wird ohne doppelte Nachricht erneut geprüft."
+                if self._faults.failed(case["id"], "transport"):
+                    log.warning("Support case %s delivery interrupted; nonce recovery scheduled", case["id"])
             finally:
                 view.stop()  # Registered DynamicItems own the stable callbacks, not per-message views.
             if delivered and settings["notes_enabled"] and case["message_id"] and not case["notes_thread_id"] and case["status"] in ("waiting", "active"):
                 await self.notes_thread(guild, target, case)
         else:
+            if not case["message_id"] and case["status"] == "waiting":
+                self.retry[case["id"]] = time.time() + 30
+                self.errors[guild.id] = "Der eingestellte Benachrichtigungskanal ist nicht verfügbar. Die Nachricht wird nach Wiederherstellung gesendet."
+                return
             await db.rendered(case)
             await db.presentation(case["id"], banner_visible=show_banner, banner_revision=advertising_banner.REVISION)
         if case["dm_message_id"] and (bool(case["dm_banner_visible"]) != show_banner
@@ -220,6 +264,35 @@ class SupportCases:
                 log.info("Support feedback DM unavailable for case %s", case["id"])
             finally:
                 view.stop()
+
+    async def recover_delivery(self, target, case):
+        """Bounded recovery only for unconfirmed sends, including legacy cases."""
+        if not hasattr(target, "history"):
+            return None, False
+        try:
+            messages = [message async for message in target.history(limit=100,
+                after=datetime.fromtimestamp(case["created_at"] - 2, timezone.utc), oldest_first=True)]
+        except (discord.HTTPException, OSError, asyncio.TimeoutError):
+            return None, False
+        author_id = getattr(getattr(self.bot, "user", None), "id", None)
+        def identifies(components):
+            for component in components:
+                if isinstance(component, dict):
+                    custom_id = component.get("custom_id", "")
+                    if custom_id.startswith(f"cloudtix:sc:{case['id']}:"):
+                        return True
+                    if identifies(component.get("components", [])):
+                        return True
+            return False
+        for message in messages:
+            if author_id is None or getattr(getattr(message, "author", None), "id", None) != author_id:
+                continue
+            components = [part.to_dict() for part in getattr(message, "components", [])]
+            if ((case.get("delivery_nonce") and str(getattr(message, "nonce", "")) == case["delivery_nonce"])
+                    or identifies(components)):
+                return message.id, False
+        # A capped history is inconclusive; never send a replacement blindly.
+        return None, author_id is not None and len(messages) < 100
 
     async def notes_thread(self, guild, target, case):
         try:

@@ -1,4 +1,5 @@
 import { requireSecurityKey } from "./security-keys";
+import { canonicalBackendUrl } from "./backend-request-url";
 const encoder = new TextEncoder();
 const encode = (bytes: Uint8Array) => btoa(String.fromCharCode(...bytes)).replace(/=/g, "").replace(/\+/g, "-").replace(/\//g, "_");
 export async function bodyDigest(body?: string): Promise<string> {
@@ -7,6 +8,7 @@ export async function bodyDigest(body?: string): Promise<string> {
 export async function signedActorHeader(url: URL, method: string, actor: string, owner: boolean,
   headers: Record<string, string>, body?: string, service = "bff", streaming = false): Promise<string> {
   if (typeof window !== "undefined") throw new Error("Internal assertions are server-only");
+  url = canonicalBackendUrl(url, method);
   const now = Math.floor(Date.now() / 1000);
   const proofHeaders = Object.fromEntries(Object.entries(headers).filter(([name]) => /^(x-dashboard-|x-account-|x-louckup-)/i.test(name)).map(([name, value]) => [name.toLowerCase(), value]));
   const claim = { v: 1, iat: now, exp: now + 30, jti: Array.from(crypto.getRandomValues(new Uint8Array(16)), value => value.toString(16).padStart(2, "0")).join(""),

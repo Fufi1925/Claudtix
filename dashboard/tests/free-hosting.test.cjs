@@ -14,7 +14,7 @@ function backend(env, fetch) {
   const module = { exports:{} };
   vm.runInNewContext(ts.transpileModule(fs.readFileSync(path.join(__dirname,'../lib/backend-url.ts'),'utf8'), {
     compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022},
-  }).outputText, { module, exports:module.exports, process:{env}, URL, AbortSignal, Headers, Response, ReadableStream, Uint8Array, fetch, require(name) { if (name === './internal-claims') return require('../lib/internal-claims.ts'); throw new Error('Unexpected dependency: '+name); } });
+  }).outputText, { module, exports:module.exports, process:{env}, URL, AbortSignal, Headers, Response, ReadableStream, Uint8Array, fetch, require(name) { if (name === './internal-claims') return require('../lib/internal-claims.ts'); if (name === './backend-request-url') return require('../lib/backend-request-url.ts'); throw new Error('Unexpected dependency: '+name); } });
   return module.exports;
 }
 test('browser API uses the BFF without reading server-only backend configuration', async () => {

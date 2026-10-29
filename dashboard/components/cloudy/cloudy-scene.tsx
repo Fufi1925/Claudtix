@@ -28,6 +28,7 @@ import {
   alongPath,
   cloudBlocked,
   cloudyDimensions,
+  cloudyMovementDuration,
   cloudyViewport,
   cloudBounds,
   CLOUDY_AVOIDANCE_EVENT,
@@ -492,13 +493,14 @@ function CloudyActor({ portalHost }: { portalHost: HTMLElement }) {
             sum + Math.hypot(target.x - route[i].x, target.y - route[i].y),
           0,
         );
-      const duration =
+      const baseDuration =
         fixedDuration ??
         (reduced ? 2 : 1) *
           Math.max(
             Math.min(700, maximumDuration),
             Math.min(maximumDuration, distance * 2.25),
           );
+      const duration = cloudyMovementDuration(baseDuration, cloudy.movementMs);
       return new Promise<boolean>((resolve) => {
         let frame = 0,
           started: number | null = null,
@@ -571,7 +573,7 @@ function CloudyActor({ portalHost }: { portalHost: HTMLElement }) {
         frame = requestAnimationFrame(tick);
       });
     },
-    [paint, reduced],
+    [paint, reduced, cloudy.movementMs],
   );
   const settle = useCallback(
     (perch: Perch | null, value: Point) => {

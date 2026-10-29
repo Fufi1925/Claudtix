@@ -12,7 +12,8 @@ import zipfile
 CPU_PATCH_URL = '__CPU_PATCH_URL__'
 CPU_PATCH_SHA256 = '__CPU_PATCH_SHA256__'
 CPU_PATCH_INLINE = ''
-CPU_FILES = {'bot/api/routes/actions.py',
+CPU_FILES = {'bot/utils/account_preferences.py',
+ 'bot/api/routes/actions.py',
  'bot/utils/bot_permissions.py',
  'bot/api/routes/automod.py',
  'bot/api/routes/server_stats.py',

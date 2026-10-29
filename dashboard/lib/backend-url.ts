@@ -1,4 +1,5 @@
 import { signedActorHeader, serviceWriteAllowed } from "./internal-claims";
+import { canonicalBackendUrl } from "./backend-request-url";
 const credentialFailures = new Map<string, number>();
 const authUnavailable = () => Response.json({ detail: "Die Verbindung zwischen Website und Bot ist gerade nicht korrekt authentifiziert. Bitte später erneut versuchen." },
   { status: 503, headers: { "Cache-Control": "no-store", "Retry-After": "2", "X-Cloudtix-Backend-Auth": "unavailable" } });
@@ -21,15 +22,11 @@ export function backendApiBaseUrl(): string {
 
 /** Bounded, uncached requests; mutations are never replayed on failure. */
 export async function backendFetch(input: string | URL, init: RequestInit = {}): Promise<Response> {
-  const url = new URL(input);
+  const url = canonicalBackendUrl(input, init.method);
   if (url.origin !== new URL(backendApiBaseUrl()).origin) throw new Error("Unexpected backend origin");
   // These existing FastAPI collection GETs declare "/" (guilds.py,
   // commands.py, servers.py). Normalize BEFORE sending, so no credentialed
   // redirect or mutation replay is necessary in the split architecture.
-  if (["GET", "HEAD"].includes((init.method || "GET").toUpperCase()) &&
-      ["/api/v1/guilds", "/api/v1/commands", "/api/v1/servers"].includes(url.pathname)) {
-    url.pathname += "/";
-  }
   const redirect = init.redirect === "manual" && /^\/louckup(?:\/|$)/.test(url.pathname) ? "manual" : "error";
   const headers = new Headers(init.headers);
   const method = (init.method || "GET").toUpperCase();

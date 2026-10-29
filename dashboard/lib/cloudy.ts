@@ -49,21 +49,30 @@ export type CloudyAccessories = {
 };
 export type CloudySettings = {
   enabled: boolean;
+  movement_ms: number;
   intro_version: number;
   accessories: CloudyAccessories;
   intro_step: string | null;
   intro_page: string | null;
 };
 export type CloudyPreferencesPatch = Partial<
-  Pick<CloudySettings, "enabled" | "accessories" | "intro_step" | "intro_page">
+  Pick<CloudySettings, "enabled" | "movement_ms" | "accessories" | "intro_step" | "intro_page">
 > & { complete_intro?: boolean };
 export const CLOUDY_DEFAULTS: CloudySettings = {
   enabled: true,
+  movement_ms: 225,
   intro_version: 0,
   accessories: { hat: "none", outfit: "none", bow: false, glasses: false },
   intro_step: null,
   intro_page: null,
 };
+export function normalizeCloudyMovement(value: unknown): number {
+  return typeof value === "number" && Number.isInteger(value) && value >= 50 && value <= 1000 ? value : 225;
+}
+/** Milliseconds per 100 pixels; keep the existing flight shape and timing caps. */
+export function cloudyMovementDuration(duration: number, movementMs: number): number {
+  return duration * normalizeCloudyMovement(movementMs) / 225;
+}
 export type Point = { x: number; y: number };
 export type Box = { left: number; top: number; right: number; bottom: number };
 export const CLOUDY_AVOIDANCE_EVENT = "cloudtix:cloudy-avoidance";

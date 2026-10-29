@@ -41,6 +41,14 @@ async def setup():
                     if "duplicate column name" not in str(exc).lower():
                         raise
         await db.commit()
+        for name, kind in (("delivery_nonce", "TEXT NOT NULL DEFAULT ''"), ("delivery_started_at", "REAL NOT NULL DEFAULT 0")):
+            if name not in names:
+                try:
+                    await db.execute(f"ALTER TABLE support_cases ADD COLUMN {name} {kind}")
+                except aiosqlite.OperationalError as exc:
+                    if "duplicate column name" not in str(exc).lower():
+                        raise
+        await db.commit()
         await db.executescript("""
             CREATE TABLE IF NOT EXISTS support_owned_rooms (
                 channel_id INTEGER PRIMARY KEY, guild_id INTEGER NOT NULL, case_id TEXT NOT NULL
@@ -79,7 +87,7 @@ async def maintenance_guilds():
 
 async def update(case_id, **fields):
     allowed = {"status", "supporter_id", "voice_channel_id", "started_at", "ended_at", "message_id",
-               "send_attempted", "comments", "dm_channel_id", "dm_message_id", "dm_attempted", "rating", "review", "language",
+               "send_attempted", "delivery_nonce", "delivery_started_at", "channel_id", "comments", "dm_channel_id", "dm_message_id", "dm_attempted", "rating", "review", "language",
                "notify_users", "notify_role_id", "notification_ready", "topic_id", "topic_name", "topic_role_id", "notes_thread_id", "owned_voice_channel_id", "room_name"}
     if not fields or fields.keys() - allowed:
         raise ValueError("Unsupported case update")

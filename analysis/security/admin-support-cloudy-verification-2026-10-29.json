@@ -1,0 +1,38 @@
+{
+  "date": "2026-10-29",
+  "boundary": "Sanitized local regression copy, real Chromium and isolated Next production build with synthetic signed accounts. No live Discord messages sent.",
+  "regression_programs": 222,
+  "failures": [],
+  "node_tests": 158,
+  "production_build_passed": true,
+  "collection_signature_bug": {
+    "before": "New regression failed on servers without trailing slash",
+    "after": "All 6 signed servers/commands/guilds requests match actual canonical paths, methods and actor query"
+  },
+  "full_stack": {
+    "passed": true,
+    "strict_collection_claims": true,
+    "isolated_accounts": 40,
+    "verified_private_tls": true
+  },
+  "support_delivery": {
+    "tests": 6,
+    "component_only_role_ping_and_claim_controls": true,
+    "nonce_idempotency_real_discord_serializer_verified": true,
+    "lost_response_recovered": true,
+    "legacy_message_reused": true,
+    "missing_channel_recovered": true,
+    "definitive_failure_retry": true
+  },
+  "cloudy_browser": {
+    "menu_and_account_synced": true,
+    "reset_to_225_ms": true,
+    "motion_duration_scaled": true,
+    "accounts_isolated": true,
+    "reload_preserved": true,
+    "invalid_value_not_saved": true,
+    "browser_errors": 0
+  },
+  "cloudy_storage_tests": 3,
+  "native_update_files": 91
+}

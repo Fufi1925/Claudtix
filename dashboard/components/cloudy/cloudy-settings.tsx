@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { useLanguage } from "@/lib/i18n/LanguageContext";
 import { useCloudy } from "./cloudy-provider";
 import { CloudyWardrobe } from "./cloudy-wardrobe";
+import { CloudyMotionSettings } from "./cloudy-motion-settings";
 
 export function CloudySettings() {
   const { language } = useLanguage();
@@ -107,6 +108,7 @@ export function CloudySettings() {
           </button>
         )}
         <CloudyWardrobe />
+        <CloudyMotionSettings />
       </div>
       <button
         type="button"

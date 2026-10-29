@@ -488,3 +488,19 @@
 .cloudy-task[data-small="true"] .cloudy-task-feed {
   padding-block: 7px;
 }
+.cloudy-speed-settings {
+  display: grid;
+  gap: .6rem;
+  min-width: 0;
+  margin: .9rem 0;
+  border: 1px solid #ffffff20;
+  border-radius: 12px;
+  padding: .85rem;
+  color: inherit;
+}
+.cloudy-speed-settings legend { padding: 0 .35rem; font-size: .85rem; font-weight: 600; }
+.cloudy-speed-settings label, .cloudy-speed-settings small { font-size: .75rem; }
+.cloudy-speed-settings input[type="number"] { width: 100%; border: 1px solid #ffffff30; border-radius: 8px; padding: .5rem; background: #171717; color: #fff; }
+.cloudy-speed-settings input[type="range"] { width: 100%; accent-color: #d4d4d4; }
+.cloudy-speed-settings button { display: inline-flex; align-items: center; justify-content: center; gap: .4rem; padding: .5rem; border: 1px solid #ffffff25; border-radius: 8px; }
+.cloudy-speed-settings:disabled { opacity: .6; }

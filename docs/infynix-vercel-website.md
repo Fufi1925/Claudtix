@@ -310,3 +310,42 @@ Prüfungen: `tools/test_dashboard_navigation.cjs`,
 `bot/tests/test_dashboard_administrator.py` und
 `dashboard/tests/dashboard-tab-latency.test.cjs`; der vollständige
 Next-Produktionsfluss wird mit `hosting/tests/dashboard_probe.py` geprüft.
+
+
+### Admin-Listen, Support-Zustellung und Cloudy-Geschwindigkeit
+
+Die Sammeladressen `/api/v1/servers/`, `/api/v1/commands/` und
+`/api/v1/guilds/` werden vor Signatur und Versand gleich normalisiert.
+Andernfalls war ein vom Browser ohne Schrägstrich angefragter Pfad anders
+signiert als die tatsächlich gesendete Anfrage; die Bot-API wies sie trotz
+gültiger Anmeldung ab. Signatur-, Sitzungs- und Berechtigungsprüfungen bleiben
+vollständig aktiv. Der vollständige Next-Test prüft jetzt die Signatur aller
+mit interner Identität versehenen GETs, auch der Sammeladressen.
+
+Supportfälle behalten ihre bestehende Components-V2-Nachricht einschließlich
+Rollen-/Dienst-Ping und Übernehmen-Buttons. Neue Sendungen speichern eine
+stabile Nonce vor dem HTTP-Aufruf; discord.py setzt dafür `enforce_nonce`.
+Verlorene Antworten werden dadurch als dieselbe Nachricht wiedergefunden.
+Nach längeren Unterbrechungen bzw. bei Altfällen wird ein begrenzter Verlauf
+auf die gespeicherte Nonce oder die eindeutigen Fall-Buttons geprüft. Ein
+unvollständiger oder unlesbarer Verlauf führt zu keiner blinden Ersatzsendung.
+Bestätigt abgelehnte Erstsendungen dürfen erneut versucht werden; fehlende
+Benachrichtigungskanäle und falsch als gerendert markierte wartende Altfälle
+bleiben zur Wiederherstellung vorgemerkt. Bekannte gelöschte Nachrichten werden
+weiterhin nicht neu erstellt. Es gibt keine zusätzliche Plaintext-Pingnachricht.
+
+Unter Cloudy → Einstellungen (unter dem Ausschalten-Button) und Konto → Cloudy
+steht nun dieselbe Geschwindigkeitssteuerung. Die nominale Bewegungsdauer ist
+von 50 bis 1000 Millisekunden je 100 Pixel einstellbar; kleinere Werte bewegen
+Cloudy schneller. Zurücksetzen stellt den bisherigen Standard 225 wieder her.
+Die Einstellung wird nach Eingabe automatisch gespeichert und ist je Konto
+getrennt; Gäste behalten ihren bisherigen lokalen Einstellungsweg. Aussehen,
+Sichtbarkeit und Einführung werden beim Zurücksetzen nicht verändert.
+Bestehende Konten erhalten die neue Datenbankspalte mit Standardwert, ohne
+bisherige Einstellungen zu überschreiben. Für geräteübergreifende Speicherung
+und die Support-Zustellung muss die neue persönliche Infynix-Startdatei laufen.
+
+Prüfungen: 222 isolierte Prüfprogramme, darunter 158 Node-Tests, Produktionsbuild
+mit TypeScript, sechs Support-Zustellfälle, drei Speicher-/Migrationstests,
+Chromium-Prüfung von Cloudy-Menü/Konto/Speicherung/Zurücksetzen und vollständiger
+Next-/HTTPS-Test mit 40 getrennten signierten Testkonten.
