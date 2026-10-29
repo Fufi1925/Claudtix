@@ -29,6 +29,7 @@ jobs:
         run: python -m compileall -q bot louckup statusbot
       - name: Negative boundaries and legitimate feature regressions
         run: |
+          python bot/tests/test_voice_crypto_runtime.py
           python bot/tests/test_security_foundation.py
           python bot/tests/test_security_boundaries.py
           python bot/tests/test_archive_security.py

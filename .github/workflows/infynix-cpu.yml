@@ -5,6 +5,10 @@ on:
     paths:
       - .github/workflows/infynix-cpu.yml
       - hosting/cpu_fix/**
+      - bot/requirements.txt
+      - requirements-release.lock
+      - bot/utils/security_keys.py
+      - bot/api/trusted_actor.py
       - bot/cpu_sample.py
       - bot/database/runtime.py
       - bot/database/async_workers.py
@@ -55,6 +59,8 @@ jobs:
           git config maintenance.auto false
           git fetch --depth=1 origin "$SOURCE_SHA"
           git checkout --detach FETCH_HEAD
+          git fetch --depth=1 origin 7ddd0bdd88f74726fbb7fb3d4c0e4cd72a655946
+          git fetch --depth=1 origin faa47945bfc4bc797ccb56b242a9d83f14d88bda
           git fetch --depth=1 origin 4e30506dec60aaf7ac704f8e4603966426713439
           git fetch --depth=1 origin 8f2786cf02851e540d75193d4a298440bedb1f14
           git fetch --depth=1 origin 37c0610fda2ff510c66e5e918efc36f1cb6ef6e9

@@ -42,6 +42,23 @@ class UpdateTests(unittest.TestCase):
         for name,data in self.before.items():
             if data is not None:self.assertEqual((self.root/'.cpu-source-backups'/('a'*40)/name).read_bytes(),data)
         m.cpu_apply_bytes(self.root,payload,sha);self.intact()
+    def test_security_runtime_is_complete_and_updates_before_dependency_install(self):
+        spec=importlib.util.spec_from_file_location('cpu_packager',ROOT/'hosting/cpu_fix/prepare_release.py')
+        packager=importlib.util.module_from_spec(spec);spec.loader.exec_module(packager)
+        self.assertEqual(set(packager.FILES),m.CPU_FILES)
+        for name in ('bot/api/trusted_actor.py','bot/utils/security_keys.py','bot/utils/signed_claims.py',
+                     'bot/api/archive_security.py','bot/utils/privacy_tombstones.py','requirements-release.lock',
+                     'bot/requirements.txt','hosting/wispbyte/bootstrap.py'):
+            self.assertIn(name,m.CPU_FILES)
+        with tempfile.TemporaryDirectory() as output:
+            packager.prepare(output)
+            entry=(Path(output)/'start.py').read_text()
+            begin=entry.index('def main():')
+            patch_at=entry.index('cpu_apply_update(project)',begin)
+            install_at=entry.index("str(starter),'--install'",begin)
+            self.assertLess(patch_at,install_at)
+            compile(entry,'start.py','exec')
+
     def test_wrong_hash_never_changes_files(self):
         payload,_=self.payload()
         with self.assertRaises(ValueError):m.cpu_apply_bytes(self.root,payload,'0'*64)

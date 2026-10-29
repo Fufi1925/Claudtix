@@ -24,15 +24,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - name: Read exact public source commit
-        env:
-          SOURCE_REPO: ${{ github.repository }}
-          SOURCE_SHA: ${{ github.sha }}
-        run: |
-          git init .
-          git remote add origin "https://github.com/${SOURCE_REPO}.git"
-          git fetch --depth=1 origin "$SOURCE_SHA"
-          git checkout --detach FETCH_HEAD
+      - name: Read exact private source commit
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
       - name: Supply the pinned owner-test compiler
         run: |
           npm install --prefix "$RUNNER_TEMP/cloudtix-ts" --ignore-scripts --no-audit --no-fund typescript@5.9.3

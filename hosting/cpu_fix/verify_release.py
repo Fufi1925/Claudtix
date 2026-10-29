@@ -35,7 +35,8 @@ for base in metadata.get('bases',[metadata['base']]):
         with patch.object(m.urllib.request,'urlopen',refuse_network):
             m.cpu_apply_update(project)
             m.cpu_apply_update(project)
-        for name in metadata['files']:compile((project/name).read_text(),name,'exec')
+        for name in metadata['files']:
+            if name.endswith('.py'):compile((project/name).read_text(),name,'exec')
         for name,data in originals.items():
             assert (project/'.cpu-source-backups'/manifest['commit']/name).read_bytes()==data
         (project/'bot/university_bot.py').write_text('''import time,asyncio

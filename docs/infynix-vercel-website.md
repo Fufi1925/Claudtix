@@ -47,3 +47,31 @@ Der autorisierte Server-Layout-Aufruf liefert die Modulschalter parallel mit. Da
 Teamlisten bearbeiten nur Seiten, deren Inhalt sich geändert hat. Der relative „aktualisiert“-Zeitstempel allein löst keine neue Bearbeitung aus. Gespeicherte Nachrichten werden weiterhin geprüft und fehlende Nachrichten wiederhergestellt; spätestens nach 15 Minuten erfolgt ein erneuter Abgleich. Mehrere geänderte Seiten desselben Kanals werden mit mindestens 1,25 Sekunden Abstand geschrieben. Zählerkanäle werden höchstens zweimal in einem Zeitfenster von 610 Sekunden umbenannt; der bestehende Ereignis-/Periodenabgleich verwendet danach den aktuellen Wert. Das begrenzt eigene unnötige Anfragen; von Discord vorgegebene Wartezeiten werden nicht umgangen oder nur aus den Logs entfernt. Grenzen durch andere Prozesse oder bereits verbrauchte Discord-Kontingente bleiben möglich.
 
 Prüfungen dieser Änderung: gezielte Snapshot-, Parallelitäts-, Rechte-, Komponenten- und Discord-Update-Regressionen; echter Next-Produktionsbuild mit synthetischen getrennten Sessions; echter musl-Bot/API-Start mit TLS-PostgreSQL und 200/200 erfolgreichen HTTPS-Anfragen bei 40 parallelen Testaufrufen. Die Modulübersicht lag dabei im Mittel bei 830 ms, die persönliche Schicht-Serverliste bei 575 ms. Das sind lokale Lasttestwerte auf einem CPU-Kern mit synthetischen Daten, keine Live-Zusage für die Website und keine echte Discord-Lastprüfung.
+
+
+## Sicherheitsmigration CT-01 bis CT-21
+
+Seit dem Sicherheitsstand `faa47945` benötigt der Bot unter anderem einen
+unabhängigen `INTERNAL_ACTOR_SECRET`; Bot und Dashboard müssen denselben Wert
+verwenden. Die frühere Anweisung, alle API-/NextAuth-Schlüssel unverändert zu
+lassen, gilt nur für die damalige reine Website-Umstellung. Für diese
+Sicherheitsmigration gelten stattdessen `docs/SECURITY_MIGRATION.md` und die
+expliziten Legacy-Leseringe. Bestehenden Storage-Scope und verschlüsselte Daten
+unverändert erhalten; unbekannte alte Schlüssel niemals durch neue ersetzen,
+ohne sie zum Lesen der Bestandsdaten zu sichern.
+
+Der neue CPU-/Sicherheits-Starter enthält die vollständige eng erlaubte Liste
+der Laufzeitkorrekturen und die Release-Constraints. Er prüft und sichert alle
+Quellen vor der ersten Änderung, installiert danach die geprüften Abhängigkeiten
+und startet erst anschließend den Bot. Dadurch fehlen die neuen importierten
+Sicherheitsmodule nicht und PyNaCl bleibt nicht auf dem verwundbaren Altstand.
+Die Voice-Abhängigkeiten werden vollständig explizit angegeben, weil das
+`voice`-Extra von discord.py 2.7.1 noch eine veraltete Obergrenze besitzt.
+
+Zuerst passende neue Secrets über den tatsächlich autorisierten Panel-Zugang
+setzen und den alten Schlüsselring sichern. Danach den persönlichen Starter
+mit dem bisherigen TLS-Zertifikat installieren. Vercel erst nach erfolgreicher
+Bot-Umstellung mit den passenden Werten neu veröffentlichen. Bestehende
+Vercel-Deployments behalten ihren bisherigen ENV-Snapshot; geänderte
+Projektvariablen allein ersetzen kein Deployment. Einen fehlenden Infynix-Zugang
+nicht mit den Zugangsdaten eines anderen Hosters ersetzen.

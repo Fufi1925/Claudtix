@@ -8,15 +8,72 @@ import subprocess
 import zipfile
 
 ROOT=Path(__file__).resolve().parents[2]
-FILES=['bot/database/runtime.py','bot/utils/schema_once.py','bot/utils/timer_store.py',
-       'bot/utils/todo_store.py','bot/cpu_sample.py','hosting/cpu_fix/boot/sitecustomize.py',
-       'bot/hosted_lifecycle.py','bot/database/async_workers.py','bot/utils/runtime_faults.py',
-       'bot/utils/teamlist_store.py','bot/cogs/events/teamlist.py','bot/cogs/events/server_stats.py',
-       'bot/cogs/commands/team_operations.py','bot/utils/support_case_service.py','bot/utils/panel_emojis.py',
-       'bot/cogs/commands/general.py','bot/cogs/commands/music.py',
-       'bot/university_bot.py','bot/api/routes/supportqueue.py','bot/utils/support_cases.py','bot/utils/dashboard_reads.py','bot/utils/guild_modules.py','bot/utils/teamlist_render.py','bot/api/routes/guilds.py','bot/api/routes/shift_tools.py']
+FILES=['bot/api/archive_jobs.py',
+ 'bot/api/archive_security.py',
+ 'bot/api/config_transfer.py',
+ 'bot/api/custom_bot_routing.py',
+ 'bot/api/dependencies.py',
+ 'bot/api/proxy_transport.py',
+ 'bot/api/rate_limits.py',
+ 'bot/api/routes/admin.py',
+ 'bot/api/routes/guilds.py',
+ 'bot/api/routes/owner_louckup.py',
+ 'bot/api/routes/shift_tools.py',
+ 'bot/api/routes/supportqueue.py',
+ 'bot/api/routes/verify.py',
+ 'bot/api/server.py',
+ 'bot/api/trusted_actor.py',
+ 'bot/api/umzug.py',
+ 'bot/cogs/commands/autorole.py',
+ 'bot/cogs/commands/general.py',
+ 'bot/cogs/commands/music.py',
+ 'bot/cogs/commands/system_self_test.py',
+ 'bot/cogs/commands/team_operations.py',
+ 'bot/cogs/events/server_stats.py',
+ 'bot/cogs/events/teamlist.py',
+ 'bot/core/universitybot.py',
+ 'bot/cpu_sample.py',
+ 'bot/database/async_workers.py',
+ 'bot/database/runtime.py',
+ 'bot/hosted_lifecycle.py',
+ 'bot/requirements.txt',
+ 'bot/university_bot.py',
+ 'bot/utils/account_security.py',
+ 'bot/utils/config.py',
+ 'bot/utils/custom_bot_runtime.py',
+ 'bot/utils/custom_bots.py',
+ 'bot/utils/dashboard_reads.py',
+ 'bot/utils/dashboard_settings.py',
+ 'bot/utils/guild_modules.py',
+ 'bot/utils/lavalink_config.py',
+ 'bot/utils/maintenance_security.py',
+ 'bot/utils/owner_louckup.py',
+ 'bot/utils/owner_oauth.py',
+ 'bot/utils/panel_emojis.py',
+ 'bot/utils/privacy_erasure.py',
+ 'bot/utils/privacy_tombstones.py',
+ 'bot/utils/private_shift_reset.py',
+ 'bot/utils/role_id_lists.py',
+ 'bot/utils/runtime_faults.py',
+ 'bot/utils/schema_once.py',
+ 'bot/utils/security_keys.py',
+ 'bot/utils/signed_claims.py',
+ 'bot/utils/support_case_service.py',
+ 'bot/utils/support_cases.py',
+ 'bot/utils/system_self_test.py',
+ 'bot/utils/teamlist_render.py',
+ 'bot/utils/teamlist_store.py',
+ 'bot/utils/timer_store.py',
+ 'bot/utils/todo_store.py',
+ 'bot/utils/verification_tokens.py',
+ 'bot/utils/webhook_admin.py',
+ 'hosting/cpu_fix/boot/sitecustomize.py',
+ 'hosting/wispbyte/bootstrap.py',
+ 'louckup/louckup_app/config.py',
+ 'louckup/louckup_app/krypto.py',
+ 'requirements-release.lock']
 BASE='4e30506dec60aaf7ac704f8e4603966426713439'
-BASES=[BASE,'8f2786cf02851e540d75193d4a298440bedb1f14','37c0610fda2ff510c66e5e918efc36f1cb6ef6e9','b98f3b2fe400bbe7a1db213d2992e9d940243578','fe73f788b24646b68a15d8785e2868fff43b9ddc']
+BASES=[BASE,'7ddd0bdd88f74726fbb7fb3d4c0e4cd72a655946','faa47945bfc4bc797ccb56b242a9d83f14d88bda','8f2786cf02851e540d75193d4a298440bedb1f14','37c0610fda2ff510c66e5e918efc36f1cb6ef6e9','b98f3b2fe400bbe7a1db213d2992e9d940243578','fe73f788b24646b68a15d8785e2868fff43b9ddc']
 NATIVE_URL='https://github.com/Fufi1925/Claudtix/releases/download/infynix-native-4e30506d/native-musl-x86_64.tar.gz'
 NATIVE_SHA='a5285ffe43328605642bb7d18a93812accb6fdb0a06165dc29913cddde9b1f1a'
 
@@ -45,9 +102,11 @@ def prepare(output):
     updater=(ROOT/'hosting/cpu_fix/updater.py').read_text().replace('__CPU_PATCH_URL__',f'https://github.com/Fufi1925/Claudtix/releases/download/{tag}/cpu-update.zip').replace('__CPU_PATCH_SHA256__',sha)
     updater=updater.replace("CPU_PATCH_INLINE = ''",'CPU_PATCH_INLINE = '+repr(base64.b64encode(archive.read_bytes()).decode('ascii')))
     native=(ROOT/'hosting/infynix/start.py').read_text().replace('from __future__ import annotations\n','').replace('__NATIVE_URL__',NATIVE_URL).replace('__NATIVE_SHA256__',NATIVE_SHA)
-    needle='    if not args.install_only:\n        os.execv('
-    if native.count(needle)!=1:raise ValueError('Native starter shape changed; review CPU hook')
-    native=native.replace(needle,'    if not args.install_only:\n        cpu_apply_update(project)\n        os.execv(')
+    needle="    starter = project/'hosting/wispbyte/bootstrap.py'"
+    if native.count(needle)!=1:raise ValueError('Native starter shape changed; review security update hook')
+    # Complete source update BEFORE dependency fingerprinting/installation.
+    # Never start the security code on the old vulnerable dependency set.
+    native=native.replace(needle,'    cpu_apply_update(project)\n'+needle)
     tls=(ROOT/'hosting/cpu_fix/tls_bootstrap.py').read_text()
     needle="    print(f'[CloudTIX] Projektordner: {project}', flush=True)"
     if native.count(needle)!=1:raise ValueError('Native project hook changed; review TLS activation')
@@ -58,8 +117,8 @@ def prepare(output):
     metadata={'tag':tag,'commit':commit,'base':BASE,'bases':BASES,'patch_sha256':sha,'files':FILES,'native_reused':NATIVE_URL}
     (output/'release.json').write_text(json.dumps(metadata,indent=2)+'\n')
     (output/'Release-notes.md').write_text(
-        'Infynix: Dashboard-Abfragen beschleunigen und Discord-Aenderungen begrenzen.\n\n'
-        'Die generische start.py direkt nach /home/container/start.py hochladen. MAIN FILE bleibt start.py; '
+        'Infynix: vollstaendiges Sicherheits- und CPU-Quellupdate.\n\n'
+        'Vor Installation neue unabhaengige Sicherheitsvariablen laut docs/SECURITY_MIGRATION.md setzen. Dann start.py direkt nach /home/container/start.py hochladen. MAIN FILE bleibt start.py; '
         'Python 3.11 und die vorhandene native Laufzeit behalten. Das eingebettete, gepruefte Quellupdate '
         'sichert bekannte Originalquellen unter .cpu-source-backups; ENV und Datenbanken bleiben erhalten. '
         'Fuer Vercel-HTTPS wird daraus ausserhalb von Git eine private Startdatei mit '

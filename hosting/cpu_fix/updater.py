@@ -12,13 +12,70 @@ import zipfile
 CPU_PATCH_URL = '__CPU_PATCH_URL__'
 CPU_PATCH_SHA256 = '__CPU_PATCH_SHA256__'
 CPU_PATCH_INLINE = ''
-CPU_FILES = {'bot/database/runtime.py','bot/utils/schema_once.py','bot/utils/timer_store.py',
-             'bot/utils/todo_store.py','bot/cpu_sample.py','hosting/cpu_fix/boot/sitecustomize.py',
-             'bot/hosted_lifecycle.py','bot/database/async_workers.py','bot/utils/runtime_faults.py',
-             'bot/utils/teamlist_store.py','bot/cogs/events/teamlist.py','bot/cogs/events/server_stats.py',
-             'bot/cogs/commands/team_operations.py','bot/utils/support_case_service.py','bot/utils/panel_emojis.py',
-             'bot/cogs/commands/general.py','bot/cogs/commands/music.py',
-             'bot/university_bot.py','bot/api/routes/supportqueue.py','bot/utils/support_cases.py','bot/utils/dashboard_reads.py','bot/utils/guild_modules.py','bot/utils/teamlist_render.py','bot/api/routes/guilds.py','bot/api/routes/shift_tools.py'}
+CPU_FILES = {'bot/api/archive_jobs.py',
+ 'bot/api/archive_security.py',
+ 'bot/api/config_transfer.py',
+ 'bot/api/custom_bot_routing.py',
+ 'bot/api/dependencies.py',
+ 'bot/api/proxy_transport.py',
+ 'bot/api/rate_limits.py',
+ 'bot/api/routes/admin.py',
+ 'bot/api/routes/guilds.py',
+ 'bot/api/routes/owner_louckup.py',
+ 'bot/api/routes/shift_tools.py',
+ 'bot/api/routes/supportqueue.py',
+ 'bot/api/routes/verify.py',
+ 'bot/api/server.py',
+ 'bot/api/trusted_actor.py',
+ 'bot/api/umzug.py',
+ 'bot/cogs/commands/autorole.py',
+ 'bot/cogs/commands/general.py',
+ 'bot/cogs/commands/music.py',
+ 'bot/cogs/commands/system_self_test.py',
+ 'bot/cogs/commands/team_operations.py',
+ 'bot/cogs/events/server_stats.py',
+ 'bot/cogs/events/teamlist.py',
+ 'bot/core/universitybot.py',
+ 'bot/cpu_sample.py',
+ 'bot/database/async_workers.py',
+ 'bot/database/runtime.py',
+ 'bot/hosted_lifecycle.py',
+ 'bot/requirements.txt',
+ 'bot/university_bot.py',
+ 'bot/utils/account_security.py',
+ 'bot/utils/config.py',
+ 'bot/utils/custom_bot_runtime.py',
+ 'bot/utils/custom_bots.py',
+ 'bot/utils/dashboard_reads.py',
+ 'bot/utils/dashboard_settings.py',
+ 'bot/utils/guild_modules.py',
+ 'bot/utils/lavalink_config.py',
+ 'bot/utils/maintenance_security.py',
+ 'bot/utils/owner_louckup.py',
+ 'bot/utils/owner_oauth.py',
+ 'bot/utils/panel_emojis.py',
+ 'bot/utils/privacy_erasure.py',
+ 'bot/utils/privacy_tombstones.py',
+ 'bot/utils/private_shift_reset.py',
+ 'bot/utils/role_id_lists.py',
+ 'bot/utils/runtime_faults.py',
+ 'bot/utils/schema_once.py',
+ 'bot/utils/security_keys.py',
+ 'bot/utils/signed_claims.py',
+ 'bot/utils/support_case_service.py',
+ 'bot/utils/support_cases.py',
+ 'bot/utils/system_self_test.py',
+ 'bot/utils/teamlist_render.py',
+ 'bot/utils/teamlist_store.py',
+ 'bot/utils/timer_store.py',
+ 'bot/utils/todo_store.py',
+ 'bot/utils/verification_tokens.py',
+ 'bot/utils/webhook_admin.py',
+ 'hosting/cpu_fix/boot/sitecustomize.py',
+ 'hosting/wispbyte/bootstrap.py',
+ 'louckup/louckup_app/config.py',
+ 'louckup/louckup_app/krypto.py',
+ 'requirements-release.lock'}
 
 
 def cpu_apply_bytes(project, payload, expected):
@@ -33,7 +90,7 @@ def cpu_apply_bytes(project, payload, expected):
                     or (item.external_attr>>16)&0o170000==0o120000):
                 raise ValueError('Unzulaessiger CPU-Update-Eintrag.')
             total+=item.file_size
-            if total>1024*1024 or len(files)>len(CPU_FILES):raise ValueError('CPU-Update zu gross.')
+            if total>2*1024*1024 or len(files)>len(CPU_FILES):raise ValueError('CPU-Update zu gross.')
             files[name]=archive.read(item)
     manifest=json.loads(files.pop('manifest.json'))
     if set(files)!=CPU_FILES or set(manifest['files'])!=CPU_FILES:raise ValueError('CPU-Update unvollstaendig.')
