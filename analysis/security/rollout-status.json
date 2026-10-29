@@ -1,0 +1,45 @@
+{
+  "date": "2026-10-29",
+  "runtimeCommit": "26330f2a39c7f490742c1c9326cdbb67472267ee",
+  "branch": "kostenlos",
+  "pushed": true,
+  "mainModified": false,
+  "githubChecks": {
+    "run": 40861976051,
+    "python": "success",
+    "dashboard": "success",
+    "container": "success"
+  },
+  "releases": {
+    "infynix": "infynix-cpu-26330f2a",
+    "sha256Verified": true,
+    "runtimeFiles": 64
+  },
+  "vercel": {
+    "project": "cloudtix-kostenlos",
+    "keysUpdated": [
+      "DASHBOARD_API_KEY",
+      "NEXTAUTH_SECRET",
+      "INTERNAL_ACTOR_SECRET",
+      "VERIFICATION_OAUTH_SECRET"
+    ],
+    "rootDirectory": "dashboard",
+    "nodeVersion": "24.x",
+    "region": "fra1",
+    "automaticDomainAssignment": false,
+    "candidate": "dpl_2RuwavVUDTDGnYLX6WTfPqvq4M6m",
+    "candidateState": "READY",
+    "candidateLiveness": 200,
+    "candidateReadiness": 503,
+    "candidateBackendAuthenticated": false,
+    "publicAliasDeployment": "dpl_6SdpWFVY2qn9hPEJzENmDwYLrdfh"
+  },
+  "infynix": {
+    "host": "node001.infynix.de",
+    "port": 43817,
+    "authenticationAttempted": false,
+    "liveFilesChanged": false,
+    "blocker": "Configured TCP proxy proxy:8088 refused connection; HTTPS panel URL needed",
+    "storageScopeChanged": false
+  }
+}
