@@ -22,6 +22,7 @@ FILES=['bot/api/archive_jobs.py',
  'bot/api/routes/supportqueue.py',
  'bot/api/routes/verify.py',
  'bot/api/server.py',
+ 'bot/api/storage_errors.py',
  'bot/api/trusted_actor.py',
  'bot/api/umzug.py',
  'bot/cogs/commands/autorole.py',
@@ -34,7 +35,9 @@ FILES=['bot/api/archive_jobs.py',
  'bot/core/universitybot.py',
  'bot/cpu_sample.py',
  'bot/database/async_workers.py',
+ 'bot/database/resilience.py',
  'bot/database/runtime.py',
+ 'bot/database/store.py',
  'bot/hosted_lifecycle.py',
  'bot/requirements.txt',
  'bot/university_bot.py',
@@ -57,6 +60,7 @@ FILES=['bot/api/archive_jobs.py',
  'bot/utils/runtime_faults.py',
  'bot/utils/schema_once.py',
  'bot/utils/security_keys.py',
+ 'bot/utils/server_stats_store.py',
  'bot/utils/signed_claims.py',
  'bot/utils/support_case_service.py',
  'bot/utils/support_cases.py',
@@ -73,7 +77,7 @@ FILES=['bot/api/archive_jobs.py',
  'louckup/louckup_app/krypto.py',
  'requirements-release.lock']
 BASE='4e30506dec60aaf7ac704f8e4603966426713439'
-BASES=[BASE,'7ddd0bdd88f74726fbb7fb3d4c0e4cd72a655946','faa47945bfc4bc797ccb56b242a9d83f14d88bda','8f2786cf02851e540d75193d4a298440bedb1f14','37c0610fda2ff510c66e5e918efc36f1cb6ef6e9','b98f3b2fe400bbe7a1db213d2992e9d940243578','fe73f788b24646b68a15d8785e2868fff43b9ddc']
+BASES=[BASE,'6d469afbbf457de5d1606e5d5014067bf5d03205','7ddd0bdd88f74726fbb7fb3d4c0e4cd72a655946','faa47945bfc4bc797ccb56b242a9d83f14d88bda','8f2786cf02851e540d75193d4a298440bedb1f14','37c0610fda2ff510c66e5e918efc36f1cb6ef6e9','b98f3b2fe400bbe7a1db213d2992e9d940243578','fe73f788b24646b68a15d8785e2868fff43b9ddc']
 NATIVE_URL='https://github.com/Fufi1925/Claudtix/releases/download/infynix-native-4e30506d/native-musl-x86_64.tar.gz'
 NATIVE_SHA='a5285ffe43328605642bb7d18a93812accb6fdb0a06165dc29913cddde9b1f1a'
 

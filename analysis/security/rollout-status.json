@@ -27,12 +27,17 @@
     "nodeVersion": "24.x",
     "region": "fra1",
     "automaticDomainAssignment": false,
-    "candidate": "dpl_2RuwavVUDTDGnYLX6WTfPqvq4M6m",
+    "candidate": "dpl_5tdSbgivFqDkwMPdkjmuJ427FyQq",
     "candidateState": "READY",
     "candidateLiveness": 200,
-    "candidateReadiness": 503,
-    "candidateBackendAuthenticated": false,
-    "publicAliasDeployment": "dpl_6SdpWFVY2qn9hPEJzENmDwYLrdfh"
+    "candidateReadiness": 200,
+    "candidateBackendAuthenticated": true,
+    "publicAliasDeployment": "dpl_5tdSbgivFqDkwMPdkjmuJ427FyQq",
+    "publicSourceCommit": "7b4838fa0ffeb4075d0d5005fa4528c960c33916",
+    "publicUrl": "https://cloudtix.vercel.app",
+    "publicAnonymousAdminStatus": 401,
+    "middlewareRuntime": "nodejs",
+    "productionApproval": "Explicit user approval for production build and domain promotion received on 2026-10-29"
   },
   "infynix": {
     "host": "node001.infynix.de",
@@ -40,6 +45,9 @@
     "authenticationAttempted": false,
     "liveFilesChanged": false,
     "blocker": "Configured TCP proxy proxy:8088 refused connection; HTTPS panel URL needed",
-    "storageScopeChanged": false
+    "storageScopeChanged": false,
+    "observedPersonalStarterSource": "6d469afbbf457de5d1606e5d5014067bf5d03205",
+    "liveReadinessAndMatchingApiKeyConfirmed": true,
+    "databaseRecoveryUpdate": "Prepared separately; requires upload of the new private start.py. No SFTP upload claimed."
   }
 }

@@ -112,3 +112,53 @@ bleiben zusätzlich in `.cpu-source-backups` erhalten. Erst nachdem die neue
 Website-Vorschau die erweiterte Health-Prüfung mit authentifiziertem Backend
 besteht, den vorbereiteten Vercel-Produktionsbuild auf die öffentliche Domain
 promoten. Bis dahin bedient das bisherige Deployment die Domain weiter.
+
+
+## Live-Freischaltung und Datenbank-Erholung am 29.10.2026
+
+Die persönliche Sicherheitsstartdatei wurde vom Nutzer gestartet. Die neue
+Website aus `7b4838fa` ist auf `https://cloudtix.vercel.app` freigeschaltet.
+Startseite und erweiterte Backend-Prüfung antworteten öffentlich mit HTTP 200;
+Bot-Bereitschaft und API-Authentifizierung waren erfolgreich. Ein anonymer
+Admin-Aufruf antwortete mit HTTP 401. Der getrennte Middleware-Prozess läuft
+jetzt unter Node und richtet seine eigene, ausschließlich an Backend-Host und
+Port gebundene CA-Vertrauensstellung ein. Die Zertifikatsprüfung und die
+Signatur-/Berechtigungsprüfungen bleiben aktiv. Der Security-CI-Lauf
+`40869844592` für diesen Website-Stand bestand vollständig. Ein vollständiger
+Discord-Login wurde nicht stellvertretend für einen Nutzer durchgeführt.
+
+Ein externer PostgreSQL-Neustart kann bestehende Verbindungen verlieren lassen.
+Die ergänzende Bot-Korrektur verwirft defekte Verbindungen, begrenzt die
+Warteschlange und lässt nach zunehmenden Pausen nur eine Wiederherstellungsprobe
+über alle drei Pools pro Prozess zu. Echte Hintergrund-Verbindungsfehler
+aktivieren diese Sperre unabhängig von der Logausgabe; normale Poolauslastung
+wird nicht als Provider-Ausfall gewertet. Es gibt keine automatische Wiederholung
+einer Anwendungsschreibaktion oder eines möglicherweise bereits ausgeführten
+Commits und keinen lokalen Schreib-Rückfall. Die bekannten Transportmeldungen
+werden ohne Verbindungsdetails begrenzt ausgegeben; unbekannte Programmfehler
+bleiben sichtbar. Vorübergehende Speicherfehler liefern HTTP 503 mit Retry-After
+und ohne Cachefreigabe.
+
+Statistikzähler führen ihre Schema-Migration nicht mehr bei jeder Leseabfrage
+aus. Bestehende Einstellungen und Kanäle bleiben erhalten. Nonce- und
+Ratenlimit-Schreibvorgänge fassen Schema und Änderung in derselben Transaktion
+zusammen, ohne Replay-Schutz oder Limits abzuschalten.
+
+Für diese ergänzende Bot-Korrektur die neu erstellte persönliche `start.py`
+über die bisherige `/home/container/start.py` hochladen und neu starten. Die
+Datei verwendet dasselbe private Schlüsselregister und dasselbe TLS-Zertifikat
+wie die bereits freigeschaltete Website. `.env`, `.security-start`, Datenbanken
+und Storage-Scope weder löschen noch neu erzeugen. Der tatsächliche Upload
+ist mangels erreichbarem SFTP-Zugang nicht von dieser Arbeitsumgebung aus
+bestätigt. Ein Provider-Neustart selbst wird durch Anwendungscode nicht verhindert.
+
+Prüfung der ergänzenden Datenbankkorrektur: 216 Testprogramme in einer
+bereinigten Quellkopie bestanden, einschließlich 146 Dashboard-Tests und
+11 gezielten Wiederverbindungs-/Schemaregressionen. Zusätzlich bestanden
+12 persönliche Starter- und 7 Quellupdate-Tests. Ein isolierter PostgreSQL-16-
+Container ohne Netzwerk wurde tatsächlich gestoppt und erneut gestartet:
+100 weitere Zugriffe wurden während der Sperrphase sofort abgewiesen, danach
+wurde der Zugriff ohne Bot-Prozessneustart wiederhergestellt; die synthetischen
+Daten blieben erhalten. Der Test nutzte einen Unix-Socket und ist keine
+Messung eines echten Aiven-Ausfalls. Öffentliche Vercel-Prüfungen sowie diese
+Testgrenzen stehen in `analysis/security/database-recovery-verification.json`.

@@ -80,7 +80,8 @@ def _get_pool(*, routing, reading=False):
     with _lock:
         selected = _routing_pool if routing else _read_pool if reading else _pool
         if selected is None:
-            from psycopg_pool import ConnectionPool
+            from database.resilience import RecoveryPool, check_connection, configure_driver_logging
+            configure_driver_logging()
             settings = Settings.from_environment()
             if _certificate_directory is None:
                 _certificate_directory = tempfile.TemporaryDirectory(prefix="cloudtix-postgres-ca-")
@@ -88,10 +89,12 @@ def _get_pool(*, routing, reading=False):
                 certificate.write_text(settings.ca_certificate, encoding="ascii")
                 certificate.chmod(0o600)
             certificate = Path(_certificate_directory.name) / "ca.pem"
-            selected = ConnectionPool(
-                settings.url, min_size=0, max_size=1 if routing or reading else 3, timeout=20,
+            selected = RecoveryPool(
+                settings.url, min_size=0, max_size=1 if routing or reading else 3, timeout=5,
+                max_waiting=64, num_workers=1, check=check_connection,
                 kwargs={"sslmode": "verify-full", "sslrootcert": str(certificate),
-                        "connect_timeout": 10, "application_name": "cloudtix-routing" if routing else "cloudtix-reading" if reading else "cloudtix-storage",
+                        "connect_timeout": 10, "keepalives": 1, "keepalives_idle": 15,
+                        "keepalives_interval": 5, "keepalives_count": 2, "tcp_user_timeout": 15000, "application_name": "cloudtix-routing" if routing else "cloudtix-reading" if reading else "cloudtix-storage",
                         "options": "-c statement_timeout=30000 -c lock_timeout=15000"},
                 open=True,
             )

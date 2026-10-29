@@ -36,6 +36,7 @@ def consume(claim):
     """A managed SQLite transaction is shared by Aiven instances, not a TTL map."""
     Path(DB_PATH).parent.mkdir(parents=True, exist_ok=True)
     with sqlite3.connect(DB_PATH, timeout=10) as db:
+        db.execute('BEGIN IMMEDIATE')
         db.execute('CREATE TABLE IF NOT EXISTS used_assertions(jti TEXT PRIMARY KEY, expires REAL NOT NULL)')
         db.execute('DELETE FROM used_assertions WHERE expires < ?', (time.time() - 10,))
         try:

@@ -19,8 +19,8 @@ def take(ip, actor, method, path, limit=60, now=None):
     keys = [(hashlib.sha256(value.encode()).hexdigest(), cap) for value, cap in identities]
     Path(DB_PATH).parent.mkdir(parents=True, exist_ok=True)
     with sqlite3.connect(DB_PATH, timeout=5) as db:
-        db.execute('CREATE TABLE IF NOT EXISTS rate_buckets(k TEXT PRIMARY KEY, window INTEGER, count INTEGER)')
         db.execute('BEGIN IMMEDIATE')
+        db.execute('CREATE TABLE IF NOT EXISTS rate_buckets(k TEXT PRIMARY KEY, window INTEGER, count INTEGER)')
         db.execute('DELETE FROM rate_buckets WHERE window<?', (window,))
         count = db.execute('SELECT COUNT(*) FROM rate_buckets').fetchone()[0]
         existing = {key: db.execute('SELECT count FROM rate_buckets WHERE k=?', (key,)).fetchone() for key, _ in keys}

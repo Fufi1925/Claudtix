@@ -10,6 +10,9 @@ from __future__ import annotations
 import aiosqlite
 import re
 import unicodedata
+from utils.schema_once import SchemaOnce
+
+_schema = SchemaOnce()
 
 MAX_CUSTOM_COUNTERS = 20
 
@@ -109,6 +112,11 @@ async def save_styles(guild_id: int, updates: dict, actor: str) -> None:
 
 
 async def _ensure(db: aiosqlite.Connection) -> None:
+    await _schema.ensure(db, DB_PATH, _initialize_schema)
+
+
+async def _initialize_schema(db: aiosqlite.Connection) -> None:
+    await db.execute("BEGIN IMMEDIATE")
     await db.execute("""CREATE TABLE IF NOT EXISTS server_stats_styles (
         guild_id INTEGER NOT NULL, kind TEXT NOT NULL, name TEXT NOT NULL,
         emoji TEXT NOT NULL DEFAULT '', configured_by TEXT NOT NULL DEFAULT '',

@@ -1,0 +1,57 @@
+{
+  "date": "2026-10-29",
+  "branch": "kostenlos",
+  "tested_parent_commit": "7b4838fa0ffeb4075d0d5005fa4528c960c33916",
+  "boundary": "uncommitted database recovery changes tested in a sanitized source copy; no production data modified",
+  "regression": {
+    "programs": 216,
+    "failed": [],
+    "dashboard_assertions": 146,
+    "recovery_tests": 11,
+    "personal_starter_tests": 12,
+    "source_updater_tests": 7
+  },
+  "postgres_restart": {
+    "boundary": "local network-none PostgreSQL 16, Unix socket, synthetic data; no provider or production database accessed",
+    "initial_failure_seconds": 2.0,
+    "100_rejected_requests_seconds": 0.0,
+    "recovered_without_process_restart": true,
+    "synthetic_data_preserved": true
+  },
+  "vercel": {
+    "deployment": "dpl_5tdSbgivFqDkwMPdkjmuJ427FyQq",
+    "source_commit": "7b4838fa0ffeb4075d0d5005fa4528c960c33916",
+    "public_checks": [
+      {
+        "path": "/",
+        "status": 200,
+        "seconds": 1.449,
+        "content_type": "text/html; charset=utf-8"
+      },
+      {
+        "path": "/api/health?backend=1",
+        "status": 200,
+        "seconds": 0.65,
+        "content_type": "application/json",
+        "body": "{\"status\":\"ok\",\"backend_ready\":true,\"backend_authenticated\":true,\"backend_roundtrip_ms\":216}"
+      },
+      {
+        "path": "/api/auth/session",
+        "status": 200,
+        "seconds": 0.74,
+        "content_type": "application/json",
+        "body": "{}"
+      },
+      {
+        "path": "/api/bot/admin/config",
+        "status": 401,
+        "seconds": 0.59,
+        "content_type": "application/json",
+        "body": "{\"detail\":\"Sign-in required.\"}"
+      }
+    ],
+    "website_ci_run": 40869844592,
+    "website_ci": "success"
+  },
+  "infynix_upload": "not performed; private replacement start.py is prepared separately with the existing key registry and certificate"
+}

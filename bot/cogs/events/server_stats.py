@@ -261,7 +261,10 @@ class ServerStats(Cog):
             except asyncio.CancelledError:
                 return
             except Exception as exc:
-                if self._faults.failed(guild.id,(type(exc).__name__,str(exc))):
+                from database.resilience import unavailable, report_unavailable
+                if unavailable(exc):
+                    report_unavailable()
+                elif self._faults.failed(guild.id,(type(exc).__name__,str(exc))):
                     print(f"[server_stats] {guild.id}: {exc}")
             finally:
                 if self._pending.get(guild.id) is asyncio.current_task():
@@ -354,7 +357,10 @@ class ServerStats(Cog):
                 await self.sync_guild(guild)
                 self._faults.success(guild.id)
             except Exception as exc:
-                if self._faults.failed(guild.id,(type(exc).__name__,str(exc))):
+                from database.resilience import unavailable, report_unavailable
+                if unavailable(exc):
+                    report_unavailable()
+                elif self._faults.failed(guild.id,(type(exc).__name__,str(exc))):
                     print(f"[server_stats] Abgleich {guild_id}: {exc}")
             await asyncio.sleep(0)
 

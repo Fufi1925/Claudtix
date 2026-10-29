@@ -544,8 +544,12 @@ class TeamOperations(commands.Cog):
         # shift/pause and must not report that successful action as failed.
         try:
             await self._refresh_shift_panel(guild)
-        except Exception:
-            log.exception("Shift panel refresh will retry for guild %s",guild.id)
+        except Exception as error:
+            from database.resilience import unavailable, report_unavailable
+            if unavailable(error):
+                report_unavailable()
+            else:
+                log.exception("Shift panel refresh will retry for guild %s",guild.id)
 
     async def _refresh_shift_panel(self,guild, *, force=False):
         async with self._panels.setdefault(guild.id,asyncio.Lock()):
