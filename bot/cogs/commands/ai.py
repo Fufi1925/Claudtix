@@ -20,12 +20,7 @@ from discord .ext import commands ,tasks
 from discord.ui import LayoutView, TextDisplay, Separator, Container
 from utils.cv2 import CV2, build_container
 from utils.emoji import CROSS, TICK, ENABLE, DISABLE, MENTION, SEED, TIME
-try :
-    import google .generativeai as genai 
-    GEMINI_AVAILABLE =True 
-except ImportError :
-    GEMINI_AVAILABLE =False 
-    genai =None 
+from utils import gemini_api
 from datetime import datetime ,timezone ,timedelta 
 import asyncio 
 from typing import List ,Dict ,Optional 
@@ -470,11 +465,9 @@ class AI (commands .Cog ):
             if not self .gemini_api_key :
                 return "Gemini API key not configured. Please set the GOOGLE_API_KEY environment variable."
 
-            genai .configure (api_key =self .gemini_api_key )
-            model =genai .GenerativeModel ("gemini-1.5-pro", system_instruction="Write all explanatory prose in " + ("German" if guild_locale.language(guild_id) == "de" else "English") + ". Preserve names, code, and explicitly requested translation targets.")
-            chat =model .start_chat (history =history )
-            response =await asyncio .to_thread (chat .send_message ,message )
-            return response .text .strip ()
+            return await gemini_api.chat(self.gemini_api_key, message, history,
+                "Write explanatory prose in " + ("German" if guild_locale.language(guild_id) == "de" else "English") + ". Preserve names, code and explicitly requested translation targets.")
+
         except Exception as e :
             logger .error (f"Gemini AI error: {e}")
             return f"Sorry, I encountered an error while processing your request: {str(e)}"
@@ -646,25 +639,9 @@ Support server: https://discord.gg/F3TedBAVZT"""
             if not self .gemini_api_key :
                 return CV2View("🖼️ Image Analysis", "Gemini API key not configured.")
 
-            genai .configure (api_key =self .gemini_api_key )
-            model =genai .GenerativeModel ('gemini-1.5-pro')
+            result = await gemini_api.analyze_image(self.gemini_api_key, image_url, guild_locale.ai_instruction())
 
-            async with aiohttp .ClientSession ()as session :
-                async with session .get (image_url )as resp :
-                    image_data =await resp .read ()
-
-
-            try :
-                image =Image .open (io .BytesIO (image_data ))
-            except ImportError :
-                return CV2View("🖼️ Image Analysis", "PIL library not available for image processing.")
-
-            prompt ="What is shown in this image? Provide a detailed description."
-
-
-            response =await asyncio.to_thread(model.generate_content, [prompt + "\n" + guild_locale.ai_instruction(), image])
-
-            return CV2View("🖼️ Image Analysis", response.text, f"🔗 [View Image]({image_url})", f"Analyzed by **{ctx.author}**")
+            return CV2View("🖼️ Image Analysis", result, f"🔗 [View Image]({image_url})", f"Analyzed by **{ctx.author}**")
         except Exception as e :
             logger .error (f"Error analyzing image: {e}")
             return CV2View("🖼️ Image Analysis", "An error occurred during analysis.")
@@ -1239,25 +1216,9 @@ Support server: https://discord.gg/F3TedBAVZT"""
             if not self .gemini_api_key :
                 return CV2View("🖼️ Image Analysis", "Gemini API key not configured.")
 
-            genai .configure (api_key =self .gemini_api_key )
-            model =genai .GenerativeModel ('gemini-1.5-pro')
+            result = await gemini_api.analyze_image(self.gemini_api_key, image_url, guild_locale.ai_instruction())
 
-            async with aiohttp .ClientSession ()as session :
-                async with session .get (image_url )as resp :
-                    image_data =await resp .read ()
-
-
-            try :
-                image =Image .open (io .BytesIO (image_data ))
-            except ImportError :
-                return CV2View("🖼️ Image Analysis", "PIL library not available for image processing.")
-
-            prompt ="What is shown in this image? Provide a detailed description."
-
-
-            response =await asyncio.to_thread(model.generate_content, [prompt + "\n" + guild_locale.ai_instruction(), image])
-
-            return CV2View("🖼️ Image Analysis", response.text, f"🔗 [View Image]({image_url})", f"Analyzed by **{ctx.author}**")
+            return CV2View("🖼️ Image Analysis", result, f"🔗 [View Image]({image_url})", f"Analyzed by **{ctx.author}**")
         except Exception as e :
             logger .error (f"Error analyzing image: {e}")
             return CV2View("🖼️ Image Analysis", "An error occurred during analysis.")

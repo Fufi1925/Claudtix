@@ -44,10 +44,20 @@ def current_guild():
 @contextmanager
 def scope(guild_id):
     token = _context.set(int(guild_id) if guild_id else None)
+    closing = False
     try:
         yield
+    except GeneratorExit:
+        closing = True
+        raise
     finally:
-        _context.reset(token)
+        try:
+            _context.reset(token)
+        except ValueError:
+            # GC may finalize an abandoned generator in a foreign Context.
+            # Never overwrite that context's guild. Normal misuse still raises.
+            if not closing:
+                raise
 
 
 def settings(guild_id, user_id=0):

@@ -9,6 +9,16 @@ on:
       - bot/database/store.py
       - bot/utils/server_stats_store.py
       - bot/api/storage_errors.py
+      - bot/utils/voice_traffic.py
+      - bot/utils/task_lifecycle.py
+      - bot/utils/resource_guard.py
+      - bot/utils/guild_locale.py
+      - bot/utils/guild_delivery.py
+      - bot/utils/gemini_api.py
+      - bot/utils/dm_delivery.py
+      - bot/utils/custom_command_panels.py
+      - bot/cogs/commands/supportqueue.py
+      - bot/cogs/commands/ai.py
       - bot/api/request_logging.py
       - bot/cogs/commands/messages.py
       - bot/utils/message_counts.py
@@ -67,6 +77,7 @@ jobs:
           git config maintenance.auto false
           git fetch --depth=1 origin "$SOURCE_SHA"
           git checkout --detach FETCH_HEAD
+          git fetch --depth=1 origin 64b4096e7ae23caafa2a64d4412d6d84a150ee28
           git fetch --depth=1 origin 16eef1b4344c9c7174c8ea69334e4b6695d42e51
           git fetch --depth=1 origin 6d469afbbf457de5d1606e5d5014067bf5d03205
           git fetch --depth=1 origin 7ddd0bdd88f74726fbb7fb3d4c0e4cd72a655946

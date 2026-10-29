@@ -9,6 +9,7 @@ import discord
 
 from utils import guild_i18n, guild_locale
 from utils.custom_bot_scope import event_guild
+from utils.task_lifecycle import retain_current_task
 
 _protected = ContextVar("cloudtix_protected_copy", default=frozenset())
 _installed = False
@@ -118,7 +119,7 @@ def install(bot):
         bot._cloudtix_guild_language = True
         original_event = bot._run_event
         async def run_event(coro, event_name, *args, **kwargs):
-            with guild_locale.scope(event_guild(args)):
+            with retain_current_task(), guild_locale.scope(event_guild(args)):
                 return await original_event(coro, event_name, *args, **kwargs)
         bot._run_event = run_event
         original_request = bot.http.request
@@ -143,12 +144,20 @@ def install(bot):
         @functools.wraps(original)
         async def wrapped(self, *args, **kwargs):
             gid = getattr(kwargs.get("view"), "_cloudtix_guild_id", None) or resolve(self, args)
-            with guild_locale.scope(gid):
+            with retain_current_task(), guild_locale.scope(gid):
                 marker = _protected.set(_copy(kwargs))
+                closing = False
                 try:
                     return await original(self, *args, **kwargs)
+                except GeneratorExit:
+                    closing = True
+                    raise
                 finally:
-                    _protected.reset(marker)
+                    try:
+                        _protected.reset(marker)
+                    except ValueError:
+                        if not closing:
+                            raise
         setattr(cls, name, wrapped)
 
     patch(discord.abc.Messageable, "send", lambda self, _: _guild(self))

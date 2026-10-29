@@ -217,3 +217,65 @@ sind 217 Testprogramme mit bestandenen gezielten Wiederholungen, 151 aktuelle
 Dashboard-Tests, Produktionsbuild/TypeScript und echte lokale Browser-/HTTPS-
 Abläufe mit synthetischen Sitzungen, Teilfehlern und 40 getrennten Konten. Es
 wurde kein fremdes Produktionskonto für diese Prüfung nachgebildet.
+
+
+## Voice-, Command- und Panel-Lebenszyklus
+
+Der vom Nutzer übermittelte Neustart installiert `64b4096e` erst nach den
+vorangehenden Rate-Limit- und Voice-Meldungen. Diese Logzeilen belegen daher
+keinen Fehler des erst danach installierten Quellstands. Der ergänzende Fix
+übernimmt dessen Änderungen und setzt an den weiteren konkreten Ursachen an.
+
+Unveränderte Teamlistenseiten werden nach 15 Minuten weiterhin frisch von
+Discord gelesen, aber nicht allein wegen des vergangenen Intervalls erneut
+bearbeitet. Eine gespeicherte Prüfsumme der tatsächlich bestätigten Nachricht
+prüft Inhalt, Komponenten, Embeds, Anhangsidentitäten und Darstellungsflags.
+Geänderte Daten, manipulierte Darstellungen und fehlende Nachrichten werden
+weiter aktualisiert beziehungsweise wiederhergestellt. CDN-Signaturen und
+Editier-Zeitstempel allein erzeugen keine Änderung. Automatische Reparaturen
+der Custom-Command-Panels teilen ebenfalls die kanalweite Schreibpause.
+Die von Discord vorgegebenen Ratenlimits bleiben verbindlich; keine pauschale
+Unterdrückung von HTTP 429 und kein neuer aggressiver Wiederholungsloop.
+
+Der Warteraum behandelt den konkreten geschlossenen UDP-Socket im Voice-
+Reconnect als fehlgeschlagene Wiederherstellung. Der tatsächliche Discord-
+Poller führt anschließend seine normale Bereinigung aus. Nach unerwartetem
+Verbindungsende einschließlich Voice-Code 4021 verwendet der Warteraum seine
+Wiederholungspause statt sofort erneut beizutreten. Absichtliches Trennen und
+Task-Abbruch bleiben unterscheidbar; unbekannte Fehler werden nicht versteckt.
+Voice-Verschlüsselung und Nutzdatenmessung bleiben erhalten.
+
+Aktive Discord-Callbacks halten ihre aktuelle Task bis zum Ende fest, auch
+wenn eine Bibliotheksfunktion sie ohne eigene starke Referenz startet.
+Verschachtelte Aufrufe werden gezählt; Abschluss, Fehler und Abbruch geben
+die Referenz wieder frei. Dadurch wird eine wartende CommandTree-Aufgabe
+nicht durch Garbage Collection zerstört. Ein defensiver Schutz bei einer
+Generator-Finalisierung in fremdem Context verändert dessen Serversprache
+nicht. Regulärer fehlerhafter Context-Gebrauch löst weiterhin einen Fehler aus.
+
+Die DM-Modalübersetzung behandelt moderne Label-Komponenten und alte direkte
+TextInputs getrennt. Alte Labels bleiben übersetzt, ohne ihre veraltete
+öffentliche Getter-/Setter-Eigenschaft anzusprechen. Geschützte Nutzertexte
+bleiben unverändert. Das aufgegebene `google.generativeai`-SDK wird nicht mehr
+importiert: die bisherigen Gemini-Chat-/Bildaufrufe verwenden native,
+zeit-/größenbegrenzte HTTPS-Anfragen mit dem bestehenden GOOGLE_API_KEY.
+Der Modellname kann mit GEMINI_MODEL beziehungsweise AI_CHAT_GEMINI_MODEL
+konfiguriert werden; Standard ist wie beim bestehenden Chat-Dienst
+`gemini-2.5-flash`. Legacy-Bildformate bleiben über eine begrenzte Pillow-
+Konvertierung nutzbar; interne Bildziele, Zugangsdaten-URLs und Weiterleitungen
+werden abgewiesen. Es ist kein neuer API-Schlüssel und kein SDK-Neuinstall nötig.
+
+Normale Ressourcenwerte stehen nur noch auf Debug-Stufe; tatsächlicher
+Speicherdruck und Wartungsfehler bleiben sichtbar. Die Startmeldung nennt
+PostgreSQL nur dann als verbindlichen Datenbankspeicher, wenn dessen Laufzeit
+tatsächlich aktiviert ist. Ohne PostgreSQL bleibt der Hinweis auf fehlenden
+lokalen Mount erhalten, ohne einen falschen Railway-Bezug herzustellen. Private
+Host-Konfiguration und Zertifikat bleiben weiterhin separat zu bewahren.
+
+Der persönliche Starter enthält jetzt 82 eng erlaubte Laufzeitdateien und
+akzeptiert den bestätigten Ausgangsstand `64b4096e`. Nur die private
+`/home/container/start.py` ersetzen und neu starten. Schlüsselregister, TLS,
+Storage-Scope und Bestandsdaten bleiben erhalten. Die Website benötigt für
+diese ausschließlich serverseitigen Korrekturen kein neues Vercel-Deployment.
+Prüfnachweise und Grenzen stehen in
+`analysis/security/voice-panel-lifecycle-verification.json`.

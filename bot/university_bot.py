@@ -90,12 +90,15 @@ def _prepare_storage():
         for line in storage.prepare():
             print(f"[storage] {line}")
         print(f"[storage] data lives in {storage.data_dir()}")
-        if not storage.looks_mounted():
+        from database.runtime import enabled as authoritative_postgres
+        if authoritative_postgres():
+            print("[storage] PostgreSQL ist verbindlicher Datenbankspeicher; lokale Datenbankdateien sind Caches.")
+        elif not storage.looks_mounted():
             print(
                 "[storage] WARNING: DATA_DIR is set but nothing is mounted "
-                "there. The files are inside the container and will still "
-                "be lost on the next deploy. Attach a volume in Railway "
-                f"with the mount path {storage.data_dir()}."
+                "there. Kein separater Mount erkannt; ohne PostgreSQL muss "
+                "der Hoster die lokalen Dateien dauerhaft bereitstellen. "
+                f"Speicherpfad: {storage.data_dir()}."
             )
     else:
         print(

@@ -37,7 +37,7 @@ def start():
                     import os
                     import psutil
                     rss = psutil.Process(os.getpid()).memory_info().rss
-                    log.warning('[resources] pressure=%s bot_rss=%s before=%s after=%s',pressure,rss,before,after) if pressure else log.info(
+                    log.warning('[resources] pressure=%s bot_rss=%s before=%s after=%s',pressure,rss,before,after) if pressure else log.debug(
                         '[resources] bot_rss=%s container=%s',rss,after)
                     next_log = now+300
             except Exception:

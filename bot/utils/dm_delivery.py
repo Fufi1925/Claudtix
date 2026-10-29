@@ -197,6 +197,22 @@ def _source(item, attr):
     return getattr(item, '_dm_source_' + attr, value)
 
 
+def _modal_input_label(item, language):
+    if isinstance(item.parent, discord.ui.Label):
+        return  # The parent label is translated separately through its text.
+    # Legacy bare TextInputs are still supported. Their public label property
+    # warns on both get and set; work on the existing wire component instead.
+    component = item._underlying
+    original = component.label
+    if not original:
+        return
+    if original != getattr(item, '_dm_rendered_label', None):
+        item._dm_source_label = original
+    value = translate(getattr(item, '_dm_source_label', original), language)[:45]
+    component.label = value
+    item._dm_rendered_label = value
+
+
 def _render(item, attr, language):
     source = _source(item, attr)
     value = translate(source, language)
@@ -225,7 +241,11 @@ def localize_modal(modal, language):
             protected.update(id(child) for child in getattr(item, 'walk_children', lambda: [])())
     for item in modal.walk_children():
         if id(item) in protected:continue
+        if isinstance(item, discord.ui.TextInput):
+            _modal_input_label(item, language)
         for attr, limit in [('text', 45), ('label', 45), ('placeholder', 100), ('description', 100)]:
+            if isinstance(item, discord.ui.TextInput) and attr == 'label':
+                continue
             if hasattr(item, attr) and getattr(item, attr):
                 _render(item, attr, language)
                 setattr(item, attr, getattr(item, attr)[:limit])

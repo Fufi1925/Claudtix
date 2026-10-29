@@ -8,6 +8,7 @@ from collections import Counter, OrderedDict
 import hashlib
 import json
 import time
+from time import monotonic as _clock
 
 import discord
 from utils import teamlist_store as store
@@ -351,6 +352,19 @@ async def _write_page(channel, view, artwork=None, *, message=None):
             file.close()
 
 
+def _wire_page(message):
+    """Ignore mutable CDN signatures/edited timestamps; verify actual content."""
+    if not hasattr(message, 'components') or not hasattr(message, 'embeds'):
+        return None
+    value = {'content': getattr(message, 'content', None) or '',
+             'components': [item.to_dict() for item in message.components],
+             'embeds': [item.to_dict() for item in message.embeds],
+             'components_v2': bool(getattr(getattr(message, 'flags', None), 'components_v2', False)),
+             'suppress_embeds': bool(getattr(getattr(message, 'flags', None), 'suppress_embeds', False)),
+             'attachments': [(item.id, item.filename, getattr(item, 'size', None)) for item in getattr(message, 'attachments', ())]}
+    return hashlib.sha256(json.dumps(value, sort_keys=True, separators=(',', ':')).encode()).hexdigest()
+
+
 async def publish(bot, guild, config, groups, db=None):
     if db is None:
         async with store.connection() as own_db:
@@ -392,15 +406,18 @@ async def publish(bot, guild, config, groups, db=None):
                     if message.author.id != bot.user.id:
                         return {"ok": False, "reason": "Die gespeicherte Nachricht gehört nicht diesem Bot."}
                     previous = _page_state.get((channel.id, message.id))
-                    if not previous or previous[0] != fingerprint or time.monotonic() - previous[1] >= 900:
+                    actual = _wire_page(message)
+                    verified = previous and len(previous) > 2 and previous[2] is not None
+                    changed = verified and previous[2] != actual
+                    due_unverified = previous and not verified and _clock() - previous[1] >= 900
+                    if not previous or previous[0] != fingerprint or changed or due_unverified:
                         message = await _write_page(channel, view, page_artwork, message=message)
-                        _page_state[(channel.id, message.id)] = (fingerprint, time.monotonic())
                 except discord.NotFound:
                     await store.forget_message(db, guild.id, ref["message_id"])
                     message = None
             if message is None:
                 message = await _write_page(channel, view, page_artwork)
-                _page_state[(channel.id, message.id)] = (fingerprint, time.monotonic())
+            _page_state[(channel.id, message.id)] = (fingerprint, _clock(), _wire_page(message))
             view.stop()
             _page_state.move_to_end((channel.id, message.id))
             while len(_page_state) > 1024:

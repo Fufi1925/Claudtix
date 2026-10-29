@@ -310,7 +310,10 @@ class PanelManager:
         else:
             channel = self.bot.get_channel(record["channel_id"]) or await self.bot.fetch_channel(record["channel_id"])
             message = await channel.fetch_message(record["message_id"])
-            edit = message.edit
+            async def edit(**payload):
+                from utils.discord_updates import message_update
+                async with message_update(channel.id):
+                    return await message.edit(**payload)
         if message.author.id != self.bot.user.id:
             raise ValueError("Stored panel is not owned by this bot")
         entry, action = await self.current(record)

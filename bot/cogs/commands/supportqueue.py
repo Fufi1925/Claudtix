@@ -287,6 +287,8 @@ class SupportQueue(Cog):
                     source.cleanup()
                 # Small gap between complete tracks; the whole waiting track is preserved.
                 await asyncio.sleep(1)
+            if getattr(voice, 'reconnect_failed', False):
+                raise RuntimeError("Die Voice-Verbindung wurde geschlossen. Ein neuer Versuch folgt nach einer Pause.")
         except asyncio.CancelledError:
             raise
         except Exception as exc:

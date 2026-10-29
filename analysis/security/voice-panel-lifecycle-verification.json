@@ -1,0 +1,52 @@
+{
+  "date": "2026-10-29",
+  "branch": "kostenlos",
+  "tested_parent": "64b4096e7ae23caafa2a64d4412d6d84a150ee28",
+  "boundary": "sanitized disposable source copies; local actual discord.py state machines and synthetic requests; no live Discord/Google calls or production data changes",
+  "programs": 219,
+  "failed": [],
+  "dashboard_tests": 151,
+  "critical_programs": [
+    {
+      "test": "test_voice_panel_lifecycle.py",
+      "exit_code": 0,
+      "wall_seconds": 0.8254063759995915
+    },
+    {
+      "test": "test_gemini_native.py",
+      "exit_code": 0,
+      "wall_seconds": 0.3729638549993979
+    },
+    {
+      "test": "test_voice_crypto_runtime.py",
+      "exit_code": 0,
+      "wall_seconds": 0.20414635900306166
+    },
+    {
+      "test": "test_supportqueue_ownership.py",
+      "exit_code": 0,
+      "wall_seconds": 0.6379778749978868
+    }
+  ],
+  "new_lifecycle_cases": 9,
+  "new_native_gemini_cases": 5,
+  "personal_starter_tests": 12,
+  "source_updater_tests": 7,
+  "runtime_files": 82,
+  "observed_user_startup": "The pasted restart applies 64b4096e after the preceding 429/voice/context warnings. No claim that those earlier logs came from the newly installed source.",
+  "claims": [
+    "Actual CommandTree callback survives forced garbage collection and releases ownership on cancellation",
+    "Bad UDP descriptor follows the actual voice poller cleanup path without retrying the same closed socket",
+    "Voice 4021 stops immediate rejoin; intentional disconnect remains distinct",
+    "Legacy and modern modal labels translate without deprecated getter/setter use",
+    "Freshly verified unchanged team pages do not PATCH after 900 seconds; altered content is repaired",
+    "Thirty overlapping background writers stay below the synthetic five-per-five-seconds channel bucket",
+    "Native Gemini preserves history and image analysis with bounded HTTPS requests; provider errors are not retried or reflected with secrets"
+  ],
+  "limits": [
+    "Discord chooses its own route/global limits and may receive traffic from other processes; zero future 429s cannot be guaranteed",
+    "Actual missing permissions or an invalid teamlist channel remain configuration errors",
+    "No live SFTP upload performed; new private start.py must be installed on Infynix",
+    "No production voice endpoint or Google credential was exercised"
+  ]
+}
