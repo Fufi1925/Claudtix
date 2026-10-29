@@ -1,6 +1,6 @@
 import { trustedIngress } from "@/lib/trusted-ingress";
 import { signedActorHeader } from "@/lib/internal-claims";
-import { backendApiBaseUrl } from "@/lib/backend-url";
+import { backendApiBaseUrl, backendFetch } from "@/lib/backend-url";
 import { fetchSessionRevokedBefore, fetchDashboardBan } from "@/lib/auth-checks";
 import { websiteOrigin } from "@/lib/website";
 import { previewByPath, previewBySlug } from "@/lib/link-previews";
@@ -241,6 +241,12 @@ async function firewallGate(request: NextRequest): Promise<NextResponse | null> 
   if (!key) return unavailable();
   const { ip, country } = trustedIngress(request.headers);
   try {
+    // Vercel runs middleware separately from the app's instrumentation worker.
+    // This Node runtime must establish its own origin-scoped private CA trust.
+    if (process.env.BACKEND_TLS_CA_CERT) {
+      const { configureBackendTls } = await import("@/lib/backend-tls");
+      configureBackendTls();
+    }
     const token = await getToken({ req: request, secret: getAuthSecret() });
     const actorId = String(token?.sub || "");
     const ownerIds=(process.env.OWNER_IDS || "").split(",").map(v=>v.trim());
@@ -248,7 +254,7 @@ async function firewallGate(request: NextRequest): Promise<NextResponse | null> 
     const headers: Record<string,string> = { "Content-Type": "application/json", Authorization: `Bearer ${key}`, "X-Firewall-Client-IP": ip };
     const body = JSON.stringify({ ip, method: request.method, path, user_agent: request.headers.get("user-agent") || "", country, actor_id: actorId, actor_is_owner: ownerIds.includes(actorId) });
     headers["X-Cloudtix-Actor"] = await signedActorHeader(url, "POST", "service", false, headers, body, "oauth");
-    const response = await fetch(`${API_BASE_URL}/firewall/check`, {
+    const response = await backendFetch(`${API_BASE_URL}/firewall/check`, {
       method: "POST", cache: "no-store", signal: AbortSignal.timeout(1500),
       headers, body,
     });
@@ -353,6 +359,7 @@ export default async function middleware(request: NextRequest, event: any) {
 }
 
 export const config = {
+  runtime: "nodejs",
   matcher: [
     // Everything, so maintenance mode covers every path -- that is the
     // point of it. The auth check inside applies to the protected pages

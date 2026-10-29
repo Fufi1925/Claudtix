@@ -1,6 +1,12 @@
 {
  "commits": [
   {
+   "commit": "6d469afbbf457de5d1606e5d5014067bf5d03205",
+   "at": "1793273591",
+   "subject": "Alte Backup-Signaturen und den bestehenden MFA-Zustand im persönlichen Starter erhalten",
+   "body": "Die persönliche Infynix-Startdatei übernimmt beim Schlüsselwechsel jetzt auch eine tatsächlich vorhandene Backup-Signaturidentität ausdrücklich in BACKUP_LEGACY_KEYS. Dadurch bleiben frühere signierte v3-Gesamtsicherungen authentifizierbar. Ein bereits voller Ring wird wie bei den anderen Identitäten nicht gekürzt. Gleichzeitig bleibt der bisherige MFA-Zustand einschließlich einer noch nicht eingerichteten TOTP-Konfiguration bestehen; der Starter richtet keinen unbekannten Authentikator im Hintergrund ein.\n\nTatsächlich geprüft: zwölf persönliche Starter-/Migrationstests unter Python 3.11 erfolgreich, einschließlich realer alter Fernet-Entschlüsselung, alter Backup-HMAC nach Rotation, MFA-Erhalt/Nichteinrichtung, echten dotenv-Dateien, wiederholtem Start, privaten Rechten, Schreibfehlern, Symlinks und vollständigem Starter-Ablauf mit kontrolliert ersetztem Installer. Die sieben CPU-Updater- und acht nativen Starter-Prüfungen bestanden bereits für den unveränderten Installationspfad. Keine Live-Daten verändert. Dokumentation und vollständige Tester-Historie aktualisiert; keine echten Secret-Werte in Git.\n\nBenutzung bleibt unverändert: persönliche start.py nach /home/container/start.py hochladen und mit MAIN FILE start.py starten. Das private .security-start-Verzeichnis erhalten. Erst nach erfolgreicher authentifizierter Backend-Health den vorbereiteten Vercel-Build freigeben.\n\n```diff\n- Ein bestehender Backup-Signaturschlüssel wurde von der persönlichen Migration noch nicht in den Lesering übernommen.\n- Bei zuvor nicht eingerichtetem MFA wäre ein neuer, noch nicht registrierter TOTP-Schlüssel aktiviert worden.\n+ Bestehende Backup-Signaturen bleiben über einen expliziten begrenzten Legacy-Ring prüfbar.\n+ Vorhandene MFA einschließlich ihres bisherigen Einrichtungszustands bleibt unverändert; zwölf Migrationstests bestehen.\n```"
+  },
+  {
    "commit": "279f8cb73a23ad7bdaa7ca64563d5744deae2651",
    "at": "1793273303",
    "subject": "Persönliche Infynix-start.py mit sicherem Schlüsselabgleich vorbereiten",
