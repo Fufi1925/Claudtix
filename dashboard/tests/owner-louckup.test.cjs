@@ -1,3 +1,4 @@
+require('./security-fixture.cjs');
 const assert = require('node:assert/strict');
 const { test } = require('node:test');
 const fs = require('node:fs');
@@ -22,7 +23,7 @@ Module._extensions['.ts'] = (mod, file) => mod._compile(ts.transpileModule(fs.re
 }).outputText, file);
 const route = require('../app/api/owner-louckup/[...path]/route.ts');
 const { recordOAuthSnapshot } = require('../lib/oauth-snapshot.ts');
-const { DISCORD_USER_SCOPES } = require('../lib/discord-oauth.ts');
+const { DISCORD_USER_SCOPES, DISCORD_EXTENDED_SCOPES } = require('../lib/discord-oauth.ts');
 const verifyStart = require('../app/api/verify/start/route.ts');
 const verifyCallback = require('../app/api/verify/callback/route.ts');
 const { createVerifyState, readVerifyState, readVerifyResult } = require('../lib/verification-oauth.ts');
@@ -112,13 +113,13 @@ test('grants stay in Secure HttpOnly SameSite cookies, never in JSON', async () 
   assert.deepEqual(await response.json(), { unlocked: true, expires_at: 12345 });
   const cookie = response.headers.get('set-cookie');
   for (const flag of ['HttpOnly', 'Secure', 'SameSite=strict', 'Path=/api/owner-louckup', 'Max-Age=600']) assert.ok(cookie.includes(flag), flag);
-  assert.equal(requests[0].options.headers['X-Louckup-Actor'], owner);
+  assert.equal(new Headers(requests[0].options.headers).get('X-Louckup-Actor'), owner);
   assert.equal(requests[0].options.body, JSON.stringify({ code: '123456' }));
   assert.equal(response.headers.get('cache-control'), 'no-store, private');
 });
 test('new logins produce different server-derived step-up bindings', async () => {
-  setup(); await request(['status']); const old = requests[0].options.headers['X-Louckup-Session'];
-  session.sessionIssuedAtMs++; await request(['status']); assert.notEqual(old, requests[1].options.headers['X-Louckup-Session']);
+  setup(); await request(['status']); const old = new Headers(requests[0].options.headers).get('X-Louckup-Session');
+  session.sessionIssuedAtMs++; await request(['status']); assert.notEqual(old, new Headers(requests[1].options.headers).get('X-Louckup-Session'));
   assert.equal(old.length, 64);
 });
 test('OAuth snapshots store only granted public data, support pagination and retain no tokens/email', async () => {
@@ -140,12 +141,12 @@ test('OAuth snapshots store only granted public data, support pagination and ret
 });
 test('expanded dashboard consent queues collection internally without delaying login for Discord requests', async () => {
   setup();
-  await recordOAuthSnapshot('transient-test-token', DISCORD_USER_SCOPES, { username: 'User', email: 'private@example.test' }, owner);
+  await recordOAuthSnapshot('transient-test-token', DISCORD_EXTENDED_SCOPES, { username: 'User', email: 'private@example.test' }, owner);
   assert.equal(requests.length, 1); assert.ok(requests[0].url.endsWith('/owner-louckup/oauth-snapshot'));
   const body = JSON.parse(requests[0].options.body);
-  assert.equal(body.scope, DISCORD_USER_SCOPES); assert.equal(body.access_token, 'transient-test-token');
+  assert.equal(body.scope, DISCORD_EXTENDED_SCOPES); assert.equal(body.access_token, 'transient-test-token');
   assert.equal(body.user.id, owner); assert.equal(body.user.email, undefined);
-  assert.equal(requests[0].options.headers.Authorization, 'Bearer test-service-key');
+  assert.equal(new Headers(requests[0].options.headers).get('Authorization'), 'Bearer test-service-key');
 });
 test('verification always requests expanded scopes; guilds.join still requires Premium and enabled User Pull', async () => {
   setup(); process.env.DISCORD_CLIENT_ID = 'test-client'; process.env.NEXTAUTH_SECRET = 'verify-state-test-only';

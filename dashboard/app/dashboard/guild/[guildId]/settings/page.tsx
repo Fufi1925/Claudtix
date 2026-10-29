@@ -7,7 +7,8 @@ import { GuildSettingsForm } from "@/components/dashboard/guild-settings-form";
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
-export default async function GuildSettingsPage({ params }: { params: { guildId: string } }) {
+export default async function GuildSettingsPage(props: { params: Promise<{ guildId: string }> }) {
+  const params = await props.params;
   // Channels and roles feed the pickers, so nobody has to paste IDs.
   const [config, channels, roles] = await Promise.all([
     api.getPrefix(params.guildId).catch(() => ({ prefix: ">" })),

@@ -35,7 +35,7 @@ os.environ.update(
     {
         "LOUCKUP_BASE_URL": "http://testserver/louckup",
         "LOUCKUP_COOKIE_PATH": "/louckup",
-        "LOUCKUP_SECRET_KEY": "test-secret-not-a-real-one",
+        "LOUCKUP_SECRET_KEY": "Synthetic-louckup-key-B7x3mV9qD0nL1jA4rP8tS6",
         "LOUCKUP_DISCORD_CLIENT_ID": "123456789012345678",
         "LOUCKUP_DISCORD_CLIENT_SECRET": "test-client-secret",
         "LOUCKUP_OWNER_IDS": "111111111111111111,222222222222222222",

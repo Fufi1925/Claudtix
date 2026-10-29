@@ -121,7 +121,7 @@ def seed_legacy():
 def run():
     import api.dependencies as dep
     from api.server import create_app
-    from fastapi.testclient import TestClient
+    from security_api_client import TestClient
 
     fake_bot = FakeBot()
     dep.set_bot(fake_bot)

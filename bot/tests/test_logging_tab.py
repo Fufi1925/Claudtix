@@ -237,7 +237,7 @@ def test_categories_match_the_cog():
 def build_client(cog, guild):
     import api.dependencies as dep
     from api.server import create_app
-    from fastapi.testclient import TestClient
+    from security_api_client import TestClient
 
     class ApiBot:
         user = type("U", (), {"id": 1})()

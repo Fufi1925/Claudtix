@@ -22,7 +22,7 @@ export function AnimatedCollapse({ open, id, children }: {
   const present = useMotionPresence(open);
   const root = useRef<HTMLDivElement | null>(null);
   const content = useRef<HTMLDivElement | null>(null);
-  const cancel = useRef<(() => void) | undefined>();
+  const cancel = useRef<(() => void) | undefined>(undefined);
   useClientLayoutEffect(() => {
     const node = root.current;
     if (!node) return;

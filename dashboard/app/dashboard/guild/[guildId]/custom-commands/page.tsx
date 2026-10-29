@@ -6,7 +6,8 @@ import { CustomCommandsPanel } from "@/components/dashboard/custom-commands-pane
 
 export const dynamic = "force-dynamic";
 
-export default async function CustomCommandsPage({ params }: { params: { guildId: string } }) {
+export default async function CustomCommandsPage(props: { params: Promise<{ guildId: string }> }) {
+  const params = await props.params;
   const config = await api.getPrefix(params.guildId).catch(() => ({ prefix: ">" }));
   return (
     <div className="max-w-4xl mx-auto space-y-6 pb-24">

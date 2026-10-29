@@ -14,7 +14,7 @@ export default function LoginSuccessPage() {
   const userId = session?.user?.id;
   const verified =
     status === "authenticated" &&
-    Boolean(userId && session?.accessToken && !session?.revoked);
+    Boolean(userId && session?.hasDiscordToken && !session?.revoked);
 
   useEffect(() => {
     if (status === "loading") return;

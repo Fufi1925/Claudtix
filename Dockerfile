@@ -65,7 +65,9 @@ RUN --mount=type=secret,id=proxy_ca \
     pip install --no-cache-dir -c /tmp/cloudtix-requirements/constraints.txt -r /tmp/cloudtix-requirements/requirements.txt -r /tmp/cloudtix-requirements/requirements-test.txt -r /tmp/cloudtix-requirements/louckup.txt && \
     pip check && \
     rm -rf /var/lib/apt/lists/* /tmp/cloudtix-requirements
-COPY --from=app-files /app/ /app/
+RUN groupadd --gid 10001 cloudtix && useradd --uid 10001 --gid 10001 --create-home cloudtix && \
+    mkdir -p /data && chown 10001:10001 /app /data
+COPY --from=app-files --chown=10001:10001 /app/ /app/
 
 # Environment
 ENV PYTHONUNBUFFERED=1
@@ -92,4 +94,5 @@ ENV DATA_DIR=/data
 
 EXPOSE 8080
 
+USER 10001:10001
 CMD ["./start.sh"]

@@ -1,3 +1,4 @@
+import { Youtube } from "@/components/ui/youtube-icon";
 /**
  * ╔══════════════════════════════════════════════════════════════════╗
  * ║                                                                  ║
@@ -89,7 +90,6 @@ import {
   Users,
   Volume2,
   X,
-  Youtube,
   Zap,
 } from "lucide-react";
 

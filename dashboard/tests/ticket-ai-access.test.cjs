@@ -1,3 +1,4 @@
+require('./security-fixture.cjs');
 const assert=require('node:assert/strict');const {test}=require('node:test');const fs=require('node:fs');const path=require('node:path');const Module=require('node:module');const ts=require('typescript');const {NextRequest}=require('next/server');
 const root=path.resolve(__dirname,'..'),resolve=Module._resolveFilename,compile=Module._extensions['.ts'],load=Module._load,fetch=global.fetch;
 let session={user:{id:'870179991462236170'}},allowed=true,calls=[];

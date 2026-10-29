@@ -16,11 +16,12 @@ const ApplicationsPanel = dynamicImport(
   { loading: () => <div className="h-96 w-full animate-pulse bg-slate-800/20 rounded-3xl" /> }
 );
 
-export default function ApplicationsPage({
-  params,
-}: {
-  params: { guildId: string };
-}) {
+export default async function ApplicationsPage(
+  props: {
+    params: Promise<{ guildId: string }>;
+  }
+) {
+  const params = await props.params;
   return (
     <div className="max-w-7xl mx-auto space-y-8 animate-in fade-in slide-in-from-bottom-2 duration-500">
       <DashboardHeadingContent><div>

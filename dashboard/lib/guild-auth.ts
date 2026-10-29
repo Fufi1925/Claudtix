@@ -1,3 +1,4 @@
+import { getDiscordAccessToken } from "./server-discord-token";
 import { fetchDashboardBan, rememberDashboardDenial } from "@/lib/auth-checks";
 import { backendApiBaseUrl, backendFetch } from "@/lib/backend-url";
 /**
@@ -255,11 +256,12 @@ export function hasManagePermission(guild: DiscordPartialGuild): boolean {
  */
 export async function managesGuildOnDiscord(guildId: string): Promise<boolean> {
   const session = await getServerSession(authOptions);
-  if (!session?.user?.id || !session.accessToken) return false;
+  const accessToken = await getDiscordAccessToken(session);
+  if (!session?.user?.id || !accessToken) return false;
   if (!/^\d{17,20}$/.test(String(guildId))) return false;
 
   try {
-    const guilds = await fetchUserGuilds(session.accessToken);
+    const guilds = await fetchUserGuilds(accessToken);
     const guild = guilds.find((g) => String(g.id) === String(guildId));
     return Boolean(guild && hasManagePermission(guild));
   } catch {
@@ -270,11 +272,12 @@ export async function managesGuildOnDiscord(guildId: string): Promise<boolean> {
 /** True only for Discord's actual server owner — administrator is not enough. */
 export async function ownsGuildOnDiscord(guildId: string): Promise<boolean> {
   const session = await getServerSession(authOptions);
-  if (!session?.user?.id || !session.accessToken) return false;
+  const accessToken = await getDiscordAccessToken(session);
+  if (!session?.user?.id || !accessToken) return false;
   if (!/^\d{17,20}$/.test(String(guildId))) return false;
 
   try {
-    const guilds = await fetchUserGuilds(session.accessToken);
+    const guilds = await fetchUserGuilds(accessToken);
     const guild = guilds.find((item) => String(item.id) === String(guildId));
     return guild?.owner === true;
   } catch {
@@ -408,7 +411,7 @@ export interface BanState {
 
 export async function fetchBanState(userId: string): Promise<BanState> {
   try { return await fetchDashboardBan(userId); }
-  catch { return { banned: false, reason: "" }; }
+  catch { throw new Error("Account security checks unavailable"); }
 }
 
 /** Records a sign-in with the bot and reports whether the user is banned. */
@@ -435,16 +438,16 @@ export async function recordLogin(
         path,
       }),
     });
-    if (!res.ok) return false;
+    if (!res.ok) throw new Error("Account security checks unavailable");
 
     const data = (await res.json()) as { banned?: boolean };
+    if (typeof data.banned !== "boolean") throw new Error("Invalid account security response");
     if (data.banned) {
       rememberDashboardDenial(userId);
     }
     return Boolean(data.banned);
   } catch {
-    // The bot API being down must not stop people from signing in.
-    return false;
+    throw new Error("Account security checks unavailable");
   }
 }
 
@@ -559,7 +562,8 @@ export async function verifyGuildAccess(guildId: string): Promise<GuildAccessRes
     return { allowed: true, status: 200, reason: "Accepted support case.", userId };
   }
 
-  if (!session.accessToken) {
+  const accessToken = await getDiscordAccessToken(session);
+  if (!accessToken) {
     return { allowed: false, status: 401, reason: "Discord session expired. Please sign in again.", userId };
   }
 
@@ -571,7 +575,7 @@ export async function verifyGuildAccess(guildId: string): Promise<GuildAccessRes
     return { allowed: true, status: 200, reason: "Guild-scoped dashboard team role.", userId };
   }
 
-  const guilds = await fetchUserGuilds(session.accessToken);
+  const guilds = await fetchUserGuilds(accessToken);
   const guild = guilds.find((g) => String(g.id) === String(guildId));
 
   if (!guild) {

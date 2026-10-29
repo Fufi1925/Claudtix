@@ -6,7 +6,7 @@ def test_guilds_seite_current_contract():
     assert_contracts(
         [('dashboard/app/dashboard/guilds/page.tsx',
           ('getServerSession(authOptions)',
-           'fetchUserGuildsStrict(session.accessToken)',
+           'fetchUserGuildsStrict(accessToken)',
            'GuildLoadRecovery',
            'GuildRecoveryReset',
            '<GuildGrid',

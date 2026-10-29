@@ -1,4 +1,6 @@
 "use client";
+import { Youtube } from "@/components/ui/youtube-icon";
+
 import { DashboardPrimaryAction } from "@/components/dashboard/dashboard-page-header";
 
 import { ModerationSection, ModerationField, moderationInput } from "@/components/dashboard/moderation-design";
@@ -19,7 +21,7 @@ import { WebsiteSelect } from "@/components/ui/website-select";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
   AlertTriangle, Cake, Calculator, Check, Clock, Gem, Hash, Info, Loader2,
-  Lock, Moon, Plus, RefreshCw, Save, Send, Trash2, Trophy, Users, Youtube,
+  Lock, Moon, Plus, RefreshCw, Save, Send, Trash2, Trophy, Users,
 } from "lucide-react";
 import { toast } from "sonner";
 import { api } from "@/lib/api";

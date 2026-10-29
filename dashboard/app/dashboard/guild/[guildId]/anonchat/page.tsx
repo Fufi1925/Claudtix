@@ -8,7 +8,8 @@ import { AnonChatPanel } from "@/components/dashboard/anonchat-panel";
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
-export default function AnonChatPage({ params }: { params: { guildId: string } }) {
+export default async function AnonChatPage(props: { params: Promise<{ guildId: string }> }) {
+  const params = await props.params;
   return (
     <div className="max-w-4xl mx-auto space-y-8 animate-in fade-in slide-in-from-bottom-2 duration-500">
       <DashboardHeadingContent><div>

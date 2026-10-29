@@ -12,6 +12,7 @@
 # ║                                                                  ║
 # ╚══════════════════════════════════════════════════════════════════╝
 
+from api.archive_jobs import archive_job, TemporaryArchiveResponse
 from fastapi import APIRouter, Depends, HTTPException, Request
 from api.metrics import latency_milliseconds
 from api.dependencies import get_bot
@@ -1279,70 +1280,43 @@ async def create_backup():
     return {"status": "success", **result}
 
 
-@router.get("/backups/live/download", summary="Download the current databases")
+@router.get("/backups/live/download", dependencies=[Depends(archive_job)], summary="Download the current databases")
 async def download_live():
-    import io
-    import zipfile
-    import glob
-
-    from fastapi.responses import StreamingResponse
-
-    from api.config_transfer import JSON_CONFIG_FILES, iter_database_files
-
-    buffer = io.BytesIO()
-    import tempfile
-    from api.umzug import _konsistente_kopie
-    with tempfile.TemporaryDirectory(prefix="cloudtix-live-export-") as directory, zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as archive:
-        # Keep the real relative path so the archive mirrors the layout.
-        for index, file_path in enumerate(iter_database_files()):
-            snapshot = os.path.join(directory, f"{index}.db")
-            _konsistente_kopie(file_path, snapshot)
-            archive.write(snapshot, file_path)
-        # The JSON config is part of a complete backup too.
-        for name in JSON_CONFIG_FILES:
-            if os.path.exists(name):
-                archive.write(name, name)
-    buffer.seek(0)
-
-    import time as _time
-
-    stamp = _time.strftime("%Y%m%d-%H%M%S")
-    return StreamingResponse(
-        buffer,
-        media_type="application/zip",
-        headers={"Content-Disposition": f'attachment; filename="live-{stamp}.zip"'},
-    )
+    # Same consistent, authenticated format as the complete migration export.
+    return await umzug_download()
 
 
-@router.get("/backups/{name}/download", summary="Download a backup as a zip")
+@router.get("/backups/{name}/download", dependencies=[Depends(archive_job)], summary="Download a backup as a zip")
 async def download_backup(name: str):
-    import io
-    import zipfile
-    import glob
-
-    from fastapi.responses import StreamingResponse
-
-    # Reject anything that could escape the backup directory.
+    import tempfile, zipfile
+    from api import archive_security as security
     if not name.replace("-", "").isalnum():
-        raise HTTPException(status_code=400, detail="Invalid backup name.")
-
-    path = os.path.join("db", "backups", name)
-    if not os.path.isdir(path):
-        raise HTTPException(status_code=404, detail="Backup not found.")
-
-    buffer = io.BytesIO()
-    with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as archive:
-        for file_path in glob.glob(os.path.join(path, "*")):
-            if os.path.isfile(file_path):
-                # JSON config was stored with "/" flattened to "__".
-                archive.write(file_path, os.path.basename(file_path))
-    buffer.seek(0)
-
-    return StreamingResponse(
-        buffer,
-        media_type="application/zip",
-        headers={"Content-Disposition": f'attachment; filename="backup-{name}.zip"'},
-    )
+        raise HTTPException(400, "Invalid backup name")
+    folder = os.path.join("db", "backups", name)
+    if not os.path.isdir(folder): raise HTTPException(404, "Backup not found")
+    files = [item for item in sorted(os.scandir(folder), key=lambda x: x.name) if item.is_file(follow_symlinks=False)]
+    if len(files) > security.MAX_ENTRIES - 1 or sum(item.stat().st_size for item in files) > security.MAX_EXPANDED:
+        raise HTTPException(413, "Backup exceeds archive limits")
+    output = tempfile.NamedTemporaryFile(prefix="cloudtix-backup-", suffix=".zip", delete=False)
+    try:
+        manifest = {"archiv_version": 3, "dateien": [item.name for item in files], "sha256": {}}
+        from api.umzug import _sha256, _konsistente_kopie
+        with tempfile.TemporaryDirectory(prefix="cloudtix-backup-snapshot-") as staging:
+            for item in files:
+                if item.stat().st_size > security.MAX_FILE: raise HTTPException(413, "Backup file exceeds limit")
+                target = os.path.join(staging, item.name)
+                _konsistente_kopie(item.path, target)
+                manifest["sha256"][item.name] = _sha256(target)
+            manifest["signature"] = security.sign(manifest)
+            with zipfile.ZipFile(output, "w", zipfile.ZIP_DEFLATED) as archive:
+                archive.writestr("umzug-info.json", json.dumps(manifest))
+                for item in files: archive.write(os.path.join(staging, item.name), item.name)
+        if output.tell() > security.MAX_UPLOAD: raise HTTPException(413, "Compressed archive exceeds limit")
+    except BaseException:
+        output.close(); os.unlink(output.name)
+        raise
+    finally: output.close()
+    return TemporaryArchiveResponse(output.name, filename=f"backup-{name}.zip", media_type="application/zip", headers={"Cache-Control": "no-store, private", "X-Content-Type-Options": "nosniff"})
 
 
 @router.delete("/backups/{name}", summary="Delete a backup")
@@ -1406,7 +1380,7 @@ async def export_all_config(include_user_data: bool = False):
     return StreamingResponse(
         _chunks(),
         media_type="application/json",
-        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+        headers={"Content-Disposition": f'attachment; filename="{filename}"', "Cache-Control": "no-store, private", "X-Content-Type-Options": "nosniff"},
     )
 
 
@@ -1456,6 +1430,9 @@ async def import_all_config(data: dict):
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 
     # Caches hold the old values until they are told otherwise.
+    from utils import privacy_tombstones
+    import asyncio
+    await asyncio.to_thread(privacy_tombstones.reapply)
     try:
         await feature_flags.load()
         feature_gates.invalidate_blacklist()
@@ -1527,6 +1504,11 @@ async def restore_backup(name: str):
     restored = 0
     failed: list[str] = []
     for path in files:
+        from utils import privacy_tombstones
+        if os.path.basename(path) == "security_actions.db":
+            privacy_tombstones.merge_ledger(path)
+            continue
+        if os.path.basename(path) == "security_limits.db": continue
         # Databases outside db/ are stored with their path flattened.
         target = db_path_from_key(os.path.basename(path))
         os.makedirs(os.path.dirname(target) or ".", exist_ok=True)
@@ -1803,7 +1785,7 @@ async def umzug_uebersicht():
     return umzug.baue_uebersicht()
 
 
-@router.get("/umzug/download", summary="Alles herunterladen")
+@router.get("/umzug/download", dependencies=[Depends(archive_job)], summary="Alles herunterladen")
 async def umzug_download():
     """
     Das komplette Archiv.
@@ -1831,7 +1813,7 @@ async def umzug_download():
             pass
         raise HTTPException(
             status_code=500,
-            detail=f"Umzug abgebrochen – nicht alle Daten konnten verifiziert werden: {exc}",
+            detail="Umzug abgebrochen – die Sicherung konnte nicht verifiziert werden.",
         ) from exc
     finally:
         if not puffer.closed:
@@ -1844,28 +1826,8 @@ async def umzug_download():
         "umzug_export", actor="dashboard", detail=f"{groesse} Bytes"
     )
 
-    def _haeppchen():
-        try:
-            with open(puffer.name, "rb") as f:
-                while True:
-                    stueck = f.read(1024 * 1024)
-                    if not stueck:
-                        break
-                    yield stueck
-        finally:
-            try:
-                os.remove(puffer.name)
-            except OSError:
-                pass
-
-    return StreamingResponse(
-        _haeppchen(),
-        media_type="application/zip",
-        headers={
-            "Content-Disposition": f'attachment; filename="{name}"',
-            "Content-Length": str(groesse),
-        },
-    )
+    return TemporaryArchiveResponse(puffer.name, filename=name, media_type="application/zip",
+        headers={"Cache-Control": "no-store, private", "X-Content-Type-Options": "nosniff"})
 
 
 async def _hochgeladenes_archiv(request: Request) -> str:
@@ -1883,27 +1845,35 @@ async def _hochgeladenes_archiv(request: Request) -> str:
     """
     import tempfile
 
-    ziel = tempfile.NamedTemporaryFile(suffix=".zip", delete=False)
+    import asyncio
+    from api.archive_security import MAX_UPLOAD, MAX_SECONDS
+    try:
+        declared = int(request.headers.get("content-length", "0"))
+    except ValueError:
+        raise HTTPException(400, "Invalid Content-Length")
+    if declared < 0 or declared > MAX_UPLOAD:
+        raise HTTPException(413, "Archive exceeds upload limit")
+    ziel = tempfile.NamedTemporaryFile(prefix="cloudtix-upload-", suffix=".zip", delete=False)
     geschrieben = 0
     try:
-        async for stueck in request.stream():
-            if stueck:
-                ziel.write(stueck)
+        async with asyncio.timeout(MAX_SECONDS):
+            async for stueck in request.stream():
                 geschrieben += len(stueck)
+                if geschrieben > MAX_UPLOAD:
+                    raise HTTPException(413, "Archive exceeds upload limit")
+                ziel.write(stueck)
+        if geschrieben == 0:
+            raise HTTPException(400, "Es kam keine Datei an.")
+        return ziel.name
+    except BaseException:
+        ziel.close()
+        os.unlink(ziel.name)
+        raise
     finally:
         ziel.close()
 
-    if geschrieben == 0:
-        try:
-            os.remove(ziel.name)
-        except OSError:
-            pass
-        raise HTTPException(status_code=400, detail="Es kam keine Datei an.")
 
-    return ziel.name
-
-
-@router.post("/umzug/pruefen", summary="Hochgeladenes Archiv ansehen")
+@router.post("/umzug/pruefen", dependencies=[Depends(archive_job)], summary="Hochgeladenes Archiv ansehen")
 async def umzug_pruefen(request: Request):
     """Sagt, was drin ist -- ohne irgendetwas zu veraendern."""
     from api import umzug
@@ -1920,7 +1890,7 @@ async def umzug_pruefen(request: Request):
             pass
 
 
-@router.post("/umzug/einspielen", summary="Archiv zurueckschreiben")
+@router.post("/umzug/einspielen", dependencies=[Depends(archive_job)], summary="Archiv zurueckschreiben")
 async def umzug_einspielen(request: Request, sicherung: bool = True):
     """
     Das Archiv wird zurueckgeschrieben; der bisherige Stand landet

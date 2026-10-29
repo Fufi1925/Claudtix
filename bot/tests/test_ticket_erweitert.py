@@ -182,7 +182,7 @@ def test_routen():
     """Sperre bleibt, Vorschau darf ohne Premium."""
     print("\nRouten")
 
-    from fastapi.testclient import TestClient
+    from security_api_client import TestClient
 
     from api.server import create_app
 

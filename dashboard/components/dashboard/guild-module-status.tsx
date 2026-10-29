@@ -24,7 +24,7 @@ export function GuildModuleStatus({ guildId, initialStates, children }: { guildI
   const [loadedPath, setLoadedPath] = useState<string | null>(seeded ? pathname : null);
   // Component-local only: reset with the user/guild layout, never share private
   // state across sessions. API authorization and writes always remain fresh.
-  const snapshots = useRef<{ guildId: string; values: Map<string, { enabled: boolean; expires: number }> }>();
+  const snapshots = useRef<{ guildId: string; values: Map<string, { enabled: boolean; expires: number }> } | undefined>(undefined);
   if (!snapshots.current || snapshots.current.guildId !== guildId) {
     snapshots.current = { guildId, values: new Map(Object.entries(initialStates || {}).map(([key, value]) =>
       [key, { enabled: value, expires: Date.now() + 10_000 }])) };

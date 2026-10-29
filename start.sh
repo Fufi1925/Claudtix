@@ -121,9 +121,7 @@ if [ -z "${LOUCKUP_OWNER_IDS:-}" ] && [ -n "${OWNER_IDS:-}" ]; then
 fi
 # Wie NEXTAUTH_SECRET: ohne festen Wert sind nach jedem Neustart alle
 # Louckup-Sessions ungueltig.
-if [ -z "${LOUCKUP_SECRET_KEY:-}" ] && [ -n "${DASHBOARD_API_KEY:-}" ]; then
-  export LOUCKUP_SECRET_KEY="$DASHBOARD_API_KEY"
-fi
+
 
 # The main dashboard may use new dedicated names or the legacy variables.
 # Dedicated values also repair every older main-dashboard OAuth route that
@@ -146,15 +144,8 @@ if [ -z "${UNIVERSITY_DISCORD_CLIENT_SECRET:-${MAIN_BOT_CLIENT_SECRET:-${DISCORD
 fi
 # IMPORTANT: NEXTAUTH_SECRET must be stable across restarts, otherwise every
 # restart invalidates all login cookies and users must authorize Discord again.
-if [ -z "${NEXTAUTH_SECRET:-}" ]; then
-  if [ -n "${DASHBOARD_API_KEY:-}" ]; then
-    export NEXTAUTH_SECRET="$DASHBOARD_API_KEY"
-    echo "🔑 NEXTAUTH_SECRET set from DASHBOARD_API_KEY for stable sessions"
-  else
-    export NEXTAUTH_SECRET=$(head -c 32 /dev/urandom | base64)
-    echo "⚠️ NEXTAUTH_SECRET generated automatically. Set it in Railway to keep sessions after restarts."
-  fi
-fi
+# Never synthesize/reuse a session identity. Missing configuration fails closed.
+PYTHONPATH="$(dirname "$0")/bot${PYTHONPATH:+:$PYTHONPATH}" python -c 'from utils.security_keys import require_key; require_key("DASHBOARD_API_KEY"); require_key("NEXTAUTH_SECRET"); require_key("LOUCKUP_SECRET_KEY")' || exit 1
 
 # Runtime API environment for the Dashboard server must be exported BEFORE
 # starting Next.js. The Dashboard itself runs on port 3000, but its server-side

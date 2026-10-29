@@ -2,6 +2,7 @@
 import asyncio
 from contextlib import nullcontext
 import json
+import os
 from pathlib import Path
 import re
 import sys
@@ -13,6 +14,8 @@ from unittest.mock import AsyncMock, Mock, patch
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 from utils import self_test_process as process
 from utils import system_self_test as checks
+os.environ["OWNER_IDS"] = "111111111111111111"
+os.environ["SELF_TEST_OWNER_IDS"] = "111111111111111111"
 
 
 class MemoryTests(unittest.TestCase):
@@ -187,7 +190,7 @@ class AuditTests(unittest.IsolatedAsyncioTestCase):
             if 'file' in kwargs:
                 sent.append((str(kwargs['view'].to_components()),json.loads(kwargs['file'].fp.read())))
             return SimpleNamespace(edit=AsyncMock())
-        message = SimpleNamespace(author=SimpleNamespace(id=checks.USER_ID,bot=False),guild=None,reply=reply)
+        message = SimpleNamespace(author=SimpleNamespace(id=111111111111111111,bot=False),guild=None,reply=reply)
         with patch.object(checks,'run',new=AsyncMock(return_value=report)):
             await SystemSelfTest(self.bot()).run_for(message)
         self.assertIn('Gesamtcheck unvollständig',sent[0][0])

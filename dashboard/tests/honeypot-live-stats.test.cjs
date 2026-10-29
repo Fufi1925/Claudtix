@@ -1,3 +1,4 @@
+require('./security-fixture.cjs');
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
@@ -10,7 +11,7 @@ function route(fetch) {
   const backend = { exports: {} };
   vm.runInNewContext(ts.transpileModule(fs.readFileSync(path.join(__dirname, "../lib/backend-url.ts"), "utf8"), {
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
-  }).outputText, { module: backend, exports: backend.exports, fetch, URL, AbortSignal, Headers, Response,
+  }).outputText, { module: backend, exports: backend.exports, require(name) { if (name === "./internal-claims") return require("../lib/internal-claims.ts"); throw new Error(name); }, fetch, URL, AbortSignal, Headers, Response,
     process: { env: { API_BASE_URL: "http://localhost:8080/api/v1" } } });
   const code = ts.transpileModule(fs.readFileSync(path.join(__dirname, "../app/api/honeypot-stats/route.ts"), "utf8"), {
     compilerOptions: { module: ts.ModuleKind.CommonJS },
@@ -26,7 +27,7 @@ function route(fetch) {
 test("public live stats proxy exposes aggregates without private backend fields", async () => {
   const GET = route(async (url, options) => {
     assert.equal(url, "http://localhost:8080/api/v1/honeypot/live-stats");
-    assert.equal(options.headers.Authorization, "Bearer test-only");
+    assert.equal(new Headers(options.headers).get("Authorization"), "Bearer test-only");
     assert.equal(options.cache, "no-store");
     return { ok: true, json: async () => ({
       total_moderations: 123, total_servers: 4, moderations_7d: 2, triggered_servers_7d: 1,

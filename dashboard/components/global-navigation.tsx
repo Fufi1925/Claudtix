@@ -30,7 +30,7 @@ export function GlobalNavigation() {
   const { data: session, status } = useSession();
   const signedIn =
     status === "authenticated" &&
-    Boolean(session?.user?.id && session.accessToken && !session.revoked);
+    Boolean(session?.user?.id && session.hasDiscordToken && !session.revoked);
   const showLogin = status !== "loading" && !signedIn;
   const loginHref = loginUrl("/dashboard");
   const copy = (de: string, en: string) => (language === "en" ? en : de);

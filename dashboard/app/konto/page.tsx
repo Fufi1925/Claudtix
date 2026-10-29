@@ -1,3 +1,4 @@
+import { getDiscordAccessToken } from "@/lib/server-discord-token";
 import { websiteLocale } from "@/lib/i18n/server-language";
 import Image from "next/image";
 import Link from "next/link";
@@ -32,23 +33,25 @@ function discordCreatedAt(id: string): Date | null {
   }
 }
 
+export default async function AccountPage() {
+  const locale = await websiteLocale();
 function formatDate(value: Date | null) {
-  return value ? new Intl.DateTimeFormat(websiteLocale(), { day: "2-digit", month: "long", year: "numeric" }).format(value) : "Nicht verfügbar";
+  return value ? new Intl.DateTimeFormat(locale, { day: "2-digit", month: "long", year: "numeric" }).format(value) : "Nicht verfügbar";
 }
 
 function number(value: number | null | undefined) {
-  return typeof value === "number" ? value.toLocaleString(websiteLocale()) : "—";
+  return typeof value === "number" ? value.toLocaleString(locale) : "—";
 }
 
 function formatTimestamp(value?: number | null) {
-  return value ? new Intl.DateTimeFormat(websiteLocale(), { day: "2-digit", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit" }).format(new Date(value * 1000)) : "Nicht verfügbar";
+  return value ? new Intl.DateTimeFormat(locale, { day: "2-digit", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit" }).format(new Date(value * 1000)) : "Nicht verfügbar";
 }
 
 function remainingDays(value?: number | null) {
   return value ? Math.max(0, Math.ceil((value * 1000 - Date.now()) / 86_400_000)) : 0;
 }
 
-export default async function AccountPage() {
+
   const session = await getServerSession(authOptions);
   if (!session?.user?.id) {
     return <><SiteNav /><AccountLoginGate /></>;
@@ -61,7 +64,8 @@ export default async function AccountPage() {
   let stats: Awaited<ReturnType<typeof api.getMyAccountStats>> | null = null;
   let premium: any = null;
 
-  const discordHeaders = session.accessToken ? { Authorization: `Bearer ${session.accessToken}` } : undefined;
+  const accessToken = await getDiscordAccessToken(session);
+  const discordHeaders = accessToken ? { Authorization: `Bearer ${accessToken}` } : undefined;
 
   await Promise.all([
     (async () => {

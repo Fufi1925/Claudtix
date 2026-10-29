@@ -1,3 +1,4 @@
+import { requireSecurityKey } from "./security-keys";
 import { createHmac, randomBytes, timingSafeEqual } from "crypto";
 
 export type VerifyLanguage = "de" | "en";
@@ -15,11 +16,7 @@ export type VerifyResult = {
 };
 
 function secret(): string {
-  const value =
-    process.env.VERIFICATION_OAUTH_SECRET || process.env.NEXTAUTH_SECRET;
-  if (!value)
-    throw new Error("VERIFICATION_OAUTH_SECRET or NEXTAUTH_SECRET is required");
-  return value;
+  return requireSecurityKey("VERIFICATION_OAUTH_SECRET");
 }
 
 function encode(value: unknown): string {
@@ -27,7 +24,7 @@ function encode(value: unknown): string {
 }
 
 function signature(body: string): string {
-  return createHmac("sha256", secret()).update(body).digest("base64url");
+  return createHmac("sha256", secret()).update("cloudtix:verification-oauth:v2:" + body).digest("base64url");
 }
 
 function readSigned<T>(token: string): T | null {

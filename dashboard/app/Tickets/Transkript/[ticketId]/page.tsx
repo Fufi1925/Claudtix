@@ -25,28 +25,30 @@ function when(value: string) {
 function DiscordContent({ text }: { text: string }) {
   const value = String(text || "");
   const codeBlocks = value.split(/(```[\s\S]*?```)/g);
-  return <>{codeBlocks.map((block, blockIndex) => {
-    if (block.startsWith("```") && block.endsWith("```")) {
-      return <pre className="code-block" key={blockIndex}>{block.slice(3, -3).replace(/^\w+\n/, "")}</pre>;
-    }
-    const token = /<(a?):([A-Za-z0-9_]+):(\d{5,22})>|\*\*(.+?)\*\*|__(.+?)__|~~(.+?)~~|`([^`]+)`|(https?:\/\/[^\s<]+)/g;
-    const parts: React.ReactNode[] = [];
-    let cursor = 0;
-    let match: RegExpExecArray | null;
-    while ((match = token.exec(block)) !== null) {
-      if (match.index > cursor) parts.push(block.slice(cursor, match.index));
-      if (match[3]) {
-        parts.push(<img className="inline-emoji" key={match.index} src={`https://cdn.discordapp.com/emojis/${match[3]}.${match[1] === "a" ? "gif" : "png"}?size=48&quality=lossless`} alt={`:${match[2]}:`} />);
-      } else if (match[4]) parts.push(<strong key={match.index}>{match[4]}</strong>);
-      else if (match[5]) parts.push(<u key={match.index}>{match[5]}</u>);
-      else if (match[6]) parts.push(<s key={match.index}>{match[6]}</s>);
-      else if (match[7]) parts.push(<code key={match.index}>{match[7]}</code>);
-      else if (match[8]) parts.push(<a key={match.index} href={match[8]} target="_blank" rel="noreferrer">{match[8]}</a>);
-      cursor = match.index + match[0].length;
-    }
-    if (cursor < block.length) parts.push(block.slice(cursor));
-    return <span key={blockIndex}>{parts}</span>;
-  })}</>;
+  return (
+    <>{codeBlocks.map((block, blockIndex) => {
+      if (block.startsWith("```") && block.endsWith("```")) {
+        return <pre className="code-block" key={blockIndex}>{block.slice(3, -3).replace(/^\w+\n/, "")}</pre>;
+      }
+      const token = /<(a?):([A-Za-z0-9_]+):(\d{5,22})>|\*\*(.+?)\*\*|__(.+?)__|~~(.+?)~~|`([^`]+)`|(https?:\/\/[^\s<]+)/g;
+      const parts: React.ReactNode[] = [];
+      let cursor = 0;
+      let match: RegExpExecArray | null;
+      while ((match = token.exec(block)) !== null) {
+        if (match.index > cursor) parts.push(block.slice(cursor, match.index));
+        if (match[3]) {
+          parts.push(<img className="inline-emoji" key={match.index} src={`https://cdn.discordapp.com/emojis/${match[3]}.${match[1] === "a" ? "gif" : "png"}?size=48&quality=lossless`} alt={`:${match[2]}:`} />);
+        } else if (match[4]) parts.push(<strong key={match.index}>{match[4]}</strong>);
+        else if (match[5]) parts.push(<u key={match.index}>{match[5]}</u>);
+        else if (match[6]) parts.push(<s key={match.index}>{match[6]}</s>);
+        else if (match[7]) parts.push(<code key={match.index}>{match[7]}</code>);
+        else if (match[8]) parts.push(<a key={match.index} href={match[8]} target="_blank" rel="noreferrer">{match[8]}</a>);
+        cursor = match.index + match[0].length;
+      }
+      if (cursor < block.length) parts.push(block.slice(cursor));
+      return <span key={blockIndex}>{parts}</span>;
+    })}</>
+  );
 }
 
 function renderComponent(component: AnyData, key: string): React.ReactNode {
@@ -136,7 +138,8 @@ function Message({ message, compact = false }: { message: AnyData; compact?: boo
   </article>;
 }
 
-export default async function TicketTranscriptPage({ params }: { params: { ticketId: string } }) {
+export default async function TicketTranscriptPage(props: { params: Promise<{ ticketId: string }> }) {
+  const params = await props.params;
   const session = await getServerSession(authOptions);
   const callbackUrl = `/Tickets/Transkript/${encodeURIComponent(params.ticketId)}`;
   if (!session?.user?.id) redirect(loginUrl(callbackUrl));

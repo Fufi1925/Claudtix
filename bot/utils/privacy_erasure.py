@@ -503,7 +503,10 @@ def _update(path: str, table: str, sql: str, params: tuple) -> int:
 
 def erase_subject(user_id: str, username: str = "") -> dict[str, int]:
     """Remove account/profile data while preserving the documented exceptions."""
+    ensure()
     uid = str(user_id)
+    from utils import privacy_tombstones
+    privacy_tombstones.mark(uid)
     digest = subject_hash(uid)
     anon = f"deleted:{digest}"
     # SQLite INTEGER accepts text, but the web-application reader casts its key

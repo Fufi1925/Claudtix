@@ -60,6 +60,7 @@ Umzugsarchiv kommt per Upload ins System.
 from __future__ import annotations
 
 import hashlib
+from api import archive_security as security
 import io
 import json
 import os
@@ -71,7 +72,7 @@ import zipfile
 
 # Wie das Archiv aufgebaut ist. Steht in der Datei selbst, damit ein
 # spaeterer Stand ein aelteres Archiv noch lesen kann.
-ARCHIV_VERSION = 2
+ARCHIV_VERSION = 3
 
 #: Name der Beschreibungsdatei im Archiv.
 INFO_NAME = "umzug-info.json"
@@ -136,7 +137,9 @@ def _ist_sicher(name: str) -> bool:
     if len(name) > 1 and name[1] == ":":
         return False
     teile = name.replace("\\", "/").split("/")
-    if any(t in ("..", "") for t in teile):
+    if any(t in ("..", ".", "") for t in teile):
+        return False
+    if len(name) > 512 or "\\" in name or "\x00" in name:
         return False
     return True
 
@@ -319,16 +322,26 @@ def _ist_sqlite(pfad: str) -> bool:
         return False
 
 
-def _konsistente_kopie(quelle: str, ziel: str) -> None:
+def _konsistente_kopie(quelle: str, ziel: str, *, deadline=None, max_bytes=None) -> None:
     """Copy one persistent file; SQLite is snapshotted through its backup API."""
     os.makedirs(os.path.dirname(ziel), exist_ok=True)
+    def check(size):
+        if (max_bytes is not None and size > max_bytes) or (deadline is not None and time.monotonic() > deadline):
+            raise ValueError("Snapshot size or time limit exceeded")
+    check(os.path.getsize(quelle))
     if not _ist_sqlite(quelle):
-        shutil.copy2(quelle, ziel)
+        with open(quelle, "rb") as source, open(ziel, "wb") as target:
+            copied = 0
+            for block in iter(lambda: source.read(1024 * 1024), b""):
+                copied += len(block); check(copied); target.write(block)
+        shutil.copystat(quelle, ziel)
         return
     source = sqlite3.connect(f"file:{os.path.abspath(quelle)}?mode=ro", uri=True)
     destination = sqlite3.connect(ziel)
     try:
-        source.backup(destination)
+        def progress(status, remaining, total):
+            check(total * source.execute("PRAGMA page_size").fetchone()[0])
+        source.backup(destination, pages=256, progress=progress)
         destination.commit()
     finally:
         destination.close()
@@ -365,24 +378,41 @@ def schreibe_archiv_nach(ziel):
     if not dateien:
         raise RuntimeError("Keine persistenten Dateien gefunden; Archiv wird nicht erstellt.")
 
+    if len(dateien) > security.MAX_ENTRIES - 1:
+        raise ValueError("Too many export files")
+    deadline = time.monotonic() + security.MAX_SECONDS
     with tempfile.TemporaryDirectory(prefix="umzug-snapshot-") as snapshot:
         manifest: dict[str, str] = {}
+        total = 0
         for rel in dateien:
             quelle = _voller_pfad(rel)
             if not os.path.isfile(quelle):
                 raise RuntimeError(f"Pflichtdatei waehrend des Exports verschwunden: {rel}")
             kopie = os.path.join(snapshot, *rel.split("/"))
             try:
-                _konsistente_kopie(quelle, kopie)
+                _konsistente_kopie(quelle, kopie, deadline=deadline, max_bytes=min(security.MAX_FILE, security.MAX_EXPANDED-total))
+                total += os.path.getsize(kopie)
             except Exception as exc:
                 raise RuntimeError(f"{rel} konnte nicht vollstaendig gesichert werden: {exc}") from exc
             manifest[rel] = _sha256(kopie)
 
         info = _info_block(dateien, manifest)
-        with zipfile.ZipFile(ziel, "w", zipfile.ZIP_DEFLATED, allowZip64=True) as archiv:
-            archiv.writestr(INFO_NAME, json.dumps(info, ensure_ascii=False, indent=2))
+        info["signature"] = security.sign(info)
+        if len(dateien) > security.MAX_ENTRIES - 1 or sum(os.path.getsize(os.path.join(snapshot, *r.split('/'))) for r in dateien) > security.MAX_EXPANDED:
+            raise ValueError("Export exceeds configured archive limits")
+        # Stored entries cannot accidentally create a ZIP-bomb ratio from a
+        # legitimate sparse database. Export limits equal import limits.
+        metadata = json.dumps(info, ensure_ascii=False, indent=2).encode()
+        if len(metadata) > security.MAX_MANIFEST:
+            raise ValueError("Export manifest exceeds limit")
+        with zipfile.ZipFile(ziel, "w", zipfile.ZIP_STORED, allowZip64=False) as archiv:
+            archiv.writestr(INFO_NAME, metadata)
             for rel in dateien:
-                archiv.write(os.path.join(snapshot, *rel.split("/")), rel)
+                source = os.path.join(snapshot, *rel.split("/"))
+                if time.monotonic() > deadline or ziel.tell()+os.path.getsize(source)+512 > security.MAX_UPLOAD:
+                    raise ValueError("Export size or time limit exceeded")
+                archiv.write(source, rel)
+        security.check_container(ziel)
 
     # Read the finished ZIP back. Success is only returned if every expected
     # entry exists and is byte-for-byte identical to the staged snapshot.
@@ -393,7 +423,7 @@ def schreibe_archiv_nach(ziel):
         if namen != set(dateien):
             raise RuntimeError("Archiv-Pruefung fehlgeschlagen: Dateiliste ist unvollstaendig.")
         for rel, expected in manifest.items():
-            actual = hashlib.sha256(archiv.read(rel)).hexdigest()
+            actual = security.hash_entry(archiv, rel, deadline)
             if actual != expected:
                 raise RuntimeError(f"Archiv-Pruefung fehlgeschlagen: {rel} ist beschaedigt.")
     ziel.seek(0, os.SEEK_END)
@@ -410,10 +440,12 @@ def pruefe_archiv_datei(pfad: str) -> dict:
     ohnehin nur die Teile, die es gerade braucht.
     """
     try:
+        with open(pfad, "rb") as source: security.check_container(source)
         archiv = zipfile.ZipFile(pfad)
     except zipfile.BadZipFile as exc:
         raise ValueError(f"Das ist keine gueltige ZIP-Datei: {exc}") from exc
-    return _pruefe_offenes_archiv(archiv)
+    with archiv:
+        return _pruefe_offenes_archiv(archiv)
 
 
 def pruefe_archiv(rohdaten: bytes) -> dict:
@@ -423,22 +455,30 @@ def pruefe_archiv(rohdaten: bytes) -> dict:
     Sagt, was drin ist und was beim Einspielen passieren wuerde.
     """
     try:
-        archiv = zipfile.ZipFile(io.BytesIO(rohdaten))
+        source = io.BytesIO(rohdaten)
+        security.check_container(source)
+        archiv = zipfile.ZipFile(source)
     except zipfile.BadZipFile as exc:
         raise ValueError(f"Das ist keine gueltige ZIP-Datei: {exc}") from exc
-    return _pruefe_offenes_archiv(archiv)
+    with archiv:
+        return _pruefe_offenes_archiv(archiv)
 
 
 def _pruefe_offenes_archiv(archiv: zipfile.ZipFile) -> dict:
     """Die gemeinsame Auswertung -- egal, woher das Archiv kommt."""
+    security.check_entries(archiv, _ist_sicher)
+    deadline = time.monotonic() + security.MAX_SECONDS
     namen = [n for n in archiv.namelist() if not n.endswith("/")]
 
     info = {}
     if INFO_NAME in namen:
         try:
+            if archiv.getinfo(INFO_NAME).file_size > security.MAX_MANIFEST:
+                raise ValueError("Manifest too large")
             info = json.loads(archiv.read(INFO_NAME).decode("utf-8"))
-        except Exception:
-            info = {}
+            if not isinstance(info, dict): raise ValueError("Invalid manifest")
+        except Exception as error:
+            raise ValueError("Invalid archive manifest") from error
 
     nutzdateien = [n for n in namen if n != INFO_NAME]
     if len(nutzdateien) != len(set(nutzdateien)):
@@ -453,20 +493,19 @@ def _pruefe_offenes_archiv(archiv: zipfile.ZipFile) -> dict:
         )
 
     version = int(info.get("archiv_version") or 0)
+    if version not in (0, 1, 2, 3): raise ValueError("Unsupported archive schema")
+    authenticated = security.authenticate(info) if version == 3 else False
+    if version == 3 and not authenticated: raise ValueError("Archive signature is invalid")
     integritaet_geprueft = False
     if version >= 2:
         erwartet = info.get("dateien")
         hashes = info.get("sha256")
-        if not isinstance(erwartet, list) or set(erwartet) != set(sicher):
+        if not isinstance(erwartet, list) or any(not isinstance(n, str) for n in erwartet) or len(erwartet) != len(sicher) or set(erwartet) != set(sicher):
             raise ValueError("Das Archiv ist unvollstaendig: Dateiliste und Inhalt weichen ab.")
-        if not isinstance(hashes, dict) or set(hashes) != set(sicher):
+        if not isinstance(hashes, dict) or set(hashes) != set(sicher) or any(not isinstance(v, str) or len(v) != 64 or any(c not in '0123456789abcdef' for c in v) for v in hashes.values()):
             raise ValueError("Das Archiv hat kein vollstaendiges Pruefsummen-Verzeichnis.")
         for name in sicher:
-            digest = hashlib.sha256()
-            with archiv.open(name) as handle:
-                for block in iter(lambda: handle.read(1024 * 1024), b""):
-                    digest.update(block)
-            if digest.hexdigest() != hashes[name]:
+            if security.hash_entry(archiv, name, deadline) != hashes[name]:
                 raise ValueError(f"Pruefsumme falsch: {name}")
         integritaet_geprueft = True
 
@@ -495,6 +534,7 @@ def _pruefe_offenes_archiv(archiv: zipfile.ZipFile) -> dict:
         "ueberschreibt_anzahl": sum(1 for e in eintraege if e["ueberschreibt"]),
         "abgelehnt": unsicher,
         "integritaet_geprueft": integritaet_geprueft,
+        "authentisch": authenticated,
         "vollstaendig": bool(integritaet_geprueft and not unsicher),
         "abdeckung": info.get("abdeckung") or {},
     }
@@ -508,12 +548,9 @@ def spiele_datei_ein(
 
     Der Weg, den die API nimmt -- siehe pruefe_archiv_datei().
     """
-    return _spiele_ein(
-        zipfile.ZipFile(pfad),
-        pruefe_archiv_datei(pfad),
-        sicherung=sicherung,
-        verifiziert_erforderlich=verifiziert_erforderlich,
-    )
+    report = pruefe_archiv_datei(pfad)
+    with zipfile.ZipFile(pfad) as archive:
+        return _spiele_ein(archive, report, sicherung=sicherung, verifiziert_erforderlich=verifiziert_erforderlich)
 
 
 def spiele_archiv_ein(rohdaten: bytes, *, sicherung: bool = True) -> dict:
@@ -528,6 +565,26 @@ def spiele_archiv_ein(rohdaten: bytes, *, sicherung: bool = True) -> dict:
                        sicherung=sicherung)
 
 
+def _restore_target(name):
+    if not _ist_sicher(name): raise ValueError("Unsafe restore path")
+    root = name.split('/')[0]
+    sibling = next((folder for folder in GESCHWISTER_ORDNER if name.startswith(folder + '/')), None)
+    if sibling:
+        allowed_root = os.path.realpath(os.path.join(os.path.dirname(_daten_wurzel()), sibling))
+    elif root in GESCHWISTER_DATEI_ORDNER and name.count('/') == 1 and name.lower().endswith(PERSISTENTE_ENDUNGEN):
+        allowed_root = os.path.realpath(os.path.join(os.path.dirname(_daten_wurzel()), root))
+    elif root in ORDNER:
+        allowed_root = os.path.realpath(_voller_pfad(root))
+    elif '/' not in name and name.lower().endswith(PERSISTENTE_ENDUNGEN):
+        allowed_root = os.path.realpath(_daten_wurzel())
+    else:
+        raise ValueError("Archive contains a non-persistent destination")
+    target = _voller_pfad(name)
+    if os.path.islink(target) or os.path.commonpath([allowed_root, os.path.realpath(target)]) != allowed_root:
+        raise ValueError("Unsafe restore destination")
+    return target
+
+
 def _spiele_ein(
     archiv: zipfile.ZipFile,
     bericht: dict,
@@ -536,6 +593,9 @@ def _spiele_ein(
     verifiziert_erforderlich: bool = False,
 ) -> dict:
     """Das eigentliche Zurueckschreiben -- gemeinsam fuer beide Wege."""
+    if verifiziert_erforderlich and not bericht.get("authentisch") and os.getenv("ALLOW_UNSIGNED_BACKUP_RESTORE", "false").lower() != "true":
+        archiv.close()
+        raise ValueError("Unsigned legacy backup: explicit offline-approved migration opt-in required")
     if verifiziert_erforderlich and not bericht.get("vollstaendig"):
         archiv.close()
         raise ValueError(
@@ -543,6 +603,12 @@ def _spiele_ein(
             "Bitte auf dem alten Konto ein neues Umzugsarchiv erstellen."
         )
 
+    # Validate every destination before the first write, including sibling data.
+    try:
+        targets = {item["pfad"]: _restore_target(item["pfad"]) for item in bericht["dateien"]}
+    except BaseException:
+        archiv.close()
+        raise
     sicherungs_ordner = ""
     sicherungs_fehler = []
     if sicherung:
@@ -566,9 +632,22 @@ def _spiele_ein(
     geschrieben: list[str] = []
     fehlgeschlagen: list[str] = []
 
+    deadline = time.monotonic() + security.MAX_SECONDS
     for eintrag in bericht["dateien"]:
         name = eintrag["pfad"]
-        ziel = _voller_pfad(name)
+        ziel = targets[name]
+        privacy_tombstones = security.privacy_ledger
+        if name == privacy_tombstones.PROTECTED_FILE:
+            # Never roll back audit/nonces/tombstones by replacing the ledger.
+            with tempfile.NamedTemporaryFile(suffix=".db") as ledger:
+                with archiv.open(name) as source:
+                    shutil.copyfileobj(source, ledger, length=1024*1024)
+                ledger.flush()
+                privacy_tombstones.merge_ledger(ledger.name)
+            geschrieben.append(name)
+            continue
+        if time.monotonic() > deadline:
+            raise ValueError("Restore deadline exceeded")
         try:
             ordner = os.path.dirname(ziel)
             if ordner:
@@ -578,7 +657,12 @@ def _spiele_ein(
             # an der richtigen Stelle.
             vorlaeufig = f"{ziel}.umzug-neu"
             with archiv.open(name) as quelle, open(vorlaeufig, "wb") as senke:
-                shutil.copyfileobj(quelle, senke, length=1024 * 1024)
+                copied = 0
+                for block in iter(lambda: quelle.read(1024 * 1024), b""):
+                    copied += len(block)
+                    if copied > security.MAX_FILE or time.monotonic() > deadline: raise ValueError("Restore resource limit")
+                    senke.write(block)
+            os.chmod(vorlaeufig, 0o600)
             from database.runtime import restore_payload
             with open(vorlaeufig, "rb") as handle:
                 handled = restore_payload(ziel, handle.read())
@@ -615,7 +699,10 @@ def _spiele_ein(
             + (f". Sicherheitskopie: {sicherungs_ordner}" if sicherungs_ordner else "")
         )
 
+    privacy_tombstones = security.privacy_ledger
+    erasures = privacy_tombstones.reapply()
     return {
+        "wiederangewendete_loeschungen": erasures,
         "geschrieben": len(geschrieben),
         "dateien": geschrieben,
         "fehlgeschlagen": [],

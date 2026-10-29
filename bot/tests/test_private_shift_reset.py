@@ -22,12 +22,17 @@ from utils import team_operations as shifts, operations_store as planning
 from utils import private_shift_reset as command, shift_logs, dm_preferences
 
 NS = types.SimpleNamespace
+OWNER = 111111111111111111
 
 
 class PrivateShiftResetTests(unittest.IsolatedAsyncioTestCase):
     async def asyncSetUp(self):
         self.tmp = tempfile.TemporaryDirectory()
+        from utils import maintenance_security, owner_louckup
         self.patches = [
+            patch.dict(os.environ, {'OWNER_IDS': str(OWNER), 'MAINTENANCE_OWNER_IDS': str(OWNER), 'MAINTENANCE_CONFIRM_SECRET': 'Synthetic-shift-key-B6v1aP8qL0nD4tM2xJ7rS9', 'OWNER_LOUCKUP_TOTP_SECRET': 'GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ'}),
+            patch.object(maintenance_security, 'DB_PATH', str(Path(self.tmp.name) / 'audit.db')),
+            patch.object(owner_louckup, 'DB_PATH', str(Path(self.tmp.name) / 'owners.db')),
             patch.object(shifts, "DB_PATH", str(Path(self.tmp.name) / "shifts.db")),
             patch.object(shifts, "_schema_lock", asyncio.Lock()),
             patch.object(shifts, "_locks", {}),
@@ -36,6 +41,8 @@ class PrivateShiftResetTests(unittest.IsolatedAsyncioTestCase):
         ]
         for p in self.patches:
             p.start()
+        self.original_cwd = os.getcwd()
+        os.chdir(self.tmp.name)
         self.guild = NS(id=100, name="Test server")
         self.panel = AsyncMock(return_value=True)
         self.bot = NS(get_guild=lambda gid: self.guild if gid == 100 else None,
@@ -44,9 +51,16 @@ class PrivateShiftResetTests(unittest.IsolatedAsyncioTestCase):
     async def asyncTearDown(self):
         for p in reversed(self.patches):
             p.stop()
+        os.chdir(self.original_cwd)
         self.tmp.cleanup()
 
-    def message(self, content=">clear-shift 100", *, uid=command.USER_ID, guild=None, bot=False):
+    def message(self, content=">clear-shift 100", *, uid=OWNER, guild=None, bot=False):
+        if content == ">clear-shift 100":
+            from utils import maintenance_security, owner_louckup
+            import time
+            token = maintenance_security.challenge(uid, 100) if str(uid) in maintenance_security.owners() else 'unauthorized'
+            code = owner_louckup.totp(owner_louckup.authenticator_key(), int(time.time())//30)
+            content += " " + token + " " + code
         return NS(content=content, author=NS(id=uid, bot=bot), guild=guild,
                   channel=NS(send=AsyncMock()))
 

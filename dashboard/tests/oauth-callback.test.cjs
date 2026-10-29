@@ -1,3 +1,4 @@
+require('./security-fixture.cjs');
 /* Exercises NextAuth's real Discord callback against a local OAuth server. */
 const assert = require('node:assert/strict');
 const { test } = require('node:test');
@@ -74,7 +75,7 @@ async function roundtrip(mode = 'ok') {
       assert(jar['__Secure-next-auth.session-token'], 'callback must issue a real signed session');
       const session = await AuthHandler({ options, req: { action: 'session', method: 'GET', headers: {}, cookies: jar, query: {} } });
       assert.equal(session.body.user.id, '111');
-      assert.equal(session.body.accessToken, 'test-access');
+      assert.equal(session.body.accessToken, undefined); assert.equal(session.body.refreshToken, undefined); assert.equal(session.body.hasDiscordToken, true);
       assert.deepEqual(errors, []);
     } else {
       assert.equal(new URL(response.redirect).searchParams.get('error'), 'OAuthCallback');

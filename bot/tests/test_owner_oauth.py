@@ -120,7 +120,7 @@ class CollectionTests(unittest.IsolatedAsyncioTestCase):
         db = sqlite3.connect(store.DB_PATH)
         db.execute('CREATE TABLE louckup_oauth (user_id TEXT PRIMARY KEY,profile TEXT,guilds TEXT,scopes TEXT,source TEXT,captured INTEGER,expires INTEGER,complete INTEGER)')
         db.execute('INSERT INTO louckup_oauth VALUES(?,?,?,?,?,?,?,?)',
-                   (USER, json.dumps({'id': USER, 'username': 'Legacy'}), '[]', '["identify","guilds"]', 'dashboard', 100, 9999999999, 1))
+                   (USER, json.dumps({'id': USER, 'username': 'Legacy'}), '[]', '["identify","guilds"]', 'dashboard', int(__import__('time').time()), 9999999999, 1))
         db.commit(); db.close()
         snapshot = store.oauth_snapshot(USER)
         self.assertEqual(snapshot['profile']['username'], 'Legacy')

@@ -1,3 +1,4 @@
+require('./security-fixture.cjs');
 const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),Module=require('node:module'),ts=require('typescript'),{NextRequest}=require('next/server');
 const root=path.resolve(__dirname,'..'),resolve=Module._resolveFilename,compile=Module._extensions['.ts'],load=Module._load,originalFetch=global.fetch;
 let session={user:{id:'1303627964734246944'}},canManage=true,calls=[];
@@ -44,6 +45,6 @@ test('only known routes, JSON and same-origin writes are forwarded',async()=>{
 test('reads and mutations derive actor from the session, never the browser',async()=>{
  calls=[];
  for(const [parts,method,body] of [[[],'GET'],[[],'PUT',{actor:'999',enabled:true}],[['panel'],'POST',{actor:'999'}],[['entries',rid,'end'],'POST',{actor:'999'}]])assert.equal((await request(parts,method,body)).status,200);
- for(const call of calls){assert.equal(new URL(call.url).searchParams.get('actor'),session.user.id);assert.equal(call.options.headers['X-Firewall-Actor'],session.user.id);}
+ for(const call of calls){assert.equal(new URL(call.url).searchParams.get('actor'),session.user.id);assert.equal(new Headers(call.options.headers).get('X-Firewall-Actor'),session.user.id);}
  for(const call of calls.slice(1))assert.equal(JSON.parse(call.options.body).actor,session.user.id);
 });

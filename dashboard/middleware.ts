@@ -1,3 +1,5 @@
+import { trustedIngress } from "@/lib/trusted-ingress";
+import { signedActorHeader } from "@/lib/internal-claims";
 import { backendApiBaseUrl } from "@/lib/backend-url";
 import { fetchSessionRevokedBefore, fetchDashboardBan } from "@/lib/auth-checks";
 import { websiteOrigin } from "@/lib/website";
@@ -91,18 +93,18 @@ function maintenanceGate(request: NextRequest): NextResponse | null {
 const API_BASE_URL = backendApiBaseUrl();
 
 async function isSessionValid(userId: string, issuedAtMs: number): Promise<boolean> {
-  if (!issuedAtMs) return true; // Existing sessions are upgraded by the NextAuth JWT callback.
+  if (!issuedAtMs) return false;
   try {
     const before = await fetchSessionRevokedBefore(userId);
     return !before || issuedAtMs > before;
   } catch {
-    return true; // Preserve existing outage policy, without caching a failed read.
+    throw new Error("Security service unavailable");
   }
 }
 
 async function isBanned(userId: string): Promise<{ banned: boolean; reason: string }> {
   try { return await fetchDashboardBan(userId); }
-  catch { return { banned: false, reason: "" }; }
+  catch { throw new Error("Security service unavailable"); }
 }
 
 /** The signed-in checks, unchanged. Only runs on the protected paths. */
@@ -121,10 +123,12 @@ const authGate = withAuth(
     }
 
     const issuedAtMs = Number(request.nextauth?.token?.sessionIssuedAtMs || 0);
-    const [valid, { banned, reason }] = await Promise.all([
+    let checked: [boolean, { banned: boolean; reason: string }];
+    try { checked = await Promise.all([
       isSessionValid(String(userId), issuedAtMs),
       isBanned(String(userId)),
-    ]);
+    ]); } catch { return NextResponse.json({ detail: "Security checks temporarily unavailable" }, { status: 503, headers: { "Retry-After": "5", "Cache-Control": "no-store" } }); }
+    const [valid, { banned, reason }] = checked;
     if (!valid) {
       if (request.nextUrl.pathname.startsWith("/api/")) {
         return NextResponse.json({ detail: "Session revoked." }, { status: 401 });
@@ -232,25 +236,31 @@ async function firewallGate(request: NextRequest): Promise<NextResponse | null> 
   const path = request.nextUrl.pathname;
   if (path.startsWith("/_next/") || path === "/favicon.ico" || path === "/firewall-blocked") return null;
   const key = process.env.DASHBOARD_API_KEY || "";
-  if (!key) return null;
-  const ip = (request.headers.get("cf-connecting-ip") || request.headers.get("x-real-ip") || (request.headers.get("x-forwarded-for") || "unknown").split(",")[0]).trim();
+  const critical = needsAuth(path, request.method) || path.startsWith("/api/owner-louckup") || !["GET", "HEAD"].includes(request.method);
+  const unavailable = () => critical ? NextResponse.json({ detail: "Security checks temporarily unavailable" }, { status: 503, headers: { "Retry-After": "5", "Cache-Control": "no-store" } }) : null;
+  if (!key) return unavailable();
+  const { ip, country } = trustedIngress(request.headers);
   try {
     const token = await getToken({ req: request, secret: getAuthSecret() });
     const actorId = String(token?.sub || "");
-    const ownerIds=(process.env.ADMIN_IDS || process.env.OWNER_IDS || process.env.NEXT_PUBLIC_ADMIN_IDS || "").split(",").map(v=>v.trim());
+    const ownerIds=(process.env.OWNER_IDS || "").split(",").map(v=>v.trim());
+    const url = new URL(`${API_BASE_URL}/firewall/check`);
+    const headers: Record<string,string> = { "Content-Type": "application/json", Authorization: `Bearer ${key}`, "X-Firewall-Client-IP": ip };
+    const body = JSON.stringify({ ip, method: request.method, path, user_agent: request.headers.get("user-agent") || "", country, actor_id: actorId, actor_is_owner: ownerIds.includes(actorId) });
+    headers["X-Cloudtix-Actor"] = await signedActorHeader(url, "POST", "service", false, headers, body, "oauth");
     const response = await fetch(`${API_BASE_URL}/firewall/check`, {
       method: "POST", cache: "no-store", signal: AbortSignal.timeout(1500),
-      headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}`, "X-Firewall-Client-IP": ip },
-      body: JSON.stringify({ ip, method: request.method, path, user_agent: request.headers.get("user-agent") || "", country: request.headers.get("cf-ipcountry") || request.headers.get("x-vercel-ip-country") || "", actor_id: actorId, actor_is_owner: ownerIds.includes(actorId) }),
+      headers, body,
     });
-    if (!response.ok) return null;
+    if (!response.ok) return unavailable();
     const decision = await response.json() as { allowed?: boolean; reason?: string };
-    if (decision.allowed !== false) return null;
+    if (decision.allowed === true) return null;
+    if (decision.allowed !== false) return unavailable();
     if (path.startsWith("/api/")) return NextResponse.json({ detail: decision.reason || "Firewall block", firewall: true }, { status: 403 });
     const blocked = new URL("/firewall-blocked", request.url);
     blocked.searchParams.set("reason", (decision.reason || "Anfrage blockiert").slice(0, 180));
     return NextResponse.rewrite(blocked);
-  } catch { return null; } // Firewall backend outages must not take the website down.
+  } catch { return unavailable(); }
 }
 
 export default async function middleware(request: NextRequest, event: any) {

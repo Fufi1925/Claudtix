@@ -7,7 +7,7 @@ def test_dashboard_home_current_contract():
         [('dashboard/app/dashboard/page.tsx', ('redirect("/dashboard/guilds")',), ()),
          ('dashboard/app/dashboard/guilds/page.tsx',
           ('getServerSession(authOptions)',
-           'fetchUserGuildsStrict(session.accessToken)',
+           'fetchUserGuildsStrict(accessToken)',
            'fetchDelegatedGuilds(session.user.id)',
            'api.listGuilds()',
            'GuildLoadRecovery',

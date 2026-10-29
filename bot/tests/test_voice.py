@@ -902,7 +902,7 @@ async def test_api(store):
     import api.dependencies as dep
     from api.db_manager import db_manager
     from api.server import create_app
-    from fastapi.testclient import TestClient
+    from security_api_client import TestClient
 
     guild = FakeGuild()
     guild._roles[ROLE_OK] = FakeRole(ROLE_OK, "In Voice", 5)
@@ -1101,8 +1101,15 @@ def test_setup_overview():
           '"invc.db", "vcrole_roles"' in src)
     check("custom roles count the named commands, not the reqrole row",
           '"customrole.db", "custom_roles"' in src)
-    check("a database outside db/ can be found at all",
-          "os.path.exists(db_file)" in src)
+    from utils.dashboard_reads import module_counts
+    import sqlite3
+    with tempfile.TemporaryDirectory() as folder:
+        database = os.path.join(folder, "outside.db")
+        with sqlite3.connect(database) as db:
+            db.execute("CREATE TABLE guild_setup(guild_id INTEGER, join_channel_id INTEGER)")
+            db.execute("INSERT INTO guild_setup VALUES(7701,123)")
+        count = module_counts([("j2c", "Join to Create", database, "guild_setup", "join_channel_id IS NOT NULL", "j2c")], 7701)
+        check("a database outside db/ can be found at all", count == [1], str(count))
 
 
 async def run():

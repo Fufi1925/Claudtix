@@ -1,9 +1,12 @@
+import { signedActorHeader, serviceWriteAllowed } from "./internal-claims";
 /** Server-selected backend only. Never build it from a request Host/header. */
 export function backendApiBaseUrl(): string {
   const raw = process.env.API_BASE_URL || `http://127.0.0.1:${process.env.PORT || 8080}/api/v1`;
+  let parsed: URL;
+  try { parsed = new URL(raw); } catch { throw new Error("Invalid API_BASE_URL"); }
+  if (!["http:", "https:"].includes(parsed.protocol) || parsed.username || parsed.password || parsed.search || parsed.hash) throw new Error("Invalid API_BASE_URL");
   if (process.env.VERCEL === "1") {
-    let url: URL;
-    try { url = new URL(raw); } catch { throw new Error("API_BASE_URL must be an HTTPS backend URL"); }
+    const url = parsed;
     if (url.protocol !== "https:" || url.username || url.password || url.search || url.hash ||
         url.pathname.replace(/\/$/, "") !== "/api/v1" ||
         ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname) || url.hostname.endsWith(".internal")) {
@@ -25,7 +28,13 @@ export async function backendFetch(input: string | URL, init: RequestInit = {}):
     url.pathname += "/";
   }
   const redirect = init.redirect === "manual" && /^\/louckup(?:\/|$)/.test(url.pathname) ? "manual" : "error";
-  const response = await fetch(url.toString(), { ...init, cache: "no-store", redirect,
+  const headers = new Headers(init.headers);
+  const method = (init.method || "GET").toUpperCase();
+  if (!headers.has("X-Cloudtix-Actor") && serviceWriteAllowed(url.pathname, method)) {
+    headers.set("X-Cloudtix-Actor", await signedActorHeader(url, method, "service", false,
+      Object.fromEntries(headers.entries()), typeof init.body === "string" ? init.body : undefined, "oauth"));
+  }
+  const response = await fetch(url.toString(), { ...init, headers, cache: "no-store", redirect,
     signal: init.signal || AbortSignal.timeout(25_000) });
   // Node fetch decodes gzip/br/deflate but retains their wire headers. Never
   // forward a compressed Content-Length for its now-decoded stream; RP's

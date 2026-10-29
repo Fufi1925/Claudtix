@@ -14,6 +14,8 @@
 
 from __future__ import annotations
 import asyncio
+from utils.role_id_lists import parse_role_ids
+import json
 import discord
 from utils.emoji import CROSS, ICONS_WARNING, TICK
 import aiosqlite
@@ -233,7 +235,7 @@ class AutoRole(commands.Cog):
                 data = await cursor.fetchone()
         
         if data:
-            humans = eval(data[0])
+            humans = parse_role_ids(data[0])
             if role.id in humans:
                 view = CV2(f"{ICONS_WARNING} Access Denied", f"{role.mention} is already in human autoroles.")
             elif len(humans) >= 10:
@@ -241,13 +243,13 @@ class AutoRole(commands.Cog):
             else:
                 humans.append(role.id)
                 async with aiosqlite.connect(DATABASE_PATH) as db:
-                    await db.execute("UPDATE autorole SET humans = ? WHERE guild_id = ?", (str(humans), ctx.guild.id))
+                    await db.execute("UPDATE autorole SET humans = ? WHERE guild_id = ?", (json.dumps(humans), ctx.guild.id))
                     await db.commit()
                 view = CV2(f"{TICK} Success", f"{role.mention} has been added to human autoroles.")
         else:
             humans = [role.id]
             async with aiosqlite.connect(DATABASE_PATH) as db:
-                await db.execute("INSERT INTO autorole (guild_id, humans, bots) VALUES (?, ?, ?)", (ctx.guild.id, str(humans), '[]'))
+                await db.execute("INSERT INTO autorole (guild_id, humans, bots) VALUES (?, ?, ?)", (ctx.guild.id, json.dumps(humans), '[]'))
                 await db.commit()
             view = CV2(f"{TICK} Success", f"{role.mention} has been added to human autoroles.")
 
@@ -266,13 +268,13 @@ class AutoRole(commands.Cog):
                 data = await cursor.fetchone()
 
         if data:
-            humans = eval(data[0])
+            humans = parse_role_ids(data[0])
             if role.id not in humans:
                 view = CV2(f"{CROSS} Error", f"{role.mention} is not in human autoroles.")
             else:
                 humans.remove(role.id)
                 async with aiosqlite.connect(DATABASE_PATH) as db:
-                    await db.execute("UPDATE autorole SET humans = ? WHERE guild_id = ?", (str(humans), ctx.guild.id))
+                    await db.execute("UPDATE autorole SET humans = ? WHERE guild_id = ?", (json.dumps(humans), ctx.guild.id))
                     await db.commit()
                 view = CV2(f"{TICK} Success", f"{role.mention} has been removed from human autoroles.")
         else:
@@ -304,7 +306,7 @@ class AutoRole(commands.Cog):
                 data = await cursor.fetchone()
         
         if data:
-            bots = eval(data[0])
+            bots = parse_role_ids(data[0])
             if role.id in bots:
                 view = CV2(f"{ICONS_WARNING} Access Denied", f"{role.mention} is already in bot autoroles.")
             elif len(bots) >= 10:
@@ -312,13 +314,13 @@ class AutoRole(commands.Cog):
             else:
                 bots.append(role.id)
                 async with aiosqlite.connect(DATABASE_PATH) as db:
-                    await db.execute("UPDATE autorole SET bots = ? WHERE guild_id = ?", (str(bots), ctx.guild.id))
+                    await db.execute("UPDATE autorole SET bots = ? WHERE guild_id = ?", (json.dumps(bots), ctx.guild.id))
                     await db.commit()
                 view = CV2(f"{TICK} Success", f"{role.mention} has been added to bot autoroles.")
         else:
             bots = [role.id]
             async with aiosqlite.connect(DATABASE_PATH) as db:
-                await db.execute("INSERT INTO autorole (guild_id, humans, bots) VALUES (?, ?, ?)", (ctx.guild.id, '[]', str(bots)))
+                await db.execute("INSERT INTO autorole (guild_id, humans, bots) VALUES (?, ?, ?)", (ctx.guild.id, '[]', json.dumps(bots)))
                 await db.commit()
             view = CV2(f"{TICK} Success", f"{role.mention} has been added to bot autoroles.")
 
@@ -337,13 +339,13 @@ class AutoRole(commands.Cog):
                 data = await cursor.fetchone()
 
         if data:
-            bots = eval(data[0])
+            bots = parse_role_ids(data[0])
             if role.id not in bots:
                 view = CV2(f"{CROSS} Error", f"{role.mention} is not in bot autoroles.")
             else:
                 bots.remove(role.id)
                 async with aiosqlite.connect(DATABASE_PATH) as db:
-                    await db.execute("UPDATE autorole SET bots = ? WHERE guild_id = ?", (str(bots), ctx.guild.id))
+                    await db.execute("UPDATE autorole SET bots = ? WHERE guild_id = ?", (json.dumps(bots), ctx.guild.id))
                     await db.commit()
                 view = CV2(f"{TICK} Success", f"{role.mention} has been removed from bot autoroles.")
         else:

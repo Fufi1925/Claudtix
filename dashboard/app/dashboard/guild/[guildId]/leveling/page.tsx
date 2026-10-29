@@ -8,7 +8,8 @@ import { LevelingPanel } from "@/components/dashboard/leveling-panel";
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
-export default function LevelingPage({ params }: { params: { guildId: string } }) {
+export default async function LevelingPage(props: { params: Promise<{ guildId: string }> }) {
+  const params = await props.params;
   return (
     <div className="max-w-5xl mx-auto space-y-8 animate-in fade-in slide-in-from-bottom-2 duration-500">
       <DashboardHeadingContent><div>

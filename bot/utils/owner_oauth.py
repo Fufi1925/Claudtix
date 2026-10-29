@@ -100,3 +100,10 @@ async def _collect(data: dict, token: str, capture_id: str):
             'guilds.members.read' not in scopes or data['memberships_complete']) else 'partial'
         try: store.capture_oauth(data, capture_id=capture_id)
         except Exception: pass
+
+
+def erase(user_id):
+    # Cancellation scheduled on the task's own loop; capture_id prevents resurrection.
+    task = _jobs.pop(str(user_id), None)
+    if task and not task.done(): task.get_loop().call_soon_threadsafe(task.cancel)
+    store.erase_oauth(str(user_id))

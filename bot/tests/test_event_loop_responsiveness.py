@@ -163,19 +163,19 @@ class WebsiteIndependenceTests(unittest.IsolatedAsyncioTestCase):
             walk_commands=lambda: [], latency=.1,
         )
         try:
-            with patch.dict(os.environ, {'DASHBOARD_API_KEY': 'local-loop-test'}), \
+            with patch.dict(os.environ, {'DASHBOARD_API_KEY': 'Synthetic-loop-key-Q8n2xD4aP9mL1tB7rV0sJ6'}), \
                     patch.object(account_preferences, 'get', return_value={'theme': 'dark'}), \
                     patch.object(account_security, 'revoked_before', return_value=0), \
                     patch.object(dashboard_settings, 'revoked_before', return_value=0), \
                     patch.object(cookie_consent, 'record', return_value={'ok':True,'neu':True,'consent':{}}):
                 async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url='http://test') as client:
                     for path in ('/bot/numbers', '/bot/account/123/preferences', '/bot/account/123/session-valid'):
-                        response = await asyncio.wait_for(client.get('/api/v1'+path, headers={'Authorization':'Bearer local-loop-test'}), 1)
+                        response = await asyncio.wait_for(client.get('/api/v1'+path, headers={'Authorization':'Bearer Synthetic-loop-key-Q8n2xD4aP9mL1tB7rV0sJ6'}), 1)
                         self.assertEqual(response.status_code, 200, response.text)
                     rejected = await asyncio.wait_for(client.get('/api/v1/bot/numbers'), 1)
                     self.assertEqual(rejected.status_code, 401)
                     response = await asyncio.wait_for(client.post('/api/v1/cookies/consent',
-                        headers={'Authorization':'Bearer local-loop-test'}, json={'besucher_id':'12345678-1234-4234-8234-123456789abc'}), 1)
+                        headers={'Authorization':'Bearer Synthetic-loop-key-Q8n2xD4aP9mL1tB7rV0sJ6'}, json={'besucher_id':'12345678-1234-4234-8234-123456789abc'}), 1)
                     self.assertEqual(response.status_code, 200, response.text)
                     self.assertFalse(release.is_set())
         finally:

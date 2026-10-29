@@ -23,7 +23,8 @@ router = APIRouter(dependencies=[Depends(service_guard)])
 def owner_guard(request: Request):
     actor = request.headers.get('x-louckup-actor', '')
     binding = request.headers.get('x-louckup-session', '')
-    if actor not in store.owner_ids():
+    claim = getattr(request.state, 'trusted_actor', None) or {}
+    if claim.get('service') != 'bff' or claim.get('actor') != actor or actor not in store.owner_ids():
         raise HTTPException(403, 'Owner access required')
     if len(binding) != 64 or any(c not in '0123456789abcdef' for c in binding):
         raise HTTPException(401, 'Dashboard session required')

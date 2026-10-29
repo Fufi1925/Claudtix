@@ -357,12 +357,12 @@ def test_dead_defaults_are_gone():
         check(f"{dead} is no longer a default", dead not in src,
               "this host does not answer")
 
-    check("there is more than one candidate",
-          src.count("serenetia") >= 2,
-          "a single host means a single point of failure again")
-    check("the environment variable still wins",
-          'os.getenv("LAVALINK_HOST"' in src,
-          "your own node must take precedence over the public ones")
+    from unittest.mock import patch
+    from utils.lavalink_config import nodes
+    with patch.dict(os.environ, {}, clear=True):
+        check("no public node is contacted by default", nodes() == [])
+    with patch.dict(os.environ, {"LAVALINK_HOST": "https://owned.example.test", "LAVALINK_PASSWORD": "synthetic-private-lavalink-password"}, clear=True):
+        check("the explicit TLS provider is retained", nodes() == [("https://owned.example.test", "synthetic-private-lavalink-password")])
     # A fire-and-forget task can be collected mid-connection.
     check("each attempt is kept referenced",
           "self._lavalink_tasks.append(task)" in src)

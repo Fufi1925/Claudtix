@@ -15,6 +15,7 @@ from api import server
 
 
 async def check():
+    os.environ["NEXTAUTH_URL"] = "https://cloudtix.up.railway.app"
     app = server.create_app()
     proxy = next(route.endpoint for route in app.routes if getattr(route, "path", "") == "/{path:path}")
     calls = []

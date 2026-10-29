@@ -1,3 +1,4 @@
+import { getDiscordAccessToken } from "@/lib/server-discord-token";
 import { DashboardPrimaryAction, DashboardTabFrame } from "@/components/dashboard/dashboard-page-header";
 import { DashboardCoinSummary } from "@/components/coins/dashboard-summary";
 import { GuildLoadRecovery, GuildRecoveryReset } from "@/components/dashboard/guild-load-recovery";
@@ -22,7 +23,8 @@ const BOT_INVITE_URL =
 export default async function GuildsPage() {
   const session = await getServerSession(authOptions);
 
-  if (!session || !session.accessToken) {
+  const accessToken = await getDiscordAccessToken(session);
+  if (!session || !accessToken) {
     redirect(loginUrl("/dashboard/guilds"));
   }
 
@@ -35,7 +37,7 @@ export default async function GuildsPage() {
   const [botResult, delegatedResult, discordResult] = await Promise.allSettled([
     api.listGuilds(),
     session.user?.id ? fetchDelegatedGuilds(session.user.id) : Promise.resolve([]),
-    fetchUserGuildsStrict(session.accessToken),
+    fetchUserGuildsStrict(accessToken),
   ]);
   if (botResult.status === "fulfilled") botGuilds = botResult.value;
   else botError = botResult.reason?.message || "Bot-Server konnten nicht geladen werden.";

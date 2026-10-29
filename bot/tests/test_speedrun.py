@@ -44,7 +44,7 @@ def test_routes_exist():
         check(f"{path} gibt es", path in paths, str(sorted(paths)))
 
     # Und sie haengen wirklich unter /api/v1, nicht nur im Router.
-    from fastapi.testclient import TestClient
+    from security_api_client import TestClient
     from api.server import create_app
 
     client = TestClient(create_app())
@@ -57,7 +57,7 @@ def test_missing_configuration_says_what_is_missing():
     """Ohne die zwei Variablen muss klar sein, welche fehlt."""
 
     print("\nFehlende Einrichtung")
-    from fastapi.testclient import TestClient
+    from security_api_client import TestClient
     from api.server import create_app
 
     old_url = os.environ.pop("TEMPLATE_BOT_URL", None)

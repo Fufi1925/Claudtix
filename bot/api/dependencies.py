@@ -72,19 +72,15 @@ def get_bot():
     return _bot_instance
 
 
-def _allow_keyless() -> bool:
-    """
-    Whether requests without an API key are acceptable.
-
-    Only true when no key is configured at all, which is the local development
-    case. In every deployment DASHBOARD_API_KEY is set and the key is required.
-    Set ALLOW_KEYLESS_API=false to forbid this even locally.
-    """
-    if os.getenv("CLOUDTIX_HOSTING_PROFILE") == "wispbyte":
+def _allow_keyless(request=None) -> bool:
+    from utils.security_keys import explicit_local_development
+    import ipaddress
+    if request is None or not explicit_local_development() or os.getenv("DASHBOARD_API_KEY"):
         return False
-    if os.getenv("ALLOW_KEYLESS_API", "true").strip().lower() != "true":
+    try:
+        return ipaddress.ip_address(request.client.host).is_loopback
+    except (ValueError, AttributeError):
         return False
-    return not os.getenv("DASHBOARD_API_KEY")
 
 
 # Die Routen, die der Template-Bot mit seinem eigenen Token erreichen
@@ -125,15 +121,16 @@ def _is_partner_request(request: Request) -> bool:
     """
     path = request.url.path.rstrip("/")
 
-    passt = any(
-        request.method == methode and stueck.rstrip("/") in path
-        for methode, stueck in PARTNER_ROUTES
-    )
+    import re
+    path = path.removeprefix("/api/v1")
+    passt = ((request.method == "GET" and re.fullmatch(r"/premium/check/[1-9][0-9]{0,19}", path) is not None)
+             or (request.method == "POST" and path == "/premium/grant"))
     if not passt:
         return False
 
     expected = os.getenv("PREMIUM_PARTNER_TOKEN", "").strip()
-    if not expected:
+    from utils.security_keys import strong
+    if not strong(expected):
         return False
 
     supplied = (request.headers.get("x-partner-token") or "").strip()
@@ -172,12 +169,18 @@ def verify_api_key(
     api_key = os.getenv("DASHBOARD_API_KEY")
 
     if not api_key:
-        if _allow_keyless():
+        if _allow_keyless(request):
             return "no-key-configured"
         raise HTTPException(
             status_code=503,
             detail="Server misconfigured: DASHBOARD_API_KEY is not set.",
         )
+
+    from utils.security_keys import require_key
+    try:
+        require_key("DASHBOARD_API_KEY")
+    except RuntimeError:
+        raise HTTPException(503, "Server API authentication is not securely configured") from None
 
     if credentials is None or not credentials.credentials:
         raise HTTPException(

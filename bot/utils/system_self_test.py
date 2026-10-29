@@ -19,7 +19,11 @@ import discord
 from discord.ext import tasks
 
 BOT_ROOT = Path(__file__).resolve().parents[1]
-USER_ID = 1303627964734246944
+def authorized(user_id):
+    from utils.owner_louckup import owner_ids
+    configured = {x.strip() for x in os.getenv('SELF_TEST_OWNER_IDS', '').split(',') if x.strip()}
+    return str(user_id) in (configured & owner_ids())
+
 TRIGGER = '>test-all'
 log = logging.getLogger(__name__)
 

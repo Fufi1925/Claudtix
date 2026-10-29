@@ -6,7 +6,7 @@ import re
 
 import discord
 
-USER_ID = 1303627964734246944
+from utils import maintenance_security as security
 TRIGGER = ">clear-shift"
 
 
@@ -19,13 +19,13 @@ async def handle_message(message, bot):
     if not is_command(message.content):
         return False
     # Consume silently for everyone else, even other bot owners or server admins.
-    if message.guild is not None or message.author.bot or message.author.id != USER_ID:
+    if message.guild is not None or message.author.bot or str(message.author.id) not in security.owners():
         return True
 
     from utils import dm_preferences, team_operations
     from utils.panels import Panel
 
-    de = dm_preferences.language(USER_ID) == "de"
+    de = dm_preferences.language(message.author.id) == "de"
 
     async def notice(german, english):
         try:
@@ -37,7 +37,7 @@ async def handle_message(message, bot):
             pass  # Never send maintenance errors to a public fallback/log channel.
 
     parts = message.content.strip().split()
-    if len(parts) != 2 or not re.fullmatch(r"[0-9]{1,19}", parts[1]) or not 0 < int(parts[1]) < 2**63:
+    if len(parts) not in (2, 4) or not re.fullmatch(r"[0-9]{1,19}", parts[1]) or not 0 < int(parts[1]) < 2**63:
         await notice("Verwendung: `>clear-shift SERVER-ID`", "Usage: `>clear-shift SERVER-ID`")
         return True
     guild_id = int(parts[1])
@@ -47,13 +47,26 @@ async def handle_message(message, bot):
                      "This server is unavailable to this bot. Nothing was deleted.")
         return True
 
+    if len(parts) == 2:
+        try:
+            token = security.challenge(message.author.id, guild_id)
+            await notice(f"Bestätige innerhalb von 120 Sekunden per DM: `>clear-shift {guild_id} {token} TOTP-CODE`. Vorher wird eine Sicherung erstellt.",
+                         f"Confirm within 120 seconds in this DM: `>clear-shift {guild_id} {token} TOTP-CODE`. A recovery backup is required.")
+        except Exception:
+            await notice("Wartungsbestätigung nicht konfiguriert.", "Maintenance confirmation is not configured.")
+        return True
     try:
+        await asyncio.to_thread(security.authorize, message.author.id, guild_id, parts[2], parts[3])
+        await asyncio.to_thread(security.recovery_copy, team_operations.DB_PATH, message.author.id, guild_id)
+        await asyncio.to_thread(security.audit, message.author.id, guild_id, "shift_reset_started")
         async with asyncio.timeout(30):
             counts = await team_operations.clear_shift_data(guild_id)
     except Exception:
         await notice("Die Löschung konnte nicht abgeschlossen werden. Bitte erneut versuchen.",
                      "The reset could not be completed. Please try again.")
         return True
+
+    await asyncio.to_thread(security.audit, message.author.id, guild_id, "shift_reset_completed")
 
     # Edit the existing panel silently; never emit ordinary shift-end events.
     refreshed = False

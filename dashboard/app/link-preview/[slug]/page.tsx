@@ -6,7 +6,8 @@ import { websiteOrigin } from "@/lib/website";
 export const dynamic = "force-dynamic";
 
 /** Public marketing HTML only; never import authenticated pages or APIs here. */
-export function generateMetadata({ params }: { params: { slug: string } }) {
+export async function generateMetadata(props: { params: Promise<{ slug: string }> }) {
+  const params = await props.params;
   const page = previewBySlug(params.slug);
   if (!page) notFound();
   return {
@@ -15,11 +16,12 @@ export function generateMetadata({ params }: { params: { slug: string } }) {
   };
 }
 
-export default function LinkPreviewPage({
-  params,
-}: {
-  params: { slug: string };
-}) {
+export default async function LinkPreviewPage(
+  props: {
+    params: Promise<{ slug: string }>;
+  }
+) {
+  const params = await props.params;
   const page = previewBySlug(params.slug);
   if (!page) notFound();
   return (

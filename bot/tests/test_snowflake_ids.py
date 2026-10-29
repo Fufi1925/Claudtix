@@ -36,7 +36,7 @@ def run():
     import api.dependencies as dep
     from api.schemas import LevelingUpdate, TicketUpdate
     from api.server import create_app
-    from fastapi.testclient import TestClient
+    from security_api_client import TestClient
 
     class FakeBot:
         user = type("U", (), {"name": "Bot", "id": 1})()

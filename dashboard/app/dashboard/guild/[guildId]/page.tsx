@@ -6,7 +6,7 @@ import { DashboardHeadingContent } from "@/components/dashboard/dashboard-page-h
 /** Compact server overview and configuration transfer. */
 
 import { websiteLocale, useWebsiteLocale } from "@/lib/i18n/locale";
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, use } from "react";
 import Link from "next/link";
 import { useSession } from "next-auth/react";
 import {
@@ -58,11 +58,12 @@ interface StatusPayload {
   };
 }
 
-export default function GuildOverviewPage({
-  params,
-}: {
-  params: { guildId: string };
-}) {
+export default function GuildOverviewPage(
+  props: {
+    params: Promise<{ guildId: string }>;
+  }
+) {
+  const params = use(props.params);
   useWebsiteLocale();
   const { data: session } = useSession();
   const [data, setData] = useState<StatusPayload | null>(null);

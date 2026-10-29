@@ -1,7 +1,7 @@
 "use client";
 import { DashboardHeadingContent, DashboardPrimaryAction } from "@/components/dashboard/dashboard-page-header";
 
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useRef, useState, use } from "react";
 import { useRouter } from "next/navigation";
 import { Bot, Check, Loader2, Send, ShieldCheck, Sparkles, X } from "lucide-react";
 import { toast } from "sonner";
@@ -35,7 +35,8 @@ function operationText(operation: any) {
   return "Dashboard-Einstellung ändern";
 }
 
-export default function DashboardAiPage({ params }: { params: { guildId: string } }) {
+export default function DashboardAiPage(props: { params: Promise<{ guildId: string }> }) {
+  const params = use(props.params);
   const router = useRouter();
   const { language } = useLanguage();
   const [accessChecked, setAccessChecked] = useState(false);

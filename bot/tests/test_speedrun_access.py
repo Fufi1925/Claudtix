@@ -621,7 +621,7 @@ def test_the_admin_routes_are_not_guild_ids():
 
     print("\nDie Admin-Routen kollidieren nicht mit guild_id")
 
-    from fastapi.testclient import TestClient
+    from security_api_client import TestClient
 
     from api.server import create_app
 

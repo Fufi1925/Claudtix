@@ -195,7 +195,7 @@ def test_hilfsfunktion():
           "hasManagePermission(guild)" in rumpf,
           "sonst zaehlt blosse Mitgliedschaft als Verwaltungsrecht")
     check("sie holt die Serverliste selbst",
-          "fetchUserGuilds(session.accessToken)" in rumpf)
+          "fetchUserGuilds(accessToken)" in rumpf)
 
     # Im Zweifel NEIN. Ein Ausfall der Discord-API darf niemandem
     # Rechte geben, die er nicht hat.

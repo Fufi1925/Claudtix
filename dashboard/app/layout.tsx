@@ -81,8 +81,8 @@ const baseMetadata: Metadata = {
   },
 };
 
-export function generateMetadata(): Metadata {
-  const page = previewBySlug(headers().get("x-cloudtix-public-page") || "");
+export async function generateMetadata(): Promise<Metadata> {
+  const page = previewBySlug((await headers()).get("x-cloudtix-public-page") || "");
   return page
     ? { ...baseMetadata, ...linkPreviewMetadata(page) }
     : baseMetadata;
@@ -109,9 +109,9 @@ export default async function RootLayout({
   children: React.ReactNode;
 }>) {
   const language: Language =
-    cookies().get("website-language")?.value === "de" ? "de" : "en";
+    (await cookies()).get("website-language")?.value === "de" ? "de" : "en";
   const previewPage = previewBySlug(
-    headers().get("x-cloudtix-public-page") || "",
+    (await headers()).get("x-cloudtix-public-page") || "",
   );
   const preview = previewPage ? await pageComponentEmbed(previewPage) : null;
   const structuredData = previewPage

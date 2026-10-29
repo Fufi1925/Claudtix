@@ -17,7 +17,6 @@ from discord.ext import commands, tasks
 import discord
 import aiohttp
 import json
-import jishaku
 import asyncio
 import os
 import random
@@ -68,6 +67,10 @@ class universitybot(commands.AutoShardedBot):
         self._np_loaded = False
         from utils.custom_bot_scope import install_http_guard
         install_http_guard(self)
+
+    async def is_owner(self, user):
+        # discord.py otherwise falls back to Discord application/team owners.
+        return user.id in OWNER_IDS
 
     @property
     def guilds(self):
@@ -148,8 +151,8 @@ class universitybot(commands.AutoShardedBot):
             from utils.private_shift_reset import is_command
             if args[0].guild is None and is_command(args[0].content) and coro != self.on_message:
                 return None
-            from utils.system_self_test import TRIGGER, USER_ID
-            if args[0].author.id == USER_ID and args[0].content.strip().casefold() == TRIGGER and coro != self.on_message:
+            from utils.system_self_test import TRIGGER, authorized
+            if authorized(args[0].author.id) and args[0].content.strip().casefold() == TRIGGER and coro != self.on_message:
                 return None
 
         if event_name == 'on_message' and args and args[0].guild is None:

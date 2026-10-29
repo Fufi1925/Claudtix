@@ -110,6 +110,7 @@ export function UmzugPanel() {
   const [bericht, setBericht] = useState<Pruefbericht | null>(null);
   const [rohdaten, setRohdaten] = useState<File | null>(null);
   const [ergebnis, setErgebnis] = useState<any>(null);
+  const [totp, setTotp] = useState("");
   const [alleZeigen, setAlleZeigen] = useState(false);
   const dateiRef = useRef<HTMLInputElement>(null);
 
@@ -137,6 +138,7 @@ export function UmzugPanel() {
     setFortschritt("Das Archiv wird gepackt …");
     try {
       const antwort = await fetch("/api/bot/admin/umzug/download", {
+        headers: { "X-Dashboard-Maintenance-Totp": totp },
         cache: "no-store",
       });
       if (!antwort.ok) {
@@ -223,7 +225,7 @@ export function UmzugPanel() {
     try {
       const antwort = await fetch("/api/bot/admin/umzug/einspielen", {
         method: "POST",
-        headers: { "Content-Type": "application/zip" },
+        headers: { "Content-Type": "application/zip", "X-Dashboard-Maintenance-Totp": totp },
         body: rohdaten,
       });
       const daten = await antwort.json();
@@ -248,6 +250,9 @@ export function UmzugPanel() {
 
   return (
     <div className="space-y-4">
+      <label className="block text-sm text-slate-300">Owner-TOTP für Download oder Wiederherstellung (je Aktion neuer Code)
+        <input type="password" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={totp} onChange={e => setTotp(e.target.value.replace(/\D/g, ""))} className="ml-3 rounded border bg-transparent p-2" />
+      </label>
       {/* ── Kopf ──────────────────────────────────────────────────── */}
       <div className="rounded-2xl border border-primary/40 cloudtix-workspace-card bg-[#151515] p-5">
         <div className="flex items-start gap-3">

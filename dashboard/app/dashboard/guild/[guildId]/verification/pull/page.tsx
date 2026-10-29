@@ -2,13 +2,14 @@
 
 import { ModerationHeader } from "@/components/dashboard/moderation-design";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, use } from "react";
 import Link from "next/link";
 import { Crown, Link2, Loader2, Lock, Sparkles } from "lucide-react";
 import { UserPullPanel } from "@/components/dashboard/user-pull-panel";
 import { api } from "@/lib/api";
 
-export default function Page({ params }: { params: { guildId: string } }) {
+export default function Page(props: { params: Promise<{ guildId: string }> }) {
+  const params = use(props.params);
   const [premium, setPremium] = useState<boolean | null>(null);
 
   useEffect(() => {

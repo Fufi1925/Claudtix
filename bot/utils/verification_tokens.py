@@ -146,9 +146,8 @@ def expire_cached_tokens():
             _access.pop(uid, None)
 
 def _oauth_token_key() -> bytes:
-    secret = (os.getenv("OAUTH_TOKEN_SECRET") or os.getenv("DASHBOARD_API_KEY") or "").strip()
-    if not secret:
-        raise RuntimeError("OAUTH_TOKEN_SECRET or DASHBOARD_API_KEY is required")
+    from utils.security_keys import require_key
+    secret = require_key("OAUTH_TOKEN_SECRET")
     return hashlib.sha256(("university-pull:" + secret).encode()).digest()
 
 
@@ -162,26 +161,44 @@ def _token_keystream(key: bytes, nonce: bytes, length: int) -> bytes:
 
 
 def encrypt_refresh_token(token: str) -> str:
-    key = _oauth_token_key()
-    nonce = secrets.token_bytes(16)
-    plain = token.encode()
-    cipher = bytes(a ^ b for a, b in zip(plain, _token_keystream(key, nonce, len(plain))))
-    tag = hmac.new(key, nonce + cipher, hashlib.sha256).digest()
-    return base64.urlsafe_b64encode(nonce + tag + cipher).decode()
+    from cryptography.fernet import Fernet
+    from utils.security_keys import require_key
+    secret = require_key("OAUTH_TOKEN_SECRET")
+    key = base64.urlsafe_b64encode(hashlib.sha256(("cloudtix:oauth-refresh:v2:" + secret).encode()).digest())
+    return "v2:" + Fernet(key).encrypt(token.encode()).decode()
 
 
 def decrypt_refresh_token(blob: str) -> str | None:
+    from cryptography.fernet import Fernet, InvalidToken
+    from utils.security_keys import require_key, legacy_keys
+    identities = [require_key("OAUTH_TOKEN_SECRET"), *legacy_keys("OAUTH_TOKEN_LEGACY_KEYS")]
+    if not isinstance(blob, str) or len(blob) > 32768:
+        return None
+    if blob.startswith("v2:"):
+        for secret in identities:
+            key = base64.urlsafe_b64encode(hashlib.sha256(("cloudtix:oauth-refresh:v2:" + secret).encode()).digest())
+            try:
+                return Fernet(key).decrypt(blob[3:].encode()).decode()
+            except (InvalidToken, ValueError, UnicodeError):
+                continue
+        return None
+    # Read old authenticated blobs only with explicitly configured identities.
     try:
         raw = base64.urlsafe_b64decode(blob.encode())
+        if len(raw) < 48:
+            return None
+        nonce, tag, cipher = raw[:16], raw[16:48], raw[48:]
+        for secret in identities:
+            key = hashlib.sha256(("university-pull:" + secret).encode()).digest()
+            if hmac.compare_digest(tag, hmac.new(key, nonce + cipher, hashlib.sha256).digest()):
+                return bytes(a ^ b for a, b in zip(cipher, _token_keystream(key, nonce, len(cipher)))).decode()
     except (ValueError, UnicodeError):
         return None
-    if len(raw) < 48:
-        return None
-    nonce, tag, cipher = raw[:16], raw[16:48], raw[48:]
-    key = _oauth_token_key()
-    if not hmac.compare_digest(tag, hmac.new(key, nonce + cipher, hashlib.sha256).digest()):
-        return None
-    try:
-        return bytes(a ^ b for a, b in zip(cipher, _token_keystream(key, nonce, len(cipher)))).decode()
-    except UnicodeDecodeError:
-        return None
+    return None
+
+
+def rotate_refresh_token(blob: str) -> str:
+    plain = decrypt_refresh_token(blob)
+    if plain is None:
+        raise ValueError("Refresh-token rotation requires its previous key; data was not changed")
+    return encrypt_refresh_token(plain)

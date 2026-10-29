@@ -28,6 +28,7 @@ from datetime import datetime, timedelta, timezone
 import asyncio
 import hashlib
 import hmac
+import re
 import os
 import secrets
 from typing import TYPE_CHECKING
@@ -260,6 +261,8 @@ async def _ensure_pull_tables(db) -> None:
     )
     async with db.execute("PRAGMA table_info(verification_pull_challenges)") as cursor:
         challenge_columns = {row[1] for row in await cursor.fetchall()}
+    if "attempts" not in challenge_columns:
+        await db.execute("ALTER TABLE verification_pull_challenges ADD COLUMN attempts INTEGER NOT NULL DEFAULT 0")
     if "channel_id" not in challenge_columns:
         await db.execute("ALTER TABLE verification_pull_challenges ADD COLUMN channel_id INTEGER")
     await db.execute(
@@ -326,10 +329,14 @@ def _schedule_on_bot_loop(coro) -> bool:
     return True
 
 
-def _pull_code_hash(source_id: int, target_id: int, code: str) -> str:
-    key = (os.getenv("DASHBOARD_API_KEY") or "local-pull-confirmation").encode()
-    value = f"{source_id}:{target_id}:{code}".encode()
-    return hmac.new(key, value, hashlib.sha256).hexdigest()
+def _pull_code_hash(source_id: int, target_id: int, code: str, expires: str = "", nonce: str | None = None) -> str:
+    import secrets
+    from utils.security_keys import require_key
+    key = require_key("OAUTH_TOKEN_SECRET").encode()
+    nonce = secrets.token_hex(16) if nonce is None else nonce
+    if not re.fullmatch(r"[a-f0-9]{32}", nonce): raise ValueError("Invalid challenge nonce")
+    value = f"cloudtix:pull-confirmation:v3:{source_id}:{target_id}:{expires}:{nonce}:{code}".encode()
+    return "v3:" + nonce + ":" + hmac.new(key, value, hashlib.sha256).hexdigest()
 
 
 async def _record_pull_event(db, source_id: int, user_id: int, target_id: int, status: str):
@@ -835,7 +842,7 @@ async def create_pull_challenge(
         "INSERT OR REPLACE INTO verification_pull_challenges"
         " (source_guild_id, target_guild_id, role_id, code_hash, expires_at, confirmed, message_id, channel_id)"
         " VALUES (?, ?, ?, ?, ?, 0, NULL, ?)",
-        (guild_id, target.id, role_id, _pull_code_hash(guild_id, target.id, code), expires.isoformat(), channel.id),
+        (guild_id, target.id, role_id, _pull_code_hash(guild_id, target.id, code, expires.isoformat()), expires.isoformat(), channel.id),
     )
     await db.commit()
 
@@ -911,7 +918,7 @@ async def confirm_pull_challenge(
     db = await db_manager.get_connection(store.DB_PATH)
     await _ensure_pull_tables(db)
     async with db.execute(
-        "SELECT role_id, code_hash, expires_at, confirmed, target_guild_id"
+        "SELECT role_id, code_hash, expires_at, confirmed, target_guild_id, attempts"
         " FROM verification_pull_challenges WHERE source_guild_id = ?",
         (guild_id,),
     ) as cursor:
@@ -919,11 +926,15 @@ async def confirm_pull_challenge(
     if row is None or int(row[4]) != target.id:
         raise HTTPException(status_code=404, detail="Es wurde kein passender Code angefordert.")
     if row[3]:
-        return {"status": "already_confirmed", "message": "User Pull ist bereits bestätigt."}
+        raise HTTPException(409, "Dieser Code wurde bereits verwendet.")
+    if not re.fullmatch(r"v3:[a-f0-9]{32}:[a-f0-9]{64}", str(row[1])) or int(row[5]) >= 5:
+        raise HTTPException(410, "Dieser Code ist abgelaufen. Fordere einen neuen an.")
     if datetime.fromisoformat(row[2]) <= datetime.now(timezone.utc):
         raise HTTPException(status_code=410, detail="Der Code ist abgelaufen. Fordere einen neuen an.")
-    expected = _pull_code_hash(guild_id, target.id, code)
+    expected = _pull_code_hash(guild_id, target.id, code, str(row[2]), str(row[1]).split(":")[1])
     if not hmac.compare_digest(expected, row[1]):
+        await db.execute("UPDATE verification_pull_challenges SET attempts=attempts+1 WHERE source_guild_id=? AND code_hash=? AND confirmed=0", (guild_id, row[1]))
+        await db.commit()
         raise HTTPException(status_code=400, detail="Der Code ist nicht korrekt.")
     if row[0]:
         role = target.get_role(int(row[0]))
@@ -933,15 +944,15 @@ async def confirm_pull_challenge(
         if problem:
             raise HTTPException(status_code=400, detail=problem)
 
+    reserved = await db.execute("UPDATE verification_pull_challenges SET confirmed=1 WHERE source_guild_id=? AND target_guild_id=? AND code_hash=? AND confirmed=0 AND attempts<5 AND expires_at>?", (guild_id, target.id, expected, datetime.now(timezone.utc).isoformat()))
+    await db.commit()
+    if reserved.rowcount != 1:
+        raise HTTPException(409, "Dieser Code wurde bereits verwendet oder ist gesperrt.")
     await store.save_settings(db, guild_id, {
         "user_pull_enabled": True,
         "user_pull_target_guild_id": target.id,
         "user_pull_role_id": row[0],
     })
-    await db.execute(
-        "UPDATE verification_pull_challenges SET confirmed = 1 WHERE source_guild_id = ?",
-        (guild_id,),
-    )
     async with db.execute(
         "SELECT user_id FROM verification_pull_authorizations"
         " WHERE source_guild_id = ? AND scope = 'guilds.join'",

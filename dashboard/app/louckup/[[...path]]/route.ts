@@ -1,11 +1,12 @@
+import { boundedStream } from "@/lib/bounded-stream";
 import { NextRequest } from "next/server";
 import { backendApiBaseUrl, backendFetch } from "@/lib/backend-url";
 
 export const dynamic = "force-dynamic";
 
 /** Louckup retains its existing Python OAuth and session; stream it over TLS. */
-async function proxy(request: NextRequest, { params }: { params: { path?: string[] } }) {
-  const parts = params.path || [];
+async function proxy(request: NextRequest, { params }: { params: Promise<{ path?: string[] }> }) {
+  const parts = (await params).path || [];
   if (parts.some((part) => part === "." || part === ".." || /[\\/]/.test(part))) return new Response("Invalid path", { status: 400 });
   const origin = new URL(backendApiBaseUrl()).origin;
   const suffix = parts.map(encodeURIComponent).join("/");
@@ -19,8 +20,9 @@ async function proxy(request: NextRequest, { params }: { params: { path?: string
   try {
     const response = await backendFetch(url, {
       method: request.method, headers, redirect: "manual", signal: request.signal,
-      body: ["GET", "HEAD"].includes(request.method) ? undefined : await request.arrayBuffer(),
-    });
+      body: ["GET", "HEAD"].includes(request.method) || !request.body ? undefined : boundedStream(request.body, 1024 * 1024, 30_000),
+      duplex: "half",
+    } as RequestInit & { duplex: string });
     const outgoing = new Headers({ "Cache-Control": "no-store", "X-Robots-Tag": "noindex, nofollow" });
     for (const key of ["content-type", "content-disposition", "vary"]) {
       const value = response.headers.get(key); if (value) outgoing.set(key, value);

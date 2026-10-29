@@ -1,3 +1,5 @@
+import { getAuthSecret } from "@/lib/auth-session";
+import { signedActorHeader } from "@/lib/internal-claims";
 import { backendApiBaseUrl, backendFetch } from "@/lib/backend-url";
 import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth/next";
@@ -12,12 +14,12 @@ function answer(data: unknown, status = 200): NextResponse {
   return NextResponse.json(data, { status, headers: { "Cache-Control": "no-store, private", "Vary": "Cookie" } });
 }
 
-async function handler(request: NextRequest, context: { params: { path: string[] } }) {
+async function handler(request: NextRequest, context: { params: Promise<{ path: string[] }> }) {
   const session = await getServerSession(authOptions);
   const userId = session?.user?.id;
   if (!userId) return answer({ detail: "not_signed_in" }, 401);
   if (!isOwnerId(userId)) return answer({ detail: "owner_required" }, 403);
-  const parts = context.params.path;
+  const parts = (await context.params).path;
   if (!allowedLouckupAction(parts, request.method)) return answer({ detail: "not_found" }, 404);
   if (request.headers.get("sec-fetch-site") === "cross-site") return answer({ detail: "invalid_origin" }, 403);
   if (request.method === "POST" && !isLouckupOrigin(request.headers.get("origin"), request.nextUrl.origin)) {
@@ -29,7 +31,7 @@ async function handler(request: NextRequest, context: { params: { path: string[]
   if (!key) return answer({ detail: "not_configured" }, 503);
   const headers: Record<string, string> = {
     Authorization: `Bearer ${key}`, "Content-Type": "application/json",
-    "X-Louckup-Actor": userId, "X-Louckup-Session": ownerBinding(userId, issuedAt, key),
+    "X-Louckup-Actor": userId, "X-Louckup-Session": ownerBinding(userId, issuedAt, getAuthSecret()),
     "X-Louckup-Grant": request.cookies.get(LOUCKUP_COOKIE)?.value || "",
   };
   let body: string | undefined;
@@ -46,7 +48,9 @@ async function handler(request: NextRequest, context: { params: { path: string[]
   }
   const base = backendApiBaseUrl();
   try {
-    const upstream = await backendFetch(`${base}/owner-louckup/${parts.join("/")}`, {
+    const target = new URL(`${base}/owner-louckup/${parts.join("/")}`);
+    headers["X-Cloudtix-Actor"] = await signedActorHeader(target, request.method, userId, true, headers, body);
+    const upstream = await backendFetch(target, {
       method: request.method, headers, body, cache: "no-store", signal: AbortSignal.timeout(25_000),
     });
     const data = await upstream.json();

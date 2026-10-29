@@ -718,7 +718,7 @@ async def test_api(store):
     import api.dependencies as dep
     from api.db_manager import db_manager
     from api.server import create_app
-    from fastapi.testclient import TestClient
+    from security_api_client import TestClient
 
     guild = Guild()
     guild._roles[ROLE_OK] = Role(ROLE_OK, "Team")

@@ -1,0 +1,82 @@
+name: Security regression gate
+on:
+  push:
+    branches: [kostenlos]
+  pull_request:
+    branches: [kostenlos, main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: security-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  python:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      PYTHON_DOTENV_DISABLED: '1'
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.11'
+      - name: Install locked runtime and test dependencies
+        run: python -m pip install -c requirements-release.lock -r bot/requirements.txt -r bot/requirements-test.txt -r louckup/requirements.txt
+      - name: Compile all runtime sources
+        run: python -m compileall -q bot louckup statusbot
+      - name: Negative boundaries and legitimate feature regressions
+        run: |
+          python bot/tests/test_security_foundation.py
+          python bot/tests/test_security_boundaries.py
+          python bot/tests/test_archive_security.py
+          python bot/tests/test_webhook_security.py
+          python bot/tests/test_private_shift_reset.py
+          python bot/tests/test_owner_louckup.py
+          python bot/tests/test_owner_oauth.py
+          python bot/tests/test_privacy_security.py
+          python bot/tests/test_system_self_test.py
+      - name: Audit public locked Python dependencies
+        run: |
+          python -m venv /tmp/cloudtix-audit-tools
+          /tmp/cloudtix-audit-tools/bin/pip install pip-audit==2.10.1
+          /tmp/cloudtix-audit-tools/bin/pip-audit --no-deps --disable-pip -r requirements-release.lock
+  dashboard:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: dashboard
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: dashboard/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - run: node --test --test-concurrency=2 --test-timeout=45000 tests/*.test.cjs
+      - run: npm run build
+      - run: npm audit --audit-level=moderate
+
+  container:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Build the complete non-root runtime
+        run: docker build -t cloudtix-security-check .
+      - name: Verify runtime identity and writable storage
+        run: |
+          docker run --rm --network none --tmpfs /data:uid=10001,gid=10001,mode=0700 --entrypoint python cloudtix-security-check -c 'import os,sqlite3; assert os.geteuid()==10001; db=sqlite3.connect("/data/permission-test.db"); db.execute("CREATE TABLE check_write(x)"); db.close()'
+      - name: Build the standalone non-root status bot
+        run: docker build -f statusbot/Dockerfile -t cloudtix-status-security-check .
+      - name: Verify status-bot runtime identity
+        run: |
+          docker run --rm --network none --tmpfs /data:uid=10001,gid=10001,mode=0700 --entrypoint python cloudtix-status-security-check -c 'import os,sqlite3; assert os.geteuid()==10001; db=sqlite3.connect("/data/status-permission-test.db"); db.execute("CREATE TABLE check_write(x)"); db.close()'

@@ -1,7 +1,7 @@
 "use client";
 import { DashboardHeadingContent } from "@/components/dashboard/dashboard-page-header";
 
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState, use } from "react";
 import { Badge, Plus, Trash2, RefreshCcw } from "lucide-react";
 import { toast } from "sonner";
 import { api } from "@/lib/api";
@@ -14,7 +14,8 @@ import { StickySaveBar, useSaveGuard } from "@/components/dashboard/save-bar";
 
 type Rule = { role_id: string; prefix: string; suffix: string; enabled: boolean };
 
-export default function NicknamePage({ params }: { params: { guildId: string } }) {
+export default function NicknamePage(props: { params: Promise<{ guildId: string }> }) {
+  const params = use(props.params);
   const t = useWebsiteText();
   const guildRef = useRef(params.guildId);
   guildRef.current = params.guildId;

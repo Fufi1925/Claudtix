@@ -44,7 +44,7 @@ export function VerifySecurity({ guildId, language: initialLanguage }: { guildId
   const [browserToken, setBrowserToken] = useState("");
   const [scriptReady, setScriptReady] = useState(false);
   const browserBox = useRef<HTMLDivElement>(null);
-  const widget = useRef<string>();
+  const widget = useRef<string | undefined>(undefined);
   const explain = (reason: string) => (messages[reason] || messages.security_unavailable)[de ? 0 : 1];
 
   useEffect(() => {

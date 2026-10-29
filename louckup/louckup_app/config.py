@@ -1,17 +1,4 @@
-"""Konfiguration für Louckup.
-
-Alle Werte kommen ausschliesslich aus `LOUCKUP_*`-Variablen (oder aus
-`louckup/.env`). Es gibt genau zwei dokumentierte Rückfälle auf den
-Hauptbot, beide nur Konfiguration, kein Code:
-
-  * `LOUCKUP_SECRET_KEY` fehlt  -> `DASHBOARD_API_KEY`
-    (sonst verliert jeder Neustart alle Sessions)
-  * `LOUCKUP_OWNER_IDS` fehlt   -> `OWNER_IDS`
-    (wer den Bot besitzt, soll auch hier rein dürfen)
-
-Beide Rückfälle lassen sich überschreiben, indem man die LOUCKUP-Variable
-setzt.
-"""
+"""Independent Louckup secrets; no dashboard-key or development fallback."""
 
 from __future__ import annotations
 
@@ -117,13 +104,20 @@ class Settings(BaseSettings):
 
     @property
     def secret_key(self) -> str:
-        return (self.louckup_secret_key or "").strip() or (
-            os.getenv("DASHBOARD_API_KEY", "").strip() or DEV_SECRET
-        )
+        from importlib.util import spec_from_file_location, module_from_spec
+        spec = spec_from_file_location("cloudtix_security_keys", ROOT.parent / "bot/utils/security_keys.py")
+        keys = module_from_spec(spec)
+        spec.loader.exec_module(keys)
+        return keys.require_key("LOUCKUP_SECRET_KEY", self.louckup_secret_key)
+
 
     @property
     def secret_is_dev(self) -> bool:
-        return self.secret_key == DEV_SECRET
+        try:
+            self.secret_key
+            return False
+        except RuntimeError:
+            return True
 
     @property
     def owner_ids(self) -> set[int]:

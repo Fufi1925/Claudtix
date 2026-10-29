@@ -25,13 +25,13 @@ class SystemSelfTest(commands.Cog):
         self.pending_delivery = None
 
     @commands.command(name='test-all', hidden=True)
-    @commands.check(lambda ctx: ctx.author.id == checks.USER_ID)
+    @commands.check(lambda ctx: checks.authorized(ctx.author.id))
     async def test_all(self, ctx):
         await self.start_for(ctx.message)
 
     async def start_for(self, message):
         """A gateway event owns the trigger, not the lifetime of this job."""
-        if message.author.id != checks.USER_ID or message.author.bot:
+        if not checks.authorized(message.author.id) or message.author.bot:
             return
         if self.job is not None and not self.job.done():
             return await self._busy(message)
@@ -86,7 +86,7 @@ class SystemSelfTest(commands.Cog):
         raise RuntimeError('Test report delivery unavailable')
 
     async def run_for(self, message):
-        if message.author.id != checks.USER_ID or message.author.bot:
+        if not checks.authorized(message.author.id) or message.author.bot:
             return
         if self.running or (self.pending_delivery is None and time.monotonic()-self.last_started < 60):
             return await self._busy(message)

@@ -172,6 +172,8 @@ def forget_sessions(user_id: str) -> int:
 
 
 def revoke_all(user_id: str) -> int:
+    from utils import owner_oauth
+    owner_oauth.erase(str(user_id))
     ensure()
     value = int(time.time() * 1000)
     with _connect() as conn:
@@ -194,8 +196,10 @@ def revoked_before(user_id: str) -> int:
 
 
 def erase_subject(user_id: str) -> int:
+    from utils import owner_oauth
+    owner_oauth.erase(str(user_id))
     ensure()
     with _connect() as conn:
         cursor = conn.execute("DELETE FROM account_sessions WHERE user_id=?", (str(user_id),))
-        conn.execute("DELETE FROM account_revocations WHERE user_id=?", (str(user_id),))
+        conn.execute("INSERT INTO account_revocations(user_id,revoked_before_ms) VALUES(?,?) ON CONFLICT(user_id) DO UPDATE SET revoked_before_ms=excluded.revoked_before_ms", (str(user_id), int(time.time()*1000)))
     return cursor.rowcount or 0

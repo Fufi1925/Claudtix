@@ -28,6 +28,10 @@ from urllib.parse import urlsplit
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "bot"))
 from database.postgres import ConfigurationError
+import importlib.util
+_security_spec = importlib.util.spec_from_file_location("cloudtix_security_keys", ROOT / "bot/utils/security_keys.py")
+_security_keys = importlib.util.module_from_spec(_security_spec)
+_security_spec.loader.exec_module(_security_keys)
 
 
 class SetupError(ValueError):
@@ -47,14 +51,16 @@ def https_origin(value, name):
 
 def environment(values):
     values = dict(values)
-    required = ("TOKEN", "OWNER_IDS", "DASHBOARD_API_KEY", "AIVEN_DATABASE_URL", "AIVEN_CA_CERT", "CLOUDTIX_STORAGE_SCOPE", "NEXTAUTH_URL", "PORT", "CUSTOM_BOT_ENCRYPTION_KEY")
+    required = ("TOKEN", "OWNER_IDS", "DASHBOARD_API_KEY", "INTERNAL_ACTOR_SECRET", "AIVEN_DATABASE_URL", "AIVEN_CA_CERT", "CLOUDTIX_STORAGE_SCOPE", "NEXTAUTH_URL", "PORT", "CUSTOM_BOT_ENCRYPTION_KEY")
     missing = [name for name in required if not values.get(name, "").strip()]
     if missing:
         raise SetupError("Pflichtvariablen fehlen: " + ", ".join(missing))
     if not re.fullmatch(r"[a-f0-9]{64}", values["CLOUDTIX_STORAGE_SCOPE"]):
         raise SetupError("CLOUDTIX_STORAGE_SCOPE muss die bestehende 64-stellige SHA256-Speicherzuordnung sein.")
-    if len(values["DASHBOARD_API_KEY"]) < 32:
-        raise SetupError("DASHBOARD_API_KEY benötigt mindestens 32 Zeichen und muss mit Vercel übereinstimmen.")
+    try:
+        _security_keys.validate_values(values, ["DASHBOARD_API_KEY", "INTERNAL_ACTOR_SECRET", "CUSTOM_BOT_ENCRYPTION_KEY"] + [name for name in ("OAUTH_TOKEN_SECRET", "LOUCKUP_SECRET_KEY", "NEXTAUTH_SECRET") if values.get(name)])
+    except RuntimeError as error:
+        raise SetupError(str(error)) from None
     if not re.fullmatch(r"\s*\d{17,20}(?:\s*,\s*\d{17,20})*\s*", values["OWNER_IDS"]):
         raise SetupError("OWNER_IDS erwartet Discord-IDs, mit Komma getrennt.")
     try:
@@ -75,7 +81,6 @@ def environment(values):
     values.setdefault("LOUCKUP_DB_PATH", str(Path(values["DATA_DIR"]) / "louckup/louckup.db"))
     values.setdefault("LOUCKUP_BASE_URL", origin + "/louckup")
     values.setdefault("LOUCKUP_OWNER_IDS", values["OWNER_IDS"])
-    values.setdefault("LOUCKUP_SECRET_KEY", values["DASHBOARD_API_KEY"])
     return values
 
 

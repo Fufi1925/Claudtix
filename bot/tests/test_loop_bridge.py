@@ -84,7 +84,12 @@ async def check_real_app(bot_loop):
             mounted.dependency_overrides[api_rate_limit] = lambda: None
             async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url='http://test') as client:
                 for _ in range(5):
-                    response = await client.post('/api/v1/firewall/check', json={'ip': '127.0.0.1', 'path': '/dashboard'})
+                    import hashlib, json, os
+                    from utils.signed_claims import issue
+                    os.environ['INTERNAL_ACTOR_SECRET'] = 'Synthetic-loop-actor-key-P7m2xD8qL0nJ4rB6tS1aV9'
+                    body = json.dumps({'ip': '127.0.0.1', 'path': '/dashboard'})
+                    token = issue('INTERNAL_ACTOR_SECRET', 'cloudtix:actor:v1', {'service':'oauth', 'actor':'service', 'method':'POST', 'path':'/api/v1/firewall/check', 'query':'', 'body':hashlib.sha256(body.encode()).hexdigest()})
+                    response = await client.post('/api/v1/firewall/check', content=body, headers={'X-Cloudtix-Actor': token, 'Content-Type':'application/json'})
                     assert response.status_code == 200, response.text
                     assert response.json()['allowed'] is True
     finally:

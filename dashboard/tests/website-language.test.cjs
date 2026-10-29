@@ -1,3 +1,4 @@
+require('./security-fixture.cjs');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -61,7 +62,7 @@ test('native dialogs localize their prompts without changing entered text', () =
 
 test('OAuth signs the language with its state and rejects tampering', () => {
   const saved = process.env.VERIFICATION_OAUTH_SECRET;
-  process.env.VERIFICATION_OAUTH_SECRET = 'test-only-language-state-secret';
+  process.env.VERIFICATION_OAUTH_SECRET = 'Synthetic-language-state-key-D9q2xL7mV0nJ4aP8rT1sB6';
   try {
     const oauth = load('lib/verification-oauth.ts');
     const token = oauth.createVerifyState('1530378233579704370', 'de');

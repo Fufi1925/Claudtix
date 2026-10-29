@@ -73,7 +73,7 @@ function Content() {
             </div>
           </section>
         ) : (
-          <GuildOverviewPage params={{ guildId }} />
+          <GuildOverviewPage params={Promise.resolve({ guildId })} />
         )}
       </GuildTabFrame>
     </div>

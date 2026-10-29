@@ -34,7 +34,7 @@ class RecoveryTests(unittest.IsolatedAsyncioTestCase):
   async def tick(*args,**kwargs):await original_sleep(0)
   sessions=[]
   try:
-   with patch.object(music.wavelink.Pool,'connect',AsyncMock(side_effect=ConnectionError('fixture'))),patch.object(cog,'music_ready',return_value=False),patch.object(music.asyncio,'sleep',tick),patch('builtins.print'):
+   with patch('utils.lavalink_config.nodes',return_value=[('https://one.example.test','synthetic-one'),('https://two.example.test','synthetic-two')]),patch.object(music.wavelink.Pool,'connect',AsyncMock(side_effect=ConnectionError('fixture'))),patch.object(cog,'music_ready',return_value=False),patch.object(music.asyncio,'sleep',tick),patch('builtins.print'):
     await cog.connect_nodes()
    sessions=list(cog._lavalink_sessions)
    self.assertGreaterEqual(len(sessions),2)

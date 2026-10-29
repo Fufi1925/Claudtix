@@ -788,49 +788,15 @@ class Music(commands.Cog):
         # resurrect it.
         quieten_libraries()
 
-        host = os.getenv("LAVALINK_HOST", "").strip()
-        password = os.getenv("LAVALINK_PASSWORD", "https://dsc.gg/ajidevserver")
-        secure = os.getenv("LAVALINK_SECURE", "true").strip().lower() == "true"
-        port = os.getenv("LAVALINK_PORT", "").strip()
-
-        # Railway variables are sometimes pasted as markdown links or with a
-        # protocol. Lavalink Node expects a clean URI, so normalise the host.
-        host = re.sub(r"^https?://", "", host).strip("/")
-        if "](http" in host:
-            match = re.search(r"\((?:https?://)?([^/)]+)", host)
-            if match:
-                host = match.group(1)
-
-        # Candidates, in order. LAVALINK_HOST wins when it is set; the
-        # rest are fallbacks.
-        #
-        # Both previous defaults are dead, which is why every /play
-        # answered "the music server is not reachable":
-        #
-        #   lava-v4.ajieblogs.eu.org   404 -- the vhost is gone
-        #   lavalink.jirayu.net:13592  500 -- only a proxy, and the box
-        #                              behind it (38.49.216.39) refuses
-        #                              the connection. Its 429 on the
-        #                              websocket was that same outage
-        #                              wearing a different hat.
-        #
-        # The two below were checked by hand: /v4/info returns 200 and
-        # /v4/loadtracks returns real results. Both are public and rate
-        # limited -- roughly four searches before a 429 on the first,
-        # fewer on the second -- so they are a stopgap, not a fix. Point
-        # LAVALINK_HOST at your own Lavalink for anything serious.
-        candidates: list[tuple[str, str]] = []
-        if host:
-            if secure:
-                candidates.append((f"https://{host}", password))
-            else:
-                candidates.append(
-                    (f"http://{host}:{port}" if port else f"http://{host}", password)
-                )
-        for fallback in ("lavalinkv4.serenetia.com", "lavalink.serenetia.com"):
-            uri = f"https://{fallback}"
-            if uri not in [c[0] for c in candidates]:
-                candidates.append((uri, "https://dsc.gg/ajidevserver"))
+        from utils.lavalink_config import nodes
+        try:
+            candidates = nodes()
+        except ValueError:
+            print("[music] Secure Lavalink configuration is incomplete; check LAVALINK_HOST and LAVALINK_PASSWORD.")
+            return
+        if not candidates:
+            print("[music] No Lavalink configured; music commands remain available and report the missing connection.")
+            return
 
         # wavelink retries on its own: Pool.connect() awaits
         # node._connect(), and the websocket underneath has an unbounded

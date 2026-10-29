@@ -171,9 +171,9 @@ class FreeHostingTest(unittest.TestCase):
             self.assertFalse(flags._loaded)
 
     def values(self):
-        return {"TOKEN": "synthetic-never-login", "OWNER_IDS": "111111111111111111", "DASHBOARD_API_KEY": "s" * 40,
+        return {"TOKEN": "synthetic-never-login", "OWNER_IDS": "111111111111111111", "DASHBOARD_API_KEY": "Synthetic-host-api-key-Q6n2xD9aP0mL7tB3rV1sJ8", "INTERNAL_ACTOR_SECRET": "Synthetic-host-actor-key-M2q7nD1vA8sP3xL0tB6rJ9",
                 "AIVEN_DATABASE_URL": "synthetic", "AIVEN_CA_CERT": "synthetic", "CLOUDTIX_STORAGE_SCOPE": "a" * 64,
-                "NEXTAUTH_URL": "https://dashboard.example.test", "PORT": "27001", "CUSTOM_BOT_ENCRYPTION_KEY": "keep-existing-value"}
+                "NEXTAUTH_URL": "https://dashboard.example.test", "PORT": "27001", "CUSTOM_BOT_ENCRYPTION_KEY": "Synthetic-host-custom-key-V8q1xD5mL2nJ9rB0tS3aP6"}
 
     def test_platform_environment_and_secrets_are_preserved(self):
         values = self.values() | {"RAILWAY_ENVIRONMENT_ID": "old", "RAILWAY_SERVICE_ID": "old", "CUSTOM_BOT_WORKER": "true"}

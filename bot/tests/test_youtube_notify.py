@@ -319,7 +319,7 @@ async def test_api(online: bool):
 
     import api.dependencies as dep
     from api.server import create_app
-    from fastapi.testclient import TestClient
+    from security_api_client import TestClient
     from utils import extras_store as store
 
     guild = Guild()

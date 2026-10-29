@@ -1,3 +1,4 @@
+require('./security-fixture.cjs');
 const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),Module=require('node:module'),ts=require('typescript'),{NextRequest}=require('next/server');
 const root=path.resolve(__dirname,'..'),resolve=Module._resolveFilename,compile=Module._extensions['.ts'],load=Module._load,originalFetch=global.fetch;
 let session={user:{id:'1303627964734246944'}},canManage=true,configuredOwner=false,botOwner=false,guildAccess=true,calls=[],sessionReads=0,upstreamFixture='{}';
@@ -75,7 +76,7 @@ test('configured owners may configure RP without Discord guild management',async
  try{
   for(const [parts,method,body] of [[[],'GET'],[[],'PUT',{actor:'999'}],[['scan'],'POST',{action:'resume'}],[['profiles',gid],'PUT',{roblox:'Paul'}],[['profiles',gid,'remove'],'POST',{}],[['sources',gid,'sample'],'GET']])assert.equal((await request(parts,method,body)).status,200);
   assert.equal(calls.length,6);
-  for(const call of calls)assert.equal(call.options.headers['X-Firewall-Actor'],session.user.id);
+  for(const call of calls)assert.equal(new Headers(call.options.headers).get('X-Firewall-Actor'),session.user.id);
   assert.equal((await request([],'PUT',{}, {origin:'https://attacker.test'})).status,403);
   const saved=session;session=null;assert.equal((await request()).status,401);session=saved;
  }finally{configuredOwner=false;canManage=true;guildAccess=true;}
@@ -101,5 +102,5 @@ test('RP routes reject arbitrary paths, cross-origin writes and oversized input'
 test('RP reads and every mutation receive the session actor, never browser identity',async()=>{
  calls=[];
  for(const [parts,method,body] of [[[],'GET'],[[],'PUT',{actor:'999'}],[['scan'],'POST',{action:'resume',actor:'999'}],[['profiles',gid],'PUT',{roblox:'Paul',actor:'999'}],[['profiles',gid,'remove'],'POST',{}],[['sources',gid,'sample'],'GET']])assert.equal((await request(parts,method,body)).status,200);
- for(const call of calls){assert.equal(new URL(call.url).searchParams.get('actor'),session.user.id);assert.equal(call.options.headers['X-Firewall-Actor'],session.user.id);if(call.options.body)assert.equal(JSON.parse(call.options.body).actor,session.user.id);}
+ for(const call of calls){assert.equal(new URL(call.url).searchParams.get('actor'),session.user.id);assert.equal(new Headers(call.options.headers).get('X-Firewall-Actor'),session.user.id);if(call.options.body)assert.equal(JSON.parse(call.options.body).actor,session.user.id);}
 });

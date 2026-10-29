@@ -1,3 +1,4 @@
+require('./security-fixture.cjs');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -20,6 +21,7 @@ function load({ session = { user: { id: '7' }, accessToken: 'token' }, discordEr
     '@/components/dashboard/guild-grid': { GuildGrid: ({ connected, missing }) => React.createElement('pre', {}, JSON.stringify({ connected, missing })) },
     '@/lib/auth-navigation': { loginUrl: value => '/login?return=' + value },
     '@/lib/auth': { authOptions: {} },
+    '@/lib/server-discord-token': { getDiscordAccessToken: async session => session?.accessToken },
     'next/navigation': { redirect: value => { throw new Error('REDIRECT:' + value); } },
     'next-auth/next': { getServerSession: async () => session },
     '@/lib/api': { api: {

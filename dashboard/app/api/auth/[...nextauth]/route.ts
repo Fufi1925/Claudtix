@@ -1,3 +1,4 @@
+import { CONSENT_COOKIE, consentToken, extendedConsent } from "@/lib/oauth-consent";
 import { websiteOrigin } from "@/lib/website";
 import NextAuth from "next-auth";
 import { NextRequest, NextResponse } from "next/server";
@@ -19,32 +20,37 @@ async function requestedDestination(request: NextRequest): Promise<string | null
     request.cookies.get("next-auth.callback-url")?.value || null;
 }
 
-async function handler(request: NextRequest, context: { params: { nextauth: string[] } }) {
-  if (["signin", "callback"].includes(context.params.nextauth[0])) {
+async function handler(request: NextRequest, context: { params: Promise<{ nextauth: string[] }> }) {
+  const params = await context.params;
+  if (["signin", "callback"].includes(params.nextauth[0])) {
     const destination = await requestedDestination(request);
     try {
-      const scopes = await configuredOAuthScopes();
+      const signingIn = params.nextauth[0] === "signin";
+      const optedIn = signingIn ? (request.nextUrl.searchParams.get("scope") || "").split(/\s+/).includes("connections") : extendedConsent(request.cookies.get(CONSENT_COOKIE)?.value);
+      const scopes = await configuredOAuthScopes(optedIn);
       // Client-supplied authorization parameters must not override owner policy.
       request.nextUrl.searchParams.delete("scope");
       const origin = websiteOrigin(new URL(request.url).origin);
       const target = loginDestination(destination, "/dashboard/guilds", origin);
       const pathname = new URL(target, origin).pathname;
       const entryPath = ["/", "/dashboard"].includes(pathname) ? "/dashboard/guilds" : pathname;
-      return NextAuth(createAuthOptions(scopes, { entryPath, userAgent: request.headers.get("user-agent") || "" }))(request, context);
+      const response = await NextAuth(createAuthOptions(scopes, { entryPath, userAgent: request.headers.get("user-agent") || "" }))(request, { params });
+      response.headers.append("Set-Cookie", `${CONSENT_COOKIE}=${signingIn ? consentToken(optedIn) : ""}; Path=/api/auth; HttpOnly; SameSite=Lax; Max-Age=${signingIn ? 600 : 0}${origin.startsWith("https:") ? "; Secure" : ""}`);
+      return response;
     } catch {
       const origin = websiteOrigin(new URL(request.url).origin);
       return NextResponse.redirect(new URL(authErrorPath("signin", "OAuthSignin", destination, origin)!, origin));
     }
   }
-  return NextAuth(authOptions)(request, context);
+  return NextAuth(authOptions)(request, { params });
 }
 
 export async function GET(
   request: NextRequest,
-  context: { params: { nextauth: string[] } },
+  context: { params: Promise<{ nextauth: string[] }> },
 ) {
   const errorPath = authErrorPath(
-    context.params.nextauth[0],
+    (await context.params).nextauth[0],
     request.nextUrl.searchParams.get("error"),
     await requestedDestination(request),
     websiteOrigin(new URL(request.url).origin),

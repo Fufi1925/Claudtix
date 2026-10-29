@@ -7,6 +7,8 @@ import signal
 import subprocess
 import sys
 import time
+import re
+from urllib.parse import urlsplit
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -21,8 +23,12 @@ def ports(environment):
 
 def configuration(environment):
     public,dashboard,api = ports(environment)
+    origin = urlsplit(environment.get('NEXTAUTH_URL') or f'http://localhost:{public}')
+    if origin.scheme not in {'http','https'} or origin.username or origin.password or not re.fullmatch(r'(?:[a-zA-Z0-9.-]+|\[[0-9a-fA-F:]+\])(?::[0-9]{1,5})?', origin.netloc):
+        raise ValueError('NEXTAUTH_URL must define a valid canonical public origin')
     return (ROOT/'tools/frontend.nginx.conf').read_text().replace('__PUBLIC_PORT__',str(public)).replace(
-        '__DASHBOARD_PORT__',str(dashboard)).replace('__BOT_API_PORT__',str(api))
+        '__DASHBOARD_PORT__',str(dashboard)).replace('__BOT_API_PORT__',str(api)).replace(
+        '__PUBLIC_HOST__',origin.netloc).replace('__PUBLIC_SCHEME__',origin.scheme)
 
 
 def worker_environment(environment,worker):

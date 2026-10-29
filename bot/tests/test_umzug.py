@@ -19,6 +19,7 @@ import sqlite3
 import sys
 import tempfile
 import zipfile
+os.environ["BACKUP_SIGNING_KEY"] = "Synthetic-backup-key-N3x7qD0aL4mJ1vB8rP9tS2"
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 BOT = os.path.dirname(HERE)
@@ -246,7 +247,7 @@ def test_panel_und_routen():
     # Mutationstest nachgestellt. Also die Kopfzeile beider
     # Sende-Aufrufe pruefen.
     zip_kopfzeilen = re.findall(
-        r'headers:\s*\{\s*"Content-Type":\s*"application/zip"\s*\}', quelle
+        r'headers:\s*\{\s*"Content-Type":\s*"application/zip"(?:\s*[,}])', quelle
     )
     pruefe("beide Uploads senden Content-Type application/zip",
            len(zip_kopfzeilen) >= 2,
@@ -301,7 +302,7 @@ def test_panel_und_routen():
     proxy = open(os.path.join(dash, "app", "api", "bot", "[...path]", "route.ts"),
                  encoding="utf-8").read()
     pruefe("der Proxy reicht ZIP-Uploads unveraendert weiter",
-           "arrayBuffer()" in proxy and "zip" in proxy.lower(),
+           "boundedStream(request.body)" in proxy and "zip" in proxy.lower() and "request.arrayBuffer()" not in proxy,
            "request.text() wuerde jedes Nicht-UTF-8-Byte ersetzen")
 
 
@@ -338,8 +339,8 @@ def main():
     info = json.loads(zipfile.ZipFile(io.BytesIO(rohdaten)).read("umzug-info.json"))
     pruefe("jede Datei hat eine SHA-256-Pruefsumme",
            set(info.get("sha256", {})) == set(namen) - {"umzug-info.json"})
-    pruefe("Archivversion 2 bestaetigt die Vollstaendigkeit",
-           info.get("archiv_version") == 2 and info.get("vollstaendig") is True)
+    pruefe("Archivversion 3 bestaetigt Vollstaendigkeit und Authentizitaet",
+           info.get("archiv_version") == 3 and info.get("vollstaendig") is True and isinstance(info.get("signature"), str))
     pruefe("die Journal-Datei ist NICHT dabei",
            "db/tickets.db-journal" not in namen,
            "ein altes Journal kann die Datenbank beschaedigen")
@@ -438,11 +439,11 @@ def main():
         z.writestr("/tmp/absolut.txt", b"absolut")
     boese_daten = boese.getvalue()
 
-    bericht2 = umzug.pruefe_archiv(boese_daten)
-    print(f"  Abgelehnt: {bericht2['abgelehnt']}")
-    pruefe("der Ausbruchsversuch wird abgelehnt",
-           len(bericht2["abgelehnt"]) == 2,
-           f"erkannt: {bericht2['abgelehnt']}")
+    try:
+        umzug.pruefe_archiv(boese_daten)
+        pruefe("der gesamte Ausbruchsversuch wird abgelehnt", False)
+    except ValueError:
+        pruefe("der gesamte Ausbruchsversuch wird abgelehnt", True)
 
     # Die Pfadpruefung einzeln befragen. Ueber ein gebautes Archiv
     # allein ist das nicht zuverlaessig zu treffen: welche Formen
@@ -466,7 +467,11 @@ def main():
     ziel = "/tmp/ausgebrochen.txt"
     if os.path.exists(ziel):
         os.remove(ziel)
-    umzug.spiele_archiv_ein(boese_daten, sicherung=False)
+    try:
+        umzug.spiele_archiv_ein(boese_daten, sicherung=False)
+        pruefe("auch Restore lehnt das gesamte unsichere Archiv ab", False)
+    except ValueError:
+        pruefe("auch Restore lehnt das gesamte unsichere Archiv ab", True)
     pruefe("beim Einspielen entsteht keine Datei ausserhalb",
            not os.path.exists(ziel))
 

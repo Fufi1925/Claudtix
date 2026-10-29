@@ -143,7 +143,7 @@ Gehe zu deinem Service → **Variables** und füge ALLE Variablen aus `.env.exam
 |----------|------|---------|
 | `TOKEN` | Discord Bot Token | ✅ |
 | `OWNER_IDS` | Deine Discord User ID | ✅ |
-| `DASHBOARD_API_KEY` | Starkes Secret (z.B. `mein_geheimer_key_123`) | ✅ |
+| `DASHBOARD_API_KEY` | Eigenständiger kryptographisch zufälliger Wert, mindestens 32 Zeichen | ✅ |
 | `DISCORD_CLIENT_ID` | Discord OAuth2 Client ID | ✅ |
 | `DISCORD_CLIENT_SECRET` | Discord OAuth2 Client Secret | ✅ |
 | `NEXTAUTH_SECRET` | Langer Random String ([Generator](https://generate-secret.vercel.app/32)) | ✅ |
@@ -306,3 +306,7 @@ Für den separaten Status-Service gilt
 `WEBSITE_URL=https://cloudtix.up.railway.app`. Bereits gesetzte alte Hosts
 werden dort ebenfalls normalisiert. Nach dem Domainwechsel ist eine neue
 Anmeldung nötig, weil Browser Cookies an die jeweilige Domain binden.
+
+## Sicherheitsmigration
+
+Vor einem neuen Deployment [SECURITY_MIGRATION.md](docs/SECURITY_MIGRATION.md) beachten. Neue unabhängige Schlüssel und Volume-Rechte zuerst im Staging prüfen; kein stiller API-Key-Fallback.

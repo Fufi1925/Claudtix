@@ -241,7 +241,7 @@ EXTRA_DB_FILES = (
 
 def iter_database_files() -> list[str]:
     """Every SQLite file that belongs in a backup, wherever it lives."""
-    found = sorted(glob.glob("db/*.db"))
+    found = [path for path in sorted(glob.glob("db/*.db")) if path not in {"db/security_actions.db", "db/security_limits.db"}]
     for name in EXTRA_DB_FILES:
         if os.path.exists(name) and name not in found:
             found.append(name)
@@ -261,8 +261,15 @@ def db_key(path: str) -> str:
 
 def db_path_from_key(key: str) -> str:
     """Reverse of db_key()."""
+    if key in {"security_actions.db", "security_limits.db"}:
+        raise ValueError("Security ledgers cannot be replaced by a configuration import")
+    import re
+    if not isinstance(key, str) or not re.fullmatch(r"[A-Za-z0-9_.-]{1,128}", key) or ".." in key:
+        raise ValueError("Invalid database key")
     if "__" in key:
-        return key.replace("__", "/")
+        decoded = key.replace("__", "/")
+        if decoded not in EXTRA_DB_FILES: raise ValueError("Invalid database key")
+        return decoded
     return key if key in EXTRA_DB_FILES else os.path.join("db", key)
 
 
@@ -625,6 +632,9 @@ async def import_everything(
     json_written = _restore_json_files(
         data.get("json_files") or {}, replace=replace
     )
+    from utils import privacy_tombstones
+    import asyncio
+    await asyncio.to_thread(privacy_tombstones.reapply)
 
     return {
         "scope": "global",

@@ -1,3 +1,4 @@
+require('./security-fixture.cjs');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -8,10 +9,12 @@ const http = require('node:http');
 const { validate } = require('../scripts/vercel-preflight.cjs');
 const valid = { VERCEL:'1', VERCEL_GIT_COMMIT_REF:'kostenlos', CLOUDTIX_VERCEL_ACTIVATED:'1', NEXTAUTH_URL:'https://frontend.example.test', API_BASE_URL:'https://backend.example.test/api/v1', NEXTAUTH_SECRET:'x'.repeat(40), DASHBOARD_API_KEY:'y'.repeat(40), DISCORD_CLIENT_ID:'111111111111111111', DISCORD_CLIENT_SECRET:'synthetic' };
 function backend(env, fetch) {
+  const Module = require('node:module');
+  Module._extensions['.ts'] ||= (mod,file) => mod._compile(ts.transpileModule(fs.readFileSync(file,'utf8'), { compilerOptions: { module:ts.ModuleKind.CommonJS, target:ts.ScriptTarget.ES2022 } }).outputText, file);
   const module = { exports:{} };
   vm.runInNewContext(ts.transpileModule(fs.readFileSync(path.join(__dirname,'../lib/backend-url.ts'),'utf8'), {
     compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022},
-  }).outputText, { module, exports:module.exports, process:{env}, URL, AbortSignal, Headers, Response, ReadableStream, Uint8Array, fetch });
+  }).outputText, { module, exports:module.exports, process:{env}, URL, AbortSignal, Headers, Response, ReadableStream, Uint8Array, fetch, require(name) { if (name === './internal-claims') return require('../lib/internal-claims.ts'); throw new Error('Unexpected dependency: '+name); } });
   return module.exports;
 }
 test('browser API uses the BFF without reading server-only backend configuration', async () => {

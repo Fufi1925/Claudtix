@@ -1,3 +1,4 @@
+import { getDiscordAccessToken } from "@/lib/server-discord-token";
 import { getServerSession } from "next-auth/next";
 import { NextRequest, NextResponse } from "next/server";
 import { authOptions } from "@/lib/auth";
@@ -46,7 +47,7 @@ export async function GET(request: NextRequest) {
     );
   }
   try {
-    return answer(await cloudyServerContext(userId, session.accessToken));
+    return answer(await cloudyServerContext(userId, await getDiscordAccessToken(session, request)));
   } catch {
     return answer(
       {

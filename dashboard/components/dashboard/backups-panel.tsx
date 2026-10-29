@@ -49,6 +49,7 @@ export function BackupsPanel({
     last_backup_at: number;
   } | null>(null);
   const [loading, setLoading] = useState(true);
+  const [totp, setTotp] = useState("");
   const [busy, setBusy] = useState(false);
 
   const load = async () => {
@@ -87,7 +88,7 @@ export function BackupsPanel({
       ? `/api/bot/admin/backups/${name}/download`
       : "/api/bot/admin/backups/live/download";
     try {
-      const saved = await downloadFile(url, name ? `backup-${name}.zip` : "live.zip");
+      const saved = await downloadFile(url, name ? `backup-${name}.zip` : "live.zip", { "X-Dashboard-Maintenance-Totp": totp });
       toast.success(`Saved ${saved}`);
     } catch (err: any) {
       toast.error(err?.message || "Download failed.");
@@ -117,7 +118,7 @@ export function BackupsPanel({
 
     setBusy(true);
     try {
-      const res = await api.restoreBackup(name);
+      const res = await api.restoreBackup(name, totp);
       toast.success(`Restored ${res.restored} databases.`);
       await load();
     } catch (err: any) {
@@ -135,7 +136,10 @@ export function BackupsPanel({
     );
   }
 
-  return (
+  return (<>
+    <label className="block p-3 text-sm text-slate-300">Owner-TOTP für vollständigen Download oder Wiederherstellung (je Aktion neuer Code)
+      <input type="password" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={totp} onChange={e => setTotp(e.target.value.replace(/\D/g, ""))} className="ml-3 rounded border bg-transparent p-2" />
+    </label>
     <section className="space-y-6">
       {/* Der Kontowechsel steht bewusst ganz oben.
        *
@@ -334,5 +338,5 @@ export function BackupsPanel({
         )}
       </div>
     </section>
-  );
+  </>);
 }

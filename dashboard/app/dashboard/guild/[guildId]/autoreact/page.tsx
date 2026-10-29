@@ -16,7 +16,7 @@ import { DashboardHeadingContent, DashboardPrimaryAction } from "@/components/da
  * ╚══════════════════════════════════════════════════════════════════╝
  */
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, use } from "react";
 import { Zap, Save, RefreshCcw, Plus, Trash2, Smile, Info } from "lucide-react";
 import { toast } from "sonner";
 import { api } from "@/lib/api";
@@ -25,7 +25,8 @@ import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import { StickySaveBar, useSaveGuard } from "@/components/dashboard/save-bar";
 
-export default function AutoReactPage({ params }: { params: { guildId: string } }) {
+export default function AutoReactPage(props: { params: Promise<{ guildId: string }> }) {
+  const params = use(props.params);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [config, setConfig] = useState<any>({ triggers: [] });

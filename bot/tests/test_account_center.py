@@ -134,7 +134,7 @@ def main() -> int:
           "rest[1] !== session.user.id" in proxy and '"session", "revoke"' in proxy and 'request.method === "PATCH" && ["preferences", "companion"].includes(action)' in proxy)
     check("JWTs werden serverseitig gegen den Widerruf geprüft",
           "revokedBefore" in auth and "sessionRevoked" in auth)
-    check("die Widerrufsprüfung hat ein festes Timeout", "AbortSignal.timeout(2000)" in auth)
+    check("die Widerrufsprüfung hat ein festes Timeout", "AbortSignal.timeout(2000)" in (ROOT / "dashboard/lib/auth-checks.ts").read_text())
 
     print(f"\n{len(failures)} Fehler")
     for failure in failures:

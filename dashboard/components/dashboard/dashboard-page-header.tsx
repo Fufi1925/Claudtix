@@ -7,13 +7,13 @@ import { useWebsiteText } from "@/lib/i18n/use-website-text";
 import { Check, Loader2, RefreshCw, Save } from "lucide-react";
 import { useSaveFeedback, type SaveFeedback } from "@/components/ui/use-save-feedback";
 
-type Action = { node: React.ReactElement; priority: number };
+type Action = { node: React.ReactElement<{ className?: string }>; priority: number };
 const HeaderContext = createContext<((id: string, action: Action | null) => void) | null>(null);
 const SelectedActionContext = createContext<string | null>(null);
 
 /** Each feature supplies its own real handler and validation state. */
 export function DashboardPrimaryAction({ children, priority = 30, keepInline = false, fallbackOnly = false }: {
-  children: React.ReactElement; priority?: number; keepInline?: boolean; fallbackOnly?: boolean;
+  children: React.ReactElement<{ className?: string }>; priority?: number; keepInline?: boolean; fallbackOnly?: boolean;
 }) {
   const register = useContext(HeaderContext);
   const selected = useContext(SelectedActionContext);

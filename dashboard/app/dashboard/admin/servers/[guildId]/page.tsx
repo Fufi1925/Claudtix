@@ -9,11 +9,12 @@ export const metadata = {
   title: "Serverinformationen",
   robots: { index: false, follow: false },
 };
-export default async function AdminServerPage({
-  params,
-}: {
-  params: { guildId: string };
-}) {
+export default async function AdminServerPage(
+  props: {
+    params: Promise<{ guildId: string }>;
+  }
+) {
+  const params = await props.params;
   const session = await getServerSession(authOptions);
   if (!session?.user?.id || session.revoked) redirect("/auth/login");
   // Match the existing fleet tab, which is reserved for configured owners.

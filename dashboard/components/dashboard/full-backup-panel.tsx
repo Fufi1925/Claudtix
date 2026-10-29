@@ -36,6 +36,7 @@ function formatDate(unix: number) {
  * everything back.
  */
 export function FullBackupPanel() {
+  const [totp, setTotp] = useState("");
   const [busy, setBusy] = useState(false);
   const [includeUserData, setIncludeUserData] = useState(false);
   const [merge, setMerge] = useState(false);
@@ -50,7 +51,7 @@ export function FullBackupPanel() {
     try {
       const name = await downloadFile(
         `/api/bot/admin/backups/export-all?include_user_data=${includeUserData}`,
-        `full-backup-${Date.now()}.json`
+        `full-backup-${Date.now()}.json`, { "X-Dashboard-Maintenance-Totp": totp }
       );
       toast.success(`Saved ${name} — every server in one file.`);
     } catch (err: any) {
@@ -90,7 +91,7 @@ export function FullBackupPanel() {
     if (!pending) return;
     setBusy(true);
     try {
-      const res = await api.importFullBackup(pending, merge, includeGlobal);
+      const res = await api.importFullBackup(pending, merge, includeGlobal, totp);
       setResult(res);
       setPreview(null);
       setPending(null);
@@ -102,7 +103,10 @@ export function FullBackupPanel() {
     }
   };
 
-  return (
+  return (<>
+    <label className="block p-3 text-sm text-slate-300">Owner-TOTP für vollständigen Download oder Wiederherstellung (je Aktion neuer Code)
+      <input type="password" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={totp} onChange={e => setTotp(e.target.value.replace(/\D/g, ""))} className="ml-3 rounded border bg-transparent p-2" />
+    </label>
     <div className="cloudtix-admin-card bg-[#151515] border border-primary/25 rounded-3xl p-8">
       <div className="flex items-center gap-3 mb-3">
         <Globe className="h-5 w-5 text-primary" />
@@ -319,5 +323,5 @@ export function FullBackupPanel() {
         </div>
       )}
     </div>
-  );
+  </>);
 }

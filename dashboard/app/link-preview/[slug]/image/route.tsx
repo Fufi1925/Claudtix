@@ -8,10 +8,8 @@ export function generateStaticParams() {
   return LINK_PREVIEW_PAGES.map((page) => ({ slug: page.slug }));
 }
 
-export async function GET(
-  _request: Request,
-  { params }: { params: { slug: string } },
-) {
+export async function GET(_request: Request, props: { params: Promise<{ slug: string }> }) {
+  const params = await props.params;
   const page = previewBySlug(params.slug);
   if (!page) return new Response("Not found", { status: 404 });
   return linkPreviewImage(page);

@@ -42,6 +42,7 @@ sys.path.insert(0, os.path.dirname(HERE))
 
 os.environ["ALLOW_KEYLESS_API"] = "true"
 os.environ.pop("DASHBOARD_API_KEY", None)
+os.environ["OAUTH_TOKEN_SECRET"] = "Synthetic-verify-token-key-D8m2nQ7aL0xP3rV6tB1sJ9"
 warnings.filterwarnings("ignore")
 
 import aiosqlite  # noqa: E402
@@ -745,7 +746,7 @@ async def test_api(store):
     import api.dependencies as dep
     from api.db_manager import db_manager
     from api.server import create_app
-    from fastapi.testclient import TestClient
+    from security_api_client import TestClient
 
     guild = Guild()
     guild._roles[ROLE_OK] = Role(ROLE_OK, "Verifiziert", 5)
@@ -912,6 +913,8 @@ async def test_api(store):
     })
     check("the matching owner code activates Pull",
           r.status_code == 200 and r.json().get("status") == "confirmed", r.text[:180])
+    replay = client.post(f"{base}/pull/confirm?actor={guild.owner_id}", json={"target_guild_id": str(target.id), "code": code_match.group(1)})
+    check("a consumed Pull challenge cannot launch a second job", replay.status_code == 409, replay.text[:180])
     pull_settings = client.get(base).json()
     check("Pull stores target and optional role, but no OAuth token",
           pull_settings.get("user_pull_enabled") is True

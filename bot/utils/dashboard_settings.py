@@ -30,7 +30,7 @@ def _initialize():
         with db:
             db.execute('BEGIN IMMEDIATE')
             db.execute('CREATE TABLE IF NOT EXISTS dashboard_settings (id INTEGER PRIMARY KEY CHECK(id=1),scopes TEXT NOT NULL,updated_at INTEGER NOT NULL DEFAULT 0,updated_by TEXT NOT NULL DEFAULT "",revoked_before_ms INTEGER NOT NULL DEFAULT 0,last_logout_by TEXT NOT NULL DEFAULT "")')
-            db.execute('INSERT OR IGNORE INTO dashboard_settings(id,scopes) VALUES(1,?)',(json.dumps(ALL_SCOPES),))
+            db.execute('INSERT OR IGNORE INTO dashboard_settings(id,scopes) VALUES(1,?)',(json.dumps(REQUIRED_SCOPES),))
     finally:db.close()
 
 

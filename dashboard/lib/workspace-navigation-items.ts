@@ -1,9 +1,10 @@
+import { Youtube } from "@/components/ui/youtube-icon";
 import {
   Activity, Clock, MessageSquare, Badge, BarChart4, Bell, Bot, Calculator, ClipboardList, Command, Crown,
   Database, FileText, Gauge, Gem, Headphones, KeyRound, LayoutDashboard,
   LifeBuoy, Lock, LogOut, Menu, Moon, Music, Palette, PenLine, Pin, ScrollText,
   Search, Settings, Shield, ShieldAlert, ShieldCheck, Sparkles, Star, Ticket,
-  Upload, User, UserCheck, UserCog, Users, Youtube,
+  Upload, User, UserCheck, UserCog, Users,
 } from "lucide-react";
 import type { WorkspaceNavigationItem } from "@/components/dashboard/workspace-navigation";
 /** Task-oriented groups: every module has one home, with at most five entries. */

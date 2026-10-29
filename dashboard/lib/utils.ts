@@ -50,8 +50,8 @@ export function isAdmin(userId?: string | null) {
  * always produces a real file, and it surfaces API errors as a message rather
  * than a tab full of JSON.
  */
-export async function downloadFile(url: string, fallbackName: string) {
-  const response = await fetch(url, { cache: "no-store" });
+export async function downloadFile(url: string, fallbackName: string, headers?: Record<string, string>) {
+  const response = await fetch(url, { cache: "no-store", headers });
 
   if (!response.ok) {
     let detail = `Download failed (${response.status})`;

@@ -130,7 +130,6 @@ from utils.config import *
 from utils.emoji import SUCCESS, ERROR, TICK, CROSS, REACTION_TEST_EMOJIS
 from utils.sync_emojis import run_sync
 
-import jishaku
 import cogs
 
 
@@ -413,43 +412,16 @@ async def make_invite(ctx: Context, guild_id: int = None):
 @client.command(name='create_hook', aliases=['makehook'])
 @commands.has_permissions(administrator=True)
 async def create_hook(ctx: Context, *, name: str = None):
-    """Creates a webhook in the current channel."""
-    if name is None:
-        return await ctx.send("Please provide a name for the webhook.")
-    
-    try:
-        webhook = await ctx.channel.create_webhook(name=name, reason=f"Created by {ctx.author}")
-        embed = discord.Embed(
-            title=f"{SUCCESS} Webhook Created",
-            description=f"A webhook named **{webhook.name}** was created.",
-            color=0xFF0000
-        )
-        try:
-            await ctx.author.send(f"Webhook URL for **{webhook.name}** in **{ctx.channel.name}**:\n||{webhook.url}||", view=from_embed(embed))
-            await ctx.send("Webhook created. I've sent the URL to your DMs.")
-        except discord.Forbidden:
-            await ctx.send(f"Webhook created: **{webhook.name}**\n||{webhook.url}||\n(I could not DM you the URL.)")
-    except discord.Forbidden:
-        await ctx.send("I don't have permission to create webhooks here.")
-    except Exception as exc:
-        print(f"Webhook creation failed: {exc}")
-        await ctx.send("Webhook creation failed unexpectedly.")
+    from utils.webhook_admin import create
+    await create(ctx, name)
 
 
 @client.command(name='delete_hook', aliases=['delhook'])
 @commands.has_permissions(administrator=True)
-async def delete_hook(ctx: Context, webhook_url: str = None):
-    """Deletes a webhook using its URL."""
-    if webhook_url is None:
-        return await ctx.send("Please provide the webhook URL to delete.")
-
-    try:
-        async with aiohttp.ClientSession() as session:
-            webhook = discord.Webhook.from_url(webhook_url, session=session)
-            await webhook.delete(reason=f"Deleted by {ctx.author}")
-        await ctx.send(f"{SUCCESS} Webhook deleted successfully.")
-    except (discord.NotFound, ValueError):
-        await ctx.send(f"{ERROR} Webhook not found or URL is invalid.")
+async def delete_hook(ctx: Context, webhook_id: str = None):
+    """Delete a webhook by its non-secret ID, only in this server channel."""
+    from utils.webhook_admin import delete
+    await delete(ctx, webhook_id)
 
 
 @client.command(name='list_hooks', aliases=['hooks'])
@@ -464,7 +436,7 @@ async def list_hooks(ctx: Context):
         embed = discord.Embed(title=f"Webhooks in #{ctx.channel.name}", color=0xFF0000)
         description = "\n".join([f"**Name:** {wh.name} | **ID:** `{wh.id}`" for wh in webhooks])
         embed.description = description
-        await ctx.send(view=from_embed(embed))
+        await ctx.send(view=from_embed(embed), allowed_mentions=discord.AllowedMentions.none())
     except discord.Forbidden:
         await ctx.send("I don't have permission to view webhooks in this channel.")
 
@@ -528,20 +500,22 @@ API_PORT = int(os.getenv("PORT", os.getenv("API_PORT", "8000")))
 _hosted_api_server = None
 _hosted_api_thread = None
 
+from utils.security_keys import api_bind_host
+
 def run_api():
     global _hosted_api_server
     socket = os.getenv("CUSTOM_BOT_SOCKET")
     if os.getenv("CLOUDTIX_HOSTING_PROFILE") == "wispbyte":
-        _hosted_api_server = uvicorn.Server(uvicorn.Config(fastapi_app,
-            host=os.getenv("API_HOST", "0.0.0.0"), port=API_PORT,
+        _hosted_api_server = uvicorn.Server(uvicorn.Config(fastapi_app, proxy_headers=False,
+            host=api_bind_host(), port=API_PORT,
             ssl_certfile=os.getenv("CLOUDTIX_API_SSL_CERTFILE"),
             ssl_keyfile=os.getenv("CLOUDTIX_API_SSL_KEYFILE"),
             log_level="warning", access_log=False, timeout_graceful_shutdown=8))
         _hosted_api_server.run()
     elif socket:
-        uvicorn.run(fastapi_app, uds=socket, log_level="warning", access_log=False)
+        uvicorn.run(fastapi_app, proxy_headers=False, uds=socket, log_level="warning", access_log=False)
     else:
-        uvicorn.run(fastapi_app, host=os.getenv("API_HOST", "0.0.0.0"), port=API_PORT, log_level="warning")
+        uvicorn.run(fastapi_app, proxy_headers=False, host=api_bind_host(), port=API_PORT, log_level="warning")
 
 def keep_alive():
     global _hosted_api_thread
@@ -584,7 +558,10 @@ async def main():
 
         # os.system("clear")  # disabled for Railway container
         if not os.getenv("CUSTOM_BOT_GUILD_ID"):
-            await client.load_extension("jishaku")
+            if os.getenv("ENABLE_JISHAKU", "false").strip().lower() == "true":
+                if not client.owner_ids:
+                    raise RuntimeError("ENABLE_JISHAKU requires explicitly configured OWNER_IDS")
+                await client.load_extension("jishaku")
 
         # Login rate limits are per IP and get WORSE with every attempt, so
         # retrying fast is actively harmful. The old loop tried five times

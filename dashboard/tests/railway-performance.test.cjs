@@ -1,3 +1,4 @@
+require('./security-fixture.cjs');
 const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm'),ts=require('typescript');
 function load(name,globals={}) {
  const fixture={exports:{}};

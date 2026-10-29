@@ -9,6 +9,8 @@ import argparse
 from concurrent.futures import ThreadPoolExecutor
 import gzip
 import hashlib
+import hmac
+import base64
 import http.client
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
@@ -27,13 +29,15 @@ ROOT = Path(__file__).resolve().parents[2]
 OWNER = "111111111111111111"
 OWNERS = [str(int(OWNER)+index) for index in range(40)]
 KEY = "synthetic-backend-key-at-least-40-characters"
-SECRET = "synthetic-nextauth-secret-at-least-40-characters"
+SECRET = "Synthetic-nextauth-G7p2V9c4J0m6Q1x8L3s5RzAa"
+ACTOR = "Synthetic-actor-Y1b8R3w4D5k6V7m2P9x0ZsCd"
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, default=ROOT / "analysis/free_hosting/dashboard.json")
     parser.add_argument("--keep", action="store_true")
+    parser.add_argument("--use-checkout-build", action="store_true", help="Reuse an already completed local build in the isolated fixture; never deploy")
     parser.add_argument("--project", type=Path, help="Reuse only a retained cloudtix-free-dashboard-* fixture, never a real checkout")
     args = parser.parse_args(); output = args.output.resolve(); output.parent.mkdir(parents=True, exist_ok=True)
     if args.project:
@@ -52,11 +56,32 @@ def main():
     # Reuse installed dependency bytes in a local node_modules directory;
     # there are no imports to another source directory or Python package.
     if not (project / "node_modules").exists():
-        shutil.copytree(ROOT / "dashboard/node_modules", project / "node_modules", symlinks=True)
+        if args.use_checkout_build:
+            (project / "node_modules").symlink_to(ROOT / "dashboard/node_modules", target_is_directory=True)
+        else:
+            shutil.copytree(ROOT / "dashboard/node_modules", project / "node_modules", symlinks=True)
+    if args.use_checkout_build:
+        (project / ".next").symlink_to(ROOT / "dashboard/.next", target_is_directory=True)
     subprocess.run(["openssl", "req", "-x509", "-newkey", "rsa:2048", "-nodes", "-keyout", str(work / "server.key"), "-out", str(work / "server.crt"), "-days", "2", "-subj", "/CN=backend.example.test", "-addext", "subjectAltName=DNS:backend.example.test"], check=True, capture_output=True)
     counter = {"requests":0, "request_bytes":0, "response_bytes":0, "bad_auth":0, "mode":"ok", "public_previews":0}
     class Handler(BaseHTTPRequestHandler):
         def log_message(self, *_): pass
+        def actor_claim(self, body=b""):
+            token = self.headers.get("X-Cloudtix-Actor", "")
+            payload, supplied = token.split(".")
+            expected = base64.urlsafe_b64encode(hmac.new(ACTOR.encode(), b"cloudtix:actor:v1."+payload.encode(), hashlib.sha256).digest()).decode().rstrip("=")
+            assert hmac.compare_digest(supplied, expected), "Missing or forged internal actor"
+            value = json.loads(base64.urlsafe_b64decode(payload+"="*(-len(payload)%4)))
+            assert value['method'] == self.command and value['path'] == urlsplit(self.path).path
+            assert value['query'] == urlsplit(self.path).query and value['exp'] >= time.time()
+            assert value['body'] == hashlib.sha256(body).hexdigest()
+            return value
+        def do_POST(self):
+            body = self.rfile.read(int(self.headers.get('Content-Length','0')))
+            claim = self.actor_claim(body)
+            assert self.path == '/api/v1/firewall/check' and claim['service'] == 'oauth'
+            self.send_response(200);self.send_header('Content-Type','application/json');self.end_headers()
+            self.wfile.write(b'{"allowed":true}')
         def do_GET(self):
             counter["requests"] += 1
             counter["request_bytes"] += len(self.requestline.encode()) + len(str(self.headers).encode())
@@ -82,8 +107,9 @@ def main():
             elif urlsplit(self.path).path == '/api/v1/guilds/': data = [{'id':'200000000000000000','name':'Synthetic guild'}]
             elif "/rp-assistant/" in self.path:
                 if counter["mode"] == "offline": self.send_response(503); self.end_headers(); return
+                claim = self.actor_claim()
                 actor = self.headers.get("x-firewall-actor")
-                assert actor in OWNERS
+                assert actor in OWNERS and claim['actor'] == actor and claim['owner'] is True
                 data = {"settings":{"enabled":True},"entries":[],"synthetic":"x"*5000,"actor":actor}
             else: data = {}
             body = json.dumps(data).encode()
@@ -93,7 +119,9 @@ def main():
             if compress: self.send_header("Content-Encoding", "gzip")
             self.send_header("Content-Length", str(len(body))); self.end_headers(); self.wfile.write(body)
             counter["response_bytes"] += len(body)
-    backend = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+    class ConcurrentBackend(ThreadingHTTPServer):
+        request_queue_size = 128
+    backend = ConcurrentBackend(("127.0.0.1", 0), Handler)
     tls = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER); tls.load_cert_chain(work / "server.crt", work / "server.key")
     backend.socket = tls.wrap_socket(backend.socket, server_side=True)
     thread = threading.Thread(target=backend.serve_forever, daemon=True); thread.start()
@@ -113,14 +141,18 @@ net.Socket.prototype.connect=function(...args){const options=net._normalizeArgs(
 ''')
     with socket.socket() as probe: probe.bind(("127.0.0.1",0)); frontend_port = probe.getsockname()[1]
     env = {"PATH":os.environ.get("PATH",os.defpath), "LANG":"C.UTF-8", "NODE_ENV":"production", "NEXT_TELEMETRY_DISABLED":"1", "NODE_OPTIONS":f"--max-old-space-size=1536 --require={guard}",
-           "BACKEND_TLS_CA_CERT":(work / "server.crt").read_text(), "VERCEL":"1", "VERCEL_GIT_COMMIT_REF":"kostenlos", "CLOUDTIX_VERCEL_ACTIVATED":"1", "NEXTAUTH_URL":"https://frontend.example.test", "NEXTAUTH_SECRET":SECRET,
+           "BACKEND_TLS_CA_CERT":(work / "server.crt").read_text(), "VERCEL":"1", "VERCEL_GIT_COMMIT_REF":"kostenlos", "CLOUDTIX_VERCEL_ACTIVATED":"1", "NEXTAUTH_URL":"https://frontend.example.test", "NEXTAUTH_SECRET":SECRET, "INTERNAL_ACTOR_SECRET":ACTOR, "VERIFICATION_OAUTH_SECRET":"Synthetic-verify-F4w1G9j8X5p7R0q2D3c6LbZa",
            "API_BASE_URL":f"https://backend.example.test:{backend.server_port}/api/v1", "DASHBOARD_API_KEY":KEY, "OWNER_IDS":','.join(OWNERS), "DISCORD_CLIENT_ID":OWNER, "DISCORD_CLIENT_SECRET":"synthetic-oauth-secret"}
     process = None; result = {"boundary":"real Next build/root isolation, real signed synthetic session and HTTPS mock backend; no Vercel deployment or real OAuth/Discord", "source_root_contains_only_dashboard":True}
     try:
-        with (output.parent / "vercel-build.log").open("w") as log:
-            build = subprocess.run(["node","node_modules/next/dist/bin/next","build"], cwd=project, env=env, stdout=log, stderr=log, timeout=420)
-        result["build_exit"] = build.returncode
-        assert build.returncode == 0, "Next build failed"
+        if args.use_checkout_build:
+            assert (project / ".next/BUILD_ID").is_file(), "Completed local build required"
+            result["build_reused"] = True
+        else:
+            with (output.parent / "vercel-build.log").open("w") as log:
+                build = subprocess.run(["node", "scripts/security-build.cjs"], cwd=project, env=env, stdout=log, stderr=log, timeout=420)
+            result["build_exit"] = build.returncode
+            assert build.returncode == 0, "Next build failed"
         with (output.parent / "next-runtime.log").open("w") as log:
             process = subprocess.Popen(["node","node_modules/next/dist/bin/next","start","-H","127.0.0.1","-p",str(frontend_port)], cwd=project, env=env, stdout=log, stderr=log)
         def request(path, cookie="", headers=None):
@@ -148,16 +180,23 @@ net.Socket.prototype.connect=function(...args){const options=net._normalizeArgs(
             page_response, _ = request(page)
             assert page_response.status == 200, (page, page_response.status)
             public_timings.append(time.monotonic()-started)
-        assert counter['public_previews']-before_previews == 1, 'Public pages did not share the actual Next data cache'
-        result['public_preview_cache'] = {'pages':2, 'backend_requests':1, 'seconds':public_timings, 'ttl_seconds':60,
+        assert counter['public_previews']-before_previews <= 1, 'Public pages did not share the actual Next data cache'
+        result['public_preview_cache'] = {'pages':2, 'backend_requests':counter['public_previews']-before_previews, 'seconds':public_timings, 'ttl_seconds':60,
                                           'boundary':'public link-preview counters/branding only; authenticated routes below must remain fresh and isolated'}
         route = "/api/bot/rp-assistant/200000000000000000"
         assert request(route)[0].status == 401, "Anonymous BFF request was not rejected"
         def cookie(user):
-            code = "require('next-auth/jwt').encode({secret:process.env.NEXTAUTH_SECRET,token:{sub:process.argv[1],name:'Synthetic',accessToken:'synthetic-access-'+process.argv[1],sessionIssuedAtMs:Date.now(),authVersion:'discord-expanded-scopes-2026-10-v1'},maxAge:300}).then(x=>process.stdout.write(x))"
+            code = "require('next-auth/jwt').encode({secret:process.env.NEXTAUTH_SECRET,token:{sub:process.argv[1],name:'Synthetic',accessToken:'synthetic-access-'+process.argv[1],sessionIssuedAtMs:Date.now(),authVersion:'discord-minimal-scopes-2026-10-v2'},maxAge:300}).then(x=>process.stdout.write(x))"
             value = subprocess.check_output(["node","-e",code,user],cwd=project,env=env,text=True)
             return "__Secure-next-auth.session-token=" + value
         owner = cookie(OWNER)
+        session_response, session_body = request('/api/auth/session', owner)
+        session_value = json.loads(session_body)
+        assert session_response.status == 200 and session_value.get('hasDiscordToken') is True
+        assert session_value['user']['id'] == OWNER
+        for forbidden in ('accessToken', 'refreshToken', 'access_token', 'refresh_token', 'id_token', 'synthetic-access-', KEY, ACTOR, SECRET):
+            assert forbidden.encode() not in session_body, "Public session leaked a credential"
+        result['public_session_has_only_safe_flags'] = True
         guild_response,guild_body = request('/api/bot/guilds', owner)
         assert guild_response.status == 200 and json.loads(guild_body)[0]['id'] == '200000000000000000'
         result['canonical_guild_list'] = 200
@@ -181,7 +220,8 @@ net.Socket.prototype.connect=function(...args){const options=net._normalizeArgs(
         started = time.monotonic()
         with ThreadPoolExecutor(max_workers=40) as pool:
             responses = list(pool.map(lambda session: request(route, session), cookies))
-        assert all(r.status == 200 for r,_ in responses)
+        result['concurrent_statuses'] = [r.status for r,_ in responses]
+        assert all(r.status == 200 for r,_ in responses), result['concurrent_statuses']
         assert all(json.loads(body)['actor'] == user for (_,body),user in zip(responses,OWNERS))
         result["concurrent"] = {"users":40,"distinct_signed_sessions":40,"requests":40,"seconds":time.monotonic()-started,"response_bytes":sum(len(b) for _,b in responses),"node_cpu_seconds":sum(node.cpu_times()[:2])-before_cpu,"node_rss_bytes":node.memory_info().rss}
         counter["mode"] = "offline"

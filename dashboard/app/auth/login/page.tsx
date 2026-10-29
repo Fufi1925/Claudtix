@@ -9,6 +9,7 @@ import { BRAND, BRAND_LOGO, brandAsset } from "@/lib/brand";
 import { useLanguage } from "@/lib/i18n/LanguageContext";
 import { loginCallbackUrl, loginDestination } from "@/lib/auth-navigation";
 import { AuthStatusGlyph } from "@/components/auth-status-glyph";
+import { DISCORD_USER_SCOPES, DISCORD_EXTENDED_SCOPES } from "@/lib/discord-oauth";
 import styles from "./login.module.css";
 
 function DiscordIcon() {
@@ -20,8 +21,9 @@ function LoginPanel() {
   const params = useSearchParams();
   const { data: session, status } = useSession();
   const { language } = useLanguage();
+  const [extendedConsent, setExtendedConsent] = useState(false);
   const [busy, setBusy] = useState(false);
-  const verified = status === "authenticated" && Boolean(session?.user?.id && session.accessToken && !session.revoked);
+  const verified = status === "authenticated" && Boolean(session?.user?.id && session.hasDiscordToken && !session.revoked);
   const submitting = useRef(false);
   const requested = params.get("next") || params.get("callbackUrl");
   const copy = (de: string, en: string) => language === "en" ? en : de;
@@ -54,7 +56,7 @@ function LoginPanel() {
     setBusy(true);
     const target = destination();
     try {
-      await signIn("discord", { callbackUrl: loginCallbackUrl(target, window.location.origin) });
+      await signIn("discord", { callbackUrl: loginCallbackUrl(target, window.location.origin) }, { scope: extendedConsent ? DISCORD_EXTENDED_SCOPES : DISCORD_USER_SCOPES });
     } catch {
       submitting.current = false;
       setBusy(false);
@@ -86,8 +88,9 @@ function LoginPanel() {
         <div className={styles.permissions}>
           <p>{copy("CloudTIX ist ein eigenständiger Dienst und wird nicht von Discord betrieben.", "CloudTIX is an independent service and is not operated by Discord.")}</p>
           <p>{copy("Discord zeigt dir die angeforderten Rechte vor deiner Zustimmung. CloudTIX verarbeitet dein Profil und deine Serverliste; bei zusätzlichen Freigaben auch verknüpfte Konten und deine eigenen Servermitgliedschaften.", "Discord shows the requested permissions before you authorize them. CloudTIX processes your profile and guild list; additional permissions can also provide connected accounts and your own guild memberships.")}</p>
-          <p>{copy("Freigegebene Angaben und Anmeldezeiten werden wie in unserer ", "Authorized data and sign-in times are stored as described in our ")}<Link href="/privacy" target="_blank" rel="noopener noreferrer">{copy("Datenschutzerklärung", "privacy policy")}</Link>{copy(" beschrieben gespeichert und können von dafür berechtigten Administratoren eingesehen werden.", " and can be viewed by administrators with the corresponding permissions.")}</p>
+          <p>{copy("Freigegebene Angaben und Anmeldezeiten werden wie in unserer ", "Authorized data and sign-in times are stored as described in our ")}<Link href="/privacy" target="_blank" rel="noopener noreferrer">{copy("Datenschutzerklärung", "privacy policy")}</Link>{copy(" beschrieben gespeichert und können nur von konfigurierten Ownern mit zusätzlicher TOTP-Bestätigung eingesehen werden.", " and can be viewed only by configured owners with additional TOTP authentication.")}</p>
         </div>
+        <label className={styles.description}><input type="checkbox" checked={extendedConsent} onChange={e => setExtendedConsent(e.target.checked)} /> {copy("Optional: Verknüpfte Konten und eigene Servermitgliedschaften für Owner-Support freigeben (bis zu 24 Stunden gespeichert, Zugriff nur mit Owner-Recht und TOTP).", "Optional: Share connected accounts and your guild memberships for owner support (retained up to 24 hours; access requires owner permission and TOTP).")}</label>
         <button type="button" className={`${styles.continue} ${busy || status === "loading" || verified ? styles.pending : ""}`} disabled={busy || status === "loading" || verified} aria-label={verified ? copy("Erfolgreich angemeldet", "Signed in successfully") : busy || status === "loading" ? copy("Anmeldung läuft", "Signing in") : copy("Mit Discord fortfahren", "Continue with Discord")} aria-busy={!verified && (busy || status === "loading")} onClick={() => void continueWithDiscord()}>
           <DiscordIcon />
           <span>{copy("Mit Discord fortfahren", "Continue with Discord")}</span>

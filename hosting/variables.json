@@ -1,5 +1,5 @@
 {
-  "meaning": "Statisches Quellinventar von Namen/Fundstellen, KEINE Werte. Einfache dynamische Listen/Konstanten/Reader sowie Pydantic enthalten. Beliebig dynamische Namen k\u00f6nnen zus\u00e4tzlich existieren. Nicht pauschal alle Runtime-/Featurewerte importieren.",
+  "meaning": "Statisches Quellinventar von Namen/Fundstellen, KEINE Werte. Einfache dynamische Listen/Konstanten/Reader sowie Pydantic enthalten. Beliebig dynamische Namen können zusätzlich existieren. Nicht pauschal alle Runtime-/Featurewerte importieren.",
   "variables": [
     {
       "name": "ADMIN_IDS",
@@ -30,7 +30,7 @@
         "hosting/wispbyte/bootstrap.py"
       ],
       "secret": true,
-      "classification": "Pflicht/abh\u00e4ngig vom genutzten Feature",
+      "classification": "Pflicht/abhängig vom genutzten Feature",
       "example": "EXISTING_PRIVATE_VALUE",
       "redeploy": "Vercel: ja; Python: kontrollierter Neustart nach Freigabe",
       "shared": "identischer bestehender Wert, wenn beide Plattformen ihn verwenden; plattformspezifische URLs/Ports ausgenommen"
@@ -45,7 +45,7 @@
         "hosting/wispbyte/bootstrap.py"
       ],
       "secret": true,
-      "classification": "Pflicht/abh\u00e4ngig vom genutzten Feature",
+      "classification": "Pflicht/abhängig vom genutzten Feature",
       "example": "EXISTING_PRIVATE_VALUE",
       "redeploy": "Vercel: ja; Python: kontrollierter Neustart nach Freigabe",
       "shared": "identischer bestehender Wert, wenn beide Plattformen ihn verwenden; plattformspezifische URLs/Ports ausgenommen"
@@ -104,7 +104,7 @@
         "dashboard/scripts/vercel-preflight.cjs"
       ],
       "secret": false,
-      "classification": "Pflicht/abh\u00e4ngig vom genutzten Feature",
+      "classification": "Pflicht/abhängig vom genutzten Feature",
       "example": "EXISTING_CONFIGURATION",
       "redeploy": "Vercel: ja; Python: kontrollierter Neustart nach Freigabe",
       "shared": "identischer bestehender Wert, wenn beide Plattformen ihn verwenden; plattformspezifische URLs/Ports ausgenommen"
@@ -318,7 +318,7 @@
         "hosting/wispbyte/bootstrap.py"
       ],
       "secret": false,
-      "classification": "Pflicht/abh\u00e4ngig vom genutzten Feature",
+      "classification": "Pflicht/abhängig vom genutzten Feature",
       "example": "EXISTING_CONFIGURATION",
       "redeploy": "Vercel: ja; Python: kontrollierter Neustart nach Freigabe",
       "shared": "identischer bestehender Wert, wenn beide Plattformen ihn verwenden; plattformspezifische URLs/Ports ausgenommen"
@@ -406,7 +406,7 @@
         "hosting/wispbyte/bootstrap.py"
       ],
       "secret": true,
-      "classification": "Pflicht/abh\u00e4ngig vom genutzten Feature",
+      "classification": "Pflicht/abhängig vom genutzten Feature",
       "example": "EXISTING_PRIVATE_VALUE",
       "redeploy": "Vercel: ja; Python: kontrollierter Neustart nach Freigabe",
       "shared": "identischer bestehender Wert, wenn beide Plattformen ihn verwenden; plattformspezifische URLs/Ports ausgenommen"
@@ -567,7 +567,7 @@
         "statusbot/status_bot.py:454"
       ],
       "secret": true,
-      "classification": "Pflicht/abh\u00e4ngig vom genutzten Feature",
+      "classification": "Pflicht/abhängig vom genutzten Feature",
       "example": "EXISTING_PRIVATE_VALUE",
       "redeploy": "Vercel: ja; Python: kontrollierter Neustart nach Freigabe",
       "shared": "identischer bestehender Wert, wenn beide Plattformen ihn verwenden; plattformspezifische URLs/Ports ausgenommen"
@@ -1401,7 +1401,7 @@
         "dashboard/scripts/vercel-preflight.cjs"
       ],
       "secret": true,
-      "classification": "Pflicht/abh\u00e4ngig vom genutzten Feature",
+      "classification": "Pflicht/abhängig vom genutzten Feature",
       "example": "EXISTING_PRIVATE_VALUE",
       "redeploy": "Vercel: ja; Python: kontrollierter Neustart nach Freigabe",
       "shared": "identischer bestehender Wert, wenn beide Plattformen ihn verwenden; plattformspezifische URLs/Ports ausgenommen"
@@ -1424,7 +1424,7 @@
         "statusbot/status_bot.py:144"
       ],
       "secret": false,
-      "classification": "Pflicht/abh\u00e4ngig vom genutzten Feature",
+      "classification": "Pflicht/abhängig vom genutzten Feature",
       "example": "EXISTING_CONFIGURATION",
       "redeploy": "Vercel: ja; Python: kontrollierter Neustart nach Freigabe",
       "shared": "identischer bestehender Wert, wenn beide Plattformen ihn verwenden; plattformspezifische URLs/Ports ausgenommen"
@@ -1587,7 +1587,7 @@
         "louckup/louckup_app/config.py:130"
       ],
       "secret": false,
-      "classification": "Pflicht/abh\u00e4ngig vom genutzten Feature",
+      "classification": "Pflicht/abhängig vom genutzten Feature",
       "example": "EXISTING_CONFIGURATION",
       "redeploy": "Vercel: ja; Python: kontrollierter Neustart nach Freigabe",
       "shared": "identischer bestehender Wert, wenn beide Plattformen ihn verwenden; plattformspezifische URLs/Ports ausgenommen"
@@ -2102,7 +2102,7 @@
         "louckup/louckup_app/config.py:141"
       ],
       "secret": true,
-      "classification": "Pflicht/abh\u00e4ngig vom genutzten Feature",
+      "classification": "Pflicht/abhängig vom genutzten Feature",
       "example": "EXISTING_PRIVATE_VALUE",
       "redeploy": "Vercel: ja; Python: kontrollierter Neustart nach Freigabe",
       "shared": "identischer bestehender Wert, wenn beide Plattformen ihn verwenden; plattformspezifische URLs/Ports ausgenommen"
@@ -2164,7 +2164,7 @@
         "dashboard/scripts/vercel-preflight.cjs"
       ],
       "secret": false,
-      "classification": "Pflicht/abh\u00e4ngig vom genutzten Feature",
+      "classification": "Pflicht/abhängig vom genutzten Feature",
       "example": "EXISTING_CONFIGURATION",
       "redeploy": "Vercel: ja; Python: kontrollierter Neustart nach Freigabe",
       "shared": "identischer bestehender Wert, wenn beide Plattformen ihn verwenden; plattformspezifische URLs/Ports ausgenommen"
@@ -2180,7 +2180,7 @@
         "dashboard/scripts/vercel-preflight.cjs"
       ],
       "secret": true,
-      "classification": "Pflicht/abh\u00e4ngig vom genutzten Feature",
+      "classification": "Pflicht/abhängig vom genutzten Feature",
       "example": "EXISTING_PRIVATE_VALUE",
       "redeploy": "Vercel: ja; Python: kontrollierter Neustart nach Freigabe",
       "shared": "identischer bestehender Wert, wenn beide Plattformen ihn verwenden; plattformspezifische URLs/Ports ausgenommen"
@@ -2289,6 +2289,202 @@
       "example": "EXISTING_PRIVATE_VALUE",
       "redeploy": "Vercel: ja; Python: kontrollierter Neustart nach Freigabe",
       "shared": "identischer bestehender Wert, wenn beide Plattformen ihn verwenden; plattformspezifische URLs/Ports ausgenommen"
+    },
+    {
+      "name": "INTERNAL_ACTOR_SECRET",
+      "platforms": [
+        "Infynix",
+        "Railway",
+        "Vercel"
+      ],
+      "source": [
+        "docs/SECURITY_MIGRATION.md"
+      ],
+      "secret": true,
+      "classification": "Sicherheitsmigration / zweckgebundene Konfiguration",
+      "example": "",
+      "redeploy": "Erst nach überprüfter Staging-Migration",
+      "shared": "Zweckgebunden; keine Fallback-Kette"
+    },
+    {
+      "name": "BACKUP_SIGNING_KEY",
+      "platforms": [
+        "Infynix",
+        "Railway"
+      ],
+      "source": [
+        "docs/SECURITY_MIGRATION.md"
+      ],
+      "secret": true,
+      "classification": "Sicherheitsmigration / zweckgebundene Konfiguration",
+      "example": "",
+      "redeploy": "Erst nach überprüfter Staging-Migration",
+      "shared": "Zweckgebunden; keine Fallback-Kette"
+    },
+    {
+      "name": "MAINTENANCE_CONFIRM_SECRET",
+      "platforms": [
+        "Infynix",
+        "Railway"
+      ],
+      "source": [
+        "docs/SECURITY_MIGRATION.md"
+      ],
+      "secret": true,
+      "classification": "Sicherheitsmigration / zweckgebundene Konfiguration",
+      "example": "",
+      "redeploy": "Erst nach überprüfter Staging-Migration",
+      "shared": "Zweckgebunden; keine Fallback-Kette"
+    },
+    {
+      "name": "MAINTENANCE_OWNER_IDS",
+      "platforms": [
+        "Infynix",
+        "Railway"
+      ],
+      "source": [
+        "docs/SECURITY_MIGRATION.md"
+      ],
+      "secret": false,
+      "classification": "Sicherheitsmigration / zweckgebundene Konfiguration",
+      "example": "",
+      "redeploy": "Erst nach überprüfter Staging-Migration",
+      "shared": "Zweckgebunden; keine Fallback-Kette"
+    },
+    {
+      "name": "SELF_TEST_OWNER_IDS",
+      "platforms": [
+        "Infynix",
+        "Railway"
+      ],
+      "source": [
+        "docs/SECURITY_MIGRATION.md"
+      ],
+      "secret": false,
+      "classification": "Sicherheitsmigration / zweckgebundene Konfiguration",
+      "example": "",
+      "redeploy": "Erst nach überprüfter Staging-Migration",
+      "shared": "Zweckgebunden; keine Fallback-Kette"
+    },
+    {
+      "name": "CUSTOM_BOT_LEGACY_KEYS",
+      "platforms": [
+        "Infynix",
+        "Railway"
+      ],
+      "source": [
+        "docs/SECURITY_MIGRATION.md"
+      ],
+      "secret": true,
+      "classification": "Sicherheitsmigration / zweckgebundene Konfiguration",
+      "example": "",
+      "redeploy": "Erst nach überprüfter Staging-Migration",
+      "shared": "Zweckgebunden; keine Fallback-Kette"
+    },
+    {
+      "name": "OAUTH_TOKEN_LEGACY_KEYS",
+      "platforms": [
+        "Infynix",
+        "Railway"
+      ],
+      "source": [
+        "docs/SECURITY_MIGRATION.md"
+      ],
+      "secret": true,
+      "classification": "Sicherheitsmigration / zweckgebundene Konfiguration",
+      "example": "",
+      "redeploy": "Erst nach überprüfter Staging-Migration",
+      "shared": "Zweckgebunden; keine Fallback-Kette"
+    },
+    {
+      "name": "LOUCKUP_LEGACY_KEYS",
+      "platforms": [
+        "Infynix",
+        "Railway"
+      ],
+      "source": [
+        "docs/SECURITY_MIGRATION.md"
+      ],
+      "secret": true,
+      "classification": "Sicherheitsmigration / zweckgebundene Konfiguration",
+      "example": "",
+      "redeploy": "Erst nach überprüfter Staging-Migration",
+      "shared": "Zweckgebunden; keine Fallback-Kette"
+    },
+    {
+      "name": "BACKUP_LEGACY_KEYS",
+      "platforms": [
+        "Infynix",
+        "Railway"
+      ],
+      "source": [
+        "docs/SECURITY_MIGRATION.md"
+      ],
+      "secret": true,
+      "classification": "Sicherheitsmigration / zweckgebundene Konfiguration",
+      "example": "",
+      "redeploy": "Erst nach überprüfter Staging-Migration",
+      "shared": "Zweckgebunden; keine Fallback-Kette"
+    },
+    {
+      "name": "OAUTH_SNAPSHOT_RETENTION_HOURS",
+      "platforms": [
+        "Infynix",
+        "Railway"
+      ],
+      "source": [
+        "docs/SECURITY_MIGRATION.md"
+      ],
+      "secret": false,
+      "classification": "Sicherheitsmigration / zweckgebundene Konfiguration",
+      "example": "",
+      "redeploy": "Erst nach überprüfter Staging-Migration",
+      "shared": "Zweckgebunden; keine Fallback-Kette"
+    },
+    {
+      "name": "ALLOW_UNSIGNED_BACKUP_RESTORE",
+      "platforms": [
+        "Infynix",
+        "Railway"
+      ],
+      "source": [
+        "docs/SECURITY_MIGRATION.md"
+      ],
+      "secret": false,
+      "classification": "Sicherheitsmigration / zweckgebundene Konfiguration",
+      "example": "",
+      "redeploy": "Erst nach überprüfter Staging-Migration",
+      "shared": "Zweckgebunden; keine Fallback-Kette"
+    },
+    {
+      "name": "TRUSTED_PROXY_CIDRS",
+      "platforms": [
+        "Infynix",
+        "Railway"
+      ],
+      "source": [
+        "docs/SECURITY_MIGRATION.md"
+      ],
+      "secret": false,
+      "classification": "Sicherheitsmigration / zweckgebundene Konfiguration",
+      "example": "",
+      "redeploy": "Erst nach überprüfter Staging-Migration",
+      "shared": "Zweckgebunden; keine Fallback-Kette"
+    },
+    {
+      "name": "ENABLE_JISHAKU",
+      "platforms": [
+        "Infynix",
+        "Railway"
+      ],
+      "source": [
+        "docs/SECURITY_MIGRATION.md"
+      ],
+      "secret": false,
+      "classification": "Sicherheitsmigration / zweckgebundene Konfiguration",
+      "example": "",
+      "redeploy": "Erst nach überprüfter Staging-Migration",
+      "shared": "Zweckgebunden; keine Fallback-Kette"
     }
   ]
 }

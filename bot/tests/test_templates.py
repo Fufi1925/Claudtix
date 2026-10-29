@@ -849,7 +849,7 @@ def test_roles_come_before_channels():
 def test_the_routes_are_registered():
     print("\nDie Routen sind angemeldet")
 
-    from fastapi.testclient import TestClient
+    from security_api_client import TestClient
 
     from api.server import create_app
 
@@ -1759,7 +1759,7 @@ def test_the_own_uploads_show_their_key():
 def test_the_new_routes_are_registered():
     print("\nDie neuen Routen sind angemeldet")
 
-    from fastapi.testclient import TestClient
+    from security_api_client import TestClient
 
     from api.server import create_app
 
@@ -2808,7 +2808,7 @@ def test_the_list_route_passes_the_voter_through():
 def test_the_vote_route_is_wired_up():
     print("\nDie Bewertung ist verdrahtet")
 
-    from fastapi.testclient import TestClient
+    from security_api_client import TestClient
 
     from api.server import create_app
 
@@ -3317,7 +3317,7 @@ def test_the_apply_route_returns_immediately():
 def test_the_job_routes_exist():
     print("\nDie Job-Routen sind angemeldet")
 
-    from fastapi.testclient import TestClient
+    from security_api_client import TestClient
 
     from api.server import create_app
 

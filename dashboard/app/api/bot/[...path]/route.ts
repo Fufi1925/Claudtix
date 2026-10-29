@@ -1,3 +1,6 @@
+import { trustedIngress } from "@/lib/trusted-ingress";
+import { boundedStream, MAX_ARCHIVE_BYTES } from "@/lib/bounded-stream";
+import { signedActorHeader } from "@/lib/internal-claims";
 import { backendApiBaseUrl, backendFetch } from "@/lib/backend-url";
 import { websiteOrigin } from "@/lib/website";
 /**
@@ -238,7 +241,7 @@ async function authorize(
 
   if (scope === "coins") {
     const session = await sessionForRequest(request);
-    if (!session?.user?.id || !session.accessToken || session.revoked) return { ok: false, response: deny(401, "Melde dich zuerst mit Discord an.") };
+    if (!session?.user?.id || !session.hasDiscordToken || session.revoked) return { ok: false, response: deny(401, "Melde dich zuerst mit Discord an.") };
     const methods: Record<string, string> = { me: "GET", claim: "POST", visibility: "PUT", leaderboard: "GET", servers: "GET", redeem: "POST", grant: "POST" };
     if (rest.length !== 1 || methods[rest[0]] !== request.method) return { ok: false, response: deny(404, "Unbekannte Coin-Aktion.") };
     if (rest[0] === "grant" && !isConfiguredOwner(session.user.id)) return { ok: false, response: deny(403, "Nur Bot-Owner dürfen Coins gutschreiben.") };
@@ -1989,11 +1992,20 @@ async function authorize(
   return { ok: false, response: deny(404, "Unknown API scope.") };
 }
 
-async function handler(request: NextRequest, context: { params: { path?: string[] } }) {
-  const segments = context.params.path ?? [];
+async function handler(request: NextRequest, context: { params: Promise<{ path?: string[] }> }) {
+  if (!["GET", "HEAD", "OPTIONS"].includes(request.method)) {
+    const origin = request.headers.get("origin");
+    if (request.headers.get("sec-fetch-site") === "cross-site" || (origin && origin !== new URL(websiteOrigin(request.nextUrl.origin)).origin)) return deny(403, "Invalid request origin.");
+  }
+  const segments = (await context.params).path ?? [];
   if (segments.length === 0) return deny(404, "Not found.");
 
-  const auth = await authorize(segments, request);
+  let auth;
+  try { auth = await authorize(segments, request); }
+  catch (error) {
+    console.error("[BFF] Security authorization unavailable", error instanceof Error ? error.name : "Error");
+    return NextResponse.json({ detail: "Security checks temporarily unavailable" }, { status: 503, headers: { "Cache-Control": "no-store", "Retry-After": "5" } });
+  }
   if (!auth.ok) return auth.response;
 
   // Preserve the trailing slash the FastAPI router expects on collection routes.
@@ -2003,10 +2015,14 @@ async function handler(request: NextRequest, context: { params: { path?: string[
 
   const headers: Record<string, string> = { "Content-Type": "application/json" };
   if (API_KEY) headers.Authorization = `Bearer ${API_KEY}`;
-  const forwardedClient = (request.headers.get("cf-connecting-ip") || request.headers.get("x-real-ip") || (request.headers.get("x-forwarded-for") || "").split(",")[0]).trim();
-  if (forwardedClient) headers["X-Firewall-Client-IP"] = forwardedClient;
-  const firewallCountry = request.headers.get("cf-ipcountry") || request.headers.get("x-vercel-ip-country") || "";
-  if (firewallCountry) headers["X-Firewall-Country"] = firewallCountry;
+  if (segments[0] === "admin" && (segments[1] === "umzug" && ["download", "einspielen"].includes(segments[2]) || segments[1] === "backups" && ["download", "restore", "export-all", "import-all"].includes(segments.at(-1) || ""))) {
+    const code = request.headers.get("x-dashboard-maintenance-totp") || "";
+    if (!/^[0-9]{6}$/.test(code)) return deny(403, "Owner-TOTP erforderlich.");
+    headers["X-Dashboard-Maintenance-Totp"] = code;
+  }
+  const ingress = trustedIngress(request.headers);
+  headers["X-Firewall-Client-IP"] = ingress.ip;
+  if (ingress.country) headers["X-Firewall-Country"] = ingress.country;
   const browserAgent = request.headers.get("user-agent");
   if (browserAgent) headers["User-Agent"] = browserAgent;
 
@@ -2023,11 +2039,7 @@ async function handler(request: NextRequest, context: { params: { path?: string[
   }
   if (actorId) headers["X-Firewall-Actor"] = String(actorId);
   if (actorId) {
-    let actorIsOwner = isGlobalAdmin(actorId) || isOwnerId(actorId);
-    if (!actorIsOwner && ["firewall", "support-operations"].includes(segments[0])) {
-      actorIsOwner = Boolean((await fetchTeamAccess(actorId, true))?.is_owner);
-    }
-    if (actorIsOwner) headers["X-Firewall-Owner"] = "1";
+    if (isOwnerId(actorId)) headers["X-Firewall-Owner"] = "1";
   }
 
   // Support identities are derived from the signed session and trusted role
@@ -2064,16 +2076,19 @@ async function handler(request: NextRequest, context: { params: { path?: string[
   }
 
   if (istBinaer && segments[0] !== "supportqueue" && !["GET", "HEAD"].includes(request.method)) {
+    if (segments[0] !== "admin" || segments[1] !== "umzug" || !["pruefen", "einspielen"].includes(segments[2]) || !actorId) return deny(415, "Unsupported archive endpoint.");
+    if (!request.body || Number(request.headers.get("content-length") || 0) > MAX_ARCHIVE_BYTES) return deny(413, "Archive is empty or too large.");
+    url.searchParams.set("actor", actorId);
+    headers["Content-Type"] = "application/zip";
+    headers["X-Cloudtix-Actor"] = await signedActorHeader(url, request.method, actorId, isOwnerId(actorId), headers, undefined, "bff", true);
     try {
       const upstream = await backendFetch(url.toString(), {
         method: request.method,
-        headers: {
-          "Content-Type": "application/zip",
-          ...(API_KEY ? { Authorization: `Bearer ${API_KEY}` } : {}),
-        },
-        body: await request.arrayBuffer(),
-        cache: "no-store",
-      });
+        headers,
+        body: boundedStream(request.body),
+        duplex: "half",
+        cache: "no-store", signal: AbortSignal.timeout(125_000),
+      } as RequestInit & { duplex: string });
 
       return new NextResponse(upstream.body, {
         status: upstream.status,
@@ -2109,7 +2124,16 @@ async function handler(request: NextRequest, context: { params: { path?: string[
       parts.push(decoder.decode());
       body = parts.join("");
     } else {
-      body = await request.text();
+      const reader = request.body?.getReader(); const parts: Uint8Array[] = []; let size = 0;
+      if (Number(request.headers.get("content-length") || 0) > 24 * 1024 * 1024) return deny(413, "Request too large.");
+      if (reader) while (true) {
+        const { done, value } = await reader.read(); if (done) break;
+        size += value.byteLength; if (size > 24 * 1024 * 1024) { await reader.cancel(); return deny(413, "Request too large."); }
+        parts.push(value);
+      }
+      const bytes = new Uint8Array(size); let offset = 0;
+      for (const part of parts) { bytes.set(part, offset); offset += part.byteLength; }
+      body = new TextDecoder().decode(bytes);
     }
 
     // ── Ohne Sitzung: die Konto-Felder ausdruecklich leeren ──────────
@@ -2296,6 +2320,8 @@ async function handler(request: NextRequest, context: { params: { path?: string[
     url.searchParams.set("avatar", session?.user?.image ?? "");
   }
 
+  if (actorId || !["GET", "HEAD"].includes(request.method)) headers["X-Cloudtix-Actor"] = await signedActorHeader(url, request.method, actorId || "public",
+    Boolean(actorId && isOwnerId(actorId)), headers, body, actorId ? "bff" : "public");
   const targetUrl = url.toString();
 
   try {

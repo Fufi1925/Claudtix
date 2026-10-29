@@ -1,0 +1,156 @@
+{
+  "date_utc": "2026-10-29",
+  "branch": "kostenlos",
+  "source_base": "7ddd0bdd88f74726fbb7fb3d4c0e4cd72a655946",
+  "production_deployed": false,
+  "regression": {
+    "test_programs": 214,
+    "failed": 0,
+    "python_test_programs": 213,
+    "node_tests": 145,
+    "environment": "sanitized disposable copy; loopback/Unix only; Python 3.12 and Node 24"
+  },
+  "production_next_build": {
+    "passed": true,
+    "next": "16.4.3",
+    "react": "19.3.1",
+    "next_auth": "4.24.15",
+    "generated_browser_key_scan": true
+  },
+  "runtime_probe": {
+    "boundary": "real Next build/root isolation, real signed synthetic session and HTTPS mock backend; no Vercel deployment or real OAuth/Discord",
+    "source_root_contains_only_dashboard": true,
+    "build_reused": true,
+    "verified_private_tls_backend": true,
+    "louckup_cookie_redirect_preserved": true,
+    "public_preview_cache": {
+      "pages": 2,
+      "backend_requests": 1,
+      "seconds": [
+        0.3809116110000019,
+        0.05203575500000568
+      ],
+      "ttl_seconds": 60,
+      "boundary": "public link-preview counters/branding only; authenticated routes below must remain fresh and isolated"
+    },
+    "public_session_has_only_safe_flags": true,
+    "canonical_guild_list": 200,
+    "owner_read": 200,
+    "anonymous_read": 401,
+    "private_etag": 304,
+    "other_user_denied_despite_etag": 403,
+    "new_domain_oauth_callback": true,
+    "cross_owner_etag_isolated": true,
+    "concurrent_statuses": [
+      200,
+      200,
+      200,
+      200,
+      200,
+      200,
+      200,
+      200,
+      200,
+      200,
+      200,
+      200,
+      200,
+      200,
+      200,
+      200,
+      200,
+      200,
+      200,
+      200,
+      200,
+      200,
+      200,
+      200,
+      200,
+      200,
+      200,
+      200,
+      200,
+      200,
+      200,
+      200,
+      200,
+      200,
+      200,
+      200,
+      200,
+      200,
+      200,
+      200
+    ],
+    "concurrent": {
+      "users": 40,
+      "distinct_signed_sessions": 40,
+      "requests": 40,
+      "seconds": 0.7710773769999975,
+      "response_bytes": 203760,
+      "node_cpu_seconds": 0.9500000000000002,
+      "node_rss_bytes": 225193984
+    },
+    "backend_offline_status": 503,
+    "recovered_status": 200,
+    "assets": {
+      "logo.gif": {
+        "bytes": 3030097,
+        "hash_ok": true
+      },
+      "clouds.gif": {
+        "bytes": 591793,
+        "hash_ok": true
+      }
+    },
+    "backend_http_counts": {
+      "requests": 218,
+      "request_bytes": 104532,
+      "response_bytes": 11241,
+      "bad_auth": 0,
+      "public_previews": 2
+    },
+    "standalone_bytes": 89019743,
+    "passed": true,
+    "retained_project": null
+  },
+  "container_probe": {
+    "boundary": "current sanitized source, isolated container, no network; cached base with patched PyNaCl; NOT the complete Dockerfile build",
+    "image": "cloudtix-security:permission-smoke",
+    "identity_exit": 0,
+    "boot_exit": 0,
+    "nginx_exit": 0,
+    "passed": true
+  },
+  "audits": {
+    "npm_vulnerabilities": {
+      "info": 0,
+      "low": 0,
+      "moderate": 0,
+      "high": 0,
+      "critical": 0,
+      "total": 0
+    },
+    "python_packages": 107,
+    "python_vulnerabilities": 0
+  },
+  "full_docker_build": {
+    "passed": false,
+    "reason": "ENOSPC in build environment; full Dockerfile and production boot still require verification"
+  },
+  "ci": {
+    "workflow_created": true,
+    "github_run_verified": false,
+    "branch_protection_configured": false
+  },
+  "evidence_sha256": {
+    "security-final-regression.json": "6ef83942a10ebf61d7ca9cdf8d1e2df45960d51b1931c3223bfbee627ab88979",
+    "security-next-build-final.log": "b19bba2a57399f0dfd2c345cc6003eff737d3704972708ee264211b31a4785f6",
+    "security-next-runtime-final.json": "91be73635cd750c0c30c7cae1ec875e0114d7b783555f095423239b434eac30e",
+    "security-nonroot-probe3.json": "bbbea052f9479bf3b3131d6c3b2d6d744eedd7f818878ac6a20dc1509794af14",
+    "security-python-audit-final.json": "97558e1ebaec50c6cd4ab012a7dfd4d0e44cd666003c885ec23cac9c1566b442",
+    "security-npm-audit-final.json": "d60f83099f4e48cbb94f8a9214872bf5db443e2e27f8d5457153b55462a2f838",
+    "security-docker-build.log": "515b9d6e703b30a412b73ffa48910031fb84fffc148f421ff23835aefaaf4ecf"
+  }
+}

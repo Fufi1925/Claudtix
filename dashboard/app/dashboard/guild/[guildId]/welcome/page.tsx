@@ -23,7 +23,8 @@ const GreetExtrasPanel = dynamicImport(
   { loading: () => <div className="h-64 w-full animate-pulse bg-slate-800/20 rounded-3xl" /> }
 );
 
-export default async function WelcomePage({ params }: { params: { guildId: string } }) {
+export default async function WelcomePage(props: { params: Promise<{ guildId: string }> }) {
+  const params = await props.params;
   const welcomeData = await api.getWelcome(params.guildId);
 
   return (

@@ -6,7 +6,8 @@ import { AutoRoleForm } from "@/components/dashboard/autorole-form";
 
 export const revalidate = 0; // Never cache this page
 
-export default async function AutoRolePage({ params }: { params: { guildId: string } }) {
+export default async function AutoRolePage(props: { params: Promise<{ guildId: string }> }) {
+  const params = await props.params;
   const [config, roles] = await Promise.all([
     api.getAutoRole(params.guildId),
     api.getRoles(params.guildId),

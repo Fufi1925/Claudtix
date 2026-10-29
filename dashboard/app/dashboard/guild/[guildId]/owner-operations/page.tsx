@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, use } from "react";
 import { useRouter } from "next/navigation";
 import { Loader2 } from "lucide-react";
 import { api } from "@/lib/api";
@@ -8,11 +8,12 @@ import { SupportOperationsPanel } from "@/components/dashboard/support-operation
 
 const SUPPORT_GUILD_ID = "1530378233579704370";
 
-export default function OwnerOperationsPage({
-  params,
-}: {
-  params: { guildId: string };
-}) {
+export default function OwnerOperationsPage(
+  props: {
+    params: Promise<{ guildId: string }>;
+  }
+) {
+  const params = use(props.params);
   const router = useRouter();
   const [allowedGuild, setAllowedGuild] = useState<string | null>(null);
   useEffect(() => {

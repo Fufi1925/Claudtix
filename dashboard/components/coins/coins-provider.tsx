@@ -36,7 +36,7 @@ export function CoinsProvider({ children }: { children: React.ReactNode }) {
   const userId = session?.user?.id || null;
   const visible =
     status === "authenticated" &&
-    !!session?.accessToken &&
+    !!session?.hasDiscordToken &&
     !session.revoked &&
     (pathname === "/dashboard" || pathname.startsWith("/dashboard/"));
   const owner = useRef(userId);

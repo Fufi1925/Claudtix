@@ -31,7 +31,7 @@ async function unlock(formData: FormData) {
     redirect("/526etrzeqwgoqfu32qzi?falsch=1");
   }
 
-  cookies().set(BYPASS_COOKIE, bypassToken(), {
+  (await cookies()).set(BYPASS_COOKIE, bypassToken(), {
     httpOnly: true,
     sameSite: "lax",
     // Secure only over HTTPS; on a plain-HTTP preview the cookie would
@@ -44,11 +44,12 @@ async function unlock(formData: FormData) {
   redirect("/");
 }
 
-export default function BypassPage({
-  searchParams,
-}: {
-  searchParams?: { falsch?: string };
-}) {
+export default async function BypassPage(
+  props: {
+    searchParams?: Promise<{ falsch?: string }>;
+  }
+) {
+  const searchParams = await props.searchParams;
   const wrong = searchParams?.falsch === "1";
   const on = maintenanceOn();
 

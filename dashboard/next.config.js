@@ -13,7 +13,7 @@ const nextConfig = {
   reactStrictMode: true,
   output: "standalone",
   // Bound build-time workers on small Railway builders; runtime stays intact.
-  experimental: { cpus: 2, instrumentationHook: true },
+  experimental: { cpus: 2 },
   async rewrites() {
     // Louckup keeps its own OAuth/session implementation on Python. Next.js
     // never recreates a persistent Python worker in a serverless function.
@@ -24,6 +24,8 @@ const nextConfig = {
     ] : [])];
   },
   webpack(config) {
+    // Disposable constrained verification environments can avoid a large disk cache.
+    if (process.env.CLOUDTIX_DISABLE_BUILD_CACHE === "1") config.cache = false;
     // Theme compiler changes affect every CSS module, including unchanged tabs.
     // Register them in the persistent cache, not only in newly compiled styles.
     if (config.cache && typeof config.cache === "object") {

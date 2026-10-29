@@ -224,7 +224,7 @@ def run():
     from api.server import create_app
     from cogs.events.anonchat_service import AnonymousChatService
     from cogs.commands.logging import Logging
-    from fastapi.testclient import TestClient
+    from security_api_client import TestClient
     from utils import anonchat_store as store
 
     bot = FakeBot()

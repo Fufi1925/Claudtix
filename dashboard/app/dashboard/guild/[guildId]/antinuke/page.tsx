@@ -4,7 +4,8 @@ import { NukeAlertPanel } from "@/components/dashboard/nuke-alert-panel";
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
-export default function Page({ params }: { params: { guildId: string } }) {
+export default async function Page(props: { params: Promise<{ guildId: string }> }) {
+  const params = await props.params;
   return (
     <AntiNukePanel
       guildId={params.guildId}

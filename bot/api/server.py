@@ -52,6 +52,8 @@ DASHBOARD_URL = f"http://127.0.0.1:{DASHBOARD_PORT}"
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    from utils.security_keys import validate_api_startup
+    validate_api_startup()
     from utils.custom_bots import WORKER
     if WORKER:
         # Retention, erasure, backups and interrupted-job recovery run once,
@@ -174,33 +176,17 @@ async def lifespan(app: FastAPI):
 RATE_LIMIT_STANDARD = 60      # requests per minute
 RATE_LIMIT_BOOSTED = 600
 
-_rate_state: dict[str, tuple[int, float]] = {}
-
-
 async def api_rate_limit(request: Request):
-    """Simple fixed-window limiter applied to the /api/v1 sub-application."""
     from fastapi import HTTPException
-
+    from api.rate_limits import take
+    claim = getattr(request.state, "trusted_actor", None) or {}
+    ip = getattr(request.state, "trusted_client_ip", "unknown")
     limit = RATE_LIMIT_BOOSTED if feature_flags.is_enabled("api_rate_limit_boost") else RATE_LIMIT_STANDARD
-    client_ip = request.headers.get("x-firewall-client-ip", "").strip() or (request.client.host if request.client else "unknown")
-    window = int(time.time() // 60)
-    key = f"{client_ip}:{window}"
-
-    count, _ = _rate_state.get(key, (0, time.time()))
-    count += 1
-    _rate_state[key] = (count, time.time())
-
-    # Drop windows older than two minutes so the dict cannot grow unbounded.
-    if len(_rate_state) > 4096:
-        cutoff = time.time() - 120
-        for stale in [k for k, (_, ts) in _rate_state.items() if ts < cutoff]:
-            _rate_state.pop(stale, None)
-
-    if count > limit:
-        raise HTTPException(
-            status_code=429,
-            detail=f"Rate limit exceeded ({limit} requests/minute).",
-        )
+    if any(part in request.url.path for part in ("/pull/confirm", "/unlock", "/umzug/")):
+        limit = 10
+    retry = await asyncio.to_thread(take, ip, claim.get("actor", ""), request.method, request.url.path, limit)
+    if retry:
+        raise HTTPException(429, "Rate limit exceeded", headers={"Retry-After": str(retry)})
 
 async def unhandled_exception_handler(request: Request, exc: Exception):
     """
@@ -357,7 +343,8 @@ def create_app() -> FastAPI:
         return payload
 
     # Bot API ONLY under /api/v1 — NOT /api (so NextAuth /api/auth/* goes to dashboard)
-    api_app = FastAPI(dependencies=[Depends(verify_api_key), Depends(api_rate_limit)])
+    from api.trusted_actor import authorize_sensitive, TrustedActorMiddleware
+    api_app = FastAPI(dependencies=[Depends(verify_api_key), Depends(authorize_sensitive), Depends(api_rate_limit)])
     # The routers live on this sub-app, so the handler has to be here too:
     # one registered on the parent never sees their exceptions.
     api_app.add_exception_handler(Exception, unhandled_exception_handler)
@@ -381,13 +368,8 @@ def create_app() -> FastAPI:
         firewall_path = request.url.path
         if firewall.is_management_path(firewall_path):
             return await call_next(request)
-        forwarded = request.headers.get("x-firewall-client-ip", "").strip()
-        if not forwarded:
-            forwarded = request.headers.get("x-forwarded-for", "").split(",")[0].strip()
-        peer_ip=request.client.host if request.client else "unknown"
-        client_ip = forwarded or peer_ip
-        try: trusted_internal=not forwarded and ipaddress.ip_address(peer_ip).is_loopback
-        except ValueError: trusted_internal=False
+        client_ip = getattr(request.state, "trusted_client_ip", "unknown")
+        trusted_internal = False
         try:
             decision = await asyncio.to_thread(firewall.evaluate,
                 client_ip, request.method, request.url.path,
@@ -414,6 +396,7 @@ def create_app() -> FastAPI:
     api_app.add_middleware(BotLoopMiddleware, loop_provider=get_bot_loop)
     from api.guild_language import GuildLanguageMiddleware
     api_app.add_middleware(GuildLanguageMiddleware)
+    api_app.add_middleware(TrustedActorMiddleware)
 
     api_app.include_router(custom_bots.router, tags=["Custom Bot"])
 
@@ -607,47 +590,9 @@ def create_app() -> FastAPI:
             # No public open proxy and no backend->Vercel->backend loop.
             return Response(content='{"detail":"not_found"}', status_code=404, media_type="application/json")
         target_url = f"{DASHBOARD_URL}/{path}"
-        headers = dict(request.headers)
-        # HTTP/2 clients and reverse proxies may split Cookie over several
-        # fields. A dict keeps only one and can silently drop OAuth state or
-        # a session-token chunk. RFC 9113 requires joining them with "; ".
-        cookie_fields = request.headers.getlist("cookie")
-        if cookie_fields:
-            headers["cookie"] = "; ".join(cookie_fields)
-        # NextAuth must see the public origin, not the internal :3000 hop.
-        # Railway normally supplies these already, but setting deterministic
-        # fallbacks prevents OAuth state/callback cookies from switching host
-        # or protocol when a proxy header is absent.
-        public_host = request.headers.get("x-forwarded-host") or request.headers.get("host")
-        public_proto = request.headers.get("x-forwarded-proto") or request.url.scheme
-        headers.pop("host", None)
-        if public_host:
-            headers["x-forwarded-host"] = public_host.split(",", 1)[0].strip()
-        headers["x-forwarded-proto"] = public_proto.split(",", 1)[0].strip()
-        if headers["x-forwarded-proto"] == "https":
-            headers.setdefault("x-forwarded-port", "443")
-        body = await request.body()
         try:
-            async with httpx.AsyncClient(timeout=30.0, follow_redirects=False) as client:
-                resp = await client.request(
-                    method=request.method,
-                    url=target_url,
-                    headers=headers,
-                    content=body,
-                    params=dict(request.query_params),
-                )
-            # Preserve response headers from Next.js. Do NOT collapse headers into a
-            # dict here: NextAuth often sends multiple Set-Cookie headers during
-            # sign-in/callback/session refresh. Collapsing them breaks the Discord
-            # session cookie and causes endless re-authorization loops.
-            excluded = {"content-encoding", "content-length", "transfer-encoding", "connection"}
-            response = Response(content=resp.content, status_code=resp.status_code)
-            response.raw_headers = [
-                (name, value)
-                for name, value in resp.headers.raw
-                if name.decode("latin-1").lower() not in excluded
-            ]
-            return response
+            from api.proxy_transport import forward
+            return await forward(request, target_url)
         except httpx.ConnectError:
             return Response(
                 content="""<!DOCTYPE html><html><head><title>CloudTIX</title>\n<link rel="icon" type="image/png" sizes="32x32" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAAAAABWESUoAAAAAmJLR0QA/4ePzL8AAAAHdElNRQfqCgoNFgU6LLiKAAACDElEQVQ4y4VTO2uUURScOffu99gkssZgQkpJgogIdgb8AXY2Fins87e0sRT8CYKNWKilaOED8UEIeZjN7n73nrH49ls3i+htzoGZczjcmWEgAADTMnualsg5jCAAQd2AwMjZOK1jyjWFgdjNm9G92xSRvR0Ti7YJlmUUBBISguf2EJYAiAAnJRohFykZcntLSQDRHFIsAyTJUyKzMQEQKxDWW+6djuuy6Flumiz6KCMHuQRWBIuVWky4sr0VP304TmZpcjLyXJQ+zPHSmSIKYalZe3B/nUfPn51fv9a8ff1lyLpKPOXO8Nhypbpa3dvvA8gvcbvW8dNH7ydFkcfDaNVZ4jgkbt7ri0C4AwMHe19/HpwPmWCnJ4KhiNXGRvdjEtS/uxYogPGIEbBY9ivhj27E5ToApAwEEcvB1o2Lah40U4gE2FvZ3d8u5vHmXTIQZGzFWX948+KCuNMnBcAkANzcWvALb10VBMkgCD4eLxAgdwiCQYKajy98AX/1uREkRFH09P3xaHdpDh6+efItOQWxDws5hNXB5lKYEfLZj8PDnEJ2sCaik2E5FnOebNKvJFmCWAMWsslqBOsIWaNMD9kBViACs4mlgQZADh+L3pouBAJukKkR4ZLLmwnohixA/zdt0WoYLIOcZmpmewjstaeTAa5p9GjIasMp9v4VvTZlfw9vF/E4Y16EZt1v874Soo4wJHUAAAAldEVYdGRhdGU6Y3JlYXRlADIwMjYtMTAtMTBUMTM6MjI6MDUrMDA6MDCyyAeUAAAAJXRFWHRkYXRlOm1vZGlmeQAyMDI2LTEwLTEwVDEzOjIyOjA1KzAwOjAww5W/KAAAACh0RVh0ZGF0ZTp0aW1lc3RhbXAAMjAyNi0xMC0xMFQxMzoyMjowNSswMDowMJSAnvcAAAAASUVORK5CYII=">\n<style>body{font-family:system-ui;display:flex;justify-content:center;align-items:center;height:100vh;background:#0a0a0a;color:#fff;margin:0}
@@ -659,7 +604,9 @@ def create_app() -> FastAPI:
                 status_code=503, media_type="text/html",
             )
         except Exception as e:
-            logger.error(f"Dashboard proxy error: {e}")
-            return Response(content=f"Dashboard error: {str(e)}", status_code=502, media_type="text/plain")
+            from fastapi import HTTPException
+            if isinstance(e, HTTPException): raise
+            logger.error("Dashboard proxy error (%s)", type(e).__name__)
+            return Response(content="Dashboard temporarily unavailable", status_code=502, media_type="text/plain")
 
     return app

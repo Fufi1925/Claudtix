@@ -1,3 +1,4 @@
+require('./security-fixture.cjs');
 const assert = require('node:assert/strict');
 const { test } = require('node:test');
 const fs = require('node:fs');
@@ -60,7 +61,7 @@ test('proxy-aware owner controls derive actor identity and strip spoofed privile
   setup();
   const response = await request('settings', 'PATCH', { scopes: ['identify', 'guilds'], actor: admin, revoked_before_ms: 99 }, { 'X-Dashboard-Settings-Actor': admin });
   assert.equal(response.status, 200); assert.equal(response.headers.get('cache-control'), 'no-store, private');
-  assert.equal(requests[0].options.headers['X-Dashboard-Settings-Actor'], owner);
+  assert.equal(new Headers(requests[0].options.headers).get('X-Dashboard-Settings-Actor'), owner);
   assert.deepEqual(JSON.parse(requests[0].options.body), { scopes: ['identify', 'guilds'] });
   assert.equal((await request('revoke-all', 'POST')).status, 200);
   assert.equal(requests[1].options.body, '{}');
@@ -71,7 +72,7 @@ test('every Discord sign-in and callback uses current owner policy and rejects s
     result = { scopes };
     const response = await authRoute.POST(new NextRequest('https://example.test/api/auth/' + action + '/discord?scope=email', { method: 'POST' }), { params: { nextauth: [action, 'discord'] } });
     assert.equal(response.status, 200);
-    assert.deepEqual(authCalls.at(-1), { scope: scopes.join(' '), override: null });
+    assert.deepEqual(authCalls.at(-1), { scope: 'identify guilds', override: null });
   }
   assert.ok(requests.every(request => request.url.endsWith('/dashboard-settings/oauth-policy')));
 });

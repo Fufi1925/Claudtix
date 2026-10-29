@@ -79,13 +79,7 @@ def _initialize(db):
 
 
 def _encryption_secret():
-    # Ignore empty/whitespace-only bindings, but never silently replace a
-    # nonempty invalid dedicated key with a different encryption identity.
-    for name in ("CUSTOM_BOT_ENCRYPTION_KEY", "OAUTH_TOKEN_SECRET", "DASHBOARD_API_KEY"):
-        secret = os.getenv(name, "").strip()
-        if secret:
-            return name, secret
-    return None, ""
+    return "CUSTOM_BOT_ENCRYPTION_KEY", os.getenv("CUSTOM_BOT_ENCRYPTION_KEY", "").strip()
 
 
 def hosting_configuration():
@@ -98,6 +92,10 @@ def hosting_configuration():
         error = "encryption_key_missing"
     elif len(secret) < 32:
         error = "encryption_key_too_short"
+    else:
+        from utils.security_keys import require_key
+        try: require_key("CUSTOM_BOT_ENCRYPTION_KEY")
+        except RuntimeError: error = "encryption_key_invalid"
     return {"hosting_configured": error is None, "hosting_error": error,
             "hosting_key_source": source}
 
@@ -108,7 +106,8 @@ def cipher():
         raise ValueError("Set DASHBOARD_API_KEY in the main bot service and redeploy that service.")
     if not config["hosting_configured"]:
         raise ValueError("The encryption key is missing or too short. Set CUSTOM_BOT_ENCRYPTION_KEY to at least 32 random characters in the main bot service and redeploy.")
-    _, secret = _encryption_secret()
+    from utils.security_keys import require_key
+    secret = require_key("CUSTOM_BOT_ENCRYPTION_KEY")
     return Fernet(base64.urlsafe_b64encode(hashlib.sha256(("cloudtix-custom-bot-v1:" + secret).encode()).digest()))
 
 
@@ -117,10 +116,16 @@ def encrypt(token):
 
 
 def decrypt(blob):
-    try:
-        return cipher().decrypt(blob.encode()).decode()
-    except InvalidToken:
-        raise ValueError("The stored token cannot be decrypted. Restore the encryption key or reconnect the bot.") from None
+    from utils.security_keys import legacy_keys
+    candidates = [cipher()]
+    candidates += [Fernet(base64.urlsafe_b64encode(hashlib.sha256(("cloudtix-custom-bot-v1:" + key).encode()).digest()))
+                   for key in legacy_keys("CUSTOM_BOT_LEGACY_KEYS")]
+    for candidate in candidates:
+        try:
+            return candidate.decrypt(blob.encode()).decode()
+        except InvalidToken:
+            continue
+    raise ValueError("Stored token cannot be decrypted. Supply its previous identity via CUSTOM_BOT_LEGACY_KEYS; data was not changed.")
 
 
 def rows():
@@ -315,3 +320,8 @@ def set_runtime(guild_id, *, active=None, status=None, detail=None, lease=0, rev
     with connection() as db:
         db.execute("UPDATE custom_bots SET " + ",".join(fields) + " WHERE " + where, values)
     invalidate()
+
+
+def rotate_encrypted_token(blob):
+    """Return ciphertext under the current identity; callers persist only on success."""
+    return encrypt(decrypt(blob))

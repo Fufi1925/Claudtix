@@ -5,7 +5,7 @@ import { websiteLocale, useWebsiteLocale } from "@/lib/i18n/locale";
 import { localizedConfirm } from "@/lib/i18n/browser-language";
 import { WebsiteSelect } from "@/components/ui/website-select";
 
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState, use } from "react";
 import {
   AlertTriangle, CheckCircle2, Hash, Link2, Loader2, Lock, LockOpen,
   RefreshCcw, Shield, ShieldAlert, ShieldOff, Sparkles, Timer, Trash2,
@@ -73,7 +73,8 @@ function Empty({ text }: { text: string }) {
   return <p className="text-center text-slate-500 py-10 text-sm">{text}</p>;
 }
 
-export default function ServerToolsPage({ params }: { params: { guildId: string } }) {
+export default function ServerToolsPage(props: { params: Promise<{ guildId: string }> }) {
+  const params = use(props.params);
   useWebsiteLocale();
   const guildId = params.guildId;
   const [tab, setTab] = useState<TabId>("overview");

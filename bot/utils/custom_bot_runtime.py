@@ -220,6 +220,11 @@ class CustomBotManager:
         env.update(CUSTOM_BOT_GUILD_ID=row["guild_id"], CUSTOM_BOT_REVISION=str(row["revision"]),
                    CUSTOM_BOT_MAIN_ID=str(self.bot.user.id), CUSTOM_BOT_SOCKET=str(Path(directory.name) / "bot.sock"),
                    EMOJI_SYNC="false", API_ENABLED="true", CUSTOM_BOT_WORKER="true")
+        from utils.signed_claims import worker_actor_key
+        env["INTERNAL_ACTOR_SECRET"] = worker_actor_key(row["guild_id"], runtime_id)
+        for name in ("NEXTAUTH_SECRET", "OWNER_LOUCKUP_TOTP_SECRET", "LOUCKUP_SECRET_KEY", "BACKUP_SIGNING_KEY", "MAINTENANCE_CONFIRM_SECRET"):
+            env.pop(name, None)
+        env["ENABLE_JISHAKU"] = "false"
         env["CUSTOM_BOT_RUNTIME_ID"] = runtime_id
         env["CUSTOM_BOT_DB_PATH"] = str(Path(store.DB).resolve())
         env.pop("TOKEN", None)

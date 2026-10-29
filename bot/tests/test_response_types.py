@@ -76,7 +76,7 @@ def run():
     import api.dependencies as dep
     from api.schema_guard import ensure_schema
     from api.server import create_app
-    from fastapi.testclient import TestClient
+    from security_api_client import TestClient
 
     dep.set_bot(FakeBot())
     asyncio.run(ensure_schema())

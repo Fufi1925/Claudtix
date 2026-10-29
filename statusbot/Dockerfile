@@ -17,18 +17,20 @@ RUN --mount=type=secret,id=proxy_ca \
     if [ -f /run/secrets/proxy_ca ]; then export PIP_CERT=/run/secrets/proxy_ca; fi; \
     pip install --no-cache-dir -c constraints.txt -r requirements.txt && pip check
 
-COPY statusbot/ ./statusbot/
-COPY bot/assets/emojis/cloudtix/ ./statusbot/assets/emojis/cloudtix/
+RUN groupadd --gid 10001 cloudtix && useradd --uid 10001 --gid 10001 --create-home cloudtix && \
+    mkdir -p /data && chown 10001:10001 /app /data
+COPY --chown=10001:10001 statusbot/ ./statusbot/
+COPY --chown=10001:10001 bot/assets/emojis/cloudtix/ ./statusbot/assets/emojis/cloudtix/
 # Public URL normalization also migrates existing settings to the new domain.
-COPY bot/utils/links.py ./statusbot/public_links.py
-COPY bot/utils/gateway_presence.py ./statusbot/gateway_presence.py
+COPY --chown=10001:10001 bot/utils/links.py ./statusbot/public_links.py
+COPY --chown=10001:10001 bot/utils/gateway_presence.py ./statusbot/gateway_presence.py
 
 # The message builder is shared with the main bot rather than copied.
 # Two versions of "how do we turn dashboard JSON into a Discord message"
 # would drift apart, and the day they do, a changelog looks different
 # depending on which bot sent it. It only imports discord, so it carries
 # nothing else along.
-COPY bot/utils/message_builder.py ./statusbot/message_builder.py
+COPY --chown=10001:10001 bot/utils/message_builder.py ./statusbot/message_builder.py
 
 ENV PYTHONUNBUFFERED=1
 
@@ -41,4 +43,5 @@ ENV PYTHONUNBUFFERED=1
 # "docker VOLUME at Line N is not supported, use Railway Volumes".
 ENV STATUS_DATA_DIR=/data
 
+USER 10001:10001
 CMD ["python", "statusbot/status_bot.py"]

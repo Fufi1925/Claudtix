@@ -1397,8 +1397,8 @@ export const api = {
   createBackup: () => request<any>("/admin/backups", { method: "POST", body: "{}" }),
   deleteBackup: (name: string) =>
     request<any>(`/admin/backups/${name}`, { method: "DELETE" }),
-  restoreBackup: (name: string) =>
-    request<any>(`/admin/backups/${name}/restore`, { method: "POST", body: "{}" }),
+  restoreBackup: (name: string, totp = "") =>
+    request<any>(`/admin/backups/${name}/restore`, { method: "POST", body: "{}", headers: { "X-Dashboard-Maintenance-Totp": totp } }),
 
   // Full backup — every server and every global setting in one file
   previewFullBackup: (config: any) =>
@@ -1406,9 +1406,9 @@ export const api = {
       method: "POST",
       body: JSON.stringify(config),
     }),
-  importFullBackup: (config: any, merge = false, includeGlobal = true) =>
+  importFullBackup: (config: any, merge = false, includeGlobal = true, totp = "") =>
     request<any>("/admin/backups/import-all", {
-      method: "POST",
+      method: "POST", headers: { "X-Dashboard-Maintenance-Totp": totp },
       body: JSON.stringify({ config, merge, include_global: includeGlobal }),
     }),
 

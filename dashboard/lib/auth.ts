@@ -29,8 +29,7 @@ const DISCORD_CLIENT_SECRET = (
 async function revokedBefore(userId: string): Promise<number | null> {
   try { return await fetchSessionRevokedBefore(userId); }
   catch {
-    // Preserve outage handling; failed reads are never stored as a verified zero.
-    return null;
+    throw new Error("Security checks temporarily unavailable");
   }
 }
 
@@ -76,7 +75,8 @@ export function createAuthOptions(oauthScopes = DISCORD_USER_SCOPES, loginContex
             return false;
           }
         } catch {
-          // Never block a login because the bookkeeping call failed.
+          // Identity/ban checks are security decisions, not optional telemetry.
+          return false;
         }
         return true;
       },
@@ -84,7 +84,7 @@ export function createAuthOptions(oauthScopes = DISCORD_USER_SCOPES, loginContex
       async jwt({ token, account, profile }) {
         if (account) {
           token.accessToken = account.access_token;
-          token.refreshToken = account.refresh_token;
+          delete token.refreshToken;
           token.sessionIssuedAtMs = Date.now();
           token.sessionRevoked = false;
           token.authVersion = hasDashboardConsent(account.scope || "", oauthScopes) ? DASHBOARD_AUTH_VERSION : undefined;
@@ -127,9 +127,10 @@ export function createAuthOptions(oauthScopes = DISCORD_USER_SCOPES, loginContex
         return token;
       },
       async session({ session, token }) {
+        for (const key of ["accessToken", "refreshToken", "access_token", "refresh_token", "id_token"]) delete (session as any)[key];
         if (token.sessionRevoked) {
           delete (session as any).user;
-          delete (session as any).accessToken;
+          (session as any).hasDiscordToken = false;
           (session as any).revoked = true;
           return session;
         }
@@ -137,7 +138,7 @@ export function createAuthOptions(oauthScopes = DISCORD_USER_SCOPES, loginContex
           // @ts-ignore
           session.user.id = token.sub;
           // @ts-ignore
-          session.accessToken = token.accessToken;
+          session.hasDiscordToken = typeof token.accessToken === "string" && token.accessToken.length > 0;
           // @ts-ignore
           session.sessionIssuedAtMs = token.sessionIssuedAtMs;
         }

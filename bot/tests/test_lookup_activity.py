@@ -207,22 +207,24 @@ class ActivityTests(unittest.TestCase):
 
     def test_owner_and_authenticator_required_before_activity_is_read(self):
         from fastapi import FastAPI
-        from fastapi.testclient import TestClient
+        from security_api_client import TestClient
         from api.dependencies import get_bot
         from api.routes import owner_louckup as route
 
         app = FastAPI()
-        app.include_router(route.router)
+        app.include_router(route.router, prefix='/api/v1/owner-louckup')
+        from api.trusted_actor import TrustedActorMiddleware
+        app.add_middleware(TrustedActorMiddleware)
         app.dependency_overrides[get_bot] = lambda: types.SimpleNamespace(guilds=[])
         env = {
             "OWNER_IDS": OWNER,
-            "DASHBOARD_API_KEY": "local-service-test",
+            "DASHBOARD_API_KEY": "Synthetic-lookup-service-key-A1n7mQ0vL3xD6rJ9tP4sB8",
             "OWNER_LOUCKUP_TOTP_SECRET": base64.b32encode(
                 b"12345678901234567890"
             ).decode(),
         }
         headers = {
-            "Authorization": "Bearer local-service-test",
+            "Authorization": "Bearer Synthetic-lookup-service-key-A1n7mQ0vL3xD6rJ9tP4sB8",
             "X-Louckup-Actor": OWNER,
             "X-Louckup-Session": "a" * 64,
         }
@@ -230,12 +232,13 @@ class ActivityTests(unittest.TestCase):
         with patch.dict(os.environ, env), TestClient(app) as client, patch.object(
             route.lookup_activity, "report", wraps=activity.report
         ) as read:
+            client.fixture_actor = OWNER
             self.assertEqual(
-                client.get("/users/" + USER, headers=headers).status_code, 403
+                client.get("/api/v1/owner-louckup/users/" + USER, headers=headers).status_code, 403
             )
             self.assertEqual(
                 client.get(
-                    "/users/" + USER, headers={**headers, "X-Louckup-Actor": OTHER}
+                    "/api/v1/owner-louckup/users/" + USER, headers={**headers, "X-Louckup-Actor": OTHER}
                 ).status_code,
                 403,
             )
@@ -252,7 +255,7 @@ class ActivityTests(unittest.TestCase):
                 route.user_lookup, "lookup", AsyncMock(return_value=data)
             ), patch.object(oauth, "login_summary", return_value=None):
                 response = client.get(
-                    "/users/" + USER, headers={**headers, "X-Louckup-Grant": grant}
+                    "/api/v1/owner-louckup/users/" + USER, headers={**headers, "X-Louckup-Grant": grant}
                 )
             self.assertEqual(response.status_code, 200)
             self.assertEqual(

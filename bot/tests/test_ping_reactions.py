@@ -30,6 +30,7 @@ Run:  python3 tests/test_ping_reactions.py
 import ast
 import asyncio
 import os
+os.environ["OWNER_IDS"] = "111111111111111111"
 import re
 import sys
 import tempfile

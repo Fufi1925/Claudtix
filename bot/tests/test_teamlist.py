@@ -1044,7 +1044,7 @@ def test_a_deleted_role_does_not_crash():
 def test_the_routes_are_registered():
     print("\nDie Routen sind angemeldet")
 
-    from fastapi.testclient import TestClient
+    from security_api_client import TestClient
 
     from api.server import create_app
 

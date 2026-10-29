@@ -5,7 +5,8 @@ import { LoggingPanel } from "@/components/dashboard/logging-panel";
 
 export const dynamic = "force-dynamic";
 
-export default function LoggingPage({ params }: { params: { guildId: string } }) {
+export default async function LoggingPage(props: { params: Promise<{ guildId: string }> }) {
+  const params = await props.params;
   return (
     <div className="max-w-4xl mx-auto space-y-6 pb-24">
       <DashboardHeadingContent><div>

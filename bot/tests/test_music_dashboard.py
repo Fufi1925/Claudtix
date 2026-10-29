@@ -405,7 +405,7 @@ def test_the_stay_forever_switch_is_honoured():
 def test_the_routes_are_registered():
     print("\nDie Routen sind angemeldet")
 
-    from fastapi.testclient import TestClient
+    from security_api_client import TestClient
 
     from api.server import create_app
 

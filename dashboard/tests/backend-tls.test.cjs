@@ -1,3 +1,4 @@
+require('./security-fixture.cjs');
 const {test}=require('node:test'),assert=require('node:assert/strict'),https=require('node:https'),fs=require('node:fs'),os=require('node:os'),path=require('node:path'),vm=require('node:vm'),ts=require('typescript'),{execFileSync}=require('node:child_process');
 const {getGlobalDispatcher,setGlobalDispatcher}=require('undici');
 const fixture=fs.mkdtempSync(path.join(os.tmpdir(),'cloudtix-pinned-tls-'));

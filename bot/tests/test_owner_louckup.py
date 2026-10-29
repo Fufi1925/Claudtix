@@ -10,7 +10,7 @@ from unittest.mock import AsyncMock, patch
 from types import SimpleNamespace
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from fastapi import FastAPI
-from fastapi.testclient import TestClient
+from security_api_client import TestClient
 from utils import owner_louckup as store
 from api.routes import owner_louckup as route
 from api.dependencies import get_bot
@@ -24,13 +24,19 @@ class LouckupTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
         self.patches = [patch.object(store, 'DB_PATH', self.temp.name + '/data.db'),
-            patch.dict(os.environ, {'OWNER_IDS': OWNER, 'ADMIN_IDS': USER, 'DASHBOARD_API_KEY': 'service-test-key', 'OWNER_LOUCKUP_TOTP_SECRET': KEY}),
+            patch.dict(os.environ, {'OWNER_IDS': OWNER, 'ADMIN_IDS': USER, 'DASHBOARD_API_KEY': 'Synthetic-owner-service-key-S8q0mV3nD7aP1xL4rJ9tB6', 'OWNER_LOUCKUP_TOTP_SECRET': KEY}),
             patch.object(store.time, 'time', return_value=1_000_000_000)]
         for p in self.patches: p.start()
-        app = FastAPI(); app.include_router(route.router, prefix='/owner-louckup')
+        from api.trusted_actor import TrustedActorMiddleware, authorize_sensitive
+        from api.dependencies import verify_api_key
+        from fastapi import Depends
+        app = FastAPI(dependencies=[Depends(verify_api_key),Depends(authorize_sensitive)])
+        app.include_router(route.router, prefix='/api/v1/owner-louckup')
+        app.add_middleware(TrustedActorMiddleware)
         app.dependency_overrides[get_bot] = lambda: SimpleNamespace(guilds=[])
         self.client = TestClient(app)
-        self.headers = {'Authorization': 'Bearer service-test-key', 'X-Louckup-Actor': OWNER, 'X-Louckup-Session': 'a'*64}
+        self.client.fixture_actor = OWNER
+        self.headers = {'Authorization': 'Bearer Synthetic-owner-service-key-S8q0mV3nD7aP1xL4rJ9tB6', 'X-Louckup-Actor': OWNER, 'X-Louckup-Session': 'a'*64}
 
     def tearDown(self):
         self.client.close()
@@ -38,7 +44,7 @@ class LouckupTests(unittest.TestCase):
         self.temp.cleanup()
 
     def unlock(self):
-        response = self.client.post('/owner-louckup/unlock', headers=self.headers, json={'code': store.totp(store.authenticator_key(), int(store.time.time())//30)})
+        response = self.client.post('/api/v1/owner-louckup/unlock', headers=self.headers, json={'code': store.totp(store.authenticator_key(), int(store.time.time())//30)})
         self.assertEqual(response.status_code, 200)
         return response.json()['grant']
 
@@ -48,18 +54,20 @@ class LouckupTests(unittest.TestCase):
 
     def test_service_key_required_even_with_forged_owner_headers(self):
         for headers in ({}, {**self.headers, 'Authorization': 'Bearer wrong'}, {**self.headers, 'Authorization': ''}):
-            self.assertEqual(self.client.get('/owner-louckup/status', headers=headers).status_code, 401)
+            from fastapi.testclient import TestClient as RawClient
+            with RawClient(self.client.app) as raw:
+                self.assertEqual(raw.get('/api/v1/owner-louckup/status', headers=headers).status_code, 401)
 
     def test_admin_and_database_roles_cannot_become_owners(self):
         self.assertEqual(store.owner_ids(), {OWNER})
         headers = {**self.headers, 'X-Louckup-Actor': USER}
-        self.assertEqual(self.client.get('/owner-louckup/status', headers=headers).status_code, 403)
+        self.assertEqual(self.client.get('/api/v1/owner-louckup/status', headers=headers).status_code, 403)
         with patch.dict(os.environ, {'OWNER_IDS': ''}):
-            self.assertEqual(self.client.get('/owner-louckup/status', headers=self.headers).status_code, 403)
+            self.assertEqual(self.client.get('/api/v1/owner-louckup/status', headers=self.headers).status_code, 403)
 
     def test_lookup_cannot_bypass_2fa(self):
         with patch.object(route.user_lookup, 'lookup', new_callable=AsyncMock) as lookup:
-            self.assertEqual(self.client.get('/owner-louckup/users/' + USER, headers=self.headers).status_code, 403)
+            self.assertEqual(self.client.get('/api/v1/owner-louckup/users/' + USER, headers=self.headers).status_code, 403)
             lookup.assert_not_awaited()
 
     def test_grant_binding_expiry_rotation_and_logout(self):
@@ -84,18 +92,18 @@ class LouckupTests(unittest.TestCase):
     def test_replay_is_rejected_and_failures_survive_requests(self):
         self.unlock()
         code = store.totp(store.authenticator_key(), int(store.time.time())//30)
-        self.assertEqual(self.client.post('/owner-louckup/unlock', headers=self.headers, json={'code':code}).status_code, 401)
+        self.assertEqual(self.client.post('/api/v1/owner-louckup/unlock', headers=self.headers, json={'code':code}).status_code, 401)
         for _ in range(3):
-            self.assertEqual(self.client.post('/owner-louckup/unlock', headers=self.headers, json={'code':'über'}).status_code, 401)
-        response = self.client.post('/owner-louckup/unlock', headers=self.headers, json={'code':'bad'})
+            self.assertEqual(self.client.post('/api/v1/owner-louckup/unlock', headers=self.headers, json={'code':'über'}).status_code, 401)
+        response = self.client.post('/api/v1/owner-louckup/unlock', headers=self.headers, json={'code':'bad'})
         self.assertEqual(response.status_code, 429); self.assertEqual(response.headers['retry-after'], '300')
         with patch.object(store.time, 'time', return_value=1_000_000_301):
             self.unlock()
 
     def test_missing_authenticator_key_fails_closed(self):
         with patch.dict(os.environ, {'OWNER_LOUCKUP_TOTP_SECRET':''}):
-            self.assertFalse(self.client.get('/owner-louckup/status', headers=self.headers).json()['configured'])
-            self.assertEqual(self.client.post('/owner-louckup/unlock', headers=self.headers, json={'code':'123456'}).status_code, 503)
+            self.assertFalse(self.client.get('/api/v1/owner-louckup/status', headers=self.headers).json()['configured'])
+            self.assertEqual(self.client.post('/api/v1/owner-louckup/unlock', headers=self.headers, json={'code':'123456'}).status_code, 503)
 
     def test_snapshot_allowlist_retention_and_no_credentials(self):
         store.capture_oauth({'user': {'id':USER, 'username':'Test', 'email':'private@example.test', 'password':'secret'},
@@ -114,7 +122,7 @@ class LouckupTests(unittest.TestCase):
         data={'user_id':USER,'found':True,'username':'Test','guilds':[], 'bot_ban':None,
               'access_token':'secret','email':'private@example.test','history':[{'password':'secret'}]}
         with patch.object(route.user_lookup, 'lookup', AsyncMock(return_value=data)), patch.object(store, 'login_summary', return_value=None):
-            response=self.client.get('/owner-louckup/users/'+USER, headers={**self.headers,'X-Louckup-Grant':grant})
+            response=self.client.get('/api/v1/owner-louckup/users/'+USER, headers={**self.headers,'X-Louckup-Grant':grant})
         self.assertEqual(response.status_code,200)
         for word in ('password','token','secret','email'): self.assertNotIn(word,response.text)
         with store.connect() as db:

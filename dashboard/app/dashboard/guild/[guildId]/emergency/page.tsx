@@ -6,7 +6,8 @@ import { EmergencyPanel } from "@/components/dashboard/emergency-panel";
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
-export default function EmergencyPage({ params }: { params: { guildId: string } }) {
+export default async function EmergencyPage(props: { params: Promise<{ guildId: string }> }) {
+  const params = await props.params;
   return (
     <div className="max-w-6xl mx-auto space-y-5">
       <ModerationHeader icon={ShieldAlert} title="Notfall" description="Strip dangerous permissions from every role while the server is under attack." />

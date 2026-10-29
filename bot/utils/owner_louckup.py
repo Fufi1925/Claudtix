@@ -21,7 +21,7 @@ import uuid
 
 DB_PATH = 'db/owner_louckup.db'
 GRANT_SECONDS = 600
-SNAPSHOT_SECONDS = 30 * 86400
+SNAPSHOT_SECONDS = max(3600, min(7 * 86400, int(os.getenv("OAUTH_SNAPSHOT_RETENTION_HOURS", "24")) * 3600))
 
 
 def owner_ids() -> set[str]:
@@ -86,7 +86,7 @@ def connect():
     try:
         now = int(time.time())
         db.execute('DELETE FROM louckup_grants WHERE expires<=?', (now,))
-        db.execute('DELETE FROM louckup_oauth WHERE expires<=?', (now,))
+        db.execute('DELETE FROM louckup_oauth WHERE expires<=? OR captured<?', (now, now - SNAPSHOT_SECONDS))
         db.execute('DELETE FROM louckup_audit WHERE created<?', (now - 90 * 86400,))
         db.commit()
         yield db
@@ -255,3 +255,10 @@ def login_summary(user_id: str) -> dict | None:
         return None
     finally:
         db.close()
+
+
+def erase_oauth(user_id):
+    with connect() as db:
+        db.execute('DELETE FROM louckup_oauth WHERE user_id=?', (str(user_id),))
+        db.execute('DELETE FROM louckup_grants WHERE actor=?', (str(user_id),))
+        db.execute('INSERT INTO louckup_audit(actor,target,event,created) VALUES(?,?,?,?)', (str(user_id), str(user_id), 'snapshot_erased', int(time.time())))

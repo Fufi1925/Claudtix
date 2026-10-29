@@ -21,7 +21,7 @@ class KryptoFehler(RuntimeError):
     """Token konnte nicht ver- oder entschluesselt werden."""
 
 
-def _fernet(schluessel: str):
+def _fernet(schluessel: str, legacy=False):
     try:
         from cryptography.fernet import Fernet
     except ImportError as exc:  # pragma: no cover - nur wenn das Paket fehlt
@@ -32,16 +32,27 @@ def _fernet(schluessel: str):
     if not schluessel:
         raise KryptoFehler("Kein Schluessel gesetzt (LOUCKUP_SECRET_KEY).")
     # Fernet will einen 32-Byte-Key in URL-Base64.
-    roh = hashlib.sha256(schluessel.encode("utf-8")).digest()
+    roh = hashlib.sha256((schluessel if legacy else "cloudtix:louckup-token:v2:" + schluessel).encode("utf-8")).digest()
     return Fernet(base64.urlsafe_b64encode(roh))
 
 
 def verschluesseln(text: str, schluessel: str) -> str:
-    return _fernet(schluessel).encrypt(text.encode("utf-8")).decode("ascii")
+    return "v2:" + _fernet(schluessel).encrypt(text.encode("utf-8")).decode("ascii")
 
 
 def entschluesseln(geheim: str, schluessel: str) -> str:
-    return _fernet(schluessel).decrypt(geheim.encode("ascii")).decode("utf-8")
+    import json, os
+    from cryptography.fernet import InvalidToken
+    raw = os.getenv("LOUCKUP_LEGACY_KEYS", "[]")
+    try: previous = json.loads(raw)
+    except ValueError: previous = raw.split(",")
+    if not isinstance(previous, list) or len(previous) > 4 or any(not isinstance(x, str) or len(x) < 16 for x in previous):
+        raise KryptoFehler("Invalid LOUCKUP_LEGACY_KEYS")
+    for key in [schluessel, *previous]:
+        try:
+            return _fernet(key, legacy=not geheim.startswith("v2:")).decrypt(geheim.removeprefix("v2:").encode("ascii")).decode("utf-8")
+        except InvalidToken: pass
+    raise KryptoFehler("Previous encryption identity required; stored data was not modified")
 
 
 def maske(token: str) -> str:

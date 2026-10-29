@@ -11,6 +11,9 @@ from unittest.mock import AsyncMock, patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 os.environ['PYTHON_DOTENV_DISABLED'] = '1'
+OWNER = 111111111111111111
+os.environ['OWNER_IDS'] = str(OWNER)
+os.environ['SELF_TEST_OWNER_IDS'] = str(OWNER)
 
 
 class SelfTestTests(unittest.IsolatedAsyncioTestCase):
@@ -38,7 +41,7 @@ class SelfTestTests(unittest.IsolatedAsyncioTestCase):
             if 'file' in kwargs:
                 sent.append((kwargs['view'].to_components(), kwargs['file'].fp.read()))
             return status
-        message = SimpleNamespace(author=SimpleNamespace(id=system_self_test.USER_ID,bot=False),
+        message = SimpleNamespace(author=SimpleNamespace(id=OWNER,bot=False),
             guild=None, reply=AsyncMock(side_effect=reply))
         cog = SystemSelfTest(SimpleNamespace())
         with patch.object(system_self_test,'run',new=AsyncMock(return_value=report)):
@@ -136,7 +139,7 @@ print('Isolation passed')
             if 'file' in kwargs:
                 reports.append(json.loads(kwargs['file'].fp.read()))
             return status
-        message = SimpleNamespace(author=SimpleNamespace(id=system_self_test.USER_ID,bot=False),guild=None,reply=AsyncMock(side_effect=reply))
+        message = SimpleNamespace(author=SimpleNamespace(id=OWNER,bot=False),guild=None,reply=AsyncMock(side_effect=reply))
         cog = command.SystemSelfTest(SimpleNamespace())
         with patch.object(system_self_test,'run',side_effect=stalled), \
                 patch.object(command,'TOTAL_TIMEOUT',.06), patch.object(command,'STATUS_INTERVAL',.01):
@@ -174,7 +177,7 @@ print('Isolation passed')
         async def channel_send(**kwargs):
             sent.append(json.loads(kwargs['file'].fp.read()))
             return status
-        message = SimpleNamespace(author=SimpleNamespace(id=system_self_test.USER_ID,bot=False),guild=None,
+        message = SimpleNamespace(author=SimpleNamespace(id=OWNER,bot=False),guild=None,
             reply=AsyncMock(side_effect=[status,gone]),channel=SimpleNamespace(send=AsyncMock(side_effect=channel_send)))
         cog = SystemSelfTest(SimpleNamespace())
         with patch.object(system_self_test,'run',new=AsyncMock(return_value={'errors':[],'tests':[]})):
@@ -190,7 +193,7 @@ print('Isolation passed')
         import discord
         status = SimpleNamespace(edit=AsyncMock())
         error = discord.HTTPException(SimpleNamespace(status=500,reason='Internal Error'),'Upload failed')
-        message = SimpleNamespace(author=SimpleNamespace(id=system_self_test.USER_ID,bot=False,send=AsyncMock(side_effect=error)),
+        message = SimpleNamespace(author=SimpleNamespace(id=OWNER,bot=False,send=AsyncMock(side_effect=error)),
             guild=None,reply=AsyncMock(side_effect=[status,error]),channel=SimpleNamespace(send=AsyncMock(side_effect=error)))
         cog = SystemSelfTest(SimpleNamespace())
         report = {'errors':[],'tests':[{'file':'test.py','status':'pass'}]}
@@ -215,7 +218,7 @@ print('Isolation passed')
         from utils import system_self_test
         import threading
         status = SimpleNamespace(edit=AsyncMock())
-        message = SimpleNamespace(author=SimpleNamespace(id=system_self_test.USER_ID,bot=False),guild=None,reply=AsyncMock(return_value=status))
+        message = SimpleNamespace(author=SimpleNamespace(id=OWNER,bot=False),guild=None,reply=AsyncMock(return_value=status))
         entered = threading.Event()
         released = threading.Event()
         def slow_report(report):
@@ -241,7 +244,7 @@ print('Isolation passed')
         from cogs.commands.system_self_test import SystemSelfTest
         from utils import system_self_test
         status = SimpleNamespace(edit=AsyncMock())
-        message = SimpleNamespace(author=SimpleNamespace(id=system_self_test.USER_ID,bot=False),guild=None,reply=AsyncMock(return_value=status))
+        message = SimpleNamespace(author=SimpleNamespace(id=OWNER,bot=False),guild=None,reply=AsyncMock(return_value=status))
         release = asyncio.Event()
         started = asyncio.Event()
         async def audit(*args):
@@ -264,7 +267,7 @@ print('Isolation passed')
         from cogs.commands import system_self_test as command
         from utils import system_self_test
         status = SimpleNamespace(edit=AsyncMock(side_effect=[ValueError('status fixture'),None,None,None,None,None]))
-        message = SimpleNamespace(author=SimpleNamespace(id=system_self_test.USER_ID,bot=False),guild=None,reply=AsyncMock(return_value=status))
+        message = SimpleNamespace(author=SimpleNamespace(id=OWNER,bot=False),guild=None,reply=AsyncMock(return_value=status))
         async def audit(*args):
             await asyncio.sleep(.04)
             return {'errors':[],'tests':[]}
@@ -281,7 +284,7 @@ print('Isolation passed')
         gone = discord.NotFound(SimpleNamespace(status=404,reason='Not Found'),'Unknown message')
         old = SimpleNamespace(edit=AsyncMock(side_effect=gone))
         replacement = SimpleNamespace(edit=AsyncMock())
-        message = SimpleNamespace(author=SimpleNamespace(id=system_self_test.USER_ID,bot=False),guild=None,
+        message = SimpleNamespace(author=SimpleNamespace(id=OWNER,bot=False),guild=None,
             reply=AsyncMock(side_effect=[old,replacement,replacement]))
         async def audit(*args):
             await asyncio.sleep(.04)
@@ -297,7 +300,7 @@ print('Isolation passed')
         from cogs.commands.system_self_test import SystemSelfTest
         from utils import system_self_test
         status = SimpleNamespace(edit=AsyncMock())
-        message = SimpleNamespace(author=SimpleNamespace(id=system_self_test.USER_ID,bot=False),guild=None,reply=AsyncMock(return_value=status))
+        message = SimpleNamespace(author=SimpleNamespace(id=OWNER,bot=False),guild=None,reply=AsyncMock(return_value=status))
         entered = asyncio.Event()
         async def audit(*args):
             entered.set()
@@ -314,7 +317,7 @@ print('Isolation passed')
 
     async def test_runtime_trigger_ignores_guild_prefix_and_consumes_private_command(self):
         from core.universitybot import universitybot
-        from utils.system_self_test import USER_ID
+        USER_ID = OWNER
         cog = SimpleNamespace(start_for=AsyncMock())
         bot = SimpleNamespace(get_cog=lambda _: cog, process_commands=AsyncMock())
         message = SimpleNamespace(author=SimpleNamespace(id=USER_ID,bot=False), content='>test-all',guild=None)

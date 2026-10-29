@@ -13,7 +13,13 @@ import { GuildSetupBoundary } from "@/components/dashboard/guild-setup";
 
 export const revalidate = 0;
 
-export default async function GuildLayout({ children, params }: { children: React.ReactNode; params: { guildId: string } }) {
+export default async function GuildLayout(props: { children: React.ReactNode; params: Promise<{ guildId: string }> }) {
+  const params = await props.params;
+
+  const {
+    children
+  } = props;
+
   const guildId = params.guildId;
   const access = await verifyGuildAccess(guildId);
   if (!access.allowed) redirect("/dashboard");

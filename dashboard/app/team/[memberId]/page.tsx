@@ -6,7 +6,8 @@ import { LegalPage } from "@/components/legal-page";
 import { linkPreviewMetadata } from "@/lib/link-preview-metadata";
 import { previewBySlug } from "@/lib/link-previews";
 import { NO_INDEX } from "@/lib/seo";
-export function generateMetadata({ params }: { params: { memberId: string } }) {
+export async function generateMetadata(props: { params: Promise<{ memberId: string }> }) {
+  const params = await props.params;
   const member = publicTeam().find((row) => row.id === params.memberId);
   if (!member) return { title: "Team", robots: NO_INDEX };
   return linkPreviewMetadata({
@@ -17,11 +18,12 @@ export function generateMetadata({ params }: { params: { memberId: string } }) {
   });
 }
 export const dynamic = "force-dynamic";
-export default async function Page({
-  params,
-}: {
-  params: { memberId: string };
-}) {
+export default async function Page(
+  props: {
+    params: Promise<{ memberId: string }>;
+  }
+) {
+  const params = await props.params;
   const member = publicTeam().find((row) => row.id === params.memberId);
   if (!member) notFound();
   const [profile, activity] = await Promise.all([

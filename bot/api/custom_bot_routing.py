@@ -76,6 +76,9 @@ class CustomBotRoutingMiddleware:
             authorization = request.headers.get("authorization", "")
             supplied = authorization[7:] if authorization.lower().startswith("bearer ") else ""
             verify_api_key(request, HTTPAuthorizationCredentials(scheme="Bearer", credentials=supplied) if supplied else None)
+            from api.trusted_actor import authorize_sensitive
+            from utils.signed_claims import issue, worker_actor_key
+            authorize_sensitive(request)
             manager = getattr(get_bot(), "custom_bots", None)
             worker = manager.workers.get(gid) if manager else None
             if row["active_bot_id"] == "switching" or row["status"] != "active" or worker is None or worker.process.returncode is not None:
@@ -86,6 +89,15 @@ class CustomBotRoutingMiddleware:
                        if key.lower() not in ("host", "content-length", "connection", "transfer-encoding")}
             # Workers accept only the same private API key; browser credentials never reach them.
             headers["authorization"] = "Bearer " + os.getenv("DASHBOARD_API_KEY", "")
+            claim = getattr(request.state, "trusted_actor", None)
+            if claim:
+                from utils.security_keys import require_key
+                import base64, hashlib, hmac, secrets
+                forwarded = dict(claim, iat=int(time.time()), exp=int(time.time())+30, jti=secrets.token_hex(16))
+                payload = base64.urlsafe_b64encode(json.dumps(forwarded, separators=(",", ":")).encode()).decode().rstrip("=")
+                secret = worker_actor_key(gid, worker.runtime_id)
+                mac = hmac.new(secret.encode(), ("cloudtix:actor:v1."+payload).encode(), hashlib.sha256).digest()
+                headers["x-cloudtix-actor"] = payload + "." + base64.urlsafe_b64encode(mac).decode().rstrip("=")
             response = await worker.call(request.method, "/api/v1/" + path, params=request.query_params, content=body, headers=headers)
             retained = {key: value for key, value in response.headers.items()
                         if key.lower() in ("content-type", "content-disposition", "retry-after", "x-content-type-options")}

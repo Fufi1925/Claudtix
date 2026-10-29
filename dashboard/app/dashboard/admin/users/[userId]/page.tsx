@@ -17,7 +17,8 @@ export const metadata = {
   robots: { index: false, follow: false },
 };
 
-export default async function Page({ params }: { params: { userId: string } }) {
+export default async function Page(props: { params: Promise<{ userId: string }> }) {
+  const params = await props.params;
   if (!validDashboardUserId(params.userId)) notFound();
   const session = await getServerSession(authOptions);
   if (!session?.user?.id || session.revoked)
