@@ -314,8 +314,10 @@ async def refresh_panels(bot, guild_id=None, protected=None):
                     patch["allowed_mentions"] = {"parse": []}
                     # Raw edit preserves the existing view/callback store.
                     from discord.http import Route
-                    await bot.http.request(Route("PATCH", "/channels/{channel_id}/messages/{message_id}",
-                                                channel_id=int(cid), message_id=int(mid)), json=patch)
+                    from utils.discord_updates import message_update
+                    async with message_update(int(cid)):
+                        await bot.http.request(Route("PATCH", "/channels/{channel_id}/messages/{message_id}",
+                                                    channel_id=int(cid), message_id=int(mid)), json=patch)
                     updated += 1
                 await db.execute("UPDATE panel_refs SET revision=?,attempts=0,retry_at=0 WHERE message_id=?", (_revision, mid))
             except discord.NotFound:
@@ -332,8 +334,8 @@ async def refresh_panels(bot, guild_id=None, protected=None):
                 await db.execute("UPDATE panel_refs SET attempts=attempts+1,retry_at=? WHERE message_id=?", (time.time() + min(3600, 60 * 2 ** min(attempts, 6)), mid))
             await db.commit()
             await asyncio.sleep(.3)
-        if rows:
-            LOG.info("Panel emojis: checked %s saved panels, updated %s", len(rows), updated)
+        if updated:
+            LOG.debug("Panel emojis: checked %s saved panels, updated %s", len(rows), updated)
         return len(rows)
 
 

@@ -5,9 +5,14 @@ import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { AlertTriangle, ArrowLeft, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { useWebsiteLocale } from "@/lib/i18n/locale";
 import { openLoginPanel } from "@/lib/login-panel";
 
 const ERROR_MESSAGES: Record<string, { title: string; desc: string }> = {
+  ConsentDeclined: {
+    title: "Anmeldung abgebrochen",
+    desc: "Du hast die Discord-Autorisierung abgelehnt. Du kannst die Anmeldung jederzeit erneut versuchen.",
+  },
   Configuration: {
     title: "Server-Konfigurationsfehler",
     desc: "Die NextAuth-Konfiguration ist fehlerhaft. Bitte prüfe die Umgebungsvariablen.",
@@ -49,18 +54,22 @@ const ERROR_MESSAGES: Record<string, { title: string; desc: string }> = {
 function ErrorContent() {
   const searchParams = useSearchParams();
   const error = searchParams.get("error") || "Default";
-  const errorInfo = ERROR_MESSAGES[error] || ERROR_MESSAGES.Default;
+  const declined = error === "ConsentDeclined";
+  const locale = useWebsiteLocale();
+  const errorInfo = declined && !locale.startsWith("de")
+    ? { title: "Sign-in cancelled", desc: "You declined Discord authorization. You can try signing in again at any time." }
+    : ERROR_MESSAGES[error] || ERROR_MESSAGES.Default;
 
   return (
     <div className="min-h-screen bg-transparent flex items-center justify-center p-6">
       <div className="max-w-md w-full text-center">
         <div className="h-20 w-20 bg-blue-500/10 rounded-3xl flex items-center justify-center mx-auto mb-6">
-          <AlertTriangle className="h-10 w-10 text-blue-500" />
+          {declined ? <RefreshCw className="h-10 w-10 text-blue-500" /> : <AlertTriangle className="h-10 w-10 text-blue-500" />}
         </div>
         
         <h1 className="text-3xl font-bold text-white mb-3">{errorInfo.title}</h1>
         <p className="text-slate-400 mb-2">{errorInfo.desc}</p>
-        <p className="text-xs text-slate-600 mb-8 font-mono">Fehler-Code: {error}</p>
+        {!declined && <p className="text-xs text-slate-600 mb-8 font-mono">Fehler-Code: {error}</p>}
 
         <div className="flex flex-col gap-3">
           <Link href="/">
@@ -79,7 +88,7 @@ function ErrorContent() {
           </Button>
         </div>
 
-        <div className="mt-8 p-4 bg-slate-900/50 rounded-xl border border-slate-800 text-left">
+        {!declined && <div className="mt-8 p-4 bg-slate-900/50 rounded-xl border border-slate-800 text-left">
           <h3 className="text-xs font-bold text-slate-500 uppercase tracking-widest mb-3">Diagnose</h3>
           <ul className="space-y-2 text-xs text-slate-400">
             <li>• Discord Developer Portal: Prüfe OAuth2 Redirect URI</li>
@@ -87,7 +96,7 @@ function ErrorContent() {
             <li>• Railway: Prüfe NEXTAUTH_URL (ohne /api/auth/ Pfad)</li>
             <li>• Railway: Prüfe NEXTAUTH_SECRET (mindestens 32 Zeichen)</li>
           </ul>
-        </div>
+        </div>}
       </div>
     </div>
   );

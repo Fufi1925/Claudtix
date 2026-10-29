@@ -498,6 +498,15 @@ class CounterStyles(unittest.IsolatedAsyncioTestCase):
         await self.cog.on_guild_role_update(before, after)
         self.cog.schedule.assert_not_called()
 
+    async def test_unconfigured_statistics_do_not_report_missing_manage_channels(self):
+        await store.save(100, {f"{kind}_enabled": False for kind in store.KINDS})
+        await store.set_channel(100, 'humans', None)
+        self.guild.me.guild_permissions.manage_channels = False
+        result = await self.cog._sync_guild(self.guild)
+        self.assertEqual(result['errors'], [])
+        self.assertEqual(result['created'], [])
+        self.channel.edit.assert_not_awaited()
+
     async def test_category_and_permission_updates_schedule_but_name_edits_do_not(self):
         self.cog.schedule = Mock()
         before = types.SimpleNamespace(category_id=None, overwrites={}, name="Old")

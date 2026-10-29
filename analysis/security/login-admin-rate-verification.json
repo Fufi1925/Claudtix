@@ -1,0 +1,172 @@
+{
+  "date": "2026-10-29",
+  "branch": "kostenlos",
+  "source_parent": "16eef1b4344c9c7174c8ea69334e4b6695d42e51",
+  "boundary": "sanitized disposable source copies and local synthetic HTTPS/browser fixtures; no production user session fabricated",
+  "regression_programs": 217,
+  "original_failures": [
+    "test_dashboard_save_bars.py",
+    "test_server_stats_styles.py",
+    "test_tab_and_discord_updates.py"
+  ],
+  "targeted_reruns": [
+    {
+      "test": "test_dashboard_save_bars.py",
+      "exit_code": 0,
+      "wall_seconds": 0.05599559300026158
+    },
+    {
+      "test": "test_server_stats_styles.py",
+      "exit_code": 0,
+      "wall_seconds": 1.447162708000178
+    },
+    {
+      "test": "test_tab_and_discord_updates.py",
+      "exit_code": 0,
+      "wall_seconds": 7.093946089000383
+    },
+    {
+      "test": "test_login_admin_updates.py",
+      "exit_code": 0,
+      "wall_seconds": 0.8403216709994012
+    },
+    {
+      "test": "test_postgres_recovery.py",
+      "exit_code": 0,
+      "wall_seconds": 0.5130831479982589
+    },
+    {
+      "test": "test_security_boundaries.py",
+      "exit_code": 0,
+      "wall_seconds": 0.6075522720002482
+    },
+    {
+      "test": "test_auth_read_flights.py",
+      "exit_code": 0,
+      "wall_seconds": 0.9484656000004179
+    },
+    {
+      "test": "test_runtime_recovery.py",
+      "exit_code": 0,
+      "wall_seconds": 0.5658044110004994
+    }
+  ],
+  "final_failures": [],
+  "dashboard_tests_current": 151,
+  "production_next_build": "passed with TypeScript",
+  "browser": {
+    "boundary": "real Next build/root isolation, real signed synthetic session and HTTPS mock backend; no Vercel deployment or real OAuth/Discord",
+    "source_root_contains_only_dashboard": true,
+    "build_reused": true,
+    "verified_private_tls_backend": true,
+    "louckup_cookie_redirect_preserved": true,
+    "public_preview_cache": {
+      "pages": 2,
+      "backend_requests": 1,
+      "seconds": [
+        0.37874745299995993,
+        0.0295720350004558
+      ],
+      "ttl_seconds": 60,
+      "boundary": "public link-preview counters/branding only; authenticated routes below must remain fresh and isolated"
+    },
+    "public_session_has_only_safe_flags": true,
+    "admin_signed_owner_reads_and_access_boundaries": true,
+    "discord_consent_refusal": true,
+    "browser_admin_recovery": {
+      "admin_numbers_despite_optional_503": true,
+      "consent_refusal_has_retry_without_diagnosis": true,
+      "browser_errors": 0
+    },
+    "canonical_guild_list": 200,
+    "owner_read": 200,
+    "anonymous_read": 401,
+    "private_etag": 304,
+    "other_user_denied_despite_etag": 403,
+    "new_domain_oauth_callback": true,
+    "cross_owner_etag_isolated": true,
+    "concurrent_statuses": [
+      200,
+      200,
+      200,
+      200,
+      200,
+      200,
+      200,
+      200,
+      200,
+      200,
+      200,
+      200,
+      200,
+      200,
+      200,
+      200,
+      200,
+      200,
+      200,
+      200,
+      200,
+      200,
+      200,
+      200,
+      200,
+      200,
+      200,
+      200,
+      200,
+      200,
+      200,
+      200,
+      200,
+      200,
+      200,
+      200,
+      200,
+      200,
+      200,
+      200
+    ],
+    "concurrent": {
+      "users": 40,
+      "distinct_signed_sessions": 40,
+      "requests": 40,
+      "seconds": 0.829727432999789,
+      "response_bytes": 203760,
+      "node_cpu_seconds": 0.8999999999999999,
+      "node_rss_bytes": 278560768
+    },
+    "backend_offline_status": 503,
+    "recovered_status": 200,
+    "assets": {
+      "logo.gif": {
+        "bytes": 3030097,
+        "hash_ok": true
+      },
+      "clouds.gif": {
+        "bytes": 591793,
+        "hash_ok": true
+      }
+    },
+    "backend_http_counts": {
+      "requests": 236,
+      "request_bytes": 121763,
+      "response_bytes": 13029,
+      "bad_auth": 0,
+      "public_previews": 2,
+      "guild_offline": false
+    },
+    "standalone_bytes": 89679226,
+    "passed": true,
+    "retained_project": null
+  },
+  "live_before_changes": {
+    "url": "https://cloudtix.vercel.app/api/health?backend=1",
+    "status": 200,
+    "backend_ready": true,
+    "backend_authenticated": true
+  },
+  "deployment_and_infynix_upload": "Production website release follows preflight; personal bot starter must be installed separately because SFTP is unavailable here.",
+  "personal_starter_tests": 12,
+  "source_updater_tests": 7
+}

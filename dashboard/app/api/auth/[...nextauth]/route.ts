@@ -3,7 +3,7 @@ import { websiteOrigin } from "@/lib/website";
 import NextAuth from "next-auth";
 import { NextRequest, NextResponse } from "next/server";
 import { authOptions, createAuthOptions } from "@/lib/auth";
-import { authErrorPath } from "@/lib/auth-errors";
+import { authErrorPath, discordConsentDeclined } from "@/lib/auth-errors";
 import { configuredOAuthScopes } from "@/lib/dashboard-oauth-policy";
 import { loginDestination } from "@/lib/auth-navigation";
 
@@ -22,6 +22,16 @@ async function requestedDestination(request: NextRequest): Promise<string | null
 
 async function handler(request: NextRequest, context: { params: Promise<{ nextauth: string[] }> }) {
   const params = await context.params;
+  if (request.method === "GET" && discordConsentDeclined(params.nextauth, request.nextUrl.searchParams)) {
+    const origin = websiteOrigin(new URL(request.url).origin);
+    const destination = await requestedDestination(request);
+    const response = NextResponse.redirect(new URL(authErrorPath("signin", "ConsentDeclined", destination, origin)!, origin));
+    // End this attempt without issuing a session or leaving a stale OAuth flow.
+    for (const name of [CONSENT_COOKIE, "next-auth.state", "__Secure-next-auth.state", "next-auth.pkce.code_verifier", "__Secure-next-auth.pkce.code_verifier"]) {
+      response.cookies.set(name, "", { path: name === CONSENT_COOKIE ? "/api/auth" : "/", maxAge: 0, httpOnly: true, sameSite: "lax", secure: origin.startsWith("https:") });
+    }
+    return response;
+  }
   if (["signin", "callback"].includes(params.nextauth[0])) {
     const destination = await requestedDestination(request);
     try {

@@ -1,6 +1,6 @@
 """Repeated failures remain actionable, retryable and independent per target."""
 import asyncio
-from contextlib import contextmanager
+from contextlib import contextmanager, asynccontextmanager
 import os
 from pathlib import Path
 import sqlite3
@@ -21,6 +21,19 @@ def tearDownModule():
  os.chdir(_cwd);_env.stop();_fixture.cleanup()
 
 class RecoveryTests(unittest.IsolatedAsyncioTestCase):
+ async def test_teamlist_invalid_channel_is_reported_once_and_recovery_resets_notice(self):
+  from cogs.events.teamlist import TeamList
+  from utils import teamlist_store, teamlist_render, guild_modules
+  cog=TeamList.__new__(TeamList);cog.client=SimpleNamespace(get_guild=lambda _:object())
+  @asynccontextmanager
+  async def connection():yield object()
+  with patch.object(teamlist_store,'connection',connection),patch.object(teamlist_store,'all_enabled',AsyncMock(return_value=[7])),patch.object(guild_modules,'is_enabled',return_value=True),patch.object(teamlist_render,'refresh_guild',AsyncMock(return_value={'ok':False,'reason':'Please select a text channel'})) as refresh,patch.object(asyncio,'sleep',AsyncMock()),patch('builtins.print') as warning:
+   for _ in range(5):await cog.refresh_loop.coro(cog)
+   warning.assert_called_once()
+   refresh.return_value={'ok':True};await cog.refresh_loop.coro(cog)
+   refresh.return_value={'ok':False,'reason':'Please select a text channel'};await cog.refresh_loop.coro(cog)
+   self.assertEqual(warning.call_count,2)
+
  async def test_general_http_session_closes_on_unload(self):
   from cogs.commands.general import General
   cog=General(SimpleNamespace())

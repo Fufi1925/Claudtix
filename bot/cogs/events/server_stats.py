@@ -120,16 +120,22 @@ class ServerStats(Cog):
             self._rename_after.move_to_end(channel.id)
             while len(self._rename_after) > 4096:
                 self._rename_after.popitem(last=False)
-            await channel.edit(name=wanted, reason="Server-Stats aktualisiert")
+            from utils.discord_updates import rename_counter
+            await rename_counter(channel, wanted, reason="Server-Stats aktualisiert")
 
     async def _update_counter(self, channel, wanted: str, errors: list) -> None:
+        if not hasattr(self, '_faults'):
+            self._faults = Faults()
         try:
             await self._rename_counter(channel, wanted)
+            self._faults.success(('channel', channel.id))
         except (discord.HTTPException, RuntimeError) as exc:
             # Keep the ID: inaccessible is different from deleted. One blocked
             # counter must not prevent the remaining channels from updating.
             errors.append(channel.id)
-            print(f"[server_stats] Kanal {channel.id}: {exc}")
+            key = ('channel', channel.id)
+            if self._faults.failed(key, (type(exc).__name__, getattr(exc, 'status', None), str(exc))):
+                print(f"[server_stats] Kanal {channel.id}: {exc}")
 
     async def _sync_guild(self, guild: discord.Guild) -> dict:
         from utils import feature_gates, guild_modules, guild_locale
@@ -147,10 +153,13 @@ class ServerStats(Cog):
         created: list[str] = []
         deleted: list[str] = []
         errors: list[int] = []
+        custom = await store.custom_entries(guild.id, include_deleted=True)
+        if not custom and not any(settings.get(f"{kind}_enabled") or settings.get(f"{kind}_channel_id") for kind in kinds):
+            return {"counts": counts, "created": created, "deleted": deleted, "errors": errors}
 
         me = guild.me
-        if me is None or not me.guild_permissions.manage_channels:
-            raise RuntimeError("Dem Bot fehlt das Recht „Kanäle verwalten“.")
+        if me is None:
+            raise RuntimeError("Der Bot ist auf diesem Server noch nicht bereit.")
 
         # Niemand soll diese Zähler als normale Sprachkanäle verwenden.
         # Der Bot braucht eine eigene Connect-Ausnahme zum Umbenennen.
@@ -196,6 +205,8 @@ class ServerStats(Cog):
                     style = None
             wanted = store.custom_channel_name(style or defaults[kind], counts[kind])
             if channel is None:
+                if not me.guild_permissions.manage_channels:
+                    raise RuntimeError("Dem Bot fehlt das Recht „Kanäle verwalten“ zum Erstellen eines Statistikkanals.")
                 channel = await guild.create_voice_channel(
                     wanted,
                     overwrites=overwrites,
@@ -206,7 +217,6 @@ class ServerStats(Cog):
             else:
                 await self._update_counter(channel, wanted, errors)
 
-        custom = await store.custom_entries(guild.id, include_deleted=True)
         role_counts = None
         for entry in custom:
             channel = guild.get_channel(entry["channel_id"]) if entry["channel_id"] else None
@@ -235,6 +245,8 @@ class ServerStats(Cog):
                 role_counts = await store.role_counts(guild)
             wanted = store.custom_channel_name(entry, role_counts[role.id])
             if channel is None:
+                if not me.guild_permissions.manage_channels:
+                    raise RuntimeError("Dem Bot fehlt das Recht „Kanäle verwalten“ zum Erstellen eines Statistikkanals.")
                 channel = await guild.create_voice_channel(wanted, overwrites=overwrites,
                     reason="CloudTIX: Eigener Premium-Rollen-Zähler")
                 await store.set_custom_channel(guild.id, entry["id"], channel.id)

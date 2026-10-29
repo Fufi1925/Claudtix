@@ -186,9 +186,10 @@ def verify_api_key(
         raise HTTPException(
             status_code=401,
             detail="API key required. Provide Authorization: Bearer <key> header.",
+            headers={"X-Cloudtix-Auth-Error": "api-key"},
         )
 
     if not hmac.compare_digest(credentials.credentials, api_key):
-        raise HTTPException(status_code=401, detail="Invalid API key.")
+        raise HTTPException(status_code=401, detail="Invalid API key.", headers={"X-Cloudtix-Auth-Error": "api-key"})
 
     return credentials.credentials

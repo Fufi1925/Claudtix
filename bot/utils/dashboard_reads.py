@@ -72,3 +72,32 @@ def module_switches(guild_id, keys=('verification', 'honeypot', 'supportqueue'))
                         raise
             result[key] = default if row is None or row[0] is None else bool(row[0])
     return result
+
+
+def admin_counts(since, now):
+    checks = {
+        'firewall_blocks': ('db/firewall.db', 'SELECT COUNT(*) FROM firewall_events WHERE created_at >= ? AND blocked = 1', (since,)),
+        'premium_new': ('db/premium_membership.db', 'SELECT COUNT(*) FROM premium_purchase_requests WHERE created_at >= ?', (since,)),
+        'premium_pending': ('db/premium_membership.db', "SELECT COUNT(*) FROM premium_purchase_requests WHERE status = 'pending'", ()),
+        'premium_active': ('db/premium_membership.db', 'SELECT COUNT(*) FROM premium_accounts WHERE revoked = 0 AND (lifetime = 1 OR expires_at > ?)', (now,)),
+        'ideas_new': ('db/ideas.db', 'SELECT COUNT(*) FROM ideas WHERE created_at >= ?', (since,)),
+        'ideas_open': ('db/ideas.db', "SELECT COUNT(*) FROM ideas WHERE status IN ('open', 'needs_info')", ()),
+        'applications_new': ('db/web_apply.db', 'SELECT COUNT(*) FROM web_applications WHERE created_at >= ?', (since,)),
+        'applications_open': ('db/web_apply.db', "SELECT COUNT(*) FROM web_applications WHERE status = 'open'", ()),
+    }
+    result = {}
+    with read_snapshots({path for path, _, _ in checks.values()}) as databases:
+        for name, (path, query, args) in checks.items():
+            db = databases[path]
+            if db is None:
+                result[name] = 0
+                continue
+            try:
+                result[name] = int(db.execute(query, args).fetchone()[0] or 0)
+            except sqlite3.OperationalError as error:
+                # An unused legacy feature may have no schema yet. Actual
+                # storage failures must never appear as fabricated zero totals.
+                if 'no such table' not in str(error).lower() and 'no such column' not in str(error).lower():
+                    raise
+                result[name] = 0
+    return result

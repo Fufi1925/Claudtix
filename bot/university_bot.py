@@ -187,11 +187,16 @@ async def update_stats():
                 server_channel = client.get_channel(server_channel_id) if server_channel_id else None
                 user_channel = client.get_channel(user_channel_id) if user_channel_id else None
 
-                if server_channel:
-                    await server_channel.edit(name=f"Servers: {servers}")
-
-                if user_channel:
-                    await user_channel.edit(name=f"Users: {users}")
+                from utils import server_stats_store
+                from utils.discord_updates import rename_counter
+                for channel, wanted in ((server_channel, f"Servers: {servers}"), (user_channel, f"Users: {users}")):
+                    if channel is None or channel.name == wanted:
+                        continue
+                    # The configurable statistics feature owns its channel's
+                    # label. The legacy global counter must not rename it back.
+                    if await server_stats_store.manages_counter(channel.guild.id, channel.id):
+                        continue
+                    await rename_counter(channel, wanted, reason="Globale Bot-Statistik aktualisiert")
 
         except Exception as e:
             print(f"Error updating stats: {e}")

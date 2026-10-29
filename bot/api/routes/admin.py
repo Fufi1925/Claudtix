@@ -21,6 +21,8 @@ from typing import TYPE_CHECKING, List
 import os
 import sqlite3
 import aiosqlite
+import asyncio
+from utils.schema_once import SchemaOnce
 
 from utils import feature_flags
 from utils import feature_audit
@@ -38,18 +40,20 @@ if TYPE_CHECKING:
 router = APIRouter()
 
 CONFIG_DB = "db/admin_config.db"
+_config_schema = SchemaOnce()
 
 async def init_db():
     async with aiosqlite.connect(CONFIG_DB) as db:
-        await db.execute("CREATE TABLE IF NOT EXISTS config (key TEXT PRIMARY KEY, value TEXT)")
-        # Default values
-        await db.execute("INSERT OR IGNORE INTO config (key, value) VALUES ('maintenance_mode', 'false')")
-        await db.execute("INSERT OR IGNORE INTO config (key, value) VALUES ('global_notification', '')")
-        await db.execute(
-            "CREATE TABLE IF NOT EXISTS homepage_servers ("
-            " guild_id TEXT PRIMARY KEY, position INTEGER NOT NULL)"
-        )
-        await db.commit()
+        await _config_schema.ensure(db, CONFIG_DB, _initialize_config)
+
+
+async def _initialize_config(db):
+    await db.execute("BEGIN IMMEDIATE")
+    await db.execute("CREATE TABLE IF NOT EXISTS config (key TEXT PRIMARY KEY, value TEXT)")
+    await db.execute("INSERT OR IGNORE INTO config (key, value) VALUES ('maintenance_mode', 'false')")
+    await db.execute("INSERT OR IGNORE INTO config (key, value) VALUES ('global_notification', '')")
+    await db.execute("CREATE TABLE IF NOT EXISTS homepage_servers (guild_id TEXT PRIMARY KEY, position INTEGER NOT NULL)")
+    await db.commit()
 
 import psutil
 import time
@@ -63,7 +67,7 @@ async def get_admin_stats(bot: "universitybot" = Depends(get_bot)):
     if os.path.exists(db_dir):
         from database.runtime import database_sizes
         paths = [os.path.join(db_dir, f) for f in os.listdir(db_dir) if f.endswith(".db")]
-        total_size = float(sum(database_sizes(paths).values()))
+        total_size = float(sum((await asyncio.to_thread(database_sizes, paths)).values()))
         db_count = len(paths)
     
     mb_size = total_size / (1024 * 1024)
@@ -121,23 +125,6 @@ async def get_admin_stats(bot: "universitybot" = Depends(get_bot)):
         db_size=db_size_str,
         nodes=nodes
     )
-
-
-def _overview_count(path: str, query: str, params: tuple = ()) -> int:
-    """Read one dashboard counter without making the overview fragile.
-
-    These stores are deliberately independent. A fresh installation may not
-    have opened every feature yet, so a missing database/table is a zero, not
-    a broken admin home page.
-    """
-    if not os.path.exists(path):
-        return 0
-    try:
-        with sqlite3.connect(path, timeout=2) as db:
-            row = db.execute(query, params).fetchone()
-            return int(row[0] or 0) if row else 0
-    except sqlite3.Error:
-        return 0
 
 
 @router.get("/overview")
@@ -222,42 +209,8 @@ async def get_admin_overview(bot: "universitybot" = Depends(get_bot)):
     base_users = int(baseline[1]) if baseline else users
     baseline_at = int(baseline[2]) if baseline else now
 
-    firewall_blocks = _overview_count(
-        "db/firewall.db",
-        "SELECT COUNT(*) FROM firewall_events WHERE created_at >= ? AND blocked = 1",
-        (since,),
-    )
-    premium_new = _overview_count(
-        "db/premium_membership.db",
-        "SELECT COUNT(*) FROM premium_purchase_requests WHERE created_at >= ?",
-        (since,),
-    )
-    premium_pending = _overview_count(
-        "db/premium_membership.db",
-        "SELECT COUNT(*) FROM premium_purchase_requests WHERE status = 'pending'",
-    )
-    premium_active = _overview_count(
-        "db/premium_membership.db",
-        "SELECT COUNT(*) FROM premium_accounts WHERE revoked = 0 "
-        "AND (lifetime = 1 OR expires_at > ?)",
-        (now,),
-    )
-    ideas_new = _overview_count(
-        "db/ideas.db", "SELECT COUNT(*) FROM ideas WHERE created_at >= ?", (since,)
-    )
-    ideas_open = _overview_count(
-        "db/ideas.db",
-        "SELECT COUNT(*) FROM ideas WHERE status IN ('open', 'needs_info')",
-    )
-    applications_new = _overview_count(
-        "db/web_apply.db",
-        "SELECT COUNT(*) FROM web_applications WHERE created_at >= ?",
-        (since,),
-    )
-    applications_open = _overview_count(
-        "db/web_apply.db",
-        "SELECT COUNT(*) FROM web_applications WHERE status = 'open'",
-    )
+    from utils.dashboard_reads import admin_counts
+    counters = await asyncio.to_thread(admin_counts, since, now)
 
     return {
         "period_hours": 24,
@@ -267,22 +220,22 @@ async def get_admin_overview(bot: "universitybot" = Depends(get_bot)):
         "totals": {
             "servers": servers,
             "users": users,
-            "premium_active": premium_active,
+            "premium_active": counters["premium_active"],
         },
         "new": {
             # Snapshot deltas are net growth. Never present departures as
             # "negative new users"; the detail text in the UI says so.
             "servers": max(0, servers - base_servers),
             "users": max(0, users - base_users),
-            "firewall_blocks": firewall_blocks,
-            "premium_purchases": premium_new,
-            "ideas": ideas_new,
-            "applications": applications_new,
+            "firewall_blocks": counters["firewall_blocks"],
+            "premium_purchases": counters["premium_new"],
+            "ideas": counters["ideas_new"],
+            "applications": counters["applications_new"],
         },
         "pending": {
-            "premium_purchases": premium_pending,
-            "ideas": ideas_open,
-            "applications": applications_open,
+            "premium_purchases": counters["premium_pending"],
+            "ideas": counters["ideas_open"],
+            "applications": counters["applications_open"],
         },
         "system": {
             "api_latency_ms": latency_milliseconds(bot.latency, 2),

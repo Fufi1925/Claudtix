@@ -60,6 +60,7 @@ class TeamList(Cog):
         self.client = client
         self._reading = {}
         self._faults = Faults()
+        self._render_faults = Faults()
         self.refresh_loop.start()
 
     def cog_unload(self):
@@ -158,13 +159,20 @@ class TeamList(Cog):
     @tasks.loop(seconds=store.REFRESH_SECONDS)
     async def refresh_loop(self):
         """Alle eingeschalteten Teamlisten neu schreiben."""
+        if not hasattr(self, '_render_faults'):
+            self._render_faults = Faults()
 
         try:
             async with store.connection() as db:
                 guild_ids = await store.all_enabled(db)
         except Exception as error:
-            print(f"[teamlist] Auffrischungsrunde fehlgeschlagen: {error}")
+            from database.resilience import unavailable, report_unavailable
+            if unavailable(error):
+                report_unavailable()
+            elif self._render_faults.failed('round', (type(error).__name__, str(error))):
+                print(f"[teamlist] Auffrischungsrunde fehlgeschlagen: {error}")
             return
+        self._render_faults.success('round')
 
         from utils import guild_modules
         for guild_id in guild_ids:
@@ -175,11 +183,18 @@ class TeamList(Cog):
             try:
                 result = await renderer.refresh_guild(self.client, guild_id)
                 if not result.get("ok"):
-                    print(f"[teamlist] {guild_id}: {result.get('reason', '')}")
+                    if self._render_faults.failed(guild_id, ('result', result.get('reason', ''))):
+                        print(f"[teamlist] {guild_id}: {result.get('reason', '')}")
+                else:
+                    self._render_faults.success(guild_id)
             except Exception as error:
                 # Ein Server, der nicht geht, darf die anderen nicht
                 # aufhalten.
-                print(f"[teamlist] {guild_id}: {error}")
+                from database.resilience import unavailable, report_unavailable
+                if unavailable(error):
+                    report_unavailable()
+                elif self._render_faults.failed(guild_id, (type(error).__name__, str(error))):
+                    print(f"[teamlist] {guild_id}: {error}")
             # Kurz Luft holen: bei fuenfzig Servern waeren fuenfzig
             # Bearbeitungen am Stueck ein Fall fuer Discords Bremse.
             await asyncio.sleep(1.0)

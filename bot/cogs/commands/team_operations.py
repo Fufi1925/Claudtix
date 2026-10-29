@@ -580,7 +580,9 @@ class TeamOperations(commands.Cog):
                 # A partial message is used only after verifying this exact
                 # target's author once. Any failed edit clears that proof.
                 if previous and previous[:2]==target or message.author.id==self.bot.user.id:
-                    await message.edit(content=None, embeds=[], attachments=[], view=view, allowed_mentions=discord.AllowedMentions.none())
+                    from utils.discord_updates import message_update
+                    async with message_update(channel.id):
+                        await message.edit(content=None, embeds=[], attachments=[], view=view, allowed_mentions=discord.AllowedMentions.none())
                     self._shift_panel_state[guild.id]=(*target,fingerprint)
                     self._shift_panel_state.move_to_end(guild.id)
                     while len(self._shift_panel_state)>512:

@@ -16,8 +16,7 @@ import discord
 from utils.emoji import ARROWRED
 from discord.ui import LayoutView, TextDisplay, Separator, Container
 from discord.ext import commands
-import sqlite3
-from datetime import datetime
+from utils import message_counts
 from utils.config import *
 
 
@@ -49,56 +48,20 @@ class Messages(commands.Cog):
         if message.author.bot or not message.guild:
             return
 
-        conn = sqlite3.connect("db/messages.db")
-        c = conn.cursor()
-        c.execute("""
-            CREATE TABLE IF NOT EXISTS messages (
-                guild_id INTEGER,
-                user_id INTEGER,
-                date TEXT,
-                count INTEGER
-            )
-        """)
-
-        today = datetime.utcnow().strftime("%Y-%m-%d")
-        c.execute(
-            "SELECT count FROM messages WHERE guild_id = ? AND user_id = ? AND date = ?",
-            (message.guild.id, message.author.id, today),
-        )
-        result = c.fetchone()
-
-        if result:
-            c.execute(
-                "UPDATE messages SET count = count + 1 WHERE guild_id = ? AND user_id = ? AND date = ?",
-                (message.guild.id, message.author.id, today),
-            )
-        else:
-            c.execute(
-                "INSERT INTO messages (guild_id, user_id, date, count) VALUES (?, ?, ?, 1)",
-                (message.guild.id, message.author.id, today),
-            )
-
-        conn.commit()
-        conn.close()
+        try:
+            await message_counts.increment(message.guild.id, message.author.id)
+        except Exception as error:
+            from database.resilience import unavailable, report_unavailable
+            if unavailable(error):
+                # Never retry an ambiguous commit: it could double the count.
+                report_unavailable()
+                return
+            raise
 
     @commands.command(name="messages", aliases=["msg"])
     async def messages(self, ctx, member: discord.Member = None):
         member = member or ctx.author
-        today = datetime.utcnow().strftime("%Y-%m-%d")
-
-        conn = sqlite3.connect("db/messages.db")
-        c = conn.cursor()
-        c.execute(
-            "SELECT date, count FROM messages WHERE guild_id = ? AND user_id = ?",
-            (ctx.guild.id, member.id),
-        )
-        data = c.fetchall()
-        conn.close()
-
-        total = sum(row[1] for row in data)
-        today_count = sum(row[1] for row in data if row[0] == today)
-        unique_days = set(row[0] for row in data)
-        daily_average = round(total / len(unique_days), 2) if unique_days else 0
+        total, today_count, daily_average = await message_counts.summary(ctx.guild.id, member.id)
 
         view = MessagesView(member, total, today_count, daily_average, ctx.author)
         await ctx.send(view=view)

@@ -2,6 +2,7 @@
 
 import { websiteLocale, useWebsiteLocale } from "@/lib/i18n/locale";
 import React from "react";
+import type { AdminStats } from "@/types/api";
 import {
   AdminActivityCharts,
   type AdminActivity,
@@ -46,18 +47,21 @@ const format = (value: number | undefined) =>
 
 export function AdminOverview({
   data,
+  stats,
   loading,
   onOpen,
 }: {
   data: AdminOverviewData | null;
+  stats?: AdminStats | null;
   loading: boolean;
   onOpen: OpenTab;
 }) {
   useWebsiteLocale();
+  const count = (value?: string) => value && /^\d+$/.test(value) ? Number(value) : undefined;
   const totals = [
     {
       label: "Verbundene Server",
-      value: data?.totals.servers,
+      value: data?.totals.servers ?? count(stats?.active_servers),
       icon: Server,
       tab: "servers",
       delta: data?.new.servers,
@@ -65,7 +69,7 @@ export function AdminOverview({
     },
     {
       label: "Erreichte Nutzer",
-      value: data?.totals.users,
+      value: data?.totals.users ?? count(stats?.total_users),
       icon: Users,
       tab: "dashusers",
       delta: data?.new.users,

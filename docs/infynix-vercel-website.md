@@ -162,3 +162,58 @@ wurde der Zugriff ohne Bot-Prozessneustart wiederhergestellt; die synthetischen
 Daten blieben erhalten. Der Test nutzte einen Unix-Socket und ist keine
 Messung eines echten Aiven-Ausfalls. Öffentliche Vercel-Prüfungen sowie diese
 Testgrenzen stehen in `analysis/security/database-recovery-verification.json`.
+
+
+## Abgebrochene Anmeldung, Admin-Daten und Hintergrund-Updates
+
+Eine Discord-Antwort `access_denied` ohne Autorisierungscode beendet nur den
+aktuellen Anmeldeversuch. Es wird keine Sitzung erzeugt. Die neue Meldung erklärt
+die abgelehnte Autorisierung und bietet einen erneuten Versuch für das sichere
+ursprüngliche Ziel. Technische Diagnose und Fehlercode fehlen bei diesem
+Abbruch; eine echte Kontosperre bleibt davon getrennt. OAuth-State/PKCE-Reste
+dieses Versuchs werden entfernt, eine bestehende Sitzung wird nicht gelöscht.
+
+Das Admin-Panel veröffentlicht jede erfolgreich geladene Ressource einzeln.
+Server-/Nutzerzahlen können aus der direkten Statistik erscheinen, während
+die ausführliche Übersicht oder optionale Werkzeuge noch laden. Ein einzelner
+Fehler verwirft keine anderen Ergebnisse. Unbekannte Werte bleiben als fehlend
+markiert; es werden keine Ersatz-Nullwerte erfunden. Kontowechsel verwerfen alte
+Antworten, Entwürfe desselben Kontos bleiben bei einer Aktualisierung erhalten.
+Überlappende Abfragen und Abfragen versteckter Browser-Tabs werden vermieden.
+Die Übersicht liest Feature-Zähler gemeinsam aus frischen, geprüften Abbildern;
+Speicher-Ausfälle werden nicht als vermeintlich leere Datenbank ausgegeben.
+
+Ein falscher Website-/Bot-API-Schlüssel bleibt gesperrt. Eine solche Antwort
+wird eindeutig als Dienstkonfiguration erkannt und mit einer kurzen sicheren
+HTTP-503-Pause beantwortet, statt den Besucher zum erneuten Discord-Login zu
+schicken oder dieselbe Dienstverbindung sofort wieder abzufragen. Wiederholte
+401/403/409/429-Logs derselben Route werden für 30 Sekunden samt Zähler gebündelt.
+Neue Fehlerarten und Serverfehler bleiben sichtbar; die Request-Metriken zählen
+weiter jede Anfrage. Die Live-Verbindung bestand bereits vor dieser Änderung
+die authentifizierte Health-Prüfung; die historischen 401-Logs werden nicht
+pauschal einer aktuellen Fehlkonfiguration zugeschrieben.
+
+Teamlisten, Emoji-Abgleich und automatische Schichtpanel-Aktualisierungen teilen
+pro Kanal einen konservativen Schreibabstand. Die Umbenennungsreserve für
+Zählerkanäle liegt dauerhaft und atomar im bestehenden Statistik-Speicher; zwei
+Versuche pro 610 Sekunden gelten auch nach Neustarts und zwischen Prozessen.
+Der alte globale Zähler überschreibt keine konfigurierten Statistikkanäle mehr
+und schreibt unveränderte Namen nicht erneut. Nicht konfigurierte Statistiken
+fordern keine Kanalrechte an. Wiederholte identische Teamlisten-/Kanalfehler
+werden nach einer erfolgreichen Wiederherstellung wieder als neue Fehler
+gemeldet. Tatsächlich fehlende Discord-Rechte werden nicht umgangen.
+
+Nachrichtenzähler verwenden asynchrone, atomare Transaktionen und erhalten
+die bisherigen Tabellen/Zeilen. Ein unklarer Commit wird nicht wiederholt.
+Bekannte Speicherausfälle werden begrenzt gemeldet; unbekannte Fehler bleiben
+sichtbar. Die persönliche Startdatei übernimmt alle bisherigen Korrekturen und
+die neuen Module mit denselben privaten Schlüsseln und demselben Zertifikat.
+Wie zuvor nur `/home/container/start.py` ersetzen und neu starten. Ein absoluter
+Ausschluss fremd verursachter Discord-Limits oder externer Datenbankausfälle
+ist damit nicht zugesagt.
+
+Prüfnachweis: `analysis/security/login-admin-rate-verification.json`. Enthalten
+sind 217 Testprogramme mit bestandenen gezielten Wiederholungen, 151 aktuelle
+Dashboard-Tests, Produktionsbuild/TypeScript und echte lokale Browser-/HTTPS-
+Abläufe mit synthetischen Sitzungen, Teilfehlern und 40 getrennten Konten. Es
+wurde kein fremdes Produktionskonto für diese Prüfung nachgebildet.

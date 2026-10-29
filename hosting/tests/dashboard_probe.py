@@ -38,6 +38,7 @@ def main():
     parser.add_argument("--output", type=Path, default=ROOT / "analysis/free_hosting/dashboard.json")
     parser.add_argument("--keep", action="store_true")
     parser.add_argument("--use-checkout-build", action="store_true", help="Reuse an already completed local build in the isolated fixture; never deploy")
+    parser.add_argument("--browser-admin", action="store_true", help="Also verify admin partial data and declined-consent UI in local Chromium")
     parser.add_argument("--project", type=Path, help="Reuse only a retained cloudtix-free-dashboard-* fixture, never a real checkout")
     args = parser.parse_args(); output = args.output.resolve(); output.parent.mkdir(parents=True, exist_ok=True)
     if args.project:
@@ -79,9 +80,14 @@ def main():
         def do_POST(self):
             body = self.rfile.read(int(self.headers.get('Content-Length','0')))
             claim = self.actor_claim(body)
-            assert self.path == '/api/v1/firewall/check' and claim['service'] == 'oauth'
+            if self.path == '/api/v1/cookies/consent':
+                assert claim['actor'] in OWNERS and claim['service'] == 'bff'
+                data = b'{"ok":true}'
+            else:
+                assert self.path == '/api/v1/firewall/check' and claim['service'] == 'oauth'
+                data = b'{"allowed":true}'
             self.send_response(200);self.send_header('Content-Type','application/json');self.end_headers()
-            self.wfile.write(b'{"allowed":true}')
+            self.wfile.write(data)
         def do_GET(self):
             counter["requests"] += 1
             counter["request_bytes"] += len(self.requestline.encode()) + len(str(self.headers).encode())
@@ -100,11 +106,28 @@ def main():
                 counter['public_previews'] += 1
                 time.sleep(.15)  # measurable backend delay, fixture only
                 data = {'guilds':130,'users':6500,'command_uses':900,'application_id':OWNER,'emojis':{}}
+            elif urlsplit(self.path).path == '/api/v1/coins/me':
+                data = {'balance':10,'earned':10,'days_collected':1,'streak':1,'longest_streak':1,'public':False,'can_claim':False,'last_claim_at':int(time.time()),'claimed_today':True,'next_claim_at':int(time.time())+86400,'daily_reward':10,'transactions':[],'offers':[]}
             elif "session-valid" in self.path: data = {"valid":True, "revoked_before_ms":0}
             elif "/access/check/" in self.path: data = {"banned":False, "reason":""}
-            elif "/team/me/" in self.path: data = {"is_owner":any(self.path.endswith(user) for user in OWNERS), "permissions":[], "roles":[], "accessible_guilds":[], "highest_rank":0, "can_manage_owners":False}
+            elif "/team/me/" in self.path: data = {"is_owner":any(urlsplit(self.path).path.endswith(user) for user in OWNERS), "permissions":[], "roles":[], "accessible_guilds":[], "highest_rank":0, "can_manage_owners":False}
             elif "oauth-policy" in self.path: data = {"scopes":["identify","guilds"]}
-            elif urlsplit(self.path).path == '/api/v1/guilds/': data = [{'id':'200000000000000000','name':'Synthetic guild'}]
+            elif urlsplit(self.path).path == '/api/v1/guilds/':
+                if counter.get('guild_offline'):
+                    self.send_response(503); self.send_header('Content-Type','application/json'); self.end_headers(); self.wfile.write(b'{"detail":"Synthetic optional list unavailable"}'); return
+                data = [{'id':'200000000000000000','name':'Synthetic guild'}]
+            elif urlsplit(self.path).path in ('/api/v1/admin/stats','/api/v1/admin/overview'):
+                claim = self.actor_claim()
+                assert claim['actor'] in OWNERS and claim['owner'] is True
+                if urlsplit(self.path).path.endswith('/stats'):
+                    data = {'total_users':'6500','active_servers':'125','api_latency':'20ms','db_size':'2 MB','nodes':[]}
+                else:
+                    data = {'period_hours':24,'captured_at':int(time.time()),'baseline_at':int(time.time())-86400,
+                        'totals':{'servers':125,'users':6500,'premium_active':3},
+                        'new':{'servers':1,'users':10,'firewall_blocks':0,'premium_purchases':0,'ideas':0,'applications':0},
+                        'pending':{'premium_purchases':0,'ideas':0,'applications':0},
+                        'system':{'api_latency_ms':20,'ready':True,'guilds_available':True}}
+            elif urlsplit(self.path).path == '/api/v1/admin/config': data = {'maintenance_mode':False,'global_notification':''}
             elif "/rp-assistant/" in self.path:
                 if counter["mode"] == "offline": self.send_response(503); self.end_headers(); return
                 claim = self.actor_claim()
@@ -197,6 +220,60 @@ net.Socket.prototype.connect=function(...args){const options=net._normalizeArgs(
         for forbidden in ('accessToken', 'refreshToken', 'access_token', 'refresh_token', 'id_token', 'synthetic-access-', KEY, ACTOR, SECRET):
             assert forbidden.encode() not in session_body, "Public session leaked a credential"
         result['public_session_has_only_safe_flags'] = True
+        for admin_route in ('stats','overview'):
+            admin_response,admin_body=request('/api/bot/admin/'+admin_route,owner)
+            assert admin_response.status==200,(admin_route,admin_response.status)
+            assert '125' in admin_body.decode(), (admin_route, 'missing expected total', admin_body[:120].decode())
+            assert request('/api/bot/admin/'+admin_route)[0].status==401, ('admin anonymous denied incorrectly',admin_route)
+            other_admin=request('/api/bot/admin/'+admin_route,cookie('222222222222222222'))[0].status
+            assert other_admin==403, ('admin unrelated account',admin_route,other_admin)
+        result['admin_signed_owner_reads_and_access_boundaries']=True
+        declined,_=request('/api/auth/callback/discord?error=access_denied&state=synthetic-refusal')
+        assert declined.status==307 and 'error=ConsentDeclined' in declined.headers.get('Location','')
+        assert 'session-token' not in declined.headers.get('Set-Cookie','')
+        result['discord_consent_refusal']=True
+        if args.browser_admin:
+            counter['guild_offline']=True
+            browser_script=work/'admin-browser.cjs'
+            browser_script.write_text('''const {chromium}=require('playwright');
+(async()=>{
+ const browser=await chromium.launch({executablePath:'/usr/bin/chromium',headless:true,args:['--no-sandbox','--disable-dev-shm-usage','--disable-background-networking']});
+ try{
+  const context=await browser.newContext({locale:'de-DE',viewport:{width:1440,height:1000}});
+  await context.addCookies([{name:'__Secure-next-auth.session-token',value:process.env.FIXTURE_COOKIE.slice(process.env.FIXTURE_COOKIE.indexOf('=')+1),domain:'127.0.0.1',path:'/',secure:true,httpOnly:true,sameSite:'Lax'}]);
+  await context.route('**/*',async route=>{
+   const url=new URL(route.request().url());
+   if(url.hostname!=='127.0.0.1')return route.abort();
+   return route.continue();
+  });
+  const page=await context.newPage();const failures=[];page.on('pageerror',error=>failures.push(error.message));
+  await page.goto(process.env.FIXTURE_ORIGIN+'/dashboard/admin',{waitUntil:'domcontentloaded'});
+  try{await page.locator('.cloudtix-admin-overview').waitFor({timeout:20000})}
+  catch(error){console.error(JSON.stringify({url:page.url(),body:(await page.locator('body').innerText()).slice(0,1500),failures}));throw error;}
+  await page.locator('.ct-admin-metric').filter({hasText:'125'}).waitFor();
+  const notice=page.getByRole('button',{name:/^(Got it|Verstanden|Alles klar)$/});
+  if(await notice.count())await notice.click();
+  const totals=await page.locator('.ct-admin-metric').allTextContents();
+  if(!totals.some(value=>/6[.,]?500/.test(value)))throw new Error('Missing independent user total');
+  await page.screenshot({path:process.env.FIXTURE_SCREENSHOT,fullPage:true});
+  await page.goto(process.env.FIXTURE_ORIGIN+'/auth/error?error=ConsentDeclined&next=%2Fdashboard%2Fadmin',{waitUntil:'domcontentloaded'});
+  const text=await page.locator('body').innerText();
+  if(!/Anmeldung abgebrochen|Sign-in cancelled/.test(text))throw new Error('Missing declined-consent explanation');
+  if(/Diagnose|Redirect URI|OAuth-Callback fehlgeschlagen/.test(text))throw new Error('Consent refusal contains configuration diagnosis');
+  if(!/Erneut versuchen|Try again/.test(text))throw new Error('Retry action missing');
+  if(failures.length)throw new Error('Browser runtime error: '+failures[0]);
+  console.log(JSON.stringify({admin_numbers_despite_optional_503:true,consent_refusal_has_retry_without_diagnosis:true,browser_errors:0}));
+ }finally{await browser.close()}
+})().catch(error=>{console.error(error.message);process.exitCode=1});
+''')
+            playwright_module=subprocess.check_output(['node','-p',"require.resolve('playwright')"],cwd=ROOT,text=True).strip()
+            browser_script.write_text(browser_script.read_text().replace("require('playwright')", 'require('+json.dumps(playwright_module)+')'))
+            browser_env=dict(env,FIXTURE_COOKIE=owner,FIXTURE_ORIGIN=f'http://127.0.0.1:{frontend_port}',FIXTURE_SCREENSHOT=str(output.parent/'admin-partial-data.png'))
+            browser_check=subprocess.run(['node',str(browser_script)],cwd=project,env=browser_env,capture_output=True,text=True,timeout=90)
+            (output.parent/'browser.log').write_text(browser_check.stdout+'\n'+browser_check.stderr)
+            assert browser_check.returncode==0,browser_check.stderr[:500]
+            result['browser_admin_recovery']=json.loads(browser_check.stdout.strip().splitlines()[-1])
+            counter['guild_offline']=False
         guild_response,guild_body = request('/api/bot/guilds', owner)
         assert guild_response.status == 200 and json.loads(guild_body)[0]['id'] == '200000000000000000'
         result['canonical_guild_list'] = 200

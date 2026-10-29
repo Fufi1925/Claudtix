@@ -61,6 +61,9 @@ import { AdminNavigation } from "./admin-navigation";
 import { ADMIN_TAB_DETAILS } from "./admin-tab-details";
 import { BotBanPanel } from "./bot-ban-panel";
 import { CustomBotAdmin } from "./custom-bot-panel";
+import { useWebsiteLocale } from "@/lib/i18n/locale";
+import { readAdminSnapshot } from "@/lib/admin-snapshot";
+import { startVisiblePolling } from "@/lib/visible-polling";
 import { AdminOverview, type AdminOverviewData } from "@/components/dashboard/admin-overview";
 
 type TabId = "custom-bots" | "coins" | "overview" | "members" | "channels" | "server" | "scans" | "broadcast" | "system" | "features" | "health" | "team" | "access" | "owner" | "reports" | "audit" | "approvals" | "botsettings" | "backups" | "warnings" | "usage" | "dashusers" | "servers" | "premium" | "speedrun" | "tester" | "pingreactions" | "templates" | "userlookup" | "louckup" | "webapply" | "cookies" | "privacy" | "trustedbots" | "botban" | "designunlock" | "beta" | "ideas" | "ticketai" | "firewall" | "support" | "support-rankings" | "homepage-servers" | "dashboard-settings";
@@ -376,6 +379,15 @@ export function AdminContent({
   const [channels, setChannels] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const locale = useWebsiteLocale();
+  const [dataError, setDataError] = useState<"" | "partial" | "unavailable">("");
+  const dataErrorText = !dataError ? "" : dataError === "partial"
+    ? (locale.startsWith("de") ? "Ein Teil der Admin-Daten ist gerade nicht erreichbar. Bereits geladene Daten bleiben sichtbar. Bitte erneut versuchen." : "Some admin data is temporarily unavailable. Previously loaded data remains visible. Please try again.")
+    : (locale.startsWith("de") ? "Die Admin-Daten sind gerade nicht erreichbar. Bitte erneut versuchen." : "Admin data is temporarily unavailable. Please try again.");
+  const fetching = useRef(false);
+  const account = useRef(session?.user?.id);
+  account.current = session?.user?.id;
+  const loadData = useRef<(refresh?: boolean) => Promise<boolean>>(async () => false);
   // When the figures on screen were fetched. Drives the age badges;
   // without it they would have nothing to count from.
   const [lastLoaded, setLastLoaded] = useState<number | null>(null);
@@ -402,47 +414,59 @@ export function AdminContent({
   const [memberAction, setMemberAction] = useState<MemberAction>("mute");
 
   const fetchData = async (isRefresh = false) => {
+    if (!session?.user?.id || fetching.current) return false;
+    const userId = session.user.id;
+    fetching.current = true;
     if (isRefresh) setRefreshing(true);
     try {
-      const [statsData, overviewData, configData, guildData] = await Promise.all([
-        api.getAdminStats(),
-        api.getAdminOverview(),
-        api.getAdminConfig(),
-        api.listGuilds(),
-      ]);
-      setStats(statsData);
-      setOverview(overviewData);
-      setConfig(configData);
-      // Only adopt the server's text when the box is untouched. This
-      // poll runs every 30 seconds, so typing a longer notice used to
-      // have the text yanked out from under the cursor mid-sentence.
-      setNotification((current) =>
-        current === savedNotification.current
-          ? configData.global_notification || ""
-          : current
-      );
-      savedNotification.current = configData.global_notification || "";
-      setGuilds(guildData || []);
-      if (!guildId && guildData?.[0]?.id) setGuildId(String(guildData[0].id));
-      // Only on success. Stamping this in `finally` would let a failed
-      // refresh reset the age to "gerade eben" while the figures on
-      // screen are the old ones -- exactly the case the badge exists to
-      // reveal.
-      setLastLoaded(Date.now());
-    } catch (err) {
-      console.error("Failed to fetch admin data:", err);
-      toast.error("Die Zahlen ließen sich nicht laden.");
+      const current = () => account.current === userId;
+      const result = await readAdminSnapshot({
+        stats: api.getAdminStats, overview: api.getAdminOverview,
+        config: api.getAdminConfig, guilds: api.listGuilds,
+      }, {
+        stats: value => { if (current()) { setStats(value); setLoading(false); } },
+        overview: value => { if (current()) { setOverview(value); setLoading(false); } },
+        config: configData => {
+          if (!current()) return;
+          setConfig(configData);
+          setNotification((current) => current === savedNotification.current ? configData.global_notification || "" : current);
+          savedNotification.current = configData.global_notification || "";
+        },
+        guilds: guildData => {
+          if (!current()) return;
+          setGuilds(guildData || []);
+          setGuildId(value => value || String(guildData?.[0]?.id || ""));
+        },
+      });
+      if (!current()) return false;
+      const figuresReady = result.stats.status === "fulfilled" && result.overview.status === "fulfilled";
+      setDataError(figuresReady ? "" : "partial");
+      if (figuresReady) setLastLoaded(Date.now());
+      return figuresReady;
+    } catch {
+      if (account.current !== userId) return false;
+      setDataError("unavailable");
+      return false;
     } finally {
-      setLoading(false);
-      setRefreshing(false);
+      if (account.current === userId) {
+        fetching.current = false;
+        setLoading(false);
+        setRefreshing(false);
+      }
     }
   };
+  loadData.current = fetchData;
 
   useEffect(() => {
-    fetchData();
-    const interval = setInterval(() => fetchData(true), 30000);
-    return () => clearInterval(interval);
-  }, []);
+    fetching.current = false;
+    setStats(null); setOverview(null); setConfig(null); setGuilds([]);
+    setAccess(null); setLastLoaded(null); setDataError(""); setLoading(true);
+    setGuildId(""); setChannels([]); setNotification(""); savedNotification.current = "";
+    if (!session?.user?.id) return;
+    return startVisiblePolling(async () => {
+      if (!await loadData.current(true)) throw new Error("Admin data temporarily unavailable");
+    }, 30000);
+  }, [session?.user?.id]);
 
   // Open the tab named in the URL hash, e.g. /dashboard/admin#health.
   // The global search links here, and it keeps the tab on a page reload.
@@ -471,9 +495,9 @@ export function AdminContent({
     if (!userId) return;
     api
       .getOwnAccess(userId)
-      .then(setAccess)
-      .catch(() => setAccess(null));
-  }, [session?.user]);
+      .then(value => { if (account.current === userId) setAccess(value); })
+      .catch(() => { if (account.current === userId) setAccess(null); });
+  }, [session?.user?.id]);
 
   useEffect(() => {
     if (!guildId) return;
@@ -794,11 +818,13 @@ export function AdminContent({
           {primaryQuickAction && <DashboardPrimaryAction><button type="button" onClick={() => void runQuickAction(primaryQuickAction)} disabled={saving || !guildId || (primaryQuickAction.needs?.includes("name") && !name.trim()) || (primaryQuickAction.needs?.includes("channel") && !channelId)}><primaryQuickAction.icon size={16} />{primaryQuickAction.label}</button></DashboardPrimaryAction>}
           {activeTab === "owner" && <DashboardPrimaryAction priority={0}><SiteLink href="/dashboard/admin#access"><KeyRound size={16} />Owner-Zugänge verwalten</SiteLink></DashboardPrimaryAction>}
         <div className="cloudtix-admin-tab-body">
+          {dataError && <div role="alert" className="mb-4 rounded-xl border border-amber-500/30 bg-amber-500/10 p-4 text-sm text-amber-100">{dataErrorText} <button type="button" className="underline" disabled={refreshing} onClick={() => void fetchData(true)}>Erneut versuchen</button></div>}
       {/* The overview is deliberately the first tab: opening the admin panel
           should answer "what changed?" before offering individual tools. */}
       {activeTab === "overview" && (
         <AdminOverview
           data={overview}
+          stats={stats}
           loading={loading}
           onOpen={(tab) => {
             const target = visibleTabs.find((item) => item.id === tab);

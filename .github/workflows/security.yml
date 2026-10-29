@@ -33,6 +33,7 @@ jobs:
           python hosting/tests/test_security_entry.py
           python bot/tests/test_voice_crypto_runtime.py
           python bot/tests/test_postgres_recovery.py
+          python bot/tests/test_login_admin_updates.py
           python bot/tests/test_security_foundation.py
           python bot/tests/test_security_boundaries.py
           python bot/tests/test_archive_security.py

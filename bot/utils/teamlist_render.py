@@ -7,7 +7,6 @@ import io
 from collections import Counter, OrderedDict
 import hashlib
 import json
-from weakref import WeakValueDictionary
 import time
 
 import discord
@@ -21,8 +20,6 @@ _locks: dict[int, asyncio.Lock] = {}
 _pending: dict[int, asyncio.Task] = {}
 _dirty: set[int] = set()
 _page_state = OrderedDict()
-_channel_after = OrderedDict()
-_channel_locks = WeakValueDictionary()
 
 
 def guild_lock(guild_id):
@@ -343,15 +340,8 @@ async def _write_page(channel, view, artwork=None, *, message=None):
             files = [discord.File(io.BytesIO(artwork["data"]), filename=filename)]
             attachments = files
     try:
-        # Pace all pages sharing a Discord channel, not just each message.
-        async with _channel_locks.setdefault(channel.id, asyncio.Lock()):
-            wait = _channel_after.get(channel.id, 0) - time.monotonic()
-            if wait > 0:
-                await asyncio.sleep(wait)
-            _channel_after[channel.id] = time.monotonic() + 1.25
-            _channel_after.move_to_end(channel.id)
-            while len(_channel_after) > 1024:
-                expired, _ = _channel_after.popitem(last=False)
+        from utils.discord_updates import message_update
+        async with message_update(channel.id):
             if message is not None:
                 return await message.edit(content=None, embeds=[], attachments=attachments, view=view,
                     allowed_mentions=discord.AllowedMentions.none())

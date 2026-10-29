@@ -37,14 +37,17 @@ class UpdateTests(unittest.IsolatedAsyncioTestCase):
         perms = SimpleNamespace(view_channel=True, manage_channels=True)
         channel = SimpleNamespace(id=10, name='old', guild=SimpleNamespace(me=object()),
                                   permissions_for=lambda _: perms, edit=AsyncMock())
-        with patch.object(server_stats.time, 'monotonic', return_value=100):
-            for index in range(30):
-                await cog._rename_counter(channel, f'Members: {index}')
-        self.assertEqual(channel.edit.await_count, 2)
-        with patch.object(server_stats.time, 'monotonic', return_value=711):
-            await cog._rename_counter(channel, 'Members: 99')
-        self.assertEqual(channel.edit.await_count, 3)
-        self.assertEqual(channel.edit.await_args.kwargs['name'], 'Members: 99')
+        from utils import server_stats_store as stats_store
+        from utils.schema_once import SchemaOnce
+        with tempfile.TemporaryDirectory() as directory, patch.object(stats_store, 'DB_PATH', str(Path(directory)/'stats.db')), patch.object(stats_store, '_schema', SchemaOnce()):
+            with patch.object(server_stats.time, 'monotonic', return_value=100), patch.object(stats_store.time, 'time', return_value=100):
+                for index in range(30):
+                    await cog._rename_counter(channel, f'Members: {index}')
+            self.assertEqual(channel.edit.await_count, 2)
+            with patch.object(server_stats.time, 'monotonic', return_value=711), patch.object(stats_store.time, 'time', return_value=711):
+                await cog._rename_counter(channel, 'Members: 99')
+            self.assertEqual(channel.edit.await_count, 3)
+            self.assertEqual(channel.edit.await_args.kwargs['name'], 'Members: 99')
 
     async def test_team_pages_ignore_timestamp_only_changes_but_apply_new_content(self):
         import aiosqlite
@@ -54,7 +57,8 @@ class UpdateTests(unittest.IsolatedAsyncioTestCase):
         config = {**store.DEFAULTS, 'channel_id': '500', 'enabled': True, 'footer': 'Updated {updated}',
                   'sections': store.default_sections(), 'show_image': False}
         render._page_state.clear()
-        render._channel_after.clear()
+        from utils import discord_updates
+        discord_updates._after.clear()
         with tempfile.TemporaryDirectory() as directory:
             async with aiosqlite.connect(str(Path(directory) / 'team.db')) as db:
                 db.row_factory = aiosqlite.Row

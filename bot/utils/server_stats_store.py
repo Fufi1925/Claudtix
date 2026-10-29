@@ -8,7 +8,9 @@ nur ihre eigenen Kanäle entfernen und niemals einen fremden Kanal.
 from __future__ import annotations
 
 import aiosqlite
+import json
 import re
+import time
 import unicodedata
 from utils.schema_once import SchemaOnce
 
@@ -117,6 +119,7 @@ async def _ensure(db: aiosqlite.Connection) -> None:
 
 async def _initialize_schema(db: aiosqlite.Connection) -> None:
     await db.execute("BEGIN IMMEDIATE")
+    await db.execute("CREATE TABLE IF NOT EXISTS server_stats_rename_budget (channel_id INTEGER PRIMARY KEY, attempts TEXT NOT NULL, updated_at REAL NOT NULL)")
     await db.execute("""CREATE TABLE IF NOT EXISTS server_stats_styles (
         guild_id INTEGER NOT NULL, kind TEXT NOT NULL, name TEXT NOT NULL,
         emoji TEXT NOT NULL DEFAULT '', configured_by TEXT NOT NULL DEFAULT '',
@@ -179,6 +182,31 @@ async def _initialize_schema(db: aiosqlite.Connection) -> None:
                WHERE boosts_channel_id IS NULL AND total_channel_id IS NOT NULL"""
         )
     await db.commit()
+
+
+async def reserve_rename(channel_id: int, *, now=None) -> bool:
+    """Two reservations per 610s, shared across writers and process restarts."""
+    stamp = time.time() if now is None else float(now)
+    async with aiosqlite.connect(DB_PATH) as db:
+        await _ensure(db)
+        await db.execute("BEGIN IMMEDIATE")
+        async with db.execute("SELECT attempts FROM server_stats_rename_budget WHERE channel_id=?", (int(channel_id),)) as cursor:
+            row = await cursor.fetchone()
+        recent = [value for value in json.loads(row[0] if row else '[]') if stamp - value < 610]
+        if len(recent) >= 2:
+            await db.rollback()
+            return False
+        await db.execute("INSERT OR REPLACE INTO server_stats_rename_budget VALUES(?,?,?)", (int(channel_id), json.dumps([*recent, stamp]), stamp))
+        await db.execute("DELETE FROM server_stats_rename_budget WHERE updated_at<?", (stamp - 86400,))
+        await db.commit()
+        return True
+
+
+async def manages_counter(guild_id: int, channel_id: int) -> bool:
+    settings = await get(guild_id)
+    if any(settings.get(f"{kind}_enabled") and settings.get(f"{kind}_channel_id") == channel_id for kind in KINDS):
+        return True
+    return any(item.get('enabled') and not item.get('deleted') and item.get('channel_id') == channel_id for item in await custom_entries(guild_id))
 
 
 async def get(guild_id: int) -> dict:
