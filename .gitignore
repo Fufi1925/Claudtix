@@ -96,3 +96,6 @@ artifacts/
 .node-install-*/
 .pip-install-*/
 .infynix-https/
+
+# Private Infynix startup key registry and retained previous identities.
+.security-start/

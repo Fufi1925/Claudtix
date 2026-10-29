@@ -20,6 +20,7 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
+          fetch-depth: 0 # Personal-starter fixtures verify known historical sources.
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
         with:
           python-version: '3.11'
@@ -29,6 +30,7 @@ jobs:
         run: python -m compileall -q bot louckup statusbot
       - name: Negative boundaries and legitimate feature regressions
         run: |
+          python hosting/tests/test_security_entry.py
           python bot/tests/test_voice_crypto_runtime.py
           python bot/tests/test_security_foundation.py
           python bot/tests/test_security_boundaries.py

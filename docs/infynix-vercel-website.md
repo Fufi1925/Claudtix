@@ -75,3 +75,39 @@ Bot-Umstellung mit den passenden Werten neu veröffentlichen. Bestehende
 Vercel-Deployments behalten ihren bisherigen ENV-Snapshot; geänderte
 Projektvariablen allein ersetzen kein Deployment. Einen fehlenden Infynix-Zugang
 nicht mit den Zugangsdaten eines anderen Hosters ersetzen.
+
+
+## Persönliche Einzeldatei für die freigegebene Sicherheitsmigration
+
+`hosting/cpu_fix/prepare_security_entry.py` kombiniert außerhalb von Git einen
+prüfsummenverifizierten persönlichen TLS-Starter mit dem privaten, bereits zu
+Vercel passenden Schlüsselregister. Nur die resultierende persönliche `start.py`
+nach `/home/container/start.py` hochladen; MAIN FILE bleibt `start.py`, Python
+bleibt 3.11 und REQUIREMENTS FILE bleibt `requirements-host-unused.txt`.
+Die persönliche Datei enthält Secrets und gehört weder in Git noch in einen
+öffentlichen Release. Der öffentliche Generator enthält keine echten Werte.
+
+Vor der ersten Quelländerung liest der Starter die tatsächlich vorhandene
+Konfiguration mit der bestehenden Python-Laufzeit. TOKEN, Aiven-Zugang, Port,
+Storage-Scope, Owner-Listen und `.env` bleiben erhalten. Die vorher tatsächlich
+verwendeten Custom-Bot-, Pull-OAuth- und Louckup-Identitäten werden ausdrücklich
+in die jeweiligen begrenzten Legacy-Leseringe übernommen. Ein bereits
+registrierter TOTP-Schlüssel bleibt bestehen; es werden keine zusätzlichen
+Wartungs-Owner eingetragen. Ein voller Legacy-Ring wird nicht gekürzt, sondern
+stoppt die Migration ohne Identitätsverlust.
+
+Nach dem vollständigen Quellupdate und erfolgreicher Abhängigkeitsinstallation
+werden die alten Schlüssel privat unter `.security-start/previous-keys.json`
+und die wirksamen neuen Schlüssel unter `.security-start/active.json` gesichert.
+Verzeichnisrechte sind 0700, Dateirechte 0600. Das Register bleibt lokal auf
+dem Server; die persönliche Startdatei lädt es bei Wiederholungen unverändert.
+Eine fremde bestehende Identität oder ein verknüpfter Konfigurationspfad wird
+abgewiesen. Secret-Werte erscheinen nicht in den Statusmeldungen.
+
+Für diese Variante sind keine neuen Secret-Einträge im Infynix-Panel nötig.
+Die vorhandene persönliche Startdatei weiterverwenden und `.security-start`
+bei einer vollständigen Servermigration privat mitnehmen. Die Originalquellen
+bleiben zusätzlich in `.cpu-source-backups` erhalten. Erst nachdem die neue
+Website-Vorschau die erweiterte Health-Prüfung mit authentifiziertem Backend
+besteht, den vorbereiteten Vercel-Produktionsbuild auf die öffentliche Domain
+promoten. Bis dahin bedient das bisherige Deployment die Domain weiter.
