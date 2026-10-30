@@ -13,7 +13,7 @@ import discord
 from discord.ext import commands, tasks
 
 from core import Cog
-from utils import emoji, guild_modules
+from utils import emoji, guild_modules, bot_permissions
 from utils import support_audio as audio
 from utils import support_queue as store
 from utils import support_cases
@@ -231,8 +231,7 @@ class SupportQueue(Cog):
         current_task = asyncio.current_task()
         voice = None
         try:
-            perms = channel.permissions_for(guild.me)
-            if not (perms.view_channel and perms.connect and perms.speak):
+            if not bot_permissions.allows(guild, "view_channel", "connect", "speak", channel=channel):
                 raise RuntimeError("Dem Bot fehlen Kanal ansehen, Verbinden oder Sprechen im Warteraum.")
             if not self.diagnostics(guild.id)["dependencies_ready"]:
                 raise RuntimeError("Voice-Pakete oder FFmpeg fehlen. Aktuellen Container neu deployen.")

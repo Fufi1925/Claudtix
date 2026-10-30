@@ -12,7 +12,7 @@ from fastapi.responses import FileResponse
 
 from api.db_manager import db_manager
 from api.dependencies import get_bot, run_on_bot_loop
-from utils import feature_audit, guild_modules, custom_bots
+from utils import feature_audit, guild_modules, custom_bots, bot_permissions
 from utils import support_audio as audio
 from utils import support_queue as store
 
@@ -52,9 +52,8 @@ def _voice_channels(guild) -> list[dict]:
         can_speak = False
         if me is not None:
             try:
-                perms = channel.permissions_for(me)
-                can_join = bool(perms.connect and perms.view_channel)
-                can_speak = bool(perms.speak)
+                can_join = bot_permissions.allows(guild, "connect", "view_channel", channel=channel)
+                can_speak = bot_permissions.allows(guild, "speak", channel=channel)
             except Exception:  # noqa: BLE001
                 pass
 
@@ -84,8 +83,7 @@ def _text_channels(guild) -> list[dict]:
         darf = False
         if me is not None:
             try:
-                rechte = channel.permissions_for(me)
-                darf = bool(rechte.view_channel and rechte.send_messages and rechte.read_message_history and rechte.attach_files)
+                darf = bot_permissions.allows(guild, "view_channel", "send_messages", "read_message_history", "attach_files", channel=channel)
             except Exception:  # noqa: BLE001
                 pass
         eintraege.append({
@@ -122,7 +120,7 @@ async def _antwort(bot, guild, record, actor):
                                     "room_name", "channel_prefix", "duty_only", "notes_enabled", "use_existing_channels", "show_banner")}
     result.update({k: str(record[k]) if record[k] else None for k in ("channel_id", "notify_channel_id", "staff_role_id", "ping_role_id", "support_category_id")})
     return {**result, "notification_error": cog.cases.errors.get(guild.id) if cog else None,
-            "guild_id": str(guild.id), "voice_channels": _voice_channels(guild),
+            "guild_id": str(guild.id), "bot_administrator": bot_permissions.administrator(guild), "voice_channels": _voice_channels(guild),
             "text_channels": _text_channels(guild), "roles": _roles(guild),
             "categories": [{"id": str(c.id), "name": c.name} for c in ordered_channels(guild, "categories")],
             "shifts_enabled": guild_modules.is_enabled(guild.id, "shifts"),
@@ -220,22 +218,21 @@ async def _save_settings(guild_id: int, data: dict, actor: str, bot):
         channel = guild.get_channel(merged["channel_id"])
         if not isinstance(channel, discord.VoiceChannel):
             raise HTTPException(400, "Der Warteraum-Kanal existiert nicht mehr.")
-        perms = channel.permissions_for(guild.me)
-        if not (perms.view_channel and perms.connect and perms.speak):
+        if not bot_permissions.allows(guild, "view_channel", "connect", "speak", channel=channel):
             raise HTTPException(400, "Der Bot benötigt Kanal ansehen, Verbinden und Sprechen im Warteraum.")
     if merged.get("notify_channel_id"):
         target = guild.get_channel(merged["notify_channel_id"])
         if not isinstance(target, discord.TextChannel):
             raise HTTPException(400, "Der Benachrichtigungskanal existiert nicht mehr.")
-        perms = target.permissions_for(guild.me)
-        if not (perms.view_channel and perms.send_messages and perms.read_message_history and perms.attach_files):
+        if not bot_permissions.allows(guild, "view_channel", "send_messages", "read_message_history", "attach_files", channel=target):
             raise HTTPException(400, "Der Bot benötigt Kanal ansehen, Nachrichten senden, Nachrichtenverlauf lesen und Dateien anhängen im Benachrichtigungskanal.")
-        if merged["notes_enabled"] and not (perms.create_public_threads and perms.send_messages_in_threads):
+        if merged["notes_enabled"] and not bot_permissions.allows(guild, "create_public_threads", "send_messages_in_threads", channel=target):
             raise HTTPException(400, "Für Support-Notizen benötigt der Bot Öffentliche Threads erstellen und Nachrichten in Threads senden.")
         role = guild.get_role(merged.get("ping_role_id"))
-        if not merged["duty_only"] and role and not role.mentionable and not perms.mention_everyone:
+        can_mention_roles = bot_permissions.allows(guild, "mention_everyone", channel=target)
+        if not merged["duty_only"] and role and not role.mentionable and not can_mention_roles:
             raise HTTPException(400, "Die Ping-Rolle muss erwähnbar sein oder der Bot benötigt Rollen erwähnen im Benachrichtigungskanal.")
-        if not merged["duty_only"] and not perms.mention_everyone:
+        if not merged["duty_only"] and not can_mention_roles:
             from utils import operations_store
             async with operations_store.connection() as planning_db:
                 topics = await operations_store.items(planning_db,guild_id,"topic")
@@ -249,8 +246,7 @@ async def _save_settings(guild_id: int, data: dict, actor: str, bot):
         category = guild.get_channel(merged.get("support_category_id"))
         if not isinstance(category, discord.CategoryChannel):
             raise HTTPException(400, "Für automatische Supportkanäle eine Kategorie auswählen.")
-        perms = category.permissions_for(guild.me)
-        if not (perms.view_channel and perms.manage_channels and perms.manage_roles and perms.connect and perms.move_members):
+        if not bot_permissions.allows(guild, "view_channel", "manage_channels", "manage_roles", "connect", "move_members", channel=category):
             raise HTTPException(400, "Für automatische Supportkanäle benötigt der Bot Kanal ansehen, Kanäle verwalten, Berechtigungen verwalten, Verbinden und Mitglieder verschieben in der Kategorie.")
     record = await store.save(db, guild_id, **fields)
     async def refresh():

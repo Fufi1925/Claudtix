@@ -21,6 +21,27 @@ Tester- und Owner-Ausnahmen folgen den bestehenden Premium-Rechten.
 4. Änderungen speichern. Das System übernimmt sie ohne Bot-Neustart. Audioimporte
    und das Zurücksetzen einer Audiospur werden dagegen direkt gespeichert.
 
+### Administrator und fehlgeschlagene Meldungen
+
+Hat die Bot-Rolle **Administrator**, sind die genannten Kanal-, Rollen- und
+Threadrechte bereits abgedeckt. Der Warteraum prüft Administrator zuerst; das
+Dashboard fordert diese Rechte dann nicht zusätzlich an. Das betrifft die
+Bot-Fähigkeiten und erweitert keine Dashboard-Freigaben für Benutzerkonten.
+
+Ein neu wartendes Mitglied erhält beim Versand Vorrang vor Aktualisierungen
+alter Fallkarten. Wurde eine neue Fallnachricht eindeutig abgelehnt, prüft
+Speichern einer korrigierten Einstellung den wartenden Fall sofort erneut.
+Bereits zugestellte Karten werden dabei nicht erneut gepingt. Bei einer
+unterbrochenen Verbindung bleibt zunächst die bestehende Nonce-/Verlaufssuche
+aktiv, damit eine bereits angenommene Nachricht nicht doppelt versendet wird.
+
+Eine Discord-Ablehnung ist nicht automatisch ein Beleg für fehlende Kanalrechte.
+Fehlerausgaben unterscheiden Senden und Bearbeiten; das Bot-Log nennt Kanal-ID,
+HTTP-Status, Discord-Fehlercode und den Administratorzustand. Eine alte Nachricht
+eines anderen Bots kann auch ein Administrator nicht als eigene Nachricht
+bearbeiten. Ein Fehler am optionalen Notizthread bedeutet außerdem nicht, dass
+die eigentliche Fallkarte nicht versendet wurde.
+
 Während der Öffnungszeiten läuft die bisherige, unveränderte Wartemusik
 (`warteraum.mp3`, rund 85 Sekunden) in voller Länge. Außerhalb der Zeiten läuft
 stattdessen eine kurze englische Schließungsansage; es gibt dann keine Team-Pings.

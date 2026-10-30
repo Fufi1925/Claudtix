@@ -14,7 +14,7 @@ from utils import support_cases as db, support_case_service as service
 
 class Channel:
     def __init__(self):
-        self.messages=[]; self.calls=[]; self.failure=None; self.edits=[]
+        self.id=300;self.messages=[]; self.calls=[]; self.failure=None; self.edits=[]
     async def send(self, **kwargs):
         self.calls.append(kwargs)
         if isinstance(self.failure, discord.HTTPException):
@@ -71,6 +71,27 @@ class DeliveryTests(unittest.IsolatedAsyncioTestCase):
         with discord.http.handle_message_parameters(nonce=call['nonce']) as params:
             self.assertTrue(params.payload['enforce_nonce'])
 
+    async def test_gateway_voice_join_reaches_notification_delivery_with_administrator(self):
+        from cogs.commands.supportqueue import SupportQueue
+        class Voice:
+            @property
+            def __class__(self):return discord.VoiceChannel
+        voice=Voice();voice.id=500;voice.voice_states={200:object()};voice.guild=self.guild
+        self.guild.me=NS(id=900,guild_permissions=discord.Permissions(administrator=True))
+        self.guild.get_member=lambda _:NS(bot=False)
+        self.guild.get_channel=lambda ident:voice if ident==500 else self.channel
+        self.settings.update(enabled=True,channel_id=500,schedule_enabled=False)
+        bot=NS(user=NS(id=900))
+        cog=SupportQueue(bot);cog.settings=AsyncMock(return_value=self.settings)
+        cog._play=AsyncMock();cog._retire_panel=AsyncMock()
+        with patch('utils.guild_modules.is_enabled',return_value=True):
+            await cog.on_voice_state_update(NS(guild=self.guild),NS(channel=None),NS(channel=voice))
+            await asyncio.sleep(0)
+            await cog.on_voice_state_update(NS(guild=self.guild),NS(channel=None),NS(channel=voice))
+        self.assertEqual(len(self.channel.messages),1)
+        self.assertIn(':claim',json.dumps(self.channel.calls[0]['view'].to_components()))
+        self.assertEqual(self.channel.calls[0]['allowed_mentions'].to_dict()['roles'],[400])
+
     async def test_lost_success_response_recovers_with_same_nonce_not_another_ping(self):
         row=await self.row();self.channel.failure=OSError('synthetic interrupted response')
         await self.service.publish(self.guild,row,self.settings)
@@ -112,5 +133,73 @@ class DeliveryTests(unittest.IsolatedAsyncioTestCase):
         row=await self.row();row=await db.update(row['id'],send_attempted=1)
         await self.service.publish(self.guild,row,self.settings)
         self.assertEqual(len(self.channel.messages),1)
+
+    async def test_saved_settings_retry_a_definitively_failed_pending_card_immediately(self):
+        await self.service.reconcile(self.guild,self.settings,{200},True,True)
+        # A second, still waiting case gets a definitive rejection before delivery.
+        self.channel.failure=discord.Forbidden(NS(status=403,reason='Forbidden'),{'code':50013,'message':'synthetic rejection'})
+        await self.service.reconcile(self.guild,self.settings,{200,201},True,True)
+        pending=next(row for row in await db.active(100) if row['user_id']==201)
+        self.assertFalse(pending['send_attempted']);self.assertIn(pending['id'],self.service.retry)
+        await self.service.reconcile(self.guild,{**self.settings,'updated_at':123.0},{200,201},True,True)
+        self.assertIsNotNone((await db.get(pending['id']))['message_id'])
+        self.assertEqual(len(self.channel.messages),2)
+        self.assertEqual(len(self.channel.edits),0,'already delivered case must not be sent again')
+
+    async def test_new_waiting_card_is_sent_before_old_dirty_message_edits(self):
+        row=await self.row();await self.service.publish(self.guild,row,self.settings)
+        await db.update(row['id'],room_name='Changed')
+        events=[]
+        original_send=self.channel.send;original_partial=self.channel.get_partial_message
+        async def send(**kwargs):events.append('send');return await original_send(**kwargs)
+        def partial(ident):
+            original=original_partial(ident)
+            async def edit(**kwargs):events.append('edit');return await original.edit(**kwargs)
+            return NS(edit=edit)
+        self.channel.send=send;self.channel.get_partial_message=partial
+        await self.service.reconcile(self.guild,self.settings,{200,201},True,True)
+        self.assertEqual(events[0],'send')
+
+    async def test_a_saved_unconfirmed_delivery_keeps_its_nonce_and_recovery(self):
+        self.channel.failure=OSError('synthetic interrupted response')
+        await self.service.reconcile(self.guild,self.settings,{200},True,True)
+        pending=(await db.active(100))[0]
+        self.assertTrue(pending['send_attempted']);self.assertEqual(len(self.channel.messages),1)
+        retry_at=self.service.retry[pending['id']]
+        await self.service.reconcile(self.guild,{**self.settings,'updated_at':123.0},{200},True,True)
+        self.assertEqual(self.service.retry[pending['id']],retry_at)
+        self.assertEqual(len(self.channel.calls),1,'a settings save must not bypass uncertain-delivery recovery')
+
+    async def test_administrator_rejection_does_not_claim_individual_permissions_are_missing(self):
+        self.guild.me=NS(guild_permissions=discord.Permissions(administrator=True))
+        self.channel.failure=discord.Forbidden(NS(status=403,reason='Forbidden'),{'code':50013,'message':'synthetic rejection'})
+        await self.service.publish(self.guild,await self.row(),self.settings)
+        self.assertIn('50013',self.service.errors[100]);self.assertIn('Administrator',self.service.errors[100])
+        self.assertNotIn('Check View Channel',self.service.errors[100])
+
+    async def test_saving_a_new_channel_delivers_a_rejected_pending_case_there_once(self):
+        self.channel.failure=discord.Forbidden(NS(status=403,reason='Forbidden'),{'code':50013,'message':'synthetic rejection'})
+        await self.service.reconcile(self.guild,self.settings,{200},True,True)
+        replacement=Channel();replacement.id=301
+        self.guild.get_channel=lambda ident:self.channel if ident==300 else replacement
+        await self.service.reconcile(self.guild,{**self.settings,'notify_channel_id':301,'updated_at':123.0},{200},True,True)
+        row=(await db.active(100))[0]
+        self.assertEqual(row['channel_id'],301);self.assertIsNotNone(row['message_id'])
+        self.assertEqual(len(self.channel.messages),0);self.assertEqual(len(replacement.messages),1)
+        self.assertIn(':claim',json.dumps(replacement.calls[0]['view'].to_components()))
+        self.assertEqual(replacement.calls[0]['allowed_mentions'].to_dict()['roles'],[400])
+        for call in replacement.calls:
+            if call.get('file'):call['file'].close()
+
+    async def test_old_foreign_card_does_not_prevent_new_full_notification(self):
+        self.guild.me=NS(guild_permissions=discord.Permissions(administrator=True))
+        row=await self.row();await self.service.publish(self.guild,row,self.settings)
+        await db.update(row['id'],room_name='Changed')
+        self.channel.get_partial_message=lambda _:NS(edit=AsyncMock(side_effect=discord.Forbidden(NS(status=403,reason='Forbidden'),{'code':50005,'message':'Cannot edit a message authored by another user'})))
+        await self.service.reconcile(self.guild,self.settings,{200,201},True,True)
+        self.assertEqual(len(self.channel.messages),2)
+        pending=next(row for row in await db.active(100) if row['user_id']==201)
+        self.assertIsNotNone(pending['message_id'])
+        self.assertIn('anderen Bot',self.service.errors[100]);self.assertNotIn('Check View Channel',self.service.errors[100])
 
 if __name__ == '__main__':unittest.main()

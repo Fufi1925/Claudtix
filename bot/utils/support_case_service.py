@@ -10,7 +10,7 @@ from datetime import datetime, timezone
 
 import discord
 
-from utils import dm_preferences, guild_modules, support_queue, team_operations
+from utils import dm_preferences, guild_modules, support_queue, team_operations, bot_permissions
 from utils import advertising_banner
 from utils import support_cases as db
 from utils.runtime_faults import Faults
@@ -38,6 +38,7 @@ class SupportCases:
         self.errors = {}
         self.room_retry = {}
         self._faults = Faults()
+        self._delivery_settings = {}
 
     def staff(self, member, settings):
         return isinstance(member, discord.Member) and not member.bot and (
@@ -58,9 +59,16 @@ class SupportCases:
     async def reconcile(self, guild, settings, waiting, enabled, opened):
         """Called under the cog guild lock, including at startup and after voice moves."""
         active = await db.active(guild.id)
+        revision = (settings.get("updated_at"), settings.get("notify_channel_id"), settings.get("ping_role_id"), settings.get("duty_only"))
+        settings_changed = self._delivery_settings.get(guild.id) != revision
+        self._delivery_settings[guild.id] = revision
         known = {c["user_id"] for c in active}
         for case in active:
             fields = {}
+            if settings_changed and not case["message_id"] and not case["send_attempted"]:
+                # A definitive rejection sent nothing. Saving a corrected channel
+                # or role may retry immediately; uncertain deliveries keep recovery.
+                self.retry.pop(case["id"], None)
             if (not case["message_id"] and not case["send_attempted"] and settings.get("notify_channel_id")
                     and case["channel_id"] != settings["notify_channel_id"]):
                 fields["channel_id"] = settings["notify_channel_id"]
@@ -92,7 +100,8 @@ class SupportCases:
                               "OR (dm_message_id IS NOT NULL AND dm_banner_visible!=?) "
                               "OR (message_id IS NOT NULL AND banner_revision!=?) "
                               "OR (dm_message_id IS NOT NULL AND dm_banner_revision!=?)) "
-                              "ORDER BY (updated_at>rendered_at OR (status='waiting' AND message_id IS NULL) OR (status='closed' AND dm_attempted=0)) DESC,"
+                              "ORDER BY (status='waiting' AND message_id IS NULL) DESC,"
+                              "(updated_at>rendered_at OR (status='closed' AND dm_attempted=0)) DESC,"
                               "(status IN ('waiting','active')) DESC,updated_at LIMIT 100",
                               (guild.id, show_banner, show_banner, advertising_banner.REVISION, advertising_banner.REVISION))
         banner_upgrades = 3  # Backfill old artwork gradually; live case changes take priority.
@@ -209,14 +218,20 @@ class SupportCases:
                 await db.rendered(case)
                 await db.presentation(case["id"], banner_visible=show_banner, banner_revision=advertising_banner.REVISION)
                 self.errors[guild.id] = "The original case message was deleted. It will not be recreated."
-            except discord.Forbidden:
+            except discord.Forbidden as error:
                 if not case["message_id"]:
                     # A definitive 403 cannot have delivered a message. Retry after rights are fixed.
                     await db.update(case["id"], send_attempted=0)
                 self.retry[case["id"]] = time.time() + 60
-                self.errors[guild.id] = "Check View Channel, Send Messages, Read Message History and Attach Files in the notification channel."
-                if self._faults.failed(case["id"], 'forbidden'):
-                    log.warning("Missing channel permissions for support case %s", case["id"])
+                if error.code == 50005:
+                    self.errors[guild.id] = "Diese gespeicherte Fallnachricht gehört zu einem anderen Bot und kann nicht bearbeitet werden. Neue Fälle verwenden den aktuell eingestellten Kanal."
+                elif bot_permissions.administrator(guild):
+                    self.errors[guild.id] = f"Discord hat {'die Aktualisierung der Fallnachricht' if case['message_id'] else 'die neue Fallnachricht'} abgelehnt (Code {error.code}). Der Bot hat Administrator; zusätzliche Kanalrechte sind nicht erforderlich."
+                else:
+                    self.errors[guild.id] = "Check View Channel, Send Messages, Read Message History and Attach Files in the notification channel."
+                if self._faults.failed(case["id"], ('forbidden',error.code)):
+                    log.warning("Support case %s %s rejected: channel=%s HTTP=%s code=%s administrator=%s", case["id"],
+                                'edit' if case["message_id"] else 'send', target.id, error.status, error.code, bot_permissions.administrator(guild))
             except discord.HTTPException as error:
                 if not case["message_id"] and error.status in (400, 413, 429):
                     # These responses definitively refused the POST. A fixed
@@ -307,8 +322,11 @@ class SupportCases:
                         reason=f"CloudTIX support case {case['id']}")
             if isinstance(thread, discord.Thread) and thread.parent_id == target.id:
                 await db.update(case["id"], notes_thread_id=thread.id)
-        except discord.HTTPException:
-            self.errors[guild.id] = "Support notes need Create Public Threads and Send Messages in Threads."
+        except discord.HTTPException as error:
+            if not bot_permissions.allows(guild, "create_public_threads", "send_messages_in_threads", channel=target):
+                self.errors[guild.id] = "Support notes need Create Public Threads and Send Messages in Threads."
+            else:
+                self.errors[guild.id] = f"Die Fallnachricht wurde gesendet, aber Discord hat den Notizthread abgelehnt (Code {error.code}). Der Notizthread wird erneut versucht."
             self.retry[case["id"]] = time.time() + 60
             # Keep this case dirty so the existing attached thread can be recovered.
             await db.update(case["id"], notes_thread_id=None)

@@ -192,6 +192,7 @@ export function SupportQueuePanel({ guildId }: { guildId: string }) {
   if (!draft || !data) return <div data-no-translate className={styles.page} style={palette}><div className={card}><p role="alert" className={styles.errorText}>{tr(error)}</p><button type="button" className={button} onClick={() => window.location.reload()}>{tr("Erneut laden")}</button></div></div>;
   const voice = data.voice_channels?.find((v: any) => v.id === draft.channel_id);
   const notify = data.text_channels?.find((v: any) => v.id === draft.notify_channel_id);
+  const botAdministrator = data.bot_administrator === true;
   const live = data.runtime || {};
   const isOpen = !!data.opening?.is_open;
   const updateSlots = (day: number, slots: Slot[]) => patch({ opening_hours: { ...draft.opening_hours, [day]: slots } });
@@ -230,8 +231,8 @@ export function SupportQueuePanel({ guildId }: { guildId: string }) {
           <div className={styles.cardHeading}><span className={styles.icon}><Settings2 size={19} /></span><div><h3>{tr("Einrichtung")}</h3><p>{tr("Kanal auswählen, Team verbinden, fertig.")}</p></div></div>
           <div className={styles.formGroup}><label htmlFor="support-room-name">{tr("Name des Raums")}<span>{draft.room_name.length} / 100</span></label><input id="support-room-name" className={field} maxLength={100} value={draft.room_name} onChange={e => patch({ room_name: e.target.value })} /><p className={styles.hint}>{tr("Name in den Fallkarten und in automatisch erstellten Supportkanälen.")}</p></div>
           <Switch checked={draft.enabled} onChange={v => patch({ enabled: v })} label={tr("Support-Warteraum aktivieren")} description={tr("Der Bot kommt dazu, sobald ein Mitglied den gewählten Sprachkanal betritt.")} />
-          <div className={styles.formGroup}><label htmlFor="support-voice">{tr("Warteraum-Sprachkanal")}</label><WebsiteSelect id="support-voice" className={field} value={draft.channel_id} onChange={e => patch({ channel_id: e.target.value })}><option value="">{tr("Sprachkanal auswählen")}</option>{data.voice_channels?.map((c: any) => <option key={c.id} value={c.id}>{c.category ? `${c.category} / ` : ""}{c.name}{!c.can_join || !c.can_speak ? tr(" · Rechte fehlen") : ""}</option>)}</WebsiteSelect>
-            {voice && (!voice.can_join || !voice.can_speak) && <p className={styles.warning}>{tr("Der Bot benötigt Kanal ansehen, Verbinden und Sprechen.")}</p>}
+          <div className={styles.formGroup}><label htmlFor="support-voice">{tr("Warteraum-Sprachkanal")}</label><WebsiteSelect id="support-voice" className={field} value={draft.channel_id} onChange={e => patch({ channel_id: e.target.value })}><option value="">{tr("Sprachkanal auswählen")}</option>{data.voice_channels?.map((c: any) => <option key={c.id} value={c.id}>{c.category ? `${c.category} / ` : ""}{c.name}{!botAdministrator && (!c.can_join || !c.can_speak) ? tr(" · Rechte fehlen") : ""}</option>)}</WebsiteSelect>
+            {voice && !botAdministrator && (!voice.can_join || !voice.can_speak) && <p className={styles.warning}>{tr("Der Bot benötigt Kanal ansehen, Verbinden und Sprechen.")}</p>}
             {!voice && draft.channel_id && <p className={styles.warning}>{tr("Der gespeicherte Kanal existiert nicht mehr. Bitte neu auswählen.")}</p>}
           </div>
           <div className={styles.optionGroup}>
@@ -257,7 +258,7 @@ export function SupportQueuePanel({ guildId }: { guildId: string }) {
       {tab === "notifications" && <div className={styles.setupGrid}>
         <section className={card}>
           <div className={styles.cardHeading}><span className={styles.icon}><Users size={19} /></span><div><h3>{tr("Supportfälle & Benachrichtigungen")}</h3><p>{tr("Alle Aktionen direkt an einer dauerhaft aktualisierten Nachricht.")}</p></div></div>
-          <div className={styles.formGroup}><label htmlFor="support-notify">{tr("Benachrichtigungskanal")}<span>{tr("Optional")}</span></label><WebsiteSelect id="support-notify" className={field} value={draft.notify_channel_id} onChange={e => patch({ notify_channel_id: e.target.value })}><option value="">{tr("Keine Team-Meldungen")}</option>{data.text_channels?.map((c: any) => <option key={c.id} value={c.id}># {c.name}{!c.can_send ? tr(" · Schreibrecht fehlt") : ""}</option>)}</WebsiteSelect><p className={styles.hint}>{tr("Ein Supportfall erhält genau eine Nachricht. Übernahme, Übertragung, Kommentare und Abschluss aktualisieren dieselbe Nachricht.")}</p>{notify && !notify.can_send && <p className={styles.warning}>{tr("Prüfe Kanal ansehen, Nachrichten senden, Nachrichtenverlauf lesen und Dateien anhängen.")}</p>}</div>
+          <div className={styles.formGroup}><label htmlFor="support-notify">{tr("Benachrichtigungskanal")}<span>{tr("Optional")}</span></label><WebsiteSelect id="support-notify" className={field} value={draft.notify_channel_id} onChange={e => patch({ notify_channel_id: e.target.value })}><option value="">{tr("Keine Team-Meldungen")}</option>{data.text_channels?.map((c: any) => <option key={c.id} value={c.id}># {c.name}{!botAdministrator && !c.can_send ? tr(" · Schreibrecht fehlt") : ""}</option>)}</WebsiteSelect><p className={styles.hint}>{tr("Ein Supportfall erhält genau eine Nachricht. Übernahme, Übertragung, Kommentare und Abschluss aktualisieren dieselbe Nachricht.")}</p>{notify && !botAdministrator && !notify.can_send && <p className={styles.warning}>{tr("Prüfe Kanal ansehen, Nachrichten senden, Nachrichtenverlauf lesen und Dateien anhängen.")}</p>}</div>
           <div className={styles.formGroup}><label htmlFor="support-role">{tr("Support-Team-Rolle")}<span>{tr("Optional")}</span></label><WebsiteSelect id="support-role" className={field} value={draft.staff_role_id} onChange={e => patch({ staff_role_id: e.target.value })}><option value="">{tr("Nur Serverleitung")}</option>{data.roles?.map((r: any) => <option key={r.id} value={r.id}>@ {r.name}</option>)}</WebsiteSelect></div>
           <p className={styles.hint}>{tr("Diese Rolle darf Fälle übernehmen und kommentieren. Die Serverleitung behält Zugriff.")}</p>
           <div className={styles.formGroup}><label htmlFor="support-ping-role">{tr("Ping-Rolle")}<span>{tr("Optional")}</span></label><WebsiteSelect id="support-ping-role" className={field} value={draft.ping_role_id} onChange={e => patch({ ping_role_id: e.target.value })}><option value="">{tr("Keine Rolle erwähnen")}</option>{data.roles?.filter((r: any) => !r.managed).map((r: any) => <option key={r.id} value={r.id}>@ {r.name}</option>)}</WebsiteSelect><p className={styles.hint}>{tr("Ohne Duty-Modus wird diese Rolle beim ersten Versand eines neuen Falls erwähnt.")}</p></div>
@@ -271,7 +272,7 @@ export function SupportQueuePanel({ guildId }: { guildId: string }) {
           <div className={styles.optionGroup}>
             <h4>{tr("Support-Notizen")}</h4>
             <Switch checked={draft.notes_enabled} onChange={v => patch({ notes_enabled: v })} label={tr("Notizthread pro Supportfall erstellen")} description={tr("Erstellt einen Thread direkt an der Fallnachricht. Der Thread übernimmt den Zugriff des Benachrichtigungskanals und ist über die Fallkarte erreichbar.")} />
-            {draft.notes_enabled && <p className={styles.hint}>{tr("Zusätzlich benötigt: Öffentliche Threads erstellen und Nachrichten in Threads senden. Nutze einen privaten Teamkanal für interne Notizen.")}</p>}
+            {draft.notes_enabled && !botAdministrator && <p className={styles.hint}>{tr("Zusätzlich benötigt: Öffentliche Threads erstellen und Nachrichten in Threads senden. Nutze einen privaten Teamkanal für interne Notizen.")}</p>}
           </div>
           <div className={styles.optionGroup}>
             <div className={styles.trackHeading}><h4 className={styles.inlineTitle}>{!data.banner_customizable && <LockKeyhole size={15} />}{tr("Kleines Nachrichtenbanner")}</h4><span className={styles.badge}>Premium</span></div>
@@ -279,7 +280,7 @@ export function SupportQueuePanel({ guildId }: { guildId: string }) {
             {!data.banner_customizable && <p className={styles.hint}>{tr("Nur Premium-Server können das kleine Banner ein- oder ausschalten.")}</p>}
           </div>
           <div className={styles.formGroup}><p className={styles.hint}>{tr("Fallnachrichten und zugehörige Bewertungs-DMs folgen der Server-Sprache im")} <Link href={`/dashboard/guild/${guildId}/setup`}>Setup</Link>.</p></div>
-          <p className={styles.hint}>{tr("Benötigte Kanalrechte: Kanal ansehen, Nachrichten senden, Nachrichtenverlauf lesen und Dateien anhängen.")}</p>
+          <p className={styles.hint}>{botAdministrator ? (locale.startsWith("de") ? "Administrator ist aktiv. Die benötigten Kanal-, Rollen- und Threadrechte sind damit bereits abgedeckt." : "Administrator is enabled. Required channel, role and thread permissions are already included.") : tr("Benötigte Kanalrechte: Kanal ansehen, Nachrichten senden, Nachrichtenverlauf lesen und Dateien anhängen.")}</p>
           {data.notification_error && <p role="alert" className={styles.warning}>{tr(data.notification_error)}</p>}
         </section>
         <aside className={styles.aside}>

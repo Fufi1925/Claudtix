@@ -1,0 +1,81 @@
+{
+  "date": "2026-10-30",
+  "branch": "kostenlos",
+  "base_commit": "a2f6d6a49a739d148a5daee375512e952d54c1c6",
+  "proved_before_fix": {
+    "administrator_channel_choices_and_save_failed": true,
+    "pending_retry_not_reset_after_save": true,
+    "old_edits_preceded_new_notifications": true
+  },
+  "python_programs": [
+    {
+      "test": "test_support_notification_permissions.py",
+      "exit_code": 0,
+      "wall_seconds": 0.49945370899513364
+    },
+    {
+      "test": "test_support_case_delivery.py",
+      "exit_code": 0,
+      "wall_seconds": 0.923534435001784
+    },
+    {
+      "test": "test_warteraum.py",
+      "exit_code": 0,
+      "wall_seconds": 0.3497481630038237
+    },
+    {
+      "test": "test_waiting_room_ping.py",
+      "exit_code": 0,
+      "wall_seconds": 0.39683134900406003
+    },
+    {
+      "test": "test_support_operations.py",
+      "exit_code": 0,
+      "wall_seconds": 0.32838855899171904
+    },
+    {
+      "test": "test_support_operations_api.py",
+      "exit_code": 0,
+      "wall_seconds": 0.8308757449995028
+    },
+    {
+      "test": "test_supportqueue_ownership.py",
+      "exit_code": 0,
+      "wall_seconds": 0.6879230560007272
+    },
+    {
+      "test": "test_dashboard_administrator.py",
+      "exit_code": 0,
+      "wall_seconds": 0.40158266700746026
+    },
+    {
+      "test": "test_dashboard_support.py",
+      "exit_code": 0,
+      "wall_seconds": 0.5525864599912893
+    },
+    {
+      "test": "test_support_operations_dashboard.py",
+      "exit_code": 0,
+      "wall_seconds": 0.5206440740003018
+    }
+  ],
+  "latest_delivery_program": {
+    "tests": 13,
+    "passed": true,
+    "includes_gateway_join_and_no_duplicate_ping": true
+  },
+  "node_tests": 168,
+  "node_failures": 0,
+  "production_build_with_typescript": "passed",
+  "browser_support": {
+    "administrator_overrides_individual_flags": true,
+    "non_administrator_still_warned": true,
+    "mobile": true,
+    "browser_errors": 0
+  },
+  "synthetic_signed_accounts": 40,
+  "updater_tests": 7,
+  "private_security_starter_tests": 12,
+  "production_403_cause": "Not identifiable from the old generic warning alone; logs now distinguish send/edit and Discord code. No claim that Administrator overrides a real Discord rejection or message ownership.",
+  "boundary": "Local synthetic Discord transports, temporary databases, real Chromium/Next with synthetic signed session and HTTPS backend. No real notification sent. Remote bot installation is separate from Vercel publication."
+}

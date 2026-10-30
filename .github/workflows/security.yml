@@ -36,6 +36,7 @@ jobs:
           python bot/tests/test_gemini_native.py
           python bot/tests/test_dashboard_administrator.py
           python bot/tests/test_support_case_delivery.py
+          python bot/tests/test_support_notification_permissions.py
           python bot/tests/test_absences.py
           python bot/tests/test_cloudy_speed.py
           python bot/tests/test_postgres_recovery.py

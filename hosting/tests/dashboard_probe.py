@@ -40,6 +40,7 @@ def main():
     parser.add_argument("--use-checkout-build", action="store_true", help="Reuse an already completed local build in the isolated fixture; never deploy")
     parser.add_argument("--browser-admin", action="store_true", help="Also verify admin partial data and declined-consent UI in local Chromium")
     parser.add_argument("--browser-public", action="store_true", help="Verify public pages, current guides, languages and mobile layout")
+    parser.add_argument("--browser-support", action="store_true", help="Verify support notification permissions in the actual mobile dashboard")
     parser.add_argument("--project", type=Path, help="Reuse only a retained cloudtix-free-dashboard-* fixture, never a real checkout")
     args = parser.parse_args(); output = args.output.resolve(); output.parent.mkdir(parents=True, exist_ok=True)
     if args.project:
@@ -125,6 +126,10 @@ def main():
                 data = {'servers':[{'id':'200000000000000000','name':'Synthetic guild'}], 'count':1}
             elif urlsplit(self.path).path == '/api/v1/commands/':
                 data = {'commands':[], 'prefix':'>', 'categories':[], 'top_count':0}
+            elif urlsplit(self.path).path == '/api/v1/guilds/200000000000000000/setup':
+                data = {'guild_id':'200000000000000000','language':'de','prefix':'>','seen':True}
+            elif urlsplit(self.path).path == '/api/v1/guilds/200000000000000000':
+                data = {'id':'200000000000000000','name':'Synthetic guild','owner_id':OWNER,'icon':None,'member_count':1,'role_count':1,'channel_count':2}
             elif urlsplit(self.path).path == '/api/v1/bot/growth':
                 data = {'mode':'live','captured_at':int(time.time()),'metrics':{'servers':125,'users':6500,'shards':1,'accounts':None,'actions':None,'panel_actions':None},'history':[],'team':[]}
             elif urlsplit(self.path).path in ('/api/v1/admin/stats','/api/v1/admin/overview'):
@@ -293,6 +298,13 @@ net.Socket.prototype.connect=function(...args){const options=net._normalizeArgs(
         guild_response,guild_body = request('/api/bot/guilds', owner)
         assert guild_response.status == 200 and json.loads(guild_body)[0]['id'] == '200000000000000000'
         result['canonical_guild_list'] = 200
+        if args.browser_support:
+            playwright_module=subprocess.check_output(['node','-p',"require.resolve('playwright')"],cwd=ROOT,text=True).strip()
+            browser_env=dict(env,FIXTURE_COOKIE=owner,FIXTURE_ORIGIN=f'http://127.0.0.1:{frontend_port}',FIXTURE_PLAYWRIGHT=playwright_module,FIXTURE_SCREENSHOT=str(output.parent/'support-administrator-mobile.png'))
+            check=subprocess.run(['node',str(ROOT/'tools/test_support_queue_browser.cjs')],cwd=project,env=browser_env,capture_output=True,text=True,timeout=90)
+            (output.parent/'support-browser.log').write_text(check.stdout+'\n'+check.stderr)
+            assert check.returncode==0,check.stderr[-1200:]
+            result['browser_support']=json.loads(check.stdout.strip().splitlines()[-1])
         if args.browser_public:
             playwright_module=subprocess.check_output(['node','-p',"require.resolve('playwright')"],cwd=ROOT,text=True).strip()
             guide_module=ROOT/'dashboard/lib/public-site-content.ts'
