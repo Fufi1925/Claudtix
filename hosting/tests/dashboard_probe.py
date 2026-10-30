@@ -39,10 +39,13 @@ def main():
     parser.add_argument("--keep", action="store_true")
     parser.add_argument("--use-checkout-build", action="store_true", help="Reuse an already completed local build in the isolated fixture; never deploy")
     parser.add_argument("--browser-admin", action="store_true", help="Also verify admin partial data and declined-consent UI in local Chromium")
+    parser.add_argument("--browser-lavalink", action="store_true", help="Verify disconnected Lavalink warning and configuration diagnosis in Chromium")
     parser.add_argument("--browser-public", action="store_true", help="Verify public pages, current guides, languages and mobile layout")
     parser.add_argument("--browser-support", action="store_true", help="Verify support notification permissions in the actual mobile dashboard")
     parser.add_argument("--project", type=Path, help="Reuse only a retained cloudtix-free-dashboard-* fixture, never a real checkout")
     args = parser.parse_args(); output = args.output.resolve(); output.parent.mkdir(parents=True, exist_ok=True)
+    if args.browser_lavalink:
+        args.browser_admin = True
     if args.project:
         project = args.project.resolve(); work = project.parent
         if project.name != "dashboard" or not str(work).startswith(("/workspace/scratch/cloudtix-free-dashboard-", "/tmp/cloudtix-free-dashboard-")):
@@ -110,6 +113,13 @@ def main():
                 counter['public_previews'] += 1
                 time.sleep(.15)  # measurable backend delay, fixture only
                 data = {'guilds':130,'users':6500,'command_uses':900,'application_id':OWNER,'emojis':{}}
+            elif args.browser_lavalink and urlsplit(self.path).path == '/api/v1/admin/health':
+                data = dict(bot_ready=True, uptime_seconds=123, flags={}, shard_latency={'0':30},
+                    lavalink_nodes={'fixture':'DISCONNECTED'}, lavalink_reconnects=0,
+                    lavalink={'ready':False,'code':'disconnected','detail':'Synthetic Lavalink configuration required'},
+                    discord_status='operational',discord_incidents=[],integrity={},last_backup_at=None,
+                    last_cleanup_removed=0,failed_extensions=[],recovered_extensions=[],oauth_errors=0,
+                    session_warning=None,command_errors={})
             elif urlsplit(self.path).path == '/api/v1/coins/me':
                 data = {'balance':10,'earned':10,'days_collected':1,'streak':1,'longest_streak':1,'public':False,'can_claim':False,'last_claim_at':int(time.time()),'claimed_today':True,'next_claim_at':int(time.time())+86400,'daily_reward':10,'transactions':[],'offers':[]}
             elif "session-valid" in self.path: data = {"valid":True, "revoked_before_ms":0}
@@ -276,6 +286,13 @@ net.Socket.prototype.connect=function(...args){const options=net._normalizeArgs(
   if(await notice.count())await notice.click();
   const totals=await page.locator('.ct-admin-metric').allTextContents();
   if(!totals.some(value=>/6[.,]?500/.test(value)))throw new Error('Missing independent user total');
+  if(process.env.FIXTURE_LAVALINK==='1'){
+   await page.goto(process.env.FIXTURE_ORIGIN+'/dashboard/admin#health',{waitUntil:'domcontentloaded'});
+   await page.getByText('Synthetic Lavalink configuration required',{exact:true}).waitFor({timeout:20000});
+   const card=page.locator('.cloudtix-admin-card').filter({has:page.getByRole('heading',{name:'Lavalink',exact:true})});
+   if(!(await card.getAttribute('class')).includes('border-amber'))throw new Error('DISCONNECTED displayed as healthy');
+   if(!/DISCONNECTED/.test(await card.innerText()))throw new Error('Actual node state missing');
+  }
   await page.screenshot({path:process.env.FIXTURE_SCREENSHOT,fullPage:true});
   await page.goto(process.env.FIXTURE_ORIGIN+'/auth/error?error=ConsentDeclined&next=%2Fdashboard%2Fadmin',{waitUntil:'domcontentloaded'});
   const text=await page.locator('body').innerText();
@@ -283,13 +300,13 @@ net.Socket.prototype.connect=function(...args){const options=net._normalizeArgs(
   if(/Diagnose|Redirect URI|OAuth-Callback fehlgeschlagen/.test(text))throw new Error('Consent refusal contains configuration diagnosis');
   if(!/Erneut versuchen|Try again/.test(text))throw new Error('Retry action missing');
   if(failures.length)throw new Error('Browser runtime error: '+failures[0]);
-  console.log(JSON.stringify({admin_numbers_despite_optional_503:true,consent_refusal_has_retry_without_diagnosis:true,browser_errors:0}));
+  console.log(JSON.stringify({admin_numbers_despite_optional_503:true,consent_refusal_has_retry_without_diagnosis:true,lavalink_disconnected_warning_and_diagnosis:process.env.FIXTURE_LAVALINK==='1',browser_errors:0}));
  }finally{await browser.close()}
 })().catch(error=>{console.error(error.message);process.exitCode=1});
 ''')
             playwright_module=subprocess.check_output(['node','-p',"require.resolve('playwright')"],cwd=ROOT,text=True).strip()
             browser_script.write_text(browser_script.read_text().replace("require('playwright')", 'require('+json.dumps(playwright_module)+')'))
-            browser_env=dict(env,FIXTURE_COOKIE=owner,FIXTURE_ORIGIN=f'http://127.0.0.1:{frontend_port}',FIXTURE_SCREENSHOT=str(output.parent/'admin-partial-data.png'))
+            browser_env=dict(env,FIXTURE_COOKIE=owner,FIXTURE_ORIGIN=f'http://127.0.0.1:{frontend_port}',FIXTURE_SCREENSHOT=str(output.parent/'admin-partial-data.png'),FIXTURE_LAVALINK='1' if args.browser_lavalink else '0')
             browser_check=subprocess.run(['node',str(browser_script)],cwd=project,env=browser_env,capture_output=True,text=True,timeout=90)
             (output.parent/'browser.log').write_text(browser_check.stdout+'\n'+browser_check.stderr)
             assert browser_check.returncode==0,browser_check.stderr[:500]

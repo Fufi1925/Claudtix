@@ -1,0 +1,23 @@
+{
+  "schema_version": 1,
+  "java": {
+    "url": "https://github.com/adoptium/temurin21-binaries/releases/download/jdk-21.0.13%2B9/OpenJDK21U-jre_x64_alpine-linux_hotspot_21.0.13_9.tar.gz",
+    "sha256": "9138eab0f7d230e17163953f015ec9ae2431dbc49069c658b7f991e45b54fb9b",
+    "bytes": 52331592
+  },
+  "lavalink": {
+    "url": "https://github.com/lavalink-devs/Lavalink/releases/download/4.2.2/Lavalink-musl.jar",
+    "sha256": "49dbfc6b3c3ec64e8a834c68b4d6c600f75bc99b659f60ccaa0697e6574693d9",
+    "bytes": 103835012
+  },
+  "youtube": {
+    "url": "https://github.com/lavalink-devs/youtube-source/releases/download/1.18.2/youtube-plugin-1.18.2.jar",
+    "sha256": "dd4b3bce50dbc7582c80776bad47bad87bef1dc683c69d66ab4a084aa3006238",
+    "bytes": 1618461
+  },
+  "lavasrc": {
+    "url": "https://github.com/topi314/LavaSrc/releases/download/4.8.3/lavasrc-plugin-4.8.3.jar",
+    "sha256": "4ec389bdae64fd381ee62fcdb902e15d9402823b1ad0b982bd5633619a07c1b3",
+    "bytes": 3221146
+  }
+}

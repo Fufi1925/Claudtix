@@ -754,6 +754,10 @@ async def get_admin_health(bot: "universitybot" = Depends(get_bot)):
     """
     await feature_flags.load()
     snapshot = runtime.snapshot()
+    from utils.lavalink_config import diagnostic as music_diagnostic
+    lavalink = music_diagnostic()
+    # Current pool state is useful even when the periodic monitor is disabled.
+    snapshot['lavalink_nodes'] = lavalink['nodes']
 
     # Whether the data survives a deploy. This is the one health fact
     # nobody notices until it is too late: everything works fine right
@@ -763,6 +767,7 @@ async def get_admin_health(bot: "universitybot" = Depends(get_bot)):
 
     return {
         "bot_ready": bot.is_ready(),
+        "lavalink": lavalink,
         "storage": {
             **persistence,
             "safe": persistence["persistent"] and persistence["mounted"],

@@ -282,7 +282,7 @@ def test_no_double_retry_loop():
           "self._lavalink_task" in body,
           "a fire-and-forget task can be garbage-collected")
     check("it still reports the outcome once",
-          "No Lavalink node reachable" in body and "node connected" in body)
+          "Lavalink is not reachable" in body and "node connected" in body)
 
 
 def test_guild_log_channel_is_configurable():

@@ -17,6 +17,7 @@ interface HealthPayload {
   shard_latency: Record<string, number>;
   lavalink_nodes: Record<string, string>;
   lavalink_reconnects: number;
+  lavalink?: { ready: boolean; code: string; detail: string };
   discord_status: string;
   discord_incidents: string[];
   integrity: Record<string, string>;
@@ -105,7 +106,7 @@ export function SystemHealthPanel() {
 
   const integrityIssues = Object.entries(health.integrity).filter(([, v]) => v !== "ok");
   const nodesConnected = Object.values(health.lavalink_nodes).filter((s) =>
-    s.toLowerCase().includes("connect")
+    s.trim().split(".").pop()?.toUpperCase() === "CONNECTED"
   ).length;
 
   return (
@@ -150,7 +151,7 @@ export function SystemHealthPanel() {
 
         <Card title="Lavalink" icon={Zap} tone={nodesConnected > 0 ? "good" : "warn"}>
           {Object.keys(health.lavalink_nodes).length === 0 ? (
-            <p className="text-sm text-slate-500">No nodes reported.</p>
+            <p className="text-sm text-slate-400">{health.lavalink?.detail || "No music server connected. Check the bot's Lavalink configuration."}</p>
           ) : (
             <>
               <div className="space-y-2">
@@ -164,6 +165,9 @@ export function SystemHealthPanel() {
               <p className="text-[10px] uppercase tracking-widest text-slate-600 mt-3">
                 Failover reconnects: {health.lavalink_reconnects}
               </p>
+              {health.lavalink && !health.lavalink.ready && (
+                <p className="text-sm text-slate-400 mt-3">{health.lavalink.detail}</p>
+              )}
             </>
           )}
         </Card>

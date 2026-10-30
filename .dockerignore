@@ -21,3 +21,4 @@ analysis/
 **/*.exe
 **/*.zip
 **/payload/
+**/.lavalink-runtime

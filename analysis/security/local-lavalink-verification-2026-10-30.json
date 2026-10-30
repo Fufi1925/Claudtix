@@ -1,0 +1,98 @@
+{
+  "boundary": "disposable source, synthetic keys, loopback-only browser/backend; actual Alpine Lavalink with synthetic WebSocket user; no real Discord voice session or message",
+  "python_programs": [
+    {
+      "test": "test_lavalink_diagnostics.py",
+      "exit_code": 0,
+      "wall_seconds": 0.5904491510009393
+    },
+    {
+      "test": "test_music_node.py",
+      "exit_code": 0,
+      "wall_seconds": 0.45236491700052284
+    },
+    {
+      "test": "test_music_dashboard.py",
+      "exit_code": 0,
+      "wall_seconds": 4.757637354996405
+    },
+    {
+      "test": "test_music_join.py",
+      "exit_code": 0,
+      "wall_seconds": 0.47672688800957985
+    },
+    {
+      "test": "test_runtime_recovery.py",
+      "exit_code": 0,
+      "wall_seconds": 0.48323693599377293
+    },
+    {
+      "test": "test_playback_emojis.py",
+      "exit_code": 0,
+      "wall_seconds": 0.5813739690056536
+    }
+  ],
+  "diagnostic_behavior_tests": 10,
+  "local_runtime_safety_tests": 9,
+  "updater_safety_tests": 7,
+  "private_entry_tests": 12,
+  "rootless_test_user": "10001:10001",
+  "real_alpine": {
+    "real_alpine_start": true,
+    "version": "4.2.2",
+    "plugins": [
+      "lavasrc-plugin",
+      "youtube-plugin"
+    ],
+    "sources": [
+      "soundcloud",
+      "bandcamp",
+      "youtube",
+      "http"
+    ],
+    "authentication_required": true,
+    "real_websocket_ready": true,
+    "loopback_only": true,
+    "spotify_requires_separate_credentials": true,
+    "process_stopped_with_bot": true
+  },
+  "browser": {
+    "admin_numbers_despite_optional_503": true,
+    "consent_refusal_has_retry_without_diagnosis": true,
+    "lavalink_disconnected_warning_and_diagnosis": true,
+    "browser_errors": 0
+  },
+  "production_next_build": true,
+  "runtime_files": 117,
+  "runtime_source_bytes": 1724664,
+  "pinned_artifacts": {
+    "schema_version": 1,
+    "java": {
+      "url": "https://github.com/adoptium/temurin21-binaries/releases/download/jdk-21.0.13%2B9/OpenJDK21U-jre_x64_alpine-linux_hotspot_21.0.13_9.tar.gz",
+      "sha256": "9138eab0f7d230e17163953f015ec9ae2431dbc49069c658b7f991e45b54fb9b",
+      "bytes": 52331592
+    },
+    "lavalink": {
+      "url": "https://github.com/lavalink-devs/Lavalink/releases/download/4.2.2/Lavalink-musl.jar",
+      "sha256": "49dbfc6b3c3ec64e8a834c68b4d6c600f75bc99b659f60ccaa0697e6574693d9",
+      "bytes": 103835012
+    },
+    "youtube": {
+      "url": "https://github.com/lavalink-devs/youtube-source/releases/download/1.18.2/youtube-plugin-1.18.2.jar",
+      "sha256": "dd4b3bce50dbc7582c80776bad47bad87bef1dc683c69d66ab4a084aa3006238",
+      "bytes": 1618461
+    },
+    "lavasrc": {
+      "url": "https://github.com/topi314/LavaSrc/releases/download/4.8.3/lavasrc-plugin-4.8.3.jar",
+      "sha256": "4ec389bdae64fd381ee62fcdb902e15d9402823b1ad0b982bd5633619a07c1b3",
+      "bytes": 3221146
+    }
+  },
+  "source_hashes": {
+    "hosting/wispbyte/local_lavalink.py": "013a6e57431f07ab46a906cb4666ae29cae27dd67d2662bab357324fcf66fb62",
+    "hosting/wispbyte/lavalink-pins.json": "b7adb09b5445303d6b1bfbb4e07c1cd8c6684c0f7e378b074a2386980b94d628",
+    "bot/utils/lavalink_config.py": "58c394407d7ca5684224d65aa33fa025cbd97e5bdc9284d16b389a23ca812b35"
+  },
+  "remote_infynix_installation_verified": false,
+  "real_discord_playback_verified": false
+}

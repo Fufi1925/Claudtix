@@ -1,24 +1,120 @@
 """No public nodes or public passwords are silently contacted."""
 import os
+import re
 from urllib.parse import urlsplit
+
+
+class ConfigurationError(ValueError):
+    def __init__(self, code, fields):
+        self.code, self.fields = code, list(fields)
+        super().__init__(code + ': ' + ', '.join(fields))
 
 
 def nodes():
     host = os.getenv('LAVALINK_HOST', '').strip()
-    password = os.getenv('LAVALINK_PASSWORD', '').strip()
+    password = os.getenv('LAVALINK_PASSWORD', '')
     if not host:
         return []
-    if len(password) < 16 or password.lower() in {'youshallnotpass', 'https://dsc.gg/ajidevserver'}:
-        raise ValueError('LAVALINK_PASSWORD requires a private unpredictable secret of at least 16 characters')
-    secure = os.getenv('LAVALINK_SECURE', 'true').lower() == 'true'
+    if len(password.strip()) < 16 or any(char in password for char in '\r\n') or password.strip().lower() in {'youshallnotpass', 'https://dsc.gg/ajidevserver'}:
+        raise ConfigurationError('invalid_password', ['LAVALINK_PASSWORD'])
+    setting = os.getenv('LAVALINK_SECURE', 'true').strip().lower()
+    if setting not in ('true', 'false'):
+        raise ConfigurationError('invalid_tls_setting', ['LAVALINK_SECURE'])
+    secure = setting == 'true'
     uri = host if '://' in host else ('https://' if secure else 'http://') + host
-    parsed = urlsplit(uri)
+    try:
+        parsed = urlsplit(uri)
+        current_port = parsed.port
+    except ValueError:
+        raise ConfigurationError('invalid_host', ['LAVALINK_HOST']) from None
+    if any(ord(char) <= 32 for char in host) or not re.fullmatch(r'[A-Za-z0-9.:-]+', parsed.hostname or ''):
+        raise ConfigurationError('invalid_host', ['LAVALINK_HOST'])
     if parsed.username or parsed.password or parsed.path not in ('', '/') or parsed.query or parsed.fragment or not parsed.hostname:
-        raise ValueError('Invalid LAVALINK_HOST')
-    if parsed.scheme != 'https' and not (parsed.scheme == 'http' and os.getenv('LAVALINK_ALLOW_INSECURE_PRIVATE', 'false').lower() == 'true' and parsed.hostname in {'localhost', '127.0.0.1', '::1', 'lavalink'}):
-        raise ValueError('Lavalink requires TLS; private local HTTP requires explicit opt-in')
+        raise ConfigurationError('invalid_host', ['LAVALINK_HOST'])
+    if current_port is not None and not 1 <= current_port <= 65535:
+        raise ConfigurationError('invalid_port', ['LAVALINK_HOST'])
+    if parsed.netloc.endswith(':'):
+        raise ConfigurationError('invalid_port', ['LAVALINK_HOST'])
+    if parsed.scheme != 'https' and not (parsed.scheme == 'http' and os.getenv('LAVALINK_ALLOW_INSECURE_PRIVATE', 'false').strip().lower() == 'true' and parsed.hostname in {'localhost', '127.0.0.1', '::1', 'lavalink'}):
+        raise ConfigurationError('tls_required', ['LAVALINK_HOST', 'LAVALINK_SECURE'])
     port = os.getenv('LAVALINK_PORT', '').strip()
-    if port and not parsed.port:
-        if not port.isdigit() or not 1 <= int(port) <= 65535: raise ValueError('Invalid LAVALINK_PORT')
-        uri = uri.rstrip('/') + ':' + port
+    if port:
+        if not port.isdigit() or not 1 <= int(port) <= 65535:
+            raise ConfigurationError('invalid_port', ['LAVALINK_PORT'])
+        if current_port is not None and current_port != int(port):
+            raise ConfigurationError('conflicting_ports', ['LAVALINK_HOST', 'LAVALINK_PORT'])
+        if current_port is None:
+            uri = uri.rstrip('/') + ':' + port
     return [(uri.rstrip('/'), password)]
+
+
+def connected(status):
+    return str(getattr(status, 'name', status)).strip().rsplit('.', 1)[-1].upper() == 'CONNECTED'
+
+
+def node_states():
+    try:
+        import wavelink
+        return {str(key): str(getattr(node.status, 'name', node.status))
+                for key, node in dict(wavelink.Pool.nodes).items()}
+    except (ImportError, AttributeError, TypeError):
+        return {}
+
+
+def diagnostic(phase=None):
+    states = node_states()
+    ready = any(connected(state) for state in states.values())
+    base = {'ready': ready, 'nodes': states, 'fields': [], 'configured': False}
+    if ready:
+        return dict(base, configured=True, code='connected', detail='Lavalink ist verbunden.')
+    if os.getenv('CLOUDTIX_LOCAL_LAVALINK_STATUS') == 'setup_failed':
+        return dict(base, code='local_setup_failed', detail='Der lokale Musikserver konnte nicht starten. Im Infynix-Projekt das private Log .lavalink-runtime/console.log und freien Speicher prüfen; der übrige Bot läuft weiter.')
+    try:
+        configured = bool(nodes())
+    except ConfigurationError as error:
+        details = {
+            'invalid_password': 'LAVALINK_PASSWORD muss mit dem privaten Serverpasswort übereinstimmen und mindestens 16 Zeichen haben. Ein öffentliches Standardpasswort wird nicht verwendet.',
+            'invalid_host': 'LAVALINK_HOST muss eine Serveradresse ohne Pfad, eingebettete Zugangsdaten oder zusätzliche Parameter sein.',
+            'invalid_port': 'Der Lavalink-Port muss eine Zahl von 1 bis 65535 sein.',
+            'conflicting_ports': 'Der Port in LAVALINK_HOST und LAVALINK_PORT widersprechen sich. Nur einen Port eintragen oder beide angleichen.',
+            'tls_required': 'Externe Lavalink-Verbindungen benötigen HTTPS. Lokales HTTP benötigt die ausdrückliche private Freigabe.',
+            'invalid_tls_setting': 'LAVALINK_SECURE erwartet true oder false.',
+        }
+        return dict(base, code=error.code, fields=error.fields, detail=details[error.code])
+    if not configured:
+        return dict(base, code='not_configured', fields=['LAVALINK_HOST', 'LAVALINK_PASSWORD'],
+                    detail='Kein Musikserver eingerichtet. Die aktuelle Infynix-start.py richtet bei leerem LAVALINK_HOST einen privaten lokalen Lavalink ein. Alternativ Host und passendes privates Passwort eines eigenen HTTPS-Servers beim Bot eintragen. Warten allein behebt das nicht.')
+    code = 'connecting' if phase == 'connecting' or any(str(s).upper() == 'CONNECTING' for s in states.values()) else 'disconnected'
+    return dict(base, configured=True, code=code,
+                detail='Die Verbindung zum Musikserver wird aufgebaut.' if code == 'connecting' else 'Lavalink ist eingerichtet, aber nicht verbunden. Im Bot-Log Erreichbarkeit, TLS und übereinstimmende Passwörter prüfen.')
+
+
+def user_message(guild_id=None):
+    from utils import guild_locale
+    code = diagnostic()['code']
+    german = guild_locale.language(guild_id) == 'de'
+    if code == 'not_configured' or code.startswith('invalid_') or code in ('tls_required', 'conflicting_ports'):
+        return ('Die Musikwiedergabe ist noch nicht korrekt eingerichtet. Der Bot-Betreiber muss den Musikserver verbinden; bloßes Warten behebt das nicht.' if german else
+                'Music playback is not set up correctly yet. The bot operator needs to connect the music server; waiting alone will not fix this.')
+    if code == 'local_setup_failed':
+        return ('Der lokale Musikserver konnte nicht starten. Bitte den Bot-Betreiber informieren; der übrige Bot ist verfügbar.' if german else
+                'The local music server could not start. Please contact the bot operator; the rest of the bot is available.')
+    return ('Die Verbindung zum Musikserver ist gerade nicht bereit. Bitte später erneut versuchen; bei anhaltenden Problemen den Bot-Betreiber informieren.' if german else
+            'The music server connection is not ready. Please try again later; if this continues, contact the bot operator.')
+
+
+def spotify_unavailable(query):
+    if os.getenv('CLOUDTIX_LOCAL_LAVALINK_STATUS') != 'ready':
+        return False
+    try:
+        is_spotify = str(query).startswith('spotify:') or urlsplit(str(query)).hostname in {'open.spotify.com', 'spotify.link'}
+    except ValueError:
+        return False
+    return bool(is_spotify and not (os.getenv('SPOTIFY_CLIENT_ID', '').strip() and os.getenv('SPOTIFY_CLIENT_SECRET', '').strip()))
+
+
+def spotify_message(guild_id=None):
+    from utils import guild_locale
+    return ('Spotify-Links sind auf diesem Musikserver noch nicht eingerichtet. Bitte den Bot-Betreiber informieren. Du kannst stattdessen einen Titelnamen, YouTube- oder SoundCloud-Link verwenden.'
+            if guild_locale.language(guild_id) == 'de' else
+            'Spotify links are not configured on this music server yet. Please contact the bot operator. You can use a song title, YouTube link or SoundCloud link instead.')

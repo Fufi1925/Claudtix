@@ -10,7 +10,7 @@ import runpy
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[2]
-BLOCKED = {".git", ".venv", "__pycache__", "node_modules", ".next", "standalone", "jsondb", "instructions", "backups", "db", "data", "tests"}
+BLOCKED = {".git", ".venv", ".lavalink-runtime", "__pycache__", "node_modules", ".next", "standalone", "jsondb", "instructions", "backups", "db", "data", "tests"}
 SUFFIXES = {".db", ".sqlite", ".sqlite3", ".key", ".pem", ".p12", ".pfx", ".log", ".pyc", ".zip", ".exe"}
 
 

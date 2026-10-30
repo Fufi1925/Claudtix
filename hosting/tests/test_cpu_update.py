@@ -49,7 +49,8 @@ class UpdateTests(unittest.TestCase):
         for name in ('bot/api/trusted_actor.py','bot/utils/security_keys.py','bot/utils/signed_claims.py',
                      'bot/api/archive_security.py','bot/utils/privacy_tombstones.py','requirements-release.lock',
                      'bot/requirements.txt','hosting/wispbyte/bootstrap.py',
-                     'bot/assets/support-footer.gif','bot/assets/emojis/cloudtix/playback/channel.png'):
+                     'bot/assets/support-footer.gif','bot/assets/emojis/cloudtix/playback/channel.png',
+                     'hosting/wispbyte/local_lavalink.py','hosting/wispbyte/lavalink-pins.json'):
             self.assertIn(name,m.CPU_FILES)
         assets=ROOT/'bot/assets/emojis/cloudtix'
         for entry in json.loads((assets/'playback/emojis.json').read_text())['emojis']:

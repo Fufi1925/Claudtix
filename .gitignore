@@ -99,3 +99,6 @@ artifacts/
 
 # Private Infynix startup key registry and retained previous identities.
 .security-start/
+
+# Private local music password, verified binary cache and runtime logs.
+.lavalink-runtime/

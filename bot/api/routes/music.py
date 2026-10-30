@@ -107,22 +107,8 @@ def _lavalink_state() -> dict:
     Verbindung zum Audio-Dienst.
     """
 
-    try:
-        import wavelink
-
-        nodes = list(wavelink.Pool.nodes.values())
-    except Exception:  # noqa: BLE001
-        return {"ready": False, "detail": "wavelink ist nicht geladen."}
-
-    if not nodes:
-        return {
-            "ready": False,
-            "detail": (
-                "Kein Lavalink-Knoten verbunden. Ohne ihn kann der Bot keine "
-                "Musik abspielen — setze LAVALINK_HOST in Railway."
-            ),
-        }
-    return {"ready": True, "detail": f"{len(nodes)} Knoten verbunden."}
+    from utils.lavalink_config import diagnostic
+    return diagnostic()
 
 
 def _player_for(bot, guild_id: int):
@@ -362,16 +348,17 @@ async def _resolve(query: str) -> list[dict]:
         raise HTTPException(503, "Der Musik-Dienst ist nicht geladen.")
 
     try:
-        if not wavelink.Pool.nodes:
-            raise HTTPException(
-                503,
-                "Kein Lavalink-Knoten verbunden — ohne ihn lassen sich keine "
-                "Titel suchen. Bitte LAVALINK_HOST in Railway prüfen.",
-            )
+        state = _lavalink_state()
+        if not state['ready']:
+            raise HTTPException(503, state['detail'])
     except HTTPException:
         raise
     except Exception:  # noqa: BLE001
         raise HTTPException(503, "Der Musik-Dienst ist nicht erreichbar.")
+
+    from utils.lavalink_config import spotify_unavailable, spotify_message
+    if spotify_unavailable(query):
+        raise HTTPException(422, spotify_message())
 
     try:
         results = await wavelink.Playable.search(query)

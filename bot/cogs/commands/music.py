@@ -16,6 +16,7 @@ import os
 import random
 import discord
 from utils import emoji as player_icons, guild_locale
+from utils import lavalink_config
 from utils.emoji import FORWARD, HANDSHAKE, ICONLOAD, ICONS_MUSIC, ICONS_PAUSE, ICONS_WARNING_ALT1, MUSICSTOP_ICONS, MUSIC_ALT1, MUTE, REWIND, REWIND_ALT1, SHUFFLE, SKIP, STAR, TICK, WARNING, ZMUSICPAUSE, ZPLUS, ZUNMUTE
 from discord.ext import commands, tasks
 import datetime
@@ -173,9 +174,7 @@ class SearchResultView(LayoutView):
             # interaction, or the button just spins.
             if not self.ctx.voice_client and not Music.music_ready():
                 await interaction.response.send_message(
-                    f"{WARNING} The music server is not reachable right now, "
-                    "so playback is unavailable. Please try again in a few "
-                    "minutes.",
+                    f"{WARNING} {lavalink_config.user_message(getattr(interaction, 'guild_id', None))}",
                     ephemeral=True,
                 )
                 return
@@ -449,6 +448,8 @@ class Music(commands.Cog):
         self._lavalink_tasks: list[asyncio.Task] = []
         self._lavalink_nodes: list[wavelink.Node] = []
         self._lavalink_sessions: list[aiohttp.ClientSession] = []
+        self._lavalink_lock = asyncio.Lock()
+        self._lavalink_retry_after = 0.0
 
     async def cog_check(self, ctx):
         if ctx.voice_client is not None and not isinstance(ctx.voice_client, wavelink.Player):
@@ -785,6 +786,12 @@ class Music(commands.Cog):
         self._settings_cache.pop(guild_id, None)
 
     async def connect_nodes(self) -> None:
+        async with self._lavalink_lock:
+            if self.music_ready() or time.monotonic() < self._lavalink_retry_after:
+                return
+            await self._connect_nodes()
+
+    async def _connect_nodes(self) -> None:
         await self.client.wait_until_ready()
 
         # wavelink's retry logging is quietened centrally, in
@@ -802,6 +809,20 @@ class Music(commands.Cog):
             return
         if not candidates:
             print("[music] No Lavalink configured; music commands remain available and report the missing connection.")
+            return
+        self._lavalink_retry_after = time.monotonic() + 30
+        if self._lavalink_nodes:
+            # A health sweep must never create another node/session while
+            # wavelink's own connection attempt is still alive.
+            if any(not task.done() for task in self._lavalink_tasks):
+                return
+            for node in self._lavalink_nodes:
+                if getattr(node.status, 'name', '') != 'DISCONNECTED':
+                    continue
+                call = (wavelink.Pool.reconnect() if node.identifier in wavelink.Pool.nodes
+                        else wavelink.Pool.connect(nodes=[node], client=self.client, cache_capacity=None))
+                task = asyncio.create_task(call)
+                self._lavalink_tasks.append(task)
             return
 
         # wavelink retries on its own: Pool.connect() awaits
@@ -844,7 +865,7 @@ class Music(commands.Cog):
                     print(f"[music] Lavalink node connected: {uri}")
                     return
                 if task.done() and task.exception() is not None:
-                    print(f"[music] {uri} failed: {task.exception()}")
+                    print(f"[music] Node connection failed ({type(task.exception()).__name__}); check the private server configuration.")
                     failed = True
                     break
                 await asyncio.sleep(0.5)
@@ -852,7 +873,7 @@ class Music(commands.Cog):
             if not failed:
                 print(f"[music] {uri} did not answer in time, trying the next one.")
 
-        print("[music] No Lavalink node reachable; music commands are disabled "
+        print("[music] Lavalink is not reachable; music commands are disabled "
               "until one answers. wavelink keeps retrying in the background. "
               "Set LAVALINK_HOST / LAVALINK_PASSWORD to use your own server.")
 
@@ -915,9 +936,7 @@ class Music(commands.Cog):
         if self.music_ready():
             return True
         await ctx.send(view=CV2(
-            f"{WARNING} The music server is not reachable right now, "
-            "so playback is unavailable. This usually clears up on its "
-            "own -- please try again in a few minutes."
+            f"{WARNING} {lavalink_config.user_message(getattr(getattr(ctx, 'guild', None), 'id', None))}"
         ))
         return False
 
@@ -1060,6 +1079,9 @@ class Music(commands.Cog):
         # Checked before connecting: wavelink resolves the node inside
         # Player.__init__, so connect() raises before we could catch it.
         if not await self.require_music(ctx):
+            return
+        if lavalink_config.spotify_unavailable(query):
+            await ctx.send(view=CV2(lavalink_config.spotify_message(getattr(getattr(ctx, 'guild', None), 'id', None))))
             return
 
         # Drei Dinge vor dem Verbinden, die der Fix davor offen liess.
@@ -1733,11 +1755,7 @@ class Music(commands.Cog):
         """
 
         if not self.music_ready():
-            return None, (
-                "Kein Lavalink-Knoten verbunden — ohne ihn kann der Bot "
-                "keine Musik abspielen. Bitte LAVALINK_HOST in Railway "
-                "prüfen."
-            )
+            return None, lavalink_config.diagnostic()['detail']
 
         guild = channel.guild
         existing = None

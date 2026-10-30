@@ -11,6 +11,11 @@ on:
       - bot/utils/bot_permissions.py
       - bot/utils/account_preferences.py
       - bot/utils/advertising_banner.py
+      - bot/utils/lavalink_config.py
+      - bot/utils/feature_services.py
+      - bot/api/routes/music.py
+      - hosting/wispbyte/local_lavalink.py
+      - hosting/wispbyte/lavalink-pins.json
       - bot/utils/application_emojis.py
       - bot/utils/support_case_views.py
       - bot/assets/emojis/cloudtix/playback/**
@@ -92,6 +97,7 @@ jobs:
           git config maintenance.auto false
           git fetch --depth=1 origin "$SOURCE_SHA"
           git checkout --detach FETCH_HEAD
+          git fetch --depth=1 origin 4f44149385cc3b75dbbddd80b5bed92a7b7337e1
           git fetch --depth=1 origin c36a8c0054957a8e06d52d5a323d749a5c859a13
           git fetch --depth=1 origin 14ed214b8bb5b17ab6183c487abc7dc981171d9f
           git fetch --depth=1 origin f2ca652c941a4627684875f2552143be30bb4c82
@@ -116,6 +122,7 @@ jobs:
           python3 -m pip install --disable-pip-version-check aiosqlite==0.22.1
           python3 bot/tests/test_async_workers.py
           python3 hosting/tests/test_cpu_update.py
+          python3 hosting/tests/test_local_lavalink.py
           python3 bot/tests/test_cpu_sample.py
       - name: Create source-only update and pinned starter
         run: |

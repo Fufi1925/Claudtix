@@ -323,7 +323,8 @@ class FeatureServices:
         if not flags.is_enabled("music_node_failover"):
             return
 
-        connected = any("connect" in state.lower() for state in nodes.values())
+        from utils.lavalink_config import connected as is_connected
+        connected = any(is_connected(state) for state in nodes.values())
         if nodes and not connected:
             await self._reconnect_lavalink()
 

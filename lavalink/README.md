@@ -1,228 +1,107 @@
-# Eigener Lavalink-Server
+# Musikserver für CloudTIX auf Infynix
 
-Musik läuft über einen Lavalink-Server. Der Bot bringt keinen mit — er
-verbindet sich zu einem.
+Der aktuelle persönliche Infynix-Starter startet einen privaten Lavalink direkt
+im vorhandenen Bot-Container. Ein zusätzlicher Hosting-Anbieter und manuell
+eingetragene Lavalink-Zugangsdaten sind dafür nicht erforderlich.
 
-Die öffentlichen Server, die als Rückfall eingetragen sind, sind
-kostenlos und werden von vielen Bots geteilt. Gemessen: **etwa vier
-Suchen, dann kommt eine Weile lang nichts mehr** (HTTP 429). Für einen
-Bot auf 23 Servern reicht das nicht.
+## Automatische lokale Einrichtung
 
-Diese Anleitung richtet einen eigenen ein. Danach gibt es keine
-Ratenbegrenzung außer der eigenen.
+1. Bot stoppen und die aktuelle persönliche Datei als `/home/container/start.py`
+   einsetzen. `MAIN FILE` bleibt `start.py`.
+2. Bot starten. Wenn kein eigener `LAVALINK_HOST` eingerichtet ist, lädt der
+   Starter einmalig rund 160 MB offizieller, SHA256-geprüfter Java-/Lavalink-
+   und Plugin-Pakete. Voraussetzungen: der vorhandene Infynix-Alpine-Container
+   mit x86_64, seine bereits installierte native Laufzeit und ausreichend
+   freier Serverplatz für Download und Entpacken.
+3. Im Log erscheint nach erfolgreicher Einrichtung:
+   `[Musik] Privater Lavalink bereit: nur Loopback ...`.
+   Nach dem Discord-Login bestätigt der Bot die tatsächliche Node-Verbindung.
+4. Zunächst einen Titelnamen, YouTube- oder SoundCloud-Link verwenden.
 
----
+Der Musikserver bindet ausschließlich an `127.0.0.1` auf einem intern gewählten
+Port. Dafür muss kein öffentlicher Port im Panel freigegeben werden. Der
+Starter erzeugt ein zufälliges Passwort und speichert es privat unter
+`.lavalink-runtime/private.json` (Modus 0600). Der Bot erhält dieselben Werte
+nur in seiner Laufzeitumgebung. Das vorhandene `.env` wird nicht überschrieben.
+Java erhält weder Discord-Token noch Datenbank- oder Dashboard-Secrets.
 
-## Weg 1 — Railway (empfohlen)
+Der Java-Heap ist auf 384 MiB begrenzt; die gesamte Java-Prozessbelegung kann
+darüber liegen. Der Musikprozess endet mit dem Bot. Pakete werden beim nächsten
+Start geprüft und wiederverwendet. Ein fehlgeschlagener Musikstart stoppt
+API, Support-Warteraum und übrige Bot-Funktionen nicht.
 
-Der Bot läuft bereits auf Railway. Ein zweiter Dienst im selben Projekt
-redet über das interne Netz mit ihm — kein öffentlicher Zugang nötig,
-und der Datenverkehr zählt nicht als ausgehend.
+Vorhandene eigene Lavalink-Hosts bleiben unverändert aktiv. Ausschließlich
+exakt bekannte, inzwischen entfernte öffentliche Standardknoten mit ihrem
+alten Standardpasswort werden durch den privaten lokalen Dienst ersetzt;
+sie werden nicht kontaktiert. Ein bewusster Verzicht bleibt möglich:
+`CLOUDTIX_LOCAL_LAVALINK=false` beim Bot setzen.
 
-### 1. Dienst anlegen
+## Bereits vorhandener eigener Musikserver
 
-Im **selben Railway-Projekt** wie der Bot:
+Beim Bot auf Infynix, **nicht bei Vercel**, die tatsächlichen Angaben des
+eigenen Lavalink-Anbieters eintragen:
 
-**New** → **GitHub Repo** → dasselbe Repo auswählen.
-
-### 2. Auf diesen Ordner zeigen
-
-**Settings** → **Build**:
-
-| Feld | Wert |
-|---|---|
-| Dockerfile Path | `lavalink/Dockerfile` |
-
-> Wichtig: ohne diesen Eintrag baut Railway das Haupt-Dockerfile und
-> startet aus Versehen einen zweiten Bot. `railway.toml` gilt für alle
-> Dienste im Repo, deshalb steht der Pfad dort bewusst nicht drin.
-
-### 2b. Neustart-Regel prüfen
-
-`railway.toml` liegt im Repo-Stammverzeichnis und gilt für **jeden**
-Dienst daraus — also auch für diesen. Dort steht:
-
-```toml
-restartPolicyType = "ON_FAILURE"
-restartPolicyMaxRetries = 5
+```dotenv
+LAVALINK_HOST=https://DEINE-LAVALINK-DOMAIN
+LAVALINK_PASSWORD=DAS_TATSAECHLICHE_PRIVATE_SERVERPASSWORT
+LAVALINK_SECURE=true
+LAVALINK_PORT=
 ```
 
-Heißt: Startet Lavalink fünfmal hintereinander nicht (etwa weil das
-Passwort noch fehlt), gibt Railway auf und der Dienst bleibt **dauerhaft
-aus** — auch nachdem du die Variable nachgetragen hast. Dann einmal von
-Hand **Redeploy** drücken.
+Die Adresse ist ein Lavalink-v4-Endpunkt. Sie ist weder die Discord-Bot-ID
+noch die Infynix-SFTP-Adresse oder die Dashboard-Adresse. Das Passwort muss
+auf Client und Server übereinstimmen und mindestens 16 Zeichen haben.
+Ein zufälliges neues Passwort nur beim Bot einzutragen ändert das Passwort
+des entfernten Servers nicht.
 
-### 3. Variablen setzen
+Wenn der Host bereits einen Port enthält, `LAVALINK_PORT` leer lassen oder
+denselben Port verwenden. Ein anderer separater Port wird ausdrücklich als
+Konfigurationsfehler angezeigt. Externe Verbindungen benötigen HTTPS.
+Unverschlüsseltes HTTP ist nur für ausdrücklich freigegebene lokale Adressen
+erlaubt; der automatische Starter richtet dies für seinen Loopback-Dienst ein.
 
-**Variables** beim **Lavalink-Dienst**:
+## Spotify-Links
 
-```
-LAVALINK_SERVER_PASSWORD = <ein langes zufälliges Passwort>
-```
+Spotify ist unabhängig von der Lavalink-Verbindung. Ein verbundener Node
+garantiert weder Zugriff auf Spotify-Playlists noch die Verfügbarkeit eines
+bestimmten YouTube-Titels.
 
-Ein Passwort erzeugen:
+Für Spotify-Auflösung im lokalen Node eine eigene Spotify-Entwickleranwendung
+verwenden und beim Bot die zugehörigen Variablen hinterlegen:
 
-```bash
-openssl rand -base64 32
-```
-
-### 4. Internen Namen merken
-
-**Settings** → **Networking** → **Private Networking**. Dort steht ein
-Name wie `lavalink.railway.internal`.
-
-### 5. Den Bot darauf zeigen
-
-**Variables** beim **Bot-Dienst** (nicht beim Lavalink-Dienst):
-
-```
-LAVALINK_HOST     = lavalink.railway.internal
-LAVALINK_PORT     = 2333
-LAVALINK_SECURE   = false
-LAVALINK_PASSWORD = <dasselbe Passwort wie oben>
+```dotenv
+SPOTIFY_CLIENT_ID=DEINE_SPOTIFY_CLIENT_ID
+SPOTIFY_CLIENT_SECRET=DEIN_SPOTIFY_CLIENT_SECRET
 ```
 
-`LAVALINK_SECURE = false` ist richtig: das interne Netz ist nicht
-öffentlich, deshalb gibt es dort kein HTTPS. Das Passwort muss auf
-beiden Seiten **identisch** sein.
+Nach dem Neustart aktiviert der Starter den Spotify-Teil des LavaSrc-Plugins.
+Spotify-Berechtigungen, API-Kontingente und die Freigabe einzelner Playlists
+gelten weiterhin. Ohne diese Angaben antwortet der Bot auf Spotify-Links mit
+einer eigenen Einrichtungsnachricht und bietet Titelnamen, YouTube oder
+SoundCloud als Alternative an. Spotify-Audio wird durch eine verfügbare
+Audioquelle aufgelöst; es wird nicht direkt von Spotify gestreamt.
 
-### 6. Neu starten und im Log nachsehen
+## Status und Fehlersuche
 
-Nach dem Neustart des Bots steht dort:
+- **Nicht eingerichtet:** Kein Host und noch kein lokaler Server. Aktuellen
+  Infynix-Starter installieren oder einen eigenen Endpunkt konfigurieren.
+- **Konfiguration ungültig:** Das Dashboard nennt die betroffenen Variablen,
+  beispielsweise ein unzulässiges Passwort oder widersprüchliche Ports;
+  geheime Werte werden nicht angezeigt.
+- **Lokale Einrichtung fehlgeschlagen:** Start-Log, freien Serverplatz und
+  gegebenenfalls `.lavalink-runtime/console.log` prüfen. Private Logs und die
+  Passwortdatei nicht öffentlich hochladen.
+- **Verbindung unterbrochen:** Tatsächliche Node-Erreichbarkeit prüfen.
+  `DISCONNECTED` und `CONNECTING` zählen nicht als `CONNECTED`. Der vorhandene
+  Failover verwendet laufende Verbindungsversuche wieder.
 
-```
-[music] Lavalink node connected: http://lavalink.railway.internal:2333
-```
+Öffentliche Ersatzknoten oder bekannte Standardpasswörter werden nicht
+verwendet. Auch ein eigener Lavalink beseitigt keine Limits der Musikanbieter
+oder Discord. Ein lokaler Start allein ist kein Nachweis für eine erfolgreiche
+Wiedergabe in einem echten Discord-Sprachkanal.
 
-Steht dort stattdessen `did not answer in time`, siehe unten.
-
----
-
-## Weg 2 — Kostenloser öffentlicher Server
-
-Wenn Railway (noch) nicht sein soll: Es sind bereits zwei öffentliche
-Server als Rückfall eingetragen. **Du musst nichts tun** — sie werden
-automatisch benutzt, wenn `LAVALINK_HOST` leer ist.
-
-Nachteil ist die Ratenbegrenzung. Für Ausprobieren reicht es, für den
-Dauerbetrieb nicht.
-
-Andere öffentliche Server findest du in der
-[Lavalink-Serverliste](https://lavalink.darrennathanael.com/).
-Prüfe vor dem Eintragen, ob er wirklich läuft:
-
-```bash
-curl -s -o /dev/null -w "%{http_code}\n" \
-  "https://DEIN-SERVER/v4/info" \
-  -H "Authorization: DAS-PASSWORT"
-```
-
-`200` heißt gut. `403` heißt falsches Passwort. `404` oder `500` heißt:
-Finger weg, der ist kaputt — genau daran hing der Ausfall vorher.
-
----
-
-## Weg 3 — Auf einem eigenen Server
-
-Nur wenn du schon einen Server (VPS, Root-Server) hast.
-
-Benötigt **Java 17 oder neuer**:
-
-```bash
-java -version
-```
-
-Dann:
-
-```bash
-mkdir -p ~/lavalink && cd ~/lavalink
-curl -LO https://github.com/lavalink-devs/Lavalink/releases/download/4.2.2/Lavalink.jar
-# Diese application.yml aus dem Repo daneben legen
-export LAVALINK_SERVER_PASSWORD="<dein Passwort>"
-java -jar Lavalink.jar
-```
-
-Damit es einen Neustart überlebt, gehört das in einen systemd-Dienst.
-
-Im Bot dann:
-
-```
-LAVALINK_HOST     = deine-server-ip-oder-domain
-LAVALINK_PORT     = 2333
-LAVALINK_SECURE   = false
-LAVALINK_PASSWORD = <dein Passwort>
-```
-
-Bei einer Domain mit HTTPS davor: `LAVALINK_SECURE = true` und
-`LAVALINK_PORT` weglassen.
-
----
-
-## Spotify-Links (optional)
-
-Ohne das hier funktionieren Spotify-Links **nicht**. YouTube und
-SoundCloud gehen auch ohne.
-
-1. Auf [developer.spotify.com](https://developer.spotify.com/dashboard)
-   anmelden → **Create app**. Name und Beschreibung sind egal,
-   Redirect-URI `http://localhost` reicht.
-2. Client ID und Client Secret kopieren.
-3. Beim **Lavalink-Dienst** setzen:
-   ```
-   SPOTIFY_CLIENT_ID     = ...
-   SPOTIFY_CLIENT_SECRET = ...
-   ```
-4. In `application.yml` unter `lavasrc.sources` `spotify: false` auf
-   `true` ändern und neu bereitstellen.
-
-Spotify streamt nicht selbst. Der Titel wird erkannt und dann von
-YouTube abgespielt — deshalb muss YouTube vorher funktionieren.
-
----
-
-## Wenn etwas nicht geht
-
-**`did not answer in time` im Bot-Log**
-
-Der Bot erreicht den Server nicht. Prüfen:
-- Läuft der Lavalink-Dienst? (Railway → Deployments → grün?)
-- Stimmt `LAVALINK_HOST` genau mit dem internen Namen überein?
-- Steht `LAVALINK_SECURE` bei internem Netz auf `false`?
-
-**`Unauthorized` oder `403` im Lavalink-Log**
-
-Die Passwörter stimmen nicht überein. `LAVALINK_PASSWORD` beim Bot muss
-Zeichen für Zeichen gleich `LAVALINK_SERVER_PASSWORD` beim Lavalink sein
-— auch keine Leerzeichen am Ende.
-
-**Der Server läuft, aber YouTube spielt nicht**
-
-Das youtube-source-Plugin konnte nicht laden. Im Lavalink-Log steht
-dann etwas zu `youtube-plugin`. Meist ist die Version veraltet:
-[aktuelle Version nachsehen](https://github.com/lavalink-devs/youtube-source/releases)
-und in `application.yml` eintragen.
-
-**„The music server is busy right now"**
-
-Das ist die Ratenbegrenzung der öffentlichen Server — Weg 1 löst es.
-
----
-
-## Was hier ungetestet ist
-
-Ehrlich gesagt: Diese Dateien wurden **nicht laufend getestet**. In der
-Umgebung, in der sie entstanden sind, gibt es weder Docker noch Java 17,
-also ließ sich Lavalink nicht wirklich starten.
-
-Was geprüft wurde:
-
-- Das Docker-Image `ghcr.io/lavalink-devs/lavalink:4` existiert, und
-  sein Arbeitsverzeichnis ist tatsächlich `/opt/Lavalink` (aus der
-  Image-Konfiguration ausgelesen, nicht angenommen).
-- Beide Plugin-Dateien sind unter den angegebenen Versionen wirklich
-  abrufbar (HTTP 200 von `maven.lavalink.dev`).
-- Die `application.yml` ist gültiges YAML.
-- Lavalink 4.2.2 ist die aktuelle Fassung.
-
-Was das nicht abdeckt: ob Lavalink mit genau dieser Konfiguration
-hochkommt. Wenn beim ersten Start etwas klemmt, schick mir das Log.
+Die portable Laufzeit wurde mit Lavalink 4.2.2, Temurin-JRE 21.0.13,
+youtube-plugin 1.18.2 und LavaSrc 4.8.3 in Alpine geprüft: tatsächlicher
+HTTP-Status, erzwungene Authentifizierung, WebSocket-Ready, Bindung nur an
+Loopback und Beendigung des Prozesses. Keine echten Discord-Nachrichten
+oder Sprachverbindungen wurden erzeugt.

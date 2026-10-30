@@ -274,7 +274,9 @@ def main():
     backup_code = run_child([sys.executable, str(ROOT / "tools/aiven_deploy_backup.py"), "--before-start"], cwd=ROOT, env=values)
     if backup_code:
         raise SetupError("Die verifizierte Vorstartsicherung ist fehlgeschlagen; der Bot wird nicht gestartet.")
-    return run_child([sys.executable, "university_bot.py"], cwd=ROOT / "bot", env=values)
+    from local_lavalink import managed
+    with managed(ROOT, values):
+        return run_child([sys.executable, "university_bot.py"], cwd=ROOT / "bot", env=values)
 
 
 if __name__ == "__main__":
