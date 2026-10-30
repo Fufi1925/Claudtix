@@ -1,0 +1,94 @@
+{
+  "date": "2026-10-30",
+  "reported_failure": "youtube-source 1.18.2: All clients failed to load the item; This video requires login",
+  "boundary": "Sanitized synthetic playback events and OAuth log fixtures; official public SoundCloud metadata; real Alpine Lavalink without any Google/Discord account, networking disabled in the container.",
+  "tests": [
+    {
+      "test": "test_music_playback_failures.py",
+      "exit_code": 0,
+      "wall_seconds": 0.9461690009920858
+    },
+    {
+      "test": "test_spotify_public.py",
+      "exit_code": 0,
+      "wall_seconds": 0.7348478210042231
+    },
+    {
+      "test": "test_music_dashboard.py",
+      "exit_code": 0,
+      "wall_seconds": 4.065909699987969
+    },
+    {
+      "test": "test_music_join.py",
+      "exit_code": 0,
+      "wall_seconds": 0.5157685140002286
+    },
+    {
+      "test": "test_runtime_recovery.py",
+      "exit_code": 0,
+      "wall_seconds": 0.5356944579980336
+    },
+    {
+      "test": "test_playback_emojis.py",
+      "exit_code": 0,
+      "wall_seconds": 0.5541823819949059
+    },
+    {
+      "test": "test_music_node.py",
+      "exit_code": 0,
+      "wall_seconds": 0.42228502601210494
+    }
+  ],
+  "playback_behavior_tests": 21,
+  "private_local_runtime_tests": 14,
+  "updater_tests": 7,
+  "real_alpine": {
+    "real_alpine_start": true,
+    "version": "4.2.2",
+    "plugins": [
+      "lavasrc-plugin",
+      "youtube-plugin"
+    ],
+    "sources": [
+      "soundcloud",
+      "bandcamp",
+      "youtube",
+      "http"
+    ],
+    "authentication_required": true,
+    "real_websocket_ready": true,
+    "loopback_only": true,
+    "soundcloud_preview_filter_configured": true,
+    "process_stopped_with_bot": true
+  },
+  "public_soundcloud_probe": {
+    "url": "https://soundcloud.com/katyperry/firework",
+    "title": "Firework",
+    "policy": "SNIP",
+    "duration_ms": 30000,
+    "full_duration_ms": 227944,
+    "all_transcodings_snipped": true,
+    "login_used": false
+  },
+  "youtube_documentation": "https://github.com/lavalink-devs/youtube-source/blob/1.18.2/README.md#using-oauth-tokens",
+  "oauth_parser_reference": "https://github.com/lavalink-devs/youtube-source/blob/1.18.2/common/src/main/java/dev/lavalink/youtube/http/YoutubeOauth2Handler.java",
+  "behavior": [
+    "TrackStart alone cannot display a playing panel; positive connected playerUpdate audio position is required.",
+    "Failed panel is replaced with source status; voice status is cleared.",
+    "YouTube login requirements temporarily exclude that source for 15 minutes on the affected node.",
+    "SoundCloud preview filtering is enabled in the actual local node configuration.",
+    "Official YouTube device authorization is optional and disabled by default.",
+    "Only the official device URL/code is relayed; refresh tokens are atomically stored with mode 0600 and passed only to Java.",
+    "Google account consent must be completed by the user in their browser; no account was authorized in these tests."
+  ],
+  "source_hashes": {
+    "bot/cogs/commands/music.py": "c4edbe2567c4d68e2086a301ef1713d42c0fece5ff3900231138224a0320c8e6",
+    "bot/api/routes/music.py": "fe8a117271a177f328a87e940d815b79cedbd8738b3fc9b9d31dd58c94385ebb",
+    "bot/utils/spotify_public.py": "519c9ffdbd78a344dbd820ed4fe7a64c0a41a8fb235708df4f504b41b3662167",
+    "hosting/wispbyte/local_lavalink.py": "64b1a9deb21d969a9655468256d81a7804bb108dc601a7b1abff23433baaa1e3"
+  },
+  "real_youtube_authorization_verified": false,
+  "real_discord_playback_verified": false,
+  "remote_infynix_installation_verified": false,
+  "frontend_changed": false
+}

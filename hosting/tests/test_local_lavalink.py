@@ -1,4 +1,5 @@
 """Offline safety boundaries for the portable private music server."""
+from contextlib import redirect_stdout
 import hashlib
 import importlib.util
 import io
@@ -61,8 +62,63 @@ class LocalMusicTests(unittest.TestCase):
         self.assertEqual(config['server'], {'address':'127.0.0.1','port':2333})
         self.assertEqual(config['lavalink']['server']['password'], '${LAVALINK_SERVER_PASSWORD}')
         self.assertFalse(config['lavalink']['server']['sources']['twitch'])
+        self.assertTrue(config['lavalink']['server']['soundcloudFilterOutPreviewTracks'])
+        self.assertNotIn('oauth',config['plugins']['youtube'])
         self.assertFalse(config['plugins']['lavasrc']['sources']['spotify'])
         self.assertTrue(local.configuration(2333,True)['plugins']['lavasrc']['sources']['spotify'])
+
+    def test_youtube_oauth_is_opt_in_and_stored_token_uses_environment_placeholder(self):
+        setup=local.configuration(2333,youtube_setup=True)
+        self.assertIn('TV',setup['plugins']['youtube']['clients'])
+        self.assertEqual(setup['plugins']['youtube']['oauth'],{'enabled':True,'skipInitialization':False})
+        stored=local.configuration(2333,youtube_auth=True)
+        self.assertEqual(stored['plugins']['youtube']['oauth']['refreshToken'],'${YOUTUBE_REFRESH_TOKEN}')
+        self.assertTrue(stored['plugins']['youtube']['oauth']['skipInitialization'])
+        self.assertNotIn('dev.lavalink.youtube.http.YoutubeOauth2Handler',stored['logging']['level'])
+
+    def test_only_official_device_url_and_user_code_are_relayed_not_tokens(self):
+        output=io.StringIO()
+        with redirect_stdout(output):
+            local.oauth_line(self.root,'OAUTH INTEGRATION: To give youtube-source access to your account, go to https://evil.test/device and enter code ABCD-EFGH')
+            self.assertEqual(output.getvalue(),'')
+            local.oauth_line(self.root,'OAUTH INTEGRATION: To give youtube-source access to your account, go to https://www.google.com/device and enter code ABCD-EFGH')
+        self.assertIn('https://www.google.com/device',output.getvalue())
+        self.assertIn('ABCD-EFGH',output.getvalue())
+
+    def test_refresh_token_is_private_stable_and_not_printed(self):
+        token='SYNTHETIC_PRIVATE_REFRESH_TOKEN_ONLY_FOR_TEST'
+        output=io.StringIO()
+        with redirect_stdout(output):
+            self.assertTrue(local.oauth_line(self.root,'OAUTH INTEGRATION: Token retrieved successfully. Store your refresh token as this can be reused. ('+token+')'))
+        self.assertNotIn(token,output.getvalue())
+        self.assertEqual(local.youtube_token(self.root),token)
+        self.assertEqual((self.root/'youtube-auth.json').stat().st_mode & 0o777,0o600)
+        self.assertEqual(list(self.root.glob('.youtube-auth-*')),[])
+        env={'YOUTUBE_REFRESH_TOKEN':token,'TOKEN':'synthetic-discord-secret','DASHBOARD_API_KEY':'synthetic-api-secret'}
+        child=local.child_environment(env,'synthetic-node-password')
+        self.assertEqual(child['YOUTUBE_REFRESH_TOKEN'],token)
+        self.assertNotIn('TOKEN',child);self.assertNotIn('DASHBOARD_API_KEY',child)
+
+    def test_youtube_auth_does_not_follow_symlinks_or_replace_invalid_private_state(self):
+        outside=self.root/'outside';outside.write_text('preserve fixture')
+        (self.root/'youtube-auth.json').symlink_to(outside)
+        with self.assertRaises(local.LocalSetupError):local.youtube_token(self.root)
+        with self.assertRaises(local.LocalSetupError):
+            local.oauth_line(self.root,'Token retrieved successfully. Store your refresh token as this can be reused. (SYNTHETIC_PRIVATE_REFRESH_TOKEN_ONLY_FOR_TEST)')
+        self.assertEqual(outside.read_text(),'preserve fixture')
+        (self.root/'youtube-auth.json').unlink()
+        (self.root/'youtube-auth.json').write_text('{"refresh_token":"invalid"}')
+        with self.assertRaises(local.LocalSetupError):local.youtube_token(self.root)
+        self.assertEqual(json.loads((self.root/'youtube-auth.json').read_text())['refresh_token'],'invalid')
+
+    def test_oauth_cancel_and_shutdown_end_watcher_without_saving_secrets(self):
+        import threading
+        (self.root/'console.log').write_text('OAUTH INTEGRATION: Account linking was denied. OAuth integration has been canceled.\n')
+        with redirect_stdout(io.StringIO()):
+            local.watch_oauth(self.root,threading.Event())
+        self.assertFalse((self.root/'youtube-auth.json').exists())
+        stopped=threading.Event();stopped.set()
+        local.watch_oauth(self.root,stopped)
 
     def test_download_hash_and_size_checked_before_atomic_install_and_cache_is_verified(self):
         content=b'synthetic official package'
@@ -104,7 +160,7 @@ class LocalMusicTests(unittest.TestCase):
     def test_local_music_password_and_binaries_never_enter_source_packages(self):
         spec = importlib.util.spec_from_file_location('source_package', ROOT/'hosting/wispbyte/package.py')
         package = importlib.util.module_from_spec(spec); spec.loader.exec_module(package)
-        for name in ('bot/.lavalink-runtime/private.json', 'hosting/wispbyte/.lavalink-runtime/Lavalink.jar'):
+        for name in ('bot/.lavalink-runtime/private.json', 'hosting/wispbyte/.lavalink-runtime/Lavalink.jar','bot/.lavalink-runtime/youtube-auth.json'):
             self.assertFalse(package.allowed(name))
 
 

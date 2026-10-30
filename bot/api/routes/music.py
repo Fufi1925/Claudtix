@@ -166,6 +166,10 @@ def _live_state(bot, guild_id: int) -> dict:
 
     channel = getattr(player, "channel", None)
     current = getattr(player, "current", None)
+    attempt = getattr(player, '_cloudtix_play_attempt', None)
+    audio_ready = not getattr(player, '_cloudtix_playback_blocked', False)
+    if attempt:
+        audio_ready = audio_ready and attempt['progress'].is_set() and not attempt['failed'].is_set()
 
     # Die Warteschlange kann gross sein. Zehn Eintraege reichen fuers
     # Dashboard; die Zahl daneben sagt, wie viele es insgesamt sind.
@@ -184,10 +188,10 @@ def _live_state(bot, guild_id: int) -> dict:
         "connected": True,
         "channel_id": str(channel.id) if channel is not None else None,
         "channel_name": getattr(channel, "name", None),
-        "playing": bool(getattr(player, "playing", False)),
+        "playing": bool(getattr(player, "playing", False)) and audio_ready,
         "paused": bool(getattr(player, "paused", False)),
         "volume": int(getattr(player, "volume", 0) or 0),
-        "position": int(getattr(player, "position", 0) or 0),
+        "position": int(getattr(player, "position", 0) or 0) if audio_ready else 0,
         "track": _track_dict(current),
         "queue": upcoming,
         "queue_total": total,

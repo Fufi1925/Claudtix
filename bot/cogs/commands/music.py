@@ -917,8 +917,58 @@ class Music(commands.Cog):
     PLAY_START_TIMEOUT = 12.0
     PLAY_SETTLE_SECONDS = 1.0
 
+    def _source_key(self, player=None):
+        node = getattr(player, 'node', None)
+        return getattr(node, 'identifier', 'default')
+
+    def _unavailable_sources(self, player=None):
+        failures = getattr(self, '_source_failures', {})
+        key = self._source_key(player)
+        entries = failures.get(key, {})
+        now = time.monotonic()
+        active = {source: until for source, until in entries.items() if until > now}
+        if active:
+            failures[key] = active
+        else:
+            failures.pop(key, None)
+        return set(active)
+
+    def _note_source_failure(self, player, track, error):
+        source = getattr(track, 'source', '')
+        if not source:
+            return
+        detail = ' '.join(str(error.get(k) or '') for k in ('message', 'cause')) if isinstance(error, dict) else str(error)
+        login = source == 'youtube' and any(term in detail.casefold() for term in ('requires login', 'login_required', 'sign in to confirm', 'please sign in'))
+        if not login and '429' not in detail:
+            return
+        if not hasattr(self, '_source_failures'):
+            self._source_failures = {}
+        if len(self._source_failures) >= 32:
+            self._source_failures.pop(next(iter(self._source_failures)))
+        entries = self._source_failures.setdefault(self._source_key(player), {})
+        entries[source] = time.monotonic() + (900 if login else 60)
+        logging.getLogger(__name__).warning('Music source temporarily unavailable; source=%s reason=%s', source, 'login_required' if login else 'rate_limit')
+
+    async def _music_notice(self, player, ctx, text):
+        await self._set_voice_status(player, None)
+        view = CV2(text)
+        message = getattr(player, '_cloudtix_music_panel', None)
+        if message is not None:
+            try:
+                await message.edit(view=view)
+                return
+            except discord.NotFound:
+                player._cloudtix_music_panel = None
+            except discord.HTTPException:
+                return
+        if ctx is not None:
+            await ctx.send(view=view)
+
     @staticmethod
     def _same_attempt(state, track):
+        if state and state['token'] is None:
+            encoded = getattr(track, 'encoded', None)
+            return encoded == getattr(state['track'], 'encoded', None) if encoded is not None else track is state['track']
         token = getattr(getattr(track, 'extras', None), 'cloudtix_play_token', None)
         if isinstance(getattr(track, 'extras', None), dict):
             token = track.extras.get('cloudtix_play_token')
@@ -934,7 +984,7 @@ class Music(commands.Cog):
         if lock is None:
             lock = player._cloudtix_play_lock = asyncio.Lock()
         async with lock:
-            excluded = set(failed_sources)
+            excluded = set(failed_sources) | self._unavailable_sources(player)
             candidate = track
             entry = dict(getattr(track, 'extras', {}) or {}).get('cloudtix_catalogue') or {
                 'title': getattr(track, 'title', ''), 'author': getattr(track, 'author', ''),
@@ -958,6 +1008,7 @@ class Music(commands.Cog):
                 token = str(time.monotonic_ns())
                 candidate.extras = {**extras, 'cloudtix_play_token': token}
                 state = {'token': token, 'track': candidate, 'ctx': ctx, 'started': asyncio.Event(),
+                         'progress': asyncio.Event(),
                          'failed': asyncio.Event(), 'waiting': True, 'recovering': False,
                          'sources': set(excluded)}
                 player._cloudtix_play_attempt = state
@@ -965,6 +1016,10 @@ class Music(commands.Cog):
                     async with asyncio.timeout(self.PLAY_START_TIMEOUT):
                         await player.play(candidate)
                         await state['started'].wait()
+                        # TrackStart can precede decoding and a subsequent login
+                        # failure. Require actual server-reported position, not
+                        # Wavelink's locally extrapolated position property.
+                        await state['progress'].wait()
                     if not state['failed'].is_set():
                         try:
                             await asyncio.wait_for(state['failed'].wait(), self.PLAY_SETTLE_SECONDS)
@@ -985,6 +1040,7 @@ class Music(commands.Cog):
                     pass
                 state['waiting'] = False
                 state['failed'].set()
+                excluded.update(self._unavailable_sources(player))
                 excluded.add(source or search_source)
                 if search_source:
                     excluded.add(search_source)
@@ -997,19 +1053,26 @@ class Music(commands.Cog):
                     pass
                 candidate = None
             player._cloudtix_playback_blocked = True
-            if ctx is not None:
-                german = guild_locale.language(ctx.guild.id) == 'de'
-                try:
-                    await ctx.send(view=CV2('Die Audioquelle konnte diesen Titel nicht starten. Andere Quellen wurden geprüft. Die Playlist wurde angehalten; weitere Titel werden nicht übersprungen.' if german else
-                                           'The audio source could not start this track. Other sources were checked. The playlist was paused; remaining tracks have not been skipped.'))
-                except discord.HTTPException:
-                    pass
+            ended_attempt = getattr(player, '_cloudtix_play_attempt', None)
+            if ended_attempt:
+                ended_attempt['exhausted'] = True
+            german = guild_locale.language(getattr(getattr(player, 'guild', None), 'id', None)) == 'de'
+            blocked = 'youtube' in self._unavailable_sources(player)
+            text = ('YouTube verlangt auf diesem Hosting-Server eine Anmeldung. Für diesen Titel wurde keine andere vollständige Aufnahme gefunden. Ein autorisierter YouTube-/Musikzugang ist erforderlich; Spotify-Premium löst diese Sperre nicht.' if german else
+                    'YouTube requires sign-in on this hosting server. No other full recording was found for this track. An authorized YouTube/music connection is required; Spotify Premium does not resolve this restriction.') if blocked else (
+                    'Die Audioquelle konnte diesen Titel nicht starten. Es wurde keine abspielbare vollständige Alternative gefunden. Die Liste bleibt angehalten.' if german else
+                    'The audio source could not start this track. No playable full alternative was found. The queue remains stopped.')
+            try:
+                await self._music_notice(player, ctx, text)
+            except discord.HTTPException:
+                pass
             return False
 
     async def _playback_failed(self, payload):
         player = payload.player
         if player is None:
             return
+        self._note_source_failure(player, payload.track, getattr(payload, 'exception', {}))
         state = getattr(player, '_cloudtix_play_attempt', None)
         if state is None:
             player.autoplay = wavelink.AutoPlayMode.disabled
@@ -1021,13 +1084,18 @@ class Music(commands.Cog):
         player._cloudtix_playback_blocked = True
         state['failed'].set()
         state['started'].set()  # Wake a pending start immediately, including loadFailed without TrackStart.
-        if state['waiting'] or state['recovering']:
+        state['progress'].set()
+        if state['waiting'] or state['recovering'] or state.get('exhausted'):
             return
         state['recovering'] = True
+        try:
+            await self._music_notice(player, state['ctx'], 'Die Audioquelle wird gewechselt …' if guild_locale.language(player.guild.id) == 'de' else 'Switching audio source …')
+        except discord.HTTPException:
+            pass
         source = getattr(state['track'], 'source', '')
         await self._play_track(player, state['track'], state['ctx'], failed_sources=state['sources'] | {source})
 
-    async def search_tracks(self, query: str):
+    async def search_tracks(self, query: str, player=None):
         """
         Search Lavalink with safe fallbacks for common configurations.
 
@@ -1044,6 +1112,10 @@ class Music(commands.Cog):
         last_error = None
         throttled = False
         for source in (TrackSource.YouTubeMusic, "ytsearch", "scsearch"):
+            if 'youtube' in self._unavailable_sources(player) and source in (TrackSource.YouTubeMusic, 'ytsearch'):
+                continue
+            if 'soundcloud' in self._unavailable_sources(player) and source == 'scsearch':
+                continue
             try:
                 results = await wavelink.Playable.search(query, source=source)
                 if results:
@@ -1259,7 +1331,7 @@ class Music(commands.Cog):
 
             
         try:
-            tracks = await self.search_tracks(query)
+            tracks = await self.search_tracks(query, player=vc)
         except Music.RateLimited:
             # Distinct from "no results": the public nodes allow only a
             # few searches a minute, and telling someone to try a
@@ -1275,7 +1347,11 @@ class Music(commands.Cog):
             return
 
         if not tracks:
-            await ctx.send(view=CV2("No results found."))
+            if 'youtube' in self._unavailable_sources(vc):
+                await self._music_notice(vc, ctx, 'YouTube verlangt eine Anmeldung. Für diese Suche wurde keine frei abspielbare vollständige Alternative gefunden.' if guild_locale.language(ctx.guild.id) == 'de' else
+                                         'YouTube requires sign-in. No freely playable full alternative was found for this search.')
+            else:
+                await ctx.send(view=CV2("No results found."))
             return
 
         if isinstance(tracks, wavelink.Playlist):
@@ -1333,7 +1409,7 @@ class Music(commands.Cog):
                     if getattr(player, '_cloudtix_playback_blocked', False):
                         stopped = True
                         break
-                    track, _why = await self._resolve_one(entry)
+                    track, _why = await self._resolve_one(entry, exclude_sources=self._unavailable_sources(player))
                     if not getattr(player, 'connected', True):
                         return
                     if track is None:
@@ -1784,18 +1860,14 @@ class Music(commands.Cog):
                 if player.autoplay != wavelink.AutoPlayMode.enabled or payload.track != player.current:
                     return
                 state = None
-                player._cloudtix_play_attempt = None
-            else:
-                state['started'].set()
+        if state is None:
+            state = {'token': None, 'track': payload.track, 'ctx': getattr(player, 'ctx', None),
+                     'started': asyncio.Event(), 'progress': asyncio.Event(), 'failed': asyncio.Event(),
+                     'waiting': False, 'recovering': False, 'native': True, 'sources': set()}
+            player._cloudtix_play_attempt = state
+        state['started'].set()
         track = payload.track
         guild_id = player.guild.id
-
-        await self._set_voice_status(player, f"{MUSIC_ALT1} Playing: {track.title}")
-
-        if state is None and getattr(player, 'ctx', None) is not None:
-            await asyncio.sleep(self.PLAY_SETTLE_SECONDS)
-            if player.current == track and not getattr(player, '_cloudtix_playback_blocked', False):
-                await self.display_player_embed(player, track, player.ctx, autoplay=player.autoplay == wavelink.AutoPlayMode.enabled)
 
         if guild_id not in track_histories:
             track_histories[guild_id] = []
@@ -1817,6 +1889,21 @@ class Music(commands.Cog):
         if getattr(payload, 'reason', None) == 'loadFailed':
             player.autoplay = wavelink.AutoPlayMode.disabled
         await self.on_track_end(payload)
+
+    @commands.Cog.listener()
+    async def on_wavelink_player_update(self, payload: wavelink.PlayerUpdateEventPayload):
+        player = payload.player
+        if player is None or not payload.connected or payload.position <= 0:
+            return
+        state = getattr(player, '_cloudtix_play_attempt', None)
+        if state and state['started'].is_set() and not state['failed'].is_set() and not state['progress'].is_set() and self._same_attempt(state, player.current):
+            state['progress'].set()
+            await self._set_voice_status(player, f"{MUSIC_ALT1} Playing: {state['track'].title}")
+            if state.get('native') and state['ctx'] is not None:
+                try:
+                    await self.display_player_embed(player, state['track'], state['ctx'], autoplay=player.autoplay == wavelink.AutoPlayMode.enabled)
+                except discord.HTTPException:
+                    pass
 
     @commands.Cog.listener()
     async def on_wavelink_track_exception(self, payload: wavelink.TrackExceptionEventPayload):
@@ -1867,7 +1954,7 @@ class Music(commands.Cog):
         except Exception as error:
             return None, f"Der Bot kam nicht in den Kanal: {error}"
 
-    async def _resolve_one(self, entry: dict):
+    async def _resolve_one(self, entry: dict, *, exclude_sources=()):
         """Einen gespeicherten Eintrag zurueck in einen Lavalink-Titel.
 
         In der Datenbank stehen nur Angaben, keine Track-Objekte -- die
@@ -1893,7 +1980,7 @@ class Music(commands.Cog):
 
         if spotify_public.reference(uri) and title and author:
             try:
-                result = await spotify_public.audio(entry, wavelink.Playable.search)
+                result = await spotify_public.audio(entry, wavelink.Playable.search, exclude_sources=exclude_sources)
                 return result, None if result else 'keine passende Audioquelle gefunden'
             except spotify_public.PublicSpotifyError:
                 raise
@@ -1964,7 +2051,7 @@ class Music(commands.Cog):
 
         for index, entry in enumerate(entries):
             try:
-                track, why = await self._resolve_one(entry)
+                track, why = await self._resolve_one(entry, exclude_sources=self._unavailable_sources(player))
             except spotify_public.PublicSpotifyError as error:
                 return False, spotify_public.message(error, guild.id)
             if track is not None:
@@ -2031,7 +2118,7 @@ class Music(commands.Cog):
             if getattr(player, '_cloudtix_playback_blocked', False):
                 return
             try:
-                track, _why = await self._resolve_one(entry)
+                track, _why = await self._resolve_one(entry, exclude_sources=self._unavailable_sources(player))
             except spotify_public.PublicSpotifyError:
                 logging.getLogger(__name__).warning('Saved Spotify queue loading paused by audio provider')
                 return

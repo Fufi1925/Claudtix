@@ -235,7 +235,7 @@ async def audio(entry, search, *, exclude_sources=()):
             continue
         candidates = []
         for track in list(getattr(results, 'tracks', results) or [])[:10]:
-            if getattr(track, 'is_stream', False):
+            if getattr(track, 'is_stream', False) or getattr(track, 'is_preview', False):
                 continue
             text = _words(getattr(track, 'title', ''))
             author = _words(getattr(track, 'author', ''))

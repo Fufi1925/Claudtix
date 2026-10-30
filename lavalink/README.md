@@ -36,6 +36,45 @@ alten Standardpasswort werden durch den privaten lokalen Dienst ersetzt;
 sie werden nicht kontaktiert. Ein bewusster Verzicht bleibt möglich:
 `CLOUDTIX_LOCAL_LAVALINK=false` beim Bot setzen.
 
+## YouTube verlangt eine Anmeldung
+
+`This video requires login` bedeutet, dass YouTube den nicht angemeldeten
+Zugriff auf diesem Server ablehnt. Ein verbundener Lavalink-Knoten allein
+bedeutet nicht, dass ein Titel als Audio verfügbar ist. Eine größere Installation,
+Spotify-Premium oder neue Spotify-Variablen beseitigen diese Sperre nicht.
+
+Der Bot meidet eine so gesperrte YouTube-Quelle auf demselben Knoten 15 Minuten
+lang und sucht nach einer anderen vollständigen Aufnahme. SoundCloud-Vorschauen
+werden auf dem lokalen Knoten ausgefiltert. Nicht jeder Titel ist anderswo
+vollständig frei verfügbar: die offizielle SoundCloud-Version von „Firework“
+lieferte im öffentlichen Gegencheck nur eine 30-Sekunden-Vorschau.
+
+Der Starter unterstützt die offizielle YouTube-Device-Anmeldung **optional**.
+Ohne eine bewusste Aktivierung wird keine Anmeldung begonnen:
+
+1. In der privaten Projektdatei `.env` auf Infynix `CLOUDTIX_YOUTUBE_AUTHORIZE=1`
+   ergänzen und den Bot neu starten.
+2. Das private Panel-Terminal zeigt eine offizielle Google-Adresse und einen
+   Gerätecode. Diese Adresse selbst im Browser öffnen, den Code eingeben und
+   die von Google angezeigte Kontofreigabe prüfen. Google-Passwörter, Tokens und
+   Gerätecodes weder im Discord-Chat noch hier veröffentlichen.
+3. Nach „YouTube-Anmeldung privat gespeichert“ den Bot einmal neu starten.
+   Der vorhandene Zugang wird anschließend wiederverwendet. Die Variable kann
+   auf `0` gesetzt werden. Keine Spotify- oder Google-Entwickler-App nötig.
+
+Der YouTube-Zugang wird nur unter `.lavalink-runtime/youtube-auth.json` mit
+Dateirechten `0600` gespeichert und nur dem lokalen Java-Musikprozess übergeben.
+Im generierten YAML steht ein Umgebungsplatzhalter. Der Refresh-Token wird
+nicht in das Panel-Terminal weitergereicht und gehört weder in Git noch in
+geteilte Startdateien. Die privaten Lavalink-Logs können während der Einrichtung
+Auth-Daten enthalten und dürfen nicht veröffentlicht werden. Die Freigabe kann
+im Google-Konto widerrufen werden. Ein ungültiger oder widerrufener Zugang wird
+nicht durch wiederholte automatische Neuanmeldungen ersetzt.
+
+Die Anmeldung garantiert keine Freigabe von gesperrten, entfernten oder regional
+nicht verfügbaren Videos. Ein vollständiger Login- und Discord-Sprachtest mit
+einem echten Konto wurde aus der Arbeitsumgebung nicht durchgeführt.
+
 ## Bereits vorhandener eigener Musikserver
 
 Beim Bot auf Infynix, **nicht bei Vercel**, die tatsächlichen Angaben des

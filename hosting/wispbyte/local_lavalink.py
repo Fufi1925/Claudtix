@@ -10,12 +10,14 @@ import json
 import os
 from pathlib import Path
 import platform
+import re
 import secrets
 import signal
 import socket
 import subprocess
 import tarfile
 import tempfile
+import threading
 import time
 import urllib.request
 from urllib.parse import urlsplit
@@ -120,10 +122,70 @@ def identity(cache):
     return data
 
 
-def configuration(port, spotify=False):
-    return {
+def youtube_token(cache):
+    path = cache / 'youtube-auth.json'
+    if path.is_symlink():
+        raise LocalSetupError('Unsichere YouTube-Zugangsdatei')
+    if not path.exists():
+        return ''
+    path.chmod(0o600)
+    token = json.loads(path.read_text()).get('refresh_token')
+    if not isinstance(token, str) or not 20 <= len(token) <= 8192 or any(c.isspace() for c in token):
+        raise LocalSetupError('YouTube-Zugangsdatei ist ungültig; vorhandene Datei bleibt erhalten')
+    return token
+
+
+def oauth_line(cache, line):
+    """Relay only Google's device instructions; never print the refresh token."""
+    match = re.search(r'OAUTH INTEGRATION: To give youtube-source access to your account, go to (https://\S+) and enter code ([A-Za-z0-9-]{4,32})(?:\s|$)', line)
+    if match:
+        url = urlsplit(match[1])
+        if url.hostname in ('google.com', 'www.google.com', 'youtube.com', 'www.youtube.com') and url.path in ('/device', '/activate') and not url.username and not url.password and url.port in (None, 443):
+            print(f'[Musik] YouTube-Anmeldung: Öffne https://{url.hostname}{url.path} und gib den Code {match[2]} ein. Nur im privaten Panel verwenden.', flush=True)
+        return False
+    match = re.search(r'Token retrieved successfully\. Store your refresh token as this can be reused\. \(([^()\s]{20,8192})\)', line)
+    if match:
+        path = cache / 'youtube-auth.json'
+        if path.is_symlink():
+            raise LocalSetupError('Unsichere YouTube-Zugangsdatei')
+        temporary = None
+        try:
+            with tempfile.NamedTemporaryFile(mode='w', dir=cache, prefix='.youtube-auth-', delete=False) as handle:
+                temporary = Path(handle.name)
+                os.fchmod(handle.fileno(), 0o600)
+                json.dump({'refresh_token': match[1]}, handle)
+            os.replace(temporary, path)
+        finally:
+            if temporary and temporary.exists():
+                temporary.unlink()
+        print('[Musik] YouTube-Anmeldung privat gespeichert. Bot einmal neu starten; keine weiteren Secrets nötig.', flush=True)
+        return True
+    if 'Account linking was denied' in line or 'device token has expired' in line:
+        print('[Musik] YouTube-Anmeldung wurde abgebrochen oder ist abgelaufen. Bei Bedarf mit CLOUDTIX_YOUTUBE_AUTHORIZE=1 erneut starten.', flush=True)
+        return True
+    return False
+
+
+def watch_oauth(cache, stop):
+    try:
+        with (cache / 'console.log').open() as handle:
+            deadline = time.monotonic() + 900
+            while not stop.is_set() and time.monotonic() < deadline:
+                line = handle.readline(20000)
+                if line:
+                    if oauth_line(cache, line):
+                        return
+                else:
+                    stop.wait(.2)
+    except Exception as error:
+        print(f'[Musik] Private YouTube-Einrichtung unterbrochen ({type(error).__name__}); privates Laufzeitlog prüfen.', flush=True)
+
+
+def configuration(port, spotify=False, youtube_auth=False, youtube_setup=False):
+    result = {
         'server': {'address': '127.0.0.1', 'port': port},
         'lavalink': {'server': {'password': '${LAVALINK_SERVER_PASSWORD}',
+            'soundcloudFilterOutPreviewTracks': True,
             'sources': {'youtube': False, 'soundcloud': True, 'bandcamp': True, 'twitch': False, 'vimeo': False,
                         'http': True, 'local': False},
             'bufferDurationMs': 400, 'frameBufferDurationMs': 5000,
@@ -139,6 +201,15 @@ def configuration(port, spotify=False):
                     'file': {'name': 'logs/lavalink.log'},
                     'logback': {'rollingpolicy': {'max-history': 2, 'max-file-size': '5MB'}}},
     }
+    if youtube_auth or youtube_setup:
+        youtube = result['plugins']['youtube']
+        youtube['clients'].insert(1, 'TV')
+        youtube['oauth'] = {'enabled': True, 'skipInitialization': not youtube_setup}
+        if youtube_auth:
+            youtube['oauth']['refreshToken'] = '${YOUTUBE_REFRESH_TOKEN}'
+        if youtube_setup:
+            result['logging']['level']['dev.lavalink.youtube.http.YoutubeOauth2Handler'] = 'INFO'
+    return result
 
 
 def health(port, password):
@@ -152,7 +223,7 @@ def health(port, password):
 
 def child_environment(env, password):
     names = ('PATH', 'HOME', 'LANG', 'TMPDIR', 'LD_LIBRARY_PATH', 'HTTP_PROXY', 'HTTPS_PROXY',
-             'NO_PROXY', 'SSL_CERT_FILE', 'SPOTIFY_CLIENT_ID', 'SPOTIFY_CLIENT_SECRET')
+             'NO_PROXY', 'SSL_CERT_FILE', 'SPOTIFY_CLIENT_ID', 'SPOTIFY_CLIENT_SECRET', 'YOUTUBE_REFRESH_TOKEN')
     result = {key: env[key] for key in names if env.get(key)}
     result['LAVALINK_SERVER_PASSWORD'] = password
     return result
@@ -175,7 +246,8 @@ def managed(root, env):
     if not selected:
         yield
         return
-    process, output = None, None
+    process, output, monitor = None, None, None
+    stop_monitor = threading.Event()
     try:
         if platform.machine() != 'x86_64' or not Path('/lib/ld-musl-x86_64.so.1').exists():
             raise LocalSetupError('Lokale Musikeinrichtung benötigt die Infynix-Linux-musl-x64-Laufzeit')
@@ -189,6 +261,8 @@ def managed(root, env):
         download(PINS['youtube'], plugins / 'youtube-plugin.jar')
         download(PINS['lavasrc'], plugins / 'lavasrc-plugin.jar')
         private = identity(cache)
+        token = env.get('YOUTUBE_REFRESH_TOKEN', '').strip() or youtube_token(cache)
+        setup = env.get('CLOUDTIX_YOUTUBE_AUTHORIZE', '').strip() == '1' and not token
         with socket.socket() as probe:
             probe.bind(('127.0.0.1', 0))
             port = probe.getsockname()[1]
@@ -196,7 +270,7 @@ def managed(root, env):
         if config.is_symlink():
             raise LocalSetupError('Unsichere Lavalink-Konfiguration')
         spotify = bool(env.get('SPOTIFY_CLIENT_ID', '').strip() and env.get('SPOTIFY_CLIENT_SECRET', '').strip())
-        config.write_text(json.dumps(configuration(port, spotify)))
+        config.write_text(json.dumps(configuration(port, spotify, bool(token), setup)))
         config.chmod(0o600)
         console = cache / 'console.log'
         if console.is_symlink():
@@ -208,11 +282,17 @@ def managed(root, env):
             # Stop Java even if the launcher is killed during its first start.
             if ctypes.CDLL(None).prctl(1, signal.SIGTERM) != 0 or os.getppid() != parent_pid:
                 os._exit(2)
+        java_env = child_environment(env, private['password'])
+        if token:
+            java_env['YOUTUBE_REFRESH_TOKEN'] = token
         process = subprocess.Popen([str(java), '-Xms64m', '-Xmx384m', '-XX:ActiveProcessorCount=2',
                                     '-XX:+ExitOnOutOfMemoryError', '-jar', str(jar)],
-                                   cwd=cache, env=child_environment(env, private['password']),
+                                   cwd=cache, env=java_env,
                                    stdout=output, stderr=subprocess.STDOUT, start_new_session=True,
                                    preexec_fn=parent_guard)
+        if setup:
+            monitor = threading.Thread(target=watch_oauth, args=(cache, stop_monitor), name='private-youtube-setup', daemon=True)
+            monitor.start()
         deadline = time.monotonic() + 60
         info = None
         while time.monotonic() < deadline and process.poll() is None:
@@ -244,6 +324,9 @@ def managed(root, env):
     try:
         yield
     finally:
+        stop_monitor.set()
+        if monitor:
+            monitor.join(timeout=1)
         if process and process.poll() is None:
             process.terminate()
             try:

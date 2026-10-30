@@ -888,6 +888,7 @@ def _fake_music_setup(module, *, idle_seconds=120, stay=0):
         async def play(self, _track):
             self.playing = True
             self._cloudtix_play_attempt["started"].set()
+            self._cloudtix_play_attempt["progress"].set()
 
         async def set_volume(self, _value):
             pass
@@ -1223,6 +1224,7 @@ def test_playing_starts_immediately():
         async def play(self, track):
             self.played = track
             self._cloudtix_play_attempt["started"].set()
+            self._cloudtix_play_attempt["progress"].set()
 
         async def set_volume(self, value):
             self.volume_set = value

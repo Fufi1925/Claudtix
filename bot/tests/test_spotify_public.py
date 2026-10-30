@@ -163,7 +163,7 @@ class SpotifyPublicTests(unittest.IsolatedAsyncioTestCase):
         from cogs.commands.music import Music
         cog=Music.__new__(Music);cog._spotify_queue_locks={};events=[]
         tracks=[object(),object()];pending=[]
-        async def resolve(entry):
+        async def resolve(entry, **_kw):
             events.append('resolve');return tracks[len(events)-1 if len(events)<2 else 1],None
         async def put(track):pending.append(track)
         async def get():return pending.pop(0)

@@ -33,6 +33,7 @@ class PlaybackFailures(unittest.IsolatedAsyncioTestCase):
     async def start(self,track):
         self.player.current=track;self.player.playing=True
         await self.cog.on_wavelink_track_start(NS(player=self.player,track=track))
+        await self.cog.on_wavelink_player_update(NS(player=self.player,connected=True,position=500))
 
     async def test_failed_start_retries_same_song_on_another_provider_and_only_shows_success_panel(self):
         first= song();fallback=song('soundcloud')
@@ -138,6 +139,92 @@ class PlaybackFailures(unittest.IsolatedAsyncioTestCase):
         self.player.play=AsyncMock(side_effect=self.start)
         self.assertTrue(await self.cog._play_track(self.player,song()))
         self.cog.display_player_embed.assert_not_awaited()
+
+    async def test_track_start_without_audio_progress_never_shows_playing(self):
+        async def only_start(track):
+            self.player.current=track
+            await self.cog.on_wavelink_track_start(NS(player=self.player,track=track))
+            await self.cog.on_wavelink_player_update(NS(player=self.player,connected=True,position=0))
+            await self.cog.on_wavelink_player_update(NS(player=self.player,connected=False,position=500))
+        self.player.play=AsyncMock(side_effect=only_start)
+        with patch.object(spotify_public,'audio',AsyncMock(return_value=None)):
+            self.assertFalse(await self.cog._play_track(self.player,song(),self.ctx))
+        self.cog.display_player_embed.assert_not_awaited()
+
+    async def test_login_requirement_temporarily_excludes_youtube_for_only_the_affected_node(self):
+        self.player.node=NS(identifier='private-node')
+        self.cog._note_source_failure(self.player,song(),{'message':'All clients failed','cause':'This video requires login.'})
+        self.assertEqual(self.cog._unavailable_sources(self.player),{'youtube'})
+        self.assertEqual(self.cog._unavailable_sources(NS(node=NS(identifier='another-node'))),set())
+        with patch('cogs.commands.music.time.monotonic',return_value=10**15):
+            self.assertEqual(self.cog._unavailable_sources(self.player),set())
+
+    async def test_blocked_youtube_is_not_selected_again_by_the_next_title_search(self):
+        self.cog._note_source_failure(self.player,song(),{'cause':'This video requires login'})
+        available=song('soundcloud')
+        with patch.object(wavelink.Playable,'search',AsyncMock(return_value=[available])) as search:
+            result=await self.cog.search_tracks('Synthetic Song',player=self.player)
+        self.assertEqual(result,[available])
+        search.assert_awaited_once_with('Synthetic Song',source='scsearch')
+
+    async def test_final_failure_replaces_existing_playing_panel_and_clears_voice_status(self):
+        message=NS(channel=self.ctx.channel,edit=AsyncMock())
+        self.player._cloudtix_music_panel=message
+        self.player.play=AsyncMock()
+        with patch.object(spotify_public,'audio',AsyncMock(return_value=None)):
+            self.assertFalse(await self.cog._play_track(self.player,song(),self.ctx))
+        message.edit.assert_awaited_once()
+        self.ctx.send.assert_not_awaited()
+        self.cog._set_voice_status.assert_awaited_with(self.player,None)
+
+    async def test_late_exception_after_exhausted_retries_does_not_restart_music(self):
+        track=song();self.player.play=AsyncMock()
+        with patch.object(spotify_public,'audio',AsyncMock(return_value=None)) as resolve:
+            self.assertFalse(await self.cog._play_track(self.player,track,self.ctx))
+            await self.cog.on_wavelink_track_exception(NS(player=self.player,track=track,exception={'cause':'This video requires login'}))
+        self.player.play.assert_awaited_once();resolve.assert_awaited_once()
+
+    async def test_login_error_is_explained_without_requesting_spotify_credentials(self):
+        track=song()
+        async def play(t):
+            self.player.current=t
+            await self.cog.on_wavelink_track_exception(NS(player=self.player,track=t,exception={'cause':'This video requires login.'}))
+        self.player.play=AsyncMock(side_effect=play)
+        self.cog._music_notice=AsyncMock()
+        with patch.object(spotify_public,'audio',AsyncMock(return_value=None)):
+            self.assertFalse(await self.cog._play_track(self.player,track,self.ctx))
+        notice=self.cog._music_notice.await_args.args[-1]
+        self.assertIn('YouTube',notice);self.assertIn('Anmeldung',notice)
+        self.assertIn('Spotify-Premium löst diese Sperre nicht',notice)
+
+    async def test_preview_audio_is_rejected_even_when_advertised_with_full_duration(self):
+        preview=song('soundcloud');preview.is_preview=True
+        full=song('soundcloud')
+        result=await spotify_public.audio({'title':'Synthetic Song','author':'Synthetic Artist','length':180000},AsyncMock(return_value=[preview,full]))
+        self.assertIs(result,full)
+
+    async def test_native_autoplay_panel_waits_for_server_audio_progress(self):
+        track=song();self.player.current=track;self.player.autoplay=wavelink.AutoPlayMode.enabled
+        await self.cog.on_wavelink_track_start(NS(player=self.player,track=track))
+        self.cog.display_player_embed.assert_not_awaited()
+        self.cog._set_voice_status.assert_not_awaited()
+        await self.cog.on_wavelink_player_update(NS(player=self.player,connected=True,position=500))
+        self.cog.display_player_embed.assert_awaited_once()
+        await self.cog.on_wavelink_player_update(NS(player=self.player,connected=True,position=1000))
+        self.cog.display_player_embed.assert_awaited_once()
+
+    async def test_dashboard_does_not_extrapolate_playback_without_audio_progress(self):
+        from api.routes.music import _live_state
+        self.player.current=song();self.player.playing=True;self.player.position=99999
+        state={'progress':asyncio.Event(),'failed':asyncio.Event()}
+        self.player._cloudtix_play_attempt=state
+        with patch('api.routes.music._player_for',return_value=self.player):
+            pending=_live_state(None,1)
+            self.assertFalse(pending['playing']);self.assertEqual(pending['position'],0)
+            state['progress'].set()
+            self.assertTrue(_live_state(None,1)['playing'])
+            state['failed'].set()
+            self.assertFalse(_live_state(None,1)['playing'])
 
     async def test_music_panel_is_edited_instead_of_sending_every_track_as_a_new_message(self):
         del self.cog.display_player_embed
