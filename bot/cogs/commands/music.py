@@ -16,7 +16,7 @@ import os
 import random
 import discord
 from utils import emoji as player_icons, guild_locale
-from utils import lavalink_config
+from utils import lavalink_config, spotify_public
 from utils.emoji import FORWARD, HANDSHAKE, ICONLOAD, ICONS_MUSIC, ICONS_PAUSE, ICONS_WARNING_ALT1, MUSICSTOP_ICONS, MUSIC_ALT1, MUTE, REWIND, REWIND_ALT1, SHUFFLE, SKIP, STAR, TICK, WARNING, ZMUSICPAUSE, ZPLUS, ZUNMUTE
 from discord.ext import commands, tasks
 import datetime
@@ -36,59 +36,11 @@ from utils.Tools import *
 from utils.cv2 import CV2, build_container, CV2Embed
 from utils.bootstrap import quieten_libraries
 track_histories = {}
-import base64
 import re
 from utils.config import *
 
-SPOTIFY_TRACK_REGEX = r"https?://open\.spotify\.com/track/([a-zA-Z0-9]+)"
-SPOTIFY_PLAYLIST_REGEX = r"https?://open\.spotify\.com/playlist/([a-zA-Z0-9]+)"
-SPOTIFY_ALBUM_REGEX = r"https?://open\.spotify\.com/album/([a-zA-Z0-9]+)"
 
-class SpotifyAPI:
-    BASE_URL = "https://api.spotify.com/v1"
 
-    def __init__(self, client_id, client_secret):
-        self.client_id = client_id
-        self.client_secret = client_secret
-        self.token = None
-
-    async def get_token(self):
-        auth_url = "https://accounts.spotify.com/api/token"
-        auth_value = base64.b64encode(f"{self.client_id}:{self.client_secret}".encode('utf-8')).decode('utf-8')
-        headers = {"Authorization": f"Basic {auth_value}"}
-        data = {"grant_type": "client_credentials"}
-        async with aiohttp.ClientSession() as session:
-            async with session.post(auth_url, headers=headers, data=data) as response:
-                text = await response.text()
-                if response.status != 200:
-                    raise Exception(f"Failed to fetch token: {response.status}, response: {text}")
-                self.token = (await response.json()).get("access_token")
-
-    async def get(self, endpoint, params=None):
-        retries = 2
-        for attempt in range(retries):
-            if not self.token or attempt > 0:
-                await self.get_token()
-
-            url = f"{self.BASE_URL}/{endpoint}"
-            headers = {"Authorization": f"Bearer {self.token}"}
-            async with aiohttp.ClientSession() as session:
-                async with session.get(url, headers=headers, params=params) as response:
-                    if response.status == 401 and attempt < retries - 1:
-                        continue
-                    elif response.status != 200:
-                        raise Exception(f"Failed to fetch data from Spotify: {response.status}")
-                    return await response.json()
-        raise Exception("Exceeded max retries to fetch Spotify data")
-
-    
-    async def get_track(self, track_id):
-        return await self.get(f"tracks/{track_id}")
-
-    async def get_playlist(self, playlist_id):
-        return await self.get(f"playlists/{playlist_id}")
-
-spotify_api = SpotifyAPI(client_id="ac2b614ca5ce46a18dfd1d3475fd6fd9", client_secret="df7bec95ae88438e8286db597bac8621")
 
 class PlatformSelectView(LayoutView):
     def __init__(self, ctx, query):
@@ -450,6 +402,7 @@ class Music(commands.Cog):
         self._lavalink_sessions: list[aiohttp.ClientSession] = []
         self._lavalink_lock = asyncio.Lock()
         self._lavalink_retry_after = 0.0
+        self._spotify_queue_locks = {}
 
     async def cog_check(self, ctx):
         if ctx.voice_client is not None and not isinstance(ctx.voice_client, wavelink.Player):
@@ -1028,6 +981,11 @@ class Music(commands.Cog):
             await player.play(payload.track)
             return
 
+        # A short song can finish while the next public Spotify entry is
+        # resolving. Keep this player available for the active loader.
+        if getattr(player, '_cloudtix_spotify_loading', 0):
+            return
+
         if player.autoplay == wavelink.AutoPlayMode.enabled:
             await asyncio.sleep(5)
             if ctx is None:
@@ -1080,9 +1038,13 @@ class Music(commands.Cog):
         # Player.__init__, so connect() raises before we could catch it.
         if not await self.require_music(ctx):
             return
-        if lavalink_config.spotify_unavailable(query):
-            await ctx.send(view=CV2(lavalink_config.spotify_message(getattr(getattr(ctx, 'guild', None), 'id', None))))
-            return
+        spotify = None
+        if spotify_public.reference(query):
+            try:
+                spotify = await spotify_public.metadata(query)
+            except spotify_public.PublicSpotifyError as error:
+                await ctx.send(view=CV2(spotify_public.message(error, ctx.guild.id)))
+                return
 
         # Drei Dinge vor dem Verbinden, die der Fix davor offen liess.
         #
@@ -1161,6 +1123,9 @@ class Music(commands.Cog):
         if frisch_verbunden:
             self.mark_joined(ctx.guild.id)
         vc.ctx = ctx
+        if spotify is not None:
+            await self._enqueue_spotify(ctx, vc, spotify)
+            return
         
         
         if vc.playing:
@@ -1169,14 +1134,6 @@ class Music(commands.Cog):
                 return
         vc.autoplay = wavelink.AutoPlayMode.disabled
 
-        """if re.match(SPOTIFY_TRACK_REGEX, query):
-            await self.handle_spotify_link(ctx, vc, query, "track")
-        elif re.match(SPOTIFY_PLAYLIST_REGEX, query):
-            await self.handle_spotify_link(ctx, vc, query, "playlist")
-        elif re.match(SPOTIFY_ALBUM_REGEX, query):
-            await self.handle_spotify_link(ctx, vc, query, "album")
-        
-            return"""
             
         try:
             tracks = await self.search_tracks(query)
@@ -1222,96 +1179,67 @@ class Music(commands.Cog):
 
 
     
-    async def handle_spotify_link(self, ctx, vc, link, type_):
+
+
+
+    async def _enqueue_spotify(self, ctx, player, collection):
+        name = discord.utils.escape_mentions(discord.utils.escape_markdown(collection.name))
+        count = len(collection.tracks)
+        german = guild_locale.language(ctx.guild.id) == 'de'
+        if getattr(player, '_cloudtix_spotify_loading', 0) >= 3:
+            await ctx.send(view=CV2('Es werden bereits Spotify-Listen nachgeladen. Bitte diese zuerst fertig laden lassen.' if german else
+                                   'Spotify playlists are already loading. Please let the current imports finish first.'))
+            return
+        info = (f"{ZPLUS} [{name}]({collection.url}): {count} öffentlich sichtbare Titel werden geladen. Die Wiedergabe beginnt mit dem ersten passenden Treffer."
+                if german else f"{ZPLUS} [{name}]({collection.url}): loading {count} publicly listed tracks. Playback starts with the first matching audio result.")
+        await ctx.send(view=CV2(info))
+        player._cloudtix_spotify_loading = getattr(player, '_cloudtix_spotify_loading', 0) + 1
+        task = asyncio.create_task(self._load_spotify(ctx, player, collection), name=f'music-spotify-{ctx.guild.id}')
+        self._fill_tasks.add(task)
+        task.add_done_callback(self._fill_tasks.discard)
+
+    async def _load_spotify(self, ctx, player, collection):
+        lock = self._spotify_queue_locks.setdefault(ctx.guild.id, asyncio.Lock())
+        loaded = 0
+        stopped = False
         try:
-            if type_ == "track":
-                track_id = re.search(SPOTIFY_TRACK_REGEX, link).group(1)
-                track_info = await spotify_api.get_track(track_id)
-
-                
-                title = track_info['name']
-                author = ', '.join(artist['name'] for artist in track_info['artists'])
-
-                
-                search_query = f"{title} by {author}"
-                search_results = await wavelink.Playable.search(search_query, source=wavelink.enums.TrackSource.YouTube)
-
-                if not search_results:
-                    await ctx.send("Can't play this track from Spotify, please try with another track.")
-                    return
-
-                track = search_results[0]
-                await vc.queue.put_wait(track)
-                await ctx.send(view=CV2(f"{ZPLUS}  Added [{track.title}](https://discord.gg/F3TedBAVZT) to the queue."))
-                if not vc.playing:
-                    await vc.play(track)
-                    await self.display_player_embed(vc, track, ctx)
-
-                #await self.display_player_embed(vc, track, ctx)
-                
-            elif type_ == "playlist":
-                lmao = await ctx.send("⏳ Processing to add tracks from the playlist, this may take a while...")
-                
-                playlist_id = re.search(SPOTIFY_PLAYLIST_REGEX, link).group(1)
-                playlist_info = await spotify_api.get(f"playlists/{playlist_id}")
-                tracks = playlist_info.get("tracks", {}).get("items", [])
-                playlist_length = len(tracks)
-
-                if not tracks:
-                    await ctx.send("No tracks found in the playlist.")
-                    return
-
-                c = 0
-                for track in tracks:
-                    title = track['track']['name']
-                    author = ', '.join(artist['name'] for artist in track['track']['artists'])
-                    search_query = f"{title} {author}"
-
-                    track_results = await wavelink.Playable.search(search_query, source=wavelink.enums.TrackSource.YouTube)
-                    if track_results:
-                        await vc.queue.put_wait(track_results[0])
-                        c += 1
-                        await ctx.message.add_reaction("✅")
-
-                await ctx.send(view=CV2(f"{ZPLUS} Added **{c}** of **{playlist_length}** tracks from **playlist** **[{playlist_info['name']}](https://discord.gg/F3TedBAVZT)** to the queue."))
-                await lmao.delete()
-                
-                if not vc.playing:
-                    next_track = await vc.queue.get_wait()
-                    await vc.play(next_track)
-                    await self.display_player_embed(vc, next_track, ctx)
-
-
-            elif type_ == "album":
-                await ctx.message.add_reaction("⌛")
-                album_id = re.search(SPOTIFY_ALBUM_REGEX, link).group(1)
-                album_info = await spotify_api.get(f"albums/{album_id}")
-                tracks = album_info.get("tracks", {}).get("items", [])
-
-                if not tracks:
-                    await ctx.send("No tracks found in the album.")
-                    return
-
-                for track in tracks:
-                    title = track['name']
-                    author = ', '.join(artist['name'] for artist in track['artists'])
-                    search_query = f"{title} {author}"
-
-                    track_results = await wavelink.Playable.search(search_query, source=wavelink.enums.TrackSource.YouTube)
-                    if track_results:
-                        await vc.queue.put_wait(track_results[0])
-
-                await ctx.send(view=CV2(f"{ZPLUS} Added all tracks from album **[{album_info['name']}](https://discord.gg/F3TedBAVZT)** to the queue."))
-                if not vc.playing:
-                    next_track = await vc.queue.get_wait()
-                    await vc.play(next_track)
-                    await self.display_player_embed(vc, next_track, ctx)
-
-                
-        except Exception as e:
-            await ctx.send(f"An error occurred while processing the Spotify link: {e}")
-
-
+            async with lock, asyncio.timeout(180):
+                for entry in collection.tracks:
+                    if not getattr(player, 'connected', True):
+                        return
+                    track, _why = await self._resolve_one(entry)
+                    if not getattr(player, 'connected', True):
+                        return
+                    if track is None:
+                        continue
+                    await player.queue.put_wait(track)
+                    loaded += 1
+                    if not player.playing:
+                        await player.play(await player.queue.get_wait())
+                        await self.display_player_embed(player, track, ctx)
+        except asyncio.CancelledError:
+            raise
+        except (TimeoutError, spotify_public.PublicSpotifyError):
+            stopped = True
+        except Exception:
+            logging.getLogger(__name__).warning('Spotify audio loading interrupted; guild=%s', ctx.guild.id)
+            stopped = True
+        finally:
+            player._cloudtix_spotify_loading = max(0, getattr(player, '_cloudtix_spotify_loading', 0) - 1)
+        if not getattr(player, 'connected', True):
+            return
+        unavailable = len(collection.tracks) - loaded
+        german = guild_locale.language(ctx.guild.id) == 'de'
+        text = (f"Spotify: {loaded} Titel zur Wiedergabe hinzugefügt; {unavailable} nicht geladen."
+                if german else f"Spotify: {loaded} tracks added for playback; {unavailable} not loaded.")
+        if stopped:
+            text += ' Die Audioquelle ist gerade nicht vollständig erreichbar.' if german else ' The audio source is not fully available right now.'
+        if collection.capped:
+            text += ' Die öffentliche Liste wurde auf 200 Titel begrenzt.' if german else ' The public list was limited to 200 tracks.'
+        try:
+            await ctx.send(view=CV2(text))
+        except discord.HTTPException:
+            logging.getLogger(__name__).warning('Spotify import summary unavailable; guild=%s', ctx.guild.id)
 
     def create_progress_bar(self, completed, total, length=10):
         filled_length = int(length * (completed / total))
@@ -1804,6 +1732,13 @@ class Music(commands.Cog):
         title = str(entry.get("title") or "").strip()
         author = str(entry.get("author") or "").strip()
 
+        if spotify_public.reference(uri) and title and author:
+            try:
+                result = await spotify_public.audio(entry, wavelink.Playable.search)
+                return result, None if result else 'keine passende Audioquelle gefunden'
+            except spotify_public.PublicSpotifyError:
+                raise
+
         attempts: list[str] = []
         if uri:
             attempts.append(uri)
@@ -1869,7 +1804,10 @@ class Music(commands.Cog):
         rest_from = len(entries)
 
         for index, entry in enumerate(entries):
-            track, why = await self._resolve_one(entry)
+            try:
+                track, why = await self._resolve_one(entry)
+            except spotify_public.PublicSpotifyError as error:
+                return False, spotify_public.message(error, guild.id)
             if track is not None:
                 first = track
                 rest_from = index + 1
@@ -1930,7 +1868,11 @@ class Music(commands.Cog):
             # fuellen wir die Warteschlange eines toten Spielers.
             if not getattr(player, "connected", True):
                 return
-            track, _why = await self._resolve_one(entry)
+            try:
+                track, _why = await self._resolve_one(entry)
+            except spotify_public.PublicSpotifyError:
+                logging.getLogger(__name__).warning('Saved Spotify queue loading paused by audio provider')
+                return
             if track is None:
                 continue
             try:

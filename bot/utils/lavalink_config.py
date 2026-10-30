@@ -101,20 +101,3 @@ def user_message(guild_id=None):
                 'The local music server could not start. Please contact the bot operator; the rest of the bot is available.')
     return ('Die Verbindung zum Musikserver ist gerade nicht bereit. Bitte später erneut versuchen; bei anhaltenden Problemen den Bot-Betreiber informieren.' if german else
             'The music server connection is not ready. Please try again later; if this continues, contact the bot operator.')
-
-
-def spotify_unavailable(query):
-    if os.getenv('CLOUDTIX_LOCAL_LAVALINK_STATUS') != 'ready':
-        return False
-    try:
-        is_spotify = str(query).startswith('spotify:') or urlsplit(str(query)).hostname in {'open.spotify.com', 'spotify.link'}
-    except ValueError:
-        return False
-    return bool(is_spotify and not (os.getenv('SPOTIFY_CLIENT_ID', '').strip() and os.getenv('SPOTIFY_CLIENT_SECRET', '').strip()))
-
-
-def spotify_message(guild_id=None):
-    from utils import guild_locale
-    return ('Spotify-Links sind auf diesem Musikserver noch nicht eingerichtet. Bitte den Bot-Betreiber informieren. Du kannst stattdessen einen Titelnamen, YouTube- oder SoundCloud-Link verwenden.'
-            if guild_locale.language(guild_id) == 'de' else
-            'Spotify links are not configured on this music server yet. Please contact the bot operator. You can use a song title, YouTube link or SoundCloud link instead.')

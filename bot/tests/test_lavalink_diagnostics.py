@@ -68,12 +68,6 @@ class ConfigurationTests(unittest.TestCase):
         os.environ['CLOUDTIX_LOCAL_LAVALINK_STATUS'] = 'setup_failed'
         self.assertEqual(cfg.diagnostic()['code'], 'local_setup_failed')
 
-    def test_spotify_setup_is_separate_from_a_working_local_lavalink(self):
-        os.environ['CLOUDTIX_LOCAL_LAVALINK_STATUS'] = 'ready'
-        self.assertTrue(cfg.spotify_unavailable('https://open.spotify.com/playlist/fixture'))
-        self.assertFalse(cfg.spotify_unavailable('https://www.youtube.com/watch?v=fixture'))
-        os.environ.update(SPOTIFY_CLIENT_ID='synthetic-client', SPOTIFY_CLIENT_SECRET='synthetic-secret')
-        self.assertFalse(cfg.spotify_unavailable('https://open.spotify.com/playlist/fixture'))
 
 
 class ConnectionTests(unittest.IsolatedAsyncioTestCase):
@@ -101,16 +95,6 @@ class ConnectionTests(unittest.IsolatedAsyncioTestCase):
         pending.cancel()
         await asyncio.gather(pending, return_exceptions=True)
 
-    async def test_spotify_missing_config_is_reported_before_joining_voice(self):
-        from cogs.commands.music import Music
-        cog = Music.__new__(Music)
-        cog.require_music = AsyncMock(return_value=True)
-        channel = NS(connect=AsyncMock())
-        ctx = NS(author=NS(voice=NS(channel=channel)), guild=NS(id=1), send=AsyncMock())
-        with patch.object(cfg, 'spotify_unavailable', return_value=True):
-            await cog.play_source(ctx, 'https://open.spotify.com/playlist/fixture')
-        channel.connect.assert_not_awaited()
-        ctx.send.assert_awaited_once()
 
 
 if __name__ == '__main__':

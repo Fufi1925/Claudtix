@@ -1,0 +1,72 @@
+{
+  "date": "2026-10-30",
+  "boundary": "Disposable sanitized source tests, synthetic audio results; live official public Spotify metadata only. No Spotify login or API credentials. No Discord voice playback.",
+  "public_live_probe": {
+    "official_embed": true,
+    "collection_name": "🎓 | Chill",
+    "publicly_visible_tracks": 20,
+    "spotify_credentials_used": false,
+    "spotify_login_used": false
+  },
+  "tests": [
+    {
+      "test": "test_spotify_public.py",
+      "exit_code": 0,
+      "wall_seconds": 0.7691952730092453
+    },
+    {
+      "test": "test_music_dashboard.py",
+      "exit_code": 0,
+      "wall_seconds": 4.250353858995368
+    },
+    {
+      "test": "test_music_join.py",
+      "exit_code": 0,
+      "wall_seconds": 0.43515147900325246
+    },
+    {
+      "test": "test_runtime_recovery.py",
+      "exit_code": 0,
+      "wall_seconds": 0.4862821790011367
+    },
+    {
+      "test": "test_lavalink_diagnostics.py",
+      "exit_code": 0,
+      "wall_seconds": 0.5751596900081495
+    },
+    {
+      "test": "test_music_node.py",
+      "exit_code": 0,
+      "wall_seconds": 0.45401727499847766
+    },
+    {
+      "test": "test_playback_emojis.py",
+      "exit_code": 0,
+      "wall_seconds": 0.5257651159918169
+    }
+  ],
+  "spotify_regression_tests": 15,
+  "updater_safety_tests": 7,
+  "behavior": [
+    "public tracks, albums and playlists; canonical URLs and bounded official share redirects",
+    "singleflight metadata cache; bounded request concurrency; short negative cache after failure",
+    "full audio match by title, artist and duration; no preview playback",
+    "background queue preserves existing playback and order; first match starts before remaining searches",
+    "active import keeps player connected between short tracks; disconnected player stops import"
+  ],
+  "limitations": [
+    "Only tracks returned by the official public embed can be imported; Spotify may truncate or withhold collections.",
+    "At most 200 publicly visible tracks per import; 180-second audio loading deadline.",
+    "Playback depends on a matching available YouTube Music, YouTube or SoundCloud result.",
+    "Actual Discord voice playback and remote Infynix installation have not been verified."
+  ],
+  "source_hashes": {
+    "bot/utils/spotify_public.py": "d72bbc1444301885d65abc8e95de766892d3a99ebd9541cbb261900fed84d1a0",
+    "bot/cogs/commands/music.py": "4ff6d8611a00fc237d3b4ca4b2e90ae56df2a3dedd4d5024da2e4421d739006a",
+    "bot/api/routes/music.py": "60eaa64ef55ed9b636b115bf71b2d8bd5b857d2af0b8b51bb48a7d86e6062e52"
+  },
+  "frontend_changed": false,
+  "vercel_redeployment_required": false,
+  "remote_infynix_installation_verified": false,
+  "real_discord_playback_verified": false
+}

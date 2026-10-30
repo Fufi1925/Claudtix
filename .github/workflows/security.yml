@@ -33,6 +33,7 @@ jobs:
           python hosting/tests/test_security_entry.py
           python hosting/tests/test_local_lavalink.py
           python bot/tests/test_lavalink_diagnostics.py
+          python bot/tests/test_spotify_public.py
           python bot/tests/test_voice_crypto_runtime.py
           python bot/tests/test_voice_panel_lifecycle.py
           python bot/tests/test_gemini_native.py

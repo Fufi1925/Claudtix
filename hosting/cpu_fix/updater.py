@@ -14,6 +14,7 @@ CPU_PATCH_SHA256 = '__CPU_PATCH_SHA256__'
 CPU_PATCH_INLINE = ''
 CPU_FILES = {'bot/utils/account_preferences.py',
  'bot/utils/advertising_banner.py',
+ 'bot/utils/spotify_public.py',
  'bot/api/routes/music.py',
  'bot/utils/feature_services.py',
  'hosting/wispbyte/local_lavalink.py',

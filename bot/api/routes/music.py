@@ -342,6 +342,14 @@ async def _resolve(query: str) -> list[dict]:
     dafuer muss eine andere sein.
     """
 
+    from utils import spotify_public
+    if spotify_public.reference(query):
+        try:
+            collection = await spotify_public.metadata(query)
+            return collection.tracks[:store.MAX_TRACKS]
+        except spotify_public.PublicSpotifyError as error:
+            raise HTTPException(429 if error.code == 'rate_limited' else 422, spotify_public.message(error)) from None
+
     try:
         import wavelink
     except Exception:  # noqa: BLE001
@@ -355,10 +363,6 @@ async def _resolve(query: str) -> list[dict]:
         raise
     except Exception:  # noqa: BLE001
         raise HTTPException(503, "Der Musik-Dienst ist nicht erreichbar.")
-
-    from utils.lavalink_config import spotify_unavailable, spotify_message
-    if spotify_unavailable(query):
-        raise HTTPException(422, spotify_message())
 
     try:
         results = await wavelink.Playable.search(query)

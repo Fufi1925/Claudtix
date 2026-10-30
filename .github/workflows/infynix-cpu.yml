@@ -11,6 +11,7 @@ on:
       - bot/utils/bot_permissions.py
       - bot/utils/account_preferences.py
       - bot/utils/advertising_banner.py
+      - bot/utils/spotify_public.py
       - bot/utils/lavalink_config.py
       - bot/utils/feature_services.py
       - bot/api/routes/music.py
@@ -97,6 +98,7 @@ jobs:
           git config maintenance.auto false
           git fetch --depth=1 origin "$SOURCE_SHA"
           git checkout --detach FETCH_HEAD
+          git fetch --depth=1 origin 32b9df6e7c386ae5302e90504e40c07878d373ce
           git fetch --depth=1 origin 4f44149385cc3b75dbbddd80b5bed92a7b7337e1
           git fetch --depth=1 origin c36a8c0054957a8e06d52d5a323d749a5c859a13
           git fetch --depth=1 origin 14ed214b8bb5b17ab6183c487abc7dc981171d9f

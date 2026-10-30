@@ -60,26 +60,36 @@ Konfigurationsfehler angezeigt. Externe Verbindungen benötigen HTTPS.
 Unverschlüsseltes HTTP ist nur für ausdrücklich freigegebene lokale Adressen
 erlaubt; der automatische Starter richtet dies für seinen Loopback-Dienst ein.
 
-## Spotify-Links
+## Spotify-Links ohne eigene Zugangsdaten
 
-Spotify ist unabhängig von der Lavalink-Verbindung. Ein verbundener Node
-garantiert weder Zugriff auf Spotify-Playlists noch die Verfügbarkeit eines
-bestimmten YouTube-Titels.
+Öffentliche Spotify-Titel, Alben und Playlists werden über die öffentlich
+angezeigten Embed-Titelinformationen gelesen. Dafür sind kein Spotify-Konto,
+Spotify Premium, SPOTIFY_CLIENT_ID, SPOTIFY_CLIENT_SECRET oder Cookies nötig.
+Der Bot verwendet keine fremden fest eingebauten Zugangsdaten.
 
-Für Spotify-Auflösung im lokalen Node eine eigene Spotify-Entwickleranwendung
-verwenden und beim Bot die zugehörigen Variablen hinterlegen:
+Beim Abspielen sucht der lokale Lavalink passende vollständige Audioquellen
+über YouTube Music, YouTube und SoundCloud. Titel, Interpret und Dauer werden
+verglichen, um falsche Treffer, kurze Vorschauclips und unerwünschte Cover- oder
+Live-Versionen zu vermeiden. Spotify-Audio wird nicht direkt heruntergeladen.
 
-```dotenv
-SPOTIFY_CLIENT_ID=DEINE_SPOTIFY_CLIENT_ID
-SPOTIFY_CLIENT_SECRET=DEIN_SPOTIFY_CLIENT_SECRET
-```
+Die erste passende Aufnahme startet sofort; die übrigen Titel werden geordnet
+im Hintergrund geladen. Bereits laufende Musik und vorhandene Warteschlangen
+bleiben erhalten. Pro Liste erscheinen eine Ladebestätigung und ein Ergebnis
+mit geladenen beziehungsweise nicht verfügbaren Titeln. Es gibt keine Reaktion
+für jeden einzelnen Titel. Gleichzeitige öffentliche Metadatenabfragen werden
+zusammengefasst und fünf Minuten zwischengespeichert; Limits werden respektiert.
 
-Nach dem Neustart aktiviert der Starter den Spotify-Teil des LavaSrc-Plugins.
-Spotify-Berechtigungen, API-Kontingente und die Freigabe einzelner Playlists
-gelten weiterhin. Ohne diese Angaben antwortet der Bot auf Spotify-Links mit
-einer eigenen Einrichtungsnachricht und bietet Titelnamen, YouTube oder
-SoundCloud als Alternative an. Spotify-Audio wird durch eine verfügbare
-Audioquelle aufgelöst; es wird nicht direkt von Spotify gestreamt.
+Das Dashboard kann öffentliche Spotify-Titelinformationen auch ohne verbundenen
+Musikserver importieren. Die Audioauflösung erfolgt erst beim Abspielen.
+
+Private, entfernte oder für Gäste nicht verfügbare Spotify-Listen können ohne
+Anmeldung nicht gelesen werden. Spotify kann öffentliche Embed-Listen kürzen;
+übernommen werden nur die dort sichtbaren Titel, maximal 200. Der Bot behauptet
+keine vollständige Übernahme einer nicht vollständig veröffentlichten Liste.
+Auch die Verfügbarkeit entsprechender Audioaufnahmen hängt vom Anbieter ab.
+Vorhandene optionale Spotify-Variablen für LavaSrc bleiben unberührt; dieser
+öffentliche Import benötigt sie nicht. Es ist kein größeres Lavalink-Paket und
+kein zusätzlicher Token- oder Browserdienst nötig.
 
 ## Status und Fehlersuche
 
