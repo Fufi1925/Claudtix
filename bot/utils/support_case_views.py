@@ -70,7 +70,7 @@ def case_view(case, role_id=None, *, show_banner=True):
     box.add_item(discord.ui.TextDisplay(intro))
     detail = [f"• {emoji.INFO} **CaseID:** `#{case['id']}`",
               f"• {emoji.TIMER} **{text('Erstellt am', 'Created at')}:** <t:{int(case['created_at'])}:f>",
-              f"• {emoji.MENTION} **{text('Nutzer', 'User')}:** <@{uid}> · [{text('Profil', 'Profile')}](https://discord.com/users/{uid})"]
+              f"• {emoji.PANEL_USER} **{text('Nutzer', 'User')}:** <@{uid}> · [{text('Profil', 'Profile')}](https://discord.com/users/{uid})"]
     if case.get("topic_name"):
         topic = discord.utils.escape_mentions(discord.utils.escape_markdown(case["topic_name"]))
         detail.append(f"• {emoji.INFO} **{text('Fachgebiet', 'Specialty')}:** {topic}")

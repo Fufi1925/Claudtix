@@ -15,6 +15,7 @@
 import os
 import random
 import discord
+from utils import emoji as player_icons, guild_locale
 from utils.emoji import FORWARD, HANDSHAKE, ICONLOAD, ICONS_MUSIC, ICONS_PAUSE, ICONS_WARNING_ALT1, MUSICSTOP_ICONS, MUSIC_ALT1, MUTE, REWIND, REWIND_ALT1, SHUFFLE, SKIP, STAR, TICK, WARNING, ZMUSICPAUSE, ZPLUS, ZUNMUTE
 from discord.ext import commands, tasks
 import datetime
@@ -209,6 +210,9 @@ class MusicControlView(LayoutView):
         from discord.ui import Section, Thumbnail, TextDisplay
 
         items = []
+        language = guild_locale.language(getattr(getattr(self.ctx, "guild", None), "id", None))
+        def label(de, en):
+            return de if language == "de" else en
 
         if track:
             sec = track.length // 1000
@@ -217,13 +221,13 @@ class MusicControlView(LayoutView):
             requester = self.ctx.author.display_name
             if autoplay: requester += " (Autoplay)"
 
-            title_text = f"**Now Playing [{track.title}]({track.uri})**"
+            title_text = f"{player_icons.PLAYER_TRACK} **Now Playing [{track.title}]({track.uri})**"
             items.append(TextDisplay(title_text))
 
             bullet_text = (
-                f"• **Author:** `{track.author}`\n"
-                f"• **Duration:** `{duration}`\n"
-                f"• **Requester:** {requester}"
+                f"• {player_icons.PLAYER_ARTIST} **Author:** `{track.author}`\n"
+                f"• {player_icons.PLAYER_DURATION} **Duration:** `{duration}`\n"
+                f"• {player_icons.PANEL_USER} **Requester:** {requester}"
             )
 
             if getattr(track, 'artwork', None):
@@ -232,19 +236,21 @@ class MusicControlView(LayoutView):
             else:
                 items.append(TextDisplay(bullet_text))
 
-        # Row 1 buttons (Main 5 from screenshot with exact styles)
-        btn_pause = Button(emoji=ICONS_PAUSE, label="Pause", style=discord.ButtonStyle.primary)
-        btn_skip = Button(emoji=SKIP, label="Skip", style=discord.ButtonStyle.secondary)
-        btn_stop = Button(emoji=MUSICSTOP_ICONS, label="Stop", style=discord.ButtonStyle.danger)
-        btn_loop = Button(emoji=ICONLOAD, label="Loop", style=discord.ButtonStyle.secondary)
-        btn_autoplay = Button(emoji=ZUNMUTE, label="Autoplay", style=discord.ButtonStyle.secondary)
+        # Dedicated application emojis: do not reuse unrelated global aliases.
+        paused = bool(getattr(self.player, "paused", False))
+        btn_pause = Button(emoji=player_icons.PLAYER_PLAY if paused else player_icons.PLAYER_PAUSE,
+                           label=label("Fortsetzen", "Resume") if paused else "Pause", style=discord.ButtonStyle.primary)
+        btn_skip = Button(emoji=player_icons.PLAYER_SKIP, label=label("Überspringen", "Skip"), style=discord.ButtonStyle.secondary)
+        btn_stop = Button(emoji=player_icons.PLAYER_STOP, label=label("Stopp", "Stop"), style=discord.ButtonStyle.danger)
+        btn_loop = Button(emoji=player_icons.PLAYER_REPEAT, label=label("Schleife", "Loop"), style=discord.ButtonStyle.secondary)
+        btn_autoplay = Button(emoji=player_icons.PLAYER_AUTOPLAY, label="Autoplay", style=discord.ButtonStyle.secondary)
 
         # Row 2 buttons (Remaining controls)
-        btn_prev = Button(emoji=REWIND, style=discord.ButtonStyle.secondary)
-        btn_shuffle = Button(emoji=SHUFFLE, style=discord.ButtonStyle.secondary)
-        btn_rewind = Button(emoji=REWIND_ALT1, style=discord.ButtonStyle.secondary)
-        btn_forward = Button(emoji=FORWARD, style=discord.ButtonStyle.secondary)
-        btn_replay = Button(emoji=ICONS_MUSIC, style=discord.ButtonStyle.secondary)
+        btn_prev = Button(emoji=player_icons.PLAYER_PREVIOUS, label=label("Zurück", "Previous"), style=discord.ButtonStyle.secondary)
+        btn_shuffle = Button(emoji=player_icons.PLAYER_SHUFFLE, label=label("Zufällig", "Shuffle"), style=discord.ButtonStyle.secondary)
+        btn_rewind = Button(emoji=player_icons.PLAYER_REWIND, label="−10 s", style=discord.ButtonStyle.secondary)
+        btn_forward = Button(emoji=player_icons.PLAYER_FORWARD, label="+10 s", style=discord.ButtonStyle.secondary)
+        btn_replay = Button(emoji=player_icons.PLAYER_REPLAY, label=label("Neustart", "Restart"), style=discord.ButtonStyle.secondary)
 
         btn_pause.callback = self._cb_pause
         btn_skip.callback = self._cb_skip

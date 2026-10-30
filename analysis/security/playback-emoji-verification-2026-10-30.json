@@ -1,0 +1,97 @@
+{
+  "scope": "Original CloudTIX music controls and support user icon",
+  "boundary": "disposable source copy, synthetic Discord responses, loopback only",
+  "assets": 15,
+  "png_size": [
+    128,
+    128
+  ],
+  "new_behavior_tests": 7,
+  "regression_programs": 16,
+  "tests": [
+    {
+      "test": "test_playback_emojis.py",
+      "exit_code": 0,
+      "wall_seconds": 0.44495623400143813
+    },
+    {
+      "test": "test_support_case_delivery.py",
+      "exit_code": 0,
+      "wall_seconds": 0.9129817009961698
+    },
+    {
+      "test": "test_music_join.py",
+      "exit_code": 0,
+      "wall_seconds": 0.45368028299708385
+    },
+    {
+      "test": "test_music_node.py",
+      "exit_code": 0,
+      "wall_seconds": 0.4742806870053755
+    },
+    {
+      "test": "test_music_dashboard.py",
+      "exit_code": 0,
+      "wall_seconds": 4.463426478992915
+    },
+    {
+      "test": "test_component_emojis.py",
+      "exit_code": 0,
+      "wall_seconds": 0.30428911799390335
+    },
+    {
+      "test": "test_emoji_refs.py",
+      "exit_code": 0,
+      "wall_seconds": 0.2950729720032541
+    },
+    {
+      "test": "test_emoji_picker.py",
+      "exit_code": 0,
+      "wall_seconds": 0.7272022999968613
+    },
+    {
+      "test": "test_v2_and_emojis.py",
+      "exit_code": 0,
+      "wall_seconds": 6.325447328999871
+    },
+    {
+      "test": "test_template_emojis.py",
+      "exit_code": 0,
+      "wall_seconds": 0.7047436249995371
+    },
+    {
+      "test": "test_emoji_everywhere.py",
+      "exit_code": 0,
+      "wall_seconds": 0.02999087198986672
+    },
+    {
+      "test": "test_dashboard_emoji_rendering.py",
+      "exit_code": 0,
+      "wall_seconds": 0.025521421994199045
+    },
+    {
+      "test": "test_support_notification_permissions.py",
+      "exit_code": 0,
+      "wall_seconds": 0.5017094799986808
+    },
+    {
+      "test": "test_support_operations_dashboard.py",
+      "exit_code": 0,
+      "wall_seconds": 0.5522694770043017
+    },
+    {
+      "test": "test_voice_panel_lifecycle.py",
+      "exit_code": 0,
+      "wall_seconds": 2.8413770759943873
+    },
+    {
+      "test": "test_banner_upload_limit.py",
+      "exit_code": 0,
+      "wall_seconds": 0.2664947289886186
+    }
+  ],
+  "updater_tests": 7,
+  "live_discord_upload_verified": false,
+  "infynix_installation_verified": false,
+  "security_entry_tests": 12
+}
