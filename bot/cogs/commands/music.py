@@ -980,6 +980,17 @@ class Music(commands.Cog):
         Retry the same song on a different provider, never drain the playlist
         after a load failure. All attempts share one player lock and panel.
         """
+        if lavalink_config.legacy_mode():
+            # Historical Wavelink path: hand the node's track directly to the
+            # player. No local provider matching, login flow or progress gate.
+            player._cloudtix_play_attempt = None
+            player._cloudtix_playback_blocked = False
+            await player.play(track)
+            if getattr(player, '_cloudtix_playback_blocked', False):
+                return False
+            if ctx is not None:
+                await self.display_player_embed(player, track, ctx)
+            return True
         lock = getattr(player, '_cloudtix_play_lock', None)
         if lock is None:
             lock = player._cloudtix_play_lock = asyncio.Lock()
@@ -1072,6 +1083,17 @@ class Music(commands.Cog):
         player = payload.player
         if player is None:
             return
+        if lavalink_config.legacy_mode():
+            player.autoplay = wavelink.AutoPlayMode.disabled
+            if not getattr(player, '_cloudtix_playback_blocked', False):
+                player._cloudtix_playback_blocked = True
+                ctx = getattr(player, 'ctx', None)
+                try:
+                    await self._music_notice(player, ctx, 'Der Lavalink-Musikserver konnte diesen Titel nicht abspielen. Die übrige Warteschlange bleibt erhalten.' if guild_locale.language(player.guild.id) == 'de' else
+                                             'The Lavalink music server could not play this track. The remaining queue is retained.')
+                except discord.HTTPException:
+                    pass
+            return
         self._note_source_failure(player, payload.track, getattr(payload, 'exception', {}))
         state = getattr(player, '_cloudtix_play_attempt', None)
         if state is None:
@@ -1112,9 +1134,9 @@ class Music(commands.Cog):
         last_error = None
         throttled = False
         for source in (TrackSource.YouTubeMusic, "ytsearch", "scsearch"):
-            if 'youtube' in self._unavailable_sources(player) and source in (TrackSource.YouTubeMusic, 'ytsearch'):
+            if not lavalink_config.legacy_mode() and 'youtube' in self._unavailable_sources(player) and source in (TrackSource.YouTubeMusic, 'ytsearch'):
                 continue
-            if 'soundcloud' in self._unavailable_sources(player) and source == 'scsearch':
+            if not lavalink_config.legacy_mode() and 'soundcloud' in self._unavailable_sources(player) and source == 'scsearch':
                 continue
             try:
                 results = await wavelink.Playable.search(query, source=source)
@@ -1234,7 +1256,7 @@ class Music(commands.Cog):
         if not await self.require_music(ctx):
             return
         spotify = None
-        if spotify_public.reference(query):
+        if not lavalink_config.legacy_mode() and spotify_public.reference(query):
             try:
                 spotify = await spotify_public.metadata(query)
             except spotify_public.PublicSpotifyError as error:
@@ -1347,7 +1369,7 @@ class Music(commands.Cog):
             return
 
         if not tracks:
-            if 'youtube' in self._unavailable_sources(vc):
+            if not lavalink_config.legacy_mode() and 'youtube' in self._unavailable_sources(vc):
                 await self._music_notice(vc, ctx, 'YouTube verlangt eine Anmeldung. Für diese Suche wurde keine frei abspielbare vollständige Alternative gefunden.' if guild_locale.language(ctx.guild.id) == 'de' else
                                          'YouTube requires sign-in. No freely playable full alternative was found for this search.')
             else:
@@ -1854,6 +1876,14 @@ class Music(commands.Cog):
         player = payload.player
         if player is None:
             return
+        if lavalink_config.legacy_mode():
+            track = payload.track
+            await self._set_voice_status(player, f"{MUSIC_ALT1} Playing: {track.title}")
+            history = track_histories.setdefault(player.guild.id, [])
+            if not history or history[-1] != track:
+                history.append(track)
+                del history[:-10]
+            return
         state = getattr(player, '_cloudtix_play_attempt', None)
         if state:
             if not self._same_attempt(state, payload.track):
@@ -1892,6 +1922,8 @@ class Music(commands.Cog):
 
     @commands.Cog.listener()
     async def on_wavelink_player_update(self, payload: wavelink.PlayerUpdateEventPayload):
+        if lavalink_config.legacy_mode():
+            return
         player = payload.player
         if player is None or not payload.connected or payload.position <= 0:
             return
@@ -1978,7 +2010,7 @@ class Music(commands.Cog):
         title = str(entry.get("title") or "").strip()
         author = str(entry.get("author") or "").strip()
 
-        if spotify_public.reference(uri) and title and author:
+        if not lavalink_config.legacy_mode() and spotify_public.reference(uri) and title and author:
             try:
                 result = await spotify_public.audio(entry, wavelink.Playable.search, exclude_sources=exclude_sources)
                 return result, None if result else 'keine passende Audioquelle gefunden'

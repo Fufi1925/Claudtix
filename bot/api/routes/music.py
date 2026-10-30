@@ -347,7 +347,8 @@ async def _resolve(query: str) -> list[dict]:
     """
 
     from utils import spotify_public
-    if spotify_public.reference(query):
+    from utils import lavalink_config
+    if not lavalink_config.legacy_mode() and spotify_public.reference(query):
         try:
             collection = await spotify_public.metadata(query)
             return collection.tracks[:store.MAX_TRACKS]

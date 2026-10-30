@@ -230,6 +230,8 @@ def child_environment(env, password):
 
 
 def selection(env):
+    if env.get('CLOUDTIX_LAVALINK_PROFILE', '').strip().lower() == 'legacy':
+        return False, False
     host = env.get('LAVALINK_HOST', '').strip()
     try:
         hostname = urlsplit(host if '://' in host else 'https://' + host).hostname

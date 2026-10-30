@@ -98,6 +98,7 @@ jobs:
           git config maintenance.auto false
           git fetch --depth=1 origin "$SOURCE_SHA"
           git checkout --detach FETCH_HEAD
+          git fetch --depth=1 origin 7514b9af135a0f392654ac393bb374ee7772466c
           git fetch --depth=1 origin d2e7bdebfe4837bc3f2986db7f7c20d16e8d8cad
           git fetch --depth=1 origin 98db27c0611b72807e6a032aa7eea2b869cfab3a
           git fetch --depth=1 origin 32b9df6e7c386ae5302e90504e40c07878d373ce

@@ -1,7 +1,19 @@
-"""No public nodes or public passwords are silently contacted."""
+"""Private configuration plus the explicitly selected historical public profile."""
 import os
 import re
 from urllib.parse import urlsplit
+
+# Public service configuration published by its operator, not user secrets:
+# https://github.com/AjieDev/Free-Lavalink/blob/master/README.md
+# These are the same TLS fallback nodes used before the local-node migration.
+LEGACY_NODES = (
+    ('https://lavalinkv4.serenetia.com', 'https://dsc.gg/ajidevserver'),
+    ('https://lavalink.serenetia.com', 'https://dsc.gg/ajidevserver'),
+)
+
+
+def legacy_mode():
+    return os.getenv('CLOUDTIX_LAVALINK_PROFILE', 'private').strip().lower() == 'legacy'
 
 
 class ConfigurationError(ValueError):
@@ -13,6 +25,14 @@ class ConfigurationError(ValueError):
 def nodes():
     host = os.getenv('LAVALINK_HOST', '').strip()
     password = os.getenv('LAVALINK_PASSWORD', '')
+    if legacy_mode():
+        try:
+            hostname = urlsplit(host if '://' in host else 'https://' + host).hostname
+        except ValueError:
+            hostname = None
+        # Never forward a private operator password to a public fallback.
+        if not host or hostname in {'lavalink.jirayu.net','lava-v4.ajieblogs.eu.org','lavalinkv4.serenetia.com','lavalink.serenetia.com','127.0.0.1','localhost','::1','lavalink'}:
+            return list(LEGACY_NODES)
     if not host:
         return []
     if len(password.strip()) < 16 or any(char in password for char in '\r\n') or password.strip().lower() in {'youshallnotpass', 'https://dsc.gg/ajidevserver'}:
