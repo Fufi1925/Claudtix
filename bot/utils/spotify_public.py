@@ -200,6 +200,9 @@ async def metadata(value):
 def message(error, guild_id=None):
     from utils import guild_locale
     german = guild_locale.language(guild_id) == 'de'
+    if error.code == 'audio_unavailable':
+        return ('Die Musikquellen sind gerade nicht erreichbar. Deine Spotify-Liste bleibt erhalten; es fehlen keine Spotify-Zugangsdaten.' if german else
+                'The audio sources are unavailable right now. Your Spotify list is retained; Spotify credentials are not missing.')
     if error.code == 'rate_limited':
         return ('Spotify begrenzt gerade die öffentlichen Abfragen. Bitte später erneut versuchen.' if german else
                 'Spotify is limiting public requests right now. Please try again later.')
@@ -211,12 +214,15 @@ def _words(value):
     return set(re.findall(r'\w+', unicodedata.normalize('NFKD', str(value)).casefold()))
 
 
-async def audio(entry, search):
+async def audio(entry, search, *, exclude_sources=()):
     """Match metadata to full audio results, never Spotify preview clips."""
     title, artist = _words(entry['title']), _words(entry['author'])
     query = f"{entry['title']} {entry['author']}"[:350]
     expected = entry.get('length') or 0
+    failures = 0
     for source in ('ytmsearch', 'ytsearch', 'scsearch'):
+        if source in exclude_sources or (source.startswith('yt') and 'youtube' in exclude_sources) or (source == 'scsearch' and 'soundcloud' in exclude_sources):
+            continue
         try:
             async with asyncio.timeout(8):
                 results = await search(query, source=source)
@@ -225,6 +231,7 @@ async def audio(entry, search):
         except Exception as error:
             if getattr(error, 'status', None) == 429 or '429' in str(error):
                 raise PublicSpotifyError('rate_limited') from None
+            failures += 1
             continue
         candidates = []
         for track in list(getattr(results, 'tracks', results) or [])[:10]:
@@ -242,5 +249,9 @@ async def audio(entry, search):
             score = title_match + int(artist_match) - abs(expected-length)/max(expected, 1) if expected else title_match + int(artist_match)
             candidates.append((score, track))
         if candidates:
-            return max(candidates, key=lambda row: row[0])[1]
+            track = max(candidates, key=lambda row: row[0])[1]
+            track.extras = {**dict(getattr(track, 'extras', {}) or {}), 'cloudtix_catalogue': dict(entry), 'cloudtix_search_source': source}
+            return track
+    if failures:
+        raise PublicSpotifyError('audio_unavailable')
     return None

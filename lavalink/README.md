@@ -79,6 +79,14 @@ mit geladenen beziehungsweise nicht verfügbaren Titeln. Es gibt keine Reaktion
 für jeden einzelnen Titel. Gleichzeitige öffentliche Metadatenabfragen werden
 zusammengefasst und fünf Minuten zwischengespeichert; Limits werden respektiert.
 
+Ein Suchtreffer ist noch kein erfolgreich gestarteter Audiostream. Der Bot
+wartet auf das Lavalink-Startsignal und fängt Startfehler sowie festhängende
+Tracks ab. Bei einem Fehler wird derselbe Titel auf einer anderen Audioquelle
+versucht. Scheitern die begrenzten Versuche, hält die Liste an, statt sämtliche
+Titel zu überspringen. Ausgefallene Suchdienste werden als Dienstfehler gemeldet,
+nicht als „keine Treffer“. Das Musikpanel wird erst nach bestätigtem Start
+angezeigt und bei späteren Titeln als dieselbe Nachricht aktualisiert.
+
 Das Dashboard kann öffentliche Spotify-Titelinformationen auch ohne verbundenen
 Musikserver importieren. Die Audioauflösung erfolgt erst beim Abspielen.
 

@@ -887,6 +887,7 @@ def _fake_music_setup(module, *, idle_seconds=120, stay=0):
 
         async def play(self, _track):
             self.playing = True
+            self._cloudtix_play_attempt["started"].set()
 
         async def set_volume(self, _value):
             pass
@@ -902,6 +903,7 @@ def _fake_music_setup(module, *, idle_seconds=120, stay=0):
     player = FakePlayer(channel, guild)
 
     cog = module.Music.__new__(module.Music)
+    cog.PLAY_SETTLE_SECONDS = .001
     cog._fill_tasks = set()
     cog._started_empty = set()
     cog._paused_empty = set()
@@ -1125,6 +1127,7 @@ def test_a_track_without_a_uri_is_not_lost():
 
     module = _music_module()
     cog = module.Music.__new__(module.Music)
+    cog.PLAY_SETTLE_SECONDS = .001
 
     class FakeTrack:
         def __init__(self, title):
@@ -1190,6 +1193,7 @@ def test_playing_starts_immediately():
 
     module = _music_module()
     cog = module.Music.__new__(module.Music)
+    cog.PLAY_SETTLE_SECONDS = .001
     cog._fill_tasks = set()
     cog._started_empty = set()
 
@@ -1218,6 +1222,7 @@ def test_playing_starts_immediately():
 
         async def play(self, track):
             self.played = track
+            self._cloudtix_play_attempt["started"].set()
 
         async def set_volume(self, value):
             self.volume_set = value
@@ -1283,6 +1288,7 @@ def test_a_total_failure_says_why():
 
     module = _music_module()
     cog = module.Music.__new__(module.Music)
+    cog.PLAY_SETTLE_SECONDS = .001
     cog._fill_tasks = set()
     cog._started_empty = set()
 
@@ -1494,18 +1500,14 @@ def test_track_end_survives_a_dashboard_start():
         'getattr(player, "ctx", None)' in block,
         "ein direktes player.ctx wirft bei Dashboard-Start",
     )
-    # ZAEHLEN, nicht "kommt vor": es gibt drei Stellen, an denen ctx
-    # benutzt wird (naechster Titel, Autoplay, Listenende). Faellt eine
-    # Pruefung weg, blieb der Test gruen -- die anderen enthielten das
-    # Wort ja noch.
-    # Beide Schreibweisen zaehlen: `if ctx is None: return` und
-    # `if ctx is not None: ...`. Nur eine zu suchen meldete faelschlich
-    # zu wenige Pruefungen.
+    # Direkte ctx-Benutzungen bleiben geschützt. Der gemeinsame Player-Start
+    # akzeptiert ctx=None und wird separat mit echten Start-/Fehlerereignissen
+    # getestet; dafür ist keine zusätzliche Prüfung im aufrufenden Zweig nötig.
     guards = len(re.findall(r"if ctx is (?:not )?None", block))
     uses = len(re.findall(r"\bctx\.send\(|display_player_embed\([^)]*ctx", block))
     check(
         "jede Benutzung ist abgesichert",
-        guards >= 3,
+        guards >= uses,
         f"{guards} Pruefungen fuer {uses} Benutzungen",
     )
 

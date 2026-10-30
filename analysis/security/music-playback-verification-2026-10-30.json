@@ -1,0 +1,60 @@
+{
+  "boundary": "Disposable source copy, synthetic Lavalink start/end/error/stuck events and searches; loopback-only tests; no real Discord voice connection.",
+  "playback_regression_tests": 12,
+  "public_spotify_regression_tests": 15,
+  "tests": [
+    {
+      "test": "test_music_playback_failures.py",
+      "exit_code": 0,
+      "wall_seconds": 0.5716062830033479
+    },
+    {
+      "test": "test_spotify_public.py",
+      "exit_code": 0,
+      "wall_seconds": 0.7542356869962532
+    },
+    {
+      "test": "test_music_dashboard.py",
+      "exit_code": 0,
+      "wall_seconds": 4.663417931005824
+    },
+    {
+      "test": "test_music_join.py",
+      "exit_code": 0,
+      "wall_seconds": 0.5299371479923138
+    },
+    {
+      "test": "test_playback_emojis.py",
+      "exit_code": 0,
+      "wall_seconds": 0.5195298299950082
+    },
+    {
+      "test": "test_music_node.py",
+      "exit_code": 0,
+      "wall_seconds": 0.4838429689989425
+    },
+    {
+      "test": "test_runtime_recovery.py",
+      "exit_code": 0,
+      "wall_seconds": 0.5109158549894346
+    }
+  ],
+  "covered": [
+    "successful play PATCH without TrackStart is not announced as playback",
+    "TrackException and loadFailed retry the same song on another provider",
+    "50-entry playlist stops on failed first start instead of draining all entries",
+    "late replaced/failed events cannot consume the next queue entry",
+    "stuck/exception duplicate events start one recovery",
+    "one queue owner when autoplay is enabled",
+    "headless dashboard start and existing queue progression",
+    "music panel edits a single message instead of posting every track",
+    "provider outages are distinguished from zero matches"
+  ],
+  "source_hashes": {
+    "bot/cogs/commands/music.py": "dde4212600f4939bf346cbc0410932168c5a61d56eab73cd128f4c80e809ae8c",
+    "bot/utils/spotify_public.py": "886792027e9e9ac5b17c02d4729ae9c8dc7894f56dfffba1cea7552cc6503d64"
+  },
+  "real_discord_playback_verified": false,
+  "remote_infynix_installation_verified": false,
+  "frontend_changed": false
+}

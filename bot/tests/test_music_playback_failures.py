@@ -1,0 +1,152 @@
+"""Exercise Lavalink's asynchronous load errors, not just successful play PATCHes."""
+import asyncio
+import os
+from pathlib import Path
+import sys
+from types import SimpleNamespace as NS
+import unittest
+from unittest.mock import AsyncMock, patch
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
+os.environ['PYTHON_DOTENV_DISABLED']='1'
+from cogs.commands.music import Music
+from utils import spotify_public
+import wavelink
+
+
+def song(source='youtube'):
+    return NS(title='Synthetic Song',author='Synthetic Artist',length=180000,source=source,uri='https://example.test/song',extras={})
+
+
+class PlaybackFailures(unittest.IsolatedAsyncioTestCase):
+    async def asyncSetUp(self):
+        self.cog=Music.__new__(Music)
+        self.cog.PLAY_START_TIMEOUT=.03
+        self.cog.PLAY_SETTLE_SECONDS=.005
+        self.cog._set_voice_status=AsyncMock()
+        self.cog.display_player_embed=AsyncMock()
+        self.ctx=NS(guild=NS(id=1),channel=object(),send=AsyncMock())
+        self.player=NS(guild=self.ctx.guild,ctx=self.ctx,connected=True,playing=False,current=None,
+                       autoplay=wavelink.AutoPlayMode.disabled,stop=AsyncMock(),
+                       queue=NS(is_empty=False,mode=wavelink.QueueMode.normal,get_wait=AsyncMock(),put_wait=AsyncMock()))
+        self.enterContext(patch('utils.guild_locale.language',return_value='de'))
+
+    async def start(self,track):
+        self.player.current=track;self.player.playing=True
+        await self.cog.on_wavelink_track_start(NS(player=self.player,track=track))
+
+    async def test_failed_start_retries_same_song_on_another_provider_and_only_shows_success_panel(self):
+        first= song();fallback=song('soundcloud')
+        async def play(track):
+            await self.start(track)
+            if track is first:
+                await self.cog.on_wavelink_track_exception(NS(player=self.player,track=track))
+                await self.cog.on_wavelink_track_end(NS(player=self.player,track=track,reason='loadFailed'))
+        self.player.play=AsyncMock(side_effect=play)
+        with patch.object(spotify_public,'audio',AsyncMock(return_value=fallback)) as resolver:
+            result=await self.cog._play_track(self.player,first,self.ctx)
+        self.assertTrue(result)
+        self.assertEqual(self.player.play.await_count,2)
+        self.cog.display_player_embed.assert_awaited_once_with(self.player,fallback,self.ctx)
+        self.assertIn('youtube',resolver.await_args.kwargs['exclude_sources'])
+        self.player.queue.get_wait.assert_not_awaited()
+        self.assertFalse(self.player._cloudtix_playback_blocked)
+
+    async def test_load_failed_without_start_stops_playlist_after_first_song_instead_of_draining_fifty(self):
+        track=song()
+        async def play(t):
+            self.player.current=None;self.player.playing=False
+            await self.cog.on_wavelink_track_end(NS(player=self.player,track=t,reason='loadFailed'))
+        self.player.play=AsyncMock(side_effect=play)
+        self.player.queue.get_wait=AsyncMock(return_value=track)
+        self.cog._spotify_queue_locks={}
+        self.cog._resolve_one=AsyncMock(return_value=(track,None))
+        collection=spotify_public.Collection('playlist','Synthetic','https://open.spotify.com/playlist/'+'A'*22,[{'title':'Song'}]*50)
+        with patch.object(spotify_public,'audio',AsyncMock(return_value=None)):
+            await self.cog._load_spotify(self.ctx,self.player,collection)
+        self.cog._resolve_one.assert_awaited_once()
+        self.player.play.assert_awaited_once()
+        self.player.queue.get_wait.assert_awaited_once()
+        self.cog.display_player_embed.assert_not_awaited()
+        self.assertTrue(self.player._cloudtix_playback_blocked)
+
+    async def test_patch_success_without_start_event_is_not_reported_as_playback(self):
+        self.player.play=AsyncMock()
+        with patch.object(spotify_public,'audio',AsyncMock(return_value=None)):
+            self.assertFalse(await self.cog._play_track(self.player,song(),self.ctx))
+        self.cog.display_player_embed.assert_not_awaited()
+        self.player.stop.assert_awaited_once()
+        self.ctx.send.assert_awaited_once()
+
+    async def test_unresponsive_play_request_is_bounded_and_keeps_remaining_queue(self):
+        async def never_returns(track):
+            await asyncio.Event().wait()
+        self.player.play=AsyncMock(side_effect=never_returns)
+        with patch.object(spotify_public,'audio',AsyncMock(return_value=None)):
+            async with asyncio.timeout(.2):
+                self.assertFalse(await self.cog._play_track(self.player,song(),self.ctx))
+        self.player.queue.get_wait.assert_not_awaited()
+        self.cog.display_player_embed.assert_not_awaited()
+
+    async def test_replaced_event_never_consumes_next_track_or_disconnects(self):
+        self.player.disconnect=AsyncMock()
+        await self.cog.on_track_end(NS(player=self.player,track=song(),reason='replaced'))
+        self.player.queue.get_wait.assert_not_awaited()
+        self.player.disconnect.assert_not_awaited()
+
+    async def test_normal_finish_advances_exactly_one_song(self):
+        self.cog._play_track=AsyncMock(return_value=True)
+        track=song();self.player.queue.get_wait.return_value=track
+        await self.cog.on_track_end(NS(player=self.player,track=song(),reason='finished'))
+        self.player.queue.get_wait.assert_awaited_once()
+        self.cog._play_track.assert_awaited_once_with(self.player,track,self.ctx)
+
+    async def test_autoplay_has_only_one_queue_owner(self):
+        self.player.autoplay=wavelink.AutoPlayMode.enabled
+        self.cog._play_track=AsyncMock()
+        await self.cog.on_track_end(NS(player=self.player,track=song(),reason='finished'))
+        self.player.queue.get_wait.assert_not_awaited()
+        self.cog._play_track.assert_not_awaited()
+
+    async def test_late_failure_after_confirmed_start_retries_provider_and_ignores_old_end(self):
+        first=song();fallback=song('soundcloud')
+        self.player.play=AsyncMock(side_effect=self.start)
+        self.assertTrue(await self.cog._play_track(self.player,first,self.ctx))
+        with patch.object(spotify_public,'audio',AsyncMock(return_value=fallback)):
+            await self.cog.on_wavelink_track_exception(NS(player=self.player,track=first))
+        await self.cog.on_wavelink_track_end(NS(player=self.player,track=first,reason='loadFailed'))
+        self.assertIs(self.player.current,fallback)
+        self.assertFalse(self.player._cloudtix_playback_blocked)
+        self.player.queue.get_wait.assert_not_awaited()
+        self.assertEqual(self.cog.display_player_embed.await_count,2)
+
+    async def test_stuck_track_recovers_once_despite_duplicate_failure_events(self):
+        first=song();fallback=song('soundcloud')
+        self.player.play=AsyncMock(side_effect=self.start)
+        self.assertTrue(await self.cog._play_track(self.player,first,self.ctx))
+        with patch.object(spotify_public,'audio',AsyncMock(return_value=fallback)) as resolve:
+            await asyncio.gather(self.cog.on_wavelink_track_stuck(NS(player=self.player,track=first)),
+                                 self.cog.on_wavelink_track_exception(NS(player=self.player,track=first)))
+        resolve.assert_awaited_once()
+        self.assertEqual(self.player.play.await_count,2)
+
+    async def test_audio_source_failure_is_not_misreported_as_zero_search_matches(self):
+        with self.assertRaises(spotify_public.PublicSpotifyError) as error:
+            await spotify_public.audio({'title':'Song','author':'Artist'},AsyncMock(side_effect=RuntimeError('source offline')))
+        self.assertEqual(error.exception.code,'audio_unavailable')
+
+    async def test_headless_dashboard_start_waits_for_real_start_without_sending_a_chat_panel(self):
+        self.player.play=AsyncMock(side_effect=self.start)
+        self.assertTrue(await self.cog._play_track(self.player,song()))
+        self.cog.display_player_embed.assert_not_awaited()
+
+    async def test_music_panel_is_edited_instead_of_sending_every_track_as_a_new_message(self):
+        del self.cog.display_player_embed
+        message=NS(channel=self.ctx.channel,edit=AsyncMock())
+        self.ctx.send.return_value=message
+        with patch('cogs.commands.music.MusicControlView',return_value=object()):
+            await self.cog.display_player_embed(self.player,song(),self.ctx)
+            await self.cog.display_player_embed(self.player,song('soundcloud'),self.ctx)
+        self.ctx.send.assert_awaited_once();message.edit.assert_awaited_once()
+
+
+if __name__=='__main__':unittest.main()

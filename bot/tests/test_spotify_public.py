@@ -170,6 +170,8 @@ class SpotifyPublicTests(unittest.IsolatedAsyncioTestCase):
         player=NS(connected=True,playing=False,queue=NS(put_wait=put,get_wait=get))
         async def play(track):events.append('play');player.playing=True
         player.play=play;cog._resolve_one=resolve;cog.display_player_embed=AsyncMock()
+        async def start(p,t,c):await play(t);return True
+        cog._play_track=start
         ctx=NS(guild=NS(id=1),send=AsyncMock())
         await cog._load_spotify(ctx,player,public.parse(page(),'playlist',IDENTIFIER))
         self.assertEqual(events,['resolve','play','resolve'])
