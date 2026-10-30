@@ -64,7 +64,7 @@ class RecoveryTests(unittest.IsolatedAsyncioTestCase):
   from utils import support_case_service as service
   error=discord.Forbidden(SimpleNamespace(status=403,reason='fixture'),{'code':50013,'message':'permissions'})
   message=SimpleNamespace(edit=AsyncMock(side_effect=error))
-  target=SimpleNamespace(get_partial_message=Mock(return_value=message),send=AsyncMock())
+  target=SimpleNamespace(id=1,get_partial_message=Mock(return_value=message),send=AsyncMock())
   guild=SimpleNamespace(id=7,get_channel=lambda _:target)
   cases=service.SupportCases(SimpleNamespace(client=SimpleNamespace()))
   case={'id':'fixture','channel_id':1,'message_id':2,'send_attempted':1,'dm_message_id':None,'status':'active'}

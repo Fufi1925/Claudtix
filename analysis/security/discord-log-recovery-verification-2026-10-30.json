@@ -1,0 +1,69 @@
+{
+  "date": "2026-10-30",
+  "branch": "kostenlos",
+  "base_commit": "f2ca652c941a4627684875f2552143be30bb4c82",
+  "discord_400001": {
+    "meaning": "Access to file uploads has been limited for this guild",
+    "official_source": "https://github.com/discord/discord-api-docs/blob/main/developers/topics/opcodes-and-status-codes.mdx",
+    "remedy": "Existing public animated CloudTIX footer URL; no new file upload; other attachments and errors remain unchanged."
+  },
+  "regression": {
+    "python_programs": 223,
+    "effective_failures": 0,
+    "dashboard_node_tests": 168,
+    "initial_fixture_failure": "test_runtime_recovery.py used a channel double without its real Discord id; channel metadata corrected without removing recovery assertions.",
+    "final_retests": [
+      {
+        "test": "test_banner_upload_limit.py",
+        "exit_code": 0,
+        "wall_seconds": 0.3320182090101298
+      },
+      {
+        "test": "test_voice_panel_lifecycle.py",
+        "exit_code": 0,
+        "wall_seconds": 3.0724170000030426
+      },
+      {
+        "test": "test_runtime_recovery.py",
+        "exit_code": 0,
+        "wall_seconds": 0.5581631169916363
+      }
+    ],
+    "latest_pacing_retest": [
+      {
+        "test": "test_voice_panel_lifecycle.py",
+        "exit_code": 0,
+        "wall_seconds": 2.831559305996052
+      }
+    ]
+  },
+  "new_wire_tests": 6,
+  "updater_tests": 7,
+  "private_security_starter_tests": 12,
+  "verified_properties": [
+    "real Discord multipart serialization",
+    "same nonce and allowed mentions on retried first send",
+    "same message id and no mentions on edit",
+    "nested interaction payload attachment metadata",
+    "known upload restriction bounded for 10 minutes",
+    "user attachments never dropped",
+    "other Discord errors not bypassed",
+    "shared reentrant PATCH guard, child tasks excluded",
+    "gap after slow HTTP attempts",
+    "new messages do not wait for PATCH pacing",
+    "deleted shift reference retired across restart",
+    "stale deletion preserves newly published panel"
+  ],
+  "public_banner_probe": {
+    "status": 200,
+    "content_type": "image/gif",
+    "header": "GIF89a"
+  },
+  "configuration_still_required": {
+    "teamlist_guild": "1555236814661623899",
+    "teamlist": "Select a valid existing text channel; do not publish team data to an arbitrary replacement.",
+    "music": "Valid private TLS Lavalink host and password; no invented credentials or public defaults."
+  },
+  "boundary": "Local sanitized synthetic Discord/HTTPS data only. No real Discord message sent. Personal starter creation and GitHub publication do not prove remote installation. Discord Retry-After handling remains active; no zero-429 guarantee.",
+  "website_source_changed": false
+}

@@ -489,7 +489,7 @@ class TeamOperations(commands.Cog):
                 async with db.execute("SELECT * FROM shift_panels WHERE guild_id=?",(guild.id,)) as cursor:
                     old=await cursor.fetchone()
                 message=None
-                if old and old["channel_id"]==channel.id:
+                if old and old["message_id"] and old["channel_id"]==channel.id:
                     try:
                         message=await channel.fetch_message(old["message_id"])
                         if message.author.id!=self.bot.user.id: raise ValueError("Die gespeicherte Nachricht gehört nicht diesem Bot.")
@@ -500,7 +500,7 @@ class TeamOperations(commands.Cog):
                 await db.execute("INSERT OR REPLACE INTO shift_panels VALUES (?,?,?)",(guild.id,channel.id,message.id))
                 await shift_logs.queue(db,guild.id,"panel_publish",{"actor_id":str(actor_id or ""),"channel_id":str(channel.id),"message_id":str(message.id)})
                 await db.commit()
-        if old and old["channel_id"]!=channel.id:
+        if old and old["message_id"] and old["channel_id"]!=channel.id:
             previous=guild.get_channel_or_thread(old["channel_id"])
             if previous:
                 try:
@@ -551,6 +551,17 @@ class TeamOperations(commands.Cog):
             else:
                 log.exception("Shift panel refresh will retry for guild %s",guild.id)
 
+    async def _mark_shift_panel_missing(self,guild_id,channel_id,message_id):
+        """Keep the selected channel and all shift data; retire only this dead ID."""
+        async with store.connection() as db:
+            await db.execute("UPDATE shift_panels SET message_id=0 WHERE guild_id=? AND channel_id=? AND message_id=?",
+                             (guild_id,channel_id,message_id))
+            await db.commit()
+        previous=self._shift_panel_state.get(guild_id)
+        if previous and previous[:2]==(channel_id,message_id):
+            self._shift_panel_state.pop(guild_id,None)
+        self._shift_panel_failures.success((guild_id,channel_id,message_id))
+
     async def _refresh_shift_panel(self,guild, *, force=False):
         async with self._panels.setdefault(guild.id,asyncio.Lock()):
             # No database worker/transaction is held across Discord requests,
@@ -559,7 +570,7 @@ class TeamOperations(commands.Cog):
                 async with db.execute("SELECT * FROM shift_panels WHERE guild_id=?",(guild.id,)) as cursor:
                     row=await cursor.fetchone()
                     panel=dict(row) if row else None
-            if not panel: return
+            if not panel or not panel["message_id"]: return False
             channel=guild.get_channel_or_thread(panel["channel_id"])
             if not channel: return
             retry_key=(guild.id,channel.id,panel["message_id"])
@@ -594,6 +605,10 @@ class TeamOperations(commands.Cog):
                     log.warning("Shift panel author differs from bot: guild=%s channel=%s message=%s", *retry_key)
             except discord.HTTPException as error:
                 view.stop()
+                if error.status==404 and error.code==10008:
+                    await self._mark_shift_panel_missing(*retry_key)
+                    log.info("Shift panel message no longer exists: guild=%s channel=%s message=%s; publish a new panel explicitly",*retry_key)
+                    return False
                 self._shift_panel_state.pop(guild.id,None)
                 delay=300 if error.status in (403,404) else 30
                 if self._shift_panel_failures.failed(retry_key,(error.status,error.code),delay=delay):
@@ -601,6 +616,8 @@ class TeamOperations(commands.Cog):
 
     @commands.Cog.listener()
     async def on_raw_message_delete(self,payload):
+        if payload.guild_id and getattr(payload,"channel_id",None):
+            await self._mark_shift_panel_missing(payload.guild_id,payload.channel_id,payload.message_id)
         previous=self._shift_panel_state.get(payload.guild_id)
         if previous and previous[1]==payload.message_id:
             self._shift_panel_state.pop(payload.guild_id,None)

@@ -124,7 +124,18 @@ def install(bot):
         bot._run_event = run_event
         original_request = bot.http.request
         async def request(route, **kwargs):
-            return await original_request(route, **transform(route, kwargs, bot=bot))
+            from utils import advertising_banner, discord_updates
+            kwargs = transform(route, kwargs, bot=bot)
+            channel_id = getattr(route, "channel_id", None)
+            channel = bot._connection.get_channel(int(channel_id)) if channel_id and hasattr(bot, "_connection") else None
+            gid = getattr(route, "guild_id", None) or getattr(getattr(channel, "guild", None), "id", None) or guild_locale.current_guild()
+            async def send():
+                return await advertising_banner.request(original_request, route, guild_id=gid, **kwargs)
+            with retain_current_task():
+                if route.method == "PATCH" and route.path == "/channels/{channel_id}/messages/{message_id}" and channel_id:
+                    async with discord_updates.message_update(channel_id):
+                        return await send()
+                return await send()
         bot.http.request = request
 
     if not _adapter_installed:
@@ -132,7 +143,11 @@ def install(bot):
         adapter = async_context.get()
         original_adapter = adapter.request
         async def adapter_request(route, *args, **kwargs):
-            return await original_adapter(route, *args, **transform(route, kwargs))
+            from utils import advertising_banner
+            async def send(target, **packet):
+                return await original_adapter(target, *args, **packet)
+            with retain_current_task():
+                return await advertising_banner.request(send, route, guild_id=guild_locale.current_guild(), **transform(route, kwargs))
         adapter.request = adapter_request
         _adapter_installed = True
 

@@ -186,6 +186,77 @@ class LifecycleTests(unittest.IsolatedAsyncioTestCase):
             await asyncio.gather(*(writer() for _ in range(30)))
         self.assertEqual(len(sent),30)
 
+    async def test_nested_update_context_is_reentrant_but_child_tasks_wait(self):
+        from utils import discord_updates as updates
+        entered=asyncio.Event()
+        async def child():
+            async with updates.message_update(42):entered.set()
+        with patch.object(updates,'_after',OrderedDict()):
+            async with updates.message_update(42):
+                async with updates.message_update(42):pass
+                task=asyncio.create_task(child())
+                await asyncio.sleep(0)
+                self.assertFalse(entered.is_set())
+            await asyncio.wait_for(task,timeout=5)
+        self.assertTrue(entered.is_set())
+
+    async def test_actual_http_hook_coordinates_raw_and_prethrottled_edits_but_not_new_messages(self):
+        from utils import guild_delivery as delivery, discord_updates as updates, guild_locale
+        from discord.http import Route
+        clock=[0.0];calls=[];original_sleep=asyncio.sleep
+        async def sleep(delay):clock[0]+=delay;await original_sleep(0)
+        async def wire(route,**kwargs):calls.append((route.method,clock[0]));return {'id':'700'}
+        bot=NS(_run_event=AsyncMock(),http=NS(request=wire),_connection=NS(get_channel=lambda _:NS(guild=NS(id=7))))
+        route=Route('PATCH','/channels/{channel_id}/messages/{message_id}',channel_id=42,message_id=700)
+        with patch.object(delivery,'_installed',True),patch.object(delivery,'_adapter_installed',True),patch.object(guild_locale,'language',return_value='en'),patch.object(updates,'_after',OrderedDict()),patch.object(updates,'_clock',side_effect=lambda:clock[0]),patch.object(updates.asyncio,'sleep',sleep):
+            delivery.install(bot)
+            async with updates.message_update(42):
+                await bot.http.request(route,json={'content':'First'})
+            await bot.http.request(route,json={'content':'Second'})
+            await bot.http.request(Route('POST','/channels/{channel_id}/messages',channel_id=42),json={'content':'New support case'})
+        self.assertGreaterEqual(calls[1][1]-calls[0][1],2.1)
+        self.assertEqual(calls[2][1],calls[1][1])
+
+    async def test_slow_http_attempt_still_leaves_a_gap_before_next_edit(self):
+        from utils import discord_updates as updates
+        clock=[0.0];original_sleep=asyncio.sleep
+        async def sleep(delay):clock[0]+=delay;await original_sleep(0)
+        with patch.object(updates,'_after',OrderedDict()),patch.object(updates,'_clock',side_effect=lambda:clock[0]),patch.object(updates.asyncio,'sleep',sleep):
+            async with updates.message_update(42):clock[0]=20.0
+            async with updates.message_update(42):self.assertGreaterEqual(clock[0],22.1)
+
+    async def test_deleted_shift_reference_is_retired_across_restart_without_erasing_configuration(self):
+        from cogs.commands import team_operations as commands
+        from utils import team_operations as store
+        cog=commands.TeamOperations(NS(user=NS(id=99)));self.addCleanup(cog.cog_unload)
+        async with store.connection() as db:
+            await db.execute('INSERT INTO shift_panels VALUES(7,70,700)');await db.commit()
+        channel=NS(id=70,fetch_message=AsyncMock(side_effect=discord.NotFound(NS(status=404,reason='Not Found'),{'code':10008,'message':'Unknown Message'})))
+        guild=NS(id=7,get_channel_or_thread=lambda _:channel)
+        async def view(*args,**kwargs):
+            result=discord.ui.LayoutView();result.add_item(discord.ui.TextDisplay('Existing shift panel'));return result
+        with patch.object(store,'settings',AsyncMock(return_value={})),patch.object(commands.shift_panel,'build_public',side_effect=view):
+            self.assertFalse(await cog._refresh_shift_panel(guild))
+            restarted=commands.TeamOperations(NS(user=NS(id=99)));self.addCleanup(restarted.cog_unload)
+            self.assertFalse(await restarted._refresh_shift_panel(guild,force=True))
+        channel.fetch_message.assert_awaited_once()
+        async with store.connection() as db:
+            row=await (await db.execute('SELECT channel_id,message_id FROM shift_panels WHERE guild_id=7')).fetchone()
+            self.assertEqual(tuple(row),(70,0))
+
+    async def test_old_delete_event_does_not_clear_a_newly_published_panel(self):
+        from cogs.commands.team_operations import TeamOperations
+        from utils import team_operations as store
+        cog=TeamOperations(NS(user=NS(id=99)));self.addCleanup(cog.cog_unload)
+        async with store.connection() as db:
+            await db.execute('INSERT INTO shift_panels VALUES(7,70,701)');await db.commit()
+        cog._shift_panel_state[7]=(70,701,'new')
+        await cog.on_raw_message_delete(NS(guild_id=7,channel_id=70,message_id=700))
+        async with store.connection() as db:
+            row=await (await db.execute('SELECT message_id FROM shift_panels WHERE guild_id=7')).fetchone()
+            self.assertEqual(row[0],701)
+        self.assertEqual(cog._shift_panel_state[7],(70,701,'new'))
+
     def test_storage_message_only_claims_authority_when_runtime_is_enabled(self):
         from database import runtime
         source=Path(__file__).resolve().parents[1]/'university_bot.py'

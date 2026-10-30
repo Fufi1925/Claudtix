@@ -9,6 +9,7 @@ import zipfile
 
 ROOT=Path(__file__).resolve().parents[2]
 FILES=['bot/utils/account_preferences.py',
+ 'bot/utils/advertising_banner.py',
  'bot/api/routes/absences.py',
  'bot/api/routes/actions.py',
  'bot/utils/bot_permissions.py',
@@ -101,7 +102,7 @@ FILES=['bot/utils/account_preferences.py',
  'louckup/louckup_app/krypto.py',
  'requirements-release.lock']
 BASE='4e30506dec60aaf7ac704f8e4603966426713439'
-BASES=[BASE,'4732b3b083aef33a90cde0929368e1e59a837450','935ac9d03e8a0ef76749e9a906497d39d299fdd7','87fcaca8edddd737be409e697884502b82bd2289','64b4096e7ae23caafa2a64d4412d6d84a150ee28','16eef1b4344c9c7174c8ea69334e4b6695d42e51','6d469afbbf457de5d1606e5d5014067bf5d03205','7ddd0bdd88f74726fbb7fb3d4c0e4cd72a655946','faa47945bfc4bc797ccb56b242a9d83f14d88bda','8f2786cf02851e540d75193d4a298440bedb1f14','37c0610fda2ff510c66e5e918efc36f1cb6ef6e9','b98f3b2fe400bbe7a1db213d2992e9d940243578','fe73f788b24646b68a15d8785e2868fff43b9ddc']
+BASES=[BASE,'f2ca652c941a4627684875f2552143be30bb4c82','4732b3b083aef33a90cde0929368e1e59a837450','935ac9d03e8a0ef76749e9a906497d39d299fdd7','87fcaca8edddd737be409e697884502b82bd2289','64b4096e7ae23caafa2a64d4412d6d84a150ee28','16eef1b4344c9c7174c8ea69334e4b6695d42e51','6d469afbbf457de5d1606e5d5014067bf5d03205','7ddd0bdd88f74726fbb7fb3d4c0e4cd72a655946','faa47945bfc4bc797ccb56b242a9d83f14d88bda','8f2786cf02851e540d75193d4a298440bedb1f14','37c0610fda2ff510c66e5e918efc36f1cb6ef6e9','b98f3b2fe400bbe7a1db213d2992e9d940243578','fe73f788b24646b68a15d8785e2868fff43b9ddc']
 NATIVE_URL='https://github.com/Fufi1925/Claudtix/releases/download/infynix-native-4e30506d/native-musl-x86_64.tar.gz'
 NATIVE_SHA='a5285ffe43328605642bb7d18a93812accb6fdb0a06165dc29913cddde9b1f1a'
 
@@ -145,19 +146,15 @@ def prepare(output):
     metadata={'tag':tag,'commit':commit,'base':BASE,'bases':BASES,'patch_sha256':sha,'files':FILES,'native_reused':NATIVE_URL}
     (output/'release.json').write_text(json.dumps(metadata,indent=2)+'\n')
     (output/'Release-notes.md').write_text(
-        'Infynix: vollstaendiges Sicherheits- und CPU-Quellupdate.\n\n'
-        'Vor Installation neue unabhaengige Sicherheitsvariablen laut docs/SECURITY_MIGRATION.md setzen. Dann start.py direkt nach /home/container/start.py hochladen. MAIN FILE bleibt start.py; '
+        'Infynix: geprueftes Quellupdate.\n\n'
+        'Bei bestehenden Installationen die bisherigen Sicherheitsvariablen und das TLS-Zertifikat behalten. Fuer bisher unvollstaendige Sicherheitskonfigurationen gilt docs/SECURITY_MIGRATION.md. Die persoenliche start.py gehoert direkt nach /home/container/start.py. MAIN FILE bleibt start.py; '
         'Python 3.11 und die vorhandene native Laufzeit behalten. Das eingebettete, gepruefte Quellupdate '
         'sichert bekannte Originalquellen unter .cpu-source-backups; ENV und Datenbanken bleiben erhalten. '
         'Fuer Vercel-HTTPS wird daraus ausserhalb von Git eine private Startdatei mit '
         'hosting/cpu_fix/prepare_tls_entry.py erstellt. Diese private Datei niemals veroeffentlichen. '
         'Vercel erhaelt nur API_BASE_URL und das oeffentliche BACKEND_TLS_CA_CERT. '
         'Anleitung und Testgrenzen: docs/infynix-vercel-website.md.\n\n'
-        '```diff\n- Dashboard-Uebersichten prueften Datenbanken nacheinander; Teamlisten schrieben unveraenderte Seiten erneut.\n'
-        '- Veraltete Serverzuordnungen konnten voruebergehend einen falschen HTTP 404 melden.\n'
-        '+ Frische schreibgeschuetzte Sammelabfragen und gebuendelte Discord-Aktualisierungen reduzieren Wartezeiten.\n'
-        '+ Warteraum-Abfragen pruefen die Serverzuordnung frisch und bleiben bei Ausfaellen gesperrt.\n'
-        '+ Optionales HTTPS bewahrt vorhandene Zertifikate und alle Nutzerdaten.\n```\n')
+        + message + '\n')
     return metadata
 
 

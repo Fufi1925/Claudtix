@@ -29,6 +29,7 @@ NS = types.SimpleNamespace
 
 class FakeChannel:
     def __init__(self):
+        self.id = 300
         self.message = NS(edit=AsyncMock())
         self.send = AsyncMock()
 

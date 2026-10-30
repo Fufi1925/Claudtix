@@ -10,6 +10,7 @@ on:
       - bot/utils/server_stats_store.py
       - bot/utils/bot_permissions.py
       - bot/utils/account_preferences.py
+      - bot/utils/advertising_banner.py
       - bot/api/routes/actions.py
       - bot/api/routes/absences.py
       - bot/api/routes/automod.py
@@ -87,6 +88,7 @@ jobs:
           git config maintenance.auto false
           git fetch --depth=1 origin "$SOURCE_SHA"
           git checkout --detach FETCH_HEAD
+          git fetch --depth=1 origin f2ca652c941a4627684875f2552143be30bb4c82
           git fetch --depth=1 origin 4732b3b083aef33a90cde0929368e1e59a837450
           git fetch --depth=1 origin 935ac9d03e8a0ef76749e9a906497d39d299fdd7
           git fetch --depth=1 origin 87fcaca8edddd737be409e697884502b82bd2289
