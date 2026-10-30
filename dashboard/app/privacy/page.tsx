@@ -14,7 +14,6 @@ import {
   ADDRESS,
   BRAND,
   HOSTER,
-  HOSTER_ADDRESS,
   LEGAL_UPDATED,
   OPERATOR,
   PRIVACY_EMAIL,
@@ -25,7 +24,7 @@ import {
 // Rendered per request, not baked in at build time.
 //
 // These pages read the operator's details from the environment, and
-// those are configured in Railway *after* the image is built. As a
+// those are configured in the deployment environment after the image is built. As a
 // static page the imprint would freeze whatever was set during the
 // docker build -- which is nothing -- and keep reporting every field
 // as missing however the deployment is configured.
@@ -148,7 +147,7 @@ export default async function PrivacyPage() {
             eine Ausnahme steht unten im Abschnitt{" "}
             <strong className="text-slate-300">IP-Adressen</strong>.
           </li>
-          <li>Keine Daten von Servern, auf denen der Bot nicht ist.</li>
+          <li>{locale === "en-GB" ? "No unrestricted reading of messages on servers where the bot is not present. Separately authorized OAuth guild lists and verification checks are described below." : "Kein unbeschränktes Lesen von Nachrichten auf Servern, auf denen der Bot nicht ist. Gesondert autorisierte OAuth-Serverlisten und Verifizierungsprüfungen sind unten beschrieben."}</li>
         </ul>
         <p>
           <strong className="text-slate-300">Logging:</strong> Wenn
@@ -375,21 +374,13 @@ export default async function PrivacyPage() {
 
       <Section title="Wie die Daten gespeichert sind">
         <p>
-          Ehrlich gesagt: in gewöhnlichen SQLite-Datenbankdateien auf dem
-          Server, auf dem der Bot läuft. Sie sind <strong>nicht zusätzlich
-          verschlüsselt</strong>. Geschützt sind sie dadurch, dass niemand
-          außer dem Betreiber Zugriff auf den Server hat und das Dashboard
-          jede Anfrage gegen eure Discord-Berechtigungen prüft.
+          {locale === "en-GB" ? "The website runs on Vercel and the bot on Infynix. Aiven PostgreSQL is the authoritative store for the managed database contents; local SQLite files serve as runtime caches. Access to private dashboard data requires an authenticated session and authorization for the requested server or account." : "Die Website läuft auf Vercel, der Bot auf Infynix. Aiven PostgreSQL ist der verbindliche Speicher für die verwalteten Datenbankinhalte; lokale SQLite-Dateien dienen als Laufzeit-Caches. Private Dashboard-Daten benötigen eine authentifizierte Sitzung und die Freigabe für den angefragten Server oder das angefragte Konto."}
         </p>
         <p>
-          Wir sagen das so deutlich, weil hier vorher „AES-256-verschlüsselt“
-          stand. Das war falsch, und bei einer Datenschutzerklärung ist eine
-          bequeme Unwahrheit schlimmer als eine unbequeme Tatsache.
+          {locale === "en-GB" ? "General server configuration is not additionally end-to-end encrypted. Selected secrets, including retained OAuth credentials, are encrypted separately where their storage requires it. This does not mean that all stored data is encrypted or inaccessible to the operator." : <>Allgemeine Serverkonfiguration ist <strong>nicht zusätzlich Ende-zu-Ende verschlüsselt</strong>. Einzelne Geheimnisse, etwa aufbewahrte OAuth-Zugangsdaten, werden bei ihrer Speicherung gesondert verschlüsselt. Daraus folgt keine Verschlüsselung sämtlicher gespeicherter Daten und keine Unzugänglichkeit für den Betreiber.</>}
         </p>
         <p>
-          Es werden automatisch Sicherungskopien angelegt (einmal täglich,
-          nur die jeweils neueste wird aufbewahrt). Sie liegen auf demselben
-          Server und unterliegen denselben Löschregeln.
+          {locale === "en-GB" ? "Automatic operational backups, database recovery copies and server backups can have different retention settings. They may contain the data present when created. Deleting an active record does not immediately overwrite every retained backup; recovery must respect recorded deletion decisions." : "Automatische Betriebssicherungen, Datenbank-Wiederherstellungskopien und Serversicherungen können unterschiedliche Aufbewahrungseinstellungen haben. Sie können die zum Erstellungszeitpunkt vorhandenen Daten enthalten. Das Löschen eines aktiven Datensatzes überschreibt nicht sofort jede aufbewahrte Sicherung; eine Wiederherstellung muss dokumentierte Löschentscheidungen berücksichtigen."}
         </p>
       </Section>
 
@@ -410,15 +401,13 @@ export default async function PrivacyPage() {
             .
           </li>
           <li>
-            <strong className="text-slate-300">{HOSTER}</strong> — dort läuft
-            der Server ({HOSTER_ADDRESS}). Die Übermittlung in die USA
-            erfolgt auf Grundlage der Standardvertragsklauseln.
+            <strong className="text-slate-300">Vercel, {HOSTER}, Aiven</strong> — {locale === "en-GB" ? "website hosting, bot hosting and PostgreSQL storage. These services process the connection and application data required to provide their part of the service. Provider locations and any international processing depend on their respective deployment and contractual arrangements." : "Website-Hosting, Bot-Hosting und PostgreSQL-Speicherung. Diese Dienste verarbeiten die für ihren Betrieb benötigten Verbindungs- und Anwendungsdaten. Anbieterstandorte und eine mögliche internationale Verarbeitung hängen von der jeweiligen Bereitstellung und den Vereinbarungen mit dem Anbieter ab."}
           </li>
           <li>
-            <strong className="text-slate-300">Sonst niemand.</strong> Keine
-            Weitergabe, kein Verkauf, keine Werbenetzwerke.
+            <strong className="text-slate-300">{locale === "en-GB" ? "Optional external services." : "Optionale externe Dienste."}</strong> {locale === "en-GB" ? "Configured AI functions can send their selected request content to Groq or Google, as described in the relevant AI section. They are not an advertising network and do not receive unrestricted access to all server data." : "Eingerichtete KI-Funktionen können ausgewählte Anfrageinhalte an Groq oder Google übertragen, wie im jeweiligen KI-Abschnitt beschrieben. Das ist kein Werbenetzwerk und kein unbeschränkter Zugriff auf alle Serverdaten."}
           </li>
         </ul>
+        <p>{locale === "en-GB" ? "Services from US providers such as Discord and Vercel can involve processing in the USA. International transfers require an applicable legal basis and, where necessary, safeguards such as standard contractual clauses. The relevant provider notices and the actual deployment and contractual arrangements determine the details; the hosting names alone do not establish a guarantee of EU-only processing." : "Dienste von US-Anbietern wie Discord und Vercel können Verarbeitung in den USA einschließen. Internationale Übermittlungen benötigen eine einschlägige Grundlage und gegebenenfalls Schutzmaßnahmen wie Standardvertragsklauseln. Maßgeblich sind die Anbieterhinweise und die tatsächliche Bereitstellung und vertraglichen Vereinbarungen; aus den Hosting-Namen allein folgt keine Zusage einer ausschließlich europäischen Verarbeitung."}</p>
       </Section>
 
       <Section title="Wie lange">
@@ -431,8 +420,7 @@ export default async function PrivacyPage() {
             Servers bei der nächsten automatischen Bereinigung gelöscht.
           </li>
           <li>
-            Sicherungskopien werden täglich überschrieben; es wird nur die
-            neueste aufbewahrt.
+            {locale === "en-GB" ? "Backup retention depends on the backup type and configured retention period. Existing recovery copies are not all overwritten daily." : "Die Aufbewahrung von Sicherungen hängt vom Sicherungstyp und der eingestellten Frist ab. Vorhandene Wiederherstellungskopien werden nicht sämtlich täglich überschrieben."}
           </li>
           <li>Auf Anfrage wird sofort gelöscht (siehe unten).</li>
         </ul>

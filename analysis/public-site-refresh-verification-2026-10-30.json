@@ -1,0 +1,222 @@
+{
+  "date": "2026-10-30",
+  "branch": "kostenlos",
+  "base_commit": "d53d32c360f66adb42639d99fcb521c645bbb02a",
+  "dashboard_indexed_diff_sha256": "3b762bc295e8b5903c7fb5c479abc72677807f1c33eb7606792c3f6f33e74f2e",
+  "main_head_before": "d175cf3043702dfe3004e086bdb0fd1e62d68cf6",
+  "scope": "Existing public website content and transport; no new dashboard authorization or bot features.",
+  "node_tests": {
+    "passed": 168,
+    "failed": 0,
+    "log": "/workspace/output/public-site-refresh-release-node/dashboard-tests.log"
+  },
+  "python_programs": [
+    {
+      "test": "test_docs_seite.py",
+      "exit_code": 0,
+      "wall_seconds": 0.02879491500061704
+    },
+    {
+      "test": "test_legal_pages.py",
+      "exit_code": 0,
+      "wall_seconds": 0.04166466299648164
+    },
+    {
+      "test": "test_public_footer.py",
+      "exit_code": 0,
+      "wall_seconds": 0.022810172995377798
+    },
+    {
+      "test": "test_website_look.py",
+      "exit_code": 0,
+      "wall_seconds": 0.024581855999713298
+    },
+    {
+      "test": "test_premium_seite.py",
+      "exit_code": 0,
+      "wall_seconds": 0.024774404999334365
+    },
+    {
+      "test": "test_premium_sichtbar.py",
+      "exit_code": 0,
+      "wall_seconds": 0.25434173599933274
+    },
+    {
+      "test": "test_premium_membership_v2.py",
+      "exit_code": 0,
+      "wall_seconds": 0.24945628999557812
+    },
+    {
+      "test": "test_premium_boosts.py",
+      "exit_code": 0,
+      "wall_seconds": 1.1478174520016182
+    },
+    {
+      "test": "test_status_website.py",
+      "exit_code": 0,
+      "wall_seconds": 0.022284674996626563
+    },
+    {
+      "test": "test_status_charts.py",
+      "exit_code": 0,
+      "wall_seconds": 0.2644608530026744
+    },
+    {
+      "test": "test_team_page.py",
+      "exit_code": 0,
+      "wall_seconds": 0.6622823079960654
+    },
+    {
+      "test": "test_ticket_web_transcripts.py",
+      "exit_code": 0,
+      "wall_seconds": 0.02400455799943302
+    },
+    {
+      "test": "test_login_admin_updates.py",
+      "exit_code": 0,
+      "wall_seconds": 0.7334522029996151
+    }
+  ],
+  "production_build_with_typescript": "passed",
+  "browser": {
+    "public_pages": [
+      {
+        "path": "/",
+        "width": 1366
+      },
+      {
+        "path": "/docs",
+        "width": 1366
+      },
+      {
+        "path": "/commands",
+        "width": 1366
+      },
+      {
+        "path": "/premium",
+        "width": 1366
+      },
+      {
+        "path": "/status",
+        "width": 1366
+      },
+      {
+        "path": "/privacy",
+        "width": 1366
+      },
+      {
+        "path": "/terms",
+        "width": 1366
+      },
+      {
+        "path": "/imprint",
+        "width": 1366
+      },
+      {
+        "path": "/team",
+        "width": 1366
+      },
+      {
+        "path": "/growth",
+        "width": 1366
+      },
+      {
+        "path": "/ideas",
+        "width": 1366
+      },
+      {
+        "path": "/honeypot/stats",
+        "width": 1366
+      },
+      {
+        "path": "/",
+        "width": 390
+      },
+      {
+        "path": "/docs",
+        "width": 390
+      },
+      {
+        "path": "/commands",
+        "width": 390
+      },
+      {
+        "path": "/premium",
+        "width": 390
+      },
+      {
+        "path": "/status",
+        "width": 390
+      },
+      {
+        "path": "/privacy",
+        "width": 390
+      },
+      {
+        "path": "/terms",
+        "width": 390
+      },
+      {
+        "path": "/imprint",
+        "width": 390
+      },
+      {
+        "path": "/team",
+        "width": 390
+      },
+      {
+        "path": "/growth",
+        "width": 390
+      },
+      {
+        "path": "/ideas",
+        "width": 390
+      },
+      {
+        "path": "/honeypot/stats",
+        "width": 390
+      }
+    ],
+    "guide_topics": 14,
+    "languages": [
+      "de",
+      "en"
+    ],
+    "docs_deep_links_and_search": true,
+    "premium_boost_copy": true,
+    "commands_retry_and_slash_only": true,
+    "honest_direct_status": true,
+    "no_horizontal_overflow": true,
+    "browser_errors": 0
+  },
+  "mobile_status_card_text_width_over_180px": true,
+  "signed_session_https_flow": {
+    "verified_private_tls_backend": true,
+    "public_session_has_only_safe_flags": true,
+    "admin_signed_owner_reads_and_access_boundaries": true,
+    "discord_consent_refusal": true,
+    "browser_admin_recovery": {
+      "admin_numbers_despite_optional_503": true,
+      "consent_refusal_has_retry_without_diagnosis": true,
+      "browser_errors": 0
+    },
+    "absence_signed_dashboard_grant_without_discord_management": true,
+    "anonymous_read": 401,
+    "other_user_denied_despite_etag": 403,
+    "private_etag": 304,
+    "cross_owner_etag_isolated": true,
+    "concurrent": {
+      "users": 40,
+      "distinct_signed_sessions": 40,
+      "requests": 40,
+      "seconds": 0.8077921630028868,
+      "response_bytes": 203760,
+      "node_cpu_seconds": 0.9200000000000017,
+      "node_rss_bytes": 272662528
+    },
+    "backend_offline_status": 503,
+    "recovered_status": 200
+  },
+  "boundary": "Real local Next build and Chromium; synthetic verified HTTPS backend and signed accounts; no real OAuth, Discord messages or production data writes. Local timings are not a universal page-load guarantee.",
+  "publication": "Local tests do not publish; exact Git commit and Vercel release are verified separately."
+}

@@ -8,6 +8,7 @@ import {
 import { LegalPage } from "@/components/legal-page";
 import { publicTeam, teamActivity } from "@/lib/public-team";
 import { SUPPORT_INVITE } from "@/lib/legal";
+import { backendApiBaseUrl, backendFetch } from "@/lib/backend-url";
 
 export const metadata = linkPreviewMetadata(previewBySlug("team")!);
 
@@ -18,8 +19,7 @@ export const dynamic = "force-dynamic";
 const SUPPORT = SUPPORT_INVITE;
 
 const API_BASE_URL =
-  process.env.API_BASE_URL ||
-  `http://127.0.0.1:${process.env.PORT || 8080}/api/v1`;
+  backendApiBaseUrl();
 
 /**
  * Die Team-Seite.
@@ -115,7 +115,7 @@ async function loadProfiles(ids: string[]): Promise<Record<string, Profile>> {
     const key = process.env.DASHBOARD_API_KEY || "";
     if (key) headers.Authorization = `Bearer ${key}`;
 
-    const response = await fetch(
+    const response = await backendFetch(
       `${API_BASE_URL}/bot/profiles?ids=${ids.join(",")}`,
       { headers, cache: "no-store", signal: AbortSignal.timeout(4000) }
     );
@@ -141,7 +141,7 @@ async function loadRollen(): Promise<OffeneRolle[]> {
     const key = process.env.DASHBOARD_API_KEY || "";
     if (key) headers.Authorization = `Bearer ${key}`;
 
-    const response = await fetch(`${API_BASE_URL}/webapply/roles`, {
+    const response = await backendFetch(`${API_BASE_URL}/webapply/roles`, {
       headers,
       cache: "no-store",
       signal: AbortSignal.timeout(4000),

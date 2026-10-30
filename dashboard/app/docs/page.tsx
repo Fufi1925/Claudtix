@@ -1,47 +1,6 @@
 "use client";
 
-/**
- * Die Dokumentation.
- *
- * ── Was hier vorher stand ───────────────────────────────────────────
- *
- * Eine Seite, die aussah wie eine Dokumentation, aber keine war. Sie
- * hatte neun Navigationspunkte, und **alle neun zeigten denselben
- * Text** — nur die Überschrift wechselte. Im Browser nachgemessen:
- * ein Klick auf „Anti-Nuke“ ergab „Anti-Nuke.“ über demselben Absatz
- * wie „Introduction“.
- *
- * Der Text selbst war zur Hälfte englisch und beschrieb Dinge, die es
- * nicht gibt:
- *
- *   * **„AES-256 encryption“** — die Datenschutzerklärung sagt
- *     ausdrücklich das Gegenteil: die Daten liegen in gewöhnlichen
- *     SQLite-Dateien und sind *nicht* zusätzlich verschlüsselt. Genau
- *     diese Behauptung wurde dort schon einmal als falsch entfernt.
- *   * **„global edge network in under 12ms“** — es läuft ein
- *     Container auf einem Host. Auch das steht so in der
- *     Datenschutzerklärung.
- *   * **„Neural Core“, „neural sandbox“, „cluster-shard [neural_07]“**
- *     — frei erfunden. Für die Startseite verbietet
- *     `test_website_look.py` das Wort „Neural“ längst; für diese Seite
- *     galt der Test nie.
- *   * **„DOC-ID: CX_7749_B“** und ein blinkendes „Live Stream Active“
- *     — Requisiten, die Betrieb vortäuschen.
- *
- * Dazu ein Suchfeld, das nichts tat: tippen veränderte die Seite
- * nicht. Ein Eingabefeld, das nicht reagiert, ist schlimmer als
- * keines — man sucht, findet nichts und hält die Doku für leer.
- *
- * ── Was jetzt hier steht ────────────────────────────────────────────
- *
- * Nur Dinge, die im Projekt nachweisbar sind: die 44 Bereiche des
- * Dashboards (`app/dashboard/guild/[guildId]/`), das Präfix `>`, die
- * Rechte, die der Bot bei der Einladung anfragt. Jede Zahl hier ist
- * abgezählt, keine geschätzt.
- *
- * Die Suche filtert wirklich — über Titel, Text und Stichworte
- * jedes Abschnitts.
- */
+/** Public setup guides and searchable, directly linkable product topics. */
 
 import React from "react";
 import { normalisiereMarke } from "@/lib/brand";
@@ -53,6 +12,9 @@ import {
 import { SiteNav } from "@/components/site-nav";
 import { SUPPORT_INVITE } from "@/lib/legal";
 import { cn } from "@/lib/utils";
+import { PublicGuide } from "@/components/public-guide";
+import { PUBLIC_GUIDES, PUBLIC_CONTENT_UPDATED, publicCopy, type PublicGuide as Guide } from "@/lib/public-site-content";
+import { useLanguage } from "@/lib/i18n/LanguageContext";
 
 const BRAND = normalisiereMarke(process.env.NEXT_PUBLIC_BRAND_NAME);
 
@@ -66,6 +28,7 @@ type Abschnitt = {
   /** Zusätzliche Suchbegriffe, die nicht im sichtbaren Text stehen. */
   stichworte: string;
   inhalt: React.ReactNode;
+  guide?: Guide;
 };
 
 /** Ein Absatz. */
@@ -73,6 +36,10 @@ function P({ children }: { children: React.ReactNode }) {
   return (
     <p className="text-[15px] leading-relaxed text-slate-400">{children}</p>
   );
+}
+function CopyP({de,en}:{de:string,en:string}) {
+  const {language}=useLanguage();
+  return <p data-no-translate className="text-[15px] leading-relaxed text-slate-400">{language === "de" ? de : en}</p>;
 }
 
 /** Ein Befehl oder Wert zum Abtippen. */
@@ -107,7 +74,7 @@ function Schritte({ items }: { items: string[] }) {
  *
  * Abgezählt aus `app/dashboard/guild/[guildId]/` — dort liegt pro
  * Bereich ein Ordner. Die Liste hier ist eine Auswahl der
- * gebräuchlichsten; die Zahl daneben ist die volle.
+ * gebräuchlichsten Module und Werkzeuge.
  */
 const DASHBOARD_BEREICHE = [
   "Automod", "Anti-Nuke", "Verifizierung", "Tickets", "Willkommen",
@@ -117,8 +84,6 @@ const DASHBOARD_BEREICHE = [
   "Server-Vorlagen", "Einladungen", "Zählen",
 ];
 
-/** Wie viele Bereiche es wirklich gibt. */
-const BEREICHE_GESAMT = 63;
 
 const ABSCHNITTE: Abschnitt[] = [
   {
@@ -156,19 +121,8 @@ const ABSCHNITTE: Abschnitt[] = [
     stichworte: "permissions berechtigungen administrator rollen sicherheit",
     inhalt: (
       <>
-        <P>
-          Bei der Einladung fragt {BRAND} Administrator an. Das ist viel, und
-          der Grund ist ehrlich gesagt Bequemlichkeit: die Module brauchen in
-          Summe fast alles — Kanäle anlegen (Tickets, Join to Create), Rollen
-          vergeben (Verifizierung, Level), Nachrichten löschen (Automod),
-          Mitglieder bannen (Anti-Nuke).
-        </P>
-        <P>
-          Wenn dir das zu weit geht, kannst du bei der Einladung Rechte
-          abwählen. Dann funktionieren die Module nicht mehr, die das
-          abgewählte Recht brauchen — der Bot sagt in dem Fall, was ihm
-          fehlt, statt still nichts zu tun.
-        </P>
+        <CopyP de="CloudTIX fragt bei der Einladung Administrator an. Das deckt die Kanal- und Verwaltungsrechte der einzelnen Module ab. Ist Administrator vorhanden, musst du nicht zusätzlich einzelne Bot-Rechte einschalten." en="CloudTIX requests Administrator when invited. This includes the channel and management permissions required by individual modules. With Administrator enabled, you do not need to add separate bot permissions."/>
+        <CopyP de="Bot-Rechte und dein Dashboard-Zugang sind getrennt. Ein freigegebener Zugang zum Server-Dashboard reicht zum Beispiel für Abmeldung auch ohne eigene Discord-Verwaltungsrechte. Besonders geschützte Aktionen wie Partnerschaften oder User Pull prüfen zusätzliche Rechte gesondert." en="Bot permissions and your dashboard access are separate. Granted access to the server dashboard is sufficient for Absence without your own Discord management permissions. Specially protected actions such as partnerships or User Pull check additional permissions separately."/>
         <P>
           <strong className="text-slate-300">Wichtig:</strong> Die Rolle des
           Bots muss in der Rollenliste <em>über</em> den Rollen stehen, die er
@@ -186,12 +140,7 @@ const ABSCHNITTE: Abschnitt[] = [
     stichworte: "einstellungen konfiguration weboberflaeche panel",
     inhalt: (
       <>
-        <P>
-          Eingerichtet wird über die Website, nicht über Befehle. Nach der
-          Anmeldung siehst du deine Server; wähle einen aus, und links steht
-          die Liste der Bereiche — {BEREICHE_GESAMT} Stück, jeder einzeln
-          zuschaltbar.
-        </P>
+        <CopyP de="Nach der Discord-Anmeldung einen freigegebenen Server auswählen. Die Module und Werkzeuge sind nach Themen geordnet. Laufende Module lassen sich einzeln schalten; Editoren und Bibliotheken sind Werkzeuge." en="After signing in with Discord, choose an authorized server. Modules and tools are grouped by topic. Running modules can be switched individually; editors and libraries are tools."/>
         <div className="flex flex-wrap gap-1.5">
           {DASHBOARD_BEREICHE.map((name) => (
             <span
@@ -202,19 +151,11 @@ const ABSCHNITTE: Abschnitt[] = [
             </span>
           ))}
           <span className="rounded-md border border-slate-800 bg-[var(--cloudtix-field)] px-2 py-1 text-[12px] text-slate-600">
-            +{BEREICHE_GESAMT - DASHBOARD_BEREICHE.length} weitere
+            Weitere Module und Werkzeuge im Server-Dashboard
           </span>
         </div>
-        <P>
-          Änderungen gelten sofort, ein Neustart ist nicht nötig. Wo ein
-          Entwurf entstehen kann, erscheint unten eine Leiste zum Speichern —
-          verlässt du die Seite vorher, fragt sie nach.
-        </P>
-        <P>
-          Wer im Dashboard was darf, richtet sich nach deinen Discord-Rechten
-          auf dem jeweiligen Server. Zusätzlich kann das Team Rollen
-          vergeben, die weitere Bereiche freischalten.
-        </P>
+        <CopyP de="Einstellungen vor dem Verlassen speichern. Für normale Änderungen ist kein Bot-Neustart nötig. Eine Vorschau veröffentlicht noch keine Nachricht: Panels werden über Senden oder Aktualisieren ausdrücklich nach Discord übernommen." en="Save settings before leaving. Normal changes do not require a bot restart. A preview does not publish a message: use Send or Update to explicitly publish a panel on Discord."/>
+        <CopyP de="Serverinhaber und Discord-Administratoren können ihren Server einrichten. Ein freigegebener Rollen- oder Nutzerzugang kann den Server-Dashboard-Zugang ebenfalls erteilen. Eine Anmeldung allein öffnet keine fremden Server; geschützte Aktionen behalten ihre eigenen Prüfungen." en="Server owners and Discord administrators can configure their server. A granted role or user access can also authorize the server dashboard. Signing in alone does not open other servers; protected actions retain their own checks."/>
       </>
     ),
   },
@@ -225,11 +166,7 @@ const ABSCHNITTE: Abschnitt[] = [
     stichworte: "prefix slash commands hilfe help noprefix",
     inhalt: (
       <>
-        <P>
-          Es gibt zwei Wege: klassische Befehle mit dem Präfix{" "}
-          <Code>{PREFIX}</Code> und Slash-Befehle mit <Code>/</Code>. Beide
-          tun dasselbe.
-        </P>
+        <CopyP de={`Klassische Befehle verwenden standardmäßig ${PREFIX}, Slash-Befehle /. Nicht jeder Präfix-Befehl besitzt auch eine Slash-Variante; das aktuelle Verzeichnis kennzeichnet die verfügbaren Varianten.`} en={`Prefix commands use ${PREFIX} by default; slash commands use /. Not every prefix command has a slash variant; the current directory labels the available variants.`}/>
         <P>
           <Code>{PREFIX}help</Code> zeigt die Hilfe, nach Kategorien geordnet.
           Die vollständige Liste steht durchsuchbar auf der Seite{" "}
@@ -241,16 +178,8 @@ const ABSCHNITTE: Abschnitt[] = [
           </Link>
           .
         </P>
-        <P>
-          Das Präfix lässt sich im Dashboard unter <em>Einstellungen</em>{" "}
-          ändern. Unter <em>No Prefix</em> kannst du außerdem festlegen, wer
-          den Bot ganz ohne Präfix bedienen darf — pro Rolle oder pro Person.
-        </P>
-        <P>
-          Erscheinen Slash-Befehle nach einem Update nicht, dauert das an
-          Discord: die Liste wird serverseitig zwischengespeichert und kann
-          bis zu einer Stunde brauchen.
-        </P>
+        <CopyP de="Das Präfix lässt sich in den Server-Einstellungen ändern. Unter No Prefix verwaltest du die zulässigen Freigaben und Limits. Das öffentliche Verzeichnis zeigt das Standard-Präfix, nicht deine privaten Servereinstellungen." en="Change the prefix in Server Settings. Manage permitted grants and limits under No Prefix. The public directory shows the default prefix, not your private server settings."/>
+        <CopyP de="Fehlen Slash-Befehle, prüfe die Installation mit applications.commands und die Discord-Befehlsrechte im Kanal. Discord kann Änderungen verzögert anzeigen. Das Verzeichnis lädt die registrierten Befehle des laufenden Bots." en="If slash commands are missing, check the applications.commands installation scope and Discord command permissions in the channel. Discord can show changes with a delay. The directory loads registered commands from the running bot."/>
       </>
     ),
   },
@@ -342,11 +271,27 @@ const ABSCHNITTE: Abschnitt[] = [
       </>
     ),
   },
+  ...PUBLIC_GUIDES.map((guide) => ({
+    id: guide.id, titel: guide.title.de, icon: SlidersHorizontal, guide,
+    stichworte: (guide.keywords + " " + JSON.stringify([guide.title, guide.summary, guide.steps, guide.note])).toLowerCase(),
+    inhalt: <PublicGuide guide={guide} />,
+  })),
 ];
 
 export default function DocsPage() {
+  const { language } = useLanguage();
+  const title = (section: Abschnitt) => section.guide ? publicCopy(section.guide.title, language) : section.titel;
   const [suche, setSuche] = React.useState("");
   const [aktiv, setAktiv] = React.useState(ABSCHNITTE[0].id);
+  React.useEffect(() => {
+    const readHash = () => {
+      const id = window.location.hash.slice(1);
+      if (ABSCHNITTE.some(section => section.id === id)) { setSuche(""); setAktiv(id); }
+    };
+    readHash(); window.addEventListener("hashchange", readHash);
+    return () => window.removeEventListener("hashchange", readHash);
+  }, []);
+  const select = (id: string) => { setAktiv(id); window.history.replaceState(null, "", "#" + id); };
 
   /**
    * Die Suche filtert wirklich.
@@ -391,6 +336,7 @@ export default function DocsPage() {
             Wie du {BRAND} hinzufügst, einrichtest und wieder in den Griff
             bekommst, wenn etwas klemmt.
           </p>
+          <p data-no-translate className="mt-3 text-xs text-slate-500">{language === "de" ? "Inhalte aktualisiert: " : "Content updated: "}<time dateTime={PUBLIC_CONTENT_UPDATED}>{new Intl.DateTimeFormat(language === "de" ? "de-DE" : "en-GB", {dateStyle:"long",timeZone:"UTC"}).format(new Date(PUBLIC_CONTENT_UPDATED+"T00:00:00Z"))}</time></p>
         </header>
 
         <div className="mt-10 grid gap-8 lg:grid-cols-[240px_1fr] lg:gap-12">
@@ -439,7 +385,7 @@ export default function DocsPage() {
                     <li key={a.id}>
                       <button
                         type="button"
-                        onClick={() => setAktiv(a.id)}
+                        onClick={() => select(a.id)}
                         aria-current={ist ? "page" : undefined}
                         className={cn(
                           "flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-[14px] transition-colors",
@@ -454,7 +400,7 @@ export default function DocsPage() {
                             ist ? "text-indigo-400" : "text-slate-600",
                           )}
                         />
-                        {a.titel}
+                        {title(a)}
                       </button>
                     </li>
                   );
@@ -467,7 +413,7 @@ export default function DocsPage() {
           <main className="min-w-0">
             <article className="rounded-2xl border border-slate-800 bg-[var(--cloudtix-card)] p-6 sm:p-8">
               <h2 className="text-[22px] font-bold tracking-tight text-white">
-                {offen.titel}
+                {title(offen)}
               </h2>
               <div className="mt-5 space-y-5">{offen.inhalt}</div>
             </article>
@@ -482,7 +428,7 @@ export default function DocsPage() {
                 <button
                   type="button"
                   onClick={() => {
-                    setAktiv(naechster.id);
+                    select(naechster.id);
                     window.scrollTo({ top: 0, behavior: "smooth" });
                   }}
                   className="group mt-4 flex w-full items-center justify-between rounded-2xl border border-slate-800 bg-[var(--cloudtix-card)] px-6 py-4 text-left transition-colors hover:border-slate-700"
@@ -492,7 +438,7 @@ export default function DocsPage() {
                       Weiter
                     </span>
                     <span className="mt-0.5 block text-[15px] font-semibold text-white">
-                      {naechster.titel}
+                      {title(naechster)}
                     </span>
                   </span>
                   <ArrowUpRight className="h-4 w-4 rotate-45 text-slate-600 transition-colors group-hover:text-indigo-400" />

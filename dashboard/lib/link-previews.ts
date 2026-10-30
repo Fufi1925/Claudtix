@@ -1,5 +1,5 @@
 /** Public descriptions only; never include account or private server data. */
-export const LINK_PREVIEW_VERSION = "20261012growth";
+export const LINK_PREVIEW_VERSION = "20261030public";
 
 export type PreviewButton = {
   label: string;
@@ -59,7 +59,7 @@ export const LINK_PREVIEW_PAGES: LinkPreviewPage[] = [
     label: "Discord-Bot",
     title: "CloudTIX – Discord Bot für Tickets, Moderation & Community",
     description:
-      "Verwalte deinen Discord-Server mit CloudTIX: Tickets, AutoMod, Verifizierung und Community-Funktionen. Kostenlos starten und im Dashboard einrichten.",
+      "Verwalte deinen Discord-Server mit CloudTIX: Tickets, AutoMod, Verifizierung, Support-Warteraum, Schichten und Abmeldung. Kostenlos starten und im Dashboard einrichten.",
     highlights: ["Tickets", "Moderation", "Community"],
     image: {
       heading: "Dein Server.\nDein Workflow.",
@@ -194,10 +194,10 @@ export const LINK_PREVIEW_PAGES: LinkPreviewPage[] = [
     label: "Premium",
     title: "CloudTIX Premium für deine Server",
     description:
-      "Ticket-KI, Backups und eigenes Bot-Design für drei Server. Wähle 30 Tage, ein Jahr oder Lifetime – ohne automatische Verlängerung.",
+      "Premium über Support-Server-Boosts: 1 Boost für 2 oder 2 Boosts für 5 Kalendermonate, nach Freigabe und Angebotsbedingungen. Drei Serverplätze, keine automatische Prämienverlängerung.",
     highlights: [
       "3 Serverplätze",
-      "Flexible Laufzeit",
+      "Boost-Prämien",
       "Keine Auto-Verlängerung",
     ],
     image: {
@@ -209,7 +209,7 @@ export const LINK_PREVIEW_PAGES: LinkPreviewPage[] = [
     },
     buttons: [
       {
-        label: "Pakete ansehen",
+        label: "Boost-Angebote ansehen",
         destination: "/premium",
         icon: "gift",
       },
@@ -231,11 +231,11 @@ export const LINK_PREVIEW_PAGES: LinkPreviewPage[] = [
     label: "Dokumentation",
     title: "CloudTIX Dokumentation",
     description:
-      "Starte mit der Einrichtung oder schlage einzelne Funktionen nach. Hier findest du Hilfe zu Dashboard, Befehlen und Discord-Rechten.",
+      "Anleitungen zu Einrichtung, Support-Warteraum, Abmeldung, Schichten, Ticket-KI, Cloudy und Boost-Premium. Mit Suche und direkten Themenlinks.",
     highlights: ["Einrichtung", "Funktionen", "Discord-Rechte"],
     image: {
       heading: "Schritt für Schritt.",
-      caption: "Von der Bot-Einladung bis zum ersten Ticket.",
+      caption: "Einrichtung, Team-Alltag, Cloudy und Premium.",
       icon: "book",
       accent: "#7dd3fc",
       layout: "document",
@@ -264,7 +264,7 @@ export const LINK_PREVIEW_PAGES: LinkPreviewPage[] = [
     label: "Systemstatus",
     title: "CloudTIX Systemstatus",
     description:
-      "Ist CloudTIX erreichbar? Prüfe den aktuellen Systemzustand und den Verfügbarkeitsverlauf auf unserer unabhängig aktualisierten Statusseite.",
+      "Prüfe den aktuellen Botstatus und die Herkunft der Messwerte. Ein unabhängiger Verlauf erscheint, wenn Messdaten verfügbar sind; eine Direktprüfung wird gesondert gekennzeichnet.",
     highlights: ["Systemzustand", "Verlauf", "Verfügbarkeit"],
     image: {
       heading: "Was läuft gerade?",

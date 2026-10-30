@@ -48,7 +48,14 @@ export function GlobalNavigation() {
           { href: "/#premium", label: "Premium" },
           { href: "/#faq", label: "FAQ" },
         ]
-      : [
+      : !["/dashboard", "/konto", "/account"].some(prefix => pathname.startsWith(prefix)) ? [
+          { href: "/docs", label: copy("Dokumentation", "Documentation") },
+          { href: "/commands", label: copy("Befehle", "Commands") },
+          { href: "/premium", label: "Premium" },
+          { href: "/status", label: "Status" },
+          { href: "/team", label: "Team" },
+          { href: "/growth", label: copy("Wachstum", "Growth") },
+        ] : [
           { href: "/dashboard", label: "Dashboard" },
           { href: "/team", label: "Team" },
           { href: "/growth", label: copy("Wachstum", "Growth") },
@@ -66,6 +73,9 @@ export function GlobalNavigation() {
     { href: "/#premium", label: "Premium" },
     { href: "/#faq", label: "FAQ" },
     { href: "/growth", label: copy("Wachstum", "Growth") },
+    { href: "/docs", label: copy("Dokumentation", "Documentation") },
+    { href: "/commands", label: copy("Befehle", "Commands") },
+    { href: "/status", label: "Status" },
   ] : links;
 
   const closeMenu = () => setOpen(false);

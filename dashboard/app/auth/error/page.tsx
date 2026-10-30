@@ -7,6 +7,7 @@ import { AlertTriangle, ArrowLeft, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useWebsiteLocale } from "@/lib/i18n/locale";
 import { openLoginPanel } from "@/lib/login-panel";
+import { SUPPORT_INVITE } from "@/lib/legal";
 
 const ERROR_MESSAGES: Record<string, { title: string; desc: string }> = {
   ConsentDeclined: {
@@ -15,7 +16,7 @@ const ERROR_MESSAGES: Record<string, { title: string; desc: string }> = {
   },
   Configuration: {
     title: "Server-Konfigurationsfehler",
-    desc: "Die NextAuth-Konfiguration ist fehlerhaft. Bitte prüfe die Umgebungsvariablen.",
+    desc: "Die Anmeldung ist gerade nicht verfügbar. Bitte versuche es später erneut oder wende dich an den Support.",
   },
   AccessDenied: {
     title: "Zugriff verweigert",
@@ -35,7 +36,7 @@ const ERROR_MESSAGES: Record<string, { title: string; desc: string }> = {
   },
   OAuthCallback: {
     title: "OAuth-Callback fehlgeschlagen",
-    desc: "Fehler bei der Verarbeitung der Discord-Antwort. Prüfe die Redirect URI im Discord Developer Portal.",
+    desc: "Die Discord-Antwort konnte nicht bestätigt werden. Bitte starte die Anmeldung erneut.",
   },
   OAuthAccountNotLinked: {
     title: "Konto nicht verknüpft",
@@ -89,13 +90,8 @@ function ErrorContent() {
         </div>
 
         {!declined && <div className="mt-8 p-4 bg-slate-900/50 rounded-xl border border-slate-800 text-left">
-          <h3 className="text-xs font-bold text-slate-500 uppercase tracking-widest mb-3">Diagnose</h3>
-          <ul className="space-y-2 text-xs text-slate-400">
-            <li>• Discord Developer Portal: Prüfe OAuth2 Redirect URI</li>
-            <li>• Railway: Prüfe DISCORD_CLIENT_ID und DISCORD_CLIENT_SECRET</li>
-            <li>• Railway: Prüfe NEXTAUTH_URL (ohne /api/auth/ Pfad)</li>
-            <li>• Railway: Prüfe NEXTAUTH_SECRET (mindestens 32 Zeichen)</li>
-          </ul>
+          <p data-no-translate className="text-sm text-slate-400">{locale.startsWith("de") ? "Falls die Anmeldung erneut scheitert, prüfe den Status oder melde den angezeigten Fehlercode im Support. Sende keine Passwörter oder Zugangsdaten." : "If signing in fails again, check the status or report the displayed error code to support. Never send passwords or credentials."}</p>
+          <div className="mt-3 flex gap-4 text-sm"><Link href="/status" className="underline">Status</Link><a href={SUPPORT_INVITE} target="_blank" rel="noopener noreferrer" className="underline">Support</a></div>
         </div>}
       </div>
     </div>

@@ -1,51 +1,43 @@
 "use client";
-
-import { PremiumBoostOffers } from "@/components/premium-boost-offers";
 import Link from "next/link";
-import { ArrowRight, BadgeCheck, Bot, Check, Clock3, Crown, Database, LockKeyhole, RefreshCw, Server, ShieldCheck, Sparkles, Users } from "lucide-react";
+import { ArrowRight, BadgeCheck, Bot, Clock3, Crown, Database, LockKeyhole, RefreshCw, ShieldCheck, Sparkles, Users, AudioLines, CalendarClock } from "lucide-react";
+import { PremiumBoostOffers } from "@/components/premium-boost-offers";
 import { SiteNav } from "@/components/site-nav";
 import { SUPPORT_INVITE } from "@/lib/legal";
-import { cn } from "@/lib/utils";
+import { useLanguage } from "@/lib/i18n/LanguageContext";
 
 const FEATURES = [
-  { icon: Bot, title: "Server-Design", text: "Eigener Bot-Name, Server-Avatar und Banner." },
-  { icon: Database, title: "Erweiterte Backups", text: "Bis zu zehn Backups, Automatik und Nachrichten." },
-  { icon: Users, title: "Server-Stats", text: "Aktuelle Mitgliederwerte als automatisch gepflegte Kanäle." },
-  { icon: RefreshCw, title: "User Pull", text: "Das vollständige, owner-geschützte Pull-System inklusive guilds.join." },
-  { icon: Sparkles, title: "Ticket-KI", text: "KI-Assistent und Serverwissen auf jedem Premium-Server." },
-  { icon: ShieldCheck, title: "Premiumbereiche", text: "Speedrun, Premium-Vorlagen, höhere Limits und kommende Funktionen." },
+  {icon:Bot,title:["Server-Design","Server design"],text:["Eigener Bot-Name, Server-Avatar und Banner.","Custom bot name, server avatar and banner."]},
+  {icon:Database,title:["Erweiterte Backups","Extended backups"],text:["Zusätzliche Sicherungen, Automatik und erweiterter Nachrichtenumfang.","Additional backups, automation and extended message coverage."]},
+  {icon:Users,title:["Statistik-Design","Statistics design"],text:["Eigene Texte und Unicode-Emojis für verwaltete Statistikkanäle.","Custom text and Unicode emojis for managed statistics channels."]},
+  {icon:RefreshCw,title:["User Pull","User Pull"],text:["Separat autorisierte Mitgliederrückholung mit geschütztem Inhaberzugang.","Separately authorized member restoration with protected owner access."]},
+  {icon:Sparkles,title:["Ticket-KI","Ticket AI"],text:["Eigenes Serverwissen, Antworttests und KI-Antworten für ausgewählte Ticketkategorien.","Server knowledge, reply tests and AI replies for selected ticket categories."]},
+  {icon:ShieldCheck,title:["RP-Assistent & Vorlagen","RP assistant & templates"],text:["RP-Wissensquellen, Premium-Vorlagen und zusätzliche Möglichkeiten bei bestehenden Modulen.","RP knowledge sources, Premium templates and additional capabilities in existing modules."]},
+  {icon:AudioLines,title:["Eigene Warteraum-Audios","Custom waiting-room audio"],text:["Eigene Audiodateien und Audiolinks. Die mitgelieferten Standardspuren bleiben kostenlos.","Custom audio files and links. Included default tracks remain free."]},
+  {icon:CalendarClock,title:["Abmeldungs-Chat-Log","Absence chat log"],text:["Optionaler öffentlicher Abmeldepost mit Panel darunter; die normale Selbstabmeldung bleibt separat nutzbar.","Optional public absence posts with the panel below; normal self-reported absence remains separately available."]},
 ];
-
 const FAQ = [
-  ["Wofür gilt Premium?", "Premium gehört zu deinem Discord-Konto. Du löst anschließend bis zu drei Serverplätze ein. Nur diese Server erhalten Premiumfunktionen."],
-  ["Kann ich einen belegten Platz wechseln?", "Ja. Entferne den Server in deiner Premiumverwaltung. Dieser Platz bekommt 30 Tage Cooldown und kann danach neu zugewiesen werden."],
-  ["Wer darf Premiumfunktionen einstellen?", "Jeder Nutzer mit normalen Dashboard-Rechten des Premiumservers. Funktionen wie User Pull bleiben weiterhin dem tatsächlichen Serverinhaber vorbehalten."],
-  ["Kann ich Premium neu einlösen?", "Ja. Wähle im Dashboard 1 Boost für 2 Monate oder 2 Boosts für 5 Monate Premium. Bestätige zuerst die Bedingungen. Zwei Boosts werden zusätzlich manuell geprüft."],
-  ["Was passiert nach Ablauf?", "Pro Server wählst du vorher: bestehende Premiumfunktionen eingefroren weiterlaufen lassen oder vollständig deaktivieren. Einstellungen und Daten werden nie gelöscht."],
-  ["Bekomme ich eine Discord-Rolle?", "Ja. Ein aktives Premium-Konto erhält das Premium-Badge im Dashboard und die Premiumrolle auf dem Support-Discord."],
+  [["Wofür gilt Premium?","What does Premium cover?"],["Premium gehört deinem Discord-Konto. Weise bis zu drei Serverplätze zu; nur diese Server erhalten die zugehörigen Premiumfunktionen.","Premium belongs to your Discord account. Assign up to three server slots; only those servers receive the corresponding Premium features."]],
+  [["Wie funktionieren die Boost-Angebote?","How do boost offers work?"],["Nach Freigabe durch den Betreiber: 1 Boost für 2 Kalendermonate oder 2 Boosts für 5 Kalendermonate. Zwei Boosts werden manuell geprüft. Die erforderlichen Boosts mindestens 28 Tage halten. Verbindlich sind die Bedingungen deiner Einlösung.","After operator activation: 1 boost for 2 calendar months or 2 boosts for 5 calendar months with manual verification. Keep the required boosts for at least 28 days. Your individual redemption terms apply."]],
+  [["Kann ich einen Serverplatz wechseln?","Can I move a server slot?"],["Ja. Entferne den Server in der Premiumverwaltung. Dieser Platz hat danach 30 Tage Cooldown; andere verfügbare Plätze bleiben verwendbar.","Yes. Remove the server in Premium management. That slot then has a 30-day cooldown; other available slots remain usable."]],
+  [["Wer darf Premiumfunktionen einstellen?","Who can configure Premium features?"],["Der bestehende Zugang zum Premiumserver und die Berechtigungen der jeweiligen Funktion gelten weiter. User Pull bleibt besonders geschützt; Premium ersetzt keine Inhaber- oder Rollen-Hierarchieprüfung.","Existing access to the Premium server and each feature's permissions still apply. User Pull remains specially protected; Premium does not replace ownership or role-hierarchy checks."]],
+  [["Verlängert sich die Prämie automatisch?","Does the reward renew automatically?"],["Nein. Eine zusammenhängende Booster-Phase wird nur einmal eingelöst. Während bereits aktivem Premium ist keine neue Boost-Einlösung möglich. Boost-Prämien enden zum vereinbarten Datum, auch bei der früheren Option Einfrieren.","No. Each continuous booster phase can be redeemed only once. A new boost redemption is unavailable while Premium is already active. Boost rewards end on the agreed date, including with the former Freeze option."]],
+  [["Was passiert mit meinen Einstellungen?","What happens to my settings?"],["Bei Premium-Ablauf bleiben Einstellungen erhalten. Je nach Funktion stoppen Premiumaktionen oder es gelten wieder die Standardwerte. Unabhängig gewährte Premiumrechte werden getrennt behandelt.","Premium expiry does not delete your server configuration. Depending on the feature, Premium actions stop or default values apply again. Independently granted Premium rights are handled separately."]],
+  [["Welche Kosten entstehen?","What does it cost?"],["CloudTIX zieht auf dieser Seite kein Geld ein. Boost- und Nitro-Kosten sowie deren Verlängerungen bei Discord sind unabhängig von der Prämie. Lies vor der Einlösung alle Bedingungen im Dashboard.","CloudTIX collects no payment on this page. Discord boost and Nitro costs and renewals are separate from the reward. Read all dashboard terms before redeeming."]],
 ];
-
-export default function PremiumPage() {
-  return <div className="min-h-screen bg-transparent text-white">
-    <SiteNav />
-    <main>
-      <section className="relative overflow-hidden border-b border-slate-800">
-        <div className="relative mx-auto max-w-6xl px-4 py-16 text-center sm:px-6 sm:py-24">
-          <span className="inline-flex items-center gap-2 rounded-full border border-zinc-400/25 bg-zinc-400/10 px-3 py-1.5 text-xs font-bold text-zinc-300"><Crown className="h-3.5 w-3.5"/>Ein Konto · drei feste Premiumserver</span>
-          <h1 className="mx-auto mt-6 max-w-4xl text-4xl font-semibold tracking-tight sm:text-6xl">Premium dort, wo dein Server es wirklich braucht.</h1>
-          <p className="mx-auto mt-5 max-w-2xl text-base leading-7 text-slate-400 sm:text-lg">Verwalte dein Premium-Konto und deine Serverplätze. Löse Premium über Boosts auf dem Support-Server ein.</p>
-          <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row"><Link href="/dashboard/premium" className="inline-flex items-center justify-center gap-2 rounded-xl bg-zinc-400 px-6 py-3.5 text-sm font-semibold text-black hover:brightness-110">Premium verwalten<ArrowRight className="h-4 w-4"/></Link><a href={SUPPORT_INVITE} target="_blank" rel="noreferrer" className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-700 bg-[var(--cloudtix-card)] px-6 py-3.5 text-sm font-bold text-slate-200 hover:border-slate-600">Fragen im Support klären</a></div>
-          <div className="mx-auto mt-10 grid max-w-3xl gap-3 sm:grid-cols-3"><Mini icon={Crown} value="3" label="Serverplätze"/><Mini icon={Clock3} value="2 / 5" label="Monate Premium"/><Mini icon={LockKeyhole} value="0" label="gelöschte Einstellungen"/></div>
-        </div>
-      </section>
-
-      <div className="mx-auto max-w-6xl px-4 py-14 sm:px-6"><PremiumBoostOffers /></div>
-
-      <section className="border-y border-slate-800 bg-[var(--cloudtix-field)]"><div className="mx-auto max-w-6xl px-4 py-14 sm:px-6"><p className="text-xs font-semibold uppercase tracking-[.2em] text-violet-300">Enthalten</p><h2 className="mt-2 text-3xl font-semibold">Premiumfunktionen auf deinen drei Servern</h2><div className="mt-7 grid gap-3 md:grid-cols-2 lg:grid-cols-3">{FEATURES.map(({icon:Icon,title,text})=><article key={title} className="rounded-2xl border border-slate-800 bg-[var(--cloudtix-card)] p-5"><span className="grid h-10 w-10 place-items-center rounded-xl bg-violet-500/10"><Icon className="h-5 w-5 text-violet-300"/></span><h3 className="mt-4 font-semibold">{title}</h3><p className="mt-1 text-sm leading-6 text-slate-400">{text}</p></article>)}</div></div></section>
-
-      <section className="mx-auto grid max-w-6xl gap-8 px-4 py-14 sm:px-6 lg:grid-cols-[.8fr_1.2fr]"><div><p className="text-xs font-semibold uppercase tracking-[.2em] text-zinc-300">Sicherer Ablauf</p><h2 className="mt-2 text-3xl font-semibold">Deine Daten bleiben bestehen.</h2><p className="mt-3 leading-7 text-slate-400">Vor Ablauf entscheidest du für jeden Premiumserver separat. Beim Einfrieren läuft die bestehende Einrichtung weiter, kann aber nicht verändert werden. Beim Deaktivieren stoppen Premiumfunktionen. In beiden Fällen bleiben Einstellungen und gespeicherte Inhalte erhalten.</p><div className="mt-5 rounded-2xl border border-zinc-500/20 bg-zinc-500/[0.06] p-4 text-sm text-zinc-200"><BadgeCheck className="mr-2 inline h-4 w-4"/>Premium-Ablauf löscht niemals deine Konfiguration.</div></div><div className="grid gap-3 sm:grid-cols-2">{FAQ.map(([q,a])=><article key={q} className="rounded-2xl border border-slate-800 bg-[var(--cloudtix-card)] p-5"><h3 className="font-semibold">{q}</h3><p className="mt-2 text-sm leading-6 text-slate-400">{a}</p></article>)}</div></section>
-    </main>
-  </div>;
+export default function PremiumPage(){
+  const {language}=useLanguage();const t=(de:string,en:string)=>language==="de"?de:en;
+  return <div data-no-translate className="min-h-screen bg-transparent text-white"><SiteNav/><main>
+    <section className="border-b border-slate-800"><div className="mx-auto max-w-6xl px-4 py-16 text-center sm:px-6 sm:py-24">
+      <span className="inline-flex items-center gap-2 rounded-full border border-white/20 px-3 py-2 text-xs"><Crown size={14}/>{t("Ein Konto · drei Premiumserver","One account · three Premium servers")}</span>
+      <h1 className="mx-auto mt-6 max-w-4xl text-4xl font-semibold tracking-tight sm:text-6xl">{t("Mehr Möglichkeiten für deine Community.","More possibilities for your community.")}</h1>
+      <p className="mx-auto mt-5 max-w-2xl leading-7 text-slate-400">{t("Premium über Boosts auf dem Support-Server. Prüfe die verfügbaren Angebote, Bedingungen und deine drei Serverplätze an einem Ort.","Premium through boosts on the support server. Review available offers, terms and your three server slots in one place.")}</p>
+      <div className="mt-8 flex flex-wrap justify-center gap-3"><Link href="/dashboard/premium" className="inline-flex items-center gap-2 rounded-xl bg-zinc-200 px-6 py-3 font-semibold text-black">{t("Premium verwalten","Manage Premium")}<ArrowRight size={16}/></Link><a href={SUPPORT_INVITE} target="_blank" rel="noopener noreferrer" className="rounded-xl border border-slate-700 px-6 py-3">{t("Fragen im Support klären","Ask support")}</a></div>
+      <div className="mx-auto mt-9 grid max-w-3xl gap-3 sm:grid-cols-3"><Mini icon={Crown} value="3" label={t("Serverplätze","Server slots")}/><Mini icon={Clock3} value="2 / 5" label={t("Kalendermonate pro Angebot","Calendar months per offer")}/><Mini icon={LockKeyhole} value={t("Keine","None")} label={t("automatische Prämienverlängerung","Automatic reward renewals")}/></div>
+    </div></section>
+    <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6"><PremiumBoostOffers/></div>
+    <section className="border-y border-slate-800 bg-[var(--cloudtix-field)]"><div className="mx-auto max-w-6xl px-4 py-12 sm:px-6"><h2 className="text-3xl font-semibold">{t("Premium erweitert deine vorhandenen Module","Premium extends your existing modules")}</h2><p className="mt-3 text-slate-400">{t("Kostenlose Funktionen bleiben kostenlos. Hier siehst du die zusätzlichen Möglichkeiten für zugewiesene Premiumserver.","Free features remain free. These are the additional capabilities for assigned Premium servers.")}</p><div className="mt-7 grid gap-3 md:grid-cols-2 lg:grid-cols-3">{FEATURES.map(({icon:Icon,title,text})=><article key={title[0]} className="rounded-2xl border border-slate-800 bg-[var(--cloudtix-card)] p-5"><Icon className="h-6 w-6 text-zinc-300"/><h3 className="mt-4 font-semibold">{t(title[0],title[1])}</h3><p className="mt-2 text-sm leading-6 text-slate-400">{t(text[0],text[1])}</p></article>)}</div></div></section>
+    <section className="mx-auto max-w-6xl px-4 py-12 sm:px-6"><h2 className="text-3xl font-semibold">{t("Vor der Einlösung","Before redeeming")}</h2><p className="mt-4 flex gap-2 text-slate-400"><BadgeCheck className="mt-1 h-5 w-5 shrink-0"/>{t("Die Bedingungen, Bestätigungen und ein möglicher Widerruf stehen im Premium-Dashboard. Ein Widerruf bei CloudTIX kündigt kein Discord-Abonnement.","Terms, confirmations and any withdrawal are available in your Premium dashboard. Withdrawing at CloudTIX does not cancel a Discord subscription.")}</p><div className="mt-7 grid gap-3 sm:grid-cols-2">{FAQ.map(([q,a])=><article key={q[0]} className="rounded-2xl border border-slate-800 p-5"><h3 className="font-semibold">{t(q[0],q[1])}</h3><p className="mt-2 text-sm leading-6 text-slate-400">{t(a[0],a[1])}</p></article>)}</div><Link href="/docs#premium" className="mt-7 inline-flex items-center gap-2 text-sm text-zinc-300 underline underline-offset-4">{t("Premium-Anleitung lesen","Read the Premium guide")}<ArrowRight size={15}/></Link></section>
+  </main></div>;
 }
-function Mini({icon:Icon,value,label}:{icon:any,value:string,label:string}){return <div className="rounded-2xl border border-slate-800 bg-black/20 p-4"><Icon className="mx-auto h-4 w-4 text-zinc-300"/><p className="mt-2 text-lg font-semibold">{value}</p><p className="text-xs text-slate-500">{label}</p></div>}
-function Item({children}:{children:React.ReactNode}){return <li className="flex gap-2"><Check className="mt-0.5 h-4 w-4 shrink-0 text-zinc-400"/>{children}</li>}
+function Mini({icon:Icon,value,label}:{icon:typeof Crown,value:string,label:string}){return <div className="rounded-2xl border border-slate-800 p-4"><Icon className="mx-auto h-4 w-4 text-zinc-300"/><p className="mt-2 text-lg font-semibold">{value}</p><p className="text-xs text-slate-500">{label}</p></div>}

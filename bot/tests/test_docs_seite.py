@@ -261,21 +261,14 @@ def test_zahlen_stimmen():
 
     code = strip_ts(read(SEITE))
 
-    # Die Zahl der Dashboard-Bereiche steht als Konstante da und muss
-    # der Zahl der Ordner entsprechen. Eine Doku, die 41 sagt, waehrend
-    # es 30 sind, ist schlechter als gar keine Zahl.
-    treffer = re.search(r"const BEREICHE_GESAMT = (\d+)", code)
-    check("die Zahl der Bereiche steht als Konstante da",
-          treffer is not None)
-    if treffer:
-        behauptet = int(treffer.group(1))
-        ordner = os.path.join(DASH, "app", "dashboard", "guild", "[guildId]")
-        echt = len([
-            e for e in os.listdir(ordner)
-            if os.path.isdir(os.path.join(ordner, e))
-        ])
-        check("und sie stimmt", behauptet == echt,
-              f"Doku sagt {behauptet}, es sind {echt}")
+    # Page folders include tools and settings, not just toggleable modules.
+    check("keine feste Seitenzahl als Modulversprechen",
+          re.search(r"const BEREICHE_GESAMT = \d+", code) is None)
+    catalog = read(os.path.join(DASH, "lib", "public-site-content.ts"))
+    sources = re.findall(r'source:\s*"([^"]+)"', catalog)
+    check("aktuelle Anleitungen haben pruefbare Quellen", len(sources) >= 10)
+    check("jede Anleitung verweist auf eine vorhandene Quelle",
+          all(os.path.isfile(os.path.join(ROOT, source)) for source in sources))
 
     # Das Praefix muss dem entsprechen, was die Startseite nennt.
     treffer = re.search(r'const PREFIX = "([^"]+)"', code)
@@ -291,10 +284,8 @@ def test_zahlen_stimmen():
     check("es gibt eine Auswahlliste", liste is not None)
     if liste and treffer:
         namen = re.findall(r'"([^"]+)"', liste.group(1))
-        gesamt = int(re.search(r"const BEREICHE_GESAMT = (\d+)", code).group(1))
-        check("die Auswahl ist kleiner als die Gesamtzahl",
-              0 < len(namen) < gesamt,
-              f"{len(namen)} von {gesamt}")
+        check("die Auswahl ist benannt und ohne doppelte Eintraege",
+              len(namen) > 0 and len(namen) == len(set(namen)))
 
 
 def test_verlinkt_weiter():

@@ -48,8 +48,8 @@ const FEATURES = [
     icon: Ticket,
     title: ["Support mit Struktur.", "Support with structure."],
     text: [
-      "Tickets, Teamrechte und Transkripte halten Anfragen zusammen. Damit keine Nachricht untergeht.",
-      "Tickets, staff permissions and transcripts keep requests together. So no message gets lost.",
+      "Ticket-Panels, Kategorien, Übernahme und Transkripte halten Anfragen zusammen. Optional ergänzt Ticket-KI dein eigenes Serverwissen.",
+      "Ticket panels, categories, claiming and transcripts keep requests together. Optional Ticket AI adds answers using your server knowledge.",
     ],
     tag: ["Tickets & Support", "Tickets & support"],
   },
@@ -84,10 +84,31 @@ const FEATURES = [
     icon: Users,
     title: ["Ein Team, das zusammenpasst.", "A team that works together."],
     text: [
-      "Bewerbungen, Teamlisten und Rollen bringen Ordnung in die Zusammenarbeit auf deinem Server.",
-      "Applications, team lists and roles bring structure to collaboration on your server.",
+      "Schichten, Aktivitäts-Checks, Abmeldungen, Bewerbungen und Teamlisten bringen Ordnung in die Zusammenarbeit.",
+      "Shifts, activity checks, absences, applications and team lists bring structure to working together.",
     ],
     tag: ["Team & Rollen", "Team & roles"],
+    href: "/docs#schichten",
+  },
+  {
+    icon: MessageSquareText,
+    title: ["Cloudy bleibt an deiner Seite.", "Cloudy stays by your side."],
+    text: [
+      "Seitenhilfe, Chat und persönliches Aussehen. Stelle Cloudys Bewegungstempo im Menü oder in deinem Konto ein und setze es jederzeit zurück.",
+      "Contextual help, chat and a personal look. Adjust Cloudy's movement speed in the menu or your account and reset it whenever you like.",
+    ],
+    tag: ["Dein Begleiter", "Your companion"],
+    href: "/docs#cloudy",
+  },
+  {
+    icon: Users,
+    title: ["Server verbinden.", "Connect communities."],
+    text: [
+      "Partnerschaftsanfragen mit bestätigtem Ablauf und Community-Vorlagen zum gezielten Einrichten deines Servers.",
+      "Partnership requests with a confirmation flow and community templates to help set up your server.",
+    ],
+    tag: ["Partnerschaften & Vorlagen", "Partnerships & templates"],
+    href: "/docs#partnerschaften",
   },
   {
     icon: MessageSquareText,
@@ -114,6 +135,13 @@ const FAQ = [
     [
       "Lade CloudTIX auf deinen Server ein und öffne das Dashboard. Melde dich mit Discord an, wähle deinen Server und aktiviere die Module, die du brauchst.",
       "Invite CloudTIX to your server and open the dashboard. Sign in with Discord, choose your server and enable the modules you need.",
+    ],
+  ],
+  [
+    ["Welche Rechte brauche ich im Dashboard?", "Which permissions do I need in the dashboard?"],
+    [
+      "Du brauchst Zugang zum jeweiligen Server-Dashboard, etwa als Serverinhaber, Administrator oder über eine freigegebene Rolle. Bei Abmeldung reicht dieser Zugang ohne zusätzliche Discord-Verwaltungsrechte. Besonders geschützte Aktionen behalten eigene Prüfungen.",
+      "You need access to that server's dashboard, for example as its owner, an administrator or through a granted role. Absence needs no additional Discord management permissions. Specially protected actions keep their own checks.",
     ],
   ],
   [
@@ -615,13 +643,13 @@ export function CloudtixHomepage() {
             </h2>
             <p>
               {copy(
-                "Mehr Spielraum für deine Community. Zusätzliche Möglichkeiten für die Server, die dir wichtig sind.",
-                "More room for your community. Extra possibilities for the servers that matter to you.",
+                "Premium über Support-Server-Boosts: 1 Boost für 2 oder 2 Boosts für 5 Kalendermonate, nach Freigabe und den Bedingungen im Dashboard. Drei Serverplätze, keine automatische Prämienverlängerung.",
+                "Premium through support-server boosts: 1 boost for 2 or 2 boosts for 5 calendar months, subject to activation and the dashboard terms. Three server slots, no automatic reward renewal.",
               )}
             </p>
             <div className={styles.actions}>
               <Link href="/dashboard/premium" className={styles.primaryButton}>
-                {copy("Kaufanfrage stellen", "Request premium")}
+                {copy("Boost-Angebote ansehen", "View boost offers")}
                 <ArrowRight size={16} />
               </Link>
               <Link href="/premium" className={styles.textLink}>

@@ -14,7 +14,7 @@ import {
 // Rendered per request, not baked in at build time.
 //
 // These pages read the operator's details from the environment, and
-// those are configured in Railway *after* the image is built. As a
+// those are configured in the deployment environment after the image is built. As a
 // static page the imprint would freeze whatever was set during the
 // docker build -- which is nothing -- and keep reporting every field
 // as missing however the deployment is configured.

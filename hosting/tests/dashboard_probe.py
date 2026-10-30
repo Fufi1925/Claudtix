@@ -39,6 +39,7 @@ def main():
     parser.add_argument("--keep", action="store_true")
     parser.add_argument("--use-checkout-build", action="store_true", help="Reuse an already completed local build in the isolated fixture; never deploy")
     parser.add_argument("--browser-admin", action="store_true", help="Also verify admin partial data and declined-consent UI in local Chromium")
+    parser.add_argument("--browser-public", action="store_true", help="Verify public pages, current guides, languages and mobile layout")
     parser.add_argument("--project", type=Path, help="Reuse only a retained cloudtix-free-dashboard-* fixture, never a real checkout")
     args = parser.parse_args(); output = args.output.resolve(); output.parent.mkdir(parents=True, exist_ok=True)
     if args.project:
@@ -123,7 +124,9 @@ def main():
             elif urlsplit(self.path).path == '/api/v1/servers/':
                 data = {'servers':[{'id':'200000000000000000','name':'Synthetic guild'}], 'count':1}
             elif urlsplit(self.path).path == '/api/v1/commands/':
-                data = {'commands':[]}
+                data = {'commands':[], 'prefix':'>', 'categories':[], 'top_count':0}
+            elif urlsplit(self.path).path == '/api/v1/bot/growth':
+                data = {'mode':'live','captured_at':int(time.time()),'metrics':{'servers':125,'users':6500,'shards':1,'accounts':None,'actions':None,'panel_actions':None},'history':[],'team':[]}
             elif urlsplit(self.path).path in ('/api/v1/admin/stats','/api/v1/admin/overview'):
                 claim = self.actor_claim()
                 assert claim['actor'] in OWNERS and claim['owner'] is True
@@ -290,6 +293,16 @@ net.Socket.prototype.connect=function(...args){const options=net._normalizeArgs(
         guild_response,guild_body = request('/api/bot/guilds', owner)
         assert guild_response.status == 200 and json.loads(guild_body)[0]['id'] == '200000000000000000'
         result['canonical_guild_list'] = 200
+        if args.browser_public:
+            playwright_module=subprocess.check_output(['node','-p',"require.resolve('playwright')"],cwd=ROOT,text=True).strip()
+            guide_module=ROOT/'dashboard/lib/public-site-content.ts'
+            extract="require('./dashboard/tests/security-fixture.cjs');process.stdout.write(JSON.stringify(require('./dashboard/lib/public-site-content.ts').PUBLIC_GUIDES.map(({id,title})=>({id,title}))))"
+            guides=subprocess.check_output(['node','-e',extract],cwd=ROOT,text=True).strip()
+            browser_env=dict(env,FIXTURE_ORIGIN=f'http://127.0.0.1:{frontend_port}',FIXTURE_PLAYWRIGHT=playwright_module,FIXTURE_PUBLIC_GUIDES=guides,FIXTURE_SCREENSHOT_PREFIX=str(output.parent/'public-mobile'))
+            public_check=subprocess.run(['node',str(ROOT/'tools/test_public_site_browser.cjs')],cwd=project,env=browser_env,capture_output=True,text=True,timeout=180)
+            (output.parent/'public-browser.log').write_text(public_check.stdout+'\n'+public_check.stderr)
+            assert public_check.returncode==0,public_check.stderr[-1500:]
+            result['browser_public']=json.loads(public_check.stdout.strip().splitlines()[-1])
         for collection in ('servers', 'commands'):
             response, body = request('/api/bot/' + collection, owner)
             assert response.status == 200, (collection, response.status)

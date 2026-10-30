@@ -61,6 +61,7 @@ function SocialLink({
 function LiveStatus() {
   const { language } = useLanguage();
   const [online, setOnline] = React.useState<boolean | null>(null);
+  const [checked, setChecked] = React.useState(false);
 
   React.useEffect(() => {
     let active = true;
@@ -75,10 +76,12 @@ function LiveStatus() {
         });
         const result = await response.json();
         if (active && current === request) {
-          setOnline(Boolean(result?.ok && result?.data?.state === "online"));
+          const state = result?.ok ? result?.data?.state : null;
+          setOnline(state === "online" ? true : ["offline", "down"].includes(state) ? false : null);
+          setChecked(true);
         }
       } catch {
-        if (active && current === request) setOnline(false);
+        if (active && current === request) {setOnline(null);setChecked(true);}
       }
     };
 
@@ -111,10 +114,10 @@ function LiveStatus() {
         />
       </span>
       {online === true
-        ? (language === "en" ? "All systems operational" : "Alle Systeme betriebsbereit")
+        ? (language === "en" ? "Bot ready" : "Bot bereit")
         : online === false
           ? (language === "en" ? "Check status" : "Status prüfen")
-          : (language === "en" ? "Checking status …" : "Status wird geprüft …")}
+          : checked ? (language === "en" ? "Status unknown" : "Status unbekannt") : (language === "en" ? "Checking status …" : "Status wird geprüft …")}
     </Link>
   );
 }
@@ -131,7 +134,7 @@ export function PublicFooter({ supportInvite, email }: { supportInvite: string; 
       [copy("Bot einladen", "Invite bot"), INVITE_URL],
       ["Dashboard", "/dashboard"],
       ["Premium", "/premium"],
-      [copy("Kaufanfrage stellen", "Request premium"), "/dashboard/premium"],
+      [copy("Boost-Angebote ansehen", "View boost offers"), "/premium"],
       [copy("Alle Befehle", "All commands"), "/commands"],
     ] },
     { title: copy("Ressourcen", "Resources"), links: [

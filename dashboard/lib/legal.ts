@@ -30,9 +30,8 @@ function read(value: string | undefined): string {
 
 export const BRAND = normalisiereMarke(read(env("BRAND_NAME")));
 export const SUPPORT_INVITE = read(env("SUPPORT_INVITE")) || "https://discord.gg/F3TedBAVZT";
-export const HOSTER = read(env("HOSTER")) || "Railway Corp.";
-export const HOSTER_ADDRESS = read(env("HOSTER_ADDRESS")) ||
-  "548 Market St PMB 68956, San Francisco, CA 94104, USA";
+export const HOSTER = read(env("HOSTER")) || "Infynix";
+export const HOSTER_ADDRESS = read(env("HOSTER_ADDRESS"));
 
 export function addressOneLine(): string {
   return ADDRESS.replace(/\n/g, ", ");
@@ -52,4 +51,4 @@ export function missingFields(): string[] {
 }
 
 /** Date of the shared terms/privacy text; the imprint has no date label. */
-export const LEGAL_UPDATED = "21. Oktober 2026";
+export const LEGAL_UPDATED = "30. Oktober 2026";

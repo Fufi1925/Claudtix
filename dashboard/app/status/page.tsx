@@ -37,7 +37,7 @@ export default function StatusPage() {
   return (
     <LegalPage
       title="Status"
-      subtitle="Läuft der Bot gerade? Diese Seite fragt einen unabhängigen Wächter — nicht den Bot selbst."
+      subtitle="Aktueller Botstatus, Herkunft der Messwerte und verfügbarer Verlauf. Fehlende Messungen werden als unbekannt angezeigt."
       icon={Activity}
     >
       <StatusLive marke={BRAND} />

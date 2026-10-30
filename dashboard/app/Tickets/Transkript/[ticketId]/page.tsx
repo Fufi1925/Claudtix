@@ -6,12 +6,14 @@ import { redirect } from "next/navigation";
 import { authOptions } from "@/lib/auth";
 import { DiscordEmojiText } from "@/components/dashboard/discord-emoji";
 import "./transcript.css";
+import { backendApiBaseUrl, backendFetch } from "@/lib/backend-url";
+import { signedActorHeader } from "@/lib/internal-claims";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Ticket Transcript" };
 
 const API_BASE_URL =
-  process.env.API_BASE_URL || `http://127.0.0.1:${process.env.PORT || 8080}/api/v1`;
+  backendApiBaseUrl();
 
 type AnyData = Record<string, any>;
 
@@ -147,11 +149,14 @@ export default async function TicketTranscriptPage(props: { params: Promise<{ ti
     return <main className="transcript-error"><h1>Invalid transcript</h1><p>This ticket ID is not valid.</p></main>;
   }
 
-  const response = await fetch(
-    `${API_BASE_URL}/tickets/transcript/${params.ticketId}?actor=${encodeURIComponent(session.user.id)}`,
+  const target = new URL(`${API_BASE_URL}/tickets/transcript/${params.ticketId}?actor=${encodeURIComponent(session.user.id)}`);
+  const proof = await signedActorHeader(target,"GET",session.user.id,false,{});
+  const response = await backendFetch(
+    target,
     {
       headers: {
         Authorization: `Bearer ${process.env.DASHBOARD_API_KEY || ""}`,
+        "X-Cloudtix-Actor": proof,
       },
       cache: "no-store",
     },

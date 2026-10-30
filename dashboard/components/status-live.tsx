@@ -47,6 +47,7 @@ import {
 import { cn } from "@/lib/utils";
 import { LineChart } from "@/components/ui/line-chart";
 import { UptimeBars, type Abschnitt } from "@/components/ui/uptime-bars";
+import { useLanguage } from "@/lib/i18n/LanguageContext";
 
 /** Wie oft der Zustand neu geholt wird. Wie der Wächter selbst prüft. */
 const INTERVALL_MS = 30_000;
@@ -58,6 +59,7 @@ const ZEITRAEUME: Array<[number, string]> = [
 ];
 
 interface Zustand {
+  source?: "monitor" | "direct";
   state: string;
   since: number;
   maintenance: boolean;
@@ -139,6 +141,8 @@ function achsenText(start: number, stunden: number) {
 
 export function StatusLive({ marke }: { marke: string }) {
   useWebsiteLocale();
+  const { language } = useLanguage();
+  const t = (de:string,en:string) => language === "de" ? de : en;
   const [zustand, setZustand] = useState<Zustand | null>(null);
   const [verlauf, setVerlauf] = useState<Verlauf | null>(null);
   const [stunden, setStunden] = useState(24);
@@ -244,9 +248,16 @@ export function StatusLive({ marke }: { marke: string }) {
         Icon: Wrench,
       };
     }
+    if (zustand.source === "direct") {
+      return {
+        titel: zustand.main.bot_ready ? t("Bot bereit · Direktprüfung", "Bot ready · direct check") : t("Botstatus nicht bestätigt", "Bot status unconfirmed"),
+        text: t("Die Website prüft die Bot-API direkt. Das ist keine unabhängige Überwachung und keine Aussage über frühere Ausfälle.", "The website checks the bot API directly. This is not independent monitoring and does not establish past uptime."),
+        farbe: zustand.main.bot_ready ? "text-emerald-300" : "text-slate-400", rahmen:"border-slate-700", flaeche:"bg-[var(--cloudtix-card)]", Icon: zustand.main.bot_ready ? CheckCircle2 : Clock,
+      };
+    }
     if (zustand.state === "online") {
       return {
-        titel: "Alle Systeme laufen",
+        titel: t("Bot läuft", "Bot is running"),
         text: "Der Bot ist erreichbar und bereit.",
         farbe: "text-emerald-300",
         rahmen: "border-emerald-500/30",
@@ -360,15 +371,15 @@ export function StatusLive({ marke }: { marke: string }) {
           zustandsText.flaeche,
         )}
       >
-        <div className="flex flex-wrap items-start gap-4">
+        <div className="grid grid-cols-[auto_minmax(0,1fr)] items-start gap-4 sm:grid-cols-[auto_minmax(0,1fr)_auto]">
           <zustandsText.Icon
             className={cn("mt-0.5 h-7 w-7 shrink-0", zustandsText.farbe)}
           />
           <div className="min-w-0 flex-1">
-            <h2 className={cn("text-[24px] font-bold leading-tight", zustandsText.farbe)}>
+            <h2 data-no-translate={zustand?.source === "direct" || zustand?.state === "online" || undefined} className={cn("text-[24px] font-bold leading-tight", zustandsText.farbe)}>
               {zustandsText.titel}
             </h2>
-            <p className="mt-2 text-[14px] leading-relaxed text-slate-400">
+            <p data-no-translate={zustand?.source === "direct" || undefined} className="mt-2 text-[14px] leading-relaxed text-slate-400">
               {zustandsText.text}
             </p>
             {zustand?.maintenance && zustand.maintenance_note && (
@@ -390,7 +401,7 @@ export function StatusLive({ marke }: { marke: string }) {
               ladeVerlauf(false);
             }}
             disabled={aktualisiert}
-            className="flex shrink-0 items-center gap-2 rounded-xl border border-slate-800 bg-[var(--cloudtix-field)] px-4 py-2.5 text-[13px] font-semibold text-slate-300 transition-colors hover:border-slate-700 hover:text-white disabled:opacity-40"
+            className="col-start-2 flex items-center justify-self-start gap-2 rounded-xl border border-slate-800 bg-[var(--cloudtix-field)] px-4 py-2.5 text-[13px] font-semibold text-slate-300 transition-colors hover:border-slate-700 hover:text-white disabled:opacity-40 sm:col-start-auto"
           >
             <RefreshCw className={cn("h-3.5 w-3.5", aktualisiert && "animate-spin")} />
             Aktualisieren
@@ -601,7 +612,7 @@ export function StatusLive({ marke }: { marke: string }) {
           Woher kommen diese Angaben?
         </h3>
         <div className="mt-3 space-y-3 text-[14px] leading-relaxed text-slate-400">
-          <p>
+          {zustand?.source === "direct" ? <p data-no-translate>{t("Diese aktuelle Direktprüfung bestätigt nur die Verbindung zwischen Website, Bot-API und Discord-Bereitschaft. Ein unabhängiger Statusdienst oder dessen Verlauf ist gerade nicht verfügbar. Es werden keine Verfügbarkeitsprozente oder vergangenen Messwerte daraus erfunden.", "This direct check only confirms the current website-to-bot API connection and Discord readiness. Independent monitoring or its history is currently unavailable. No uptime percentage or past measurements are inferred.")}</p> : <><p>
             Ein zweiter, unabhängiger Dienst prüft alle 30 Sekunden von außen,
             ob der Bot antwortet — aus einem eigenen Container. Ein Wächter,
             der mit dem Überwachten zusammen abstürzt, meldet gar nichts.
@@ -616,7 +627,7 @@ export function StatusLive({ marke }: { marke: string }) {
             Diese Seite fragt den Wächter, nicht den Bot. Einen Dienst zu
             fragen, ob er selbst läuft, ergibt nur zwei mögliche Antworten:
             &bdquo;ja&ldquo; oder Schweigen.
-          </p>
+          </p></>}
         </div>
       </section>
     </div>
