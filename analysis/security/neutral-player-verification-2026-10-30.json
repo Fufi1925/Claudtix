@@ -1,0 +1,76 @@
+{
+  "boundary": "disposable source copy, synthetic Discord responses, no live messages",
+  "test_programs": 10,
+  "test_executions": 12,
+  "tests": [
+    {
+      "test": "test_playback_emojis.py",
+      "exit_code": 0,
+      "wall_seconds": 0.5788742120057577
+    },
+    {
+      "test": "test_advertising_banner.py",
+      "exit_code": 0,
+      "wall_seconds": 0.7012186460051453
+    },
+    {
+      "test": "test_banner_upload_limit.py",
+      "exit_code": 0,
+      "wall_seconds": 0.32296035799663514
+    },
+    {
+      "test": "test_support_case_delivery.py",
+      "exit_code": 0,
+      "wall_seconds": 0.9676247140014311
+    },
+    {
+      "test": "test_component_emojis.py",
+      "exit_code": 0,
+      "wall_seconds": 0.32148180100193713
+    },
+    {
+      "test": "test_emoji_refs.py",
+      "exit_code": 0,
+      "wall_seconds": 0.29573089399491437
+    },
+    {
+      "test": "test_v2_and_emojis.py",
+      "exit_code": 0,
+      "wall_seconds": 6.076382949002436
+    },
+    {
+      "test": "test_playback_emojis.py",
+      "exit_code": 0,
+      "wall_seconds": 0.5131520769937197
+    },
+    {
+      "test": "test_advertising_banner.py",
+      "exit_code": 0,
+      "wall_seconds": 0.5733599380037049
+    },
+    {
+      "test": "test_music_dashboard.py",
+      "exit_code": 0,
+      "wall_seconds": 4.999571198000922
+    },
+    {
+      "test": "test_support_notification_permissions.py",
+      "exit_code": 0,
+      "wall_seconds": 0.5793865169980563
+    },
+    {
+      "test": "test_voice_panel_lifecycle.py",
+      "exit_code": 0,
+      "wall_seconds": 2.8854624410014367
+    }
+  ],
+  "playback_behavior_tests": 10,
+  "updater_safety_tests": 7,
+  "neutral_tile_assets": 16,
+  "user_gif_already_identical": true,
+  "gif_sha256": "3bf8bd889c75a334143ad39379759ba1b5daa06ccfbaf5144dedc432285141bd",
+  "gif_frames": 20,
+  "runtime_files": 113,
+  "discord_upload_verified": false,
+  "remote_installation_verified": false
+}

@@ -164,6 +164,10 @@ class AdvertisingBannerTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(updated["dm_banner_revision"], "")
 
     def test_all_consumers_and_dashboard_revision_use_identical_transparent_animation(self):
+        from hashlib import sha256
+        # Exact GIF supplied again by the user on 30 October; preserve all bytes.
+        self.assertEqual(sha256(banner.FOOTER.read_bytes()).hexdigest(),
+                         "3bf8bd889c75a334143ad39379759ba1b5daa06ccfbaf5144dedc432285141bd")
         for module in (support_case_views, absence_views, team_update_cards):
             self.assertEqual(module.FOOTER, banner.FOOTER)
             self.assertEqual(module.ATTACHMENT_URL, banner.ATTACHMENT_URL)

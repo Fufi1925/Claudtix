@@ -6,7 +6,10 @@
   "emojis": [
     {
       "key": "player_play",
-      "name": "ct_player_play_bdfe91",
+      "name": "ct_player_play_f33424",
+      "previous_names": [
+        "ct_player_play_bdfe91"
+      ],
       "label": "Abspielen",
       "label_en": "Play",
       "category": "Musik",
@@ -26,17 +29,21 @@
       "animated": false,
       "width": 128,
       "height": 128,
-      "bytes": 2451,
-      "sha256": "bdfe917cd2861d0567fbaa0537b481cddee2092a5fd74897f99f8158a3cffe39",
+      "bytes": 4402,
+      "sha256": "f33424c638177f157e75e8649b5c73c7b5dceda162b6e7e907d13884c54fdf28",
       "provider": "CloudTIX Player",
       "style": "gray",
-      "background": "transparent",
+      "background": "gray",
+      "visual_style": "neutral-background",
       "dashboard_visible": false,
       "manual_only": false
     },
     {
       "key": "player_pause",
-      "name": "ct_player_pause_7df785",
+      "name": "ct_player_pause_3e42cb",
+      "previous_names": [
+        "ct_player_pause_7df785"
+      ],
       "label": "Pause",
       "label_en": "Pause",
       "category": "Musik",
@@ -56,17 +63,21 @@
       "animated": false,
       "width": 128,
       "height": 128,
-      "bytes": 913,
-      "sha256": "7df785e2fbc7e08737d6a0425694cc3f4b8dd1e788aef692203b433041018781",
+      "bytes": 3950,
+      "sha256": "3e42cb7e9c43bcec2f6040200343c7a98f90bd876cd33fd8bbfcb4351aa24f63",
       "provider": "CloudTIX Player",
       "style": "gray",
-      "background": "transparent",
+      "background": "gray",
+      "visual_style": "neutral-background",
       "dashboard_visible": false,
       "manual_only": false
     },
     {
       "key": "player_skip",
-      "name": "ct_player_skip_213a66",
+      "name": "ct_player_skip_ddc525",
+      "previous_names": [
+        "ct_player_skip_213a66"
+      ],
       "label": "Überspringen",
       "label_en": "Skip",
       "category": "Musik",
@@ -86,17 +97,21 @@
       "animated": false,
       "width": 128,
       "height": 128,
-      "bytes": 2378,
-      "sha256": "213a6664c7619a3e0cc1b267eec46f792be3d84c4735eb4fa86ba92d8a42749c",
+      "bytes": 4787,
+      "sha256": "ddc5250eae32c5ff76ece2d1b33a3ea27217f225aa089b781fa56f8321ac9b64",
       "provider": "CloudTIX Player",
       "style": "gray",
-      "background": "transparent",
+      "background": "gray",
+      "visual_style": "neutral-background",
       "dashboard_visible": false,
       "manual_only": false
     },
     {
       "key": "player_stop",
-      "name": "ct_player_stop_4eb17c",
+      "name": "ct_player_stop_a309b1",
+      "previous_names": [
+        "ct_player_stop_4eb17c"
+      ],
       "label": "Stopp",
       "label_en": "Stop",
       "category": "Musik",
@@ -116,17 +131,21 @@
       "animated": false,
       "width": 128,
       "height": 128,
-      "bytes": 1209,
-      "sha256": "4eb17c9599efc3fec4b100d3748940ea0ae442a34439298d5e21ad893a6dadcc",
+      "bytes": 3488,
+      "sha256": "a309b16cadd2982f5981dd29641438086e0217e25e09fda3a68b246743d9da39",
       "provider": "CloudTIX Player",
       "style": "gray",
-      "background": "transparent",
+      "background": "gray",
+      "visual_style": "neutral-background",
       "dashboard_visible": false,
       "manual_only": false
     },
     {
       "key": "player_repeat",
-      "name": "ct_player_repeat_032e49",
+      "name": "ct_player_repeat_b4abe9",
+      "previous_names": [
+        "ct_player_repeat_032e49"
+      ],
       "label": "Schleife",
       "label_en": "Loop",
       "category": "Musik",
@@ -146,17 +165,21 @@
       "animated": false,
       "width": 128,
       "height": 128,
-      "bytes": 3420,
-      "sha256": "032e49f169cb2eb1ce7cf34bfe98926d64c27420aea26bfc22af757baa0e2a69",
+      "bytes": 5556,
+      "sha256": "b4abe9f3e584dee11e777823958fd15a388598c1993bdd6d335e81a5bf0ace10",
       "provider": "CloudTIX Player",
       "style": "gray",
-      "background": "transparent",
+      "background": "gray",
+      "visual_style": "neutral-background",
       "dashboard_visible": false,
       "manual_only": false
     },
     {
       "key": "player_autoplay",
-      "name": "ct_player_autoplay_da6648",
+      "name": "ct_player_autoplay_185ba9",
+      "previous_names": [
+        "ct_player_autoplay_da6648"
+      ],
       "label": "Automatische Wiedergabe",
       "label_en": "Autoplay",
       "category": "Musik",
@@ -176,17 +199,21 @@
       "animated": false,
       "width": 128,
       "height": 128,
-      "bytes": 4922,
-      "sha256": "da6648bfc49ad61863fe29ba8f44e9928ebaccfc8702e60f381dda1437d945a8",
+      "bytes": 6811,
+      "sha256": "185ba9ef55a2aaf52b0cd585b70307ca484dd06c7c429ba8dcb91d6a6f57bbf8",
       "provider": "CloudTIX Player",
       "style": "gray",
-      "background": "transparent",
+      "background": "gray",
+      "visual_style": "neutral-background",
       "dashboard_visible": false,
       "manual_only": false
     },
     {
       "key": "player_previous",
-      "name": "ct_player_previous_effc10",
+      "name": "ct_player_previous_8a91bc",
+      "previous_names": [
+        "ct_player_previous_effc10"
+      ],
       "label": "Vorheriger Titel",
       "label_en": "Previous track",
       "category": "Musik",
@@ -206,17 +233,21 @@
       "animated": false,
       "width": 128,
       "height": 128,
-      "bytes": 2099,
-      "sha256": "effc101c3132b00331de4a1d710cc791138737efa05d7578ebebce554d000763",
+      "bytes": 4497,
+      "sha256": "8a91bc95977c5bd7bab43cfe6b9fee378f8430a862411d4ea11748de8e7a79ed",
       "provider": "CloudTIX Player",
       "style": "gray",
-      "background": "transparent",
+      "background": "gray",
+      "visual_style": "neutral-background",
       "dashboard_visible": false,
       "manual_only": false
     },
     {
       "key": "player_shuffle",
-      "name": "ct_player_shuffle_e1c9ca",
+      "name": "ct_player_shuffle_05326e",
+      "previous_names": [
+        "ct_player_shuffle_e1c9ca"
+      ],
       "label": "Zufällig",
       "label_en": "Shuffle",
       "category": "Musik",
@@ -236,17 +267,21 @@
       "animated": false,
       "width": 128,
       "height": 128,
-      "bytes": 5521,
-      "sha256": "e1c9cab4b49911c4d037b846220763d3ea019107a7c1e1b4ad932bcd1bb21564",
+      "bytes": 7454,
+      "sha256": "05326eab6973047048def3a59a50bd5352ada1016ee6a18694a1b970d183cb2c",
       "provider": "CloudTIX Player",
       "style": "gray",
-      "background": "transparent",
+      "background": "gray",
+      "visual_style": "neutral-background",
       "dashboard_visible": false,
       "manual_only": false
     },
     {
       "key": "player_rewind",
-      "name": "ct_player_rewind_882414",
+      "name": "ct_player_rewind_c7335a",
+      "previous_names": [
+        "ct_player_rewind_882414"
+      ],
       "label": "10 Sekunden zurück",
       "label_en": "Rewind 10 seconds",
       "category": "Musik",
@@ -266,17 +301,21 @@
       "animated": false,
       "width": 128,
       "height": 128,
-      "bytes": 1722,
-      "sha256": "882414c10ea7cddb1f35810f780b420e44fc4fad859853eeb0b4cc60a9893f6a",
+      "bytes": 4433,
+      "sha256": "c7335ace2ddf44e3cc964cefe61b4fc8fd7baac67b0575ba6adb368a762e9f17",
       "provider": "CloudTIX Player",
       "style": "gray",
-      "background": "transparent",
+      "background": "gray",
+      "visual_style": "neutral-background",
       "dashboard_visible": false,
       "manual_only": false
     },
     {
       "key": "player_forward",
-      "name": "ct_player_forward_698f97",
+      "name": "ct_player_forward_84b1e0",
+      "previous_names": [
+        "ct_player_forward_698f97"
+      ],
       "label": "10 Sekunden vor",
       "label_en": "Forward 10 seconds",
       "category": "Musik",
@@ -296,17 +335,21 @@
       "animated": false,
       "width": 128,
       "height": 128,
-      "bytes": 1646,
-      "sha256": "698f97c54079ecf83d562c7cc49d6a932459fecce248ff9d6f718d4c6be93c4c",
+      "bytes": 4453,
+      "sha256": "84b1e01e912d69c8199894963ae451d79535fa73c5644cd61d8e9e97ece4b7ef",
       "provider": "CloudTIX Player",
       "style": "gray",
-      "background": "transparent",
+      "background": "gray",
+      "visual_style": "neutral-background",
       "dashboard_visible": false,
       "manual_only": false
     },
     {
       "key": "player_replay",
-      "name": "ct_player_replay_fa77e4",
+      "name": "ct_player_replay_daca7c",
+      "previous_names": [
+        "ct_player_replay_fa77e4"
+      ],
       "label": "Titel neu starten",
       "label_en": "Restart track",
       "category": "Musik",
@@ -326,17 +369,21 @@
       "animated": false,
       "width": 128,
       "height": 128,
-      "bytes": 5401,
-      "sha256": "fa77e4ed735e96f5450fee3f4edf0a3bf2cffd73f7be0a7a8238b8beeebc2b88",
+      "bytes": 7351,
+      "sha256": "daca7c29bf5357f2088e47c69d871de3f57ff9dfc2dff43bbd4f6acb5ffc3900",
       "provider": "CloudTIX Player",
       "style": "gray",
-      "background": "transparent",
+      "background": "gray",
+      "visual_style": "neutral-background",
       "dashboard_visible": false,
       "manual_only": false
     },
     {
       "key": "player_track",
-      "name": "ct_player_track_215097",
+      "name": "ct_player_track_35c7da",
+      "previous_names": [
+        "ct_player_track_215097"
+      ],
       "label": "Musiktitel",
       "label_en": "Track",
       "category": "Musik",
@@ -356,17 +403,21 @@
       "animated": false,
       "width": 128,
       "height": 128,
-      "bytes": 3234,
-      "sha256": "21509719f69e45144f614715c4b3f945b122f7bd9a084028a1240ff9ed6d948a",
+      "bytes": 5773,
+      "sha256": "35c7da48277c960422719bacbfcfc24610e92b1f6b1cd5ba07a2fa86ca0542f6",
       "provider": "CloudTIX Player",
       "style": "gray",
-      "background": "transparent",
+      "background": "gray",
+      "visual_style": "neutral-background",
       "dashboard_visible": false,
       "manual_only": false
     },
     {
       "key": "player_artist",
-      "name": "ct_player_artist_888e87",
+      "name": "ct_player_artist_96d9b3",
+      "previous_names": [
+        "ct_player_artist_888e87"
+      ],
       "label": "Interpret",
       "label_en": "Artist",
       "category": "Musik",
@@ -386,17 +437,21 @@
       "animated": false,
       "width": 128,
       "height": 128,
-      "bytes": 3694,
-      "sha256": "888e870c73f9060712e355bdcd8e3525f800b934bed244a05dbfa89f085410d2",
+      "bytes": 5861,
+      "sha256": "96d9b390c23cb731da0dc6612ac136f4fe5ea21f09bf815216aaf3a358652951",
       "provider": "CloudTIX Player",
       "style": "gray",
-      "background": "transparent",
+      "background": "gray",
+      "visual_style": "neutral-background",
       "dashboard_visible": false,
       "manual_only": false
     },
     {
       "key": "player_duration",
-      "name": "ct_player_duration_95da67",
+      "name": "ct_player_duration_4d8118",
+      "previous_names": [
+        "ct_player_duration_95da67"
+      ],
       "label": "Dauer",
       "label_en": "Duration",
       "category": "Musik",
@@ -416,17 +471,21 @@
       "animated": false,
       "width": 128,
       "height": 128,
-      "bytes": 5792,
-      "sha256": "95da676038cd5746375f8502af6eb307223c3bd175491c19dd67c1f4fdedf169",
+      "bytes": 7543,
+      "sha256": "4d8118d4758245c5a7c72ab73ce9059b4f4691bb3f6ed3c4394db53492bdf163",
       "provider": "CloudTIX Player",
       "style": "gray",
-      "background": "transparent",
+      "background": "gray",
+      "visual_style": "neutral-background",
       "dashboard_visible": false,
       "manual_only": false
     },
     {
       "key": "player_user",
-      "name": "ct_player_user_6d78ac",
+      "name": "ct_player_user_88ea2b",
+      "previous_names": [
+        "ct_player_user_6d78ac"
+      ],
       "label": "Nutzer",
       "label_en": "User",
       "category": "Support",
@@ -446,11 +505,44 @@
       "animated": false,
       "width": 128,
       "height": 128,
-      "bytes": 2801,
-      "sha256": "6d78ac791dda8ee85865f462bb78ab7126b099b3114a12d0fa039d03a88e6fec",
+      "bytes": 4793,
+      "sha256": "88ea2be7206b594bb0978fefd241a1eae855daae4e3c5e45a9bcdb340dbdada0",
       "provider": "CloudTIX Player",
       "style": "gray",
-      "background": "transparent",
+      "background": "gray",
+      "visual_style": "neutral-background",
+      "dashboard_visible": false,
+      "manual_only": false
+    },
+    {
+      "key": "player_channel",
+      "name": "ct_player_channel_e832a7",
+      "previous_names": [],
+      "label": "Kanal",
+      "label_en": "Channel",
+      "category": "Support",
+      "fallback": "#️⃣",
+      "constants": [
+        "PANEL_CHANNEL"
+      ],
+      "replaces_keys": [],
+      "keywords": [
+        "channel",
+        "Kanal",
+        "Channel"
+      ],
+      "file": "playback/channel.png",
+      "source_file": "playback/sources/channel.svg",
+      "source_url": "",
+      "animated": false,
+      "width": 128,
+      "height": 128,
+      "bytes": 5736,
+      "sha256": "e832a7d7cffbdaca4b70d2e4a13e2e4060417067045031007fc72b76d896e5d1",
+      "provider": "CloudTIX Player",
+      "style": "gray",
+      "background": "gray",
+      "visual_style": "neutral-background",
       "dashboard_visible": false,
       "manual_only": false
     }

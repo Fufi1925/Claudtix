@@ -48,8 +48,12 @@ class UpdateTests(unittest.TestCase):
         self.assertEqual(set(packager.FILES),m.CPU_FILES)
         for name in ('bot/api/trusted_actor.py','bot/utils/security_keys.py','bot/utils/signed_claims.py',
                      'bot/api/archive_security.py','bot/utils/privacy_tombstones.py','requirements-release.lock',
-                     'bot/requirements.txt','hosting/wispbyte/bootstrap.py'):
+                     'bot/requirements.txt','hosting/wispbyte/bootstrap.py',
+                     'bot/assets/support-footer.gif','bot/assets/emojis/cloudtix/playback/channel.png'):
             self.assertIn(name,m.CPU_FILES)
+        assets=ROOT/'bot/assets/emojis/cloudtix'
+        for entry in json.loads((assets/'playback/emojis.json').read_text())['emojis']:
+            self.assertIn('bot/assets/emojis/cloudtix/'+entry['file'],m.CPU_FILES)
         with tempfile.TemporaryDirectory() as output:
             packager.prepare(output)
             entry=(Path(output)/'start.py').read_text()

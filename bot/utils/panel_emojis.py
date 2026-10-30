@@ -69,6 +69,11 @@ def refresh_mapping():
         replacement = next((value for value in candidates if isinstance(value, str) and CUSTOM.fullmatch(value)), None)
         if replacement:
             names[entry["name"]] = replacement
+            # Versioned player artwork keeps its meaning when the design changes.
+            # Only exact prior managed names are remapped; user-picked icons stay.
+            for old_name in entry.get("previous_names", []):
+                if re.fullmatch(r"ct_player_[a-z_]+_[a-f0-9]{6}", old_name):
+                    names[old_name] = replacement
             # Prefer the first neutral meaning for ambiguous fallbacks. Help
             # labels below resolve specific categories such as voice/J2C.
             if not applications._retired(entry) and not entry.get("manual_only", False):
@@ -147,6 +152,15 @@ def emoji_payload(value, label=""):
 def normalize(payload):
     """Work on serialized payloads; callback IDs, roles and URLs stay intact."""
     result = copy.deepcopy(payload)
+    def support_controls(node):
+        if isinstance(node, list):
+            return any(support_controls(child) for child in node)
+        if isinstance(node, dict):
+            if re.fullmatch(r"cloudtix:sc:S-[A-F0-9]{10}:(?:claim|close|transfer|comment|review|rate[1-5])", str(node.get("custom_id", ""))):
+                return True
+            return any(support_controls(child) for child in node.values() if isinstance(child, (list, dict)))
+        return False
+    is_support_card = support_controls(result)
 
     def walk(node):
         if isinstance(node, list):
@@ -162,6 +176,18 @@ def normalize(payload):
                     if (key == "value" and "label" in node) or (key == "name" and ("id" in node or "filename" in node)):
                         continue
                     node[key] = text_markers(value)
+                    if is_support_card and key == "content":
+                        # Repair only the exact generated case detail lines.
+                        # Mentions, prose and deliberately selected custom art
+                        # are never globally replaced by their Unicode shape.
+                        for symbol, constant, label, mention in (
+                            (r"#\ufe0f?\u20e3", "PANEL_CHANNEL", "Kanal|Channel", r"<#\d+>"),
+                            ("@", "PANEL_USER", "Nutzer|User", r"<@\d+>"),
+                        ):
+                            replacement = getattr(icons, constant, "")
+                            if CUSTOM.fullmatch(replacement):
+                                pattern = rf"(?m)^(• ){symbol}( \*\*(?:{label}):\*\* {mention})"
+                                node[key] = re.sub(pattern, lambda m: m[1] + replacement + m[2], node[key])
                 elif isinstance(value, (list, dict)):
                     walk(value)
     walk(result)

@@ -77,7 +77,7 @@ def case_view(case, role_id=None, *, show_banner=True):
     if sid:
         detail.append(f"• {emoji.MANAGER} **{text('Supporter', 'Supporter')}:** <@{sid}>")
     if state == "active":
-        detail.append(f"• {emoji.CHANNEL} **{text('Kanal', 'Channel')}:** <#{case['voice_channel_id']}>")
+        detail.append(f"• {emoji.PANEL_CHANNEL} **{text('Kanal', 'Channel')}:** <#{case['voice_channel_id']}>")
     if state == "closed":
         seconds = max(0, int(case["ended_at"] - (case["started_at"] or case["created_at"])))
         detail.append(f"• {emoji.TIMER} **{text('Dauer', 'Duration')}:** {seconds // 60}m {seconds % 60}s")

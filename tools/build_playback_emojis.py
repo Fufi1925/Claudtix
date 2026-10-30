@@ -1,4 +1,4 @@
-"""Build original, readable music controls and the support member icon.
+"""Build original music/support symbols in the existing neutral tile style.
 
 These are SVG source drawings, not edits of existing emoji artwork. Discord
 names include the image digest so a changed drawing cannot reuse a stale ID.
@@ -30,14 +30,18 @@ ICONS = (
     ("artist", "Interpret", "Artist", "🎤", "PLAYER_ARTIST", '<rect x="48" y="14" width="32" height="60" rx="16" fill="url(#ink)" stroke="none"/><path d="M32 53v9a32 32 0 0 0 64 0v-9M64 94v20m-18 0h36"/>'),
     ("duration", "Dauer", "Duration", "⏱️", "PLAYER_DURATION", '<circle cx="64" cy="64" r="43"/><path d="M64 37v28l19 13"/>'),
     ("user", "Nutzer", "User", "👤", "PANEL_USER", '<circle cx="64" cy="37" r="23" fill="url(#ink)" stroke="none"/><path d="M20 111V98c0-23 18-33 44-33s44 10 44 33v13Z" fill="url(#ink)" stroke="none"/>'),
+    ("channel", "Kanal", "Channel", "#️⃣", "PANEL_CHANNEL", '<path d="m49 22-15 84m60-84-15 84M23 48h86M19 80h86"/>'),
 )
 
 
 def svg(shape):
     return ('<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">'
-            '<defs><linearGradient id="ink" x2="0" y2="1"><stop stop-color="#ffffff"/>'
-            '<stop offset="1" stop-color="#bfc8d5"/></linearGradient></defs>'
-            '<g fill="none" stroke="url(#ink)" stroke-width="10" stroke-linecap="round" stroke-linejoin="round">'
+            '<defs><linearGradient id="ink" x2="0" y2="1"><stop stop-color="#e0e2e5"/>'
+            '<stop offset="1" stop-color="#b9bec5"/></linearGradient>'
+            '<linearGradient id="tile" x2="0.2" y2="1"><stop stop-color="#3b3e41"/>'
+            '<stop offset="1" stop-color="#303337"/></linearGradient></defs>'
+            '<rect x="5" y="5" width="118" height="118" rx="24" fill="url(#tile)"/>'
+            '<g transform="translate(18 18) scale(.72)" fill="none" stroke="url(#ink)" stroke-width="10" stroke-linecap="round" stroke-linejoin="round">'
             + shape + '</g></svg>')
 
 
@@ -46,6 +50,9 @@ def main():
     if not renderer:
         raise SystemExit("ImageMagick is required for SVG supersampling")
     (PACK / "sources").mkdir(parents=True, exist_ok=True)
+    previous = {}
+    if (PACK / "emojis.json").exists():
+        previous = {entry["key"]: entry for entry in json.loads((PACK / "emojis.json").read_text())["emojis"]}
     entries = []
     for key, label, english, fallback, constant, shape in ICONS:
         source = PACK / "sources" / (key + ".svg")
@@ -54,14 +61,20 @@ def main():
         render(renderer, svg(shape), target)
         data = target.read_bytes()
         sha = hashlib.sha256(data).hexdigest()
+        old = previous.get("player_" + key, {})
+        old_names = list(old.get("previous_names", []))
+        name = f"ct_player_{key}_{sha[:6]}"
+        if old.get("name") and old["name"] != name and old["name"] not in old_names:
+            old_names.append(old["name"])
         entries.append({
-            "key": "player_" + key, "name": f"ct_player_{key}_{sha[:6]}",
-            "label": label, "label_en": english, "category": "Support" if key == "user" else "Musik",
+            "key": "player_" + key, "name": name, "previous_names": old_names,
+            "label": label, "label_en": english, "category": "Support" if key in ("user", "channel") else "Musik",
             "fallback": fallback, "constants": [constant], "replaces_keys": [],
             "keywords": [key, label, english], "file": f"playback/{key}.png",
             "source_file": f"playback/sources/{key}.svg", "source_url": "",
             "animated": False, "width": 128, "height": 128, "bytes": len(data), "sha256": sha,
-            "provider": "CloudTIX Player", "style": "gray", "background": "transparent",
+            "provider": "CloudTIX Player", "style": "gray", "background": "gray",
+            "visual_style": "neutral-background",
             "dashboard_visible": False, "manual_only": False,
         })
     (PACK / "emojis.json").write_text(json.dumps({

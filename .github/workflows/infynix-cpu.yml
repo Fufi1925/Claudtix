@@ -14,6 +14,7 @@ on:
       - bot/utils/application_emojis.py
       - bot/utils/support_case_views.py
       - bot/assets/emojis/cloudtix/playback/**
+      - bot/assets/support-footer.gif
       - bot/api/routes/actions.py
       - bot/api/routes/absences.py
       - bot/api/routes/automod.py
@@ -91,6 +92,7 @@ jobs:
           git config maintenance.auto false
           git fetch --depth=1 origin "$SOURCE_SHA"
           git checkout --detach FETCH_HEAD
+          git fetch --depth=1 origin c36a8c0054957a8e06d52d5a323d749a5c859a13
           git fetch --depth=1 origin 14ed214b8bb5b17ab6183c487abc7dc981171d9f
           git fetch --depth=1 origin f2ca652c941a4627684875f2552143be30bb4c82
           git fetch --depth=1 origin 4732b3b083aef33a90cde0929368e1e59a837450
