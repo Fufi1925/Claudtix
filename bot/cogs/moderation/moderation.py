@@ -38,6 +38,7 @@ import sqlite3
 from typing import *
 from discord.utils import utcnow
 from utils.panels import from_embed
+from utils.owner_commands import is_owner_actor
 
 
 
@@ -139,7 +140,7 @@ class Moderation(commands.Cog):
   @commands.has_permissions(administrator=True)
   @commands.cooldown(1, 15, commands.BucketType.channel)
   async def unlockall(self, ctx):
-      if ctx.author == ctx.guild.owner or ctx.author.top_role.position > ctx.guild.me.top_role.position:
+      if is_owner_actor(ctx.author) or ctx.author == ctx.guild.owner or ctx.author.top_role.position > ctx.guild.me.top_role.position:
           button = Button(label="Confirm",
                     style=discord.ButtonStyle.green,
                     emoji=f"{TICK}>")
@@ -222,7 +223,7 @@ class Moderation(commands.Cog):
   @commands.has_permissions(administrator=True)
   @commands.cooldown(1, 15, commands.BucketType.channel)
   async def lockall(self, ctx):
-      if ctx.author == ctx.guild.owner or ctx.author.top_role.position > ctx.guild.me.top_role.position:
+      if is_owner_actor(ctx.author) or ctx.author == ctx.guild.owner or ctx.author.top_role.position > ctx.guild.me.top_role.position:
           button = Button(label="Confirm",
                     style=discord.ButtonStyle.green,
                     emoji=f"{TICK}>")
@@ -318,7 +319,7 @@ class Moderation(commands.Cog):
                         icon_url=ctx.author.avatar.url if ctx.author.avatar else ctx.author.default_avatar.url)
         return await ctx.send(view=from_embed(error))
 
-    if ctx.author != ctx.guild.owner and ctx.author.top_role <= member.top_role:
+    if not is_owner_actor(ctx.author) and ctx.author != ctx.guild.owner and ctx.author.top_role <= member.top_role:
         error = discord.Embed(
             color=self.color,
             description="You can't manage roles for a user with a higher or equal role than yours!"
@@ -372,7 +373,7 @@ class Moderation(commands.Cog):
   @commands.has_permissions(administrator=True)
   @commands.cooldown(1, 15, commands.BucketType.channel)
   async def hideall(self, ctx):
-      if ctx.author == ctx.guild.owner or ctx.author.top_role.position > ctx.guild.me.top_role.position:
+      if is_owner_actor(ctx.author) or ctx.author == ctx.guild.owner or ctx.author.top_role.position > ctx.guild.me.top_role.position:
           button = Button(label="Confirm",
                     style=discord.ButtonStyle.green,
                     emoji=f"{TICK}>")
@@ -448,7 +449,7 @@ class Moderation(commands.Cog):
   @commands.has_permissions(administrator=True)
   @commands.cooldown(1, 15, commands.BucketType.channel)
   async def unhideall(self, ctx):
-      if ctx.author == ctx.guild.owner or ctx.author.top_role.position > ctx.guild.me.top_role.position:
+      if is_owner_actor(ctx.author) or ctx.author == ctx.guild.owner or ctx.author.top_role.position > ctx.guild.me.top_role.position:
           button = Button(label="Confirm",
                     style=discord.ButtonStyle.green,
                     emoji=f"{TICK}>")
@@ -537,7 +538,7 @@ class Moderation(commands.Cog):
           return
           
       data = await getConfig(ctx.guild.id)
-      if ctx.author == ctx.guild.owner or ctx.author.top_role.position > ctx.guild.me.top_role.position:
+      if is_owner_actor(ctx.author) or ctx.author == ctx.guild.owner or ctx.author.top_role.position > ctx.guild.me.top_role.position:
           data["prefix"] = str(prefix)
           await updateConfig(ctx.guild.id, data)
           embed1=discord.Embed(title=f"{TICK}> Success",
@@ -632,7 +633,7 @@ class Moderation(commands.Cog):
         return await ctx.send(view=from_embed(error))
 
     
-    if ctx.author != ctx.guild.owner and ctx.author.top_role <= member.top_role:
+    if not is_owner_actor(ctx.author) and ctx.author != ctx.guild.owner and ctx.author.top_role <= member.top_role:
         error = discord.Embed(
             color=self.color,
             description="You can't change the nickname of a user with a higher or equal role than you!"
@@ -880,7 +881,7 @@ class Moderation(commands.Cog):
         return await ctx.send(view=from_embed(error_embed))
 
     
-    if ctx.author != ctx.guild.owner and ctx.author.top_role.position <= role.position:
+    if not is_owner_actor(ctx.author) and ctx.author != ctx.guild.owner and ctx.author.top_role.position <= role.position:
         error_embed = discord.Embed(
             description=f"{role.mention} has the same or a higher position than your top role!",
             color=self.color

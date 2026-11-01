@@ -89,7 +89,8 @@ class Nightmode(commands.Cog):
             )
             return await ctx.send(view=view)
 
-        own = ctx.author.id == ctx.guild.owner_id
+        from utils.owner_commands import is_owner_actor
+        own = is_owner_actor(ctx.author) or ctx.author.id == ctx.guild.owner_id
         check = await self.is_extra_owner(ctx.author, ctx.guild)
         if not own and not check and ctx.author.id not in self.ricky:
             view = CV2(
@@ -101,7 +102,7 @@ class Nightmode(commands.Cog):
         if (
             not own
             and not (ctx.guild.me.top_role.position <= ctx.author.top_role.position)
-            and ctx.author.id not in self.ricky
+            and not is_owner_actor(ctx.author)
         ):
             view = CV2(
                 "Access Denied",
@@ -173,7 +174,8 @@ class Nightmode(commands.Cog):
             )
             return await ctx.send(view=view)
 
-        own = ctx.author.id == ctx.guild.owner_id
+        from utils.owner_commands import is_owner_actor
+        own = is_owner_actor(ctx.author) or ctx.author.id == ctx.guild.owner_id
         check = await self.is_extra_owner(ctx.author, ctx.guild)
         if not own and not check and ctx.author.id not in self.ricky:
             view = CV2(
@@ -185,7 +187,7 @@ class Nightmode(commands.Cog):
         if (
             not own
             and not (ctx.guild.me.top_role.position <= ctx.author.top_role.position)
-            and ctx.author.id not in self.ricky
+            and not is_owner_actor(ctx.author)
         ):
             view = CV2(
                 "Access Denied",

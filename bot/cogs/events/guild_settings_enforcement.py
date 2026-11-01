@@ -151,7 +151,8 @@ async def guild_settings_check(ctx: commands.Context) -> bool:
     """
     Runs before every command. Registered from core/universitybot.py.
     """
-    if ctx.guild is None or ctx.command is None:
+    from utils.owner_commands import is_owner_actor
+    if is_owner_actor(ctx.author) or ctx.guild is None or ctx.command is None:
         return True
 
     guild_id = ctx.guild.id

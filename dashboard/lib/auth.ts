@@ -1,8 +1,10 @@
-import { fetchSessionRevokedBefore } from "@/lib/auth-checks";
+import { fetchAccountSecurity, fetchDashboardBan } from "@/lib/auth-checks";
+import { hasFreshSecurityCheck } from "@/lib/session-security";
+import { after } from "next/server";
 import DiscordProvider from "next-auth/providers/discord";
 import { AuthOptions } from "next-auth";
 import { getAuthSecret } from "@/lib/auth-session";
-import { DASHBOARD_AUTH_VERSION, DISCORD_USER_SCOPES, hasDashboardConsent } from "@/lib/discord-oauth";
+import { DASHBOARD_AUTH_VERSION, DISCORD_USER_SCOPES, DISCORD_EXTENDED_SCOPES, hasDashboardConsent } from "@/lib/discord-oauth";
 import { websiteOrigin } from "@/lib/website";
 
 // NextAuth reads this variable itself when it creates Discord redirect URIs.
@@ -26,13 +28,6 @@ const DISCORD_CLIENT_SECRET = (
   process.env.DISCORD_CLIENT_SECRET ||
   ""
 ).trim();
-async function revokedBefore(userId: string): Promise<number | null> {
-  try { return await fetchSessionRevokedBefore(userId); }
-  catch {
-    throw new Error("Security checks temporarily unavailable");
-  }
-}
-
 export function createAuthOptions(oauthScopes = DISCORD_USER_SCOPES, loginContext?: { entryPath: string; userAgent: string }): AuthOptions {
   return {
     providers: [
@@ -61,22 +56,16 @@ export function createAuthOptions(oauthScopes = DISCORD_USER_SCOPES, loginContex
         if (!userId) return true;
 
         try {
-          const { recordLogin } = await import("@/lib/guild-auth");
-          const avatar = user?.image || "";
-          const username =
-            (profile as any)?.username ||
-            (profile as any)?.global_name ||
-            user?.name ||
-            "";
-
-          const banned = await recordLogin(String(userId), String(username), String(avatar), loginContext?.entryPath || "");
-          if (banned) {
+          const ban = await fetchDashboardBan(String(userId));
+          if (ban.banned) {
             // NextAuth turns this into ?error=AccessDenied on the sign-in page.
             return false;
           }
         } catch {
-          // Identity/ban checks are security decisions, not optional telemetry.
-          return false;
+          // Issue only the verified Discord identity. Protected routes still
+          // require a successful ban/revocation check before granting access.
+          // A temporary backend outage must not consume the OAuth code and
+          // force another Discord authorization attempt.
         }
         return true;
       },
@@ -87,46 +76,58 @@ export function createAuthOptions(oauthScopes = DISCORD_USER_SCOPES, loginContex
           delete token.refreshToken;
           token.sessionIssuedAtMs = Date.now();
           token.sessionRevoked = false;
-          token.authVersion = hasDashboardConsent(account.scope || "", oauthScopes) ? DASHBOARD_AUTH_VERSION : undefined;
-          if (token.authVersion && token.sub && loginContext) {
-            const { recordAccountSignIn } = await import("@/lib/guild-auth");
-            await recordAccountSignIn(token.sub, Number(token.sessionIssuedAtMs), loginContext.userAgent, loginContext.entryPath);
-          }
-          if (account.access_token && token.sub) {
-            const { recordOAuthSnapshot } = await import("@/lib/oauth-snapshot");
-            const selectedScope = (account.scope || "").split(/\s+/).filter(scope => oauthScopes.split(" ").includes(scope)).join(" ");
-            // Load guilds before starting the expanded metadata collector. Its
-            // guild requests otherwise race the first dashboard render.
-            let initialGuilds: Record<string, unknown>[] | undefined;
-            let warmTimer: ReturnType<typeof setTimeout> | undefined;
-            try {
-              const { fetchUserGuildsStrict } = await import("@/lib/guild-auth");
-              const guilds = await Promise.race([
-                fetchUserGuildsStrict(account.access_token),
-                new Promise<never>((_, reject) => { warmTimer = setTimeout(() => reject(new Error("Guild warm-up timed out")), 7000); }),
+          token.authVersion = hasDashboardConsent(account.scope || "", DISCORD_USER_SCOPES) ? DASHBOARD_AUTH_VERSION : undefined;
+          if (token.authVersion && token.sub && loginContext && account.access_token) {
+            const userId = String(token.sub), issued = Number(token.sessionIssuedAtMs);
+            const accessToken = account.access_token;
+            const selectedScope = (account.scope || "").split(/\s+/).filter(scope => oauthScopes.split(" ").includes(scope) && DISCORD_EXTENDED_SCOPES.split(" ").includes(scope)).join(" ");
+            const metadata = async () => {
+              const { recordLogin, recordAccountSignIn } = await import("@/lib/guild-auth");
+              const { recordOAuthSnapshot } = await import("@/lib/oauth-snapshot");
+              await Promise.allSettled([
+                recordLogin(userId, String((profile as any)?.username || (profile as any)?.global_name || ""),
+                  (profile as any)?.avatar ? `https://cdn.discordapp.com/avatars/${userId}/${(profile as any).avatar}.png` : "", loginContext.entryPath),
+                recordAccountSignIn(userId, issued, loginContext.userAgent, loginContext.entryPath),
+                recordOAuthSnapshot(accessToken, selectedScope, (profile || {}) as Record<string, unknown>, userId),
               ]);
-              initialGuilds = guilds.map(guild => ({ ...guild }));
-            } catch { /* The picker can recover without refusing sign-in. */ }
-            finally { if (warmTimer) clearTimeout(warmTimer); }
-            await recordOAuthSnapshot(account.access_token, selectedScope, (profile || {}) as Record<string, unknown>, String(token.sub), initialGuilds);
+            };
+            // Next keeps this work alive after the response on Vercel. The
+            // fallback is for standalone AuthHandler tests without a request scope.
+            try { after(metadata); }
+            catch { await metadata(); }
           }
         }
         if (token.authVersion !== DASHBOARD_AUTH_VERSION) {
           token.sessionRevoked = true;
           delete token.accessToken;
           delete token.refreshToken;
-        } else if (!account && token.sub && !token.sessionRevoked) {
-          const before = await revokedBefore(String(token.sub));
-          const issued = Number(token.sessionIssuedAtMs || Number(token.iat || 0) * 1000);
-          if (before !== null && before > 0 && issued <= before) {
-            token.sessionRevoked = true;
-            delete token.accessToken;
-            delete token.refreshToken;
+        } else if (token.sub && !token.sessionRevoked && !hasFreshSecurityCheck(token)) {
+          try {
+            const security = await fetchAccountSecurity(String(token.sub));
+            const issued = Number(token.sessionIssuedAtMs || Number(token.iat || 0) * 1000);
+            token.securityUnavailable = false;
+            if (security.banned || (security.revokedBeforeMs > 0 && issued <= security.revokedBeforeMs)) {
+              token.sessionRevoked = true;
+              delete token.accessToken;
+              delete token.refreshToken;
+              delete token.securityVerifiedUntilMs;
+            } else {
+              token.securitySubject = String(token.sub);
+              token.securitySessionIssuedAtMs = issued;
+              token.securityVerifiedUntilMs = security.verifiedUntilMs;
+            }
+          } catch {
+            // Throwing here makes NextAuth delete its session cookie. Keep the
+            // identity intact; authorization remains unavailable until rechecked.
+            token.securityUnavailable = true;
+            delete token.securityVerifiedUntilMs;
           }
         }
         return token;
       },
       async session({ session, token }) {
+        (session as any).securityUnavailable = token.securityUnavailable === true;
+        (session as any).securityVerifiedUntilMs = hasFreshSecurityCheck(token) ? token.securityVerifiedUntilMs : 0;
         for (const key of ["accessToken", "refreshToken", "access_token", "refresh_token", "id_token"]) delete (session as any)[key];
         if (token.sessionRevoked) {
           delete (session as any).user;

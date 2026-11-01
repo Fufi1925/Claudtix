@@ -14,10 +14,15 @@ export default function LoginSuccessPage() {
   const userId = session?.user?.id;
   const verified =
     status === "authenticated" &&
-    Boolean(userId && session?.hasDiscordToken && !session?.revoked);
+    Boolean(userId && session?.hasDiscordToken && !session?.revoked && !session?.securityUnavailable);
 
   useEffect(() => {
     if (status === "loading") return;
+    if (session?.securityUnavailable) {
+      const target = loginDestination(new URLSearchParams(window.location.search).get("next"), "/dashboard/guilds", window.location.origin);
+      window.location.replace(`/auth/check?next=${encodeURIComponent(target)}`);
+      return;
+    }
     if (!verified) {
       window.location.replace(
         loginUrl(window.location.href, window.location.origin),
@@ -96,7 +101,7 @@ export default function LoginSuccessPage() {
       if (redirectTimer !== undefined) window.clearTimeout(redirectTimer);
       if (preferenceTimer !== undefined) window.clearTimeout(preferenceTimer);
     };
-  }, [status, verified, userId]);
+  }, [status, verified, userId, session?.securityUnavailable]);
 
   return (
     <main className={styles.page} data-no-translate aria-busy={!verified}>

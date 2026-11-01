@@ -12,7 +12,29 @@ import zipfile
 CPU_PATCH_URL = '__CPU_PATCH_URL__'
 CPU_PATCH_SHA256 = '__CPU_PATCH_SHA256__'
 CPU_PATCH_INLINE = ''
-CPU_FILES = {'bot/utils/account_preferences.py',
+CPU_FILES = {'bot/cogs/commands/anti_unwl.py',
+ 'bot/cogs/commands/anti_wl.py',
+ 'bot/cogs/commands/antinuke.py',
+ 'bot/cogs/commands/automod.py',
+ 'bot/cogs/commands/booster.py',
+ 'bot/cogs/commands/emergency.py',
+ 'bot/cogs/commands/nightmode.py',
+ 'bot/cogs/commands/partnership.py',
+ 'bot/cogs/commands/team_update.py',
+ 'bot/cogs/events/guild_settings_enforcement.py',
+ 'bot/cogs/moderation/ban.py',
+ 'bot/cogs/moderation/kick.py',
+ 'bot/cogs/moderation/moderation.py',
+ 'bot/cogs/moderation/role.py',
+ 'bot/cogs/moderation/timeout.py',
+ 'bot/cogs/moderation/topcheck.py',
+ 'bot/cogs/moderation/warn.py',
+ 'bot/utils/Tools.py',
+ 'bot/utils/team_operations.py',
+ 'bot/utils/team_update_store.py',
+ 'bot/utils/owner_commands.py',
+ 'bot/utils/owner_voice.py',
+ 'bot/utils/account_preferences.py',
  'bot/utils/advertising_banner.py',
  'bot/utils/spotify_public.py',
  'bot/api/routes/music.py',
@@ -144,7 +166,7 @@ def cpu_apply_bytes(project, payload, expected):
                     or (item.external_attr>>16)&0o170000==0o120000):
                 raise ValueError('Unzulaessiger CPU-Update-Eintrag.')
             total+=item.file_size
-            if total>2*1024*1024 or len(files)>len(CPU_FILES):raise ValueError('CPU-Update zu gross.')
+            if total>3*1024*1024 or len(files)>len(CPU_FILES):raise ValueError('CPU-Update zu gross.')
             files[name]=archive.read(item)
     manifest=json.loads(files.pop('manifest.json'))
     if set(files)!=CPU_FILES or set(manifest['files'])!=CPU_FILES:raise ValueError('CPU-Update unvollstaendig.')

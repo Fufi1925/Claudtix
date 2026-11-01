@@ -43,7 +43,11 @@ const API_BASE_URL =
   backendApiBaseUrl();
 const API_KEY = process.env.DASHBOARD_API_KEY || "";
 // Per HTTP request only. A new request always reruns session/revocation checks.
-const readSession = () => getServerSession(authOptions);
+const readSession = async () => {
+  const session = await getServerSession(authOptions);
+  if (session?.securityUnavailable) throw new Error("Security service unavailable");
+  return session;
+};
 const requestSessions = new WeakMap<NextRequest, ReturnType<typeof readSession>>();
 function sessionForRequest(request: NextRequest) {
   let pending = requestSessions.get(request);
@@ -180,7 +184,7 @@ async function authorize(
   {
     const session = await sessionForRequest(request);
     if (session?.user?.id) {
-      const ban = await fetchBanState(session.user.id);
+      const ban = await fetchBanState(session.user.id, session);
       if (ban.banned) {
         return {
           ok: false,
@@ -2006,7 +2010,7 @@ async function handler(request: NextRequest, context: { params: Promise<{ path?:
   try { auth = await authorize(segments, request); }
   catch (error) {
     console.error("[BFF] Security authorization unavailable", error instanceof Error ? error.name : "Error");
-    return NextResponse.json({ detail: "Security checks temporarily unavailable" }, { status: 503, headers: { "Cache-Control": "no-store", "Retry-After": "5" } });
+    return NextResponse.json({ detail: "Die Verbindung wird wiederhergestellt. Bitte gleich erneut versuchen.", code: "security_unavailable" }, { status: 503, headers: { "Cache-Control": "no-store", "Retry-After": "2" } });
   }
   if (!auth.ok) return auth.response;
 

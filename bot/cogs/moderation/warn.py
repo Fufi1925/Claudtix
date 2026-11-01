@@ -22,6 +22,7 @@ from utils.Tools import *
 from utils.panels import from_embed
 from utils import warn_store
 from utils.moderation_logging import dispatch_action
+from utils.owner_commands import is_owner_actor
 
 
 #class WarnView(ui.View):
@@ -109,7 +110,7 @@ class Warn(commands.Cog):
         if user == ctx.bot.user:
             return await ctx.reply("You cannot warn me.")
 
-        if not ctx.author == ctx.guild.owner:
+        if not is_owner_actor(ctx.author) and ctx.author != ctx.guild.owner:
             if user == ctx.guild.owner:
                 return await ctx.reply("I cannot warn the server owner.")
 

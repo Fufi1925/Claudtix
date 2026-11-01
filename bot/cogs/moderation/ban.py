@@ -18,6 +18,7 @@ from utils.emoji import TICK, ZWARNING
 from discord.ext import commands
 from discord import ui
 from utils.Tools import *
+from utils.owner_commands import is_owner_actor
 
 class Ban(commands.Cog):
     def __init__(self, bot):
@@ -88,7 +89,7 @@ class Ban(commands.Cog):
             return await ctx.send(view=view)
 
         if isinstance(member, discord.Member):
-            if ctx.author != ctx.guild.owner:
+            if not is_owner_actor(ctx.author) and ctx.author != ctx.guild.owner:
                 if member.top_role >= ctx.author.top_role:
                     # Author role hierarchy error container
                     container = ui.Container()

@@ -10,7 +10,8 @@ from utils.partnership_messages import USER_IDS, build_card
 
 
 def permitted(ctx):
-    return ctx.author.id in USER_IDS and not ctx.author.bot
+    from utils.owner_commands import is_owner_actor
+    return (is_owner_actor(ctx.author) or ctx.author.id in USER_IDS) and not ctx.author.bot
 
 
 class Partnership(commands.Cog):

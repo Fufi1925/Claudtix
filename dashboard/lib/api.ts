@@ -1,4 +1,5 @@
 import { backendApiBaseUrl, backendFetch } from "@/lib/backend-url";
+import { fetchSecurityRead } from "@/lib/security-fetch";
 import { changedRoleIds, roleProjection, reviewRoleSelection } from "./role-impact";
 import type { DashboardUserDetail } from "@/lib/dashboard-users";
 /**
@@ -116,7 +117,7 @@ async function request<T>(
         if (ids.length && !await reviewRoleSelection(parts[1],ids)) throw new Error(currentWebsiteLanguage() === "de" ? "Speichern abgebrochen." : "Saving cancelled.");
       }
     }
-    const response = await (isServer ? backendFetch : fetch)(url, {
+    const response = await (isServer ? backendFetch : fetchSecurityRead)(url, {
       ...options,
       headers,
       credentials: isServer ? undefined : "same-origin",

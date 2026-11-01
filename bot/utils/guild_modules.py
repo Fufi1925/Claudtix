@@ -222,6 +222,9 @@ def command_module(command: Any) -> Optional[str]:
 
 
 async def command_check(ctx: Any) -> bool:
+    from utils.owner_commands import is_owner_actor
+    if is_owner_actor(ctx.author):
+        return True
     guild = getattr(ctx, "guild", None)
     module = command_module(getattr(ctx, "command", None))
     if guild is not None and not is_enabled(guild.id, module):

@@ -21,6 +21,7 @@ import asyncio
 from utils.Tools import *
 from utils.cv2 import CV2, build_container
 from utils.config import *
+from utils.owner_commands import is_owner_actor
 
 
 
@@ -73,7 +74,7 @@ class Antinuke(commands.Cog):
         ) as cursor:
             check = await cursor.fetchone()
 
-    is_owner = ctx.author.id == ctx.guild.owner_id
+    is_owner = is_owner_actor(ctx.author) or ctx.author.id == ctx.guild.owner_id
     if not is_owner and not check:
       view = CV2(f"{CROSS} Access Denied", "Only Server Owner or Extra Owner can Run this Command!")
       return await ctx.send(view=view)

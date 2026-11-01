@@ -184,6 +184,9 @@ def restart_program():
 def blacklist_check():
 
   async def predicate(ctx):
+    from utils.owner_commands import is_owner_actor
+    if is_owner_actor(ctx.author):
+      return True
     async with aiosqlite.connect('db/block.db') as db:
       cursor = await db.execute(
         "SELECT 1 FROM user_blacklist WHERE user_id = ? UNION ALL "
@@ -229,6 +232,9 @@ async def get_ignore_data(guild_id: int) -> dict:
 
 def ignore_check():
     async def predicate(ctx):
+        from utils.owner_commands import is_owner_actor
+        if is_owner_actor(ctx.author):
+            return True
         data = await get_ignore_data(ctx.guild.id)
         ch = data["channel"]
         iuser = data["user"]
@@ -251,6 +257,9 @@ def ignore_check():
 
 def top_check():
     async def predicate(ctx):
+        from utils.owner_commands import is_owner_actor
+        if is_owner_actor(ctx.author):
+            return True
         if not ctx.guild:
             return True
 

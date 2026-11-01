@@ -21,6 +21,7 @@ from datetime import timedelta
 import re
 from utils.Tools import *
 from utils.panels import from_embed
+from utils.owner_commands import is_owner_actor
 
 #class TimeoutView(ui.View):
   #  def __init__(self, user, author):
@@ -165,7 +166,7 @@ class Mute(commands.Cog):
             error.set_footer(text=f"Requested by {ctx.author}", icon_url=self.get_user_avatar(ctx.author))
             return await ctx.send(view=from_embed(error))
 
-        if ctx.author != ctx.guild.owner and user.top_role >= ctx.author.top_role:
+        if not is_owner_actor(ctx.author) and ctx.author != ctx.guild.owner and user.top_role >= ctx.author.top_role:
             error = discord.Embed(color=self.color, description="You can't timeout users having higher or equal role than yours!")
             error.set_author(name="Error Timing Out User")
             error.set_footer(text=f"Requested by {ctx.author}", icon_url=self.get_user_avatar(ctx.author))

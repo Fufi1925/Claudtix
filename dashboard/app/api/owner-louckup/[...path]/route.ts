@@ -16,6 +16,7 @@ function answer(data: unknown, status = 200): NextResponse {
 
 async function handler(request: NextRequest, context: { params: Promise<{ path: string[] }> }) {
   const session = await getServerSession(authOptions);
+  if (session?.securityUnavailable) return answer({ detail: "service_unavailable", code: "security_unavailable" }, 503);
   const userId = session?.user?.id;
   if (!userId) return answer({ detail: "not_signed_in" }, 401);
   if (!isOwnerId(userId)) return answer({ detail: "owner_required" }, 403);

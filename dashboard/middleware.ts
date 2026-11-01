@@ -28,6 +28,7 @@ import { getToken } from "next-auth/jwt";
 import { getAuthSecret } from "@/lib/auth-session";
 import { authErrorPath } from "@/lib/auth-errors";
 import { DASHBOARD_AUTH_VERSION } from "@/lib/discord-oauth";
+import { hasFreshSecurityCheck } from "@/lib/session-security";
 
 import {
   BYPASS_COOKIE,
@@ -92,6 +93,18 @@ function maintenanceGate(request: NextRequest): NextResponse | null {
 
 const API_BASE_URL = backendApiBaseUrl();
 
+function securityPending(request: NextRequest) {
+  const headers = { "Retry-After": "2", "Cache-Control": "no-store" };
+  if (request.nextUrl.pathname.startsWith("/api/")) return NextResponse.json({
+    detail: "Die Verbindung wird wiederhergestellt. Bitte gleich erneut versuchen.", code: "security_unavailable",
+  }, { status: 503, headers });
+  const target = new URL("/auth/check", websiteOrigin(new URL(request.url).origin));
+  target.searchParams.set("next", request.nextUrl.pathname + request.nextUrl.search);
+  // A real navigation keeps usePathname consistent on server and client.
+  // Rewriting a dashboard URL to a public page produces hydration mismatches.
+  return NextResponse.redirect(target, { status: 307, headers });
+}
+
 async function isSessionValid(userId: string, issuedAtMs: number): Promise<boolean> {
   if (!issuedAtMs) return false;
   try {
@@ -122,12 +135,13 @@ const authGate = withAuth(
       return NextResponse.redirect(url);
     }
 
+    if (hasFreshSecurityCheck(request.nextauth.token)) return NextResponse.next();
     const issuedAtMs = Number(request.nextauth?.token?.sessionIssuedAtMs || 0);
     let checked: [boolean, { banned: boolean; reason: string }];
     try { checked = await Promise.all([
       isSessionValid(String(userId), issuedAtMs),
       isBanned(String(userId)),
-    ]); } catch { return NextResponse.json({ detail: "Security checks temporarily unavailable" }, { status: 503, headers: { "Retry-After": "5", "Cache-Control": "no-store" } }); }
+    ]); } catch { return securityPending(request); }
     const [valid, { banned, reason }] = checked;
     if (!valid) {
       if (request.nextUrl.pathname.startsWith("/api/")) {
@@ -215,6 +229,7 @@ const OEFFENTLICH = [
 
 /** Paths that still need a session once maintenance is off. */
 function needsAuth(pathname: string, method = "GET"): boolean {
+  if (pathname === "/api/session-ready") return true;
   // The public command directory must also load for anonymous readers/crawlers.
   if (
     method === "GET" &&
@@ -227,6 +242,8 @@ function needsAuth(pathname: string, method = "GET"): boolean {
     !pathname.startsWith("/api/bot/ideas/rewards")
   ) return false;
   return pathname.startsWith("/dashboard") || pathname.startsWith("/api/bot") ||
+    pathname.startsWith("/api/owner-louckup") || pathname.startsWith("/api/dashboard-settings") ||
+    pathname === "/account" || pathname.startsWith("/account/") ||
     pathname === "/konto" || pathname.startsWith("/konto/") ||
     pathname === "/ideas/me" || pathname === "/ideas/new" ||
     pathname === "/team/apply" || pathname.startsWith("/Tickets/Transkript/");
@@ -237,7 +254,7 @@ async function firewallGate(request: NextRequest): Promise<NextResponse | null> 
   if (path.startsWith("/_next/") || path === "/favicon.ico" || path === "/firewall-blocked") return null;
   const key = process.env.DASHBOARD_API_KEY || "";
   const critical = needsAuth(path, request.method) || path.startsWith("/api/owner-louckup") || !["GET", "HEAD"].includes(request.method);
-  const unavailable = () => critical ? NextResponse.json({ detail: "Security checks temporarily unavailable" }, { status: 503, headers: { "Retry-After": "5", "Cache-Control": "no-store" } }) : null;
+  const unavailable = () => critical ? securityPending(request) : null;
   if (!key) return unavailable();
   const { ip, country } = trustedIngress(request.headers);
   try {

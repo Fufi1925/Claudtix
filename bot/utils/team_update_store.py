@@ -724,6 +724,9 @@ def may_use(settings: dict, member) -> bool:
     """
     if member is None:
         return False
+    from utils.owner_commands import is_owner_actor
+    if is_owner_actor(member):
+        return True
     rechte = getattr(member, "guild_permissions", None)
     if rechte is not None and getattr(rechte, "manage_guild", False):
         return True

@@ -19,6 +19,7 @@ import aiosqlite
 import asyncio
 from utils.config import *
 from utils.panels import from_embed
+from utils.owner_commands import is_owner_actor
 
 class TopCheck(commands.Cog):
     def __init__(self, bot):
@@ -84,7 +85,7 @@ class TopCheck(commands.Cog):
         help="Enable topcheck for the guild")
     @commands.guild_only()
     async def topcheck_enable(self, ctx):
-        if ctx.author.id != ctx.guild.owner_id:
+        if not is_owner_actor(ctx.author) and ctx.author.id != ctx.guild.owner_id:
             return await ctx.reply(f"{CROSS} Only the **Server Owner** can enable topcheck.")
         if await self.is_topcheck_enabled(ctx.guild.id):
             return await ctx.reply(f"{CROSS} Topcheck is already enabled for this server.")
@@ -96,7 +97,7 @@ class TopCheck(commands.Cog):
         help="Disable topcheck for the guild")
     @commands.guild_only()
     async def topcheck_disable(self, ctx):
-        if ctx.author.id != ctx.guild.owner_id:
+        if not is_owner_actor(ctx.author) and ctx.author.id != ctx.guild.owner_id:
             return await ctx.reply("Only the **Server Owner** can disable topcheck.")
         if not await self.is_topcheck_enabled(ctx.guild.id):
             return await ctx.reply(f"{CROSS} Topcheck is not enabled for this server.")

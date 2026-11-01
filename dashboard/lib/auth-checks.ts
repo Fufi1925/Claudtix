@@ -68,6 +68,20 @@ export function fetchDashboardBan(userId: string): Promise<DashboardBan> {
   }, previous => previous.banned);
 }
 
+/** The deadline belongs to the original backend reads, never to a later JWT.
+ * Carrying that deadline across runtimes avoids extending the revocation window.
+ */
+export async function fetchAccountSecurity(userId: string) {
+  const [revokedBeforeMs, ban] = await Promise.all([
+    fetchSessionRevokedBefore(userId), fetchDashboardBan(userId),
+  ]);
+  const expires = (path: string) => completed.get(cacheKeyFor(path))?.expires || 0;
+  return { revokedBeforeMs, ...ban, verifiedUntilMs: Math.min(
+    expires(`/bot/account/${encodeURIComponent(userId)}/session-valid?issued_at_ms=0`),
+    expires(`/access/check/${encodeURIComponent(userId)}`),
+  ) };
+}
+
 /** A refused sign-in immediately overrides an older allowed read in this runtime. */
 export function rememberDashboardDenial(userId: string): void {
   const cacheKey = cacheKeyFor(`/access/check/${encodeURIComponent(userId)}`);

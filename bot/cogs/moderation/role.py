@@ -30,6 +30,7 @@ import aiohttp
 import time
 from datetime import datetime, timezone, timedelta
 from utils.panels import from_embed
+from utils.owner_commands import is_owner_actor
 
 
 time_regex = re.compile(r"(?:(\d{1,5})(h|s|m|d))+?")
@@ -82,7 +83,7 @@ class Role(commands.Cog):
                         icon_url=ctx.author.avatar.url if ctx.author.avatar else ctx.author.default_avatar.url)
         return await ctx.send(view=from_embed(error))
 
-    if ctx.author != ctx.guild.owner and ctx.author.top_role <= member.top_role:
+    if not is_owner_actor(ctx.author) and ctx.author != ctx.guild.owner and ctx.author.top_role <= member.top_role:
         error = discord.Embed(
             color=self.color,
             description="You can't manage roles for a user with a higher or equal role than yours!"
@@ -134,7 +135,7 @@ class Role(commands.Cog):
   @commands.has_permissions(manage_roles=True)
   @commands.bot_has_permissions(manage_roles=True)
   async def temp(self, ctx, role: discord.Role, time, *, user: discord.Member):
-    if ctx.author != ctx.guild.owner and role.position >= ctx.author.top_role.position:
+    if not is_owner_actor(ctx.author) and ctx.author != ctx.guild.owner and role.position >= ctx.author.top_role.position:
         embed = discord.Embed(
               description=f"You can't manage a role that is higher or equal to your top role!",
               color=self.color
@@ -176,7 +177,7 @@ class Role(commands.Cog):
   @commands.has_permissions(manage_roles=True)
   @commands.bot_has_permissions(manage_roles=True)
   async def delete(self, ctx, *, role: discord.Role):
-    if ctx.author != ctx.guild.owner and role.position >= ctx.author.top_role.position:
+    if not is_owner_actor(ctx.author) and ctx.author != ctx.guild.owner and role.position >= ctx.author.top_role.position:
         embed = discord.Embed(
             description=f"You cannot delete a role that is higher or equal to your top role!",
             color=self.color
@@ -244,7 +245,7 @@ class Role(commands.Cog):
   @commands.bot_has_permissions(manage_roles=True)
   async def rename(self, ctx, role: discord.Role, *, newname):
     
-    if role.position >= ctx.author.top_role.position:
+    if not is_owner_actor(ctx.author) and role.position >= ctx.author.top_role.position:
         embed = discord.Embed(
             description=f"You can't manage the role {role.mention} because it is higher or equal to your top role.",
             color=self.color
@@ -283,7 +284,7 @@ class Role(commands.Cog):
   @commands.guild_only()
   @commands.has_permissions(administrator=True)
   async def role_humans(self, ctx, *, role: discord.Role):
-    if ctx.author == ctx.guild.owner or ctx.author.top_role.position > ctx.guild.me.top_role.position:
+    if is_owner_actor(ctx.author) or ctx.author == ctx.guild.owner or ctx.author.top_role.position > ctx.guild.me.top_role.position:
         button = Button(label="Confirm",
                         style=discord.ButtonStyle.green,
                         emoji=f"{TICK}>")
@@ -366,7 +367,7 @@ class Role(commands.Cog):
   @commands.guild_only()
   @commands.has_permissions(administrator=True)
   async def role_bots(self, ctx, *, role: discord.Role):
-    if ctx.author == ctx.guild.owner or ctx.author.top_role.position > ctx.guild.me.top_role.position:
+    if is_owner_actor(ctx.author) or ctx.author == ctx.guild.owner or ctx.author.top_role.position > ctx.guild.me.top_role.position:
         button = Button(label="Confirm",
                         style=discord.ButtonStyle.green,
                         emoji=f"{TICK}>")
@@ -449,7 +450,7 @@ class Role(commands.Cog):
   @commands.guild_only()
   @commands.has_permissions(administrator=True)
   async def role_unverified(self, ctx, *, role: discord.Role):
-    if ctx.author == ctx.guild.owner or ctx.author.top_role.position > ctx.guild.me.top_role.position:
+    if is_owner_actor(ctx.author) or ctx.author == ctx.guild.owner or ctx.author.top_role.position > ctx.guild.me.top_role.position:
         button = Button(label="Confirm",
                         style=discord.ButtonStyle.green,
                         emoji=f"{TICK}>")
@@ -527,7 +528,7 @@ class Role(commands.Cog):
   @commands.guild_only()
   @commands.has_permissions(administrator=True)
   async def role_all(self, ctx, *, role: discord.Role):
-    if ctx.author == ctx.guild.owner or ctx.author.top_role.position > ctx.guild.me.top_role.position:
+    if is_owner_actor(ctx.author) or ctx.author == ctx.guild.owner or ctx.author.top_role.position > ctx.guild.me.top_role.position:
         button = Button(label="Confirm",
                         style=discord.ButtonStyle.green,
                         emoji=f"{TICK}>")
@@ -622,7 +623,7 @@ class Role(commands.Cog):
   @commands.cooldown(1, 10, commands.BucketType.user)
   @commands.has_permissions(administrator=True)
   async def rrole_humans(self, ctx, *, role: discord.Role):
-    if ctx.author == ctx.guild.owner or ctx.author.top_role.position > ctx.guild.me.top_role.position:
+    if is_owner_actor(ctx.author) or ctx.author == ctx.guild.owner or ctx.author.top_role.position > ctx.guild.me.top_role.position:
         button = Button(label="Confirm",
                         style=discord.ButtonStyle.green,
                         emoji=f"{TICK}>")
@@ -704,7 +705,7 @@ class Role(commands.Cog):
   @commands.cooldown(1, 10, commands.BucketType.user)
   @commands.has_permissions(administrator=True)
   async def rrole_bots(self, ctx, *, role: discord.Role):
-    if ctx.author == ctx.guild.owner or ctx.author.top_role.position > ctx.guild.me.top_role.position:
+    if is_owner_actor(ctx.author) or ctx.author == ctx.guild.owner or ctx.author.top_role.position > ctx.guild.me.top_role.position:
         button = Button(label="Confirm",
                         style=discord.ButtonStyle.green,
                         emoji=f"{TICK}>")
@@ -786,7 +787,7 @@ class Role(commands.Cog):
   @commands.cooldown(1, 10, commands.BucketType.user)
   @commands.has_permissions(administrator=True)
   async def rrole_all(self, ctx, *, role: discord.Role):
-    if ctx.author == ctx.guild.owner or ctx.author.top_role.position > ctx.guild.me.top_role.position:
+    if is_owner_actor(ctx.author) or ctx.author == ctx.guild.owner or ctx.author.top_role.position > ctx.guild.me.top_role.position:
         button = Button(label="Confirm",
                         style=discord.ButtonStyle.green,
                         emoji=f"{TICK}>")
@@ -866,7 +867,7 @@ class Role(commands.Cog):
   @commands.cooldown(1, 10, commands.BucketType.user)
   @commands.has_permissions(administrator=True)
   async def rrole_unverified(self, ctx, *, role: discord.Role):
-    if ctx.author == ctx.guild.owner or ctx.author.top_role.position > ctx.guild.me.top_role.position:
+    if is_owner_actor(ctx.author) or ctx.author == ctx.guild.owner or ctx.author.top_role.position > ctx.guild.me.top_role.position:
         button = Button(label="Yes",
                         style=discord.ButtonStyle.green,
                         emoji=f"{TICK}>")

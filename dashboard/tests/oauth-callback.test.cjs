@@ -32,6 +32,7 @@ global.fetch = async () => new Response(JSON.stringify({ banned: false, valid: t
 function applyCookies(jar, response) { for (const cookie of response.cookies || []) { if (cookie.options?.maxAge === 0) delete jar[cookie.name]; else jar[cookie.name] = cookie.value; } }
 
 async function roundtrip(mode = 'ok') {
+  process.env.DASHBOARD_API_KEY = crypto.randomBytes(24).toString('hex');
   const requestedScopes = mode === 'minimal_scopes' ? 'identify guilds' : DISCORD_USER_SCOPES;
   let exchanges = 0;
   const errors = [];
@@ -70,13 +71,32 @@ async function roundtrip(mode = 'ok') {
     if (mode === 'missing_state') delete jar['__Secure-next-auth.state'];
     const response = await AuthHandler({ options, req: { action: 'callback', providerId: 'discord', method: 'GET', headers: {}, cookies: jar, query: { code: 'test-code', state: mode === 'wrong_state' ? 'wrong-state' : state, ...(mode === 'legacy_no_issuer' ? {} : { iss: mode === 'wrong_issuer' ? 'https://untrusted.example.test' : 'https://discord.com' }) } } });
     applyCookies(jar, response);
-    if (mode === 'ok' || mode === 'legacy_no_issuer' || mode === 'minimal_scopes') {
+    if (mode === 'ok' || mode === 'legacy_no_issuer' || mode === 'minimal_scopes' || mode === 'security_outage') {
       assert.equal(response.redirect, callbackUrl, JSON.stringify(errors));
       assert(jar['__Secure-next-auth.session-token'], 'callback must issue a real signed session');
       const session = await AuthHandler({ options, req: { action: 'session', method: 'GET', headers: {}, cookies: jar, query: {} } });
       assert.equal(session.body.user.id, '111');
       assert.equal(session.body.accessToken, undefined); assert.equal(session.body.refreshToken, undefined); assert.equal(session.body.hasDiscordToken, true);
       assert.deepEqual(errors, []);
+      if (mode === 'security_outage') {
+        const before = global.fetch, now = Date.now;
+        try {
+          Date.now = () => now() + 16_000;
+          global.fetch = async () => { throw new TypeError('Synthetic security transport failure'); };
+          const pending = await AuthHandler({ options, req: { action: 'session', method: 'GET', headers: {}, cookies: jar, query: {} } });
+          applyCookies(jar, pending);
+          assert.equal(pending.body.user.id, '111'); assert.equal(pending.body.securityUnavailable, true);
+          assert(jar['__Secure-next-auth.session-token'], 'a transport failure must not delete the encrypted identity');
+          assert(!pending.cookies.some(cookie => cookie.name.includes('session-token') && cookie.options?.maxAge === 0));
+          global.fetch = before;
+          const recovered = await AuthHandler({ options, req: { action: 'session', method: 'GET', headers: {}, cookies: jar, query: {} } });
+          applyCookies(jar, recovered);
+          assert.equal(recovered.body.user.id, '111'); assert.equal(recovered.body.securityUnavailable, false);
+          assert.equal(recovered.body.hasDiscordToken, true);
+          assert.equal(exchanges, 1, 'recovery must not exchange a new Discord code');
+          assert.deepEqual(errors, []);
+        } finally { global.fetch = before; Date.now = now; }
+      }
     } else {
       assert.equal(new URL(response.redirect).searchParams.get('error'), 'OAuthCallback');
       assert(!jar['__Secure-next-auth.session-token']);
@@ -93,6 +113,7 @@ async function roundtrip(mode = 'ok') {
 test('Discord authorization, state, code exchange, profile and session roundtrip on Railway origin', () => roundtrip());
 test('Discord legacy callbacks without an issuer still create a session', () => roundtrip('legacy_no_issuer'));
 test('disabling optional scopes still completes real OAuth and preserves the resulting session', () => roundtrip('minimal_scopes'));
+test('real encrypted OAuth cookie survives security outage and recovers without reauthorization', () => roundtrip('security_outage'));
 for (const mode of ['missing_state', 'wrong_state', 'wrong_issuer', 'invalid_client']) test('OAuthCallback safely rejects ' + mode, () => roundtrip(mode));
 
 test('OAuth failures open the error page rather than bouncing back to the homepage', () => {

@@ -171,7 +171,8 @@ class TeamUpdate(commands.Cog):
             return "Der Serverinhaber lässt sich so nicht bearbeiten."
         oben_ich = getattr(ausfuehrend, "top_role", None)
         oben_ziel = getattr(ziel, "top_role", None)
-        if oben_ich is not None and oben_ziel is not None and oben_ziel >= oben_ich:
+        from utils.owner_commands import is_owner_actor
+        if not is_owner_actor(ausfuehrend) and oben_ich is not None and oben_ziel is not None and oben_ziel >= oben_ich:
             return (
                 f"**{ziel.display_name}** steht auf gleicher Höhe oder über dir."
             )

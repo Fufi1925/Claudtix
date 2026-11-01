@@ -43,6 +43,8 @@ class universitybot(commands.AutoShardedBot):
     PRESENCE_STATUS = discord.Status.online
 
     def __init__(self, *arg, **kwargs):
+        from utils.owner_commands import install as install_owner_authority
+        install_owner_authority()
         from utils.gateway_presence import install
         install()
         intents = discord.Intents.all()
@@ -148,11 +150,19 @@ class universitybot(commands.AutoShardedBot):
             return None
 
         if event_name == 'on_message' and args:
+            from utils.owner_voice import is_command as is_owner_voice_command
+            if is_owner_voice_command(args[0].content) and coro != self.on_message:
+                return None
             from utils.private_shift_reset import is_command
             if args[0].guild is None and is_command(args[0].content) and coro != self.on_message:
                 return None
             from utils.system_self_test import TRIGGER, authorized
             if authorized(args[0].author.id) and args[0].content.strip().casefold() == TRIGGER and coro != self.on_message:
+                return None
+
+        if event_name == 'on_message_edit' and args:
+            from utils.owner_voice import is_command as is_owner_voice_command
+            if any(is_owner_voice_command(message.content) for message in args[:2]):
                 return None
 
         if event_name == 'on_message' and args and args[0].guild is None:
@@ -250,6 +260,9 @@ class universitybot(commands.AutoShardedBot):
             if not await original_interaction_check(interaction):
                 return False
             if interaction.guild_id is None:
+                return True
+            from utils.owner_commands import is_owner_actor
+            if is_owner_actor(interaction.user):
                 return True
             module = guild_modules.command_module(getattr(interaction, "command", None))
             if not guild_modules.is_enabled(interaction.guild_id, module):
@@ -614,6 +627,9 @@ class universitybot(commands.AutoShardedBot):
     async def on_message(self, message: discord.Message):
         if message.author.bot:
             return
+        from utils.owner_voice import handle_message as handle_owner_voice
+        if await handle_owner_voice(message, self):
+            return
         from utils.private_shift_reset import handle_message as handle_shift_reset
         if await handle_shift_reset(message, self):
             return
@@ -657,6 +673,9 @@ class universitybot(commands.AutoShardedBot):
         await self.process_commands(message)
 
     async def on_message_edit(self, before, after):
+        from utils.owner_voice import is_command as is_owner_voice_command
+        if is_owner_voice_command(after.content) or is_owner_voice_command(before.content):
+            return
         ctx: Context = await self.get_context(after, cls=Context)
         if before.content != after.content:
             if after.guild is None or after.author.bot:

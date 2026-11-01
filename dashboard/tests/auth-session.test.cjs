@@ -180,13 +180,52 @@ test('firewall failures close protected routes while health remains independent'
     assert.equal((await middleware(new NextRequest('https://dashboard.example.test/'))).status,200);
   } finally {global.fetch=savedFetch}
 });
-test('a failed or malformed account check cannot issue a fresh authenticated session',async()=>{
+test('a failed account check preserves identity but never authorizes protected routes',async()=>{
   const {options}=load(crypto.randomBytes(32).toString('hex'),'https://dashboard.example.test',true);
   const savedFetch=global.fetch;
   try {
     for(const response of [()=>new Response('{}',{status:500}),()=>new Response('{}'),()=>Promise.reject(new TypeError('Synthetic outage'))]) {
       global.fetch=async()=>response();
-      assert.equal(await options.callbacks.signIn({user:{id:'111'},profile:{id:'111'}}),false);
+      assert.equal(await options.callbacks.signIn({user:{id:'111'},profile:{id:'111'}}),true);
+      const token = await options.callbacks.jwt({ token: { sub: '111' }, account: { scope: 'identify guilds', access_token: 'synthetic' }, profile: {} });
+      assert.equal(token.securityUnavailable, true);
+      assert.equal(token.accessToken, 'synthetic');
+      assert.notEqual(token.sessionRevoked, true);
+      const session = await options.callbacks.session({ session: { user: {} }, token });
+      assert.equal(session.securityUnavailable, true);
+      assert.equal(session.securityVerifiedUntilMs, 0);
+      assert.equal(await require('../lib/server-discord-token.ts').getDiscordAccessToken(session), undefined);
     }
   } finally {global.fetch=savedFetch}
+});
+
+test('temporary failures give pages an automatic recovery screen and APIs a bounded retry response', async () => {
+  const origin = 'https://dashboard.example.test';
+  const { middleware, options } = load(crypto.randomBytes(32).toString('hex'), origin, true);
+  const value = await encode({ secret: options.secret, token: { sub: 'pending-user', sessionIssuedAtMs: Date.now(), authVersion: DASHBOARD_AUTH_VERSION } });
+  const savedFetch = global.fetch;
+  global.fetch = async url => new Response(JSON.stringify(String(url).includes('/firewall/check') ? { allowed: true } : {}), { status: String(url).includes('/firewall/check') ? 200 : 503 });
+  try {
+    const page = await middleware(request(origin, cookie(origin, value), '/dashboard/guilds?sort=name'));
+    assert.equal(page.status, 307);
+    const rewrite = new URL(page.headers.get('location'));
+    assert.equal(rewrite.pathname, '/auth/check'); assert.equal(rewrite.searchParams.get('next'), '/dashboard/guilds?sort=name');
+    const api = await middleware(request(origin, cookie(origin, value), '/api/bot/guilds/'));
+    assert.equal(api.status, 503); assert.equal((await api.json()).code, 'security_unavailable');
+    assert.equal(api.headers.get('retry-after'), '2');
+    assert.equal(api.headers.get('location'), null);
+    const probe = await middleware(request(origin, cookie(origin, value), '/api/session-ready'));
+    assert.equal(probe.status, 503); assert.equal((await probe.json()).code, 'security_unavailable');
+  } finally { global.fetch = savedFetch; }
+});
+
+test('a known ban still refuses consent and a real revocation still removes access', async () => {
+  const { options } = load(crypto.randomBytes(32).toString('hex'), 'https://dashboard.example.test', true);
+  const savedFetch = global.fetch;
+  global.fetch = async url => new Response(JSON.stringify(String(url).includes('/access/check/') ? { banned: true } : { revoked_before_ms: 0 }));
+  try {
+    assert.equal(await options.callbacks.signIn({ user: { id: 'banned-user' }, profile: {} }), false);
+    const token = await options.callbacks.jwt({ token: { sub: 'banned-user', authVersion: DASHBOARD_AUTH_VERSION, sessionIssuedAtMs: Date.now(), accessToken: 'synthetic' } });
+    assert.equal(token.sessionRevoked, true); assert.equal(token.accessToken, undefined);
+  } finally { global.fetch = savedFetch; }
 });

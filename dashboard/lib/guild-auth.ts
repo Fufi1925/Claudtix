@@ -410,7 +410,11 @@ export interface BanState {
   reason: string;
 }
 
-export async function fetchBanState(userId: string): Promise<BanState> {
+export async function fetchBanState(userId: string, checkedSession?: Session | null): Promise<BanState> {
+  if (checkedSession?.user?.id === userId && !checkedSession.revoked && !checkedSession.securityUnavailable &&
+      typeof checkedSession.securityVerifiedUntilMs === "number" && checkedSession.securityVerifiedUntilMs > Date.now()) {
+    return { banned: false, reason: "" };
+  }
   try { return await fetchDashboardBan(userId); }
   catch { throw new Error("Account security checks unavailable"); }
 }
@@ -431,6 +435,7 @@ export async function recordLogin(
       method: "POST",
       headers,
       cache: "no-store",
+      signal: AbortSignal.timeout(5000),
       body: JSON.stringify({
         user_id: userId,
         username,
@@ -520,6 +525,7 @@ export async function hasTeamPermission(
  */
 export async function verifyGuildAccess(guildId: string, checkedSession?: Session | null): Promise<GuildAccessResult> {
   const session = checkedSession === undefined ? await getServerSession(authOptions) : checkedSession;
+  if (session?.securityUnavailable) return { allowed: false, status: 503, reason: "Security service unavailable." };
 
   if (!session?.user?.id) {
     return { allowed: false, status: 401, reason: "Not signed in." };
@@ -536,7 +542,7 @@ export async function verifyGuildAccess(guildId: string, checkedSession?: Sessio
   }
 
   // A dashboard ban beats every other rule, including Manage Server.
-  const ban = await fetchBanState(userId);
+  const ban = await fetchBanState(userId, session);
   if (ban.banned) {
     return {
       allowed: false,
@@ -604,12 +610,13 @@ export async function verifyGuildAccess(guildId: string, checkedSession?: Sessio
 /** Verifies that the user may use the *global* admin endpoints. */
 export async function verifyAdminAccess(): Promise<GuildAccessResult> {
   const session = await getServerSession(authOptions);
+  if (session?.securityUnavailable) return { allowed: false, status: 503, reason: "Security service unavailable." };
 
   if (!session?.user?.id) {
     return { allowed: false, status: 401, reason: "Not signed in." };
   }
 
-  const ban = await fetchBanState(session.user.id);
+  const ban = await fetchBanState(session.user.id, session);
   if (ban.banned) {
     return {
       allowed: false,

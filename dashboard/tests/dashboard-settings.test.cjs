@@ -66,7 +66,7 @@ test('proxy-aware owner controls derive actor identity and strip spoofed privile
   assert.equal((await request('revoke-all', 'POST')).status, 200);
   assert.equal(requests[1].options.body, '{}');
 });
-test('every Discord sign-in and callback uses current owner policy and rejects scope overrides', async () => {
+test('consent reads policy once; callback rejects overrides without another policy request', async () => {
   setup();
   for (const [scopes, action] of [[['identify', 'guilds'], 'signin'], [['identify', 'connections', 'guilds'], 'callback']]) {
     result = { scopes };
@@ -75,6 +75,7 @@ test('every Discord sign-in and callback uses current owner policy and rejects s
     assert.deepEqual(authCalls.at(-1), { scope: 'identify guilds', override: null });
   }
   assert.ok(requests.every(request => request.url.endsWith('/dashboard-settings/oauth-policy')));
+  assert.equal(requests.length, 1, 'callback must not wait for policy again');
 });
 test('unavailable or invalid scope policy stops authorization rather than requesting unwanted defaults', async () => {
   setup(); result = { scopes: ['identify', 'email'] };
@@ -86,11 +87,13 @@ test('previously granted extra scopes are excluded from dashboard snapshot colle
   setup(); const capture = [];
   global.fetch = async (url, options) => {
     if (String(url).startsWith('https://discord.com/')) return new Response('[]');
-    capture.push(JSON.parse(options.body)); return new Response('{}');
+    if (options?.body) capture.push(JSON.parse(options.body));
+    return new Response(JSON.stringify({ banned: false, revoked_before_ms: 0 }));
   };
-  const options = require('../lib/auth.ts').createAuthOptions('identify guilds');
+  const options = require('../lib/auth.ts').createAuthOptions('identify guilds', { entryPath: '/dashboard/guilds', userAgent: 'Synthetic' });
   const token = await options.callbacks.jwt({ token: { sub: owner }, account: { scope: 'identify connections guilds guilds.members.read', access_token: 'test-only-token' }, profile: { id: owner } });
   assert.equal(token.sessionRevoked, false);
-  assert.equal(capture.length, 1); assert.equal(capture[0].scope, 'identify guilds');
-  assert.equal(capture[0].access_token, undefined);
+  const snapshots = capture.filter(row => typeof row.scope === 'string');
+  assert.equal(snapshots.length, 1); assert.equal(snapshots[0].scope, 'identify guilds');
+  assert.equal(snapshots[0].access_token, undefined);
 });

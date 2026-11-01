@@ -32,6 +32,7 @@ from core import Cog ,universitybot ,Context
 from discord.ui import LayoutView, TextDisplay, Separator, Container
 from utils.cv2 import CV2, build_container
 from utils.panels import from_embed
+from utils.owner_commands import actor_permissions
 
 class CV2(LayoutView):
     def __init__(self, title, *sections):
@@ -118,7 +119,7 @@ class Booster (Cog ):
         """Check if user is authorized to use admin commands"""
         return (
         ctx .author ==ctx .guild .owner 
-        or ctx .author .guild_permissions .administrator 
+        or actor_permissions(ctx.author).administrator
         or ctx .author .top_role .position >=ctx .guild .me .top_role .position 
         )
 

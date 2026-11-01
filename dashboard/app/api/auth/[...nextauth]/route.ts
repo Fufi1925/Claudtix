@@ -1,4 +1,4 @@
-import { CONSENT_COOKIE, consentToken, extendedConsent } from "@/lib/oauth-consent";
+import { CONSENT_COOKIE, consentToken, consentedScopes } from "@/lib/oauth-consent";
 import { websiteOrigin } from "@/lib/website";
 import NextAuth from "next-auth";
 import { NextRequest, NextResponse } from "next/server";
@@ -36,8 +36,10 @@ async function handler(request: NextRequest, context: { params: Promise<{ nextau
     const destination = await requestedDestination(request);
     try {
       const signingIn = params.nextauth[0] === "signin";
-      const optedIn = signingIn ? (request.nextUrl.searchParams.get("scope") || "").split(/\s+/).includes("connections") : extendedConsent(request.cookies.get(CONSENT_COOKIE)?.value);
-      const scopes = await configuredOAuthScopes(optedIn);
+      const optedIn = signingIn && (request.nextUrl.searchParams.get("scope") || "").split(/\s+/).includes("connections");
+      // Policy is applied before Discord consent. The callback validates what
+      // Discord actually granted; a second policy read must not lose that code.
+      const scopes = signingIn ? await configuredOAuthScopes(optedIn) : consentedScopes(request.cookies.get(CONSENT_COOKIE)?.value);
       // Client-supplied authorization parameters must not override owner policy.
       request.nextUrl.searchParams.delete("scope");
       const origin = websiteOrigin(new URL(request.url).origin);
@@ -45,7 +47,7 @@ async function handler(request: NextRequest, context: { params: Promise<{ nextau
       const pathname = new URL(target, origin).pathname;
       const entryPath = ["/", "/dashboard"].includes(pathname) ? "/dashboard/guilds" : pathname;
       const response = await NextAuth(createAuthOptions(scopes, { entryPath, userAgent: request.headers.get("user-agent") || "" }))(request, { params });
-      response.headers.append("Set-Cookie", `${CONSENT_COOKIE}=${signingIn ? consentToken(optedIn) : ""}; Path=/api/auth; HttpOnly; SameSite=Lax; Max-Age=${signingIn ? 600 : 0}${origin.startsWith("https:") ? "; Secure" : ""}`);
+      response.headers.append("Set-Cookie", `${CONSENT_COOKIE}=${signingIn ? consentToken(optedIn, scopes) : ""}; Path=/api/auth; HttpOnly; SameSite=Lax; Max-Age=${signingIn ? 600 : 0}${origin.startsWith("https:") ? "; Secure" : ""}`);
       return response;
     } catch {
       const origin = websiteOrigin(new URL(request.url).origin);

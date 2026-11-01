@@ -22,6 +22,7 @@ export async function GET(request: NextRequest) {
     return answer({ detail: "invalid_origin" }, 403);
   }
   const session = await getServerSession(authOptions);
+  if (session?.securityUnavailable) return answer({ detail: "service_unavailable", code: "security_unavailable", available: false, guilds: [] }, 503);
   const userId = session?.user?.id;
   if (!userId || !/^\d{15,20}$/.test(userId) || session.revoked) {
     return answer(

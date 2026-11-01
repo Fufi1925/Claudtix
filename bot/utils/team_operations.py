@@ -123,7 +123,8 @@ async def eligible(member):
 
 
 async def manager(member):
-    if member.guild_permissions.administrator or member.guild_permissions.manage_guild:
+    from utils.owner_commands import is_owner_actor
+    if is_owner_actor(member) or member.guild_permissions.administrator or member.guild_permissions.manage_guild:
         return True
     settings = await team_update_store.get_settings(member.guild.id)
     return bool(settings.get("enabled") and team_update_store.may_use(settings, member))

@@ -25,6 +25,18 @@ function load() {
 }
 const pause = () => new Promise(resolve => setImmediate(resolve));
 
+test('JWT verification deadline reuses the earliest backend read and never stacks cache windows', async () => {
+  const f = load();
+  f.response(async url => url.includes('/access/check/') ? { banned: false } : { revoked_before_ms: 0 });
+  await f.api.fetchDashboardBan('123'); // original ban deadline = 16000
+  f.time(10000);
+  const security = await f.api.fetchAccountSecurity('123');
+  assert.equal(security.verifiedUntilMs, 16000);
+  f.time(15000);
+  assert.equal((await f.api.fetchAccountSecurity('123')).verifiedUntilMs, 16000);
+  assert.equal(f.calls.length, 2);
+});
+
 test('40 overlapping session checks share one fetch; later checks respect original TTL', async () => {
   const f = load(); let release;
   f.response(() => new Promise(resolve => { release = resolve; }));

@@ -20,6 +20,8 @@ declare module "next-auth" {
     hasDiscordToken?: boolean;
     sessionIssuedAtMs?: number;
     revoked?: boolean;
+    securityUnavailable?: boolean;
+    securityVerifiedUntilMs?: number;
     user: {
       id: string;
     } & DefaultSession["user"];

@@ -33,6 +33,7 @@ from PIL import Image
 from utils.config import *
 from utils.panels import from_view
 from utils import ai_chat as chat_service
+from utils.owner_commands import actor_permissions
 
 logger =logging .getLogger ('discord')
 logger .setLevel (logging .WARNING )
@@ -837,7 +838,7 @@ Support server: https://discord.gg/F3TedBAVZT"""
     @app_commands .describe (channel ="Channel to activate AI in (optional)")
     async def ai_activate (self ,ctx :commands .Context ,channel :discord .TextChannel =None ):
         """Enable AI chatbot in a channel"""
-        if not ctx .author .guild_permissions .manage_channels :
+        if not actor_permissions(ctx.author) .manage_channels :
             view = CV2View(f"{CROSS} Permission Denied", "You need `Manage Channels` permission to activate AI chatbot.")
             await ctx .send (view=view)
             return 
@@ -858,7 +859,7 @@ Support server: https://discord.gg/F3TedBAVZT"""
     @ai .command (name ="deactivate",description ="Disable the AI chatbot in the channel")
     async def ai_deactivate (self ,ctx :commands .Context ):
         """Disable AI chatbot in current server"""
-        if not ctx .author .guild_permissions .manage_channels :
+        if not actor_permissions(ctx.author) .manage_channels :
             view = CV2View(f"{CROSS} Permission Denied", "You need `Manage Channels` permission to deactivate AI chatbot.")
             await ctx .send (view=view)
             return 

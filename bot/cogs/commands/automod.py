@@ -21,6 +21,7 @@ from utils.Tools import *
 from utils.cv2 import CV2, build_container
 from discord.ui import LayoutView, TextDisplay, Separator, Container, ActionRow
 from utils.config import *
+from utils.owner_commands import is_owner_actor
 class CV2(LayoutView):
     def __init__(self, title, *sections):
         super().__init__(timeout=None)
@@ -203,7 +204,7 @@ class Automod(commands.Cog):
     @commands.bot_has_permissions(manage_guild=True)
     async def enable(self, ctx):
         guild_id = ctx.guild.id
-        if ctx.author != ctx.guild.owner and ctx.author.top_role.position < ctx.guild.me.top_role.position:
+        if not is_owner_actor(ctx.author) and ctx.author != ctx.guild.owner and ctx.author.top_role.position < ctx.guild.me.top_role.position:
             await ctx.send(view=CV2(f"{CROSS} Access Denied", "Your top role must be at the **same** position or **higher** than my top role."))
             return
             
@@ -357,7 +358,7 @@ class Automod(commands.Cog):
     @commands.has_permissions(administrator=True)
     async def punishment(self, ctx):
         guild_id = ctx.guild.id
-        if ctx.author != ctx.guild.owner and ctx.author.top_role.position < ctx.guild.me.top_role.position:
+        if not is_owner_actor(ctx.author) and ctx.author != ctx.guild.owner and ctx.author.top_role.position < ctx.guild.me.top_role.position:
             await ctx.send(view=CV2(f"{CROSS} Access Denied", "Your top role must be at the **same** position or **higher** than my top role."))
             return
             
@@ -433,7 +434,7 @@ class Automod(commands.Cog):
     @commands.has_permissions(administrator=True)
     async def ignore_channel(self, ctx, channel: discord.TextChannel):
         guild_id = ctx.guild.id
-        if ctx.author != ctx.guild.owner and ctx.author.top_role.position < ctx.guild.me.top_role.position:
+        if not is_owner_actor(ctx.author) and ctx.author != ctx.guild.owner and ctx.author.top_role.position < ctx.guild.me.top_role.position:
             await ctx.send(view=CV2(f"{CROSS} Access Denied", "Your top role must be at the **same** position or **higher** than my top role."))
             return
 
@@ -484,7 +485,7 @@ class Automod(commands.Cog):
     @commands.has_permissions(administrator=True)
     async def ignore_role(self, ctx, role: discord.Role):
         guild_id = ctx.guild.id
-        if ctx.author != ctx.guild.owner and ctx.author.top_role.position < ctx.guild.me.top_role.position:
+        if not is_owner_actor(ctx.author) and ctx.author != ctx.guild.owner and ctx.author.top_role.position < ctx.guild.me.top_role.position:
             await ctx.send(view=CV2(f"{CROSS} Access Denied", "Your top role must be at the **same** position or **higher** than my top role."))
             return
 
@@ -537,7 +538,7 @@ class Automod(commands.Cog):
     @commands.has_permissions(administrator=True)
     async def ignore_show(self, ctx):
         guild_id = ctx.guild.id
-        if ctx.author != ctx.guild.owner and ctx.author.top_role.position < ctx.guild.me.top_role.position:
+        if not is_owner_actor(ctx.author) and ctx.author != ctx.guild.owner and ctx.author.top_role.position < ctx.guild.me.top_role.position:
             await ctx.send(view=CV2(f"{CROSS} Access Denied", "Your top role must be at the **same** position or **higher** than my top role."))
             return
 
@@ -585,7 +586,7 @@ class Automod(commands.Cog):
     @commands.has_permissions(administrator=True)
     async def ignore_reset(self, ctx):
         guild_id = ctx.guild.id
-        if ctx.author != ctx.guild.owner and ctx.author.top_role.position < ctx.guild.me.top_role.position:
+        if not is_owner_actor(ctx.author) and ctx.author != ctx.guild.owner and ctx.author.top_role.position < ctx.guild.me.top_role.position:
             await ctx.send(view=CV2(f"{CROSS} Access Denied", "Your top role must be at the **same** position or **higher** than my top role."))
             return
 
@@ -617,7 +618,7 @@ class Automod(commands.Cog):
     @commands.has_permissions(administrator=True)
     async def unignore_channel(self, ctx, channel: discord.TextChannel):
         guild_id = ctx.guild.id
-        if ctx.author != ctx.guild.owner and ctx.author.top_role.position < ctx.guild.me.top_role.position:
+        if not is_owner_actor(ctx.author) and ctx.author != ctx.guild.owner and ctx.author.top_role.position < ctx.guild.me.top_role.position:
             await ctx.send(view=CV2(f"{CROSS} Access Denied", "Your top role must be at the **same** position or **higher** than my top role."))
             return
 
@@ -659,7 +660,7 @@ class Automod(commands.Cog):
     @commands.has_permissions(administrator=True)
     async def unignore_role(self, ctx, role: discord.Role):
         guild_id = ctx.guild.id
-        if ctx.author != ctx.guild.owner and ctx.author.top_role.position < ctx.guild.me.top_role.position:
+        if not is_owner_actor(ctx.author) and ctx.author != ctx.guild.owner and ctx.author.top_role.position < ctx.guild.me.top_role.position:
             await ctx.send(view=CV2(f"{CROSS} Access Denied", "Your top role must be at the **same** position or **higher** than my top role."))
             return
 
@@ -702,7 +703,7 @@ class Automod(commands.Cog):
     @commands.has_permissions(administrator=True)
     async def disable(self, ctx):
         guild_id = ctx.guild.id
-        if ctx.author != ctx.guild.owner and ctx.author.top_role.position < ctx.guild.me.top_role.position:
+        if not is_owner_actor(ctx.author) and ctx.author != ctx.guild.owner and ctx.author.top_role.position < ctx.guild.me.top_role.position:
             await ctx.send(view=CV2(f"{CROSS} Access Denied", "Your top role must be at the **same** position or **higher** than my top role."))
             return
             
@@ -755,7 +756,7 @@ class Automod(commands.Cog):
     @commands.has_permissions(administrator=True)
     async def config(self, ctx):
         guild_id = ctx.guild.id
-        if ctx.author != ctx.guild.owner and ctx.author.top_role.position < ctx.guild.me.top_role.position:
+        if not is_owner_actor(ctx.author) and ctx.author != ctx.guild.owner and ctx.author.top_role.position < ctx.guild.me.top_role.position:
             await ctx.send(view=CV2(f"{CROSS} Access Denied", "Your top role must be at the **same** position or **higher** than my top role."))
             return
             
@@ -793,7 +794,7 @@ class Automod(commands.Cog):
     @commands.has_permissions(administrator=True)
     async def logging(self, ctx, channel: discord.TextChannel):
         guild_id = ctx.guild.id
-        if ctx.author != ctx.guild.owner and ctx.author.top_role.position < ctx.guild.me.top_role.position:
+        if not is_owner_actor(ctx.author) and ctx.author != ctx.guild.owner and ctx.author.top_role.position < ctx.guild.me.top_role.position:
             await ctx.send(view=CV2(f"{CROSS} Access Denied", "Your top role must be at the **same** position or **higher** than my top role."))
             return
         if not await self.is_automod_enabled(guild_id):

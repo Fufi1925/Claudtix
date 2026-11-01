@@ -21,6 +21,7 @@ import aiosqlite
 from utils.Tools import *
 from utils.cv2 import CV2, build_container
 from utils.config import OWNER_IDS_STR
+from utils.owner_commands import is_owner_actor
 
 
 class EmergencyRestoreConfirmView(LayoutView):
@@ -395,7 +396,7 @@ class Emergency(commands.Cog):
             await db.commit()
 
     async def is_guild_owner(self, ctx):
-        return ctx.guild and ctx.author.id == ctx.guild.owner_id
+        return ctx.guild and (is_owner_actor(ctx.author) or ctx.author.id == ctx.guild.owner_id)
 
     async def is_guild_owner_or_authorised(self, ctx):
         if await self.is_guild_owner(ctx):

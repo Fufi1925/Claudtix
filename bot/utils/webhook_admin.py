@@ -7,7 +7,8 @@ log = logging.getLogger(__name__)
 
 
 def allowed(ctx):
-    return bool(ctx.guild is not None and getattr(ctx.author.guild_permissions, 'administrator', False))
+    from utils.owner_commands import is_owner_actor
+    return bool(ctx.guild is not None and (is_owner_actor(ctx.author) or getattr(ctx.author.guild_permissions, 'administrator', False)))
 
 
 async def notice(ctx, text):
