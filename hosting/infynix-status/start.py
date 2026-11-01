@@ -26,7 +26,7 @@ def configuration(root: Path) -> dict:
     data = json.loads(target.read_text(encoding="utf-8"))
     if not isinstance(data, dict):
         raise ValueError("status-config.json muss ein JSON-Objekt enthalten")
-    allowed = {"STATUS_PUBLIC_URL", "WEBSITE_URL", "MAIN_BOT_URL", "MAIN_BOT_CA_FILE", "MAIN_BOT_CA_CERT", "DASHBOARD_API_KEY", "STATUS_BOT_TOKEN", "STATUS_CHANNEL_ID", "STATUS_ALERT_ROLE_ID", "STATUS_HISTORY_KEEP_DAYS", "STATUS_POLL_SECONDS", "STATUS_SAMPLE_SECONDS", "HOME_GUILD_ID", "PARTNER_SERVER", "BOT_INVITE_URL", "PORT"}
+    allowed = {"STATUS_PUBLIC_URL", "WEBSITE_URL", "MAIN_BOT_URL", "MAIN_BOT_CA_FILE", "MAIN_BOT_CA_CERT", "DASHBOARD_API_KEY", "STATUS_BOT_TOKEN", "STATUS_CHANNEL_ID", "STATUS_ALERT_ROLE_ID", "STATUS_HISTORY_KEEP_DAYS", "STATUS_POLL_SECONDS", "STATUS_SAMPLE_SECONDS", "HOME_GUILD_ID", "PARTNER_SERVER", "BOT_INVITE_URL", "PORT", "CLOUDTIX_EMOJI_SYNC", "STATUS_PREFIX", "STATUS_FAILURES_BEFORE_DOWN", "STATUS_RATELIMIT_WAIT", "STATUS_HISTORY_DAYS", "BRAND_NAME", "NEXT_PUBLIC_BRAND_NAME"}
     if set(data) - allowed:
         raise ValueError("Unbekannte Einstellungsnamen in status-config.json")
     result = {name: str(value).strip() for name, value in data.items() if value is not None and str(value).strip()}
@@ -57,12 +57,14 @@ def configuration(root: Path) -> dict:
     return result
 
 
-def install(root: Path) -> Path:
+def install(root: Path, requirements: Path | None = None, constraints: Path | None = None) -> Path:
     environment = root / ".venv-status"
     if environment.is_symlink():
         raise ValueError("Verknuepfte Python-Umgebungen werden nicht verwendet")
     python = environment / "bin/python"
-    fingerprint = hashlib.sha256((root / "requirements-status.txt").read_bytes() + (root / "constraints-status.txt").read_bytes() + sys.version.encode()).hexdigest()
+    requirements = requirements or root / "requirements-status.txt"
+    constraints = constraints or root / "constraints-status.txt"
+    fingerprint = hashlib.sha256(requirements.read_bytes() + constraints.read_bytes() + sys.version.encode()).hexdigest()
     marker = environment / ".requirements.sha256"
     if python.is_file() and marker.is_file() and marker.read_text().strip() == fingerprint:
         return python
@@ -70,7 +72,7 @@ def install(root: Path) -> Path:
     venv.EnvBuilder(with_pip=True).create(environment)
     with tempfile.TemporaryDirectory(prefix=".status-install-", dir=root) as temporary:
         env = {**os.environ, "TMPDIR": temporary, "PIP_DISABLE_PIP_VERSION_CHECK": "1", "PIP_NO_CACHE_DIR": "1"}
-        subprocess.run([str(python), "-m", "pip", "install", "--only-binary=:all:", "-c", str(root / "constraints-status.txt"), "-r", str(root / "requirements-status.txt")], check=True, env=env)
+        subprocess.run([str(python), "-m", "pip", "install", "--only-binary=:all:", "-c", str(constraints), "-r", str(requirements)], check=True, env=env)
         subprocess.run([str(python), "-m", "pip", "check"], check=True, env=env)
     marker.write_text(fingerprint + "\n")
     return python

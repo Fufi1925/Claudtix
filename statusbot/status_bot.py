@@ -499,8 +499,8 @@ class StatusBot(discord.Client):
         self.report_storage()
         if not MAIN_URL:
             print(
-                "[status] MAIN_BOT_URL is not set — there is nothing to "
-                "watch. Set it to the main service's public URL."
+                "[status] Monitoring uses the website readiness proxy. "
+                "Optional direct statistics/lookup need MAIN_BOT_URL and DASHBOARD_API_KEY."
             )
         if not STATUS_CHANNEL_ID:
             print(

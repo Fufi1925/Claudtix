@@ -4,7 +4,46 @@ Dieses kleine Paket laeuft getrennt vom Hauptbot. Es benoetigt einen normalen
 Python-Server und speichert den Verlauf als lokale Datei im Serververzeichnis.
 Keine Aiven-/PostgreSQL-Verbindung und kein externer Datenbankdienst erforderlich.
 
-## Einmal im Panel
+## Empfohlen: eine Startdatei, Updates direkt aus GitHub
+
+Auf einem bereits eingerichteten zweiten Statusserver nur die vorhandene
+`/home/container/start.py` durch `github_start.py` aus diesem Ordner ersetzen
+(beim Speichern wieder `start.py` nennen). MAIN FILE bleibt `start.py`.
+REQUIREMENTS FILE bleibt `requirements-host-unused.txt`.
+
+Beim Start liest diese einzelne Python-Datei den neuesten Commit des Branches
+`kostenlos` aus `Fufi1925/Claudtix`, laedt den vollstaendigen Repository-Stand
+und startet daraus direkt `statusbot/status_bot.py`. Befehle, Panels, gemeinsame
+Helfer und Custom-Emoji-Dateien kommen aus demselben GitHub-Commit. Es gibt
+keine abgespeckte Statusbot-Codekopie. Fuer den oeffentlichen GitHub-Download
+sind weder ein Git-Programm noch ein GitHub-Token erforderlich.
+
+`status-config.json`, `status-data` mit Verlauf und HTTPS-Schluesseln sowie
+`.venv-status` bleiben im bisherigen Serververzeichnis. Anforderungen werden
+nur bei Aenderungen neu installiert. Die Quellen liegen getrennt unter
+`.status-source/releases/<commit>`. Bei unveraendertem Commit wird kein Archiv
+erneut heruntergeladen. Ein Neustart prueft immer den neuesten GitHub-Stand;
+ein laufender Prozess wird nicht mitten in der Arbeit ausgetauscht.
+
+Falls GitHub gerade nicht erreichbar ist, verwendet der Starter nur einen
+zuvor vollstaendig geprueften lokalen Quellstand und meldet dies im Log.
+Unvollstaendige Updates, Archive mit unsicheren Pfaden und veraenderte lokale
+Quellen werden nicht gestartet. Die vorhandene Konfiguration wird weder aus
+GitHub ersetzt noch hochgeladen. Alte Quellversionen bleiben fuer Rueckfragen
+und Wiederherstellung erhalten.
+
+Der GitHub-Start aktiviert die normale Emoji-Synchronisation des Statusbots.
+Wer sie bewusst deaktivieren moechte, kann in status-config.json
+`"CLOUDTIX_EMOJI_SYNC": false` setzen. Bestehende manuelle Abschaltungen bleiben
+wirksam. Die optionale Prefix-Funktion, Partner-Server und weitere bisherige
+Statusbot-Einstellungen lassen sich in derselben Datei behalten.
+
+Die Meldung ueber eine angeblich fehlende Ueberwachung ohne MAIN_BOT_URL ist
+korrigiert: Ohne diese Variable laeuft die Website-Readiness-Pruefung. Fuer die
+zusaetzlichen direkten Hauptbot-Statistiken und den Server-Lookup werden weiterhin
+die passenden MAIN_BOT_URL/DASHBOARD_API_KEY-Einstellungen benoetigt.
+
+## Alternative: bisheriges Upload-Paket
 
 1. Beim ZWEITEN Server Python 3.11 oder neuer auswaehlen.
 2. Das Status-ZIP nach `/home/container` hochladen und dort entpacken.
