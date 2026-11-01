@@ -191,6 +191,8 @@ def storage_is_persistent() -> bool:
     where / is itself an overlay.
     """
     try:
+        if os.getenv("STATUS_STORAGE_MODE") == "local":
+            return os.path.isdir(DATA_DIR) and os.access(DATA_DIR, os.W_OK)
         if not os.path.isdir(DATA_DIR):
             return False
         parent = os.path.dirname(DATA_DIR.rstrip("/")) or "/"

@@ -242,10 +242,15 @@ async def run_checks():
         check("with a reason", bool(health.error), str(health.error))
 
         sb.MAIN_URL = ""
-        health = await bot.check()
-        check("no URL configured is handled, not crashed",
-              health.reachable is False and "MAIN_BOT_URL" in (health.error or ""),
-              str(health.error))
+        original_website = sb.WEBSITE_URL
+        sb.WEBSITE_URL = f"http://127.0.0.1:{server.server_port}"
+        try:
+            health = await bot.check()
+            check("no direct URL uses the website proxy without inventing a backend outage",
+                  health.reachable is False and health.proxy_components.get("website", {}).get("state") == "down" and "server" not in health.proxy_components,
+                  str(health.error))
+        finally:
+            sb.WEBSITE_URL = original_website
     finally:
         await bot.session.close()
 
@@ -386,7 +391,10 @@ def test_rate_limited_login():
             no_token_web = asyncio.Event()
 
             class NoTokenBot:
-                pass
+                async def start_monitoring(self):
+                    pass
+                async def close(self):
+                    pass
 
             async def no_token_start_web(bot):
                 no_token_web.set()
@@ -411,6 +419,12 @@ def test_rate_limited_login():
             class RateLimitedBot:
                 def __init__(self):
                     self.attempts = 0
+
+                async def start_monitoring(self):
+                    pass
+
+                async def close(self):
+                    pass
 
                 async def start(self, *args, **kwargs):
                     self.attempts += 1

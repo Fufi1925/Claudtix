@@ -2,3 +2,6 @@
 # main one is not, so it depends on as little as possible.
 discord.py>=2.6.0,<3
 aiohttp>=3.9.0
+
+# Local HTTPS certificates for rootless status hosting.
+cryptography>=46.0.3,<51

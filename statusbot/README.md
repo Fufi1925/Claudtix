@@ -3,6 +3,14 @@
 Ein zweiter, sehr kleiner Bot. Er überwacht den Hauptbot und postet
 Changelogs — auch dann, wenn der Hauptbot nicht mehr läuft.
 
+## Zweiter Infynix-Server
+
+Das fertige Python-Paket und die Schritt-fuer-Schritt-Anleitung stehen unter
+[hosting/infynix-status](../hosting/infynix-status/README.md). Es speichert alle
+Messungen lokal im Serververzeichnis, richtet HTTPS ohne Root ein und benoetigt
+fuer die Aufzeichnung keinen Discord-Token oder externen Datenbankdienst.
+Die folgenden Railway-Anweisungen bleiben als alternative Hostingvariante erhalten.
+
 ## Warum ein eigener Railway-Service
 
 Das ist der Kern und kein Detail: **Ein Wächter im selben Container

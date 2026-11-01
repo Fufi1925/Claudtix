@@ -106,10 +106,12 @@ export async function GET(request: NextRequest) {
     ? `${STATUS_BOT_URL}/history.json?hours=${hours}`
     : `${STATUS_BOT_URL}/status.json`;
   try {
-    const monitor = await fetch(url, {
-      cache: "no-store",
-      signal: AbortSignal.timeout(TIMEOUT_MS),
-    });
+    const signal = AbortSignal.timeout(TIMEOUT_MS);
+    const monitor = process.env.STATUS_BOT_TLS_CA_CERT
+      ? await (
+          await import("@/lib/status-monitor-tls")
+        ).statusMonitorFetch(url, signal)
+      : await fetch(url, { cache: "no-store", signal, redirect: "error" });
     if (monitor.ok) {
       const data = await monitor.json();
       if (

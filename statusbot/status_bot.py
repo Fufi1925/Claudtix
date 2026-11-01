@@ -54,6 +54,7 @@ except ModuleNotFoundError as error:
 
 import history
 import component_history
+from tls import main_ssl_context, prepare_local_tls, server_context
 from view import HistoryView, IncidentView
 from service_errors import MainServiceError
 from status_text import duration, timestamp
@@ -63,8 +64,10 @@ from status_text import duration, timestamp
 try:
     from public_links import PUBLIC_WEBSITE_URL, normalize_public_url
 except ModuleNotFoundError:
-    sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "bot"))
-    from utils.links import PUBLIC_WEBSITE_URL, normalize_public_url
+    from runpy import run_path
+    _public_links = run_path(str(Path(__file__).resolve().parent.parent / "bot/utils/links.py"))
+    PUBLIC_WEBSITE_URL = _public_links["PUBLIC_WEBSITE_URL"]
+    normalize_public_url = _public_links["normalize_public_url"]
 
 # ── Configuration, all from the environment ───────────────────────────
 
@@ -253,10 +256,15 @@ class StatusBot(discord.Client):
 
     # ── lifecycle ────────────────────────────────────────────────
 
+    async def start_monitoring(self) -> None:
+        if self.session is None or self.session.closed:
+            self.session = aiohttp.ClientSession()
+        if self._task is None or self._task.done():
+            self._task = asyncio.create_task(self.watch_loop())
+
     async def setup_hook(self) -> None:
-        self.session = aiohttp.ClientSession()
+        await self.start_monitoring()
         self.add_view(self.build_view())
-        self._task = asyncio.create_task(self.watch_loop())
 
         # /status works without any privileged intent, so it is always
         # registered -- it is the one that is certain to work.
@@ -399,10 +407,11 @@ class StatusBot(discord.Client):
         # vorübergehend mit 429 ablehnt.
 
     async def close(self) -> None:
-        if self._task:
-            self._task.cancel()
-        if self._emoji_task:
-            self._emoji_task.cancel()
+        tasks = [task for task in (self._task, self._emoji_task) if task]
+        for task in tasks:
+            task.cancel()
+        if tasks:
+            await asyncio.gather(*tasks, return_exceptions=True)
         if self.session and not self.session.closed:
             await self.session.close()
         await super().close()
@@ -424,6 +433,9 @@ class StatusBot(discord.Client):
         into an obvious one.
         """
         path = history.DATA_DIR
+        if os.getenv("STATUS_STORAGE_MODE") == "local":
+            print(f"[status] local server storage: {path}; history survives ordinary server restarts while these files are retained")
+            return
         if history.storage_is_persistent():
             print(f"[status] history is on a volume at {path} — it survives deploys")
             return
@@ -456,7 +468,7 @@ class StatusBot(discord.Client):
         key = (os.getenv("DASHBOARD_API_KEY") or "").strip()
         if not MAIN_URL or not key or self.session is None:
             raise RuntimeError("The statistics connection is not configured yet.")
-        async with self.session.get(f"{MAIN_URL}/api/v1/{path}", headers={"Authorization": f"Bearer {key}"}, timeout=REQUEST_TIMEOUT) as response:
+        async with self.session.get(f"{MAIN_URL}/api/v1/{path}", headers={"Authorization": f"Bearer {key}"}, timeout=REQUEST_TIMEOUT, ssl=main_ssl_context()) as response:
             try:
                 payload = await response.json()
             except (ValueError, aiohttp.ContentTypeError):
@@ -595,14 +607,16 @@ class StatusBot(discord.Client):
         health = Health()
         health.checked_at = time.time()
 
-        if not MAIN_URL or self.session is None:
-            health.error = "MAIN_BOT_URL is not configured"
+        if self.session is None:
+            health.error = "Monitoring session is not ready"
             return health
+        if not MAIN_URL:
+            return await self.check_via_website()
 
         started = time.perf_counter()
         try:
             async with self.session.get(
-                f"{MAIN_URL}/health", timeout=REQUEST_TIMEOUT
+                f"{MAIN_URL}/health", timeout=REQUEST_TIMEOUT, ssl=main_ssl_context()
             ) as response:
                 health.status_code = response.status
                 health.latency_ms = (time.perf_counter() - started) * 1000
@@ -631,9 +645,45 @@ class StatusBot(discord.Client):
                 pass
         return health
 
+    async def check_via_website(self) -> Health:
+        """Use the public, credential-free readiness proxy if no direct host is set."""
+        health = Health()
+        health.checked_at = time.time()
+        health.proxy_components = {}
+        self.stats = None
+        started = time.perf_counter()
+        try:
+            async with self.session.get(f"{WEBSITE_URL}/api/health?backend=1", timeout=REQUEST_TIMEOUT) as response:
+                value = await response.json()
+                required = ("backend_reachable", "backend_ready", "backend_authenticated")
+                if not all(isinstance(value.get(key), bool) for key in required):
+                    raise ValueError("Readiness response is incomplete")
+                checked = time.time()
+                reachable = value["backend_reachable"]
+                health.reachable = reachable
+                health.bot_ready = value["backend_ready"]
+                health.dashboard = "online"
+                health.status_code = response.status
+                health.latency_ms = round((time.perf_counter() - started) * 1000)
+                health.proxy_components = {
+                    "website": {"state": "operational", "checked_at": checked},
+                    "server": {"state": "operational" if reachable else "down", "checked_at": checked},
+                    "api": {"state": "operational" if value["backend_authenticated"] else "degraded" if reachable else "down", "checked_at": checked},
+                    "bot": {"state": "operational" if value["backend_ready"] else "degraded" if reachable else "unknown", "checked_at": checked},
+                }
+        except Exception as err:
+            health.error = type(err).__name__
+            health.proxy_components = {"website": {"state": "down", "checked_at": time.time()}}
+        return health
+
     async def check_components(self, health: Health) -> dict:
         """Keep host transport, website, API authentication and Discord distinct."""
         checked_at = time.time()
+        if hasattr(health, "proxy_components"):
+            components = health.proxy_components
+            if self.maintenance:
+                components = {name: {**value, "state": "maintenance" if name != "website" else value["state"]} for name, value in components.items()}
+            return components
         components = {
             "server": {"state": "unknown" if not MAIN_URL else "operational" if health.reachable else "down", "checked_at": health.checked_at, "latency_ms": health.latency_ms},
             "bot": {"state": "unknown" if not health.reachable else "operational" if health.bot_ready else "degraded", "checked_at": health.checked_at},
@@ -925,9 +975,7 @@ class StatusBot(discord.Client):
         "'_UnixSelectorEventLoop' object is not callable" -- which is
         exactly what happened on the first deploy.
         """
-        await self.wait_until_ready()
-        await self.find_message()
-
+        panels_ready = False
         while not self.is_closed():
             try:
                 health = await self.check()
@@ -944,7 +992,9 @@ class StatusBot(discord.Client):
                 # A single miss is not an outage. Only call it down once
                 # it has failed several times in a row, or a deploy of
                 # the main service would read as a crash every time.
-                if self.consecutive_failures >= FAILURES_BEFORE_DOWN:
+                if hasattr(health, "proxy_components") and "server" not in health.proxy_components:
+                    new_state = "unknown"
+                elif self.consecutive_failures >= FAILURES_BEFORE_DOWN:
                     new_state = "down"
                 elif health.reachable:
                     new_state = health.state
@@ -961,19 +1011,27 @@ class StatusBot(discord.Client):
                     # 2,880 a day to record that nothing happened.
                     history.record(new_state, self.state_since)
 
-                    await self.announce(previous, new_state, previous_since)
+                    if self.is_ready():
+                        await self.announce(previous, new_state, previous_since)
 
                 # A latency sample for the charts. Written on every
                 # poll, but history.sample() only keeps one every few
                 # minutes -- the caller does not have to track that,
                 # because getting it wrong in one place would quietly
                 # fill the database.
-                history.sample(
-                    health.latency_ms,
-                    health.reachable,
-                    errors=await self.command_errors(),
-                )
+                if MAIN_URL or "server" in self.components:
+                    history.sample(
+                        health.latency_ms,
+                        health.reachable,
+                        errors=await self.command_errors(),
+                    )
 
+                if not self.is_ready():
+                    await asyncio.sleep(POLL_SECONDS)
+                    continue
+                if not panels_ready:
+                    await self.find_message()
+                    panels_ready = True
                 await self.publish()
                 # Die Partner-Panels laufen im selben Takt mit -- der
                 # Nutzer hat ausdruecklich "auch live aktualisieren"
@@ -1101,6 +1159,7 @@ class StatusBot(discord.Client):
                 f"{MAIN_URL}/api/v1/admin/metrics",
                 headers={"Authorization": f"Bearer {key}"},
                 timeout=REQUEST_TIMEOUT,
+                ssl=main_ssl_context(),
             ) as response:
                 if response.status != 200:
                     # 403 means the feature flag is off, which is a
@@ -1280,6 +1339,7 @@ async def start_web(bot: "StatusBot") -> "aiohttp.web.AppRunner":
                 # kann die Website einen leeren 30-days-Graphen nicht
                 # von einer Stoerung unterscheiden.
                 "history_persistent": history.storage_is_persistent(),
+                "storage_mode": os.getenv("STATUS_STORAGE_MODE", "volume"),
             },
             headers={
                 "Access-Control-Allow-Origin": "*",
@@ -1320,6 +1380,7 @@ async def start_web(bot: "StatusBot") -> "aiohttp.web.AppRunner":
                 "uptime": history.summary(),
                 "errors": history.error_summary(hours=hours),
                 "persistent": history.storage_is_persistent(),
+                "storage_mode": os.getenv("STATUS_STORAGE_MODE", "volume"),
                 "keep_days": history.KEEP_DAYS,
             },
             headers={
@@ -1330,7 +1391,23 @@ async def start_web(bot: "StatusBot") -> "aiohttp.web.AppRunner":
             },
         )
 
+    tls_context = server_context()
     app = web.Application()
+    if tls_context and os.getenv("STATUS_PUBLIC_URL"):
+        async def certificate_lifecycle(_app):
+            async def renew_certificates():
+                while True:
+                    await asyncio.sleep(12 * 3600)
+                    try:
+                        files = await asyncio.to_thread(prepare_local_tls, Path(history.DATA_DIR), os.environ["STATUS_PUBLIC_URL"])
+                        tls_context.load_cert_chain(files["certificate"], files["key"])
+                    except Exception as err:
+                        print(f"[status] TLS renewal will retry ({type(err).__name__})")
+            task = asyncio.create_task(renew_certificates())
+            yield
+            task.cancel()
+            await asyncio.gather(task, return_exceptions=True)
+        app.cleanup_ctx.append(certificate_lifecycle)
     app.router.add_post("/send", handle_send)
     app.router.add_get("/health", handle_health)
     app.router.add_get("/status.json", handle_public_status)
@@ -1339,7 +1416,7 @@ async def start_web(bot: "StatusBot") -> "aiohttp.web.AppRunner":
     runner = web.AppRunner(app)
     await runner.setup()
     port = int(os.getenv("PORT") or 8080)
-    site = web.TCPSite(runner, "0.0.0.0", port)
+    site = web.TCPSite(runner, "0.0.0.0", port, ssl_context=tls_context)
     await site.start()
     print(f"[status] send endpoint listening on {port}")
     return runner
@@ -1360,46 +1437,53 @@ async def run_service() -> int:
     bot = StatusBot()
 
     try:
-        await start_web(bot)
+        await bot.start_monitoring()
+        runner = await start_web(bot)
     except Exception as err:  # noqa: BLE001
-        print(f"[status] public web server failed to start: {err}")
+        print(f"[status] public web server failed to start: {type(err).__name__}")
+        await bot.close()
         return 1
 
-    if not TOKEN:
-        print(
-            "[status] STATUS_BOT_TOKEN is not set. The public status API "
-            "remains online, but Discord monitoring cannot start."
-        )
-        await asyncio.Event().wait()
-        return 0
-
-    while True:
-        try:
-            await bot.start(TOKEN, reconnect=True)
+    try:
+        if not TOKEN:
+            print(
+                "[status] STATUS_BOT_TOKEN is not set. The public status API "
+                "and monitoring remain online; Discord messages are disabled."
+            )
+            await asyncio.Event().wait()
             return 0
-        except discord.LoginFailure:
-            # Die Konfiguration lässt sich ohne Redeploy nicht ändern. API und
-            # vorhandener History bleiben trotzdem erreichbar statt 502 zu
-            # liefern.
-            print("[status] Discord refused the token; public API stays online.")
-            await asyncio.sleep(300)
-        except discord.HTTPException as err:
-            if err.status != 429:
+
+        while True:
+            try:
+                await bot.start(TOKEN, reconnect=True)
+                return 0
+            except discord.LoginFailure:
+                # Die Konfiguration lässt sich ohne Redeploy nicht ändern. API und
+                # vorhandener History bleiben trotzdem erreichbar statt 502 zu
+                # liefern.
+                print("[status] Discord refused the token; public API stays online.")
+                await asyncio.sleep(300)
+            except discord.HTTPException as err:
+                if err.status != 429:
+                    raise
+                wait = _retry_after(err)
+                print(
+                    f"[status] Discord is rate limiting the login (429). "
+                    f"Public API stays online; retrying in {int(wait)}s."
+                )
+                await asyncio.sleep(wait)
+            except asyncio.CancelledError:
                 raise
-            wait = _retry_after(err)
-            print(
-                f"[status] Discord is rate limiting the login (429). "
-                f"Public API stays online; retrying in {int(wait)}s."
-            )
-            await asyncio.sleep(wait)
-        except asyncio.CancelledError:
-            raise
-        except Exception as err:  # noqa: BLE001
-            print(
-                f"[status] Discord connection failed: {type(err).__name__}: "
-                f"{err}; public API stays online, retrying in 60s."
-            )
-            await asyncio.sleep(60)
+            except Exception as err:  # noqa: BLE001
+                print(
+                    f"[status] Discord connection failed: {type(err).__name__}: "
+                    f"{err}; public API stays online, retrying in 60s."
+                )
+                await asyncio.sleep(60)
+    finally:
+        if runner is not None:
+            await runner.cleanup()
+        await bot.close()
 
 
 def main() -> int:

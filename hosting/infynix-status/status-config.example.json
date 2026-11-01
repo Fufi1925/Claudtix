@@ -1,0 +1,9 @@
+{
+  "STATUS_PUBLIC_URL": "",
+  "WEBSITE_URL": "https://cloudtix.vercel.app",
+  "STATUS_HISTORY_KEEP_DAYS": 90,
+  "STATUS_POLL_SECONDS": 30,
+  "STATUS_SAMPLE_SECONDS": 300,
+  "STATUS_BOT_TOKEN": "",
+  "STATUS_CHANNEL_ID": ""
+}

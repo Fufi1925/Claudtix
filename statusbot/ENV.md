@@ -1,5 +1,10 @@
 # Variablen für den Status-Service
 
+Fuer den zweiten Infynix-Server gibt es jetzt ein eigenes Startpaket mit lokaler
+Konfigurationsdatei: [Anleitung](../hosting/infynix-status/README.md). Ein
+Discord-Token ist fuer die Webueberwachung optional. Die nachfolgenden
+Railway-Beispiele gelten fuer zusaetzliche Discord-Nachrichten und Lookup.
+
 Der Status-Bot ist ein **eigener Railway-Service** und hat deshalb seine
 eigenen Variablen. Er erbt nichts vom Hauptbot — Railway trennt das pro
 Service.

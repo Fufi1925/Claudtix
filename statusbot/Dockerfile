@@ -31,6 +31,7 @@ COPY --chown=10001:10001 bot/utils/gateway_presence.py ./statusbot/gateway_prese
 # depending on which bot sent it. It only imports discord, so it carries
 # nothing else along.
 COPY --chown=10001:10001 bot/utils/message_builder.py ./statusbot/message_builder.py
+COPY --chown=10001:10001 bot/utils/message_colors.py ./statusbot/message_colors.py
 
 ENV PYTHONUNBUFFERED=1
 

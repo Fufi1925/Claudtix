@@ -18,7 +18,10 @@ checked first and reported as a plain sentence.
 """
 
 from __future__ import annotations
-from utils import message_colors
+if __package__:
+    from . import message_colors
+else:
+    import message_colors
 
 from typing import Any
 
