@@ -8,12 +8,12 @@ import "./public-website-surface.css";
 import "./public-pages.css";
 
 /** One public backdrop. Dashboard routes keep their existing layout and palette. */
-export function PublicWebsiteSurface({ children }: { children: React.ReactNode }) {
+export function PublicWebsiteSurface({ children, maintenance = false }: { children: React.ReactNode; maintenance?: boolean }) {
   const pathname = usePathname();
-  const publicPage = pathname !== "/dashboard" && !pathname.startsWith("/dashboard/") && !pathname.startsWith("/api/");
+  const publicPage = maintenance || pathname !== "/dashboard" && !pathname.startsWith("/dashboard/") && !pathname.startsWith("/api/");
   const highlight = useRef<HTMLDivElement>(null);
   const surface = useRef<HTMLDivElement>(null);
-  const design = publicPageDesign(pathname);
+  const design = maintenance ? "maintenance" : publicPageDesign(pathname);
 
   useEffect(() => {
     const root = surface.current;

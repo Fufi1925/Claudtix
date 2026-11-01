@@ -20,7 +20,7 @@
  *   next-auth.session-token   `lib/auth.ts`, NextAuth, 30 Tage
  *   next-auth.csrf-token      NextAuth, Schutz vor fremden Formularen
  *   next-auth.callback-url    NextAuth, wohin es nach dem Login geht
- *   wartung_bypass            `lib/maintenance.ts`, 8 Stunden
+ *   wartung_bypass            `lib/maintenance.ts`, 2 Stunden
  *   ub_cookie_hinweis         dieses Fenster, ein Jahr
  *
  * Ein Test vergleicht die Liste mit dem Quelltext. Ein Cookie, das
@@ -106,8 +106,8 @@ export const COOKIES: CookieEintrag[] = [
   {
     name: "wartung_bypass",
     zweck:
-      "Nur für das Team: schaltet die Seite während einer Wartung wieder frei.",
-    dauer: "8 Stunden",
+      "Bestätigt den passwortgeschützten Wartungszugang in diesem Browser.",
+    dauer: "2 Stunden",
     quelle: "Wartungsmodus",
   },
   {

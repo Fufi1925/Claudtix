@@ -1,6 +1,12 @@
 {
  "commits": [
   {
+   "commit": "e02ae41abc1aa9d183414b0425ec889445236c0e",
+   "at": "1793566585",
+   "subject": "PC-Vergleichsgalerie und ZIP im eigenen Repository-Ordner ablegen",
+   "body": "Die bereits erstellte eigenständige HTML-Galerie und das ZIP-Paket liegen jetzt unter website-vergleiche/2026-11-01/. Die Galerie enthält 31 PC-Vorher-/Nachher-Vergleiche mit Suche und Zoom; das ZIP enthält die beschrifteten PNG-Vergleiche sowie 62 vollständige PC-Seitenaufnahmen und passende Ausschnitte. Die README erklärt Download, lokales Öffnen, Quellstände und die identischen lokalen Testdaten. Keine neuen Bilder erzeugt und keine Website-/Dashboard-Dateien verändert.\n\nDie vorhandene ZIP-Ignorierregel erhält ausschließlich für dieses konkrete Paket eine Ausnahme. Alle anderen Archiv- und Geheimnis-Ausschlüsse bleiben bestehen. Das Tester-Archiv wurde vor dem Commit mit python tools/freeze_history.py ergänzt.\n\nTatsächlich geprüft: Beide Repository-Kopien stimmen per SHA-256 bytegenau mit den zuvor geprüften Ausgabedateien überein. ZIP vollständig mit testzip auf Integrität geprüft; 31 Vergleichs-PNGs enthalten, keine Handydateien. Beide Dateien liegen unter der GitHub-Grenze von 100 MiB pro Datei. git diff --check ohne Befund. Keine Anwendungstests wiederholt, da lediglich bestehende, bereits geprüfte Artefakte und Dokumentation aufgenommen wurden.\n\n```diff\n- HTML-Galerie und ZIP waren nur im Ausgabeordner verfügbar.\n+ Beide Dateien liegen im eigenen Repository-Ordner website-vergleiche/2026-11-01/.\n+ Eine README erklärt das lokale Öffnen; nur das konkrete ZIP ist von der Archiv-Ignorierregel ausgenommen.\n```"
+  },
+  {
    "commit": "5fe97aac19d9eac4afd84c0ac587692751962d45",
    "at": "1793565927",
    "subject": "PC-Vorher-/Nachher-Bilder dauerhaft festlegen und öffentliche Website veröffentlichen",

@@ -33,7 +33,7 @@ import { hasFreshSecurityCheck } from "@/lib/session-security";
 import {
   BYPASS_COOKIE,
   BYPASS_PATH,
-  bypassToken,
+  readBypassToken,
   maintenanceOn,
 } from "@/lib/maintenance";
 
@@ -47,23 +47,25 @@ import {
  * Returns a response when the request should be intercepted, or null to
  * carry on as normal.
  */
-function maintenanceGate(request: NextRequest): NextResponse | null {
+export function maintenanceGate(request: NextRequest): NextResponse | null {
   if (!maintenanceOn()) return null;
 
   const { pathname } = request.nextUrl;
 
   // The bypass page has to stay reachable, or there is no way back in.
-  if (pathname === BYPASS_PATH || pathname.startsWith(`${BYPASS_PATH}/`)) {
+  if (pathname === BYPASS_PATH) {
     return null;
   }
+  // The notice itself must render rather than being rewritten to itself.
+  if (pathname === "/wartung") return null;
 
   // Already unlocked in this browser.
-  if (request.cookies.get(BYPASS_COOKIE)?.value === bypassToken()) {
+  if (readBypassToken(request.cookies.get(BYPASS_COOKIE)?.value)) {
     return null;
   }
 
   // Next's own assets, or the notice cannot render at all.
-  if (pathname.startsWith("/_next/") || pathname === "/favicon.ico") {
+  if (pathname.startsWith("/_next/static/") || pathname === "/_next/image" || ["/favicon.ico", "/favicon-16.png", "/favicon-32.png", "/icon-192.png", "/icon-512.png", "/apple-touch-icon.png"].includes(pathname)) {
     return null;
   }
 
@@ -74,10 +76,10 @@ function maintenanceGate(request: NextRequest): NextResponse | null {
       {
         detail:
           "Website und Dashboard sind gerade in Wartung. Der Discord-Bot " +
-          "läuft normal weiter.",
+          "wird unabhängig davon betrieben.",
         maintenance: true,
       },
-      { status: 503 },
+      { status: 503, headers: { "Cache-Control": "private, no-store", "Retry-After": "3600", "X-CloudTIX-Maintenance": "1" } },
     );
   }
 
@@ -88,7 +90,7 @@ function maintenanceGate(request: NextRequest): NextResponse | null {
   // 200 and not 503 on purpose. start.sh waits for `curl /` to succeed
   // before starting the bot, and a 503 there aborts the container --
   // which would take down the very bot this page says is still running.
-  return NextResponse.rewrite(new URL("/wartung", request.url));
+  return NextResponse.rewrite(new URL("/wartung", request.url), { headers: { "Cache-Control": "private, no-store", "Vary": "Cookie", "X-Robots-Tag": "noindex, nofollow", "X-CloudTIX-Maintenance": "1" } });
 }
 
 const API_BASE_URL = backendApiBaseUrl();
@@ -287,15 +289,18 @@ async function firewallGate(request: NextRequest): Promise<NextResponse | null> 
 }
 
 export default async function middleware(request: NextRequest, event: any) {
-  // Liveness must not call the bot API whose health check called us.
-  if (request.nextUrl.pathname === "/api/health") return NextResponse.next();
-  const firewallResponse = await firewallGate(request);
-  if (firewallResponse) return firewallResponse;
-  // Maintenance first. withAuth sends anonymous visitors to the sign-in
-  // page, so checking it second would bounce people to Discord to log
-  // in during an outage rather than telling them the site is down.
+  // Essential read-only monitoring stays independent of interactive access.
+  if (["GET", "HEAD"].includes(request.method) && (request.nextUrl.pathname === "/api/health" || (maintenanceOn() && ["/api/status", "/api/status/metrics"].includes(request.nextUrl.pathname)))) return NextResponse.next();
+  // Discord status lookups authenticate a one-use proof in their own handler.
+  if (maintenanceOn() && request.method === "POST" && request.nextUrl.pathname === "/api/status/lookup") return NextResponse.next();
+  // This gate applies before Discord identity or owner exceptions are evaluated.
   const halted = maintenanceGate(request);
   if (halted) return halted;
+  // The password action must remain usable even while the bot API is offline.
+  if (request.nextUrl.pathname === BYPASS_PATH) return NextResponse.next({ headers: { "Cache-Control": "private, no-store", "X-Robots-Tag": "noindex, nofollow" } });
+  if (maintenanceOn() && request.nextUrl.pathname === "/wartung") return NextResponse.next({ headers: { "Cache-Control": "private, no-store", "X-Robots-Tag": "noindex, nofollow", "X-CloudTIX-Maintenance": "1" } });
+  const firewallResponse = await firewallGate(request);
+  if (firewallResponse) return firewallResponse;
 
   const pathname = request.nextUrl.pathname.replace(/\/$/, "") || "/";
   const mirrorSlug = /^\/link-preview\/([a-z-]+)$/.exec(pathname)?.[1];

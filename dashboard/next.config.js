@@ -52,7 +52,7 @@ const nextConfig = {
       "/link-preview/:slug",
       "/wartung",
       "/firewall-blocked",
-      "/526etrzeqwgoqfu32qzi",
+      "/werkstatt-bcedc61df7462a209fa6",
     ];
     return [...assetRoutes.map(({ source }) => ({ source, headers: [
       { key: "Cache-Control", value: "public, max-age=31536000, immutable" },

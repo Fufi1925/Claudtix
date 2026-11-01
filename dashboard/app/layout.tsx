@@ -13,6 +13,8 @@
  * ╚══════════════════════════════════════════════════════════════════╝
  */
 
+import { BYPASS_COOKIE, maintenanceOn, readBypassToken } from "@/lib/maintenance";
+import { MaintenanceAccessLease } from "@/components/maintenance-access-lease";
 import type { Metadata, Viewport } from "next";
 import { websiteOrigin } from "@/lib/website";
 import { cookies, headers } from "next/headers";
@@ -82,6 +84,7 @@ const baseMetadata: Metadata = {
 };
 
 export async function generateMetadata(): Promise<Metadata> {
+  if (maintenanceOn() && !readBypassToken((await cookies()).get(BYPASS_COOKIE)?.value)) return { ...baseMetadata, title: "Wartung · CloudTIX", robots: NO_INDEX };
   const page = previewBySlug((await headers()).get("x-cloudtix-public-page") || "");
   return page
     ? { ...baseMetadata, ...linkPreviewMetadata(page) }
@@ -108,9 +111,12 @@ export default async function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const language: Language =
-    (await cookies()).get("website-language")?.value === "de" ? "de" : "en";
-  const previewPage = previewBySlug(
+  const jar = await cookies();
+  const maintenance = maintenanceOn();
+  const access = maintenance ? readBypassToken(jar.get(BYPASS_COOKIE)?.value) : null;
+  const locked = maintenance && !access;
+  const language: Language = jar.get("website-language")?.value === "de" ? "de" : "en";
+  const previewPage = locked ? undefined : previewBySlug(
     (await headers()).get("x-cloudtix-public-page") || "",
   );
   const preview = previewPage ? await pageComponentEmbed(previewPage) : null;
@@ -148,6 +154,8 @@ export default async function RootLayout({
         />
       </head>
       <body className="font-sans antialiased text-slate-200">
+        {locked ? <LanguageProvider initialLanguage={language}><PublicWebsiteSurface maintenance>{children}</PublicWebsiteSurface></LanguageProvider> : <>
+        {maintenance && access && <MaintenanceAccessLease remainingMs={Math.max(0, access.expiresAt - Date.now())} />}
         <div id="cloudtix-cloudy-root" data-no-translate />
         <AuthProvider>
           <AccountAccentProvider>
@@ -176,6 +184,7 @@ export default async function RootLayout({
             </LanguageProvider>
           </AccountAccentProvider>
         </AuthProvider>
+        </>}
       </body>
     </html>
   );

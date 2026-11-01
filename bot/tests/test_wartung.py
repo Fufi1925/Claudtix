@@ -25,6 +25,11 @@ DASH = os.path.join(os.path.dirname(BOT), "dashboard")
 
 failures: list[str] = []
 
+def bypass_parts():
+    source = read("lib", "maintenance.ts")
+    match = re.search(r'BYPASS_PATH = "([^"]+)"', source)
+    return ("app", match.group(1).strip("/"), "page.tsx") if match else ("missing",)
+
 
 def check(name, ok, extra=""):
     if ok:
@@ -58,7 +63,7 @@ def test_files_exist():
     for label, parts in (
         ("the helper", ("lib", "maintenance.ts")),
         ("the notice page", ("app", "wartung", "page.tsx")),
-        ("the bypass page", ("app", "526etrzeqwgoqfu32qzi", "page.tsx")),
+        ("the bypass page", bypass_parts()),
         ("the middleware", ("middleware.ts",)),
     ):
         check(f"{label} exists", bool(read(*parts)), os.path.join(*parts))
@@ -106,12 +111,11 @@ def test_notice_is_200():
 def test_wording():
     print("\nWhat it says")
     page = read("app", "wartung", "page.tsx")
-    for phrase in ("Wartung", "Dashboard", "Fufi"):
-        check(f"it mentions {phrase!r}", phrase in page)
-    # The point of the whole notice.
-    check("it says the bot still works",
-          "Discord-Bot läuft normal" in page,
-          "people will assume the bot is down too")
+    content = page + read("components", "public-utility-page.tsx")
+    for phrase in ("WARTUNG", "Dashboard"):
+        check(f"it mentions {phrase!r}", phrase in content)
+    check("it does not promise a running bot without a health check",
+          "Discord-Bot läuft normal" not in content)
 
 
 def test_order_and_scope():
@@ -141,8 +145,8 @@ def test_order_and_scope():
     # would be served in place of Next's own payloads.
     gate_body = middleware.split("function maintenanceGate")[1]
     gate_body = gate_body.split("\nconst API_BASE_URL")[0]
-    check("the gate skips Next's own paths",
-          '"/_next/"' in gate_body,
+    check("the gate skips Next's static assets",
+          '"/_next/static/"' in gate_body,
           "the notice would replace Next's assets and lose its styling")
 
     # API callers must get JSON; an HTML page confuses the client.
@@ -160,9 +164,9 @@ def test_bypass():
     print("\nThe bypass")
     lib = strip_comments(read("lib", "maintenance.ts"))
     middleware = strip_comments(read("middleware.ts"))
-    page = read("app", "526etrzeqwgoqfu32qzi", "page.tsx")
+    page = read(*bypass_parts())
 
-    check("the secret path is defined", "526etrzeqwgoqfu32qzi" in lib)
+    check("a separate password path is defined", bool(re.search(r'BYPASS_PATH = "/werkstatt-[a-f0-9]+"', lib)))
 
     # Not just "the name appears": the gate has to actually return early
     # for it, or maintenance locks everyone out including whoever knows
@@ -175,21 +179,12 @@ def test_bypass():
     check("the middleware lets it through", bypass_branch is not None,
           "there would be no way back into the site")
 
-    check("the password has a default", "fufi67" in lib)
-    check("it can be overridden", "WARTUNG_PASSWORT" in lib)
-
-    # The cookie must not be the password itself -- a cookie is readable
-    # by anything with access to the browser. Checking that the function
-    # body derives a value and never returns the password directly;
-    # looking for "hash" anywhere passed with `return bypassPassword()`
-    # inserted above it.
-    token_fn = lib.split("export function bypassToken")[1]
-    token_fn = token_fn.split("\n}")[0]
-    check("the cookie stores a derived value, not the password",
-          "return bypassPassword()" not in token_fn and "hash" in token_fn,
-          "the password would sit in the browser in clear text")
-    check("the middleware compares against that token",
-          "bypassToken()" in middleware)
+    check("the password is server configured", "WARTUNG_PASSWORT" in lib)
+    check("there is no default password", "fufi67" not in lib)
+    check("the middleware validates a signed expiring grant", "readBypassToken" in gate_body)
+    check("the grant lasts two hours", "BYPASS_MAX_AGE = 60 * 60 * 2" in lib)
+    check("the cookie is signed with server-only key material", "createHmac" in lib and "NEXTAUTH_SECRET" in lib)
+    check("the expiry is checked independently of the browser", "now >= grant.exp" in lib)
 
     # The comparison happens in a server action, so the password never
     # reaches the browser bundle.

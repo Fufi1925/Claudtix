@@ -15,7 +15,7 @@ if (result.status === 0) {
     if (entry.isDirectory()) scan(file);
     else if (/\.(js|json|map)$/.test(file)) {
       const contents = fs.readFileSync(file, 'utf8');
-      if (generated.some(key => contents.includes(key))) {
+      if ([...generated, ...(env.WARTUNG_PASSWORT ? [env.WARTUNG_PASSWORT] : [])].some(key => contents.includes(key))) {
         console.error('Build refused: a generated private key reached a browser asset'); process.exit(1);
       }
     }
