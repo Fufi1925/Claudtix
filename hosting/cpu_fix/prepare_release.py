@@ -149,7 +149,7 @@ FILES=['bot/cogs/commands/anti_unwl.py',
  'louckup/louckup_app/krypto.py',
  'requirements-release.lock']
 BASE='4e30506dec60aaf7ac704f8e4603966426713439'
-BASES=[BASE,'f35703054ce0696204963aa137e5f52a1fcede9c','7514b9af135a0f392654ac393bb374ee7772466c','d2e7bdebfe4837bc3f2986db7f7c20d16e8d8cad','98db27c0611b72807e6a032aa7eea2b869cfab3a','32b9df6e7c386ae5302e90504e40c07878d373ce','4f44149385cc3b75dbbddd80b5bed92a7b7337e1','c36a8c0054957a8e06d52d5a323d749a5c859a13','14ed214b8bb5b17ab6183c487abc7dc981171d9f','f2ca652c941a4627684875f2552143be30bb4c82','4732b3b083aef33a90cde0929368e1e59a837450','935ac9d03e8a0ef76749e9a906497d39d299fdd7','87fcaca8edddd737be409e697884502b82bd2289','64b4096e7ae23caafa2a64d4412d6d84a150ee28','16eef1b4344c9c7174c8ea69334e4b6695d42e51','6d469afbbf457de5d1606e5d5014067bf5d03205','7ddd0bdd88f74726fbb7fb3d4c0e4cd72a655946','faa47945bfc4bc797ccb56b242a9d83f14d88bda','8f2786cf02851e540d75193d4a298440bedb1f14','37c0610fda2ff510c66e5e918efc36f1cb6ef6e9','b98f3b2fe400bbe7a1db213d2992e9d940243578','fe73f788b24646b68a15d8785e2868fff43b9ddc']
+BASES=[BASE,'a025cb4c963ce3325209cde2ff3b5eab2b5377e7','f35703054ce0696204963aa137e5f52a1fcede9c','7514b9af135a0f392654ac393bb374ee7772466c','d2e7bdebfe4837bc3f2986db7f7c20d16e8d8cad','98db27c0611b72807e6a032aa7eea2b869cfab3a','32b9df6e7c386ae5302e90504e40c07878d373ce','4f44149385cc3b75dbbddd80b5bed92a7b7337e1','c36a8c0054957a8e06d52d5a323d749a5c859a13','14ed214b8bb5b17ab6183c487abc7dc981171d9f','f2ca652c941a4627684875f2552143be30bb4c82','4732b3b083aef33a90cde0929368e1e59a837450','935ac9d03e8a0ef76749e9a906497d39d299fdd7','87fcaca8edddd737be409e697884502b82bd2289','64b4096e7ae23caafa2a64d4412d6d84a150ee28','16eef1b4344c9c7174c8ea69334e4b6695d42e51','6d469afbbf457de5d1606e5d5014067bf5d03205','7ddd0bdd88f74726fbb7fb3d4c0e4cd72a655946','faa47945bfc4bc797ccb56b242a9d83f14d88bda','8f2786cf02851e540d75193d4a298440bedb1f14','37c0610fda2ff510c66e5e918efc36f1cb6ef6e9','b98f3b2fe400bbe7a1db213d2992e9d940243578','fe73f788b24646b68a15d8785e2868fff43b9ddc']
 NATIVE_URL='https://github.com/Fufi1925/Claudtix/releases/download/infynix-native-4e30506d/native-musl-x86_64.tar.gz'
 NATIVE_SHA='a5285ffe43328605642bb7d18a93812accb6fdb0a06165dc29913cddde9b1f1a'
 
@@ -182,12 +182,16 @@ def prepare(output):
     if native.count(needle)!=1:raise ValueError('Native starter shape changed; review security update hook')
     # Complete source update BEFORE dependency fingerprinting/installation.
     # Never start the security code on the old vulnerable dependency set.
-    native=native.replace(needle,'    cpu_apply_update(project)\n'+needle)
+    native=native.replace(needle,'    pending_security = prepare_security_environment(project)\n    cpu_apply_update(project)\n'+needle)
+    install="    subprocess.run([sys.executable,str(starter),'--install'], check=True)\n"
+    if native.count(install)!=1:raise ValueError('Native install hook changed; review security activation')
+    native=native.replace(install,install+'    activate_security_environment(project, pending_security)\n')
+    security=(ROOT/'hosting/cpu_fix/security_bootstrap.py').read_text()
     tls=(ROOT/'hosting/cpu_fix/tls_bootstrap.py').read_text()
     needle="    print(f'[CloudTIX] Projektordner: {project}', flush=True)"
     if native.count(needle)!=1:raise ValueError('Native project hook changed; review TLS activation')
     native=native.replace(needle,needle+'\n    configure_api_tls(project)')
-    entry=updater+'\n\n'+tls+'\n\n'+native
+    entry=security+'\n\n'+updater+'\n\n'+tls+'\n\n'+native
     compile(entry,'start.py','exec');(output/'start.py').write_text(entry)
     (output/'SHA256SUMS.txt').write_text(''.join(hashlib.sha256(p.read_bytes()).hexdigest()+'  '+p.name+'\n' for p in [archive,output/'start.py']))
     metadata={'tag':tag,'commit':commit,'base':BASE,'bases':BASES,'patch_sha256':sha,'files':FILES,'native_reused':NATIVE_URL}
@@ -197,6 +201,8 @@ def prepare(output):
         'Bei bestehenden Installationen die bisherigen Sicherheitsvariablen und das TLS-Zertifikat behalten. Fuer bisher unvollstaendige Sicherheitskonfigurationen gilt docs/SECURITY_MIGRATION.md. Die persoenliche start.py gehoert direkt nach /home/container/start.py. MAIN FILE bleibt start.py; '
         'Python 3.11 und die vorhandene native Laufzeit behalten. Das eingebettete, gepruefte Quellupdate '
         'sichert bekannte Originalquellen unter .cpu-source-backups; ENV und Datenbanken bleiben erhalten. '
+        'Bereits eingeschriebene Schluessel aus .security-start/active.json werden ohne Rotation geladen; '
+        'der allgemeine Starter enthaelt keine persoenlichen Secrets und erzeugt keine Ersatzschluessel. '
         'Fuer Vercel-HTTPS wird daraus ausserhalb von Git eine private Startdatei mit '
         'hosting/cpu_fix/prepare_tls_entry.py erstellt. Diese private Datei niemals veroeffentlichen. '
         'Vercel erhaelt nur API_BASE_URL und das oeffentliche BACKEND_TLS_CA_CERT. '

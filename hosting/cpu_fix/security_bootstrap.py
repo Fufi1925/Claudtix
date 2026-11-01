@@ -1,4 +1,8 @@
-"""Inlined only into a personal starter; no real keys belong in this module."""
+"""Restore host-private identities; personal enrollment remains explicit.
+
+Generic update starters carry no keys. They can reuse an already enrolled
+private registry, never create a replacement identity on their own.
+"""
 import base64
 import hashlib
 import importlib.util
@@ -127,31 +131,40 @@ def _legacy_ring(raw, previous, current):
 
 
 def prepare_security_environment(project):
-    if not SECURITY_BUNDLE:
-        return None
-    try:
-        proposed = json.loads(base64.b64decode(SECURITY_BUNDLE, validate=True))
-    except (ValueError, UnicodeError):
-        raise ValueError('Persoenliches Sicherheitspaket ungueltig.') from None
-    if not isinstance(proposed, dict) or set(proposed) != set(SECURITY_KEYS) or any(not isinstance(x, str) for x in proposed.values()):
-        raise ValueError('Persoenliches Sicherheitspaket unvollstaendig.')
-    identity = hashlib.sha256(json.dumps(proposed, sort_keys=True).encode()).hexdigest()
+    proposed = None
+    identity = None
+    if SECURITY_BUNDLE:
+        try:
+            proposed = json.loads(base64.b64decode(SECURITY_BUNDLE, validate=True))
+        except (ValueError, UnicodeError):
+            raise ValueError('Persoenliches Sicherheitspaket ungueltig.') from None
+        if not isinstance(proposed, dict) or set(proposed) != set(SECURITY_KEYS) or any(not isinstance(x, str) for x in proposed.values()):
+            raise ValueError('Persoenliches Sicherheitspaket unvollstaendig.')
+        identity = hashlib.sha256(json.dumps(proposed, sort_keys=True).encode()).hexdigest()
     directory = project / '.security-start'
     _private_path(directory, directory=True)
     marker = directory / 'active.json'
     _private_path(marker)
     if marker.exists():
         saved = _read_private_json(marker)
-        if saved.get('version') != 1 or saved.get('proposal_sha256') != identity:
+        fingerprint = saved.get('proposal_sha256')
+        if saved.get('version') != 1 or not isinstance(fingerprint, str) or len(fingerprint) != 64 or any(c not in '0123456789abcdef' for c in fingerprint):
+            raise ValueError('Gespeicherte Sicherheitsidentitaet ungueltig; keine automatische Rotation.')
+        if identity is not None and fingerprint != identity:
             raise ValueError('Andere Sicherheitsidentitaet gespeichert; keine automatische Rotation.')
         if not isinstance(saved.get('values'), dict) or set(saved['values']) != set(SECURITY_KEYS) | set(SECURITY_RINGS):
             raise ValueError('Gespeicherte Sicherheitskonfiguration unvollstaendig.')
         if any(not isinstance(value, str) or len(value) > 20000 for value in saved['values'].values()):
             raise ValueError('Gespeicherte Sicherheitswerte ungueltig.')
-        for key in SECURITY_KEYS:
-            if key != 'OWNER_LOUCKUP_TOTP_SECRET' and saved['values'][key] != proposed[key]:
-                raise ValueError('Gespeicherter Schluessel passt nicht zum persoenlichen Starter.')
+        if proposed is not None:
+            for key in SECURITY_KEYS:
+                if key != 'OWNER_LOUCKUP_TOTP_SECRET' and saved['values'][key] != proposed[key]:
+                    raise ValueError('Gespeicherter Schluessel passt nicht zum persoenlichen Starter.')
         return saved
+    if proposed is None:
+        # No enrollment, no generated key and no fallback to another purpose's
+        # identity. The normal required-variable validation still applies.
+        return None
     old = read_previous_security(project)
     values = dict(proposed)
     # Preserve an already enrolled authenticator, and do not add maintenance owners.

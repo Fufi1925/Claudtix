@@ -13,7 +13,10 @@ def prepare(starter, secrets_file, output):
     source = Path(starter).read_text()
     if source.count('    cpu_apply_update(project)\n') != 1 or source.count('    subprocess.run([sys.executable,str(starter),\'--install\'], check=True)\n') != 1:
         raise ValueError('Expected verified Infynix security starter; no output created')
-    if 'SECURITY_BUNDLE' in source:
+    bundled = 'SECURITY_BUNDLE' in source
+    if bundled and (source.count("SECURITY_BUNDLE = ''") != 1 or
+                    source.count('    pending_security = prepare_security_environment(project)\n') != 1 or
+                    source.count('    activate_security_environment(project, pending_security)\n') != 1):
         raise ValueError('Starter is already personalized; existing file retained')
     spec = importlib.util.spec_from_file_location('starter_security_module', ROOT / 'hosting/cpu_fix/security_bootstrap.py')
     module = importlib.util.module_from_spec(spec); spec.loader.exec_module(module)
@@ -24,12 +27,17 @@ def prepare(starter, secrets_file, output):
     validator = importlib.util.module_from_spec(spec); spec.loader.exec_module(validator)
     validator.validate_values(registry, list(module.SECURITY_KEYS))
     bundle = base64.b64encode(json.dumps(registry, sort_keys=True).encode()).decode()
-    bootstrap = (ROOT / 'hosting/cpu_fix/security_bootstrap.py').read_text()
-    bootstrap = bootstrap.replace("SECURITY_BUNDLE = ''", 'SECURITY_BUNDLE = ' + repr(bundle))
-    source = source.replace('    cpu_apply_update(project)\n', '    pending_security = prepare_security_environment(project)\n    cpu_apply_update(project)\n')
-    install = "    subprocess.run([sys.executable,str(starter),'--install'], check=True)\n"
-    source = source.replace(install, install + '    activate_security_environment(project, pending_security)\n')
-    source = bootstrap + '\n\n' + source
+    if bundled:
+        source = source.replace("SECURITY_BUNDLE = ''", 'SECURITY_BUNDLE = ' + repr(bundle))
+    else:
+        # Compatibility with verified starters produced before registry restore
+        # became part of every generic update starter.
+        bootstrap = (ROOT / 'hosting/cpu_fix/security_bootstrap.py').read_text()
+        bootstrap = bootstrap.replace("SECURITY_BUNDLE = ''", 'SECURITY_BUNDLE = ' + repr(bundle))
+        source = source.replace('    cpu_apply_update(project)\n', '    pending_security = prepare_security_environment(project)\n    cpu_apply_update(project)\n')
+        install = "    subprocess.run([sys.executable,str(starter),'--install'], check=True)\n"
+        source = source.replace(install, install + '    activate_security_environment(project, pending_security)\n')
+        source = bootstrap + '\n\n' + source
     compile(source, 'start.py', 'exec')
     target = Path(output)
     if target.exists() or target.is_symlink():

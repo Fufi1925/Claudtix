@@ -44,6 +44,14 @@ ersetzt die vorhandene `/home/container/start.py`; `MAIN_FILE=start.py` bleibt.
 Danach den Hauptbot neu starten. Der Starter enthält das geprüfte Quellupdate
 und benötigt keinen separaten ZIP-Upload. Sicherheitsvariablen, private
 TLS-Dateien, Datenbanken und vorhandene Nutzerkonfiguration bleiben erhalten.
+Eine bereits eingerichtete private Sicherheitskonfiguration unter
+`.security-start/active.json` wird auch mit dem allgemeinen Update-Starter
+wieder geladen. Dafür werden keine neuen Schlüssel erzeugt und bestehende
+Schlüssel nicht rotiert. Die Schlüssel werden vor der Pflichtvariablenprüfung,
+aber erst nach erfolgreichem Quellupdate und erfolgreicher Abhängigkeitsprüfung
+in den Prozess übernommen.
+Falls keine solche Konfiguration existiert, gelten weiterhin die bestehenden
+Pflichtvariablen; der Starter erfindet keinen Ersatzschlüssel.
 Unbekannt veränderte Quellen werden vor dem Schreiben abgewiesen und bekannte
 Originalquellen vorher unter `.cpu-source-backups` gesichert.
 
