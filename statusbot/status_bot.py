@@ -53,6 +53,7 @@ except ModuleNotFoundError as error:
     install_vr_presence = run_path(str(Path(__file__).resolve().parent.parent / "bot/utils/gateway_presence.py"))["install"]
 
 import history
+import component_history
 from view import HistoryView, IncidentView
 from service_errors import MainServiceError
 from status_text import duration, timestamp
@@ -232,6 +233,7 @@ class StatusBot(discord.Client):
         self.tree = discord.app_commands.CommandTree(self)
         self.session: aiohttp.ClientSession | None = None
         self.health = Health()
+        self.components: dict = {}
         self.stats = None
         self._emoji_task = None
         self.consecutive_failures = 0
@@ -629,6 +631,31 @@ class StatusBot(discord.Client):
                 pass
         return health
 
+    async def check_components(self, health: Health) -> dict:
+        """Keep host transport, website, API authentication and Discord distinct."""
+        checked_at = time.time()
+        components = {
+            "server": {"state": "unknown" if not MAIN_URL else "operational" if health.reachable else "down", "checked_at": health.checked_at, "latency_ms": health.latency_ms},
+            "bot": {"state": "unknown" if not health.reachable else "operational" if health.bot_ready else "degraded", "checked_at": health.checked_at},
+            "api": {"state": "operational" if self.stats is not None else "degraded" if health.reachable and os.getenv("DASHBOARD_API_KEY") else "unknown", "checked_at": checked_at},
+            "website": {"state": "unknown", "checked_at": checked_at},
+        }
+        if self.session is not None and WEBSITE_URL:
+            started = time.perf_counter()
+            try:
+                async with self.session.get(f"{WEBSITE_URL}/api/health", timeout=aiohttp.ClientTimeout(total=5)) as response:
+                    try:
+                        payload = await response.json()
+                    except (ValueError, aiohttp.ContentTypeError):
+                        payload = {}
+                    components["website"] = {"state": "operational" if response.status == 200 and payload.get("status") == "ok" else "degraded", "checked_at": time.time(), "latency_ms": round((time.perf_counter() - started) * 1000)}
+            except Exception:
+                components["website"] = {"state": "down", "checked_at": time.time()}
+        if self.maintenance:
+            for component in ("server", "api", "bot"):
+                components[component]["state"] = "maintenance"
+        return components
+
     # ── the message ──────────────────────────────────────────────
 
     def build_view(self, partner_server: str = "") -> discord.ui.LayoutView:
@@ -911,6 +938,8 @@ class StatusBot(discord.Client):
                     self.consecutive_failures += 1
 
                 self.health = health
+                self.components = await self.check_components(health)
+                await asyncio.to_thread(component_history.record, self.components)
 
                 # A single miss is not an outage. Only call it down once
                 # it has failed several times in a row, or a deploy of
@@ -1234,6 +1263,7 @@ async def start_web(bot: "StatusBot") -> "aiohttp.web.AppRunner":
                 "maintenance": bot.maintenance,
                 "maintenance_note": bot.maintenance_note,
                 "brand": BRAND,
+                "components": getattr(bot, "components", {}),
                 "main": {
                     "reachable": health.reachable,
                     "bot_ready": health.bot_ready,
@@ -1285,6 +1315,7 @@ async def start_web(bot: "StatusBot") -> "aiohttp.web.AppRunner":
         return web.json_response(
             {
                 "hours": hours,
+                "components": await asyncio.to_thread(component_history.daily, max(1, (hours + 23) // 24)),
                 "slots": history.buckets(hours=hours, count=count),
                 "uptime": history.summary(),
                 "errors": history.error_summary(hours=hours),

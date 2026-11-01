@@ -1,9 +1,14 @@
 import { backendApiBaseUrl, backendFetch } from "@/lib/backend-url";
 /** Default is process liveness; an explicit probe exposes readiness booleans only. */
 export const dynamic = "force-dynamic";
-
-let completed: { key: string; expires: number; value: { ready: boolean; authenticated: boolean; milliseconds: number } } | undefined;
-let pending: { key: string; task: Promise<{ ready: boolean; authenticated: boolean; milliseconds: number }> } | undefined;
+type Probe = {
+  ready: boolean;
+  authenticated: boolean;
+  reachable: boolean;
+  milliseconds: number;
+};
+let completed: { key: string; expires: number; value: Probe } | undefined;
+let pending: { key: string; task: Promise<Probe> } | undefined;
 
 export async function GET(request: Request) {
   if (new URL(request.url).searchParams.get("backend") === "1") {
@@ -14,17 +19,32 @@ export async function GET(request: Request) {
       if (!pending || pending.key !== key) {
         const task = (async () => {
           const started = performance.now();
-          try {
-            const [health, preview] = await Promise.all([
-              backendFetch(`${new URL(base).origin}/health`, { signal: AbortSignal.timeout(3000) }),
-              backendFetch(`${base}/bot/premium-preview`, { headers: { Authorization: `Bearer ${secret}` }, signal: AbortSignal.timeout(3000) }),
-            ]);
-            const body = health.ok ? await health.json() : {};
-            await preview.body?.cancel();
-            return { ready: health.ok && body.bot_ready === true, authenticated: preview.ok, milliseconds: Math.round(performance.now() - started) };
-          } catch {
-            return { ready: false, authenticated: false, milliseconds: Math.round(performance.now() - started) };
+          const [health, preview] = await Promise.allSettled([
+            backendFetch(`${new URL(base).origin}/health`, {
+              signal: AbortSignal.timeout(3000),
+            }),
+            backendFetch(`${base}/bot/premium-preview`, {
+              headers: { Authorization: `Bearer ${secret}` },
+              signal: AbortSignal.timeout(3000),
+            }),
+          ]);
+          let ready = false;
+          if (health.status === "fulfilled") {
+            try {
+              const body = await health.value.json();
+              ready = health.value.ok && body.bot_ready === true;
+            } catch {
+              /* Malformed health is not ready. */
+            }
           }
+          if (preview.status === "fulfilled")
+            await preview.value.body?.cancel();
+          return {
+            ready,
+            reachable: health.status === "fulfilled",
+            authenticated: preview.status === "fulfilled" && preview.value.ok,
+            milliseconds: Math.round(performance.now() - started),
+          };
         })();
         pending = { key, task };
       }
@@ -34,9 +54,22 @@ export async function GET(request: Request) {
       if (pending === running) pending = undefined;
     }
     const value = completed.value;
-    return Response.json({ status: value.ready && value.authenticated ? "ok" : "unavailable", backend_ready: value.ready,
-      backend_authenticated: value.authenticated, backend_roundtrip_ms: value.milliseconds },
-      { status: value.ready && value.authenticated ? 200 : 503, headers: { "Cache-Control": "no-store" } });
+    return Response.json(
+      {
+        status: value.ready && value.authenticated ? "ok" : "unavailable",
+        backend_ready: value.ready,
+        backend_reachable: value.reachable,
+        backend_authenticated: value.authenticated,
+        backend_roundtrip_ms: value.milliseconds,
+      },
+      {
+        status: value.ready && value.authenticated ? 200 : 503,
+        headers: { "Cache-Control": "no-store" },
+      },
+    );
   }
-  return Response.json({ status: "ok" }, { headers: { "Cache-Control": "no-store" } });
+  return Response.json(
+    { status: "ok" },
+    { headers: { "Cache-Control": "no-store" } },
+  );
 }

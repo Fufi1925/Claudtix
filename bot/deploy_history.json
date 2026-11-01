@@ -1,6 +1,12 @@
 {
  "commits": [
   {
+   "commit": "8e2828e1c8a2a41f9ca6c14083dbca9298e6ef48",
+   "at": "1793499198",
+   "subject": "Mobilen Homepage-Einstieg an die gewünschte Bildvorlage anpassen",
+   "body": "Auf Handys stehen Überschrift, Beschreibung und beide Aktionsbuttons wieder\ndirekt unter der Navigation. Darunter folgen das Logo, drei sichtbare\nschwebende Funktionskarten und der vollständige CloudTIX-Schriftzug mit dem\nursprünglichen dunklen Verlauf. Die vorher vorangestellte bildschirmfüllende\nLogo-Fläche entfällt. Badge und zusätzlicher Scrollhinweis sind mobil\nverborgen, beide Aktionsbuttons bleiben auch bei 320 Pixel Breite nebeneinander\nund mindestens 45 Pixel hoch. Kurze Displays können regulär zur Grafik scrollen.\n\nAusschließlich mobile CSS-Regeln bis 700 Pixel geändert. Desktop und die\nbereits korrigierte kompakte Handyvorschau bleiben erhalten. Ebenso bleiben\nautomatischer Vergleich, manuelle Auswahl und einmalige Zahlenanimation\nbestehen. Keine Pakete oder Produktionsschlüssel geändert.\n\nPrüfungen: erfolgreicher Produktionsbuild einschließlich TypeScript;\ngit diff --check. Chromium bei 320x568, 360x740, 390x844, 430x932,\n768x1024 und 1440x1000, Deutsch/Englisch und reduzierte Touch-Bewegung.\nÜberschrift mobil bei y=92, Buttons auf allen Handygrößen im ersten\nBildschirm, gesamte Logo-Grafik bei 390x844 bis y=673,5 sichtbar.\nAlle vier Kapitel, automatischer Vergleich mit erhaltener manueller Auswahl\nund Zahlenanimation über echten lokalen BFF mit isoliertem Testbackend\nbestanden. Keine JavaScript-Fehler oder horizontales Überlaufen.\nRoot 200 und Testroute 308 geprüft. Details im Bericht\nanalysis/new-homepage/mobile-reference-verification.md.\n\n```diff\n- Auf Handys stand zuerst eine bildschirmfüllende Logo-Fläche vor dem Einführungstext.\n- Die schwebenden Funktionskarten waren dort ausgeblendet.\n+ Überschrift, Beschreibung und beide Buttons stehen direkt unter der Navigation.\n+ Darunter folgen Logo, drei schwebende Karten und CloudTIX-Schriftzug wie in der Bildvorlage.\n+ Der Einstieg wurde auf mehreren Handygrößen sowie auf Tablet und Desktop geprüft.\n```"
+  },
+  {
    "commit": "0e851c87559ce28c510c02ea39ef021f418a52a8",
    "at": "1793498493",
    "subject": "Neue Homepage veröffentlichen und mobile Bedienung verbessern",

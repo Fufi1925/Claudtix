@@ -264,7 +264,7 @@ export const LINK_PREVIEW_PAGES: LinkPreviewPage[] = [
     label: "Systemstatus",
     title: "CloudTIX Systemstatus",
     description:
-      "Prüfe den aktuellen Botstatus und die Herkunft der Messwerte. Ein unabhängiger Verlauf erscheint, wenn Messdaten verfügbar sind; eine Direktprüfung wird gesondert gekennzeichnet.",
+      "Server, Website, API und Discord-Bot im Überblick: aktueller Status, tägliche Verfügbarkeit und Messabdeckung für 7, 30 oder 90 Tage. Fehlende Messungen bleiben sichtbar.",
     highlights: ["Systemzustand", "Verlauf", "Verfügbarkeit"],
     image: {
       heading: "Was läuft gerade?",

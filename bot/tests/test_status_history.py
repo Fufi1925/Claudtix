@@ -147,7 +147,7 @@ def test_history():
         body = source.split("async def watch_loop")[1]
         check("and the loop only records on a change",
               "history.record(new_state" in body
-              and body.index("history.record") > body.index("if new_state != self.state"),
+              and body.index("history.record(new_state") > body.index("if new_state != self.state"),
               "recording every poll is 2,880 rows a day to say nothing "
               "happened")
     finally:
@@ -504,44 +504,10 @@ def test_status_page():
     check("the fetch cannot hang the page",
           "AbortSignal.timeout" in route, "")
 
-    # The failure that matters most. Checked on the branch, not just
-    # the string: the message can sit in the file while the `if` that
-    # reaches it has been removed, which is exactly what slipped past
-    # the first version of this test.
-    check("an unreachable service says so",
-          "Status nicht abrufbar" in live,
-          "a status page that claims 'all fine' because it reached "
-          "nothing is the one thing it must never do")
-    check("and there is a branch that actually reaches that message",
-          re.search(r"if\s*\(\s*!\s*erreichbar\s*\|\|\s*!\s*zustand\s*\)", live)
-          is not None,
-          "the text is worthless if nothing renders it")
-    # Whitespace collapsed before searching: the formatter breaks lines
-    # wherever it likes, so a phrase search fails on prose that is
-    # perfectly correct. Fourth time this has bitten in this project --
-    # and this time with a new twist: the sentence is split across
-    # concatenated JS strings (`"..." + "..."`), so the join has to be
-    # undone as well or half the phrase is never adjacent to the other.
-    zusammen = re.sub(r'"\s*\+\s*"', "", live)
-    prose = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", zusammen))
-    check("and does not blame the bot for it",
-          "kann auch der Wächter selbst sein" in prose,
-          "the watcher being down says nothing about the bot")
-
-    check("unchecked rows are grey, not red",
-          '"unbekannt"' in live,
-          "red claims we looked; we did not")
-    check("the uptime section is conditional",
-          "uptime?.known" in live,
-          "no record means no percentage")
-    check("a partial record is labelled",
-          "seit Beginn der Aufzeichnung" in live, "")
-
-    # Neu und der eigentliche Grund fuer den Umbau: eine Statusseite,
-    # die man waehrend einer Stoerung offen laesst, muss mitlaufen.
-    check("and it keeps itself up to date",
-          "setInterval(() => ladeZustand(), INTERVALL_MS)" in live,
-          "a page that stands still still says 'outage' an hour later")
+    # Failure, stale-data, partial-coverage and refresh behavior is now exercised
+    # against real values in dashboard/tests/status-components.test.cjs and the
+    # browser verification. Do not pin this Python wiring check to old React
+    # variable names or German presentation strings.
 
 
 def main():

@@ -216,3 +216,31 @@ eigene Symbole bleiben nutzbar. Standardmäßig ist die Übernahme aktiv.
   auf „Wird geprüft".
 - **Kanal nicht sichtbar** → steht im Log. Meist ist der Bot nicht auf
   dem Server oder darf den Kanal nicht sehen.
+
+## Tagesverlauf der öffentlichen Statusseite
+
+Die Website `/status` zeigt Server, Website, API und Discord-Bot getrennt.
+`/status.json` liefert dafür `components` mit aktuellem Zustand und Prüfzeit.
+`/history.json?hours=720` beziehungsweise `hours=2160` enthält zusätzlich
+UTC-Tageswerte je Komponente; bestehende `slots` bleiben kompatibel.
+
+Der Statusdienst schreibt in dieselbe Datei unter `STATUS_DATA_DIR` eine neue
+Tabelle `component_samples`. Bestehende Daten und Discord-Panels bleiben erhalten.
+Er speichert Zustandswechsel sofort und unveränderte Zustände höchstens alle
+`STATUS_SAMPLE_SECONDS` (Standard 300 Sekunden). Alte Beobachtungen verfallen
+nach zwei solchen Intervallen; eine Überwachungslücke wird nicht als Uptime
+gezählt. Tageswerte gewichten Zeit statt Anzahl der Stichproben. Prozentwerte
+beziehen sich auf beobachtete Zeit; die Website zeigt zusätzlich Messabdeckung.
+Die Aufbewahrung richtet sich nach `STATUS_HISTORY_KEEP_DAYS` (Standard 90).
+
+`WEBSITE_URL` muss auf die öffentliche Website zeigen, aktuell
+`https://cloudtix.vercel.app`. Der Web-Dienst wird über `/api/health` separat
+geprüft. `MAIN_BOT_URL` zeigt auf den Bot-Server, `DASHBOARD_API_KEY` ermöglicht
+die authentifizierte API-Prüfung. Es kommen keine neuen Secrets hinzu.
+
+Zum Aktivieren des Verlaufs den unabhängigen Statusdienst mit diesem Stand
+aktualisieren, dauerhaften Speicher an `STATUS_DATA_DIR` anbinden und in Vercel
+`STATUS_BOT_URL` auf seine HTTPS-Adresse setzen. Ohne diesen Dienst bleibt die
+aktuelle Direktprüfung verfügbar; unbekannte Tage bleiben grau und erhalten
+keine erfundenen Verfügbarkeitsprozente. Frühere allgemeine Bot-Messwerte werden
+nicht rückwirkend zu Website-, API- oder Discord-Einzelmessungen umgedeutet.
