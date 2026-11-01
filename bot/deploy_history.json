@@ -1,6 +1,12 @@
 {
  "commits": [
   {
+   "commit": "3423c53336aeeba675a68b7919723a7309811672",
+   "at": "1793542790",
+   "subject": "Dezente vorbeiziehende Wolken im Homepage-Hintergrund",
+   "body": "Die Homepage erhaelt einen neu aufgebauten Wolkenhintergrund aus weichen,\nueberlagerten CSS-Verlaeufen. Drei unterschiedlich grosse Wolkenbaenke ziehen\nlangsam mit versetzten Startpositionen und Laufzeiten von 135 bis 190 Sekunden\nvon links nach rechts. Die Hintergrundebene bleibt beim Scrollen am Bildschirm\nund blendet an den oberen und unteren Raendern weich aus. Sie liegt hinter dem\nInhalt, nimmt keine Klicks entgegen und ist fuer Hilfstechnologien rein dekorativ.\n\nEs wird weder das vorhandene Banner noch ein anderes Bild, Video oder Canvas\nfuer diesen Hintergrund verwendet. Es gibt keine zusaetzlichen Medienabrufe und\nkeine neue JavaScript-Animationsschleife; Bewegung und Ausblendung erfolgen per\ntransform/opacity. Auf Handys sind nur zwei schwaechere Wolkenebenen sichtbar.\nDie bestehenden Homepage-Regeln pausieren die Wolken in versteckten Tabs und\nberuecksichtigen reduzierte Bewegung auf kleinen Touch-Geraeten. Desktop-\nAnimationen bleiben gemaess der gemeinsamen Bewegungsrichtlinie auch bei\nreduzierter Systembewegung aktiv. Bestehende Inhalte und Bedienablaeufe bleiben.\n\nPruefungen: TypeScript --noEmit erfolgreich und git diff --check ohne Fehler.\nEchter Chromium-Test der Homepage bei 1440 und 390 Pixeln, jeweils mit normaler\nund reduzierter Systembewegung: Animation bewegt sich tatsaechlich, kleine\nTouch-Geraete mit reduzierter Bewegung bleiben statisch, keine horizontale\nUeberbreite, Hintergrund bleibt beim Scrollen am Viewport, keine Interaktion\noder Medienelemente im Wolkenhintergrund und keine Browser-JavaScript-Fehler.\nScreenshots auf Desktop und Handy visuell geprueft: Text und Schaltflaechen bleiben\nlesbar, Wolken sind dezent sichtbar. Lokale Vorschau mit synthetischen Werten;\nProduktions-Build und Live-Pruefung werden beim Deployment separat kontrolliert.\n\n```diff\n- Die Homepage hatte keinen vorbeiziehenden Wolkenhintergrund.\n+ Neue, dezente CSS-Wolken bewegen sich langsam hinter dem Homepage-Inhalt.\n+ Auf Handys laufen weniger Ebenen; vorhandene Regeln zum Pausieren und zu reduzierter Bewegung bleiben aktiv.\n+ Der Effekt verwendet kein Banner und laedt keine zusaetzlichen Hintergrundmedien.\n```"
+  },
+  {
    "commit": "98e8d84f925af7676f15699d9c58f85cde05931a",
    "at": "1793541859",
    "subject": "Discord-Server-Lookup ohne zusaetzliche Hauptbot-Secrets verbinden",
