@@ -91,6 +91,27 @@ async def get_cloudtix_emojis(bot: "universitybot" = Depends(get_bot)):
     application_id = bot.application_id or (bot.user.id if bot.user else None)
     return catalog(application_id)
 
+_status_report_cache: tuple[float, dict] | None = None
+
+
+@router.get("/status-report", summary="Aggregate metrics for the independent status monitor")
+async def get_status_report(bot=Depends(get_bot)):
+    """API-key protected, counts only; no administrative actor impersonation."""
+    if not bot.is_ready():
+        raise HTTPException(503, "Bot is not ready yet.")
+
+    async def snapshot():
+        global _status_report_cache
+        if _status_report_cache and _status_report_cache[0] > time.monotonic():
+            return _status_report_cache[1]
+        from utils.status_report import overview
+        value = await overview(bot)
+        _status_report_cache = (time.monotonic() + 30, value)
+        return value
+
+    return await run_on_bot_loop(snapshot())
+
+
 @router.get("/status", response_model=BotStatus, summary="Get bot status", description="Returns real-time health metrics, latency, and scale information.")
 async def get_status(bot: "universitybot" = Depends(get_bot)):
     """

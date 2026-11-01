@@ -33,6 +33,7 @@ server counts are fetched from the main service. No customer records are copied.
 from __future__ import annotations
 
 import asyncio
+import math
 import os
 import re
 import sys
@@ -500,7 +501,7 @@ class StatusBot(discord.Client):
         if not MAIN_URL:
             print(
                 "[status] Monitoring uses the website readiness proxy. "
-                "Optional direct statistics/lookup need MAIN_BOT_URL and DASHBOARD_API_KEY."
+                "Aggregate statistics also use the website; optional direct lookup needs MAIN_BOT_URL and DASHBOARD_API_KEY."
             )
         if not STATUS_CHANNEL_ID:
             print(
@@ -640,7 +641,7 @@ class StatusBot(discord.Client):
         self.stats = None
         if health.reachable:
             try:
-                self.stats = await self.main_request("admin/status-report")
+                self.stats = await self.main_request("bot/status-report")
             except Exception:
                 pass
         return health
@@ -651,6 +652,7 @@ class StatusBot(discord.Client):
         health.checked_at = time.time()
         health.proxy_components = {}
         self.stats = None
+        stats_task = asyncio.create_task(self.website_metrics())
         started = time.perf_counter()
         try:
             async with self.session.get(f"{WEBSITE_URL}/api/health?backend=1", timeout=REQUEST_TIMEOUT) as response:
@@ -674,7 +676,29 @@ class StatusBot(discord.Client):
         except Exception as err:
             health.error = type(err).__name__
             health.proxy_components = {"website": {"state": "down", "checked_at": time.time()}}
+        finally:
+            try:
+                self.stats = await stats_task
+            finally:
+                if not stats_task.done():
+                    stats_task.cancel()
+                    await asyncio.gather(stats_task, return_exceptions=True)
         return health
+
+    async def website_metrics(self) -> dict | None:
+        """Read real aggregate metrics via the website's authenticated backend link."""
+        try:
+            async with self.session.get(f"{WEBSITE_URL}/api/status/metrics", timeout=REQUEST_TIMEOUT) as response:
+                value = await response.json()
+                metrics = value.get("metrics")
+                if response.status != 200 or not isinstance(metrics, dict):
+                    return None
+                fields = ("servers", "users", "shards", "actions", "discord_latency_ms", "cpu_threads",
+                          "memory_mb", "uptime_seconds", "accounts", "panel_actions", "captured_at")
+                return {key: number for key in fields if isinstance(number := metrics.get(key), (int, float))
+                        and not isinstance(number, bool) and math.isfinite(number) and number >= 0}
+        except Exception:
+            return None
 
     async def check_components(self, health: Health) -> dict:
         """Keep host transport, website, API authentication and Discord distinct."""

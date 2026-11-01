@@ -62,7 +62,7 @@ const STATES: Record<ServiceState, [string, string]> = {
 async function read<T>(url: string, signal: AbortSignal): Promise<T> {
   const response = await fetch(url, {
     cache: "no-store",
-    signal: AbortSignal.any([signal, AbortSignal.timeout(6000)]),
+    signal: AbortSignal.any([signal, AbortSignal.timeout(8000)]),
   });
   if (!response.ok) throw Error("Unavailable");
   const payload = await response.json();

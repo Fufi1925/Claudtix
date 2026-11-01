@@ -102,6 +102,13 @@ Ohne weitere Einstellungen fragt der zweite Server die oeffentliche
 Bereitschaftspruefung der Website unter `/api/health?backend=1` ab. Dort werden
 Website, Bot-Server, API-Anmeldung und Discord-Bereitschaft getrennt gemeldet.
 Dafuer muessen keine Hauptbot-Secrets auf den Statusserver kopiert werden.
+Die echten Gesamtstatistiken fuer das Discord-Panel kommen parallel ueber
+`/api/status/metrics` der Website. Diese Route liest mit dem vorhandenen
+Website-Schluessel ausschliesslich Zahlen vom Hauptbot (`/bot/status-report`).
+Nach einem Update deshalb auch den Hauptbot neu starten; aeltere Versionen
+liefern uebergangsweise Server-/Nutzerzahlen und Discord-Ping, aber keine
+Prozesswerte wie RAM und Laufzeit. Ein Statistikfehler beendet die unabhaengige
+Verfuegbarkeitsaufzeichnung nicht.
 Ist die Website selbst nicht erreichbar, bleiben die dahinterliegenden
 Backend-Zustaende unbekannt; daraus wird kein angeblicher Bot-Ausfall erfunden.
 

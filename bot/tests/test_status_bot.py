@@ -72,6 +72,24 @@ class Handler(BaseHTTPRequestHandler):
         pass
 
     def do_GET(self):
+        if self.path.startswith('/api/health'):
+            body = {"backend_reachable": True, "backend_ready": True, "backend_authenticated": True}
+            code = 200
+        elif self.path == '/api/status/metrics':
+            body = {"metrics": {"servers": 127, "users": 8217, "memory_mb": 350.5,
+                                "cpu_threads": 8, "uptime_seconds": 120, "accounts": 50,
+                                "shards": 1, "actions": 900, "panel_actions": 70,
+                                "discord_latency_ms": 109.2, "captured_at": time.time(),
+                                "private_extra": "must not reach the panel"}}
+            code = 503 if MODE['value'] == 'metrics-down' else 200
+        else:
+            return self.main_health()
+        self.send_response(code)
+        self.send_header('Content-Type', 'application/json')
+        self.end_headers()
+        self.wfile.write(json.dumps(body).encode())
+
+    def main_health(self):
         mode = MODE["value"]
         if mode == "ok":
             body, code = {"status": "ok", "bot_ready": True,
@@ -233,6 +251,21 @@ async def run_checks():
         check("and is still counted as reachable", health.reachable is True,
               "503 means it answered; treating that as down would call "
               "every deploy an outage")
+
+        original_main, original_website = sb.MAIN_URL, sb.WEBSITE_URL
+        sb.MAIN_URL, sb.WEBSITE_URL = '', original_main
+        try:
+            health = await bot.check()
+            check('website mode supplies actual process and community statistics',
+                  bot.stats.get('servers') == 127 and bot.stats.get('memory_mb') == 350.5 and 'private_extra' not in bot.stats)
+            panel = render(__import__('view').StatusView(brand='CloudTIX', state='online', health=health,
+                                                       since=time.time(), stats=bot.stats))
+            check('website metrics render in the real Discord panel', 'Unavailable' not in panel and '127' in panel)
+            MODE['value'] = 'metrics-down'
+            health = await bot.check()
+            check('metric failure neither invents zero nor takes readiness offline', bot.stats is None and health.state == 'online')
+        finally:
+            sb.MAIN_URL, sb.WEBSITE_URL = original_main, original_website
 
         server.shutdown()
         server.server_close()

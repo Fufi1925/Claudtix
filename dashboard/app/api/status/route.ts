@@ -5,8 +5,10 @@ import { GET as backendHealth } from "../health/route";
 const STATUS_BOT_URL = (process.env.STATUS_BOT_URL || "")
   .trim()
   .replace(/\/$/, "");
-// Leave room for the bounded backend probe inside the browser's 5s deadline.
-const TIMEOUT_MS = 1500;
+// TLS handshakes to an independent host need room on a cold function start.
+// The browser also leaves time for the bounded direct backend probe.
+const TIMEOUT_MS = 3000;
+let lastMonitorWarning = 0;
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
 const response = (value: unknown) =>
@@ -154,8 +156,15 @@ export async function GET(request: NextRequest) {
           },
         });
     }
-  } catch {
-    /* Never expose internal monitor addresses or transport errors. */
+  } catch (error) {
+    // Server logs must distinguish a missing CA from a timeout. Do not log
+    // URLs, certificates or arbitrary upstream error messages.
+    if (Date.now() - lastMonitorWarning > 60_000) {
+      lastMonitorWarning = Date.now();
+      const failure = error as { name?: string; cause?: { code?: string } };
+      const code = failure.cause?.code || failure.name || "unknown";
+      console.warn("[status-monitor] unavailable", /^[A-Za-z0-9_]{1,64}$/.test(code) ? code : "transport");
+    }
   }
   return direct(request, history, hours);
 }

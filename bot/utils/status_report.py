@@ -42,8 +42,9 @@ async def overview(bot):
     except Exception:
         actions = None
     latency = bot.latency
+    guilds = getattr(getattr(bot, '_connection', None), 'guilds', bot.guilds)
     return {
-        'servers': len(bot.guilds), 'users': sum(g.member_count or 0 for g in bot.guilds),
+        'servers': len(guilds), 'users': sum(g.member_count or 0 for g in guilds),
         'shards': len(getattr(bot, 'shards', {}) or {}) or 1,
         'actions': actions, 'discord_latency_ms': round(latency * 1000, 1) if math.isfinite(latency) else None,
         'cpu_threads': psutil.cpu_count(), 'memory_mb': round(process.memory_info().rss / 1024**2, 2),

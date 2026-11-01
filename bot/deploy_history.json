@@ -1,6 +1,12 @@
 {
  "commits": [
   {
+   "commit": "5d818b6d302a07f81af5d9a9cb1ef05ebdad5716",
+   "at": "1793537547",
+   "subject": "GitHub-Statusstarter fuer das private Repository authentifizieren",
+   "body": "Der echte Downloadtest nach dem ersten Push zeigte, dass Fufi1925/Claudtix\nprivat ist. Der direkte Codeload-Abruf lieferte 404; die authentifizierte\nGitHub-API liefert das Archiv erfolgreich. Die vorherige Annahme eines\noeffentlich lesbaren Repositorys ist damit korrigiert.\n\nDer Starter nutzt nun den commitgebundenen GitHub-API-Archivabruf. GITHUB_TOKEN\nkann im Panel oder der vorhandenen status-config.json gesetzt werden; es werden\nnur Leserechte fuer das Repository benoetigt. Der Token wird nicht geloggt,\nausschliesslich an api.github.com gesendet, bei einem Wechsel der Origin aus\nWeiterleitungsanfragen entfernt und nicht an die laufende Bot-Umgebung\nweitergegeben. Weiterleitungen sind auf HTTPS und bekannte GitHub-Hosts\nbeschraenkt. CA-/TLS-Pruefungen bleiben aktiv.\n\nDie Rootverzeichnisse der API-Archive werden gegen denselben angefragten Commit\nvalidiert. Atomare Updates, Erhalt lokaler Dateien und der gepruefte Offline-\nFallback bleiben erhalten. Anleitung und Fehlermeldung benennen den fuer das\nprivate Repository erforderlichen Read-only-Token, statt einen anonymen Abruf\nzu versprechen.\n\nPruefungen: 14 Update-/Hosting-/Tagesmessungstests bestanden, einschliesslich\nToken-Scoping, Entfernen des Authorization-Headers bei Originwechsel,\nAblehnung fremder Redirects, API-Archivformat und Ausschluss des Tokens aus\nder Runtime-Konfiguration. Ruff F/E9 und git diff --check erfolgreich.\nTatsaechliches 89-MB-Archiv ueber die GitHub-API abgerufen und dessen passender\nCommit-Root geprueft. Dabei wurde der Zugriff dieser Arbeitsumgebung genutzt;\nkeine verbundenen Zugangsdaten werden in die Startdatei exportiert. Echte\nHTTPS-Starts aus dem veroeffentlichten Stand folgen als separater Laufzeittest.\n\n```diff\n- Der direkte Archivabruf funktionierte fuer das private Repository nicht.\n- Die Anleitung ging irrtuemlich von einem oeffentlich lesbaren Repository aus.\n+ Der Starter verwendet den GitHub-API-Archivabruf mit einem lokalen Read-only-GITHUB_TOKEN.\n+ Zugangsdaten bleiben auf die GitHub-API begrenzt und werden nicht an den Statusbot weitergereicht.\n+ Commit-Pruefung, lokale Daten und atomare Updates bleiben erhalten.\n```"
+  },
+  {
    "commit": "aeeef58f6064cfd511671eecbd6d857488362340",
    "at": "1793537167",
    "subject": "Statusbot mit einer Startdatei direkt aus kostenlos aktualisieren",
