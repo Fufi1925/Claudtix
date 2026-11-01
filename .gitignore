@@ -56,6 +56,7 @@ npm-debug.log*
 *.tar
 *.tar.gz
 *.zip
+!website-vergleiche/2026-11-01/CloudTIX-PC-Vorher-Nachher.zip
 
 # Large assets (optional - uncomment if needed)
 # bot/assets/*.png
