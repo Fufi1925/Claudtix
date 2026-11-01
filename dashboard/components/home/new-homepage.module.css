@@ -358,8 +358,8 @@
 }
 .story {
   position: relative;
-  height: 340svh;
-  min-height: 2300px;
+  height: 220svh;
+  min-height: 1450px;
   scroll-margin-top: 86px;
   overflow-anchor: none;
 }
@@ -446,6 +446,9 @@
   border-radius: 3px;
   background: #252525;
   transition: background 0.3s;
+}
+.chapterLabel {
+  display: none;
 }
 .chapterControls button[aria-current="step"] > span {
   background: #e2e2e2;
@@ -1099,6 +1102,14 @@
     inset 0 0 0 4px #ffffff02,
     0 15px 90px #ffffff03;
 }
+.comparisonCenter {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 1px;
+  height: 1px;
+  pointer-events: none;
+}
 .comparisonTabs {
   position: relative;
   z-index: 3;
@@ -1311,7 +1322,7 @@
   letter-spacing: -0.06em;
   font-variant-numeric: tabular-nums;
 }
-.stats span {
+.stats > div > span {
   color: #7b7b7b;
   font-size: 10px;
   margin-top: 8px;
@@ -1866,9 +1877,11 @@
 }
 @media (max-width: 700px) {
   .hero {
-    min-height: 790px;
-    padding-top: 55px;
-    padding-inline: 20px;
+    min-height: 0;
+    padding: 0 20px 48px;
+  }
+  .heroContent {
+    padding-top: 22px;
   }
   .heroBadge {
     font-size: 9px;
@@ -1903,15 +1916,17 @@
     margin-top: 17px;
   }
   .heroVisual {
-    height: 285px;
-    margin-top: 65px;
-    width: calc(100% + 20px);
+    order: -1;
+    flex: none;
+    height: calc(100svh - var(--global-nav-height, 86px));
+    margin: 0;
+    width: 100%;
   }
   .heroLogo {
     width: 86px;
     height: 86px;
     border-radius: 22px;
-    top: 0;
+    top: calc(45% - 132px);
   }
   .heroLogo img {
     width: 74px;
@@ -1919,8 +1934,18 @@
     border-radius: 18px;
   }
   .heroWordmark {
-    font-size: clamp(85px, 23vw, 160px);
-    bottom: 38px;
+    top: 45%;
+    bottom: auto;
+    transform: translateY(-50%);
+    font-size: clamp(68px, 22vw, 150px);
+    line-height: 1.1;
+    background-image: linear-gradient(
+      155deg,
+      #ffffff 25%,
+      #c9c9c9 70%,
+      #777777
+    );
+    opacity: 1;
   }
   .heroWordmark > span {
     font-size: 10px;
@@ -1928,10 +1953,7 @@
     top: 10px;
   }
   .heroChip {
-    font-size: 7px;
-    padding: 10px 11px;
-    gap: 7px;
-    border-radius: 9px;
+    display: none;
   }
   .heroChip > svg {
     width: 13px;
@@ -1963,6 +1985,8 @@
     height: 130px;
   }
   .discover {
+    position: absolute;
+    top: calc(100svh - var(--global-nav-height, 86px) - 44px);
     font-size: 7px;
     margin-top: 0;
   }
@@ -1978,14 +2002,16 @@
     width: 12px;
   }
   .story {
-    height: 370svh;
-    min-height: 2500px;
+    height: auto;
+    min-height: 0;
+    padding-block: 48px;
   }
   .storySticky {
-    top: 82px;
-    height: calc(100svh - 82px);
-    min-height: 650px;
-    max-height: 850px;
+    position: relative;
+    top: auto;
+    height: auto;
+    min-height: 0;
+    max-height: none;
     display: flex;
     flex-direction: column;
     justify-content: center;
@@ -2022,15 +2048,29 @@
     max-width: 330px;
   }
   .chapterControls {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 6px;
     margin-top: 12px;
   }
   .chapterControls button {
-    width: 35px;
-    padding-top: 7px;
+    width: auto;
+    min-height: 44px;
+    padding: 9px 0;
   }
   .chapterControls small {
     display: none;
+  }
+  .chapterLabel {
+    display: block;
+    margin-top: 9px;
+    font-size: 9px;
+    line-height: 1.2;
+    color: #8c8c8c;
+    font-weight: 500;
+  }
+  .chapterControls button[aria-current="step"] .chapterLabel {
+    color: #eeeeee;
   }
   .storyNote {
     display: none;
@@ -2040,25 +2080,21 @@
     max-width: 360px;
   }
   .phoneWrap {
-    width: 202px;
+    width: 224px;
   }
   .phone {
-    transform: scale(0.7214) rotate(1.5deg);
-    margin-bottom: -159px;
+    transform: scale(0.8) rotate(1.5deg);
+    margin-bottom: -114px;
   }
   .storyDevice:hover .phone {
-    transform: scale(0.7214) rotate(0deg);
+    transform: scale(0.8) rotate(0deg);
   }
   .demoCaption {
     font-size: 6px;
     margin-top: 14px;
   }
   .floatingNote {
-    top: 35px;
-    right: -10px;
-    padding: 9px 10px;
-    border-radius: 9px;
-    gap: 7px;
+    display: none;
   }
   .floatingNote > span {
     width: 22px;
@@ -2071,13 +2107,10 @@
     font-size: 6px;
   }
   .scrollHint {
-    bottom: 15px;
-    left: auto;
-    right: 0;
-    font-size: 6px;
+    display: none;
   }
   .statementSection {
-    padding: 110px 25px 105px;
+    padding: 72px 25px;
   }
   .statementSection > .sectionIndex {
     font-size: 7px;
@@ -2088,7 +2121,7 @@
   }
   .section {
     width: calc(100% - 44px);
-    padding-block: 65px;
+    padding-block: 48px;
   }
   .home h2 {
     font-size: 37px;
@@ -2174,7 +2207,7 @@
   .stats strong {
     font-size: 36px;
   }
-  .stats span {
+  .stats > div > span {
     font-size: 9px;
     margin-top: 5px;
   }
@@ -2324,44 +2357,6 @@
   .finalWordmark {
     margin-top: 65px;
     font-size: 25vw;
-  }
-}
-@media (max-height: 760px) and (max-width: 700px) {
-  .storySticky {
-    min-height: 560px;
-    gap: 12px;
-  }
-  .storyText > .sectionIndex {
-    display: none;
-  }
-  .chapterText {
-    min-height: 137px;
-  }
-  .chapter h2 {
-    font-size: 29px;
-  }
-  .chapter p {
-    font-size: 10px;
-    margin-top: 9px;
-  }
-  .eyebrow {
-    margin-bottom: 9px;
-  }
-  .phoneWrap {
-    width: 177px;
-  }
-  .phone {
-    transform: scale(0.632) rotate(1.5deg);
-    margin-bottom: -210px;
-  }
-  .storyDevice:hover .phone {
-    transform: scale(0.632) rotate(0deg);
-  }
-  .floatingNote {
-    top: 16px;
-  }
-  .demoCaption {
-    margin-top: 10px;
   }
 }
 @media (prefers-reduced-motion: reduce) and (max-width: 1023px) and (hover: none),

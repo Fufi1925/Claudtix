@@ -553,10 +553,11 @@ function ProductStory({ copy }: { copy: Copy }) {
   useEffect(() => {
     const element = section.current;
     if (!element) return;
+    const compact = window.matchMedia("(max-width: 700px)");
     let frame = 0;
     const update = () => {
       frame = 0;
-      if (document.hidden) return;
+      if (document.hidden || compact.matches) return;
       const rect = element.getBoundingClientRect();
       const distance = Math.max(1, rect.height - window.innerHeight);
       const next = Math.max(
@@ -577,17 +578,24 @@ function ProductStory({ copy }: { copy: Copy }) {
     schedule();
     window.addEventListener("scroll", schedule, { passive: true });
     window.addEventListener("resize", schedule);
+    compact.addEventListener("change", schedule);
     document.addEventListener("visibilitychange", schedule);
     return () => {
       cancelAnimationFrame(frame);
       window.removeEventListener("scroll", schedule);
       window.removeEventListener("resize", schedule);
+      compact.removeEventListener("change", schedule);
       document.removeEventListener("visibilitychange", schedule);
     };
   }, []);
   function goToChapter(next: number) {
     const element = section.current;
     if (!element) return;
+    if (window.matchMedia("(max-width: 700px)").matches) {
+      index.current = next;
+      setActive(next);
+      return;
+    }
     const top = window.scrollY + element.getBoundingClientRect().top;
     const distance = Math.max(1, element.offsetHeight - window.innerHeight);
     const progress = next === 0 ? 0 : (next + 0.25) / CHAPTERS.length;
@@ -641,6 +649,9 @@ function ProductStory({ copy }: { copy: Copy }) {
               >
                 <span />
                 <small>0{i + 1}</small>
+                <b className={styles.chapterLabel}>
+                  {copy(chapter.label[0], chapter.label[1])}
+                </b>
               </button>
             ))}
           </div>
@@ -685,8 +696,72 @@ const TOOL_LABELS = [
 ];
 function Comparison({ copy }: { copy: Copy }) {
   const [unified, setUnified] = useState(false);
+  const center = useRef<HTMLSpanElement>(null);
+  const userChoice = useRef(false);
+  const autoPlayed = useRef(false);
+  useEffect(() => {
+    const target = center.current;
+    if (!target) return;
+    let observer: IntersectionObserver;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let inCenter = false;
+    const cancel = () => {
+      clearTimeout(timer);
+      timer = undefined;
+    };
+    const play = () => {
+      cancel();
+      if (
+        !inCenter ||
+        document.hidden ||
+        userChoice.current ||
+        autoPlayed.current
+      )
+        return;
+      timer = setTimeout(
+        () => {
+          if (document.hidden || userChoice.current) return;
+          autoPlayed.current = true;
+          setUnified(true);
+          observer.disconnect();
+        },
+        window.matchMedia(WEBSITE_REDUCED_MOTION_QUERY).matches ? 0 : 550,
+      );
+    };
+    const observe = () => {
+      observer?.disconnect();
+      cancel();
+      const inset = Math.floor(window.innerHeight * 0.4);
+      observer = new IntersectionObserver(
+        ([entry]) => {
+          inCenter = entry.isIntersecting;
+          play();
+        },
+        { rootMargin: `-${inset}px 0px -${inset}px 0px` },
+      );
+      observer.observe(target);
+    };
+    observe();
+    window.addEventListener("resize", observe);
+    document.addEventListener("visibilitychange", play);
+    return () => {
+      cancel();
+      observer.disconnect();
+      window.removeEventListener("resize", observe);
+      document.removeEventListener("visibilitychange", play);
+    };
+  }, []);
+  function choose(value: boolean) {
+    userChoice.current = true;
+    setUnified(value);
+  }
   return (
     <div className={styles.comparison} data-unified={unified}>
+      <span
+        ref={center}
+        className={styles.comparisonCenter}
+        aria-hidden="true"
+      />
       <div
         className={styles.comparisonTabs}
         role="group"
@@ -695,14 +770,14 @@ function Comparison({ copy }: { copy: Copy }) {
         <button
           type="button"
           aria-pressed={!unified}
-          onClick={() => setUnified(false)}
+          onClick={() => choose(false)}
         >
           {copy("Einzelne Tools", "Separate tools")}
         </button>
         <button
           type="button"
           aria-pressed={unified}
-          onClick={() => setUnified(true)}
+          onClick={() => choose(true)}
         >
           {copy("Mit CloudTIX", "With CloudTIX")}
           <Sparkles size={12} />
@@ -773,10 +848,87 @@ function Comparison({ copy }: { copy: Copy }) {
   );
 }
 
+function AnimatedStat({
+  value,
+  label,
+  language,
+  visible,
+}: {
+  value: number | undefined;
+  label: string;
+  language: string;
+  visible: boolean;
+}) {
+  const digits = useRef<HTMLSpanElement>(null);
+  const played = useRef(false);
+  const valid =
+    typeof value === "number" && Number.isFinite(value) && value >= 0;
+  const finalText = valid
+    ? value.toLocaleString(language === "en" ? "en-US" : "de-DE")
+    : "—";
+  useEffect(() => {
+    const element = digits.current;
+    if (
+      !element ||
+      typeof value !== "number" ||
+      !Number.isFinite(value) ||
+      value < 0 ||
+      !visible
+    )
+      return;
+    const format = new Intl.NumberFormat(language === "en" ? "en-US" : "de-DE");
+    const media = window.matchMedia(WEBSITE_REDUCED_MOTION_QUERY);
+    let frame = 0;
+    const finish = () => {
+      cancelAnimationFrame(frame);
+      played.current = true;
+      element.textContent = format.format(value);
+      element.dataset.counting = "false";
+    };
+    if (played.current || media.matches || document.hidden || value === 0) {
+      finish();
+      return;
+    }
+    const start = performance.now();
+    element.textContent = "0";
+    element.dataset.counting = "true";
+    const tick = (now: number) => {
+      const progress = Math.min(1, (now - start) / 650);
+      element.textContent = format.format(
+        Math.round(value * (1 - (1 - progress) ** 3)),
+      );
+      if (progress < 1) frame = requestAnimationFrame(tick);
+      else finish();
+    };
+    const visibility = () => {
+      if (document.hidden) finish();
+    };
+    frame = requestAnimationFrame(tick);
+    document.addEventListener("visibilitychange", visibility);
+    media.addEventListener("change", finish);
+    return () => {
+      cancelAnimationFrame(frame);
+      document.removeEventListener("visibilitychange", visibility);
+      media.removeEventListener("change", finish);
+    };
+  }, [value, language, visible]);
+  return (
+    <div>
+      <strong aria-label={finalText}>
+        <span ref={digits} aria-hidden="true">
+          {valid ? "0" : "—"}
+        </span>
+      </strong>
+      <span>{label}</span>
+    </div>
+  );
+}
+
 function LiveNumbers({ copy, language }: { copy: Copy; language: string }) {
   const root = useRef<HTMLDivElement>(null);
   const [numbers, setNumbers] = useState<Numbers | null>(null);
   const [failed, setFailed] = useState(false);
+  const [visible, setVisible] = useState(false);
   useEffect(() => {
     const element = root.current;
     if (!element) return;
@@ -805,29 +957,38 @@ function LiveNumbers({ copy, language }: { copy: Copy; language: string }) {
       { rootMargin: "240px" },
     );
     observer.observe(element);
+    const appearance = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry.isIntersecting) return;
+        setVisible(true);
+        appearance.disconnect();
+      },
+      { threshold: 0.35 },
+    );
+    appearance.observe(element);
     return () => {
       controller.abort();
       observer.disconnect();
+      appearance.disconnect();
     };
   }, []);
   return (
     <div className={styles.stats} ref={root}>
       {(
         [
-          [numbers?.guilds, copy("Communities", "Communities")],
-          [numbers?.users, copy("Mitglieder", "Members")],
-          [numbers?.modules, copy("Module", "Modules")],
-          [numbers?.commands, copy("Befehle", "Commands")],
+          ["guilds", numbers?.guilds, copy("Communities", "Communities")],
+          ["users", numbers?.users, copy("Mitglieder", "Members")],
+          ["modules", numbers?.modules, copy("Module", "Modules")],
+          ["commands", numbers?.commands, copy("Befehle", "Commands")],
         ] as const
-      ).map(([value, label]) => (
-        <div key={label}>
-          <strong>
-            {typeof value === "number" && Number.isFinite(value)
-              ? value.toLocaleString(language === "en" ? "en-US" : "de-DE")
-              : "—"}
-          </strong>
-          <span>{label}</span>
-        </div>
+      ).map(([key, value, label]) => (
+        <AnimatedStat
+          key={key}
+          value={value}
+          label={label}
+          language={language}
+          visible={visible}
+        />
       ))}
       <p>
         {failed
@@ -1126,7 +1287,7 @@ export function NewHomepage() {
       </section>
 
       <section
-        id="funktionen"
+        id="features"
         className={styles.section}
         aria-labelledby="features-title"
       >
@@ -1257,7 +1418,7 @@ export function NewHomepage() {
       </section>
 
       <section
-        id="loslegen"
+        id="setup"
         className={styles.setupSection}
         aria-labelledby="setup-title"
       >
@@ -1318,7 +1479,7 @@ export function NewHomepage() {
               </a>
             ))}
           </div>
-          <Link href="/premium" className={styles.premiumLink}>
+          <Link id="premium" href="/premium" className={styles.premiumLink}>
             <Sparkles size={17} />
             <span>
               {copy("Du willst noch mehr?", "Want a little more?")}{" "}
@@ -1330,7 +1491,7 @@ export function NewHomepage() {
       </section>
 
       <section
-        id="fragen"
+        id="faq"
         className={`${styles.section} ${styles.faqSection}`}
         aria-labelledby="faq-title"
       >
@@ -1380,8 +1541,8 @@ export function NewHomepage() {
           {copy("Mit CloudTIX starten", "Get started with CloudTIX")}
           <ArrowRight size={17} />
         </a>
-        <Link href="/" className={styles.oldHomeLink}>
-          {copy("Zur bisherigen Homepage", "Back to the current homepage")}
+        <Link href="/docs" className={styles.oldHomeLink}>
+          {copy("Mehr über CloudTIX", "More about CloudTIX")}
           <ChevronRight size={12} />
         </Link>
         <div className={styles.finalWordmark} aria-hidden="true">
