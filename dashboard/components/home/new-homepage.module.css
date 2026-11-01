@@ -16,6 +16,77 @@
 .home *::after {
   box-sizing: border-box;
 }
+.cloudSky {
+  position: fixed;
+  inset: 0;
+  z-index: -2;
+  overflow: hidden;
+  pointer-events: none;
+  opacity: 0.12;
+  mask-image: linear-gradient(transparent, #000 12%, #000 85%, transparent);
+}
+.driftingCloud {
+  position: absolute;
+  top: 9%;
+  left: 0;
+  width: clamp(540px, 67vw, 1080px);
+  aspect-ratio: 2.7;
+  /* Soft, overlapping puffs form a new cloud bank without an image or video. */
+  background:
+    radial-gradient(ellipse 17% 33% at 23% 56%, #fff9 12%, #fff4 42%, transparent 76%),
+    radial-gradient(ellipse 21% 42% at 38% 43%, #fffb 5%, #fff5 40%, transparent 74%),
+    radial-gradient(ellipse 18% 37% at 54% 47%, #fff9 8%, #fff3 48%, transparent 78%),
+    radial-gradient(ellipse 19% 29% at 70% 57%, #fff8 10%, #fff3 45%, transparent 78%),
+    radial-gradient(ellipse 44% 24% at 47% 65%, #fff7 10%, #fff3 45%, transparent 78%);
+  transform: translate3d(8vw, 0, 0);
+  opacity: 0.7;
+  animation: cloud-drift 135s linear -48s infinite;
+  will-change: transform;
+}
+.driftingCloud:nth-child(2) {
+  top: 49%;
+  width: clamp(620px, 79vw, 1260px);
+  animation-duration: 190s;
+  animation-delay: -115s;
+}
+.driftingCloud:nth-child(3) {
+  top: 73%;
+  width: clamp(460px, 58vw, 900px);
+  animation-duration: 155s;
+  animation-delay: -28s;
+}
+@keyframes cloud-drift {
+  0% {
+    transform: translate3d(calc(-100% - 12vw), 0, 0);
+    opacity: 0;
+  }
+  8% {
+    opacity: 0.7;
+  }
+  92% {
+    opacity: 0.7;
+  }
+  100% {
+    transform: translate3d(112vw, -24px, 0);
+    opacity: 0;
+  }
+}
+@media (max-width: 767px) {
+  .cloudSky {
+    opacity: 0.1;
+  }
+  .driftingCloud {
+    width: 135vw;
+    top: 14%;
+  }
+  .driftingCloud:nth-child(2) {
+    top: 62%;
+    width: 165vw;
+  }
+  .driftingCloud:nth-child(3) {
+    display: none;
+  }
+}
 .home :is(h1, h2, h3, p) {
   margin: 0;
 }

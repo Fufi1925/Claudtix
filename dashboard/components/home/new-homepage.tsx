@@ -1084,6 +1084,11 @@ export function NewHomepage() {
       data-theme-fixed="dark"
       data-no-translate
     >
+      <div className={styles.cloudSky} aria-hidden="true">
+        <span className={styles.driftingCloud} />
+        <span className={styles.driftingCloud} />
+        <span className={styles.driftingCloud} />
+      </div>
       <section className={styles.hero} aria-labelledby="new-home-title">
         <div className={styles.heroGrid} aria-hidden="true" />
         <div className={styles.heroGlow} aria-hidden="true" />
