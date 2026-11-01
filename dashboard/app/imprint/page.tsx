@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ArrowLeft, ArrowUpRight, FileText, Mail, MapPin, MessageCircle, UserRound } from "lucide-react";
 import { SiteNav } from "@/components/site-nav";
+import { PublicPageHeading } from "@/components/public-page-art";
 import { linkPreviewMetadata } from "@/lib/link-preview-metadata";
 import { previewBySlug } from "@/lib/link-previews";
 import { ADDRESS, DISCORD_CONTACT_NAME, DISCORD_CONTACT_URL, EMAIL, OPERATOR, RESPONSIBLE } from "@/lib/legal";
@@ -10,18 +11,17 @@ export const metadata = linkPreviewMetadata(previewBySlug("imprint")!);
 
 export default function ImprintPage() {
   return (
-    <div className={styles.page}>
+    <div className={styles.page} data-page-layout="imprint">
       <SiteNav />
       <main className={styles.main} aria-labelledby="imprint-title">
         <Link href="/" className={styles.back}>
           <ArrowLeft size={15} aria-hidden="true" /> Zur Startseite
         </Link>
         <header className={styles.heading}>
-          <span className={styles.icon}><FileText size={23} aria-hidden="true" /></span>
-          <h1 id="imprint-title">Impressum</h1>
+          <div id="imprint-title"><PublicPageHeading kind="imprint" title="Impressum" /></div>
         </header>
         <div className={styles.layout}>
-          <section className={styles.details} aria-label="Anbieterangaben">
+          <section data-public-reveal className={styles.details} aria-label="Anbieterangaben">
             <dl>
               <div className={styles.row}>
                 <dt><span className={styles.rowIcon}><UserRound size={19} aria-hidden="true" /></span>Inhaber</dt>
@@ -37,7 +37,7 @@ export default function ImprintPage() {
               </div>
             </dl>
           </section>
-          <section className={styles.contact} aria-label="Kontaktmöglichkeiten">
+          <section data-public-reveal="drift" className={styles.contact} aria-label="Kontaktmöglichkeiten">
             <div className={styles.contactMethod}>
               <div className={styles.contactHeading}>
                 <span className={styles.contactIcon}><Mail size={20} aria-hidden="true" /></span>

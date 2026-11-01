@@ -36,7 +36,7 @@ export const metadata = linkPreviewMetadata(previewBySlug("terms")!);
  */
 export default function TermsPage() {
   return (
-    <LegalPage
+    <LegalPage design="terms"
       title="Nutzungsbedingungen"
       subtitle={`Die Regeln für die Nutzung von ${BRAND}.`}
       icon={Scale}

@@ -1,5 +1,6 @@
 "use client";
 
+import { useLanguage } from "@/lib/i18n/LanguageContext";
 import { openLoginPanel } from "@/lib/login-panel";
 
 import { websiteLocale, useWebsiteLocale } from "@/lib/i18n/locale";
@@ -47,9 +48,9 @@ function LoginButton({ text = "Mit Discord anmelden" }: { text?: string }) {
 function IdeasShell({ children }: { children: React.ReactNode }) {
   useWebsiteLocale();
   return (
-    <div className="min-h-screen bg-transparent text-white">
+    <div className="min-h-screen bg-transparent text-white" data-page-layout="ideas-workspace">
       <SiteNav />
-      <div className="sticky top-[86px] z-30 border-b border-white/[0.06] bg-[#101010]/95 backdrop-blur-xl sm:top-[96px]">
+      <div className="ideas-toolbar sticky top-[86px] z-30 border-b border-white/[0.06] bg-[#101010]/95 backdrop-blur-xl sm:top-[96px]">
         <div className="mx-auto flex h-14 max-w-7xl items-center gap-1 overflow-x-auto px-4 sm:px-6">
           <Link href="/ideas" className="inline-flex shrink-0 items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold text-slate-300 hover:bg-white/5 hover:text-white"><Lightbulb className="h-4 w-4 text-indigo-400" />Ideen entdecken</Link>
           <Link href="/ideas/me" className="shrink-0 rounded-lg px-3 py-2 text-sm font-semibold text-slate-400 hover:bg-white/5 hover:text-white">Meine Ideen</Link>
@@ -66,11 +67,11 @@ function IdeasShell({ children }: { children: React.ReactNode }) {
 function IdeaCard({ idea }: { idea: any }) {
   useWebsiteLocale();
   return (
-    <Link href={`/ideas/${idea.id}`} className={`${CARD} group block overflow-hidden transition duration-200 hover:-translate-y-0.5 hover:border-indigo-500/30 hover:bg-[var(--cloudtix-card-hover)]`}>
+    <Link href={`/ideas/${idea.id}`} data-public-reveal className={`${CARD} idea-tile group block overflow-hidden transition duration-200 hover:-translate-y-0.5 hover:border-indigo-500/30 hover:bg-[var(--cloudtix-card-hover)]`}>
       <div className="p-5 sm:p-6">
         <div className="flex items-start justify-between gap-3"><StatusBadge status={idea.status} /><span className="text-[10px] font-medium text-slate-600">{idea.id}</span></div>
-        <h2 className="mt-4 text-lg font-bold text-white transition group-hover:text-indigo-200">{idea.title}</h2>
-        <p className="mt-2 line-clamp-3 min-h-[66px] text-sm leading-[22px] text-slate-400">{idea.description}</p>
+        <h2 data-no-translate className="mt-4 text-lg font-bold text-white transition group-hover:text-indigo-200">{idea.title}</h2>
+        <p data-no-translate className="mt-2 line-clamp-3 min-h-[66px] text-sm leading-[22px] text-slate-400">{idea.description}</p>
         <div className="mt-5 flex items-center justify-between border-t border-white/[0.06] pt-4">
           <div className="flex min-w-0 items-center gap-2"><Avatar src={idea.avatar} name={idea.user_name} /><span className="max-w-28 truncate text-xs font-semibold text-slate-300">{idea.user_name}</span></div>
           <div className="flex items-center gap-3 text-[11px] text-slate-500"><span className="text-emerald-400">▲ {idea.upvotes || 0}</span><span className="text-red-400">▼ {idea.downvotes || 0}</span><span><MessageCircle className="mr-1 inline h-3 w-3" />{idea.comment_count || 0}</span><span><Eye className="mr-1 inline h-3 w-3" />{idea.views || 0}</span></div>
@@ -82,6 +83,8 @@ function IdeaCard({ idea }: { idea: any }) {
 
 export function IdeasList() {
   useWebsiteLocale();
+  const { language } = useLanguage();
+  const copy = (de: string,en: string) => language === "de" ? de : en;
   const [ideas, setIdeas] = useState<any[]>([]);
   const [query, setQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("");
@@ -109,10 +112,10 @@ export function IdeasList() {
 
   return (
     <IdeasShell>
-      <section className="relative overflow-hidden rounded-3xl border border-indigo-500/15 bg-[var(--cloudtix-card)] px-6 py-10 sm:px-10 sm:py-12">
+      <section className="ideas-hero" data-page-layout="ideas" data-public-reveal>
         <div className="pointer-events-none absolute -right-28 -top-28 h-80 w-80 rounded-full bg-indigo-600/15 blur-3xl" />
         <div className="relative grid items-end gap-8 lg:grid-cols-[1fr_auto]">
-          <div><span className="inline-flex items-center gap-2 rounded-full border border-indigo-500/20 bg-indigo-500/10 px-3 py-1.5 text-xs font-bold text-indigo-300"><Sparkles className="h-3.5 w-3.5" />Deine Idee zählt</span><h1 className="mt-5 max-w-3xl text-3xl font-black tracking-tight text-white sm:text-5xl">Gemeinsam bauen wir den besseren CloudTIX.</h1><p className="mt-4 max-w-2xl text-sm leading-7 text-slate-400 sm:text-base">Entdecke Vorschläge aus der Community, stimme ab und hilf uns zu entscheiden, was als Nächstes kommt.</p></div>
+          <div><span className="inline-flex items-center gap-2 rounded-full border border-indigo-500/20 bg-indigo-500/10 px-3 py-1.5 text-xs font-bold text-indigo-300"><Sparkles className="h-3.5 w-3.5" />Deine Idee zählt</span><h1 data-public-reveal className="mt-5 max-w-3xl text-3xl font-black tracking-tight text-white sm:text-5xl">{copy("Gute Ideen. Gemeinsam weitergedacht.", "Good ideas. Better together.")}</h1><p className="mt-4 max-w-2xl text-sm leading-7 text-slate-400 sm:text-base">{copy("Ein Ort für deine Vorschläge. Entdecke, was die Community bewegt, stimme ab und verfolge, was daraus wird.", "A place for your suggestions. Discover what matters to the community, vote and follow each idea as it develops.")}</p></div>
           <Link href="/ideas/new" className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-indigo-600 px-6 text-sm font-bold text-white shadow-lg shadow-indigo-950/40 hover:bg-indigo-500">Idee einreichen <ArrowRight className="h-4 w-4" /></Link>
         </div>
         <div className="relative mt-8 grid grid-cols-3 gap-2 sm:max-w-xl sm:gap-3">{[[counts.total, "Ideen"],[counts.active, "In Arbeit"],[counts.implemented, "Umgesetzt"]].map(([value,label])=><div key={label} className="rounded-xl border border-white/[0.07] bg-black/15 px-3 py-3 sm:px-4"><p className="text-xl font-black text-white">{value}</p><p className="mt-0.5 text-[11px] text-slate-500">{label}</p></div>)}</div>
@@ -163,7 +166,7 @@ export function NewIdea() {
     <IdeasShell>
       <Link href="/ideas" className="inline-flex items-center gap-2 text-sm font-semibold text-slate-400 hover:text-white"><ArrowLeft className="h-4 w-4" />Zurück zu allen Ideen</Link>
       <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
-        <section className={`${CARD} overflow-hidden`}><div className="border-b border-white/[0.07] p-6 sm:p-8"><span className="inline-flex h-11 w-11 items-center justify-center rounded-xl bg-indigo-500/10 text-indigo-400"><Lightbulb className="h-5 w-5" /></span><h1 className="mt-4 text-2xl font-black text-white sm:text-3xl">Neue Idee einreichen</h1><p className="mt-2 text-sm leading-6 text-slate-400">Erkläre klar, welches Problem du lösen möchtest und wie deine Lösung aussieht.</p></div>
+        <section className={`${CARD} overflow-hidden`}><div className="border-b border-white/[0.07] p-6 sm:p-8"><span className="inline-flex h-11 w-11 items-center justify-center rounded-xl bg-indigo-500/10 text-indigo-400"><Lightbulb className="h-5 w-5" /></span><h1 data-public-reveal className="mt-4 text-2xl font-black text-white sm:text-3xl">Neue Idee einreichen</h1><p className="mt-2 text-sm leading-6 text-slate-400">Erkläre klar, welches Problem du lösen möchtest und wie deine Lösung aussieht.</p></div>
           <div className="space-y-6 p-6 sm:p-8"><Field label="Titel" hint={`${title.length}/100`}><input value={title} maxLength={100} onChange={(e)=>setTitle(e.target.value)} placeholder="Zum Beispiel: Eigene Ticket-Kategorien exportieren" className="idea-input" /></Field><Field label="Beschreibung" hint={`${description.length}/2000`}><textarea value={description} maxLength={2000} onChange={(e)=>setDescription(e.target.value)} rows={9} placeholder="Was fehlt aktuell? Wie soll es funktionieren? Wem hilft die Änderung?" className="idea-input resize-none" /></Field><Field label="Referenzbilder" hint="Optional · 3 Bilder · 8 MB"><label className="flex cursor-pointer flex-col items-center rounded-xl border border-dashed border-white/15 bg-black/15 px-4 py-6 text-center transition hover:border-indigo-500/40 hover:bg-indigo-500/5"><Upload className="h-6 w-6 text-indigo-400"/><span className="mt-2 text-sm font-bold text-white">Bilder hochladen</span><span className="mt-1 text-xs text-slate-500">PNG, JPG, WebP oder GIF</span><input type="file" multiple accept="image/png,image/jpeg,image/webp,image/gif" onChange={(e)=>void upload(e.target.files)} className="hidden"/></label><div className="my-3 flex items-center gap-3 text-[10px] uppercase tracking-widest text-slate-600"><span className="h-px flex-1 bg-white/[0.06]"/>oder Bildlink<span className="h-px flex-1 bg-white/[0.06]"/></div><div className="space-y-2">{images.map((value,index)=><div key={index} className="relative"><FileImage className="absolute left-3.5 top-3.5 h-4 w-4 text-slate-500"/><input value={value.startsWith("data:")?"Bild erfolgreich hochgeladen":value} disabled={value.startsWith("data:")} onChange={(e)=>setImages((current)=>current.map((item,i)=>i===index?e.target.value:item))} placeholder="https://…/referenz.png" className="idea-input pl-10"/></div>)}{images.length<3&&<button onClick={()=>setImages((current)=>[...current,""])} className="text-xs font-bold text-indigo-400">+ Weiteren Bildlink hinzufügen</button>}</div></Field>{error&&<div className="rounded-xl border border-red-500/20 bg-red-500/10 px-4 py-3 text-sm text-red-300">{error}</div>}<button disabled={busy} onClick={submit} className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-indigo-600 font-bold text-white shadow-lg shadow-indigo-950/30 hover:bg-indigo-500 disabled:opacity-50">{busy?<Loader2 className="h-4 w-4 animate-spin"/>:<Send className="h-4 w-4"/>}{busy?"Wird eingereicht …":"Idee einreichen"}</button></div>
         </section>
         <aside className="h-fit space-y-3 lg:sticky lg:top-36"><Tip number="01" title="Ein Problem pro Idee" text="Mehrere unabhängige Wünsche lassen sich schwer bewerten und umsetzen."/><Tip number="02" title="Konkrete Beispiele" text="Beschreibe, was heute passiert und was stattdessen passieren sollte."/><Tip number="03" title="Keine privaten Daten" text="Screenshots dürfen keine Tokens, E-Mails oder sensiblen Discord-Daten zeigen."/><div className="rounded-2xl border border-emerald-500/15 bg-emerald-500/[0.06] p-5"><Gift className="h-5 w-5 text-emerald-400"/><p className="mt-3 text-sm font-bold text-white">3 Tage Premium möglich</p><p className="mt-1 text-xs leading-5 text-slate-400">Besonders hilfreiche angenommene Ideen können vom Team belohnt werden.</p></div></aside>
@@ -195,7 +198,7 @@ export function IdeaDetail({ id }: { id: string }) {
       <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_280px]">
         <article>
           <div className="flex flex-wrap items-center gap-2"><StatusBadge status={idea.status}/><span className="text-xs text-slate-600">{idea.id}</span></div>
-          <h1 className="mt-5 text-3xl font-black tracking-tight text-white sm:text-5xl">{idea.title}</h1>
+          <h1 data-public-reveal className="mt-5 text-3xl font-black tracking-tight text-white sm:text-5xl">{idea.title}</h1>
           <div className="mt-5 flex flex-wrap items-center gap-4 text-xs text-slate-500"><span className="flex items-center gap-2"><Avatar src={idea.avatar} name={idea.user_name}/><b className="text-slate-300">{idea.user_name}</b></span><span><CalendarDays className="mr-1.5 inline h-3.5 w-3.5"/>{formatDate(idea.created_at)}</span><span><Eye className="mr-1.5 inline h-3.5 w-3.5"/>{idea.views||0} Aufrufe</span></div>
           {idea.admin_note&&<div className="mt-7 rounded-2xl border border-indigo-500/20 bg-indigo-500/[0.08] p-5"><div className="flex items-center gap-2 text-sm font-bold text-indigo-300"><ShieldCheck className="h-4 w-4"/>Antwort vom CloudTIX Team</div><p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-slate-300">{idea.admin_note}</p></div>}
           <div className={`${CARD} mt-6 p-6 sm:p-8`}><p className="whitespace-pre-wrap text-[15px] leading-8 text-slate-300">{idea.description}</p>{idea.images?.length>0&&<div className="mt-6 grid gap-3 sm:grid-cols-2">{idea.images.map((image:string)=><a key={image} href={image} target="_blank" rel="noreferrer"><img src={image} alt="Referenzbild" className="max-h-96 w-full rounded-xl border border-white/10 object-cover"/></a>)}</div>}</div>
@@ -220,7 +223,7 @@ export function MyIdeas() {
   if (status !== "authenticated") return <IdeasShell><Empty icon={<UserRound className="h-7 w-7"/>} title="Dein persönlicher Ideenbereich" text="Melde dich an, um deine Vorschläge und offenen Premium-Belohnungen zu sehen."><LoginButton /></Empty></IdeasShell>;
   return (
     <IdeasShell>
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between"><div><p className="text-sm font-bold text-indigo-400">Dein Bereich</p><h1 className="mt-1 text-3xl font-black text-white sm:text-4xl">Meine Ideen & Belohnungen</h1><p className="mt-2 text-sm text-slate-400">Verfolge Entscheidungen und löse deine Prämien ein.</p></div><Link href="/ideas/new" className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-indigo-600 px-5 text-sm font-bold text-white"><Plus className="h-4 w-4"/>Neue Idee</Link></div>
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between"><div><p className="text-sm font-bold text-indigo-400">Dein Bereich</p><h1 data-public-reveal className="mt-1 text-3xl font-black text-white sm:text-4xl">Meine Ideen & Belohnungen</h1><p className="mt-2 text-sm text-slate-400">Verfolge Entscheidungen und löse deine Prämien ein.</p></div><Link href="/ideas/new" className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-indigo-600 px-5 text-sm font-bold text-white"><Plus className="h-4 w-4"/>Neue Idee</Link></div>
       <div className="mt-7 inline-flex rounded-xl border border-white/10 bg-[var(--cloudtix-card)] p-1"><button onClick={()=>setTab("ideas")} className={`rounded-lg px-4 py-2 text-sm font-bold ${tab==="ideas"?"bg-indigo-600 text-white":"text-slate-400"}`}>Meine Ideen <span className="ml-1 opacity-70">{data.ideas.length}</span></button><button onClick={()=>setTab("rewards")} className={`rounded-lg px-4 py-2 text-sm font-bold ${tab==="rewards"?"bg-indigo-600 text-white":"text-slate-400"}`}><Gift className="mr-1.5 inline h-4 w-4"/>Belohnungen <span className="ml-1 opacity-70">{data.rewards.length}</span></button></div>
       {loading?<Loading/>:tab==="ideas"?(data.ideas.length?<div className="mt-5 grid gap-3 md:grid-cols-2">{data.ideas.map((idea:any)=><Link href={`/ideas/${idea.id}`} key={idea.id} className={`${CARD} group p-5 hover:border-indigo-500/30`}><div className="flex items-start justify-between gap-3"><StatusBadge status={idea.status}/><span className="text-[10px] text-slate-600">{idea.id}</span></div><h2 className="mt-4 font-bold text-white group-hover:text-indigo-200">{idea.title}</h2><p className="mt-2 line-clamp-2 text-sm leading-6 text-slate-400">{idea.description}</p><span className="mt-4 inline-flex items-center text-xs font-bold text-indigo-400">Details ansehen <ArrowRight className="ml-1 h-3.5 w-3.5"/></span></Link>)}</div>:<Empty icon={<Lightbulb className="h-7 w-7"/>} title="Noch keine Ideen" text="Dein erster Vorschlag ist nur wenige Minuten entfernt."><Link href="/ideas/new" className="mt-5 inline-flex rounded-xl bg-indigo-600 px-5 py-3 text-sm font-bold text-white">Erste Idee einreichen</Link></Empty>):(data.rewards.length?<div className="mt-5 grid gap-4 lg:grid-cols-2">{data.rewards.map((reward:any)=><RewardCard key={reward.idea_id} reward={reward} servers={servers}/>)}</div>:<Empty icon={<Gift className="h-7 w-7"/>} title="Noch keine Belohnungen" text="Wird eine deiner Ideen ausgezeichnet, erscheint hier dein Premium-Gutschein."/>)}
     </IdeasShell>

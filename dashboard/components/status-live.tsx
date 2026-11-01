@@ -209,7 +209,7 @@ export function StatusLive() {
     >
       <div className={styles.grid} aria-hidden="true" />
       <div className={styles.container}>
-        <header className={styles.hero}>
+        <header className={styles.hero} data-public-reveal>
           <Link href="/" className={styles.back}>
             <ArrowLeft size={13} /> CloudTIX
           </Link>
@@ -227,6 +227,7 @@ export function StatusLive() {
               "Server, website, API and bot. See what's running and how things have been over the past days.",
             )}
           </p>
+          <div className={styles.signalArt} aria-hidden="true"><span>CloudTIX / SYSTEM SIGNAL</span><svg viewBox="0 0 420 150" fill="none"><path d="M0 80H95L118 80L137 42L160 112L183 18L207 132L230 57L250 80H420" /></svg><div><i />{copy("Ein System. Vier Perspektiven.", "One system. Four perspectives.")}</div></div>
         </header>
 
         <section
@@ -410,6 +411,7 @@ export function StatusLive() {
                   key={id}
                   id={`status-${id}`}
                   className={styles.service}
+                  data-public-reveal="line"
                   data-service={id}
                 >
                   <div className={styles.serviceHeader}>
@@ -577,7 +579,7 @@ export function StatusLive() {
           )}
         </section>
 
-        <section className={styles.notes} aria-labelledby="measurements-title">
+        <section data-public-reveal className={styles.notes} aria-labelledby="measurements-title">
           <div>
             <ShieldCheck size={21} />
             <h2 id="measurements-title">

@@ -1,3 +1,4 @@
+import { PublicCopy, PublicTeamText, TeamRoleDetails } from "@/components/public-copy";
 import { linkPreviewMetadata } from "@/lib/link-preview-metadata";
 import { previewBySlug } from "@/lib/link-previews";
 import React from "react";
@@ -191,7 +192,7 @@ function Block({
   children: React.ReactNode;
 }) {
   return (
-    <section className="rounded-2xl border border-slate-800 bg-[var(--cloudtix-card)] p-6 sm:p-7">
+    <section data-public-reveal className="rounded-2xl border border-slate-800 bg-[var(--cloudtix-card)] p-6 sm:p-7">
       <h2 className="mb-4 text-lg font-bold text-white">{title}</h2>
       <div className="space-y-3 text-[15px] leading-relaxed text-slate-400">
         {children}
@@ -214,12 +215,12 @@ export default async function TeamPage() {
   const offen = rollen.filter((rolle) => rolle.open);
 
   return (
-    <LegalPage
+    <LegalPage design="team"
       title="Team"
       subtitle="Die Menschen, die den Bot bauen und betreiben — und wie du dazukommst."
       icon={Users}
     >
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="team-directory" data-public-reveal="line">
         {team.map((member) => {
           const profile = profiles[member.id];
           const name = profile?.name || member.name;
@@ -228,7 +229,8 @@ export default async function TeamPage() {
           return (
             <div
               key={member.id || member.name}
-              className={`${KARTE} p-6 hover:border-slate-700`}
+              className={`${KARTE} team-member`}
+              data-public-reveal
             >
               <Link href={`/team/${member.id}`} className="flex items-start gap-4">
                 {avatar ? (
@@ -252,14 +254,14 @@ export default async function TeamPage() {
                     {name}
                   </h3>
                   <p className="mt-0.5 text-[13px] font-semibold text-indigo-400">
-                    {member.role}
+                    <PublicTeamText value={member.role} />
                   </p>
                 </div>
               </Link>
 
               {member.description && (
                 <p className="mt-5 text-[14px] leading-relaxed text-slate-400">
-                  {member.description}
+                  <PublicTeamText value={member.description || ""} />
                 </p>
               )}
 
@@ -300,13 +302,11 @@ export default async function TeamPage() {
           Der Abschnitt, der vorher ganz fehlte. Die Rollen kommen vom
           Bot; antwortet er nicht oder ist gerade keine offen, steht
           hier nichts — lieber nichts als eine Rolle, die zu ist. */}
+      <div className="team-stories">
       {offen.length > 0 && (
         <Block title="Mitmachen">
           <p>
-            Das Team besteht aus zwei Leuten, und für ein paar Dinge suchen
-            wir Verstärkung. Bewerben geht über die Website: Rolle wählen,
-            Fragen beantworten, abschicken. Wir melden uns per
-            Direktnachricht.
+            <PublicCopy de="Wir entwickeln CloudTIX gemeinsam und freuen uns über Verstärkung. Wähle eine Rolle, beantworte die Fragen und schicke deine Bewerbung ab. Wir melden uns per Discord-Direktnachricht." en="We build CloudTIX together and welcome a helping hand. Choose a role, answer the questions and send your application. We will get back to you by Discord direct message." />
           </p>
 
           <div className="grid gap-3 pt-2 sm:grid-cols-2">
@@ -323,19 +323,7 @@ export default async function TeamPage() {
                   >
                     <Icon className="h-4 w-4" />
                   </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="flex items-center gap-1.5 text-[15px] font-bold text-white">
-                      {rolle.label}
-                      <ArrowRight className="h-3.5 w-3.5 shrink-0 text-slate-600 transition-transform group-hover:translate-x-0.5 group-hover:text-indigo-400" />
-                    </span>
-                    <span className="mt-1 block text-[13px] leading-relaxed text-slate-400">
-                      {rolle.short}
-                    </span>
-                    <span className="mt-1.5 block text-[12px] text-slate-600">
-                      {rolle.questions}{" "}
-                      {rolle.questions === 1 ? "Frage" : "Fragen"}
-                    </span>
-                  </span>
+                  <TeamRoleDetails role={rolle} />
                 </Link>
               );
             })}
@@ -365,6 +353,7 @@ export default async function TeamPage() {
           </a>
         </p>
       </Block>
+      </div>
     </LegalPage>
   );
 }

@@ -23,6 +23,7 @@
  * nicht gibt.
  */
 
+import { PublicPageArt } from "@/components/public-page-art";
 import { websiteLocale, useWebsiteLocale } from "@/lib/i18n/locale";
 import React from "react";
 import Link from "next/link";
@@ -49,7 +50,7 @@ function Zeile({ befehl, prefix }: { befehl: Befehl; prefix: string }) {
   useWebsiteLocale();
   const commandPrefix = befehl.category === "Slash" ? "/" : prefix;
   return (
-    <div className="rounded-xl border border-slate-800 bg-[var(--cloudtix-card)] px-4 py-3 transition-colors hover:border-slate-700">
+    <div className="command-row" data-public-reveal>
       <div className="flex items-start gap-3">
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
@@ -170,32 +171,30 @@ export default function CommandsPage() {
     <div className="min-h-screen overflow-x-clip bg-transparent text-slate-200">
       <SiteNav />
 
-      <main className="mx-auto max-w-[1100px] px-6 lg:px-12 py-16">
-        <div className="mb-10">
-          <span className="inline-flex items-center gap-2 rounded-full border border-slate-800 bg-[var(--cloudtix-card)] px-4 py-1.5 text-[13px] text-indigo-300">
+      <main className="public-container" data-page-layout="commands">
+        <header className="commands-hero"><div>
+          <span className="public-eyebrow">
             <Terminal className="h-3.5 w-3.5" />
             Befehle
           </span>
-          <h1 className="mt-6 text-[38px] sm:text-[44px] font-extrabold tracking-tight text-white">
-            Alle Befehle
-          </h1>
+          <h1 className="public-title" data-no-translate>{t("Weniger klicken.","Fewer clicks.")}<br /><span>{t("Mehr machen.","More done.")}</span></h1>
           <p className="mt-4 max-w-2xl text-[16px] leading-relaxed text-slate-400">
             {laden
               ? "Wird geladen …"
-              : fehler ? t("Das aktuelle Verzeichnis ist gerade nicht verfügbar.","The current directory is temporarily unavailable.") : `${alle.length} Befehle. Standard-Präfix ist „${prefix}“ — im Dashboard änderbar. Befehle mit dem Slash-Zeichen gibt es auch als /-Befehl.`}
+              : fehler ? t("Das aktuelle Verzeichnis ist gerade nicht verfügbar.","The current directory is temporarily unavailable.") : t(`${alle.length} Befehle. Standard-Präfix: ${prefix}. Suche, filtere und finde deinen nächsten Befehl.`,`${alle.length} commands. Default prefix: ${prefix}. Search, filter and find your next command.`)}
           </p>
           <div data-no-translate className="mt-4 flex flex-wrap items-center gap-3 text-xs text-slate-400"><button type="button" disabled={laden} onClick={()=>setRefresh(value=>value+1)} className="rounded-lg border border-slate-700 px-3 py-2 disabled:opacity-40">{t("Verzeichnis aktualisieren","Refresh directory")}</button>{updated&&<span>{t("Vom laufenden Bot geladen um ","Loaded from the running bot at ")}{updated.toLocaleTimeString(websiteLocale())}</span>}<Link className="underline underline-offset-4" href="/docs#befehle">{t("Präfix & Befehlsrechte","Prefix & command permissions")}</Link></div>
-        </div>
+        </div><PublicPageArt kind="commands" /></header>
 
         {/* Suche und Filter */}
-        <div className="mb-8 space-y-3">
+        <div className="command-controls space-y-3">
           <div className="relative">
             <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-500" />
             <input
               value={suche}
               aria-label={t("Befehle durchsuchen","Search commands")}
               onChange={(e) => setSuche(e.target.value)}
-              placeholder="Befehl suchen …"
+              placeholder={t("Befehl suchen …", "Search commands …")}
               className="w-full rounded-xl border border-slate-800 bg-[var(--cloudtix-card)] py-3 pl-11 pr-4 text-[15px] text-white placeholder:text-slate-600 focus:outline-none focus:border-slate-700 transition-colors"
             />
           </div>

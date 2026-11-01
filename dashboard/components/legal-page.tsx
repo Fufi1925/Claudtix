@@ -1,5 +1,8 @@
 import React from "react";
 import { SiteNav } from "@/components/site-nav";
+import { PublicPageArt, PublicPageHeading } from "@/components/public-page-art";
+
+function anchor(title: string) { return "read-" + title.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, ""); }
 
 /**
  * Shared shell for the standalone public pages (terms, privacy, imprint,
@@ -11,12 +14,14 @@ export function LegalPage({
   subtitle,
   icon: Icon,
   updated,
+  design = "terms",
   children,
 }: {
   title: string;
   subtitle?: string;
   icon?: React.ComponentType<{ className?: string }>;
   updated?: string;
+  design?: "team" | "profile" | "privacy" | "terms";
   children: React.ReactNode;
 }) {
   return (
@@ -28,29 +33,19 @@ export function LegalPage({
           Aenderung musste an zwei Stellen passieren. */}
       <SiteNav />
 
-      <main className="relative z-10 max-w-4xl mx-auto px-6 pt-16 pb-32">
-        <header className="mb-16">
-          {Icon && (
-            <div className="h-14 w-14 rounded-2xl bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center mb-8">
-              <Icon className="h-7 w-7 text-indigo-400" />
-            </div>
-          )}
-          <h1 className="text-4xl md:text-5xl font-bold text-white font-outfit tracking-tight">
-            {title}
-          </h1>
-          {subtitle && (
-            <p className="text-slate-400 mt-4 text-lg leading-relaxed max-w-2xl">
-              {subtitle}
-            </p>
-          )}
+      <main className={`public-container ${design === "profile" ? "profile-story" : ""}`} data-page-layout={design}>
+        <header className={design === "team" ? "team-hero" : design === "profile" ? "" : "legal-hero"}>
+          <div><PublicPageHeading kind={design} title={title} subtitle={subtitle} />
           {updated && (
             <p className="text-[11px] uppercase tracking-widest text-slate-600 font-black mt-6">
               Stand: {updated}
             </p>
-          )}
+          )}</div>
+          {design !== "profile" && <PublicPageArt kind={design} />}
         </header>
 
-        <div className="space-y-10">{children}</div>
+        {design === "privacy" ? <div className="privacy-reading"><nav className="legal-index" aria-label="Contents">{React.Children.toArray(children).map(child => React.isValidElement<{ title?: string }>(child) && child.props.title ? <a key={child.props.title} href={`#${anchor(child.props.title)}`}>{child.props.title}</a> : null)}</nav><div className="legal-body">{children}</div></div>
+          : <div className={design === "team" ? "" : design === "profile" ? "profile-content" : "legal-body terms-reading"}>{children}</div>}
       </main>
     </div>
   );
@@ -65,9 +60,9 @@ export function Section({
   children: React.ReactNode;
 }) {
   return (
-    <section className="bg-[var(--cloudtix-card)] border border-slate-800 rounded-2xl p-6 sm:p-8">
-      <h2 className="text-lg font-bold text-white mb-4">{title}</h2>
-      <div className="space-y-3 text-slate-400 leading-relaxed text-[15px]">
+    <section className="legal-section" id={anchor(title)} data-public-reveal>
+      <h2>{title}</h2>
+      <div className="legal-section-content">
         {children}
       </div>
     </section>

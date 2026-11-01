@@ -1,0 +1,138 @@
+{
+  "content": {
+    "label": "Content Creator",
+    "short": {
+      "de": "Videos, Clips und Beitraege fuer den Bot",
+      "en": "Videos, clips and posts for CloudTIX"
+    },
+    "questions": [
+      {
+        "de": "Auf welchen Plattformen bist du aktiv? Bitte mit Link zu deinem Kanal oder Profil.",
+        "en": "Which platforms are you active on? Please include a link to your channel or profile."
+      },
+      {
+        "de": "Was fuer Inhalte machst du bisher, und wie viele Leute erreichst du damit ungefaehr?",
+        "en": "What kind of content do you currently create, and approximately how many people do you reach?"
+      },
+      {
+        "de": "Welche Art von Inhalt wuerdest du fuer uns machen wollen — Tutorials, Kurzvideos, Ankuendigungen, etwas anderes?",
+        "en": "What would you like to create for us — tutorials, short videos, announcements or something else?"
+      },
+      {
+        "de": "Zeig uns etwas, worauf du stolz bist: ein Video, ein Thumbnail, ein Beitrag.",
+        "en": "Show us something you are proud of: a video, a thumbnail or a post."
+      },
+      {
+        "de": "Womit schneidest oder gestaltest du? Und wie lange brauchst du ungefaehr fuer ein fertiges Stueck?",
+        "en": "Which editing or design tools do you use? Approximately how long does a finished piece take you?"
+      },
+      {
+        "de": "Wie viel Zeit hast du pro Woche realistisch fuer das Team?",
+        "en": "How much time can you realistically spend on the team each week?"
+      }
+    ]
+  },
+  "designer": {
+    "label": "Designer",
+    "short": {
+      "de": "Grafiken, Banner und das Aussehen des Bots",
+      "en": "Graphics, banners and the look of the bot"
+    },
+    "questions": [
+      {
+        "de": "Womit arbeitest du? (Photoshop, Figma, Illustrator, Affinity, GIMP …)",
+        "en": "Which tools do you work with? (Photoshop, Figma, Illustrator, Affinity, GIMP …)"
+      },
+      {
+        "de": "Zeig uns dein Portfolio oder drei Arbeiten, die du selbst gemacht hast — Links genuegen.",
+        "en": "Show us your portfolio or three pieces you created yourself — links are enough."
+      },
+      {
+        "de": "Was machst du am liebsten: Banner, Embeds, Logos, Icons, ganze Server-Gestaltung?",
+        "en": "What do you enjoy creating most: banners, embeds, logos, icons or a complete server identity?"
+      },
+      {
+        "de": "Wie lange brauchst du ungefaehr fuer ein Server-Banner, und wie laeuft das bei dir ab?",
+        "en": "Approximately how long does a server banner take you, and what is your process?"
+      },
+      {
+        "de": "Wie gehst du mit Kritik um, wenn dein Entwurf zweimal geaendert werden soll?",
+        "en": "How do you handle feedback when your design needs to be revised twice?"
+      },
+      {
+        "de": "Wie viel Zeit hast du pro Woche realistisch fuer das Team?",
+        "en": "How much time can you realistically spend on the team each week?"
+      }
+    ]
+  },
+  "moderator": {
+    "label": "Moderator",
+    "short": {
+      "de": "Support-Server sauber und freundlich halten",
+      "en": "Keep the support server welcoming and well moderated"
+    },
+    "questions": [
+      {
+        "de": "Wie alt bist du, und in welcher Zeitzone bist du unterwegs?",
+        "en": "How old are you, and what is your time zone?"
+      },
+      {
+        "de": "Wo hast du schon moderiert? Bitte mit Servergroesse und wie lange.",
+        "en": "Where have you moderated before? Please include the server size and how long you moderated there."
+      },
+      {
+        "de": "Jemand beleidigt im Support-Kanal einen anderen Nutzer. Was machst du — Schritt fuer Schritt?",
+        "en": "Someone insults another user in the support channel. What do you do, step by step?"
+      },
+      {
+        "de": "Ein Teammitglied trifft eine Entscheidung, die du fuer falsch haeltst. Wie gehst du damit um?",
+        "en": "A team member makes a decision you disagree with. How do you handle it?"
+      },
+      {
+        "de": "Zwei Leute streiten, beide haben irgendwie recht. Wie loest du das, ohne dass einer sich uebergangen fuehlt?",
+        "en": "Two people are arguing, and both have a point. How do you resolve it without either person feeling ignored?"
+      },
+      {
+        "de": "Warum willst du ausgerechnet bei uns moderieren?",
+        "en": "Why would you specifically like to moderate with us?"
+      },
+      {
+        "de": "Wie viel Zeit hast du pro Woche realistisch fuer das Team?",
+        "en": "How much time can you realistically spend on the team each week?"
+      }
+    ]
+  },
+  "tester": {
+    "label": "Tester",
+    "short": {
+      "de": "Neue Funktionen vor allen anderen ausprobieren",
+      "en": "Try new features before everyone else"
+    },
+    "questions": [
+      {
+        "de": "Welche Funktionen des Bots benutzt du selbst am meisten?",
+        "en": "Which bot features do you use most yourself?"
+      },
+      {
+        "de": "Hast du schon einmal einen Fehler gemeldet? Was war es, und wie hast du ihn beschrieben?",
+        "en": "Have you ever reported a bug? What was it, and how did you describe it?"
+      },
+      {
+        "de": "Du findest einen Fehler. Was schreibst du uns, damit wir ihn nachstellen koennen?",
+        "en": "You find a bug. What would you tell us so that we can reproduce it?"
+      },
+      {
+        "de": "Wie gruendlich probierst du etwas aus — klickst du einmal durch oder versuchst du, es kaputtzukriegen?",
+        "en": "How thoroughly do you test something — do you click through once, or try to break it?"
+      },
+      {
+        "de": "Mit welchen Geraeten bist du unterwegs? (Handy, Rechner, beides — und welches Betriebssystem)",
+        "en": "Which devices do you use? (Phone, computer or both — and which operating systems?)"
+      },
+      {
+        "de": "Wie viel Zeit hast du pro Woche realistisch fuer das Team?",
+        "en": "How much time can you realistically spend on the team each week?"
+      }
+    ]
+  }
+}

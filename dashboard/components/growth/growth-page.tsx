@@ -1,4 +1,5 @@
 "use client";
+import { PublicCount } from "@/components/public-count";
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import {
@@ -204,19 +205,19 @@ export function GrowthPage() {
     "1033826242270609449": "Vexo",
   };
   return (
-    <main className={styles.page} data-no-translate>
-      <header className={styles.heading}>
+    <main className={styles.page} data-no-translate data-page-layout="growth">
+      <header className={styles.heading}><div data-public-reveal>
         <p className={styles.eyebrow}>
           {copy("WACHSTUM & ENTWICKLUNG", "GROWTH & DEVELOPMENT")}
         </p>
-        <h1>{copy("Wachstum", "Growth")}</h1>
+        <h1>{copy("Wir wachsen.", "Growing together.")}<br /><span>{copy("Mit euch.", "With you.")}</span></h1>
         <p>
           {copy(
             "Verfolge die Entwicklung von CloudTIX. Server, Community und erfasste Aktionen – übersichtlich an einem Ort.",
             "Follow CloudTIX's development. Servers, community and recorded actions, all in one place.",
           )}
         </p>
-      </header>
+      </div><div className={styles.growthArt} data-public-reveal="drift" aria-hidden="true"><span>CloudTIX / GROWTH</span><svg viewBox="0 0 400 220" fill="none"><path d="M10 200H390M10 150H390M10 100H390M10 50H390" /><path d="M15 195C75 192 85 170 120 168S165 137 198 145S265 62 300 79S345 35 385 15" /></svg><span>{copy("Jede Community zählt.", "Every community counts.")}</span></div></header>
       <div className={styles.controls}>
         <span className={styles.mode}>
           {data?.mode === "demo"
@@ -260,7 +261,7 @@ export function GrowthPage() {
       ) : (
         data && (
           <>
-            <section>
+            <section data-public-reveal="line">
               <p className={styles.eyebrow}>
                 {data.mode === "demo"
                   ? copy("BEISPIELDATEN", "SAMPLE DATA")
@@ -313,18 +314,18 @@ export function GrowthPage() {
                 ].map(([Icon, label, value]) => {
                   const Symbol = Icon as typeof Users;
                   return (
-                    <article key={String(label)}>
+                    <article data-public-reveal key={String(label)}>
                       <span>
                         <Symbol size={17} />
                         {String(label)}
                       </span>
-                      <strong>{format(value as number | null)}</strong>
+                      <strong><PublicCount value={value as number | null} locale={locale} /></strong>
                     </article>
                   );
                 })}
               </div>
             </section>
-            <section className={styles.chartCard}>
+            <section data-public-reveal className={styles.chartCard}>
               <div className={styles.chartHeading}>
                 <div>
                   <p className={styles.eyebrow}>
@@ -452,7 +453,7 @@ export function GrowthPage() {
               </p>
             </section>
             <div className={styles.chartGrid}>
-              <section className={styles.chartCard}>
+              <section data-public-reveal className={styles.chartCard}>
                 <h2>
                   {copy("Monatliches Netto-Wachstum", "Monthly net growth")}
                 </h2>
@@ -489,7 +490,7 @@ export function GrowthPage() {
                   )}
                 </p>
               </section>
-              <section className={styles.chartCard}>
+              <section data-public-reveal className={styles.chartCard}>
                 <h2>{copy("Wachstumsrate", "Growth rate")}</h2>
                 <div className={styles.smallChart}>
                   <ResponsiveContainer width="100%" height="100%">
@@ -528,7 +529,7 @@ export function GrowthPage() {
                 </div>
               </section>
             </div>
-            <section>
+            <section data-public-reveal="line">
               <p className={styles.eyebrow}>{copy("PROGNOSE", "FORECAST")}</p>
               <h2>
                 <Sparkles size={27} />
@@ -553,7 +554,7 @@ export function GrowthPage() {
                 ))}
               </div>
             </section>
-            <section className={styles.chartCard}>
+            <section data-public-reveal className={styles.chartCard}>
               <h2>
                 {copy(
                   "Team-Aktivität · letzte 30 Tage",
@@ -594,7 +595,7 @@ export function GrowthPage() {
           </>
         )
       )}
-      <section>
+      <section data-public-reveal="line">
         <p className={styles.eyebrow}>
           {copy("UNSERE GESCHICHTE", "OUR STORY")}
         </p>

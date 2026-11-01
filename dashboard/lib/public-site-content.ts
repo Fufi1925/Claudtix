@@ -1,6 +1,6 @@
 /** Public product copy, grounded in the linked guides; no customer configuration. */
 export type PublicCopy = { de: string; en: string };
-export const PUBLIC_CONTENT_UPDATED = "2026-10-30";
+export const PUBLIC_CONTENT_UPDATED = "2026-11-01";
 export const publicCopy = (value: PublicCopy, language: string) => language === "de" ? value.de : value.en;
 export type PublicGuide = {
   id: string; title: PublicCopy; summary: PublicCopy; keywords: string;

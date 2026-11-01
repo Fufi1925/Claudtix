@@ -57,7 +57,7 @@ export default async function PrivacyPage() {
   const controller = OPERATOR || "der Betreiber dieses Angebots";
 
   return (
-    <LegalPage
+    <LegalPage design="privacy"
       title="Datenschutz"
       subtitle="Welche Daten verarbeitet werden, wozu, und wie du sie wieder loswirst."
       icon={ShieldCheck}

@@ -1,6 +1,5 @@
-import Link from "next/link";
-import { ShieldAlert } from "lucide-react";
-export default async function FirewallBlocked(props:{searchParams: Promise<{reason?:string}>}) {
-  const searchParams = await props.searchParams;
-  return <main className="grid min-h-screen place-items-center bg-transparent p-5 text-white"><section className="w-full max-w-lg rounded-3xl border border-red-500/25 bg-[var(--cloudtix-card)] p-8 text-center"><span className="mx-auto grid h-16 w-16 place-items-center rounded-2xl bg-red-500/10"><ShieldAlert className="h-8 w-8 text-red-300"/></span><p className="mt-5 text-xs font-black uppercase tracking-[.2em] text-red-300">CloudTIX Firewall</p><h1 className="mt-2 text-3xl font-black">Anfrage blockiert</h1><p className="mt-3 text-sm leading-6 text-slate-400">{searchParams.reason||"Die Schutzsysteme haben diese Anfrage abgelehnt."}</p><p className="mt-4 text-xs text-slate-600">Wenn das ein Fehler ist, wende dich mit Zeitpunkt und aufgerufener Seite an den Support. Sicherheitsregeln werden niemals durch eine KI automatisch verändert.</p><Link href="/" className="mt-6 inline-flex rounded-xl border border-slate-700 px-5 py-3 text-sm font-bold text-slate-300">Zur Startseite</Link></section></main>
+import { PublicUtilityPage } from "@/components/public-utility-page";
+export default async function FirewallBlocked({ searchParams }: { searchParams: Promise<{ reason?: string }> }) {
+  const query = await searchParams;
+  return <PublicUtilityPage kind="security" reason={query.reason?.slice(0, 180)} />;
 }

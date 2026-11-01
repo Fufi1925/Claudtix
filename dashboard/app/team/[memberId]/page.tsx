@@ -1,3 +1,4 @@
+import { PublicTeamText } from "@/components/public-copy";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, ArrowUpRight, Activity, UserRound } from "lucide-react";
@@ -32,7 +33,7 @@ export default async function Page(
   ]);
   const name = profile?.name || member.name;
   return (
-    <LegalPage title={name} subtitle={member.role}>
+    <LegalPage design="profile" title={name} subtitle={member.role}>
       <Link
         href="/team"
         className="inline-flex items-center gap-2 text-sm text-slate-400"
@@ -55,11 +56,11 @@ export default async function Page(
           )}
           <div>
             <h2 className="text-2xl font-bold">{name}</h2>
-            <p className="mt-2 text-slate-400">{member.role}</p>
+            <p className="mt-2 text-slate-400"><PublicTeamText value={member.role} /></p>
           </div>
         </div>
         <p className="mt-7 text-sm leading-7 text-slate-400">
-          {member.description}
+          <PublicTeamText value={member.description || ""} />
         </p>
         <div className="mt-7 flex items-center gap-3 rounded-xl border border-white/10 p-4">
           <Activity size={20} />
