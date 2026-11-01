@@ -15,8 +15,14 @@ Beim Start liest diese einzelne Python-Datei den neuesten Commit des Branches
 `kostenlos` aus `Fufi1925/Claudtix`, laedt den vollstaendigen Repository-Stand
 und startet daraus direkt `statusbot/status_bot.py`. Befehle, Panels, gemeinsame
 Helfer und Custom-Emoji-Dateien kommen aus demselben GitHub-Commit. Es gibt
-keine abgespeckte Statusbot-Codekopie. Fuer den oeffentlichen GitHub-Download
-sind weder ein Git-Programm noch ein GitHub-Token erforderlich.
+keine abgespeckte Statusbot-Codekopie. Das Repository ist privat: Im Panel
+GITHUB_TOKEN setzen oder in der bestehenden status-config.json einen
+Eintrag `"GITHUB_TOKEN": "DEIN_GITHUB_TOKEN"` ergaenzen. Der Token benoetigt
+nur Leserechte fuer Fufi1925/Claudtix (Contents: Read-only, Metadata: Read-only).
+Er wird ausschliesslich an api.github.com gesendet, bei Weiterleitungen zu
+Archivservern entfernt und nicht an den laufenden Bot weitergegeben. Ein
+Git-Programm ist weiterhin nicht erforderlich. Den Token nicht in start.py
+schreiben oder oeffentlich teilen.
 
 `status-config.json`, `status-data` mit Verlauf und HTTPS-Schluesseln sowie
 `.venv-status` bleiben im bisherigen Serververzeichnis. Anforderungen werden

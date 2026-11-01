@@ -37,12 +37,13 @@ class InfynixStatusTests(unittest.TestCase):
                 start.configuration(root)
             self.assertEqual(original.read_bytes(), b"existing-history")
             self.assertEqual((root / "status-config.json").stat().st_mode & 0o777, 0o600)
-            config = {"STATUS_PUBLIC_URL": "https://status.example.test:12345"}
+            config = {"STATUS_PUBLIC_URL": "https://status.example.test:12345", "GITHUB_TOKEN": "synthetic-repository-token"}
             (root / "status-config.json").write_text(json.dumps(config))
             value = start.configuration(root)
             self.assertEqual(value["PORT"], "12345")
             self.assertEqual(value["WEBSITE_URL"], "https://cloudtix.vercel.app")
             self.assertNotIn("DASHBOARD_API_KEY", value)
+            self.assertNotIn("GITHUB_TOKEN", value)
 
     def test_configuration_rejects_sftp_credentials_and_bad_ports(self):
         with tempfile.TemporaryDirectory() as temp:

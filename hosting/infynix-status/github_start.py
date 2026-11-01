@@ -13,6 +13,7 @@ import stat
 import sys
 import tempfile
 import urllib.request
+from urllib.parse import urlsplit
 import zipfile
 
 REPOSITORY = "Fufi1925/Claudtix"
@@ -37,27 +38,63 @@ def sha256(path: Path) -> str:
     return digest.hexdigest()
 
 
-def get_json(url: str) -> dict:
-    request = urllib.request.Request(url, headers={"User-Agent": "CloudTIX-Status-Launcher", "Accept": "application/vnd.github+json"})
-    with urllib.request.urlopen(request, timeout=20) as response:
+class GitHubRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, request, fp, code, message, headers, new_url):
+        target = urlsplit(new_url)
+        if target.scheme != "https" or target.hostname not in {"api.github.com", "github.com", "codeload.github.com"} or target.username or target.password or target.port not in (None, 443):
+            raise ValueError("Unerwartete GitHub-Weiterleitung")
+        redirected = super().redirect_request(request, fp, code, message, headers, new_url)
+        if redirected is not None and urlsplit(request.full_url).netloc != target.netloc:
+            redirected.remove_header("Authorization")
+        return redirected
+
+
+def github_token(home: Path) -> str:
+    token = os.getenv("GITHUB_TOKEN", "").strip()
+    config = home / "status-config.json"
+    if not token and config.is_file():
+        value = json.loads(config.read_text())
+        if not isinstance(value, dict):
+            raise ValueError("status-config.json muss ein JSON-Objekt enthalten")
+        token = str(value.get("GITHUB_TOKEN") or "").strip()
+    if "\n" in token or "\r" in token:
+        raise ValueError("Ungueltiges GITHUB_TOKEN-Format")
+    return token
+
+
+def request(url: str, token: str = ""):
+    headers = {"User-Agent": "CloudTIX-Status-Launcher", "Accept": "application/vnd.github+json"}
+    if token:
+        if urlsplit(url).hostname != "api.github.com":
+            raise ValueError("GitHub-Token nur fuer die GitHub-API erlaubt")
+        headers["Authorization"] = "Bearer " + token
+    return urllib.request.Request(url, headers=headers)
+
+
+def open_request(value, timeout):
+    return urllib.request.build_opener(GitHubRedirect()).open(value, timeout=timeout)
+
+
+def get_json(url: str, token: str = "") -> dict:
+    with open_request(request(url, token), timeout=20) as response:
         data = response.read(1024 * 1024 + 1)
     if len(data) > 1024 * 1024:
         raise ValueError("GitHub-Antwort zu gross")
     return json.loads(data)
 
 
-def resolve_head() -> str:
-    value = get_json(f"https://api.github.com/repos/{REPOSITORY}/commits/{BRANCH}")
+def resolve_head(token: str = "") -> str:
+    value = get_json(f"https://api.github.com/repos/{REPOSITORY}/commits/{BRANCH}", token)
     commit = value.get("sha", "")
     if not re.fullmatch(r"[0-9a-f]{40}", commit):
         raise ValueError("GitHub hat keinen gueltigen Commit fuer kostenlos geliefert")
     return commit
 
 
-def download(commit: str, target: Path) -> None:
-    request = urllib.request.Request(f"https://codeload.github.com/{REPOSITORY}/zip/{commit}", headers={"User-Agent": "CloudTIX-Status-Launcher"})
+def download(commit: str, target: Path, token: str = "") -> None:
+    value = request(f"https://api.github.com/repos/{REPOSITORY}/zipball/{commit}", token)
     size = 0
-    with urllib.request.urlopen(request, timeout=90) as response, target.open("xb") as handle:
+    with open_request(value, timeout=90) as response, target.open("xb") as handle:
         while chunk := response.read(256 * 1024):
             size += len(chunk)
             if size > MAX_ARCHIVE:
@@ -66,7 +103,7 @@ def download(commit: str, target: Path) -> None:
 
 
 def extract(archive: Path, destination: Path, commit: str) -> dict:
-    expected = "Claudtix-" + commit
+    expected = None
     manifest = {}
     total = 0
     with zipfile.ZipFile(archive) as source:
@@ -75,6 +112,12 @@ def extract(archive: Path, destination: Path, commit: str) -> dict:
             raise ValueError("Zu viele Archiveintraege")
         for entry in entries:
             path = PurePosixPath(entry.filename)
+            if expected is None and path.parts:
+                candidate = path.parts[0]
+                valid = candidate.lower() == "claudtix-" + commit or any(candidate.lower() == "fufi1925-claudtix-" + commit[:length] for length in range(7, 41))
+                if not valid:
+                    raise ValueError("GitHub-Archiv passt nicht zum angefragten Commit")
+                expected = candidate
             mode = entry.external_attr >> 16
             if (path.is_absolute() or ".." in path.parts or not path.parts or path.parts[0] != expected
                     or "\\" in entry.filename or str(path) != entry.filename.rstrip("/")
@@ -154,7 +197,8 @@ def update(home: Path) -> tuple[str, Path]:
     with (cache / "update.lock").open("a") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         try:
-            commit = resolve_head()
+            token = github_token(home)
+            commit = resolve_head(token)
             try:
                 source = verified(cache, commit)
             except (OSError, ValueError, KeyError):
@@ -162,7 +206,7 @@ def update(home: Path) -> tuple[str, Path]:
                     staging = Path(temporary)
                     archive = staging / "source.zip"
                     print("[CloudTIX Status] GitHub kostenlos: Quellstand " + commit[:12] + " laden.", flush=True)
-                    download(commit, archive)
+                    download(commit, archive, token)
                     source = staging / "source"
                     source.mkdir()
                     files = extract(archive, source, commit)
@@ -184,7 +228,7 @@ def update(home: Path) -> tuple[str, Path]:
             try:
                 commit, source = current(cache)
             except (OSError, ValueError, KeyError):
-                raise ValueError("GitHub-Update fehlgeschlagen; noch kein gepruefter lokaler Quellstand vorhanden (" + type(error).__name__ + ")") from None
+                raise ValueError("GitHub-Update fehlgeschlagen; noch kein gepruefter lokaler Stand. Fuer das private Repository GITHUB_TOKEN mit Leserechten in status-config.json oder im Panel setzen (" + type(error).__name__ + ")") from None
             print("[CloudTIX Status] GitHub gerade nicht aktualisierbar (" + type(error).__name__ + "); gepruefter lokaler Stand " + commit[:12] + " wird verwendet.", flush=True)
             return commit, source
 
@@ -200,6 +244,7 @@ def main() -> int:
             print("[CloudTIX Status] Vollstaendiger Quellstand geprueft; kein Bot gestartet.")
             return 0
         env = {**os.environ, "CLOUDTIX_STATUS_SOURCE_COMMIT": commit, "PYTHONDONTWRITEBYTECODE": "1", "PYTHONUNBUFFERED": "1"}
+        env.pop("GITHUB_TOKEN", None)
         command = [sys.executable, "-B", str(source / "hosting/infynix-status/run_checkout.py"), "--home", str(home), "--source", str(source)]
         os.execve(sys.executable, command, env)
     except Exception as error:

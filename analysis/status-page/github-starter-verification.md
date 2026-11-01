@@ -9,7 +9,11 @@ GitHub-Quellstand fuer genau diesen Commit geladen und getrennt unter
 .status-source/releases abgelegt. Der eigentliche Statusbot wird direkt aus
 diesem Checkout gestartet; seine Python-Dateien, gemeinsamen Helfer und
 Emoji-Dateien werden nicht in eine reduzierte Runtime kopiert oder veraendert.
-Ein Git-Programm oder GitHub-Token ist fuer das oeffentliche Repository nicht noetig.
+Ein Git-Programm ist nicht erforderlich. Das Repository wurde beim echten
+Downloadtest als privat erkannt; auf dem Statusserver wird deshalb ein eigener
+GITHUB_TOKEN mit Contents-/Metadata-Leserechten benoetigt. Der Token kann im
+Panel oder der bestehenden Konfigurationsdatei liegen, wird nicht protokolliert
+und bei Weiterleitungen zu Archivhosts entfernt.
 
 status-config.json, status-data samt SQLite-Verlauf und HTTPS-Schluesseln sowie
 .venv-status bleiben im bisherigen Serververzeichnis. Auch die optionalen
@@ -52,3 +56,13 @@ mit source=monitor und vier betriebsbereiten Komponenten gelesen.
 Keine Produktionszugangsdaten oder produktive Discord-Anmeldung in den Tests.
 Die neue Datei wird vom Nutzer auf dem zweiten Server eingesetzt; dieser
 Server wird durch diese Quellarbeiten nicht selbst neu gestartet.
+
+## Korrektur nach dem ersten veroeffentlichten Downloadtest
+
+Der direkte Codeload-Abruf antwortete mit 404. Die Repository-Abfrage bestaetigte
+private=true. Der authentifizierte GitHub-API-Zipball-Abruf funktioniert fuer
+das private Repository; dessen Commitgebundene Rootverzeichnisse werden ebenfalls
+validiert. Der Starter unterstuetzt nun einen lokalen Read-only-Token, sichere
+GitHub-Weiterleitungen ohne Weitergabe des Authorization-Headers an andere
+Origins und die Entfernung des Tokens aus der gestarteten Bot-Umgebung.
+Ein zusaetzlicher Test deckt diese Grenze und das API-Archivformat ab.

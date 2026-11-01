@@ -26,7 +26,7 @@ def configuration(root: Path) -> dict:
     data = json.loads(target.read_text(encoding="utf-8"))
     if not isinstance(data, dict):
         raise ValueError("status-config.json muss ein JSON-Objekt enthalten")
-    allowed = {"STATUS_PUBLIC_URL", "WEBSITE_URL", "MAIN_BOT_URL", "MAIN_BOT_CA_FILE", "MAIN_BOT_CA_CERT", "DASHBOARD_API_KEY", "STATUS_BOT_TOKEN", "STATUS_CHANNEL_ID", "STATUS_ALERT_ROLE_ID", "STATUS_HISTORY_KEEP_DAYS", "STATUS_POLL_SECONDS", "STATUS_SAMPLE_SECONDS", "HOME_GUILD_ID", "PARTNER_SERVER", "BOT_INVITE_URL", "PORT", "CLOUDTIX_EMOJI_SYNC", "STATUS_PREFIX", "STATUS_FAILURES_BEFORE_DOWN", "STATUS_RATELIMIT_WAIT", "STATUS_HISTORY_DAYS", "BRAND_NAME", "NEXT_PUBLIC_BRAND_NAME"}
+    allowed = {"STATUS_PUBLIC_URL", "WEBSITE_URL", "MAIN_BOT_URL", "MAIN_BOT_CA_FILE", "MAIN_BOT_CA_CERT", "DASHBOARD_API_KEY", "STATUS_BOT_TOKEN", "STATUS_CHANNEL_ID", "STATUS_ALERT_ROLE_ID", "STATUS_HISTORY_KEEP_DAYS", "STATUS_POLL_SECONDS", "STATUS_SAMPLE_SECONDS", "HOME_GUILD_ID", "PARTNER_SERVER", "BOT_INVITE_URL", "PORT", "CLOUDTIX_EMOJI_SYNC", "STATUS_PREFIX", "STATUS_FAILURES_BEFORE_DOWN", "STATUS_RATELIMIT_WAIT", "STATUS_HISTORY_DAYS", "BRAND_NAME", "NEXT_PUBLIC_BRAND_NAME", "GITHUB_TOKEN"}
     if set(data) - allowed:
         raise ValueError("Unbekannte Einstellungsnamen in status-config.json")
     result = {name: str(value).strip() for name, value in data.items() if value is not None and str(value).strip()}
@@ -54,6 +54,7 @@ def configuration(root: Path) -> dict:
     for name in ("STATUS_CHANNEL_ID", "STATUS_ALERT_ROLE_ID", "HOME_GUILD_ID"):
         if result.get(name) and not result[name].isdigit() and not (name == "STATUS_ALERT_ROLE_ID" and result[name] == "everyone"):
             raise ValueError(name + " muss eine Discord-ID sein")
+    result.pop("GITHUB_TOKEN", None)
     return result
 
 

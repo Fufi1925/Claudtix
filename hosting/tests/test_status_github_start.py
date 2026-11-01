@@ -29,7 +29,7 @@ def archive(commit, text="old", extra=None):
 
 class GitHubStatusTests(unittest.TestCase):
     def update(self, home, commit, content):
-        def download(_commit, target):
+        def download(_commit, target, token=""):
             self.assertEqual(_commit, commit)
             target.write_bytes(content)
         with patch.object(launcher, "resolve_head", return_value=commit), patch.object(launcher, "download", side_effect=download):
@@ -39,7 +39,7 @@ class GitHubStatusTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temporary:
             home = Path(temporary)
             for name in ("status-config.json", "status-data/status_history.db", "status-data/tls/private-key.pem", ".venv-status/keep"):
-                target = home / name; target.parent.mkdir(parents=True, exist_ok=True); target.write_text("private-user-state")
+                target = home / name; target.parent.mkdir(parents=True, exist_ok=True); target.write_text('{"STATUS_BOT_TOKEN":"synthetic-local-token"}' if name == "status-config.json" else "private-user-state")
             original = {str(path.relative_to(home)): hashlib.sha256(path.read_bytes()).hexdigest() for path in home.rglob("*") if path.is_file()}
             a, b = "a" * 40, "b" * 40
             _, first = self.update(home, a, archive(a))
@@ -85,6 +85,28 @@ class GitHubStatusTests(unittest.TestCase):
             with patch.object(launcher, "get_json", return_value={"sha": "refs/heads/main"}):
                 with self.assertRaises(ValueError):
                     launcher.resolve_head()
+
+    def test_private_credentials_stay_scoped_and_api_archive_prefix_is_supported(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            home = Path(temporary)
+            (home / "status-config.json").write_text('{"GITHUB_TOKEN":"synthetic-read-only-token"}')
+            with patch.dict(launcher.os.environ, {"GITHUB_TOKEN": ""}):
+                token = launcher.github_token(home)
+                self.assertEqual(token, "synthetic-read-only-token")
+            request = launcher.request("https://api.github.com/repos/Fufi1925/Claudtix", token)
+            self.assertEqual(request.get_header("Authorization"), "Bearer synthetic-read-only-token")
+            redirect = launcher.GitHubRedirect().redirect_request(request, None, 302, "Found", {}, "https://codeload.github.com/Fufi1925/Claudtix/legacy.zip/sha")
+            self.assertIsNone(redirect.get_header("Authorization"))
+            with self.assertRaises(ValueError):
+                launcher.GitHubRedirect().redirect_request(request, None, 302, "Found", {}, "https://untrusted.test/archive.zip")
+            with self.assertRaises(ValueError):
+                launcher.request("https://codeload.github.com/archive", token)
+            commit = "a" * 40
+            content = io.BytesIO()
+            with zipfile.ZipFile(io.BytesIO(archive(commit))) as old, zipfile.ZipFile(content, "w") as target:
+                for name in old.namelist():
+                    target.writestr(name.replace("Claudtix-" + commit, "Fufi1925-Claudtix-" + commit[:7]), old.read(name))
+            self.assertEqual(self.update(home, commit, content.getvalue())[0], commit)
 
     def test_symlinks_are_rejected_before_a_release_becomes_active(self):
         with tempfile.TemporaryDirectory() as temporary:
