@@ -6,7 +6,7 @@ import { Agent, fetch as trustedFetch } from "undici";
 let connection: { origin: string; pem: string; agent: Agent } | undefined;
 
 /** Only the configured monitor origin may use its local CA. No redirects. */
-export async function statusMonitorFetch(input: string, signal: AbortSignal) {
+export async function statusMonitorFetch(input: string, signal: AbortSignal, method: "GET" | "POST" = "GET") {
   const target = new URL(input);
   const configured = new URL(process.env.STATUS_BOT_URL || "");
   if (
@@ -38,6 +38,7 @@ export async function statusMonitorFetch(input: string, signal: AbortSignal) {
     if (previous) void previous.agent.close();
   }
   return trustedFetch(target, {
+    method,
     dispatcher: connection.agent,
     signal,
     redirect: "error",

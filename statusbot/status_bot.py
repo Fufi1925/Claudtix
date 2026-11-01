@@ -58,6 +58,7 @@ import component_history
 from tls import main_ssl_context, prepare_local_tls, server_context
 from view import HistoryView, IncidentView
 from service_errors import MainServiceError
+from lookup_requests import LookupRequests
 from status_text import duration, timestamp
 
 # The deployment copies this stdlib-only URL helper from the main bot.
@@ -239,6 +240,7 @@ class StatusBot(discord.Client):
         self.health = Health()
         self.components: dict = {}
         self.stats = None
+        self.lookup_requests = LookupRequests()
         self._emoji_task = None
         self.consecutive_failures = 0
         self.state = "unknown"
@@ -492,7 +494,34 @@ class StatusBot(discord.Client):
             return payload
 
     async def lookup_server(self, guild_id, actor_id):
-        return await self.main_request(f"admin/status-lookup/{guild_id}?actor_id={actor_id}")
+        if self.session is None:
+            raise MainServiceError(503, "The lookup service is starting. Please try again shortly.")
+        try:
+            proof = self.lookup_requests.issue(guild_id, actor_id)
+        except RuntimeError as error:
+            raise MainServiceError(429, str(error)) from None
+        try:
+            async with self.session.post(
+                f"{WEBSITE_URL}/api/status/lookup", data=proof,
+                headers={"Content-Type": "text/plain"},
+                timeout=aiohttp.ClientTimeout(total=15), raise_for_status=False, allow_redirects=False,
+            ) as response:
+                payload = await response.json()
+                if response.status != 200:
+                    detail = payload.get("detail") if isinstance(payload, dict) else None
+                    detail = detail if isinstance(detail, dict) else {}
+                    raise MainServiceError(
+                        response.status,
+                        str(detail.get("message") or "The lookup service is unavailable. Please try again shortly."),
+                        code=str(detail.get("code") or ""), invite_url=str(detail.get("invite_url") or ""),
+                    )
+                if not isinstance(payload, dict) or str(payload.get("id")) != str(guild_id):
+                    raise ValueError("Unexpected lookup result")
+                return payload
+        except (aiohttp.ClientError, asyncio.TimeoutError, ValueError):
+            raise MainServiceError(503, "The website lookup connection is unavailable. Please try again shortly.") from None
+        finally:
+            self.lookup_requests.discard(proof)
 
     async def on_ready(self) -> None:
         print(f"[status] logged in as {self.user}")
@@ -501,7 +530,7 @@ class StatusBot(discord.Client):
         if not MAIN_URL:
             print(
                 "[status] Monitoring uses the website readiness proxy. "
-                "Aggregate statistics also use the website; optional direct lookup needs MAIN_BOT_URL and DASHBOARD_API_KEY."
+                "Statistics and Server Lookup use the verified website connection; no MAIN_BOT_URL or DASHBOARD_API_KEY is needed here."
             )
         if not STATUS_CHANNEL_ID:
             print(
@@ -1415,6 +1444,14 @@ async def start_web(bot: "StatusBot") -> "aiohttp.web.AppRunner":
             },
         )
 
+    async def handle_lookup_request(request):
+        # The random capability is issued only inside a real Discord interaction.
+        # Single-use consumption binds the website to that actor and target.
+        proof = bot.lookup_requests.consume(request.match_info["proof"])
+        return web.json_response(proof or {"detail": "Lookup request expired"},
+                                 status=200 if proof else 404,
+                                 headers={"Cache-Control": "no-store"})
+
     tls_context = server_context()
     app = web.Application()
     if tls_context and os.getenv("STATUS_PUBLIC_URL"):
@@ -1436,6 +1473,7 @@ async def start_web(bot: "StatusBot") -> "aiohttp.web.AppRunner":
     app.router.add_get("/health", handle_health)
     app.router.add_get("/status.json", handle_public_status)
     app.router.add_get("/history.json", handle_public_history)
+    app.router.add_post("/lookup-request/{proof}", handle_lookup_request)
 
     runner = web.AppRunner(app)
     await runner.setup()

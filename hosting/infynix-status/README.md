@@ -117,7 +117,28 @@ Optional fuer einen direkten, von der Website unabhaengigen Bot-Server-Test:
 privaten Zertifikat dessen OEFFENTLICHE certificate.pem als MAIN_BOT_CA_FILE
 hinterlegen. Sie liegt beim aktuellen Hauptbot unter
 `Claudtix-kostenlos/.infynix-https/certificate.pem`. Niemals dessen privaten
-Schluessel kopieren. Fuer zusaetzliche Botstatistiken ist DASHBOARD_API_KEY optional.
+Schluessel kopieren. Fuer direkte Botstatistiken ist DASHBOARD_API_KEY optional.
+
+## Server Lookup in Discord
+
+Der Lookup-Button nutzt ebenfalls die bestehende Website-Verbindung. Auf dem
+Statusserver sind dafuer weder MAIN_BOT_URL noch DASHBOARD_API_KEY erforderlich.
+Die vorhandene start.py aktualisiert den Code beim naechsten Neustart aus GitHub;
+es muss keine neue Startdatei hochgeladen werden.
+
+Der Statusbot bestaetigt die tatsaechliche Discord-Nutzer-ID und Zielserver-ID
+mit einer zufaelligen, einmalig verwendbaren Anfrage, die nach 30 Sekunden
+verfaellt. Die Website holt sie ueber die schon eingerichtete HTTPS-Verbindung
+zum Statusserver ab und meldet genau diesen Nutzer beim Hauptbot an. Dort
+bleibt die bisherige Pruefung der Serverrechte aktiv. Das Ergebnis wird im
+Discord-Dialog nur dem anfragenden Nutzer angezeigt. Ungueltige oder erneut
+verwendete Anfragen erhalten keine Serverdaten.
+
+Das benoetigt die bereits eingerichteten Website-Variablen STATUS_BOT_URL,
+STATUS_BOT_TLS_CA_CERT, API_BASE_URL, DASHBOARD_API_KEY und INTERNAL_ACTOR_SECRET.
+Die beiden Hauptbot-Secrets bleiben auf der Website. Bestehende direkte
+Monitoring-Einstellungen auf dem Statusserver bleiben fuer die Ueberwachung
+zulaessig, sind aber keine Voraussetzung fuer den Lookup.
 
 ## Optional auch Discord-Nachrichten
 
