@@ -8,10 +8,12 @@
   ],
   "fixture": "synthetic local API; actual source components; isolated preview shell",
   "new_page_before": "actual baseline Next.js 404",
-  "python_tests": 143,
+  "python_tests": 145,
   "node_access_tests": 17,
   "starter_tests": 4,
   "live_discord_messages_sent": false,
   "real_game_actions_executed": false,
-  "new_secrets_required": false
+  "new_secrets_required": false,
+  "custom_bot_routing_tested": true,
+  "server_language_scope_tested": true
 }

@@ -10,6 +10,8 @@
 - Admin-Beta: alter Antragsbereich gegenüber neuer Server-Freischaltung; alte Premium-Anträge bleiben aufklappbar.
 - Nachher zusätzlich: Sperre ohne offizielle Beta-Freigabe. Premium-Sperre und englische Oberfläche im Browser geprüft.
 
-143 Backend-Tests (Cases, RP, Claudex), 17 BFF-Zugriffstests und vier Startertests erfolgreich. TypeScript und vollständiger Website-Build erfolgreich. Zustellung und Discord-Interaktionen ausschließlich mit Test-Doubles geprüft; keine echten DMs oder Strafen ausgelöst. `browser-checks.json` enthält die geprüften Oberfläche-Abläufe.
+145 Backend-Tests (Cases, RP, Claudex), 17 BFF-Zugriffstests und vier Startertests erfolgreich. TypeScript und vollständiger Website-Build erfolgreich. Zustellung und Discord-Interaktionen ausschließlich mit Test-Doubles geprüft; keine echten DMs oder Strafen ausgelöst. `browser-checks.json` enthält die geprüften Oberfläche-Abläufe.
 
 Bedienung und Laufzeitgrenzen: `docs/case-menu.md`. Die Website kann direkt veröffentlicht werden. Für den Hauptbot muss die neu bereitgestellte, auf den finalen Release-Commit gepinnte `start.py` auf Infynix ersetzt und der Bot neu gestartet werden. Keine neuen Secrets; bestehende Konfiguration und Daten bleiben erhalten.
+
+Zusätzlich geprüft: Weiterleitung der Case-API an eigene Premium-Bots, Sperre fremder Server und globaler Admin-Endpunkte im Worker sowie Server-Sprachkontext ohne Umschreiben eigener Nachrichtentexte. Die sichtbare Oberfläche entspricht weiterhin dem dokumentierten Implementierungs-Commit; der aktuelle Runtime-Commit steht in der beigefügten Infynix-Release-Metadatei.

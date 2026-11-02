@@ -259,3 +259,32 @@ class Cases(unittest.IsolatedAsyncioTestCase):
             await routes.state(types.SimpleNamespace(get_guild=lambda _:object()),GID,UID,routes.Settings(enabled=True,channel_id=CID))
         self.assertEqual(result.exception.status_code,409)
         with self.assertRaises(ValueError):routes.Settings(enabled=True,enabled_since=0)
+
+    async def test_custom_bot_worker_accepts_only_its_own_case_menu_scope(self):
+        from api.custom_bot_routing import CustomBotRoutingMiddleware
+        from utils import custom_bots
+        from starlette.responses import JSONResponse
+        import httpx
+        async def app(scope,receive,send):
+            await JSONResponse({'ok':True})(scope,receive,send)
+        with patch.object(custom_bots,'WORKER',True),patch.object(custom_bots,'WORKER_GUILD',GID):
+            async with httpx.AsyncClient(transport=httpx.ASGITransport(app=CustomBotRoutingMiddleware(app)),base_url='http://fixture') as client:
+                self.assertEqual((await client.get(f'/api/v1/case-menu/{GID}')).status_code,200)
+                self.assertEqual((await client.get(f'/api/v1/case-menu/{GID+1}')).status_code,403)
+                self.assertEqual((await client.get('/api/v1/case-menu/admin/servers')).status_code,403)
+
+    async def test_case_api_uses_server_language_scope_without_rewriting_authored_copy(self):
+        from api.guild_language import GuildLanguageMiddleware
+        from utils import guild_locale
+        from starlette.responses import JSONResponse
+        import httpx
+        seen=[]
+        value={'settings':{'dm_kick_text':'Welcome','dm_ban_text':'Bewerbungen'},'preview':{'title':'Bewerbungen'}}
+        async def app(scope,receive,send):
+            seen.append(guild_locale.current_guild())
+            await JSONResponse(value)(scope,receive,send)
+        with patch.dict(guild_locale._languages,{GID:'de'}):
+            async with httpx.AsyncClient(transport=httpx.ASGITransport(app=GuildLanguageMiddleware(app)),base_url='http://fixture') as client:
+                response=await client.get(f'/api/v1/case-menu/{GID}')
+        self.assertEqual(seen,[GID]);self.assertEqual(response.json(),value)
+        self.assertIsNone(guild_locale.current_guild())

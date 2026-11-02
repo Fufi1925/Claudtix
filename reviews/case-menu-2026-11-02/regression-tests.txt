@@ -1,10 +1,12 @@
 test_approval_and_active_server_premium_are_both_required (test_case_menu.Cases.test_approval_and_active_server_premium_are_both_required) ... ok
 test_ban_days_support_one_billion_without_datetime_overflow (test_case_menu.Cases.test_ban_days_support_one_billion_without_datetime_overflow) ... ok
 test_ban_duration_and_reason_validation (test_case_menu.Cases.test_ban_duration_and_reason_validation) ... ok
+test_case_api_uses_server_language_scope_without_rewriting_authored_copy (test_case_menu.Cases.test_case_api_uses_server_language_scope_without_rewriting_authored_copy) ... ok
 test_channel_failure_does_not_suppress_moderator_dm_and_retries_are_delayed (test_case_menu.Cases.test_channel_failure_does_not_suppress_moderator_dm_and_retries_are_delayed) ... ok
 test_closed_dms_are_recorded_and_not_retried_every_tick (test_case_menu.Cases.test_closed_dms_are_recorded_and_not_retried_every_tick) ... ok
 test_components_v2_distinct_dm_buttons_custom_copy_and_persistent_id (test_case_menu.Cases.test_components_v2_distinct_dm_buttons_custom_copy_and_persistent_id) ... ok
 test_conflicting_duplicate_and_erased_profiles_are_not_used (test_case_menu.Cases.test_conflicting_duplicate_and_erased_profiles_are_not_used) ... ok
+test_custom_bot_worker_accepts_only_its_own_case_menu_scope (test_case_menu.Cases.test_custom_bot_worker_accepts_only_its_own_case_menu_scope) ... ok
 test_deleted_association_cannot_be_reused_for_a_case (test_case_menu.Cases.test_deleted_association_cannot_be_reused_for_a_case) ... ok
 test_enabling_requires_rp_and_no_untrusted_client_config_fields (test_case_menu.Cases.test_enabling_requires_rp_and_no_untrusted_client_config_fields) ... ok
 test_exact_username_link_supported_but_display_and_fuzzy_names_rejected (test_case_menu.Cases.test_exact_username_link_supported_but_display_and_fuzzy_names_rejected) ... ok
@@ -143,6 +145,6 @@ test_text_only_upload_and_html_script_stripping (test_claudex.Claudex.test_text_
 test_webpage_redirect_is_revalidated (test_claudex.Claudex.test_webpage_redirect_is_revalidated) ... ok
 
 ----------------------------------------------------------------------
-Ran 143 tests in 6.460s
+Ran 145 tests in 6.409s
 
 OK
