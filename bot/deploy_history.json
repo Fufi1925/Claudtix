@@ -1,6 +1,12 @@
 {
  "commits": [
   {
+   "commit": "2e25a4db59131bd3a13c747e239045ae74e78f2a",
+   "at": "1793642722",
+   "subject": "PC-Review-ZIP ausdrücklich in das Repository aufnehmen",
+   "body": "```diff\n- Die allgemeine Git-Regel für ZIP-Dateien ließ das erzeugte Downloadpaket beim normalen Hinzufügen aus.\n+ Das geprüfte Claudex-PC-Review-ZIP liegt ausdrücklich im separaten Review-Ordner im Repository; die allgemeine Archiv-Sperre bleibt erhalten.\n```\n\nPrüfung: ZIP-Integrität, enthaltene index.html und relative Archivpfade geprüft. Das Paket enthält nur die bereits dokumentierten synthetischen Desktop-Vergleiche und Prüfberichte, keine produktiven Zugangsdaten."
+  },
+  {
    "commit": "5d9fcab0af5405bc07fd47f23921991ffb812499",
    "at": "1793642682",
    "subject": "Claudex-Desktop-Vergleiche und Prüfberichte im Review-Ordner ablegen",

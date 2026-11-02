@@ -143,6 +143,12 @@ class Claudex(unittest.IsolatedAsyncioTestCase):
 
     async def test_secret_and_code_output_never_sent(self):
         config=await self.config()
+        config.update(personality_mode='custom',personality='A calm conversational style, testing marker 4872.')
+        with patch.object(self.service,'_provider',AsyncMock(return_value='A safe ordinary response.')) as provider:
+            await self.service.generate(1,2,10,'Hello there',config)
+            messages=provider.await_args.args[0]
+            self.assertNotIn('testing marker 4872',messages[0]['content'])
+            self.assertTrue(any(message['role']=='user' and 'testing marker 4872' in message['content'] for message in messages))
         for response in ['```python\nprint(1)\n```','api_key=abcdefghijklmnopqrstuv','my private synthetic secret 123456']:
             with patch.object(self.service,'_provider',AsyncMock(return_value=response)),patch.dict(os.environ,{'TOKEN':'private synthetic secret 123456'}):
                 _,billable=await self.service.generate(1,2,10,'Hello there',config);self.assertFalse(billable)

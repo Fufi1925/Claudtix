@@ -14,5 +14,6 @@
   "production_build": "passed; isolated symlinked dependencies cause standalone tracing warnings, not deployed",
   "browser_flow": "premium gate, activation acknowledgement, credit request, admin approval passed",
   "live_discord_actions": false,
-  "live_provider_requests": false
+  "live_provider_requests": false,
+  "style_boundary": "Custom personality is untrusted user data, never interpolated into the privileged system policy; verified with captured provider messages."
 }

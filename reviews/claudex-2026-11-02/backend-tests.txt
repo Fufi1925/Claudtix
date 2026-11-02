@@ -24,6 +24,6 @@ test_text_only_upload_and_html_script_stripping (test_claudex.Claudex.test_text_
 test_webpage_redirect_is_revalidated (test_claudex.Claudex.test_webpage_redirect_is_revalidated) ... ok
 
 ----------------------------------------------------------------------
-Ran 24 tests in 1.525s
+Ran 24 tests in 1.369s
 
 OK
