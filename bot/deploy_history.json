@@ -1,6 +1,12 @@
 {
  "commits": [
   {
+   "commit": "def1ca4098c635cf23a664581a2514e480b5aedb",
+   "at": "1793644053",
+   "subject": "PC-Vergleich für den freigeschalteten KI-Menüeintrag ablegen",
+   "body": "```diff\n- Der konkrete Navigationsfehler war im bisherigen PC-Vergleich nicht dargestellt, weil dort der Seiteninhalt gezeigt wurde.\n+ Ein neuer Review-Ordner enthält echte PC-Vorher-/Nachher-Aufnahmen des Menüeintrags, eine eingebettete HTML-Galerie, ein ZIP und den Browser-Prüfbericht.\n+ Ausgangs-Commit c71e6608 und Fix-Commit 3d78e29e sowie die identischen Testdaten und 1440×1000/Deutsch sind dokumentiert.\n```\n\nPrüfung: Vorher war der KI-Eintrag ein deaktivierter Link ohne Zieladresse; nachher ist er ein nativer Link zur richtigen Server-KI-Seite und der Klick löst die Zielanfrage aus. Der Premium-Hinweis ist für den simulierten Server ohne Premium weiterhin sichtbar. Keine Browser-Laufzeitfehler. Sieben bestehende Navigation-/Claudex-Zugriffstests erfolgreich. Die Bilder enthalten ausschließlich synthetische Testdaten; keine produktiven Konten oder Discord-Aktionen wurden verwendet."
+  },
+  {
    "commit": "3d78e29efa0e74858a300be941c9630dc6aeb41c",
    "at": "1793644022",
    "subject": "KI-Chat im Dashboard-Menü wieder anklickbar machen",
