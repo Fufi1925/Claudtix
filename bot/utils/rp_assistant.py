@@ -265,6 +265,9 @@ async def ingest(message,source):
     else:return
     await store.replace_message(gid,cid,mid,at,claim=claim,events=events,knowledge=knowledge,
         claim_display_name=claim_display_name,claim_submitted_display_name=claim_submitted_display_name)
+    if kind=='logs' and events:
+        from utils import case_menu
+        await case_menu.ingest(gid,cid,mid,at,events)
     if kind=='control' and str(message.content).strip() and not claim:return 'control_format_unrecognized'
     if kind=='logs' and message.embeds and not events:return 'log_format_unrecognized'
 

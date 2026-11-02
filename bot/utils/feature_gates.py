@@ -192,12 +192,11 @@ async def global_feature_check(ctx: commands.Context) -> bool:
         )
         tester = dashboard_roles.is_tester(str(author_id))
         premium_bypass = premium_bypass or tester
-        beta_bypass = tester or dashboard_roles.has_owner_privilege(author_id, "beta_bypass")
         limits_bypass = dashboard_roles.has_owner_privilege(author_id, "limits_bypass")
     except Exception:
         # Preserve the old recovery path if the privilege database itself is
         # unavailable during an incident.
-        maintenance_bypass = security_bypass = premium_bypass = beta_bypass = owner
+        maintenance_bypass = security_bypass = premium_bypass = owner
         limits_bypass = owner
 
     # Global checks run before discord.py consumes the command cooldown. By
@@ -241,15 +240,10 @@ async def global_feature_check(ctx: commands.Context) -> bool:
                 "premium_access_control",
             )
 
-    if (
-        command_name in BETA_COMMANDS
-        and not flags.is_enabled("beta_module_access")
-        and not beta_bypass
-    ):
-        raise FeatureBlocked(
-            "This command is currently in closed beta.",
-            "beta_module_access",
-        )
+    if command_name in BETA_COMMANDS:
+        from utils import server_beta
+        if guild_id is None or not (await server_beta.access(guild_id))['eligible']:
+            raise FeatureBlocked("This Beta feature requires active server Premium and an approved Beta server.", "beta_module_access")
 
     return True
 

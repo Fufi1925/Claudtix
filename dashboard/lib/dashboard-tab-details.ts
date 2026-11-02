@@ -1,5 +1,6 @@
 /** Individual copy for every server dashboard route. */
 export const GUILD_TAB_DETAILS: Record<string, readonly [string, string]> = {
+  "case-menu": ["Case-Menü · Beta", "Erfasse Kicks und Bans aus Notruf-Hamburg-Logs und lass den ausführenden Moderator fehlende Details ergänzen."],
   "setup": ["Setup", "Choose your server language and command prefix. Change them here at any time."],
   "review": ["Prüfen & Freigeben", "Prüfe effektive Rechte und Rollenverwendungen und übernimm gemeinsam vorbereitete Einstellungen."],
   "appeals": ["Einsprüche", "Prüfe Beschwerden zu Moderationsfällen mit unabhängigen Bearbeitern und dokumentierten Entscheidungen."],

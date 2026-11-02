@@ -937,6 +937,27 @@ async function authorize(
     return valid ? { ok: true } : { ok: false, response: deny(404, "Unknown shift action.") };
   }
 
+  if (scope === "case-menu") {
+    const session = await sessionForRequest(request);
+    if (!session?.user?.id || session.revoked) return { ok: false, response: deny(401, "Not signed in.") };
+    const ban = await fetchBanState(session.user.id);
+    if (ban.banned) return { ok: false, response: deny(403, "Dashboard access denied.") };
+    const admin = rest[0] === "admin";
+    const valid = admin
+      ? rest.length === 2 && rest[1] === "servers" && ["GET", "POST"].includes(request.method)
+      : rest.length === 1 && /^[1-9][0-9]{16,19}$/.test(rest[0] || "") && ["GET", "PUT"].includes(request.method);
+    if (!valid) return { ok: false, response: deny(404, "Unknown case menu endpoint.") };
+    if (request.method !== "GET") {
+      const origin = request.headers.get("origin");
+      if (!origin || ![request.nextUrl.origin, websiteOrigin()].includes(origin)) return { ok: false, response: deny(403, "Start this action in CloudTIX.") };
+      if (!request.headers.get("content-type")?.startsWith("application/json")) return { ok: false, response: deny(415, "JSON required.") };
+    }
+    if (admin) return isGlobalAdmin(session.user.id) || await hasTeamPermission(session.user.id,"premium.manage")
+      ? { ok: true } : { ok: false, response: deny(403, "premium.manage required.") };
+    const access = await verifyGuildAccess(rest[0],session);
+    return access.allowed ? { ok: true } : { ok: false, response: deny(access.status,access.reason) };
+  }
+
   if (scope === "claudex") {
     const session = await sessionForRequest(request);
     if (!session?.user?.id || session.revoked) return { ok: false, response: deny(401, "Not signed in.") };
@@ -2137,8 +2158,8 @@ async function handler(request: NextRequest, context: { params: Promise<{ path?:
   let body: string | undefined;
   if (!["GET", "HEAD"].includes(request.method)) {
     const customBotPayload = segments[0] === "custom-bot" || segments[0] === "admin" && segments[1] === "custom-bots";
-    if ((["supportqueue", "teamlist", "teamupdate", "partnerships", "absences", "rp-assistant", "claudex"].includes(segments[0]) || customBotPayload) && request.body) {
-      const smallPayload = ["partnerships", "absences", "rp-assistant"].includes(segments[0]);
+    if ((["supportqueue", "teamlist", "teamupdate", "partnerships", "absences", "rp-assistant", "claudex", "case-menu"].includes(segments[0]) || customBotPayload) && request.body) {
+      const smallPayload = ["partnerships", "absences", "rp-assistant", "case-menu"].includes(segments[0]);
       const limit = segments[0] === "claudex" ? 384 * 1024 : smallPayload ? 16 * 1024 : customBotPayload ? 2048 : (segments[0] === "teamupdate" ? 24 : 12) * 1024 * 1024;
       const reader = request.body.getReader();
       const decoder = new TextDecoder();
@@ -2350,7 +2371,7 @@ async function handler(request: NextRequest, context: { params: Promise<{ path?:
     url.searchParams.set("avatar", session?.user?.image ?? "");
   }
 
-  if ((segments[0] === "absences" || segments[0] === "claudex" && segments[1] !== "admin") && actorId) {
+  if ((segments[0] === "absences" || ["claudex", "case-menu"].includes(segments[0]) && segments[1] !== "admin") && actorId) {
     // authorize() has verified this exact guild. Never copy this proof from
     // browser headers: it is signed, actor/path/body-bound and expires in 30s.
     headers["X-Dashboard-Guild-Access"] = segments[1];

@@ -41,6 +41,20 @@ async def connection():
                 CREATE TABLE IF NOT EXISTS rp_audit(id INTEGER PRIMARY KEY AUTOINCREMENT,guild_id TEXT,
                     actor_id TEXT,action TEXT,subject_id TEXT DEFAULT '',at REAL);
                 CREATE INDEX IF NOT EXISTS rp_audit_time ON rp_audit(guild_id,at);
+                CREATE TABLE IF NOT EXISTS server_beta(guild_id TEXT PRIMARY KEY, granted_by TEXT NOT NULL, granted_at REAL NOT NULL);
+                CREATE TABLE IF NOT EXISTS case_menu_settings(guild_id TEXT PRIMARY KEY, config TEXT NOT NULL);
+                CREATE TABLE IF NOT EXISTS case_menu_cases(
+                    id TEXT PRIMARY KEY, guild_id TEXT NOT NULL, source_channel TEXT NOT NULL,
+                    source_message TEXT NOT NULL, position INTEGER NOT NULL, action TEXT NOT NULL,
+                    actor_id TEXT NOT NULL, actor_roblox TEXT NOT NULL, actor_name TEXT NOT NULL,
+                    target_roblox TEXT NOT NULL, target_name TEXT NOT NULL, occurred_at REAL NOT NULL,
+                    channel_id TEXT NOT NULL, reason TEXT, duration_mode TEXT, duration_days INTEGER,
+                    completed_at REAL, panel_id TEXT, dm_id TEXT, panel_revision INTEGER NOT NULL DEFAULT 0,
+                    revision INTEGER NOT NULL DEFAULT 1, dm_state TEXT NOT NULL DEFAULT 'pending',
+                    retry_at REAL NOT NULL DEFAULT 0, delivery_error TEXT NOT NULL DEFAULT '',
+                    UNIQUE(guild_id,source_channel,source_message,position));
+                CREATE INDEX IF NOT EXISTS case_menu_delivery ON case_menu_cases(retry_at,guild_id);
+                CREATE INDEX IF NOT EXISTS case_menu_guild ON case_menu_cases(guild_id,occurred_at);
                 CREATE TABLE IF NOT EXISTS rp_erased(guild_id TEXT,user_id TEXT,at REAL,PRIMARY KEY(guild_id,user_id));
                 ''')
                 for table in ('rp_profiles','rp_claims'):

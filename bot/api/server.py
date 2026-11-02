@@ -16,7 +16,7 @@ from starlette.responses import Response, RedirectResponse
 from utils.config import *
 from utils.links import PUBLIC_WEBSITE_URL, dashboard_url, normalize_public_url
 from api.routes import coins, todo, bot, guilds, admin, team, moderation, actions, access, guild_access, dashboard_ai, support_operations, servers, servertools, server_stats, tickets, giveaways, leveling, vanity, broadcast, anonchat, diagnose, compose, nukealert, memberperks, extras, voice, verify, automod, logging_cfg, antinuke, pingreactions, premium, privacy, cookies, speedrun, supportqueue, support, honeypot, design, beta, backup, tester, music, templates, teamlist, applications, teamupdate, webapply, ideas, firewall as firewall_route, commands as commands_route
-from api.routes import claudex, team_tools, partnerships, absences, rp_assistant
+from api.routes import claudex, team_tools, partnerships, absences, rp_assistant, case_menu
 from api.routes import shift_tools, operations
 from api.routes import owner_louckup
 from api.routes import dashboard_settings
@@ -431,6 +431,7 @@ def create_app() -> FastAPI:
     api_app.include_router(partnerships.router, prefix="/partnerships", tags=["Partnerships"])
     api_app.include_router(absences.router, prefix="/absences", tags=["Absences"])
     api_app.include_router(rp_assistant.router, prefix="/rp-assistant", tags=["RP assistant"])
+    api_app.include_router(case_menu.router, prefix="/case-menu", tags=["Beta game cases"])
     api_app.include_router(applications.router, prefix="/applications", tags=["Applications"])
     api_app.include_router(
         teamupdate.router, prefix="/teamupdate", tags=["Team Update"]

@@ -83,7 +83,7 @@ class RPTests(unittest.IsolatedAsyncioTestCase):
         self.guild.get_channel=lambda cid:self.source if cid==CID else self.channel if cid==QID else None
         self.config=dict(enabled=True,team_role_ids=[str(RID)],query_channel_id=str(QID),sources=[dict(channel_id=str(CID),kind='logs',sender_ids=[str(SENDER)],mapping={'action':'Action','author':'Author','target':'Target','event_map':{}})],use_shifts=False,use_absences=False,use_team_updates=False)
         await store.save(GID,self.config,ADMIN)
-        self.bot=types.SimpleNamespace(user=types.SimpleNamespace(id=123),get_guild=lambda gid:self.guild if gid==GID else None,intents=types.SimpleNamespace(message_content=True),get_context=AsyncMock(return_value=types.SimpleNamespace(valid=False)))
+        self.bot=types.SimpleNamespace(user=types.SimpleNamespace(id=123),get_guild=lambda gid:self.guild if gid==GID else None,intents=types.SimpleNamespace(message_content=True),get_context=AsyncMock(return_value=types.SimpleNamespace(valid=False)),add_dynamic_items=Mock(),remove_dynamic_items=Mock())
         self.cog=RPAssistant(self.bot);self.cog.owns=lambda gid:gid==GID;self.cog.configs[GID]=self.config
         async def stop_workers():
             jobs=list(self.cog.scan_jobs.values())+self.cog.workers

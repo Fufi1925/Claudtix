@@ -107,7 +107,7 @@ const tabs: Array<{ id: TabId; label: string; icon: any }> = [
   { id: "approvals", label: "Freigaben", icon: ClipboardList },
   { id: "backups", label: "Sicherungen", icon: Database },
   { id: "designunlock", label: "Design-Freigabe", icon: KeyRound },
-  { id: "beta", label: "Beta-Anträge", icon: Sparkles },
+  { id: "beta", label: "Beta", icon: Sparkles },
   { id: "pingreactions", label: "Ping-Reaktionen", icon: AtSign },
   { id: "botsettings", label: "Bot-Einstellungen", icon: Wrench },
   { id: "access", label: "Zugriff", icon: Lock },

@@ -1,0 +1,218 @@
+"""Notruf Hamburg case import and persistent Components-v2 moderator DMs.
+
+Records existing game actions only. Never kicks/bans a Discord or Roblox user.
+"""
+import asyncio
+import logging
+import time
+import discord
+from utils import case_menu_store as store, server_beta, rp_store, guild_modules, guild_locale, rp_parser
+from utils import application_emojis
+from utils.advertising_banner import PUBLIC_URL
+
+LOG = logging.getLogger(__name__)
+_delivery_lock = asyncio.Lock()
+
+
+def tr(gid, de, en): return de if guild_locale.language(gid) == 'de' else en
+
+
+async def active(gid):
+    if not (await server_beta.access(gid))['eligible']: return False
+    return (await rp_store.settings(gid))['enabled'] and guild_modules.is_enabled(gid, 'rp-assistant') and guild_modules.is_enabled(gid, 'case-menu')
+
+
+async def ingest(gid, cid, mid, at, events):
+    if not any(store.action_type(event.get('action')) for event in events): return 0
+    config = await store.settings(gid)
+    if config['enabled'] and await active(gid):
+        return await store.import_events(gid,cid,mid,at,events,config)
+    return 0
+
+
+def safe(value):
+    return discord.utils.escape_markdown(discord.utils.escape_mentions(rp_parser.clean(value,1500)))
+
+
+def card(case, config=None, *, dm=False):
+    gid = int(case['guild_id'])
+    t = lambda de,en: tr(gid,de,en)
+    icons = application_emojis.load_collection()
+    icon = lambda name, fallback: icons.get('neutral_'+name, fallback)
+    complete = bool(case['completed_at'])
+    kick = case['action'] == 'kick'
+    box = discord.ui.Container(accent_colour=discord.Colour(0x909090))
+    box.add_item(discord.ui.TextDisplay(f"-# CLOUDTIX · NOTRUF HAMBURG · BETA\n## {icon('info','ℹ️')} {t('Neuer Case','New case')} · {'Kick' if kick else 'Ban'}"))
+    if dm:
+        custom = (config or {}).get('dm_kick_text' if kick else 'dm_ban_text','')
+        intro = custom or t('Deine Spielaktion wurde automatisch als Case eingetragen. Bitte ergänze den Grund.' if kick else 'Deine Spielaktion wurde automatisch als Case eingetragen. Bitte ergänze Grund und Ban-Dauer.',
+            'Your game action was recorded automatically. Please add the reason.' if kick else 'Your game action was recorded automatically. Please add the reason and ban duration.')
+        box.add_item(discord.ui.TextDisplay(safe(intro)))
+    target = safe(case['target_name']) or t('Im Log nicht angegeben','Not provided in the log')
+    if case['target_roblox'].isdigit(): target += f" · [Roblox](https://www.roblox.com/users/{case['target_roblox']}/profile)"
+    lines = [f"**Case:** `C-{case['id'][:10].upper()}`",
+             f"{icon('user','👤')} **{t('Moderator','Moderator')}:** <@{case['actor_id']}> · {safe(case['actor_name'])}",
+             f"**{t('Spieler','Player')}:** {target}",
+             f"**{t('Erstellt am','Created at')}:** <t:{int(case['occurred_at'])}:f>",
+             f"**{t('Grund','Reason')}:** " + (safe(case['reason']) if case['reason'] else t('Kein Grund vorhanden','No reason available') if complete else t('Noch nicht angegeben','Not provided yet'))]
+    if not kick:
+        duration = t('Noch nicht angegeben','Not provided yet')
+        if case['duration_mode'] == 'permanent': duration = t('Permanent','Permanent')
+        elif case['duration_mode'] == 'days': duration = f"{case['duration_days']:,} "+t('Tage','days')
+        lines.append(f"**{t('Dauer','Duration')}:** {duration}")
+    lines.append(f"[{t('Original-Log öffnen','Open original log')}](https://discord.com/channels/{gid}/{case['source_channel']}/{case['source_message']})")
+    box.add_item(discord.ui.TextDisplay('\n'.join(lines)))
+    if dm:
+        button = DetailsButton(discord.ui.Button(label=t('Grund eingeben','Enter reason') if kick else t('Grund und Dauer eingeben','Enter reason and duration'),
+            custom_id='eh_case:'+case['id'],style=discord.ButtonStyle.secondary,disabled=complete))
+        box.add_item(discord.ui.ActionRow(button))
+        box.add_item(discord.ui.TextDisplay('-# '+t('Ein leerer Grund wird ausdrücklich als „Kein Grund vorhanden“ gespeichert.','An empty reason is explicitly saved as “No reason available”.')))
+    box.add_item(discord.ui.Separator())
+    box.add_item(discord.ui.MediaGallery(discord.MediaGalleryItem(PUBLIC_URL)))
+    view = discord.ui.LayoutView(timeout=None)
+    view._university_dm_custom_copy = True
+    view._university_dm_branded = True
+    view.add_item(box)
+    return view
+
+
+async def permitted(interaction, case_id):
+    row = await store.get(case_id)
+    if not row or row['actor_id'] != str(interaction.user.id):
+        raise PermissionError('Dieser Case gehört nicht zu deinem Konto. / This case is not assigned to you.')
+    if row['completed_at']:
+        raise ValueError(tr(int(row['guild_id']),'Dieser Case wurde bereits ergänzt.','This case has already been completed.'))
+    gid = int(row['guild_id'])
+    from utils.custom_bots import owns
+    if not interaction.client.get_guild(gid) or not owns(gid,getattr(interaction.client.user,'id',None)) or not await active(gid) or not (await store.settings(gid))['enabled']:
+        raise PermissionError(tr(gid,'Das Case-Menü ist auf diesem Server derzeit nicht freigeschaltet.','The case menu is not currently enabled on this server.'))
+    return row
+
+
+async def reject(interaction, error):
+    text = str(error)
+    if text in {'reason','duration'}:
+        text = 'Bitte einen Grund mit maximal 1500 Zeichen und eine Dauer von 1–1.000.000.000 ganzen Tagen eingeben. / Enter a reason up to 1500 characters and 1–1,000,000,000 whole days.'
+    if interaction.response.is_done(): await interaction.followup.send(text,ephemeral=True,allowed_mentions=discord.AllowedMentions.none())
+    else: await interaction.response.send_message(text,ephemeral=True,allowed_mentions=discord.AllowedMentions.none())
+
+
+class CaseModal(discord.ui.Modal):
+    def __init__(self, case, mode=None):
+        gid = int(case['guild_id'])
+        super().__init__(title=tr(gid,'Case ergänzen','Complete case'),timeout=300)
+        self.case_id, self.mode = case['id'], mode
+        self.reason = discord.ui.TextInput(label=tr(gid,'Grund (leer = kein Grund vorhanden)','Reason (empty = no reason available)'),required=False,max_length=1500,style=discord.TextStyle.paragraph)
+        self.add_item(self.reason)
+        self.days = None
+        if mode == 'days':
+            self.days = discord.ui.TextInput(label=tr(gid,'Dauer in Tagen (1 bis 1.000.000.000)','Duration in days (1 to 1,000,000,000)'),min_length=1,max_length=10,required=True)
+            self.add_item(self.days)
+
+    async def on_submit(self, interaction):
+        await interaction.response.defer(ephemeral=True)
+        try:
+            row = await permitted(interaction,self.case_id)
+            reason = str(self.reason.value).strip()
+            row = await store.complete(self.case_id,interaction.user.id,reason,self.mode,self.days.value if self.days else None,no_reason=not reason)
+            # Durable revision allows retry after a Discord outage or restart.
+            await interaction.followup.send(tr(int(row['guild_id']),'Gespeichert. Das Case-Panel wird automatisch aktualisiert.','Saved. The case panel will update automatically.'),ephemeral=True)
+        except (PermissionError,ValueError) as error: await reject(interaction,error)
+
+
+class DurationChoice(discord.ui.View):
+    def __init__(self, case):
+        super().__init__(timeout=180)
+        self.case_id = case['id']
+        gid = int(case['guild_id'])
+        choice = discord.ui.Select(placeholder=tr(gid,'Ban-Dauer auswählen','Choose ban duration'),options=[
+            discord.SelectOption(label=tr(gid,'Permanent','Permanent'),value='permanent'),
+            discord.SelectOption(label=tr(gid,'Anzahl Tage','Number of days'),value='days')])
+        async def selected(interaction):
+            try:
+                fresh = await permitted(interaction,self.case_id)
+                await interaction.response.send_modal(CaseModal(fresh,choice.values[0]))
+            except (PermissionError,ValueError) as error: await reject(interaction,error)
+        choice.callback = selected
+        self.add_item(choice)
+
+
+class DetailsButton(discord.ui.DynamicItem[discord.ui.Button], template=r'eh_case:(?P<case_id>[a-f0-9]{32})'):
+    @classmethod
+    async def from_custom_id(cls, interaction, item, match): return cls(item)
+
+    async def callback(self, interaction):
+        try:
+            row = await permitted(interaction,self.item.custom_id.split(':')[1])
+            if row['action'] == 'kick': await interaction.response.send_modal(CaseModal(row))
+            else:
+                await interaction.response.send_message(tr(int(row['guild_id']),'Wie lange gilt der Ban?','How long does the ban last?'),view=DurationChoice(row),ephemeral=True)
+        except (PermissionError,ValueError) as error: await reject(interaction,error)
+
+
+async def publish(guild, case):
+    if case['panel_revision'] >= case['revision']: return
+    channel = guild.get_channel(int(case['channel_id']))
+    if not isinstance(channel,discord.TextChannel): raise ValueError('channel_missing')
+    if case['panel_id']:
+        try:
+            await channel.get_partial_message(int(case['panel_id'])).edit(view=card(case),allowed_mentions=discord.AllowedMentions.none())
+            await store.delivery(case['id'],panel_revision=case['revision'])
+            return
+        except discord.NotFound: pass
+    message = await channel.send(view=card(case),allowed_mentions=discord.AllowedMentions.none(),nonce='ehp:'+case['id'][:18])
+    await store.delivery(case['id'],panel_id=str(message.id),panel_revision=case['revision'])
+
+
+async def notify(bot, case, config):
+    if case['dm_state'] != 'pending': return
+    user = bot.get_user(int(case['actor_id'])) or await bot.fetch_user(int(case['actor_id']))
+    try:
+        message = await user.send(view=card(case,config,dm=True),allowed_mentions=discord.AllowedMentions.none(),nonce='ehdm:'+case['id'][:18])
+        await store.delivery(case['id'],dm_state='sent',dm_id=str(message.id))
+    except discord.Forbidden:
+        await store.delivery(case['id'],dm_state='closed')
+
+
+async def deliver(bot, gid):
+    # RP maintenance serializes deliveries. Lock also protects manual calls.
+    if _delivery_lock.locked(): return
+    async with _delivery_lock:
+        config = await store.settings(gid)
+        if not config['enabled'] or not await active(gid): return
+        guild = bot.get_guild(gid)
+        if not guild: return
+        for case in await store.pending(gid):
+            errors=[];delay=15
+            # A missing/forbidden panel channel must not suppress the author's
+            # independent DM. Successful steps are persisted separately.
+            for step in (lambda:publish(guild,case),lambda:notify(bot,case,config)):
+                try: await step()
+                except discord.HTTPException as error:
+                    errors.append('discord_'+str(error.status))
+                    delay=max(delay,60,min(3600,float(getattr(error,'retry_after',0) or 0)))
+                except ValueError:
+                    errors.append('channel_missing');delay=max(delay,300)
+            fresh=await store.get(case['id'])
+            if fresh['dm_state']=='closed':errors.append('dm_closed')
+            await store.delivery(case['id'],retry_at=time.time()+delay,delivery_error=', '.join(errors))
+            if errors:LOG.warning('Case delivery: guild=%s case=%s code=%s',gid,case['id'],','.join(errors))
+
+
+async def tick(bot):
+    # Query the durable outbox instead of rotating across every configured RP
+    # guild: a newly imported case should not wait minutes for its server.
+    async with rp_store.connection() as db:
+        rows = await (await db.execute('''SELECT guild_id FROM case_menu_cases
+            WHERE retry_at<=? AND (panel_revision<revision OR dm_state='pending')
+            GROUP BY guild_id ORDER BY min(retry_at),min(occurred_at) LIMIT 20''',(time.time(),))).fetchall()
+    from utils.custom_bots import owns
+    for row in rows:
+        gid = int(row['guild_id'])
+        if owns(gid,getattr(bot.user,'id',None)) and bot.get_guild(gid):
+            async with asyncio.timeout(20): await deliver(bot,gid)
+            # Suspended servers must not starve eligible servers behind them.
+            async with rp_store.connection() as db:
+                await db.execute('UPDATE case_menu_cases SET retry_at=? WHERE guild_id=? AND retry_at<=?', (time.time()+15,str(gid),time.time()))
+                await db.commit()
+            break

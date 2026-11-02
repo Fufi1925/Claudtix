@@ -198,10 +198,15 @@ FILES += ['bot/utils/claudex_store.py', 'bot/utils/claudex_safety.py', 'bot/util
 FILES += ['bot/utils/ticket_ai.py']
 
 FILES += ['bot/utils/claudex_diagnostics.py', 'bot/utils/http_clients.py']
+FILES += ['bot/utils/server_beta.py', 'bot/utils/case_menu.py', 'bot/utils/case_menu_store.py',
+          'bot/api/routes/case_menu.py', 'bot/utils/rp_store.py', 'bot/utils/rp_assistant.py',
+          'bot/utils/rp_parser.py', 'bot/utils/rp_scan.py', 'bot/utils/rp_views.py',
+          'bot/cogs/commands/rp_assistant.py', 'bot/api/routes/rp_assistant.py', 'bot/utils/feature_gates.py']
 
 BASE='4e30506dec60aaf7ac704f8e4603966426713439'
 BASES=[BASE,'a025cb4c963ce3325209cde2ff3b5eab2b5377e7','f35703054ce0696204963aa137e5f52a1fcede9c','7514b9af135a0f392654ac393bb374ee7772466c','d2e7bdebfe4837bc3f2986db7f7c20d16e8d8cad','98db27c0611b72807e6a032aa7eea2b869cfab3a','32b9df6e7c386ae5302e90504e40c07878d373ce','4f44149385cc3b75dbbddd80b5bed92a7b7337e1','c36a8c0054957a8e06d52d5a323d749a5c859a13','14ed214b8bb5b17ab6183c487abc7dc981171d9f','f2ca652c941a4627684875f2552143be30bb4c82','4732b3b083aef33a90cde0929368e1e59a837450','935ac9d03e8a0ef76749e9a906497d39d299fdd7','87fcaca8edddd737be409e697884502b82bd2289','64b4096e7ae23caafa2a64d4412d6d84a150ee28','16eef1b4344c9c7174c8ea69334e4b6695d42e51','6d469afbbf457de5d1606e5d5014067bf5d03205','7ddd0bdd88f74726fbb7fb3d4c0e4cd72a655946','faa47945bfc4bc797ccb56b242a9d83f14d88bda','8f2786cf02851e540d75193d4a298440bedb1f14','37c0610fda2ff510c66e5e918efc36f1cb6ef6e9','b98f3b2fe400bbe7a1db213d2992e9d940243578','fe73f788b24646b68a15d8785e2868fff43b9ddc']
 # Accept the exact prior embedded release and the current source checkout.
+BASES += ['7ee0ef710e3ce0881a3ba0e1500e4dd9480f6e7c']
 BASES += ['5c62309f3dca74365b2288fad12546003bec728f', 'c71e6608a6c64f2725cbcdf7dbef221b00ad70df', 'a5be172a36a2142a6006ee093522ea95179d70c4', '2e25a4db59131bd3a13c747e239045ae74e78f2a', '70260e2e7f831c6330610b5abf1214d2c450057c', '1bbbb74fa15db24ecfca6022ac7e1847c0d49b07', '7798539fe130c58834d03768bc829fa8168dcb67', 'dce20ee8d3621778456c4f037957362adeba63bf']
 NATIVE_URL='https://github.com/Fufi1925/Claudtix/releases/download/infynix-native-4e30506d/native-musl-x86_64.tar.gz'
 NATIVE_SHA='a5285ffe43328605642bb7d18a93812accb6fdb0a06165dc29913cddde9b1f1a'

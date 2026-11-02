@@ -79,6 +79,7 @@ export function guildWorkspaceNavigation(guildId: string, access: {
       ] },
     { name: "Team-Alltag", items: [
         { name: "RP-Assistent", href: `${root}/rp-assistant`, icon: Clock, keywords: "roblox notruf hamburg rp assistant ki team" },
+        { name: "Case-Menü · Beta", href: `${root}/case-menu`, icon: FileText, keywords: "case beta kick ban notruf hamburg eh" },
         { name: "Abmeldung", href: `${root}/absences`, icon: Clock, keywords: "abmeldung abwesenheit absence away urlaub rückkehr" },
         { name: "Aktivitäts-Check", href: `${root}/activity-check`, icon: Activity, keywords: "activity aktiv reagiert team bestätigung" },
         { name: "Schichtsystem", href: `${root}/shifts`, icon: Clock, keywords: "shift on off dienst arbeitszeit" },

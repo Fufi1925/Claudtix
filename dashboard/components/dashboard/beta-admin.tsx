@@ -1,5 +1,6 @@
 "use client";
 import { DashboardPrimaryAction } from "@/components/dashboard/dashboard-page-header";
+import { ServerBetaAdmin } from "./server-beta-admin";
 
 /**
  * Beta-Anträge prüfen.
@@ -61,6 +62,11 @@ function datum(unix: number) {
 }
 
 export function BetaAdmin() {
+  const [legacy,setLegacy] = useState(false);
+  return <><ServerBetaAdmin/><details className="mt-8 rounded-2xl border border-white/10 p-5" onToggle={event=>setLegacy(event.currentTarget.open)}><summary>Frühere Premium-Beta-Anträge / Legacy Premium Beta applications</summary>{legacy&&<LegacyBetaAdmin/>}</details></>;
+}
+
+function LegacyBetaAdmin() {
   useWebsiteLocale();
   const [daten, setDaten] = useState<any>(null);
   const [laedt, setLaedt] = useState(true);

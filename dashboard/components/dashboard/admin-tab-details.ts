@@ -28,7 +28,7 @@ export const ADMIN_TAB_DETAILS: Record<string, { description: string; layout: "o
   approvals: { description: "Prüfe ausstehende Freigaben und dokumentiere deine Entscheidungen.", layout: "review" },
   backups: { description: "Erstelle Sicherungen und verwalte die vorhandenen Wiederherstellungspunkte.", layout: "operations" },
   designunlock: { description: "Verwalte Design-Freigaben für ausgewählte Server.", layout: "review" },
-  beta: { description: "Prüfe Beta-Anträge und verwalte Zugänge zu neuen Funktionen.", layout: "review" },
+  beta: { description: "Schalte ausgewählte Premium-Server für neue Beta-Funktionen frei. Bewerbungen folgen später.", layout: "review" },
   pingreactions: { description: "Lege fest, wie CloudTIX auf direkte Erwähnungen reagiert.", layout: "settings" },
   botsettings: { description: "Verwalte Zähler, Protokolle, Premium-Rolle, öffentliche Links und Bot-Verhalten. Suche Einstellungen und speichere deine Änderungen gemeinsam.", layout: "settings" },
   access: { description: "Verwalte, wer auf CloudTIX zugreifen darf und welche Einschränkungen gelten.", layout: "settings" },

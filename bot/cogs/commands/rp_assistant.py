@@ -22,6 +22,8 @@ class RPAssistant(commands.Cog):
         return owns(gid,getattr(self.bot.user,'id',None))
 
     async def cog_load(self):
+        from utils.case_menu import DetailsButton
+        self.bot.add_dynamic_items(DetailsButton)
         self.configs=dict(await store.guild_configs())
         async with store.connection() as db:
             for gid in self.configs:
@@ -31,6 +33,8 @@ class RPAssistant(commands.Cog):
         self.maintain.start()
 
     def cog_unload(self):
+        from utils.case_menu import DetailsButton
+        self.bot.remove_dynamic_items(DetailsButton)
         self.maintain.cancel()
         for worker in self.workers:worker.cancel()
         for job in list(self.scan_jobs.values()):job.cancel()
@@ -273,6 +277,8 @@ class RPAssistant(commands.Cog):
                 self.member_guild_cursor+=1
                 await self.refresh_profile(gid,guild,config)
                 if self.active(gid,config):await service.enrich_log_names(guild,config)
+            from utils import case_menu
+            await case_menu.tick(self.bot)
             # Schedule short-lived, cancellable tasks. A slow guild cannot
             # hold the scan controls or prevent other guilds from progressing.
             for gid in list(self.configs):
