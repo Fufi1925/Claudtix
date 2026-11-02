@@ -1,0 +1,17 @@
+{
+  "baseline": "7ee0ef710e3ce0881a3ba0e1500e4dd9480f6e7c",
+  "implementation": "f3cf1e6b9260134c52e245639a87e7c41a7dabc9",
+  "desktop_only": true,
+  "viewport": [
+    1440,
+    1000
+  ],
+  "fixture": "synthetic local API; actual source components; isolated preview shell",
+  "new_page_before": "actual baseline Next.js 404",
+  "python_tests": 143,
+  "node_access_tests": 17,
+  "starter_tests": 4,
+  "live_discord_messages_sent": false,
+  "real_game_actions_executed": false,
+  "new_secrets_required": false
+}

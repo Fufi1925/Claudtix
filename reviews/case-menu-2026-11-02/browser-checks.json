@@ -1,0 +1,14 @@
+{
+  "viewport": {
+    "width": 1440,
+    "height": 1000
+  },
+  "locale": "de-DE",
+  "fixture": "synthetic, no real accounts or messages",
+  "checks": [
+    "New case page baseline is actual Next 404, not reconstructed",
+    "Server Beta: approve/revoke by ID; Premium inactive state; applications Coming soon",
+    "Case setup custom DM saved; no internal activation time submitted; Beta and Premium gates; English copy"
+  ],
+  "errors": []
+}
