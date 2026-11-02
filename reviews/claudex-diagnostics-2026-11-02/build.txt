@@ -13,9 +13,9 @@
   Finished TypeScript in 5.0s ...
   Collecting page data using 2 workers ...
   Generating static pages using 2 workers (0/47) ...
-  Generating static pages using 2 workers (11/47) 
-  Generating static pages using 2 workers (23/47) 
-  Generating static pages using 2 workers (35/47) 
+  Generating static pages using 2 workers (11/47)
+  Generating static pages using 2 workers (23/47)
+  Generating static pages using 2 workers (35/47)
 ✓ Generating static pages using 2 workers (47/47) in 2.9s
   Finalizing page optimization ...
   Collecting build traces ...
@@ -198,4 +198,3 @@ Route (app)                                          Revalidate  Expire
 ○  (Static)   prerendered as static content
 ●  (SSG)      prerendered as static HTML (uses generateStaticParams)
 ƒ  (Dynamic)  server-rendered on demand
-
