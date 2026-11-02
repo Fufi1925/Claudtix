@@ -4,6 +4,7 @@ import { BrainCircuit, Check, RefreshCw, X } from "lucide-react";
 import { api } from "@/lib/api";
 import type { CreditRequest } from "@/lib/claudex";
 import { useLanguage } from "@/lib/i18n/LanguageContext";
+import { ClaudexDiagnosticsAdmin } from "./claudex-diagnostics-admin";
 import styles from "./claudex.module.css";
 
 export function ClaudexRequestsAdmin() {
@@ -29,7 +30,8 @@ export function ClaudexRequestsAdmin() {
     finally{writing.current=false;if(alive.current)setBusy(false);}
   }
   const pending = requests?.filter(item => item.status === "pending") || [];
-  return <section className={styles.page}><header className={styles.intro}><div><div className={styles.eyebrow}>CLAUDEX · {t("ANFRAGEN", "REQUESTS")}</div><h1>{t("Platz für mehr Gespräche.", "Room for more conversations.")}</h1><p>{t("Prüfe den Bedarf und vergebe zusätzliche Credits für den aktuellen UTC-Monat.", "Review demand and grant additional credits for the current UTC month.")}</p></div><button className={styles.secondary} disabled={busy} onClick={() => setRevision(v=>v+1)}><RefreshCw size={16}/>{t("Aktualisieren", "Refresh")}</button></header>{error && <div role="alert" className={styles.error}>{error}</div>}
+  return <section className={styles.page}><header className={styles.intro}><div><div className={styles.eyebrow}>CLAUDEX · {t("VERWALTUNG", "ADMIN")}</div><h1>{t("Claudex KI", "Claudex KI")}</h1><p>{t("Teste den KI-Zugang, prüfe Fehler und verwalte zusätzliche Credits.", "Test AI access, inspect errors and manage extra credits.")}</p></div><button className={styles.secondary} disabled={busy} onClick={() => setRevision(v=>v+1)}><RefreshCw size={16}/>{t("Aktualisieren", "Refresh")}</button></header>{error && <div role="alert" className={styles.error}>{error}</div>}
+    <ClaudexDiagnosticsAdmin/>
     <div className={styles.grid}><div className={styles.list}>
       {requests === null && !error && <p className={styles.loading}>{t("Anfragen werden geladen …", "Loading requests …")}</p>}
       {requests && !pending.length && <div className={styles.empty}>{t("Keine offenen Anfragen. Alles auf dem neuesten Stand.", "No pending requests. You’re all caught up.")}</div>}

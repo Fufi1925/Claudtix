@@ -40,6 +40,7 @@ async def connection():
             async with _schema:
                 if key not in _ready:
                     await db.executescript('''
+                    CREATE TABLE IF NOT EXISTS claudex_diagnostics(reference TEXT PRIMARY KEY,guild_id INTEGER,code TEXT,http_status INTEGER,retry_after INTEGER,created_at REAL);
                     CREATE TABLE IF NOT EXISTS claudex_settings(guild_id INTEGER PRIMARY KEY,config TEXT NOT NULL);
                     CREATE TABLE IF NOT EXISTS claudex_months(guild_id INTEGER,month TEXT,used INTEGER NOT NULL DEFAULT 0,
                         reserved INTEGER NOT NULL DEFAULT 0,bonus INTEGER NOT NULL DEFAULT 0,PRIMARY KEY(guild_id,month));

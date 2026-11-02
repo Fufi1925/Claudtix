@@ -182,6 +182,8 @@ async function request<T>(
 }
 
 export const api = {
+  claudexDiagnostics: (language: string, signal?: AbortSignal) => request<import("./claudex").ClaudexDiagnostics>(`/claudex/admin/test?language=${encodeURIComponent(language)}`, {signal:signal ? AbortSignal.any([signal,AbortSignal.timeout(15000)]) : AbortSignal.timeout(15000)}),
+  testClaudex: (language: string, signal?: AbortSignal) => request<import("./claudex").ClaudexDiagnostic>("/claudex/admin/test", {method:"POST",body:JSON.stringify({language}),signal:signal ? AbortSignal.any([signal,AbortSignal.timeout(25000)]) : AbortSignal.timeout(25000)}),
   getClaudex: (id: string, signal?: AbortSignal) => request<import("./claudex").ClaudexState>(`/claudex/${id}`, { signal: signal || AbortSignal.timeout(15000) }),
   saveClaudex: (id: string, config: import("./claudex").ClaudexConfig) => request<import("./claudex").ClaudexState>(`/claudex/${id}`, {method:"PATCH", body:JSON.stringify({config}), signal:AbortSignal.timeout(20000)}),
   addClaudexSource: (id: string, data: {kind: "url"; url: string} | {kind: "file"; filename: string; data: string}) => request<import("./claudex").ClaudexState>(`/claudex/${id}/sources`, {method:"POST", body:JSON.stringify(data), signal:AbortSignal.timeout(25000)}),

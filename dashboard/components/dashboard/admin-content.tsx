@@ -113,7 +113,7 @@ const tabs: Array<{ id: TabId; label: string; icon: any }> = [
   { id: "access", label: "Zugriff", icon: Lock },
   { id: "premium", label: "Premium", icon: Gem },
   { id: "coins", label: "Coins vergeben", icon: Gem },
-  { id: "claudex", label: "KI-Credits", icon: BrainCircuit },
+  { id: "claudex", label: "Claudex KI", icon: BrainCircuit },
   { id: "ticketai", label: "Ticket-KI", icon: BrainCircuit },
   { id: "speedrun", label: "Speedrun", icon: Gauge },
   { id: "tester", label: "Tester", icon: Bug },

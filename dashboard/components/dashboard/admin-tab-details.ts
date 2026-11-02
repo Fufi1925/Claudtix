@@ -34,7 +34,7 @@ export const ADMIN_TAB_DETAILS: Record<string, { description: string; layout: "o
   access: { description: "Verwalte, wer auf CloudTIX zugreifen darf und welche Einschränkungen gelten.", layout: "settings" },
   coins: { description: "Schreibe Nutzern über ihre Discord-ID Coins gut und dokumentiere den Grund.", layout: "settings" },
   premium: { description: "Verwalte Kaufanfragen, Premium-Konten, Serverplätze und Zugangscodes.", layout: "review" },
-  claudex: { description: "Prüfe Claudex-Anfragen und vergebe zusätzliche KI-Credits für Premium-Server.", layout: "review" },
+  claudex: { description: "Teste Claudex, prüfe eindeutige Fehlerdiagnosen und vergebe zusätzliche KI-Credits für Premium-Server.", layout: "review" },
   ticketai: { description: "Steuere die Ticket-KI und ihre Verfügbarkeit auf Premium-Servern.", layout: "settings" },
   speedrun: { description: "Verwalte die Schnell-Einrichtung und ihre verfügbaren Server-Vorlagen.", layout: "operations" },
   tester: { description: "Lies Änderungen vollständig, teste neue Funktionen und begleite Bug-Meldungen.", layout: "review" },

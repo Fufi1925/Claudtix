@@ -1,6 +1,8 @@
 """Claudex: real SQLite transactions, fake provider/Discord, no live actions."""
 import asyncio
 import base64
+from contextlib import asynccontextmanager
+import httpx
 import importlib.util
 import os
 from pathlib import Path
@@ -21,7 +23,7 @@ class Claudex(unittest.IsolatedAsyncioTestCase):
         self.patches = [patch.object(claudex_store, 'DB_PATH', self.tmp.name+'/chat.db'),
             patch.object(claudex_store, 'LEGACY_PATH', self.tmp.name+'/legacy.db')]
         for item in self.patches:item.start()
-        claudex_store._ready.clear(); ai_chat._claudex_cache.clear()
+        claudex_store._ready.clear(); ai_chat._claudex_cache.clear(); ai_chat._provider_lock=asyncio.Lock()
         spec = importlib.util.spec_from_file_location('claudex_cog_test', ROOT/'bot/cogs/commands/claudex_chat.py')
         import sys
         self.cogmodule = importlib.util.module_from_spec(spec);sys.modules[spec.name]=self.cogmodule;spec.loader.exec_module(self.cogmodule)
@@ -156,17 +158,14 @@ class Claudex(unittest.IsolatedAsyncioTestCase):
     async def test_provider_always_uses_ticket_ai_secret_and_preserves_roles(self):
         ticket_key='gsk_'+'synthetic_ticket_fixture_'*2
         captured=[]
-        class Reply:
-            status=200
-            async def __aenter__(self):return self
-            async def __aexit__(self,*args):pass
-            async def json(self):return {'choices':[{'message':{'content':'A safe answer.'}}]}
-        class Session:
-            async def __aenter__(self):return self
-            async def __aexit__(self,*args):pass
-            def post(self,url,**kwargs):captured.append((url,kwargs));return Reply()
+        class Client:
+            async def post(self,url,**kwargs):
+                captured.append((url,kwargs))
+                return httpx.Response(200,json={'choices':[{'message':{'content':'A safe answer.'}}]})
+        @asynccontextmanager
+        async def client(*args,**kwargs):yield Client()
         messages=[{'role':'system','content':'Fixed Claudex policy.'},{'role':'user','content':'Hello'}]
-        with patch.dict(os.environ,{'GROQ_TICKET_AI_KEY':ticket_key,'GROQ_API_KEY':'gsk_wrong_separate_fixture','GOOGLE_API_KEY':'wrong_google_fixture'}),patch.object(self.service.aiohttp,'ClientSession',return_value=Session()):
+        with patch.dict(os.environ,{'GROQ_TICKET_AI_KEY':ticket_key,'GROQ_API_KEY':'gsk_wrong_separate_fixture','GOOGLE_API_KEY':'wrong_google_fixture'}),patch('utils.http_clients.provider_client',client):
             self.assertEqual(await self.service._provider(messages),'A safe answer.')
         self.assertEqual(len(captured),1)
         self.assertEqual(captured[0][0],self.service.ticket_ai.GROQ_CHAT_URL)
@@ -174,10 +173,10 @@ class Claudex(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(captured[0][1]['json']['messages'],messages)
 
     async def test_no_fallback_to_separate_chat_keys_without_ticket_secret(self):
-        for ticket_key in ('','invalid_ticket_key'):
-            with patch.dict(os.environ,{'GROQ_TICKET_AI_KEY':ticket_key,'GROQ_API_KEY':'gsk_'+'synthetic_generic_fixture'*2,'GOOGLE_API_KEY':'synthetic_google_fixture'}),patch.object(self.service.aiohttp,'ClientSession') as session:
-                with self.assertRaisesRegex(ValueError,'provider_unavailable'):await self.service._provider([{'role':'user','content':'Hello'}])
-                session.assert_not_called()
+        for ticket_key,code in [('', 'ai_key_missing'),('invalid_ticket_key','ai_key_format')]:
+            with patch.dict(os.environ,{'GROQ_TICKET_AI_KEY':ticket_key,'GROQ_API_KEY':'gsk_'+'synthetic_generic_fixture'*2,'GOOGLE_API_KEY':'synthetic_google_fixture'}),patch('utils.http_clients.provider_client') as client:
+                with self.assertRaisesRegex(ValueError,code):await self.service._provider([{'role':'user','content':'Hello'}])
+                client.assert_not_called()
 
     async def test_dashboard_readiness_and_output_guard_use_ticket_secret(self):
         guild=SimpleNamespace(id=1)

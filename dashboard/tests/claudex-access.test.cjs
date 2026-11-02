@@ -57,3 +57,24 @@ test('bans and foreign guild proof cannot bypass tenant access',async()=>{
  guildAccess=false;assert.equal((await request([],'GET',undefined,{'x-dashboard-guild-access':gid,'x-firewall-owner':'1'})).status,403);guildAccess=true;
  assert.equal(calls.length,0);
 });
+
+test('Claudex AI test and diagnostic reads require global premium management',async()=>{
+ calls=[];admin=false;
+ assert.equal((await request(['admin','test'])).status,403);
+ assert.equal((await request(['admin','test'],'POST',{language:'de'})).status,403);
+ assert.equal(calls.length,0);admin=true;
+ assert.equal((await request(['admin','test'])).status,200);
+ assert.equal((await request(['admin','test'],'POST',{language:'en'})).status,200);
+ const claim=JSON.parse(Buffer.from(new Headers(calls.at(-1).options.headers).get('x-cloudtix-actor').split('.')[0],'base64url'));
+ assert.equal(claim.actor,session.user.id);assert.equal(claim.headers['x-dashboard-guild-access'],undefined);
+ const forwarded=JSON.parse(calls.at(-1).options.body);assert.deepEqual(forwarded,{language:'en',actor:session.user.id});admin=false;
+});
+test('Claudex tests reject cross-origin writes, arbitrary subroutes and unsupported methods',async()=>{
+ admin=true;calls=[];
+ try {
+  assert.equal((await request(['admin','test'],'POST',{language:'de'},{origin:'https://attacker.test'})).status,403);
+  assert.equal((await request(['admin','test','run'],'POST',{language:'de'})).status,404);
+  assert.equal((await request(['admin','test'],'DELETE')).status,404);
+  assert.equal(calls.length,0);
+ }finally{admin=false}
+});

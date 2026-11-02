@@ -944,7 +944,7 @@ async function authorize(
     if (ban.banned) return { ok: false, response: deny(403, "Dashboard access denied.") };
     const admin = rest[0] === "admin";
     const valid = admin
-      ? rest[1] === "requests" && (rest.length === 2 && request.method === "GET" || rest.length === 4 && /^[a-f0-9]{32}$/.test(rest[2]) && rest[3] === "decision" && request.method === "POST")
+      ? (rest[1] === "test" && rest.length === 2 && ["GET", "POST"].includes(request.method) || rest[1] === "requests" && (rest.length === 2 && request.method === "GET" || rest.length === 4 && /^[a-f0-9]{32}$/.test(rest[2]) && rest[3] === "decision" && request.method === "POST"))
       : /^[1-9][0-9]{16,19}$/.test(rest[0] || "") && (
         rest.length === 1 && ["GET", "PATCH"].includes(request.method) ||
         rest.length === 2 && ["sources", "requests"].includes(rest[1]) && request.method === "POST" ||

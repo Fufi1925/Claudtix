@@ -14,6 +14,7 @@ from utils import guild_modules, ticket_ai
 import discord
 import aiohttp
 import aiosqlite
+import httpx
 
 DB_PATH = "db/ai_chat.db"
 SETTINGS_PATH = "db/ai_data.db"
@@ -113,25 +114,31 @@ async def _reserve(user_id, cooldown=COOLDOWN):
         await db.commit()
 
 
+class ProviderFailure(ChatError):
+    def __init__(self, code, http_status=None, retry_after=None):
+        super().__init__('ai_'+code)
+        self.code, self.http_status, self.retry_after = code, http_status, retry_after
+
+
+_provider_lock=asyncio.Lock()
+
+
 async def _provider(messages):
-    # Claudex always uses the existing Ticket AI credential. A different chat
-    # key must never silently override it or act as a fallback.
-    if not ticket_ai.api_key_configured():
-        raise ChatError('provider_unavailable')
-    key = os.getenv(ticket_ai.API_KEY_ENV, '').strip()
-    timeout = aiohttp.ClientTimeout(total=35, connect=10)
-    async with aiohttp.ClientSession(timeout=timeout) as session:
-        async with session.post(ticket_ai.GROQ_CHAT_URL,
-                headers={'Authorization': f'Bearer {key}'},
-                json={'model': os.getenv('AI_CHAT_MODEL', 'llama-3.3-70b-versatile'),
-                      'messages': messages, 'max_tokens': 1000, 'temperature': .7}) as response:
-            if response.status != 200:
-                log.warning('AI chat provider returned HTTP %s', response.status)
-                raise ChatError('provider_unavailable')
-            data = await response.json()
-            result = data['choices'][0]['message']['content']
-    if not isinstance(result, str) or not result.strip():
-        raise ChatError('provider_unavailable')
+    # Use the actual Ticket AI pipeline: its credential, model selection,
+    # retired-model fallbacks and reasoning-budget handling, preserving roles.
+    async with _provider_lock:
+        try:
+            async with asyncio.timeout(20):
+                result=await ticket_ai.generate_text('',chat_messages=messages,
+                    max_tokens=1000,temperature=.7,timeout=8,retry_rate_limits=False)
+        except ticket_ai.ProviderError as error:
+            raise ProviderFailure(error.code,error.http_status,error.retry_after) from None
+        except (httpx.TimeoutException,TimeoutError):raise ProviderFailure('timeout') from None
+        except httpx.ConnectError as error:
+            raise ProviderFailure('tls_failed' if 'CERTIFICATE_VERIFY_FAILED' in str(error) else 'connection_failed') from None
+        except httpx.HTTPError:raise ProviderFailure('connection_failed') from None
+        except (RuntimeError,KeyError,IndexError,TypeError,ValueError):raise ProviderFailure('invalid_response') from None
+    if not isinstance(result,str) or not result.strip():raise ProviderFailure('empty_response')
     return result.strip()[:6000]
 
 
@@ -240,6 +247,10 @@ _config_locks = {}
 
 
 def wording(code, language='en'):
+    from utils.claudex_diagnostics import public_message
+    if str(code).startswith('ai_'):
+        message=public_message(str(code),language)
+        if message:return message
     de=str(language).startswith('de')
     messages={
         'premium_required':('Für Claudex KI benötigt dieser Server aktives Premium.','This server needs active Premium for Claudex KI.'),
@@ -379,7 +390,16 @@ async def generate(guild_id,user_id,channel_id,text,config):
     messages.extend(history)
     messages.append({'role':'user','content':text})
     try:response=await _provider(messages)
+    except ProviderFailure as error:
+        from utils import claudex_diagnostics
+        try:await claudex_diagnostics.record(guild_id,error.code,error.http_status,error.retry_after)
+        except Exception:log.warning('Claudex diagnostic storage unavailable')
+        raise
     except (aiohttp.ClientError,TimeoutError,KeyError,IndexError,TypeError,ValueError):raise ChatError('provider_unavailable') from None
+    return finalize_response(response,lang)
+
+
+def finalize_response(response,lang):
     if not policy.output_safe(response):return policy.refused(lang),False
     if re.search(r'\b(?:I am|I.m|ich bin|my model|mein Modell).{0,70}\b(?:Gemini|Llama|GPT|OpenAI|Anthropic|Google|Meta)\b',response,re.I):
         return ('Ich bin Claudex KI.' if lang=='de' else 'I am Claudex KI.'),True
@@ -398,6 +418,7 @@ async def answer(guild_id,user_id,channel_id,text,**kwargs):
 _legacy_error_text=error_text
 def error_text(error,language):
     code=str(error)
+    if code.startswith('ai_'):return wording(code,language)
     if code in {'premium_required','disabled','wrong_channel','busy','provider_unavailable','daily_limit','monthly_limit','request_pending','request_text','request_amount','request_decided','knowledge_limit','duplicate_source','source_missing','knowledge_type','knowledge_size','knowledge_url','knowledge_fetch','knowledge_unsafe','channel_permissions','deletion_ack','invalid_settings','duplicate','text_only'}:
         return wording(code,language)
     return _legacy_error_text(error,language)

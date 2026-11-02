@@ -4,11 +4,13 @@ import time
 import discord
 from fastapi import APIRouter, Depends, HTTPException, Request
 from api.dependencies import get_bot, run_on_bot_loop
-from utils import ai_chat, claudex_store as store, claudex_knowledge as knowledge, dashboard_roles, guild_locale
+from utils import ai_chat, claudex_store as store, claudex_knowledge as knowledge, claudex_diagnostics as diagnostics, dashboard_roles, guild_locale
 
 router = APIRouter()
 _imports = asyncio.Semaphore(2)
 _next_import = {}
+_probe_lock = asyncio.Lock()
+_next_probe = {}
 
 
 def actor(request):
@@ -49,17 +51,67 @@ async def perform(bot, guild_id, action, data=None, source_id=None, user=''):
         raise HTTPException(502, ai_chat.wording('channel_permissions', guild_locale.language(guild_id))) from None
 
 
-async def review(user, request_id=None, data=None):
+def require_admin(user):
     # No guild-scoped role can review global grants. Check independently of BFF.
     if not dashboard_roles.is_owner(user) and not any(
             not assignment.guild_ids and 'premium.manage' in dashboard_roles.ROLES_BY_KEY[assignment.role_key].permissions
             for assignment in dashboard_roles.get_assignments(user) if assignment.role_key in dashboard_roles.ROLES_BY_KEY):
         raise HTTPException(403, 'Global premium.manage permission required.')
+
+
+async def review(user, request_id=None, data=None):
+    require_admin(user)
     if request_id:
         try:
             await store.decide(request_id, user, data.get('approve'), data.get('amount', 0), data.get('note', ''))
         except (ValueError, TypeError): raise HTTPException(409, 'Invalid or already reviewed request.') from None
     return {'requests': await store.requests()}
+
+
+async def provider_test(user, language='de', run=False):
+    require_admin(user)
+    if not isinstance(language,str) or language not in {'de','en'}:raise HTTPException(400, 'Choose de or en.')
+    if not run:
+        return {'configured':ai_chat.ticket_ai.api_key_configured(), 'recent':await diagnostics.recent(language)}
+    now=time.monotonic()
+    if _probe_lock.locked() or ai_chat._provider_lock.locked():return diagnostics.detail('busy',language)
+    if _next_probe.get(user,0)>now:
+        return diagnostics.detail('test_cooldown',language,retry_after=max(1,int(_next_probe[user]-now)+1))
+    if len(_next_probe)>1000:_next_probe.clear()
+    _next_probe[user]=now+15
+    started=time.monotonic()
+    from utils import claudex_safety as policy
+    prompt='Schreibe einen kurzen freundlichen Begrüßungssatz.' if language=='de' else 'Write one short, friendly greeting.'
+    async with _probe_lock:
+        try:
+            answer=await ai_chat._provider([{'role':'system','content':policy.system_prompt(store.DEFAULTS,language)}, {'role':'user','content':prompt}])
+            answer,safe=ai_chat.finalize_response(answer,language)
+            if not safe:raise ai_chat.ProviderFailure('unsafe_response')
+            result={'ok':True,'code':'AI_OK','message':'KI-Verbindung erfolgreich.' if language=='de' else 'AI connection successful.', 'answer':answer[:500]}
+        except ai_chat.ProviderFailure as error:
+            result=diagnostics.detail(error.code,language,error.http_status,error.retry_after)
+            try:result['reference']=await diagnostics.record(None,error.code,error.http_status,error.retry_after)
+            except Exception:pass
+        except Exception:
+            result=diagnostics.detail('invalid_response',language)
+            try:result['reference']=await diagnostics.record(None,'invalid_response')
+            except Exception:pass
+    return {**result,'duration_ms':round((time.monotonic()-started)*1000),'checked_at':time.time(),'credits_charged':0}
+
+
+@router.get('/admin/test')
+async def test_state(request: Request, language: str='de'):
+    return await run_on_bot_loop(provider_test(actor(request),language))
+
+
+@router.post('/admin/test')
+async def test_run(data: dict, request: Request):
+    user=actor(request)
+    # The BFF injects its verified actor into JSON bodies. It is never the
+    # authority here; bind it to the signed claim before accepting the body.
+    if set(data)-{'language','actor'} or 'actor' in data and str(data['actor'])!=user:
+        raise HTTPException(400, 'Only the test language can be selected.')
+    return await run_on_bot_loop(provider_test(user,data.get('language','de'),run=True),timeout=25)
 
 
 @router.get('/admin/requests')

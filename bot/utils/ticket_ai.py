@@ -196,14 +196,45 @@ def _rate_limit_delay(response: httpx.Response, attempt: int) -> float:
     return min(5.0 * (2 ** attempt), 60.0)
 
 
+class ProviderError(RuntimeError):
+    """Machine-readable failure; consumers need not expose a provider body."""
+    def __init__(self, message, code, http_status=None, retry_after=None):
+        super().__init__(message)
+        self.code, self.http_status, self.retry_after = code, http_status, retry_after
+
+
+def _provider_error(response):
+    status = response.status_code
+    try:
+        error = response.json().get('error', {})
+        remote_code = str(error.get('code', '')) if isinstance(error, dict) else ''
+    except (ValueError, AttributeError, TypeError):
+        remote_code = ''
+    code = {401:'key_rejected',403:'access_denied',402:'quota_exhausted',
+        429:'rate_limited',413:'context_limit',400:'request_rejected'}.get(status, 'upstream_unavailable')
+    if remote_code in {'model_not_found','model_decommissioned','model_permission_blocked','model_not_allowed'}:
+        code = 'model_unavailable'
+    elif remote_code in {'context_length_exceeded','context_window_exceeded'}:code = 'context_limit'
+    elif remote_code in {'insufficient_quota','billing_hard_limit_reached'}:code = 'quota_exhausted'
+    try:retry = max(1,min(3600,int(float(response.headers.get('retry-after', '')))+1))
+    except (ValueError,TypeError,OverflowError):retry = None
+    return ProviderError(_groq_error(response), code, status, retry)
+
+
 async def generate_text(
     prompt: str, *, max_tokens: int, temperature: float, timeout: float,
     json_mode: bool = False, image_urls: list[str] | None = None,
+    chat_messages: list[dict[str, str]] | None = None, retry_rate_limits: bool = True,
 ) -> str:
     """Call Groq's stateless Chat Completions API without exposing the key."""
     key = os.getenv(API_KEY_ENV, "").strip()
     if not api_key_configured():
-        raise RuntimeError(f"Railway-Variable {API_KEY_ENV} fehlt oder enthält keinen gültigen Groq-Key.")
+        raise ProviderError(f"Railway-Variable {API_KEY_ENV} fehlt oder enthält keinen gültigen Groq-Key.",
+            'key_missing' if not key else 'key_format')
+    if chat_messages is not None and (image_urls or not isinstance(chat_messages,list) or not 1<=len(chat_messages)<=50
+            or any(not isinstance(item,dict) or item.get('role') not in {'system','user','assistant'} or not isinstance(item.get('content'),str) for item in chat_messages)
+            or sum(len(item['content']) for item in chat_messages)>64000):
+        raise ProviderError('Invalid text chat messages.', 'request_rejected')
     headers = {"Authorization": f"Bearer {key}", "Content-Type": "application/json"}
     from utils.http_clients import provider_client
     async with provider_client("groq", timeout=timeout) as client:
@@ -211,21 +242,22 @@ async def generate_text(
             response: httpx.Response | None = None
             for attempt in range(5):
                 response = await client.post(GROQ_CHAT_URL, headers=headers, json=payload)
-                if response.status_code != 429 or attempt == 4:
+                if response.status_code != 429 or attempt == 4 or not retry_rate_limits:
                     return response
                 await asyncio.sleep(_rate_limit_delay(response, attempt))
             assert response is not None
             return response
 
         empty_responses: list[str] = []
+        last_status = None
         models = [os.getenv(VISION_MODEL_ENV, "").strip() or DEFAULT_VISION_MODEL] if image_urls else model_candidates()
         for model in models:
             content = ([{"type": "text", "text": prompt}] + [
                 {"type": "image_url", "image_url": {"url": url}} for url in image_urls
             ]) if image_urls else prompt
-            messages = [{"role": "user", "content": content}]
+            messages = [dict(item) for item in chat_messages] if chat_messages is not None else [{"role": "user", "content": content}]
             from utils import guild_locale
-            if guild_locale.current_guild() is not None:
+            if chat_messages is None and guild_locale.current_guild() is not None:
                 messages.insert(0, {"role": "system", "content": guild_locale.ai_instruction()})
             payload: dict[str, Any] = {
                 "model": model,
@@ -249,7 +281,8 @@ async def generate_text(
             if json_mode:
                 payload["response_format"] = {"type": "json_object"}
             response = await post_with_rate_limit(payload)
-            if response.status_code == 404:
+            last_status = response.status_code
+            if response.status_code == 404 or response.is_error and _provider_error(response).code == 'model_unavailable':
                 continue
             if response.status_code == 400:
                 # Some Groq-hosted models reject optional sampling/token fields.
@@ -258,17 +291,18 @@ async def generate_text(
                 response = await post_with_rate_limit(
                     {"model": model, "messages": messages, "stream": False}
                 )
-                if response.status_code == 404:
+                last_status = response.status_code
+                if response.status_code == 404 or response.is_error and _provider_error(response).code == 'model_unavailable':
                     continue
             if response.is_error:
-                raise RuntimeError(_groq_error(response))
+                raise _provider_error(response)
             try:
                 body = response.json()
                 choice = body["choices"][0]
                 message = choice["message"]
                 text = message.get("content")
             except (KeyError, IndexError, TypeError, ValueError) as exc:
-                raise RuntimeError("Groq hat ein ungültiges Antwortformat geliefert.") from exc
+                raise ProviderError("Groq hat ein ungültiges Antwortformat geliefert.", 'invalid_response', response.status_code) from exc
             if isinstance(text, list):
                 text = "".join(
                     str(part.get("text", "")) if isinstance(part, dict) else str(part)
@@ -285,8 +319,8 @@ async def generate_text(
             )
             continue
     if empty_responses:
-        raise RuntimeError("Groq lieferte keinen finalen Antworttext. " + "; ".join(empty_responses))
-    raise RuntimeError("Keines der konfigurierten Groq-Modelle ist für diesen Groq-Key verfügbar.")
+        raise ProviderError("Groq lieferte keinen finalen Antworttext. " + "; ".join(empty_responses), 'empty_response', last_status)
+    raise ProviderError("Keines der konfigurierten Groq-Modelle ist für diesen Groq-Key verfügbar.", 'model_unavailable', last_status)
 
 
 def _words(value: str) -> set[str]:
