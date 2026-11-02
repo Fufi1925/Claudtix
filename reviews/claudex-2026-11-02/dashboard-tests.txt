@@ -1,0 +1,27 @@
+✔ absence records remain private without per-server dashboard access (10.052215ms)
+✔ per-server dashboard access is sufficient without Discord management rights (28.964278ms)
+✔ bans and forged guild proofs cannot manufacture dashboard access (2.971721ms)
+✔ only known routes, JSON and same-origin writes are forwarded (3.017348ms)
+✔ reads and mutations derive actor from the session, never the browser (7.381189ms)
+✔ absence permission copy names the account, supports old bot releases and preserves unrelated errors (6.662835ms)
+✔ Claudex requires a session and exact guild dashboard access, no Discord management role (30.927733ms)
+✔ credit approvals require global admin permission, forged browser actor cannot grant credits (3.843655ms)
+✔ Claudex endpoint shapes, same-origin checks, and file upload bounds (6.252263ms)
+✔ bans and foreign guild proof cannot bypass tenant access (0.691214ms)
+✔ encrypted chunked cookies still supply a server token, never a public session token (13.315337ms)
+✔ internal assertions bind exact action, body and authenticated actor with independent HMAC (3.800522ms)
+✔ consent is minimal without a valid unexpired explicit opt-in (0.98565ms)
+✔ untrusted forwarding headers never determine IP or owner identity (1.24146ms)
+✔ streaming uploads stop and cancel their source when actual bytes exceed the cap (2.044439ms)
+✔ verification states require their independent secret and reject tampering and expiry (26.585399ms)
+✔ coaching requires a signed-in account admitted to the guild (8.798467ms)
+✔ personal coaching identity always comes from the session (9.482529ms)
+✔ history deletion and memory edits retain the server and actor boundary (34.061526ms)
+ℹ tests 19
+ℹ suites 0
+ℹ pass 19
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2334.084514

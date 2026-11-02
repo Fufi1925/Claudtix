@@ -1,0 +1,18 @@
+{
+  "baseline": "70260e2e7f831c6330610b5abf1214d2c450057c",
+  "implementation": "e0f0d67e7951b058ea8622b6fbf6c5600b185de0",
+  "viewport": {
+    "width": 1440,
+    "height": 1000
+  },
+  "locale": "de-DE",
+  "synthetic_data": true,
+  "backend_tests": 24,
+  "dashboard_tests": 19,
+  "starter_tests": 4,
+  "typescript": "passed",
+  "production_build": "passed; isolated symlinked dependencies cause standalone tracing warnings, not deployed",
+  "browser_flow": "premium gate, activation acknowledgement, credit request, admin approval passed",
+  "live_discord_actions": false,
+  "live_provider_requests": false
+}

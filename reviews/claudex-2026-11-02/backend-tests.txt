@@ -1,0 +1,29 @@
+test_actual_server_premium_is_required_even_for_owner (test_claudex.Claudex.test_actual_server_premium_is_required_even_for_owner) ... ok
+test_backend_requires_signed_guild_proof_and_global_grant_permission (test_claudex.Claudex.test_backend_requires_signed_guild_proof_and_global_grant_permission) ... ok
+test_configuration_requires_ack_and_accepts_bot_administrator (test_claudex.Claudex.test_configuration_requires_ack_and_accepts_bot_administrator) ... ok
+test_credit_approval_race_exactly_once_and_tenant_scope (test_claudex.Claudex.test_credit_approval_race_exactly_once_and_tenant_scope) ... ok
+test_disabling_during_generation_discards_reply (test_claudex.Claudex.test_disabling_during_generation_discards_reply) ... ok
+test_expired_reservation_refunded (test_claudex.Claudex.test_expired_reservation_refunded) ... ok
+test_failed_deletion_stays_disabled_and_dm_uses_server_language (test_claudex.Claudex.test_failed_deletion_stays_disabled_and_dm_uses_server_language) ... ok
+test_fifo_waits_for_discord_delivery_before_next_provider (test_claudex.Claudex.test_fifo_waits_for_discord_delivery_before_next_provider) ... ok
+test_fifth_gateway_event_deletes_only_configured_channel_and_dms_once (test_claudex.Claudex.test_fifth_gateway_event_deletes_only_configured_channel_and_dms_once) ... ok
+test_free_state_does_not_disclose_configuration_or_sources (test_claudex.Claudex.test_free_state_does_not_disclose_configuration_or_sources) ... ok
+test_identity_and_restricted_requests_do_not_call_provider (test_claudex.Claudex.test_identity_and_restricted_requests_do_not_call_provider) ... ok
+test_monthly_limit_and_daily_reset_are_independent (test_claudex.Claudex.test_monthly_limit_and_daily_reset_are_independent) ... ok
+test_parallel_quota_reservations_never_overspend (test_claudex.Claudex.test_parallel_quota_reservations_never_overspend) ... ok
+test_pdf_extraction_and_page_limit (test_claudex.Claudex.test_pdf_extraction_and_page_limit) ... ok
+test_private_urls_and_credentials_are_rejected (test_claudex.Claudex.test_private_urls_and_credentials_are_rejected) ... ok
+test_provider_failure_and_discord_failure_refund (test_claudex.Claudex.test_provider_failure_and_discord_failure_refund) ... ok
+test_queue_is_bounded_without_reserving_credits (test_claudex.Claudex.test_queue_is_bounded_without_reserving_credits) ... ok
+test_refund_delivery_dedup_and_month_rollover (test_claudex.Claudex.test_refund_delivery_dedup_and_month_rollover) ... ok
+test_secret_and_code_output_never_sent (test_claudex.Claudex.test_secret_and_code_output_never_sent) ... ok
+test_slowmode_fifth_strike_stops_and_requires_new_ack (test_claudex.Claudex.test_slowmode_fifth_strike_stops_and_requires_new_ack) ... ok
+test_slowmode_window_and_ack_and_channel_scope (test_claudex.Claudex.test_slowmode_window_and_ack_and_channel_scope) ... ok
+test_sources_and_conversation_are_tenant_scoped (test_claudex.Claudex.test_sources_and_conversation_are_tenant_scoped) ... ok
+test_text_only_upload_and_html_script_stripping (test_claudex.Claudex.test_text_only_upload_and_html_script_stripping) ... ok
+test_webpage_redirect_is_revalidated (test_claudex.Claudex.test_webpage_redirect_is_revalidated) ... ok
+
+----------------------------------------------------------------------
+Ran 24 tests in 1.525s
+
+OK
