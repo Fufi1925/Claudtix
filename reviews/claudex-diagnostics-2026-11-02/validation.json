@@ -1,0 +1,17 @@
+{
+  "baseline": "5c62309f3dca74365b2288fad12546003bec728f",
+  "implementation": "08230ce32f90fccaeac238826d1b64b6d9dc017d",
+  "viewport": {
+    "width": 1440,
+    "height": 1000
+  },
+  "language": "de",
+  "synthetic_data": true,
+  "backend_tests": 56,
+  "bff_tests": 9,
+  "starter_tests": 4,
+  "local_production_build": "passed",
+  "browser": "error details, successful test and old-main-bot message passed; no runtime errors",
+  "live_provider_requests": false,
+  "live_discord_actions": false
+}

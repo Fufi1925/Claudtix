@@ -1,0 +1,17 @@
+✔ Claudex requires a session and exact guild dashboard access, no Discord management role (34.841636ms)
+✔ credit approvals require global admin permission, forged browser actor cannot grant credits (5.934727ms)
+✔ Claudex endpoint shapes, same-origin checks, and file upload bounds (11.884306ms)
+✔ bans and foreign guild proof cannot bypass tenant access (0.909749ms)
+✔ Claudex AI test and diagnostic reads require global premium management (4.490636ms)
+✔ Claudex tests reject cross-origin writes, arbitrary subroutes and unsupported methods (1.012601ms)
+✔ coaching requires a signed-in account admitted to the guild (9.57964ms)
+✔ personal coaching identity always comes from the session (9.122693ms)
+✔ history deletion and memory edits retain the server and actor boundary (18.456428ms)
+ℹ tests 9
+ℹ suites 0
+ℹ pass 9
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1305.131212
