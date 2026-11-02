@@ -1,6 +1,12 @@
 {
  "commits": [
   {
+   "commit": "57a5b8f220575d06e204a5a8e88a6aca7935ce37",
+   "at": "1793643004",
+   "subject": "Claudex-Persönlichkeit als unvertraute Nutzervorgabe isolieren",
+   "body": "```diff\n- Der frei eingegebene Gesprächsstil stand bisher am Ende der Systemnachricht, wenn auch ausdrücklich den festen Regeln untergeordnet.\n+ Freie Persönlichkeitsvorgaben werden jetzt ausschließlich als gekennzeichnete, JSON-kodierte Nutzerdaten übertragen. Die Systemregeln enthalten keinen frei eingegebenen Stiltext.\n+ Ein Test prüft die tatsächlich an den simulierten KI-Anbieter übergebenen Nachrichtenrollen. Identität, Textgrenzen und Zugriffsregeln bleiben in der festen Systemvorgabe.\n+ Der Infynix-Starter akzeptiert zusätzlich den unmittelbar zuvor gepushten Claudex-Stand 2e25a4db für ein sicheres Folgeupdate. Prüfbericht und Review-ZIP sind aktualisiert.\n```\n\nPrüfung: Alle 24 Claudex-Backend-Tests erfolgreich, einschließlich erfasstem Nachrichtenkontext ohne Persönlichkeitsdaten in der Systemrolle. Die Dashboard-Dateien bleiben gegenüber dem erfolgreich gebauten und im Browser geprüften Stand 2e25a4db unverändert. Es wurden keine realen KI-Anfragen oder Discord-Aktionen ausgeführt."
+  },
+  {
    "commit": "2e25a4db59131bd3a13c747e239045ae74e78f2a",
    "at": "1793642722",
    "subject": "PC-Review-ZIP ausdrücklich in das Repository aufnehmen",
