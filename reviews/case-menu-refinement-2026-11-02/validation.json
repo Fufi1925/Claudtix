@@ -1,0 +1,16 @@
+{
+  "baseline": "395fe67f78364db12c244c695e6aa885b8eaf0b7",
+  "implementation": "b935537faed6dc577ede3c85825f681363f114c6",
+  "desktop_only": true,
+  "viewport": [
+    1440,
+    1000
+  ],
+  "locale": "de-DE",
+  "backend_tests": 154,
+  "bff_tests": 17,
+  "starter_tests": 4,
+  "live_discord_messages": false,
+  "real_user_data": false,
+  "new_secrets_required": false
+}

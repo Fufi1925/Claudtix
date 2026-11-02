@@ -1,0 +1,15 @@
+{
+  "viewport": {
+    "width": 1440,
+    "height": 1000
+  },
+  "locale": "de-DE",
+  "fixture": "synthetic API data, real source components",
+  "checks": [
+    "before captured from actual component source",
+    "Old main bot detected clearly before unsupported settings can be submitted",
+    "Separate Kick/Ban channels saved; switching back preserves shared destination; no color field; English routing controls",
+    "after captured from actual component source"
+  ],
+  "errors": []
+}
