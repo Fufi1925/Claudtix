@@ -6,7 +6,7 @@ const source = `import asyncio,json,os,sys,types
 from pathlib import Path
 from unittest.mock import patch
 os.environ['PYTHON_DOTENV_DISABLED']='1'
-os.environ['DASHBOARD_URL']='https://cloudtix.up.railway.app'
+os.environ['DASHBOARD_URL']='https://cloudtix.vercel.app'
 os.environ['SUPPORT_INVITE_URL']='https://discord.gg/F3TedBAVZT'
 root=Path.cwd();sys.path.insert(0,str(root/'bot'))
 utils=types.ModuleType('utils');utils.__path__=[str(root/'bot/utils')];sys.modules['utils']=utils

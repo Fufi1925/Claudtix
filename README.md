@@ -4,7 +4,7 @@
 
 **Discord-Bot und Web-Dashboard in einem Railway-Deployment.**
 
-Website: **https://cloudtix.up.railway.app**
+Website: **https://cloudtix.vercel.app**
 
 </div>
 

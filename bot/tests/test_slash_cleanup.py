@@ -364,13 +364,13 @@ def test_help_counts_both_kinds():
 
     src = strip_python(source("cogs", "commands", "help.py"))
 
-    check("die Prefix-Zahl steht drin", "prefix_total" in src)
-    check("und die Slash-Zahl", "slash_total" in src)
+    check("die Prefix-Zahl steht drin", 'counts["prefix"]' in src or "counts['prefix']" in src)
+    check("und die Slash-Zahl", 'counts["slash"]' in src or "counts['slash']" in src)
     check("sie kommt aus dem Baum",
-          "tree.get_commands()" in src,
+          "command_counts(ctx.bot)" in src,
           "walk_commands() kennt nur Prefix-Befehle")
     check("beide werden angezeigt",
-          "{prefix_total}" in src and "{slash_total}" in src)
+          "counts['prefix']" in src and "counts['slash']" in src)
 
 
 def test_help_explains_where_a_command_lives():

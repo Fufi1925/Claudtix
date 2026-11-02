@@ -92,7 +92,8 @@ def refresh_mapping():
                 ids[old[2]] = replacement
                 names[old[1]] = replacement
     _names, _ids, _fallbacks = names, ids, fallbacks
-    _revision = hashlib.sha256(json.dumps(collection, sort_keys=True).encode()).hexdigest()
+    from utils.links import dashboard_url
+    _revision = hashlib.sha256((json.dumps(collection, sort_keys=True) + ':public-links-v2:' + dashboard_url()).encode()).hexdigest()
 
 
 def replace_custom(text):
@@ -152,6 +153,7 @@ def emoji_payload(value, label=""):
 def normalize(payload):
     """Work on serialized payloads; callback IDs, roles and URLs stay intact."""
     result = copy.deepcopy(payload)
+    from utils.links import migrate_public_links
     def support_controls(node):
         if isinstance(node, list):
             return any(support_controls(child) for child in node)
@@ -170,6 +172,10 @@ def normalize(payload):
             if "emoji" in node:
                 node["emoji"] = emoji_payload(node["emoji"], node.get("label", ""))
             for key, value in list(node.items()):
+                if isinstance(value, str) and key in ("url", "proxy_url", "content", "description", "title", "text", "value", "name"):
+                    # Links in existing bot panels and registered DMs migrate
+                    # together with freshly sent messages. Callback IDs stay intact.
+                    value = node[key] = migrate_public_links(value)
                 if key in ("content", "description", "title", "text", "value", "name") and isinstance(value, str):
                     # Component IDs/select values and attachment names are
                     # identifiers, not editable message prose.
@@ -273,7 +279,7 @@ async def discover_recent(bot):
     50 messages per configured channel once per artwork revision, retaining
     only own panel IDs. Never scan arbitrary guild conversation history.
     """
-    design_revision = hashlib.sha256(applications.NEUTRAL_PACK.read_bytes()).hexdigest()
+    design_revision = hashlib.sha256(applications.NEUTRAL_PACK.read_bytes() + _revision.encode()).hexdigest()
     owned_channels = {str(channel.id) for guild in bot.guilds for channel in [*guild.text_channels, *guild.threads]}
     async with aiosqlite.connect(DB, timeout=30) as db:
         async with db.execute("SELECT channel_id FROM panel_channels WHERE revision<>? AND retry_at<=?",
@@ -408,7 +414,12 @@ def install(bot):
         if not isinstance(value, dict):
             return False
         body = value.get("data", value)
-        return isinstance(body, dict) and bool(body.get("components") or body.get("embeds"))
+        if not isinstance(body, dict):
+            return False
+        from utils.links import migrate_public_links
+        content = body.get("content")
+        return bool(body.get("components") or body.get("embeds") or
+                    isinstance(content, str) and migrate_public_links(content) != content)
 
     def form_payload(form):
         updated = []

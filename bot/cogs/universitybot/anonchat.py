@@ -22,6 +22,5 @@ class _anonchat(commands.Cog):
         description = "Nachrichten ohne Namen in einem Kanal"
         return emoji, label, description
 
-    @commands.group()
     async def __AnonChat__(self, ctx: commands.Context):
         """`anon add`, `anon remove`, `anon who`, `anon block`, `anon unblock`"""

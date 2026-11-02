@@ -35,6 +35,7 @@ import {
   BYPASS_PATH,
   readBypassToken,
   maintenanceOn,
+  maintenanceVerificationPath,
 } from "@/lib/maintenance";
 
 /**
@@ -51,6 +52,7 @@ export function maintenanceGate(request: NextRequest): NextResponse | null {
   if (!maintenanceOn()) return null;
 
   const { pathname } = request.nextUrl;
+  if (maintenanceVerificationPath(pathname, request.method)) return null;
 
   // The bypass page has to stay reachable, or there is no way back in.
   if (pathname === BYPASS_PATH) {

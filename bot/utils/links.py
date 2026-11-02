@@ -24,9 +24,9 @@ import os
 from urllib.parse import urlsplit, urlunsplit
 
 
-PUBLIC_WEBSITE_URL = "https://cloudtix.up.railway.app"
+PUBLIC_WEBSITE_URL = "https://cloudtix.vercel.app"
 # Retained only to migrate URL settings from the former deployment.
-_LEGACY_WEBSITE_HOSTS = {"universtiy-bot.up.railway.app", "university-bot.up.railway.app"}
+_LEGACY_WEBSITE_HOSTS = {"cloudtix.up.railway.app", "universtiy-bot.up.railway.app", "university-bot.up.railway.app"}
 
 
 def normalize_public_url(value: str | None, *, origin_only: bool = False) -> str:
@@ -44,7 +44,7 @@ def normalize_public_url(value: str | None, *, origin_only: bool = False) -> str
         _ = parts.port
         scheme, netloc = parts.scheme, parts.netloc
         if host in _LEGACY_WEBSITE_HOSTS:
-            scheme, netloc = "https", "cloudtix.up.railway.app"
+            scheme, netloc = "https", urlsplit(PUBLIC_WEBSITE_URL).netloc
         return urlunsplit((scheme, netloc,
                           "" if origin_only else parts.path.rstrip("/"),
                           "" if origin_only else parts.query,
@@ -62,7 +62,7 @@ def _clean(value: str | None) -> str:
 
 def dashboard_url() -> str:
     """
-    The dashboard's public address, or "" when it cannot be determined.
+    The dashboard's public address, with the current CloudTIX origin as fallback.
 
     Checked in order of how likely each is to be both set and correct:
 
@@ -85,15 +85,25 @@ def dashboard_url() -> str:
             return found
 
     domain = (os.getenv("RAILWAY_PUBLIC_DOMAIN") or "").strip()
-    return _clean(f"https://{domain}") if domain else ""
+    return (_clean(f"https://{domain}") if domain else "") or PUBLIC_WEBSITE_URL
+
+
+def migrate_public_links(value: str) -> str:
+    """Replace exact retired website hosts, preserving paths and OAuth queries.
+
+    Never touch Discord links, arbitrary customer URLs or lookalike hosts.
+    """
+    import re
+    hosts = "|".join(re.escape(host) for host in sorted(_LEGACY_WEBSITE_HOSTS))
+    return re.sub(r"https?://(?:" + hosts + r")(?::\d{1,5})?(?=[/?#\s)<>\]\"'`,;!]|$)",
+                  PUBLIC_WEBSITE_URL, value, flags=re.IGNORECASE)
 
 
 def guild_dashboard_url(guild_id: int | str, tab: str = "") -> str:
     """
     Link straight to one server's settings, optionally to one tab.
 
-    Returns "" when there is no dashboard URL, so callers can leave the
-    button out rather than render one that goes nowhere.
+    Uses the canonical public origin when no custom website is configured.
     """
     base = dashboard_url()
     if not base:

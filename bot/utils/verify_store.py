@@ -382,7 +382,8 @@ def normalise(settings: dict, guild_id=None) -> dict:
     # rendering, including older text with a different set of custom emoji IDs.
     for key in TEXT_KEYS:
         if isinstance(out.get(key), str):
-            out[key] = normalise_bot_text(out[key])
+            from utils.links import migrate_public_links
+            out[key] = migrate_public_links(normalise_bot_text(out[key]))
 
     for key in ID_KEYS:
         value = out.get(key)

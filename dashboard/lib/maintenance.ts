@@ -5,6 +5,12 @@ import { requireSecurityKey } from "./security-keys";
 export const BYPASS_COOKIE = "wartung_bypass";
 export const BYPASS_PATH = "/werkstatt-bcedc61df7462a209fa6";
 export const BYPASS_MAX_AGE = 60 * 60 * 2;
+/** Only the public verification flow survives a future maintenance window. */
+export function maintenanceVerificationPath(pathname: string, method = "GET"): boolean {
+  if (["GET", "HEAD"].includes(method)) return /^\/verify\/(?:\d{1,22}(?:\/security)?|invalid)\/?$/.test(pathname) ||
+    ["/api/verify/start", "/api/verify/callback"].includes(pathname);
+  return method === "POST" && pathname === "/api/verify/security";
+}
 const PURPOSE = "cloudtix:maintenance:v2:";
 
 export function maintenanceOn(): boolean {

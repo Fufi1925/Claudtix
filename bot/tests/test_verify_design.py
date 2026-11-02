@@ -86,7 +86,7 @@ def test_startup_refreshes_existing_panels_once_and_preserves_custom_text(tmp_pa
         assert kwargs["view"].has_components_v2()
         body = text_of(kwargs["view"])
         assert "Server verification" in body and "My custom instructions remain intact." in body
-    asyncio.run(scenario())
+    asyncio.run(asyncio.wait_for(scenario(), timeout=10))
 
 
 def test_previous_english_stock_migrates_but_custom_english_stays():
@@ -100,6 +100,32 @@ def test_previous_english_stock_migrates_but_custom_english_stays():
     custom = {"panel_title": "Welcome to our community", "panel_text": "Read our custom guide first.",
               "panel_footer": "Our team", "button_label": "Join our server"}
     assert all(verify_store.normalise(custom)[key] == value for key, value in custom.items())
+
+
+def test_panel_refresh_retries_transient_failures_without_duplicates(tmp_path, monkeypatch):
+    from cogs.commands import verification
+    path = str(tmp_path / 'verify-retry.db')
+    monkeypatch.setattr(verification, 'DATABASE_PATH', path)
+    async def scenario():
+        async with aiosqlite.connect(path) as db:
+            await verify_store.ensure_schema(db)
+            await verify_store.save_settings(db, 123, {'enabled': True, 'verification_channel_id': 5,
+                'verified_role_id': 6, 'panel_message_id': 7, 'panel_channel_id': 5})
+        failure = discord.Forbidden(SimpleNamespace(status=403, reason='Forbidden'), 'Temporary rejection')
+        message = SimpleNamespace(edit=AsyncMock(side_effect=[failure, None]))
+        channel = SimpleNamespace(fetch_message=AsyncMock(return_value=message))
+        guild = SimpleNamespace(id=123, name='Local test', member_count=42,
+            get_role=lambda rid: SimpleNamespace(name='Verified'), get_channel=lambda cid: channel)
+        cog = Verification.__new__(Verification)
+        cog.bot = SimpleNamespace(get_guild=lambda gid: guild)
+        await cog.refresh()
+        assert message.edit.await_count == 1
+        await cog.refresh()
+        await cog.refresh()
+        assert message.edit.await_count == 2
+        buttons = [item for item in message.edit.call_args.kwargs['view'].walk_children() if isinstance(item, discord.ui.Button)]
+        assert buttons[0].url == 'https://cloudtix.vercel.app/api/verify/start?guild=123&lang=en'
+    asyncio.run(asyncio.wait_for(scenario(), timeout=10))
 
 
 def test_banner_and_template_follow_setup_instead_of_separate_language_buttons(monkeypatch):

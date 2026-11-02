@@ -20,7 +20,7 @@ if [ -z "${NEXTAUTH_URL:-}" ]; then
   if [ -n "${RAILWAY_PUBLIC_DOMAIN:-}" ]; then
     export NEXTAUTH_URL="https://$RAILWAY_PUBLIC_DOMAIN"
   elif [ -n "${RAILWAY_ENVIRONMENT_ID:-${RAILWAY_PROJECT_ID:-}}" ]; then
-    export NEXTAUTH_URL="https://cloudtix.up.railway.app"
+    export NEXTAUTH_URL="https://cloudtix.vercel.app"
   else
     export NEXTAUTH_URL="http://localhost:$PORT"
   fi

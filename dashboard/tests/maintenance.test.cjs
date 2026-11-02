@@ -16,6 +16,25 @@ test('maintenance switch accepts its documented values without a public or owner
  for(const value of ['true','1','yes','ja','on',' TRUE ']){process.env.WARTUNG=value;assert(maintenanceOn())}
  for(const value of ['','false','0','unexpected']){process.env.WARTUNG=value;assert(!maintenanceOn())}
 });
+test('only the real public Verify flow stays available during maintenance',async()=>{
+ process.env.WARTUNG='true';const original=global.fetch;
+ global.fetch=async()=>Response.json({allowed:true});
+ try{
+  for(const path of ['/api/verify/start?guild=123','/api/verify/callback','/verify/123','/verify/123/security','/verify/invalid']){
+   const response=await middleware(new NextRequest('https://website.example.test'+path));
+   assert.equal(response.headers.get('x-middleware-next'),'1',path);
+  }
+  const challenge=await middleware(new NextRequest('https://website.example.test/api/verify/security',{method:'POST'}));
+  assert.equal(challenge.headers.get('x-middleware-next'),'1');
+  for(const path of ['/api/verify/anything','/api/bot/verify/123','/verify/123/anything','/verification','/dashboard/guild/123/verification']){
+   const response=await middleware(new NextRequest('https://website.example.test'+path));
+   assert.equal(response.headers.get('x-cloudtix-maintenance'),'1',path);
+  }
+  const {POST}=require('../app/api/verify/security/route.ts');
+  const rejected=await POST(new Request('https://website.example.test/api/verify/security',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'}));
+  assert.notEqual(rejected.status,200,'challenge verification still requires its signed cookie and proof');
+ }finally{global.fetch=original}
+});
 test('a grant expires after exactly two hours on the server, even when the cookie is retained',()=>{
  const now=1_800_000_000_000,token=bypassToken(now);
  assert.equal(BYPASS_MAX_AGE,7200);

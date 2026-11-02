@@ -29,19 +29,19 @@ class PublicUrlStartupTests(unittest.TestCase):
             reference = root / 'db/prefix.db'
             payload = b'CLOUDTIX_POSTGRESQL_REFERENCE_V1\n{"path":"db/prefix.db"}'
             reference.write_bytes(payload)
-            env = {**os.environ, 'NEXTAUTH_URL': 'https://cloudtix.up.railway.app',
+            env = {**os.environ, 'NEXTAUTH_URL': 'https://cloudtix.vercel.app',
                    'DASHBOARD_URL': 'https://university-bot.up.railway.app/',
                    'CORS_ORIGINS': 'https://university-bot.up.railway.app,http://localhost:3000'}
             origin = subprocess.run([sys.executable, '-c', snippets[0],
-                                     'https://cloudtix.up.railway.app/api/auth/callback/discord/', '', str(bot)],
+                                     'https://cloudtix.vercel.app/api/auth/callback/discord/', '', str(bot)],
                                     cwd=root, env=env, capture_output=True, text=True, timeout=10)
             self.assertEqual(origin.returncode, 0, origin.stderr)
             self.assertEqual(origin.stdout.strip(), env['NEXTAUTH_URL'])
             exports = subprocess.run([sys.executable, '-c', snippets[1], str(bot)],
                                      cwd=root, env=env, capture_output=True, text=True, timeout=10)
             self.assertEqual(exports.returncode, 0, exports.stderr)
-            self.assertIn('DASHBOARD_URL=https://cloudtix.up.railway.app\n', exports.stdout)
-            self.assertIn('CORS_ORIGINS=https://cloudtix.up.railway.app,http://localhost:3000', exports.stdout)
+            self.assertIn('DASHBOARD_URL=https://cloudtix.vercel.app\n', exports.stdout)
+            self.assertIn('CORS_ORIGINS=https://cloudtix.vercel.app,http://localhost:3000', exports.stdout)
             self.assertEqual(reference.read_bytes(), payload)
 
 

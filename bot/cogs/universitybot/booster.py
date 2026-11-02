@@ -29,7 +29,6 @@ class __boost(commands .Cog ):
               description ="Show you the commands of boost"
               return emoji ,label ,description 
 
-    @commands .group ()
     async def __Boost__ (self ,ctx :commands .Context ):
         """`boost setup` , `boost message` , `boost channel` , `boostrole` , `boost config`"""
         pass

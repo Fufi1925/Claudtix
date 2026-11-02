@@ -35,7 +35,6 @@ class _vanity(commands.Cog):
 
               return emoji, label, description
 
-    @commands.group()
 
     async def __Vanity__(self, ctx: commands.Context):
 

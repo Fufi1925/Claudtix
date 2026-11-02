@@ -30,7 +30,6 @@ class _ai (commands .Cog ):
         description ="Show you the commands of AI"
         return emoji ,label ,description 
 
-    @commands .group ()
     async def __AI__ (self ,ctx :commands .Context ):
         """`ai activate`, `ai deactivate`, `ai analyze`, `ai analyse`, `ai code`, `ai explain`, `ai conversation-clear`, `ai mood-analyzer`, `ai personality`, `ai conversation-stats`, `ai summarize`, `ai ask`, `ai fact`, `ai database-clear`, `ai roleplay-enable`, `ai roleplay-disable`"""
         pass 

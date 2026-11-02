@@ -29,7 +29,6 @@ class _mc(commands.Cog):
 		      description = "Show you Commands of Minecraft"
 		      return emoji, label, description
 
-    @commands.group()
     async def __Minecraft__(self, ctx: commands.Context):
         """`minecraft setup` , `minecraft reset` , `minecraft status`"""
         pass

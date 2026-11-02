@@ -29,7 +29,6 @@ class _sticky(commands.Cog):
 		      description = "Show you Commands of Sticky"
 		      return emoji, label, description
 
-    @commands.group()
     async def __Sticky__(self, ctx: commands.Context):
         """`sticky setup` , `sticky edit` , `sticky list` , `sticky remove`"""
         pass

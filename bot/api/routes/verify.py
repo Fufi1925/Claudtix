@@ -215,7 +215,7 @@ async def _reload(bot, guild_id: int) -> None:
     cog = bot.get_cog("Verification")
     if cog is not None and hasattr(cog, "refresh"):
         try:
-            await cog.refresh(guild_id)
+            await run_on_bot_loop(cog.refresh(guild_id))
         except Exception:
             pass
 
@@ -1542,8 +1542,8 @@ async def post_panel(
         old = guild.get_channel(int(settings["panel_channel_id"]))
         if old is not None:
             try:
-                message = await old.fetch_message(int(settings["panel_message_id"]))
-                await message.edit(content=None, embeds=[], view=view)
+                message = await run_on_bot_loop(old.fetch_message(int(settings["panel_message_id"])))
+                await run_on_bot_loop(message.edit(content=None, embeds=[], view=view, allowed_mentions=discord.AllowedMentions.none()))
             except discord.NotFound:
                 message = None
             except discord.Forbidden:
@@ -1553,7 +1553,7 @@ async def post_panel(
 
     if message is None:
         try:
-            message = await channel.send(view=view)
+            message = await run_on_bot_loop(channel.send(view=view, allowed_mentions=discord.AllowedMentions.none()))
         except discord.Forbidden:
             raise HTTPException(
                 status_code=403,

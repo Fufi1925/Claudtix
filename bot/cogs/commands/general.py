@@ -266,7 +266,7 @@ class General(commands.Cog):
     token = random.choices(list, k=59)
     if user is None:
       user = ctx.author
-    await ctx.send(view=CV2("🔐 Token", f"{user.mention}'s token: `{''.join(token)}`"))
+    await ctx.send(view=CV2("🔐 Fictional token · joke", f"Random example for {user.mention}: `{''.join(token)}`\nThis is fictional and cannot access any Discord account."))
 
   @commands.command(name="users", help=f"checks total users of {BotName}.")
   @blacklist_check()

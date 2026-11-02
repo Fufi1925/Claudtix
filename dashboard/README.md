@@ -108,7 +108,7 @@ Open [http://localhost:3000](http://localhost:3000)
 |---|---|
 | `API_BASE_URL` | Server-side URL to the bot API; set automatically by start.sh on Railway |
 | `DASHBOARD_API_KEY` | Shared server-side API key, matching the bot configuration |
-| `NEXTAUTH_URL` | `https://cloudtix.up.railway.app` in production |
+| `NEXTAUTH_URL` | `https://cloudtix.vercel.app` in production |
 | `GOOGLE_SITE_VERIFICATION` | Optional public Search Console HTML-tag content value; no API key |
 | `NEXTAUTH_SECRET` | Random secret for NextAuth session signing |
 | `DISCORD_CLIENT_ID` | Discord OAuth2 client ID |
@@ -121,12 +121,12 @@ Open [http://localhost:3000](http://localhost:3000)
 
 ## ✦ Deployment (Railway)
 
-CloudTIX runs at **https://cloudtix.up.railway.app**. The root `Dockerfile`
+CloudTIX runs at **https://cloudtix.vercel.app**. The root `Dockerfile`
 builds Next.js and starts the dashboard together with the main bot through
 `start.sh`. Use [the Railway deployment guide](../RAILWAY_DEPLOYMENT.md)
 for the complete configuration and the isolated applications.
 
-Set `NEXTAUTH_URL=https://cloudtix.up.railway.app`, a stable
+Set `NEXTAUTH_URL=https://cloudtix.vercel.app`, a stable
 `NEXTAUTH_SECRET`, the main application's Discord OAuth credentials and
 `DASHBOARD_API_KEY` in the main Railway service.
 
@@ -134,8 +134,8 @@ Add both redirects to the main application's **OAuth2 → Redirects** in
 the Discord Developer Portal:
 
 ```text
-https://cloudtix.up.railway.app/api/auth/callback/discord
-https://cloudtix.up.railway.app/api/verify/callback
+https://cloudtix.vercel.app/api/auth/callback/discord
+https://cloudtix.vercel.app/api/verify/callback
 ```
 
 The public URL helper normalizes the origin and migrates the former
@@ -157,7 +157,7 @@ server. Keep this key in server-side environment variables.
 
 The bot's public proxy serves the dashboard on the same domain. Internal
 Next.js traffic goes to `http://127.0.0.1:$DASHBOARD_PORT`; public OAuth
-redirects and links use `https://cloudtix.up.railway.app`.
+redirects and links use `https://cloudtix.vercel.app`.
 
 ---
 
@@ -167,7 +167,7 @@ redirects and links use `https://cloudtix.up.railway.app`.
 |---|---|
 | Auth error on login | Check Discord OAuth client ID/secret and redirect URI in Developer Portal |
 | Dashboard can't load data | Confirm bot is running with `API_ENABLED=true` and `API_BASE_URL` is correct |
-| CORS error in browser | Use `https://cloudtix.up.railway.app` in `CORS_ORIGINS` |
+| CORS error in browser | Use `https://cloudtix.vercel.app` in `CORS_ORIGINS` |
 | `NEXTAUTH_SECRET` error | Make sure `NEXTAUTH_SECRET` is set and non-empty |
 | API key rejected (401) | The server-side `DASHBOARD_API_KEY` must match the bot |
 | Login redirects to an old address | Redeploy and check `NEXTAUTH_URL` and the Discord Redirects list |

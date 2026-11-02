@@ -35,7 +35,6 @@ class _Counting(commands.Cog):
 
               return emoji, label, description
 
-    @commands.group()
 
     async def __Counting__(self, ctx: commands.Context):
 

@@ -242,7 +242,7 @@ def main():
                             "bytes": len(data), "sha256": digest, "fallback": fallback,
                             "dashboard_visible": False,
                             "constants": constants.split(), "source_url": f"{BASE}/icons/{vector}.svg",
-                            "preview_url": f"https://cloudtix.up.railway.app/emojis/cloudtix/{target.name}"})
+                            "preview_url": f"https://cloudtix.vercel.app/emojis/cloudtix/{target.name}"})
             shutil.copyfile(target, PUBLIC / target.name)
         browser.close()
     manifest = {"schema_version": 1, "brand": "CloudTIX", "provider": "Lucide",

@@ -28,6 +28,5 @@ class _logging (commands .Cog ):
 		      description ="Shows you the commands of logging"
 		      return emoji ,label ,description 
 
-    @commands .group ()
     async def __Logging__ (self ,ctx :commands .Context ):
         """`log`, `log enable`, `log disable`, `log config`, `log ignore`, `log status`, `log toggle`"""

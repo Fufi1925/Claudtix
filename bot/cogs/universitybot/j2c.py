@@ -35,7 +35,6 @@ class _J2C(commands.Cog):
 
               return emoji, label, description
 
-    @commands.group()
 
     async def __J2C__(self, ctx: commands.Context):
 

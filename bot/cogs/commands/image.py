@@ -20,18 +20,22 @@ import os
 import random
 from utils.cv2 import CV2, build_container
 
-PEXELS_API_KEY = "js24mfV1bCCvgV6KfnEFvo5UnCHnATFarFnAdDrpDbczl7f0yXpjDF8x"
+PEXELS_API_KEY = os.getenv("PEXELS_API_KEY", "").strip()
 
 class ImageCommands(commands.Cog):
     def __init__(self, bot):
         self.bot = bot
+        if not PEXELS_API_KEY:
+            self.__cog_commands__ = tuple(command for command in self.__cog_commands__ if command.name not in {"boy", "couple"})
 
     async def fetch_pexels_image(self, query):
         headers = {
             "Authorization": PEXELS_API_KEY
         }
-        async with aiohttp.ClientSession() as session:
+        async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=12)) as session:
             async with session.get(f"https://api.pexels.com/v1/search?query={query}&per_page=50", headers=headers) as resp:
+                if resp.status != 200:
+                    return None
                 data = await resp.json()
                 if data.get("photos"):
                     image = random.choice(data["photos"])
@@ -39,10 +43,12 @@ class ImageCommands(commands.Cog):
                 return None
 
     async def fetch_waifu_image(self, category="waifu"):
-        async with aiohttp.ClientSession() as session:
+        async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=12)) as session:
             async with session.get(f"https://api.waifu.pics/sfw/{category}") as resp:
+                if resp.status != 200:
+                    return None
                 data = await resp.json()
-                return data["url"]
+                return data.get("url")
 
     async def send_image_view(self, ctx, title, url):
         if url:

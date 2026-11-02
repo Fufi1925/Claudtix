@@ -3,7 +3,7 @@
 ## Technische Einrichtung
 
 Die öffentliche Domain kommt aus dem vorhandenen `websiteOrigin()`-Helper.
-In Produktion ist aktuell `https://cloudtix.up.railway.app` hinterlegt. Sitemap,
+In Produktion ist aktuell `https://cloudtix.vercel.app` hinterlegt. Sitemap,
 Canonical-Links, strukturierte Daten und Vorschau-URLs verwenden dieselbe
 Origin wie die vorhandene Website-Konfiguration. Es wurde keine neue Domain
 oder Weiterleitung erfunden und keine OAuth-Konfiguration geändert.
@@ -51,7 +51,7 @@ erforderlich. In dieser Sitzung steht kein Search-Console-Zugriff bereit.
 Nach Veröffentlichung:
 
 1. [Google Search Console](https://search.google.com/search-console/welcome)
-   öffnen und die URL-Präfix-Property `https://cloudtix.up.railway.app/`
+   öffnen und die URL-Präfix-Property `https://cloudtix.vercel.app/`
    auswählen oder hinzufügen. Bei einer eigenen Domain die tatsächliche
    konfigurierte Origin verwenden.
 2. Die Inhaberschaft bestätigen. Die vorhandene Datei
@@ -99,7 +99,7 @@ Discord-Ziel, die Datenfreigaben und den berechtigten Administrationszugriff.
 Diese Transparenzkorrektur ist keine bestätigte Ursache oder Aufhebung der
 Google-Meldung.
 
-Die Live-Prüfung der bestätigten Domain `https://cloudtix.up.railway.app/` und
+Die Live-Prüfung der bestätigten Domain `https://cloudtix.vercel.app/` und
 des öffentlichen Google-Status war in dieser Codex-Umgebung mit Proxy-HTTP 403
 blockiert. Die benötigten Hosts wurden in einem Umgebungskonfigurationsentwurf
 ergänzt, ohne die bisherigen Netzwerkziele zu entfernen. Erst nach Übernahme

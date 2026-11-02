@@ -29,6 +29,5 @@ class _music(commands.Cog):
               description = "Show you Commands of Music"
               return emoji, label, description
 
-    @commands.group()
     async def __Music__(self, ctx: commands.Context):
         """`play` , `search` , `loop` , `autoplay` , `nowplaying` , `shuffle` , `stop` , `skip` , `seek` , `join` , `disconnect` , `replay` , `queue` , `clearqueue` , `pause` , `resume` , `volume` , `filter` , `filter enable` , `filter disable`"""

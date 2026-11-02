@@ -25,6 +25,5 @@ class _joindm(commands.Cog):
               label = "Joindm"
               description = "Show you Commands of Joindm"
               return emoji, label, description
-    @commands.group()
     async def __Joindm__(self, ctx: commands.Context):
         """`joindm enable` , `joindm disable` , `joindm message` , `joindm test`"""

@@ -712,7 +712,7 @@ export function TaskCardEditor({
                                         buttons: [
                                           {
                                             label: "Link öffnen",
-                                            url: "https://cloudtix.up.railway.app",
+                                            url: "https://cloudtix.vercel.app",
                                           },
                                         ],
                                       }

@@ -139,6 +139,8 @@ from utils.config import BotName
 from utils.panels import from_embed
 from utils.panels import from_view
 
+from cogs.moderation.moderation import do_removal
+
 class Owner(commands.Cog):
 
     def __init__(self, client):
@@ -808,7 +810,7 @@ class Badges(commands.Cog):
         # --- Left Column (Avatar & Username) ---
         draw.text((40, 30), "Avatar:", font=font_title, fill=TEXT_COLOR)
         try:
-            pfp_resp = requests.get(member.display_avatar.with_size(128).url)
+            pfp_resp = requests.get(member.display_avatar.with_size(128).url, timeout=10)
             pfp_resp.raise_for_status()
             pfp = Image.open(BytesIO(pfp_resp.content)).convert("RGBA")
         except requests.RequestException:
@@ -849,7 +851,7 @@ class Badges(commands.Cog):
             if i < len(active_badges):
                 name = active_badges[i]
                 try:
-                    badge_resp = requests.get(BADGE_URLS[name])
+                    badge_resp = requests.get(BADGE_URLS[name], timeout=5)
                     badge_resp.raise_for_status()
                     icon = Image.open(BytesIO(badge_resp.content)).resize((30, 30))
                     img.paste(icon, (x + 10, y + 10), icon)

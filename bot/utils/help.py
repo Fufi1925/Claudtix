@@ -153,7 +153,7 @@ class View(LayoutView):
         if self.ui == 0:
             items.append(ActionRow(Dropdown(ctx=self.ctx, options=self.options)))
         elif self.ui == 2:
-            mid = len(self.options) // 2
+            mid = min(25, max(1, len(self.options) // 2))
             o1, o2 = self.options[:mid], self.options[mid:]
             if o1:
                 items.append(ActionRow(Dropdown(ctx=self.ctx, options=o1, placeholder="Main Commands")))
@@ -198,23 +198,7 @@ class View(LayoutView):
             await self.set_page(len(self.pages) - 1, interaction)
 
     def find_index_from_select(self, value):
-        i = 0
-        used_labels = set()
-        for cog in self.get_cogs():
-            if cog.__class__.__name__ == "Roleplay":
-                continue
-            if "help_custom" in dir(cog):
-                _, label, _ = cog.help_custom()
-                original_label = label
-                counter = 1
-                while label in used_labels:
-                    label = f"{original_label} {counter}"
-                    counter += 1
-                used_labels.add(label)
-                if label == value or value.startswith(original_label + " "):
-                    return i + 1
-                i += 1
-        return 0
+        return self.category_indexes.get(value, 0)
 
     def get_cogs(self):
         return list(self.mapping.keys())
@@ -247,40 +231,37 @@ class View(LayoutView):
         total_pages += 1
         used_labels.add("Home")
 
-        for cog in self.get_cogs():
-            if cog.__class__.__name__ == "Roleplay":
-                continue
-            if "help_custom" in dir(cog):
-                emoji, label, description = cog.help_custom()
-                emoji = icons.help_category_emoji(label, emoji)
-                original_label = label
-                counter = 1
-                while label in used_labels:
-                    label = f"{original_label} {counter}"
-                    counter += 1
-                used_labels.add(label)
-                options.append(discord.SelectOption(
-                    label=label, emoji=safe_emoji(emoji), description=description))
-
+        from utils.command_catalog import KATEGORIEN, prefix_commands, public_slash_commands
+        from utils.command_metadata import command_description
+        from utils.command_surface import surface_badge
+        grouped = {}
+        for command in prefix_commands(self.ctx.bot):
+            category, rank = KATEGORIEN.get(command.cog_name or "", ("Weitere Befehle", 50))
+            grouped.setdefault((rank, category), []).append(command)
+        from types import SimpleNamespace
+        prefix_names = {command.qualified_name for commands in grouped.values() for command in commands}
+        for name, command in public_slash_commands(self.ctx.bot).items():
+            if name in prefix_names: continue
+            signature = ' '.join(f'<{p.name}>' if p.required else f'[{p.name}]' for p in command.parameters)
+            grouped.setdefault((8, 'Slash'), []).append(SimpleNamespace(qualified_name=name, signature=signature,
+                help=command.description, description=command.description, parent=None, with_app_command=True))
+        self.category_indexes = {"Home": 0}
+        for (_, category), commands_in_category in sorted(grouped.items()):
+            self.category_indexes[category] = len(pages)
+            category_icon = icons.help_category_emoji(category, icons.ZMODULE)
+            options.append(discord.SelectOption(label=category[:100], value=category,
+                emoji=safe_emoji(category_icon), description=f"{len(commands_in_category)} commands"))
+            for offset in range(0, len(commands_in_category), 6):
                 fields = []
-                for command in cog.get_commands():
-                    params = ""
-                    for param in command.clean_params:
-                        if param not in ["self", "ctx"]:
-                            params += f" <{param}>"
-                    help_text = command.help or "No description available"
-                    if len(help_text) > 1020:
-                        help_text = help_text[:1017] + "..."
-                    fields.append((f"{command.name}{params}", f"{help_text}\n•"))
-
-                pages.append({
-                    'title': f"{emoji} {original_label}",
-                    'description': '',
-                    'fields': fields,
-                    'footer': None
-                })
-                total_pages += 1
-
+                for command in commands_in_category[offset:offset + 6]:
+                    usage = f"{'/' if category == 'Slash' else self.ctx.prefix}{command.qualified_name} {command.signature}".strip()
+                    description = (command_description(command).splitlines() or ["Details: " + self.ctx.prefix + "help " + command.qualified_name])[0][:180]
+                    badge = "nur `/`" if category == 'Slash' else surface_badge(command)
+                    fields.append((usage[:230], f"{description}\n{badge}"))
+                pages.append({'title': f"{category_icon} {category}",
+                    'description': f"{self.ctx.prefix}help <command> · <required> [optional]",
+                    'fields': fields, 'footer': None})
+        total_pages = len(pages)
         return options, pages, total_pages
 
     async def set_page(self, page, interaction):

@@ -29,6 +29,5 @@ class _fun(commands.Cog):
 		      description = "Show you Commands of Fun"
 		      return emoji, label, description
 
-    @commands.group()
     async def __Fun__(self, ctx: commands.Context):
         """`ship` , `mydog` , `chat` , `translate` , `howgay` , `lesbian` , `cute` , `intelligence`, `chutiya` , `horny` , `tharki` , `gif` , `iplookup` , `weather` , `hug` , `kiss` , `pat` , `cuddle` , `slap` , `tickle` , `spank` ,  `8ball` , `truth` , `dare` , `nitro`"""

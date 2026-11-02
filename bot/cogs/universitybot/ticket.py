@@ -35,7 +35,6 @@ class _ticket(commands.Cog):
 
               return emoji, label, description
 
-    @commands.group()
 
     async def __Ticket__(self, ctx: commands.Context):
 

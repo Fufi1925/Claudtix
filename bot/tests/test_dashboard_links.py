@@ -33,7 +33,7 @@ BOT = os.path.dirname(HERE)
 sys.path.insert(0, BOT)
 
 GUILD = 1520714989860814992
-LIVE = "https://cloudtix.up.railway.app"
+LIVE = "https://cloudtix.vercel.app"
 
 failures: list[str] = []
 
@@ -84,7 +84,7 @@ def test_url_resolution():
     from utils import links
 
     clear_env()
-    check("nothing configured means no url", links.dashboard_url() == "",
+    check("nothing configured uses the canonical website", links.dashboard_url() == LIVE,
           links.dashboard_url())
 
     clear_env()
@@ -110,7 +110,7 @@ def test_url_resolution():
     clear_env()
     os.environ["NEXTAUTH_URL"] = "https://.vercel.app"
     check("a url with no host counts as unset",
-          links.dashboard_url() == "",
+          links.dashboard_url() == LIVE,
           "https://.vercel.app was in the code; Discord renders it as a "
           "button that goes nowhere")
 
@@ -135,8 +135,8 @@ def test_url_resolution():
           "a snowflake through a float loses its last digits")
 
     clear_env()
-    check("no url means no guild link",
-          links.guild_dashboard_url(GUILD) == "",
+    check("default origin provides a working guild link",
+          links.guild_dashboard_url(GUILD) == f"{LIVE}/dashboard/guild/{GUILD}",
           "callers use this to decide whether to render the button")
 
 
@@ -170,8 +170,8 @@ def test_welcome_dm():
     clear_env()
     importlib.reload(auto)
     text = auto._welcome_text(Guild())
-    check("no dashboard means no dashboard line",
-          "Dashboard" not in text, text[:160])
+    check("default origin keeps the dashboard available",
+          "Dashboard" in text, text[:160])
     check("but the rest of the message survives",
           "`>`" in text and ">help" in text, text[:160])
 
@@ -214,7 +214,8 @@ def build_help_view():
         author = Author()
         guild = Guild()
         prefix = ">"
-        bot = None
+        from types import SimpleNamespace
+        bot = SimpleNamespace(walk_commands=lambda: [], get_command=lambda name: None, tree=SimpleNamespace(get_commands=lambda: []))
 
     embed = discord.Embed(description="Test")
     embed.add_field(name="A", value="x")
@@ -290,10 +291,10 @@ def test_help_menu():
     importlib.reload(vhelp)
     view = build_help_view()
     labels = [b.label for b in buttons_in(view)]
-    check("no dashboard configured means no button",
-          "Dashboard" not in labels, str(labels))
+    check("default canonical origin keeps a dashboard button",
+          "Dashboard" in labels, str(labels))
     check("but the navigation still works",
-          len(buttons_in(view)) == 5, str(labels))
+          len(buttons_in(view)) == 6, str(labels))
 
 
 # ══════════════════════════════════════════════════════════════════════

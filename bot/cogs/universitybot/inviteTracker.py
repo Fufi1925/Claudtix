@@ -35,7 +35,6 @@ class inviteTracker(commands.Cog):
 
               return emoji, label, description
 
-    @commands.group()
 
     async def __InviteTracker__(self, ctx: commands.Context):
 

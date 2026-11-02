@@ -29,6 +29,5 @@ class _welcome(commands.Cog):
 		      description = "Show you Command Of Welcomer"
 		      return emoji, label, description
 
-    @commands.group()
     async def __Welcomer__(self, ctx: commands.Context):
         """`greet setup` , `greet reset`, `greet channel` , `greet edit` , `greet test` , `greet config` , `greet autodeletete` , `greet`"""

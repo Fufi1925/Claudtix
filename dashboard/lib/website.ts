@@ -1,8 +1,9 @@
 /** Public website origin shared by SEO, OAuth and origin checks. */
-export const PUBLIC_WEBSITE_URL = "https://cloudtix.up.railway.app";
+export const PUBLIC_WEBSITE_URL = "https://cloudtix.vercel.app";
 
 // These hosts are accepted only to migrate existing deployment settings.
 const LEGACY_HOSTS = new Set([
+  "cloudtix.up.railway.app",
   "universtiy-bot.up.railway.app",
   "university-bot.up.railway.app",
 ]);

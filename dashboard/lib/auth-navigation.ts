@@ -10,7 +10,7 @@ export function loginDestination(
   if (!value || depth > 4 || /[\\\u0000-\u001f\u007f]/.test(value))
     return fallback;
   if (value.startsWith("//")) return fallback;
-  const base = origin || "https://cloudtix.up.railway.app";
+  const base = origin || "https://cloudtix.vercel.app";
   try {
     if (!value.startsWith("/") && !origin) return fallback;
     const url = new URL(value, base);

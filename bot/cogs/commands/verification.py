@@ -26,6 +26,8 @@ import io
 from PIL import Image ,ImageDraw ,ImageFont 
 import asyncio 
 import logging 
+import hashlib
+import json
 from datetime import datetime ,timezone ,timedelta 
 from typing import Optional 
 from utils .Tools import *
@@ -1309,15 +1311,36 @@ class Verification (commands .Cog ):
     @commands.Cog.listener()
     async def on_ready(self):
         """Refresh existing panels after upgrades, without posting new messages."""
-        if self._panels_refreshed:
-            return
-        self._panels_refreshed = True
+        await self.refresh()
+        if not getattr(self, "_panel_refresh_task", None) or self._panel_refresh_task.done():
+            self._panel_refresh_task = asyncio.create_task(self._retry_panels(), name="verification-panel-refresh")
+
+    async def _retry_panels(self):
+        while True:
+            await asyncio.sleep(300)
+            await self.refresh()
+
+    def cog_unload(self):
+        if getattr(self, "_panel_refresh_task", None):
+            self._panel_refresh_task.cancel()
+
+    async def refresh(self, guild_id=None):
+        if not hasattr(self, "_panel_refresh_lock"):
+            self._panel_refresh_lock = asyncio.Lock()
+            self._panel_revisions = {}
+        async with self._panel_refresh_lock:
+            return await self._refresh_panels(guild_id)
+
+    async def _refresh_panels(self, selected_guild=None):
+        """Retry failures; only edit a saved panel when its rendered data changes."""
         try:
             async with aiosqlite.connect(DATABASE_PATH) as db:
                 await verify_store.ensure_schema(db)
                 async with db.execute("SELECT guild_id FROM verification_config WHERE enabled=1 AND panel_message_id IS NOT NULL") as cursor:
                     guild_ids = [row[0] for row in await cursor.fetchall()]
                 for guild_id in guild_ids:
+                    if selected_guild is not None and int(guild_id) != int(selected_guild):
+                        continue
                     guild = self.bot.get_guild(guild_id)
                     if guild is None:
                         continue
@@ -1328,25 +1351,29 @@ class Verification (commands .Cog ):
                     if channel is None:
                         continue
                     settings["verified_count"] = await verify_store.count_verified(db, guild_id)
+                    view = self.build_panel(guild, settings)
+                    reference = (guild_id, int(settings["panel_channel_id"]), int(settings["panel_message_id"]))
+                    revision = hashlib.sha256(json.dumps(view.to_components(), sort_keys=True).encode()).hexdigest()
+                    if self._panel_revisions.get(reference) == revision:
+                        continue
                     try:
                         message = await channel.fetch_message(int(settings["panel_message_id"]))
-                        await message.edit(content=None, embeds=[], view=self.build_panel(guild, settings))
-                    except (discord.NotFound, discord.Forbidden, discord.HTTPException):
+                        from utils.discord_updates import message_update
+                        async with message_update(int(settings["panel_channel_id"])):
+                            await message.edit(content=None, embeds=[], view=view, allowed_mentions=discord.AllowedMentions.none())
+                        self._panel_revisions[reference] = revision
+                    except discord.NotFound:
+                        # Deleted posts cannot be edited; do not recreate or spam.
+                        self._panel_revisions[reference] = revision
+                    except (discord.Forbidden, discord.HTTPException):
                         continue
+                    await asyncio.sleep(.3)
+            self._panels_refreshed = True
+            return True
         except Exception as error:
             self._panels_refreshed = False
             logger.warning("Verification panel refresh unavailable: %s", error)
-
-    async def refresh(self, guild_id=None):
-        """
-        Called by the dashboard after it saves.
-
-        Nothing is cached in memory -- every read goes to the store --
-        so this only exists so the API's reload hook finds something.
-        A missing hook fails silently and looks exactly like "the
-        dashboard saves but Discord ignores it".
-        """
-        return True
+            return False
 
     async def settings(self, guild_id: int) -> dict:
         """The configuration for one server, defaults filled in."""

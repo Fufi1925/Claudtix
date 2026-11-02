@@ -5,7 +5,7 @@ from urllib.parse import urlsplit
 import httpx
 from fastapi import HTTPException
 from starlette.responses import StreamingResponse
-from utils.links import PUBLIC_WEBSITE_URL
+from utils.links import PUBLIC_WEBSITE_URL, normalize_public_url
 
 class UpstreamResponse(StreamingResponse):
     def __init__(self, upstream, client):
@@ -20,7 +20,7 @@ class UpstreamResponse(StreamingResponse):
             await self.client.aclose()
 
 async def forward(request, target_url):
-    public = urlsplit(os.getenv('NEXTAUTH_URL') or PUBLIC_WEBSITE_URL)
+    public = urlsplit(normalize_public_url(os.getenv('NEXTAUTH_URL'), origin_only=True) or PUBLIC_WEBSITE_URL)
     if public.scheme not in ('https','http') or not public.hostname or public.username or public.password:
         raise RuntimeError('NEXTAUTH_URL must define the canonical public origin')
     headers = {k:v for k,v in request.headers.items() if not k.lower().startswith(('x-forwarded-', 'x-firewall-', 'x-cloudtix-', 'x-account-', 'x-dashboard-', 'x-louckup-')) and k.lower() not in {'host','connection','transfer-encoding'}}

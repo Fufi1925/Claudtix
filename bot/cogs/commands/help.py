@@ -55,7 +55,7 @@ class HelpCommand(commands.HelpCommand):
       discord.HTTPException, commands.CommandInvokeError
     ]
     if not type(error) in errors:
-      await self.context.reply(f"Unknown Error Occurred\n{error.original}",
+      await self.context.reply(f"Help could not be displayed. Please try again. ({type(error).__name__})",
                                mention_author=False)
     else:
       if type(error) == commands.CommandOnCooldown:
@@ -97,81 +97,19 @@ class HelpCommand(commands.HelpCommand):
       await self.send_ignore_message(ctx, "command")
       return
 
-    data = await getConfig(self.context.guild.id)
-    prefix = data["prefix"]
+    from utils.command_catalog import command_counts
+    from utils.links import guild_dashboard_url, dashboard_url
+    counts = command_counts(ctx.bot)
+    prefix = ctx.prefix or ">"
+    dashboard = guild_dashboard_url(ctx.guild.id) if ctx.guild else dashboard_url() + "/dashboard"
+    embed = CV2Embed(title=f"{BotName} · Commands",
+        description=(f"Use `{prefix}help <command>` for usage and aliases.\n"
+            f"**Prefix commands:** `{counts['prefix']}` · **Slash commands:** `{counts['slash']}`\n"
+            f"Choose a category below. The list comes from the currently loaded bot.\n"
+            f"[Dashboard]({dashboard}) · [Command directory]({dashboard_url()}/commands) · "
+            f"[Docs]({dashboard_url()}/docs) · [System status]({dashboard_url()}/status)"),
+        color=0xFFFFFF)
 
-    # Beide Zahlen getrennt nennen.
-    #
-    # Hier stand nur `walk_commands()`, und das sind ausschliesslich
-    # Prefix-Befehle -- die Slash-Befehle fehlten in der Zaehlung
-    # vollstaendig. Seit dem Aufraeumen ist der Unterschied gross
-    # genug, dass eine einzelne Zahl in die Irre fuehrt: 539 Befehle
-    # per Prefix, aber nur 73 im /-Menue.
-    prefix_total = len(set(self.context.bot.walk_commands()))
-    try:
-        slash_total = len(self.context.bot.tree.get_commands())
-    except Exception:
-        slash_total = 0
-
-    dash = ""
-    try:
-        from utils.links import guild_dashboard_url
-
-        dash = guild_dashboard_url(self.context.guild.id)
-    except Exception:
-        dash = ""
-
-    embed = CV2Embed(
-        description=(
-         f"**{ARROWRED} __Start {BotName} Today__**\n"
-         f"**{ZARROW} Type {prefix}antinuke enable**\n"
-         f"**{ZARROW} Server Prefix:** `{prefix}`\n"
-         f"**{ZARROW} Commands:** `{prefix_total}` mit Prefix · "
-         f"`{slash_total}` im `/`-Menü\n"
-         + (f"**{ZARROW} Einrichten:** [Dashboard]({dash})\n" if dash else "")),
-        color=0xFF0000)
-    
-    embed.add_field(
-        name=f"{ZCLOUD} Main Features",
-        value=f">>> \n {ZSAFE} `»` Security\n" 
-              f" {ZBOT} `»` Automoderation\n"
-              f" {ZWRENCH} `»` Utility\n" 
-              f" {MUSIC} `»` Music\n"
-              f" {WIFI} `»` Autoreact & responder\n"
-              f" {SWORD} `»` Moderation\n"
-              f" {ZPEOPLE} `»` Autorole & Invc\n"
-              f" {ZROCKET} `»` Fun\n"
-              f" {GAMES} `»` Games\n" 
-              f" {ZBAN} `»` Ignore Channels\n"
-              f" {WIFI} `»` Server\n"
-              f" {ZUNMUTE} `»` Voice\n"
-              f" {SEED} `»` Welcomer\n"  
-              f" {ZTADA} `»` Giveaway\n"
-              f" {TICKET} `»` Ticket {NEW}\n"
-              f" {ZPEOPLE} `»` Invite Tracker {NEW}\n"
-    )
-    
-    embed.add_field(
-        name=f" {ZMODULE} Extra Features",
-        value=f">>> \n {CAST} `»` Advance Logging\n"
-              f" {STAR} `»` Vanityroles\n"
-              f" {ZCOUNTING} `»` Counting {NEW}\n"
-              f" {JOIN_TO_CREATE} `»` J2C {NEW}\n"
-              f" {ZAI} `»` AI {NEW}\n"
-              f" {BOOST} `»` Boost {NEW}\n"
-              f" {LEVEL_UP} `»` Leveling {NEW}\n"
-              f" {PIN} `»` Sticky {NEW}\n"
-              f" {VERIFICATION} `»` Verification {NEW}\n"
-              f" {LOCK} `»` Encryption {NEW}\n" 
-              f" {MINECRAFT} `»` Minecraft {NEW}\n"
-              f" {MESSAGE} `»` Joindm {NEW}\n"
-              f" {CUSTOM_ROLE} `»` Customrole\n"
-    )
-
-    embed.set_footer(
-      text=f"Requested By {self.context.author} | [Support](https://discord.gg/F3TedBAVZT)",
-    )
-    
     view = vhelp.View(mapping=mapping, ctx=self.context, homeembed=embed, ui=2)
     await ctx.reply(view=from_view(view))
 
@@ -204,7 +142,7 @@ class HelpCommand(commands.HelpCommand):
         else f"`{self.context.prefix}{command.qualified_name}` — nicht im `/`-Menü"
     )
 
-    hint = surface.dashboard_hint(command, self.context.guild.id)
+    hint = surface.dashboard_hint(command, self.context.guild.id) if self.context.guild else ""
 
     embed = CV2Embed(
         description=(
@@ -277,7 +215,7 @@ class HelpCommand(commands.HelpCommand):
         lines.append(
             f"Nur mit Prefix: `{self.context.prefix}{group.qualified_name} …`"
         )
-        hint = surface.dashboard_hint(group, self.context.guild.id)
+        hint = surface.dashboard_hint(group, self.context.guild.id) if self.context.guild else ""
         if hint:
             lines.append(hint)
 
@@ -321,6 +259,7 @@ class HelpCommand(commands.HelpCommand):
 class Help(Cog, name="help"):
 
   def __init__(self, client: universitybot):
+    self.client = client
     self._original_help_command = client.help_command
     attributes = {
       'name': "help",
@@ -332,4 +271,4 @@ class Help(Cog, name="help"):
     client.help_command.cog = self
 
   async def cog_unload(self):
-    self.help_command = self._original_help_command
+    self.client.help_command = self._original_help_command

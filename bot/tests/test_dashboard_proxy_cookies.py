@@ -15,7 +15,7 @@ from api import server
 
 
 async def check():
-    os.environ["NEXTAUTH_URL"] = "https://cloudtix.up.railway.app"
+    os.environ["NEXTAUTH_URL"] = "https://cloudtix.vercel.app"
     app = server.create_app()
     proxy = next(route.endpoint for route in app.routes if getattr(route, "path", "") == "/{path:path}")
     calls = []
@@ -33,7 +33,7 @@ async def check():
         assert request.headers["x-forwarded-proto"] == "https"
         assert request.headers["x-forwarded-port"] == "443"
         return httpx.Response(302, headers=[
-            ("Location", "https://cloudtix.up.railway.app/auth/success?next=%2Fdashboard"),
+            ("Location", "https://cloudtix.vercel.app/auth/success?next=%2Fdashboard"),
             ("Set-Cookie", "__Secure-next-auth.state=; Path=/; Max-Age=0; Secure; HttpOnly"),
             ("Set-Cookie", "__Secure-next-auth.session-token=session-test; Path=/; Secure; HttpOnly"),
         ])
@@ -65,7 +65,7 @@ async def check():
         assert response.status_code == 302
         cookies = [value for name, value in response.raw_headers if name.lower() == b"set-cookie"]
         assert len(cookies) == 2, "callback cookie deletion and new session must stay separate"
-        assert next(value for name, value in response.raw_headers if name.lower() == b"location").decode().startswith("https://cloudtix.up.railway.app/auth/success")
+        assert next(value for name, value in response.raw_headers if name.lower() == b"location").decode().startswith("https://cloudtix.vercel.app/auth/success")
     assert len(calls) == 2
 
 

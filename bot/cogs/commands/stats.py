@@ -19,33 +19,11 @@ import psutil
 import sys
 import os
 import time
-import aiosqlite
 import datetime
 from discord.ui import LayoutView, TextDisplay, Separator, Container, ActionRow, Select
 from discord.ext import commands
 from utils.Tools import *
-import wavelink
 from utils.config import *
-
-
-def analyze_codebase(path="."):
-    total_files = total_lines = total_words = 0
-    for root, _, files in os.walk(path):
-        for file in files:
-            if file.endswith(
-                (".py", ".js", ".json", ".ts", ".html", ".css", ".env", ".txt")
-            ):
-                total_files += 1
-                try:
-                    with open(
-                        os.path.join(root, file), "r", encoding="utf-8", errors="ignore"
-                    ) as f:
-                        lines = f.readlines()
-                        total_lines += len(lines)
-                        total_words += sum(len(line.split()) for line in lines)
-                except:
-                    continue
-    return total_files, total_lines, total_words
 
 
 def create_stats_content(stats_data, selected):
@@ -60,7 +38,8 @@ def create_stats_content(stats_data, selected):
         "System Info": (
             f"**{SYSTEM} Hardware**\n"
             f"Cpu Usage: **{stats_data['cpu']}%**\n"
-            f"Ram Usage: **{stats_data['ram']}%**\n\n"
+            f"Bot RAM: **{stats_data['ram_mib']:.1f} MiB**\n"
+            f"CPU threads available: **{stats_data['cpu_threads']}**\n\n"
             f"**{universitybot_CODE} Software**\n"
             f"Python: **{sys.version_info.major}.{sys.version_info.minor}**\n"
             f"Discord.py: **{discord.__version__}**"
@@ -71,20 +50,14 @@ def create_stats_content(stats_data, selected):
             f"Guilds: **{stats_data['guilds']}**\n"
             f"Users: **{stats_data['users']}**\n\n"
             f"**{universitybot_COMMAND} Commands Stats**\n"
-            f"Total Commands: **{stats_data['all_cmds']}**\n"
-            f"Slash Commands: **{stats_data['slash_cmds']}**"
+            f"Public prefix commands (including subcommands): **{stats_data['all_cmds']}**\n"
+            f"Callable slash commands: **{stats_data['slash_cmds']}**"
         ),
         "Team Info": (
-            "There is only one person who made me. Thanks to him ❤️.\n\n"
-            f"**{universitybot_OWNER} Main Owner**\n"
-            "[01]. [Fufi/!L](https://discord.com/users/1303627964734246944)\n"
-            "[02]. [Vexo](https://discord.com/users/1033826242270609449)"
-        ),
-        "Code Info": (
-            f"**{universitybot_SEARCH} Codebase Overview**\n\n"
-            f"Files: **{stats_data['files']}**\n"
-            f"Lines: **{stats_data['lines']}**\n"
-            f"Words: **{stats_data['words']}**"
+            f"**{BRAND_NAME} Team**\n"
+            f"[Meet the team]({stats_data['website']}/team)\n"
+            f"[Documentation]({stats_data['website']}/docs)\n"
+            f"[System status]({stats_data['website']}/status)"
         ),
     }
     return content_map.get(selected, "")
@@ -118,11 +91,6 @@ class StatsView(LayoutView):
                     label="Team Info",
                     emoji=CODEBASE,
                     description="Bot team",
-                ),
-                discord.SelectOption(
-                    label="Code Info",
-                    emoji=universitybot_SEARCH,
-                    description="Code stats",
                 ),
             ],
         )
@@ -174,40 +142,8 @@ class StatsLoadingView(LayoutView):
 class Stats(commands.Cog):
     def __init__(self, bot):
         self.bot = bot
-        self.start_time = time.time()
-        self.total_songs_played = 0
-        self.command_usage_count = 0
-        asyncio.create_task(self.setup_database())
-
-    async def setup_database(self):
-        async with aiosqlite.connect("db/stats.db") as db:
-            await db.execute(
-                "CREATE TABLE IF NOT EXISTS stats (key TEXT PRIMARY KEY, value INTEGER)"
-            )
-            await db.commit()
-
-            cursor = await db.execute(
-                "SELECT value FROM stats WHERE key = 'total_songs_played'"
-            )
-            row = await cursor.fetchone()
-            self.total_songs_played = row[0] if row else 0
-
-            cursor = await db.execute(
-                "SELECT value FROM stats WHERE key = 'command_usage_count'"
-            )
-            row = await cursor.fetchone()
-            self.command_usage_count = row[0] if row else 0
-
-    def format_number(self, num):
-        if num < 1000:
-            return str(num)
-        elif num < 1_000_000:
-            return f"{num / 1_000:.4f}k"
-        elif num < 1_000_000_000:
-            return f"{num / 1_000_000:.2f}M"
-        else:
-            return f"{num / 1_000_000_000:.2f}B"
-
+        self._process = psutil.Process()
+        self._process.cpu_percent(interval=None)
     @commands.hybrid_command(
         name="stats",
         aliases=["botstats", "statistics", "botinfo"],
@@ -220,32 +156,20 @@ class Stats(commands.Cog):
         loading_view = StatsLoadingView()
         loading_msg = await ctx.reply(view=loading_view)
 
-        uptime = str(
-            datetime.timedelta(seconds=int(round(time.time() - self.start_time)))
-        )
-        total_users = sum(g.member_count for g in self.bot.guilds if g.member_count)
-        slash_cmds = len(self.bot.tree.get_commands())
-        all_cmds = len(set(self.bot.walk_commands()))
-        cpu_usage = psutil.cpu_percent(interval=None)
-        ram_usage = psutil.virtual_memory().percent
-
+        from utils.command_catalog import command_counts
+        from utils.links import dashboard_url
+        counts = command_counts(self.bot)
+        process = self._process
         stats_data = {
             "guilds": len(self.bot.guilds),
-            "users": total_users,
-            "uptime": uptime,
-            "cpu": cpu_usage,
-            "ram": ram_usage,
-            "all_cmds": all_cmds,
-            "slash_cmds": slash_cmds,
-            "files": 0,
-            "lines": 0,
-            "words": 0,
+            "users": sum(g.member_count or 0 for g in self.bot.guilds),
+            "uptime": str(datetime.timedelta(seconds=max(0, int(time.time() - process.create_time())))),
+            "cpu": process.cpu_percent(interval=None),
+            "ram_mib": process.memory_info().rss / (1024 * 1024),
+            "cpu_threads": len(process.cpu_affinity()) if hasattr(process, "cpu_affinity") else (os.cpu_count() or 1),
+            "all_cmds": counts["prefix"], "slash_cmds": counts["slash"],
+            "website": dashboard_url(),
         }
-
-        files, lines, words = analyze_codebase(".")
-        stats_data["files"] = files
-        stats_data["lines"] = lines
-        stats_data["words"] = words
 
         main_view = StatsView(ctx, stats_data)
         await loading_msg.edit(view=main_view)

@@ -29,6 +29,5 @@ class _giveaway(commands.Cog):
 		      description = "Show you Commands of Giveaway"
 		      return emoji, label, description
 
-    @commands.group()
     async def __Giveaway__(self, ctx: commands.Context):
         """`gstart`, `gend`, `greroll` , `glist`"""

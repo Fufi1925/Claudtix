@@ -191,7 +191,7 @@ def blacklist_check():
       cursor = await db.execute(
         "SELECT 1 FROM user_blacklist WHERE user_id = ? UNION ALL "
         "SELECT 1 FROM guild_blacklist WHERE guild_id = ? LIMIT 1",
-        (str(ctx.author.id), str(ctx.guild.id)),
+        (str(ctx.author.id), str(getattr(ctx.guild, "id", 0))),
       )
       if await cursor.fetchone():
         return False
@@ -234,6 +234,8 @@ def ignore_check():
     async def predicate(ctx):
         from utils.owner_commands import is_owner_actor
         if is_owner_actor(ctx.author):
+            return True
+        if ctx.guild is None:
             return True
         data = await get_ignore_data(ctx.guild.id)
         ch = data["channel"]

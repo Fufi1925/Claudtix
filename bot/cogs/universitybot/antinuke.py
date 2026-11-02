@@ -29,7 +29,6 @@ class _antinuke(commands.Cog):
 		      description = "Show you Commands of Antinuke"
 		      return emoji, label, description
 
-    @commands.group()
     async def __Antinuke__(self, ctx: commands.Context):
         """`antinuke` , `antinuke enable` , `antinuke disable` , `whitelist` , `whitelist @user` , `unwhitelist` , `whitelisted` , `whitelist reset` , `extraowner` , `extraowner set` , `extraowner view` , `extraowner reset`, `nightmode` , `nightmode enable` , `nightmode disable`\n"""
 

@@ -15,7 +15,7 @@ Beim **Status-Service** eintragen (Variables → Raw Editor):
 
 ```
 STATUS_BOT_TOKEN="<Token der ZWEITEN Discord-Application>"
-MAIN_BOT_URL="https://cloudtix.up.railway.app"
+MAIN_BOT_URL="https://cloudtix.vercel.app"
 STATUS_CHANNEL_ID="<ID des Status-Kanals>"
 HOME_GUILD_ID="1530378233579704370"
 DASHBOARD_API_KEY="<derselbe wie beim Hauptbot>"
@@ -23,7 +23,7 @@ NEXT_PUBLIC_BRAND_NAME="CloudTIX"
 
 # Dashboard-Link: standardmäßig CloudTIX; Einladungslink nur, wenn gesetzt.
 # Kein Support-Link: das Panel steht bereits im Support-Server.
-WEBSITE_URL="https://cloudtix.up.railway.app"
+WEBSITE_URL="https://cloudtix.vercel.app"
 BOT_INVITE_URL="<Einladungslink des Hauptbots>"
 
 # Emoji-Übernahme ist standardmäßig aktiv. Optional abschalten:
@@ -61,7 +61,7 @@ PORT="8080"
 | `STATUS_FAILURES_BEFORE_DOWN` | nein | Fehlversuche bis „Störung", Standard `3`. Mit 30 Sekunden Abstand also nach ca. 1,5 Minuten. |
 | `CLOUDTIX_EMOJI_SYNC` | nein | Standard `true`: aktive Main-Bot-Emojis in die Status-Anwendung übernehmen. `false` unterbindet neue Uploads. |
 
-| `WEBSITE_URL` | nein | Basisadresse für Banner und Knopf „Status page". Standard: `https://cloudtix.up.railway.app`. |
+| `WEBSITE_URL` | nein | Basisadresse für Banner und Knopf „Status page". Standard: `https://cloudtix.vercel.app`. |
 | `PORT` | nein | Railway setzt das meist selbst. |
 
 ### Was der Status-Service **nicht** braucht
@@ -172,7 +172,7 @@ Reihenfolge gesucht:
 5. `RAILWAY_PUBLIC_DOMAIN`
 
 `DASHBOARD_PUBLIC_URL` wird ebenfalls als explizite Adresse akzeptiert.
-Alte Website-Adressen werden automatisch auf `https://cloudtix.up.railway.app` umgestellt.
+Alte Website-Adressen werden automatisch auf `https://cloudtix.vercel.app` umgestellt.
 
 Findet er keine gültige Adresse, erscheint **kein** Knopf — statt eines
 Links, der ins Leere führt.

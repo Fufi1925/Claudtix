@@ -813,14 +813,21 @@ class Extra(commands.Cog):
   @ignore_check()
   @commands.cooldown(1, 3, commands.BucketType.user)
   async def github(self, ctx, *, search_query):
-    json = requests.get(
-      f"https://api.github.com/search/repositories?q={search_query}").json()
-
-    if json["total_count"] == 0:
-      await ctx.send(f"No matching repositories found with the name: {search_query}")
-    else:
-      await ctx.send(
-        f"Found result for '{search_query}':\n{json['items'][0]['html_url']}")
+    try:
+      async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=10)) as session:
+        async with session.get("https://api.github.com/search/repositories", params={"q": search_query},
+            headers={"Accept": "application/vnd.github+json"}) as response:
+          if response.status != 200:
+            await ctx.send("GitHub search is currently unavailable or rate limited. Please try again later.")
+            return
+          data = await response.json()
+      items = data.get("items") or []
+      if not items:
+        await ctx.send("No matching repositories found.")
+      else:
+        await ctx.send(f"GitHub search result: {items[0]['html_url']}")
+    except (aiohttp.ClientError, asyncio.TimeoutError, ValueError):
+      await ctx.send("GitHub search is currently unavailable. Please try again later.")
 
   @commands.hybrid_command(name="vcinfo",
                            description="View information about a voice channel.",
