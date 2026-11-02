@@ -1,6 +1,12 @@
 {
  "commits": [
   {
+   "commit": "dce20ee8d3621778456c4f037957362adeba63bf",
+   "at": "1793602025",
+   "subject": "Aktuelle OAuth-Testadresse und Live-Prüfung der Website dokumentieren",
+   "body": "Die vorhandenen echten lokalen NextAuth-/Discord-OAuth-Rundläufe erwarteten noch die frühere Railway-Adresse. Die Fixture verwendet jetzt die aktuelle Vercel-Adresse; alle zehn Erfolgs-/Fehlerfälle bestehen. Dies ergänzt die zuvor geprüften zehn Wartungs-/Verify-, fünf Login- und einen Middleware-TLS-Test zu insgesamt 26 bestandenen Node-Prüfungen. Der Nachtrag ändert keinen produktiven Website- oder Bot-Code.\n\nWebsite-Deployment dpl_Fj8ZqCgauLNbcVkxxC3E7eAN7emi aus 7798539f ist READY, produktiv freigegeben und live geprüft: Homepage, Docs, Befehle, Status, Verify-Ergebnis und Monitoring ohne Wartungssperre erreichbar. Verify-Start liefert Discord-OAuth mit Callback auf cloudtix.vercel.app. Unsigierte Challenge abgewiesen, Dashboard-Anmeldung und Admin-API-Schutz erhalten. Keine echte Discord-Autorisierung abgeschlossen und keine Nachricht versendet. Im kurzen deploymentbezogenen Beobachtungsfenster keine Error-/Fatal-Runtime-Logs gefunden. 32 echte PC-Vorher-/Nachher-Vergleiche mit lokalen synthetischen Daten erstellt, ohne JavaScript-Seitenfehler oder horizontalen Überlauf. Nur Desktop-Aufnahmen.\n\nDie noch offene Bot-Aktivierung ausdrücklich festgehalten: Der Live-Endpunkt meldet weiterhin 27 alte Hilfeplatzhalter. Der Hauptbot muss seinen neuen GitHub-Stand über einen Infynix-Neustart übernehmen; es wird kein bereits erfolgter Live-Panel-Edit behauptet. Die automatische Panel-Migration startet danach. Prüfbericht und Release-JSON ergänzt; Tester-Archiv vor dem Commit erneut mit tools/freeze_history.py aktualisiert. git diff --check ohne Befund.\n\n```diff\n- Die OAuth-Testfixture erwartete weiterhin die frühere Railway-Adresse.\n- Die endgültige Live-Veröffentlichung war im Änderungsbericht noch als ausstehend beschrieben.\n+ Zehn echte lokale OAuth-Rundläufe prüfen die aktuelle Vercel-Adresse erfolgreich.\n+ Live-Websiteprüfung und 32 PC-Vergleiche sind dokumentiert; der erforderliche Hauptbot-Neustart ist ausdrücklich offen ausgewiesen.\n```"
+  },
+  {
    "commit": "7798539fe130c58834d03768bc829fa8168dcb67",
    "at": "1793601469",
    "subject": "Discord-Befehle und Verify auf aktuellen Stand bringen, Wartung ausschalten",
