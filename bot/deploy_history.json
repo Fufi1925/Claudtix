@@ -1,6 +1,12 @@
 {
  "commits": [
   {
+   "commit": "5d9fcab0af5405bc07fd47f23921991ffb812499",
+   "at": "1793642682",
+   "subject": "Claudex-Desktop-Vergleiche und Prüfberichte im Review-Ordner ablegen",
+   "body": "```diff\n- Für den neuen Claudex-Reiter und die Credit-Prüfung gab es noch kein zusammenhängendes PC-Vergleichspaket im Repository.\n+ reviews/claudex-2026-11-02 enthält echte Desktop-Vorher-/Nachher-Bilder, eine eigenständig lesbare HTML-Galerie, das ZIP-Paket und die tatsächlichen Prüfberichte.\n+ Der Ausgangsstand 70260e2e und der Implementierungsstand e0f0d67e sind dokumentiert. Beide verwenden dieselbe isolierte Seitenumgebung, synthetische Daten, Deutsch und 1440×1000 Pixel Fenstergröße.\n+ Der vorher nicht vorhandene Admin-Reiter ist als neue Funktion gekennzeichnet; sein Vorher-Bild zeigt die echte damalige Admin-Übersicht.\n```\n\nPrüfungen: 24 Claudex-Backend-Tests, 19 Dashboard-Zugriffs-/Sicherheitstests und vier Starter-Pakettests erfolgreich. TypeScript und Next.js-Produktionsbuild erfolgreich. Chromium prüfte Premium-Sperre, Aktivierung erst nach Bestätigung, Credit-Anfrage und Admin-Freigabe; keine Browser-Laufzeitfehler. Bilder enthalten ausschließlich Testdaten. Es wurden keine produktiven DMs, Kanal-Löschungen oder kostenpflichtigen KI-Anfragen ausgeführt. Das HTML enthält seine Bilder eingebettet und benötigt für die Galerie keinen laufenden Vorschau-Server."
+  },
+  {
    "commit": "e0f0d67e7951b058ea8622b6fbf6c5600b185de0",
    "at": "1793642612",
    "subject": "Claudex-Premium-Chat mit Credits, Wissen und Admin-Freigaben fertigstellen",
