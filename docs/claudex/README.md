@@ -20,7 +20,7 @@ Gesprächsverläufe sind nach Server, Nutzer und Kanal getrennt und höchstens s
 
 ## Ausrollen
 
-Dashboard und Hauptbot müssen denselben neuen Quellstand verwenden. Der Infynix-Starter ist versionsgebunden: Ein Neustart mit einer alten eingebetteten `start.py` lädt diesen Commit nicht automatisch. Die zusammen mit diesem Update erzeugte `start.py` ersetzt die bisherige Startdatei. Bestehende Secret-, Zertifikats-, Daten- und native Laufzeitdateien bleiben erhalten. Das Paket kann ohne weitere GitHub-Zugangsdaten aktualisieren. Kein neues Pflicht-Secret wird eingeführt; Claudex verwendet den vorhandenen Text-KI-Zugang. Ist dieser nicht eingerichtet, meldet das Dashboard den fehlenden Betriebszustand, ohne Schlüsselwerte anzuzeigen.
+Dashboard und Hauptbot müssen denselben neuen Quellstand verwenden. Der Infynix-Starter ist versionsgebunden: Ein Neustart mit einer alten eingebetteten `start.py` lädt diesen Commit nicht automatisch. Die zusammen mit diesem Update erzeugte `start.py` ersetzt die bisherige Startdatei. Bestehende Secret-, Zertifikats-, Daten- und native Laufzeitdateien bleiben erhalten. Das Paket kann ohne weitere GitHub-Zugangsdaten aktualisieren. Claudex verwendet ausschließlich den vorhandenen Ticket-KI-Secret `GROQ_TICKET_AI_KEY`. Es werden keine separaten `GROQ_API_KEY`-/`GOOGLE_API_KEY`-Variablen für Claudex benötigt; sie werden auch nicht als Fallback verwendet. Die Bereitschaftsanzeige nutzt dieselbe Schlüsselprüfung wie die Ticket-KI. Ist dieser nicht eingerichtet, meldet das Dashboard den fehlenden Betriebszustand, ohne Schlüsselwerte anzuzeigen.
 
 ## Tatsächliche Prüfungen
 

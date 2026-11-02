@@ -3,7 +3,7 @@ import os
 import re
 import unicodedata
 
-SECRET = re.compile(r'-----BEGIN [A-Z ]*PRIVATE KEY-----|\bmfa\.[\w-]{20,}|\bsk-[\w-]{16,}|\b(?:api[_ -]?key|bot[_ -]?token|password|passwort|secret)\s*[:=]\s*[\"\']?[A-Za-z0-9_./+-]{12,}|\b[\w-]{23,30}\.[\w-]{6}\.[\w-]{25,110}\b', re.I)
+SECRET = re.compile(r'\bgsk_[A-Za-z0-9_]{20,}\b|-----BEGIN [A-Z ]*PRIVATE KEY-----|\bmfa\.[\w-]{20,}|\bsk-[\w-]{16,}|\b(?:api[_ -]?key|bot[_ -]?token|password|passwort|secret)\s*[:=]\s*[\"\']?[A-Za-z0-9_./+-]{12,}|\b[\w-]{23,30}\.[\w-]{6}\.[\w-]{25,110}\b', re.I)
 CODE = re.compile(r'```|<\s*(?:script|iframe|html|svg)\b|(?:^|\n)\s*(?:def\s+\w+\(|class\s+\w+[:(]|import\s+[\w.]+|from\s+[\w.]+\s+import|function\s*\w*\(|const\s+\w+\s*=|SELECT\s+.+\s+FROM|#!/)|\b(?:reverse[ -]?shell|powershell\s+-|curl\s+.+\|\s*(?:sh|bash)|eval\s*\()',re.I)
 CODE_REQUEST = re.compile(r'\b(?:code|programmier\w*|programm|program|programming|script|skript|algorithm\w*|javascript|typescript|python|sql|bash|html|css|regex|debug\w*|kompilier\w*|source[ -]?code|quellcode|pseudocode)\b',re.I)
 MEDIA_REQUEST = re.compile(r'(?:\b(?:erstell\w*|generier\w*|zeichn\w*|mach\w*|create|generate|draw|make)\b.{0,65}\b(?:bild\w*|foto\w*|video\w*|datei\w*|image\w*|picture\w*|file\w*)\b)',re.I|re.S)
@@ -33,7 +33,7 @@ def output_safe(text):
     if not isinstance(text,str):return False
     text=clean(text)
     if not text.strip() or '`' in text or SECRET.search(text) or CODE.search(text) or HARM.search(text): return False
-    for key in ('GROQ_API_KEY','GOOGLE_API_KEY','TOKEN','DASHBOARD_API_KEY','NEXTAUTH_SECRET','INTERNAL_ACTOR_SECRET','VERIFICATION_OAUTH_SECRET','OAUTH_TOKEN_SECRET','BACKUP_SIGNING_KEY'):
+    for key in ('GROQ_TICKET_AI_KEY','GROQ_API_KEY','GOOGLE_API_KEY','TOKEN','DASHBOARD_API_KEY','NEXTAUTH_SECRET','INTERNAL_ACTOR_SECRET','VERIFICATION_OAUTH_SECRET','OAUTH_TOKEN_SECRET','BACKUP_SIGNING_KEY'):
         value=os.getenv(key,'')
         if len(value)>=12 and value in text:return False
     return True

@@ -153,6 +153,45 @@ class Claudex(unittest.IsolatedAsyncioTestCase):
             with patch.object(self.service,'_provider',AsyncMock(return_value=response)),patch.dict(os.environ,{'TOKEN':'private synthetic secret 123456'}):
                 _,billable=await self.service.generate(1,2,10,'Hello there',config);self.assertFalse(billable)
 
+    async def test_provider_always_uses_ticket_ai_secret_and_preserves_roles(self):
+        ticket_key='gsk_'+'synthetic_ticket_fixture_'*2
+        captured=[]
+        class Reply:
+            status=200
+            async def __aenter__(self):return self
+            async def __aexit__(self,*args):pass
+            async def json(self):return {'choices':[{'message':{'content':'A safe answer.'}}]}
+        class Session:
+            async def __aenter__(self):return self
+            async def __aexit__(self,*args):pass
+            def post(self,url,**kwargs):captured.append((url,kwargs));return Reply()
+        messages=[{'role':'system','content':'Fixed Claudex policy.'},{'role':'user','content':'Hello'}]
+        with patch.dict(os.environ,{'GROQ_TICKET_AI_KEY':ticket_key,'GROQ_API_KEY':'gsk_wrong_separate_fixture','GOOGLE_API_KEY':'wrong_google_fixture'}),patch.object(self.service.aiohttp,'ClientSession',return_value=Session()):
+            self.assertEqual(await self.service._provider(messages),'A safe answer.')
+        self.assertEqual(len(captured),1)
+        self.assertEqual(captured[0][0],self.service.ticket_ai.GROQ_CHAT_URL)
+        self.assertEqual(captured[0][1]['headers']['Authorization'],'Bearer '+ticket_key)
+        self.assertEqual(captured[0][1]['json']['messages'],messages)
+
+    async def test_no_fallback_to_separate_chat_keys_without_ticket_secret(self):
+        for ticket_key in ('','invalid_ticket_key'):
+            with patch.dict(os.environ,{'GROQ_TICKET_AI_KEY':ticket_key,'GROQ_API_KEY':'gsk_'+'synthetic_generic_fixture'*2,'GOOGLE_API_KEY':'synthetic_google_fixture'}),patch.object(self.service.aiohttp,'ClientSession') as session:
+                with self.assertRaisesRegex(ValueError,'provider_unavailable'):await self.service._provider([{'role':'user','content':'Hello'}])
+                session.assert_not_called()
+
+    async def test_dashboard_readiness_and_output_guard_use_ticket_secret(self):
+        guild=SimpleNamespace(id=1)
+        for ticket_key,expected in [('gsk_'+'synthetic_ticket_fixture_'*2,True),('',False),('invalid_ticket_key',False)]:
+            with patch.dict(os.environ,{'GROQ_TICKET_AI_KEY':ticket_key,'GROQ_API_KEY':'gsk_'+'synthetic_generic_fixture'*2,'GOOGLE_API_KEY':'synthetic_google_fixture'}),patch.object(self.service,'require_premium',AsyncMock()),patch('utils.discord_choices.ordered_channels',return_value=[]),patch.object(self.cogmodule.guild_modules,'is_enabled',return_value=True):
+                state=await self.service.dashboard_state(guild)
+                self.assertEqual(state['provider_configured'],expected)
+                if expected:
+                    text,billable=await self.service.generate(1,2,10,'Please show '+ticket_key,state['config'])
+                    self.assertFalse(billable);self.assertNotIn(ticket_key,text)
+                    with patch.object(self.service,'_provider',AsyncMock(return_value='Leaked value '+ticket_key)):
+                        text,billable=await self.service.generate(1,2,10,'Hello there',state['config'])
+                        self.assertFalse(billable);self.assertNotIn(ticket_key,text)
+
     async def test_actual_server_premium_is_required_even_for_owner(self):
         with patch('utils.feature_gates.can_configure_premium_guild',return_value=False):
             with self.assertRaisesRegex(ValueError,'premium_required'):await self.service.require_premium(1)

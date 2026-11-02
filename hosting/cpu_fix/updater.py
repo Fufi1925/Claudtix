@@ -201,6 +201,8 @@ CPU_FILES.update(['bot/api/routes/commands.py',
 
 CPU_FILES.update(['bot/utils/claudex_store.py', 'bot/utils/claudex_safety.py', 'bot/utils/claudex_knowledge.py', 'bot/cogs/commands/claudex_chat.py', 'bot/api/routes/claudex.py', 'bot/api/routes/team_tools.py', 'bot/cogs/commands/ai_chat.py', 'bot/utils/ai_chat.py'])
 
+CPU_FILES.update(['bot/utils/ticket_ai.py'])
+
 def cpu_apply_bytes(project, payload, expected):
     if hashlib.sha256(payload).hexdigest()!=expected:raise ValueError('CPU-Update-Pruefsumme falsch.')
     files={}

@@ -2,7 +2,6 @@
 
 from utils.discord_choices import ordered_channels, ordered_roles
 import asyncio
-import os
 import re
 from utils.teamlist_media import image_url
 
@@ -116,8 +115,6 @@ async def state(guild,kind):
             async with db.execute("SELECT channel_id,message_id FROM shift_panels WHERE guild_id=?",(guild.id,)) as cursor:
                 panel=await cursor.fetchone()
         result["panel"]={"channel_id":str(panel[0]),"message_id":str(panel[1])} if panel else None
-    else:
-        result["provider_configured"] = bool(os.getenv("GROQ_API_KEY") or os.getenv("GOOGLE_API_KEY"))
     return result
 
 

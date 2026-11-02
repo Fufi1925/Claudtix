@@ -1,6 +1,12 @@
 {
  "commits": [
   {
+   "commit": "a5be172a36a2142a6006ee093522ea95179d70c4",
+   "at": "1793644160",
+   "subject": "Verbliebene KI-Platzhaltersperre auch aus der zweiten Navigation entfernen",
+   "body": "```diff\n- Auch die ältere Server-Tab-Navigation führte KI-Chat noch als deaktivierten Platzhalter.\n+ Beide Navigationsdefinitionen verlinken den vorhandenen KI-Chat-Reiter ohne feste Sperre. Premium wird weiterhin auf der Zielseite und im Backend geprüft.\n```\n\nDie aktuelle linke Workspace-Navigation wurde bereits im Browser mit Vorher-/Nachher-Aufnahmen und tatsächlicher Zielanfrage geprüft. Diese Ergänzung entfernt dieselbe veraltete Flagge aus der zweiten Navigationsdefinition, damit deren Nutzung den Reiter nicht erneut sperrt. Sonstige Reiter und Zugriffsregeln bleiben erhalten. Sieben vorhandene Navigation-/Claudex-Zugriffstests erfolgreich; git diff --check ohne Fehler. Der Produktionsbuild prüft den vollständigen aktuellen Website-Stand."
+  },
+  {
    "commit": "def1ca4098c635cf23a664581a2514e480b5aedb",
    "at": "1793644053",
    "subject": "PC-Vergleich für den freigeschalteten KI-Menüeintrag ablegen",

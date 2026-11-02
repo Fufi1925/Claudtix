@@ -9,8 +9,7 @@ import os
 import re
 from pathlib import Path
 import time
-from urllib.parse import quote
-from utils import guild_modules
+from utils import guild_modules, ticket_ai
 
 import discord
 import aiohttp
@@ -115,33 +114,24 @@ async def _reserve(user_id, cooldown=COOLDOWN):
 
 
 async def _provider(messages):
-    groq = os.getenv("GROQ_API_KEY", "").strip()
-    google = os.getenv("GOOGLE_API_KEY", "").strip()
-    timeout = aiohttp.ClientTimeout(total=35,connect=10)
+    # Claudex always uses the existing Ticket AI credential. A different chat
+    # key must never silently override it or act as a fallback.
+    if not ticket_ai.api_key_configured():
+        raise ChatError('provider_unavailable')
+    key = os.getenv(ticket_ai.API_KEY_ENV, '').strip()
+    timeout = aiohttp.ClientTimeout(total=35, connect=10)
     async with aiohttp.ClientSession(timeout=timeout) as session:
-        if groq:
-            async with session.post("https://api.groq.com/openai/v1/chat/completions",
-                    headers={"Authorization":f"Bearer {groq}"},
-                    json={"model":os.getenv("AI_CHAT_MODEL","llama-3.3-70b-versatile"),"messages":messages,"max_tokens":1000,"temperature":.7}) as response:
-                if response.status!=200:
-                    log.warning("AI chat provider returned HTTP %s",response.status)
-                    raise ChatError("The AI provider is unavailable or its quota is exhausted. Please try again later.")
-                data=await response.json()
-                result=data["choices"][0]["message"]["content"]
-        elif google:
-            model=quote(os.getenv("AI_CHAT_GEMINI_MODEL","gemini-2.5-flash"),safe=".-_")
-            contents=[{"role":"model" if message["role"]=="assistant" else "user","parts":[{"text":message["content"]}]} for message in messages if message["role"]!="system"]
-            body={"system_instruction":{"parts":[{"text":"\n".join(message["content"] for message in messages if message["role"]=="system")}]},"contents":contents,"generationConfig":{"maxOutputTokens":1000}}
-            async with session.post(f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent",headers={"x-goog-api-key":google},json=body) as response:
-                if response.status!=200:
-                    log.warning("AI chat provider returned HTTP %s",response.status)
-                    raise ChatError("The AI provider is unavailable or its quota is exhausted. Please try again later.")
-                data=await response.json()
-                result="\n".join(part.get("text","") for part in data.get("candidates",[])[0].get("content",{}).get("parts",[]) if not part.get("thought"))
-        else:
-            raise ChatError("AI chat is not configured. The bot owner must set GROQ_API_KEY or GOOGLE_API_KEY on the server.")
-    if not isinstance(result,str) or not result.strip():
-        raise ChatError("The AI provider returned no text. Please try again.")
+        async with session.post(ticket_ai.GROQ_CHAT_URL,
+                headers={'Authorization': f'Bearer {key}'},
+                json={'model': os.getenv('AI_CHAT_MODEL', 'llama-3.3-70b-versatile'),
+                      'messages': messages, 'max_tokens': 1000, 'temperature': .7}) as response:
+            if response.status != 200:
+                log.warning('AI chat provider returned HTTP %s', response.status)
+                raise ChatError('provider_unavailable')
+            data = await response.json()
+            result = data['choices'][0]['message']['content']
+    if not isinstance(result, str) or not result.strip():
+        raise ChatError('provider_unavailable')
     return result.strip()[:6000]
 
 
@@ -152,8 +142,8 @@ async def legacy_answer(guild_id,user_id,channel_id,text,*,personality="",automa
     text=text.strip()
     if not text or len(text)>MAX_INPUT:
         raise ChatError("Please send between 1 and 2000 characters.")
-    if not os.getenv("GROQ_API_KEY") and not os.getenv("GOOGLE_API_KEY"):
-        raise ChatError("AI chat is not configured. The bot owner must set GROQ_API_KEY or GOOGLE_API_KEY on the server.")
+    if not ticket_ai.api_key_configured():
+        raise ChatError("provider_unavailable")
     if user_id in _inflight:
         raise ChatError("Your previous AI message is still being processed.")
     _inflight.add(user_id)
@@ -235,7 +225,6 @@ def error_text(error, language):
         "Your previous AI message is still being processed.": "Deine vorherige KI-Nachricht wird noch verarbeitet.",
         "Please send between 1 and 2000 characters.": "Bitte sende zwischen 1 und 2000 Zeichen.",
         "AI chat is busy. Please try again in a moment.": "Der KI-Chat ist ausgelastet. Bitte versuche es gleich erneut.",
-        "AI chat is not configured. The bot owner must set GROQ_API_KEY or GOOGLE_API_KEY on the server.": "Der KI-Chat ist noch nicht eingerichtet. Der Bot-Inhaber muss GROQ_API_KEY oder GOOGLE_API_KEY auf dem Server setzen.",
         "The AI provider is unavailable or its quota is exhausted. Please try again later.": "Der KI-Anbieter ist nicht erreichbar oder sein Kontingent ist aufgebraucht. Bitte versuche es später erneut.",
         "The AI provider returned no text. Please try again.": "Der KI-Anbieter hat keinen Text zurückgegeben. Bitte versuche es erneut.",
         "The AI service could not answer. Please try again later.": "Der KI-Dienst konnte nicht antworten. Bitte versuche es später erneut.",
@@ -313,7 +302,7 @@ async def dashboard_state(guild):
     return {'premium':True,'config':config,'usage':await claudex.usage(guild.id),
         'channels':[{'id':str(channel.id),'name':channel.name} for channel in ordered_channels(guild,'text_channels')],
         'sources':await claudex.sources(guild.id),'requests':await claudex.requests(guild.id),
-        'provider_configured':bool(os.getenv('GROQ_API_KEY') or os.getenv('GOOGLE_API_KEY')),
+        'provider_configured':ticket_ai.api_key_configured(),
         'module_enabled':guild_modules.is_enabled(guild.id,'ai-chat')}
 
 
