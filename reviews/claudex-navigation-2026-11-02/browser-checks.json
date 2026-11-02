@@ -1,0 +1,18 @@
+[
+  {
+    "variant": "before",
+    "errors": [],
+    "verified": true
+  },
+  {
+    "click_target": "http://127.0.0.1:3191/dashboard/guild/1558791919444697191/ai-chat?_rsc=2Md0sTUZcnjCijMr"
+  },
+  {
+    "click_target": "http://127.0.0.1:3191/dashboard/guild/1558791919444697191/ai-chat"
+  },
+  {
+    "variant": "after",
+    "errors": [],
+    "verified": true
+  }
+]

@@ -1,6 +1,12 @@
 {
  "commits": [
   {
+   "commit": "3d78e29efa0e74858a300be941c9630dc6aeb41c",
+   "at": "1793644022",
+   "subject": "KI-Chat im Dashboard-Menü wieder anklickbar machen",
+   "body": "```diff\n- Der Menüeintrag KI-Chat war mit einem festen disabled-Flag für alle Server als „Noch nicht verfügbar“ ausgegraut und nicht anklickbar.\n+ Der Eintrag unter Team-Alltag ist wieder ein normaler Link zum vorhandenen Claudex-Reiter und funktioniert unabhängig vom Premium-Status.\n+ Die Premium-Sperre bleibt ausschließlich auf der geöffneten KI-Chat-Seite; Server ohne Premium sehen dort weiterhin den vorgesehenen Hinweis und können Claudex nicht aktivieren.\n```\n\nUrsache: Das frühere Platzhalter-Flag disabled: true in guildWorkspaceNavigation war nach Fertigstellung des Reiters stehen geblieben. Die Änderung entfernt ausschließlich dieses feste Flag. Die bestehenden Premium-, Serverzugriffs- und KI-Sicherheitsprüfungen werden nicht gelockert. Cloudys Einschränkung für automatische KI-Konfiguration bleibt erhalten, damit sie die bestätigungspflichtige Kanalregel nicht umgeht.\n\nPrüfung: Sieben vorhandene Node-Tests erfolgreich (drei Intent-Prefetch-Tests, vier Claudex-Zugriffstests). In Chromium mit echten Navigationskomponenten und identischen synthetischen Testdaten bei 1440×1000 Pixel/Deutsch geprüft: vorher aria-disabled=true ohne Zieladresse; nachher normaler Link zur richtigen Server-KI-Seite, tatsächlicher Klick löst die Zielanfrage aus. Der Premium-Hinweis bleibt für den simulierten Server ohne Premium sichtbar. Keine Browser-Laufzeitfehler. git diff --check erfolgreich. Vorher-/Nachher-PC-Aufnahmen erstellt. Dieser Fix betrifft nur die Website und erfordert kein neues Hauptbot-Paket."
+  },
+  {
    "commit": "c71e6608a6c64f2725cbcdf7dbef221b00ad70df",
    "at": "1793643203",
    "subject": "Claudex-Premium-Chat vollständig ausliefern und Tester-Änderungen zusammenfassen",
