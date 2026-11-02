@@ -1,0 +1,27 @@
+# Claudex KI — Premium-Chat
+
+Im Server-Dashboard unter KI-Chat einen Textkanal wählen, den Gesprächsstil und die Verlaufslänge einstellen und speichern. Nur tatsächliches aktives **Server-Premium** schaltet Claudex frei; persönliche Premium-Konten, Tester und Owner-IDs ersetzen das nicht. Ein bisheriger KI-Kanal wird beim Update nicht automatisch aktiviert: Die neue Regel zur Kanal-Löschung muss zunächst ausdrücklich bestätigt werden.
+
+## Slowmode und Kanal-Löschung
+
+Claudex setzt mindestens fünf Sekunden Slowmode. Änderungen unter fünf Sekunden werden wiederhergestellt. Beim fünften solchen Wechsel in einem rollierenden 60-Sekunden-Fenster deaktiviert Claudex den KI-Chat **vor** dem Löschversuch und löscht ausschließlich den zuvor ausgewählten Kanal. Der Serverinhaber erhält eine Nachricht in der Server-Sprache (Deutsch/Englisch). Bei fehlenden Discord-Rechten bleibt der Chat deaktiviert. Geschlossene DMs verhindern die Zustellung; der Bot versucht die Benachrichtigung später erneut. Eine erneute Einrichtung benötigt eine neue Bestätigung.
+
+## Nutzung und Credits
+
+Jeder Premium-Server bekommt **400 Antworten pro UTC-Tag und 12.000 pro UTC-Monat**. Eine zugestellte normale Antwort bzw. Claudex-Identitätsantwort kostet einen Credit. Fehler und Richtlinien-Ablehnungen kosten nichts. Reservierungen verhindern, dass parallele Zugriffe das Limit überschreiten; nach einem abgebrochenen Prozess werden sie nach zehn Minuten freigegeben. Eine einzige FIFO-Warteschlange umfasst KI-Anfrage und Discord-Zustellung. Höchstens acht Nachrichten warten; weitere erhalten eine begrenzte Auslastungsmeldung und kosten keine Credits.
+
+Zusatzcredits im Dialog beantragen: Bedarf, Feedback und gewünschte Anzahl angeben. Pro Server eine offene Anfrage und höchstens eine Einreichung innerhalb von 24 Stunden. Unter **Admin → Premium & Produkte → KI-Credits** entscheiden globale Premium-Verwalter. Die bewilligte Anzahl erhöht das Monatskontingent und die Tagesgrenze; sie gilt bis zum Ende des aktuellen UTC-Monats. Eine Entscheidung ist transaktional und kann nicht doppelt gutgeschrieben werden.
+
+## Wissen und Datenschutz
+
+Fünf Quellen, insgesamt 60.000 Zeichen; pro Quelle maximal 256 KiB und 20.000 Zeichen. Unterstützt werden öffentliche HTTPS-Textwebseiten sowie UTF-8 TXT/MD/CSV und einfache PDFs bis 20 Seiten. Jeder Redirect und jede DNS-Auflösung wird gegen interne/ungültige Adressen geprüft; Scripts, Bilder und ausführbare Inhalte werden nicht übernommen. PDFs werden getrennt mit Speicher-, Zeit- und Seitenbegrenzung extrahiert. Weder Webseite noch Datei wird ausgeführt.
+
+Gesprächsverläufe sind nach Server, Nutzer und Kanal getrennt und höchstens sieben Tage verwendbar. Mit Verlaufslänge null wird nichts Neues gespeichert. `/chat-clear` löscht den eigenen Verlauf. Datenschutzexport und Löschablauf erfassen Claudex-Verläufe, Anfragen und persönliche Verknüpfungen. Für die Antwort werden Gespräch und relevante Textauszüge an den bereits eingerichteten KI-Anbieter übertragen; der KI stehen keine Repository-, Dateisystem- oder Secret-Werkzeuge zur Verfügung. Die öffentlich verwendete Identität lautet Claudex KI. Textfilter und Systemregeln begrenzen die Ausgabe; keine Medien-, Datei- oder Codegenerierung wird angeboten.
+
+## Ausrollen
+
+Dashboard und Hauptbot müssen denselben neuen Quellstand verwenden. Der Infynix-Starter ist versionsgebunden: Ein Neustart mit einer alten eingebetteten `start.py` lädt diesen Commit nicht automatisch. Die zusammen mit diesem Update erzeugte `start.py` ersetzt die bisherige Startdatei. Bestehende Secret-, Zertifikats-, Daten- und native Laufzeitdateien bleiben erhalten. Das Paket kann ohne weitere GitHub-Zugangsdaten aktualisieren. Kein neues Pflicht-Secret wird eingeführt; Claudex verwendet den vorhandenen Text-KI-Zugang. Ist dieser nicht eingerichtet, meldet das Dashboard den fehlenden Betriebszustand, ohne Schlüsselwerte anzuzeigen.
+
+## Tatsächliche Prüfungen
+
+Die Tests verwenden lokale temporäre SQLite-Dateien und synthetische Discord-/KI-Objekte. Es wurden dabei keine realen Kanäle gelöscht und keine produktiven DMs oder KI-Anfragen versendet. Die Desktop-Vergleiche zeigen echte Komponenten aus dem vorherigen und neuen Quellstand in einer isolierten Vorschau mit identischen Testdaten, 1440 × 1000 Pixel, Deutsch. Der neue Admin-Tab existierte vorher nicht; deshalb zeigt sein Vorher-Bild die damalige Admin-Übersicht. Prüfungsergebnisse und Bilder liegen im zugehörigen Review-Ordner. Ein erfolgreicher Build ersetzt keinen Live-Test nach Aktualisierung des Hauptbots.

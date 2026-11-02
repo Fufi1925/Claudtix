@@ -440,8 +440,10 @@ class AI (commands .Cog ):
         if not guild_modules.is_enabled(message.guild.id,"ai-chat"):
             return
         roleplay = self.roleplay_channels.get(message.channel.id)
-        if not (settings["enabled"] and settings["channel_id"] == message.channel.id) and not roleplay:
+        if not (settings["enabled"] and str(settings["channel_id"]) == str(message.channel.id)) and not roleplay:
             return
+        if settings["enabled"] and str(settings["channel_id"]) == str(message.channel.id):
+            return  # The Claudex FIFO cog owns this channel.
         personality = ""
         if roleplay:
             if roleplay["user_id"] != message.author.id:
@@ -453,7 +455,7 @@ class AI (commands .Cog ):
             personality = "Roleplay a fictional " + roleplay.get("character_type", "helpful character")
         try:
             async with message.channel.typing():
-                response = await chat_service.answer(message.guild.id,message.author.id,message.channel.id,message.content,personality=personality,automatic=True)
+                response = await chat_service.legacy_answer(message.guild.id,message.author.id,message.channel.id,message.content,personality=personality,automatic=True)
             await chat_service.send(message.channel,response,reply_to=message)
         except chat_service.ChatError as error:
             if chat_service.allow_notice(message.author.id):
@@ -843,18 +845,8 @@ Support server: https://discord.gg/F3TedBAVZT"""
             await ctx .send (view=view)
             return 
 
-        target_channel =channel or ctx .channel 
-        guild_id =ctx .guild .id 
-        channel_id =target_channel .id 
-
-
-        await chat_service.configure_channel(guild_id,channel_id,True)
-
-        self .chatbot_enabled [guild_id ]=True 
-        self .chatbot_channels [guild_id ]=channel_id 
-
-        view = CV2View(f"{TICK} AI Chatbot Activated", f"AI chatbot has been enabled in {target_channel.mention}!\nI'll respond to all messages in that channel.")
-        await ctx .send (view=view)
+        from utils.links import guild_dashboard_url
+        await ctx.send(("Claudex KI benötigt Server-Premium und deine Bestätigung der Slowmode-/Kanal-Löschregel. Hier einrichten: " if guild_locale.language(ctx.guild.id)=="de" else "Claudex KI requires server Premium and confirmation of its slowmode/channel-deletion rule. Set it up here: ") + guild_dashboard_url(ctx.guild.id,"ai-chat"), allowed_mentions=discord.AllowedMentions.none())
 
     @ai .command (name ="deactivate",description ="Disable the AI chatbot in the channel")
     async def ai_deactivate (self ,ctx :commands .Context ):
@@ -911,14 +903,14 @@ Support server: https://discord.gg/F3TedBAVZT"""
     @ai .command (name ="ask",description ="Ask the AI a question")
     @app_commands .describe (question ="Question to ask")
     async def ai_ask(self, ctx: commands.Context, *, question: str):
-        """Use the same history and cooldown as /chat and the AI channel."""
+        """Use the Claudex FIFO, Premium allowance and selected AI channel."""
         if ctx.guild is None:
             return await ctx.send("Please use AI chat on a server.")
         await ctx.defer()
         try:
-            answer = await chat_service.answer(ctx.guild.id,ctx.author.id,ctx.channel.id,question)
-            for start in range(0,len(answer),1900):
-                await ctx.send(answer[start:start+1900],allowed_mentions=discord.AllowedMentions.none())
+            cog = self.bot.get_cog("AIChat")
+            if cog is None: raise chat_service.ChatError("disabled")
+            await cog.respond(ctx,question)
         except chat_service.ChatError as error:
             await ctx.send(chat_service.error_text(error,guild_locale.language(ctx.guild.id)),allowed_mentions=discord.AllowedMentions.none())
 

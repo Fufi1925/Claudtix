@@ -182,6 +182,13 @@ async function request<T>(
 }
 
 export const api = {
+  getClaudex: (id: string, signal?: AbortSignal) => request<import("./claudex").ClaudexState>(`/claudex/${id}`, { signal: signal || AbortSignal.timeout(15000) }),
+  saveClaudex: (id: string, config: import("./claudex").ClaudexConfig) => request<import("./claudex").ClaudexState>(`/claudex/${id}`, {method:"PATCH", body:JSON.stringify({config}), signal:AbortSignal.timeout(20000)}),
+  addClaudexSource: (id: string, data: {kind: "url"; url: string} | {kind: "file"; filename: string; data: string}) => request<import("./claudex").ClaudexState>(`/claudex/${id}/sources`, {method:"POST", body:JSON.stringify(data), signal:AbortSignal.timeout(25000)}),
+  removeClaudexSource: (id: string, source: string) => request<import("./claudex").ClaudexState>(`/claudex/${id}/sources/${source}`, {method:"DELETE", signal:AbortSignal.timeout(15000)}),
+  requestClaudexCredits: (id: string, data: {reason:string;feedback:string;amount:number}) => request<import("./claudex").ClaudexState>(`/claudex/${id}/requests`, {method:"POST",body:JSON.stringify(data),signal:AbortSignal.timeout(15000)}),
+  claudexRequests: () => request<{requests:import("./claudex").CreditRequest[]}>("/claudex/admin/requests", {signal:AbortSignal.timeout(15000)}),
+  decideClaudex: (id: string, approve: boolean, amount: number, note: string) => request<{requests:import("./claudex").CreditRequest[]}>(`/claudex/admin/requests/${id}/decision`, {method:"POST",body:JSON.stringify({approve,amount,note}),signal:AbortSignal.timeout(15000)}),
   getRpAssistant: (guildId: string, section = "profiles", offset = 0, query = "") => request<import("./rp-assistant").RPOverview>(`/rp-assistant/${guildId}?${new URLSearchParams({section,offset:String(offset),query})}`, {signal:AbortSignal.timeout(15000)}),
   saveRpAssistant: (guildId: string, settings: import("./rp-assistant").RPSettings) => request(`/rp-assistant/${guildId}`, {method:"PUT",body:JSON.stringify(settings),signal:AbortSignal.timeout(15000)}),
   scanRpAssistant: (guildId: string, action: string) => request(`/rp-assistant/${guildId}/scan`, {method:"POST",body:JSON.stringify({action}),signal:AbortSignal.timeout(30000)}),

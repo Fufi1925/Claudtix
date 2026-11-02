@@ -31,6 +31,7 @@ MODULE_KEYS = frozenset({
 
 # Python module/cog names do not always match their dashboard route.
 RUNTIME_ALIASES = {
+    "claudex_chat": "ai-chat",
     "rp_assistant": "rp-assistant",
     "todo": "todo",
     "welcome": "welcome", "leave": "leave", "autorole": "autorole",

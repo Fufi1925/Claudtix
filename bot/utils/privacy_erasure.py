@@ -239,6 +239,9 @@ def subject_export(user_id: str) -> dict[str, Any]:
         "cloudy_messages": _export_rows("db/account_preferences.db", "cloudy_messages", "user_id=?", (uid,)),
         "cloudy_conversations": _export_rows("db/account_preferences.db", "cloudy_conversations", "user_id=?", (uid,)),
         "discord_ai_chat": _export_rows("db/ai_chat.db", "chat_turns", "CAST(user_id AS TEXT)=?", (uid,)),
+        "claudex_jobs": _export_rows("db/ai_chat.db", "claudex_jobs", "CAST(user_id AS TEXT)=?", (uid,)),
+        "claudex_decisions": _export_rows("db/ai_chat.db", "claudex_requests", "decided_by=?", (uid,)),
+        "claudex_requests": _export_rows("db/ai_chat.db", "claudex_requests", "requester=?", (uid,)),
         "discord_ai_limits": _export_rows("db/ai_chat.db", "chat_limits", "CAST(user_id AS TEXT)=?", (uid,)),
         "ticket_ai_coaching": _export_rows(
             "db/ticket.db", "ticket_ai_coaching", "user_id=?", (uid,)
@@ -540,6 +543,9 @@ def erase_subject(user_id: str, username: str = "") -> dict[str, int]:
     result["verification_pull_authorizations"] = _delete("db/verification.db", "verification_pull_authorizations", "CAST(user_id AS TEXT)=?", (uid,))
     result["custom_command_panels"] = _delete("db/custom_commands.db", "custom_command_panels", "CAST(owner_id AS TEXT)=?", (uid,))
     result["discord_ai_chat"] = _delete("db/ai_chat.db", "chat_turns", "CAST(user_id AS TEXT)=?", (uid,))
+    result["claudex_jobs"] = _update("db/ai_chat.db", "claudex_jobs", "UPDATE claudex_jobs SET user_id=0 WHERE CAST(user_id AS TEXT)=?", (uid,))
+    result["claudex_decisions"] = _update("db/ai_chat.db", "claudex_requests", "UPDATE claudex_requests SET decided_by='' WHERE decided_by=?", (uid,))
+    result["claudex_requests"] = _delete("db/ai_chat.db", "claudex_requests", "requester=?", (uid,))
     result["discord_ai_limits"] = _delete("db/ai_chat.db", "chat_limits", "CAST(user_id AS TEXT)=?", (uid,))
     result["ticket_ai_coaching"] = _delete("db/ticket.db", "ticket_ai_coaching", "user_id=?", (uid,))
     result["owner_louckup_oauth"] = _delete("db/owner_louckup.db", "louckup_oauth", "user_id=?", (uid,))

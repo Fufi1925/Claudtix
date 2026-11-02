@@ -57,6 +57,7 @@ import { FirewallPanel } from "@/components/dashboard/firewall-panel";
 import { SupportRequestsAdmin } from "@/components/dashboard/support-requests-admin";
 import { SupportRankingsAdmin } from "@/components/dashboard/support-rankings-admin";
 import { HomepageServersAdmin } from "@/components/dashboard/homepage-servers-admin";
+import { ClaudexRequestsAdmin } from "./claudex-requests-admin";
 import { AdminNavigation } from "./admin-navigation";
 import { ADMIN_TAB_DETAILS } from "./admin-tab-details";
 import { BotBanPanel } from "./bot-ban-panel";
@@ -66,7 +67,7 @@ import { readAdminSnapshot } from "@/lib/admin-snapshot";
 import { startVisiblePolling } from "@/lib/visible-polling";
 import { AdminOverview, type AdminOverviewData } from "@/components/dashboard/admin-overview";
 
-type TabId = "custom-bots" | "coins" | "overview" | "members" | "channels" | "server" | "scans" | "broadcast" | "system" | "features" | "health" | "team" | "access" | "owner" | "reports" | "audit" | "approvals" | "botsettings" | "backups" | "warnings" | "usage" | "dashusers" | "servers" | "premium" | "speedrun" | "tester" | "pingreactions" | "templates" | "userlookup" | "louckup" | "webapply" | "cookies" | "privacy" | "trustedbots" | "botban" | "designunlock" | "beta" | "ideas" | "ticketai" | "firewall" | "support" | "support-rankings" | "homepage-servers" | "dashboard-settings";
+type TabId = "claudex" | "custom-bots" | "coins" | "overview" | "members" | "channels" | "server" | "scans" | "broadcast" | "system" | "features" | "health" | "team" | "access" | "owner" | "reports" | "audit" | "approvals" | "botsettings" | "backups" | "warnings" | "usage" | "dashusers" | "servers" | "premium" | "speedrun" | "tester" | "pingreactions" | "templates" | "userlookup" | "louckup" | "webapply" | "cookies" | "privacy" | "trustedbots" | "botban" | "designunlock" | "beta" | "ideas" | "ticketai" | "firewall" | "support" | "support-rankings" | "homepage-servers" | "dashboard-settings";
 type MemberAction = "ban" | "kick" | "mute" | "unmute";
 
 type QuickAction = {
@@ -112,6 +113,7 @@ const tabs: Array<{ id: TabId; label: string; icon: any }> = [
   { id: "access", label: "Zugriff", icon: Lock },
   { id: "premium", label: "Premium", icon: Gem },
   { id: "coins", label: "Coins vergeben", icon: Gem },
+  { id: "claudex", label: "KI-Credits", icon: BrainCircuit },
   { id: "ticketai", label: "Ticket-KI", icon: BrainCircuit },
   { id: "speedrun", label: "Speedrun", icon: Gauge },
   { id: "tester", label: "Tester", icon: Bug },
@@ -208,7 +210,7 @@ const TAB_GROUPS: TabGroup[] = [
   // Datenschutz, Wiederherstellung und geschützte Freigaben.
   { name: "Daten & Sicherheit", shortName: "Sicherheit", icon: Lock, ids: ["firewall", "backups", "privacy", "cookies", "designunlock"], color: "text-emerald-400", iconBg: "bg-emerald-500/10", active: "border-emerald-500/25 bg-emerald-500/10" },
   // Produkte und Leistungen, die direkt für Nutzer oder Server angeboten werden.
-  { name: "Premium & Produkte", shortName: "Produkte", icon: Gem, ids: ["premium", "coins", "ticketai", "templates", "speedrun"], color: "text-fuchsia-400", iconBg: "bg-fuchsia-500/10", active: "border-fuchsia-500/25 bg-fuchsia-500/10" },
+  { name: "Premium & Produkte", shortName: "Produkte", icon: Gem, ids: ["premium", "coins", "claudex", "ticketai", "templates", "speedrun"], color: "text-fuchsia-400", iconBg: "bg-fuchsia-500/10", active: "border-fuchsia-500/25 bg-fuchsia-500/10" },
 ];
 
 /**
@@ -313,7 +315,7 @@ const quickActions: QuickAction[] = [
 const FULL_WIDTH_TABS = new Set<TabId>([
   "overview", "features", "health", "firewall", "team", "access", "owner", "support", "support-rankings",
   "reports", "audit", "approvals", "botsettings", "backups", "warnings", "usage",
-  "dashusers", "dashboard-settings", "userlookup", "louckup", "servers", "homepage-servers", "premium", "coins", "ticketai", "speedrun", "tester", "templates",
+  "dashusers", "dashboard-settings", "userlookup", "louckup", "servers", "homepage-servers", "premium", "coins", "claudex", "ticketai", "speedrun", "tester", "templates",
   "webapply", "ideas", "cookies", "privacy", "trustedbots", "botban", "beta", "designunlock", "pingreactions",
 ]);
 
@@ -554,6 +556,7 @@ export function AdminContent({
     //                 Dutzende Rollen und Kanaele an
     userlookup: "team.assign",
     premium: "premium.manage",
+    claudex: "premium.manage",
     ticketai: "premium.manage",
     speedrun: "server.manage",
     // Globale Ping-Reaktionen sind ein technischer Reiter: Lesen verlangt
@@ -852,6 +855,7 @@ export function AdminContent({
       )}
       {activeTab === "premium" && <PremiumAdmin />}
       {activeTab === "coins" && <CoinsAdmin />}
+      {activeTab === "claudex" && <ClaudexRequestsAdmin />}
       {activeTab === "ticketai" && <TicketAiAdmin />}
       {activeTab === "speedrun" && <SpeedrunAdmin />}
       {activeTab === "tester" && <TesterPanel />}

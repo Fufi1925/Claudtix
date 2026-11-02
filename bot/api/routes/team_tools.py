@@ -94,6 +94,7 @@ def validate(guild, kind, data, current):
 
 
 async def state(guild,kind):
+    if kind=="ai-chat": return await ai_chat.dashboard_state(guild)
     config = await ai_chat.channel_settings(guild.id) if kind=="ai-chat" else await store.settings(guild.id,kind)
     result = {"config":config, "channels":[{"id":str(c.id),"name":c.name} for c in ordered_channels(guild, "text_channels")],
         "roles":[{"id":str(r.id),"name":r.name,"assignable":bool(guild.me and r<guild.me.top_role)} for r in ordered_roles(guild) if not r.is_default() and not r.managed],
@@ -134,8 +135,10 @@ async def handle(bot,guild_id,kind,action,data=None,check_id=None,expected_diges
                     from utils.configuration_review import digest
                     if digest(current) != expected_digest:
                         raise HTTPException(409,"Settings changed after review. Refresh the package.")
-                config=validate(guild,kind,data.get("config",{}),current)
-                if kind=="ai-chat": await ai_chat.save_settings(guild_id,config)
+                config=data.get("config",{}) if kind=="ai-chat" else validate(guild,kind,data.get("config",{}),current)
+                if kind=="ai-chat":
+                    await ai_chat.require_premium(guild_id)
+                    await ai_chat.configure(guild,config)
                 else:
                     await store.save_settings(guild_id,kind,config,actor_id=data.get("actor"))
                     if kind=="shifts" and bot.get_cog("TeamOperations"):
