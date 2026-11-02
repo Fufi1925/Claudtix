@@ -82,7 +82,7 @@ export function guildWorkspaceNavigation(guildId: string, access: {
         { name: "Abmeldung", href: `${root}/absences`, icon: Clock, keywords: "abmeldung abwesenheit absence away urlaub rückkehr" },
         { name: "Aktivitäts-Check", href: `${root}/activity-check`, icon: Activity, keywords: "activity aktiv reagiert team bestätigung" },
         { name: "Schichtsystem", href: `${root}/shifts`, icon: Clock, keywords: "shift on off dienst arbeitszeit" },
-        { name: "KI-Chat", href: `${root}/ai-chat`, icon: MessageSquare, disabled: true, keywords: "ai chatbot künstliche intelligenz unterhaltung" },
+        { name: "KI-Chat", href: `${root}/ai-chat`, icon: MessageSquare, keywords: "ai chatbot künstliche intelligenz unterhaltung" },
       ] },
     { name: "Team & Zugriff", items: [
         { name: "Teamliste", href: `${root}/teamlist`, icon: Users },
