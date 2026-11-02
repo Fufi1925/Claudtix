@@ -87,3 +87,29 @@ neu gestartet werden. Nach Übernahme dieses GitHub-Stands und einem Neustart
 aktivieren sich Befehlsänderungen, Slash-Sync und automatische Panel-Migration.
 Unbekannte historische DM-Nachrichten ohne gespeicherte Referenz können nicht
 rückwirkend als bereits bearbeitet bestätigt werden.
+
+## Abgeschlossene Website-Veröffentlichung
+
+Deployment `dpl_Fj8ZqCgauLNbcVkxxC3E7eAN7emi`, Quellstand `7798539f`,
+ist READY und auf `cloudtix.vercel.app` produktiv freigegeben. Homepage, Docs,
+Befehle, Status, Verify-Ergebnisansicht und Monitoring lieferten live HTTP 200
+ohne Wartungssperre. Verify-Start führt zu Discord mit dem Callback auf der
+aktuellen Vercel-Domain. Eine unsignierte Challenge wird mit HTTP 403 abgewiesen;
+Admin-Seite und Admin-API bleiben für Nichtangemeldete geschützt. Es wurde
+keine echte Discord-Autorisierung abgeschlossen. Im kurzen Beobachtungsfenster
+wurden keine Error-/Fatal-Runtime-Logs dieses Deployments gefunden.
+
+Der zusätzlich ausgeführte echte lokale OAuth-Rundlauf brauchte eine Anpassung
+seiner bisherigen Railway-Erwartungsadresse; alle zehn Fälle bestehen jetzt.
+Zusammen mit den bereits genannten Node-Prüfungen sind das 26 bestandene Tests.
+32 PC-Vergleiche mit echten vorherigen Quellen und isoliertem Produktionsbuild
+erstellt; keine JavaScript-Seitenfehler oder horizontalen Überläufe. Lokal
+synthetische Konten und Testdaten, Anmeldung jeweils anonym; keine mobilen Bilder.
+
+Der Live-Befehlsendpunkt meldet weiterhin 27 alte Hilfeplatzhalter. Damit ist
+ausdrücklich noch **kein neuer Hauptbot-Prozess** bestätigt. Ein Neustart über
+den vorhandenen Infynix-GitHub-Starter ist erforderlich, bevor Bot-Befehle,
+Befehlsverzeichnis und gespeicherte Discord-Panels den neuen Stand anzeigen.
+Die anschließende Live-Überprüfung ist in `commands-verify-release-2026-11-02.json`
+dokumentiert. Der Nachtragscommit ändert nur Test-/Prüfunterlagen und das
+vorgeschriebene Tester-Archiv, keinen produktiven Website- oder Bot-Code.

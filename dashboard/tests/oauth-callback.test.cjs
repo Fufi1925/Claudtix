@@ -23,7 +23,7 @@ test.after(() => {
 });
 const { AuthHandler } = require(path.join(root, 'node_modules/next-auth/core/index.js'));
 const { DISCORD_USER_SCOPES } = require('../lib/discord-oauth.ts');
-const origin = 'https://cloudtix.up.railway.app';
+const origin = 'https://cloudtix.vercel.app';
 const callbackUrl = origin + '/auth/success?next=%2Fdashboard';
 const credentials = { id: 'test-client', secret: crypto.randomBytes(32).toString('hex') };
 process.env.NEXTAUTH_URL = origin;
@@ -110,7 +110,7 @@ async function roundtrip(mode = 'ok') {
     }
   } finally { await new Promise(resolve => server.close(resolve)); }
 }
-test('Discord authorization, state, code exchange, profile and session roundtrip on Railway origin', () => roundtrip());
+test('Discord authorization, state, code exchange, profile and session roundtrip on current Vercel origin', () => roundtrip());
 test('Discord legacy callbacks without an issuer still create a session', () => roundtrip('legacy_no_issuer'));
 test('disabling optional scopes still completes real OAuth and preserves the resulting session', () => roundtrip('minimal_scopes'));
 test('real encrypted OAuth cookie survives security outage and recovers without reauthorization', () => roundtrip('security_outage'));

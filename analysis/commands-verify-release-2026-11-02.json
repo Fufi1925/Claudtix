@@ -1,0 +1,78 @@
+{
+  "deployment": "dpl_Fj8ZqCgauLNbcVkxxC3E7eAN7emi",
+  "sourceCommit": "7798539fe130c58834d03768bc829fa8168dcb67",
+  "tlsVerified": true,
+  "checks": [
+    {
+      "path": "/",
+      "status": 200,
+      "maintenance": false
+    },
+    {
+      "path": "/docs",
+      "status": 200,
+      "maintenance": false
+    },
+    {
+      "path": "/commands",
+      "status": 200,
+      "maintenance": false
+    },
+    {
+      "path": "/status",
+      "status": 200,
+      "maintenance": false
+    },
+    {
+      "path": "/verify/123",
+      "status": 200,
+      "maintenance": false
+    },
+    {
+      "path": "/api/health",
+      "status": 200,
+      "maintenance": false
+    },
+    {
+      "path": "/api/status/metrics",
+      "status": 200,
+      "maintenance": false
+    },
+    {
+      "path": "/dashboard/admin",
+      "loginRequired": true
+    },
+    {
+      "path": "/api/bot/admin/config",
+      "anonymousAccessRejected": true
+    },
+    {
+      "path": "/api/verify/start",
+      "status": 307,
+      "redirectHost": "discord.com",
+      "callbackOriginCurrent": true
+    },
+    {
+      "path": "/api/verify/security",
+      "unsignedChallengeRejected": true,
+      "status": 403
+    },
+    {
+      "path": "/api/bot/commands",
+      "status": 200,
+      "publicTotal": 542,
+      "legacyPlaceholderCount": 27
+    }
+  ],
+  "discordAuthorizationCompleted": false,
+  "discordMessagesSent": false,
+  "websiteRelease": "READY and promoted to cloudtix.vercel.app",
+  "botRelease": "Pending main Infynix bot restart; the live directory still reports 27 legacy placeholder commands. No claim of completed live panel edits.",
+  "commandDefinitionsAudited": 521,
+  "pythonBehaviorTestsPassed": 21,
+  "nodeBehaviorTestsPassed": 26,
+  "startupTestsPassed": 5,
+  "desktopComparisons": 32,
+  "runtimeErrors": "No error/fatal logs found in the ten-minute deployment-scoped query; limited observation window.",
+  "additionalTestChange": "OAuth fixture now expects the current Vercel origin; ten real local OAuth roundtrip/error tests passed."
+}
