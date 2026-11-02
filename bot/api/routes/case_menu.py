@@ -1,5 +1,6 @@
 """Verified guild grants for Case-Menü; global approvals require premium.manage."""
 import discord
+from typing import Literal
 from fastapi import APIRouter, Depends, HTTPException, Request, Query
 from pydantic import BaseModel, ConfigDict, Field
 from api.dependencies import get_bot, run_on_bot_loop
@@ -20,6 +21,9 @@ class Settings(BaseModel):
     model_config = ConfigDict(extra='forbid', strict=True)
     enabled: bool = False
     channel_id: str | None = None
+    channel_mode: Literal['combined','separate'] = 'combined'
+    kick_channel_id: str | None = None
+    ban_channel_id: str | None = None
     kicks: bool = True
     bans: bool = True
     dm_kick_text: str = Field(default='', max_length=1000)
@@ -64,15 +68,20 @@ async def state(bot, gid, user, config=None, offset=0):
                 raise HTTPException(409,'Configure at least one readable, trusted RP log source first.')
             if not guild_modules.is_enabled(gid,'case-menu'): raise HTTPException(409,'Enable the Case menu module first.')
             if not value['kicks'] and not value['bans']: raise HTTPException(400,'Select Kick and/or Ban.')
-        if value['channel_id']:
-            try: server_beta.guild_id(value['channel_id'])
-            except ValueError: raise HTTPException(400,'Invalid case channel.') from None
-            channel = guild.get_channel(int(value['channel_id']))
-            if not isinstance(channel,discord.TextChannel) or not bot_permissions.allows(guild,'view_channel','send_messages','embed_links',channel=channel):
-                raise HTTPException(400,'Select a text channel where CloudTIX can post case panels.')
-            if value['channel_id'] in {rp.get('query_channel_id'), *(s['channel_id'] for s in rp['sources'])}:
-                raise HTTPException(400,'Choose a case channel separate from RP queries and sources.')
-        elif value['enabled']: raise HTTPException(400,'Select a case channel first.')
+        fields=['channel_id'] if value['channel_mode']=='combined' else [key+'_channel_id' for key in ('kick','ban') if value[key+'s']]
+        for key in ('channel_id','kick_channel_id','ban_channel_id'):
+            if value[key]:
+                try: server_beta.guild_id(value[key])
+                except ValueError: raise HTTPException(400,'Invalid case channel.') from None
+        if value['enabled']:
+            for key in fields:
+                cid=value[key]
+                if not cid:raise HTTPException(400,'Select a case channel for each enabled action type.')
+                channel = guild.get_channel(int(cid))
+                if not isinstance(channel,discord.TextChannel) or not bot_permissions.allows(guild,'view_channel','send_messages','embed_links',channel=channel):
+                    raise HTTPException(400,'Select a text channel where CloudTIX can post case panels.')
+                if cid in {rp.get('query_channel_id'), *(s['channel_id'] for s in rp['sources'])}:
+                    raise HTTPException(400,'Choose a case channel separate from RP queries and sources.')
         await store.configure(gid,value,user)
     result = {**access, 'rp_enabled': rp_enabled, 'applications': 'coming_soon',
         'module_enabled': guild_modules.is_enabled(gid,'case-menu')}

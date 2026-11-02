@@ -209,6 +209,7 @@ BASES=[BASE,'a025cb4c963ce3325209cde2ff3b5eab2b5377e7','f35703054ce0696204963aa1
 # Accept the exact prior embedded release and the current source checkout.
 BASES += ['7ee0ef710e3ce0881a3ba0e1500e4dd9480f6e7c']
 BASES += ['cb44e8bc5eda4788882dd636d72371b0029beda5', 'f3cf1e6b9260134c52e245639a87e7c41a7dabc9']
+BASES += ['395fe67f78364db12c244c695e6aa885b8eaf0b7']
 BASES += ['5c62309f3dca74365b2288fad12546003bec728f', 'c71e6608a6c64f2725cbcdf7dbef221b00ad70df', 'a5be172a36a2142a6006ee093522ea95179d70c4', '2e25a4db59131bd3a13c747e239045ae74e78f2a', '70260e2e7f831c6330610b5abf1214d2c450057c', '1bbbb74fa15db24ecfca6022ac7e1847c0d49b07', '7798539fe130c58834d03768bc829fa8168dcb67', 'dce20ee8d3621778456c4f037957362adeba63bf']
 NATIVE_URL='https://github.com/Fufi1925/Claudtix/releases/download/infynix-native-4e30506d/native-musl-x86_64.tar.gz'
 NATIVE_SHA='a5285ffe43328605642bb7d18a93812accb6fdb0a06165dc29913cddde9b1f1a'

@@ -6,6 +6,7 @@ import uuid
 from utils import rp_store, rp_parser
 
 DEFAULTS = {'enabled': False, 'channel_id': None, 'kicks': True, 'bans': True,
+            'channel_mode': 'combined', 'kick_channel_id': None, 'ban_channel_id': None,
             'dm_kick_text': '', 'dm_ban_text': '', 'enabled_since': 0}
 ACTION = {'kicked a player': 'kick', 'banned a player': 'ban', 'spieler gekickt': 'kick',
           'spieler gebannt': 'ban', 'kick': 'kick', 'ban': 'ban'}
@@ -27,7 +28,7 @@ async def configure(gid, config, actor):
     old = await settings(gid)
     config = {key: config[key] for key in DEFAULTS if key in config and key != 'enabled_since'}
     value = old | config
-    if value['enabled'] and (not old['enabled'] or value['channel_id'] != old['channel_id']):
+    if value['enabled'] and (not old['enabled'] or any(value[key]!=old[key] for key in ('channel_id','channel_mode','kick_channel_id','ban_channel_id'))):
         value['enabled_since'] = time.time()
     async with rp_store.connection() as db:
         await db.execute('INSERT INTO case_menu_settings VALUES(?,?) ON CONFLICT(guild_id) DO UPDATE SET config=excluded.config', (str(gid), json.dumps(value)))
@@ -59,11 +60,13 @@ async def import_events(gid, cid, mid, at, events, config):
             if not action or not config['kicks' if action == 'kick' else 'bans']: continue
             profile = await linked_actor(db, gid, event)
             if not profile: continue  # Hard requirement: no Discord link, no case.
+            destination = config.get(action+'_channel_id') if config.get('channel_mode','combined')=='separate' else config['channel_id']
+            if not destination: continue
             cursor = await db.execute('''INSERT OR IGNORE INTO case_menu_cases(
                 id,guild_id,source_channel,source_message,position,action,actor_id,actor_roblox,actor_name,
                 target_roblox,target_name,occurred_at,channel_id) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)''',
                 (uuid.uuid4().hex,str(gid),str(cid),str(mid),position,action,profile['user_id'],profile['roblox_id'],
-                 profile['name'],event.get('target_roblox',''),event.get('target_name',''),at,config['channel_id']))
+                 profile['name'],event.get('target_roblox',''),event.get('target_name',''),at,destination))
             inserted += cursor.rowcount
         await db.commit()
     return inserted
@@ -110,12 +113,13 @@ async def entries(gid, offset=0):
 async def pending(gid):
     async with rp_store.connection() as db:
         rows = await (await db.execute('''SELECT * FROM case_menu_cases WHERE guild_id=? AND retry_at<=?
-            AND (panel_revision<revision OR dm_state='pending') ORDER BY retry_at,occurred_at LIMIT 3''', (str(gid),time.time()))).fetchall()
+            AND (panel_revision<revision OR dm_state='pending' OR (dm_state='sent' AND dm_id IS NOT NULL AND dm_revision<revision))
+            ORDER BY retry_at,occurred_at LIMIT 3''', (str(gid),time.time()))).fetchall()
     return [dict(row) for row in rows]
 
 
 async def delivery(case_id, **values):
-    allowed = {'panel_id','dm_id','panel_revision','dm_state','retry_at','delivery_error'}
+    allowed = {'panel_id','dm_id','dm_revision','panel_revision','dm_state','retry_at','delivery_error'}
     if not values or set(values)-allowed: raise ValueError('Invalid delivery update')
     async with rp_store.connection() as db:
         await db.execute('UPDATE case_menu_cases SET '+','.join(key+'=?' for key in values)+' WHERE id=?', (*values.values(),case_id))

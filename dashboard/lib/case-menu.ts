@@ -1,6 +1,6 @@
 export interface BetaServer { guild_id: string; name: string; premium: boolean; granted_at: number; granted_by: string }
 export interface BetaServers { servers: BetaServer[]; applications: "coming_soon"; features: string[] }
-export interface CaseSettings { enabled: boolean; channel_id: string | null; kicks: boolean; bans: boolean; dm_kick_text: string; dm_ban_text: string }
+export interface CaseSettings { enabled: boolean; channel_id: string | null; channel_mode: "combined" | "separate"; kick_channel_id: string | null; ban_channel_id: string | null; kicks: boolean; bans: boolean; dm_kick_text: string; dm_ban_text: string }
 export interface GameCase {
   id: string; action: "kick" | "ban"; actor_id: string; actor_name: string; target_name: string;
   occurred_at: number; reason: string | null; duration_mode: "permanent" | "days" | null; duration_days: number | null;

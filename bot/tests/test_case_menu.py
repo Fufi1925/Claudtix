@@ -199,7 +199,9 @@ class Cases(unittest.IsolatedAsyncioTestCase):
         channel.send=AsyncMock(return_value=types.SimpleNamespace(id=444))
         message=types.SimpleNamespace(edit=AsyncMock())
         channel.get_partial_message=Mock(return_value=message)
-        user=types.SimpleNamespace(send=AsyncMock(return_value=types.SimpleNamespace(id=555)))
+        dm_message=types.SimpleNamespace(edit=AsyncMock())
+        dm=types.SimpleNamespace(get_partial_message=Mock(return_value=dm_message))
+        user=types.SimpleNamespace(send=AsyncMock(return_value=types.SimpleNamespace(id=555)),create_dm=AsyncMock(return_value=dm))
         bot=types.SimpleNamespace(get_guild=lambda _:types.SimpleNamespace(get_channel=lambda _:channel),get_user=lambda _:user)
         await service.deliver(bot,GID)
         self.assertEqual(channel.send.await_count,1);self.assertEqual(user.send.await_count,1)
@@ -208,6 +210,12 @@ class Cases(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(channel.send.await_count,1);self.assertEqual(user.send.await_count,1)
         self.assertEqual(message.edit.await_count,1)
         self.assertIn('Rule violation',json.dumps(message.edit.call_args.kwargs['view'].to_components()))
+        self.assertEqual(dm_message.edit.await_count,1)
+        confirmation=json.dumps(dm_message.edit.call_args.kwargs['view'].to_components())
+        self.assertIn('submitted successfully',confirmation)
+        self.assertIn('Rule violation',confirmation);self.assertIn('7 days',confirmation)
+        self.assertNotIn('eh_case:',confirmation)
+        self.assertEqual((await store.get(row['id']))['dm_revision'],2)
 
     async def test_closed_dms_are_recorded_and_not_retried_every_tick(self):
         await self.profile();row=await self.make()
@@ -288,3 +296,108 @@ class Cases(unittest.IsolatedAsyncioTestCase):
                 response=await client.get(f'/api/v1/case-menu/{GID}')
         self.assertEqual(seen,[GID]);self.assertEqual(response.json(),value)
         self.assertIsNone(guild_locale.current_guild())
+
+    async def test_separate_channels_route_kicks_and_bans_without_moving_existing_cases(self):
+        await self.profile()
+        old=await self.make('Kicked a player','old')
+        config=await store.configure(GID,{'channel_mode':'separate','kick_channel_id':str(int(CID)+1),'ban_channel_id':str(int(CID)+2)},UID)
+        await store.import_events(GID,'222','new',time.time(),[{**EVENT,'action':'Kicked a player'},EVENT],config)
+        rows=(await store.entries(GID))['items']
+        self.assertEqual(next(r for r in rows if r['id']==old['id'])['channel_id'],CID)
+        self.assertEqual(next(r for r in rows if r['source_message']=='new' and r['action']=='kick')['channel_id'],str(int(CID)+1))
+        self.assertEqual(next(r for r in rows if r['source_message']=='new' and r['action']=='ban')['channel_id'],str(int(CID)+2))
+
+    async def test_legacy_settings_default_to_combined_and_color_cannot_be_set(self):
+        async with rp_store.connection() as db:
+            await db.execute('UPDATE case_menu_settings SET config=? WHERE guild_id=?',(json.dumps({'enabled':True,'channel_id':CID,'kicks':True,'bans':True}),str(GID)));await db.commit()
+        config=await store.settings(GID)
+        self.assertEqual(config['channel_mode'],'combined')
+        await self.profile()
+        await store.import_events(GID,'222','new',time.time(),[{**EVENT,'action':'Kicked a player'},EVENT],config)
+        self.assertEqual({r['channel_id'] for r in (await store.entries(GID))['items']},{CID})
+        with self.assertRaises(ValueError):routes.Settings(color='#ff0000')
+        with self.assertRaises(ValueError):routes.Settings(channel_mode='anything')
+
+    async def test_separate_setup_requires_each_enabled_destination_and_rejects_source_channel(self):
+        channel=Mock(spec=discord.TextChannel)
+        guild=types.SimpleNamespace(text_channels=[channel],get_channel=lambda _:channel)
+        bot=types.SimpleNamespace(get_guild=lambda _:guild)
+        rp={**rp_store.DEFAULTS,'enabled':True,'sources':[{'kind':'logs','channel_id':str(int(CID)+10)}]}
+        with patch.object(routes.rp_store,'settings',AsyncMock(return_value=rp)),patch.object(routes.rp_assistant,'readable_sources',return_value=rp['sources']),patch.object(routes.bot_permissions,'allows',return_value=True):
+            with self.assertRaises(HTTPException):await routes.state(bot,GID,UID,routes.Settings(enabled=True,channel_mode='separate',kick_channel_id=CID))
+            with self.assertRaises(HTTPException):await routes.state(bot,GID,UID,routes.Settings(enabled=True,channel_mode='separate',kick_channel_id=CID,ban_channel_id=str(int(CID)+10)))
+            channel.id=int(CID);channel.name='kicks'
+            result=await routes.state(bot,GID,UID,routes.Settings(enabled=True,channel_mode='separate',kick_channel_id=CID,bans=False))
+            self.assertEqual(result['settings']['kick_channel_id'],CID)
+
+    async def test_completed_kick_dm_is_short_confirmation_without_button_or_duration(self):
+        await self.profile();row=await self.make('Kicked a player')
+        row=await store.complete(row['id'],UID,'',no_reason=True)
+        value=json.dumps(service.card(row,{'dm_kick_text':'Please enter your reason'},dm=True).to_components())
+        self.assertIn('Reason submitted successfully',value)
+        self.assertIn('No reason available',value);self.assertIn('Kick',value)
+        self.assertNotIn('eh_case:',value);self.assertNotIn('Please enter',value);self.assertNotIn('Duration',value)
+
+    async def test_compact_card_uses_existing_custom_icons_and_fixed_accent(self):
+        await self.profile();row=await self.make()
+        icons={f'neutral_{name}':f'<:ct_{name}:123456789012345678>' for name in ('gavel','moderator','member','edit','clock','id','calendar','external_link')}
+        with patch.object(service.application_emojis,'load_collection',return_value=icons):
+            components=service.card(row).to_components();value=json.dumps(components)
+        self.assertEqual(components[0]['accent_color'],0x909090)
+        for icon in icons.values():self.assertIn(icon,value)
+        self.assertLess(len(value),5000)
+
+    async def test_modal_updates_original_dm_even_when_opened_from_ban_duration_picker(self):
+        await self.profile();row=await self.make()
+        await store.delivery(row['id'],dm_state='sent',dm_id='555',dm_revision=1,panel_id='444',panel_revision=1)
+        dm_message=types.SimpleNamespace(edit=AsyncMock())
+        dm=types.SimpleNamespace(get_partial_message=Mock(return_value=dm_message))
+        user=types.SimpleNamespace(create_dm=AsyncMock(return_value=dm),send=AsyncMock())
+        bot=types.SimpleNamespace(get_user=lambda _:user)
+        interaction=types.SimpleNamespace(client=bot,user=types.SimpleNamespace(id=int(UID)),message=types.SimpleNamespace(id=999),response=types.SimpleNamespace(defer=AsyncMock()),followup=types.SimpleNamespace(send=AsyncMock()))
+        modal=service.CaseModal(row,'days');modal.reason._value='FRP';modal.days._value='2'
+        with patch.object(service,'permitted',AsyncMock(return_value=row)):await modal.on_submit(interaction)
+        dm.get_partial_message.assert_called_once_with(555)
+        value=json.dumps(dm_message.edit.call_args.kwargs['view'].to_components())
+        self.assertIn('FRP',value);self.assertIn('2 days',value);self.assertNotIn('eh_case:',value)
+        self.assertEqual(user.send.await_count,0)
+        self.assertEqual((await store.get(row['id']))['dm_revision'],2)
+
+    async def test_failed_confirmation_edit_preserves_details_and_retries_after_restart(self):
+        await self.profile();row=await self.make()
+        await store.delivery(row['id'],dm_state='sent',dm_id='555',dm_revision=1,panel_id='444',panel_revision=2)
+        row=await store.complete(row['id'],UID,'Rule violation','permanent')
+        error=discord.HTTPException(types.SimpleNamespace(status=500,reason='Error'),{'message':'temporary','code':0})
+        dm_message=types.SimpleNamespace(edit=AsyncMock(side_effect=error))
+        dm=types.SimpleNamespace(get_partial_message=Mock(return_value=dm_message))
+        user=types.SimpleNamespace(create_dm=AsyncMock(return_value=dm),send=AsyncMock())
+        bot=types.SimpleNamespace(get_user=lambda _:user,get_guild=lambda _:object())
+        self.assertFalse(await service.confirm_submission(bot,row))
+        self.assertEqual((await store.get(row['id']))['reason'],'Rule violation')
+        self.assertEqual((await store.pending(GID))[0]['dm_revision'],1)
+        service._delivery_lock=asyncio.Lock();dm_message.edit.side_effect=None
+        await service.deliver(bot,GID)
+        self.assertEqual((await store.get(row['id']))['dm_revision'],2)
+        self.assertEqual(await store.pending(GID),[]);self.assertEqual(user.send.await_count,0)
+
+    async def test_deleted_confirmation_dm_is_not_recreated_or_sent_again(self):
+        await self.profile();row=await self.make()
+        await store.delivery(row['id'],dm_state='sent',dm_id='555',dm_revision=1,panel_id='444',panel_revision=2)
+        row=await store.complete(row['id'],UID,'Reason','days','4')
+        dm_message=types.SimpleNamespace(edit=AsyncMock(side_effect=discord.NotFound(types.SimpleNamespace(status=404,reason='Missing'),{'message':'deleted','code':10008})))
+        user=types.SimpleNamespace(create_dm=AsyncMock(return_value=types.SimpleNamespace(get_partial_message=lambda _:dm_message)),send=AsyncMock())
+        bot=types.SimpleNamespace(get_user=lambda _:user)
+        self.assertFalse(await service.confirm_submission(bot,row))
+        self.assertEqual((await store.get(row['id']))['dm_state'],'deleted');self.assertEqual(user.send.await_count,0)
+        self.assertEqual(await store.pending(GID),[])
+
+    async def test_existing_case_database_migrates_once_and_refreshes_messages_without_resending(self):
+        await self.profile();row=await self.make()
+        await store.delivery(row['id'],dm_state='sent',dm_id='555',panel_id='444',panel_revision=1)
+        async with rp_store.connection() as db:
+            await db.execute('ALTER TABLE case_menu_cases DROP COLUMN dm_revision');await db.commit()
+        rp_store._initialized.discard(rp_store.DB_PATH)
+        migrated=await store.get(row['id'])
+        self.assertEqual(migrated['revision'],2);self.assertEqual(migrated['dm_revision'],0)
+        self.assertEqual(migrated['dm_state'],'sent');self.assertEqual(migrated['dm_id'],'555')
+        self.assertEqual((await store.get(row['id']))['revision'],2)

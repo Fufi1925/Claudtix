@@ -49,7 +49,7 @@ async def connection():
                     actor_id TEXT NOT NULL, actor_roblox TEXT NOT NULL, actor_name TEXT NOT NULL,
                     target_roblox TEXT NOT NULL, target_name TEXT NOT NULL, occurred_at REAL NOT NULL,
                     channel_id TEXT NOT NULL, reason TEXT, duration_mode TEXT, duration_days INTEGER,
-                    completed_at REAL, panel_id TEXT, dm_id TEXT, panel_revision INTEGER NOT NULL DEFAULT 0,
+                    completed_at REAL, panel_id TEXT, dm_id TEXT, dm_revision INTEGER NOT NULL DEFAULT 0, panel_revision INTEGER NOT NULL DEFAULT 0,
                     revision INTEGER NOT NULL DEFAULT 1, dm_state TEXT NOT NULL DEFAULT 'pending',
                     retry_at REAL NOT NULL DEFAULT 0, delivery_error TEXT NOT NULL DEFAULT '',
                     UNIQUE(guild_id,source_channel,source_message,position));
@@ -57,6 +57,12 @@ async def connection():
                 CREATE INDEX IF NOT EXISTS case_menu_guild ON case_menu_cases(guild_id,occurred_at);
                 CREATE TABLE IF NOT EXISTS rp_erased(guild_id TEXT,user_id TEXT,at REAL,PRIMARY KEY(guild_id,user_id));
                 ''')
+                case_columns={r[1] for r in await (await db.execute('PRAGMA table_info(case_menu_cases)')).fetchall()}
+                if 'dm_revision' not in case_columns:
+                    await db.execute('ALTER TABLE case_menu_cases ADD COLUMN dm_revision INTEGER NOT NULL DEFAULT 0')
+                    # Restyle existing panels and DMs once without resending
+                    # already delivered messages or changing case details.
+                    await db.execute('UPDATE case_menu_cases SET revision=revision+1,retry_at=0')
                 for table in ('rp_profiles','rp_claims'):
                     columns={r[1] for r in await (await db.execute(f'PRAGMA table_info({table})')).fetchall()}
                     for column in ('display_name','submitted_display_name'):
