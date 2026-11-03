@@ -1,0 +1,21 @@
+{
+  "baseline": "533cb5e7f9baac63e6663d74e06bdc554d8ef05e",
+  "implementation": "1061a2cbdd64ec4635e21b7e4a58499412801839",
+  "desktop_only": true,
+  "viewport": [
+    1440,
+    1000
+  ],
+  "locale": "de-DE",
+  "backend_tests": 219,
+  "voice_tests": 22,
+  "delivery_tests": 16,
+  "bff_tests": 22,
+  "starter_tests": 4,
+  "total_tests": 283,
+  "typecheck": "passed",
+  "production_build": "passed",
+  "real_discord_posts": false,
+  "real_voice_moves": false,
+  "new_secrets": false
+}

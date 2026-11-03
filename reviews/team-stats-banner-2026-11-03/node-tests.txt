@@ -1,0 +1,30 @@
+✔ case-menu grants only exact guild dashboard access and signs the current session (27.919987ms)
+✔ server approvals require global permission and do not trust browser actors (3.651967ms)
+✔ unknown shapes, cross-origin writes and large bodies are rejected before forwarding (2.205559ms)
+✔ Claudex requires a session and exact guild dashboard access, no Discord management role (31.71018ms)
+✔ credit approvals require global admin permission, forged browser actor cannot grant credits (3.770143ms)
+✔ Claudex endpoint shapes, same-origin checks, and file upload bounds (7.071721ms)
+✔ bans and foreign guild proof cannot bypass tenant access (0.865066ms)
+✔ Claudex AI test and diagnostic reads require global premium management (4.620097ms)
+✔ Claudex tests reject cross-origin writes, arbitrary subroutes and unsupported methods (0.950804ms)
+✔ free Nicknames uses the exact dashboard grant and signed session without admin rights (32.445463ms)
+✔ removing a link is scoped to the authorized server; extra paths are rejected (4.155517ms)
+✔ same-origin JSON and small payload bounds apply to free Nicknames (2.376071ms)
+✔ server branding uses exact server dashboard grant and signed actor, without global admin access (36.076885ms)
+✔ branding rejects cross-origin, malformed, extra and large writes before forwarding (3.574863ms)
+✔ RP validators always reauthorize/refetch and session checks run once per HTTP request (30.320275ms)
+✔ the global RP module switch uses the same configured and trusted owner authority (5.848153ms)
+✔ RP module changes still require a session, JSON and same-origin requests (1.23824ms)
+✔ ordinary global admins need actual server management and an authenticated session (0.78728ms)
+✔ configured owners may configure RP without Discord guild management (5.431863ms)
+✔ only trusted bot owner status is accepted as fallback; browser flags do not grant it (1.505227ms)
+✔ RP routes reject arbitrary paths, cross-origin writes and oversized input (1.26527ms)
+✔ RP reads and every mutation receive the session actor, never browser identity (5.387488ms)
+ℹ tests 22
+ℹ suites 0
+ℹ pass 22
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2899.156628

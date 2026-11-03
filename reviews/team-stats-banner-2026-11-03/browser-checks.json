@@ -1,0 +1,15 @@
+{
+  "viewport": {
+    "width": 1440,
+    "height": 1000
+  },
+  "locale": "de-DE",
+  "fixture": "synthetic server Premium and counter data; actual baseline/current components; no Discord messages posted",
+  "checks": [
+    "Paid server global banner toggle saves off/on and reflects backend state",
+    "Unpaid server cannot change banner setting",
+    "Banner card English copy renders",
+    "Voice counters show required Move Members permission for administrator disconnection"
+  ],
+  "errors": []
+}
