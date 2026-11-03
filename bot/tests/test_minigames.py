@@ -278,4 +278,9 @@ class MiniGames(unittest.IsolatedAsyncioTestCase):
   await cog.cog_command_error(self.ctx,result.exception)
   self.assertTrue(self.ctx.interaction.response.is_done());self.assertTrue(self.ctx.interaction.response.messages[0][1]['ephemeral']);self.assertEqual(self.ctx.messages,[])
 
+ async def test_game_dm_views_remember_only_their_originating_guild(self):
+  with guild_locale.scope(100):first=BaseView(timeout=60)
+  with guild_locale.scope(200):second=BaseView(timeout=60)
+  self.views.extend([first,second]);self.assertEqual(first._cloudtix_guild_id,100);self.assertEqual(second._cloudtix_guild_id,200)
+
 if __name__=='__main__':unittest.main()

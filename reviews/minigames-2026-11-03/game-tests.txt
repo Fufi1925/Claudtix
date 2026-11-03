@@ -6,6 +6,7 @@ test_connect_four_seven_moves_render_board_inside_v2_and_end (test_minigames.Min
 test_decorated_game_controls_are_retained (test_minigames.MiniGames.test_decorated_game_controls_are_retained) ... ok
 test_errors_reply_privately_and_do_not_leak_exception_details (test_minigames.MiniGames.test_errors_reply_privately_and_do_not_leak_exception_details) ... ok
 test_expired_game_modal_replies_instead_of_mutating_old_state (test_minigames.MiniGames.test_expired_game_modal_replies_instead_of_mutating_old_state) ... ok
+test_game_dm_views_remember_only_their_originating_guild (test_minigames.MiniGames.test_game_dm_views_remember_only_their_originating_guild) ... ok
 test_games_cog_defers_slash_once_and_prefix_is_unchanged (test_minigames.MiniGames.test_games_cog_defers_slash_once_and_prefix_is_unchanged) ... ok
 test_memory_matching_and_nonmatching_pairs_keep_all_25_controls (test_minigames.MiniGames.test_memory_matching_and_nonmatching_pairs_keep_all_25_controls) ... ok
 test_missing_channel_permission_replies_instead_of_waiting_for_an_unsent_game (test_minigames.MiniGames.test_missing_channel_permission_replies_instead_of_waiting_for_an_unsent_game) ... ok
@@ -19,6 +20,6 @@ test_wordle_invalid_guess_does_not_consume_turn (test_minigames.MiniGames.test_w
 test_wordle_modal_acknowledges_before_image_render_and_finishes (test_minigames.MiniGames.test_wordle_modal_acknowledges_before_image_render_and_finishes) ... ok
 
 ----------------------------------------------------------------------
-Ran 19 tests in 0.455s
+Ran 20 tests in 0.413s
 
 OK

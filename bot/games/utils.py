@@ -171,6 +171,8 @@ if hasattr(discord, "ui"):
 
         def __init__(self,*,timeout=180):
             super().__init__(timeout=timeout)
+            from utils import guild_locale
+            self._cloudtix_guild_id=guild_locale.current_guild()
             self.controls=[];self._game_embeds=[];self._game_content='';self.message=None
             declared=[item for item in self.children if isinstance(item,(discord.ui.Button,BaseSelect))]
             for item in declared:super().remove_item(item)
