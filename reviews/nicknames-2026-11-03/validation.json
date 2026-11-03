@@ -1,0 +1,17 @@
+{
+  "baseline": "f9f4d96e175cbf59ddd2e43c9b82300917572a01",
+  "implementation": "e96e5ee65cef1702ee9950b7c65c383ca082cad9",
+  "desktop_only": true,
+  "viewport": [
+    1440,
+    1000
+  ],
+  "locale": "de-DE",
+  "backend_tests": 177,
+  "bff_tests": 20,
+  "starter_tests": 4,
+  "new_page_before": "actual baseline Next 404",
+  "real_discord_posts": false,
+  "real_registrations": false,
+  "new_secrets": false
+}

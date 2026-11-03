@@ -1,0 +1,15 @@
+{
+  "viewport": {
+    "width": 1440,
+    "height": 1000
+  },
+  "locale": "de-DE",
+  "fixture": "synthetic API data, real previous/current components; no real Discord posts",
+  "checks": [
+    "New Nicknames page baseline is actual old-source Next 404",
+    "before case preview captured",
+    "Free Nicknames UI: optional list saved, link removal confirmed, English copy and no Premium/Beta setting required",
+    "after case preview captured"
+  ],
+  "errors": []
+}

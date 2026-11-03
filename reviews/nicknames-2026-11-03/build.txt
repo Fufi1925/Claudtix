@@ -1,0 +1,202 @@
+▲ Next.js 16.4.3 (webpack)
+✓ Running next.config.js took 36ms
+
+⚠ The "middleware" file convention is deprecated. Please use "proxy" instead.
+
+  To migrate automatically, run:
+  npx @next/codemod@canary middleware-to-proxy .
+
+  Learn more: https://nextjs.org/docs/messages/middleware-to-proxy
+  Creating an optimized production build ...
+✓ Compiled successfully in 45s
+  Running TypeScript ...
+  Finished TypeScript in 22.9s ...
+  Collecting page data using 2 workers ...
+  Generating static pages using 2 workers (0/47) ...
+  Generating static pages using 2 workers (11/47)
+  Generating static pages using 2 workers (23/47)
+  Generating static pages using 2 workers (35/47)
+✓ Generating static pages using 2 workers (47/47) in 2.7s
+  Finalizing page optimization ...
+  Collecting build traces ...
+⚠ 27 traced files were not included in the standalone output
+because their paths are outside of `outputFileTracingRoot`.
+First 100 skipped files:
+  - ../../../workspace/Claudtix-partnerships/dashboard/node_modules/next/dist/compiled/jest-worker/processChild.js
+  - ../../../workspace/Claudtix-partnerships/dashboard/node_modules/next/dist/compiled/jest-worker/threadChild.js
+  - ../../../workspace/Claudtix-partnerships/dashboard/node_modules/next/dist/server/lib/start-server.js
+  - ../../../workspace/Claudtix-partnerships/dashboard/node_modules/next/dist/server/next-server.js
+  - ../../../workspace/Claudtix-partnerships/dashboard/node_modules/next/dist/server/next.js
+  - ../../../workspace/Claudtix-partnerships/dashboard/node_modules/next/dist/server/require-hook.js
+  - ../../../workspace/Claudtix-partnerships/dashboard/node_modules/next/dist/server/route-modules/app-page/module.compiled.js
+  - ../../../workspace/Claudtix-partnerships/dashboard/node_modules/next/dist/server/route-modules/app-page/vendored/contexts/app-router-context.js
+  - ../../../workspace/Claudtix-partnerships/dashboard/node_modules/next/dist/server/route-modules/app-page/vendored/contexts/entrypoints.js
+  - ../../../workspace/Claudtix-partnerships/dashboard/node_modules/next/dist/server/route-modules/app-page/vendored/contexts/head-manager-context.js
+  - ../../../workspace/Claudtix-partnerships/dashboard/node_modules/next/dist/server/route-modules/app-page/vendored/contexts/hooks-client-context.js
+  - ../../../workspace/Claudtix-partnerships/dashboard/node_modules/next/dist/server/route-modules/app-page/vendored/contexts/image-config-context.js
+  - ../../../workspace/Claudtix-partnerships/dashboard/node_modules/next/dist/server/route-modules/app-page/vendored/contexts/router-context.js
+  - ../../../workspace/Claudtix-partnerships/dashboard/node_modules/next/dist/server/route-modules/app-page/vendored/contexts/server-inserted-html.js
+  - ../../../workspace/Claudtix-partnerships/dashboard/node_modules/next/dist/server/route-modules/pages/module.compiled.js
+  - ../../../workspace/Claudtix-partnerships/dashboard/node_modules/next/dist/server/route-modules/pages/vendored/contexts/app-router-context.js
+  - ../../../workspace/Claudtix-partnerships/dashboard/node_modules/next/dist/server/route-modules/pages/vendored/contexts/entrypoints.js
+  - ../../../workspace/Claudtix-partnerships/dashboard/node_modules/next/dist/server/route-modules/pages/vendored/contexts/head-manager-context.js
+  - ../../../workspace/Claudtix-partnerships/dashboard/node_modules/next/dist/server/route-modules/pages/vendored/contexts/hooks-client-context.js
+  - ../../../workspace/Claudtix-partnerships/dashboard/node_modules/next/dist/server/route-modules/pages/vendored/contexts/html-context.js
+  - ../../../workspace/Claudtix-partnerships/dashboard/node_modules/next/dist/server/route-modules/pages/vendored/contexts/image-config-context.js
+  - ../../../workspace/Claudtix-partnerships/dashboard/node_modules/next/dist/server/route-modules/pages/vendored/contexts/loadable-context.js
+  - ../../../workspace/Claudtix-partnerships/dashboard/node_modules/next/dist/server/route-modules/pages/vendored/contexts/loadable.js
+  - ../../../workspace/Claudtix-partnerships/dashboard/node_modules/next/dist/server/route-modules/pages/vendored/contexts/router-context.js
+  - ../../../workspace/Claudtix-partnerships/dashboard/node_modules/next/dist/server/route-modules/pages/vendored/contexts/server-inserted-html.js
+  - ../../../workspace/Claudtix-partnerships/dashboard/node_modules/styled-jsx/index.js
+  - ../../../workspace/Claudtix-partnerships/dashboard/node_modules/styled-jsx/style.js
+Set `outputFileTracingRoot` to a common parent directory
+to include these files.
+
+Route (app)                                          Revalidate  Expire
+┌ ƒ /
+├ ƒ /_not-found
+├ ƒ /account
+├ ƒ /api/auth/[...nextauth]
+├ ƒ /api/bot/[...path]
+├ ƒ /api/cloudtix-emojis
+├ ƒ /api/cloudy/context
+├ ƒ /api/dashboard-settings/[...path]
+├ ƒ /api/health
+├ ƒ /api/honeypot-stats
+├ ƒ /api/owner-louckup/[...path]
+├ ƒ /api/session-ready
+├ ƒ /api/status
+├ ƒ /api/status/lookup
+├ ƒ /api/status/metrics
+├ ƒ /api/verify/callback
+├ ƒ /api/verify/security
+├ ƒ /api/verify/start
+├ ƒ /auth/check
+├ ƒ /auth/error
+├ ƒ /auth/login
+├ ƒ /auth/success
+├ ƒ /commands
+├ ƒ /dashboard
+├ ƒ /dashboard/admin
+├ ƒ /dashboard/admin/dashboard-settings
+├ ƒ /dashboard/admin/louckup
+├ ƒ /dashboard/admin/louckup/login
+├ ƒ /dashboard/admin/servers/[guildId]
+├ ƒ /dashboard/admin/tester/changelog
+├ ƒ /dashboard/admin/tester/changelog/[commit]
+├ ƒ /dashboard/admin/users/[userId]
+├ ƒ /dashboard/guild/[guildId]
+├ ƒ /dashboard/guild/[guildId]/absences
+├ ƒ /dashboard/guild/[guildId]/activity-check
+├ ƒ /dashboard/guild/[guildId]/admin-dashboard
+├ ƒ /dashboard/guild/[guildId]/ai
+├ ƒ /dashboard/guild/[guildId]/ai-chat
+├ ƒ /dashboard/guild/[guildId]/anonchat
+├ ƒ /dashboard/guild/[guildId]/antinuke
+├ ƒ /dashboard/guild/[guildId]/appeals
+├ ƒ /dashboard/guild/[guildId]/applications
+├ ƒ /dashboard/guild/[guildId]/automod
+├ ƒ /dashboard/guild/[guildId]/autoreact
+├ ƒ /dashboard/guild/[guildId]/autoresponder
+├ ƒ /dashboard/guild/[guildId]/autorole
+├ ƒ /dashboard/guild/[guildId]/backup
+├ ƒ /dashboard/guild/[guildId]/booster
+├ ƒ /dashboard/guild/[guildId]/botlogs
+├ ƒ /dashboard/guild/[guildId]/case-menu
+├ ƒ /dashboard/guild/[guildId]/compose
+├ ƒ /dashboard/guild/[guildId]/counting
+├ ƒ /dashboard/guild/[guildId]/custom-bot
+├ ƒ /dashboard/guild/[guildId]/custom-commands
+├ ƒ /dashboard/guild/[guildId]/customroles
+├ ƒ /dashboard/guild/[guildId]/dashboard-access
+├ ƒ /dashboard/guild/[guildId]/design
+├ ƒ /dashboard/guild/[guildId]/emergency
+├ ƒ /dashboard/guild/[guildId]/giveaways
+├ ƒ /dashboard/guild/[guildId]/help
+├ ƒ /dashboard/guild/[guildId]/honeypot
+├ ƒ /dashboard/guild/[guildId]/invcrole
+├ ƒ /dashboard/guild/[guildId]/invites
+├ ƒ /dashboard/guild/[guildId]/j2c
+├ ƒ /dashboard/guild/[guildId]/jail
+├ ƒ /dashboard/guild/[guildId]/joindm
+├ ƒ /dashboard/guild/[guildId]/leave
+├ ƒ /dashboard/guild/[guildId]/leveling
+├ ƒ /dashboard/guild/[guildId]/leveling/leaderboard
+├ ƒ /dashboard/guild/[guildId]/logging
+├ ƒ /dashboard/guild/[guildId]/music
+├ ƒ /dashboard/guild/[guildId]/nickname
+├ ƒ /dashboard/guild/[guildId]/nicknames
+├ ƒ /dashboard/guild/[guildId]/nightmode
+├ ƒ /dashboard/guild/[guildId]/noprefix
+├ ƒ /dashboard/guild/[guildId]/notify
+├ ƒ /dashboard/guild/[guildId]/owner-operations
+├ ƒ /dashboard/guild/[guildId]/partnerships
+├ ƒ /dashboard/guild/[guildId]/premium
+├ ƒ /dashboard/guild/[guildId]/reactionroles
+├ ƒ /dashboard/guild/[guildId]/review
+├ ƒ /dashboard/guild/[guildId]/rp-assistant
+├ ƒ /dashboard/guild/[guildId]/server-stats
+├ ƒ /dashboard/guild/[guildId]/settings
+├ ƒ /dashboard/guild/[guildId]/setup
+├ ƒ /dashboard/guild/[guildId]/shifts
+├ ƒ /dashboard/guild/[guildId]/speedrun
+├ ƒ /dashboard/guild/[guildId]/sticky
+├ ƒ /dashboard/guild/[guildId]/supportqueue
+├ ƒ /dashboard/guild/[guildId]/teamlist
+├ ƒ /dashboard/guild/[guildId]/teamupdate
+├ ƒ /dashboard/guild/[guildId]/template-upload
+├ ƒ /dashboard/guild/[guildId]/templates
+├ ƒ /dashboard/guild/[guildId]/tickets
+├ ƒ /dashboard/guild/[guildId]/todo
+├ ƒ /dashboard/guild/[guildId]/tracking
+├ ƒ /dashboard/guild/[guildId]/vanityroles
+├ ƒ /dashboard/guild/[guildId]/verification
+├ ƒ /dashboard/guild/[guildId]/verification/pull
+├ ƒ /dashboard/guild/[guildId]/welcome
+├ ƒ /dashboard/guilds
+├ ƒ /dashboard/operations
+├ ƒ /dashboard/premium
+├ ƒ /dashboard/premium/beta
+├ ƒ /dashboard/shifts
+├ ƒ /docs
+├ ƒ /firewall-blocked
+├ ƒ /growth
+├ ƒ /honeypot/stats
+├ ƒ /ideas
+├ ƒ /ideas/[ideaId]
+├ ƒ /ideas/me
+├ ƒ /ideas/new
+├ ƒ /imprint
+├ ƒ /konto
+├ ƒ /link-preview/[slug]
+├   /link-preview/[slug]/image
+│ ├ ● /link-preview/growth/image
+│ ├ ● /link-preview/home/image
+│ ├ ● /link-preview/ideas/image
+│ └ ● [+18 more paths]
+├ ƒ /louckup/[[...path]]
+├ ƒ /new-homepage
+├ ƒ /premium
+├ ƒ /premium/component-embed
+├ ○ /premium/opengraph-image
+├ ƒ /privacy
+├ ○ /robots.txt
+├ ○ /sitemap.xml                                             1h      1y
+├ ƒ /status
+├ ƒ /team
+├ ƒ /team/[memberId]
+├ ƒ /team/apply
+├ ƒ /terms
+├ ƒ /Tickets/Transkript/[ticketId]
+├ ƒ /verify/[guildId]
+├ ƒ /verify/[guildId]/security
+├ ƒ /wachstum
+├ ƒ /wartung
+└ ƒ /werkstatt-bcedc61df7462a209fa6
+
+
+ƒ Proxy (Middleware)
+
+○  (Static)   prerendered as static content
+●  (SSG)      prerendered as static HTML (uses generateStaticParams)
+ƒ  (Dynamic)  server-rendered on demand
