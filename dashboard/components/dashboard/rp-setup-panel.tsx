@@ -6,6 +6,7 @@ import {useLanguage} from "@/lib/i18n/LanguageContext";
 import type {RPOverview,RPSettings,RPSource,RPSamples} from "@/lib/rp-assistant";
 import styles from "./rp-assistant-panel.module.css";
 import layout from "./rp-setup-panel.module.css";
+import {RPIdentitySource} from "./rp-identity-source";
 const mapping=()=>({action:"Action",author:"Author",target:"Target",event_map:{}});
 type Props={data:RPOverview;draft:RPSettings;setDraft:Dispatch<SetStateAction<RPSettings>>;sample:Record<string,RPSamples>;busy:boolean;dirty:boolean;onSample:(source:RPSource)=>void};
 export function RPSetupPanel({data,draft,setDraft,sample,busy,dirty,onSample}:Props){
@@ -24,13 +25,14 @@ export function RPSetupPanel({data,draft,setDraft,sample,busy,dirty,onSample}:Pr
  return <div className={layout.setup}>
  <section className={`${styles.box} ${layout.sources}`} aria-label={t("Wissensquellen einrichten","Configure knowledge sources")}>
  <div className={layout.sectionHeading}><span>01</span><div><h2>{t("Verbinde deine Quellen","Connect your sources")}</h2><p>{t("Wähle zuerst, woher der Assistent seine Informationen bekommt.","Start by choosing where your assistant gets its information.")}</p></div><span className={styles.tag}>{draft.sources.length}/20</span></div>
+ <RPIdentitySource data={data}/>
  <div className={layout.presets}>{([
  ["logs",Radio,t("Notruf-Hamburg-Logs","Emergency Hamburg logs"),t("Webhook-Kanal wählen. Aktionen und alle Embed-Inhalte werden gespeichert.","Choose a webhook channel. Actions and complete embed contents are recorded.")],
  ["control",UserRound,t("Roblox-Kontrolle","Roblox check"),t("Ingame-Namen mit Discord-Mitgliedern verbinden.","Connect in-game names with Discord members.")],
  ["knowledge",BookOpen,t("Serverwissen","Server knowledge"),t("Regeln, Abläufe und Informationen für das Team.","Rules, procedures and information for your team.")]
  ] as const).map(([kind,Icon,title,description])=><button type="button" key={kind} className={layout.preset} disabled={draft.sources.length>=20} onClick={()=>add(kind)}><Icon size={21}/><strong>{title}</strong><span>{description}</span><Plus size={16}/></button>)}</div>
- <p className={layout.live}><Radio size={14}/>{t("90 Tage Historie beim Scan · neue und bearbeitete Nachrichten anschließend live","90 days of history when scanned · new and edited messages captured live afterwards")}</p>
- {draft.sources.length?draft.sources.map(sourceEditor):<div className={layout.empty}>{t("Noch keine Quelle verbunden. Wähle oben einen Quellentyp.","No sources connected yet. Choose a source type above.")}</div>}
+ <p className={layout.live}><Radio size={14}/>{t("Beim Aktivieren startet der Scan automatisch · 90 Tage Historie · neue und bearbeitete Nachrichten live","Scanning starts automatically on activation · 90 days of history · new and edited messages captured live")}</p>
+ {draft.sources.length?draft.sources.map(sourceEditor):<div className={layout.empty}>{t("Nicknames ist bereits automatisch eingebunden. Ergänze optional Logs oder Serverwissen.","Nicknames is already included automatically. Optionally add logs or server knowledge.")}</div>}
  <p>{t("Alle ausgewählten Teamrollen müssen diese Kanäle lesen können. Speichere die Einrichtung, bevor du die Quelle prüfst oder einen Scan startest.","All selected team roles must be able to read these channels. Save setup before checking a source or starting a scan.")}</p>
  </section>
  <div className={styles.grid}>

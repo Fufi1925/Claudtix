@@ -10,7 +10,7 @@ from zoneinfo import ZoneInfo
 from difflib import SequenceMatcher
 import discord
 import httpx
-from utils import rp_store as store, rp_parser as parser, feature_gates, guild_modules, guild_locale, ticket_ai, db_paths
+from utils import rp_store as store, rp_parser as parser, rp_identities, feature_gates, guild_modules, guild_locale, ticket_ai, db_paths
 
 class RPError(ValueError): pass
 
@@ -313,12 +313,11 @@ async def facts(guild,member,config,*,target=None,days=7,search='',kind='profile
     knowledge_ids={s['channel_id'] for s in sources if s['kind']=='knowledge'}
     gid=str(guild.id)
     result={'as_of':int(now),'days':days,'period_start':int(lower),'period_end':int(upper),'timezone':'Europe/Berlin','event_filter':event_type,'kind':kind,'warnings':[], 'roster_complete':bool(guild.chunked)}
+    profiles=await rp_identities.profiles(gid,source_ids)
     async with store.connection() as db:
         cursors={r['channel_id']:dict(r) for r in await (await db.execute('SELECT * FROM rp_cursors WHERE guild_id=?',(gid,))).fetchall()}
         if any(cid not in cursors or cursors[cid]['state']!='synced' or cursors[cid]['error'] for cid in source_ids):
             result['warnings'].append('sources_incomplete')
-        profiles=[dict(r) for r in await (await db.execute('SELECT * FROM rp_profiles WHERE guild_id=?',(gid,))).fetchall()]
-        profiles=[p for p in profiles if p['status']=='manual' or p['channel_id'] in source_ids]
         lookup={p['user_id']:p for p in profiles}
         p=lookup.get(str(target.id)) if target else None
         rid=p['roblox_id'] if p and p['status']!='conflict' else ''
@@ -333,10 +332,14 @@ async def facts(guild,member,config,*,target=None,days=7,search='',kind='profile
         events=[e for e in all_events if e['channel_id'] in source_ids]
         if len(all_events)>5000:result['warnings'].append('event_limit');events=events[:5000]
         result['event_count']=len(events);result['events']=events[:20]
+        if target:
+            result['actions_executed']=sum(e['actor_roblox']==rid for e in events) if rid else 0
+            result['actions_received']=sum(e['target_roblox']==rid for e in events) if rid else 0
+            result['last_observed_at']=events[0]['at'] if events else None
         result['action_counts']={}
         for event in events:
             key=event['actor_name'];result['action_counts'][key]=result['action_counts'].get(key,0)+1
-        words=list(dict.fromkeys(re.findall(r'[\w]{3,}',search.casefold())))[:12]
+        words=knowledge_terms(search)
         result['knowledge']=[]
         if knowledge_ids:
             ids=sorted(knowledge_ids)
@@ -451,12 +454,38 @@ def fallback_intent(question):
     mentions=re.findall(r'<@!?(\d{16,20})>',question)
     links=parser.PROFILE.findall(question)
     request=dict(kind='summary',user='',target_type='auto',days=7,search='',event_type='all')
+    value=normalized(question)
+    if re.search(r'\b(?:regeln?|rules?|ablauf|procedure|wissen|knowledge)\b',value):request.update(kind='knowledge',search=question)
+    elif re.search(r'\b(?:schicht\w*|dienst\w*|paus\w*|shifts?|breaks?)\b',value):request['kind']='shifts'
+    elif re.search(r'\b(?:abwes\w*|abmeld\w*|absen\w*|leave)\b',value):request['kind']='absence'
+    elif re.search(r'\b(?:bans?|bann\w*|gebannt\w*|kicks?|gekickt\w*|unbans?|entbannt\w*|aktionen|actions|logs?)\b',value):request['kind']='events'
+    elif re.search(r'\b(?:team|mitglieder|members)\b',value):request['kind']='team'
+    elif re.search(r'\b(?:hilfe|help)\b',value):request['kind']='help'
+    for event,pattern in [('unban',r'\b(?:unbans?|entbann\w*)\b'),('ban',r'\b(?:bans?|bann\w*|gebannt\w*)\b'),('kick',r'\b(?:kicks?|gekickt\w*)\b')]:
+        if re.search(pattern,value):request['event_type']=event;break
+    selected=request['kind']
     if len(mentions)==1:request.update(kind='profile',user=mentions[0],target_type='discord')
     elif len(links)==1:request.update(kind='profile',user=links[0],target_type='roblox')
     else:
         value=normalized(question).strip('?!.,:; ')
-        if parser.USERNAME.fullmatch(value) or value.isdigit():request.update(kind='profile',user=value)
+        if selected=='summary' and (parser.USERNAME.fullmatch(value) or value.isdigit()):request.update(kind='profile',user=value)
+        named=re.search(r'(?<![\w<])@([A-Za-z0-9_]{3,20})\b',question)
+        if named:request.update(user=named[1],target_type='roblox')
+        elif re.search(r'\b(?:meine?[nmr]?|ich|mir|my|myself)\b',value):request['target_type']='self'
+        elif re.search(r'\b(?:seine?[nmr]?|ihm|ihn|dessen|his|their|that user)\b',value):request['target_type']='previous'
+    if selected!='summary':request['kind']=selected
     return request
+
+
+def knowledge_terms(question):
+    """Discard filler words; expand a small bilingual vocabulary, bounded SQL."""
+    stop={'der','die','das','den','dem','des','ein','eine','einen','ist','sind','was','wie','wer','welche','welcher','gibt','bitte','kann','mir','und','für','von','mit','auch','ich','the','and','for','what','which','who','how','are','this','that','please','can','about','tell','does'}
+    words=[w for w in re.findall(r'[\w]{3,}',question.casefold()) if w not in stop]
+    groups=[{'regel','regeln','rules','rule'},{'schicht','schichten','dienst','shifts','shift'},{'pause','pausen','break','breaks'},{'bewerbung','bewerbungen','application','applications'},{'ban','bans','bann','gebannt'},{'kick','kicks','gekickt'}]
+    expanded=list(dict.fromkeys(words))[:8]
+    for group in groups:
+        if group.intersection(words):expanded.extend(sorted(group-set(expanded)))
+    return expanded[:16]
 
 
 async def intent(gid,question):
@@ -559,9 +588,7 @@ async def query_target(guild,member,config,request,channel_id):
     if target_type=='discord' and value.isdigit():
         return await find_target(guild,value),{'via':'discord','approximate':False}
     allowed={s['channel_id'] for s in readable_sources(guild,config,member)}
-    async with store.connection() as db:
-        rows=await (await db.execute('SELECT * FROM rp_profiles WHERE guild_id=?',(str(guild.id),))).fetchall()
-    profiles=[dict(p) for p in rows if p['status']=='manual' or p['channel_id'] in allowed]
+    profiles=await rp_identities.profiles(guild.id,allowed)
     candidates=[];canonical_name=None
     if target_type!='roblox':
         for candidate in guild.members:
@@ -601,12 +628,9 @@ async def query_target(guild,member,config,request,channel_id):
 async def validate_association(guild,member,config,lookup):
     previous=lookup.get('association')
     if not previous:return
-    async with store.connection() as db:
-        row=await (await db.execute('SELECT * FROM rp_profiles WHERE guild_id=? AND user_id=?',
-            (str(guild.id),previous['user_id']))).fetchone()
-    if not row or row['status']=='conflict' or any(row[k]!=v for k,v in previous.items()):raise RPError('association_changed')
     allowed={s['channel_id'] for s in readable_sources(guild,config,member)}
-    if row['status']!='manual' and row['channel_id'] not in allowed:raise RPError('association_changed')
+    row=next((p for p in await rp_identities.profiles(guild.id,allowed) if p['user_id']==previous['user_id']),None)
+    if not row or row['status']=='conflict' or any(row[k]!=v for k,v in previous.items()):raise RPError('association_changed')
 
 
 async def answer(guild,member,channel,question,config):
@@ -616,12 +640,12 @@ async def answer(guild,member,channel,question,config):
     request,degraded=await intent(guild.id,question)
     authorize_query(member,channel,config)
     target,lookup=await query_target(guild,guild.get_member(member.id),config,request,channel.id)
-    if degraded and target is None:raise RPError('ai')
+    if degraded and target is None and request['kind']=='summary':raise RPError('ai')
     if request['kind']=='help' and target is None:
         data=dict(as_of=int(time.time()),days=7,kind='help',team=[],events=[],knowledge=[],warnings=[],
             roster_complete=True,action_counts={},capabilities=['Discord ↔ Roblox associations','team profiles','shifts and breaks','absence status without reasons','RP game/team logs','server knowledge'])
     else:
-        data=await facts(guild,member,config,target=target,days=request['days'],search=request['search'],kind=request['kind'],bounds=time_range(question,request['days']),event_type=request.get('event_type','all'))
+        data=await facts(guild,member,config,target=target,days=request['days'],search=request['search'] or question,kind=request['kind'],bounds=time_range(question,request['days']),event_type=request.get('event_type','all'))
     profile=data.get('profile',{}).get('roblox')
     if profile and profile['status']!='conflict':
         lookup.setdefault('association',{k:profile[k] for k in ('roblox_id','user_id','status','channel_id','message_id','updated_at')})

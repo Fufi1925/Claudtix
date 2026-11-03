@@ -9,6 +9,7 @@ export type RPSettings = {
 export type RPRecord = {
   user_id?:string;roblox_id?:string;name?:string;status?:string;channel_id?:string;message_id?:string;
   display_name?:string;submitted_display_name?:string;
+  source_type?:"manual"|"control"|"nicknames";nickname_conflict?:boolean;
   at?:number;updated_at?:number;kind?:string;action?:string;actor_name?:string;target_name?:string;
   payload?:Record<string,unknown>;actor_id?:string;subject_id?:string;content?:string;
   claims?:{roblox_id:string;name:string;display_name?:string;submitted_display_name?:string;channel_id:string;message_id:string;at:number}[];
@@ -22,6 +23,7 @@ export type RPOverview = {
   premium:boolean;language:"en"|"de";settings?:RPSettings;records?:{items:RPRecord[];total:number};
   cursors?:RPCursor[];scan?:RPScan;ai_configured?:boolean;channel_safe?:boolean;channel_problem?:string;source_warnings?:string[];
   channels?:{id:string;name:string}[];roles?:{id:string;name:string}[];
+  automatic_sources?:{key:string;state:string;count:number;conflicts:number;checked_at:number;active:boolean;trusted:boolean;ownership_verified:boolean}[];
 };
 export type RPSamples = {samples:{message_id:string;sender_id:string;fields:{name:string;value:string}[];
   parsed:null|{kind:string;action:string;actor:null|{id:string;name:string};target:null|{id:string;name:string};external_state:string}}[]};

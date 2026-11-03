@@ -128,7 +128,7 @@ class RPTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(cursor['target_id'],old['target_id'])
         self.assertEqual(cursor['scan_id'],old['scan_id'])
         response=await self.client.get(f'/rp-assistant/{GID}?section=scan')
-        self.assertEqual(response.json()['scan']['completed_sources'],1)
+        self.assertEqual(response.json()['scan']['completed_sources'],2)
         self.assertEqual(response.json()['scan']['state'],'complete')
 
     async def test_fixed_scan_window_finishes_with_multiple_pages_and_new_live_messages(self):
@@ -191,12 +191,12 @@ class RPTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(response.json()['scan']['failed_sources'],1)
         self.assertNotIn('PRIVATE',response.text)
 
-    async def test_scan_cannot_start_when_disabled_empty_or_source_inaccessible(self):
+    async def test_scan_cannot_start_when_disabled_or_source_inaccessible(self):
         with patch.object(service,'premium',return_value=False):
             self.assertEqual((await self.client.post(f'/rp-assistant/{GID}/scan',json={'action':'start'})).status_code,403)
         with patch.object(self.cog,'owns',return_value=False):
             self.assertEqual((await self.client.post(f'/rp-assistant/{GID}/scan',json={'action':'start'})).status_code,503)
-        for config in (self.config|{'enabled':False},self.config|{'sources':[]}):
+        for config in (self.config|{'enabled':False},):
             await store.save(GID,config,ADMIN)
             self.assertEqual((await self.client.post(f'/rp-assistant/{GID}/scan',json={'action':'start'})).status_code,400)
         await store.save(GID,self.config,ADMIN)
@@ -205,7 +205,7 @@ class RPTests(unittest.IsolatedAsyncioTestCase):
         overview=(await self.client.get(f'/rp-assistant/{GID}?section=scan')).json()
         self.assertFalse(overview['scan']['can_start'])
         self.assertEqual(overview['cursors'][0]['state'],'not_started')
-        self.assertEqual(overview['scan']['total_sources'],1)
+        self.assertEqual(overview['scan']['total_sources'],2)
 
     async def test_scan_cursor_migration_preserves_existing_read_position(self):
         await store.cursor(GID,CID)
@@ -1214,5 +1214,142 @@ class RPTests(unittest.IsolatedAsyncioTestCase):
         prompt=generate.await_args.args[0]
         self.assertIn('Original game reason',prompt);self.assertIn('observed_content',prompt)
         self.assertEqual(data['event_count'],1)
+
+    async def nickname(self,uid=UID,rid='42',name='Police',gid=GID):
+        from utils import nickname_store
+        await nickname_store.configure(gid,True,str(CID),False,ADMIN)
+        panel=await nickname_store.prepare_panel(gid,CID)
+        await nickname_store.save_link(gid,uid,'discord.user',{'id':rid,'name':name,'display_name':'Officer'},panel['token'])
+
+    async def test_confirmed_nickname_is_live_source_for_both_lookup_directions(self):
+        await self.nickname()
+        target,lookup=await service.query_target(self.guild,self.member,self.config,dict(user='Police',target_type='roblox'),QID)
+        self.assertEqual(target.id,UID);self.assertEqual(lookup['association']['status'],'nicknames')
+        data=await service.facts(self.guild,self.member,self.config,target=self.member)
+        self.assertEqual(data['profile']['roblox']['source_type'],'nicknames')
+        await service.validate_association(self.guild,self.member,self.config,lookup)
+        self.assertIn('Nicknames',str(views.card(GID,data).to_components()))
+
+    async def test_nicknames_are_guild_scoped(self):
+        from utils import rp_identities
+        await self.nickname(gid=OTHER)
+        self.assertEqual(await rp_identities.profiles(GID),[])
+        with self.assertRaisesRegex(service.RPError,'unlinked'):
+            await service.query_target(self.guild,self.member,self.config,dict(user='Police',target_type='roblox'),QID)
+
+    async def test_nickname_changes_and_removal_invalidate_inflight_answer(self):
+        from utils import nickname_store
+        await self.nickname()
+        _,lookup=await service.query_target(self.guild,self.member,self.config,dict(user='Police',target_type='roblox'),QID)
+        await self.nickname(rid='99',name='Player')
+        with self.assertRaisesRegex(service.RPError,'association_changed'):await service.validate_association(self.guild,self.member,self.config,lookup)
+        _,lookup=await service.query_target(self.guild,self.member,self.config,dict(user='Player',target_type='roblox'),QID)
+        await nickname_store.remove(GID,UID)
+        with self.assertRaisesRegex(service.RPError,'association_changed'):await service.validate_association(self.guild,self.member,self.config,lookup)
+
+    async def test_manual_correction_wins_and_forget_blocks_nickname_reimport(self):
+        from utils import rp_identities
+        await self.nickname()
+        await store.correct(GID,UID,{'id':'99','name':'Player'},ADMIN)
+        profiles=await rp_identities.profiles(GID)
+        self.assertEqual(profiles[0]['roblox_id'],'99');self.assertTrue(profiles[0]['nickname_conflict'])
+        await store.forget(GID,UID,ADMIN)
+        await rp_identities.sync(GID)
+        self.assertEqual(await rp_identities.profiles(GID),[])
+        self.assertEqual((await rp_identities.status(GID))['count'],0)
+        await self.nickname()
+        self.assertEqual(await rp_identities.profiles(GID),[])
+
+    async def test_cross_source_identity_collision_does_not_guess(self):
+        from utils import rp_identities
+        await self.nickname(uid=UID+1)
+        await store.correct(GID,UID,{'id':'42','name':'Police'},ADMIN)
+        rows=await rp_identities.profiles(GID)
+        self.assertEqual(next(r for r in rows if r['user_id']==str(UID+1))['status'],'conflict')
+        with self.assertRaisesRegex(service.RPError,'identity_conflict'):
+            await service.query_target(self.guild,self.member,self.config,dict(user='Police',target_type='roblox'),QID)
+
+    async def test_nicknames_override_old_control_self_report_without_copying(self):
+        from utils import rp_identities
+        async with store.connection() as db:
+            await db.execute('INSERT INTO rp_profiles(guild_id,user_id,roblox_id,name,status,channel_id,message_id,updated_at) VALUES(?,?,?,?,?,?,?,?)',(str(GID),str(UID),'99','OldPlayer','self_reported',str(CID),str(MID),time.time()))
+            await db.commit()
+        await self.nickname()
+        self.assertEqual((await rp_identities.profiles(GID))[0]['roblox_id'],'42')
+        async with store.connection() as db:
+            self.assertEqual((await (await db.execute('SELECT roblox_id FROM rp_profiles')).fetchone())[0],'99')
+
+    async def test_nickname_source_sync_tracks_changes_and_ignores_inactive_guilds(self):
+        from utils import rp_identities,nickname_store
+        self.assertIn(GID,await rp_identities.pending([GID]))
+        await rp_identities.sync(GID)
+        self.assertEqual(await rp_identities.pending([GID]),[])
+        await self.nickname()
+        self.assertEqual((await rp_identities.status(GID))['state'],'queued')
+        self.assertEqual(await rp_identities.pending([OTHER]),[OTHER])
+        result=await rp_identities.sync(GID)
+        self.assertEqual((result['state'],result['count']),('synced',1));self.assertFalse(result['ownership_verified'])
+        await nickname_store.remove(GID,UID)
+        self.assertEqual((await rp_identities.status(GID))['state'],'queued')
+
+    async def test_scan_without_channel_sources_syncs_nicknames(self):
+        await self.nickname()
+        await store.save(GID,self.config|{'sources':[]},ADMIN)
+        result=await self.client.post(f'/rp-assistant/{GID}/scan',json={'action':'start'})
+        self.assertEqual(result.status_code,200,result.text)
+        self.assertEqual(result.json()['scan']['state'],'live')
+        self.assertEqual(result.json()['scan']['total_sources'],1)
+        response=(await self.client.get(f'/rp-assistant/{GID}')).json()
+        self.assertTrue(response['automatic_sources'][0]['active'])
+        self.assertEqual(response['records']['items'][0]['status'],'nicknames')
+
+    async def test_enable_starts_scan_but_ordinary_save_preserves_pause(self):
+        await store.save(GID,self.config|{'enabled':False},ADMIN)
+        with patch.object(routes,'access',AsyncMock(return_value=(self.guild,ADMIN,True))),patch.object(service.ticket_ai,'api_key_configured',return_value=True),patch.object(self.cog,'control_scan',AsyncMock()) as start:
+            response=await self.client.put(f'/rp-assistant/{GID}',json=self.config)
+            self.assertEqual(response.status_code,200,response.text)
+            start.assert_awaited_once_with(GID,'resume')
+            start.reset_mock()
+            response=await self.client.put(f'/rp-assistant/{GID}',json=self.config)
+            self.assertEqual(response.status_code,200,response.text);start.assert_not_awaited()
+
+    async def test_nickname_background_refresh_uses_official_id_and_preserves_association_revision(self):
+        from utils import rp_identities
+        await self.nickname()
+        before=(await rp_identities.profiles(GID))[0]
+        with patch.object(service,'resolve',AsyncMock(return_value={'id':'42','name':'RenamedPolice','display_name':'Officer 2'})) as resolve:
+            await self.cog.refresh_profile(GID,self.guild,self.config)
+        resolve.assert_awaited_once_with({'id':'42'})
+        after=(await rp_identities.profiles(GID))[0]
+        self.assertEqual(after['name'],'RenamedPolice');self.assertEqual(after['updated_at'],before['updated_at'])
+
+    async def test_executed_and_received_actions_are_counted_separately(self):
+        await self.nickname()
+        await service.ingest(self.message(embeds=[embed()]),self.config['sources'][0])
+        await service.ingest(self.message(mid=MID+1,embeds=[embed(author='[Player](https://www.roblox.com/users/99/profile)',target='[Police](https://www.roblox.com/users/42/profile)')]),self.config['sources'][0])
+        data=await service.facts(self.guild,self.member,self.config,target=self.member)
+        self.assertEqual((data['event_count'],data['actions_executed'],data['actions_received']),(2,1,1))
+
+    def test_bilingual_fallback_selects_intent_without_guessing_names(self):
+        for question,kind,event in [('Welche Bans hat @Police ausgeführt?','events','ban'),('show unbans for @Police','events','unban'),('meine Schichten','shifts','all'),('what are the rules?','knowledge','all'),('wer ist im Team?','team','all')]:
+            request=service.fallback_intent(question)
+            self.assertEqual((request['kind'],request['event_type']),(kind,event),question)
+        self.assertEqual(service.fallback_intent('meine Schichten')['target_type'],'self')
+        self.assertEqual(service.fallback_intent('und seine Schicht?')['target_type'],'previous')
+        self.assertEqual(service.fallback_intent('show unbans for @Police')['user'],'Police')
+        words=service.knowledge_terms('Was sind die Regeln?')
+        self.assertIn('rules',words);self.assertNotIn('was',words)
+
+    async def test_known_factual_query_still_works_when_ai_is_unavailable(self):
+        with patch.object(service.ticket_ai,'generate_text',AsyncMock(side_effect=TimeoutError)):
+            data,_,degraded=await service.answer(self.guild,self.member,self.channel,'wer ist im Team?',self.config)
+        self.assertTrue(degraded);self.assertEqual(data['kind'],'team');self.assertEqual(data['team'][0]['user_id'],str(UID))
+
+    async def test_knowledge_search_ignores_filler_and_uses_bilingual_terms(self):
+        config=self.config|{'sources':[self.config['sources'][0]|{'kind':'knowledge'}]}
+        await store.replace_message(GID,CID,MID,time.time(),knowledge=(UID,'The rules require respect.'))
+        data=await service.facts(self.guild,self.member,config,kind='knowledge',search='Was sind die Regeln?')
+        self.assertEqual(len(data['knowledge']),1);self.assertNotIn('knowledge_match',data)
+        self.assertIn('rules require respect',str(views.card(GID,data).to_components()))
 
 if __name__=='__main__':unittest.main()

@@ -6,7 +6,7 @@ from fastapi import APIRouter,Depends,HTTPException,Query,Request
 from pydantic import BaseModel,ConfigDict,Field,field_validator
 from api.dependencies import get_bot
 from api.routes.absences import authorize
-from utils import rp_store as store,rp_assistant as service,rp_parser as parser,rp_scan,ticket_ai,guild_locale
+from utils import rp_store as store,rp_assistant as service,rp_parser as parser,rp_scan,rp_identities,ticket_ai,guild_locale
 
 router=APIRouter()
 ID=re.compile(r'^[1-9][0-9]{16,19}$')
@@ -103,12 +103,15 @@ async def overview(guild_id:int,request:Request,section:str=Query('profiles',pat
     if not premium:return {'premium':False,'language':guild_locale.language(guild_id)}
     config=await store.settings(guild_id)
     data=await store.rows(guild_id,'rp_'+section,25,offset,query.strip()) if section!='scan' else {'items':[],'total':0}
+    if section=='profiles':data=await rp_identities.page(guild_id,25,offset,query.strip())
     cursors=await store.rows(guild_id,'rp_cursors',200)
     cog=bot.get_cog('RPAssistant')
-    scan_sources,scan_status=rp_scan.snapshot(guild,config,cursors['items'],available=bool(cog and cog.owns(guild_id)))
+    automatic=await rp_identities.status(guild_id)
+    automatic['active']=bool(config['enabled'] and service.premium(guild_id) and service.guild_modules.is_enabled(guild_id,'rp-assistant') and cog and cog.owns(guild_id))
+    scan_sources,scan_status=rp_scan.snapshot(guild,config,cursors['items'],available=bool(cog and cog.owns(guild_id)),automatic=automatic)
     readable={s['channel_id'] for s in service.readable_sources(guild,config)}
     problem=service.channel_problem(guild,guild.get_channel(int(config['query_channel_id'])) if config['query_channel_id'] else None,config)
-    return dict(premium=True,language=guild_locale.language(guild_id),settings=config,records=data,cursors=scan_sources,scan=scan_status,
+    return dict(premium=True,language=guild_locale.language(guild_id),settings=config,records=data,cursors=scan_sources,scan=scan_status,automatic_sources=[automatic],
         ai_configured=ticket_ai.api_key_configured(),channel_safe=problem is None,channel_problem=service.problem_text(guild_id,problem) if problem else '',
         source_warnings=[s['channel_id'] for s in config['sources'] if s['channel_id'] not in readable],
         channels=[{'id':str(c.id),'name':c.name} for c in guild.text_channels if guild.me and c.permissions_for(guild.me).view_channel],
@@ -139,9 +142,12 @@ async def save(guild_id:int,data:Settings,request:Request,bot=Depends(get_bot)):
                 raise HTTPException(400,service.problem_text(guild_id,('source_access',guild.get_channel(int(source['channel_id'])).name)))
         if not ticket_ai.api_key_configured():raise failure(guild_id,'ai_setup')
         if not getattr(bot.intents,'message_content',False):raise failure(guild_id,'message_content')
+    previous=await store.settings(guild_id)
     await store.save(guild_id,value,uid)
     cog=bot.get_cog('RPAssistant')
-    if cog:await cog.load(guild_id)
+    if cog:
+        await cog.load(guild_id)
+        if value['enabled'] and not previous['enabled'] and cog.owns(guild_id):await cog.control_scan(guild_id,'resume')
     return {'settings':value}
 
 @router.post('/{guild_id}/scan')
@@ -155,7 +161,6 @@ async def scan(guild_id:int,data:Action,request:Request,bot=Depends(get_bot)):
         if not cog.owns(guild_id):raise failure(guild_id,'busy',503)
         if not service.premium(guild_id):raise failure(guild_id,'premium',403)
         if not config['enabled'] or not service.guild_modules.is_enabled(guild_id,'rp-assistant'):raise failure(guild_id,'disabled')
-        if not config['sources']:raise failure(guild_id,'scan_sources')
         readable={s['channel_id'] for s in service.readable_sources(guild,config)}
         for source in config['sources']:
             if source['channel_id'] not in readable:
@@ -164,7 +169,7 @@ async def scan(guild_id:int,data:Action,request:Request,bot=Depends(get_bot)):
     await cog.control_scan(guild_id,data.action)
     await store.audit(guild_id,uid,'scan_'+data.action)
     cursors=await store.rows(guild_id,'rp_cursors',200)
-    rows,status=rp_scan.snapshot(guild,config,cursors['items'])
+    rows,status=rp_scan.snapshot(guild,config,cursors['items'],automatic=await rp_identities.status(guild_id))
     return {'status':data.action,'scan':status,'cursors':rows}
 
 @router.put('/{guild_id}/profiles/{user_id}')

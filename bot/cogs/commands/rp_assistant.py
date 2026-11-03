@@ -6,7 +6,7 @@ import time
 from datetime import datetime, timezone
 import discord
 from discord.ext import commands,tasks
-from utils import rp_store as store,rp_assistant as service,rp_views as views,rp_parser as parser,rp_scan
+from utils import rp_store as store,rp_assistant as service,rp_views as views,rp_parser as parser,rp_scan,rp_identities
 
 LOG=logging.getLogger(__name__)
 
@@ -61,7 +61,9 @@ class RPAssistant(commands.Cog):
                 await asyncio.gather(job,return_exceptions=True)
             config=await self.load(gid)
             await rp_scan.prepare(gid,config,action)
-            if action!='pause':await self.kick_scan(gid)
+            if action!='pause':
+                await rp_identities.sync(gid)
+                await self.kick_scan(gid)
 
     async def kick_scan(self,gid):
         if gid in self.scan_jobs:return
@@ -239,9 +241,7 @@ class RPAssistant(commands.Cog):
             await store.checkpoint(guild.id,cid,state='retry',error=code,failures=failures,retry_at=time.time()+min(300,5*2**min(failures-1,6)))
 
     async def refresh_profile(self,gid,guild,config):
-        async with store.connection() as db:
-            profiles=await (await db.execute('SELECT user_id,roblox_id,status,name,display_name FROM rp_profiles WHERE guild_id=? ORDER BY user_id LIMIT 1 OFFSET ?',
-                (str(gid),self.member_cursor.get(gid,0)))).fetchall()
+        profiles=(await rp_identities.profiles(gid,{s['channel_id'] for s in service.readable_sources(guild,config)}))[self.member_cursor.get(gid,0):self.member_cursor.get(gid,0)+1]
         if profiles:
             self.member_cursor[gid]=self.member_cursor.get(gid,0)+1
             uid=int(profiles[0]['user_id'])
@@ -259,8 +259,12 @@ class RPAssistant(commands.Cog):
                 display_name=resolved.get('display_name',profile['display_name'])
                 if resolved['name']!=profile['name'] or display_name!=profile['display_name']:
                     async with store.connection() as db:
-                        await db.execute('UPDATE rp_profiles SET name=?,display_name=? WHERE guild_id=? AND user_id=? AND roblox_id=?',
+                        table='nickname_links' if profile.get('source_type')=='nicknames' else 'rp_profiles'
+                        changed=await db.execute(f'UPDATE {table} SET name=?,display_name=? WHERE guild_id=? AND user_id=? AND roblox_id=?',
                             (resolved['name'],display_name,str(gid),profile['user_id'],profile['roblox_id']))
+                        if table=='nickname_links' and changed.rowcount:
+                            await db.execute('UPDATE nickname_settings SET revision=revision+1 WHERE guild_id=?',(str(gid),))
+                            await db.execute('UPDATE nickname_panels SET retry_at=0 WHERE guild_id=?',(str(gid),))
                         await db.commit()
             except (service.RPError,TimeoutError):pass
 
@@ -270,6 +274,8 @@ class RPAssistant(commands.Cog):
         try:
             if time.monotonic()-self.last_cleanup>3600:
                 await store.cleanup();self.last_cleanup=time.monotonic()
+            active=[gid for gid,config in self.configs.items() if self.active(gid,config) and self.bot.get_guild(gid)]
+            for gid in await rp_identities.pending(active):await rp_identities.sync(gid)
             # One bounded source batch per tick, rotating fairly across guilds/channels.
             local=[(gid,config,self.bot.get_guild(gid)) for gid,config in self.configs.items() if self.owns(gid) and self.bot.get_guild(gid)]
             if local:

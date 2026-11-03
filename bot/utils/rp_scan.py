@@ -27,7 +27,7 @@ async def prepare(gid,config,action):
             await store.checkpoint(gid,cid,state='synced' if old['finished_at'] else 'queued',error='',retry_at=0,failures=0)
 
 
-def snapshot(guild,config,cursors,*,available=True):
+def snapshot(guild,config,cursors,*,available=True,automatic=None):
     existing={row['channel_id']:row for row in cursors}
     readable={s['channel_id'] for s in service.readable_sources(guild,config)}
     rows=[]
@@ -41,18 +41,22 @@ def snapshot(guild,config,cursors,*,available=True):
     if not service.premium(guild.id):blocked=service.text(guild.id,'premium')
     elif not config['enabled']:blocked=service.text(guild.id,'disabled')
     elif not service.guild_modules.is_enabled(guild.id,'rp-assistant'):blocked=service.text(guild.id,'disabled')
-    elif not rows:blocked=service.text(guild.id,'scan_sources')
+    elif not rows and automatic is None:blocked=service.text(guild.id,'scan_sources')
     elif any(not r['readable'] for r in rows):blocked=service.problem_text(guild.id,('source_access',', '.join(r['name'] for r in rows if not r['readable'])))
     elif not available:blocked=service.text(guild.id,'busy')
     states={row['state'] for row in rows}
     completed=sum(row['completed'] for row in rows)
     state='blocked' if blocked else 'running' if 'running' in states else 'retry' if 'retry' in states else 'paused' if 'paused' in states else 'complete' if rows and completed==len(rows) else 'queued' if states.intersection({'queued','running'}) else 'ready'
     if not blocked and state=='running' and completed==len(rows):state='live'
-    return rows,dict(state=state,total_sources=len(rows),completed_sources=completed,
+    integrated=int(automatic is not None)
+    integrated_complete=int(bool(automatic and automatic['state']=='synced'))
+    if not blocked and not rows and integrated:state='live' if integrated_complete else 'queued'
+    elif not blocked and state=='complete' and integrated and not integrated_complete:state='queued'
+    return rows,dict(state=state,total_sources=len(rows)+integrated,completed_sources=completed+integrated_complete,
         processed_messages=sum(row['count'] for row in rows),processed_batches=sum(row.get('pages',0) for row in rows),
         active_sources=sum(row['state']=='running' for row in rows),paused_sources=sum(row['state']=='paused' for row in rows),
         failed_sources=sum(row['state']=='retry' for row in rows),
         started_at=min((row.get('started_at',0) for row in rows if row.get('started_at')),default=0),
         finished_at=max((row.get('finished_at',0) for row in rows),default=0) if rows and completed==len(rows) else 0,
         updated_at=max((row.get('updated_at',0) for row in rows),default=0),
-        can_start=not bool(blocked),blocked_reason=blocked,live_enabled=bool(config['enabled'] and service.guild_modules.is_enabled(guild.id,'rp-assistant') and available))
+        can_start=not bool(blocked),blocked_reason=blocked,live_enabled=bool(service.premium(guild.id) and config['enabled'] and service.guild_modules.is_enabled(guild.id,'rp-assistant') and available))

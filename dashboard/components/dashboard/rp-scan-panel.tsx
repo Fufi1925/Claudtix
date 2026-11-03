@@ -5,6 +5,7 @@ import {Play,Pause,RotateCcw,RefreshCw,CheckCircle2,Clock3,MessagesSquare,Layers
 import {useLanguage} from "@/lib/i18n/LanguageContext";
 import type {RPOverview} from "@/lib/rp-assistant";
 import styles from "./rp-assistant-panel.module.css";
+import {RPIdentitySource} from "./rp-identity-source";
 
 export function RPScanPanel({data,busy,dirty,onControl}:{data:RPOverview;busy:boolean;dirty:boolean;onControl:(action:string)=>void}){
  const {language}=useLanguage(),de=language==="de",t=(g:string,e:string)=>de?g:e;
@@ -44,6 +45,7 @@ export function RPScanPanel({data,busy,dirty,onControl}:{data:RPOverview;busy:bo
   </div>
   {dirty&&<p className={styles.notice}>{t("Speichere deine Änderungen, bevor du einen Scan startest.","Save your changes before starting a scan.")}</p>}
   {scan.blocked_reason&&<p className={styles.notice}>{scan.blocked_reason}</p>}
+  <RPIdentitySource data={data}/>
   <div className={styles.scanStats}>
    <div><CheckCircle2 size={18}/><strong data-scan-sources>{scan.completed_sources} / {scan.total_sources}</strong><span>{t("Quellen abgeschlossen","Sources completed")}</span></div>
    <div><MessagesSquare size={18}/><strong data-scan-messages>{scan.processed_messages.toLocaleString(de?"de-DE":"en-GB")}</strong><span>{t("Nachrichten verarbeitet","Messages processed")}</span></div>
@@ -60,7 +62,7 @@ export function RPScanPanel({data,busy,dirty,onControl}:{data:RPOverview;busy:bo
    {row.scan_id&&<small>{t("Prüflauf:","Scan ID:")} <code>{row.scan_id}</code></small>}
    {row.error&&<p className={styles.danger}>{error(row.error)}</p>}
    {row.state==="retry"&&!!row.retry_at&&<small>{t("Nächster Versuch in","Next attempt in")} {duration(row.retry_at-now)}</small>}
-  </article>):<div className={styles.empty}>{t("Füge unter Einrichtung Datenquellen hinzu und speichere sie. Danach kannst du den Server-Scan starten.","Add and save data sources in Setup. Then start the server scan.")}</div>}
+  </article>):<div className={styles.empty}>{t("Keine zusätzlichen Kanalquellen. Nicknames wird automatisch abgeglichen.","No additional channel sources. Nicknames syncs automatically.")}</div>}
   <p className={styles.hint}>{t("Pause stoppt das Lesen der Historie. Neue Nachrichten werden bei aktivem Modul weiterhin erfasst. Nach einem Neustart wird an der gespeicherten Position fortgesetzt.","Pause stops history scanning. New messages are still ingested while the module is enabled. After a restart, scanning resumes from the saved position.")}</p>
  </div>;
 }

@@ -27,6 +27,18 @@ def card(gid,data=None,explanation='',degraded=False,error=None):
     else:
         data=data or {};p=data.get('profile')
         if explanation:lines.append(answer_copy(explanation))
+        if not explanation and data.get('kind')=='help':
+            lines.append(t('Ich verknüpfe bestätigte Nicknames mit Discord, lese freigegebene Logs und Serverwissen und ergänze Schichten, Abwesenheitsstatus und Teamdaten. Frage zum Beispiel: „Welche Kicks hat @RobloxName ausgeführt?“','I connect confirmed Nicknames to Discord, read authorized logs and server knowledge, and add shifts, absence status and team data. For example: “Which kicks did @RobloxName perform?”'))
+        if not explanation and data.get('kind')=='knowledge':
+            if data.get('knowledge_match')=='fallback_only' or not data.get('knowledge'):
+                lines.append(t('Keine passende belegte Information in den freigegebenen Wissensquellen gefunden.','No matching evidence found in the authorized knowledge sources.'))
+            else:
+                for entry in data['knowledge'][:2]:
+                    snippet=discord.utils.escape_mentions(discord.utils.escape_markdown(entry['content'][:450]))
+                    link=f"https://discord.com/channels/{gid}/{entry['channel_id']}/{entry['message_id']}"
+                    lines.append(f"{snippet} [↗]({link})")
+        if not explanation and data.get('kind')=='events' and not data.get('events'):
+            lines.append(t('Keine passenden Aktionen im angefragten Zeitraum beobachtet.','No matching actions observed in the requested period.'))
         if data.get('lookup',{}).get('approximate'):
             lines.append(t('Ähnlicher Name gefunden. Bitte prüfe, ob dieses Profil gemeint ist.','A similar name was found. Please check that this is the intended profile.'))
         if data.get('lookup',{}).get('via')=='roblox':
@@ -39,11 +51,13 @@ def card(gid,data=None,explanation='',degraded=False,error=None):
             if roblox and roblox['status']!='conflict':
                 rid=roblox['roblox_id']
                 status=t('Manuell zugeordnet · Besitz nicht bestätigt','Manually linked · ownership unverified') if roblox['status']=='manual' else t('Eigenangabe · Besitz nicht bestätigt','Self-reported · ownership unverified')
+                if roblox.get('source_type')=='nicknames':status=t('Bestätigte Nickname-Eigenangabe · automatisch übernommen · Besitz nicht bestätigt','Confirmed Nicknames self-report · linked automatically · ownership unverified')
                 lines.extend([f"**Roblox:** [{discord.utils.escape_markdown(roblox['name'])}](https://www.roblox.com/users/{rid}/profile)",f"**Roblox ID:** `{rid}`",f"-# {status}"])
                 if roblox.get('display_name'):
                     lines.append(f"**{t('Roblox-Anzeigename','Roblox display name')}:** {discord.utils.escape_mentions(discord.utils.escape_markdown(roblox['display_name']))}")
                 if roblox.get('submitted_display_name') and roblox['submitted_display_name']!=roblox.get('display_name'):
                     lines.append(f"**{t('Angegebener Anzeigename','Submitted display name')}:** {discord.utils.escape_mentions(discord.utils.escape_markdown(roblox['submitted_display_name']))}")
+                if roblox.get('nickname_conflict'):lines.append(t('-# Abweichende Nickname-Zuordnung: Die manuelle Korrektur hat Vorrang.','-# Different Nicknames association: the manual correction takes precedence.'))
             elif roblox:lines.append(t('Roblox: Zuordnung widersprüchlich – im Dashboard prüfen.','Roblox: conflicting claims — review in the dashboard.'))
             if data.get('shifts') is not None:
                 shifts=data['shifts'];own=next((s for s in shifts or [] if s['user_id']==uid),None)
@@ -69,6 +83,7 @@ def card(gid,data=None,explanation='',degraded=False,error=None):
                 lines.append(f"<@{row['user_id']}> · {status} · {row['active_seconds']//60}m")
             for row in (data.get('absences') or [])[:5]:lines.append(f"<@{row['user_id']}> · {t('abgemeldet','absent')}")
         if data.get('events'):
+            if p and 'actions_executed' in data:lines.append(f"**{t('Beobachtete Aktionen','Observed actions')}:** {data['actions_executed']} {t('ausgeführt','executed')} · {data['actions_received']} {t('als Ziel','as target')}")
             lines.append('\n**'+t('Letzte beobachtete Spielaktionen','Recent observed game actions')+'**')
             for event in data['events'][:5]:
                 link=f"https://discord.com/channels/{gid}/{event['channel_id']}/{event['message_id']}"

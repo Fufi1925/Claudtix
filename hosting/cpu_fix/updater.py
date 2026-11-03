@@ -208,7 +208,7 @@ CPU_FILES.update(['bot/utils/server_beta.py', 'bot/utils/case_menu.py', 'bot/uti
                   'bot/api/routes/case_menu.py', 'bot/utils/rp_store.py', 'bot/utils/rp_assistant.py',
                   'bot/utils/rp_parser.py', 'bot/utils/rp_scan.py', 'bot/utils/rp_views.py',
                   'bot/cogs/commands/rp_assistant.py', 'bot/api/routes/rp_assistant.py', 'bot/utils/feature_gates.py'])
-CPU_FILES.update(['bot/api/guild_language.py'])
+CPU_FILES.update(['bot/api/guild_language.py','bot/utils/rp_identities.py'])
 CPU_FILES.update(['bot/utils/nickname_store.py','bot/utils/nickname_service.py','bot/cogs/commands/nicknames.py','bot/api/routes/nicknames.py'])
 
 def cpu_apply_bytes(project, payload, expected):

@@ -26,6 +26,7 @@ async def configure(gid, enabled, channel_id, show_list, actor):
             ON CONFLICT(guild_id) DO UPDATE SET enabled=excluded.enabled,channel_id=excluded.channel_id,
             show_list=excluded.show_list,revision=nickname_settings.revision+1''',(str(gid),enabled,channel_id,show_list))
         await db.execute('UPDATE nickname_panels SET retry_at=0 WHERE guild_id=?',(str(gid),))
+        await db.execute("UPDATE rp_integrations SET state='queued' WHERE guild_id=? AND key='nicknames'",(str(gid),))
         await db.commit()
     await rp_store.audit(gid,actor,'nicknames_settings')
 
@@ -61,6 +62,7 @@ async def save_link(gid, uid, discord_name, profile, token, *, public=None):
             (str(gid),str(uid),str(discord_name)[:100],profile['id'],profile['name'],profile.get('display_name',''),time.time()))
         await db.execute('UPDATE nickname_settings SET revision=revision+1 WHERE guild_id=?',(str(gid),))
         await db.execute('UPDATE nickname_panels SET retry_at=0 WHERE guild_id=?',(str(gid),))
+        await db.execute("UPDATE rp_integrations SET state='queued' WHERE guild_id=? AND key='nicknames'",(str(gid),))
         await db.commit()
 
 
@@ -77,6 +79,7 @@ async def remove(gid,uid):
     async with rp_store.connection() as db:
         result=await db.execute('DELETE FROM nickname_links WHERE guild_id=? AND user_id=?',(str(gid),str(uid)))
         if result.rowcount:
+            await db.execute("UPDATE rp_integrations SET state='queued' WHERE guild_id=? AND key='nicknames'",(str(gid),))
             await db.execute('UPDATE nickname_settings SET revision=revision+1 WHERE guild_id=?',(str(gid),))
             await db.execute('UPDATE nickname_panels SET retry_at=0 WHERE guild_id=?',(str(gid),))
         await db.commit()
@@ -87,6 +90,7 @@ async def changed_username(uid,name):
         rows=await (await db.execute('SELECT guild_id FROM nickname_links WHERE user_id=? AND discord_name!=?',(str(uid),name))).fetchall()
         await db.execute('UPDATE nickname_links SET discord_name=? WHERE user_id=?',(name[:100],str(uid)))
         for row in rows:
+            await db.execute("UPDATE rp_integrations SET state='queued' WHERE guild_id=? AND key='nicknames'",(row['guild_id'],))
             await db.execute('UPDATE nickname_settings SET revision=revision+1 WHERE guild_id=?',(row['guild_id'],))
             await db.execute('UPDATE nickname_panels SET retry_at=0 WHERE guild_id=?',(row['guild_id'],))
         await db.commit()

@@ -64,6 +64,8 @@ async def connection():
                     PRIMARY KEY(guild_id,user_id),UNIQUE(guild_id,roblox_id));
                 CREATE INDEX IF NOT EXISTS nickname_name ON nickname_links(guild_id,name COLLATE NOCASE);
                 CREATE TABLE IF NOT EXISTS rp_erased(guild_id TEXT,user_id TEXT,at REAL,PRIMARY KEY(guild_id,user_id));
+                CREATE TABLE IF NOT EXISTS rp_integrations(guild_id TEXT,key TEXT,state TEXT,checked_at REAL,
+                    count INTEGER,conflicts INTEGER,fingerprint TEXT,PRIMARY KEY(guild_id,key));
                 ''')
                 case_columns={r[1] for r in await (await db.execute('PRAGMA table_info(case_menu_cases)')).fetchall()}
                 if 'dm_revision' not in case_columns:
@@ -183,6 +185,7 @@ async def correct(gid,uid,profile,actor):
         await db.execute("INSERT OR REPLACE INTO rp_profiles(guild_id,user_id,roblox_id,name,status,channel_id,message_id,updated_at,display_name,submitted_display_name) VALUES(?,?,?,?,?,?,?,?,?,?)",
             (str(gid),str(uid),str(profile['id']),profile['name'],'manual','','',time.time(),str(profile.get('display_name',''))[:100],''))
         await _reconcile(db,str(gid))
+        await db.execute("UPDATE rp_integrations SET state='queued' WHERE guild_id=? AND key='nicknames'",(str(gid),))
         await db.commit()
     await audit(gid,actor,'profile_corrected',uid)
 
@@ -193,6 +196,7 @@ async def forget(gid,uid,actor):
         for table in ('rp_profiles','rp_claims','rp_knowledge'):
             await db.execute(f'DELETE FROM {table} WHERE guild_id=? AND user_id=?',(str(gid),str(uid)))
         await _reconcile(db,str(gid))
+        await db.execute("UPDATE rp_integrations SET state='queued' WHERE guild_id=? AND key='nicknames'",(str(gid),))
         await db.commit()
     if actor: await audit(gid,actor,'profile_removed',uid)
 
