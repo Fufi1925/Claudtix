@@ -28,6 +28,7 @@ from utils.panels import from_embed
 
 class RPSButton(discord.ui.Button["RPSView"]):
     def __init__(self, emoji: str, *, style: discord.ButtonStyle) -> None:
+        self.choice=emoji
         super().__init__(
             label="\u200b",
             emoji=emoji,
@@ -52,7 +53,7 @@ class RPSButton(discord.ui.Button["RPSView"]):
         else:
             if not game.player2:
                 bot_choice = random.choice(game.OPTIONS)
-                user_choice = self.emoji.name
+                user_choice = self.choice
 
                 if user_choice == bot_choice:
                     game.embed.description = f"**Tie!**\nWe both picked {user_choice}"
@@ -74,12 +75,12 @@ class RPSButton(discord.ui.Button["RPSView"]):
                 other_player_choice = self.get_choice(interaction.user, other=True)
 
                 if interaction.user == game.player1:
-                    game.player1_choice = self.emoji.name
+                    game.player1_choice = self.choice
 
                     if not other_player_choice:
                         game.embed.description += f"\n\n{game.player1.mention} has chosen...\n*Waiting for {game.player2.mention} to choose...*"
                 else:
-                    game.player2_choice = self.emoji.name
+                    game.player2_choice = self.choice
 
                     if not other_player_choice:
                         game.embed.description += f"\n\n{game.player2.mention} has chosen...\n*Waiting for {game.player1.mention} to choose...*"
@@ -150,7 +151,7 @@ class BetaRockPaperScissors(RockPaperScissors):
         timeout: Optional[float] = None,
     ) -> discord.Message:
         if ctx.author == self.player2:
-            embed = discord.Embed(title=f"{WARNING_ALT}   Access Denied", description="You cannot play against yourself!", color=0x000000)
+            embed = discord.Embed(title="Access Denied", description="You cannot play against yourself!", color=0x000000)
             return await ctx.reply(view=from_embed(embed))
             
         """
@@ -182,6 +183,7 @@ class BetaRockPaperScissors(RockPaperScissors):
 
         self.view = RPSView(self, button_style=button_style, timeout=timeout)
         self.message = await ctx.send(view=from_embed(self.embed, self.view))
+        self.view.bind_message(self.message)
 
         await self.view.wait()
         return self.message

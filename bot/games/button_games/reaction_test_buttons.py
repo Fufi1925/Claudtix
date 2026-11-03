@@ -130,6 +130,7 @@ class BetaReactionGame:
         )
         self.view = ReactionView(self, button_style=start_button_style, timeout=timeout)
         self.message = await ctx.send(view=from_embed(self.embed, self.view))
+        self.view.bind_message(self.message)
 
         pause = random.uniform(*pause_range)
         await asyncio.sleep(pause)

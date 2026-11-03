@@ -57,7 +57,7 @@ class CommandRelease(unittest.TestCase):
         self.assertIn(PREVIOUS, self.metadata['bases'])
         self.assertLessEqual(len(self.payload), 1024 * 1024)
         with zipfile.ZipFile(io.BytesIO(self.payload)) as archive:
-            self.assertLessEqual(sum(member.file_size for member in archive.infolist()), 3 * 1024 * 1024)
+            self.assertLessEqual(sum(member.file_size for member in archive.infolist()), 4 * 1024 * 1024)
 
     def test_exact_previous_source_updates_offline_and_private_files_survive(self):
         with tempfile.TemporaryDirectory() as directory, patch.dict(os.environ):

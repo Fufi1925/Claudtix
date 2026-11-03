@@ -209,6 +209,7 @@ CPU_FILES.update(['bot/utils/server_beta.py', 'bot/utils/case_menu.py', 'bot/uti
                   'bot/utils/rp_parser.py', 'bot/utils/rp_scan.py', 'bot/utils/rp_views.py',
                   'bot/cogs/commands/rp_assistant.py', 'bot/api/routes/rp_assistant.py', 'bot/utils/feature_gates.py'])
 CPU_FILES.update(['bot/api/guild_language.py','bot/utils/rp_identities.py'])
+CPU_FILES.update(['bot/utils/panels.py', 'bot/games/utils.py', 'bot/games/button_games/rps_buttons.py', 'bot/games/button_games/memory_game.py', 'bot/games/button_games/tictactoe_buttons.py', 'bot/games/button_games/wordle_buttons.py', 'bot/games/button_games/reaction_test_buttons.py', 'bot/games/button_games/battleship_buttons.py', 'bot/games/button_games/chess_buttons.py', 'bot/games/button_games/country_guess_buttons.py', 'bot/games/button_games/__init__.py', 'bot/games/button_games/lights_out.py', 'bot/games/button_games/twenty_48_buttons.py', 'bot/games/button_games/connect_four_buttons.py', 'bot/games/button_games/number_slider.py', 'bot/games/wordle.py', 'bot/cogs/commands/Games.py'])
 CPU_FILES.update(['bot/utils/team_update.py', 'bot/utils/team_update_cards.py', 'bot/api/routes/premium.py', 'bot/utils/premium_membership.py', 'bot/utils/banner_policy.py', 'bot/utils/team_stats.py', 'bot/cogs/commands/team_stats.py'])
 CPU_FILES.update(['bot/utils/nickname_store.py','bot/utils/nickname_service.py','bot/cogs/commands/nicknames.py','bot/api/routes/nicknames.py'])
 
@@ -224,7 +225,7 @@ def cpu_apply_bytes(project, payload, expected):
                     or (item.external_attr>>16)&0o170000==0o120000):
                 raise ValueError('Unzulaessiger CPU-Update-Eintrag.')
             total+=item.file_size
-            if total>3*1024*1024 or len(files)>len(CPU_FILES):raise ValueError('CPU-Update zu gross.')
+            if total>4*1024*1024 or len(files)>len(CPU_FILES):raise ValueError('CPU-Update zu gross.')
             files[name]=archive.read(item)
     manifest=json.loads(files.pop('manifest.json'))
     if set(files)!=CPU_FILES or set(manifest['files'])!=CPU_FILES:raise ValueError('CPU-Update unvollstaendig.')

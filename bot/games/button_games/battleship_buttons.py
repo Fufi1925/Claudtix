@@ -31,7 +31,7 @@ from ..battleship import (
 )
 
 from .wordle_buttons import WordInputButton
-from ..utils import DiscordColor, DEFAULT_COLOR, BaseView
+from ..utils import DiscordColor, DEFAULT_COLOR, BaseView, GameModal
 from utils.panels import from_embed, from_embeds
 
 
@@ -63,7 +63,7 @@ class Player:
             return self.player.__getattribute__(name)
 
 
-class BattleshipInput(discord.ui.Modal, title="Input a coordinate"):
+class BattleshipInput(GameModal, title="Input a coordinate"):
     def __init__(self, view: BattleshipView) -> None:
         super().__init__()
         self.view = view
@@ -81,6 +81,8 @@ class BattleshipInput(discord.ui.Modal, title="Input a coordinate"):
 
     async def on_submit(self, interaction: discord.Interaction) -> None:
         game = self.view.game
+        if interaction.user!=self.view.player.player or interaction.user!=game.turn.player:
+            return await interaction.response.send_message("It is not your turn yet!",ephemeral=True)
         content = self.coord.value
         content = content.strip().lower()
 
@@ -90,7 +92,6 @@ class BattleshipInput(discord.ui.Modal, title="Input a coordinate"):
             )
         else:
             raw, coords = game.get_coords(content)
-            self.view.update_views()
 
             if coords in self.view.player_board.moves:
                 return await interaction.response.send_message(
@@ -98,6 +99,7 @@ class BattleshipInput(discord.ui.Modal, title="Input a coordinate"):
                 )
             else:
                 await interaction.response.defer()
+                self.view.update_views()
                 return await game.process_move(raw, coords)
 
 
@@ -106,6 +108,9 @@ class BattleshipButton(WordInputButton):
 
     async def callback(self, interaction: discord.Interaction) -> None:
         game = self.view.game
+
+        if interaction.user!=self.view.player.player:
+            return await interaction.response.send_message("This is not your game!",ephemeral=True)
 
         if self.label == "Cancel":
             player = self.view.player
@@ -154,24 +159,28 @@ class CoordButton(discord.ui.Button["BattleshipView"]):
         )
 
     async def callback(self, interaction: discord.Interaction) -> None:
-        game = self.view.game
+        view=self.view
+        game = view.game
+        if interaction.user!=view.player.player or interaction.user!=game.turn.player:
+            return await interaction.response.send_message("It is not your turn yet!",ephemeral=True)
 
         if self.label.isdigit():
-            self.view.digit = int(self.label)
+            if view.alpha is None:return await interaction.response.send_message("Select a row first.",ephemeral=True)
+            view.digit = int(self.label)
 
-            raw = self.view.alpha + str(self.view.digit)
-            coords = (game.to_num(self.view.alpha), self.view.digit)
+            raw = view.alpha + str(view.digit)
+            coords = (game.to_num(view.alpha), view.digit)
             await interaction.response.defer()
 
-            self.view.alpha = None
-            self.view.digit = None
+            view.alpha = None
+            view.digit = None
 
-            self.view.update_views()
+            view.update_views()
             return await game.process_move(raw, coords)
         else:
-            self.view.alpha = self.label.lower()
-            self.view.initialize_view(clear=True)
-            return await interaction.response.edit_message(view=self.view)
+            view.alpha = self.label.lower()
+            view.initialize_view(clear=True)
+            return await interaction.response.edit_message(view=view)
 
 
 class BattleshipView(BaseView):
@@ -189,7 +198,7 @@ class BattleshipView(BaseView):
 
     def disable(self) -> None:
         self.disable_all()
-        self.children[-1].disabled = False
+        self.controls[-1].disabled = False
 
     def update_views(self) -> None:
         game = self.game
@@ -231,7 +240,7 @@ class BattleshipView(BaseView):
             self.disable()
 
 
-class SetupInput(discord.ui.Modal):
+class SetupInput(GameModal):
     def __init__(self, button: SetupButton) -> None:
         self.button = button
         self.ship = self.button.label
@@ -261,6 +270,8 @@ class SetupInput(discord.ui.Modal):
 
     async def on_submit(self, interaction: discord.Interaction) -> None:
         game = self.button.view.game
+        if interaction.user!=self.button.view.player:
+            return await interaction.response.send_message("This is not your setup!",ephemeral=True)
 
         start = self.start_coord.value.strip().lower()
         vertical = self.is_vertical.value.strip().lower()
@@ -277,7 +288,7 @@ class SetupInput(discord.ui.Modal):
                 f"Response for `vertical` must be either `y` or `n`", ephemeral=True
             )
 
-        vertical = vertical != "y"
+        vertical = vertical == "y"
 
         _, start = game.get_coords(start)
 
@@ -290,16 +301,17 @@ class SetupInput(discord.ui.Modal):
         )
 
         if board._is_valid(new_ship):
+            await interaction.response.defer()
             self.button.disabled = True
             board.ships.append(new_ship)
 
             embed, file, _, _ = await game.get_file(interaction.user, hide=False)
 
-            await interaction.response.edit_message(attachments=[file], view=from_embed(embed, self.button.view))
+            await interaction.edit_original_response(attachments=[file], view=from_embed(embed, self.button.view))
 
             if all(
                 button.disabled
-                for button in self.button.view.children
+                for button in self.button.view.controls
                 if isinstance(button, discord.ui.Button)
             ):
                 await interaction.user.send(
@@ -385,9 +397,11 @@ class BetaBattleShip(BattleShip):
         )
 
         view = SetupView(self, timeout=self.timeout)
-        await user.send(file=file, view=from_embeds([embed, embed1], view))
+        view.player=user.player
+        message=await user.send(file=file, view=from_embeds([embed, embed1], view))
+        view.bind_message(message)
 
-        return view.wait()
+        return await view.wait()
 
     async def process_move(self, raw: str, coords: tuple[int, int]):
         sunk, hit = self.place_move(self.turn, coords)
@@ -420,13 +434,11 @@ class BetaBattleShip(BattleShip):
         )
 
         await self.message1.edit(
-            content="**Battleship**",
-            view=from_embeds([e2, e1, self.player1.embed], self.view1),
+            view=from_embeds([e2, e1, self.player1.embed], self.view1).set_content("**Battleship**"),
             attachments=[f2, f1],
         )
         await self.message2.edit(
-            content="**Battleship**",
-            view=from_embeds([e4, e3, self.player2.embed], self.view2),
+            view=from_embeds([e4, e3, self.player2.embed], self.view2).set_content("**Battleship**"),
             attachments=[f4, f3],
         )
 
@@ -473,10 +485,13 @@ class BetaBattleShip(BattleShip):
         await ctx.send("**Game Started!**\nI've setup the boards in your dms!")
 
         if not self.random:
-            await asyncio.gather(
-                await self.get_ship_inputs(self.player1),
-                await self.get_ship_inputs(self.player2),
+            expired=await asyncio.gather(
+                self.get_ship_inputs(self.player1),
+                self.get_ship_inputs(self.player2),
             )
+            if any(expired):
+                await ctx.send('Battleship setup timed out. Please start a new game.')
+                return
 
         self.player1.embed.color = self.embed_color
         self.player2.embed.color = self.embed_color
@@ -495,16 +510,16 @@ class BetaBattleShip(BattleShip):
         )
 
         self.message1 = await self.player1.send(
-            content="**Game starting!**",
-            view=from_embeds([e2, e1, self.player1.embed], self.view1),
+            view=from_embeds([e2, e1, self.player1.embed], self.view1).set_content("**Game starting!**"),
             files=[f2, f1],
         )
         self.message2 = await self.player2.send(
-            content="**Game starting!**",
-            view=from_embeds([e4, e3, self.player2.embed], self.view2),
+            view=from_embeds([e4, e3, self.player2.embed], self.view2).set_content("**Game starting!**"),
             files=[f4, f3],
         )
 
+        self.view1.bind_message(self.message1)
+        self.view2.bind_message(self.message2)
         await asyncio.gather(
             self.view1.wait(),
             self.view2.wait(),

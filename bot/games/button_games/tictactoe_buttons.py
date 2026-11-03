@@ -54,7 +54,7 @@ class TTTButton(discord.ui.Button["TTTView"]):
         game.board[self.row][self.col] = self.label
         game.turn = game.circle if user == game.cross else game.cross
 
-        tie = all(button.disabled for button in self.view.children)
+        tie = all(button.disabled for button in self.view.controls)
 
         if game_over := game.is_game_over(tie=tie):
             if game.winning_indexes:
@@ -93,7 +93,7 @@ class BetaTictactoe(Tictactoe):
     CROSS: ClassVar[str] = "X"
 
     def create_streak(self) -> None:
-        chunked = chunk(self.view.children, count=3)
+        chunked = chunk(self.view.controls, count=3)
         for row, col in self.winning_indexes:
             button: TTTButton = chunked[row][col]
             button.style = self.win_button_style
@@ -134,6 +134,7 @@ class BetaTictactoe(Tictactoe):
 
         self.view = TTTView(self, timeout=timeout)
         self.message = await ctx.send(view=from_embed(self.make_embed(), self.view))
+        self.view.bind_message(self.message)
 
         await double_wait(
             wait_for_delete(ctx, self.message, user=(self.cross, self.circle)),

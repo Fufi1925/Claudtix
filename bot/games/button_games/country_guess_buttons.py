@@ -20,12 +20,12 @@ import discord
 from discord.ext import commands
 
 from ..country_guess import CountryGuesser
-from ..utils import DiscordColor, DEFAULT_COLOR, BaseView
+from ..utils import DiscordColor, DEFAULT_COLOR, BaseView, GameModal
 from utils.emoji import CROSS, GAMES, INFO
 from utils.panels import from_embed
 
 
-class CountryInput(discord.ui.Modal, title="Input your guess!"):
+class CountryInput(GameModal, title="Input your guess!"):
     def __init__(self, view: CountryView) -> None:
         super().__init__()
         self.view = view
@@ -177,6 +177,7 @@ class BetaCountryGuesser(CountryGuesser):
 
         self.view = CountryView(self, user=ctx.author, timeout=timeout)
         self.message = await ctx.send(file=file, view=from_embed(self.embed, self.view))
+        self.view.bind_message(self.message)
 
         await self.view.wait()
         return self.message

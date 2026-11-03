@@ -32,7 +32,7 @@ if TYPE_CHECKING:
 class SlideButton(discord.ui.Button["SlideView"]):
     def __init__(self, label: str, *, style: discord.ButtonStyle, row: int) -> None:
         super().__init__(
-            label=label,
+            label=str(label),
             style=style,
             row=row,
         )
@@ -41,7 +41,8 @@ class SlideButton(discord.ui.Button["SlideView"]):
             self.disabled = True
 
     async def callback(self, interaction: discord.Interaction) -> None:
-        game = self.view.game
+        view=self.view
+        game = view.game
 
         if interaction.user != game.player:
             return await interaction.response.send_message(
@@ -61,7 +62,7 @@ class SlideButton(discord.ui.Button["SlideView"]):
                     game.numbers[nx][ny],
                 )
 
-                self.view.update_board(clear=True)
+                view.update_board(clear=True)
 
                 game.moves += 1
                 game.embed.set_field_at(
@@ -69,11 +70,11 @@ class SlideButton(discord.ui.Button["SlideView"]):
                 )
 
                 if game.numbers == game.completed:
-                    self.view.disable_all()
-                    self.view.stop()
+                    view.disable_all()
+                    view.stop()
                     game.embed.description = "**Congrats! You won!**"
 
-                return await interaction.response.edit_message(view=from_embed(game.embed, self.view))
+                return await interaction.response.edit_message(view=from_embed(game.embed, view))
 
 
 class SlideView(BaseView):
@@ -201,6 +202,7 @@ class NumberSlider:
         self.embed.add_field(name="\u200b", value="Moves: `0`")
 
         self.message = await ctx.send(view=from_embed(self.embed, self.view))
+        self.view.bind_message(self.message)
 
         await double_wait(
             wait_for_delete(ctx, self.message),

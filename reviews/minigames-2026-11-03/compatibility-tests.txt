@@ -1,0 +1,12 @@
+..........................................                               [100%]
+=============================== warnings summary ===============================
+../../workspace/scratch/cloudtix-pc-python312/lib/python3.12/site-packages/discord/player.py:30
+  /workspace/scratch/cloudtix-pc-python312/lib/python3.12/site-packages/discord/player.py:30: DeprecationWarning: 'audioop' is deprecated and slated for removal in Python 3.13
+    import audioop
+
+test_dm_delivery.py::DeliveryTests::test_modal_localizes_bot_fields_and_preserves_server_fields
+  /workspace/Claudtix-partnerships/bot/tests/test_dm_delivery.py:132: DeprecationWarning: label is deprecated, use discord.ui.Label instead.
+    self.assertEqual(modal.title,'Verifizierungscode eingeben');self.assertEqual(standard.label,'Verifizierungscode')
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+42 passed, 2 warnings in 2.54s

@@ -60,11 +60,11 @@ class MemoryButton(discord.ui.Button["MemoryView"]):
 
                 if all(
                     button.disabled
-                    for button in self.view.children
+                    for button in self.view.controls
                     if isinstance(button, discord.ui.Button)
                 ):
                     await interaction.message.edit(
-                        content="Game Over, Congrats!", view=self.view
+                        view=self.view.set_content("Game Over, Congrats!")
                     )
                     return self.view.stop()
 
@@ -191,6 +191,7 @@ class MemoryGame:
             timeout=timeout,
         )
         self.message = await ctx.send(view=from_embed(self.embed, self.view))
+        self.view.bind_message(self.message)
 
         await double_wait(
             wait_for_delete(ctx, self.message),

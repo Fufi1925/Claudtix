@@ -138,6 +138,7 @@ class BetaTwenty48(Twenty48):
         if self._render_image:
             image = await self.render_image()
             self.message = await ctx.send(file=image, view=self.view, **kwargs)
+            self.view.bind_message(self.message)
         else:
             board_string = self.number_to_emoji()
             self.message = await ctx.send(

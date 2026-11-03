@@ -1,0 +1,24 @@
+test_all_seven_slash_games_keep_their_registration (test_minigames.MiniGames.test_all_seven_slash_games_keep_their_registration) ... ok
+test_battleship_both_dm_boards_row_selection_and_first_move (test_minigames.MiniGames.test_battleship_both_dm_boards_row_selection_and_first_move) ... ok
+test_battleship_setup_modal_is_owned_acknowledges_render_and_waits (test_minigames.MiniGames.test_battleship_setup_modal_is_owned_acknowledges_render_and_waits) ... ok
+test_chess_modal_valid_invalid_stale_turn_and_ownership (test_minigames.MiniGames.test_chess_modal_valid_invalid_stale_turn_and_ownership) ... ok
+test_connect_four_seven_moves_render_board_inside_v2_and_end (test_minigames.MiniGames.test_connect_four_seven_moves_render_board_inside_v2_and_end) ... ok
+test_decorated_game_controls_are_retained (test_minigames.MiniGames.test_decorated_game_controls_are_retained) ... ok
+test_errors_reply_privately_and_do_not_leak_exception_details (test_minigames.MiniGames.test_errors_reply_privately_and_do_not_leak_exception_details) ... ok
+test_expired_game_modal_replies_instead_of_mutating_old_state (test_minigames.MiniGames.test_expired_game_modal_replies_instead_of_mutating_old_state) ... ok
+test_games_cog_defers_slash_once_and_prefix_is_unchanged (test_minigames.MiniGames.test_games_cog_defers_slash_once_and_prefix_is_unchanged) ... ok
+test_memory_matching_and_nonmatching_pairs_keep_all_25_controls (test_minigames.MiniGames.test_memory_matching_and_nonmatching_pairs_keep_all_25_controls) ... ok
+test_missing_channel_permission_replies_instead_of_waiting_for_an_unsent_game (test_minigames.MiniGames.test_missing_channel_permission_replies_instead_of_waiting_for_an_unsent_game) ... ok
+test_rps_single_player_button_finishes_the_waiting_game (test_minigames.MiniGames.test_rps_single_player_button_finishes_the_waiting_game) ... ok
+test_rps_two_players_and_outsiders_and_duplicate_choices (test_minigames.MiniGames.test_rps_two_players_and_outsiders_and_duplicate_choices) ... ok
+test_single_native_controller_preserves_state_ids_and_component_count (test_minigames.MiniGames.test_single_native_controller_preserves_state_ids_and_component_count) ... ok
+test_slider_and_lights_out_controls_survive_rebuilding_rows (test_minigames.MiniGames.test_slider_and_lights_out_controls_survive_rebuilding_rows) ... ok
+test_tictactoe_turns_winning_line_and_cleanup (test_minigames.MiniGames.test_tictactoe_turns_winning_line_and_cleanup) ... ok
+test_timeout_disables_controls_on_original_message (test_minigames.MiniGames.test_timeout_disables_controls_on_original_message) ... ok
+test_wordle_invalid_guess_does_not_consume_turn (test_minigames.MiniGames.test_wordle_invalid_guess_does_not_consume_turn) ... ok
+test_wordle_modal_acknowledges_before_image_render_and_finishes (test_minigames.MiniGames.test_wordle_modal_acknowledges_before_image_render_and_finishes) ... ok
+
+----------------------------------------------------------------------
+Ran 19 tests in 0.455s
+
+OK

@@ -46,7 +46,8 @@ class LightsOutButton(discord.ui.Button["LightsOutView"]):
         self.col = col
 
     async def callback(self, interaction: discord.Interaction) -> None:
-        game = self.view.game
+        view=self.view
+        game = view.game
 
         if interaction.user != game.player:
             return await interaction.response.send_message(
@@ -61,17 +62,17 @@ class LightsOutButton(discord.ui.Button["LightsOutView"]):
             for i, j in beside_item:
                 game.toggle(i, j)
 
-            self.view.update_board(clear=True)
+            view.update_board(clear=True)
 
             game.moves += 1
             game.embed.set_field_at(0, name="\u200b", value=f"Moves: `{game.moves}`")
 
             if game.tiles == game.completed:
-                self.view.disable_all()
-                self.view.stop()
+                view.disable_all()
+                view.stop()
                 game.embed.description = "**Congrats! You won!**"
 
-            return await interaction.response.edit_message(view=from_embed(game.embed, self.view))
+            return await interaction.response.edit_message(view=from_embed(game.embed, view))
 
 
 class LightsOutView(SlideView):
@@ -173,6 +174,7 @@ class LightsOut:
         self.embed.add_field(name="\u200b", value="Moves: `0`")
 
         self.message = await ctx.send(view=from_embed(self.embed, self.view))
+        self.view.bind_message(self.message)
 
         await double_wait(
             wait_for_delete(ctx, self.message),

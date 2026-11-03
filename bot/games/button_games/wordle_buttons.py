@@ -20,11 +20,11 @@ import discord
 from discord.ext import commands
 
 from ..wordle import Wordle
-from ..utils import DiscordColor, DEFAULT_COLOR, BaseView
+from ..utils import DiscordColor, DEFAULT_COLOR, BaseView, GameModal
 from utils.panels import from_embed
 
 
-class WordInput(discord.ui.Modal, title="Word Input"):
+class WordInput(GameModal, title="Word Input"):
     word = discord.ui.TextInput(
         label=f"Input your guess",
         style=discord.TextStyle.short,
@@ -40,12 +40,15 @@ class WordInput(discord.ui.Modal, title="Word Input"):
     async def on_submit(self, interaction: discord.Interaction) -> None:
         content = self.word.value.lower()
         game = self.view.game
+        if interaction.user!=game.player:
+            return await interaction.response.send_message("This isn't your game!",ephemeral=True)
 
         if content not in game._valid_words:
             return await interaction.response.send_message(
                 "That is not a valid word!", ephemeral=True
             )
         else:
+            await interaction.response.defer()
             won = game.parse_guess(content)
             buf = await game.render_image()
 
@@ -67,7 +70,7 @@ class WordInput(discord.ui.Modal, title="Word Input"):
                 self.view.disable_all()
                 self.view.stop()
 
-            return await interaction.response.edit_message(attachments=[file], view=from_embed(embed, self.view))
+            return await interaction.edit_original_response(attachments=[file], view=from_embed(embed, self.view))
 
 
 class WordInputButton(discord.ui.Button["WordleView"]):
@@ -144,5 +147,6 @@ class BetaWordle(Wordle):
 
         self.view = WordleView(self, timeout=timeout)
         self.message = await ctx.send(file=discord.File(buf, "wordle.png"), view=from_embed(embed, self.view))
+        self.view.bind_message(self.message)
         await self.view.wait()
         return self.message

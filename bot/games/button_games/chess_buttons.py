@@ -20,11 +20,11 @@ from discord.ext import commands
 
 from ..chess_game import Chess
 from .wordle_buttons import WordInputButton
-from ..utils import DiscordColor, DEFAULT_COLOR, BaseView
+from ..utils import DiscordColor, DEFAULT_COLOR, BaseView, GameModal
 from utils.panels import from_embed
 
 
-class ChessInput(discord.ui.Modal, title="Make your move"):
+class ChessInput(GameModal, title="Make your move"):
     def __init__(self, view: ChessView) -> None:
         super().__init__()
         self.view = view
@@ -50,6 +50,8 @@ class ChessInput(discord.ui.Modal, title="Make your move"):
 
     async def on_submit(self, interaction: discord.Interaction) -> discord.Message:
         game = self.view.game
+        if interaction.user!=game.turn:
+            return await interaction.response.send_message("It is not your turn yet!",ephemeral=True)
         from_coord = self.move_from.value.strip().lower()
         to_coord = self.move_to.value.strip().lower()
 
@@ -150,6 +152,7 @@ class BetaChess(Chess):
         self.view = ChessView(self, timeout=timeout)
 
         self.message = await ctx.send(view=from_embed(embed, self.view))
+        self.view.bind_message(self.message)
 
         await self.view.wait()
         return self.message

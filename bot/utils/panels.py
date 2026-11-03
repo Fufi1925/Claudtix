@@ -319,7 +319,7 @@ def embed_sections(embed: discord.Embed) -> tuple[str, list[str], str | None, st
 
 
 def from_embed(embed: discord.Embed | None, view: discord.ui.View | None = None,
-               *, tone: str | None = None) -> "Panel | None":
+               *, tone: str | None = None) -> "discord.ui.LayoutView | None":
     """
     Rebuild a classic embed as a V2 panel, keeping an existing view's
     buttons.
@@ -336,6 +336,8 @@ def from_embed(embed: discord.Embed | None, view: discord.ui.View | None = None,
     sent. The callbacks keep working because they live on the items.
 
     Returns a Panel; the caller sends it as `view=` with no embed.
+    Native game views keep their own controller and lifecycle and are returned
+    unchanged, with their display updated instead of transferring controls.
 
     `embed=None` gives back None rather than raising. Several callers
     build an optional embed -- a greeting can be plain text -- and used
@@ -347,6 +349,7 @@ def from_embed(embed: discord.Embed | None, view: discord.ui.View | None = None,
     """
     if embed is None:
         return None
+    if getattr(view,'_cloudtix_game_view',False):return view.render_embed(embed)
 
     title, sections, image_url, thumb_url = embed_sections(embed)
 
@@ -427,6 +430,7 @@ def from_embeds(embeds, view: discord.ui.View | None = None,
     embeds = [e for e in (embeds or []) if e is not None]
     if not embeds:
         return None
+    if getattr(view,'_cloudtix_game_view',False):return view.render_embeds(embeds)
     if len(embeds) == 1:
         return from_embed(embeds[0], view, tone=tone)
 

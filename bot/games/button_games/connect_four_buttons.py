@@ -61,7 +61,7 @@ class ConnectFourButton(discord.ui.Button["ConnectFourView"]):
             self.view.disable_all()
             self.view.stop()
 
-        return await interaction.response.edit_message(view=from_embed(embed, self.view), content=game.board_string())
+        return await interaction.response.edit_message(view=from_embed(embed, self.view).set_content(game.board_string()))
 
 
 class ConnectFourView(BaseView):
@@ -114,7 +114,8 @@ class BetaConnectFour(ConnectFour):
         self.view = ConnectFourView(self, timeout=timeout)
 
         embed = self.make_embed(status=False)
-        self.message = await ctx.send(content=self.board_string(), view=from_embed(embed, self.view))
+        self.message = await ctx.send(view=from_embed(embed, self.view).set_content(self.board_string()))
+        self.view.bind_message(self.message)
 
         await self.view.wait()
         return self.message
