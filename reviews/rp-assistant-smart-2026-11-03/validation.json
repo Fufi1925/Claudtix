@@ -1,0 +1,19 @@
+{
+  "baseline": "8ca8b1cf602a51552c465f6866ade52f9c40217d",
+  "implementation": "3c1b268c39580fbc3fc97a6388cec8c3ae524fd9",
+  "desktop_only": true,
+  "viewport": [
+    1440,
+    1000
+  ],
+  "locale": "de-DE",
+  "backend_tests": 191,
+  "bff_tests": 20,
+  "starter_tests": 4,
+  "typecheck": "passed",
+  "production_build": "passed",
+  "new_component_lint": "passed",
+  "repository_lint": "legacy ESLint configuration incompatible with installed ESLint 9; see lint.txt",
+  "real_discord_posts": false,
+  "new_secrets": false
+}

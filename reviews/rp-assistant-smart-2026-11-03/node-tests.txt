@@ -1,0 +1,28 @@
+✔ case-menu grants only exact guild dashboard access and signs the current session (30.109117ms)
+✔ server approvals require global permission and do not trust browser actors (3.749379ms)
+✔ unknown shapes, cross-origin writes and large bodies are rejected before forwarding (2.501088ms)
+✔ Claudex requires a session and exact guild dashboard access, no Discord management role (31.509301ms)
+✔ credit approvals require global admin permission, forged browser actor cannot grant credits (3.697201ms)
+✔ Claudex endpoint shapes, same-origin checks, and file upload bounds (5.855151ms)
+✔ bans and foreign guild proof cannot bypass tenant access (0.837912ms)
+✔ Claudex AI test and diagnostic reads require global premium management (7.053636ms)
+✔ Claudex tests reject cross-origin writes, arbitrary subroutes and unsupported methods (1.025991ms)
+✔ free Nicknames uses the exact dashboard grant and signed session without admin rights (38.074676ms)
+✔ removing a link is scoped to the authorized server; extra paths are rejected (6.801503ms)
+✔ same-origin JSON and small payload bounds apply to free Nicknames (9.120259ms)
+✔ RP validators always reauthorize/refetch and session checks run once per HTTP request (33.603336ms)
+✔ the global RP module switch uses the same configured and trusted owner authority (7.108309ms)
+✔ RP module changes still require a session, JSON and same-origin requests (1.56494ms)
+✔ ordinary global admins need actual server management and an authenticated session (1.201351ms)
+✔ configured owners may configure RP without Discord guild management (8.795408ms)
+✔ only trusted bot owner status is accepted as fallback; browser flags do not grant it (1.93605ms)
+✔ RP routes reject arbitrary paths, cross-origin writes and oversized input (2.011122ms)
+✔ RP reads and every mutation receive the session actor, never browser identity (6.358196ms)
+ℹ tests 20
+ℹ suites 0
+ℹ pass 20
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2486.177661

@@ -1,0 +1,9 @@
+test_exact_previous_source_updates_offline_and_private_files_survive (test_cpu_command_release.CommandRelease.test_exact_previous_source_updates_offline_and_private_files_survive) ... ok
+test_package_covers_every_runtime_change_since_the_uploaded_release (test_cpu_command_release.CommandRelease.test_package_covers_every_runtime_change_since_the_uploaded_release) ... ok
+test_starter_has_no_personal_keys_and_preserves_native_runtime_pins (test_cpu_command_release.CommandRelease.test_starter_has_no_personal_keys_and_preserves_native_runtime_pins) ... ok
+test_unknown_source_is_rejected_before_any_files_are_changed (test_cpu_command_release.CommandRelease.test_unknown_source_is_rejected_before_any_files_are_changed) ... ok
+
+----------------------------------------------------------------------
+Ran 4 tests in 38.495s
+
+OK

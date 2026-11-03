@@ -1,0 +1,13 @@
+# RP-Assistent: automatisierte Zuordnungen und Informationssuche
+
+Ausgangsstand: `8ca8b1cf602a51552c465f6866ade52f9c40217d`. Implementierung: `3c1b268c39580fbc3fc97a6388cec8c3ae524fd9`.
+
+`index.html` enthält alle Bilder eingebettet; `pc-review.zip` enthält dieselben vollständigen PC-Bilder, die HTML-Datei und die Prüfprotokolle. Fenster 1440 × 1000, Deutsch, dunkles Design, identische synthetische Ausgangsdaten und vergleichbare Scrollposition. Die tatsächlichen vorherigen und neuen RP-Komponenten wurden in derselben isolierten Vorschau-Shell verwendet. Keine privaten Produktionsdaten oder echten Discord-Screenshots.
+
+Die drei Vergleiche zeigen Einrichtung, Scan/Status und Profile derselben RP-Dashboard-Seite. Die automatische Quelle ist in der neuen Einrichtung sichtbar; der Status berücksichtigt sie zusätzlich zu den bisherigen Kanalquellen. Profile zeigen die Herkunft aus bestätigten Nicknames. Die gemeinsamen synthetischen Ausgangsdaten enthalten eine vorhandene Kontroll-Zuordnung, eine Bestätigung desselben Kontos im Nicknames-Register sowie 284 Log-Nachrichten. Die nachgebildeten API-Antworten berücksichtigen das jeweilige alte/neue Schema: vorher Kontroll-Eigenangabe und eine Kanalquelle, nachher Nicknames-Herkunft und die zusätzliche automatische Quelle. Die React-Komponenten selbst stammen unverändert aus dem angegebenen alten beziehungsweise neuen Quellstand.
+
+Prüfungen: 191 Backend-Tests, 20 BFF-Zugriffstests, vier Infynix-Startertests, TypeScript und vollständiger lokaler Produktionsbuild erfolgreich. Neue Komponente separat mit Next-Flat-ESLint geprüft. Die vorhandene projektweite ESLint-Konfiguration ist mit installiertem ESLint 9 nicht lauffähig; der dokumentierte Konfigurationsfehler ist keine erfolgreiche Lint-Prüfung. Browser: deutsche/englische Quellkarte, Herkunft, Anzahl und Scan-Zählung, keine Browser-Ausnahmen.
+
+Die Backend-Tests prüfen echte SQLite-Transaktionen mit Discord-/HTTP-Test-Doubles: Live-Zuordnung in beide Richtungen, Server-Isolation, Änderungen/Löschungen während einer Anfrage, Vorrang manueller Korrekturen, keine Wiederherstellung entfernter RP-Profile, Konflikte zwischen Quellen, automatischer Start nur beim Aktivieren, Nicknames ohne zusätzliche Kanalquellen, offizielle Roblox-Namensaktualisierung, getrennte Aktionszahlen und Fakten-/Wissenssuche bei KI-Ausfall. Keine echten Discord-Nachrichten oder Spielaktionen zum Testen ausgelöst.
+
+Beim Hauptbot die separat bereitgestellte neue `start.py` einsetzen und neu starten. Keine neuen Secrets erforderlich. Anleitung: `docs/rp-assistant-smart.md`. Der veröffentlichte Website-Stand allein aktualisiert die Discord-Laufzeit nicht.

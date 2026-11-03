@@ -1,0 +1,1 @@
+New identity source component: no lint errors or warnings.

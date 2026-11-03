@@ -1,0 +1,15 @@
+{
+  "viewport": {
+    "width": 1440,
+    "height": 1000
+  },
+  "locale": "de-DE",
+  "fixture": "synthetic API data; real previous/current RP components; no real Discord posts",
+  "checks": [
+    "Automatic Nicknames association source, count and provenance visible",
+    "Scan displays automatic registry alongside history progress",
+    "Imported profile clearly marked as confirmed self-report",
+    "English source card and setup copy render correctly"
+  ],
+  "errors": []
+}
