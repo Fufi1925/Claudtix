@@ -114,6 +114,7 @@ async def _payload(bot, guild, settings: dict, *, premium: bool) -> dict:
         "can_manage_channels": can_manage,
         "bot_administrator": bot_permissions.administrator(guild),
         "warning": ("Dem Bot fehlt „Administrator“. Bitte die Bot-Rolle entsprechend freigeben." if not can_manage
+            else "Für reine Statistikkanäle benötigt der Bot „Mitglieder verschieben“, um auch Administratoren automatisch zu trennen." if not getattr(guild.me.guild_permissions,'move_members',False)
             else "Die Kategorie-Berechtigungen blockieren einige Statistikkanäle. Erlaube dem Bot dort Kanal sehen, Verbinden und Kanäle verwalten; danach werden sie automatisch weiter aktualisiert." if blocked_channels else ""),
         "custom_counters": counters,
         "custom_limit": store.MAX_CUSTOM_COUNTERS,

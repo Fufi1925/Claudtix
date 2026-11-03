@@ -119,6 +119,10 @@ async def _ensure(db: aiosqlite.Connection) -> None:
 
 async def _initialize_schema(db: aiosqlite.Connection) -> None:
     await db.execute("BEGIN IMMEDIATE")
+    await db.execute('''CREATE TABLE IF NOT EXISTS team_stat_panels(
+        guild_id INTEGER NOT NULL,channel_id INTEGER NOT NULL,role_id INTEGER NOT NULL,
+        message_id INTEGER NOT NULL,updated_at REAL NOT NULL,retry_at REAL NOT NULL DEFAULT 0,
+        PRIMARY KEY(guild_id,channel_id,role_id))''')
     await db.execute("CREATE TABLE IF NOT EXISTS server_stats_rename_budget (channel_id INTEGER PRIMARY KEY, attempts TEXT NOT NULL, updated_at REAL NOT NULL)")
     await db.execute("""CREATE TABLE IF NOT EXISTS server_stats_styles (
         guild_id INTEGER NOT NULL, kind TEXT NOT NULL, name TEXT NOT NULL,

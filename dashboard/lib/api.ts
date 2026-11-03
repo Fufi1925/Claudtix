@@ -743,6 +743,7 @@ export const api = {
   assignPremiumSlot: (guildId: string) => request<any>("/premium/slots/assign", { method: "POST", body: JSON.stringify({ guild_id: guildId }) }),
   releasePremiumSlot: (slotNo: number) => request<any>(`/premium/slots/${slotNo}/release`, { method: "POST", body: "{}" }),
   getServerPremium: (guildId: string) => request<any>(`/premium/server/${guildId}`),
+  setServerBranding: (guildId:string,showBanner:boolean) => request<{show_banner:boolean;effective:boolean;customizable:boolean}>(`/premium/server/${guildId}/branding`,{method:"POST",body:JSON.stringify({show_banner:showBanner})}),
   setServerPremiumExpiryAction: (guildId: string, action: "keep" | "disable") => request<any>(`/premium/server/${guildId}/expiry-action`, { method: "POST", body: JSON.stringify({ action }) }),
   dismissPremiumNotice: () => request<any>("/premium/notice/dismiss", { method: "POST", body: "{}" }),
   getPremiumV2Accounts: () => request<any>("/premium/accounts-v2"),

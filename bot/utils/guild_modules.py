@@ -49,7 +49,7 @@ RUNTIME_ALIASES = {
     "logging": "logging", "antinuke": "antinuke", "automod": "automod",
     "honeypot": "honeypot", "verification": "verification", "emergency": "emergency",
     "jail": "jail", "nightmode": "nightmode", "applications": "applications",
-    "joindm": "joindm", "supportqueue": "supportqueue", "server_stats": "server-stats",
+    "joindm": "joindm", "supportqueue": "supportqueue", "server_stats": "server-stats", "team_stats": "server-stats",
     "selfroles": "reactionroles", "verify": "verification", "backup": "backup",
 }
 

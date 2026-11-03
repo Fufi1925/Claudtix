@@ -97,3 +97,12 @@ Beispiel:
 - Dashboard-Seiten nur aufnehmen bzw. ändern, wenn sie zum jeweiligen Auftrag
   gehören. Falls ein vorheriger Stand nicht ausführbar ist, die Lücke offen
   benennen, statt einen Vergleich zu erfinden.
+
+# Serverweite Werbebanner-Einstellung
+
+- Der globale Banner-Schalter im Server-Premium-Tab gilt für alle Module über
+  die gemeinsame Discord-Transportschicht. Neue Module dürfen ihn nicht umgehen.
+- Bei serverbezogenen DMs `_cloudtix_guild_id` an der Ansicht setzen. Nur eigene
+  CloudTIX-Werbemedien entfernen; Benutzerbilder, Anhänge und Callback-IDs erhalten.
+- Nur aktives Server-Premium erlaubt das Abschalten. Einzelne Modulwünsche und
+  historische Nachrichten ohne gespeicherte Referenz nicht eigenmächtig ersetzen.

@@ -4,9 +4,10 @@ import { DashboardPrimaryAction } from "@/components/dashboard/dashboard-page-he
 import { websiteLocale, useWebsiteLocale } from "@/lib/i18n/locale";
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { ArrowRight, BadgeCheck, Bot, Check, Clock3, Crown, Database, Loader2, Lock, Power, RefreshCw, Server, ShieldCheck, Snowflake, Sparkles, Users } from "lucide-react";
+import { ArrowRight, BadgeCheck, Bot, Check, Clock3, Crown, Database, Loader2, Lock, Megaphone, Power, RefreshCw, Server, ShieldCheck, Snowflake, Sparkles, Users } from "lucide-react";
 import { toast } from "sonner";
 import { api } from "@/lib/api";
+import {useLanguage} from "@/lib/i18n/LanguageContext";
 
 const FEATURES = [
   [Bot, "Server-Design", "Ein eigenes Profil mit Namen, Avatar und Banner.", "design"],
@@ -21,6 +22,8 @@ const daysLeft = (value?: number | null) => value ? Math.max(0, Math.ceil((value
 
 export function ServerPremiumPanel({ guildId }: { guildId: string }) {
   useWebsiteLocale();
+  const {language}=useLanguage();
+  const t=(de:string,en:string)=>language==="de"?de:en;
   const [state, setState] = useState<any>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -34,6 +37,15 @@ export function ServerPremiumPanel({ guildId }: { guildId: string }) {
     try { await api.setServerPremiumExpiryAction(guildId, action); await load(); toast.success("Ablaufverhalten gespeichert."); }
     catch (cause: any) { toast.error(cause?.message || "Speichern fehlgeschlagen."); }
     finally { setBusy(false); }
+  };
+  const setBanner=async(show:boolean)=>{
+    setBusy(true);
+    try {
+      const branding=await api.setServerBranding(guildId,show);
+      setState((previous:any)=>previous?{...previous,branding}:previous);
+      toast.success(t("Banner-Einstellung gespeichert.","Banner preference saved."));
+    }catch(cause:unknown){toast.error(cause instanceof Error?cause.message:t("Speichern fehlgeschlagen.","Could not save."));}
+    finally{setBusy(false);}
   };
   if (!state && !error) return <div className="grid min-h-64 place-items-center"><Loader2 aria-label="Premium wird geladen" className="h-6 w-6 animate-spin text-neutral-400" /></div>;
   if (!state) return <section className="cloudtix-settings-card text-center"><Crown className="mx-auto h-8 w-8 text-slate-500" /><h2 className="mt-4 text-xl">Premium nicht erreichbar</h2><p className="mt-2 text-sm text-slate-400">{error}</p><button onClick={() => void load()} className="cloudtix-workspace-action mt-5">Erneut laden</button></section>;
@@ -50,6 +62,11 @@ export function ServerPremiumPanel({ guildId }: { guildId: string }) {
       <section className="cloudtix-settings-card cloudtix-premium-membership"><span className="cloudtix-premium-emblem"><Crown size={26} /></span><div><p className="cloudtix-workspace-eyebrow">SERVER-MITGLIEDSCHAFT</p><h2>{state.guild_name || "Dein Server"}</h2><span className="cloudtix-settings-badge" data-active={String(Boolean(access))}><i />{label}</span><p>{state.tester_access ? "Du kannst Premium- und Early-Access-Funktionen auf deinen berechtigten Servern konfigurieren. Weise einen Premiumplatz zu, damit Serverfunktionen auch im Bot-Betrieb freigeschaltet sind." : state.active ? "Deine Community hat Zugriff auf die Premium-Funktionen." : state.frozen ? "Deine Einrichtung läuft weiter. Verlängere Premium, um sie wieder zu bearbeiten." : "Schalte zusätzliche Möglichkeiten für deine Community frei."}</p></div><Link href="/dashboard/premium" className="cloudtix-workspace-action">{state.active ? "Premium verwalten" : state.frozen ? "Premium verlängern" : "Premiumplatz zuweisen"}<ArrowRight size={15} /></Link></section>
       <section className="cloudtix-settings-card cloudtix-premium-duration"><Clock3 size={19} /><p>Deine Laufzeit</p><strong>{state.lifetime ? "∞" : state.active ? remaining : "—"}</strong><span>{state.via_tester ? "Solange die Tester-Rolle besteht" : state.lifetime ? "Lebenslang" : state.active ? "Tage verbleibend" : "Keine aktive Laufzeit"}</span>{state.active && !state.lifetime && <div className="cloudtix-workspace-progress-track" role="progressbar" aria-label="Verbleibende Premium-Laufzeit" aria-valuenow={Math.round(progress)} aria-valuemin={0} aria-valuemax={100}><div style={{ width: `${progress}%` }} /></div>}<small>{state.via_tester ? "Tester-Freischaltung für diesen Server" : state.lifetime ? "Ohne Ablaufdatum" : state.expires_at ? `Bis ${date(state.expires_at)}` : "Einlösen über dein Premium-Konto"}</small></section>
     </div>
+    <section className="cloudtix-settings-card" data-server-branding="">
+      <div className="cloudtix-settings-card-title"><span><Megaphone size={18}/></span><div><h2>{t("CloudTIX-Werbebanner","CloudTIX advertising banners")}</h2><p>{t("Ein Schalter für alle Module auf diesem Server.","One setting for every module on this server.")}</p></div></div>
+      <label className="flex items-center justify-between gap-6 py-3"><span><strong className="text-sm">{t("Werbebanner anzeigen","Show advertising banners")}</strong><span className="mt-1 block text-sm text-neutral-400">{t("Ausschalten blendet die CloudTIX-Werbebilder in neuen und aktualisierten Modulnachrichten aus.","Turn off CloudTIX advertising images in new and updated module messages.")}</span></span><input type="checkbox" role="switch" aria-label={t("CloudTIX-Werbebanner anzeigen","Show CloudTIX advertising banners")} checked={state.branding?.effective??true} disabled={busy||!state.branding?.customizable} onChange={event=>void setBanner(event.target.checked)} className="h-5 w-5 shrink-0 accent-white"/></label>
+      <p className="text-sm text-neutral-400">{state.branding?.customizable?t("Deine einzelnen Moduleinstellungen bleiben erhalten. Bereits versendete, unveränderte Nachrichten behalten ihren bisherigen Inhalt.","Individual module preferences are preserved. Existing messages keep their content until updated."):t("Zum Ändern ist aktives Server-Premium erforderlich.","Active server Premium is required to change this setting.")}</p>
+    </section>
     <div className="cloudtix-settings-grid">
       <section className="cloudtix-settings-card"><div className="cloudtix-settings-card-title"><span><Server size={18} /></span><div><h2>Deine Zuweisung</h2><p>Premium gehört zu diesem Server.</p></div></div><dl className="cloudtix-settings-details"><div><dt>Serverplatz</dt><dd>{state.direct_admin_grant ? "Direkte Admin-Freigabe" : state.assigned ? `${state.slot_no} von 3` : "Noch nicht zugewiesen"}</dd></div><div><dt>Premium-Konto</dt><dd data-no-translate>{state.account_user_name || "Nicht zugeordnet"}</dd></div><div><dt>Zugewiesen am</dt><dd>{date(state.assigned_at)}</dd></div><div><dt>Funktionszugang</dt><dd>{state.runtime ? "Verfügbar" : "Noch nicht aktiviert"}</dd></div></dl>{state.account_user_avatar && <img className="mt-4 h-9 w-9 rounded-xl object-cover" src={state.account_user_avatar} alt="Profilbild des Premium-Kontos" />}</section>
       <section className="cloudtix-settings-card"><div className="cloudtix-settings-card-title"><span><BadgeCheck size={18} /></span><div><h2>Ein Konto. Drei Serverplätze.</h2><p>Verwalte deine Mitgliedschaft an einem Ort.</p></div></div><div className="cloudtix-settings-feature-list"><div><Check size={17} /><span><strong>Serverbezogener Zugang</strong><small>Für alle mit Dashboard-Zugriff. Owner-Berechtigungen gelten weiterhin.</small></span></div><div><Check size={17} /><span><strong>Deine Einrichtung bleibt erhalten</strong><small>Gespeicherte Einstellungen werden bei einem Ablauf nicht gelöscht.</small></span></div><div><Clock3 size={17} /><span><strong>30 Tage Cooldown beim Entfernen</strong><small>Die Sperre gilt für den freigegebenen Platz. Andere Plätze bleiben verfügbar.</small></span></div></div></section>

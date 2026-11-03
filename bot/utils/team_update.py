@@ -339,7 +339,7 @@ async def announce(bot, guild, action: str, settings: dict, templates: dict,
             dateien.append(discord.File(FOOTER))
         karte = TeamUpdateCard(
             titel,
-            text, language=guild_locale.language(guild.id),
+            text, language=guild_locale.language(guild.id), guild_id=guild.id,
             accent=int(vorlage.get("colour", store.DEFAULT_COLOURS.get(action, 0x3B82F6))),
             thumbnail_url=bilder.get("thumbnail"), image_url=bilder.get("image"),
             show_banner=show_banner,
@@ -387,7 +387,7 @@ async def send_dm(bot, guild, member, action: str, templates: dict, values: dict
         if show_banner:
             dateien.append(discord.File(FOOTER))
         await nutzer.send(view=TeamUpdateCard(titel, text,
-            language=guild_locale.language(guild.id),
+            language=guild_locale.language(guild.id), guild_id=guild.id,
             accent=int(vorlage.get("colour", store.DEFAULT_COLOURS.get(action, 0))),
             thumbnail_url=bilder.get("thumbnail"), image_url=bilder.get("image"), show_banner=show_banner),
             files=dateien, allowed_mentions=discord.AllowedMentions.none())

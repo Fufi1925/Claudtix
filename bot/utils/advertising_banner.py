@@ -5,6 +5,9 @@ import json
 import logging
 import threading
 import time
+import copy
+import re
+from urllib.parse import urlsplit
 
 FILENAME = "support-footer.gif"
 FOOTER = Path(__file__).resolve().parents[1] / "assets" / FILENAME
@@ -14,6 +17,87 @@ PUBLIC_URL = f"https://cloudtix.vercel.app/{FILENAME}?v={REVISION}"
 _limited = {}
 _limit_lock = threading.Lock()
 _log = logging.getLogger(__name__)
+
+
+def _own_file(file):
+    try:return file.filename==FILENAME and Path(file.fp.name).resolve()==FOOTER.resolve()
+    except (AttributeError,TypeError,ValueError):return False
+
+
+def _has_banner(kwargs):
+    # Defers, modals and ordinary replies must not wait for a Premium DB read.
+    if any(_own_file(file) for file in kwargs.get('files') or []):return True
+    values=[json.dumps(kwargs[key]) for key in ('json','payload') if isinstance(kwargs.get(key),dict)]
+    values.extend(str(part.get('value','')) for key in ('form','multipart') for part in kwargs.get(key) or [] if part.get('name')=='payload_json')
+    return any(FILENAME in value or 'banner_cloudtix_nur_wolken_weiss.gif' in value for value in values)
+
+
+def without_banner(kwargs):
+    """Remove only shipped advertising media, preserving user files/callbacks.
+
+    Operate on wire copies, never the live View: turning advertising back on
+    can reuse the original panel and its callbacks. Mixed uploads retain their
+    contents and get the correct Discord multipart/attachment indices.
+    """
+    files=kwargs.get('files') or []
+    removed={i for i,file in enumerate(files) if _own_file(file)}
+    def advertisement(url):
+        if not isinstance(url,str):return False
+        if url==ATTACHMENT_URL:return bool(removed)
+        parsed=urlsplit(url)
+        return parsed.scheme=='https' and parsed.hostname in {'cloudtix.vercel.app','cloudtix-kostenlos.vercel.app'} and parsed.path in {'/support-footer.gif','/banner_cloudtix_nur_wolken_weiss.gif'}
+    def components(rows):
+        result=[]
+        for row in rows:
+            item=copy.deepcopy(row)
+            if item.get('type')==12:
+                item['items']=[entry for entry in item.get('items',[]) if not advertisement(entry.get('media',{}).get('url'))]
+                if not item['items']:
+                    if result and result[-1].get('type')==14:result.pop()
+                    continue
+            if isinstance(item.get('components'),list):
+                item['components']=components(item['components'])
+                if not item['components'] and item.get('type') in {1,17}:continue
+            result.append(item)
+        return result
+    mapping={old:new for new,old in enumerate(i for i in range(len(files)) if i not in removed)}
+    def payload(value):
+        result=copy.deepcopy(value)
+        if isinstance(result.get('data'),dict):result['data']=payload(result['data'])
+        if isinstance(result.get('components'),list):
+            result['components']=components(result['components'])
+            if not result['components'] and result.get('flags',0)&32768:
+                result['components']=[{'type':10,'content':'-# CloudTIX'}]
+        for embed in result.get('embeds',[]):
+            if advertisement(embed.get('image',{}).get('url')):embed.pop('image',None)
+        if removed and isinstance(result.get('attachments'),list):
+            attachments=[]
+            for entry in result['attachments']:
+                identifier=str(entry.get('id',''))
+                if identifier.isdigit() and int(identifier) in removed:continue
+                if identifier.isdigit() and int(identifier) in mapping:entry['id']=mapping[int(identifier)]
+                attachments.append(entry)
+            result['attachments']=attachments
+        return result
+    result=dict(kwargs)
+    for key in ('json','payload'):
+        if isinstance(result.get(key),dict):result[key]=payload(result[key])
+    for key in ('form','multipart'):
+        if not result.get(key):continue
+        parts=[];wire=None
+        for part in result[key]:
+            if part.get('name')=='payload_json':
+                wire=payload(json.loads(part['value']));parts.append(dict(part,value=json.dumps(wire)));continue
+            match=re.fullmatch(r'files\[(\d+)\]',part.get('name',''))
+            if match and int(match[1]) in removed:continue
+            if match and int(match[1]) in mapping:part=dict(part,name=f'files[{mapping[int(match[1])]}]')
+            parts.append(part)
+        if removed and len(removed)==len(files) and wire is not None:
+            result.pop(key);result.pop('files',None)
+            result['payload' if key=='multipart' else 'json']=wire
+        else:result[key]=parts
+    if removed and 'files' in result:result['files']=[file for i,file in enumerate(files) if i not in removed]
+    return result
 
 
 def _without_upload(kwargs):
@@ -69,6 +153,9 @@ def _without_upload(kwargs):
 async def request(original, route, *, guild_id=None, **kwargs):
     """400001 restricts guild uploads, not channel access or ordinary messages."""
     from discord import HTTPException
+    if guild_id and route.method in {'POST','PATCH'} and _has_banner(kwargs) and (any(part in route.path for part in ('/messages','/callback')) or route.path.startswith('/webhooks/')):
+        from utils import banner_policy
+        if not await banner_policy.visible(guild_id):kwargs=without_banner(kwargs)
     alternate = _without_upload(kwargs)
     now = time.monotonic()
     with _limit_lock:

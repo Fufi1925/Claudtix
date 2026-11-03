@@ -31,3 +31,25 @@ keine Kanal- oder DM-Verläufe durchsucht und keine alten Meldungen erneut gesen
 Die Animation behält 20 unterschiedliche Bilder mit je 100 ms und Endlosschleife;
 nur der Hintergrund ist transparent. Logo, Schrift und animierte Linien bleiben
 sichtbar. Die Akzentfarben anderer Module werden dadurch nicht verändert.
+
+## Globaler Premium-Schalter
+
+Unter **Server → Premium → CloudTIX-Werbebanner** gibt es einen übergeordneten
+Schalter. Nur aktives Premium dieses Servers erlaubt das Abschalten; ein
+Dashboard-Testerzugang ohne Server-Freischaltung reicht nicht. Bei Ablauf wird
+die Werbung wieder eingeblendet, auch wenn eingefrorene Module weiterlaufen.
+
+„Aus“ entfernt ausschließlich die ausgelieferten CloudTIX-Werbebilder aus neuen
+und aktualisierten Modulnachrichten, einschließlich zugehöriger DMs. Eigene
+Bilder, Dateien, Buttons, Erwähnungsregeln und Nachrichten-IDs bleiben erhalten.
+„An“ erlaubt die Banner wieder; einzelne Modul-Einstellungen werden nicht
+überschrieben. Historische Nachrichten werden dafür nicht durchsucht oder neu
+gesendet. Sie behalten ihren Inhalt, bis das jeweilige Modul sie aktualisiert.
+
+Die gemeinsame Discord-Transportschicht berücksichtigt den Schalter auch bei
+Components V2, Embeds, Interaktionsantworten, Webhooks und gemischten Uploads.
+Nur die eigene Bannerdatei wird entfernt; übrige Upload-Indices werden korrekt
+neu zugeordnet. Eigene Benutzerdateien mit demselben Dateinamen bleiben erhalten.
+Bei serverbezogenen DMs muss die Ansicht `_cloudtix_guild_id` setzen, damit die
+Einstellung des auslösenden Servers greift. Der Premium- und Konfigurationscache
+wird beim Speichern sofort erneuert und ansonsten höchstens 30 Sekunden benutzt.

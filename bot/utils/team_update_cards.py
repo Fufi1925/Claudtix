@@ -5,9 +5,10 @@ from utils.advertising_banner import FOOTER, ATTACHMENT_URL
 
 
 class TeamUpdateCard(discord.ui.LayoutView):
-    def __init__(self, title, text, *, language, accent, thumbnail_url=None, image_url=None, show_banner=True):
+    def __init__(self, title, text, *, language, accent, thumbnail_url=None, image_url=None, show_banner=True, guild_id=None):
         super().__init__(timeout=None)
         self._university_dm_branded = True
+        self._cloudtix_guild_id = guild_id
         heading = discord.ui.TextDisplay('## ' + title) if title else None
         body = discord.ui.TextDisplay(text or '—')
         if thumbnail_url:

@@ -270,6 +270,20 @@ async def server_premium_state(guild_id: int, actor: str = "", bot: "universityb
     owner = (bot.get_user(int(state["account_user_id"])) or guild.get_member(int(state["account_user_id"]))) if state.get("account_user_id") else None
     state["account_user_name"] = owner.display_name if owner else None
     state["account_user_avatar"] = str(owner.display_avatar.url) if owner else None
+    state["branding"] = await asyncio.to_thread(premium_membership.branding_state, guild_id)
+    return state
+
+
+@router.post('/server/{guild_id}/branding',summary='Server-wide advertising banner preference')
+async def server_branding(guild_id:int,data:dict,bot: "universitybot" = Depends(get_bot)):
+    if bot.get_guild(guild_id) is None:raise HTTPException(404,'Server unavailable.')
+    if set(data)-{'show_banner','actor'} or type(data.get('show_banner')) is not bool:
+        raise HTTPException(400,'show_banner must be a boolean.')
+    try:state=await asyncio.to_thread(premium_membership.set_branding,guild_id,data['show_banner'])
+    except PermissionError:raise HTTPException(403,'Active server Premium is required.') from None
+    from utils import banner_policy
+    banner_policy.invalidate(guild_id,state)
+    await feature_audit.log_action('premium_branding_changed',actor=str(data.get('actor','')),guild_id=guild_id,detail=f"show_banner={state['show_banner']}")
     return state
 
 

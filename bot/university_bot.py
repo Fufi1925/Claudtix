@@ -193,8 +193,12 @@ async def update_stats():
                 from utils import server_stats_store
                 from utils.discord_updates import rename_counter
                 for channel, wanted in ((server_channel, f"Servers: {servers}"), (user_channel, f"Users: {users}")):
-                    if channel is None or channel.name == wanted:
+                    if channel is None:
                         continue
+                    stats_cog=client.get_cog('ServerStats')
+                    if stats_cog is not None and isinstance(channel,discord.VoiceChannel):
+                        await stats_cog._protect_counter(channel)
+                    if channel.name == wanted:continue
                     # The configurable statistics feature owns its channel's
                     # label. The legacy global counter must not rename it back.
                     if await server_stats_store.manages_counter(channel.guild.id, channel.id):

@@ -49,6 +49,10 @@ def _initialize() -> None:
           PRIMARY KEY(user_id, slot_no)
         );
         CREATE INDEX IF NOT EXISTS premium_slots_guild ON premium_slots(guild_id);
+        CREATE TABLE IF NOT EXISTS premium_branding (
+          guild_id INTEGER PRIMARY KEY, show_banner INTEGER NOT NULL DEFAULT 1,
+          updated_at REAL NOT NULL
+        );
         CREATE TABLE IF NOT EXISTS premium_slot_cooldowns (
           user_id TEXT NOT NULL, slot_no INTEGER NOT NULL,
           released_at INTEGER NOT NULL, available_at INTEGER NOT NULL,
@@ -468,6 +472,26 @@ def runtime_guilds() -> tuple[set[int], dict[int, int | None]]:
 
 def configurable_guild(guild_id: int) -> bool:
     return bool(guild_status(guild_id).get("configurable"))
+
+
+def branding_state(guild_id: int) -> dict:
+    state=guild_status(guild_id)
+    with _connect() as db:
+        row=db.execute('SELECT show_banner FROM premium_branding WHERE guild_id=?',(guild_id,)).fetchone()
+    available=bool(state.get('configurable'))
+    selected=bool(row['show_banner']) if row else True
+    return dict(show_banner=selected,effective=selected or not available,customizable=available,
+                expires_at=state.get('expires_at'))
+
+
+def set_branding(guild_id: int, show_banner: bool) -> dict:
+    if type(show_banner) is not bool:raise ValueError('show_banner must be a boolean')
+    if not configurable_guild(guild_id):raise PermissionError('Server Premium is required')
+    with _connect() as db:
+        db.execute('INSERT INTO premium_branding VALUES(?,?,?) ON CONFLICT(guild_id) DO UPDATE SET show_banner=excluded.show_banner,updated_at=excluded.updated_at',
+                   (guild_id,show_banner,time.time()))
+        db.commit()
+    return branding_state(guild_id)
 
 
 def list_requests() -> list[dict[str, Any]]:

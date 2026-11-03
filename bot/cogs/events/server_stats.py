@@ -106,6 +106,7 @@ class ServerStats(Cog):
                 me, overwrite=overwrite,
                 reason="CloudTIX: Zugriff auf eigenen Statistikkanal nach Kategorieänderung wiederherstellen",
             )
+        await self._protect_counter(channel)
         if channel.name != wanted:
             # Discord permits very few channel renames in a rolling window.
             # Gateway bursts keep the latest count; periodic refresh retries
@@ -122,6 +123,33 @@ class ServerStats(Cog):
                 self._rename_after.popitem(last=False)
             from utils.discord_updates import rename_counter
             await rename_counter(channel, wanted, reason="Server-Stats aktualisiert")
+
+    async def _protect_counter(self,channel):
+        """Only managed counters: deny member/role bypasses, preserve visibility."""
+        guild=channel.guild;me=guild.me
+        targets=dict(channel.overwrites)
+        targets.setdefault(guild.default_role,channel.overwrites_for(guild.default_role))
+        for target,overwrite in targets.items():
+            if getattr(target,'id',None)==me.id:continue
+            if overwrite.connect is True or target==guild.default_role and overwrite.connect is not False:
+                overwrite.connect=False
+                await channel.set_permissions(target,overwrite=overwrite,reason='CloudTIX: Statistikkanal ist nur eine Anzeige')
+        own=channel.overwrites_for(me)
+        if own.connect is not True or own.view_channel is not True or own.manage_channels is not True:
+            own.connect=True;own.view_channel=True;own.manage_channels=True
+            await channel.set_permissions(me,overwrite=own,reason='CloudTIX: Bot-Zugriff zum Aktualisieren des Statistikkanals')
+        # Administrator bypasses all Discord overwrites. Disconnect any
+        # occupant, including admins and bots, instead of claiming otherwise.
+        for member in list(channel.members):await self._remove_counter_member(member,channel)
+
+    async def _remove_counter_member(self,member,channel):
+        current=getattr(getattr(member,'voice',None),'channel',None)
+        if current is None or current.id!=channel.id:return
+        try:await member.move_to(None,reason='CloudTIX: Statistikkanäle können nicht als Sprachkanäle verwendet werden')
+        except discord.HTTPException as error:
+            if not hasattr(self,'_faults'):self._faults=Faults()
+            if self._faults.failed(('counter-join',channel.id,member.id),(type(error).__name__,getattr(error,'status',None))):
+                print(f'[server_stats] Statistikkanal {channel.id}: Mitglieder verschieben erforderlich ({type(error).__name__})')
 
     async def _update_counter(self, channel, wanted: str, errors: list) -> None:
         if not hasattr(self, '_faults'):
@@ -355,6 +383,16 @@ class ServerStats(Cog):
     async def on_presence_update(self, before, after):
         if not after.bot and (str(before.status) == "offline") != (str(after.status) == "offline"):
             self.schedule(after.guild)
+
+    @commands.Cog.listener()
+    async def on_voice_state_update(self,member,before,after):
+        channel=after.channel
+        if channel is None or getattr(before.channel,'id',None)==channel.id:return
+        from utils.custom_bots import owns
+        if not owns(member.guild.id,getattr(getattr(self.client,'user',None),'id',None)):return
+        from utils import bot_settings
+        legacy={bot_settings.get_int('stats_server_channel'),bot_settings.get_int('stats_user_channel')}
+        if channel.id in legacy or await store.manages_counter(member.guild.id,channel.id):await self._remove_counter_member(member,channel)
 
     @tasks.loop(minutes=10)
     async def refresh_loop(self):

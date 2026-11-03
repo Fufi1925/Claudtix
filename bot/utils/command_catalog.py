@@ -75,6 +75,7 @@ KATEGORIEN: dict[str, tuple[str, int]] = {
     "ImageCommands": ("Werkzeuge", 7),
     "Timer": ("Werkzeuge", 7),
     "Stats": ("Werkzeuge", 7),
+    "TeamStats": ("Werkzeuge", 7),
     "TopCheck": ("Werkzeuge", 7),
     "NoPrefix": ("Rollen", 6),
     "VanityRoles": ("Rollen", 6),

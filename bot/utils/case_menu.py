@@ -75,6 +75,7 @@ def card(case, config=None, *, dm=False):
     view = discord.ui.LayoutView(timeout=None)
     view._university_dm_custom_copy = True
     view._university_dm_branded = True
+    view._cloudtix_guild_id = gid
     view.add_item(box)
     return view
 

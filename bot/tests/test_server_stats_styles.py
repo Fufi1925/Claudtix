@@ -75,6 +75,13 @@ class CounterStyles(unittest.IsolatedAsyncioTestCase):
             create_voice_channel=AsyncMock(return_value=self.channel),
             get_role=lambda value: None,
         )
+        self.guild.me.id=200
+        self.guild.me.guild_permissions.move_members=True
+        self.channel.guild=self.guild
+        self.channel.members=[]
+        self.channel.overwrites={self.guild.default_role:discord.PermissionOverwrite(connect=False),self.guild.me:discord.PermissionOverwrite(connect=True,view_channel=True,manage_channels=True)}
+        self.channel.overwrites_for=lambda target:__import__('copy').copy(self.channel.overwrites.get(target,discord.PermissionOverwrite()))
+        self.channel.set_permissions=AsyncMock()
         self.cog = cog_module.ServerStats.__new__(cog_module.ServerStats)
         self.cog._locks = {}
         self.cog.client = object()
@@ -309,6 +316,40 @@ class CounterStyles(unittest.IsolatedAsyncioTestCase):
         }
         return discord.Guild(state=state, data=data), state
 
+
+    async def test_explicit_role_and_member_connect_allow_are_revoked_only_on_counter(self):
+        guild,state=self.category_guild()
+        channel=guild.get_channel(400)
+        guild._add_member(discord.Member(data={'user':{'id':'201','username':'Member','discriminator':'0','avatar':None},'roles':[],'flags':0},guild=guild,state=state))
+        channel._fill_overwrites({'permission_overwrites':[
+            {'id':'100','type':0,'allow':'0','deny':'0'},
+            {'id':'600','type':0,'allow':str(discord.Permissions(connect=True,view_channel=True).value),'deny':'0'},
+            {'id':'201','type':1,'allow':str(discord.Permissions(connect=True).value),'deny':'0'},
+            {'id':'200','type':1,'allow':str(discord.Permissions(connect=True,view_channel=True,manage_channels=True).value),'deny':'0'}]})
+        await self.cog._protect_counter(channel)
+        role=next(c for c in state.http.edit_channel_permissions.await_args_list if c.args[1]==600)
+        self.assertTrue(discord.Permissions(int(role.args[3])).connect)
+        self.assertTrue(discord.Permissions(int(role.args[2])).view_channel)
+        member=next(c for c in state.http.edit_channel_permissions.await_args_list if c.args[1]==201)
+        self.assertTrue(discord.Permissions(int(member.args[3])).connect)
+        self.assertNotIn(401,[c.args[0] for c in state.http.edit_channel_permissions.await_args_list])
+
+    async def test_statistics_join_disconnects_admin_but_not_other_voice_channels(self):
+        guild,state=self.category_guild();await store.set_channel(100,'humans',400)
+        channel=guild.get_channel(400)
+        member=types.SimpleNamespace(id=999,guild=guild,voice=types.SimpleNamespace(channel=channel),move_to=AsyncMock(),guild_permissions=discord.Permissions(administrator=True))
+        self.cog.client=types.SimpleNamespace(user=types.SimpleNamespace(id=200))
+        from utils import custom_bots
+        with patch.object(custom_bots,'owns',return_value=True):
+            await self.cog.on_voice_state_update(member,types.SimpleNamespace(channel=None),types.SimpleNamespace(channel=channel))
+            member.move_to.assert_awaited_once()
+            member.move_to.reset_mock();other=guild.get_channel(401);member.voice.channel=other
+            await self.cog.on_voice_state_update(member,types.SimpleNamespace(channel=None),types.SimpleNamespace(channel=other))
+            member.move_to.assert_not_awaited()
+            # A delayed old event must not disconnect someone already moved elsewhere.
+            await self.cog._remove_counter_member(member,channel)
+            member.move_to.assert_not_awaited()
+
     async def test_category_channel_keeps_id_category_and_position(self):
         guild, state = self.category_guild()
         await store.set_channel(100, "humans", 400)
@@ -326,7 +367,9 @@ class CounterStyles(unittest.IsolatedAsyncioTestCase):
         self.assertEqual((await store.get(100))["humans_channel_id"], 400)
         self.assertEqual(guild.get_channel(400).category_id, 300)
         self.assertEqual(guild.get_channel(400).position, 2)
-        state.http.edit_channel_permissions.assert_not_awaited()
+        self.assertEqual(state.http.edit_channel_permissions.await_count,2)
+        targets=[call.args[1] for call in state.http.edit_channel_permissions.await_args_list]
+        self.assertEqual(targets,[100,200])
 
     async def test_category_deny_repairs_only_bot_overwrite(self):
         guild, state = self.category_guild(deny_manage=True)
@@ -448,7 +491,7 @@ class CounterStyles(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(result["errors"], [400])
         self.assertEqual(calls, [401])
         self.assertEqual((await store.get(100))["humans_channel_id"], 400)
-        state.http.edit_channel_permissions.assert_not_awaited()
+        self.assertTrue(all(call.args[0]!=400 for call in state.http.edit_channel_permissions.await_args_list))
         result = await route._payload(
             self.bot, guild, await store.get(100), premium=False
         )
