@@ -46,11 +46,14 @@ async def linked_actor(db, gid, event):
     rows = await (await db.execute(f'''SELECT p.* FROM rp_profiles p WHERE guild_id=? AND {field}=?
         AND NOT EXISTS(SELECT 1 FROM rp_erased e WHERE e.guild_id=p.guild_id AND e.user_id=p.user_id)''',
         (str(gid), value))).fetchall()
-    if len(rows) != 1 or rows[0]['status'] not in {'manual', 'self_reported'}: return None
-    return dict(rows[0])
+    nicknames=await (await db.execute(f'SELECT * FROM nickname_links WHERE guild_id=? AND {field}=?',(str(gid),value))).fetchall()
+    if any(row['status'] not in {'manual','self_reported'} for row in rows):return None
+    identities={row['user_id'] for row in list(rows)+list(nicknames)}
+    if len(identities)!=1:return None
+    return dict(nicknames[0]) if nicknames else dict(rows[0])
 
 
-async def import_events(gid, cid, mid, at, events, config):
+async def import_events(gid, cid, mid, at, events, config, *, guild=None):
     if not config['enabled'] or at < config['enabled_since']: return 0
     inserted = 0
     async with rp_store.connection() as db:
@@ -62,11 +65,14 @@ async def import_events(gid, cid, mid, at, events, config):
             if not profile: continue  # Hard requirement: no Discord link, no case.
             destination = config.get(action+'_channel_id') if config.get('channel_mode','combined')=='separate' else config['channel_id']
             if not destination: continue
+            member=guild.get_member(int(profile['user_id'])) if guild and hasattr(guild,'get_member') else None
+            discord_name=getattr(member,'name',None)
+            if not isinstance(discord_name,str):discord_name=profile.get('discord_name','')
             cursor = await db.execute('''INSERT OR IGNORE INTO case_menu_cases(
                 id,guild_id,source_channel,source_message,position,action,actor_id,actor_roblox,actor_name,
-                target_roblox,target_name,occurred_at,channel_id) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)''',
+                target_roblox,target_name,occurred_at,channel_id,actor_discord_name) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)''',
                 (uuid.uuid4().hex,str(gid),str(cid),str(mid),position,action,profile['user_id'],profile['roblox_id'],
-                 profile['name'],event.get('target_roblox',''),event.get('target_name',''),at,destination))
+                 profile['name'],event.get('target_roblox',''),event.get('target_name',''),at,destination,discord_name))
             inserted += cursor.rowcount
         await db.commit()
     return inserted

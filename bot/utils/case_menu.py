@@ -22,11 +22,11 @@ async def active(gid):
     return (await rp_store.settings(gid))['enabled'] and guild_modules.is_enabled(gid, 'rp-assistant') and guild_modules.is_enabled(gid, 'case-menu')
 
 
-async def ingest(gid, cid, mid, at, events):
+async def ingest(gid, cid, mid, at, events, *, guild=None):
     if not any(store.action_type(event.get('action')) for event in events): return 0
     config = await store.settings(gid)
     if config['enabled'] and await active(gid):
-        return await store.import_events(gid,cid,mid,at,events,config)
+        return await store.import_events(gid,cid,mid,at,events,config,guild=guild)
     return 0
 
 
@@ -52,7 +52,10 @@ def card(case, config=None, *, dm=False):
         box.add_item(discord.ui.TextDisplay(safe(intro)))
     target = safe(case['target_name']) or t('Im Log nicht angegeben','Not provided in the log')
     if case['target_roblox'].isdigit(): target += f" · [Roblox](https://www.roblox.com/users/{case['target_roblox']}/profile)"
-    box.add_item(discord.ui.TextDisplay(f"{icon('moderator','🛡️')} **{t('Moderator','Moderator')}:** <@{case['actor_id']}>\n{icon('member','👤')} **{t('Spieler','Player')}:** {target}"))
+    discord_handle='@'+safe(case['actor_discord_name']) if case.get('actor_discord_name') else f"<@{case['actor_id']}>"
+    roblox_handle='@'+safe(case['actor_name'])
+    if case['actor_roblox'].isdigit():roblox_handle=f"[{roblox_handle}](https://www.roblox.com/users/{case['actor_roblox']}/profile)"
+    box.add_item(discord.ui.TextDisplay(f"{icon('moderator','🛡️')} **{t('Moderator','Moderator')}:** <@{case['actor_id']}>\n-# Discord: {discord_handle} · Roblox: {roblox_handle}\n{icon('member','👤')} **{t('Spieler','Player')}:** {target}"))
     box.add_item(discord.ui.Separator(spacing=discord.SeparatorSpacing.small))
     lines = [f"{icon('edit','✏️')} **{t('Grund','Reason')}:** " + (safe(case['reason']) if case['reason'] else t('Kein Grund vorhanden','No reason available') if complete else t('Noch nicht angegeben','Not provided yet'))]
     if not kick:
@@ -215,6 +218,7 @@ async def deliver(bot, gid):
         guild = bot.get_guild(gid)
         if not guild: return
         for case in await store.pending(gid):
+            case=await actor_name(bot,case)
             errors=[];delay=15
             # A missing/forbidden panel channel must not suppress the author's
             # independent DM. Successful steps are persisted separately.
@@ -230,6 +234,21 @@ async def deliver(bot, gid):
             elif fresh['dm_state']=='deleted':errors.append('dm_deleted')
             await store.delivery(case['id'],retry_at=time.time()+delay,delivery_error=', '.join(errors))
             if errors:LOG.warning('Case delivery: guild=%s case=%s code=%s',gid,case['id'],','.join(errors))
+
+
+async def actor_name(bot,case):
+    cached=getattr(bot,'get_user',None);fetch=getattr(bot,'fetch_user',None)
+    user=cached(int(case['actor_id'])) if callable(cached) else None
+    if user is None and callable(fetch):
+        try:
+            async with asyncio.timeout(3):user=await fetch(int(case['actor_id']))
+        except (discord.HTTPException,TimeoutError):return case
+    name=getattr(user,'name',None)
+    if isinstance(name,str) and name and name!=case.get('actor_discord_name'):
+        async with rp_store.connection() as db:
+            await db.execute('UPDATE case_menu_cases SET actor_discord_name=? WHERE id=?',(name,case['id']));await db.commit()
+        case={**case,'actor_discord_name':name}
+    return case
 
 
 async def tick(bot):

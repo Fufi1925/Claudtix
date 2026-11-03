@@ -55,6 +55,14 @@ async def connection():
                     UNIQUE(guild_id,source_channel,source_message,position));
                 CREATE INDEX IF NOT EXISTS case_menu_delivery ON case_menu_cases(retry_at,guild_id);
                 CREATE INDEX IF NOT EXISTS case_menu_guild ON case_menu_cases(guild_id,occurred_at);
+                CREATE TABLE IF NOT EXISTS nickname_settings(guild_id TEXT PRIMARY KEY,enabled INTEGER NOT NULL DEFAULT 0,
+                    channel_id TEXT,show_list INTEGER NOT NULL DEFAULT 0,revision INTEGER NOT NULL DEFAULT 1);
+                CREATE TABLE IF NOT EXISTS nickname_panels(guild_id TEXT PRIMARY KEY,channel_id TEXT,panel_id TEXT,list_id TEXT,
+                    token TEXT NOT NULL,rendered_revision INTEGER NOT NULL DEFAULT 0,retry_at REAL NOT NULL DEFAULT 0,error TEXT NOT NULL DEFAULT '');
+                CREATE TABLE IF NOT EXISTS nickname_links(guild_id TEXT,user_id TEXT,discord_name TEXT NOT NULL,
+                    roblox_id TEXT NOT NULL,name TEXT NOT NULL,display_name TEXT NOT NULL DEFAULT '',updated_at REAL NOT NULL,
+                    PRIMARY KEY(guild_id,user_id),UNIQUE(guild_id,roblox_id));
+                CREATE INDEX IF NOT EXISTS nickname_name ON nickname_links(guild_id,name COLLATE NOCASE);
                 CREATE TABLE IF NOT EXISTS rp_erased(guild_id TEXT,user_id TEXT,at REAL,PRIMARY KEY(guild_id,user_id));
                 ''')
                 case_columns={r[1] for r in await (await db.execute('PRAGMA table_info(case_menu_cases)')).fetchall()}
@@ -62,6 +70,9 @@ async def connection():
                     await db.execute('ALTER TABLE case_menu_cases ADD COLUMN dm_revision INTEGER NOT NULL DEFAULT 0')
                     # Restyle existing panels and DMs once without resending
                     # already delivered messages or changing case details.
+                    await db.execute('UPDATE case_menu_cases SET revision=revision+1,retry_at=0')
+                if 'actor_discord_name' not in case_columns:
+                    await db.execute("ALTER TABLE case_menu_cases ADD COLUMN actor_discord_name TEXT NOT NULL DEFAULT ''")
                     await db.execute('UPDATE case_menu_cases SET revision=revision+1,retry_at=0')
                 for table in ('rp_profiles','rp_claims'):
                     columns={r[1] for r in await (await db.execute(f'PRAGMA table_info({table})')).fetchall()}

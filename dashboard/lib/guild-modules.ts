@@ -1,4 +1,5 @@
 export const GUILD_MODULE_LABELS_DE: Record<string, string> = {
+  nicknames: "Nicknames",
   "case-menu": "Case-Menü · Beta",
   todo: "To-do", backup: "Backup", "server-stats": "Server Stats", antinuke: "Anti-Nuke",
   automod: "Automod", honeypot: "Honeypot", verification: "Verifizierung",
@@ -20,6 +21,7 @@ export const GUILD_MODULE_LABELS_DE: Record<string, string> = {
 };
 
 export const GUILD_MODULE_LABELS_EN: Record<string, string> = {
+  nicknames: "Nicknames",
   "case-menu": "Case menu · Beta",
   todo: "To-do", backup: "Backup", "server-stats": "Server Stats", antinuke: "Anti-Nuke",
   automod: "AutoMod", honeypot: "Honeypot", verification: "Verification",
