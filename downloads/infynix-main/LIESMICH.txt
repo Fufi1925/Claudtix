@@ -1,0 +1,19 @@
+CloudTIX – Infynix-Starterpaket für den MAIN-BOT
+Stand: main / 3dc79ed79fbbcb08ba83103e7b0841880da82402
+
+1. ZIP auf deinem Gerät entpacken.
+2. Main-Bot bei Infynix stoppen.
+3. start.py nach /home/container/start.py hochladen und die bisherige ersetzen.
+4. Bestehende .env, Datenbanken und private Schlüssel beibehalten.
+5. MAIN_FILE bleibt start.py. Bot neu starten.
+
+Nur die start.py muss auf den Server. Es ist keine .pyc-Datei erforderlich.
+Die Startdatei enthält das geprüfte Quellupdate bereits eingebettet.
+Musik kann später über den separaten Lavalink-Server eingerichtet werden;
+der übrige Bot startet auch ohne verbundenen Lavalink-Server.
+
+Musik-Anleitung:
+https://github.com/Fufi1925/Claudtix/blob/3dc79ed79fbbcb08ba83103e7b0841880da82402/docs/INFYNIX_LAVALINK_SETUP.md
+
+Keine persönlichen Secrets enthalten. Echte Infynix-/Discord-Audioausgabe
+wurde ohne deine konkrete Host-Konfiguration nicht live geprüft.
