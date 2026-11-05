@@ -1,0 +1,16 @@
+CloudTIX Main-Starterpaket – YouTube-Videolinks
+Quellstand: 4361a29e34c6c37b8903ea0834055444f6a78327
+
+1. ZIP entpacken.
+2. Auf dem MAIN-BOT-SERVER /home/container/start.py durch diese start.py ersetzen.
+3. MAIN_FILE bleibt start.py.
+4. Main-Bot neu starten.
+5. In Discord >play https://www.youtube.com/watch?v=QGJuMBdaqIw testen.
+
+Die Datei kommt auf den Python-Main-Bot-Server, nicht auf den Java-Musikserver.
+Musikserver-application.yml, Anmeldung, Variablen und Datenbanken beibehalten.
+Das Paket enthält keine persönlichen Zugangsdaten.
+
+167 Backend- und 25 Hosting-Tests bestanden. Update offline gegen drei
+Vorgängerversionen geprüft. Titeldaten auf dem echten Musikserver erfolgreich
+aufgelöst. Echte Discord-Audioausgabe muss nach dem Update getestet werden.
