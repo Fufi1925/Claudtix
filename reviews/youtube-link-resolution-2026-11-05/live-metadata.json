@@ -1,0 +1,19 @@
+{
+  "checked_at_utc": "2026-11-05T22:13:21.097659+00:00",
+  "lavalink_version": "4.2.2",
+  "plugins": [
+    {
+      "name": "youtube-plugin",
+      "version": "b33460b38ad13b5cd07da75e46444397cf0ea2df"
+    }
+  ],
+  "video_id": "QGJuMBdaqIw",
+  "title": "Katy Perry - Firework (Official Music Video)",
+  "author": "Katy Perry",
+  "length_ms": 234000,
+  "metadata_get_requests": 2,
+  "real_wavelink_search_used": true,
+  "only_readonly_get": true,
+  "live_discord_audio_tested": false,
+  "node_headers_overridden_for_rest_only_no_discord_login": true
+}

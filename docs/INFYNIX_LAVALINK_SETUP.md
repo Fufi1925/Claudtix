@@ -242,7 +242,34 @@ einem nativen Reconnect erhält ebenfalls ein Zeitlimit. Die dünne Runtime-Adap
 kapselt die Wavelink-internen `_connect`/Websocket-Cleanup-Aufrufe; bei einem
 Bibliothekswechsel müssen die Mock-/lokalen Protokolltests erneut laufen.
 
-**Offen und nicht live verifiziert:** konkrete Infynix-Egg-/Java-/Lavalink-Version,
+**Bei Erstellung dieser Anleitung noch nicht live verifiziert:** konkrete Infynix-Egg-/Java-/Lavalink-Version,
 Plugin-Installierbarkeit, Host/Port/Passwort/TLS, Netzfreigaben, Spotify-App-Zugriff
 und echte Discord-Audioausgabe. Ohne diese Angaben wurden keine Infynix-Panel-
 Änderungen und keine echten Discord-/Spotify-/Lavalink-Audiotests durchgeführt.
+
+## Ergänzung: YouTube-Videolinks am 05.11.2026
+
+Inzwischen wurden am eigenen Infynix-Node Lavalink 4.2.2 und der offizielle
+YouTube-Snapshot `b33460b38ad13b5cd07da75e46444397cf0ea2df` über authentifizierte,
+lesende REST-Abfragen bestätigt. Dieser Snapshot enthält die offizielle
+[TV-Client-Korrektur](https://github.com/lavalink-devs/youtube-source/commit/b33460b38ad13b5cd07da75e46444397cf0ea2df)
+für „The page needs to be reloaded“. Er ist kein stabiles Release.
+Der Node meldet eine erfolgreiche Erneuerung seines YouTube-Zugriffstokens.
+Eine erneute Anmeldung behebt daher nicht automatisch jeden Ladefehler.
+
+Der direkte Aufruf eines öffentlichen Videolinks scheiterte weiterhin bei den
+Metadaten; `ytsearch:` mit exakt seiner Video-ID lieferte dasselbe Video.
+Der gemeinsame Suchhelfer versucht deshalb bei einem Ladefehler oder leerem
+Ergebnis eines einzelnen YouTube-Videolinks genau eine solche zusätzliche Suche
+auf demselben Node. Er akzeptiert ausschließlich dieselbe Video-ID von YouTube.
+Eine andere Aufnahme oder Albumversion ersetzt den Link nicht. Playlistlinks
+und HTTP-/Authentifizierungsfehler verwenden diese Wiederholung nicht.
+Beide Versuche teilen sich das bisherige zwölfsekündige Suchlimit.
+
+Dafür die neue Main-`start.py` hochladen und den Main-Bot neu starten. Bestehende
+Musikserver-Konfiguration und Anmeldung beibehalten. Die Änderung betrifft die
+Metadatenauflösung; die eigentliche Audiowiedergabe bleibt den normalen
+Zugriffs- und Verfügbarkeitsprüfungen des Nodes unterworfen. Echte
+Discord-Audioausgabe und Spotify-App-Zugriff sind damit noch nicht bestätigt.
+Die getestete SoundCloud-Ersatzsuche scheiterte ebenfalls; sie ist keine
+nachgewiesen funktionierende Alternative.
