@@ -35,8 +35,8 @@ class ConfigurationTests(unittest.TestCase):
     def test_invalid_values_and_public_passwords_do_not_leak_values_or_relax_tls(self):
         secret = 'synthetic-private-password-012345'
         for values, code in (
-            ({'LAVALINK_PASSWORD': 'youshallnotpass'}, 'invalid_password'),
-            ({'LAVALINK_HOST': 'http://remote.example.test'}, 'tls_required'),
+            ({'LAVALINK_PASSWORD': ''}, 'invalid_password'),
+            ({'LAVALINK_HOST': 'http://remote.example.test'}, 'tls_mismatch'),
             ({'LAVALINK_HOST': 'https://user:private@remote.example.test'}, 'invalid_host'),
             ({'LAVALINK_PORT': '65536'}, 'invalid_port'),
             ({'LAVALINK_HOST': 'https://remote.example.test:0'}, 'invalid_port'),
@@ -83,18 +83,17 @@ class ConnectionTests(unittest.IsolatedAsyncioTestCase):
             await service._check_lavalink()
             self.assertEqual(service._reconnect_lavalink.await_count, 1)
 
-    async def test_repeated_connection_requests_reuse_the_existing_attempt(self):
+    async def test_repeated_connection_requests_reuse_one_supervisor(self):
         from cogs.commands import music
-        cog = music.Music(NS(wait_until_ready=AsyncMock()))
-        pending = asyncio.create_task(asyncio.Event().wait())
-        cog._lavalink_tasks.append(pending)
-        cog._lavalink_nodes.append(NS())
-        with patch.object(cog, 'music_ready', return_value=False), patch.object(cfg, 'nodes', return_value=[('https://fixture.example.test', 'synthetic')]), patch.object(music.aiohttp, 'ClientSession') as session:
+        bot = NS(wait_until_ready=AsyncMock(), is_closed=lambda: False)
+        cog = music.Music(bot)
+        with patch.object(cog._runtime, 'run', AsyncMock(side_effect=asyncio.Event().wait)):
             await asyncio.gather(cog.connect_nodes(), cog.connect_nodes())
-            session.assert_not_called()
-        pending.cancel()
-        await asyncio.gather(pending, return_exceptions=True)
-
+            first = cog._node_task
+            await cog.connect_nodes()
+            self.assertIs(first, cog._node_task)
+            await cog.cog_unload()
+            self.assertTrue(first.done())
 
 
 if __name__ == '__main__':

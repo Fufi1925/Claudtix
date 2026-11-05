@@ -51,7 +51,7 @@ def https_origin(value, name):
 
 def environment(values):
     values = dict(values)
-    values.setdefault('CLOUDTIX_LAVALINK_PROFILE', 'legacy')
+    values.setdefault('CLOUDTIX_LAVALINK_PROFILE', 'external')
     required = ("TOKEN", "OWNER_IDS", "DASHBOARD_API_KEY", "INTERNAL_ACTOR_SECRET", "AIVEN_DATABASE_URL", "AIVEN_CA_CERT", "CLOUDTIX_STORAGE_SCOPE", "NEXTAUTH_URL", "PORT", "CUSTOM_BOT_ENCRYPTION_KEY")
     missing = [name for name in required if not values.get(name, "").strip()]
     if missing:
@@ -277,7 +277,7 @@ def main():
         raise SetupError("Die verifizierte Vorstartsicherung ist fehlgeschlagen; der Bot wird nicht gestartet.")
     from local_lavalink import managed
     if values.get('CLOUDTIX_LAVALINK_PROFILE', '').strip().lower() == 'legacy':
-        print('[Musik] Frühere externe Lavalink-Anbindung aktiv; kein lokaler Musikserver und keine eigene Google-/Spotify-Anmeldung.', flush=True)
+        print('[Musik] Direkter Lavalink-Modus aktiv; ausschließlich die konfigurierten Nodes werden verwendet.', flush=True)
     with managed(ROOT, values):
         return run_child([sys.executable, "university_bot.py"], cwd=ROOT / "bot", env=values)
 

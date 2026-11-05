@@ -200,12 +200,20 @@ async def metadata(value):
 def message(error, guild_id=None):
     from utils import guild_locale
     german = guild_locale.language(guild_id) == 'de'
+    if error.code in ('spotify_auth', 'private_or_unavailable', 'empty_or_unavailable', 'invalid_pagination'):
+        messages = {
+            'spotify_auth': ('Die Spotify-App-Zugangsdaten sind ungültig oder die App hat keinen API-Zugriff. Der Betreiber muss die App-Konfiguration prüfen; Spotify-Premium ist kein Ersatz.', 'The Spotify app credentials are invalid or this app has no API access. The operator needs to check the app configuration; Spotify Premium is not a substitute.'),
+            'private_or_unavailable': ('Diese Spotify-Liste ist privat, nicht verfügbar oder für die App nicht freigegeben. Der Bot fordert keinen persönlichen Spotify-Login an.', 'This Spotify collection is private, unavailable or inaccessible to this app. The bot does not request a personal Spotify login.'),
+            'empty_or_unavailable': ('Die Spotify-Liste ist leer oder enthält keine verfügbaren Musiktitel.', 'The Spotify collection is empty or contains no available music tracks.'),
+            'invalid_pagination': ('Spotify hat eine ungültige Folgeseite geliefert. Der Import wurde sicher angehalten.', 'Spotify returned an invalid next page. The import was safely stopped.'),
+        }
+        return messages[error.code][0 if german else 1]
     if error.code == 'audio_unavailable':
         return ('Die Musikquellen sind gerade nicht erreichbar. Deine Spotify-Liste bleibt erhalten; es fehlen keine Spotify-Zugangsdaten.' if german else
                 'The audio sources are unavailable right now. Your Spotify list is retained; Spotify credentials are not missing.')
     if error.code == 'rate_limited':
-        return ('Spotify begrenzt gerade die öffentlichen Abfragen. Bitte später erneut versuchen.' if german else
-                'Spotify is limiting public requests right now. Please try again later.')
+        return ('Spotify begrenzt gerade die Abfragen. Bitte später erneut versuchen.' if german else
+                'Spotify is limiting requests right now. Please try again later.')
     return ('Spotify stellt für diesen Link gerade keine öffentliche Titelliste bereit. Prüfe, ob der Link stimmt und die Playlist öffentlich ist. Ein Spotify-Premiumkonto wird nicht benötigt.' if german else
             'Spotify is not providing a public track list for this link right now. Check the link and whether the playlist is public. A Spotify Premium account is not required.')
 

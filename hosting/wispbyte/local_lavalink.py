@@ -230,7 +230,7 @@ def child_environment(env, password):
 
 
 def selection(env):
-    if env.get('CLOUDTIX_LAVALINK_PROFILE', '').strip().lower() == 'legacy':
+    if env.get('CLOUDTIX_LAVALINK_PROFILE', '').strip().lower() in {'legacy', 'external'}:
         return False, False
     host = env.get('LAVALINK_HOST', '').strip()
     try:
@@ -239,7 +239,7 @@ def selection(env):
         hostname = None
     legacy_default = (hostname in {'lavalink.jirayu.net', 'lava-v4.ajieblogs.eu.org', 'lavalinkv4.serenetia.com'}
                       and env.get('LAVALINK_PASSWORD', '').strip().lower() in {'', 'youshallnotpass', 'https://dsc.gg/ajidevserver'})
-    return (not host or legacy_default) and env.get('CLOUDTIX_LOCAL_LAVALINK', 'true').strip().lower() != 'false', legacy_default
+    return (not host or legacy_default) and env.get('CLOUDTIX_LOCAL_LAVALINK', 'false').strip().lower() == 'true', legacy_default
 
 
 @contextmanager

@@ -32,8 +32,10 @@ class LocalMusicTests(unittest.TestCase):
             self.assertFalse((self.root/'.lavalink-runtime').exists())
 
     def test_only_empty_config_and_exact_obsolete_defaults_select_the_managed_node(self):
-        self.assertTrue(local.selection({})[0])
-        self.assertTrue(local.selection({'LAVALINK_HOST':'http://lavalink.jirayu.net:13592', 'LAVALINK_PASSWORD':'youshallnotpass'})[0])
+        self.assertFalse(local.selection({})[0])
+        self.assertFalse(local.selection({'CLOUDTIX_LAVALINK_PROFILE':'external','CLOUDTIX_LOCAL_LAVALINK':'true'})[0])
+        self.assertTrue(local.selection({'CLOUDTIX_LOCAL_LAVALINK':'true'})[0])
+        self.assertFalse(local.selection({'LAVALINK_HOST':'http://lavalink.jirayu.net:13592', 'LAVALINK_PASSWORD':'youshallnotpass'})[0])
         self.assertFalse(local.selection({'LAVALINK_HOST':'https://my-server.example.test', 'LAVALINK_PASSWORD':'youshallnotpass'})[0])
         self.assertFalse(local.selection({'LAVALINK_HOST':'https://lavalink.jirayu.net', 'LAVALINK_PASSWORD':'private-new-password'})[0])
 

@@ -1,19 +1,14 @@
-"""Private configuration plus the explicitly selected historical public profile."""
+"""Operator-configured Lavalink v4 endpoints. Never select public defaults."""
+import json
 import os
 import re
+from dataclasses import dataclass, field
 from urllib.parse import urlsplit
-
-# Public service configuration published by its operator, not user secrets:
-# https://github.com/AjieDev/Free-Lavalink/blob/master/README.md
-# These are the same TLS fallback nodes used before the local-node migration.
-LEGACY_NODES = (
-    ('https://lavalinkv4.serenetia.com', 'https://dsc.gg/ajidevserver'),
-    ('https://lavalink.serenetia.com', 'https://dsc.gg/ajidevserver'),
-)
 
 
 def legacy_mode():
-    return os.getenv('CLOUDTIX_LAVALINK_PROFILE', 'private').strip().lower() == 'legacy'
+    # Preserve the old direct-track playback preference, never its public hosts.
+    return os.getenv('CLOUDTIX_LAVALINK_PROFILE', 'external').strip().lower() == 'legacy'
 
 
 class ConfigurationError(ValueError):
@@ -22,50 +17,79 @@ class ConfigurationError(ValueError):
         super().__init__(code + ': ' + ', '.join(fields))
 
 
-def nodes():
-    host = os.getenv('LAVALINK_HOST', '').strip()
-    password = os.getenv('LAVALINK_PASSWORD', '')
-    if legacy_mode():
-        try:
-            hostname = urlsplit(host if '://' in host else 'https://' + host).hostname
-        except ValueError:
-            hostname = None
-        # Never forward a private operator password to a public fallback.
-        if not host or hostname in {'lavalink.jirayu.net','lava-v4.ajieblogs.eu.org','lavalinkv4.serenetia.com','lavalink.serenetia.com','127.0.0.1','localhost','::1','lavalink'}:
-            return list(LEGACY_NODES)
-    if not host:
-        return []
-    if len(password.strip()) < 16 or any(char in password for char in '\r\n') or password.strip().lower() in {'youshallnotpass', 'https://dsc.gg/ajidevserver'}:
-        raise ConfigurationError('invalid_password', ['LAVALINK_PASSWORD'])
-    setting = os.getenv('LAVALINK_SECURE', 'true').strip().lower()
-    if setting not in ('true', 'false'):
-        raise ConfigurationError('invalid_tls_setting', ['LAVALINK_SECURE'])
-    secure = setting == 'true'
+def limit(name, default, low, high):
+    try:
+        return max(low, min(high, int(os.getenv(name, str(default)))))
+    except (TypeError, ValueError):
+        return default
+
+
+@dataclass(frozen=True)
+class NodeConfig:
+    identifier: str
+    uri: str
+    password: str = field(repr=False)
+
+
+def _node(host, port, password, secure, identifier, field_name):
+    def bad(code):
+        raise ConfigurationError(code, [field_name])
+    if not isinstance(host, str) or not host.strip(): bad('invalid_host')
+    host = host.strip()
+    if not isinstance(password, str) or not password.strip() or any(c in password for c in '\r\n'):
+        bad('invalid_password')
+    # Existing Egg passwords remain usable; recommend a long random value in docs.
+    if isinstance(secure, bool): secure = str(secure).lower()
+    if str(secure).lower() not in ('true', 'false'): bad('invalid_tls_setting')
+    secure = str(secure).lower() == 'true'
     uri = host if '://' in host else ('https://' if secure else 'http://') + host
     try:
         parsed = urlsplit(uri)
         current_port = parsed.port
     except ValueError:
-        raise ConfigurationError('invalid_host', ['LAVALINK_HOST']) from None
-    if any(ord(char) <= 32 for char in host) or not re.fullmatch(r'[A-Za-z0-9.:-]+', parsed.hostname or ''):
-        raise ConfigurationError('invalid_host', ['LAVALINK_HOST'])
-    if parsed.username or parsed.password or parsed.path not in ('', '/') or parsed.query or parsed.fragment or not parsed.hostname:
-        raise ConfigurationError('invalid_host', ['LAVALINK_HOST'])
-    if current_port is not None and not 1 <= current_port <= 65535:
-        raise ConfigurationError('invalid_port', ['LAVALINK_HOST'])
-    if parsed.netloc.endswith(':'):
-        raise ConfigurationError('invalid_port', ['LAVALINK_HOST'])
-    if parsed.scheme != 'https' and not (parsed.scheme == 'http' and os.getenv('LAVALINK_ALLOW_INSECURE_PRIVATE', 'false').strip().lower() == 'true' and parsed.hostname in {'localhost', '127.0.0.1', '::1', 'lavalink'}):
-        raise ConfigurationError('tls_required', ['LAVALINK_HOST', 'LAVALINK_SECURE'])
-    port = os.getenv('LAVALINK_PORT', '').strip()
+        bad('invalid_host')
+    if (any(ord(c) <= 32 for c in host) or not re.fullmatch(r'[A-Za-z0-9.:-]+', parsed.hostname or '')
+        or parsed.username or parsed.password or parsed.path not in ('', '/') or parsed.query or parsed.fragment):
+        bad('invalid_host')
+    if parsed.scheme != ('https' if secure else 'http'): bad('tls_mismatch')
+    if current_port == 0 or parsed.netloc.endswith(':'): bad('invalid_port')
+    port = str(port or '').strip()
     if port:
-        if not port.isdigit() or not 1 <= int(port) <= 65535:
-            raise ConfigurationError('invalid_port', ['LAVALINK_PORT'])
-        if current_port is not None and current_port != int(port):
-            raise ConfigurationError('conflicting_ports', ['LAVALINK_HOST', 'LAVALINK_PORT'])
-        if current_port is None:
-            uri = uri.rstrip('/') + ':' + port
-    return [(uri.rstrip('/'), password)]
+        if not port.isdigit() or not 1 <= int(port) <= 65535: bad('invalid_port')
+        if current_port is not None and current_port != int(port): bad('conflicting_ports')
+        if current_port is None: uri = uri.rstrip('/') + ':' + port
+    if not isinstance(identifier, str) or not re.fullmatch(r'[A-Za-z0-9_-]{1,64}', identifier): bad('invalid_node_id')
+    return NodeConfig(identifier, uri.rstrip('/'), password)
+
+
+def configurations():
+    result = []
+    host = os.getenv('LAVALINK_HOST', '').strip()
+    if host:
+        result.append(_node(host, os.getenv('LAVALINK_PORT', ''), os.getenv('LAVALINK_PASSWORD', ''),
+                            os.getenv('LAVALINK_SECURE', 'true').strip().lower(),
+                            os.getenv('LAVALINK_NODE_ID', 'infynix-primary'), 'LAVALINK_HOST / PORT / PASSWORD / SECURE'))
+    raw = os.getenv('LAVALINK_FALLBACK_NODES', '').strip()
+    if raw:
+        try:
+            if len(raw) > 16384: raise ValueError()
+            fallbacks = json.loads(raw)
+            if not isinstance(fallbacks, list) or len(fallbacks) > 3: raise ValueError()
+            for index, entry in enumerate(fallbacks):
+                if not isinstance(entry, dict): raise ValueError()
+                result.append(_node(entry.get('host', ''), entry.get('port', ''), entry.get('password', ''),
+                                    entry.get('secure', True), entry.get('id', f'fallback-{index+1}'), 'LAVALINK_FALLBACK_NODES'))
+        except (ValueError, TypeError) as error:
+            if isinstance(error, ConfigurationError): raise
+            raise ConfigurationError('invalid_fallbacks', ['LAVALINK_FALLBACK_NODES']) from None
+    if len({node.identifier for node in result}) != len(result) or len({node.uri for node in result}) != len(result):
+        raise ConfigurationError('duplicate_nodes', ['LAVALINK_NODE_ID', 'LAVALINK_FALLBACK_NODES'])
+    return result
+
+
+def nodes():
+    """Compatibility shape for the existing health/dashboard interfaces."""
+    return [(node.uri, node.password) for node in configurations()]
 
 
 def connected(status):
@@ -93,17 +117,20 @@ def diagnostic(phase=None):
         configured = bool(nodes())
     except ConfigurationError as error:
         details = {
-            'invalid_password': 'LAVALINK_PASSWORD muss mit dem privaten Serverpasswort übereinstimmen und mindestens 16 Zeichen haben. Ein öffentliches Standardpasswort wird nicht verwendet.',
+            'invalid_password': 'LAVALINK_PASSWORD fehlt oder enthält ungültige Zeilenumbrüche. Es muss dem Passwort der Lavalink-Vorlage entsprechen.',
             'invalid_host': 'LAVALINK_HOST muss eine Serveradresse ohne Pfad, eingebettete Zugangsdaten oder zusätzliche Parameter sein.',
             'invalid_port': 'Der Lavalink-Port muss eine Zahl von 1 bis 65535 sein.',
             'conflicting_ports': 'Der Port in LAVALINK_HOST und LAVALINK_PORT widersprechen sich. Nur einen Port eintragen oder beide angleichen.',
-            'tls_required': 'Externe Lavalink-Verbindungen benötigen HTTPS. Lokales HTTP benötigt die ausdrückliche private Freigabe.',
+            'tls_mismatch': 'URL und LAVALINK_SECURE widersprechen sich. Bei HTTPS true, bei einem HTTP-Port false eintragen.',
+            'invalid_node_id': 'Node-IDs dürfen nur Buchstaben, Ziffern, Unterstrich und Bindestrich enthalten.',
+            'invalid_fallbacks': 'LAVALINK_FALLBACK_NODES erwartet eine JSON-Liste mit höchstens drei eigenen Servern.',
+            'duplicate_nodes': 'Node-ID und Adresse müssen je Musikserver eindeutig sein.',
             'invalid_tls_setting': 'LAVALINK_SECURE erwartet true oder false.',
         }
         return dict(base, code=error.code, fields=error.fields, detail=details[error.code])
     if not configured:
         return dict(base, code='not_configured', fields=['LAVALINK_HOST', 'LAVALINK_PASSWORD'],
-                    detail='Kein Musikserver eingerichtet. Die aktuelle Infynix-start.py richtet bei leerem LAVALINK_HOST einen privaten lokalen Lavalink ein. Alternativ Host und passendes privates Passwort eines eigenen HTTPS-Servers beim Bot eintragen. Warten allein behebt das nicht.')
+                    detail='Kein Musikserver eingerichtet. Host, Port, Passwort und TLS des separaten Lavalink-Servers beim Bot eintragen. Es wird kein öffentlicher oder lokaler Ersatzserver gestartet. Warten allein behebt das nicht.')
     code = 'connecting' if phase == 'connecting' or any(str(s).upper() == 'CONNECTING' for s in states.values()) else 'disconnected'
     return dict(base, configured=True, code=code,
                 detail='Die Verbindung zum Musikserver wird aufgebaut.' if code == 'connecting' else 'Lavalink ist eingerichtet, aber nicht verbunden. Im Bot-Log Erreichbarkeit, TLS und übereinstimmende Passwörter prüfen.')
@@ -113,7 +140,7 @@ def user_message(guild_id=None):
     from utils import guild_locale
     code = diagnostic()['code']
     german = guild_locale.language(guild_id) == 'de'
-    if code == 'not_configured' or code.startswith('invalid_') or code in ('tls_required', 'conflicting_ports'):
+    if code == 'not_configured' or code.startswith('invalid_') or code in ('tls_mismatch', 'conflicting_ports', 'duplicate_nodes'):
         return ('Die Musikwiedergabe ist noch nicht korrekt eingerichtet. Der Bot-Betreiber muss den Musikserver verbinden; bloßes Warten behebt das nicht.' if german else
                 'Music playback is not set up correctly yet. The bot operator needs to connect the music server; waiting alone will not fix this.')
     if code == 'local_setup_failed':

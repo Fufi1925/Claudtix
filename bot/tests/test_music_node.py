@@ -122,8 +122,8 @@ def test_every_connect_is_guarded():
         if "cls" in kw:
             connects.append(node.lineno)
 
-    check("the connect calls were found", len(connects) >= 3,
-          f"found {len(connects)}, expected the three player connects")
+    check("the connect calls were found", len(connects) == 1,
+          f"found {len(connects)}, expected the single shared voice connector")
 
     # Die Pruefung muss irgendwo in derselben Funktion VOR dem Aufruf
     # stehen -- ein festes Fenster von 25 Zeilen ist zu eng, sobald vor
@@ -163,33 +163,6 @@ def test_every_connect_is_guarded():
           "the platform picker would lead nowhere")
 
 
-def test_connect_log_is_honest():
-    print("\nThe startup log")
-    src = strip_comments(source())
-
-    # Pool.connect() returns once the handshake is handed off; the
-    # websocket is still coming up. Printing "connected" right after it
-    # is why the log said connected and then logged 429s from the same
-    # node in the next second.
-    after = src.split("Pool.connect(")[1] if "Pool.connect(" in src else ""
-    immediate = after[:200]
-    check("it does not claim success straight after Pool.connect",
-          "node connected" not in immediate,
-          "the log said connected while the node was still failing")
-
-    # Not just "music_ready appears somewhere": the success line has to
-    # be *inside* that check. A mutation that replaced the poll with
-    # `if True:` left the call elsewhere in the file and passed.
-    guarded = re.search(
-        r"if\s+self\.music_ready\(\)\s*:\s*\n\s*print\([^\n]*node connected",
-        src,
-    )
-    check("the success line is behind that check",
-          guarded is not None,
-          "success is announced without confirming the node is up")
-    check("and says so when it does not",
-          "not reachable" in src,
-          "a silent failure leaves nobody knowing music is off")
 
 
 def test_retry_spam_is_quietened():
@@ -252,37 +225,6 @@ def test_retry_spam_is_quietened():
           "a stray basicConfig during start-up would resurrect the spam")
 
 
-def test_no_double_retry_loop():
-    """
-    We must not wrap wavelink's own retry in a second one.
-
-    Pool.connect() awaits node._connect(), and the websocket underneath
-    reconnects forever on its own. On a host that refuses the handshake
-    that await never returns -- so a `while ...: connect(); sleep(30)`
-    loop is parked in its first iteration for good. Its "Retrying in 30
-    seconds..." line showed up exactly once in the Railway log and never
-    again, which is what gave it away.
-    """
-    print("\nNo retry loop around wavelink's own")
-    src = strip_comments(source())
-    body = src.split("async def connect_nodes")[1].split("@staticmethod")[0]
-
-    check("the connect is kicked off in the background",
-          "asyncio.create_task(" in body,
-          "awaiting it directly blocks forever on a dead host")
-    check("there is no while loop around it",
-          "while " not in body,
-          "a loop here can never reach its second iteration")
-    check("nothing sleeps 30s pretending to retry",
-          "sleep(30)" not in body,
-          "that message never fires twice, so it is a lie")
-    # asyncio only keeps a weak reference to a task; dropping it lets the
-    # connection be collected mid-flight.
-    check("the task is kept referenced",
-          "self._lavalink_task" in body,
-          "a fire-and-forget task can be garbage-collected")
-    check("it still reports the outcome once",
-          "Lavalink is not reachable" in body and "node connected" in body)
 
 
 def test_guild_log_channel_is_configurable():
@@ -363,17 +305,7 @@ def test_dead_defaults_are_gone():
         check("no public node is contacted by default", nodes() == [])
     with patch.dict(os.environ, {"LAVALINK_HOST": "https://owned.example.test", "LAVALINK_PASSWORD": "synthetic-private-lavalink-password"}, clear=True):
         check("the explicit TLS provider is retained", nodes() == [("https://owned.example.test", "synthetic-private-lavalink-password")])
-    # A fire-and-forget task can be collected mid-connection.
-    check("each attempt is kept referenced",
-          "self._lavalink_tasks.append(task)" in src)
-    check("the list is initialised",
-          "_lavalink_tasks: list[asyncio.Task] = []" in src,
-          "AttributeError on the first connection attempt")
-    # Waiting the full window on a dead host means never reaching the
-    # next candidate.
-    check("a dead candidate is abandoned",
-          "trying the next one" in src,
-          "one unreachable host would block the rest")
+    # Bounded transport/recovery behavior is exercised by test_lavalink_runtime.py.
 
 
 def test_rate_limit_is_reported():
@@ -421,9 +353,7 @@ def main():
     test_rate_limit_is_reported()
     test_guard()
     test_every_connect_is_guarded()
-    test_connect_log_is_honest()
     test_retry_spam_is_quietened()
-    test_no_double_retry_loop()
     test_guild_log_channel_is_configurable()
 
     print(f"\n{len(failures)} failures")
@@ -434,3 +364,7 @@ def main():
 
 if __name__ == "__main__":
     sys.exit(main())
+
+
+def teardown_module():
+    assert not failures, "\n".join(failures)

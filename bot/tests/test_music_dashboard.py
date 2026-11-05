@@ -849,6 +849,11 @@ def _fake_music_setup(module, *, idle_seconds=120, stay=0):
             self.title = title
 
     class FakeQueue:
+        def __len__(self): return len(getattr(self, "items", []))
+
+        async def put_wait(self, tracks):
+            for track in tracks: self.put(track)
+
         def __init__(self):
             self.items = []
 
@@ -922,7 +927,7 @@ def _fake_music_setup(module, *, idle_seconds=120, stay=0):
 
     cog.client = FakeClient()
 
-    async def fake_connect(_channel):
+    async def fake_connect(_channel, **kwargs):
         return player, None
 
     async def fake_settings(_gid):
@@ -1203,6 +1208,11 @@ def test_playing_starts_immediately():
             self.title = title
 
     class FakeQueue:
+        def __len__(self): return len(getattr(self, "items", []))
+
+        async def put_wait(self, tracks):
+            for track in tracks: self.put(track)
+
         def __init__(self):
             self.items = []
 
@@ -1216,6 +1226,7 @@ def test_playing_starts_immediately():
         @property
         def __class__(self): return module.wavelink.Player
         def __init__(self):
+            self.guild = type("Guild", (), {"id": 1})()
             self.queue = FakeQueue()
             self.played = None
             self.volume_set = None
@@ -1223,6 +1234,7 @@ def test_playing_starts_immediately():
 
         async def play(self, track):
             self.played = track
+            self.playing = True
             self._cloudtix_play_attempt["started"].set()
             self._cloudtix_play_attempt["progress"].set()
 
@@ -1231,7 +1243,7 @@ def test_playing_starts_immediately():
 
     player = FakePlayer()
 
-    async def fake_connect(_channel):
+    async def fake_connect(_channel, **kwargs):
         return player, None
 
     async def fake_search(query, **_kw):
@@ -1295,6 +1307,11 @@ def test_a_total_failure_says_why():
     cog._started_empty = set()
 
     class FakeQueue:
+        def __len__(self): return len(getattr(self, "items", []))
+
+        async def put_wait(self, tracks):
+            for track in tracks: self.put(track)
+
         def clear(self):
             pass
 
@@ -1313,7 +1330,7 @@ def test_a_total_failure_says_why():
         async def set_volume(self, _value):
             pass
 
-    async def fake_connect(_channel):
+    async def fake_connect(_channel, **kwargs):
         return FakePlayer(), None
 
     async def nothing(_query, **_kw):
@@ -1368,9 +1385,9 @@ def test_the_background_fill_stops_when_the_bot_leaves():
     # Die Aufgabe muss festgehalten werden.
     play_block = src.split("async def start_playlist")[1].split("    async def ")[0]
     check("die Nachlade-Aufgabe wird festgehalten",
-          "_fill_tasks.add(task)" in play_block,
+          "_retain_fill(task)" in play_block and "_fill_tasks.add(task)" in src,
           "asyncio sammelt sie sonst mitten im Fuellen weg")
-    check("und danach freigegeben", "_fill_tasks.discard" in play_block)
+    check("und danach freigegeben", "_fill_tasks.discard" in src)
 
 
 def test_rate_limiting_is_not_mistaken_for_a_bad_link():
@@ -1384,12 +1401,12 @@ def test_rate_limiting_is_not_mistaken_for_a_bad_link():
     src = strip_py(open(MUSIC_COG, encoding="utf-8").read())
     block = src.split("async def _resolve_one")[1].split("    async def ")[0]
 
-    check("429 wird erkannt", '"429" in last' in block)
+    check("429 wird erkannt", '"429" in str(error)' in block)
     check("und benannt", "bremst" in block)
     # Und danach wird nicht weiter probiert -- das waere sinnlos.
     check(
         "danach wird abgebrochen",
-        re.search(r'"429" in last[\s\S]{0,200}?return None', block) is not None,
+        re.search(r'"429" in str\(error\)[\s\S]{0,300}?return None', block) is not None,
         "weitersuchen bringt nichts, solange der Knoten bremst",
     )
 
@@ -1446,7 +1463,8 @@ def test_the_queue_end_respects_stay_forever():
 
         disconnect_at = None
         ctx_guard_at = None
-        for index, stmt in enumerate(node.body):
+        body = next((item.body for item in node.body if isinstance(item, ast.AsyncWith) and '_queue_lock' in ast.unparse(item.items[0])), node.body)
+        for index, stmt in enumerate(body):
             text = ast.unparse(stmt)
             if disconnect_at is None and "player.disconnect()" in text:
                 disconnect_at = index
@@ -1811,3 +1829,7 @@ def main() -> int:
 
 if __name__ == "__main__":
     sys.exit(main())
+
+
+def teardown_module():
+    assert not failures, "\n".join(failures)

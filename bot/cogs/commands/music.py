@@ -16,7 +16,9 @@ import os
 import random
 import discord
 from utils import emoji as player_icons, guild_locale
-from utils import lavalink_config, spotify_public
+from utils import lavalink_config, spotify_public, spotify_catalogue, music_search
+from utils.lavalink_runtime import LavalinkRuntime
+from functools import partial
 from utils.emoji import FORWARD, HANDSHAKE, ICONLOAD, ICONS_MUSIC, ICONS_PAUSE, ICONS_WARNING_ALT1, MUSICSTOP_ICONS, MUSIC_ALT1, MUTE, REWIND, REWIND_ALT1, SHUFFLE, SKIP, STAR, TICK, WARNING, ZMUSICPAUSE, ZPLUS, ZUNMUTE
 from discord.ext import commands, tasks
 import datetime
@@ -79,7 +81,7 @@ class PlatformSelectView(LayoutView):
         return callback
 
     async def perform_search(self, source):
-        results = await wavelink.Playable.search(self.query, source=source)
+        results = await music_search.search(self.query, source=source)
         if not results:
             return await self.ctx.send(view=CV2("No results found."))
 
@@ -119,6 +121,9 @@ class SearchResultView(LayoutView):
                 return
 
             track = self.results[index]
+            if not getattr(self.ctx.author, 'voice', None):
+                await interaction.response.send_message("Join a voice channel first.", ephemeral=True)
+                return
 
             # The node can drop between the search and the click. Same
             # reason as in play_source: connect() raises before we could
@@ -133,19 +138,21 @@ class SearchResultView(LayoutView):
 
             if self.ctx.voice_client is not None and not isinstance(self.ctx.voice_client, wavelink.Player):
                 return await interaction.response.send_message("Der Bot betreut gerade den Support-Warteraum.", ephemeral=True)
-            frisch = self.ctx.voice_client is None
-            vc = self.ctx.voice_client or await self.ctx.author.voice.channel.connect(cls=wavelink.Player)
-            if frisch:
-                self.ctx.cog.mark_joined(self.ctx.guild.id)
+            await interaction.response.defer()
+            vc, problem = await self.ctx.cog._connect_to(self.ctx.author.voice.channel, move=False)
+            if vc is None:
+                await interaction.followup.send(problem, ephemeral=True)
+                return
             vc.ctx = self.ctx
-
-            if not vc.playing:
-                await interaction.response.defer()
-                if await self.ctx.cog._play_track(vc, track, self.ctx):
-                    await interaction.followup.send(f"Started playing `{track.title}`.")
-            else:
-                await vc.queue.put_wait(track)
-                await interaction.response.send_message(f"Added `{track.title}` to the queue.")
+            async with self.ctx.cog._queue_lock(vc):
+                if not await self.ctx.cog._queue_add(vc, track):
+                    await interaction.followup.send("The music queue is full.", ephemeral=True)
+                    return
+                if not vc.playing:
+                    if await self.ctx.cog._play_track(vc, await vc.queue.get_wait(), self.ctx):
+                        await interaction.followup.send(f"Started playing `{track.title}`.")
+                else:
+                    await interaction.followup.send(f"Added `{track.title}` to the queue.")
 
         return callback
 
@@ -231,69 +238,77 @@ class MusicControlView(LayoutView):
         return False
 
     async def _cb_autoplay(self, interaction):
+        await interaction.response.defer()
         self.player.autoplay = (
             wavelink.AutoPlayMode.enabled if self.player.autoplay != wavelink.AutoPlayMode.enabled else wavelink.AutoPlayMode.disabled
         )
-        await interaction.response.send_message(f"Autoplay {'enabled' if self.player.autoplay == wavelink.AutoPlayMode.enabled else 'disabled'} by **{interaction.user.display_name}**.")
+        await interaction.followup.send(f"Autoplay {'enabled' if self.player.autoplay == wavelink.AutoPlayMode.enabled else 'disabled'} by **{interaction.user.display_name}**.")
 
     async def _cb_previous(self, interaction):
+        await interaction.response.defer()
         guild_id = interaction.guild.id
         if guild_id in track_histories and len(track_histories[guild_id]) > 1:
             track_histories[guild_id].pop()
             previous_track = track_histories[guild_id][-1]
-            if self.player.playing:
-                await self.player.stop()
-            await self.ctx.voice_client.queue.put_wait(previous_track)
-            await interaction.response.send_message(f"Playing previous track: `{previous_track.title}`.")
+            async with self.ctx.cog._queue_lock(self.player):
+                await self.ctx.cog._play_track(self.player, previous_track, self.ctx)
+            await interaction.followup.send(f"Playing previous track: `{previous_track.title}`.")
         else:
-            await interaction.response.send_message("No previous track available.", ephemeral=True)
+            await interaction.followup.send("No previous track available.", ephemeral=True)
 
     async def _cb_pause(self, interaction):
+        await interaction.response.defer()
         if self.player.paused:
             await self.player.pause(False)
             try:
                 await self.player.channel.edit(status=f"{ICONS_PAUSE} Playing: {self.player.current.title}")
             except (discord.Forbidden, discord.HTTPException, TypeError, AttributeError):
                 pass
-            await interaction.response.send_message(f"Resumed by **{interaction.user.display_name}**.")
+            await interaction.followup.send(f"Resumed by **{interaction.user.display_name}**.")
         elif self.player.playing:
             await self.player.pause(True)
             try:
                 await self.player.channel.edit(status=f"{ICONS_PAUSE} Paused: {self.player.current.title}")
             except (discord.Forbidden, discord.HTTPException, TypeError, AttributeError):
                 pass
-            await interaction.response.send_message(f"Paused by **{interaction.user.display_name}**.")
+            await interaction.followup.send(f"Paused by **{interaction.user.display_name}**.")
 
     async def _cb_skip(self, interaction):
+        await interaction.response.defer()
+        self.player._cloudtix_manual_skip = True
         if self.player.autoplay == wavelink.AutoPlayMode.enabled:
             await self.player.stop()
-            return await interaction.response.send_message(f"Skipped by **{interaction.user.display_name}**.")
+            return await interaction.followup.send(f"Skipped by **{interaction.user.display_name}**.")
         if self.player and self.player.playing:
             await self.player.stop()
-            await interaction.response.send_message(f"Skipped by **{interaction.user.display_name}**.")
+            await interaction.followup.send(f"Skipped by **{interaction.user.display_name}**.")
         else:
-            await interaction.response.send_message("No song is playing.", ephemeral=True)
+            await interaction.followup.send("No song is playing.", ephemeral=True)
 
     async def _cb_loop(self, interaction):
+        await interaction.response.defer()
         self.player.queue.mode = wavelink.QueueMode.loop if self.player.queue.mode != wavelink.QueueMode.loop else wavelink.QueueMode.normal
-        await interaction.response.send_message(f"Loop {'enabled' if self.player.queue.mode == wavelink.QueueMode.loop else 'disabled'} by **{interaction.user.display_name}**.")
+        await interaction.followup.send(f"Loop {'enabled' if self.player.queue.mode == wavelink.QueueMode.loop else 'disabled'} by **{interaction.user.display_name}**.")
 
     async def _cb_shuffle(self, interaction):
+        await interaction.response.defer()
         if self.player.queue and not self.player.queue.is_empty:
             self.player.queue.shuffle()
-            await interaction.response.send_message(f"Queue shuffled by **{interaction.user.display_name}**.")
+            await interaction.followup.send(f"Queue shuffled by **{interaction.user.display_name}**.")
         else:
-            await interaction.response.send_message("Queue is empty.", ephemeral=True)
+            await interaction.followup.send("Queue is empty.", ephemeral=True)
 
     async def _cb_rewind(self, interaction):
+        await interaction.response.defer()
         if self.player.playing:
             new_position = max(self.player.position - 10000, 0)
             await self.player.seek(new_position)
-            await interaction.response.send_message("Rewinded 10 seconds.", ephemeral=True)
+            await interaction.followup.send("Rewinded 10 seconds.", ephemeral=True)
         else:
-            await interaction.response.send_message("No track is currently playing.", ephemeral=True)
+            await interaction.followup.send("No track is currently playing.", ephemeral=True)
 
     async def _cb_stop(self, interaction):
+        await interaction.response.defer()
         if self.player:
             voice_channel = self.player.channel
             if voice_channel:
@@ -301,25 +316,30 @@ class MusicControlView(LayoutView):
                     await voice_channel.edit(status=None)
                 except (discord.Forbidden, discord.HTTPException, TypeError, AttributeError):
                     pass
+            self.player._cloudtix_queue_generation = getattr(self.player, '_cloudtix_queue_generation', 0) + 1
+            self.ctx.cog._recovery_snapshots.pop(self.player.guild.id, None)
+            self.player.queue.clear()
             await self.player.disconnect()
-            await interaction.response.send_message(f"Stopped and disconnected by **{interaction.user.display_name}**.")
+            await interaction.followup.send(f"Stopped and disconnected by **{interaction.user.display_name}**.")
         else:
-            await interaction.response.send_message("Not connected.", ephemeral=True)
+            await interaction.followup.send("Not connected.", ephemeral=True)
 
     async def _cb_forward(self, interaction):
+        await interaction.response.defer()
         if self.player.playing:
             new_position = min(self.player.position + 10000, self.player.current.length)
             await self.player.seek(new_position)
-            await interaction.response.send_message("Forwarded 10 seconds.", ephemeral=True)
+            await interaction.followup.send("Forwarded 10 seconds.", ephemeral=True)
         else:
-            await interaction.response.send_message("No track is currently playing.", ephemeral=True)
+            await interaction.followup.send("No track is currently playing.", ephemeral=True)
 
     async def _cb_replay(self, interaction):
+        await interaction.response.defer()
         if self.player.playing:
             await self.player.seek(0)
-            await interaction.response.send_message("Replaying the current track.", ephemeral=True)
+            await interaction.followup.send("Replaying the current track.", ephemeral=True)
         else:
-            await interaction.response.send_message("No track is currently playing.", ephemeral=True)
+            await interaction.followup.send("No track is currently playing.", ephemeral=True)
 
 
 class Music(commands.Cog):
@@ -394,15 +414,14 @@ class Music(commands.Cog):
         self._joined_at: dict[int, float] = {}
         self._node_task: asyncio.Task | None = None
         self._inactivity_task: asyncio.Task | None = None
-        # One per Lavalink candidate tried. Kept referenced because
-        # asyncio only holds a weak reference to a running task and will
-        # happily collect it mid-connection.
-        self._lavalink_tasks: list[asyncio.Task] = []
-        self._lavalink_nodes: list[wavelink.Node] = []
-        self._lavalink_sessions: list[aiohttp.ClientSession] = []
-        self._lavalink_lock = asyncio.Lock()
-        self._lavalink_retry_after = 0.0
+        self._runtime = LavalinkRuntime(self.client)
+        self._lavalink_nodes = self._runtime.nodes
+        self._lavalink_sessions = self._runtime.sessions
         self._spotify_queue_locks = {}
+        self._queue_locks = {}
+        self._recovery_tasks = {}
+        self._recovery_snapshots = {}
+        self._stats_warned = {}
 
     async def cog_check(self, ctx):
         if ctx.voice_client is not None and not isinstance(ctx.voice_client, wavelink.Player):
@@ -417,22 +436,13 @@ class Music(commands.Cog):
         self._inactivity_task = asyncio.create_task(self.monitor_inactivity())
 
     async def cog_unload(self):
-        tasks = [task for task in (self._node_task, self._inactivity_task,
-                                  *self._lavalink_tasks, *self._fill_tasks) if task is not None]
+        tasks = [task for task in (self._inactivity_task, *self._fill_tasks,
+                                  *self._recovery_tasks.values()) if task is not None]
         for task in tasks:
-            if task and not task.done():
-                task.cancel()
+            task.cancel()
         await asyncio.gather(*tasks, return_exceptions=True)
-        # Pool.nodes contains only connected candidates. Failed/in-progress
-        # candidates own sessions too, and Node.close() does not close them.
-        results = await asyncio.gather(*(node.close(eject=True) for node in self._lavalink_nodes),
-                                       return_exceptions=True)
-        await asyncio.gather(*(session.close() for session in self._lavalink_sessions))
-        self._lavalink_tasks.clear();self._lavalink_nodes.clear();self._lavalink_sessions.clear()
+        await self._runtime.close()
         self._fill_tasks.clear()
-        for result in results:
-            if isinstance(result, Exception):
-                logging.getLogger(__name__).warning("Lavalink shutdown failed (%s); owned HTTP sessions closed",type(result).__name__)
 
     async def monitor_inactivity(self):
         await self.client.wait_until_ready()
@@ -739,96 +749,170 @@ class Music(commands.Cog):
         self._settings_cache.pop(guild_id, None)
 
     async def connect_nodes(self) -> None:
-        async with self._lavalink_lock:
-            if self.music_ready() or time.monotonic() < self._lavalink_retry_after:
-                return
-            await self._connect_nodes()
-
-    async def _connect_nodes(self) -> None:
-        await self.client.wait_until_ready()
-
-        # wavelink's retry logging is quietened centrally, in
-        # utils/bootstrap.py -- it retries a 429 host forever at three
-        # lines an attempt. Re-applied here because that runs at import
-        # time and a stray basicConfig later in start-up must not
-        # resurrect it.
+        # The shared health service can call this repeatedly without creating
+        # a second supervisor, resetting backoff or blocking other bot services.
         quieten_libraries()
+        self._node_task = self._runtime.start()
 
-        from utils.lavalink_config import nodes
-        try:
-            candidates = nodes()
-        except ValueError:
-            print("[music] Secure Lavalink configuration is incomplete; check LAVALINK_HOST and LAVALINK_PASSWORD.")
+    def _schedule_recovery(self, key, coroutine):
+        previous = self._recovery_tasks.get(key)
+        if previous is not None and not previous.done():
+            coroutine.close()
             return
-        if not candidates:
-            print("[music] No Lavalink configured; music commands remain available and report the missing connection.")
-            return
-        self._lavalink_retry_after = time.monotonic() + 30
-        if self._lavalink_nodes:
-            # A health sweep must never create another node/session while
-            # wavelink's own connection attempt is still alive.
-            if any(not task.done() for task in self._lavalink_tasks):
-                return
-            for node in self._lavalink_nodes:
-                if getattr(node.status, 'name', '') != 'DISCONNECTED':
+        task = asyncio.create_task(coroutine, name=f'music-recover-{key}')
+        self._recovery_tasks[key] = task
+        def done(future):
+            if self._recovery_tasks.get(key) is future: self._recovery_tasks.pop(key, None)
+            if not future.cancelled():
+                error = future.exception()
+                if error:
+                    logging.getLogger('cloudtix.music').warning('event=recovery_task node=%s guild=none error=%s', key, type(error).__name__)
+        task.add_done_callback(done)
+
+    @commands.Cog.listener()
+    async def on_wavelink_node_disconnected(self, payload):
+        node = payload.node
+        if node not in self._runtime.nodes or self._runtime.closed: return
+        self._runtime.outages.add(node.identifier)
+        self._schedule_recovery(node.identifier, self._delayed_failover(node))
+
+    async def _delayed_failover(self, node):
+        # Give Wavelink's native 60-second session resuming a bounded first
+        # chance. Failover needs an explicitly configured, connected second node.
+        await asyncio.sleep(12)
+        if not lavalink_config.connected(node.status):
+            await self._recover_players(node, same_node=False)
+
+    @commands.Cog.listener()
+    async def on_wavelink_node_ready(self, payload):
+        node = payload.node
+        if node not in self._runtime.nodes: return
+        if not payload.resumed: music_search.invalidate(node.identifier)
+        interrupted = node.identifier in self._runtime.outages
+        self._runtime.outages.discard(node.identifier)
+        if interrupted:
+            # Distinct key: a pending fallback wait must not swallow NodeReady.
+            self._schedule_recovery(node.identifier + '-ready',
+                self._recover_players(node, same_node=not payload.resumed, resumed=payload.resumed))
+        elif self._recovery_snapshots:
+            self._schedule_recovery(node.identifier + '-pending', self._recover_players(node, same_node=True))
+
+    async def _recover_players(self, node, *, same_node, resumed=False, only_guild=None):
+        candidates = list(self.client.voice_clients)
+        for snapshot in list(self._recovery_snapshots.values()):
+            if snapshot['player'] not in candidates: candidates.append(snapshot['player'])
+        for player in candidates:
+            if not isinstance(player, wavelink.Player): continue
+            guild_id = player.guild.id
+            if only_guild is not None and guild_id != only_guild: continue
+            pending = self._recovery_snapshots.get(guild_id)
+            if player.node.identifier != node.identifier and pending is None: continue
+            async with self._voice_lock(guild_id):
+                if pending and pending['generation'] != getattr(player, '_cloudtix_queue_generation', 0):
+                    self._recovery_snapshots.pop(guild_id, None)
                     continue
-                call = (wavelink.Pool.reconnect() if node.identifier in wavelink.Pool.nodes
-                        else wavelink.Pool.connect(nodes=[node], client=self.client, cache_capacity=None))
-                task = asyncio.create_task(call)
-                self._lavalink_tasks.append(task)
-            return
+                if resumed and pending is None:
+                    player._cloudtix_recovering = False
+                    await self._recovery_notice(player, 'Die Musikverbindung wurde wiederhergestellt; Lavalink hat die Sitzung fortgesetzt.',
+                                                       'The music connection recovered; Lavalink resumed the session.')
+                    continue
+                if pending is None:
+                    if player.channel is None: continue
+                    pending = {'player': player, 'channel': player.channel, 'track': player.current,
+                        'queue': list(player.queue)[:music_search.queue_limit()], 'mode': player.queue.mode,
+                        'autoplay': player.autoplay, 'filters': player.filters,
+                        'auto_queue': list(player.auto_queue)[:music_search.queue_limit()],
+                        'history': list(player.queue.history)[-music_search.queue_limit():],
+                        'panel': getattr(player, '_cloudtix_music_panel', None),
+                        'position': player.position, 'paused': player.paused, 'volume': player.volume,
+                        'ctx': getattr(player, 'ctx', None),
+                        'generation': getattr(player, '_cloudtix_queue_generation', 0)}
+                available = [item for item in self._runtime.nodes if lavalink_config.connected(item.status) and getattr(item, 'transport_alive', True)
+                             and (same_node or item.identifier != player.node.identifier)]
+                maximum = lavalink_config.limit('MUSIC_MAX_STREAMS_PER_NODE', 0, 0, 200)
+                available = [item for item in available if not maximum or len(item.players) < maximum or item is player.node]
+                if not available: continue
+                target = min(available, key=lambda item: len(item.players))
+                self._recovery_snapshots[guild_id] = pending
+                player._cloudtix_recovering = True
+                try:
+                    if target.identifier != player.node.identifier and player.connected and not pending.get('rebuild'):
+                        async with self._runtime.reservation(target), asyncio.timeout(15):
+                            await player.switch_node(target)
+                        recovered = player
+                    else:
+                        # New session on the same node: rebuild using public voice
+                        # APIs. A new Player never inherits another guild's queue.
+                        async with asyncio.timeout(3): await player.disconnect(force=True)
+                        recovered, reason = await self._connect_to(pending['channel'], locked=True, node=target)
+                        if recovered is None: raise RuntimeError('voice_restore_failed')
+                        recovered._cloudtix_music_panel = pending['panel']
+                        recovered.ctx = pending['ctx']
+                        recovered.queue.mode = pending['mode']
+                        await self._queue_add(recovered, pending['queue'])
+                        if pending['history']: recovered.queue.history.put(pending['history'])
+                        if pending['auto_queue']: recovered.auto_queue.put(pending['auto_queue'])
+                        await recovered.set_volume(pending['volume'])
+                        await recovered.set_filters(pending['filters'])
+                        if pending['track'] is not None:
+                            async with asyncio.timeout(12):
+                                await recovered.play(pending['track'], start=pending['position'], paused=pending['paused'])
+                    recovered.autoplay = pending['autoplay']
+                    recovered._cloudtix_recovering = False
+                    if pending['track'] is not None and pending['ctx'] is not None:
+                        try: await self.display_player_embed(recovered, pending['track'], pending['ctx'])
+                        except discord.HTTPException: pass
+                    self._recovery_snapshots.pop(guild_id, None)
+                    await self._recovery_notice(recovered, 'Die Musikverbindung wurde neu aufgebaut. Eine kurze Unterbrechung war nötig; die Warteschlange bleibt erhalten.',
+                                                          'The music connection was rebuilt. Playback was briefly interrupted; the queue is retained.')
+                    logging.getLogger('cloudtix.music').info('event=player_recovered node=%s guild=%s error=none', target.identifier, guild_id)
+                except asyncio.CancelledError:
+                    raise
+                except Exception as error:
+                    pending['rebuild'] = True
+                    try:
+                        async with asyncio.timeout(3): await player.disconnect(force=True)
+                    except Exception: pass
+                    player._cloudtix_playback_blocked = True
+                    player.autoplay = wavelink.AutoPlayMode.disabled
+                    logging.getLogger('cloudtix.music').warning('event=player_recovery node=%s guild=%s error=%s', target.identifier, guild_id, type(error).__name__)
+                    if not pending.get('notified'):
+                        pending['notified'] = True
+                        await self._recovery_notice(player, 'Die Verbindung konnte noch nicht wiederhergestellt werden. Die Warteschlange ist im Bot gespeichert; bei der nächsten Node-Verbindung wird sie erneut versucht.',
+                                                           'The connection could not recover yet. The queue is retained in bot memory and will be retried when a node reconnects.')
 
-        # wavelink retries on its own: Pool.connect() awaits
-        # node._connect(), and the websocket underneath has an unbounded
-        # reconnect loop. On a host that refuses the handshake that
-        # await never returns.
-        #
-        # An earlier version wrapped this in `while not is_closed()`
-        # with a 30s sleep. That loop could never reach a second
-        # iteration, because it was parked inside the first await
-        # forever -- its "Retrying in 30 seconds..." line appeared
-        # exactly once in the Railway log and never again, which is what
-        # gave it away. See repro/lavalink_loop.py.
-        #
-        # So each candidate gets a bounded window to come up, and we
-        # move on to the next rather than waiting on a dead host.
-        for uri, node_password in candidates:
-            session = aiohttp.ClientSession()
-            try:
-                node = wavelink.Node(uri=uri, password=node_password, session=session)
-            except BaseException:
-                await session.close()
-                raise
-            self._lavalink_nodes.append(node)
-            self._lavalink_sessions.append(session)
-            task = asyncio.create_task(
-                wavelink.Pool.connect(
-                    nodes=[node],
-                    client=self.client,
-                    cache_capacity=None,
-                )
-            )
-            # Held on the cog so the task is not garbage-collected
-            # mid-flight; asyncio only keeps a weak reference to it.
-            self._lavalink_tasks.append(task)
+    async def _recovery_notice(self, player, german, english):
+        try:
+            ctx = getattr(player, 'ctx', None)
+            if ctx is not None:
+                await ctx.send(view=CV2(german if guild_locale.language(player.guild.id) == 'de' else english))
+        except discord.HTTPException: pass
 
-            failed = False
-            for _ in range(20):  # 10 seconds per candidate
-                if self.music_ready():
-                    print(f"[music] Lavalink node connected: {uri}")
-                    return
-                if task.done() and task.exception() is not None:
-                    print(f"[music] Node connection failed ({type(task.exception()).__name__}); check the private server configuration.")
-                    failed = True
-                    break
-                await asyncio.sleep(0.5)
+    @commands.Cog.listener()
+    async def on_wavelink_websocket_closed(self, payload):
+        # Discord voice transport, not the node socket. Do not fight an
+        # intentional disconnect/kick (4014) or launch a second join in parallel.
+        player = payload.player
+        if player is None or payload.code not in (4006, 4009, 4015): return
+        self._schedule_recovery(f'voice-{player.guild.id}', self._recover_voice(player))
 
-            if not failed:
-                print(f"[music] {uri} did not answer in time, trying the next one.")
+    async def _recover_voice(self, player):
+        await asyncio.sleep(2)
+        voice = getattr(player.guild.me, 'voice', None)
+        if not voice or not voice.channel or player.guild.voice_client is not player: return
+        await self._recover_players(player.node, same_node=True, only_guild=player.guild.id)
 
-        print("[music] Lavalink is not reachable; music commands are disabled "
-              "until one answers. wavelink keeps retrying in the background. "
-              "Set LAVALINK_HOST / LAVALINK_PASSWORD to use your own server.")
+    @commands.Cog.listener()
+    async def on_wavelink_stats_update(self, payload):
+        # Wavelink 3.5.2's stats event has no source node. Label multi-node
+        # readings as unattributed instead of assigning them to the wrong host.
+        ids = [node.identifier for node in self._runtime.nodes if lavalink_config.connected(node.status)]
+        key = ids[0] if len(ids) == 1 else 'unattributed'
+        memory = payload.memory.used / max(1, payload.memory.reservable)
+        load = payload.cpu.lavalink_load
+        if (memory >= .85 or load >= .8) and time.monotonic() - self._stats_warned.get(key, -300) >= 300:
+            self._stats_warned[key] = time.monotonic()
+            logging.getLogger('cloudtix.music').warning('event=node_resources node=%s guild=none error=high_load heap_percent=%d cpu_percent=%d', key, memory * 100, load * 100)
 
     @staticmethod
     def music_ready() -> bool:
@@ -980,9 +1064,11 @@ class Music(commands.Cog):
         Retry the same song on a different provider, never drain the playlist
         after a load failure. All attempts share one player lock and panel.
         """
+        player._cloudtix_manual_skip = False
         if lavalink_config.legacy_mode():
             # Historical Wavelink path: hand the node's track directly to the
             # player. No local provider matching, login flow or progress gate.
+            track.extras = {**dict(getattr(track, 'extras', {}) or {}), 'cloudtix_play_token': str(time.monotonic_ns())}
             player._cloudtix_play_attempt = None
             player._cloudtix_playback_blocked = False
             await player.play(track)
@@ -1008,7 +1094,7 @@ class Music(commands.Cog):
                     return False
                 if candidate is None:
                     try:
-                        candidate = await spotify_public.audio(entry, wavelink.Playable.search, exclude_sources=excluded)
+                        candidate = await spotify_public.audio(entry, partial(music_search.search, node=getattr(player, 'node', None)), exclude_sources=excluded)
                     except spotify_public.PublicSpotifyError:
                         break
                     if candidate is None:
@@ -1127,9 +1213,22 @@ class Music(commands.Cog):
         sends people looking for a better search term when the real
         answer is "wait a moment".
         """
+        search = partial(music_search.search, node=getattr(player, 'node', None))
+        if not re.match(r"https?://|spotify:", query):
+            try:
+                catalogue = await spotify_catalogue.search(query)
+                if catalogue is not None:
+                    for entry in catalogue.tracks[:3]:
+                        result = await spotify_public.audio(entry, search,
+                            exclude_sources=self._unavailable_sources(player))
+                        if result is not None: return [result]
+            except spotify_public.PublicSpotifyError as error:
+                # Optional metadata failure cannot take ordinary audio search down.
+                logging.getLogger('cloudtix.music').debug('event=spotify_search node=selected guild=%s error=%s',
+                    getattr(getattr(player, 'guild', None), 'id', None), error.code)
         # Direct URLs should not be prefixed with a search source.
         if re.match(r"https?://", query):
-            return await wavelink.Playable.search(query)
+            return await search(query)
 
         last_error = None
         throttled = False
@@ -1139,7 +1238,7 @@ class Music(commands.Cog):
             if not lavalink_config.legacy_mode() and 'soundcloud' in self._unavailable_sources(player) and source == 'scsearch':
                 continue
             try:
-                results = await wavelink.Playable.search(query, source=source)
+                results = await search(query, source=source)
                 if results:
                     return results
             except Exception as exc:
@@ -1180,6 +1279,7 @@ class Music(commands.Cog):
         player = payload.player
         if player is None:
             return
+        if getattr(player, '_cloudtix_recovering', False): return
         reason = getattr(payload, 'reason', 'finished')
         if reason in ('replaced', 'cleanup'):
             return
@@ -1191,59 +1291,65 @@ class Music(commands.Cog):
             return
         if getattr(player, '_cloudtix_playback_blocked', False) or (state and state['failed'].is_set()):
             return
+        event_key = (getattr(getattr(payload.track, 'extras', None), 'cloudtix_play_token', None)
+                     or id(payload.track), reason)
+        if getattr(player, '_cloudtix_last_end', None) == event_key: return
+        player._cloudtix_last_end = event_key
         # With recommendations enabled Wavelink owns queue progression.
         if getattr(player, 'autoplay', None) == wavelink.AutoPlayMode.enabled:
             return
-        guild_id = getattr(getattr(player, "guild", None), "id", None)
+        async with self._queue_lock(player):
+            current_attempt = getattr(player, '_cloudtix_play_attempt', None)
+            if current_attempt and not self._same_attempt(current_attempt, payload.track): return
+            guild_id = getattr(getattr(player, "guild", None), "id", None)
 
-        # Der Textkanal, in dem gemeldet wird -- falls es einen gibt.
-        # Bei einem Start ueber das Dashboard gibt es keinen, und das
-        # ist kein Fehler: dann wird eben nichts geschrieben.
-        ctx = getattr(player, "ctx", None)
+            # Der Textkanal, in dem gemeldet wird -- falls es einen gibt.
+            # Bei einem Start ueber das Dashboard gibt es keinen, und das
+            # ist kein Fehler: dann wird eben nichts geschrieben.
+            ctx = getattr(player, "ctx", None)
 
-        if not player.queue.is_empty:
-            next_track = await player.queue.get_wait()
-            await self._play_track(player, next_track, ctx)
-            return
-
-        if player.queue.mode == wavelink.QueueMode.loop:
-            await self._play_track(player, payload.track, ctx)
-            return
-
-        # A short song can finish while the next public Spotify entry is
-        # resolving. Keep this player available for the active loader.
-        if getattr(player, '_cloudtix_spotify_loading', 0):
-            return
-
-        # Die Liste ist durch. Bei Dauerbetrieb bleibt der Bot.
-        if guild_id is not None:
-            try:
-                settings = await self._settings_for(guild_id)
-            except Exception:
-                settings = {}
-            if settings.get("stay_forever"):
-                # Nichts tun -- er wartet im Kanal auf den naechsten
-                # Start. Ohne diese Abfrage ging er raus, obwohl 24/7
-                # ausdruecklich eingeschaltet war.
+            if not player.queue.is_empty:
+                next_track = await player.queue.get_wait()
+                await self._play_track(player, next_track, ctx)
                 return
 
-        await player.disconnect()
+            if player.queue.mode == wavelink.QueueMode.loop and not getattr(player, '_cloudtix_manual_skip', False):
+                await self._play_track(player, payload.track, ctx)
+                return
 
-        if ctx is None:
-            return
-        support = Button(label='Support', emoji=HANDSHAKE, style=discord.ButtonStyle.link, url='https://discord.gg/F3TedBAVZT')
-        vote = Button(label='Vote', emoji=STAR, style=discord.ButtonStyle.link, url='https://top.gg/bot//vote')
-        view = LayoutView(timeout=None)
-        container = build_container(
-            TextDisplay("**Queue Ended**"),
-            Separator(visible=True),
-            TextDisplay("All tracks have been played, leaving the voice channel."),
-            Separator(visible=True),
-            ActionRow(support, vote),
-        )
-        view.add_item(container)
-        await ctx.send(view=view)
+            # A short song can finish while the next public Spotify entry is
+            # resolving. Keep this player available for the active loader.
+            if getattr(player, '_cloudtix_spotify_loading', 0) or getattr(player, '_cloudtix_queue_loading', 0):
+                return
 
+            # Die Liste ist durch. Bei Dauerbetrieb bleibt der Bot.
+            if guild_id is not None:
+                try:
+                    settings = await self._settings_for(guild_id)
+                except Exception:
+                    settings = {}
+                if settings.get("stay_forever"):
+                    # Nichts tun -- er wartet im Kanal auf den naechsten
+                    # Start. Ohne diese Abfrage ging er raus, obwohl 24/7
+                    # ausdruecklich eingeschaltet war.
+                    return
+
+            await player.disconnect()
+
+            if ctx is None:
+                return
+            support = Button(label='Support', emoji=HANDSHAKE, style=discord.ButtonStyle.link, url='https://discord.gg/F3TedBAVZT')
+            vote = Button(label='Vote', emoji=STAR, style=discord.ButtonStyle.link, url='https://top.gg/bot//vote')
+            view = LayoutView(timeout=None)
+            container = build_container(
+                TextDisplay("**Queue Ended**"),
+                Separator(visible=True),
+                TextDisplay("All tracks have been played, leaving the voice channel."),
+                Separator(visible=True),
+                ActionRow(support, vote),
+            )
+            view.add_item(container)
+            await ctx.send(view=view)
 
 
     async def play_source(self, ctx, query):
@@ -1256,9 +1362,9 @@ class Music(commands.Cog):
         if not await self.require_music(ctx):
             return
         spotify = None
-        if not lavalink_config.legacy_mode() and spotify_public.reference(query):
+        if (not lavalink_config.legacy_mode() or spotify_catalogue.credentials()) and spotify_public.reference(query):
             try:
-                spotify = await spotify_public.metadata(query)
+                spotify = await spotify_catalogue.metadata(query)
             except spotify_public.PublicSpotifyError as error:
                 await ctx.send(view=CV2(spotify_public.message(error, ctx.guild.id)))
                 return
@@ -1270,75 +1376,10 @@ class Music(commands.Cog):
         # `ctx.voice_client or connect(...)` nimmt dann diesen Player
         # und spielt ins Leere -- bis Discord ihn irgendwann aufraeumt.
         # Das ist der zweite Grund, warum es *manchmal* ging.
-        bestehend = ctx.voice_client
-        if bestehend is not None and not self._player_alive(bestehend):
-            try:
-                await bestehend.disconnect(force=True)
-            except Exception:
-                pass
-            bestehend = None
-
-        # **Fehlende Rechte.** Discord meldet die erst nach Ablauf des
-        # Timeouts. Vorher nachsehen kostet nichts und nennt die
-        # Berechtigung beim Namen, statt den Nutzer raten zu lassen.
-        if bestehend is None:
-            kanal = ctx.author.voice.channel
-            rechte = kanal.permissions_for(ctx.guild.me)
-            if not rechte.connect:
-                await ctx.send(view=CV2(
-                    f"{WARNING} Ich darf {kanal.mention} nicht betreten — "
-                    "mir fehlt die Berechtigung **Verbinden**."
-                ))
-                return
-            if not rechte.speak:
-                await ctx.send(view=CV2(
-                    f"{WARNING} Ich darf in {kanal.mention} nicht sprechen — "
-                    "mir fehlt die Berechtigung **Sprechen**."
-                ))
-                return
-
-        # Merken, BEVOR irgendetwas den Waechter anwerfen kann.
-        frisch_verbunden = bestehend is None
-        try:
-            # **Der Timeout.** Discords Vorgabe sind 30 Sekunden, und so
-            # lange steht der Befehl stumm da. Zwoelf reichen fuer einen
-            # gesunden Aufbau bequem.
-            vc = bestehend or await ctx.author.voice.channel.connect(
-                cls=wavelink.Player, timeout=self.CONNECT_TIMEOUT, self_deaf=True
-            )
-        except asyncio.TimeoutError:
-            # Discord hat die Sprachverbindung nicht bestaetigt. Ohne
-            # diesen Zweig endete der Befehl als Traceback im Log und
-            # der Nutzer bekam gar keine Antwort -- der zweite Teil der
-            # Meldung "auch keine Antwort auf Command".
-            await ctx.send(view=CV2(
-                f"{WARNING} Discord hat die Sprachverbindung nicht bestaetigt. "
-                "Bitte gleich noch einmal versuchen."
-            ))
+        vc, problem = await self._connect_to(ctx.author.voice.channel, move=False)
+        if vc is None:
+            await ctx.send(view=CV2(problem))
             return
-        except discord.ClientException as exc:
-            # Schon verbunden, aber ctx.voice_client war None -- kommt
-            # nach einem Neustart vor, wenn der alte Player weg ist.
-            await ctx.send(view=CV2(
-                f"{WARNING} Ich haenge noch in einer alten Sprachverbindung "
-                f"fest. Mit `{ctx.prefix}disconnect` loesen, dann klappt es "
-                f"wieder. (`{exc}`)"
-            ))
-            return
-        except discord.Forbidden:
-            await ctx.send(view=CV2(
-                f"{WARNING} Mir fehlt die Berechtigung, diesem Sprachkanal "
-                "beizutreten."
-            ))
-            return
-        except Exception as exc:
-            await ctx.send(view=CV2(
-                f"{WARNING} Ich konnte dem Sprachkanal nicht beitreten: `{exc}`"
-            ))
-            return
-
-        if frisch_verbunden:
-            self.mark_joined(ctx.guild.id)
         vc.ctx = ctx
         if spotify is not None:
             await self._enqueue_spotify(ctx, vc, spotify)
@@ -1365,7 +1406,7 @@ class Music(commands.Cog):
             ))
             return
         except Exception as exc:
-            await ctx.send(view=CV2(f"Music search failed. Please check the Lavalink connection/settings. Error: `{exc}`"))
+            await ctx.send(view=CV2(f"Music search failed. Please check the Lavalink connection/settings. Error: `{type(exc).__name__}`"))
             return
 
         if not tracks:
@@ -1376,30 +1417,17 @@ class Music(commands.Cog):
                 await ctx.send(view=CV2("No results found."))
             return
 
-        if isinstance(tracks, wavelink.Playlist):
-            await vc.queue.put_wait(tracks.tracks)
-            await ctx.send(view=CV2(f"{ZPLUS} Added playlist [{tracks.name}](https://discord.gg/F3TedBAVZT) with **{len(tracks.tracks)} songs** to the queue."))
-            if not vc.playing:
-                track = await vc.queue.get_wait()
-                await self._play_track(vc, track, ctx)
-        else:
-            track = tracks[0]
-            await vc.queue.put_wait(track)
-            await ctx.send(view=CV2(f"{ZPLUS}   Added [{track.title}](https://discord.gg/F3TedBAVZT) to the queue."))
+        async with self._queue_lock(vc):
+            playlist = isinstance(tracks, wavelink.Playlist)
+            items = tracks.tracks[:spotify_catalogue.playlist_limit()] if playlist else [tracks[0]]
+            added = await self._queue_add(vc, items)
+            if not added:
+                await ctx.send(view=CV2("The music queue is full. / Die Warteschlange ist voll."))
+                return
+            name = discord.utils.escape_mentions(discord.utils.escape_markdown(tracks.name if playlist else tracks[0].title))
+            await ctx.send(view=CV2(f"{ZPLUS} Added **{name}** to the queue ({added} tracks)."))
             if not vc.playing:
                 await self._play_track(vc, await vc.queue.get_wait(), ctx)
-            # Kein Sofortaufruf des Waechters mehr.
-            #
-            # `monitor_inactivity` laeuft ohnehin alle fuenf Sekunden
-            # ueber jeden Server -- der Aufruf hier brachte nichts
-            # ausser dem Risiko, genau in dem Moment zu pruefen, in dem
-            # Discord den Voice-State noch nicht geschickt hatte. Der
-            # Kanal galt dann als leer und der Bot ging sofort wieder.
-
-
-    
-
-
 
     async def _enqueue_spotify(self, ctx, player, collection):
         name = discord.utils.escape_mentions(discord.utils.escape_markdown(collection.name))
@@ -1415,36 +1443,50 @@ class Music(commands.Cog):
         player.autoplay = wavelink.AutoPlayMode.disabled
         player._cloudtix_playback_blocked = False
         player._cloudtix_spotify_loading = getattr(player, '_cloudtix_spotify_loading', 0) + 1
-        task = asyncio.create_task(self._load_spotify(ctx, player, collection), name=f'music-spotify-{ctx.guild.id}')
-        self._fill_tasks.add(task)
-        task.add_done_callback(self._fill_tasks.discard)
+        task = asyncio.create_task(self._load_spotify(ctx, player, collection, generation=getattr(player, '_cloudtix_queue_generation', 0)), name=f'music-spotify-{ctx.guild.id}')
+        self._retain_fill(task)
 
-    async def _load_spotify(self, ctx, player, collection):
+    def _retain_fill(self, task):
+        self._fill_tasks.add(task)
+        def done(future):
+            self._fill_tasks.discard(future)
+            if not future.cancelled():
+                error = future.exception()
+                if error:
+                    logging.getLogger('cloudtix.music').warning('event=queue_loader node=selected guild=none error=%s', type(error).__name__)
+        task.add_done_callback(done)
+
+    async def _load_spotify(self, ctx, player, collection, *, generation=None):
         lock = self._spotify_queue_locks.setdefault(ctx.guild.id, asyncio.Lock())
+        if generation is None: generation = getattr(player, '_cloudtix_queue_generation', 0)
         loaded = 0
         stopped = False
         try:
             async with lock, asyncio.timeout(180):
                 for entry in collection.tracks:
-                    if not getattr(player, 'connected', True):
+                    if not getattr(player, 'connected', True) or generation != getattr(player, '_cloudtix_queue_generation', 0):
                         return
                     if getattr(player, '_cloudtix_playback_blocked', False):
                         stopped = True
                         break
-                    track, _why = await self._resolve_one(entry, exclude_sources=self._unavailable_sources(player))
-                    if not getattr(player, 'connected', True):
+                    track, _why = await self._resolve_one(entry, exclude_sources=self._unavailable_sources(player), node=getattr(player, 'node', None))
+                    if not getattr(player, 'connected', True) or generation != getattr(player, '_cloudtix_queue_generation', 0):
                         return
                     if track is None:
                         continue
                     if getattr(player, '_cloudtix_playback_blocked', False):
                         stopped = True
                         break
-                    await player.queue.put_wait(track)
-                    if not player.playing:
-                        if not await self._play_track(player, await player.queue.get_wait(), ctx):
+                    async with self._queue_lock(player):
+                        if generation != getattr(player, '_cloudtix_queue_generation', 0): return
+                        if not await self._queue_add(player, track):
                             stopped = True
                             break
-                    loaded += 1
+                        if not player.playing:
+                            if not await self._play_track(player, await player.queue.get_wait(), ctx):
+                                stopped = True
+                                break
+                        loaded += 1
         except asyncio.CancelledError:
             raise
         except (TimeoutError, spotify_public.PublicSpotifyError):
@@ -1463,7 +1505,7 @@ class Music(commands.Cog):
         if stopped:
             text += ' Die Audioquelle ist gerade nicht vollständig erreichbar.' if german else ' The audio source is not fully available right now.'
         if collection.capped:
-            text += ' Die öffentliche Liste wurde auf 200 Titel begrenzt.' if german else ' The public list was limited to 200 tracks.'
+            text += ' Die Liste wurde durch das Titellimit begrenzt.' if german else ' The collection was capped by the configured track limit.'
         try:
             await ctx.send(view=CV2(text))
         except discord.HTTPException:
@@ -1650,6 +1692,7 @@ class Music(commands.Cog):
             await ctx.send(view=CV2(f"{WARNING} You need to be in the same voice channel as me to use this command."))
             return
 
+        vc._cloudtix_manual_skip = True
         if vc.autoplay == wavelink.AutoPlayMode.enabled:
             await vc.stop()
             return await ctx.send(view=CV2(f"Skipped by {ctx.author.mention}."))
@@ -1698,6 +1741,8 @@ class Music(commands.Cog):
 
         if vc and player:
             await self._set_voice_status(vc, None)
+            vc._cloudtix_queue_generation = getattr(vc, '_cloudtix_queue_generation', 0) + 1
+            self._recovery_snapshots.pop(ctx.guild.id, None)
             vc.queue.clear()
             await vc.disconnect(force=True)
             await ctx.send(view=CV2(f"Stopped and queue cleared by {ctx.author.mention}."))
@@ -1770,6 +1815,8 @@ class Music(commands.Cog):
             return
 
         if vc and vc.queue:
+            vc._cloudtix_queue_generation = getattr(vc, '_cloudtix_queue_generation', 0) + 1
+            self._recovery_snapshots.pop(ctx.guild.id, None)
             vc.queue.clear()
             await ctx.send(view=CV2("Queue has been cleared."))
         else:
@@ -1805,22 +1852,10 @@ class Music(commands.Cog):
             await ctx.send(view=CV2("You need to join a voice channel first."))
             return
 
-        if ctx.voice_client:
-            if ctx.voice_client.channel == ctx.author.voice.channel:
-                await ctx.send(view=CV2("I'm already connected to your voice channel."))
-                return
-            await ctx.voice_client.move_to(ctx.author.voice.channel)
-            await ctx.send(view=CV2("Moved to your voice channel."))
-            return
-
-        # Moving an existing player above is fine without a node; making
-        # a new one is not.
         if not await self.require_music(ctx):
             return
-
-        await ctx.author.voice.channel.connect(cls=wavelink.Player)
-        self.mark_joined(ctx.guild.id)
-        await ctx.send(view=CV2("Joined the voice channel."))
+        player, problem = await self._connect_to(ctx.author.voice.channel)
+        await ctx.send(view=CV2(problem if player is None else "Joined the voice channel."))
 
     # Prefix-only. This was the *only* music command in the slash menu:
     # you could stop playback with /disconnect but there was no /play to
@@ -1842,6 +1877,8 @@ class Music(commands.Cog):
             return
 
         if vc:
+            vc._cloudtix_queue_generation = getattr(vc, '_cloudtix_queue_generation', 0) + 1
+            self._recovery_snapshots.pop(ctx.guild.id, None)
             await vc.disconnect()
             await ctx.send(view=CV2("Disconnected from the voice channel."))
         else:
@@ -1952,41 +1989,63 @@ class Music(commands.Cog):
     # weil nur dieser Prozess den Sprachkanal halten kann -- ein
     # Browser kann Discord nicht sagen "spiel weiter".
 
-    async def _connect_to(self, channel):
-        """In einen Sprachkanal, ueber Lavalink.
-
-        Gibt (Player, None) zurueck oder (None, Grund). Ein Grund im
-        Klartext ist wichtiger als eine Ausnahme: er landet im
-        Dashboard, wo ihn jemand lesen kann.
-        """
-
-        if not self.music_ready():
-            return None, lavalink_config.diagnostic()['detail']
-
+    async def _connect_to(self, channel, *, locked=False, move=True, node=None):
+        """All command, picker, dashboard and automatic joins share this lock."""
         guild = channel.guild
-        existing = None
-        for client in self.client.voice_clients:
-            if client.guild.id == guild.id and isinstance(client, wavelink.Player):
-                existing = client
-                break
-
-        if guild.voice_client is not None and not isinstance(guild.voice_client, wavelink.Player):
+        if not locked:
+            async with self._voice_lock(guild.id):
+                return await self._connect_to(channel, locked=True, move=move, node=node)
+        if not self.music_ready():
+            return None, lavalink_config.user_message(guild.id)
+        existing = guild.voice_client
+        if existing is None:
+            existing = next((vc for vc in self.client.voice_clients if vc.guild.id == guild.id), None)
+        if existing is not None and not isinstance(existing, wavelink.Player):
             return None, "Der Bot betreut gerade den Support-Warteraum."
-
         try:
+            if existing is not None and not self._player_alive(existing):
+                async with asyncio.timeout(3):
+                    await existing.disconnect(force=True)
+                existing = None
             if existing is not None:
-                if getattr(existing, "channel", None) is None or existing.channel.id != channel.id:
-                    await existing.move_to(channel)
+                if getattr(existing, '_cloudtix_recovering', False):
+                    return None, "The music connection is recovering. Please try again shortly."
+                if existing.channel.id != channel.id:
+                    if not move:
+                        return None, f"You must be connected to {existing.channel.mention} to play."
+                    async with asyncio.timeout(self.CONNECT_TIMEOUT):
+                        await existing.move_to(channel)
                 return existing, None
-            player = await channel.connect(cls=wavelink.Player)
-            # Auch hier: der Waechter darf nicht pruefen, bevor Discord
-            # den Kanal bestaetigt hat.
+            permissions = channel.permissions_for(guild.me)
+            if not permissions.view_channel or not permissions.connect or not permissions.speak:
+                return None, "Dem Bot fehlen Kanal ansehen, Verbinden oder Sprechen. / The bot needs View Channel, Connect and Speak."
+            async with self._runtime.reservation(node) as chosen, asyncio.timeout(self.CONNECT_TIMEOUT):
+                player = await channel.connect(cls=partial(wavelink.Player, nodes=[chosen]),
+                                               timeout=self.CONNECT_TIMEOUT, self_deaf=True)
             self.mark_joined(guild.id)
             return player, None
         except Exception as error:
-            return None, f"Der Bot kam nicht in den Kanal: {error}"
+            logging.getLogger('cloudtix.music').warning('event=voice_connect node=%s guild=%s error=%s',
+                getattr(node, 'identifier', 'selected'), guild.id, type(error).__name__)
+            stale = guild.voice_client
+            if isinstance(stale, wavelink.Player) and not self._player_alive(stale):
+                try:
+                    async with asyncio.timeout(3): await stale.disconnect(force=True)
+                except Exception: pass
+            return None, "Die Sprachverbindung konnte nicht aufgebaut werden. Bitte Verbindung und Musikserver prüfen. / Voice connection failed; check the music server."
 
-    async def _resolve_one(self, entry: dict, *, exclude_sources=()):
+    def _queue_lock(self, player):
+        if not hasattr(self, '_queue_locks'): self._queue_locks = {}
+        return self._queue_locks.setdefault(player.guild.id, asyncio.Lock())
+
+    async def _queue_add(self, player, tracks):
+        items = tracks if isinstance(tracks, list) else [tracks]
+        room = max(0, music_search.queue_limit() - len(player.queue))
+        accepted = items[:room]
+        if accepted: await player.queue.put_wait(accepted)
+        return len(accepted)
+
+    async def _resolve_one(self, entry: dict, *, exclude_sources=(), node=None):
         """Einen gespeicherten Eintrag zurueck in einen Lavalink-Titel.
 
         In der Datenbank stehen nur Angaben, keine Track-Objekte -- die
@@ -2006,13 +2065,14 @@ class Music(commands.Cog):
         Gibt (Track, None) oder (None, Grund) zurueck.
         """
 
+        search = partial(music_search.search, node=node)
         uri = str(entry.get("uri") or "").strip()
         title = str(entry.get("title") or "").strip()
         author = str(entry.get("author") or "").strip()
 
         if not lavalink_config.legacy_mode() and spotify_public.reference(uri) and title and author:
             try:
-                result = await spotify_public.audio(entry, wavelink.Playable.search, exclude_sources=exclude_sources)
+                result = await spotify_public.audio(entry, search, exclude_sources=exclude_sources)
                 return result, None if result else 'keine passende Audioquelle gefunden'
             except spotify_public.PublicSpotifyError:
                 raise
@@ -2031,10 +2091,10 @@ class Music(commands.Cog):
         last = ""
         for query in attempts:
             try:
-                found = await wavelink.Playable.search(query)
+                found = await search(query)
             except Exception as error:
-                last = str(error)[:120]
-                if "429" in last or "rate" in last.lower():
+                last = type(error).__name__
+                if getattr(error, 'status', None) == 429 or "429" in str(error) or "rate" in str(error).lower():
                     # Weitersuchen waere sinnlos, der Knoten bremst.
                     return None, "der Musik-Dienst bremst gerade (429)"
                 continue
@@ -2049,7 +2109,7 @@ class Music(commands.Cog):
 
         return None, last or "nichts gefunden"
 
-    async def start_playlist(self, guild, channel, tracks, volume=None):
+    async def start_playlist(self, guild, channel, tracks, volume=None, *, voice_locked=False):
         """Eine gespeicherte Playlist im Kanal starten.
 
         Gibt (True, Meldung) oder (False, Grund) zurueck.
@@ -2060,44 +2120,43 @@ class Music(commands.Cog):
         ueberhaupt etwas passiert.
         """
 
-        player, problem = await self._connect_to(channel)
+        player, problem = await self._connect_to(channel, locked=voice_locked)
         if player is None:
             return False, problem
 
-        entries = [e for e in (tracks or []) if isinstance(e, dict)]
+        entries = [e for e in (tracks or []) if isinstance(e, dict)][:spotify_catalogue.playlist_limit()]
         if not entries:
             return False, "Diese Playlist ist leer."
 
+        # Resolve before replacing an existing queue. A bad link or timeout
+        # must not erase the songs that were already waiting.
         queue = getattr(player, "queue", None)
-        if queue is not None:
-            try:
-                queue.clear()
-            except Exception:
-                pass
-
-        # Den ersten spielbaren Titel suchen. Erst wenn gar keiner
-        # geht, ist es ein Fehlschlag.
         first = None
         skipped: list[str] = []
         rest_from = len(entries)
 
-        for index, entry in enumerate(entries):
-            try:
-                track, why = await self._resolve_one(entry, exclude_sources=self._unavailable_sources(player))
-            except spotify_public.PublicSpotifyError as error:
-                return False, spotify_public.message(error, guild.id)
-            if track is not None:
-                first = track
-                rest_from = index + 1
-                break
-            skipped.append(f"{entry.get('title') or 'Unbekannt'} ({why})")
+        try:
+            async with asyncio.timeout(45):
+                for index, entry in enumerate(entries[:10]):
+                    try:
+                        track, why = await self._resolve_one(entry, exclude_sources=self._unavailable_sources(player), node=getattr(player, 'node', None))
+                    except spotify_public.PublicSpotifyError as error:
+                        return False, spotify_public.message(error, guild.id)
+                    if track is not None:
+                        first = track
+                        rest_from = index + 1
+                        break
+                    skipped.append(f"{entry.get('title') or 'Unbekannt'} ({why})")
+        except TimeoutError:
+            return False, "Die Titelsuche hat zu lange gedauert; die bisherige Warteschlange bleibt erhalten."
 
         if first is None:
             # Jetzt sagen, WAS schiefging -- nicht nur, dass es das tat.
             detail = "; ".join(skipped[:3])
             more = f" und {len(skipped) - 3} weitere" if len(skipped) > 3 else ""
+            checked = f"ersten {min(10, len(entries))} geprüften" if len(entries) > 10 else str(len(entries))
             return False, (
-                f"Keiner der {len(entries)} Titel ließ sich abspielen. "
+                f"Keiner der {checked} Titel ließ sich abspielen. "
                 f"{detail}{more}"
             )
 
@@ -2107,11 +2166,19 @@ class Music(commands.Cog):
             except Exception:
                 pass
 
+        was_started_empty = guild.id in self._started_empty
+        self._started_empty.add(guild.id)
         try:
-            if not await self._play_track(player, first):
-                return False, 'Die Audioquelle konnte den Titel nicht starten; die Playlist wurde angehalten.'
+            async with self._queue_lock(player):
+                if getattr(player, 'paused', False): await player.pause(False)
+                if not await self._play_track(player, first):
+                    if not was_started_empty: self._started_empty.discard(guild.id)
+                    return False, 'Die Audioquelle konnte den Titel nicht starten; die bisherige Warteschlange bleibt erhalten.'
+                player._cloudtix_queue_generation = getattr(player, '_cloudtix_queue_generation', 0) + 1
+                if queue is not None: queue.clear()
         except Exception as error:
-            return False, f"Das Abspielen schlug fehl: {error}"
+            if not was_started_empty: self._started_empty.discard(guild.id)
+            return False, f"Das Abspielen schlug fehl: {type(error).__name__}"
 
         # Merken, dass hier absichtlich in einen leeren Kanal gestartet
         # wurde -- sonst pausieren die Leerlauf-Waechter binnen fuenf
@@ -2123,43 +2190,53 @@ class Music(commands.Cog):
         # asyncio eine laufende Aufgabe sonst wegsammeln kann.
         remaining = entries[rest_from:]
         if remaining:
+            player._cloudtix_queue_loading = getattr(player, '_cloudtix_queue_loading', 0) + 1
             task = asyncio.create_task(
-                self._fill_queue(player, remaining),
+                self._fill_queue(player, remaining, generation=getattr(player, '_cloudtix_queue_generation', 0)),
                 name=f"music-fill-{guild.id}",
             )
-            self._fill_tasks.add(task)
-            task.add_done_callback(self._fill_tasks.discard)
+            self._retain_fill(task)
 
         note = ""
         if skipped:
             note = f" {len(skipped)} übersprungen."
         return True, f"Läuft: {first.title}.{note}"
 
-    async def _fill_queue(self, player, entries: list[dict]) -> None:
+    async def _fill_queue(self, player, entries: list[dict], *, generation=None) -> None:
         """Die restlichen Titel nachladen, waehrend der erste laeuft."""
 
         queue = getattr(player, "queue", None)
         if queue is None:
             return
 
-        for entry in entries:
-            # Abbrechen, wenn der Bot inzwischen weg ist -- sonst
-            # fuellen wir die Warteschlange eines toten Spielers.
-            if not getattr(player, "connected", True):
-                return
-            if getattr(player, '_cloudtix_playback_blocked', False):
-                return
-            try:
-                track, _why = await self._resolve_one(entry, exclude_sources=self._unavailable_sources(player))
-            except spotify_public.PublicSpotifyError:
-                logging.getLogger(__name__).warning('Saved Spotify queue loading paused by audio provider')
-                return
-            if track is None:
-                continue
-            try:
-                queue.put(track)
-            except Exception:
-                return
+        if generation is None: generation = getattr(player, '_cloudtix_queue_generation', 0)
+        try:
+            async with asyncio.timeout(180):
+                for entry in entries:
+                    if generation != getattr(player, '_cloudtix_queue_generation', 0): return
+                    # Abbrechen, wenn der Bot inzwischen weg ist -- sonst
+                    # fuellen wir die Warteschlange eines toten Spielers.
+                    if not getattr(player, "connected", True):
+                        return
+                    if getattr(player, '_cloudtix_playback_blocked', False):
+                        return
+                    try:
+                        track, _why = await self._resolve_one(entry, exclude_sources=self._unavailable_sources(player), node=getattr(player, 'node', None))
+                    except spotify_public.PublicSpotifyError:
+                        logging.getLogger(__name__).warning('Saved Spotify queue loading paused by audio provider')
+                        return
+                    if track is None:
+                        continue
+                    try:
+                        async with self._queue_lock(player):
+                            if generation != getattr(player, '_cloudtix_queue_generation', 0): return
+                            if not await self._queue_add(player, track): return
+                            if not getattr(player, 'playing', False):
+                                if not await self._play_track(player, await player.queue.get_wait(), getattr(player, 'ctx', None)): return
+                    except Exception:
+                        return
+        finally:
+            player._cloudtix_queue_loading = max(0, getattr(player, '_cloudtix_queue_loading', 1) - 1)
 
     @commands.Cog.listener("on_voice_state_update")
     async def music_resume_on_join(self, member, before, after):
@@ -2356,5 +2433,5 @@ class Music(commands.Cog):
             return
 
         await self.start_playlist(
-            guild, channel, playlist["tracks"], settings.get("volume")
+            guild, channel, playlist["tracks"], settings.get("volume"), voice_locked=True
         )

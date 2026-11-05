@@ -7,7 +7,7 @@ from pathlib import Path
 import json,os,socket,urllib.error,urllib.request
 from local_lavalink import managed,health
 project=Path('/fixture/project')
-env={}
+env={'CLOUDTIX_LOCAL_LAVALINK':'true'}
 with managed(project,env):
     if env.get('CLOUDTIX_LOCAL_LAVALINK_STATUS')!='ready':
         raise AssertionError('real Alpine Lavalink did not become ready; inspect fixture console log')

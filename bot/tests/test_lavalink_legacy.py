@@ -34,17 +34,16 @@ class LegacyFlow(unittest.IsolatedAsyncioTestCase):
             play=AsyncMock(), autoplay=wavelink.AutoPlayMode.disabled,
             queue=NS(get_wait=AsyncMock()))
 
-    def test_profile_is_inactive_by_default_and_contains_historical_tls_targets(self):
-        self.assertEqual([uri for uri,_ in cfg.nodes()], [
-            'https://lavalinkv4.serenetia.com', 'https://lavalink.serenetia.com'])
+    def test_legacy_playback_never_selects_implicit_public_nodes(self):
+        self.assertEqual(cfg.nodes(), [])
         with patch.dict(os.environ, {}, clear=True):
             self.assertFalse(cfg.legacy_mode())
             self.assertEqual(cfg.nodes(), [])
 
-    def test_private_password_is_not_forwarded_to_public_fallback(self):
+    def test_private_password_remains_on_explicit_host_without_public_fallback(self):
         with patch.dict(os.environ, {'LAVALINK_HOST':'http://127.0.0.1:48813',
-                'LAVALINK_PASSWORD':'synthetic-private-owner-secret'}):
-            self.assertNotIn('synthetic-private-owner-secret', [pw for _,pw in cfg.nodes()])
+                'LAVALINK_SECURE':'false', 'LAVALINK_PASSWORD':'synthetic-private-owner-secret'}):
+            self.assertEqual(cfg.nodes(), [('http://127.0.0.1:48813','synthetic-private-owner-secret')])
 
     def test_custom_private_host_is_preserved(self):
         with patch.dict(os.environ, {'LAVALINK_HOST':'https://owned.example.test',

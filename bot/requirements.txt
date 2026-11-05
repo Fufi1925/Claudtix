@@ -42,7 +42,8 @@ pypdf>=5.0.0,<7.0.0
 numpy
 
 # ── Music ─────────────────────────────────────────────────────────
-wavelink>=3.0.0,<4.0.0
+# 3.5.2 verified: Lavalink v4, bounded retries, Player.switch_node.
+wavelink>=3.5.2,<4.0.0
 
 # ── Utilities ─────────────────────────────────────────────────────
 # pytz is imported by all 17 antinuke cogs — without it the bot cannot boot.

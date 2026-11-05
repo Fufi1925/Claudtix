@@ -31,6 +31,7 @@ Dashboard ist deshalb ein Aufruf hierher.
 from __future__ import annotations
 
 import time
+import re
 from utils.discord_choices import ordered_channels
 
 from typing import TYPE_CHECKING
@@ -346,15 +347,21 @@ async def _resolve(query: str) -> list[dict]:
     dafuer muss eine andere sein.
     """
 
-    from utils import spotify_public
+    from utils import spotify_public, spotify_catalogue, music_search
     from utils import lavalink_config
-    if not lavalink_config.legacy_mode() and spotify_public.reference(query):
+    if (not lavalink_config.legacy_mode() or spotify_catalogue.credentials()) and spotify_public.reference(query):
         try:
-            collection = await spotify_public.metadata(query)
+            collection = await spotify_catalogue.metadata(query)
             return collection.tracks[:store.MAX_TRACKS]
         except spotify_public.PublicSpotifyError as error:
             raise HTTPException(429 if error.code == 'rate_limited' else 422, spotify_public.message(error)) from None
 
+    if not re.match(r"https?://|spotify:", query):
+        try:
+            collection = await spotify_catalogue.search(query)
+            if collection is not None: return collection.tracks[:store.MAX_TRACKS]
+        except spotify_public.PublicSpotifyError:
+            pass  # Optional catalogue must not disable ordinary Lavalink search.
     try:
         import wavelink
     except Exception:  # noqa: BLE001
@@ -370,7 +377,7 @@ async def _resolve(query: str) -> list[dict]:
         raise HTTPException(503, "Der Musik-Dienst ist nicht erreichbar.")
 
     try:
-        results = await wavelink.Playable.search(query)
+        results = await music_search.search(query)
     except Exception as error:  # noqa: BLE001
         # Die oeffentlichen Knoten antworten bei zu vielen Suchen mit
         # 429. Das ist kein Fehler des Nutzers, und "nichts gefunden"
@@ -382,7 +389,7 @@ async def _resolve(query: str) -> list[dict]:
                 "Der Musik-Dienst nimmt gerade keine weiteren Suchen an. "
                 "In ein paar Minuten wieder versuchen.",
             )
-        raise HTTPException(502, f"Die Suche schlug fehl: {error}")
+        raise HTTPException(502, f"Die Suche schlug fehl: {type(error).__name__}")
 
     if not results:
         return []
@@ -563,8 +570,11 @@ async def control(
                 cog._started_empty.add(guild_id)
                 getattr(cog, "_paused_empty", set()).discard(guild_id)
         elif action == "skip":
+            player._cloudtix_manual_skip = True
             await player.skip(force=True)
         elif action == "stop":
+            player._cloudtix_queue_generation = getattr(player, '_cloudtix_queue_generation', 0) + 1
+            if cog is not None: getattr(cog, '_recovery_snapshots', {}).pop(guild_id, None)
             # Erst die Warteschlange leeren, dann trennen. Andersherum
             # startet wavelink beim Trennen noch den naechsten Titel.
             queue = getattr(player, "queue", None)
@@ -603,7 +613,7 @@ async def control(
     except HTTPException:
         raise
     except Exception as error:  # noqa: BLE001
-        raise HTTPException(502, f"Das hat nicht geklappt: {error}")
+        raise HTTPException(502, f"Das hat nicht geklappt: {type(error).__name__}")
 
     await feature_audit.log_action(
         "music_control", guild_id=guild_id, detail=action

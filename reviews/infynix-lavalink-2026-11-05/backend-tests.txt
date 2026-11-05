@@ -1,0 +1,13 @@
+........................................................................ [ 46%]
+..................................................................................                                                        [100%]
+=============================== warnings summary ===============================
+../scratch/cloudtix-pc-python312/lib/python3.12/site-packages/discord/player.py:30
+  /workspace/scratch/cloudtix-pc-python312/lib/python3.12/site-packages/discord/player.py:30: DeprecationWarning: 'audioop' is deprecated and slated for removal in Python 3.13
+    import audioop
+
+bot/tests/test_music_dashboard.py:636
+  /workspace/Claudtix-partnerships/bot/tests/test_music_dashboard.py:636: SyntaxWarning: invalid escape sequence '\.'
+    aber kein `h-4\.5{`. Ein Symbol mit dieser Klasse haette gar keine
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+154 passed, 2 warnings, 7 subtests passed in 6.88s

@@ -6,8 +6,9 @@ import os
 from pathlib import Path
 import sys
 from types import SimpleNamespace as NS
+import wavelink
 import unittest
-from unittest.mock import AsyncMock, patch
+from unittest.mock import AsyncMock, MagicMock, patch
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from utils import spotify_public as public
 
@@ -152,11 +153,11 @@ class SpotifyPublicTests(unittest.IsolatedAsyncioTestCase):
         tracks=[object(),object()]
         cog._resolve_one=AsyncMock(side_effect=[(tracks[0],None),(tracks[1],None)])
         cog.display_player_embed=AsyncMock()
-        player=NS(connected=True,playing=True,play=AsyncMock(),queue=NS(put_wait=AsyncMock(),clear=AsyncMock()))
+        player=NS(guild=NS(id=1),connected=True,playing=True,play=AsyncMock(),queue=MagicMock(put_wait=AsyncMock(),clear=AsyncMock()))
         ctx=NS(guild=NS(id=1),send=AsyncMock())
         with patch('utils.guild_locale.language',return_value='de'):
             await cog._load_spotify(ctx,player,public.parse(page(),'playlist',IDENTIFIER))
-        self.assertEqual([c.args[0] for c in player.queue.put_wait.await_args_list],tracks)
+        self.assertEqual([c.args[0][0] for c in player.queue.put_wait.await_args_list],tracks)
         player.play.assert_not_awaited();player.queue.clear.assert_not_awaited();ctx.send.assert_awaited_once()
 
     async def test_idle_player_starts_first_match_before_resolving_remaining_tracks(self):
@@ -165,9 +166,9 @@ class SpotifyPublicTests(unittest.IsolatedAsyncioTestCase):
         tracks=[object(),object()];pending=[]
         async def resolve(entry, **_kw):
             events.append('resolve');return tracks[len(events)-1 if len(events)<2 else 1],None
-        async def put(track):pending.append(track)
+        async def put(tracks):pending.extend(tracks)
         async def get():return pending.pop(0)
-        player=NS(connected=True,playing=False,queue=NS(put_wait=put,get_wait=get))
+        player=NS(guild=NS(id=1),connected=True,playing=False,queue=MagicMock(put_wait=put,get_wait=get))
         async def play(track):events.append('play');player.playing=True
         player.play=play;cog._resolve_one=resolve;cog.display_player_embed=AsyncMock()
         async def start(p,t,c):await play(t);return True

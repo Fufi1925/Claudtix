@@ -5,7 +5,7 @@ from pathlib import Path
 import sys
 from types import SimpleNamespace as NS
 import unittest
-from unittest.mock import AsyncMock, patch
+from unittest.mock import AsyncMock, MagicMock, patch
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 os.environ['PYTHON_DOTENV_DISABLED']='1'
 from cogs.commands.music import Music
@@ -27,7 +27,7 @@ class PlaybackFailures(unittest.IsolatedAsyncioTestCase):
         self.ctx=NS(guild=NS(id=1),channel=object(),send=AsyncMock())
         self.player=NS(guild=self.ctx.guild,ctx=self.ctx,connected=True,playing=False,current=None,
                        autoplay=wavelink.AutoPlayMode.disabled,stop=AsyncMock(),
-                       queue=NS(is_empty=False,mode=wavelink.QueueMode.normal,get_wait=AsyncMock(),put_wait=AsyncMock()))
+                       queue=MagicMock(is_empty=False,mode=wavelink.QueueMode.normal,get_wait=AsyncMock(),put_wait=AsyncMock()))
         self.enterContext(patch('utils.guild_locale.language',return_value='de'))
 
     async def start(self,track):
