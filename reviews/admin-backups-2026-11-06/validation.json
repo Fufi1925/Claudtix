@@ -1,0 +1,19 @@
+{
+  "typescript_no_emit": "passed",
+  "browser": "real backup components in real shared dashboard frame with synthetic API/files",
+  "initial_sections": 3,
+  "create_filter_refresh_delete": "passed",
+  "protected_downloads_and_expired_code_retry": "passed",
+  "zip_integrity_preview_and_restore": "passed",
+  "json_preview_restore_flags_and_download": "passed",
+  "server_destination_transfer": "passed",
+  "shared_operation_lock": "passed",
+  "de_en_and_narrow_layout": "passed",
+  "expected_api_error_cases": 2,
+  "unexpected_browser_errors": 0,
+  "live_backup_requests": false,
+  "production_data_writes": false,
+  "screenshots_created": false,
+  "html_exports_created": false,
+  "react_review": "Native inputs and shared toggles; stable read callback with abort/timeout and stale-result guard; shared synchronous operation lock; owner-code state exists only in action dialog; no new dependencies."
+}

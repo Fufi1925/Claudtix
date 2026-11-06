@@ -1413,7 +1413,7 @@ export const api = {
     request<any>("/admin/settings", { method: "PATCH", body: JSON.stringify(data) }),
 
   // Backups
-  getBackups: () => request<any>("/admin/backups"),
+  getBackups: (signal?: AbortSignal) => request<any>("/admin/backups", { signal }),
   createBackup: () => request<any>("/admin/backups", { method: "POST", body: "{}" }),
   deleteBackup: (name: string) =>
     request<any>(`/admin/backups/${name}`, { method: "DELETE" }),

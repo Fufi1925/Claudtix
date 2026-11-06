@@ -1,342 +1,112 @@
 "use client";
-import { DashboardPrimaryAction } from "@/components/dashboard/dashboard-page-header";
 
-import { localizedConfirm } from "@/lib/i18n/browser-language";
-import React, { useEffect, useState } from "react";
-import {
-  AlertTriangle, Database, Download, FileJson, HardDrive, Loader2, Plus, RefreshCw,
-  RotateCcw, Trash2,
-} from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Archive, Clock3, Database, Download, HardDrive, Loader2, Plus, RefreshCw, RotateCcw, Search, Server, Trash2, Upload } from "lucide-react";
 import { toast } from "sonner";
 import { api } from "@/lib/api";
-import { cn, downloadFile } from "@/lib/utils";
-import { ConfigTransferPanel } from "@/components/dashboard/config-transfer-panel";
-import { FullBackupPanel } from "@/components/dashboard/full-backup-panel";
-import { UmzugPanel } from "@/components/dashboard/umzug-panel";
-import { Select } from "@/components/ui/select";
+import { downloadFile } from "@/lib/utils";
+import { WebsiteSelect } from "@/components/ui/website-select";
+import { DashboardPrimaryAction } from "./dashboard-page-header";
+import { BackupActionDialog, BackupOperationContext, backupDate, backupError, backupSize, useBackupText } from "./admin-backup-ui";
+import { UmzugPanel } from "./umzug-panel";
+import { FullBackupPanel } from "./full-backup-panel";
+import { AdminBackupTransfer } from "./admin-backup-transfer";
+import styles from "./admin-backups.module.css";
 
-interface Snapshot {
-  name: string;
-  created_at: number;
-  file_count: number;
-  size_bytes: number;
-}
+type Snapshot = { name: string; created_at: number; file_count: number; size_bytes: number };
+type Overview = { snapshots: Snapshot[]; live?: {file_count: number; size_bytes: number}; scheduler_enabled: boolean; scheduler?: {interval_hours: number; keep: number; last_backup_at: number} };
+type Action = { kind: "download" | "restore" | "delete"; snapshot?: Snapshot };
 
-function formatSize(bytes: number) {
-  if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
-  return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
-}
-
-function formatDate(unix: number) {
-  if (!unix) return "unknown";
-  return new Date(unix * 1000).toLocaleString();
-}
-
-export function BackupsPanel({
-  guilds = [],
-}: {
-  guilds?: Array<{ id: string; name: string }>;
-}) {
-  // Per-server config export lives here too, next to the database backups.
-  const [configGuild, setConfigGuild] = useState("");
-  const [snapshots, setSnapshots] = useState<Snapshot[]>([]);
-  const [live, setLive] = useState<{ file_count: number; size_bytes: number } | null>(null);
-  const [schedulerOn, setSchedulerOn] = useState(false);
-  const [scheduler, setScheduler] = useState<{
-    interval_hours: number;
-    keep: number;
-    last_backup_at: number;
-  } | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [totp, setTotp] = useState("");
-  const [busy, setBusy] = useState(false);
-
-  const load = async () => {
+export function BackupsPanel({ guilds = [] }: { guilds?: Array<{id: string; name: string}> }) {
+  const { t, locale } = useBackupText();
+  const [section, setSection] = useState("snapshots"), [guildId, setGuildId] = useState(""), [query, setQuery] = useState("");
+  const [data, setData] = useState<Overview|null>(null), [loading, setLoading] = useState(true), [error, setError] = useState("");
+  const [notice, setNotice] = useState(""), [work, setWork] = useState(""), [action, setAction] = useState<Action|null>(null);
+  const locked = useRef(false), mounted = useRef(false), loadVersion = useRef(0);
+  const busy = !!work;
+  const load = useCallback(async (signal?: AbortSignal) => {
+    const version = ++loadVersion.current;
+    if (mounted.current) setLoading(true);
     try {
-      const data = await api.getBackups();
-      setSnapshots(data.snapshots || []);
-      setLive(data.live || null);
-      setSchedulerOn(Boolean(data.scheduler_enabled));
-      setScheduler(data.scheduler || null);
-    } catch (err: any) {
-      toast.error(err?.message || "Could not load the backups.");
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    load();
+      const result = await api.getBackups(signal ? AbortSignal.any([signal, AbortSignal.timeout(15000)]) : AbortSignal.timeout(15000));
+      if (!signal?.aborted && mounted.current && version===loadVersion.current) { setData(result); setError(""); }
+    } catch (e) { if (!signal?.aborted && mounted.current && version===loadVersion.current) setError(backupError(e, "load_failed")); }
+    finally { if (!signal?.aborted && mounted.current && version===loadVersion.current) setLoading(false); }
   }, []);
-
-  const createNow = async () => {
-    setBusy(true);
-    try {
-      const result = await api.createBackup();
-      toast.success(`Backup created: ${result.file_count} databases.`);
-      await load();
-    } catch (err: any) {
-      toast.error(err?.message || "Backup failed.");
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const download = async (name: string | null) => {
-    const url = name
-      ? `/api/bot/admin/backups/${name}/download`
-      : "/api/bot/admin/backups/live/download";
-    try {
-      const saved = await downloadFile(url, name ? `backup-${name}.zip` : "live.zip", { "X-Dashboard-Maintenance-Totp": totp });
-      toast.success(`Saved ${saved}`);
-    } catch (err: any) {
-      toast.error(err?.message || "Download failed.");
-    }
-  };
-
-  const remove = async (name: string) => {
-    setBusy(true);
-    try {
-      await api.deleteBackup(name);
-      toast.success("Backup deleted.");
-      await load();
-    } catch (err: any) {
-      toast.error(err?.message || "Could not delete.");
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const restore = async (name: string) => {
-    // Overwrites the live databases, so make it a deliberate action.
-    if (!localizedConfirm(
-      `Restore snapshot "${name}"?\n\n` +
-  "This overwrites the current databases. The present state is saved " +
-  "as a pre-restore snapshot first, so it can be undone."
-    )) return;
-
-    setBusy(true);
-    try {
-      const res = await api.restoreBackup(name, totp);
-      toast.success(`Restored ${res.restored} databases.`);
-      await load();
-    } catch (err: any) {
-      toast.error(err?.message || "Restore failed.");
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  if (loading) {
-    return (
-      <div className="flex items-center justify-center min-h-[300px]">
-        <Loader2 className="h-8 w-8 text-primary animate-spin opacity-40" />
-      </div>
-    );
+  useEffect(() => {
+    mounted.current = true; const control = new AbortController(); void load(control.signal);
+    return () => { mounted.current = false; control.abort(); };
+  }, [load]);
+  async function create() {
+    if (locked.current) return; locked.current = true; setWork(t("Sicherung wird erstellt …", "Creating a snapshot …")); setNotice("");
+    try { await api.createBackup(); toast.success(t("Sicherung erstellt.", "Snapshot created.")); await load(); }
+    catch (e) { setError(backupError(e, t("Sicherung fehlgeschlagen.", "Could not create the snapshot."))); }
+    finally { locked.current = false; if (mounted.current) setWork(""); }
   }
-
-  return (<>
-    <label className="block p-3 text-sm text-slate-300">Owner-TOTP für vollständigen Download oder Wiederherstellung (je Aktion neuer Code)
-      <input type="password" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={totp} onChange={e => setTotp(e.target.value.replace(/\D/g, ""))} className="ml-3 rounded border bg-transparent p-2" />
-    </label>
-    <section className="space-y-6">
-      {/* Der Kontowechsel steht bewusst ganz oben.
-       *
-       * Er ist der einzige Weg, der eine Installation vollstaendig
-       * mitnimmt: Dateien statt ausgelesener Zeilen. Alles darunter
-       * arbeitet zeilenweise und laesst auf einem frischen Konto
-       * genau das liegen, was man am dringendsten braucht --
-       * gemessen in repro/bug_umzug_leer.py (4 Zeilen exportiert,
-       * 0 angekommen, kein Fehler gemeldet). */}
-      <UmzugPanel />
-
-      <div className="cloudtix-admin-panel-header cloudtix-admin-card bg-[#151515] border border-slate-800 rounded-3xl p-5 sm:p-8">
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
-          <div className="flex items-center gap-4">
-            <div className="h-12 w-12 rounded-2xl bg-primary/15 border border-primary/25 flex items-center justify-center">
-              <Database className="h-6 w-6 text-primary" />
-            </div>
-            <div>
-              <h3 className="text-xl font-black text-white">Backups</h3>
-              <p className="text-sm text-slate-400 mt-1">
-                {snapshots.length} Sicherungen · automatisch{" "}
-                <span className={schedulerOn ? "text-emerald-400" : "text-slate-500"}>
-                  {schedulerOn ? "an" : "aus"}
-                </span>
-                {schedulerOn && scheduler && (
-                  <>
-                    {" "}
-                    · alle {scheduler.interval_hours} h, {scheduler.keep}{" "}
-                    {scheduler.keep === 1 ? "wird behalten" : "werden behalten"}
-                  </>
-                )}
-              </p>
-              {schedulerOn && scheduler?.last_backup_at ? (
-                <p className="text-xs text-slate-500 mt-0.5">
-                  Letzte automatische Sicherung:{" "}
-                  {formatDate(scheduler.last_backup_at)}
-                </p>
-              ) : null}
-              {/* Worth saying, because keeping only one snapshot sounds
-                  riskier than it is: the old one is only deleted once
-                  the new one has been read back successfully. */}
-              {schedulerOn && scheduler?.keep === 1 ? (
-                <p className="text-xs text-slate-500 mt-0.5">
-                  Die alte Sicherung wird erst gelöscht, wenn die neue
-                  geprüft ist — schlägt sie fehl, bleibt die alte erhalten.
-                </p>
-              ) : null}
-            </div>
-          </div>
-
-          <div className="flex gap-2">
-            <DashboardPrimaryAction><button
-              onClick={createNow}
-              disabled={busy}
-              className="flex items-center gap-2 px-5 py-3 bg-primary rounded-2xl font-semibold text-sm hover:brightness-110 disabled:opacity-50"
-            >
-              <Plus className="h-4 w-4" />
-              Backup now
-            </button></DashboardPrimaryAction>
-            <button
-              onClick={load}
-              className="p-3 rounded-2xl cloudtix-admin-field bg-[#0f0f0f] border border-slate-800 hover:bg-white/[0.06] transition-all"
-            >
-              <RefreshCw className={cn("h-4 w-4 text-primary", busy && "animate-spin")} />
-            </button>
-          </div>
-        </div>
+  async function perform(code: string) {
+    if (!action || locked.current) throw new Error(t("Eine Aktion läuft bereits.", "An action is already running."));
+    locked.current = true; setWork(t("Aktion wird ausgeführt …", "Working …")); setNotice("");
+    try {
+      const name = action.snapshot?.name;
+      if (action.kind === "download") {
+        const saved = await downloadFile(name ? `/api/bot/admin/backups/${encodeURIComponent(name)}/download` : "/api/bot/admin/backups/live/download", name ? `backup-${name}.zip` : "cloudtix-backup.zip", {"X-Dashboard-Maintenance-Totp": code});
+        toast.success(t(`Gespeichert: ${saved}`, `Saved: ${saved}`));
+      } else if (name && action.kind === "delete") {
+        await api.deleteBackup(name); toast.success(t("Sicherung gelöscht.", "Snapshot deleted.")); await load();
+      } else if (name) {
+        const result = await api.restoreBackup(name, code);
+        const failed = Array.isArray(result.failed) ? result.failed : [];
+        if (failed.length) setNotice(t(`${result.restored} Datenbanken wiederhergestellt; ${failed.length} Fehler: ${failed.join(" · ")}`, `${result.restored} databases restored; ${failed.length} errors: ${failed.join(" · ")}`));
+        else toast.success(t(`${result.restored} Datenbanken wiederhergestellt.`, `${result.restored} databases restored.`));
+        await load();
+      }
+    } finally { locked.current = false; if (mounted.current) setWork(""); }
+  }
+  function showSection(id: string) { setSection(id); if(id==="snapshots" && section!==id) void load(); }
+  const snapshots = [...(data?.snapshots || [])].sort((a,b) => b.created_at-a.created_at);
+  const visible = snapshots.filter(row => `${row.name} ${backupDate(row.created_at,locale)}`.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()));
+  const schedule = data?.scheduler;
+  const tabs = [
+    {id:"snapshots", name:t("Sicherungen", "Snapshots"), icon:Database},
+    {id:"restore", name:t("Datei wiederherstellen", "Restore a file"), icon:Upload},
+    {id:"transfer", name:t("Server übertragen", "Transfer a server"), icon:Server},
+  ];
+  return <BackupOperationContext.Provider value={{busy, claim(label) { if (locked.current) return false; locked.current=true; setWork(label); return true; }, finish() { locked.current=false; if(mounted.current) setWork(""); }}}><section className={styles.root} data-no-translate="true" aria-busy={busy}>
+    <div className={styles.toolbar}>
+      <div className={styles.tabs} role="tablist" aria-label={t("Sicherungsbereiche", "Backup sections")}>
+        {tabs.map(({id,name,icon:Icon},index) => <button type="button" key={id} id={`backup-tab-${id}`} role="tab" aria-selected={section===id} aria-controls={`backup-view-${id}`} tabIndex={section===id?0:-1} disabled={busy} onClick={() => showSection(id)} onKeyDown={event => {
+          if (!["ArrowLeft","ArrowRight","Home","End"].includes(event.key) || busy) return;
+          event.preventDefault(); const next = event.key==="Home"?0:event.key==="End"?tabs.length-1:(index+(event.key==="ArrowRight"?1:tabs.length-1))%tabs.length;
+          showSection(tabs[next].id); document.getElementById(`backup-tab-${tabs[next].id}`)?.focus();
+        }}><Icon size={15}/>{name}</button>)}
       </div>
-
-      {/* This is the important part — people lose data to this. */}
-      <div className="bg-amber-500/10 border border-amber-500/30 rounded-3xl p-4 sm:p-6 flex gap-4">
-        <AlertTriangle className="h-6 w-6 text-amber-400 shrink-0" />
-        <div>
-          <h4 className="font-black text-white">Railway wipes these on redeploy</h4>
-          <p className="text-sm text-amber-200/80 mt-1 leading-relaxed">
-            The container filesystem is ephemeral. Every deploy, restart or crash recycles
-            it — including the live databases and every snapshot listed here. Download
-            anything you want to keep, or attach a Railway volume mounted at{" "}
-            <code className="px-1.5 py-0.5 rounded bg-black/20 font-mono text-xs">/app/bot/db</code>{" "}
-            to make storage persistent.
-          </p>
+      <div className={styles.actions}><button type="button" className={styles.button} disabled={busy} onClick={() => setAction({kind:"download"})}><Archive size={15}/>{t("Archiv herunterladen", "Download archive")}</button><DashboardPrimaryAction><button type="button" className={`${styles.button} ${styles.primary}`} disabled={busy || loading} onClick={() => void create()}><Plus size={15}/>{t("Sicherung erstellen", "Create snapshot")}</button></DashboardPrimaryAction></div>
+    </div>
+    {error && <div className={styles.error} role="alert">{error==="load_failed"?t("Sicherungen konnten nicht geladen werden.", "Could not load backups."):error} <button type="button" className={styles.button} disabled={busy||loading} onClick={() => void load()}>{t("Erneut laden", "Try again")}</button></div>}
+    {notice && <div className={styles.notice} role="alert">{notice}</div>}
+    {work && <div className={styles.notice} role="status"><Loader2 size={15} className={styles.spin}/> {work}</div>}
+    {section==="snapshots" && <div id="backup-view-snapshots" role="tabpanel" aria-labelledby="backup-tab-snapshots" className={styles.stack}>
+      {!data && loading ? <div className={styles.empty} role="status"><Loader2 size={20} className={styles.spin}/>{t("Sicherungen werden geladen …", "Loading snapshots …")}</div> : data && <>
+        <div className={styles.stats}>
+          <div className={styles.stat}><span><Database size={15}/>{t("Gespeicherte Sicherungen", "Saved snapshots")}</span><strong>{snapshots.length}</strong><small>{snapshots[0]?t(`Zuletzt: ${backupDate(snapshots[0].created_at,locale)}`, `Latest: ${backupDate(snapshots[0].created_at,locale)}`):t("Noch kein Wiederherstellungspunkt.", "No restore point yet.")}</small></div>
+          <div className={styles.stat}><span><Clock3 size={15}/>{t("Automatische Sicherung", "Automatic snapshots")}</span><strong>{data.scheduler_enabled?t("Aktiv", "Enabled"):t("Aus", "Off")}</strong><small>{data.scheduler_enabled&&schedule?t(`Alle ${schedule.interval_hours} h · Aufbewahrung: ${schedule.keep}`, `Every ${schedule.interval_hours} h · keep ${schedule.keep}`):t("Manuelle Sicherungen sind möglich.", "You can create snapshots manually.")}</small></div>
+          <div className={styles.stat}><span><HardDrive size={15}/>{t("Erfasste Datenbankdateien", "Detected database files")}</span><strong>{data.live?.file_count ?? "—"}</strong><small>{data.live?backupSize(data.live.size_bytes,locale):t("Keine Größenangabe verfügbar.", "Size unavailable.")}</small></div>
         </div>
-      </div>
-
-      {/* The one most people want: everything in a single file. */}
-      <FullBackupPanel />
-
-      {/* Still useful for cloning one server's setup onto another. */}
-      <div className="cloudtix-admin-card bg-[#151515] border border-primary/25 rounded-3xl p-8">
-        <div className="flex items-center gap-3 mb-3">
-          <FileJson className="h-5 w-5 text-primary" />
-          <h4 className="font-black text-white">Single server</h4>
+        <div className={styles.card}>
+          <div className={styles.sectionHead}><div><h2>{t("Wiederherstellungspunkte", "Restore points")}</h2><p>{t("Gespeicherte Stände herunterladen oder bei Bedarf wiederherstellen.", "Download a saved state or restore it when needed.")}</p></div><div className={styles.actions}>{snapshots.length>0&&<label className={styles.search}><Search size={15}/><input aria-label={t("Sicherung suchen", "Search snapshots")} placeholder={t("Suchen …", "Search …")} value={query} onChange={e => setQuery(e.target.value)}/></label>}<button type="button" className={`${styles.button} ${styles.iconButton}`} aria-label={t("Sicherungen aktualisieren", "Refresh snapshots")} disabled={busy||loading} onClick={() => void load()}><RefreshCw size={15} className={loading?styles.spin:undefined}/></button></div></div>
+          {visible.length ? <div className={styles.tableWrap}><table className={styles.table}><thead><tr><th>{t("Zeitpunkt", "Created")}</th><th>{t("Inhalt", "Contents")}</th><th>{t("Aktionen", "Actions")}</th></tr></thead><tbody>{visible.map(row => <tr key={row.name}><td><strong>{backupDate(row.created_at,locale)}</strong><code>{row.name}</code></td><td>{row.file_count} {t("Dateien", "files")}<br/><small className={styles.muted}>{backupSize(row.size_bytes,locale)}</small></td><td><div className={styles.rowActions}><button type="button" className={styles.button} disabled={busy} onClick={() => setAction({kind:"restore",snapshot:row})}><RotateCcw size={14}/>{t("Wiederherstellen", "Restore")}</button><button type="button" className={`${styles.button} ${styles.iconButton}`} disabled={busy} aria-label={t(`${row.name} herunterladen`, `Download ${row.name}`)} onClick={() => setAction({kind:"download",snapshot:row})}><Download size={15}/></button><button type="button" className={`${styles.button} ${styles.iconButton}`} disabled={busy} aria-label={t(`${row.name} löschen`, `Delete ${row.name}`)} onClick={() => setAction({kind:"delete",snapshot:row})}><Trash2 size={15}/></button></div></td></tr>)}</tbody></table></div>:<div className={styles.empty}>{query?t("Keine passende Sicherung gefunden.", "No matching snapshots."):t("Noch keine Sicherung vorhanden. Erstelle den ersten Wiederherstellungspunkt über „Sicherung erstellen“.", "No snapshots yet. Use Create snapshot to save your first restore point.")}</div>}
         </div>
-        <p className="text-sm text-slate-400 mb-5 leading-relaxed">
-          Only need one server? Export its settings on their own — handy for copying a
-          setup onto another server. For a full backup use{" "}
-          <span className="text-slate-300 font-bold">Complete backup</span> above.
-        </p>
-
-        <div className="max-w-md">
-          <span className="text-xs font-black uppercase tracking-widest text-slate-500">
-            Server
-          </span>
-          <div className="mt-2">
-            <Select
-              value={configGuild}
-              onValueChange={setConfigGuild}
-              options={guilds.map((g) => ({ value: String(g.id), label: `${g.name} (${g.id})` }))}
-              placeholder="Select server"
-            />
-          </div>
-        </div>
-
-        {configGuild && (
-          <div className="mt-6">
-            <ConfigTransferPanel
-              guildId={configGuild}
-              guildName={guilds.find((g) => String(g.id) === configGuild)?.name}
-            />
-          </div>
-        )}
-      </div>
-
-      {live && (
-        <div className="cloudtix-admin-card bg-[#151515] border border-primary/25 rounded-3xl p-4 sm:p-6 flex items-center justify-between gap-4 flex-wrap">
-          <div className="flex items-center gap-4">
-            <HardDrive className="h-5 w-5 text-primary" />
-            <div>
-              <p className="font-black text-white">Current databases</p>
-              <p className="text-xs text-slate-500 mt-0.5">
-                {live.file_count} files · {formatSize(live.size_bytes)}
-              </p>
-            </div>
-          </div>
-          <button
-            onClick={() => download(null)}
-            className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-primary/10 text-primary border border-primary/20 hover:bg-primary/20 transition-all text-sm font-semibold"
-          >
-            <Download className="h-3.5 w-3.5" />
-            Download
-          </button>
-        </div>
-      )}
-
-      <div className="space-y-3">
-        {snapshots.length === 0 ? (
-          <p className="text-center text-slate-500 py-12">
-            {/* Read from the scheduler rather than written out: the
-                interval was hard-coded here and still said "6 hours"
-                long after it had been changed. */}
-            Noch keine Sicherung. Die automatische läuft
-            {scheduler ? ` alle ${scheduler.interval_hours} h` : " regelmäßig"}
-            {" "}— oder jetzt eine anlegen.
-          </p>
-        ) : (
-          snapshots.map((snapshot) => (
-            <div
-              key={snapshot.name}
-              className="cloudtix-admin-card bg-[#151515] border border-slate-800 rounded-3xl p-5 flex items-center justify-between gap-4 flex-wrap"
-            >
-              <div className="min-w-0">
-                <code className="font-black text-white font-mono text-sm">{snapshot.name}</code>
-                <p className="text-xs text-slate-500 mt-1">
-                  {formatDate(snapshot.created_at)} · {snapshot.file_count} files ·{" "}
-                  {formatSize(snapshot.size_bytes)}
-                </p>
-              </div>
-
-              <div className="flex gap-2 shrink-0">
-                <button
-                  onClick={() => restore(snapshot.name)}
-                  disabled={busy}
-                  className="p-2.5 rounded-xl cloudtix-admin-field bg-[#0f0f0f] border border-slate-800 text-slate-400 hover:text-amber-400 hover:bg-amber-400/10 transition-all disabled:opacity-40"
-                  title="Restore this snapshot"
-                >
-                  <RotateCcw className="h-4 w-4" />
-                </button>
-                <button
-                  onClick={() => download(snapshot.name)}
-                  className="p-2.5 rounded-xl cloudtix-admin-field bg-[#0f0f0f] border border-slate-800 text-slate-400 hover:text-primary hover:bg-primary/10 transition-all"
-                  title="Download as zip"
-                >
-                  <Download className="h-4 w-4" />
-                </button>
-                <button
-                  onClick={() => remove(snapshot.name)}
-                  disabled={busy}
-                  className="p-2.5 rounded-xl cloudtix-admin-field bg-[#0f0f0f] border border-slate-800 text-slate-400 hover:text-red-400 hover:bg-red-400/10 transition-all disabled:opacity-40"
-                  title="Delete"
-                >
-                  <Trash2 className="h-4 w-4" />
-                </button>
-              </div>
-            </div>
-          ))
-        )}
-      </div>
-    </section>
-  </>);
+        <p className={styles.muted}>{t("Diese Sicherungen liegen auf der Installation. Lade für die externe Aufbewahrung eine Kopie herunter.", "These snapshots are stored on the installation. Download a copy for storage elsewhere.")}{data.scheduler_enabled&&!!schedule?.last_backup_at&&<> · {t("Letzte Automatik", "Last automatic snapshot")}: {backupDate(schedule.last_backup_at,locale)}</>}</p>
+      </>}
+    </div>}
+    {section==="restore" && <div id="backup-view-restore" role="tabpanel" aria-labelledby="backup-tab-restore" className={styles.stack}>
+      <UmzugPanel/>
+      <details className={styles.details}><summary>{t("Ältere JSON-Konfiguration · weitere Optionen", "Legacy JSON configuration · more options")}</summary><div><FullBackupPanel/></div></details>
+    </div>}
+    {section==="transfer" && <div id="backup-view-transfer" role="tabpanel" aria-labelledby="backup-tab-transfer" className={styles.stack}>
+      <div className={styles.card}><h2>{t("Einzelnen Server übertragen", "Transfer one server")}</h2><p>{t("Eine Server-Konfiguration exportieren oder auf den ausgewählten Server übertragen.", "Export one server’s configuration or import it into the selected server.")}</p><label className={styles.field}>{t("Zielserver", "Destination server")}<WebsiteSelect aria-label={t("Zielserver", "Destination server")} value={guildId} disabled={busy} onChange={e => setGuildId(e.target.value)}><option value="">{t("Server auswählen", "Choose a server")}</option>{guilds.map(g => <option key={g.id} value={String(g.id)}>{g.name}</option>)}</WebsiteSelect></label></div>
+      {guildId?<AdminBackupTransfer key={guildId} guildId={guildId}/>:<div className={styles.empty}>{t("Wähle einen Server für Export oder Import.", "Choose a server to export or import its configuration.")}</div>}
+    </div>}
+    {action && <BackupActionDialog title={action.kind==="delete"?t("Sicherung löschen?", "Delete snapshot?"):action.kind==="restore"?t("Sicherung wiederherstellen?", "Restore snapshot?"):t("Archiv herunterladen", "Download archive")} description={action.kind==="delete"?t(`„${action.snapshot?.name}“ wird entfernt. Der aktuelle Datenbestand bleibt erhalten.`, `“${action.snapshot?.name}” will be removed. Current data is preserved.`):action.kind==="restore"?t(`„${action.snapshot?.name}“ ersetzt den aktuellen Datenbestand. Zuvor wird ein Sicherheitsstand angelegt.`, `“${action.snapshot?.name}” replaces the current data. A safety snapshot is created first.`):action.snapshot?t(`Gespeicherte Sicherung: ${action.snapshot.name}`, `Saved snapshot: ${action.snapshot.name}`):t("Daten und Dateien der Installation als vollständiges ZIP-Archiv herunterladen.", "Download the installation’s data and files as a complete ZIP archive.")} confirmLabel={action.kind==="delete"?t("Sicherung löschen", "Delete snapshot"):action.kind==="restore"?t("Jetzt wiederherstellen", "Restore now"):t("Herunterladen", "Download")} requireCode={action.kind!=="delete"} onConfirm={perform} onClose={() => setAction(null)}/>}
+  </section></BackupOperationContext.Provider>;
 }

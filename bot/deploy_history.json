@@ -1,6 +1,12 @@
 {
  "commits": [
   {
+   "commit": "069a9484569b6e4ea72af7d590a4985f5b96f29b",
+   "at": "1793985355",
+   "subject": "Quadratische Dashboard-Checkboxen als animierte Schiebeschalter darstellen",
+   "body": "53 Kontrollfelder in 26 Komponenten des User- und Admin-Dashboards auf den\nkleinen gemeinsamen DashboardToggle umstellen. Runde Bahn mit links aus und\nrechts an, tatsächlicher 200-ms-Knopfbewegung und einheitlicher 44×24-Geometrie.\nAbmeldungen, Sonderabmeldungen, Werbebanner, KI, Nicknames, Case-Menü, Teamlisten,\nBackups, Vorlagen und Admin-Formulare einbezogen. Die Komponentenklasse wirkt\nauch in ausgelagerten Dialogen und überschreibt die bisherigen Quadratgrößen.\n\nDer Adapter rendert ein einzelnes natives Input ohne Zustandskopie und ohne\nzusätzliche Klickverarbeitung. Vorhandene Props, Labels, onChange, Sperren,\nPflichtfelder, FormData/Reset und Ref bleiben erhalten. Hell-/Dunkelmodus,\nfestes Monochrom, Tastaturfokus und System-Kontrastfarben berücksichtigen.\nBestehende Desktop-/Touch-Bewegungsregel einhalten. Bereits runde Modulschalter\nund der eigene Warteraum-Schalter bleiben funktionsfähig. Kein Bot-Update oder\nneue Startdatei erforderlich.\n\nTatsächlich geprüft: TypeScript ohne Fehler. AST-Abgleich mit 5458621e:\nAlle ursprünglichen Attribute und Handler an sämtlichen 53 Stellen erhalten.\nFunktionaler Browsertest mit echter Komponente und 14 Feldern unter tatsächlichen\nModul-/Admin-/Monochrom-Styles: Geometrie, echter CSS-Knopfübergang mit 200 ms,\nLabels/Tastatur genau einmal, deaktivierte Felder, Validierung, FormData/Reset,\nMischzustand/Ref, Portal, vorhandene Schalter, Themes, Bewegungsregeln,\nSystem-Kontrast und schmales Formular. Echte Abmeldungs-/Sonderabmeldungs-\nKomponenten mit synthetischer API auf Deutsch und Englisch gespeichert und\nneu geladen; Rollenlimit, Tagesgrenze und Dauersperre geprüft.\nKeine Browserfehler, Screenshots oder HTML-Exporte; keine private Live-Sitzung.\nNachweise: reviews/dashboard-toggles-2026-11-06/.\n\n```diff\n- 53 Dashboard-Kontrollfelder verwendeten noch quadratische Checkboxen.\n+ User- und Admin-Dashboard zeigen dort gemeinsame animierte Schiebeschalter.\n+ Links bedeutet aus, rechts an; Themes, Tastaturfokus und Sperren sind berücksichtigt.\n+ Bisherige Werte, Labels und Änderungsfunktionen bleiben erhalten.\n```"
+  },
+  {
    "commit": "5458621e9c485d1662bea664422b9b0f92a84390",
    "at": "1793983733",
    "subject": "User-Sidebar in sieben einheitliche Bereiche gliedern",
