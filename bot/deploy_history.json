@@ -1,6 +1,12 @@
 {
  "commits": [
   {
+   "commit": "358276d4a0471bc074cd874faa55f4f965cfb361",
+   "at": "1793966947",
+   "subject": "Geprüften Claudex-Main-Starter und PC-Vergleich bereitstellen",
+   "body": "Downloads im eigenen Ordner downloads/claudex-conversation: direkt nutzbare\nstart.py, Starter-ZIP mit deutscher Anleitung, eigenständige HTML-Galerie,\nPC-Vorher-/Nachher-ZIP und vollständige Original-PNGs. Ausgang bc1e4e46,\nZiel f7bee853; gleicher PC-Viewport, gleiche Sprache und synthetische Testdaten.\n\nMain-Starter enthält alle 249 aktuellen Laufzeitdateien und ein eingebettetes\nQuellupdate. Gegen sechs frühere Versionen jeweils zweimal ohne Netzwerk\nangewendet, alle SHA-256-Werte/kompilierbaren Pythonquellen geprüft; synthetische\nprivate Konfiguration, Daten und Musikanmeldung erhalten. Patch 1.039.301 Bytes,\ninnerhalb der bestehenden Größenlimits. Keine Zugangsdaten enthalten.\nDie vorliegenden 72 Python-Tests, sechs Zugriffstests und Browser-/TypeScript-\nPrüfungen bleiben dokumentiert; kein produktiver Discord- oder Modelltest.\n\n```diff\n- Für den neuen Claudex-Stand fehlten herunterladbare Startdatei und PC-Vergleiche.\n+ Main-Starter, ZIP, HTML-Galerie und PC-Originalbilder im separaten Downloadordner.\n+ Quellen und Wiederholungsupdate gegen sechs Vorgänger offline verifiziert.\n```"
+  },
+  {
    "commit": "f7bee8539a80345ec320e2f3b52a09125f540a12",
    "at": "1793966777",
    "subject": "Claudex mit kurzen Antworten, Dialekten und 24-Stunden-Kontext verbessern",
