@@ -1,0 +1,36 @@
+{
+  "live_owned_server_audio_fixed": false,
+  "oauth_enabled": false,
+  "plugins_preinstalled": true,
+  "synthetic_password_only": true,
+  "lavalink_version": "4.2.2",
+  "plugins": [
+    {
+      "name": "lavasrc-plugin",
+      "version": "4.8.3"
+    },
+    {
+      "name": "youtube-plugin",
+      "version": "b33460b38ad13b5cd07da75e46444397cf0ea2df"
+    }
+  ],
+  "source_managers": [
+    "soundcloud",
+    "bandcamp",
+    "twitch",
+    "vimeo",
+    "spotify",
+    "youtube",
+    "http"
+  ],
+  "startup_ok": true,
+  "lavasrc_sha256": "4ec389bdae64fd381ee62fcdb902e15d9402823b1ad0b982bd5633619a07c1b3",
+  "spotify_without_credentials": {
+    "load_type": "error",
+    "error": {
+      "message": "Something went wrong while looking up the track.",
+      "cause": "com.sedmelluq.discord.lavaplayer.tools.FriendlyException: Something went wrong while looking up the track."
+    },
+    "root_cause": "java.net.SocketException: Network is unreachable while requesting the anonymous Spotify secret; this local test does not prove Spotify account credentials are missing on the user host."
+  }
+}

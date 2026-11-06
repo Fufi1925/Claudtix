@@ -1,0 +1,8 @@
+{
+  "http_status": 200,
+  "same_real_player_script_as_owned_node_error": true,
+  "synthetic_signature_only": true,
+  "returned_resolved_url": true,
+  "seconds": 0.31,
+  "live_audio_test": false
+}

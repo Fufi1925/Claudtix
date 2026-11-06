@@ -1,0 +1,31 @@
+{
+  "checked_at_utc": "2026-11-06T08:18:12.625708+00:00",
+  "requests_from_owned_lavalink": true,
+  "discord_audio_sent": false,
+  "cases": [
+    {
+      "video_id": "QGJuMBdaqIw",
+      "client": "automatic",
+      "http_status": 500,
+      "content_type": "application/json",
+      "error": "{\"timestamp\":1793953093613,\"status\":500,\"error\":\"Internal Server Error\",\"message\":\"Request processing failed: dev.lavalink.youtube.cipher.ScriptExtractionException: Must find sig function from script: /s/player/a5c2aafe/player_embed.vflset/de_DE/base.js\",\"path\":\"/youtube/stream/QGJuMBdaqIw\"}",
+      "seconds": 1.15
+    },
+    {
+      "video_id": "QGJuMBdaqIw",
+      "client": "TVHTML5",
+      "http_status": 500,
+      "content_type": "application/json",
+      "error": "{\"timestamp\":1793953094608,\"status\":500,\"error\":\"Internal Server Error\",\"message\":\"Request processing failed: dev.lavalink.youtube.cipher.ScriptExtractionException: Must find sig function from script: /s/player/a5c2aafe/player_embed.vflset/de_DE/base.js\",\"path\":\"/youtube/stream/QGJuMBdaqIw\"}",
+      "seconds": 0.9
+    },
+    {
+      "video_id": "M51-spaR4qk",
+      "client": "TVHTML5",
+      "http_status": 500,
+      "content_type": "application/json",
+      "error": "{\"timestamp\":1793953095007,\"status\":500,\"error\":\"Internal Server Error\",\"message\":\"Request processing failed: dev.lavalink.youtube.cipher.ScriptExtractionException: Must find sig function from script: /s/player/a5c2aafe/player_embed.vflset/de_DE/base.js\",\"path\":\"/youtube/stream/M51-spaR4qk\"}",
+      "seconds": 0.4
+    }
+  ]
+}

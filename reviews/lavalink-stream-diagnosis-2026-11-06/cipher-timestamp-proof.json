@@ -1,0 +1,10 @@
+{
+  "endpoint": "https://cipher.kikkia.dev/get_sts",
+  "player_url": "https://www.youtube.com/s/player/a5c2aafe/player_embed.vflset/de_DE/base.js",
+  "http_status": 200,
+  "response": {
+    "sts": "20760"
+  },
+  "google_refresh_token_sent": false,
+  "lavalink_password_sent": false
+}

@@ -273,3 +273,48 @@ Zugriffs- und Verfügbarkeitsprüfungen des Nodes unterworfen. Echte
 Discord-Audioausgabe und Spotify-App-Zugriff sind damit noch nicht bestätigt.
 Die getestete SoundCloud-Ersatzsuche scheiterte ebenfalls; sie ist keine
 nachgewiesen funktionierende Alternative.
+
+## Ergänzung: echter Streamtest am 06.11.2026
+
+Der anschließende authentifizierte Abruf von `/youtube/stream/QGJuMBdaqIw`
+am eigenen Infynix-Node ergab HTTP 500 mit
+`ScriptExtractionException: Must find sig function` für den YouTube-Player
+`a5c2aafe`. Derselbe Fehler tritt bei gezielter Auswahl von TVHTML5 und bei der
+Albumversion auf. Das ist ein nachgewiesener Fehler des Signaturparsers.
+
+Für diesen Fehler unterstützt das vorhandene YouTube-Plugin einen
+[Remote-Cipher-Dienst](https://github.com/lavalink-devs/youtube-source#using-a-remote-cipher-server).
+Im **bestehenden** `plugins.youtube`-Block kann ergänzt werden:
+
+```yaml
+remoteCipher:
+  url: "https://cipher.kikkia.dev/"
+  userAgent: "CloudTIX"
+```
+
+`remoteCipher` steht auf derselben Ebene wie `oauth` und `clients`. Den übrigen
+Inhalt einschließlich der eigenen Anmeldung beibehalten und den Musikserver
+neu starten. Das ist ein separater Cipher-Dienst, kein weiteres Plugin-JAR.
+Er erhält Player-/Stream-URLs und Signaturparameter; der Google-Refresh-Token
+wird von der Plugin-Implementierung nicht als Cipher-Anmeldedaten übertragen.
+Alternativ lässt sich [yt-cipher selbst hosten](https://github.com/kikkia/yt-cipher#hosting-yourself)
+und seine eigene URL verwenden.
+
+Der öffentliche Cipher-Dienst hat für die betroffene Player-Skript-URL bereits
+den Timestamp sowie eine synthetische Signatur erfolgreich verarbeitet.
+Ein erfolgreicher Audioabruf **vom eigenen Lavalink nach der Änderung** steht
+noch aus; die Konfiguration konnte über die API nicht verändert werden.
+Für diese Konfigurationsergänzung ist keine weitere Main-Startdatei nötig.
+
+Für native Spotify-Unterstützung auf dem Musikserver kann zusätzlich
+`com.github.topi314.lavasrc:lavasrc-plugin:4.8.3` aus dem offiziellen
+Release-Maven-Repository installiert und `plugins.lavasrc.sources.spotify`
+aktiviert werden. Beide Plugins wurden zusammen mit Lavalink 4.2.2 lokal
+gestartet und die registrierten Quellen bestätigt. Für `spsearch` verlangt
+LavaSrc Spotify-App-Client-ID und -Client-Secret. Der Bot hat außerdem seine
+separate Spotify-Metadatenauflösung; allein das Installieren des Plugins
+schaltet diesen Bot-Pfad nicht um. Eine funktionierende Audioquelle bleibt
+auch für Spotify-Metadaten erforderlich.
+
+Vollständige Testgrenzen und bereinigte Ergebnisse:
+`reviews/lavalink-stream-diagnosis-2026-11-06/`.
