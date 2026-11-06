@@ -1,0 +1,20 @@
+{
+  "baseline_commit": "f7bee8539a80345ec320e2f3b52a09125f540a12",
+  "viewport": {
+    "width": 1440,
+    "height": 1050
+  },
+  "language": "de",
+  "synthetic_api_fixtures": true,
+  "production_data_used": false,
+  "files": [
+    "absence-role-pc-before.png",
+    "absence-role-pc-after.png"
+  ],
+  "role_free_saved_and_reloaded": true,
+  "role_english_disabled": true,
+  "legacy_bot_compatible": true,
+  "browser_errors": [],
+  "before_component_sha256": "1a45c44b93f3123018ae94d555bea7fd0c6b35ea80d1d5e6a70ebf9b600f5b0d",
+  "after_component_sha256": "0d00f5c448621b10f8d92e2e45d97baa89269585016807fffeec24a1464c7e62"
+}

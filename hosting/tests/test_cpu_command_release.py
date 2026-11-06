@@ -55,7 +55,7 @@ class CommandRelease(unittest.TestCase):
         self.assertFalse(required - set(self.metadata['files']))
         self.assertEqual(set(self.metadata['files']), self.entry.CPU_FILES)
         self.assertIn(PREVIOUS, self.metadata['bases'])
-        self.assertLessEqual(len(self.payload), 1024 * 1024)
+        self.assertLessEqual(len(self.payload), 2 * 1024 * 1024)
         with zipfile.ZipFile(io.BytesIO(self.payload)) as archive:
             self.assertLessEqual(sum(member.file_size for member in archive.infolist()), 4 * 1024 * 1024)
 

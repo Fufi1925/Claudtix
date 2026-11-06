@@ -1,6 +1,6 @@
 """Self-service absences, audit and a transactional DM outbox.
 
-Independent of approval-based team planning; no role or moderation mutations.
+Independent of approval-based team planning; optional role changes use an outbox.
 """
 from __future__ import annotations
 
@@ -18,7 +18,7 @@ _schema_lock = CrossLoopLock()
 _initialized: set[str] = set()
 DEFAULTS = {"enabled": False, "channel_id": None, "ask_reason": True, "ask_duration": True,
             "log_in_chat": False, "show_banner": True, "panel_title": "", "panel_text": "",
-            "sync_shifts": False}
+            "sync_shifts": False, "absent_role_id": None}
 
 
 class Conflict(ValueError):
@@ -59,6 +59,11 @@ async def connection():
                         guild_id TEXT NOT NULL, entry_id TEXT NOT NULL, event TEXT NOT NULL,
                         done INTEGER NOT NULL DEFAULT 0, UNIQUE(entry_id,event));
                     CREATE INDEX IF NOT EXISTS absence_shift_pending ON absence_shift_jobs(guild_id,done,id);
+                    CREATE TABLE IF NOT EXISTS absence_role_jobs(guild_id TEXT,user_id TEXT,
+                        version INTEGER NOT NULL DEFAULT 1,next_at REAL NOT NULL DEFAULT 0,
+                        detail TEXT NOT NULL DEFAULT '',PRIMARY KEY(guild_id,user_id));
+                    CREATE TABLE IF NOT EXISTS absence_role_assignments(guild_id TEXT,user_id TEXT,
+                        role_id TEXT,owned INTEGER NOT NULL DEFAULT 0,PRIMARY KEY(guild_id,user_id,role_id));
                 """)
                 await db.commit()
                 _initialized.add(DB_PATH)
@@ -83,10 +88,19 @@ async def _audit(db, gid, action, actor, *, entry=None, user=None):
 async def save_settings(gid, value, actor):
     async with connection() as db:
         await db.execute("BEGIN IMMEDIATE")
+        old = await _settings(db,gid)
         await db.execute("INSERT INTO absence_settings VALUES(?,?) ON CONFLICT(guild_id) DO UPDATE SET settings=excluded.settings", (str(gid), json.dumps(value)))
         await _audit(db, gid, "settings", actor)
+        if old.get('absent_role_id') != value.get('absent_role_id'):
+            users=await (await db.execute("SELECT user_id FROM absence_entries WHERE guild_id=? AND state='active' UNION SELECT user_id FROM absence_role_assignments WHERE guild_id=?",(str(gid),str(gid)))).fetchall()
+            for row in users:await _queue_role(db,gid,row[0])
         await db.commit()
     return value
+
+
+async def _queue_role(db,gid,user_id):
+    await db.execute('''INSERT INTO absence_role_jobs(guild_id,user_id) VALUES(?,?)
+        ON CONFLICT(guild_id,user_id) DO UPDATE SET version=version+1,next_at=0,detail='' ''', (str(gid),str(user_id)))
 
 
 def duration_seconds(value):
@@ -119,6 +133,9 @@ async def _notify(db, row, event):
     if (event == 'started' and enabled) or (event != 'started' and linked):
         await db.execute("INSERT OR IGNORE INTO absence_shift_jobs(guild_id,entry_id,event) VALUES(?,?,?)",
                          (row['guild_id'], row['id'], event))
+    role = (await _settings(db,row['guild_id'])).get('absent_role_id')
+    if role or await (await db.execute('SELECT 1 FROM absence_role_assignments WHERE guild_id=? AND user_id=?', (row['guild_id'],row['user_id']))).fetchone():
+        await _queue_role(db,row['guild_id'],row['user_id'])
 
 
 async def _finish(db, row, actor, state, at):

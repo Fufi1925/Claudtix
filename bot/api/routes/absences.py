@@ -6,7 +6,7 @@ from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, R
 from pydantic import BaseModel, ConfigDict, Field
 from api.dependencies import get_bot
 from utils.absence_views import banner_options, error_text
-from utils import absence_store as store, guild_locale, bot_permissions
+from utils import absence_store as store, absence_roles, guild_locale, bot_permissions
 
 router = APIRouter()
 ID = re.compile(r"^[1-9][0-9]{16,19}$")
@@ -62,6 +62,7 @@ class Settings(BaseModel):
     log_in_chat: bool = False
     show_banner: bool = True
     sync_shifts: bool = False
+    absent_role_id: str | None = None
     panel_title: str = Field(default="", max_length=100)
     panel_text: str = Field(default="", max_length=1200)
     actor: str | None = None  # The BFF adds this; identity comes only from its header.
@@ -84,6 +85,8 @@ async def overview(guild_id: int, request: Request, offset: int = Query(0,ge=0,l
     data = await store.overview(guild_id,offset=offset,query=query.strip(),active_only=active_only)
     data.update(await banner_options(guild_id,data["settings"]))
     data["channels"] = [{"id":str(c.id),"name":c.name} for c in channels(guild)]
+    data['roles']=absence_roles.choices(guild) if hasattr(guild,'roles') else []
+    data['role_status']=await absence_roles.status(guild_id)
     data["language"] = guild_locale.language(guild_id)
     data["guild_name"] = guild.name
     data["members"] = {}
@@ -97,11 +100,18 @@ async def overview(guild_id: int, request: Request, offset: int = Query(0,ge=0,l
 
 
 @router.put("/{guild_id}")
-async def save(guild_id: int, data: Settings, request: Request, bot=Depends(get_bot)):
+async def save(guild_id: int, data: Settings, request: Request, bot=Depends(get_bot), background: BackgroundTasks = None):
     guild,actor = await authorize(bot,guild_id,request)
     value = data.model_dump(exclude={"actor"})
     if 'sync_shifts' not in data.model_fields_set:
         value['sync_shifts'] = (await store.settings(guild_id)).get('sync_shifts', False)
+    if 'absent_role_id' not in data.model_fields_set:
+        value['absent_role_id']=(await store.settings(guild_id)).get('absent_role_id')
+    if value['absent_role_id']:
+        if not ID.fullmatch(value['absent_role_id']) or int(value['absent_role_id'])>2**63-1:
+            raise HTTPException(400,tr(guild_id,'Wähle eine gültige Abwesenheitsrolle.','Choose a valid absence role.'))
+        error=absence_roles.role_error(guild,guild.get_role(int(value['absent_role_id'])))
+        if error:raise HTTPException(400,tr(guild_id,'Wähle eine normale Rolle unter der Bot-Rolle. Der Bot benötigt Rollen verwalten; Verwaltungs- und Moderationsrollen sind ausgeschlossen.','Choose an ordinary role below the bot role. The bot needs Manage Roles; management and moderation roles are excluded.'))
     if value["channel_id"] and (not ID.fullmatch(value["channel_id"]) or value["channel_id"] not in {str(c.id) for c in channels(guild)}):
         raise HTTPException(400,tr(guild_id,"Wähle einen Textkanal. Der Bot benötigt Kanal ansehen, Nachrichten senden, Links einbetten und Dateien anhängen.","Select a text channel where the bot may view, send messages, embed links and attach files."))
     if value["enabled"] and not value["channel_id"]:
@@ -115,7 +125,10 @@ async def save(guild_id: int, data: Settings, request: Request, bot=Depends(get_
     # The maintenance loop updates an existing panel after a configuration
     # change; saving never publishes a new message or moves a panel silently.
     cog = bot.get_cog("Absences")
-    if cog: await cog.load(guild_id)
+    if cog:
+        await cog.load(guild_id)
+        if background is not None:background.add_task(cog.sync_roles,guild_id)
+        else:await cog.sync_roles(guild_id)
     return {"settings":value,**options}
 
 
@@ -140,6 +153,7 @@ async def end(guild_id: int, entry_id: str, data: Action, request: Request, back
     try:
         row = await store.end(guild_id,actor,entry_id=entry_id)
         await cog.sync_shifts(guild_id, entry_id=row['id'])
+        await cog.sync_roles(guild_id,user_id=row['user_id'])
     except store.Conflict as error:
         raise HTTPException(409,error_text(guild_id,error)) from None
     background.add_task(cog.deliver,guild.id)

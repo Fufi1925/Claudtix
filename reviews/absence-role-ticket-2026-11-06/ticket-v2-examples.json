@@ -1,0 +1,278 @@
+{
+  "synthetic_data": true,
+  "actual_discord_screenshot": false,
+  "cards": {
+    "Ticket geschlossen": [
+      {
+        "type": 17,
+        "accent_color": 7566195,
+        "spoiler": false,
+        "components": [
+          {
+            "type": 10,
+            "content": "## ℹ️ Ticket geschlossen"
+          },
+          {
+            "type": 14,
+            "divider": true,
+            "spacing": 1
+          },
+          {
+            "type": 10,
+            "content": "Die Anfrage ist archiviert. Du kannst sie wieder öffnen oder den Kanal endgültig löschen."
+          },
+          {
+            "type": 14,
+            "divider": true,
+            "spacing": 1
+          },
+          {
+            "type": 10,
+            "content": "👤 **Erstellt von:** <@900000000000000002>\n✅ **Geschlossen von:** <@900000000000000003>\nℹ️ **Kategorie:** Support · Demo"
+          },
+          {
+            "type": 14,
+            "divider": true,
+            "spacing": 1
+          },
+          {
+            "type": 1,
+            "components": [
+              {
+                "type": 2,
+                "style": 2,
+                "disabled": false,
+                "label": "Reopen",
+                "custom_id": "c_reopen",
+                "emoji": {
+                  "id": null,
+                  "name": "🔧"
+                }
+              },
+              {
+                "type": 2,
+                "style": 4,
+                "disabled": false,
+                "label": "Delete",
+                "custom_id": "c_delete",
+                "emoji": {
+                  "id": null,
+                  "name": "🗑️"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "Transkript auswählen": [
+      {
+        "type": 17,
+        "accent_color": 7566195,
+        "spoiler": false,
+        "components": [
+          {
+            "type": 10,
+            "content": "## ℹ️ Ticket endgültig löschen?"
+          },
+          {
+            "type": 10,
+            "content": "Soll das private Transkript vorher an dich und den Ticket-Ersteller gesendet werden?"
+          },
+          {
+            "type": 14,
+            "divider": true,
+            "spacing": 1
+          },
+          {
+            "type": 10,
+            "content": "🕒 Transkript: 90 Tage · Discord-Anmeldung nötig.\nEin aktiviertes Server-Archiv bleibt unabhängig von der DM-Auswahl erhalten."
+          },
+          {
+            "type": 1,
+            "components": [
+              {
+                "type": 2,
+                "style": 2,
+                "disabled": false,
+                "label": "Transkript per DM",
+                "custom_id": "b840d9f4adc704f39e40910c59e31acc",
+                "emoji": {
+                  "id": null,
+                  "name": "✅"
+                }
+              },
+              {
+                "type": 2,
+                "style": 2,
+                "disabled": false,
+                "label": "Ohne Transkript-DM",
+                "custom_id": "bb6478cd0c3a00bfbdbd2761465f81b4",
+                "emoji": {
+                  "id": null,
+                  "name": "ℹ️"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "Kein Transkript": [
+      {
+        "type": 17,
+        "accent_color": 7566195,
+        "spoiler": false,
+        "components": [
+          {
+            "type": 10,
+            "content": "## ℹ️ Ticket wird gelöscht"
+          },
+          {
+            "type": 14,
+            "divider": true,
+            "spacing": 1
+          },
+          {
+            "type": 10,
+            "content": "ℹ️ Kein Transkript erstellt.\n🕒 Der Kanal wird in 10 Sekunden endgültig gelöscht."
+          }
+        ]
+      }
+    ],
+    "Private Transkript-DM": [
+      {
+        "type": 17,
+        "accent_color": 7566195,
+        "spoiler": false,
+        "components": [
+          {
+            "type": 10,
+            "content": "## ℹ️ Dein Ticket-Transkript"
+          },
+          {
+            "type": 14,
+            "divider": true,
+            "spacing": 1
+          },
+          {
+            "type": 10,
+            "content": "👤 **Server:** Demo-Team\nℹ️ **Ticket:** ticket-demo · `0001`\n🕒 90 Tage verfügbar · Anmeldung mit Discord erforderlich."
+          },
+          {
+            "type": 14,
+            "divider": true,
+            "spacing": 1
+          },
+          {
+            "type": 1,
+            "components": [
+              {
+                "type": 2,
+                "style": 5,
+                "disabled": false,
+                "label": "Transkript öffnen",
+                "url": "https://cloudtix.vercel.app/Tickets/Transkript/123",
+                "emoji": {
+                  "id": null,
+                  "name": "🌐"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "Feedback-DM": [
+      {
+        "type": 17,
+        "accent_color": 7566195,
+        "spoiler": false,
+        "components": [
+          {
+            "type": 10,
+            "content": "## 📊 Wie hat dir der Ticket-Support gefallen?"
+          },
+          {
+            "type": 10,
+            "content": "✓ Dein Ticket ist geschlossen. Wähle 1 bis 5 Sterne für den Support."
+          },
+          {
+            "type": 1,
+            "components": [
+              {
+                "type": 2,
+                "style": 2,
+                "disabled": false,
+                "label": "1",
+                "custom_id": "ticket_rating_123_1",
+                "emoji": {
+                  "id": null,
+                  "name": "⭐"
+                }
+              },
+              {
+                "type": 2,
+                "style": 2,
+                "disabled": false,
+                "label": "2",
+                "custom_id": "ticket_rating_123_2",
+                "emoji": {
+                  "id": null,
+                  "name": "⭐"
+                }
+              },
+              {
+                "type": 2,
+                "style": 2,
+                "disabled": false,
+                "label": "3",
+                "custom_id": "ticket_rating_123_3",
+                "emoji": {
+                  "id": null,
+                  "name": "⭐"
+                }
+              },
+              {
+                "type": 2,
+                "style": 2,
+                "disabled": false,
+                "label": "4",
+                "custom_id": "ticket_rating_123_4",
+                "emoji": {
+                  "id": null,
+                  "name": "⭐"
+                }
+              }
+            ]
+          },
+          {
+            "type": 1,
+            "components": [
+              {
+                "type": 2,
+                "style": 2,
+                "disabled": false,
+                "label": "5",
+                "custom_id": "ticket_rating_123_5",
+                "emoji": {
+                  "id": null,
+                  "name": "⭐"
+                }
+              }
+            ]
+          },
+          {
+            "type": 14,
+            "divider": true,
+            "spacing": 1
+          },
+          {
+            "type": 10,
+            "content": "-# CloudTIX"
+          }
+        ]
+      }
+    ]
+  }
+}

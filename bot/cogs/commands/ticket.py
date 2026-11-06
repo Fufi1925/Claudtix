@@ -30,14 +30,15 @@ import time
 import threading
 from types import SimpleNamespace
 from utils.config import *
-from utils.panels import Panel, container, from_embed, from_view
+from utils.panels import from_embed, from_view
+from utils.ticket_cards import Panel, container, GRAY, icon, tr as ticket_tr, safe as ticket_safe, closed_card, transcript_card, notice
 from utils.links import dashboard_url
 from utils.ticket_interactions import reply as ticket_reply, defer as ticket_defer, modal as ticket_modal, preferences as ticket_preferences, disable_message
-from utils import dashboard_roles, feature_gates, ticket_ai, ticket_notify, ticket_settings
+from utils import dashboard_roles, feature_gates, ticket_ai, ticket_notify, ticket_settings, guild_locale, dm_preferences
 from discord.ui import ActionRow, LayoutView, Separator, TextDisplay
 
 # --- Configurable Variables ---
-EMBED_COLOR = 0xFF0000
+EMBED_COLOR = GRAY
 # Kein Bild mehr in der Ticket-Begruessung.
 #
 # Hier stand eine Discord-CDN-Adresse mit Ablaufsignatur ("?ex=...").
@@ -168,7 +169,7 @@ async def get_or_create_log_channel(db, guild):
 
 async def log_ticket_action(db, guild, user, action, details):
     if log_channel := await get_or_create_log_channel(db, guild):
-        embed = discord.Embed(title=f"Ticket Action: {action}", color=EMBED_COLOR, timestamp=datetime.now())
+        embed = discord.Embed(title=f"{icon()} Ticket · {action}", color=EMBED_COLOR, timestamp=datetime.now())
         embed.add_field(name="Action By", value=user.mention).add_field(name="Details", value=details, inline=False)
         try: await log_channel.send(view=from_embed(embed), allowed_mentions=discord.AllowedMentions.none())
         except: pass
@@ -277,20 +278,8 @@ async def save_ticket_transcript(db, channel, ticket, closed_by, category_name: 
     return _transcript_link(channel.id)
 
 
-def transcript_dm_view(guild_name: str, channel_name: str, ticket_number, link: str):
-    button = discord.ui.Button(
-        label="Open Transcript", emoji=TRANSCRIPT_EMOJI,
-        style=discord.ButtonStyle.link, url=link,
-    )
-    return Panel(
-        "Ticket Transcript",
-        f"{TRANSCRIPT_EMOJI} **Ticket:** #{channel_name}\n"
-        f"**Ticket ID:** `{ticket_number or channel_name}`\n"
-        f"**Server:** {guild_name}",
-        "This private transcript is available for **90 days**. "
-        "Sign in with Discord to view the complete conversation.",
-        tone="brand", buttons=[button],
-    )
+def transcript_dm_view(guild_name: str, channel_name: str, ticket_number, link: str, *, guild_id=None, language='en'):
+    return transcript_card(guild_name,channel_name,ticket_number,link,guild_id=guild_id,language=language)
 
 
 async def get_or_create_closed_category(db, guild):
@@ -318,11 +307,11 @@ class EmbedEditorView(discord.ui.View):
         return embed
 
     async def start(self, interaction):
-        await interaction.response.send_message("Use the buttons to customize the panel embed.", view=from_embed(self._create_preview_embed(), self), ephemeral=True)
+        await interaction.response.send_message(view=from_embed(self._create_preview_embed(), self), ephemeral=True)
         self.message = await interaction.original_response()
 
     async def _prompt(self, inter, prompt):
-        await inter.response.send_message(prompt, ephemeral=True)
+        await inter.response.send_message(view=notice(prompt), ephemeral=True)
         try:
             msg = await self.cog.bot.wait_for("message", check=lambda m: m.author.id == self.ctx.author.id and m.channel.id == self.ctx.channel.id, timeout=120)
             try: await msg.delete()
@@ -412,17 +401,17 @@ class CategoryConfigView(discord.ui.View):
     async def _add_category_flow(self, inter: discord.Interaction):
         await inter.response.defer()
         if len(self.categories) >= MAX_CATEGORIES:
-            return await inter.followup.send(f"Max {MAX_CATEGORIES} categories reached.", ephemeral=True)
+            return await inter.followup.send(view=notice(f"Max {MAX_CATEGORIES} categories reached."), ephemeral=True)
 
         cat_name = await self._prompt(inter, "Please type the name for the new category (e.g., General Support).", followup=True)
-        if not cat_name: return await inter.followup.send("Timed out.", ephemeral=True)
+        if not cat_name: return await inter.followup.send(view=notice("Timed out."), ephemeral=True)
 
         emoji = await self._prompt(inter, 'Please provide an emoji for the category, or type `skip`.', followup=True)
-        if not emoji: return await inter.followup.send("Timed out.", ephemeral=True)
+        if not emoji: return await inter.followup.send(view=notice("Timed out."), ephemeral=True)
         if emoji.lower() == 'skip': emoji = None
 
         role_input = await self._prompt(inter, 'Please mention one or more staff roles to ping, separated by spaces (e.g., `@Ticket Support @Moderator`), or type `none`.', followup=True)
-        if not role_input: return await inter.followup.send("Timed out.", ephemeral=True)
+        if not role_input: return await inter.followup.send(view=notice("Timed out."), ephemeral=True)
         
         role_ids = []
         if role_input.lower() != 'none':
@@ -438,7 +427,7 @@ class CategoryConfigView(discord.ui.View):
         })
         self._update_remove_select()
         await self.message.edit(view=from_embed(self._update_embed(), self))
-        await inter.followup.send(f"Category '{cat_name}' added/removed successfully.", ephemeral=True)
+        await inter.followup.send(view=notice(f"Category '{cat_name}' added/removed successfully."), ephemeral=True)
 
     async def _remove_category(self, inter, value):
         if value == "placeholder": return await inter.response.defer()
@@ -453,13 +442,13 @@ class CategoryConfigView(discord.ui.View):
         await inter.response.defer()
 
     async def _finish_setup(self, inter):
-        if not self.categories: return await inter.response.send_message("Add at least one category.", ephemeral=True)
+        if not self.categories: return await inter.response.send_message(view=notice("Add at least one category."), ephemeral=True)
         await inter.response.defer()
         db, guild_id = self.cog.db, self.ctx.guild.id
         (await asyncio.to_thread(db.execute, "DELETE FROM ticket_categories WHERE guild_id = ?", (guild_id,)))
         for cat in self.categories:
             try: cat_ch = await self.ctx.guild.create_category(f"{cat['name']} Tickets", overwrites={self.ctx.guild.default_role: discord.PermissionOverwrite(view_channel=False)})
-            except: return await inter.followup.send(f"Can't create category for `{cat['name']}`.", ephemeral=True)
+            except: return await inter.followup.send(view=notice(f"Can't create category for `{cat['name']}`."), ephemeral=True)
             (await asyncio.to_thread(db.execute, 'INSERT INTO ticket_categories (guild_id, name, emoji, notified_roles, button_style, discord_category_id) VALUES (?,?,?,?,?,?)', (guild_id,cat['name'],cat['emoji'],cat['notified_roles'],cat['button_style'],cat_ch.id)))
         config = (await asyncio.to_thread(db.fetchone, "SELECT * FROM guild_configs WHERE guild_id=?", (guild_id,)))
         panel_ch = self.ctx.guild.get_channel(config['panel_channel_id'])
@@ -1052,11 +1041,9 @@ class TicketCog(commands.Cog, name="Ticket System"):
     def _ticket_panel_config(self, guild_id, cat_info, premium=None):
         config = {
             "title": "Ticket #{ticket_number}",
-            "message": (
-                "Welcome to your ticket, {user}.\n"
-                "Our support team will reply as soon as possible.\n\n"
-                "**Describe your request in detail** so we can help you."
-            ),
+            "message": ticket_tr(guild_id,
+                "Hallo {user}. Beschreibe kurz dein Anliegen.\nUnser Support-Team ist gleich für dich da.",
+                "Hello {user}. Briefly describe your request.\nOur support team will be with you shortly."),
             "created_message": "Your ticket is open: {channel}",
             "questions": [],
         }
@@ -1098,6 +1085,9 @@ class TicketCog(commands.Cog, name="Ticket System"):
                 ]
         except (KeyError, TypeError, ValueError, sqlite3.Error):
             pass
+        legacy="Welcome to your ticket, {user}.\nOur support team will reply as soon as possible.\n\n**Describe your request in detail** so we can help you."
+        if config['message']==legacy:
+            config['message']=ticket_tr(guild_id,"Hallo {user}. Beschreibe kurz dein Anliegen.\nUnser Support-Team ist gleich für dich da.","Hello {user}. Briefly describe your request.\nOur support team will be with you shortly.")
         return config
 
     def preferences(self, guild_id, category_id):
@@ -1142,17 +1132,16 @@ class TicketCog(commands.Cog, name="Ticket System"):
                 await inter.response.defer(ephemeral=True, thinking=True)
             cat_info, preferences, panel_config, premium = await pending
         async def reply(*args, **kwargs):
-            target = inter.followup.send if inter.response.is_done() else inter.response.send_message
-            return await target(*args, **kwargs)
+            return await ticket_reply(inter,*args,**kwargs)
         disc_cat = guild.get_channel(cat_info['discord_category_id']) if cat_info else None
         if not cat_info or cat_info['guild_id'] != guild.id or not disc_cat:
             if not inter.response.is_done():
                 return await inter.response.send_message(
-                    "Diese Ticket-Kategorie wurde gelöscht oder ist falsch eingerichtet.",
+                    view=notice("Diese Ticket-Kategorie wurde gelöscht oder ist falsch eingerichtet."),
                     ephemeral=True,
                 )
             return await inter.followup.send(
-                "Diese Ticket-Kategorie wurde gelöscht oder ist falsch eingerichtet.",
+                view=notice("Diese Ticket-Kategorie wurde gelöscht oder ist falsch eingerichtet."),
                 ephemeral=True,
             )
 
@@ -1190,7 +1179,7 @@ class TicketCog(commands.Cog, name="Ticket System"):
                 button = discord.ui.Button(label="Formular öffnen", style=discord.ButtonStyle.primary)
                 async def open_form(interaction):
                     if interaction.user.id != inter.user.id:
-                        return await interaction.response.send_message("Dieses Formular gehört einem anderen Nutzer.", ephemeral=True)
+                        return await interaction.response.send_message(view=notice("Dieses Formular gehört einem anderen Nutzer."), ephemeral=True)
                     await interaction.response.send_modal(TicketQuestionsModal(self, cat_id, panel_config))
                 button.callback = open_form
                 view.add_item(button)
@@ -1223,7 +1212,7 @@ class TicketCog(commands.Cog, name="Ticket System"):
                 if reported_member.bot or reported_member.id==user.id: raise ValueError("Invalid member")
             except (discord.HTTPException,asyncio.TimeoutError,ValueError):
                 de=str(inter.locale).startswith('de')
-                return await inter.followup.send("Die gemeldete Person ist nicht verfügbar. Bitte wähle ein anderes menschliches Servermitglied." if de else "The reported member is unavailable. Please select another human server member.",ephemeral=True)
+                return await inter.followup.send(view=notice("Die gemeldete Person ist nicht verfügbar. Bitte wähle ein anderes menschliches Servermitglied." if de else "The reported member is unavailable. Please select another human server member."),ephemeral=True)
         count = (await asyncio.to_thread(self.db.fetchone,
             "SELECT COUNT(*) AS ticket_count FROM open_tickets WHERE guild_id=? AND creator_id=? AND closed_at IS NULL",
             (guild.id, user.id),
@@ -1235,7 +1224,7 @@ class TicketCog(commands.Cog, name="Ticket System"):
             and not dashboard_roles.has_owner_privilege(user.id, "limits_bypass")
         ):
             return await inter.followup.send(
-                f"You have reached the max of {preferences['ticket_limit']} open tickets.",
+                view=notice(f"You have reached the max of {preferences['ticket_limit']} open tickets."),
                 ephemeral=True,
             )
 
@@ -1311,7 +1300,7 @@ class TicketCog(commands.Cog, name="Ticket System"):
             name = name.replace('{'+key+'}', str(value))
         name = re.sub(r'[^\w-]', '-', name.lower()).strip('-')[:100] or f'ticket-{t_num:04d}'
         try: ch = await disc_cat.create_text_channel(name=name, overwrites=overwrites)
-        except: return await inter.followup.send("I lack permissions to create a channel.", ephemeral=True)
+        except: return await inter.followup.send(view=notice("I lack permissions to create a channel."), ephemeral=True)
 
         (await asyncio.to_thread(self.db.execute, 'INSERT INTO open_tickets VALUES (?,?,?,?,?,?,?,?,?,?,?)', (ch.id,t_num,guild.id,user.id,cat_id,datetime.now().isoformat(),None,None,False,False,None)))
         (await asyncio.to_thread(self.db.execute, 'INSERT OR REPLACE INTO ticket_workflow(channel_id,last_activity,priority) VALUES(?,?,?)', (ch.id,time.time(),preferences['priority'])))
@@ -1359,14 +1348,14 @@ class TicketCog(commands.Cog, name="Ticket System"):
 
         full_message = render_template(panel_config["message"])[:4096]
         ticket_embed = discord.Embed(
-            title=render_template(panel_config["title"])[:256],
+            title=f"{icon()} "+render_template(panel_config["title"])[:220],
             description=full_message[:3000],
             color=EMBED_COLOR,
         )
         ticket_embed.add_field(name='Case ID', value=f'`T-{guild.id}-{t_num:04d}`', inline=False)
-        ticket_embed.add_field(name='Category', value=cat_info['name'], inline=False)
-        ticket_embed.add_field(name='Creator', value=user.mention, inline=False)
-        ticket_embed.add_field(name='Priority', value=preferences['priority'].title(), inline=False)
+        ticket_embed.add_field(name='Category', value=f"{icon('info')} {ticket_safe(cat_info['name'])}", inline=True)
+        ticket_embed.add_field(name='Creator', value=f"{icon('member')} {user.mention}", inline=True)
+        ticket_embed.add_field(name='Priority', value=f"{icon('stats')} {preferences['priority'].title()}", inline=True)
         if reported_member is not None:
             ticket_embed.add_field(name='Reported member',value=f'{reported_member.mention} · `{reported_member.id}`',inline=False)
         if not ticket_settings.is_open(preferences):
@@ -1474,10 +1463,10 @@ class ReportedUserView(discord.ui.View):
     async def select_member(self,interaction):
         de=str(interaction.locale).startswith('de')
         if interaction.user.id!=self.requester_id or self.used:
-            return await interaction.response.send_message("Diese Auswahl ist nicht mehr gültig." if de else "This selection is no longer valid.",ephemeral=True)
+            return await interaction.response.send_message(view=notice("Diese Auswahl ist nicht mehr gültig." if de else "This selection is no longer valid."),ephemeral=True)
         selected=self.picker.values[0]
         if not isinstance(selected,discord.Member) or selected.guild.id!=interaction.guild_id or selected.bot or selected.id==self.creator_id:
-            return await interaction.response.send_message("Wähle ein anderes menschliches Mitglied dieses Servers." if de else "Select another human member of this server.",ephemeral=True)
+            return await interaction.response.send_message(view=notice("Wähle ein anderes menschliches Mitglied dieses Servers." if de else "Select another human member of this server."),ephemeral=True)
         self.used=True
         try:
             await self.cog.create_ticket_flow(interaction,self.category_id,creator_id=self.creator_id,reported_user_id=selected.id)
@@ -1562,7 +1551,7 @@ class TicketActionsView(discord.ui.View):
         else:
             await i.followup.send(view=Panel('Already claimed', 'This ticket is already being handled or has been closed.'), ephemeral=True)
 
-    @discord.ui.button(label="Close", emoji=CLOSE_EMOJI, style=discord.ButtonStyle.danger, custom_id="t_close")
+    @discord.ui.button(label="Close", emoji=CLOSE_EMOJI, style=discord.ButtonStyle.secondary, custom_id="t_close")
     async def b_close(self, i, b):
         lock = self.cog._action_locks.setdefault(self.ch_id, asyncio.Lock())
         if lock.locked():
@@ -1605,17 +1594,7 @@ class TicketActionsView(discord.ui.View):
         except Exception:
             pass
 
-        closed_embed = discord.Embed(
-            title=f"{CLOSE_EMOJI} Ticket Closed",
-            description=f"This ticket has been officially closed and archived by {i.user.mention}.\nThe user has been removed from the channel.\n\nStaff can use the buttons below to reopen or permanently delete the channel.",
-            color=EMBED_COLOR,
-            timestamp=datetime.now()
-        )
-        closed_embed.add_field(name="Ticket Creator", value=f"<@{t['creator_id']}>", inline=True)
-        closed_embed.add_field(name="Closed By", value=i.user.mention, inline=True)
-        closed_embed.add_field(name="Original Category", value=category_name, inline=True)
-
-        await i.channel.send(view=from_embed(closed_embed, ClosedTicketActionsView(self.cog, self.ch_id, self.cat_id)))
+        await i.channel.send(view=closed_card(i.guild.id,t,i.user,category_name,ClosedTicketActionsView(self.cog,self.ch_id,self.cat_id)),allowed_mentions=discord.AllowedMentions.none())
         if getattr(i, 'message', None):
             try:
                 await disable_message(i.message)
@@ -1634,7 +1613,7 @@ class TicketActionsView(discord.ui.View):
                 await send_feedback_request(self.cog, recipient, snapshot)
             except discord.HTTPException:
                 pass
-        await i.followup.send("Ticket successfully closed and archived.", ephemeral=True)
+        await i.followup.send(view=Panel(ticket_tr(i.guild.id,"Ticket geschlossen","Ticket closed"),ticket_tr(i.guild.id,"Die Anfrage wurde archiviert.","The request has been archived.")), ephemeral=True)
         self.stop()
 
     async def finish_close(self, interaction, answers):
@@ -1659,7 +1638,7 @@ class TicketActionsView(discord.ui.View):
     @discord.ui.button(label='Request close', custom_id='t_request', emoji=MESSAGE, row=1)
     async def b_request(self, i, b):
         (await asyncio.to_thread(self.cog.db.execute, 'INSERT INTO ticket_workflow(channel_id,last_activity,close_requested_by) VALUES(?,?,?) ON CONFLICT(channel_id) DO UPDATE SET close_requested_by=excluded.close_requested_by', (self.ch_id,time.time(),i.user.id)))
-        await ticket_reply(i, view=Panel('Close this ticket?', 'The support team or ticket creator can confirm this request.', buttons=[discord.ui.Button(label='Confirm',emoji=TICK,custom_id='t_confirm',style=discord.ButtonStyle.danger),discord.ui.Button(label='Keep open',custom_id='t_cancel')]))
+        await ticket_reply(i, view=Panel('Close this ticket?', 'The support team or ticket creator can confirm this request.', buttons=[discord.ui.Button(label='Confirm',emoji=TICK,custom_id='t_confirm',style=discord.ButtonStyle.secondary),discord.ui.Button(label='Keep open',custom_id='t_cancel')]))
 
     @discord.ui.button(label='Confirm close', custom_id='t_confirm', emoji=TICK, row=2)
     async def b_confirm(self, i, b):
@@ -1686,6 +1665,15 @@ class TicketActionsView(discord.ui.View):
         settings = await ticket_preferences(self, i)
         await ticket_reply(i, view=Panel('Ticket options', 'Manage priority, participants and saved replies.', buttons=ToolsView(self.cog,self.ch_id,self.cat_id,settings=settings).children), ephemeral=True)
 
+async def update_delete_result(interaction,view):
+    message_id=getattr(interaction,'extras',{}).get('_cloudtix_ticket_delete_choice')
+    if message_id:
+        return await interaction.followup.edit_message(message_id,view=view,allowed_mentions=discord.AllowedMentions.none())
+    if getattr(interaction,'extras',{}).get('_cloudtix_ticket_delete_original'):
+        return await interaction.edit_original_response(view=view,allowed_mentions=discord.AllowedMentions.none())
+    return await ticket_reply(interaction,view=view,ephemeral=True,allowed_mentions=discord.AllowedMentions.none())
+
+
 class ClosedTicketActionsView(discord.ui.View):
     def __init__(self, cog, ch_id, cat_id):
         super().__init__(timeout=None)
@@ -1697,7 +1685,7 @@ class ClosedTicketActionsView(discord.ui.View):
         from utils.ticket_interactions import check
         return await check(self, interaction, archived=True)
 
-    @discord.ui.button(label="Reopen", emoji=REOPEN_EMOJI, style=discord.ButtonStyle.success, custom_id="c_reopen")
+    @discord.ui.button(label="Reopen", emoji=REOPEN_EMOJI, style=discord.ButtonStyle.secondary, custom_id="c_reopen")
     async def b_reopen(self, i: discord.Interaction, button: discord.ui.Button):
         lock=self.cog._action_locks.setdefault(self.ch_id,asyncio.Lock())
         if lock.locked():
@@ -1737,18 +1725,18 @@ class ClosedTicketActionsView(discord.ui.View):
     @discord.ui.button(label="Delete", emoji=DELETE_EMOJI, style=discord.ButtonStyle.danger, custom_id="c_delete")
     async def b_delete(self, i, b):
         await ticket_reply(i,
-            view=DeleteTicketTranscriptChoice(self, i.user.id), ephemeral=True
+            view=DeleteTicketTranscriptChoice(self, i.user.id,guild_id=i.guild.id), ephemeral=True
         )
 
     async def delete_ticket(self, i: discord.Interaction, send_dms: bool):
         ch = i.guild.get_channel(self.ch_id)
         if not ch:
-            return await i.followup.send("Channel not found.", ephemeral=True)
+            return await update_delete_result(i,Panel(ticket_tr(i.guild.id,"Kanal nicht verfügbar","Channel unavailable"),ticket_tr(i.guild.id,"Der Kanal ist bereits gelöscht oder nicht erreichbar.","The channel was deleted or is unavailable.")))
         ticket = (await asyncio.to_thread(self.cog.db.fetchone,
             "SELECT * FROM open_tickets WHERE channel_id=?", (self.ch_id,)
         ))
         if not ticket:
-            return await i.followup.send("Ticket data was not found.", ephemeral=True)
+            return await update_delete_result(i,Panel("Ticket",ticket_tr(i.guild.id,"Die Ticketdaten fehlen. Es wurde nichts gelöscht.","Ticket data is missing. Nothing was deleted.")))
         category = (await asyncio.to_thread(self.cog.db.fetchone,
             "SELECT name FROM ticket_categories WHERE category_id=?", (self.cat_id,)
         ))
@@ -1767,16 +1755,12 @@ class ClosedTicketActionsView(discord.ui.View):
                     self.cog.db, ch, ticket, i.user, category_name
                 )
             except Exception as exc:
-                await i.followup.send(
-                    f"The transcript could not be saved: {type(exc).__name__}.",
-                    ephemeral=True,
-                )
+                await update_delete_result(i,Panel(ticket_tr(i.guild.id,'Transkript nicht gespeichert','Transcript not saved'),ticket_tr(i.guild.id,'Bitte versuche es erneut. Der Ticketkanal bleibt erhalten.','Please try again. The ticket channel has been preserved.')))
+                import logging
+                logging.getLogger(__name__).warning('Ticket transcript save failed: %s',type(exc).__name__)
                 return
             if not link:
-                await i.followup.send(
-                    "The transcript link is unavailable because the dashboard URL is not configured. The ticket was not deleted.",
-                    ephemeral=True,
-                )
+                await update_delete_result(i,Panel(ticket_tr(i.guild.id,'Transkript nicht verfügbar','Transcript unavailable'),ticket_tr(i.guild.id,'Die Dashboard-Adresse fehlt. Der Ticketkanal bleibt erhalten.','The dashboard URL is missing. The ticket channel has been preserved.')))
                 return
 
         if always_log and link:
@@ -1785,7 +1769,7 @@ class ClosedTicketActionsView(discord.ui.View):
                 try:
                     await log_channel.send(
                         view=transcript_dm_view(
-                            i.guild.name, ch.name, ticket["ticket_number"], link
+                            i.guild.name, ch.name, ticket["ticket_number"], link,guild_id=i.guild.id,language=guild_locale.language(i.guild.id)
                         ), allowed_mentions=discord.AllowedMentions.none()
                     )
                     delivery_notes.append("the ticket log")
@@ -1807,8 +1791,8 @@ class ClosedTicketActionsView(discord.ui.View):
                 try:
                     await recipient.send(
                         view=transcript_dm_view(
-                            i.guild.name, ch.name, ticket["ticket_number"], link
-                        )
+                            i.guild.name, ch.name, ticket["ticket_number"], link,guild_id=i.guild.id,language=dm_preferences.language(recipient.id)
+                        ),allowed_mentions=discord.AllowedMentions.none()
                     )
                     delivered += 1
                 except Exception:
@@ -1819,11 +1803,17 @@ class ClosedTicketActionsView(discord.ui.View):
                     if len(recipients) > 1 and delivered > 1 else "DMs"
                 )
 
-        destination = ", ".join(delivery_notes) if delivery_notes else "no recipients"
-        await i.followup.send(
-            f"Transcript delivery: {destination}. The ticket will be permanently deleted in 10 seconds.",
-            ephemeral=True,
-        )
+        tcopy=lambda de,en:ticket_tr(i.guild.id,de,en)
+        if not send_dms and not always_log:
+            summary=tcopy('Kein Transkript erstellt.','No transcript created.')
+        else:
+            summary=tcopy('Transkript gespeichert.','Transcript saved.')
+            if send_dms:summary+=' '+tcopy(f"DMs zugestellt: {delivered}/{1+int(ticket['creator_id']!=i.user.id)}.",f"DMs delivered: {delivered}/{1+int(ticket['creator_id']!=i.user.id)}.")
+            else:summary+=' '+tcopy('Keine Transkript-DM versendet.','No transcript DM sent.')
+            if always_log:summary+=' '+tcopy('Server-Archiv zugestellt.' if 'the ticket log' in delivery_notes else 'Server-Archiv gespeichert; Log-Zustellung fehlgeschlagen.', 'Server archive delivered.' if 'the ticket log' in delivery_notes else 'Server archive saved; log delivery failed.')
+        buttons=[discord.ui.Button(label=tcopy('Transkript öffnen','Open transcript'),url=link,emoji=icon('web'))] if link else []
+        await update_delete_result(i,Panel(tcopy('Ticket wird gelöscht','Deleting ticket'),
+            f"{icon('info')} {summary}\n{icon('clock')} "+tcopy('Der Kanal wird in 10 Sekunden endgültig gelöscht.','The channel will be permanently deleted in 10 seconds.'),buttons=buttons,guild_id=i.guild.id))
         await log_ticket_action(
             self.cog.db, i.guild, i.user, "Deletion Scheduled", f"{ch.mention}"
         )
@@ -1840,31 +1830,24 @@ class ClosedTicketActionsView(discord.ui.View):
 class DeleteTicketTranscriptChoice(LayoutView):
     """Components V2 confirmation shown only to the staff member deleting."""
 
-    def __init__(self, closed_view: ClosedTicketActionsView, user_id: int):
+    def __init__(self, closed_view: ClosedTicketActionsView, user_id: int, *, guild_id=None):
         super().__init__(timeout=120)
         self.closed_view = closed_view
         self.user_id = user_id
         self.finished = False
-        yes = discord.ui.Button(
-            label="Yes", emoji=TICK, style=discord.ButtonStyle.success
-        )
-        no = discord.ui.Button(
-            label="No", emoji=CROSS, style=discord.ButtonStyle.secondary
-        )
-        yes.callback = self._yes
-        no.callback = self._no
+        # The actual server is available on persistent ticket data, not the DM user.
+        row=closed_view.cog.db.fetchone('SELECT guild_id FROM open_tickets WHERE channel_id=?',(closed_view.ch_id,)) if guild_id is None else None
+        self.guild_id=int(guild_id if guild_id is not None else row['guild_id'] if row else 0)
+        t=lambda de,en:ticket_tr(self.guild_id,de,en)
+        yes=discord.ui.Button(label=t('Transkript per DM','Send transcript DM'),emoji=icon('check'),style=discord.ButtonStyle.secondary)
+        no=discord.ui.Button(label=t('Ohne Transkript-DM','No transcript DM'),emoji=icon('info'),style=discord.ButtonStyle.secondary)
+        yes.callback=self._yes;no.callback=self._no
         self.add_item(container(
-            TextDisplay(f"## {TRANSCRIPT_EMOJI}  Save ticket transcript?"),
-            Separator(visible=True),
-            TextDisplay(
-                "Would you like to send the private transcript to **you** and "
-                "the **ticket creator** before this channel is deleted?\n\n"
-                "The link requires a Discord login and expires after **90 days**."
-            ),
-            Separator(visible=True),
-            ActionRow(yes, no),
-            accent_color=0x5865F2,
-        ))
+            TextDisplay(f"## {icon()} "+t('Ticket endgültig löschen?','Permanently delete ticket?')),
+            TextDisplay(t('Soll das private Transkript vorher an dich und den Ticket-Ersteller gesendet werden?','Send the private transcript to you and the ticket creator first?')),
+            Separator(),
+            TextDisplay(f"{icon('clock')} "+t('Transkript: 90 Tage · Discord-Anmeldung nötig.\nEin aktiviertes Server-Archiv bleibt unabhängig von der DM-Auswahl erhalten.','Transcript: 90 days · Discord sign-in required.\nAn enabled server archive is kept regardless of the DM choice.')),
+            ActionRow(yes,no),accent_color=GRAY))
 
     async def _finish(self, interaction: discord.Interaction, send_dms: bool):
         if interaction.user.id != self.user_id:
@@ -1878,22 +1861,33 @@ class DeleteTicketTranscriptChoice(LayoutView):
             )
         if not await self.closed_view.interaction_check(interaction):
             return
-        self.finished = True
+        if self.finished:return
+        self.finished=True
         self.stop()
-        await ticket_defer(interaction, ephemeral=True, thinking=True)
-        await interaction.edit_original_response(
-            view=Panel(
-                "Deleting Ticket",
-                "The transcript choice was saved. The ticket is being archived and deleted.",
-                tone="warning",
-            )
-        )
+        progress=Panel(ticket_tr(self.guild_id,'Löschen wird vorbereitet','Preparing deletion'),
+            ticket_tr(self.guild_id,'Die Auswahl wurde übernommen. Bitte kurz warten.','Your choice is saved. Please wait.'),guild_id=self.guild_id)
+        if not interaction.response.is_done():
+            # Type 7 updates this very confirmation; type 5 would create a
+            # second ephemeral message and leave the old buttons behind.
+            await interaction.response.edit_message(view=progress)
+            interaction.extras['_cloudtix_ticket_delete_original']=True
+        elif getattr(interaction.response,'type',None)==discord.InteractionResponseType.deferred_channel_message:
+            interaction.extras['_cloudtix_ticket_delete_choice']=interaction.message.id
+            await update_delete_result(interaction,progress)
+            try:await interaction.delete_original_response()
+            except discord.HTTPException:pass
+        else:
+            interaction.extras['_cloudtix_ticket_delete_original']=True
+            await update_delete_result(interaction,progress)
+        lock=self.closed_view.cog._action_locks.setdefault(self.closed_view.ch_id,asyncio.Lock())
+        if lock.locked():
+            return await update_delete_result(interaction,Panel(ticket_tr(self.guild_id,'Löschen läuft bereits','Deletion already scheduled'),ticket_tr(self.guild_id,'Dieser Kanal wird bereits gelöscht.','This channel is already being deleted.')))
         try:
-            await self.closed_view.delete_ticket(interaction, send_dms)
+            async with lock:await self.closed_view.delete_ticket(interaction,send_dms)
         except Exception:
             import logging
             logging.getLogger(__name__).exception('Ticket deletion failed')
-            await ticket_reply(interaction, view=Panel('Ticket konnte nicht gelöscht werden', 'Bitte prüfe die Kanalrechte und versuche es erneut. Der Fehler wurde protokolliert.'), ephemeral=True)
+            await update_delete_result(interaction,Panel(ticket_tr(self.guild_id,'Löschen fehlgeschlagen','Deletion failed'),ticket_tr(self.guild_id,'Bitte prüfe die Bot-Rechte und versuche es erneut.','Please check the bot permissions and try again.')))
 
     async def _yes(self, interaction: discord.Interaction):
         await self._finish(interaction, True)

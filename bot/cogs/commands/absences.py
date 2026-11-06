@@ -103,7 +103,8 @@ class Absences(commands.Cog):
                 raise store.Conflict("old_panel")
             row = await store.end(gid, interaction.user.id, user_id=interaction.user.id)
             await self.sync_shifts(gid, entry_id=row['id'])
-            await interaction.followup.send(view=views.confirmation(row, interaction.guild.name, guild_locale.language(gid), row["state"]), ephemeral=True, allowed_mentions=discord.AllowedMentions.none())
+            role_results=await self.sync_roles(gid,user_id=row['user_id'])
+            await interaction.followup.send(view=views.confirmation(row, interaction.guild.name, guild_locale.language(gid), row["state"],role_pending=bool(role_results.get(row["user_id"]))), ephemeral=True, allowed_mentions=discord.AllowedMentions.none())
             await self.deliver(gid)
         except store.Conflict as error:
             await self.reply(interaction, error_text(gid, error))
@@ -120,7 +121,8 @@ class Absences(commands.Cog):
             row = await store.start(gid, interaction.user.id, interaction.user.display_name, reason, duration,
                                     panel_message=message_id, panel_channel=channel_id, chat_eligible=chat_eligible)
             await self.sync_shifts(gid, entry_id=row['id'])
-            await interaction.followup.send(view=views.confirmation(row, interaction.guild.name, guild_locale.language(gid)), ephemeral=True, allowed_mentions=discord.AllowedMentions.none())
+            role_results=await self.sync_roles(gid,user_id=row['user_id'])
+            await interaction.followup.send(view=views.confirmation(row, interaction.guild.name, guild_locale.language(gid),role_pending=bool(role_results.get(row["user_id"]))), ephemeral=True, allowed_mentions=discord.AllowedMentions.none())
             statuses, chat_statuses = await asyncio.gather(self.deliver(gid),self.deliver_chat(gid))
             if any(entry_id==row['id'] and status not in {'sent','skipped'} for entry_id,status in chat_statuses):
                 await self.reply(interaction,views.tr(guild_locale.language(gid),"Deine Abmeldung ist gespeichert. Chat-Log oder Panelaktualisierung wurden nicht bestätigt; der Status steht im Dashboard.","Your absence is saved. The chat log or panel update could not be confirmed; check its status in the dashboard."))
@@ -139,6 +141,15 @@ class Absences(commands.Cog):
         except Exception as error:
             # The absence is committed; durable jobs retry after a restart or outage.
             LOG.warning("Absence shift sync pending: guild=%s error=%s", gid, type(error).__name__)
+
+    async def sync_roles(self,gid,*,user_id=None):
+        from utils import absence_roles
+        if not self.owns(gid):return {}
+        try:
+            return await absence_roles.sync(self.bot,gid,user_id=user_id)
+        except Exception as error:
+            LOG.warning('Absence role sync pending: guild=%s error=%s',gid,type(error).__name__)
+            return {str(user_id):'role_pending'} if user_id is not None else {}
 
     async def deliver(self, gid):
         if not self.owns(gid): return []
@@ -326,9 +337,11 @@ class Absences(commands.Cog):
                 self.cached[gid] = (config, row if row["message_id"] else None)
                 try:
                     await self.sync_shifts(gid)
+                    await self.sync_roles(gid)
                     if gid in work:
                         await store.expire(gid)
                         await self.sync_shifts(gid)
+                        await self.sync_roles(gid)
                         await self.deliver(gid)
                         await self.deliver_chat(gid)
                     if row["message_id"] and row["status"] == "ready":

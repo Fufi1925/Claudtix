@@ -13,7 +13,7 @@ from utils import dm_preferences, guild_modules
 from utils.application_emojis import load_collection
 from utils.dm_i18n import translate
 from utils.emoji import CROSS, STAR
-from utils.panels import Panel, container
+from utils.ticket_cards import Panel, container
 
 log = logging.getLogger(__name__)
 
@@ -38,10 +38,10 @@ def feedback_view(user_id, *, ticket=None, score=None):
     icon = feedback_icon('neutral_statistics', '📊')
     if score is None:
         title = copy('How did you like the ticket support?')
-        body = copy('Hey, your ticket has just been closed!\nWe would love to hear your feedback!\nUse the buttons below to submit your rating.')
+        body = f"{feedback_icon('neutral_check','✓')} "+('Dein Ticket ist geschlossen. Wähle 1 bis 5 Sterne für den Support.' if language=='de' else 'Your ticket is closed. Choose 1 to 5 stars for support.')
     else:
         title = copy('Thank you for your rating!')
-        body = copy('We hope the support helped you and look forward to seeing you again in another ticket.')
+        body = f"{feedback_icon('neutral_check','✓')} "+('Dein Feedback wurde gespeichert.' if language=='de' else 'Your feedback has been saved.')
     box = container(
         discord.ui.TextDisplay(f'## {icon} {title}'),
         discord.ui.TextDisplay(body),
@@ -64,6 +64,7 @@ def feedback_view(user_id, *, ticket=None, score=None):
     # Copy is already localized; configured form labels/answers stay verbatim.
     view._university_dm_custom_copy = True
     view._university_dm_branded = True
+    if ticket and ticket.get('guild_id'):view._cloudtix_guild_id=int(ticket['guild_id'])
     return view
 
 

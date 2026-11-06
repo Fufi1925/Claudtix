@@ -5,7 +5,8 @@ from types import SimpleNamespace
 
 import discord
 from utils import ticket_settings
-from utils.panels import Panel
+from utils.ticket_cards import Panel, notice, GRAY
+from utils.panels import from_view
 
 log = logging.getLogger(__name__)
 
@@ -43,6 +44,13 @@ async def defer(interaction, **kwargs):
 async def reply(interaction, *args, **kwargs):
     async with response_lock(interaction):
         sender = interaction.followup.send if responded(interaction) else interaction.response.send_message
+        if args and isinstance(args[0],str) and not kwargs.get('embed') and not kwargs.get('embeds'):
+            content,*rest=args
+            view=kwargs.get('view')
+            if view is None:
+                kwargs['view']=notice(content,guild_id=getattr(interaction,'guild_id',None));args=tuple(rest)
+            elif isinstance(view,discord.ui.View) and not isinstance(view,discord.ui.LayoutView):
+                kwargs['view']=from_view(view,content,title='Ticket',accent=GRAY);args=tuple(rest)
         return await sender(*args, **kwargs)
 
 

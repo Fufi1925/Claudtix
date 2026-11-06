@@ -5,7 +5,7 @@ from utils import application_emojis, guild_locale
 from utils.advertising_banner import FOOTER, ATTACHMENT_URL
 
 
-REVISION = "absence-chat-v2"
+REVISION = "absence-chat-v3-role"
 
 ERRORS = {
     "disabled": ("Das Abmeldesystem ist deaktiviert.", "The absence system is disabled."),
@@ -69,6 +69,7 @@ class AbsencePanel(discord.ui.LayoutView):
         if config["ask_reason"]: prompts.append(t("Grund angeben", "Provide a reason"))
         if config["ask_duration"]: prompts.append(t("Dauer angeben – z. B. 2d oder 3 Stunden", "Provide a duration — e.g. 2d or 3 hours"))
         else: prompts.append(t("Ohne feste Dauer – bis du wieder da bist", "No fixed duration — until you return"))
+        if config.get("absent_role_id"):prompts.append(t("Abwesenheitsrolle bis zur Rückkehr", "Absence role until you return"))
         box.add_item(discord.ui.Separator())
         box.add_item(discord.ui.TextDisplay(f"### {icon['info']} "+t("Deine Abmeldung","Your absence")+"\n"+"\n".join(f"• {item}" for item in prompts)))
         if moved or not config["enabled"]:
@@ -115,7 +116,7 @@ def reason_text(row,language):
     return f"### {icon['reason']} {tr(language,'Grund','Reason')}\n"+'\n'.join('> '+line for line in reason.splitlines())
 
 
-def confirmation(row, guild_name, language, event="started"):
+def confirmation(row, guild_name, language, event="started", *, role_pending=False):
     icon=symbols();t=lambda de,en:tr(language,de,en)
     titles={"started":t("Du bist abgemeldet","You are marked absent"),
         "returned":t("Willkommen zurück","Welcome back"),
@@ -132,6 +133,7 @@ def confirmation(row, guild_name, language, event="started"):
         box.add_item(discord.ui.TextDisplay(f"{icon['clock']} **{t('Beendet am','Ended at')}:** <t:{int(row['ended_at'])}:f>"))
     if reason:=reason_text(row,language):box.add_item(discord.ui.TextDisplay(reason))
     if event=='started':box.add_item(discord.ui.TextDisplay(t("-# Früher zurück? Nutze „Wieder da“ am Abmeldepanel.","-# Back early? Use “I'm back” on the absence panel.")))
+    if role_pending:box.add_item(discord.ui.TextDisplay(t("-# Die Rollenaktualisierung wartet noch und wird automatisch erneut versucht.","-# The role update is pending and will be retried automatically.")))
     return finish(box)
 
 

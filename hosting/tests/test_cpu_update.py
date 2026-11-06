@@ -1,4 +1,5 @@
 import hashlib
+import base64
 import importlib.util
 import io
 import json
@@ -67,6 +68,15 @@ class UpdateTests(unittest.TestCase):
     def test_wrong_hash_never_changes_files(self):
         payload,_=self.payload()
         with self.assertRaises(ValueError):m.cpu_apply_bytes(self.root,payload,'0'*64)
+        self.assertFalse((self.root/'.cpu-source-backups').exists());self.intact()
+
+    def test_embedded_download_bound_stays_finite_with_complete_ticket_sources(self):
+        payload=b'x'*(2*1024*1024+1)
+        sha=hashlib.sha256(payload).hexdigest()
+        with patch.object(m,'CPU_PATCH_URL','https://github.com/Fufi1925/Claudtix/releases/download/fixture/cpu-update.zip'), \
+             patch.object(m,'CPU_PATCH_SHA256',sha), \
+             patch.object(m,'CPU_PATCH_INLINE',base64.b64encode(payload).decode()):
+            with self.assertRaisesRegex(ValueError,'Groesse'):m.cpu_apply_update(self.root)
         self.assertFalse((self.root/'.cpu-source-backups').exists());self.intact()
     def test_unknown_user_source_aborts_before_any_change(self):
         payload,sha=self.payload();name='bot/database/runtime.py';(self.root/name).write_bytes(b'user edited code')

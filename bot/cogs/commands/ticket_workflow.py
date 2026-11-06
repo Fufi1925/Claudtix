@@ -11,7 +11,7 @@ import discord
 from utils.component_emojis import category_text
 from utils import ticket_settings, ticket_notify, guild_modules
 from utils.emoji import TICK, CROSS, MESSAGE, WARNING
-from utils.panels import Panel, container
+from utils.ticket_cards import Panel, container, GRAY
 from utils.dm_i18n import translate
 from utils.ticket_interactions import reply as ticket_reply, defer as ticket_defer, modal as ticket_modal
 

@@ -218,6 +218,9 @@ CPU_FILES.update(['bot/utils/lavalink_runtime.py', 'bot/utils/spotify_catalogue.
 
 CPU_FILES.update(['bot/utils/claudex_conversation.py'])
 
+# Complete ticket presentation and durable absence-role integration.
+CPU_FILES.update(['bot/utils/absence_roles.py', 'bot/utils/absence_views.py', 'bot/utils/ticket_cards.py', 'bot/utils/ticket_interactions.py', 'bot/utils/ticket_settings.py', 'bot/utils/ticket_notify.py', 'bot/cogs/commands/ticket.py', 'bot/cogs/commands/ticket_workflow.py', 'bot/cogs/commands/ticket_feedback.py'])
+
 def cpu_apply_bytes(project, payload, expected):
     if hashlib.sha256(payload).hexdigest()!=expected:raise ValueError('CPU-Update-Pruefsumme falsch.')
     files={}
@@ -293,7 +296,7 @@ def cpu_apply_update(project):
     cache.mkdir(exist_ok=True)
     saved=cache/(CPU_PATCH_SHA256+'.zip')
     if saved.is_symlink():raise ValueError('Verknuepftes CPU-Update-Archiv.')
-    payload=saved.read_bytes() if saved.is_file() and saved.stat().st_size<=1024*1024 else b''
+    payload=saved.read_bytes() if saved.is_file() and saved.stat().st_size<=2*1024*1024 else b''
     if hashlib.sha256(payload).hexdigest()!=CPU_PATCH_SHA256:
         if CPU_PATCH_INLINE:
             import base64
@@ -301,8 +304,8 @@ def cpu_apply_update(project):
         else:
             with urllib.request.urlopen(CPU_PATCH_URL,timeout=60) as response:
                 if not response.geturl().startswith('https://'):raise ValueError('Unsichere CPU-Update-Weiterleitung.')
-                payload=response.read(1024*1024+1)
-        if len(payload)>1024*1024 or hashlib.sha256(payload).hexdigest()!=CPU_PATCH_SHA256:raise ValueError('CPU-Update-Groesse oder Pruefsumme falsch.')
+                payload=response.read(2*1024*1024+1)
+        if len(payload)>2*1024*1024 or hashlib.sha256(payload).hexdigest()!=CPU_PATCH_SHA256:raise ValueError('CPU-Update-Groesse oder Pruefsumme falsch.')
         saved.write_bytes(payload)
     manifest=cpu_apply_bytes(project,payload,CPU_PATCH_SHA256)
     # Hosting filters remove Railway metadata before backup. Carry neutral
