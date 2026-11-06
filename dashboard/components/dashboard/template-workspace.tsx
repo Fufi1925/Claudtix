@@ -1,4 +1,6 @@
 "use client";
+import { DashboardToggle } from "@/components/ui/dashboard-toggle";
+
 
 import React, { useState } from "react";
 import { Boxes, Check, Folder, Hash, Search, Settings2, Users, Volume2 } from "lucide-react";
@@ -31,7 +33,7 @@ export function Stats({ counts }: { counts: { channels?: number; categories?: nu
   ].map(([Icon, count, label]: any) => <div className={styles.stat} key={label}><Icon size={16} /><strong>{count}</strong><span>{label}</span></div>)}</div>;
 }
 export function Option({ checked, onChange, title, hint, disabled = false }: { checked: boolean; onChange: (v: boolean) => void; title: string; hint: string; disabled?: boolean }) {
-  return <label className={styles.option}><input type="checkbox" checked={checked} disabled={disabled} onChange={e => onChange(e.target.checked)} /><span><strong>{title}</strong><small>{hint}</small></span></label>;
+  return <label className={styles.option}><DashboardToggle checked={checked} disabled={disabled} onChange={e => onChange(e.target.checked)} /><span><strong>{title}</strong><small>{hint}</small></span></label>;
 }
 export function FeaturePicker({ features, chosen, onChange, disabled = false }: { features: Feature[]; chosen: Record<string, boolean>; onChange: (next: Record<string, boolean>) => void; disabled?: boolean }) {
   const { t, label } = useTemplateLocale();
@@ -44,7 +46,7 @@ export function FeaturePicker({ features, chosen, onChange, disabled = false }: 
   return <div className={styles.features}>
     <div className={styles.featureHead}><span className={styles.badge}>{features.filter(f => chosen[f.key]).length}/{features.length} {t("ausgewählt", "selected")}</span><div className={styles.toolbar}><button type="button" className={styles.textButton} disabled={disabled} onClick={() => many(features, true)}>{t("Alle", "All")}</button><button type="button" className={styles.textButton} disabled={disabled} onClick={() => many(features, false)}>{t("Keine", "None")}</button></div></div>
     <label className={styles.search}><Search size={15} /><input className={styles.input} value={query} onChange={e => setQuery(e.target.value)} placeholder={t("Funktion suchen …", "Search modules …")} aria-label={t("Funktion suchen", "Search modules")} /></label>
-    {groups.map((group, index) => { const items = visible.filter(f => (f.group || "Sonstiges") === group); return <details className={styles.group} key={group} open={index < 2 || !!query}><summary>{groupLabel(group)}<span>{items.filter(f => chosen[f.key]).length}/{items.length}</span></summary><div className={styles.groupActions}><button type="button" className={styles.textButton} disabled={disabled} onClick={() => many(items, true)}>{t("Gruppe auswählen", "Select group")}</button><button type="button" className={styles.textButton} disabled={disabled} onClick={() => many(items, false)}>{t("Abwählen", "Deselect")}</button></div>{items.map(feature => <label key={feature.key} className={styles.feature}><input type="checkbox" checked={!!chosen[feature.key]} disabled={disabled} onChange={e => onChange({ ...chosen, [feature.key]: e.target.checked })} /><span>{label(feature)}</span><small>{feature.entries} {t("Einträge", "entries")}</small></label>)}</details>; })}
+    {groups.map((group, index) => { const items = visible.filter(f => (f.group || "Sonstiges") === group); return <details className={styles.group} key={group} open={index < 2 || !!query}><summary>{groupLabel(group)}<span>{items.filter(f => chosen[f.key]).length}/{items.length}</span></summary><div className={styles.groupActions}><button type="button" className={styles.textButton} disabled={disabled} onClick={() => many(items, true)}>{t("Gruppe auswählen", "Select group")}</button><button type="button" className={styles.textButton} disabled={disabled} onClick={() => many(items, false)}>{t("Abwählen", "Deselect")}</button></div>{items.map(feature => <label key={feature.key} className={styles.feature}><DashboardToggle checked={!!chosen[feature.key]} disabled={disabled} onChange={e => onChange({ ...chosen, [feature.key]: e.target.checked })} /><span>{label(feature)}</span><small>{feature.entries} {t("Einträge", "entries")}</small></label>)}</details>; })}
     {!visible.length && <p className={styles.hint}>{t("Keine Funktion gefunden.", "No matching modules.")}</p>}
   </div>;
 }

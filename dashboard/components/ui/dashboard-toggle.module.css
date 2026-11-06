@@ -1,0 +1,86 @@
+/* One native input: no extra click handler, hidden duplicate or state copy.
+   Important geometry overrides the old 15–18px checkbox sizes on module forms. */
+.toggle[type="checkbox"] {
+  --ct-switch-track: #383838;
+  --ct-switch-knob: #b9b9b9;
+  --ct-switch-edge: #666666;
+  --ct-switch-focus: #dddddd;
+  appearance: none !important;
+  -webkit-appearance: none !important;
+  box-sizing: border-box !important;
+  display: inline-block !important;
+  width: 44px !important;
+  min-width: 44px !important;
+  max-width: 44px !important;
+  height: 24px !important;
+  min-height: 24px !important;
+  max-height: 24px !important;
+  flex: 0 0 44px !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  border: 1px solid var(--ct-switch-edge) !important;
+  border-radius: 999px !important;
+  background-color: var(--ct-switch-track) !important;
+  background-image: radial-gradient(circle, var(--ct-switch-knob) 0 8.5px, transparent 9px) !important;
+  background-repeat: no-repeat !important;
+  background-size: 18px 18px !important;
+  background-origin: border-box !important;
+  background-position: 3px 50%;
+  box-shadow: none !important;
+  vertical-align: middle;
+  cursor: pointer;
+  transition: background-position 200ms cubic-bezier(.2,.8,.2,1), background-color 200ms ease, border-color 200ms ease;
+}
+
+.toggle[type="checkbox"]:checked {
+  --ct-switch-track: #dddddd;
+  --ct-switch-knob: #151515;
+  --ct-switch-edge: #dddddd;
+  background-position: calc(100% - 3px) 50%;
+}
+
+.toggle[type="checkbox"]:indeterminate {
+  background-position: 50% 50%;
+}
+
+.toggle[type="checkbox"]:focus-visible {
+  outline: 2px solid var(--ct-switch-focus) !important;
+  outline-offset: 3px !important;
+}
+
+.toggle[type="checkbox"]:disabled {
+  opacity: .45 !important;
+  cursor: not-allowed !important;
+}
+
+:global(html[data-theme="light"]) .toggle:not(:global([data-theme-fixed="monochrome"] *)) {
+  --ct-switch-track: #c9c9c9;
+  --ct-switch-knob: #ffffff;
+  --ct-switch-edge: #888888;
+  --ct-switch-focus: #343434;
+}
+
+:global(html[data-theme="light"]) .toggle:checked:not(:global([data-theme-fixed="monochrome"] *)) {
+  --ct-switch-track: #343434;
+  --ct-switch-knob: #ffffff;
+  --ct-switch-edge: #343434;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .toggle[type="checkbox"] { transition: none; }
+}
+
+@media (forced-colors: active) {
+  .toggle[type="checkbox"] {
+    forced-color-adjust: none;
+    --ct-switch-track: Canvas;
+    --ct-switch-knob: CanvasText;
+    --ct-switch-edge: CanvasText;
+    --ct-switch-focus: CanvasText;
+  }
+  .toggle[type="checkbox"]:checked {
+    --ct-switch-track: Highlight;
+    --ct-switch-knob: HighlightText;
+    --ct-switch-edge: Highlight;
+  }
+}

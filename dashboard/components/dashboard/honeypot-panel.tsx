@@ -1,4 +1,6 @@
 "use client";
+import { DashboardToggle } from "@/components/ui/dashboard-toggle";
+
 
 import { websiteLocale, useWebsiteLocale } from "@/lib/i18n/locale";
 import { ModerationTabs } from "@/components/dashboard/moderation-design";
@@ -108,7 +110,7 @@ export function HoneypotPanel({ guildId }: { guildId: string }) {
     <section className={card}><h3 className="flex items-center gap-2 font-semibold text-white"><Users className="h-4 w-4 text-violet-300" />Ausnahmen</h3>
       <p className="mt-2 text-sm text-slate-400">Mitglieder mit diesen Rollen werden nicht bestraft. Server-Inhaber und Bots sind immer geschützt.</p>
       <div className="mt-4 grid max-h-64 gap-2 overflow-y-auto sm:grid-cols-2">
-        {data.roles.map(role => <label key={role.id} className="flex cursor-pointer items-center gap-3 rounded-xl border border-white/[.07] cloudtix-workspace-field bg-[#1a1a1a] p-3 text-sm text-slate-300"><input type="checkbox" disabled={busy} checked={roles.includes(role.id)} onChange={event => setRoles(current => event.target.checked ? [...current, role.id] : current.filter(id => id !== role.id))} className="h-4 w-4 accent-primary" /><span className="truncate">{role.name}</span></label>)}
+        {data.roles.map(role => <label key={role.id} className="flex cursor-pointer items-center gap-3 rounded-xl border border-white/[.07] cloudtix-workspace-field bg-[#1a1a1a] p-3 text-sm text-slate-300"><DashboardToggle disabled={busy} checked={roles.includes(role.id)} onChange={event => setRoles(current => event.target.checked ? [...current, role.id] : current.filter(id => id !== role.id))} className="h-4 w-4 accent-primary" /><span className="truncate">{role.name}</span></label>)}
       </div>
       {data.roles.length === 0 && <p className="mt-4 text-sm text-slate-500">Keine zusätzlichen Rollen vorhanden.</p>}
     </section>

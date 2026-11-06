@@ -1,4 +1,6 @@
 "use client";
+import { DashboardToggle } from "@/components/ui/dashboard-toggle";
+
 
 import { WebsiteSelect } from "@/components/ui/website-select";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -692,8 +694,7 @@ export function DashboardUserDetails({
               {filtered.length} {t("Ereignisse", "events")} · {zone}
             </span>
             <label className={styles.checkbox}>
-              <input
-                type="checkbox"
+              <DashboardToggle
                 checked={rawTimes}
                 onChange={(event) => setRawTimes(event.target.checked)}
               />

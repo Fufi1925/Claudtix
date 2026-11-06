@@ -1,4 +1,6 @@
 "use client";
+import { DashboardToggle } from "@/components/ui/dashboard-toggle";
+
 
 import { WebsiteSelect } from "@/components/ui/website-select";
 import { useEffect, useRef, useState } from "react";
@@ -204,8 +206,7 @@ export function UserManagementDialog({
                 ))}
               </WebsiteSelect>
               <label className={styles.checkbox}>
-                <input
-                  type="checkbox"
+                <DashboardToggle
                   checked={revokeRoles}
                   onChange={(event) => setRevokeRoles(event.target.checked)}
                   disabled={busy}

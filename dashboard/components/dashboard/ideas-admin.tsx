@@ -1,4 +1,6 @@
 "use client";
+import { DashboardToggle } from "@/components/ui/dashboard-toggle";
+
 import { DashboardPrimaryAction, DashboardReloadAction } from "@/components/dashboard/dashboard-page-header";
 
 import { localizedConfirm } from "@/lib/i18n/browser-language";
@@ -222,7 +224,7 @@ export function IdeasAdmin() {
                 <textarea value={note} onChange={(e) => setNote(e.target.value)} rows={4} placeholder="Begründung, Rückfrage oder Versionshinweis …" className="mt-2 w-full resize-none rounded-xl border border-white/10 bg-black/20 p-3 text-sm text-white outline-none focus:border-indigo-500" />
               </label>
               <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-emerald-500/20 bg-emerald-500/5 p-3">
-                <input type="checkbox" checked={reward} onChange={(e) => setReward(e.target.checked)} className="mt-1" />
+                <DashboardToggle checked={reward} onChange={(e) => setReward(e.target.checked)} className="mt-1" />
                 <span><b className="block text-sm text-emerald-300">3 Tage Premium vergeben</b><span className="text-xs leading-5 text-slate-500">Erstellt eine einmalige Belohnung und sendet den Einlöse-Link per DM.</span></span>
               </label>
               <DashboardPrimaryAction><button disabled={busy} onClick={save} className="min-h-11 w-full rounded-xl bg-indigo-600 text-sm font-bold text-white disabled:opacity-50">

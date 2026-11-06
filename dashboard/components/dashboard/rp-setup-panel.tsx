@@ -1,4 +1,6 @@
 "use client";
+import { DashboardToggle } from "@/components/ui/dashboard-toggle";
+
 import type {Dispatch,SetStateAction} from "react";
 import {Plus,X,Radio,UserRound,BookOpen} from "lucide-react";
 import {WebsiteSelect} from "@/components/ui/website-select";
@@ -41,7 +43,7 @@ export function RPSetupPanel({data,draft,setDraft,sample,busy,dirty,onSample}:Pr
  <p>{t("Teamrollen auswählen","Select team roles")}</p><div className={styles.roles}>{data.roles?.map(role=><button type="button" key={role.id} aria-pressed={draft.team_role_ids.includes(role.id)} className={styles.role} onClick={()=>setDraft(p=>({...p,team_role_ids:p.team_role_ids.includes(role.id)?p.team_role_ids.filter(id=>id!==role.id):[...p.team_role_ids,role.id]}))}>{role.name}</button>)}</div>
  <p className={layout.note}>{t("Nur diese Teamrollen dürfen fragen. Verwende einen geschützten Kanal; CloudTIX ändert keine Kanalrechte automatisch.","Only these team roles may ask. Use a restricted channel; CloudTIX never changes permissions automatically.")}</p></section>
  <section className={styles.box}><div className={layout.sectionHeading}><span>03</span><div><h2>{t("Inhalt der Antworten","Answer details")}</h2><p>{t("Ergänze Roblox und Spielaktionen mit deinen CloudTIX-Daten.","Add CloudTIX data alongside Roblox profiles and game actions.")}</p></div></div>
- {([["use_shifts",t("Schichten und Pausen","Shifts and breaks")],["use_absences",t("Abmeldungen und genehmigte Abwesenheiten","Absences and approved leave")],["use_team_updates",t("Teambeitritt, Ausschluss, Uprank und Downrank","Team joins, removals, promotions and demotions")]] as const).map(([key,label])=><label className={styles.option} key={key}>{label}<input type="checkbox" checked={draft[key]} onChange={e=>setDraft(p=>({...p,[key]:e.target.checked}))}/></label>)}
+ {([["use_shifts",t("Schichten und Pausen","Shifts and breaks")],["use_absences",t("Abmeldungen und genehmigte Abwesenheiten","Absences and approved leave")],["use_team_updates",t("Teambeitritt, Ausschluss, Uprank und Downrank","Team joins, removals, promotions and demotions")]] as const).map(([key,label])=><label className={styles.option} key={key}>{label}<DashboardToggle checked={draft[key]} onChange={e=>setDraft(p=>({...p,[key]:e.target.checked}))}/></label>)}
  <p className={layout.note}>{t("Die vorhandene Ticket-KI-Anbindung wird verwendet. Abmeldegründe werden nicht verarbeitet. Der Assistent führt keine Moderationsaktionen aus.","Uses the existing Ticket AI connection. Absence reasons are never processed. The assistant performs no moderation actions.")}</p></section>
  </div></div>;
 }

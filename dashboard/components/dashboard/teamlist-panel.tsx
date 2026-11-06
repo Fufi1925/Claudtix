@@ -1,4 +1,6 @@
 "use client";
+import { DashboardToggle } from "@/components/ui/dashboard-toggle";
+
 
 import { cssColor } from "@/lib/message-color";
 
@@ -163,7 +165,7 @@ export function TeamlistPanel({ guildId }: { guildId: string }) {
   const invalid = !levels.length || levels.some(level => !level.name.trim()) || groups.some(group => !roleOf(group.role_id));
   const canPublish = !busy && !imageReading && !invalid && Boolean(config.channel_id) && groups.length > 0;
   const toggle = (key: string, label: string, hint: string, disabled = false) => <label className={styles.toggle} key={key}>
-    <div><strong>{t(label)}</strong><p>{t(hint)}</p></div><input type="checkbox" checked={Boolean(config[key])} disabled={Boolean(busy) || disabled} onChange={event => patch({ [key]: event.target.checked })} />
+    <div><strong>{t(label)}</strong><p>{t(hint)}</p></div><DashboardToggle checked={Boolean(config[key])} disabled={Boolean(busy) || disabled} onChange={event => patch({ [key]: event.target.checked })} />
   </label>;
   const reorder = (up: () => void, down: () => void, first: boolean, last: boolean) => <div className={styles.reorder}>
     <button type="button" onClick={up} disabled={Boolean(busy) || first} title={t("Nach oben")} aria-label={t("Nach oben")}><ArrowUp size={15} /></button>
@@ -228,7 +230,7 @@ export function TeamlistPanel({ guildId }: { guildId: string }) {
             <fieldset disabled={Boolean(busy)} className={styles.fields}>
               <div><p className={styles.label}>{t("Emoji")}</p><EmojiOnly value={level.emoji} disabled={Boolean(busy)} onChange={emoji => changeLevel(level.id, { emoji })} /></div>
               <label><span>{t("Name der Ebene")}</span><input value={level.name} maxLength={80} onChange={event => changeLevel(level.id, { name: event.target.value })} /></label>
-              <label className={styles.inlineCheck}><input type="checkbox" checked={level.show_count} onChange={event => changeLevel(level.id, { show_count: event.target.checked })} /><span>{t("Mitgliederzahl dieser Ebene anzeigen")}</span></label>
+              <label className={styles.inlineCheck}><DashboardToggle checked={level.show_count} onChange={event => changeLevel(level.id, { show_count: event.target.checked })} /><span>{t("Mitgliederzahl dieser Ebene anzeigen")}</span></label>
             </fieldset>
             <div className={styles.roles}>{entries.map((group, index) => {
               const role = roleOf(group.role_id);

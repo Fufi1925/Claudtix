@@ -1,4 +1,6 @@
 "use client";
+import { DashboardToggle } from "@/components/ui/dashboard-toggle";
+
 import { DashboardReloadAction } from "@/components/dashboard/dashboard-page-header";
 
 /**
@@ -483,8 +485,7 @@ export function ServersPanel({
               </label>
 
               <label className="flex items-center gap-3 text-sm text-slate-300 cursor-pointer">
-                <input
-                  type="checkbox"
+                <DashboardToggle
                   checked={leaveBlacklist}
                   onChange={(e) => setLeaveBlacklist(e.target.checked)}
                   className="h-4 w-4 rounded accent-primary"
@@ -726,8 +727,7 @@ export function ServersPanel({
                     />
                   </label>
                   <label className="flex items-center gap-3 text-sm text-slate-300 cursor-pointer">
-                    <input
-                      type="checkbox"
+                    <DashboardToggle
                       disabled={Boolean(busy)}
                       checked={newRoleAdmin}
                       onChange={(e) => setNewRoleAdmin(e.target.checked)}

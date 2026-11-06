@@ -1,0 +1,7 @@
+{
+  "sites": 53,
+  "components": 26,
+  "all_original_props_and_handlers_preserved": true,
+  "existing_custom_sliding_input_preserved": "support-queue-panel.tsx",
+  "scope": "dashboard components; public login and commands unchanged"
+}

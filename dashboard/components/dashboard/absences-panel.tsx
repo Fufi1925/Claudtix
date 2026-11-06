@@ -1,4 +1,6 @@
 "use client";
+import { DashboardToggle } from "@/components/ui/dashboard-toggle";
+
 import Link from "next/link";
 import { WebsiteSelect } from "@/components/ui/website-select";
 
@@ -90,7 +92,7 @@ export function AbsencesPanel({ guildId }: { guildId: string }) {
   const shiftSyncSupported=!!data&&typeof data.settings.sync_shifts==="boolean";
   const chatLog=!!data?.chat_log_customizable&&draft.log_in_chat;
   const banner=!data?.banner_customizable||draft.show_banner;
-  function option(key:"ask_reason"|"ask_duration"|"show_banner"|"log_in_chat"|"sync_shifts",title:string,description:string,disabled=false){return <label className={styles.option}><span><strong>{title}</strong><small>{description}</small></span><input type="checkbox" checked={key==="show_banner"?banner:key==="log_in_chat"?chatLog:draft[key]} disabled={busy||disabled} onChange={e=>setDraft(prev=>({...prev,[key]:e.target.checked}))}/></label>}
+  function option(key:"ask_reason"|"ask_duration"|"show_banner"|"log_in_chat"|"sync_shifts",title:string,description:string,disabled=false){return <label className={styles.option}><span><strong>{title}</strong><small>{description}</small></span><DashboardToggle checked={key==="show_banner"?banner:key==="log_in_chat"?chatLog:draft[key]} disabled={busy||disabled} onChange={e=>setDraft(prev=>({...prev,[key]:e.target.checked}))}/></label>}
   function entry(row:AbsenceEntry){
     const state=row.display_state||row.state;
     const finished=row.ended_at||(state==="expired"?row.ends_at:null);

@@ -1,4 +1,6 @@
 "use client";
+import { DashboardToggle } from "@/components/ui/dashboard-toggle";
+
 
 import React, { useRef, useState } from "react";
 import {
@@ -133,8 +135,7 @@ export function ConfigTransferPanel({ guildId, guildName }: { guildId: string; g
         </p>
 
         <label className="flex items-start gap-3 cursor-pointer mb-6">
-          <input
-            type="checkbox"
+          <DashboardToggle
             checked={includeUserData}
             onChange={(e) => setIncludeUserData(e.target.checked)}
             className="accent-primary mt-0.5"
@@ -227,8 +228,7 @@ export function ConfigTransferPanel({ guildId, guildName }: { guildId: string; g
             </div>
 
             <label className="flex items-start gap-3 cursor-pointer">
-              <input
-                type="checkbox"
+              <DashboardToggle
                 checked={merge}
                 onChange={(e) => setMerge(e.target.checked)}
                 className="accent-primary mt-0.5"

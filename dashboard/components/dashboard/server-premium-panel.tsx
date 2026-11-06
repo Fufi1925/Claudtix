@@ -1,4 +1,6 @@
 "use client";
+import { DashboardToggle } from "@/components/ui/dashboard-toggle";
+
 import { DashboardPrimaryAction } from "@/components/dashboard/dashboard-page-header";
 
 import { websiteLocale, useWebsiteLocale } from "@/lib/i18n/locale";
@@ -64,7 +66,7 @@ export function ServerPremiumPanel({ guildId }: { guildId: string }) {
     </div>
     <section className="cloudtix-settings-card" data-server-branding="">
       <div className="cloudtix-settings-card-title"><span><Megaphone size={18}/></span><div><h2>{t("CloudTIX-Werbebanner","CloudTIX advertising banners")}</h2><p>{t("Ein Schalter für alle Module auf diesem Server.","One setting for every module on this server.")}</p></div></div>
-      <label className="flex items-center justify-between gap-6 py-3"><span><strong className="text-sm">{t("Werbebanner anzeigen","Show advertising banners")}</strong><span className="mt-1 block text-sm text-neutral-400">{t("Ausschalten blendet die CloudTIX-Werbebilder in neuen und aktualisierten Modulnachrichten aus.","Turn off CloudTIX advertising images in new and updated module messages.")}</span></span><input type="checkbox" role="switch" aria-label={t("CloudTIX-Werbebanner anzeigen","Show CloudTIX advertising banners")} checked={state.branding?.effective??true} disabled={busy||!state.branding?.customizable} onChange={event=>void setBanner(event.target.checked)} className="h-5 w-5 shrink-0 accent-white"/></label>
+      <label className="flex items-center justify-between gap-6 py-3"><span><strong className="text-sm">{t("Werbebanner anzeigen","Show advertising banners")}</strong><span className="mt-1 block text-sm text-neutral-400">{t("Ausschalten blendet die CloudTIX-Werbebilder in neuen und aktualisierten Modulnachrichten aus.","Turn off CloudTIX advertising images in new and updated module messages.")}</span></span><DashboardToggle role="switch" aria-label={t("CloudTIX-Werbebanner anzeigen","Show CloudTIX advertising banners")} checked={state.branding?.effective??true} disabled={busy||!state.branding?.customizable} onChange={event=>void setBanner(event.target.checked)} className="h-5 w-5 shrink-0 accent-white"/></label>
       <p className="text-sm text-neutral-400">{state.branding?.customizable?t("Deine einzelnen Moduleinstellungen bleiben erhalten. Bereits versendete, unveränderte Nachrichten behalten ihren bisherigen Inhalt.","Individual module preferences are preserved. Existing messages keep their content until updated."):t("Zum Ändern ist aktives Server-Premium erforderlich.","Active server Premium is required to change this setting.")}</p>
     </section>
     <div className="cloudtix-settings-grid">

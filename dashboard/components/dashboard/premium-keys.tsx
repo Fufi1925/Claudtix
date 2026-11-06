@@ -1,4 +1,6 @@
 "use client";
+import { DashboardToggle } from "@/components/ui/dashboard-toggle";
+
 
 /**
  * Lizenz-Keys — die Verwaltung.
@@ -851,8 +853,7 @@ export function PremiumKeys() {
         ) : (
           <div className="space-y-1.5">
             <label className="flex items-center gap-2.5 px-3 text-[11px] text-slate-500 cursor-pointer">
-              <input
-                type="checkbox"
+              <DashboardToggle
                 checked={allShownSelected}
                 onChange={toggleAll}
                 className="accent-primary h-3.5 w-3.5"
@@ -880,8 +881,7 @@ export function PremiumKeys() {
                   )}
                 >
                   <div className="flex items-center gap-3 px-3 py-2.5">
-                    <input
-                      type="checkbox"
+                    <DashboardToggle
                       checked={selected.has(row.key_hash)}
                       onChange={() => toggleOne(row.key_hash)}
                       className="accent-primary h-3.5 w-3.5 shrink-0"

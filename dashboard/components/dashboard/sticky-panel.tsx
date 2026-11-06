@@ -1,4 +1,6 @@
 "use client";
+import { DashboardToggle } from "@/components/ui/dashboard-toggle";
+
 
 import { WebsiteSelect } from "@/components/ui/website-select";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -105,11 +107,11 @@ export function StickyPanel({ guildId }: { guildId: string }) {
             {(data.bot_administrator || selected?.administrator) && <p className={styles.permission}><ShieldCheck size={15} />{t("Administrator erkannt · alle benötigten Kanalrechte vorhanden.", "Administrator recognized · all required channel permissions available.")}</p>}
             <StickyMessageEditor value={draft.payload} onChange={payload => patch({ payload })} suggestions={suggestions} templateEmoji={templateEmoji} />
             <details className={styles.details}><summary>{t("Verhalten einstellen", "Configure behaviour")}<ChevronRight size={16} /></summary><div>
-              <label className={styles.check}><input type="checkbox" checked={draft.enabled} onChange={e => patch({ enabled: e.target.checked })} />{t("Sticky aktiv", "Sticky active")}</label>
+              <label className={styles.check}><DashboardToggle checked={draft.enabled} onChange={e => patch({ enabled: e.target.checked })} />{t("Sticky aktiv", "Sticky active")}</label>
               <div className={styles.twoColumns}><label className={styles.editorField}>{t("Verzögerung · Sekunden", "Delay · Seconds")}<input type="number" className={styles.field} min={1} max={300} step={1} value={Number.isFinite(draft.delay_seconds) ? draft.delay_seconds : ""} onChange={e => patch({ delay_seconds: e.target.valueAsNumber })} /></label><label className={styles.editorField}>{t("Nach wie vielen Nachrichten?", "After how many messages?")}<input type="number" className={styles.field} min={1} max={100} step={1} value={Number.isFinite(draft.trigger_count) ? draft.trigger_count : ""} onChange={e => patch({ trigger_count: e.target.valueAsNumber })} /></label></div>
               <label className={styles.editorField}>{t("Automatisch löschen nach · Sekunden", "Auto-delete after · Seconds")}<input type="number" className={styles.field} min={0} max={86400} step={1} value={Number.isFinite(draft.auto_delete_after) ? draft.auto_delete_after : ""} onChange={e => patch({ auto_delete_after: e.target.valueAsNumber })} /><span className={styles.hint}>{t("0 lässt die Nachricht stehen. Die nächste passende Nachricht kann sie erneut auslösen.", "0 keeps the message. The next matching message can trigger it again.")}</span></label>
-              <label className={styles.check}><input type="checkbox" checked={draft.ignore_bots} onChange={e => patch({ ignore_bots: e.target.checked })} />{t("Bot-Nachrichten ignorieren", "Ignore bot messages")}</label>
-              <label className={styles.check}><input type="checkbox" checked={draft.ignore_commands} onChange={e => patch({ ignore_commands: e.target.checked })} />{t("Präfix-Befehle ignorieren", "Ignore prefix commands")}</label>
+              <label className={styles.check}><DashboardToggle checked={draft.ignore_bots} onChange={e => patch({ ignore_bots: e.target.checked })} />{t("Bot-Nachrichten ignorieren", "Ignore bot messages")}</label>
+              <label className={styles.check}><DashboardToggle checked={draft.ignore_commands} onChange={e => patch({ ignore_commands: e.target.checked })} />{t("Präfix-Befehle ignorieren", "Ignore prefix commands")}</label>
               {!numbersValid && <p className={styles.error}>{t("Erlaubt: 1–300 Sekunden Verzögerung, 1–100 Nachrichten und 0–86.400 Sekunden bis zur Löschung.", "Allowed: 1–300 seconds of delay, 1–100 messages and 0–86,400 seconds until deletion.")}</p>}
             </div></details>
           </fieldset>

@@ -1,4 +1,6 @@
 "use client";
+import { DashboardToggle } from "@/components/ui/dashboard-toggle";
+
 import { useEffect, useRef, useState } from "react";
 import { Check, ExternalLink, Gamepad2, RefreshCw, Trash2 } from "lucide-react";
 import { api } from "@/lib/api";
@@ -46,9 +48,9 @@ export function NicknamesPanel({guildId}:{guildId:string}) {
       <h2><Gamepad2 size={20}/>{t('Dein Roblox-Panel','Your Roblox panel')}</h2><p className={styles.muted}>{t('Mitglieder geben ihren @Benutzernamen ein, sehen Avatar und Profil und bestätigen mit Ja. Erst dann wird gespeichert.','Members enter their @username, see their avatar and profile, and confirm with Yes. Only then is the link saved.')}</p>
       {!data.module_enabled&&<div className={styles.warning}>{t('Aktiviere den Modulschalter für Nicknames, um das Panel zu verwenden.','Enable the Nicknames module switch to use this panel.')}</div>}
       <fieldset disabled={busy} style={{border:0,margin:0,padding:0}}>
-        <label className={styles.toggle}><input type="checkbox" checked={draft.enabled} disabled={!data.module_enabled} onChange={e=>setDraft(p=>({...p,enabled:e.target.checked}))}/>{t('Nicknames aktivieren','Enable Nicknames')}</label>
+        <label className={styles.toggle}><DashboardToggle checked={draft.enabled} disabled={!data.module_enabled} onChange={e=>setDraft(p=>({...p,enabled:e.target.checked}))}/>{t('Nicknames aktivieren','Enable Nicknames')}</label>
         <label>{t('Panel-Kanal','Panel channel')}<select value={draft.channel_id||''} onChange={e=>setDraft(p=>({...p,channel_id:e.target.value||null}))}><option value="">{t('Textkanal auswählen','Select text channel')}</option>{data.channels.map(c=><option key={c.id} value={c.id}>#{c.name}</option>)}</select></label>
-        <label className={styles.toggle}><input type="checkbox" checked={draft.show_list} onChange={e=>setDraft(p=>({...p,show_list:e.target.checked}))}/><span>{t('Zuordnungsliste über dem Panel anzeigen','Show account list above the panel')}<small className={styles.muted} style={{display:'block'}}>{t('Discord-Mitglied und Roblox-Profil erscheinen nach Bestätigung in einer blätterbaren Liste.','After confirmation, the Discord member and Roblox profile appear in a paginated list.')}</small></span></label>
+        <label className={styles.toggle}><DashboardToggle checked={draft.show_list} onChange={e=>setDraft(p=>({...p,show_list:e.target.checked}))}/><span>{t('Zuordnungsliste über dem Panel anzeigen','Show account list above the panel')}<small className={styles.muted} style={{display:'block'}}>{t('Discord-Mitglied und Roblox-Profil erscheinen nach Bestätigung in einer blätterbaren Liste.','After confirmation, the Discord member and Roblox profile appear in a paginated list.')}</small></span></label>
         <div className={look.notice}>{t('Nein bricht ohne Speichern ab. Mitglieder können ihre eigene Zuordnung erneut eintragen. Das System verändert keine Discord-Spitznamen.','No cancels without saving. Members can register their own link again. This system does not change Discord nicknames.')}</div>
         <div className={styles.actions}><button className={styles.button} disabled={!data||busy||draft.enabled&&!draft.channel_id}><Check size={16}/>{t('Speichern & Panel aktualisieren','Save & update panel')}</button><button type="button" className={styles.secondary} disabled={busy||dirty} onClick={()=>setRevision(n=>n+1)}><RefreshCw size={15}/>{t('Aktualisieren','Refresh')}</button></div>
       </fieldset>

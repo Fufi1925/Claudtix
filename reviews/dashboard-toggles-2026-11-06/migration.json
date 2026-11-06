@@ -1,0 +1,109 @@
+{
+  "total": 53,
+  "files": [
+    {
+      "file": "dashboard/components/dashboard/absence-special-panel.tsx",
+      "replaced": 3
+    },
+    {
+      "file": "dashboard/components/dashboard/absences-panel.tsx",
+      "replaced": 1
+    },
+    {
+      "file": "dashboard/components/dashboard/audit-panel.tsx",
+      "replaced": 1
+    },
+    {
+      "file": "dashboard/components/dashboard/backup-panel.tsx",
+      "replaced": 4
+    },
+    {
+      "file": "dashboard/components/dashboard/case-menu-panel.tsx",
+      "replaced": 3
+    },
+    {
+      "file": "dashboard/components/dashboard/claudex-panel.tsx",
+      "replaced": 3
+    },
+    {
+      "file": "dashboard/components/dashboard/config-transfer-panel.tsx",
+      "replaced": 2
+    },
+    {
+      "file": "dashboard/components/dashboard/custom-bot-setup.tsx",
+      "replaced": 1
+    },
+    {
+      "file": "dashboard/components/dashboard/dashboard-user-controls.tsx",
+      "replaced": 1
+    },
+    {
+      "file": "dashboard/components/dashboard/dashboard-user-details.tsx",
+      "replaced": 1
+    },
+    {
+      "file": "dashboard/components/dashboard/dashboard-users-panel.tsx",
+      "replaced": 1
+    },
+    {
+      "file": "dashboard/components/dashboard/full-backup-panel.tsx",
+      "replaced": 3
+    },
+    {
+      "file": "dashboard/components/dashboard/honeypot-panel.tsx",
+      "replaced": 1
+    },
+    {
+      "file": "dashboard/components/dashboard/ideas-admin.tsx",
+      "replaced": 1
+    },
+    {
+      "file": "dashboard/components/dashboard/nicknames-panel.tsx",
+      "replaced": 2
+    },
+    {
+      "file": "dashboard/components/dashboard/premium-boosts-admin.tsx",
+      "replaced": 3
+    },
+    {
+      "file": "dashboard/components/dashboard/premium-boosts.tsx",
+      "replaced": 1
+    },
+    {
+      "file": "dashboard/components/dashboard/premium-keys.tsx",
+      "replaced": 2
+    },
+    {
+      "file": "dashboard/components/dashboard/rp-setup-panel.tsx",
+      "replaced": 1
+    },
+    {
+      "file": "dashboard/components/dashboard/server-premium-panel.tsx",
+      "replaced": 1
+    },
+    {
+      "file": "dashboard/components/dashboard/servers-panel.tsx",
+      "replaced": 2
+    },
+    {
+      "file": "dashboard/components/dashboard/sticky-message-editor.tsx",
+      "replaced": 4
+    },
+    {
+      "file": "dashboard/components/dashboard/sticky-panel.tsx",
+      "replaced": 3
+    },
+    {
+      "file": "dashboard/components/dashboard/team-tool-panel.tsx",
+      "replaced": 4
+    },
+    {
+      "file": "dashboard/components/dashboard/teamlist-panel.tsx",
+      "replaced": 2
+    },
+    {
+      "file": "dashboard/components/dashboard/template-workspace.tsx",
+      "replaced": 2
+    }
+  ]
+}

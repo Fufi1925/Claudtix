@@ -1,0 +1,14 @@
+{
+  "typescript_no_emit": "passed",
+  "migration_sites": 53,
+  "components": 26,
+  "all_original_props_and_handlers_preserved": true,
+  "real_browser_controls_in_style_matrix": 14,
+  "actual_thumb_transition_ms": 200,
+  "absence_settings_save_reload": "passed with actual components and synthetic API in German/English",
+  "browser_errors": 0,
+  "screenshots_created": false,
+  "html_exports_created": false,
+  "live_authenticated_production_session_tested": false,
+  "react_review": "Small stateless native input adapter with forwarded ref and original input props; no copied state, wrapper nodes, new dependencies or extra event handlers."
+}

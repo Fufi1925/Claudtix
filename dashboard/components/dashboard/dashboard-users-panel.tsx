@@ -1,4 +1,6 @@
 "use client";
+import { DashboardToggle } from "@/components/ui/dashboard-toggle";
+
 
 import { WebsiteSelect } from "@/components/ui/website-select";
 import { DashboardHeadingContent, DashboardPrimaryAction } from "@/components/dashboard/dashboard-page-header";
@@ -346,8 +348,7 @@ function DashboardUserDirectory({ currentUserId, canManageAi = false }: Props) {
               ))}
             </WebsiteSelect>
             <label className={styles.checkbox}>
-              <input
-                type="checkbox"
+              <DashboardToggle
                 checked={includeDiscord}
                 onChange={(event) => setIncludeDiscord(event.target.checked)}
               />

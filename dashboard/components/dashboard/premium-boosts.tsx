@@ -1,4 +1,6 @@
 "use client";
+import { DashboardToggle } from "@/components/ui/dashboard-toggle";
+
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
@@ -51,7 +53,7 @@ export function PremiumBoosts({ onChanged, hasPremium=false }: {onChanged?: () =
         ["costs",t("Ich bestätige die Gegenleistung in Server-Boosts und habe verstanden, dass Discord dafür Kosten und eigene Abonnements vorsehen kann.","I confirm the consideration in server boosts and understand that Discord may charge for boosts or subscriptions.")],
         ["holding",t("Ich halte die erforderlichen Boosts mindestens 28 Tage. Bei vorzeitigem Entzug endet die Boost-Prämie; zwei Boosts werden zusätzlich vom Team geprüft.","I will keep the required boosts for at least 28 days. Early removal ends the boost reward; two boosts also require staff verification.")],
         ["immediate",t("Optional: Ich verlange die sofortige Freischaltung vor Ablauf der Widerrufsfrist. Mein gesetzliches Widerrufsrecht bleibt nach den beschriebenen Voraussetzungen bestehen.","Optional: I request immediate activation before the withdrawal period ends. My statutory withdrawal right remains subject to the conditions described above.")],
-      ].map(([key,label])=><label key={key} className="flex items-start gap-3"><input type="checkbox" className="mt-1 h-4 w-4 shrink-0" checked={!!checks[key]} onChange={e=>setChecks(old=>({...old,[key]:e.target.checked}))}/><span>{label}</span></label>)}</fieldset>
+      ].map(([key,label])=><label key={key} className="flex items-start gap-3"><DashboardToggle className="mt-1 h-4 w-4 shrink-0" checked={!!checks[key]} onChange={e=>setChecks(old=>({...old,[key]:e.target.checked}))}/><span>{label}</span></label>)}</fieldset>
       <p className="text-sm font-semibold">{t("Gegenleistung:","Consideration:")} {selected.boosts} {t("Server-Boost(s). Kostenpflichtige Boosts bestätigst du separat bei Discord. Hier zieht CloudTIX kein Geld ein.","server boost(s). Confirm any paid boost purchase separately at Discord. CloudTIX does not collect money here.")}</p>
       <button type="button" disabled={busy||!data.enabled||!["terms","costs","holding"].every(key=>checks[key])} onClick={()=>void run(async()=>{const result=await api.createBoostPremium(plan,language,{version:data.terms.version,...checks,immediate:!!checks.immediate});window.location.assign(result.support_invite);toast.success(t("Einlösung registriert. Öffne den Support-Server zum Boosten.","Redemption registered. Open the support server to boost."));})} className="inline-flex items-center gap-2 rounded-xl bg-white px-5 py-3 font-bold text-black disabled:opacity-40">{busy?<Loader2 size={16} className="animate-spin"/>:<ArrowUpRight size={16}/>}{t("Boost-Prämie verbindlich einlösen","Redeem boost reward")}</button>
     </>}

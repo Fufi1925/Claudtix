@@ -1,4 +1,6 @@
 "use client";
+import { DashboardToggle } from "@/components/ui/dashboard-toggle";
+
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, Bot, Check, CircleAlert, ExternalLink, Loader2, RefreshCw, ShieldCheck, Trash2 } from "lucide-react";
@@ -230,7 +232,7 @@ export function CustomBotPanel({ guildId }: { guildId: string }) {
       {step === 1 && <div className="space-y-5">
         <div className="space-y-2"><label htmlFor="custom-bot-app" className="text-sm font-medium">Application ID</label><input id="custom-bot-app" value={applicationId} onChange={event => { setApplicationId(event.target.value.trim()); setPrepared(false); }} inputMode="numeric" maxLength={20} className={field} placeholder="123456789012345678" aria-describedby="custom-app-hint" /><p id="custom-app-hint" className="text-xs text-slate-500">{t("Developer Portal → deine Anwendung → General Information → Application ID.", "Developer Portal → your application → General Information → Application ID.")}</p></div>
         <div className="space-y-3 rounded-xl border border-[var(--card-border)] p-4"><h4 className="text-sm font-medium">{t("Kurz in Discord vorbereiten", "Prepare your bot in Discord")}</h4><p className="text-sm leading-6 text-slate-400">{t("Aktiviere unter „Bot → Privileged Gateway Intents“: Presence Intent, Server Members Intent und Message Content Intent. Lade den Bot anschließend ein und setze seine Rolle über die Rollen, die er verwalten soll.", "Under “Bot → Privileged Gateway Intents”, enable Presence Intent, Server Members Intent and Message Content Intent. Then invite the bot and place its role above the roles it should manage.")}</p>{invite ? <a href={invite} target="_blank" rel="noopener noreferrer" className={button}><ExternalLink size={16} />{t("Bot auf diesen Server einladen", "Invite bot to this server")}</a> : <p className="text-xs text-slate-500">{t("Gib zuerst eine gültige Application ID ein, um den Einladungslink zu erstellen.", "Enter a valid Application ID to create the invite link.")}</p>}</div>
-        <label className="flex cursor-pointer items-start gap-3 text-sm leading-6"><input type="checkbox" className="mt-1 h-4 w-4 shrink-0 accent-primary" checked={prepared} onChange={event => setPrepared(event.target.checked)} /><span>{t("Der Bot ist eingeladen und die drei Intents sind aktiviert.", "The bot is invited and all three intents are enabled.")}</span></label>
+        <label className="flex cursor-pointer items-start gap-3 text-sm leading-6"><DashboardToggle className="mt-1 h-4 w-4 shrink-0 accent-primary" checked={prepared} onChange={event => setPrepared(event.target.checked)} /><span>{t("Der Bot ist eingeladen und die drei Intents sind aktiviert.", "The bot is invited and all three intents are enabled.")}</span></label>
       </div>}
 
       {step === 2 && <form id="custom-bot-credential" className="space-y-5" onSubmit={connect}>

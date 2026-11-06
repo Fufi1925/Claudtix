@@ -1,6 +1,12 @@
 {
  "commits": [
   {
+   "commit": "5458621e9c485d1662bea664422b9b0f92a84390",
+   "at": "1793983733",
+   "subject": "User-Sidebar in sieben einheitliche Bereiche gliedern",
+   "body": "Die 14 bisherigen Funktionsgruppen und verstreuten Einzeltabs des User-Dashboards\nin sieben feste Bereiche zusammenführen: Server, Sicherheit, Mitglieder,\nNachrichten, Team, Support sowie Voice & Musik. Übersicht und Hilfe bleiben oben.\nLange Listen haben kurze Zwischenüberschriften, Kategorie-Icons und Beschreibungen;\nModulzähler an Gruppenüberschriften entfallen. Nur eine Gruppe ist geöffnet und\nUnterseiten öffnen automatisch den zugehörigen Bereich. Discord-Nickname und\nRoblox-Nicknames sind unterscheidbar benannt. Suche berücksichtigt die deutschen\nund englischen Gruppen/Zwischenüberschriften; Favoritenschlüssel bleiben gültig.\n\nDie besondere graue Serveransicht nutzt dieselben Gruppen. Ihre eingeklappte\nSidebar zeigt Kategorieknöpfe statt aller Modullinks; eine kollidierende alte\nCSS-Regel wurde entfernt. Geschlossene Gruppen des normalen Workspace sind\nauch für die Tastatur verborgen. Admin-Navigation und Bot-Funktionen bleiben\nunverändert. Keine neue Bot-Startdatei oder Variablen erforderlich.\n\nTatsächlich geprüft: TypeScript ohne Fehler; drei gezielte Designprüfungen;\nAbgleich aller acht Kombinationen aus Owner-Konsole, KI-Assistent und Custom Bot:\n64 bis 67 Ziele mit identischen Adressen, Freigaben, Zählern, Markierungen und\nSuchbegriffen. Funktionaler Browsertest echter Komponenten und Next-Routing mit\nsynthetischen Nutzern: Gruppen, Unterseiten, Tastatur, Suchkontext, Favoriten nach\nNeuladen/Serverwechsel, getrennte Nutzerkonten und eingeklappte/graue Ansicht.\nKeine Browserfehler, Screenshots oder HTML-Exporte; keine private Live-Sitzung.\nNachweise: reviews/user-sidebar-2026-11-06/.\n\n```diff\n- Die User-Sidebar enthielt 14 Funktionsgruppen und verstreute Einzelziele.\n- Discord- und Roblox-Nickname-Bereiche waren ähnlich benannt.\n+ Sieben feste Bereiche und kurze Zwischenüberschriften ordnen alle bisherigen Ziele.\n+ Einheitliche Kategorie-Icons, Beschreibungen und eine aktive Gruppe vereinfachen die Navigation.\n+ Suche und Favoriten bleiben nutzbar; die graue Ansicht verwendet dieselbe Hierarchie.\n+ Discord-Nickname und Roblox-Nicknames sind eindeutig unterscheidbar.\n```"
+  },
+  {
    "commit": "fb2d67cecb3f39dbaab3b5821d15ace7a0e8b76a",
    "at": "1793979678",
    "subject": "Sonderabmeldungen mit geprüfter Teamfreigabe und bestehender Status-DM",

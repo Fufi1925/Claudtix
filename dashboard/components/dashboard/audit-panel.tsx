@@ -1,4 +1,6 @@
 "use client";
+import { DashboardToggle } from "@/components/ui/dashboard-toggle";
+
 import { DashboardReloadAction } from "@/components/dashboard/dashboard-page-header";
 
 import React, { useEffect, useState } from "react";
@@ -111,8 +113,7 @@ export function AuditPanel() {
 
         {tab === "audit" && (
           <label className="flex items-center gap-2 mt-6 cursor-pointer w-fit">
-            <input
-              type="checkbox"
+            <DashboardToggle
               checked={suspiciousOnly}
               onChange={(e) => setSuspiciousOnly(e.target.checked)}
               className="accent-amber-400"

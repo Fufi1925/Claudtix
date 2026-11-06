@@ -1,0 +1,50 @@
+{
+  "synthetic_state": true,
+  "screenshots_created": false,
+  "html_exports_created": false,
+  "controls": 14,
+  "geometry_44x24_all_contexts": true,
+  "native_label_and_keyboard_events_once": true,
+  "visible_keyboard_focus": true,
+  "disabled_preserved": true,
+  "validation_formdata_and_reset": true,
+  "forwarded_ref_mixed_state": true,
+  "portal_control": true,
+  "actual_200ms_thumb_transition": {
+    "tracks": [
+      {
+        "property": "background-color",
+        "duration": 200
+      },
+      {
+        "property": "background-position-x",
+        "duration": 200
+      },
+      {
+        "property": "border-bottom-color",
+        "duration": 200
+      },
+      {
+        "property": "border-left-color",
+        "duration": 200
+      },
+      {
+        "property": "border-right-color",
+        "duration": 200
+      },
+      {
+        "property": "border-top-color",
+        "duration": 200
+      }
+    ],
+    "final": "calc(100% - 3px)"
+  },
+  "radix_and_custom_switch_unchanged": true,
+  "light_theme": true,
+  "monochrome_fixed": true,
+  "desktop_motion_policy": true,
+  "touch_reduced_motion": true,
+  "forced_colors": true,
+  "narrow_form_overflow": false,
+  "browser_errors": []
+}

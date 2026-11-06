@@ -1,4 +1,6 @@
 "use client";
+import { DashboardToggle } from "@/components/ui/dashboard-toggle";
+
 
 import React, { useRef, useState } from "react";
 import {
@@ -153,8 +155,7 @@ export function FullBackupPanel() {
       </div>
 
       <label className="flex items-center gap-2.5 mt-4 cursor-pointer w-fit">
-        <input
-          type="checkbox"
+        <DashboardToggle
           checked={includeUserData}
           onChange={(e) => setIncludeUserData(e.target.checked)}
           className="h-4 w-4 rounded accent-[var(--primary,#3b82f6)]"
@@ -229,8 +230,7 @@ export function FullBackupPanel() {
 
           <div className="space-y-2.5 border-t border-white/5 pt-4">
             <label className="flex items-start gap-2.5 cursor-pointer">
-              <input
-                type="checkbox"
+              <DashboardToggle
                 checked={merge}
                 onChange={(e) => setMerge(e.target.checked)}
                 className="h-4 w-4 mt-0.5 rounded accent-[var(--primary,#3b82f6)]"
@@ -243,8 +243,7 @@ export function FullBackupPanel() {
             </label>
 
             <label className="flex items-start gap-2.5 cursor-pointer">
-              <input
-                type="checkbox"
+              <DashboardToggle
                 checked={includeGlobal}
                 onChange={(e) => setIncludeGlobal(e.target.checked)}
                 className="h-4 w-4 mt-0.5 rounded accent-[var(--primary,#3b82f6)]"
