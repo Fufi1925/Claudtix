@@ -1,0 +1,12 @@
+{
+  "typescript_no_emit": "passed",
+  "scoped_design_tests": 3,
+  "access_combinations_checked": 8,
+  "destinations_per_combination": "64\u201367; identical addresses, gates, notifications, highlights and keywords",
+  "browser": "passed; real components and Next routing with synthetic account/access state",
+  "browser_errors": 0,
+  "screenshots": false,
+  "html_exports": false,
+  "production_authenticated_session": false,
+  "react_review": "Existing React/Next components and dependencies retained; groups typed; state effects use primitive route/group keys; buttons and inputs labeled; closed regular groups hidden from keyboard; storage keys retain user scoping; existing prefetch behavior retained."
+}

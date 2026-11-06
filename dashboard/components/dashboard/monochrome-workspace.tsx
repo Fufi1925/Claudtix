@@ -144,8 +144,7 @@ function Workspace(props: Props) {
       setCollapsed(localStorage.getItem(storageKey) === "true");
     } catch {}
   }, [storageKey]);
-  useEffect(() => {
-    const group = props.items.find(
+  const activeGroup = props.items.find(
       (item) =>
         "items" in item &&
         item.items.some(
@@ -153,9 +152,10 @@ function Workspace(props: Props) {
             activeHref === link.href ||
             link.children?.some((child) => child.href === activeHref),
         ),
-    );
-    if (group) setExpanded((current) => ({ ...current, [group.name]: true }));
-  }, [activeHref, props.items]);
+    )?.name;
+  useEffect(() => {
+    if (activeGroup) setExpanded({ [activeGroup]: true });
+  }, [activeHref, activeGroup]);
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
       if (
@@ -247,10 +247,13 @@ function Workspace(props: Props) {
       } catch {}
       return !value;
     });
-  const matches = (item: Destination) =>
-    `${label(item.name)} ${item.name} ${item.keywords || ""}`
-      .toLocaleLowerCase()
-      .includes(query.trim().toLocaleLowerCase());
+  const normalize = (value: string) => value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase().replace(/ß/g, "ss");
+  const matches = (item: Destination) => {
+    const group = props.items.find(entry => "items" in entry && entry.items.some(parent => parent.href === item.href || parent.children?.some(child => child.href === item.href)));
+    const context = [item.name, item.section || "", group?.name || ""];
+    const haystack = normalize(`${context.flatMap(value => [translateNavigationLabel(value, "de"), translateNavigationLabel(value, "en")]).join(" ")} ${item.keywords || ""}`);
+    return normalize(query.trim()).split(/\s+/).every(term => haystack.includes(term));
+  };
   const link = (item: Destination, nested = false) => {
     const selected = activeHref === item.href,
       key = guildModuleFromHref(item.href, MONOCHROME_GUILD_ID),
@@ -457,22 +460,27 @@ function Workspace(props: Props) {
                     > => "items" in item,
                   )
                   .map((group, index) => {
-                    const open =
-                      (collapsed && !narrow) || expanded[group.name] === true;
+                    const open = expanded[group.name] === true;
+                    const Icon = group.icon || group.items[0]?.icon || Command;
                     return (
-                      <section className="mono-nav-section" key={group.name}>
+                      <section className="mono-nav-section" data-current={group.name === activeGroup} key={group.name}>
                         <button
+                          type="button"
                           className="mono-group-toggle"
-                          onClick={() =>
-                            setExpanded((current) => ({
-                              ...current,
-                              [group.name]: !open,
-                            }))
-                          }
+                          aria-label={label(group.name)}
+                          title={label(group.name)}
+                          onClick={() => {
+                            if (collapsed && !narrow) {
+                              setCollapsed(false);
+                              try { localStorage.setItem(storageKey, "false"); } catch {}
+                              setExpanded({ [group.name]: true });
+                            } else setExpanded({ [group.name]: !open });
+                          }}
                           aria-expanded={open}
                           aria-controls={`mono-nav-group-${index}`}
                         >
-                          <span>{label(group.name)}</span>
+                          <Icon className="mono-group-icon" size={17} aria-hidden="true"/>
+                          <span className="mono-group-copy" data-no-translate><span>{label(group.name)}</span>{group.description && <small>{label(group.description)}</small>}</span>
                           <ChevronDown
                             size={13}
                             className={open ? "mono-rotated" : ""}
@@ -484,8 +492,9 @@ function Workspace(props: Props) {
                           {...(!open ? { "aria-hidden": true } : {})}
                         >
                           <div>
-                            {group.items.map((item) => (
+                            {group.items.map((item, itemIndex) => (
                               <React.Fragment key={item.href}>
+                                {item.section && group.items[itemIndex - 1]?.section !== item.section && <p className="mono-nav-subheading" data-no-translate>{label(item.section)}</p>}
                                 {link(item)}
                                 {item.children
                                   ?.filter((child) => child.href !== item.href)

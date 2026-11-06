@@ -1,0 +1,18 @@
+{
+  "synthetic_state": true,
+  "live_session": false,
+  "screenshots_created": false,
+  "html_exports_created": false,
+  "groups": 7,
+  "actual_next_routing": true,
+  "nested_route_auto_open": true,
+  "keyboard_skips_closed_groups": true,
+  "favorites_reload_and_guild_switch": true,
+  "user_favorites_isolated": true,
+  "bilingual_context_search": true,
+  "access_gated_destinations": true,
+  "collapsed_group_expands": true,
+  "monochrome_same_hierarchy": true,
+  "horizontal_overflow": false,
+  "browser_errors": []
+}

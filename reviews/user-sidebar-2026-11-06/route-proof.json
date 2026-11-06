@@ -1,0 +1,70 @@
+{
+  "groups_before": 14,
+  "groups_after": 7,
+  "combinations": [
+    {
+      "ownerOperations": false,
+      "ai": false,
+      "customBot": false,
+      "supportRequests": 3,
+      "destinations": 64,
+      "route_availability_and_metadata_preserved": true
+    },
+    {
+      "ownerOperations": true,
+      "ai": false,
+      "customBot": false,
+      "supportRequests": 3,
+      "destinations": 65,
+      "route_availability_and_metadata_preserved": true
+    },
+    {
+      "ownerOperations": false,
+      "ai": true,
+      "customBot": false,
+      "supportRequests": 3,
+      "destinations": 65,
+      "route_availability_and_metadata_preserved": true
+    },
+    {
+      "ownerOperations": true,
+      "ai": true,
+      "customBot": false,
+      "supportRequests": 3,
+      "destinations": 66,
+      "route_availability_and_metadata_preserved": true
+    },
+    {
+      "ownerOperations": false,
+      "ai": false,
+      "customBot": true,
+      "supportRequests": 3,
+      "destinations": 65,
+      "route_availability_and_metadata_preserved": true
+    },
+    {
+      "ownerOperations": true,
+      "ai": false,
+      "customBot": true,
+      "supportRequests": 3,
+      "destinations": 66,
+      "route_availability_and_metadata_preserved": true
+    },
+    {
+      "ownerOperations": false,
+      "ai": true,
+      "customBot": true,
+      "supportRequests": 3,
+      "destinations": 66,
+      "route_availability_and_metadata_preserved": true
+    },
+    {
+      "ownerOperations": true,
+      "ai": true,
+      "customBot": true,
+      "supportRequests": 3,
+      "destinations": 67,
+      "route_availability_and_metadata_preserved": true
+    }
+  ]
+}

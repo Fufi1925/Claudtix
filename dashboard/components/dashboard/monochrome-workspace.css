@@ -1632,7 +1632,6 @@
       .mono-nav-badge,
       .mono-support-link > svg:last-child,
       .mono-search,
-      .mono-group-toggle,
       .mono-nav-section > p
     ) {
     display: none;

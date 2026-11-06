@@ -37,10 +37,17 @@ type Destination = {
   notification?: number;
   children?: Destination[];
   keywords?: string;
+  section?: string;
+};
+export type WorkspaceNavigationGroup = {
+  name: string;
+  icon?: React.ElementType;
+  description?: string;
+  items: Destination[];
 };
 export type WorkspaceNavigationItem =
   | Destination
-  | { name: string; items: Destination[] };
+  | WorkspaceNavigationGroup;
 
 export function WorkspaceNavigation({
   items,
@@ -73,6 +80,7 @@ export function WorkspaceNavigation({
 }) {
   const { language } = useLanguage();
   const label = (value: string) => translateNavigationLabel(value, language);
+  const text = (de: string, en: string) => language === "en" ? en : de;
   const pathname = usePathname();
   const router = useRouter();
   const intentPrefetch = useIntentPrefetch(`${userId}:${guildId || "account"}`);
@@ -303,21 +311,26 @@ export function WorkspaceNavigation({
       .replace(/ß/g, "ss");
   const needle = normalizeSearch(query.trim());
   const contexts = new Map<string, string>();
-  const addContext = (item: Destination, context: string) => {
-    contexts.set(item.href, context);
+  const searchContexts = new Map<string, string>();
+  const addContext = (item: Destination, context: string[]) => {
+    const parts = item.section ? [...context, item.section] : context;
+    contexts.set(item.href, parts.map(label).join(" · "));
+    searchContexts.set(item.href, parts.flatMap(value => [
+      translateNavigationLabel(value, "de"), translateNavigationLabel(value, "en"),
+    ]).join(" "));
     item.children?.forEach((child) =>
-      addContext(child, `${context} ${item.name}`),
+      addContext(child, [...parts, item.name]),
     );
   };
   items.forEach((item) =>
     "items" in item
-      ? item.items.forEach((link) => addContext(link, item.name))
-      : addContext(item, ""),
+      ? item.items.forEach((link) => addContext(link, [item.name]))
+      : addContext(item, []),
   );
   const matches = (item: Destination) =>
     !needle ||
     needle.split(/\s+/).every((term) => normalizeSearch(
-      `${item.name} ${translateNavigationLabel(item.name, "en")} ${translateNavigationLabel(item.name, "de")} ${item.keywords || ""} ${contexts.get(item.href) || ""} ${translateWebsiteText(contexts.get(item.href) || "", "en")} ${item.href.split("/").pop()}`,
+      `${item.name} ${translateNavigationLabel(item.name, "en")} ${translateNavigationLabel(item.name, "de")} ${item.keywords || ""} ${searchContexts.get(item.href) || ""} ${item.href.split("/").pop()}`,
     ).includes(term));
   const allLinks: Destination[] = [];
   const addLink = (item: Destination) => {
@@ -355,7 +368,7 @@ export function WorkspaceNavigation({
     (item): item is Destination => !("items" in item),
   );
   const sections = visible.filter(
-    (item): item is { name: string; items: Destination[] } => "items" in item,
+    (item): item is WorkspaceNavigationGroup => "items" in item,
   );
   const searchResults = allLinks.filter(matches);
   const navLink = (
@@ -405,7 +418,7 @@ export function WorkspaceNavigation({
             }
           }}
           title={label(item.name)}
-          aria-label={`${label(item.name)}${favorite ? " (Favorit)" : ""}`}
+          aria-label={`${label(item.name)}${favorite ? text(" (Favorit)", " (Favourite)") : ""}`}
           className={`cloudtix-workspace-nav-link ${child ? "is-child" : ""} ${favorite ? "is-favorite" : ""}`}
           aria-current={selected ? "page" : undefined}
         >
@@ -422,10 +435,10 @@ export function WorkspaceNavigation({
               data-enabled={state === undefined ? "unknown" : String(state)}
               title={
                 state === true
-                  ? "Aktiviert"
+                  ? text("Aktiviert", "Enabled")
                   : state === false
-                    ? "Deaktiviert"
-                    : "Status nicht verfügbar"
+                    ? text("Deaktiviert", "Disabled")
+                    : text("Status nicht verfügbar", "Status unavailable")
               }
             />
           ) : item.highlight && !quick ? (
@@ -435,9 +448,9 @@ export function WorkspaceNavigation({
         {!quick && <button
           type="button"
           className="ct-workspace-nav-pin"
-          aria-label={`${label(item.name)} ${favorite ? "aus Favoriten lösen" : "anheften"}`}
+          aria-label={`${label(item.name)} ${favorite ? text("aus Favoriten lösen", "unpin") : text("anheften", "pin")}`}
           aria-pressed={favorite}
-          title={favorite ? "Aus Favoriten lösen" : "Anheften"}
+          title={favorite ? text("Aus Favoriten lösen", "Unpin") : text("Anheften", "Pin")}
           onClick={() => toggleFavorite(item)}
         >
           <Pin size={14} aria-hidden="true" />
@@ -464,7 +477,7 @@ export function WorkspaceNavigation({
         className={`cloudtix-workspace-navigation ${mobileOpen ? "is-open" : ""} ${collapsed ? "is-collapsed" : ""}`}
         role={mobileOpen ? "dialog" : undefined}
         aria-modal={mobileOpen || undefined}
-        aria-label="Dashboard-Navigation"
+        aria-label={text("Dashboard-Navigation", "Dashboard navigation")}
       >
         <div className="ct-nav-header">
           <Link href={guildId ? base : "/dashboard/guilds"} className="cloudtix-workspace-brand" onClick={onClose} title="CloudTIX">
@@ -472,11 +485,11 @@ export function WorkspaceNavigation({
             <span>CloudTIX<small>{guildId ? "Server-Workspace" : "Dein Workspace"}</small></span>
           </Link>
           <button type="button" data-cloudy-nav-expand className="cloudtix-workspace-collapse"
-            onClick={toggleCollapsed} aria-label={collapsed ? "Sidebar ausklappen" : "Sidebar einklappen"}
-            aria-expanded={!collapsed} title={collapsed ? "Sidebar ausklappen" : "Sidebar einklappen"}>
+            onClick={toggleCollapsed} aria-label={collapsed ? text("Sidebar ausklappen", "Expand sidebar") : text("Sidebar einklappen", "Collapse sidebar")}
+            aria-expanded={!collapsed} title={collapsed ? text("Sidebar ausklappen", "Expand sidebar") : text("Sidebar einklappen", "Collapse sidebar")}>
             {collapsed ? <ChevronRight size={17} /> : <ChevronLeft size={17} />}
           </button>
-          <button type="button" data-cloudy-nav-close className="cloudtix-workspace-nav-close" onClick={onClose} aria-label="Navigation schließen">
+          <button type="button" data-cloudy-nav-close className="cloudtix-workspace-nav-close" onClick={onClose} aria-label={text("Navigation schließen", "Close navigation")}>
             <X size={20} />
           </button>
         </div>
@@ -517,8 +530,8 @@ export function WorkspaceNavigation({
                 router.push(destination.href);
               }
             }}
-            placeholder="Funktion suchen …"
-            aria-label="Dashboard-Bereiche durchsuchen"
+            placeholder={text("Funktion suchen …", "Find a feature …")}
+            aria-label={text("Dashboard-Bereiche durchsuchen", "Search dashboard sections")}
             autoComplete="off"
             spellCheck={false}
           />
@@ -529,7 +542,7 @@ export function WorkspaceNavigation({
                 setQuery("");
                 search.current?.focus();
               }}
-              aria-label="Suche löschen"
+              aria-label={text("Suche löschen", "Clear search")}
             >
               <X size={16} />
             </button>
@@ -540,15 +553,15 @@ export function WorkspaceNavigation({
           )}
         </label>
         <div className="cloudtix-workspace-nav-scroll">
-          <nav aria-label="Dashboard-Bereiche">
+          <nav aria-label={text("Dashboard-Bereiche", "Dashboard sections")}>
             {needle ? (
               <section>
                 <p className="cloudtix-workspace-nav-caption">
-                  Suchergebnisse <span>{searchResults.length}</span>
+                  {text("Suchergebnisse", "Search results")} <span>{searchResults.length}</span>
                 </p>
                 {searchResults.map((item) => navLink(item))}
                 {!searchResults.length && (
-                  <p className="cloudtix-workspace-nav-empty" role="status">Kein Treffer. Versuche zum Beispiel „Verify“, „Rollen“ oder „Tickets“.</p>
+                  <p className="cloudtix-workspace-nav-empty" role="status">{text("Kein Treffer. Versuche zum Beispiel „Verify“, „Rollen“ oder „Tickets“.", "No results. Try ‘Verify’, ‘Roles’ or ‘Tickets’.")}</p>
                 )}
               </section>
             ) : (
@@ -560,22 +573,22 @@ export function WorkspaceNavigation({
                 )}
                 {pinned.length > 0 && (
                   <section className="cloudtix-workspace-favorites" aria-label="Favoriten">
-                    <p className="cloudtix-workspace-nav-caption"><Pin size={12} />Favoriten <span>{pinned.length}</span></p>
+                    <p className="cloudtix-workspace-nav-caption"><Pin size={12} />{text("Favoriten", "Favourites")} <span>{pinned.length}</span></p>
                     {pinned.slice(0, 3).map((item) => navLink(item, false, true))}
                     {pinned.length > 3 && <details className="ct-nav-more-favorites">
-                      <summary>Weitere {pinned.length - 3} Favoriten <ChevronDown size={14} /></summary>
+                      <summary>{text(`Weitere ${pinned.length - 3} Favoriten`, `${pinned.length - 3} more favourites`)} <ChevronDown size={14} /></summary>
                       {pinned.slice(3).map((item) => navLink(item, false, true))}
                     </details>}
                   </section>
                 )}
                 {sections.length > 0 && (
                   <p className="cloudtix-workspace-nav-caption">
-                    Funktionen
+                    {text("Bereiche", "Sections")}
                   </p>
                 )}
                 {sections.map((item, index) => {
                   const open = Boolean(expanded[item.name]);
-                  const Icon = item.items[0].icon;
+                  const Icon = item.icon || item.items[0]?.icon || Home;
                   const id = `workspace-nav-group-${index}`;
                   return (
                     <div
@@ -600,16 +613,21 @@ export function WorkspaceNavigation({
                         }}
                       >
                         <Icon size={16} />
-                        <span data-no-translate>{label(item.name)}</span>
-                        <small>{item.items.length}</small>
+                        <span className="ct-nav-group-copy" data-no-translate>
+                          <span>{label(item.name)}</span>
+                          {item.description && <small>{label(item.description)}</small>}
+                        </span>
                         <ChevronDown
                           size={14}
                           className={open ? "is-open" : ""}
                         />
                       </button>
-                      <div id={id} className="cloudtix-workspace-nav-items">
-                        {item.items.map((link) => (
+                      <div id={id} className="cloudtix-workspace-nav-items" hidden={!open}>
+                        {item.items.map((link, linkIndex) => (
                           <React.Fragment key={link.href}>
+                            {link.section && item.items[linkIndex - 1]?.section !== link.section && (
+                              <p className="ct-nav-subheading" data-no-translate>{label(link.section)}</p>
+                            )}
                             {navLink(link)}
                             {active(link.href) &&
                               link.children
@@ -627,7 +645,7 @@ export function WorkspaceNavigation({
                   <details className="ct-nav-recent">
                     <summary className="ct-nav-history-toggle">
                       <Clock3 size={14} aria-hidden="true" />
-                      <span>Zuletzt geöffnet</span>
+                      <span>{text("Zuletzt geöffnet", "Recently opened")}</span>
                       <small>{recent.length}</small>
                       <ChevronDown size={14} aria-hidden="true" />
                     </summary>

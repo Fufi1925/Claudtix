@@ -1030,3 +1030,29 @@
     flex: 1 1 100%;
   }
 }
+
+/* The same seven-area hierarchy as the regular user workspace. */
+[data-mono-dashboard] .mono-sidebar .mono-nav-section { margin-bottom: 5px; }
+[data-mono-dashboard] .mono-sidebar .mono-group-toggle {
+  min-height: 54px;
+  width: 100%;
+  margin: 0 0 4px;
+  padding: 9px 10px;
+  gap: 10px;
+  border-radius: 10px;
+  color: #bdbdbd;
+  font-size: 12px;
+  letter-spacing: 0;
+}
+[data-mono-dashboard] .mono-group-copy { display: flex; flex: 1; min-width: 0; flex-direction: column; gap: 2px; }
+[data-mono-dashboard] .mono-group-copy > span { font-weight: 600; }
+[data-mono-dashboard] .mono-group-copy > small { color: #909090; font-size: 10px; line-height: 14px; font-weight: 400; }
+[data-mono-dashboard] .mono-sidebar .mono-group-toggle > .mono-group-icon { transform: none; flex-shrink: 0; }
+[data-mono-dashboard] .mono-nav-section[data-current="true"] > .mono-group-toggle { background: #ffffff08; box-shadow: inset 2px 0 0 #b8b8b8; color: #f2f2f2; }
+[data-mono-dashboard] .mono-sidebar .mono-nav-subheading { margin: 14px 10px 5px; color: #929292; font-size: 10px; font-weight: 600; line-height: 16px; }
+[data-mono-dashboard] .mono-nav-subheading:first-child { margin-top: 8px; }
+@media (min-width: 1024px) {
+  [data-mono-dashboard].mono-collapsed .mono-sidebar .mono-group-toggle { display: flex; min-height: 42px; justify-content: center; padding: 9px; }
+  [data-mono-dashboard].mono-collapsed .mono-group-toggle > :is(.mono-group-copy, svg:last-child),
+  [data-mono-dashboard].mono-collapsed .mono-group-content { display: none; }
+}
