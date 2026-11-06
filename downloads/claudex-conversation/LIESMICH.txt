@@ -1,0 +1,26 @@
+CloudTIX – KI-Chat mit Dialekten und 24-Stunden-Kontext
+Quellstand: f7bee8539a80345ec320e2f3b52a09125f540a12
+
+1. CloudTIX-Infynix-Starterpaket.zip entpacken.
+2. start.py auf dem MAIN-BOT-SERVER nach /home/container/start.py hochladen und ersetzen.
+3. MAIN_FILE bleibt start.py. Main-Bot neu starten.
+4. Server-Dashboard → KI-Chat → Persönlichkeit auswählen und Einstellungen speichern.
+
+Kurz ist jetzt der Standard. Neue Stile: Freundlich, Locker, Bayerisch,
+Österreichisch, Schweizerdeutsch und Berlinerisch; eigener Stil bleibt.
+Antwortsprache folgt der aktuellen Nutzernachricht. Dialekte nur auf Deutsch.
+
+Eigene frühere Nachrichten werden für Rückfragen innerhalb eines begrenzten
+24-Stunden-Kontexts erneut gelesen, getrennt nach Server, Kanal und Nutzer-ID.
+Maximal 40 Gesprächspaare; jüngster Kontext plus passende ältere Nachrichten.
+Kein dauerhaftes Wissensprofil. /chat-clear löscht den eigenen Kontext sofort.
+„Aktuelle Gesprächspaare pro Person“ auf 0 schaltet Kontext aus und löscht ihn.
+
+Keine neuen Variablen. Der vorhandene Ticket-KI-Zugang bleibt zuständig.
+Musik-/Lavalink-Server unverändert lassen. Premium-Regeln bleiben erhalten.
+
+72 Python-Tests, sechs BFF-Zugriffstests, TypeScript und PC-Browser geprüft.
+Starter gegen sechs ältere Quellstände je zweimal offline angewendet.
+Konfiguration, Daten und synthetische Musik-Anmeldung blieben erhalten.
+Keine produktiven Modellanfragen oder Discord-Aktionen für die Tests.
+Das Paket enthält keine Zugangsdaten oder persönlichen Datenbanken.
