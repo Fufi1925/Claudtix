@@ -1,0 +1,9 @@
+.................................................. [ 69%]
+......................                                            [100%]
+=============================== warnings summary ===============================
+bot/tests/test_claudex_conversation.py::Conversations::test_ambiguous_followup_uses_only_own_history_then_fallback
+  /workspace/scratch/cloudtix-pc-python312/lib/python3.12/site-packages/discord/player.py:30: DeprecationWarning: 'audioop' is deprecated and slated for removal in Python 3.13
+    import audioop
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+72 passed, 1 warning, 29 subtests passed in 56.06s

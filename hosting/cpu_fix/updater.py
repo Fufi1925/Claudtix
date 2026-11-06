@@ -216,6 +216,8 @@ CPU_FILES.update(['bot/utils/nickname_store.py','bot/utils/nickname_service.py',
 CPU_FILES.update(['bot/utils/absence_shifts.py', 'bot/cogs/commands/absences.py', 'bot/utils/absence_store.py', 'bot/utils/shift_logs.py', 'bot/utils/shift_panel.py', 'bot/utils/shift_stats.py', 'bot/utils/shift_views.py'])
 CPU_FILES.update(['bot/utils/lavalink_runtime.py', 'bot/utils/spotify_catalogue.py', 'bot/utils/music_search.py', 'tools/lavalink_check.py', 'docs/INFYNIX_LAVALINK_SETUP.md'])
 
+CPU_FILES.update(['bot/utils/claudex_conversation.py'])
+
 def cpu_apply_bytes(project, payload, expected):
     if hashlib.sha256(payload).hexdigest()!=expected:raise ValueError('CPU-Update-Pruefsumme falsch.')
     files={}

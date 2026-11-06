@@ -1,0 +1,14 @@
+✔ Claudex requires a session and exact guild dashboard access, no Discord management role (35.460465ms)
+✔ credit approvals require global admin permission, forged browser actor cannot grant credits (2.558465ms)
+✔ Claudex endpoint shapes, same-origin checks, and file upload bounds (5.334553ms)
+✔ bans and foreign guild proof cannot bypass tenant access (0.682272ms)
+✔ Claudex AI test and diagnostic reads require global premium management (2.889146ms)
+✔ Claudex tests reject cross-origin writes, arbitrary subroutes and unsupported methods (0.757584ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 6
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 572.205044

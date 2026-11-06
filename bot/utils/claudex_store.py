@@ -13,9 +13,12 @@ DB_PATH = 'db/ai_chat.db'
 LEGACY_PATH = 'db/ai_data.db'
 DAILY_CREDITS = 400
 MONTHLY_CREDITS = 12000
+HISTORY_MAX_AGE = 86400
+HISTORY_STORED_PAIRS = 40
 DEFAULTS = {'enabled': False, 'channel_id': None, 'commands_enabled': False,
     'cooldown_seconds': 5, 'history_pairs': 6, 'personality_mode': 'neutral',
-    'personality': '', 'deletion_ack': False, 'response_length': 'normal',
+    'personality': '', 'deletion_ack': False, 'response_length': 'short',
+    'conversation_version': 2,
     'stopped_reason': '', 'previous_slowmode': 0}
 _schema = CrossLoopLock()
 _ready = set()
@@ -62,6 +65,8 @@ async def connection():
                     CREATE TABLE IF NOT EXISTS chat_turns(id INTEGER PRIMARY KEY AUTOINCREMENT,guild_id INTEGER NOT NULL,
                         user_id INTEGER NOT NULL,channel_id INTEGER NOT NULL,role TEXT NOT NULL,content TEXT NOT NULL,created_at REAL NOT NULL);
                     CREATE INDEX IF NOT EXISTS chat_scope ON chat_turns(guild_id,user_id,channel_id,id);
+                    CREATE TABLE IF NOT EXISTS claudex_memory_versions(guild_id INTEGER,user_id INTEGER,
+                        version INTEGER NOT NULL DEFAULT 0,PRIMARY KEY(guild_id,user_id));
                     ''')
                     await db.commit()
                     _ready.add(key)
@@ -76,7 +81,17 @@ async def settings(guild_id):
     async with connection() as db:
         row = await (await db.execute('SELECT config FROM claudex_settings WHERE guild_id=?', (guild_id,))).fetchone()
     if row:
-        return {**DEFAULTS, **json.loads(row[0])}
+        saved = json.loads(row[0])
+        if saved.get('conversation_version', 0) < 2:
+            # One-time shorter default for existing servers; later explicit
+            # length choices survive future reads and restarts.
+            saved.update(response_length='short', conversation_version=2)
+            async with connection() as db:
+                await db.execute('UPDATE claudex_settings SET config=? WHERE guild_id=? AND config=?',
+                    (json.dumps(saved), guild_id, row[0]))
+                await db.commit()
+            return await settings(guild_id)
+        return {**DEFAULTS, **saved}
     config = dict(DEFAULTS)
     if Path(LEGACY_PATH).is_file():
         async with aiosqlite.connect(LEGACY_PATH) as legacy:
@@ -99,6 +114,13 @@ async def settings(guild_id):
 
 async def save_settings(guild_id, config):
     async with connection() as db:
+        await db.execute('BEGIN IMMEDIATE')
+        old=await (await db.execute('SELECT config FROM claudex_settings WHERE guild_id=?',(guild_id,))).fetchone()
+        old_channel=json.loads(old[0]).get('channel_id') if old else None
+        if old_channel and str(old_channel)!=str(config.get('channel_id')):
+            await db.execute('DELETE FROM chat_turns WHERE guild_id=? AND channel_id=?',(guild_id,old_channel))
+        if config.get('history_pairs')==0 and config.get('channel_id'):
+            await db.execute('DELETE FROM chat_turns WHERE guild_id=? AND channel_id=?',(guild_id,config['channel_id']))
         await db.execute('INSERT INTO claudex_settings VALUES(?,?) ON CONFLICT(guild_id) DO UPDATE SET config=excluded.config',
                          (guild_id, json.dumps(config)))
         await db.commit()
@@ -174,29 +196,64 @@ async def usage(guild_id, now=None):
         'monthly':item(m,MONTHLY_CREDITS+bonus),'daily':item(d,DAILY_CREDITS+bonus)}
 
 
-async def history(guild_id,user_id,channel_id,pairs):
-    if not pairs: return []
+async def history(guild_id,user_id,channel_id,pairs,query=''):
     async with connection() as db:
+        await _purge_scope(db,guild_id,user_id,channel_id,time.time())
+        await db.commit()
+        if not pairs:return []
         rows = await (await db.execute('SELECT role,content FROM chat_turns WHERE guild_id=? AND user_id=? AND channel_id=? AND created_at>? ORDER BY id DESC LIMIT ?',
-            (guild_id,user_id,channel_id,time.time()-7*86400,pairs*2))).fetchall()
-    return [{'role':row[0],'content':row[1]} for row in reversed(rows)]
+            (guild_id,user_id,channel_id,time.time()-HISTORY_MAX_AGE,HISTORY_STORED_PAIRS*2))).fetchall()
+    history = [{'role':row[0],'content':row[1]} for row in reversed(rows)]
+    from utils.claudex_conversation import select_context
+    return select_context(history,pairs,query)
 
 
-async def record_turn(guild_id,user_id,channel_id,question,answer,pairs):
+async def _purge_scope(db,guild_id,user_id,channel_id,now):
+    await db.execute('DELETE FROM chat_turns WHERE guild_id=? AND user_id=? AND channel_id=? AND created_at<=?',
+        (guild_id,user_id,channel_id,now-HISTORY_MAX_AGE))
+
+
+async def purge_history():
+    """Run on existing maintenance, including servers with no new messages.
+
+    Target Claudex channels only: legacy RP chat shares the turns table and
+    keeps its own retention policy.
+    """
+    now=time.time()
+    async with connection() as db:
+        await db.execute('''DELETE FROM chat_turns WHERE created_at<=? AND EXISTS
+            (SELECT 1 FROM claudex_settings s WHERE s.guild_id=chat_turns.guild_id
+            AND CAST(json_extract(s.config,'$.channel_id') AS TEXT)=CAST(chat_turns.channel_id AS TEXT))''', (now-HISTORY_MAX_AGE,))
+        await db.commit()
+
+
+async def memory_version(guild_id,user_id):
+    async with connection() as db:
+        row=await (await db.execute('SELECT version FROM claudex_memory_versions WHERE guild_id=? AND user_id=?', (guild_id,user_id))).fetchone()
+    return row[0] if row else 0
+
+
+async def record_turn(guild_id,user_id,channel_id,question,answer,pairs,*,expected_version=None):
     async with connection() as db:
         await db.execute('BEGIN IMMEDIATE')
-        await db.execute('DELETE FROM chat_turns WHERE created_at<?',(time.time()-7*86400,))
+        if expected_version is not None:
+            row=await (await db.execute('SELECT version FROM claudex_memory_versions WHERE guild_id=? AND user_id=?', (guild_id,user_id))).fetchone()
+            if (row[0] if row else 0)!=expected_version:return
+        await _purge_scope(db,guild_id,user_id,channel_id,time.time())
         if pairs:
             await db.executemany('INSERT INTO chat_turns(guild_id,user_id,channel_id,role,content,created_at) VALUES(?,?,?,?,?,?)',
                 [(guild_id,user_id,channel_id,'user',question,time.time()),(guild_id,user_id,channel_id,'assistant',answer,time.time())])
         await db.execute('DELETE FROM chat_turns WHERE guild_id=? AND user_id=? AND channel_id=? AND id NOT IN (SELECT id FROM chat_turns WHERE guild_id=? AND user_id=? AND channel_id=? ORDER BY id DESC LIMIT ?)',
-            (guild_id,user_id,channel_id,guild_id,user_id,channel_id,pairs*2))
+            (guild_id,user_id,channel_id,guild_id,user_id,channel_id,HISTORY_STORED_PAIRS*2 if pairs else 0))
         await db.commit()
 
 
 async def clear(guild_id,user_id):
     async with connection() as db:
+        await db.execute('BEGIN IMMEDIATE')
         await db.execute('DELETE FROM chat_turns WHERE guild_id=? AND user_id=?',(guild_id,user_id))
+        await db.execute('''INSERT INTO claudex_memory_versions VALUES(?,?,1)
+            ON CONFLICT(guild_id,user_id) DO UPDATE SET version=version+1''',(guild_id,user_id))
         await db.commit()
 
 

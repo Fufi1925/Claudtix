@@ -85,13 +85,15 @@ class AIChat(commands.Cog):
             try:await store.reserve(job.guild.id,job.user_id,job.job_id)
             except store.StoreError as error:raise service.ChatError(str(error)) from None
             reserved=True
+            memory_version=await store.memory_version(job.guild.id,job.user_id)
             async with job.channel.typing():response,billable=await service.generate(job.guild.id,job.user_id,job.channel.id,job.text,config)
             await service.require_premium(job.guild.id)
             fresh=await store.settings(job.guild.id)
             if not fresh['enabled'] or str(fresh['channel_id'])!=str(job.channel.id) or not guild_modules.is_enabled(job.guild.id,'ai-chat'):raise service.ChatError('disabled')
+            if await store.memory_version(job.guild.id,job.user_id)!=memory_version:raise service.ChatError('context_reset')
             await job.send(response)
             delivered=billable
-            if billable:await store.record_turn(job.guild.id,job.user_id,job.channel.id,job.text,response,config['history_pairs'])
+            if billable:await store.record_turn(job.guild.id,job.user_id,job.channel.id,job.text,response,fresh['history_pairs'],expected_version=memory_version)
         finally:
             if reserved:await store.finish(job.job_id,delivered)
 
@@ -200,6 +202,7 @@ class AIChat(commands.Cog):
     @tasks.loop(minutes=5)
     async def reconcile(self):
         try:
+            await store.purge_history()
             for guild_id,config in await store.active_settings():
                 guild=self.bot.get_guild(guild_id)
                 if not guild or not guild_modules.is_enabled(guild_id,'ai-chat'):continue

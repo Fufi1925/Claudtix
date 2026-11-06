@@ -1,6 +1,12 @@
 {
  "commits": [
   {
+   "commit": "bc1e4e4645e40a2ccc22d7100601090e2ea97f9d",
+   "at": "1793964566",
+   "subject": "Vercel-Veröffentlichung an den autorisierten Main-Branch anpassen",
+   "body": "Beim Veröffentlichen der geprüften Abmeldung-Schicht-Funktion blockierten noch\nzwei ältere Kostenlos-Branchfilter. Der erste Git-Build wurde durch den\nIgnored Build Step übersprungen. Der gezielt angestoßene Build erreichte danach\nden Website-Preflight und scheiterte dort an Only the kostenlos branch may deploy.\n\nDen vorhandenen Preflight auf den vom Nutzer bereits vorgegebenen main-Branch\numstellen. Andere Branches und rohe Commit-Refs bleiben abgewiesen. Die\nAktivierungsprüfung CLOUDTIX_VERCEL_ACTIVATED=1, öffentliche HTTPS-Adressen,\nserverseitige Secret-Anforderungen und Discord-OAuth werden nicht abgeschwächt.\nKeine Änderung am Bot-Laufzeitcode der Abmeldung-Schicht-Verknüpfung und keine\nneue Konfiguration auf dem Musikserver. Der bereits vorbereitete Main-Starter\nzur Funktion bleibt inhaltlich passend.\n\nSieben neue Node-Tests erfolgreich: main zulässig; kostenlos, fremder Branch\nund rohe Commit-Referenz abgewiesen; Aktivierung, HTTPS, öffentliche URL,\nSecret-Länge, NEXT_PUBLIC_-Schutz und OAuth weiterhin geprüft. Lokale Builds\nbleiben vom Vercel-spezifischen Check ausgenommen. Die im vorhergehenden Commit\ndokumentierten 89 Backend- und 11 Hosting-Tests sowie TypeScript und Desktop-\nBrowserprüfungen betreffen unveränderten Feature-Code. Tester-Archiv vor diesem\nCommit mit tools/freeze_history.py vollständig aktualisiert.\n\n```diff\n- Der Website-Preflight erlaubte weiterhin nur kostenlos und blockierte den neuen main-Stand.\n+ Vercel erlaubt den autorisierten main-Branch und behält Aktivierung, HTTPS-, Secret- und OAuth-Prüfungen bei.\n+ Sieben neue Node-Tests bestätigen Branchwechsel und erhaltene Schutzprüfungen.\n```"
+  },
+  {
    "commit": "e54b8eaf9e266d272b20b573a9bdcae80f657ecc",
    "at": "1793963728",
    "subject": "Abmeldungen kostenlos mit laufenden Schichten verknüpfen",
