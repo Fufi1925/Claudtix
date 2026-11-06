@@ -72,6 +72,7 @@ def summarize(sessions, pauses, now, week):
             running_pause = next((p for p in grouped[session["id"]] if p["ended_at"] is None),None)
             current = {**entry, "status": "paused" if running_pause else "on",
                        "paused_at": running_pause["started_at"] if running_pause else None,
+                       "absence_id": running_pause.get("absence_id") if running_pause else None,
                        "current_pause_seconds": max(0.,now-running_pause["started_at"]) if running_pause else 0.}
         for day,(left,right) in zip(days,bounds):
             paused = sum(overlap(a,b,left,right) for a,b in breaks)
@@ -89,7 +90,7 @@ def summarize(sessions, pauses, now, week):
 async def _read(db, guild_id, user_id=None):
     suffix,params = (" AND user_id=?",(guild_id,user_id)) if user_id is not None else ("",(guild_id,))
     sessions = [dict(row) for row in await (await db.execute("SELECT * FROM shift_sessions WHERE guild_id=?"+suffix,params)).fetchall()]
-    pauses = [dict(row) for row in await (await db.execute("SELECT * FROM shift_breaks WHERE guild_id=?"+suffix,params)).fetchall()]
+    pauses = [dict(row) for row in await (await db.execute("SELECT b.*,a.absence_id FROM shift_breaks b LEFT JOIN shift_absences a ON a.break_id=b.id AND a.ended_at IS NULL WHERE b.guild_id=?"+suffix.replace("user_id", "b.user_id"),params)).fetchall()]
     return sessions,pauses
 
 

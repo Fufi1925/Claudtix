@@ -102,6 +102,7 @@ class Absences(commands.Cog):
             if not current or current["message_id"] != str(interaction.message.id):
                 raise store.Conflict("old_panel")
             row = await store.end(gid, interaction.user.id, user_id=interaction.user.id)
+            await self.sync_shifts(gid, entry_id=row['id'])
             await interaction.followup.send(view=views.confirmation(row, interaction.guild.name, guild_locale.language(gid), row["state"]), ephemeral=True, allowed_mentions=discord.AllowedMentions.none())
             await self.deliver(gid)
         except store.Conflict as error:
@@ -118,6 +119,7 @@ class Absences(commands.Cog):
             chat_eligible=chat_visible is not False and bool(config.get("log_in_chat",False)) and await views.can_hide_banner(gid)
             row = await store.start(gid, interaction.user.id, interaction.user.display_name, reason, duration,
                                     panel_message=message_id, panel_channel=channel_id, chat_eligible=chat_eligible)
+            await self.sync_shifts(gid, entry_id=row['id'])
             await interaction.followup.send(view=views.confirmation(row, interaction.guild.name, guild_locale.language(gid)), ephemeral=True, allowed_mentions=discord.AllowedMentions.none())
             statuses, chat_statuses = await asyncio.gather(self.deliver(gid),self.deliver_chat(gid))
             if any(entry_id==row['id'] and status not in {'sent','skipped'} for entry_id,status in chat_statuses):
@@ -129,6 +131,14 @@ class Absences(commands.Cog):
         except Exception as error:
             LOG.error("Absence registration failed: %s", type(error).__name__)
             await self.reply(interaction, error_text(gid, error))
+
+    async def sync_shifts(self, gid, *, entry_id=None):
+        from utils import absence_shifts
+        try:
+            await absence_shifts.sync(self.bot, gid, entry_id=entry_id)
+        except Exception as error:
+            # The absence is committed; durable jobs retry after a restart or outage.
+            LOG.warning("Absence shift sync pending: guild=%s error=%s", gid, type(error).__name__)
 
     async def deliver(self, gid):
         if not self.owns(gid): return []
@@ -315,8 +325,10 @@ class Absences(commands.Cog):
                 config = store.DEFAULTS | json.loads(row["settings"])
                 self.cached[gid] = (config, row if row["message_id"] else None)
                 try:
+                    await self.sync_shifts(gid)
                     if gid in work:
                         await store.expire(gid)
+                        await self.sync_shifts(gid)
                         await self.deliver(gid)
                         await self.deliver_chat(gid)
                     if row["message_id"] and row["status"] == "ready":

@@ -50,7 +50,7 @@ class CommandRelease(unittest.TestCase):
         return originals
 
     def test_package_covers_every_runtime_change_since_the_uploaded_release(self):
-        changed = subprocess.check_output(['git', 'diff', '--name-only', PREVIOUS, 'HEAD', '--', 'bot'], cwd=ROOT, text=True).splitlines()
+        changed = subprocess.check_output(['git', 'diff', '--name-only', PREVIOUS, '--', 'bot'], cwd=ROOT, text=True).splitlines()
         required = {name for name in changed if '/tests/' not in name and (name.endswith('.py') or name.endswith('/emojis.json'))}
         self.assertFalse(required - set(self.metadata['files']))
         self.assertEqual(set(self.metadata['files']), self.entry.CPU_FILES)

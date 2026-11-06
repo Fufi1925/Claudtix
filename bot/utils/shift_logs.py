@@ -184,6 +184,8 @@ STATUSES = {
     "failed": ("Nicht bestanden", "Failed"),
 }
 REASONS = {
+    "absence": ("Über das Abmeldesystem abwesend gemeldet", "Marked absent through the absence system"),
+    "absence_return": ("Rückkehr aus der Abwesenheit", "Returned from absence"),
     "left": ("Server verlassen", "Left the server"),
     "role_lost": (
         "Teamrolle oder Schichtberechtigung verloren",

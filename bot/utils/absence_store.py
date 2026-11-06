@@ -17,7 +17,8 @@ DB_PATH = "db/absences.db"
 _schema_lock = CrossLoopLock()
 _initialized: set[str] = set()
 DEFAULTS = {"enabled": False, "channel_id": None, "ask_reason": True, "ask_duration": True,
-            "log_in_chat": False, "show_banner": True, "panel_title": "", "panel_text": ""}
+            "log_in_chat": False, "show_banner": True, "panel_title": "", "panel_text": "",
+            "sync_shifts": False}
 
 
 class Conflict(ValueError):
@@ -54,6 +55,10 @@ async def connection():
                         entry_id TEXT NOT NULL, user_id TEXT NOT NULL, event TEXT NOT NULL,
                         status TEXT NOT NULL DEFAULT 'pending', detail TEXT NOT NULL DEFAULT '', claimed_at REAL,
                         created_at REAL NOT NULL);
+                    CREATE TABLE IF NOT EXISTS absence_shift_jobs(id INTEGER PRIMARY KEY AUTOINCREMENT,
+                        guild_id TEXT NOT NULL, entry_id TEXT NOT NULL, event TEXT NOT NULL,
+                        done INTEGER NOT NULL DEFAULT 0, UNIQUE(entry_id,event));
+                    CREATE INDEX IF NOT EXISTS absence_shift_pending ON absence_shift_jobs(guild_id,done,id);
                 """)
                 await db.commit()
                 _initialized.add(DB_PATH)
@@ -108,6 +113,12 @@ def duration_seconds(value):
 async def _notify(db, row, event):
     await db.execute("INSERT INTO absence_notifications(id,guild_id,entry_id,user_id,event,created_at) VALUES(?,?,?,?,?,?)",
                      (uuid.uuid4().hex, row["guild_id"], row["id"], row["user_id"], event, time.time()))
+    # Persist before touching the separate shift database. Retries are idempotent.
+    enabled = (await _settings(db, row['guild_id'])).get('sync_shifts', False)
+    linked = await (await db.execute("SELECT 1 FROM absence_shift_jobs WHERE entry_id=? AND event='started'", (row['id'],))).fetchone()
+    if (event == 'started' and enabled) or (event != 'started' and linked):
+        await db.execute("INSERT OR IGNORE INTO absence_shift_jobs(guild_id,entry_id,event) VALUES(?,?,?)",
+                         (row['guild_id'], row['id'], event))
 
 
 async def _finish(db, row, actor, state, at):

@@ -51,7 +51,7 @@ class PersonalShiftPanel(discord.ui.LayoutView):
         status = current["status"] if current else "off"
         labels = {
             "on": s("Im Dienst", "On duty"),
-            "paused": s("In Pause", "On break"),
+            "paused": s("Abwesend", "Absent") if current and current.get("absence_id") else s("In Pause", "On break"),
             "off": s("Außer Dienst", "Off duty"),
         }
         marker = {"on": icons["on"], "paused": icons["pause"], "off": icons["off"]}[

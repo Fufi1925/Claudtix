@@ -48,7 +48,8 @@ def control(label, action, icon, *, disabled=False, url=None):
 
 def roster_line(row, language, icons):
     paused = row["paused_at"] is not None
-    state = (
+    absent = bool(row.get("absence_id"))
+    state = tr(language, "Abwesend", "Absent") if absent else (
         tr(language, "In Pause", "On break")
         if paused
         else tr(language, "Im Dienst", "On duty")
@@ -86,8 +87,10 @@ class PublicShiftPanel(discord.ui.LayoutView):
                 "Check in for duty and manage your shift right here.",
             )
         )[:1200]
-        paused = sum(row["paused_at"] is not None for row in shifts)
-        overview = f"{icons['on']} **{s('Im Dienst', 'On duty')}: {len(shifts) - paused}**  ·  {icons['pause']} **{s('In Pause', 'On break')}: {paused}**"
+        absent = sum(bool(row.get("absence_id")) for row in shifts)
+        paused = sum(row["paused_at"] is not None and not row.get("absence_id") for row in shifts)
+        overview = f"{icons['on']} **{s('Im Dienst', 'On duty')}: {len(shifts) - paused - absent}**  ·  {icons['pause']} **{s('In Pause', 'On break')}: {paused}**"
+        overview += f"  ·  {icons['pause']} **{s('Abwesend', 'Absent')}: {absent}**"
         note = (
             s(
                 "Dieses Panel wurde in einen anderen Kanal verschoben.",

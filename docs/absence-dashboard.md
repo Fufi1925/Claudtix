@@ -163,3 +163,29 @@ API-Sitzungen sind in den Prüfungen simuliert; tatsächlicher Discord-Versand
 wird dadurch nicht bestätigt. Zusätzliche Prüfungen decken den Premium-Chat-Log,
 Panelwechsel, gleichzeitige Abmeldungen, offene Formulare, Versandunsicherheit
 und den Datenschutzexport beziehungsweise die Kontolöschung ab.
+# Abmeldungen mit laufenden Schichten verknüpfen
+
+Unter **Abmeldung → Konfiguration → Schicht bei Abmeldung auf abwesend setzen**
+kann die Verknüpfung kostenlos ein- und ausgeschaltet werden. Standardmäßig
+ist sie ausgeschaltet. Aktivieren und speichern; bestehende Abmeldungen werden
+nicht rückwirkend neu verknüpft.
+
+Bei einer neuen Abmeldung wird ausschließlich die zu diesem Zeitpunkt laufende
+Schicht auf **Abwesend** gesetzt. Diese Zeit zählt nicht als aktive Dienstzeit.
+**Wieder da** setzt dieselbe Schicht sofort fort. Auch die Rückmeldung durch
+berechtigte Dashboard-Nutzer und das reguläre Ablaufen einer Abmeldung schließen
+die zugehörige Abwesenheitspause. Eine zuvor manuell begonnene Pause bleibt
+erhalten. Es werden weder neue Schichten gestartet noch beendete Schichten
+wieder geöffnet. Ein späteres Ausschalten verhindert neue Verknüpfungen;
+bereits automatisch angelegte Pausen werden bei der Rückkehr noch geschlossen.
+
+Die Übergänge werden in einer dauerhaften Arbeitsliste gespeichert und
+idempotent angewendet. Bei einer unmittelbaren Rückmeldung wird der betroffene
+Eintrag vor der Antwort bearbeitet; fremde ausstehende Einträge verzögern ihn
+nicht. Nach einem Ausfall versucht die bestehende Wartungsschleife offene
+Einträge erneut. Dashboard und Discord unterscheiden Abwesend von einer
+normalen Pause, ohne den privaten Abmeldegrund öffentlich zu zeigen.
+
+Für die Funktion wird die neue Main-`start.py` benötigt. Ältere Bot-Versionen
+zeigen den neuen Schalter im Dashboard zunächst deaktiviert mit einem
+Aktualisierungshinweis; bestehende Einstellungen bleiben dort weiter speicherbar.

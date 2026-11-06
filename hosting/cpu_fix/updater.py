@@ -213,6 +213,7 @@ CPU_FILES.update(['bot/utils/panels.py', 'bot/games/utils.py', 'bot/games/button
 CPU_FILES.update(['bot/utils/team_update.py', 'bot/utils/team_update_cards.py', 'bot/api/routes/premium.py', 'bot/utils/premium_membership.py', 'bot/utils/banner_policy.py', 'bot/utils/team_stats.py', 'bot/cogs/commands/team_stats.py'])
 CPU_FILES.update(['bot/utils/nickname_store.py','bot/utils/nickname_service.py','bot/cogs/commands/nicknames.py','bot/api/routes/nicknames.py'])
 
+CPU_FILES.update(['bot/utils/absence_shifts.py', 'bot/cogs/commands/absences.py', 'bot/utils/absence_store.py', 'bot/utils/shift_logs.py', 'bot/utils/shift_panel.py', 'bot/utils/shift_stats.py', 'bot/utils/shift_views.py'])
 CPU_FILES.update(['bot/utils/lavalink_runtime.py', 'bot/utils/spotify_catalogue.py', 'bot/utils/music_search.py', 'tools/lavalink_check.py', 'docs/INFYNIX_LAVALINK_SETUP.md'])
 
 def cpu_apply_bytes(project, payload, expected):

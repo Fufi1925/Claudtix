@@ -17,7 +17,7 @@ export function absenceErrorMessage(error: unknown, language: string): string {
 
 export type AbsenceSettings = {
   enabled: boolean; channel_id: string | null; ask_reason: boolean; ask_duration: boolean;
-  log_in_chat: boolean; show_banner: boolean; panel_title: string; panel_text: string;
+  sync_shifts?: boolean; log_in_chat: boolean; show_banner: boolean; panel_title: string; panel_text: string;
 };
 export type AbsenceEntry = {
   id: string; guild_id: string; user_id: string; user_name: string; reason: string;

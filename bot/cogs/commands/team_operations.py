@@ -539,11 +539,11 @@ class TeamOperations(commands.Cog):
     async def shift_button(self, interaction, active):
         await self.shift_panel_action(interaction, "on" if active else "off")
 
-    async def refresh_panel(self,guild):
+    async def refresh_panel(self,guild,*,force=False):
         # Repainting an existing Discord message cannot undo a committed
         # shift/pause and must not report that successful action as failed.
         try:
-            await self._refresh_shift_panel(guild)
+            await self._refresh_shift_panel(guild, force=force)
         except Exception as error:
             from database.resilience import unavailable, report_unavailable
             if unavailable(error):

@@ -1,0 +1,23 @@
+{
+  "baseline_commit": "a00eec320c9aa10ad0e24b264caba30795b777db",
+  "viewport": {
+    "width": 1440,
+    "height": 1050
+  },
+  "language": "de",
+  "synthetic_api_fixtures": true,
+  "production_data_used": false,
+  "files": [
+    "absence-pc-before.png",
+    "absence-pc-after.png",
+    "shift-pc-before.png",
+    "shift-pc-after.png"
+  ],
+  "legacy_bot_settings_saved_without_unknown_fields": true,
+  "free_toggle_saved_and_reloaded": true,
+  "english_toggle_saved": true,
+  "component_sha256": {
+    "absences-panel.tsx": "1a45c44b93f3123018ae94d555bea7fd0c6b35ea80d1d5e6a70ebf9b600f5b0d",
+    "shift-statistics.tsx": "24450e0eb252360131ae823b0e0a47b0ac4aa41592f8c3b2ffedc91ed2ce4052"
+  }
+}

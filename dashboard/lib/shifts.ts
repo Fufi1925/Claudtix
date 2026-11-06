@@ -11,7 +11,7 @@ export type ShiftStatistics = {
   user_id: string; name: string; guild: { id: string; name: string }; as_of: number; timezone: string;
   can_manage: boolean; can_start: boolean; module_enabled: boolean;
   total_active_seconds: number; total_pause_seconds: number; completed_count: number;
-  current: (ShiftEntry & { status: "on" | "paused"; paused_at: number | null; current_pause_seconds: number }) | null;
+  current: (ShiftEntry & { status: "on" | "paused"; absence_id?: string | null; paused_at: number | null; current_pause_seconds: number }) | null;
   week: ShiftWeek; archives: { start: string; end: string; closed_at: number }[];
   history: ShiftEntry[]; page: number; history_count: number;
 };

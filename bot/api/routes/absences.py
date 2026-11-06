@@ -61,6 +61,7 @@ class Settings(BaseModel):
     ask_duration: bool = True
     log_in_chat: bool = False
     show_banner: bool = True
+    sync_shifts: bool = False
     panel_title: str = Field(default="", max_length=100)
     panel_text: str = Field(default="", max_length=1200)
     actor: str | None = None  # The BFF adds this; identity comes only from its header.
@@ -99,6 +100,8 @@ async def overview(guild_id: int, request: Request, offset: int = Query(0,ge=0,l
 async def save(guild_id: int, data: Settings, request: Request, bot=Depends(get_bot)):
     guild,actor = await authorize(bot,guild_id,request)
     value = data.model_dump(exclude={"actor"})
+    if 'sync_shifts' not in data.model_fields_set:
+        value['sync_shifts'] = (await store.settings(guild_id)).get('sync_shifts', False)
     if value["channel_id"] and (not ID.fullmatch(value["channel_id"]) or value["channel_id"] not in {str(c.id) for c in channels(guild)}):
         raise HTTPException(400,tr(guild_id,"Wähle einen Textkanal. Der Bot benötigt Kanal ansehen, Nachrichten senden, Links einbetten und Dateien anhängen.","Select a text channel where the bot may view, send messages, embed links and attach files."))
     if value["enabled"] and not value["channel_id"]:
@@ -136,6 +139,7 @@ async def end(guild_id: int, entry_id: str, data: Action, request: Request, back
     cog = cog_for(bot,guild_id)
     try:
         row = await store.end(guild_id,actor,entry_id=entry_id)
+        await cog.sync_shifts(guild_id, entry_id=row['id'])
     except store.Conflict as error:
         raise HTTPException(409,error_text(guild_id,error)) from None
     background.add_task(cog.deliver,guild.id)

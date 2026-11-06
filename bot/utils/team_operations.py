@@ -86,6 +86,11 @@ async def _initialize_schema(db):
                     guild_id INTEGER NOT NULL, user_id INTEGER NOT NULL, started_at REAL NOT NULL, ended_at REAL);
                 CREATE UNIQUE INDEX IF NOT EXISTS one_active_shift_break ON shift_breaks(session_id) WHERE ended_at IS NULL;
                 CREATE INDEX IF NOT EXISTS shift_break_member ON shift_breaks(guild_id,user_id,session_id);
+                CREATE TABLE IF NOT EXISTS shift_absences (
+                    absence_id TEXT PRIMARY KEY, guild_id INTEGER NOT NULL, user_id INTEGER NOT NULL,
+                    session_id INTEGER NOT NULL, break_id INTEGER NOT NULL,
+                    resume_on_return INTEGER NOT NULL, ended_at REAL);
+                CREATE INDEX IF NOT EXISTS shift_absences_live ON shift_absences(guild_id,break_id,ended_at);
                 CREATE TABLE IF NOT EXISTS shift_week_closures (
                     guild_id INTEGER NOT NULL, week_start TEXT NOT NULL, week_end TEXT NOT NULL,
                     timezone TEXT NOT NULL, closed_at REAL NOT NULL, PRIMARY KEY(guild_id,week_start));
@@ -243,7 +248,7 @@ async def set_pause(guild_id, user_id, active):
 
 async def active_shifts(guild_id):
     async with connection() as db:
-        async with db.execute("SELECT s.user_id,s.started_at,b.started_at AS paused_at FROM shift_sessions s LEFT JOIN shift_breaks b ON b.session_id=s.id AND b.ended_at IS NULL WHERE s.guild_id=? AND s.ended_at IS NULL ORDER BY s.started_at,s.user_id", (guild_id,)) as cursor:
+        async with db.execute("SELECT s.user_id,s.started_at,b.started_at AS paused_at,a.absence_id FROM shift_sessions s LEFT JOIN shift_breaks b ON b.session_id=s.id AND b.ended_at IS NULL LEFT JOIN shift_absences a ON a.break_id=b.id AND a.ended_at IS NULL WHERE s.guild_id=? AND s.ended_at IS NULL ORDER BY s.started_at,s.user_id", (guild_id,)) as cursor:
             return [dict(row) for row in await cursor.fetchall()]
 
 
@@ -281,6 +286,7 @@ async def clear_shift_data(guild_id):
             (guild_id,)
         )
         counts["planning"] = items.rowcount
+        await db.execute("DELETE FROM shift_absences WHERE guild_id=?", (guild_id,))
         for table, key in (
             ("shift_breaks", "breaks"), ("shift_sessions", "sessions"),
             ("shift_week_stats", "weekly_stats"), ("shift_week_closures", "weekly_archives"),
