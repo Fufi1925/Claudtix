@@ -214,6 +214,7 @@ BASES=[BASE,'99425e144c9ef9f2bd837e4db074f7bf2a4588d6','e96e1d102e106958e4fdf651
 # Accept the exact prior embedded release and the current source checkout.
 BASES += ['7ee0ef710e3ce0881a3ba0e1500e4dd9480f6e7c']
 BASES += ['3dc79ed79fbbcb08ba83103e7b0841880da82402']
+BASES += ['4361a29e34c6c37b8903ea0834055444f6a78327', 'bc342d036447e9ac5ff32b074d0da6b98a146edf']
 BASES += ['cb44e8bc5eda4788882dd636d72371b0029beda5', 'f3cf1e6b9260134c52e245639a87e7c41a7dabc9']
 BASES += ['395fe67f78364db12c244c695e6aa885b8eaf0b7']
 BASES += ['f9f4d96e175cbf59ddd2e43c9b82300917572a01','b935537faed6dc577ede3c85825f681363f114c6']

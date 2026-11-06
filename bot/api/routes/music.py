@@ -570,9 +570,17 @@ async def control(
                 cog._started_empty.add(guild_id)
                 getattr(cog, "_paused_empty", set()).discard(guild_id)
         elif action == "skip":
+            if cog is not None and hasattr(cog, 'song_request_wait'):
+                seconds = cog.song_request_wait(guild_id)
+                if seconds:
+                    raise HTTPException(429, cog.song_request_message(guild_id, seconds),
+                                        headers={'Retry-After': str(seconds)})
+                await cog._set_voice_status(player, None)
             player._cloudtix_manual_skip = True
             await player.skip(force=True)
         elif action == "stop":
+            if cog is not None and hasattr(cog, '_set_voice_status'):
+                await cog._set_voice_status(player, None)
             player._cloudtix_queue_generation = getattr(player, '_cloudtix_queue_generation', 0) + 1
             if cog is not None: getattr(cog, '_recovery_snapshots', {}).pop(guild_id, None)
             # Erst die Warteschlange leeren, dann trennen. Andersherum
@@ -607,9 +615,17 @@ async def control(
                 position = int((data or {}).get("value") or 0)
             except (TypeError, ValueError):
                 raise HTTPException(400, "»value« muss eine Zahl sein.")
+            track = getattr(player, 'current', None)
+            if track is not None and position >= track.length and cog is not None and hasattr(cog, 'song_request_wait'):
+                seconds = cog.song_request_wait(guild_id)
+                if seconds:
+                    raise HTTPException(429, cog.song_request_message(guild_id, seconds),
+                                        headers={'Retry-After': str(seconds)})
             await player.seek(max(0, position))
         else:
             raise HTTPException(400, f"Unbekannte Aktion »{action}«.")
+        if action in ('pause', 'resume') and cog is not None and hasattr(cog, 'refresh_player'):
+            await cog.refresh_player(player)
     except HTTPException:
         raise
     except Exception as error:  # noqa: BLE001
@@ -657,6 +673,12 @@ async def play_playlist(
     channel = guild.get_channel(int(channel_id))
     if channel is None:
         raise HTTPException(404, "Den eingestellten Stammkanal gibt es nicht mehr.")
+
+    if hasattr(cog, 'song_request_wait'):
+        seconds = cog.song_request_wait(guild_id)
+        if seconds:
+            raise HTTPException(429, cog.song_request_message(guild_id, seconds),
+                                headers={'Retry-After': str(seconds)})
 
     ok, detail = await cog.start_playlist(
         guild, channel, playlist["tracks"], settings.get("volume")

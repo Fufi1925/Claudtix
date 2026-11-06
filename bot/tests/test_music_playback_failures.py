@@ -207,7 +207,9 @@ class PlaybackFailures(unittest.IsolatedAsyncioTestCase):
         track=song();self.player.current=track;self.player.autoplay=wavelink.AutoPlayMode.enabled
         await self.cog.on_wavelink_track_start(NS(player=self.player,track=track))
         self.cog.display_player_embed.assert_not_awaited()
-        self.cog._set_voice_status.assert_not_awaited()
+        loading_status = self.cog._set_voice_status.await_args.args[1]
+        self.assertIn('Startet:', loading_status)
+        self.assertNotIn('Spielt:', loading_status)
         await self.cog.on_wavelink_player_update(NS(player=self.player,connected=True,position=500))
         self.cog.display_player_embed.assert_awaited_once()
         await self.cog.on_wavelink_player_update(NS(player=self.player,connected=True,position=1000))
@@ -230,7 +232,7 @@ class PlaybackFailures(unittest.IsolatedAsyncioTestCase):
         del self.cog.display_player_embed
         message=NS(channel=self.ctx.channel,edit=AsyncMock())
         self.ctx.send.return_value=message
-        with patch('cogs.commands.music.MusicControlView',return_value=object()):
+        with patch('cogs.commands.music.MusicControlView',return_value=MagicMock()):
             await self.cog.display_player_embed(self.player,song(),self.ctx)
             await self.cog.display_player_embed(self.player,song('soundcloud'),self.ctx)
         self.ctx.send.assert_awaited_once();message.edit.assert_awaited_once()

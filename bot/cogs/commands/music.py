@@ -34,9 +34,12 @@ import logging
 from typing import cast
 import asyncio
 import time
+import math
+import threading
 from utils.Tools import *
 from utils.cv2 import CV2, build_container, CV2Embed
 from utils.bootstrap import quieten_libraries
+VOICE_MUSIC_EMOJI = "<a:music:1530375370006593779>"
 track_histories = {}
 import re
 from utils.config import *
@@ -138,7 +141,12 @@ class SearchResultView(LayoutView):
 
             if self.ctx.voice_client is not None and not isinstance(self.ctx.voice_client, wavelink.Player):
                 return await interaction.response.send_message("Der Bot betreut gerade den Support-Warteraum.", ephemeral=True)
+            existing = self.ctx.voice_client
+            if existing is not None and existing.channel.id != self.ctx.author.voice.channel.id:
+                return await interaction.response.send_message("Join the same voice channel as the player.", ephemeral=True)
             await interaction.response.defer()
+            if not await self.ctx.cog._song_request(interaction=interaction):
+                return
             vc, problem = await self.ctx.cog._connect_to(self.ctx.author.voice.channel, move=False)
             if vc is None:
                 await interaction.followup.send(problem, ephemeral=True)
@@ -162,6 +170,7 @@ class MusicControlView(LayoutView):
         super().__init__(timeout=None)
         self.player = player
         self.ctx = ctx
+        self._cloudtix_guild_id = getattr(getattr(player, "guild", None), "id", None)
         self._build_ui(track, autoplay)
 
     def _build_ui(self, track=None, autoplay=False):
@@ -229,7 +238,7 @@ class MusicControlView(LayoutView):
         self.add_item(container)
 
     async def interaction_check(self, interaction: discord.Interaction) -> bool:
-        if not self.ctx.voice_client or not self.player.playing:
+        if self.ctx.voice_client is not self.player or not self.player.playing:
             await interaction.response.send_message("I'm not currently playing this anymore.", ephemeral=True)
             return False
         if interaction.user in self.ctx.voice_client.channel.members:
@@ -248,6 +257,8 @@ class MusicControlView(LayoutView):
         await interaction.response.defer()
         guild_id = interaction.guild.id
         if guild_id in track_histories and len(track_histories[guild_id]) > 1:
+            if not await self.ctx.cog._song_request(interaction=interaction):
+                return
             track_histories[guild_id].pop()
             previous_track = track_histories[guild_id][-1]
             async with self.ctx.cog._queue_lock(self.player):
@@ -258,23 +269,16 @@ class MusicControlView(LayoutView):
 
     async def _cb_pause(self, interaction):
         await interaction.response.defer()
-        if self.player.paused:
-            await self.player.pause(False)
-            try:
-                await self.player.channel.edit(status=f"{ICONS_PAUSE} Playing: {self.player.current.title}")
-            except (discord.Forbidden, discord.HTTPException, TypeError, AttributeError):
-                pass
-            await interaction.followup.send(f"Resumed by **{interaction.user.display_name}**.")
-        elif self.player.playing:
-            await self.player.pause(True)
-            try:
-                await self.player.channel.edit(status=f"{ICONS_PAUSE} Paused: {self.player.current.title}")
-            except (discord.Forbidden, discord.HTTPException, TypeError, AttributeError):
-                pass
-            await interaction.followup.send(f"Paused by **{interaction.user.display_name}**.")
+        paused = not self.player.paused
+        await self.player.pause(paused)
+        await self.ctx.cog.refresh_player(self.player)
+        await interaction.followup.send(f"{'Paused' if paused else 'Resumed'} by **{interaction.user.display_name}**.", ephemeral=True)
 
     async def _cb_skip(self, interaction):
         await interaction.response.defer()
+        if not await self.ctx.cog._song_request(interaction=interaction):
+            return
+        await self.ctx.cog._set_voice_status(self.player, None)
         self.player._cloudtix_manual_skip = True
         if self.player.autoplay == wavelink.AutoPlayMode.enabled:
             await self.player.stop()
@@ -310,12 +314,7 @@ class MusicControlView(LayoutView):
     async def _cb_stop(self, interaction):
         await interaction.response.defer()
         if self.player:
-            voice_channel = self.player.channel
-            if voice_channel:
-                try:
-                    await voice_channel.edit(status=None)
-                except (discord.Forbidden, discord.HTTPException, TypeError, AttributeError):
-                    pass
+            await self.ctx.cog._set_voice_status(self.player, None)
             self.player._cloudtix_queue_generation = getattr(self.player, '_cloudtix_queue_generation', 0) + 1
             self.ctx.cog._recovery_snapshots.pop(self.player.guild.id, None)
             self.player.queue.clear()
@@ -328,6 +327,8 @@ class MusicControlView(LayoutView):
         await interaction.response.defer()
         if self.player.playing:
             new_position = min(self.player.position + 10000, self.player.current.length)
+            if new_position >= self.player.current.length and not await self.ctx.cog._song_request(interaction=interaction):
+                return
             await self.player.seek(new_position)
             await interaction.followup.send("Forwarded 10 seconds.", ephemeral=True)
         else:
@@ -336,6 +337,8 @@ class MusicControlView(LayoutView):
     async def _cb_replay(self, interaction):
         await interaction.response.defer()
         if self.player.playing:
+            if not await self.ctx.cog._song_request(interaction=interaction):
+                return
             await self.player.seek(0)
             await interaction.followup.send("Replaying the current track.", ephemeral=True)
         else:
@@ -422,6 +425,10 @@ class Music(commands.Cog):
         self._recovery_tasks = {}
         self._recovery_snapshots = {}
         self._stats_warned = {}
+        self._song_requests = {}
+        self._song_request_lock = threading.Lock()
+        self._panel_tasks = set()
+        self._status_players = {}
 
     async def cog_check(self, ctx):
         if ctx.voice_client is not None and not isinstance(ctx.voice_client, wavelink.Player):
@@ -437,7 +444,7 @@ class Music(commands.Cog):
 
     async def cog_unload(self):
         tasks = [task for task in (self._inactivity_task, *self._fill_tasks,
-                                  *self._recovery_tasks.values()) if task is not None]
+                                  *self._recovery_tasks.values(), *getattr(self, "_panel_tasks", ())) if task is not None]
         for task in tasks:
             task.cancel()
         await asyncio.gather(*tasks, return_exceptions=True)
@@ -598,6 +605,7 @@ class Music(commands.Cog):
                 try:
                     if getattr(player, "paused", False):
                         await player.pause(False)
+                        await self.refresh_player(player)
                 except Exception:
                     pass
             return
@@ -620,6 +628,7 @@ class Music(commands.Cog):
                 try:
                     if getattr(player, "paused", False):
                         await player.pause(False)
+                        await self.refresh_player(player)
                 except Exception:
                     pass
             return
@@ -649,6 +658,7 @@ class Music(commands.Cog):
                     player, "paused", False
                 ):
                     await player.pause(True)
+                    await self.refresh_player(player)
                     self._paused_empty.add(guild_id)
             except Exception:
                 pass
@@ -675,6 +685,7 @@ class Music(commands.Cog):
         """Verbindung trennen und im Textkanal Bescheid sagen."""
 
         try:
+            await self._set_voice_status(player, None)
             await player.disconnect(force=True)
         except Exception:
             return
@@ -860,6 +871,8 @@ class Music(commands.Cog):
                     recovered.autoplay = pending['autoplay']
                     recovered._cloudtix_recovering = False
                     if pending['track'] is not None and pending['ctx'] is not None:
+                        recovered._cloudtix_music_inactive = False
+                        await self._sync_voice_status(recovered)
                         try: await self.display_player_embed(recovered, pending['track'], pending['ctx'])
                         except discord.HTTPException: pass
                     self._recovery_snapshots.pop(guild_id, None)
@@ -977,26 +990,185 @@ class Music(commands.Cog):
         ))
         return False
 
-    async def _set_voice_status(self, player, status: str | None):
-        channel = getattr(player, "channel", None)
+    SONG_REQUEST_SECONDS = 10.0
+    PANEL_BUMP_SECONDS = 1.0
+
+    def song_request_wait(self, guild_id):
+        """Reserve before the first await; commands, buttons and API share it."""
+        if not hasattr(self, '_song_request_lock'):
+            self._song_request_lock = threading.Lock()
+        with self._song_request_lock:
+            if not hasattr(self, '_song_requests'):
+                self._song_requests = {}
+            now = time.monotonic()
+            until = self._song_requests.get(guild_id, 0)
+            if until > now:
+                return max(1, math.ceil(until - now))
+            self._song_requests = {key: value for key, value in self._song_requests.items() if value > now}
+            self._song_requests[guild_id] = now + self.SONG_REQUEST_SECONDS
+            return 0
+
+    def song_request_message(self, guild_id, seconds):
+        if guild_locale.language(guild_id) == 'de':
+            return f"Bitte warte noch {seconds} Sekunden. Zwischen Musikanfragen oder Titelwechseln liegen mindestens 10 Sekunden."
+        return f"Please wait {seconds} seconds. Music requests and manual track changes are limited to once every 10 seconds."
+
+    async def _song_request(self, ctx=None, interaction=None):
+        guild_id = getattr(interaction, 'guild_id', None) if interaction else ctx.guild.id
+        seconds = self.song_request_wait(guild_id)
+        if not seconds:
+            return True
+        text = self.song_request_message(guild_id, seconds)
+        if interaction:
+            # All callers acknowledge the interaction before doing any I/O.
+            await interaction.followup.send(text, ephemeral=True)
+        else:
+            await ctx.send(view=CV2(text))
+        return False
+
+    async def _set_voice_status(self, player, status: str | None, *, channel=None):
+        if status is None:
+            player._cloudtix_music_inactive = True
+        channel = channel or getattr(player, "channel", None)
         if not channel:
             return
+        if not hasattr(self, '_status_players'):
+            self._status_players = {}
+        guild_id = getattr(getattr(player, 'guild', None), 'id', None)
+        if guild_id is not None:
+            self._status_players[guild_id] = player
+        status = status[:500] if status else None
+        player._cloudtix_desired_status = (channel.id, status)
+        lock = getattr(player, '_cloudtix_status_lock', None)
+        if lock is None:
+            lock = player._cloudtix_status_lock = asyncio.Lock()
+        async with lock:
+            desired = (channel.id, status)
+            if player._cloudtix_desired_status != desired:
+                return  # A newer pause, stop or song already superseded this request.
+            if getattr(player, '_cloudtix_sent_status', None) == desired:
+                return
+            try:
+                await channel.edit(status=status)
+            except (discord.Forbidden, discord.HTTPException, TypeError, AttributeError):
+                return
+            player._cloudtix_sent_status = desired
+
+    async def _sync_voice_status(self, player):
+        track = getattr(player, 'current', None)
+        if (track is None or not getattr(player, 'connected', True)
+                or getattr(player, '_cloudtix_playback_blocked', False)
+                or getattr(player, '_cloudtix_music_inactive', False)):
+            await self._set_voice_status(player, None)
+            return
+        german = guild_locale.language(getattr(getattr(player, 'guild', None), 'id', None)) == 'de'
+        label = ('Pausiert' if german else 'Paused') if getattr(player, 'paused', False) else ('Spielt' if german else 'Playing')
+        await self._set_voice_status(player, f"{VOICE_MUSIC_EMOJI} {label}: {track.title}")
+
+    async def refresh_player(self, player):
+        await self._sync_voice_status(player)
+        track, ctx = getattr(player, 'current', None), getattr(player, 'ctx', None)
+        if track is not None and ctx is not None and not getattr(player, '_cloudtix_music_inactive', False):
+            await self.display_player_embed(player, track, ctx)
+
+    @staticmethod
+    def _panel_is_below(message, channel):
         try:
-            await channel.edit(status=status)
+            return int(getattr(channel, 'last_message_id', None) or 0) <= int(message.id)
+        except (TypeError, ValueError, AttributeError):
+            return True
+
+    async def display_player_embed(self, player, track, ctx, autoplay=False, *, move=False):
+        lock = getattr(player, '_cloudtix_panel_lock', None)
+        if lock is None:
+            lock = player._cloudtix_panel_lock = asyncio.Lock()
+        async with lock:
+            if getattr(player, '_cloudtix_music_inactive', False):
+                return
+            track = getattr(player, 'current', None) or track
+            if track is None:
+                return
+            view = MusicControlView(player, ctx, track, autoplay)
+            message = getattr(player, '_cloudtix_music_panel', None)
+            same_channel = message is not None and getattr(message, 'channel', None) == getattr(ctx, 'channel', None)
+            previous_view = getattr(player, '_cloudtix_music_view', None)
+            if same_channel and not move and self._panel_is_below(message, ctx.channel):
+                try:
+                    await message.edit(view=view)
+                    player._cloudtix_music_view = view
+                    if previous_view is not None:
+                        previous_view.stop()
+                    return
+                except discord.NotFound:
+                    pass
+            # Send first: a failed send must not destroy the existing controls.
+            replacement = await ctx.send(view=view)
+            player._cloudtix_music_panel = replacement
+            player._cloudtix_music_view = view
+            if message is not None:
+                try:
+                    await message.delete()
+                except (discord.NotFound, discord.Forbidden, discord.HTTPException):
+                    pass
+            if previous_view is not None:
+                previous_view.stop()
+
+    @commands.Cog.listener()
+    async def on_message(self, message):
+        guild = getattr(message, 'guild', None)
+        player = getattr(guild, 'voice_client', None)
+        panel = getattr(player, '_cloudtix_music_panel', None)
+        if (panel is None or getattr(player, '_cloudtix_music_inactive', False)
+                or getattr(panel, 'channel', None) != getattr(message, 'channel', None)
+                or message.id <= panel.id):
+            return
+        player._cloudtix_panel_dirty = True
+        player._cloudtix_panel_after = max(getattr(player, '_cloudtix_panel_after', 0), message.id)
+        pending = getattr(player, '_cloudtix_panel_task', None)
+        if pending is not None and not pending.done():
+            return
+        async def maintain_panel():
+            try:
+                while getattr(player, '_cloudtix_panel_dirty', False):
+                    player._cloudtix_panel_dirty = False
+                    await asyncio.sleep(self.PANEL_BUMP_SECONDS)
+                    ctx, track = getattr(player, 'ctx', None), getattr(player, 'current', None)
+                    if ctx is None or track is None or getattr(player, '_cloudtix_music_inactive', False):
+                        return
+                    current_panel = getattr(player, '_cloudtix_music_panel', None)
+                    if current_panel is not None and current_panel.id >= player._cloudtix_panel_after:
+                        return
+                    # Coalesce all messages received while this task was waiting.
+                    player._cloudtix_panel_dirty = False
+                    await self.display_player_embed(player, track, ctx, move=True,
+                        autoplay=player.autoplay == wavelink.AutoPlayMode.enabled)
+            except (discord.Forbidden, discord.HTTPException):
+                pass
+        task = player._cloudtix_panel_task = asyncio.create_task(maintain_panel())
+        if not hasattr(self, '_panel_tasks'):
+            self._panel_tasks = set()
+        self._panel_tasks.add(task)
+        task.add_done_callback(self._panel_tasks.discard)
+
+    @commands.Cog.listener("on_voice_state_update")
+    async def music_clear_voice_status(self, member, before, after):
+        """Discord moves/disconnects also clear the channel the bot just left."""
+        if (getattr(member, 'id', None) != getattr(getattr(self.client, 'user', None), 'id', None)
+                or before.channel is None or before.channel == after.channel):
+            return
+        player = getattr(self, '_status_players', {}).pop(member.guild.id, None)
+        if player is not None:
+            active = not getattr(player, '_cloudtix_music_inactive', False)
+            await self._set_voice_status(player, None, channel=before.channel)
+            self._status_players.pop(member.guild.id, None)
+            if after.channel is not None and active:
+                player._cloudtix_music_inactive = False
+                await self._sync_voice_status(player)
+            return
+        try:
+            await before.channel.edit(status=None)
         except (discord.Forbidden, discord.HTTPException, TypeError, AttributeError):
             pass
-
-
-    async def display_player_embed(self, player, track, ctx, autoplay=False):
-        view = MusicControlView(player, ctx, track, autoplay)
-        message = getattr(player, '_cloudtix_music_panel', None)
-        if message is not None and getattr(message, 'channel', None) == getattr(ctx, 'channel', None):
-            try:
-                await message.edit(view=view)
-                return
-            except discord.NotFound:
-                pass
-        player._cloudtix_music_panel = await ctx.send(view=view)
 
     PLAY_START_TIMEOUT = 12.0
     PLAY_SETTLE_SECONDS = 1.0
@@ -1065,6 +1237,7 @@ class Music(commands.Cog):
         after a load failure. All attempts share one player lock and panel.
         """
         player._cloudtix_manual_skip = False
+        await self._set_voice_status(player, None)
         if lavalink_config.legacy_mode():
             # Historical Wavelink path: hand the node's track directly to the
             # player. No local provider matching, login flow or progress gate.
@@ -1074,6 +1247,8 @@ class Music(commands.Cog):
             await player.play(track)
             if getattr(player, '_cloudtix_playback_blocked', False):
                 return False
+            player._cloudtix_music_inactive = False
+            await self._sync_voice_status(player)
             if ctx is not None:
                 await self.display_player_embed(player, track, ctx)
             return True
@@ -1281,11 +1456,17 @@ class Music(commands.Cog):
             return
         if getattr(player, '_cloudtix_recovering', False): return
         reason = getattr(payload, 'reason', 'finished')
-        if reason in ('replaced', 'cleanup'):
+        if reason == 'replaced':
+            return
+        if reason == 'cleanup':
+            current = getattr(player, 'current', None)
+            if current is None or current == payload.track:
+                await self._set_voice_status(player, None)
             return
         state = getattr(player, '_cloudtix_play_attempt', None)
         if state and not self._same_attempt(state, payload.track):
             return  # Late event from a replaced provider/previous song.
+        await self._set_voice_status(player, None)
         if reason == 'loadFailed' or (state and state['waiting'] and reason == 'finished'):
             await self._playback_failed(payload)
             return
@@ -1334,6 +1515,7 @@ class Music(commands.Cog):
                     # ausdruecklich eingeschaltet war.
                     return
 
+            await self._set_voice_status(player, None)
             await player.disconnect()
 
             if ctx is None:
@@ -1360,6 +1542,12 @@ class Music(commands.Cog):
         # Checked before connecting: wavelink resolves the node inside
         # Player.__init__, so connect() raises before we could catch it.
         if not await self.require_music(ctx):
+            return
+        existing = ctx.voice_client
+        if existing is not None and existing.channel.id != ctx.author.voice.channel.id:
+            await ctx.send(view=CV2("You must be connected to the same voice channel to play."))
+            return
+        if not await self._song_request(ctx=ctx):
             return
         spotify = None
         if (not lavalink_config.legacy_mode() or spotify_catalogue.credentials()) and spotify_public.reference(query):
@@ -1519,7 +1707,6 @@ class Music(commands.Cog):
     @commands.command(name="play", aliases=['p'], usage="play <query>", help="Plays a song or playlist.")
     @blacklist_check()
     @ignore_check()
-    @commands.cooldown(1, 3, commands.BucketType.user)
     async def play(self, ctx: commands.Context, *, query: str):
         
         await self.play_source(ctx, query)
@@ -1652,7 +1839,7 @@ class Music(commands.Cog):
 
         if vc and vc.playing and not vc.paused:
             await vc.pause(True)
-            await self._set_voice_status(vc, f"{ZMUSICPAUSE} Paused: {vc.current.title}")
+            await self.refresh_player(vc)
             await ctx.send(view=CV2(f"Paused by {ctx.author.mention}."))
         else:
             await ctx.send(view=CV2(f"{WARNING}   Nothing is playing or already paused."))
@@ -1673,7 +1860,7 @@ class Music(commands.Cog):
 
         if vc and vc.paused:
             await vc.pause(False)
-            await self._set_voice_status(vc, f"{MUSIC_ALT1} Playing: {vc.current.title}")
+            await self.refresh_player(vc)
             await ctx.send(view=CV2(f"Resumed by {ctx.author.mention}."))
         else:
             await ctx.send(view=CV2("Player is not paused."))
@@ -1681,7 +1868,6 @@ class Music(commands.Cog):
     @commands.command(name="skip", usage="skip", help="Skips the current song.")
     @blacklist_check()
     @ignore_check()
-    @commands.cooldown(1, 3, commands.BucketType.user)
     async def skip(self, ctx: commands.Context):
         vc = ctx.voice_client
         if not vc or not vc.playing:
@@ -1692,6 +1878,9 @@ class Music(commands.Cog):
             await ctx.send(view=CV2(f"{WARNING} You need to be in the same voice channel as me to use this command."))
             return
 
+        if not await self._song_request(ctx=ctx):
+            return
+        await self._set_voice_status(vc, None)
         vc._cloudtix_manual_skip = True
         if vc.autoplay == wavelink.AutoPlayMode.enabled:
             await vc.stop()
@@ -1825,7 +2014,6 @@ class Music(commands.Cog):
     @commands.command(name="replay", usage="replay", help="Replays the current song.")
     @blacklist_check()
     @ignore_check()
-    @commands.cooldown(1, 3, commands.BucketType.user)
     async def replay(self, ctx: commands.Context):
         vc = ctx.voice_client
 
@@ -1838,6 +2026,8 @@ class Music(commands.Cog):
             return
 
         if vc and vc.playing:
+            if not await self._song_request(ctx=ctx):
+                return
             await vc.seek(0)
             await ctx.send(view=CV2("Replaying the current track."))
         else:
@@ -1879,6 +2069,7 @@ class Music(commands.Cog):
         if vc:
             vc._cloudtix_queue_generation = getattr(vc, '_cloudtix_queue_generation', 0) + 1
             self._recovery_snapshots.pop(ctx.guild.id, None)
+            await self._set_voice_status(vc, None)
             await vc.disconnect()
             await ctx.send(view=CV2("Disconnected from the voice channel."))
         else:
@@ -1904,6 +2095,8 @@ class Music(commands.Cog):
 
         track = vc.current
         target_position = int(track.length * (percentage / 100))  
+        if target_position >= track.length and not await self._song_request(ctx=ctx):
+            return
         await vc.seek(target_position)
 
         await ctx.send(view=CV2(f"Seeked to {percentage}% of the current track."))
@@ -1915,7 +2108,8 @@ class Music(commands.Cog):
             return
         if lavalink_config.legacy_mode():
             track = payload.track
-            await self._set_voice_status(player, f"{MUSIC_ALT1} Playing: {track.title}")
+            player._cloudtix_music_inactive = False
+            await self._sync_voice_status(player)
             history = track_histories.setdefault(player.guild.id, [])
             if not history or history[-1] != track:
                 history.append(track)
@@ -1933,6 +2127,9 @@ class Music(commands.Cog):
                      'waiting': False, 'recovering': False, 'native': True, 'sources': set()}
             player._cloudtix_play_attempt = state
         state['started'].set()
+        if payload.track == getattr(player, 'current', None):
+            label = 'Startet' if guild_locale.language(player.guild.id) == 'de' else 'Starting'
+            await self._set_voice_status(player, f"{VOICE_MUSIC_EMOJI} {label}: {payload.track.title}")
         track = payload.track
         guild_id = player.guild.id
 
@@ -1967,7 +2164,8 @@ class Music(commands.Cog):
         state = getattr(player, '_cloudtix_play_attempt', None)
         if state and state['started'].is_set() and not state['failed'].is_set() and not state['progress'].is_set() and self._same_attempt(state, player.current):
             state['progress'].set()
-            await self._set_voice_status(player, f"{MUSIC_ALT1} Playing: {state['track'].title}")
+            player._cloudtix_music_inactive = False
+            await self._sync_voice_status(player)
             if state.get('native') and state['ctx'] is not None:
                 try:
                     await self.display_player_embed(player, state['track'], state['ctx'], autoplay=player.autoplay == wavelink.AutoPlayMode.enabled)
@@ -2023,6 +2221,7 @@ class Music(commands.Cog):
                 player = await channel.connect(cls=partial(wavelink.Player, nodes=[chosen]),
                                                timeout=self.CONNECT_TIMEOUT, self_deaf=True)
             self.mark_joined(guild.id)
+            await self._set_voice_status(player, None)
             return player, None
         except Exception as error:
             logging.getLogger('cloudtix.music').warning('event=voice_connect node=%s guild=%s error=%s',
@@ -2286,6 +2485,7 @@ class Music(commands.Cog):
             try:
                 if getattr(player, "paused", False):
                     await player.pause(False)
+                    await self.refresh_player(player)
             except Exception:
                 pass
 
@@ -2340,6 +2540,7 @@ class Music(commands.Cog):
                     player, "paused", False
                 ):
                     await player.pause(True)
+                    await self.refresh_player(player)
                     self._paused_empty.add(guild.id)
             except Exception:
                 pass
