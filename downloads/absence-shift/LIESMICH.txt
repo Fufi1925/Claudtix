@@ -1,0 +1,17 @@
+CloudTIX – Abmeldungen mit Schichten verknüpfen
+Quellstand: e54b8eaf9e266d272b20b573a9bdcae80f657ecc
+
+1. CloudTIX-Infynix-Starterpaket.zip entpacken.
+2. start.py auf dem MAIN-BOT-SERVER nach /home/container/start.py hochladen und ersetzen.
+3. MAIN_FILE bleibt start.py. Main-Bot neu starten.
+4. Server-Dashboard → Abmeldung → Konfiguration öffnen.
+5. Schicht bei Abmeldung auf abwesend setzen (Kostenlos) einschalten und speichern.
+
+Abmelden setzt eine bereits laufende Schicht auf Abwesend. Wieder da setzt
+dieselbe Schicht fort. Abwesenheitszeit zählt nicht als Dienstzeit. Manuelle
+Pausen bleiben erhalten. Ohne vorherige Schicht wird keine gestartet.
+Musik-/Lavalink-Server, Variablen und Anmeldung beibehalten.
+
+89 Backend- und 11 Hosting-Tests bestanden. TypeScript und Desktop-Browser
+geprüft. PC-Vergleiche enthalten nur synthetische Testdaten, keine Live-Daten.
+Das Starterpaket enthält keine Zugangsdaten oder persönlichen Datenbanken.
