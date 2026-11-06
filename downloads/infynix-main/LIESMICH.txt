@@ -1,0 +1,18 @@
+CloudTIX Main-Starterpaket – Musiksteuerung
+Quellstand: a00eec320c9aa10ad0e24b264caba30795b777db
+
+1. ZIP entpacken.
+2. Auf dem MAIN-BOT-SERVER /home/container/start.py durch diese start.py ersetzen.
+3. MAIN_FILE bleibt start.py.
+4. Main-Bot neu starten.
+
+Neu: korrekter Kanalstatus bei Pause/Fortsetzen/Titelwechsel/Ende,
+originaler animierter Kopfhörer-Emoji, aktives Panel immer wieder unten
+und gemeinsame Zehn-Sekunden-Sperre für Musikanfragen und Titelwechsel.
+Pause, Fortsetzen und Stopp bleiben ohne zusätzliche Wartezeit bedienbar.
+
+Musikserver-Konfiguration, Anmeldung und Variablen beibehalten.
+Das Paket enthält keine persönlichen Zugangsdaten oder Datenbanken.
+157 Backend- und 25 Hosting-Tests bestanden, darunter 21 neue Regressionen.
+Quellupdate offline gegen fünf Vorgängerstände geprüft.
+Keine neue Live-Steuerung in Discord und keine Live-Spotify-Playlistprüfung.
