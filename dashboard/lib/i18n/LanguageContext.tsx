@@ -6,6 +6,7 @@ import { translateDashboardDom } from "./dom-translations";
 import { startDomTranslations } from "./dom-observer";
 import { validLanguage } from "./browser-language";
 import { notifyLocaleChange } from "./locale";
+import { isLocalizedPublicPath } from "@/lib/public-seo";
 
 interface LanguageContextType {
   language: Language;
@@ -45,15 +46,20 @@ export function LanguageProvider({ children, initialLanguage = "en" }: { childre
   const setLanguage = useCallback((lang: Language) => {
     setLanguageState(lang);
     const url = new URL(window.location.href);
-    if (url.searchParams.has("lang")) {
+    const publicPage = isLocalizedPublicPath(url.pathname);
+    if (publicPage || url.searchParams.has("lang")) {
       url.searchParams.set("lang", lang);
-      window.history.replaceState(window.history.state, "", url);
+      if (publicPage && lang === "en") url.searchParams.delete("lang");
+      if (!publicPage) window.history.replaceState(window.history.state, "", url);
     }
     try { localStorage.setItem("language", lang); } catch {}
     document.cookie = `website-language=${lang}; Path=/; Max-Age=31536000; SameSite=Lax${location.protocol === "https:" ? "; Secure" : ""}`;
     document.documentElement.lang = lang;
     notifyLocaleChange();
     translateDashboardDom(lang);
+    // Public guides are server-rendered: navigate so visible copy, metadata and
+    // canonical all switch together. Dashboard state keeps its existing flow.
+    if (publicPage) window.location.assign(url.href);
   }, []);
 
   const t = (key: TranslationKey): string => {

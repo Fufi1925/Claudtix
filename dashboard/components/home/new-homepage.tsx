@@ -35,6 +35,7 @@ import { brandAsset } from "@/lib/brand";
 import { useLanguage } from "@/lib/i18n/LanguageContext";
 import { WEBSITE_REDUCED_MOTION_QUERY } from "@/lib/website-motion";
 import { INVITE_URL } from "@/components/site-nav";
+import { localizedPublicPath } from "@/lib/public-seo";
 import { SUPPORT_INVITE } from "@/lib/legal";
 import { HomepageCloudy } from "./homepage-cloudy";
 import styles from "./new-homepage.module.css";
@@ -114,7 +115,7 @@ const FEATURES = [
       "Ticket-Panels, Übernahme, Transkripte und Support-Warteraum. Ein klarer Ablauf vom ersten Hallo bis zum gelösten Fall.",
       "Ticket panels, claiming, transcripts and a support queue. A clear flow from the first hello to a resolved case.",
     ],
-    href: "/docs#ticket-ki",
+    href: "/features/tickets",
     wide: true,
   },
   {
@@ -128,7 +129,7 @@ const FEATURES = [
       "AutoMod, Anti-Nuke und Verifizierung. Du legst fest, was auf deinen Server gehört.",
       "AutoMod, Anti-Nuke and verification. You decide what belongs on your server.",
     ],
-    href: "/docs#verifizierung",
+    href: "/features/moderation",
     wide: false,
   },
   {
@@ -139,7 +140,7 @@ const FEATURES = [
       "Musik, Playlists und temporäre Sprachkanäle für eure gemeinsamen Momente.",
       "Music, playlists and temporary voice channels for your moments together.",
     ],
-    href: "/docs#einrichten",
+    href: "/features/music",
     wide: false,
   },
   {
@@ -1102,14 +1103,14 @@ export function NewHomepage() {
             <ArrowRight size={13} />
           </Link>
           <h1 id="new-home-title">
-            {copy("Dein Server.", "Your server.")}
+            CloudTIX.
             <br />
-            <span>{copy("Nur weitergedacht.", "Reimagined.")}</span>
+            <span>{copy("Dein Discord-Bot.", "Your Discord bot.")}</span>
           </h1>
           <p>
             {copy(
-              "Support, Sicherheit und dein Team. Ein Bot, der alles zusammenbringt. Ein Dashboard, das sich nach dir anfühlt.",
-              "Support, security and your team. One bot that brings it all together. One dashboard that feels like you.",
+              "Tickets, Moderation, Musik und dein Team. CloudTIX bringt deinen Discord-Server zusammen – mit einem Dashboard, das sich nach dir anfühlt.",
+              "Tickets, moderation, music and your team. CloudTIX brings your Discord server together with a dashboard that feels like you.",
             )}
           </p>
           <div className={styles.heroActions}>
@@ -1312,13 +1313,14 @@ export function NewHomepage() {
               "Schalte ein, was du brauchst. Lass aus, was du nicht brauchst. CloudTIX passt zu deinem Server – nicht andersherum.",
               "Turn on what you need. Leave off what you don't. CloudTIX fits your server, not the other way around.",
             )}
+            {" "}<Link href={localizedPublicPath("/features", language)} className="underline underline-offset-4">{copy("Alle Funktionen und Einrichtung", "All features and setup guides")}</Link>
           </p>
         </div>
         <div className={styles.featureGrid}>
           {FEATURES.map((feature, i) => (
             <Link
               key={feature.tag[0]}
-              href={feature.href}
+              href={localizedPublicPath(feature.href, language)}
               className={styles.feature}
               data-wide={feature.wide}
               data-reveal

@@ -1,4 +1,4 @@
-import { linkPreviewMetadata } from "@/lib/link-preview-metadata";
+import { publicPageMetadata } from "@/lib/public-page-metadata";
 import { previewBySlug } from "@/lib/link-previews";
 import React from "react";
 import { PremiumBoostLegal } from "@/components/premium-boost-legal";
@@ -20,7 +20,7 @@ import {
 // as missing however the deployment is configured.
 export const dynamic = "force-dynamic";
 
-export const metadata = linkPreviewMetadata(previewBySlug("terms")!);
+export async function generateMetadata() { return publicPageMetadata(previewBySlug("terms")!); }
 
 /**
  * Terms of service.

@@ -1,8 +1,8 @@
 import { HoneypotLiveStats } from "@/components/honeypot-live-stats";
-import { linkPreviewMetadata } from "@/lib/link-preview-metadata";
+import { publicPageMetadata } from "@/lib/public-page-metadata";
 import { previewBySlug } from "@/lib/link-previews";
 
-export const metadata = linkPreviewMetadata(previewBySlug("honeypot")!);
+export async function generateMetadata() { return publicPageMetadata(previewBySlug("honeypot")!); }
 
 export default function Page() {
   return <HoneypotLiveStats />;

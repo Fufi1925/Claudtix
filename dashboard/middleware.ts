@@ -309,7 +309,16 @@ export default async function middleware(request: NextRequest, event: any) {
   const previewPage = previewByPath(pathname) || (mirrorSlug ? previewBySlug(mirrorSlug) : undefined);
   const pageHeaders = new Headers(request.headers);
   pageHeaders.delete("x-cloudtix-public-page");
+  pageHeaders.delete("x-cloudtix-public-language");
   if (previewPage) pageHeaders.set("x-cloudtix-public-page", previewPage.slug);
+  if (previewPage && !previewPage.protected) {
+    const requestedLanguage = request.nextUrl.searchParams.get("lang");
+    // The query wins over preferences; crawlers and visitors see the same translation.
+    const language = requestedLanguage === "de" || requestedLanguage === "en"
+      ? requestedLanguage
+      : request.cookies.get("website-language")?.value === "de" ? "de" : "en";
+    pageHeaders.set("x-cloudtix-public-language", language);
+  }
 
   // Crawlers get generic public copy; authenticated pages are never rendered.
   // Spoofing the UA does not grant access to dashboard or account data.

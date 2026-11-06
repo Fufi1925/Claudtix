@@ -2,12 +2,12 @@ import Link from "next/link";
 import { ArrowLeft, ArrowUpRight, FileText, Mail, MapPin, MessageCircle, UserRound } from "lucide-react";
 import { SiteNav } from "@/components/site-nav";
 import { PublicPageHeading } from "@/components/public-page-art";
-import { linkPreviewMetadata } from "@/lib/link-preview-metadata";
+import { publicPageMetadata } from "@/lib/public-page-metadata";
 import { previewBySlug } from "@/lib/link-previews";
 import { ADDRESS, DISCORD_CONTACT_NAME, DISCORD_CONTACT_URL, EMAIL, OPERATOR, RESPONSIBLE } from "@/lib/legal";
 import styles from "./imprint.module.css";
 
-export const metadata = linkPreviewMetadata(previewBySlug("imprint")!);
+export async function generateMetadata() { return publicPageMetadata(previewBySlug("imprint")!); }
 
 export default function ImprintPage() {
   return (

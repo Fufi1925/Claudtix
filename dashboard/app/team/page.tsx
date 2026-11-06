@@ -1,5 +1,5 @@
 import { PublicCopy, PublicTeamText, TeamRoleDetails } from "@/components/public-copy";
-import { linkPreviewMetadata } from "@/lib/link-preview-metadata";
+import { publicPageMetadata } from "@/lib/public-page-metadata";
 import { previewBySlug } from "@/lib/link-previews";
 import React from "react";
 import Link from "next/link";
@@ -11,7 +11,7 @@ import { publicTeam, teamActivity } from "@/lib/public-team";
 import { SUPPORT_INVITE } from "@/lib/legal";
 import { backendApiBaseUrl, backendFetch } from "@/lib/backend-url";
 
-export const metadata = linkPreviewMetadata(previewBySlug("team")!);
+export async function generateMetadata() { return publicPageMetadata(previewBySlug("team")!); }
 
 // Rendered per request rather than at build time: the avatars are
 // fetched from the running bot, which is not up while the image builds.

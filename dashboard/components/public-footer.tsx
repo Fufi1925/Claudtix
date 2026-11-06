@@ -138,6 +138,7 @@ export function PublicFooter({ supportInvite, email }: { supportInvite: string; 
       [copy("Alle Befehle", "All commands"), "/commands"],
     ] },
     { title: copy("Ressourcen", "Resources"), links: [
+      [copy("Funktionen & Einrichtung", "Features & setup"), "/features"],
       [copy("Dokumentation", "Documentation"), "/docs"],
       ["FAQ", "/#faq"],
       [copy("Systemstatus", "System status"), "/status"],

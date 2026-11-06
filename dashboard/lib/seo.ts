@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { BRAND, brandAsset } from "@/lib/brand";
 import type { LinkPreviewPage } from "@/lib/link-previews";
 import { websiteOrigin } from "@/lib/website";
+import { publicPageCopy, publicPageUrl, type PublicLanguage } from "@/lib/public-seo";
 
 export const NO_INDEX: Metadata["robots"] = {
   index: false,
@@ -22,16 +23,19 @@ export const PUBLIC_ROBOTS: Metadata["robots"] = {
 };
 
 /** Public descriptions only. No account, server or live statistics enter SEO. */
-export function publicPageStructuredData(page: LinkPreviewPage) {
+export function publicPageStructuredData(page: LinkPreviewPage, language: PublicLanguage = "en") {
   if (page.protected) return null;
   const origin = websiteOrigin();
   const home = new URL("/", origin).href;
+  const copy = publicPageCopy(page, language);
+  const pageUrl = publicPageUrl(page.path, language);
   const organizationId = `${home}#organization`;
   const graph: Record<string, unknown>[] = [
     {
       "@type": "Organization",
       "@id": organizationId,
       name: BRAND,
+      alternateName: "CloudTIX Bot",
       url: home,
       logo: {
         "@type": "ImageObject",
@@ -44,23 +48,36 @@ export function publicPageStructuredData(page: LinkPreviewPage) {
       "@type": "WebSite",
       "@id": `${home}#website`,
       name: BRAND,
+      alternateName: "CloudTIX Bot",
       url: home,
-      description:
-        "Discord-Bot und Dashboard für Tickets, Moderation und Community-Verwaltung.",
+      description: language === "de"
+        ? "Discord-Bot und Dashboard für Tickets, Moderation, Musik und Teamverwaltung."
+        : "Discord bot and dashboard for tickets, moderation, music and team management.",
       inLanguage: ["de", "en"],
       publisher: { "@id": organizationId },
     },
   ];
+  graph.push({
+    "@type": "Service", "@id": `${home}#discord-bot`, name: "CloudTIX Bot",
+    serviceType: "Discord bot", url: home, provider: { "@id": organizationId },
+  }, {
+    "@type": "WebPage", "@id": `${pageUrl}#webpage`, url: pageUrl,
+    name: copy.title, description: copy.description, inLanguage: language,
+    isPartOf: { "@id": `${home}#website` }, about: { "@id": `${home}#discord-bot` },
+  });
   if (page.path !== "/") {
     graph.push({
       "@type": "BreadcrumbList",
       itemListElement: [
-        { "@type": "ListItem", position: 1, name: BRAND, item: home },
+        { "@type": "ListItem", position: 1, name: BRAND, item: publicPageUrl("/", language) },
+        ...(page.path.startsWith("/features/") ? [{
+          "@type": "ListItem", position: 2, name: language === "de" ? "Funktionen" : "Features", item: publicPageUrl("/features", language),
+        }] : []),
         {
           "@type": "ListItem",
-          position: 2,
-          name: page.label,
-          item: new URL(page.path, origin).href,
+          position: page.path.startsWith("/features/") ? 3 : 2,
+          name: copy.label,
+          item: pageUrl,
         },
       ],
     });

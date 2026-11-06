@@ -1,7 +1,7 @@
-import { linkPreviewMetadata } from "@/lib/link-preview-metadata";
+import { publicPageMetadata } from "@/lib/public-page-metadata";
 import { previewBySlug } from "@/lib/link-previews";
 
-export const metadata = linkPreviewMetadata(previewBySlug("commands")!);
+export async function generateMetadata() { return publicPageMetadata(previewBySlug("commands")!); }
 
 export default function CommandsLayout({
   children,

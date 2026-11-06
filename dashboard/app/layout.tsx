@@ -18,7 +18,7 @@ import { MaintenanceAccessLease } from "@/components/maintenance-access-lease";
 import type { Metadata, Viewport } from "next";
 import { websiteOrigin } from "@/lib/website";
 import { cookies, headers } from "next/headers";
-import type { Language } from "@/lib/i18n/translations";
+import { websiteLanguage } from "@/lib/i18n/server-language";
 import { brandAsset, normalisiereMarke } from "@/lib/brand";
 import "./globals.css";
 import "@/components/cloudy/cloudy.css";
@@ -87,7 +87,7 @@ export async function generateMetadata(): Promise<Metadata> {
   if (maintenanceOn() && !readBypassToken((await cookies()).get(BYPASS_COOKIE)?.value)) return { ...baseMetadata, title: "Wartung · CloudTIX", robots: NO_INDEX };
   const page = previewBySlug((await headers()).get("x-cloudtix-public-page") || "");
   return page
-    ? { ...baseMetadata, ...linkPreviewMetadata(page) }
+    ? { ...baseMetadata, ...linkPreviewMetadata(page, await websiteLanguage()) }
     : baseMetadata;
 }
 
@@ -115,13 +115,13 @@ export default async function RootLayout({
   const maintenance = maintenanceOn();
   const access = maintenance ? readBypassToken(jar.get(BYPASS_COOKIE)?.value) : null;
   const locked = maintenance && !access;
-  const language: Language = jar.get("website-language")?.value === "de" ? "de" : "en";
+  const language = await websiteLanguage();
   const previewPage = locked ? undefined : previewBySlug(
     (await headers()).get("x-cloudtix-public-page") || "",
   );
   const preview = previewPage ? await pageComponentEmbed(previewPage) : null;
   const structuredData = previewPage
-    ? publicPageStructuredData(previewPage)
+    ? publicPageStructuredData(previewPage, language)
     : null;
   return (
     <html

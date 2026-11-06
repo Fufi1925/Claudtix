@@ -1,7 +1,7 @@
 import { IdeasList } from "@/components/ideas-system";
-import { linkPreviewMetadata } from "@/lib/link-preview-metadata";
+import { publicPageMetadata } from "@/lib/public-page-metadata";
 import { previewBySlug } from "@/lib/link-previews";
-export const metadata = linkPreviewMetadata(previewBySlug("ideas")!);
+export async function generateMetadata() { return publicPageMetadata(previewBySlug("ideas")!); }
 export const dynamic = "force-dynamic";
 export default function Page() {
   return <IdeasList />;

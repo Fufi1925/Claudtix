@@ -1,8 +1,8 @@
-import { linkPreviewMetadata } from "@/lib/link-preview-metadata";
+import { publicPageMetadata } from "@/lib/public-page-metadata";
 import { previewBySlug } from "@/lib/link-previews";
 import { StatusLive } from "@/components/status-live";
 
-export const metadata = linkPreviewMetadata(previewBySlug("status")!);
+export async function generateMetadata() { return publicPageMetadata(previewBySlug("status")!); }
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
 

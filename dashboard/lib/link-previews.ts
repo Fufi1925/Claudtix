@@ -1,3 +1,5 @@
+import { PUBLIC_FEATURES } from "@/lib/public-feature-content";
+
 /** Public descriptions only; never include account or private server data. */
 export const LINK_PREVIEW_VERSION = "20261030public";
 
@@ -24,9 +26,29 @@ export type LinkPreviewPage = {
   stats?: "bot" | "commands";
   buttons: PreviewButton[];
   protected?: boolean;
+  translations?: { en?: { title: string; description: string; label: string } };
+  /** Reuse an existing public image; guides do not generate new media. */
+  imageSlug?: string;
 };
 
 export const LINK_PREVIEW_PAGES: LinkPreviewPage[] = [
+  {
+    slug: "features", path: "/features", label: "Funktionen",
+    title: "CloudTIX Discord Bot: Funktionen & Einrichtung",
+    description: "Entdecke CloudTIX für Discord: Tickets, Moderation, Teamverwaltung und Musik. Verständliche Anleitungen zur Einrichtung, mit Voraussetzungen und Grenzen.",
+    translations: { en: { title: "CloudTIX Discord Bot: Features & Setup", description: "Explore CloudTIX for Discord: tickets, moderation, team management and music. Practical setup guides with requirements and limitations.", label: "Features" } },
+    highlights: ["Tickets", "Moderation", "Team", "Musik"], imageSlug: "home",
+    image: { heading: "Dein Discord-Bot.", caption: "Funktionen und Einrichtung.", icon: "book", accent: "#b8b8b8", layout: "cards" },
+    buttons: [{ label: "Funktionen ansehen", destination: "/features", icon: "book" }, { label: "Dashboard öffnen", destination: "/dashboard", icon: "settings" }],
+  },
+  ...PUBLIC_FEATURES.map((feature): LinkPreviewPage => ({
+    slug: `features-${feature.slug}`, path: `/features/${feature.slug}`, label: feature.label.de,
+    title: feature.title.de, description: feature.description.de,
+    translations: { en: { title: feature.title.en, description: feature.description.en, label: feature.label.en } },
+    highlights: [feature.label.de, "Einrichtung"], imageSlug: "home",
+    image: { heading: feature.label.de, caption: "CloudTIX für deinen Discord-Server.", icon: "book", accent: "#b8b8b8", layout: "document" },
+    buttons: [{ label: "Anleitung lesen", destination: `/features/${feature.slug}`, icon: "book" }, { label: "Dashboard öffnen", destination: "/dashboard", icon: "settings" }],
+  })),
   {
     slug: "growth",
     path: "/growth",
@@ -712,5 +734,5 @@ export function previewByPath(path: string): LinkPreviewPage | undefined {
 export function previewImagePath(page: LinkPreviewPage): string {
   return page.slug === "premium"
     ? `/premium/opengraph-image?v=${LINK_PREVIEW_VERSION}`
-    : `/link-preview/${page.slug}/image?v=${LINK_PREVIEW_VERSION}`;
+    : `/link-preview/${page.imageSlug || page.slug}/image?v=${LINK_PREVIEW_VERSION}`;
 }
