@@ -1,0 +1,28 @@
+CloudTIX – Abwesenheitsrolle und moderne Ticketnachrichten
+Quellstand: a9e51a99d9250942310e7c1c0f7c106537ffa25c
+
+1. CloudTIX-Infynix-Starterpaket.zip entpacken.
+2. start.py auf dem MAIN-BOT-SERVER nach /home/container/start.py hochladen und ersetzen.
+3. MAIN_FILE bleibt start.py. Main-Bot neu starten.
+4. Dashboard → Abmeldung → Konfiguration → Abwesenheitsrolle wählen und speichern.
+
+Die Abwesenheitsrolle ist kostenlos. Abmelden vergibt sie; Wieder da und Ablauf
+entfernen nur Rollen, die diese Automatik selbst vergeben hat. Bereits vorhandene
+Rollen bleiben erhalten. Bot benötigt Rollen verwalten und eine höhere Bot-Rolle.
+Verwaltete Rollen sowie Verwaltungs-/Moderationsrollen sind ausgeschlossen.
+
+Ticketstandardkarten, Schließen/Wiederöffnen, Transkript-DMs und Feedback sind
+kompakter und grau mit eigenen Emojis. Neue Nachrichten verwenden den neuen Stil;
+bereits veröffentlichte alte Nachrichten werden nicht massenhaft überschrieben.
+Beim Löschen bleibt eine aktualisierte Components-v2-Karte statt zusätzlichem
+Plain Text. Ohne Transkript-DM keine DM; ein aktiviertes Server-Archiv bleibt.
+Ohne DM und Archiv wird kein Transkript erstellt. Speicherfehler erhalten den Kanal.
+
+Keine neuen Variablen. Musik-/Lavalink-Server unverändert lassen.
+HTML-Vorschauen und Bilder werden nur auf ausdrücklichen Wunsch erstellt.
+
+165 Tests und 15 Untertests bestanden; TypeScript, BFF-Zugriff und Browser geprüft.
+Starter mit 258 Laufzeitdateien gegen sieben frühere Quellstände je zweimal offline
+angewendet: Quellen stimmen, Python kompiliert, synthetische private Daten,
+Konfiguration und Musik-Anmeldung erhalten. Keine produktiven Rollen, DMs oder
+Tickets für Tests verändert. Dieses Paket enthält keine Zugangsdaten/Datenbanken.

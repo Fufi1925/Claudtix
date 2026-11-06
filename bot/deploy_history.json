@@ -1,6 +1,12 @@
 {
  "commits": [
   {
+   "commit": "a9e51a99d9250942310e7c1c0f7c106537ffa25c",
+   "at": "1793972089",
+   "subject": "HTML-Vorschauen und Bilder nur noch ausdrücklich angefordert erstellen",
+   "body": "Die neue Nutzerpräferenz in AGENTS.md dauerhaft festhalten: keine automatischen\nHTML-Vorschauen, Vorher-/Nachher-Bilder oder Bildpakete. Normale funktionale\nBrowserprüfungen ohne Aufnahmen bleiben möglich. Bei ausdrücklichem Bildwunsch\nweiter PC als Standard und tatsächliche Vorstände/gleiche Testbedingungen.\n\nKeine bereits lokal vorbereiteten Vorschau-/Bildpakete veröffentlichen. Die\nAbwesenheitsrollen-/Ticket-Veröffentlichung liefert nur die benötigte Main-\nStartdatei und Anleitung. Auslieferungsdokumentation entsprechend angepasst.\nUnveröffentlichte Komponentenbeispiele aus dem Review-Ordner entfernt und\nüberflüssige Leerzeile im Test bereinigt; kein Bot-/Dashboard-Laufzeitcode geändert.\nVorherige Funktionsprüfung bleibt gültig: 165 Tests und 15 Untertests sowie\nTypeScript/BFF/Browser. Kein zusätzlicher Live-Test für diese Dokumentänderung.\n\n```diff\n- Website-Änderungen sollten automatisch Vorher-/Nachher-Bilder erhalten.\n+ HTML-Vorschauen und Bilder nur auf ausdrücklichen Nutzerwunsch.\n+ Main-Starter und Funktionsupdate ohne zusätzliche Vorschau-/Bilddownloads liefern.\n```"
+  },
+  {
    "commit": "c832510ad261fe396882cf0ff6c2403fda2354be",
    "at": "1793972001",
    "subject": "Kostenlose Abwesenheitsrolle und kompakte graue Ticketkarten ergänzen",
