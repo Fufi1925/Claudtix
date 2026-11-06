@@ -1,0 +1,23 @@
+CloudTIX Main-Bot · Sonderabmeldungen · fb2d67ce
+
+1. ZIP entpacken und ausschließlich start.py auf dem Main-Bot-Server als
+   /home/container/start.py hochladen; vorhandene Startdatei ersetzen.
+2. MAIN_FILE bleibt start.py. Vorhandene Variablen unverändert lassen.
+3. Main-Bot neu starten. Keine Dateien auf dem Musik-/Lavalink-Server ändern.
+4. Dashboard → Server → Abmeldungen → Sonderabmeldungen einstellen.
+   Grenze (einschließlich), Freigabekanal und bis zu fünf Rollen wählen.
+   Zuerst den normalen Abmeldekanal einrichten, falls noch nicht vorhanden.
+
+Ausstehend: keine Abwesenheitsrolle, Schichtpause oder aktive Abmeldung.
+Genehmigung startet die gesamte beantragte Dauer. Ablehnung beendet die Anfrage.
+Bestehende Status-DM und Anfragekarte werden bearbeitet, einmalige Antwort mit Ping.
+Keine neue Variable nötig. Bestehende Daten und Musikzugangsdaten bleiben erhalten.
+Das Quellupdate ist eingebettet. Native Laufzeit bleibt auf bestehendem Pin.
+
+Geprüft: 130 Python-/Hosting-Tests und 13 Untertests, Datenschutz, TypeScript,
+sechs Dashboard-Zugriffstests und funktionale Browserprüfung ohne Bilder/HTML.
+Offline-Update gegen neun frühere Stände jeweils zweimal ausgeführt, alle
+261 Quellhashes geprüft; synthetische Konfiguration, Daten und Musik-Auth erhalten.
+Kein Live-Discord-Test oder Infynix-Neustart durch den Agenten.
+
+Quelle: https://github.com/Fufi1925/Claudtix/commit/fb2d67cecb3f39dbaab3b5821d15ace7a0e8b76a

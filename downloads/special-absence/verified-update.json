@@ -1,0 +1,72 @@
+{
+  "commit": "fb2d67cecb3f39dbaab3b5821d15ace7a0e8b76a",
+  "runtime_files": 261,
+  "patch_bytes": 1108940,
+  "patch_sha256": "4e26dafabd7fc3cd7ac135ff5cb2f08a796ccc405766aae976df3935812a4511",
+  "no_live_bot_start": true,
+  "results": [
+    {
+      "base": "a9e51a99d9250942310e7c1c0f7c106537ffa25c",
+      "offline_update_twice": true,
+      "all_source_hashes_match": true,
+      "python_compiles": true,
+      "private_configuration_data_and_music_auth_preserved": true
+    },
+    {
+      "base": "c832510ad261fe396882cf0ff6c2403fda2354be",
+      "offline_update_twice": true,
+      "all_source_hashes_match": true,
+      "python_compiles": true,
+      "private_configuration_data_and_music_auth_preserved": true
+    },
+    {
+      "base": "f7bee8539a80345ec320e2f3b52a09125f540a12",
+      "offline_update_twice": true,
+      "all_source_hashes_match": true,
+      "python_compiles": true,
+      "private_configuration_data_and_music_auth_preserved": true
+    },
+    {
+      "base": "bc1e4e4645e40a2ccc22d7100601090e2ea97f9d",
+      "offline_update_twice": true,
+      "all_source_hashes_match": true,
+      "python_compiles": true,
+      "private_configuration_data_and_music_auth_preserved": true
+    },
+    {
+      "base": "e54b8eaf9e266d272b20b573a9bdcae80f657ecc",
+      "offline_update_twice": true,
+      "all_source_hashes_match": true,
+      "python_compiles": true,
+      "private_configuration_data_and_music_auth_preserved": true
+    },
+    {
+      "base": "a00eec320c9aa10ad0e24b264caba30795b777db",
+      "offline_update_twice": true,
+      "all_source_hashes_match": true,
+      "python_compiles": true,
+      "private_configuration_data_and_music_auth_preserved": true
+    },
+    {
+      "base": "3dc79ed79fbbcb08ba83103e7b0841880da82402",
+      "offline_update_twice": true,
+      "all_source_hashes_match": true,
+      "python_compiles": true,
+      "private_configuration_data_and_music_auth_preserved": true
+    },
+    {
+      "base": "99425e144c9ef9f2bd837e4db074f7bf2a4588d6",
+      "offline_update_twice": true,
+      "all_source_hashes_match": true,
+      "python_compiles": true,
+      "private_configuration_data_and_music_auth_preserved": true
+    },
+    {
+      "base": "a184d82dc9e49e1fdcb1d32efbf8ee013820bac6",
+      "offline_update_twice": true,
+      "all_source_hashes_match": true,
+      "python_compiles": true,
+      "private_configuration_data_and_music_auth_preserved": true
+    }
+  ]
+}
