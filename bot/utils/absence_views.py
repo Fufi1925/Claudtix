@@ -5,9 +5,18 @@ from utils import application_emojis, guild_locale
 from utils.advertising_banner import FOOTER, ATTACHMENT_URL
 
 
-REVISION = "absence-chat-v3-role"
+REVISION = "absence-chat-v4-special"
 
 ERRORS = {
+    'special_pending':('Du hast bereits eine ausstehende Sonderabmeldung. Bitte warte auf die Entscheidung.','You already have a pending special-absence request. Please wait for the decision.'),
+    'special_not_ready':('Die Freigabe für Sonderabmeldungen ist noch nicht vollständig eingerichtet. Bitte melde dich beim Team.','Special-absence approval setup is incomplete. Please contact the team.'),
+    'special_permission':('Nur Mitglieder mit einer eingestellten Freigaberolle dürfen entscheiden.','Only members holding a configured reviewer role may decide.'),
+    'special_self':('Du darfst deine eigene Sonderabmeldung nicht selbst genehmigen oder ablehnen.','You cannot approve or reject your own special-absence request.'),
+    'special_decided':('Über diese Anfrage wurde bereits entschieden. Nutze den aktuellen Status.','This request has already been decided. Check the current status.'),
+    'special_missing':('Diese Sonderabmeldung ist nicht verfügbar.','This special-absence request is unavailable.'),
+    'special_reason_required':('Bitte gib einen Ablehnungsgrund an.','Please provide a rejection reason.'),
+    'special_reviewers_required':('Für offene Sonderabmeldungen muss mindestens eine Freigaberolle erhalten bleiben.','Pending requests require at least one reviewer role.'),
+    'special_invalid':('Bitte überprüfe die Angaben zur Sonderabmeldung.','Please check the special-absence details.'),
     "disabled": ("Das Abmeldesystem ist deaktiviert.", "The absence system is disabled."),
     "old_panel": ("Bitte verwende das aktuelle Abmeldepanel auf diesem Server.", "Please use the current absence panel in this server."),
     "reason_required": ("Bitte gib einen Grund an. Öffne das Formular gegebenenfalls erneut.", "Please provide a reason. Reopen the form if needed."),
@@ -70,6 +79,7 @@ class AbsencePanel(discord.ui.LayoutView):
         if config["ask_duration"]: prompts.append(t("Dauer angeben – z. B. 2d oder 3 Stunden", "Provide a duration — e.g. 2d or 3 hours"))
         else: prompts.append(t("Ohne feste Dauer – bis du wieder da bist", "No fixed duration — until you return"))
         if config.get("absent_role_id"):prompts.append(t("Abwesenheitsrolle bis zur Rückkehr", "Absence role until you return"))
+        if config.get('special_approval_enabled'):prompts.append(t(f"Ab {config['special_threshold_days']} Tagen: Freigabe als Sonderabmeldung",f"From {config['special_threshold_days']} days: special-absence approval required"))
         box.add_item(discord.ui.Separator())
         box.add_item(discord.ui.TextDisplay(f"### {icon['info']} "+t("Deine Abmeldung","Your absence")+"\n"+"\n".join(f"• {item}" for item in prompts)))
         if moved or not config["enabled"]:
@@ -87,6 +97,8 @@ class AbsencePanel(discord.ui.LayoutView):
             disclosure=t("-# Chat-Log aktiv: Mitglied, Grund und Dauer werden in diesem Kanal veröffentlicht. Du erhältst zusätzlich eine DM.", "-# Chat log enabled: member, reason and duration are posted in this channel. You also receive a DM.")
         else:
             disclosure=t("-# Bestätigung per DM · Gründe sehen nur du und Server-Verwalter im Dashboard.", "-# Confirmation by DM · reasons are visible only to you and server managers in the dashboard.")
+        if config.get('special_approval_enabled'):
+            disclosure=t('-# Sonderanfragen mit Grund und Dauer werden dem Freigabeteam gezeigt. Status per DM.','-# Special requests, reasons and duration are shown to the approval team. Status sent by DM.')
         box.add_item(discord.ui.TextDisplay(disclosure))
         if banner:
             box.add_item(discord.ui.Separator())
@@ -121,6 +133,7 @@ def confirmation(row, guild_name, language, event="started", *, role_pending=Fal
     titles={"started":t("Du bist abgemeldet","You are marked absent"),
         "returned":t("Willkommen zurück","Welcome back"),
         "expired":t("Deine Abmeldung ist abgelaufen","Your absence has ended")}
+    if row.get('is_special'):titles={key:t('Sonderabmeldung · ','Special absence · ')+value for key,value in titles.items()}
     descriptions={"started":t("Deine Auszeit ist eingetragen. Dein Team kann deine Verfügbarkeit im Dashboard sehen.","Your time away is recorded. Your team can check your availability in the dashboard."),
         "returned":t("Schön, dass du wieder da bist. Deine Abmeldung ist beendet.","Good to have you back. Your absence is now closed."),
         "expired":t("Der eingetragene Zeitraum ist vorbei. Du wirst nicht mehr als abgemeldet geführt.","Your scheduled time away is over. You are no longer listed as absent.")}
@@ -141,7 +154,8 @@ def chat_log(row,language):
     icon=symbols();t=lambda de,en:tr(language,de,en)
     name=discord.utils.escape_mentions(discord.utils.escape_markdown(row.get('user_name','')))
     box=discord.ui.Container(accent_colour=discord.Colour(0x737373))
-    box.add_item(discord.ui.TextDisplay(f"## {icon['away']} {t('Abmeldung erfasst','Absence recorded')}"))
+    title=t('Sonderabmeldung genehmigt','Special absence approved') if row.get('is_special') else t('Abmeldung erfasst','Absence recorded')
+    box.add_item(discord.ui.TextDisplay(f"## {icon['away']} {title}"))
     box.add_item(discord.ui.TextDisplay(f"{icon['person']} **{t('Mitglied','Member')}:** <@{row['user_id']}>"+(f" · {name}" if name else '')))
     box.add_item(discord.ui.Separator())
     box.add_item(discord.ui.TextDisplay(timing(row,language)))

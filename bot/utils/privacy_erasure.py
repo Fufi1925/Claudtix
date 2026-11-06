@@ -247,6 +247,7 @@ def subject_export(user_id: str) -> dict[str, Any]:
             "db/ticket.db", "ticket_ai_coaching", "user_id=?", (uid,)
         ),
         "absence_entries": _export_rows("db/absences.db", "absence_entries", "user_id=?", (uid,)),
+        "absence_special_requests": _export_rows("db/absences.db", "absence_special_requests", "user_id=? OR decided_by=?", (uid,uid)),
         "absence_audit": _export_rows("db/absences.db", "absence_audit", "user_id=? OR actor_id=?", (uid,uid)),
         "absence_chat_logs": _export_rows("db/absences.db", "absence_chat_logs", "user_id=?", (uid,)),
         "absence_notifications": _export_rows("db/absences.db", "absence_notifications", "user_id=?", (uid,)),
@@ -339,7 +340,7 @@ def subject_export(user_id: str) -> dict[str, Any]:
         {"key": "lookup_activity", "label": "Lookup-Ereignisverlauf und Verifizierungen", "count": len(datasets["lookup_activity"]) + len(datasets["verification_history"]), "purpose": "Kontosupport und Herkunft aufgezeichneter Ereignisse; keine IPs oder Zugangsdaten"},
         {"key": "partnerships", "label": "Partnerschaftsaktionen", "count": len(datasets["partnership_requests"]) + len(datasets["partnership_audit"]), "purpose": "Eigene Anfragen und Entscheidungen zwischen Servern"},
         {"key": "rp_assistant", "label": "RP-Assistent", "count": sum(len(datasets[k]) for k in ("rp_profiles", "rp_claims", "rp_events", "rp_knowledge", "rp_audit", "rp_reimport_blocks")), "purpose": "Roblox-Zuordnungen, RP-Beobachtungen, Quellen und Schutz vor erneutem Einlesen"},
-        {"key": "absences", "label": "Abmeldungen und Rückkehr", "count": len(datasets["absence_entries"]) + len(datasets["absence_audit"]) + len(datasets["absence_notifications"]) + len(datasets["absence_chat_logs"]), "purpose": "Eigene Abmeldungen, Gründe und Zustellstatus der Bestätigungen"},
+        {"key": "absences", "label": "Abmeldungen und Rückkehr", "count": len(datasets["absence_special_requests"]) + len(datasets["absence_entries"]) + len(datasets["absence_audit"]) + len(datasets["absence_notifications"]) + len(datasets["absence_chat_logs"]), "purpose": "Eigene Abmeldungen, Gründe und Zustellstatus der Bestätigungen"},
         {"key": "dashboard_login", "label": "Dashboard-Profil und Anmeldezeitpunkte", "count": len(datasets["dashboard_login"]), "purpose": "Anmeldung und Kontosicherheit"},
         {"key": "account_preferences", "label": "Persönliche Einstellungen", "count": len(datasets["account_preferences"]), "purpose": "Sprache, Darstellung, bevorzugte Startseite und Cloudy-Einstellungen"},
         {"key": "account_sessions", "label": "Geräte und Sitzungen", "count": len(datasets["account_sessions"]), "purpose": "Sicherheitswarnungen; keine IP-Adressen"},
@@ -529,6 +530,8 @@ def erase_subject(user_id: str, username: str = "") -> dict[str, int]:
 
     result["absence_chat_logs"] = _delete("db/absences.db", "absence_chat_logs", "user_id=?", (uid,))
     result["absence_notifications"] = _delete("db/absences.db", "absence_notifications", "user_id=?", (uid,))
+    result["absence_special_requests"] = _delete("db/absences.db", "absence_special_requests", "user_id=?", (uid,))
+    result["absence_special_reviewer"] = _update("db/absences.db", "absence_special_requests", "UPDATE absence_special_requests SET decided_by='',decision_note='' WHERE decided_by=?", (uid,))
     result["absence_entries"] = _delete("db/absences.db", "absence_entries", "user_id=?", (uid,))
     result["absence_audit_actor"] = _update("db/absences.db", "absence_audit", "UPDATE absence_audit SET actor_id='' WHERE actor_id=?", (uid,))
     result["absence_audit_user"] = _update("db/absences.db", "absence_audit", "UPDATE absence_audit SET user_id=NULL WHERE user_id=?", (uid,))

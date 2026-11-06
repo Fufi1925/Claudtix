@@ -1,0 +1,14 @@
+........................................................... [ 45%]
+.......................................................................  [100%]
+=============================== warnings summary ===============================
+../scratch/cloudtix-pc-python312/lib/python3.12/site-packages/discord/player.py:30
+  /workspace/scratch/cloudtix-pc-python312/lib/python3.12/site-packages/discord/player.py:30: DeprecationWarning: 'audioop' is deprecated and slated for removal in Python 3.13
+    import audioop
+
+bot/tests/test_absences.py::AbsenceTests::test_runtime_chat_posts_even_when_dm_is_blocked_and_default_panel_warns
+bot/tests/test_absences.py::AbsenceTests::test_runtime_chat_posts_even_when_dm_is_blocked_and_default_panel_warns
+  /workspace/Claudtix-partnerships/bot/tests/test_absences.py:600: DeprecationWarning: label is deprecated, use discord.ui.Label instead.
+    self.assertIn('sichtbar',form.reason.label);form.stop()
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+130 passed, 3 warnings, 13 subtests passed in 63.52s (0:01:03)

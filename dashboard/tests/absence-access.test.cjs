@@ -38,6 +38,8 @@ test('per-server dashboard access is sufficient without Discord management right
   assert.equal((await request()).status,200);
   assert.equal((await request([],'PUT',{enabled:true})).status,200);
   assert.equal((await request(['panel'],'POST',{})).status,200);
+  assert.equal((await request(['special'],'GET')).status,200);
+  assert.equal((await request(['special'],'PUT',{enabled:true,reviewer_role_ids:[gid]})).status,200);
   assert.equal((await request(['entries',rid,'end'],'POST',{})).status,200);
   for(const call of calls){
    const headers=new Headers(call.options.headers);
@@ -59,6 +61,8 @@ test('bans and forged guild proofs cannot manufacture dashboard access',async()=
 test('only known routes, JSON and same-origin writes are forwarded',async()=>{
  calls=[];
  assert.equal((await request(['unknown'])).status,404);
+ assert.equal((await request(['special'],'POST',{})).status,404);
+ assert.equal((await request(['special',rid,'approve'],'POST',{})).status,404);
  assert.equal((await request(['requests',rid,'delete'],'POST',{})).status,404);
  assert.equal((await request(['requests','invalid','accept'],'POST',{})).status,404);
  assert.equal((await request(['panel'],'POST',{}, {origin:'https://attacker.test'})).status,403);

@@ -83,6 +83,10 @@ with tempfile.TemporaryDirectory() as tmp:
     ])
     make("db/absences.db", [
         ("CREATE TABLE absence_entries(id TEXT,user_id TEXT,reason TEXT)", ()),
+        ("CREATE TABLE absence_special_requests(id TEXT,user_id TEXT,reason TEXT,decided_by TEXT,decision_note TEXT)", ()),
+        ("INSERT INTO absence_special_requests VALUES('mine-special',?,'my special reason','888','Decision')", (uid,)),
+        ("INSERT INTO absence_special_requests VALUES('reviewed-other','999','reviewed reason',?,'my decision note')", (uid,)),
+        ("INSERT INTO absence_special_requests VALUES('unrelated','777','unrelated special reason','888','Other decision')", ()),
         ("CREATE TABLE absence_notifications(id TEXT,user_id TEXT)", ()),
         ("CREATE TABLE absence_chat_logs(entry_id TEXT,user_id TEXT)", ()),
         ("INSERT INTO absence_chat_logs VALUES('mine',?)", (uid,)),
@@ -96,6 +100,7 @@ with tempfile.TemporaryDirectory() as tmp:
     ])
     exported = privacy.subject_export(uid)
     check("absence export contains only own reasons and events", [row["id"] for row in exported["data"]["absence_entries"]] == ["mine"] and "other private absence reason" not in json.dumps(exported) and len(exported["data"]["absence_notifications"]) == 1 and [row["entry_id"] for row in exported["data"]["absence_chat_logs"]] == ["mine"])
+    check("special requests export is limited to applicant or reviewer involvement", {r['id'] for r in exported['data']['absence_special_requests']} == {'mine-special','reviewed-other'} and 'unrelated special reason' not in json.dumps(exported))
     check("partnership export is scoped to the acting account", [row["id"] for row in exported["data"]["partnership_requests"]] == ["own"] and [row["id"] for row in exported["data"]["partnership_audit"]] == [1])
     check("personal coaching export excludes other accounts", "my private coaching chat" in json.dumps(exported) and "another account's chat" not in json.dumps(exported))
 
@@ -111,6 +116,7 @@ with tempfile.TemporaryDirectory() as tmp:
     check("approved request completes", result and result["status"] == "completed")
     check("absence reasons and queued DMs are deleted for the subject", one("db/absences.db", "SELECT count(*) FROM absence_entries WHERE user_id=?", (uid,)) == (0,) and one("db/absences.db", "SELECT count(*) FROM absence_notifications") == (0,) and one("db/absences.db", "SELECT count(*) FROM absence_chat_logs WHERE user_id=?", (uid,)) == (0,) and one("db/absences.db", "SELECT entry_id FROM absence_chat_logs") == ("other",))
     check("absence audit identities are removed and other users remain", one("db/absences.db", "SELECT user_id,actor_id FROM absence_audit WHERE id=1") == (None,"") and one("db/absences.db", "SELECT reason FROM absence_entries WHERE id='other'") == ("other private absence reason",))
+    check("special applicant data is deleted and reviewer identity is anonymised", one("db/absences.db","SELECT count(*) FROM absence_special_requests WHERE user_id=?",(uid,)) == (0,) and one("db/absences.db","SELECT decided_by,decision_note FROM absence_special_requests WHERE id='reviewed-other'") == ('',''))
     check("partnership actors are anonymised without ending server partnerships", one("db/partnerships.db", "SELECT created_by,state FROM partnership_requests WHERE id='own'") == ("", "active") and one("db/partnerships.db", "SELECT actor_id FROM partnership_audit WHERE id=1") == ("",))
     check("other partnership actors remain untouched", one("db/partnerships.db", "SELECT created_by FROM partnership_requests WHERE id='other'") == ("999",) and one("db/partnerships.db", "SELECT actor_id FROM partnership_audit WHERE id=2") == ("999",))
     check("dashboard profile is deleted", one("db/admin_config.db", "SELECT COUNT(*) FROM dashboard_logins")[0] == 0)

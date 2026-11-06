@@ -1,0 +1,30 @@
+  ok   absence export contains only own reasons and events 
+  ok   special requests export is limited to applicant or reviewer involvement 
+  ok   partnership export is scoped to the acting account 
+  ok   personal coaching export excludes other accounts 
+  ok   request starts in undo window 
+  ok   wrong account cannot cancel 
+  ok   the owner can cancel within ten seconds 
+  ok   approved request completes 
+  ok   absence reasons and queued DMs are deleted for the subject 
+  ok   absence audit identities are removed and other users remain 
+  ok   special applicant data is deleted and reviewer identity is anonymised 
+  ok   partnership actors are anonymised without ending server partnerships 
+  ok   other partnership actors remain untouched 
+  ok   dashboard profile is deleted 
+  ok   cookie link is deleted 
+  ok   personal preferences are deleted 
+  ok   personal coaching chat is erased 
+  ok   other accounts and shared server facts remain 
+  ok   application is retained without personal fields 
+  ok   premium is revoked and pseudonymised 
+  ok   a deleted account cannot repeat its trial 
+  ok   XP and message activity remain 
+  ok   security bans remain 
+  ok   completed audit no longer stores raw Discord id 
+  ok   Fufi receives one Discord DM after the undo window 
+  ok   restart recovery worker exists 
+  ok   only global admins may decide 
+  ok   admin dashboard contains the review tab 
+
+0 failures

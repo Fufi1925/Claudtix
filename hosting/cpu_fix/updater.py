@@ -221,6 +221,9 @@ CPU_FILES.update(['bot/utils/claudex_conversation.py'])
 # Complete ticket presentation and durable absence-role integration.
 CPU_FILES.update(['bot/utils/absence_roles.py', 'bot/utils/absence_views.py', 'bot/utils/ticket_cards.py', 'bot/utils/ticket_interactions.py', 'bot/utils/ticket_settings.py', 'bot/utils/ticket_notify.py', 'bot/cogs/commands/ticket.py', 'bot/cogs/commands/ticket_workflow.py', 'bot/cogs/commands/ticket_feedback.py'])
 
+# Approval-gated special absences.
+CPU_FILES.update(['bot/utils/absence_special_store.py', 'bot/utils/absence_special_views.py', 'bot/utils/absence_special_delivery.py'])
+
 def cpu_apply_bytes(project, payload, expected):
     if hashlib.sha256(payload).hexdigest()!=expected:raise ValueError('CPU-Update-Pruefsumme falsch.')
     files={}

@@ -207,6 +207,7 @@ async function authorize(
       scope === "rp-assistant" && rest.length === 3 && collection === "profiles" && /^[1-9][0-9]{16,19}$/.test(requestId || "") && request.method === "PUT" ||
       scope === "rp-assistant" && rest.length === 4 && collection === "profiles" && /^[1-9][0-9]{16,19}$/.test(requestId || "") && action === "remove" && request.method === "POST" ||
       scope === "rp-assistant" && rest.length === 4 && collection === "sources" && /^[1-9][0-9]{16,19}$/.test(requestId || "") && action === "sample" && request.method === "GET" ||
+      scope === "absences" && rest.length === 2 && collection === "special" && ["GET","PUT"].includes(request.method) ||
       scope === "absences" && rest.length === 2 && collection === "panel" && request.method === "POST" ||
       scope === "absences" && rest.length === 4 && collection === "entries" && /^[a-f0-9]{32}$/.test(requestId || "") && action === "end" && request.method === "POST" ||
       scope === "partnerships" && rest.length === 2 && collection === "requests" && request.method === "POST" ||

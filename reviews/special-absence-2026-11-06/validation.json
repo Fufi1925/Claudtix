@@ -1,0 +1,11 @@
+{
+  "backend_and_hosting_tests": 130,
+  "subtests": 13,
+  "privacy_failures": 0,
+  "typescript_no_emit": "passed",
+  "dashboard_access_tests": 6,
+  "browser": "actual components with synthetic API, German/English, no screenshots or HTML exports",
+  "live_discord_test": false,
+  "live_host_restart": false,
+  "react_review": "No new dependencies; labeled controls; scoped API; save guard; timed refresh with abort/cleanup; maximum five roles enforced in UI and API."
+}

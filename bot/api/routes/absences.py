@@ -73,6 +73,19 @@ class Action(BaseModel):
     actor: str | None = None
 
 
+class SpecialSettings(BaseModel):
+    model_config=ConfigDict(extra='forbid',strict=True)
+    enabled: bool=False
+    threshold_days: int=Field(default=3,ge=1,le=365)
+    channel_id: str|None=None
+    reviewer_role_ids: list[str]=Field(default_factory=list,max_length=5)
+    allow_self_approval: bool=False
+    require_rejection_reason: bool=False
+    request_title: str=Field(default='',max_length=100)
+    request_text: str=Field(default='',max_length=600)
+    actor: str|None=None
+
+
 def channels(guild):
     if not guild.me: return []
     return [c for c in guild.text_channels if bot_permissions.allows(guild,
@@ -87,6 +100,9 @@ async def overview(guild_id: int, request: Request, offset: int = Query(0,ge=0,l
     data["channels"] = [{"id":str(c.id),"name":c.name} for c in channels(guild)]
     data['roles']=absence_roles.choices(guild) if hasattr(guild,'roles') else []
     data['role_status']=await absence_roles.status(guild_id)
+    from utils import absence_special_store as special
+    data['special_supported']=True
+    data['special_settings']=await special.settings(guild_id)
     data["language"] = guild_locale.language(guild_id)
     data["guild_name"] = guild.name
     data["members"] = {}
@@ -107,6 +123,9 @@ async def save(guild_id: int, data: Settings, request: Request, bot=Depends(get_
         value['sync_shifts'] = (await store.settings(guild_id)).get('sync_shifts', False)
     if 'absent_role_id' not in data.model_fields_set:
         value['absent_role_id']=(await store.settings(guild_id)).get('absent_role_id')
+    from utils import absence_special_store as special
+    if (await special.settings(guild_id))['enabled'] and not value['ask_duration']:
+        raise HTTPException(400,tr(guild_id,'Bei aktivierten Sonderabmeldungen muss die Dauer abgefragt werden.','Special absences require the duration field to stay enabled.'))
     if value['absent_role_id']:
         if not ID.fullmatch(value['absent_role_id']) or int(value['absent_role_id'])>2**63-1:
             raise HTTPException(400,tr(guild_id,'Wähle eine gültige Abwesenheitsrolle.','Choose a valid absence role.'))
@@ -130,6 +149,43 @@ async def save(guild_id: int, data: Settings, request: Request, bot=Depends(get_
         if background is not None:background.add_task(cog.sync_roles,guild_id)
         else:await cog.sync_roles(guild_id)
     return {"settings":value,**options}
+
+
+async def special_data(guild):
+    from utils import absence_special_store as special
+    result=await special.overview(guild.id)
+    result['channels']=[{'id':str(c.id),'name':c.name} for c in channels(guild)]
+    result['roles']=[{'id':str(role.id),'name':role.name} for role in reversed(getattr(guild,'roles',[])) if not role.is_default()]
+    result['normal_channel_id']=(await store.settings(guild.id)).get('channel_id')
+    result['guild_name']=guild.name
+    return result
+
+
+@router.get('/{guild_id}/special')
+async def special_overview(guild_id:int,request:Request,bot=Depends(get_bot)):
+    guild,_=await authorize(bot,guild_id,request)
+    return await special_data(guild)
+
+
+@router.put('/{guild_id}/special')
+async def special_save(guild_id:int,data:SpecialSettings,request:Request,background:BackgroundTasks,bot=Depends(get_bot)):
+    guild,actor=await authorize(bot,guild_id,request)
+    config=data.model_dump(exclude={'actor'})
+    roles=config['reviewer_role_ids']
+    if len(set(roles))!=len(roles) or any(not ID.fullmatch(rid) or int(rid)>2**63-1 or not guild.get_role(int(rid)) or guild.get_role(int(rid)).is_default() for rid in roles):
+        raise HTTPException(400,tr(guild_id,'Wähle bis zu fünf gültige Freigaberollen, ohne @everyone.','Choose up to five valid reviewer roles, excluding @everyone.'))
+    if config['channel_id'] and config['channel_id'] not in {str(c.id) for c in channels(guild)}:
+        raise HTTPException(400,tr(guild_id,'Wähle einen Freigabekanal mit den erforderlichen Bot-Rechten.','Choose an approval channel with the required bot permissions.'))
+    if config['enabled'] and (not config['channel_id'] or not roles or not (await store.settings(guild_id)).get('channel_id')):
+        raise HTTPException(400,tr(guild_id,'Wähle zuerst einen normalen Abmeldekanal, einen Freigabekanal und mindestens eine Freigaberolle.','Choose the regular absence channel, an approval channel and at least one reviewer role first.'))
+    from utils import absence_special_store as special
+    try:await special.save_settings(guild_id,config,actor)
+    except store.Conflict as error:raise HTTPException(409,error_text(guild_id,error)) from None
+    cog=bot.get_cog('Absences')
+    if cog:
+        await cog.load(guild_id)
+        background.add_task(cog.sync_special,guild_id)
+    return await special_data(guild)
 
 
 @router.post("/{guild_id}/panel")

@@ -3,6 +3,7 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
+import re
 import discord
 from discord.ext import commands, tasks
 from utils import absence_store as store, absence_views as views, guild_locale
@@ -12,6 +13,18 @@ from utils.absence_views import banner_options, error_text
 from utils import advertising_banner
 from utils.async_locks import CrossLoopLock
 from utils.problem_tracker import ProblemTracker
+
+
+class SpecialRejection(discord.ui.Modal):
+    def __init__(self,cog,interaction,request_id):
+        language=guild_locale.language(interaction.guild_id)
+        super().__init__(title=views.tr(language,'Sonderabmeldung ablehnen','Reject special absence'),timeout=300)
+        self.cog,self.request_id=cog,request_id
+        self.origin=(interaction.guild_id,interaction.channel_id,interaction.message.id,interaction.user.id)
+        self.note=discord.ui.TextInput(label=views.tr(language,'Begründung','Decision note'),style=discord.TextStyle.paragraph,required=False,max_length=500)
+        self.add_item(self.note)
+    async def on_submit(self,interaction):
+        await self.cog.review_special(interaction,self.request_id,False,str(self.note.value),origin=self.origin)
 
 
 class AbsenceForm(discord.ui.Modal):
@@ -27,7 +40,8 @@ class AbsenceForm(discord.ui.Modal):
             self.duration = discord.ui.TextInput(label=t("Wie lange bist du nicht da?", "How long will you be away?"), placeholder=t("z. B. 2d, 3 Stunden oder 1w 2d", "e.g. 2d, 3 hours or 1w 2d"), required=True, max_length=80)
             self.add_item(self.duration)
         if config["ask_reason"]:
-            self.reason = discord.ui.TextInput(label=t("Grund (im Panel-Kanal sichtbar)", "Reason (visible in the panel channel)") if config.get("log_in_chat",False) else t("Warum meldest du dich ab?", "Why are you marking yourself absent?"), style=discord.TextStyle.paragraph, required=True, max_length=1000)
+            label=t('Grund (bei Sonderanfrage im Freigabekanal)','Reason (shown to special-absence reviewers)') if config.get('special_approval_enabled') else t("Grund (im Panel-Kanal sichtbar)", "Reason (visible in the panel channel)") if config.get("log_in_chat",False) else t("Warum meldest du dich ab?", "Why are you marking yourself absent?")
+            self.reason = discord.ui.TextInput(label=label, style=discord.TextStyle.paragraph, required=True, max_length=1000)
             self.add_item(self.reason)
 
     async def on_submit(self, interaction):
@@ -70,6 +84,9 @@ class Absences(commands.Cog):
 
     async def load(self, gid):
         config, panel = await store.settings(gid), await store.panel(gid)
+        from utils import absence_special_store as special
+        policy=await special.settings(gid)
+        config=config|{'special_approval_enabled':policy['enabled'],'special_threshold_days':policy['threshold_days']}
         self.cached[gid] = (config, panel)
         return config, panel
 
@@ -120,6 +137,11 @@ class Absences(commands.Cog):
             chat_eligible=chat_visible is not False and bool(config.get("log_in_chat",False)) and await views.can_hide_banner(gid)
             row = await store.start(gid, interaction.user.id, interaction.user.display_name, reason, duration,
                                     panel_message=message_id, panel_channel=channel_id, chat_eligible=chat_eligible)
+            if row['state']=='pending':
+                from utils import absence_special_views as special_views
+                outcomes=await self.sync_special(gid,request_id=row['id'])
+                delivery=outcomes.get(row['id'],{})
+                return await interaction.followup.send(view=special_views.submitted(row,guild_locale.language(gid),sent=delivery.get('channel')=='sent',dm_failed=delivery.get('dm')!='sent'),ephemeral=True,allowed_mentions=discord.AllowedMentions.none())
             await self.sync_shifts(gid, entry_id=row['id'])
             role_results=await self.sync_roles(gid,user_id=row['user_id'])
             await interaction.followup.send(view=views.confirmation(row, interaction.guild.name, guild_locale.language(gid),role_pending=bool(role_results.get(row["user_id"]))), ephemeral=True, allowed_mentions=discord.AllowedMentions.none())
@@ -150,6 +172,50 @@ class Absences(commands.Cog):
         except Exception as error:
             LOG.warning('Absence role sync pending: guild=%s error=%s',gid,type(error).__name__)
             return {str(user_id):'role_pending'} if user_id is not None else {}
+
+    async def sync_special(self,gid,*,request_id=None):
+        if not self.owns(gid):return {}
+        from utils import absence_special_delivery
+        try:return await absence_special_delivery.sync(self.bot,gid,request_id=request_id)
+        except Exception as error:
+            LOG.warning('Special absence delivery pending: guild=%s error=%s',gid,type(error).__name__)
+            return {}
+
+    @commands.Cog.listener()
+    async def on_interaction(self,interaction):
+        custom_id=(getattr(interaction,'data',None) or {}).get('custom_id','')
+        match=re.fullmatch(r'cloudtix:absence-special:(approve|reject):([a-f0-9]{32})',custom_id)
+        if not match:return
+        if not interaction.guild_id or not self.owns(interaction.guild_id) or not interaction.message or interaction.message.author.id!=self.bot.user.id:
+            return await self.reply(interaction,error_text(interaction.guild_id,'old_panel'))
+        if match[1]=='reject':return await interaction.response.send_modal(SpecialRejection(self,interaction,match[2]))
+        await self.review_special(interaction,match[2],True)
+
+    async def review_special(self,interaction,request_id,approve,note='',*,origin=None):
+        if not interaction.response.is_done():await interaction.response.defer(ephemeral=True,thinking=True)
+        gid=interaction.guild_id
+        try:
+            if not gid or not self.owns(gid):raise store.Conflict('old_panel')
+            if origin is None:
+                if not interaction.message or interaction.message.author.id!=self.bot.user.id:raise store.Conflict('old_panel')
+                origin=(gid,interaction.channel_id,interaction.message.id,interaction.user.id)
+            if origin[0]!=gid or origin[1]!=interaction.channel_id or origin[3]!=interaction.user.id:raise store.Conflict('old_panel')
+            from utils import absence_special_store as special
+            request=await special.get(gid,request_id)
+            if not request or request['channel_id']!=str(origin[1]) or request['channel_message_id']!=str(origin[2]):raise store.Conflict('old_panel')
+            async with asyncio.timeout(8):member=await interaction.guild.fetch_member(interaction.user.id)
+            row=await special.decide(gid,request_id,member.id,[r.id for r in member.roles],approve,note)
+            if approve:
+                await self.sync_shifts(gid,entry_id=row['entry_id'])
+                await self.sync_roles(gid,user_id=row['user_id'])
+            await self.reply(interaction,views.tr(guild_locale.language(gid),'Sonderabmeldung genehmigt. Das Mitglied ist jetzt abgemeldet.' if approve else 'Sonderabmeldung abgelehnt.', 'Special absence approved. The member is now marked absent.' if approve else 'Special absence rejected.'))
+            await self.sync_special(gid,request_id=request_id)
+            if approve:await self.deliver_chat(gid,entry_id=row['entry_id'])
+        except store.Conflict as error:await self.reply(interaction,error_text(gid,error))
+        except (discord.HTTPException,TimeoutError):await self.reply(interaction,views.tr(guild_locale.language(gid),'Die Prüfung konnte nicht bestätigt werden. Bitte erneut versuchen.','The check could not be confirmed. Please try again.'))
+        except Exception as error:
+            LOG.warning('Special absence review failed: guild=%s error=%s',gid,type(error).__name__)
+            await self.reply(interaction,error_text(gid,error))
 
     async def deliver(self, gid):
         if not self.owns(gid): return []
@@ -239,19 +305,28 @@ class Absences(commands.Cog):
                 except discord.HTTPException: pass
         return await store.panel(guild.id)
 
-    async def deliver_chat(self,gid):
+    async def deliver_chat(self,gid,*,entry_id=None):
         if not self.owns(gid):return []
         guild=self.bot.get_guild(gid)
         if not guild:return []
         statuses=[]
         async with self.panel_lock(gid):
-            for _ in range(10):
-                row=await store.claim_chat_log(gid)
+            for _ in range(1 if entry_id else 10):
+                row=await store.claim_chat_log(gid,entry_id=entry_id) if entry_id else await store.claim_chat_log(gid)
                 if not row:break
                 config,panel=await self.load(gid)
                 options=await banner_options(gid,config)
                 config,panel=await self.load(gid)
-                if not self.owns(gid) or not options['chat_log_customizable'] or not config.get('log_in_chat',False) or not config['enabled'] or not panel or config['channel_id']!=row['channel_id'] or panel['channel_id']!=row['channel_id']:
+                is_special=bool(row.get('is_special'))
+                if is_special and not options.get('chat_log_effective',False):row=dict(row)|{'reason':''}
+                if is_special and config['enabled'] and (not panel or panel['status']=='missing'):
+                    try:
+                        await self._publish(guild,'system')
+                        config,panel=await self.load(gid)
+                    except (store.Conflict,discord.HTTPException,TimeoutError):
+                        await store.chat_result(row['entry_id'],'failed',detail='panel_unavailable')
+                        statuses.append((row['entry_id'],'failed'));continue
+                if not self.owns(gid) or not (is_special or options['chat_log_customizable'] and config.get('log_in_chat',False)) or not config['enabled'] or not panel or config['channel_id']!=row['channel_id'] or panel['channel_id']!=row['channel_id']:
                     await store.chat_result(row['entry_id'],'skipped',detail='disabled_or_moved')
                     statuses.append((row['entry_id'],'skipped'));continue
                 if panel['status']=='publishing':
@@ -334,6 +409,8 @@ class Absences(commands.Cog):
                 guild = self.bot.get_guild(gid)
                 if not guild or not self.owns(gid): continue
                 config = store.DEFAULTS | json.loads(row["settings"])
+                policy=json.loads(row.get('special_settings') or '{}')
+                config|={'special_approval_enabled':bool(policy.get('enabled')),'special_threshold_days':policy.get('threshold_days',3)}
                 self.cached[gid] = (config, row if row["message_id"] else None)
                 try:
                     await self.sync_shifts(gid)
@@ -343,6 +420,7 @@ class Absences(commands.Cog):
                         await self.sync_shifts(gid)
                         await self.sync_roles(gid)
                         await self.deliver(gid)
+                        await self.sync_special(gid)
                         await self.deliver_chat(gid)
                     if row["message_id"] and row["status"] == "ready":
                         await self.publish(guild, "system", automatic=True)

@@ -212,6 +212,9 @@ FILES += ['bot/utils/claudex_conversation.py']
 # Complete ticket presentation and durable absence-role integration.
 FILES += ['bot/utils/absence_roles.py', 'bot/utils/absence_views.py', 'bot/utils/ticket_cards.py', 'bot/utils/ticket_interactions.py', 'bot/utils/ticket_settings.py', 'bot/utils/ticket_notify.py', 'bot/cogs/commands/ticket.py', 'bot/cogs/commands/ticket_workflow.py', 'bot/cogs/commands/ticket_feedback.py']
 
+# Approval-gated special absences.
+FILES += ['bot/utils/absence_special_store.py', 'bot/utils/absence_special_views.py', 'bot/utils/absence_special_delivery.py']
+
 BASE='4e30506dec60aaf7ac704f8e4603966426713439'
 FILES += ['bot/utils/absence_shifts.py', 'bot/cogs/commands/absences.py', 'bot/utils/absence_store.py', 'bot/utils/shift_logs.py', 'bot/utils/shift_panel.py', 'bot/utils/shift_stats.py', 'bot/utils/shift_views.py']
 FILES += ['bot/utils/lavalink_runtime.py', 'bot/utils/spotify_catalogue.py', 'bot/utils/music_search.py', 'tools/lavalink_check.py', 'docs/INFYNIX_LAVALINK_SETUP.md']
@@ -220,7 +223,7 @@ BASES=[BASE,'99425e144c9ef9f2bd837e4db074f7bf2a4588d6','e96e1d102e106958e4fdf651
 # Accept the exact prior embedded release and the current source checkout.
 BASES += ['7ee0ef710e3ce0881a3ba0e1500e4dd9480f6e7c']
 BASES += ['3dc79ed79fbbcb08ba83103e7b0841880da82402']
-BASES += ['f7bee8539a80345ec320e2f3b52a09125f540a12','a00eec320c9aa10ad0e24b264caba30795b777db','e54b8eaf9e266d272b20b573a9bdcae80f657ecc','bc1e4e4645e40a2ccc22d7100601090e2ea97f9d']
+BASES += ['a9e51a99d9250942310e7c1c0f7c106537ffa25c','c832510ad261fe396882cf0ff6c2403fda2354be','f7bee8539a80345ec320e2f3b52a09125f540a12','a00eec320c9aa10ad0e24b264caba30795b777db','e54b8eaf9e266d272b20b573a9bdcae80f657ecc','bc1e4e4645e40a2ccc22d7100601090e2ea97f9d']
 BASES += ['4361a29e34c6c37b8903ea0834055444f6a78327', 'bc342d036447e9ac5ff32b074d0da6b98a146edf']
 BASES += ['cb44e8bc5eda4788882dd636d72371b0029beda5', 'f3cf1e6b9260134c52e245639a87e7c41a7dabc9']
 BASES += ['395fe67f78364db12c244c695e6aa885b8eaf0b7']
