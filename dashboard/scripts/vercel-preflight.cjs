@@ -3,7 +3,7 @@ const { URL } = require('node:url');
 
 function validate(env) {
   if (env.VERCEL !== '1') return;
-  if (env.VERCEL_GIT_COMMIT_REF !== 'kostenlos') throw new Error('Only the kostenlos branch may deploy this Vercel project.');
+  if (env.VERCEL_GIT_COMMIT_REF !== 'main') throw new Error('Only the main branch may deploy this Vercel project.');
   if (env.CLOUDTIX_VERCEL_ACTIVATED !== '1') throw new Error('Vercel hosting is not activated. Complete the migration checks before setting CLOUDTIX_VERCEL_ACTIVATED=1.');
   for (const name of ['NEXTAUTH_URL', 'API_BASE_URL']) {
     let url;

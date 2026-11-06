@@ -70,3 +70,14 @@ werden zusätzlich im eigenen Download-Ordner bereitgestellt.
 Keine tatsächlichen Schichten, Rollen oder Abmeldungen auf Discord verändert.
 Die Funktion muss auf dem Main-Bot durch die neue Startdatei eingespielt werden;
 der Musik-/Lavalink-Server benötigt keine Änderung.
+
+## Veröffentlichung auf main
+
+Die tatsächliche Veröffentlichung wurde zunächst durch den alten Vercel-Branchfilter
+für kostenlos und danach durch dieselbe Branch-Prüfung im Website-Preflight
+verhindert. Der Nutzer hat main als neuen Arbeits- und Zielstand vorgegeben.
+Der Preflight wird deshalb auf main umgestellt. Aktivierung, öffentliche HTTPS-
+Adressen, serverseitige Secrets und Discord-OAuth bleiben Pflicht. Sieben zusätzliche
+Node-Tests prüfen main positiv sowie alte/fremde Branches, rohe Commit-Refs,
+fehlende Aktivierung, ungültige URLs, kurze oder öffentliche Secrets und OAuth
+negativ. Das ändert keinen Bot-Laufzeitcode des vorbereiteten Starters.
