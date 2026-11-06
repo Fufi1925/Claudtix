@@ -79,24 +79,23 @@ Beispiel:
 - Diese Vorgabe betrifft Banner. Separat gewünschte farbige Custom-Emojis
   dürfen die Farben ihrer jeweiligen Motivvorlage verwenden.
 
-# Vorher-/Nachher-Bilder bei Website-Änderungen
+# HTML-Vorschauen und Bilder nur auf ausdrücklichen Wunsch
 
-- Bei künftigen sichtbaren Änderungen an der Website für jede betroffene Seite
-  Vorher-/Nachher-Bilder erstellen und dem Nutzer zugänglich machen.
-- Standardmäßig ausschließlich PC-/Desktop-Bildschirmfotos erstellen: ein
-  Vorher-Bild und ein Nachher-Bild. Handyaufnahmen nur bei ausdrücklicher
-  Nutzeranweisung oder wenn der Auftrag ausschließlich die Handy-UI betrifft.
-- Vorher und Nachher mit gleicher Fenstergröße, Sprache, Testdaten und
-  vergleichbarer Scrollposition aufnehmen. Den tatsächlichen vorherigen
-  Quellstand verwenden; kein nachgebautes oder erfundenes Vorher-Bild.
-- Vergleichsbilder eindeutig mit Seite, Gerät und Vorher/Nachher beschriften;
-  vollständige Einzelbilder ebenfalls aufbewahren. Ausgangs- und Ziel-Commit
-  dokumentieren und lokale Testdaten als solche kennzeichnen.
-- Keine Tokens, Passwörter, privaten Sitzungen oder nicht öffentlichen personenbezogenen
-  Produktionsdaten in Screenshots oder herunterladbare Bildpakete aufnehmen.
-- Dashboard-Seiten nur aufnehmen bzw. ändern, wenn sie zum jeweiligen Auftrag
-  gehören. Falls ein vorheriger Stand nicht ausführbar ist, die Lücke offen
-  benennen, statt einen Vergleich zu erfinden.
+- Keine HTML-Vorschauen, Vorher-/Nachher-Bilder oder Bildpakete automatisch
+  erstellen oder veröffentlichen. Der Nutzer fordert sie bei Bedarf ausdrücklich an.
+- Funktionale Browserprüfungen ohne Bilder bleiben Teil der normalen Verifikation.
+- Falls Bilder ausdrücklich angefordert werden: standardmäßig nur PC-/Desktop-
+  Bildschirmfotos. Handyaufnahmen nur auf ausdrückliche Anweisung oder bei einem
+  Auftrag, der ausschließlich die Handy-UI betrifft.
+- Angeforderte Vergleiche mit gleicher Fenstergröße, Sprache, Testdaten und
+  vergleichbarer Scrollposition aufnehmen. Tatsächlichen vorherigen Quellstand
+  verwenden; kein nachgebautes oder erfundenes Vorher-Bild.
+- Seite, Gerät und Vorher/Nachher eindeutig beschriften; Ausgangs-/Ziel-Commit
+  dokumentieren und lokale Testdaten als solche kennzeichnen. Ist der vorherige
+  Stand nicht ausführbar, die Lücke offen benennen.
+- Keine Tokens, Passwörter, privaten Sitzungen oder nicht öffentlichen persönlichen
+  Produktionsdaten in ausdrücklich angeforderte Bild- oder Vorschaupakete aufnehmen.
+- Nur die im Auftrag enthaltenen Dashboard-Seiten ändern bzw. aufnehmen.
 
 # Serverweite Werbebanner-Einstellung
 

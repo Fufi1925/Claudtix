@@ -25,14 +25,10 @@ Serverantwort abgeleitet, beschriftete gemeinsame WebsiteSelect-Komponente,
 bestehender Entwurf-/Speichern-Fluss, keine zusätzlichen Render-Anfragen oder
 Frontend-Abhängigkeiten.
 
-PC-Vergleich nur für die sichtbar geänderte Website-Seite Abmeldung:
-1440 × 1050, Deutsch, gleiche synthetische Daten und obere Scrollposition.
-Vorher direkt aus f7bee853, Nachher aus geändertem Original-React-Code.
-Original-PNGs, eigenständige Galerie und ZIP separat herunterladbar. Browser
-prüft kostenlose Auswahl, Speicherung/Reload, englisches Ausschalten und einen
-alten Bot ohne neue Einstellung. Keine produktive Browsersitzung oder Discord-
-Mutation. Discord-Ticketkarten werden zusätzlich als echte serialisierte V2-
-Beispiele mit synthetischen Daten bereitgestellt, nicht als Discord-Fotos.
+Browser prüft kostenlose Rollenauswahl, Speicherung/Reload, englisches
+Ausschalten und einen alten Bot ohne neue Einstellung mit synthetischer API.
+Keine produktive Browsersitzung oder Discord-Mutation. HTML-Vorschauen und
+Bildpakete werden entsprechend der Nutzerpräferenz nicht veröffentlicht.
 
 Gesamter Abschlusslauf: 165 Tests und 15 Untertests erfolgreich in 72,33 Sekunden.
 Keine produktiven Discord-Aktionen ausgeführt.

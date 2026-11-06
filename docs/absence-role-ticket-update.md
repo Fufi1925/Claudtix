@@ -80,5 +80,5 @@ Ein zusätzlicher Test verwirft ein eingebettetes Paket über 2 MiB vor Änderun
 
 Die Prüfungen verwenden echte SQLite-Datenbanken und echte discord.py-V2-
 Komponenten mit synthetischen Discord-/HTTP-Fixtures. Keine tatsächlichen Rollen,
-DMs, Kanäle oder produktiven Tickets wurden für Tests verändert. Die PC-Vergleiche
-zeigen echte Vorher-/Nachher-React-Komponenten mit synthetischen Daten.
+DMs, Kanäle oder produktiven Tickets wurden für Tests verändert. Browserprüfungen verwenden echte React-Komponenten mit synthetischen Daten.
+HTML-Vorschauen und Bildpakete werden nur auf ausdrücklichen Wunsch veröffentlicht.

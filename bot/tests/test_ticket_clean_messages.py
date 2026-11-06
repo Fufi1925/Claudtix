@@ -147,5 +147,3 @@ class CleanTicketMessages(unittest.IsolatedAsyncioTestCase):
         view=closed_card(42,ticket,self.deletion_interaction().user,'Support',self.module.ClosedTicketActionsView(self.cog,123,1))
         self.assertEqual(view.to_components()[0]['accent_color'],0x737373)
         self.assertEqual({i.custom_id for i in view.walk_children() if isinstance(i,discord.ui.Button)},{'c_reopen','c_delete'})
-
-
