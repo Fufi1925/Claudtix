@@ -1,5 +1,6 @@
 """Create a small source-only CPU update and preserve the existing native pin."""
 import hashlib
+import io
 import base64
 import importlib.util
 import json
@@ -241,8 +242,53 @@ NATIVE_URL='https://github.com/Fufi1925/Claudtix/releases/download/infynix-nativ
 NATIVE_SHA='a5285ffe43328605642bb7d18a93812accb6fdb0a06165dc29913cddde9b1f1a'
 
 
+
+def historical_hashes(bases, files):
+    """Only absent tree entries mean a missing source; unreadable blobs abort.
+
+    Read committed sources in one batch. A partial clone can otherwise turn a
+    failed lazy download into an accepted missing-file hash and repeat the same
+    download thousands of times while building the recovery starter.
+    """
+    selected = set(files)
+    trees = {}
+    objects = set()
+    for base in bases:
+        listing = subprocess.check_output(['git', 'ls-tree', '-rz', '--full-tree', base, '--', *files], cwd=ROOT)
+        entries = {}
+        for record in listing.split(b'\0'):
+            if not record:
+                continue
+            metadata, _, path = record.partition(b'\t')
+            mode, kind, oid = metadata.split()
+            name = path.decode('utf-8')
+            if name not in selected or kind != b'blob' or mode not in {b'100644', b'100755'}:
+                raise ValueError('Historischer Quellpfad ist keine regulaere erlaubte Datei.')
+            entries[name] = oid
+            objects.add(oid)
+        trees[base] = entries
+    ordered = sorted(objects)
+    result = subprocess.run(['git', 'cat-file', '--batch'], cwd=ROOT,
+        input=b''.join(oid + b'\n' for oid in ordered), capture_output=True)
+    if result.returncode:
+        raise ValueError('Historische Projektquellen konnten nicht vollstaendig geladen werden; kein Starter erstellt.')
+    stream = io.BytesIO(result.stdout)
+    digests = {}
+    for oid in ordered:
+        header = stream.readline().split()
+        if len(header) != 3 or header[:2] != [oid, b'blob'] or not header[2].isdigit():
+            raise ValueError('Historische Quelldatei fehlt oder ist nicht lesbar; kein Starter erstellt.')
+        size = int(header[2])
+        data = stream.read(size)
+        if len(data) != size or stream.read(1) != b'\n':
+            raise ValueError('Historische Quelldatei wurde unvollstaendig gelesen; kein Starter erstellt.')
+        digests[oid] = hashlib.sha256(data).hexdigest()
+    return {base: {name: digests[oid] for name, oid in entries.items()} for base, entries in trees.items()}
+
+
 def prepare(output):
     for base in BASES:subprocess.run(['git','cat-file','-e',base+'^{commit}'],cwd=ROOT,check=True)
+    history = historical_hashes(BASES, FILES)
     output=Path(output);output.mkdir(parents=True,exist_ok=True)
     commit=subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip()
     message=subprocess.check_output(['git','log','-1','--format=%B'],cwd=ROOT,text=True).strip()
@@ -250,13 +296,11 @@ def prepare(output):
     archive=output/'cpu-update.zip'
     with zipfile.ZipFile(archive,'w',zipfile.ZIP_DEFLATED) as zipped:
         for name in FILES:
-            old=subprocess.run(['git','show',BASE+':'+name],cwd=ROOT,capture_output=True)
-            before=hashlib.sha256(old.stdout).hexdigest() if old.returncode==0 else None
+            before=history[BASE].get(name)
             data=(ROOT/name).read_bytes()
             accepted=[]
             for base in BASES:
-                previous=subprocess.run(['git','show',base+':'+name],cwd=ROOT,capture_output=True)
-                digest=hashlib.sha256(previous.stdout).hexdigest() if previous.returncode==0 else None
+                digest=history[base].get(name)
                 if digest not in accepted:accepted.append(digest)
             manifest['files'][name]={'before':before,'accepted_before':accepted,'after':hashlib.sha256(data).hexdigest()}
             zipped.writestr(name,data)

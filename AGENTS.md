@@ -140,3 +140,14 @@ Beispiel:
 - Pause, versteckte Tabs und die vorhandene Desktop-/Touch-Bewegungsregel
   respektieren. Zurück auf Normal räumt die saisonale Szene vollständig auf.
   Einzelheiten und Prüfgrenzen stehen in `docs/christmas-design.md`.
+
+
+# Infynix-Startpakete
+
+- Ein gepinnter Starter und die vorhandenen Projektquellen müssen zueinander
+  passen. Bei einem Hash-Konflikt aktuelle geprüfte `start.py` bereitstellen;
+  keine Quellprüfung umgehen und keine unbekannten lokalen Änderungen löschen.
+- Beim Paketbau nur ausdrücklich bekannte Git-Stände akzeptieren. Nicht lesbare
+  historische Git-Objekte dürfen niemals als fehlende Datei (`None`) gelten.
+  Generische Ersatzstarter behalten bestehende Sicherheitsregister, TLS, ENV
+  und Datenbanken und enthalten keine persönlichen Schlüssel.

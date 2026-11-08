@@ -260,7 +260,7 @@ def cpu_apply_bytes(project, payload, expected):
         if digest==manifest['files'][name]['after']:continue
         allowed=manifest['files'][name].get('accepted_before',[manifest['files'][name]['before']])
         if digest not in allowed:
-            raise ValueError('Quelldatei weicht vom vorgesehenen Stand ab: '+name+'; keine Dateien geaendert.')
+            raise ValueError('Quelldatei weicht vom vorgesehenen Stand ab: '+name+'; keine Dateien geaendert. Aktuelle gepruefte start.py verwenden; eigene Quellaenderungen vorher sichern.')
         changed.append((name,current))
     if not changed:return manifest
     backup=project/'.cpu-source-backups'/manifest['commit']

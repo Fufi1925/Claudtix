@@ -1,6 +1,12 @@
 {
  "commits": [
   {
+   "commit": "3258dabae3bdd5ee94682260caaf0ec96aa1928e",
+   "at": "1794140887",
+   "subject": "Persönlichen Regler für die Fallgeschwindigkeit des Schnees ergänzen",
+   "body": "Unter Nutzereinstellungen → Website-Design → Weihnachten kann jeder die Fallgeschwindigkeit zwischen 50 und 200 Prozent in Zehn-Prozent-Schritten einstellen. 100 Prozent ist das bisherige Tempo. Der Regler besitzt eine Prozentanzeige, deutsche/englische Beschriftungen und native Tastaturbedienung.\n\nÄnderungen wirken sofort auf bereits fallende Flocken, ohne Canvas, Ansammlungen oder Cloudys Schnee neu zu erzeugen. Sie verändern nicht die Simulationszeit, Flockenerzeugung, Schwerkraft oder Schüttel-Abklingzeit. Eine bewusst gesetzte Pause bleibt bestehen. Die Geschwindigkeit wird zusammen mit dem Design pro Nutzer in diesem Browser gespeichert, beim Konto-/Moduswechsel richtig wiederhergestellt und über den bestehenden Storage-Abgleich synchronisiert. Alte Datensätze ohne Geschwindigkeit verwenden 100 Prozent. Ungültige Werte erhalten den Standard; numerische Werte werden auf den erlaubten Bereich begrenzt. Keine neuen Servervariablen oder Backend-Änderungen erforderlich.\n\nDie Regel und Bedienung sind in AGENTS.md und docs/christmas-design.md dokumentiert. Das bestehende funktionale Browserwerkzeug hat einen gezielten --speed-only-Prüfpfad erhalten; keine Bilder oder HTML-Vorschauen wurden erstellt.\n\nValidierung: TypeScript ohne Fehler, 17 deterministische Schnee-/Einstellungstests bestanden, git diff --check bestanden. Chromium mit echten Komponenten und synthetischen Konten/APIs prüfte den Standardwert, Tastatursteuerung, tatsächliche Flockenbewegung bei 50/200 Prozent (vierfacher vertikaler Weg), Beibehaltung derselben Szene, Pause, Speicherung/Neuladen, Kontentrennung, Moduswechsel, Deutsch/Englisch und helles Design. Keine unerwarteten Browserfehler.\n\n```diff\n- Die Fallgeschwindigkeit des Schnees war fest vorgegeben.\n+ Persönlicher Geschwindigkeitsregler von 50 bis 200 Prozent in den Nutzereinstellungen.\n+ Sofortige Wirkung und automatische Speicherung pro Konto in diesem Browser; Standard bleibt 100 Prozent.\n```"
+  },
+  {
    "commit": "156655dd66942592924552b73d720ba74b8dfcd6",
    "at": "1794139098",
    "subject": "Weihnachtsdesign mit freiem Eckschalter, fester Mütze und fallendem Cloudy-Schnee verbessern",

@@ -378,3 +378,35 @@ Für den neuen Dashboard-Zugang müssen Website und Bot-Quellen aktualisiert sei
 Die persönliche Startdatei ersetzt `/home/container/start.py`; Bot vorher stoppen
 und danach starten. `MAIN FILE` bleibt `start.py`. Die bisherigen privaten
 Schlüssel, das HTTPS-Zertifikat, Umgebungsvariablen und Datenbanken bleiben erhalten.
+
+
+### Startabbruch bei abweichender Abmeldungsquelle (8. November 2026)
+
+`Quelldatei weicht vom vorgesehenen Stand ab: bot/api/routes/absences.py` bedeutet,
+dass die konkrete gepinnte Startdatei den vorhandenen Dateistand nicht kennt.
+Die Nachricht allein unterscheidet nicht zwischen einer anderen veröffentlichten
+Version und einer eigenen lokalen Änderung. Die Quellprüfung bleibt deshalb
+aktiv; unbekannte Dateien werden nicht überschrieben oder gelöscht.
+
+Für bekannte CloudTIX-Quellstände eine frisch erzeugte, auf den aktuellen
+`main`-Commit festgelegte `start.py` verwenden: Hauptbot im Panel stoppen,
+`/home/container/start.py` ersetzen, `MAIN_FILE=start.py` und die vorhandenen
+Variablen beibehalten, Hauptbot starten. Kein automatischer Abruf zukünftiger
+Commits wird versprochen. Der generische Ersatzstarter enthält keine privaten
+Schlüssel. Er verwendet das vorhandene Sicherheitsregister und die vorhandenen
+TLS-Dateien; diese sowie ENV, Datenbanken und Musik-Freigaben behalten.
+
+Der Paketbau liest historische reguläre Quelldateien aus den ausdrücklich
+freigegebenen Git-Commits gesammelt. Ein fehlgeschlagener Objektabruf in einem
+partiellen Clone gilt nicht mehr fälschlich als fehlende Quelldatei. Fehlt ein
+benötigtes Objekt, entsteht kein Starter. Die akzeptierten Commits und Hashes
+werden dadurch nicht erweitert. Der Startfehler nennt zusätzlich die aktuelle
+geprüfte Startdatei als nächsten Schritt.
+
+Geprüft mit nachgebildetem alten Starter und einer neueren veröffentlichten
+Abmeldungsdatei: Abbruch vor Quelländerungen, anschließendes vollständiges Update
+desselben gemischten Projektstands mit dem aktuellen Paket und wiederholtes
+Anwenden. Weitere Prüfungen betreffen unbekannte lokale Änderungen, Backups,
+Rollback, ungültige Archive, gespeicherte Sicherheitsidentitäten, TLS und den
+Erhalt synthetischer privater Dateien. Ein Neustart des tatsächlichen
+Infynix-Servers wurde nicht ferngesteuert.

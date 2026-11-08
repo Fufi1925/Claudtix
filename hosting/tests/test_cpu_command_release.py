@@ -95,6 +95,48 @@ class CommandRelease(unittest.TestCase):
                 self.entry.cpu_apply_bytes(root, self.payload, self.metadata['patch_sha256'])
             self.assertEqual(snapshot, {str(path.relative_to(root)): path.read_bytes() for path in root.rglob('*') if path.is_file()})
 
+    def test_stale_starter_rejects_newer_absences_and_current_starter_recovers_a_mixed_checkout(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            self.seed(root)
+            name = 'bot/api/routes/absences.py'
+            recent = subprocess.check_output(['git', 'show', 'fb2d67cecb3f39dbaab3b5821d15ace7a0e8b76a:' + name], cwd=ROOT)
+            (root/name).write_bytes(recent)
+            old = subprocess.check_output(['git', 'show', PREVIOUS + ':' + name], cwd=ROOT)
+            out = io.BytesIO()
+            with zipfile.ZipFile(io.BytesIO(self.payload)) as source, zipfile.ZipFile(out, 'w', zipfile.ZIP_DEFLATED) as target:
+                manifest = json.loads(source.read('manifest.json'))
+                digest = hashlib.sha256(old).hexdigest()
+                manifest['commit'] = PREVIOUS
+                manifest['files'][name] = {'before': digest, 'accepted_before': [digest], 'after': digest}
+                for entry in source.namelist():
+                    if entry == 'manifest.json':
+                        target.writestr(entry, json.dumps(manifest))
+                    else:
+                        target.writestr(entry, old if entry == name else source.read(entry))
+            stale = out.getvalue()
+            snapshot = {str(path.relative_to(root)): path.read_bytes() for path in root.rglob('*') if path.is_file()}
+            with self.assertRaisesRegex(ValueError, 'bot/api/routes/absences.py.*start.py'):
+                self.entry.cpu_apply_bytes(root, stale, hashlib.sha256(stale).hexdigest())
+            self.assertEqual(snapshot, {str(path.relative_to(root)): path.read_bytes() for path in root.rglob('*') if path.is_file()})
+            with contextlib.redirect_stdout(io.StringIO()):
+                self.entry.cpu_apply_bytes(root, self.payload, self.metadata['patch_sha256'])
+                self.entry.cpu_apply_bytes(root, self.payload, self.metadata['patch_sha256'])
+            for path in self.metadata['files']:
+                self.assertEqual((root/path).read_bytes(), (ROOT/path).read_bytes())
+
+    def test_missing_git_blob_is_not_accepted_as_an_absent_source_file(self):
+        original = self.packager.subprocess.run
+        def missing_blob(command, **kwargs):
+            if command[:3] == ['git', 'cat-file', '--batch']:
+                return subprocess.CompletedProcess(command, 0, stdout=b'missing blob\n', stderr=b'')
+            return original(command, **kwargs)
+        with tempfile.TemporaryDirectory() as directory, patch.object(self.packager.subprocess, 'run', side_effect=missing_blob):
+            output = Path(directory)/'blocked-release'
+            with self.assertRaisesRegex(ValueError, 'Historische Quelldatei fehlt'):
+                self.packager.prepare(output)
+            self.assertFalse(output.exists(), 'An incomplete history must not produce a starter or an accepted None hash')
+
     def test_starter_has_no_personal_keys_and_preserves_native_runtime_pins(self):
         values = {}
         for node in ast.parse((self.release / 'start.py').read_text()).body:
