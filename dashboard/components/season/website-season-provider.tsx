@@ -11,6 +11,7 @@ type Value = SeasonPreference & {
   storageError: boolean;
   choose: (mode: WebsiteSeason) => void;
   pause: (paused: boolean) => void;
+  setSnowSpeed: (speed: number) => void;
 };
 const Context = createContext<Value | null>(null);
 
@@ -51,9 +52,10 @@ export function WebsiteSeasonProvider({ children }: { children: React.ReactNode 
   }, [owner, preference]);
   const choose = useCallback((mode: WebsiteSeason) => update({ mode }), [update]);
   const pause = useCallback((paused: boolean) => update({ paused }), [update]);
+  const setSnowSpeed = useCallback((snowSpeed: number) => update({ snowSpeed }), [update]);
   const available = Boolean(owner && record?.owner === owner);
-  const value = useMemo(() => ({ ...preference, available, storageError, choose, pause }), [preference, available, storageError, choose, pause]);
-  return <Context.Provider value={value}>{children}{preference.mode === "christmas" && <Snowfall paused={preference.paused} />}</Context.Provider>;
+  const value = useMemo(() => ({ ...preference, available, storageError, choose, pause, setSnowSpeed }), [preference, available, storageError, choose, pause, setSnowSpeed]);
+  return <Context.Provider value={value}>{children}{preference.mode === "christmas" && <Snowfall paused={preference.paused} speed={preference.snowSpeed} />}</Context.Provider>;
 }
 
 export function useWebsiteSeason() {

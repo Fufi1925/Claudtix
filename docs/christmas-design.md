@@ -28,7 +28,16 @@ zurückhaltende warme Akzente ersetzt. Hell/Dunkel bleiben unabhängig bedienbar
 das fest monochrome Dashboard und die dunkle Homepage behalten ihre Vorgaben.
 
 Ein dekoratives Canvas erzeugt je nach Fensterbreite ungefähr 1,3 bis 3,5
-Flocken pro Sekunde mit 30 bis 55 CSS-Pixeln pro Sekunde. Höchstens 90 Flocken
+Flocken pro Sekunde mit standardmäßig 30 bis 55 CSS-Pixeln pro Sekunde. Unter
+**Nutzereinstellungen → Website-Design → Weihnachten → Fallgeschwindigkeit**
+steuert ein Regler die Fallgeschwindigkeit von 50 bis 200 Prozent in Schritten
+von zehn Prozent. 100 Prozent entspricht dem bisherigen Tempo. Die Auswahl
+wirkt sofort auf bereits fallende Flocken, ohne die Szene oder angesammelten
+Schnee zurückzusetzen. Sie wird wie das Design pro Konto in diesem Browser
+gespeichert und zwischen Tabs desselben Kontos synchronisiert. Alte
+Einstellungen ohne Geschwindigkeitswert verwenden weiterhin 100 Prozent.
+Der Regler beeinflusst weder die Flockenerzeugung noch Cloudys Schüttelzeit,
+Schwerkraft oder eine bewusst gesetzte Pause. Höchstens 90 Flocken
 und 84 fallende Körner existieren gleichzeitig. Sichtbare Navigationsleisten
 starten mit unregelmäßigen kleinen Schneehügeln; nachfolgende Vordergrundflocken
 können sich darauf sammeln. Hintergrundflocken passieren die Navbar, damit auch
@@ -103,5 +112,10 @@ Hut-Reset ohne Kleidungsverlust, Navbar-Schnee, Kartenablage und Cloudys
 Schütteln. Canvas-Pixel werden nur gezählt; es entstehen keine Bilder oder
 HTML-Exporte. Die beschleunigte Zeit dient der Funktionsprüfung und ist kein
 Leistungsbenchmark echter Geräte.
+
+`tools/check_christmas_theme.cjs /tmp/snow-speed-proof.json --speed-only` prüft
+den Geschwindigkeitsregler gezielt: Tastatur, echte vertikale Flockenbewegung
+bei 50/200 Prozent, Beibehaltung derselben Szene, Pause, Neuladen, Kontentrennung,
+Moduswechsel, Deutsch/Englisch und helles Design.
 
 Es sind keine neuen Servervariablen, Backend-Routen oder Bot-Starter nötig.

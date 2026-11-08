@@ -29,6 +29,35 @@ test('normal is the default; malformed storage and other accounts never enable C
   assert.equal(readSeason({ getItem() { throw Error('blocked'); } }, 'A').mode, 'normal');
 });
 
+test('saved fall speed upgrades old preferences and rejects invalid or extreme values', () => {
+  assert.equal(normalizeSeason({mode:'christmas',paused:true}).snowSpeed,1);
+  assert.equal(normalizeSeason({snowSpeed:.5}).snowSpeed,.5);
+  assert.equal(normalizeSeason({snowSpeed:2}).snowSpeed,2);
+  assert.equal(normalizeSeason({snowSpeed:100}).snowSpeed,2);
+  assert.equal(normalizeSeason({snowSpeed:-1}).snowSpeed,.5);
+  for (const snowSpeed of [null, '2', NaN, Infinity, {}, undefined]) assert.equal(normalizeSeason({snowSpeed}).snowSpeed,1);
+  const values = new Map([[seasonStorageKey('A'),JSON.stringify({mode:'christmas',snowSpeed:1.7})]]);
+  const storage = {getItem:key=>values.get(key)||null};
+  assert.equal(readSeason(storage,'A').snowSpeed,1.7);
+  assert.equal(readSeason(storage,'B').snowSpeed,1);
+});
+
+test('changing fall speed moves existing flakes immediately without changing time or creating extra flakes', () => {
+  const slow = new ChristmasSnow(300,400,()=>.5), fast = new ChristmasSnow(300,400,()=>.5);
+  const flake = {x:110,y:20,radius:1,speed:40,phase:0,alpha:.6};
+  slow.flakes.push({...flake});fast.flakes.push({...flake});
+  slow.step(.08,[],.5);fast.step(.08,[],2);
+  assert(Math.abs((fast.flakes[0].y-20)/(slow.flakes[0].y-20)-4)<1e-9);
+  const before=slow.flakes[0].y;
+  slow.step(.08,[],2);
+  assert(Math.abs((slow.flakes[0].y-before)-6.4)<1e-9);
+  assert.equal(slow.flakes.length,1);
+  assert.equal(slow.time,.16);
+  const card=createSnowLedge(0,100,220), hit=new ChristmasSnow(300,400,()=>.5);
+  hit.flakes.push({...flake,y:94});hit.step(.08,[card],2);
+  assert.equal(hit.flakes.length,0);assert(card.heights.some(height=>height>0));
+});
+
 test('snow starts above the viewport and builds slowly with a bounded flake population', () => {
   const snow = new ChristmasSnow(1440, 900, () => .5);
   for (let i = 0; i < 20; i++) snow.step(.05, []);

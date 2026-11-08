@@ -96,3 +96,12 @@ html[data-website-season="christmas"] .cloudtix-dot-grid { opacity: .45; }
 .cloudy-hat-lock-message { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 20px; text-align: center; background: #12131855; color: #f1f2f7; }
 .cloudy-hat-lock-message strong { font-size: 14px; font-weight: 650; }
 .cloudy-hat-lock-message span { color: #bbc0cc; font-size: 12px; line-height: 1.6; }
+
+.season-snow-speed { margin-top: 20px; max-width: 640px; padding-top: 18px; border-top: 1px solid #74798644; }
+.season-snow-speed-heading { display: flex; align-items: center; justify-content: space-between; gap: 16px; color: #e8ebf3; font-size: 13px; }
+.season-snow-speed-heading label { font-weight: 600; }
+.season-snow-speed-heading output { font-variant-numeric: tabular-nums; }
+.season-snow-speed input[type="range"] { display: block; width: 100%; height: 28px; margin: 10px 0 0; accent-color: #cfd4df; cursor: pointer; }
+.season-snow-speed input[type="range"]:focus-visible { outline: 2px solid #e8c58b; outline-offset: 4px; border-radius: 6px; }
+.season-snow-speed-scale { display: flex; justify-content: space-between; color: #b4bac8; font-size: 11px; }
+.season-snow-speed p { margin-top: 8px; color: #b4bac8; font-size: 12px; line-height: 1.7; }

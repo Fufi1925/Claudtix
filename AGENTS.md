@@ -133,6 +133,10 @@ Beispiel:
   zurückgesetzt. Die Hut-Auswahl bleibt mit erklärendem Hinweis gesperrt und
   unscharf; Kleidung/Extras sind weiterhin nutzbar. Nach dem Datum wieder
   freigeben, alte Hüte nicht automatisch wiederherstellen.
+- Die Fallgeschwindigkeit ist in den persönlichen Nutzereinstellungen zwischen
+  50 und 200 Prozent einstellbar, Standard 100 Prozent. Pro Nutzer in diesem
+  Browser speichern; beim Regeln die Szene und aufliegenden Schnee erhalten.
+  Fallgeschwindigkeit nicht mit Flockendichte, Schwerkraft oder Pause koppeln.
 - Pause, versteckte Tabs und die vorhandene Desktop-/Touch-Bewegungsregel
   respektieren. Zurück auf Normal räumt die saisonale Szene vollständig auf.
   Einzelheiten und Prüfgrenzen stehen in `docs/christmas-design.md`.

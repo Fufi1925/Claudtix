@@ -10,8 +10,9 @@ const NAVBARS = '[data-public-nav], .dashboard-topbar, .mono-topbar, [data-snow-
 const EXCLUDED = '[data-snow-exclude], [role="dialog"], [data-popover-layer], [data-theme-fixed="dark"]:not([data-new-homepage]), [data-cloudy-layer]';
 type Entry = { element: HTMLElement; ledge: SnowLedge };
 
-export default function Snowfall({ paused }: { paused: boolean }) {
-  const canvas = useRef<HTMLCanvasElement>(null), pausedRef = useRef(paused), refresh = useRef<(() => void) | null>(null);
+export default function Snowfall({ paused, speed }: { paused: boolean; speed: number }) {
+  const canvas = useRef<HTMLCanvasElement>(null), pausedRef = useRef(paused), speedRef = useRef(speed), refresh = useRef<(() => void) | null>(null);
+  useEffect(() => { speedRef.current = speed; }, [speed]);
   useEffect(() => { pausedRef.current = paused; refresh.current?.(); }, [paused]);
   useEffect(() => {
     const node = canvas.current, context = node?.getContext("2d", { alpha: true });
@@ -127,7 +128,7 @@ export default function Snowfall({ paused }: { paused: boolean }) {
       else for (const entry of visible) if (entry.ledge.cloudy) place(entry.element, true, false, dt);
       scrolled = false;
       const ledges = visible.map(entry => entry.ledge).sort((a, b) => a.y - b.y);
-      for (const ledge of snow.step(dt, ledges)) shake(ledge);
+      for (const ledge of snow.step(dt, ledges, speedRef.current)) shake(ledge);
       paint(); frame = requestAnimationFrame(tick);
     };
     const sync = () => {

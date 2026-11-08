@@ -84,7 +84,7 @@ export class ChristmasSnow {
       return previousY + radius <= edge && y + radius >= edge;
     });
   }
-  step(seconds: number, ledges: SnowLedge[]): SnowLedge[] {
+  step(seconds: number, ledges: SnowLedge[], fallSpeed = 1): SnowLedge[] {
     const dt = Math.max(0, Math.min(.08, seconds)); this.time += dt;
     const shakes: SnowLedge[] = [];
     this.budget = Math.min(1, this.budget + dt * Math.max(1.3, Math.min(3.5, this.width / 430)));
@@ -93,7 +93,7 @@ export class ChristmasSnow {
       this.flakes.push({ x: this.random() * this.width, y: -9, radius: .75 + this.random() * 1.8, speed: 30 + this.random() * 25, phase: this.random() * Math.PI * 2, alpha: .28 + this.random() * .4, depth: this.random() });
     }
     this.flakes = this.flakes.filter(flake => {
-      const previous = flake.y; flake.y += flake.speed * dt; flake.x += Math.sin(this.time * .38 + flake.phase) * 8 * dt;
+      const previous = flake.y; flake.y += flake.speed * fallSpeed * dt; flake.x += Math.sin(this.time * .38 + flake.phase) * 8 * dt;
       const ledge = this.collision(flake.x, previous, flake.y, flake.radius, ledges, flake.depth ?? .7);
       if (ledge) {
         if (depositSnow(ledge, flake.x, this.time, 1, surface => this.releaseSnow(surface, 1, { x: 0, y: 0 }, true))) shakes.push(ledge);
