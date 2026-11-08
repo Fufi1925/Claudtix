@@ -36,6 +36,7 @@ import { GlobalNavigation } from "@/components/global-navigation";
 import { AuthProvider } from "@/components/auth-provider";
 import { AccountAccentProvider } from "@/components/account-accent-provider";
 import { WebsiteSeasonProvider } from "@/components/season/website-season-provider";
+import { SeasonDock } from "@/components/season/season-dock";
 import { CloudyProvider } from "@/components/cloudy/cloudy-provider";
 import { GlobalPopups } from "@/components/global-popups";
 import { ThemeToggle } from "@/components/theme-toggle";
@@ -181,6 +182,7 @@ export default async function RootLayout({
                   des angemeldeten Discord-Kontos benötigen. */}
                   <GlobalPopups />
                   <ThemeToggle />
+                  <SeasonDock />
                   <BugReportButton supportInvite={SUPPORT_INVITE} />
                 </CoinsProvider>
               </CloudyProvider>

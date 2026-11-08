@@ -1,57 +1,107 @@
 # Normal und Weihnachten
 
-Unter **Mein Konto → Persönliche Einstellungen → Website-Design** kann jeder
-angemeldete Nutzer zwischen **Normal** und **Weihnachten** wechseln. Die Auswahl
-wirkt sofort auf öffentliche Website und alle Dashboard-Schalen. Sie wird
-automatisch **pro tatsächlicher Nutzer-ID in diesem Browser** gespeichert;
-eine zusätzliche Betätigung von „Einstellungen speichern“ ist nicht nötig.
-Diese lokale Designauswahl wird nicht als geräteübergreifend synchronisiert
-ausgegeben. Bei gesperrtem Browserspeicher bleibt sie für den Besuch aktiv und
-die Oberfläche zeigt den fehlenden Speichervorgang an.
+Der Schalter unten links bietet **Normal** (Haus) und **Weihnachten**
+(Weihnachtsmütze). Dieselbe Auswahl bleibt unter **Mein Konto → Persönliche
+Einstellungen → Website-Design** verfügbar. Beide Stellen wirken sofort auf
+Website und alle Dashboards; zusätzliches Speichern ist nicht nötig.
 
-Normal ist der Standard und behält das zuvor wiederhergestellte Design.
-Ein anderes Konto und abgemeldete Besucher übernehmen die Auswahl nicht.
-Gleichzeitige Tabs desselben Kontos synchronisieren die Auswahl über das
-Storage-Ereignis. Es gibt keine Premium-Sperre oder automatische Umschaltung
-nach Datum. Hell/Dunkel und die bisherigen Konto-/Cloudy-Einstellungen bleiben
-unabhängig bedienbar.
+Der Eckschalter misst sichtbare Bedienelemente, Text, Sidebar, Speicherleisten
+und feste Overlays. Er weicht nach oben oder rechts aus, berücksichtigt den
+sichtbaren Viewport sowie den unteren Geräte-Sicherheitsabstand und wird bei
+Dialogen, Cloudy-Touren oder fehlendem freien Platz ausgeblendet. Cloudys
+bestehende Hinderniserkennung berücksichtigt ihn ebenfalls. Dekoration nimmt
+keinen Fokus und keine Maus-/Touch-Ereignisse an.
 
-Weihnachten verwendet Tannengrün, warme Goldakzente und frostige Kartenkanten.
-Ein einziges dekoratives Canvas lässt je nach Fensterbreite ungefähr 0,7 bis
-1,65 Flocken pro Sekunde langsam von oben fallen. Höchstens 48 normale Flocken
-und 36 kurzlebige Partikel nach Cloudys Schütteln existieren gleichzeitig.
-Nur echte Kollisionen mit sichtbaren Kartenkanten erzeugen Ansammlungen.
-Die Schneehöhe ist auf sieben Pixel begrenzt; auf Cloudy auf 4,5 Pixel. Ihre
-Kontur wird während der Bewegung verfolgt. Nach sechs gelandeten Flocken
-schüttelt sie sich, die Ansammlung verschwindet und etwas Schnee rieselt seitlich
-weg. Zwischen zwei Reaktionen liegen mindestens 28 Sekunden. Ihre bisherigen
-Accessoires und Verhaltensweisen werden nicht umkonfiguriert.
+Normal bleibt der Standard und behält das zuvor wiederhergestellte Design.
+Die Auswahl wird **pro tatsächlicher Nutzer-ID in diesem Browser** gespeichert;
+eine geräteübergreifende Synchronisierung wird nicht behauptet. Gäste haben
+eine eigene lokale Auswahl. Kontowechsel übernehmen weder fremde noch
+Gast-Einstellungen. Gleichzeitige Tabs desselben Kontos synchronisieren über
+das Storage-Ereignis. Gesperrter Browserspeicher wird angezeigt; die Auswahl
+bleibt dann für den Besuch aktiv. Kein Premium und keine automatische
+Umschaltung des Website-Designs nach Datum.
 
-„Schneefall pausieren“ stoppt neue Flocken; die Winterfarben bleiben erhalten.
-Versteckte Tabs und bewusst pausierte Seiten stoppen die Simulation ebenfalls.
-Beim Fortsetzen wird keine verstrichene Zeit nachgeholt. Die vorhandene
-Website-Bewegungsregel gilt: Desktop bleibt animiert, kleine Touch-Geräte mit
-reduzierter Systembewegung erhalten die ruhige, unbewegte Variante.
+## Farben und Schnee
 
-Das Canvas nimmt keinen Fokus und keine Maus-/Touch-Ereignisse an und wird
-von Screenreadern ignoriert. Karten behalten beim Scrollen ihre echte Position.
+Die grüne Weihnachts-Palette wurde durch Schwarz, neutrale Grautöne, Weiß und
+zurückhaltende warme Akzente ersetzt. Hell/Dunkel bleiben unabhängig bedienbar;
+das fest monochrome Dashboard und die dunkle Homepage behalten ihre Vorgaben.
+
+Ein dekoratives Canvas erzeugt je nach Fensterbreite ungefähr 1,3 bis 3,5
+Flocken pro Sekunde mit 30 bis 55 CSS-Pixeln pro Sekunde. Höchstens 90 Flocken
+und 84 fallende Körner existieren gleichzeitig. Sichtbare Navigationsleisten
+starten mit unregelmäßigen kleinen Schneehügeln; nachfolgende Vordergrundflocken
+können sich darauf sammeln. Hintergrundflocken passieren die Navbar, damit auch
+die darunterliegenden Karten Schnee erhalten. Kartenschnee entsteht erst bei
+einer tatsächlichen Kollision. Grenzen: Karten sieben, Navbar elf, Cloudy fünf
+CSS-Pixel. Schnee bleibt oberhalb der Beschriftungen.
+
+Cloudys Schnee folgt der oberen Hüllkurve ihrer tatsächlich transformierten
+SVG-Kontur einschließlich Weihnachtsmütze. Beim Fliegen lösen sich Körner
+vorwiegend hinten und fallen mit Schwerkraft weiter. Starkes Kippen oder ein
+Positionssprung löst die ganze vorhandene Schicht; entfernte Figuren lassen
+ihren Schnee ebenfalls fallen. Die Körner können auf tieferen Karten landen.
+Nach sechs gelandeten Flocken schüttelt sich Cloudy mit einer kurzen Dreh- und
+Stauchbewegung, frühestens alle 20 Sekunden. Die Reaktion ersetzt weder ihre
+Touren noch ihre bestehenden Bewegungsabläufe.
+
+„Schneefall pausieren“, versteckte Tabs und bewusst pausierte Seiten stoppen
+die Simulation. Beim Fortsetzen wird keine verstrichene Zeit nachgeholt.
+Desktop bleibt entsprechend der bestehenden Bewegungsregel animiert; kleine
+Touch-Geräte mit reduzierter Systembewegung erhalten die ruhige Variante.
+Zurück auf Normal entfernt Canvas, Listener und Schnee-Animationen vollständig.
+
 Popovers, Dialoge und nutzereigene Discord-Nachrichtenvorschauen sind keine
-Schnee-Ablageflächen. Neue geeignete Karten können `data-snow-surface` tragen;
-`data-snow-exclude` schließt eine Fläche aus. Normal schaltet das Canvas ab und
-entfernt alle saisonalen Animationen und Listener der Schneeszene.
+Schnee-Ablageflächen. Geeignete Karten können `data-snow-surface` tragen;
+`data-snow-exclude` schließt Flächen aus. `data-snow-navbar` kennzeichnet weitere
+Navigationsleisten. `data-snow-shape` markiert Cloudys Körper und Hutkontur.
+
+## Cloudys Weihnachtsmütze
+
+Auf ausdrücklichen Nutzerwunsch trägt Cloudy in **beiden Website-Designs**
+durchgehend die Weihnachtsmütze. Die Sonderregel gilt ab 8. November 2026 bis
+**27. Dezember 2026, 00:00 Uhr Europe/Berlin**. Vorherige Hutwahlen werden beim
+nächsten Laden des jeweiligen Kontos lokal zurückgesetzt und über die vorhandene
+API gespeichert. Das ist keine Massenänderung inaktiver Konten in der Datenbank.
+Bei Verbindungsfehlern greift die bestehende lokale Warteschlange. Kleidung,
+Schleife und Brille bleiben erhalten. Die vorhandene API erhält den kompatiblen
+Wert `hat: none`; die Weihnachtsmütze wird während der Sonderregel unabhängig
+davon gezeichnet. Ein neuer Backend-Hutwert ist nicht erforderlich.
+
+Die Hut-Auswahl ist unscharf und nicht bedienbar. Darüber steht „Weihnachtsmütze
+– Nach Weihnachten wieder änderbar.“ beziehungsweise die englische Fassung.
+Kleidung und Extras bleiben bedienbar. Die normale nächtliche Schlafmütze wird
+in dieser Zeit nicht zusätzlich gezeichnet. Nach dem Enddatum ist die
+Hut-Auswahl wieder frei; alte Hüte werden nicht heimlich wiederhergestellt.
+
+## Gestaltungsvorbilder
+
+- [Andy Clarke: Let it snow](https://stuffandnonsense.co.uk/blog/let-it-snow/):
+  getrennte Ebenen für fallenden und aufliegenden Schnee sowie ein direkter
+  Schneemodus-Schalter.
+- [HTML-in-Canvas: Snowfall](https://html-in-canvas.dev/demos/snowfall/):
+  Schnee entlang echter Konturen als visuelles Vorbild. Die Umsetzung hier
+  verwendet reguläre SVG-/Canvas-APIs und benötigt dessen experimentelle
+  Browserfunktionen nicht.
+- [react-snowfall](https://github.com/cahilfoley/react-snowfall): Canvas als
+  begrenzte Dekoration. Keine zusätzliche Schneebibliothek wurde eingebaut.
+
+Es wurden keine fremden Grafiken oder Animationen übernommen.
 
 ## Prüfen
 
-`dashboard/tests/christmas-snow.test.cjs` prüft mit deterministischen Flocken
-langsamen Start, tatsächliche Kollisionen, verdeckte untere Karten, Höhengrenzen,
-Cloudys Reaktion, begrenzte Partikel und Schutz gegen Zeitsprünge. Weitere
-Prüfungen betreffen ungültigen Browserspeicher und getrennte Nutzer-IDs.
+`dashboard/tests/christmas-snow.test.cjs` prüft deterministische Kollisionen,
+Konturen, Höhengrenzen, Startschnee, Tiefenebenen, Flug-/Kippschnee, Schwerkraft,
+Landung, Schütteln, Zeitbegrenzungen, Kontentrennung, Hut-Enddatum und die freie
+Positionierung des Schalters. Weitere Tests prüfen Website-Sprachen und SEO.
 
 `tools/check_christmas_theme.cjs` verwendet die echten React-Komponenten und
-beide CSS-Transformationen in Chromium. Konten und API-Antworten sind synthetisch.
-Er prüft Auswahl und Tastatur, Neuladen, Kontowechsel, Abmeldung, verschiedene
-Seiten/Schalen und Hell/Dunkel, Pause, Bewegungspräferenzen, echte Schneeablage
-und Cloudys Reaktion mit vorgespulter Zeit. Canvas-Pixel werden ausschließlich
-als Anzahl ausgewertet; keine Bildschirmfotos oder HTML-Exporte entstehen.
+beide CSS-Transformationen in Chromium mit synthetischen Konten/API-Antworten.
+Er prüft die tatsächlichen Oberflächen einschließlich Tastatur, Kontowechsel,
+Gastmodus, Hell/Dunkel, Sidebar-/Speicherleisten-Ausweichen, Dialoge, Hut-Sperre,
+Hut-Reset ohne Kleidungsverlust, Navbar-Schnee, Kartenablage und Cloudys
+Schütteln. Canvas-Pixel werden nur gezählt; es entstehen keine Bilder oder
+HTML-Exporte. Die beschleunigte Zeit dient der Funktionsprüfung und ist kein
+Leistungsbenchmark echter Geräte.
 
 Es sind keine neuen Servervariablen, Backend-Routen oder Bot-Starter nötig.

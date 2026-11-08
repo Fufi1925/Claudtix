@@ -117,12 +117,22 @@ Beispiel:
 # Optionales Weihnachtsdesign
 
 - Normal bleibt unverändert der Standard. Weihnachten ist eine ausdrückliche
-  Auswahl unter den persönlichen Nutzereinstellungen und gilt auf Website
-  und Dashboards. Die Auswahl ist pro Nutzer-ID in diesem Browser gespeichert;
+  Auswahl unten links oder unter den persönlichen Nutzereinstellungen und
+  gilt auf Website und Dashboards. Der Eckschalter weicht Sidebar, Speicherleiste
+  und Bedienelementen aus; bei Dialogen oder fehlendem Platz wird er ausgeblendet.
+  Die Auswahl ist pro Nutzer-ID in diesem Browser gespeichert;
   nicht als geräteübergreifende Synchronisierung darstellen.
-- Schneefall ruhig und begrenzt halten. Schnee sammelt sich nur nach wirklichen
-  Treffern an sichtbaren Kartenkanten; Bedienelemente bleiben frei. Cloudy darf
-  angesammelten Schnee abschütteln, ihre Accessoires bleiben erhalten.
+- Schneefall ruhig und begrenzt halten. Weihnachten verwendet neutrale
+  Schwarz-/Grautöne statt Grün. Die Navbar startet mit kleinen Schneehügeln;
+  zusätzlicher Schnee und Kartenschnee entstehen durch echte Treffer. Cloudys
+  Schnee folgt der SVG-Kontur und fällt beim Fliegen, Kippen und Schütteln unter
+  Schwerkraft herunter. Bedienelemente bleiben frei; Kleidung und Extras erhalten.
+- Auf Nutzerwunsch trägt Cloudy in Normal und Weihnachten bis 27.12.2026,
+  00:00 Uhr Europe/Berlin durchgehend eine Weihnachtsmütze. Vorhandene Hüte
+  werden beim Laden des jeweiligen Kontos auf den API-kompatiblen Wert `none`
+  zurückgesetzt. Die Hut-Auswahl bleibt mit erklärendem Hinweis gesperrt und
+  unscharf; Kleidung/Extras sind weiterhin nutzbar. Nach dem Datum wieder
+  freigeben, alte Hüte nicht automatisch wiederherstellen.
 - Pause, versteckte Tabs und die vorhandene Desktop-/Touch-Bewegungsregel
   respektieren. Zurück auf Normal räumt die saisonale Szene vollständig auf.
   Einzelheiten und Prüfgrenzen stehen in `docs/christmas-design.md`.

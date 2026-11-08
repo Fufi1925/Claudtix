@@ -16,7 +16,7 @@ const Context = createContext<Value | null>(null);
 
 export function WebsiteSeasonProvider({ children }: { children: React.ReactNode }) {
   const { data: session, status } = useSession();
-  const owner = status === "authenticated" && !session?.revoked ? session?.user?.id || null : null;
+  const owner = status === "loading" ? null : status === "authenticated" && !session?.revoked ? session?.user?.id || "guest" : "guest";
   const [record, setRecord] = useState<{ owner: string; value: SeasonPreference } | null>(null);
   const [storageError, setStorageError] = useState(false);
   const preference = owner && record?.owner === owner ? record.value : NORMAL_SEASON;

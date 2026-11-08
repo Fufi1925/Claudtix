@@ -1,5 +1,5 @@
 "use client";
-import { useId, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import {
   Check,
   Glasses,
@@ -12,7 +12,8 @@ import { toast } from "sonner";
 import { useCloudy } from "./cloudy-provider";
 import { useLanguage } from "@/lib/i18n/LanguageContext";
 import { CLOUDY_HATS, CLOUDY_OUTFITS } from "@/lib/cloudy-accessories";
-import { CloudyHatArt } from "./cloudy-hat";
+import { CloudyHatArt, SantaHatDrawing } from "./cloudy-hat";
+import { christmasHatLocked } from "@/lib/christmas-hat";
 import { CloudyClothingArt } from "./cloudy-clothing";
 import type { CloudyAccessories } from "@/lib/cloudy";
 
@@ -25,6 +26,8 @@ export function CloudyWardrobe() {
   const { accessories, ready, saving, saveAccessories, userId } = useCloudy();
   const { language } = useLanguage();
   const [tab, setTab] = useState<WardrobeTab>("hats");
+  const [hatLocked, setHatLocked] = useState(christmasHatLocked);
+  useEffect(() => { const timer = setInterval(() => setHatLocked(christmasHatLocked()), 60000); return () => clearInterval(timer); }, []);
   const id = useId();
   const en = language === "en";
   const label = en ? 1 : 0;
@@ -44,7 +47,7 @@ export function CloudyWardrobe() {
     (item) => item.id === accessories.outfit,
   );
   const choices = [
-    selectedHat && accessories.hat !== "none" ? selectedHat.label[label] : "",
+    hatLocked ? (en ? "Christmas hat" : "Weihnachtsmütze") : selectedHat && accessories.hat !== "none" ? selectedHat.label[label] : "",
     selectedOutfit && accessories.outfit !== "none"
       ? selectedOutfit.label[label]
       : "",
@@ -125,8 +128,11 @@ export function CloudyWardrobe() {
         className="cloudy-wardrobe-panel"
       >
         {tab === "hats" && (
+          <div className={hatLocked ? "cloudy-hat-lock" : undefined}>
           <div
             className="cloudy-outfit-grid"
+            inert={hatLocked || undefined}
+            aria-hidden={hatLocked || undefined}
             role="group"
             aria-label={en ? "Choose a hat" : "Hut auswählen"}
           >
@@ -134,6 +140,7 @@ export function CloudyWardrobe() {
               <button
                 key={item.id}
                 type="button"
+                disabled={hatLocked}
                 aria-pressed={accessories.hat === item.id}
                 onClick={() => void choose({ hat: item.id })}
               >
@@ -148,7 +155,7 @@ export function CloudyWardrobe() {
                   ) : (
                     <>
                       <path d={CLOUD_OUTLINE} fill="#dcecff" opacity=".12" />
-                      <CloudyHatArt hat={item.id} />
+                      <CloudyHatArt hat={item.id} preview />
                     </>
                   )}
                 </svg>
@@ -162,6 +169,8 @@ export function CloudyWardrobe() {
                 )}
               </button>
             ))}
+          </div>
+          {hatLocked && <div className="cloudy-hat-lock-message" role="status"><svg viewBox="20 -12 75 48" width="76" height="50" aria-hidden="true"><SantaHatDrawing /></svg><strong>{en ? "Christmas hat" : "Weihnachtsmütze"}</strong><span>{en ? "You can change hats again after Christmas." : "Nach Weihnachten wieder änderbar."}</span></div>}
           </div>
         )}
         {tab === "outfits" && (
@@ -269,7 +278,7 @@ export function CloudyWardrobe() {
         </button>
       </div>
       <p className="cloudy-wardrobe-note">
-        {accessories.hat === "none" &&
+        {!hatLocked && accessories.hat === "none" &&
           (en ? "Nightcap: 8 pm–7 am. " : "Schlafmütze: 20–7 Uhr. ")}
         {userId
           ? en

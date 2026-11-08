@@ -3,6 +3,7 @@ import type { CloudyAccessories } from "@/lib/cloudy";
 import { CloudyHatArt } from "./cloudy-hat";
 import { CloudyClothingArt } from "./cloudy-clothing";
 import { CloudyWeather } from "./cloudy-weather";
+import { christmasHatLocked } from "@/lib/christmas-hat";
 
 export type CloudyAction =
   | "idle"
@@ -45,6 +46,7 @@ export function CloudyFace({
       <CloudyClothingArt outfit={accessories?.outfit || "none"} layer="back" />
       <path
         className="cloudy-outline"
+        data-snow-shape="cloud"
         d="M29 77C15 77 6 68 6 57c0-10 7-19 18-21 2-13 12-22 25-22 11 0 20 6 25 15 3-2 7-3 11-3 12 0 22 10 22 22v1c6 2 10 7 10 13 0 9-8 15-19 15H29Z"
         fill="#fff"
         stroke="#dce6ef"
@@ -162,7 +164,7 @@ export function CloudyFace({
       />
       <g className="cloudy-accessories">
         <CloudyHatArt hat={accessories?.hat || "none"} />
-        {(!accessories || accessories.hat === "none") && evening && (
+        {!christmasHatLocked() && (!accessories || accessories.hat === "none") && evening && (
           <g
             className="cloudy-nightcap"
             transform="translate(50 23) scale(0.82) translate(-53 -26)"

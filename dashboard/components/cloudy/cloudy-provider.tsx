@@ -10,6 +10,7 @@ import {
 } from "react";
 import dynamic from "next/dynamic";
 import { usePathname, useRouter } from "next/navigation";
+import { christmasHatLocked, resetSeasonalHat } from "@/lib/christmas-hat";
 import { useSession } from "next-auth/react";
 import { api } from "@/lib/api";
 import { normalizeCloudyAccessories } from "@/lib/cloudy-accessories";
@@ -65,7 +66,8 @@ function normalize(value: Partial<Cache>): Cache {
     ...CLOUDY_DEFAULTS,
     ...value,
     movement_ms: normalizeCloudyMovement(value.movement_ms),
-    accessories: normalizeCloudyAccessories(value.accessories),
+    accessories: resetSeasonalHat(normalizeCloudyAccessories(value.accessories)),
+    ...(value.pending_preferences?.accessories ? { pending_preferences: { ...value.pending_preferences, accessories: resetSeasonalHat(normalizeCloudyAccessories(value.pending_preferences.accessories)) } } : {}),
   };
 }
 function readCache(id: string): Cache | null {
@@ -216,7 +218,9 @@ export function CloudyProvider({ children }: { children: React.ReactNode }) {
       loading = true;
       const started = revision.current;
       try {
-        const server = normalize(await api.getCloudy(owner));
+        const raw = await api.getCloudy(owner);
+        const server = normalize(raw);
+        const resetHat = christmasHatLocked() && typeof raw.accessories?.hat === "string" && raw.accessories.hat !== "none";
         if (!active) return;
         const latest = preferences.current.get(owner) || readCache(owner);
         if (latest?.pending_preferences) {
@@ -225,11 +229,14 @@ export function CloudyProvider({ children }: { children: React.ReactNode }) {
             normalize({
               ...server,
               ...latest,
-              pending_preferences: latest.pending_preferences,
+              pending_preferences: { ...latest.pending_preferences, ...(resetHat && !latest.pending_preferences.accessories ? { accessories: server.accessories } : {}) },
             }),
           );
           await sync(owner);
-        } else if (revision.current === started) publish(owner, server);
+        } else if (revision.current === started) {
+          publish(owner, resetHat ? { ...server, pending_preferences: { accessories: server.accessories } } : server);
+          if (resetHat) await sync(owner);
+        }
       } catch {
         if (active && !preferences.current.has(owner))
           publish(owner, cached || normalize({}));
@@ -287,7 +294,7 @@ export function CloudyProvider({ children }: { children: React.ReactNode }) {
     [save],
   );
   const saveAccessories = useCallback(
-    (accessories: CloudyAccessories) => save({ accessories }),
+    (accessories: CloudyAccessories) => save({ accessories: resetSeasonalHat(accessories) }),
     [save],
   );
   const setMovementMs = useCallback(

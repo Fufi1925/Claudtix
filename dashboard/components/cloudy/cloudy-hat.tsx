@@ -1,18 +1,32 @@
 import type { CloudyHat } from "@/lib/cloudy-accessories";
+import { christmasHatLocked } from "@/lib/christmas-hat";
 
 /** Accessory art only. Previews never mount another Cloudy figure. */
-export function CloudyHatArt({ hat }: { hat: CloudyHat }) {
-  if (hat === "none") return null;
+export function CloudyHatArt({ hat, preview = false }: { hat: CloudyHat; preview?: boolean }) {
+  const santa = !preview && christmasHatLocked();
+  if (hat === "none" && !santa) return null;
   // The top cloud lobe is centred at (50, 14). Attach every old drawing to
   // that lobe, rather than placing a differently sized brim over the eyes.
   return (
     <g
       className="cloudy-hat-art"
+      data-christmas-hat={santa ? "true" : undefined}
       transform="translate(50 23) scale(0.82) translate(-53 -26)"
     >
-      <CloudyHatDrawing hat={hat} />
+      {santa ? <SantaHatDrawing /> : <CloudyHatDrawing hat={hat} />}
     </g>
   );
+}
+
+export function SantaHatDrawing() {
+  return <g>
+    <path data-snow-shape="hat" d="M29 23Q29 2 46-4q19-8 31 5 9 9 5 19l-9-3q2-9-7-11l4 18Z" fill="#c53747" stroke="#8f2431" strokeWidth="1.2" />
+    <path d="M36 19Q37 3 49 1" fill="none" stroke="#ed7a83" strokeWidth="3" strokeLinecap="round" opacity=".7" />
+    <path d="M61 2q10 1 12 12l-7 6" fill="none" stroke="#9f2838" strokeWidth="3" strokeLinecap="round" />
+    <path d="M29 21q3-4 7-1 4-3 8-1 4-3 8-1 4-2 8 0 5-2 8 1 5-1 6 3l-1 6q-5 2-8 0-4 3-8 1-5 2-8 0-5 3-8 0-6 2-8-1-6 1-5-7Z" fill="#faf7f2" stroke="#ded9d4" strokeWidth="1" />
+    <circle cx="81" cy="21" r="6.2" fill="#faf7f2" stroke="#ded9d4" strokeWidth="1" />
+    <circle cx="79.5" cy="19.5" r="2.4" fill="white" />
+  </g>;
 }
 
 function CloudyHatDrawing({ hat }: { hat: CloudyHat }) {
