@@ -52,6 +52,11 @@ def connection():
 
 
 def _initialize(db):
+    db.execute("""CREATE TABLE IF NOT EXISTS music_bots (
+        application_id TEXT PRIMARY KEY, bot_name TEXT NOT NULL,
+        token_encrypted TEXT NOT NULL, enabled INTEGER NOT NULL DEFAULT 1,
+        revision INTEGER NOT NULL DEFAULT 1, created_by TEXT NOT NULL,
+        updated_at REAL NOT NULL)""")
     db.execute("""CREATE TABLE IF NOT EXISTS custom_bots (
         guild_id TEXT PRIMARY KEY, user_id TEXT NOT NULL,
         token_encrypted TEXT, application_id TEXT UNIQUE, bot_name TEXT,

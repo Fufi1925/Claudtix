@@ -61,13 +61,16 @@ import { ClaudexRequestsAdmin } from "./claudex-requests-admin";
 import { AdminNavigation } from "./admin-navigation";
 import { ADMIN_TAB_DETAILS } from "./admin-tab-details";
 import { BotBanPanel } from "./bot-ban-panel";
+import dynamic from "next/dynamic";
 import { CustomBotAdmin } from "./custom-bot-panel";
 import { useWebsiteLocale } from "@/lib/i18n/locale";
 import { readAdminSnapshot } from "@/lib/admin-snapshot";
 import { startVisiblePolling } from "@/lib/visible-polling";
 import { AdminOverview, type AdminOverviewData } from "@/components/dashboard/admin-overview";
 
-type TabId = "claudex" | "custom-bots" | "coins" | "overview" | "members" | "channels" | "server" | "scans" | "broadcast" | "system" | "features" | "health" | "team" | "access" | "owner" | "reports" | "audit" | "approvals" | "botsettings" | "backups" | "warnings" | "usage" | "dashusers" | "servers" | "premium" | "speedrun" | "tester" | "pingreactions" | "templates" | "userlookup" | "louckup" | "webapply" | "cookies" | "privacy" | "trustedbots" | "botban" | "designunlock" | "beta" | "ideas" | "ticketai" | "firewall" | "support" | "support-rankings" | "homepage-servers" | "dashboard-settings";
+const MusicBotsPanel = dynamic(() => import("./music-bots-panel").then(module => module.MusicBotsPanel));
+
+type TabId = "music-bots" | "claudex" | "custom-bots" | "coins" | "overview" | "members" | "channels" | "server" | "scans" | "broadcast" | "system" | "features" | "health" | "team" | "access" | "owner" | "reports" | "audit" | "approvals" | "botsettings" | "backups" | "warnings" | "usage" | "dashusers" | "servers" | "premium" | "speedrun" | "tester" | "pingreactions" | "templates" | "userlookup" | "louckup" | "webapply" | "cookies" | "privacy" | "trustedbots" | "botban" | "designunlock" | "beta" | "ideas" | "ticketai" | "firewall" | "support" | "support-rankings" | "homepage-servers" | "dashboard-settings";
 type MemberAction = "ban" | "kick" | "mute" | "unmute";
 
 type QuickAction = {
@@ -125,6 +128,7 @@ const tabs: Array<{ id: TabId; label: string; icon: any }> = [
   { id: "trustedbots", label: "Vertraute Bots", icon: BotMessageSquare },
   { id: "botban", label: "Bot Ban", icon: Ban },
   { id: "custom-bots", label: "Custom Bot", icon: BotMessageSquare },
+  { id: "music-bots", label: "Musikbots", icon: Volume2 },
 ];
 
 /**
@@ -206,7 +210,7 @@ const TAB_GROUPS: TabGroup[] = [
   // Eingänge aus der Community, die geprüft oder entschieden werden müssen.
   { name: "Bewerbungen & Community", shortName: "Community", icon: Inbox, ids: ["webapply", "tester", "beta", "ideas"], color: "text-amber-400", iconBg: "bg-amber-500/10", active: "border-amber-500/25 bg-amber-500/10" },
   // Globales Verhalten und automatische Bot-Reaktionen.
-  { name: "Bot & Automationen", shortName: "Bot", icon: Settings, ids: ["custom-bots", "features", "botsettings", "pingreactions", "trustedbots", "botban"], color: "text-indigo-400", iconBg: "bg-indigo-500/10", active: "border-indigo-500/25 bg-indigo-500/10" },
+  { name: "Bot & Automationen", shortName: "Bot", icon: Settings, ids: ["custom-bots", "music-bots", "features", "botsettings", "pingreactions", "trustedbots", "botban"], color: "text-indigo-400", iconBg: "bg-indigo-500/10", active: "border-indigo-500/25 bg-indigo-500/10" },
   // Datenschutz, Wiederherstellung und geschützte Freigaben.
   { name: "Daten & Sicherheit", shortName: "Sicherheit", icon: Lock, ids: ["firewall", "backups", "privacy", "cookies", "designunlock"], color: "text-emerald-400", iconBg: "bg-emerald-500/10", active: "border-emerald-500/25 bg-emerald-500/10" },
   // Produkte und Leistungen, die direkt für Nutzer oder Server angeboten werden.
@@ -616,7 +620,7 @@ export function AdminContent({
       if (tab.id === "support" || tab.id === "support-rankings") return (access.highest_rank ?? 0) > 90;
       // Owner/admin management is only for owners and admins, never for
       // people who merely hold a team role.
-      if (["custom-bots", "owner", "louckup", "dashboard-settings", "access", "ideas", "firewall", "privacy", "trustedbots", "botban"].includes(tab.id)) return false;
+      if (["custom-bots", "music-bots", "owner", "louckup", "dashboard-settings", "access", "ideas", "firewall", "privacy", "trustedbots", "botban"].includes(tab.id)) return false;
       // Die Vorlagen-Verwaltung ebenso. Sie zeigt jeden Zugangscode im
       // Klartext, auch den von privaten Vorlagen fremder Server. Der
       // Proxy laesst dorthin nur globale Admins durch -- ohne diese
@@ -880,6 +884,7 @@ export function AdminContent({
       {activeTab === "trustedbots" && <TrustedBotsPanel />}
       {activeTab === "botban" && <BotBanPanel />}
       {activeTab === "custom-bots" && <CustomBotAdmin />}
+      {activeTab === "music-bots" && <MusicBotsPanel />}
       {activeTab === "templates" && <TemplatesAdmin />}
       {activeTab === "dashusers" && <DashboardUsersPanel currentUserId={(session?.user as any)?.id} canManageAi={Boolean(access?.is_owner)} userId={dashboardUserId} actorOwner={Boolean(access?.is_owner)} actorRank={access?.highest_rank || 0} canManage={Boolean(access?.is_owner || access?.permissions.includes("team.assign"))} />}
       {activeTab === "louckup" && ownerId && <SiteLink href="/dashboard/admin/louckup">Lookup öffnen →</SiteLink>}

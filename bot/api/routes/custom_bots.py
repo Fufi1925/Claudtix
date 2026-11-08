@@ -150,6 +150,8 @@ async def connect(guild_id: str, data: Credential, request: Request, bot=Depends
     try:
         with store.connection() as db:
             # Recheck the grant after network I/O to prevent revoked/stale writes.
+            if db.execute("SELECT 1 FROM music_bots WHERE application_id=?", (str(user["id"]),)).fetchone():
+                raise HTTPException(409, "This application is already used by a music bot.")
             updated = db.execute("UPDATE custom_bots SET token_encrypted=?,application_id=?,bot_name=?,revision=revision+1,status='starting',installation_stage=1,error_code='',retry_at=0,panel_report='{}',detail='Connecting the custom bot.',updated_at=? WHERE guild_id=? AND user_id=? AND revision=? AND token_encrypted IS NULL",
                 (encrypted, str(user["id"]), str(user["username"]), time.time(), guild_id, row["user_id"], row["revision"]))
             if updated.rowcount != 1:

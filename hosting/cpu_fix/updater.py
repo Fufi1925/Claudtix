@@ -12,7 +12,12 @@ import zipfile
 CPU_PATCH_URL = '__CPU_PATCH_URL__'
 CPU_PATCH_SHA256 = '__CPU_PATCH_SHA256__'
 CPU_PATCH_INLINE = ''
-CPU_FILES = {'bot/cogs/commands/anti_unwl.py',
+CPU_FILES = {
+'bot/api/routes/custom_bots.py',
+'bot/api/routes/music_bots.py',
+'bot/utils/music_bots.py',
+'bot/utils/music_bot_runtime.py',
+'bot/cogs/commands/anti_unwl.py',
  'bot/cogs/commands/anti_wl.py',
  'bot/cogs/commands/antinuke.py',
  'bot/cogs/commands/automod.py',

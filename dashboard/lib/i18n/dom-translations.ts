@@ -31,7 +31,6 @@ export const phrasePairs: Array<[de: string, en: string]> = [
   ["Grünes Bestätigt-Siegel", "Green verified seal"],
   ["Grüne Code-Klammern", "Green code braces"],
   ["Grünes Ausrufezeichen", "Green exclamation"],
-  ["Information", "Information"],
   ["Bot hinzufügen", "Add bot"],
   ["CloudTIX-Cloud", "CloudTIX cloud"],
   ["Dashboard-Einstellungen", "Dashboard settings"],
@@ -265,7 +264,6 @@ export const phrasePairs: Array<[de: string, en: string]> = [
   ["Geschützt", "Protected"],
   ["Log-Kanal", "Log Channel"],
   ["Logging-Konfiguration", "Logging Configuration"],
-  ["Information", "Information"],
   ["Nachrichteninhalt", "Message Content"],
   ["Willkommensnachricht", "Welcome Message"],
   ["Nutzungshinweis", "Usage Note"],
@@ -617,7 +615,7 @@ export const phrasePairs: Array<[de: string, en: string]> = [
   ["Wird geladen …", "Loading …"],
   ["Hinzufügen", "Add"],
   ["Rolle wählen", "Select a role"],
-  ["Bot hinzufügen", "Add Bot"],
+  ["Bot hinzufügen", "Add bot"],
   ["Das ging nicht.", "That didn't work."],
   ["Kategorien", "Categories"],
   ["Läuft", "Running"],
@@ -4107,7 +4105,6 @@ export const phrasePairs: Array<[de: string, en: string]> = [
   ["Knopf (optional)", "Button (optional)"],
   ["Lavalink", "Lavalink"],
   ["Lebensdauer", "Lifetime"],
-  ["Link", "Link"],
   ["Live-Status", "Live status"],
   ["Anmeldedatensatz gelöscht.", "Login record deleted."],
   ["Wartungsmodus", "Maintenance mode"],
@@ -10265,6 +10262,15 @@ export const phrasePairs: Array<[de: string, en: string]> = [
   ["Einsprüche", "Appeals"],
   ["Prüfe effektive Rechte und Rollenverwendungen und übernimm gemeinsam vorbereitete Einstellungen.", "Inspect effective permissions and role references and apply jointly prepared settings."],
   ["Prüfe Beschwerden zu Moderationsfällen mit unabhängigen Bearbeitern und dokumentierten Entscheidungen.", "Review moderation appeals with independent reviewers and documented decisions."],
+
+  // ════════════════════════════════════════════════════════════════
+  // Vollstaendige Abdeckung der Dashboard-Oberflaeche. Diese Eintraege
+  // stammen aus tools/build_dom_translations.py — nicht von Hand hier
+  // pflegen, sondern die Batches in tools/i18n_work/ anpassen und den
+  // Generator neu laufen lassen.
+  // ════════════════════════════════════════════════════════════════
+  ["Musikbots", "Music bots"],
+  ["Verwalte bis zu zehn zusätzliche Musikbots, ihre Einladungen und Verbindungen.", "Manage up to ten additional music bots, their invitations and connections."],
 ];
 
 /**

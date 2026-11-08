@@ -11,6 +11,7 @@ import logging
 import json
 import random
 import time
+import weakref
 
 import aiohttp
 import wavelink
@@ -19,6 +20,7 @@ from utils import lavalink_config as config
 
 log = logging.getLogger('cloudtix.music')
 HANDSHAKE_TIMEOUT = 15
+_RUNTIMES = weakref.WeakSet()
 
 
 class TrackErrorFilter(logging.Filter):
@@ -146,6 +148,7 @@ class ManagedNode(wavelink.Node):
 class LavalinkRuntime:
     def __init__(self, bot):
         self.bot = bot
+        _RUNTIMES.add(self)
         logging.getLogger('TrackException').addFilter(_TRACK_FILTER)
         self.reservations = {}
         self.slot_lock = asyncio.Lock()
@@ -159,6 +162,8 @@ class LavalinkRuntime:
         self._config_logged = False
 
     def start(self):
+        if self.closed:
+            return self.task
         if self.task is None or self.task.done():
             self.task = asyncio.create_task(self.run(), name='music-node-supervisor')
         return self.task
@@ -179,7 +184,11 @@ class LavalinkRuntime:
         for spec in specs:
             session = aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=10, connect=5))
             self.sessions.append(session)
-            self.nodes.append(ManagedNode(identifier=spec.identifier, uri=spec.uri, password=spec.password, session=session, client=self.bot))
+            # Wavelink's pool is process-global. Additional music clients must
+            # never overwrite the main bot's node or each other's voice sessions.
+            namespace = getattr(self.bot, "music_node_namespace", "")
+            identifier = f"{namespace}-{spec.identifier}" if namespace else spec.identifier
+            self.nodes.append(ManagedNode(identifier=identifier, uri=spec.uri, password=spec.password, session=session, client=self.bot))
 
     async def tick(self):
         if self.closed or self.lock.locked():
@@ -256,16 +265,26 @@ class LavalinkRuntime:
                 await node.close(eject=True)
         await asyncio.gather(*(close_node(node) for node in self.nodes), return_exceptions=True)
         await asyncio.gather(*(session.close() for session in self.sessions), return_exceptions=True)
+        _RUNTIMES.discard(self)
+
+    @staticmethod
+    def node_load(node):
+        # All identities share the physical Lavalink capacity even though their
+        # Wavelink nodes/sessions must stay separate. Include pending joins too.
+        uri = getattr(node, "uri", None)
+        return sum(len(candidate.players) + runtime.reservations.get(candidate.identifier, 0)
+                   for runtime in list(_RUNTIMES) for candidate in runtime.nodes
+                   if candidate is node or uri and getattr(candidate, "uri", None) == uri)
 
     def choose(self):
         candidates = [node for node in self.nodes if config.connected(node.status)
                       and (not isinstance(node, ManagedNode) or node.transport_alive)]
         maximum = config.limit('MUSIC_MAX_STREAMS_PER_NODE', 0, 0, 200)
         if maximum:
-            candidates = [node for node in candidates if len(node.players) + self.reservations.get(node.identifier, 0) < maximum]
+            candidates = [node for node in candidates if self.node_load(node) < maximum]
         if not candidates:
             raise NodeFailure('no_capacity_or_connected_node')
-        return min(candidates, key=lambda node: len(node.players) + self.reservations.get(node.identifier, 0))
+        return min(candidates, key=self.node_load)
 
     @asynccontextmanager
     async def reservation(self, preferred=None):
@@ -274,7 +293,7 @@ class LavalinkRuntime:
             maximum = config.limit('MUSIC_MAX_STREAMS_PER_NODE', 0, 0, 200)
             count = self.reservations.get(node.identifier, 0)
             if (not config.connected(node.status) or (isinstance(node, ManagedNode) and not node.transport_alive)
-                    or (maximum and len(node.players) + count >= maximum)):
+                    or (maximum and self.node_load(node) >= maximum)):
                 raise NodeFailure('no_capacity_or_connected_node')
             self.reservations[node.identifier] = count + 1
         try:

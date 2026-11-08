@@ -1,3 +1,4 @@
+import type { MusicBotEntry, MusicBotList } from "@/lib/music-bots";
 import { backendApiBaseUrl, backendFetch } from "@/lib/backend-url";
 import { fetchSecurityRead } from "@/lib/security-fetch";
 import { changedRoleIds, roleProjection, reviewRoleSelection } from "./role-impact";
@@ -182,6 +183,10 @@ async function request<T>(
 }
 
 export const api = {
+  getMusicBots: (signal?: AbortSignal) => request<MusicBotList>("/admin/music-bots", { signal }),
+  addMusicBot: (token: string) => request<MusicBotEntry>("/admin/music-bots", { method: "POST", body: JSON.stringify({ token }) }),
+  setMusicBotEnabled: (applicationId: string, enabled: boolean) => request<{ ok: boolean }>(`/admin/music-bots/${applicationId}`, { method: "PATCH", body: JSON.stringify({ enabled }) }),
+  removeMusicBot: (applicationId: string) => request<{ ok: boolean }>(`/admin/music-bots/${applicationId}`, { method: "DELETE" }),
   claudexDiagnostics: (language: string, signal?: AbortSignal) => request<import("./claudex").ClaudexDiagnostics>(`/claudex/admin/test?language=${encodeURIComponent(language)}`, {signal:signal ? AbortSignal.any([signal,AbortSignal.timeout(15000)]) : AbortSignal.timeout(15000)}),
   testClaudex: (language: string, signal?: AbortSignal) => request<import("./claudex").ClaudexDiagnostic>("/claudex/admin/test", {method:"POST",body:JSON.stringify({language}),signal:signal ? AbortSignal.any([signal,AbortSignal.timeout(25000)]) : AbortSignal.timeout(25000)}),
   getClaudex: (id: string, signal?: AbortSignal) => request<import("./claudex").ClaudexState>(`/claudex/${id}`, { signal: signal || AbortSignal.timeout(15000) }),

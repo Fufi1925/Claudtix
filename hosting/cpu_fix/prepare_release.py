@@ -9,6 +9,11 @@ import zipfile
 
 ROOT=Path(__file__).resolve().parents[2]
 FILES=['bot/cogs/commands/anti_unwl.py',
+ 'bot/api/routes/custom_bots.py',
+ 'bot/api/routes/music_bots.py',
+ 'bot/utils/music_bots.py',
+ 'bot/utils/music_bot_runtime.py',
+
  'bot/cogs/commands/anti_wl.py',
  'bot/cogs/commands/antinuke.py',
  'bot/cogs/commands/automod.py',
@@ -229,6 +234,7 @@ BASES += ['cb44e8bc5eda4788882dd636d72371b0029beda5', 'f3cf1e6b9260134c52e245639
 BASES += ['395fe67f78364db12c244c695e6aa885b8eaf0b7']
 BASES += ['f9f4d96e175cbf59ddd2e43c9b82300917572a01','b935537faed6dc577ede3c85825f681363f114c6']
 BASES += ['5c62309f3dca74365b2288fad12546003bec728f', 'c71e6608a6c64f2725cbcdf7dbef221b00ad70df', 'a5be172a36a2142a6006ee093522ea95179d70c4', '2e25a4db59131bd3a13c747e239045ae74e78f2a', '70260e2e7f831c6330610b5abf1214d2c450057c', '1bbbb74fa15db24ecfca6022ac7e1847c0d49b07', '7798539fe130c58834d03768bc829fa8168dcb67', 'dce20ee8d3621778456c4f037957362adeba63bf']
+BASES += ['c69df52dd050cfe0026590be25e70a04ed49cec4', 'e5c10f4d9c2f89f0679a4d695c0ee929dfb4cb9a']
 NATIVE_URL='https://github.com/Fufi1925/Claudtix/releases/download/infynix-native-4e30506d/native-musl-x86_64.tar.gz'
 NATIVE_SHA='a5285ffe43328605642bb7d18a93812accb6fdb0a06165dc29913cddde9b1f1a'
 

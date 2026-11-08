@@ -21,7 +21,7 @@ from api.routes import shift_tools, operations
 from api.routes import owner_louckup
 from api.routes import dashboard_settings
 from api.routes import bot_ban
-from api.routes import custom_bots
+from api.routes import custom_bots, music_bots
 from api.custom_bot_routing import CustomBotRoutingMiddleware
 from utils import owner_louckup as owner_louckup_store
 from utils import owner_oauth, account_security
@@ -355,7 +355,7 @@ def create_app() -> FastAPI:
     api_app.add_exception_handler(PoolTimeout, unhandled_exception_handler)
 
     async def safe_custom_bot_validation(request: Request, exc: RequestValidationError):
-        if "/custom-bot/" in request.url.path or "/admin/custom-bots" in request.url.path:
+        if "/custom-bot/" in request.url.path or "/admin/custom-bots" in request.url.path or "/admin/music-bots" in request.url.path:
             return Response(content=json.dumps({"detail": "Invalid Custom Bot request."}), status_code=422, media_type="application/json")
         return await request_validation_exception_handler(request, exc)
 
@@ -399,6 +399,7 @@ def create_app() -> FastAPI:
     api_app.add_middleware(TrustedActorMiddleware)
 
     api_app.include_router(custom_bots.router, tags=["Custom Bot"])
+    api_app.include_router(music_bots.router, tags=["Music Bots"])
 
     api_app.include_router(coins.router, prefix="/coins", tags=["Login coins"])
     api_app.include_router(todo.router, prefix="/todo", tags=["To-do"])

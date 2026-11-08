@@ -20,6 +20,7 @@ def song(source='youtube'):
 class PlaybackFailures(unittest.IsolatedAsyncioTestCase):
     async def asyncSetUp(self):
         self.cog=Music.__new__(Music)
+        self.cog.client=NS(user=NS(id=44))  # Main-bot identity; additional bots have their own history namespace.
         self.cog.PLAY_START_TIMEOUT=.03
         self.cog.PLAY_SETTLE_SECONDS=.005
         self.cog._set_voice_status=AsyncMock()

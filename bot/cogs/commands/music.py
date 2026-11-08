@@ -41,6 +41,11 @@ from utils.cv2 import CV2, build_container, CV2Embed
 from utils.bootstrap import quieten_libraries
 VOICE_MUSIC_EMOJI = "<a:music:1530375370006593779>"
 track_histories = {}
+
+
+def music_history_key(guild_id, client):
+    namespace = getattr(client, "music_node_namespace", "")
+    return (namespace, guild_id) if namespace else guild_id
 import re
 from utils.config import *
 
@@ -255,7 +260,7 @@ class MusicControlView(LayoutView):
 
     async def _cb_previous(self, interaction):
         await interaction.response.defer()
-        guild_id = interaction.guild.id
+        guild_id = music_history_key(interaction.guild.id, self.ctx.cog.client)
         if guild_id in track_histories and len(track_histories[guild_id]) > 1:
             if not await self.ctx.cog._song_request(interaction=interaction):
                 return
@@ -1088,7 +1093,7 @@ class Music(commands.Cog):
             track = getattr(player, 'current', None) or track
             if track is None:
                 return
-            view = MusicControlView(player, ctx, track, autoplay)
+            view = getattr(self, "control_view_class", MusicControlView)(player, ctx, track, autoplay)
             message = getattr(player, '_cloudtix_music_panel', None)
             same_channel = message is not None and getattr(message, 'channel', None) == getattr(ctx, 'channel', None)
             previous_view = getattr(player, '_cloudtix_music_view', None)
@@ -1115,6 +1120,9 @@ class Music(commands.Cog):
 
     @commands.Cog.listener()
     async def on_message(self, message):
+        manager = getattr(self.client, "music_pool", None) or getattr(self.client, "music_bots", None)
+        if manager and manager.peer_message(message, getattr(self.client.user, "id", None)):
+            return  # Two sticky music panels must not keep reposting below each other.
         guild = getattr(message, 'guild', None)
         player = getattr(guild, 'voice_client', None)
         panel = getattr(player, '_cloudtix_music_panel', None)
@@ -2110,7 +2118,7 @@ class Music(commands.Cog):
             track = payload.track
             player._cloudtix_music_inactive = False
             await self._sync_voice_status(player)
-            history = track_histories.setdefault(player.guild.id, [])
+            history = track_histories.setdefault(music_history_key(player.guild.id, self.client), [])
             if not history or history[-1] != track:
                 history.append(track)
                 del history[:-10]
@@ -2131,17 +2139,10 @@ class Music(commands.Cog):
             label = 'Startet' if guild_locale.language(player.guild.id) == 'de' else 'Starting'
             await self._set_voice_status(player, f"{VOICE_MUSIC_EMOJI} {label}: {payload.track.title}")
         track = payload.track
-        guild_id = player.guild.id
-
-        if guild_id not in track_histories:
-            track_histories[guild_id] = []
-
-        if not track_histories[guild_id] or track_histories[guild_id][-1] != track:
-            track_histories[guild_id].append(track)
-
-
-            if len(track_histories[guild_id]) > 10:
-                track_histories[guild_id].pop(0)
+        history = track_histories.setdefault(music_history_key(player.guild.id, self.client), [])
+        if not history or history[-1] != track:
+            history.append(track)
+            del history[:-10]
 
     @commands.Cog.listener()
     async def on_wavelink_track_end(self, payload: wavelink.TrackEndEventPayload):

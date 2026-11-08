@@ -72,7 +72,7 @@ GLOBAL_TABLES = {
     # Linked operational ledgers must not be cloned through server templates.
     # Whole-database backups still retain all shift data.
     "shift_sessions", "shift_breaks", "shift_week_stats", "shift_week_closures", "shift_panels",
-    "custom_bots", "custom_bot_panel_moves", "custom_bot_identities",
+    "custom_bots", "custom_bot_panel_moves", "custom_bot_identities", "music_bots",
     # Runtime message identities/context must never be cloned into another
     # guild. Whole-database snapshots still retain them for bot restarts.
     "custom_command_panels", "custom_command_panel_scans", "custom_command_legacy_refs",
@@ -430,6 +430,8 @@ async def export_everything(*, include_user_data: bool = False) -> dict[str, Any
 
                 exported: dict[str, list[dict]] = {}
                 for table in names:
+                    if table == "music_bots":
+                        continue  # Credentials stay in protected full-database backups only.
                     # Per-user history is history, not configuration.
                     if table in USER_DATA_TABLES and not include_user_data:
                         continue
@@ -580,6 +582,9 @@ async def import_everything(
                     existing = {row[0] for row in await cursor.fetchall()}
 
                 for table, entries in table_map.items():
+                    if table == "music_bots":
+                        skipped.append(f"{db_name}.{table} (credentials, skipped)")
+                        continue
                     if table not in existing:
                         skipped.append(f"{db_name}.{table} (table missing)")
                         continue

@@ -111,6 +111,10 @@ class universitybot(commands.AutoShardedBot):
         return channel
 
     async def close(self):
+        music_manager = getattr(self, "music_bots", None)
+        if music_manager:
+            await music_manager.close()
+            self.music_bots = None
         routing = getattr(self, "custom_routing_refresh", None)
         if routing:
             routing.cancel()
@@ -291,6 +295,9 @@ class universitybot(commands.AutoShardedBot):
             from utils.custom_bot_runtime import CustomBotManager
             self.custom_bots = CustomBotManager(self)
             self.custom_bots.start()
+            from utils.music_bot_runtime import MusicBotManager
+            self.music_bots = MusicBotManager(self)
+            self.music_bots.start()
         else:
             import os
             parent = os.getppid()
@@ -670,6 +677,9 @@ class universitybot(commands.AutoShardedBot):
                     await message.channel.send(f"My prefix here is `{config.get('prefix', '>')}`")
             except Exception:
                 pass
+        music_manager = getattr(self, "music_bots", None)
+        if music_manager and music_manager.handles(message):
+            return
         await self.process_commands(message)
 
     async def on_message_edit(self, before, after):

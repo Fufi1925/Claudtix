@@ -2193,7 +2193,7 @@ async function handler(request: NextRequest, context: { params: Promise<{ path?:
 
   let body: string | undefined;
   if (!["GET", "HEAD"].includes(request.method)) {
-    const customBotPayload = segments[0] === "custom-bot" || segments[0] === "admin" && segments[1] === "custom-bots";
+    const customBotPayload = segments[0] === "custom-bot" || segments[0] === "admin" && ["custom-bots", "music-bots"].includes(segments[1]);
     if ((["supportqueue", "teamlist", "teamupdate", "partnerships", "absences", "rp-assistant", "claudex", "case-menu", "nicknames"].includes(segments[0]) || customBotPayload) && request.body) {
       const smallPayload = ["partnerships", "absences", "rp-assistant", "case-menu", "nicknames"].includes(segments[0]);
       const limit = segments[0] === "claudex" ? 384 * 1024 : smallPayload ? 16 * 1024 : customBotPayload ? 2048 : (segments[0] === "teamupdate" ? 24 : 12) * 1024 * 1024;
