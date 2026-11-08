@@ -264,6 +264,17 @@ class Lifecycle(Fixture,unittest.IsolatedAsyncioTestCase):
         client.install_music_payload_adapter.assert_called_once()
         self.assertIsNot(client.install_music_payload_adapter.call_args.args[0],original)
 
+    async def test_edited_pool_commands_do_not_start_main_bot_music(self):
+        from core.universitybot import universitybot
+        bot=universitybot.__new__(universitybot)
+        bot.music_bots=NS(handles=lambda message:message.content.startswith('?play'))
+        bot.get_context=AsyncMock(return_value=NS(command=object(),channel=object()))
+        bot.invoke=AsyncMock()
+        await bot.on_message_edit(NS(content='?play first'),NS(content='?play second'))
+        bot.get_context.assert_not_awaited();bot.invoke.assert_not_awaited()
+        await bot.on_message_edit(NS(content='>play first'),NS(content='>play second',guild=NS(id=11),author=NS(bot=False)))
+        bot.invoke.assert_awaited_once()
+
     async def test_closed_node_supervisor_cannot_be_restarted(self):
         from utils.lavalink_runtime import LavalinkRuntime
         runtime=LavalinkRuntime(NS())

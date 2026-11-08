@@ -52,6 +52,8 @@ Quellenbeschränkungen entsprechen dem vorhandenen Musiksystem.
 - Die Auswahl wird vor dem ersten asynchronen Schritt reserviert. Auch wenn
   mehrere Gateway-Verbindungen denselben Befehl erhalten oder zwei Nutzer
   gleichzeitig starten, arbeitet genau der ausgewählte Bot an der Anfrage.
+  Ein nachträglich bearbeitetes ?Musikkommando startet keine zweite Wiedergabe
+  über den Hauptbot, auch wenn dessen Server-Präfix ebenfalls ? ist.
 - Warteschlangen, Titelverläufe, Sprachverbindungen und Lavalink-Sitzungen sind
   je Bot getrennt. Pro Bot ist eine Sprachverbindung je Discord-Server möglich.
   Die bestehenden Zehn-Sekunden-Sperren für Song-Anfragen und manuelle

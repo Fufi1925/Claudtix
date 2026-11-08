@@ -683,6 +683,9 @@ class universitybot(commands.AutoShardedBot):
         await self.process_commands(message)
 
     async def on_message_edit(self, before, after):
+        music_manager = getattr(self, "music_bots", None)
+        if music_manager and music_manager.handles(after):
+            return
         from utils.owner_voice import is_command as is_owner_voice_command
         if is_owner_voice_command(after.content) or is_owner_voice_command(before.content):
             return
