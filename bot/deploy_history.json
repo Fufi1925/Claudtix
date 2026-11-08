@@ -1,6 +1,12 @@
 {
  "commits": [
   {
+   "commit": "40f9cd8a118e3e7490cd21b5f30cb88f0904d9bb",
+   "at": "1794135059",
+   "subject": "Vorherige Website vor der Umgestaltung nach 20 Regeln wiederherstellen",
+   "body": "Auf ausdrücklichen Nutzerwunsch die vollständige Website-Umgestaltung aus\nb277e745 zurücknehmen. Homepage, öffentliche Seiten, User-, Admin- und\nmonochromes Server-Dashboard entsprechen wieder dem unmittelbar davor\nbestehenden Quellstand e41ed1f8. Die breite Produktdemo, neuen globalen\nDesignregeln, geänderten Texte und Ladeansichten werden dadurch entfernt;\ndie vorherigen Komponenten, Hintergründe und Interaktionen sind wieder da.\n\nDie zuvor ergänzte Musikbot-Verwaltung einschließlich ihrer Backend-\nKorrekturen bleibt enthalten. AGENTS.md hält die Rücknahme fest, damit die\n20-Regeln-Umgestaltung nicht automatisch wieder angewendet wird. Das\nTester-Archiv vor dem Commit erneut erzeugen und historische Einträge\neinschließlich der zurückgenommenen Änderung vollständig erhalten.\n\nVerifikation: Alle Quelldateien außerhalb AGENTS.md und deploy_history.json\nstimmen bytegenau mit e41ed1f8 überein. Das vollständige Dashboard stimmt\nzusätzlich mit 26a11c80 überein, dem Quellstand der vorherigen erfolgreichen\nVercel-Produktion. Diese Version wurde vor der Umschaltung mit HTTP 200 und\nder alten Homepage ohne Produktdemo geprüft und wieder auf\ncloudtix.vercel.app geschaltet. Acht anschließende öffentliche HTTP-Prüfungen\nbestätigen alte Homepage DE/EN, Docs/Befehle/Status sowie Login-Weiterleitungen\nfür Bewerbung/Admin und HTTP 401 für die geschützte Musikbot-API.\nWhitespace-Check mit beibehaltenen historischen Zeilenenden erfolgreich;\nkeine neuen Tests oder Screenshots erstellt.\nKeine privaten Produktionssitzungen verwendet und keine Bot-Prozesse verändert.\n\n```diff\n- Die Website verwendete die zuletzt eingeführte Umgestaltung nach den 20 Regeln.\n+ Homepage, öffentliche Seiten und alle Dashboard-Layouts entsprechen wieder dem Stand direkt davor.\n+ Die Musikbot-Verwaltung bleibt erhalten; die Rücknahme ist dauerhaft dokumentiert.\n```"
+  },
+  {
    "commit": "b277e74526e92a5427e01834830929ec0a44fef3",
    "at": "1794108882",
    "subject": "Website und Dashboards nach den 20 Gestaltungsregeln vereinheitlichen",

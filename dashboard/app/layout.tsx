@@ -27,6 +27,7 @@ import "@/components/cloudy/cloudy-wardrobe.css";
 import "@/components/cloudy/cloudy-motion.css";
 import "@/components/cloudy/cloudy-guide.css";
 import "./theme-palette.css";
+import "@/components/season/christmas.css";
 import "@/components/ui/interaction-motion.css";
 
 import { Toaster } from "@/components/ui/sonner";
@@ -34,6 +35,7 @@ import { CoinsProvider } from "@/components/coins/coins-provider";
 import { GlobalNavigation } from "@/components/global-navigation";
 import { AuthProvider } from "@/components/auth-provider";
 import { AccountAccentProvider } from "@/components/account-accent-provider";
+import { WebsiteSeasonProvider } from "@/components/season/website-season-provider";
 import { CloudyProvider } from "@/components/cloudy/cloudy-provider";
 import { GlobalPopups } from "@/components/global-popups";
 import { ThemeToggle } from "@/components/theme-toggle";
@@ -158,6 +160,7 @@ export default async function RootLayout({
         {maintenance && access && <MaintenanceAccessLease remainingMs={Math.max(0, access.expiresAt - Date.now())} />}
         <div id="cloudtix-cloudy-root" data-no-translate />
         <AuthProvider>
+          <WebsiteSeasonProvider>
           <AccountAccentProvider>
             <LanguageProvider initialLanguage={language}>
               <CloudyProvider>
@@ -183,6 +186,7 @@ export default async function RootLayout({
               </CloudyProvider>
             </LanguageProvider>
           </AccountAccentProvider>
+          </WebsiteSeasonProvider>
         </AuthProvider>
         </>}
       </body>

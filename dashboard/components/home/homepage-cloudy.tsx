@@ -157,7 +157,7 @@ export function HomepageCloudy({
     >
       <span className={styles.glow} aria-hidden="true" />
       <span className={styles.shadow} aria-hidden="true" />
-      <span className={styles.floating} aria-hidden="true">
+      <span className={styles.floating} aria-hidden="true" data-snow-cloudy="">
         <svg
           className={styles.face}
           viewBox="0 0 120 90"

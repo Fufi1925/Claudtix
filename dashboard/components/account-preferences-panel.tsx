@@ -1,6 +1,7 @@
 "use client";
 
 import { CloudySettings } from "@/components/cloudy/cloudy-settings";
+import { WebsiteSeasonSettings } from "@/components/season/website-season-settings";
 import {
   normalizeAdminAccent,
   useAccountAccent,
@@ -175,9 +176,10 @@ export function AccountPreferencesPanel({ userId }: { userId: string }) {
           <h2 className="mt-2 text-xl font-bold text-white">
             Darstellung und Startseite
           </h2>
-          <p className="mt-1 text-sm text-slate-500">
-            Diese Auswahl wird mit deinem Konto auf allen Geräten
-            synchronisiert.
+          <p className="mt-1 text-sm text-slate-500" data-no-translate>
+            {language === "en"
+              ? "Language, light/dark mode, accent color, formats and start page are synchronized across your devices."
+              : "Sprache, Hell/Dunkel, Akzentfarbe, Formate und Startseite werden mit deinem Konto auf allen Geräten synchronisiert."}
           </p>
         </div>
         <button
@@ -359,6 +361,7 @@ export function AccountPreferencesPanel({ userId }: { userId: string }) {
           </div>
         </div>
       )}
+      <WebsiteSeasonSettings />
       <CloudySettings />
       {error && (
         <p className="border-t border-slate-800 px-5 py-3 text-sm text-rose-300 sm:px-6">

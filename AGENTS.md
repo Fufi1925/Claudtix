@@ -113,3 +113,16 @@ Beispiel:
   Dashboard verwenden wieder den unmittelbar davor bestehenden Stand.
 - Diese Umgestaltung nicht erneut automatisch anwenden. Die zuvor ergänzte
   Musikbot-Verwaltung und alle anderen bestehenden Funktionen bleiben erhalten.
+
+# Optionales Weihnachtsdesign
+
+- Normal bleibt unverändert der Standard. Weihnachten ist eine ausdrückliche
+  Auswahl unter den persönlichen Nutzereinstellungen und gilt auf Website
+  und Dashboards. Die Auswahl ist pro Nutzer-ID in diesem Browser gespeichert;
+  nicht als geräteübergreifende Synchronisierung darstellen.
+- Schneefall ruhig und begrenzt halten. Schnee sammelt sich nur nach wirklichen
+  Treffern an sichtbaren Kartenkanten; Bedienelemente bleiben frei. Cloudy darf
+  angesammelten Schnee abschütteln, ihre Accessoires bleiben erhalten.
+- Pause, versteckte Tabs und die vorhandene Desktop-/Touch-Bewegungsregel
+  respektieren. Zurück auf Normal räumt die saisonale Szene vollständig auf.
+  Einzelheiten und Prüfgrenzen stehen in `docs/christmas-design.md`.

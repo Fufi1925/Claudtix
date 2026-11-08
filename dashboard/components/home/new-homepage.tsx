@@ -757,7 +757,7 @@ function Comparison({ copy }: { copy: Copy }) {
     setUnified(value);
   }
   return (
-    <div className={styles.comparison} data-unified={unified}>
+    <div className={styles.comparison} data-unified={unified} data-snow-surface="">
       <span
         ref={center}
         className={styles.comparisonCenter}
@@ -1322,6 +1322,7 @@ export function NewHomepage() {
               key={feature.tag[0]}
               href={localizedPublicPath(feature.href, language)}
               className={styles.feature}
+              data-snow-surface=""
               data-wide={feature.wide}
               data-reveal
             >

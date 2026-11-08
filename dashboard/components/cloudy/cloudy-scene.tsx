@@ -2822,7 +2822,7 @@ function CloudyActor({ portalHost }: { portalHost: HTMLElement }) {
         <span className="cloudy-perch-shadow" />
         <span className="cloudy-size">
           <span className="cloudy-float theme-filter-reset">
-            <span className="cloudy-body">
+            <span className="cloudy-body" data-snow-cloudy="">
               <CloudyFace
                 happy={happy && !storm}
                 action={action}
