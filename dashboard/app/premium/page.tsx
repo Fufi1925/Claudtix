@@ -30,8 +30,8 @@ export default function PremiumPage(){
   const {language}=useLanguage();const t=(de:string,en:string)=>language==="de"?de:en;
   return <div data-no-translate className="min-h-screen bg-transparent text-white"><SiteNav/><main>
     <section className="public-container" data-page-layout="premium"><header className="premium-hero"><div data-public-reveal>
-      <p className="public-eyebrow">CloudTIX / PREMIUM</p>
-      <h1 className="public-title">{t("Mehr Raum.","More room.")}<br /><span>{t("Für deine Ideen.","For your ideas.")}</span></h1>
+      <p className="public-eyebrow">CloudTIX / Premium</p>
+      <h1 className="public-title">{t("CloudTIX Premium.","CloudTIX Premium.")}<br /><span>{t("Funktionen und Limits.","Features and limits.")}</span></h1>
       <p className="public-description">{t("Deine Community, mit mehr Möglichkeiten. Entdecke Premium über Support-Server-Boosts und verwalte bis zu drei Serverplätze in deinem Konto.","Your community, with more possibilities. Explore Premium through support-server boosts and manage up to three server slots in your account.")}</p>
       <div className="docs-jumps"><Link href="/dashboard/premium" className="public-action public-action-primary">{t("Premium verwalten","Manage Premium")}<ArrowRight size={16}/></Link><a href={SUPPORT_INVITE} target="_blank" rel="noopener noreferrer" className="public-action">{t("Support fragen","Ask support")}</a></div>
       </div><PublicPageArt kind="premium" /></header>

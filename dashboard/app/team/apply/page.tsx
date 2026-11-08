@@ -138,8 +138,8 @@ function Application() {
     <main className="public-container">
       <header className={styles.hero}>
         <div><Link className={styles.back} href="/team"><ArrowLeft size={14} />{t("Unser Team", "Our team")}</Link>
-          <p className="public-eyebrow">{t("DEIN NÄCHSTES KAPITEL", "YOUR NEXT CHAPTER")}</p>
-          <h1 className="public-title">{t("Deine Perspektive.", "Your perspective.")}<br /><span>{t("Unser nächster Schritt.", "Our next step.")}</span></h1>
+          <p className="public-eyebrow">{t("Im Team mitarbeiten", "Join the team")}</p>
+          <h1 className="public-title">{t("Bewirb dich", "Apply to join")}<br /><span>{t("bei CloudTIX.", "CloudTIX.")}</span></h1>
           <p className="public-description">{t("Du möchtest mitgestalten? Finde deine Rolle und erzähl uns, was dich ausmacht. Deine Antworten zählen — nicht die perfekte Formulierung.", "Want to help shape what comes next? Find your role and tell us what makes you, you. Your answers matter more than perfect wording.")}</p>
           <div className={styles.steps} aria-label={t("Bewerbungsablauf", "Application process")}>{[t("Rolle finden", "Find your role"), t("Von dir erzählen", "Tell your story"), t("Antwort erhalten", "Hear from us")].map((text, i) => <span key={i}><b>0{i + 1}</b>{text}</span>)}</div>
         </div><PublicPageArt kind="application" />
@@ -163,7 +163,7 @@ function Application() {
       </section>}
 
       {uid && loadedUser === uid && mine && <section className={styles.review}>
-        <aside className={styles.summary}><p className="public-eyebrow">{t("DEINE BEWERBUNG", "YOUR APPLICATION")}</p><strong className={styles.ticket}>{mine.ticket}</strong><span className={styles.status} data-status={mine.status}><StateIcon size={15} />{language === "de" ? state.de : state.en}</span>
+        <aside className={styles.summary}><p className="public-eyebrow">{t("Deine Bewerbung", "Your application")}</p><strong className={styles.ticket}>{mine.ticket}</strong><span className={styles.status} data-status={mine.status}><StateIcon size={15} />{language === "de" ? state.de : state.en}</span>
           <dl><div><dt>{t("Rolle", "Role")}</dt><dd>{mine.role_label}</dd></div><div><dt>{t("Eingereicht", "Submitted")}</dt><dd>{new Date(mine.created_at * 1000).toLocaleDateString(language === "de" ? "de-DE" : "en-GB")}</dd></div>{mine.decided_at > 0 && <div><dt>{t("Entschieden", "Decision")}</dt><dd>{new Date(mine.decided_at * 1000).toLocaleDateString(language === "de" ? "de-DE" : "en-GB")}</dd></div>}</dl>
           {mine.status === "open" && <button disabled={busy} onClick={withdraw} className="public-action">{t("Bewerbung zurückziehen", "Withdraw application")}</button>}
         </aside>

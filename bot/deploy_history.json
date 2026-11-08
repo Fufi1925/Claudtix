@@ -1,6 +1,12 @@
 {
  "commits": [
   {
+   "commit": "e41ed1f85a71c1fc2857a2fce7effa95de8cb111",
+   "at": "1794098804",
+   "subject": "Gemeinsame Sprach- und Bannerregeln auf zusätzliche Musikbots anwenden",
+   "body": "Die zusätzlichen Discord-Musikclients in guild_delivery einbinden. Ihre\nnormalen Nachrichten verwenden damit dieselbe Sprachzuordnung, koordinierte\nNachrichtenbearbeitung und serverweite Bannerentscheidung wie der Hauptbot.\n\nDie bewusst getrennten Webhook-Adapter zusätzlich durch die gemeinsame\nTransformation und advertising_banner.request führen. Die Trennung von den\nanwendungseigenen Emoji-IDs bleibt erhalten, während der serverweite\nPremium-Banner-Schalter auch für Interaktionsantworten und Followups gilt.\nBenutzerbilder, Callback-IDs und das Original-Payload bleiben unverändert.\nDies erfüllt die bestehende Vorgabe für neue Module aus AGENTS.md.\n\nDen Zwischenstand 0f85ccd7 als bekannten Ausgangsstand des Infynix-Updaters\naufnehmen und das Verhalten dokumentieren. Frontend-Dateien unverändert;\nder bereits veröffentlichte Dashboard-Build bleibt passend.\n\nPrüfung: 27 Musikbot-Tests bestanden. Der neue Lauf prüft echte Client-\nTransportschichten mit synthetischen HTTP-/Webhook-Antworten: bei deaktiviertem\nBanner wird nur CloudTIX-Werbemedium entfernt, Benutzerbild und Callback-ID\nbleiben erhalten, das Original wird nicht verändert und beide Wege rufen die\ngemeinsame Bannerentscheidung auf. Die bestehenden Banner-Prüfungen wurden\nzusätzlich ausgeführt. git diff --check erfolgreich; Tester-Archiv mit\ntools/freeze_history.py fortgeschrieben. Keine echten Bot-Tokens, keine\nProduktions-Bot-Anmeldung und keine Screenshots verwendet.\n\n```diff\n- Die isolierten Adapter der Zusatzbots verwendeten die gemeinsame Bannerverarbeitung noch nicht vollständig.\n+ Normale Nachrichten und Webhook-Antworten der Musikbots beachten die gemeinsame Sprach- und Bannerregel.\n+ Benutzerbilder und Callback-IDs bleiben bei abgeschalteten Werbebannern erhalten.\n```"
+  },
+  {
    "commit": "0f85ccd72db28f2e044b78a7646076a6ca969810",
    "at": "1794098306",
    "subject": "Bearbeitete Musikpool-Befehle nicht zusätzlich im Hauptbot ausführen",

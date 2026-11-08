@@ -105,3 +105,17 @@ Beispiel:
   CloudTIX-Werbemedien entfernen; Benutzerbilder, Anhänge und Callback-IDs erhalten.
 - Nur aktives Server-Premium erlaubt das Abschalten. Einzelne Modulwünsche und
   historische Nachrichten ohne gespeicherte Referenz nicht eigenmächtig ersetzen.
+
+# Website-Designsystem
+
+- Die 20 Gestaltungsregeln der Nutzerreferenz gelten für Homepage, öffentliche
+  Seiten sowie User- und Admin-Dashboard. Konkrete Umsetzung und Prüfgrenzen:
+  `docs/website-design-system.md`.
+- Gemeinsame Tokens in `dashboard/app/design-system.css` und vorhandene
+  UI-Komponenten verwenden. Klare Überschriften, lesbare Hinweise, einheitliche
+  Abstände/Icons und Tabellenziffern statt neuer dekorativer Sonderstile.
+- Keine Füll-Badges, doppelten Kontextlabels, zufällige Kursivschrift oder
+  Monospace-Überschriften. Fachliche Status-/Premiumkennzeichnungen und Code/IDs
+  bleiben erhalten. Kontoakzent und nutzereigene Discord-Vorschauen respektieren.
+- Produktbeispiele klar als Beispieldaten kennzeichnen. Ladezustände und echte
+  Rückmeldungen zeigen; Erfolg erst nach bestätigter Aktion anzeigen.

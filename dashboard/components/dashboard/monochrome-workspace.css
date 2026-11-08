@@ -1453,25 +1453,25 @@
   color: #ececf1 !important;
 }
 [data-mono-dashboard] .mono-main .ct-tab-eyebrow {
-  font-size: 8px !important;
-  letter-spacing: 0.12em !important;
-  color: #6d6d78 !important;
+  font-size: 12px !important;
+  letter-spacing: 0.025em !important;
+  color: #b0b0b0 !important;
   margin-bottom: 10px !important;
 }
 [data-mono-dashboard] .mono-main .ct-tab-description {
-  font-size: 11px !important;
+  font-size: 14px !important;
   line-height: 1.8 !important;
-  color: #82828e !important;
+  color: #b0b0b0 !important;
   max-width: 620px;
 }
 [data-mono-dashboard] .mono-main .ct-tab-primary-button {
   background: #e9e9ed !important;
   color: #111 !important;
   border: 1px solid #f4f4f4 !important;
-  border-radius: 6px !important;
+  border-radius: var(--ct-control-radius, 12px) !important;
   box-shadow: none !important;
-  min-height: 35px !important;
-  font-size: 10px !important;
+  min-height: 44px !important;
+  font-size: 13px !important;
   font-weight: 550 !important;
 }
 [data-mono-dashboard] .mono-main .ct-tab-primary-button svg {

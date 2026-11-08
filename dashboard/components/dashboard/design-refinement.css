@@ -1,0 +1,47 @@
+/* Shared dashboard hierarchy. Specific feature layouts, user content, status
+   badges and the account's accent choice stay owned by their feature. */
+:is(.cloudtix-workspace-shell, .cloudtix-admin-shell, .mono-workspace) {
+  --ct-action: var(--account-admin-accent, var(--ct-accent));
+  --ct-accent: var(--account-admin-accent, #f2f2f2);
+  --ct-accent-hover: var(--account-admin-accent-hover, #bfc0c0);
+  --ct-accent-ink: #101010;
+}
+:root[data-theme="light"] :is(.cloudtix-workspace-shell, .cloudtix-admin-shell) { --ct-accent-ink: #ffffff; }
+:is(.cloudtix-workspace-shell, .cloudtix-admin-shell, .mono-workspace):is(.cloudtix-workspace-shell, .cloudtix-admin-shell, .mono-workspace)
+  :is([class~="text-slate-400"], [class~="text-slate-500"], [class~="text-slate-600"], [class~="text-zinc-500"], [class~="text-neutral-500"]):not(:where([data-theme-fixed]:not([data-theme-fixed="monochrome"]), [data-theme-fixed]:not([data-theme-fixed="monochrome"]) *)) { color: var(--ct-muted); }
+:is(.cloudtix-workspace-shell, .cloudtix-admin-shell, .mono-workspace) :is(h1, h2, h3) { text-wrap: balance; line-height: 1.25; }
+:is(.cloudtix-workspace-shell, .cloudtix-admin-shell, .mono-workspace) :is(label, th, [class~="uppercase"]):not(:where([data-theme-fixed]:not([data-theme-fixed="monochrome"]), [data-theme-fixed]:not([data-theme-fixed="monochrome"]) *)) { text-transform: none; letter-spacing: .015em; }
+:is(.cloudtix-workspace-shell, .cloudtix-admin-shell, .mono-workspace) :is(label, p)[class~="italic"]:not(:where([data-theme-fixed]:not([data-theme-fixed="monochrome"]), [data-theme-fixed]:not([data-theme-fixed="monochrome"]) *)) { font-style: normal; }
+:is(.cloudtix-workspace-shell, .cloudtix-admin-shell, .mono-workspace) :is(label, th)[class~="font-mono"]:not(:where([data-theme-fixed]:not([data-theme-fixed="monochrome"]), [data-theme-fixed]:not([data-theme-fixed="monochrome"]) *)) { font-family: inherit; }
+:is(.cloudtix-workspace-shell, .cloudtix-admin-shell, .mono-workspace) :is(th, td, time, .font-mono, .tabular-nums) { font-variant-numeric: tabular-nums; }
+:is(.cloudtix-workspace-shell, .cloudtix-admin-shell, .mono-workspace) table { line-height: 1.6; }
+:is(.cloudtix-workspace-shell, .cloudtix-admin-shell, .mono-workspace):is(.cloudtix-workspace-shell, .cloudtix-admin-shell, .mono-workspace) th { font-size: 12px; font-weight: 600; color: var(--ct-muted); }
+:is(.cloudtix-workspace-shell, .cloudtix-admin-shell, .mono-workspace) :is(.ct-tab-description, .cloudtix-workspace-page-heading p, .cloudtix-workspace-section-heading p) { color: var(--ct-muted); font-size: 14px; line-height: 1.75; max-width: 68ch; }
+:is(.cloudtix-workspace-shell, .cloudtix-admin-shell, .mono-workspace) .ct-tab-heading { align-items: flex-start; gap: 24px; margin-bottom: var(--ct-space-section); padding-bottom: 28px; border-color: var(--ct-line); }
+:is(.cloudtix-workspace-shell, .cloudtix-admin-shell, .mono-workspace) .ct-tab-primary { padding-top: 4px; }
+:is(.cloudtix-workspace-shell, .cloudtix-admin-shell, .mono-workspace) .ct-tab-heading h1 { max-width: 24ch; line-height: 1.15; overflow-wrap: break-word; }
+:is(.cloudtix-workspace-shell, .cloudtix-admin-shell, .mono-workspace) .ct-tab-primary-button { min-height: 44px; border-radius: var(--ct-control-radius); }
+:is(.cloudtix-workspace-shell, .cloudtix-admin-shell, .mono-workspace) .ct-tab-primary-button:not(:disabled):hover { transform: translateY(-1px); }
+:is(.cloudtix-workspace-shell, .cloudtix-admin-shell, .mono-workspace) :is(.cloudtix-workspace-eyebrow, .cloudtix-admin-eyebrow, .ct-tab-eyebrow) { font-family: inherit; font-size: 12px; letter-spacing: .025em; text-transform: none; color: var(--ct-muted); }
+:is(.cloudtix-workspace-shell, .cloudtix-admin-shell, .mono-workspace) .cloudtix-workspace-section-heading { margin-bottom: 20px; }
+:is(.cloudtix-workspace-shell, .cloudtix-admin-shell, .mono-workspace) :is(.cloudtix-workspace-stat, .ct-metric-card) { background: var(--ct-surface); box-shadow: none; border-color: var(--ct-line); border-radius: var(--ct-radius); }
+:is(.cloudtix-workspace-shell, .cloudtix-admin-shell, .mono-workspace) .cloudtix-workspace-stat > small { color: var(--ct-muted); font-size: 12px; }
+:is(.cloudtix-workspace-shell, .cloudtix-admin-shell, .mono-workspace) :is(.cloudtix-admin-nav-item, .cloudtix-workspace-nav-link) > svg { width: 18px; height: 18px; }
+/* Upgrade old small-cap form captions without resizing IDs, timestamps,
+   code examples or user-defined Discord message previews. */
+:is(.cloudtix-workspace-main, .cloudtix-admin-main) :is(label, th)[class*="text-[10px]"],
+:is(.cloudtix-workspace-main, .cloudtix-admin-main) :is(label, th)[class*="text-[11px]"] { font-size: 12px; line-height: 1.5; }
+:is(.cloudtix-workspace-shell, .cloudtix-admin-shell, .mono-workspace) .ct-metric-card { padding: 24px; }
+.ct-metric-label { color: var(--ct-muted); font-size: 13px; font-weight: 500; }
+.ct-metric-value { color: var(--ct-ink); font-size: clamp(28px, 3vw, 36px); font-weight: 650; line-height: 1.2; letter-spacing: -.04em; font-variant-numeric: tabular-nums; }
+.ct-metric-description { color: var(--ct-muted); font-size: 12px; line-height: 1.6; margin-top: 12px; }
+.ct-metric-icon { display: grid; place-items: center; width: 40px; height: 40px; border: 1px solid var(--ct-line); border-radius: var(--ct-control-radius); color: var(--ct-muted); }
+/* Motion marks a save/reload. Static decoration does not compete with it. */
+:is(.cloudtix-workspace-shell, .cloudtix-admin-shell, .mono-workspace) .premium-link { animation: none; }
+:is(.cloudtix-workspace-shell, .cloudtix-admin-shell, .mono-workspace) .premium-link::after { content: none; }
+@media (max-width: 760px) {
+  :is(.cloudtix-workspace-shell, .cloudtix-admin-shell, .mono-workspace) .ct-tab-heading { align-items: stretch; }
+}
+
+/* The deliberately monochrome server shell keeps its fixed palette. */
+.mono-workspace { --ct-accent: #f2f2f2; --ct-accent-hover: #d0d0d0; --ct-accent-ink: #101010; --ct-ink: #f5f5f5; --ct-muted: #b0b0b0; --ct-line: #343434; --ct-surface: #131313; --ct-field: #0d0d0d; }

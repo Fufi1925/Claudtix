@@ -27,6 +27,7 @@ import "@/components/cloudy/cloudy-wardrobe.css";
 import "@/components/cloudy/cloudy-motion.css";
 import "@/components/cloudy/cloudy-guide.css";
 import "./theme-palette.css";
+import "./design-system.css";
 import "@/components/ui/interaction-motion.css";
 
 import { Toaster } from "@/components/ui/sonner";

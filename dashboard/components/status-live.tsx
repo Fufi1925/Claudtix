@@ -214,12 +214,12 @@ export function StatusLive() {
             <ArrowLeft size={13} /> CloudTIX
           </Link>
           <span className={styles.eyebrow}>
-            <Radio size={13} /> {copy("SYSTEMSTATUS", "SYSTEM STATUS")}
+            <Radio size={13} /> {copy("Systemstatus", "System status")}
           </span>
           <h1>
-            {copy("Alles im Blick.", "Everything in view.")}
+            {copy("Bot, Website und API.", "Bot, website and API.")}
             <br />
-            <span>{copy("In Echtzeit.", "In real time.")}</span>
+            <span>{copy("Der aktuelle Status.", "Current status.")}</span>
           </h1>
           <p>
             {copy(
@@ -227,7 +227,7 @@ export function StatusLive() {
               "Server, website, API and bot. See what's running and how things have been over the past days.",
             )}
           </p>
-          <div className={styles.signalArt} aria-hidden="true"><span>CloudTIX / SYSTEM SIGNAL</span><svg viewBox="0 0 420 150" fill="none"><path d="M0 80H95L118 80L137 42L160 112L183 18L207 132L230 57L250 80H420" /></svg><div><i />{copy("Ein System. Vier Perspektiven.", "One system. Four perspectives.")}</div></div>
+
         </header>
 
         <section

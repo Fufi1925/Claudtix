@@ -54,6 +54,7 @@ import "@/components/dashboard/workspace-sidebar.css";
 import "@/components/dashboard/server-directory.css";
 import "@/components/dashboard/design-profile.css";
 import "@/components/dashboard/dashboard-page-header.css";
+import "@/components/dashboard/design-refinement.css";
 import { guildWorkspaceNavigation } from "@/lib/workspace-navigation-items";
 import { WorkspaceNavigation } from "@/components/dashboard/workspace-navigation";
 import { WorkspaceDotField } from "@/components/dashboard/workspace-dot-field";

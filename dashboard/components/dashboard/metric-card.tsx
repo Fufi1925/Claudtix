@@ -39,14 +39,14 @@ export const MetricCard = ({
 }: MetricCardProps) => {
   return (
     <div className={cn(
-      "cloudtix-workspace-card bg-[#151515] border border-slate-800 p-6 rounded-3xl relative overflow-hidden group hover:border-primary/50 transition-all shadow-xl hover:shadow-primary/5 shadow-black/20",
+      "cloudtix-workspace-card ct-metric-card relative",
       className
     )}>
       <div className="flex items-center justify-between relative z-10">
         <div>
-          <p className="text-xs font-black uppercase text-slate-500 tracking-widest">{name}</p>
+          <p className="ct-metric-label">{name}</p>
           <div className="flex items-baseline gap-2 mt-1">
-            <p className="text-3xl font-black text-white tracking-tighter">{value}</p>
+            <p className="ct-metric-value">{value}</p>
             {trend && (
               <span className={cn(
                 "text-[10px] font-black px-1.5 py-0.5 rounded-lg",
@@ -57,19 +57,14 @@ export const MetricCard = ({
             )}
           </div>
           {description && (
-             <p className="text-[10px] text-slate-500 mt-2 italic font-medium">{description}</p>
+             <p className="ct-metric-description">{description}</p>
           )}
         </div>
-        <div className="p-4 bg-slate-800/50 rounded-2xl group-hover:scale-110 group-hover:bg-primary/10 transition-all border border-white/5">
-          <Icon className="h-6 w-6 text-primary" />
+        <div className="ct-metric-icon">
+          <Icon className="h-5 w-5" />
         </div>
       </div>
       
-      {/* Decorative Gradient Line */}
-      <div className="absolute bottom-0 left-0 h-1 bg-gradient-to-r from-primary/50 to-transparent w-full opacity-0 group-hover:opacity-100 transition-opacity" />
-      
-      {/* Glow Effect */}
-      <div className="absolute -right-8 -bottom-8 h-24 w-24 bg-primary/5 blur-3xl rounded-full opacity-0 group-hover:opacity-100 transition-opacity" />
     </div>
   );
 };
