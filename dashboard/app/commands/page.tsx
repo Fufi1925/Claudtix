@@ -177,7 +177,7 @@ export default function CommandsPage() {
             <Terminal className="h-3.5 w-3.5" />
             Befehle
           </span>
-          <h1 className="public-title" data-no-translate>{t("CloudTIX-Befehle.","CloudTIX commands.")}<br /><span>{t("Suchen und nutzen.","Find and use them.")}</span></h1>
+          <h1 className="public-title" data-no-translate>{t("Weniger klicken.","Fewer clicks.")}<br /><span>{t("Mehr machen.","More done.")}</span></h1>
           <p className="mt-4 max-w-2xl text-[16px] leading-relaxed text-slate-400">
             {laden
               ? "Wird geladen …"

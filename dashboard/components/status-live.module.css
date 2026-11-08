@@ -1,5 +1,5 @@
 .page {
-  --muted: var(--ct-muted);
+  --muted: #8d8d8d;
   --line: #ffffff16;
   position: relative;
   isolation: isolate;
@@ -7,7 +7,7 @@
   min-height: 100vh;
   background: transparent;
   color: #efefef;
-  font-family: var(--font-inter);
+  font-family: Arial, Helvetica, sans-serif;
   color-scheme: dark;
   -webkit-font-smoothing: antialiased;
 }
@@ -52,7 +52,15 @@
   padding: 60px 0 44px;
   position: relative;
 }
-@media(min-width:901px) { .hero h1 { max-width: 840px; } .container { max-width:1192px; } }
+.signalArt { position:absolute; width:42%; right:-20px; top:100px; border:1px solid #ffffff12; border-radius:24px; padding:25px; background:linear-gradient(130deg,#ffffff04,transparent); transform:rotate(-4deg); }
+.signalArt>span { font:9px ui-monospace,monospace; letter-spacing:.13em; color:#777; }
+.signalArt svg { display:block; width:100%; margin:30px 0 20px; overflow:visible; }
+.signalArt path { stroke:#bbb; stroke-width:1.4; stroke-linecap:round; stroke-linejoin:round; }
+.signalArt>div { display:flex; align-items:center; gap:8px; color:#777; font-size:10px; }
+.signalArt i { width:5px; height:5px; border-radius:50%; background:#aaa; }
+@media(min-width:901px) { .hero h1 { max-width:580px; } .overview { position:relative; z-index:1; } .container { max-width:1192px; } .hero { min-height:340px; } }
+@media(max-width:900px) { .signalArt { width:37%; right:0; top:100px; padding:15px; opacity:.65; } }
+@media(max-width:640px) { .signalArt { position:relative; width:100%; top:auto; right:auto; margin-top:30px; padding:20px; transform:none; } .signalArt svg { margin:14px 0 5px; max-height:75px; } }
 .back {
   display: inline-flex;
   align-items: center;
@@ -69,8 +77,8 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 12px;
-  letter-spacing: .025em;
+  font-size: 10px;
+  letter-spacing: 0.16em;
   color: #b8b8b8;
 }
 .hero h1 {
@@ -81,7 +89,9 @@
   margin-top: 22px !important;
 }
 .hero h1 > span {
-  color: var(--ct-muted);
+  background: linear-gradient(110deg, #eee, #666);
+  background-clip: text;
+  color: transparent;
 }
 .hero > p {
   margin-top: 25px;
@@ -119,9 +129,9 @@
 }
 .smallLabel {
   display: block;
-  color: var(--ct-muted);
-  font-size: 12px;
-  letter-spacing: .025em;
+  color: #858585;
+  font-size: 9px;
+  letter-spacing: 0.14em;
   line-height: 1.5;
 }
 .overview h2 {
@@ -203,8 +213,8 @@
   justify-content: space-between;
   gap: 12px;
   flex-wrap: wrap;
-  color: var(--ct-muted);
-  font-size: 12px;
+  color: #7f7f7f;
+  font-size: 10px;
 }
 .overviewFooter > span {
   display: flex;
@@ -250,7 +260,7 @@
 }
 .periods button {
   border: 0;
-  color: var(--ct-muted);
+  color: #858585;
   background: transparent;
   border-radius: 7px;
   min-height: 36px;
@@ -271,7 +281,7 @@
   gap: 16px;
   margin-bottom: 22px;
   color: #929292;
-  font-size: 12px;
+  font-size: 10px;
 }
 .legend > span {
   display: flex;
@@ -354,7 +364,7 @@
 }
 .serviceTitle p {
   font-size: 11px;
-  color: var(--ct-muted);
+  color: #777;
   margin-top: 5px;
   line-height: 1.5;
 }
@@ -362,7 +372,7 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 12px;
+  font-size: 10px;
   border: 1px solid #ffffff16;
   border-radius: 20px;
   padding: 7px 10px;
@@ -370,7 +380,7 @@
   white-space: nowrap;
 }
 .badge[data-state="unknown"] {
-  color: var(--ct-muted);
+  color: #7e7e7e;
 }
 .rowMetrics {
   display: flex;
@@ -379,8 +389,8 @@
   flex-wrap: wrap;
   gap: 8px;
   margin-top: 24px;
-  font-size: 12px;
-  color: var(--ct-muted);
+  font-size: 10px;
+  color: #777;
 }
 .rowMetrics strong {
   font-size: 19px;
@@ -431,8 +441,8 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
-  font-size: 12px;
-  color: var(--ct-muted);
+  font-size: 9px;
+  color: #666;
   margin-top: 10px;
 }
 .utc {
@@ -457,12 +467,12 @@
 }
 .dayDetail strong {
   font-weight: 500;
-  font-size: 12px;
+  font-size: 10px;
   color: #aaa;
 }
 .dayDetail span {
-  font-size: 12px;
-  color: var(--ct-muted);
+  font-size: 10px;
+  color: #6e6e6e;
   line-height: 1.6;
 }
 .dayNavigation {
@@ -520,7 +530,7 @@
 }
 .notes p {
   font-size: 12px;
-  color: var(--ct-muted);
+  color: #808080;
   line-height: 1.85;
   margin-top: 15px;
 }
@@ -534,7 +544,7 @@
   flex-wrap: wrap;
   gap: 18px;
   padding: 32px 0 55px;
-  color: var(--ct-muted);
+  color: #626262;
   font-size: 11px;
 }
 .footer > span,
@@ -629,7 +639,7 @@
   .overviewFooter {
     padding: 12px 17px;
     gap: 9px;
-    font-size: 12px;
+    font-size: 9px;
   }
   .services {
     padding-top: 42px;
@@ -654,7 +664,7 @@
   }
   .legend {
     gap: 9px 12px;
-    font-size: 12px;
+    font-size: 9px;
   }
   .serviceList {
     border-radius: 16px;
@@ -681,16 +691,16 @@
     font-size: 14px;
   }
   .serviceTitle p {
-    font-size: 12px;
+    font-size: 9px;
   }
   .badge {
-    font-size: 12px;
+    font-size: 9px;
     padding: 6px 8px;
   }
   .rowMetrics {
     margin-top: 18px;
     gap: 7px;
-    font-size: 12px;
+    font-size: 9px;
   }
   .rowMetrics strong {
     font-size: 17px;
@@ -713,7 +723,7 @@
     gap: 3px;
   }
   .dayDetail span {
-    font-size: 12px;
+    font-size: 9px;
   }
   .dayNavigation button {
     width: 44px;
@@ -730,7 +740,7 @@
     font-size: 11px;
   }
   .footer {
-    font-size: 12px;
+    font-size: 10px;
     padding-bottom: 34px;
   }
 }

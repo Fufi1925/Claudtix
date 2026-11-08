@@ -10,7 +10,7 @@ export function PublicUtilityPage({ kind, reason }: { kind: "maintenance" | "sec
   const maintenance = kind === "maintenance", Icon = maintenance ? Wrench : ShieldAlert;
   return <main className={"public-utility public-utility-" + kind} data-no-translate data-page-layout={kind}>
     <div className="public-utility-orbit" aria-hidden="true"><Icon size={55} strokeWidth={.8} /></div>
-    <section><p className="public-eyebrow">CloudTIX / {maintenance ? t("Wartung", "Maintenance") : t("Sicherheit", "Security")}</p>
+    <section><p className="public-eyebrow">CloudTIX / {maintenance ? t("WARTUNG", "MAINTENANCE") : t("SICHERHEIT", "SECURITY")}</p>
       <h1 className="public-title">{maintenance ? t("Ein Moment", "A moment") : t("Diese Anfrage", "This request")}<br /><span>{maintenance ? t("für Neues.", "for what's next.") : t("wurde gestoppt.", "was blocked.")}</span></h1>
       <p className="public-description">{maintenance ? t("Wir arbeiten gerade an Website und Dashboard. Sobald die Wartung abgeschlossen ist, kannst du hier wieder weitermachen. Danke für deine Geduld.", "We are working on the website and dashboard. Once maintenance is complete, you can pick up where you left off. Thanks for your patience.") : t("Unsere Sicherheitsregeln haben diese Anfrage abgelehnt. Falls das unerwartet passiert ist, sende dem Support den Zeitpunkt und die aufgerufene Seite.", "Our security rules rejected this request. If this was unexpected, tell support when it happened and which page you were opening.")}</p>
       {reason && <p className="public-utility-reason">{reason}</p>}

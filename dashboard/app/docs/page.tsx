@@ -97,7 +97,7 @@ const ABSCHNITTE: Abschnitt[] = [
   {id:"dashboard",titel:"Das Dashboard",icon:LayoutDashboard,stichworte:"settings einstellungen konfiguration panel modules",
     inhalt:<>
       <CopyP de="Wähle nach der Anmeldung einen freigegebenen Server. Module und Werkzeuge sind nach Themen geordnet. Laufende Module lassen sich einzeln schalten; Editoren und Bibliotheken sind Werkzeuge." en="After signing in, choose an authorized server. Modules and tools are grouped by topic. Running modules can be switched individually; editors and libraries are tools." />
-      <div className="grid grid-cols-2 gap-x-6 gap-y-2 sm:grid-cols-3">{DASHBOARD_BEREICHE.map(name=><span key={name} className="text-sm text-zinc-400">{name}</span>)}</div>
+      <div className="flex flex-wrap gap-2">{DASHBOARD_BEREICHE.map(name=><span key={name} className="rounded-full border border-white/10 px-3 py-1 text-xs text-zinc-400">{name}</span>)}</div>
       <CopyP de="Speichere Einstellungen vor dem Verlassen. Normale Änderungen brauchen keinen Bot-Neustart. Eine Vorschau veröffentlicht noch keine Nachricht: nutze Senden oder Aktualisieren, um Panels nach Discord zu übernehmen." en="Save settings before leaving. Normal changes do not require a bot restart. A preview does not publish a message: use Send or Update to publish a panel on Discord." />
       <CopyP de="Eine Anmeldung allein öffnet keine fremden Server. Ein eingerichteter Rollen- oder Nutzerzugang kann den Zugang zum jeweiligen Server-Dashboard erteilen." en="Signing in alone does not open someone else's server. A configured role or user grant can authorize access to that specific server dashboard." />
     </>},
@@ -185,8 +185,8 @@ export default function DocsPage() {
 
       <div className="public-container" data-page-layout="docs">
         <header className="docs-hero">
-          <div data-public-reveal><p className="public-eyebrow" data-no-translate>CloudTIX / {copy("Dokumentation", "Documentation")}</p>
-            <h1 className="public-title" data-no-translate>{copy("CloudTIX einrichten.", "Set up CloudTIX.")}<br /><span>{copy("Schritt für Schritt.", "Step by step.")}</span></h1>
+          <div data-public-reveal><p className="public-eyebrow" data-no-translate>CloudTIX / {copy("DOKUMENTATION", "DOCUMENTATION")}</p>
+            <h1 className="public-title" data-no-translate>{copy("Dein Server.", "Your server.")}<br /><span>{copy("Dein Handbuch.", "Your field guide.")}</span></h1>
             <p className="public-description" data-no-translate>{copy("Vom ersten Klick bis zum letzten Detail. Richte CloudTIX ein und entdecke, was deine Community weiterbringt.", "From the first click to the finer details. Set up CloudTIX and discover what moves your community forward.")}</p>
             <div className="docs-jumps" data-no-translate><button className="public-action public-action-primary" onClick={() => select(ABSCHNITTE[0].id)}>{copy("Erste Schritte", "Get started")} <ArrowUpRight size={15} /></button><Link className="public-action" href="/commands">{copy("Befehle entdecken", "Explore commands")}</Link></div>
             <p data-no-translate className="public-route-note">{copy("Aktualisiert: ", "Updated: ")}<time dateTime={PUBLIC_CONTENT_UPDATED}>{new Intl.DateTimeFormat(language === "de" ? "de-DE" : "en-GB", {dateStyle:"long",timeZone:"UTC"}).format(new Date(PUBLIC_CONTENT_UPDATED+"T00:00:00Z"))}</time></p>

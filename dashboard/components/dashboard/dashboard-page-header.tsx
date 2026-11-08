@@ -32,7 +32,7 @@ export function DashboardHeadingContent({ children }: { children: React.ReactNod
   return useContext(HeaderContext) ? null : <>{children}</>;
 }
 
-export function DashboardTabFrame({ title, description, eyebrow, children, enabled = true, decoration }: {
+export function DashboardTabFrame({ title, description, eyebrow = "DEIN WORKSPACE", children, enabled = true, decoration }: {
   title: React.ReactNode; description: React.ReactNode; eyebrow?: React.ReactNode; children: React.ReactNode; enabled?: boolean; decoration?: React.ReactNode;
 }) {
   const tr = useWebsiteText();
@@ -72,10 +72,8 @@ export function DashboardTabFrame({ title, description, eyebrow, children, enabl
 export function DashboardReloadAction({ onReload, busy, label = "Liste aktualisieren" }: {
   onReload: () => void; busy?: boolean; label?: string;
 }) {
-  const tr = useWebsiteText();
-  const { language } = useLanguage();
   return <DashboardPrimaryAction priority={5} fallbackOnly><button type="button" onClick={onReload} disabled={busy} aria-busy={!!busy}>
-    <RefreshCw size={16} className={busy ? "animate-spin" : ""} />{busy ? (language === "en" ? "Loading …" : "Lädt …") : tr(label)}
+    <RefreshCw size={16} className={busy ? "animate-spin" : ""} />{busy ? "Lädt …" : label}
   </button></DashboardPrimaryAction>;
 }
 

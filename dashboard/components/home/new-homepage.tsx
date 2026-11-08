@@ -38,7 +38,6 @@ import { INVITE_URL } from "@/components/site-nav";
 import { localizedPublicPath } from "@/lib/public-seo";
 import { SUPPORT_INVITE } from "@/lib/legal";
 import { HomepageCloudy } from "./homepage-cloudy";
-import { DashboardProductDemo } from "./dashboard-product-demo";
 import styles from "./new-homepage.module.css";
 
 type Copy = (de: string, en: string) => string;
@@ -54,8 +53,8 @@ const CHAPTERS = [
     icon: LayoutDashboard,
     label: ["Überblick", "Overview"],
     title: [
-      "Tickets und Module\nim Überblick.",
-      "Tickets and modules\nat a glance.",
+      "Dein Dashboard.\nAlles im Blick.",
+      "Your dashboard.\nThe whole picture.",
     ],
     text: [
       "Offene Tickets, aktive Module und dein Team. Genau das, was du wissen willst – ohne langes Suchen.",
@@ -66,7 +65,7 @@ const CHAPTERS = [
   {
     icon: Settings2,
     label: ["Einrichtung", "Setup"],
-    title: ["Module einrichten.\nOhne Code.", "Set up modules.\nWithout code."],
+    title: ["Deine Regeln.\nGanz ohne Code.", "Your rules.\nWithout the code."],
     text: [
       "Kanäle auswählen, Rollen zuweisen und Module einschalten. Du entscheidest, wie dein Server funktioniert.",
       "Choose channels, assign roles and enable modules. You decide how your server works.",
@@ -77,8 +76,8 @@ const CHAPTERS = [
     icon: Users,
     label: ["Dein Team", "Your team"],
     title: [
-      "Schichten und\nAbmeldungen planen.",
-      "Plan shifts\nand absences.",
+      "Zusammen läuft’s\neinfach besser.",
+      "Better together.\nEvery day.",
     ],
     text: [
       "Schichten, Teamlisten und Abmeldungen gehören zusammen. Damit alle wissen, wer gerade da ist.",
@@ -93,8 +92,8 @@ const CHAPTERS = [
     icon: Headphones,
     label: ["Support", "Support"],
     title: [
-      "Supportanfragen\ngemeinsam bearbeiten.",
-      "Handle support\nrequests together.",
+      "Jede Anfrage.\nAm richtigen Ort.",
+      "Every request.\nIn the right place.",
     ],
     text: [
       "Vom Support-Warteraum bis zum Ticket: Benachrichtigen, übernehmen und gemeinsam weiterhelfen.",
@@ -110,8 +109,8 @@ const CHAPTERS = [
 const FEATURES = [
   {
     icon: Ticket,
-    tag: ["Support", "Support"],
-    title: ["Support mit Tickets\nund Transkripten.", "Support with tickets\nand transcripts."],
+    tag: ["SUPPORT", "SUPPORT"],
+    title: ["Anfragen rein.\nChaos raus.", "Requests in.\nChaos out."],
     text: [
       "Ticket-Panels, Übernahme, Transkripte und Support-Warteraum. Ein klarer Ablauf vom ersten Hallo bis zum gelösten Fall.",
       "Ticket panels, claiming, transcripts and a support queue. A clear flow from the first hello to a resolved case.",
@@ -121,10 +120,10 @@ const FEATURES = [
   },
   {
     icon: ShieldCheck,
-    tag: ["Sicherheit", "Security"],
+    tag: ["SICHERHEIT", "SECURITY"],
     title: [
-      "AutoMod, Anti-Nuke\nund Verifizierung.",
-      "AutoMod, anti-nuke\nand verification.",
+      "Deine Community.\nGut geschützt.",
+      "Your community.\nWell protected.",
     ],
     text: [
       "AutoMod, Anti-Nuke und Verifizierung. Du legst fest, was auf deinen Server gehört.",
@@ -135,8 +134,8 @@ const FEATURES = [
   },
   {
     icon: AudioLines,
-    tag: ["Voice & Musik", "Voice & music"],
-    title: ["Musik und temporäre\nSprachkanäle.", "Music and temporary\nvoice channels."],
+    tag: ["VOICE & MUSIK", "VOICE & MUSIC"],
+    title: ["Zusammen sein.\nZusammen hören.", "Hang out.\nListen together."],
     text: [
       "Musik, Playlists und temporäre Sprachkanäle für eure gemeinsamen Momente.",
       "Music, playlists and temporary voice channels for your moments together.",
@@ -146,8 +145,8 @@ const FEATURES = [
   },
   {
     icon: WandSparkles,
-    tag: ["Dein Server", "Your server"],
-    title: ["Rollen, Level und\neigene Befehle.", "Roles, levels and\ncustom commands."],
+    tag: ["DEIN SERVER", "YOUR SERVER"],
+    title: ["Nicht irgendein Server.\nDeiner.", "Not just any server.\nYours."],
     text: [
       "Begrüßungen, Rollen, Level und eigene Befehle. Viele Möglichkeiten, ein vertrauter Ort.",
       "Welcome messages, roles, levels and custom commands. Many possibilities, one familiar place.",
@@ -218,6 +217,7 @@ function PhonePreview({ active, copy }: { active: number; copy: Copy }) {
   const [claimed, setClaimed] = useState(false);
   return (
     <div className={styles.phoneWrap}>
+      <div className={styles.phoneHalo} aria-hidden="true" />
       <div
         className={styles.phone}
         aria-label={copy(
@@ -412,7 +412,7 @@ function PhonePreview({ active, copy }: { active: number; copy: Copy }) {
               inert={active !== 2}
             >
               <span className={styles.phoneEyebrow}>
-                {copy("Dein Team", "Your team")}
+                {copy("DEIN TEAM", "YOUR TEAM")}
               </span>
               <h3>{copy("Gemeinsam am Start.", "Ready, together.")}</h3>
               <p>{copy("Wissen, wer gerade da ist.", "Know who's around.")}</p>
@@ -472,7 +472,7 @@ function PhonePreview({ active, copy }: { active: number; copy: Copy }) {
               inert={active !== 3}
             >
               <span className={styles.phoneEyebrow}>
-                {copy("Support-Warteraum", "Support queue")}
+                {copy("SUPPORT-WARTERAUM", "SUPPORT QUEUE")}
               </span>
               <h3>{copy("Ein Hallo reicht.", "It starts with hello.")}</h3>
               <p>
@@ -616,6 +616,9 @@ function ProductStory({ copy }: { copy: Copy }) {
     >
       <div className={styles.storySticky}>
         <div className={styles.storyText}>
+          <span className={styles.sectionIndex}>
+            01 / {copy("DEIN SERVER. ÜBERALL.", "YOUR SERVER. EVERYWHERE.")}
+          </span>
           <div className={styles.chapterText}>
             {CHAPTERS.map((chapter, i) => (
               <div
@@ -971,7 +974,7 @@ function LiveNumbers({ copy, language }: { copy: Copy; language: string }) {
     };
   }, []);
   return (
-    <div className={styles.stats} ref={root} aria-busy={!numbers && !failed}>
+    <div className={styles.stats} ref={root}>
       {(
         [
           ["guilds", numbers?.guilds, copy("Communities", "Communities")],
@@ -988,13 +991,13 @@ function LiveNumbers({ copy, language }: { copy: Copy; language: string }) {
           visible={visible}
         />
       ))}
-      <p role="status">
+      <p>
         {failed
           ? copy(
               "Live-Zahlen gerade nicht verfügbar. Mehr zum Systemstatus",
               "Live numbers are currently unavailable. View system status",
             )
-          : !numbers ? copy("Live-Zahlen werden geladen …", "Loading live numbers …") : copy(
+          : copy(
               "Live-Zahlen unserer Community.",
               "Live numbers from our community.",
             )}
@@ -1088,16 +1091,26 @@ export function NewHomepage() {
         <span className={styles.driftingCloud} />
       </div>
       <section className={styles.hero} aria-labelledby="new-home-title">
+        <div className={styles.heroGrid} aria-hidden="true" />
+        <div className={styles.heroGlow} aria-hidden="true" />
         <div className={styles.heroContent}>
+          <Link href="/docs" className={styles.heroBadge}>
+            <span />
+            {copy(
+              "Für die Community, die du dir vorstellst.",
+              "For the community you imagine.",
+            )}
+            <ArrowRight size={13} />
+          </Link>
           <h1 id="new-home-title">
-            {copy("Dein Discord-Server.", "Your Discord server.")}
+            CloudTIX.
             <br />
-            <span>{copy("Mit CloudTIX im Griff.", "Managed with CloudTIX.")}</span>
+            <span>{copy("Dein Discord-Bot.", "Your Discord bot.")}</span>
           </h1>
           <p>
             {copy(
-              "Tickets bearbeiten, deinen Server schützen und dein Team organisieren. Ein Discord-Bot, ein Dashboard – kostenlos starten.",
-              "Handle tickets, protect your server and organize your team. One Discord bot, one dashboard. Start for free.",
+              "Tickets, Moderation, Musik und dein Team. CloudTIX bringt deinen Discord-Server zusammen – mit einem Dashboard, das sich nach dir anfühlt.",
+              "Tickets, moderation, music and your team. CloudTIX brings your Discord server together with a dashboard that feels like you.",
             )}
           </p>
           <div className={styles.heroActions}>
@@ -1122,12 +1135,75 @@ export function NewHomepage() {
             {copy("Ohne Programmieren", "No coding needed")}
           </span>
         </div>
-        <DashboardProductDemo copy={copy} />
+        <div className={styles.heroVisual} aria-hidden="true">
+          <div className={styles.horizon} />
+          <div className={styles.heroOrbit} />
+          <div className={styles.heroOrbitSmall} />
+          <div className={styles.heroLogo}>
+            <img
+              src={brandAsset("icon-192.png")}
+              alt=""
+              width={112}
+              height={112}
+            />
+          </div>
+          <div className={`${styles.heroChip} ${styles.chipTickets}`}>
+            <Ticket size={16} />
+            <span>{copy("Support? Geregelt.", "Support? Sorted.")}</span>
+            <Check size={12} />
+          </div>
+          <div className={`${styles.heroChip} ${styles.chipTeam}`}>
+            <Users size={16} />
+            <span>
+              {copy("Dein Team. Verbunden.", "Your team. Connected.")}
+            </span>
+            <span className={styles.chipAvatars}>
+              <i>M</i>
+              <i>J</i>
+              <i>+2</i>
+            </span>
+          </div>
+          <div className={`${styles.heroChip} ${styles.chipShield}`}>
+            <ShieldCheck size={16} />
+            <span>
+              {copy("Deine Regeln. Dein Server.", "Your rules. Your server.")}
+            </span>
+          </div>
+          <div className={styles.heroWordmark}>CloudTIX</div>
+        </div>
         <a href="#entdecken" className={styles.discover}>
-          {copy("Funktionen entdecken", "Explore features")}
+          {copy("SCROLLEN & ENTDECKEN", "SCROLL TO EXPLORE")}
           <ArrowDown size={15} />
         </a>
       </section>
+
+      <div
+        className={styles.ticker}
+        aria-label={copy(
+          "Ein Bot für deine Community",
+          "One bot for your community",
+        )}
+      >
+        <div>
+          {[0, 1].map((repeat) => (
+            <span key={repeat} aria-hidden={repeat === 1}>
+              {[
+                "Tickets",
+                "Moderation",
+                "Team",
+                "Voice",
+                "Cloudy",
+                "Community",
+              ].map((label) => (
+                <span key={label}>
+                  <Plus size={17} />
+                  {label}
+                </span>
+              ))}
+            </span>
+          ))}
+        </div>
+      </div>
 
       <ProductStory copy={copy} />
 
@@ -1135,6 +1211,9 @@ export function NewHomepage() {
         className={styles.statementSection}
         aria-label={copy("Alles zusammen", "All together")}
       >
+        <span className={styles.sectionIndex}>
+          02 / {copy("DAS GROSSE GANZE", "THE BIG PICTURE")}
+        </span>
         <p ref={statement} className={styles.statement}>
           {copy(
             "Tickets. Moderation. Team. Musik. Deine ganze Community. Ein Bot. Ein Dashboard. CloudTIX.",
@@ -1158,13 +1237,13 @@ export function NewHomepage() {
         aria-labelledby="difference-title"
       >
         <div className={styles.centerHeading} data-reveal>
-          <span className={styles.sectionLabel}>
-            {copy("Ein gemeinsamer Ablauf", "One connected workflow")}
+          <span className={styles.pill}>
+            {copy("DER UNTERSCHIED", "THE DIFFERENCE")}
           </span>
           <h2 id="difference-title">
-            {copy("Tickets, Team und Module.", "Tickets, team and modules.")}
+            {copy("Weniger Hin und Her.", "Less back and forth.")}
             <br />
-            <span>{copy("In einem Dashboard.", "In one dashboard.")}</span>
+            <span>{copy("Mehr für euch.", "More for you.")}</span>
           </h2>
           <p>
             {copy(
@@ -1220,10 +1299,13 @@ export function NewHomepage() {
       >
         <div className={styles.splitHeading} data-reveal>
           <div>
+            <span className={styles.sectionIndex}>
+              03 / {copy("DEINE MÖGLICHKEITEN", "YOUR POSSIBILITIES")}
+            </span>
             <h2 id="features-title">
-              {copy("Die passenden Module", "The right modules")}
+              {copy("Klein anfangen.", "Start small.")}
               <br />
-              <span>{copy("für deinen Server.", "for your server.")}</span>
+              <span>{copy("Groß werden.", "Grow together.")}</span>
             </h2>
           </div>
           <p>
@@ -1321,10 +1403,13 @@ export function NewHomepage() {
           </span>
         </div>
         <div data-reveal>
+          <span className={styles.sectionIndex}>
+            04 / {copy("DEIN KLEINER BEGLEITER", "YOUR LITTLE COMPANION")}
+          </span>
           <h2 id="cloudy-title">
-            {copy("Cloudy hilft dir", "Cloudy helps you")}
+            {copy("Ein bisschen Wolke.", "A little cloud.")}
             <br />
-            <span>{copy("bei der Einrichtung.", "get set up.")}</span>
+            <span>{copy("Ziemlich viel Hilfe.", "A lot of help.")}</span>
           </h2>
           <p>
             {copy(
@@ -1346,11 +1431,11 @@ export function NewHomepage() {
       >
         <div className={styles.section}>
           <div className={styles.centerHeading} data-reveal>
-            <span className={styles.sectionLabel}>
-              {copy("Einrichtung", "Setup")}
+            <span className={styles.pill}>
+              {copy("DEIN NÄCHSTER SCHRITT", "YOUR NEXT STEP")}
             </span>
             <h2 id="setup-title">
-              {copy("In drei Schritten eingerichtet.", "Set up in three steps.")}
+              {copy("Klingt nach deinem Server?", "Sounds like your server?")}
             </h2>
             <p>{copy("Dann lass uns loslegen.", "Then let's get started.")}</p>
           </div>
@@ -1418,6 +1503,9 @@ export function NewHomepage() {
         aria-labelledby="faq-title"
       >
         <div data-reveal>
+          <span className={styles.sectionIndex}>
+            05 / {copy("GUT ZU WISSEN", "GOOD TO KNOW")}
+          </span>
           <h2 id="faq-title">{copy("Noch Fragen?", "Any questions?")}</h2>
           <p>{copy("Hier kommen die Antworten.", "Here are some answers.")}</p>
           <a

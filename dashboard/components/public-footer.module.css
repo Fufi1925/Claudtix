@@ -94,11 +94,11 @@
 .columns h2 {
   margin-bottom: 20px;
   color: #c8c8c8;
-  font-family: inherit;
-  font-size: 13px;
+  font-family: ui-monospace, monospace;
+  font-size: 10px;
   font-weight: 600;
-  text-transform: none;
-  letter-spacing: .015em;
+  text-transform: uppercase;
+  letter-spacing: .14em;
 }
 .columns nav {
   display: grid;

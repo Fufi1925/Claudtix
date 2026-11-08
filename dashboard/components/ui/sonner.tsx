@@ -61,7 +61,7 @@ const Toaster = ({ ...props }: ToasterProps) => {
           toast:
             "group toast group-[.toaster]:bg-[#151515] group-[.toaster]:text-slate-200 group-[.toaster]:border-slate-800 group-[.toaster]:shadow-2xl group-[.toaster]:rounded-2xl group-[.toaster]:p-4",
           description:
-            "group-[.toast]:text-slate-300 group-[.toast]:text-[13px] group-[.toast]:font-medium",
+            "group-[.toast]:text-slate-500 group-[.toast]:text-[11px] group-[.toast]:font-medium",
           actionButton:
             "group-[.toast]:bg-primary group-[.toast]:text-primary-foreground",
           cancelButton:
@@ -69,7 +69,7 @@ const Toaster = ({ ...props }: ToasterProps) => {
           success:
             "group-[.toaster]:border-emerald-500/50 group-[.toaster]:bg-emerald-500/5",
           error:
-            "group-[.toaster]:border-red-500/50 group-[.toaster]:bg-red-500/5",
+            "group-[.toaster]:border-blue-500/50 group-[.toaster]:bg-blue-500/5",
           loading:
             "group-[.toaster]:border-primary/50 group-[.toaster]:bg-primary/5",
         },

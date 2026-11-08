@@ -1,5 +1,8 @@
-import { LoadingState } from "@/components/ui/loading-state";
+"use client";
 
-export default function Loading() {
-  return <LoadingState section="server" />;
+import { useLanguage } from "@/lib/i18n/LanguageContext";
+
+export default function GuildLoading() {
+  const { language } = useLanguage();
+  return <div data-no-translate className="space-y-6" aria-label={language === "en" ? "Loading server section" : "Serverbereich wird geladen"} aria-busy="true"><div className="space-y-3"><div className="h-7 w-56 max-w-full animate-pulse rounded-lg bg-white/10" /><div className="h-3 w-80 max-w-full animate-pulse rounded-lg bg-white/5" /></div><div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">{[1, 2, 3, 4].map(index => <div key={index} className="h-32 animate-pulse rounded-2xl border border-white/10 bg-[#111111]" />)}</div><div className="grid gap-5 lg:grid-cols-2"><div className="h-72 animate-pulse rounded-2xl border border-white/10 bg-[#111111]" /><div className="h-72 animate-pulse rounded-2xl border border-white/10 bg-[#111111]" /></div></div>;
 }
