@@ -1,6 +1,12 @@
 {
  "commits": [
   {
+   "commit": "0f85ccd72db28f2e044b78a7646076a6ca969810",
+   "at": "1794098306",
+   "subject": "Bearbeitete Musikpool-Befehle nicht zusätzlich im Hauptbot ausführen",
+   "body": "Auch im Message-Edit-Pfad erkannte ?Musikbefehle dem zusätzlichen Musikpool\nzuordnen. Der Hauptbot darf sie nicht durch seine bisherige Edit-Verarbeitung\nerneut ausführen, wenn sein Server-Präfix ebenfalls ? ist. Normale bearbeitete\nBefehle des Hauptbots bleiben unverändert. Die Zusatzbots starten weiterhin nur\nneue Musikanfragen und keine erneute Wiedergabe durch das Bearbeiten derselben\nNachricht.\n\nDen gerade veröffentlichten Quellstand 26a11c80 in die zulässigen Ausgangswerte\ndes Infynix-Update-Pakets aufnehmen, damit auch diese Zwischenversion sicher\nweiter aktualisiert werden kann. Die Anleitung entsprechend ergänzen. Die\nFrontend-Dateien bleiben identisch zum bereits gebauten Dashboard-Stand.\n\nPrüfung: 26 Musikbot-Tests bestanden. Der neue Test führt den echten\non_message_edit-Handler mit einem reservierten ?play-Aufruf aus und bestätigt,\ndass weder Hauptbot-Kontext noch Hauptbot-Befehl ausgeführt werden. Ein normal\nbearbeitetes >play erreicht weiterhin die vorhandene Invoke-Verarbeitung.\nDer Test schlug vor der Korrektur fehl und besteht danach. git diff --check\nerfolgreich; Tester-Archiv mit tools/freeze_history.py fortgeschrieben.\n\n```diff\n- Der bestehende Edit-Pfad des Hauptbots konnte ?Musikbefehle erneut verarbeiten.\n+ Auch bearbeitete Pool-Musikbefehle werden beim Hauptbot ausgelassen.\n+ Das Infynix-Update akzeptiert zusätzlich den Quellstand 26a11c80.\n```"
+  },
+  {
    "commit": "26a11c800b9ab8a08ae0f76c58383bc92a77918b",
    "at": "1794097844",
    "subject": "Bis zu zehn zusätzliche Musikbots im Admin-Dashboard verwalten",

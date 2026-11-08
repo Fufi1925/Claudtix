@@ -306,6 +306,8 @@ def create_client(manager, application_id):
                         kwargs["form"] = self.music_forms(kwargs["form"])
                 return await original(route, **kwargs)
             self.http.request = request
+            from utils import guild_delivery
+            guild_delivery.install(self)
 
         @staticmethod
         def music_forms(parts):
@@ -316,11 +318,16 @@ def create_client(manager, application_id):
         def install_music_payload_adapter(self, adapter):
             original = adapter.request
             async def request(route, *args, **kwargs):
+                from utils import advertising_banner, guild_delivery
+                kwargs = guild_delivery.transform(route, kwargs, bot=self)
                 if isinstance(kwargs.get("payload"), dict):
                     kwargs["payload"] = own_components(kwargs["payload"])
                 if kwargs.get("multipart"):
                     kwargs["multipart"] = self.music_forms(kwargs["multipart"])
-                return await original(route, *args, **kwargs)
+                async def send(target, **packet):
+                    return await original(target, *args, **packet)
+                guild_id = getattr(route, "guild_id", None) or guild_locale.current_guild()
+                return await advertising_banner.request(send, route, guild_id=guild_id, **kwargs)
             adapter.request = request
 
         async def setup_hook(self):

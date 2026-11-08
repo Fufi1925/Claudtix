@@ -71,6 +71,10 @@ Quellenbeschränkungen entsprechen dem vorhandenen Musiksystem.
   Discord-Kanalrechte gelten weiterhin. Bot-Nachrichten werden nicht als neue
   Befehle verarbeitet. Hinweise und Panels verwenden die vorhandene Sprache.
 
+Auch zusätzliche Musikbots verwenden die gemeinsame Sprach- und
+Banner-Transportschicht. Der serverweite Premium-Schalter für Werbebanner
+gilt sowohl für normale Nachrichten als auch für Interaktionsantworten.
+
 ## Betrieb und Schutz der Tokens
 
 Die zehn Einträge sind ein **globales Admin-Limit**, kein Premium-Limit pro

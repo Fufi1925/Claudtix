@@ -291,11 +291,35 @@ class Lifecycle(Fixture,unittest.IsolatedAsyncioTestCase):
         bot=create_client(MusicBotManager(NS()),APP)
         bot.install_music_payload_adapter(adapter)
         try:
-            await adapter.request(NS(),payload={'data':{'components':[{'content':marker,'custom_id':callback,'url':'https://example.test/keep','emoji':{'id':'900000000000000099','name':entry['name']}}]}})
+            await adapter.request(NS(method='POST',path='/webhooks/synthetic'),payload={'data':{'components':[{'content':marker,'custom_id':callback,'url':'https://example.test/keep','emoji':{'id':'900000000000000099','name':entry['name']}}]}})
             component=original.call_args.kwargs['payload']['data']['components'][0]
             self.assertEqual(component['custom_id'],callback);self.assertEqual(component['url'],'https://example.test/keep')
             self.assertEqual(component['content'],entry['fallback']);self.assertEqual(component['emoji'],{'name':entry['fallback']})
         finally: await bot.close()
+
+    async def test_extra_bot_http_and_callbacks_honor_server_banner_setting(self):
+        from discord.http import HTTPClient,Route
+        from discord.webhook.async_ import AsyncWebhookAdapter
+        from utils import advertising_banner as banner,guild_locale
+        payload={'components':[{'type':17,'components':[{'type':10,'content':'Keep this text'},
+            {'type':12,'items':[{'media':{'url':banner.PUBLIC_URL}},{'media':{'url':'https://example.test/user.gif'}}]},
+            {'type':1,'components':[{'type':2,'custom_id':'keep-callback','label':'Keep','style':1}]}]}]}
+        with patch.object(HTTPClient,'request',AsyncMock(return_value={})) as original,patch('utils.banner_policy.visible',AsyncMock(return_value=False)) as visible:
+            bot=create_client(MusicBotManager(NS()),APP)
+            try:
+                with guild_locale.scope(11):
+                    await bot.http.request(Route('POST','/channels/{channel_id}/messages',channel_id=22),json=payload)
+                sent=json.dumps(original.call_args.kwargs['json'])
+                self.assertNotIn(banner.PUBLIC_URL,sent);self.assertIn('user.gif',sent);self.assertIn('keep-callback',sent)
+                adapter=AsyncWebhookAdapter();callback=AsyncMock(return_value={});adapter.request=callback
+                bot.install_music_payload_adapter(adapter)
+                with guild_locale.scope(11):
+                    await adapter.request(Route('POST','/interactions/{interaction_id}/{interaction_token}/callback',interaction_id=44,interaction_token='synthetic'),payload={'type':7,'data':payload})
+                sent=json.dumps(callback.call_args.kwargs['payload'])
+                self.assertNotIn(banner.PUBLIC_URL,sent);self.assertIn('user.gif',sent);self.assertIn('keep-callback',sent)
+                self.assertEqual(visible.await_count,2)
+                self.assertIn(banner.PUBLIC_URL,json.dumps(payload))
+            finally: await bot.close()
 
     async def test_discord_pause_survives_disabling_and_new_revisions(self):
         import time
