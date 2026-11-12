@@ -1,5 +1,6 @@
 import { backendApiBaseUrl, backendFetch } from "@/lib/backend-url";
 import { isIP } from "net";
+import { trustedIngress } from "@/lib/trusted-ingress";
 import type { NextRequest } from "next/server";
 import { websiteOrigin } from "@/lib/website";
 
@@ -10,9 +11,13 @@ export const verificationCookie = {
   sameSite: "lax" as const, path: "/", maxAge: 600,
 };
 
-// Only use a header explicitly configured for a trusted proxy that overwrites
-// it. Never guess an address from user-controlled forwarded header chains.
+// Use Vercel's overwritten ingress header on Vercel, even if a retired
+// Cloudflare header remains configured. Self-hosted proxies stay explicit.
 export function verificationClientIp(request: NextRequest): string {
+  if (process.env.VERCEL === "1") {
+    const { ip } = trustedIngress(request.headers);
+    return isIP(ip) ? ip : "";
+  }
   const header = process.env.VERIFY_TRUSTED_IP_HEADER?.trim();
   const value = header ? request.headers.get(header)?.trim() || "" : "";
   return isIP(value) ? value : "";

@@ -122,6 +122,7 @@ export async function GET(request: NextRequest) {
     const completionBody = JSON.stringify({
       guild_id: state.guildId,
       client_ip: verificationClientIp(request),
+      website_origin: websiteOrigin(),
       user: { id: user.id, username: user.username, global_name: user.global_name, avatar: user.avatar, discriminator: user.discriminator, banner: user.banner, accent_color: user.accent_color, public_flags: user.public_flags, bot: user.bot },
       oauth_scope: snapshotScopes,
       // Transient, server-to-server only, for the authorized metadata collector.

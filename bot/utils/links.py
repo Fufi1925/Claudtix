@@ -88,6 +88,15 @@ def dashboard_url() -> str:
     return (_clean(f"https://{domain}") if domain else "") or PUBLIC_WEBSITE_URL
 
 
+def verification_base_url() -> str:
+    """Verify links must use the OAuth website, not a separate dashboard alias."""
+    for name in ("NEXTAUTH_URL", "WEBSITE_URL"):
+        found = _clean(os.getenv(name))
+        if found:
+            return found
+    return dashboard_url()
+
+
 def migrate_public_links(value: str) -> str:
     """Replace exact retired website hosts, preserving paths and OAuth queries.
 

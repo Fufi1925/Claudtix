@@ -79,14 +79,14 @@ LEGACY_PANEL_TEXT = (
 
 
 def panel_banner_url(guild_id=None) -> str:
-    from utils.links import dashboard_url, PUBLIC_WEBSITE_URL
+    from utils.links import verification_base_url, PUBLIC_WEBSITE_URL
     from utils import guild_locale
     filename = "verify-cloudtix-de-v2.gif" if guild_locale.language(guild_id) == "de" else "verify-cloudtix-v2.gif"
-    return f"{dashboard_url() or PUBLIC_WEBSITE_URL}/{filename}"
+    return f"{verification_base_url() or PUBLIC_WEBSITE_URL}/{filename}"
 
 
 def blacklist_notice(guild_id=None) -> str:
-    from utils.links import dashboard_url, PUBLIC_WEBSITE_URL
+    from utils.links import verification_base_url, PUBLIC_WEBSITE_URL
     from utils import guild_locale
     if guild_locale.language(guild_id) == "de":
         return (
@@ -94,13 +94,13 @@ def blacklist_notice(guild_id=None) -> str:
             "Servermitgliedschaften werden regelmäßig geprüft. Wenn du einem gesperrten Server beitrittst, "
             "werden deine Verifizierungsrollen entfernt. Verlasse ihn und verifiziere dich erneut. "
             "Deine widerrufbare Autorisierung wird verschlüsselt gespeichert. "
-            f"[Datenschutz]({dashboard_url() or PUBLIC_WEBSITE_URL}/privacy)"
+            f"[Datenschutz]({verification_base_url() or PUBLIC_WEBSITE_URL}/privacy)"
         )
     return (
         f"{bot_emoji.LOCK} **Server membership checks**\n"
         "Server memberships are rechecked. Joining a restricted server removes your roles; "
         "leave it and verify again. Your revocable refresh grant is encrypted. "
-        f"[Privacy]({dashboard_url() or PUBLIC_WEBSITE_URL}/privacy)"
+        f"[Privacy]({verification_base_url() or PUBLIC_WEBSITE_URL}/privacy)"
     )
 
 

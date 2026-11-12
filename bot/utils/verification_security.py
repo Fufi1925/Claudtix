@@ -23,7 +23,7 @@ import aiosqlite
 from PIL import Image, ImageDraw, ImageFont
 
 from utils import verification_tokens as tokens
-from utils.links import dashboard_url, PUBLIC_WEBSITE_URL
+from utils.links import normalize_public_url, verification_base_url
 from utils.verify_store import DB_PATH
 
 KEYS = ("security_math", "security_captcha", "security_browser", "security_anti_vpn")
@@ -35,8 +35,42 @@ def capabilities():
     return {
         "math": True, "captcha": True,
         "browser": bool(os.getenv("TURNSTILE_SITE_KEY", "").strip() and os.getenv("TURNSTILE_SECRET_KEY", "").strip()),
-        "anti_vpn": bool(os.getenv("PROXYCHECK_API_KEY", "").strip() and os.getenv("VERIFY_TRUSTED_IP_HEADER", "").strip()),
+        "anti_vpn": bool(os.getenv("PROXYCHECK_API_KEY", "").strip()),
     }
+
+
+def public_client_ip(value):
+    """Canonical public IP from the authenticated website, never a header chain."""
+    if not isinstance(value, str) or '%' in value:
+        return ""
+    try:
+        ip = ipaddress.ip_address(value.strip())
+        ip = getattr(ip, "ipv4_mapped", None) or ip
+        return str(ip) if ip.is_global and not ip.is_multicast else ""
+    except ValueError:
+        return ""
+
+
+def verification_origin(value=None):
+    """The website supplies its configured origin through signed service calls.
+
+    Older callers use NEXTAUTH_URL, matching the website's own origin policy.
+    A separate stale DASHBOARD_URL or a backend tunnel never selects this host.
+    """
+    if value is None:
+        value = verification_base_url()
+    if not isinstance(value, str):
+        return ""
+    normalized = normalize_public_url(value, origin_only=True)
+    if not normalized:
+        return ""
+    parts = urlsplit(normalized)
+    host = parts.hostname.lower()
+    if ':' in host:
+        host = '[' + host + ']'
+    port = parts.port
+    suffix = f":{port}" if port and port != (443 if parts.scheme == "https" else 80) else ""
+    return f"{parts.scheme}://{host}{suffix}"
 
 
 def required(settings):
@@ -91,14 +125,23 @@ def captcha_image(answer):
 async def create(data, settings):
     active = policy(settings)
     caps = capabilities()
-    if (active["security_browser"] and not caps["browser"]) or (active["security_anti_vpn"] and not caps["anti_vpn"]):
+    if active["security_browser"] and not caps["browser"]:
+        return {"status": "error", "reason": "browser_configuration"}
+    if active["security_anti_vpn"] and not caps["anti_vpn"]:
         return {"status": "error", "reason": "security_unavailable"}
+    client_ip = public_client_ip(data.get("client_ip"))
+    if active["security_anti_vpn"] and not client_ip:
+        return {"status": "error", "reason": "security_ip_unavailable"}
+    origin = verification_origin(data.get("website_origin"))
+    if active["security_browser"] and not origin:
+        return {"status": "error", "reason": "browser_configuration"}
     token = secrets.token_urlsafe(32)
     now = int(time.time())
     a, b = secrets.randbelow(25) + 5, secrets.randbelow(15) + 2
     answer = "".join(secrets.choice("ABCDEFGHJKLMNPQRSTUVWXYZ23456789") for _ in range(5))
     # Never persist an access token, even in the encrypted temporary payload.
     payload = {key: value for key, value in data.items() if key not in ("oauth_access_token", "client_ip")}
+    payload["website_origin"] = origin
     guild_id, user_id = str(data["guild_id"]), str(data["user"]["id"])
     async with aiosqlite.connect(DB_PATH, timeout=30) as db:
         await schema(db)
@@ -118,7 +161,7 @@ async def create(data, settings):
                 tokens.encrypt_refresh_token(json.dumps(payload)), json.dumps(active),
                 f"{a} + {b}", digest(token, a + b), digest(token, answer),
                 captcha_image(answer) if active["security_captcha"] else "",
-                digest(token, data.get("client_ip", "")), now + TTL,
+                digest(token, client_ip), now + TTL,
             ))
         await db.commit()
     return {"status": "pending", "challenge_token": token, "guild_id": guild_id}
@@ -150,12 +193,9 @@ async def describe(token, guild_id):
 
 
 async def vpn_check(raw_ip):
-    try:
-        ip = ipaddress.ip_address(raw_ip)
-        if not ip.is_global:
-            return "security_unavailable"
-    except ValueError:
-        return "security_unavailable"
+    ip = public_client_ip(raw_ip)
+    if not ip:
+        return "security_ip_unavailable"
     if not capabilities()["anti_vpn"]:
         return "security_unavailable"
     try:
@@ -168,30 +208,49 @@ async def vpn_check(raw_ip):
                 report = await response.json()
         if not isinstance(report, dict):
             return "security_unavailable"
-        entry = report.get(str(ip), {})
+        entry = report.get(ip)
+        if entry is None:
+            entry = next((value for key, value in report.items() if public_client_ip(key) == ip), None)
         if not isinstance(entry, dict):
             return "security_unavailable"
-        if report.get("status") not in ("ok", "warning") or entry.get("proxy") not in ("yes", "no"):
+        if (report.get("status") not in ("ok", "warning") or entry.get("proxy") not in ("yes", "no")
+                or entry.get("vpn") not in (None, "yes", "no")):
             return "security_unavailable"
-        return "vpn_detected" if entry["proxy"] == "yes" else None
+        return "vpn_detected" if entry["proxy"] == "yes" or entry.get("vpn") == "yes" else None
     except (aiohttp.ClientError, TimeoutError, ValueError, TypeError):
         return "security_unavailable"
 
 
-async def browser_check(value, binding, raw_ip):
-    if not capabilities()["browser"] or not isinstance(value, str) or not 1 <= len(value) <= 2048:
+async def browser_check(value, binding, raw_ip, origin=None):
+    if not capabilities()["browser"]:
+        return "browser_configuration"
+    if not isinstance(value, str) or not 1 <= len(value) <= 2048:
         return "browser_failed"
+    expected_origin = verification_origin(origin)
+    if not expected_origin:
+        return "browser_configuration"
+    client_ip = public_client_ip(raw_ip)
     try:
         async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=8)) as session:
             async with session.post("https://challenges.cloudflare.com/turnstile/v0/siteverify", data={
                 "secret": os.environ["TURNSTILE_SECRET_KEY"], "response": value,
-                **({"remoteip": raw_ip} if raw_ip else {}),
+                **({"remoteip": client_ip} if client_ip else {}),
             }) as response:
                 if response.status != 200:
                     return "security_unavailable"
                 result = await response.json()
-        expected_host = urlsplit(dashboard_url() or PUBLIC_WEBSITE_URL).hostname
-        if not isinstance(result, dict) or not result.get("success") or result.get("hostname") != expected_host or result.get("action") != "cloudtix_verify" or result.get("cdata") != binding:
+        if not isinstance(result, dict):
+            return "security_unavailable"
+        if result.get("success") is not True:
+            errors = result.get("error-codes", [])
+            if isinstance(errors, list) and any(code in ("missing-input-secret", "invalid-input-secret") for code in errors):
+                return "browser_configuration"
+            if isinstance(errors, list) and "internal-error" in errors:
+                return "security_unavailable"
+            return "browser_failed"
+        if result.get("hostname") != urlsplit(expected_origin).hostname:
+            return "browser_domain_mismatch"
+        if result.get("action") != "cloudtix_verify" or result.get("cdata") != binding:
             return "browser_failed"
         return None
     except (aiohttp.ClientError, TimeoutError, ValueError, TypeError):
@@ -280,24 +339,38 @@ async def solve(data, settings):
         math_answer = str(data.get("math_answer", "")).strip()
         if math_answer.isascii() and math_answer.isdigit() and len(math_answer) <= 3:
             math_answer = str(int(math_answer))
+        encrypted = tokens.decrypt_refresh_token(row["payload"])
+        try:
+            payload = json.loads(encrypted) if encrypted else None
+        except (ValueError, TypeError):
+            payload = None
+        client_ip = public_client_ip(data.get("client_ip"))
+        expected_origin = verification_origin(payload.get("website_origin")) if isinstance(payload, dict) else ""
+        supplied_origin = verification_origin(data.get("website_origin"))
         reason = None
-        if active != policy(settings):
+        if not isinstance(payload, dict):
+            reason = "security_expired"
+        elif active != policy(settings):
             reason = "security_changed"
-        elif active["security_anti_vpn"] and not hmac.compare_digest(row["ip_hash"], digest(token, data.get("client_ip", ""))):
+        elif active["security_browser"] and (not expected_origin or not supplied_origin or supplied_origin != expected_origin):
+            reason = "security_changed"
+        elif active["security_anti_vpn"] and not client_ip:
+            reason = "security_ip_unavailable"
+        elif active["security_anti_vpn"] and not hmac.compare_digest(row["ip_hash"], digest(token, client_ip)):
             reason = "security_changed"
         elif active["security_math"] and not hmac.compare_digest(row["math_hash"], digest(token, math_answer)):
             reason = "math_failed"
         elif active["security_captcha"] and not hmac.compare_digest(row["captcha_hash"], digest(token, str(data.get("captcha_answer", "")).strip().upper())):
             reason = "captcha_failed"
         elif active["security_browser"]:
-            reason = await browser_check(data.get("browser_token"), row["token_hash"], data.get("client_ip", ""))
+            reason = await browser_check(data.get("browser_token"), row["token_hash"], client_ip, expected_origin)
         if not reason and active["security_anti_vpn"]:
-            reason = await vpn_check(data.get("client_ip", ""))
+            reason = await vpn_check(client_ip)
         remaining = MAX_ATTEMPTS - row["attempts"] - 1
         if reason:
             from utils import lookup_activity
             await lookup_activity.note(row["user_id"], "verification_failed", "verification", guild_id=row["guild_id"], method="oauth", outcome="denied", reason=reason)
-            terminal = reason in ("security_changed", "vpn_detected") or remaining <= 0
+            terminal = reason in ("security_changed", "vpn_detected", "security_expired") or remaining <= 0
             if terminal:
                 await db.execute("DELETE FROM verification_web_checks WHERE token_hash=?", (row["token_hash"],))
             else:
@@ -311,7 +384,4 @@ async def solve(data, settings):
         await db.commit()
         if consumed.rowcount != 1:
             return None, {"status": "error", "reason": "security_expired"}
-        payload = tokens.decrypt_refresh_token(row["payload"])
-        if not payload:
-            return None, {"status": "error", "reason": "security_expired"}
-        return json.loads(payload), None
+        return payload, None

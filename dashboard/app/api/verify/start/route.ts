@@ -19,6 +19,18 @@ export async function GET(request: NextRequest) {
       { status: 400 },
     );
   }
+  const origin = websiteOrigin();
+  // Set the state cookie only after reaching the configured OAuth origin.
+  // An alias cookie cannot be read when Discord returns to the canonical host.
+  if (request.nextUrl.origin !== origin) {
+    const canonical = new URL("/api/verify/start", origin);
+    canonical.searchParams.set("guild", guildId);
+    canonical.searchParams.set("lang", selectedLanguage);
+    const response = NextResponse.redirect(canonical);
+    response.headers.set("Cache-Control", "no-store");
+    response.headers.set("Referrer-Policy", "no-referrer");
+    return response;
+  }
   const clientId = (process.env.UNIVERSITY_DISCORD_CLIENT_ID || process.env.MAIN_BOT_CLIENT_ID || process.env.DISCORD_CLIENT_ID);
   if (!clientId) {
     return NextResponse.json(

@@ -151,3 +151,17 @@ Beispiel:
   historische Git-Objekte dürfen niemals als fehlende Datei (`None`) gelten.
   Generische Ersatzstarter behalten bestehende Sicherheitsregister, TLS, ENV
   und Datenbanken und enthalten keine persönlichen Schlüssel.
+
+
+# Verify: Domain und Besucher-IP
+
+- Verify verwendet die konfigurierte OAuth-Website und bindet Turnstile an die
+  beim Start signiert übermittelte Origin, Action und sitzungsgebundenes cData.
+  Bei Alias-Aufrufen zuerst zur kanonischen Origin wechseln, danach State setzen.
+- Auf Vercel ausschließlich die vorhandene Plattform-IP-Erkennung verwenden;
+  dort keine alten Cloudflare-/generischen Forwarded-Header als Fallback nehmen.
+  Selbst gehostete Proxys bleiben ausdrücklich konfiguriert. Der Bot bekommt
+  die IP im authentifizierten signierten Dienstaufruf, nicht über einen IP-Header.
+- Keine Domain-/IP-/VPN-Prüfung abschalten und keine Turnstile-Testschlüssel in
+  Produktion einsetzen, um Fehler zu kaschieren. Cloudflare-Hostname-Freigaben
+  sind Kontoeinstellungen; einen Git-Push niemals als deren Änderung ausgeben.

@@ -1385,7 +1385,7 @@ async def patch_verification(
     capabilities = web_security.capabilities()
     for key, capability, explanation in (
         ("security_browser", "browser", "Die Browser-Prüfung benötigt TURNSTILE_SITE_KEY und TURNSTILE_SECRET_KEY am Bot-Service."),
-        ("security_anti_vpn", "anti_vpn", "Anti-VPN benötigt PROXYCHECK_API_KEY und einen vertrauenswürdigen VERIFY_TRUSTED_IP_HEADER."),
+        ("security_anti_vpn", "anti_vpn", "Anti-VPN benötigt PROXYCHECK_API_KEY am Bot-Service und eine vertrauenswürdig übermittelte Besucher-IP von der Website."),
     ):
         if data.get(key) and not capabilities[capability]:
             raise HTTPException(status_code=400, detail=explanation)

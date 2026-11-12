@@ -32,7 +32,7 @@ from datetime import datetime ,timezone ,timedelta
 from typing import Optional 
 from utils .Tools import *
 from utils.panels import from_view
-from utils.links import dashboard_url
+from utils.links import verification_base_url
 from utils import emoji as verify_emoji
 
 
@@ -512,7 +512,7 @@ async def finish_verification (bot ,interaction ,role ,method :str ):
             view=ConfigurablePanel(
                 title="Continue verification on the website",
                 sections=["Please authorize Discord and complete this server's security checks in your browser."],
-                buttons=[discord.ui.Button(label="Verify", url=f"{dashboard_url().rstrip('/')}/api/verify/start?guild={guild.id}")],
+                buttons=[discord.ui.Button(label="Verify", url=f"{verification_base_url().rstrip('/')}/api/verify/start?guild={guild.id}")],
             ), ephemeral=True,
         )
         return None
@@ -1229,7 +1229,7 @@ class VerificationSetupView (discord .ui .View ):
                 label ="Mit Discord verifizieren",
                 emoji =TICK,
                 style =discord .ButtonStyle .link,
-                url =f"{dashboard_url().rstrip('/')}/api/verify/start?guild={channel.guild.id}",
+                url =f"{verification_base_url().rstrip('/')}/api/verify/start?guild={channel.guild.id}",
             ))
 
             # Components V2: the panel and its buttons live in one container,
@@ -1420,7 +1420,7 @@ class Verification (commands .Cog ):
                 ),
             ]
         else:
-            base = dashboard_url().rstrip("/")
+            base = verification_base_url().rstrip("/")
             buttons = [
                 discord.ui.Button(
                     label=label, emoji=button_emojis["verify"], style=discord.ButtonStyle.link,

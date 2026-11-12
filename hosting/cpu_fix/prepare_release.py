@@ -286,6 +286,8 @@ def historical_hashes(bases, files):
     return {base: {name: digests[oid] for name, oid in entries.items()} for base, entries in trees.items()}
 
 
+FILES += ['bot/utils/verification_security.py']
+
 def prepare(output):
     for base in BASES:subprocess.run(['git','cat-file','-e',base+'^{commit}'],cwd=ROOT,check=True)
     history = historical_hashes(BASES, FILES)

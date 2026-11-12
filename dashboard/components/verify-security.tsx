@@ -24,7 +24,18 @@ const messages: Record<string, [string, string]> = {
   math_failed: ["Die Antwort auf die Matheaufgabe stimmt noch nicht.", "The math answer is incorrect."],
   captcha_failed: ["Der Bildcode stimmt noch nicht. Bitte versuche es erneut.", "The image code is incorrect. Please try again."],
   browser_failed: ["Bitte bestätige die Browser-Prüfung erneut.", "Please complete the browser check again."],
+  browser_domain_mismatch: ["Diese Website-Domain ist für die Browser-Prüfung nicht freigegeben. Das Serverteam muss die aktuelle Domain im Cloudflare-Turnstile-Widget prüfen.", "This website domain is not authorized for the browser check. The server staff need to check the current domain in the Cloudflare Turnstile widget."],
+  browser_configuration: ["Die Cloudflare-Browser-Prüfung ist nicht korrekt eingerichtet. Bitte kontaktiere das Serverteam.", "The Cloudflare browser check is not configured correctly. Please contact the server staff."],
+  browser_unavailable: ["Die Cloudflare-Browser-Prüfung konnte nicht geladen werden. Prüfe deine Verbindung und versuche es erneut.", "The Cloudflare browser check could not load. Check your connection and try again."],
+  security_ip_unavailable: ["Die Website konnte deine Besucher-IP nicht sicher übermitteln. Es wurden keine Rollen vergeben. Bitte kontaktiere das Serverteam.", "The website could not securely forward your visitor IP. No roles were granted. Please contact the server staff."],
 };
+
+function turnstileFailure(code: string) {
+  if (code === "200500") return "browser_unavailable";
+  if (["110200", "400021"].includes(code)) return "browser_domain_mismatch";
+  if (["110100", "110110", "400020", "400070"].includes(code)) return "browser_configuration";
+  return "browser_failed";
+}
 
 export function VerifySecurity({ guildId, language: initialLanguage }: { guildId: string; language: "de" | "en" }) {
   const { language: websiteLanguage, setLanguage } = useLanguage();
@@ -43,15 +54,19 @@ export function VerifySecurity({ guildId, language: initialLanguage }: { guildId
   const [captcha, setCaptcha] = useState("");
   const [browserToken, setBrowserToken] = useState("");
   const [scriptReady, setScriptReady] = useState(false);
+  const [browserCode, setBrowserCode] = useState("");
+  const [widgetVersion, setWidgetVersion] = useState(0);
   const browserBox = useRef<HTMLDivElement>(null);
   const widget = useRef<string | undefined>(undefined);
   const explain = (reason: string) => (messages[reason] || messages.security_unavailable)[de ? 0 : 1];
 
   useEffect(() => {
     const controller = new AbortController();
+    setSession(null); setError(""); setTerminal(false); setBrowserToken(""); setBrowserCode("");
     fetch(`/api/verify/security?guild=${encodeURIComponent(guildId)}`, { cache: "no-store", signal: controller.signal })
       .then(async response => {
         const data = await response.json();
+        if (controller.signal.aborted) return;
         if (!response.ok) { setError(data.reason || "security_unavailable"); setTerminal(response.status === 410); return; }
         setSession(data);
       }).catch(e => { if (e.name !== "AbortError") setError("security_unavailable"); });
@@ -61,21 +76,43 @@ export function VerifySecurity({ guildId, language: initialLanguage }: { guildId
   useEffect(() => {
     setBrowserToken("");
     if (!scriptReady || !session?.turnstile_site_key || !browserBox.current || !window.turnstile) return;
-    const id = window.turnstile.render(browserBox.current, {
+    let active = true;
+    const failed = (raw: unknown) => {
+      if (!active) return;
+      const code = typeof raw === "string" && /^\d{3,6}$/.test(raw) ? raw : "";
+      setBrowserToken(""); setBrowserCode(code); setError(turnstileFailure(code));
+    };
+    let id: string;
+    try { id = window.turnstile.render(browserBox.current, {
       sitekey: session.turnstile_site_key, theme: "dark", size: "compact", action: "cloudtix_verify",
       cData: session.browser_binding, language,
-      callback: (value: string) => setBrowserToken(value),
-      "expired-callback": () => setBrowserToken(""),
-      "error-callback": () => { setBrowserToken(""); setError("browser_failed"); },
-    });
+      callback: (value: string) => {
+        if (!active) return;
+        setBrowserToken(value); setBrowserCode("");
+        setError(previous => previous.startsWith("browser_") ? "" : previous);
+      },
+      "expired-callback": () => { if (active) setBrowserToken(""); },
+      "timeout-callback": () => { if (active) { setBrowserToken(""); setError("browser_failed"); } },
+      "error-callback": failed,
+    }); } catch { failed(""); return () => { active = false; }; }
     widget.current = id;
-    return () => { window.turnstile?.remove(id); widget.current = undefined; };
-  }, [scriptReady, session?.turnstile_site_key, session?.browser_binding, language]);
+    return () => {
+      active = false;
+      try { window.turnstile?.remove(id); } catch { /* SDK may already have removed its frame. */ }
+      if (widget.current === id) widget.current = undefined;
+    };
+  }, [scriptReady, session?.turnstile_site_key, session?.browser_binding, language, widgetVersion]);
+
+  function retryBrowser() {
+    setBrowserToken(""); setBrowserCode(""); setError("");
+    if (!scriptReady || !window.turnstile) { window.location.reload(); return; }
+    setWidgetVersion(version => version + 1);
+  }
 
   async function submit(event: FormEvent) {
     event.preventDefault();
     if (busy || !session || terminal) return;
-    setBusy(true); setError("");
+    setBusy(true); setError(""); setBrowserCode("");
     try {
       const response = await fetch("/api/verify/security", {
         method: "POST", headers: { "Content-Type": "application/json" },
@@ -89,13 +126,16 @@ export function VerifySecurity({ guildId, language: initialLanguage }: { guildId
     } catch { setError("security_unavailable"); }
     finally {
       setBusy(false); setBrowserToken("");
-      if (widget.current) window.turnstile?.reset(widget.current);
+      if (widget.current) {
+        try { window.turnstile?.reset(widget.current); }
+        catch { setWidgetVersion(version => version + 1); }
+      }
     }
   }
 
   const input = "mt-2 min-h-12 w-full rounded-xl border border-white/15 bg-black/30 px-4 text-base text-white outline-none focus:border-emerald-300/60 focus:ring-2 focus:ring-emerald-300/15";
   return <main data-no-translate className="min-h-screen px-4 py-8 text-white sm:py-14">
-    {session?.turnstile_site_key && <Script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" strategy="afterInteractive" onReady={() => setScriptReady(true)} onError={() => setError("browser_failed")} />}
+    {session?.turnstile_site_key && <Script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" strategy="afterInteractive" onReady={() => setScriptReady(true)} onError={() => { setBrowserToken(""); setError("browser_unavailable"); }} />}
     <div className="mx-auto max-w-xl">
       <header className="mb-8 flex flex-wrap items-center justify-between gap-4">
       <Link href="/" className="inline-flex items-center gap-3 text-lg font-semibold"><ShieldCheck className="h-6 w-6 text-emerald-300" />CloudTIX</Link>
@@ -115,7 +155,7 @@ export function VerifySecurity({ guildId, language: initialLanguage }: { guildId
           <h1 className="text-2xl font-semibold">{de ? "Noch ein Sicherheitscheck." : "One more security check."}</h1>
           <p className="mt-3 text-sm leading-6 text-slate-400">{de ? "Discord ist autorisiert. Erledige die vom Serverteam aktivierten Prüfungen, bevor deine Rollen vergeben werden." : "Discord is authorized. Complete the checks enabled by this server before your roles are assigned."}</p>
           <p className="mt-3 text-xs leading-5 text-slate-500">{de ? "Die Sitzung gilt 10 Minuten. Es gibt maximal 5 Versuche." : "This session lasts 10 minutes, with a maximum of 5 attempts."}</p>
-          {error && <p role="alert" className="mt-5 rounded-xl border border-amber-300/20 bg-amber-300/5 p-3 text-sm text-amber-200">{explain(error)}</p>}
+          {error && <div role="alert" className="mt-5 rounded-xl border border-amber-300/20 bg-amber-300/5 p-3 text-sm text-amber-200"><p>{explain(error)}</p>{browserCode && <p className="mt-2 text-xs">Cloudflare: {browserCode}</p>}{["browser_failed", "browser_unavailable"].includes(error) && session?.checks.security_browser && <button type="button" onClick={retryBrowser} className="mt-3 min-h-10 rounded-lg border border-white/20 px-3 text-sm text-white">{de ? "Browser-Prüfung erneut laden" : "Reload browser check"}</button>}</div>}
           {!session && !error && <p role="status" className="mt-6 flex items-center gap-2 text-sm text-slate-400"><Loader2 className="h-4 w-4 animate-spin" />{de ? "Prüfungen werden geladen …" : "Loading checks…"}</p>}
           {session && !terminal && <form onSubmit={submit} className="mt-6 space-y-6">
             {session.checks.security_math && <label className="block text-sm font-medium">{de ? "Matheaufgabe" : "Math question"}: {session.math_question} = ?

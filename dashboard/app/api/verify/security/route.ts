@@ -34,7 +34,7 @@ export async function POST(request: NextRequest) {
   if (!/^\d{17,20}$/.test(guildId)) return json({ reason: "security_expired" }, 400);
   try {
     const outcome = await verificationService("solve", {
-      token, guild_id: guildId, client_ip: verificationClientIp(request),
+      token, guild_id: guildId, client_ip: verificationClientIp(request), website_origin: websiteOrigin(),
       math_answer: String(body.math_answer || "").slice(0, 16),
       captcha_answer: String(body.captcha_answer || "").slice(0, 16),
       browser_token: String(body.browser_token || "").slice(0, 2048),
