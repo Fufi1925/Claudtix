@@ -34,7 +34,7 @@ from typing import TYPE_CHECKING, Any, Optional
 
 from fastapi import APIRouter, Depends, HTTPException
 
-from api.dependencies import get_bot
+from api.dependencies import get_bot, run_on_bot_loop
 from utils import backup_runner
 from utils import feature_audit
 from utils import guild_backup as store
@@ -52,7 +52,15 @@ router = APIRouter()
 # Dict koennte die Speicherbereinigung einen laufenden Lauf
 # einsammeln. Derselbe Grund wie beim Speedrun.
 _LAEUFT: dict[int, dict[str, Any]] = {}
+_ERGEBNISSE: dict[int, dict[str, Any]] = {}
 _TASKS: dict[int, asyncio.Task] = {}
+
+
+def _merke_ergebnis(guild_id: int, kennung: str, bericht: dict) -> None:
+    _ERGEBNISSE.pop(guild_id, None)
+    if len(_ERGEBNISSE) >= 256:
+        _ERGEBNISSE.pop(next(iter(_ERGEBNISSE)))
+    _ERGEBNISSE[guild_id] = {"kennung": kennung, "zeit": int(time.time()), "bericht": bericht}
 
 
 def _hat_premium(
@@ -75,7 +83,7 @@ def _guild_or_404(bot, guild_id: int):
 def _zustand(guild_id: int) -> dict[str, Any]:
     lauf = _LAEUFT.get(int(guild_id))
     if not lauf:
-        return {"aktiv": False, "schritt": "", "art": ""}
+        return {"aktiv": False, "schritt": "", "art": "", "ergebnis": _ERGEBNISSE.get(int(guild_id))}
     return {
         "aktiv": True,
         "schritt": lauf.get("schritt", ""),
@@ -92,6 +100,7 @@ async def uebersicht(guild_id: int, actor: str = "",
 
     return {
         "guild_id": str(guild_id),
+        "restore_capabilities": {"fill": True, "permission_refresh": True},
         "premium": premium,
         "backups": store.liste(guild_id),
         "grenze": store.grenze(premium),
@@ -116,12 +125,12 @@ async def _arbeite(bot, guild, guild_id: int, *, actor: str,
             eintrag["schritt"] = text
 
     try:
-        inhalt = await backup_runner.erstelle(
+        inhalt = await run_on_bot_loop(backup_runner.erstelle(
             bot, guild,
             mit_nachrichten=mit_nachrichten,
             max_nachrichten=store.MAX_NACHRICHTEN,
             fortschritt=melde,
-        )
+        ))
         eintrag = store.speichere(
             guild_id, inhalt,
             erstellt_von=actor,
@@ -280,35 +289,29 @@ async def vorschau(guild_id: int, kennung: str,
 
     daten = eintrag.pop("daten", {}) or {}
 
-    # Kanaele nach Kategorie gruppieren -- so, wie Discord sie zeigt.
+    # Private snapshots use category IDs, including duplicate category names.
+    categories = daten.get("categories") or []
+    def category_key(row):
+        return "id:" + str(row["id"]) if row.get("id") else "name:" + str(row.get("name") or "")
     nach_kategorie: dict[str, list[dict]] = {}
+    category_names: dict[str, str] = {}
     ohne = []
-    for kanal in (daten.get("channels") or []):
-        eintragk = {
-            "name": str(kanal.get("name") or ""),
-            "kind": str(kanal.get("kind") or "text"),
-        }
-        kat = kanal.get("category")
-        if kat:
-            nach_kategorie.setdefault(str(kat), []).append(eintragk)
+    for kanal in daten.get("channels") or []:
+        entry = {"id": kanal.get("id"), "name": str(kanal.get("name") or ""),
+                 "kind": str(kanal.get("kind") or "text")}
+        key = ("id:" + str(kanal["category_id"])) if kanal.get("category_id") else ("name:" + str(kanal["category"])) if kanal.get("category") else None
+        if key:
+            nach_kategorie.setdefault(key, []).append(entry)
+            category_names[key] = str(kanal.get("category") or "Kategorie")
         else:
-            ohne.append(eintragk)
-
-    kategorien = [
-        {
-            "name": str(k.get("name") or ""),
-            "channels": nach_kategorie.get(str(k.get("name") or ""), []),
-        }
-        for k in (daten.get("categories") or [])
-    ]
-
-    # Kategorien, die nur in den Kanaelen vorkommen -- etwa weil die
-    # Kategorienliste leer war. Sonst fielen deren Kanaele unter den
-    # Tisch, und die Vorschau zeigte weniger, als drin ist.
-    bekannt = {k["name"] for k in kategorien}
-    for name, kanaele in nach_kategorie.items():
-        if name not in bekannt:
-            kategorien.append({"name": name, "channels": kanaele})
+            ohne.append(entry)
+    kategorien = [{"id": category_key(row), "name": str(row.get("name") or ""),
+                   "channels": nach_kategorie.get(category_key(row), [])}
+                  for row in categories]
+    bekannt = {row["id"] for row in kategorien}
+    for key, kanaele in nach_kategorie.items():
+        if key not in bekannt:
+            kategorien.append({"id": key, "name": category_names[key], "channels": kanaele})
 
     rollen = [
         {
@@ -328,14 +331,15 @@ async def vorschau(guild_id: int, kennung: str,
     for schluessel, inhalt in (daten.get("features") or {}).items():
         eintrag_ft = template_scan.FEATURE_TABLES.get(schluessel)
         label = eintrag_ft[0] if eintrag_ft else schluessel
-        zeilen = sum(len(v or []) for v in (inhalt or {}).values())
+        zeilen = sum(len(rows) for rows in (inhalt.get("tables") or {}).values() if isinstance(rows, list)) + len(inhalt.get("config") or {})
         if zeilen:
             einstellungen.append({"key": schluessel, "label": label,
                                   "zeilen": zeilen})
     einstellungen.sort(key=lambda e: e["label"].lower())
 
+    kanal_namen = {str(k["id"]): k["name"] for k in daten.get("channels", []) if k.get("id")}
     nachrichten = [
-        {"kanal": name, "anzahl": len(eintraege or [])}
+        {"kanal": kanal_namen.get(name, name), "anzahl": len(eintraege or [])}
         for name, eintraege in (daten.get("messages") or {}).items()
     ]
     nachrichten.sort(key=lambda e: e["anzahl"], reverse=True)
@@ -369,23 +373,28 @@ async def entfernen(guild_id: int, kennung: str, actor: str = "",
 async def _stelle_her(bot, guild, guild_id: int, inhalt: dict, *,
                       actor: str, alles_loeschen: bool,
                       mit_einstellungen: bool, mit_nachrichten: bool,
-                      kennung: str) -> None:
+                      kennung: str, modus: str | None = None,
+                      rechte_auffrischen: bool = False) -> None:
     def melde(text: str) -> None:
         eintrag = _LAEUFT.get(guild_id)
         if eintrag is not None:
             eintrag["schritt"] = text
 
     try:
-        bericht = await backup_runner.stelle_wieder_her(
+        if modus == "auffuellen":
+            inhalt = {**inhalt, "_restore_ids": await asyncio.to_thread(store.restore_ids, guild_id, kennung)}
+        async def save_identity(source, target):
+            await asyncio.to_thread(store.merke_restore_id, guild_id, kennung, source, target)
+        bericht = await run_on_bot_loop(backup_runner.stelle_wieder_her(
             bot, guild, inhalt,
             alles_loeschen=alles_loeschen,
+            modus=modus, rechte_auffrischen=rechte_auffrischen,
+            save_identity=save_identity if modus == "auffuellen" else None,
             mit_einstellungen=mit_einstellungen,
             mit_nachrichten=mit_nachrichten,
             fortschritt=melde,
-        )
-        eintrag = _LAEUFT.get(guild_id)
-        if eintrag is not None:
-            eintrag["bericht"] = bericht
+        ))
+        _merke_ergebnis(guild_id, kennung, bericht)
 
         await feature_audit.log_action(
             "backup_restored", actor=actor,
@@ -394,6 +403,7 @@ async def _stelle_her(bot, guild, guild_id: int, inhalt: dict, *,
                     f"{bericht['erstellt']['rollen']} Rollen"),
         )
     except Exception as exc:  # noqa: BLE001
+        _merke_ergebnis(guild_id, kennung, {"fehler": [str(exc)], "fehler_gesamt": 1})
         await feature_audit.log_action(
             "backup_restore_failed", actor=actor,
             detail=f"guild {guild_id}: {exc}",
@@ -427,6 +437,18 @@ async def wiederherstellen(guild_id: int, kennung: str, data: dict,
     if eintrag is None:
         raise HTTPException(status_code=404, detail="Diese Sicherung gibt es nicht.")
 
+    modus = data.get("modus")
+    if modus not in (None, "auffuellen", "ersetzen"):
+        raise HTTPException(status_code=400, detail="Unbekannte Wiederherstellungsart.")
+    rechte_auffrischen = data.get("rechte_auffrischen", False)
+    if not isinstance(rechte_auffrischen, bool):
+        raise HTTPException(status_code=400, detail="Berechtigungen auffrischen muss Ja oder Nein sein.")
+    if modus == "auffuellen" and data.get("alles_loeschen"):
+        raise HTTPException(status_code=400, detail="Auffüllen darf keine Inhalte löschen.")
+    if modus == "ersetzen" and data.get("alles_loeschen") is not True:
+        raise HTTPException(status_code=400, detail="Das Löschen muss ausdrücklich bestätigt werden.")
+    if rechte_auffrischen and modus != "auffuellen":
+        raise HTTPException(status_code=400, detail="Rechte auffrischen ist nur beim Auffüllen auswählbar.")
     mit_nachrichten = bool(data.get("mit_nachrichten"))
     if mit_nachrichten and not _hat_premium(guild_id, actor, configure=True):
         raise HTTPException(
@@ -444,6 +466,7 @@ async def wiederherstellen(guild_id: int, kennung: str, data: dict,
         "art": "wiederherstellen",
         "seit": int(time.time()),
     }
+    _ERGEBNISSE.pop(guild_id, None)
     _TASKS[guild_id] = asyncio.create_task(
         _stelle_her(
             bot, guild, guild_id, eintrag["daten"],
@@ -451,7 +474,7 @@ async def wiederherstellen(guild_id: int, kennung: str, data: dict,
             alles_loeschen=bool(data.get("alles_loeschen")),
             mit_einstellungen=bool(data.get("mit_einstellungen", True)),
             mit_nachrichten=mit_nachrichten,
-            kennung=kennung,
+            kennung=kennung, modus=modus, rechte_auffrischen=rechte_auffrischen,
         )
     )
 

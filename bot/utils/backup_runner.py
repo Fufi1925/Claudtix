@@ -65,7 +65,7 @@ async def erstelle(bot, guild, *, mit_nachrichten: bool = False,
                 pass
 
     melde("Aufbau und Einstellungen werden gelesen")
-    inhalt = await template_scan.build_payload(guild, include_features=True)
+    inhalt = await template_scan.build_payload(guild, include_features=True, private_backup=True)
 
     # Der Servername gehoert dazu: beim Wiederherstellen auf einen
     # leeren Server will man ihn zurueck.
@@ -135,7 +135,7 @@ async def _lies_nachrichten(guild, grenze: int, melde) -> dict:
         if gesammelt:
             # Umgekehrt: `history` liefert neueste zuerst, gepostet
             # wird spaeter in Leserichtung.
-            ergebnis[kanal.name] = list(reversed(gesammelt))
+            ergebnis[str(kanal.id)] = list(reversed(gesammelt))
 
         await asyncio.sleep(PAUSE_LESEN)
 
@@ -161,8 +161,10 @@ class Bericht:
         self.nachrichten = 0
         self.einstellungen = False
         self.fehler: list[str] = []
+        self._fehler_gesamt = 0
 
     def fehler_merken(self, text: str) -> None:
+        self._fehler_gesamt += 1
         LOGGER.warning("Wiederherstellen: %s", text)
         if len(self.fehler) < 50:
             self.fehler.append(text)
@@ -174,12 +176,15 @@ class Bericht:
             "nachrichten": self.nachrichten,
             "einstellungen": self.einstellungen,
             "fehler": self.fehler,
-            "fehler_gesamt": len(self.fehler),
+            "fehler_gesamt": self._fehler_gesamt,
         }
 
 
 async def stelle_wieder_her(bot, guild, inhalt: dict, *,
                             alles_loeschen: bool = False,
+                            modus: str | None = None,
+                            rechte_auffrischen: bool = False,
+                            save_identity=None,
                             mit_einstellungen: bool = True,
                             mit_nachrichten: bool = False,
                             fortschritt: Optional[Callable[[str], None]] = None
@@ -190,6 +195,13 @@ async def stelle_wieder_her(bot, guild, inhalt: dict, *,
     Kategorien, dann Kanaele. Rechte-Ueberschreibungen zeigen auf
     Rollen -- gaebe es die Rollen noch nicht, liefen sie ins Leere.
     """
+    if modus == "auffuellen":
+        if alles_loeschen:
+            raise ValueError("Auffüllen darf keine bestehenden Inhalte löschen")
+        from utils.backup_fill import fill
+        return await fill(bot, guild, inhalt, refresh_permissions=rechte_auffrischen,
+                          settings=mit_einstellungen, messages=mit_nachrichten,
+                          progress=fortschritt, save_identity=save_identity)
     import discord
 
     def melde(text: str) -> None:
@@ -318,6 +330,8 @@ async def stelle_wieder_her(bot, guild, inhalt: dict, *,
                     reason="Sicherung wiederhergestellt",
                 )
             neue_kanaele[name] = kanal
+            if eintrag.get("id"):
+                neue_kanaele[str(eintrag["id"])] = kanal
             bericht.erstellt["kanaele"] += 1
         except discord.Forbidden:
             bericht.fehler_merken(f"Kanal „{name}“: keine Berechtigung")

@@ -1,4 +1,5 @@
 "use client";
+import { useLanguage } from "@/lib/i18n/LanguageContext";
 import { DashboardToggle } from "@/components/ui/dashboard-toggle";
 
 import { DashboardHeadingContent, DashboardPrimaryAction, DashboardReloadAction } from "@/components/dashboard/dashboard-page-header";
@@ -173,7 +174,7 @@ function Vorschau({
                 <div className="mt-1 space-y-0.5">
                   {daten.ohne_kategorie.map((k: any) => (
                     <div
-                      key={k.name}
+                      key={k.id ?? k.name}
                       className="flex items-center gap-1.5 text-xs text-slate-400"
                     >
                       <KanalIcon kind={k.kind} />
@@ -184,8 +185,8 @@ function Vorschau({
               </div>
             )}
 
-            {daten.kategorien?.map((kat: any) => (
-              <div key={kat.name}>
+            {daten.kategorien?.map((kat: any, index: number) => (
+              <div key={kat.id ?? `${kat.name}-${index}`}>
                 <div className="truncate text-[11px] font-semibold uppercase tracking-wide text-slate-500">
                   {kat.name}
                 </div>
@@ -197,7 +198,7 @@ function Vorschau({
                   <div className="mt-1 space-y-0.5">
                     {kat.channels.map((k: any) => (
                       <div
-                        key={k.name}
+                        key={k.id ?? k.name}
                         className="flex items-center gap-1.5 text-xs text-slate-400"
                       >
                         <KanalIcon kind={k.kind} />
@@ -222,9 +223,9 @@ function Vorschau({
           </div>
           <div className="mt-2 flex max-h-64 flex-wrap gap-1.5 overflow-y-auto pr-1">
             {daten.rollen?.length ? (
-              daten.rollen.map((r: any) => (
+              daten.rollen.map((r: any, index: number) => (
                 <span
-                  key={r.name}
+                  key={`${r.name}-${index}`}
                   className="inline-flex items-center gap-1.5 rounded-lg border border-slate-800 cloudtix-workspace-card bg-[#151515] px-2 py-1 text-xs"
                   title={`${r.rechte} Rechte`}
                 >
@@ -310,33 +311,59 @@ function Vorschau({
 function WiederherstellenFenster({
   sicherung,
   premium,
+  fillSupported,
   onAbbruch,
   onStart,
 }: {
   sicherung: Sicherung;
   premium: boolean;
+  fillSupported: boolean;
   onAbbruch: () => void;
   onStart: (o: {
     alles_loeschen: boolean;
+    modus: "auffuellen" | "ersetzen";
+    rechte_auffrischen: boolean;
     mit_einstellungen: boolean;
     mit_nachrichten: boolean;
   }) => void;
 }) {
   useWebsiteLocale();
-  const [allesLoeschen, setAllesLoeschen] = useState(false);
+  const { language } = useLanguage();
+  const t = (de: string, en: string) => language === "de" ? de : en;
+  const [modus, setModus] = useState<"auffuellen" | "ersetzen">("auffuellen");
+  const allesLoeschen = modus === "ersetzen";
+  const [rechteAuffrischen, setRechteAuffrischen] = useState(true);
   const [mitEinstellungen, setMitEinstellungen] = useState(true);
   const [mitNachrichten, setMitNachrichten] = useState(false);
 
+  const dialog = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const previous = document.activeElement as HTMLElement | null;
+    const overflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    dialog.current?.focus();
+    return () => { document.body.style.overflow = overflow; previous?.focus(); };
+  }, []);
   const hatNachrichten = sicherung.nachrichten > 0;
 
   return (
     <div
+      ref={dialog}
+      tabIndex={-1}
+      onKeyDown={event => {
+        if (event.key === "Escape") { event.preventDefault(); onAbbruch(); }
+        if (event.key !== "Tab") return;
+        const elements = [...(dialog.current?.querySelectorAll<HTMLElement>('button:not(:disabled),input:not(:disabled)') || [])].filter(e => e.getClientRects().length);
+        const first=elements[0], last=elements[elements.length-1];
+        if(event.shiftKey && (document.activeElement===first || document.activeElement===dialog.current)){event.preventDefault();last?.focus();}
+        else if(!event.shiftKey && document.activeElement===last){event.preventDefault();first?.focus();}
+      }}
       role="dialog"
       aria-modal="true"
       aria-labelledby="wiederherstellen-titel"
       className="fixed inset-0 z-[100] flex items-center justify-center overflow-y-auto bg-black/70 p-4 backdrop-blur-sm"
     >
-      <div className="my-auto w-full max-w-lg overflow-hidden rounded-3xl border border-slate-700 cloudtix-workspace-card bg-[#151515] shadow-2xl">
+      <div className="my-auto max-h-[calc(100dvh-2rem)] w-full max-w-lg overflow-y-auto rounded-3xl border border-slate-700 cloudtix-workspace-card bg-[#151515] shadow-2xl">
         <div className="border-b border-slate-800 px-6 py-5">
           <h2
             id="wiederherstellen-titel"
@@ -351,122 +378,23 @@ function WiederherstellenFenster({
         </div>
 
         <div className="space-y-3 px-6 py-5">
-          {/* Frage 1 — die folgenreichere, deshalb zuerst. */}
-          <button
-            onClick={() => setAllesLoeschen((v) => !v)}
-            className={cn(
-              "flex w-full gap-3 rounded-2xl border p-4 text-left transition",
-              allesLoeschen
-                ? "border-red-500/40 bg-red-500/[0.06]"
-                : "border-slate-800 cloudtix-workspace-card bg-[#101010] hover:bg-white/[0.02]"
-            )}
-          >
-            <div
-              className={cn(
-                "mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-md border",
-                allesLoeschen
-                  ? "border-red-400 bg-red-500"
-                  : "border-slate-600"
-              )}
-            >
-              {allesLoeschen && <Check className="h-3.5 w-3.5 text-white" />}
-            </div>
-            <div className="min-w-0">
-              <div className="text-sm font-semibold text-white">
-                Alles zuerst löschen
-              </div>
-              <p className="mt-1 text-xs leading-relaxed text-slate-400">
-                Entfernt alle Kanäle und Rollen, die der Bot löschen darf,
-                und baut die Sicherung sauber neu auf.
-                {allesLoeschen && (
-                  <span className="mt-1.5 block font-semibold text-red-300">
-                    Nachrichten in den gelöschten Kanälen sind damit
-                    unwiderruflich weg.
-                  </span>
-                )}
-              </p>
-              {!allesLoeschen && (
-                <p className="mt-1 text-xs text-slate-600">
-                  Aus: Fehlendes wird ergänzt, Vorhandenes bleibt stehen.
-                </p>
-              )}
-            </div>
-          </button>
+          <fieldset className="space-y-3" data-no-translate>
+            <legend className="mb-3 text-sm font-medium">{t("Wiederherstellungsart", "Restore mode")}</legend>
+            {([ ["auffuellen", t("Auffüllen", "Fill missing"), t("Bestehende Rollen und Kanäle behalten. Fehlendes mit Kategorie, Reihenfolge und Berechtigungen aus dem Backup ergänzen.", "Keep existing roles and channels. Add missing items with their backed-up category, order and permissions.")],
+                ["ersetzen", t("Neu aufbauen", "Rebuild"), t("Alles zuerst löschen: Löschbare Kanäle und Rollen entfernen und aus dem Backup neu aufbauen. Nachrichten in gelöschten Kanälen gehen unwiderruflich verloren.", "Delete first: remove deletable channels and roles and rebuild the backup. Messages in deleted channels are permanently lost.")] ] as const).map(([value, title, description]) => <label key={value} className={cn("flex gap-3 rounded-xl border p-4 cursor-pointer", modus === value ? "border-neutral-500 bg-white/[.04]" : "border-neutral-800")}>
+              <input type="radio" name="backup-mode" value={value} checked={modus === value} onChange={() => setModus(value)} className="mt-1 accent-neutral-300" />
+              <span><strong className="text-sm font-medium">{title}</strong><span className="mt-1 block text-sm text-slate-400">{description}</span></span>
+            </label>)}
+          </fieldset>
+          {!allesLoeschen && <div className="space-y-3" data-no-translate>
+            {!fillSupported && <p role="alert" className="text-sm text-amber-300">{t("Der Bot unterstützt Auffüllen noch nicht. Bitte zuerst den Bot aktualisieren und neu starten.", "The bot does not support fill mode yet. Update and restart the bot first.")}</p>}
+            <label className="flex items-start justify-between gap-4 rounded-xl border border-neutral-800 p-4"><span><strong className="text-sm font-medium">{t("Berechtigungen auffrischen", "Refresh permissions")}</strong><span className="mt-1 block text-sm text-slate-400">{t("Gesicherte Rollen- und Kanalrechte auch bei vorhandenen Einträgen angleichen. Zusätzliche Rollen, Kanäle und zusätzliche Rechte-Einträge bleiben erhalten.", "Also restore backed-up permissions on existing items. Extra roles, channels and extra overwrite entries remain.")}</span></span><DashboardToggle checked={rechteAuffrischen} onChange={event => setRechteAuffrischen(event.target.checked)} aria-label={t("Berechtigungen auffrischen", "Refresh permissions")} /></label>
+            <p className="text-sm text-slate-400">{t("Rollen auf oder über der höchsten Bot-Rolle können nicht geändert werden. Grenzen werden im Ergebnis angezeigt; andere Einträge werden weiter ergänzt.", "Roles at or above the bot’s highest role cannot be edited. Limits appear in the result; other items continue.")}</p>
+          </div>}
 
-          {/* Frage 2 — unabhängig von Frage 1. */}
-          <button
-            onClick={() => setMitEinstellungen((v) => !v)}
-            className={cn(
-              "flex w-full gap-3 rounded-2xl border p-4 text-left transition",
-              mitEinstellungen
-                ? "border-primary/40 bg-primary/[0.06]"
-                : "border-slate-800 cloudtix-workspace-card bg-[#101010] hover:bg-white/[0.02]"
-            )}
-          >
-            <div
-              className={cn(
-                "mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-md border",
-                mitEinstellungen
-                  ? "border-primary bg-primary"
-                  : "border-slate-600"
-              )}
-            >
-              {mitEinstellungen && <Check className="h-3.5 w-3.5 text-white" />}
-            </div>
-            <div className="min-w-0">
-              <div className="text-sm font-semibold text-white">
-                Dashboard-Einstellungen auch wiederherstellen
-              </div>
-              <p className="mt-1 text-xs leading-relaxed text-slate-400">
-                Automod, Tickets, Begrüßung und alles andere, was in dieser
-                Sicherung steckt.
-              </p>
-            </div>
-          </button>
+          <label className="flex items-start justify-between gap-4 rounded-xl border border-neutral-800 p-4" data-no-translate><span className="min-w-0"><strong className="text-sm font-medium">{allesLoeschen ? t("Dashboard-Einstellungen auch wiederherstellen", "Also restore dashboard settings") : t("Fehlende Dashboard-Einstellungen ergänzen", "Fill missing dashboard settings")}</strong><span className="mt-1 block text-sm text-slate-400">{allesLoeschen ? t("Automod, Tickets, Begrüßung und alles andere, was in dieser Sicherung steckt.", "Automod, tickets, welcome and everything else this backup contains.") : t("Nur fehlende Konfigurationseinträge ergänzen. Vorhandene Einstellungen bleiben erhalten. Verweise auf neue Rollen und Kanäle werden zugeordnet.", "Add only missing configuration rows. Existing settings remain. References are mapped to restored roles and channels.")}</span></span><DashboardToggle checked={mitEinstellungen} onChange={event => setMitEinstellungen(event.target.checked)} aria-label={t("Dashboard-Einstellungen", "Dashboard settings")} /></label>
+          {hatNachrichten && <label className="flex items-start justify-between gap-4 rounded-xl border border-neutral-800 p-4" data-no-translate><span className="min-w-0"><strong className="flex items-center gap-2 text-sm font-medium">{t("Nachrichten zurückschreiben", "Restore messages")}<Crown size={14}/></strong><span className="mt-1 block text-sm text-slate-400">{t("Mit Premium. Beim Auffüllen nur in neu angelegten Kanälen, damit keine Nachrichten doppelt gesendet werden. Nachrichten werden mit neuem Datum neu gepostet.", "Premium only. Fill mode restores messages only in newly created channels to avoid duplicates. Messages are reposted with a new timestamp.")}</span></span><DashboardToggle checked={mitNachrichten} onChange={event => setMitNachrichten(event.target.checked)} disabled={!premium} aria-label={t("Nachrichten zurückschreiben", "Restore messages")} /></label>}
 
-          {/* Frage 3 — nur wenn Nachrichten drin sind. */}
-          {hatNachrichten && (
-            <button
-              onClick={() => premium && setMitNachrichten((v) => !v)}
-              disabled={!premium}
-              className={cn(
-                "flex w-full gap-3 rounded-2xl border p-4 text-left transition",
-                mitNachrichten
-                  ? "border-amber-400/40 bg-amber-400/[0.06]"
-                  : "border-slate-800 cloudtix-workspace-card bg-[#101010] hover:bg-white/[0.02]",
-                !premium && "cursor-not-allowed opacity-50"
-              )}
-            >
-              <div
-                className={cn(
-                  "mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-md border",
-                  mitNachrichten
-                    ? "border-amber-400 bg-amber-400"
-                    : "border-slate-600"
-                )}
-              >
-                {mitNachrichten && <Check className="h-3.5 w-3.5 text-black" />}
-              </div>
-              <div className="min-w-0">
-                <div className="flex items-center gap-2 text-sm font-semibold text-white">
-                  Nachrichten zurückschreiben
-                  <Crown className="h-3.5 w-3.5 text-amber-400" />
-                </div>
-                <p className="mt-1 text-xs leading-relaxed text-slate-400">
-                  {sicherung.nachrichten.toLocaleString(websiteLocale())} Nachrichten.
-                  Das dauert mehrere Minuten — Discord lässt nur wenige
-                  gleichzeitig durch.
-                </p>
-                {mitNachrichten && (
-                  <p className="mt-1.5 text-xs leading-relaxed text-amber-300/80">
-                    Sie werden mit Name und Bild des ursprünglichen Autors
-                    neu gepostet. Es sind neue Nachrichten mit neuem Datum —
-                    Discord lässt keinen Bot als jemand anderes schreiben.
-                  </p>
-                )}
-              </div>
-            </button>
-          )}
         </div>
 
         <div className="flex flex-col gap-2 border-t border-slate-800 px-6 py-4 sm:flex-row-reverse">
@@ -474,18 +402,21 @@ function WiederherstellenFenster({
             onClick={() =>
               onStart({
                 alles_loeschen: allesLoeschen,
+                modus,
+                rechte_auffrischen: !allesLoeschen && rechteAuffrischen,
                 mit_einstellungen: mitEinstellungen,
                 mit_nachrichten: mitNachrichten,
               })
             }
+            disabled={!allesLoeschen && !fillSupported}
             className={cn(
-              "inline-flex flex-1 items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-bold transition",
+              "disabled:opacity-50 inline-flex flex-1 items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-bold transition",
               allesLoeschen
                 ? "bg-red-500 text-white hover:bg-red-400"
                 : "bg-primary text-white hover:brightness-110"
             )}
           >
-            {allesLoeschen ? "Löschen und wiederherstellen" : "Wiederherstellen"}
+            {allesLoeschen ? t("Löschen und wiederherstellen", "Delete and restore") : t("Auffüllen starten", "Start filling")}
             <ArrowRight className="h-4 w-4" />
           </button>
           <button
@@ -502,6 +433,7 @@ function WiederherstellenFenster({
 
 export function BackupPanel({ guildId }: { guildId: string }) {
   useWebsiteLocale();
+  const { language } = useLanguage();
   const [daten, setDaten] = useState<any>(null);
   const [laedt, setLaedt] = useState(true);
   const [beschaeftigt, setBeschaeftigt] = useState(false);
@@ -621,7 +553,7 @@ export function BackupPanel({ guildId }: { guildId: string }) {
   return <div className="cloudtix-settings-page">
       <DashboardReloadAction onReload={() => void laden()} busy={beschaeftigt || laeuft} label="Backup-Status aktualisieren" />
 
-    {gewaehlt && <WiederherstellenFenster sicherung={gewaehlt} premium={premium} onAbbruch={() => setGewaehlt(null)} onStart={wiederherstellen} />}
+    {gewaehlt && <WiederherstellenFenster sicherung={gewaehlt} premium={premium} fillSupported={daten?.restore_capabilities?.fill === true} onAbbruch={() => setGewaehlt(null)} onStart={wiederherstellen} />}
     <header className="cloudtix-settings-heading"><DashboardHeadingContent><div><p className="cloudtix-workspace-eyebrow">DATEN & SICHERHEIT</p><h1>Server sichern.</h1><p>Bewahre deine Einrichtung auf und stelle einen früheren Stand wieder her.</p></div></DashboardHeadingContent><span className="cloudtix-settings-badge"><Database size={13} />{premium ? "Premium-Backups" : "Gratis-Backup"}</span></header>
     <section className="cloudtix-settings-metrics" aria-label="Backup-Übersicht">
       <div><Database size={17} /><span>Gespeicherte Sicherungen</span><strong>{sicherungen.length}<small> / {grenze}</small></strong></div>
@@ -629,6 +561,7 @@ export function BackupPanel({ guildId }: { guildId: string }) {
       <div><Clock size={17} /><span>Letzte Sicherung</span><strong className="is-date">{newest ? zeitpunkt(newest) : "Noch keine"}</strong></div>
     </section>
     <nav className="cloudtix-settings-tabs" aria-label="Backup-Bereiche">{([["library", "Sicherungen", Database], ["auto", "Automatik", Timer], ["scope", "Sicherungsumfang", Shield]] as const).map(([key, label, Icon]) => <button key={key} type="button" aria-pressed={tab === key} onClick={() => setTab(key)}><Icon size={15} />{label}</button>)}</nav>
+    {!laeuft && lauf?.ergebnis && <section className="cloudtix-settings-card" role="status"><h2>{language === "de" ? "Ergebnis der Wiederherstellung" : "Restore result"} · {lauf.ergebnis.kennung}</h2><p className="mt-3 text-sm text-slate-400">{language === "de" ? "Ergänzt" : "Added"}: {lauf.ergebnis.bericht?.erstellt?.rollen ?? 0} {language === "de" ? "Rollen" : "roles"}, {lauf.ergebnis.bericht?.erstellt?.kategorien ?? 0} {language === "de" ? "Kategorien" : "categories"}, {lauf.ergebnis.bericht?.erstellt?.kanaele ?? 0} {language === "de" ? "Kanäle" : "channels"}</p>{lauf.ergebnis.bericht?.aufgefrischt && <p className="mt-2 text-sm text-slate-400">{language === "de" ? "Berechtigungen aufgefrischt" : "Permissions refreshed"}: {Object.values(lauf.ergebnis.bericht.aufgefrischt as Record<string,number>).reduce((a,b)=>a+b,0)}</p>}{lauf.ergebnis.bericht?.fehler?.length > 0 && <div className="mt-4 text-sm text-amber-300"><strong>{language === "de" ? "Hinweise / nicht wiederhergestellt" : "Notices / not restored"}</strong><ul className="mt-2 list-disc space-y-1 pl-5">{lauf.ergebnis.bericht.fehler.map((text:string,index:number)=><li key={index}>{text}</li>)}</ul></div>}</section>}
     {laeuft && <div role="status" className="cloudtix-settings-running"><Loader2 size={18} className="animate-spin" /><div><strong>{lauf.art === "wiederherstellen" ? "Wiederherstellung läuft" : "Sicherung wird erstellt"}</strong><p>{lauf.schritt || "Wird vorbereitet …"}</p></div></div>}
 
     {tab === "library" && <>

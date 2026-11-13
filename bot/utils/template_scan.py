@@ -603,7 +603,7 @@ def describe_features(features: dict) -> list[dict]:
     )
 
 
-async def build_payload(guild, *, include_features: bool = True, include_media: bool = False, feature_keys=None) -> dict:
+async def build_payload(guild, *, include_features: bool = True, include_media: bool = False, feature_keys=None, private_backup: bool = False) -> dict:
     """Den ganzen Server als Vorlage.
 
     Noch **unbereinigt** -- das macht der Aufrufer, damit es genau
@@ -625,6 +625,10 @@ async def build_payload(guild, *, include_features: bool = True, include_media: 
         "features": {},
         "warnings": [],
     }
+
+    if private_backup:
+        from utils.backup_fill import capture_identity
+        capture_identity(guild, payload)
 
     if include_features:
         payload["features"] = await scan_features(int(guild.id), include_media=include_media, warnings=payload["warnings"], feature_keys=feature_keys)

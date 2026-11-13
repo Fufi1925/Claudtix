@@ -2015,6 +2015,8 @@ export const api = {
     kennung: string,
     optionen: {
       alles_loeschen: boolean;
+      modus?: "auffuellen" | "ersetzen";
+      rechte_auffrischen?: boolean;
       mit_einstellungen: boolean;
       mit_nachrichten?: boolean;
     }

@@ -110,6 +110,8 @@ SPALTEN: tuple[tuple[str, str], ...] = (
     # angelegt hat.
     ("quelle", "TEXT NOT NULL DEFAULT 'hand'"),
     ("notiz", "TEXT DEFAULT ''"),
+    # Runtime identities remain separate from the immutable snapshot.
+    ("restore_ids", "TEXT NOT NULL DEFAULT '{}'"),
 )
 
 AUTO_SPALTEN: tuple[tuple[str, str], ...] = (
@@ -263,6 +265,28 @@ def hole(guild_id: int, kennung: str, *, mit_daten: bool = False):
             (int(guild_id), str(kennung)),
         ).fetchone()
     return _zeile(row, mit_daten=mit_daten) if row else None
+
+
+def restore_ids(guild_id: int, kennung: str) -> dict[str, int]:
+    ensure()
+    with _connect() as conn:
+        row = conn.execute("SELECT restore_ids FROM backups WHERE guild_id=? AND kennung=?",
+                           (int(guild_id), str(kennung))).fetchone()
+    return json.loads(row[0] or "{}") if row else {}
+
+
+def merke_restore_id(guild_id: int, kennung: str, source: str, target: int) -> None:
+    ensure()
+    with _connect() as conn:
+        conn.execute("BEGIN IMMEDIATE")
+        row = conn.execute("SELECT restore_ids FROM backups WHERE guild_id=? AND kennung=?",
+                           (int(guild_id), str(kennung))).fetchone()
+        if row is None:
+            raise ValueError("Sicherung für Wiederherstellungszuordnung nicht vorhanden")
+        ids = json.loads(row[0] or "{}")
+        ids[str(source)] = int(target)
+        conn.execute("UPDATE backups SET restore_ids=? WHERE guild_id=? AND kennung=?",
+                     (json.dumps(ids), int(guild_id), str(kennung)))
 
 
 def speichere(guild_id: int, inhalt: dict, *, erstellt_von: str = "",

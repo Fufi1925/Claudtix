@@ -252,6 +252,27 @@ async def _routen():
                gerufen.get("mit_einstellungen") is False, str(gerufen))
         pruefe("der Inhalt wurde entpackt", gerufen.get("kanaele") == 1)
 
+        r = await c.post(f"/backup/{GILDE}/{kennungen[0]}/restore", json={
+            "actor": str(REICH), "modus": "auffuellen", "alles_loeschen": False,
+            "rechte_auffrischen": True, "mit_einstellungen": False,
+        })
+        pruefe("Auffüllen startet", r.status_code == 200, r.text[:150])
+        await fertig()
+        pruefe("Auffüllen erreicht den Runner", gerufen.get("modus") == "auffuellen")
+        pruefe("Rechte auffrischen erreicht den Runner", gerufen.get("rechte_auffrischen") is True)
+        result = (await c.get(f"/backup/{GILDE}?actor={REICH}")).json()
+        pruefe("Auffüllen wird als verfügbar gemeldet", result["restore_capabilities"]["fill"])
+        pruefe("Ergebnis bleibt nach Ende abrufbar", result["lauf"]["ergebnis"]["kennung"] == kennungen[0])
+        for bad in [
+            {"modus":"auffuellen", "alles_loeschen":True},
+            {"modus":"ersetzen", "alles_loeschen":False},
+            {"modus":"unbekannt"},
+            {"modus":"auffuellen", "rechte_auffrischen":"false"},
+            {"rechte_auffrischen":True},
+        ]:
+            r = await c.post(f"/backup/{GILDE}/{kennungen[0]}/restore", json={"actor":str(REICH), **bad})
+            pruefe("Ungültige Wiederherstellungsoption abgelehnt", r.status_code == 400, r.text[:150])
+
         r = await c.post(f"/backup/{GILDE}/BK-GIBTSNICHT/restore",
                          json={"actor": str(REICH)})
         pruefe("unbekannte Kennung gibt 404", r.status_code == 404,
