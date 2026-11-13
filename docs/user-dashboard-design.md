@@ -93,7 +93,7 @@ Die neun Durchgänge wurden auf die bestehenden Aufgaben angewendet:
    Server-Premium bleibt der echte Aktualisieren-Handler im Seitenkopf. KI-Chat
    verwendet Kanal-/Wissensformular mit eigener Credit-Spalte, Teamliste einen
    breiteren Editor und separate Vorschau. Ticketbaum und Aufklappgruppen bleiben.
-7. Details: kompakter Modulschalter unter dem Seitentitel; deaktivierte, ladende
+7. Details: kompakter Modulschalter am Seitenkopf; deaktivierte, ladende
    und fehlerhafte Module bleiben gesperrt und haben verständliche Zustände.
    Die API- und Berechtigungslogik bleibt unverändert.
 8. Inhalte: bestehende Vorschauen und Daten stehen im Vordergrund; kein Bildexport.
@@ -125,3 +125,18 @@ Produktionsbuild bestehen. Keine echten OAuth-, Moderations-, Zahlungs- oder
 Produktionsschreibvorgänge getestet. Die Zugriffssperre der Owner-Konsole und
 asynchron nachgeladene Katalog-/Dialoginhalte sind damit nicht vollständig
 funktional abgedeckt. Keine Bilder oder HTML-Dateien erzeugt.
+
+
+Vor Veröffentlichung zusätzlich korrigiert: Der zustandsführende Modulrahmen
+bleibt außerhalb des beim Tabwechsel neu aufgebauten Seitenkopfs. Sein bereits
+bestätigter Aktivierungszustand wird dadurch weiterverwendet; ein alter
+Server-Startwert kann einen gerade deaktivierten Bereich beim Zurückwechseln
+nicht erneut freigeben. Der zusätzliche Browserfall deaktiviert die Verifizierung,
+wechselt zu Einstellungen und zurück und prüft den weiterhin ausgeschalteten
+Schalter sowie verborgene Inhalte. Dieser Test schlug vor der Korrektur mit
+`true !== false` fehl und prüft dieselbe persistente Rahmenanordnung wie die
+Produktionsseite. Die Modul-API und ihre Zugriffskontrollen bleiben unverändert.
+
+Nach der Korrektur besteht der erweiterte Navigationstest. Acht betroffene
+Ansichten mit acht inneren Zuständen wurden mit dem dauerhaften Modulrahmen
+erneut ohne H1-Duplikate, Überlauf oder JS-Seitenfehler geprüft.

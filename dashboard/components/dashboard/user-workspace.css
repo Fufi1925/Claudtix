@@ -309,3 +309,6 @@ body:has([data-user-dashboard="true"]) .ct-user-popover :is(p,a,button) { font-s
 
 .ct-user-dashboard.ct-user-dashboard :is(.cloudtix-security-rule-status,.cloudtix-security-rule-edit,.cloudtix-settings-steps b,.cloudtix-help-contact > div > span,.cloudtix-help-contact > div > button,.ct-activity-legend > div,.ct-module-groups > div,.ct-todo-card-summary span) { font-size:12px; line-height:1.6; }
 .ct-user-dashboard.ct-user-dashboard :is(.cloudtix-help-access p,.cloudtix-help-steps a,.cloudtix-help-faq a) { font-size:13px; line-height:1.65; }
+
+/* The persistent guild boundary owns module snapshots across tab changes. */
+.ct-user-dashboard .cloudtix-workspace-guild-content > .ct-module-status { margin-bottom:0; }

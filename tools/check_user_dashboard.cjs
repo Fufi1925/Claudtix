@@ -35,7 +35,7 @@ export default function Page(){const route=usePathname();const id=route.split('/
 if(route==='/public-check')return <div id="public-sample"><h1>Öffentliche Seite</h1><button>Öffentliche Aktion</button></div>;
 if(route==='/dashboard/admin')return <Layout><DashboardTabFrame title="Administration" description="Unveränderte Testseite"><button>Admin-Aktion</button></DashboardTabFrame></Layout>;
 if(route==='/dashboard/guilds')return <Layout><DashboardTabFrame title="Deine Server" description="Wähle einen Server"><GuildGrid connected={[{...guild,hasBot:true,owner:true,memberCount:428}]} missing={[{id:'444444444444444444',name:'Zweite Community',icon:null,hasBot:false,owner:true,memberCount:76}]} inviteUrl="https://discord.com/oauth2/authorize?client_id=1"/></DashboardTabFrame></Layout>;
-return <Layout><GuildHeader guild={guild} isOwner/><div style={{marginTop:24}}><GuildTabFrame guildId={id}>{route.endsWith('/verification/pull')?<GuildModuleStatus guildId={id}><p data-module-check>Freigeschaltete Testkonfiguration</p></GuildModuleStatus>:route.endsWith('/settings')?<GuildSettingsForm guildId={id} prefix="?" channels={[]} roles={[]}/>:route.endsWith('/absences')?<AbsencesPanel guildId={id}/>:<Overview params={params}/>}</GuildTabFrame></div></Layout>}
+return <Layout><GuildHeader guild={guild} isOwner/><div style={{marginTop:24}}><GuildModuleStatus guildId={id} initialStates={{verification:true}}><GuildTabFrame guildId={id}>{route.endsWith('/verification/pull')?<p data-module-check>Freigeschaltete Testkonfiguration</p>:route.endsWith('/settings')?<GuildSettingsForm guildId={id} prefix="?" channels={[]} roles={[]}/>:route.endsWith('/absences')?<AbsencesPanel guildId={id}/>:<Overview params={params}/>}</GuildTabFrame></GuildModuleStatus></div></Layout>}
 `);
 let browser, server, log = '';
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
@@ -84,6 +84,14 @@ const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
   await moduleToggle.uncheck();
   await page.getByRole('heading', {name:'Modul deaktiviert', exact:true}).waitFor();
   assert.equal(await page.locator('[data-module-check]').count(), 0);
+  // Native history navigation updates Next's pathname without replacing the
+  // persistent guild layout. A keyed tab frame must not reset module snapshots.
+  await page.evaluate(url => history.pushState(null, '', url), base + '/dashboard/guild/' + gid + '/settings');
+  await page.getByRole('heading', {name:'Einstellungen',exact:true}).waitFor();
+  await page.evaluate(url => history.pushState(null, '', url), base + '/dashboard/guild/' + gid + '/verification/pull');
+  await page.waitForTimeout(100);
+  assert.equal(await moduleToggle.isChecked(), false, 'navigation must retain the disabled module snapshot');
+  assert.equal(await page.locator('[data-module-check]').count(), 0);
   await moduleToggle.check();
   await page.locator('[data-module-check]').waitFor();
   await page.waitForFunction(() => window.testCalls.some(c => c.method === 'setGuildModuleState' && c.args[2] === false) && window.testCalls.some(c => c.method === 'setGuildModuleState' && c.args[2] === true));
@@ -122,5 +130,5 @@ const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
   await page.getByRole('button', { name: 'Navigation öffnen', exact: true }).click(); await page.locator('.cloudtix-workspace-navigation.is-open').waitFor();
   await page.getByRole('button', { name: 'Navigation schließen', exact: true }).last().click();
   assert.deepEqual(errors, []);
-  console.log(JSON.stringify({ typography, navigation_collapse: true, sidebar_search_favorites_groups: true, exact_active_subpage: true, real_module_toggle_and_gate: true, server_search: true, actual_settings_save: true, absence_toggle: true, english: true, light_theme: true, special_server_dashboard: true, admin_and_public_excluded: true, chart_hierarchy: true, mobile_overflow: false, synthetic_data_only: true, screenshots_created: false, browser_errors: errors }));
+  console.log(JSON.stringify({ typography, navigation_collapse: true, sidebar_search_favorites_groups: true, exact_active_subpage: true, real_module_toggle_and_gate: true, module_state_survives_navigation: true, server_search: true, actual_settings_save: true, absence_toggle: true, english: true, light_theme: true, special_server_dashboard: true, admin_and_public_excluded: true, chart_hierarchy: true, mobile_overflow: false, synthetic_data_only: true, screenshots_created: false, browser_errors: errors }));
 })().catch(error => { console.error(error); console.error(log.slice(-3000)); process.exitCode = 1; }).finally(async () => { await browser?.close(); server?.kill('SIGTERM'); });

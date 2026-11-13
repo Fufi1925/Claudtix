@@ -127,6 +127,9 @@ Beispiel:
 - Neue Gestaltungsregeln unter `ct-user-dashboard` beziehungsweise
   `data-user-dashboard="true"` begrenzen. Auch CSS-Modul-Erweiterungen und
   Portalmenüs müssen diese Grenze respektieren; keine globalen UI-Resets.
+- Der zustandsführende `GuildModuleStatus` bleibt außerhalb des mit dem
+  Pfad neu aufgebauten `DashboardTabFrame`. Beim Tabwechsel bereits bestätigte
+  Modulzustände nicht aus veralteten Layout-Startwerten neu initialisieren.
 - Bestehende Funktionen, Berechtigungen, Premium-Grenzen, Cloudy und die
   Weihnachtsoption erhalten. Keine Bilder oder HTML-Vorschauen automatisch.
 - Gestaltung, Quellenangabe für unslop (CC BY 4.0) und Prüfgrenzen stehen in
