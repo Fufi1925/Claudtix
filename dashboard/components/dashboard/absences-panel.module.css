@@ -47,3 +47,12 @@
 @media(max-width:600px){.stats{gap:10px}.stat{padding:15px}.stat > span{font-size:10px}.stat > strong{font-size:27px}.toolbar{align-items:stretch;flex-direction:column}.search input{max-width:none}.entry{padding:15px}.entryTop{flex-wrap:wrap}.dates{gap:12px}.entryBottom{flex-wrap:wrap}.previewText{padding:16px}}
 
 .chatPreview{margin:18px 0;padding:18px;border:1px solid #ffffff22;border-radius:16px;background:#101013;display:grid;gap:10px}.chatPreview strong,.chatPreview p{display:flex;gap:8px;align-items:center;font-size:12px!important}.chatPreview svg{flex-shrink:0}.chatPreview small{font-size:11px;line-height:1.6;color:#999}
+
+/* User forms: readable options and status; Discord card keeps its own type. */
+:global(.ct-user-dashboard) .option { padding:16px; border-radius:12px; gap:16px; }
+:global(.ct-user-dashboard) .option :is(strong,small) { font-size:13px; line-height:1.65; }
+:global(.ct-user-dashboard) :is(.stat > span,.previewLabel,.filters,.person small,.dates dt,.dates dd,.entryBottom > span,.liveStatus,.leaderRow small,.panelState) { font-size:12px; letter-spacing:0; text-transform:none; }
+:global(.ct-user-dashboard) .stat { background:var(--user-card); padding:20px; border-color:var(--user-line); border-radius:16px; }
+:global(.ct-user-dashboard) .stat > strong { font-weight:500; }
+:global(.ct-user-dashboard) .entryBottom > button { font-size:13px !important; }
+:global(.ct-user-dashboard) .options { gap:16px; margin-top:24px; }

@@ -13,3 +13,15 @@
 :global(.ct-user-dashboard) .gate { border-radius:16px; padding:32px; background:var(--user-card); }
 :global(.ct-user-dashboard) .ringText strong { font-weight:500; font-variant-numeric:tabular-nums; }
 @media(max-width:760px){:global(.ct-user-dashboard) .card{padding:20px}}
+
+/* Approved per-tab unslop pass: user workspace only. */
+
+:global(.ct-user-dashboard) .intro:empty { display:none; }
+:global(.ct-user-dashboard) .grid { gap:24px; grid-template-columns:minmax(0,1fr) minmax(260px,300px); }
+:global(.ct-user-dashboard) .column { gap:24px; }
+:global(.ct-user-dashboard) .card label { margin-top:24px; gap:8px; font-weight:500; }
+:global(.ct-user-dashboard) .card label small { font-size:13px; font-weight:400; color:var(--user-secondary); }
+:global(.ct-user-dashboard) .source small { font-size:12px; }
+:global(.ct-user-dashboard) .sidebar { top:88px; }
+:global(.ct-user-dashboard) .ring { width:160px; height:160px; }
+@media(max-width:1000px){:global(.ct-user-dashboard) .grid{grid-template-columns:1fr}:global(.ct-user-dashboard) .sidebar{position:static}}

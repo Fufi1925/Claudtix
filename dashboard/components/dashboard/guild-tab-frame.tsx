@@ -23,7 +23,7 @@ export function GuildTabFrame({
     pathname.split(`/dashboard/guild/${guildId}`)[1]?.replace(/^\//, "") || "";
   const details = GUILD_TAB_DETAILS[route];
   if (isMonochromeGuild(guildId) && route === "") return <>{children}</>;
-  if (!details) return <>{children}</>;
+  if (!details) return <div data-user-tab={route}>{children}</div>;
   const root = `/dashboard/guild/${guildId}`;
   const navigationAction =
     route === "templates"
@@ -68,8 +68,8 @@ export function GuildTabFrame({
     </DashboardTabFrame>
   );
   return isMonochromeGuild(guildId) ? (
-    <MonochromeFeature route={route}>{content}</MonochromeFeature>
+    <div data-user-tab={route}><MonochromeFeature route={route}>{content}</MonochromeFeature></div>
   ) : (
-    content
+    <div data-user-tab={route}>{content}</div>
   );
 }

@@ -1,4 +1,5 @@
 "use client";
+import { DashboardHeadingContent } from "./dashboard-page-header";
 import { DashboardToggle } from "@/components/ui/dashboard-toggle";
 
 import { useEffect, useRef, useState } from "react";
@@ -96,7 +97,7 @@ export function ClaudexPanel({ guildId }: { guildId: string }) {
   const pending = state.requests.some(item => item.status === "pending");
   const deletionRule = t("Ich bestätige: Wird die Slowmode fünfmal innerhalb von 60 Sekunden unter 5 Sekunden gesetzt, stoppt der KI-Chat und der ausgewählte Discord-Kanal wird dauerhaft gelöscht. Der Serverinhaber erhält eine DM, sofern seine DMs geöffnet sind.", "I confirm: if slowmode is set below 5 seconds five times within 60 seconds, AI chat stops and the selected Discord channel is permanently deleted. The server owner receives a DM if their DMs are open.");
   return <section className={styles.page}>
-    <header className={styles.intro}><div><div className={styles.eyebrow}>CLOUDTIX · CLAUDEX KI</div><h1>{t("Ein Kanal. Gute Gespräche.", "One channel. Good conversations.")}</h1><p>{t("Dein KI-Chat für die Community. Klar begrenzt, einfach eingerichtet.", "Your community’s AI chat. Clear limits, simple setup.")}</p></div><span className={styles.badge}>SERVER PREMIUM</span></header>
+    <DashboardHeadingContent><header className={styles.intro}><div><div className={styles.eyebrow}>CLOUDTIX · CLAUDEX KI</div><h1>{t("Ein Kanal. Gute Gespräche.", "One channel. Good conversations.")}</h1><p>{t("Dein KI-Chat für die Community. Klar begrenzt, einfach eingerichtet.", "Your community’s AI chat. Clear limits, simple setup.")}</p></div><span className={styles.badge}>SERVER PREMIUM</span></header></DashboardHeadingContent>
     {error && <div role="alert" className={styles.error}>{error}</div>}
     {success && <div role="status" className={styles.success}><Check size={15} style={{display:"inline",marginRight:8}}/>{success}</div>}
     <div className={locked ? styles.locked : undefined} inert={locked} aria-hidden={locked || undefined}>

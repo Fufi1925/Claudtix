@@ -1,4 +1,5 @@
 "use client";
+import { DashboardToggle } from "@/components/ui/dashboard-toggle";
 
 import { MessageColorPicker } from "./design-color-picker";
 import { WEBSITE_REDUCED_MOTION_QUERY } from "@/lib/website-motion";
@@ -308,44 +309,13 @@ export function TodoPanel({ guildId }: { guildId: string }) {
     );
   return (
     <div className="ct-todo-page">
-      <section
-        className="cloudtix-workspace-module-state ct-todo-module-state flex flex-col gap-4 sm:flex-row sm:items-center"
-        data-enabled={String(enabled)}
-        aria-label="To-do-Modulstatus"
-        aria-live="polite"
-        aria-busy={toggling}
-      >
-        <div className="flex min-w-0 flex-1 items-center gap-4">
-          <span
-            className={`grid shrink-0 place-items-center rounded-xl ${enabled ? "text-emerald-300" : "text-slate-400"}`}
-          >
-            {enabled ? <Check size={20} /> : <Power size={20} />}
-          </span>
-          <div className="min-w-0">
-            <p>To-do {enabled ? "aktiviert" : "deaktiviert"}</p>
-            <p>
-              {enabled
-                ? "Das Modul ist freigegeben. Die Einstellungen darunter bestimmen, wie es ausgeführt wird."
-                : "Die Funktion wird auf diesem Server nicht ausgeführt. Deine Einstellungen bleiben erhalten und können weiter bearbeitet werden."}
-            </p>
-          </div>
+      <section className="ct-module-status" data-enabled={String(enabled)} aria-label="To-do-Modulstatus" aria-busy={toggling}>
+        <div className="ct-module-status-copy"><span className="ct-module-status-dot" aria-hidden="true" />
+          <span>To-do</span><span className="ct-module-status-value" aria-live="polite">{toggling ? "Speichert …" : enabled ? "Aktiviert" : "Deaktiviert"}</span>
         </div>
-        <button
-          type="button"
-          disabled={saving || toggling || sending}
-          onClick={toggleModule}
-        >
-          {toggling ? (
-            <>
-              <Loader2 size={14} className="animate-spin" /> Speichert …
-            </>
-          ) : enabled ? (
-            "Deaktivieren"
-          ) : (
-            "Aktivieren"
-          )}
-        </button>
+        <DashboardToggle checked={enabled} disabled={saving || toggling || sending} onChange={() => void toggleModule()} aria-label="To-do aktivieren oder deaktivieren" />
       </section>
+      {!enabled && <p className="text-sm text-slate-400">Die Funktion wird auf diesem Server nicht ausgeführt. Deine Einstellungen bleiben erhalten und können weiter bearbeitet werden.</p>}
       <header className="cloudtix-workspace-page-heading">
         <DashboardHeadingContent><div>
           <p className="cloudtix-workspace-eyebrow">AUFGABEN FÜR DEIN TEAM</p>

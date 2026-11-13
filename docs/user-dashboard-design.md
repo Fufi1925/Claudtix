@@ -65,3 +65,63 @@ Gestaltungsmethode: **unslop** von Damir Sokolovsky
 ([@heydamir](https://x.com/heydamir)), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 Quelle: <https://github.com/heydamir/unslop/tree/main/skills/unslop>.
 Die Regeln werden an CloudTIX und die ausdrücklichen Nutzerwünsche angepasst.
+
+
+## Individueller Durchgang nach freigegebenem Audit
+
+Erneute Sicherung des bereits vereinheitlichten Stands:
+`backup/user-dashboard-before-tab-unslop-9d56333d` auf
+`9d56333d5b6f68b82229a0b56e2bba413a648232`, lokal und auf GitHub.
+Die ursprüngliche Sicherung bleibt unverändert.
+Der [vollständige Ausgangsaudit](user-dashboard-tab-audit.md) enthält alle 75
+persönlichen und serverbezogenen Nutzer-Routen samt begründeter Richtung.
+Bereits passende, einfache Module behalten ihren Aufbau.
+
+Die neun Durchgänge wurden auf die bestehenden Aufgaben angewendet:
+
+1. Abstände: 24px zwischen Formulargruppen; passende Dichte für Teamrollen,
+   Ticketbaum, Support-Einrichtung und Nachrichteneditoren.
+2. Farben: gemeinsame Nutzer-Tokens auch in Teamliste und Support-Warteraum;
+   Status, Warnungen, Nutzerfarben und Discord-Nachrichten behalten ihre Bedeutung.
+3. Icons: einheitliche Spalte in der Sidebar; keine zusätzlichen Statistik-Icons.
+4. Texte: eindeutige Roblox-Nicknames und Einrichtung; Befehle erstellen statt
+   Command Creator; Befehle und Aktivität statt wiederholtem Team-Update.
+5. Schrift: Bedienhilfen 13px, Metadaten ab 12px; besonders Musik, Abmeldungen,
+   Serverzähler, Sticky-Editor und Teamliste. Explizit markierte Discord-Vorschauen
+   sind von der neuen allgemeinen Kleintextregel ausgenommen.
+6. Layout: doppelte H1 direkt über die Seitenkopf-Komposition entfernt; bei
+   Server-Premium bleibt der echte Aktualisieren-Handler im Seitenkopf. KI-Chat
+   verwendet Kanal-/Wissensformular mit eigener Credit-Spalte, Teamliste einen
+   breiteren Editor und separate Vorschau. Ticketbaum und Aufklappgruppen bleiben.
+7. Details: kompakter Modulschalter unter dem Seitentitel; deaktivierte, ladende
+   und fehlerhafte Module bleiben gesperrt und haben verständliche Zustände.
+   Die API- und Berechtigungslogik bleibt unverändert.
+8. Inhalte: bestehende Vorschauen und Daten stehen im Vordergrund; kein Bildexport.
+9. Bewegung: Feedback bleibt, die dekorative Speedrun-Pulsierung entfällt.
+   Cloudy, Schnee und vom Nutzer ausgewählte Animationen bleiben erhalten.
+
+Die Sidebar nutzt einzeilige Gruppen und ausgerichtete Einträge statt großer
+Kurzlink-Kacheln und wiederholter Gruppenbeschreibungen. Mehrere Gruppen können
+geöffnet bleiben. Suche auf Deutsch/Englisch, Favoriten, zuletzt geöffnet,
+Tastaturbedienung, Ein-/Ausklappen, Rechtefilter und mobile Navigation bleiben.
+Nur die exakte Unterseite erhält `aria-current="page"`; Eltern bleiben aufklappbar.
+Diese Änderungen gelten auch für die eigene Navigation des Sonderdesigns.
+
+Die funktionale Browserprüfung ist um Suche, Anheften, mehrere offene Gruppen,
+eindeutige aktive Unterseite und tatsächliche Modulschreibaufrufe mit anschließender
+Inhaltssperre erweitert. Node-Renderprüfungen verwenden eine CSS-Modul-Zuordnung;
+der Browser lädt und prüft weiterhin die echten Stylesheets.
+
+
+Abschließende Prüfung dieses Durchgangs: 75 Routen, davon 74 gerenderte
+Oberflächen und die erwartete Einstiegsweiterleitung, außerdem 57 geöffnete
+innere Tab-Zustände in Chromium bei 1440 × 1000px. In diesen Zuständen keine
+doppelten H1, Seitenüberläufe, unerwarteten JavaScript-Seitenfehler oder fehlenden
+lokalen API-Testdaten. In den erfassten Hauptansichten verbleiben Kleintexte
+unter 12px ausschließlich innerhalb markierter Discord-Vorschauen.
+Der interaktive Next-Browsertest besteht einschließlich der ergänzten Sidebar-
+und Modulschalterprüfungen; 43 bestehende Node-Tests, TypeScript und der
+Produktionsbuild bestehen. Keine echten OAuth-, Moderations-, Zahlungs- oder
+Produktionsschreibvorgänge getestet. Die Zugriffssperre der Owner-Konsole und
+asynchron nachgeladene Katalog-/Dialoginhalte sind damit nicht vollständig
+funktional abgedeckt. Keine Bilder oder HTML-Dateien erzeugt.

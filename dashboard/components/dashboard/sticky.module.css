@@ -103,3 +103,7 @@
   .formatSwitch > button { padding-inline: 6px; font-size: 11px; }
   .block { padding: 12px; }
 }
+
+/* Message content stays untouched; only editor guidance and metadata change. */
+:global(.ct-user-dashboard) .page :is(.hint,.permission,.templateButton small,.textTools > button) { font-size:13px; line-height:1.65; }
+:global(.ct-user-dashboard) :is(.badge,.textTools > span) { font-size:12px; }

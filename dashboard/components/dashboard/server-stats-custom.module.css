@@ -46,3 +46,7 @@
   .preview small { width: 100%; padding-left: 26px; }
   .emojiChoices button, .remove { min-height: 40px; min-width: 40px; }
 }
+
+/* User counter editor; the actual channel preview is a separate surface. */
+:global(.ct-user-dashboard) :is(.styleHeading,.index,.preview small) { font-size:12px; }
+:global(.ct-user-dashboard) :is(.fields label,.label,.emojiChoices span,.note,.saved,.empty,.warning) { font-size:13px; line-height:1.65; }

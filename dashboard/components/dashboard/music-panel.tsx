@@ -256,7 +256,7 @@ export function MusicPanel({ guildId }: { guildId: string }) {
         müsste: läuft gerade etwas, wie viele Playlists gibt es, und
         bleibt der Bot dauerhaft im Kanal.
       */}
-      <div className="grid grid-cols-3 gap-3">
+      <div className="ct-music-summary grid grid-cols-3 gap-4">
         <div className="rounded-2xl cloudtix-workspace-card bg-[#151515] border border-slate-800 px-4 py-3.5">
           <p className="text-[9px] font-black uppercase tracking-widest text-slate-600">
             Zustand
@@ -351,7 +351,7 @@ export function MusicPanel({ guildId }: { guildId: string }) {
 
           {/* Was gerade gewählt ist -- als Zeile, nicht nur im
               zugeklappten Menü.
-              
+
               Ein <WebsiteSelect> zeigt seine Auswahl zwar an, aber ohne
               Kategorie und ohne den Hinweis, ob der Bot dort
               überhaupt sprechen darf. Genau das ist der häufigste
@@ -778,7 +778,7 @@ export function MusicPanel({ guildId }: { guildId: string }) {
             </div>
 
             {/* Warum es still ist.
-                
+
                 Ohne diesen Hinweis wirkt der pausierte Bot kaputt:
                 man sieht einen Titel, hört aber nichts. */}
             {live.paused && (
@@ -816,7 +816,7 @@ export function MusicPanel({ guildId }: { guildId: string }) {
               </button>
 
               {/* "Verlassen" statt "Stopp".
-                  
+
                   Die Aktion war schon immer beides: Warteschlange
                   leeren UND den Kanal verlassen. "Stopp" ließ das
                   Zweite erwarten -- man drückte es, um die Musik
@@ -834,7 +834,7 @@ export function MusicPanel({ guildId }: { guildId: string }) {
             </div>
 
             {/* Lautstärke -- der einzige Regler.
-                
+
                 Oben in den Einstellungen stand ein zweiter, und das
                 war verwirrend: zwei Regler für dieselbe Zahl, wobei
                 der obere erst beim nächsten Titel wirkte. Dieser hier

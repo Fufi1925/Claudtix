@@ -375,7 +375,7 @@ export function JoinDMPanel({ guildId }: { guildId: string }) {
               <Eye className="h-3.5 w-3.5" /> Vorschau
             </p>
 
-            <div className="rounded-2xl bg-[#313338] p-4">
+            <div data-discord-preview className="rounded-2xl bg-[#313338] p-4">
               <div
                 className="rounded border-l-4 bg-[#2b2d31] p-3.5 space-y-2"
                 style={{ borderLeftColor: cssColor(colourHex) }}

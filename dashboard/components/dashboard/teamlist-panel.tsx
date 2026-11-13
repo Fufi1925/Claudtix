@@ -282,7 +282,7 @@ export function TeamlistPanel({ guildId }: { guildId: string }) {
     <aside className={styles.previewAside}>
       <header className={styles.previewHeader}><Eye size={16} /><strong>{t("Discord-Vorschau")}</strong>{previewBusy && <Loader2 size={15} className="animate-spin" />}</header>
       <p className={styles.note}>{t("Die Vorschau wird aus deinem aktuellen Entwurf vom Bot berechnet.")}</p>
-      {previewError ? <p className={styles.error} role="alert">{previewError}</p> : preview?.pages?.map((page: any, index: number) => <div key={index} className={styles.discordCard} data-no-translate data-theme-fixed="dark" style={{ borderLeftColor: cssColor(config.colour, "#000000") }}>
+      {previewError ? <p className={styles.error} role="alert">{previewError}</p> : preview?.pages?.map((page: any, index: number) => <div key={index} data-discord-preview className={styles.discordCard} data-no-translate data-theme-fixed="dark" style={{ borderLeftColor: cssColor(config.colour, "#000000") }}>
         {page.blocks.map((block: string, blockIndex: number) => <div key={blockIndex} className={styles.block}><PreviewBlock text={block} preview={preview} roles={data.roles} /></div>)}
         {((config.show_image && config.image_source === "upload" && imageDraft && index === preview.pages.length - 1) || page.image_url) && <div className={styles.block}>
           <ImagePreview src={config.show_image && config.image_source === "upload" && imageDraft && index === preview.pages.length - 1 ? imageDraft.data_url : page.image_url} />

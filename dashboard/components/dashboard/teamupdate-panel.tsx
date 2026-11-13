@@ -381,7 +381,7 @@ export function TeamUpdatePanel({ guildId }: { guildId: string }) {
             <UserCog className="h-4 w-4 text-primary" />
           </div>
           <div className="min-w-0 flex-1">
-            <h3 className="font-bold text-white">Team-Update</h3>
+            <h3 className="font-bold text-white">Befehle und Aktivität</h3>
             <p className="text-[12px] text-slate-500 mt-0.5">
               {on ? (
                 <>

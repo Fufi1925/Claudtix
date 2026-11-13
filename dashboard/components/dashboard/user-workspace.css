@@ -120,7 +120,6 @@ html[data-theme="light"] .ct-user-dashboard.ct-user-dashboard:not([data-theme-fi
 .ct-user-dashboard.ct-user-dashboard :is(.cloudtix-workspace-main,.mono-main) h2 { color: var(--user-text); font-size: 20px; font-weight: 500; line-height: 1.4; letter-spacing: -.015em; }
 .ct-user-dashboard.ct-user-dashboard :is(.cloudtix-workspace-main,.mono-main) h3 { color: var(--user-text); font-size: 16px; font-weight: 500; line-height: 1.5; letter-spacing: 0; }
 .ct-user-dashboard.ct-user-dashboard :is(.ct-tab-eyebrow,.cloudtix-workspace-eyebrow) { display: none; }
-.ct-user-dashboard .ct-tab-content h1 { display: none; }
 .ct-user-dashboard.ct-user-dashboard .ct-tab-description { margin-top: 12px; max-width: 64ch; font-size: 14px; line-height: 1.6; }
 .ct-user-dashboard.ct-user-dashboard :is(.cloudtix-workspace-nav-caption,.cloudtix-workspace-brand small,.ct-server-divider,.cloudtix-settings-field-label,th,label[class*="uppercase"],[class~="tracking-widest"]) {
   font-family: inherit; letter-spacing: 0; text-transform: none; font-weight: 500;
@@ -225,3 +224,88 @@ body:has([data-user-dashboard="true"]) .ct-user-popover {
 }
 body:has([data-user-dashboard="true"]) .ct-user-popover :is(p,a,button,span) { letter-spacing: 0; text-transform: none; font-weight: 500; }
 body:has([data-user-dashboard="true"]) .ct-user-popover :is(p,a,button) { font-size: 13px; }
+
+/* Approved per-tab unslop pass: user workspace only. */
+
+/* Navigation: one aligned list, quiet section labels, visible keyboard targets. */
+.ct-user-dashboard.ct-user-dashboard .ct-nav-shortcuts { display:grid; grid-template-columns:1fr; gap:0; }
+.ct-user-dashboard.ct-user-dashboard .ct-nav-shortcuts .cloudtix-workspace-nav-link { flex-direction:row; justify-content:flex-start; gap:8px; }
+.ct-user-dashboard.ct-user-dashboard .ct-nav-shortcuts .ct-nav-link-copy { text-align:left; font-size:13px; }
+.ct-user-dashboard.ct-user-dashboard .cloudtix-workspace-nav-group-title { min-height:36px; padding:8px; border-radius:8px; font-size:13px; color:var(--user-secondary); }
+.ct-user-dashboard.ct-user-dashboard .ct-nav-group-copy { display:block; line-height:20px; }
+.ct-user-dashboard.ct-user-dashboard .ct-nav-subheading { margin:20px 8px 8px; padding:0; font-size:12px; line-height:16px; font-weight:500; letter-spacing:0; text-transform:none; color:var(--user-muted); }
+.ct-user-dashboard.ct-user-dashboard .ct-nav-subheading:first-child { margin-top:12px; }
+.ct-user-dashboard.ct-user-dashboard .cloudtix-workspace-nav-items { padding:0 0 8px 8px; margin:4px 0 8px 8px; border-left:1px solid var(--user-line); }
+.ct-user-dashboard.ct-user-dashboard .ct-workspace-nav-row { border-radius:8px; }
+.ct-user-dashboard.ct-user-dashboard .ct-workspace-nav-pin { flex:0 0 28px; height:32px; border-radius:6px; }
+.ct-user-dashboard.ct-user-dashboard .cloudtix-workspace-nav-caption { display:flex; align-items:center; gap:8px; margin-top:20px; color:var(--user-muted); }
+.ct-user-dashboard.ct-user-dashboard .ct-nav-link-copy small { font-size:12px; line-height:16px; }
+.ct-user-dashboard.ct-user-dashboard .cloudtix-workspace-nav-group[data-current="true"] > button { color:var(--user-text); }
+.ct-user-dashboard.ct-user-dashboard .cloudtix-workspace-brand small { font-size:12px; color:var(--user-muted); }
+.ct-user-dashboard.ct-user-dashboard :is(.mono-nav-section h3,.mono-group-copy) { font-size:13px; font-weight:500; letter-spacing:0; text-transform:none; }
+.ct-user-dashboard.ct-user-dashboard .mono-nav-link { font-size:13px; gap:8px; border-radius:8px; }
+.ct-user-dashboard.ct-user-dashboard .mono-nav-link > svg { width:16px; height:16px; stroke-width:1.5; }
+
+/* Module access is a state, not another hero. Keep the actual enable/disable write. */
+.ct-user-dashboard .ct-module-status { display:flex; align-items:center; justify-content:space-between; gap:16px; padding:12px 16px; margin:0 0 24px; background:var(--user-card); border:1px solid var(--user-line); border-radius:12px; }
+.ct-user-dashboard .ct-module-status-copy { display:flex; align-items:center; flex-wrap:wrap; gap:8px; font-size:13px; }
+.ct-user-dashboard .ct-module-status-value { color:var(--user-secondary); }
+.ct-user-dashboard .ct-module-status-dot { width:6px; height:6px; border-radius:50%; background:var(--user-muted); }
+.ct-user-dashboard .ct-module-status[data-enabled="true"] .ct-module-status-dot { background:#8fbda2; }
+.ct-user-dashboard .ct-module-disabled { padding:32px 24px; border:1px solid var(--user-line); border-radius:16px; }
+.ct-user-dashboard .ct-module-disabled p { margin-top:8px; color:var(--user-secondary); font-size:14px; }
+
+/* UI type only: content in Discord previews opts out explicitly. */
+.ct-user-dashboard.ct-user-dashboard :is(.cloudtix-workspace-main,.mono-main) :is([class~="text-[9px]"],[class~="text-[10px]"],[class~="text-[11px]"]):not([data-discord-preview],[data-discord-preview] *) { font-size:12px; line-height:1.6; letter-spacing:0; text-transform:none; }
+.ct-user-dashboard.ct-user-dashboard :is(.cloudtix-workspace-main,.mono-main) :is(label,button)[class*="text-[1"]:not([data-discord-preview] *) { font-size:13px; }
+.ct-user-dashboard.ct-user-dashboard :is(.cloudtix-settings-field-hint,.cloudtix-security-field p,.cloudtix-settings-toggle p,.cloudtix-settings-feature-list small,.cloudtix-settings-details dt,.cloudtix-workspace-option p) { font-size:13px; line-height:1.6; color:var(--user-secondary); }
+.ct-user-dashboard.ct-user-dashboard .cloudtix-settings-metrics :is(span,small) { font-size:12px; letter-spacing:0; text-transform:none; color:var(--user-secondary); }
+.ct-user-dashboard.ct-user-dashboard .cloudtix-settings-metrics > div { padding:16px 20px; }
+.ct-user-dashboard.ct-user-dashboard .cloudtix-settings-metrics strong { font-size:28px; font-weight:500; font-variant-numeric:tabular-nums; }
+.ct-user-dashboard.ct-user-dashboard .cloudtix-settings-metrics > div > svg { display:none; }
+.ct-user-dashboard.ct-user-dashboard .cloudtix-settings-tabs { gap:4px; padding:4px; background:var(--user-sidebar); border:1px solid var(--user-line); border-radius:12px; }
+.ct-user-dashboard.ct-user-dashboard .cloudtix-settings-tabs button { padding:8px 12px; min-height:36px; font-size:13px; border-radius:8px; font-weight:500; }
+.ct-user-dashboard.ct-user-dashboard .cloudtix-settings-tabs button[aria-pressed="true"] { background:var(--user-raised); color:var(--user-text); box-shadow:none; }
+
+/* Statistics: counters form the editor; the real channel result stays a preview. */
+.ct-user-dashboard.ct-user-dashboard [data-user-tab="server-stats"] .cloudtix-stats-item { padding:16px; border-radius:12px; }
+.ct-user-dashboard.ct-user-dashboard [data-user-tab="server-stats"] .cloudtix-stats-item :is(p,small) { font-size:13px; line-height:1.6; }
+.ct-user-dashboard.ct-user-dashboard [data-user-tab="server-stats"] .cloudtix-stats-preview { min-width:0; }
+/* Music: player and queue lead; connection options remain a separate group. */
+.ct-user-dashboard.ct-user-dashboard [data-user-tab="music"] .ct-music-summary { gap:16px; }
+.ct-user-dashboard.ct-user-dashboard [data-user-tab="music"] .ct-music-summary p:first-child { font-size:13px; color:var(--user-secondary); }
+.ct-user-dashboard.ct-user-dashboard [data-user-tab="music"] .ct-music-summary > div { padding:16px; }
+/* Premium: an account's slots are distinct from a server's access. */
+.ct-user-dashboard.ct-user-dashboard .cloudtix-premium-membership { gap:24px; align-items:center; }
+.ct-user-dashboard.ct-user-dashboard .cloudtix-premium-membership small { font-size:12px; }
+.ct-user-dashboard.ct-user-dashboard .cloudtix-premium-feature { padding:16px; border-radius:12px; }
+.ct-user-dashboard.ct-user-dashboard .cloudtix-premium-feature p { font-size:13px; line-height:1.6; }
+/* Real message editors retain their existing fields, content and previews. */
+.ct-user-dashboard.ct-user-dashboard :is(.cloudtix-editor-layout,.cloudtix-welcome-layout,.cloudtix-stats-layout) { gap:24px; align-items:start; }
+.ct-user-dashboard.ct-user-dashboard :is(.cloudtix-settings-form-grid,.cloudtix-security-fields) { gap:16px; }
+.ct-user-dashboard.ct-user-dashboard .ct-todo-module-state { padding:12px 16px; margin-bottom:24px; border:1px solid var(--user-line); border-radius:12px; background:var(--user-card); }
+.ct-user-dashboard.ct-user-dashboard .ct-todo-module-state p { font-size:13px; }
+.ct-user-dashboard.ct-user-dashboard .ct-overview-activity svg text { font-size:12px; }
+@media(min-width:1024px){
+ .ct-user-dashboard.ct-user-dashboard .cloudtix-workspace-navigation.is-collapsed .ct-nav-shortcuts .cloudtix-workspace-nav-link { justify-content:center; }
+}
+@media(max-width:1023px){
+ .ct-user-dashboard.ct-user-dashboard .cloudtix-workspace-nav-group-title { min-height:44px; }
+ .ct-user-dashboard.ct-user-dashboard .ct-workspace-nav-pin { flex-basis:40px; height:40px; }
+}
+
+
+/* Small metadata belongs to the same scale as the surrounding form. */
+.ct-user-dashboard.ct-user-dashboard :is(.cloudtix-settings-badge,.cloudtix-premium-duration > p,.cloudtix-premium-duration > small,.cloudtix-workspace-server-switch small,.cloudtix-workspace-server-switch > a,.cloudtix-workspace-account small,.cloudtix-workspace-nav-footer > a,.cloudtix-workspace-nav-footer > button) { font-size:12px; letter-spacing:0; text-transform:none; }
+.ct-user-dashboard.ct-user-dashboard :is(.cloudtix-settings-check small,.cloudtix-settings-steps p,.cloudtix-help-quicklinks p,.cloudtix-help-steps p,.cloudtix-stats-item p,.cloudtix-stats-item > footer) { font-size:13px; line-height:1.65; color:var(--user-secondary); }
+.ct-user-dashboard.ct-user-dashboard :is(.cloudtix-settings-steps > div > span,.cloudtix-settings-steps li > span,.cloudtix-help-steps li > span) { font-size:12px; }
+.ct-user-dashboard.ct-user-dashboard .cloudtix-help-quicklinks { gap:12px; }
+.ct-user-dashboard.ct-user-dashboard .cloudtix-help-layout { gap:24px; }
+.ct-user-dashboard.ct-user-dashboard .cloudtix-help-steps { gap:24px; }
+.ct-user-dashboard.ct-user-dashboard [data-user-tab="automod"] .cloudtix-settings-card small { font-size:12px; line-height:1.6; }
+.ct-user-dashboard.ct-user-dashboard [data-user-tab="speedrun"] .sr-pulse { animation:none; }
+.ct-user-dashboard.ct-user-dashboard .ct-overview-card small { font-size:12px; letter-spacing:0; }
+.ct-user-dashboard.ct-user-dashboard .ct-overview-module-progress { font-size:12px; }
+
+.ct-user-dashboard.ct-user-dashboard :is(.cloudtix-security-rule-status,.cloudtix-security-rule-edit,.cloudtix-settings-steps b,.cloudtix-help-contact > div > span,.cloudtix-help-contact > div > button,.ct-activity-legend > div,.ct-module-groups > div,.ct-todo-card-summary span) { font-size:12px; line-height:1.6; }
+.ct-user-dashboard.ct-user-dashboard :is(.cloudtix-help-access p,.cloudtix-help-steps a,.cloudtix-help-faq a) { font-size:13px; line-height:1.65; }

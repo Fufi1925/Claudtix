@@ -60,7 +60,7 @@ export function ComposeMessagePreview({ payload }: { payload: any }) {
   const accent = cssColor(payload.color);
   const blocks = (Array.isArray(payload.blocks) ? payload.blocks : []).map((block: any, index: number) => ({ ...block, id: index }));
   return (
-            <div ref={root} onErrorCapture={event => { const img = event.target; if (img instanceof HTMLImageElement && img.dataset.emojiName) void recoverEmojiImage(img); }} data-no-translate data-theme-fixed="dark" className="rounded-2xl bg-[#313338] p-4 space-y-2">
+            <div ref={root} onErrorCapture={event => { const img = event.target; if (img instanceof HTMLImageElement && img.dataset.emojiName) void recoverEmojiImage(img); }} data-no-translate data-discord-preview data-theme-fixed="dark" className="rounded-2xl bg-[#313338] p-4 space-y-2">
               <div className="flex items-center gap-2">
                 <div className="h-8 w-8 rounded-full bg-primary/30 shrink-0" />
                 {/* The bot's own name, so the preview matches what the

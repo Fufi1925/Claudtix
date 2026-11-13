@@ -17,3 +17,7 @@ Module._resolveFilename = function(name, ...args) { return resolve.call(this, na
 for (const extension of ['.ts','.tsx']) Module._extensions[extension] = (mod,file) => mod._compile(ts.transpileModule(fs.readFileSync(file,'utf8'), {
   compilerOptions: { module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,jsx:ts.JsxEmit.ReactJSX,esModuleInterop:true },
 }).outputText, file);
+
+// Node-only render tests do not evaluate presentation. Browser checks load the
+// real CSS; this maps CSS-module class names while preserving component logic.
+Module._extensions['.css'] = mod => { mod.exports = new Proxy({}, { get: (_, key) => String(key) }); };

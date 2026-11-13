@@ -119,3 +119,18 @@
 :global(.ct-user-dashboard) .root button.primary { background:var(--user-action); border-color:var(--user-action); color:var(--user-action-text); }
 :global(.ct-user-dashboard) .root .receiveSwitch { border-radius:12px; }
 @media(max-width:760px){:global(.ct-user-dashboard) .card{padding:20px}}
+
+/* Approved per-tab unslop pass: user workspace only. */
+
+:global(.ct-user-dashboard) .root :is(.field small,.toggle small,.toggle p,.field p,.field > span > small) { font-size:13px; line-height:1.65; color:var(--user-secondary); }
+:global(.ct-user-dashboard) .root :is(.steps li,.steps p,.channelChoice,.requestCard p,.invite,.actions button,.formActions button) { font-size:13px; }
+:global(.ct-user-dashboard) .root :is(time,.status,.waiting,.auditRow small,.auditRow time,.deliveryList small,.deliveryList > div > span) { font-size:12px; }
+:global(.ct-user-dashboard) .configGrid { gap:24px; grid-template-columns:minmax(0,1.5fr) minmax(280px,1fr); }
+:global(.ct-user-dashboard) .toggle { padding-block:16px; border-color:var(--user-line); }
+:global(.ct-user-dashboard) .requestCard { padding:20px; background:var(--user-card); border-color:var(--user-line); border-radius:12px; }
+:global(.ct-user-dashboard) .requestCard footer { padding-top:16px; margin-top:16px; }
+:global(.ct-user-dashboard) .steps { gap:16px; }
+@media(max-width:1000px){:global(.ct-user-dashboard) .configGrid{grid-template-columns:1fr}}
+
+
+:global(.ct-user-dashboard) .steps > div > span { font-size:12px; }

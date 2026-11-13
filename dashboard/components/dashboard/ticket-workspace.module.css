@@ -82,3 +82,17 @@
 :global(.ct-user-dashboard) .categoryCard { padding:16px; border-radius:12px; }
 :global(.ct-user-dashboard) .fieldsGrid { gap:24px; }
 :global(.ct-user-dashboard) .empty { min-height:240px; border-radius:16px; }
+
+/* Approved per-tab unslop pass: user workspace only. */
+
+:global(.ct-user-dashboard) .workspace { --ticket-accent:var(--user-text); }
+:global(.ct-user-dashboard) .layout { gap:24px; }
+:global(.ct-user-dashboard) .sidebarContent { padding:16px; gap:16px; }
+:global(.ct-user-dashboard) :is(.count,.badge,.stats,.sidebarTitle) { font-size:12px; color:var(--user-secondary); }
+:global(.ct-user-dashboard) .groupTitle { font-weight:500; }
+:global(.ct-user-dashboard) .groupSummary { font-size:13px; line-height:1.6; color:var(--user-secondary); }
+:global(.ct-user-dashboard) .groups { gap:16px; }
+:global(.ct-user-dashboard) .groupHeading { padding:20px; }
+:global(.ct-user-dashboard) .groupBody { gap:16px; padding:0 20px 20px; }
+:global(.ct-user-dashboard) .section { padding:16px; border-radius:8px; }
+:global(.ct-user-dashboard) .sectionHint { font-size:13px; color:var(--user-secondary); }

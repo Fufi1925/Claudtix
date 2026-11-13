@@ -386,7 +386,7 @@ export function WorkspaceNavigation({
         </span>
       </div>
     );
-    const selected = active(item.href);
+    const selected = pathname === item.href;
     const key = guildId ? guildModuleFromHref(item.href, guildId) : null;
     const state = key ? moduleStates[key] : undefined;
     return (
@@ -530,7 +530,7 @@ export function WorkspaceNavigation({
                 router.push(destination.href);
               }
             }}
-            placeholder={text("Funktion suchen …", "Find a feature …")}
+            placeholder={text("Modul suchen", "Search modules")}
             aria-label={text("Dashboard-Bereiche durchsuchen", "Search dashboard sections")}
             autoComplete="off"
             spellCheck={false}
@@ -567,12 +567,12 @@ export function WorkspaceNavigation({
             ) : (
               <>
                 {primary.length > 0 && (
-                  <section className="ct-nav-primary" aria-label="Schnellzugriff">
+                  <section className="ct-nav-primary" aria-label={text("Schnellzugriff", "Quick access")}>
                     <div className="ct-nav-shortcuts">{primary.map((item) => navLink(item, false, false, true))}</div>
                   </section>
                 )}
                 {pinned.length > 0 && (
-                  <section className="cloudtix-workspace-favorites" aria-label="Favoriten">
+                  <section className="cloudtix-workspace-favorites" aria-label={text("Favoriten", "Favourites")}>
                     <p className="cloudtix-workspace-nav-caption"><Pin size={12} />{text("Favoriten", "Favourites")} <span>{pinned.length}</span></p>
                     {pinned.slice(0, 3).map((item) => navLink(item, false, true))}
                     {pinned.length > 3 && <details className="ct-nav-more-favorites">
@@ -600,7 +600,7 @@ export function WorkspaceNavigation({
                         type="button"
                         aria-expanded={open}
                         aria-controls={id}
-                        title={label(item.name)}
+                        title={item.description ? label(item.description) : label(item.name)}
                         aria-label={label(item.name)}
                         data-cloudy-nav-group
                         className="cloudtix-workspace-nav-group-title"
@@ -609,13 +609,13 @@ export function WorkspaceNavigation({
                             onCollapsedChange(false);
                             try { localStorage.setItem(collapseKey, "false"); } catch {}
                             setExpanded({ [item.name]: true });
-                          } else setExpanded({ [item.name]: !open });
+                          } else setExpanded(current => ({ ...current, [item.name]: !open }));
                         }}
                       >
                         <Icon size={16} />
                         <span className="ct-nav-group-copy" data-no-translate>
                           <span>{label(item.name)}</span>
-                          {item.description && <small>{label(item.description)}</small>}
+
                         </span>
                         <ChevronDown
                           size={14}

@@ -201,3 +201,16 @@
 @media (prefers-reduced-motion: reduce) {
   .page :is(button, .switchControl > span, .switchControl > span::after) { transition: none; }
 }
+
+/* Approved per-tab unslop pass: user workspace only. */
+
+:global(.ct-user-dashboard) .page.page { --queue-card:var(--user-card); --queue-border:var(--user-line); --queue-muted:var(--user-secondary); --queue-blue:var(--user-chart-accent); gap:24px; color:var(--user-text); }
+:global(.ct-user-dashboard) .page :is(.metric > span,.steps > li > span,.tabs > button > span,.position,.waitingList time,.waitingList div > span) { font-size:12px; }
+:global(.ct-user-dashboard) .page :is(.formGroup > label > span,.modeSwitch > button,.filePicker > span,.cardHeading p,.hint,.checkList > li) { font-size:13px; line-height:1.6; }
+:global(.ct-user-dashboard) .metric > svg { display:none; }
+:global(.ct-user-dashboard) .metric > strong { font-weight:500; font-size:24px; }
+:global(.ct-user-dashboard) .page .cardHeading h3 { font-weight:500; color:var(--user-text); }
+:global(.ct-user-dashboard) .setupGrid { gap:24px; }
+:global(.ct-user-dashboard) .tabs > button[aria-selected="true"] { color:var(--user-text); border-bottom-color:var(--user-text); }
+:global(.ct-user-dashboard) .button.primary.primary.primary { background:var(--user-action); color:var(--user-action-text); border-color:var(--user-action); }
+:global(.ct-user-dashboard) .button.primary.primary.primary:hover:not(:disabled) { background:var(--user-action); border-color:var(--user-action); opacity:.88; }

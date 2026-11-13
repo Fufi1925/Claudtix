@@ -2,10 +2,10 @@
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
-import { Check, Loader2, Power } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { api } from "@/lib/api";
-import { cn } from "@/lib/utils";
+import { DashboardToggle } from "@/components/ui/dashboard-toggle";
 import { useLanguage } from "@/lib/i18n/LanguageContext";
 import { GUILD_MODULE_LABELS_DE, GUILD_MODULE_LABELS_EN, guildModuleFromPath } from "@/lib/guild-modules";
 
@@ -115,67 +115,38 @@ export function GuildModuleStatus({ guildId, initialStates, children }: { guildI
 
   if (currentEnabled === undefined && (loading || loadedPath !== pathname) && !loadError) {
     return (
-      <div className="flex min-h-[92px] items-center justify-center rounded-2xl border border-white/[.07] cloudtix-workspace-card bg-[#131313]">
+      <div role="status" aria-label={english ? "Loading module status" : "Modulstatus wird geladen"} className="flex min-h-[92px] items-center justify-center rounded-2xl border border-white/[.07] cloudtix-workspace-card bg-[#131313]">
         <Loader2 className="h-5 w-5 animate-spin text-slate-500" />
       </div>
     );
   }
 
   if (loadError) {
-    return <section className="flex items-center justify-between gap-4 rounded-2xl border border-white/10 cloudtix-workspace-card bg-[#202124] px-5 py-5">
+    return <section role="alert" className="flex items-center justify-between gap-4 rounded-2xl border border-white/10 cloudtix-workspace-card bg-[#202124] px-5 py-5">
       <p className="text-sm text-slate-400">{english ? "Module status unavailable." : "Modulstatus nicht verfügbar."}</p>
       <button type="button" onClick={toggle} className="rounded-xl border border-white/10 px-4 py-2 text-sm text-white">{english ? "Retry" : "Erneut laden"}</button>
     </section>;
   }
 
   return (
-    <><div className="module-banner-position" style={{ paddingTop: currentEnabled ? 0 : "clamp(3rem, 18vh, 10rem)" }}><section
-      className={cn(
-        "cloudtix-workspace-module-state mx-auto flex w-full flex-col gap-4 rounded-2xl border px-5 py-5 transition-all duration-500 sm:flex-row sm:items-center",
-        currentEnabled
-          ? "border-emerald-400/25 bg-emerald-500/[.075]"
-          : "max-w-3xl border-rose-400/25 bg-rose-500/[.075]"
-      )}
-      data-enabled={String(currentEnabled)}
-      aria-live="polite"
-    >
-      <div className="flex min-w-0 flex-1 items-center gap-4">
-        <span className={cn(
-          "grid h-12 w-12 shrink-0 place-items-center rounded-xl",
-          currentEnabled ? "bg-emerald-500/15 text-emerald-300" : "bg-rose-500/15 text-rose-300"
-        )}>
-          {currentEnabled ? <Check className="h-5 w-5" /> : <Power className="h-5 w-5" />}
-        </span>
-        <div className="min-w-0">
-          <p className={cn("text-base font-bold", currentEnabled ? "text-emerald-300" : "text-rose-300")}>
-            {label} {currentEnabled ? (english ? "enabled" : "aktiviert") : (english ? "disabled" : "deaktiviert")}
-          </p>
-          <p className={cn("mt-0.5 text-sm", currentEnabled ? "text-emerald-400/65" : "text-rose-400/65")}>
-            {currentEnabled
-              ? english ? "The module is available. Its settings below determine how it runs." : "Das Modul ist freigegeben. Die Einstellungen darunter bestimmen, wie es ausgeführt wird."
-              : english ? "The function will not run on this server." : "Die Funktion wird auf diesem Server nicht ausgeführt."}
-          </p>
+    <>
+      <section className="ct-module-status" data-enabled={String(currentEnabled)} aria-busy={saving}>
+        <div className="ct-module-status-copy">
+          <span className="ct-module-status-dot" aria-hidden="true" />
+          <span id="guild-module-status-label">{label}</span>
+          <span className="ct-module-status-value" aria-live="polite">
+            {saving ? (english ? "Saving …" : "Speichert …") : currentEnabled ? (english ? "Enabled" : "Aktiviert") : (english ? "Disabled" : "Deaktiviert")}
+          </span>
         </div>
-      </div>
-      <button
-        type="button"
-        onClick={toggle}
-        disabled={saving}
-        className={cn(
-          "h-12 shrink-0 rounded-xl px-6 text-sm font-bold transition disabled:cursor-wait disabled:opacity-60",
-          currentEnabled
-            ? "border border-emerald-400/30 bg-emerald-500/[.08] text-emerald-300 hover:bg-emerald-500/15"
-            : "bg-rose-500 text-white hover:bg-rose-400"
-        )}
-      >
-        {saving
-          ? english ? "Saving …" : "Speichern …"
-          : currentEnabled
-            ? english ? "Disable" : "Deaktivieren"
-            : english ? "Enable" : "Aktivieren"}
-      </button>
-    </section></div>
-    {currentEnabled && <div className="module-content-enter min-h-[400px]">{children}</div>}
+        <DashboardToggle checked={Boolean(currentEnabled)} onChange={() => void toggle()} disabled={saving}
+          aria-label={`${label} ${english ? "enable or disable" : "aktivieren oder deaktivieren"}`} />
+      </section>
+      {currentEnabled ? <div className="module-content-enter min-h-[400px]">{children}</div> : (
+        <section className="ct-module-disabled" role="status">
+          <h2>{english ? "Module disabled" : "Modul deaktiviert"}</h2>
+          <p>{english ? "This function is not running on this server. Enable it above to edit its settings." : "Diese Funktion wird auf diesem Server nicht ausgeführt. Aktiviere sie oben, um die Einstellungen zu bearbeiten."}</p>
+        </section>
+      )}
     </>
   );
 }

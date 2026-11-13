@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
+import { DashboardHeadingContent } from "./dashboard-page-header";
 import { WebsiteSelect } from "@/components/ui/website-select";
 import { useLanguage } from "@/lib/i18n/LanguageContext";
 import { changedRoleIds, useRoleImpactReview } from "./role-impact-review";
@@ -80,7 +81,7 @@ export function OperationsWorkspace({ guildId, area = "team" }: { guildId: strin
   const dateKey = (value: number) => { const p = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Berlin", year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(new Date(value * 1000)); return ["year", "month", "day"].map(k => p.find(v => v.type === k)!.value).join("-"); };
   return <section className={styles.root} data-no-translate>
     {roleImpact.dialog}
-    <header><h2>{title}</h2><p>{t("Zeiten gelten in Europe/Berlin einschließlich Sommerzeit. Buchungen starten keine Dienstzeit automatisch.", "Times use Europe/Berlin including daylight saving. Bookings do not automatically start duty time.")}</p></header>
+    <header>{area === "review" ? <DashboardHeadingContent><h2>{title}</h2></DashboardHeadingContent> : <h2>{title}</h2>}{(area === "team" || area === "support") && <p>{t("Zeiten gelten in Europe/Berlin einschließlich Sommerzeit. Buchungen starten keine Dienstzeit automatisch.", "Times use Europe/Berlin including daylight saving. Bookings do not automatically start duty time.")}</p>}</header>
     {error && <p role="alert" className={styles.error}>{error}</p>}{notice && <p role="status">{notice}</p>}
     {area === "team" && <nav className={styles.actions}>{[["calendar", t("Wochenplan", "Weekly plan")], ["swap", t("Schichttausch", "Exchanges")], ["handover", t("Übergaben", "Handovers")], ["goals", t("Ziele & Abwesenheit", "Goals & absence")], ["probation", t("Probezeiten", "Probations")]].map(([id, label]) => <button key={id} aria-pressed={section === id} onClick={() => setSection(id)}>{label}</button>)}</nav>}
     {(area === "team" && section === "calendar" || area === "support") && <>

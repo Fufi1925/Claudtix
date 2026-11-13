@@ -3,3 +3,5 @@
 .routing{border:0;padding:0;margin:24px 0 0}.routing legend{font-size:13px;margin-bottom:10px}.modes{display:grid;grid-template-columns:1fr 1fr;gap:12px}.modes label{margin:0;display:flex;align-items:center;gap:12px;border:1px solid #8883;border-radius:12px;padding:14px;cursor:pointer}.modes label[data-active=true]{border-color:#aaa;background:#ffffff08}.modes input{accent-color:#999}.modes strong,.modes small{display:block}.modes small{font-size:11px;color:var(--text-secondary,#aaa);margin-top:4px}.previewRule{height:1px;background:#8883;margin:16px 0}@media(max-width:520px){.modes{grid-template-columns:1fr}}
 
 .routing .modes label input[type=radio]{width:16px;height:16px;padding:0;margin:0;flex:0 0 auto}.modes label span{flex:1;min-width:0}.previewIcon{display:inline-block;width:18px;height:18px;object-fit:contain;vertical-align:middle;margin-right:3px}.preview h3{font-size:20px;display:flex;align-items:center;gap:6px}
+
+:global(.ct-user-dashboard) .modes small { font-size:13px; line-height:1.6; }

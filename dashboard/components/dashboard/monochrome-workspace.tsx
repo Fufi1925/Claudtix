@@ -475,13 +475,13 @@ function Workspace(props: Props) {
                               setCollapsed(false);
                               try { localStorage.setItem(storageKey, "false"); } catch {}
                               setExpanded({ [group.name]: true });
-                            } else setExpanded({ [group.name]: !open });
+                            } else setExpanded(current => ({ ...current, [group.name]: !open }));
                           }}
                           aria-expanded={open}
                           aria-controls={`mono-nav-group-${index}`}
                         >
                           <Icon className="mono-group-icon" size={17} aria-hidden="true"/>
-                          <span className="mono-group-copy" data-no-translate><span>{label(group.name)}</span>{group.description && <small>{label(group.description)}</small>}</span>
+                          <span className="mono-group-copy" data-no-translate><span>{label(group.name)}</span></span>
                           <ChevronDown
                             size={13}
                             className={open ? "mono-rotated" : ""}

@@ -121,6 +121,9 @@ Beispiel:
   Servermodule. Admin-Dashboard und öffentliche Website bleiben ausgenommen.
 - Sicherung: `backup/user-dashboard-before-unslop-807cf8b4` auf GitHub. Das alte
   Design nicht löschen oder die Sicherungsbranch auf spätere Stände verschieben.
+- Nach dem freigegebenen Tab-Audit besteht zusätzlich die unveränderte Sicherung
+  `backup/user-dashboard-before-tab-unslop-9d56333d`. Audit und Prüfgrenzen stehen
+  in `docs/user-dashboard-tab-audit.md` und `docs/user-dashboard-design.md`.
 - Neue Gestaltungsregeln unter `ct-user-dashboard` beziehungsweise
   `data-user-dashboard="true"` begrenzen. Auch CSS-Modul-Erweiterungen und
   Portalmenüs müssen diese Grenze respektieren; keine globalen UI-Resets.

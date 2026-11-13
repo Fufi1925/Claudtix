@@ -474,7 +474,7 @@ export function ServerStatsPanel({ guildId }: { guildId: string }) {
             </section>
           )}
         </div>
-        <aside className="cloudtix-stats-preview space-y-5">
+        <aside data-discord-preview className="cloudtix-stats-preview space-y-5">
           <SecurityCard
             icon={Volume2}
             title="So sieht es auf Discord aus"
