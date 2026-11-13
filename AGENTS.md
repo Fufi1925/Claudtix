@@ -132,6 +132,12 @@ Beispiel:
   Modulzustände nicht aus veralteten Layout-Startwerten neu initialisieren.
 - Bestehende Funktionen, Berechtigungen, Premium-Grenzen, Cloudy und die
   Weihnachtsoption erhalten. Keine Bilder oder HTML-Vorschauen automatisch.
+- Die weitere Bildreferenz gilt für Typografie, Diagramme, Bildbehandlung und
+  präzise Abstände im Nutzer-Dashboard: lokal geladene Geist/Geist Mono,
+  ruhige Graphitflächen, klare Kennzahlen und echte Serverdaten. Keine fremden
+  Finanzdaten, Kreditkarten oder erfundenen Diagrammreihen übernehmen.
+- Zusätzliche Sicherung vor diesem Referenzdurchgang:
+  `backup/user-dashboard-before-reference-57da3a8e`. Vorhandene Backups erhalten.
 - Gestaltung, Quellenangabe für unslop (CC BY 4.0) und Prüfgrenzen stehen in
   `docs/user-dashboard-design.md`.
 

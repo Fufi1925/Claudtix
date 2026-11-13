@@ -2,7 +2,6 @@
 
 import { type ReactNode, useEffect, useState } from "react";
 import { Loader2 } from "lucide-react";
-import { SERVER_ACTIVITY_COLORS } from "@/lib/server-activity-palette";
 import { api } from "@/lib/api";
 import { LineChart } from "@/components/ui/line-chart";
 import { websiteLocale, useWebsiteLocale } from "@/lib/i18n/locale";
@@ -15,7 +14,7 @@ interface ActivityData {
   commands: { command: string; uses: number }[];
   complete: boolean;
 }
-const COLORS = SERVER_ACTIVITY_COLORS;
+const COLORS = ["#8dcdb1", "#9bb8da", "#d4b977", "#b6a2d5"] as const;
 export function ServerActivity({
   guildId,
   children,
@@ -52,14 +51,7 @@ export function ServerActivity({
     };
   }, [guildId, days]);
   const total = data?.total ?? 0;
-  let offset = 0;
-  const segments = (data?.types || [])
-    .filter((type) => type.count > 0)
-    .map((type, i) => {
-      const start = offset;
-      offset += total ? (type.count / total) * 100 : 0;
-      return `${COLORS[i % COLORS.length]} ${start}% ${offset}%`;
-    });
+  const types = (data?.types || []).filter(type => type.count > 0);
   const unavailable = error
     ? "Aktivität konnte nicht geladen werden."
     : loading
@@ -68,7 +60,7 @@ export function ServerActivity({
   return (
     <>
       <div className="ct-overview-grid ct-overview-activity">
-        <section className="ct-overview-card">
+        <section className="ct-overview-card ct-activity-trend">
           <div className="ct-card-heading">
             <div>
               <h2>Aktivität im Verlauf</h2>
@@ -94,18 +86,19 @@ export function ServerActivity({
             </div>
           </div>
           {loading ? (
-            <Loader2 className="ct-chart-loading animate-spin" />
+            <div className="ct-chart-skeleton" role="status" aria-label="Aktivität wird geladen"><Loader2 size={18} className="animate-spin" /></div>
           ) : data && total ? (
             <LineChart
               name="Erfasste Aktionen"
               farbe="var(--user-chart-accent, #9cace1)"
-              hoehe={280}
+              hoehe={320}
+              appearance="workspace"
               daten={data.days.map((day, i) => ({
                 label: new Date(`${day}T00:00:00Z`).toLocaleDateString(
                   websiteLocale(),
                   { day: "numeric", month: "short", timeZone: "UTC" },
                 ),
-                wert: data.daily[i],
+                wert: typeof data.daily[i] === "number" && Number.isFinite(data.daily[i]) ? data.daily[i] : null,
               }))}
             />
           ) : (
@@ -117,39 +110,20 @@ export function ServerActivity({
             </p>
           )}
         </section>
-        <section className="ct-overview-card">
-          <h2>Aktivität nach Typ ({days} Tage)</h2>
-          <div className="ct-activity-types">
-            <div
-              className="ct-activity-donut"
-              style={{
-                background: segments.length
-                  ? `conic-gradient(${segments.join(",")})`
-                  : "var(--theme-field, #303036)",
-              }}
-              role="img"
-              aria-label={`${total} erfasste Aktionen`}
-            />
-            <div className="ct-activity-legend">
-              <strong>{total.toLocaleString(websiteLocale())}</strong>
-              <p className="ct-muted">Erfasste Aktionen</p>
-              {(data?.types || [])
-                .filter((type) => type.count > 0)
-                .map((type, i) => (
-                  <div key={type.label}>
-                    <span>
-                      <i style={{ background: COLORS[i % COLORS.length] }} />
-                      {type.label}
-                    </span>
-                    <b>
-                      {type.count.toLocaleString(websiteLocale())} (
-                      {Math.round((type.count / total) * 100)}%)
-                    </b>
-                  </div>
-                ))}
-              {!total && <p className="ct-muted">{unavailable}</p>}
-            </div>
+        <section className="ct-overview-card ct-activity-breakdown">
+          <div className="ct-card-heading"><div><h2>Aktivität nach Typ</h2><p>In den letzten {days} Tagen</p></div></div>
+          <div className="ct-activity-total"><strong>{total.toLocaleString(websiteLocale())}</strong><span>Erfasste Aktionen</span></div>
+          <div className="ct-activity-stacked" role="img" aria-label={`${total} erfasste Aktionen`}>
+            {types.map((type, i) => <span key={type.label} style={{ flexBasis: `${total ? type.count / total * 100 : 0}%`, background: COLORS[i % COLORS.length] }} />)}
           </div>
+          <div className="ct-activity-type-list">
+            {types.map((type, i) => <div key={type.label}>
+              <span className="ct-activity-type-name"><i style={{ background: COLORS[i % COLORS.length] }} />{type.label}</span>
+              <strong>{type.count.toLocaleString(websiteLocale())}</strong>
+              <small>{total ? Math.round(type.count / total * 100) : 0}%</small>
+            </div>)}
+          </div>
+          {!total && <p className="ct-muted">{unavailable}</p>}
         </section>
       </div>
       <div className="ct-overview-grid">

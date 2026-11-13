@@ -63,6 +63,7 @@ import { ThemeToggle } from "@/components/theme-toggle";
 import { DiscordIdInspector } from "@/components/dashboard/discord-id-inspector";
 import { CoinBadge, CoinPanel } from "@/components/coins/coin-panel";
 import "@/components/dashboard/user-workspace.css";
+import "@/components/dashboard/user-reference.css";
 
 export default function DashboardLayout({
   children,

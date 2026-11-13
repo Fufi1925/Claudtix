@@ -56,6 +56,7 @@ interface Props {
   /** Eine Einheit hinter den Zahlen, etwa „ms“. */
   einheit?: string;
   className?: string;
+  appearance?: "default" | "workspace";
 }
 
 /** Wie viele Linien das Gitter hat. Fünf ist lesbar, ohne zu wimmeln. */
@@ -198,7 +199,7 @@ function sichtbareMarken(anzahl: number): Set<number> {
 }
 
 /** Weiche Catmull-Rom-Kurve als kubischer SVG-Bézierpfad. */
-function weicherPfad(punkte: Array<[number, number]>) {
+function weicherPfad(punkte: Array<[number, number]>, bounded = false) {
   if (!punkte.length) return "";
   if (punkte.length === 1) return `M${punkte[0][0]},${punkte[0][1]}`;
   let d = `M${punkte[0][0].toFixed(2)},${punkte[0][1].toFixed(2)}`;
@@ -208,9 +209,11 @@ function weicherPfad(punkte: Array<[number, number]>) {
     const p2 = punkte[i + 1];
     const p3 = punkte[Math.min(punkte.length - 1, i + 2)];
     const c1x = p1[0] + (p2[0] - p0[0]) / 6;
-    const c1y = p1[1] + (p2[1] - p0[1]) / 6;
+    const control1Y = p1[1] + (p2[1] - p0[1]) / 6;
+    const c1y = bounded ? Math.max(Math.min(p1[1], p2[1]), Math.min(Math.max(p1[1], p2[1]), control1Y)) : control1Y;
     const c2x = p2[0] - (p3[0] - p1[0]) / 6;
-    const c2y = p2[1] - (p3[1] - p1[1]) / 6;
+    const control2Y = p2[1] - (p3[1] - p1[1]) / 6;
+    const c2y = bounded ? Math.max(Math.min(p1[1], p2[1]), Math.min(Math.max(p1[1], p2[1]), control2Y)) : control2Y;
     d += ` C${c1x.toFixed(2)},${c1y.toFixed(2)} ${c2x.toFixed(2)},${c2y.toFixed(2)} ${p2[0].toFixed(2)},${p2[1].toFixed(2)}`;
   }
   return d;
@@ -224,8 +227,10 @@ export function LineChart({
   stellen = 0,
   einheit = "",
   className,
+  appearance = "default",
 }: Props) {
   useWebsiteLocale();
+  const workspace = appearance === "workspace";
   const [aktiv, setAktiv] = React.useState<number | null>(null);
   const flaeche = React.useRef<SVGSVGElement>(null);
   const chartId = React.useId().replaceAll(":", "");
@@ -267,9 +272,9 @@ export function LineChart({
       }
     });
     if (teil.length) teile.push(teil);
-    return teile.map(weicherPfad).join(" ");
+    return teile.map(teil => weicherPfad(teil, workspace)).join(" ");
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [daten, unten, oben, hoehe]);
+  }, [daten, unten, oben, hoehe, workspace]);
 
   /** Die Fläche darunter — nur wenn es keine Lücken gibt. */
   const flaechePfad = React.useMemo(() => {
@@ -313,16 +318,16 @@ export function LineChart({
   const marken = sichtbareMarken(daten.length);
 
   return (
-    <div className={cn("rounded-xl border border-slate-800 bg-[#101010] p-4", className)}>
+    <div className={cn("dashboard-line-chart rounded-xl border border-slate-800 bg-[#101010] p-4", workspace && "ct-workspace-chart", className)}>
       {name && (
-        <div className="mb-2 flex items-center gap-2">
+        <div className={cn("ct-chart-readout mb-2 flex items-center gap-2", workspace && "flex-wrap")}>
           <span
             className="h-2.5 w-2.5 rounded-full border-2"
             style={{ borderColor: farbe }}
           />
           <span className="text-[13px] text-slate-300">{name}</span>
           {gewaehlt && (
-            <span className="ml-auto text-[13px] tabular-nums text-slate-400">
+            <span aria-live={workspace ? "polite" : undefined} className="ct-chart-point-value ml-auto text-[13px] tabular-nums text-slate-400">
               {gewaehlt.label}:{" "}
               <span className="font-semibold text-white">
                 {gewaehlt.wert === null
@@ -341,7 +346,15 @@ export function LineChart({
         style={{ height: hoehe }}
         preserveAspectRatio="none"
         onMouseMove={beiBewegung}
-        onMouseLeave={() => setAktiv(null)}
+        onMouseLeave={() => { if (!workspace || document.activeElement !== flaeche.current) setAktiv(null); }}
+        tabIndex={workspace ? 0 : undefined}
+        onFocus={workspace ? () => setAktiv(daten.length - 1) : undefined}
+        onBlur={workspace ? () => setAktiv(null) : undefined}
+        onKeyDown={workspace ? (event) => {
+          if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
+          event.preventDefault();
+          setAktiv(current => event.key === "Home" ? 0 : event.key === "End" ? daten.length - 1 : Math.max(0, Math.min(daten.length - 1, (current ?? daten.length - 1) + (event.key === "ArrowLeft" ? -1 : 1))));
+        } : undefined}
         role="img"
         aria-label={
           name
@@ -423,7 +436,7 @@ export function LineChart({
           d={pfad}
           fill="none"
           stroke={farbe}
-          strokeWidth="2.25"
+          strokeWidth={workspace ? 2.75 : 2.25}
           strokeLinecap="round"
           strokeLinejoin="round"
           vectorEffect="non-scaling-stroke"
@@ -431,6 +444,11 @@ export function LineChart({
           pathLength={1}
           className="dashboard-chart-line"
         />
+
+        {workspace && aktiv === null && daten[daten.length - 1]?.wert !== null && (
+          <circle cx={x(daten.length - 1)} cy={y(daten[daten.length - 1].wert!)} r={4}
+            fill={farbe} stroke="var(--user-card)" strokeWidth={2} vectorEffect="non-scaling-stroke" />
+        )}
 
         {/* Bei wenigen Werten jeden Punkt zeigen -- eine Linie aus
             zwei Messungen sieht sonst aus wie eine Behauptung. */}
@@ -589,7 +607,7 @@ export function MultiLineChart({
       }
     });
     if (teil.length) teile.push(teil);
-    return teile.map(weicherPfad).join(" ");
+    return teile.map(teil => weicherPfad(teil)).join(" ");
   };
 
   const beiBewegung = (e: React.MouseEvent<SVGSVGElement>) => {

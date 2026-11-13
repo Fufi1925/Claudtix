@@ -21,6 +21,7 @@ import {
 import { api } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import { ConfigTransferPanel } from "@/components/dashboard/config-transfer-panel";
+import { ServerIdentityArt } from "@/components/dashboard/server-identity-art";
 import { ServerActivity } from "@/components/dashboard/server-activity";
 import { CloudySetupCurtain } from "@/components/cloudy/cloudy-dashboard-motion";
 
@@ -184,10 +185,11 @@ export default function GuildOverviewPage(
             aria-label="Deine Serverzahlen"
           >
             {kennzahlen.map((metric) => (
-              <div key={metric.label} className="cloudtix-workspace-stat">
+              <div key={metric.label} className={cn("cloudtix-workspace-stat", metric.label === "Mitglieder" && "ct-members-stat")}>
                 <metric.icon size={18} />
                 <span>{metric.label}</span>
                 <strong>{metric.wert}</strong>
+                {metric.label === "Mitglieder" && <ServerIdentityArt name={data.guild.name} />}
                 {metric.label === "Kanäle" && <small>{data.guild.category_count} Kategorien</small>}
               </div>
             ))}

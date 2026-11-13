@@ -44,7 +44,8 @@ wiederholten sich. Einzelne Moduloberflächen hatten eigene Kartenradien.
 Zusätzliche Regeln in CSS-Modulen sind mit `:global(.ct-user-dashboard)` begrenzt.
 Keine Änderung an API-Berechtigungen, Premium-Zugriffen, Discord-Nachrichten
 oder Formularaktionen. Neue Labels sind auf Deutsch und Englisch verfügbar.
-Keine neue Schrift, Bildgenerierung oder zusätzliche Laufzeitbibliothek.
+Der erste Durchgang verwendete die vorhandenen Schriften und keine zusätzliche
+Laufzeitbibliothek. Die spätere Referenzgestaltung ist unten dokumentiert.
 
 ## Prüfung
 
@@ -140,3 +141,89 @@ Produktionsseite. Die Modul-API und ihre Zugriffskontrollen bleiben unverändert
 Nach der Korrektur besteht der erweiterte Navigationstest. Acht betroffene
 Ansichten mit acht inneren Zuständen wurden mit dem dauerhaften Modulrahmen
 erneut ohne H1-Duplikate, Überlauf oder JS-Seitenfehler geprüft.
+
+
+## Referenzdurchgang: Schrift, Grafiken und Proportionen
+
+Ausgangsstand `57da3a8e32d5ea62f1deff8d6ff43b0138d2b516` ist zusätzlich unter
+`backup/user-dashboard-before-reference-57da3a8e` lokal und auf GitHub gesichert.
+Der Nutzer hat eine dunkle Dashboard-Referenz zur weiteren Gestaltung des
+vollständigen Nutzer-Dashboards vorgegeben. Übernommen werden typografische
+Hierarchie, ruhige Karten, klare Bildbehandlung und der Schwerpunkt auf Diagrammen.
+Finanzwerte, fremde Logos und zusätzliche erfundene Datenreihen werden nicht übernommen.
+
+- Produkt: Discord-Server mit tatsächlichen Modulen und Teamdaten verwalten.
+- Charakter: ruhig, präzise, freundlich.
+- Welt: eine dunkle, verlässliche Serverzentrale mit Graphitflächen.
+- Schwerpunkte: lesbare Serverzahlen und der echte Aktivitätsverlauf.
+- Signatur: die CloudTIX-Serverkarte und der vorhandene Cloudy-Markencharakter.
+
+Die neun Durchgänge setzen auf dem vollständigen Tab-Audit auf:
+
+1. Abstände: 272px Sidebar, 72px Kopfzeile, 24–28px Gruppen-/Kartenabstände,
+   40px Navigationseinträge. Kompakte und ausgeklappte Navigation bleiben erhalten.
+2. Farbe: Graphitstufen mit neutralen Kanten; Grün, Blau, Gold und Violett nur für
+   reale Datenkategorien. Hellmodus hat eigene passende Werte.
+3. Icons: bestehende Lucide-Icons, gleich ausgerichtet; keine neuen Iconpakete.
+4. Texte: vorhandene Server-/Modulbegriffe statt Übernahme der Finanzvorlage.
+5. Schrift: Geist als variable UI-Schrift, Geist Mono gezielt für Messwerte und
+   Metadaten. Seitentitel bis 40px mit Gewicht 450, normale Felder 14px,
+   gut lesbare Sekundärtexte. Eigene Discord-Nachrichten bleiben Vorschauen.
+6. Layout: breitere Mitgliederkarte mit einer kleinen aus CloudTIX-Material
+   aufgebauten Serverkarte; Serverauswahl mit echten, einheitlich zugeschnittenen
+   Avataren und größeren Bildabständen. Die Aktivitätskurve führt vor der
+   kleineren Aufteilung nach Ereignistyp. Komplexe Modulformulare behalten ihre
+   jeweils passende Gliederung und bestehende Funktionen.
+7. Details: abgestimmte Karten-/Kontrollradien, tabellarische Zahlen,
+   Diagramm auf der eigenen Kartenfläche statt doppeltem schwarzen Rahmen.
+8. Bild/Grafik: vorhandenes CloudTIX-Logo und bestehende Serverbilder; keine
+   generierten Bilder, Bildpakete, Screenshot- oder HTML-Exporte.
+9. Bewegung: bestehendes Daten-/Speicherfeedback und ruhiges Kurvenzeichnen;
+   kein zusätzliches Schweben oder Pulsieren. Cloudy und Weihnachten bleiben.
+
+Die neue `user-reference.css` ist ausschließlich auf den Nutzer-Marker begrenzt.
+`@font-face` definiert eigene Familiennamen und ersetzt keine globale Website-
+oder Admin-Schrift. Es gibt keine externe Schriftanfrage im Browser.
+Die geteilte LineChart-Komponente erhält einen ausdrücklich gewählten
+`appearance="workspace"`-Modus. Ihre Standardansicht und MultiLineChart-Kurven
+behalten ihre bisherigen Darstellungsregeln für andere Oberflächen.
+Im Workspace-Modus werden Bézier-Kontrollpunkte zwischen ihren Messwerten
+begrenzt; die Kurve zeichnet dadurch keine überschießenden Zwischenextreme.
+Fehlende/ungültige Tageswerte bleiben Lücken. Ohne vollständige Messreihe wird
+keine zusammenhängende Fläche suggeriert. Es werden keine neuen Zeitreihen
+oder API-Schreibvorgänge eingeführt.
+
+Die Kurve lässt sich mit Maus sowie Pfeiltasten, Pos1 und Ende ablesen.
+7/30/90-Tage-Auswahl, leere Daten, Fehler und unvollständige Daten behalten ihre
+jeweiligen Zustände. Die Ereignistypen erscheinen als beschriftete Anteile mit
+exakten Zählwerten; die vorhandenen Befehls- und Modulstatistiken bleiben erhalten.
+Der dauerhafte GuildModuleStatus bleibt außerhalb des gekeyten Seitenrahmens.
+
+### Schriftquellen
+
+Unveränderte variable TTF-Dateien aus Google Fonts, lokal unter
+`dashboard/public/fonts/workspace/`; je Font ist die vollständige SIL Open Font
+License mitgeliefert. Im Browser wurden Familie und erfolgreicher Ladevorgang geprüft.
+
+- Geist: <https://github.com/google/fonts/tree/main/ofl/geist>
+- Geist Mono: <https://github.com/google/fonts/tree/main/ofl/geistmono>
+
+Die Gestaltungsmethode bleibt unslop von Damir Sokolovsky (@heydamir), CC BY 4.0.
+
+
+### Prüfung des Referenzdurchgangs
+
+Alle 75 Nutzer-Routen, davon 74 gerenderte Ansichten und die erwartete
+Einstiegsweiterleitung, sowie 57 innere Tab-Zustände erneut mit den echten
+Komponenten und synthetischen lokalen API-Daten in Chromium bei 1440 × 1000px
+geprüft. Keine H1-Duplikate, horizontalen Seitenüberläufe, fehlenden Testantworten
+oder unerwarteten JavaScript-Seitenfehler in diesen Zuständen.
+Der erweiterte interaktive Next-Test prüft zusätzlich das tatsächliche Laden
+von Geist, die neue Kartenabbildung, Diagramm-Tastatursteuerung, Zeitraumwechsel,
+Datenlücken, leere Daten und Fehlerzustände. Alle bestehenden Prüfungen zu
+Sidebar, Favoriten, Speichern, Modulstatus beim Tabwechsel, Englisch/Hellmodus,
+Sonderdesign und Admin-/Public-Abgrenzung bestehen. 43 vorhandene Node-Tests,
+abschließender Produktionsbuild einschließlich TypeScript und `git diff --check`
+bestehen. Keine Produktionsschreibvorgänge, echte OAuth-, Zahlungs- oder
+Moderationsläufe durchgeführt; eingeschränkte Owner-/Dialog-/Katalogzustände
+sind weiterhin nicht vollständig funktional abgedeckt. Keine Bild-/HTML-Exporte.
