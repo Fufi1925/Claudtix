@@ -1,4 +1,16 @@
 export const auditRoutes = {
+  "absences/special": {
+    load: () => import("@/app/dashboard/guild/[guildId]/absences/special/page"),
+    async: true,
+  },
+  "case-menu": {
+    load: () => import("@/app/dashboard/guild/[guildId]/case-menu/page"),
+    async: true,
+  },
+  "nicknames": {
+    load: () => import("@/app/dashboard/guild/[guildId]/nicknames/page"),
+    async: true,
+  },
   "rp-assistant": {
     load: () => import("@/app/dashboard/guild/[guildId]/rp-assistant/page"),
     async: false,

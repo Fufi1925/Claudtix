@@ -7,7 +7,7 @@ export const GUILD_TAB_DETAILS: Record<string, readonly [string, string]> = {
   "appeals": ["Einsprüche", "Prüfe Beschwerden zu Moderationsfällen mit unabhängigen Bearbeitern und dokumentierten Entscheidungen."],
   "custom-bot": ["Custom Bot", "Verbinde deinen eigenen Discord-Bot mit CloudTIX. Deine Server-Einstellungen bleiben erhalten."],
   "": [
-    "Willkommen im Dashboard",
+    "Serverübersicht",
     "Verwalte deine Community und behalte ihre Aktivität im Blick."
   ],
   "tickets": [

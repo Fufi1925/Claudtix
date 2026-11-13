@@ -1,0 +1,227 @@
+/* User dashboard only. Direction: calm server operations, readable controls.
+ * Inspired by unslop by Damir Sokolovsky (@heydamir), CC BY 4.0.
+ * The explicit root marker is absent from admin and public pages.
+ */
+.ct-user-dashboard.ct-user-dashboard {
+  --user-page: #141415;
+  --user-sidebar: #0f0f10;
+  --user-card: #19191b;
+  --user-raised: #232325;
+  --user-line: #303034;
+  --user-text: #ededed;
+  --user-secondary: #b0b0b6;
+  --user-muted: #96969e;
+  --user-action: #ededed;
+  --user-action-text: #171717;
+  --user-chart-accent: #93b8d5;
+  --user-ease: cubic-bezier(.22, 1, .36, 1);
+  --workspace-card: var(--user-card);
+  --workspace-field: var(--user-page);
+  --workspace-border: var(--user-line);
+  --workspace-surface: var(--user-raised);
+  --admin-card: var(--user-card);
+  --admin-field: var(--user-page);
+  --admin-border: var(--user-line);
+  --card: var(--user-card);
+  --surface: var(--user-page);
+  --card-border: var(--user-line);
+  --background: var(--user-page);
+  --foreground: var(--user-text);
+  --muted-foreground: var(--user-secondary);
+  --text-secondary: var(--user-secondary);
+  --theme-line: var(--user-line);
+  background: var(--user-page);
+  color: var(--user-text);
+  font-size: 14px;
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums;
+}
+html[data-theme="light"] .ct-user-dashboard.ct-user-dashboard:not([data-theme-fixed]) {
+  --user-page: #fafafa;
+  --user-sidebar: #f4f4f5;
+  --user-card: #ffffff;
+  --user-raised: #ededf0;
+  --user-line: #d9d9de;
+  --user-text: #171717;
+  --user-secondary: #52525b;
+  --user-muted: #666670;
+  --user-action: #242426;
+  --user-action-text: #ffffff;
+  --user-chart-accent: #386a90;
+}
+
+/* 1. Spacing: one rhythm, dense navigation, comfortable forms. */
+.ct-user-dashboard.ct-user-dashboard .cloudtix-workspace-main,
+.ct-user-dashboard.ct-user-dashboard .mono-main { padding: 32px; }
+.ct-user-dashboard .cloudtix-workspace-main > div { max-width: 1504px; }
+.ct-user-dashboard .cloudtix-workspace-guild-content { gap: 24px; }
+.ct-user-dashboard.ct-user-dashboard .ct-tab-heading {
+  gap: 24px; margin-bottom: 24px; padding: 0 0 24px;
+}
+.ct-user-dashboard .ct-tab-content > .space-y-6 > :not([hidden]) ~ :not([hidden]) { margin-top: 24px; }
+.ct-user-dashboard.ct-user-dashboard :is(.cloudtix-settings-grid,.cloudtix-settings-metrics,.ct-overview-grid) { gap: 24px; }
+.ct-user-dashboard.ct-user-dashboard :is(.ct-overview-card,.cloudtix-settings-card,.cloudtix-workspace-home-servers) { padding: 24px; }
+.ct-user-dashboard.ct-user-dashboard .cloudtix-workspace-navigation { width: 264px; }
+.ct-user-dashboard.ct-user-dashboard .cloudtix-workspace-frame { padding-left: 264px; }
+.ct-user-dashboard.ct-user-dashboard .ct-nav-header { min-height: 64px; padding: 16px; }
+.ct-user-dashboard.ct-user-dashboard .cloudtix-workspace-server-switch { margin: 0 16px 16px; padding: 12px; }
+.ct-user-dashboard.ct-user-dashboard .cloudtix-workspace-nav-search { margin: 0 16px 16px; min-height: 36px; padding: 8px 12px; }
+.ct-user-dashboard.ct-user-dashboard .cloudtix-workspace-nav-scroll { padding: 0 12px 16px; }
+.ct-user-dashboard.ct-user-dashboard .ct-workspace-nav-row { margin-bottom: 4px; min-height: 36px; }
+.ct-user-dashboard.ct-user-dashboard .ct-workspace-nav-row .cloudtix-workspace-nav-link {
+  min-height: 36px; padding: 8px; gap: 8px; font-size: 13px; line-height: 20px;
+}
+.ct-user-dashboard.ct-user-dashboard .cloudtix-workspace-nav-group-title { min-height: 44px; padding: 8px; gap: 8px; }
+.ct-user-dashboard.ct-user-dashboard .cloudtix-workspace-nav-group-title small { font-size: 11px; }
+.ct-user-dashboard.ct-user-dashboard .cloudtix-workspace-nav-caption { padding: 0 8px 8px; font-size: 12px; }
+.ct-user-dashboard.ct-user-dashboard .cloudtix-workspace-nav-footer { padding: 16px; }
+.ct-user-dashboard.ct-user-dashboard .cloudtix-workspace-stat { padding: 20px; }
+
+/* 2. Surfaces: neutral chrome; semantic status and real charts keep color. */
+.ct-user-dashboard.ct-user-dashboard :is(.cloudtix-workspace-navigation,.mono-sidebar) { background: var(--user-sidebar); border-color: var(--user-line); }
+.ct-user-dashboard.ct-user-dashboard .dashboard-topbar.dashboard-topbar {
+  min-height: 64px; height: 64px; padding-inline: 32px;
+  background: var(--user-page); border-bottom: 1px solid var(--user-line);
+  box-shadow: none; backdrop-filter: none;
+}
+.ct-user-dashboard :is(.dashboard-background-decoration,.dashboard-header-decoration,.cloudtix-workspace-dots,.mono-atmosphere) { display: none; }
+.ct-user-dashboard.ct-user-dashboard :is(.ct-overview-card,.cloudtix-settings-card,.cloudtix-workspace-card,.cloudtix-admin-card,.cloudtix-settings-metrics > div,.cloudtix-workspace-stat,.ct-server-tile,[data-snow-surface],.glass,.admin-glass) {
+  background: var(--user-card); border-color: var(--user-line); box-shadow: none; backdrop-filter: none;
+}
+.ct-user-dashboard.ct-user-dashboard :is(.cloudtix-workspace-server-switch,.cloudtix-workspace-nav-search,.cloudtix-workspace-guild-header,.cloudtix-workspace-note) {
+  background: var(--user-sidebar); border-color: var(--user-line);
+}
+.ct-user-dashboard.ct-user-dashboard .ct-workspace-nav-row[data-active="true"] {
+  background: var(--user-raised); box-shadow: inset 2px 0 var(--user-text);
+}
+.ct-user-dashboard.ct-user-dashboard .cloudtix-workspace-nav-link { color: var(--user-secondary); }
+.ct-user-dashboard.ct-user-dashboard .cloudtix-workspace-nav-link[aria-current="page"] { color: var(--user-text); }
+.ct-user-dashboard.ct-user-dashboard :is(.ct-muted,.cloudtix-workspace-note,.ct-tab-description,.cloudtix-settings-card-title p,.cloudtix-settings-list-heading p) { color: var(--user-secondary); }
+.ct-user-dashboard.ct-user-dashboard :is(.ct-tab-heading,.cloudtix-workspace-nav-footer,.cloudtix-workspace-account) { border-color: var(--user-line); }
+.ct-user-dashboard.ct-user-dashboard .cloudtix-workspace-main :is(.text-slate-400,.text-slate-500,.text-slate-600) { color: var(--user-secondary); }
+.ct-user-dashboard .cloudtix-workspace-main :is(.text-slate-300,.text-white) { color: var(--user-text); }
+
+/* 3. Icons: use the project's Lucide set without decorative icon tiles. */
+.ct-user-dashboard.ct-user-dashboard :is(.cloudtix-workspace-nav-link,.cloudtix-workspace-nav-group-title) > svg:first-child {
+  flex: 0 0 16px; width: 16px; height: 16px; stroke-width: 1.5; color: inherit;
+}
+.ct-user-dashboard.ct-user-dashboard .cloudtix-settings-card-title > span {
+  width: 20px; height: 24px; background: transparent; border: 0; border-radius: 0;
+}
+.ct-user-dashboard .cloudtix-settings-card-title > span svg { width: 18px; height: 18px; stroke-width: 1.5; }
+.ct-user-dashboard .cloudtix-workspace-stat > svg { display: none; }
+.ct-user-dashboard .ct-server-open { flex-shrink: 0; color: var(--user-muted); }
+
+/* 4–5. Copy and type: a page title, three text roles, readable small labels. */
+.ct-user-dashboard.ct-user-dashboard.ct-user-dashboard :is(.cloudtix-workspace-main,.mono-main) h1 {
+  color: var(--user-text); font-size: clamp(28px, 2.5vw, 36px); font-weight: 500;
+  line-height: 1.2; letter-spacing: -.025em; text-wrap: balance;
+}
+.ct-user-dashboard.ct-user-dashboard :is(.cloudtix-workspace-main,.mono-main) h2 { color: var(--user-text); font-size: 20px; font-weight: 500; line-height: 1.4; letter-spacing: -.015em; }
+.ct-user-dashboard.ct-user-dashboard :is(.cloudtix-workspace-main,.mono-main) h3 { color: var(--user-text); font-size: 16px; font-weight: 500; line-height: 1.5; letter-spacing: 0; }
+.ct-user-dashboard.ct-user-dashboard :is(.ct-tab-eyebrow,.cloudtix-workspace-eyebrow) { display: none; }
+.ct-user-dashboard .ct-tab-content h1 { display: none; }
+.ct-user-dashboard.ct-user-dashboard .ct-tab-description { margin-top: 12px; max-width: 64ch; font-size: 14px; line-height: 1.6; }
+.ct-user-dashboard.ct-user-dashboard :is(.cloudtix-workspace-nav-caption,.cloudtix-workspace-brand small,.ct-server-divider,.cloudtix-settings-field-label,th,label[class*="uppercase"],[class~="tracking-widest"]) {
+  font-family: inherit; letter-spacing: 0; text-transform: none; font-weight: 500;
+}
+.ct-user-dashboard.ct-user-dashboard :is(.cloudtix-workspace-main,.mono-main) :is(.font-black,.font-extrabold,.font-bold) { font-weight: 600; }
+.ct-user-dashboard.ct-user-dashboard .cloudtix-workspace-stat > strong { margin-top: 12px; font-size: 32px; font-weight: 500; letter-spacing: -.02em; }
+.ct-user-dashboard.ct-user-dashboard .cloudtix-workspace-stat > span { padding: 0; font-size: 13px; color: var(--user-secondary); }
+.ct-user-dashboard.ct-user-dashboard .cloudtix-workspace-stat > small { margin-top: 8px; font-size: 12px; color: var(--user-muted); }
+.ct-user-dashboard.ct-user-dashboard .cloudtix-workspace-guild-identity h2 { font-size: 16px; }
+.ct-user-dashboard.ct-user-dashboard .cloudtix-workspace-guild-meta { margin-top: 4px; font-size: 12px; color: var(--user-secondary); }
+.ct-user-dashboard.ct-user-dashboard .cloudtix-workspace-guild-stats { gap: 16px; }
+.ct-user-dashboard:has(.cloudtix-workspace-server-overview) .cloudtix-workspace-guild-stats { display: none; }
+.ct-user-dashboard .cloudtix-workspace-guild-stats span { font-size: 12px; }
+.ct-user-dashboard.ct-user-dashboard .ct-nav-link-copy small { color: var(--user-muted); font-size: 11px; }
+.ct-user-dashboard.ct-user-dashboard .cloudtix-workspace-top-label { font-size: 13px; color: var(--user-secondary); }
+
+/* 6. Layout: the activity graph leads; module configuration keeps its structure. */
+.ct-user-dashboard.ct-user-dashboard .ct-overview-activity { grid-template-columns: minmax(0, 2fr) minmax(240px, 1fr); }
+.ct-user-dashboard .ct-overview-grid + .ct-overview-grid { margin-top: 24px; }
+.ct-user-dashboard.ct-user-dashboard .cloudtix-workspace-guild-header { padding: 16px 20px; gap: 16px; }
+.ct-user-dashboard .ct-card-heading { gap: 16px; margin-bottom: 20px; }
+.ct-user-dashboard .ct-card-heading p { margin-top: 4px; color: var(--user-secondary); font-size: 13px; }
+.ct-user-dashboard.ct-user-dashboard .ct-server-selection { gap: 24px; }
+.ct-user-dashboard.ct-user-dashboard .ct-server-search { width: min(100%, 400px); justify-self: start; min-height: 40px; padding: 8px 12px; background: var(--user-card); border-color: var(--user-line); }
+.ct-user-dashboard.ct-user-dashboard .ct-server-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap: 16px; }
+.ct-user-dashboard.ct-user-dashboard .ct-server-tile { min-height: 88px; padding: 16px; gap: 12px; }
+.ct-user-dashboard.ct-user-dashboard .ct-server-avatar :is(img,b) { width: 44px; height: 44px; border-radius: 12px; }
+.ct-user-dashboard.ct-user-dashboard .ct-server-copy h3 { font-size: 15px; }
+.ct-user-dashboard.ct-user-dashboard .ct-server-copy p { margin-top: 4px; font-size: 12px; color: var(--user-secondary); }
+.ct-user-dashboard.ct-user-dashboard .ct-server-divider { font-size: 13px; color: var(--user-secondary); }
+.ct-user-dashboard.ct-user-dashboard .ct-server-divider::after { background: var(--user-line); }
+.ct-user-dashboard.ct-user-dashboard .ct-server-search input { background: transparent; color: var(--user-text); }
+
+/* 7. Details: panels 16, controls 8; no broad resets of previews or switches. */
+.ct-user-dashboard.ct-user-dashboard :is(.ct-overview-card,.cloudtix-settings-card,.cloudtix-workspace-card,.cloudtix-settings-metrics > div,.cloudtix-workspace-stat,.ct-server-tile,[data-snow-surface]) { border-radius: 16px; }
+.ct-user-dashboard.ct-user-dashboard :is(.ct-server-search,.cloudtix-workspace-nav-search,.cloudtix-workspace-server-switch,.cloudtix-workspace-guild-header,.cloudtix-workspace-note) { border-radius: 12px; }
+.ct-user-dashboard.ct-user-dashboard :is(.cloudtix-workspace-action,.ct-tab-primary-button) {
+  min-height: 40px; padding: 10px 16px; gap: 8px; border: 1px solid var(--user-action);
+  border-radius: 8px; background: var(--user-action); color: var(--user-action-text);
+  font-size: 13px; font-weight: 500; line-height: 20px; box-shadow: none;
+  transition: background-color 150ms var(--user-ease), border-color 150ms var(--user-ease), opacity 150ms var(--user-ease);
+}
+.ct-user-dashboard.ct-user-dashboard .cloudtix-workspace-action.is-secondary { background: var(--user-raised); border-color: var(--user-line); color: var(--user-text); }
+.ct-user-dashboard.ct-user-dashboard .cloudtix-workspace-segmented { border-color: var(--user-line); border-radius: 10px; background: var(--user-sidebar); padding: 4px; gap: 4px; }
+.ct-user-dashboard.ct-user-dashboard .cloudtix-workspace-segmented button { min-height: 32px; border-radius: 6px; padding: 6px 12px; color: var(--user-secondary); font-size: 12px; }
+.ct-user-dashboard.ct-user-dashboard .cloudtix-workspace-segmented button[aria-pressed="true"] { background: var(--user-raised); color: var(--user-text); box-shadow: none; }
+.ct-user-dashboard.ct-user-dashboard .cloudtix-workspace-main :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="file"]),textarea,select,[data-website-select-trigger]) {
+  border-color: var(--user-line); border-radius: 8px; color: var(--user-text);
+  font-size: 14px; line-height: 20px;
+}
+.ct-user-dashboard.ct-user-dashboard .cloudtix-workspace-main :is(input,textarea)::placeholder { color: var(--user-muted); opacity: 1; }
+.ct-user-dashboard.ct-user-dashboard .cloudtix-workspace-main :is(table) { font-size: 13px; }
+.ct-user-dashboard.ct-user-dashboard .cloudtix-workspace-main th { padding-block: 12px; color: var(--user-secondary); font-size: 12px; font-weight: 500; letter-spacing: 0; text-transform: none; }
+.ct-user-dashboard.ct-user-dashboard .cloudtix-workspace-main td { padding-block: 12px; }
+.ct-user-dashboard.ct-user-dashboard :is(.ct-tab-primary-button,.cloudtix-workspace-action):hover:not(:disabled) { transform: none; filter: none; opacity: .88; }
+.ct-user-dashboard.ct-user-dashboard :is(a,button,input,textarea,select,[data-website-select-trigger]):focus-visible { outline: 2px solid var(--user-text); outline-offset: 3px; }
+.ct-user-dashboard .ct-overview-activity svg text { fill: var(--user-muted); letter-spacing: 0; font-variant-numeric: tabular-nums; }
+.ct-user-dashboard.ct-user-dashboard .ct-overview-activity svg[role="img"] { min-height: 240px; }
+.ct-user-dashboard.ct-user-dashboard .ct-overview-activity svg[role="img"] path[fill="none"] { filter: none; }
+.ct-user-dashboard.ct-user-dashboard .cloudtix-workspace-progress-track { background: var(--user-raised); }
+.ct-user-dashboard.ct-user-dashboard .cloudtix-workspace-progress-track > div { background: var(--user-text); }
+
+/* 8–9. Real server data is the visual. Keep Cloudy/snow and useful feedback. */
+.ct-user-dashboard.ct-user-dashboard .ct-server-tile { transition: background-color 150ms var(--user-ease), border-color 150ms var(--user-ease); }
+.ct-user-dashboard.ct-user-dashboard .ct-server-tile:hover { transform: none; background: var(--user-raised); border-color: var(--user-muted); }
+.ct-user-dashboard .cloudtix-workspace-main .transition-all { transition-property: color, background-color, border-color, opacity, transform; transition-duration: 160ms; }
+.ct-user-dashboard .cloudtix-workspace-main [class*="hover:scale"]:hover { transform: none; }
+.ct-user-dashboard .mono-hero .mono-sculpture,
+.ct-user-dashboard .mono-feature-mark { display: none; }
+.ct-user-dashboard.ct-user-dashboard .mono-hero { grid-template-columns: minmax(0, 1fr); padding: 24px; min-height: 0; }
+.ct-user-dashboard.ct-user-dashboard .mono-topbar { background: var(--user-page); border-color: var(--user-line); }
+.ct-user-dashboard.ct-user-dashboard .mono-eyebrow { text-transform: none; letter-spacing: 0; }
+.ct-user-dashboard.ct-user-dashboard .mono-nav-link { min-height: 36px; }
+
+/* Collapse and touch layout retain the existing navigation behavior. */
+@media (min-width: 1024px) {
+  .ct-user-dashboard.ct-user-dashboard.is-nav-collapsed .cloudtix-workspace-navigation { width: 76px; }
+  .ct-user-dashboard.ct-user-dashboard.is-nav-collapsed .cloudtix-workspace-frame { padding-left: 76px; }
+  .ct-user-dashboard .cloudtix-workspace-navigation.is-collapsed .ct-nav-header { padding: 12px 8px; }
+  .ct-user-dashboard .cloudtix-workspace-navigation.is-collapsed .cloudtix-workspace-nav-footer { padding: 12px 8px; }
+}
+@media (max-width: 1100px) {
+  .ct-user-dashboard.ct-user-dashboard .ct-overview-activity { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 1023px) {
+  .ct-user-dashboard.ct-user-dashboard .cloudtix-workspace-frame { padding-left: 0; }
+  .ct-user-dashboard.ct-user-dashboard .cloudtix-workspace-navigation { width: min(320px, calc(100vw - 48px)); }
+  .ct-user-dashboard.ct-user-dashboard .ct-workspace-nav-row .cloudtix-workspace-nav-link { min-height: 44px; }
+}
+@media (max-width: 760px) {
+  .ct-user-dashboard.ct-user-dashboard :is(.cloudtix-workspace-main,.mono-main) { padding: 20px 16px; }
+  .ct-user-dashboard.ct-user-dashboard .dashboard-topbar.dashboard-topbar { padding-inline: 16px; }
+  .ct-user-dashboard.ct-user-dashboard :is(.ct-overview-card,.cloudtix-settings-card) { padding: 20px; }
+  .ct-user-dashboard.ct-user-dashboard :is(.cloudtix-settings-grid,.ct-overview-grid) { gap: 16px; }
+  .ct-user-dashboard.ct-user-dashboard :is(.ct-tab-primary-button,.cloudtix-workspace-action) { min-height: 44px; }
+}
+
+/* Menus rendered through portals are explicitly opted in by the user shell. */
+body:has([data-user-dashboard="true"]) .ct-user-popover {
+  background: var(--theme-panel, #19191b); border: 1px solid var(--theme-line, #303034);
+  border-radius: 12px; box-shadow: 0 12px 32px #0003; backdrop-filter: none;
+}
+body:has([data-user-dashboard="true"]) .ct-user-popover :is(p,a,button,span) { letter-spacing: 0; text-transform: none; font-weight: 500; }
+body:has([data-user-dashboard="true"]) .ct-user-popover :is(p,a,button) { font-size: 13px; }

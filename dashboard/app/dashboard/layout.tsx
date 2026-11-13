@@ -62,6 +62,7 @@ import { isMonochromeGuildPath } from "@/lib/monochrome-workspace";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { DiscordIdInspector } from "@/components/dashboard/discord-id-inspector";
 import { CoinBadge, CoinPanel } from "@/components/coins/coin-panel";
+import "@/components/dashboard/user-workspace.css";
 
 export default function DashboardLayout({
   children,
@@ -354,7 +355,7 @@ export default function DashboardLayout({
 
   return (
     <CloudyDashboardMotion userId={sessionUserId} authenticated={status === "authenticated"} guildId={currentGuildId} readyGuildId={sidebarGuild?.id}>
-    <div className={cn("user-dashboard-theme min-h-screen bg-[#0b0b0b] text-slate-200", isAdminRoute ? "cloudtix-admin-shell" : "cloudtix-workspace-shell", !isAdminRoute && navigationCollapsed && "is-nav-collapsed")}>
+    <div data-user-dashboard={!isAdminRoute ? "true" : undefined} className={cn("user-dashboard-theme min-h-screen bg-[#0b0b0b] text-slate-200", isAdminRoute ? "cloudtix-admin-shell" : "cloudtix-workspace-shell ct-user-dashboard", !isAdminRoute && navigationCollapsed && "is-nav-collapsed")}>
       <DashboardDetailsMotion />
       <RoleImpactReviewHost />
       <DiscordIdInspector />
@@ -430,16 +431,16 @@ export default function DashboardLayout({
                 width={320}
                 minHeight={0}
                 maxHeight={420}
-                className="rounded-[24px] border border-white/[.1] bg-[#0d0d0d]/92 shadow-[0_24px_70px_rgba(0,0,0,.6)] backdrop-blur-3xl animate-in fade-in zoom-in-95 duration-200 origin-top-right"
+                className={cn("rounded-[24px] border border-white/[.1] bg-[#0d0d0d]/92 shadow-[0_24px_70px_rgba(0,0,0,.6)] backdrop-blur-3xl animate-in fade-in zoom-in-95 duration-200 origin-top-right", !isAdminRoute && "ct-user-popover")}
               >
                 <div className="overflow-y-auto p-4">
                     <div className="flex items-center justify-between mb-4 border-b border-white/5 pb-2">
-                      <p className="text-[10px] font-black text-slate-500 uppercase tracking-[0.2em]">Broadcast Metrics</p>
+                      <p className="text-[10px] font-black text-slate-500 uppercase tracking-[0.2em]">{isAdminRoute ? "Broadcast Metrics" : language === "de" ? "Benachrichtigungen" : "Notifications"}</p>
                       <button 
                         onClick={() => setGlobalNotification(null)}
                         className="text-[10px] font-bold text-blue-500/60 hover:text-blue-500 transition-colors uppercase"
                       >
-                        Clear
+                        {isAdminRoute ? "Clear" : language === "de" ? "Ausblenden" : "Dismiss"}
                       </button>
                     </div>
                     
@@ -459,7 +460,7 @@ export default function DashboardLayout({
                       <div className="bg-blue-500/5 border border-blue-500/10 rounded-2xl p-4">
                         <div className="flex items-center gap-2 mb-2">
                           <Sparkles className="h-3 w-3 text-blue-500" />
-                          <span className="text-[10px] font-black uppercase text-blue-500 tracking-widest">System Broadcast</span>
+                          <span className="text-[10px] font-black uppercase text-blue-500 tracking-widest">{isAdminRoute ? "System Broadcast" : language === "de" ? "Systemnachricht" : "System message"}</span>
                         </div>
                         <p className="text-xs font-medium text-slate-300 leading-relaxed">
                           {globalNotification}
@@ -470,8 +471,8 @@ export default function DashboardLayout({
                         <div className="h-10 w-10 rounded-full bg-slate-800 flex items-center justify-center mb-3">
                           <Bell className="h-5 w-5 text-slate-600" />
                         </div>
-                        <p className="text-xs font-bold text-slate-500">No active broadcasts</p>
-                        <p className="text-[10px] font-medium text-slate-600 mt-1 uppercase tracking-widest">Everything is operating normally</p>
+                        <p className="text-xs font-bold text-slate-500">{isAdminRoute ? "No active broadcasts" : language === "de" ? "Keine neuen Benachrichtigungen" : "No new notifications"}</p>
+                        {isAdminRoute && <p className="text-[10px] font-medium text-slate-600 mt-1 uppercase tracking-widest">Everything is operating normally</p>}
                       </div>
                     ) : null}
                 </div>
@@ -535,7 +536,7 @@ export default function DashboardLayout({
                 width={224}
                 minHeight={0}
                 maxHeight={420}
-                className="rounded-[24px] border border-white/[.1] bg-[#0d0d0d]/92 shadow-[0_24px_70px_rgba(0,0,0,.6)] backdrop-blur-3xl animate-in fade-in zoom-in-95 duration-200 origin-top-right"
+                className={cn("rounded-[24px] border border-white/[.1] bg-[#0d0d0d]/92 shadow-[0_24px_70px_rgba(0,0,0,.6)] backdrop-blur-3xl animate-in fade-in zoom-in-95 duration-200 origin-top-right", !isAdminRoute && "ct-user-popover")}
               >
                 <div className="overflow-y-auto p-2">
                     <div className="px-4 py-3 border-b border-white/5 mb-2">

@@ -1,7 +1,6 @@
 "use client";
 import React, { useEffect, useId, useRef, useState } from "react";
 import Link from "next/link";
-import { MonochromeSculpture } from "./monochrome-motion";
 import {
   Activity,
   ArrowDownRight,
@@ -172,21 +171,13 @@ export function MonochromeOverview({
         <>
           <section className="mono-hero">
             <div>
-              <p className="mono-eyebrow">
-                <span />
-                {s("DEIN RAUM FÜR GROSSE IDEEN", "A SPACE FOR BIG IDEAS")}
-              </p>
               <h1>
-                {s("Dein Server.", "Your server.")}
-                <br />
-                <span>{s("Klarer gedacht.", "In focus.")}</span>
+                {s("Serverübersicht", "Server overview")}
               </h1>
               <p className="mono-hero-copy">
-                {s("Willkommen zurück", "Welcome back")}
-                {userName ? `, ${userName}` : ""}.<br />
                 {s(
-                  "Ein Ort für deinen Server. Bereit für das, was kommt.",
-                  "One place for your server. Ready for what’s next.",
+                  "Aktivität, Module und Einstellungen deines Servers im Überblick.",
+                  "Your server’s activity, modules and settings at a glance.",
                 )}
               </p>
               <button
@@ -197,7 +188,6 @@ export function MonochromeOverview({
                 <ArrowUpRight size={16} />
               </button>
             </div>
-            <MonochromeSculpture />
             <span className="mono-hero-index">01 / WORKSPACE</span>
           </section>
           <section

@@ -1,10 +1,11 @@
 "use client";
 
-import { useWebsiteLocale } from "@/lib/i18n/locale";
+import { useWebsiteLocale, websiteLocale } from "@/lib/i18n/locale";
+import { useLanguage } from "@/lib/i18n/LanguageContext";
 import { useMemo, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { Crown, ExternalLink, Search } from "lucide-react";
+import { ArrowRight, Crown, ExternalLink, Search, X } from "lucide-react";
 import { compareGuildMembers } from "@/lib/guild-sorting";
 
 export interface GuildEntry {
@@ -25,6 +26,7 @@ function ServerCard({
   guild: GuildEntry;
   inviteUrl: string;
 }) {
+  const { language } = useLanguage();
   const src = guild.icon
     ? /^https?:\/\//i.test(guild.icon)
       ? guild.icon
@@ -46,7 +48,9 @@ function ServerCard({
         </h3>
         <p>
           {guild.hasBot ? (
-            "Bot aktiv · Server verwalten"
+            guild.memberCount !== null
+              ? `${guild.memberCount.toLocaleString(websiteLocale())} ${language === "de" ? "Mitglieder" : "members"}`
+              : language === "de" ? "Server verwalten" : "Manage server"
           ) : (
             <>
               <ExternalLink size={12} />
@@ -62,6 +66,7 @@ function ServerCard({
           aria-label={guild.premiumFrozen ? "Premium pausiert" : "Premium"}
         />
       )}
+      <ArrowRight size={16} className="ct-server-open" aria-hidden="true" />
     </>
   );
   return guild.hasBot ? (
@@ -98,6 +103,7 @@ export function GuildGrid({
   inviteUrl: string;
 }) {
   useWebsiteLocale();
+  const { language } = useLanguage();
   const [query, setQuery] = useState("");
   const normalize = (value: string) =>
     value.normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase();
@@ -113,14 +119,14 @@ export function GuildGrid({
         )
         .sort(compareGuildMembers);
     return [
-      { title: "BOT INSTALLIERT", entries: filter(connected), online: true },
+      { title: language === "de" ? "Mit CloudTIX verbunden" : "Connected to CloudTIX", entries: filter(connected), online: true },
       {
-        title: "BOT NICHT INSTALLIERT · KLICKEN ZUM HINZUFÜGEN",
+        title: language === "de" ? "CloudTIX hinzufügen" : "Add CloudTIX",
         entries: filter(missing),
         online: false,
       },
     ];
-  }, [connected, missing, query]);
+  }, [connected, missing, query, language]);
   return (
     <div className="ct-server-selection">
       <label className="ct-server-search">
@@ -137,7 +143,7 @@ export function GuildGrid({
             onClick={() => setQuery("")}
             aria-label="Suche löschen"
           >
-            ×
+            <X size={16} />
           </button>
         )}
       </label>

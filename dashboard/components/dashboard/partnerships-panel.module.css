@@ -106,3 +106,16 @@
 @media (max-width: 1000px) { .header { align-items: flex-start; flex-direction: column; } .configGrid { grid-template-columns: 1fr; } .requestGrid, .partnerGrid { grid-template-columns: 1fr; } }
 @media (max-width: 600px) { .root { gap: 18px; padding-top: 0; } .header { gap: 19px; } .headerActions { width: 100%; justify-content: space-between; } .root h1 { font-size: 35px; } .card { padding: 18px; border-radius: 19px; } .tabs { width: 100%; border-radius: 18px; } .root .tabs button { padding: 9px 11px; font-size: 11px; } .tabs svg { display: none; } .sectionHeading { align-items: flex-start; flex-wrap: wrap; } .sectionHeading > button { font-size: 11px; } .auditRow { flex-wrap: wrap; } .auditRow time { margin-left: 21px; width: 100%; } .requestCard { padding: 14px; } .requestCard footer { align-items: flex-start; } .modal { padding: 24px; } .formActions button { padding: 10px 12px; font-size: 12px; } }
 @media (max-width: 600px) and (prefers-reduced-motion: reduce) { .root button, .switchTrack, .switchTrack > span, .toggle > span, .toggle > span::before { transition: none; } .spin { animation: none; } }
+
+/* User dashboard craft pass; admin uses the original rules above. */
+:global(.ct-user-dashboard) .root { --partner-bg:var(--user-card); --partner-line:var(--user-line); --partner-muted:var(--user-secondary); max-width:none; padding:0 0 24px; color:var(--user-text); }
+:global(.ct-user-dashboard) .card { padding:24px; border-radius:16px; background:var(--user-card); border-color:var(--user-line); }
+:global(.ct-user-dashboard) .root button { border-radius:8px; font-weight:500; transition:background-color 150ms, border-color 150ms, opacity 150ms; }
+:global(.ct-user-dashboard) .root button:hover:not(:disabled) { transform:none; box-shadow:none; }
+:global(.ct-user-dashboard) .tabs { padding:4px; border-radius:12px; background:var(--user-sidebar); }
+:global(.ct-user-dashboard) .eyebrow { display:none; }
+:global(.ct-user-dashboard) .field { margin-top:24px; gap:8px; font-size:13px; font-weight:500; }
+:global(.ct-user-dashboard) .root :is(input,select) { border-radius:8px; background:var(--user-page); color:var(--user-text); }
+:global(.ct-user-dashboard) .root button.primary { background:var(--user-action); border-color:var(--user-action); color:var(--user-action-text); }
+:global(.ct-user-dashboard) .root .receiveSwitch { border-radius:12px; }
+@media(max-width:760px){:global(.ct-user-dashboard) .card{padding:20px}}

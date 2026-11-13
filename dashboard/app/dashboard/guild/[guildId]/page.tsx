@@ -153,17 +153,7 @@ export default function GuildOverviewPage(
       <CloudySetupCurtain guildId={params.guildId} onStart={openModules} />
       <header className="cloudtix-workspace-page-heading">
         <DashboardHeadingContent><div>
-          <p className="cloudtix-workspace-eyebrow">DEINE SERVERZENTRALE</p>
-          <h1>
-            Willkommen zurück
-            {session?.user?.name ? (
-              <>
-                , <span data-no-translate>{session.user.name}</span>
-              </>
-            ) : (
-              "."
-            )}
-          </h1>
+          <h1>Serverübersicht</h1>
           <p>Verwalte deine Community und behalte ihre Aktivität im Blick.</p>
         </div></DashboardHeadingContent>
         <div className="cloudtix-workspace-segmented">
@@ -198,13 +188,7 @@ export default function GuildOverviewPage(
                 <metric.icon size={18} />
                 <span>{metric.label}</span>
                 <strong>{metric.wert}</strong>
-                <small>
-                  {metric.label === "Kanäle"
-                    ? `${data.guild.category_count} Kategorien`
-                    : metric.label === "Bot beigetreten"
-                      ? "CloudTIX ist für dich da"
-                      : "Aktueller Serverstand"}
-                </small>
+                {metric.label === "Kanäle" && <small>{data.guild.category_count} Kategorien</small>}
               </div>
             ))}
           </section>

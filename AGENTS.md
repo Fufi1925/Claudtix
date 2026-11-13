@@ -114,6 +114,21 @@ Beispiel:
 - Diese Umgestaltung nicht erneut automatisch anwenden. Die zuvor ergänzte
   Musikbot-Verwaltung und alle anderen bestehenden Funktionen bleiben erhalten.
 
+# Nutzer-Dashboard mit unslop
+
+- Der Nutzer hat die neue Gestaltung ausdrücklich für das gesamte Nutzer-
+  Dashboard freigegeben. Das umfasst Serverauswahl, persönliche Tabs und alle
+  Servermodule. Admin-Dashboard und öffentliche Website bleiben ausgenommen.
+- Sicherung: `backup/user-dashboard-before-unslop-807cf8b4` auf GitHub. Das alte
+  Design nicht löschen oder die Sicherungsbranch auf spätere Stände verschieben.
+- Neue Gestaltungsregeln unter `ct-user-dashboard` beziehungsweise
+  `data-user-dashboard="true"` begrenzen. Auch CSS-Modul-Erweiterungen und
+  Portalmenüs müssen diese Grenze respektieren; keine globalen UI-Resets.
+- Bestehende Funktionen, Berechtigungen, Premium-Grenzen, Cloudy und die
+  Weihnachtsoption erhalten. Keine Bilder oder HTML-Vorschauen automatisch.
+- Gestaltung, Quellenangabe für unslop (CC BY 4.0) und Prüfgrenzen stehen in
+  `docs/user-dashboard-design.md`.
+
 # Optionales Weihnachtsdesign
 
 - Normal bleibt unverändert der Standard. Weihnachten ist eine ausdrückliche

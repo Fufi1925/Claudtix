@@ -308,9 +308,10 @@ function Workspace(props: Props) {
     <MotionConfig reducedMotion={motionEnabled ? "never" : "always"}>
       <div
         data-theme-fixed="monochrome"
+        data-user-dashboard="true"
         data-mono-dashboard={MONOCHROME_GUILD_ID}
         data-motion-paused={paused || undefined}
-        className={`mono-workspace user-dashboard-theme ${collapsed && !narrow ? "mono-collapsed" : ""}`}
+        className={`mono-workspace user-dashboard-theme ct-user-dashboard ${collapsed && !narrow ? "mono-collapsed" : ""}`}
       >
         <a className="mono-skip" href="#mono-main">
           {s("Zum Inhalt", "Skip to content")}

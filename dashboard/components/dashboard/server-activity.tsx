@@ -67,7 +67,7 @@ export function ServerActivity({
       : "In diesem Zeitraum wurde noch keine Aktivität erfasst.";
   return (
     <>
-      <div className="ct-overview-grid">
+      <div className="ct-overview-grid ct-overview-activity">
         <section className="ct-overview-card">
           <div className="ct-card-heading">
             <div>
@@ -98,8 +98,8 @@ export function ServerActivity({
           ) : data && total ? (
             <LineChart
               name="Erfasste Aktionen"
-              farbe="#9cace1"
-              hoehe={190}
+              farbe="var(--user-chart-accent, #9cace1)"
+              hoehe={280}
               daten={data.days.map((day, i) => ({
                 label: new Date(`${day}T00:00:00Z`).toLocaleDateString(
                   websiteLocale(),

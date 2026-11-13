@@ -74,3 +74,11 @@
   .sectionNav button { min-height: 42px; }
 }
 @media (prefers-reduced-motion: reduce) { .groupHeading > svg { transition: none; } }
+
+/* Ticket editor: quiet nested panels, with the existing tree and controls. */
+:global(.ct-user-dashboard) .layout { gap:24px; }
+:global(.ct-user-dashboard) .sidebar { border-color:var(--user-line); background:var(--user-sidebar); border-radius:16px; }
+:global(.ct-user-dashboard) .group { border-color:var(--user-line); border-radius:12px; background:var(--user-card); }
+:global(.ct-user-dashboard) .categoryCard { padding:16px; border-radius:12px; }
+:global(.ct-user-dashboard) .fieldsGrid { gap:24px; }
+:global(.ct-user-dashboard) .empty { min-height:240px; border-radius:16px; }
