@@ -261,4 +261,3 @@ Anti-Nuke-Hauptschalter und einzelne Schutzbereiche, direktes Wiedereinschalten,
 Fehler beim Speichern, englischer und heller Dialog sowie Handy-Abmessungen.
 Keine nativen Browser-Bestätigungen oder Browserfehler in diesem Testlauf.
 Die bestehenden Dashboard-Prüfungen einschließlich Backup-Dialog bleiben grün.
-
