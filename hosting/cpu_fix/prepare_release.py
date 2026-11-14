@@ -289,8 +289,10 @@ def historical_hashes(bases, files):
 FILES += ['bot/utils/verification_security.py']
 FILES += ['bot/api/routes/backup.py', 'bot/utils/backup_runner.py',
           'bot/utils/backup_fill.py', 'bot/utils/guild_backup.py', 'bot/utils/template_scan.py']
+FILES += ['bot/utils/team_update_copy.py']
 BASES += ['9376f20a4471718e9674c4cb9403eefae26cd418',
           '9507d96a945cf346d39fef8a00ad31f070f9fd5a']
+BASES += ['307f40a0b29bbfe7cd547669455a0e7087f8fcf9']
 
 def prepare(output):
     for base in BASES:subprocess.run(['git','cat-file','-e',base+'^{commit}'],cwd=ROOT,check=True)

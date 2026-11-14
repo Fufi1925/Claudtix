@@ -226,10 +226,65 @@ class RuntimeTests(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(channel.send.await_count,2)
             for call in channel.send.call_args_list:self.assertEqual(call.kwargs['allowed_mentions'].to_dict()['parse'],[])
             payload=str(channel.send.call_args_list[0].kwargs['view'].to_components())
-            self.assertIn('> **Creator:**',payload);self.assertIn('4 / 5',payload)
+            self.assertIn('**Creator:**',payload);self.assertIn('4 / 5',payload)
             self.assertIn('> Great support!',str(channel.send.call_args_list[1].kwargs['view'].to_components()))
         self.assertNotIn('Supporter:',str(public.send.call_args_list[0].kwargs['view'].to_components()))
         self.assertEqual(translate('Your feedback has been successfully submitted.','de'),'Dein Feedback wurde erfolgreich eingereicht.')
+
+    async def test_rating_card_public_fields_and_real_premium_banner_choice(self):
+        from cogs.commands.ticket_feedback import log_rating
+        from utils import banner_policy, premium_membership, guild_locale
+        ticket=dict(self.db.fetchone('SELECT * FROM open_tickets WHERE channel_id=123'))
+        ticket.update(closed_at='2026-10-08T14:17:00',closed_by_id=77)
+        prefs=settings.resolve({'rating_channel_id':'456','rating_public_channel_id':'789'})
+        private=SimpleNamespace(send=AsyncMock());public=SimpleNamespace(send=AsyncMock())
+        self.guild.get_channel=lambda cid:private if cid==456 else public
+        icons={key:f'<:ct_{key}:123456789012345678>' for key in ('neutral_statistics','neutral_member','neutral_clock','neutral_ticket','neutral_star','neutral_calendar','neutral_rating_4')}
+        with patch.object(premium_membership,'DB_PATH',os.path.join(self.temp.name,'premium.db')), \
+             patch.object(premium_membership,'_tester_access',return_value=False), \
+             patch.object(banner_policy,'_cache',{}),patch.object(banner_policy,'_generation',{}), \
+             patch.dict(guild_locale._languages,{42:'de'}), \
+             patch('utils.ticket_cards.load_collection',return_value=icons), \
+             patch('cogs.commands.ticket_feedback.load_collection',return_value=icons):
+            for premium, show, expected in [(False,True,True),(True,False,False),(True,True,True)]:
+                if premium:
+                    premium_membership.grant_server(42,'1',30,'admin')
+                    state=premium_membership.set_branding(42,show)
+                    banner_policy.invalidate(42,state)
+                private.send.reset_mock();public.send.reset_mock()
+                await log_rating(self.cog,ticket,prefs,4,[{'label':'Internal note','value':'PRIVATE ANSWER','public':False}])
+                self.assertEqual(public.send.await_count,1)
+                self.assertEqual(private.send.await_count,2)
+                payload=public.send.call_args.kwargs
+                view=payload['view'];wire=str(view.to_components())
+                self.assertEqual(view.to_components()[0]['accent_color'],0x737373)
+                self.assertIn('Eine neue Ticket-Bewertung',wire)
+                self.assertIn('2h 17m',wire);self.assertIn('4 / 5',wire)
+                self.assertIn('<@99>',wire);self.assertNotIn('<@77>',wire)
+                self.assertNotIn('PRIVATE ANSWER',wire);self.assertNotIn('T-42-',wire)
+                for key in ('neutral_statistics','neutral_member','neutral_clock','neutral_ticket','neutral_star','neutral_calendar','neutral_rating_4'):
+                    self.assertIn(icons[key],wire)
+                self.assertEqual('support-footer.gif' in wire,expected)
+                self.assertEqual([f.filename for f in payload['files']],['support-footer.gif'] if expected else [])
+                self.assertTrue(all(f.fp.closed for f in payload['files']))
+                self.assertEqual(payload['allowed_mentions'].to_dict()['parse'],[])
+                self.assertEqual(view._cloudtix_guild_id,42)
+                details=[x.content for x in view.walk_children() if hasattr(x,'content')][1]
+                self.assertNotIn('\n\n',details)
+                self.assertIn('PRIVATE ANSWER',str(private.send.call_args_list[1].kwargs['view'].to_components()))
+
+    async def test_rating_card_english_visibility_and_safe_category(self):
+        from utils.ticket_cards import rating_card
+        from utils import guild_locale
+        with patch.dict(guild_locale._languages,{42:'en'}):
+            view=rating_card(42,5,{'creator':'<@99>','supporter':'<@77>','duration':'31s','category':'House @everyone\n## Extra'},['duration','category'],1790000000,rating_emoji='★★★★★',show_banner=False)
+        wire=str(view.to_components())
+        self.assertIn('A new ticket rating',wire);self.assertIn('31s',wire)
+        self.assertIn('<t:1790000000:F>',wire)
+        self.assertNotIn('<@99>',wire);self.assertNotIn('<@77>',wire)
+        self.assertNotIn('@everyone',wire)
+        self.assertNotIn('support-footer.gif',wire)
+        self.assertEqual(len(view.to_components()[0]['components']),2)
 
     async def test_ticket_controls_and_existing_cards_remove_only_lock_buttons(self):
         import discord

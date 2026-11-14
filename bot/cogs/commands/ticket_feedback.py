@@ -4,7 +4,7 @@ import json
 import logging
 import re
 import time
-from datetime import datetime
+from datetime import datetime, timezone
 from types import SimpleNamespace
 
 import discord
@@ -12,7 +12,7 @@ import discord
 from utils import dm_preferences, guild_modules
 from utils.application_emojis import load_collection
 from utils.dm_i18n import translate
-from utils.emoji import CROSS, STAR
+from utils.emoji import CROSS
 from utils.ticket_cards import Panel, container
 
 log = logging.getLogger(__name__)
@@ -185,29 +185,46 @@ async def edit_feedback(cog, interaction, ticket, score, answers, message):
 
 async def log_rating(cog, ticket, settings, score, answers):
     from cogs.commands.ticket_workflow import send_answers
+    from utils import banner_policy
+    from utils.advertising_banner import FOOTER
+    from utils.ticket_cards import rating_card
     guild = cog.bot.get_guild(ticket['guild_id'])
     cat = cog.db.fetchone('SELECT name,panel_id FROM ticket_categories WHERE category_id=?', (ticket['category_db_id'],))
     created = datetime.fromisoformat(ticket['created_at'])
     closed = datetime.fromisoformat(ticket['closed_at'])
+    created = created.replace(tzinfo=timezone.utc) if created.tzinfo is None else created
+    closed = closed.replace(tzinfo=timezone.utc) if closed.tzinfo is None else closed
+    seconds = max(0, int((closed - created).total_seconds()))
+    duration = []
+    for unit, size in [('d', 86400), ('h', 3600), ('m', 60), ('s', 1)]:
+        value, seconds = divmod(seconds, size)
+        if value:
+            duration.append(f'{value}{unit}')
+        if len(duration) == 2:
+            break
     fields = {
-        'creator': f"<@{ticket['creator_id']}>", 'supporter': f"<@{ticket['closed_by_id']}>",
+        'creator': f"<@{ticket['creator_id']}>", 'supporter': f"<@{ticket['closed_by_id']}>" if ticket.get('closed_by_id') else '—',
         'case': f"T-{ticket['guild_id']}-{ticket['ticket_number']:04d}",
         'category': cat['name'] if cat else ticket.get('_category_name', 'Unknown'),
-        'panel': str(cat['panel_id']) if cat else 'Unknown', 'duration': str(closed - created),
+        'panel': str(cat['panel_id']) if cat else 'Unknown', 'duration': ' '.join(duration) or '0s',
     }
+    show_banner = await banner_policy.visible(ticket['guild_id'])
+    rated_at = int(time.time())
     for key, public in [('rating_channel_id', False), ('rating_public_channel_id', True)]:
         channel = guild.get_channel(int(settings[key])) if guild and settings[key] else None
         if not channel:
             continue
         visible = settings['rating_values'] if public else list(fields)
-        body = f"**Rating**\n> {rating_icon(score)} **{score} / 5**\n\n**Ticket details**\n" + '\n'.join(
-            f"> **{name.title()}:** {discord.utils.escape_markdown(fields[name])}" for name in visible if name in fields
-        )
+        files = [discord.File(FOOTER)] if show_banner else []
         try:
-            await channel.send(view=Panel(f'{STAR} Support feedback', body, tone='success'), allowed_mentions=discord.AllowedMentions.none())
+            await channel.send(view=rating_card(ticket['guild_id'], score, fields, visible, rated_at,
+                rating_emoji=rating_icon(score), show_banner=show_banner), files=files, allowed_mentions=discord.AllowedMentions.none())
             await send_answers(channel, 'Feedback form', [answer for answer in answers if not public or answer.get('public')], quoted=True)
         except discord.HTTPException:
             log.warning('Could not deliver ticket feedback to channel %s', channel.id)
+        finally:
+            for file in files:
+                file.close()
 
 
 async def submit_rating(cog, interaction, ticket, settings, score, answers, message=None):

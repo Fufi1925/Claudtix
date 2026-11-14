@@ -28,7 +28,7 @@ def defaults(action, language='en'):
     if action in ('uprank','downrank','join'): rows.append(('new', emoji.TICK, '{neu}'))
     if action == 'warn': rows.append(('warns', emoji.WARNING, '{anzahl}'))
     rows += [('reason', emoji.INFO, '{grund}'), ('signers', emoji.STAFF, '{unterschriften}'), ('date', emoji.TIME, '{datum}')]
-    body = '\n\n'.join(f'{icon} **{labels[key]}:** {value}' for key,icon,value in rows)
+    body = '\n'.join(f'{icon} **{labels[key]}:** {value}' for key,icon,value in rows)
     # DMs address the recipient and are maintained separately from public copy.
     dm = INTRO[language][action] + '\n\n' + body
     return {'title': TITLES[language][action], 'body': body, 'dm_body': dm}

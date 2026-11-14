@@ -1,6 +1,12 @@
 {
  "commits": [
   {
+   "commit": "307f40a0b29bbfe7cd547669455a0e7087f8fcf9",
+   "at": "1794669172",
+   "subject": "Dokumentationsabschluss für Bestätigungsdialoge bereinigen",
+   "body": "Überzählige Leerzeile am Dateiende der Dashboard-Designdokumentation entfernt. Funktionscode bleibt beim zuvor geprüften Stand der neuen Bestätigungsdialoge. Tester-Archiv vor diesem Commit um den veröffentlichten Änderungsbericht ergänzt.\n\nPrüfung: git diff --check erfolgreich. Keine Wiederholung der unveränderten Funktionsprüfungen erforderlich; Produktionsbuild und funktionaler Browserlauf für den Funktionsstand sind im vorherigen Bericht dokumentiert.\n\n```diff\n- Die Designdokumentation endete mit einer überzähligen Leerzeile.\n+ Der Dokumentationsabschluss ist bereinigt und die Whitespace-Prüfung erfolgreich.\n```"
+  },
+  {
    "commit": "833829f17b7dc42950f2208c8b7e3927d98233b7",
    "at": "1794669128",
    "subject": "Eigene Bestätigungsdialoge vor dem Ausschalten im Nutzer-Dashboard",

@@ -16,6 +16,7 @@ def test_all_event_cards_have_the_right_fields_in_both_languages(monkeypatch):
         for language in ('en','de'):
             for action in store.ACTIONS:
                 template = copy.defaults(action, language)
+                assert '\n\n' not in template['body']
                 body = store.render(template['body'], {'user':'<@101>', 'user_username':'alice', 'actor_details':'<@202> (`bob`)', 'alt':'<@&301>', 'neu':'<@&302>', 'grund':'Our {server} stays literal.', 'unterschriften':'<@202>, <@203>', 'datum':'<t:1792410000:F>', 'anzahl':'3'})
                 card = TeamUpdateCard(template['title'], body, language=language, accent=0x5865f2)
                 payload = card.to_components()
@@ -123,6 +124,18 @@ def test_legacy_defaults_upgrade_per_field_without_replacing_custom_copy_or_manu
     custom = copy.defaults('uprank','en')['body'].replace(emoji.PARTNER_BADGE, '<a:cloudy_on_duty:123456789012345678>')
     assert store.template_copy('uprank','body',custom,'de') == custom
     assert store.template_copy('uprank','dm_body','','de') == ''
+
+
+def test_spacious_stock_templates_become_compact_but_custom_spacing_stays():
+    for action in store.ACTIONS:
+        for language in ('en','de'):
+            current=copy.defaults(action,language)
+            old_body=current['body'].replace('\n','\n\n')
+            old_dm=current['dm_body'].split('\n\n',1)[0]+'\n\n'+old_body
+            assert store.template_copy(action,'body',old_body,language)==current['body']
+            assert store.template_copy(action,'dm_body',old_dm,language)==current['dm_body']
+    custom='Our message\n\nThis spacing was chosen by the server.'
+    assert store.template_copy('uprank','body',custom,'de')==custom
 
 
 def test_saved_custom_template_and_disabled_dm_survive_language_changes(tmp_path, monkeypatch):
