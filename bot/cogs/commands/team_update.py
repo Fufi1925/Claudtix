@@ -98,6 +98,11 @@ class TeamUpdate(commands.Cog):
     def __init__(self, bot):
         self.bot = bot
 
+    async def _reply(self, interaction, text, *, ephemeral=True):
+        if interaction.response.is_done():
+            return await interaction.edit_original_response(content=text, allowed_mentions=discord.AllowedMentions.none())
+        return await interaction.response.send_message(text, ephemeral=ephemeral, allowed_mentions=discord.AllowedMentions.none())
+
     # ── Gemeinsame Vorpruefung ───────────────────────────────────────
 
     async def _prepare(self, interaction: discord.Interaction, grund: str):
@@ -109,15 +114,26 @@ class TeamUpdate(commands.Cog):
         """
         guild = interaction.guild
         if guild is None:
-            await interaction.response.send_message(
+            await self._reply(interaction,
                 f"{CROSS} Das geht nur auf einem Server.", ephemeral=True
             )
             return None
 
+        # Acknowledge before any database/premium lookup can consume the
+        # three-second initial-response deadline. Validation edits this reply.
+        if not interaction.response.is_done():
+            try:
+                await interaction.response.defer(ephemeral=True, thinking=True)
+            except discord.NotFound as exc:
+                if exc.code != 10062:
+                    raise
+                logger.warning('Team interaction expired before acknowledgement; no team action executed')
+                return None
+
         settings = await store.get_settings(guild.id)
 
         if not settings.get("enabled"):
-            await interaction.response.send_message(
+            await self._reply(interaction,
                 f"{WARNING} Das Team-Update ist auf diesem Server noch aus.\n"
                 "Ein Admin kann es im Dashboard unter »Team-Update« "
                 "einschalten.",
@@ -126,7 +142,7 @@ class TeamUpdate(commands.Cog):
             return None
 
         if not store.may_use(settings, interaction.user):
-            await interaction.response.send_message(
+            await self._reply(interaction,
                 f"{CROSS} Du darfst die Team-Befehle nicht benutzen.\n"
                 "Wer sie benutzen darf, steht im Dashboard.",
                 ephemeral=True,
@@ -136,7 +152,7 @@ class TeamUpdate(commands.Cog):
         kanal_id = getattr(interaction.channel, "id", 0)
         if not store.may_run_here(settings, kanal_id):
             erlaubt = settings.get("command_channel_id")
-            await interaction.response.send_message(
+            await self._reply(interaction,
                 f"{CROSS} Die Team-Befehle sind hier nicht freigegeben — "
                 f"bitte in <#{erlaubt}>.",
                 ephemeral=True,
@@ -144,7 +160,7 @@ class TeamUpdate(commands.Cog):
             return None
 
         if settings.get("require_reason") and not (grund or "").strip():
-            await interaction.response.send_message(
+            await self._reply(interaction,
                 f"{CROSS} Für diese Aktion ist ein Grund Pflicht.",
                 ephemeral=True,
             )
@@ -298,17 +314,17 @@ class TeamUpdate(commands.Cog):
 
         hindernis = self._check_hierarchy(interaction, ziel)
         if hindernis:
-            return await interaction.response.send_message(
+            return await self._reply(interaction,
                 f"{CROSS} {hindernis}", ephemeral=True
             )
 
         if neue is not None and alte is not None and neue.id == alte.id:
-            return await interaction.response.send_message(
+            return await self._reply(interaction,
                 f"{CROSS} Alte und neue Rolle sind dieselbe — das ändert nichts.",
                 ephemeral=True,
             )
         if neue is None and alte is None:
-            return await interaction.response.send_message(
+            return await self._reply(interaction,
                 f"{CROSS} Ohne Rolle gibt es nichts zu tun.", ephemeral=True
             )
 
@@ -321,11 +337,9 @@ class TeamUpdate(commands.Cog):
                 continue
             hindernis = service._blocked(interaction.guild, rolle)
             if hindernis:
-                return await interaction.response.send_message(
+                return await self._reply(interaction,
                     f"{CROSS} {hindernis}", ephemeral=True
                 )
-
-        await interaction.response.defer(ephemeral=True, thinking=True)
 
         ergebnis = await service.run_action(
             self.bot, interaction.guild, ziel, aktion,
@@ -367,20 +381,18 @@ class TeamUpdate(commands.Cog):
 
         hindernis = self._check_hierarchy(interaction, user)
         if hindernis:
-            return await interaction.response.send_message(
+            return await self._reply(interaction,
                 f"{CROSS} {hindernis}", ephemeral=True
             )
 
         rollen = service.team_roles_of(interaction.guild, user, settings)
         if not rollen:
-            return await interaction.response.send_message(
+            return await self._reply(interaction,
                 f"{WARNING} **{user.display_name}** hat keine der eingestellten "
                 "Teamrollen.\nWelche das sind, legt das Dashboard fest "
                 "(»Rollen, die zum Team gehören«).",
                 ephemeral=True,
             )
-
-        await interaction.response.defer(ephemeral=True, thinking=True)
 
         ergebnis = await service.run_action(
             self.bot, interaction.guild, user, store.ACTION_KICK,
@@ -424,11 +436,9 @@ class TeamUpdate(commands.Cog):
 
         hindernis = self._check_hierarchy(interaction, user)
         if hindernis:
-            return await interaction.response.send_message(
+            return await self._reply(interaction,
                 f"{CROSS} {hindernis}", ephemeral=True
             )
-
-        await interaction.response.defer(ephemeral=True, thinking=True)
 
         ergebnis = await service.run_action(
             self.bot, interaction.guild, user, store.ACTION_WARN,
@@ -474,17 +484,15 @@ class TeamUpdate(commands.Cog):
 
         hindernis = self._check_hierarchy(interaction, user)
         if hindernis:
-            return await interaction.response.send_message(
+            return await self._reply(interaction,
                 f"{CROSS} {hindernis}", ephemeral=True
             )
 
         hindernis = service._blocked(interaction.guild, rolle)
         if hindernis:
-            return await interaction.response.send_message(
+            return await self._reply(interaction,
                 f"{CROSS} {hindernis}", ephemeral=True
             )
-
-        await interaction.response.defer(ephemeral=True, thinking=True)
 
         ergebnis = await service.run_action(
             self.bot, interaction.guild, user, store.ACTION_JOIN,
@@ -510,6 +518,6 @@ class TeamUpdate(commands.Cog):
             if interaction.response.is_done():
                 await interaction.followup.send(text, ephemeral=True)
             else:
-                await interaction.response.send_message(text, ephemeral=True)
+                await self._reply(interaction,text, ephemeral=True)
         except discord.HTTPException:
             pass

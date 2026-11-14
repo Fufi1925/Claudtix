@@ -637,6 +637,9 @@ class universitybot(commands.AutoShardedBot):
         from utils.owner_voice import handle_message as handle_owner_voice
         if await handle_owner_voice(message, self):
             return
+        from utils.slash_sync import handle_message as handle_slash_sync
+        if await handle_slash_sync(message, self):
+            return
         from utils.private_shift_reset import handle_message as handle_shift_reset
         if await handle_shift_reset(message, self):
             return
