@@ -230,6 +230,8 @@ CPU_FILES.update(['bot/utils/absence_roles.py', 'bot/utils/absence_views.py', 'b
 CPU_FILES.update(['bot/utils/absence_special_store.py', 'bot/utils/absence_special_views.py', 'bot/utils/absence_special_delivery.py'])
 
 CPU_FILES.add('bot/utils/verification_security.py')
+CPU_FILES.update(['bot/api/routes/backup.py', 'bot/utils/backup_runner.py',
+                  'bot/utils/backup_fill.py', 'bot/utils/guild_backup.py', 'bot/utils/template_scan.py'])
 
 def cpu_apply_bytes(project, payload, expected):
     if hashlib.sha256(payload).hexdigest()!=expected:raise ValueError('CPU-Update-Pruefsumme falsch.')
