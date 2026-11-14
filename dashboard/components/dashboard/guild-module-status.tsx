@@ -6,12 +6,15 @@ import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { api } from "@/lib/api";
 import { DashboardToggle } from "@/components/ui/dashboard-toggle";
+import { useDashboardConfirmation } from "@/components/dashboard/dashboard-confirmation";
 import { useLanguage } from "@/lib/i18n/LanguageContext";
 import { GUILD_MODULE_LABELS_DE, GUILD_MODULE_LABELS_EN, guildModuleFromPath } from "@/lib/guild-modules";
 
 export function GuildModuleStatus({ guildId, initialStates, children }: { guildId: string; initialStates?: Record<string, boolean>; children: React.ReactNode }) {
   const pathname = usePathname();
   const { language } = useLanguage();
+  const confirm = useDashboardConfirmation();
+  const toggling = useRef(false);
   const moduleKey = useMemo(() => guildModuleFromPath(pathname, guildId), [pathname, guildId]);
   const english = language === "en";
   const label = moduleKey ? (english ? GUILD_MODULE_LABELS_EN : GUILD_MODULE_LABELS_DE)[moduleKey] : "";
@@ -88,14 +91,20 @@ export function GuildModuleStatus({ guildId, initialStates, children }: { guildI
   }, [guildId, moduleKey]);
 
   const toggle = async () => {
-    if (!moduleKey) return;
+    if (!moduleKey || toggling.current) return;
     if (loadError) {
       setRevision(value => value + 1);
       return;
     }
     const next = !currentEnabled;
-    setSaving(true);
+    toggling.current = true;
     try {
+      if (!next && !await confirm({
+        title: english ? `Disable ${label}?` : `${label} ausschalten?`,
+        message: english ? "This module will stop running on this server. Your saved settings will remain, and you can enable it again at any time." : "Dieses Modul wird auf diesem Server nicht mehr ausgeführt. Deine gespeicherten Einstellungen bleiben erhalten. Du kannst es jederzeit wieder einschalten.",
+        confirmLabel: english ? "Disable" : "Ausschalten",
+      })) return;
+      setSaving(true);
       const data = await api.setGuildModuleState(guildId, moduleKey, next);
       setEnabled(data.enabled);
       window.dispatchEvent(new CustomEvent("guild-module-state", {
@@ -107,6 +116,7 @@ export function GuildModuleStatus({ guildId, initialStates, children }: { guildI
     } catch (error: any) {
       toast.error(error?.message || (english ? "The module status could not be saved." : "Modulstatus konnte nicht gespeichert werden."));
     } finally {
+      toggling.current = false;
       setSaving(false);
     }
   };

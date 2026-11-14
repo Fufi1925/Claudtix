@@ -227,3 +227,38 @@ abschließender Produktionsbuild einschließlich TypeScript und `git diff --chec
 bestehen. Keine Produktionsschreibvorgänge, echte OAuth-, Zahlungs- oder
 Moderationsläufe durchgeführt; eingeschränkte Owner-/Dialog-/Katalogzustände
 sind weiterhin nicht vollständig funktional abgedeckt. Keine Bild-/HTML-Exporte.
+# Bestätigung beim Ausschalten (14. November 2026)
+
+Die Modulschalter oben in den Nutzer-Dashboard-Tabs fragen vor dem Ausschalten
+mit einem eigenen grauen Dialog nach. Anti-Nuke verwendet denselben Dialog
+für seinen Hauptschalter und einzelne Schutzbereiche. Erst „Ausschalten“ löst
+die bestehende API-Aktion aus. Einschalten bleibt direkt möglich.
+
+Der native modale Dialog zeigt die betroffene Funktion und die Folgen, setzt
+den Fokus zunächst auf „Abbrechen“ und hält die Tastatur im Pop-up. Abbrechen,
+Schließen, Escape, ein Klick auf den Hintergrund oder ein Routenwechsel
+verwerfen die angefragte Änderung. Der Schalter bleibt bis zum erfolgreichen
+Speichern im bestätigten Zustand. Gleichzeitige Doppelaufrufe werden gesperrt.
+Ein fehlgeschlagener Speicheraufruf zeigt den bestehenden Fehlerhinweis und
+schaltet die Funktion nicht in der Oberfläche aus.
+
+Der Bestätigungs-Provider umfasst auch das besondere Server-Dashboard, bleibt
+im Admin-Dashboard deaktiviert und verändert keine öffentlichen Seiten. Er
+liegt außerhalb der Tab-Frames; `GuildModuleStatus` bleibt weiterhin außerhalb
+des mit dem Pfad neu aufgebauten `GuildTabFrame`. Die bestehenden gemeinsamen
+`usePanel`-Bestätigungsfragen im Nutzer-Dashboard benutzen ebenfalls den Dialog;
+ohne diesen Provider bleibt ihr bisheriges Verhalten bestehen.
+
+Deutsch/Englisch, Hell/Dunkel, begrenzte Höhe und schmale Displays werden
+berücksichtigt. Der Dialog liegt in der nativen Modalebene über Sidebar und
+anderen Bedienelementen. Es wurden keine Bilder oder HTML-Vorschauen erstellt.
+
+Geprüft: Next.js-Produktionsbuild inklusive TypeScript und der funktionale
+Browserlauf `tools/check_user_dashboard.cjs` mit synthetischer API. Nachgewiesen
+wurden ausbleibende Schreibaufrufe vor Bestätigung und bei Abbruch, Escape und
+Routenwechsel, Fokus und Fokus-Rückgabe, Modulzustand nach Navigation,
+Anti-Nuke-Hauptschalter und einzelne Schutzbereiche, direktes Wiedereinschalten,
+Fehler beim Speichern, englischer und heller Dialog sowie Handy-Abmessungen.
+Keine nativen Browser-Bestätigungen oder Browserfehler in diesem Testlauf.
+Die bestehenden Dashboard-Prüfungen einschließlich Backup-Dialog bleiben grün.
+

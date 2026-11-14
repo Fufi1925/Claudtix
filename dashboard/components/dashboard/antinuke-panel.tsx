@@ -173,7 +173,10 @@ export function AntiNukePanel({
       () => api.updateAntiNuke(guildId, { status: v }),
       v
         ? undefined
-        : "Anti-Nuke wirklich ausschalten? Ab dann kann jeder mit den passenden Rechten den Server leerräumen.",
+        : language === "en"
+          ? "All Anti-Nuke protection areas will stop monitoring this server. Your settings and exceptions will remain saved."
+          : "Alle Anti-Nuke-Schutzbereiche überwachen diesen Server dann nicht mehr. Deine Einstellungen und Ausnahmen bleiben gespeichert.",
+      { title: language === "en" ? "Disable Anti-Nuke?" : "Anti-Nuke ausschalten?", confirmLabel: language === "en" ? "Disable" : "Ausschalten" },
     );
 
   return (
@@ -304,7 +307,10 @@ export function AntiNukePanel({
                         () => api.setAntiNukeModule(guildId, action.key, v),
                         v
                           ? undefined
-                          : `„${action.label}“ wirklich abschalten? Dieser Bereich wird dann nicht mehr überwacht.`,
+                          : language === "en"
+                            ? `Monitoring for “${translateWebsiteText(action.label, language)}” will stop. The other protection areas will remain enabled.`
+                            : `„${action.label}“ wird dann nicht mehr überwacht. Die anderen Schutzbereiche bleiben aktiv.`,
+                        { title: language === "en" ? "Disable protection area?" : "Schutzbereich ausschalten?", confirmLabel: language === "en" ? "Disable" : "Ausschalten" },
                       )
                     }
                   />

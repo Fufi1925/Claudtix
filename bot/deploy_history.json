@@ -1,6 +1,12 @@
 {
  "commits": [
   {
+   "commit": "cc83fd1442c10883739cea86c3c8e4664b02deba",
+   "at": "1794649943",
+   "subject": "Infynix-Startpaket um neue Backup-Wiederherstellung ergänzen",
+   "body": "Der Startpaket-Generator und die feste Updater-Dateiliste enthalten jetzt auch Backup-API, Backup-Runner, Auffülllogik, Backup-Speicher und privaten Vorlagenscanner. Damit liefert die angeforderte neue start.py die in 9507d96a veröffentlichte Auffüllfunktion tatsächlich mit. Die veröffentlichten Hauptstände 9376f20a und 9507d96a sind ausdrücklich bekannte Ausgangsversionen. Unbekannte lokale Quelldateien werden weiterhin vor Änderungen abgelehnt; Hashprüfung, Quellsicherung, Rollback und native Laufzeit-Pins bleiben erhalten.\n\nBenutzung: Neues ZIP entpacken, Hauptbot stoppen, nur start.py unter /home/container/start.py ersetzen und Hauptbot wieder starten. MAIN_FILE bleibt start.py; bestehende Sicherheitsregistrierung, TLS-Dateien, Datenbanken und ENV bleiben bestehen. Das generische Paket enthält keine persönlichen Schlüssel. Keine Serveraktion oder Bot-Anmeldung wurde ausgeführt.\n\nPrüfungen: 14 bestehende CPU-/Startpaket-Tests erfolgreich, einschließlich vollständiger Laufzeitabdeckung seit dem früher hochgeladenen Starter, Offline-Update, Wiederholung, Erhalt privater synthetischer Dateien, Ablehnung unbekannter Änderungen, Historienprüfung, unveränderten nativen Pins und leerem Schlüssel-/TLS-Bundle. git diff --check erfolgreich. Tester-Archiv vor dem Commit aktualisiert.\n\n```diff\n- Die Paketdateiliste enthielt die neue Auffüllfunktion noch nicht.\n+ Das Startpaket enthält alle fünf benötigten Backup-Laufzeitdateien.\n+ Die beiden veröffentlichten Hauptstände werden als bekannte Ausgangsquellen erkannt; unbekannte Änderungen bleiben gesperrt.\n```"
+  },
+  {
    "commit": "9507d96a945cf346d39fef8a00ad31f070f9fd5a",
    "at": "1794598327",
    "subject": "Backups zerstörungsfrei auffüllen und Berechtigungen auffrischen",

@@ -26,7 +26,7 @@ import { DashboardSaveAction } from "@/components/dashboard/dashboard-page-heade
  *   <StickySaveBar count={p.dirty} shake={guard.shake} ... />
  */
 
-import { localizedConfirm } from "@/lib/i18n/browser-language";
+import { useDashboardConfirmation, type DashboardConfirmation } from "@/components/dashboard/dashboard-confirmation";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Check, Loader2, Save } from "lucide-react";
 import { useSaveFeedback, type SaveFeedback } from "@/components/ui/use-save-feedback";
@@ -241,7 +241,7 @@ export interface Panel {
   draft: Record<string, any>;
   setDraft: React.Dispatch<React.SetStateAction<Record<string, any>>>;
   reload: () => Promise<void>;
-  act: (fn: () => Promise<any>, confirmText?: string) => Promise<any>;
+  act: (fn: () => Promise<any>, confirmText?: string, confirmation?: Omit<DashboardConfirmation, "message">) => Promise<any>;
   /** Draft first, then whatever the server sent. */
   value: (key: string) => any;
   set: (key: string, v: any) => void;
@@ -252,6 +252,8 @@ export interface Panel {
 }
 
 export function usePanel(load: () => Promise<any>): Panel {
+  const confirm = useDashboardConfirmation();
+  const acting = useRef(false);
   const [data, setData] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -272,10 +274,12 @@ export function usePanel(load: () => Promise<any>): Panel {
     reload();
   }, [reload]);
 
-  const act = async (fn: () => Promise<any>, confirmText?: string) => {
-    if (confirmText && !localizedConfirm(confirmText)) return;
-    setBusy(true);
+  const act: Panel["act"] = async (fn, confirmText, confirmation) => {
+    if (acting.current) return;
+    acting.current = true;
     try {
+      if (confirmText && !await confirm({ message: confirmText, ...confirmation })) return;
+      setBusy(true);
       const res = await fn();
       toast.success(res?.result || "Erledigt.");
       await reload();
@@ -283,6 +287,7 @@ export function usePanel(load: () => Promise<any>): Panel {
     } catch (err: any) {
       toast.error(err?.message || "Fehlgeschlagen.");
     } finally {
+      acting.current = false;
       setBusy(false);
     }
   };
