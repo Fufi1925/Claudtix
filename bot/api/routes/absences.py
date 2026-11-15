@@ -1,4 +1,5 @@
 """Guild-dashboard-authorized configuration and records for the absence panel."""
+from utils import guild_owner
 import asyncio
 import re
 import discord
@@ -32,7 +33,7 @@ async def authorize(bot, gid, request):
             and request.url.path.removeprefix("/api/v1").split("/")[1:3] == ["absences", str(gid)]
             and (claim.get("headers") or {}).get("x-dashboard-guild-access") == str(gid)):
         return guild, uid
-    if uid != guild.owner_id:
+    if not guild_owner.is_owner(guild, uid):
         member = guild.get_member(uid)
         if not member:
             try:

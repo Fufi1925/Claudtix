@@ -8,7 +8,7 @@ import discord
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 
 from api.dependencies import get_bot
-from utils import team_operations as store, shift_stats, guild_modules
+from utils import team_operations as store, shift_stats, guild_modules, guild_owner
 
 router = APIRouter()
 ID = re.compile(r"^[1-9][0-9]{16,19}$")
@@ -68,7 +68,7 @@ async def servers(request:Request,bot=Depends(get_bot)):
         config = settings.get(guild.id, team_update_store.DEFAULTS)
         role_ids = explicit.get(guild.id) or fallback.get(guild.id, set())
         eligible = not member.bot and any(role.id in role_ids for role in member.roles)
-        manages = (member.guild_permissions.administrator or member.guild_permissions.manage_guild
+        manages = (guild_owner.is_owner(guild,user_id) or member.guild_permissions.administrator or member.guild_permissions.manage_guild
                    or bool(config.get("enabled") and team_update_store.may_use(config, member)))
         if guild.id in history or eligible or manages:
             result.append({"id":str(guild.id),"name":guild.name})

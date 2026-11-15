@@ -93,7 +93,8 @@ def guild_authority(bot, user_id: str, guild_id) -> str | None:
     if guild is None:
         return None
 
-    if str(guild.owner_id) == uid:
+    from utils import guild_owner
+    if guild_owner.is_owner(guild, uid):
         return "owner"
 
     member = guild.get_member(int(uid))

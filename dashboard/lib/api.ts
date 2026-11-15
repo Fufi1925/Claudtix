@@ -278,6 +278,10 @@ export const api = {
 
   // Guilds
   listGuilds: () => request<GuildSummary[]>("/guilds/"),
+  getGuildOwnership: (guildId: string) => request<any>(`/guild-access/${guildId}/ownership`),
+  transferGuildOwnership: (guildId: string, userId: string, expectedVersion: number) => request<any>(`/guild-access/${guildId}/ownership`, {
+    method:"POST",body:JSON.stringify({user_id:userId,expected_version:expectedVersion}),
+  }),
   getGuildDetails: (guildId: string) => request<any>(`/guilds/${guildId}`),
   getDashboardAiAccess: (guildId: string) =>
     request<{ allowed: boolean; key_configured: boolean }>(`/dashboard-ai/${guildId}/access`),

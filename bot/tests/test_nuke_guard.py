@@ -300,9 +300,9 @@ def test_meldung_ohne_dm():
     # muss das Senden an den Kanal vor dem an den Inhaber stehen --
     # mit einem `return` dazwischen.
     check("die DM steht hinter dem Kanal",
-          body.index("channel.send(") < body.index("owner.send("),
+          body.index("channel.send(") < body.index("guild_owner.send_notification(owner, guild,"),
           "sonst kaeme sie immer")
-    zwischen = body[body.index("channel.send("):body.index("owner.send(")]
+    zwischen = body[body.index("channel.send("):body.index("guild_owner.send_notification(owner, guild,")]
     check("und wird uebersprungen, wenn der Kanal ging",
           "return" in zwischen,
           "ohne das return kaeme beides -- ausdruecklich nicht gewollt")

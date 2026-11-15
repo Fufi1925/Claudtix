@@ -246,6 +246,7 @@ class FeatureServices:
             self._heartbeat_loop, 15, wait_until_ready=False,
         )))
         loops = (
+            (self._ownership_loop, 15),
             (self._health_loop, 60),
             (self._discord_status_loop, 300),
             (self._integrity_loop, 3600),
@@ -284,6 +285,10 @@ class FeatureServices:
         if the event loop stalls the process exits so Railway restarts it.
         """
         _record_heartbeat()
+
+    async def _ownership_loop(self) -> None:
+        from utils import guild_owner
+        await asyncio.to_thread(guild_owner.initialize)
 
     async def _health_loop(self) -> None:
         if flags.is_enabled("shard_health_monitor"):

@@ -9,7 +9,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, ConfigDict, Field
 
 from api.dependencies import get_bot
-from utils import custom_bots as store, dashboard_roles, feature_audit
+from utils import custom_bots as store, dashboard_roles, feature_audit, guild_owner
 from utils.custom_bot_runtime import validate_token
 
 router = APIRouter()
@@ -32,7 +32,11 @@ def _admin(request):
 def _grant(guild_id, request, *, strict=True):
     actor = _actor(request)
     row = store.get(guild_id)
-    if not row or row["user_id"] != actor:
+    # A transferred owner may manage an existing grant for this server.
+    # Assignment never provisions a paid grant or changes its billing account.
+    assignment = guild_owner.record(guild_id)
+    assigned = assignment.get("actor") != "member-left" and str(assignment.get("user_id", "")) == actor
+    if not row or (row["user_id"] != actor and not assigned):
         if not strict:
             return None
         raise HTTPException(403, "Your account and this server must both be whitelisted for Custom Bot.")

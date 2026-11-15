@@ -34,7 +34,7 @@ import { PopoverLayer } from "@/components/ui/popover-layer";
 import { useLanguage } from "@/lib/i18n/LanguageContext";
 import {
   Server, Menu, Bell, User, ChevronRight, Sparkles,
-  LogOut, Gem, LifeBuoy, ChevronDown, Shield, Clock,
+  LogOut, Gem, LifeBuoy, ChevronDown, Shield, Clock, ArrowRightLeft,
 } from "lucide-react";
 import { useSession, signOut } from "next-auth/react";
 import { cn, isAdmin } from "@/lib/utils";
@@ -116,7 +116,9 @@ function DashboardLayoutContent({
   const [hasTeamRole, setHasTeamRole] = useState(false);
   // Full team access info, used for the role badge in the sidebar footer.
   const [teamAccess, setTeamAccess] = useState<{
+    user_id?: string;
     is_owner: boolean;
+    is_configured_owner?: boolean;
     roles: Array<{ key: string; label: string; color: string; rank: number }>;
   } | null>(null);
   // Hat dieses Konto Premium? Steht als goldenes Abzeichen unten
@@ -338,8 +340,10 @@ function DashboardLayoutContent({
         ai: dashboardAiAllowed,
         supportRequests: pendingSupportRequests,
         customBot: customBotAccess === currentGuildId,
+        ownerTransfer: teamAccess?.user_id === sessionUserId && teamAccess?.is_configured_owner === true,
       })
     : [
+        ...(teamAccess?.user_id === sessionUserId && teamAccess?.is_configured_owner === true ? [{ name:"Übertragung",href:"/dashboard/transfer",icon:ArrowRightLeft }] : []),
         { name: "Deine Server", href: "/dashboard/guilds", icon: Server },
         { name: "Meine Schichten", href: "/dashboard/shifts", icon: Clock },
         { name: "Premium", href: "/dashboard/premium", icon: Gem, highlight: true },

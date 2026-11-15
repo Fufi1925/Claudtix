@@ -24,6 +24,7 @@ ohnehin nichts tun. Beides wird gemeldet statt still uebergangen.
 
 from __future__ import annotations
 
+from utils import guild_owner
 import asyncio
 import logging
 
@@ -94,7 +95,7 @@ async def ban_everywhere(
         if member is None:
             continue
 
-        if guild.owner_id == user_id:
+        if guild_owner.is_owner(guild, user_id):
             uebersprungen.append({
                 "guild_id": str(guild.id), "guild_name": guild.name,
                 "reason": "Die Person ist Inhaber dieses Servers.",
@@ -176,14 +177,15 @@ async def warn_owners(
 
     # Ein Inhaber kann mehrere betroffene Server haben -- er bekommt
     # trotzdem nur eine DM, in der alle stehen.
+    await asyncio.to_thread(guild_owner.initialize)
     betroffen: dict[int, list[str]] = {}
     for guild in list(bot.guilds):
         if guild.get_member(user_id) is None:
             continue
-        if guild.owner_id == user_id:
+        if guild_owner.owner_id(guild) == user_id:
             # Den Inhaber vor sich selbst zu warnen ergibt keinen Sinn.
             continue
-        betroffen.setdefault(guild.owner_id, []).append(guild.name)
+        betroffen.setdefault(guild_owner.owner_id(guild), []).append(guild.name)
 
     erfolg: list[dict] = []
     fehler: list[dict] = []

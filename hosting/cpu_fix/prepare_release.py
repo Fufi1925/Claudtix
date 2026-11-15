@@ -296,6 +296,9 @@ BASES += ['9376f20a4471718e9674c4cb9403eefae26cd418',
 BASES += ['307f40a0b29bbfe7cd547669455a0e7087f8fcf9']
 BASES += ['2a22769ca30d089dd4c1d3504245c2cade8f8263']
 
+FILES += ['bot/api/routes/ideas.py', 'bot/api/routes/guild_access.py', 'bot/api/routes/partnerships.py', 'bot/api/routes/tickets.py', 'bot/cogs/automod/anti_emoji_spam.py', 'bot/cogs/automod/anti_invites.py', 'bot/cogs/automod/anti_mass_mention.py', 'bot/cogs/automod/anticaps.py', 'bot/cogs/automod/antilink.py', 'bot/cogs/automod/antispam.py', 'bot/utils/broadcast_store.py', 'bot/utils/dashboard_authority.py', 'bot/utils/guild_owner.py', 'bot/utils/nuke_guard.py', 'bot/utils/partnership_delivery.py', 'bot/utils/user_actions.py']
+BASES += ['0c004949df00b7b8c4f42b5b6734460e714e1626']
+
 def prepare(output):
     for base in BASES:subprocess.run(['git','cat-file','-e',base+'^{commit}'],cwd=ROOT,check=True)
     history = historical_hashes(BASES, FILES)

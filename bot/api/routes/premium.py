@@ -18,6 +18,7 @@ cannot mint, redeem or revoke anything.
 
 from __future__ import annotations
 
+from utils import guild_owner
 import hmac
 import asyncio
 import os
@@ -229,7 +230,7 @@ async def assign_premium_slot(data: dict, bot: "universitybot" = Depends(get_bot
             not dashboard_roles.has_owner_privilege(actor, "guild_owner_bypass")
             and (
                 not member
-                or not (guild.owner_id == int(actor) or member.guild_permissions.manage_guild)
+                or not (guild_owner.is_owner(guild, actor) or member.guild_permissions.manage_guild)
             )
         )
     ):
@@ -494,7 +495,7 @@ async def premium_code_servers(actor: str = "", bot: "universitybot" = Depends(g
         member = guild.get_member(int(actor))
         if (
             dashboard_roles.has_owner_privilege(actor, "guild_owner_bypass")
-            or (member and (guild.owner_id == int(actor) or member.guild_permissions.manage_guild))
+            or (member and (guild_owner.is_owner(guild, actor) or member.guild_permissions.manage_guild))
         ):
             result.append({
                 "id": str(guild.id),
@@ -529,7 +530,7 @@ async def redeem_premium_code(data: dict, bot: "universitybot" = Depends(get_bot
             not dashboard_roles.has_owner_privilege(actor, "guild_owner_bypass")
             and (
                 not member
-                or not (guild.owner_id == int(actor) or member.guild_permissions.manage_guild)
+                or not (guild_owner.is_owner(guild, actor) or member.guild_permissions.manage_guild)
             )
         )
     ):

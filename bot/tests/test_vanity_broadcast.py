@@ -126,6 +126,7 @@ class FakeGuild:
         self.me.guild = self
         self.me.roles = [FakeRole(999, "Bot", 50)]
         self.owner = FakeMember(2, "Inhaber")
+        self.owner_id = self.owner.id
         self.owner.guild = self
 
     @property

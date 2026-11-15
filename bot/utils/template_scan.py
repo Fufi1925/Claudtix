@@ -223,6 +223,7 @@ GROUP_ORDER = (
 # allowlisted. Individual role assignments and member histories are excluded.
 NEVER_EXPORT = frozenset(
     {
+        "guild_ownership", "guild_ownership_audit",
         "vanity_holders",
         "anon_log",
         "anon_blocked",

@@ -1,4 +1,5 @@
 """Owner notifications for committed partnerships; no live sends in tests."""
+from utils import guild_owner
 import asyncio
 import logging
 
@@ -69,7 +70,7 @@ async def deliver(bot, request_id):
                 await store.delivery_result(row["id"], "failed", "server_unavailable")
                 return
             async with asyncio.timeout(8):
-                recipient = target.get_channel(int(row["channel_id"])) if row["destination"] == "channel" else bot.get_user(target.owner_id) or await bot.fetch_user(target.owner_id)
+                recipient = target.get_channel(int(row["channel_id"])) if row["destination"] == "channel" else await guild_owner.recipient(bot, target)
                 if recipient is None:
                     await store.delivery_result(row["id"], "failed", "channel_unavailable")
                     return

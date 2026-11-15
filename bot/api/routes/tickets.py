@@ -12,6 +12,7 @@ once and aborted midway when one column was missing.
 """
 
 from __future__ import annotations
+from utils import guild_owner
 from utils.component_emojis import category_text
 
 from typing import TYPE_CHECKING
@@ -90,7 +91,7 @@ async def get_ticket_transcript(
     guild = bot.get_guild(int(row["guild_id"]))
     member = guild.get_member(actor_id) if guild else None
     if member and (
-        member.id == guild.owner_id
+        guild_owner.is_owner(guild, member.id)
         or member.guild_permissions.administrator
         or member.guild_permissions.manage_channels
     ):

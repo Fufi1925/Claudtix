@@ -27,10 +27,12 @@ from typing import Any
 import aiosqlite
 
 SCHEMA_VERSION = 1
+PRIVILEGED_TABLES = {'guild_ownership', 'guild_ownership_audit'}
 
 # Tables holding user history rather than configuration. Skipped on export
 # so a config file stays portable between servers.
 USER_DATA_TABLES = {
+    "guild_ownership", "guild_ownership_audit",
     "lookup_activity_events",
     "coin_wallets", "coin_transactions", "coin_redemptions", "coin_admin_grants",
     "todo_tasks", "todo_send_jobs",
@@ -177,7 +179,7 @@ async def export_guild(guild_id: int, *, include_user_data: bool = False, readab
                 for table, _columns in tables.items():
                     if table in GLOBAL_TABLES:
                         continue
-                    if table in USER_DATA_TABLES and not include_user_data:
+                    if table in PRIVILEGED_TABLES or (table in USER_DATA_TABLES and not include_user_data):
                         continue
                     if readable_only and ("backup" in table.lower() or table.startswith("ticket_ai_")):
                         continue
@@ -433,7 +435,7 @@ async def export_everything(*, include_user_data: bool = False) -> dict[str, Any
                     if table == "music_bots":
                         continue  # Credentials stay in protected full-database backups only.
                     # Per-user history is history, not configuration.
-                    if table in USER_DATA_TABLES and not include_user_data:
+                    if table in PRIVILEGED_TABLES or (table in USER_DATA_TABLES and not include_user_data):
                         continue
 
                     try:
@@ -582,6 +584,9 @@ async def import_everything(
                     existing = {row[0] for row in await cursor.fetchall()}
 
                 for table, entries in table_map.items():
+                    if table in PRIVILEGED_TABLES:
+                        skipped.append(f"{db_name}.{table} (ownership, skipped)")
+                        continue
                     if table == "music_bots":
                         skipped.append(f"{db_name}.{table} (credentials, skipped)")
                         continue
@@ -727,6 +732,9 @@ async def import_guild(
                 existing = await _tables_with_guild_id(db)
 
                 for table, entries in table_map.items():
+                    if table in PRIVILEGED_TABLES:
+                        skipped.append(f"{db_name}.{table} (ownership, skipped)")
+                        continue
                     if table not in existing:
                         skipped.append(f"{db_name}.{table} (table missing)")
                         continue

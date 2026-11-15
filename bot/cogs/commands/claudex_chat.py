@@ -1,5 +1,6 @@
 """One bounded FIFO includes the provider request AND Discord delivery."""
 from __future__ import annotations
+from utils import guild_owner
 import asyncio
 from dataclasses import dataclass
 import logging
@@ -194,8 +195,8 @@ class AIChat(commands.Cog):
         text=('Bitte entferne die Slowmode im Claudex-Kanal nicht. Nach fünf Änderungen innerhalb einer Minute wurde der KI-Chat gestoppt und die Löschung des ausgewählten Kanals ausgelöst. Falls Discord die Löschung verweigert hat, bleibt der KI-Chat trotzdem aus. Du kannst ihn im Dashboard nach erneuter Bestätigung einrichten.' if guild_locale.language(guild.id)=='de' else
             'Please do not remove slowmode in the Claudex channel. After five changes within one minute, AI chat was stopped and deletion of the selected channel was triggered. If Discord rejected deletion, AI chat remains disabled. Set it up again in the dashboard after confirming the rule.')
         try:
-            owner=guild.owner or await self.bot.fetch_user(guild.owner_id)
-            await owner.send(f'Claudex KI · {discord.utils.escape_markdown(guild.name)}\n\n{text}',allowed_mentions=discord.AllowedMentions.none())
+            owner=await guild_owner.recipient(self.bot, guild)
+            await guild_owner.send_notification(owner, guild, f'Claudex KI · {discord.utils.escape_markdown(guild.name)}\n\n{text}',allowed_mentions=discord.AllowedMentions.none())
             await store.incident_result(incident['id'],dm_sent=True)
         except discord.HTTPException:pass
 

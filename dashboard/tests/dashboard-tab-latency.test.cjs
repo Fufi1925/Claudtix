@@ -4,7 +4,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs'), path = require('node:path'), vm = require('node:vm'), ts = require('typescript');
 
 const guildId = '123456789012345678', userId = '223456789012345678';
-function authorization({ permissions = '8', banned = false, delegated = false, token = true } = {}) {
+function authorization({ permissions = '8', banned = false, delegated = false, token = true, source = 'user', configured = false, ownerEnv = false, adminEnv = false } = {}) {
   let sessions = 0;
   const calls = [];
   const session = { user: { id: userId } };
@@ -13,9 +13,9 @@ function authorization({ permissions = '8', banned = false, delegated = false, t
     '@/lib/auth-checks': { fetchDashboardBan: async () => ({ banned, reason: '' }), rememberDashboardDenial() {} },
     '@/lib/backend-url': { backendApiBaseUrl: () => 'https://mock.invalid/api/v1', backendFetch: async url => {
       calls.push(url);
-      if (url.includes('/guild-access/')) return Response.json({ allowed: delegated });
+      if (url.includes('/guild-access/')) return Response.json({ allowed: delegated && url.includes('/guild-access/'+guildId+'/'), source });
       if (url.includes('/support/access/')) return Response.json({ allowed: false });
-      if (url.includes('/team/me/')) return Response.json({ is_owner: false, roles: [], accessible_guilds: [], permissions: [] });
+      if (url.includes('/team/me/')) return Response.json({ is_owner: false, is_configured_owner: configured, roles: [], accessible_guilds: [], permissions: [] });
       throw Error('Unexpected endpoint: ' + url);
     } },
     'next-auth/next': { getServerSession: async () => { sessions++; return session; } },
@@ -28,7 +28,7 @@ function authorization({ permissions = '8', banned = false, delegated = false, t
   vm.runInNewContext(code, { module, exports: module.exports, require: name => {
     if (Object.hasOwn(imports, name)) return imports[name];
     throw Error('Unexpected dependency: ' + name);
-  }, process: { env: {} }, Response, AbortSignal, setTimeout, console,
+  }, process: { env: { OWNER_IDS: ownerEnv ? userId : "", ADMIN_IDS: adminEnv ? userId : "" } }, Response, AbortSignal, setTimeout, console,
     fetch: async () => { calls.push('discord'); return Response.json([{ id: guildId, name: 'Synthetic', permissions }]); },
   });
   return { ...module.exports, session, calls, sessions: () => sessions };
@@ -58,4 +58,22 @@ test('no native rights still requires explicit delegation; no token cannot creat
   assert.equal((await delegated.verifyGuildAccess(guildId)).allowed, true);
   const expired = authorization({ token: false });
   assert.equal((await expired.verifyGuildAccess(guildId)).status, 401);
+});
+
+test('assigned CloudTIX ownership opts into guild management but never global ownership', async()=>{
+  const assigned=authorization({permissions:'0',delegated:true,source:'cloudtix_owner'});
+  assert.equal(await assigned.managesGuildOnDiscord(guildId,assigned.session),false);
+  assert.equal(await assigned.managesGuildOnDiscord(guildId,assigned.session,true),true);
+  assert.equal(await assigned.ownsGuildOnDiscord(guildId),false);
+  assert.equal(await assigned.ownsGuildOnDiscord(guildId,true),true);
+  assert.equal(await assigned.managesGuildOnDiscord("333333333333333333",assigned.session,true),false);
+  assert.equal((await assigned.verifyOwnerIdAccess()).allowed,false);
+  assert.equal(assigned.isOwnerId(userId),false);
+  const ordinary=authorization({permissions:'0',delegated:true});
+  assert.equal(await ordinary.managesGuildOnDiscord(guildId,ordinary.session,true),false);
+});
+test('transfer authority accepts only OWNER_IDS or the trusted configured-owner assertion',async()=>{
+  assert.equal((await authorization({adminEnv:true}).verifyOwnerIdAccess()).status,403);
+  assert.equal((await authorization({ownerEnv:true}).verifyOwnerIdAccess()).allowed,true);
+  assert.equal((await authorization({configured:true}).verifyOwnerIdAccess()).allowed,true);
 });

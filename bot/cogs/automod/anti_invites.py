@@ -12,6 +12,7 @@
 # ║                                                                  ║
 # ╚══════════════════════════════════════════════════════════════════╝
 
+from utils import guild_owner
 import re
 
 import aiosqlite
@@ -87,7 +88,7 @@ class AntiInvite(commands.Cog):
             settings,
             channel_id=message.channel.id,
             role_ids=[r.id for r in getattr(member, "roles", [])],
-            is_owner=member.id == guild.owner_id,
+            is_owner=guild_owner.is_owner(guild, member.id),
             # Moderators were not exempt before -- only the owner -- so
             # a moderator posting a link was muted by their own bot.
             is_admin=bool(

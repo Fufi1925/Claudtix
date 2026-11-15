@@ -22,6 +22,7 @@ one if the attacker deleted everything.
 
 from __future__ import annotations
 
+from utils import guild_owner
 import asyncio
 import datetime
 import time
@@ -649,7 +650,7 @@ async def report(
         if incident["events"] > 1 and summary:
             sections.append(f"**Bisher in diesem Angriff:** {summary}")
 
-        buttons = recovery_buttons(guild, getattr(guild, "owner_id", 0) or 0)
+        buttons = recovery_buttons(guild, guild_owner.owner_id(guild))
 
         # ── der Beitrag im Alarmkanal ───────────────────────────────
         # Einer je Abkuehlzeit. Auch Alarm-Logs loesen keine Pings aus.
@@ -704,7 +705,7 @@ async def report(
         if _last_dm.get(guild.id, 0) + DM_COOLDOWN > now:
             return
 
-        owner = guild.owner
+        owner = await guild_owner.recipient(bot, guild)
         if owner is None:
             return
 
@@ -719,7 +720,7 @@ async def report(
         )
 
         try:
-            await owner.send(view=Panel(
+            await guild_owner.send_notification(owner, guild, view=Panel(
                 f"{title} — {guild.name}", *dm_sections,
                 tone=tone, buttons=buttons,
             ), allowed_mentions=discord.AllowedMentions.none())
@@ -910,7 +911,7 @@ def recovery_panel(guild, cleaned: int = 0):
         "Server wiederherstellen",
         *sections,
         tone="info",
-        buttons=recovery_buttons(guild, getattr(guild, "owner_id", 0) or 0),
+        buttons=recovery_buttons(guild, guild_owner.owner_id(guild)),
     )
 
 
@@ -1062,10 +1063,10 @@ async def report_self_escalation(
 
         # Kein Kanal erreichbar: dann doch der Inhaber, sonst merkt es
         # niemand.
-        owner = guild.owner
+        owner = await guild_owner.recipient(bot, guild)
         if owner is not None:
             try:
-                await owner.send(
+                await guild_owner.send_notification(owner, guild,
                     content=(
                         f"**{guild.name}** — kein Log-Kanal erreichbar, "
                         "deshalb hier:"

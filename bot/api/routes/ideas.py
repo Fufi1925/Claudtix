@@ -5,7 +5,7 @@ import aiosqlite
 import discord
 from fastapi import APIRouter, Depends, HTTPException
 from api.dependencies import get_bot
-from utils import dashboard_roles, ideas_store as store, emoji
+from utils import dashboard_roles, ideas_store as store, emoji, guild_owner
 from utils.panels import Panel
 from utils.links import PUBLIC_WEBSITE_URL, dashboard_url
 
@@ -48,7 +48,7 @@ async def reward_servers(actor:str="",bot=Depends(get_bot)):
         member=guild.get_member(int(actor))
         if (
             dashboard_roles.has_owner_privilege(actor, "guild_owner_bypass")
-            or (member and (guild.owner_id==int(actor) or member.guild_permissions.manage_guild))
+            or (member and (guild_owner.is_owner(guild, actor) or member.guild_permissions.manage_guild))
         ):
             result.append({"id":str(guild.id),"name":guild.name,"icon":str(guild.icon.url) if guild.icon else None})
     return {"servers":result}
@@ -134,7 +134,7 @@ async def claim_reward(idea_id:str,data:dict,bot=Depends(get_bot)):
     uid=need_user(data); gid=str(data.get("guild_id") or "")
     guild=bot.get_guild(int(gid)) if gid.isdigit() else None
     member=guild.get_member(int(uid)) if guild else None
-    if not guild or not member or not (guild.owner_id==int(uid) or member.guild_permissions.manage_guild):
+    if not guild or not member or not (guild_owner.is_owner(guild, uid) or member.guild_permissions.manage_guild):
         raise HTTPException(403,"Du verwaltest diesen Server nicht oder CloudTIX ist dort nicht installiert.")
     try:expires=store.claim(idea_id,uid,gid)
     except RuntimeError:raise HTTPException(409,"Diese Belohnung wurde bereits eingelöst.")

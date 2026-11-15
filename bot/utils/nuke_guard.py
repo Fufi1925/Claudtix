@@ -123,7 +123,8 @@ def is_exempt(guild, executor, bot_user_id: int | None = None) -> bool:
 
     kennung = getattr(executor, "id", executor)
 
-    if guild is not None and kennung == getattr(guild, "owner_id", None):
+    from utils import guild_owner
+    if guild is not None and guild_owner.is_owner(guild, kennung):
         return True
     if bot_user_id is not None and kennung == bot_user_id:
         return True
@@ -164,7 +165,8 @@ def can_act_on(guild, executor) -> bool:
         return False
 
     kennung = getattr(executor, "id", executor)
-    if kennung == getattr(guild, "owner_id", None):
+    from utils import guild_owner
+    if guild_owner.is_owner(guild, kennung):
         return False
 
     # Ein Mitglied des Servers? Wer nicht mehr da ist, hat keine

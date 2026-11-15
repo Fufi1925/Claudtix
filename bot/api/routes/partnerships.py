@@ -1,4 +1,5 @@
 """Server-to-server partnership workflow, restricted to actual Discord managers."""
+from utils import guild_owner
 import asyncio
 import re
 
@@ -36,7 +37,7 @@ async def authorize(bot, guild_id, request):
     if not guild:
         raise HTTPException(404, text(guild_id, "Server nicht verfügbar.", "Server unavailable."))
     user_id = int(raw)
-    if guild.owner_id == user_id:
+    if guild_owner.is_owner(guild, user_id):
         return guild, user_id
     member = guild.get_member(user_id)
     if member is None:

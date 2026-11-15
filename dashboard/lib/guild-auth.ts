@@ -255,35 +255,28 @@ export function hasManagePermission(guild: DiscordPartialGuild): boolean {
  * einer fehlgeschlagenen Anfrage an Discord wird die Rollenprüfung
  * angewandt — die ist enger, nicht weiter.
  */
-export async function managesGuildOnDiscord(guildId: string, checkedSession?: Session | null): Promise<boolean> {
+export async function managesGuildOnDiscord(guildId: string, checkedSession?: Session | null, allowCloudtixOwner = false): Promise<boolean> {
   const session = checkedSession === undefined ? await getServerSession(authOptions) : checkedSession;
+  if (!session?.user?.id || !/^\d{17,20}$/.test(String(guildId))) return false;
   const accessToken = await getDiscordAccessToken(session);
-  if (!session?.user?.id || !accessToken) return false;
-  if (!/^\d{17,20}$/.test(String(guildId))) return false;
-
-  try {
+  if (accessToken) {
     const guilds = await fetchUserGuilds(accessToken);
-    const guild = guilds.find((g) => String(g.id) === String(guildId));
-    return Boolean(guild && hasManagePermission(guild));
-  } catch {
-    return false;
+    const guild = guilds.find(g => String(g.id) === String(guildId));
+    if (guild && hasManagePermission(guild)) return true;
   }
+  return allowCloudtixOwner && await hasCloudtixOwnership(guildId,session.user.id);
 }
 
-/** True only for Discord's actual server owner — administrator is not enough. */
-export async function ownsGuildOnDiscord(guildId: string): Promise<boolean> {
+/** Discord ownership stays strict unless a server dashboard explicitly opts in. */
+export async function ownsGuildOnDiscord(guildId: string, allowCloudtixOwner = false): Promise<boolean> {
   const session = await getServerSession(authOptions);
+  if (!session?.user?.id || !/^\d{17,20}$/.test(String(guildId))) return false;
   const accessToken = await getDiscordAccessToken(session);
-  if (!session?.user?.id || !accessToken) return false;
-  if (!/^\d{17,20}$/.test(String(guildId))) return false;
-
-  try {
+  if (accessToken) {
     const guilds = await fetchUserGuilds(accessToken);
-    const guild = guilds.find((item) => String(item.id) === String(guildId));
-    return guild?.owner === true;
-  } catch {
-    return false;
+    if (guilds.find(item=>String(item.id)===String(guildId))?.owner === true) return true;
   }
+  return allowCloudtixOwner && await hasCloudtixOwnership(guildId,session.user.id);
 }
 
 export interface GuildAccessResult {
@@ -313,13 +306,38 @@ export async function hasDelegatedGuildAccess(guildId: string, userId: string): 
   }
 }
 
+/** A per-server ownership grant never confers global bot-owner authority. */
+export async function hasCloudtixOwnership(guildId: string, userId: string): Promise<boolean> {
+  if (!/^\d{17,20}$/.test(guildId) || !/^\d{17,20}$/.test(userId)) return false;
+  try {
+    const key = process.env.DASHBOARD_API_KEY || "";
+    const response = await backendFetch(`${API_BASE_URL}/guild-access/${guildId}/check/${userId}`, {
+      headers: key ? { Authorization: `Bearer ${key}` } : {}, cache: "no-store",
+    });
+    if (!response.ok) return false;
+    const value = await response.json();
+    return value.allowed === true && value.source === "cloudtix_owner";
+  } catch { return false; }
+}
+
+/** Strict deployment OWNER_IDS, including deployments configured only on the bot. */
+export async function verifyOwnerIdAccess(checkedSession?: Session | null): Promise<GuildAccessResult> {
+  const session = checkedSession === undefined ? await getServerSession(authOptions) : checkedSession;
+  if (session?.securityUnavailable) return { allowed:false,status:503,reason:"Security service unavailable." };
+  const userId = session?.user?.id;
+  if (!userId) return { allowed:false,status:401,reason:"Not signed in." };
+  if (isOwnerId(userId) || (await fetchTeamAccess(userId,true))?.is_configured_owner === true)
+    return { allowed:true,status:200,reason:"OK",userId };
+  return { allowed:false,status:403,reason:"Configured owner ID required.",userId };
+}
+
 export interface DelegatedGuild {
   id: string;
   name: string;
   icon: string | null;
   owner: boolean;
   member_count: number | null;
-  source: "user" | "role";
+  source: "user" | "role" | "cloudtix_owner";
 }
 
 /** Guild cards added through the new per-server access list. */

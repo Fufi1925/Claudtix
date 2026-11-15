@@ -4,7 +4,7 @@ import {
   Database, FileText, Gauge, Gem, Headphones, KeyRound, LayoutDashboard,
   LifeBuoy, Lock, LogOut, Menu, Moon, Music, Palette, PenLine, Pin, ScrollText,
   Search, Settings, Shield, ShieldAlert, ShieldCheck, Sparkles, Star, Ticket,
-  Upload, User, UserCheck, UserCog, Users,
+  Upload, User, UserCheck, UserCog, Users, ArrowRightLeft,
 } from "lucide-react";
 import type { WorkspaceNavigationItem } from "@/components/dashboard/workspace-navigation";
 /** Seven stable areas; subheadings organize long lists without extra accordions. */
@@ -13,9 +13,11 @@ export function guildWorkspaceNavigation(guildId: string, access: {
   ai: boolean;
   supportRequests: number;
   customBot?: boolean;
+  ownerTransfer?: boolean;
 }): WorkspaceNavigationItem[] {
   const root = `/dashboard/guild/${guildId}`;
   return [
+    ...(access.ownerTransfer ? [{ name: "Übertragung", href: `${root}/transfer`, icon: ArrowRightLeft, keywords: "inhaber owner zuständigkeit übertragen" }] : []),
     { name: "Übersicht", href: root, icon: LayoutDashboard },
     { name: "Hilfe", href: `${root}/help`, icon: LifeBuoy, notification: access.supportRequests },
     { name: "Server", icon: Settings, description: "Einrichtung, Design & Auswertung", items: [

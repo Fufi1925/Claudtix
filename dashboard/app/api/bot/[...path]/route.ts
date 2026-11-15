@@ -25,6 +25,7 @@ import { validatePrivateJson } from "@/lib/private-json-validator";
 import { authOptions } from "@/lib/auth";
 import {
   verifyGuildAccess,
+  verifyOwnerIdAccess,
   managesGuildOnDiscord,
   ownsGuildOnDiscord,
   verifyAdminAccess,
@@ -161,7 +162,7 @@ async function authorizeRpManagement(guildId: string, request: NextRequest): Pro
   if (!session?.user?.id) return { ok: false, response: deny(401, "Not signed in.") };
   const access = await verifyGuildAccess(guildId, await sessionForRequest(request));
   let rpOwner = isOwnerId(session.user.id);
-  if (!rpOwner && (!access.allowed || !await managesGuildOnDiscord(guildId, await sessionForRequest(request)))) {
+  if (!rpOwner && (!access.allowed || !await managesGuildOnDiscord(guildId, await sessionForRequest(request), true))) {
     // The trusted bot lookup covers deployments where only the bot knows
     // OWNER_IDS. Ordinary global dashboard/admin roles do not qualify.
     rpOwner = Boolean((await fetchTeamAccess(session.user.id, true))?.is_owner);
@@ -225,7 +226,7 @@ async function authorize(
       if (!access.allowed) return { ok: false, response: deny(access.status, access.reason) };
       // Absences use the same per-server dashboard grant as the other tabs.
       // Partnerships retain their separate Discord manager requirement.
-      if (scope !== "absences" && !await managesGuildOnDiscord(guildId, await sessionForRequest(request))) return { ok: false, response: deny(403, "Manage Server permission is required.") };
+      if (scope !== "absences" && !await managesGuildOnDiscord(guildId, await sessionForRequest(request), true)) return { ok: false, response: deny(403, "Manage Server permission is required.") };
     }
     if (request.method !== "GET") {
       const origin = request.headers.get("origin");
@@ -241,7 +242,7 @@ async function authorize(
       return { ok: false, response: deny(404, "Not found.") };
     const access = await verifyGuildAccess(guildId, await sessionForRequest(request));
     if (!access.allowed) return { ok: false, response: deny(access.status, access.reason) };
-    if (request.method !== "GET" && !(await managesGuildOnDiscord(guildId, await sessionForRequest(request))))
+    if (request.method !== "GET" && !(await managesGuildOnDiscord(guildId, await sessionForRequest(request), true)))
       return { ok: false, response: deny(403, "Manage Server permission is required to connect or remove a custom bot.") };
     return { ok: true };
   }
@@ -303,7 +304,7 @@ async function authorize(
     if (rest[1] === "setup" && rest[2] !== "seen" && request.method !== "GET") {
       const session = await sessionForRequest(request);
       const actor = session?.user?.id;
-      if (!actor || !(isGlobalAdmin(actor) || await managesGuildOnDiscord(guildId, await sessionForRequest(request)) || await hasTeamPermission(actor, "settings.edit", guildId))) {
+      if (!actor || !(isGlobalAdmin(actor) || await managesGuildOnDiscord(guildId, await sessionForRequest(request), true) || await hasTeamPermission(actor, "settings.edit", guildId))) {
         return { ok: false, response: deny(403, "Changing server setup requires Manage Server or settings.edit.") };
       }
     }
@@ -339,17 +340,29 @@ async function authorize(
     return { ok: true };
   }
 
+  if (scope === "guild-access" && rest[1] === "ownership") {
+    if (rest.length !== 2 || !/^[1-9][0-9]{16,19}$/.test(rest[0] || "") || !["GET","POST"].includes(request.method))
+      return { ok:false,response:deny(404,"Not found.") };
+    if (request.method === "POST") {
+      const origin = request.headers.get("origin");
+      if (!origin || ![request.nextUrl.origin,websiteOrigin()].includes(origin)) return {ok:false,response:deny(403,"Start this action in CloudTIX.")};
+      if (!request.headers.get("content-type")?.startsWith("application/json")) return {ok:false,response:deny(415,"JSON required.")};
+    }
+    const access = await verifyOwnerIdAccess(await sessionForRequest(request));
+    return access.allowed ? { ok:true } : { ok:false,response:deny(access.status,access.reason) };
+  }
+
   if (scope === "guild-access") {
     // This list controls who may enter the entire server dashboard. Not even
-    // Administrator / Manage Server or a global bot admin may widen it: only
-    // Discord's actual server owner can view and change the grants.
+    // Administrator / Manage Server alone may not widen it: only
+    // the Discord owner or assigned CloudTIX owner can change the grants.
     const guildId = rest[0] ?? "";
     const session = await sessionForRequest(request);
     if (!session?.user?.id) return { ok: false, response: deny(401, "Not signed in.") };
     if (!/^\d{17,20}$/.test(guildId)) {
       return { ok: false, response: deny(400, "Invalid guild id.") };
     }
-    if (await ownsGuildOnDiscord(guildId)) return { ok: true };
+    if (await ownsGuildOnDiscord(guildId, true)) return { ok: true };
     const team = await fetchTeamAccess(session.user.id, true);
     if (team?.owner_privileges?.guild_owner_bypass) return { ok: true };
     return {
@@ -379,7 +392,7 @@ async function authorize(
     if (rest[0] === "guild") {
       const guildId = rest[1] ?? "";
       if (!/^\d{17,20}$/.test(guildId)) return { ok: false, response: deny(400, "Invalid guild id.") };
-      if (await ownsGuildOnDiscord(guildId)) return { ok: true };
+      if (await ownsGuildOnDiscord(guildId, true)) return { ok: true };
       const team = await fetchTeamAccess(session.user.id, true);
       if (team?.owner_privileges?.guild_owner_bypass) return { ok: true };
       return { ok: false, response: deny(403, "Only the actual Discord server owner or an OWNER_ID with Inhaber-Bypass may answer support requests.") };
@@ -470,7 +483,7 @@ async function authorize(
       // Dashboard-Rolle ergaenzt, sie ersetzt nicht. Ohne diese Zeile
       // konnte ein Server-Inhaber, der sich selbst eine beliebige
       // Rolle gab, auf seinem eigenen Server nicht mehr moderieren.
-      if (await managesGuildOnDiscord(guildId, await sessionForRequest(request))) return { ok: true };
+      if (await managesGuildOnDiscord(guildId, await sessionForRequest(request), true)) return { ok: true };
       if (await hasAcceptedSupportAccess(guildId, session.user.id)) return { ok: true };
 
       const team = await fetchTeamAccess(session.user.id);
@@ -530,7 +543,7 @@ async function authorize(
     // OHNE solche Rechte -- sie darf niemandem etwas wegnehmen.
     // Ohne diese Zeile sperrte sich ein Server-Inhaber aus,
     // sobald er sich selbst irgendeine Rolle gab.
-    if (await managesGuildOnDiscord(guildId, await sessionForRequest(request))) return { ok: true };
+    if (await managesGuildOnDiscord(guildId, await sessionForRequest(request), true)) return { ok: true };
 
     const team = await fetchTeamAccess(session.user.id);
     // Reached here through Manage Server on Discord: keep the usual rights.
@@ -561,7 +574,7 @@ async function authorize(
     // OHNE solche Rechte -- sie darf niemandem etwas wegnehmen.
     // Ohne diese Zeile sperrte sich ein Server-Inhaber aus,
     // sobald er sich selbst irgendeine Rolle gab.
-    if (await managesGuildOnDiscord(guildId, await sessionForRequest(request))) return { ok: true };
+    if (await managesGuildOnDiscord(guildId, await sessionForRequest(request), true)) return { ok: true };
 
     const team = await fetchTeamAccess(session.user.id);
     if (!team || team.roles.length === 0) return { ok: true };
@@ -615,7 +628,7 @@ async function authorize(
     // OHNE solche Rechte -- sie darf niemandem etwas wegnehmen.
     // Ohne diese Zeile sperrte sich ein Server-Inhaber aus,
     // sobald er sich selbst irgendeine Rolle gab.
-    if (await managesGuildOnDiscord(guildId, await sessionForRequest(request))) return { ok: true };
+    if (await managesGuildOnDiscord(guildId, await sessionForRequest(request), true)) return { ok: true };
 
     const team = await fetchTeamAccess(session.user.id);
     if (!team || team.roles.length === 0) return { ok: true };
@@ -642,7 +655,7 @@ async function authorize(
     // OHNE solche Rechte -- sie darf niemandem etwas wegnehmen.
     // Ohne diese Zeile sperrte sich ein Server-Inhaber aus,
     // sobald er sich selbst irgendeine Rolle gab.
-    if (await managesGuildOnDiscord(guildId, await sessionForRequest(request))) return { ok: true };
+    if (await managesGuildOnDiscord(guildId, await sessionForRequest(request), true)) return { ok: true };
 
     const team = await fetchTeamAccess(session.user.id);
     if (!team || team.roles.length === 0) return { ok: true };
@@ -700,7 +713,7 @@ async function authorize(
     // Ob er wirklich AENDERN darf, entscheidet der Bot: dafuer
     // braucht es Premium und Inhaberschaft (oder eine
     // Freischaltung). Das hier ist nur die Tuer zur Seite.
-    if (await managesGuildOnDiscord(guildId, await sessionForRequest(request))) return { ok: true };
+    if (await managesGuildOnDiscord(guildId, await sessionForRequest(request), true)) return { ok: true };
 
     const team = await fetchTeamAccess(session.user.id);
     if (!team || team.roles.length === 0) return { ok: true };
@@ -732,7 +745,7 @@ async function authorize(
 
     const session = await sessionForRequest(request);
     if (!session?.user?.id) return { ok: false, response: deny(401, "Not signed in.") };
-    if (isGlobalAdmin(session.user.id) || await managesGuildOnDiscord(guildId, await sessionForRequest(request))) {
+    if (isGlobalAdmin(session.user.id) || await managesGuildOnDiscord(guildId, await sessionForRequest(request), true)) {
       return { ok: true };
     }
 
@@ -762,7 +775,7 @@ async function authorize(
     if (!session?.user?.id) return { ok: false, response: deny(401, "Not signed in.") };
     if (isGlobalAdmin(session.user.id)) return { ok: true };
 
-    if (await managesGuildOnDiscord(guildId, await sessionForRequest(request))) return { ok: true };
+    if (await managesGuildOnDiscord(guildId, await sessionForRequest(request), true)) return { ok: true };
 
     const team = await fetchTeamAccess(session.user.id);
     if (!team || team.roles.length === 0) {
@@ -793,7 +806,7 @@ async function authorize(
     if (isGlobalAdmin(session.user.id)) return { ok: true };
 
     // Wer den Server auf Discord verwaltet, behaelt seine Rechte.
-    if (await managesGuildOnDiscord(guildId, await sessionForRequest(request))) return { ok: true };
+    if (await managesGuildOnDiscord(guildId, await sessionForRequest(request), true)) return { ok: true };
 
     const team = await fetchTeamAccess(session.user.id);
     if (!team || team.roles.length === 0) return { ok: true };
@@ -836,7 +849,7 @@ async function authorize(
     // OHNE solche Rechte -- sie darf niemandem etwas wegnehmen.
     // Ohne diese Zeile sperrte sich ein Server-Inhaber aus,
     // sobald er sich selbst irgendeine Rolle gab.
-    if (await managesGuildOnDiscord(guildId, await sessionForRequest(request))) return { ok: true };
+    if (await managesGuildOnDiscord(guildId, await sessionForRequest(request), true)) return { ok: true };
 
     const team = await fetchTeamAccess(session.user.id);
     // Über Manage Server auf Discord hereingekommen: übliche Rechte.
@@ -899,7 +912,7 @@ async function authorize(
     // OHNE solche Rechte -- sie darf niemandem etwas wegnehmen.
     // Ohne diese Zeile sperrte sich ein Server-Inhaber aus,
     // sobald er sich selbst irgendeine Rolle gab.
-    if (await managesGuildOnDiscord(guildId, await sessionForRequest(request))) return { ok: true };
+    if (await managesGuildOnDiscord(guildId, await sessionForRequest(request), true)) return { ok: true };
 
     const team = await fetchTeamAccess(session.user.id);
     if (!team || team.roles.length === 0) return { ok: true };
@@ -1008,7 +1021,7 @@ async function authorize(
     if (!access.allowed) return { ok: false, response: deny(access.status, access.reason) };
     const session = await sessionForRequest(request);
     if (!session?.user?.id) return { ok: false, response: deny(401, "Not signed in.") };
-    if (isGlobalAdmin(session.user.id) || await managesGuildOnDiscord(guildId, await sessionForRequest(request))) return { ok: true };
+    if (isGlobalAdmin(session.user.id) || await managesGuildOnDiscord(guildId, await sessionForRequest(request), true)) return { ok: true };
     const required = request.method === "GET" || rest[3] === "report" ? "guild.view"
       : request.method === "POST" ? (rest[3] === "retry-roles" ? "roles.manage" : "channels.manage") : "settings.edit";
     if (request.method === "PATCH" && kind === "activity-check") {
@@ -1046,7 +1059,7 @@ async function authorize(
     // OHNE solche Rechte -- sie darf niemandem etwas wegnehmen.
     // Ohne diese Zeile sperrte sich ein Server-Inhaber aus,
     // sobald er sich selbst irgendeine Rolle gab.
-    if (await managesGuildOnDiscord(guildId, await sessionForRequest(request))) return { ok: true };
+    if (await managesGuildOnDiscord(guildId, await sessionForRequest(request), true)) return { ok: true };
 
     const team = await fetchTeamAccess(session.user.id);
     if (!team || team.roles.length === 0) return { ok: true };
@@ -1082,7 +1095,7 @@ async function authorize(
     // OHNE solche Rechte -- sie darf niemandem etwas wegnehmen.
     // Ohne diese Zeile sperrte sich ein Server-Inhaber aus,
     // sobald er sich selbst irgendeine Rolle gab.
-    if (await managesGuildOnDiscord(guildId, await sessionForRequest(request))) return { ok: true };
+    if (await managesGuildOnDiscord(guildId, await sessionForRequest(request), true)) return { ok: true };
 
     const team = await fetchTeamAccess(session.user.id);
     if (!team || team.roles.length === 0) return { ok: true };
@@ -1186,7 +1199,7 @@ async function authorize(
     // OHNE solche Rechte -- sie darf niemandem etwas wegnehmen.
     // Ohne diese Zeile sperrte sich ein Server-Inhaber aus,
     // sobald er sich selbst irgendeine Rolle gab.
-    if (await managesGuildOnDiscord(guildId, await sessionForRequest(request))) return { ok: true };
+    if (await managesGuildOnDiscord(guildId, await sessionForRequest(request), true)) return { ok: true };
 
     const team = await fetchTeamAccess(session.user.id);
     if (!team || team.roles.length === 0) return { ok: true };
@@ -1220,7 +1233,7 @@ async function authorize(
     // OHNE solche Rechte -- sie darf niemandem etwas wegnehmen.
     // Ohne diese Zeile sperrte sich ein Server-Inhaber aus,
     // sobald er sich selbst irgendeine Rolle gab.
-    if (await managesGuildOnDiscord(guildId, await sessionForRequest(request))) return { ok: true };
+    if (await managesGuildOnDiscord(guildId, await sessionForRequest(request), true)) return { ok: true };
 
     const team = await fetchTeamAccess(session.user.id);
     if (!team || team.roles.length === 0) return { ok: true };
@@ -1244,7 +1257,7 @@ async function authorize(
       if (!session?.user?.id) {
         return { ok: false, response: deny(401, "Not signed in.") };
       }
-      if (await ownsGuildOnDiscord(guildId)) return { ok: true };
+      if (await ownsGuildOnDiscord(guildId, true)) return { ok: true };
       const team = await fetchTeamAccess(session.user.id, true);
       if (team?.owner_privileges?.guild_owner_bypass) return { ok: true };
       return {
@@ -1265,7 +1278,7 @@ async function authorize(
     // OHNE solche Rechte -- sie darf niemandem etwas wegnehmen.
     // Ohne diese Zeile sperrte sich ein Server-Inhaber aus,
     // sobald er sich selbst irgendeine Rolle gab.
-    if (await managesGuildOnDiscord(guildId, await sessionForRequest(request))) return { ok: true };
+    if (await managesGuildOnDiscord(guildId, await sessionForRequest(request), true)) return { ok: true };
 
     const team = await fetchTeamAccess(session.user.id);
     if (!team || team.roles.length === 0) return { ok: true };
@@ -1293,7 +1306,7 @@ async function authorize(
     // OHNE solche Rechte -- sie darf niemandem etwas wegnehmen.
     // Ohne diese Zeile sperrte sich ein Server-Inhaber aus,
     // sobald er sich selbst irgendeine Rolle gab.
-    if (await managesGuildOnDiscord(guildId, await sessionForRequest(request))) return { ok: true };
+    if (await managesGuildOnDiscord(guildId, await sessionForRequest(request), true)) return { ok: true };
 
     const team = await fetchTeamAccess(session.user.id);
     if (!team || team.roles.length === 0) return { ok: true };
@@ -1358,7 +1371,7 @@ async function authorize(
     // OHNE solche Rechte -- sie darf niemandem etwas wegnehmen.
     // Ohne diese Zeile sperrte sich ein Server-Inhaber aus,
     // sobald er sich selbst irgendeine Rolle gab.
-    if (await managesGuildOnDiscord(guildId, await sessionForRequest(request))) return { ok: true };
+    if (await managesGuildOnDiscord(guildId, await sessionForRequest(request), true)) return { ok: true };
 
     const team = await fetchTeamAccess(session.user.id);
     // Über Discords eigenes "Server verwalten" hereingekommen.
@@ -1386,7 +1399,7 @@ async function authorize(
     // OHNE solche Rechte -- sie darf niemandem etwas wegnehmen.
     // Ohne diese Zeile sperrte sich ein Server-Inhaber aus,
     // sobald er sich selbst irgendeine Rolle gab.
-    if (await managesGuildOnDiscord(guildId, await sessionForRequest(request))) return { ok: true };
+    if (await managesGuildOnDiscord(guildId, await sessionForRequest(request), true)) return { ok: true };
 
     const team = await fetchTeamAccess(session.user.id);
     if (!team || team.roles.length === 0) return { ok: true };
@@ -1413,7 +1426,7 @@ async function authorize(
     // OHNE solche Rechte -- sie darf niemandem etwas wegnehmen.
     // Ohne diese Zeile sperrte sich ein Server-Inhaber aus,
     // sobald er sich selbst irgendeine Rolle gab.
-    if (await managesGuildOnDiscord(guildId, await sessionForRequest(request))) return { ok: true };
+    if (await managesGuildOnDiscord(guildId, await sessionForRequest(request), true)) return { ok: true };
 
     const team = await fetchTeamAccess(session.user.id);
     if (!team || team.roles.length === 0) return { ok: true };
@@ -1441,7 +1454,7 @@ async function authorize(
     // OHNE solche Rechte -- sie darf niemandem etwas wegnehmen.
     // Ohne diese Zeile sperrte sich ein Server-Inhaber aus,
     // sobald er sich selbst irgendeine Rolle gab.
-    if (await managesGuildOnDiscord(guildId, await sessionForRequest(request))) return { ok: true };
+    if (await managesGuildOnDiscord(guildId, await sessionForRequest(request), true)) return { ok: true };
 
     const team = await fetchTeamAccess(session.user.id);
     if (!team || team.roles.length === 0) return { ok: true };
@@ -1622,7 +1635,7 @@ async function authorize(
     // OHNE solche Rechte -- sie darf niemandem etwas wegnehmen.
     // Ohne diese Zeile sperrte sich ein Server-Inhaber aus,
     // sobald er sich selbst irgendeine Rolle gab.
-    if (await managesGuildOnDiscord(guildId, await sessionForRequest(request))) return { ok: true };
+    if (await managesGuildOnDiscord(guildId, await sessionForRequest(request), true)) return { ok: true };
 
     const team = await fetchTeamAccess(session.user.id);
     if (!team || team.roles.length === 0) return { ok: true };
@@ -1650,7 +1663,7 @@ async function authorize(
     // OHNE solche Rechte -- sie darf niemandem etwas wegnehmen.
     // Ohne diese Zeile sperrte sich ein Server-Inhaber aus,
     // sobald er sich selbst irgendeine Rolle gab.
-    if (await managesGuildOnDiscord(guildId, await sessionForRequest(request))) return { ok: true };
+    if (await managesGuildOnDiscord(guildId, await sessionForRequest(request), true)) return { ok: true };
 
     const team = await fetchTeamAccess(session.user.id);
     if (!team || team.roles.length === 0) return { ok: true };
@@ -1676,7 +1689,7 @@ async function authorize(
     // OHNE solche Rechte -- sie darf niemandem etwas wegnehmen.
     // Ohne diese Zeile sperrte sich ein Server-Inhaber aus,
     // sobald er sich selbst irgendeine Rolle gab.
-    if (await managesGuildOnDiscord(guildId, await sessionForRequest(request))) return { ok: true };
+    if (await managesGuildOnDiscord(guildId, await sessionForRequest(request), true)) return { ok: true };
 
     const team = await fetchTeamAccess(session.user.id);
     if (!team || team.roles.length === 0) return { ok: true };
@@ -1704,7 +1717,7 @@ async function authorize(
     // OHNE solche Rechte -- sie darf niemandem etwas wegnehmen.
     // Ohne diese Zeile sperrte sich ein Server-Inhaber aus,
     // sobald er sich selbst irgendeine Rolle gab.
-    if (await managesGuildOnDiscord(guildId, await sessionForRequest(request))) return { ok: true };
+    if (await managesGuildOnDiscord(guildId, await sessionForRequest(request), true)) return { ok: true };
 
     const team = await fetchTeamAccess(session.user.id);
     if (!team || team.roles.length === 0) return { ok: true };
@@ -1732,7 +1745,7 @@ async function authorize(
     // OHNE solche Rechte -- sie darf niemandem etwas wegnehmen.
     // Ohne diese Zeile sperrte sich ein Server-Inhaber aus,
     // sobald er sich selbst irgendeine Rolle gab.
-    if (await managesGuildOnDiscord(guildId, await sessionForRequest(request))) return { ok: true };
+    if (await managesGuildOnDiscord(guildId, await sessionForRequest(request), true)) return { ok: true };
 
     const team = await fetchTeamAccess(session.user.id);
     if (!team || team.roles.length === 0) return { ok: true };
@@ -1767,7 +1780,7 @@ async function authorize(
     // OHNE solche Rechte -- sie darf niemandem etwas wegnehmen.
     // Ohne diese Zeile sperrte sich ein Server-Inhaber aus,
     // sobald er sich selbst irgendeine Rolle gab.
-    if (await managesGuildOnDiscord(guildId, await sessionForRequest(request))) return { ok: true };
+    if (await managesGuildOnDiscord(guildId, await sessionForRequest(request), true)) return { ok: true };
 
     const team = await fetchTeamAccess(session.user.id);
     if (!team || team.roles.length === 0) return { ok: true };
@@ -1798,7 +1811,7 @@ async function authorize(
     // OHNE solche Rechte -- sie darf niemandem etwas wegnehmen.
     // Ohne diese Zeile sperrte sich ein Server-Inhaber aus,
     // sobald er sich selbst irgendeine Rolle gab.
-    if (await managesGuildOnDiscord(guildId, await sessionForRequest(request))) return { ok: true };
+    if (await managesGuildOnDiscord(guildId, await sessionForRequest(request), true)) return { ok: true };
 
     const team = await fetchTeamAccess(session.user.id);
     // Reached here through Discord's own Manage Server permission.
@@ -1829,7 +1842,7 @@ async function authorize(
     // OHNE solche Rechte -- sie darf niemandem etwas wegnehmen.
     // Ohne diese Zeile sperrte sich ein Server-Inhaber aus,
     // sobald er sich selbst irgendeine Rolle gab.
-    if (await managesGuildOnDiscord(guildId, await sessionForRequest(request))) return { ok: true };
+    if (await managesGuildOnDiscord(guildId, await sessionForRequest(request), true)) return { ok: true };
 
     const team = await fetchTeamAccess(session.user.id);
     // Someone who reached this point through Manage Server on Discord (and

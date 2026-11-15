@@ -241,6 +241,9 @@ class universitybot(commands.AutoShardedBot):
         panel_emojis.install(self)
         from utils import guild_locale, guild_delivery
         await asyncio.to_thread(guild_locale.initialize)
+        from utils import guild_owner
+        await asyncio.to_thread(guild_owner.initialize)
+        self.add_listener(guild_owner.member_left, 'on_member_remove')
         guild_delivery.install(self)
         from utils import moderation_notices
         moderation_notices.install(self)

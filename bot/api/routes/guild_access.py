@@ -8,13 +8,15 @@ valid only for this guild and only while the person is still a member.
 from __future__ import annotations
 
 import time
+import logging
 from typing import TYPE_CHECKING
 
 import aiosqlite
-from fastapi import APIRouter, Depends, HTTPException
-from pydantic import BaseModel
+import discord
+from fastapi import APIRouter, Depends, HTTPException, Request
+from pydantic import BaseModel, Field
 
-from api.dependencies import get_bot
+from api.dependencies import get_bot, run_on_bot_loop
 from utils import db_open, feature_audit
 
 if TYPE_CHECKING:
@@ -22,6 +24,83 @@ if TYPE_CHECKING:
 
 router = APIRouter()
 DB_PATH = "db/guild_dashboard_access.db"
+
+
+class OwnershipChange(BaseModel):
+    user_id: str
+    expected_version: int = Field(ge=0, strict=True)
+
+
+def _ownership_actor(request):
+    from utils.dashboard_roles import configured_owner_ids
+    claim = getattr(request.state, 'trusted_actor', None) or {}
+    actor = str(claim.get('actor') or '')
+    if claim.get('service') != 'bff' or actor not in configured_owner_ids():
+        raise HTTPException(403, 'Nur konfigurierte Owner-IDs dürfen die Zuständigkeit verwalten.')
+    return actor
+
+
+def _ownership_state(bot, guild):
+    from utils import guild_owner
+    def person(user_id):
+        member = guild.get_member(user_id) or bot.get_user(user_id)
+        return {'id': str(user_id), 'name': str(member) if member else str(user_id),
+                'avatar': str(member.display_avatar.url) if member else None}
+    saved = guild_owner.record(guild.id)
+    return {'guild_id': str(guild.id), 'guild_name': guild.name,
+            'discord_owner': person(int(guild.owner_id)), 'owner': person(guild_owner.owner_id(guild)),
+            'version': int(saved.get('version', 0)), 'updated_at': saved.get('updated_at')}
+
+
+@router.get('/{guild_id}/ownership', summary='Owner-only CloudTIX server ownership')
+async def get_ownership(guild_id: int, request: Request, bot=Depends(get_bot)):
+    _ownership_actor(request)
+    from utils import guild_owner
+    async def read():
+        import asyncio
+        await asyncio.to_thread(guild_owner.initialize)
+        return _ownership_state(bot, _guild(bot, guild_id))
+    return await run_on_bot_loop(read())
+
+
+@router.post('/{guild_id}/ownership', summary='Assign a CloudTIX server owner')
+async def transfer_ownership(guild_id: int, request: Request, data: OwnershipChange, bot=Depends(get_bot)):
+    actor = _ownership_actor(request)
+    if not data.user_id.isdigit() or not 17 <= len(data.user_id) <= 20:
+        raise HTTPException(400, 'Ungültige Discord-Nutzer-ID.')
+    from utils import guild_owner
+    async def transfer():
+        import asyncio
+        guild = _guild(bot, guild_id)
+        try:
+            member = await guild.fetch_member(int(data.user_id))
+        except discord.NotFound:
+            raise HTTPException(400, 'Der neue Inhaber muss Mitglied dieses Servers sein.')
+        except discord.HTTPException:
+            raise HTTPException(503, 'Die Mitgliedschaft konnte bei Discord nicht geprüft werden.')
+        if member.bot:
+            raise HTTPException(400, 'Ein Bot kann diese Zuständigkeit nicht erhalten.')
+        from utils import dashboard_access, feature_gates
+        await dashboard_access.load()
+        if dashboard_access.is_banned(str(member.id)) or member.id in feature_gates._blacklist_users:
+            raise HTTPException(400, 'Dieses Konto ist gesperrt. Die Sperre muss zuerst aufgehoben werden.')
+        try:
+            changed = await asyncio.to_thread(guild_owner.assign, guild.id, guild.owner_id,
+                                             member.id, actor, data.expected_version)
+        except guild_owner.StaleOwnership as exc:
+            raise HTTPException(409, str(exc))
+        dm_sent = None
+        if changed:
+            from utils import nuke_alert
+            nuke_alert._last_dm.pop(guild.id, None)
+            try:
+                await guild_owner.notify_transfer(member, guild)
+                dm_sent = True
+            except Exception as exc:
+                logging.getLogger(__name__).warning("Ownership confirmation DM failed guild=%s error=%s", guild.id, type(exc).__name__)
+                dm_sent = False
+        return {**_ownership_state(bot, guild), 'changed': changed, 'dm_sent': dm_sent}
+    return await run_on_bot_loop(transfer())
 
 
 class GrantRole(BaseModel):
@@ -63,7 +142,7 @@ async def _member(guild, user_id: int):
     member = guild.get_member(user_id)
     if member is None:
         try:
-            member = await guild.fetch_member(user_id)
+            member = await run_on_bot_loop(guild.fetch_member(user_id))
         except Exception:
             member = None
     return member
@@ -225,6 +304,11 @@ async def check_access(guild_id: int, user_id: int, bot: "universitybot" = Depen
     member = await _member(guild, user_id)
     if member is None or member.bot:
         return {"allowed": False, "source": None}
+    from utils import guild_owner
+    import asyncio
+    await asyncio.to_thread(guild_owner.initialize)
+    if guild_owner.is_assigned(guild, user_id):
+        return {'allowed': True, 'source': 'cloudtix_owner'}
 
     db = await _db()
     try:
@@ -251,6 +335,9 @@ async def check_access(guild_id: int, user_id: int, bot: "universitybot" = Depen
 
 @router.get("/user/{user_id}/guilds", summary="Guilds reachable through delegated grants")
 async def user_guilds(user_id: int, bot: "universitybot" = Depends(get_bot)):
+    from utils import guild_owner
+    import asyncio
+    await asyncio.to_thread(guild_owner.initialize)
     # One database snapshot for the whole fleet. Opening a connection for every
     # guild made the server picker needlessly slow on larger installations.
     db = await _db()
@@ -273,18 +360,21 @@ async def user_guilds(user_id: int, bot: "universitybot" = Depends(get_bot)):
     entries = []
     for guild in bot.guilds:
         member = guild.get_member(user_id)
+        if member is None and guild_owner.is_assigned(guild, user_id):
+            member = await _member(guild, user_id)
         if member is None or member.bot:
             continue
         direct = guild.id in direct_guilds
         role_match = bool(
             {role.id for role in member.roles} & allowed_roles.get(guild.id, set())
         )
-        if direct or role_match:
+        assigned = guild_owner.is_assigned(guild, user_id)
+        if direct or role_match or assigned:
             entries.append({
                 "id": str(guild.id), "name": guild.name,
                 "icon": str(guild.icon.key) if guild.icon else None,
-                "owner": guild.owner_id == user_id,
+                "owner": guild_owner.is_owner(guild, user_id),
                 "member_count": guild.member_count,
-                "source": "user" if direct else "role",
+                "source": "cloudtix_owner" if assigned else "user" if direct else "role",
             })
     return {"guilds": entries}

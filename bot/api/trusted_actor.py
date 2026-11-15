@@ -29,7 +29,7 @@ def service_allowed(path, method):
 
 def sensitive(request):
     path = request.url.path.removeprefix('/api/v1')
-    return request.method not in {'GET', 'HEAD', 'OPTIONS'} or (path.startswith(('/admin/', '/backup/', '/owner-louckup/')) and path not in {'/admin/config', '/admin/session-policy'})
+    return request.method not in {'GET', 'HEAD', 'OPTIONS'} or (path.startswith('/guild-access/') and path.endswith('/ownership')) or (path.startswith(('/admin/', '/backup/', '/owner-louckup/')) and path not in {'/admin/config', '/admin/session-policy'})
 
 
 def consume(claim):

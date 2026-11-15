@@ -24,6 +24,7 @@ every guild it touched is recorded with the outcome.
 
 from __future__ import annotations
 
+from utils import guild_owner
 import asyncio
 import time
 from typing import Any
@@ -325,7 +326,10 @@ async def deliver(
         plan = []
         for guild in guilds:
             channel = pick_channel(guild) if target in (TARGET_CHANNEL, TARGET_BOTH) else None
-            owner = guild.owner if target in (TARGET_OWNER, TARGET_BOTH) else None
+            try:
+                owner = await guild_owner.recipient(bot, guild) if target in (TARGET_OWNER, TARGET_BOTH) else None
+            except Exception:
+                owner = None
             reachable = channel is not None or owner is not None
             plan.append({
                 "guild_id": str(guild.id),
@@ -363,17 +367,17 @@ async def deliver(
                 await asyncio.sleep(SEND_DELAY)
 
         if target in (TARGET_OWNER, TARGET_BOTH):
-            owner = guild.owner
-            if owner is None:
-                details.append("Inhaber unbekannt")
-            else:
-                try:
-                    await owner.send(view=build_view(row))
+            try:
+                owner = await guild_owner.recipient(bot, guild)
+                if owner is None:
+                    details.append("Inhaber unbekannt")
+                else:
+                    await guild_owner.send_notification(owner, guild, view=build_view(row))
                     ok = True
-                except Exception as exc:
-                    # Closed DMs are the normal case, not a bug.
-                    details.append(f"DM: {type(exc).__name__}")
-                await asyncio.sleep(SEND_DELAY)
+            except Exception as exc:
+                # A failed lookup or closed DM must not abort other guilds.
+                details.append(f"DM: {type(exc).__name__}")
+            await asyncio.sleep(SEND_DELAY)
 
         await record(
             db, broadcast_id, guild.id, guild.name,

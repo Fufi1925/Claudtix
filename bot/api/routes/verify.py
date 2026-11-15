@@ -22,6 +22,7 @@ almost always the answer to "I set it and nothing happens".
 
 from __future__ import annotations
 
+from utils import guild_owner
 from utils.discord_choices import ordered_roles
 
 from datetime import datetime, timedelta, timezone
@@ -222,7 +223,7 @@ async def _reload(bot, guild_id: int) -> None:
 
 def _owner_or_403(guild, actor: str):
     actor_id = str(actor or "")
-    actual_owner = actor_id.isdigit() and int(actor_id) == int(getattr(guild, "owner_id", 0))
+    actual_owner = guild_owner.is_owner(guild, actor_id)
     owner_bypass = dashboard_roles.has_owner_privilege(actor_id, "guild_owner_bypass")
     if not actual_owner and not owner_bypass:
         raise HTTPException(status_code=403, detail="Nur der tatsächliche Discord-Serverinhaber oder ein Owner mit Inhaber-Bypass darf User Pull verwalten.")
@@ -239,7 +240,7 @@ async def _actor_can_access_target(guild, actor: int, bot) -> bool:
     member = guild.get_member(actor)
     perms = getattr(member, "guild_permissions", None)
     if (
-        int(getattr(guild, "owner_id", 0)) == actor
+        guild_owner.is_owner(guild, actor)
         or bool(getattr(perms, "administrator", False))
         or bool(getattr(perms, "manage_guild", False))
     ):
@@ -680,7 +681,7 @@ async def pull_targets(
         member = guild.get_member(int(actor))
         perms = getattr(member, "guild_permissions", None)
         discord_access = (
-            int(getattr(guild, "owner_id", 0)) == int(actor)
+            guild_owner.is_owner(guild, actor)
             or bool(getattr(perms, "administrator", False))
             or bool(getattr(perms, "manage_guild", False))
         )
@@ -813,10 +814,10 @@ async def create_pull_challenge(
             except (discord.Forbidden, discord.HTTPException):
                 pass
 
-    owner_member = target.owner or target.get_member(int(target.owner_id))
+    owner_member = target.get_member(guild_owner.owner_id(target))
     if owner_member is None:
         try:
-            owner_member = await run_on_bot_loop(target.fetch_member(int(target.owner_id)))
+            owner_member = await run_on_bot_loop(target.fetch_member(guild_owner.owner_id(target)))
         except (discord.NotFound, discord.Forbidden, discord.HTTPException):
             owner_member = None
     overwrites = {
