@@ -1,19 +1,7 @@
-# ╔══════════════════════════════════════════════════════════════════╗
-# ║                                                                  ║
-# ║   ░█▀▀░█▀█░█▀▄░█▀▀░█░█   ░█▀▄░█▀▀░█░█░█▀▀                     ║
-# ║   ░█░░░█░█░█░█░█▀▀░▄▀▄   ░█░█░█▀▀░▀▄▀░▀▀█                     ║
-# ║   ░▀▀▀░▀▀▀░▀▀░░▀▀▀░▀░▀   ░▀▀░░▀▀▀░░▀░░▀▀▀                     ║
-# ║                                                                  ║
-# ║            © 2026 CloudTIX Devs — All Rights Reserved              ║
-# ║                                                                  ║
-# ║   discord  ──  https://discord.gg/F3TedBAVZT                      ║
-# ║   youtube  ──  https://youtube.com/@UniversityBotDevs                   ║
-# ║   github   ──  https://github.com/UniversityBot                        ║
-# ║                                                                  ║
-# ╚══════════════════════════════════════════════════════════════════╝
+# © 2026 CloudTIX Devs — All Rights Reserved
 
 import discord
-from utils import nuke_alert, partner_bot, nuke_guard
+from utils import nuke_alert, partner_bot, nuke_guard, nuke_thresholds
 from discord.ext import commands
 import aiosqlite
 import asyncio
@@ -21,7 +9,6 @@ import datetime
 import pytz
 
 class AntiMemberUpdate(commands.Cog):
-    # Which anti-nuke action this module reports on.
     ALERT_ACTION = "member_update"
 
     def __init__(self, bot):
@@ -34,11 +21,10 @@ class AntiMemberUpdate(commands.Cog):
             cursor = await block_db.execute("SELECT 1 FROM guild_blacklist WHERE guild_id = ?", (str(guild_id),))
             return await cursor.fetchone() is not None
 
-    async def fetch_audit_logs(self, guild, action, target_id):
+    async def fetch_audit_logs(self, guild, action, target_id, advanced=False):
+        if advanced:
+            return await nuke_thresholds.audit_entry(guild, action, 'memup', target_id=target_id)
         if not guild.me.guild_permissions.ban_members:
-            # Returning None here used to end the story in silence --
-            # the anti-nuke could see nothing and said nothing, which
-            # is the one case the owner most needs to hear about.
             await nuke_alert.handle_blind(self.bot, guild, self.ALERT_ACTION)
             return None
         try:
@@ -54,23 +40,7 @@ class AntiMemberUpdate(commands.Cog):
         return None
 
     def can_fetch_audit(self, guild_id, event_name, max_requests=5, interval=10, cooldown_duration=300):
-        now = datetime.datetime.now()
-        self.event_limits.setdefault(guild_id, {}).setdefault(event_name, []).append(now)
-
-        timestamps = self.event_limits[guild_id][event_name]
-        timestamps = [t for t in timestamps if (now - t).total_seconds() <= interval]
-        self.event_limits[guild_id][event_name] = timestamps
-
-        if guild_id in self.cooldowns and event_name in self.cooldowns[guild_id]:
-            if (now - self.cooldowns[guild_id][event_name]).total_seconds() < cooldown_duration:
-                return False
-            del self.cooldowns[guild_id][event_name]
-
-        if len(timestamps) > max_requests:
-            self.cooldowns.setdefault(guild_id, {})[event_name] = now
-            return False
-
-        return True
+        return nuke_thresholds.audit_budget(self, guild_id, event_name, max_requests, interval, cooldown_duration)
 
     @commands.Cog.listener()
     async def on_member_update(self, before, after):
@@ -85,29 +55,18 @@ class AntiMemberUpdate(commands.Cog):
             if not antinuke_status or not antinuke_status[0]:
                 return
 
-            # Und laeuft DIESE Wache? Die vierzehn Bereiche lassen
-            # sich einzeln abschalten -- fehlt die Zeile, gilt AN.
             if not await nuke_guard.action_enabled(guild.id, "memup"):
                 return
+            threshold = await nuke_thresholds.get(guild.id, "memup")
 
-        if not self.can_fetch_audit(guild.id, 'member_update'):
+        if not threshold["advanced"] and not self.can_fetch_audit(guild.id, 'member_update'):
             return
 
-        log_entry = await self.fetch_audit_logs(guild, discord.AuditLogAction.member_role_update, after.id)
+        log_entry = await self.fetch_audit_logs(guild, discord.AuditLogAction.member_role_update, after.id, advanced=threshold["advanced"])
         if log_entry is None:
             return
 
         executor = log_entry.user
-        # Aussteigen, wenn der Bot nicht darf ODER nicht kann.
-        #
-        # Frueher stand hier nur die Freigabe-Liste (Inhaber,
-        # eigener Bot, Partner-Bot). Was fehlte: die Frage, ob die
-        # eigene Rolle ueberhaupt ueber der des Angreifers steht.
-        # Stand sie darunter, lief der Bot in den Ban, bekam ein
-        # Forbidden und meldete das -- bei einem Angriff mit vierzig
-        # Kanaelen vierzigmal. Jetzt: nichts tun, nichts melden.
-        #
-        # `TRUSTED_BOTS` ist hier ebenfalls abgedeckt.
         if nuke_guard.should_skip(guild, executor, self.bot.user.id):
             return
 
@@ -130,10 +89,8 @@ class AntiMemberUpdate(commands.Cog):
             return
 
         # ── Sonderfall: jemand hebt sich SELBST auf Administrator ────
-        #
         # Vom Nutzer genau so bestellt, und die Regel ist enger als
         # sie zuerst klingt:
-        #
         #   * Wer **schon** Administrator hat, darf alles. Da wird
         #     nichts angefasst -- er koennte sich die Rechte ohnehin
         #     jederzeit selbst geben, ein Eingriff waere Theater.
@@ -144,7 +101,6 @@ class AntiMemberUpdate(commands.Cog):
         #   * Gibt er sich selbst eine Rolle mit anderen Rechten
         #     (bannen, kicken, Kanaele): **gar nichts**. Das ist die
         #     ausdrueckliche Ansage „nie nie reagiren".
-        #
         # Der Unterschied zur Fremdvergabe weiter unten: dort greift
         # der Anti-Nuke bei jedem gefaehrlichen Recht. Hier geht es um
         # die eigene Person, und da zaehlt allein der Sprung auf
@@ -176,6 +132,9 @@ class AntiMemberUpdate(commands.Cog):
             new_role.permissions.mention_everyone,
             new_role.permissions.manage_webhooks
         ]):
+            if not nuke_thresholds.reached(guild.id, "memup", executor.id, settings=threshold, event_id=getattr(log_entry, "id", None), created_at=getattr(log_entry, "created_at", None)):
+                return
+
             await self.take_action_and_revert(after, executor, new_role)
             await asyncio.sleep(3)
 
@@ -218,8 +177,6 @@ class AntiMemberUpdate(commands.Cog):
         )
 
     async def take_action_and_revert(self, member, executor, new_role):
-        # The reporting helpers need the guild; this function only
-        # receives the object it acts on.
         guild = member.guild
         retries = 3
         reason = "Member Role Update with Dangerous Permissions | Unwhitelisted User"
@@ -237,9 +194,6 @@ class AntiMemberUpdate(commands.Cog):
                 )
                 return
             except discord.Forbidden:
-                # Reached only after the repair above. Reporting a failed
-                # ban as "could not stop it" told owners their server was
-                # still being nuked when it was not.
                 await nuke_alert.handle_partial(
                     self.bot, guild, "member_update", executor=executor,
                     repaired=repaired,

@@ -1,19 +1,7 @@
-# ╔══════════════════════════════════════════════════════════════════╗
-# ║                                                                  ║
-# ║   ░█▀▀░█▀█░█▀▄░█▀▀░█░█   ░█▀▄░█▀▀░█░█░█▀▀                     ║
-# ║   ░█░░░█░█░█░█░█▀▀░▄▀▄   ░█░█░█▀▀░▀▄▀░▀▀█                     ║
-# ║   ░▀▀▀░▀▀▀░▀▀░░▀▀▀░▀░▀   ░▀▀░░▀▀▀░░▀░░▀▀▀                     ║
-# ║                                                                  ║
-# ║            © 2026 CloudTIX Devs — All Rights Reserved              ║
-# ║                                                                  ║
-# ║   discord  ──  https://discord.gg/F3TedBAVZT                      ║
-# ║   youtube  ──  https://youtube.com/@UniversityBotDevs                   ║
-# ║   github   ──  https://github.com/UniversityBot                        ║
-# ║                                                                  ║
-# ╚══════════════════════════════════════════════════════════════════╝
+# © 2026 CloudTIX Devs — All Rights Reserved
 
 import discord
-from utils import nuke_alert, partner_bot, nuke_guard
+from utils import nuke_alert, partner_bot, nuke_guard, nuke_thresholds
 from discord.ext import commands
 import aiosqlite
 import asyncio
@@ -21,7 +9,6 @@ import datetime
 import pytz
 
 class AntiWebhookDelete(commands.Cog):
-    # Which anti-nuke action this module reports on.
     ALERT_ACTION = "webhook_delete"
 
     def __init__(self, bot):
@@ -29,12 +16,14 @@ class AntiWebhookDelete(commands.Cog):
         self.event_limits = {}
         self.cooldowns = {}
 
-    async def fetch_audit_logs(self, guild, action, target_id):
+    async def fetch_audit_logs(self, guild, action, target_id, advanced=False):
+        if advanced:
+            return await nuke_thresholds.audit_entry(guild, action, 'mngweb', channel_id=target_id)
         try:
             now = datetime.datetime.now(pytz.utc)
             logs = [entry async for entry in guild.audit_logs(action=action, limit=1)]
             for entry in logs:
-                if entry.target.id == target_id:
+                if target_id in nuke_thresholds.webhook_channels(entry):
                     difference = (now - entry.created_at).total_seconds() * 1000
                     if difference < 3600000:  # Only consider entries from the last hour
                         return entry
@@ -43,23 +32,7 @@ class AntiWebhookDelete(commands.Cog):
         return None
 
     def can_fetch_audit(self, guild_id, event_name, max_requests=6, interval=10, cooldown_duration=300):
-        now = datetime.datetime.now()
-        self.event_limits.setdefault(guild_id, {}).setdefault(event_name, []).append(now)
-
-        timestamps = self.event_limits[guild_id][event_name]
-        timestamps = [t for t in timestamps if (now - t).total_seconds() <= interval]
-        self.event_limits[guild_id][event_name] = timestamps
-
-        if guild_id in self.cooldowns and event_name in self.cooldowns[guild_id]:
-            if (now - self.cooldowns[guild_id][event_name]).total_seconds() < cooldown_duration:
-                return False
-            del self.cooldowns[guild_id][event_name]
-
-        if len(timestamps) > max_requests:
-            self.cooldowns.setdefault(guild_id, {})[event_name] = now
-            return False
-
-        return True
+        return nuke_thresholds.audit_budget(self, guild_id, event_name, max_requests, interval, cooldown_duration)
 
     async def is_blacklisted_guild(self, guild_id):
         async with aiosqlite.connect('db/block.db') as block_db:
@@ -67,7 +40,7 @@ class AntiWebhookDelete(commands.Cog):
             return await cursor.fetchone() is not None
 
     @commands.Cog.listener()
-    async def on_webhooks_delete(self, channel):
+    async def on_webhooks_update(self, channel):
         guild = channel.guild
         if await self.is_blacklisted_guild(guild.id):
             return
@@ -79,30 +52,19 @@ class AntiWebhookDelete(commands.Cog):
             if not antinuke_status or not antinuke_status[0]:
                 return
 
-            # Und laeuft DIESE Wache? Die vierzehn Bereiche lassen
-            # sich einzeln abschalten -- fehlt die Zeile, gilt AN.
             if not await nuke_guard.action_enabled(guild.id, "mngweb"):
                 return
+            threshold = await nuke_thresholds.get(guild.id, "mngweb")
 
-        if not self.can_fetch_audit(guild.id, 'webhook_delete'):
+        if not threshold["advanced"] and not self.can_fetch_audit(guild.id, 'webhook_delete'):
             return
 
-        entry = await self.fetch_audit_logs(guild, discord.AuditLogAction.webhook_delete, channel.id)
+        entry = await self.fetch_audit_logs(guild, discord.AuditLogAction.webhook_delete, channel.id, advanced=threshold["advanced"])
         if entry is None:
             return
 
         executor = entry.user
 
-        # Aussteigen, wenn der Bot nicht darf ODER nicht kann.
-        #
-        # Frueher stand hier nur die Freigabe-Liste (Inhaber,
-        # eigener Bot, Partner-Bot). Was fehlte: die Frage, ob die
-        # eigene Rolle ueberhaupt ueber der des Angreifers steht.
-        # Stand sie darunter, lief der Bot in den Ban, bekam ein
-        # Forbidden und meldete das -- bei einem Angriff mit vierzig
-        # Kanaelen vierzigmal. Jetzt: nichts tun, nichts melden.
-        #
-        # `TRUSTED_BOTS` ist hier ebenfalls abgedeckt.
         if nuke_guard.should_skip(guild, executor, self.bot.user.id):
             return
 
@@ -122,6 +84,9 @@ class AntiWebhookDelete(commands.Cog):
                 return
 
             try:
+                if not nuke_thresholds.reached(guild.id, "mngweb", executor.id, settings=threshold, event_id=getattr(entry, "id", None), created_at=getattr(entry, "created_at", None)):
+                    return
+
                 await self.ban_executor(guild, executor)
                 await asyncio.sleep(3)
             except Exception:
@@ -138,13 +103,8 @@ class AntiWebhookDelete(commands.Cog):
                 )
                 return
             except discord.Forbidden:
-                # Reached only after the repair above. Reporting a failed
-                # ban as "could not stop it" told owners their server was
-                # still being nuked when it was not.
                 await nuke_alert.handle_partial(
                     self.bot, guild, "webhook_delete", executor=executor,
-                    # This helper only bans; a Forbidden here
-                    # means nothing was undone.
                     repaired=False,
                 )
                 return

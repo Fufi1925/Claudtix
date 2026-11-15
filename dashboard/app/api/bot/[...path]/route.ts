@@ -612,6 +612,12 @@ async function authorize(
       };
     }
 
+    if (rest[1] === "thresholds") {
+      if (rest.length !== 2 || request.method !== "PATCH") return {ok:false,response:deny(404,"Not found.")};
+      if (request.headers.get("origin") !== new URL(websiteOrigin(request.nextUrl.origin)).origin) return {ok:false,response:deny(403,"Invalid request origin.")};
+      if (!(request.headers.get("content-type") || "").toLowerCase().startsWith("application/json")) return {ok:false,response:deny(415,"JSON required.")};
+    }
+
     // Shape: /antinuke/<guildId>/...
     const guildId = rest[0];
     if (!guildId) return { ok: false, response: deny(400, "guild_id missing.") };

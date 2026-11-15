@@ -760,8 +760,8 @@ def test_buttons(na):
     os.environ.pop("DASHBOARD_URL", None)
     buttons = na.recovery_buttons(guild)
     labels = [b.label for b in (buttons or [])]
-    check("without configuration only the support link remains",
-          labels == ["Hilfe holen"], str(labels))
+    check("without partner configuration the canonical dashboard and support remain",
+          labels == ["Anti-Nuke prüfen", "Hilfe holen"], str(labels))
 
     os.environ["PARTNER_BOT_CLIENT_ID"] = "123456789"
     os.environ["DASHBOARD_URL"] = "https://example.com/"

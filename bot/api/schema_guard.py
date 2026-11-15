@@ -166,6 +166,13 @@ SCHEMA: dict[str, tuple[str, ...]] = {
             enabled BOOLEAN NOT NULL DEFAULT 1,
             PRIMARY KEY (guild_id, action)
         )""",
+        """CREATE TABLE IF NOT EXISTS antinuke_thresholds (
+            guild_id INTEGER NOT NULL, action TEXT NOT NULL,
+            advanced INTEGER NOT NULL DEFAULT 0 CHECK(advanced IN (0,1)),
+            action_limit INTEGER NOT NULL DEFAULT 2 CHECK(action_limit BETWEEN 0 AND 100),
+            window_seconds INTEGER NOT NULL DEFAULT 30 CHECK(window_seconds BETWEEN 1 AND 3600),
+            revision INTEGER NOT NULL DEFAULT 1,
+            PRIMARY KEY(guild_id,action))""",
         """CREATE TABLE IF NOT EXISTS whitelisted_users (
             guild_id INTEGER,
             user_id INTEGER,

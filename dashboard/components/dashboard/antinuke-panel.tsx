@@ -20,6 +20,7 @@ import {
   Users,
 } from "lucide-react";
 import { toast } from "sonner";
+import { AntiNukeThreshold } from "@/components/dashboard/antinuke-threshold";
 import { api } from "@/lib/api";
 import { useLanguage } from "@/lib/i18n/LanguageContext";
 import { translateWebsiteText } from "@/lib/i18n/dom-translations";
@@ -255,8 +256,8 @@ export function AntiNukePanel({
           <div>
             <h2>Was soll CloudTIX schützen?</h2>
             <p>
-              Jeder Schalter wird sofort gespeichert. Beim Ausschalten fragt
-              CloudTIX zur Sicherheit nach.
+              Schutzschalter werden sofort gespeichert. Erweiterte Schwellen
+              separat speichern. Beim Ausschalten fragt CloudTIX nach.
             </p>
           </div>
         </div>
@@ -328,6 +329,9 @@ export function AntiNukePanel({
                   </span>
                   <span>{action.modules?.length ?? 1} Wächter</span>
                 </div>
+                <AntiNukeThreshold action={action} busy={p.busy}
+                  onSave={(value)=>p.act(()=>api.setAntiNukeThreshold(guildId,action.key,value))}/>
+
               </article>
             );
           })}

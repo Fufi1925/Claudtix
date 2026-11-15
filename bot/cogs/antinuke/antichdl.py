@@ -1,19 +1,7 @@
-# ╔══════════════════════════════════════════════════════════════════╗
-# ║                                                                  ║
-# ║   ░█▀▀░█▀█░█▀▄░█▀▀░█░█   ░█▀▄░█▀▀░█░█░█▀▀                     ║
-# ║   ░█░░░█░█░█░█░█▀▀░▄▀▄   ░█░█░█▀▀░▀▄▀░▀▀█                     ║
-# ║   ░▀▀▀░▀▀▀░▀▀░░▀▀▀░▀░▀   ░▀▀░░▀▀▀░░▀░░▀▀▀                     ║
-# ║                                                                  ║
-# ║            © 2026 CloudTIX Devs — All Rights Reserved              ║
-# ║                                                                  ║
-# ║   discord  ──  https://discord.gg/F3TedBAVZT                      ║
-# ║   youtube  ──  https://youtube.com/@UniversityBotDevs                   ║
-# ║   github   ──  https://github.com/UniversityBot                        ║
-# ║                                                                  ║
-# ╚══════════════════════════════════════════════════════════════════╝
+# © 2026 CloudTIX Devs — All Rights Reserved
 
 import discord
-from utils import nuke_alert, partner_bot, nuke_guard
+from utils import nuke_alert, partner_bot, nuke_guard, nuke_thresholds
 from discord.ext import commands
 import aiosqlite
 import asyncio
@@ -21,7 +9,6 @@ import datetime
 import pytz
 
 class AntiChannelDelete(commands.Cog):
-    # Which anti-nuke action this module reports on.
     ALERT_ACTION = "channel_delete"
 
     def __init__(self, bot):
@@ -30,28 +17,12 @@ class AntiChannelDelete(commands.Cog):
         self.cooldowns = {}
 
     def can_fetch_audit(self, guild_id, event_name, max_requests=5, interval=10, cooldown_duration=300):
-        now = datetime.datetime.now()
-        self.event_limits.setdefault(guild_id, {}).setdefault(event_name, []).append(now)
+        return nuke_thresholds.audit_budget(self, guild_id, event_name, max_requests, interval, cooldown_duration)
 
-        timestamps = self.event_limits[guild_id][event_name]
-        timestamps = [t for t in timestamps if (now - t).total_seconds() <= interval]
-        self.event_limits[guild_id][event_name] = timestamps
-
-        if guild_id in self.cooldowns and event_name in self.cooldowns[guild_id]:
-            if (now - self.cooldowns[guild_id][event_name]).total_seconds() < cooldown_duration:
-                return False
-            del self.cooldowns[guild_id][event_name]
-
-        if len(timestamps) > max_requests:
-            self.cooldowns.setdefault(guild_id, {})[event_name] = now
-            return False
-        return True
-
-    async def fetch_audit_logs(self, guild, action, target_id):
+    async def fetch_audit_logs(self, guild, action, target_id, advanced=False):
+        if advanced:
+            return await nuke_thresholds.audit_entry(guild, action, 'chdl', target_id=target_id)
         if not guild.me.guild_permissions.ban_members:
-            # Returning None here used to end the story in silence --
-            # the anti-nuke could see nothing and said nothing, which
-            # is the one case the owner most needs to hear about.
             await nuke_alert.handle_blind(self.bot, guild, self.ALERT_ACTION)
             return None
         try:
@@ -67,9 +38,6 @@ class AntiChannelDelete(commands.Cog):
 
     @commands.Cog.listener()
     async def on_guild_channel_delete(self, channel):
-        # The bot deletes channels itself when cleaning up after an
-        # attacker. Without this it can walk into its own repair work
-        # and flag it as a nuke.
         if nuke_alert.is_self_action(
             channel.guild.id, getattr(channel, "id", None)
         ):
@@ -82,29 +50,18 @@ class AntiChannelDelete(commands.Cog):
             if not antinuke_status or not antinuke_status[0]:
                 return
 
-            # Und laeuft DIESE Wache? Die vierzehn Bereiche lassen
-            # sich einzeln abschalten -- fehlt die Zeile, gilt AN.
             if not await nuke_guard.action_enabled(guild.id, "chdl"):
                 return
+            threshold = await nuke_thresholds.get(guild.id, "chdl")
 
-            if not self.can_fetch_audit(guild.id, "channel_delete"):
+            if not threshold["advanced"] and not self.can_fetch_audit(guild.id, "channel_delete"):
                 return
 
-            logs = await self.fetch_audit_logs(guild, discord.AuditLogAction.channel_delete, channel.id)
+            logs = await self.fetch_audit_logs(guild, discord.AuditLogAction.channel_delete, channel.id, advanced=threshold["advanced"])
             if logs is None:
                 return
 
             executor = logs.user
-            # Aussteigen, wenn der Bot nicht darf ODER nicht kann.
-            #
-            # Frueher stand hier nur die Freigabe-Liste (Inhaber,
-            # eigener Bot, Partner-Bot). Was fehlte: die Frage, ob die
-            # eigene Rolle ueberhaupt ueber der des Angreifers steht.
-            # Stand sie darunter, lief der Bot in den Ban, bekam ein
-            # Forbidden und meldete das -- bei einem Angriff mit vierzig
-            # Kanaelen vierzigmal. Jetzt: nichts tun, nichts melden.
-            #
-            # `TRUSTED_BOTS` ist hier ebenfalls abgedeckt.
             if nuke_guard.should_skip(guild, executor, self.bot.user.id):
                 return
 
@@ -117,12 +74,13 @@ class AntiChannelDelete(commands.Cog):
             if whitelist_status and whitelist_status[0]:
                 return
 
+            if not nuke_thresholds.reached(guild.id, "chdl", executor.id, settings=threshold, event_id=getattr(logs, "id", None), created_at=getattr(logs, "created_at", None)):
+                return
+
             await self.recreate_channel_and_ban(channel, executor)
             await asyncio.sleep(3)
 
     async def recreate_channel_and_ban(self, channel, executor, retries=3):
-        # The reporting helpers need the guild; this function only
-        # receives the object it acts on.
         guild = channel.guild
         repaired = False
         while retries > 0:
@@ -170,9 +128,6 @@ class AntiChannelDelete(commands.Cog):
                 )
                 return  
             except discord.Forbidden:
-                # Reached only after the repair above. Reporting a failed
-                # ban as "could not stop it" told owners their server was
-                # still being nuked when it was not.
                 await nuke_alert.handle_partial(
                     self.bot, guild, "channel_delete", executor=executor,
                     repaired=repaired,

@@ -93,7 +93,7 @@ FEATURE_TABLES: dict[str, tuple[str, str, tuple[str, ...]]] = {
          "automod_punishments", "automod_rules"),
     ),
     "antinuke": (
-        "Anti-Nuke", "db/anti.db", ("antinuke", "limit_settings", "punishment")
+        "Anti-Nuke", "db/anti.db", ("antinuke", "antinuke_thresholds", "limit_settings", "punishment")
     ),
     "logging": ("Logs", "jsondb/logging_config.json", ()),
 

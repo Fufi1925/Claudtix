@@ -236,6 +236,8 @@ CPU_FILES.add('bot/utils/team_update_copy.py')
 CPU_FILES.add('bot/utils/slash_sync.py')
 CPU_FILES.update(['bot/api/routes/ideas.py', 'bot/api/routes/guild_access.py', 'bot/api/routes/partnerships.py', 'bot/api/routes/tickets.py', 'bot/cogs/automod/anti_emoji_spam.py', 'bot/cogs/automod/anti_invites.py', 'bot/cogs/automod/anti_mass_mention.py', 'bot/cogs/automod/anticaps.py', 'bot/cogs/automod/antilink.py', 'bot/cogs/automod/antispam.py', 'bot/utils/broadcast_store.py', 'bot/utils/dashboard_authority.py', 'bot/utils/guild_owner.py', 'bot/utils/nuke_guard.py', 'bot/utils/partnership_delivery.py', 'bot/utils/user_actions.py'])
 
+CPU_FILES.update(['bot/api/routes/antinuke.py', 'bot/api/schema_guard.py', 'bot/cogs/antinuke/antiIntegration.py', 'bot/cogs/antinuke/anti_member_update.py', 'bot/cogs/antinuke/antiban.py', 'bot/cogs/antinuke/antibotadd.py', 'bot/cogs/antinuke/antichcr.py', 'bot/cogs/antinuke/antichdl.py', 'bot/cogs/antinuke/antichup.py', 'bot/cogs/antinuke/antieveryone.py', 'bot/cogs/antinuke/antiguild.py', 'bot/cogs/antinuke/antikick.py', 'bot/cogs/antinuke/antiprune.py', 'bot/cogs/antinuke/antirlcr.py', 'bot/cogs/antinuke/antirldl.py', 'bot/cogs/antinuke/antirlup.py', 'bot/cogs/antinuke/antiwebhook.py', 'bot/cogs/antinuke/antiwebhookcr.py', 'bot/cogs/antinuke/antiwebhookdl.py', 'bot/utils/nuke_thresholds.py'])
+
 def cpu_apply_bytes(project, payload, expected):
     if hashlib.sha256(payload).hexdigest()!=expected:raise ValueError('CPU-Update-Pruefsumme falsch.')
     files={}

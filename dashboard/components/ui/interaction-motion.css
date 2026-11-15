@@ -37,7 +37,7 @@
 :where(.ct-tab-content, .admin-dashboard-theme, .user-dashboard-theme) details[open] > summary::after { transform: rotate(45deg); }
 :where(.ct-tab-content, .admin-dashboard-theme, .user-dashboard-theme) details > summary:has(> :is(.lucide-chevron-down, .lucide-chevron-right))::after { display: none; }
 :where(.ct-tab-content, .admin-dashboard-theme, .user-dashboard-theme) details > summary > :is(.lucide-chevron-down, .lucide-chevron-right),
-.ct-collapse-trigger > :is(.lucide-chevron-down, .lucide-chevron-right) { transition: transform 320ms ease; }
+.ct-collapse-trigger > :is(.lucide-chevron-down, .lucide-chevron-up, .lucide-chevron-right) { transition: transform 320ms ease; }
 :where(.ct-tab-content, .admin-dashboard-theme, .user-dashboard-theme) details[open] > summary > .lucide-chevron-down { transform: rotate(180deg); }
 :where(.ct-tab-content, .admin-dashboard-theme, .user-dashboard-theme) details[open] > summary > .lucide-chevron-right { transform: rotate(90deg); }
 

@@ -59,6 +59,27 @@ class CommandRelease(unittest.TestCase):
         with zipfile.ZipFile(io.BytesIO(self.payload)) as archive:
             self.assertLessEqual(sum(member.file_size for member in archive.infolist()), 4 * 1024 * 1024)
 
+    def test_compact_manifest_keeps_every_known_source_hash(self):
+        history=self.packager.historical_hashes(self.packager.BASES,self.packager.FILES)
+        with zipfile.ZipFile(io.BytesIO(self.payload)) as archive:
+            manifest=json.loads(archive.read('manifest.json'))
+        for name,meta in manifest['files'].items():
+            old={history[base].get(name) for base in self.packager.BASES}
+            self.assertEqual(set(meta['accepted_before'])|{meta['after']},old|{meta['after']},name)
+            self.assertNotIn(meta['after'],meta['accepted_before'],name)
+
+    def test_oversized_known_source_archive_is_rejected_before_writes(self):
+        buffer=io.BytesIO()
+        with zipfile.ZipFile(buffer,'w',zipfile.ZIP_DEFLATED) as archive:
+            archive.writestr('bot/utils/nuke_thresholds.py',b'x'*(4*1024*1024+1))
+        payload=buffer.getvalue()
+        with tempfile.TemporaryDirectory() as directory:
+            root=Path(directory);private=root/'.env';private.write_bytes(b'SYNTHETIC_ENV')
+            with self.assertRaisesRegex(ValueError,'zu gross'):
+                self.entry.cpu_apply_bytes(root,payload,hashlib.sha256(payload).hexdigest())
+            self.assertEqual(private.read_bytes(),b'SYNTHETIC_ENV')
+            self.assertFalse((root/'bot').exists())
+
     def test_exact_previous_source_updates_offline_and_private_files_survive(self):
         with tempfile.TemporaryDirectory() as directory, patch.dict(os.environ):
             root = Path(directory)

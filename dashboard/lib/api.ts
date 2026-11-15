@@ -526,6 +526,8 @@ export const api = {
 
   // Eine einzelne Wache an- oder abschalten. Der Hauptschalter legt
   // alles um; hier geht es um einen der vierzehn Bereiche.
+  setAntiNukeThreshold: (guildId: string, action: string, value: {advanced:boolean;limit:number;window_seconds:number}) =>
+    request<any>(`/antinuke/${guildId}/thresholds`, {method:"PATCH",body:JSON.stringify({action,...value})}),
   setAntiNukeModule: (guildId: string, action: string, enabled: boolean) =>
     request<any>(`/antinuke/${guildId}/modules`, {
       method: "PATCH",

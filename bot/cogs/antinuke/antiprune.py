@@ -1,19 +1,7 @@
-# ╔══════════════════════════════════════════════════════════════════╗
-# ║                                                                  ║
-# ║   ░█▀▀░█▀█░█▀▄░█▀▀░█░█   ░█▀▄░█▀▀░█░█░█▀▀                     ║
-# ║   ░█░░░█░█░█░█░█▀▀░▄▀▄   ░█░█░█▀▀░▀▄▀░▀▀█                     ║
-# ║   ░▀▀▀░▀▀▀░▀▀░░▀▀▀░▀░▀   ░▀▀░░▀▀▀░░▀░░▀▀▀                     ║
-# ║                                                                  ║
-# ║            © 2026 CloudTIX Devs — All Rights Reserved              ║
-# ║                                                                  ║
-# ║   discord  ──  https://discord.gg/F3TedBAVZT                      ║
-# ║   youtube  ──  https://youtube.com/@UniversityBotDevs                   ║
-# ║   github   ──  https://github.com/UniversityBot                        ║
-# ║                                                                  ║
-# ╚══════════════════════════════════════════════════════════════════╝
+# © 2026 CloudTIX Devs — All Rights Reserved
 
 import discord
-from utils import nuke_alert, partner_bot, nuke_guard
+from utils import nuke_alert, partner_bot, nuke_guard, nuke_thresholds
 from discord.ext import commands
 import aiosqlite
 import datetime
@@ -21,13 +9,14 @@ import asyncio
 import pytz
 
 class AntiPrune(commands.Cog):
-    # Which anti-nuke action this module reports on.
     ALERT_ACTION = "prune"
 
     def __init__(self, bot):
         self.bot = bot
 
-    async def fetch_audit_logs(self, guild, action):
+    async def fetch_audit_logs(self, guild, action, advanced=False):
+        if advanced:
+            return await nuke_thresholds.audit_entry(guild, action, 'prune', target_id=None)
         try:
             async for entry in guild.audit_logs(action=action, limit=1):
                 now = datetime.datetime.now(pytz.utc)
@@ -53,28 +42,17 @@ class AntiPrune(commands.Cog):
             if not antinuke_status or not antinuke_status[0]:
                 return
 
-            # Und laeuft DIESE Wache? Die vierzehn Bereiche lassen
-            # sich einzeln abschalten -- fehlt die Zeile, gilt AN.
             if not await nuke_guard.action_enabled(guild.id, "prune"):
                 return
+            threshold = await nuke_thresholds.get(guild.id, "prune")
 
-            log_entry = await self.fetch_audit_logs(guild, discord.AuditLogAction.member_prune)
+            log_entry = await self.fetch_audit_logs(guild, discord.AuditLogAction.member_prune, advanced=threshold["advanced"])
             if log_entry is None:
                 return
 
             executor = log_entry.user
             
 
-            # Aussteigen, wenn der Bot nicht darf ODER nicht kann.
-            #
-            # Frueher stand hier nur die Freigabe-Liste (Inhaber,
-            # eigener Bot, Partner-Bot). Was fehlte: die Frage, ob die
-            # eigene Rolle ueberhaupt ueber der des Angreifers steht.
-            # Stand sie darunter, lief der Bot in den Ban, bekam ein
-            # Forbidden und meldete das -- bei einem Angriff mit vierzig
-            # Kanaelen vierzigmal. Jetzt: nichts tun, nichts melden.
-            #
-            # `TRUSTED_BOTS` ist hier ebenfalls abgedeckt.
             if nuke_guard.should_skip(guild, executor, self.bot.user.id):
                 return
 
@@ -88,6 +66,9 @@ class AntiPrune(commands.Cog):
                 extra_owner_status = await cursor.fetchone()
 
             if extra_owner_status:
+                return
+
+            if not nuke_thresholds.reached(guild.id, "prune", executor.id, settings=threshold, event_id=getattr(log_entry, "id", None), created_at=getattr(log_entry, "created_at", None)):
                 return
 
             await self.ban_executor(guild, executor)

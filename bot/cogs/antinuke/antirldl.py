@@ -1,19 +1,7 @@
-# ╔══════════════════════════════════════════════════════════════════╗
-# ║                                                                  ║
-# ║   ░█▀▀░█▀█░█▀▄░█▀▀░█░█   ░█▀▄░█▀▀░█░█░█▀▀                     ║
-# ║   ░█░░░█░█░█░█░█▀▀░▄▀▄   ░█░█░█▀▀░▀▄▀░▀▀█                     ║
-# ║   ░▀▀▀░▀▀▀░▀▀░░▀▀▀░▀░▀   ░▀▀░░▀▀▀░░▀░░▀▀▀                     ║
-# ║                                                                  ║
-# ║            © 2026 CloudTIX Devs — All Rights Reserved              ║
-# ║                                                                  ║
-# ║   discord  ──  https://discord.gg/F3TedBAVZT                      ║
-# ║   youtube  ──  https://youtube.com/@UniversityBotDevs                   ║
-# ║   github   ──  https://github.com/UniversityBot                        ║
-# ║                                                                  ║
-# ╚══════════════════════════════════════════════════════════════════╝
+# © 2026 CloudTIX Devs — All Rights Reserved
 
 import discord
-from utils import nuke_alert, partner_bot, nuke_guard
+from utils import nuke_alert, partner_bot, nuke_guard, nuke_thresholds
 from discord.ext import commands
 import aiosqlite
 import asyncio
@@ -21,7 +9,6 @@ import datetime
 import pytz
 
 class AntiRoleDelete(commands.Cog):
-    # Which anti-nuke action this module reports on.
     ALERT_ACTION = "role_delete"
 
     def __init__(self, bot):
@@ -34,11 +21,10 @@ class AntiRoleDelete(commands.Cog):
             cursor = await block_db.execute("SELECT 1 FROM guild_blacklist WHERE guild_id = ?", (str(guild_id),))
             return await cursor.fetchone() is not None
 
-    async def fetch_audit_logs(self, guild, action):
+    async def fetch_audit_logs(self, guild, action, advanced=False, target_id=None):
+        if advanced:
+            return await nuke_thresholds.audit_entry(guild, action, 'rldl', target_id=target_id)
         if not guild.me.guild_permissions.ban_members:
-            # Returning None here used to end the story in silence --
-            # the anti-nuke could see nothing and said nothing, which
-            # is the one case the owner most needs to hear about.
             await nuke_alert.handle_blind(self.bot, guild, self.ALERT_ACTION)
             return None
         try:
@@ -55,23 +41,7 @@ class AntiRoleDelete(commands.Cog):
         return None
 
     def can_fetch_audit(self, guild_id, event_name, max_requests=5, interval=10, cooldown_duration=300):
-        now = datetime.datetime.now()
-        self.event_limits.setdefault(guild_id, {}).setdefault(event_name, []).append(now)
-
-        timestamps = self.event_limits[guild_id][event_name]
-        timestamps = [t for t in timestamps if (now - t).total_seconds() <= interval]
-        self.event_limits[guild_id][event_name] = timestamps
-
-        if guild_id in self.cooldowns and event_name in self.cooldowns[guild_id]:
-            if (now - self.cooldowns[guild_id][event_name]).total_seconds() < cooldown_duration:
-                return False
-            del self.cooldowns[guild_id][event_name]
-
-        if len(timestamps) > max_requests:
-            self.cooldowns.setdefault(guild_id, {})[event_name] = now
-            return False
-
-        return True
+        return nuke_thresholds.audit_budget(self, guild_id, event_name, max_requests, interval, cooldown_duration)
 
     @commands.Cog.listener()
     async def on_guild_role_delete(self, role):
@@ -85,30 +55,19 @@ class AntiRoleDelete(commands.Cog):
             if not antinuke_status or not antinuke_status[0]:
                 return
 
-            # Und laeuft DIESE Wache? Die vierzehn Bereiche lassen
-            # sich einzeln abschalten -- fehlt die Zeile, gilt AN.
             if not await nuke_guard.action_enabled(guild.id, "rldl"):
                 return
+            threshold = await nuke_thresholds.get(guild.id, "rldl")
 
-        if not self.can_fetch_audit(guild.id, 'role_delete'):
+        if not threshold["advanced"] and not self.can_fetch_audit(guild.id, 'role_delete'):
             return
 
-        log_entry = await self.fetch_audit_logs(guild, discord.AuditLogAction.role_delete)
+        log_entry = await self.fetch_audit_logs(guild, discord.AuditLogAction.role_delete, advanced=threshold["advanced"], target_id=role.id)
         if log_entry is None:
             return
 
         executor = log_entry.user
 
-        # Aussteigen, wenn der Bot nicht darf ODER nicht kann.
-        #
-        # Frueher stand hier nur die Freigabe-Liste (Inhaber,
-        # eigener Bot, Partner-Bot). Was fehlte: die Frage, ob die
-        # eigene Rolle ueberhaupt ueber der des Angreifers steht.
-        # Stand sie darunter, lief der Bot in den Ban, bekam ein
-        # Forbidden und meldete das -- bei einem Angriff mit vierzig
-        # Kanaelen vierzigmal. Jetzt: nichts tun, nichts melden.
-        #
-        # `TRUSTED_BOTS` ist hier ebenfalls abgedeckt.
         if nuke_guard.should_skip(guild, executor, self.bot.user.id):
             return
 
@@ -125,6 +84,9 @@ class AntiRoleDelete(commands.Cog):
             if whitelist_status and whitelist_status[0]:
                 return
 
+        if not nuke_thresholds.reached(guild.id, "rldl", executor.id, settings=threshold, event_id=getattr(log_entry, "id", None), created_at=getattr(log_entry, "created_at", None)):
+            return
+
         await self.ban_executor_and_recreate_role(guild, executor, role)
         await asyncio.sleep(2)
 
@@ -140,8 +102,6 @@ class AntiRoleDelete(commands.Cog):
                 )
                 return
             except discord.Forbidden:
-                # Was allowed to see it, not to act on it. Reporting this
-                # is the whole difference between "stopped" and "missed".
                 await nuke_alert.handle_forbidden(
                     self.bot, guild, "role_delete", executor=executor,
                 )
@@ -170,8 +130,6 @@ class AntiRoleDelete(commands.Cog):
             except discord.Forbidden:
                 await nuke_alert.handle_partial(
                     self.bot, guild, "role_delete", executor=executor,
-                    # This helper only bans; a Forbidden here
-                    # means nothing was undone.
                     repaired=False,
                 )
                 return

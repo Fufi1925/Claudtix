@@ -36,9 +36,10 @@ from typing import TYPE_CHECKING
 
 import aiosqlite
 from fastapi import APIRouter, Depends, HTTPException
+from pydantic import BaseModel, Field, StrictBool
 
 from api.dependencies import get_bot
-from utils import feature_audit
+from utils import feature_audit, nuke_thresholds
 
 if TYPE_CHECKING:
     from core.universitybot import universitybot
@@ -168,6 +169,7 @@ async def _ensure_schema(db):
         "enabled BOOLEAN NOT NULL DEFAULT 1, "
         "PRIMARY KEY (guild_id, action))"
     )
+    await nuke_thresholds.ensure_schema(db)
     columns = ", ".join(f"{name} BOOLEAN DEFAULT FALSE" for name in COLUMNS)
     await db.execute(
         "CREATE TABLE IF NOT EXISTS whitelisted_users ("
@@ -300,6 +302,7 @@ async def get_antinuke(guild_id: int, bot: "universitybot" = Depends(get_bot)):
         ) as cursor:
             async for zeile in cursor:
                 modul_status[str(zeile[0])] = bool(zeile[1])
+        thresholds = await nuke_thresholds.snapshot(db, guild_id)
 
     return {
         "guild_id": str(guild_id),
@@ -315,6 +318,7 @@ async def get_antinuke(guild_id: int, bot: "universitybot" = Depends(get_bot)):
                 "modules": spec["cogs"],
                 # Ob diese eine Wache laeuft. Ohne Eintrag: an.
                 "enabled": modul_status.get(key, True),
+                "threshold": thresholds.get(key, dict(nuke_thresholds.DEFAULTS)),
             }
             for key, spec in ACTIONS.items()
         ],
@@ -382,6 +386,7 @@ async def patch_antinuke(
             "ON CONFLICT(guild_id) DO UPDATE SET status = excluded.status",
             (guild_id, status),
         )
+        await db.execute("UPDATE antinuke_thresholds SET revision=revision+1 WHERE guild_id=?", (guild_id,))
         await db.commit()
 
     await feature_audit.log_action(
@@ -501,6 +506,7 @@ async def patch_module(
             "   enabled = excluded.enabled",
             (guild_id, action, enabled),
         )
+        await db.execute("UPDATE antinuke_thresholds SET revision=revision+1 WHERE guild_id=? AND action=?", (guild_id, action))
         await db.commit()
 
     await feature_audit.log_action(
@@ -605,3 +611,29 @@ async def remove_trusted(
     )
     return {"result": "Der Bot ist nicht mehr geschützt.",
             "bots": trusted_bots.list_all(bot)}
+
+
+class ThresholdChange(BaseModel):
+    action: str
+    advanced: StrictBool
+    limit: int = Field(ge=0, le=100, strict=True)
+    window_seconds: int = Field(ge=1, le=3600, strict=True)
+    actor: str = "dashboard"
+
+
+@router.patch("/{guild_id}/thresholds", summary="Configure per-user Anti-Nuke thresholds")
+async def patch_threshold(guild_id: int, data: ThresholdChange, bot=Depends(get_bot)):
+    _guild_or_404(bot, guild_id)
+    if data.action not in ACTIONS:
+        raise HTTPException(400, "Unbekannter Schutzbereich.")
+    async with aiosqlite.connect(DB_PATH) as db:
+        await _ensure_schema(db)
+        await db.execute("""INSERT INTO antinuke_thresholds(guild_id,action,advanced,action_limit,window_seconds,revision)
+            VALUES(?,?,?,?,?,1) ON CONFLICT(guild_id,action) DO UPDATE SET
+            advanced=excluded.advanced,action_limit=excluded.action_limit,
+            window_seconds=excluded.window_seconds,revision=antinuke_thresholds.revision+1""",
+            (guild_id,data.action,int(data.advanced),data.limit,data.window_seconds))
+        await db.commit()
+    await feature_audit.log_action("antinuke_threshold_changed", actor=data.actor, guild_id=guild_id,
+        detail=f"{data.action}: advanced={data.advanced}, allowed={data.limit}, window={data.window_seconds}s")
+    return {"result": "Schwelle gespeichert."}

@@ -1,19 +1,7 @@
-# ╔══════════════════════════════════════════════════════════════════╗
-# ║                                                                  ║
-# ║   ░█▀▀░█▀█░█▀▄░█▀▀░█░█   ░█▀▄░█▀▀░█░█░█▀▀                     ║
-# ║   ░█░░░█░█░█░█░█▀▀░▄▀▄   ░█░█░█▀▀░▀▄▀░▀▀█                     ║
-# ║   ░▀▀▀░▀▀▀░▀▀░░▀▀▀░▀░▀   ░▀▀░░▀▀▀░░▀░░▀▀▀                     ║
-# ║                                                                  ║
-# ║            © 2026 CloudTIX Devs — All Rights Reserved              ║
-# ║                                                                  ║
-# ║   discord  ──  https://discord.gg/F3TedBAVZT                      ║
-# ║   youtube  ──  https://youtube.com/@UniversityBotDevs                   ║
-# ║   github   ──  https://github.com/UniversityBot                        ║
-# ║                                                                  ║
-# ╚══════════════════════════════════════════════════════════════════╝
+# © 2026 CloudTIX Devs — All Rights Reserved
 
 import discord
-from utils import nuke_alert, partner_bot, nuke_guard
+from utils import nuke_alert, partner_bot, nuke_guard, nuke_thresholds
 from discord.ext import commands
 import aiosqlite
 import asyncio
@@ -21,7 +9,6 @@ import datetime
 from datetime import timedelta
 
 class AntiEveryone(commands.Cog):
-    # Which anti-nuke action this module reports on.
     ALERT_ACTION = "everyone"
 
     def __init__(self, bot):
@@ -55,24 +42,13 @@ class AntiEveryone(commands.Cog):
             if not antinuke_status or not antinuke_status[0]:
                 return
 
-            # Und laeuft DIESE Wache? Die vierzehn Bereiche lassen
-            # sich einzeln abschalten -- fehlt die Zeile, gilt AN.
             if not await nuke_guard.action_enabled(guild.id, "meneve"):
                 return
+            threshold = await nuke_thresholds.get(guild.id, "meneve")
 
             # The template bot rebuilds servers after an attack, which
             # looks exactly like a nuke. Muting it mid-rescue would
             # leave the server half-restored.
-            # Aussteigen, wenn der Bot nicht darf ODER nicht kann.
-            #
-            # Frueher stand hier nur die Freigabe-Liste (Inhaber,
-            # eigener Bot, Partner-Bot). Was fehlte: die Frage, ob die
-            # eigene Rolle ueberhaupt ueber der des Angreifers steht.
-            # Stand sie darunter, lief der Bot in den Ban, bekam ein
-            # Forbidden und meldete das -- bei einem Angriff mit vierzig
-            # Kanaelen vierzigmal. Jetzt: nichts tun, nichts melden.
-            #
-            # `TRUSTED_BOTS` ist hier ebenfalls abgedeckt.
             if nuke_guard.should_skip(guild, message.author, self.bot.user.id):
                 return
 
@@ -89,10 +65,13 @@ class AntiEveryone(commands.Cog):
                 return
 
             
-            if not await self.can_message_delete(guild.id, 'mention_everyone'):
+            if not threshold["advanced"] and not await self.can_message_delete(guild.id, 'mention_everyone'):
                 return
 
             try:
+                if not nuke_thresholds.reached(guild.id, "meneve", message.author.id, settings=threshold, event_id=getattr(message, "id", None), created_at=getattr(message, "created_at", None)):
+                    return
+
                 await self.timeout_user(message.author)
                 await self.delete_everyone_messages(message.channel)
             except Exception as e:

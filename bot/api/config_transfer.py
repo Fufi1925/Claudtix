@@ -109,6 +109,7 @@ MODULE_LABELS = {
     "antinuke": "Anti-nuke",
     "whitelisted_users": "Anti-nuke whitelist",
     "limit_settings": "Anti-nuke limits",
+    "antinuke_thresholds": "Anti-nuke thresholds",
     "punishment": "Anti-nuke punishment",
     "leveling_settings": "Leveling",
     "level_rewards": "Level rewards",
