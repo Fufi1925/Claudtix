@@ -1,17 +1,6 @@
-# ╔══════════════════════════════════════════════════════════════════╗
-# ║                                                                  ║
-# ║   ░█▀▀░█▀█░█▀▄░█▀▀░█░█   ░█▀▄░█▀▀░█░█░█▀▀                     ║
-# ║   ░█░░░█░█░█░█░█▀▀░▄▀▄   ░█░█░█▀▀░▀▄▀░▀▀█                     ║
-# ║   ░▀▀▀░▀▀▀░▀▀░░▀▀▀░▀░▀   ░▀▀░░▀▀▀░░▀░░▀▀▀                     ║
-# ║                                                                  ║
-# ║            © 2026 CloudTIX Devs — All Rights Reserved              ║
-# ║                                                                  ║
-# ║   discord  ──  https://discord.gg/F3TedBAVZT                      ║
-# ║   youtube  ──  https://youtube.com/@UniversityBotDevs                   ║
-# ║   github   ──  https://github.com/UniversityBot                        ║
-# ║                                                                  ║
-# ╚══════════════════════════════════════════════════════════════════╝
 
+
+# ║            © 2026 CloudTIX Devs — All Rights Reserved              ║
 
 from utils.discord_choices import ordered_roles
 import asyncio
@@ -21,20 +10,12 @@ from api.db_manager import db_manager
 from api.patch_utils import merge_partial, model_updates, changed_fields
 from api.schemas import (
     GuildSummary, GuildDetails, PrefixConfig,
-# NOTE: automod moved to api/routes/verify.py's sibling,
-# api/routes/automod.py. The pair here stored whatever key the dashboard
-# sent -- and it sent "anti_spam" while the cogs read "Anti spam", so
-# nothing configured in the tab ever reached the bot.
+
     TicketConfig, TicketEmbed,
     TicketCategory, PrefixUpdate,
     TicketUpdate,
     DiscordChannel, DiscordRole, WelcomeConfig, WelcomeEmbedData, WelcomeUpdate,
-# NOTE: logging moved to api/routes/logging_cfg.py, anti-nuke to
-# api/routes/antinuke.py. Their schemas went with them.
-# NOTE: verification moved to api/routes/verify.py. The pair here knew
-# five columns and stored 0 for "not set" -- zero is not null, so the
-# read side handed "0" back to the dashboard as though it were a real
-# channel id, and the INSERT branch wiped a setup made over chat.
+
     AutoRoleConfig, AutoRoleUpdate,
     TrackingConfig, TrackingUpdate,
     AutoReactConfig, AutoReactUpdate, AutoReactTrigger,
@@ -52,17 +33,14 @@ if TYPE_CHECKING:
 
 router = APIRouter()
 
-
 class GuildSetupUpdate(BaseModel):
     language: str
     prefix: str
-
 
 @router.get("/{guild_id}/setup")
 async def get_guild_setup(guild_id: int, actor: str = ""):
     from utils import guild_locale
     return await asyncio.to_thread(guild_locale.settings, guild_id, actor or 0)
-
 
 @router.post("/{guild_id}/setup/seen")
 async def visit_guild_setup(guild_id: int, actor: str = ""):
@@ -72,7 +50,6 @@ async def visit_guild_setup(guild_id: int, actor: str = ""):
     except ValueError as error:
         raise HTTPException(400, detail=str(error))
     return {"status": "success"}
-
 
 @router.put("/{guild_id}/setup")
 async def update_guild_setup(guild_id: int, data: GuildSetupUpdate, actor: str = "", bot=Depends(get_bot)):
@@ -86,7 +63,6 @@ async def update_guild_setup(guild_id: int, data: GuildSetupUpdate, actor: str =
         from utils.guild_delivery import refresh_existing
         refresh_existing(bot, guild_id)
     return result
-
 
 def _member_count(guild) -> int:
     """
@@ -107,14 +83,13 @@ def _member_count(guild) -> int:
         return cached
     return int(getattr(guild, "approximate_member_count", 0) or 0)
 
-
 @router.get("/", response_model=List[GuildSummary], summary="List all guilds", description="Returns a summary of all guilds the bot is currently in.")
 async def list_guilds(bot: "universitybot" = Depends(get_bot)):
     """
     Lists detailed information about all guilds the bot is currently in.
     """
     guilds_list = []
-    # Fleet discovery must include servers delegated to hosted custom bots.
+
     guilds = getattr(getattr(bot, "_connection", None), "guilds", None)
     if guilds is None:
         guilds = bot.guilds
@@ -142,7 +117,7 @@ async def get_guild_details(guild_id: int, bot: "universitybot" = Depends(get_bo
     guild = bot.get_guild(guild_id)
     if not guild:
         raise HTTPException(status_code=404, detail="Guild not found")
-        
+
     return GuildDetails(
         id=str(guild.id),
         name=guild.name,
@@ -153,10 +128,8 @@ async def get_guild_details(guild_id: int, bot: "universitybot" = Depends(get_bo
         channel_count=len(guild.channels)
     )
 
-
 class GuildModuleUpdate(BaseModel):
     enabled: bool
-
 
 @router.get("/{guild_id}/modules", summary="Get all dashboard module states")
 async def get_guild_module_states(
@@ -166,7 +139,6 @@ async def get_guild_module_states(
     if not bot.get_guild(guild_id):
         raise HTTPException(status_code=404, detail="Guild not found")
     return {"guild_id": str(guild_id), "modules": await guild_modules.get_states(guild_id)}
-
 
 @router.get("/{guild_id}/modules/{module}", summary="Get a dashboard module state")
 async def get_guild_module_state(
@@ -185,7 +157,6 @@ async def get_guild_module_state(
     except ValueError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
     return {"guild_id": str(guild_id), "module": module, "enabled": enabled}
-
 
 @router.patch("/{guild_id}/modules/{module}", summary="Enable or disable a dashboard module")
 async def update_guild_module_state(
@@ -214,7 +185,6 @@ async def update_guild_module_state(
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     return {"guild_id": str(guild_id), "module": module, "enabled": enabled}
 
-
 @router.get("/{guild_id}/prefix", response_model=PrefixConfig, summary="Get guild prefix", description="Retrieves the custom prefix configured for the guild.")
 async def get_guild_prefix(guild_id: int):
     """
@@ -241,15 +211,10 @@ async def update_guild_prefix(guild_id: int, data: PrefixUpdate):
     )
     await db.commit()
 
-    # The bot caches prefixes in memory to avoid a database hit per message.
     from utils.Tools import invalidate_prefix_cache
     invalidate_prefix_cache(guild_id)
 
     return {"status": "success", "guild_id": guild_id, "new_prefix": data.prefix}
-
-
-
-
 
 @router.get("/{guild_id}/tickets", response_model=TicketConfig, summary="Get Ticket config", description="Retrieves the support ticket system setup, categories, and staff roles.")
 async def get_guild_tickets(guild_id: int):
@@ -257,17 +222,15 @@ async def get_guild_tickets(guild_id: int):
     Retrieves the ticket system configuration for a specific guild.
     """
     db = await db_manager.get_connection('db/ticket.db')
-    
-    # Get basic config
+
     cursor = await db.execute(
-        "SELECT panel_channel_id, panel_message_id, logging_channel_id, panel_type, embed_title, embed_description, embed_color, embed_image_url, embed_thumbnail_url, closed_category_id FROM guild_configs WHERE guild_id = ?", 
+        "SELECT panel_channel_id, panel_message_id, logging_channel_id, panel_type, embed_title, embed_description, embed_color, embed_image_url, embed_thumbnail_url, closed_category_id FROM guild_configs WHERE guild_id = ?",
         (guild_id,)
     )
     config_row = await cursor.fetchone()
-    
-    # Get categories and identify staff roles
+
     cursor = await db.execute(
-        "SELECT name, emoji, notified_roles, button_style, discord_category_id FROM ticket_categories WHERE guild_id = ?", 
+        "SELECT name, emoji, notified_roles, button_style, discord_category_id FROM ticket_categories WHERE guild_id = ?",
         (guild_id,)
     )
     categories_rows = await cursor.fetchall()
@@ -290,9 +253,8 @@ async def get_guild_tickets(guild_id: int):
             discord_category_id=row["discord_category_id"]
         ))
 
-    # Get open ticket count
     cursor = await db.execute(
-        "SELECT COUNT(*) FROM open_tickets WHERE guild_id = ?", 
+        "SELECT COUNT(*) FROM open_tickets WHERE guild_id = ?",
         (guild_id,)
     )
     count_row = await cursor.fetchone()
@@ -323,24 +285,23 @@ async def patch_guild_tickets(guild_id: int, data: TicketUpdate):
     Updates the ticket system configuration for a specific guild.
     """
     db = await db_manager.get_connection('db/ticket.db')
-    
-    # Initialize config row if not exists
+
     cursor = await db.execute("SELECT guild_id FROM guild_configs WHERE guild_id = ?", (guild_id,))
     if not await cursor.fetchone():
         await db.execute("INSERT INTO guild_configs (guild_id) VALUES (?)", (guild_id,))
 
     if data.panel_channel is not None:
         await db.execute("UPDATE guild_configs SET panel_channel_id = ? WHERE guild_id = ?", (data.panel_channel, guild_id))
-    
+
     if data.logging_channel is not None:
         await db.execute("UPDATE guild_configs SET logging_channel_id = ? WHERE guild_id = ?", (data.logging_channel, guild_id))
-        
+
     if data.closed_category is not None:
         await db.execute("UPDATE guild_configs SET closed_category_id = ? WHERE guild_id = ?", (data.closed_category, guild_id))
 
     if data.panel_type is not None:
         await db.execute("UPDATE guild_configs SET panel_type = ? WHERE guild_id = ?", (data.panel_type, guild_id))
-        
+
     if data.embed_title is not None:
         await db.execute("UPDATE guild_configs SET embed_title = ? WHERE guild_id = ?", (data.embed_title, guild_id))
 
@@ -361,7 +322,7 @@ async def patch_guild_tickets(guild_id: int, data: TicketUpdate):
         await db.execute("UPDATE guild_configs SET staff_roles = ? WHERE guild_id = ?", (roles_str, guild_id))
 
     if data.categories is not None:
-        # Clear existing categories
+
         await db.execute("DELETE FROM ticket_categories WHERE guild_id = ?", (guild_id,))
         for cat in data.categories:
             roles_str = ",".join(map(str, cat.staff_roles))
@@ -374,50 +335,40 @@ async def patch_guild_tickets(guild_id: int, data: TicketUpdate):
     return {"status": "success", "guild_id": guild_id}
     return {"status": "success", "guild_id": guild_id}
 
-
-
-# NOTE: the leveling settings moved to api/routes/leveling.py.
-# The pair of routes that lived here exposed five of twelve settings, read
-# the settings row by tuple index (so a new column shifted every value),
-# and wrote each field with its own UPDATE without checking the row
-# existed. The dashboard now shares utils/leveling_store.py with the cog.
-
-
 @router.get("/{guild_id}/welcome", response_model=WelcomeConfig, summary="Get Welcome config", description="Retrieves the greet/welcome messages setup.")
 async def get_guild_welcome(guild_id: int):
     from utils.greeting_defaults import standard_text, standard_embed, default_card, card_data, apply_card_defaults
     import aiosqlite
     import json
-    
+
     async with aiosqlite.connect("db/welcome.db") as db:
         await apply_card_defaults(db, "welcome", guild_id)
         async with db.execute("SELECT welcome_type, welcome_message, channel_id, embed_data, auto_delete_duration FROM welcome WHERE guild_id = ?", (guild_id,)) as cursor:
             row = await cursor.fetchone()
-            
+
     if not row:
         return WelcomeConfig(
             guild_id=guild_id, welcome_type="embed", welcome_message=standard_text(None), embed_data=WelcomeEmbedData(**default_card()),
         )
-        
+
     welcome_type, welcome_message, channel_id, embed_data, auto_delete_duration = row
     welcome_message = standard_text(welcome_message)
     embed_data = standard_embed(embed_data)
-    
+
     embed_parsed = None
     if embed_data:
         try:
             embed_parsed = WelcomeEmbedData(**card_data(embed_data, text=welcome_message))
         except:
             pass
-            
+
     if (welcome_type or "embed") == "embed" and embed_parsed is None:
         embed_parsed = WelcomeEmbedData(**card_data(None, text=welcome_message))
     return WelcomeConfig(
         guild_id=guild_id,
         welcome_type=welcome_type or "embed",
         welcome_message=welcome_message,
-        # Stored as INTEGER, declared as a string. Handing the raw int to
-        # Pydantic raised and turned the whole welcome page into a 500.
+
         channel_id=str(channel_id) if channel_id not in (None, 0) else None,
         embed_data=embed_parsed,
         auto_delete_duration=auto_delete_duration
@@ -428,13 +379,13 @@ async def patch_guild_welcome(guild_id: int, data: WelcomeUpdate):
     from utils.greeting_defaults import standard_text, default_card, apply_card_defaults, CARD_DEFAULTS_VERSION
     import aiosqlite
     import json
-    
+
     async with aiosqlite.connect("db/welcome.db") as db:
         await apply_card_defaults(db, "welcome", guild_id)
-        # Get existing or create
+
         async with db.execute("SELECT welcome_type, welcome_message, channel_id, embed_data, auto_delete_duration FROM welcome WHERE guild_id = ?", (guild_id,)) as cursor:
             row = await cursor.fetchone()
-            
+
         if not row:
             await db.execute(
                 "INSERT INTO welcome (guild_id, welcome_type, welcome_message, channel_id, embed_data, auto_delete_duration) VALUES (?, ?, ?, ?, ?, ?)",
@@ -448,7 +399,7 @@ async def patch_guild_welcome(guild_id: int, data: WelcomeUpdate):
             ))
 
             updates = model_updates(data)
-            # embed_data arrives as a model and is stored as JSON.
+
             if data.embed_data is not None:
                 updates["embed_data"] = json.dumps(data.embed_data.dict())
 
@@ -465,34 +416,18 @@ async def patch_guild_welcome(guild_id: int, data: WelcomeUpdate):
                     guild_id,
                 ),
             )
-            
+
         await db.execute("INSERT OR REPLACE INTO greeting_card_defaults (guild_id, version) VALUES (?, ?)", (guild_id, CARD_DEFAULTS_VERSION))
         await db.commit()
-        
+
     return {"status": "success", "guild_id": guild_id}
-
-
-# NOTE: anti-nuke moved to api/routes/antinuke.py. The pair here could
-# only add a whitelist entry with every column True -- a full bypass of
-# all seventeen protections from a button labelled "Add" -- and it did
-# nothing at all when the table had not been created yet, while still
-# reporting success.
-
-
-# NOTE: vanity roles moved to api/routes/vanity.py. The three routes that
-# lived here stored the trigger exactly as typed, so `.gg/MeinServer` and
-# `discord.gg/meinserver` became two separate setups that both looked right;
-# and they matched nothing useful anyway, because the cog behind them
-# checked whether the *invite* still existed and then handed the role to
-# every member of the server.
-
 
 @router.get("/{guild_id}/autorole", response_model=AutoRoleConfig, summary="Get AutoRole config")
 async def get_guild_autorole(guild_id: int):
     import aiosqlite
-    
+
     async with aiosqlite.connect("db/autorole.db") as db:
-        # Ensure table exists
+
         await db.execute("""
             CREATE TABLE IF NOT EXISTS autorole (
                 guild_id INTEGER PRIMARY KEY,
@@ -501,30 +436,30 @@ async def get_guild_autorole(guild_id: int):
             )
         """)
         await db.commit()
-        
+
         async with db.execute("SELECT bots, humans FROM autorole WHERE guild_id = ?", (guild_id,)) as cursor:
             row = await cursor.fetchone()
-            
+
     if row:
         bots_str, humans_str = row
         try:
             bots = [r.strip() for r in bots_str.replace('[','').replace(']','').split(',') if r.strip()]
         except Exception:
             bots = []
-            
+
         try:
             humans = [r.strip() for r in humans_str.replace('[','').replace(']','').split(',') if r.strip()]
         except Exception:
             humans = []
-            
+
         return AutoRoleConfig(guild_id=str(guild_id), bots=bots, humans=humans)
-        
+
     return AutoRoleConfig(guild_id=str(guild_id), bots=[], humans=[])
 
 @router.patch("/{guild_id}/autorole", summary="Update AutoRole config")
 async def patch_guild_autorole(guild_id: int, data: AutoRoleUpdate):
     import aiosqlite
-    
+
     async with aiosqlite.connect("db/autorole.db") as db:
         await db.execute("""
             CREATE TABLE IF NOT EXISTS autorole (
@@ -533,35 +468,29 @@ async def patch_guild_autorole(guild_id: int, data: AutoRoleUpdate):
                 humans TEXT NOT NULL DEFAULT '[]'
             )
         """)
-        
-        # Build the bracket-format strings the bot cog expects
+
         if data.bots is not None:
             bots_str = str([int(b) for b in data.bots if b and b.isdigit()])
         else:
-            # Get existing to keep
+
             async with db.execute("SELECT bots FROM autorole WHERE guild_id = ?", (guild_id,)) as cursor:
                 old = await cursor.fetchone()
             bots_str = old[0] if old else '[]'
-            
+
         if data.humans is not None:
             humans_str = str([int(h) for h in data.humans if h and h.isdigit()])
         else:
             async with db.execute("SELECT humans FROM autorole WHERE guild_id = ?", (guild_id,)) as cursor:
                 old = await cursor.fetchone()
             humans_str = old[0] if old else '[]'
-            
+
         await db.execute(
             "INSERT OR REPLACE INTO autorole (guild_id, bots, humans) VALUES (?, ?, ?)",
             (guild_id, bots_str, humans_str)
         )
         await db.commit()
-        
+
     return {"status": "success"}
-
-
-# NOTE: a second, duplicated definition of GET/PATCH /{guild_id}/welcome used
-# to live here. Starlette matches the FIRST registered route, so this copy was
-# dead code that only diverged from the active implementation above.
 
 @router.delete("/{guild_id}/welcome", summary="Delete Welcome config")
 async def delete_guild_welcome(guild_id: int):
@@ -570,7 +499,6 @@ async def delete_guild_welcome(guild_id: int):
         await db.execute("DELETE FROM welcome WHERE guild_id = ?", (guild_id,))
         await db.commit()
     return {"status": "success"}
-
 
 @router.get("/{guild_id}/tracking", response_model=TrackingConfig, summary="Get Tracking config")
 async def get_guild_tracking(guild_id: int):
@@ -587,8 +515,7 @@ async def get_guild_tracking(guild_id: int):
 async def patch_guild_tracking(guild_id: int, data: TrackingUpdate):
     import aiosqlite
     async with aiosqlite.connect("db/invite.db") as db:
-        # The table stores an integer; the string only exists so the id
-        # survives the trip through the browser intact.
+
         channel_id = int(data.channel_id) if data.channel_id else None
         await db.execute(
             "CREATE TABLE IF NOT EXISTS logging "
@@ -598,34 +525,12 @@ async def patch_guild_tracking(guild_id: int, data: TrackingUpdate):
         await db.commit()
     return {"status": "success"}
 
-
-
-
-# NOTE: Join DM moved to api/routes/memberperks.py. The pair here stored
-# a bare string in jsondb/joindm_messages.json, and the cog behind it
-# registered its listener at runtime -- so the feature was silently off
-# after every restart while this endpoint still returned the text.
-
-
-
-
-# NOTE: logging moved to api/routes/logging_cfg.py. The pair here knew
-# six of the cog's nine categories, so emoji, reaction and server-update
-# logging could not be reached from the web at all -- and the ignore
-# lists were readable but not writable.
-
-
-# NOTE: the leaderboard moved to /leveling/{guild_id}/leaderboard. The
-# version here read `user_xp`, the table the admin commands never wrote
-# to, so it disagreed with the bot as soon as anybody set somebody's XP.
-
-
 @router.get("/{guild_id}/channels", response_model=List[DiscordChannel], summary="Get guild channels", description="Returns a list of all channels for the specific guild.")
 async def get_guild_channels(guild_id: int, bot: "universitybot" = Depends(get_bot)):
     guild = bot.get_guild(guild_id)
     if not guild:
         raise HTTPException(status_code=404, detail="Guild not found")
-        
+
     from utils.discord_choices import channel_options
     return [DiscordChannel(**item) for item in channel_options(guild)]
 
@@ -634,51 +539,26 @@ async def get_guild_roles(guild_id: int, bot: "universitybot" = Depends(get_bot)
     guild = bot.get_guild(guild_id)
     if not guild:
         raise HTTPException(status_code=404, detail="Guild not found")
-        
+
     me = guild.me
     bot_top = me.top_role.position if me is not None and me.top_role else 0
 
     roles = []
     for role in ordered_roles(guild):
-        # Avoid @everyone role if desired, but frontend might need filtering. Let's return all.
+
         roles.append(DiscordRole(
             id=str(role.id),
             name=role.name,
             color=role.color.value,
             position=role.position,
-            # A 64-bit bitfield as a JSON number would lose its low bits
-            # in the browser, so it travels as a string.
+
             permissions=str(role.permissions.value),
             managed=bool(role.managed),
             bot_top_position=bot_top,
         ))
-    # Sort roles by position descending
+
     roles.sort(key=lambda x: x.position, reverse=True)
     return roles
-
-
-# ========== INVC ROLE (Voice Role) ==========
-
-
-
-# NOTE: Join to Create, voice roles and custom role commands moved to
-# api/routes/voice.py. The handlers here disagreed with the cogs behind
-# them: /invcrole stored an "enabled" flag the cog never read, so the
-# dashboard switch did nothing, and /customroles exposed only the five
-# fixed slots while the real named commands lived in another table.
-
-
-# ========== AUTO REACT ==========
-
-# NOTE: a duplicated GET /{guild_id}/autoreact used to live here. The active
-# definition sits below in the AUTO REACT section next to its PATCH handler.
-
-# ========== INVC ROLE (Voice Role) ==========
-
-
-
-
-# ========== AUTO REACT ==========
 
 @router.get("/{guild_id}/autoreact", response_model=AutoReactConfig, summary="Get AutoReact config")
 async def get_guild_autoreact(guild_id: int):
@@ -716,22 +596,19 @@ async def patch_guild_autoreact(guild_id: int, data: AutoReactUpdate):
     await db.commit()
     return {"status": "success"}
 
-
-# ========== INVITES LEADERBOARD ==========
-
 @router.get("/{guild_id}/invites", response_model=InvitesLeaderboard, summary="Get invite leaderboard")
 async def get_guild_invites(guild_id: int):
     table_name = f"invites_{guild_id}"
     data_list = []
-    
+
     db = await db_manager.get_connection("db/invite.db")
-    # Check if table exists
+
     async with db.execute("SELECT name FROM sqlite_master WHERE type='table' AND name=?", (table_name,)) as cursor:
         exists = await cursor.fetchone()
-    
+
     if exists:
         try:
-            # Use a safer query that handles missing columns if necessary
+
             async with db.execute(f"SELECT user_id, total, fake, left, rejoin FROM [{table_name}] ORDER BY total DESC LIMIT 20") as cursor:
                 rows = await cursor.fetchall()
             for row in rows:
@@ -745,21 +622,11 @@ async def get_guild_invites(guild_id: int):
         except Exception as e:
             print(f"Error fetching invites for {guild_id}: {e}")
     else:
-        # If no tracking data yet, just return empty list
+
         pass
-    
+
     return InvitesLeaderboard(guild_id=str(guild_id), data=data_list)
 
-
-# ========== REACTION ROLES ==========
-
-# NOTE: reaction roles moved to api/routes/memberperks.py. The route here
-# only wrote a database row; unlike the chat command it never called
-# message.add_reaction(), so an entry created in the dashboard left
-# members with nothing to click on.
-
-
-# ========== NICKNAME RULES ==========
 async def _nickname_state(bot, guild_id):
     from utils import nickname_rules as nicknames
     guild = bot.get_guild(guild_id)
@@ -770,11 +637,9 @@ async def _nickname_state(bot, guild_id):
     return {"guild_id": str(guild_id), "rules": rules,
         "application": nicknames.application(guild_id), "permissions": nicknames.permissions(guild)}
 
-
 @router.get("/{guild_id}/nickname", summary="Get nickname role rules and application status")
 async def get_nickname_rules(guild_id: int, bot: "universitybot" = Depends(get_bot)):
     return await run_on_bot_loop(_nickname_state(bot, guild_id))
-
 
 async def _save_nickname_rules(bot, guild_id, data):
     from utils import nickname_rules as nicknames
@@ -799,11 +664,9 @@ async def _save_nickname_rules(bot, guild_id, data):
     return {"status": "success", "rules": rules, "application": application,
         "permissions": nicknames.permissions(guild)}
 
-
 @router.patch("/{guild_id}/nickname", summary="Save and apply nickname role rules")
 async def update_nickname_rules(guild_id: int, data: dict, bot: "universitybot" = Depends(get_bot)):
     return await run_on_bot_loop(_save_nickname_rules(bot, guild_id, data))
-
 
 @router.post("/{guild_id}/nickname/apply", summary="Reapply saved nickname rules")
 async def reapply_nickname_rules(guild_id: int, bot: "universitybot" = Depends(get_bot)):
@@ -818,7 +681,6 @@ async def reapply_nickname_rules(guild_id: int, bot: "universitybot" = Depends(g
             return {"application": nicknames.start_apply(bot, guild)}
     return await run_on_bot_loop(apply())
 
-
 @router.post("/{guild_id}/nickname/cancel", summary="Stop nickname application without removing saved rules")
 async def cancel_nickname_rules(guild_id: int, bot: "universitybot" = Depends(get_bot)):
     async def stop():
@@ -829,8 +691,6 @@ async def cancel_nickname_rules(guild_id: int, bot: "universitybot" = Depends(ge
             return {"application": await nicknames.stop_apply(guild_id)}
     return await run_on_bot_loop(stop())
 
-
-# ========== EXTRA SETTINGS ==========
 async def _ensure_extra_settings_table(db):
     await db.execute("""
         CREATE TABLE IF NOT EXISTS guild_extra_settings (
@@ -860,9 +720,6 @@ async def update_extra_settings(guild_id: int, data: dict):
     db = await db_manager.get_connection("db/settings.db")
     await _ensure_extra_settings_table(db)
 
-    # PATCH must only change what was sent. Falling back to the hardcoded
-    # defaults meant that toggling one switch silently reset the other two:
-    # enable A, later toggle B, and A was off again on the next page load.
     async with db.execute(
         "SELECT delete_command_messages, mention_prefix_response, same_voice_only"
         " FROM guild_extra_settings WHERE guild_id = ?",
@@ -889,8 +746,6 @@ async def update_extra_settings(guild_id: int, data: dict):
     await db.commit()
     return {"status": "success", **values}
 
-
-# ========== DASHBOARD FEATURE SETTINGS ==========
 async def _ensure_feature_settings_table(db):
     await db.execute("""
         CREATE TABLE IF NOT EXISTS dashboard_feature_settings (
@@ -979,12 +834,6 @@ async def get_admin_dashboard(guild_id: int):
 async def update_admin_dashboard(guild_id: int, data: dict):
     return {"status": "success", **await _set_feature_scope(guild_id, "admin_dashboard", ADMIN_DASHBOARD_DEFAULTS, data)}
 
-
-# ══════════════════════════════════════════════════════════════════════════
-#  Configuration export / import
-# ══════════════════════════════════════════════════════════════════════════
-
-
 @router.get("/{guild_id}/config/export", summary="Download the full server configuration")
 async def export_guild_config(
     guild_id: int,
@@ -1017,7 +866,6 @@ async def export_guild_config(
         headers={"Content-Disposition": f'attachment; filename="{filename}"'},
     )
 
-
 @router.post("/{guild_id}/config/preview", summary="Check an import file without applying it")
 async def preview_guild_config(guild_id: int, data: dict):
     from api.config_transfer import preview_import
@@ -1027,7 +875,6 @@ async def preview_guild_config(guild_id: int, data: dict):
         return await preview_import(payload)
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc))
-
 
 @router.post("/{guild_id}/config/import", summary="Restore a configuration file")
 async def import_guild_config(guild_id: int, data: dict, bot: "universitybot" = Depends(get_bot)):
@@ -1050,8 +897,6 @@ async def import_guild_config(guild_id: int, data: dict, bot: "universitybot" = 
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc))
 
-    # Settings the bot caches in memory have to be reloaded, otherwise the
-    # import only takes effect after a restart.
     try:
         from utils.Tools import invalidate_prefix_cache
 
@@ -1071,7 +916,6 @@ async def import_guild_config(guild_id: int, data: dict, bot: "universitybot" = 
     )
 
     return {"status": "success", **result}
-
 
 @router.delete("/{guild_id}/config", summary="Reset every setting for this server")
 async def reset_guild_config(guild_id: int, actor: str = "", bot: "universitybot" = Depends(get_bot)):
@@ -1110,7 +954,6 @@ async def reset_guild_config(guild_id: int, actor: str = "", bot: "universitybot
     )
     return {"status": "success", "rows_deleted": removed}
 
-
 @router.get("/{guild_id}/history", summary="Taeglicher Verlauf eines Servers")
 async def get_guild_history(
     guild_id: int, days: int = 30, bot: "universitybot" = Depends(get_bot)
@@ -1140,7 +983,6 @@ async def get_guild_history(
     tage = verlauf["days"]
     gemessen = set(verlauf.get("measured") or [])
 
-    # Befehle pro Tag, auf dieselbe Tagesachse gelegt.
     befehle: list[int | None] = []
     try:
         stats = await command_stats.summary(guild_id, days)
@@ -1152,7 +994,7 @@ async def get_guild_history(
         if tag in pro_tag:
             befehle.append(pro_tag[tag])
         elif tag in gemessen:
-            # Der Bot lief, es kam nur kein Befehl. Das ist eine Null.
+
             befehle.append(0)
         else:
             befehle.append(None)
@@ -1166,22 +1008,17 @@ async def get_guild_history(
         "joins": verlauf["joins"],
         "leaves": verlauf["leaves"],
         "commands": befehle,
-        # Der Stand von jetzt. Der letzte Tageswert kann ein paar
-        # Minuten alt sein; die Kopfzeile soll trotzdem stimmen.
+
         "member_count": _member_count(guild),
-        # Damit die Oberflaeche "noch keine Daten" von "alles null"
-        # unterscheiden kann, ohne die Reihen selbst zu durchsuchen.
+
         "has_data": bool(gemessen),
     }
 
-
 _module_status_pending = {}
-
 
 @router.get("/{guild_id}/module-status", summary="Which modules are actually configured")
 async def get_module_status(guild_id: int, bot: "universitybot" = Depends(get_bot)):
-    # Share only in-flight reads for this bot/server/scope. The next request
-    # after completion always reads committed data again, with no TTL cache.
+
     key = (asyncio.get_running_loop(), id(bot), guild_id, os.getcwd(), os.getenv("CLOUDTIX_STORAGE_SCOPE"))
     pending = _module_status_pending.get(key)
     if pending is None:
@@ -1194,7 +1031,6 @@ async def get_module_status(guild_id: int, bot: "universitybot" = Depends(get_bo
                 task.exception()
         pending.add_done_callback(completed)
     return await asyncio.shield(pending)
-
 
 async def _get_module_status(guild_id: int, bot: "universitybot"):
 
@@ -1232,18 +1068,15 @@ async def _get_module_status(guild_id: int, bot: "universitybot"):
         return 0
 
     def _has_log_channel(entry) -> bool:
-        # Eine leere Konfiguration entsteht schon beim ersten Blick ins
-        # Menü. Erst ein gesetzter Kanal heißt "eingerichtet".
+
         return bool((entry or {}).get("log_channels"))
 
-    # (key, label, database, table, extra condition, dashboard path)
     checks = [
-        # Design & server presentation
+
         ("design", "Dashboard-Design", "guild_design.db", "guild_design", "", "design"),
         ("serverstats", "Server Stats", "server_stats.db", "server_stats",
          "humans_enabled = 1 OR bots_enabled = 1 OR boosts_enabled = 1 OR online_enabled = 1 OR roles_enabled = 1 OR channels_enabled = 1", "server-stats"),
 
-        # Protection
         ("antinuke", "Anti-Nuke", "anti.db", "antinuke", "status = 1", "antinuke"),
         ("automod", "AutoMod", "automod.db", "automod", "enabled = 1", "automod"),
         ("honeypot", "Honeypot", "honeypot.db", "honeypot", "enabled = 1", "honeypot"),
@@ -1253,20 +1086,18 @@ async def _get_module_status(guild_id: int, bot: "universitybot"):
         ("jail", "Jail", "jail.db", "jail_settings", "", "jail"),
         ("nightmode", "Nachtmodus", "nightmode.db", "Nightmode", "", "nightmode"),
 
-        # Members
         ("welcome", "Begrüßung", "welcome.db", "welcome", "", "welcome"),
         ("applications", "Bewerbungen", "applications.db", "app_panels", "", "applications"),
         ("leave", "Abschied", "greet_extras.db", "greet_extras", "leave_enabled = 1", "leave"),
         ("joindm", "Beitritts-DM", "joindm.db", "joindm", "", "joindm"),
         ("autorole", "Auto-Rolle", "autorole.db", "autorole", "", "autorole"),
         ("reactionroles", "Reaktions-Rollen", "rr.db", "reaction_roles", "", "reactionroles"),
-        # custom_roles, not roles: the "roles" table also holds the reqrole.
+
         ("customroles", "Eigene Rollen", "customrole.db", "custom_roles", "", "customroles"),
         ("vanityroles", "Vanity-Rollen", "vanity.db", "vanity_roles", "", "vanityroles"),
         ("nickname", "Spitznamen", "nickname.db", "nickname_rules", "", "nickname"),
         ("leveling", "Level-System", "leveling.db", "leveling_settings", "enabled = 1", "leveling"),
 
-        # Activity
         ("giveaways", "Giveaways", "giveaways.db", "Giveaway", "", "giveaways"),
         ("booster", "Booster", "boost.db", "boost_config", "", "booster"),
         ("notify", "Benachrichtigungen", "notify.db", "yt_subs", "", "notify"),
@@ -1275,9 +1106,8 @@ async def _get_module_status(guild_id: int, bot: "universitybot"):
         ("customcommands", "Custom Commands", "custom_commands.db", "custom_commands", "", "custom-commands"),
         ("anonchat", "Anonymer Chat", "anonchat.db", "anon_channels", "enabled = 1", "anonchat"),
 
-        # Voice and tools
         ("music", "Musik", "music.db", "music_settings", "channel_id IS NOT NULL", "music"),
-        # The J2C data lives outside db/ in production.
+
         ("j2c", "Join to Create", "j2c_data.db", "guild_setup",
          "join_channel_id IS NOT NULL", "j2c"),
         ("invcrole", "Sprach-Rollen", "invc.db", "vcrole_roles", "", "invcrole"),
@@ -1286,14 +1116,12 @@ async def _get_module_status(guild_id: int, bot: "universitybot"):
         ("tracking", "Einladungs-Log", "invite.db", "logging", "", "tracking"),
         ("noprefix", "Ohne Präfix", "np.db", "np_roles", "", "noprefix"),
 
-        # Administration
         ("todo", "To-do", "todo.db", "todo_settings", "", "todo"),
         ("teamlist", "Teamliste", "teamlist.db", "teamlist", "enabled = 1", "teamlist"),
         ("teamupdate", "Team-Update", "team_update.db", "team_settings", "enabled = 1", "teamupdate"),
         ("supportqueue", "Support-Warteraum", "support_queue.db", "support_queue", "enabled = 1", "supportqueue"),
     ]
 
-    # (key, label, JSON-Datei, Bedingung, Dashboard-Pfad)
     json_checks = [
         ("logging", "Logs", "logging_config.json", _has_log_channel, "logging"),
         ("counting", "Zählspiel", "counting.json",
@@ -1310,8 +1138,6 @@ async def _get_module_status(guild_id: int, bot: "universitybot"):
         except Exception:
             return ">"
 
-    # Independent read-only snapshots: don't serialize four database round trips
-    # before the overview can draw. The existing bulk reader still bounds work.
     counts, states, todo_settings, prefix = await asyncio.gather(
         asyncio.to_thread(module_counts, checks, guild_id),
         guild_modules.get_states(guild_id),
@@ -1350,9 +1176,6 @@ async def _get_module_status(guild_id: int, bot: "universitybot"):
             settings = todo_settings
             item["configured"] = bool(settings["channel_id"] and settings["mappings"] and item["enabled"])
 
-    # Nach Name sortieren, damit die JSON-Module nicht als Anhängsel
-    # unten stehen und die Reihenfolge nicht davon abhängt, wo etwas
-    # gespeichert wird.
     modules.sort(key=lambda m: m["label"].lower())
 
     guild = bot.get_guild(guild_id)
@@ -1381,7 +1204,6 @@ async def _get_module_status(guild_id: int, bot: "universitybot"):
         },
     }
 
-
 @router.get("/{guild_id}/behaviour", summary="Per-guild behaviour settings")
 async def get_guild_behaviour(guild_id: int):
     """Settings that change how the bot acts on this server."""
@@ -1393,7 +1215,6 @@ async def get_guild_behaviour(guild_id: int):
         "groups": list(guild_settings.SETTING_GROUPS),
         "settings": guild_settings.describe(values),
     }
-
 
 @router.patch("/{guild_id}/behaviour", summary="Update behaviour settings")
 async def patch_guild_behaviour(guild_id: int, data: dict):
@@ -1412,23 +1233,11 @@ async def patch_guild_behaviour(guild_id: int, data: dict):
 
     return {"status": "success", "changed": changed}
 
-
-# ══════════════════════════════════════════════════════════════════════
-#  Bild bei Begruessung und Abschied
-# ══════════════════════════════════════════════════════════════════════
-#
-#  Getrennt von /welcome, weil die alte welcome-Tabelle mit festen
-#  SELECT-Reihenfolgen gelesen wird -- an zwei Stellen, die beide
-#  genau sechs Werte entpacken. Eine weitere Spalte haette sie still
-#  verschoben.
-
-
 @router.get("/{guild_id}/greet-extras", summary="Bild-Schalter und Abschied")
 async def get_greet_extras(guild_id: int):
     from utils import greet_extras
 
     return {"guild_id": str(guild_id), **greet_extras.api_settings(await greet_extras.get(guild_id))}
-
 
 @router.patch("/{guild_id}/greet-extras", summary="Bild-Schalter und Abschied speichern")
 async def patch_greet_extras(guild_id: int, data: dict, actor: str = ""):
@@ -1437,8 +1246,7 @@ async def patch_greet_extras(guild_id: int, data: dict, actor: str = ""):
     try:
         settings = await greet_extras.save(guild_id, data or {})
     except ValueError as exc:
-        # Eine unbrauchbare Bildadresse ist ein Eingabefehler, kein
-        # Serverfehler -- sonst steht im Dashboard nur "500".
+
         raise HTTPException(status_code=400, detail=str(exc))
 
     await feature_audit.log_action(
@@ -1451,7 +1259,6 @@ async def patch_greet_extras(guild_id: int, data: dict, actor: str = ""):
         ),
     )
     return {"status": "success", **greet_extras.api_settings(settings)}
-
 
 @router.get("/{guild_id}/activity", summary="Recorded server actions and command usage")
 async def get_guild_activity(guild_id: int, days: int = 30):
@@ -1468,8 +1275,7 @@ async def get_guild_activity(guild_id: int, days: int = 30):
             daily[entry["day"]] += int(entry["uses"])
     command_total = sum(daily.values())
     cutoff = int(datetime.fromisoformat(dates[0]).replace(tzinfo=timezone.utc).timestamp())
-    # The older summary includes one extra boundary day. Rank the exact displayed
-    # date window so its command list and the graph describe the same period.
+
     try:
         async with aiosqlite.connect(command_stats.DB_PATH) as db:
             async with db.execute("SELECT command, SUM(uses) FROM command_usage WHERE guild_id=? AND day>=? AND day<=? GROUP BY command ORDER BY SUM(uses) DESC, command LIMIT 5", (str(guild_id), dates[0], dates[-1])) as cursor:
@@ -1500,3 +1306,119 @@ async def get_guild_activity(guild_id: int, days: int = 30):
         "types": [{"label": "Befehle", "count": command_total}] + [{"label": key, "count": value} for key, value in counts.items()],
         "commands": commands[:5], "complete": complete,
     }
+
+from fastapi import Request
+from pydantic import BaseModel, Field, StrictBool
+
+class TransferSource(BaseModel):
+    source: dict
+    selection: dict[str,list[str]] | None = None
+    auto_ai: StrictBool = False
+    mapping: dict[str,str] = Field(default_factory=dict)
+
+class TransferCreate(BaseModel):
+    selection: dict[str,list[str]]
+    include_user_data: StrictBool = False
+    with_code: StrictBool = False
+    request_id: str | None = Field(default=None,min_length=16,max_length=64)
+    label: str = Field(default='Server-Konfiguration',max_length=100)
+
+def _transfer_actor(request):
+    claim=getattr(request.state,'trusted_actor',None) or {}
+    actor=str(claim.get('actor') or '')
+    if claim.get('service')!='bff' or not actor.isdigit():raise HTTPException(403,'Eine bestätigte Dashboard-Sitzung ist erforderlich.')
+    return actor
+
+def _transfer_guild(bot,guild_id):
+    guild=bot.get_guild(guild_id)
+    if guild is None:raise HTTPException(404,'Der Bot ist nicht auf diesem Server.')
+    return guild
+
+def _transfer_error(exc):
+    from utils.config_exports import TransferError
+    if isinstance(exc,TransferError):return HTTPException(exc.status,str(exc))
+    return HTTPException(400,'Die Datei oder Auswahl ist ungültig.')
+
+@router.get('/{guild_id}/config/transfer/catalog')
+async def transfer_catalog(guild_id:int,request:Request,include_user_data:bool=False,bot=Depends(get_bot)):
+    _transfer_actor(request)
+    from utils import config_exports as files
+    payload=await files.collect(_transfer_guild(bot,guild_id),include_user_data)
+    return {'groups':files.catalog(payload),'include_user_data':include_user_data}
+
+@router.get('/{guild_id}/config/transfer/library')
+async def transfer_library(guild_id:int,request:Request,bot=Depends(get_bot)):
+    _transfer_actor(request);_transfer_guild(bot,guild_id)
+    from utils import config_exports as files
+    return {'files':await asyncio.to_thread(files.listing,guild_id)}
+
+@router.post('/{guild_id}/config/transfer/create')
+async def transfer_create(guild_id:int,request:Request,data:TransferCreate,bot=Depends(get_bot)):
+    actor=_transfer_actor(request)
+    from utils import config_exports as files
+    try:
+        payload=files.select(await files.collect(_transfer_guild(bot,guild_id),data.include_user_data),data.selection)
+        result=await asyncio.to_thread(files.create,guild_id,actor,payload,data.label,data.with_code,data.request_id)
+    except (ValueError,TypeError) as exc:raise _transfer_error(exc)
+    return result
+
+@router.get('/{guild_id}/config/transfer/files/{identifier}')
+async def transfer_download(guild_id:int,identifier:str,request:Request,bot=Depends(get_bot)):
+    _transfer_actor(request);_transfer_guild(bot,guild_id)
+    from utils import config_exports as files
+    from fastapi.responses import JSONResponse
+    try:row=await asyncio.to_thread(files.load,identifier,guild_id=guild_id)
+    except ValueError as exc:raise _transfer_error(exc)
+    return JSONResponse(files.envelope(row),headers={'Content-Disposition':f'attachment; filename="cloudtix-{row["id"][:12]}.json"','Cache-Control':'no-store'})
+
+@router.delete('/{guild_id}/config/transfer/files/{identifier}')
+async def transfer_delete(guild_id:int,identifier:str,request:Request,bot=Depends(get_bot)):
+    _transfer_actor(request);_transfer_guild(bot,guild_id)
+    from utils import config_exports as files
+    try:return await asyncio.to_thread(files.revoke,guild_id,identifier)
+    except ValueError as exc:raise _transfer_error(exc)
+
+@router.post('/{guild_id}/config/transfer/resolve')
+async def transfer_resolve(guild_id:int,request:Request,data:TransferSource,bot=Depends(get_bot)):
+    _transfer_actor(request);_transfer_guild(bot,guild_id)
+    from utils import config_exports as files
+    try:row=await files.read_source(data.source,_transfer_guild(bot,guild_id))
+    except (ValueError,TypeError) as exc:raise _transfer_error(exc)
+    return {'file':files.info(row),'groups':files.catalog(json.loads(row['payload'])),'legacy':bool(row.get('legacy'))}
+
+@router.post('/{guild_id}/config/transfer/plan')
+async def transfer_plan(guild_id:int,request:Request,data:TransferSource,bot=Depends(get_bot)):
+    _transfer_actor(request)
+    from utils import config_exports as files
+    try:
+        row=await files.read_source(data.source,_transfer_guild(bot,guild_id))
+        payload=files.select(json.loads(row['payload']),data.selection)
+        result=await files.mapping_plan(payload,_transfer_guild(bot,guild_id),data.auto_ai)
+    except (ValueError,TypeError) as exc:raise _transfer_error(exc)
+    return result
+
+@router.post('/{guild_id}/config/transfer/apply')
+async def transfer_apply(guild_id:int,request:Request,data:TransferSource,bot=Depends(get_bot)):
+    actor=_transfer_actor(request)
+    from utils import config_exports as files, feature_audit
+    try:
+
+        row=await files.read_source(data.source,_transfer_guild(bot,guild_id))
+        payload=files.apply_mapping(files.select(json.loads(row['payload']),data.selection),_transfer_guild(bot,guild_id),data.mapping)
+        result=await files.import_selected(guild_id,row['id'],payload)
+    except (ValueError,TypeError) as exc:raise _transfer_error(exc)
+    from api.dependencies import run_on_bot_loop
+    async def refresh():
+        from utils import guild_locale,guild_modules
+        await asyncio.to_thread(guild_locale.initialize)
+        await guild_modules.load()
+        try:
+            from utils.Tools import invalidate_prefix_cache
+            invalidate_prefix_cache(guild_id)
+        except ImportError:pass
+        invalidate=getattr(bot,'invalidate_no_prefix_cache',None)
+        if callable(invalidate):invalidate()
+    try:await run_on_bot_loop(refresh())
+    except Exception:result['errors'].append('Einige Laufzeit-Caches konnten nicht aktualisiert werden. Bitte den Hauptbot neu starten.')
+    await feature_audit.log_action('config_selected_imported',actor=actor,guild_id=guild_id,detail=f"rows={result['rows_written']}; failed_databases={len(result['errors'])}")
+    return result

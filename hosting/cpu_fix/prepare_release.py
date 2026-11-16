@@ -302,6 +302,9 @@ BASES += ['0c004949df00b7b8c4f42b5b6734460e714e1626']
 FILES += ['bot/api/routes/antinuke.py', 'bot/api/schema_guard.py', 'bot/cogs/antinuke/antiIntegration.py', 'bot/cogs/antinuke/anti_member_update.py', 'bot/cogs/antinuke/antiban.py', 'bot/cogs/antinuke/antibotadd.py', 'bot/cogs/antinuke/antichcr.py', 'bot/cogs/antinuke/antichdl.py', 'bot/cogs/antinuke/antichup.py', 'bot/cogs/antinuke/antieveryone.py', 'bot/cogs/antinuke/antiguild.py', 'bot/cogs/antinuke/antikick.py', 'bot/cogs/antinuke/antiprune.py', 'bot/cogs/antinuke/antirlcr.py', 'bot/cogs/antinuke/antirldl.py', 'bot/cogs/antinuke/antirlup.py', 'bot/cogs/antinuke/antiwebhook.py', 'bot/cogs/antinuke/antiwebhookcr.py', 'bot/cogs/antinuke/antiwebhookdl.py', 'bot/utils/nuke_thresholds.py']
 BASES += ['0de67d056cf9eec97825ad6e5b2ca81681aba6e5']
 
+FILES += ['bot/utils/config_exports.py']
+BASES += ['182f6e06f442c9365e491311d0d513e997e56081']
+
 def prepare(output):
     for base in BASES:subprocess.run(['git','cat-file','-e',base+'^{commit}'],cwd=ROOT,check=True)
     history = historical_hashes(BASES, FILES)
@@ -312,16 +315,15 @@ def prepare(output):
     archive=output/'cpu-update.zip'
     with zipfile.ZipFile(archive,'w',zipfile.ZIP_DEFLATED) as zipped:
         for name in FILES:
-            before=history[BASE].get(name)
             data=(ROOT/name).read_bytes()
             after=hashlib.sha256(data).hexdigest()
             accepted=[]
             for base in BASES:
                 digest=history[base].get(name)
                 if digest != after and digest not in accepted:accepted.append(digest)
-            manifest['files'][name]={'before':before,'accepted_before':accepted,'after':after}
+            manifest['files'][name]={'accepted_before':accepted,'after':after}
             zipped.writestr(name,data)
-        zipped.writestr('manifest.json',json.dumps(manifest,separators=(',',':')))
+        zipped.writestr('manifest.json',json.dumps(manifest,ensure_ascii=False,separators=(',',':')))
     sha=hashlib.sha256(archive.read_bytes()).hexdigest()
     updater=(ROOT/'hosting/cpu_fix/updater.py').read_text().replace('__CPU_PATCH_URL__',f'https://github.com/Fufi1925/Claudtix/releases/download/{tag}/cpu-update.zip').replace('__CPU_PATCH_SHA256__',sha)
     updater=updater.replace("CPU_PATCH_INLINE = ''",'CPU_PATCH_INLINE = '+repr(base64.b64encode(archive.read_bytes()).decode('ascii')))

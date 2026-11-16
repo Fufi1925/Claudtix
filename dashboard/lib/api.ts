@@ -1405,6 +1405,14 @@ export const api = {
   // Der tägliche Verlauf für die Diagramme in der Server-Übersicht.
   getGuildHistory: (guildId: string, days = 30) =>
     request<any>(`/guilds/${guildId}/history?days=${days}`),
+  getTransferCatalog: (gid: string, users=false) => request<any>(`/guilds/${gid}/config/transfer/catalog?include_user_data=${users}`),
+  getTransferFile: (gid: string, id: string) => request<any>(`/guilds/${gid}/config/transfer/files/${id}`),
+  getTransferLibrary: (gid: string) => request<any>(`/guilds/${gid}/config/transfer/library`),
+  createTransfer: (gid: string, value: any) => request<any>(`/guilds/${gid}/config/transfer/create`, {method:"POST",body:JSON.stringify(value)}),
+  resolveTransfer: (gid: string, source: any) => request<any>(`/guilds/${gid}/config/transfer/resolve`, {method:"POST",body:JSON.stringify({source})}),
+  planTransfer: (gid: string, value: any) => request<any>(`/guilds/${gid}/config/transfer/plan`, {method:"POST",body:JSON.stringify(value)}),
+  applyTransfer: (gid: string, value: any) => request<any>(`/guilds/${gid}/config/transfer/apply`, {method:"POST",body:JSON.stringify(value)}),
+  deleteTransfer: (gid: string, id: string) => request<any>(`/guilds/${gid}/config/transfer/files/${id}`, {method:"DELETE"}),
   previewConfig: (guildId: string, config: any) =>
     request<any>(`/guilds/${guildId}/config/preview`, {
       method: "POST",

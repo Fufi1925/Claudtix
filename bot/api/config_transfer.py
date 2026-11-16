@@ -29,22 +29,17 @@ import aiosqlite
 SCHEMA_VERSION = 1
 PRIVILEGED_TABLES = {'guild_ownership', 'guild_ownership_audit'}
 
-# Tables holding user history rather than configuration. Skipped on export
-# so a config file stays portable between servers.
 USER_DATA_TABLES = {
     "guild_ownership", "guild_ownership_audit",
     "lookup_activity_events",
     "coin_wallets", "coin_transactions", "coin_redemptions", "coin_admin_grants",
     "todo_tasks", "todo_send_jobs",
     "honeypot_daily",
-    # Who currently holds a vanity role. Per-member state, not config;
-    # a restore re-derives it from the status anyway.
+
     "vanity_holders",
-    # Who wrote which anonymous message. Personal data, and the whole
-    # point is that it stays with the server that collected it.
+
     "anon_log",
-    # The leveling system's XP. `user_xp` is the pre-rewrite table, kept
-    # here so an old backup still round-trips; `levels` is the live one.
+
     "levels",
     "user_xp",
     "warns",
@@ -54,29 +49,22 @@ USER_DATA_TABLES = {
     "ticket_ai_coaching",
     "ticket_transcripts",
     "verification_logs",
-    # Per-member role assignments, not a server setting.
+
     "custom_roles",
-    # Original/applied nicknames belong to members, not portable server rules.
+
     "nickname_members",
     "activity_role_actions",
 }
 
-# NOTE: `np` (the no-prefix allow list) used to be treated as user data and
-# was therefore missing from every backup — even though it is configured on
-# the dashboard under /noprefix and is pure configuration. Restoring a backup
-# silently dropped everyone's no-prefix access.
-
-# Tables that are global, not per guild.
 GLOBAL_TABLES = {
-    # RP observations and identity links are private runtime data, never server templates.
+    "config_export_files", "config_import_links",
+
     "rp_profiles", "rp_claims", "rp_events", "rp_knowledge", "rp_cursors", "rp_audit", "rp_erased",
     "support_cases", "support_owned_rooms",
-    # Linked operational ledgers must not be cloned through server templates.
-    # Whole-database backups still retain all shift data.
+
     "shift_sessions", "shift_breaks", "shift_week_stats", "shift_week_closures", "shift_panels",
     "custom_bots", "custom_bot_panel_moves", "custom_bot_identities", "music_bots",
-    # Runtime message identities/context must never be cloned into another
-    # guild. Whole-database snapshots still retain them for bot restarts.
+
     "custom_command_panels", "custom_command_panel_scans", "custom_command_legacy_refs",
     "premium_boost_orders", "premium_boost_episodes", "premium_boost_notices", "premium_effective_accounts",
     "premium_accounts", "premium_slots", "premium_slot_cooldowns", "premium_purchase_requests", "premium_server_grants", "premium_server_notices", "premium_v2_meta",
@@ -97,7 +85,6 @@ GLOBAL_TABLES = {
     "scheduled_announcements",
 }
 
-# Friendly names so the dashboard can show what a file contains.
 MODULE_LABELS = {
     "prefixes": "Command prefix",
     "welcome": "Welcome messages",
@@ -133,7 +120,6 @@ MODULE_LABELS = {
     "j2c": "Join to create",
 }
 
-
 async def _tables_with_guild_id(db: aiosqlite.Connection) -> dict[str, list[str]]:
     """Return {table: columns} for every table that has a guild_id column."""
     found: dict[str, list[str]] = {}
@@ -153,7 +139,6 @@ async def _tables_with_guild_id(db: aiosqlite.Connection) -> dict[str, list[str]
             found[name] = columns
 
     return found
-
 
 async def export_guild(guild_id: int, *, include_user_data: bool = False, readable_only: bool = False) -> dict[str, Any]:
     """Collect every configuration row belonging to one guild."""
@@ -186,8 +171,7 @@ async def export_guild(guild_id: int, *, include_user_data: bool = False, readab
                         continue
 
                     try:
-                        # Scan mode omits BLOBs before loading them. Ordinary
-                        # backups/exports retain their existing full contents.
+
                         fields = "*"
                         if readable_only:
                             quoted = ["[" + name.replace("]", "]]") + "]" for name in _columns]
@@ -224,23 +208,16 @@ async def export_guild(guild_id: int, *, include_user_data: bool = False, readab
         payload["summary"]["truncated_tables"] = truncated_tables
     return payload
 
-
-# Configuration that does not live in SQLite. These were missing from every
-# backup, so join-DM templates were silently lost on a restore.
 JSON_CONFIG_FILES = (
     "jsondb/joindm_messages.json",
     "ignore.json",
     "channels.json",
 )
 
-# Not every cog puts its database in db/. Reaction roles use rr.db and
-# join-to-create uses j2c_data.db, both in the working directory, so a
-# backup that only globbed db/*.db silently skipped them.
 EXTRA_DB_FILES = (
     "rr.db",
     "j2c_data.db",
 )
-
 
 def iter_database_files() -> list[str]:
     """Every SQLite file that belongs in a backup, wherever it lives."""
@@ -249,7 +226,6 @@ def iter_database_files() -> list[str]:
         if os.path.exists(name) and name not in found:
             found.append(name)
     return found
-
 
 def db_key(path: str) -> str:
     """
@@ -260,7 +236,6 @@ def db_key(path: str) -> str:
     """
     directory, base = os.path.split(path)
     return base if directory in ("", "db") else path.replace("/", "__")
-
 
 def db_path_from_key(key: str) -> str:
     """Reverse of db_key()."""
@@ -274,7 +249,6 @@ def db_path_from_key(key: str) -> str:
         if decoded not in EXTRA_DB_FILES: raise ValueError("Invalid database key")
         return decoded
     return key if key in EXTRA_DB_FILES else os.path.join("db", key)
-
 
 async def write_snapshot(target: str, *, database_paths: list[str] | None = None) -> tuple[int, int]:
     """
@@ -295,8 +269,6 @@ async def write_snapshot(target: str, *, database_paths: list[str] | None = None
     """
     import shutil
 
-    # A second full copy must fit alongside the live databases and the last
-    # verified backup. Never fill the volume or delete that backup to make room.
     database_paths = list(iter_database_files() if database_paths is None else database_paths)
     sources = database_paths + [name for name in JSON_CONFIG_FILES if os.path.isfile(name)]
     from database.runtime import database_sizes
@@ -316,8 +288,7 @@ async def write_snapshot(target: str, *, database_paths: list[str] | None = None
     for path in database_paths:
         stored_as = os.path.join(target, db_key(path))
         try:
-            # sqlite's own backup API keeps the copy consistent while
-            # the bot carries on writing to the original.
+
             async with aiosqlite.connect(path) as source:
                 async with aiosqlite.connect(stored_as) as destination:
                     await source.backup(destination)
@@ -325,15 +296,13 @@ async def write_snapshot(target: str, *, database_paths: list[str] | None = None
         except Exception:
             from database.runtime import enabled
             if enabled():
-                raise  # A cache file is not a verified PostgreSQL backup.
+                raise
             try:
                 shutil.copy2(path, stored_as)
                 copied += 1
             except Exception as exc:
                 print(f"[config_transfer] backup of {path} failed: {exc}")
 
-    # Join-DM templates and the ignore lists live in JSON, not SQLite. A
-    # snapshot without them cannot fully restore the bot.
     json_copied = 0
     for name in JSON_CONFIG_FILES:
         if not os.path.exists(name):
@@ -348,7 +317,6 @@ async def write_snapshot(target: str, *, database_paths: list[str] | None = None
 
     return copied, json_copied
 
-
 def _collect_json_files() -> dict[str, Any]:
     """Read the JSON config files that belong in a backup."""
     out: dict[str, Any] = {}
@@ -362,7 +330,6 @@ def _collect_json_files() -> dict[str, Any]:
             print(f"[config_transfer] cannot read {name}: {exc}")
     return out
 
-
 def _restore_json_files(files: dict[str, Any], *, replace: bool) -> dict[str, int]:
     """
     Write JSON config files back.
@@ -373,7 +340,7 @@ def _restore_json_files(files: dict[str, Any], *, replace: bool) -> dict[str, in
     written: dict[str, int] = {}
     for name, payload in (files or {}).items():
         if name not in JSON_CONFIG_FILES:
-            continue  # never write a path that came from the file itself
+            continue
         try:
             target = payload
             if not replace and os.path.exists(name):
@@ -394,7 +361,6 @@ def _restore_json_files(files: dict[str, Any], *, replace: bool) -> dict[str, in
         except Exception as exc:
             print(f"[config_transfer] cannot write {name}: {exc}")
     return written
-
 
 async def export_everything(*, include_user_data: bool = False) -> dict[str, Any]:
     """
@@ -434,8 +400,8 @@ async def export_everything(*, include_user_data: bool = False) -> dict[str, Any
                 exported: dict[str, list[dict]] = {}
                 for table in names:
                     if table == "music_bots":
-                        continue  # Credentials stay in protected full-database backups only.
-                    # Per-user history is history, not configuration.
+                        continue
+
                     if table in PRIVILEGED_TABLES or (table in USER_DATA_TABLES and not include_user_data):
                         continue
 
@@ -459,7 +425,6 @@ async def export_everything(*, include_user_data: bool = False) -> dict[str, Any
                         if label and label not in modules:
                             modules.append(label)
 
-                    # Track how many servers are covered.
                     for row in rows:
                         gid = row.get("guild_id")
                         if gid not in (None, ""):
@@ -470,7 +435,6 @@ async def export_everything(*, include_user_data: bool = False) -> dict[str, Any
         except Exception as exc:
             print(f"[config_transfer] cannot read {db_path}: {exc}")
 
-    # Not everything lives in SQLite.
     payload["json_files"] = _collect_json_files()
     if payload["json_files"]:
         modules.append("Join DMs")
@@ -485,7 +449,6 @@ async def export_everything(*, include_user_data: bool = False) -> dict[str, Any
         "json_files": sorted(payload["json_files"]),
     }
     return payload
-
 
 async def preview_global_import(data: dict[str, Any]) -> dict[str, Any]:
     """Describe what a global import would do, without writing anything."""
@@ -545,7 +508,6 @@ async def preview_global_import(data: dict[str, Any]) -> dict[str, Any]:
         "missing_databases": sorted(set(missing)),
     }
 
-
 async def import_everything(
     data: dict[str, Any],
     *,
@@ -570,8 +532,6 @@ async def import_everything(
     for db_name, table_map in data["databases"].items():
         db_path = db_path_from_key(db_name)
 
-        # Recreating a whole database file is out of scope; a missing file
-        # means the owning cog never ran here.
         if not os.path.exists(db_path):
             skipped.append(f"{db_name} (no such database)")
             continue
@@ -616,8 +576,7 @@ async def import_everything(
 
                     written = 0
                     for entry in entries:
-                        # Keep only columns this table actually has, so an
-                        # older backup still imports after a schema change.
+
                         usable = {k: v for k, v in entry.items() if k in columns}
                         if not usable:
                             continue
@@ -655,7 +614,6 @@ async def import_everything(
         "json_files_written": sorted(json_written),
         "skipped": skipped,
     }
-
 
 async def preview_import(data: dict[str, Any]) -> dict[str, Any]:
     """
@@ -702,7 +660,6 @@ async def preview_import(data: dict[str, Any]) -> dict[str, Any]:
         "missing_databases": sorted(set(unknown)),
     }
 
-
 async def import_guild(
     guild_id: int,
     data: dict[str, Any],
@@ -717,7 +674,7 @@ async def import_guild(
     rows in each imported table are removed first, which is what "restore
     this backup" means; with replace=False rows are merged in.
     """
-    await preview_import(data)  # validates and raises on nonsense
+    await preview_import(data)
 
     applied: dict[str, int] = {}
     skipped: list[str] = []
@@ -754,8 +711,7 @@ async def import_guild(
 
                     written = 0
                     for entry in entries:
-                        # Only keep columns this table actually has, so an
-                        # older export still imports after a schema change.
+
                         usable = {k: v for k, v in entry.items() if k in columns}
                         if not usable:
                             continue

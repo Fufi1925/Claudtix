@@ -289,6 +289,29 @@ async function authorize(
     return { ok: true };
   }
 
+  if (scope === "guilds" && rest[1] === "config" && rest[2] === "transfer") {
+    const guildId=rest[0]||"", action=rest[3]||"";
+    const method=request.method;
+    const valid=/^[1-9][0-9]{16,19}$/.test(guildId) && (
+      rest.length===4 && ((["catalog","library"].includes(action)&&method==="GET") || (["create","resolve","plan","apply"].includes(action)&&method==="POST")) ||
+      rest.length===5 && action==="files" && /^[a-f0-9]{32}$/.test(rest[4]) && ["GET","DELETE"].includes(method));
+    if(!valid)return {ok:false,response:deny(404,"Not found.")};
+    const session=await sessionForRequest(request);
+    const access=await verifyGuildAccess(guildId,session);
+    if(!access.allowed)return {ok:false,response:deny(access.status,access.reason)};
+    if(method!=="GET") {
+      if(request.headers.get("origin")!==new URL(websiteOrigin(request.nextUrl.origin)).origin)return {ok:false,response:deny(403,"Invalid request origin.")};
+      if(method==="POST" && !request.headers.get("content-type")?.toLowerCase().startsWith("application/json"))return {ok:false,response:deny(415,"JSON required.")};
+      if(!session?.user?.id)return {ok:false,response:deny(401,"Sign in required.")};
+    }
+    if(!session?.user?.id)return {ok:false,response:deny(401,"Sign in required.")};
+    if(!isGlobalAdmin(session.user.id) && !await managesGuildOnDiscord(guildId,session,true)) {
+      const team=await fetchTeamAccess(session.user.id);
+      if(team?.roles?.length && !await hasTeamPermission(session.user.id,"settings.edit",guildId))return {ok:false,response:deny(403,"Settings permission required.")};
+    }
+    return {ok:true};
+  }
+
   if (scope === "guilds") {
     // `/guilds` (list) is allowed for any signed-in user — the page filters it
     // down to the servers the user actually administrates.

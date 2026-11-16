@@ -238,6 +238,8 @@ CPU_FILES.update(['bot/api/routes/ideas.py', 'bot/api/routes/guild_access.py', '
 
 CPU_FILES.update(['bot/api/routes/antinuke.py', 'bot/api/schema_guard.py', 'bot/cogs/antinuke/antiIntegration.py', 'bot/cogs/antinuke/anti_member_update.py', 'bot/cogs/antinuke/antiban.py', 'bot/cogs/antinuke/antibotadd.py', 'bot/cogs/antinuke/antichcr.py', 'bot/cogs/antinuke/antichdl.py', 'bot/cogs/antinuke/antichup.py', 'bot/cogs/antinuke/antieveryone.py', 'bot/cogs/antinuke/antiguild.py', 'bot/cogs/antinuke/antikick.py', 'bot/cogs/antinuke/antiprune.py', 'bot/cogs/antinuke/antirlcr.py', 'bot/cogs/antinuke/antirldl.py', 'bot/cogs/antinuke/antirlup.py', 'bot/cogs/antinuke/antiwebhook.py', 'bot/cogs/antinuke/antiwebhookcr.py', 'bot/cogs/antinuke/antiwebhookdl.py', 'bot/utils/nuke_thresholds.py'])
 
+CPU_FILES.add('bot/utils/config_exports.py')
+
 def cpu_apply_bytes(project, payload, expected):
     if hashlib.sha256(payload).hexdigest()!=expected:raise ValueError('CPU-Update-Pruefsumme falsch.')
     files={}
@@ -267,7 +269,8 @@ def cpu_apply_bytes(project, payload, expected):
         current=target.read_bytes() if target.exists() else None
         digest=hashlib.sha256(current).hexdigest() if current is not None else None
         if digest==manifest['files'][name]['after']:continue
-        allowed=manifest['files'][name].get('accepted_before',[manifest['files'][name]['before']])
+        meta=manifest['files'][name]
+        allowed=meta['accepted_before'] if 'accepted_before' in meta else [meta['before']]
         if digest not in allowed:
             raise ValueError('Quelldatei weicht vom vorgesehenen Stand ab: '+name+'; keine Dateien geaendert. Aktuelle gepruefte start.py verwenden; eigene Quellaenderungen vorher sichern.')
         changed.append((name,current))

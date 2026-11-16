@@ -162,11 +162,11 @@ export function MonochromeOverview({
           onClick={() => setTab("backup")}
         >
           <FileJson size={14} />
-          {s("Konfiguration", "Configuration")}
+          {s("Export / Import", "Export / Import")}
         </button>
       </div>
       {tab === "backup" ? (
-        <ConfigTransferPanel guildId={guildId} />
+        <ConfigTransferPanel key={guildId} guildId={guildId} />
       ) : (
         <>
           <section className="mono-hero">

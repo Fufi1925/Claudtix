@@ -161,7 +161,7 @@ export default function GuildOverviewPage(
           {(
             [
               ["overview", "Übersicht", Activity],
-              ["backup", "Konfiguration", FileJson],
+              ["backup", "Export / Import", FileJson],
             ] as const
           ).map(([id, label, Icon]) => (
             <button
@@ -177,7 +177,7 @@ export default function GuildOverviewPage(
         </div>
       </header>
       {tab === "backup" ? (
-        <ConfigTransferPanel guildId={params.guildId} />
+        <ConfigTransferPanel key={params.guildId} guildId={params.guildId} />
       ) : (
         <>
           <section
