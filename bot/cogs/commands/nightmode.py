@@ -31,9 +31,23 @@ db_path = os.path.join(db_folder, db_file)
 class Nightmode(commands.Cog):
     def __init__(self, bot):
         self.bot = bot
-        asyncio.create_task(self.initialize_db())
+        self.db = None
         self.ricky = OWNER_IDS_STR
         self.color = 0xFF0000
+
+    async def cog_load(self):
+        try:
+            await self.initialize_db()
+        except BaseException:
+            if self.db is not None:
+                await self.db.close()
+                self.db = None
+            raise
+
+    async def cog_unload(self):
+        if self.db is not None:
+            await self.db.close()
+            self.db = None
 
     async def initialize_db(self):
         self.db = await aiosqlite.connect(db_path)

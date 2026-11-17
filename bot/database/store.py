@@ -60,11 +60,12 @@ def read_connection():
     Three general + one read + one routing connection keep the previous
     five-connection per-process ceiling. Routing never shares its reserve.
     """
-    from psycopg_pool import PoolTimeout
+    from psycopg_pool import PoolTimeout, TooManyRequests
     lease = pool()
     try:
         db = lease.getconn(timeout=.01)
-    except PoolTimeout:
+    except (PoolTimeout, TooManyRequests):
+        # An already-full general wait queue must not block the reserved reader.
         with _get_pool(routing=False, reading=True).connection() as db:
             yield db
     else:

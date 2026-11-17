@@ -15,7 +15,7 @@ from contextlib import contextmanager
 
 from cryptography.fernet import Fernet, InvalidToken
 from psycopg import Error as PostgresError
-from psycopg_pool import PoolTimeout
+from psycopg_pool import PoolTimeout, TooManyRequests
 
 DB = "db/custom_bots.db"
 WORKER_GUILD = int(os.getenv("CUSTOM_BOT_GUILD_ID", "0"))
@@ -194,7 +194,7 @@ def _read_assignments(generation):
                 "SELECT guild_id,active_bot_id,lease_until,runtime_id FROM custom_bots")}
         finally:
             db.close()
-    except (sqlite3.Error, PostgresError, PoolTimeout, RuntimeError) as exc:
+    except (sqlite3.Error, PostgresError, PoolTimeout, TooManyRequests, RuntimeError) as exc:
         logging.getLogger(__name__).warning("Custom Bot routing refresh failed (%s)", type(exc).__name__)
         rows = None
     with _cache_lock:
@@ -205,7 +205,7 @@ def _read_assignments(generation):
                 _cached_at = time.monotonic()
             # Preserve known assignments during transient failures. An
             # explicit handover invalidation stays closed until verified.
-            _cached_until = time.monotonic() + .25
+            _cached_until = time.monotonic() + (2 if rows is None else .25)
 
 
 def initialize_assignments():

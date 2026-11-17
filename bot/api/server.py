@@ -7,7 +7,7 @@ import asyncio
 import ipaddress
 import sqlite3
 from api.storage_errors import is_busy,busy_response
-from psycopg_pool import PoolTimeout
+from psycopg_pool import PoolTimeout, TooManyRequests
 import os, time, json, logging, httpx
 from slowapi import _rate_limit_exceeded_handler
 from slowapi.errors import RateLimitExceeded
@@ -361,6 +361,10 @@ def create_app() -> FastAPI:
 
     api_app.add_exception_handler(RequestValidationError, safe_custom_bot_validation)
 
+    # Keep pending HTTP requests from filling the default thread executor and
+    # the three-connection storage pool while the firewall reads its rules.
+    firewall_gate = asyncio.Semaphore(4)
+
     @api_app.middleware("http")
     async def application_firewall(request: Request, call_next):
         # Firewall control/check routes must never inspect or block themselves.
@@ -371,17 +375,41 @@ def create_app() -> FastAPI:
         client_ip = getattr(request.state, "trusted_client_ip", "unknown")
         trusted_internal = False
         try:
-            decision = await asyncio.to_thread(firewall.evaluate,
-                client_ip, request.method, request.url.path,
-                request.headers.get("user-agent", ""),
-                request.headers.get("x-firewall-country", request.headers.get("cf-ipcountry", "")),
-                request.headers.get("x-firewall-actor", ""),
-                request.headers.get("x-firewall-owner", "") == "1",
-                trusted_internal,
-            )
-        except sqlite3.OperationalError as error:
-            if is_busy(error):return busy_response()
-            raise
+            await asyncio.wait_for(firewall_gate.acquire(), timeout=2)
+        except TimeoutError:
+            return busy_response()
+        evaluation = asyncio.create_task(asyncio.to_thread(
+            firewall.evaluate, client_ip, request.method, request.url.path,
+            request.headers.get("user-agent", ""),
+            request.headers.get("x-firewall-country", request.headers.get("cf-ipcountry", "")),
+            request.headers.get("x-firewall-actor", ""),
+            request.headers.get("x-firewall-owner", "") == "1",
+            trusted_internal,
+        ))
+        try:
+            try:
+                decision = await asyncio.shield(evaluation)
+            except (sqlite3.OperationalError, PoolTimeout, TooManyRequests) as error:
+                if is_busy(error):
+                    return busy_response()
+                raise
+            except RuntimeError as error:
+                if "can't start new thread" in str(error).lower():
+                    return busy_response()
+                raise
+        finally:
+            # A cancelled HTTP request must not free capacity while its
+            # background evaluation is still using a database connection.
+            if evaluation.done():
+                firewall_gate.release()
+            else:
+                def release_when_done(finished):
+                    try:
+                        finished.exception()
+                    except asyncio.CancelledError:
+                        pass
+                    firewall_gate.release()
+                evaluation.add_done_callback(release_when_done)
         if not decision.get("allowed"):
             return Response(
                 content=json.dumps({"detail": decision.get("reason"), "firewall": True}),

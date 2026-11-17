@@ -1,9 +1,13 @@
 """Delegate authorized server API calls over supervisor-owned Unix sockets."""
 from __future__ import annotations
 
+import asyncio
 import json
 import os
+import sqlite3
 import time
+
+from psycopg_pool import PoolTimeout, TooManyRequests
 
 import httpx
 from fastapi import HTTPException
@@ -26,6 +30,7 @@ GUILD_SCOPES = frozenset((
 class CustomBotRoutingMiddleware:
     def __init__(self, app):
         self.app = app
+        self._storage_gate = asyncio.Semaphore(4)
 
     async def __call__(self, scope, receive, send):
         if scope["type"] != "http":
@@ -69,7 +74,37 @@ class CustomBotRoutingMiddleware:
             return await self.app(scope, downstream_receive, send)
         if not gid:
             return await self.app(scope, downstream_receive, send)
-        row = store.get(gid)
+        try:
+            await asyncio.wait_for(self._storage_gate.acquire(), timeout=2)
+        except TimeoutError:
+            return await JSONResponse({"detail": "Database busy; retry shortly."}, status_code=503,
+                                      headers={"Retry-After": "2"})(scope, receive, send)
+        lookup = asyncio.create_task(asyncio.to_thread(store.get, gid))
+        try:
+            try:
+                row = await asyncio.shield(lookup)
+            except (sqlite3.OperationalError, PoolTimeout, TooManyRequests) as error:
+                from database.resilience import unavailable
+                if not unavailable(error):
+                    raise
+                return await JSONResponse({"detail": "Database busy; retry shortly."}, status_code=503,
+                                          headers={"Retry-After": "2"})(scope, receive, send)
+            except RuntimeError as error:
+                if "can't start new thread" not in str(error).lower():
+                    raise
+                return await JSONResponse({"detail": "Database busy; retry shortly."}, status_code=503,
+                                          headers={"Retry-After": "2"})(scope, receive, send)
+        finally:
+            if lookup.done():
+                self._storage_gate.release()
+            else:
+                def release_when_done(finished):
+                    try:
+                        finished.exception()
+                    except asyncio.CancelledError:
+                        pass
+                    self._storage_gate.release()
+                lookup.add_done_callback(release_when_done)
         if not row or not row["active_bot_id"] or row["lease_until"] <= time.time():
             return await self.app(scope, downstream_receive, send)
         try:

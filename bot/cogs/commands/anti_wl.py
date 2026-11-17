@@ -30,10 +30,24 @@ from utils.owner_commands import is_owner_actor
 class Whitelist(commands.Cog):
     def __init__(self, bot):
         self.bot = bot
-        asyncio.create_task(self.initialize_db())
+        self.db = None
 
     
     #@commands.Cog.listener()
+    async def cog_load(self):
+        try:
+            await self.initialize_db()
+        except BaseException:
+            if self.db is not None:
+                await self.db.close()
+                self.db = None
+            raise
+
+    async def cog_unload(self):
+        if self.db is not None:
+            await self.db.close()
+            self.db = None
+
     async def initialize_db(self):
         self.db = await aiosqlite.connect('db/anti.db')
         await self.db.execute('''

@@ -13,6 +13,7 @@ import os
 import sqlite3
 import threading
 import time
+from contextlib import contextmanager
 from collections import defaultdict, deque
 from typing import Any
 
@@ -23,6 +24,7 @@ _hits: dict[str, deque[float]] = defaultdict(deque)
 _strikes: dict[str, tuple[int, float]] = {}
 _schema_key = None
 _pruned_at = 0.0
+_pruning = False
 
 DEFAULTS = {
     "enabled": "1",
@@ -51,21 +53,45 @@ def _connect() -> sqlite3.Connection:
 
 
 def ensure(*, force=True) -> None:
-    global _schema_key, _pruned_at
-    # Schema/default migrations are startup work, not per-request work.
-    # Keep settings/rules reads live; only initialization is memoized.
+    global _schema_key, _pruned_at, _pruning
+    # Never hold the shared firewall lock while waiting for a PostgreSQL lease.
+    # Reserve the 5-minute cleanup slot before releasing the lock so failed
+    # maintenance cannot trigger a stampede of retries from HTTP requests.
     key = (os.path.realpath(DB_PATH), os.getenv("DATA_DIR", ""), sqlite3.connect)
+    prune = False
     with _lock:
         if force or key != _schema_key:
             _initialize()
             _schema_key = key
             _pruned_at = time.monotonic()
-        elif time.monotonic() - _pruned_at >= 300:
+        elif not _pruning and time.monotonic() - _pruned_at >= 300:
+            _pruning = True
+            _pruned_at = time.monotonic()
+            prune = True
+    if prune:
+        try:
             now = int(time.time())
             with _connect() as db:
                 db.execute("DELETE FROM firewall_events WHERE created_at<?", (now-RETENTION_SECONDS,))
                 db.execute("DELETE FROM firewall_rules WHERE expires_at IS NOT NULL AND expires_at<=?", (now,))
-            _pruned_at = time.monotonic()
+        finally:
+            with _lock:
+                _pruning = False
+
+
+@contextmanager
+def _evaluation_snapshot():
+    """Use a single read-only PostgreSQL snapshot, never a writer lease."""
+    from database import runtime
+    if runtime.enabled():
+        with runtime.read_snapshots([DB_PATH]) as snapshots:
+            db = snapshots.get(DB_PATH)
+            if db is None:
+                raise sqlite3.OperationalError("Firewall storage is not initialized")
+            yield db
+    else:
+        with _connect() as db:
+            yield db
 
 
 def _initialize() -> None:
@@ -304,8 +330,7 @@ def evaluate(ip:str,method:str,path:str,user_agent:str="",country:str="",actor_i
     if trusted_internal:return {"allowed":True,"reason":"trusted_internal"}
     ensure(force=False)
     now=time.time()
-    with _connect() as db:
-        db.execute("BEGIN")
+    with _evaluation_snapshot() as db:
         cfg=_settings({row["key"]:row["value"] for row in db.execute("SELECT key,value FROM firewall_settings")})
         active=[dict(row) for row in db.execute("SELECT * FROM firewall_rules WHERE enabled=1 AND (expires_at IS NULL OR expires_at>?) ORDER BY priority ASC,created_at DESC", (int(now),))]
     ip=(ip or "unknown").strip(); ua=user_agent.lower(); country=country.upper(); actor_id=str(actor_id or "")
