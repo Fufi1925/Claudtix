@@ -1,6 +1,8 @@
 """Keep the complete API middleware stack on one loop, with server-owned I/O."""
 import asyncio
 import re
+import threading
+import time
 from starlette.types import ASGIApp, Scope, Receive, Send
 
 
@@ -45,3 +47,23 @@ class BotLoopMiddleware:
         finally:
             if not pending.done():
                 pending.cancel()
+
+
+class CrossLoopGate:
+    """Bound concurrent work across the API and bot event loops."""
+
+    def __init__(self, limit: int):
+        self._slots = threading.BoundedSemaphore(limit)
+
+    async def acquire(self, timeout: float = 2) -> bool:
+        deadline = time.monotonic() + timeout
+        while True:
+            if self._slots.acquire(blocking=False):
+                return True
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                return False
+            await asyncio.sleep(min(0.02, remaining))
+
+    def release(self):
+        self._slots.release()

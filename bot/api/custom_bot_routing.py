@@ -10,6 +10,7 @@ import time
 from psycopg_pool import PoolTimeout, TooManyRequests
 
 import httpx
+from api.loop_bridge import CrossLoopGate
 from fastapi import HTTPException
 from fastapi.security import HTTPAuthorizationCredentials
 from starlette.requests import Request
@@ -30,7 +31,7 @@ GUILD_SCOPES = frozenset((
 class CustomBotRoutingMiddleware:
     def __init__(self, app):
         self.app = app
-        self._storage_gate = asyncio.Semaphore(4)
+        self._storage_gate = CrossLoopGate(4)
 
     async def __call__(self, scope, receive, send):
         if scope["type"] != "http":
@@ -74,9 +75,7 @@ class CustomBotRoutingMiddleware:
             return await self.app(scope, downstream_receive, send)
         if not gid:
             return await self.app(scope, downstream_receive, send)
-        try:
-            await asyncio.wait_for(self._storage_gate.acquire(), timeout=2)
-        except TimeoutError:
+        if not await self._storage_gate.acquire():
             return await JSONResponse({"detail": "Database busy; retry shortly."}, status_code=503,
                                       headers={"Retry-After": "2"})(scope, receive, send)
         lookup = asyncio.create_task(asyncio.to_thread(store.get, gid))

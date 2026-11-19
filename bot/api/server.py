@@ -26,7 +26,7 @@ from api.custom_bot_routing import CustomBotRoutingMiddleware
 from utils import owner_louckup as owner_louckup_store
 from utils import owner_oauth, account_security
 from api.dependencies import verify_api_key, limiter, get_bot_loop, get_bot, run_on_bot_loop
-from api.loop_bridge import BotLoopMiddleware
+from api.loop_bridge import BotLoopMiddleware, CrossLoopGate
 from api.request_logging import RequestLogPolicy
 from api.db_manager import db_manager
 from api.schema_guard import ensure_schema
@@ -363,7 +363,7 @@ def create_app() -> FastAPI:
 
     # Keep pending HTTP requests from filling the default thread executor and
     # the three-connection storage pool while the firewall reads its rules.
-    firewall_gate = asyncio.Semaphore(4)
+    firewall_gate = CrossLoopGate(4)
 
     @api_app.middleware("http")
     async def application_firewall(request: Request, call_next):
@@ -374,9 +374,7 @@ def create_app() -> FastAPI:
             return await call_next(request)
         client_ip = getattr(request.state, "trusted_client_ip", "unknown")
         trusted_internal = False
-        try:
-            await asyncio.wait_for(firewall_gate.acquire(), timeout=2)
-        except TimeoutError:
+        if not await firewall_gate.acquire():
             return busy_response()
         evaluation = asyncio.create_task(asyncio.to_thread(
             firewall.evaluate, client_ip, request.method, request.url.path,
