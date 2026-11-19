@@ -112,25 +112,84 @@ def clean_value(value):
     return value
 
 
-async def collect(guild,include_users=False):
-    import aiosqlite
+def _scan_settings(guild_id, include_users, *, selection=None, metadata_only=False):
+    from database.runtime import read_snapshots
     from utils.template_scan import NEVER_EXPORT
-    payload=await transfer.export_guild(guild.id,include_user_data=include_users)
-    blocked=transfer.GLOBAL_TABLES|transfer.PRIVILEGED_TABLES|(set(NEVER_EXPORT)-{'np','whitelisted_users'})|PRIVATE
-    tables={};layout={}
-    for db_name,groups in payload['databases'].items():
-        if db_name==transfer.db_key(DB_PATH):continue
-        async with aiosqlite.connect(transfer.db_path_from_key(db_name)) as db:
-            for table,rows in groups.items():
-                if table in blocked and not (include_users and table in USER_TABLES):continue
-                if RUNTIME.search(table) or table in transfer.USER_DATA_TABLES and not (include_users and table in USER_TABLES):continue
-                sanitized=[clean_value(row) for row in rows]
-                async with db.execute('PRAGMA table_info('+_sql_name(table)+')') as cursor:columns=await cursor.fetchall()
-                layout[db_name+'/'+table]={'keys':[column[1] for column in columns if column[5]]}
-                tables.setdefault(db_name,{})[table]=sanitized
-    payload['databases']=tables;payload['layout']=layout;payload['guild_name']=guild.name
-    payload['references']=references(guild)
-    return payload
+
+    blocked = transfer.GLOBAL_TABLES | transfer.PRIVILEGED_TABLES | PRIVATE | (set(NEVER_EXPORT) - {'np', 'whitelisted_users'})
+    paths = {transfer.db_key(path): path for path in transfer.iter_database_files() if path != DB_PATH}
+    chosen = None
+    if selection is not None:
+        if not selection:
+            raise TransferError('Bitte mindestens eine Einstellung auswählen.')
+        chosen = {}
+        for identifier, fields in selection.items():
+            name, _, table = identifier.partition('/')
+            if name not in paths or not table or not fields:
+                raise TransferError('Ungültige Einstellungsauswahl.')
+            chosen.setdefault(name, {})[table] = set(fields)
+        paths = {name: paths[name] for name in chosen}
+
+    groups, tables, layout = [], {}, {}
+    with read_snapshots(paths.values(), batch_images=True) as snapshots:
+        for name, path in paths.items():
+            db = snapshots[path]
+            if db is None:
+                continue
+            for (table,) in db.execute("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'"):
+                if chosen is not None and table not in chosen[name]:
+                    continue
+                personal = include_users and table in USER_TABLES
+                if RUNTIME.search(table) or (table in blocked or table in transfer.USER_DATA_TABLES) and not personal:
+                    continue
+                quoted = _sql_name(table)
+                columns = list(db.execute(f'PRAGMA table_info({quoted})'))
+                keys = [column[1] for column in columns if column[5]]
+                names = {column[1] for column in columns}
+                if 'guild_id' not in names:
+                    continue
+                visible = sorted(column for column in names - {'guild_id'} if not SECRET.search(column))
+                if not visible:
+                    continue
+                identifier = f'{name}/{table}'
+                where = f' FROM {quoted} WHERE guild_id=?'
+                if metadata_only:
+                    expressions = ','.join(f"MAX(typeof({_sql_name(key)}) <> 'blob')" for key in visible)
+                    count, *present = db.execute('SELECT COUNT(*),' + expressions + where, (guild_id,)).fetchone()
+                    fields = [key for key, exists in zip(visible, present) if exists]
+                    group = _catalog_group(identifier, table, keys, fields, count)
+                    if count and group:
+                        groups.append(group)
+                    continue
+                fields = set(visible) | {'guild_id'}
+                if chosen is not None:
+                    fields &= chosen[name][table] | set(keys) | {'guild_id'}
+                projection = ','.join(map(_sql_name, sorted(fields)))
+                rows = [clean_value(dict(row)) for row in db.execute('SELECT ' + projection + where, (guild_id,))]
+                if rows:
+                    layout[identifier] = {'keys': keys}
+                    tables.setdefault(name, {})[table] = rows
+    if metadata_only:
+        return groups
+    return tables, layout
+
+
+async def catalog_for_guild(guild_id, include_users=False):
+    return await asyncio.to_thread(_scan_settings, guild_id, include_users, metadata_only=True)
+
+
+async def collect(guild, include_users=False, *, selection=None):
+    tables, layout = await asyncio.to_thread(_scan_settings, guild.id, include_users, selection=selection)
+    return {
+        'schema_version': transfer.SCHEMA_VERSION, 'exported_at': int(time.time()),
+        'guild_id': str(guild.id), 'guild_name': guild.name, 'include_user_data': include_users,
+        'databases': tables, 'layout': layout, 'references': references(guild),
+        'summary': {
+            'modules': sorted({transfer.MODULE_LABELS[table] for groups in tables.values() for table in groups if table in transfer.MODULE_LABELS}),
+            'table_count': sum(map(len, tables.values())),
+            'row_count': sum(len(rows) for groups in tables.values() for rows in groups.values()),
+        },
+    }
 
 
 def label(name):
@@ -138,15 +197,23 @@ def label(name):
     return known.get(name,name.replace('_',' ').capitalize())
 
 
+def _catalog_group(identifier, table, keys, fields, count):
+    fields = sorted(set(fields) - {'guild_id'} - (set(keys) & {'id', 'panel_id', 'category_id'}))
+    if fields:
+        return {'id': identifier, 'label': transfer.MODULE_LABELS.get(table, label(table)),
+                'rows': count, 'personal': table in USER_TABLES,
+                'fields': [{'key': field, 'label': label(field), 'required': field in keys} for field in fields]}
+
+
 def catalog(payload):
-    result=[]
-    for db_name,tables in payload['databases'].items():
-        for table,rows in tables.items():
-            identifier=db_name+'/'+table
-            keys=payload.get('layout',{}).get(identifier,{}).get('keys',[])
-            fields=sorted({key for row in rows for key in row}-{'guild_id'}-{key for key in keys if key in ('id','panel_id','category_id')})
-            if fields:result.append({'id':identifier,'label':transfer.MODULE_LABELS.get(table,label(table)),
-                'rows':len(rows),'personal':table in USER_TABLES,'fields':[{'key':field,'label':label(field),'required':field in keys} for field in fields]})
+    result = []
+    for db_name, tables in payload['databases'].items():
+        for table, rows in tables.items():
+            identifier = db_name + '/' + table
+            keys = payload.get('layout', {}).get(identifier, {}).get('keys', [])
+            group = _catalog_group(identifier, table, keys, {key for row in rows for key in row}, len(rows))
+            if group:
+                result.append(group)
     return result
 
 
@@ -211,7 +278,7 @@ def create(guild_id,actor,payload,name,with_code,request_id=None):
     raw=packed(payload)
     if len(raw.encode())>MAX_BYTES:raise TransferError('Der Export ist größer als 2 MiB. Bitte weniger Einstellungen auswählen.',413)
     identifier=hashlib.sha256(f'{guild_id}:{actor}:{request_id}'.encode()).hexdigest()[:32] if request_id else uuid.uuid4().hex
-    checksum=digest(payload);signed=signature(identifier,checksum)
+    checksum=hashlib.sha256(raw.encode()).hexdigest();signed=signature(identifier,checksum)
     code='CT-'+secrets.token_urlsafe(18) if with_code else None
     with connection() as db:
         previous=db.execute('SELECT * FROM config_export_files WHERE id=?',(identifier,)).fetchone()
@@ -220,8 +287,10 @@ def create(guild_id,actor,payload,name,with_code,request_id=None):
             return info(previous)
         if db.execute('SELECT COUNT(*) FROM config_export_files WHERE guild_id=? AND deleted_at IS NULL',(int(guild_id),)).fetchone()[0]>=25:
             raise TransferError('Bitte zuerst eine alte Exportdatei löschen. Pro Server sind 25 aktive Dateien möglich.',409)
-        db.execute('INSERT INTO config_export_files VALUES(?,?,?,?,?,?,?,?,?,NULL)',(identifier,int(guild_id),str(actor),name[:100] or 'Server-Konfiguration',int(time.time()),code,raw,checksum,signed))
-    return info(load(identifier,guild_id=guild_id))
+        created_at = int(time.time())
+        db.execute('INSERT INTO config_export_files VALUES(?,?,?,?,?,?,?,?,?,NULL)',(identifier,int(guild_id),str(actor),name[:100] or 'Server-Konfiguration',created_at,code,raw,checksum,signed))
+    return {'id': identifier, 'label': name[:100] or 'Server-Konfiguration', 'created_at': created_at,
+            'code': code, 'deleted_at': None, 'bytes': len(raw.encode())}
 
 
 def compatible(source,target):

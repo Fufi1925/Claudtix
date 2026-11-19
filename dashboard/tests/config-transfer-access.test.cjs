@@ -50,3 +50,19 @@ test('transfer routes reject extra paths wrong methods missing origin non-JSON a
  session=null;assert.equal((await request(['library'])).status,401);session={user:{id:'1303627964734246944'}};
  banned=true;assert.equal((await request(['library'])).status,403);banned=false;
 });
+
+
+test('export returns the decoded body and reports upstream timeout as a timeout',async()=>{
+ const original=global.fetch;
+ try{
+   global.fetch=async()=>new Response('{"groups":[]}',{headers:{'content-type':'application/json','content-encoding':'gzip','content-length':'23'}});
+   const result=await request(['catalog']);
+   assert.equal(result.status,200);
+   assert.equal(result.headers.has('Content-Length'),false);
+   assert.deepEqual(await result.json(),{groups:[]});
+   global.fetch=async()=>{throw new DOMException('timed out','TimeoutError');};
+   const timeout=await request(['catalog']);
+   assert.equal(timeout.status,504);
+   assert.match((await timeout.json()).detail,/Exporteinstellungen/);
+ }finally{global.fetch=original;}
+});

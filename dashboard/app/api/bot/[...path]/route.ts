@@ -2457,6 +2457,8 @@ async function handler(request: NextRequest, context: { params: Promise<{ path?:
   if (actorId || !["GET", "HEAD"].includes(request.method)) headers["X-Cloudtix-Actor"] = await signedActorHeader(url, request.method, actorId || "public",
     Boolean(actorId && isOwnerId(actorId)), headers, body, actorId ? "bff" : "public");
   const targetUrl = url.toString();
+  const configTransfer = segments[0] === "guilds" && segments[2] === "config" && segments[3] === "transfer";
+  const exporting = configTransfer && ["catalog", "create"].includes(segments[4]);
 
   try {
     const upstream = await backendFetch(targetUrl, {
@@ -2479,7 +2481,10 @@ async function handler(request: NextRequest, context: { params: Promise<{ path?:
     if (disposition) headersOut["Content-Disposition"] = disposition;
 
     const length = upstream.headers.get("content-length");
-    if (length) headersOut["Content-Length"] = length;
+    // Fetch decodes compressed upstream bodies, so their original length no longer applies.
+    if (length && (!configTransfer || !upstream.headers.has("content-encoding"))) headersOut["Content-Length"] = length;
+    const retryAfter = upstream.headers.get("retry-after");
+    if (exporting && retryAfter) headersOut["Retry-After"] = retryAfter;
 
     // RP only: validate the freshly authorized current representation. No
     // upstream/auth cache, no public data cache, no buffering file streams.
@@ -2498,6 +2503,9 @@ async function handler(request: NextRequest, context: { params: Promise<{ path?:
     });
   } catch (error: any) {
     console.error("[BFF] Upstream request failed:", error?.name || "RequestError");
+    if (exporting && ["TimeoutError", "AbortError"].includes(error?.name)) {
+      return deny(504, "Das Laden der Exporteinstellungen hat zu lange gedauert. Bitte versuche es erneut.");
+    }
     return deny(502, "Bot API is unreachable. Is the bot running?");
   }
 }

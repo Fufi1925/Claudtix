@@ -79,6 +79,77 @@ class ManagedTransfers(unittest.IsolatedAsyncioTestCase):
         raw=response.text;self.assertNotIn('NEVER_EXPORT',raw);self.assertNotIn('PRIVATE',raw);self.assertNotIn('Private board',raw);self.assertNotIn('SYNTHETIC_SECRET',raw)
         value=response.json();self.assertEqual(value['format'],files.FORMAT)
         self.assertEqual([row['id'] for row in value['config']['references']['channels']],[str(SC)])
+    async def test_catalog_uses_one_bulk_snapshot_and_create_reads_only_chosen_database(self):
+        from contextlib import contextmanager
+        from database import runtime
+
+        async with aiosqlite.connect('db/other.db') as db:
+            await db.execute('CREATE TABLE example (guild_id INTEGER, property BLOB, public_value TEXT)')
+            await db.execute('INSERT INTO example VALUES (?, ?, ?)', (SOURCE, b'not transferable', 'text'))
+            await db.commit()
+        batches = []
+        original = runtime.read_snapshots
+
+        @contextmanager
+        def observe(paths, **kwargs):
+            paths = list(paths)
+            batches.append((paths, kwargs))
+            with original(paths, **kwargs) as snapshots:
+                yield snapshots
+
+        with patch.object(runtime, 'read_snapshots', observe):
+            with patch.object(files, 'clean_value', side_effect=AssertionError('catalog read a setting value')):
+                response = await self.client.get(self.base+'/catalog')
+            self.assertEqual(response.status_code, 200)
+            group = next(group for group in response.json()['groups'] if group['id']=='other.db/example')
+            self.assertEqual([field['key'] for field in group['fields']], ['public_value'])
+            await self.export(selection={'test.db/settings':['prefix']})
+        self.assertEqual(batches, [(['db/other.db', 'db/test.db'], {'batch_images': True}),
+                                   (['db/test.db'], {'batch_images': True})])
+
+    async def test_managed_snapshot_batches_cold_image_reads(self):
+        from contextlib import nullcontext
+        import hashlib
+        import sqlite3
+        from database import runtime, store
+
+        with sqlite3.connect(':memory:') as db:
+            db.execute('CREATE TABLE settings (guild_id INTEGER, value TEXT)')
+            db.execute('INSERT INTO settings VALUES (?, ?)', (SOURCE, 'export me'))
+            data = db.serialize()
+        digest = hashlib.sha256(data).hexdigest()
+        paths = [f'db/sample{i}.db' for i in range(100)]
+        page_queries = []
+
+        class Result:
+            def __init__(self, rows): self.rows = rows
+            def fetchone(self): return self.rows[0] if self.rows else None
+            def fetchall(self): return self.rows
+
+        class Remote:
+            def pipeline(self): return nullcontext()
+            def execute(self, sql, values=()):
+                if sql.startswith('SET TRANSACTION'): return Result([])
+                if 'SELECT version' in sql: return Result([(1,)])
+                if 'SELECT path,revision' in sql:
+                    return Result([(str(path), 1, digest, len(data)) for path in values[1]])
+                if 'SELECT path,page,payload' in sql:
+                    page_queries.append(len(values[1]))
+                    return Result([(path, offset // store.PAGE_BYTES, data[offset:offset + store.PAGE_BYTES])
+                                   for path in values[1] for offset in range(0, len(data), store.PAGE_BYTES)])
+                raise AssertionError(sql)
+
+        with patch.object(runtime, '_installed', True), \
+             patch.object(runtime, 'managed_path', side_effect=lambda path: (path,)), \
+             patch.object(runtime, '_cached', return_value=None), \
+             patch.object(store, 'read_connection', side_effect=lambda: nullcontext(Remote())):
+            with runtime.read_snapshots(paths, batch_images=True) as snapshots:
+                self.assertEqual(len(snapshots), 100)
+                self.assertTrue(all(db.execute('SELECT value FROM settings').fetchone()[0] == 'export me'
+                                    for db in snapshots.values()))
+        self.assertEqual(sum(page_queries), 100)
+        self.assertEqual(len(page_queries), 7)
+
     async def test_code_and_file_revocation_survive_prior_preview(self):
         item=await self.export();source={'code':item['code']}
         download=(await self.client.get(self.base+'/files/'+item['id'])).json()

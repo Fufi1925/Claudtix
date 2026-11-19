@@ -38,3 +38,5 @@
 @media(max-width:650px) { .cards,.mapping { grid-template-columns:1fr; }.card,.library { padding:19px; }.card p { min-height:0; }.dialog>header,.body,.dialog>footer { padding:18px; }.file { flex-wrap:wrap; }.file>.actions { margin-left:auto; }.dialog>footer .actions { width:100%; }.code { align-items:flex-start;flex-wrap:wrap; } }
 
 .groupList { display:grid;gap:12px; }
+
+.loader { display:grid;place-items:center;min-height:84px;color:currentColor; }

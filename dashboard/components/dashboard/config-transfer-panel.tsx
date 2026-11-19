@@ -17,10 +17,10 @@ type Selection=Record<string,string[]>;
 type FileItem={id:string;label:string;created_at:number;code:string|null;bytes:number};
 type Reference={id:string;name:string;kind:"channels"|"roles";type?:number|null;category?:string;contexts:string[];target_id:string|null;method:string};
 type Plan={references:Reference[];targets:{channels:Array<{id:string;name:string;type:number;category?:string}>;roles:Array<{id:string;name:string}>};ai_state:string;notice:string};
-type Flow="export-select"|"export-code"|"export-ready"|"import-source"|"import-select"|"import-map"|"result"|"deleted"|null;
+type Flow="export-loading"|"export-select"|"export-code"|"export-ready"|"import-source"|"import-select"|"import-map"|"result"|"deleted"|null;
 const all=(groups:Group[]):Selection=>Object.fromEntries(groups.map(group=>[group.id,group.fields.map(field=>field.key)]));
 
-function TransferDialog({title,busy,onClose,children,footer}:{title:string;busy:boolean;onClose:()=>void;children:React.ReactNode;footer?:React.ReactNode}) {
+function TransferDialog({title,busy,loadingSettings,onClose,children,footer}:{title:string;busy:boolean;loadingSettings:boolean;onClose:()=>void;children:React.ReactNode;footer?:React.ReactNode}) {
   const ref=useRef<HTMLDialogElement>(null);
   useEffect(()=>{
     const dialog=ref.current,previous=document.activeElement as HTMLElement|null,overflow=document.body.style.overflow;
@@ -32,7 +32,7 @@ function TransferDialog({title,busy,onClose,children,footer}:{title:string;busy:
     onCancel={event=>{event.preventDefault();if(!busy)onClose();}}>
     <header><div><p>CLOUDTIX / KONFIGURATION</p><h2 id="transfer-dialog-title" tabIndex={-1}>{title}</h2></div><button type="button" aria-label="Dialog schließen" disabled={busy} onClick={onClose}><X size={19}/></button></header>
     <div className={styles.body}>{children}</div>
-    <footer>{busy&&<span role="status"><Loader2 size={15} className="animate-spin"/> Wird verarbeitet …</span>}<div className={styles.actions}>{footer}</div></footer>
+    {!loadingSettings&&<footer>{busy&&<span role="status"><Loader2 size={15} className="animate-spin"/> Wird verarbeitet …</span>}<div className={styles.actions}>{footer}</div></footer>}
   </dialog>,document.body);
 }
 
@@ -73,10 +73,23 @@ export function ConfigTransferPanel({guildId,guildName}:{guildId:string;guildNam
   const [mapping,setMapping]=useState<Record<string,string>>({});
   const [result,setResult]=useState<any>(null);
   const [loadingLibrary,setLoadingLibrary]=useState(true);
+  const catalogPreview=useRef<{guildId:string; promise:Promise<Group[]>; expires:number}|null>(null);
+  const getExportGroups=useCallback((includeUsers=false)=>{
+    if(includeUsers)return api.getTransferCatalog(guildId,true).then(data=>data.groups as Group[]);
+    const cached=catalogPreview.current;
+    if(cached?.guildId===guildId&&cached.expires>Date.now())return cached.promise;
+    const promise=api.getTransferCatalog(guildId,false).then(data=>data.groups as Group[]);
+    const entry={guildId,promise,expires:Infinity};
+    catalogPreview.current=entry;
+    void promise.then(()=>{entry.expires=Date.now()+20_000;},()=>{
+      if(catalogPreview.current===entry)catalogPreview.current=null;
+    });
+    return promise;
+  },[guildId]);
   const alive=useRef(true),acting=useRef(false),generation=useRef(0),requestId=useRef("");
   useEffect(()=>{alive.current=true;return()=>{alive.current=false;generation.current++;};},[]);
   const refresh=useCallback(async()=>{setLoadingLibrary(true);try{const data=await api.getTransferLibrary(guildId);if(alive.current){setFiles(data.files);setLibraryError("");}}catch(err:any){if(alive.current)setLibraryError(err?.rawDetail==="Not Found"?"Für Export / Import bitte den Hauptbot mit dem aktuellen Startpaket neu starten.":err.message||"Dateien konnten nicht geladen werden.");}finally{if(alive.current)setLoadingLibrary(false);}},[guildId]);
-  useEffect(()=>{void refresh();},[refresh]);
+  useEffect(()=>{void refresh(); void getExportGroups().catch(()=>{});},[refresh,getExportGroups]);
   const run=async(work:()=>Promise<any>,done:(value:any)=>void)=>{
     if(acting.current)return;acting.current=true;const id=++generation.current;setBusy(true);setError("");
     try{const value=await work();if(alive.current&&id===generation.current)done(value);}
@@ -84,7 +97,16 @@ export function ConfigTransferPanel({guildId,guildName}:{guildId:string;guildNam
     finally{acting.current=false;if(alive.current&&id===generation.current)setBusy(false);}
   };
   const close=()=>{if(!acting.current){generation.current++;setFlow(null);setError("");}};
-  const startExport=()=>{setFlow("export-select");setUsers(false);setWithCode(false);setCreated(null);requestId.current=crypto.randomUUID();void run(()=>api.getTransferCatalog(guildId,false),data=>{setGroups(data.groups);setSelection(all(data.groups));});};
+  const loadExport=()=>{
+    setFlow("export-loading");
+    void run(()=>getExportGroups(),(data:Group[])=>{
+      setGroups(data);setSelection(all(data));setFlow("export-select");
+    });
+  };
+  const startExport=()=>{
+    setGroups([]);setSelection({});setUsers(false);setWithCode(false);setCreated(null);
+    requestId.current=crypto.randomUUID();loadExport();
+  };
   const startImport=()=>{setCode("");setSource(null);setPlan(null);setResult(null);setAutoAi(false);setError("");setFlow("import-source");};
   const download=async(item:FileItem)=>run(async()=>{
     const value=await api.getTransferFile(guildId,item.id);
@@ -97,7 +119,7 @@ export function ConfigTransferPanel({guildId,guildName}:{guildId:string;guildNam
   };
   const resolvedCount=plan?.references.filter(item=>mapping[item.id]).length||0;
   const ready=Boolean(plan)&&plan!.references.every(item=>mapping[item.id]);
-  const titles:Record<Exclude<Flow,null>,string>={"export-select":"Export auswählen","export-code":"Datei & Import-Code","export-ready":"Export erstellt","import-source":"Datei oder Code importieren","import-select":"Einstellungen übernehmen","import-map":"Zuordnung prüfen","result":"Import abgeschlossen","deleted":"Datei gelöscht"};
+  const titles:Record<Exclude<Flow,null>,string>={"export-loading":"Einstellungen werden geladen","export-select":"Export auswählen","export-code":"Datei & Import-Code","export-ready":"Export erstellt","import-source":"Datei oder Code importieren","import-select":"Einstellungen übernehmen","import-map":"Zuordnung prüfen","result":"Import abgeschlossen","deleted":"Datei gelöscht"};
   const back=(next:Flow)=>{setError("");setFlow(next);};
   const selected=Object.keys(selection).length>0;
   return <section className={styles.root}>
@@ -114,7 +136,8 @@ export function ConfigTransferPanel({guildId,guildName}:{guildId:string;guildNam
       <p className={styles.muted}>Löschen sperrt die Datei und ihren Code im CloudTIX-Import. Bereits heruntergeladene Inhalte können nicht von fremden Geräten entfernt werden.</p>
       {error&&!flow&&<p role="alert" className={styles.error}>{error}</p>}
     </section>
-    {flow&&<TransferDialog title={titles[flow]} busy={busy} onClose={close} footer={<>
+    {flow&&<TransferDialog title={titles[flow]} busy={busy} loadingSettings={flow==="export-loading"&&busy} onClose={close} footer={<>
+      {flow==="export-loading"&&!busy&&error&&<button type="button" className={styles.primary} onClick={loadExport}>Erneut versuchen</button>}
       {flow==="export-select"&&<button type="button" className={styles.primary} disabled={busy||!selected} onClick={()=>back("export-code")}>Weiter <ArrowRight size={15}/></button>}
       {flow==="export-code"&&<><button type="button" disabled={busy} onClick={()=>back("export-select")}><ArrowLeft size={15}/> Zurück</button><button type="button" className={styles.primary} disabled={busy||!selected} onClick={()=>void run(()=>api.createTransfer(guildId,{selection,include_user_data:users,with_code:withCode,label:name,request_id:requestId.current}),value=>{setCreated(value);setFlow("export-ready");void refresh();})}>Export erstellen <Check size={15}/></button></>}
       {flow==="export-ready"&&<><button type="button" disabled={busy} onClick={close}>Fertig</button><button type="button" className={styles.primary} disabled={busy||!created} onClick={()=>created&&void download(created)}><Download size={15}/> Datei herunterladen</button></>}
@@ -124,7 +147,8 @@ export function ConfigTransferPanel({guildId,guildName}:{guildId:string;guildNam
       {(flow==="result"||flow==="deleted")&&<button type="button" className={styles.primary} onClick={close}>Verstanden</button>}
     </>}>
       {error&&<p role="alert" className={styles.error}>{error}</p>}
-      {flow==="export-select"&&<><p>Wähle mit Ja oder Nein, welche Bereiche in die Datei kommen. Unter „Erweitern“ wählst du einzelne Einstellungen.</p><label className={styles.switch}><span>Mitgliederdaten einschließen<small>Optional: XP, Warnungen und Ticketzähler. Zugangsdaten und globale Rechte werden nicht exportiert.</small></span><DashboardToggle aria-label="Mitgliederdaten einschließen" checked={users} disabled={busy} onChange={event=>{setUsers(event.target.checked);void run(()=>api.getTransferCatalog(guildId,event.target.checked),value=>{setGroups(value.groups);setSelection(all(value.groups));});}}/></label><SettingsSelection groups={groups} value={selection} onChange={setSelection} disabled={busy}/></>}
+      {flow==="export-loading"&&busy&&<div className={styles.loader} role="status" aria-label="Einstellungen werden geladen"><Loader2 size={28} className="animate-spin" aria-hidden="true"/></div>}
+      {flow==="export-select"&&<><p>Wähle mit Ja oder Nein, welche Bereiche in die Datei kommen. Unter „Erweitern“ wählst du einzelne Einstellungen.</p><label className={styles.switch}><span>Mitgliederdaten einschließen<small>Optional: XP, Warnungen und Ticketzähler. Zugangsdaten und globale Rechte werden nicht exportiert.</small></span><DashboardToggle aria-label="Mitgliederdaten einschließen" checked={users} disabled={busy} onChange={event=>{const checked=event.target.checked;void run(()=>getExportGroups(checked),(value:Group[])=>{setUsers(checked);setGroups(value);setSelection(all(value));});}}/></label><SettingsSelection groups={groups} value={selection} onChange={setSelection} disabled={busy}/></>}
       {flow==="export-code"&&<><label className={styles.field}>Bezeichnung<input maxLength={100} value={name} onChange={event=>setName(event.target.value)} disabled={busy}/></label><label className={styles.switch}><span>Import-Code erstellen<small>Mit dem Code können die ausgewählten Einstellungen auf einem anderen Server importiert werden.</small></span><span>{withCode?"Ja":"Nein"}</span><DashboardToggle aria-label="Import-Code erstellen" checked={withCode} disabled={busy} onChange={event=>setWithCode(event.target.checked)}/></label><p className={styles.muted}>Die Datei wird in deiner Liste gespeichert. Nur die ausgewählten Einstellungen werden aufgenommen.</p></>}
       {flow==="export-ready"&&created&&<><p><Check size={18} className={styles.inline}/> Der Export wurde erstellt und deiner Dateiliste hinzugefügt.</p>{created.code&&<div className={styles.code}><code>{created.code}</code><button type="button" onClick={()=>void navigator.clipboard.writeText(created.code!).then(()=>toast.success("Code kopiert.")).catch(()=>toast.error("Code konnte nicht kopiert werden."))}><Copy size={15}/> Kopieren</button></div>}<p className={styles.muted}>Lade die Datei herunter oder verwende den optionalen Code.</p></>}
       {flow==="import-source"&&<><label className={styles.upload}><FileJson size={25}/><span>Exportdatei auswählen</span><small>CloudTIX-JSON-Datei, auch bisherige Konfigurationsexporte</small><input type="file" accept=".json,application/json" aria-label="Exportdatei auswählen" disabled={busy} onChange={event=>{const file=event.target.files?.[0];if(file)void onFile(file);event.target.value="";}}/></label><div className={styles.separator}>oder</div><label className={styles.field}>Import-Code<input placeholder="CT-…" value={code} onChange={event=>setCode(event.target.value)} disabled={busy} autoComplete="off" spellCheck={false}/></label></>}

@@ -1,6 +1,12 @@
 {
  "commits": [
   {
+   "commit": "a5764788107fa48fd5df5c3d6dfe0412b5789253",
+   "at": "1795122922",
+   "subject": "API-Zugriffe über Ereignisschleifen hinweg begrenzen",
+   "body": "Die Firewall und das Custom-Bot-Routing teilen eine threadsichere Begrenzung über beide Ereignisschleifen. Abgebrochene Anfragen behalten ihren Platz bis zum Abschluss der Datenbankarbeit. Ein Test prüft Zeitlimit und Abbruch auf zwei Schleifen. Der bestehende Loop-Bridge-Test besteht mit synthetischen Daten.\n\n```diff\n- Eine asyncio-Sperre wurde von zwei Ereignisschleifen verwendet und konnte API-Anfragen abbrechen.\n+ Eine gemeinsame threadsichere Begrenzung schützt Firewall und Custom-Bot-Routing über beide Schleifen.\n```"
+  },
+  {
    "commit": "3e7b297decc3729bcc0ab6c97b1feb7741f308ee",
    "at": "1794936319",
    "subject": "Fix database pool saturation, firewall contention and persistent cog worker cleanup",

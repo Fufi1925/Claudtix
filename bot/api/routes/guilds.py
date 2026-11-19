@@ -1343,8 +1343,9 @@ def _transfer_error(exc):
 async def transfer_catalog(guild_id:int,request:Request,include_user_data:bool=False,bot=Depends(get_bot)):
     _transfer_actor(request)
     from utils import config_exports as files
-    payload=await files.collect(_transfer_guild(bot,guild_id),include_user_data)
-    return {'groups':files.catalog(payload),'include_user_data':include_user_data}
+    _transfer_guild(bot,guild_id)
+    groups=await files.catalog_for_guild(guild_id,include_user_data)
+    return {'groups':groups,'include_user_data':include_user_data}
 
 @router.get('/{guild_id}/config/transfer/library')
 async def transfer_library(guild_id:int,request:Request,bot=Depends(get_bot)):
@@ -1357,7 +1358,7 @@ async def transfer_create(guild_id:int,request:Request,data:TransferCreate,bot=D
     actor=_transfer_actor(request)
     from utils import config_exports as files
     try:
-        payload=files.select(await files.collect(_transfer_guild(bot,guild_id),data.include_user_data),data.selection)
+        payload=files.select(await files.collect(_transfer_guild(bot,guild_id), data.include_user_data, selection=data.selection), data.selection)
         result=await asyncio.to_thread(files.create,guild_id,actor,payload,data.label,data.with_code,data.request_id)
     except (ValueError,TypeError) as exc:raise _transfer_error(exc)
     return result

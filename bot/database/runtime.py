@@ -50,7 +50,7 @@ def enabled():
 
 
 @contextmanager
-def read_snapshots(paths):
+def read_snapshots(paths, *, batch_images=False):
     """One fresh committed read for a related group of dashboard queries.
 
     No writer lease, TTL or local fallback for managed data. Call from a
@@ -70,13 +70,23 @@ def read_snapshots(paths):
             version = ready.fetchone()
             if not version or version[0] != 1:
                 raise sqlite3.OperationalError("PostgreSQL import is incomplete")
-            for name, revision, digest, size in metadata.fetchall():
+            rows = metadata.fetchall()
+            pending = []
+            for name, revision, digest, size in rows:
                 payload = _cached(name, revision)
                 if payload is None:
-                    payload = store.read_image(db, name, expected=(digest, size))
+                    pending.append((name, digest, size, revision))
+                else:
+                    images[name] = payload
+            if pending and batch_images:
+                images.update(store.read_images(db, pending))
+            for name, digest, size, _revision in pending:
+                if not batch_images:
+                    images[name] = store.read_image(db, name, expected=(digest, size))
+            for name, revision, digest, size in rows:
+                payload = images[name]
                 if len(payload) != size or hashlib.sha256(payload).hexdigest() != digest:
                     raise sqlite3.DatabaseError("Database snapshot digest mismatch")
-                images[name] = payload
                 _cached(name, revision, payload)
             missing = list(set(names) - images.keys())
             if missing and db.execute("SELECT 1 FROM public.cloudtix_sqlite_catalog WHERE scope=%s AND path=ANY(%s) LIMIT 1", (scope, missing)).fetchone():
