@@ -1,6 +1,12 @@
 {
  "commits": [
   {
+   "commit": "821ccda845ffd26da7535ed706235694e6d0eb04",
+   "at": "1795123630",
+   "subject": "Konfigurationsexporte mit gebündelten Lesezugriffen beschleunigen",
+   "body": "Der Exportkatalog ermittelt nur die Anzahl und die verfügbaren Felder, ohne erst sämtliche Einstellungswerte einzulesen. Das Erstellen der Datei liest nur ausgewählte Datenbanken, Tabellen und Felder aus einem frischen Snapshot. Kalte Abbildseiten werden in begrenzten Gruppen angefordert. Das Dashboard lädt den Katalog beim Öffnen des Tabs vor und zeigt während der Anfrage einen Lade-Dialog vor unscharfem Hintergrund. Der Proxy gibt Export-Zeitüberschreitungen getrennt aus und leitet die Originallänge komprimierter, bereits dekodierter Antworten nicht weiter.\n\nVerifiziert mit 14 Export-Tests einschließlich Begrenzung auf ausgewählte Quellen und 100 synthetischen Abbildern in sieben Seitenabfragen. BFF-Tests prüfen Rechte, komprimierte Antworten und die Timeout-Meldung. Die Dauer auf Infynix wurde nicht gemessen.\n\n```diff\n- Der Exportkatalog sammelte Einstellungen aller Datenbanken und öffnete die Datenbanken erneut.\n- Das Dashboard konnte bei einer langsamen Exportantwort eine unerreichbare Bot-API melden.\n+ Der Katalog liest gebündelt Metadaten, der Export nur ausgewählte Einstellungen.\n+ Der Export zeigt einen Lade-Dialog und eine eigene Meldung bei Zeitüberschreitung.\n```"
+  },
+  {
    "commit": "a5764788107fa48fd5df5c3d6dfe0412b5789253",
    "at": "1795122922",
    "subject": "API-Zugriffe über Ereignisschleifen hinweg begrenzen",

@@ -186,6 +186,41 @@ class ManagedTransfers(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(row['channel_id'],str(TC));self.assertEqual(row['role_id'],str(TR))
         self.assertIn(f'<#{TC}>',row['options']);self.assertNotIn('token',row['options'])
         with self.assertRaises(files.TransferError):files.apply_mapping(payload,self.target,{str(SC):str(SR),str(SR):str(TR)})
+    async def test_auto_fix_uses_existing_ticket_key_and_model(self):
+        from contextlib import asynccontextmanager
+        from utils import http_clients, ticket_ai
+
+        payload = await self.payload()
+        self.target.channels[0].name = 'Different support desk'
+        key = 'gsk_' + 'synthetic-test-key-' * 3
+        model = 'synthetic-ticket-model'
+        received = []
+
+        def reply(request):
+            received.append(request)
+            content = json.dumps({'matches': [{'s': '0', 't': '0', 'confidence': 0.95}]})
+            return httpx.Response(200, json={'choices': [{'message': {'content': content}}]})
+
+        @asynccontextmanager
+        async def provider(name, **_options):
+            self.assertEqual(name, 'groq')
+            async with httpx.AsyncClient(transport=httpx.MockTransport(reply)) as client:
+                yield client
+
+        with patch.object(http_clients, 'provider_client', provider):
+            with patch.dict(os.environ, {ticket_ai.API_KEY_ENV: key, ticket_ai.MODEL_ENV: model}):
+                plan = await files.mapping_plan(payload, self.target, use_ai=True)
+            with patch.dict(os.environ, {ticket_ai.API_KEY_ENV: ''}):
+                missing = await files.mapping_plan(payload, self.target, use_ai=True)
+        self.assertEqual(len(received), 1)
+        self.assertEqual(received[0].headers['Authorization'], f'Bearer {key}')
+        self.assertEqual(json.loads(received[0].content)['model'], model)
+        self.assertEqual(plan['ai_state'], 'used')
+        self.assertTrue(any(ref['target_id'] == str(TC) and ref['method'] == 'ai' for ref in plan['references']))
+        self.assertEqual(missing['ai_state'], 'unavailable')
+        self.assertIn('Ticket-KI', missing['notice'])
+        self.assertNotIn(key, json.dumps(plan))
+
     async def test_ai_proposals_use_real_provider_interface_but_only_valid_targets(self):
         payload=await self.payload();self.target.channels[0].name='help-centre'
         from utils import ticket_ai

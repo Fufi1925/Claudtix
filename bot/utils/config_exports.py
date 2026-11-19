@@ -321,8 +321,9 @@ async def mapping_plan(payload,guild,use_ai=False):
         ai_state='not_needed'
         if pending:
             ai_state='used'
+            # Reuse the Ticket AI client for its configured key, model and fallbacks.
+            from utils import ticket_ai
             try:
-                from utils import ticket_ai
                 source_data=[{'s':str(index),'name':item['name'],'type':item.get('type'),'category':item.get('category',''),'settings':item['contexts'][:6]} for index,item in enumerate(pending)]
                 target_data=[{'t':str(index),'name':item['name'],'type':item['type'],'category':item['category'],'topic':item['topic']} for index,item in enumerate(targets['channels'])]
                 message=packed({'source':source_data,'targets':target_data})
@@ -341,6 +342,12 @@ async def mapping_plan(payload,guild,use_ai=False):
                     if isinstance(score,bool) or not isinstance(score,(int,float)) or not .85<=score<=1:continue
                     source=pending[int(s)];target=targets['channels'][int(t)]
                     if compatible(source,target):source.update(target_id=target['id'],method='ai');used_sources.add(s)
+            except ticket_ai.ProviderError as error:
+                ai_state = 'unavailable'
+                if error.code in {'key_missing', 'key_format', 'key_rejected'}:
+                    notice = 'Der vorhandene Zugang der Ticket-KI ist nicht verfügbar. Bitte offene Kanäle manuell zuordnen.'
+                else:
+                    notice = 'Die KI-Zuordnung ist gerade nicht verfügbar. Bitte offene Zuordnungen selbst auswählen.'
             except Exception:
                 ai_state='unavailable';notice='Die KI-Zuordnung ist gerade nicht verfügbar. Bitte offene Zuordnungen selbst auswählen.'
     return {'references':matches,'targets':targets,'ai_state':ai_state,'notice':notice}
