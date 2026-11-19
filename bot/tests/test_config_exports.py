@@ -235,9 +235,32 @@ class ManagedTransfers(unittest.IsolatedAsyncioTestCase):
         with patch.object(ticket_ai,'generate_text',AsyncMock(return_value=response)):
             plan=await files.mapping_plan(payload,self.target,True)
             self.assertIsNone(plan['references'][0]['target_id'])
+        self.target.channels[0].type.value=0
         with patch.object(ticket_ai,'generate_text',AsyncMock(side_effect=TimeoutError)):
             plan=await files.mapping_plan(payload,self.target,True)
             self.assertEqual(plan['ai_state'],'unavailable');self.assertTrue(plan['notice'])
+    async def test_ai_matches_large_channel_list_without_sending_every_channel(self):
+        from utils import ticket_ai
+
+        payload = await self.payload()
+        self.target.channels[0].name = 'Support Hilfe'
+        for i in range(400):
+            self.target.channels.append(NS(id=TC + i + 1, name=f'Unrelated {i}', type=NS(value=0),
+                                           category=NS(name='Archive'), topic='x' * 160))
+        response = '```json\n' + json.dumps({'matches': [
+            {'s': 0, 't': 1, 'confidence': .99}, {'s': 0, 't': 0, 'confidence': .97},
+        ]}) + '\n```'
+        with patch.object(ticket_ai, 'generate_text', AsyncMock(return_value=response)) as provider:
+            plan = await files.mapping_plan(payload, self.target, True)
+        self.assertEqual(plan['references'][0]['target_id'], str(TC))
+        prompt = json.loads(provider.call_args.kwargs['chat_messages'][1]['content'])
+        self.assertEqual(set(prompt['targets']), {'0'})
+        self.assertLess(provider.call_args.kwargs['max_tokens'], 1000)
+        with patch.object(ticket_ai, 'generate_text', AsyncMock(side_effect=ticket_ai.ProviderError('raw', 'rate_limited'))):
+            plan = await files.mapping_plan(payload, self.target, True)
+        self.assertIn('Anfragelimit', plan['notice'])
+        self.assertNotIn('raw', plan['notice'])
+
     async def test_record_ids_are_rekeyed_and_retries_do_not_duplicate(self):
         selection={'test.db/ticket_panels':['name','channel_id'],'test.db/ticket_categories':['name','panel_id','channel_id']}
         item=await self.export(selection=selection)

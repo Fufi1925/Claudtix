@@ -1,6 +1,12 @@
 {
  "commits": [
   {
+   "commit": "24ff86a7e90d767b1baffaf80b26e9a1eb2a3a38",
+   "at": "1795124528",
+   "subject": "Gemeinsamen Ticket-KI-Zugang beim Import nachvollziehbar machen",
+   "body": "Auto-Fix verwendet den vorhandenen Anbieterclient der Ticket-KI inklusive GROQ_TICKET_AI_KEY und dessen Modellauswahl. Bei fehlendem, ungültigem oder abgelehntem Schlüssel zeigt der Import einen konkreten Hinweis und bietet weiter die manuelle Kanalzuordnung. Der Schlüsselwert gelangt nicht in die Antwort.\n\n15 Export- und Importtests bestanden. Ein Test benutzt den Ticket-KI-Client mit simuliertem HTTP-Aufruf und prüft Schlüssel, Modell und die Meldung ohne Schlüssel.\n\n```diff\n- Der Import zeigte bei Problemen mit dem Ticket-KI-Schlüssel nur einen allgemeinen KI-Fehler.\n+ Der Import benennt den bestehenden Ticket-KI-Zugang und ermöglicht die manuelle Zuordnung.\n+ Ein Test prüft die gemeinsame Verwendung von Ticket-KI-Schlüssel und Modell.\n```"
+  },
+  {
    "commit": "821ccda845ffd26da7535ed706235694e6d0eb04",
    "at": "1795123630",
    "subject": "Konfigurationsexporte mit gebündelten Lesezugriffen beschleunigen",
