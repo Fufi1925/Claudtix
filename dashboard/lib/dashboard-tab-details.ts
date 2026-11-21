@@ -42,6 +42,7 @@ export const GUILD_TAB_DETAILS: Record<string, readonly [string, string]> = {
     "Server-Statistiken",
     "Lege fest, welche Serverzahlen CloudTIX in deinen Kanälen anzeigt."
   ],
+  "voice-stats": ["Voice Stats", "Sprachzeit, aktive Mitglieder und Stoßzeiten deiner Sprachkanäle."],
   "help": [
     "Hilfe & Support",
     "Finde Unterstützung und verwalte Support-Anfragen für deinen Server."

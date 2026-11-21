@@ -1,6 +1,12 @@
 {
  "commits": [
   {
+   "commit": "9b55aa70879e6ea07f174c508f9c6839bbb0e08d",
+   "at": "1795125111",
+   "subject": "KI-Kanalzuordnung beim Import in kleine Anfragen aufteilen",
+   "body": "Die bestehende Ticket-KI erhält nach einer lokalen Vorauswahl nur kompatible Kandidaten, höchstens acht pro Quelle und sechs Quellen pro Anfrage. Ein kleineres Antwortbudget und ein gemeinsames Zeitlimit begrenzen die Last. Abgewiesene Kandidaten bleiben offen, erfolgreiche Teilergebnisse bleiben erhalten. Der Import zeigt sichere Meldungen für erkannte Anbieterfehler. Das Protokoll enthält nur einen Fehlercode.\n\n16 Import- und Exporttests bestanden, darunter ein Server mit über 400 Kanälen, eine JSON-Antwort im Codeblock und das Anfragelimit. Anbieter und Discord wurden simuliert.\n\n```diff\n- Auto-Fix konnte alle Zielkanäle in eine einzige KI-Anfrage packen und zeigte meist nur eine allgemeine Fehlermeldung.\n+ Auto-Fix sendet kleine Gruppen kompatibler Kandidaten und behält Teilergebnisse.\n+ Bekannte Anbieterfehler erhalten einen konkreten Hinweis.\n```"
+  },
+  {
    "commit": "24ff86a7e90d767b1baffaf80b26e9a1eb2a3a38",
    "at": "1795124528",
    "subject": "Gemeinsamen Ticket-KI-Zugang beim Import nachvollziehbar machen",

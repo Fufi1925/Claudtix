@@ -3,6 +3,7 @@ import { backendApiBaseUrl, backendFetch } from "@/lib/backend-url";
 import { fetchSecurityRead } from "@/lib/security-fetch";
 import { changedRoleIds, roleProjection, reviewRoleSelection } from "./role-impact";
 import type { DashboardUserDetail } from "@/lib/dashboard-users";
+import type { VoiceStats } from "@/lib/voice-stats";
 /**
  * ╔══════════════════════════════════════════════════════════════════╗
  * ║                                                                  ║
@@ -170,7 +171,8 @@ async function request<T>(
     }
     return data as T;
   } catch (error) {
-    if (cloudyWrite && pendingCloudyWrites.get(endpoint) === cloudyWrite && !(error instanceof Error && error.name === "AbortError")) {
+    if (error instanceof Error && error.name === "AbortError") throw error;
+    if (cloudyWrite && pendingCloudyWrites.get(endpoint) === cloudyWrite) {
       notifyCloudySettingsFailed(endpoint, method, error instanceof ApiError ? error.status : 0);
     }
     console.error(`[API Network/Fetch Error] Failed to fetch ${url}:`, error);
@@ -2007,6 +2009,8 @@ export const api = {
       body: JSON.stringify({}),
     }),
   // Server-Stats: gesperrte Sprachkanäle mit aktuellen Mitgliederzahlen.
+  getVoiceStats: (guildId: string, params: string, signal?: AbortSignal) =>
+    request<VoiceStats>(`/voice-stats/${guildId}?${params}`, { signal }),
   getServerStats: (guildId: string) =>
     request<any>(`/server-stats/${guildId}`),
   updateServerStats: (guildId: string, data: any) =>

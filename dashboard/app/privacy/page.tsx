@@ -372,6 +372,12 @@ export default async function PrivacyPage() {
         <p>Deine Coin-Daten sind im Kontodatenauszug enthalten und werden bei einer genehmigten Kontolöschung mit entfernt. Öffentliche Wachstumsdiagramme enthalten nur aggregierte Server- und Mitgliedschaftszahlen, keine einzelnen Mitgliederlisten.</p>
       </Section>
 
+      <Section title="Voice Stats">
+        <p>{locale === "en-GB"
+          ? "Voice Stats is off by default. When a server enables the module, CloudTIX records Discord user and channel IDs and connection times to calculate voice activity. Audio, bots and the server's AFK channel are excluded. Server owners and administrators can view individual and aggregate statistics. Turning off the module stops collection. Recorded activity remains available for up to 366 days and can be viewed again if the module is re-enabled."
+          : "Voice Stats ist standardmäßig aus. Wenn ein Server das Modul einschaltet, erfasst CloudTIX Discord-Nutzer- und Kanal-IDs sowie Verbindungszeiten, um Sprachaktivität auszuwerten. Audio, Bots und der AFK-Kanal des Servers bleiben außen vor. Serverinhaber und Administratoren können einzelne und zusammengefasste Statistiken ansehen. Beim Ausschalten endet die Erfassung. Die bisherigen Daten bleiben bis zu 366 Tage gespeichert und sind nach dem Wiedereinschalten wieder sichtbar."}</p>
+      </Section>
+
       <Section title="Wie die Daten gespeichert sind">
         <p>
           {locale === "en-GB" ? "The website runs on Vercel and the bot on Infynix. Aiven PostgreSQL is the authoritative store for the managed database contents; local SQLite files serve as runtime caches. Access to private dashboard data requires an authenticated session and authorization for the requested server or account." : "Die Website läuft auf Vercel, der Bot auf Infynix. Aiven PostgreSQL ist der verbindliche Speicher für die verwalteten Datenbankinhalte; lokale SQLite-Dateien dienen als Laufzeit-Caches. Private Dashboard-Daten benötigen eine authentifizierte Sitzung und die Freigabe für den angefragten Server oder das angefragte Konto."}

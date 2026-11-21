@@ -176,6 +176,18 @@ async def update_guild_module_state(
     except ValueError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
     try:
+        if module == "voice-stats":
+            from api.routes.voice_stats import authorized_guild
+
+            async def configure_voice_stats():
+                guild = await authorized_guild(bot, guild_id, request)
+                cog = bot.get_cog("VoiceStats")
+                if cog is None:
+                    raise HTTPException(503, "Voice Stats startet gerade.")
+                return await cog.configure(guild, data.enabled)
+
+            enabled = await run_on_bot_loop(configure_voice_stats())
+            return {"guild_id": str(guild_id), "module": module, "enabled": enabled}
         if module == "honeypot":
             from api.routes.honeypot import toggle
             result = await toggle(guild_id, {"enabled": data.enabled}, bot=bot)

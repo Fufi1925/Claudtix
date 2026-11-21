@@ -25,6 +25,7 @@ def isolated_verification(tmp_path, monkeypatch):
     monkeypatch.setattr(honeypot, "DB_PATH", str(tmp_path / "honeypot.db"))
     monkeypatch.setattr(guild_modules, "_loaded", False)
     monkeypatch.setattr(guild_modules, "_disabled", set())
+    monkeypatch.setattr(guild_modules, "_opted_in", set())
 
 
 def test_module_states_default_enabled_and_persist(tmp_path, monkeypatch):
@@ -88,16 +89,17 @@ def test_runtime_mapping_and_event_guild_detection():
     assert guild_modules.guild_id_from_event((message,)) == 999
 
 
-def test_join_defaults_enable_every_system_without_overwriting_existing_choice(tmp_path, monkeypatch):
+def test_join_respects_module_defaults_without_overwriting_existing_choice(tmp_path, monkeypatch):
     monkeypatch.setattr(guild_modules, "DB_PATH", str(tmp_path / "settings.db"))
     asyncio.run(guild_modules.set_enabled(123, "tickets", False))
     asyncio.run(guild_modules.initialize_guild(123))
     asyncio.run(guild_modules.initialize_guild(456))
     asyncio.run(guild_modules.load())
     assert guild_modules.is_enabled(123, "tickets") is False
-    assert all(guild_modules.is_enabled(456, module) for module in guild_modules.MODULE_KEYS)
+    assert all(guild_modules.is_enabled(456, module) for module in guild_modules.MODULE_KEYS - guild_modules.DEFAULT_OFF)
+    assert guild_modules.is_enabled(456, "voice-stats") is False
     with sqlite3.connect(guild_modules.DB_PATH) as db:
-        assert db.execute("SELECT COUNT(*) FROM guild_module_states WHERE guild_id=456 AND enabled=1").fetchone()[0] == len(guild_modules.MODULE_KEYS)
+        assert db.execute("SELECT COUNT(*) FROM guild_module_states WHERE guild_id=456 AND enabled=1").fetchone()[0] == len(guild_modules.MODULE_KEYS - guild_modules.DEFAULT_OFF)
 
 
 def test_verification_has_one_persistent_activation_and_allows_initial_setup(tmp_path, monkeypatch):

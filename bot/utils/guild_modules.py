@@ -1,8 +1,7 @@
 """Persistent per-guild on/off gates for every dashboard module.
 
-Rows only record explicit choices. Missing rows are enabled so an update never
-silently turns off a server's existing setup. The in-memory set contains only
-disabled modules and is shared by the dashboard API and Discord bot runtime.
+Missing rows preserve existing modules' enabled defaults. Data collection for
+Voice Stats requires a saved opt-in.
 """
 from __future__ import annotations
 
@@ -24,7 +23,7 @@ MODULE_KEYS = frozenset({
     "joindm", "autorole", "reactionroles", "customroles", "vanityroles",
     "nickname", "leveling", "giveaways", "counting", "booster", "notify",
     "autoreact", "autoresponder", "custom-commands", "anonchat", "music", "j2c",
-    "invcrole", "tickets", "sticky", "invites", "tracking", "noprefix",
+    "invcrole", "voice-stats", "tickets", "sticky", "invites", "tracking", "noprefix",
     "teamlist", "teamupdate", "logging",
     "supportqueue", "todo", "activity-check", "shifts", "ai-chat", "rp-assistant", "case-menu", "nicknames",
 })
@@ -50,10 +49,13 @@ RUNTIME_ALIASES = {
     "honeypot": "honeypot", "verification": "verification", "emergency": "emergency",
     "jail": "jail", "nightmode": "nightmode", "applications": "applications",
     "joindm": "joindm", "supportqueue": "supportqueue", "server_stats": "server-stats", "team_stats": "server-stats",
+    "voice_stats": "voice-stats",
     "selfroles": "reactionroles", "verify": "verification", "backup": "backup",
 }
 
 _disabled: set[tuple[int, str]] = set()
+DEFAULT_OFF = frozenset({"voice-stats"})
+_opted_in: set[tuple[int, str]] = set()
 _loaded = False
 _lock = CrossLoopLock()
 
@@ -86,11 +88,12 @@ async def load() -> None:
         await ensure()
         async with aiosqlite.connect(DB_PATH) as db:
             async with db.execute(
-                "SELECT guild_id, module FROM guild_module_states WHERE enabled = 0"
+                "SELECT guild_id, module, enabled FROM guild_module_states WHERE enabled = 0 OR module = 'voice-stats'"
             ) as cursor:
                 rows = await cursor.fetchall()
         _disabled.clear()
-        for guild_id, module in rows:
+        _opted_in.clear()
+        for guild_id, module, enabled in rows:
             key = str(module)
             # Follow-up migration: Pull and Verify now intentionally share one
             # switch; the same applies to the Leveling leaderboard page.
@@ -98,7 +101,9 @@ async def load() -> None:
                 key = "verification"
             elif key == "leveling-leaderboard":
                 key = "leveling"
-            if key in MODULE_KEYS:
+            if key in DEFAULT_OFF and enabled:
+                _opted_in.add((int(guild_id), key))
+            elif key in MODULE_KEYS and not enabled:
                 _disabled.add((int(guild_id), key))
         _loaded = True
 
@@ -107,6 +112,8 @@ def is_enabled(guild_id: int | str | None, module: str | None) -> bool:
     """Hot-path lookup used by Discord command/listener dispatch."""
     if guild_id is None or not module:
         return True
+    if module in DEFAULT_OFF:
+        return (int(guild_id), module) in _opted_in
     return (int(guild_id), str(module)) not in _disabled
 
 
@@ -134,6 +141,16 @@ async def get_states(guild_id: int) -> dict[str, bool]:
     return states
 
 
+async def refresh_opt_in(module: str) -> None:
+    if module not in DEFAULT_OFF:
+        raise ValueError(f"Module does not require opt-in: {module}")
+    async with _lock, aiosqlite.connect(DB_PATH) as db:
+        async with db.execute("SELECT guild_id FROM guild_module_states WHERE module = ? AND enabled = 1", (module,)) as cursor:
+            rows = await cursor.fetchall()
+        _opted_in.difference_update({entry for entry in _opted_in if entry[1] == module})
+        _opted_in.update((int(guild_id), module) for guild_id, in rows)
+
+
 async def set_enabled(guild_id: int, module: str, enabled: bool) -> bool:
     key = validate_key(module)
     if key == "verification":
@@ -150,7 +167,7 @@ async def set_enabled(guild_id: int, module: str, enabled: bool) -> bool:
             await support_queue.ensure_schema(db)
             await support_queue.save(db, guild_id, enabled=bool(enabled))
     await ensure()
-    async with aiosqlite.connect(DB_PATH) as db:
+    async with _lock, aiosqlite.connect(DB_PATH) as db:
         await db.execute(
             """INSERT INTO guild_module_states (guild_id, module, enabled, updated_at)
                VALUES (?, ?, ?, CURRENT_TIMESTAMP)
@@ -160,21 +177,26 @@ async def set_enabled(guild_id: int, module: str, enabled: bool) -> bool:
             (int(guild_id), key, int(bool(enabled))),
         )
         await db.commit()
-    marker = (int(guild_id), key)
-    if enabled:
-        _disabled.discard(marker)
-    else:
-        _disabled.add(marker)
+        marker = (int(guild_id), key)
+        if key in DEFAULT_OFF:
+            if enabled:
+                _opted_in.add(marker)
+            else:
+                _opted_in.discard(marker)
+        if enabled:
+            _disabled.discard(marker)
+        else:
+            _disabled.add(marker)
     return bool(enabled)
 
 
 async def initialize_guild(guild_id: int) -> None:
-    """Enable module availability on join without overwriting explicit choices."""
+    """Record module defaults on join without overwriting explicit choices."""
     await ensure()
     async with aiosqlite.connect(DB_PATH) as db:
         await db.executemany(
-            "INSERT OR IGNORE INTO guild_module_states (guild_id, module, enabled) VALUES (?, ?, 1)",
-            [(int(guild_id), key) for key in sorted(MODULE_KEYS)],
+            "INSERT OR IGNORE INTO guild_module_states (guild_id, module, enabled) VALUES (?, ?, ?)",
+            [(int(guild_id), key, int(key not in DEFAULT_OFF)) for key in sorted(MODULE_KEYS)],
         )
         await db.commit()
 

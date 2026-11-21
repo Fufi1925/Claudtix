@@ -27,7 +27,7 @@ from typing import Any
 import aiosqlite
 
 SCHEMA_VERSION = 1
-PRIVILEGED_TABLES = {'guild_ownership', 'guild_ownership_audit'}
+PRIVILEGED_TABLES = {'guild_ownership', 'guild_ownership_audit', 'voice_stats_sessions'}
 
 USER_DATA_TABLES = {
     "guild_ownership", "guild_ownership_audit",

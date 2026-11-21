@@ -97,6 +97,7 @@ export function guildWorkspaceNavigation(guildId: string, access: {
       { name: "Support-Warteraum", href: `${root}/supportqueue`, icon: Headphones, keywords: "support warteraum warteschlange öffnungszeiten wartemusik audio hilfe" },
     ] },
     { name: "Voice & Musik", icon: Headphones, description: "Sprachkanäle & Wiedergabe", items: [
+      { name: "Voice Stats", href: `${root}/voice-stats`, icon: BarChart4, keywords: "sprachstatistik sprachzeit vc peak auswertung" },
       { name: "Musik", href: `${root}/music`, icon: Music, keywords: "music songs playlist" },
       { name: "Join to Create", href: `${root}/j2c`, icon: Menu, keywords: "temp voice sprachkanal erstellen" },
       { name: "Sprach-Rolle", href: `${root}/invcrole`, icon: Users, keywords: "voice sprache" },

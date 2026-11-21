@@ -275,6 +275,21 @@ async function authorize(
     return { ok: true };
   }
 
+  if (scope === "voice-stats" || (scope === "guilds" && rest[1] === "modules" && rest[2] === "voice-stats")) {
+    const guildId = rest[0] || "";
+    const valid = scope === "voice-stats" ? rest.length === 1 && request.method === "GET" :
+      rest.length === 3 && ["GET", "PATCH"].includes(request.method);
+    if (!valid || !/^[1-9][0-9]{16,19}$/.test(guildId)) return { ok: false, response: deny(404, "Not found.") };
+    const access = await verifyGuildAccess(guildId, await sessionForRequest(request));
+    if (!access.allowed) return { ok: false, response: deny(access.status, access.reason) };
+    if (request.method === "PATCH") {
+      const origin = request.headers.get("origin");
+      if (!origin || ![request.nextUrl.origin, websiteOrigin()].includes(origin)) return { ok: false, response: deny(403, "Start this action in CloudTIX.") };
+      if (!request.headers.get("content-type")?.startsWith("application/json")) return { ok: false, response: deny(415, "JSON required.") };
+    }
+    return { ok: true };
+  }
+
   if (scope === "guilds" && rest[1] === "modules" && rest[2] === "rp-assistant") {
     if (rest.length !== 3 || !/^[1-9][0-9]{16,19}$/.test(rest[0]) || !["GET", "PATCH"].includes(request.method)) {
       return { ok: false, response: deny(404, "Not found.") };

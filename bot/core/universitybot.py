@@ -111,6 +111,13 @@ class universitybot(commands.AutoShardedBot):
         return channel
 
     async def close(self):
+        voice_stats = self.get_cog("VoiceStats")
+        if voice_stats:
+            try:
+                await voice_stats.shutdown()
+            except Exception:
+                import logging
+                logging.getLogger(__name__).exception("Voice Stats could not checkpoint during shutdown")
         music_manager = getattr(self, "music_bots", None)
         if music_manager:
             await music_manager.close()

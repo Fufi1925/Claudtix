@@ -23,7 +23,7 @@ from utils import custom_bots as store
 GUILD_SCOPES = frozenset((
     "guilds", "actions", "guild-access", "servertools", "server-stats", "tickets", "applications",
     "teamupdate", "teamlist", "commands", "leveling", "vanity", "anonchat", "compose", "nukealert",
-    "perks", "extras", "voice", "verify", "automod", "logging", "antinuke", "giveaways", "todo",
+    "perks", "extras", "voice", "voice-stats", "verify", "automod", "logging", "antinuke", "giveaways", "todo",
     "supportqueue", "honeypot", "design", "backup", "music", "team-tools", "shift-tools", "operations", "absences", "rp-assistant", "case-menu", "nicknames",
 ))
 

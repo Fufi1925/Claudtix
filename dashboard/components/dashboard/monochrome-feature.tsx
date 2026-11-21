@@ -53,7 +53,7 @@ const groups: [string[], string, string, typeof Activity][] = [
     "Your team",
     Users,
   ],
-  [["j2c", "invcrole", "music"], "Sprachkanäle", "Voice", AudioLines],
+  [["j2c", "invcrole", "music", "voice-stats"], "Sprachkanäle", "Voice", AudioLines],
   [
     ["logging", "botlogs", "tracking", "invites", "server-stats"],
     "Einblicke",

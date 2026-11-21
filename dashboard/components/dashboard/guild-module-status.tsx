@@ -154,7 +154,9 @@ export function GuildModuleStatus({ guildId, initialStates, children }: { guildI
       {currentEnabled ? <div className="module-content-enter min-h-[400px]">{children}</div> : (
         <section className="ct-module-disabled" role="status">
           <h2>{english ? "Module disabled" : "Modul deaktiviert"}</h2>
-          <p>{english ? "This function is not running on this server. Enable it above to edit its settings." : "Diese Funktion wird auf diesem Server nicht ausgeführt. Aktiviere sie oben, um die Einstellungen zu bearbeiten."}</p>
+          <p>{moduleKey === "voice-stats"
+            ? (english ? "Enable Voice Stats to start collecting connection times. Statistics start from activation." : "Aktiviere Voice Stats, um Verbindungszeiten ab diesem Zeitpunkt zu erfassen.")
+            : (english ? "This function is not running on this server. Enable it above to edit its settings." : "Diese Funktion wird auf diesem Server nicht ausgeführt. Aktiviere sie oben, um die Einstellungen zu bearbeiten.")}</p>
         </section>
       )}
     </>
