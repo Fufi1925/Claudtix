@@ -56,13 +56,14 @@ def fake_guild():
                              guild_permissions=SimpleNamespace(administrator=False))
         for uid, name in ((OWNER, "Alex"), (MEMBER, "Beispiel"), (BOT, "Musikbot"))
     }
-    guild = SimpleNamespace(id=GUILD, owner_id=OWNER, afk_channel_id=AFK, stage_channels=[],
+    guild = SimpleNamespace(id=GUILD, owner_id=OWNER, afk_channel=None, stage_channels=[],
                             unavailable=False, get_member=people.get)
     for member in people.values():
         member.guild = guild
     channel = SimpleNamespace(id=CHANNEL, name="Lounge", members=[people[OWNER], people[BOT]])
     second = SimpleNamespace(id=SECOND, name="Gaming", members=[])
     afk = SimpleNamespace(id=AFK, name="AFK", members=[people[MEMBER]])
+    guild.afk_channel = afk
     guild.voice_channels = [channel, second, afk]
     return guild, people, channel, second, afk
 
@@ -105,6 +106,25 @@ def test_gateway_toggle_changes_bot_and_afk_exclusions_and_restart(storage, monk
         finally:
             stats.cog_unload()
 
+    asyncio.run(exercise())
+
+
+def test_guild_without_afk_channel_counts_voice_activity(storage, monkeypatch):
+    async def exercise():
+        guild, people, channel, second, afk = fake_guild()
+        guild.afk_channel = None
+        bot = SimpleNamespace(guilds=[guild], get_guild=lambda _: guild, wait_until_ready=lambda: asyncio.sleep(999))
+        monkeypatch.setattr(voice_stats, "now_ms", lambda: START)
+        stats = voice_stats.VoiceStats(bot)
+        try:
+            await guild_modules.load()
+            await stats.on_ready()
+            await stats.configure(guild, True)
+            assert set(stats.active[GUILD]) == {OWNER, MEMBER}
+            await stats.on_voice_state_update(people[MEMBER], SimpleNamespace(channel=afk), SimpleNamespace(channel=second))
+            assert stats.active[GUILD][MEMBER][0] == SECOND
+        finally:
+            stats.cog_unload()
     asyncio.run(exercise())
 
 

@@ -113,7 +113,7 @@ async def get_stats(
             "member_count": len(members),
             "live_count": live_count,
             "tracking_channels": [{"id": cid, "name": name} for cid, name in channel_labels.items()
-                                  if cid != str(guild.afk_channel_id)],
+                                  if guild.afk_channel is None or cid != str(guild.afk_channel.id)],
             "member": {**member_label(member, user_id), "missing": member is None} if user_id else None,
         })
         return result

@@ -1,6 +1,12 @@
 {
  "commits": [
   {
+   "commit": "fe7db428d71c841f7bb7ac4b5f8e611e2dda9a96",
+   "at": "1795271507",
+   "subject": "Voice Stats für Discord-Sprachkanäle ergänzen",
+   "body": "Im Server-Dashboard unter „Voice & Musik → Voice Stats“ können\nServerinhaber und Administratoren die Erfassung einschalten. Das Modul\nist bei bestehenden und neuen Servern standardmäßig ausgeschaltet.\nGemessen werden Verbindungszeiten in Sprach- und Stage-Kanälen. Bots\nund der konfigurierte AFK-Kanal bleiben außen vor. Voice Stats nimmt\nkein Audio auf.\n\nDie Übersicht zeigt Sprachzeit, Kanalbesuche, aktive Mitglieder,\nBelegung beim Abruf, die höchste gleichzeitige Belegung mit Zeitpunkt,\neinen Verlauf und Kanal- und Nutzer-Ranglisten. Mitglieder sind per\nAnzeigename, Benutzername oder ID auffindbar. Die Detailansicht zeigt\nGesamtzeit, längsten und durchschnittlichen Besuch sowie die letzten\nKanalbesuche. Filter stehen für 24 Stunden, 7, 30 oder 365 Tage,\neigene Zeiträume und einzelne Sprachkanäle zur Verfügung.\n\nDer Bot sichert laufende Sitzungen regelmäßig im bestehenden\nDatenbanksystem. Ein Gateway-Neustart zählt keine unbeobachtete Zeit\nbis zur erneuten Verbindung. Beim Ausschalten stoppt die Erfassung.\nDie bisherige Historie bleibt bis zu 366 Tage gespeichert und wird\nbeim Wiedereinschalten wieder angezeigt. Der normale\nKonfigurationstransfer enthält keine Sprachsitzungen.\n\nGeprüft: 10 Python-Tests zu Standardzustand, Ereignissen, Wechseln,\nAusschluss von Bots und AFK, Zeitfenstern, Peak, Servertrennung und\nAPI-Zugriff. Dashboard-Modulprüfung und TypeScript erfolgreich.\nChromium-Test mit lokaler FastAPI und Testdaten auf Desktop und bei\n390 px. Discord-Produktion und Aiven wurden nicht verwendet.\n\n```diff\n- Das Dashboard hatte keine eigene Auswertung der Sprachaktivität.\n+ Voice Stats zeigt auf Wunsch Sprachzeit, Ranglisten und die höchste gleichzeitige Belegung.\n+ Suchbare Mitgliederansichten und Kanalfilter lassen sich mit festen oder eigenen Zeiträumen kombinieren.\n+ Bots und der AFK-Kanal bleiben von der Erfassung ausgeschlossen.\n```"
+  },
+  {
    "commit": "9b55aa70879e6ea07f174c508f9c6839bbb0e08d",
    "at": "1795125111",
    "subject": "KI-Kanalzuordnung beim Import in kleine Anfragen aufteilen",

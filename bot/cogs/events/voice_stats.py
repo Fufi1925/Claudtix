@@ -54,7 +54,7 @@ class VoiceStats(commands.Cog):
     def reconcile(self, guild, at: int):
         if self.connected and not guild.unavailable and guild_modules.is_enabled(guild.id, "voice-stats"):
             present = {member.id: channel.id for channel in (*guild.voice_channels, *guild.stage_channels)
-                       if channel.id != guild.afk_channel_id for member in channel.members if not member.bot}
+                       if channel != guild.afk_channel for member in channel.members if not member.bot}
             for user_id in set(self.active.get(guild.id, ())) | present.keys():
                 self.update(guild.id, user_id, present.get(user_id), at)
 
@@ -112,7 +112,7 @@ class VoiceStats(commands.Cog):
         if not guild_modules.is_enabled(guild.id, "voice-stats") or self.bot.get_guild(guild.id) is None:
             return
         channel = after.channel
-        channel_id = channel.id if channel and channel.id != guild.afk_channel_id else None
+        channel_id = channel.id if channel and channel != guild.afk_channel else None
         self.update(guild.id, member.id, channel_id, now_ms())
 
     @commands.Cog.listener()
@@ -130,7 +130,7 @@ class VoiceStats(commands.Cog):
 
     @commands.Cog.listener()
     async def on_guild_update(self, before, after):
-        if before.afk_channel_id != after.afk_channel_id:
+        if before.afk_channel != after.afk_channel:
             self.reconcile(after, now_ms())
 
     @commands.Cog.listener()
