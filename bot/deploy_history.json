@@ -1,6 +1,12 @@
 {
  "commits": [
   {
+   "commit": "53d9d45291a2b109412fb07f0ea0ac528eb6137a",
+   "at": "1795556128",
+   "subject": "Musikbot nach Fehlern einzelner Titel weiter suchen lassen",
+   "body": "Eine YouTube-Anmeldeanforderung wird dem betroffenen Wiedergabeversuch\nzugeordnet. Ein echtes HTTP 429 behält die kurze Pause für die betroffene\nQuelle und den Node. Die Diagnose protokolliert nur Kategorien.\n\nDie Infynix-Vorlage aktiviert SoundCloud als Ersatzquelle, behält den\nbekannten YouTube-Snapshot und verwendet Platzhalter für Zugangsdaten.\nDie Anleitung beschreibt Konfiguration und Wiedergabetests. Geprüft\nmit 36 Python-Tests und 7 Untertests.\n\n```diff\n- Eine Anmeldeanforderung für einen Titel konnte YouTube für weitere Suchen auf demselben Node sperren.\n- In der Infynix-Konfiguration fehlte eine aktivierte SoundCloud-Ersatzquelle und Debug-Ausgaben enthielten Zugangsdaten.\n+ Der MusicBot behandelt die Anmeldeanforderung pro Wiedergabeversuch und pausiert eine Quelle bei Rate Limits.\n+ Die Infynix-Vorlage aktiviert SoundCloud, verwendet Platzhalter und beschränkt die Protokollierung.\n```"
+  },
+  {
    "commit": "46791291e4e8ce1a37622d6b632e93fd63a1c60a",
    "at": "1795272653",
    "subject": "Voice Stats beim AFK-Kanal korrigieren",

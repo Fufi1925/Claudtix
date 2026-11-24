@@ -222,13 +222,14 @@ def _words(value):
     return set(re.findall(r'\w+', unicodedata.normalize('NFKD', str(value)).casefold()))
 
 
-async def audio(entry, search, *, exclude_sources=()):
+async def audio(entry, search, *, exclude_sources=(), alternate_youtube_id=None):
     """Match metadata to full audio results, never Spotify preview clips."""
     title, artist = _words(entry['title']), _words(entry['author'])
     query = f"{entry['title']} {entry['author']}"[:350]
     expected = entry.get('length') or 0
     failures = 0
-    for source in ('ytmsearch', 'ytsearch', 'scsearch'):
+    sources = ('ytsearch',) if alternate_youtube_id else ('ytmsearch', 'ytsearch', 'scsearch')
+    for source in sources:
         if source in exclude_sources or (source.startswith('yt') and 'youtube' in exclude_sources) or (source == 'scsearch' and 'soundcloud' in exclude_sources):
             continue
         try:
@@ -245,6 +246,10 @@ async def audio(entry, search, *, exclude_sources=()):
         for track in list(getattr(results, 'tracks', results) or [])[:10]:
             if getattr(track, 'is_stream', False) or getattr(track, 'is_preview', False):
                 continue
+            if alternate_youtube_id:
+                identifier = getattr(track, 'identifier', None)
+                if getattr(track, 'source', '') != 'youtube' or not identifier or identifier == alternate_youtube_id:
+                    continue
             text = _words(getattr(track, 'title', ''))
             author = _words(getattr(track, 'author', ''))
             if (text & {'cover', 'karaoke', 'remix', 'live', 'nightcore', 'slowed', 'sped'}) - title:
@@ -252,6 +257,8 @@ async def audio(entry, search, *, exclude_sources=()):
             title_match = len(title & text) / max(1, len(title))
             artist_match = bool(artist & (text | author))
             length = getattr(track, 'length', 0) or 0
+            if alternate_youtube_id and (title_match != 1 or not expected or not length):
+                continue
             if title_match < .6 or not artist_match or (expected and length and abs(expected-length) > max(20000, expected*.15)):
                 continue
             score = title_match + int(artist_match) - abs(expected-length)/max(expected, 1) if expected else title_match + int(artist_match)

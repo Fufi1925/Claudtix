@@ -1275,18 +1275,27 @@ class Music(commands.Cog):
         async with lock:
             excluded = set(failed_sources) | self._unavailable_sources(player)
             candidate = track
-            entry = dict(getattr(track, 'extras', {}) or {}).get('cloudtix_catalogue') or {
+            track_extras = dict(getattr(track, 'extras', {}) or {})
+            entry = track_extras.get('cloudtix_catalogue') or {
                 'title': getattr(track, 'title', ''), 'author': getattr(track, 'author', ''),
                 'length': getattr(track, 'length', 0), 'uri': getattr(track, 'uri', '')}
             if getattr(track, 'source', '') in excluded:
                 candidate = None
+            search = partial(music_search.search, node=getattr(player, 'node', None))
+            alternate_youtube_id = None
             player._cloudtix_playback_blocked = False
-            for _ in range(3):
+            for attempt in range(3):
                 if not getattr(player, 'connected', True):
                     return False
+                if candidate is None and alternate_youtube_id:
+                    try:
+                        candidate = await spotify_public.audio(entry, search, alternate_youtube_id=alternate_youtube_id)
+                    except spotify_public.PublicSpotifyError:
+                        pass
+                    alternate_youtube_id = None
                 if candidate is None:
                     try:
-                        candidate = await spotify_public.audio(entry, partial(music_search.search, node=getattr(player, 'node', None)), exclude_sources=excluded)
+                        candidate = await spotify_public.audio(entry, search, exclude_sources=excluded)
                     except spotify_public.PublicSpotifyError:
                         break
                     if candidate is None:
@@ -1331,6 +1340,8 @@ class Music(commands.Cog):
                 state['failed'].set()
                 failure_reason = state.get('failure_reason') or failure_reason
                 excluded.update(self._unavailable_sources(player))
+                if attempt == 0 and track_extras.get('cloudtix_title_search') and source == 'youtube' and source not in excluded:
+                    alternate_youtube_id = getattr(candidate, 'identifier', None)
                 excluded.add(source or search_source)
                 if search_source:
                     excluded.add(search_source)
@@ -1348,8 +1359,8 @@ class Music(commands.Cog):
                 ended_attempt['exhausted'] = True
             german = guild_locale.language(getattr(getattr(player, 'guild', None), 'id', None)) == 'de'
             blocked = failure_reason == 'login_required'
-            text = ('YouTube verlangt auf diesem Hosting-Server eine Anmeldung. Für diesen Titel wurde keine andere vollständige Aufnahme gefunden. Ein autorisierter YouTube-/Musikzugang ist erforderlich; Spotify-Premium löst diese Sperre nicht.' if german else
-                    'YouTube requires sign-in on this hosting server. No other full recording was found for this track. An authorized YouTube/music connection is required; Spotify Premium does not resolve this restriction.') if blocked else (
+            text = ('YouTube konnte dieses Video nicht abspielen. Mindestens ein Client meldet eine erforderliche Anmeldung. Für diesen Titel wurde keine abspielbare Alternative gefunden. Spotify-Premium löst diese Sperre nicht.' if german else
+                    'YouTube could not play this video. At least one client reported that sign-in is required. No playable alternative was found. Spotify Premium does not resolve this restriction.') if blocked else (
                     'Die Audioquelle konnte diesen Titel nicht starten. Es wurde keine abspielbare vollständige Alternative gefunden. Die Liste bleibt angehalten.' if german else
                     'The audio source could not start this track. No playable full alternative was found. The queue remains stopped.')
             try:
@@ -1417,7 +1428,9 @@ class Music(commands.Cog):
                     for entry in catalogue.tracks[:3]:
                         result = await spotify_public.audio(entry, search,
                             exclude_sources=self._unavailable_sources(player))
-                        if result is not None: return [result]
+                        if result is not None:
+                            result.extras = {**dict(result.extras or {}), 'cloudtix_title_search': True}
+                            return [result]
             except spotify_public.PublicSpotifyError as error:
                 # Optional metadata failure cannot take ordinary audio search down.
                 logging.getLogger('cloudtix.music').debug('event=spotify_search node=selected guild=%s error=%s',
@@ -1436,6 +1449,9 @@ class Music(commands.Cog):
             try:
                 results = await search(query, source=source)
                 if results:
+                    if not isinstance(results, wavelink.Playlist):
+                        first = results[0]
+                        first.extras = {**dict(first.extras or {}), 'cloudtix_title_search': True}
                     return results
             except Exception as exc:
                 last_error = exc

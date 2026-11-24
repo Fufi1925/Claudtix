@@ -9,3 +9,19 @@ Im vorliegenden Log startet Lavalink 4.2.2 und akzeptiert die Wavelink-Verbindun
 5. Falls nur YouTube scheitert, sind die ersten Fehlerzeilen von Lavalink **direkt nach dem Abspielversuch** entscheidend. Im Bot-Log wird jetzt zwischen `login_required`, `rate_limit` und erkannten `cipher_failure`-Meldungen unterschieden. Entferne Zugangsdaten und signierte URLs vor dem Teilen. Falls du bewusst eine autorisierte Anmeldung verwendest, setze nach dem Widerruf einen neu erstellten Token privat über `LAVALINK_YOUTUBE_REFRESH_TOKEN` und aktiviere `LAVALINK_YOUTUBE_OAUTH_ENABLED=true`. Ein erfolgreicher Token-Refresh beim Start garantiert keine Wiedergabe.
 
 Die Vorlage ist für den separaten Infynix-Musikserver. Der Bot-Fix betrifft die Wiedergabe und die vorübergehende Sperre bei HTTP 429. Für den dadurch sichtbaren YouTube- oder SoundCloud-Anbieterfehler bleibt ein Live-Test erforderlich.
+
+## Wenn ein Titel gefunden wird, aber beide Quellen scheitern
+
+`AllClientsFailedException` mit `Video unavailable` und einzelnen
+Anmeldefehlern bedeutet, dass Lavalink für diese Video-ID keinen Stream
+bekommen hat. Bei einer Titelsuche prüft der Bot einmalig ein anderes
+YouTube-Video mit passendem Titel, Künstler und Länge. Der normale
+SoundCloud-Fallback bleibt verfügbar. Ein direkt eingegebener YouTube-Link
+löst keine Suche nach einem weiteren YouTube-Video aus.
+
+`Did not detect any supported formats` kommt aus dem SoundCloud-Decoder
+von LavaPlayer. Der Wortlaut ist im [Upstream-Issue 204](https://github.com/lavalink-devs/lavaplayer/issues/204)
+dokumentiert. In LavaPlayer 2.2.7 ist die betroffene Formatauswahl gegenüber
+2.2.6 unverändert. Die aktivierte SoundCloud-Suche allein behebt diesen
+Fehler daher nicht. Ein direkter HTTP-Audio-Link eignet sich als unabhängiger
+Test der Discord-Audioausgabe.

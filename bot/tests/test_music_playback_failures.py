@@ -89,6 +89,30 @@ class PlaybackFailures(unittest.IsolatedAsyncioTestCase):
         self.player.queue.get_wait.assert_not_awaited()
         self.cog.display_player_embed.assert_not_awaited()
 
+    async def test_named_search_retries_a_different_matching_youtube_video(self):
+        original, alternate = song(), song()
+        original.identifier = 'original-id'
+        original.extras['cloudtix_title_search'] = True
+        alternate.identifier = 'other-id'
+        cover = song()
+        cover.identifier = 'cover-id'
+        cover.title = 'Synthetic Song Cover'
+
+        async def play(track):
+            if track is original:
+                await self.cog.on_wavelink_track_exception(NS(
+                    player=self.player, track=track, exception={'message': 'Video unavailable'}))
+            else:
+                await self.start(track)
+
+        self.player.play = AsyncMock(side_effect=play)
+        with patch('cogs.commands.music.music_search.search', AsyncMock(
+                return_value=[original, cover, alternate])) as search:
+            self.assertTrue(await self.cog._play_track(self.player, original, self.ctx))
+        search.assert_awaited_once_with('Synthetic Song Synthetic Artist', source='ytsearch', node=None)
+        self.assertEqual([c.args[0].identifier for c in self.player.play.await_args_list],
+                         ['original-id', 'other-id'])
+
     async def test_replaced_event_never_consumes_next_track_or_disconnects(self):
         self.player.disconnect=AsyncMock()
         await self.cog.on_track_end(NS(player=self.player,track=song(),reason='replaced'))
