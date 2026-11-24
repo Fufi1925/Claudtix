@@ -152,21 +152,23 @@ class PlaybackFailures(unittest.IsolatedAsyncioTestCase):
             self.assertFalse(await self.cog._play_track(self.player,song(),self.ctx))
         self.cog.display_player_embed.assert_not_awaited()
 
-    async def test_login_requirement_temporarily_excludes_youtube_for_only_the_affected_node(self):
+    async def test_rate_limit_temporarily_excludes_youtube_for_only_the_affected_node(self):
         self.player.node=NS(identifier='private-node')
-        self.cog._note_source_failure(self.player,song(),{'message':'All clients failed','cause':'This video requires login.'})
+        self.cog._note_source_failure(self.player,song(),{'message':'All clients failed','cause':'HTTP 429 Too Many Requests'})
         self.assertEqual(self.cog._unavailable_sources(self.player),{'youtube'})
         self.assertEqual(self.cog._unavailable_sources(NS(node=NS(identifier='another-node'))),set())
         with patch('cogs.commands.music.time.monotonic',return_value=10**15):
             self.assertEqual(self.cog._unavailable_sources(self.player),set())
 
-    async def test_blocked_youtube_is_not_selected_again_by_the_next_title_search(self):
+    async def test_login_requirement_does_not_block_the_next_title_search(self):
         self.cog._note_source_failure(self.player,song(),{'cause':'This video requires login'})
-        available=song('soundcloud')
+        self.assertEqual(self.cog._unavailable_sources(self.player), set())
+        available=song()
         with patch.object(wavelink.Playable,'search',AsyncMock(return_value=[available])) as search:
             result=await self.cog.search_tracks('Synthetic Song',player=self.player)
         self.assertEqual(result,[available])
-        search.assert_awaited_once_with('Synthetic Song',source='scsearch')
+        search.assert_awaited_once()
+        self.assertNotEqual(search.await_args.kwargs['source'], 'scsearch')
 
     async def test_final_failure_replaces_existing_playing_panel_and_clears_voice_status(self):
         message=NS(channel=self.ctx.channel,edit=AsyncMock())

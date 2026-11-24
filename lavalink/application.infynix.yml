@@ -1,0 +1,74 @@
+# Kopie auf dem Infynix-Musikserver als /home/container/application.yml ablegen.
+server:
+  address: 0.0.0.0
+  port: 40277
+  http2:
+    enabled: false
+
+lavalink:
+  plugins:
+    - dependency: dev.lavalink.youtube:youtube-plugin:e41dd95f8bd134b51e75080fb28cc805fecb431a
+      repository: https://maven.lavalink.dev/snapshots
+      snapshot: true
+  server:
+    password: "${LAVALINK_SERVER_PASSWORD}"
+    sources:
+      youtube: false
+      bandcamp: true
+      soundcloud: true
+      twitch: true
+      vimeo: true
+      nico: true
+      http: true
+      local: false
+    bufferDurationMs: 400
+    frameBufferDurationMs: 5000
+    opusEncodingQuality: 5
+    resamplingQuality: LOW
+    playerUpdateInterval: 5
+    trackStuckThresholdMs: 10000
+    useSeekGhosting: true
+    soundcloudSearchEnabled: true
+    soundcloudFilterOutPreviewTracks: true
+    timeouts:
+      connectTimeoutMs: 10000
+      connectionRequestTimeoutMs: 10000
+      socketTimeoutMs: 10000
+
+plugins:
+  youtube:
+    enabled: true
+    allowSearch: true
+    allowDirectVideoIds: true
+    allowDirectPlaylistIds: true
+    clients:
+      - MUSIC
+      - WEB
+      - MWEB
+      - ANDROID_MUSIC
+      - TV
+      - TVHTML5_SIMPLY
+      - ANDROID_VR
+      - IOS
+      - WEBEMBEDDED
+    oauth:
+      enabled: ${LAVALINK_YOUTUBE_OAUTH_ENABLED:false}
+      refreshToken: "${LAVALINK_YOUTUBE_REFRESH_TOKEN:}"
+      skipInitialization: true
+    remoteCipher:
+      url: "${LAVALINK_YOUTUBE_CIPHER_URL:https://cipher.kikkia.dev/}"
+      userAgent: CloudTIX
+
+logging:
+  level:
+    root: INFO
+    lavalink: INFO
+    dev.lavalink.youtube: INFO
+    dev.lavalink.youtube.plugin.YoutubePluginLoader: INFO
+    dev.lavalink.youtube.http.YoutubeOauth2Handler: WARN
+  request:
+    enabled: false
+
+metrics:
+  prometheus:
+    enabled: false

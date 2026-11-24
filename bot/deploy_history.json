@@ -1,6 +1,12 @@
 {
  "commits": [
   {
+   "commit": "46791291e4e8ce1a37622d6b632e93fd63a1c60a",
+   "at": "1795272653",
+   "subject": "Voice Stats beim AFK-Kanal korrigieren",
+   "body": "Voice Stats verwendet den tatsächlichen Discord-AFK-Kanal beim Erfassen, Filtern und Aktualisieren. Ohne eingerichteten AFK-Kanal werden alle Sprachkanäle normal berücksichtigt. Geprüft mit 11 Python-Tests, einschließlich Servern mit und ohne AFK-Kanal.\n\n```diff\n- Voice Stats griff auf ein nicht vorhandenes Discord-Feld für den AFK-Kanal zu.\n+ Die Erfassung und Anzeige verwenden den vorhandenen AFK-Kanal und funktionieren auch ohne AFK-Kanal.\n```"
+  },
+  {
    "commit": "fe7db428d71c841f7bb7ac4b5f8e611e2dda9a96",
    "at": "1795271507",
    "subject": "Voice Stats für Discord-Sprachkanäle ergänzen",

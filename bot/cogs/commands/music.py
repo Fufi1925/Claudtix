@@ -1200,18 +1200,27 @@ class Music(commands.Cog):
     def _note_source_failure(self, player, track, error):
         source = getattr(track, 'source', '')
         if not source:
-            return
+            return None
         detail = ' '.join(str(error.get(k) or '') for k in ('message', 'cause')) if isinstance(error, dict) else str(error)
-        login = source == 'youtube' and any(term in detail.casefold() for term in ('requires login', 'login_required', 'sign in to confirm', 'please sign in'))
-        if not login and '429' not in detail:
-            return
+        detail = detail.casefold()
+        logger = logging.getLogger(__name__)
+        if source == 'youtube' and any(term in detail for term in ('requires login', 'login_required', 'sign in to confirm', 'please sign in', 'requires sign-in')):
+            # An access restriction on one video says nothing about other videos.
+            logger.warning('Music track unavailable; source=youtube reason=login_required')
+            return 'login_required'
+        if not re.search(r'\b429\b|too many requests', detail):
+            if any(term in detail for term in ('scriptextractionexception', 'must find sig function', 'cipher')):
+                logger.warning('Music track unavailable; source=%s reason=cipher_failure', source)
+                return 'cipher_failure'
+            return None
         if not hasattr(self, '_source_failures'):
             self._source_failures = {}
-        if len(self._source_failures) >= 32:
+        key = self._source_key(player)
+        if key not in self._source_failures and len(self._source_failures) >= 32:
             self._source_failures.pop(next(iter(self._source_failures)))
-        entries = self._source_failures.setdefault(self._source_key(player), {})
-        entries[source] = time.monotonic() + (900 if login else 60)
-        logging.getLogger(__name__).warning('Music source temporarily unavailable; source=%s reason=%s', source, 'login_required' if login else 'rate_limit')
+        self._source_failures.setdefault(key, {})[source] = time.monotonic() + 60
+        logger.warning('Music source temporarily unavailable; source=%s reason=rate_limit', source)
+        return 'rate_limit'
 
     async def _music_notice(self, player, ctx, text):
         await self._set_voice_status(player, None)
@@ -1238,7 +1247,7 @@ class Music(commands.Cog):
             token = track.extras.get('cloudtix_play_token')
         return bool(state and token == state['token'])
 
-    async def _play_track(self, player, track, ctx=None, *, failed_sources=()):
+    async def _play_track(self, player, track, ctx=None, *, failed_sources=(), failure_reason=None):
         """A successful PATCH only schedules audio; wait for Lavalink start/error events.
 
         Retry the same song on a different provider, never drain the playlist
@@ -1320,6 +1329,7 @@ class Music(commands.Cog):
                     pass
                 state['waiting'] = False
                 state['failed'].set()
+                failure_reason = state.get('failure_reason') or failure_reason
                 excluded.update(self._unavailable_sources(player))
                 excluded.add(source or search_source)
                 if search_source:
@@ -1337,7 +1347,7 @@ class Music(commands.Cog):
             if ended_attempt:
                 ended_attempt['exhausted'] = True
             german = guild_locale.language(getattr(getattr(player, 'guild', None), 'id', None)) == 'de'
-            blocked = 'youtube' in self._unavailable_sources(player)
+            blocked = failure_reason == 'login_required'
             text = ('YouTube verlangt auf diesem Hosting-Server eine Anmeldung. Für diesen Titel wurde keine andere vollständige Aufnahme gefunden. Ein autorisierter YouTube-/Musikzugang ist erforderlich; Spotify-Premium löst diese Sperre nicht.' if german else
                     'YouTube requires sign-in on this hosting server. No other full recording was found for this track. An authorized YouTube/music connection is required; Spotify Premium does not resolve this restriction.') if blocked else (
                     'Die Audioquelle konnte diesen Titel nicht starten. Es wurde keine abspielbare vollständige Alternative gefunden. Die Liste bleibt angehalten.' if german else
@@ -1363,14 +1373,16 @@ class Music(commands.Cog):
                 except discord.HTTPException:
                     pass
             return
-        self._note_source_failure(player, payload.track, getattr(payload, 'exception', {}))
         state = getattr(player, '_cloudtix_play_attempt', None)
         if state is None:
             player.autoplay = wavelink.AutoPlayMode.disabled
             player._cloudtix_playback_blocked = True
             return
-        if not self._same_attempt(state, payload.track):
+        if not self._same_attempt(state, payload.track) or state.get('exhausted'):
             return
+        reason = self._note_source_failure(player, payload.track, getattr(payload, 'exception', {}))
+        if reason:
+            state['failure_reason'] = reason
         player.autoplay = wavelink.AutoPlayMode.disabled
         player._cloudtix_playback_blocked = True
         state['failed'].set()
@@ -1384,7 +1396,8 @@ class Music(commands.Cog):
         except discord.HTTPException:
             pass
         source = getattr(state['track'], 'source', '')
-        await self._play_track(player, state['track'], state['ctx'], failed_sources=state['sources'] | {source})
+        await self._play_track(player, state['track'], state['ctx'], failed_sources=state['sources'] | {source},
+                               failure_reason=state.get('failure_reason'))
 
     async def search_tracks(self, query: str, player=None):
         """
@@ -1607,8 +1620,8 @@ class Music(commands.Cog):
 
         if not tracks:
             if not lavalink_config.legacy_mode() and 'youtube' in self._unavailable_sources(vc):
-                await self._music_notice(vc, ctx, 'YouTube verlangt eine Anmeldung. Für diese Suche wurde keine frei abspielbare vollständige Alternative gefunden.' if guild_locale.language(ctx.guild.id) == 'de' else
-                                         'YouTube requires sign-in. No freely playable full alternative was found for this search.')
+                await ctx.send(view=CV2('YouTube ist gerade ausgelastet. Versuche es in einer Minute erneut.' if guild_locale.language(ctx.guild.id) == 'de' else
+                                        'YouTube is currently rate limited. Try again in a minute.'))
             else:
                 await ctx.send(view=CV2("No results found."))
             return
