@@ -46,6 +46,7 @@
 
 import React from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { ChevronDown, Cookie, ShieldCheck } from "lucide-react";
 import { useSession } from "next-auth/react";
 
@@ -65,6 +66,7 @@ const OFFEN_SUFFIX = ":offen";
 
 export function CookieHinweis() {
   const { data: session } = useSession();
+  const graphite = usePathname() === "/new-homepage1173";
 
   // Zwei Zustände, nicht einer: `bereit` heißt „das Cookie ist
   // gelesen". Ohne diese Trennung blitzt das Fenster bei jedem Aufruf
@@ -225,7 +227,7 @@ export function CookieHinweis() {
 
   return (
     <div
-      className="fixed inset-0 z-[100] flex items-center justify-center p-4"
+      className={`fixed inset-0 z-[100] flex justify-center p-4 ${graphite ? "items-end sm:pb-8" : "items-center"}`}
       role="dialog"
       aria-modal="true"
       aria-labelledby="cookie-hinweis-titel"
@@ -241,11 +243,11 @@ export function CookieHinweis() {
 
       <div
         ref={fenster}
-        className="relative w-full max-w-lg rounded-3xl border border-slate-800 bg-[#151515] p-6 shadow-2xl shadow-black/60 sm:p-7"
+        className={`relative w-full rounded-3xl border p-6 shadow-2xl shadow-black/60 sm:p-7 ${graphite ? "max-h-[calc(100dvh_-_4rem)] max-w-[590px] overflow-y-auto border-white/20 bg-[#191919]" : "max-w-lg border-slate-800 bg-[#151515]"}`}
       >
         <div className="flex items-start gap-4">
-          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-indigo-500/20 bg-indigo-500/10">
-            <Cookie className="h-6 w-6 text-indigo-400" />
+          <div className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border ${graphite ? "border-white/15 bg-white/5 text-neutral-200" : "border-indigo-500/20 bg-indigo-500/10 text-indigo-400"}`}>
+            <Cookie className="h-6 w-6" />
           </div>
           <div className="min-w-0">
             <h2
@@ -332,7 +334,7 @@ export function CookieHinweis() {
             ref={knopf}
             type="button"
             onClick={bestaetigen}
-            className="rounded-xl bg-primary px-6 py-3 text-[14px] font-bold text-white transition-colors hover:bg-primary-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 focus-visible:ring-offset-2 focus-visible:ring-offset-[#131318]"
+            className={`px-6 py-3 text-[14px] font-bold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-[#131318] ${graphite ? "rounded-full bg-neutral-100 text-neutral-950 hover:bg-neutral-200 focus-visible:ring-neutral-300" : "rounded-xl bg-primary text-white hover:bg-primary-hover focus-visible:ring-indigo-400"}`}
           >
             Verstanden
           </button>

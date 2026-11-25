@@ -36,17 +36,19 @@ export function GlobalNavigation() {
   const copy = (de: string, en: string) => (language === "en" ? en : de);
   const [open, setOpen] = useState(false);
   const pathname = usePathname();
+  const isGraphite = pathname === "/new-homepage1173";
+  const isHomepage = pathname === "/" || isGraphite;
   const [active, setActive] = useState("");
   const anchor = useRef<HTMLDivElement>(null);
   const panel = useRef<HTMLDialogElement>(null);
   const links =
-    pathname === "/"
+    isHomepage
       ? [
           { href: "/dashboard", label: "Dashboard" },
-          { href: "/#cloudy", label: "Cloudy" },
-          { href: "/#setup", label: copy("Einrichtung", "Setup") },
-          { href: "/#premium", label: "Premium" },
-          { href: "/#faq", label: "FAQ" },
+          { href: `${pathname}#cloudy`, label: "Cloudy" },
+          { href: `${pathname}#setup`, label: copy("Einrichtung", "Setup") },
+          { href: `${pathname}#premium`, label: "Premium" },
+          { href: `${pathname}#faq`, label: "FAQ" },
         ]
       : !["/dashboard", "/konto", "/account"].some(prefix => pathname.startsWith(prefix)) ? [
           { href: "/docs", label: copy("Dokumentation", "Documentation") },
@@ -66,12 +68,12 @@ export function GlobalNavigation() {
           { href: "/konto", label: copy("Profil", "Profile") },
         ];
 
-  const menuLinks = pathname === "/" ? [
-    { href: "/#features", label: "Features" },
-    { href: "/#cloudy", label: "Cloudy" },
-    { href: "/#setup", label: copy("Einrichtung", "Setup") },
-    { href: "/#premium", label: "Premium" },
-    { href: "/#faq", label: "FAQ" },
+  const menuLinks = isHomepage ? [
+    { href: `${pathname}#features`, label: "Features" },
+    { href: `${pathname}#cloudy`, label: "Cloudy" },
+    { href: `${pathname}#setup`, label: copy("Einrichtung", "Setup") },
+    { href: `${pathname}#premium`, label: "Premium" },
+    { href: `${pathname}#faq`, label: "FAQ" },
     { href: "/growth", label: copy("Wachstum", "Growth") },
     { href: "/docs", label: copy("Dokumentation", "Documentation") },
     { href: "/commands", label: copy("Befehle", "Commands") },
@@ -152,6 +154,7 @@ export function GlobalNavigation() {
         <nav
           className={styles.bar}
           data-dashboard={String(pathname.startsWith("/dashboard"))}
+          data-graphite={isGraphite || undefined}
           data-public-nav
           data-show-login={String(showLogin)}
           aria-label={copy("Hauptnavigation", "Main navigation")}
@@ -170,7 +173,7 @@ export function GlobalNavigation() {
               <ThemeToggle embedded compact />
             </div>
             <div className={styles.language}>
-              <LanguageSwitcher compactLabel />
+              <LanguageSwitcher compactLabel graphite={isGraphite} />
             </div>
             {signedIn && session?.user && (
               <Link

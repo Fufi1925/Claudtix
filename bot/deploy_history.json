@@ -1,6 +1,12 @@
 {
  "commits": [
   {
+   "commit": "ca715ce0e0e2adb3e117a899148a769e4bc48598",
+   "at": "1795557134",
+   "subject": "Bei Musiksuchen ein passendes alternatives YouTube-Video prüfen",
+   "body": "Schlägt das zuerst ausgewählte YouTube-Video fehl, prüft der Bot bei\neiner Titelsuche einmal ein anderes Video. Der Abgleich verlangt\npassenden Titel, Künstler und ähnliche Länge und schließt das bereits\nfehlgeschlagene Video und Cover aus. Direkte Links verwenden diesen\nzusätzlichen Suchpfad nicht. Die Meldung beschreibt gemischte\nClientfehler genauer. Die Anleitung dokumentiert den offenen\nSoundCloud-Formatfehler. 37 Tests und 7 Untertests bestanden.\n\n```diff\n- Ein fehlgeschlagenes Video konnte bei der Titelsuche nur noch über eine andere Quelle ersetzt werden.\n+ Bei Titelsuchen prüft der Bot auch einmal ein anderes, passendes YouTube-Video.\n+ Die Fehleranzeige unterscheidet ein nicht abspielbares Video von der Anmeldeanforderung eines einzelnen Clients.\n```"
+  },
+  {
    "commit": "53d9d45291a2b109412fb07f0ea0ac528eb6137a",
    "at": "1795556128",
    "subject": "Musikbot nach Fehlern einzelner Titel weiter suchen lassen",

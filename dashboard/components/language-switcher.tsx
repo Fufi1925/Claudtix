@@ -1,8 +1,8 @@
 "use client";
 
-import React, { useState, useRef } from "react";
+import React, { useId, useState, useRef } from "react";
 import { useLanguage } from "@/lib/i18n/LanguageContext";
-import { ChevronDown } from "lucide-react";
+import { Check, ChevronDown, X } from "lucide-react";
 import { PopoverLayer } from "@/components/ui/popover-layer";
 
 /**
@@ -58,13 +58,18 @@ function LanguageFlag({ code }: { code: "de" | "en" }) {
 export function LanguageSwitcher({
   compactLabel = false,
   inline = false,
+  graphite = false,
 }: {
   compactLabel?: boolean;
   inline?: boolean;
+  graphite?: boolean;
 }) {
   const { language, setLanguage, t } = useLanguage();
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
+  const dialog = useRef<HTMLDialogElement>(null);
+  const titleId = useId();
+  const english = language === "en";
 
   const aktuell = SPRACHEN.find((s) => s.code === language) ?? SPRACHEN[0];
 
@@ -83,12 +88,15 @@ export function LanguageSwitcher({
     <div className="relative" ref={ref}>
       <button
         type="button"
-        onClick={() => setOpen(!open)}
+        onClick={() => {
+          if (graphite) dialog.current?.showModal();
+          else setOpen(!open);
+        }}
         className="flex h-10 items-center gap-2 rounded-2xl border border-white/[.08] bg-white/[.045] px-2.5 text-sm font-medium text-slate-300 transition-all hover:bg-white/[.09] hover:text-white"
         title={t("language")}
         aria-label={t("language")}
-        aria-haspopup="true"
-        aria-expanded={open}
+        aria-haspopup={graphite ? "dialog" : "true"}
+        aria-expanded={graphite ? undefined : open}
       >
         {/* Flagge zuerst — sie sagt die Sprache auch ohne Text. */}
         <LanguageFlag code={aktuell.code} />
@@ -103,41 +111,74 @@ export function LanguageSwitcher({
         />
       </button>
 
-      <PopoverLayer
-        anchor={ref}
-        open={open}
-        onClose={() => setOpen(false)}
-        align="end"
-        width={190}
-        minHeight={0}
-        maxHeight={200}
-        className="overflow-hidden rounded-[20px] border border-white/[.1] bg-[#0d0d0d]/94 p-1.5 shadow-[0_24px_70px_rgba(0,0,0,.62)] backdrop-blur-3xl"
-      >
-        {SPRACHEN.map((sprache) => (
-          <button
-            type="button"
-            key={sprache.code}
-            onClick={() => {
-              setLanguage(sprache.code);
-              setOpen(false);
-            }}
-            className={`flex w-full items-center gap-3 rounded-xl border px-3 py-2.5 text-sm transition-colors ${
-              language === sprache.code
-                ? "border-blue-400/20 bg-blue-500/10 text-blue-300"
-                : "border-transparent text-slate-300 hover:bg-white/[.06] hover:text-white"
-            }`}
-          >
-            {/* Flagge vor dem Namen — in der Liste wie im Knopf. */}
-            <LanguageFlag code={sprache.code} />
-            <span data-no-translate className="font-medium">
-              {sprache.name}
-            </span>
-            {language === sprache.code && (
-              <span className="ml-auto text-blue-400">✓</span>
-            )}
-          </button>
-        ))}
-      </PopoverLayer>
+      {graphite ? (
+        <dialog
+          ref={dialog}
+          aria-labelledby={titleId}
+          className="m-auto w-[min(580px,calc(100vw_-_2rem))] max-h-[calc(100dvh_-_2rem)] overflow-y-auto rounded-[26px] border border-neutral-600 bg-neutral-900 p-5 text-white shadow-xl backdrop:bg-black/70 backdrop:backdrop-blur-md sm:p-8"
+        >
+          <div className="flex items-start justify-between gap-4">
+            <div>
+              <h2 id={titleId} className="text-2xl font-semibold tracking-tight">{english ? "Website language" : "Sprache der Website"}</h2>
+              <p className="mt-2 text-sm text-neutral-300">{english ? "Choose a language for CloudTIX." : "Wähle deine Sprache für CloudTIX."}</p>
+            </div>
+            <button type="button" onClick={() => dialog.current?.close()} aria-label={english ? "Close" : "Schließen"}
+              className="grid size-11 shrink-0 place-items-center rounded-full bg-neutral-800 hover:bg-neutral-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-white">
+              <X size={18} aria-hidden="true" />
+            </button>
+          </div>
+          <div className="mt-6 grid gap-2 sm:grid-cols-2">
+            {SPRACHEN.map(sprache => (
+              <button type="button" key={sprache.code} aria-pressed={language === sprache.code}
+                onClick={() => { setLanguage(sprache.code); dialog.current?.close(); }}
+                className="flex min-h-16 items-center gap-3 rounded-2xl border border-neutral-700 bg-neutral-800 px-4 text-left hover:bg-neutral-700 aria-pressed:border-neutral-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-white">
+                <LanguageFlag code={sprache.code} />
+                <span className="flex min-w-0 flex-1 flex-col" data-no-translate>
+                  <strong className="text-sm">{sprache.name}</strong>
+                  <span className="mt-0.5 text-xs uppercase text-neutral-300">{sprache.code}</span>
+                </span>
+                {language === sprache.code && <Check size={16} aria-hidden="true" />}
+              </button>
+            ))}
+          </div>
+        </dialog>
+      ) : (
+        <PopoverLayer
+          anchor={ref}
+          open={open}
+          onClose={() => setOpen(false)}
+          align="end"
+          width={190}
+          minHeight={0}
+          maxHeight={200}
+          className="overflow-hidden rounded-[20px] border border-white/[.1] bg-[#0d0d0d]/94 p-1.5 shadow-[0_24px_70px_rgba(0,0,0,.62)] backdrop-blur-3xl"
+        >
+          {SPRACHEN.map((sprache) => (
+            <button
+              type="button"
+              key={sprache.code}
+              onClick={() => {
+                setLanguage(sprache.code);
+                setOpen(false);
+              }}
+              className={`flex w-full items-center gap-3 rounded-xl border px-3 py-2.5 text-sm transition-colors ${
+                language === sprache.code
+                  ? "border-blue-400/20 bg-blue-500/10 text-blue-300"
+                  : "border-transparent text-slate-300 hover:bg-white/[.06] hover:text-white"
+              }`}
+            >
+              {/* Flagge vor dem Namen — in der Liste wie im Knopf. */}
+              <LanguageFlag code={sprache.code} />
+              <span data-no-translate className="font-medium">
+                {sprache.name}
+              </span>
+              {language === sprache.code && (
+                <span className="ml-auto text-blue-400">✓</span>
+              )}
+            </button>
+          ))}
+        </PopoverLayer>
+      )}
     </div>
   );
 }
