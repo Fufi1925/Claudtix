@@ -229,3 +229,50 @@ test('a known ban still refuses consent and a real revocation still removes acce
     assert.equal(token.sessionRevoked, true); assert.equal(token.accessToken, undefined);
   } finally { global.fetch = savedFetch; }
 });
+
+test('Discord login opens Discord only, keeps the target and reports a temporary outage', async () => {
+  const { startDashboardDiscordSignIn } = require('../lib/dashboard-discord-signin.ts');
+  const origin = 'https://dashboard.example.test';
+  const previousFetch = global.fetch;
+  try {
+    for (const [status, data, expected] of [
+      [200, { url: 'https://discord.com/api/oauth2/authorize?response_type=code' }, 'authorize'],
+      [503, { code: 'security_unavailable' }, 'unavailable'],
+      [403, { firewall: true }, 'failed'],
+      [200, { url: origin + '/auth/success' }, 'failed'],
+      [200, { url: 'https://discord.com.example.test/api/oauth2/authorize' }, 'failed'],
+      [200, {}, 'failed'],
+    ]) {
+      const requests = [];
+      global.fetch = async (url, options) => {
+        requests.push({ url, options });
+        return url === '/api/auth/csrf'
+          ? Response.json({ csrfToken: 'synthetic-csrf' })
+          : Response.json(data, { status });
+      };
+      const result = await startDashboardDiscordSignIn('/dashboard/guild/123?tab=settings', origin, false);
+      assert.equal(result.kind, expected);
+      assert.equal(requests.length, 2);
+      const { url, options } = requests[1];
+      assert.equal(new URL(url, origin).searchParams.get('scope'), 'identify guilds');
+      assert.equal(options.body.get('csrfToken'), 'synthetic-csrf');
+      assert.equal(options.body.get('callbackUrl'), '/auth/success?next=%2Fdashboard%2Fguild%2F123%3Ftab%3Dsettings');
+    }
+  } finally { global.fetch = previousFetch; }
+});
+
+test('Discord sign-in waits for the firewall and requires a positive decision', async () => {
+  const origin = 'https://dashboard.example.test';
+  const { middleware } = load(crypto.randomBytes(32).toString('hex'), origin, true);
+  const previousFetch = global.fetch;
+  try {
+    for (const [verdict, expected] of [[true, 200], [false, 403], [null, 503]]) {
+      global.fetch = async () => verdict === null
+        ? Response.json({}, { status: 503 })
+        : Response.json({ allowed: verdict });
+      const response = await middleware(new NextRequest(origin + '/api/auth/signin/discord', { method: 'POST' }));
+      assert.equal(response.status, expected);
+      assert.equal(response.headers.get('x-middleware-next'), verdict === true ? '1' : null);
+    }
+  } finally { global.fetch = previousFetch; }
+});

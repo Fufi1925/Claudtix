@@ -275,8 +275,9 @@ async function firewallGate(request: NextRequest): Promise<NextResponse | null> 
     const headers: Record<string,string> = { "Content-Type": "application/json", Authorization: `Bearer ${key}`, "X-Firewall-Client-IP": ip };
     const body = JSON.stringify({ ip, method: request.method, path, user_agent: request.headers.get("user-agent") || "", country, actor_id: actorId, actor_is_owner: ownerIds.includes(actorId) });
     headers["X-Cloudtix-Actor"] = await signedActorHeader(url, "POST", "service", false, headers, body, "oauth");
+    const isDiscordSignIn = path === "/api/auth/signin/discord" && request.method === "POST";
     const response = await backendFetch(`${API_BASE_URL}/firewall/check`, {
-      method: "POST", cache: "no-store", signal: AbortSignal.timeout(1500),
+      method: "POST", cache: "no-store", signal: AbortSignal.timeout(isDiscordSignIn ? 5000 : 1500),
       headers, body,
     });
     if (!response.ok) return unavailable();

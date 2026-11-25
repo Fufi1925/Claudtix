@@ -1,6 +1,12 @@
 {
  "commits": [
   {
+   "commit": "6dcddeadef51383233f59e9cea84a0a6d5fbfd54",
+   "at": "1795625017",
+   "subject": "CloudTIX-Designvorschau als durchgängige Website und Dashboard erneuern",
+   "body": "Unter /new-homepage1173 führt eine eigene Navigation durch Startseite,\nLogin-Ansicht, Serverauswahl, Dashboard und Fehlerformular. Das Dashboard\nzeigt Beispieldaten und bietet eine Modulsuche, umschaltbare Diagramme,\nlokale Modulschalter sowie Beispielantworten von Cloudy. Das Testformular\nüberträgt keine Meldungen. Der Cookie-Hinweis behält seine bestehende\nFunktion und kann in der Vorschau erneut geöffnet werden. Das Sprachmenü\nverwendet die beiden vorhandenen Sprachen. Der normale Webauftritt und\ndas echte Dashboard behalten ihre bisherigen Oberflächen.\n\nGeprüft: Produktionsbuild, Preflight-Tests und Chromium bei 1440 und\n390 Pixeln. Getestet wurden Cookie-Dialog mit lokaler Testantwort,\nSprachwechsel, Serverauswahl, Diagrammzeiträume, Modulsuche und -schalter,\nAssistent, Fehlerformular, Browser-Zurück und die reguläre Startseite.\n\n```diff\n- Die bisherige Vorschau zeigte vor allem eine Variante der Startseite.\n+ /new-homepage1173 zeigt eine eigene Startseite sowie eine interaktive Dashboard-Vorschau mit Beispieldaten.\n+ Cookie- und Sprachdialog sowie Fehlerformular sind in der Vorschau erreichbar.\n```"
+  },
+  {
    "commit": "2fca14efde0a4aa4ded915f10da0a20e7b34491a",
    "at": "1795623984",
    "subject": "Graphit-Startseite unter /new-homepage1173 zur Vorschau bereitstellen",

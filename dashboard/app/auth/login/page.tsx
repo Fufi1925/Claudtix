@@ -2,14 +2,14 @@
 
 import { Suspense, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
-import { signIn, useSession } from "next-auth/react";
+import { useSearchParams } from "next/navigation";
+import { useSession } from "next-auth/react";
 import { ArrowLeft, ArrowRight, Check, Info, ShieldCheck } from "lucide-react";
 import { BRAND, BRAND_LOGO, brandAsset } from "@/lib/brand";
 import { useLanguage } from "@/lib/i18n/LanguageContext";
-import { loginCallbackUrl, loginDestination } from "@/lib/auth-navigation";
+import { loginDestination } from "@/lib/auth-navigation";
 import { AuthStatusGlyph } from "@/components/auth-status-glyph";
-import { DISCORD_USER_SCOPES, DISCORD_EXTENDED_SCOPES } from "@/lib/discord-oauth";
+import { startDashboardDiscordSignIn } from "@/lib/dashboard-discord-signin";
 import styles from "./login.module.css";
 
 function DiscordIcon() {
@@ -17,12 +17,12 @@ function DiscordIcon() {
 }
 
 function LoginPanel() {
-  const router = useRouter();
   const params = useSearchParams();
   const { data: session, status } = useSession();
   const { language } = useLanguage();
   const [extendedConsent, setExtendedConsent] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [loginError, setLoginError] = useState<"unavailable" | "failed" | null>(null);
   const verified = status === "authenticated" && Boolean(session?.user?.id && session.hasDiscordToken && !session.revoked);
   const submitting = useRef(false);
   const requested = params.get("next") || params.get("callbackUrl");
@@ -54,14 +54,19 @@ function LoginPanel() {
     if (submitting.current || status === "loading") return;
     submitting.current = true;
     setBusy(true);
-    const target = destination();
+    setLoginError(null);
     try {
-      await signIn("discord", { callbackUrl: loginCallbackUrl(target, window.location.origin) }, { scope: extendedConsent ? DISCORD_EXTENDED_SCOPES : DISCORD_USER_SCOPES });
+      const result = await startDashboardDiscordSignIn(destination(), window.location.origin, extendedConsent);
+      if (result.kind === "authorize") {
+        window.location.assign(result.url);
+        return;
+      }
+      setLoginError(result.kind);
     } catch {
-      submitting.current = false;
-      setBusy(false);
-      router.replace(`/auth/error?error=OAuthSignin&next=${encodeURIComponent(target)}`);
+      setLoginError("failed");
     }
+    submitting.current = false;
+    setBusy(false);
   };
 
   return (
@@ -96,6 +101,13 @@ function LoginPanel() {
           <span>{copy("Mit Discord fortfahren", "Continue with Discord")}</span>
           {(busy || status === "loading" || verified) && <AuthStatusGlyph success={verified} compact />}
         </button>
+        {loginError && (
+          <p role="alert" className={styles.description}>
+            {loginError === "unavailable"
+              ? copy("Die Sicherheitsprüfung ist gerade nicht erreichbar. Warte kurz und versuche es erneut.", "The security check is temporarily unavailable. Wait a moment and try again.")
+              : copy("Die Discord-Anmeldung konnte nicht geöffnet werden. Bitte versuche es erneut.", "Discord sign-in could not open. Please try again.")}
+          </p>
+        )}
         <p className={styles.label}>{copy("INFORMATIONEN", "INFORMATION")}</p>
         <div className={styles.info}><Info size={17} /><p>{copy("Die Anmeldung erfolgt sicher über Discord. Es gelten unsere ", "Sign in securely through Discord. Our ")}<Link href="/terms" target="_blank" rel="noopener noreferrer">{copy("Nutzungsbedingungen", "Terms of Service")}</Link>{copy(". Wie wir deine Daten verarbeiten, erfährst du in der ", " apply. Read about how we process your data in our ")}<Link href="/privacy" target="_blank" rel="noopener noreferrer">{copy("Datenschutzerklärung", "Privacy Policy")}</Link>.</p></div>
         <p className={styles.secure}><ShieldCheck size={13} />{copy("Dein Passwort bleibt bei Discord.", "Your password stays with Discord.")}</p>
