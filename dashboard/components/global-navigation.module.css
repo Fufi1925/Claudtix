@@ -32,19 +32,6 @@
   font-weight: 750;
   letter-spacing: -0.04em;
 }
-.bar[data-graphite] {
-  background: #151515f5;
-  border-color: #323232;
-}
-.bar[data-graphite] .invite {
-  background: #f1f1f1;
-  border-color: #f1f1f1;
-  color: #111;
-}
-.bar[data-graphite] .invite:hover {
-  background: #d9d9d9;
-  border-color: #d9d9d9;
-}
 .brand img {
   width: 32px;
   height: 32px;

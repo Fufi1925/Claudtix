@@ -1,6 +1,12 @@
 {
  "commits": [
   {
+   "commit": "2fca14efde0a4aa4ded915f10da0a20e7b34491a",
+   "at": "1795623984",
+   "subject": "Graphit-Startseite unter /new-homepage1173 zur Vorschau bereitstellen",
+   "body": "Die Vorschau verwendet die vorhandenen öffentlichen Inhalte mit einem\nzweispaltigen Einstieg auf Desktop, eigener Navigation und den überarbeiteten\nCookie- und Sprachdialogen. Die Navigation verlinkt auf Abschnitte der\nVorschau und die Seite setzt noindex. Die reguläre Startseite und das\nNutzer-Dashboard verwenden weiter ihren bisherigen Stand.\n\nLokal geprüft: Next.js-Produktionsbuild, Vercel-Preflight-Tests und Chromium\nmit 1440 und 390 Pixeln. Beide Routen, Vorschau-Metadaten, CSS-Begrenzung\nund Cookie-Dialog mit lokaler Testantwort geprüft. Auf Desktop auch\nSprachwechsel, Escape und Cloudy-Abschnitt getestet.\n\n```diff\n- CloudTIX hatte eine reguläre Startseite ohne getrennte Graphit-Vorschau.\n+ /new-homepage1173 zeigt die Graphit-Startseite mit überarbeiteten Dialogen.\n+ Die bisherige Startseite ist weiterhin über / erreichbar.\n```"
+  },
+  {
    "commit": "ca715ce0e0e2adb3e117a899148a769e4bc48598",
    "at": "1795557134",
    "subject": "Bei Musiksuchen ein passendes alternatives YouTube-Video prüfen",

@@ -64,7 +64,7 @@ import {
 /** Was im Cookie steht, wenn eine Bestätigung noch nicht angekommen ist. */
 const OFFEN_SUFFIX = ":offen";
 
-export function CookieHinweis() {
+export function CookieHinweis({ showRequest = 0 }: { showRequest?: number } = {}) {
   const { data: session } = useSession();
   const graphite = usePathname() === "/new-homepage1173";
 
@@ -77,6 +77,13 @@ export function CookieHinweis() {
 
   const fenster = React.useRef<HTMLDivElement>(null);
   const knopf = React.useRef<HTMLButtonElement>(null);
+
+  React.useEffect(() => {
+    if (showRequest > 0) {
+      setDetails(false);
+      setOffen(true);
+    }
+  }, [showRequest]);
 
   /**
    * Den Nachweis abschicken.
@@ -254,7 +261,7 @@ export function CookieHinweis() {
               id="cookie-hinweis-titel"
               className="text-lg font-bold text-white"
             >
-              Nur technisch notwendige Cookies
+              {graphite ? "Cookie-Einstellungen" : "Nur technisch notwendige Cookies"}
             </h2>
             <p
               id="cookie-hinweis-text"

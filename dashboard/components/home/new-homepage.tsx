@@ -1010,7 +1010,7 @@ function LiveNumbers({ copy, language }: { copy: Copy; language: string }) {
   );
 }
 
-export function NewHomepage({ graphite = false }: { graphite?: boolean } = {}) {
+export function NewHomepage() {
   const { language } = useLanguage();
   const copy: Copy = (de, en) => (language === "en" ? en : de);
   const root = useRef<HTMLElement>(null);
@@ -1082,7 +1082,6 @@ export function NewHomepage({ graphite = false }: { graphite?: boolean } = {}) {
       ref={root}
       className={`${styles.home} theme-filter-reset`}
       data-new-homepage
-      data-graphite={graphite || undefined}
       data-theme-fixed="dark"
       data-no-translate
     >

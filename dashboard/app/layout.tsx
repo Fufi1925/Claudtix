@@ -32,6 +32,7 @@ import "@/components/ui/interaction-motion.css";
 
 import { Toaster } from "@/components/ui/sonner";
 import { CoinsProvider } from "@/components/coins/coins-provider";
+import { OutsideDesignPreview } from "@/components/outside-design-preview";
 import { GlobalNavigation } from "@/components/global-navigation";
 import { AuthProvider } from "@/components/auth-provider";
 import { AccountAccentProvider } from "@/components/account-accent-provider";
@@ -166,13 +167,12 @@ export default async function RootLayout({
             <LanguageProvider initialLanguage={language}>
               <CloudyProvider>
                 <CoinsProvider>
-                  <GlobalNavigation />
+                  <OutsideDesignPreview><GlobalNavigation /></OutsideDesignPreview>
                   <PublicWebsiteSurface>
                     {children}
-                    <PublicFooter
-                      supportInvite={SUPPORT_INVITE}
-                      email={footerEmail}
-                    />
+                    <OutsideDesignPreview>
+                      <PublicFooter supportInvite={SUPPORT_INVITE} email={footerEmail} />
+                    </OutsideDesignPreview>
                   </PublicWebsiteSurface>
                   <Toaster position="top-right" richColors closeButton />
                   {/* Globale Hinweise bleiben während der wichtigen
@@ -180,10 +180,12 @@ export default async function RootLayout({
                   ins Dashboard dürfen Cookie-, Premium- und Supportdialoge
                   erscheinen. Innerhalb des AuthProviders, weil sie die Sitzung
                   des angemeldeten Discord-Kontos benötigen. */}
-                  <GlobalPopups />
-                  <ThemeToggle />
-                  <SeasonDock />
-                  <BugReportButton supportInvite={SUPPORT_INVITE} />
+                  <OutsideDesignPreview>
+                    <GlobalPopups />
+                    <ThemeToggle />
+                    <SeasonDock />
+                    <BugReportButton supportInvite={SUPPORT_INVITE} />
+                  </OutsideDesignPreview>
                 </CoinsProvider>
               </CloudyProvider>
             </LanguageProvider>
