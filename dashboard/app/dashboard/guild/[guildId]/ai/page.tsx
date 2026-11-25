@@ -108,22 +108,22 @@ export default function DashboardAiPage(props: { params: Promise<{ guildId: stri
   };
 
   if (!accessChecked) {
-    return <div className="grid min-h-[420px] place-items-center"><Loader2 className="h-6 w-6 animate-spin text-violet-400" /></div>;
+    return <div className="grid min-h-[420px] place-items-center"><Loader2 className="h-6 w-6 animate-spin text-neutral-300" /></div>;
   }
 
   return (
-    <div className="mx-auto max-w-5xl overflow-hidden rounded-3xl border border-white/[.08] cloudtix-workspace-card bg-[#121212]">
+    <div className="mx-auto max-w-3xl overflow-hidden rounded-[28px] border border-white/15 cloudtix-workspace-card bg-[#191919]">
       <header className="flex items-center gap-3 border-b border-white/[.07] px-5 py-4">
-        <span className="grid h-10 w-10 place-items-center rounded-xl bg-violet-500/15 text-violet-300"><Sparkles className="h-5 w-5" /></span>
+        <span className="grid h-10 w-10 place-items-center rounded-xl bg-white/10 text-neutral-200"><Sparkles className="h-5 w-5" /></span>
         <DashboardHeadingContent><div><h1 className="font-black text-white">CloudTIX Dashboard KI</h1><p className="text-xs text-slate-500">Nur Dashboard-Einstellungen dieses Servers · GroqCloud · Änderungen mit Bestätigung</p></div></DashboardHeadingContent>
         <span className="ml-auto hidden items-center gap-1.5 text-[10px] font-bold uppercase text-emerald-400 sm:flex"><ShieldCheck className="h-4 w-4" /> Servergebunden</span>
       </header>
 
-      <div className="min-h-[460px] space-y-5 p-5 sm:p-7">
+      <div className="min-h-[350px] space-y-5 p-5 sm:p-7">
         {messages.map((message, index) => (
           <div key={index} className={`flex gap-3 ${message.role === "user" ? "justify-end" : "justify-start"}`}>
-            {message.role === "assistant" && <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-violet-500/15 text-violet-300"><Bot className="h-4 w-4" /></span>}
-            <div className={`max-w-[82%] rounded-2xl px-4 py-3 text-sm leading-6 ${message.role === "user" ? "bg-blue-500 text-white" : "border border-white/[.07] bg-white/[.035] text-slate-200"}`}>{message.content}</div>
+            {message.role === "assistant" && <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-white/10 text-neutral-200"><Bot className="h-4 w-4" /></span>}
+            <div className={`max-w-[82%] rounded-2xl px-4 py-3 text-sm leading-6 ${message.role === "user" ? "bg-neutral-200 text-neutral-900" : "border border-white/[.07] bg-white/[.035] text-slate-200"}`}>{message.content}</div>
           </div>
         ))}
         {busy && !plan && <div className="flex items-center gap-2 text-sm text-slate-500"><Loader2 className="h-4 w-4 animate-spin" /> Einstellungen werden sicher geplant …</div>}

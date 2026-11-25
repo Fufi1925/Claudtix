@@ -2447,3 +2447,18 @@
     opacity: 1;
   }
 }
+
+/* CloudTIX landing composition */
+.hero .heroContent > p { color: #bebebe; }
+.hero .primary, .hero .secondary { border-radius: 100px; font-size: 14px; min-height: 50px; }
+.hero .heroVisual { background: radial-gradient(ellipse at 52% 40%, #272727, #111 66%); border: 1px solid #303030; border-radius: 30px; overflow: hidden; }
+.hero .heroLogo { top: 30px; }
+@media (min-width: 960px) {
+  .home .hero { display: grid; grid-template-columns: minmax(0, 1.06fr) minmax(0, .94fr); align-items: center; gap: clamp(24px, 5vw, 78px); min-height: 660px; padding: 86px max(5vw, calc((100vw - 1380px) / 2)) 72px; text-align: left; }
+  .hero .heroContent { min-width: 0; }
+  .hero .heroContent h1 { font-size: clamp(57px, 6.4vw, 96px); text-wrap: initial; line-height: .97; }
+  .hero .heroContent > p { margin-inline: 0; }
+  .hero .heroActions, .hero .heroFootnote { justify-content: flex-start; }
+  .hero .heroVisual { min-width: 0; width: 100%; height: 360px; margin-top: 0; }
+  .hero .heroWordmark { font-size: clamp(58px, 8vw, 128px); }
+}

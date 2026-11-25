@@ -131,3 +131,26 @@ body:has([data-user-dashboard="true"]) .ct-user-popover { font-family:"CloudTIX 
  .ct-user-dashboard.ct-user-dashboard .cloudtix-workspace-stat:last-child > strong{font-size:20px}
  .ct-user-dashboard.ct-user-dashboard .ct-server-tile{padding:20px}
 }
+
+html[data-theme="dark"] .ct-user-dashboard.ct-user-dashboard {
+  --user-page: #101011;
+  --user-sidebar: #151516;
+  --user-card: #1a1a1b;
+  --user-raised: #272728;
+  --user-line: #373738;
+  --user-chart-accent: #d4d4d4;
+}
+.ct-user-dashboard.ct-user-dashboard .dashboard-topbar.dashboard-topbar { border-radius: 24px; }
+.ct-user-dashboard.ct-user-dashboard :is(.mono-search,.cloudtix-workspace-nav-search,.ct-server-search) { border-radius: 24px; }
+.ct-user-dashboard.ct-user-dashboard :is(.mono-selected,.ct-workspace-nav-row[data-active="true"]) { background: var(--user-raised); box-shadow: inset 2px 0 var(--user-secondary); }
+.ct-user-dashboard.ct-user-dashboard .ct-server-grid { grid-template-columns: repeat(auto-fit,minmax(min(100%,209px),1fr)); gap: 12px; }
+.ct-user-dashboard.ct-user-dashboard .ct-server-tile { min-height: 90px; padding: 16px; border-radius: 17px; }
+.ct-user-dashboard.ct-user-dashboard .ct-server-avatar :is(img,b) { width: 46px; height: 46px; border-radius: 12px; }
+.ct-user-dashboard.ct-user-dashboard .ct-server-divider { display: flex; align-items: center; gap: 12px; }
+.ct-user-dashboard.ct-user-dashboard .ct-server-divider::after { content: ""; height: 1px; flex: 1; background: var(--user-line); }
+.ct-user-dashboard.ct-user-dashboard .cloudtix-workspace-server-overview :is(.ct-overview-card,.cloudtix-workspace-stat) { border-radius: 22px; }
+@media (min-width: 1150px) {
+  .ct-user-dashboard.ct-user-dashboard .ct-server-grid { grid-template-columns: repeat(4,minmax(0,1fr)); }
+  .ct-user-dashboard.ct-user-dashboard .ct-overview-activity { grid-template-columns: minmax(0,1.12fr) minmax(0,.88fr); }
+  .ct-user-dashboard.ct-user-dashboard .ct-tab-heading:has(+ .ct-tab-content .ct-server-page) h1 { font-size: clamp(45px,6vw,76px); line-height: 1; }
+}

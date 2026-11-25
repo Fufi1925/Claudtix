@@ -384,3 +384,10 @@
   .drawer a, .drawer button, .drawer svg { transition: none; }
   .drawerClose:hover, .drawerActions > a:hover, .drawerLinks > a:hover > svg { transform: none; }
 }
+
+/* Shared public navigation */
+.header .bar { border-radius: 100px; border-color: #ffffff29; box-shadow: 0 12px 40px #0005; }
+.bar .invite, .bar .login { border-radius: 100px; }
+@media (max-width: 479px) {
+  .header .bar { border-radius: 22px; }
+}

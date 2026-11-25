@@ -43,3 +43,15 @@
 @media (max-width: 760px) { .page { padding: 112px 22px 35px; } .layout { max-width: 440px; grid-template-columns: 1fr; gap: 30px; } .wordmark { margin-bottom: 25px; } .intro h1 { font-size: 38px; } .introDescription { margin-top: 15px; } .artwork, .features { display: none; } .card { padding: 28px; } }
 @media (max-width: 520px) { .topbar { top: 18px; left: 18px; right: 18px; gap: 12px; } .back { font-size: 11px; } .page { padding-inline: 18px; } .card { padding: 25px; border-radius: 18px; } .card h2 { font-size: 26px; } }
 @media (prefers-reduced-motion: reduce) { .continue { transition: none; } }
+
+.page { background: radial-gradient(ellipse at 50% 85%, #242424 0%, #101010 45%, #0a0a0a 100%); padding: 104px 20px 48px; }
+.page .layout { grid-template-columns: minmax(0, 1fr); width: min(100%, 490px); }
+.page .card { border-radius: 30px; background: #171717; padding: clamp(22px, 5vw, 40px); box-shadow: 0 24px 85px #0007; }
+.page .logo { margin-inline: auto; border-radius: 50%; width: 60px; height: 60px; }
+.page .logo img { width: 42px; height: 42px; object-fit: contain; border-radius: 50%; }
+.card > :is(h1,h2,.eyebrow) { text-align: center; }
+.card > p.description { text-align: center; }
+.page .continue { border-radius: 100px; }
+.page .info { margin-top: 12px; padding: 13px; border: 1px solid #363636; border-radius: 14px; color: #bdbdbd; }
+
+.page .card h1 { margin: 13px 0 0; font-size: 32px; line-height: 1.15; font-weight: 650; letter-spacing: -.045em; }

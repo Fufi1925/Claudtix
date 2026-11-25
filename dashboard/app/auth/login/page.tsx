@@ -4,8 +4,8 @@ import { Suspense, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { signIn, useSession } from "next-auth/react";
-import { ArrowLeft, ArrowRight, Check, Info, ShieldCheck } from "lucide-react";
-import { BRAND, BRAND_LOGO, brandAsset } from "@/lib/brand";
+import { ArrowLeft, ArrowRight, Info, ShieldCheck } from "lucide-react";
+import { BRAND_LOGO } from "@/lib/brand";
 import { useLanguage } from "@/lib/i18n/LanguageContext";
 import { loginCallbackUrl, loginDestination } from "@/lib/auth-navigation";
 import { AuthStatusGlyph } from "@/components/auth-status-glyph";
@@ -70,18 +70,10 @@ function LoginPanel() {
         <Link href="/" className={styles.back}><ArrowLeft size={15} />{copy("Zur Startseite", "Back to home")}</Link>
       </div>
       <div className={styles.layout} data-no-translate>
-      <section className={styles.intro} aria-labelledby="workspace-title">
-        <div className={styles.wordmark}><img src={BRAND_LOGO} alt="" width={38} height={38} />{BRAND}<span>WORKSPACE</span></div>
-        <p className={styles.eyebrow}>{copy("ALLES FÜR DEINE COMMUNITY", "EVERYTHING FOR YOUR COMMUNITY")}</p>
-        <h1 id="workspace-title">{copy("Deine Community.", "Your community.")}<br /><span>{copy("Dein Überblick.", "Your workspace.")}</span></h1>
-        <p className={styles.introDescription}>{copy("Von der ersten Begrüßung bis zum letzten Support-Ticket. Gestalte deinen Server mit CloudTIX an einem Ort.", "From the first welcome to the latest support ticket. Shape your server with CloudTIX in one place.")}</p>
-        <div className={styles.artwork}><img src={brandAsset("cloudtix_pf weiß.gif")} alt="" width={1000} height={400} /></div>
-        <div className={styles.features}>{[copy("Server verwalten", "Manage servers"), copy("Community gestalten", "Build your community"), copy("Schutz einrichten", "Set up protection")].map(label => <span key={label}><Check size={13} />{label}</span>)}</div>
-      </section>
       <section className={styles.card} aria-labelledby="login-title">
-        <div className={styles.logo}><ShieldCheck size={24} /></div>
+        <div className={styles.logo}><img src={BRAND_LOGO} alt="" width={42} height={42} /></div>
         <p className={styles.eyebrow}>{copy("DEIN ZUGANG ZU CLOUDTIX", "YOUR ACCESS TO CLOUDTIX")}</p>
-        <h2 id="login-title">{copy("Willkommen zurück.", "Welcome back.")}</h2>
+        <h1 id="login-title">{copy("Willkommen zurück.", "Welcome back.")}</h1>
         <p className={styles.description}>{copy("Melde dich bei CloudTIX an. Der Button öffnet die offizielle Discord-Anmeldung auf discord.com.", "Sign in to CloudTIX. The button opens the official Discord sign-in on discord.com.")}</p>
         <div className={styles.destination}><span>{copy("Nach der Anmeldung", "After signing in")}</span><strong>{destinationName}<ArrowRight size={14} /></strong></div>
         <p className={styles.label}>{copy("ANMELDUNG", "AUTHENTICATION")}</p>
@@ -101,7 +93,7 @@ function LoginPanel() {
         <p className={styles.secure}><ShieldCheck size={13} />{copy("Dein Passwort bleibt bei Discord.", "Your password stays with Discord.")}</p>
       </section>
       </div>
-      <p className={styles.bottom} data-no-translate>{copy("Dein Server. Deine Community. CloudTIX.", "Your server. Your community. CloudTIX.")}</p>
+
     </main>
   );
 }

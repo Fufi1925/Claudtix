@@ -225,7 +225,7 @@ export function CookieHinweis() {
 
   return (
     <div
-      className="fixed inset-0 z-[100] flex items-center justify-center p-4"
+      className="fixed inset-0 z-[100] flex items-end justify-center p-4 sm:pb-8"
       role="dialog"
       aria-modal="true"
       aria-labelledby="cookie-hinweis-titel"
@@ -241,11 +241,11 @@ export function CookieHinweis() {
 
       <div
         ref={fenster}
-        className="relative w-full max-w-lg rounded-3xl border border-slate-800 bg-[#151515] p-6 shadow-2xl shadow-black/60 sm:p-7"
+        className="relative max-h-[calc(100dvh_-_2rem)] w-full max-w-[590px] overflow-y-auto rounded-3xl border border-white/20 bg-[#191919] p-5 shadow-2xl shadow-black/60 sm:p-7"
       >
         <div className="flex items-start gap-4">
-          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-indigo-500/20 bg-indigo-500/10">
-            <Cookie className="h-6 w-6 text-indigo-400" />
+          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-white/15 bg-white/5">
+            <Cookie className="h-6 w-6 text-neutral-200" />
           </div>
           <div className="min-w-0">
             <h2
@@ -294,7 +294,7 @@ export function CookieHinweis() {
                 className="rounded-lg border border-slate-800/70 bg-[#151515] p-3"
               >
                 <div className="flex flex-wrap items-baseline justify-between gap-2">
-                  <code className="text-[12px] font-semibold text-indigo-300">
+                  <code className="text-[12px] font-semibold text-neutral-200">
                     {eintrag.name}
                   </code>
                   {/* Kein `uppercase`: „30 Tage“ ist eine Angabe, keine

@@ -277,3 +277,9 @@ body:has(.dashboard-theme-toggle.fixed) .cloudtix-bug-trigger {
     transition: none;
   }
 }
+
+dialog.cloudtix-bug-dialog { width: min(610px, calc(100vw - 28px)); padding: clamp(18px, 4vw, 34px); border-radius: 28px; background: #191919; }
+.cloudtix-bug-dialog h2 { font-size: clamp(25px, 5vw, 38px); color: #fafafa; }
+.cloudtix-bug-dialog :is(input,textarea,select) { background: #141414; border-color: #454545; }
+.cloudtix-bug-dialog .cloudtix-bug-submit { border-radius: 100px; background: #ededed; color: #171717; }
+.cloudtix-bug-dialog .cloudtix-bug-submit:hover:not(:disabled) { background: #fff; color: #171717; }
