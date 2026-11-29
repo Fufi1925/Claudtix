@@ -38,9 +38,28 @@ import asyncio
 import aiohttp
 from utils.panels import from_embed
 from utils.panels import from_view
+from api.metrics import latency_milliseconds
+from database import runtime, store
 
 
 start_time = time.time()
+
+
+async def database_ping():
+    started = time.perf_counter()
+    try:
+        async with asyncio.timeout(3):
+            if runtime.enabled():
+                if not await asyncio.to_thread(store.probe):
+                    return "Not Available"
+            else:
+                async with aiosqlite.connect("db/afk.db", timeout=2) as db:
+                    async with db.execute("SELECT 1") as cursor:
+                        await cursor.fetchone()
+    except Exception as error:
+        print(f"Database latency check failed ({type(error).__name__})")
+        return "Not Available"
+    return f"{round((time.perf_counter() - started) * 1000)}ms"
 
 
 def datetime_to_seconds(thing: datetime.datetime):
@@ -891,32 +910,28 @@ class Extra(commands.Cog):
   @blacklist_check()
   @commands.cooldown(1, 3, commands.BucketType.user)
   async def ping(self, ctx: commands.Context):
-    """Shows the bot's WebSocket, API, and Database latencies."""
-    
-    # 1. Start timer and send an initial "Pinging..." message
-    start_time = time.monotonic()
-    msg = await ctx.send(view=CV2("Checking Latency...", "Calculating response times, please wait."))
-    end_time = time.monotonic()
-
-    bot_latency = round(self.bot.latency * 1000)
-    api_latency = round((end_time - start_time) * 1000)
-    
-    db_latency = "Not Available"
+    """Measure Discord message delivery and database readiness in parallel."""
+    database = asyncio.create_task(database_ping())
     try:
-        db_start_time = time.perf_counter()
-        async with aiosqlite.connect("db/afk.db") as db:
-            async with db.execute("SELECT 1") as cursor:
-                await cursor.fetchone()
-        db_latency = f"{round((time.perf_counter() - db_start_time) * 1000)}ms"
-    except Exception as e:
-        print(f"Database latency check failed: {e}")
+        started = time.perf_counter()
+        msg = await ctx.send("Checking Latency...")
+        api_latency = round((time.perf_counter() - started) * 1000)
+        if msg is None:
+            return
+        db_latency = await database
+    finally:
+        if not database.done():
+            database.cancel()
+            await asyncio.gather(database, return_exceptions=True)
 
+    websocket = latency_milliseconds(self.bot.latency, precision=0)
+    bot_latency = "Not Available" if websocket is None else f"{int(websocket)}ms"
     latency_text = (
-        f"**Bot (WebSocket):** `{bot_latency}ms`\n"
+        f"**Bot (WebSocket):** `{bot_latency}`\n"
         f"**API (Roundtrip):** `{api_latency}ms`\n"
         f"**Database:** `{db_latency}`"
     )
-    await msg.edit(view=CV2("System Latency Report", latency_text))
+    await msg.edit(content=None, view=CV2("System Latency Report", latency_text))
 
 
 

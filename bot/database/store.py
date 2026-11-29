@@ -60,6 +60,23 @@ def api_security_pool():
     return _get_pool(routing=False, security=True)
 
 
+def snapshot_pool():
+    """Readers can fetch a committed snapshot in one autocommit statement."""
+    return _get_pool(routing=False, reading=True)
+
+
+@contextmanager
+def snapshot_connection(*, timeout=None):
+    with snapshot_pool().connection(timeout=timeout) as db:
+        previous = db.autocommit
+        db.autocommit = True
+        try:
+            yield db
+        finally:
+            if not db.closed and not db.broken:
+                db.autocommit = previous
+
+
 @contextmanager
 def read_connection():
     """Use general capacity when free, with separate capacity for readers."""
@@ -69,7 +86,7 @@ def read_connection():
         db = lease.getconn(timeout=.01)
     except (PoolTimeout, TooManyRequests):
         # An already-full general wait queue must not block the reserved reader.
-        with _get_pool(routing=False, reading=True).connection() as db:
+        with snapshot_pool().connection() as db:
             yield db
     else:
         try:
@@ -107,7 +124,7 @@ def _get_pool(*, routing, reading=False, security=False):
                 kwargs={"sslmode": "verify-full", "sslrootcert": str(certificate),
                         "connect_timeout": 10, "keepalives": 1, "keepalives_idle": 15,
                         "keepalives_interval": 5, "keepalives_count": 2, "tcp_user_timeout": 15000,
-                        "application_name": application, "autocommit": security,
+                        "application_name": application, "autocommit": security or routing,
                         "options": "-c statement_timeout=30000 -c lock_timeout=15000"},
                 open=True,
             )
@@ -210,6 +227,21 @@ def read_image(db, path, *, expected=None):
     return _verified_image(pages, digest, size)
 
 
+def image_metadata(db, scope_key, paths):
+    """Fetch the migration version and all image revisions in one snapshot."""
+    return db.execute("""SELECT requested.path, migration.version, image.revision, image.sha256, image.size
+        FROM unnest(%s::text[]) AS requested(path)
+        LEFT JOIN public.cloudtix_storage_migrations AS migration ON migration.scope=%s
+        LEFT JOIN public.cloudtix_sqlite_images AS image
+            ON image.scope=migration.scope AND image.path=requested.path""", (paths, scope_key)).fetchall()
+
+
+def probe():
+    """Check the authoritative PostgreSQL scope without opening a SQLite image."""
+    with snapshot_connection(timeout=2) as db:
+        return ready(db)
+
+
 def routing_image(path):
     """Verified committed image, without a writer gate or database lock.
 
@@ -217,36 +249,43 @@ def routing_image(path):
     both in one transaction, so reading never needs their advisory lock.
     This reader neither writes nor falls back to local reference files.
     """
+    scope_key = scope()
     with routing_pool().connection() as db:
-        with db.pipeline():
-            db.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY")
-            ready_result = db.execute("SELECT version FROM public.cloudtix_storage_migrations WHERE scope=%s", (scope(),))
-            metadata = db.execute("SELECT sha256,size FROM public.cloudtix_sqlite_images WHERE scope=%s AND path=%s", (scope(), path))
-        row = ready_result.fetchone()
-        if not row or row[0] != 1:
+        _, version, _, digest, size = image_metadata(db, scope_key, [path])[0]
+        if version != 1:
             raise RuntimeError("PostgreSQL routing storage is not ready")
-        expected = metadata.fetchone()
-        if expected is None:
+        if digest is None:
             raise RuntimeError("PostgreSQL routing database is missing")
         # Fresh authoritative metadata is mandatory on EVERY call. Only the
         # immutable, already verified bytes may be reused across snapshots.
-        key = (scope(), path)
+        key = (scope_key, path)
         with _routing_image_lock:
             cached = _routing_images.get(key)
-            if cached is not None and cached[:2] == tuple(expected):
+            if cached is not None and cached[:2] == (digest, size):
                 payload = cached[2]
-                if len(payload) != expected[1] or hashlib.sha256(payload).hexdigest() != expected[0]:
+                if len(payload) != size or hashlib.sha256(payload).hexdigest() != digest:
                     raise RuntimeError("PostgreSQL routing cache failed integrity verification")
                 _routing_images.move_to_end(key)
                 return payload
-        payload = read_image(db, path, expected=expected)
+        # On a miss fetch the current metadata and pages together. A commit
+        # between the two statements must not pair an old digest with new pages.
+        rows = db.execute("""SELECT image.sha256,image.size,page.page,page.payload
+            FROM public.cloudtix_storage_migrations AS migration
+            JOIN public.cloudtix_sqlite_images AS image ON image.scope=migration.scope
+            LEFT JOIN public.cloudtix_sqlite_pages AS page ON page.scope=image.scope AND page.path=image.path
+            WHERE migration.scope=%s AND migration.version=1 AND image.path=%s
+            ORDER BY page.page""", (scope_key, path)).fetchall()
+        if not rows:
+            raise RuntimeError("PostgreSQL routing database is missing")
+        digest, size, _, _ = rows[0]
+        payload = _verified_image([(page, body) for _, _, page, body in rows if page is not None], digest, size)
         global _routing_image_bytes
         with _routing_image_lock:
             old = _routing_images.pop(key, None)
             if old is not None:
                 _routing_image_bytes -= len(old[2])
             if len(payload) <= _ROUTING_CACHE_BYTES:
-                _routing_images[key] = (*expected, payload)
+                _routing_images[key] = (digest, size, payload)
                 _routing_image_bytes += len(payload)
             while _routing_image_bytes > _ROUTING_CACHE_BYTES or len(_routing_images) > _ROUTING_CACHE_ENTRIES:
                 _, removed = _routing_images.popitem(last=False)

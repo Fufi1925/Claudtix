@@ -31,6 +31,7 @@ def setUpModule():
     _module_environment = patch.dict(os.environ, {'PATH':os.defpath, 'PYTHON_DOTENV_DISABLED':'1', 'DATA_DIR':_module_directory.name}, clear=True)
     _module_environment.start()
     os.chdir(_module_directory.name)
+    Path('db').mkdir()
 
 
 def tearDownModule():
@@ -58,16 +59,13 @@ class RoutingPool:
         payload, version = self.payload, self.version
         owner = self
         class Reader:
-            def pipeline(self): return nullcontext()
             def execute(self, sql, args=()):
-                if sql.startswith('SET '): return Result()
-                if 'SELECT version' in sql: return Result((version,))
-                if 'SELECT sha256,size' in sql:
+                if sql.startswith('SELECT requested.path'):
                     owner.metadata += 1
-                    return Result((hashlib.sha256(payload).hexdigest(), len(payload)))
-                if 'SELECT page,payload' in sql:
+                    return Result(rows=[(args[0][0], version, 1, hashlib.sha256(payload).hexdigest(), len(payload))])
+                if sql.startswith('SELECT image.sha256,image.size'):
                     owner.pages += 1
-                    return Result(rows=[(0, payload)])
+                    return Result(rows=[(hashlib.sha256(payload).hexdigest(), len(payload), 0, payload)])
                 raise AssertionError(sql)
         yield Reader()
 

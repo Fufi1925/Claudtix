@@ -49,6 +49,70 @@ def enabled():
     return _installed
 
 
+def _warm_images(names, scope):
+    """Validate cached bytes against one current PostgreSQL snapshot."""
+    if not store.configured():
+        return None
+    with _cache_lock:
+        cached_paths = {path for key_scope, path, _ in _cache if key_scope == scope}
+    if not cached_paths.issuperset(names):
+        return None
+    with store.snapshot_connection() as db:
+        rows = store.image_metadata(db, scope, list(names))
+    if store.scope() != scope:
+        raise sqlite3.OperationalError("PostgreSQL scope changed during snapshot")
+    result = {}
+    for path, version, revision, digest, size in rows:
+        if version != 1:
+            raise sqlite3.OperationalError("PostgreSQL import is incomplete")
+        payload = _cached(path, revision) if revision is not None else None
+        if payload is None:
+            return None  # The cold path verifies the current pages under repeatable read.
+        if len(payload) != size or hashlib.sha256(payload).hexdigest() != digest:
+            raise sqlite3.DatabaseError("Database snapshot digest mismatch")
+        result[path] = revision, digest, payload
+    return result
+
+
+def _snapshot_images(names, scope, *, batch_images):
+    cached = _warm_images(names, scope)
+    if cached is not None:
+        return {name: row[2] for name, row in cached.items()}
+    images = {}
+    with store.read_connection() as db:
+        with db.pipeline():
+            db.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY")
+            ready = db.execute("SELECT version FROM public.cloudtix_storage_migrations WHERE scope=%s", (scope,))
+            metadata = db.execute("SELECT path,revision,sha256,size FROM public.cloudtix_sqlite_images WHERE scope=%s AND path=ANY(%s)", (scope, names))
+        version = ready.fetchone()
+        if not version or version[0] != 1:
+            raise sqlite3.OperationalError("PostgreSQL import is incomplete")
+        rows = metadata.fetchall()
+        pending = []
+        for name, revision, digest, size in rows:
+            payload = _cached(name, revision)
+            if payload is None:
+                pending.append((name, digest, size, revision))
+            else:
+                images[name] = payload
+        if pending and batch_images:
+            images.update(store.read_images(db, pending))
+        for name, digest, size, _revision in pending:
+            if not batch_images:
+                images[name] = store.read_image(db, name, expected=(digest, size))
+        for name, revision, digest, size in rows:
+            payload = images[name]
+            if len(payload) != size or hashlib.sha256(payload).hexdigest() != digest:
+                raise sqlite3.DatabaseError("Database snapshot digest mismatch")
+            _cached(name, revision, payload)
+        missing = list(set(names) - images.keys())
+        if missing and db.execute("SELECT 1 FROM public.cloudtix_sqlite_catalog WHERE scope=%s AND path=ANY(%s) LIMIT 1", (scope, missing)).fetchone():
+            raise sqlite3.DatabaseError("Registered PostgreSQL database image is missing")
+    if store.scope() != scope:
+        raise sqlite3.OperationalError("PostgreSQL scope changed during snapshot")
+    return images
+
+
 @contextmanager
 def read_snapshots(paths, *, batch_images=False):
     """One fresh committed read for a related group of dashboard queries.
@@ -59,40 +123,7 @@ def read_snapshots(paths, *, batch_images=False):
     paths = list(dict.fromkeys(map(os.fspath, paths)))
     managed = {path: managed_path(path) for path in paths} if _installed else {}
     names = list({item[0] for item in managed.values() if item is not None})
-    images = {}
-    if names:
-        scope = store.scope()
-        with store.read_connection() as db:
-            with db.pipeline():
-                db.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY")
-                ready = db.execute("SELECT version FROM public.cloudtix_storage_migrations WHERE scope=%s", (scope,))
-                metadata = db.execute("SELECT path,revision,sha256,size FROM public.cloudtix_sqlite_images WHERE scope=%s AND path=ANY(%s)", (scope, names))
-            version = ready.fetchone()
-            if not version or version[0] != 1:
-                raise sqlite3.OperationalError("PostgreSQL import is incomplete")
-            rows = metadata.fetchall()
-            pending = []
-            for name, revision, digest, size in rows:
-                payload = _cached(name, revision)
-                if payload is None:
-                    pending.append((name, digest, size, revision))
-                else:
-                    images[name] = payload
-            if pending and batch_images:
-                images.update(store.read_images(db, pending))
-            for name, digest, size, _revision in pending:
-                if not batch_images:
-                    images[name] = store.read_image(db, name, expected=(digest, size))
-            for name, revision, digest, size in rows:
-                payload = images[name]
-                if len(payload) != size or hashlib.sha256(payload).hexdigest() != digest:
-                    raise sqlite3.DatabaseError("Database snapshot digest mismatch")
-                _cached(name, revision, payload)
-            missing = list(set(names) - images.keys())
-            if missing and db.execute("SELECT 1 FROM public.cloudtix_sqlite_catalog WHERE scope=%s AND path=ANY(%s) LIMIT 1", (scope, missing)).fetchone():
-                raise sqlite3.DatabaseError("Registered PostgreSQL database image is missing")
-        if store.scope() != scope:
-            raise sqlite3.OperationalError("PostgreSQL scope changed during snapshot")
+    images = _snapshot_images(names, store.scope(), batch_images=batch_images) if names else {}
     with ExitStack() as stack:
         result = {}
         for path in paths:
@@ -525,15 +556,10 @@ class Connection(sqlite3.Connection):
                 if guard is not None:
                     guard.release()
 
-    def _read_operation(self, operation):
-        """Read a verified committed MVCC image without taking a writer lock.
-
-        Explicit SQLite transactions keep the existing locked path. Every
-        independent SELECT checks authoritative metadata, never a TTL cache.
-        The PostgreSQL lease ends before local evaluation/fetching begins.
-        """
-        if store.scope() != self._scope:
-            raise sqlite3.OperationalError("PostgreSQL scope changed; open a new connection")
+    def _read_image(self):
+        cached = _warm_images([self._path], self._scope)
+        if cached is not None:
+            return cached[self._path]
         with store.read_connection() as db:
             with db.pipeline():
                 db.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY")
@@ -549,7 +575,7 @@ class Connection(sqlite3.Connection):
                 known = db.execute("SELECT 1 FROM public.cloudtix_sqlite_catalog WHERE scope=%s AND path=%s", (self._scope, self._path)).fetchone()
                 if known:
                     raise sqlite3.DatabaseError("A registered PostgreSQL database image is missing; refusing an empty replacement")
-                return _MISSING_IMAGE
+                return None
             revision, digest, size = row
             payload = _cached(self._path, revision)
             if payload is None:
@@ -559,6 +585,21 @@ class Connection(sqlite3.Connection):
                     raise sqlite3.DatabaseError("PostgreSQL database image failed integrity verification") from None
             if len(payload) != size or hashlib.sha256(payload).hexdigest() != digest:
                 raise sqlite3.DatabaseError("Database cache digest mismatch")
+        return revision, digest, payload
+
+    def _read_operation(self, operation):
+        """Read a verified committed MVCC image without taking a writer lock.
+
+        Explicit SQLite transactions keep the existing locked path. Every
+        independent SELECT checks authoritative metadata, never a TTL cache.
+        The PostgreSQL lease ends before local evaluation/fetching begins.
+        """
+        if store.scope() != self._scope:
+            raise sqlite3.OperationalError("PostgreSQL scope changed; open a new connection")
+        image = self._read_image()
+        if image is None:
+            return _MISSING_IMAGE
+        revision, digest, payload = image
         _cached(self._path, revision, payload)
         if self._revision != revision:
             super().deserialize(payload)

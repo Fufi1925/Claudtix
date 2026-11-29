@@ -1,6 +1,12 @@
 {
  "commits": [
   {
+   "commit": "41888452d193cd9660de637c0ddd0d004ff98fe5",
+   "at": "1795989972",
+   "subject": "Dashboard-Login an gemessene Antwortzeiten der Bot-API anpassen",
+   "body": "Die Anmeldung wartet länger auf die Firewall und die OAuth-Richtlinie.\nBesucher ohne Sitzung erreichen bei vorübergehend unerreichbarer\nFirewall die Anmeldeseite. Der OAuth-Start selbst benötigt weiterhin\neine positive Entscheidung. Scheitert das Lesen der OAuth-Richtlinie\nvor NextAuth, zeigt der Login denselben temporären Fehler wie bei der\nFirewall und wiederholt den Versuch einmal. Sitzungsprüfungen und die\nöffentliche Statusprüfung warten auf dieselben echten Backend-Antworten.\n\nPrüfung: 41 Node-Tests bestanden, darunter Weiterleitung aus dem\ngeschützten Dashboard, verweigerter OAuth-Start, Rücksprung und Sitzung,\nfehlende oder ungültige Richtlinie sowie die authentifizierte Statusprüfung.\n\n```diff\n- Vercel brach erfolgreiche, aber langsamere Firewall- und OAuth-Antworten zu früh ab.\n- Gäste konnten bei einem Firewall-Timeout auf der Sitzungs-Warteseite landen.\n+ Vercel lässt den Anmeldeprüfungen mehr Zeit und wiederholt einen vor NextAuth fehlgeschlagenen Versuch einmal.\n+ Gäste öffnen die normale Discord-Anmeldeseite. Die geschützten Dashboard-Daten bleiben gesperrt, bis alle Prüfungen erfolgreich sind.\n```"
+  },
+  {
    "commit": "09768fb65127a773650413b730af984ff3a6ed76",
    "at": "1795974612",
    "subject": "Dashboard-Anmeldung durch direkte PostgreSQL-Sicherheitsregister entlasten",

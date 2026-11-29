@@ -88,6 +88,40 @@ class ApiSecurityPostgres(unittest.TestCase):
             self.assertGreater(rate_limits.take("ip", "user", "GET", "/other", 5, now=now), 0)
             self.assertEqual(rate_limits.take("other", "user", "GET", "/other", 5, now=now + 60), 0)
 
+    def test_autocommit_reads_check_current_revision_and_match_cold_pages(self):
+        path = "db/example.db"
+        with closing(sqlite3.connect(":memory:")) as local, psycopg.connect(**self.settings) as remote:
+            local.execute("CREATE TABLE example (number integer)")
+            local.execute("INSERT INTO example VALUES (1)")
+            local.commit()
+            first = local.serialize()
+            revision = store.write_image(remote, path, first)
+            remote.commit()
+            self.enterContext(patch.object(store, "configured", return_value=True))
+            self.enterContext(patch.object(store, "snapshot_pool", return_value=self.general))
+            self.enterContext(patch.object(store, "routing_pool", return_value=self.security))
+            self.enterContext(patch.object(runtime, "_installed", True))
+            self.addCleanup(runtime.release_image_cache)
+            self.addCleanup(store.clear_routing_cache)
+            runtime._cached(path, revision, first)
+            self.assertEqual(store.routing_image(path), first)
+            local.execute("UPDATE example SET number=2")
+            local.commit()
+            second = local.serialize()
+            store.write_image(remote, path, second, previous=first)
+            remote.commit()
+            with runtime.read_snapshots([path]) as snapshots:
+                self.assertEqual(snapshots[path].execute("SELECT number FROM example").fetchone()[0], 2)
+                with self.assertRaises(sqlite3.OperationalError):
+                    snapshots[path].execute("DELETE FROM example")
+            self.assertEqual(store.routing_image(path), second)
+            with patch.object(store, "read_connection", side_effect=AssertionError("cached read opened a transaction")):
+                with runtime.read_snapshots([path]) as snapshots:
+                    self.assertEqual(snapshots[path].execute("SELECT number FROM example").fetchone()[0], 2)
+            self.assertTrue(store.probe())
+            with self.general.connection() as reader:
+                self.assertFalse(reader.autocommit)
+
     def test_missing_registered_image_fails_closed_and_can_recover(self):
         with psycopg.connect(**self.settings) as db:
             db.execute("INSERT INTO public.cloudtix_sqlite_catalog VALUES (%s,%s)",
