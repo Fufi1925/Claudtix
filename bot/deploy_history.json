@@ -1,6 +1,24 @@
 {
  "commits": [
   {
+   "commit": "689ea120a281c97b8eac87bf9b098ad8aaa83bbb",
+   "at": "1795973415",
+   "subject": "Discord-Anmeldung bei vorübergehend belegter Firewall erneut prüfen",
+   "body": ""
+  },
+  {
+   "commit": "a868c018e2296e7d0b924cc3489f04286b26fc05",
+   "at": "1795973107",
+   "subject": "Enzonic-Lesezugriffe und Discord-Anmeldestart entlasten",
+   "body": ""
+  },
+  {
+   "commit": "5a7c379bf0882b75ccdb81e33584116c5e492c66",
+   "at": "1795644802",
+   "subject": "Rücksprung beim Discord-Login des Dashboards beheben",
+   "body": "Der Login liest die Antwort des bestehenden NextAuth-Endpunkts explizit\nund öffnet ausschließlich die offizielle Discord-Autorisierung. Ist die\nSicherheitsprüfung nicht erreichbar, bleibt der Nutzer auf der Login-Seite\nund kann es erneut versuchen. Der Discord-Start wartet bis zu fünf\nSekunden auf die Firewall. Ablehnung, CSRF, OAuth-State und die Prüfung\ngeschützter Seiten behalten ihre bisherige Wirkung.\n\nGeprüft: lokaler Produktionsbuild und 37 Auth-, OAuth-, Policy- und\nPreflight-Tests bestanden. Vor dem Fix lieferte der produktive\nAnmeldestart HTTP 503 ohne Autorisierungs-URL.\n\n```diff\n- Bei HTTP 503 konnte der Login zur CloudTIX-Rücksprungseite navigieren.\n+ Der Klick öffnet die bestätigte Discord-Autorisierungs-URL oder zeigt eine erneute Anmeldemöglichkeit.\n+ Die Sicherheitsprüfung hat beim Discord-Anmeldestart ein Zeitfenster von fünf Sekunden.\n```"
+  },
+  {
    "commit": "6dcddeadef51383233f59e9cea84a0a6d5fbfd54",
    "at": "1795625017",
    "subject": "CloudTIX-Designvorschau als durchgängige Website und Dashboard erneuern",

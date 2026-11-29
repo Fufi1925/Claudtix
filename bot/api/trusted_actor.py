@@ -10,6 +10,7 @@ import time
 from pathlib import Path
 from starlette.requests import Request
 from starlette.responses import JSONResponse
+from database import api_security
 from utils.signed_claims import verify
 from utils.security_keys import require_key
 
@@ -33,12 +34,15 @@ def sensitive(request):
 
 
 def consume(claim):
-    """A managed SQLite transaction is shared by Aiven instances, not a TTL map."""
+    """Record an assertion at most once in shared storage."""
+    now = time.time()
+    if DB_PATH == api_security.ASSERTIONS and api_security.enabled():
+        return api_security.consume(claim['jti'], claim['exp'], now)
     Path(DB_PATH).parent.mkdir(parents=True, exist_ok=True)
     with sqlite3.connect(DB_PATH, timeout=10) as db:
         db.execute('BEGIN IMMEDIATE')
         db.execute('CREATE TABLE IF NOT EXISTS used_assertions(jti TEXT PRIMARY KEY, expires REAL NOT NULL)')
-        db.execute('DELETE FROM used_assertions WHERE expires < ?', (time.time() - 10,))
+        db.execute('DELETE FROM used_assertions WHERE expires < ?', (now - 10,))
         try:
             db.execute('INSERT INTO used_assertions VALUES(?,?)', (claim['jti'], claim['exp']))
         except sqlite3.IntegrityError:

@@ -31,6 +31,7 @@ from api.loop_bridge import BotLoopMiddleware, CrossLoopGate
 from api.request_logging import RequestLogPolicy
 from api.db_manager import db_manager
 from api.schema_guard import ensure_schema
+from database import api_security
 from utils import feature_flags
 from utils import feature_gates
 from utils import dashboard_roles
@@ -55,6 +56,9 @@ DASHBOARD_URL = f"http://127.0.0.1:{DASHBOARD_PORT}"
 async def lifespan(app: FastAPI):
     from utils.security_keys import validate_api_startup
     validate_api_startup()
+    if api_security.enabled():
+        await asyncio.to_thread(api_security.prepare)
+        logger.info("PostgreSQL request limits and one-use assertions ready.")
     from utils.custom_bots import WORKER
     if WORKER:
         # Retention, erasure, backups and interrupted-job recovery run once,

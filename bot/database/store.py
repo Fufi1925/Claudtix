@@ -22,6 +22,7 @@ from database.postgres import Settings, ConfigurationError
 _pool = None
 _routing_pool = None
 _read_pool = None
+_security_pool = None
 _certificate_directory = None
 _lock = threading.Lock()
 _file_session = threading.local()
@@ -54,6 +55,11 @@ def routing_pool():
     return _get_pool(routing=True)
 
 
+def api_security_pool():
+    """Reserve connections for short, atomic request-security statements."""
+    return _get_pool(routing=False, security=True)
+
+
 @contextmanager
 def read_connection():
     """Use general capacity when free, with separate capacity for readers."""
@@ -73,10 +79,10 @@ def read_connection():
             lease.putconn(db)
 
 
-def _get_pool(*, routing, reading=False):
-    global _pool, _routing_pool, _read_pool, _certificate_directory
+def _get_pool(*, routing, reading=False, security=False):
+    global _pool, _routing_pool, _read_pool, _security_pool, _certificate_directory
     with _lock:
-        selected = _routing_pool if routing else _read_pool if reading else _pool
+        selected = _security_pool if security else _routing_pool if routing else _read_pool if reading else _pool
         if selected is None:
             from database.resilience import RecoveryPool, check_connection, configure_driver_logging
             configure_driver_logging()
@@ -91,16 +97,23 @@ def _get_pool(*, routing, reading=False):
             # Enzonic's remote reads hold leases longer. Limit them separately
             # so extra reads cannot occupy writer or routing slots.
             readers = 3 if host.endswith(".db.enzonic.com") else 1
+            size = 1 if routing else readers if reading else 3
+            application = "cloudtix-routing" if routing else "cloudtix-reading" if reading else "cloudtix-storage"
+            if security:
+                application = "cloudtix-api-security"
             selected = RecoveryPool(
-                settings.url, min_size=0, max_size=1 if routing else readers if reading else 3, timeout=5,
-                max_waiting=64, num_workers=min(2, readers) if reading else 1, check=check_connection,
+                settings.url, min_size=int(security), max_size=size, timeout=2 if security else 5,
+                max_waiting=64, num_workers=2 if security else min(2, readers) if reading else 1, check=check_connection,
                 kwargs={"sslmode": "verify-full", "sslrootcert": str(certificate),
                         "connect_timeout": 10, "keepalives": 1, "keepalives_idle": 15,
-                        "keepalives_interval": 5, "keepalives_count": 2, "tcp_user_timeout": 15000, "application_name": "cloudtix-routing" if routing else "cloudtix-reading" if reading else "cloudtix-storage",
+                        "keepalives_interval": 5, "keepalives_count": 2, "tcp_user_timeout": 15000,
+                        "application_name": application, "autocommit": security,
                         "options": "-c statement_timeout=30000 -c lock_timeout=15000"},
                 open=True,
             )
-            if routing:
+            if security:
+                _security_pool = selected
+            elif routing:
                 _routing_pool = selected
             elif reading:
                 _read_pool = selected
@@ -110,8 +123,11 @@ def _get_pool(*, routing, reading=False):
 
 
 def shutdown():
-    global _pool, _routing_pool, _read_pool, _certificate_directory
+    global _pool, _routing_pool, _read_pool, _security_pool, _certificate_directory
     with _lock:
+        if _security_pool is not None:
+            _security_pool.close()
+            _security_pool = None
         if _read_pool is not None:
             _read_pool.close()
             _read_pool = None
