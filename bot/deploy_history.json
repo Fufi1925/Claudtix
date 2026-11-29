@@ -1,6 +1,12 @@
 {
  "commits": [
   {
+   "commit": "09768fb65127a773650413b730af984ff3a6ed76",
+   "at": "1795974612",
+   "subject": "Dashboard-Anmeldung durch direkte PostgreSQL-Sicherheitsregister entlasten",
+   "body": "Die Hauptinstanz prüft kurzlebige Wiederholungssperren und API-Limits\nbei aktivierter Enzonic-Laufzeit direkt in PostgreSQL. Der erste Start\nübernimmt noch aktive Einträge aus den vorhandenen Abbildern. Beide\nZählwerte eines Aufrufs werden atomar geprüft, die Anzahl der Einträge\nbleibt begrenzt. Die Ablaufzeiten, Signaturen und Firewall-Entscheidungen\nwerden weiter geprüft. SQLite-Installationen behalten ihre Register.\n\nPrüfung: 16 Tests bestanden. Darunter Tests mit PostgreSQL 17 für\ngleichzeitige Anfragen, Übernahme aktiver Einträge und den Abbruch bei\neinem fehlenden registrierten Abbild. Die bestehende API-Verifikation\nprüft signierte Anfragen, Sperren und die Firewall weiter.\n\n```diff\n- Anfragelimits und Wiederholungssperren warteten auf das Lesen und Schreiben gemeinsamer SQLite-Abbilder.\n+ Enzonic prüft und schreibt diese kurzlebigen Register atomar direkt in PostgreSQL.\n```"
+  },
+  {
    "commit": "689ea120a281c97b8eac87bf9b098ad8aaa83bbb",
    "at": "1795973415",
    "subject": "Discord-Anmeldung bei vorübergehend belegter Firewall erneut prüfen",

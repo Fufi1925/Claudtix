@@ -7,7 +7,7 @@ export async function configuredOAuthScopes(extendedConsent = false): Promise<st
   if (!key) throw new Error("OAuth policy unavailable");
   const base = backendApiBaseUrl();
   const response = await backendFetch(`${base}/dashboard-settings/oauth-policy`, {
-    headers: { Authorization: `Bearer ${key}` }, cache: "no-store", signal: AbortSignal.timeout(3000),
+    headers: { Authorization: `Bearer ${key}` }, cache: "no-store", signal: AbortSignal.timeout(8000),
   });
   if (!response.ok) throw new Error("OAuth policy unavailable");
   const data = await response.json();

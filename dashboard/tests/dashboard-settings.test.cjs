@@ -80,7 +80,10 @@ test('consent reads policy once; callback rejects overrides without another poli
 test('unavailable or invalid scope policy stops authorization rather than requesting unwanted defaults', async () => {
   setup(); result = { scopes: ['identify', 'email'] };
   const response = await authRoute.POST(new NextRequest('https://example.test/api/auth/signin/discord', { method: 'POST' }), { params: { nextauth: ['signin', 'discord'] } });
-  assert.equal(response.status, 307); assert.ok(response.headers.get('location').includes('OAuthSignin'));
+  assert.equal(response.status, 503);
+  assert.equal(response.headers.get('retry-after'), '2');
+  assert.deepEqual(await response.json(), { code: 'security_unavailable' });
+  assert.equal(response.headers.get('set-cookie'), null);
   assert.equal(authCalls.length, 0);
 });
 test('previously granted extra scopes are excluded from dashboard snapshot collection', async () => {

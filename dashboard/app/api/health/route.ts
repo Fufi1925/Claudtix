@@ -21,11 +21,11 @@ export async function GET(request: Request) {
           const started = performance.now();
           const [health, preview] = await Promise.allSettled([
             backendFetch(`${new URL(base).origin}/health`, {
-              signal: AbortSignal.timeout(3000),
+              signal: AbortSignal.timeout(8000),
             }),
             backendFetch(`${base}/bot/premium-preview`, {
               headers: { Authorization: `Bearer ${secret}` },
-              signal: AbortSignal.timeout(3000),
+              signal: AbortSignal.timeout(8000),
             }),
           ]);
           let ready = false;

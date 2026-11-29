@@ -97,12 +97,17 @@ export function maintenanceGate(request: NextRequest): NextResponse | null {
 
 const API_BASE_URL = backendApiBaseUrl();
 
-function securityPending(request: NextRequest) {
+function securityPending(request: NextRequest, anonymousPage = false) {
   const headers = { "Retry-After": "2", "Cache-Control": "no-store" };
   if (request.nextUrl.pathname.startsWith("/api/")) return NextResponse.json({
     detail: "Die Verbindung wird wiederhergestellt. Bitte gleich erneut versuchen.", code: "security_unavailable",
   }, { status: 503, headers });
-  const target = new URL("/auth/check", websiteOrigin(new URL(request.url).origin));
+  const origin = websiteOrigin(new URL(request.url).origin);
+  if (anonymousPage) {
+    const destination = request.nextUrl.pathname + request.nextUrl.search;
+    return NextResponse.redirect(new URL(loginUrl(destination, origin), origin), { status: 307, headers });
+  }
+  const target = new URL("/auth/check", origin);
   target.searchParams.set("next", request.nextUrl.pathname + request.nextUrl.search);
   // A real navigation keeps usePathname consistent on server and client.
   // Rewriting a dashboard URL to a public page produces hydration mismatches.
@@ -257,8 +262,10 @@ async function firewallGate(request: NextRequest): Promise<NextResponse | null> 
   const path = request.nextUrl.pathname;
   if (path.startsWith("/_next/") || path === "/favicon.ico" || path === "/firewall-blocked") return null;
   const key = process.env.DASHBOARD_API_KEY || "";
+  const protectedPage = request.method === "GET" && !path.startsWith("/api/") && needsAuth(path, request.method);
   const critical = needsAuth(path, request.method) || path.startsWith("/api/owner-louckup") || !["GET", "HEAD"].includes(request.method);
-  const unavailable = () => critical ? securityPending(request) : null;
+  let anonymousPage = false;
+  const unavailable = () => critical ? securityPending(request, anonymousPage) : null;
   if (!key) return unavailable();
   const { ip, country } = trustedIngress(request.headers);
   try {
@@ -269,6 +276,7 @@ async function firewallGate(request: NextRequest): Promise<NextResponse | null> 
       configureBackendTls();
     }
     const token = await getToken({ req: request, secret: getAuthSecret() });
+    anonymousPage = protectedPage && !token?.sub;
     const actorId = String(token?.sub || "");
     const ownerIds=(process.env.OWNER_IDS || "").split(",").map(v=>v.trim());
     const url = new URL(`${API_BASE_URL}/firewall/check`);
@@ -276,8 +284,10 @@ async function firewallGate(request: NextRequest): Promise<NextResponse | null> 
     const body = JSON.stringify({ ip, method: request.method, path, user_agent: request.headers.get("user-agent") || "", country, actor_id: actorId, actor_is_owner: ownerIds.includes(actorId) });
     headers["X-Cloudtix-Actor"] = await signedActorHeader(url, "POST", "service", false, headers, body, "oauth");
     const isDiscordSignIn = path === "/api/auth/signin/discord" && request.method === "POST";
+    const timeoutMs = isDiscordSignIn ? 8000 :
+      protectedPage || path === "/api/session-ready" || path === "/api/auth/callback/discord" ? 5000 : 1500;
     const response = await backendFetch(`${API_BASE_URL}/firewall/check`, {
-      method: "POST", cache: "no-store", signal: AbortSignal.timeout(isDiscordSignIn ? 5000 : 1500),
+      method: "POST", cache: "no-store", signal: AbortSignal.timeout(timeoutMs),
       headers, body,
     });
     if (!response.ok) return unavailable();

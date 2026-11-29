@@ -39,7 +39,13 @@ async function handler(request: NextRequest, context: { params: Promise<{ nextau
       const optedIn = signingIn && (request.nextUrl.searchParams.get("scope") || "").split(/\s+/).includes("connections");
       // Policy is applied before Discord consent. The callback validates what
       // Discord actually granted; a second policy read must not lose that code.
-      const scopes = signingIn ? await configuredOAuthScopes(optedIn) : consentedScopes(request.cookies.get(CONSENT_COOKIE)?.value);
+      const scopes = signingIn
+        ? await configuredOAuthScopes(optedIn).catch(() => null)
+        : consentedScopes(request.cookies.get(CONSENT_COOKIE)?.value);
+      if (scopes === null) return NextResponse.json({ code: "security_unavailable" }, {
+        status: 503,
+        headers: { "Retry-After": "2", "Cache-Control": "no-store" },
+      });
       // Client-supplied authorization parameters must not override owner policy.
       request.nextUrl.searchParams.delete("scope");
       const origin = websiteOrigin(new URL(request.url).origin);

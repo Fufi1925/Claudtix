@@ -34,7 +34,7 @@ export async function startDashboardDiscordSignIn(
   let response = await fetch(endpoint, options);
   if (response.status === 503 && response.headers.get("Retry-After") === "2") {
     const failure = await response.clone().json().catch(() => null);
-    // This middleware response confirms that NextAuth did not process the POST.
+    // These security failures happen before NextAuth processes the POST.
     if (failure?.code === "security_unavailable") {
       await new Promise(resolve => setTimeout(resolve, 2_000));
       response = await fetch(endpoint, options);

@@ -28,14 +28,14 @@ export default function SessionCheckPage() {
       controller = new AbortController();
       try {
         const response = await fetch("/api/auth/session", { cache: "no-store", credentials: "same-origin",
-          signal: AbortSignal.any([controller.signal, AbortSignal.timeout(6000)]) });
+          signal: AbortSignal.any([controller.signal, AbortSignal.timeout(12000)]) });
         const session = response.ok ? await response.json() : null;
         if (stopped) return;
         if (session?.user?.id && session.hasDiscordToken && !session.revoked && !session.securityUnavailable) {
           // A valid identity alone does not prove that the firewall transport
           // recovered. Probe the full gate before navigating to avoid a loop.
           const ready = await fetch("/api/session-ready", { cache: "no-store", credentials: "same-origin", redirect: "manual",
-            signal: AbortSignal.any([controller.signal, AbortSignal.timeout(6000)]) });
+            signal: AbortSignal.any([controller.signal, AbortSignal.timeout(12000)]) });
           if (!stopped && ready.status === 204) { location.replace(target); return; }
         }
         if (session?.revoked || (response.ok && !session?.user?.id && tries > 0)) {

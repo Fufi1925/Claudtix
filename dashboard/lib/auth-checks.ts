@@ -27,7 +27,7 @@ async function read<T>(path: string, parse: (value: unknown) => T, acceptStale?:
     const headers: Record<string, string> = {};
     if (key) headers.Authorization = `Bearer ${key}`;
     const response = await backendFetch(`${base}${path}`, {
-      headers, cache: "no-store", signal: AbortSignal.timeout(2000),
+      headers, cache: "no-store", signal: AbortSignal.timeout(5000),
     });
     if (!response.ok) throw new Error("Security check unavailable");
     const value = parse(await response.json());

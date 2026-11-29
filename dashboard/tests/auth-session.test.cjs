@@ -281,6 +281,28 @@ test('Discord sign-in retries once when the firewall declines to forward the fir
   } finally { global.fetch = priorFetch; }
 });
 
+test('a slow or unavailable firewall still leads anonymous dashboard visitors to the guarded sign-in', async () => {
+  const origin = 'https://dashboard.example.test';
+  const { middleware } = load(crypto.randomBytes(32).toString('hex'), origin, true);
+  const previousFetch = global.fetch;
+  try {
+    for (const busy of [false, true]) {
+      global.fetch = async (_url, { signal }) => {
+        if (busy) return Response.json({}, { status: 503 });
+        await new Promise(resolve => setTimeout(resolve, 1600));
+        signal.throwIfAborted();
+        return Response.json({ allowed: true });
+      };
+      const response = await middleware(new NextRequest(origin + '/dashboard/guilds?sort=name'));
+      assert.equal(response.status, 307);
+      assert.equal(response.headers.get('x-middleware-next'), null);
+      const location = new URL(response.headers.get('location'));
+      assert.equal(location.pathname, '/auth/login');
+      assert.equal(location.searchParams.get('next'), '/dashboard/guilds?sort=name');
+    }
+  } finally { global.fetch = previousFetch; }
+});
+
 test('Discord sign-in waits for the firewall and requires a positive decision', async () => {
   const origin = 'https://dashboard.example.test';
   const { middleware } = load(crypto.randomBytes(32).toString('hex'), origin, true);
