@@ -261,6 +261,26 @@ test('Discord login opens Discord only, keeps the target and reports a temporary
   } finally { global.fetch = previousFetch; }
 });
 
+test('Discord sign-in retries once when the firewall declines to forward the first request', async () => {
+  const { startDashboardDiscordSignIn } = require('../lib/dashboard-discord-signin.ts');
+  const priorFetch = global.fetch;
+  const posts = [];
+  global.fetch = async (url, options) => {
+    if (url === '/api/auth/csrf') return Response.json({ csrfToken: 'synthetic-csrf' });
+    posts.push({ url, body: options.body.toString() });
+    if (posts.length === 1) return Response.json(
+      { code: 'security_unavailable' }, { status: 503, headers: { 'Retry-After': '2' } },
+    );
+    return Response.json({ url: 'https://discord.com/api/oauth2/authorize?response_type=code' });
+  };
+  try {
+    const result = await startDashboardDiscordSignIn('/dashboard', 'https://dashboard.example.test', false);
+    assert.equal(result.kind, 'authorize');
+    assert.equal(posts.length, 2);
+    assert.deepEqual(posts[0], posts[1]);
+  } finally { global.fetch = priorFetch; }
+});
+
 test('Discord sign-in waits for the firewall and requires a positive decision', async () => {
   const origin = 'https://dashboard.example.test';
   const { middleware } = load(crypto.randomBytes(32).toString('hex'), origin, true);

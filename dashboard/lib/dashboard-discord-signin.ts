@@ -20,16 +20,26 @@ export async function startDashboardDiscordSignIn(
   const params = new URLSearchParams({
     scope: extendedConsent ? DISCORD_EXTENDED_SCOPES : DISCORD_USER_SCOPES,
   });
-  const response = await fetch(`/api/auth/signin/discord?${params}`, {
+  const endpoint = `/api/auth/signin/discord?${params}`;
+  const options = {
     method: "POST",
-    redirect: "manual",
+    redirect: "manual" as const,
     headers: { "Content-Type": "application/x-www-form-urlencoded" },
     body: new URLSearchParams({
       csrfToken,
       callbackUrl: loginCallbackUrl(destination, origin),
       json: "true",
     }),
-  });
+  };
+  let response = await fetch(endpoint, options);
+  if (response.status === 503 && response.headers.get("Retry-After") === "2") {
+    const failure = await response.clone().json().catch(() => null);
+    // This middleware response confirms that NextAuth did not process the POST.
+    if (failure?.code === "security_unavailable") {
+      await new Promise(resolve => setTimeout(resolve, 2_000));
+      response = await fetch(endpoint, options);
+    }
+  }
 
   if (response.status === 503) return { kind: "unavailable" };
   if (!response.ok) return { kind: "failed" };
