@@ -21,7 +21,7 @@ class BotLoopMiddleware:
         independent = path in {
             '/firewall/check', '/cookies/consent',
             '/bot/numbers', '/bot/featured-servers', '/bot/status', '/bot/info',
-        } or bool(re.fullmatch(
+        } or (path == '/dashboard-settings/oauth-policy' and scope.get('method') == 'GET') or bool(re.fullmatch(
             r'/access/check/[0-9]+|/bot/account/[0-9]+/(session|session-valid|preferences|companion)', path,
         ))
         if (scope['type'] != 'http' or independent or bot_loop is None or

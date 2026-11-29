@@ -13,7 +13,7 @@ def owner(request: Request):
 
 
 @router.get('/oauth-policy')
-async def policy():
+def policy():
     # Internal use by the anonymous OAuth initiation routes; no browser proxy.
     return {'scopes': store.read()['scopes']}
 

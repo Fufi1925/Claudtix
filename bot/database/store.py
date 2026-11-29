@@ -15,6 +15,7 @@ import re
 from pathlib import Path
 import tempfile
 import threading
+from urllib.parse import urlsplit
 
 from database.postgres import Settings, ConfigurationError
 
@@ -55,11 +56,7 @@ def routing_pool():
 
 @contextmanager
 def read_connection():
-    """Use free general capacity; retain one reader when writers occupy it.
-
-    Three general + one read + one routing connection keep the previous
-    five-connection per-process ceiling. Routing never shares its reserve.
-    """
+    """Use general capacity when free, with separate capacity for readers."""
     from psycopg_pool import PoolTimeout, TooManyRequests
     lease = pool()
     try:
@@ -90,9 +87,13 @@ def _get_pool(*, routing, reading=False):
                 certificate.write_text(settings.ca_certificate, encoding="ascii")
                 certificate.chmod(0o600)
             certificate = Path(_certificate_directory.name) / "ca.pem"
+            host = urlsplit(settings.url).hostname or ""
+            # Enzonic's remote reads hold leases longer. Limit them separately
+            # so extra reads cannot occupy writer or routing slots.
+            readers = 3 if host.endswith(".db.enzonic.com") else 1
             selected = RecoveryPool(
-                settings.url, min_size=0, max_size=1 if routing or reading else 3, timeout=5,
-                max_waiting=64, num_workers=1, check=check_connection,
+                settings.url, min_size=0, max_size=1 if routing else readers if reading else 3, timeout=5,
+                max_waiting=64, num_workers=min(2, readers) if reading else 1, check=check_connection,
                 kwargs={"sslmode": "verify-full", "sslrootcert": str(certificate),
                         "connect_timeout": 10, "keepalives": 1, "keepalives_idle": 15,
                         "keepalives_interval": 5, "keepalives_count": 2, "tcp_user_timeout": 15000, "application_name": "cloudtix-routing" if routing else "cloudtix-reading" if reading else "cloudtix-storage",
