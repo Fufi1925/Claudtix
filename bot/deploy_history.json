@@ -1,6 +1,12 @@
 {
  "commits": [
   {
+   "commit": "8933a99530ca795cef0274676ae4696feb6a99c7",
+   "at": "1796065459",
+   "subject": "SoundCloud-AAC direkt auf dem Lavalink-Musikserver dekodieren",
+   "body": "Die Logs beider Infynix-Dienste zeigen einen verbundenen Musiknode und\nzwei Quellprobleme. Die YouTube-Suche liefert Titel, die getesteten\nAudiostreams sind weiter gesperrt. Lavaplayer 2.2.6 brach beim Laden\nvon SoundCloud-Titeln ohne altes Opus- oder MP3-Format ab.\n\nDer reproduzierbare Backport für die offizielle Lavalink-4.2.2-JAR\nverwendet den bestehenden AAC-Decoder für unverschlüsseltes fMP4/HLS.\nEr lädt das Initialisierungssegment auch nach einem Positionssprung,\nlöst relative URLs korrekt auf und lässt signierte SoundCloud-CDN-URLs\nunverändert. Einzelne nicht unterstützte Treffer blockieren die Suche\nnicht. Verschlüsselte Streams bleiben gesperrt. Die ursprüngliche JAR\nbleibt auf Infynix für die Wiederherstellung erhalten.\n\nValidierung: Java-Prüfung mit echter AAC-Dekodierung und Wiedergabe\nnach dem Positionssprung bestanden. Verschlüsseltes Testformat\nabgewiesen. Gepackte JAR lokal gestartet und REST-API geprüft. Beide\nDateien nach dem Upload per SHA-256 verifiziert. Nach dem Wechsel lud\nInfynix einen SoundCloud-Direktlink sowie acht zuvor nicht verfügbare\nSuchtreffer. Ton in einem echten Discord-Kanal war nicht Teil der Prüfung.\n\n```diff\n- Lavalink konnte die neuen SoundCloud-AAC-Streams nicht laden.\n- Ein inkompatibler SoundCloud-Treffer konnte die gesamte Suche scheitern lassen.\n+ Lavalink dekodiert unverschlüsseltes SoundCloud-AAC mit dem vorhandenen Decoder.\n+ SoundCloud-Suchergebnisse bleiben verfügbar, wenn einzelne Titel inkompatibel sind.\n```"
+  },
+  {
    "commit": "9f0958524ef14fa04073faca9ffdb6f7de13b560",
    "at": "1796064284",
    "subject": "Musikplayer bei SoundCloud-Formatfehlern wiederherstellen",

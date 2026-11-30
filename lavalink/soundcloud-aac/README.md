@@ -9,7 +9,7 @@ nicht unterstütztem Format. Verschlüsselte Streams werden abgewiesen. Die
 bestehende Einstellung zum Filtern von Vorschauen gilt weiter.
 
 Die Änderung basiert auf [Lavaplayer PR #202](https://github.com/lavalink-devs/lavaplayer/pull/202).
-Sie ergänzt dort die Auflösung relativer Segmentpfade, die Prüfung der
+Sie steht unter [Apache 2.0](LICENSE) und ergänzt dort die Auflösung relativer Segmentpfade, die Prüfung der
 CDN-Hostnamen und die Behandlung einzelner Treffer. Das ist ein von CloudTIX
 gebauter Backport. [Lavaplayer Issue #204](https://github.com/lavalink-devs/lavaplayer/issues/204)
 beschreibt denselben Fehler. [SoundCloud dokumentiert die Formatumstellung](https://developers.soundcloud.com/blog/api-streaming-urls).
