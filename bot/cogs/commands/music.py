@@ -89,7 +89,11 @@ class PlatformSelectView(LayoutView):
         return callback
 
     async def perform_search(self, source):
-        results = await music_search.search(self.query, source=source)
+        player = self.ctx.voice_client
+        try:
+            results = await music_search.search(self.query, source=source, node=getattr(player, 'node', None))
+        except Exception as error:
+            return await self.ctx.send(view=CV2(self.ctx.cog._search_failure(error, self.ctx.guild.id)))
         if not results:
             return await self.ctx.send(view=CV2("No results found."))
 
@@ -1208,6 +1212,9 @@ class Music(commands.Cog):
             # An access restriction on one video says nothing about other videos.
             logger.warning('Music track unavailable; source=youtube reason=login_required')
             return 'login_required'
+        if source == 'soundcloud' and music_search.unsupported_soundcloud_format(detail):
+            logger.warning('Music track unavailable; source=soundcloud reason=unsupported_format')
+            return 'unsupported_format'
         if not re.search(r'\b429\b|too many requests', detail):
             if any(term in detail for term in ('scriptextractionexception', 'must find sig function', 'cipher')):
                 logger.warning('Music track unavailable; source=%s reason=cipher_failure', source)
@@ -1247,7 +1254,20 @@ class Music(commands.Cog):
             token = track.extras.get('cloudtix_play_token')
         return bool(state and token == state['token'])
 
-    async def _play_track(self, player, track, ctx=None, *, failed_sources=(), failure_reason=None):
+    @staticmethod
+    def _alternate_track(track, reason, excluded):
+        source = getattr(track, 'source', '')
+        identifier = getattr(track, 'identifier', None)
+        extras = dict(getattr(track, 'extras', {}) or {})
+        if not identifier or source in excluded:
+            return None
+        if source == 'soundcloud' and reason == 'unsupported_format':
+            return source, identifier
+        if source == 'youtube' and extras.get('cloudtix_title_search'):
+            return source, identifier
+        return None
+
+    async def _play_track(self, player, track, ctx=None, *, failed_sources=(), failure_reason=None, alternate_track=None):
         """A successful PATCH only schedules audio; wait for Lavalink start/error events.
 
         Retry the same song on a different provider, never drain the playlist
@@ -1282,17 +1302,17 @@ class Music(commands.Cog):
             if getattr(track, 'source', '') in excluded:
                 candidate = None
             search = partial(music_search.search, node=getattr(player, 'node', None))
-            alternate_youtube_id = None
             player._cloudtix_playback_blocked = False
-            for attempt in range(3):
+            for _ in range(4):
                 if not getattr(player, 'connected', True):
                     return False
-                if candidate is None and alternate_youtube_id:
-                    try:
-                        candidate = await spotify_public.audio(entry, search, alternate_youtube_id=alternate_youtube_id)
-                    except spotify_public.PublicSpotifyError:
-                        pass
-                    alternate_youtube_id = None
+                if candidate is None and alternate_track:
+                    if alternate_track[0] not in self._unavailable_sources(player):
+                        try:
+                            candidate = await spotify_public.audio(entry, search, alternate_track=alternate_track)
+                        except spotify_public.PublicSpotifyError:
+                            pass
+                    alternate_track = None
                 if candidate is None:
                     try:
                         candidate = await spotify_public.audio(entry, search, exclude_sources=excluded)
@@ -1340,8 +1360,7 @@ class Music(commands.Cog):
                 state['failed'].set()
                 failure_reason = state.get('failure_reason') or failure_reason
                 excluded.update(self._unavailable_sources(player))
-                if attempt == 0 and track_extras.get('cloudtix_title_search') and source == 'youtube' and source not in excluded:
-                    alternate_youtube_id = getattr(candidate, 'identifier', None)
+                alternate_track = self._alternate_track(candidate, state.get('failure_reason'), excluded)
                 excluded.add(source or search_source)
                 if search_source:
                     excluded.add(search_source)
@@ -1358,11 +1377,15 @@ class Music(commands.Cog):
             if ended_attempt:
                 ended_attempt['exhausted'] = True
             german = guild_locale.language(getattr(getattr(player, 'guild', None), 'id', None)) == 'de'
-            blocked = failure_reason == 'login_required'
-            text = ('YouTube konnte dieses Video nicht abspielen. Mindestens ein Client meldet eine erforderliche Anmeldung. Für diesen Titel wurde keine abspielbare Alternative gefunden. Spotify-Premium löst diese Sperre nicht.' if german else
-                    'YouTube could not play this video. At least one client reported that sign-in is required. No playable alternative was found. Spotify Premium does not resolve this restriction.') if blocked else (
-                    'Die Audioquelle konnte diesen Titel nicht starten. Es wurde keine abspielbare vollständige Alternative gefunden. Die Liste bleibt angehalten.' if german else
-                    'The audio source could not start this track. No playable full alternative was found. The queue remains stopped.')
+            if failure_reason == 'login_required':
+                text = ('YouTube konnte dieses Video nicht abspielen. Mindestens ein Client meldet eine erforderliche Anmeldung. Für diesen Titel wurde keine abspielbare Alternative gefunden. Spotify-Premium löst diese Sperre nicht.' if german else
+                        'YouTube could not play this video. At least one client reported that sign-in is required. No playable alternative was found. Spotify Premium does not resolve this restriction.')
+            elif failure_reason == 'unsupported_format':
+                text = ('Der Musikserver kann das Audioformat dieses SoundCloud-Titels nicht abspielen. Die übrige Warteschlange bleibt erhalten.' if german else
+                        'The music server cannot play this SoundCloud audio format. The remaining queue is retained.')
+            else:
+                text = ('Die Audioquelle konnte diesen Titel nicht starten. Es wurde keine abspielbare vollständige Alternative gefunden. Die Liste bleibt angehalten.' if german else
+                        'The audio source could not start this track. No playable full alternative was found. The queue remains stopped.')
             try:
                 await self._music_notice(player, ctx, text)
             except discord.HTTPException:
@@ -1408,7 +1431,8 @@ class Music(commands.Cog):
             pass
         source = getattr(state['track'], 'source', '')
         await self._play_track(player, state['track'], state['ctx'], failed_sources=state['sources'] | {source},
-                               failure_reason=state.get('failure_reason'))
+                               failure_reason=state.get('failure_reason'), alternate_track=self._alternate_track(
+                                   state['track'], state.get('failure_reason'), state['sources']))
 
     async def search_tracks(self, query: str, player=None):
         """
@@ -1466,6 +1490,14 @@ class Music(commands.Cog):
         if last_error:
             raise last_error
         return []
+
+    @staticmethod
+    def _search_failure(error, guild_id):
+        if music_search.unsupported_soundcloud_format(error):
+            if guild_locale.language(guild_id) == 'de':
+                return 'Der Musikserver kann das Audioformat dieser SoundCloud-Titel nicht laden. Versuche einen anderen Titel.'
+            return 'The music server cannot load the audio format of these SoundCloud tracks. Try another track.'
+        return f'Music search failed. Please check the Lavalink connection/settings. Error: `{type(error).__name__}`'
 
 
     async def on_track_end(self, payload: wavelink.TrackEndEventPayload):
@@ -1631,7 +1663,7 @@ class Music(commands.Cog):
             ))
             return
         except Exception as exc:
-            await ctx.send(view=CV2(f"Music search failed. Please check the Lavalink connection/settings. Error: `{type(exc).__name__}`"))
+            await ctx.send(view=CV2(self._search_failure(exc, ctx.guild.id)))
             return
 
         if not tracks:

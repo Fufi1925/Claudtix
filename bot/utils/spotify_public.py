@@ -222,15 +222,19 @@ def _words(value):
     return set(re.findall(r'\w+', unicodedata.normalize('NFKD', str(value)).casefold()))
 
 
-async def audio(entry, search, *, exclude_sources=(), alternate_youtube_id=None):
+async def audio(entry, search, *, exclude_sources=(), alternate_track=None):
     """Match metadata to full audio results, never Spotify preview clips."""
     title, artist = _words(entry['title']), _words(entry['author'])
     query = f"{entry['title']} {entry['author']}"[:350]
     expected = entry.get('length') or 0
     failures = 0
-    sources = ('ytsearch',) if alternate_youtube_id else ('ytmsearch', 'ytsearch', 'scsearch')
-    for source in sources:
-        if source in exclude_sources or (source.startswith('yt') and 'youtube' in exclude_sources) or (source == 'scsearch' and 'soundcloud' in exclude_sources):
+    rate_limited = set()
+    sources = (('youtube', 'ytmsearch'), ('youtube', 'ytsearch'), ('soundcloud', 'scsearch'))
+    if alternate_track:
+        provider, _ = alternate_track
+        sources = (('youtube', 'ytsearch'),) if provider == 'youtube' else (('soundcloud', 'scsearch'),)
+    for provider, source in sources:
+        if source in exclude_sources or provider in exclude_sources or provider in rate_limited:
             continue
         try:
             async with asyncio.timeout(8):
@@ -238,17 +242,18 @@ async def audio(entry, search, *, exclude_sources=(), alternate_youtube_id=None)
         except asyncio.CancelledError:
             raise
         except Exception as error:
-            if getattr(error, 'status', None) == 429 or '429' in str(error):
-                raise PublicSpotifyError('rate_limited') from None
-            failures += 1
+            if getattr(error, 'status', None) == 429 or re.search(r'\b429\b|too many requests', str(error), re.I):
+                rate_limited.add(provider)
+            else:
+                failures += 1
             continue
         candidates = []
         for track in list(getattr(results, 'tracks', results) or [])[:10]:
             if getattr(track, 'is_stream', False) or getattr(track, 'is_preview', False):
                 continue
-            if alternate_youtube_id:
+            if alternate_track:
                 identifier = getattr(track, 'identifier', None)
-                if getattr(track, 'source', '') != 'youtube' or not identifier or identifier == alternate_youtube_id:
+                if getattr(track, 'source', '') != provider or not identifier or identifier == alternate_track[1]:
                     continue
             text = _words(getattr(track, 'title', ''))
             author = _words(getattr(track, 'author', ''))
@@ -257,8 +262,11 @@ async def audio(entry, search, *, exclude_sources=(), alternate_youtube_id=None)
             title_match = len(title & text) / max(1, len(title))
             artist_match = bool(artist & (text | author))
             length = getattr(track, 'length', 0) or 0
-            if alternate_youtube_id and (title_match != 1 or not expected or not length):
-                continue
+            if alternate_track:
+                if title_match != 1 or not expected or not length:
+                    continue
+                if provider == 'soundcloud' and not (artist.issubset(author) or artist.issubset(text - title)):
+                    continue
             if title_match < .6 or not artist_match or (expected and length and abs(expected-length) > max(20000, expected*.15)):
                 continue
             score = title_match + int(artist_match) - abs(expected-length)/max(expected, 1) if expected else title_match + int(artist_match)
@@ -267,6 +275,8 @@ async def audio(entry, search, *, exclude_sources=(), alternate_youtube_id=None)
             track = max(candidates, key=lambda row: row[0])[1]
             track.extras = {**dict(getattr(track, 'extras', {}) or {}), 'cloudtix_catalogue': dict(entry), 'cloudtix_search_source': source}
             return track
+    if rate_limited:
+        raise PublicSpotifyError('rate_limited')
     if failures:
         raise PublicSpotifyError('audio_unavailable')
     return None

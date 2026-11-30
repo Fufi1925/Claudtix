@@ -113,6 +113,46 @@ class PlaybackFailures(unittest.IsolatedAsyncioTestCase):
         self.assertEqual([c.args[0].identifier for c in self.player.play.await_args_list],
                          ['original-id', 'other-id'])
 
+    async def test_unsupported_soundcloud_format_tries_one_matching_upload(self):
+        original, wrong, preview, fallback = (song('soundcloud') for _ in range(4))
+        original.identifier, wrong.identifier, preview.identifier, fallback.identifier = ('original', 'wrong', 'preview', 'fallback')
+        wrong.author = 'Other Artist'
+        preview.is_preview = True
+
+        async def play(track):
+            if track is original:
+                await self.cog.on_wavelink_track_exception(NS(player=self.player, track=track,
+                    exception={'cause': 'RuntimeException: Did not detect any supported formats'}))
+            else:
+                await self.start(track)
+
+        self.player.play = AsyncMock(side_effect=play)
+        with patch('cogs.commands.music.music_search.search', AsyncMock(
+                return_value=[original, wrong, preview, fallback])) as search:
+            self.assertTrue(await self.cog._play_track(self.player, original, self.ctx))
+        search.assert_awaited_once_with('Synthetic Song Synthetic Artist', source='scsearch', node=None)
+        self.assertEqual([call.args[0] for call in self.player.play.await_args_list], [original, fallback])
+        self.cog.display_player_embed.assert_awaited_once_with(self.player, fallback, self.ctx)
+        self.player.queue.get_wait.assert_not_awaited()
+
+    async def test_late_soundcloud_format_failure_does_not_repeat_the_same_source(self):
+        original, alternate = song('soundcloud'), song('soundcloud')
+        original.identifier, alternate.identifier = 'original', 'alternate'
+        self.player.play = AsyncMock(side_effect=self.start)
+        self.assertTrue(await self.cog._play_track(self.player, original, self.ctx))
+        exception = {'cause': 'Did not detect any supported formats'}
+
+        async def search(query, *, source, node):
+            return [original, alternate] if source == 'scsearch' else []
+
+        with patch('cogs.commands.music.music_search.search', AsyncMock(side_effect=search)) as resolve:
+            await self.cog.on_wavelink_track_exception(NS(player=self.player, track=original, exception=exception))
+            self.assertIs(self.player.current, alternate)
+            await self.cog.on_wavelink_track_exception(NS(player=self.player, track=alternate, exception=exception))
+        self.assertEqual([call.kwargs['source'] for call in resolve.await_args_list], ['scsearch', 'ytmsearch', 'ytsearch'])
+        self.assertTrue(self.player._cloudtix_playback_blocked)
+        self.player.queue.get_wait.assert_not_awaited()
+
     async def test_replaced_event_never_consumes_next_track_or_disconnects(self):
         self.player.disconnect=AsyncMock()
         await self.cog.on_track_end(NS(player=self.player,track=song(),reason='replaced'))

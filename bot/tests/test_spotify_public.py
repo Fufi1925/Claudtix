@@ -128,9 +128,14 @@ class SpotifyPublicTests(unittest.IsolatedAsyncioTestCase):
         search=AsyncMock(side_effect=[[],[],[good]])
         self.assertIs(await public.audio(entry,search),good)
         self.assertEqual([call.kwargs['source'] for call in search.await_args_list],['ytmsearch','ytsearch','scsearch'])
+        search=AsyncMock(side_effect=[RuntimeError('HTTP 429'), [good]])
+        self.assertIs(await public.audio(entry,search),good)
+        self.assertEqual([call.kwargs['source'] for call in search.await_args_list],['ytmsearch','scsearch'])
         search=AsyncMock(side_effect=RuntimeError('HTTP 429'))
-        with self.assertRaises(public.PublicSpotifyError):await public.audio(entry,search)
-        search.assert_awaited_once()
+        with self.assertRaises(public.PublicSpotifyError) as error:
+            await public.audio(entry,search)
+        self.assertEqual(error.exception.code, 'rate_limited')
+        self.assertEqual([call.kwargs['source'] for call in search.await_args_list],['ytmsearch','scsearch'])
 
     async def test_api_imports_metadata_without_a_connected_lavalink_or_spotify_variables(self):
         from api.routes.music import _resolve

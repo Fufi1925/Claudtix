@@ -16,6 +16,10 @@ _DEFAULT = object()
 SEARCH_TIMEOUT = 12
 
 
+def unsupported_soundcloud_format(error):
+    return 'did not detect any supported format' in str(error).casefold()
+
+
 def youtube_video_id(value):
     """Recognise video links without collapsing a requested playlist into a song."""
     try:
@@ -53,6 +57,23 @@ async def _load(query, kwargs):
     try:
         result = await wavelink.Playable.search(query, **kwargs)
     except wavelink.LavalinkLoadException as error:
+        if kwargs.get('source') == 'scsearch' and unsupported_soundcloud_format(error):
+            # Lavaplayer aborts a whole search page when one result has no
+            # decoder. Query individual positions to keep supported results.
+            tracks = []
+            for offset in range(5):
+                try:
+                    result = await wavelink.Playable.search(query, **{**kwargs, 'source': f'scsearch[{offset},1]'})
+                except wavelink.LavalinkLoadException as track_error:
+                    if not unsupported_soundcloud_format(track_error):
+                        if tracks:
+                            break
+                        raise
+                else:
+                    tracks.extend(result)
+            if tracks:
+                return tracks
+            raise
         identifier = youtube_video_id(query)
         if identifier is None:
             raise

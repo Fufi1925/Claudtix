@@ -1,6 +1,12 @@
 {
  "commits": [
   {
+   "commit": "0fb946e1b409ec14ca93e13281a766ddb67e3cc5",
+   "at": "1796020006",
+   "subject": "Dashboard-Bereitschaft ohne Premium-Statistik prüfen",
+   "body": "Nach dem Neustart beantwortete der Hauptbot Anfragen, während die erstmals\nberechnete Premium-Statistik länger als die acht Sekunden der Vercel-Prüfung\nbrauchte. Dadurch zeigte die erweiterte Statusprüfung zeitweise HTTP 503.\n\nDie Prüfung unter /api/health?backend=1 fragt weiterhin die Bot-Bereitschaft ab.\nFür den authentifizierten Zugriff verwendet sie jetzt den vorhandenen,\nAPI-Schlüssel-geschützten Endpunkt /api/v1/health. Antwortformat, kurze\nZwischenspeicherung und Freigabe der Antwortkörper bleiben erhalten.\n\nValidierung: Drei Tests in infynix-proxy.test.cjs bestanden. Geprüft wurden\nparallele Anfragen, Authentifizierung, Fehlerstatus, die Vertraulichkeit der\nAntwort und der bestehende Louckup-Proxy. git diff --check war erfolgreich.\n\n```diff\n- Die Statusprüfung wartete beim ersten Abruf auf die Premium-Statistik.\n+ Die Statusprüfung verwendet den vorhandenen geschützten Health-Endpunkt.\n```"
+  },
+  {
    "commit": "031a7c5f4060b45c8ad46e60d211c13ce278d84f",
    "at": "1796019414",
    "subject": "PostgreSQL-Verbindungswarteschlangen nach Ausfällen wieder freigeben",

@@ -1,4 +1,4 @@
-"""Video-link metadata recovery; fixture tracks, no remote credentials or audio."""
+"""Lavalink metadata recovery with fixture tracks, no remote credentials or audio."""
 import asyncio
 import os
 from pathlib import Path
@@ -138,6 +138,34 @@ class VideoLinks(unittest.IsolatedAsyncioTestCase):
         self.assertNotIn('synthetic_play_attempt', dict(second[0].extras))
         self.assertIsNot(first[0], second[0])
         self.assertEqual(lookup.await_count, 2)
+
+
+class SoundCloudSearch(unittest.IsolatedAsyncioTestCase):
+    @staticmethod
+    def unsupported_format():
+        return wavelink.LavalinkLoadException(data={'message': 'Something went wrong',
+            'severity': 'fault', 'cause': 'RuntimeException: Did not detect any supported formats'})
+
+    async def test_mixed_results_survive_an_unsupported_track(self):
+        node = NS(identifier='soundcloud-node')
+        item = track('supported', source='soundcloud')
+        invalid = self.unsupported_format
+        with patch.object(wavelink.Playable, 'search', AsyncMock(
+                side_effect=[invalid(), invalid(), [item], [], invalid(), []])) as lookup:
+            first = await music_search.search('fixture', source='scsearch', node=node)
+            cached = await music_search.search('fixture', source='scsearch', node=node)
+        self.assertEqual(first, [item])
+        self.assertEqual(cached, [item])
+        self.assertEqual([call.kwargs['source'] for call in lookup.await_args_list],
+                         ['scsearch', 'scsearch[0,1]', 'scsearch[1,1]', 'scsearch[2,1]', 'scsearch[3,1]', 'scsearch[4,1]'])
+        self.assertTrue(all(call.kwargs['node'] is node for call in lookup.await_args_list))
+
+    async def test_direct_soundcloud_links_do_not_retry_another_title(self):
+        url = 'https://soundcloud.com/example/title'
+        with patch.object(wavelink.Playable, 'search', AsyncMock(side_effect=self.unsupported_format())) as lookup:
+            with self.assertRaises(wavelink.LavalinkLoadException):
+                await music_search.search(url, node=NS(identifier='soundcloud-direct'))
+        lookup.assert_awaited_once()
 
 
 if __name__ == '__main__':
