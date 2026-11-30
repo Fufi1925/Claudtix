@@ -13,6 +13,7 @@ import discord
 from discord.ext import commands, tasks
 
 from core import Cog
+from database.resilience import report_unavailable, unavailable
 from utils import emoji, guild_modules, bot_permissions
 from utils import support_audio as audio
 from utils import support_queue as store
@@ -147,10 +148,13 @@ class SupportQueue(Cog):
             case_guilds = await support_cases.maintenance_guilds()
         except asyncio.CancelledError:
             raise
-        except Exception:
+        except Exception as error:
             # tasks.loop must survive a storage outage; retry on its next tick
             # without generating another failing query for every guild.
-            LOGGER.exception("Support settings snapshot failed; retrying next cycle")
+            if unavailable(error):
+                report_unavailable()
+            else:
+                LOGGER.exception("Support settings snapshot failed; retrying next cycle")
             return
         for guild in self.client.guilds:
             try:

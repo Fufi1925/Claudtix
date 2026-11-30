@@ -16,6 +16,7 @@ from contextlib import contextmanager
 from cryptography.fernet import Fernet, InvalidToken
 from psycopg import Error as PostgresError
 from psycopg_pool import PoolTimeout, TooManyRequests
+from database.resilience import report_unavailable, unavailable
 
 DB = "db/custom_bots.db"
 WORKER_GUILD = int(os.getenv("CUSTOM_BOT_GUILD_ID", "0"))
@@ -195,7 +196,10 @@ def _read_assignments(generation):
         finally:
             db.close()
     except (sqlite3.Error, PostgresError, PoolTimeout, TooManyRequests, RuntimeError) as exc:
-        logging.getLogger(__name__).warning("Custom Bot routing refresh failed (%s)", type(exc).__name__)
+        if unavailable(exc):
+            report_unavailable()
+        else:
+            logging.getLogger(__name__).warning("Custom Bot routing refresh failed (%s)", type(exc).__name__)
         rows = None
     with _cache_lock:
         if generation == _cache_generation:

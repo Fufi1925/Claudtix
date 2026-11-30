@@ -9,11 +9,11 @@ import sys
 import tempfile
 from types import SimpleNamespace
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import psycopg
-from psycopg_pool import ConnectionPool, PoolTimeout
+from psycopg_pool import ConnectionPool, PoolClosed, PoolTimeout, TooManyRequests
 from database import resilience as recovery
 
 
@@ -68,6 +68,71 @@ class RecoveryTests(unittest.TestCase):
             with self.assertRaises(PoolTimeout):pool.getconn(timeout=.01)
         self.assertTrue(self.gate.healthy)
 
+    def test_full_probe_pool_leaves_recovery_available_to_other_pools(self):
+        self.gate.failed(self.gate.enter())
+        self.now = self.gate.retry_at
+        deadline = self.gate.retry_at
+        with patch.object(ConnectionPool, 'getconn', side_effect=PoolTimeout('synthetic busy')):
+            with self.assertRaises(PoolTimeout):
+                self.pool().getconn()
+        self.assertEqual(self.gate.retry_at, deadline)
+        db = DummyConnection()
+        with patch.object(ConnectionPool, 'getconn', return_value=db), patch.object(ConnectionPool, 'check_connection'):
+            self.assertIs(self.pool().getconn(), db)
+        self.assertTrue(self.gate.healthy)
+
+    def test_connection_limit_preserves_existing_leases(self):
+        for error in (psycopg.errors.TooManyConnections(), psycopg.OperationalError('FATAL: too many clients already')):
+            with patch.object(psycopg.Connection, 'connect', side_effect=error):
+                with self.assertRaises(psycopg.OperationalError):
+                    recovery.RecoveryConnection.connect('')
+            self.assertTrue(self.gate.healthy)
+            self.assertTrue(recovery.unavailable(error))
+
+    def test_deliberate_close_does_not_report_provider_disconnect(self):
+        pool = self.pool()
+        db = DummyConnection()
+        with patch.object(ConnectionPool, 'getconn', return_value=db), patch.object(ConnectionPool, 'putconn'):
+            pool.getconn().close()
+            pool.putconn(db)
+        self.assertTrue(self.gate.healthy)
+
+    def test_only_full_queue_without_connections_is_marked_for_replacement(self):
+        for size in (1, 0):
+            pool = self.pool()
+            with (
+                patch.object(ConnectionPool, 'getconn', side_effect=TooManyRequests('synthetic full')),
+                patch.object(pool, 'get_stats', return_value={'pool_size': size}),
+            ):
+                with self.assertRaises(TooManyRequests):
+                    pool.getconn()
+            self.assertEqual(pool.abandoned_wait_queue, size == 0)
+            self.assertTrue(self.gate.healthy)
+
+    def test_retiring_pool_keeps_other_pools_reachable(self):
+        with patch.object(ConnectionPool, 'getconn', side_effect=PoolClosed('synthetic retirement')):
+            with self.assertRaises(PoolClosed):
+                self.pool().getconn()
+        self.assertTrue(self.gate.healthy)
+        self.assertTrue(recovery.unavailable(PoolClosed()))
+
+    def test_store_replaces_abandoned_pool_before_next_checkout(self):
+        from database import store
+        old = Mock(abandoned_wait_queue=True)
+        replacement = Mock(abandoned_wait_queue=False)
+        with (
+            tempfile.TemporaryDirectory() as private,
+            patch.object(store, '_routing_pool', old),
+            patch.object(store, '_certificate_directory', SimpleNamespace(name=private)),
+            patch.object(store.Settings, 'from_environment',
+                         return_value=store.Settings('postgresql://test.invalid/main', 'fixture')),
+            patch.object(recovery, 'RecoveryPool', return_value=replacement) as factory,
+        ):
+            self.assertIs(store.routing_pool(), replacement)
+            self.assertIs(store.routing_pool(), replacement)
+        old.close.assert_called_once_with(timeout=0)
+        factory.assert_called_once()
+
     def test_background_connect_failure_opens_gate_even_when_driver_logging_is_disabled(self):
         with patch.object(psycopg.Connection, 'connect', side_effect=psycopg.OperationalError('synthetic disconnected provider')):
             with self.assertRaises(psycopg.OperationalError):
@@ -117,6 +182,13 @@ class RecoveryTests(unittest.TestCase):
             recovery.check_connection(db);checked.assert_called_once_with(db)
         db.closed=True
         with self.assertRaises(psycopg.OperationalError):recovery.check_connection(db)
+        self.assertTrue(self.gate.healthy)
+        db.closed = False
+        with patch.object(recovery.select, 'select', return_value=([42], [], [])), \
+             patch.object(ConnectionPool, 'check_connection', side_effect=psycopg.OperationalError('synthetic idle EOF')):
+            with self.assertRaises(psycopg.OperationalError):
+                recovery.check_connection(db)
+        self.assertTrue(self.gate.healthy)
 
     def test_database_unavailability_has_safe_503_classification_but_programming_errors_do_not(self):
         from api.storage_errors import is_busy,busy_response

@@ -1,6 +1,12 @@
 {
  "commits": [
   {
+   "commit": "78df5cc95ffc974c6270d109afd33b9ebed52dff",
+   "at": "1795991629",
+   "subject": "PostgreSQL-Lesezugriffe und Discord-Ping beschleunigen",
+   "body": "Ein warmer Lesezugriff prüft die aktive PostgreSQL-Importversion und\ndie angefragten Revisionen gemeinsam in einer einzelnen Anweisung.\nAktuelle Prüfsummen bleiben maßgeblich. Bei geänderten Abbildern\nwerden die aktuellen Seiten mit konsistenten Metadaten gelesen.\nAuch die Custom-Bot-Zuordnung verwendet den kurzen Prüfweg.\n\nDer Ping-Befehl misst die Zeit bis zur Antwort auf eine Discord-Nachricht\nund gleichzeitig eine direkte Bereitschaftsabfrage der verwalteten\nPostgreSQL-Datenbank samt Wartezeit auf den Pool. SQLite-Installationen\nbehalten ihren bisherigen Datenbanktest. Die Messwerte entstehen bei\njedem Aufruf neu.\n\nPrüfung: 50 Tests bestanden. Darunter PostgreSQL-17-Tests für frische\nRevisionen, unveränderbare Leseschnappschüsse, den Wechsel zwischen\nTransaktionsmodi sowie die Sicherheitsregister und Bot-Zuordnung.\n\n```diff\n- Selbst unveränderte Datenbankabbilder benötigten eine PostgreSQL-Transaktion mit mehreren Netzwerkwegen.\n- Der Ping-Befehl startete den Datenbanktest erst nach der Discord-Nachricht.\n+ Warme Abfragen und die Bot-Zuordnung prüfen ihre Revision und Prüfsumme mit einer PostgreSQL-Abfrage.\n+ Der Ping-Befehl misst Discord und die Datenbank gleichzeitig und prüft PostgreSQL direkt.\n```"
+  },
+  {
    "commit": "41888452d193cd9660de637c0ddd0d004ff98fe5",
    "at": "1795989972",
    "subject": "Dashboard-Login an gemessene Antwortzeiten der Bot-API anpassen",

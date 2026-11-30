@@ -15,6 +15,7 @@ import discord
 from discord import app_commands
 from discord.ext import commands, tasks
 
+from database.resilience import report_unavailable, unavailable
 from utils import team_operations as store, guild_modules, shift_stats, shift_views, shift_panel, shift_logs
 from utils.teamlist_render import ensure_members
 from utils.emoji import TICK, CROSS, ICONS_PAUSE
@@ -545,7 +546,6 @@ class TeamOperations(commands.Cog):
         try:
             await self._refresh_shift_panel(guild, force=force)
         except Exception as error:
-            from database.resilience import unavailable, report_unavailable
             if unavailable(error):
                 report_unavailable()
             else:
@@ -659,8 +659,11 @@ class TeamOperations(commands.Cog):
     async def maintain(self):
         try:
             await self._maintain()
-        except Exception:
-            log.exception("Team activity/shift maintenance failed; retrying next cycle")
+        except Exception as error:
+            if unavailable(error):
+                report_unavailable()
+            else:
+                log.exception("Team activity/shift maintenance failed; retrying next cycle")
 
     async def _maintain(self):
         async with store.connection() as db:

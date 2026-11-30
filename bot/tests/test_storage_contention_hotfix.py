@@ -83,7 +83,7 @@ class FirewallContentionTests(unittest.TestCase):
 
 
 class PoolFallbackTests(unittest.TestCase):
-    def test_read_connection_falls_back_when_general_queue_is_full(self):
+    def test_read_connection_falls_back_without_queueing_when_general_pool_is_busy(self):
         from database import store
         from psycopg_pool import TooManyRequests
 
@@ -91,8 +91,13 @@ class PoolFallbackTests(unittest.TestCase):
             def __init__(self, failure=False):
                 self.failure = failure
                 self.returned = False
+                self.checkouts = 0
+
+            def get_stats(self):
+                return {"pool_available": 0 if self.failure else 1}
 
             def getconn(self, timeout=None):
+                self.checkouts += 1
                 if self.failure:
                     raise TooManyRequests("queue full")
                 return self
@@ -117,6 +122,7 @@ class PoolFallbackTests(unittest.TestCase):
             with store.read_connection() as db:
                 self.assertEqual(db, "reserved reader")
         alternate.assert_called_once_with(routing=False, reading=True)
+        self.assertEqual(general.checkouts, 0)
 
 
 if __name__ == "__main__":

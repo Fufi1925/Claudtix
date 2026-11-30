@@ -8,7 +8,7 @@ import time
 from dataclasses import dataclass
 
 import psycopg
-from psycopg_pool import ConnectionPool, PoolTimeout, TooManyRequests
+from psycopg_pool import ConnectionPool, PoolClosed, PoolTimeout, TooManyRequests
 
 LOG = logging.getLogger('cloudtix.storage')
 _notice_lock = threading.Lock()
@@ -24,18 +24,30 @@ class StorageUnavailable(sqlite3.OperationalError):
 def connection_failure(error):
     if isinstance(error, StorageUnavailable):
         return True
-    if isinstance(error, (PoolTimeout, TooManyRequests)):
+    if isinstance(error, (PoolClosed, PoolTimeout, TooManyRequests)):
         return False  # Queue saturation is not proof that PostgreSQL is down.
     if isinstance(error, psycopg.InterfaceError):
         return any(text in str(error).lower() for text in ('connection is closed', 'connection is lost', 'connection is bad'))
     state = getattr(error, 'sqlstate', None)
     if state:
-        return state.startswith('08') or state in {'57P01', '57P02', '57P03', '53300'}
-    return isinstance(error, psycopg.OperationalError)
+        return state.startswith('08') or state in {'57P01', '57P02', '57P03'}
+    return isinstance(error, psycopg.OperationalError) and not _connection_capacity(error)
+
+
+def _connection_capacity(error):
+    if getattr(error, 'sqlstate', None) == '53300':
+        return True
+    if not isinstance(error, psycopg.OperationalError) or getattr(error, 'sqlstate', None):
+        return False
+    message = str(error).lower()
+    return any(marker in message for marker in (
+        'too many connections', 'too many clients already',
+        'remaining connection slots are reserved', 'max_client_conn',
+    ))
 
 
 def unavailable(error):
-    return connection_failure(error) or isinstance(error, (PoolTimeout, TooManyRequests)) or getattr(error, 'sqlstate', None) in {'55P03', '40001', '40P01', '57014'} or (
+    return connection_failure(error) or _connection_capacity(error) or isinstance(error, (PoolClosed, PoolTimeout, TooManyRequests)) or getattr(error, 'sqlstate', None) in {'55P03', '40001', '40P01', '57014'} or (
         isinstance(error, sqlite3.OperationalError) and any(
             text in str(error).lower() for text in ('database is locked', 'database table is locked', 'database is busy')))
 
@@ -118,22 +130,15 @@ GATE = OutageGate()
 
 
 def check_connection(db):
-    """Detect idle EOF without adding a network query to every healthy lease."""
+    """Let the pool replace expired idle sockets while other leases continue."""
     if db.closed or db.broken:
-        GATE.transport_failed()
         raise psycopg.OperationalError('Pooled PostgreSQL connection is closed')
     try:
         readable, _, _ = select.select([db.pgconn.socket], [], [], 0)
     except (OSError, ValueError):
-        GATE.transport_failed()
         raise psycopg.OperationalError('Pooled PostgreSQL socket is unavailable') from None
     if readable:
-        try:
-            ConnectionPool.check_connection(db)
-        except Exception as error:
-            if connection_failure(error):
-                GATE.transport_failed()
-            raise
+        ConnectionPool.check_connection(db)
 
 
 class RecoveryConnection(psycopg.Connection):
@@ -149,6 +154,7 @@ class RecoveryConnection(psycopg.Connection):
 
 class RecoveryPool(ConnectionPool):
     def __init__(self, *args, **kwargs):
+        self.abandoned_wait_queue = False
         self._permits = {}
         self._permits_lock = threading.Lock()
         kwargs.setdefault('connection_class', RecoveryConnection)
@@ -169,7 +175,11 @@ class RecoveryPool(ConnectionPool):
                 self._permits[id(db)] = permit
             return db
         except BaseException as error:
-            if connection_failure(error) or permit.probe and isinstance(error, PoolTimeout):
+            if isinstance(error, TooManyRequests) and self.get_stats().get("pool_size") == 0:
+                # A failed reconnect can leave expired waiters behind. Once
+                # the queue fills, no caller can trigger new connections.
+                self.abandoned_wait_queue = True
+            if connection_failure(error):
                 GATE.failed(permit)
             else:
                 GATE.cancelled(permit)
@@ -184,7 +194,7 @@ class RecoveryPool(ConnectionPool):
         with self._permits_lock:
             permit = self._permits.pop(id(db), None)
         try:
-            if permit and (db.closed or db.broken):
+            if permit and db.broken:
                 GATE.failed(permit)
         finally:
             super().putconn(db)

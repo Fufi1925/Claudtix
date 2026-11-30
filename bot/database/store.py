@@ -82,24 +82,30 @@ def read_connection():
     """Use general capacity when free, with separate capacity for readers."""
     from psycopg_pool import PoolTimeout, TooManyRequests
     lease = pool()
-    try:
-        db = lease.getconn(timeout=.01)
-    except (PoolTimeout, TooManyRequests):
-        # An already-full general wait queue must not block the reserved reader.
-        with snapshot_pool().connection() as db:
-            yield db
-    else:
+    db = None
+    if lease.get_stats().get("pool_available", 0) > 0:
         try:
-            with db:
-                yield db
-        finally:
-            lease.putconn(db)
+            db = lease.getconn(timeout=.01)
+        except (PoolTimeout, TooManyRequests):
+            pass  # The last free connection may have just been claimed.
+    if db is None:
+        with snapshot_pool().connection() as reader:
+            yield reader
+        return
+    try:
+        with db:
+            yield db
+    finally:
+        lease.putconn(db)
 
 
 def _get_pool(*, routing, reading=False, security=False):
     global _pool, _routing_pool, _read_pool, _security_pool, _certificate_directory
     with _lock:
         selected = _security_pool if security else _routing_pool if routing else _read_pool if reading else _pool
+        if selected is not None and selected.abandoned_wait_queue:
+            selected.close(timeout=0)
+            selected = None
         if selected is None:
             from database.resilience import RecoveryPool, check_connection, configure_driver_logging
             configure_driver_logging()
@@ -120,7 +126,8 @@ def _get_pool(*, routing, reading=False, security=False):
                 application = "cloudtix-api-security"
             selected = RecoveryPool(
                 settings.url, min_size=int(security), max_size=size, timeout=2 if security else 5,
-                max_waiting=64, num_workers=2 if security else min(2, readers) if reading else 1, check=check_connection,
+                max_waiting=64, reconnect_timeout=45,
+                num_workers=2 if security else min(2, readers) if reading else 1, check=check_connection,
                 kwargs={"sslmode": "verify-full", "sslrootcert": str(certificate),
                         "connect_timeout": 10, "keepalives": 1, "keepalives_idle": 15,
                         "keepalives_interval": 5, "keepalives_count": 2, "tcp_user_timeout": 15000,
