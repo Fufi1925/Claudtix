@@ -7,15 +7,16 @@ function load(file,backend,env={}){
 }
 test('backend readiness probe coalesces requests and exposes no secrets or user data',async()=>{
  const calls=[];let release;const gate=new Promise(resolve=>release=resolve);
- const mod=load('app/api/health/route.ts',async(url,init)=>{calls.push([url,init]);await gate;return new Response(JSON.stringify(url.endsWith('/health')?{bot_ready:true}:{guilds:125}),{headers:{'content-type':'application/json'}})}, {DASHBOARD_API_KEY:'synthetic-secret-never-return'});
+ const mod=load('app/api/health/route.ts',async(url,init)=>{calls.push([url,init]);await gate;return new Response(JSON.stringify(url.endsWith('/api/v1/health')?{status:'ok',guilds:125}:{bot_ready:true}),{headers:{'content-type':'application/json'}})}, {DASHBOARD_API_KEY:'synthetic-secret-never-return'});
  const requests=Array.from({length:32},()=>mod.GET(new Request('https://website.example.test/api/health?backend=1&url=https://untrusted.invalid')));
  assert.equal(calls.length,2);release();const responses=await Promise.all(requests);
  for(const response of responses){assert.equal(response.status,200);const text=await response.text();assert.ok(!text.includes('synthetic-secret'));assert.ok(!text.includes('guilds'));assert.match(response.headers.get('cache-control'),/no-store/)}
  await mod.GET(new Request('https://website.example.test/api/health?backend=1'));assert.equal(calls.length,2);
- assert.equal(calls[0][0],'https://backend.example.test:40254/health');assert.equal(calls[1][0],'https://backend.example.test:40254/api/v1/bot/premium-preview');
+ assert.equal(calls[0][0],'https://backend.example.test:40254/health');assert.equal(calls[1][0],'https://backend.example.test:40254/api/v1/health');
+ assert.equal(calls[1][1].headers.Authorization,'Bearer synthetic-secret-never-return');
 });
 test('backend authorization failure is reported as unavailable, not a false healthy site',async()=>{
- const mod=load('app/api/health/route.ts',async url=>new Response(url.endsWith('/health')?'{"bot_ready":true}':'denied',{status:url.endsWith('/health')?200:401}),{DASHBOARD_API_KEY:'synthetic'});
+ const mod=load('app/api/health/route.ts',async url=>url.endsWith('/api/v1/health')?new Response('denied',{status:401}):new Response('{"bot_ready":true}'),{DASHBOARD_API_KEY:'synthetic'});
  const response=await mod.GET(new Request('https://website.example.test/api/health?backend=1'));
  assert.equal(response.status,503);assert.equal((await response.json()).backend_authenticated,false);
  const alive=await mod.GET(new Request('https://website.example.test/api/health'));assert.equal(alive.status,200);assert.deepEqual(await alive.json(),{status:'ok'});

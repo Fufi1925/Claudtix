@@ -19,11 +19,11 @@ export async function GET(request: Request) {
       if (!pending || pending.key !== key) {
         const task = (async () => {
           const started = performance.now();
-          const [health, preview] = await Promise.allSettled([
+          const [health, apiHealth] = await Promise.allSettled([
             backendFetch(`${new URL(base).origin}/health`, {
               signal: AbortSignal.timeout(8000),
             }),
-            backendFetch(`${base}/bot/premium-preview`, {
+            backendFetch(`${base}/health`, {
               headers: { Authorization: `Bearer ${secret}` },
               signal: AbortSignal.timeout(8000),
             }),
@@ -37,12 +37,12 @@ export async function GET(request: Request) {
               /* Malformed health is not ready. */
             }
           }
-          if (preview.status === "fulfilled")
-            await preview.value.body?.cancel();
+          if (apiHealth.status === "fulfilled")
+            await apiHealth.value.body?.cancel();
           return {
             ready,
             reachable: health.status === "fulfilled",
-            authenticated: preview.status === "fulfilled" && preview.value.ok,
+            authenticated: apiHealth.status === "fulfilled" && apiHealth.value.ok,
             milliseconds: Math.round(performance.now() - started),
           };
         })();

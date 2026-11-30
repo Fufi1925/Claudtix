@@ -1,6 +1,12 @@
 {
  "commits": [
   {
+   "commit": "031a7c5f4060b45c8ad46e60d211c13ce278d84f",
+   "at": "1796019414",
+   "subject": "PostgreSQL-Verbindungswarteschlangen nach Ausfällen wieder freigeben",
+   "body": "Der Routing-Pool konnte nach einem gescheiterten Verbindungsaufbau\ndurch abgelaufene Wartende dauerhaft TooManyRequests zurückgeben.\nEin voller Pool ohne Verbindungen wird beim nächsten Zugriff ersetzt.\nDie Leseausweichverbindung wartet nicht mehr erst in einer bereits\nbelegten allgemeinen Warteschlange.\n\nAbgelaufene Leerlauf-Sockets, abgelehnte zusätzliche Verbindungen und\nein ausgelasteter Prüf-Pool blockieren andere Verbindungen nicht.\nEchte Transportfehler und fehlgeschlagene laufende Verbindungen\naktivieren weiterhin die Wiederherstellung. Schreibvorgänge werden\nweiterhin nicht erneut ausgeführt. Routing, Support und Schichtsystem\nmelden vorübergehende Datenbankfehler mit der vorhandenen Begrenzung.\n\nPrüfung: 56 gezielte Tests bestanden, darunter Pooltausch, Warteschlange,\nveraltete Verbindungen, Routing, Dashboard-Zugriffe und Arbeitsabläufe.\n\n```diff\n- Ein Pool ohne Verbindungen konnte an einer vollen Warteschlange hängen bleiben.\n- Einzelne abgelaufene Verbindungen konnten die gemeinsame Sperre auslösen.\n+ Abgeschnittene Pools werden ersetzt und verfügbare Verbindungen bleiben nutzbar.\n+ Support, Routing und Schichtsystem versuchen vorübergehend fehlgeschlagene Abfragen erneut und begrenzen doppelte Fehlermeldungen.\n```"
+  },
+  {
    "commit": "78df5cc95ffc974c6270d109afd33b9ebed52dff",
    "at": "1795991629",
    "subject": "PostgreSQL-Lesezugriffe und Discord-Ping beschleunigen",
