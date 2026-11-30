@@ -1,9 +1,9 @@
 """One bounded supervisor per bot; Wavelink retains Discord voice negotiation.
 
 Wavelink 3.5.2's websocket may schedule one reconnect itself. retries=0 and
-HTTP timeouts bound that attempt. The adapter below is the only use of its
-private reconnect/cleanup API (Pool has only a pool-wide reconnect operation).
-Keep its contract covered when upgrading Wavelink; never mutate Pool internals.
+HTTP timeouts bound that attempt. The adapters below isolate its private
+reconnect and voice handshake APIs. Keep their contracts covered when
+upgrading Wavelink.
 """
 import asyncio
 from contextlib import asynccontextmanager
@@ -53,6 +53,55 @@ class NodeFailure(Exception):
     def __init__(self, code, permanent=False):
         self.code, self.permanent = code, permanent
         super().__init__(code)
+
+
+class ManagedVoicePlayer(wavelink.Player):
+    """Send the complete Discord voice handshake regardless of event order."""
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self._voice_update_lock = asyncio.Lock()
+        self._sent_voice = None
+        self._expected_voice_channel = None
+
+    @property
+    def connected(self):
+        return super().connected and self._connection_event.is_set()
+
+    async def move_to(self, channel, **kwargs):
+        if channel is not None and channel != self.channel:
+            self._expected_voice_channel = str(channel.id)
+            self._voice_state['voice'].clear()
+        try:
+            await super().move_to(channel, **kwargs)
+        finally:
+            self._expected_voice_channel = None
+
+    async def on_voice_state_update(self, data, /):
+        if not data['channel_id']:
+            self._voice_state['voice'].clear()
+            self._voice_state.pop('channel_id', None)
+        await super().on_voice_state_update(data)
+        if data['channel_id'] and not self._connection_event.is_set():
+            await self._dispatch_voice_update()
+
+    async def on_voice_server_update(self, data, /):
+        self._voice_state['voice'].update(token=data['token'], endpoint=data['endpoint'])
+        await self._dispatch_voice_update()
+
+    async def _dispatch_voice_update(self):
+        async with self._voice_update_lock:
+            voice = self._voice_state['voice']
+            channel = self._voice_state.get('channel_id')
+            if self._expected_voice_channel and channel != self._expected_voice_channel:
+                return
+            update = (self.node, channel, voice.get('session_id'), voice.get('token'), voice.get('endpoint'))
+            if not all(update[1:]) or self.guild is None:
+                return
+            if self._connection_event.is_set() and self._sent_voice == update:
+                return
+            await super()._dispatch_voice_update()
+            self._sent_voice = update if self._connection_event.is_set() else None
 
 
 class ManagedNode(wavelink.Node):

@@ -17,7 +17,7 @@ import random
 import discord
 from utils import emoji as player_icons, guild_locale
 from utils import lavalink_config, spotify_public, spotify_catalogue, music_search
-from utils.lavalink_runtime import LavalinkRuntime
+from utils.lavalink_runtime import LavalinkRuntime, ManagedVoicePlayer
 from functools import partial
 from utils.emoji import FORWARD, HANDSHAKE, ICONLOAD, ICONS_MUSIC, ICONS_PAUSE, ICONS_WARNING_ALT1, MUSICSTOP_ICONS, MUSIC_ALT1, MUTE, REWIND, REWIND_ALT1, SHUFFLE, SKIP, STAR, TICK, WARNING, ZMUSICPAUSE, ZPLUS, ZUNMUTE
 from discord.ext import commands, tasks
@@ -2280,7 +2280,7 @@ class Music(commands.Cog):
             if not permissions.view_channel or not permissions.connect or not permissions.speak:
                 return None, "Dem Bot fehlen Kanal ansehen, Verbinden oder Sprechen. / The bot needs View Channel, Connect and Speak."
             async with self._runtime.reservation(node) as chosen, asyncio.timeout(self.CONNECT_TIMEOUT):
-                player = await channel.connect(cls=partial(wavelink.Player, nodes=[chosen]),
+                player = await channel.connect(cls=partial(ManagedVoicePlayer, nodes=[chosen]),
                                                timeout=self.CONNECT_TIMEOUT, self_deaf=True)
             self.mark_joined(guild.id)
             await self._set_voice_status(player, None)

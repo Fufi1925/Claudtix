@@ -14,7 +14,7 @@ import wavelink
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from utils import lavalink_config as cfg
-from utils.lavalink_runtime import LavalinkRuntime, ManagedNode, NodeFailure
+from utils.lavalink_runtime import LavalinkRuntime, ManagedNode, ManagedVoicePlayer, NodeFailure
 
 
 def song(name='Synthetic', token='one'):
@@ -171,6 +171,63 @@ class RuntimeProtocol(unittest.IsolatedAsyncioTestCase):
         release.set()
         await task
         async with self.runtime.reservation(): pass
+
+
+class VoiceHandshake(unittest.IsolatedAsyncioTestCase):
+    async def asyncSetUp(self):
+        self.guild = NS(id=10, me=NS(voice=None))
+        self.channel = NS(id=100, guild=self.guild)
+        self.target = NS(id=200, guild=self.guild)
+        self.bot = NS(get_channel={100: self.channel, 200: self.target}.get)
+        self.node = wavelink.Node(identifier='voice-fixture', uri='https://example.test', password='synthetic')
+        self.addAsyncCleanup(self.node._session.close)
+        self.node._update_player = AsyncMock()
+        self.player = ManagedVoicePlayer(self.bot, self.channel, nodes=[self.node])
+        self.player._guild = self.guild
+        self.voice_state = {'channel_id': '100', 'session_id': 'discord-session'}
+        self.voice_server = {'token': 'synthetic-token', 'endpoint': 'voice.example.test'}
+
+    async def test_server_update_before_state_completes_the_actual_join(self):
+        async def change_voice_state(**_kwargs):
+            await self.player.on_voice_server_update(self.voice_server)
+            self.node._update_player.assert_not_awaited()
+            self.assertFalse(self.player.connected)
+            await self.player.on_voice_state_update(self.voice_state)
+
+        self.guild.change_voice_state = AsyncMock(side_effect=change_voice_state)
+        await self.player.connect(reconnect=False, timeout=.1)
+        self.node._update_player.assert_awaited_once_with(10, data={'voice': {
+            'sessionId': 'discord-session', 'token': 'synthetic-token',
+            'endpoint': 'voice.example.test', 'channelId': '100'}})
+        self.assertTrue(self.player.connected)
+
+    async def test_state_first_and_duplicate_notifications_send_once(self):
+        await self.player.on_voice_state_update(self.voice_state)
+        self.assertFalse(self.player.connected)
+        self.node._update_player.assert_not_awaited()
+        await self.player.on_voice_server_update(self.voice_server)
+        await self.player.on_voice_server_update(self.voice_server)
+        await self.player.on_voice_state_update(self.voice_state)
+        self.node._update_player.assert_awaited_once()
+        self.assertTrue(self.player.connected)
+
+    async def test_channel_move_does_not_send_new_credentials_with_old_channel_id(self):
+        await self.player.on_voice_state_update(self.voice_state)
+        await self.player.on_voice_server_update(self.voice_server)
+        self.node._update_player.reset_mock()
+
+        async def change_voice_state(**_kwargs):
+            await self.player.on_voice_server_update({**self.voice_server, 'token': 'new-token'})
+            await self.player.on_voice_state_update(self.voice_state)
+            self.node._update_player.assert_not_awaited()
+            await self.player.on_voice_state_update({'channel_id': '200', 'session_id': 'new-session'})
+
+        self.guild.change_voice_state = AsyncMock(side_effect=change_voice_state)
+        await self.player.move_to(self.target, timeout=.1)
+        self.node._update_player.assert_awaited_once_with(10, data={'voice': {
+            'sessionId': 'new-session', 'token': 'new-token',
+            'endpoint': 'voice.example.test', 'channelId': '200'}})
+        self.assertTrue(self.player.connected)
 
 
 class MusicRecovery(unittest.IsolatedAsyncioTestCase):

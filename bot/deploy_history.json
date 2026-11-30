@@ -1,6 +1,12 @@
 {
  "commits": [
   {
+   "commit": "3a72b39be2fcb83c3c34702e1eef98b96de3e7f7",
+   "at": "1796065597",
+   "subject": "Apache-Lizenz für den SoundCloud-Backport beilegen",
+   "body": "Der Backport enthält überarbeitete Lavaplayer-Quellen unter Apache 2.0.\nDer Lizenztext des verwendeten Releases liegt jetzt neben dem Patch.\nDie bestehende Quellenangabe wird um den Lizenzverweis ergänzt.\nPrüfung: Lizenztext aus dem Lavaplayer-Tag 2.2.6, git diff --check erfolgreich.\n\n```diff\n- Der Verweis auf die Upstream-Änderung enthielt keinen beiliegenden Lizenztext.\n+ Der Patch enthält einen Verweis auf die beigefügte Apache-2.0-Lizenz.\n```"
+  },
+  {
    "commit": "8933a99530ca795cef0274676ae4696feb6a99c7",
    "at": "1796065459",
    "subject": "SoundCloud-AAC direkt auf dem Lavalink-Musikserver dekodieren",
