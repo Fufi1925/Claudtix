@@ -1,0 +1,346 @@
+--- a/DefaultSoundCloudFormatHandler.java
++++ b/DefaultSoundCloudFormatHandler.java
+@@ -1,6 +1,10 @@
+ package com.sedmelluq.discord.lavaplayer.source.soundcloud;
+
++import com.sedmelluq.discord.lavaplayer.tools.FriendlyException;
++
+ import java.util.List;
++
++import static com.sedmelluq.discord.lavaplayer.tools.FriendlyException.Severity.COMMON;
+
+ public class DefaultSoundCloudFormatHandler implements SoundCloudFormatHandler {
+     private static final FormatType[] TYPES = FormatType.values();
+@@ -15,7 +19,11 @@
+             }
+         }
+
+-        throw new RuntimeException("Did not detect any supported formats");
++        if (!formats.isEmpty() && formats.stream().allMatch(DefaultSoundCloudFormatHandler::isEncrypted)) {
++            throw new UnsupportedSoundCloudFormatException("This track is DRM-protected by SoundCloud and cannot be played.");
++        }
++
++        throw new UnsupportedSoundCloudFormatException("Did not detect any supported formats");
+     }
+
+     @Override
+@@ -35,6 +43,8 @@
+             return new SoundCloudM3uInfo(identifier.substring(2), SoundCloudOpusSegmentDecoder::new);
+         } else if (identifier.startsWith(FormatType.TYPE_M3U_MP3.prefix)) {
+             return new SoundCloudM3uInfo(identifier.substring(2), SoundCloudMp3SegmentDecoder::new);
++        } else if (identifier.startsWith(FormatType.TYPE_M3U_AAC.prefix)) {
++            return new SoundCloudM3uInfo(identifier.substring(2), SoundCloudAacSegmentDecoder::new);
+         }
+
+         return null;
+@@ -47,6 +57,16 @@
+         }
+
+         return null;
++    }
++
++    static final class UnsupportedSoundCloudFormatException extends FriendlyException {
++        UnsupportedSoundCloudFormatException(String message) {
++            super(message, COMMON, null);
++        }
++    }
++
++    private static boolean isEncrypted(SoundCloudTrackFormat format) {
++        return format.getProtocol().contains("encrypted");
+     }
+
+     private static SoundCloudTrackFormat findFormat(List<SoundCloudTrackFormat> formats, FormatType type) {
+@@ -62,7 +82,8 @@
+     private enum FormatType {
+         TYPE_M3U_OPUS("hls", "audio/ogg", "O:"),
+         TYPE_M3U_MP3("hls", "audio/mpeg", "U:"),
+-        TYPE_SIMPLE_MP3("progressive", "audio/mpeg", "M:");
++        TYPE_SIMPLE_MP3("progressive", "audio/mpeg", "M:"),
++        TYPE_M3U_AAC("hls", "audio/mp4", "A:");
+
+         public final String protocol;
+         public final String mimeType;
+@@ -75,7 +96,10 @@
+         }
+
+         public boolean matches(SoundCloudTrackFormat format) {
+-            return protocol.equals(format.getProtocol()) && format.getMimeType().equals(mimeType);
++            // Mime type may carry parameters, for example: audio/mp4; codecs="mp4a.40.2"
++            String formatMimeType = format.getMimeType();
++            return protocol.equals(format.getProtocol())
++                && (formatMimeType.equals(mimeType) || formatMimeType.startsWith(mimeType + ";"));
+         }
+     }
+ }
+--- /dev/null
++++ b/SoundCloudAacSegmentDecoder.java
+@@ -0,0 +1,83 @@
++package com.sedmelluq.discord.lavaplayer.source.soundcloud;
++
++import com.sedmelluq.discord.lavaplayer.container.mpeg.MpegAacTrackConsumer;
++import com.sedmelluq.discord.lavaplayer.container.mpeg.MpegFileLoader;
++import com.sedmelluq.discord.lavaplayer.container.mpeg.MpegTrackInfo;
++import com.sedmelluq.discord.lavaplayer.container.mpeg.reader.MpegFileTrackProvider;
++import com.sedmelluq.discord.lavaplayer.tools.FriendlyException;
++import com.sedmelluq.discord.lavaplayer.tools.io.SeekableInputStream;
++import com.sedmelluq.discord.lavaplayer.track.playback.AudioProcessingContext;
++
++import java.io.IOException;
++import java.util.function.Supplier;
++
++import static com.sedmelluq.discord.lavaplayer.tools.FriendlyException.Severity.SUSPICIOUS;
++
++/**
++ * Decoder for HLS streams with AAC audio in fragmented MP4 segments. Expects the provided stream to start with the
++ * initialization segment (EXT-X-MAP) followed by the media segments.
++ */
++public class SoundCloudAacSegmentDecoder implements SoundCloudSegmentDecoder {
++    private final Supplier<SeekableInputStream> nextStreamProvider;
++
++    public SoundCloudAacSegmentDecoder(Supplier<SeekableInputStream> nextStreamProvider) {
++        this.nextStreamProvider = nextStreamProvider;
++    }
++
++    @Override
++    public void prepareStream(boolean beginning) {
++        // Nothing to do.
++    }
++
++    @Override
++    public void resetStream() {
++        // Nothing to do.
++    }
++
++    @Override
++    public void playStream(
++        AudioProcessingContext context,
++        long startPosition,
++        long desiredPosition
++    ) throws InterruptedException, IOException {
++        try (SeekableInputStream stream = nextStreamProvider.get()) {
++            MpegFileLoader file = new MpegFileLoader(stream);
++            file.parseHeaders();
++
++            MpegTrackInfo track = findAacTrack(file);
++            MpegAacTrackConsumer consumer = new MpegAacTrackConsumer(context, track);
++
++            try {
++                consumer.initialise();
++
++                MpegFileTrackProvider fileReader = file.loadReader(consumer);
++
++                if (fileReader == null) {
++                    throw new FriendlyException("Unknown MP4 format in SoundCloud stream.", SUSPICIOUS, null);
++                }
++
++                // Persist the position to seek to
++                consumer.seekPerformed(desiredPosition, startPosition);
++
++                fileReader.provideFrames();
++            } finally {
++                consumer.close();
++            }
++        }
++    }
++
++    @Override
++    public void close() {
++        // Nothing to do.
++    }
++
++    private static MpegTrackInfo findAacTrack(MpegFileLoader file) {
++        for (MpegTrackInfo track : file.getTrackList()) {
++            if ("soun".equals(track.handler) && "mp4a".equals(track.codecName)) {
++                return track;
++            }
++        }
++
++        throw new FriendlyException("No AAC audio track found in SoundCloud stream.", SUSPICIOUS, null);
++    }
++}
+--- a/SoundCloudAudioSourceManager.java
++++ b/SoundCloudAudioSourceManager.java
+@@ -316,7 +316,7 @@
+
+             if (!trackItem.isNull() && !dataReader.isTrackBlocked(trackItem)) {
+                 if (!filterOutPreviewTracks || !isPreviewTrack(trackItem)) {
+-                    tracks.add(loadFromTrackData(trackItem));
++                    addSupportedTrack(tracks, trackItem);
+                 }
+             }
+         }
+@@ -394,7 +394,7 @@
+         for (JsonBrowser item : searchResults.get("collection").values()) {
+             if (!item.isNull()) {
+                 if (!filterOutPreviewTracks || !isPreviewTrack(item)) {
+-                    tracks.add(loadFromTrackData(item));
++                    addSupportedTrack(tracks, item);
+                 }
+             }
+         }
+@@ -404,6 +404,14 @@
+         }
+
+         return new BasicAudioPlaylist("Search results for: " + query, tracks, null, true);
++    }
++
++    private void addSupportedTrack(List<AudioTrack> tracks, JsonBrowser item) {
++        try {
++            tracks.add(loadFromTrackData(item));
++        } catch (DefaultSoundCloudFormatHandler.UnsupportedSoundCloudFormatException ignored) {
++            // Other results can still have unencrypted, supported audio.
++        }
+     }
+
+     private boolean isPreviewTrack(JsonBrowser trackData) {
+--- a/SoundCloudHttpContextFilter.java
++++ b/SoundCloudHttpContextFilter.java
+@@ -41,7 +41,7 @@
+         if (clientIdTracker.isIdFetchContext(context)) {
+             // Used for fetching client ID, let's not recurse.
+             return;
+-        } else if (request.getURI().getHost().contains("sndcdn.com")) {
++        } else if (isCdnHost(request.getURI().getHost())) {
+             // CDN urls do not require client ID (it actually breaks them)
+             return;
+         }
+@@ -73,6 +73,12 @@
+         }
+     }
+
++    private static boolean isCdnHost(String host) {
++        // media-streaming.soundcloud.cloud urls are signed, extra query parameters invalidate the signature
++        return host != null && (host.equals("sndcdn.com") || host.endsWith(".sndcdn.com")
++            || host.equals("media-streaming.soundcloud.cloud") || host.endsWith(".media-streaming.soundcloud.cloud"));
++    }
++
+     @Override
+     public boolean onRequestException(HttpClientContext context, HttpUriRequest request, Throwable error) {
+         return false;
+--- a/SoundCloudM3uAudioTrack.java
++++ b/SoundCloudM3uAudioTrack.java
+@@ -1,9 +1,11 @@
+ package com.sedmelluq.discord.lavaplayer.source.soundcloud;
+
++import com.sedmelluq.discord.lavaplayer.container.playlists.ExtendedM3uParser;
+ import com.sedmelluq.discord.lavaplayer.container.playlists.HlsStreamSegment;
+ import com.sedmelluq.discord.lavaplayer.container.playlists.HlsStreamSegmentParser;
+ import com.sedmelluq.discord.lavaplayer.tools.http.HttpStreamTools;
+ import com.sedmelluq.discord.lavaplayer.tools.io.ChainedInputStream;
++import com.sedmelluq.discord.lavaplayer.tools.io.HttpClientTools;
+ import com.sedmelluq.discord.lavaplayer.tools.io.HttpInterface;
+ import com.sedmelluq.discord.lavaplayer.tools.io.NonSeekableInputStream;
+ import com.sedmelluq.discord.lavaplayer.tools.io.SeekableInputStream;
+@@ -16,6 +18,7 @@
+
+ import java.io.IOException;
+ import java.io.InputStream;
++import java.net.URI;
+ import java.util.List;
+ import java.util.Objects;
+ import java.util.concurrent.TimeUnit;
+@@ -47,28 +50,59 @@
+         }
+     }
+
+-    private List<HlsStreamSegment> loadSegments() throws IOException {
++    private SegmentList loadSegments() throws IOException {
+         String playbackUrl = SoundCloudHelper.loadPlaybackUrl(httpInterface, m3uInfo.lookupUrl);
+-        return HlsStreamSegmentParser.parseFromUrl(httpInterface, playbackUrl);
++        String[] lines = HttpClientTools.fetchResponseLines(httpInterface, new HttpGet(playbackUrl), "stream segments list");
++        URI playlistUri = URI.create(playbackUrl);
++        String initSegment = findInitSegmentUrl(lines);
++        List<HlsStreamSegment> segments = HlsStreamSegmentParser.parseFromLines(lines);
++        segments.replaceAll(segment -> new HlsStreamSegment(playlistUri.resolve(segment.url).toString(),
++            segment.duration, segment.name));
++        return new SegmentList(initSegment == null ? null : playlistUri.resolve(initSegment).toString(), segments);
++    }
++
++    private static String findInitSegmentUrl(String[] lines) {
++        for (String lineText : lines) {
++            ExtendedM3uParser.Line line = ExtendedM3uParser.parseLine(lineText);
++
++            if (line.isDirective() && "EXT-X-MAP".equals(line.directiveName)) {
++                return line.directiveArguments.get("URI");
++            }
++        }
++
++        return null;
+     }
+
+     private SegmentTracker createSegmentTracker() throws IOException {
+-        List<HlsStreamSegment> initialSegments = loadSegments();
++        SegmentList initialSegments = loadSegments();
+         SegmentTracker tracker = new SegmentTracker(initialSegments);
+         tracker.setupDecoder(m3uInfo.decoderFactory);
+         return tracker;
+     }
+
++    private static class SegmentList {
++        private final String initSegmentUrl;
++        private final List<HlsStreamSegment> segments;
++
++        private SegmentList(String initSegmentUrl, List<HlsStreamSegment> segments) {
++            this.initSegmentUrl = initSegmentUrl;
++            this.segments = segments;
++        }
++    }
++
+     private class SegmentTracker implements AutoCloseable {
+         private final List<HlsStreamSegment> segments;
++        private String initSegmentUrl;
++        private boolean initSegmentPending;
+         private long desiredPosition = 0;
+         private long streamStartPosition = 0;
+         private long lastUpdate;
+         private SoundCloudSegmentDecoder decoder;
+         private int segmentIndex = 0;
+
+-        private SegmentTracker(List<HlsStreamSegment> segments) {
+-            this.segments = segments;
++        private SegmentTracker(SegmentList segmentList) {
++            this.segments = segmentList.segments;
++            this.initSegmentUrl = segmentList.initSegmentUrl;
+             this.lastUpdate = System.currentTimeMillis();
+         }
+
+@@ -77,6 +111,8 @@
+         }
+
+         private SeekableInputStream createChainedStream() {
++            // Fragmented MP4 segments are only decodable after the initialization segment.
++            initSegmentPending = initSegmentUrl != null && segmentIndex < segments.size();
+             return new NonSeekableInputStream(new ChainedInputStream(this::getNextStream));
+         }
+
+@@ -120,6 +156,11 @@
+         }
+
+         private InputStream getNextStream() {
++            if (initSegmentPending) {
++                initSegmentPending = false;
++                return HttpStreamTools.streamContent(httpInterface, new HttpGet(initSegmentUrl));
++            }
++
+             HlsStreamSegment segment = getNextSegment();
+
+             if (segment == null) {
+@@ -131,7 +172,8 @@
+
+         private void updateSegmentList() {
+             try {
+-                List<HlsStreamSegment> newSegments = loadSegments();
++                SegmentList newSegmentList = loadSegments();
++                List<HlsStreamSegment> newSegments = newSegmentList.segments;
+
+                 if (newSegments.size() != segments.size()) {
+                     log.error("For {}, received different number of segments on update, skipping.", trackInfo.identifier);
+@@ -148,6 +190,8 @@
+                 for (int i = 0; i < segments.size(); i++) {
+                     segments.set(i, newSegments.get(i));
+                 }
++
++                initSegmentUrl = newSegmentList.initSegmentUrl;
+             } catch (Exception e) {
+                 log.error("For {}, failed to update segment list, skipping.", trackInfo.identifier, e);
+             }

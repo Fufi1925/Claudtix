@@ -1,6 +1,12 @@
 {
  "commits": [
   {
+   "commit": "9f0958524ef14fa04073faca9ffdb6f7de13b560",
+   "at": "1796064284",
+   "subject": "Musikplayer bei SoundCloud-Formatfehlern wiederherstellen",
+   "body": "Die bisherige Lavalink-Suche konnte alle SoundCloud-Treffer verlieren,\nwenn ein SoundCloud-Eintrag keinen unterstützten Decoder hatte. Bei genau\ndiesem Fehler prüft der Bot bis zu fünf einzelne Positionen. Brauchbare\nTreffer werden über die bestehende Suche und den Cache weitergegeben.\nDirekte Links werden weiterhin gezielt geladen. Fehlt für einen begonnenen\nSoundCloud-Titel ein Decoder, prüft der Player einmal eine andere passende\nVollversion anhand von Titel, Künstler und Länge. Vorschauen und bereits\nversuchte Treffer werden dabei übersprungen. Der nächste Eintrag in der\nWarteschlange wird dafür nicht verbraucht. Ist YouTube vorübergehend\nratelimitiert, kann die Audiozuordnung weiterhin SoundCloud versuchen.\n\nDie gezielten Musik-, Spotify-, Such- und Lavalink-Prüfungen haben 193 Tests\nund 27 Subtests bestanden. Formatfehler und Protokollereignisse wurden mit\nTestdaten nachgestellt. git diff --check war erfolgreich.\n\n```diff\n- Ein nicht unterstütztes SoundCloud-Format konnte die gesamte Ergebnisliste verwerfen.\n- Ein SoundCloud-Formatfehler schloss weitere SoundCloud-Treffer für denselben Titel aus.\n- Eine YouTube-Ratenbegrenzung konnte die Suche vor SoundCloud abbrechen.\n+ Unterstützte Ergebnisse bleiben durch begrenzte Einzelabfragen verfügbar.\n+ Der Player versucht einmal eine passende Vollversion und erhält die Warteschlange.\n+ Die Audiozuordnung prüft SoundCloud auch bei einer YouTube-Ratenbegrenzung.\n```"
+  },
+  {
    "commit": "0fb946e1b409ec14ca93e13281a766ddb67e3cc5",
    "at": "1796020006",
    "subject": "Dashboard-Bereitschaft ohne Premium-Statistik prüfen",
