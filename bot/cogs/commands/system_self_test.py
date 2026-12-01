@@ -13,7 +13,7 @@ from utils import system_self_test as checks
 from utils.panels import Panel
 from utils.self_test_process import bounded_work
 
-TOTAL_TIMEOUT = 720
+TOTAL_TIMEOUT = None
 STATUS_INTERVAL = 8
 log = logging.getLogger(__name__)
 
@@ -156,11 +156,12 @@ class SystemSelfTest(commands.Cog):
                 await asyncio.wait({heartbeat}, timeout=6)
         latest = ('Bestandsaufnahme', 0, 0)
         started_at = time.monotonic()
+        timeout = TOTAL_TIMEOUT if TOTAL_TIMEOUT is not None else checks.audit_timeout(checks.test_files())
         log.info('[test-all] %s started', run_id)
         try:
-            starting = Panel('Gesamtcheck läuft',
-                'Prüfe Module, Befehle und Panels. Die Statusanzeige läuft auch während der Berichtserstellung weiter.',
-                f'Prüflauf: {run_id}')
+            starting = Panel('CloudTIX · Systemtest',
+                'Die Testdateien laufen einzeln in einer isolierten Umgebung. Danach folgen Datenbank und Server-Panels.',
+                f'Prüflauf `{run_id}`')
             status = await self._send(message, view=starting)
             async def progress(phase, current, total):
                 nonlocal latest
@@ -173,9 +174,9 @@ class SystemSelfTest(commands.Cog):
                     phase, current, total = latest
                     elapsed = int(time.monotonic()-started_at)
                     try:
-                        view = Panel('Gesamtcheck läuft', phase,
-                            f'Testdateien: {current}/{total}' if total else 'Bestandsaufnahme',
-                            f'Laufzeit: {elapsed//60}:{elapsed%60:02d} · Prüflimit: {TOTAL_TIMEOUT//60} Minuten',
+                        view = Panel('CloudTIX · Systemtest läuft', phase,
+                            f'**{current} von {total}** Testdateien abgeschlossen' if total else 'Bestandsaufnahme',
+                            f'Laufzeit **{elapsed//60}:{elapsed%60:02d}**',
                             f'Prüflauf: {run_id}')
                         await asyncio.wait_for(status.edit(view=view), 5)
                     except discord.NotFound:
@@ -197,10 +198,10 @@ class SystemSelfTest(commands.Cog):
                 try:
                     audit = asyncio.create_task(checks.run(self.bot, message.guild, progress))
                     audit.add_done_callback(lambda task: None if task.cancelled() else task.exception())
-                    done, _ = await asyncio.wait({audit}, timeout=TOTAL_TIMEOUT)
+                    done, _ = await asyncio.wait({audit}, timeout=timeout)
                     if not done:
                         audit.cancel()
-                        raise TimeoutError(f'Gesamtlimit von {TOTAL_TIMEOUT//60} Minuten erreicht')
+                        raise TimeoutError(f'Gesamtlimit von {timeout//60} Minuten erreicht')
                     report = audit.result()
                 except Exception as error:
                     log.exception('[test-all] %s audit failed', run_id)
@@ -211,20 +212,24 @@ class SystemSelfTest(commands.Cog):
                 counts = Counter(item['status'] for item in report['tests'])
                 panel_counts = Counter(item['status'] for item in report.get('panels', []))
                 storage_counts = Counter(item['status'] for item in report.get('storage',{}).get('databases',[]))
-                checked_panels = sum(panel_counts[key] for key in ('pass','fail','warning'))
-                incomplete = not counts['pass'] and not counts['fail'] or counts['not_executed']>0 or panel_counts['not_executed']>0 or storage_counts['not_executed']>0
-                issues = report['errors'] or any(counts[key] for key in ('fail','timeout','warning')) or panel_counts['fail'] or panel_counts['warning'] or storage_counts['fail']
-                functions = [function for module in report.get('source_modules', []) for function in module.get('functions', [])]
-                called = sum(function['execution']=='called_in_isolated_test' for function in functions)
-                name, payload = await bounded_work(checks.attachment,report,timeout=20)
-                result = Panel('Gesamtcheck unvollständig' if incomplete else 'Gesamtcheck abgeschlossen',
-                    'Zeitlimit, Speichergrenze oder Prüfungsfehler: Details stehen in der Datei.' if report['errors'] else ('Nicht alle Prüfungen ausgeführt; Gründe stehen in der Datei.' if incomplete else 'Prüflauf beendet.'),
-                    f"Testdateien: **{counts['pass']} bestanden**, **{counts['fail']} fehlgeschlagen**, **{counts['timeout']} Zeitüberschreitungen**, **{counts['warning']} Warnungen**, **{counts['not_executed']} nicht ausgeführt**.",
-                    f"Geladene Module: **{len(report.get('runtime', {}).get('cogs', []))}** · registrierte Befehle: **{len(report.get('runtime', {}).get('commands', []))}** · geprüfte Panel-Nachrichten: **{checked_panels}**.",
-                    f"Server-Panels: **{panel_counts['pass']} bestanden**, **{panel_counts['fail']} Fehler**, **{panel_counts['warning']} Warnungen**, **{panel_counts['not_executed']} nicht ausgeführt**. Datenbanken: **{storage_counts['pass']} bestanden**, **{storage_counts['fail']} Fehler**, **{storage_counts['not_executed']} nicht ausgeführt**.",
-                    f'Funktionsaufrufe in den isolierten Tests: **{called}/{len(functions)}** erfasst.',
-                    'Nicht ausgeführte Funktionen bleiben ungeprüft. Echte Moderationsaktionen werden nicht automatisch ausgeführt.',
-                    f'Prüflauf: {run_id}',
+                incomplete = (not report['tests'] or counts['not_executed'] > 0
+                              or counts['timeout'] > 0 or panel_counts['not_executed'] > 0
+                              or storage_counts['not_executed'] > 0 or bool(report['errors']))
+                issues = any(counts[key] for key in ('fail', 'warning')) or panel_counts['fail'] or panel_counts['warning'] or storage_counts['fail']
+                verdict = 'Unvollständig' if incomplete else ('Mit Befunden' if issues else 'Bestanden')
+                elapsed = int(time.monotonic() - started_at)
+                name, payload = await bounded_work(checks.attachment, report, timeout=20)
+                result = Panel(f'CloudTIX · {verdict}',
+                    f"**Testdateien · {len(report['tests'])} gesamt**\n"
+                    f"{counts['pass']} bestanden · {counts['fail']} Fehler · {counts['timeout']} Zeitlimits · "
+                    f"{counts['warning']} Warnungen · {counts['not_executed']} offen",
+                    f"**Datenbank und Server-Panels**\n"
+                    f"Datenbank {storage_counts['pass']} bestanden, {storage_counts['fail']} Fehler, {storage_counts['not_executed']} offen · "
+                    f"Panels {panel_counts['pass']} bestanden, {panel_counts['fail']} Fehler, "
+                    f"{panel_counts['warning']} Warnungen, {panel_counts['not_executed']} offen",
+                    f"**Bot** · {len(report.get('runtime', {}).get('cogs', []))} Module · "
+                    f"{len(report.get('runtime', {}).get('commands', []))} Befehle",
+                    f"Prüflauf `{run_id}` · {elapsed//60}:{elapsed%60:02d} · Details im Anhang",
                     tone='warning' if issues or incomplete else 'info')
                 result.children[0].add_item(discord.ui.File('attachment://'+name))
                 self.pending_delivery = (name, payload, result)

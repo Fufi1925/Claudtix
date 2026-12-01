@@ -473,7 +473,20 @@ async def isolated_test(path, *, timeout=15):
     return await isolated_process(BOT_ROOT,path,CHILD,timeout=timeout)
 
 
-async def run(bot, guild, progress, *, test_budget=600, phase_timeout=20):
+def test_file_timeout(path):
+    if path.name in {'test_v2_buttons.py', 'test_v2_and_emojis.py'}:
+        return 75
+    if path.name in {'test_system_self_test.py', 'test_self_test_process.py', 'test_templates.py'}:
+        return 60
+    return 40
+
+
+def audit_timeout(files):
+    # Every file gets its own execution, preparation and cleanup allowance.
+    return 150 + sum(test_file_timeout(path) + 2 for path in files)
+
+
+async def run(bot, guild, progress, *, test_budget=None, phase_timeout=20):
     report = {'format': 1, 'started_at': time.time(), 'scope_guild_id': str(guild.id) if guild else None,
         'mode': 'read_only_runtime_and_isolated_tests',
         'coverage_notice': 'Registrierung und Syntax bedeuten keinen bestandenen Funktionstest. Nicht ausgeführte Funktionen bleiben ausdrücklich ungeprüft.',
@@ -486,7 +499,10 @@ async def run(bot, guild, progress, *, test_budget=600, phase_timeout=20):
         report['source_modules'] = await bounded_work(source_inventory,timeout=phase_timeout)
     except Exception as error:
         report['errors'].append({'phase':'source_inventory', 'error':type(error).__name__})
-    await bounded_work(release_diagnostic_memory,timeout=phase_timeout)
+    try:
+        await bounded_work(release_diagnostic_memory,timeout=phase_timeout)
+    except Exception as error:
+        report['errors'].append({'phase':'memory_cleanup', 'error':type(error).__name__})
     report['resources']['before_tests'] = memory_snapshot()
     started = time.monotonic()
     files = test_files()
@@ -496,13 +512,13 @@ async def run(bot, guild, progress, *, test_budget=600, phase_timeout=20):
             report['tests'].append({'file':path.name,'status':'not_executed',
                 'resource_limit':'memory_reserve','reason':resource_block['reason']})
             continue
-        remaining = test_budget-(time.monotonic()-started)
+        file_limit = test_file_timeout(path)
+        remaining = file_limit if test_budget is None else test_budget-(time.monotonic()-started)
         if remaining < 1:
             report['tests'].append({'file': path.name, 'status':'not_executed', 'reason':'Zeitbudget erreicht'})
             continue
         await progress('Isolierte Funktionstests: '+path.name, index, len(files))
         try:
-            file_limit = 60 if path.name in {'test_v2_buttons.py','test_v2_and_emojis.py'} else (45 if path.name in {'test_system_self_test.py','test_self_test_process.py','test_templates.py'} else 20)
             report['tests'].append(await isolated_test(path, timeout=min(file_limit, remaining)))
         except Exception as error:
             report['tests'].append({'file':path.name, 'status':'fail', 'error':type(error).__name__})

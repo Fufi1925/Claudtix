@@ -48,7 +48,7 @@ class CommandLatencyTests(unittest.IsolatedAsyncioTestCase):
         commands_list = [commands.Command(callback, name=f'command{i}') for i in range(700)]
         bot = SimpleNamespace(walk_commands=lambda: commands_list, tree=SimpleNamespace(get_commands=lambda: []))
         menu.context = SimpleNamespace(bot=bot, guild=SimpleNamespace(id=42),
-            author=SimpleNamespace(display_name='Tester'), reply=AsyncMock())
+            author=SimpleNamespace(display_name='Tester'), prefix='>', reply=AsyncMock())
         allow = SimpleNamespace(predicate=AsyncMock(return_value=True))
         with patch.object(module, 'ignore_check', return_value=allow), \
                 patch.object(module, 'blacklist_check', return_value=allow), \

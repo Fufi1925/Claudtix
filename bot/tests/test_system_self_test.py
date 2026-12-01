@@ -39,7 +39,11 @@ class SelfTestTests(unittest.IsolatedAsyncioTestCase):
         message.reply.assert_not_awaited()
 
         guild.id = system_self_test.TEST_SERVER_ID
-        with patch("database.runtime.enabled", return_value=False):
+        async def run_storage(callback, *, timeout):
+            return callback()
+
+        with patch("database.runtime.enabled", return_value=False), \
+                patch("cogs.commands.system_self_test.bounded_work", side_effect=run_storage):
             await cog.check_test_server(message)
             await cog.check_test_server(message)
         message.reply.assert_awaited_once()
@@ -179,6 +183,29 @@ print('Isolation passed')
         self.assertFalse(cog.running)
         self.assertGreaterEqual(status.edit.await_count,3)
 
+    async def test_default_run_gives_each_discovered_file_its_full_window(self):
+        from utils import system_self_test
+
+        bot = SimpleNamespace(cogs={}, walk_commands=lambda: [], tree=SimpleNamespace(walk_commands=lambda: []),
+                              is_ready=lambda: True, latency=.1)
+        files = [Path('test_first.py'), Path('test_v2_buttons.py'), Path('test_last.py')]
+
+        async def worker(callback, *args, timeout):
+            return callback(*args)
+
+        async def isolated(path, *, timeout):
+            return {'file': path.name, 'status': 'pass', 'seconds': timeout}
+
+        with patch.object(system_self_test, 'test_files', return_value=files), \
+                patch.object(system_self_test, 'bounded_work', side_effect=worker), \
+                patch.object(system_self_test, 'source_inventory', return_value=[]), \
+                patch.object(system_self_test, 'release_diagnostic_memory'), \
+                patch.object(system_self_test, 'storage_audit', return_value={'databases': [], 'stored_panels': []}), \
+                patch.object(system_self_test, 'isolated_test', side_effect=isolated):
+            report = await system_self_test.run(bot, None, AsyncMock())
+        self.assertEqual([item['file'] for item in report['tests']], [path.name for path in files])
+        self.assertEqual([item['seconds'] for item in report['tests']], [40, 75, 40])
+
     async def test_stalled_storage_phase_is_reported_and_tests_still_advance(self):
         from utils import system_self_test
         import time
@@ -190,6 +217,7 @@ print('Isolation passed')
         fixture = Path('test_fixture.py')
         with patch.object(system_self_test,'source_inventory',return_value=[]), \
                 patch.object(system_self_test,'storage_audit',side_effect=stalled), \
+                patch.object(system_self_test,'release_diagnostic_memory'), \
                 patch.object(system_self_test,'test_files',return_value=[fixture]), \
                 patch.object(system_self_test,'isolated_test',new=AsyncMock(return_value={'file':fixture.name,'status':'pass'})):
             report = await system_self_test.run(bot,None,progress,phase_timeout=.03)

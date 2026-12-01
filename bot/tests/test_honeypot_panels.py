@@ -97,7 +97,7 @@ def test_existing_panels_are_upgraded_once_after_startup(tmp_path, monkeypatch):
 def test_failed_warning_send_does_not_activate_an_unmarked_trap(tmp_path, monkeypatch):
     monkeypatch.setattr(store, "DB_PATH", str(tmp_path / "honeypot.db"))
     async def scenario():
-        cog = Honeypot(SimpleNamespace(add_view=lambda view: None))
+        cog = Honeypot(SimpleNamespace(add_view=lambda view: None, wait_until_ready=AsyncMock()))
         await cog.cog_load()
         try:
             cog._stelle_kanal_sicher = AsyncMock(return_value=SimpleNamespace(id=999))
@@ -117,7 +117,7 @@ def test_channel_switch_rebuilds_warning_and_rolls_back_failed_changes(tmp_path,
     from api.routes import honeypot as routes
     monkeypatch.setattr(store, "DB_PATH", str(tmp_path / "honeypot.db"))
     async def scenario():
-        cog = Honeypot(SimpleNamespace(add_view=lambda view: None))
+        cog = Honeypot(SimpleNamespace(add_view=lambda view: None, wait_until_ready=AsyncMock()))
         await cog.cog_load()
         try:
             guild = SimpleNamespace(id=111, get_channel=lambda channel_id: SimpleNamespace(id=channel_id, name="trap"),

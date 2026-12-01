@@ -1,6 +1,12 @@
 {
  "commits": [
   {
+   "commit": "b0f4c4ee3cec3711a1dfd6f8f7e726216bc5af03",
+   "at": "1796157452",
+   "subject": "CloudTIX stellt Sprachkanäle nach einem Neustart wieder her",
+   "body": "Beim regulären Herunterfahren speichert der Bot seine verbundenen\nSprachkanäle. Nach dem Start übernimmt er die Momentaufnahme einmalig,\nprüft Zuständigkeit und Kanalrechte und verwendet für Musik und\nSupport-Warteräume die vorhandenen Verbindungswege.\n\nAuf dem CloudTIX-Testserver kann der Serverinhaber >test-server\nfür Gateway, Module, PostgreSQL, Lavalink und Sprachrechte nutzen.\n>test-all bleibt dem bestehenden freigeschalteten Bot-Owner vorbehalten.\n\nGeprüft: vier gezielte Tests für den Wiederbeitritt, Testserver-Zugriff\nund den bestehenden Gesamtcheck, Python-Kompilierung, Git-Diff-Prüfung\nund zweimaliges Anwenden des gepinnten Pakets auf einer lokalen Kopie.\n\n```diff\n- Bei einem Prozessneustart wurden aktive Sprachkanäle nicht übernommen.\n- Der Testserver hatte keinen eigenen Schnellcheck.\n+ Der Bot übernimmt aktive Sprachkanäle nach einem regulären Neustart.\n+ Der Serverinhaber kann den Schnellcheck mit >test-server starten.\n```"
+  },
+  {
    "commit": "154431960dafc01c11e374f4192c489f4b282fcc",
    "at": "1796065820",
    "subject": "Musikplayer verbindet beide Discord-Sprachereignisse zuverlässig",

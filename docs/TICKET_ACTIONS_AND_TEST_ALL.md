@@ -230,14 +230,15 @@ im vorgeschlagenen Sprachkanal die normale Musikwiedergabe starten.
 
 ## `>test-all`
 
-Ausschließlich das Discord-Konto **1303627964734246944** darf den Befehl
-aufrufen. Andere Owner-/Admin-Rollen schalten ihn nicht frei. Schreibe genau
+Der Befehl ist für die Schnittmenge aus `OWNER_IDS` und
+`SELF_TEST_OWNER_IDS` freigegeben. Schreibe genau
 `>test-all` in einen Kanal oder eine DM mit dem zuständigen Bot. Der Trigger
 funktioniert auch bei abweichendem Serverpräfix. Es läuft höchstens ein
 Check je Bot-Prozess; direkt danach gilt eine kurze Wiederholsperre.
 
-Der Bot zeigt Fortschritt und anschließend eine Components-v2-Auswertung
-mit sichtbarem Dateianhang `cloudtix-test-all.json`; sehr große Berichte
+Jede entdeckte Datei bekommt ihr eigenes Zeitlimit. Der Bot zeigt Anzahl und
+Laufzeit der bearbeiteten Dateien und danach getrennte Ergebnisse für Tests,
+Datenbank und Server-Panels. Die Components-v2-Auswertung enthält den Dateianhang `cloudtix-test-all.json`; sehr große Berichte
 werden als `.json.gz` angehängt. Falls im Kanal die Senderechte fehlen,
 wird die Zustellung per DM versucht.
 
