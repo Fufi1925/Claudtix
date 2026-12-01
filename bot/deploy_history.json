@@ -1,6 +1,12 @@
 {
  "commits": [
   {
+   "commit": "154431960dafc01c11e374f4192c489f4b282fcc",
+   "at": "1796065820",
+   "subject": "Musikplayer verbindet beide Discord-Sprachereignisse zuverlässig",
+   "body": "Die Produktionslogs zeigen nach der Lavalink-Wiederverbindung einen\nChannelTimeoutException beim Beitritt. Der Test mit der eingesetzten\nWavelink-Version reproduziert eine mögliche Ursache: Kommt zuerst das\nVoice-Server-Update, verwirft der Player den Versand mangels Session-ID.\nBeim späteren Voice-State-Update wurde der Versand nicht nachgeholt.\n\nDer Adapter schickt Lavalink das vollständige Datenpaar aus beiden\nEreignissen. Doppelte Ereignisse erzeugen keine zweite Anmeldung. Beim\nbeabsichtigten Kanalwechsel wartet der Player auf die passende Kanal-ID.\nDer Bot führt einen Player erst als verbunden, wenn Lavalink die\nSprachverbindungsdaten erhalten hat. Unvollständige Verbindungen gelten\nfür die bestehenden Aufräum- und Wiederanlaufpfade als nicht verbunden.\n\nGeprüft: 196 Tests und 27 Subtests bestanden, darunter Beitritt mit\numgekehrter Ereignisreihenfolge, doppelte Benachrichtigungen und\nKanalwechsel. git diff --check war erfolgreich.\n\n```diff\n- Ein zuerst empfangenes Discord-Serverereignis konnte beim Beitritt ohne erneuten Versand bleiben.\n- Ein Player konnte bereits vor dem vollständigen Sprachaufbau als verbunden gelten.\n+ Lavalink erhält die vollständigen Verbindungsdaten in beiden getesteten Ereignisreihenfolgen.\n+ Beim Kanalwechsel wartet der Player auf die Ziel-ID und verwendet das bestätigte Datenpaar.\n```"
+  },
+  {
    "commit": "3a72b39be2fcb83c3c34702e1eef98b96de3e7f7",
    "at": "1796065597",
    "subject": "Apache-Lizenz für den SoundCloud-Backport beilegen",

@@ -25,6 +25,8 @@ def authorized(user_id):
     return str(user_id) in (configured & owner_ids())
 
 TRIGGER = '>test-all'
+TEST_SERVER_ID = 1577417570686992404
+TEST_SERVER_TRIGGER = '>test-server'
 log = logging.getLogger(__name__)
 
 # The child inherits no application credentials. It can use socketpair for

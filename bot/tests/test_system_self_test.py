@@ -17,6 +17,36 @@ os.environ['SELF_TEST_OWNER_IDS'] = str(OWNER)
 
 
 class SelfTestTests(unittest.IsolatedAsyncioTestCase):
+    async def test_server_check_only_replies_to_the_test_server_owner(self):
+        from cogs.commands.system_self_test import SystemSelfTest
+        from utils import system_self_test
+
+        cog = SystemSelfTest(SimpleNamespace(latency=0.05, cogs={}, is_ready=lambda: True))
+        permissions = SimpleNamespace(view_channel=True, connect=True, speak=True)
+        voice = SimpleNamespace(id=123, permissions_for=lambda member: permissions)
+        guild = SimpleNamespace(id=system_self_test.TEST_SERVER_ID, owner_id=OWNER,
+                                me=object(), voice_channels=[voice])
+        author = SimpleNamespace(id=OWNER, bot=False)
+        message = SimpleNamespace(author=author, guild=None, reply=AsyncMock())
+
+        await cog.check_test_server(message)
+        message.guild = guild
+        author.id = OWNER + 1
+        await cog.check_test_server(message)
+        author.id = OWNER
+        guild.id += 1
+        await cog.check_test_server(message)
+        message.reply.assert_not_awaited()
+
+        guild.id = system_self_test.TEST_SERVER_ID
+        with patch("database.runtime.enabled", return_value=False):
+            await cog.check_test_server(message)
+            await cog.check_test_server(message)
+        message.reply.assert_awaited_once()
+        components = str(message.reply.call_args.kwargs["view"].to_components())
+        self.assertIn("<#123>", components)
+        self.assertIn("PostgreSQL-Modus inaktiv", components)
+
     async def test_only_exact_user_id_can_run_even_for_other_bot_owners(self):
         from cogs.commands.system_self_test import SystemSelfTest
         from utils import system_self_test

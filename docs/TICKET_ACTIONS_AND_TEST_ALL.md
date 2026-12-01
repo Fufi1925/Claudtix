@@ -219,6 +219,15 @@ simulierte Zustellung übergeben; die größte gemessene Loop-Lücke betrug
 ersetzt. Eine erfolgreiche Vollprüfung sämtlicher Bot-Funktionen wird damit
 nicht behauptet.
 
+## Schnellcheck auf dem CloudTIX-Testserver
+
+Der Serverinhaber startet den Schnellcheck mit `>test-server` auf dem
+Testserver `1577417570686992404`. Der Bot meldet Gateway-Latenz,
+geladene Module, PostgreSQL-Bereitschaft, Lavalink-Status und einen
+vorhandenen Sprachkanal, in dem er sehen, verbinden und sprechen darf.
+Der Check verbindet sich mit keinem Sprachkanal. Für einen Hörtest
+im vorgeschlagenen Sprachkanal die normale Musikwiedergabe starten.
+
 ## `>test-all`
 
 Ausschließlich das Discord-Konto **1303627964734246944** darf den Befehl

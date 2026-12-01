@@ -3,6 +3,7 @@ import asyncio
 from collections import Counter
 import io
 import logging
+import math
 import uuid
 import time
 
@@ -23,11 +24,61 @@ class SystemSelfTest(commands.Cog):
         self.last_started = -60.0
         self.job = None
         self.pending_delivery = None
+        self.last_server_check = float("-inf")
 
     @commands.command(name='test-all', hidden=True)
     @commands.check(lambda ctx: checks.authorized(ctx.author.id))
     async def test_all(self, ctx):
         await self.start_for(ctx.message)
+
+    async def check_test_server(self, message):
+        guild = message.guild
+        if guild is None or guild.id != checks.TEST_SERVER_ID or message.author.bot:
+            return
+        if message.author.id != guild.owner_id:
+            return
+
+        now = time.monotonic()
+        if now - self.last_server_check < 15:
+            return
+        self.last_server_check = now
+
+        from database import runtime, store
+        from utils.lavalink_config import diagnostic
+
+        latency = self.bot.latency
+        ping = f"{latency * 1000:.0f} ms" if math.isfinite(latency) else "unbekannt"
+        music = diagnostic()
+        voice_channels = []
+        if guild.me is not None:
+            for channel in guild.voice_channels:
+                permissions = channel.permissions_for(guild.me)
+                if permissions.view_channel and permissions.connect and permissions.speak:
+                    voice_channels.append(channel)
+        voice = (f"{len(voice_channels)} nutzbar, z. B. <#{voice_channels[0].id}>"
+                 if voice_channels else "kein Kanal mit Ansehen, Verbinden und Sprechen")
+
+        def storage_ready():
+            if not runtime.enabled():
+                return "PostgreSQL-Modus inaktiv"
+            with store.pool().connection(timeout=2) as db:
+                db.execute("SET TRANSACTION READ ONLY")
+                db.execute("SET LOCAL statement_timeout = 2000")
+                return "bereit" if store.ready(db) else "nicht bereit"
+
+        try:
+            storage = await bounded_work(storage_ready, timeout=5)
+        except Exception as error:
+            storage = f"Prüfung fehlgeschlagen ({type(error).__name__})"
+
+        await message.reply(view=Panel("CloudTIX-Testserver",
+            f"Discord-Gateway: {'bereit' if self.bot.is_ready() else 'nicht bereit'} · {ping}",
+            f"Module: {len(self.bot.cogs)} · PostgreSQL: {storage}",
+            f"Lavalink: {music['detail']}",
+            f"Sprachkanäle: {voice}",
+            "Sprachrechte und Node-Status geprüft. Hörbare Wiedergabe separat im Sprachkanal testen.",
+            "Für den vollständigen Bericht: >test-all mit dem freigeschalteten Bot-Owner-Konto."),
+            allowed_mentions=discord.AllowedMentions.none())
 
     async def start_for(self, message):
         """A gateway event owns the trigger, not the lifetime of this job."""

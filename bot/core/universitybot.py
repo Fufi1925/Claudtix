@@ -111,6 +111,18 @@ class universitybot(commands.AutoShardedBot):
         return channel
 
     async def close(self):
+        if not getattr(self, "_voice_restart_closing", False):
+            self._voice_restart_closing = True
+            from utils import voice_restart
+            restore = getattr(self, "_voice_restart_task", None)
+            if restore and not restore.done():
+                restore.cancel()
+                await asyncio.gather(restore, return_exceptions=True)
+            if self.is_ready():
+                try:
+                    voice_restart.save(self)
+                except OSError as error:
+                    voice_restart.LOG.warning("Voice restart snapshot failed: %s", type(error).__name__)
         voice_stats = self.get_cog("VoiceStats")
         if voice_stats:
             try:
@@ -337,6 +349,8 @@ class universitybot(commands.AutoShardedBot):
 
         self.status_task.start()
         self.np_refresh_task.start()
+        from utils import voice_restart
+        self._voice_restart_task = asyncio.create_task(voice_restart.restore(self), name="voice-restart-restore")
         elapsed = asyncio.get_running_loop().time() - setup_started
         print(f"[startup] {len(self.cogs)} bot features loaded in {elapsed:.1f}s; opening Discord gateway.", flush=True)
 
@@ -655,11 +669,17 @@ class universitybot(commands.AutoShardedBot):
             return
         # Exact private maintenance trigger, independent of server prefix,
         # no-prefix plans and ordinary command/module configuration.
-        from utils.system_self_test import TRIGGER
-        if message.content.strip().casefold() == TRIGGER:
+        from utils.system_self_test import TEST_SERVER_ID, TEST_SERVER_TRIGGER, TRIGGER
+        trigger = message.content.strip().casefold()
+        if trigger == TRIGGER:
             tester = self.get_cog('SystemSelfTest')
             if tester is not None:
                 await tester.start_for(message)
+            return
+        if message.guild is not None and message.guild.id == TEST_SERVER_ID and trigger == TEST_SERVER_TRIGGER:
+            tester = self.get_cog('SystemSelfTest')
+            if tester is not None:
+                await tester.check_test_server(message)
             return
         if message.guild is None:
             from utils.dm_delivery import handle_message, handle_page_test_message, handle_all_dms_message
