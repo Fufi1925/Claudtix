@@ -120,6 +120,26 @@ jobs:
           git fetch --depth=1 origin 37c0610fda2ff510c66e5e918efc36f1cb6ef6e9
           git fetch --depth=1 origin b98f3b2fe400bbe7a1db213d2992e9d940243578
           git fetch --depth=1 origin fe73f788b24646b68a15d8785e2868fff43b9ddc
+          # Fetch every historical commit required by the packager's verified
+          # baseline list. The static subset above became stale as BASES grew.
+          mapfile -t all_bases < <(python3 - <<'PY'
+          import importlib.util
+          from pathlib import Path
+          entry = Path('hosting/cpu_fix/prepare_release.py')
+          spec = importlib.util.spec_from_file_location('cpu_packager', entry)
+          module = importlib.util.module_from_spec(spec)
+          spec.loader.exec_module(module)
+          for sha in dict.fromkeys(module.BASES):
+              print(sha)
+          PY
+          )
+          missing=()
+          for sha in "${all_bases[@]}"; do
+            git cat-file -e "${sha}^{commit}" 2>/dev/null || missing+=("$sha")
+          done
+          if (( ${#missing[@]} )); then
+            git fetch --depth=1 origin "${missing[@]}"
+          fi
       - name: Test updater and privacy boundaries
         run: |
           python3 -m venv "$RUNNER_TEMP/cpu-tests"
