@@ -1,7 +1,7 @@
 name: Infynix CPU source update
 on:
   push:
-    branches: [kostenlos]
+    branches: [main]
     paths:
       - .github/workflows/infynix-cpu.yml
       - hosting/cpu_fix/**
@@ -15,6 +15,7 @@ on:
       - bot/utils/lavalink_config.py
       - bot/utils/feature_services.py
       - bot/api/routes/music.py
+      - bot/api/routes/personal_voice.py
       - hosting/wispbyte/local_lavalink.py
       - hosting/wispbyte/lavalink-pins.json
       - bot/utils/application_emojis.py

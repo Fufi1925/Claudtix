@@ -303,6 +303,7 @@ FILES += ['bot/api/routes/antinuke.py', 'bot/api/schema_guard.py', 'bot/cogs/ant
 BASES += ['0de67d056cf9eec97825ad6e5b2ca81681aba6e5']
 
 FILES += ['bot/utils/config_exports.py']
+FILES += ['bot/api/routes/personal_voice.py']
 BASES += ['182f6e06f442c9365e491311d0d513e997e56081']
 
 def prepare(output):

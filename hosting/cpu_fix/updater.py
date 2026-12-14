@@ -239,6 +239,7 @@ CPU_FILES.update(['bot/api/routes/ideas.py', 'bot/api/routes/guild_access.py', '
 CPU_FILES.update(['bot/api/routes/antinuke.py', 'bot/api/schema_guard.py', 'bot/cogs/antinuke/antiIntegration.py', 'bot/cogs/antinuke/anti_member_update.py', 'bot/cogs/antinuke/antiban.py', 'bot/cogs/antinuke/antibotadd.py', 'bot/cogs/antinuke/antichcr.py', 'bot/cogs/antinuke/antichdl.py', 'bot/cogs/antinuke/antichup.py', 'bot/cogs/antinuke/antieveryone.py', 'bot/cogs/antinuke/antiguild.py', 'bot/cogs/antinuke/antikick.py', 'bot/cogs/antinuke/antiprune.py', 'bot/cogs/antinuke/antirlcr.py', 'bot/cogs/antinuke/antirldl.py', 'bot/cogs/antinuke/antirlup.py', 'bot/cogs/antinuke/antiwebhook.py', 'bot/cogs/antinuke/antiwebhookcr.py', 'bot/cogs/antinuke/antiwebhookdl.py', 'bot/utils/nuke_thresholds.py'])
 
 CPU_FILES.add('bot/utils/config_exports.py')
+CPU_FILES.add('bot/api/routes/personal_voice.py')
 
 def cpu_apply_bytes(project, payload, expected):
     if hashlib.sha256(payload).hexdigest()!=expected:raise ValueError('CPU-Update-Pruefsumme falsch.')
