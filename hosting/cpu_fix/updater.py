@@ -253,7 +253,7 @@ def cpu_apply_bytes(project, payload, expected):
                     or (item.external_attr>>16)&0o170000==0o120000):
                 raise ValueError('Unzulaessiger CPU-Update-Eintrag.')
             total+=item.file_size
-            if total>4*1024*1024 or len(files)>len(CPU_FILES):raise ValueError('CPU-Update zu gross.')
+            if total>12*1024*1024 or len(files)>len(CPU_FILES):raise ValueError('CPU-Update zu gross.')
             files[name]=archive.read(item)
     manifest=json.loads(files.pop('manifest.json'))
     if set(files)!=CPU_FILES or set(manifest['files'])!=CPU_FILES:raise ValueError('CPU-Update unvollstaendig.')
