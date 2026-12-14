@@ -22,7 +22,7 @@ _SNOWFLAKE = re.compile(r"^[1-9][0-9]{16,19}$")
 
 class VoiceAction(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    action: Literal["move", "mute", "unmute", "disconnect"]
+    action: Literal["move", "mute", "unmute", "deafen", "undeafen", "disconnect"]
     channel_id: str | None = Field(default=None, pattern=r"^[1-9][0-9]{16,19}$")
 
 
@@ -55,6 +55,7 @@ def _member(member: discord.Member) -> dict:
         "avatar": str(member.display_avatar.url),
         "muted": bool(voice and (voice.mute or voice.self_mute)),
         "server_muted": bool(voice and voice.mute),
+        "server_deafened": bool(voice and voice.deaf),
         "deafened": bool(voice and (voice.deaf or voice.self_deaf)),
         "bot": member.bot,
     }
@@ -104,7 +105,7 @@ async def personal_voice_action(
         if member is None or member.voice is None or member.voice.channel is None:
             raise HTTPException(404, "Mitglied ist nicht in einem Sprachkanal.")
         if member.bot:
-            raise HTTPException(403, "Bots werden zum Schutz laufender Funktionen nicht verschoben oder stummgeschaltet.")
+            raise HTTPException(403, "Bots werden zum Schutz laufender Funktionen nicht verschoben, stumm- oder taubgeschaltet.")
         me = guild.me
         if me is None:
             raise HTTPException(503, "Bot noch nicht bereit.")
@@ -128,11 +129,18 @@ async def personal_voice_action(
                 if not me.guild_permissions.move_members:
                     raise HTTPException(403, "CloudTIX benötigt Mitglieder verschieben.")
                 await member.move_to(None, reason="CloudTIX Personal Voice Dashboard")
-            else:
+            elif action.action in {"mute", "unmute"}:
                 if not me.guild_permissions.mute_members:
                     raise HTTPException(403, "CloudTIX benötigt Mitglieder stummschalten.")
                 await member.edit(
                     mute=(action.action == "mute"),
+                    reason="CloudTIX Personal Voice Dashboard",
+                )
+            elif action.action in {"deafen", "undeafen"}:
+                if not me.guild_permissions.deafen_members:
+                    raise HTTPException(403, "CloudTIX benötigt Mitglieder taubschalten.")
+                await member.edit(
+                    deafen=(action.action == "deafen"),
                     reason="CloudTIX Personal Voice Dashboard",
                 )
         except discord.Forbidden:
