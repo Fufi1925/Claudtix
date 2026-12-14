@@ -23,6 +23,7 @@ from api.routes import dashboard_settings
 from api.routes import bot_ban
 from api.routes import custom_bots, music_bots
 from api.routes import voice_stats
+from api.routes import personal_voice
 from api.custom_bot_routing import CustomBotRoutingMiddleware
 from utils import owner_louckup as owner_louckup_store
 from utils import owner_oauth, account_security
@@ -497,6 +498,7 @@ def create_app() -> FastAPI:
     api_app.include_router(extras.router, prefix="/extras", tags=["Extras"])
     api_app.include_router(voice.router, prefix="/voice", tags=["Voice"])
     api_app.include_router(voice_stats.router, prefix="/voice-stats", tags=["Voice Stats"])
+    api_app.include_router(personal_voice.router, prefix="/personal-voice", tags=["Personal Voice"])
     api_app.include_router(
         speedrun.router, prefix="/speedrun", tags=["Speedrun"]
     )
