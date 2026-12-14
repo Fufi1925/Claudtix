@@ -305,6 +305,12 @@ BASES += ['0de67d056cf9eec97825ad6e5b2ca81681aba6e5']
 FILES += ['bot/utils/config_exports.py']
 FILES += ['bot/api/routes/personal_voice.py']
 BASES += ['182f6e06f442c9365e491311d0d513e997e56081']
+# Die letzten veroeffentlichten Voice-Releases sind vertrauenswuerdige
+# Vorgangerversionen. Ohne sie wird eine unveraenderte lokale Voice-Route
+# vom naechsten Starter faelschlich als unbekannte Quelldatei abgelehnt.
+# Weiterhin nur exakt historisch verifizierte SHA256-Quellstaende zulassen.
+BASES += ['6d1c530389e7a2d172240347f85a41f57b6c6839',
+          '3416eb57a7ff67c83d68044e37e06db8758a5861']
 
 def prepare(output):
     for base in BASES:subprocess.run(['git','cat-file','-e',base+'^{commit}'],cwd=ROOT,check=True)
