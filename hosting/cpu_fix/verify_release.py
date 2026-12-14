@@ -48,19 +48,20 @@ for base_index, base in enumerate(bases):
         for name,data in originals.items():
             assert (project/'.cpu-source-backups'/manifest['commit']/name).read_bytes()==data
         if base_index in boot_indexes:
-            (project/'bot/university_bot.py').write_text('''import time,asyncio
-    from hosted_lifecycle import track_sqlite_connections
-    track_sqlite_connections()
-    import aiosqlite
-    async def query():
-        async with aiosqlite.connect(':memory:') as db:
-            async with db.execute('SELECT 29') as cursor:assert (await cursor.fetchone())[0]==29
-    asyncio.run(query())
-    class Client:
-        def is_ready(self):return True
-    client=Client()
-    time.sleep(25)
-    ''')
+            (project/'bot/university_bot.py').write_text(
+                "import time,asyncio\n"
+                "from hosted_lifecycle import track_sqlite_connections\n"
+                "track_sqlite_connections()\n"
+                "import aiosqlite\n"
+                "async def query():\n"
+                "    async with aiosqlite.connect(':memory:') as db:\n"
+                "        async with db.execute('SELECT 29') as cursor:assert (await cursor.fetchone())[0]==29\n"
+                "asyncio.run(query())\n"
+                "class Client:\n"
+                "    def is_ready(self):return True\n"
+                "client=Client()\n"
+                "time.sleep(25)\n"
+            )
             env=dict(os.environ,PYTHONPATH=str(project/'hosting/cpu_fix/boot'),CLOUDTIX_CPU_REPORT_SECONDS='15')
             result=subprocess.run([sys.executable,str(project/'bot/university_bot.py')],env=env,capture_output=True,text=True,check=True,timeout=35)
             reports=list((project/'.cpu-reports').glob('*.json'));assert len(reports)==1,result.stdout+result.stderr
