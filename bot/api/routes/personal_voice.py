@@ -122,6 +122,8 @@ def _member(member: discord.Member, guild_id: int, channel_id: int, bot) -> dict
         "muted": bool(voice and (voice.mute or voice.self_mute)),
         "server_muted": bool(voice and voice.mute),
         "server_deafened": bool(voice and voice.deaf),
+        "self_muted": bool(voice and voice.self_mute),
+        "self_deafened": bool(voice and voice.self_deaf),
         "deafened": bool(voice and (voice.deaf or voice.self_deaf)),
         "bot": member.bot,
     }
@@ -147,6 +149,8 @@ def _snapshot(guild: discord.Guild, bot) -> dict:
             "id": str(channel.id),
             "name": channel.name,
             "category": channel.category.name if channel.category else None,
+            "bitrate_kbps": channel.bitrate // 1000,
+            "user_limit": channel.user_limit,
             "members": [_member(member, guild.id, channel.id, bot) for member in channel.members],
         })
     return {"guild": {"id": str(guild.id), "name": guild.name}, "channels": channels, "observed_at_ms": _milliseconds()}
