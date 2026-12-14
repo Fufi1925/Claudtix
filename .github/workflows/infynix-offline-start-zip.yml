@@ -1,0 +1,57 @@
+name: CloudTIX Infynix offline starter ZIP
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/infynix-offline-start-zip.yml
+
+permissions:
+  contents: write
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Package verified starter from private release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: infynix-cpu-6d1c5303
+        run: |
+          set -euo pipefail
+          mkdir -p verified
+          gh release download "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --dir verified \
+            --pattern 'start.py' --pattern 'SHA256SUMS.txt' --pattern 'release.json'
+          (cd verified && sha256sum --check SHA256SUMS.txt)
+          python3 - <<'PY'
+          import hashlib, json, os, pathlib, zipfile
+          root = pathlib.Path('verified')
+          meta = json.loads((root / 'release.json').read_text())
+          assert meta['tag'] == os.environ['RELEASE_TAG']
+          script = (root / 'start.py').read_bytes()
+          assert len(script) > 500000, 'Expected full self-contained release starter'
+          compile(script, 'start.py', 'exec')
+          assert b'CPU_PATCH_INLINE' in script
+          assert b'bot/api/routes/personal_voice.py' in script
+          readme = (
+              'CloudTIX Infynix Offline-Starter (private release)\\n'
+              '1. Vorhandene /home/container/start.py als start-backup-original.py sichern.\\n'
+              '2. Nur die start.py aus dieser ZIP nach /home/container/ hochladen.\\n'
+              '3. MAIN FILE im Infynix Startup-Panel: start.py; Python 3.11.\\n'
+              '4. Vorhandene .env, .infynix-https, .security-start und Daten unveraendert lassen.\\n'
+              '5. Host starten; niemals Secrets in GitHub hochladen.\\n'
+              'Hinweis: Dieses Paket enthaelt keinen privaten TLS-Schluessel.\\n'
+              'Der Starter nutzt eine bereits eingerichtete .infynix-https-Konfiguration.\\n'
+              'Git-Commit: ' + meta['commit'] + '\\n'
+              'Start.py SHA256: ' + hashlib.sha256(script).hexdigest() + '\\n'
+          )
+          with zipfile.ZipFile('CloudTIX_Infynix_Offline_Starter.zip', 'w', compression=zipfile.ZIP_DEFLATED) as z:
+              z.writestr('start.py', script)
+              z.writestr('INSTALLIEREN.txt', readme)
+              z.write(root / 'SHA256SUMS.txt', 'SHA256SUMS.txt')
+          with zipfile.ZipFile('CloudTIX_Infynix_Offline_Starter.zip') as z:
+              assert z.read('start.py') == script
+          print('Offline-Upload-ZIP erfolgreich geprueft.')
+          PY
+          gh release upload "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" \
+            CloudTIX_Infynix_Offline_Starter.zip --clobber
