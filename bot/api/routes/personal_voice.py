@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import os
 import re
+import time
 from typing import Literal
 
 import discord
@@ -15,8 +16,70 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, ConfigDict, Field
 
 from api.dependencies import get_bot, run_on_bot_loop
+from utils import guild_modules
 
 router = APIRouter()
+# A lightweight in-memory observation for this one owner-approved guild.
+# Discord does not provide the original channel join timestamp. This must not
+# be presented as an exact join time, especially after a bot restart.
+_OBSERVED: dict[tuple[int, int], tuple[int, int]] = {}
+
+
+def _milliseconds() -> int:
+    return time.time_ns() // 1_000_000
+
+
+async def _voice_changed(member, before, after):
+    """Update ongoing observations when someone joins, moves or leaves."""
+    if member.bot or str(member.guild.id) != os.getenv("PERSONAL_VOICE_GUILD_ID", "").strip():
+        return
+    if before.channel == after.channel:
+        return
+    key = (member.guild.id, member.id)
+    if isinstance(after.channel, discord.VoiceChannel):
+        _OBSERVED[key] = (after.channel.id, _milliseconds())
+    else:
+        _OBSERVED.pop(key, None)
+
+
+def _track_guild(guild: discord.Guild, bot) -> None:
+    if not getattr(bot, "_personal_voice_observer_registered", False):
+        bot.add_listener(_voice_changed, "on_voice_state_update")
+        bot._personal_voice_observer_registered = True
+    seen: set[tuple[int, int]] = set()
+    now = _milliseconds()
+    me = guild.me
+    for channel in guild.voice_channels:
+        if me is None or not channel.permissions_for(me).view_channel:
+            continue
+        for member in channel.members:
+            if member.bot:
+                continue
+            key = guild.id, member.id
+            seen.add(key)
+            current = _OBSERVED.get(key)
+            if current is None or current[0] != channel.id:
+                _OBSERVED[key] = (channel.id, now)
+    for key in tuple(_OBSERVED):
+        if key[0] == guild.id and key not in seen:
+            _OBSERVED.pop(key, None)
+
+
+def _observed_start(guild_id: int, member: discord.Member, channel_id: int, bot) -> tuple[int | None, str]:
+    # The existing Voice Stats tracker is the preferred source when the
+    # server explicitly opted in. It starts observing on the voice event.
+    if guild_modules.is_enabled(guild_id, "voice-stats"):
+        cog = bot.get_cog("VoiceStats")
+        if cog is not None:
+            current = cog.active.get(guild_id, {}).get(member.id)
+            if current and current[0] == channel_id:
+                return current[1], "voice_stats"
+    current = _OBSERVED.get((guild_id, member.id))
+    if current and current[0] == channel_id:
+        return current[1], "observed"
+    return None, "unknown"
+
+
 _SNOWFLAKE = re.compile(r"^[1-9][0-9]{16,19}$")
 
 
@@ -46,9 +109,12 @@ def _scope(request: Request, bot, guild_id: int) -> discord.Guild:
     return guild
 
 
-def _member(member: discord.Member) -> dict:
+def _member(member: discord.Member, guild_id: int, channel_id: int, bot) -> dict:
     voice = member.voice
+    joined, source = _observed_start(guild_id, member, channel_id, bot)
     return {
+        "joined_at_ms": joined,
+        "duration_source": source,
         "id": str(member.id),
         "name": member.display_name,
         "username": member.name,
@@ -61,7 +127,8 @@ def _member(member: discord.Member) -> dict:
     }
 
 
-def _snapshot(guild: discord.Guild) -> dict:
+def _snapshot(guild: discord.Guild, bot) -> dict:
+    _track_guild(guild, bot)
     me = guild.me
     if me is None:
         raise HTTPException(503, "Bot noch nicht bereit.")
@@ -80,9 +147,9 @@ def _snapshot(guild: discord.Guild) -> dict:
             "id": str(channel.id),
             "name": channel.name,
             "category": channel.category.name if channel.category else None,
-            "members": [_member(member) for member in channel.members],
+            "members": [_member(member, guild.id, channel.id, bot) for member in channel.members],
         })
-    return {"guild": {"id": str(guild.id), "name": guild.name}, "channels": channels}
+    return {"guild": {"id": str(guild.id), "name": guild.name}, "channels": channels, "observed_at_ms": _milliseconds()}
 
 
 @router.get("/{guild_id}")
@@ -90,7 +157,7 @@ async def personal_voice_snapshot(
     guild_id: int, request: Request, bot=Depends(get_bot)
 ):
     async def read():
-        return _snapshot(_scope(request, bot, guild_id))
+        return _snapshot(_scope(request, bot, guild_id), bot)
     return await run_on_bot_loop(read(), timeout=12)
 
 
