@@ -311,6 +311,11 @@ BASES += ['182f6e06f442c9365e491311d0d513e997e56081']
 # Weiterhin nur exakt historisch verifizierte SHA256-Quellstaende zulassen.
 BASES += ['6d1c530389e7a2d172240347f85a41f57b6c6839',
           '3416eb57a7ff67c83d68044e37e06db8758a5861']
+# Official previously published voice-stats builds can already be installed
+# on Infynix. Accept only their exact SHA256 source states, never arbitrary edits.
+BASES += ['c5cb4b608a05047ba6e78b034fe874648f2dbb12',
+          'd74f4a86ad93fc66cac5a1686ba59ae194127f36',
+          '72afc31ee28184df8c7e28372cf0911a6299b2b1']
 
 def prepare(output):
     for base in BASES:subprocess.run(['git','cat-file','-e',base+'^{commit}'],cwd=ROOT,check=True)
