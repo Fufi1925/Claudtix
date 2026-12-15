@@ -2281,7 +2281,7 @@ class Music(commands.Cog):
                 return None, "Dem Bot fehlen Kanal ansehen, Verbinden oder Sprechen. / The bot needs View Channel, Connect and Speak."
             async with self._runtime.reservation(node) as chosen, asyncio.timeout(self.CONNECT_TIMEOUT):
                 player = await channel.connect(cls=partial(ManagedVoicePlayer, nodes=[chosen]),
-                                               timeout=self.CONNECT_TIMEOUT, self_deaf=True)
+                                               timeout=self.CONNECT_TIMEOUT, self_deaf=False)
             self.mark_joined(guild.id)
             await self._set_voice_status(player, None)
             return player, None

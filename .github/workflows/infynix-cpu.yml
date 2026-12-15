@@ -151,6 +151,7 @@ jobs:
           python3 bot/tests/test_async_workers.py
           python3 hosting/tests/test_cpu_update.py
           python3 hosting/tests/test_voice_soundboard_runtime.py
+          python3 hosting/tests/test_owner_bot_unmute.py
           python3 hosting/tests/test_voice_soundboard_all.py
           python3 hosting/tests/test_local_lavalink.py
           python3 bot/tests/test_cpu_sample.py

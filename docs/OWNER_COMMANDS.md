@@ -36,6 +36,28 @@ gesetzte Overwrites bleiben erhalten; ein erneuter Aufruf kann die restlichen
 Kanäle bearbeiten. Nachträgliche Nachrichtenänderungen führen den Befehl nicht
 aus. Neu angelegte Kanäle erfordern einen neuen Aufruf.
 
+## \`mute -bot\` (Bot im Sprachkanal entstummen)
+
+Nur die in \`OWNER_IDS\` hinterlegten Discord-Nutzer dürfen diesen privaten
+Prefix-Befehl verwenden. Bei Serverpräfix \`n\` lautet er:
+
+\`\`\`text
+nmute -bot
+\`\`\`
+
+Der Befehl wirkt ausschließlich auf CloudTIX im aktuellen Server und verändert
+keinen anderen Nutzer. Er hebt \`self_mute\` und \`self_deaf\` über Discords
+Voice-State-API auf. Wenn CloudTIX serverseitig stumm oder taub gestellt wurde,
+versucht er zusätzlich die eigene Server-Stummschaltung zu entfernen. Dafür
+sind die echten Discord-Rechte weiterhin nötig. Bestehende Musik-/Soundboard-
+Player werden nicht getrennt oder neu erstellt. Bei Erfolg reagiert der Bot mit
+✅. Fehlt die Voice-Verbindung oder eine Berechtigung, erscheint eine
+verständliche Fehlermeldung. Unberechtigte Nutzer erhalten keine Antwort.
+
+Neue Wavelink-Musikverbindungen starten ohne Selbsttaubstellung. Das hebt
+keine gesonderte Stage-Sprecherfreigabe auf und aktiviert keine Aufnahme oder
+Verarbeitung eingehender Sprache.
+
 ## Vorhandenen Infynix-Hauptbot aktualisieren
 
 Bei einer Installation mit eingebettetem Quellupdate reicht ein Neustart mit

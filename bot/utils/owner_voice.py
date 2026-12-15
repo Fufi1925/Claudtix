@@ -7,17 +7,69 @@ import discord
 from utils.owner_commands import is_owner_actor
 
 COMMAND = "voice-all-unlock"
+_UNMUTE_TRIGGER = re.compile(r"^(?:\S{0,64}[ \t]*|<@!?\d+>[ \t]*)mute[ \t]+-bot$", re.IGNORECASE)
 _TRIGGER = re.compile(r"^(?:\S{0,64}\s*|<@!?\d+>\s*)voice-all-unlock(?:\s.*)?$", re.IGNORECASE)
 _locks = {}
 _PERMISSIONS = ("view_channel", "connect", "speak", "use_voice_activation",
                 "use_soundboard", "use_external_sounds", "request_to_speak")
 
 
+def is_bot_unmute_command(content):
+    return bool(_UNMUTE_TRIGGER.fullmatch((content or "").strip()))
+
+
 def is_command(content):
-    return bool(_TRIGGER.fullmatch((content or "").strip()))
+    return bool(_TRIGGER.fullmatch((content or "").strip()) or is_bot_unmute_command(content))
+
+
+async def _unmute_bot(message):
+    """Restore only the bot member's existing voice connection; never reconnect the player."""
+    guild = message.guild
+    key = (guild.id, message.author.id, "mute-bot")
+    if key in _locks:
+        return
+    _locks[key] = True
+    try:
+        member = guild.me
+        state = getattr(member, "voice", None) if member is not None else None
+        channel = getattr(state, "channel", None)
+        if channel is None:
+            await message.reply("CloudTIX ist aktuell in keinem Sprachkanal.", mention_author=False)
+            return
+        if getattr(state, "suppress", False):
+            await message.reply("CloudTIX ist auf der Bühne als Zuhörer. Ein Stage-Moderator muss den Bot als Sprecher freigeben.", mention_author=False)
+            return
+        # Server-mute and server-deafen require Discord's actual permissions.
+        if getattr(state, "mute", False) or getattr(state, "deaf", False):
+            await member.edit(mute=False, deafen=False,
+                              reason="CloudTIX OWNER_IDS bot voice unmute")
+        # Wavelink has no VoiceClient.is_connected(); use Discord's voice-state API.
+        if getattr(state, "self_mute", False) or getattr(state, "self_deaf", False):
+            await guild.change_voice_state(channel=channel, self_mute=False, self_deaf=False)
+        await message.add_reaction("✅")
+    except discord.Forbidden:
+        await message.reply("CloudTIX fehlen Discord-Rechte, um die serverseitige Stummschaltung aufzuheben.", mention_author=False)
+    except (discord.HTTPException, discord.ClientException):
+        logging.getLogger(__name__).warning("Owner bot voice unmute failed: guild=%s", guild.id)
+        await message.reply("Das Entstummen ist fehlgeschlagen. Bitte die Voice-Berechtigungen und den Bot-Status prüfen.", mention_author=False)
+    finally:
+        _locks.pop(key, None)
 
 
 async def handle_message(message, bot):
+    if is_bot_unmute_command(message.content):
+        # Discard unauthorized attempts without running the normal mute command.
+        if not is_owner_actor(message.author) or message.author.bot or not message.guild:
+            return True
+        prefixes = await bot.get_prefix(message)
+        if isinstance(prefixes, str):
+            prefixes = [prefixes]
+        content = message.content.strip()
+        if any(content.startswith(prefix) and re.fullmatch(
+                r"mute[ \t]+-bot", content[len(prefix):].strip(), re.IGNORECASE)
+               for prefix in prefixes):
+            await _unmute_bot(message)
+        return True
     if not is_command(message.content):
         return False
     # Deliberately before prefix resolution, logging, database or HTTP access.
