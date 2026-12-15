@@ -18,3 +18,92 @@ jobs:
         with:
           python-version: '3.11'
       - run: python hosting/tests/test_voice_oauth_storage.py
+
+  package:
+    if: github.event_name == 'push'
+    needs: storage
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Read exact current and supported base sources
+        env:
+          SOURCE_REPO: ${{ github.repository }}
+          SOURCE_SHA: ${{ github.sha }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git init .
+          git remote add origin "https://github.com/${SOURCE_REPO}.git"
+          git config credential.helper '!gh auth git-credential'
+          git config gc.auto 0
+          git config maintenance.auto false
+          git fetch --depth=1 origin "$SOURCE_SHA"
+          git checkout --detach FETCH_HEAD
+          git fetch --depth=1 origin 7514b9af135a0f392654ac393bb374ee7772466c
+          git fetch --depth=1 origin d2e7bdebfe4837bc3f2986db7f7c20d16e8d8cad
+          git fetch --depth=1 origin 98db27c0611b72807e6a032aa7eea2b869cfab3a
+          git fetch --depth=1 origin 32b9df6e7c386ae5302e90504e40c07878d373ce
+          git fetch --depth=1 origin 4f44149385cc3b75dbbddd80b5bed92a7b7337e1
+          git fetch --depth=1 origin c36a8c0054957a8e06d52d5a323d749a5c859a13
+          git fetch --depth=1 origin 14ed214b8bb5b17ab6183c487abc7dc981171d9f
+          git fetch --depth=1 origin f2ca652c941a4627684875f2552143be30bb4c82
+          git fetch --depth=1 origin 4732b3b083aef33a90cde0929368e1e59a837450
+          git fetch --depth=1 origin 935ac9d03e8a0ef76749e9a906497d39d299fdd7
+          git fetch --depth=1 origin 87fcaca8edddd737be409e697884502b82bd2289
+          git fetch --depth=1 origin 64b4096e7ae23caafa2a64d4412d6d84a150ee28
+          git fetch --depth=1 origin 16eef1b4344c9c7174c8ea69334e4b6695d42e51
+          git fetch --depth=1 origin 6d469afbbf457de5d1606e5d5014067bf5d03205
+          git fetch --depth=1 origin 7ddd0bdd88f74726fbb7fb3d4c0e4cd72a655946
+          git fetch --depth=1 origin faa47945bfc4bc797ccb56b242a9d83f14d88bda
+          git fetch --depth=1 origin 4e30506dec60aaf7ac704f8e4603966426713439
+          git fetch --depth=1 origin 8f2786cf02851e540d75193d4a298440bedb1f14
+          git fetch --depth=1 origin 37c0610fda2ff510c66e5e918efc36f1cb6ef6e9
+          git fetch --depth=1 origin b98f3b2fe400bbe7a1db213d2992e9d940243578
+          git fetch --depth=1 origin fe73f788b24646b68a15d8785e2868fff43b9ddc
+          # Fetch every historical commit required by the packager's verified
+          # baseline list. The static subset above became stale as BASES grew.
+          mapfile -t all_bases < <(python3 - <<'PY'
+          import importlib.util
+          from pathlib import Path
+          entry = Path('hosting/cpu_fix/prepare_release.py')
+          spec = importlib.util.spec_from_file_location('cpu_packager', entry)
+          module = importlib.util.module_from_spec(spec)
+          spec.loader.exec_module(module)
+          for sha in dict.fromkeys(module.BASES):
+              print(sha)
+          PY
+          )
+          missing=()
+          for sha in "${all_bases[@]}"; do
+            git cat-file -e "${sha}^{commit}" 2>/dev/null || missing+=("$sha")
+          done
+          if (( ${#missing[@]} )); then
+            git fetch --depth=1 origin "${missing[@]}"
+          fi
+      - name: Test updater and privacy boundaries
+        run: |
+          python3 -m venv "$RUNNER_TEMP/cpu-tests"
+          export PATH="$RUNNER_TEMP/cpu-tests/bin:$PATH"
+          echo "$RUNNER_TEMP/cpu-tests/bin" >> "$GITHUB_PATH"
+          python3 -m pip install --disable-pip-version-check aiosqlite==0.22.1
+          python3 bot/tests/test_async_workers.py
+          python3 hosting/tests/test_cpu_update.py
+          python3 hosting/tests/test_voice_soundboard_runtime.py
+          python3 hosting/tests/test_owner_bot_unmute.py
+          python3 hosting/tests/test_voice_soundboard_all.py
+          python3 hosting/tests/test_local_lavalink.py
+          python3 bot/tests/test_cpu_sample.py
+      - name: Create source-only update and pinned starter
+        run: |
+          python3 hosting/cpu_fix/prepare_release.py --output "$RUNNER_TEMP/cpu-release"
+          python3 hosting/cpu_fix/verify_release.py "$RUNNER_TEMP/cpu-release"
+      - name: Upload verified starter as workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: voice-oauth-infynix-starter-${{ github.sha }}
+          path: |
+            ${{ runner.temp }}/cpu-release/start.py
+            ${{ runner.temp }}/cpu-release/cpu-update.zip
+            ${{ runner.temp }}/cpu-release/SHA256SUMS.txt
+            ${{ runner.temp }}/cpu-release/release.json
+          if-no-files-found: error
+          retention-days: 7
