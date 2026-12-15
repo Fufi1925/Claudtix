@@ -269,6 +269,31 @@ def _source_guild(bot, target_guild: discord.Guild, source_guild_id: str | None)
     return source
 
 
+def _bot_voice_channel(guild: discord.Guild):
+    """Get the live Discord channel with discord.py or a Wavelink player.
+
+    CloudTIX music uses ManagedVoicePlayer (Wavelink), whose public
+    connection property is `connected`, NOT VoiceClient.is_connected().
+    Prefer the bot's authoritative Discord voice state; do not make a
+    temporary music-player reconnect for a soundboard request.
+    """
+    me_state = getattr(getattr(guild, "me", None), "voice", None)
+    live_channel = getattr(me_state, "channel", None)
+    if live_channel is not None:
+        return live_channel
+
+    player = getattr(guild, "voice_client", None)
+    if player is None:
+        return None
+    status = getattr(player, "connected", None)
+    if status is not None and not callable(status) and bool(status):
+        return getattr(player, "channel", None)
+    checker = getattr(player, "is_connected", None)
+    if callable(checker) and checker():
+        return getattr(player, "channel", None)
+    return None
+
+
 def _sound_sources(bot, guild: discord.Guild) -> list[dict]:
     sources = [{"id": "default", "name": "Discord-Standardsounds"}]
     sources.append({"id": str(guild.id), "name": guild.name})
@@ -337,11 +362,10 @@ async def personal_voice_sound_sources(
     """
     async def read():
         guild = _scope(request, bot, guild_id)
-        voice = guild.voice_client
-        connected = bool(voice and voice.is_connected())
+        channel = _bot_voice_channel(guild)
         return {
             "sources": _sound_sources(bot, guild),
-            "bot_channel_id": str(voice.channel.id) if connected and voice.channel else None,
+            "bot_channel_id": str(channel.id) if channel else None,
         }
     return await run_on_bot_loop(read(), timeout=12)
 
@@ -354,12 +378,11 @@ async def personal_voice_sounds(
     async def read():
         guild = _scope(request, bot, guild_id)
         sounds = await _sound_catalog(bot, guild, source_guild_id=source_guild_id, refresh=refresh)
-        voice = guild.voice_client
-        connected = bool(voice and voice.is_connected())
+        channel = _bot_voice_channel(guild)
         return {
             "sounds": [_sound_info(sound, source) for sound, source in sounds],
             "sources": _sound_sources(bot, guild),
-            "bot_channel_id": str(voice.channel.id) if connected and voice.channel else None,
+            "bot_channel_id": str(channel.id) if channel else None,
         }
     return await run_on_bot_loop(read(), timeout=12)
 
@@ -421,10 +444,11 @@ async def personal_voice_play_sound(
             if sound is None:
                 raise HTTPException(404, "Dieser Sound ist nicht mehr verfügbar.")
             voice = guild.voice_client
-            if voice is not None:
-                if not voice.is_connected():
+            connected_channel = _bot_voice_channel(guild)
+            if voice is not None or connected_channel is not None:
+                if connected_channel is None:
                     raise HTTPException(409, "CloudTIX verbindet sich gerade oder die Sprachverbindung ist gestört.")
-                if not voice.channel or voice.channel.id != target.id:
+                if connected_channel.id != target.id:
                     raise HTTPException(
                         409,
                         "CloudTIX ist bereits in einem anderen Talk. Wähle diesen Talk, damit laufende Musik nicht unterbrochen wird.",
