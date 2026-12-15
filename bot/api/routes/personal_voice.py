@@ -327,6 +327,25 @@ async def _sound_catalog(
     return sounds
 
 
+@router.get("/{guild_id}/sources")
+async def personal_voice_sound_sources(
+    guild_id: int, request: Request, bot=Depends(get_bot)
+):
+    """List accessible bot guilds independently from the sound-fetch endpoint.
+
+    One inaccessible soundboard must not prevent selection of another server.
+    """
+    async def read():
+        guild = _scope(request, bot, guild_id)
+        voice = guild.voice_client
+        connected = bool(voice and voice.is_connected())
+        return {
+            "sources": _sound_sources(bot, guild),
+            "bot_channel_id": str(voice.channel.id) if connected and voice.channel else None,
+        }
+    return await run_on_bot_loop(read(), timeout=12)
+
+
 @router.get("/{guild_id}/sounds")
 async def personal_voice_sounds(
     guild_id: int, request: Request, refresh: bool = False,
