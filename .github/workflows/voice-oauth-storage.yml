@@ -1,0 +1,20 @@
+name: Voice OAuth storage checks
+on:
+  push:
+    branches: [feature/voice-oauth-storage]
+  pull_request:
+    paths:
+      - bot/api/routes/personal_voice.py
+      - hosting/tests/test_voice_oauth_storage.py
+      - .github/workflows/voice-oauth-storage.yml
+permissions:
+  contents: read
+jobs:
+  storage:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python hosting/tests/test_voice_oauth_storage.py
