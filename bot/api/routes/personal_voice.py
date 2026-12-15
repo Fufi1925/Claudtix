@@ -24,7 +24,7 @@ router = APIRouter()
 # Discord does not provide the original channel join timestamp. This must not
 # be presented as an exact join time, especially after a bot restart.
 _OBSERVED: dict[tuple[int, int], tuple[int, int]] = {}
-_SOUND_CATALOG: dict[int, tuple[float, list]] = {}
+_SOUND_CATALOG: dict[tuple[int, str], tuple[float, list]] = {}
 _SOUND_LOCK = asyncio.Lock()
 _LAST_SOUND_AT: dict[int, float] = {}
 _SOUND_CACHE_SECONDS = 120.0
@@ -98,6 +98,15 @@ class VoiceAction(BaseModel):
 class SoundPlayback(BaseModel):
     model_config = ConfigDict(extra="forbid")
     channel_id: str = Field(pattern=r"^[1-9][0-9]{16,19}$")
+    source_guild_id: str | None = Field(
+        default=None, pattern=r"^(default|[1-9][0-9]{16,19})$"
+    )
+
+
+class VoiceChannelCreate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    name: str = Field(min_length=1, max_length=60)
+    user_limit: int = Field(default=0, ge=0, le=99)
 
 
 def _scope(request: Request, bot, guild_id: int) -> discord.Guild:
@@ -249,46 +258,119 @@ def _sound_info(sound, source: str) -> dict:
     }
 
 
-async def _sound_catalog(bot, guild, *, refresh: bool = False):
-    """Fetch only own-guild and Discord default sounds, cache to avoid REST spam.
+def _source_guild(bot, target_guild: discord.Guild, source_guild_id: str | None):
+    if source_guild_id is None or source_guild_id == "default":
+        return target_guild
+    if not _SNOWFLAKE.fullmatch(source_guild_id):
+        raise HTTPException(422, "Ungültiger Quellserver.")
+    source = bot.get_guild(int(source_guild_id))
+    if source is None or source.unavailable:
+        raise HTTPException(404, "Soundboard-Server nicht verfügbar.")
+    return source
 
-    Other guilds' sounds are intentionally excluded: authorization on this
-    personal dashboard must not become a cross-guild soundboard browser.
+
+def _sound_sources(bot, guild: discord.Guild) -> list[dict]:
+    sources = [{"id": "default", "name": "Discord-Standardsounds"}]
+    sources.append({"id": str(guild.id), "name": guild.name})
+    for other in sorted(
+        (g for g in bot.guilds if g.id != guild.id and not g.unavailable),
+        key=lambda g: (g.name.casefold(), g.id),
+    ):
+        sources.append({"id": str(other.id), "name": other.name})
+    return sources
+
+
+async def _sound_catalog(
+    bot, guild, *, source_guild_id: str | None = None, refresh: bool = False
+):
+    """Fetch one selected source at a time; do not hammer 130 guilds on a single page load.
+
+    Only guilds where this bot is an actual member can be queried, and
+    playback is always restricted to the configured target guild.
     """
+    source = _source_guild(bot, guild, source_guild_id)
+    key = (guild.id, source_guild_id or "combined")
     now = time.monotonic()
-    cached = _SOUND_CATALOG.get(guild.id)
+    cached = _SOUND_CATALOG.get(key)
     if not refresh and cached and now - cached[0] < _SOUND_CACHE_SECONDS:
         return cached[1]
-    try:
-        local = await guild.fetch_soundboard_sounds()
-    except discord.HTTPException:
-        raise HTTPException(502, "CloudTIX kann die Server-Sounds gerade nicht laden.") from None
-    try:
-        default = await bot.fetch_soundboard_default_sounds()
-    except discord.HTTPException:
-        default = []
-    sounds = [(sound, "server") for sound in local if getattr(sound, "available", True)]
-    sounds += [(sound, "default") for sound in default if getattr(sound, "available", True)]
-    sounds.sort(key=lambda pair: (pair[1] != "server", str(pair[0].name).casefold()))
-    _SOUND_CATALOG[guild.id] = (time.monotonic(), sounds)
+    if source_guild_id == "default":
+        try:
+            sounds = [
+                (sound, "default")
+                for sound in await bot.fetch_soundboard_default_sounds()
+                if getattr(sound, "available", True)
+            ]
+        except discord.HTTPException:
+            raise HTTPException(502, "Discord-Standardsounds sind gerade nicht erreichbar.") from None
+    else:
+        try:
+            sounds = [
+                (sound, "server" if source.id == guild.id else "external")
+                for sound in await source.fetch_soundboard_sounds()
+                if getattr(sound, "available", True)
+            ]
+        except discord.HTTPException:
+            raise HTTPException(502, "Die Sounds dieses Servers konnten nicht geladen werden.") from None
+        if source_guild_id is None:
+            # Backward compatibility: old clients saw own-server + default.
+            try:
+                sounds += [
+                    (sound, "default")
+                    for sound in await bot.fetch_soundboard_default_sounds()
+                    if getattr(sound, "available", True)
+                ]
+            except discord.HTTPException:
+                pass
+    sounds.sort(key=lambda pair: (pair[1] == "default", str(pair[0].name).casefold()))
+    _SOUND_CATALOG[key] = (time.monotonic(), sounds)
     return sounds
 
 
 @router.get("/{guild_id}/sounds")
 async def personal_voice_sounds(
-    guild_id: int, request: Request, refresh: bool = False, bot=Depends(get_bot)
+    guild_id: int, request: Request, refresh: bool = False,
+    source_guild_id: str | None = None, bot=Depends(get_bot)
 ):
     async def read():
         guild = _scope(request, bot, guild_id)
-        sounds = await _sound_catalog(bot, guild, refresh=refresh)
+        sounds = await _sound_catalog(bot, guild, source_guild_id=source_guild_id, refresh=refresh)
         voice = guild.voice_client
         connected = bool(voice and voice.is_connected())
         return {
             "sounds": [_sound_info(sound, source) for sound, source in sounds],
+            "sources": _sound_sources(bot, guild),
             "bot_channel_id": str(voice.channel.id) if connected and voice.channel else None,
         }
     return await run_on_bot_loop(read(), timeout=12)
 
+
+@router.post("/{guild_id}/channels")
+async def personal_voice_create_channel(
+    guild_id: int, payload: VoiceChannelCreate,
+    request: Request, bot=Depends(get_bot)
+):
+    async def create():
+        guild = _scope(request, bot, guild_id)
+        me = guild.me
+        if me is None:
+            raise HTTPException(503, "CloudTIX ist noch nicht bereit.")
+        if not me.guild_permissions.manage_channels:
+            raise HTTPException(403, "CloudTIX benötigt Kanäle verwalten.")
+        name = payload.name.strip()
+        if not name or len(name) > 60:
+            raise HTTPException(422, "Ungültiger Kanalname.")
+        try:
+            channel = await guild.create_voice_channel(
+                name=name, user_limit=payload.user_limit,
+                reason="CloudTIX Personal Voice Dashboard",
+            )
+        except discord.Forbidden:
+            raise HTTPException(403, "Discord verweigert das Erstellen dieses Sprachkanals.") from None
+        except discord.HTTPException:
+            raise HTTPException(502, "Discord konnte den Sprachkanal nicht erstellen.") from None
+        return {"ok": True, "channel": {"id": str(channel.id), "name": channel.name}}
+    return await run_on_bot_loop(create(), timeout=15)
 
 @router.post("/{guild_id}/sounds/{sound_id}/play")
 async def personal_voice_play_sound(
@@ -306,10 +388,16 @@ async def personal_voice_play_sound(
         perms = target.permissions_for(me)
         if not all((perms.view_channel, perms.connect, perms.speak, perms.use_soundboard)):
             raise HTTPException(403, "CloudTIX benötigt Kanalzugriff, Verbinden, Sprechen und Soundboard verwenden.")
+        source = _source_guild(bot, guild, payload.source_guild_id)
+        if payload.source_guild_id not in (None, "default") and source.id != guild.id:
+            if not getattr(perms, "use_external_sounds", False):
+                raise HTTPException(403, "CloudTIX benötigt Externe Sounds verwenden.")
         async with _SOUND_LOCK:
             if time.monotonic() - _LAST_SOUND_AT.get(guild.id, 0) < _SOUND_COOLDOWN_SECONDS:
                 raise HTTPException(429, "Soundboard: Bitte kurz bis zum nächsten Sound warten.")
-            sounds = await _sound_catalog(bot, guild)
+            sounds = await _sound_catalog(
+                bot, guild, source_guild_id=payload.source_guild_id
+            )
             sound = next((entry for entry, _ in sounds if entry.id == sound_id), None)
             if sound is None:
                 raise HTTPException(404, "Dieser Sound ist nicht mehr verfügbar.")
