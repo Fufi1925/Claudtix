@@ -76,6 +76,7 @@ on:
       - bot/tests/test_cpu_sample.py
       - bot/tests/test_readonly_pragma.py
       - hosting/tests/test_cpu_update.py
+      - hosting/tests/test_voice_soundboard_runtime.py
 permissions:
   contents: write
 concurrency:
@@ -148,6 +149,7 @@ jobs:
           python3 -m pip install --disable-pip-version-check aiosqlite==0.22.1
           python3 bot/tests/test_async_workers.py
           python3 hosting/tests/test_cpu_update.py
+          python3 hosting/tests/test_voice_soundboard_runtime.py
           python3 hosting/tests/test_local_lavalink.py
           python3 bot/tests/test_cpu_sample.py
       - name: Create source-only update and pinned starter
