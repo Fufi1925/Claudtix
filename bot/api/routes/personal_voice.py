@@ -29,6 +29,52 @@ _SOUND_LOCK = asyncio.Lock()
 _LAST_SOUND_AT: dict[int, float] = {}
 _SOUND_CACHE_SECONDS = 120.0
 _SOUND_COOLDOWN_SECONDS = 3.5
+# Discord exposes voice channel statuses via ephemeral Gateway events.
+_VOICE_STATUSES: dict[tuple[int, int], str | None] = {}
+_STATUS_REQUESTED_AT: dict[int, float] = {}
+
+
+async def _on_voice_status_gateway(payload):
+    if not isinstance(payload, dict):
+        return
+    name, data = payload.get("t"), payload.get("d")
+    if not isinstance(data, dict):
+        return
+    allowed = os.getenv("PERSONAL_VOICE_GUILD_ID", "").strip()
+    if not allowed or str(data.get("guild_id", "")) != allowed:
+        return
+    if name == "CHANNEL_INFO":
+        items = data.get("channels", [])
+    elif name == "VOICE_CHANNEL_STATUS_UPDATE":
+        items = [data]
+    else:
+        return
+    if not isinstance(items, list):
+        return
+    for item in items:
+        if not isinstance(item, dict) or "status" not in item:
+            continue
+        try:
+            key = (int(allowed), int(item["id"]))
+        except (ValueError, TypeError, KeyError):
+            continue
+        value = item["status"]
+        _VOICE_STATUSES[key] = value if isinstance(value, str) else None
+
+
+async def _request_voice_statuses(guild, bot):
+    # One gateway request per 30 seconds, not one per dashboard poll.
+    now = time.monotonic()
+    if now - _STATUS_REQUESTED_AT.get(guild.id, 0) < 30:
+        return
+    try:
+        websocket = bot._get_websocket(guild_id=guild.id)
+        await websocket.send_as_json({
+            "op": 43, "d": {"guild_id": str(guild.id), "fields": ["status"]}
+        })
+    except (AttributeError, RuntimeError, ConnectionError, OSError):
+        return
+    _STATUS_REQUESTED_AT[guild.id] = now
 
 
 def _milliseconds() -> int:
@@ -51,6 +97,7 @@ async def _voice_changed(member, before, after):
 def _track_guild(guild: discord.Guild, bot) -> None:
     if not getattr(bot, "_personal_voice_observer_registered", False):
         bot.add_listener(_voice_changed, "on_voice_state_update")
+        bot.add_listener(_on_voice_status_gateway, "on_socket_response")
         bot._personal_voice_observer_registered = True
     seen: set[tuple[int, int]] = set()
     now = _milliseconds()
@@ -93,6 +140,13 @@ class VoiceAction(BaseModel):
     model_config = ConfigDict(extra="forbid")
     action: Literal["move", "mute", "unmute", "deafen", "undeafen", "disconnect"]
     channel_id: str | None = Field(default=None, pattern=r"^[1-9][0-9]{16,19}$")
+
+
+class VoiceChannelSettings(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    action: Literal["set_limit", "set_status", "clear_status"]
+    user_limit: int | None = Field(default=None, ge=0, le=99)
+    status: str | None = Field(default=None, max_length=500)
 
 
 class SoundPlayback(BaseModel):
@@ -171,6 +225,8 @@ def _snapshot(guild: discord.Guild, bot) -> dict:
             "category": channel.category.name if channel.category else None,
             "bitrate_kbps": channel.bitrate // 1000,
             "user_limit": channel.user_limit,
+            "status": _VOICE_STATUSES.get((guild.id, channel.id)),
+            "status_known": (guild.id, channel.id) in _VOICE_STATUSES,
             "members": [_member(member, guild.id, channel.id, bot) for member in channel.members],
         })
     return {"guild": {"id": str(guild.id), "name": guild.name}, "channels": channels, "observed_at_ms": _milliseconds()}
@@ -181,7 +237,9 @@ async def personal_voice_snapshot(
     guild_id: int, request: Request, bot=Depends(get_bot)
 ):
     async def read():
-        return _snapshot(_scope(request, bot, guild_id), bot)
+        guild = _scope(request, bot, guild_id)
+        await _request_voice_statuses(guild, bot)
+        return _snapshot(guild, bot)
     return await run_on_bot_loop(read(), timeout=12)
 
 
@@ -450,6 +508,52 @@ async def personal_voice_sounds(
             "bot_channel_id": str(channel.id) if channel else None,
         }
     return await run_on_bot_loop(read(), timeout=12)
+
+
+@router.post("/{guild_id}/channels/{channel_id}/settings")
+async def personal_voice_channel_settings(
+    guild_id: int, channel_id: int, payload: VoiceChannelSettings,
+    request: Request, bot=Depends(get_bot)
+):
+    async def perform():
+        guild = _scope(request, bot, guild_id)
+        channel = guild.get_channel(channel_id)
+        if not isinstance(channel, discord.VoiceChannel):
+            raise HTTPException(404, "Sprachkanal nicht gefunden.")
+        me = guild.me
+        if me is None:
+            raise HTTPException(503, "CloudTIX ist noch nicht bereit.")
+        perms = channel.permissions_for(me)
+        # Administrator already includes the channel management permissions.
+        if not (perms.administrator or perms.manage_channels):
+            raise HTTPException(403, "CloudTIX benötigt Administrator oder Kanäle verwalten.")
+        if payload.action == "set_limit":
+            if payload.user_limit is None:
+                raise HTTPException(422, "Teilnehmerlimit fehlt.")
+            changes = {"user_limit": payload.user_limit}
+        elif payload.action == "set_status":
+            value = (payload.status or "").strip()
+            if not value or len(value) > 500:
+                raise HTTPException(422, "Status muss 1 bis 500 Zeichen enthalten.")
+            changes = {"status": value}
+        else:
+            changes = {"status": None}
+        if payload.action != "set_limit" and not (
+            perms.administrator or getattr(perms, "set_voice_channel_status", False)
+        ):
+            raise HTTPException(403, "CloudTIX benötigt Administrator oder Kanalstatus festlegen.")
+        try:
+            await channel.edit(**changes, reason="CloudTIX Personal Voice Dashboard")
+        except discord.Forbidden:
+            raise HTTPException(403, "Discord verweigert CloudTIX diese Kanaländerung.") from None
+        except discord.HTTPException:
+            raise HTTPException(502, "Discord konnte den Sprachkanal nicht ändern.") from None
+        if payload.action != "set_limit":
+            _VOICE_STATUSES[(guild.id, channel.id)] = changes["status"]
+        return {"ok": True, "channel_id": str(channel.id),
+                "action": payload.action, "user_limit": changes.get("user_limit", channel.user_limit),
+                "status": _VOICE_STATUSES.get((guild.id, channel.id))}
+    return await run_on_bot_loop(perform(), timeout=15)
 
 
 @router.post("/{guild_id}/channels")
