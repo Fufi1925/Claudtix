@@ -315,7 +315,8 @@ BASES += ['6d1c530389e7a2d172240347f85a41f57b6c6839',
 # on Infynix. Accept only their exact SHA256 source states, never arbitrary edits.
 BASES += ['c5cb4b608a05047ba6e78b034fe874648f2dbb12',
           'd74f4a86ad93fc66cac5a1686ba59ae194127f36',
-          '72afc31ee28184df8c7e28372cf0911a6299b2b1']
+          '72afc31ee28184df8c7e28372cf0911a6299b2b1',
+          'afde2626bb7861bfb4a3e1b868fd3c3af0320a2f']
 
 def prepare(output):
     for base in BASES:subprocess.run(['git','cat-file','-e',base+'^{commit}'],cwd=ROOT,check=True)
