@@ -156,6 +156,17 @@ jobs:
         run: |
           python3 hosting/cpu_fix/prepare_release.py --output "$RUNNER_TEMP/cpu-release"
           python3 hosting/cpu_fix/verify_release.py "$RUNNER_TEMP/cpu-release"
+      - name: Upload verified starter as workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: infynix-starter-${{ github.sha }}
+          path: |
+            ${{ runner.temp }}/cpu-release/start.py
+            ${{ runner.temp }}/cpu-release/cpu-update.zip
+            ${{ runner.temp }}/cpu-release/SHA256SUMS.txt
+            ${{ runner.temp }}/cpu-release/release.json
+          if-no-files-found: error
+          retention-days: 7
       - name: Publish and verify immutable assets
         env:
           GH_TOKEN: ${{ github.token }}
