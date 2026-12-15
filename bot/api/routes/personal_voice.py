@@ -648,3 +648,243 @@ async def personal_voice_play_sound(
             _LAST_SOUND_AT[guild.id] = time.monotonic()
             return {"ok": True, "sound_id": str(sound.id), "bot_channel_id": str(target.id)}
     return await run_on_bot_loop(play(), timeout=25)
+
+
+# Dedicated private Voice Dashboard access store. The installed database runtime
+# maps this DATA_DIR path to its own authoritative PostgreSQL image.
+import hashlib as _access_hashlib
+import hmac as _access_hmac
+import json as _access_json
+import sqlite3 as _access_sqlite
+import threading as _access_threading
+from contextlib import closing as _access_closing
+from pathlib import Path as _AccessPath
+
+_ACCESS_SCHEMA_LOCK = _access_threading.Lock()
+_ACCESS_SCHEMA_READY = set()
+_ACCESS_HASH = re.compile(r"^[a-f0-9]{64}$")
+_ACCESS_PAIR = re.compile(r"^[A-Za-z0-9_-]{43}$")
+_ACCESS_PERMISSIONS = (
+    "voice", "insights", "settings", "soundboard", "play_sound", "move",
+    "mute", "deafen", "disconnect", "channel_limit", "channel_status",
+    "create_channel", "status_icons", "talk_times", "channel_status_view",
+)
+_ACCESS_TTL = {"pair": 300, "oauth": 300, "confirm": 300, "session": 604800}
+
+
+def _access_id(value):
+    return isinstance(value, str) and _SNOWFLAKE.fullmatch(value) is not None and int(value) < 2**64
+
+
+def _access_path():
+    root = _AccessPath(os.environ["DATA_DIR"]) if os.environ.get("DATA_DIR") else _AccessPath("db").resolve().parent
+    path = root / "db" / "voice_dashboard" / "access.db"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    return path
+
+
+def _access_open():
+    path = _access_path()
+    with _ACCESS_SCHEMA_LOCK:
+        if path not in _ACCESS_SCHEMA_READY:
+            with _access_closing(_access_sqlite.connect(str(path), timeout=5)) as db:
+                with db:
+                    db.execute("BEGIN IMMEDIATE")
+                    db.execute("CREATE TABLE IF NOT EXISTS access_records (kind TEXT NOT NULL, id TEXT NOT NULL, data TEXT NOT NULL, expires INTEGER NOT NULL, subject TEXT NOT NULL DEFAULT '', PRIMARY KEY(kind,id))")
+                    db.execute("CREATE INDEX IF NOT EXISTS access_expiry ON access_records(expires)")
+                    db.execute("CREATE INDEX IF NOT EXISTS access_subject ON access_records(kind,subject)")
+                    db.execute("CREATE TABLE IF NOT EXISTS access_grants (id TEXT PRIMARY KEY, data TEXT NOT NULL)")
+            _ACCESS_SCHEMA_READY.add(path)
+    return _access_sqlite.connect(str(path), timeout=5)
+
+
+def _access_key(kind, value):
+    pattern = _ACCESS_PAIR if kind == "pair" else _ACCESS_HASH
+    if kind not in _ACCESS_TTL or not isinstance(value, str) or not pattern.fullmatch(value):
+        raise ValueError("Invalid record")
+    return kind, value
+
+
+def _access_user(value):
+    if not isinstance(value, dict) or not _access_id(value.get("id")):
+        raise ValueError("Invalid user")
+    return {"id": value["id"], "name": str(value.get("name") or "")[:100]}
+
+
+def _access_pair(value):
+    if not isinstance(value, dict):
+        raise ValueError("Invalid pair")
+    _access_key("pair", value.get("id"))
+    verifier = value.get("verifier")
+    if not isinstance(verifier, str) or not _ACCESS_HASH.fullmatch(verifier):
+        raise ValueError("Invalid verifier")
+    return {"id": value["id"], "verifier": verifier}
+
+
+def _access_payload(kind, value):
+    if not isinstance(value, dict):
+        raise ValueError("Invalid payload")
+    if kind == "session":
+        return _access_user(value)
+    if kind == "oauth":
+        return {"pair": _access_pair(value["pair"]) if value.get("pair") is not None else None}
+    if kind == "confirm":
+        return {"pair": _access_pair(value.get("pair")), "user": _access_user(value.get("user"))}
+    if kind == "pair":
+        verifier, code = value.get("verifier"), value.get("code")
+        if not all(isinstance(v, str) and _ACCESS_HASH.fullmatch(v) for v in (verifier, code)):
+            raise ValueError("Invalid pair")
+        return {"status": "pending", "verifier": verifier, "code": code, "attempts": 0}
+    raise ValueError("Invalid kind")
+
+
+def _access_permissions(value):
+    value = value if isinstance(value, dict) else {}
+    p = {k: value.get(k) is True for k in _ACCESS_PERMISSIONS}
+    if not p["voice"]:
+        for k in ("soundboard", "play_sound", "move", "mute", "deafen", "disconnect", "channel_limit", "channel_status", "create_channel"):
+            p[k] = False
+    if not p["soundboard"]:
+        p["play_sound"] = False
+    return p
+
+
+def _access_dump(value):
+    return _access_json.dumps(value, ensure_ascii=False, separators=(",", ":"))
+
+
+def _access_read(db, kind, id, now):
+    row = db.execute("SELECT data,expires FROM access_records WHERE kind=? AND id=? AND expires>?", (kind,id,now)).fetchone()
+    return (_access_json.loads(row[0]), row[1]) if row else (None, None)
+
+
+def _access_operation(data, owner):
+    if not isinstance(data, dict):
+        raise ValueError("Invalid request")
+    op = data.get("op")
+    now = int(time.time())
+    with _access_closing(_access_open()) as db:
+        # Read-only operations do not acquire a writer lock or rewrite the image.
+        if op == "session":
+            _, id = _access_key("session", data.get("id"))
+            row = db.execute("SELECT s.data,g.data FROM access_records s LEFT JOIN access_grants g ON g.id=s.subject WHERE s.kind='session' AND s.id=? AND s.expires>?", (id,now)).fetchone()
+            if not row:
+                return None
+            user = _access_user(_access_json.loads(row[0]))
+            if user["id"] == owner:
+                return {**user, "owner": True, "permissions": {k: True for k in _ACCESS_PERMISSIONS}}
+            if not row[1]:
+                return None
+            grant = _access_json.loads(row[1])
+            return {**user, "owner": False, "permissions": _access_permissions(grant.get("permissions"))}
+        if op == "grant":
+            id = data.get("id")
+            if not _access_id(id):
+                raise ValueError("Invalid user")
+            if id == owner:
+                return {"owner": True, "permissions": {k: True for k in _ACCESS_PERMISSIONS}}
+            row = db.execute("SELECT data FROM access_grants WHERE id=?", (id,)).fetchone()
+            return {"owner": False, "permissions": _access_permissions(_access_json.loads(row[0]).get("permissions"))} if row else None
+        if op == "list_grants":
+            return [_access_json.loads(row[0]) for row in db.execute("SELECT data FROM access_grants ORDER BY id LIMIT 500").fetchall()]
+        if op == "read":
+            kind,id = _access_key(data.get("kind"), data.get("id"))
+            if kind not in ("pair","confirm"):
+                raise ValueError("Invalid read")
+            return _access_read(db,kind,id,now)[0]
+
+        # One transaction protects consume, approval, rate limits and revocation
+        # across processes. There is no arbitrary SQL or Redis interface.
+        with db:
+            db.execute("BEGIN IMMEDIATE")
+            if op == "put":
+                kind,id = _access_key(data.get("kind"),data.get("id"))
+                value = _access_payload(kind,data.get("value"))
+                db.execute("DELETE FROM access_records WHERE expires<=?",(now,))
+                count = db.execute("SELECT COUNT(*) FROM access_records WHERE kind=?", (kind,)).fetchone()[0]
+                if count >= (5000 if kind == "session" else 2000):
+                    raise ValueError("Access store capacity reached")
+                subject = value["id"] if kind == "session" else ""
+                db.execute("INSERT INTO access_records(kind,id,data,expires,subject) VALUES(?,?,?,?,?)",
+                           (kind,id,_access_dump(value),now+_ACCESS_TTL[kind],subject))
+                return True
+            if op == "take":
+                kind,id = _access_key(data.get("kind"),data.get("id"))
+                if kind not in ("oauth","confirm"):
+                    raise ValueError("Invalid consume")
+                value,_ = _access_read(db,kind,id,now)
+                db.execute("DELETE FROM access_records WHERE kind=? AND id=?",(kind,id))
+                return value
+            if op == "attempt":
+                _,id = _access_key("pair",data.get("id"))
+                code = data.get("code")
+                if not isinstance(code,str) or not _ACCESS_HASH.fullmatch(code):
+                    raise ValueError("Invalid code")
+                p,_ = _access_read(db,"pair",id,now)
+                if not p or p.get("status") != "pending":
+                    return {"status":"expired"}
+                attempts = min(6,int(p.get("attempts",0))+1)
+                p["attempts"] = attempts
+                db.execute("UPDATE access_records SET data=? WHERE kind='pair' AND id=?",(_access_dump(p),id))
+                if attempts > 5:
+                    return {"status":"limited"}
+                if not _access_hmac.compare_digest(p["code"],code):
+                    return {"status":"wrong"}
+                return {"status":"ok","verifier":p["verifier"]}
+            if op in ("finalize","consume_pair"):
+                pair = _access_pair(data)
+                id,verifier = pair["id"],pair["verifier"]
+                p,_ = _access_read(db,"pair",id,now)
+                if not p or not _access_hmac.compare_digest(p["verifier"],verifier):
+                    return None
+                if op == "consume_pair":
+                    if p["status"] == "pending":
+                        return {"status":"pending"}
+                    db.execute("DELETE FROM access_records WHERE kind='pair' AND id=?",(id,))
+                    return {"status":p["status"],"user":p.get("user")}
+                decision = data.get("decision")
+                if decision not in ("approved","denied") or p["status"] != "pending":
+                    return False
+                p["status"] = decision
+                if decision == "approved":
+                    p["user"] = _access_user(data.get("user"))
+                p.pop("code",None)
+                db.execute("UPDATE access_records SET data=? WHERE kind='pair' AND id=?",(_access_dump(p),id))
+                return True
+            if op == "delete_session":
+                _,id = _access_key("session",data.get("id"))
+                db.execute("DELETE FROM access_records WHERE kind='session' AND id=?",(id,))
+                return True
+            if op in ("save_grant","remove_grant"):
+                id = data.get("id")
+                if not _access_id(id) or id == owner:
+                    raise ValueError("Invalid target")
+                if op == "remove_grant":
+                    db.execute("DELETE FROM access_grants WHERE id=?",(id,))
+                    db.execute("DELETE FROM access_records WHERE kind='session' AND subject=?",(id,))
+                    return True
+                existing = db.execute("SELECT 1 FROM access_grants WHERE id=?",(id,)).fetchone()
+                if not existing and db.execute("SELECT COUNT(*) FROM access_grants").fetchone()[0] >= 500:
+                    raise ValueError("Whitelist capacity reached")
+                entry = {**_access_user(data),"permissions":_access_permissions(data.get("permissions"))}
+                db.execute("INSERT INTO access_grants(id,data) VALUES(?,?) ON CONFLICT(id) DO UPDATE SET data=excluded.data",(id,_access_dump(entry)))
+                return entry
+            raise ValueError("Unknown operation")
+
+
+@router.post("/{guild_id}/auth-store")
+def personal_voice_auth_store(guild_id: int, data: dict, request: Request, bot=Depends(get_bot)):
+    # Only the existing owner-bound, signed server-to-server bridge may call
+    # this route. Never trust a browser-supplied actor or user ID as authority.
+    _scope(request,bot,guild_id)
+    claim = getattr(request.state,"trusted_actor",None)
+    if not claim or claim.get("owner") is not True:
+        raise HTTPException(403,"Nicht autorisiert.")
+    if len(_access_dump(data).encode("utf-8")) > 8192:
+        raise HTTPException(413,"Anfrage zu groß.")
+    try:
+        return {"result":_access_operation(data,os.environ["PERSONAL_VOICE_OWNER_ID"].strip())}
+    except ValueError:
+        raise HTTPException(400,"Ungültige Speicheroperation.") from None
+    except _access_sqlite.Error:
+        raise HTTPException(503,"Voice-Zugriffsspeicher nicht verfügbar.") from None
