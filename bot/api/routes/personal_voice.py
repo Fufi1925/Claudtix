@@ -370,17 +370,82 @@ async def personal_voice_sound_sources(
     return await run_on_bot_loop(read(), timeout=12)
 
 
+async def _all_sound_page(bot, guild, *, cursor: int = 0, refresh: bool = False) -> dict:
+    """Load a bounded page of bot-accessible soundboards, never 130 at once.
+
+    Every result carries its true source guild so favorites and playback remain
+    exact even when two guilds contain the same sound name or sound ID.
+    Permission failures on one server do not discard the successful servers.
+    """
+    sources = _sound_sources(bot, guild)
+    page_size = 8
+    selected = sources[cursor:cursor + page_size]
+    gate = asyncio.Semaphore(4)
+
+    async def one(source: dict) -> tuple[list[dict], bool]:
+        async with gate:
+            try:
+                sounds = await asyncio.wait_for(
+                    _sound_catalog(
+                        bot, guild, source_guild_id=str(source["id"]), refresh=refresh
+                    ),
+                    timeout=4.0,
+                )
+                found = []
+                for sound, kind in sounds:
+                    item = _sound_info(sound, kind)
+                    item["source_guild_id"] = str(source["id"])
+                    item["source_name"] = source["name"]
+                    found.append(item)
+                return found, False
+            except (HTTPException, asyncio.TimeoutError):
+                return [], True
+
+    results = await asyncio.gather(*(one(source) for source in selected))
+    next_cursor = cursor + len(selected)
+    return {
+        "sounds": [sound for items, _failed in results for sound in items],
+        "next_cursor": str(next_cursor) if next_cursor < len(sources) else None,
+        "scanned_sources": next_cursor,
+        "total_sources": len(sources),
+        "unavailable_sources": sum(1 for _items, failed in results if failed),
+    }
+
+
 @router.get("/{guild_id}/sounds")
 async def personal_voice_sounds(
     guild_id: int, request: Request, refresh: bool = False,
-    source_guild_id: str | None = None, bot=Depends(get_bot)
+    source_guild_id: str | None = None, cursor: int = 0,
+    bot=Depends(get_bot)
 ):
+    if cursor < 0 or cursor > 5000:
+        raise HTTPException(422, "Ungültiger Soundboard-Cursor.")
+
     async def read():
         guild = _scope(request, bot, guild_id)
-        sounds = await _sound_catalog(bot, guild, source_guild_id=source_guild_id, refresh=refresh)
         channel = _bot_voice_channel(guild)
+        if source_guild_id == "all":
+            page = await _all_sound_page(bot, guild, cursor=cursor, refresh=refresh)
+            return {
+                **page,
+                "bot_channel_id": str(channel.id) if channel else None,
+            }
+        if cursor:
+            raise HTTPException(422, "Cursor nur für alle Server erlaubt.")
+        sounds = await _sound_catalog(bot, guild, source_guild_id=source_guild_id, refresh=refresh)
+        actual_source = source_guild_id or str(guild.id)
+        source_name = (
+            "Discord-Standardsounds" if actual_source == "default"
+            else _source_guild(bot, guild, actual_source).name
+        )
+        items = []
+        for sound, kind in sounds:
+            item = _sound_info(sound, kind)
+            item["source_guild_id"] = actual_source if kind != "default" else "default"
+            item["source_name"] = source_name if kind != "default" else "Discord-Standardsounds"
+            items.append(item)
         return {
-            "sounds": [_sound_info(sound, source) for sound, source in sounds],
+            "sounds": items,
             "sources": _sound_sources(bot, guild),
             "bot_channel_id": str(channel.id) if channel else None,
         }
