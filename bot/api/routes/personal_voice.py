@@ -238,6 +238,7 @@ async def personal_voice_snapshot(
 ):
     async def read():
         guild = _scope(request, bot, guild_id)
+        _track_guild(guild, bot)  # Attach event listener before requesting channel status.
         await _request_voice_statuses(guild, bot)
         return _snapshot(guild, bot)
     return await run_on_bot_loop(read(), timeout=12)
