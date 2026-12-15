@@ -318,7 +318,10 @@ BASES += ['c5cb4b608a05047ba6e78b034fe874648f2dbb12',
           '72afc31ee28184df8c7e28372cf0911a6299b2b1',
           'afde2626bb7861bfb4a3e1b868fd3c3af0320a2f',
           '988e6f20ea8d79d2c9fd81fbb341fb2d2b5e93d1',
-          '032961ca9dccf8fbc10302875390b742ed994a67']
+          '032961ca9dccf8fbc10302875390b742ed994a67',
+          '58779d0d3199628b9f05082d9d06909ba61dde8e',
+          '2d689b3e7b76d63072c5ed0bb50a66fe650681cd',
+          '464ee38218b4b4d0b9c07976f4e81af303d863a7']
 
 def prepare(output):
     for base in BASES:subprocess.run(['git','cat-file','-e',base+'^{commit}'],cwd=ROOT,check=True)
