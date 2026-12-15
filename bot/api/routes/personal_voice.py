@@ -6,6 +6,7 @@ Only the existing bot and its event loop are used. No second Discord login.
 """
 from __future__ import annotations
 
+import asyncio
 import os
 import re
 import time
@@ -23,6 +24,11 @@ router = APIRouter()
 # Discord does not provide the original channel join timestamp. This must not
 # be presented as an exact join time, especially after a bot restart.
 _OBSERVED: dict[tuple[int, int], tuple[int, int]] = {}
+_SOUND_CATALOG: dict[int, tuple[float, list]] = {}
+_SOUND_LOCK = asyncio.Lock()
+_LAST_SOUND_AT: dict[int, float] = {}
+_SOUND_CACHE_SECONDS = 120.0
+_SOUND_COOLDOWN_SECONDS = 3.5
 
 
 def _milliseconds() -> int:
@@ -87,6 +93,11 @@ class VoiceAction(BaseModel):
     model_config = ConfigDict(extra="forbid")
     action: Literal["move", "mute", "unmute", "deafen", "undeafen", "disconnect"]
     channel_id: str | None = Field(default=None, pattern=r"^[1-9][0-9]{16,19}$")
+
+
+class SoundPlayback(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    channel_id: str = Field(pattern=r"^[1-9][0-9]{16,19}$")
 
 
 def _scope(request: Request, bot, guild_id: int) -> discord.Guild:
@@ -220,3 +231,119 @@ async def personal_voice_action(
             raise HTTPException(502, "Discord konnte die Aktion nicht durchführen.") from None
         return {"ok": True, "action": action.action, "member_id": str(member.id)}
     return await run_on_bot_loop(perform(), timeout=15)
+
+
+def _sound_info(sound, source: str) -> dict:
+    emoji = getattr(sound, "emoji", None)
+    if isinstance(emoji, str):
+        emoji_name, emoji_id = emoji, None
+    else:
+        emoji_name = getattr(emoji, "name", None)
+        emoji_id = getattr(emoji, "id", None)
+    return {
+        "id": str(sound.id),
+        "name": str(sound.name),
+        "emoji_name": emoji_name if isinstance(emoji_name, str) else None,
+        "emoji_id": str(emoji_id) if emoji_id else None,
+        "source": source,
+    }
+
+
+async def _sound_catalog(bot, guild, *, refresh: bool = False):
+    """Fetch only own-guild and Discord default sounds, cache to avoid REST spam.
+
+    Other guilds' sounds are intentionally excluded: authorization on this
+    personal dashboard must not become a cross-guild soundboard browser.
+    """
+    now = time.monotonic()
+    cached = _SOUND_CATALOG.get(guild.id)
+    if not refresh and cached and now - cached[0] < _SOUND_CACHE_SECONDS:
+        return cached[1]
+    try:
+        local = await guild.fetch_soundboard_sounds()
+    except discord.HTTPException:
+        raise HTTPException(502, "CloudTIX kann die Server-Sounds gerade nicht laden.") from None
+    try:
+        default = await bot.fetch_soundboard_default_sounds()
+    except discord.HTTPException:
+        default = []
+    sounds = [(sound, "server") for sound in local if getattr(sound, "available", True)]
+    sounds += [(sound, "default") for sound in default if getattr(sound, "available", True)]
+    sounds.sort(key=lambda pair: (pair[1] != "server", str(pair[0].name).casefold()))
+    _SOUND_CATALOG[guild.id] = (time.monotonic(), sounds)
+    return sounds
+
+
+@router.get("/{guild_id}/sounds")
+async def personal_voice_sounds(
+    guild_id: int, request: Request, refresh: bool = False, bot=Depends(get_bot)
+):
+    async def read():
+        guild = _scope(request, bot, guild_id)
+        sounds = await _sound_catalog(bot, guild, refresh=refresh)
+        voice = guild.voice_client
+        connected = bool(voice and voice.is_connected())
+        return {
+            "sounds": [_sound_info(sound, source) for sound, source in sounds],
+            "bot_channel_id": str(voice.channel.id) if connected and voice.channel else None,
+        }
+    return await run_on_bot_loop(read(), timeout=12)
+
+
+@router.post("/{guild_id}/sounds/{sound_id}/play")
+async def personal_voice_play_sound(
+    guild_id: int, sound_id: int, payload: SoundPlayback,
+    request: Request, bot=Depends(get_bot)
+):
+    async def play():
+        guild = _scope(request, bot, guild_id)
+        target = guild.get_channel(int(payload.channel_id))
+        if not isinstance(target, discord.VoiceChannel):
+            raise HTTPException(404, "Sprachkanal nicht gefunden.")
+        me = guild.me
+        if me is None:
+            raise HTTPException(503, "CloudTIX ist noch nicht bereit.")
+        perms = target.permissions_for(me)
+        if not all((perms.view_channel, perms.connect, perms.speak, perms.use_soundboard)):
+            raise HTTPException(403, "CloudTIX benötigt Kanalzugriff, Verbinden, Sprechen und Soundboard verwenden.")
+        async with _SOUND_LOCK:
+            if time.monotonic() - _LAST_SOUND_AT.get(guild.id, 0) < _SOUND_COOLDOWN_SECONDS:
+                raise HTTPException(429, "Soundboard: Bitte kurz bis zum nächsten Sound warten.")
+            sounds = await _sound_catalog(bot, guild)
+            sound = next((entry for entry, _ in sounds if entry.id == sound_id), None)
+            if sound is None:
+                raise HTTPException(404, "Dieser Sound ist nicht mehr verfügbar.")
+            voice = guild.voice_client
+            if voice is not None:
+                if not voice.is_connected():
+                    raise HTTPException(409, "CloudTIX verbindet sich gerade oder die Sprachverbindung ist gestört.")
+                if not voice.channel or voice.channel.id != target.id:
+                    raise HTTPException(
+                        409,
+                        "CloudTIX ist bereits in einem anderen Talk. Wähle diesen Talk, damit laufende Musik nicht unterbrochen wird.",
+                    )
+            else:
+                try:
+                    # Only join when the bot is idle. Never move or replace a
+                    # running music player / voice client without consent.
+                    await target.connect(timeout=12, reconnect=False, self_deaf=False, self_mute=False)
+                except (discord.ClientException, asyncio.TimeoutError):
+                    raise HTTPException(503, "CloudTIX konnte dem Sprachkanal nicht beitreten.") from None
+            voice_state = me.voice
+            if voice_state and any((
+                voice_state.mute, voice_state.self_mute,
+                voice_state.deaf, voice_state.self_deaf,
+                voice_state.suppress,
+            )):
+                raise HTTPException(403, "CloudTIX ist im Sprachkanal stumm oder taub geschaltet.")
+            try:
+                # Official Discord Soundboard API; no file streaming, no
+                # external sound URL, and no user account token.
+                await target.send_sound(sound)
+            except discord.Forbidden:
+                raise HTTPException(403, "Discord verweigert CloudTIX das Soundboard.") from None
+            except discord.HTTPException:
+                raise HTTPException(502, "Discord konnte den Sound nicht abspielen.") from None
+            _LAST_SOUND_AT[guild.id] = time.monotonic()
+            return {"ok": True, "sound_id": str(sound.id), "bot_channel_id": str(target.id)}
+    return await run_on_bot_loop(play(), timeout=25)
