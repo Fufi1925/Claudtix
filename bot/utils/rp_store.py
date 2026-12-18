@@ -63,6 +63,13 @@ async def connection():
                     roblox_id TEXT NOT NULL,name TEXT NOT NULL,display_name TEXT NOT NULL DEFAULT '',updated_at REAL NOT NULL,
                     PRIMARY KEY(guild_id,user_id),UNIQUE(guild_id,roblox_id));
                 CREATE INDEX IF NOT EXISTS nickname_name ON nickname_links(guild_id,name COLLATE NOCASE);
+                CREATE TABLE IF NOT EXISTS discord_control_settings(
+                    guild_id TEXT PRIMARY KEY, config TEXT NOT NULL, sticky_channel TEXT, sticky_message TEXT);
+                CREATE TABLE IF NOT EXISTS discord_control_reviews(
+                    guild_id TEXT NOT NULL, source_id TEXT NOT NULL, channel_id TEXT NOT NULL,
+                    card_id TEXT NOT NULL, content_hash TEXT NOT NULL, expires_at REAL NOT NULL,
+                    closed INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(guild_id,source_id));
+                CREATE INDEX IF NOT EXISTS discord_control_expiry ON discord_control_reviews(expires_at);
                 CREATE TABLE IF NOT EXISTS rp_erased(guild_id TEXT,user_id TEXT,at REAL,PRIMARY KEY(guild_id,user_id));
                 CREATE TABLE IF NOT EXISTS rp_integrations(guild_id TEXT,key TEXT,state TEXT,checked_at REAL,
                     count INTEGER,conflicts INTEGER,fingerprint TEXT,PRIMARY KEY(guild_id,key));

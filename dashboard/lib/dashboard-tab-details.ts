@@ -1,5 +1,6 @@
 /** Individual copy for every server dashboard route. */
 export const GUILD_TAB_DETAILS: Record<string, readonly [string, string]> = {
+  "discord-control": ["Discord Kontrolle", "Richte die Teamprüfung von Roblox-Profilen in einem Discord-Kanal ein."],
   "nicknames": ["Roblox-Nicknames", "Verbinde Discord-Mitglieder und Roblox-Profile mit privater Profilbestätigung und optionaler Liste. Kostenlos für jeden Server."],
   "case-menu": ["Case-Menü · Beta", "Erfasse Kicks und Bans aus Notruf-Hamburg-Logs und lass den ausführenden Moderator fehlende Details ergänzen."],
   "setup": ["Einrichtung", "Choose your server language and command prefix. Change them here at any time."],

@@ -19,8 +19,8 @@ const route=require('../app/api/bot/[...path]/route.ts');
 global.fetch=async(url,options)=>{calls.push({url:String(url),options});return new Response('{}',{headers:{'content-type':'application/json'}})};
 test.after(()=>{global.fetch=originalFetch;Module._resolveFilename=resolve;Module._load=load;if(compile)Module._extensions['.ts']=compile;else delete Module._extensions['.ts']});
 const gid='1558791919444697191',rid='a'.repeat(32);
-async function request(parts=[],method='GET',body,extra={}){
- const segments=['case-menu',...(parts[0]==='admin'?parts:[gid,...parts])];
+async function request(parts=[],method='GET',body,extra={},scope='case-menu'){
+ const segments=[scope,...(parts[0]==='admin'?parts:[gid,...parts])];
  return route[method](new NextRequest('https://example.test/api/bot/'+segments.join('/')+'?actor=999',{
    method,headers:{origin:'https://example.test','content-type':'application/json','x-firewall-actor':'999',...extra},body:body===undefined?undefined:JSON.stringify(body)
  }),{params:{path:segments}});
@@ -35,6 +35,21 @@ test('case-menu grants only exact guild dashboard access and signs the current s
  assert.equal(JSON.parse(sent.options.body).actor,session.user.id);
  guildAccess=false;calls=[];assert.equal((await request()).status,403);assert.equal(calls.length,0);guildAccess=true;
  session=null;assert.equal((await request()).status,401);session={user:{id:'1303627964734246944'}};
+});
+test('Discord Check uses signed guild access and rejects other guilds and unsupported routes',async()=>{
+ const control=(parts=[],method='GET',body,headers)=>request(parts,method,body,headers,'discord-control');
+ calls=[];
+ assert.equal((await control()).status,200);
+ assert.equal((await control([],'PUT',{enabled:false,actor:'999'})).status,200);
+ const claim=JSON.parse(Buffer.from(new Headers(calls.at(-1).options.headers).get('x-cloudtix-actor').split('.')[0],'base64url'));
+ assert.equal(claim.actor,session.user.id);
+ assert.equal(claim.headers['x-dashboard-guild-access'],gid);
+ assert.equal((await control(['admin','servers'])).status,404);
+ assert.equal((await control([],'PUT',{enabled:true},{origin:'https://evil.test'})).status,403);
+ guildAccess=false;
+ try { assert.equal((await control()).status,403); }
+ finally { guildAccess=true; }
+ assert.equal(calls.length,2);
 });
 test('server approvals require global permission and do not trust browser actors',async()=>{
  calls=[];assert.equal((await request(['admin','servers'])).status,403);

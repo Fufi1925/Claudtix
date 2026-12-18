@@ -20,7 +20,7 @@ export default async function ComposePage(props: { params: Promise<{ guildId: st
         </p>
       </div></DashboardHeadingContent>
 
-      <ComposePanel guildId={params.guildId} />
+      <ComposePanel guildId={params.guildId} extraChannelLogGuild={params.guildId === process.env.CLOUDTIX_CHANNEL_LOG_GUILD_ID} />
     </div>
   );
 }

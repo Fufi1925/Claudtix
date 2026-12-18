@@ -58,7 +58,7 @@ function Field({ label, hint, children }: any) {
   );
 }
 
-export function ComposePanel({ guildId }: { guildId: string }) {
+export function ComposePanel({ guildId, extraChannelLogGuild = false }: { guildId: string; extraChannelLogGuild?: boolean }) {
   const [kind, setKind] = useState<Kind>("text");
   const [channelId, setChannelId] = useState("");
   const [busy, setBusy] = useState(false);
@@ -244,14 +244,36 @@ export function ComposePanel({ guildId }: { guildId: string }) {
    * rendered at all -- a stranger's server has no use for "the bot got
    * a database" and should not have to scroll past it.
    */
-  const announcements = announcementsFor(guildId);
+  const announcements = announcementsFor(guildId, extraChannelLogGuild);
+  const [loadingAnnouncement, setLoadingAnnouncement] = useState(false);
 
-  const loadAnnouncement = (entry: (typeof announcements)[number]) => {
-    setKind("v2");
-    setAccent(entry.accent);
-    setBlocks(entry.blocks.map((block) => ({ ...block, id: nextId++ })));
-    setSent(null);
-    toast.success(`„${entry.label}“ geladen — Kanal wählen und senden.`);
+  const loadAnnouncement = async (entry: (typeof announcements)[number]) => {
+    setLoadingAnnouncement(true);
+    try {
+      const needsEmojis = entry.blocks.some(block => block.text?.includes("{{emoji:"));
+      const emojis = new Map<string, string>();
+      if (needsEmojis) {
+        const catalog = await api.getBotEmojis(AbortSignal.timeout(6000));
+        for (const emoji of catalog.emojis as { key: string; raw: string | null }[]) {
+          if (emoji.raw && /^<a?:[a-zA-Z0-9_]+:[0-9]+>$/.test(emoji.raw)) emojis.set(emoji.key, emoji.raw);
+        }
+      }
+      setKind("v2");
+      setAccent(entry.accent);
+      setBlocks(entry.blocks.map(block => ({
+        ...block, id: nextId++,
+        text: block.text?.replace(/\{\{emoji:([a-z]+)\}\} /g, (_, key: string) => {
+          const emoji = emojis.get(`CT_NEUTRAL_${key.toUpperCase()}`);
+          return emoji ? `${emoji} ` : "";
+        }),
+      })));
+      setSent(null);
+      toast.success(`„${entry.label}“ geladen. Wähle einen Kanal zum Senden.`);
+    } catch {
+      toast.error("Die CloudTIX-Emojis konnten nicht geladen werden. Versuche es erneut.");
+    } finally {
+      setLoadingAnnouncement(false);
+    }
   };
 
   return (
@@ -302,7 +324,7 @@ export function ComposePanel({ guildId }: { guildId: string }) {
                 <Sparkles className="h-5 w-5 text-primary" />
               </div>
               <div className="min-w-0">
-                <p className="font-black text-white">Fertige Ankündigungen</p>
+                <p className="font-black text-white">Channel Logs</p>
                 <p className="text-[12px] text-slate-400 mt-1 leading-relaxed">
                   Nur auf diesem Server sichtbar. Laden, Kanal wählen,
                   senden — vorher lässt sich noch alles ändern.
@@ -314,7 +336,9 @@ export function ComposePanel({ guildId }: { guildId: string }) {
               {announcements.map((entry) => (
                 <button
                   key={entry.id}
-                  onClick={() => loadAnnouncement(entry)}
+                  type="button"
+                  disabled={loadingAnnouncement || busy}
+                  onClick={() => void loadAnnouncement(entry)}
                   className="w-full text-left rounded-2xl border border-slate-800 cloudtix-workspace-field bg-[#0f0f0f] px-4 py-3 hover:border-primary/40 transition-colors"
                 >
                   <div className="flex items-center gap-2 flex-wrap">

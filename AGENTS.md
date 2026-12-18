@@ -192,3 +192,20 @@ Beispiel:
 - Keine Domain-/IP-/VPN-Prüfung abschalten und keine Turnstile-Testschlüssel in
   Produktion einsetzen, um Fehler zu kaschieren. Cloudflare-Hostname-Freigaben
   sind Kontoeinstellungen; einen Git-Push niemals als deren Änderung ausgeben.
+
+# Apple Human Interface Guidelines
+
+- Jede neue oder geänderte Oberfläche anhand der offiziellen Apple Human Interface Guidelines prüfen, auch bei Discord und Web. Die vorhandene CloudTIX-Gestaltung sowie den Stil von Case-Menü und Anti-Nuke als Projektkontext berücksichtigen.
+- **Text und Typografie.** Kurze, klare, handlungsbezogene Beschriftungen in der jeweiligen Sprache. Titel, Feldlabels und Rückmeldungen eindeutig. Lesbare Größen, skalierbarer Text, klare Hierarchie, Umbruch und ausreichender Kontrast in Hell- und Dunkelmodus. [Writing](https://developer.apple.com/design/human-interface-guidelines/writing) · [Typography](https://developer.apple.com/design/human-interface-guidelines/typography)
+- **Layout und Eingabe.** Zugehörige Informationen und Aktionen gruppieren. Einspaltiges Layout auf kleinen Bildschirmen, klare Reihenfolge, konsistente Abstände und geeignete Ziele für Touch. Die neu gestalteten Bedienelemente auf mindestens 44 CSS-Pixel Höhe auslegen. Fokus, Tastaturreihenfolge und native Bedienkonventionen prüfen. [Layout](https://developer.apple.com/design/human-interface-guidelines/layout) · [Buttons](https://developer.apple.com/design/human-interface-guidelines/buttons)
+- **Motion.** Bewegung gezielt für Zusammenhang oder Rückmeldung einsetzen. Bei reduzierter Bewegung wesentliche Informationen und Bedienung vollständig zugänglich halten. Bestehende ausdrücklich beauftragte Animationen in ihrem dokumentierten Geltungsbereich berücksichtigen. [Motion](https://developer.apple.com/design/human-interface-guidelines/motion)
+- **Barrierefreiheit, Farbe, Feedback und Datenschutz.** Semantische Elemente, sichtbarer Fokus, zugängliche Namen und Statusmeldungen, Tests mit Tastatur und schmaler Ansicht. Farbe und Icons mit verständlichem Text ergänzen. Lade-, Leer-, Fehler- und Erfolgszustände prüfen. Sichtbarkeit von Nutzerangaben vor der Bestätigung erklären. Weitere auf die Oberfläche zutreffende HIG-Kapitel mitprüfen. [Accessibility](https://developer.apple.com/design/human-interface-guidelines/accessibility) · [Color](https://developer.apple.com/design/human-interface-guidelines/color) · [Feedback](https://developer.apple.com/design/human-interface-guidelines/feedback) · [Privacy](https://developer.apple.com/design/human-interface-guidelines/privacy)
+
+# Channel Logs in eigenen Nachrichten
+
+- Zu jeder nutzerrelevanten Änderung eine sendbare englische Components-V2-Vorlage unter **Eigene Nachricht → Channel Logs** ergänzen. Mehrere zusammengehörige Schritte derselben Änderung in der Vorlage konkret aufführen. Historische Vorlagen und deren Serverzuordnung erhalten.
+- Die aktuellen CloudTIX-Custom-Emojis über den bestehenden Katalog verwenden. Neue Channel Logs in `dashboard/lib/announcements.ts` mit `channelLog: true` markieren. Vorlagen auf den offiziellen Supportserver und einen ausdrücklich konfigurierten zweiten Supportserver beschränken. Die optionale serverseitige Variable für den zweiten Server ist `CLOUDTIX_CHANNEL_LOG_GUILD_ID`. Der reguläre Composer wählt Kanal und Absender und sendet erst auf Benutzeraktion.
+
+# Voice-Dashboard
+
+- Voice-Dashboard-Ordner und den dazugehörigen Code bei allgemeinen Änderungen aussparen. Eine Ausnahme ausdrücklich mit dem Nutzer klären, bevor Dateien in diesem Bereich geändert werden.

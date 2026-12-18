@@ -25,7 +25,7 @@ MODULE_KEYS = frozenset({
     "autoreact", "autoresponder", "custom-commands", "anonchat", "music", "j2c",
     "invcrole", "voice-stats", "tickets", "sticky", "invites", "tracking", "noprefix",
     "teamlist", "teamupdate", "logging",
-    "supportqueue", "todo", "activity-check", "shifts", "ai-chat", "rp-assistant", "case-menu", "nicknames",
+    "supportqueue", "todo", "activity-check", "shifts", "ai-chat", "rp-assistant", "case-menu", "nicknames", "discord-control",
 })
 
 # Python module/cog names do not always match their dashboard route.

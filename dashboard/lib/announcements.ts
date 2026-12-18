@@ -32,6 +32,8 @@ export interface Announcement {
   summary: string;
   /** Which servers may see it. */
   guilds: string[];
+  /** Also available on the configured second support server. */
+  channelLog?: boolean;
   /** Date shown on the button, as it should read to a human. */
   date: string;
   /** The accent colour down the left edge of the message. */
@@ -40,6 +42,22 @@ export interface Announcement {
 }
 
 export const ANNOUNCEMENTS: Announcement[] = [
+  {
+    id: "discord-control",
+    label: "Channel Log · Discord Check",
+    summary: "Review Roblox profiles from a Discord channel.",
+    guilds: [BOT_GUILD_ID],
+    channelLog: true,
+    date: "18.12.2026",
+    accent: "#8e8e93",
+    blocks: [
+      { type: "text", text: "# {{emoji:discord}} Discord Check" },
+      { type: "divider" },
+      { type: "text", text: "{{emoji:profile}} **Confirm your profile**\nPost your Roblox @username in the configured channel. You can confirm the profile privately through a direct message or the channel’s instruction card." },
+      { type: "text", text: "{{emoji:moderator}} **Team review**\nAfter you confirm, the review card shows your Roblox avatar and profile link. The selected roles are notified and can approve or decline the request." },
+      { type: "text", text: "{{emoji:check}} **Approved requests**\nThe bot removes the review card and reacts to your original message. Server managers can choose the channel, roles, message copy, and reaction in the dashboard. The instruction card stays near the bottom of the channel." },
+    ],
+  },
   {
     id: "2026-08-speedrun-vorlagen",
     label: "Changelog: Speedrun-Vorlagen",
@@ -1076,8 +1094,8 @@ export const ANNOUNCEMENTS: Announcement[] = [
 ];
 
 /** The announcements this server is allowed to see. */
-export function announcementsFor(guildId: string): Announcement[] {
+export function announcementsFor(guildId: string, extraChannelLogGuild = false): Announcement[] {
   return ANNOUNCEMENTS.filter((entry) =>
-    entry.guilds.includes(String(guildId))
+    entry.guilds.includes(String(guildId)) || (extraChannelLogGuild && entry.channelLog)
   );
 }

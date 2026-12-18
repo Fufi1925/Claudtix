@@ -1,0 +1,75 @@
+:global(.ct-user-dashboard) .page {
+  overflow-wrap: anywhere;
+}
+
+.fields {
+  border: 0;
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+}
+
+.fields + .fields {
+  margin-top: 1.75rem;
+}
+
+.fields legend {
+  font-size: 1.125rem;
+  font-weight: 600;
+}
+
+:global(.ct-user-dashboard) .page :is(button, select, input:not([type="checkbox"])) {
+  min-block-size: 44px;
+}
+
+:global(.ct-user-dashboard) .page :is(select, input, textarea) {
+  font-size: 1rem;
+}
+
+:global(.ct-user-dashboard) .page :is(button, select, input, textarea):focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+  scroll-margin-block: 6rem;
+}
+
+:global(.ct-user-dashboard) .page .toggle {
+  align-items: center;
+  min-block-size: 44px;
+}
+
+.roles {
+  display: grid;
+  gap: .5rem;
+  margin-top: .75rem;
+  padding: 0;
+  list-style: none;
+}
+
+.roles li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .5rem;
+}
+
+.steps {
+  display: grid;
+  gap: 1rem;
+  padding-inline-start: 1.25rem;
+  line-height: 1.55;
+}
+
+.page .hint {
+  color: var(--user-secondary, currentColor);
+  font-size: .9375rem;
+  line-height: 1.5;
+  margin-block: 1rem 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .page :is(button, input, select, textarea) {
+    animation: none;
+    transition: none;
+  }
+}

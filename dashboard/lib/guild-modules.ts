@@ -1,4 +1,5 @@
 export const GUILD_MODULE_LABELS_DE: Record<string, string> = {
+  "discord-control": "Discord Kontrolle",
   nicknames: "Nicknames",
   "case-menu": "Case-Menü · Beta",
   todo: "To-do", backup: "Backup", "server-stats": "Server Stats", antinuke: "Anti-Nuke",
@@ -21,6 +22,7 @@ export const GUILD_MODULE_LABELS_DE: Record<string, string> = {
 };
 
 export const GUILD_MODULE_LABELS_EN: Record<string, string> = {
+  "discord-control": "Discord Check",
   nicknames: "Nicknames",
   "case-menu": "Case menu · Beta",
   todo: "To-do", backup: "Backup", "server-stats": "Server Stats", antinuke: "Anti-Nuke",

@@ -1,6 +1,192 @@
 {
  "commits": [
   {
+   "commit": "bfff28dd420a97d2d799dc26659b57aac7adc69c",
+   "at": "1797348463",
+   "subject": "Subscribe to channel status gateway events before sending the first status snapshot request",
+   "body": ""
+  },
+  {
+   "commit": "abf49d6738db32d48b99986ba59536f25e3cffec",
+   "at": "1797348292",
+   "subject": "Add administrator-compatible voice channel limit and status controls with gateway status snapshots",
+   "body": ""
+  },
+  {
+   "commit": "59d122ada0751adb698c3b7663c200e4257aefd8",
+   "at": "1797337013",
+   "subject": "Doku: Owner-Voice-Befehl mit korrekt formatierten Markdown-Beispielen",
+   "body": "```diff\n- Escape-Zeichen verhinderten die Darstellung der neuen Befehlsbeispiele als Code.\n+ `nmute -bot` und `OWNER_IDS` werden im Owner-Handbuch richtig als Code dargestellt.\n```\n\nPrüfung: Markdown-Quelltext auf korrekte Codeblock-Begrenzer kontrolliert."
+  },
+  {
+   "commit": "6b87aa844b58a0b2ec181c86d0b8caac28005a4c",
+   "at": "1797336931",
+   "subject": "CloudTIX: Owner-Befehl zum Entstummen des Bots und offene Musik-Voice-Verbindung",
+   "body": "```diff\n- Musik-Voice-Verbindungen starteten mit aktivierter Selbsttaubstellung.\n- Es gab keinen auf OWNER_IDS beschränkten Prefix-Befehl zum Entstummen des Bots.\n- Der Infynix-Workflow prüfte keinen gezielten Test für diese Aktion.\n+ Musik-Voice-Verbindungen starten ohne Selbsttaubstellung.\n+ Der Owner kann mit dem eingestellten Prefix und 'mute -bot' ausschließlich CloudTIX selbst entstummen.\n+ Serverseitige Mute/Deafen-Zustände werden nur mit bestehenden Discord-Rechten aufgehoben; Stage-Freigabe bleibt gesondert.\n+ Bestehende Voice-Player werden nicht getrennt und die Owner-Prüfung bleibt strikt bei OWNER_IDS.\n+ Ein Offline-Regressionstest für Autorisierung, Zustandsänderung und Fehlersituationen läuft im Infynix-Workflow.\n```\n\nBenutzung: Bei Prefix n den Text nmute -bot im Discord-Textkanal senden.\nPrüfung vor Commit: Quell- und Konfigurationsprüfung; GitHub-Workflow-Tests werden mit diesem Commit angestoßen. Kein Discord-Livetest durchgeführt."
+  },
+  {
+   "commit": "069148cc6aba349222dce5075c9e72349fa45b78",
+   "at": "1797334460",
+   "subject": "Infynix: alte Soundboard-Releases 58779d0d und 2d689b3e sicher migrieren, ohne Quellschutz abzuschalten",
+   "body": ""
+  },
+  {
+   "commit": "ec294cee81bba7fb6584e0d14366e3fae2b28d4f",
+   "at": "1797334272",
+   "subject": "Infynix CI: 130-Guild-All-Soundboard-Test vor Veröffentlichung ausführen",
+   "body": ""
+  },
+  {
+   "commit": "dc3d252fec20337938bc9c4365c8056332308886",
+   "at": "1797334244",
+   "subject": "Offline-Test: paginierte All-Server-Soundboards über 130 Guilds, Fehlerisolierung, parallele Abfragen begrenzen",
+   "body": ""
+  },
+  {
+   "commit": "444609ee637894016d11eadbd43c02b1aceab4bc",
+   "at": "1797334224",
+   "subject": "Infynix: verifizierte start.py zusätzlich als Actions-Artefakt sichern, falls Release-Token 403 meldet",
+   "body": ""
+  },
+  {
+   "commit": "464ee38218b4b4d0b9c07976f4e81af303d863a7",
+   "at": "1797333894",
+   "subject": "Infynix CI: ManagedVoicePlayer Soundboard-Regression vor Freigabe des Startpakets ausführen",
+   "body": ""
+  },
+  {
+   "commit": "8f8f8bd65a554d5f0d1acd352147cbc0dacff37a",
+   "at": "1797333872",
+   "subject": "Offline-Regression für ManagedVoicePlayer, Discord-Voice-State und Soundboard-Playback",
+   "body": ""
+  },
+  {
+   "commit": "0ed7cf93899c392ecb687a466af0547c0687d412",
+   "at": "1797333795",
+   "subject": "Soundboard all-server view: rate-limited 8-server pages, source IDs per sound, resilient ManagedVoicePlayer and partial guild errors",
+   "body": ""
+  },
+  {
+   "commit": "62aebbc757f2e55e03b147d52b6e2444f00901b5",
+   "at": "1797333680",
+   "subject": "Soundboard-Fehler beheben: Wavelink ManagedVoicePlayer ohne is_connected() unterstützen, vorhandenen Talk respektieren",
+   "body": ""
+  },
+  {
+   "commit": "2d689b3e7b76d63072c5ed0bb50a66fe650681cd",
+   "at": "1797332905",
+   "subject": "Infynix Soundboard: nur verifizierte Vorgänger-Releases 988e6f20 und 032961ca als sichere Update-Basis",
+   "body": ""
+  },
+  {
+   "commit": "58779d0d3199628b9f05082d9d06909ba61dde8e",
+   "at": "1797332784",
+   "subject": "Soundboard: Liste aller Bot-Server unabhängig von Soundabruf liefern (owner-scoped API)",
+   "body": ""
+  },
+  {
+   "commit": "032961ca9dccf8fbc10302875390b742ed994a67",
+   "at": "1797317605",
+   "subject": "Infynix: offiziell verifizierte letzte Soundboard-Quelle als Update-Basis freigeben",
+   "body": "```diff\n- Das neue Soundboard-Update betrachtete die bisherige freigegebene Soundboard-Quelle nicht ausdrücklich als Vorgängerversion.\n+ Nur den bekannten, am 15.12.2026 veröffentlichten SHA afde2626 als weitere verifizierte historische Baseline ergänzen.\n+ Hash-/Integritätsprüfung bleibt streng; fremde lokale Änderungen bleiben geschützt.\n```\n\nDer CPU-Releasetest wird per GitHub Actions nach dem Commit ausgeführt; ein produktiver Infynix-Neustart wird nicht behauptet."
+  },
+  {
+   "commit": "988e6f20ea8d79d2c9fd81fbb341fb2d2b5e93d1",
+   "at": "1797317458",
+   "subject": "CloudTIX Soundboard: externe Bot-Server als Soundquelle und eigene Sprachkanal-Erstellung",
+   "body": "```diff\n- Soundboard-Liste akzeptierte nur das konfigurierte Ziel-Guild und Discord-Standardsounds.\n- Playback konnte keine berechtigten externen Server-Sounds auswählen.\n- Dashboard konnte Sprachkanäle nicht selbst anlegen.\n+ Eigene, Discord-Standard- und alle tatsächlich verbundenen Bot-Server als getrennte Soundquellen auswählbar.\n+ REST lädt Sounds ausschließlich für die ausgewählte Quelle mit TTL-Cache; andere 130 Server werden nicht automatisch abgefragt.\n+ Playback prüft zusätzlich use_external_sounds, wenn Sound aus anderem Guild stammt; das Ziel bleibt stets der freigeschaltete Server.\n+ Neue owner-geschützte POST-Route für einen Sprachkanal mit Namens-/Teilnehmerlimitprüfung und manage_channels-Rechtekontrolle.\n+ Bestehende owner-scoped Claims, API-Key, TLS-Prüfung und Schutz laufender Voice-Verbindungen bleiben erhalten.\n```\nPrüfung: Code auf GitHub aktualisiert; CPU-Release, Runtime und produktiven Infynix-Start erst nach GitHub-Actions-Erfolg als verifiziert betrachten."
+  },
+  {
+   "commit": "afde2626bb7861bfb4a3e1b868fd3c3af0320a2f",
+   "at": "1797316773",
+   "subject": "Infynix Soundboard: nur offiziell verifizierte vorherige Voice-Releases als Baselines akzeptieren",
+   "body": ""
+  },
+  {
+   "commit": "210c543a6d3ed39d13546397ccfb68ec0b950a80",
+   "at": "1797316678",
+   "subject": "Personal Voice API: authentifiziertes Soundboard server/default mit Voice-Join, Permissions und Cooldown",
+   "body": ""
+  },
+  {
+   "commit": "72afc31ee28184df8c7e28372cf0911a6299b2b1",
+   "at": "1797286657",
+   "subject": "Voice-Insights: echte Self-Mute-/Deafen-States, Bitrate und Nutzerlimit zur Übersicht hinzufügen",
+   "body": ""
+  },
+  {
+   "commit": "d74f4a86ad93fc66cac5a1686ba59ae194127f36",
+   "at": "1797286585",
+   "subject": "Voice-Dashboard: gesicherte Live-Talkzeiten aus Opt-in-Tracker oder Beobachtung",
+   "body": "```diff\n- Die private Voice-API lieferte keine Zeitinformation zu laufenden Gesprächen.\n- Bei ausgeschalteten Voice-Stats wurden keine Live-Zeiten erfasst.\n+ Bei aktivierten Voice-Stats werden deren echte beobachtete Sitzungsstarts verwendet.\n+ Andernfalls zählt eine auf diesen Server beschränkte Live-Beobachtung ab erster Erkennung.\n+ Join/Moves/Leaves aktualisieren die Live-Uhr, und die API kennzeichnet die Datenquelle.\n+ Die bisherige Authentifizierung, OWNER_IDS-Prüfung, Guild-Grenze und Bot-Schutz bleiben erhalten.\n```\n\nQuellprüfung: bestehende _scope-Verifikation vor Snapshot; keine Datenbank, keine Audioaufzeichnung; Bot-Neustarts setzen die nicht persistente Beobachtung zurück. Der produktive Infynix-Bot wird durch diesen Git-Commit nicht neu gestartet."
+  },
+  {
+   "commit": "c5cb4b608a05047ba6e78b034fe874648f2dbb12",
+   "at": "1797285076",
+   "subject": "Infynix-Starter: offiziell veroeffentlichte Voice-Vorgaenger sicher akzeptieren",
+   "body": "```diff\n- Der Starter akzeptierte historische Basisquellen, aber nicht die unmittelbar zuvor freigegebene CPU-Voice-Release-Datei.\n- Ein regulaerer Infynix-Neustart nach einem Voice-Update konnte vor jeder Dateiaenderung an personal_voice.py stoppen.\n+ CPU-Paketgenerator nimmt die beiden exakten verifizierten Voice-Releases 6d1c5303 und 3416eb57 als erlaubte historische Baselines auf.\n+ Unbekannte Dateiinhalte bleiben strikt abgelehnt; Sicherung, Hashverifikation und Daten/Secrets bleiben unveraendert.\n```\n\nPruefstatus: GitHub CI erstellt und verifiziert das neue Release; ein Infynix-Produktionsstart wird durch diesen Commit nicht behauptet."
+  },
+  {
+   "commit": "3416eb57a7ff67c83d68044e37e06db8758a5861",
+   "at": "1797284387",
+   "subject": "Voice-Control: Server-Deafen mit Rechteprüfung und echtem Status",
+   "body": "```diff\n- Bisher nur Mute, Verschieben und Trennen ohne getrennten Server-Deafen-Status.\n- Bisher keine Freigabe zur serverseitigen Kopfhörer-Stummschaltung.\n+ Deafen und Undeafen ergänzen Discord VoiceAction auf genau einem autorisierten Server.\n+ Rückgabe server_deafened unterscheidet Server-Deafen zuverlässig von Self-Deafen.\n+ Neue Aktionen prüfen deafen_members, Autorisierung, sichtbaren Voice-Channel und Bot-Schutz unverändert.\n```\n\nQuellprüfung: bestehende _scope-Validierung und Fehlermeldungen beibehalten; eine produktive Infynix-Freischaltung oder Discord-Livetest ist mit diesem Git-Push nicht verbunden."
+  },
+  {
+   "commit": "16ef9ecdb573fe8a1c745a051c16813e806f728d",
+   "at": "1797277435",
+   "subject": "Infynix Offline-ZIP: Release-Pruefsummen komplett gegenpruefen",
+   "body": "```diff\n- ZIP-Workflow lud nur start.py und Manifest, aber nicht das ebenfalls in SHA256SUMS aufgefuehrte cpu-update.zip.\n- SHA256-Pruefung brach ab, obwohl start.py mit der SHA256-Liste uebereinstimmte.\n+ Workflow laedt beim Verifizieren alle im Manifest enthaltenen Release-Dateien.\n+ Nur der gepruefte Starter wird anschliessend in das private Upload-ZIP gepackt.\n```\n\nGitHub Actions Job 151961533650 auf Basis der Konsolenmeldung diagnostiziert. Die neue Ausfuehrung prueft die Korrektur."
+  },
+  {
+   "commit": "51478ebb8e410868b3b0ab3f0d167fb6f3126bce",
+   "at": "1797277407",
+   "subject": "Infynix: Offline-Start-ZIP fuer privates GitHub-Release veroeffentlichen",
+   "body": "```diff\n- Der Host konnte das private GitHub-Release nicht ohne Anmeldung herunterladen (HTTPError).\n- Der Download-Wrapper fiel danach auf den veralteten Starter zurueck.\n+ Eigener Workflow erstellt eine ZIP direkt aus dem geprueften privaten Release-Starter.\n+ SHA256 und Paketinhalt werden vor dem Hochladen kontrolliert.\n+ Infynix kann den vollstaendigen Starter lokal ausfuehren, ohne GitHub beim Start aufzurufen.\n```\n\nPruefung: GitHub-Repository ist private; Release infynix-cpu-6d1c5303 existiert. Die Workflow-Ausfuehrung und der echte Infynix-Start muessen noch verifiziert werden."
+  },
+  {
+   "commit": "6d1c530389e7a2d172240347f85a41f57b6c6839",
+   "at": "1797276490",
+   "subject": "Infynix-Release: Einrueckung im simulierten Bot-Start korrigieren",
+   "body": "```diff\n- Test-Fix hatte Einrueckung innerhalb eines eingebetteten Python-Strings versehentlich veraendert.\n- Der simulierte Boot-Test beendete sich dadurch sofort mit Exit-Code 1.\n+ Testskript aus expliziten Zeilen aufgebaut; Einrueckung des erzeugten Codes bleibt unveraendert.\n+ Umfangreiche Quellpruefungen und vier ausgewaehlte Boot-Tests bleiben bestehen.\n```\n\nDiagnose: GitHub Actions 49372508979, fehlgeschlagener subprocess-Start nach bestandenem Quellabgleich. Ein erneuter Build wird gestartet."
+  },
+  {
+   "commit": "a42da2cb1f543a61f474fda1133fb4cd64037cff",
+   "at": "1797276369",
+   "subject": "Infynix-Release: 15-Minuten-Abbruch durch wiederholte Boot-Samples beheben",
+   "body": "```diff\n- Release-Pruefung startete fuer jede historische Version einen weiteren 25-Sekunden-Bot-Simulationstest.\n- GitHub Actions beendete diesen Schritt nach dem festen 15-Minuten-Limit vor der Veroeffentlichung.\n+ Alle historischen Baselines behalten vollstaendige Quell-, Hash-, Backup-, Offline-Update- und Geheimnis-Retentionstests.\n+ Zeitaufwendige Bot-Lebenszykluspruefung auf vier ueber den Zeitraum verteilte Baselines konzentriert.\n+ Testbericht markiert die tatsaechlich ausgefuehrten Boot-Tests wahrheitsgemaess.\n```\n\nFehler anhand GitHub Actions Lauf 49364370612 nachvollzogen (automatische Terminierung nach 15 Minuten). Diese Codeaenderung selbst ist noch nicht durch CI bestaetigt, kein Infynix-Host wurde veraendert."
+  },
+  {
+   "commit": "4e4e3330848d804a8fdd86d7a2c186f809735bbc",
+   "at": "1797274004",
+   "subject": "Infynix: begrenztes Update-Quellpaket groesser zulassen",
+   "body": "```diff\n- Das Quellarchiv wurde trotz gueltigem Manifest ab 4 MiB entpackter Quelldaten abgewiesen.\n+ Das maximale entpackte Volumen wird fest auf 12 MiB begrenzt.\n+ Die bisherige SHA-256-Pruefung, Dateiallowlist, ZIP-Download-Grenze und atomaren Quellsicherungen bleiben aktiv.\n```\n\nVerifiziert: GitHub Actions zeigte erfolgreiche Vorpruefungen und einen Abbruch ausschließlich an der entpackten Groessengrenze. Neuer Release-Bau folgt. Kein Infynix-Neustart."
+  },
+  {
+   "commit": "bc79d6a0142770918854113184a3233cdab87b08",
+   "at": "1797273857",
+   "subject": "Infynix CPU-Release: historische Git-Baselines vollstaendig laden",
+   "body": "```diff\n- Release-Bau lud nur eine veraltete Teilmenge historischer Git-Commits.\n- Build scheiterte am nicht geladenen Baseline-Commit 99425e14.\n+ Workflow ermittelt alle erforderlichen BASES automatisch aus dem aktuellen Release-Packager.\n+ Fehlende Commits werden vor den Sicherheits- und Packager-Tests mit Git geladen.\n```\n\nPruefung: Fehlerursache anhand GitHub Actions Logs identifiziert und Workflow angepasst. Produktionsstart unveraendert. Kein Live-Betrieb bestaetigt."
+  },
+  {
+   "commit": "89cb3a4d449b70226c74ed003d7aa3469095e06e",
+   "at": "1797273464",
+   "subject": "CloudTIX Infynix: Voice-API in geprueften Starter aufnehmen (main)",
+   "body": "```diff\n- CPU-Starter-Archiv enthielt die neue personal_voice.py nicht.\n- Release-Automatik reagierte bisher ausschliesslich auf kostenlos.\n+ Voice-Route in die identischen Quell-Allowlisten von Packager und Updater aufgenommen.\n+ Infynix-CPU-Release-Automatik nutzt main, inklusive Voice-Route als Ausloeser.\n```\n\nPruefung: Exakte Einfuegestellen und Branch-Head via GitHub gelesen; Release-Build und Live-Start erst nach GitHub-Actions-Ergebnis verifizierbar. Der produktive Infynix-Server wurde nicht neu gestartet."
+  },
+  {
+   "commit": "68af5c7d097535d6fba8a9154c8c92ad45f0d202",
+   "at": "1797272144",
+   "subject": "CloudTIX: isolierte Voice-API für genau einen Server vorbereiten",
+   "body": "```diff\n- Bisher: keine isolierte Voice-Steuerungsroute für das persönliche Panel.\n- Bisher: Dashboard kann Mitglieder nicht mit eigener Scoped-API verschieben.\n+ Neu: API GET /api/v1/personal-voice/{guild_id} für Live-Voice-Anzeige.\n+ Neu: POST für Move, Disconnect und Server-Mute mit überprüftem Besitzer.\n+ Neu: fail-closed Konfiguration über PERSONAL_VOICE_GUILD_ID und PERSONAL_VOICE_OWNER_ID.\n+ Neu: Botmitglieder sind zum Schutz aktiver CloudTIX-Funktionen ausgeschlossen.\n+ Neu: offline Regressionstests für Rechte und Sprachkanalaktionen.\n```\n\nIntegration liegt nur im Feature-Branch. Bestehende Main- und Bot-Deployments unverändert.\nPrüfstatus: Code-/Router-Konsistenz statisch überprüft; Offline-Tests noch nicht ausgeführt."
+  },
+  {
+   "commit": "896b9eb97d59cb1e67406608fea504cb76995810",
+   "at": "1796161638",
+   "subject": "Systemtest gibt jeder Testdatei ein eigenes Zeitfenster",
+   "body": "Der Gesamtcheck plant sein Zeitfenster anhand der erkannten Dateien.\nDie Discord-Karten zeigen Fortschritt und getrennte Ergebnisse für\nTestdateien, Datenbank und Server-Panels. Die JSON-Datei bleibt erhalten.\nTest-Fixtures und Dokumentation wurden angepasst.\n\nSieben gezielte Prüfungen bestanden. Der Honeypot-Prüflauf erreichte\ndas lokale Zeitlimit. Das gepinnte Startpaket wurde lokal zweimal\nauf den bekannten vorherigen Quellstand angewandt.\n\n```diff\n- Ein gemeinsames Zeitbudget konnte den Rest der Testliste überspringen.\n- Die Discord-Ausgabe zeigte das bisherige Fortschritts- und Ergebnislayout.\n+ Jede Testdatei erhält ein eigenes Zeitfenster.\n+ Die Discord-Ausgabe zeigt Fortschritt und getrennte Prüfergebnisse.\n```"
+  },
+  {
    "commit": "b0f4c4ee3cec3711a1dfd6f8f7e726216bc5af03",
    "at": "1796157452",
    "subject": "CloudTIX stellt Sprachkanäle nach einem Neustart wieder her",

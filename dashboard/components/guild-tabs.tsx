@@ -268,6 +268,7 @@ function buildGroups(t: TranslateFn): Group[] {
           ],
         },
         { name: "RP-Assistent", slug: "rp-assistant", icon: UserCog, also: ["roblox", "notruf hamburg", "rp assistant", "ki", "schicht", "team"] },
+        { name: "Discord Kontrolle", slug: "discord-control", icon: Badge, also: ["discord check", "roblox", "prüfung"] },
         { name: "Nicknames", slug: "nicknames", icon: Badge, also: ["roblox", "name", "profil", "zuordnung", "kostenlos"] },
         { name: "Case-Menü · Beta", slug: "case-menu", icon: FileText, also: ["case", "beta", "kick", "ban", "notruf hamburg", "eh"] },
         { name: "Abmeldung", slug: "absences", icon: UserCog, also: ["abwesenheit", "absence", "away", "urlaub", "rückkehr"] },

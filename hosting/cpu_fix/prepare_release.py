@@ -212,6 +212,7 @@ FILES += ['bot/api/guild_language.py','bot/utils/rp_identities.py']
 FILES += ['bot/utils/panels.py', 'bot/games/utils.py', 'bot/games/button_games/rps_buttons.py', 'bot/games/button_games/memory_game.py', 'bot/games/button_games/tictactoe_buttons.py', 'bot/games/button_games/wordle_buttons.py', 'bot/games/button_games/reaction_test_buttons.py', 'bot/games/button_games/battleship_buttons.py', 'bot/games/button_games/chess_buttons.py', 'bot/games/button_games/country_guess_buttons.py', 'bot/games/button_games/__init__.py', 'bot/games/button_games/lights_out.py', 'bot/games/button_games/twenty_48_buttons.py', 'bot/games/button_games/connect_four_buttons.py', 'bot/games/button_games/number_slider.py', 'bot/games/wordle.py', 'bot/cogs/commands/Games.py']
 FILES += ['bot/utils/team_update.py', 'bot/utils/team_update_cards.py', 'bot/api/routes/premium.py', 'bot/utils/premium_membership.py', 'bot/utils/banner_policy.py', 'bot/utils/team_stats.py', 'bot/cogs/commands/team_stats.py']
 FILES += ['bot/utils/nickname_store.py','bot/utils/nickname_service.py','bot/cogs/commands/nicknames.py','bot/api/routes/nicknames.py']
+FILES += ['bot/utils/discord_control_store.py', 'bot/cogs/commands/discord_control.py', 'bot/api/routes/discord_control.py']
 
 FILES += ['bot/utils/claudex_conversation.py']
 

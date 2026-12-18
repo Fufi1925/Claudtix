@@ -240,6 +240,8 @@ async def setup(bot: universitybot):
   await bot.add_cog(RPAssistant(bot))
   from .commands.nicknames import Nicknames
   await bot.add_cog(Nicknames(bot))
+  from .commands.discord_control import DiscordControl
+  await bot.add_cog(DiscordControl(bot))
   await bot.add_cog(Todo(bot))
   await bot.add_cog(Growth(bot))
   cogs_to_load = [

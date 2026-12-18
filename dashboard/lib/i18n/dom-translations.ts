@@ -13,6 +13,7 @@ const generatedRows = generatedCopy as [string, string, string][];
  * tools/build_dom_translations.py neu laufen lassen.
  */
 export const phrasePairs: Array<[de: string, en: string]> = [
+  ["Richte die Teamprüfung von Roblox-Profilen in einem Discord-Kanal ein.", "Set up team review of Roblox profiles in a Discord channel."],
   ["Partnerschaft", "Partnership"],
   ["CloudTIX Farbe · Partnerschaft", "CloudTIX Color · Partnership"],
   ["Pinker Punkt", "Pink dot"],

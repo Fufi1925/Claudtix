@@ -204,6 +204,12 @@ export const api = {
   saveNicknames: (id:string,settings:import("./nicknames").NicknameSettings) => request<import("./nicknames").NicknamesOverview>(`/nicknames/${id}`,{method:"PUT",body:JSON.stringify(settings),signal:AbortSignal.timeout(25000)}),
   removeNickname: (id:string,user:string) => request<import("./nicknames").NicknamesOverview>(`/nicknames/${id}/links/${user}`,{method:"DELETE",signal:AbortSignal.timeout(15000)}),
   approveBetaServer: (guild_id: string, approved: boolean) => request<import("./case-menu").BetaServers>("/case-menu/admin/servers", {method:"POST",body:JSON.stringify({guild_id,approved}),signal:AbortSignal.timeout(15000)}),
+  discordControl: (id: string, signal?: AbortSignal) =>
+    request<import("./discord-control").DiscordControlOverview>(`/discord-control/${id}`, { signal }),
+  saveDiscordControl: (id: string, settings: import("./discord-control").DiscordControlSettings) =>
+    request<import("./discord-control").DiscordControlOverview>(`/discord-control/${id}`, {
+      method: "PUT", body: JSON.stringify(settings),
+    }),
   caseMenu: (guildId: string, offset=0, signal?: AbortSignal) => request<import("./case-menu").CaseOverview>(`/case-menu/${guildId}?offset=${offset}`,{signal:signal ? AbortSignal.any([signal,AbortSignal.timeout(15000)]) : AbortSignal.timeout(15000)}),
   saveCaseMenu: (guildId: string, settings: import("./case-menu").CaseSettings) => request<import("./case-menu").CaseOverview>(`/case-menu/${guildId}`, {method:"PUT",body:JSON.stringify(settings),signal:AbortSignal.timeout(15000)}),
   saveRpAssistant: (guildId: string, settings: import("./rp-assistant").RPSettings) => request(`/rp-assistant/${guildId}`, {method:"PUT",body:JSON.stringify(settings),signal:AbortSignal.timeout(15000)}),

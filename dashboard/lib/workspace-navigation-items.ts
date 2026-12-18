@@ -88,6 +88,7 @@ export function guildWorkspaceNavigation(guildId: string, access: {
       { section: "Organisation", name: "To-do", href: `${root}/todo`, icon: ClipboardList, keywords: "aufgaben todo" },
       { section: "Organisation", name: "Team-Update", href: `${root}/teamupdate`, icon: UserCog, keywords: "beta" },
       { section: "Roblox & RP", name: "RP-Assistent", href: `${root}/rp-assistant`, icon: Clock, keywords: "roblox notruf hamburg rp assistant ki team" },
+      { section: "Roblox & RP", name: "Discord Kontrolle", href: `${root}/discord-control`, icon: Badge, keywords: "discord check roblox prüfung" },
       { section: "Roblox & RP", name: "Roblox-Nicknames", href: `${root}/nicknames`, icon: Badge, keywords: "roblox name profil zuordnung kostenlos" },
       { section: "Roblox & RP", name: "Case-Menü · Beta", href: `${root}/case-menu`, icon: FileText, keywords: "case beta kick ban notruf hamburg eh" },
     ] },
