@@ -68,6 +68,7 @@ import { CoinBadge, CoinPanel } from "@/components/coins/coin-panel";
 import "@/components/dashboard/user-workspace.css";
 import "@/components/dashboard/user-reference.css";
 import "@/components/dashboard/user-interactions.css";
+import "@/components/dashboard/user-sidebar.css";
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();

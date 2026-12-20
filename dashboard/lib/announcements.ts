@@ -43,6 +43,20 @@ export interface Announcement {
 
 export const ANNOUNCEMENTS: Announcement[] = [
   {
+    id: "2026-12-sidebar",
+    label: "Channel Log · Dashboard navigation",
+    summary: "Find server settings in smaller groups and pin your favourite tools.",
+    guilds: [BOT_GUILD_ID],
+    channelLog: true,
+    date: "20.12.2026",
+    accent: "#8e8e93",
+    blocks: [
+      { type: "text", text: "# {{emoji:settings}} A faster way around CloudTIX" },
+      { type: "text", text: "Server settings now fit into 15 groups with up to six tools each. Open **Stats & logs** for invites or **Roblox & RP** for Discord Check. **User Pull** is one click away under **Security**." },
+      { type: "text", text: "{{emoji:check}} Use search to jump to a tool or pin it for next time. Larger touch targets and shorter transitions make navigation easier on mobile." },
+    ],
+  },
+  {
     id: "2026-12-user-dashboard",
     label: "Channel Log · User dashboard",
     summary: "The redesigned dashboard and support waiting room, with four before-and-after screenshots.",

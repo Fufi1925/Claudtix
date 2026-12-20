@@ -344,6 +344,8 @@ export function WorkspaceNavigation({
   items.forEach((item) =>
     "items" in item ? item.items.forEach(addLink) : addLink(item),
   );
+  const activeHref = allLinks.filter(item => active(item.href))
+    .sort((a, b) => b.href.length - a.href.length)[0]?.href;
   const pinned = favorites.flatMap((key) => {
     const item = allLinks.find((link) => favoriteKey(link.href) === key);
     return item && matches(item) ? [item] : [];
@@ -371,6 +373,24 @@ export function WorkspaceNavigation({
     (item): item is WorkspaceNavigationGroup => "items" in item,
   );
   const searchResults = allLinks.filter(matches);
+
+  // Keep the current destination in view when returning to a long menu.
+  useEffect(() => {
+    const frame = requestAnimationFrame(() => {
+      const sidebar = panel.current;
+      if (!sidebar || (!mobileOpen && window.innerWidth < 1024)) return;
+      const scroll = sidebar.querySelector(".cloudtix-workspace-nav-scroll");
+      if (needle) {
+        if (scroll) scroll.scrollTop = 0;
+        return;
+      }
+      const current = sidebar.querySelector(
+        '.cloudtix-workspace-nav-group [aria-current="page"]',
+      );
+      current?.scrollIntoView({ block: "nearest", behavior: "instant" });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [pathname, mobileOpen, collapsed, needle]);
   const navLink = (
     item: Destination,
     child = false,
@@ -386,7 +406,7 @@ export function WorkspaceNavigation({
         </span>
       </div>
     );
-    const selected = pathname === item.href;
+    const selected = activeHref === item.href;
     const key = guildId ? guildModuleFromHref(item.href, guildId) : null;
     const state = key ? moduleStates[key] : undefined;
     return (
@@ -525,7 +545,7 @@ export function WorkspaceNavigation({
             onChange={(event) => setQuery(event.target.value)}
             onKeyDown={(event) => {
               const destination = searchResults.find(item => !item.disabled);
-              if (event.key === "Enter" && needle && destination) {
+              if (event.key === "Enter" && !event.nativeEvent.isComposing && needle && destination) {
                 onClose();
                 router.push(destination.href);
               }
@@ -609,7 +629,13 @@ export function WorkspaceNavigation({
                             onCollapsedChange(false);
                             try { localStorage.setItem(collapseKey, "false"); } catch {}
                             setExpanded({ [item.name]: true });
-                          } else setExpanded(current => ({ ...current, [item.name]: !open }));
+                          } else {
+                            setExpanded(current => ({ ...current, [item.name]: !open }));
+                          }
+                          if (!open) requestAnimationFrame(() => {
+                            const group = document.getElementById(id)?.parentElement;
+                            group?.scrollIntoView({ block: "nearest", behavior: "instant" });
+                          });
                         }}
                       >
                         <Icon size={16} />
@@ -617,6 +643,7 @@ export function WorkspaceNavigation({
                           <span>{label(item.name)}</span>
 
                         </span>
+                        <span className="ct-group-count" aria-hidden="true">{item.items.length}</span>
                         <ChevronDown
                           size={14}
                           className={open ? "is-open" : ""}

@@ -1,6 +1,12 @@
 {
  "commits": [
   {
+   "commit": "8ba04457ceff89aed1be1a8caa06fd7ec3e09bba",
+   "at": "1797775524",
+   "subject": "Dashboard-Ankündigung mit vier Vergleichsbildern veröffentlichen",
+   "body": "```diff\n- Die englische Vorlage beschrieb das neue Nutzer-Dashboard ausführlich und enthielt keine Vergleichsbilder.\n+ Die kurze Ankündigung hebt das Graphitdesign, den Warteraum und die überarbeiteten Bedienelemente hervor.\n+ Vier echte Bildschirmfotos vergleichen Serverübersicht und Warteraum vor und nach dem Update.\n```\n\nDie Vorlage steht im Nachrichteneditor unter Channel Logs bereit und nutzt\ndie vorhandenen CloudTIX-Emojis. Die Screenshots stammen aus den Git-Ständen\ne035dfe4 und 03cb0c06 mit gleichen Testdaten, Desktop-Abmessungen und\nScrollposition. Bildbeschriftungen kennzeichnen Ansicht und Stand.\nDie beiden Ankündigungstests und die Discord-Components-V2-Validierung\nsind bestanden."
+  },
+  {
    "commit": "03cb0c06f1ad904627258eaf75f037a273c86e07",
    "at": "1797774592",
    "subject": "Nutzer-Dashboard vereinheitlichen und Support-Warteraum neu gestalten",
