@@ -1,4 +1,6 @@
 "use client";
+
+import { DashboardModal } from "./dashboard-modal";
 import { DashboardPrimaryAction } from "@/components/dashboard/dashboard-page-header";
 
 import { websiteLocale, useWebsiteLocale } from "@/lib/i18n/locale";
@@ -7,7 +9,6 @@ import { WebsiteSelect } from "@/components/ui/website-select";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   Check,
-  ChevronDown,
   Eye,
   KeyRound,
   Link2,
@@ -302,9 +303,9 @@ export function UserPullPanel({ guildId }: { guildId: string }) {
 
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h3 className="text-2xl font-black text-white">
+          <h2 className="text-2xl font-black text-white">
             Verifizierte Mitglieder
-          </h3>
+          </h2>
           <p className="mt-1 text-sm text-slate-500">
             Mitgliederdaten für deinen Discord-Server anzeigen und verwalten.
           </p>
@@ -327,7 +328,7 @@ export function UserPullPanel({ guildId }: { guildId: string }) {
         )}
         <div className="grid grid-cols-2 gap-5">
           <Metric
-            color="bg-emerald-500"
+            color="bg-[var(--user-text)]"
             value={authorized}
             label="Abrufbare Mitglieder"
           />
@@ -340,7 +341,7 @@ export function UserPullPanel({ guildId }: { guildId: string }) {
         </div>
         <div className="mt-6 flex h-8 overflow-hidden rounded-full bg-red-500">
           <div
-            className="bg-emerald-500 transition-all duration-500"
+            className="bg-[var(--user-raised)] transition-all duration-500"
             style={{ width: `${authorizedPercent}%` }}
           />
         </div>
@@ -377,7 +378,7 @@ export function UserPullPanel({ guildId }: { guildId: string }) {
             />
           </div>
           <div className="mt-3 flex gap-5 text-xs text-slate-400">
-            <span className="text-emerald-300">
+            <span className="text-[color:var(--user-text)]">
               {job.succeeded} erfolgreich
             </span>
             <span className="text-red-300">{job.failed} fehlgeschlagen</span>
@@ -415,14 +416,13 @@ export function UserPullPanel({ guildId }: { guildId: string }) {
                 <option value="authorized">Abrufbar</option>
                 <option value="unauthorized">Nicht autorisiert</option>
               </WebsiteSelect>
-              <ChevronDown className="pointer-events-none absolute right-4 top-4 h-4 w-4 text-slate-500" />
             </div>
           </label>
         </div>
       </section>
 
       <section>
-        <h3 className="text-xl font-bold text-white">Mitgliederliste</h3>
+        <h2 className="text-xl font-bold text-white">Mitgliederliste</h2>
         <p className="mb-4 text-sm text-slate-500">
           Alle Mitglieder, die deinen Suchkriterien entsprechen.
         </p>
@@ -625,9 +625,9 @@ export function UserPullPanel({ guildId }: { guildId: string }) {
             <div className="space-y-5">
               <div className="rounded-2xl border border-blue-500/20 bg-blue-500/10 p-5 text-center">
                 <KeyRound className="mx-auto h-8 w-8 text-blue-300" />
-                <h4 className="mt-3 font-bold text-white">
+                <h3 className="mt-3 font-bold text-white">
                   Du hast gerade einen Pull all eingestellt, aber noch nicht vollständig abgeschlossen.
-                </h4>
+                </h3>
                 <p className="mt-2 text-sm leading-6 text-slate-400">
                   Der bestehende Code ist noch gültig. Du kannst direkt bei der Zusammenfassung weitermachen oder die Einrichtung neu starten.
                 </p>
@@ -736,7 +736,7 @@ function Status({ member }: { member: PullMember }) {
   const good = isAuthorized(member);
   return (
     <span
-      className={`w-fit rounded-full border px-2.5 py-1 text-xs font-semibold ${good ? "border-emerald-500/20 bg-emerald-500/10 text-emerald-300" : "border-red-500/20 bg-red-500/10 text-red-300"}`}
+      className={`w-fit rounded-full border px-2.5 py-1 text-xs font-semibold ${good ? "border-[var(--user-control-line)] bg-[var(--user-raised)] text-[color:var(--user-text)]" : "border-red-500/20 bg-red-500/10 text-red-300"}`}
     >
       {statusLabel[member.pull_status] || member.pull_status}
     </span>
@@ -781,39 +781,11 @@ function Select({
   placeholder: string;
   options: Array<{ value: string; label: string }>;
 }) {
-  useWebsiteLocale();
-  const [open, setOpen] = useState(false);
-  const selected = options.find((option) => option.value === value);
-  return (
-    <div className="relative">
-      <button
-        type="button"
-        onClick={() => setOpen((current) => !current)}
-        aria-expanded={open}
-        className="flex min-h-12 w-full items-center justify-between rounded-xl border border-white/10 bg-slate-900 px-4 text-left text-white outline-none transition hover:border-blue-500/50 focus:border-blue-500"
-      >
-        <span className={selected ? "text-white" : "text-slate-500"}>
-          {selected?.label || placeholder}
-        </span>
-        <ChevronDown className={`h-4 w-4 text-slate-500 transition-transform ${open ? "rotate-180" : ""}`} />
-      </button>
-      {open && (
-        <div className="absolute left-0 right-0 top-[calc(100%+8px)] z-[130] max-h-64 overflow-y-auto rounded-xl border border-white/10 cloudtix-workspace-card bg-[#111827] p-2 shadow-2xl shadow-black/60">
-          {options.length ? options.map((option) => (
-            <button
-              type="button"
-              key={option.value}
-              onClick={() => { onChange(option.value); setOpen(false); }}
-              className={`flex min-h-11 w-full items-center justify-between rounded-lg px-3 text-left text-sm transition ${option.value === value ? "bg-blue-500/15 text-blue-200" : "text-slate-300 hover:bg-white/5 hover:text-white"}`}
-            >
-              <span className="truncate">{option.label}</span>
-              {option.value === value && <Check className="h-4 w-4 shrink-0" />}
-            </button>
-          )) : <p className="px-3 py-4 text-center text-sm text-slate-500">Keine Auswahl verfügbar</p>}
-        </div>
-      )}
-    </div>
-  );
+  return <WebsiteSelect value={value} onChange={event => onChange(event.target.value)}
+    aria-label={placeholder} searchable>
+    <option value="" disabled hidden>{placeholder}</option>
+    {options.map(option => <option key={option.value} value={option.value} translate="no">{option.label}</option>)}
+  </WebsiteSelect>;
 }
 function Choice({
   active,
@@ -890,20 +862,14 @@ function Modal({
 }) {
   useWebsiteLocale();
   return (
-    <div
-      className="fixed inset-0 z-[100] grid place-items-end bg-black/75 backdrop-blur-sm sm:place-items-center sm:p-5"
-      onMouseDown={(e) => {
-        if (e.target === e.currentTarget) onClose();
-      }}
-    >
+    <DashboardModal label={title} onClose={onClose} dismissOutside>
       <div
-        role="dialog"
-        aria-modal="true"
         className="max-h-[92vh] w-full overflow-y-auto rounded-t-3xl border border-white/10 bg-[#0e0e0e] p-5 shadow-2xl sm:max-w-lg sm:rounded-3xl sm:p-7"
       >
         <div className="mb-6 flex items-center justify-between">
-          <h3 className="text-xl font-bold text-white">{title}</h3>
+          <h2 className="text-xl font-bold text-white">{title}</h2>
           <button
+            aria-label={websiteLocale() === "en-GB" ? "Close" : "Schließen"}
             onClick={onClose}
             className="grid h-10 w-10 place-items-center rounded-xl text-slate-400 hover:bg-white/5 hover:text-white"
           >
@@ -912,7 +878,7 @@ function Modal({
         </div>
         {children}
       </div>
-    </div>
+    </DashboardModal>
   );
 }
 function OwnerLock() {
@@ -932,9 +898,9 @@ function OwnerLock() {
           <div className="mx-auto mb-4 grid h-14 w-14 place-items-center rounded-2xl bg-blue-500/15 text-blue-300">
             <LockKeyhole className="h-7 w-7" />
           </div>
-          <h3 className="text-xl font-bold text-white">
+          <h2 className="text-xl font-bold text-white">
             Inhaberzugriff erforderlich
-          </h3>
+          </h2>
           <p className="mt-3 text-sm leading-6 text-blue-100/70">
             User Pull kann ausschließlich vom tatsächlichen
             Discord-Serverinhaber verwaltet werden.

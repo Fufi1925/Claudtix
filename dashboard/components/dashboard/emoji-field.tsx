@@ -74,7 +74,7 @@ function drawRich(root: HTMLElement, raw: string) {
     const name = match[2] || "emoji";
     img.src = `https://cdn.discordapp.com/emojis/${id}.${match[1] === "a" || match[4] ? "gif" : "png"}?size=48&quality=lossless`;
     img.alt = "";
-    img.setAttribute("aria-label", "Emoji");
+    img.addEventListener("load", () => { img.alt = `:${name}:`; });
     img.dataset.emojiName = name;
     img.addEventListener("error", () => {
       void recoverEmojiImage(img);

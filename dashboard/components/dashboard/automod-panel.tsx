@@ -280,7 +280,8 @@ export function AutomodPanel({
   const reset = async () => {
     const result = await p.act(
       () => api.resetAutomod(guildId),
-      "Automod ausschalten? Deine Regeln bleiben gespeichert.",
+      { de: "AutoMod ausschalten? Deine Regeln bleiben gespeichert.", en: "Turn off AutoMod? Your rules will be kept." },
+      { confirmLabel: { de: "Ausschalten", en: "Turn off" }, destructive: true },
     );
     if (result) refreshLiveStatus();
   };
@@ -356,7 +357,7 @@ export function AutomodPanel({
         onChange={setView}
         items={[
           ["rules", "Regeln", SlidersHorizontal],
-          ["exceptions", "Ausnahmen & Logs", Users],
+          ["exceptions", language === "en" ? "Exceptions and logs" : "Ausnahmen & Logs", Users],
           ["live", "Live-Status", Activity],
         ]}
         label="AutoMod-Bereiche"

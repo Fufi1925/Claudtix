@@ -22,6 +22,7 @@ export async function upgradeEmojiArtwork(img: HTMLImageElement) {
 /** A missing CDN asset must never expand its name/code into the message. */
 export async function recoverEmojiImage(img: HTMLImageElement) {
   if (img.dataset.recovering || img.dataset.emojiFailed) return;
+  img.alt = "";
   img.dataset.recovering = "true";
   const entries = await emojiArtwork().catch(() => []);
   const local = entries.find((entry) => entry.name === img.dataset.emojiName);
@@ -58,7 +59,14 @@ function EmojiImage({
 }) {
   const ref = React.useRef<HTMLImageElement>(null);
   React.useEffect(() => {
-    if (ref.current) void upgradeEmojiArtwork(ref.current);
+    const image = ref.current;
+    if (!image) return;
+    if (image.closest('[data-user-dashboard="true"]')) {
+      // Only announce a successfully loaded image in dashboard previews.
+      image.removeAttribute("aria-label");
+      if (image.complete && image.naturalWidth) image.alt = name ? ":" + name + ":" : "Emoji";
+    }
+    void upgradeEmojiArtwork(image);
   }, [id, name]);
   return (
     // eslint-disable-next-line @next/next/no-img-element
@@ -67,6 +75,10 @@ function EmojiImage({
       src={`https://cdn.discordapp.com/emojis/${id}.${animated ? "gif" : "png"}?size=48&quality=lossless`}
       alt=""
       aria-label="Emoji"
+      onLoad={event => {
+        const image = event.currentTarget;
+        if (image.closest('[data-user-dashboard="true"]')) image.alt = name ? ":" + name + ":" : "Emoji";
+      }}
       data-emoji-name={name}
       onError={(event) => {
         void recoverEmojiImage(event.currentTarget);
@@ -142,7 +154,7 @@ export function customEmojiHtml(escaped: string): string {
       const id = normalId || legacyId;
       const ext = animated === "a" || legacyId ? "gif" : "png";
       const safeName = name || "emoji";
-      return `<img src="https://cdn.discordapp.com/emojis/${id}.${ext}?size=48&amp;quality=lossless" alt="" aria-label="Emoji" data-emoji-name="${safeName}" class="inline-block h-[1.35em] w-[1.35em] object-contain align-[-0.22em]" draggable="false" />`;
+      return `<img src="https://cdn.discordapp.com/emojis/${id}.${ext}?size=48&amp;quality=lossless" alt="" data-emoji-name="${safeName}" class="inline-block h-[1.35em] w-[1.35em] object-contain align-[-0.22em]" draggable="false" />`;
     },
   );
 }

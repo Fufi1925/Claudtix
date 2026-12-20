@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useRef } from "react";
+import { DashboardOverlay } from "./dashboard-modal";
 import { createPortal } from "react-dom";
 import { AlertTriangle, Loader2, X } from "lucide-react";
 
@@ -28,7 +29,7 @@ export function TicketAiConflictDialog({ message, conflicts, language, busy, onR
     document.addEventListener("keydown",key);
     return () => { document.removeEventListener("keydown",key); document.body.style.overflow = overflow; previous?.focus(); };
   }, []);
-  return createPortal(<div className="fixed inset-0 z-[11000] flex items-center justify-center overflow-y-auto bg-black/80 p-4 backdrop-blur-sm" onClick={event => { if(event.target === event.currentTarget && !busy) onCancel(); }}>
+  return createPortal(<DashboardOverlay className="fixed inset-0 z-[11000] flex items-center justify-center overflow-y-auto bg-black/80 p-4 backdrop-blur-sm" onClick={event => { if(event.target === event.currentTarget && !busy) onCancel(); }}>
     <div ref={dialog} role="alertdialog" aria-modal="true" aria-labelledby="ticket-ai-conflict-title" aria-describedby="ticket-ai-conflict-description" className="my-auto w-full max-w-xl rounded-2xl border border-rose-500/45 cloudtix-workspace-card bg-[#202124] p-5 shadow-2xl sm:p-6">
       <div className="flex items-start justify-between gap-3"><AlertTriangle className="h-7 w-7 text-rose-400" /><button type="button" disabled={busy} onClick={onCancel} className="rounded-lg p-2 text-slate-400 hover:bg-white/5" aria-label={t("Schließen", "Close")}><X className="h-5 w-5" /></button></div>
       <h2 id="ticket-ai-conflict-title" className="mt-3 text-lg font-semibold text-white">{t("Diese Information gibt es bereits", "This information already exists")}</h2>
@@ -39,5 +40,5 @@ export function TicketAiConflictDialog({ message, conflicts, language, busy, onR
       </div>
       <div className="mt-5 flex flex-col gap-2 sm:flex-row"><button ref={keep} type="button" disabled={busy} onClick={() => onResolve("keep")} className="flex-1 rounded-xl border border-white/10 px-4 py-3 text-sm text-slate-200 hover:bg-white/5 disabled:opacity-40">{t("Altes Wissen behalten", "Keep existing knowledge")}</button><button type="button" disabled={busy} onClick={() => onResolve("replace")} className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-rose-600 px-4 py-3 text-sm font-medium text-white hover:bg-rose-500 disabled:opacity-40">{busy && <Loader2 className="h-4 w-4 animate-spin" />}{t("Neue Information behalten", "Keep new information")}</button></div>
     </div>
-  </div>, document.body);
+  </DashboardOverlay>, document.body);
 }

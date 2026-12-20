@@ -1,5 +1,11 @@
 "use client";
 
+import { DashboardModal } from "./dashboard-modal";
+
+import { useDashboardConfirmation } from "@/components/dashboard/dashboard-confirmation";
+import { useWebsiteLocale } from "@/lib/i18n/locale";
+import { useWebsiteText } from "@/lib/i18n/use-website-text";
+import { DateTimePicker } from "./date-time-picker";
 import { MessageColorPicker } from "./design-color-picker";
 import { WEBSITE_REDUCED_MOTION_QUERY } from "@/lib/website-motion";
 
@@ -19,8 +25,8 @@ import {
   X,
 } from "lucide-react";
 import { toast } from "sonner";
+import { WebsiteSelect } from "@/components/ui/website-select";
 import { api } from "@/lib/api";
-import { Select } from "@/components/ui/select";
 import { ChannelPicker, MultiRolePicker } from "@/components/dashboard/pickers";
 import { InlineToggle } from "@/components/dashboard/form-elements";
 import { DiscordEmojiText } from "./discord-emoji";
@@ -28,14 +34,13 @@ import { EmojiText } from "@/components/dashboard/emoji-field";
 import { StickySaveBar, useSaveGuard } from "@/components/dashboard/save-bar";
 import { useSaveFeedback } from "@/components/ui/use-save-feedback";
 import { TicketNotifyPanel } from "@/components/dashboard/ticket-notify-panel";
-import { localizedConfirm } from "@/lib/i18n/browser-language";
 import { TicketSectionContext, TicketSettingsGroup, TicketWorkspaceNavigation } from "./ticket-workspace-layout";
 import styles from "./ticket-workspace.module.css";
 
 const BusyContext = React.createContext(false);
 const BOX = "rounded-2xl border border-white/[.07] cloudtix-workspace-card bg-[#202124] p-4 sm:p-6";
 const INPUT =
-  "w-full min-w-0 rounded-xl border border-white/[.08] cloudtix-workspace-field bg-[#1a1a1a] px-3 py-2.5 text-sm text-slate-100 outline-none focus:border-[#83c8a1]/60";
+  "w-full min-w-0 rounded-xl border border-white/[.08] cloudtix-workspace-field bg-[#1a1a1a] px-3 py-2.5 text-sm text-slate-100 outline-none focus:border-[var(--user-focus)]";
 const BUTTON =
   "inline-flex items-center justify-center gap-2 rounded-xl border border-white/10 bg-white/[.04] px-3 py-2 text-sm text-slate-200 hover:bg-white/[.08] disabled:opacity-40";
 const defaults: Record<string, any> = {
@@ -118,14 +123,33 @@ const weekdays = [
   "Samstag",
   "Sonntag",
 ];
-function Field({ label, hint, children }: any) {
+function TicketSelect({ options, value, onValueChange, ...props }: {
+  options: { value: string; label: string; literal?: boolean }[];
+  value: string;
+  onValueChange: (value: string) => void;
+  disabled?: boolean;
+  id?: string;
+  "aria-label"?: string;
+  "aria-describedby"?: string;
+}) {
+  return <WebsiteSelect {...props} value={value} onChange={event => onValueChange(event.target.value)}>
+    {options.map(option => <option key={option.value} value={option.value} translate={option.literal ? "no" : undefined}>
+      {option.label}
+    </option>)}
+  </WebsiteSelect>;
+}
+function Field({ label, hint, children }: { label: React.ReactNode; hint?: React.ReactNode; children: React.ReactNode }) {
+  const id = React.useId();
+  const control = React.isValidElement<{ id?: string; "aria-describedby"?: string }>(children) &&
+    (children.type === "input" || children.type === "textarea" || children.type === WebsiteSelect || children.type === TicketSelect) ? children : null;
+  const controlId = control?.props.id || id;
   return (
     <div className="min-w-0 space-y-2">
-      <label className="block text-xs font-medium text-slate-300">
-        {label}
-      </label>
-      {children}
-      {hint && <p className="text-xs leading-relaxed text-slate-500">{hint}</p>}
+      <label htmlFor={control ? controlId : undefined} className="block text-sm font-medium text-slate-300">{label}</label>
+      {control ? React.cloneElement(control, {
+        id: controlId, "aria-describedby": control.props["aria-describedby"] || (hint ? id + "-hint" : undefined),
+      }) : children}
+      {hint && <p id={id + "-hint"} className="text-sm leading-relaxed text-slate-500">{hint}</p>}
     </div>
   );
 }
@@ -218,7 +242,7 @@ function FormEditor({
             />
           </Field>
           <Field label="Feldtyp">
-            <Select
+            <TicketSelect
               value={field.type || "short"}
               onValueChange={(type) =>
                 onChange(
@@ -390,7 +414,7 @@ function Automations({ settings, set, category = false, overrides = {} }: any) {
         >
           {category ? (
             <Field label={label}>
-              <Select
+              <TicketSelect
                 value={key in overrides ? String(overrides[key]) : "inherit"}
                 onValueChange={(v) => {
                   set(key, v === "inherit" ? undefined : v === "true");
@@ -436,7 +460,7 @@ function Automations({ settings, set, category = false, overrides = {} }: any) {
         </div>
       ))}
       <Field label="Ab dieser Priorität nicht automatisch schließen">
-        <Select
+        <TicketSelect
           value={settings.no_auto_close_priority}
           onValueChange={(v) => set("no_auto_close_priority", v)}
           options={[{ value: "off", label: "Aus" }, ...priorities]}
@@ -465,6 +489,9 @@ function Automations({ settings, set, category = false, overrides = {} }: any) {
 }
 
 export function TicketPanels({ guildId }: { guildId: string }) {
+  const ask = useDashboardConfirmation();
+  const tr = useWebsiteText();
+  const en = useWebsiteLocale() === "en-GB";
   const [data, setData] = useState<any>(null),
     [error, setError] = useState(""),
     [draft, setDraft] = useState<any>(null),
@@ -556,6 +583,7 @@ export function TicketPanels({ guildId }: { guildId: string }) {
       JSON.stringify(category) !== JSON.stringify(categoryBase) ||
       JSON.stringify(serverDraft) !== JSON.stringify(data?.server));
   const guard = useSaveGuard(dirty ? 1 : 0, "ticket-workspace-save");
+  const previewTitle = preview?.titel || category?.ticket_welcome_title || draft?.ticket_welcome_title;
   const preferences = {
     ...defaults,
     ...draft?.settings,
@@ -577,11 +605,11 @@ export function TicketPanels({ guildId }: { guildId: string }) {
       ? setCategory({ ...category, [key]: value })
       : setDraft({ ...draft, [key]: value });
   };
-  const safeNavigate = (action: () => void) => {
+  const safeNavigate = async (action: () => void) => {
     if (actionPending.current) return false;
     if (
       dirty &&
-      !localizedConfirm("Ungespeicherte Ticket-Änderungen verwerfen?")
+      !await ask({ message: { de: "Ungespeicherte Ticket-Änderungen verwerfen?", en: "Discard unsaved ticket changes?" }, confirmLabel: { de: "Verwerfen", en: "Discard" }, destructive: true })
     )
       return false;
     if (dirty) {
@@ -740,16 +768,8 @@ export function TicketPanels({ guildId }: { guildId: string }) {
     <BusyContext.Provider value={busy}>
       <fieldset disabled={busy} className={`${styles.workspace} min-w-0 space-y-5`}>
         {dialog && (
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-label={
-              dialog === "panel"
-                ? "Ticket-Panel erstellen"
-                : "Ticket-Kategorie erstellen"
-            }
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4"
-          >
+          <DashboardModal label={dialog === "panel" ? "Ticket-Panel erstellen" : "Ticket-Kategorie erstellen"}
+            onClose={() => setDialog(null)} busy={busy}>
             <section className={`${BOX} w-full max-w-lg space-y-5 shadow-2xl`}>
               <div className="flex justify-between">
                 <h2 className="font-semibold text-white">
@@ -768,7 +788,7 @@ export function TicketPanels({ guildId }: { guildId: string }) {
               <fieldset disabled={busy} className="space-y-5">
                 <Field label="Name">
                   <input
-                    autoFocus
+                    data-initial-focus
                     className={INPUT}
                     maxLength={80}
                     value={newName}
@@ -788,7 +808,7 @@ export function TicketPanels({ guildId }: { guildId: string }) {
                     label="Einstellungen kopieren"
                     hint="Optional: Kopiert Einstellungen und Formulare einer vorhandenen Kategorie."
                   >
-                    <Select
+                    <TicketSelect
                       value={copyFrom}
                       onValueChange={setCopyFrom}
                       options={[
@@ -796,6 +816,7 @@ export function TicketPanels({ guildId }: { guildId: string }) {
                         ...draft.categories.map((c: any) => ({
                           value: String(c.category_id),
                           label: c.name,
+                          literal: true,
                         })),
                       ]}
                     />
@@ -808,14 +829,14 @@ export function TicketPanels({ guildId }: { guildId: string }) {
                     (dialog === "panel" && !newChannel)
                   }
                   onClick={create}
-                  className={`${BUTTON} bg-[#83c8a1]/15 text-[#83c8a1]`}
+                  className={`${BUTTON} ct-user-action`}
                 >
                   <Plus className="h-4 w-4" />
                   Hinzufügen
                 </button>
               </fieldset>
             </section>
-          </div>
+          </DashboardModal>
         )}
         {error && <p role="alert" className="rounded-xl border border-rose-400/20 p-3 text-sm text-rose-300">{error}</p>}
         <div className={styles.overview}>
@@ -833,7 +854,7 @@ export function TicketPanels({ guildId }: { guildId: string }) {
           <div className={styles.editor}>
             {!draft ? (
               <section className={styles.empty}>
-                <Ticket size={34} className="text-[#83c8a1]" />
+                <Ticket size={34} className="text-[color:var(--user-text)]" />
                 <h2 className="text-xl font-semibold">{data.panels.length ? "Wähle ein Panel zum Bearbeiten" : "Dein Ticketsystem beginnt hier"}</h2>
                 <p className="max-w-md text-sm text-slate-400">{data.panels.length ? "Alle Panels und Kategorien findest du in der Auswahl." : "Erstelle ein Panel, wähle den Discord-Kanal und füge Kategorien für Support, Bewerbungen oder Beschwerden hinzu."}</p>
                 {!data.panels.length && <DashboardPrimaryAction><button className={BUTTON} onClick={() => setDialog("panel")}><Plus size={16} />Erstes Panel erstellen</button></DashboardPrimaryAction>}
@@ -858,22 +879,24 @@ export function TicketPanels({ guildId }: { guildId: string }) {
                       <ArrowLeft className="h-4 w-4" />
                       Zurück zum Panel
                     </button>}
-                    <div className="min-w-0 flex-1">
+                    <div className="min-w-0 flex-1 basis-44">
                       <p className="mb-1 text-xs text-slate-400">{category ? "Kategorie bearbeiten" : "Panel bearbeiten"}</p>
                       <h2 data-no-translate className="break-words text-lg font-semibold text-white">{category?.name || draft.name}</h2>
                     </div>
-                    <DashboardSaveAction count={Number(dirty)} onSave={save} busy={busy} feedback={saveFeedback} keepInline fallbackOnly={false} className={`${BUTTON} bg-[#83c8a1]/15 text-[#83c8a1]`} />
+                    <DashboardSaveAction count={Number(dirty)} onSave={save} busy={busy} feedback={saveFeedback} keepInline fallbackOnly={false} className={`${BUTTON} ct-user-action`} />
                     <button
                       disabled={busy}
                       className={`${BUTTON} text-rose-300`}
                       onClick={() =>
                         run(async () => {
                           if (
-                            !localizedConfirm(
-                              category
-                                ? "Diese Ticket-Kategorie wirklich löschen?"
-                                : "Dieses Ticket-Panel wirklich löschen?",
-                            )
+                            !await ask({
+                              message: category
+                                ? { de: "Ticket-Kategorie löschen?", en: "Delete the ticket category?" }
+                                : { de: "Ticket-Panel löschen?", en: "Delete the ticket panel?" },
+                              confirmLabel: { de: "Löschen", en: "Delete" },
+                              destructive: true,
+                            })
                           )
                             return;
                           if (category)
@@ -948,7 +971,7 @@ export function TicketPanels({ guildId }: { guildId: string }) {
                     <span className={styles.badge}>{dirty ? "Ungespeicherte Änderungen" : "Änderungen gespeichert"}</span>
                     {!category && <span className={styles.badge}>{draft.posted ? "Panel veröffentlicht" : "Panel noch nicht veröffentlicht"}</span>}
                     {category && <span className={styles.badge}>{preferences.active ? "Kategorie aktiv" : "Kategorie deaktiviert"}</span>}
-                    {draft.posted && draft.channel_id && draft.message_id && <a className="text-xs text-[#83c8a1] underline self-center" target="_blank" rel="noopener noreferrer"
+                    {draft.posted && draft.channel_id && draft.message_id && <a className="text-xs text-[color:var(--user-text)] underline self-center" target="_blank" rel="noopener noreferrer"
                       href={`https://discord.com/channels/${guildId}/${draft.channel_id}/${draft.message_id}`}>In Discord öffnen</a>}
                   </div>
                   {!category && !draft.categories.length && <p className="mt-3 text-xs text-amber-300">Erstelle mindestens eine Kategorie, bevor du das Panel sendest.</p>}
@@ -1007,7 +1030,7 @@ export function TicketPanels({ guildId }: { guildId: string }) {
                               />
                             </Field>
                             <Field label="Button-Farbe">
-                              <Select
+                              <TicketSelect
                                 value={String(category.button_style || 2)}
                                 onValueChange={(v) =>
                                   patch("button_style", Number(v))
@@ -1052,7 +1075,7 @@ export function TicketPanels({ guildId }: { guildId: string }) {
                               />
                             </Field>
                             <Field label="Standard-Priorität">
-                              <Select
+                              <TicketSelect
                                 value={preferences.priority}
                                 onValueChange={(v) => set("priority", v)}
                                 options={priorities}
@@ -1104,7 +1127,7 @@ export function TicketPanels({ guildId }: { guildId: string }) {
                               onCheckedChange={(v) => set("allow_participants", v)}
                             />
                             <Field label="Aktion beim Verlassen des Servers">
-                              <Select
+                              <TicketSelect
                                 value={preferences.on_leave}
                                 onValueChange={(v) => set("on_leave", v)}
                                 options={[
@@ -1134,7 +1157,7 @@ export function TicketPanels({ guildId }: { guildId: string }) {
                               onCheckedChange={(v) => set("show_capacity", v)}
                             />
                             <Field label="Auswahl der Kategorien">
-                              <Select
+                              <TicketSelect
                                 value={draft.panel_type || "button"}
                                 onValueChange={(v) => patch("panel_type", v)}
                                 options={[
@@ -1196,7 +1219,7 @@ export function TicketPanels({ guildId }: { guildId: string }) {
                       >
                         {category ? (
                           <Field label="Nutzerauswahl vor dem Öffnen">
-                            <Select
+                            <TicketSelect
                               disabled={busy}
                               value={typeof category.settings?.request_reported_user === "boolean"
                                 ? category.settings.request_reported_user ? "enabled" : "disabled"
@@ -1368,13 +1391,11 @@ export function TicketPanels({ guildId }: { guildId: string }) {
                       <Section title="Vorschau">
                         <div
                           data-no-translate
-                          className="space-y-3 rounded-xl border-l-4 border-[#83c8a1] cloudtix-workspace-field bg-[#1a1a1a] p-4"
+                          className="space-y-3 rounded-xl border-l-4 border-[var(--user-control-line)] cloudtix-workspace-field bg-[#1a1a1a] p-4"
                         >
-                          <h4 className="font-semibold text-white">
-                            <DiscordEmojiText text={preview?.titel ||
-                              (category || draft).ticket_welcome_title ||
-                              draft.ticket_welcome_title} />
-                          </h4>
+                          {previewTitle?.trim() && (
+                            <h4 className="font-semibold text-white"><DiscordEmojiText text={previewTitle} /></h4>
+                          )}
                           <p className="whitespace-pre-wrap break-words text-sm text-slate-300">
                             <DiscordEmojiText text={preview?.nachricht ||
                               (category || draft).ticket_welcome_message ||
@@ -1397,7 +1418,7 @@ export function TicketPanels({ guildId }: { guildId: string }) {
                           hint="Tickets bleiben jederzeit verfügbar. Außerhalb dieser Zeiten erscheint ein Hinweis und Team-Erinnerungen pausieren."
                         >
                           <Field label="Zeitzone">
-                            <Select
+                            <TicketSelect
                               value={preferences.timezone}
                               onValueChange={(v) => set("timezone", v)}
                               options={[
@@ -1414,7 +1435,8 @@ export function TicketPanels({ guildId }: { guildId: string }) {
                               className="grid grid-cols-[1fr_auto] gap-3"
                             >
                               <div className="grid gap-3 sm:grid-cols-3">
-                                <Select
+                                <TicketSelect
+                                  aria-label={tr("Wochentag")}
                                   value={String(h.day)}
                                   onValueChange={(v) =>
                                     set(
@@ -1430,39 +1452,23 @@ export function TicketPanels({ guildId }: { guildId: string }) {
                                     label,
                                   }))}
                                 />
-                                <input
-                                  aria-label="Beginn"
+                                <DateTimePicker
+                                  kind="time"
+                                  label={tr("Beginn")}
                                   className={INPUT}
-                                  type="time"
                                   value={h.start}
-                                  onChange={(e) =>
-                                    set(
-                                      "opening_hours",
-                                      preferences.opening_hours.map(
-                                        (x: any, n: number) =>
-                                          n === i
-                                            ? { ...x, start: e.target.value }
-                                            : x,
-                                      ),
-                                    )
-                                  }
+                                  onChange={time => set("opening_hours", preferences.opening_hours.map(
+                                    (slot: any, index: number) => index === i ? { ...slot, start: time } : slot,
+                                  ))}
                                 />
-                                <input
-                                  aria-label="Ende"
+                                <DateTimePicker
+                                  kind="time"
+                                  label={tr("Ende")}
                                   className={INPUT}
-                                  type="time"
                                   value={h.end}
-                                  onChange={(e) =>
-                                    set(
-                                      "opening_hours",
-                                      preferences.opening_hours.map(
-                                        (x: any, n: number) =>
-                                          n === i
-                                            ? { ...x, end: e.target.value }
-                                            : x,
-                                      ),
-                                    )
-                                  }
+                                  onChange={time => set("opening_hours", preferences.opening_hours.map(
+                                    (slot: any, index: number) => index === i ? { ...slot, end: time } : slot,
+                                  ))}
                                 />
                               </div>
                               <button
@@ -1720,8 +1726,8 @@ export function TicketPanels({ guildId }: { guildId: string }) {
                       </TicketSettingsGroup>
                     )}
                     {!category && (
-                      <TicketSettingsGroup id="notifications" title="Benachrichtigungen" summary={"DMs an Nutzer und Team; Änderungen werden direkt gespeichert"}>
-                        <TicketNotifyPanel guildId={guildId} />
+                      <TicketSettingsGroup id="notifications" title="Benachrichtigungen" summary={en ? "Send reminders to members and staff. Changes save automatically." : "Direktnachrichten an Nutzer und Team. Änderungen werden sofort gespeichert."}>
+                        <TicketNotifyPanel key={guildId} guildId={guildId} />
                       </TicketSettingsGroup>
                     )}
                   </fieldset>

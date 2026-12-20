@@ -207,7 +207,6 @@ export function AntiNukePanel({
             onClick={p.reload}
             disabled={p.busy || adding || !!editing}
             className="cloudtix-settings-icon-button"
-            aria-label="Anti-Nuke aktualisieren"
           >
             <RefreshCw size={17} /> Schutzstatus aktualisieren
           </button></DashboardPrimaryAction>
@@ -256,8 +255,9 @@ export function AntiNukePanel({
           <div>
             <h2>Was soll CloudTIX schützen?</h2>
             <p>
-              Schutzschalter werden sofort gespeichert. Erweiterte Schwellen
-              separat speichern. Beim Ausschalten fragt CloudTIX nach.
+              {language === "en"
+                ? "Switches save immediately. Save advanced thresholds separately. CloudTIX asks before turning off protection."
+                : "Schalter werden sofort gespeichert. Speichere erweiterte Schwellenwerte separat. Vor dem Ausschalten fragt CloudTIX nach."}
             </p>
           </div>
         </div>
@@ -474,7 +474,8 @@ export function AntiNukePanel({
                       onClick={() =>
                         p.act(
                           () => api.removeAntiNukeWhitelist(guildId, entry.id),
-                          `${entry.name || entry.id} von der Ausnahmeliste entfernen?`,
+                          { de: `${entry.name || entry.id} von der Ausnahmeliste entfernen?`, en: `Remove ${entry.name || entry.id} from the exception list?` },
+                          { confirmLabel: { de: "Entfernen", en: "Remove" }, destructive: true },
                         )
                       }
                     >

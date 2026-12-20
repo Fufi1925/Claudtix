@@ -7,7 +7,7 @@
 .layout { display: grid; grid-template-columns: minmax(0,1.15fr) minmax(0,1fr); gap: 22px; align-items: start; }
 .editor { display: grid; gap: 20px; min-width: 0; }
 .card { border: 1px solid #303030; border-radius: 18px; background: #121212; padding: 22px; min-width: 0; }
-.card h3 { font-size: 16px; font-weight: 700; color: #eee; }
+:where([data-user-dashboard="true"]) .card h2 { font-size: 16px; font-weight: 700; color: #eee; }
 .cardHeader { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin-bottom: 20px; }
 .cardHeader p, .note { color: #999; font-size: 11px; line-height: 1.8; margin-top: 7px; }
 .fields { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 14px; padding: 0; margin: 0; border: 0; min-width: 0; }
@@ -37,7 +37,7 @@
 .toggle { display: flex; align-items: center; gap: 20px; justify-content: space-between; padding: 16px 0; border-bottom: 1px solid #2b2b2b; }
 .toggle strong { font-size: 12px; color: #ddd; }
 .toggle p { font-size: 11px; color: #999; line-height: 1.7; margin-top: 4px; }
-.toggle input, .inlineCheck input { width: 17px; height: 17px; accent-color: #83c8a1; flex-shrink: 0; }
+:where([data-user-dashboard="true"]) .toggle input, :where([data-user-dashboard="true"]) .inlineCheck input { width: 17px; height: 17px; accent-color: var(--user-action); flex-shrink: 0; }
 .toggle:last-of-type { margin-bottom: 18px; }
 .danger { display: inline-flex; align-items: center; gap: 8px; border: 1px solid #664747; color: #dfabab; border-radius: 10px; padding: 12px; font-size: 11px; margin-top: 20px; }
 .previewAside { position: sticky; top: 100px; min-width: 0; max-height: calc(100vh - 125px); overflow-y: auto; padding-right: 6px; padding-bottom: 12px; scrollbar-width: thin; }
@@ -84,13 +84,13 @@
 :global(.ct-user-dashboard) .summary > div { background:var(--user-card); border-color:var(--user-line); padding:16px; border-radius:12px; }
 :global(.ct-user-dashboard) .summary svg { display:none; }
 :global(.ct-user-dashboard) .summary strong { font-weight:500; font-size:28px; }
-:global(.ct-user-dashboard) .summary span { font-size:12px; color:var(--user-secondary); }
-:global(.ct-user-dashboard) .card { padding:24px; border-radius:16px; background:var(--user-card); border-color:var(--user-line); }
-:global(.ct-user-dashboard) :is(.cardHeader p,.note,.toggle p,.fields p) { font-size:13px; line-height:1.65; color:var(--user-secondary); }
-:global(.ct-user-dashboard) :is(.label,.fields label > span,.toggle strong,.addRole > button,.textButton,.danger) { font-size:13px; font-weight:500; }
+:global(.ct-user-dashboard) .summary span { font-size:.8125rem; color:var(--user-secondary); }
+:global(.ct-user-dashboard) .card { padding:24px; border-radius:var(--user-radius); background:var(--user-card); border-color:var(--user-line); }
+:global(.ct-user-dashboard) :is(.cardHeader p,.note,.toggle p,.fields p) { font-size:.875rem; line-height:1.65; color:var(--user-secondary); }
+:global(.ct-user-dashboard) :is(.label,.fields label > span,.toggle strong,.addRole > button,.textButton,.danger) { font-size:.875rem; font-weight:500; }
 :global(.ct-user-dashboard) .fields { gap:16px; }
 :global(.ct-user-dashboard) .level { padding:16px; border-radius:12px; border-color:var(--user-line); background:var(--user-page); }
 :global(.ct-user-dashboard) .role { padding:12px; border-radius:8px; border-color:var(--user-line); background:var(--user-card); }
 :global(.ct-user-dashboard) .previewAside { top:88px; }
-@media(max-width:1100px){:global(.ct-user-dashboard) .layout{grid-template-columns:1fr}}
-@media(max-width:600px){:global(.ct-user-dashboard) .card{padding:20px}:global(.ct-user-dashboard) .fields{grid-template-columns:1fr}}
+@media(max-width:1100px){:global(.ct-user-dashboard) .layout{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){:global(.ct-user-dashboard) .card{padding:20px}:global(.ct-user-dashboard) .fields{grid-template-columns:minmax(0,1fr)}}

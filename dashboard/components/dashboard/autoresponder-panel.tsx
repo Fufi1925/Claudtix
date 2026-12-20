@@ -69,10 +69,11 @@ export function AutoresponderPanel({ guildId }: { guildId: string }) {
     <section className="space-y-6">
       <div className="cloudtix-workspace-card bg-[#151515] border border-slate-800 rounded-3xl p-8">
         <div className="flex items-center justify-between gap-4 mb-3 flex-wrap">
-          <h3 className="font-black text-white flex items-center gap-2">
+          <h2 className="font-black text-white flex items-center gap-2">
             <Plus className="h-5 w-5 text-primary" /> New autoresponder
-          </h3>
+          </h2>
           <button
+            aria-label="Aktualisieren"
             onClick={load}
             className="p-2.5 rounded-xl bg-white/[0.03] border border-white/5 hover:bg-white/[0.06] transition-all"
           >

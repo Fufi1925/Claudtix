@@ -539,7 +539,7 @@ export function SupportOperationsPanel({ guildId }: { guildId: string }) {
             verfügbar.
           </p>
         </aside>
-        <main className="min-w-0 space-y-5" aria-label={selectedTab.label}>
+        <section className="min-w-0 space-y-5" aria-label={selectedTab.label}>
           <fieldset
             disabled={busy || Boolean(confirmation)}
             className="min-w-0 space-y-5"
@@ -2011,7 +2011,7 @@ export function SupportOperationsPanel({ guildId }: { guildId: string }) {
               Anfrage wird verarbeitet …
             </div>
           )}
-        </main>
+        </section>
       </div>
       {confirmation && (
         <ConfirmDialog

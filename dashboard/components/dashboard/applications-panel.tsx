@@ -1,4 +1,5 @@
 "use client";
+import { useWebsiteLocale } from "@/lib/i18n/locale";
 import { DashboardPrimaryAction } from "@/components/dashboard/dashboard-page-header";
 
 /**
@@ -344,6 +345,7 @@ function CategoryCard({
 }
 
 export function ApplicationsPanel({ guildId }: { guildId: string }) {
+  const en = useWebsiteLocale() === "en-GB";
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState<string | null>(null);
   const [panels, setPanels] = useState<Panel[]>([]);
@@ -497,7 +499,7 @@ export function ApplicationsPanel({ guildId }: { guildId: string }) {
                       <ClipboardList className="h-5 w-5 text-blue-300" />
                     </div>
                     <div>
-                      <h3 className="font-bold text-white">{panel.name}</h3>
+                      <h2 className="font-bold text-white">{panel.name}</h2>
                       <p className="text-[11px] text-slate-500 mt-0.5">
                         {panel.message_id
                           ? "Im Kanal gepostet."
@@ -509,7 +511,7 @@ export function ApplicationsPanel({ guildId }: { guildId: string }) {
                     <button
                       onClick={() => posten(panel.panel_id)}
                       disabled={busy === `send${panel.panel_id}`}
-                      className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-200 font-bold text-xs hover:bg-emerald-500/25 transition-colors disabled:opacity-40"
+                      className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[var(--user-raised)] border border-[var(--user-control-line)] text-[color:var(--user-text)] font-bold text-xs hover:bg-[var(--user-active)] transition-colors disabled:opacity-40"
                     >
                       {busy === `send${panel.panel_id}` ? (
                         <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -626,13 +628,9 @@ export function ApplicationsPanel({ guildId }: { guildId: string }) {
                       label="Sperre nach Ablehnung"
                     />
                   </div>
-                  <div
-                    className={cn(
-                      "flex items-center gap-2",
-                      !panel.deny_cooldown_enabled && "opacity-40",
-                    )}
-                  >
+                  <div className="flex items-center gap-2">
                     <input
+                      aria-label={en ? "Wait time in days" : "Wartezeit in Tagen"}
                       type="number"
                       min={1}
                       max={365}
@@ -644,7 +642,7 @@ export function ApplicationsPanel({ guildId }: { guildId: string }) {
                           patchPanel(panel.panel_id, { deny_cooldown_days: tage });
                         }
                       }}
-                      className="w-24 bg-slate-900/60 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white outline-none focus:border-blue-500"
+                      className="w-24 bg-slate-900/60 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white outline-none focus:border-blue-500 disabled:opacity-60 disabled:cursor-not-allowed"
                     />
                     <span className="text-xs text-slate-500 font-bold">Tage</span>
                   </div>
@@ -776,7 +774,7 @@ export function ApplicationsPanel({ guildId }: { guildId: string }) {
                     className={cn(
                       "text-[10px] font-black px-2.5 py-1 rounded-lg shrink-0",
                       eintrag.status === "open" && "bg-blue-500/15 text-blue-300",
-                      eintrag.status === "accepted" && "bg-emerald-500/15 text-emerald-300",
+                      eintrag.status === "accepted" && "bg-[var(--user-raised)] text-[color:var(--user-text)]",
                       eintrag.status === "denied" && "bg-red-500/15 text-red-300",
                     )}
                   >
@@ -819,7 +817,7 @@ export function ApplicationsPanel({ guildId }: { guildId: string }) {
                       <button
                         onClick={() => entscheiden(eintrag.id, "accepted")}
                         disabled={busy === `d${eintrag.id}`}
-                        className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-200 font-bold text-xs hover:bg-emerald-500/25 transition-colors disabled:opacity-40"
+                        className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[var(--user-raised)] border border-[var(--user-control-line)] text-[color:var(--user-text)] font-bold text-xs hover:bg-[var(--user-active)] transition-colors disabled:opacity-40"
                       >
                         <Check className="h-3.5 w-3.5" />
                         Annehmen

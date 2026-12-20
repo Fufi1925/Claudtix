@@ -345,8 +345,8 @@ def main():
 
     assert_contracts(
         [('dashboard/components/dashboard/design-panel.tsx',
-          ('data.deviates.abweichung', 'localizedConfirm(', 'api.designReset(guildId)'),
-          ())]
+          ('data.deviates.abweichung', 'useDashboardConfirmation()', '!await ask({', 'api.designReset(guildId)'),
+          ('localizedConfirm(', 'window.confirm('))]
     )
 
     os.chdir(START)

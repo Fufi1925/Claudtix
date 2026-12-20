@@ -11,6 +11,8 @@
 .actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .form fieldset { display: grid; gap: 14px; }
 .form label { display: grid; gap: 7px; font-size: 13px; }
+:where([data-user-dashboard="true"]) .dateField { display:grid; min-width:0; gap:8px; font-size:.875rem; }
+:where([data-user-dashboard="true"]) .dateField summary { display:flex; align-items:center; min-height:44px; cursor:pointer; color:var(--user-secondary); }
 .form :is(input, textarea, [data-website-select-trigger]) { width: 100%; min-height: 42px; background: var(--surface, #1b1b1b); color: inherit; padding: 10px; border: 1px solid var(--card-border, #444); border-radius: 9px; font: inherit; }
 .form fieldset:disabled { opacity: .6; }
 .calendar { display: grid; grid-template-columns: repeat(7,minmax(160px,1fr)); gap: 10px; overflow-x: auto; padding-bottom: 10px; }
@@ -46,3 +48,39 @@
 :global(.ct-user-dashboard) .calendar article { padding:16px; border-radius:12px; }
 :global(.ct-user-dashboard) .row { padding:16px 0; gap:8px; }
 :global(.ct-user-dashboard) .form label { font-size:13px; }
+
+:global(.ct-user-dashboard) .root { grid-template-columns: minmax(0,1fr); container: operations / inline-size; }
+:global(.ct-user-dashboard) .calendar { grid-template-columns: repeat(7,minmax(0,1fr)); overflow:visible; }
+:global(.ct-user-dashboard) .calendar article { padding:14px; min-width:0; }
+:global(.ct-user-dashboard) .calendar h3 { font-size:.9375rem; }
+:global(.ct-user-dashboard) .calendar article:not(:has(.slot)) { color:var(--user-secondary); background:var(--user-field); }
+:global(.ct-user-dashboard) .calendar article:not(:has(.slot)) h3 { margin:0; }
+:global(.ct-user-dashboard) .root button, :global(.ct-user-dashboard) .stage button {
+  min-height:44px;
+  max-width:100%;
+  border-radius:12px;
+  font-size:.875rem;
+  color:var(--user-text);
+  border-color:var(--user-control-line);
+  background:var(--user-raised);
+}
+:global(.ct-user-dashboard) .root button:is([aria-pressed="true"],[type="submit"]) {
+  background:var(--user-action);
+  border-color:transparent;
+  color:var(--user-action-text);
+}
+:global(.ct-user-dashboard) .root :is(.form,.grid,fieldset,label) { min-width:0; }
+:global(.ct-user-dashboard) .form fieldset, :global(.ct-user-dashboard) .form label { grid-template-columns:minmax(0,1fr); }
+:global(.ct-user-dashboard) .form label { font-size:.9375rem; }
+:global(.ct-user-dashboard) .form summary { display:flex; align-items:center; gap:4px; }
+:global(.ct-user-dashboard) .root :is(header p,article p), :global(.ct-user-dashboard) .stage p { font-size:.875rem; line-height:1.55; }
+@container operations (max-width: 1030px) {
+  :global(.ct-user-dashboard) .calendar { grid-template-columns:repeat(4,minmax(0,1fr)); }
+}
+@container operations (max-width: 655px) {
+  :global(.ct-user-dashboard) .calendar { grid-template-columns:minmax(0,1fr); gap:8px; }
+  :global(.ct-user-dashboard) .calendar article { padding:12px 16px; }
+  :global(.ct-user-dashboard) .actions { gap:8px; }
+  :global(.ct-user-dashboard) nav.actions button { flex:1 1 7rem; }
+  :global(.ct-user-dashboard) .stage > div { align-items:stretch; flex-direction:column; }
+}

@@ -139,7 +139,7 @@ export function GuildAccessPanel({ guildId }: { guildId: string }) {
           <div className="mt-5 inline-flex rounded-full border border-blue-400/25 bg-blue-400/10 px-3 py-1 text-[10px] font-black uppercase tracking-[0.18em] text-blue-300">
             Nur Server-Inhaber
           </div>
-          <h3 className="mt-4 text-xl font-black text-white">Dashboard Access ist geschützt</h3>
+          <h2 className="mt-4 text-xl font-black text-white">Dashboard Access ist geschützt</h2>
           <p className="mt-2 text-sm leading-relaxed text-blue-100/65">
             Ausschließlich der tatsächliche Discord-Server-Inhaber darf Nutzer
             und Rollen für dieses Dashboard freischalten oder entfernen.
@@ -156,7 +156,7 @@ export function GuildAccessPanel({ guildId }: { guildId: string }) {
           <KeyRound className="h-5 w-5 text-primary" />
         </div>
         <div>
-          <h3 className="font-bold text-white">Zugang zu diesem Server-Dashboard</h3>
+          <h2 className="font-bold text-white">Zugang zu diesem Server-Dashboard</h2>
           <p className="mt-1 text-sm leading-relaxed text-slate-400">
             Freigaben gelten nur für diesen Server. Nutzer müssen weiterhin mit Discord
             angemeldet und Mitglied des Servers sein. Änderungen werden sofort geprüft.
@@ -170,7 +170,7 @@ export function GuildAccessPanel({ guildId }: { guildId: string }) {
             <div className="flex items-center gap-3">
               <UsersRound className="h-5 w-5 text-violet-400" />
               <div>
-                <h3 className="font-bold text-white">Zugang über Rollen</h3>
+                <h2 className="font-bold text-white">Zugang über Rollen</h2>
                 <p className="text-xs text-slate-500 mt-1">Alle Mitglieder einer Rolle freischalten.</p>
               </div>
             </div>
@@ -215,7 +215,7 @@ export function GuildAccessPanel({ guildId }: { guildId: string }) {
             <div className="flex items-center gap-3 mb-5">
               <UserRound className="h-5 w-5 text-blue-400" />
               <div>
-                <h3 className="font-bold text-white">Einzelne Nutzer</h3>
+                <h2 className="font-bold text-white">Einzelne Nutzer</h2>
                 <p className="text-xs text-slate-500 mt-1">Mit Namen suchen oder eine Discord-ID einfügen.</p>
               </div>
             </div>

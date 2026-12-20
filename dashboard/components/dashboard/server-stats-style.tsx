@@ -30,7 +30,7 @@ export function ServerStatsStyle({ kind, value, fallback, count, premium, blocke
   return <div className={styles.styleEditor} data-no-translate data-counter-style={kind}>
     <div className={styles.styleHeading}>
       <span><Crown size={12} />{copy("Eigener Text & Emoji", "Custom text & emoji")} · Premium</span>
-      <button type="button" disabled={blocked || !value} aria-label={copy("Standard wiederherstellen", "Restore default")}
+      <button type="button" disabled={blocked || !value}
         onClick={() => onChange(null)}><RotateCcw size={13} />{copy("Zurücksetzen", "Reset")}</button>
     </div>
     <fieldset className={styles.fields} disabled={blocked || !premium}>

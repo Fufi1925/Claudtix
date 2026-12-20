@@ -1,4 +1,5 @@
 "use client";
+import { useWebsiteLocale } from "@/lib/i18n/locale";
 import { DashboardReloadAction } from "@/components/dashboard/dashboard-page-header";
 
 import { WebsiteSelect } from "@/components/ui/website-select";
@@ -83,6 +84,7 @@ function Field({
 }
 
 export function MusicPanel({ guildId }: { guildId: string }) {
+  const en = useWebsiteLocale() === "en-GB";
   const [data, setData] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState("");
@@ -315,7 +317,7 @@ export function MusicPanel({ guildId }: { guildId: string }) {
             <Music className="h-4 w-4 text-primary" />
           </div>
           <div>
-            <h3 className="font-bold text-white">Sprachkanal</h3>
+            <h2 className="font-bold text-white">Sprachkanal</h2>
             <p className="text-[12px] text-slate-500 mt-0.5">
               Wo der Bot Musik spielt.
             </p>
@@ -327,6 +329,7 @@ export function MusicPanel({ guildId }: { guildId: string }) {
           hint="Der Bot spielt hier, statt dem Aufrufer hinterherzulaufen. Kanäle, die er nicht betreten darf, sind ausgegraut."
         >
           <WebsiteSelect
+            aria-label="Sprachkanal"
             value={settings.channel_id || ""}
             onChange={(event) =>
               save({ channel_id: event.target.value || null })
@@ -406,6 +409,7 @@ export function MusicPanel({ guildId }: { guildId: string }) {
           >
             <div className="flex items-center gap-3">
               <input
+                aria-label={en ? "Wait time in seconds" : "Wartezeit in Sekunden"}
                 type="number"
                 min={limits.min_idle ?? 30}
                 max={limits.max_idle ?? 3600}
@@ -447,6 +451,7 @@ export function MusicPanel({ guildId }: { guildId: string }) {
               }
             >
               <WebsiteSelect
+                aria-label="Playlist beim Start"
                 value={settings.autostart_playlist || ""}
                 onChange={(event) =>
                   save({ autostart_playlist: event.target.value || null })
@@ -473,7 +478,7 @@ export function MusicPanel({ guildId }: { guildId: string }) {
               <ListMusic className="h-4 w-4 text-primary" />
             </div>
             <div>
-              <h3 className="font-bold text-white">Playlists</h3>
+              <h2 className="font-bold text-white">Playlists</h2>
               <p className="text-[12px] text-slate-500 mt-0.5">
                 {playlists.length} von {limits.max_playlists ?? 25}
               </p>
@@ -704,7 +709,7 @@ export function MusicPanel({ guildId }: { guildId: string }) {
               <Volume2 className="h-4 w-4 text-primary" />
             </div>
             <div>
-              <h3 className="font-bold text-white">Läuft gerade</h3>
+              <h2 className="font-bold text-white">Läuft gerade</h2>
               <p className="text-[12px] text-slate-500 mt-0.5">
                 {live?.connected
                   ? `Im Kanal ${live.channel_name}`

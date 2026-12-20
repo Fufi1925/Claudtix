@@ -27,7 +27,9 @@ import { BRAND_LOGO } from "@/lib/brand";
 import React, { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { UserDashboardScope } from "@/components/dashboard/dashboard-modal";
 import { DashboardConfirmationProvider } from "@/components/dashboard/dashboard-confirmation";
+import { UserDashboardFeedback } from "@/components/dashboard/user-dashboard-feedback";
 import { LanguageSwitcher } from "@/components/language-switcher";
 import { GlobalSearch } from "@/components/global-search";
 import { PopoverLayer } from "@/components/ui/popover-layer";
@@ -65,11 +67,17 @@ import { DiscordIdInspector } from "@/components/dashboard/discord-id-inspector"
 import { CoinBadge, CoinPanel } from "@/components/coins/coin-panel";
 import "@/components/dashboard/user-workspace.css";
 import "@/components/dashboard/user-reference.css";
+import "@/components/dashboard/user-interactions.css";
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const admin = pathname === "/dashboard/admin" || pathname.startsWith("/dashboard/admin/");
-  return <DashboardConfirmationProvider enabled={!admin}><DashboardLayoutContent>{children}</DashboardLayoutContent></DashboardConfirmationProvider>;
+  return <UserDashboardScope.Provider value={!admin}>
+    <DashboardConfirmationProvider enabled={!admin}>
+      {!admin && <UserDashboardFeedback key={pathname} />}
+      <DashboardLayoutContent>{children}</DashboardLayoutContent>
+    </DashboardConfirmationProvider>
+  </UserDashboardScope.Provider>;
 }
 
 function DashboardLayoutContent({

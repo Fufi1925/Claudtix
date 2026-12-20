@@ -243,7 +243,10 @@
   "getAutoReact": {
     "channels": [],
     "reactions": [],
-    "triggers": []
+    "triggers": [
+      { "trigger": "hallo", "emojis": "👋" },
+      { "trigger": "test", "emojis": "🛠️" }
+    ]
   },
   "getAutoresponders": {
     "responses": []
@@ -318,7 +321,10 @@
     "groups": []
   },
   "getInvites": {
-    "data": []
+    "data": [
+      { "user_id": "100000000000000001", "total": 120024, "left": 108, "fake": 9, "rejoin": 46 },
+      { "user_id": "100000000000000002", "total": 728, "left": 36, "fake": 2, "rejoin": 0 }
+    ]
   },
   "getJ2C": {
     "enabled": true,
@@ -1127,8 +1133,18 @@
     "logs": []
   },
   "getTicketNotify": {
-    "settings": [],
-    "groups": []
+    "settings": {
+      "user_dm_enabled": false,
+      "staff_dm_enabled": false,
+      "user_delay": 300,
+      "staff_delay": 300,
+      "user_cooldown": 3600,
+      "staff_cooldown": 3600,
+      "quiet_enabled": false,
+      "quiet_start": 22,
+      "quiet_end": 8
+    },
+    "pending": { "user": 0, "staff": 0 }
   },
   "getLevelCurve": {
     "levels": [],

@@ -1,5 +1,9 @@
 "use client";
 
+import { DashboardModal } from "./dashboard-modal";
+
+import { DashboardSectionTabs } from "@/components/dashboard/dashboard-section-tabs";
+import { type DashboardConfirmation, useDashboardConfirmation } from "@/components/dashboard/dashboard-confirmation";
 import { cssColor } from "@/lib/message-color";
 
 import { MessageColorPicker } from "./design-color-picker";
@@ -16,7 +20,6 @@ import { MessageColorPicker } from "./design-color-picker";
  */
 
 import { websiteLocale, useWebsiteLocale } from "@/lib/i18n/locale";
-import { localizedConfirm } from "@/lib/i18n/browser-language";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
   AlertTriangle, Award, BarChart4, ChevronRight, Eye, Gauge, Loader2, Medal, MessageSquare,
@@ -87,7 +90,8 @@ function num(value: any) {
 }
 
 export function LevelingPanel({ guildId }: { guildId: string }) {
-  useWebsiteLocale();
+  const ask = useDashboardConfirmation();
+  const en = useWebsiteLocale() === "en-GB";
   const [data, setData] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -131,8 +135,8 @@ export function LevelingPanel({ guildId }: { guildId: string }) {
   };
 
   /** Run an action, then reload. */
-  const act = async (fn: () => Promise<any>, confirmText?: string) => {
-    if (confirmText && !localizedConfirm(confirmText)) return;
+  const act = async (fn: () => Promise<any>, confirmation?: DashboardConfirmation) => {
+    if (confirmation && !await ask(confirmation)) return;
     setBusy(true);
     try {
       const res = await fn();
@@ -187,11 +191,11 @@ export function LevelingPanel({ guildId }: { guildId: string }) {
           <div className="flex items-center gap-3">
             <div className={cn(
               "h-11 w-11 rounded-2xl grid place-items-center shrink-0",
-              value("enabled") ? "bg-emerald-500/15" : "bg-slate-700/40"
+              value("enabled") ? "bg-[var(--user-raised)]" : "bg-slate-700/40"
             )}>
               <BarChart4 className={cn(
                 "h-5 w-5",
-                value("enabled") ? "text-emerald-400" : "text-slate-500"
+                value("enabled") ? "text-[color:var(--user-text)]" : "text-slate-500"
               )} />
             </div>
             <div>
@@ -238,29 +242,13 @@ export function LevelingPanel({ guildId }: { guildId: string }) {
       </div>
 
       {/* ── Tabs ─────────────────────────────────────── */}
-      <div className="flex gap-1.5 flex-wrap">
-        {[
-          { id: "settings", label: "Einstellungen", icon: Settings2 },
-          { id: "rewards", label: "Belohnungen", icon: Award },
-          { id: "tuning", label: "Multiplikatoren", icon: Gauge },
-          { id: "members", label: "Mitglieder", icon: Medal },
-          { id: "curve", label: "XP-Tabelle", icon: TrendingUp },
-        ].map((t) => (
-          <button
-            key={t.id}
-            onClick={() => setTab(t.id as any)}
-            className={cn(
-              "flex items-center gap-2 px-4 h-11 rounded-xl text-xs font-black uppercase tracking-widest border transition-all",
-              tab === t.id
-                ? "bg-primary/15 border-primary/40 text-primary"
-                : "cloudtix-workspace-field bg-[#0f0f0f] border-slate-800 text-slate-400 hover:text-slate-200"
-            )}
-          >
-            <t.icon className="h-3.5 w-3.5" />
-            {t.label}
-          </button>
-        ))}
-      </div>
+      <DashboardSectionTabs<typeof tab> label="Levelsystem" value={tab} onChange={setTab} items={[
+        ["settings", "Einstellungen", Settings2],
+        ["rewards", "Belohnungen", Award],
+        ["tuning", "Multiplikatoren", Gauge],
+        ["members", "Mitglieder", Medal],
+        ["curve", "XP-Tabelle", TrendingUp],
+      ]} />
 
       {/* ══ Settings ═════════════════════════════════ */}
       {tab === "settings" && (
@@ -277,6 +265,7 @@ export function LevelingPanel({ guildId }: { guildId: string }) {
               >
                 <div className="flex items-center gap-2">
                   <input
+                    aria-label="Minimale XP pro Nachricht"
                     type="number"
                     min={0}
                     value={value("min_xp") ?? 15}
@@ -285,6 +274,7 @@ export function LevelingPanel({ guildId }: { guildId: string }) {
                   />
                   <span className="text-slate-600 shrink-0">bis</span>
                   <input
+                    aria-label="Maximale XP pro Nachricht"
                     type="number"
                     min={0}
                     value={value("max_xp") ?? 25}
@@ -301,6 +291,7 @@ export function LevelingPanel({ guildId }: { guildId: string }) {
                 <div className="relative">
                   <Timer className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-600" />
                   <input
+                    aria-label={en ? "Cooldown in seconds" : "Wartezeit in Sekunden"}
                     type="number"
                     min={0}
                     value={value("cooldown_seconds") ?? 60}
@@ -388,6 +379,7 @@ export function LevelingPanel({ guildId }: { guildId: string }) {
                 <Eye className="h-3 w-3" /> Vorschau
               </p>
               <div
+                data-discord-preview data-theme-fixed="dark"
                 className="rounded border-l-4 bg-[#2b2d31] p-3.5"
                 style={{ borderLeftColor: cssColor(colourHex) }}
               >
@@ -458,6 +450,7 @@ export function LevelingPanel({ guildId }: { guildId: string }) {
                   </button>
                 ))}
                 <input
+                  aria-label={en ? "Seconds before the level-up message is deleted" : "Levelmeldung löschen nach Sekunden"}
                   type="number"
                   min={0}
                   value={value("delete_after") ?? 0}
@@ -484,6 +477,7 @@ export function LevelingPanel({ guildId }: { guildId: string }) {
                   </button>
                 ))}
                 <input
+                  aria-label={en ? "Seconds before the command is deleted" : "Befehl löschen nach Sekunden"}
                   type="number"
                   min={0}
                   value={value("command_delete_after") ?? 0}
@@ -606,6 +600,7 @@ function RewardsTab({ guildId, data, busy, act, stack, onStack, reload }: any) {
         <div className="grid lg:grid-cols-[140px_1fr_auto] gap-3 items-end">
           <Field label="Ab Level">
             <input
+              aria-label="Level"
               type="number"
               min={1}
               value={level}
@@ -648,7 +643,14 @@ function RewardsTab({ guildId, data, busy, act, stack, onStack, reload }: any) {
               onClick={() =>
                 act(
                   () => api.syncLevelRewards(guildId),
-                  "Allen Mitgliedern die Rollen geben, die ihr Level schon verdient hat?"
+                  {
+                    title: { de: "Levelrollen vergeben?", en: "Assign level roles?" },
+                    message: {
+                      de: "Alle Mitglieder erhalten die Rollen, die sie mit ihrem aktuellen Level erreicht haben.",
+                      en: "All members will receive the roles they earned at their current level.",
+                    },
+                    confirmLabel: { de: "Rollen vergeben", en: "Assign roles" },
+                  }
                 )
               }
               disabled={busy}
@@ -696,7 +698,15 @@ function RewardsTab({ guildId, data, busy, act, stack, onStack, reload }: any) {
                   onClick={() =>
                     act(
                       () => api.removeLevelReward(guildId, r.level),
-                      `Belohnung für Level ${r.level} entfernen?`
+                      {
+                        title: { de: "Belohnung entfernen?", en: "Remove reward?" },
+                        message: {
+                          de: `Für Level ${r.level} wird diese Rolle nicht mehr vergeben.`,
+                          en: `Level ${r.level} will no longer grant this role.`,
+                        },
+                        confirmLabel: { de: "Entfernen", en: "Remove" },
+                        destructive: true,
+                      }
                     )
                   }
                   disabled={busy}
@@ -772,6 +782,7 @@ function TuningTab({ guildId, data, busy, act }: any) {
           </Field>
           <Field label="Faktor">
             <input
+              aria-label="XP-Multiplikator"
               type="number"
               min={0.1}
               step={0.5}
@@ -790,6 +801,7 @@ function TuningTab({ guildId, data, busy, act }: any) {
                 return res;
               })
             }
+            aria-label={websiteLocale() === "en-GB" ? "Add multiplier" : "Multiplikator hinzufügen"}
             disabled={busy || !targetId}
             className="h-[46px] px-5 rounded-xl bg-primary text-xs font-black uppercase tracking-widest hover:brightness-110 disabled:opacity-40 transition-all"
           >
@@ -880,6 +892,7 @@ function TuningTab({ guildId, data, busy, act }: any) {
                 return res;
               })
             }
+            aria-label={websiteLocale() === "en-GB" ? "Add exception" : "Ausnahme hinzufügen"}
             disabled={busy || !exTarget}
             className="h-[46px] px-5 rounded-xl bg-primary text-xs font-black uppercase tracking-widest hover:brightness-110 disabled:opacity-40 transition-all"
           >
@@ -983,7 +996,15 @@ function MembersTab({ guildId, busy, act }: any) {
                 await load();
                 return res;
               },
-              "Wirklich das XP von ALLEN Mitgliedern löschen? Das lässt sich nicht rückgängig machen."
+              {
+                title: { de: "Alle XP löschen?", en: "Delete all XP?" },
+                message: {
+                  de: "Alle Mitglieder verlieren ihre XP. Das lässt sich nicht rückgängig machen.",
+                  en: "All members will lose their XP. You can’t undo this.",
+                },
+                confirmLabel: { de: "Alle XP löschen", en: "Delete all XP" },
+                destructive: true,
+              }
             )
           }
           disabled={busy}
@@ -1051,7 +1072,15 @@ function MembersTab({ guildId, busy, act }: any) {
                       await load();
                       return res;
                     },
-                    `${e.name} auf 0 zurücksetzen?`
+                    {
+                      title: { de: "XP zurücksetzen?", en: "Reset XP?" },
+                      message: {
+                        de: `CloudTIX setzt die XP von ${e.name} auf 0.`,
+                        en: `CloudTIX will reset the XP for ${e.name} to 0.`,
+                      },
+                      confirmLabel: { de: "Zurücksetzen", en: "Reset" },
+                      destructive: true,
+                    }
                   )
                 }
                 disabled={busy}
@@ -1116,7 +1145,7 @@ function EditMember({ guildId, member, onClose, onDone }: any) {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
+    <DashboardModal label={websiteLocale() === "en-GB" ? "Edit XP" : "XP bearbeiten"} size="small" onClose={onClose} busy={saving}>
       <div className="relative cloudtix-workspace-card bg-[#151515] border border-slate-800 rounded-3xl w-full max-w-md shadow-2xl">
         <div className="p-5 border-b border-slate-800 flex items-center justify-between gap-3">
           <div className="min-w-0">
@@ -1125,7 +1154,7 @@ function EditMember({ guildId, member, onClose, onDone }: any) {
               Level {member.level} · {num(member.xp)} XP
             </p>
           </div>
-          <button onClick={onClose} className="text-slate-500 hover:text-white shrink-0">
+          <button type="button" aria-label={websiteLocale() === "en-GB" ? "Close" : "Schließen"} onClick={onClose} className="text-slate-500 hover:text-white shrink-0">
             <X className="h-5 w-5" />
           </button>
         </div>
@@ -1157,6 +1186,7 @@ function EditMember({ guildId, member, onClose, onDone }: any) {
             hint={mode === "add_xp" ? "Eine negative Zahl zieht XP ab." : undefined}
           >
             <input
+              aria-label="Anzahl"
               type="number"
               value={amount}
               onChange={(e) => setAmount(Number(e.target.value) || 0)}
@@ -1182,7 +1212,7 @@ function EditMember({ guildId, member, onClose, onDone }: any) {
           </button>
         </div>
       </div>
-    </div>
+    </DashboardModal>
   );
 }
 
@@ -1241,10 +1271,11 @@ function CurveTab({ guildId }: { guildId: string }) {
           </p>
         </div>
 
-        <div className="flex gap-1.5 shrink-0">
+        <div className="flex flex-wrap gap-1.5" role="group" aria-label={websiteLocale() === "en-GB" ? "Show up to level" : "Anzeige bis Level"}>
           {[10, 25, 50, 100].map((n) => (
             <button
               key={n}
+              aria-pressed={upTo === n}
               onClick={() => setUpTo(n)}
               className={cn(
                 "px-3 h-10 rounded-xl text-xs font-bold border transition-all",
@@ -1426,19 +1457,20 @@ function LadderWizard({ guildId, onDone }: { guildId: string; onDone: () => void
     <div className="relative cloudtix-workspace-card bg-[#151515] border border-primary/30 rounded-3xl p-4 sm:p-6 space-y-5">
       {/* The follow-up question, once they press create */}
       {askSetup && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
+        <DashboardModal label={websiteLocale() === "en-GB" ? "Set up level roles" : "Levelrollen einrichten"} onClose={() => setAskSetup(false)} busy={busy}>
           <div className="cloudtix-workspace-card bg-[#151515] border border-slate-800 rounded-3xl w-full max-w-md shadow-2xl">
             <div className="p-6 space-y-4">
-              <div className="h-11 w-11 rounded-2xl bg-primary/15 grid place-items-center">
-                <Sparkles className="h-5 w-5 text-primary" />
+              <div className="flex items-center justify-between gap-3">
+                <h2 className="font-semibold">{websiteLocale() === "en-GB" ? "Set up leveling too?" : "Levelsystem mit einrichten?"}</h2>
+                <button type="button" aria-label={websiteLocale() === "en-GB" ? "Close" : "Schließen"}
+                  className="grid size-11 shrink-0 place-items-center" onClick={() => setAskSetup(false)}>
+                  <X size={19} aria-hidden />
+                </button>
               </div>
-              <h3 className="font-black text-white text-lg">
-                Auch den Rest einrichten?
-              </h3>
               <p className="text-sm text-slate-400 leading-relaxed">
-                Die {rungs.length} Rollen werden auf jeden Fall angelegt.
-                Zusätzlich kann das Level-System gleich komplett für dich
-                eingestellt werden:
+                {websiteLocale() === "en-GB"
+                  ? `Create ${rungs.length} roles on their own or apply these settings at the same time.`
+                  : `Erstelle ${rungs.length} Rollen einzeln oder übernimm gleichzeitig diese Einstellungen.`}
               </p>
               <ul className="text-[13px] text-slate-400 space-y-1.5 pl-1">
                 <li>• Level-System einschalten</li>
@@ -1469,7 +1501,7 @@ function LadderWizard({ guildId, onDone }: { guildId: string; onDone: () => void
               </button>
             </div>
           </div>
-        </div>
+        </DashboardModal>
       )}
 
       <div className="flex items-center justify-between gap-4">
@@ -1478,6 +1510,8 @@ function LadderWizard({ guildId, onDone }: { guildId: string; onDone: () => void
           Level-Rollen automatisch anlegen
         </p>
         <button
+          type="button"
+          aria-label={websiteLocale() === "en-GB" ? "Close" : "Schließen"}
           onClick={() => setOpen(false)}
           className="text-slate-500 hover:text-white"
         >
@@ -1564,6 +1598,7 @@ function LadderWizard({ guildId, onDone }: { guildId: string; onDone: () => void
           <div className="grid grid-cols-2 gap-3">
             <Field label="Wie viele Rollen">
               <input
+                aria-label="Anzahl der Rollen"
                 type="number"
                 min={1}
                 max={25}
@@ -1579,6 +1614,7 @@ function LadderWizard({ guildId, onDone }: { guildId: string; onDone: () => void
               hint={spacing === "milestones" ? "Bei runden Zahlen ohne Wirkung." : undefined}
             >
               <input
+                aria-label="Level-Abstand"
                 type="number"
                 min={1}
                 max={100}

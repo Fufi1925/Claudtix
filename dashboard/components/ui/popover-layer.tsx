@@ -303,11 +303,13 @@ export function PopoverLayer({
 
   if (!open || !mounted || !spot) return null;
 
+  const userDashboard = Boolean(anchor.current?.closest('[data-user-dashboard="true"]'));
   return createPortal(
     <div
       ref={popRef}
       id={layerId}
       data-popover-layer=""
+      data-user-dashboard={userDashboard ? "true" : undefined}
       data-mono-dashboard={anchor.current?.closest("[data-mono-dashboard]")?.getAttribute("data-mono-dashboard") || undefined}
       data-theme-fixed={anchor.current?.closest('[data-mono-dashboard][data-theme-fixed="monochrome"]') ? "monochrome" : undefined}
       data-side={spot.up ? "top" : "bottom"}
@@ -342,6 +344,7 @@ export function PopoverLayer({
         // wirkt, weil das Portal oben es an `document.body` gehängt
         // hat, also in den obersten Stapelkontext der Seite.
         "fixed z-[9999] flex flex-col overflow-hidden",
+        userDashboard && "ct-user-dashboard",
         className,
       )}
     >

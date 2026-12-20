@@ -33,8 +33,8 @@
 .entryBottom { display:flex; gap:10px; justify-content:space-between; align-items:center; margin-top:17px; padding-top:13px; border-top:1px solid #ffffff14; }
 .entryBottom > span { font-size:10px; color:#9a9aaa; }
 .entryBottom > button { font-size:11px !important; padding:7px 11px !important; }
-.liveStatus { display:flex; align-items:center; gap:8px; font-size:11px; color:#a1bca9; margin-top:10px; }
-.liveStatus > span { width:6px; height:6px; border-radius:50%; background:#a0cfb1; box-shadow:0 0 0 4px #a0cfb110; }
+:where([data-user-dashboard="true"]) .liveStatus { display:flex; align-items:center; gap:8px; font-size:11px; color:var(--user-secondary); margin-top:10px; }
+:where([data-user-dashboard="true"]) .liveStatus > span { width:6px; height:6px; border-radius:50%; background:var(--user-chart-accent); box-shadow:0 0 0 4px var(--user-highlight); }
 .leaderRow { display:flex; justify-content:space-between; align-items:center; gap:15px; padding:16px 0; border-bottom:1px solid #ffffff12; }
 .leaderRow > div { display:flex; flex-direction:column; gap:5px; min-width:0; }
 .leaderRow strong { font-size:12px; overflow-wrap:anywhere; }
@@ -42,7 +42,6 @@
 .leaderRow > span { display:flex; align-items:center; justify-content:center; min-width:30px; height:30px; background:#ffffff08; border-radius:9px; font-size:12px; }
 .panelState { margin-top:15px; display:flex; align-items:center; justify-content:space-between; gap:15px; flex-wrap:wrap; font-size:11px; color:#92929f; }
 .panelState a { display:inline-flex; align-items:center; gap:6px; color:#d4d4df; }
-@media(max-width:600px){.navigation{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));overflow:visible}.navigation button{font-size:10px!important;padding:9px 3px!important;gap:4px!important;min-width:0}.navigation button>span{min-width:16px;height:16px;padding:0 3px;font-size:9px}}
 @media(max-width:900px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:600px){.stats{gap:10px}.stat{padding:15px}.stat > span{font-size:10px}.stat > strong{font-size:27px}.toolbar{align-items:stretch;flex-direction:column}.search input{max-width:none}.entry{padding:15px}.entryTop{flex-wrap:wrap}.dates{gap:12px}.entryBottom{flex-wrap:wrap}.previewText{padding:16px}}
 
@@ -56,3 +55,4 @@
 :global(.ct-user-dashboard) .stat > strong { font-weight:500; }
 :global(.ct-user-dashboard) .entryBottom > button { font-size:13px !important; }
 :global(.ct-user-dashboard) .options { gap:16px; margin-top:24px; }
+:global(.ct-user-dashboard) .previewText > div > span { font-size: .8125rem; }

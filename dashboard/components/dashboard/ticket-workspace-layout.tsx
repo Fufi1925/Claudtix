@@ -29,14 +29,14 @@ export function TicketSettingsGroup({ id, title, summary, children }: {
 
 export function TicketWorkspaceNavigation({ panels, selectedPanel, selectedCategory, disabled, onSelect, onCreate }: {
   panels: any[]; selectedPanel: number | undefined; selectedCategory: number | undefined;
-  disabled: boolean; onSelect: (panel: any, category?: any) => boolean; onCreate: () => void;
+  disabled: boolean; onSelect: (panel: any, category?: any) => Promise<boolean>; onCreate: () => void;
 }) {
   const [query, setQuery] = useState("");
   const [mobileOpen, setMobileOpen] = useState(false);
   const search = query.trim().toLocaleLowerCase();
   const matches = panels.filter(panel => panel.name.toLocaleLowerCase().includes(search) ||
     panel.categories.some((category: any) => category.name.toLocaleLowerCase().includes(search)));
-  const select = (panel: any, category?: any) => { if (onSelect(panel, category)) setMobileOpen(false); };
+  const select = async (panel: any, category?: any) => { if (await onSelect(panel, category)) setMobileOpen(false); };
   return <aside className={`${styles.sidebar} cloudtix-workspace-card`}>
     <button type="button" className={styles.mobileMenu} aria-expanded={mobileOpen} aria-controls="ticket-panel-navigation"
       onClick={() => setMobileOpen(value => !value)}><FolderOpen size={18} />Panels und Kategorien<ChevronDown size={16} /></button>

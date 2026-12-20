@@ -2,6 +2,7 @@
 
 import { websiteLocale, useWebsiteLocale } from "@/lib/i18n/locale";
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { DashboardOverlay } from "./dashboard-modal";
 import { createPortal } from "react-dom";
 import { AlertCircle, Check, Copy, Loader2, X } from "lucide-react";
 import { toast } from "sonner";
@@ -199,7 +200,7 @@ export function ConfirmDialog({
     };
   }, []);
   return createPortal(
-    <div
+    <DashboardOverlay
       className="fixed inset-0 z-[11000] flex items-center justify-center overflow-y-auto bg-black/70 p-4 backdrop-blur-sm"
       onClick={(event) => {
         if (event.target === event.currentTarget && !busy) onCancel();
@@ -296,7 +297,7 @@ export function ConfirmDialog({
           </Action>
         </div>
       </div>
-    </div>,
+    </DashboardOverlay>,
     document.body,
   );
 }

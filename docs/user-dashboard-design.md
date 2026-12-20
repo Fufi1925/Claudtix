@@ -261,3 +261,90 @@ Anti-Nuke-Hauptschalter und einzelne Schutzbereiche, direktes Wiedereinschalten,
 Fehler beim Speichern, englischer und heller Dialog sowie Handy-Abmessungen.
 Keine nativen Browser-Bestätigungen oder Browserfehler in diesem Testlauf.
 Die bestehenden Dashboard-Prüfungen einschließlich Backup-Dialog bleiben grün.
+
+## Bedienung im Nutzer-Dashboard vom 20. Dezember 2026
+
+Dieser Durchgang baut auf `e035dfe4` auf. Die gemeinsamen Regeln in
+`user-interactions.css` gelten für persönliche Seiten, die Serverauswahl und
+die Servermodule im Nutzer-Dashboard. Auch ausgelagerte Menüs und Dialoge
+bekommen die Markierung nur im Nutzerkontext. Die öffentliche Website, die
+Administration unter `/dashboard/admin` und der Quellcode des Voice-Dashboards
+bleiben außerhalb des Auftrags.
+
+### Entscheidungen nach den Apple Human Interface Guidelines
+
+- [Schrift](https://developer.apple.com/design/human-interface-guidelines/typography)
+  und [Text](https://developer.apple.com/design/human-interface-guidelines/writing).
+  Die lokal geladene Geist-Schrift bleibt erhalten. Der Seitentitel steht
+  über einer kurzen Aufgabenbeschreibung. Funktionen, Folgen und Fehlermeldungen
+  sind auf Deutsch und Englisch beschriftet. Kanalnamen, Rollen und eigene
+  Inhalte bleiben bei einem Sprachwechsel erhalten.
+- [Layout](https://developer.apple.com/design/human-interface-guidelines/layout)
+  und [Farbe](https://developer.apple.com/design/human-interface-guidelines/color).
+  Titel, Hauptaktion, Karten und Felder folgen einer gemeinsamen Hierarchie.
+  Graphitflächen im Dunkelmodus und neutrale Flächen im Hellmodus ersetzen
+  grün getönte Bereiche. Statusanzeigen, Discord-Vorschauen und die vom
+  Server gewählten Farben behalten ihre Bedeutung.
+- [Bedienelemente](https://developer.apple.com/design/human-interface-guidelines/buttons)
+  und [Auswahl](https://developer.apple.com/design/human-interface-guidelines/pickers).
+  Neue Bedienelemente haben mindestens 44 CSS-Pixel hohe Ziele. Kleine Schalter
+  lassen sich auch über die zugehörige Beschriftung bedienen. Auswahlfelder,
+  Datums- und Zeitangaben, Hilfetexte und Bestätigungen haben eine eigene
+  Oberfläche. Verdeckte Formularfelder sorgen weiterhin für die Datenübergabe.
+  Die Auswahl einer lokalen Datei und die Sicherheitsabfrage beim Schließen
+  eines Tabs mit ungespeicherten Änderungen übernimmt das Betriebssystem
+  beziehungsweise der Browser.
+- [Bewegung](https://developer.apple.com/design/human-interface-guidelines/motion)
+  und [Barrierefreiheit](https://developer.apple.com/design/human-interface-guidelines/accessibility).
+  Kurze Übergänge verdeutlichen den Wechsel des Bereichs, das Öffnen eines
+  Menüs und das Auslösen einer Aktion. Datenaktualisierungen spielen den
+  Seiteneffekt nicht erneut ab. Neue Effekte berücksichtigen reduzierte
+  Bewegung. Die bestehende Sonderregel für Cloudy und saisonale Animationen
+  bleibt erhalten. Tastaturfokus und Auswahl sind auch ohne Animation erkennbar.
+- [Rückmeldungen](https://developer.apple.com/design/human-interface-guidelines/feedback)
+  und [Dialoge](https://developer.apple.com/design/human-interface-guidelines/alerts).
+  Risikoreiche Aktionen nennen ihre Folge und haben eine eigene
+  Bestätigungstaste. Der Fokus liegt zuerst auf „Abbrechen“. Escape oder
+  Abbrechen verwerfen die Anfrage. In Formularen führen Eingabefehler
+  zum betroffenen Feld. Speichern und Verwerfen sind getrennte Aktionen.
+
+### Wichtige Abläufe
+
+- Im Support-Warteraum stehen Einrichtung, Benachrichtigungen, Öffnungszeiten,
+  Audio, Termine und Live-Status nebeneinander oder bei wenig Platz in mehreren
+  Zeilen. Entwürfe bleiben beim Wechsel der Abschnitte erhalten. Für einen
+  ganzen Tag gelten die Zeiten `00:00` bis `24:00`. Die Audiovorschau lässt
+  sich pausieren und spulen. Buchungen behalten ihren eigenen Speichervorgang.
+- Ticket-Erinnerungen haben je Empfängergruppe eine Wartezeit und einen
+  Mindestabstand. Die Ruhezeit gilt für beide Gruppen. Änderungen werden
+  nacheinander übertragen. Bei einem Fehler bleiben spätere Eingaben erhalten.
+- Case-Menü, Nicknames, Discord-Kontrolle und Claudex verwenden
+  `SettingsFormActions`. Ein Klick auf eine andere interne Tab-Verknüpfung
+  führt bei offenen Änderungen zurück zum Formular. „Verwerfen“ stellt die
+  zuletzt geladenen Werte lokal wieder her.
+- Die Einladungsrangliste nennt den Umfang der angezeigten Daten. Bei einer
+  fehlgeschlagenen Aktualisierung bleibt der letzte Stand lesbar.
+  Auto-Reaktionen vergleichen die ganze Nachricht. Neue und geänderte
+  Auslöser werden wie die Nachricht beim Bot in Kleinschreibung umgewandelt.
+  Unveränderte Einträge behalten ihre bisherige Schreibweise.
+- In der Dashboard-KI füllen Beispiele nur das Eingabefeld aus. Nach dem
+  Senden können berechtigte Nutzer die vorgeschlagenen Änderungen prüfen,
+  gemeinsam anwenden oder verwerfen. Für allgemeine Aktionen zeigt der Tab
+  die betroffenen Felder und die Werte bekannter Einstellungen an.
+  Löschvorgänge erfordern eine weitere Bestätigung. Schlägt die Anfrage
+  fehl, bleibt der eingegebene Text erhalten.
+
+### Wiederholbare Prüfungen
+
+`node tools/check_user_dashboard.cjs` startet eine isolierte Next.js-Instanz
+mit produktiven Komponenten, künstlichen Daten und Chromium. Der Test benötigt
+die Dashboard-Abhängigkeiten, Playwright und Chromium unter `/usr/bin/chromium`.
+Er prüft unter anderem die Tastatursteuerung, den mobilen Warteraum,
+Speicherfehler, Rollenwahl, ausgefüllte Formulare, das Verwerfen von Änderungen
+und die Trennung von Administration und Nutzerbereich. Er erstellt keine
+Bilddateien. `python bot/tests/test_dashboard_save_bars.py` prüft zusätzlich
+die Zuordnung von Formularen und Navigationsschutz.
+
+Die Tests verwenden keine persönlichen Sitzungen, senden keine Discord-Nachrichten
+und belegen keine Live-Auslieferung. Die Apple-Richtlinien dienen als Orientierung
+für die Weboberfläche.

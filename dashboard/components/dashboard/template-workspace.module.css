@@ -2,8 +2,8 @@
 .card.card { min-width: 0; padding: 24px; border: 1px solid #2b2b2b; border-radius: 16px; background: #111; box-shadow: none; }
 .hero { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 20px; }
 .eyebrow { margin-bottom: 10px; color: #858585; font-size: 10px; font-weight: 600; letter-spacing: .13em; text-transform: uppercase; }
-.page h3 { margin: 0; color: #f2f2f2; font-size: 19px; font-weight: 650; letter-spacing: -.025em; }
-.page h4 { margin: 0; color: #ddd; font-size: 14px; font-weight: 600; }
+:where([data-user-dashboard="true"]) .page h2 { margin: 0; color: #f2f2f2; font-size: 19px; font-weight: 650; letter-spacing: -.025em; }
+:where([data-user-dashboard="true"]) .page :is(h3, h4) { margin: 0; color: #ddd; font-size: 14px; font-weight: 600; }
 .hint { color: #999; font-size: 12px; line-height: 1.75; overflow-wrap: anywhere; }
 .hero .hint { max-width: 670px; margin-top: 8px; }
 .button.button { display: inline-flex; min-height: 40px; align-items: center; justify-content: center; gap: 8px; padding: 10px 14px; border: 1px solid #3b3b3b; border-radius: 9px; background: #1c1c1c; color: #ddd; font-size: 12px; font-weight: 550; line-height: 1.4; text-align: center; box-shadow: none; }
@@ -67,7 +67,7 @@
 .template { display: flex; flex-direction: column; min-width: 0; gap: 16px; }
 .templateTop { display: flex; align-items: flex-start; gap: 12px; }
 .templateTop > div { min-width: 0; flex: 1; }
-.templateTop h3 { font-size: 16px; overflow-wrap: anywhere; }
+:where([data-user-dashboard="true"]) .templateTop h2 { font-size: 16px; overflow-wrap: anywhere; }
 .templateTop small { display: block; margin-top: 6px; color: #888; font-size: 10px; }
 .description { flex: 1; min-height: 38px; color: #aaa; font-size: 12px; line-height: 1.8; overflow-wrap: anywhere; }
 .tags { display: flex; flex-wrap: wrap; gap: 7px; }
@@ -111,3 +111,9 @@
 :global(.ct-user-dashboard) .metrics span { font-size:12px; }
 
 :global(.ct-user-dashboard) .stat span { font-size:12px; }
+
+:global(.ct-user-dashboard) .toolbar > [data-website-select] { flex:1 1 160px; }
+@media (max-width: 720px) {
+  :global(.ct-user-dashboard) .toolbar { display:grid; grid-template-columns:minmax(0,1fr); }
+  :global(.ct-user-dashboard) .toolbar > :is([data-website-select],.search) { min-width:0; max-width:100%; }
+}

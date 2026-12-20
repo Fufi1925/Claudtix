@@ -1,4 +1,5 @@
 "use client";
+import { useDashboardConfirmation } from "@/components/dashboard/dashboard-confirmation";
 import { DashboardHeadingContent, DashboardPrimaryAction } from "@/components/dashboard/dashboard-page-header";
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
@@ -25,7 +26,6 @@ import {
 import { toast } from "sonner";
 import { api } from "@/lib/api";
 import { BRAND_LOGO } from "@/lib/brand";
-import { localizedConfirm } from "@/lib/i18n/browser-language";
 import {
   DEFAULT_NAME_STYLE,
   DESIGN_FONTS,
@@ -158,6 +158,7 @@ function ImageField({
 }
 
 export function DesignPanel({ guildId }: { guildId: string }) {
+  const ask = useDashboardConfirmation();
   const [data, setData] = useState<GuildDesign | null>(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState("");
@@ -288,9 +289,15 @@ export function DesignPanel({ guildId }: { guildId: string }) {
   const reset = async () => {
     if (locked || action.current) return;
     if (
-      !localizedConfirm(
-        "Bot-Name auf diesem Server, Profilbild, Banner, Guild-Bio und Schriftstil zurücksetzen? Ungespeicherte Änderungen werden verworfen.",
-      )
+      !await ask({
+        title: { de: "Design zurücksetzen?", en: "Reset design?" },
+        message: {
+          de: "CloudTIX setzt Anzeigename, Profilbild, Banner, Beschreibung und Schriftstil auf diesem Server zurück. Ungespeicherte Änderungen gehen verloren.",
+          en: "CloudTIX will reset the display name, profile picture, banner, bio and type style on this server. You’ll lose unsaved changes.",
+        },
+        confirmLabel: { de: "Zurücksetzen", en: "Reset" },
+        destructive: true,
+      })
     )
       return;
     action.current = true;

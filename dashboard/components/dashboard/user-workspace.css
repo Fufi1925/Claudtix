@@ -128,7 +128,13 @@ html[data-theme="light"] .ct-user-dashboard.ct-user-dashboard:not([data-theme-fi
 .ct-user-dashboard.ct-user-dashboard .cloudtix-workspace-stat > strong { margin-top: 12px; font-size: 32px; font-weight: 500; letter-spacing: -.02em; }
 .ct-user-dashboard.ct-user-dashboard .cloudtix-workspace-stat > span { padding: 0; font-size: 13px; color: var(--user-secondary); }
 .ct-user-dashboard.ct-user-dashboard .cloudtix-workspace-stat > small { margin-top: 8px; font-size: 12px; color: var(--user-muted); }
-.ct-user-dashboard.ct-user-dashboard .cloudtix-workspace-guild-identity h2 { font-size: 16px; }
+.ct-user-dashboard.ct-user-dashboard .cloudtix-workspace-guild-identity h2 {
+  font-size: 1rem;
+  line-height: 1.35;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
 .ct-user-dashboard.ct-user-dashboard .cloudtix-workspace-guild-meta { margin-top: 4px; font-size: 12px; color: var(--user-secondary); }
 .ct-user-dashboard.ct-user-dashboard .cloudtix-workspace-guild-stats { gap: 16px; }
 .ct-user-dashboard:has(.cloudtix-workspace-server-overview) .cloudtix-workspace-guild-stats { display: none; }
@@ -166,7 +172,7 @@ html[data-theme="light"] .ct-user-dashboard.ct-user-dashboard:not([data-theme-fi
 .ct-user-dashboard.ct-user-dashboard .cloudtix-workspace-segmented { border-color: var(--user-line); border-radius: 10px; background: var(--user-sidebar); padding: 4px; gap: 4px; }
 .ct-user-dashboard.ct-user-dashboard .cloudtix-workspace-segmented button { min-height: 32px; border-radius: 6px; padding: 6px 12px; color: var(--user-secondary); font-size: 12px; }
 .ct-user-dashboard.ct-user-dashboard .cloudtix-workspace-segmented button[aria-pressed="true"] { background: var(--user-raised); color: var(--user-text); box-shadow: none; }
-.ct-user-dashboard.ct-user-dashboard .cloudtix-workspace-main :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="file"]),textarea,select,[data-website-select-trigger]) {
+.ct-user-dashboard.ct-user-dashboard .cloudtix-workspace-main :is(input:not([type="checkbox"],[type="radio"],[type="range"],[type="color"],[type="file"]),textarea,select,[data-website-select-trigger]) {
   border-color: var(--user-line); border-radius: 8px; color: var(--user-text);
   font-size: 14px; line-height: 20px;
 }

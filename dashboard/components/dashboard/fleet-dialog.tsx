@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import { DashboardOverlay } from "./dashboard-modal";
 import { createPortal } from "react-dom";
 
 export function FleetDialog({
@@ -86,7 +87,7 @@ export function FleetDialog({
   }, [mounted]);
   if (!mounted) return null;
   return createPortal(
-    <div className="ct-fleet-overlay">
+    <DashboardOverlay className="ct-fleet-overlay">
       <div
         ref={panel}
         tabIndex={-1}
@@ -98,7 +99,7 @@ export function FleetDialog({
       >
         {children}
       </div>
-    </div>,
+    </DashboardOverlay>,
     document.body,
   );
 }

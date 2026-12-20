@@ -1,144 +1,205 @@
 /** Individual copy for every server dashboard route. */
-export const GUILD_TAB_DETAILS: Record<string, readonly [string, string]> = {
-  "discord-control": ["Discord Kontrolle", "Richte die Teamprüfung von Roblox-Profilen in einem Discord-Kanal ein."],
-  "nicknames": ["Roblox-Nicknames", "Verbinde Discord-Mitglieder und Roblox-Profile mit privater Profilbestätigung und optionaler Liste. Kostenlos für jeden Server."],
-  "case-menu": ["Case-Menü · Beta", "Erfasse Kicks und Bans aus Notruf-Hamburg-Logs und lass den ausführenden Moderator fehlende Details ergänzen."],
-  "setup": ["Einrichtung", "Choose your server language and command prefix. Change them here at any time."],
-  "review": ["Prüfen & Freigeben", "Prüfe effektive Rechte und Rollenverwendungen und übernimm gemeinsam vorbereitete Einstellungen."],
-  "appeals": ["Einsprüche", "Prüfe Beschwerden zu Moderationsfällen mit unabhängigen Bearbeitern und dokumentierten Entscheidungen."],
-  "custom-bot": ["Custom Bot", "Verbinde deinen eigenen Discord-Bot mit CloudTIX. Deine Server-Einstellungen bleiben erhalten."],
+export const GUILD_TAB_DETAILS: Record<string, readonly [title: string, de: string, en?: string]> = {
+  "discord-control": [
+    "Discord Kontrolle",
+    "Wähle den Kanal und die Teamrollen für die Prüfung von Roblox-Profilen.",
+    "Choose the channel and team roles for reviewing Roblox profiles.",
+  ],
+  "nicknames": [
+    "Roblox-Nicknames",
+    "Lass Mitglieder ihr Roblox-Profil privat bestätigen und mit Discord verknüpfen.",
+    "Let members confirm their Roblox profile privately and link it to Discord.",
+  ],
+  "case-menu": [
+    "Case-Menü · Beta",
+    "Erfasse Kicks und Banns aus Notruf Hamburg und lass das Team die Gründe ergänzen.",
+    "Record kicks and bans from Notruf Hamburg and ask your team to add the reasons.",
+  ],
+  "setup": [
+    "Einrichtung",
+    "Wähle die Sprache des Bots und das Präfix für Befehle.",
+    "Choose the bot language and command prefix.",
+  ],
+  "review": [
+    "Prüfen & Freigeben",
+    "Prüfe Berechtigungen und entscheide, welche Änderungen du übernimmst.",
+    "Review permissions and choose which changes to apply.",
+  ],
+  "appeals": [
+    "Einsprüche",
+    "Weise Einsprüche unabhängigen Teammitgliedern zu und halte die Entscheidung fest.",
+    "Assign appeals to independent reviewers and record the outcome.",
+  ],
+  "custom-bot": [
+    "Custom Bot",
+    "Verbinde deinen Discord-Bot mit CloudTIX. Deine Servereinstellungen bleiben erhalten.",
+    "Connect your Discord bot to CloudTIX and keep your server settings.",
+  ],
   "": [
     "Serverübersicht",
-    "Verwalte deine Community und behalte ihre Aktivität im Blick."
+    "Sieh, wie sich Mitgliederzahl und Aktivität auf deinem Server entwickeln.",
+    "Track changes in membership and activity on your server.",
   ],
   "tickets": [
     "Tickets",
-    "Organisiere Support-Panels, Ticket-Kategorien und Abläufe für dein Team."
+    "Richte Ticket-Panels ein und lege fest, wer welche Anfragen bearbeitet.",
+    "Set up ticket panels and choose who handles each type of request.",
   ],
   "design": [
     "Design",
-    "Gestalte Name, Logo, Banner und Guild-Bio von CloudTIX für deinen Server."
+    "Passe Namen, Logo, Banner und Profiltext des Bots für diesen Server an.",
+    "Customize the bot’s name, logo, banner and profile on this server.",
   ],
   "automod": [
     "AutoMod",
-    "Lege Filter und Reaktionen fest, die deine Community automatisch schützen."
+    "Wähle die Filter und lege fest, wie der Bot auf Verstöße reagiert.",
+    "Choose filters and decide how the bot responds to violations.",
   ],
   "antinuke": [
     "Anti-Nuke",
-    "Schütze deinen Server vor gefährlichen Änderungen und unerlaubten Aktionen."
+    "Lege fest, wann CloudTIX gefährliche Änderungen auf dem Server stoppt.",
+    "Choose when CloudTIX intervenes to stop harmful changes to your server.",
   ],
   "verification": [
     "Verifizierung",
-    "Lege fest, wie Mitglieder sich verifizieren und welche Rolle sie erhalten."
+    "Wähle die Prüfmethode und die Rolle für verifizierte Mitglieder.",
+    "Choose how members verify and which role they receive.",
   ],
   "verification/pull": [
     "User Pull",
-    "Verbinde ausdrücklich autorisierte Mitglieder sicher mit deinem Zielserver."
+    "Übertrage nur Mitglieder auf den Zielserver, die ausdrücklich zugestimmt haben.",
+    "Move members to the destination server only with their explicit consent.",
   ],
   "backup": [
     "Backups",
-    "Sichere deinen Server und verwalte seine Wiederherstellungspunkte."
+    "Erstelle Sicherungen und wähle aus, was du wiederherstellen möchtest.",
+    "Create backups and choose what to restore.",
   ],
   "server-stats": [
     "Server-Statistiken",
-    "Lege fest, welche Serverzahlen CloudTIX in deinen Kanälen anzeigt."
+    "Wähle die Kennzahlen für deine Discord-Kanäle und passe die Anzeige an.",
+    "Choose which server metrics to display in Discord and how they appear.",
   ],
   "voice-stats": ["Voice Stats", "Sprachzeit, aktive Mitglieder und Stoßzeiten deiner Sprachkanäle."],
   "help": [
     "Hilfe & Support",
-    "Finde Unterstützung und verwalte Support-Anfragen für deinen Server."
+    "Finde Hilfe zu CloudTIX und verfolge deine Supportanfragen.",
+    "Find help with CloudTIX and track your support requests.",
   ],
   "owner-operations": [
     "Owner-Konsole",
-    "Begleite Supportfälle und verwalte den Betrieb deines Support-Servers."
+    "Prüfe den Systemstatus und bearbeite Supportfälle und Vorfälle.",
+    "Check service health and manage support cases and incidents.",
   ],
   "todo": [
     "To-do",
-    "Erstelle Aufgaben für dein Team und lege Kanal, Rollen und Aufgabenkarte fest."
+    "Wähle den Aufgabenkanal und lege fest, wer Aufgaben verwalten darf.",
+    "Choose the task channel and who can manage tasks.",
   ],
   "premium": [
     "Server-Premium",
-    "Sieh deinen Premium-Status und verwalte die Freischaltung für diesen Server."
+    "Prüfe den Premium-Status und verwalte den Zugang für diesen Server.",
+    "Check Premium status and manage access for this server.",
   ],
   "logging": [
     "Logging",
-    "Bestimme, welche Ereignisse CloudTIX protokolliert und wohin sie gesendet werden."
+    "Wähle die Ereignisse und die Kanäle für deine Protokolle.",
+    "Choose which events to log and where to send them.",
   ],
   "leave": [
     "Abschied",
-    "Gestalte Abschiedsnachrichten mit Text, Embed, Bildern und direkter Vorschau."
+    "Lege fest, welche Nachricht erscheint, wenn jemand den Server verlässt.",
+    "Choose what to post when someone leaves the server.",
   ],
   "ai": [
     "Dashboard-KI",
-    "Plane Änderungen an diesem Server und bestätige sie vor der Ausführung."
+    "Plane Änderungen mit der KI und prüfe sie, bevor du sie übernimmst.",
+    "Plan changes with AI and review them before applying them.",
   ],
   "emergency": [
     "Notfallmodus",
-    "Bereite Schutzmaßnahmen für einen Angriff auf deinen Server vor."
+    "Bereite Schutzmaßnahmen vor, die du bei einem Angriff aktivieren kannst.",
+    "Prepare safeguards you can activate during an attack.",
   ],
   "admin-dashboard": [
     "Server-Verwaltung",
-    "Verwalte Mitglieder, Kanäle und administrative Aktionen für diesen Server."
+    "Verwalte Mitglieder und Kanäle und prüfe Aktionen auf diesem Server.",
+    "Manage members and channels and review activity on this server.",
   ],
   "leveling/leaderboard": [
     "Level-Bestenliste",
-    "Vergleiche die Erfahrungspunkte und Level deiner Community."
+    "Vergleiche die Level und Erfahrungspunkte deiner Mitglieder.",
+    "Compare members’ levels and experience points.",
   ],
   "anonchat": [
     "Anonymer Chat",
-    "Kanäle, in denen niemand sieht, wer geschrieben hat."
+    "Wähle die Kanäle, in denen der Bot Beiträge ohne Namen veröffentlicht.",
+    "Choose where the bot posts messages without showing the author’s name.",
   ],
   "applications": [
     "Bewerbungen",
-    "Ein Auswahlmenü im Kanal, die Fragen kommen per Direktnachricht."
+    "Erstelle das Bewerbungsmenü und die Fragen für die Direktnachrichten.",
+    "Set up the application menu and questions sent by direct message.",
   ],
   "autoreact": [
     "Auto-Reaktionen",
-    "Reagiere automatisch mit Emojis auf die von dir gewählten Wörter."
+    "Wähle die Wörter, auf die der Bot mit einem Emoji reagiert.",
+    "Choose words that trigger an emoji reaction.",
   ],
   "autoresponder": [
     "Autoresponder",
-    "Lege Antworten fest, die CloudTIX bei bestimmten Wörtern automatisch sendet."
+    "Lege für jedes Stichwort eine automatische Antwort fest.",
+    "Set an automatic reply for each keyword.",
   ],
   "autorole": [
     "Auto-Rolle",
-    "Rollen, die jedes neue Mitglied beim Beitritt automatisch bekommt."
+    "Wähle die Rollen, die neue Mitglieder beim Beitritt erhalten.",
+    "Choose which roles new members receive when they join.",
   ],
   "booster": [
     "Booster",
-    "Nitro-Booster belohnen."
+    "Lege fest, wie du Mitglieder für Server-Boosts belohnst.",
+    "Choose rewards for members who boost the server.",
   ],
   "botlogs": [
     "Bot-Logs",
-    "Alles, was der Bot selbst protokolliert – an einer Stelle statt verteilt auf sechs Seiten."
+    "Prüfe aktuelle Meldungen des Bots und grenze Fehler ein.",
+    "Review recent bot activity and investigate errors.",
   ],
   "compose": [
     "Eigene Nachricht",
-    "Eine Nachricht selbst gestalten und als Bot in einen Kanal schicken."
+    "Gestalte eine Nachricht, prüfe die Vorschau und wähle den Zielkanal.",
+    "Write a message, review the preview and choose where to send it.",
   ],
   "counting": [
     "Counting",
-    "Gemeinsam hochzählen – Regeln, Rekord und Aufräumen."
+    "Richte den Zählkanal ein und lege fest, was bei einer falschen Zahl passiert.",
+    "Set up the counting channel and choose what happens after a wrong number.",
   ],
   "custom-commands": [
     "Custom Commands",
-    "Erstelle bis zu drei Befehle und bestimme selbst, ob Präfix, Slash oder Texterkennung verwendet wird."
+    "Erstelle bis zu drei Befehle und wähle, wie Mitglieder sie aufrufen.",
+    "Create up to three commands and choose how members use them.",
   ],
   "customroles": [
     "Eigene Rollen",
-    "Eigene Befehle, die eine Rolle geben oder wegnehmen."
+    "Erstelle Befehle zum Vergeben und Entfernen von Rollen.",
+    "Create commands to assign and remove roles.",
   ],
   "dashboard-access": [
     "Dashboard-Zugriff",
-    "Bestimme, welche Rollen und Mitglieder dieses Server-Dashboard öffnen dürfen."
+    "Bestimme, welche Mitglieder und Rollen dieses Dashboard öffnen dürfen.",
+    "Choose which members and roles can open this dashboard.",
   ],
   "giveaways": [
     "Gewinnspiele",
-    "Starten, laufen lassen und auslosen — ohne das Dashboard zu verlassen."
+    "Erstelle ein Gewinnspiel und verwalte laufende Verlosungen.",
+    "Create a giveaway and manage active draws.",
   ],
   "honeypot": [
     "Honeypot",
-    "Ein Köder-Kanal ganz oben, in den niemand schreiben soll — wer es doch tut, wird softgebannt."
+    "Wähle den Köderkanal und lege fest, wie der Bot auf Nachrichten darin reagiert.",
+    "Choose a decoy channel and how the bot handles messages posted there.",
   ],
   "invcrole": [
     "Sprach-Rolle",
@@ -146,7 +207,8 @@ export const GUILD_TAB_DETAILS: Record<string, readonly [string, string]> = {
   ],
   "invites": [
     "Einladungs-Bestenliste",
-    "Sieh, welche Mitglieder die meisten neuen Nutzer auf deinen Server eingeladen haben."
+    "Sieh, wer neue Mitglieder eingeladen hat und wie viele geblieben sind.",
+    "See who invited new members and how many stayed.",
   ],
   "j2c": [
     "Join to Create",
@@ -154,85 +216,117 @@ export const GUILD_TAB_DETAILS: Record<string, readonly [string, string]> = {
   ],
   "jail": [
     "Jail",
-    "Isolation statt Bann."
+    "Beschränke den Serverzugriff einzelner Mitglieder vorübergehend.",
+    "Temporarily restrict a member’s access to the server.",
   ],
   "joindm": [
     "Beitritts-DM",
-    "Die private Nachricht, die neue Mitglieder bekommen."
+    "Schreibe die private Nachricht, die neue Mitglieder beim Beitritt erhalten.",
+    "Write the direct message new members receive when they join.",
   ],
   "leveling": [
     "Level-System",
-    "XP fürs Schreiben, Belohnungsrollen und die Bestenliste."
+    "Lege fest, wie Mitglieder Erfahrungspunkte sammeln und Rollen freischalten.",
+    "Choose how members earn experience points and unlock roles.",
   ],
   "music": [
     "Musik",
-    "Ein fester Sprachkanal, Playlists zum Anlegen und Starten – und eine Live-Ansicht dessen, was gerade läuft."
+    "Wähle den Musikkanal und verwalte Wiedergabe und Playlists.",
+    "Choose the music channel and manage playback and playlists.",
   ],
   "nickname": [
     "Nickname",
-    "Lege fest, was vor oder nach dem Namen stehen soll, wenn ein User eine bestimmte Rolle hat."
+    "Lege für jede Rolle einen Zusatz vor oder nach dem Namen fest.",
+    "Choose a prefix or suffix for the names of members with each role.",
   ],
   "nightmode": [
     "Nachtmodus",
-    "Kanäle nachts automatisch schließen."
+    "Wähle die Kanäle und Zeiten für die nächtliche Sperre.",
+    "Choose which channels to close at night and when to reopen them.",
   ],
   "noprefix": [
     "Ohne Prefix",
-    "Wer Befehle tippen darf, ohne das Prefix davorzusetzen."
+    "Bestimme, wer Befehle ohne Präfix verwenden darf.",
+    "Choose who can use commands without a prefix.",
   ],
   "notify": [
     "Benachrichtigungen",
-    "Rolle pingen bei neuem Video oder Stream."
+    "Wähle, wo der Bot neue Videos und Livestreams ankündigt und wen er erwähnt.",
+    "Choose where to announce new videos and streams and whom to notify.",
   ],
   "reactionroles": [
     "Reaktions-Rollen",
-    "Auf ein Emoji klicken, Rolle bekommen."
+    "Verknüpfe Emojis mit Rollen, die Mitglieder selbst auswählen können.",
+    "Link emojis to roles that members can select for themselves.",
   ],
   "settings": [
     "Einstellungen",
-    "Passe Präfix, Berechtigungen und das Bot-Verhalten auf deinem Server an."
+    "Passe Befehle, Berechtigungen und das Verhalten des Bots an.",
+    "Customize commands, permissions and bot behavior.",
   ],
   "speedrun": [
     "Speedrun",
-    "Server in einem Durchlauf aufsetzen – beide Bots arbeiten zusammen."
+    "Richte den Server mit beiden Bots Schritt für Schritt ein.",
+    "Set up your server with both bots, one step at a time.",
   ],
   "sticky": [
     "Sticky-Nachricht",
-    "Gestalte Sticky-Nachrichten mit Text, Embed oder Components v2 und verwalte ihre Aktualisierung."
+    "Wähle die Nachricht, die im Kanal unten bleibt, und wann sie erneut erscheint.",
+    "Choose which message stays at the bottom of the channel and when to repost it.",
   ],
   "supportqueue": [
     "Support-Warteraum",
-    "Öffnungszeiten, passende Audiospuren und ein klarer Überblick für dein Support-Team."
+    "Richte deinen Empfang ein und sieh, wer gerade auf Hilfe wartet.",
+    "Set up your waiting room and see who needs help.",
   ],
-  "activity-check": ["Aktivitäts-Check", "Teamaktivität bestätigen lassen, Antworten verfolgen und übersichtlich auswerten."],
-  "shifts": ["Schichtsystem", "Dienstzeiten, Pausen, Wochenarchive und Teamstatistiken – mit deinem bestehenden Schichtpanel."],
-  "ai-chat": ["KI-Chat", "Lege fest, wo CloudTIX antwortet und wie Gespräche und Spam-Schutz funktionieren."],
+  "activity-check": [
+    "Aktivitäts-Check",
+    "Fordere eine Rückmeldung vom Team an und sieh, wer schon geantwortet hat.",
+    "Ask your team to check in and see who has responded.",
+  ],
+  "shifts": [
+    "Schichtsystem",
+    "Verwalte Dienstzeiten und Pausen und sieh dir die Wochenberichte an.",
+    "Manage shifts and breaks and review weekly reports.",
+  ],
+  "ai-chat": [
+    "KI-Chat",
+    "Wähle den Chatkanal und lege fest, welche Quellen die KI nutzen darf.",
+    "Choose the chat channel and which sources the AI can use.",
+  ],
   "teamlist": [
     "Teamliste",
-    "Wer im Team ist, nach Rollen geordnet – im Kanal sichtbar und immer aktuell."
+    "Ordne dein Team nach Rollen und veröffentliche die Liste in einem Kanal.",
+    "Group your team by role and publish the list in a channel.",
   ],
   "teamupdate": [
     "Team-Update",
-    "Beförderungen, Rückstufungen, Ausschlüsse und Verwarnungen – Rollen umstecken und ankündigen in einem Zug."
+    "Richte Rollenwechsel und Nachrichten für Änderungen im Team ein.",
+    "Set up role changes and announcements for team updates.",
   ],
   "template-upload": [
     "Vorlage hochladen",
-    "Diesen Server einlesen und als Vorlage teilen – Kanäle, Rollen, Rechte und Dashboard-Einstellungen."
+    "Prüfe vor dem Teilen, welche Kanäle, Rollen und Rechte die Vorlage enthält.",
+    "Review the channels, roles and permissions in the template before sharing it.",
   ],
   "templates": [
     "Community-Vorlagen",
-    "Fertige Server-Aufbauten von anderen – ansehen, auswählen, übernehmen."
+    "Vergleiche Vorlagen und entscheide, was du auf deinen Server übernimmst.",
+    "Compare templates and choose what to apply to your server.",
   ],
   "tracking": [
     "Einladungs-Tracking",
-    "Bestimme, wohin CloudTIX Informationen zu neuen Einladungen protokolliert."
+    "Wähle den Kanal für neue Einladungen und Beitritte.",
+    "Choose where to log new invites and joins.",
   ],
   "vanityroles": [
     "Vanity-Rollen",
-    "Eine Rolle für alle, die den Server in ihrem Status bewerben."
+    "Vergib eine Rolle, wenn Mitglieder deinen Server in ihrem Status erwähnen.",
+    "Give members a role when they feature your server in their status.",
   ],
   "welcome": [
     "Begrüßung",
-    "Was neue Mitglieder als Erstes zu sehen bekommen."
+    "Gestalte die Begrüßung und wähle den Kanal für neue Mitglieder.",
+    "Write a welcome message and choose a channel for new members.",
   ]
 };

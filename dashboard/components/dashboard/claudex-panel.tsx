@@ -1,4 +1,5 @@
 "use client";
+import { WebsiteSelect } from "@/components/ui/website-select";
 import { DashboardHeadingContent } from "./dashboard-page-header";
 import { DashboardToggle } from "@/components/ui/dashboard-toggle";
 
@@ -8,7 +9,7 @@ import { BrainCircuit, Check, FileText, LockKeyhole, MessageSquare, Plus, Refres
 import { api } from "@/lib/api";
 import { useLanguage } from "@/lib/i18n/LanguageContext";
 import type { ClaudexConfig, ClaudexState } from "@/lib/claudex";
-import { useSaveGuard } from "./save-bar";
+import { SettingsFormActions } from "./settings-form-actions";
 import styles from "./claudex.module.css";
 
 export function ClaudexPanel({ guildId }: { guildId: string }) {
@@ -27,11 +28,12 @@ export function ClaudexPanel({ guildId }: { guildId: string }) {
   const [feedback, setFeedback] = useState("");
   const [amount, setAmount] = useState(1000);
   const file = useRef<HTMLInputElement>(null);
+  const [fileName, setFileName] = useState("");
   const close = useRef<HTMLButtonElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const alive = useRef(true);
   const mutating = useRef(false);
-  useSaveGuard(draft && saved && JSON.stringify(draft) !== JSON.stringify(saved) ? 1 : 0, "claudex-save");
+  const dirty = Boolean(draft && saved && JSON.stringify(draft) !== JSON.stringify(saved));
 
   useEffect(() => {
     alive.current = true;
@@ -86,6 +88,7 @@ export function ClaudexPanel({ guildId }: { guildId: string }) {
     for (const byte of bytes) binary += String.fromCharCode(byte);
     await mutate(() => api.addClaudexSource(guildId, { kind: "file", filename: selected.name, data: btoa(binary) }));
     if (file.current) file.current.value = "";
+    setFileName("");
   }
 
   if (!state || !draft) return <section className={styles.page}><div className={styles.loading}>{error || t("Claudex wird geladen …", "Loading Claudex …")}<div className={styles.actions}><button className={styles.secondary} onClick={() => setRevision(v => v + 1)}><RefreshCw size={15}/>{t("Erneut laden", "Try again")}</button></div></div></section>;
@@ -107,20 +110,38 @@ export function ClaudexPanel({ guildId }: { guildId: string }) {
             {!state.module_enabled && state.premium && <div className={styles.warning}>{t("Das Modul KI-Chat ist ausgeschaltet. Aktiviere es in der Modulübersicht, damit Claudex antwortet.", "The AI Chat module is off. Enable it in the module overview so Claudex can respond.")}</div>}
             {!state.provider_configured && state.premium && <div className={styles.warning}>{t("Der KI-Dienst ist noch nicht betriebsbereit. Bitte wende dich an den CloudTIX-Support.", "The AI service is not ready yet. Please contact CloudTIX support.")}</div>}
             {draft.stopped_reason && <div className={styles.warning}>{draft.stopped_reason === "slowmode_abuse" ? t("Claudex wurde wegen wiederholter Slowmode-Änderungen gestoppt. Wähle einen neuen Kanal und bestätige die Regel erneut.", "Claudex stopped after repeated slowmode changes. Choose a new channel and confirm the rule again.") : t("Bitte bestätige die neuen Kanalregeln, um Claudex zu aktivieren.", "Please confirm the new channel rules to activate Claudex.")}</div>}
-            <label>{t("Textkanal", "Text channel")}<select value={draft.channel_id || ""} onChange={e => {patch("channel_id", e.target.value || null);patch("deletion_ack",false);}} disabled={busy}><option value="">{t("Kanal auswählen", "Choose a channel")}</option>{state.channels.map(channel => <option key={channel.id} value={channel.id}># {channel.name}</option>)}</select></label>
+            <label>{t("Textkanal", "Text channel")}<WebsiteSelect value={draft.channel_id || ""} onChange={e => {patch("channel_id", e.target.value || null);patch("deletion_ack",false);}} disabled={busy}><option value="">{t("Kanal auswählen", "Choose a channel")}</option>{state.channels.map(channel => <option key={channel.id} translate="no" value={channel.id}># {channel.name}</option>)}</WebsiteSelect></label>
             <label className={styles.toggle}><DashboardToggle checked={draft.enabled} onChange={e => patch("enabled", e.target.checked)} disabled={busy}/><span>{t("KI-Chat aktivieren", "Enable AI chat")}<small className={styles.muted} style={{display:"block"}}>{t("Mindestens 5 Sekunden Slowmode, automatisch wiederhergestellt.", "Minimum 5-second slowmode, restored automatically.")}</small></span></label>
-            <div className={styles.pair}><label>{t("Persönlichkeit", "Personality")}<select value={draft.personality_mode} onChange={e => patch("personality_mode", e.target.value as ClaudexConfig["personality_mode"])} disabled={busy}><option value="neutral">{t("Neutral · natürlich und sachlich", "Neutral · natural and factual")}</option>{conversationReady && <><option value="friendly">{t("Freundlich · warm und hilfsbereit", "Friendly · warm and helpful")}</option><option value="casual">{t("Locker · direkt und entspannt", "Casual · direct and relaxed")}</option><option value="bavarian">{t("Bayerisch · a bisserl Dialekt", "Bavarian · a touch of dialect")}</option><option value="austrian">{t("Österreichisch · Servus und passt", "Austrian · Servus and passt")}</option><option value="swiss">{t("Schweizerdeutsch · Grüezi", "Swiss German · Grüezi")}</option><option value="berlin">{t("Berlinerisch · locker und freundlich", "Berlin dialect · casual and friendly")}</option></>}<option value="custom">{t("Eigener Gesprächsstil", "Custom conversational style")}</option></select></label><label>{t("Antwortlänge", "Response length")}<select value={draft.response_length} onChange={e => patch("response_length", e.target.value as ClaudexConfig["response_length"])} disabled={busy}><option value="short">{t(conversationReady ? "Kurz · Standard, 1–3 Sätze" : "Kurz", conversationReady ? "Short · default, 1–3 sentences" : "Short")}</option><option value="normal">{t("Etwas ausführlicher", "A little more detail")}</option></select></label></div>
+            <div className={styles.pair}><label>{t("Persönlichkeit", "Personality")}<WebsiteSelect value={draft.personality_mode} onChange={e => patch("personality_mode", e.target.value as ClaudexConfig["personality_mode"])} disabled={busy}><option value="neutral">{t("Neutral · natürlich und sachlich", "Neutral · natural and factual")}</option>{conversationReady && <><option value="friendly">{t("Freundlich · warm und hilfsbereit", "Friendly · warm and helpful")}</option><option value="casual">{t("Locker · direkt und entspannt", "Casual · direct and relaxed")}</option><option value="bavarian">{t("Bayerisch · a bisserl Dialekt", "Bavarian · a touch of dialect")}</option><option value="austrian">{t("Österreichisch · Servus und passt", "Austrian · Servus and passt")}</option><option value="swiss">{t("Schweizerdeutsch · Grüezi", "Swiss German · Grüezi")}</option><option value="berlin">{t("Berlinerisch · locker und freundlich", "Berlin dialect · casual and friendly")}</option></>}<option value="custom">{t("Eigener Gesprächsstil", "Custom conversational style")}</option></WebsiteSelect></label><label>{t("Antwortlänge", "Response length")}<WebsiteSelect value={draft.response_length} onChange={e => patch("response_length", e.target.value as ClaudexConfig["response_length"])} disabled={busy}><option value="short">{t(conversationReady ? "Kurz · Standard, 1–3 Sätze" : "Kurz", conversationReady ? "Short · default, 1–3 sentences" : "Short")}</option><option value="normal">{t("Etwas ausführlicher", "A little more detail")}</option></WebsiteSelect></label></div>
             <p className={styles.muted}>{conversationReady ? t("Antwortet automatisch in der Sprache der aktuellen Nachricht. Kurze Rückfragen übernehmen die Sprache des bisherigen eigenen Gesprächs. Dialekte gelten für deutsche Antworten.", "Automatically matches the language of the current message. Short follow-ups use the language of that user's conversation. Dialects apply to German answers.") : t("Aktualisiere den Main-Bot für neue Persönlichkeiten, kurze Standardantworten und automatische Sprache.", "Update the main bot for new personalities, short default replies and automatic language matching.")}</p>
             {draft.personality_mode === "custom" && <label>{t("Beschreibe den Gesprächsstil", "Describe the conversational style")}<textarea maxLength={1200} value={draft.personality} onChange={e => patch("personality", e.target.value)} disabled={busy} placeholder={t("Zum Beispiel: freundlich, ruhig und mit kurzen Beispielen.", "For example: friendly, calm and with short examples.")}/><small className={styles.muted}>{t("Der Stil ändert weder Identität noch Sicherheitsregeln.", "Style changes never override identity or safety rules.")} {draft.personality.length}/1200</small></label>}
             <label>{t("Aktuelle Gesprächspaare pro Person", "Recent conversation pairs per person")}<input type="number" min={0} max={10} value={draft.history_pairs} disabled={busy} onChange={e => patch("history_pairs", Number(e.target.value))}/><small className={styles.muted}>{conversationReady ? t("0 = kein Kontext. Sonst liest Claudex die letzten Gesprächsrunden und passende frühere eigene Nachrichten erneut. Höchstens 40 Gesprächspaare, jeweils maximal 24 Stunden, getrennt nach Server, Kanal und Nutzer-ID. /chat-clear löscht den eigenen Kontext sofort.", "0 = no context. Otherwise Claudex rereads recent turns and relevant earlier messages from the same user. Up to 40 conversation pairs, each kept for at most 24 hours, separated by server, channel and user ID. /chat-clear clears your context immediately.") : t("0 = kein Verlauf. Sonst höchstens 7 Tage, getrennt nach Server, Kanal und Nutzer. /chat-clear löscht den eigenen Verlauf.", "0 = no history. Otherwise up to 7 days, separated by server, channel and user. /chat-clear deletes your history.")}</small></label>
             <label className={styles.toggle}><DashboardToggle checked={draft.commands_enabled} onChange={e => patch("commands_enabled",e.target.checked)} disabled={busy}/>{t("Zusätzlich /chat und ai ask im gewählten Kanal erlauben", "Also allow /chat and ai ask in the selected channel")}</label>
             <div className={styles.warning}><label className={styles.toggle} style={{marginTop:0}}><DashboardToggle checked={draft.deletion_ack} onChange={e => patch("deletion_ack",e.target.checked)} disabled={busy}/><span>{deletionRule}</span></label></div>
-            <div className={styles.actions}><button className={styles.button} disabled={busy || draft.enabled && (!draft.channel_id || !draft.deletion_ack)} onClick={() => void mutate(() => api.saveClaudex(guildId,draft),true)}>{busy ? t("Bitte warten …", "Please wait …") : t("Einstellungen speichern", "Save settings")}</button><span className={styles.muted}>{t("1 zugestellte Antwort = 1 Credit", "1 delivered answer = 1 credit")}</span></div>
+            <p className={styles.muted}>{t("Eine zugestellte Antwort kostet einen Credit.", "Each delivered reply costs one credit.")}</p>
+            <SettingsFormActions dirty={dirty} busy={busy} allowRepeat
+              blocked={draft.enabled && (!draft.channel_id || !draft.deletion_ack)
+                ? t("Wähle einen Kanal und bestätige die Kanalregeln.", "Select a channel and confirm the channel rules.") : ""}
+              onSave={() => void mutate(() => api.saveClaudex(guildId, draft), true)}
+              onDiscard={() => { if (saved) setDraft(saved); setSuccess(""); }} />
           </section>
           <section className={styles.card}><h2><FileText size={19}/>{t("Wissen für deinen Server", "Knowledge for your server")}</h2><p className={styles.muted}>{t("Bis zu 5 Quellen · zusammen 60.000 Textzeichen. Nur Text wird übernommen. Keine Bilder, Zugangsdaten oder ausführbaren Inhalte.", "Up to 5 sources · 60,000 text characters in total. Only text is extracted. No images, credentials or executable content.")}</p>
             {state.sources.map(source => <div className={styles.source} key={source.id}><span>{source.title}<small>{source.kind === "url" ? "HTTPS" : t("Datei", "File")} · {format(source.characters)} {t("Zeichen", "characters")}</small></span><button type="button" className={styles.secondary} aria-label={`${t("Entfernen", "Remove")}: ${source.title}`} disabled={busy} onClick={() => void mutate(() => api.removeClaudexSource(guildId,source.id))}><Trash2 size={15}/></button></div>)}
             <form onSubmit={e => {e.preventDefault();void mutate(() => api.addClaudexSource(guildId,{kind:"url",url}));}}><label>{t("Öffentliche HTTPS-Webseite", "Public HTTPS webpage")}<input type="url" required maxLength={2048} value={url} disabled={busy} onChange={e => setUrl(e.target.value)} placeholder="https://example.com/community"/></label><div className={styles.actions}><button className={styles.secondary} disabled={busy || !url || state.sources.length >= 5}><Plus size={15}/>{t("Webseite hinzufügen", "Add webpage")}</button></div></form>
-            <div className={styles.rule}/><label>{t("Wissensdatei hochladen", "Upload knowledge file")}<input ref={file} type="file" accept=".txt,.md,.csv,.pdf" className={styles.file} disabled={busy || state.sources.length >= 5}/><small className={styles.muted}>TXT, MD, CSV, PDF · 256 KiB · {t("20.000 Zeichen pro Quelle, PDF bis 20 Seiten", "20,000 characters per source, PDFs up to 20 pages")}</small></label><div className={styles.actions}><button className={styles.secondary} disabled={busy || state.sources.length >= 5} onClick={() => void upload()}><Plus size={15}/>{t("Datei hinzufügen", "Add file")}</button></div>
+            <div className={styles.rule} />
+            <div className="space-y-3">
+              <h3>{t("Wissensdatei hochladen", "Upload knowledge file")}</h3>
+              <input ref={file} type="file" accept=".txt,.md,.csv,.pdf" hidden
+                disabled={busy || state.sources.length >= 5} onChange={event => setFileName(event.target.files?.[0]?.name || "")} />
+              <div className={styles.actions}>
+                <button type="button" className={styles.secondary} disabled={busy || state.sources.length >= 5}
+                  onClick={() => file.current?.click()}>{t("Datei auswählen", "Choose file")}</button>
+                <span data-no-translate>{fileName || t("Keine Datei ausgewählt", "No file selected")}</span>
+              </div>
+              <p className={styles.muted}>TXT, MD, CSV, PDF · 256 KiB · {t("20.000 Zeichen pro Quelle, PDF bis 20 Seiten", "20,000 characters per source, PDFs up to 20 pages")}</p>
+              <button type="button" className={styles.secondary} disabled={!fileName || busy || state.sources.length >= 5}
+                onClick={() => void upload()}><Plus size={15}/>{t("Datei hinzufügen", "Add file")}</button>
+            </div>
           </section>
           <section className={styles.card}><h2><ShieldCheck size={19}/>{t("Klare Grenzen", "Clear boundaries")}</h2><p className={styles.muted} style={{marginBottom:0}}>{t("Claudex KI führt normale Textgespräche. Keine Bilder, Videos, Dateien, Programmierung oder schädlichen Inhalte. Quellen und Gesprächsverläufe sind nur für diesen Server. Anfragen werden an den KI-Dienst übertragen; Secrets und interner CloudTIX-Code sind keine Wissensquelle.", "Claudex KI provides ordinary text conversations. No images, videos, files, programming or harmful content. Sources and history belong to this server only. Requests are sent to the AI service; credentials and internal CloudTIX code are never knowledge sources.")}</p></section>
         </div>

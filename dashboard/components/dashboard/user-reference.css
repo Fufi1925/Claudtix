@@ -7,7 +7,8 @@
 .ct-user-dashboard.ct-user-dashboard {
   --user-page:#131314; --user-sidebar:#0e0e0f; --user-card:#1b1b1d; --user-raised:#262628;
   --user-line:#303033; --user-text:#efeff1; --user-secondary:#b2b2b9; --user-muted:#96969f;
-  --user-chart-accent:#8dcdb1; --user-radius:18px;
+  --user-chart-accent:#a8bee6; --user-radius:18px;
+  --user-control-line:#49494f; --user-focus:#adccfb; --user-warning:#efbf76; --user-danger:#ff9e9e;
   --user-font:"CloudTIX Workspace",ui-sans-serif,system-ui,sans-serif;
   --user-mono:"CloudTIX Workspace Mono",ui-monospace,monospace;
   font-family:var(--user-font); font-weight:400; -webkit-font-smoothing:antialiased;
@@ -16,13 +17,14 @@
 html[data-theme="light"] .ct-user-dashboard.ct-user-dashboard:not([data-theme-fixed]) {
   --user-page:#f6f6f7; --user-sidebar:#eeeef0; --user-card:#fff; --user-raised:#e8e8ec;
   --user-line:#d9d9df; --user-text:#202023; --user-secondary:#53535c; --user-muted:#62626d;
-  --user-chart-accent:#297858;
+  --user-chart-accent:#385e91;
+  --user-control-line:#bfc0c8; --user-focus:#295b9b; --user-warning:#82520d; --user-danger:#ae3434;
 }
 .ct-user-dashboard.ct-user-dashboard.ct-user-dashboard :is(.cloudtix-workspace-main,.mono-main) h1 {
-  font-family:var(--user-font); font-size:clamp(30px,2.8vw,40px); font-weight:450;
+  font-family:var(--user-font); font-size:clamp(1.875rem,3vw,2.5rem); font-weight:600;
   line-height:1.14; letter-spacing:-.035em; text-wrap:balance;
 }
-.ct-user-dashboard.ct-user-dashboard :is(.cloudtix-workspace-main,.mono-main) :is(h2,h3) { font-family:var(--user-font); font-weight:500; }
+.ct-user-dashboard.ct-user-dashboard :is(.cloudtix-workspace-main,.mono-main) :is(h2,h3) { font-family:var(--user-font); font-weight:570; }
 .ct-user-dashboard.ct-user-dashboard :is(input,textarea,select,button):not([data-discord-preview],[data-discord-preview] *) { font-family:inherit; }
 .ct-user-dashboard.ct-user-dashboard .ct-tab-heading { align-items:center; padding-bottom:24px; margin-bottom:28px; border-bottom-color:var(--user-line); }
 .ct-user-dashboard.ct-user-dashboard .ct-tab-description { font-size:14px; line-height:1.65; max-width:68ch; color:var(--user-secondary); }
@@ -34,7 +36,6 @@ html[data-theme="light"] .ct-user-dashboard.ct-user-dashboard:not([data-theme-fi
 .ct-user-dashboard.ct-user-dashboard :is(.cloudtix-workspace-main,.mono-main) th { font-family:var(--user-font); }
 .ct-user-dashboard.ct-user-dashboard :is(.cloudtix-workspace-main,.mono-main) :is(td,time,.tabular-nums):not([data-discord-preview],[data-discord-preview] *) { font-variant-numeric:tabular-nums; }
 .ct-user-dashboard.ct-user-dashboard :is(.cloudtix-settings-details dd,.ct-chart-point-value,.ct-activity-type-list strong,.ct-activity-type-list small,.ct-command-ranking > div > span) { font-family:var(--user-mono); font-variant-numeric:tabular-nums; }
-.ct-user-dashboard.ct-user-dashboard :is(.cloudtix-workspace-main,.mono-main) :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]),textarea,select,[data-website-select-trigger]) { border-radius:10px; }
 .ct-user-dashboard.ct-user-dashboard :is(.cloudtix-workspace-action,.ct-tab-primary-button) { border-radius:10px; min-height:40px; font-size:14px; }
 
 /* Navigation: aligned control heights and a clear active surface. */

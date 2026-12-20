@@ -143,7 +143,7 @@ export function AutomodStatus({ guildId }: { guildId: string }) {
             Keine Regeln im Live-Status vorhanden.
           </p>
         )}
-        <div className="cloudtix-settings-details">
+        <dl className="cloudtix-settings-details">
           <div>
             <dt>Ausgenommene Rollen</dt>
             <dd>{data.ignored_roles.length}</dd>
@@ -158,7 +158,7 @@ export function AutomodStatus({ guildId }: { guildId: string }) {
               <dd>#{data.log_channel}</dd>
             </div>
           )}
-        </div>
+        </dl>
         <p className="cloudtix-security-note">{data.live}</p>
       </SecurityCard>
     </div>

@@ -70,6 +70,7 @@ const ACTIONS = [
   {
     key: "uprank",
     label: "Beförderung",
+    english: "Promotion",
     command: "/uprank",
     icon: ArrowUpCircle,
     tone: "text-emerald-400",
@@ -78,6 +79,7 @@ const ACTIONS = [
   {
     key: "downrank",
     label: "Rückstufung",
+    english: "Demotion",
     command: "/downrank",
     icon: ArrowDownCircle,
     tone: "text-amber-400",
@@ -86,6 +88,7 @@ const ACTIONS = [
   {
     key: "kick",
     label: "Team-Ausschluss",
+    english: "Team removal",
     command: "/teamkick",
     icon: UserMinus,
     tone: "text-red-400",
@@ -94,6 +97,7 @@ const ACTIONS = [
   {
     key: "warn",
     label: "Verwarnung",
+    english: "Warning",
     command: "/teamwarn",
     icon: ShieldAlert,
     tone: "text-orange-400",
@@ -102,6 +106,7 @@ const ACTIONS = [
   {
     key: "join",
     label: "Aufnahme",
+    english: "New team member",
     command: "/teamanfang",
     icon: UserPlus,
     tone: "text-blue-400",
@@ -158,17 +163,20 @@ function ArtworkField({ value, label, onChange, onReading }: {
   value: Artwork; label: string; onChange: (value: Artwork) => void; onReading: (busy: boolean) => void;
 }) {
   const reader = useRef<FileReader | null>(null);
+  const imageField = useRef<HTMLInputElement>(null);
   const [reading, setReading] = useState(false);
   useEffect(() => () => { if (reader.current?.readyState === FileReader.LOADING) reader.current.abort(); }, []);
   return <Field label={label}>
     <div className="space-y-2">
-      <WebsiteSelect className={INPUT} value={value.source || "none"} disabled={reading}
+      <WebsiteSelect aria-label={label} className={INPUT} value={value.source || "none"} disabled={reading}
         onChange={event => onChange({ ...value, source: event.target.value as Artwork["source"] })}>
         <option value="none">Ohne Bild</option><option value="upload">Datei hochladen</option><option value="url">Bildlink</option>
       </WebsiteSelect>
       {value.source === "upload" && <>
-        <input type="file" aria-label={label} accept="image/png,image/jpeg,image/gif,image/webp"
-          className={cn(INPUT, "file:mr-3 file:rounded-md file:border-0 file:bg-white/10 file:px-3 file:py-1 file:text-white")}
+        <button type="button" disabled={reading} className="cloudtix-workspace-action is-secondary" onClick={() => imageField.current?.click()}>
+          {reading ? artworkText("Bild wird geladen …", "Loading image…") : artworkText("Bild auswählen", "Choose image")}
+        </button>
+        <input ref={imageField} type="file" hidden aria-label={label} accept="image/png,image/jpeg,image/gif,image/webp"
           disabled={reading} onChange={event => {
             const file = event.target.files?.[0]; event.target.value = "";
             if (!file) return;
@@ -199,8 +207,8 @@ function ArtworkField({ value, label, onChange, onReading }: {
 }
 
 export function TeamUpdatePanel({ guildId }: { guildId: string }) {
-  useWebsiteLocale();
   const { language } = useLanguage();
+  const en = language === "en";
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState("");
   const [settings, setSettings] = useState<any>(null);
@@ -381,7 +389,7 @@ export function TeamUpdatePanel({ guildId }: { guildId: string }) {
             <UserCog className="h-4 w-4 text-primary" />
           </div>
           <div className="min-w-0 flex-1">
-            <h3 className="font-bold text-white">Befehle und Aktivität</h3>
+            <h2 className="font-bold text-white">{en ? "Commands and activity" : "Befehle und Aktivität"}</h2>
             <p className="text-[12px] text-slate-500 mt-0.5">
               {on ? (
                 <>
@@ -454,10 +462,10 @@ export function TeamUpdatePanel({ guildId }: { guildId: string }) {
       {/* ── Kanäle ────────────────────────────────────────── */}
       <div className={cn(CARD, "space-y-4")}>
         <div>
-          <h3 className="font-bold text-white flex items-center gap-2">
+          <h2 className="font-bold text-white flex items-center gap-2">
             <Hash className="h-4 w-4 text-primary" />
             Wohin die Ankündigungen gehen
-          </h3>
+          </h2>
           <p className="text-[12px] text-slate-500 mt-0.5">
             Ein Kanal für alles — und wenn eine Aktion woanders hin soll,
             bekommt sie ihren eigenen. Ohne Kanal werden die Rollen
@@ -482,7 +490,7 @@ export function TeamUpdatePanel({ guildId }: { guildId: string }) {
           {ACTIONS.map((action) => (
             <Field
               key={action.key}
-              label={`${action.label} — eigener Kanal`}
+              label={en ? action.english + " — separate channel" : action.label + " — eigener Kanal"}
               hint={
                 settings?.[`${action.key}_channel_id`]
                   ? undefined
@@ -506,10 +514,10 @@ export function TeamUpdatePanel({ guildId }: { guildId: string }) {
       {/* ── Wer und wo ────────────────────────────────────── */}
       <div className={cn(CARD, "space-y-4")}>
         <div>
-          <h3 className="font-bold text-white flex items-center gap-2">
+          <h2 className="font-bold text-white flex items-center gap-2">
             <Users className="h-4 w-4 text-primary" />
             Wer die Befehle benutzen darf — und wo
-          </h3>
+          </h2>
         </div>
 
         <Field
@@ -596,10 +604,10 @@ export function TeamUpdatePanel({ guildId }: { guildId: string }) {
       {/* ── Verwarnungs-Automatik ─────────────────────────── */}
       <div className={cn(CARD, "space-y-4")}>
         <div>
-          <h3 className="font-bold text-white flex items-center gap-2">
+          <h2 className="font-bold text-white flex items-center gap-2">
             <ShieldAlert className="h-4 w-4 text-orange-400" />
             Was nach zu vielen Verwarnungen passiert
-          </h3>
+          </h2>
           <p className="text-[12px] text-slate-500 mt-0.5">
             Standard ist: nichts. <code>/teamwarn</code> schreibt in die
             Akte und schickt eine DM, mehr nicht.
@@ -612,6 +620,7 @@ export function TeamUpdatePanel({ guildId }: { guildId: string }) {
             hint="0 heißt: die Automatik ist aus."
           >
             <input
+              aria-label="Ab wie vielen Verwarnungen"
               type="number"
               min={0}
               max={50}
@@ -625,6 +634,7 @@ export function TeamUpdatePanel({ guildId }: { guildId: string }) {
 
           <Field label="Und dann">
             <WebsiteSelect
+              aria-label={en ? "Action when the limit is reached" : "Aktion bei Erreichen der Grenze"}
               value={settings?.warn_action || "none"}
               onChange={(e) => patch({ warn_action: e.target.value })}
               className={INPUT}
@@ -655,6 +665,7 @@ export function TeamUpdatePanel({ guildId }: { guildId: string }) {
           hint="0 heißt: sie gelten für immer. Verfallene bleiben in der Akte, zählen aber nicht mehr mit."
         >
           <input
+            aria-label="Verwarnungen verfallen nach (Tagen)"
             type="number"
             min={0}
             max={3650}
@@ -685,10 +696,10 @@ export function TeamUpdatePanel({ guildId }: { guildId: string }) {
       {/* ── Bewerbungen ───────────────────────────────────── */}
       <div className={cn(CARD, "space-y-4")}>
         <div>
-          <h3 className="font-bold text-white flex items-center gap-2">
+          <h2 className="font-bold text-white flex items-center gap-2">
             <UserPlus className="h-4 w-4 text-blue-400" />
             Angenommene Bewerbung = neu im Team
-          </h3>
+          </h2>
         </div>
 
         <div className={SUB}>
@@ -717,10 +728,10 @@ export function TeamUpdatePanel({ guildId }: { guildId: string }) {
       <div className={cn(CARD, "space-y-4")}>
         <div className="flex items-start gap-3 flex-wrap">
           <div className="min-w-0 flex-1">
-            <h3 className="font-bold text-white flex items-center gap-2">
+            <h2 className="font-bold text-white flex items-center gap-2">
               <MessageSquare className="h-4 w-4 text-primary" />
               Text der Ankündigung
-            </h3>
+            </h2>
             <p className="text-[12px] text-slate-500 mt-0.5">
               Für{" "}
               <span className="text-slate-300">
@@ -816,7 +827,7 @@ export function TeamUpdatePanel({ guildId }: { guildId: string }) {
         {preview?.action === openAction && draft && (
           <div className="space-y-4 border-t border-white/10 pt-5">
             <div className="flex items-center justify-between gap-3" data-no-translate>
-              <h4 className="flex items-center gap-2 text-sm font-semibold text-white"><Eye size={16} />{language === "de" ? "Live-Vorschau" : "Live preview"}</h4>
+              <h3 className="flex items-center gap-2 text-sm font-semibold text-white"><Eye size={16} />{language === "de" ? "Live-Vorschau" : "Live preview"}</h3>
               <span className="rounded-full border border-white/10 px-3 py-1 text-[10px] text-slate-400">{drafts[openAction] ? (language === "de" ? "Ungespeicherter Entwurf" : "Unsaved draft") : (language === "de" ? "Gespeicherte Vorlage" : "Saved template")}</span>
             </div>
             <div className="grid min-w-0 gap-5 xl:grid-cols-2">
@@ -854,10 +865,10 @@ export function TeamUpdatePanel({ guildId }: { guildId: string }) {
       {/* ── Akte ──────────────────────────────────────────── */}
       <div className={cn(CARD, "space-y-4")}>
         <div>
-          <h3 className="font-bold text-white flex items-center gap-2">
+          <h2 className="font-bold text-white flex items-center gap-2">
             <Clock className="h-4 w-4 text-primary" />
             Team und Verlauf
-          </h3>
+          </h2>
         </div>
 
         <div className="flex flex-wrap gap-2">

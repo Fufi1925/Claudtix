@@ -32,7 +32,7 @@ interface Settings {
 }
 
 export function HoneypotPanel({ guildId }: { guildId: string }) {
-  useWebsiteLocale();
+  const en = useWebsiteLocale() === "en-GB";
   const [data, setData] = useState<Settings | null>(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -74,8 +74,8 @@ export function HoneypotPanel({ guildId }: { guildId: string }) {
   return <div className="space-y-5">
     <section className={card}>
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <div className="flex items-center gap-3"><span className="grid h-11 w-11 place-items-center rounded-xl bg-emerald-400/10"><ShieldCheck className="h-5 w-5 text-emerald-300" /></span>
-          <div><h3 className="font-semibold text-white">Schutz aktiv</h3><p className="mt-1 text-sm text-slate-400">#{data.channel_name || "Kanal fehlt"} · {Number(data.kicks || 0).toLocaleString(websiteLocale())} erfolgreiche Softbans</p></div>
+        <div className="flex items-center gap-3"><span className="grid h-11 w-11 place-items-center rounded-xl bg-[var(--user-raised)]"><ShieldCheck className="h-5 w-5 text-[color:var(--user-text)]" /></span>
+          <div><h2 className="font-semibold text-white">Schutz aktiv</h2><p className="mt-1 text-sm text-slate-400">#{data.channel_name || "Kanal fehlt"} · {Number(data.kicks || 0).toLocaleString(websiteLocale())} erfolgreiche Softbans</p></div>
         </div>
         <div className="flex gap-2"><button onClick={load} disabled={busy || dirty} className={action} aria-label="Statistik aktualisieren"><RefreshCw className="h-4 w-4" /></button>
           <button disabled={busy || dirty} className={action} onClick={() => run(() => api.honeypotResend(guildId), "Panel aktualisiert.")}><Send className="h-4 w-4" />Panel erneuern</button></div>
@@ -83,11 +83,11 @@ export function HoneypotPanel({ guildId }: { guildId: string }) {
       {(data.permissions.detail || data.channel_missing) && <div role="status" className="mt-4 flex gap-2 rounded-xl border border-amber-400/20 bg-amber-400/5 p-3 text-sm text-amber-200"><AlertTriangle className="h-5 w-5 shrink-0" /><span>{data.permissions.detail || "Der Köder-Kanal wurde gelöscht. Mit „Panel erneuern“ wird er wiederhergestellt."}</span></div>}
     </section>
 
-    <ModerationTabs value={view} onChange={setView} items={[["setup", "Einrichtung"], ["exceptions", "Ausnahmen"], ["panel", "Discord-Panel"]]} label="Honeypot-Bereiche" />
+    <ModerationTabs value={view} onChange={setView} items={[["setup", en ? "Setup" : "Einrichtung"], ["exceptions", "Ausnahmen"], ["panel", "Discord-Panel"]]} label="Honeypot-Bereiche" />
     <div hidden={view !== "setup"}>
-    <fieldset disabled={busy} className="grid gap-5 lg:grid-cols-2 disabled:opacity-60">
-      <section className={card}><h3 className="flex items-center gap-2 font-semibold text-white"><MessageSquare className="h-4 w-4 text-blue-300" />Köder-Kanal</h3>
-        <p className="mt-2 text-sm leading-relaxed text-slate-400">Automatisch steht der Kanal ganz oben. Ein eigener Kanal bleibt an seiner bisherigen Position.</p>
+    <fieldset disabled={busy} className="grid min-w-0 grid-cols-1 gap-5 lg:grid-cols-2 disabled:opacity-60">
+      <section className={card}><h2 className="flex items-center gap-2 font-semibold text-white"><MessageSquare className="h-4 w-4 text-blue-300" />Köder-Kanal</h2>
+        <p className="mt-2 text-sm leading-relaxed text-slate-400">{en ? "New decoy channels appear at the top. Existing channels stay in place." : "Neue Köderkanäle erscheinen ganz oben. Bestehende Kanäle bleiben an ihrem Platz."}</p>
         <label className="mt-5 block text-sm text-slate-300" htmlFor="honeypot-channel">Kanal auswählen</label>
         <WebsiteSelect id="honeypot-channel" value={channel} onChange={event => setChannel(event.target.value)} className={field}>
           <option value="">Automatisch: #D0NT-S3NT-H3R3</option>
@@ -95,7 +95,7 @@ export function HoneypotPanel({ guildId }: { guildId: string }) {
         </WebsiteSelect>
         <p className="mt-3 text-xs text-slate-500">Der Kanal muss für Mitglieder sichtbar und beschreibbar sein.</p>
       </section>
-      <section className={card}><h3 className="flex items-center gap-2 font-semibold text-white"><ShieldCheck className="h-4 w-4 text-amber-300" />Softban</h3>
+      <section className={card}><h2 className="flex items-center gap-2 font-semibold text-white"><ShieldCheck className="h-4 w-4 text-amber-300" />Softban</h2>
         <p className="mt-2 text-sm leading-relaxed text-slate-400">Bannen und sofort entbannen entfernt den Spam. Die Person kann anschließend mit einem neuen Einladungslink zurückkommen.</p>
         <label className="mt-5 block text-sm text-slate-300" htmlFor="honeypot-days">Nachrichten löschen</label>
         <WebsiteSelect id="honeypot-days" value={days} onChange={event => setDays(Number(event.target.value))} className={field}>
@@ -107,7 +107,7 @@ export function HoneypotPanel({ guildId }: { guildId: string }) {
     </div>
 
     <div hidden={view !== "exceptions"} className="space-y-5">
-    <section className={card}><h3 className="flex items-center gap-2 font-semibold text-white"><Users className="h-4 w-4 text-violet-300" />Ausnahmen</h3>
+    <section className={card}><h2 className="flex items-center gap-2 font-semibold text-white"><Users className="h-4 w-4 text-violet-300" />Ausnahmen</h2>
       <p className="mt-2 text-sm text-slate-400">Mitglieder mit diesen Rollen werden nicht bestraft. Server-Inhaber und Bots sind immer geschützt.</p>
       <div className="mt-4 grid max-h-64 gap-2 overflow-y-auto sm:grid-cols-2">
         {data.roles.map(role => <label key={role.id} className="flex cursor-pointer items-center gap-3 rounded-xl border border-white/[.07] cloudtix-workspace-field bg-[#1a1a1a] p-3 text-sm text-slate-300"><DashboardToggle disabled={busy} checked={roles.includes(role.id)} onChange={event => setRoles(current => event.target.checked ? [...current, role.id] : current.filter(id => id !== role.id))} className="h-4 w-4 accent-primary" /><span className="truncate">{role.name}</span></label>)}
@@ -118,8 +118,8 @@ export function HoneypotPanel({ guildId }: { guildId: string }) {
     <LogUmgezogen guildId={guildId} logKey="honeypot" was="Wer softgebannt wurde" />
     </div>
     <div hidden={view !== "panel"}>
-    <section className={card}><div className="mb-4 flex items-center justify-between"><h3 className="font-semibold text-white">Discord-Panel</h3><span className="rounded-lg bg-white/5 px-2 py-1 text-xs text-slate-500">Fester Warntext</span></div>
-      <div className="rounded-xl border border-white/[.07] cloudtix-workspace-field bg-[#1a1a1a] p-5"><h4 className="text-lg font-bold text-white">{TITLE}</h4><p className="mt-3 text-sm leading-relaxed text-slate-300">This channel is used to catch spam bots. Any messages sent here will result in <strong>a softban</strong>.</p><span className="mt-4 inline-block rounded-lg border border-white/10 px-3 py-2 text-sm text-slate-300">Softbans: {data.kicks || 0}</span></div>
+    <section className={card}><div className="mb-4 flex items-center justify-between"><h2 className="font-semibold text-white">Discord-Panel</h2><span className="rounded-lg bg-white/5 px-2 py-1 text-xs text-slate-500">Fester Warntext</span></div>
+      <div className="rounded-xl border border-white/[.07] cloudtix-workspace-field bg-[#1a1a1a] p-5"><h3 className="text-lg font-bold text-white">{TITLE}</h3><p className="mt-3 text-sm leading-relaxed text-slate-300">This channel is used to catch spam bots. Any messages sent here will result in <strong>a softban</strong>.</p><span className="mt-4 inline-block rounded-lg border border-white/10 px-3 py-2 text-sm text-slate-300">Softbans: {data.kicks || 0}</span></div>
       <p className="mt-3 text-xs text-slate-500">Der Knopf öffnet privat Informationen, aktuelle Statistiken und Links zu CloudTIX. Die Warnung ist nicht bearbeitbar.</p>
     </section>
     </div>

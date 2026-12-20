@@ -1,4 +1,5 @@
 "use client";
+import { useDashboardConfirmation } from "@/components/dashboard/dashboard-confirmation";
 import { DashboardToggle } from "@/components/ui/dashboard-toggle";
 
 
@@ -26,6 +27,7 @@ const fresh = (): Draft => ({ channel_id: "", payload: initialPayload(), enabled
 function draftOf(entry: Entry): Draft { return { channel_id: entry.channel_id, payload: entry.payload ? { ...entry.payload, blocks: entry.payload.blocks?.map((block, index) => ({ ...block, id: block.id || `saved-${index}` })) } : initialPayload(), enabled: !!entry.enabled, delay_seconds: entry.delay_seconds, trigger_count: entry.trigger_count, auto_delete_after: entry.auto_delete_after, ignore_bots: !!entry.ignore_bots, ignore_commands: !!entry.ignore_commands }; }
 
 export function StickyPanel({ guildId }: { guildId: string }) {
+  const ask = useDashboardConfirmation();
   const { language } = useLanguage();
   const t = (de: string, en: string) => language === "en" ? en : de;
   const explain = (message: string) => message.startsWith("Fehlende Kanalrechte: ")
@@ -62,8 +64,9 @@ export function StickyPanel({ guildId }: { guildId: string }) {
   const numbersValid = Number.isInteger(draft.delay_seconds) && draft.delay_seconds >= 1 && draft.delay_seconds <= 300 && Number.isInteger(draft.trigger_count) && draft.trigger_count >= 1 && draft.trigger_count <= 100 && Number.isInteger(draft.auto_delete_after) && draft.auto_delete_after >= 0 && draft.auto_delete_after <= 86400;
   const valid = !!selected && hasContent && numbersValid && (!draft.enabled || !missingPermissions.length);
   function patch(values: Partial<Draft>) { setDraft(old => ({ ...old, ...values })); }
-  function canDiscard() { return !dirty || window.confirm(t("Ungespeicherte Änderungen verwerfen?", "Discard unsaved changes?")); }
-  function start(entry?: Entry) { if (!canDiscard()) return; const next = entry ? draftOf(entry) : fresh(); setDraft(next); setSaved(JSON.stringify(next)); setEditing(entry?.channel_id || null); setError(""); requestAnimationFrame(() => editor.current?.scrollIntoView({ behavior: "auto", block: "start" })); }
+  async function start(entry?: Entry) {
+    if (dirty && !await ask({ message: t("Ungespeicherte Änderungen verwerfen?", "Discard unsaved changes?"), confirmLabel: "Verwerfen", destructive: true })) return;
+    const next = entry ? draftOf(entry) : fresh(); setDraft(next); setSaved(JSON.stringify(next)); setEditing(entry?.channel_id || null); setError(""); requestAnimationFrame(() => editor.current?.scrollIntoView({ behavior: "auto", block: "start" })); }
   async function save() {
     if (!valid || lock.current) return;
     lock.current = true; setBusy(true); setError("");
@@ -80,7 +83,7 @@ export function StickyPanel({ guildId }: { guildId: string }) {
   async function entryAction(entry: Entry, action: "remove" | "publish" | "pause") {
     if (lock.current) return;
     if (dirty && editing === entry.channel_id) { toast.error(t("Speichere oder verwirf zuerst deinen Entwurf.", "Save or discard your draft first.")); return; }
-    if (action === "remove" && !window.confirm(t("Sticky-Nachricht und aktuelle Kopie entfernen?", "Remove the sticky configuration and current copy?"))) return;
+    if (action === "remove" && !await ask({ message: t("Sticky-Nachricht und aktuelle Kopie entfernen?", "Remove the sticky configuration and current copy?"), confirmLabel: "Entfernen", destructive: true })) return;
     lock.current = true; setBusy(true); setError("");
     try {
       const result = action === "remove" ? await api.removeSticky(guildId, entry.channel_id) : action === "publish" ? await api.publishSticky(guildId, entry.channel_id) : await api.setSticky(guildId, { ...draftOf(entry), enabled: !entry.enabled });
@@ -100,7 +103,7 @@ export function StickyPanel({ guildId }: { guildId: string }) {
       {!data.module_enabled && <p className={styles.notice}>{t("Das Sticky-Modul ist ausgeschaltet. Du kannst Nachrichten vorbereiten; der Bot veröffentlicht sie erst nach dem Aktivieren.", "The Sticky module is off. You can prepare messages; the bot publishes them after the module is enabled.")}</p>}
       <div className={styles.layout}>
         <div ref={editor} className={styles.card}>
-          <div className={styles.heading}><span className={styles.icon}><Pin size={18} /></span><div><h3>{editing ? t("Sticky bearbeiten", "Edit sticky") : t("Neue Sticky-Nachricht", "New sticky message")}</h3><p>{t("Eine Nachricht pro Kanal, automatisch wieder unten.", "One message per channel, automatically moved to the bottom.")}</p></div>{editing && <button type="button" disabled={busy} className={styles.iconButton} title={t("Neue Nachricht", "New message")} onClick={() => start()}><Plus size={18} /></button>}</div>
+          <div className={styles.heading}><span className={styles.icon}><Pin size={18} /></span><div><h2>{editing ? t("Sticky bearbeiten", "Edit sticky") : t("Neue Sticky-Nachricht", "New sticky message")}</h2><p>{t("Eine Nachricht pro Kanal, automatisch wieder unten.", "One message per channel, automatically moved to the bottom.")}</p></div>{editing && <button type="button" disabled={busy} className={styles.iconButton} title={t("Neue Nachricht", "New message")} onClick={() => start()}><Plus size={18} /></button>}</div>
           <fieldset className={styles.fieldset} disabled={busy}>
             <label className={styles.editorField}>{t("Kanal", "Channel")}<WebsiteSelect className={styles.field} value={draft.channel_id} disabled={!!editing} onChange={e => { const existing = data.entries.find(item => item.channel_id === e.target.value); if (existing) start(existing); else patch({ channel_id: e.target.value }); }}><option value="">{t("Textkanal auswählen", "Select text channel")}</option>{data.channels.map(channel => <option key={channel.id} value={channel.id}># {channel.name}</option>)}{editing && !selected && <option value={editing}>{t("Kanal nicht mehr vorhanden", "Channel no longer exists")}</option>}</WebsiteSelect></label>
             {!!missingPermissions.length && <div className={styles.notice}>{t("Im gewählten Kanal fehlen:", "Missing in the selected channel:")} {missingPermissions.map(p => translateWebsiteText(p, language)).join(", ")}</div>}
@@ -116,10 +119,10 @@ export function StickyPanel({ guildId }: { guildId: string }) {
             </div></details>
           </fieldset>
         </div>
-        <aside className={styles.previewColumn}><section className={styles.card}><div className={styles.heading}><h3>{t("Live-Vorschau", "Live preview")}</h3><span className={styles.badge}>{draft.payload.kind === "v2" ? "Components v2" : draft.payload.kind === "embed" ? "Embed" : t("Text", "Text")}</span></div><ComposeMessagePreview payload={draft.payload} /><p className={styles.hint}>{t("Die Vorschau sendet nichts. Beim Speichern wird die vorhandene Kopie ersetzt, wenn die Sticky-Nachricht aktiv ist.", "The preview sends nothing. Saving replaces the current copy when the sticky message is active.")}</p></section><section className={styles.help}><Check size={17} /><p>{t("CloudTIX entfernt nur seine eigene Sticky-Kopie. Dafür ist „Nachrichten verwalten“ nicht erforderlich.", "CloudTIX removes only its own sticky copy. Manage Messages is not required for that.")}</p></section></aside>
+        <aside className={styles.previewColumn}><section className={styles.card}><div className={styles.heading}><h2>{t("Live-Vorschau", "Live preview")}</h2><span className={styles.badge}>{draft.payload.kind === "v2" ? "Components v2" : draft.payload.kind === "embed" ? "Embed" : t("Text", "Text")}</span></div><ComposeMessagePreview payload={draft.payload} /><p className={styles.hint}>{t("Die Vorschau sendet nichts. Beim Speichern wird die vorhandene Kopie ersetzt, wenn die Sticky-Nachricht aktiv ist.", "The preview sends nothing. Saving replaces the current copy when the sticky message is active.")}</p></section><section className={styles.help}><Check size={17} /><p>{t("CloudTIX entfernt nur seine eigene Sticky-Kopie. Dafür ist „Nachrichten verwalten“ nicht erforderlich.", "CloudTIX removes only its own sticky copy. Manage Messages is not required for that.")}</p></section></aside>
       </div>
       <AnimatedSaveBar visible={dirty || saveFeedback.saved} className={styles.saveBar}><span role="status" className="inline-flex items-center gap-2">{saveFeedback.saved && <Check size={18} className="ct-save-check" />}{saveFeedback.saved ? t("Gespeichert", "Saved") : t("Ungespeicherte Änderungen", "Unsaved changes")}</span><div><button type="button" className={styles.button} disabled={busy || saveFeedback.pending || saveFeedback.saved} onClick={() => { saveFeedback.reset(); setDraft(JSON.parse(saved)); setError(""); }}>{t("Verwerfen", "Discard")}</button><button type="button" className={`${styles.button} ${styles.primary}`} disabled={busy || saveFeedback.pending || !valid || !dirty} onClick={saveFeedback.submit} data-save-confirmed={saveFeedback.saved}>{saveFeedback.saved ? <Check size={18} className="ct-save-check" /> : <Save size={15} />}{saveFeedback.saved ? t("Gespeichert", "Saved") : t("Speichern", "Save")}</button></div></AnimatedSaveBar>
-      <section className={styles.card}><div className={styles.heading}><div><h3>{t("Deine Sticky-Nachrichten", "Your sticky messages")}</h3><p>{data.entries.length} {t("Kanäle eingerichtet", "channels configured")}</p></div><button type="button" className={styles.button} disabled={busy} onClick={() => { load().catch(e => setError(e.message)); }}><RefreshCw size={14} />{t("Aktualisieren", "Refresh")}</button></div>
+      <section className={styles.card}><div className={styles.heading}><div><h2>{t("Deine Sticky-Nachrichten", "Your sticky messages")}</h2><p>{data.entries.length} {t("Kanäle eingerichtet", "channels configured")}</p></div><button type="button" className={styles.button} disabled={busy} onClick={() => { load().catch(e => setError(e.message)); }}><RefreshCw size={14} />{t("Aktualisieren", "Refresh")}</button></div>
         {!data.entries.length ? <div className={styles.empty}><Pin size={26} /><strong>{t("Noch keine Sticky-Nachricht.", "No sticky messages yet.")}</strong><p>{t("Wähle oben einen Kanal und gestalte deine erste Nachricht.", "Choose a channel above and design your first message.")}</p></div> : <ul className={styles.entries}>{data.entries.map(entry => <li key={entry.channel_id}>
           <div className={styles.entryHeading}><Hash size={17} /><strong data-no-translate>{entry.channel_name || entry.channel_id}</strong><span className={styles.badge}>{entry.missing ? t("Kanal gelöscht", "Channel deleted") : entry.enabled ? t("Aktiv", "Active") : t("Pausiert", "Paused")}</span><span className={styles.badge}>{entry.payload.kind === "v2" ? "Components v2" : entry.payload.kind === "embed" ? "Embed" : t("Text", "Text")}</span></div>
           {(entry.missing || !entry.can_post || entry.error) && <p className={styles.error}>{entry.missing ? t("Dieser Kanal existiert nicht mehr.", "This channel no longer exists.") : translateWebsiteText(entry.error || `${t("Fehlende Kanalrechte:", "Missing channel permissions:")} ${entry.missing_permissions.join(", ")}`, language)}</p>}

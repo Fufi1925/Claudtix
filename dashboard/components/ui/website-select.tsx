@@ -14,6 +14,7 @@ interface Option {
   text: string;
   disabled: boolean;
   hidden: boolean;
+  literal: boolean;
   group?: string;
 }
 function text(node: React.ReactNode): string {
@@ -26,7 +27,7 @@ function optionsOf(children: React.ReactNode, group?: string, disabled = false):
     const props = child.props as any;
     if (child.type === "option") return [{ value: String(props.value ?? text(props.children)),
       label: props.children, text: text(props.children), disabled: disabled || Boolean(props.disabled),
-      hidden: Boolean(props.hidden), group }];
+      hidden: Boolean(props.hidden), literal: props.translate === "no", group }];
     return optionsOf(props.children, child.type === "optgroup" ? props.label : group, disabled || Boolean(props.disabled));
   });
 }
@@ -49,7 +50,7 @@ export const WebsiteSelect = React.forwardRef<HTMLSelectElement, Props>(
     const search = React.useRef<HTMLInputElement>(null);
     const uid = React.useId();
     const options = optionsOf(children).map(option => ({ ...option,
-      text: translateWebsiteText(option.text, language),
+      text: option.literal ? option.text : translateWebsiteText(option.text, language),
       group: option.group ? translateWebsiteText(option.group, language) : undefined }));
     const signature = JSON.stringify(options.map(option => [option.value, option.disabled, option.hidden]));
     const [selection, setSelection] = React.useState<string[]>(() => {
@@ -158,13 +159,13 @@ export const WebsiteSelect = React.forwardRef<HTMLSelectElement, Props>(
     const layoutClasses = className?.split(/\s+/).filter(part => /^(?:[\w-]+:)*(?:w-|min-w-|max-w-|flex-|col-|row-|self-|order-)/.test(part)).join(" ");
     const label = props["aria-label"] || props.title;
     return <div ref={anchor} data-website-select="" className={cn(styles.wrapper, layoutClasses, wrapperClassName)}>
-      <button ref={trigger} id={id} type="button" disabled={disabled} role="combobox" aria-expanded={open}
+      <button ref={trigger} id={id || uid} type="button" disabled={disabled} role="combobox" aria-expanded={open}
         data-website-select-trigger="" aria-controls={open ? `${uid}-list` : undefined} aria-haspopup="listbox" aria-activedescendant={activeId}
         aria-label={label} aria-labelledby={props["aria-labelledby"]} aria-describedby={props["aria-describedby"]}
         aria-invalid={props["aria-invalid"]} aria-required={props.required} title={props.title} autoFocus={autoFocus}
         style={{ ...style, display: style?.display || "flex" }} onKeyDown={event => keyboard(event)} onClick={() => open ? close() : openMenu()}
         className={cn(styles.trigger, className)}>
-        <span className={styles.label}>{options.filter(option => selected.includes(option.value)).map(option => option.text).join(", ") || "—"}</span>
+        <span className={styles.label} data-no-translate>{options.filter(option => selected.includes(option.value)).map(option => option.text).join(", ") || "—"}</span>
         <ChevronDown aria-hidden="true" className={cn(styles.chevron, open && styles.expanded)} />
       </button>
       <select {...props} ref={node => {
@@ -181,13 +182,16 @@ export const WebsiteSelect = React.forwardRef<HTMLSelectElement, Props>(
           role="combobox" aria-expanded={open} aria-controls={`${uid}-list`} aria-activedescendant={activeId}
           aria-label={en ? "Search options" : "Optionen suchen"} placeholder={en ? "Search …" : "Suchen …"}
           autoComplete="off" onChange={event => { setQuery(event.target.value); setActive(-1); }} onKeyDown={event => keyboard(event, true)} /></div>}
-        <div id={`${uid}-list`} role="listbox" aria-label={label} aria-multiselectable={multiple || undefined} className={styles.list}>
+        <div id={`${uid}-list`} role="listbox" aria-label={label}
+          aria-labelledby={label ? undefined : props["aria-labelledby"] || id || uid}
+          aria-multiselectable={multiple || undefined} className={styles.list}>
           {visible.map((option, index) => <React.Fragment key={`${option.value}-${option.index}`}>
             {option.group && option.group !== visible[index - 1]?.group && <div className={styles.group}>{option.group}</div>}
             <button id={`${uid}-${option.index}`} type="button" role="option" aria-selected={selected.includes(option.value)} disabled={option.disabled}
+              data-current={activeOption?.index === option.index}
               tabIndex={-1} onMouseDown={event => event.preventDefault()} onMouseEnter={() => !option.disabled && setActive(option.index)} onClick={() => choose(option.index)}
               className={cn(styles.option, activeOption?.index === option.index && styles.active, selected.includes(option.value) && styles.selected)}>
-              <span>{typeof option.label === "string" ? option.text : option.label}</span>{selected.includes(option.value) && <Check aria-hidden="true" size={15} />}
+              <span data-no-translate={option.literal || undefined}>{typeof option.label === "string" ? option.text : option.label}</span>{selected.includes(option.value) && <Check aria-hidden="true" size={15} />}
             </button>
           </React.Fragment>)}
           {!visible.length && <div className={styles.empty}>{en ? "No matching options" : "Keine passenden Optionen"}</div>}

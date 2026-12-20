@@ -1,4 +1,7 @@
 "use client";
+import { useWebsiteLocale } from "@/lib/i18n/locale";
+import { DashboardSectionTabs } from "@/components/dashboard/dashboard-section-tabs";
+import { type DashboardConfirmation, useDashboardConfirmation } from "@/components/dashboard/dashboard-confirmation";
 import { DashboardPrimaryAction, DashboardReloadAction } from "@/components/dashboard/dashboard-page-header";
 
 /**
@@ -17,7 +20,6 @@ import { DashboardPrimaryAction, DashboardReloadAction } from "@/components/dash
  *     would be worse than saying it plainly.
  */
 
-import { localizedConfirm } from "@/lib/i18n/browser-language";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
   AlertTriangle, Ban, Eye, Hash, Info, Link2, Loader2, Lock, MessageSquare,
@@ -64,6 +66,8 @@ function ago(unix: number) {
 }
 
 export function AnonChatPanel({ guildId }: { guildId: string }) {
+  const en = useWebsiteLocale() === "en-GB";
+  const ask = useDashboardConfirmation();
   const [data, setData] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -83,8 +87,8 @@ export function AnonChatPanel({ guildId }: { guildId: string }) {
 
   useEffect(() => { load(); }, [load]);
 
-  const act = async (fn: () => Promise<any>, confirmText?: string) => {
-    if (confirmText && !localizedConfirm(confirmText)) return;
+  const act = async (fn: () => Promise<any>, confirmation?: DashboardConfirmation) => {
+    if (confirmation && !await ask(confirmation)) return;
     setBusy(true);
     try {
       const res = await fn();
@@ -148,27 +152,11 @@ export function AnonChatPanel({ guildId }: { guildId: string }) {
       </div>
 
       {/* ── Tabs ─────────────────────────────────────── */}
-      <div className="flex gap-1.5 flex-wrap">
-        {[
-          { id: "channels", label: "Kanäle", icon: Hash },
-          { id: "log", label: "Protokoll", icon: Eye },
-          { id: "blocked", label: "Gesperrt", icon: Ban },
-        ].map((t) => (
-          <button
-            key={t.id}
-            onClick={() => setTab(t.id as any)}
-            className={cn(
-              "flex items-center gap-2 px-4 h-11 rounded-xl text-xs font-black uppercase tracking-widest border transition-all",
-              tab === t.id
-                ? "bg-primary/15 border-primary/40 text-primary"
-                : "cloudtix-workspace-field bg-[#0f0f0f] border-slate-800 text-slate-400 hover:text-slate-200"
-            )}
-          >
-            <t.icon className="h-3.5 w-3.5" />
-            {t.label}
-          </button>
-        ))}
-      </div>
+      <DashboardSectionTabs<typeof tab> label="Anonymer Chat" value={tab} onChange={setTab} items={[
+        ["channels", "Kanäle", Hash],
+        ["log", en ? "Log" : "Protokoll", Eye],
+        ["blocked", "Gesperrt", Ban],
+      ]} />
 
       {/* ══ Channels ═════════════════════════════════ */}
       {tab === "channels" && (
@@ -179,6 +167,7 @@ export function AnonChatPanel({ guildId }: { guildId: string }) {
                 Kanal anonym machen
               </p>
               <button
+                aria-label="Aktualisieren"
                 onClick={load}
                 className="p-2.5 rounded-xl bg-white/[0.03] border border-white/5 hover:bg-white/[0.06]"
               >
@@ -401,10 +390,19 @@ function ChannelCard({ guildId, channel, modes, busy, act, open, onToggleOpen }:
             {open ? "Zuklappen" : "Einstellen"}
           </button>
           <button
+            aria-label="Ausschalten"
             onClick={() =>
               act(
                 () => api.deleteAnonChat(guildId, channel.channel_id),
-                `#${channel.channel_name} wieder zu einem normalen Kanal machen?`
+                {
+                  title: { de: "Anonymen Chat ausschalten?", en: "Turn off anonymous chat?" },
+                  message: {
+                    de: `#${channel.channel_name} wird wieder ein normaler Kanal.`,
+                    en: `Messages in #${channel.channel_name} will no longer be anonymous.`,
+                  },
+                  confirmLabel: { de: "Ausschalten", en: "Turn off" },
+                  destructive: true,
+                }
               )
             }
             disabled={busy}
@@ -520,7 +518,7 @@ function ChannelCard({ guildId, channel, modes, busy, act, open, onToggleOpen }:
               </button>
             </div>
             {preview && (
-              <div className="rounded-xl bg-[#313338] p-3.5 space-y-1">
+              <div data-discord-preview data-theme-fixed="dark" className="rounded-xl bg-[#313338] p-3.5 space-y-1">
                 <p className="text-sm font-semibold text-white">
                   {preview.alias}
                   <span className="ml-1.5 px-1 py-0.5 rounded bg-[#909090] text-[9px] font-bold uppercase">
@@ -660,6 +658,7 @@ function ChannelCard({ guildId, channel, modes, busy, act, open, onToggleOpen }:
  * ------------------------------------------------------------------ */
 
 function LogTab({ guildId, busy, act }: any) {
+  const en = useWebsiteLocale() === "en-GB";
   const [entries, setEntries] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [query, setQuery] = useState("");
@@ -705,11 +704,13 @@ function LogTab({ guildId, busy, act }: any) {
           <input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
+            aria-label={en ? "Search log" : "Protokoll durchsuchen"}
             placeholder="Name, ID oder Textinhalt suchen"
             className={cn(INPUT, "pl-10")}
           />
         </div>
         <button
+          aria-label={en ? "Refresh log" : "Protokoll aktualisieren"}
           onClick={load}
           className="p-3 rounded-xl bg-white/[0.03] border border-white/5 hover:bg-white/[0.06]"
         >
@@ -763,7 +764,15 @@ function LogTab({ guildId, busy, act }: any) {
                           user_id: entry.user_id,
                           reason: "Über das Protokoll gesperrt",
                         }),
-                      `${entry.name} vom anonymen Chat aussperren?`
+                      {
+                        title: { de: "Mitglied sperren?", en: "Block member?" },
+                        message: {
+                          de: `${entry.name} kann den anonymen Chat dann nicht mehr nutzen.`,
+                          en: `${entry.name} will lose access to anonymous chat.`,
+                        },
+                        confirmLabel: { de: "Sperren", en: "Block" },
+                        destructive: true,
+                      }
                     )
                   }
                   disabled={busy}

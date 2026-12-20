@@ -1,4 +1,5 @@
 "use client";
+import { type DashboardConfirmation, useDashboardConfirmation } from "@/components/dashboard/dashboard-confirmation";
 import { DashboardPrimaryAction } from "@/components/dashboard/dashboard-page-header";
 
 /**
@@ -13,7 +14,6 @@ import { DashboardPrimaryAction } from "@/components/dashboard/dashboard-page-he
  */
 
 import { websiteLocale, useWebsiteLocale } from "@/lib/i18n/locale";
-import { localizedConfirm } from "@/lib/i18n/browser-language";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
   AlertTriangle, Clock, Globe, Info, Loader2, Plus, RefreshCw, Search,
@@ -56,6 +56,7 @@ function when(unix?: number | null) {
 }
 
 export function NoPrefixPanel({ guildId }: { guildId: string }) {
+  const ask = useDashboardConfirmation();
   useWebsiteLocale();
   const [data, setData] = useState<any>(null);
   const [loading, setLoading] = useState(true);
@@ -78,8 +79,8 @@ export function NoPrefixPanel({ guildId }: { guildId: string }) {
 
   useEffect(() => { load(); }, [load]);
 
-  const act = async (fn: () => Promise<any>, confirmText?: string) => {
-    if (confirmText && !localizedConfirm(confirmText)) return;
+  const act = async (fn: () => Promise<any>, confirmation?: DashboardConfirmation) => {
+    if (confirmation && !await ask(confirmation)) return;
     setBusy(true);
     try {
       const res = await fn();
@@ -155,6 +156,7 @@ export function NoPrefixPanel({ guildId }: { guildId: string }) {
             Mitglied hinzufügen
           </p>
           <button
+            aria-label="Aktualisieren"
             onClick={load}
             className="p-2.5 rounded-xl bg-white/[0.03] border border-white/5 hover:bg-white/[0.06]"
           >
@@ -285,9 +287,15 @@ export function NoPrefixPanel({ guildId }: { guildId: string }) {
                         api.removeNoPrefixUser(
                           guildId, user.user_id, user.global ? "global" : "guild"
                         ),
-                      user.global
-                        ? `„${user.name}" gilt auf ALLEN Servern. Wirklich überall entfernen?`
-                        : undefined
+                      user.global ? {
+                        title: { de: "Zugriff überall entfernen?", en: "Remove access everywhere?" },
+                        message: {
+                          de: `Die Ausnahme für ${user.name} gilt auf allen Servern. Du entfernst sie überall.`,
+                          en: `The prefix exemption for ${user.name} will be removed on all servers.`,
+                        },
+                        confirmLabel: { de: "Überall entfernen", en: "Remove everywhere" },
+                        destructive: true,
+                      } : undefined
                     )
                   }
                   disabled={busy}

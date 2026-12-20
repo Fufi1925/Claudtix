@@ -1,4 +1,5 @@
 "use client";
+import { useWebsiteLocale } from "@/lib/i18n/locale";
 
 import { MessageColorPicker } from "./design-color-picker";
 import { DashboardPrimaryAction } from "@/components/dashboard/dashboard-page-header";
@@ -59,6 +60,7 @@ function Field({ label, hint, children }: any) {
 }
 
 export function ComposePanel({ guildId, extraChannelLogGuild = false }: { guildId: string; extraChannelLogGuild?: boolean }) {
+  const en = useWebsiteLocale() === "en-GB";
   const [kind, setKind] = useState<Kind>("text");
   const [channelId, setChannelId] = useState("");
   const [busy, setBusy] = useState(false);
@@ -277,9 +279,9 @@ export function ComposePanel({ guildId, extraChannelLogGuild = false }: { guildI
   };
 
   return (
-    <section className="grid xl:grid-cols-5 gap-6">
+    <section className="grid min-w-0 grid-cols-1 xl:grid-cols-5 gap-6">
       {/* ══ Editor ═══════════════════════════════════ */}
-      <div className="xl:col-span-3 space-y-5">
+      <div className="min-w-0 xl:col-span-3 space-y-5">
         <div className="rounded-2xl border border-blue-400/15 cloudtix-workspace-card bg-[#151515] p-4 sm:p-5">
           <div className="flex items-start gap-3">
             <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-blue-500/10 text-blue-300">
@@ -288,7 +290,7 @@ export function ComposePanel({ guildId, extraChannelLogGuild = false }: { guildI
             <div className="min-w-0 flex-1">
               <p className="text-sm font-bold text-white">Import über Code</p>
               <p className="mt-1 text-[11px] leading-5 text-slate-500">
-                Lädt Text, Bilder, Embed-Felder, Components-V2-Bausteine, Trennlinien, Knöpfe und Sendeeinstellungen aus einem wiederverwendbaren Code.
+                {en ? "Enter the eight-character code to load the message and delivery settings." : "Gib den achtstelligen Code ein, um die Nachricht und ihre Sendeeinstellungen zu laden."}
               </p>
               <div className="mt-3 flex flex-col gap-2 sm:flex-row">
                 <input
@@ -680,7 +682,7 @@ export function ComposePanel({ guildId, extraChannelLogGuild = false }: { guildI
       </div>
 
       {/* ══ Preview + send ═══════════════════════════ */}
-      <div className="xl:col-span-2 space-y-5">
+      <div className="min-w-0 xl:col-span-2 space-y-5">
         <div className="xl:sticky xl:top-6 space-y-5">
           <div className="cloudtix-workspace-card bg-[#151515] border border-slate-800 rounded-3xl p-4 sm:p-6 space-y-4">
             <p className="text-xs font-black uppercase tracking-widest text-slate-500 flex items-center gap-2">
@@ -800,8 +802,8 @@ export function ComposePanel({ guildId, extraChannelLogGuild = false }: { guildI
             )}
 
             {sent && (
-              <div className="rounded-xl bg-emerald-500/[0.07] border border-emerald-500/25 p-3.5 space-y-2">
-                <p className="text-[12px] text-emerald-200/90 flex items-center gap-1.5">
+              <div className="rounded-xl bg-[var(--user-raised)] border border-[var(--user-control-line)] p-3.5 space-y-2">
+                <p className="text-[12px] text-[color:var(--user-text)] flex items-center gap-1.5">
                   <Check className="h-3.5 w-3.5" /> Gesendet.
                 </p>
                 <div className="flex gap-2 flex-wrap">
@@ -809,7 +811,7 @@ export function ComposePanel({ guildId, extraChannelLogGuild = false }: { guildI
                     href={sent.url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="text-[11px] font-black uppercase tracking-widest text-emerald-300 hover:underline"
+                    className="text-[11px] font-black uppercase tracking-widest text-[color:var(--user-text)] hover:underline"
                   >
                     In Discord ansehen
                   </a>

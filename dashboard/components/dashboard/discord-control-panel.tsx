@@ -1,7 +1,9 @@
 "use client";
 
+import { WebsiteSelect } from "@/components/ui/website-select";
 import { useEffect, useState } from "react";
-import { Check, ClipboardCheck } from "lucide-react";
+import { ClipboardCheck } from "lucide-react";
+import { SettingsFormActions } from "./settings-form-actions";
 import { DashboardHeadingContent } from "./dashboard-page-header";
 import { DashboardToggle } from "@/components/ui/dashboard-toggle";
 import { api } from "@/lib/api";
@@ -40,7 +42,7 @@ export function DiscordControlPanel({ guildId }: { guildId: string }) {
   }
 
   async function save() {
-    if (!draft || busy) return;
+    if (!draft || busy || !dirty || !canSave) return;
     setBusy(true);
     setError("");
     setStatus("");
@@ -80,7 +82,7 @@ export function DiscordControlPanel({ guildId }: { guildId: string }) {
           </div>
         </header>
       </DashboardHeadingContent>
-      {error && <div className={styles.error} role="alert">{error}</div>}
+      {error && !dirty && <div className={styles.error} role="alert">{error}</div>}
       <div role="status">{status && <p className={styles.success}>{status}</p>}</div>
       {!data && (error
         ? <button className={styles.secondary} onClick={() => { setError(""); setRetry(value => value + 1); }}>{t("Erneut laden", "Try again")}</button>
@@ -94,18 +96,18 @@ export function DiscordControlPanel({ guildId }: { guildId: string }) {
               {t("Discord Kontrolle aktivieren", "Enable Discord Check")}
             </label>
             <label>{t("Textkanal", "Text channel")}
-              <select value={draft.channel_id ?? ""} onChange={event => update("channel_id", event.target.value || null)}>
+              <WebsiteSelect value={draft.channel_id ?? ""} onChange={event => update("channel_id", event.target.value || null)}>
                 <option value="">{t("Textkanal auswählen", "Select a text channel")}</option>
-                {data.channels.map(channel => <option key={channel.id} value={channel.id}>#{channel.name}</option>)}
-              </select>
+                {data.channels.map(channel => <option key={channel.id} translate="no" value={channel.id}>#{channel.name}</option>)}
+              </WebsiteSelect>
             </label>
             <label>{t("Teamrolle hinzufügen", "Add a review role")}
-              <select value="" disabled={draft.team_role_ids.length >= 5} onChange={event => {
+              <WebsiteSelect value="" disabled={draft.team_role_ids.length >= 5} onChange={event => {
                 if (event.target.value) update("team_role_ids", [...draft.team_role_ids, event.target.value]);
               }}>
                 <option value="">{t("Rolle auswählen", "Select a role")}</option>
-                {data.roles.filter(role => !draft.team_role_ids.includes(role.id)).map(role => <option key={role.id} value={role.id}>{role.name}</option>)}
-              </select>
+                {data.roles.filter(role => !draft.team_role_ids.includes(role.id)).map(role => <option key={role.id} translate="no" value={role.id}>{role.name}</option>)}
+              </WebsiteSelect>
               <small>{t("Bis zu fünf Rollen. Diese Rollen werden benachrichtigt und dürfen entscheiden.", "Up to five roles. These roles are notified and can decide the review.")}</small>
             </label>
             {draft.team_role_ids.length > 0 && <ul className={local.roles}>
@@ -119,10 +121,10 @@ export function DiscordControlPanel({ guildId }: { guildId: string }) {
               })}
             </ul>}
             <label>{t("Reaktion nach Annahme", "Approval reaction")}
-              <select value={draft.reaction_emoji_id ?? ""} onChange={event => update("reaction_emoji_id", event.target.value || null)}>
+              <WebsiteSelect value={draft.reaction_emoji_id ?? ""} onChange={event => update("reaction_emoji_id", event.target.value || null)}>
                 <option value="">{t("✅ Grüner Haken", "✅ Green check mark")}</option>
-                {data.emojis.map(emoji => <option key={emoji.id} value={emoji.id}>:{emoji.name}:</option>)}
-              </select>
+                {data.emojis.map(emoji => <option key={emoji.id} translate="no" value={emoji.id}>:{emoji.name}:</option>)}
+              </WebsiteSelect>
             </label>
           </fieldset>
           <fieldset className={local.fields} disabled={busy}>
@@ -132,13 +134,9 @@ export function DiscordControlPanel({ guildId }: { guildId: string }) {
             {copyField("review_title", t("Titel der Teamkarte", "Review card title"), title)}
             {copyField("review_text", t("Text der Teamkarte", "Review card text"), presetReview)}
           </fieldset>
-          {draft.enabled && !canSave && <p className={local.hint}>{t("Wähle zum Aktivieren einen Kanal und mindestens eine Teamrolle.", "Select a channel and at least one review role to enable this feature.")}</p>}
-          <div className={styles.actions}>
-            <button type="submit" className={styles.button} disabled={busy || !dirty || !canSave}>
-              <Check size={16} aria-hidden="true" />
-              {busy ? t("Wird gespeichert …", "Saving…") : t("Einstellungen speichern", "Save settings")}
-            </button>
-          </div>
+          <SettingsFormActions dirty={dirty} busy={busy} error={dirty ? error : ""}
+            blocked={canSave ? "" : t("Wähle zum Aktivieren einen Kanal und mindestens eine Teamrolle.", "Select a channel and at least one review role to enable this feature.")}
+            onDiscard={() => { setDraft(data.settings); setError(""); setStatus(""); }} />
         </form>
         <aside className={styles.card}>
           <h2><ClipboardCheck size={18} aria-hidden="true" />{t("Ablauf im Kanal", "What happens in the channel")}</h2>

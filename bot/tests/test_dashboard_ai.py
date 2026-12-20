@@ -13,8 +13,12 @@ def test_dashboard_ai_is_allowlisted_and_guild_scoped():
     bff = read("dashboard/app/api/bot/[...path]/route.ts")
     assert "dashboard_ai_users" in store
     assert "await dashboard_ai.allowed(actor)" in route
-    assert 'scope === "dashboard-ai"' in bff
-    assert "verifyGuildAccess(guildId)" in bff
+    # Check this route's gate, not a call for an unrelated dashboard module.
+    gate = bff.split('if (scope === "dashboard-ai") {', 1)[1].split("\n  }", 1)[0]
+    assert "if (!session?.user?.id)" in gate
+    assert "await verifyGuildAccess(guildId, await sessionForRequest(request))" in gate
+    assert gate.index("if (!access.allowed)") < gate.index("return { ok: true }")
+    assert "deny(access.status, access.reason)" in gate
     assert "x-firewall-actor" in route
 
 

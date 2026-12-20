@@ -9,10 +9,17 @@ import { translateWebsiteText } from "@/lib/i18n/dom-translations";
 import { localizedConfirm } from "@/lib/i18n/browser-language";
 import styles from "./dashboard-confirmation.module.css";
 
-export type DashboardConfirmation = { message: string; title?: string; confirmLabel?: string };
+type Copy = string | { de: string; en: string };
+
+export type DashboardConfirmation = {
+  title?: Copy;
+  message: Copy;
+  confirmLabel?: Copy;
+  destructive?: boolean;
+};
 type Confirm = (options: DashboardConfirmation) => Promise<boolean>;
 const Context = createContext<Confirm | null>(null);
-const fallback: Confirm = async ({ message }) => localizedConfirm(message);
+const fallback: Confirm = async ({ message }) => localizedConfirm(typeof message === "string" ? message : message.de);
 
 export function useDashboardConfirmation(): Confirm {
   return useContext(Context) ?? fallback;
@@ -30,7 +37,10 @@ export function DashboardConfirmationProvider({ children, enabled }: { children:
     pending?.(confirmed);
   }, []);
   const ask = useCallback<Confirm>((options) => new Promise((done) => {
-    resolve.current?.(false);
+    if (resolve.current) {
+      done(false);
+      return;
+    }
     resolve.current = done;
     setRequest(options);
   }), []);
@@ -45,6 +55,9 @@ export function DashboardConfirmationProvider({ children, enabled }: { children:
 function ConfirmationDialog({ request, onFinish }: { request: DashboardConfirmation; onFinish: (confirmed: boolean) => void }) {
   const { language } = useLanguage();
   const en = language === "en";
+  const copy = (value: Copy) => typeof value === "string"
+    ? translateWebsiteText(value, language)
+    : en ? value.en : value.de;
   const id = useId();
   const dialog = useRef<HTMLDialogElement>(null);
   const cancel = useRef<HTMLButtonElement>(null);
@@ -75,11 +88,11 @@ function ConfirmationDialog({ request, onFinish }: { request: DashboardConfirmat
     <div className={styles.top}><span className={styles.icon}><ShieldAlert size={22} aria-hidden="true" /></span>
       <button type="button" className={styles.close} aria-label={en ? "Close" : "Schließen"} onClick={() => onFinish(false)}><X size={19} /></button>
     </div>
-    <h2 id={`${id}-title`}>{request.title ? translateWebsiteText(request.title, language) : en ? "Confirm change" : "Änderung bestätigen"}</h2>
-    <p id={`${id}-message`}>{translateWebsiteText(request.message, language)}</p>
+    <h2 id={`${id}-title`}>{request.title ? copy(request.title) : en ? "Confirm change" : "Änderung bestätigen"}</h2>
+    <p id={`${id}-message`}>{copy(request.message)}</p>
     <div className={styles.actions}>
       <button ref={cancel} type="button" onClick={() => onFinish(false)}>{en ? "Cancel" : "Abbrechen"}</button>
-      <button type="button" className={styles.confirm} onClick={() => onFinish(true)}>{request.confirmLabel ? translateWebsiteText(request.confirmLabel, language) : en ? "Confirm" : "Bestätigen"}</button>
+      <button type="button" className={styles.confirm} data-destructive={request.destructive} onClick={() => onFinish(true)}>{request.confirmLabel ? copy(request.confirmLabel) : en ? "Confirm" : "Bestätigen"}</button>
     </div>
   </dialog>, document.body);
 }

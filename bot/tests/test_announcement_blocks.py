@@ -28,6 +28,7 @@ Run:  python3 tests/test_announcement_blocks.py
 
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -80,6 +81,7 @@ def load_announcements():
         "  guild: BOT_GUILD_ID,\n"
         "  mine: announcementsFor(BOT_GUILD_ID).map((e) => e.id),\n"
         '  stranger: announcementsFor("999999999999999999").map((e) => e.id),\n'
+        '  support: announcementsFor("999999999999999999", true).map((e) => e.id),\n'
         '  numeric: announcementsFor(1530378233579704370 as never).map((e) => e.id),\n'
         "  rounded: String(1530378233579704370),\n"
         "  literals: ANNOUNCEMENTS.map((e) => e.guilds.map((g) => typeof g)),\n"
@@ -226,6 +228,22 @@ def test_scoping(data):
           str(data["mine"]))
     check("a stranger's guild sees none", data["stranger"] == [],
           str(data["stranger"]))
+    logs = [entry["id"] for entry in data["entries"] if entry.get("channelLog")]
+    check("the configured support guild sees only the English channel logs",
+          bool(logs) and data["support"] == logs and set(logs) <= set(data["mine"]),
+          str(data["support"]))
+    with open(os.path.join(BOT, "assets", "emojis", "cloudtix", "neutral", "emojis.json"),
+              encoding="utf-8") as catalog:
+        available = {item["key"] for item in json.load(catalog)["emojis"]}
+    for entry in data["entries"]:
+        if not entry.get("channelLog"):
+            continue
+        text = "\n".join(block.get("text") or "" for block in entry["blocks"])
+        keys = re.findall(r"\{\{emoji:([a-z]+)\}\} ", text)
+        missing = {"neutral_" + key for key in keys} - available
+        check(f"{entry['id']}: channel log uses supported CloudTIX emoji",
+              bool(keys) and text.count("{{emoji:") == len(keys) and not missing,
+              str(missing))
     check("the ids are unique",
           len(data["mine"]) == len(set(data["mine"])),
           "a duplicate id makes React reuse the wrong row")
@@ -250,7 +268,7 @@ def test_scoping(data):
     # The route hands this down as a string from the URL, which is the
     # only way it is ever called in the app.
     check("the panel is typed to receive a string",
-          "guildId }: { guildId: string }" in read_dashboard(
+          "{ guildId: string; extraChannelLogGuild?: boolean }" in read_dashboard(
               "components/dashboard/compose-panel.tsx"),
           "a number here would round and show nothing")
 

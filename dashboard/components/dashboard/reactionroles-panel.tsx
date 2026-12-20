@@ -1,4 +1,5 @@
 "use client";
+import { type DashboardConfirmation, useDashboardConfirmation } from "@/components/dashboard/dashboard-confirmation";
 import { DashboardPrimaryAction } from "@/components/dashboard/dashboard-page-header";
 
 /**
@@ -14,7 +15,6 @@ import { DashboardPrimaryAction } from "@/components/dashboard/dashboard-page-he
  * message shows up immediately instead of hiding in a long list.
  */
 
-import { localizedConfirm } from "@/lib/i18n/browser-language";
 import React, { useCallback, useEffect, useState } from "react";
 import {
   AlertTriangle, Check, ExternalLink, Info, Loader2, MessageSquare, Plus,
@@ -46,6 +46,7 @@ function Field({ label, hint, children }: any) {
 }
 
 export function ReactionRolesPanel({ guildId }: { guildId: string }) {
+  const ask = useDashboardConfirmation();
   const [data, setData] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -68,8 +69,8 @@ export function ReactionRolesPanel({ guildId }: { guildId: string }) {
 
   useEffect(() => { load(); }, [load]);
 
-  const act = async (fn: () => Promise<any>, confirmText?: string) => {
-    if (confirmText && !localizedConfirm(confirmText)) return;
+  const act = async (fn: () => Promise<any>, confirmation?: DashboardConfirmation) => {
+    if (confirmation && !await ask(confirmation)) return;
     setBusy(true);
     try {
       const res = await fn();
@@ -123,6 +124,7 @@ export function ReactionRolesPanel({ guildId }: { guildId: string }) {
             </p>
           </div>
           <button
+            aria-label="Aktualisieren"
             onClick={load}
             className="p-2.5 rounded-xl bg-white/[0.03] border border-white/5 hover:bg-white/[0.06] shrink-0"
           >
@@ -346,13 +348,22 @@ export function ReactionRolesPanel({ guildId }: { guildId: string }) {
                         : `@${entry.role_name}`}
                     </span>
                     <button
+                      aria-label="Reaktionsrolle entfernen"
                       onClick={() =>
                         act(
                           () =>
                             api.removeReactionRoleV2(
                               guildId, message.message_id, entry.emoji, channelId
                             ),
-                          `Reaktionsrolle @${entry.role_name} entfernen?`
+                          {
+                            title: { de: "Reaktionsrolle entfernen?", en: "Remove reaction role?" },
+                            message: {
+                              de: `Diese Reaktion vergibt die Rolle @${entry.role_name} dann nicht mehr.`,
+                              en: `This reaction will no longer assign @${entry.role_name}.`,
+                            },
+                            confirmLabel: { de: "Entfernen", en: "Remove" },
+                            destructive: true,
+                          }
                         )
                       }
                       disabled={busy}

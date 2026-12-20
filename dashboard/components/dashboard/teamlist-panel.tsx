@@ -1,4 +1,5 @@
 "use client";
+import { useDashboardConfirmation } from "@/components/dashboard/dashboard-confirmation";
 import { DashboardToggle } from "@/components/ui/dashboard-toggle";
 
 
@@ -27,6 +28,7 @@ const groupDrafts = (groups: any[]): Group[] => groups.map(group => ({ role_id: 
 const snapshot = (config: any, groups: Group[]) => JSON.stringify({ config, groups });
 
 export function TeamlistPanel({ guildId }: { guildId: string }) {
+  const ask = useDashboardConfirmation();
   const t = useWebsiteText();
   const { language } = useLanguage();
   const [data, setData] = useState<any>(null);
@@ -133,9 +135,9 @@ export function TeamlistPanel({ guildId }: { guildId: string }) {
     patch({ sections: next });
     setGroups(old => old.map(group => group.section_key === id ? { ...group, section_key: next[0].id } : group));
   };
-  const applyDefault = () => {
+  const applyDefault = async () => {
     if (imageReading) return;
-    if (!window.confirm(t("Das Standardlayout und die Anzeigeoptionen zurücksetzen? Rollen und Zielkanal bleiben erhalten."))) return;
+    if (!await ask({ message: t("Das Standardlayout und die Anzeigeoptionen zurücksetzen? Rollen und Zielkanal bleiben erhalten."), confirmLabel: "Zurücksetzen", destructive: true })) return;
     const preset = { ...data.defaults, sections: data.defaults.sections.map((level: Level) => ({ ...level })) };
     setImageDraft(undefined);
     patch({ ...preset, channel_id: config.channel_id, message_id: config.message_id, enabled: config.enabled, language: config.language });
@@ -153,7 +155,7 @@ export function TeamlistPanel({ guildId }: { guildId: string }) {
     finally { busyRef.current = false; setBusy(""); }
   };
   const remove = async () => {
-    if (busyRef.current || imageReading || !window.confirm(t("Alle verwalteten Teamlisten-Nachrichten und die Einrichtung entfernen?"))) return;
+    if (busyRef.current || imageReading || !await ask({ message: t("Alle verwalteten Teamlisten-Nachrichten und die Einrichtung entfernen?"), confirmLabel: "Entfernen", destructive: true })) return;
     busyRef.current = true; setBusy("remove");
     try { await api.teamlistRemove(guildId, true); setRevision(old => old + 1); toast.success(t("Teamliste entfernt.")); }
     catch (error: any) { toast.error(t(error.message || "Die Teamliste konnte nicht entfernt werden.")); }
@@ -183,18 +185,18 @@ export function TeamlistPanel({ guildId }: { guildId: string }) {
     </div>
     <div className={styles.layout}><div className={styles.editor}>
       <section className={styles.card}>
-        <header className={styles.cardHeader}><div><h3>{t("Kanal und Darstellung")}</h3><p>{t("Übersichtliche Karten mit Ebenen, Rollen und eingerückten Mitgliedern.")}</p></div></header>
+        <header className={styles.cardHeader}><div><h2>{t("Kanal und Darstellung")}</h2><p>{t("Übersichtliche Karten mit Ebenen, Rollen und eingerückten Mitgliedern.")}</p></div></header>
         <fieldset disabled={Boolean(busy)} className={styles.fields}>
           <div className={styles.full}><p className={styles.label}>{t("Zielkanal")}</p><ChannelPicker guildId={guildId} value={config.channel_id} options={data.channels} disabled={Boolean(busy)} placeholder={t("Textkanal auswählen")} onChange={id => patch({ channel_id: id || "" })} /></div>
           <div className={styles.full}><p className={styles.label}>{t("Überschrift")}</p><EmojiText value={config.title} onChange={title => patch({ title })} limit={200} disabled={Boolean(busy)} /></div>
-          <p>{language === "de" ? "Die Sprache der Discord-Liste folgt dem" : "The Discord list follows your server language in"} <Link href={`/dashboard/guild/${guildId}/setup`}>Setup</Link>.</p>
+          <p>{language === "de" ? "Die Liste folgt der Serversprache." : "The list uses the server language."} <Link className="ct-dashboard-text-link" href={`/dashboard/guild/${guildId}/setup`}>{language === "de" ? "Sprache ändern" : "Change language"}</Link></p>
           <div><span>{t("Kartenfarbe")}</span><MessageColorPicker label={t("Kartenfarbe")} value={config.colour} onChange={colour => patch({ colour })} /></div>
         </fieldset>
         <button type="button" disabled={Boolean(busy)} className={styles.textButton} onClick={applyDefault}><RefreshCcw size={14} />{t("Standardlayout übernehmen")}</button>
         {config.message_id && <p className={styles.note}>{t("Veröffentlichte Karten werden bearbeitet. Längere Listen werden automatisch aufgeteilt.")}</p>}
       </section>
       <section className={styles.card}>
-        <header className={styles.cardHeader}><div><h3>{t("Bild oder GIF am Ende")}</h3><p>{t("Lade deine eigene Datei hoch oder nutze einen direkten Bildlink.")}</p></div></header>
+        <header className={styles.cardHeader}><div><h2>{t("Bild oder GIF am Ende")}</h2><p>{t("Lade deine eigene Datei hoch oder nutze einen direkten Bildlink.")}</p></div></header>
         {toggle("show_image", "Bild am Ende anzeigen", "Das Bild erscheint einmal unter der letzten Karte.", imageReading)}
         <fieldset disabled={Boolean(busy) || imageReading || !config.show_image} className={styles.fields}>
           <label className={styles.full}><span>{t("Bildquelle")}</span><WebsiteSelect value={config.image_source || "default"} onChange={event => {
@@ -219,7 +221,7 @@ export function TeamlistPanel({ guildId }: { guildId: string }) {
         {imageDraft === null && <p className={styles.note}>{t("Die eigene Datei wird beim Speichern entfernt. Das Standardbanner wird wieder verwendet.")}</p>}
       </section>
       <section className={styles.card}>
-        <header className={styles.cardHeader}><div><h3>{t("Team-Ebenen und Rollen")}</h3><p>{t("Ordne deine Rollen den Ebenen zu. Die Reihenfolge hier entspricht der Discord-Liste.")}</p></div></header>
+        <header className={styles.cardHeader}><div><h2>{t("Team-Ebenen und Rollen")}</h2><p>{t("Ordne deine Rollen den Ebenen zu. Die Reihenfolge hier entspricht der Discord-Liste.")}</p></div></header>
         <div className={styles.levels}>{levels.map((level, levelIndex) => {
           const entries = groups.filter(group => group.section_key === level.id);
           return <article className={styles.level} key={level.id}>
@@ -258,7 +260,7 @@ export function TeamlistPanel({ guildId }: { guildId: string }) {
         <p className={styles.note}>{t("Beim Entfernen einer Ebene werden ihre Rollen in die erste verbleibende Ebene verschoben.")}</p>
       </section>
       <section className={styles.card}>
-        <h3>{t("Anzeigeoptionen")}</h3>
+        <h2>{t("Anzeigeoptionen")}</h2>
         {toggle("show_counts", "Mitgliederzahlen anzeigen", "Pro Ebene werden Personen eindeutig gezählt.")}
         {toggle("show_role_counts", "Anzahl zusätzlich je Rolle", "Zeigt eine weitere Zahl an jeder Rollenüberschrift.")}
         {toggle("show_empty", "Leere Rollen anzeigen", "Zeigt unter leeren Rollen: keine Mitglieder.")}

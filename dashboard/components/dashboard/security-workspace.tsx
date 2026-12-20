@@ -20,6 +20,8 @@ export function SecurityCard({
   reloadDisabled?: boolean;
   tone?: string;
 }) {
+  const titleId = React.useId();
+  const refreshId = React.useId();
   return (
     <section
       className={`cloudtix-settings-card cloudtix-security-card ${tone === "danger" ? "is-danger" : ""}`}
@@ -30,7 +32,7 @@ export function SecurityCard({
             <Icon size={19} />
           </span>
           <div>
-            <h2>{title}</h2>
+            <h2 id={titleId}>{title}</h2>
             {subtitle && <p>{subtitle}</p>}
           </div>
         </div>
@@ -40,7 +42,9 @@ export function SecurityCard({
             onClick={onReload}
             disabled={reloadDisabled}
             title="Aktualisieren"
-            aria-label={`${title} aktualisieren`}
+            id={refreshId}
+            aria-label="Aktualisieren"
+            aria-labelledby={refreshId + " " + titleId}
             className="cloudtix-settings-icon-button"
           >
             <RefreshCw size={16} />
@@ -52,33 +56,7 @@ export function SecurityCard({
   );
 }
 
-export function SecurityTabs({
-  value,
-  onChange,
-  items,
-  label,
-}: {
-  value: string;
-  onChange: (value: string) => void;
-  items: [string, string, LucideIcon][];
-  label: string;
-}) {
-  return (
-    <nav className="cloudtix-settings-tabs" aria-label={label}>
-      {items.map(([id, title, Icon]) => (
-        <button
-          key={id}
-          type="button"
-          aria-pressed={id === value}
-          onClick={() => onChange(id)}
-        >
-          <Icon size={15} />
-          {title}
-        </button>
-      ))}
-    </nav>
-  );
-}
+export { DashboardSectionTabs as SecurityTabs } from "./dashboard-section-tabs";
 
 export function SecurityMetrics({
   items,

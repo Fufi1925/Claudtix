@@ -3,8 +3,8 @@
 Prepared announcements in the compose tab.
 
 These are changelog posts for the bot's own community server, offered
-as one-click templates. The point of this test is the scoping: they
-must appear on that one guild and nowhere else. A stranger's server has
+as one-click templates. Only designated channel logs may also appear
+on a second support server selected by the server configuration. A stranger's server has
 no use for "the bot got a database" and should not have to scroll past
 it -- and worse, an announcement about our roadmap showing up in someone
 else's dashboard would be a small leak of things that are not theirs.
@@ -114,8 +114,12 @@ def test_the_content():
 
     for entry in entries:
         name = entry.split('"')[1] if '"' in entry else "?"
-        blocks = re.findall(r"text:\s*(.*?),\n      \},", entry, re.S)
-        joined = " ".join(blocks)
+        # Accept compact and multiline objects. Measure concatenated JSON
+        # strings, without counting escapes, indentation or TypeScript syntax.
+        literal = r'"(?:\\.|[^"\\])*"'
+        blocks = re.findall(rf'text:\s*({literal}(?:\s*\+\s*{literal})*)\s*,?\s*\}}', entry)
+        joined = " ".join("".join(json.loads(part) for part in re.findall(literal, block))
+                          for block in blocks)
         check(f"{name}: the text was found", len(blocks) >= 3,
               f"{len(blocks)} blocks")
         check(f"{name}: not a one-liner", len(joined) > 300,
@@ -137,8 +141,11 @@ def test_the_panel_is_scoped():
     check("it imports the filter",
           "announcementsFor" in src and "@/lib/announcements" in src)
     check("it filters by the guild it was given",
-          "announcementsFor(guildId)" in src,
-          "anything else would show the same list everywhere")
+          "announcementsFor(guildId, extraChannelLogGuild)" in src,
+          "the optional support server must only see designated channel logs")
+    route = read("app/dashboard/guild/[guildId]/compose/page.tsx")
+    check("the server route decides which guild gets extra channel logs",
+          "extraChannelLogGuild={params.guildId === process.env.CLOUDTIX_CHANNEL_LOG_GUILD_ID}" in route)
 
     # The card must not render when the list is empty, or every other
     # server sees an empty box.

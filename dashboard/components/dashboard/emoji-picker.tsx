@@ -1,4 +1,5 @@
 "use client";
+import { useWebsiteLocale } from "@/lib/i18n/locale";
 
 import { WebsiteSelect } from "@/components/ui/website-select";
 /**
@@ -83,6 +84,7 @@ export function EmojiPicker({
   className?: string;
   disabled?: boolean;
 }) {
+  const en = useWebsiteLocale() === "en-GB";
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -279,7 +281,7 @@ export function EmojiPicker({
           }
           setOpen((old) => !old);
         }}
-        title={label}
+        title={en && label === "Emoji einfügen" ? "Insert emoji" : label}
         className={cn(
           "inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-[11px] font-black uppercase tracking-wider transition-colors",
           open

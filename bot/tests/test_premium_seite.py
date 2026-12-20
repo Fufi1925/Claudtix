@@ -130,10 +130,11 @@ def test_standard_knopf():
     assert_contracts(
         [('dashboard/components/dashboard/design-panel.tsx',
           ('data.deviates.abweichung',
-           'localizedConfirm(',
+           'useDashboardConfirmation()',
+           '!await ask({',
            'api.designReset(guildId)',
            'if (locked || action.current) return;'),
-          ())]
+          ('localizedConfirm(', 'window.confirm('))]
     )
 
 

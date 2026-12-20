@@ -1,56 +1,178 @@
 "use client";
-import Link from "next/link";
 
-import { StageConfiguration } from "./operations-workspace";
-import { WebsiteSelect } from "@/components/ui/website-select";
-import React, { useCallback, useEffect, useRef, useState } from "react";
-import { AlertTriangle, ArrowRight, AudioLines, Check, ChevronDown, Clock3, Headphones, Loader2, LockKeyhole, Plus, Radio, RefreshCw, Save, Settings2, Trash2, Upload, Users, Volume2 } from "lucide-react";
+import Link from "next/link";
+import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import {
+  AlertCircle, ArrowRight, AudioLines, Bell, CalendarDays, Check, ChevronDown, Clock3,
+  Headphones, Loader2, LockKeyhole, Pause, Play, Plus, Radio, RefreshCw, Save,
+  Settings2, Trash2, Upload, Users, Volume2, type LucideIcon,
+} from "lucide-react";
 import { toast } from "sonner";
 import { api } from "@/lib/api";
-import { cn } from "@/lib/utils";
-import { DashboardSaveAction } from "@/components/dashboard/dashboard-page-header";
-import { AnimatedSaveBar } from "@/components/ui/animated-save-bar";
-import { useSaveFeedback } from "@/components/ui/use-save-feedback";
-
+import { useLanguage } from "@/lib/i18n/LanguageContext";
 import { useWebsiteText } from "@/lib/i18n/use-website-text";
-import { useWebsiteLocale } from "@/lib/i18n/locale";
-
-import { SERVER_ACTIVITY_COLORS, SERVER_OVERVIEW_CARD } from "@/lib/server-activity-palette";
+import { cn } from "@/lib/utils";
+import { AnimatedSaveBar } from "@/components/ui/animated-save-bar";
+import { DashboardToggle } from "@/components/ui/dashboard-toggle";
+import { useSaveFeedback } from "@/components/ui/use-save-feedback";
+import { WebsiteSelect } from "@/components/ui/website-select";
+import { DashboardSaveAction } from "./dashboard-page-header";
+import { useDashboardConfirmation } from "./dashboard-confirmation";
+import { DateTimePicker } from "./date-time-picker";
+import { OperationsWorkspace, StageConfiguration } from "./operations-workspace";
+import { useUnsavedGuard } from "./save-bar";
 import styles from "./support-queue.module.css";
 
 type Slot = { start: string; end: string };
-type Draft = { enabled: boolean; channel_id: string; notify_channel_id: string; staff_role_id: string; ping_role_id: string; duty_only: boolean; room_name: string; channel_prefix: string; notes_enabled: boolean; use_existing_channels: boolean; support_category_id: string; show_banner: boolean; language: "en" | "de"; schedule_enabled: boolean; timezone: string; opening_hours: Record<string, Slot[]>; volume: number };
+type Draft = {
+  enabled: boolean; channel_id: string; notify_channel_id: string; staff_role_id: string;
+  ping_role_id: string; duty_only: boolean; room_name: string; channel_prefix: string;
+  notes_enabled: boolean; use_existing_channels: boolean; support_category_id: string;
+  show_banner: boolean; language: "en" | "de"; schedule_enabled: boolean;
+  timezone: string; opening_hours: Record<string, Slot[]>; volume: number;
+};
 type Kind = "open" | "closed";
+type Named = { id: string; name: string };
+type Queue = Partial<Draft> & {
+  voice_channels: (Named & { category?: string; can_join: boolean; can_speak: boolean })[];
+  text_channels: (Named & { can_send: boolean })[];
+  roles: (Named & { managed?: boolean })[];
+  categories: Named[];
+  bot_administrator: boolean;
+  module_enabled: boolean;
+  shifts_enabled: boolean;
+  premium: boolean;
+  banner_effective: boolean;
+  banner_customizable: boolean;
+  notification_error?: string;
+  waiting: { user_id: string; name: string; since: number }[];
+  opening?: { is_open?: boolean; next_change?: number };
+  runtime?: { connected?: boolean; state?: string; dependencies_ready?: boolean; detail?: string };
+  audio?: Record<Kind, { custom: boolean; active: boolean; name: string; preview?: string; updated_at: number }>;
+};
+type Settings = { draft: Draft; patch: (values: Partial<Draft>) => void };
+type Tab = "setup" | "notifications" | "hours" | "audio" | "appointments" | "live";
+
 const TIMEZONES = (() => {
   try { return ["UTC", ...Intl.supportedValuesOf("timeZone")]; }
   catch { return ["UTC", "Europe/Berlin", "Europe/Vienna", "Europe/Zurich", "Europe/London", "America/New_York"]; }
 })();
 const days = ["Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag", "Sonntag"];
-const tabs = [{ id: "setup", label: "Einrichtung", icon: Settings2 }, { id: "notifications", label: "Benachrichtigungen", icon: Users }, { id: "hours", label: "Öffnungszeiten", icon: Clock3 }, { id: "audio", label: "Audio", icon: AudioLines }, { id: "live", label: "Live-Status", icon: Radio }];
 const card = styles.card;
 const field = styles.field;
 const button = styles.button;
-const palette = {
-  "--queue-card": SERVER_OVERVIEW_CARD,
-  "--queue-green": SERVER_ACTIVITY_COLORS[2],
-  "--queue-blue": SERVER_ACTIVITY_COLORS[1],
-  "--queue-amber": SERVER_ACTIVITY_COLORS[3],
-} as React.CSSProperties;
-function draftOf(data: any): Draft {
-  return { enabled: !!data.enabled, channel_id: data.channel_id || "", notify_channel_id: data.notify_channel_id || "", staff_role_id: data.staff_role_id || "", ping_role_id: data.ping_role_id || "", duty_only: !!data.duty_only, room_name: data.room_name || "Support", channel_prefix: data.channel_prefix || "", notes_enabled: !!data.notes_enabled, use_existing_channels: data.use_existing_channels !== false, support_category_id: data.support_category_id || "", show_banner: data.show_banner !== false, language: data.language === "de" ? "de" : "en", schedule_enabled: !!data.schedule_enabled, timezone: data.timezone || "Europe/Berlin", opening_hours: Object.fromEntries(days.map((_, i) => [String(i), data.opening_hours?.[i] || []])), volume: data.volume ?? 35 };
+
+function useCopy() {
+  const { language } = useLanguage();
+  return (de: string, en: string) => language === "en" ? en : de;
 }
-function since(stamp: number, locale: string) {
-  const minutes = Math.max(0, Math.floor((Date.now() / 1000 - stamp) / 60));
-  return new Intl.RelativeTimeFormat(locale, { numeric: "auto" }).format(-minutes, "minute");
+
+function draftOf(data: Queue): Draft {
+  return {
+    enabled: !!data.enabled,
+    channel_id: data.channel_id || "",
+    notify_channel_id: data.notify_channel_id || "",
+    staff_role_id: data.staff_role_id || "",
+    ping_role_id: data.ping_role_id || "",
+    duty_only: !!data.duty_only,
+    room_name: data.room_name || "Support",
+    channel_prefix: data.channel_prefix || "",
+    notes_enabled: !!data.notes_enabled,
+    use_existing_channels: data.use_existing_channels !== false,
+    support_category_id: data.support_category_id || "",
+    show_banner: data.show_banner !== false,
+    language: data.language === "de" ? "de" : "en",
+    schedule_enabled: !!data.schedule_enabled,
+    timezone: data.timezone || "Europe/Berlin",
+    opening_hours: Object.fromEntries(days.map((_, i) => [String(i), data.opening_hours?.[i] || []])),
+    volume: data.volume ?? 35,
+  };
 }
-function Switch({ checked, onChange, label, description, disabled = false }: { checked: boolean; onChange: (v: boolean) => void; label: string; description: string; disabled?: boolean }) {
+
+function Heading({ icon: Icon, children, detail }: { icon: LucideIcon; children: ReactNode; detail?: string }) {
+  return <div className={styles.cardHeading}>
+    <Icon size={20} aria-hidden />
+    <div><h2>{children}</h2>{detail && <p>{detail}</p>}</div>
+  </div>;
+}
+
+function Switch({ checked, onChange, label, description, disabled = false }: {
+  checked: boolean; onChange: (v: boolean) => void; label: string; description: string; disabled?: boolean;
+}) {
   return <label className={styles.switchRow} data-disabled={disabled}>
-    <span><span className={styles.switchLabel}>{label}</span><span className={styles.hint}>{description}</span></span>
-    <span className={styles.switchControl}><input type="checkbox" checked={checked} disabled={disabled} onChange={e => onChange(e.target.checked)} /><span aria-hidden="true" /></span>
+    <span><strong>{label}</strong><span className={styles.hint}>{description}</span></span>
+    <DashboardToggle checked={checked} disabled={disabled} onChange={event => onChange(event.target.checked)} />
   </label>;
 }
 
-function AudioCard({ guildId, kind, data, refresh }: { guildId: string; kind: Kind; data: any; refresh: () => Promise<void> }) {
+function Help({ title, children }: { title: string; children: ReactNode }) {
+  return <details className={styles.help}>
+    <summary>{title}<ChevronDown size={16} aria-hidden /></summary>
+    <div className={styles.hint}>{children}</div>
+  </details>;
+}
+
+const clock = (v: number) => Math.floor(v / 60) + ":" + String(Math.floor(v % 60)).padStart(2, "0");
+
+function Preview({ src, label, active, onPlay }: {
+  src: string; label: string; active: boolean; onPlay: (player: HTMLAudioElement) => void;
+}) {
+  const t = useCopy();
+  const audio = useRef<HTMLAudioElement>(null);
+  const [playing, setPlaying] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [position, setPosition] = useState(0);
+  const [duration, setDuration] = useState(0);
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    const player = audio.current;
+    if (!active) player?.pause();
+    return () => player?.pause();
+  }, [active]);
+
+  async function toggle() {
+    const player = audio.current;
+    if (!player) return;
+    if (!player.paused) { player.pause(); return; }
+    setLoading(true);
+    if (failed) { setFailed(false); player.load(); }
+    try { await player.play(); }
+    catch (error) {
+      if (!(error instanceof DOMException && error.name === "AbortError")) setFailed(true);
+    } finally { setLoading(false); }
+  }
+
+  return <>
+    <audio ref={audio} src={src} preload="none" hidden
+      onPlay={event => { onPlay(event.currentTarget); setPlaying(true); }}
+      onPause={() => setPlaying(false)}
+      onEnded={() => { setPosition(0); setPlaying(false); }}
+      onTimeUpdate={event => setPosition(event.currentTarget.currentTime)}
+      onDurationChange={event => {
+        const length = event.currentTarget.duration;
+        if (Number.isFinite(length)) setDuration(length);
+      }} />
+    <div className={styles.transport}>
+      <button type="button" className={styles.play} onClick={toggle}
+        aria-label={label + " · " + (playing ? t("Pausieren", "Pause") : t("Anhören", "Play"))}>
+        {loading ? <Loader2 className="animate-spin" size={18} /> : playing ? <Pause size={18} /> : <Play size={18} />}
+      </button>
+      <input type="range" min={0} max={duration || 1} step={0.1} disabled={!duration} value={position}
+        aria-label={label + " · " + t("Position", "Position")} aria-valuetext={clock(position)}
+        onChange={event => { if (audio.current) audio.current.currentTime = event.currentTarget.valueAsNumber; }} />
+      <span>{clock(position)} / {clock(duration)}</span>
+    </div>
+    {failed && <p role="alert" className={styles.errorText}>{t("Vorschau nicht verfügbar. Versuche es erneut.", "Preview unavailable. Try again.")}</p>}
+  </>;
+}
+
+function AudioCard({ guildId, kind, data, refresh, active, onPlay }: {
+  guildId: string; kind: Kind; data: Queue; refresh: () => Promise<void>;
+  active: boolean; onPlay: (player: HTMLAudioElement) => void;
+}) {
+  const t = useCopy();
+  const ask = useDashboardConfirmation();
   const tr = useWebsiteText();
   const [mode, setMode] = useState<"file" | "url">("file");
   const [url, setUrl] = useState("");
@@ -107,33 +229,37 @@ function AudioCard({ guildId, kind, data, refresh }: { guildId: string; kind: Ki
       if (mounted.current) setJob(result.id);
     } catch (err: any) { if (mounted.current) { setError(err.message || tr("Import fehlgeschlagen.")); setBusy(false); } }
   }
+  const trackName = kind === "open" ? tr("Wartemusik") : tr("Schließungsansage");
+  const source = track?.custom && premium && track.preview ? track.preview + "?v=" + (track.updated_at || 0) : standard;
   async function reset() {
+    if (!await ask({
+      title: trackName,
+      message: t("Eigene Audiodatei löschen und die Standardspur wiederherstellen?", "Delete the custom audio file and restore the default track?"),
+      confirmLabel: t("Wiederherstellen", "Restore default"), destructive: true,
+    })) return;
     setBusy(true); setError("");
     try { await api.supportQueueAudioReset(guildId, kind); await refresh(); toast.success(tr("Standard-Audio wiederhergestellt.")); }
     catch (err: any) { setError(err.message); }
     finally { if (mounted.current) setBusy(false); }
   }
-  return <section className={cn(card, styles.audioCard)} data-tone={kind === "open" ? "green" : "blue"}>
-    <div className={styles.cardHeading}>
-      <span className={styles.icon}><AudioLines size={19} /></span>
-      <div><p className={styles.eyebrow}>{kind === "open" ? tr("Support geöffnet") : tr("Support geschlossen")}</p><h3>{kind === "open" ? tr("Wartemusik") : tr("Schließungsansage")}</h3></div>
-    </div>
-    <p className={styles.hint}>{kind === "open" ? tr("Läuft in Schleife, solange jemand wartet.") : tr("Die Standardansage ist auf Englisch. Außerhalb der Öffnungszeiten wird das Team nicht erwähnt.")}</p>
+  return <section className={card}>
+    <Heading icon={AudioLines}>{trackName}</Heading>
+    <p className={styles.hint}>{kind === "open" ? tr("Läuft in Schleife, solange jemand wartet.") : t("Außerhalb der Öffnungszeiten läuft die Ansage ohne Teamerwähnung. Die Standardspur ist auf Englisch.", "Outside opening hours, members hear this message without notifying the team. The default track is in English.")}</p>
     <div className={styles.player}>
       <div className={styles.trackHeading}><span className={styles.trackName}>{track?.custom ? track.name : tr("CloudTIX Standard")}</span><span className={styles.badge}>{track?.active ? tr("Eigene Spur aktiv") : tr("Standard aktiv")}</span></div>
-      <audio key={`${track?.preview}-${track?.updated_at}-${premium}`} controls preload="none" src={track?.custom && premium ? `${track.preview}?v=${track.updated_at || 0}` : standard} aria-label={kind === "open" ? tr("Wartemusik anhören") : tr("Schließungsansage anhören")} />
+      <Preview key={source} src={source} label={trackName} active={active} onPlay={onPlay} />
       {track?.custom && !track.active && <p className={styles.hint}>{tr("Die eigene Datei bleibt gespeichert. Ohne aktives Premium spielt der Bot die Standardspur.")}</p>}
     </div>
     <div className={styles.customAudio}>
-      <div className={styles.trackHeading}><h4 className={styles.inlineTitle}>{premium ? <Upload size={15} /> : <LockKeyhole size={15} />}{tr("Eigenes Audio")}</h4><span className={styles.badge}>Premium</span></div>
+      <div className={styles.trackHeading}><h3 className={styles.inlineTitle}>{premium ? <Upload size={15} /> : <LockKeyhole size={15} />}{tr("Eigenes Audio")}</h3><span className={styles.badge}>Premium</span></div>
       {premium ? <>
         <div className={styles.modeSwitch}>{(["file", "url"] as const).map(v => <button type="button" key={v} onClick={() => setMode(v)} disabled={busy} aria-pressed={mode === v}>{v === "file" ? tr("Datei hochladen") : tr("HTTPS-Link")}</button>)}</div>
         {mode === "file" ? <div className={styles.filePicker}>
-          <input ref={input} type="file" accept="audio/*,.mp3,.wav,.ogg,.flac,.m4a,.aac,.webm" disabled={busy} onChange={e => setFile(e.target.files?.[0] || null)} className="sr-only" aria-label={tr("Eigene Audiodatei auswählen")} />
+          <input ref={input} type="file" accept="audio/*,.mp3,.wav,.ogg,.flac,.m4a,.aac,.webm" disabled={busy} onChange={e => { if (e.target.files?.[0]) setFile(e.target.files[0]); }} hidden aria-label={tr("Eigene Audiodatei auswählen")} />
           <button type="button" className={button} disabled={busy} onClick={() => input.current?.click()}><Upload size={15} />{tr("Datei auswählen")}</button><span>{file?.name || tr("Keine Datei ausgewählt")}</span>
         </div> : <input className={field} type="url" value={url} onChange={e => setUrl(e.target.value)} placeholder="https://…/audio.mp3" disabled={busy} aria-label={tr("Direkter HTTPS-Audiolink")} />}
         <p className={styles.hint}>{tr("Bis 8 MiB · 10 Minuten · MP3, WAV, OGG, FLAC, M4A, AAC, WebM")}</p>
-        <button type="button" className={cn(button, styles.fullWidth)} onClick={upload} disabled={busy || (mode === "file" ? !file : !url.trim())}>{busy ? <Loader2 size={16} className="animate-spin" /> : <Upload size={16} />}{busy ? tr(jobLabel) || tr("Bitte warten …") : tr("Audiospur übernehmen")}</button>
+        <button type="button" className={cn(button, styles.primary, styles.fullWidth)} onClick={upload} disabled={busy || (mode === "file" ? !file : !url.trim())}>{busy ? <Loader2 size={16} className="animate-spin" /> : <Upload size={16} />}{busy ? jobLabel || tr("Bitte warten …") : tr("Audiospur übernehmen")}</button>
       </> : <p className={styles.hint}>{tr("Mit Premium ersetzt du die Standardspur durch eine eigene Datei oder einen direkten Audiolink.")}</p>}
       {error && <p role="alert" className={styles.errorText}>{tr(error)}</p>}
     </div>
@@ -141,188 +267,494 @@ function AudioCard({ guildId, kind, data, refresh }: { guildId: string; kind: Ki
   </section>;
 }
 
-export function SupportQueuePanel({ guildId }: { guildId: string }) {
+function Setup({ draft, patch, data, go }: Settings & { data: Queue; go: (tab: Tab) => void }) {
+  const t = useCopy();
+  const voice = data.voice_channels?.find(channel => channel.id === draft.channel_id);
+  const notify = data.text_channels?.find(channel => channel.id === draft.notify_channel_id);
+  const automatic = !draft.use_existing_channels;
+  const missing = (channel: NonNullable<typeof voice>) => !data.bot_administrator && (!channel.can_join || !channel.can_speak);
+  const roomWarning = voice && missing(voice)
+    ? t("Der Bot benötigt die Rechte „Kanal ansehen“, „Verbinden“ und „Sprechen“.", "Allow the bot to view the channel, connect and speak.")
+    : !voice && draft.channel_id
+      ? t("Dieser Kanal ist nicht mehr verfügbar. Wähle einen anderen.", "This channel is unavailable. Choose another one.")
+      : null;
+  return <div className={styles.setupGrid}>
+    <div className={styles.stack}>
+      <section className={card}>
+        <Heading icon={Headphones}>{t("Empfang", "Reception")}</Heading>
+        <Switch checked={draft.enabled} onChange={enabled => patch({ enabled })}
+          label={t("Support-Warteraum aktivieren", "Enable the support waiting room")}
+          description={t("Der Bot tritt dem Kanal bei, sobald jemand wartet.", "The bot joins the channel when someone starts waiting.")} />
+        <div className={styles.formGroup}>
+          <label htmlFor="support-voice">{t("Sprachkanal", "Voice channel")}</label>
+          <WebsiteSelect id="support-voice" className={field} value={draft.channel_id}
+            onChange={event => patch({ channel_id: event.target.value })}>
+            <option value="">{t("Sprachkanal auswählen", "Choose a voice channel")}</option>
+            {data.voice_channels?.map(channel => <option key={channel.id} translate="no" value={channel.id}>
+              {channel.category ? channel.category + " / " : ""}{channel.name}{missing(channel) ? t(" · Rechte fehlen", " · Missing permissions") : ""}
+            </option>)}
+          </WebsiteSelect>
+          {roomWarning && <p className={styles.warning}>{roomWarning}</p>}
+        </div>
+        <div className={styles.formGroup}>
+          <label htmlFor="support-room-name">{t("Name des Raums", "Room name")}<span>{draft.room_name.length} / 100</span></label>
+          <input id="support-room-name" className={field} maxLength={100} value={draft.room_name}
+            onChange={event => patch({ room_name: event.target.value })} />
+          <p className={styles.hint}>{t("Der Name erscheint in Fallnachrichten und neuen Supportkanälen.", "This name appears in case messages and new support channels.")}</p>
+        </div>
+      </section>
+      <section className={card}>
+        <Heading icon={Settings2}>{t("Supportgespräch", "Support call")}</Heading>
+        <Switch checked={!automatic} onChange={use_existing_channels => patch({ use_existing_channels })}
+          label={t("Vorhandene Kanäle verwenden", "Use existing channels")}
+          description={automatic
+            ? t("CloudTIX erstellt für jedes Gespräch einen privaten Kanal. Nach Fallende löscht der Bot den leeren Kanal.", "CloudTIX creates a private channel for each call and removes it once the case is closed and the channel is empty.")
+            : t("Wer den Fall übernimmt, holt das Mitglied in den eigenen Sprachkanal.", "When a team member takes the case, the bot moves the waiting member into their voice channel.")} />
+        <div className={styles.formGroup}>
+          <label htmlFor="support-category">{t("Kategorie", "Category")}<span>{automatic ? t("Erforderlich", "Required") : t("Optional", "Optional")}</span></label>
+          <WebsiteSelect id="support-category" className={field} value={draft.support_category_id}
+            onChange={event => patch({ support_category_id: event.target.value })}>
+            <option value="">{automatic ? t("Kategorie auswählen", "Choose a category") : t("Alle Kategorien", "All categories")}</option>
+            {data.categories?.map(category => <option key={category.id} translate="no" value={category.id}>{category.name}</option>)}
+          </WebsiteSelect>
+          <p className={styles.hint}>{automatic
+            ? t("Hier erstellt der Bot die privaten Kanäle.", "The bot creates private channels in this category.")
+            : t("Beschränke Gespräche bei Bedarf auf eine Kategorie.", "You can limit calls to a single category.")}</p>
+        </div>
+        {automatic && <div className={styles.formGroup}>
+          <label htmlFor="support-prefix">{t("Kanalpräfix", "Channel prefix")}<span>{draft.channel_prefix.length} / 50</span></label>
+          <input id="support-prefix" className={field} maxLength={50} value={draft.channel_prefix} placeholder="│ "
+            onChange={event => patch({ channel_prefix: event.target.value })} />
+          <p className={styles.hint}>{t("Beispiel", "Example")} · <strong>{(draft.channel_prefix + (draft.room_name || "Support") + " · A1B2").slice(0, 100)}</strong></p>
+        </div>}
+      </section>
+    </div>
+    <aside className={styles.stack}>
+      <section className={cn(card, styles.overview)}>
+        <h2>{t("Deine Einstellungen", "Your settings")}</h2>
+        {[
+          { id: "notifications", icon: Bell, name: t("Team benachrichtigen", "Notify the team"), value: notify ? "# " + notify.name : t("Kein Kanal gewählt", "No channel selected") },
+          { id: "hours", icon: Clock3, name: t("Öffnungszeiten", "Opening hours"), value: draft.schedule_enabled ? draft.timezone : t("Rund um die Uhr", "Around the clock") },
+          { id: "audio", icon: AudioLines, name: t("Wartemusik", "Hold music"), value: (data.audio?.open?.active ? data.audio.open.name : "CloudTIX Standard") + " · " + draft.volume + " %" },
+          { id: "appointments", icon: CalendarDays, name: t("Termine", "Appointments"), value: t("Fachgebiete und Buchungen", "Specialties and bookings") },
+        ].map(({ id, icon: Icon, name, value }) =>
+          <button type="button" key={id} onClick={() => go(id as Tab)}>
+            <Icon size={18} aria-hidden /><span>{name}<small>{value}</small></span><ArrowRight size={16} aria-hidden />
+          </button>)}
+        <Help title={t("Wie läuft ein Fall ab?", "How does a case work?")}>
+          <p>{t("Während der Öffnungszeiten hört das Mitglied Wartemusik. Das Team übernimmt den Fall in der Nachricht im gewählten Textkanal.", "During opening hours, members hear hold music. The team takes the case from the message in the selected text channel.")}</p>
+          <p>{t("Verlässt das Mitglied den Warteraum vorher, bricht der Bot den Fall ab. Nach Gesprächsbeginn endet der Fall beim Verlassen des Supportkanals.", "Leaving the queue cancels the case. Once the call starts, leaving the support channel ends the case.")}</p>
+        </Help>
+      </section>
+    </aside>
+  </div>;
+}
+
+function Notifications({ draft, patch, data, guildId }: Settings & { data: Queue; guildId: string }) {
+  const t = useCopy();
   const tr = useWebsiteText();
-  const locale = useWebsiteLocale();
-  const [data, setData] = useState<any>(null);
+  const notify = data.text_channels?.find(channel => channel.id === draft.notify_channel_id);
+  const admin = data.bot_administrator;
+  return <div className={styles.setupGrid}>
+    <div className={styles.stack}>
+      <section className={card}>
+        <Heading icon={Bell} detail={t("Das Team übernimmt, überträgt und schließt den Fall über dieselbe Nachricht.", "Team members take, transfer and close each case in a single message.")}>
+          {t("Fallnachrichten", "Case messages")}
+        </Heading>
+        <div className={styles.formGroup}>
+          <label htmlFor="support-notify">{t("Benachrichtigungskanal", "Notification channel")}</label>
+          <WebsiteSelect id="support-notify" className={field} value={draft.notify_channel_id}
+            onChange={event => patch({ notify_channel_id: event.target.value })}>
+            <option value="">{t("Keine Team-Meldungen", "No team notifications")}</option>
+            {data.text_channels?.map(c => <option key={c.id} translate="no" value={c.id}># {c.name}{!admin && !c.can_send ? t(" · Schreibrecht fehlt", " · Cannot send messages") : ""}</option>)}
+          </WebsiteSelect>
+          {notify && !admin && !notify.can_send && <p className={styles.warning}>{tr("Prüfe Kanal ansehen, Nachrichten senden, Nachrichtenverlauf lesen und Dateien anhängen.")}</p>}
+          {draft.notify_channel_id && !notify && <p className={styles.warning}>{t("Wähle einen anderen Textkanal. Der gespeicherte ist nicht mehr verfügbar.", "Choose another text channel. The saved one is unavailable.")}</p>}
+          {data.notification_error && <p role="alert" className={styles.warning}>{tr(data.notification_error)}</p>}
+        </div>
+        <div className={styles.formGroup}>
+          <label htmlFor="support-role">{t("Support-Team-Rolle", "Support team role")}</label>
+          <WebsiteSelect id="support-role" className={field} value={draft.staff_role_id}
+            onChange={event => patch({ staff_role_id: event.target.value })}>
+            <option value="">{t("Nur Serverleitung", "Server managers only")}</option>
+            {data.roles?.map(r => <option key={r.id} translate="no" value={r.id}>@ {r.name}</option>)}
+          </WebsiteSelect>
+          <p className={styles.hint}>{t("Diese Rolle darf Fälle übernehmen und kommentieren. Die Serverleitung behält Zugriff.", "This role can take and comment on cases. Server managers keep access.")}</p>
+        </div>
+        <div className={styles.formGroup}>
+          <label htmlFor="support-ping-role">{t("Rolle für Benachrichtigungen", "Notification role")}</label>
+          <WebsiteSelect id="support-ping-role" className={field} value={draft.ping_role_id}
+            onChange={event => patch({ ping_role_id: event.target.value })}>
+            <option value="">{t("Keine Rolle erwähnen", "Do not mention a role")}</option>
+            {data.roles?.filter(r => !r.managed).map(r => <option key={r.id} translate="no" value={r.id}>@ {r.name}</option>)}
+          </WebsiteSelect>
+          <p className={styles.hint}>{t("Der Bot erwähnt die Rolle einmal pro neuem Fall.", "The bot mentions this role once per new case.")}</p>
+        </div>
+        <Switch checked={draft.duty_only} onChange={duty_only => patch({ duty_only })}
+          label={t("Nur im Dienst benachrichtigen", "Notify on-duty staff only")}
+          description={t("Der Bot erwähnt bis zu 75 aktive Teammitglieder einzeln. Eine gewählte Rolle grenzt die Auswahl ein.", "The bot mentions up to 75 on-duty staff individually. A selected role narrows the list.")} />
+        {draft.duty_only && <p className={styles.hint}>{t("Ist niemand verfügbar, erstellt der Bot den Fall ohne Erwähnung.", "If nobody is available, the bot creates the case without mentions.")}</p>}
+        {draft.duty_only && !data.shifts_enabled && <p className={styles.warning}>{t("Aktiviere das Schichtsystem, damit dein Team Benachrichtigungen erhält.", "Enable shifts so your team can receive notifications.")}</p>}
+        <Link className={styles.link} href={`/dashboard/guild/${guildId}/shifts`}>{t("Schichtsystem einrichten", "Set up shifts")}<ArrowRight size={15} /></Link>
+      </section>
+      <section className={card}>
+        <Heading icon={Settings2}>{t("Notizen und Banner", "Notes and banner")}</Heading>
+        <Switch checked={draft.notes_enabled} onChange={notes_enabled => patch({ notes_enabled })}
+          label={t("Thread für Notizen erstellen", "Create a notes thread")}
+          description={t("Alle mit Zugriff auf den Benachrichtigungskanal können mitlesen. Nutze für interne Notizen einen privaten Teamkanal.", "Anyone with access to the notification channel can read the thread. Use a private team channel for internal notes.")} />
+        {draft.notes_enabled && !draft.notify_channel_id && <p className={styles.warning}>{t("Wähle zuerst einen Benachrichtigungskanal.", "First choose a notification channel.")}</p>}
+        {draft.notes_enabled && !admin && <p className={styles.hint}>{t("Erlaube dem Bot, öffentliche Threads zu erstellen und darin zu schreiben.", "Allow the bot to create public threads and post in them.")}</p>}
+        <Switch checked={data.banner_customizable ? draft.show_banner : !!data.banner_effective} disabled={!data.banner_customizable}
+          onChange={show_banner => patch({ show_banner })}
+          label={t("CloudTIX-Banner anzeigen", "Show the CloudTIX banner")}
+          description={t("Das Banner erscheint in Fallnachrichten und Bewertungsanfragen. Speichern aktualisiert auch bestehende Nachrichten.", "The banner appears in case messages and feedback requests. Saving also updates existing messages.")} />
+        {!data.banner_customizable && <p className={styles.badge}><LockKeyhole size={14} />{t("Mit Premium anpassbar", "Customizable with Premium")}</p>}
+      </section>
+    </div>
+    <aside className={styles.stack}>
+      <section className={card}>
+        <h2>{t("Zugriff und Sprache", "Access and language")}</h2>
+        <p className={styles.hint}>{admin
+          ? t("Administrator ist aktiv. Die benötigten Kanal-, Rollen- und Threadrechte sind damit bereits abgedeckt.", "Administrator is enabled. Required channel, role and thread permissions are already included.")
+          : t("Erlaube dem Bot, den Kanal zu sehen, Nachrichten zu senden, den Verlauf zu lesen und Dateien anzuhängen.", "Allow the bot to view the channel, send messages, read message history and attach files.")}</p>
+        <p className={styles.hint}>{t("Nach dem Gespräch erhält das Mitglied eine Direktnachricht zur Bewertung. Für alle Nachrichten gilt die Serversprache.", "After the call, the member receives a direct message asking for feedback. All messages use the server language.")}</p>
+        <Link className={styles.link} href={`/dashboard/guild/${guildId}/setup`}>{t("Serversprache ändern", "Change server language")}<ArrowRight size={15} /></Link>
+      </section>
+    </aside>
+  </div>;
+}
+
+function Hours({ draft, patch }: Settings) {
+  const t = useCopy();
+  const tr = useWebsiteText();
+  const ask = useDashboardConfirmation();
+  const changeDay = (day: number, slots: Slot[]) => patch({ opening_hours: { ...draft.opening_hours, [day]: slots } });
+  async function weekdays() {
+    if (Object.values(draft.opening_hours).some(day => day.length) && !await ask({
+      title: t("Zeitplan ersetzen?", "Replace schedule?"),
+      message: t("Die Vorlage ersetzt alle Zeitfenster. Der Support öffnet montags bis freitags von 09:00 bis 18:00 Uhr und bleibt am Wochenende geschlossen.", "This replaces all time slots with Monday to Friday, 09:00 to 18:00. Support will be closed at weekends."),
+      confirmLabel: t("Ersetzen", "Replace"),
+    })) return;
+    patch({ opening_hours: Object.fromEntries(days.map((_, i) => [i, i < 5 ? [{ start: "09:00", end: "18:00" }] : []])) });
+  }
+
+  return <section className={card}>
+    <Heading icon={Clock3}>{t("Öffnungszeiten", "Opening hours")}</Heading>
+    <Switch checked={draft.schedule_enabled} onChange={schedule_enabled => patch({ schedule_enabled })}
+      label={t("Zeitplan verwenden", "Use schedule")}
+      description={draft.schedule_enabled
+        ? t("Außerhalb der Zeiten hören Mitglieder die Ansage. Das Team erhält keine Benachrichtigung.", "Outside these hours, members hear the closed message and the team receives no notifications.")
+        : t("Der Support ist rund um die Uhr geöffnet. Deine Zeitfenster bleiben gespeichert.", "Support is open around the clock. Your time slots stay saved.")} />
+    <div className={styles.scheduleTools}>
+      <div className={styles.formGroup}>
+        <label htmlFor="support-zone">{t("Zeitzone", "Time zone")}</label>
+        <WebsiteSelect id="support-zone" searchable value={draft.timezone} className={field}
+          onChange={event => patch({ timezone: event.target.value })}>
+          {[...new Set([draft.timezone, ...TIMEZONES])].filter(Boolean).map(z => <option key={z} value={z}>{z}</option>)}
+        </WebsiteSelect>
+      </div>
+      <button type="button" className={button} onClick={weekdays}>{t("Mo–Fr 09:00–18:00 übernehmen", "Use Mon–Fri 09:00–18:00")}</button>
+    </div>
+    <div className={styles.week}>
+      {days.map((day, index) => {
+        const name = tr(day);
+        const slots = draft.opening_hours[index];
+        return <div key={day} className={styles.day} role="group" aria-label={name}>
+          <strong>{name}</strong>
+          <div className={styles.slots}>
+            {!slots.length && <span className={styles.closed}>{t("Geschlossen", "Closed")}</span>}
+            {slots.map((slot, n) => <div key={n} className={styles.slot}>
+              <DateTimePicker kind="time" label={name + " · " + t("Beginn ", "Start ") + (n + 1)}
+                value={slot.start} onChange={start => changeDay(index, slots.map((s, k) => k === n ? { ...s, start } : s))} />
+              <span aria-hidden>–</span>
+              <DateTimePicker kind="time" label={name + " · " + t("Ende ", "End ") + (n + 1)} allowMidnightEnd
+                value={slot.end} onChange={end => changeDay(index, slots.map((s, k) => k === n ? { ...s, end } : s))} />
+              <button type="button" className={styles.remove} aria-label={name + " · " + t("Zeitfenster entfernen ", "Remove slot ") + (n + 1)}
+                onClick={() => changeDay(index, slots.filter((_, k) => k !== n))}><Trash2 size={16} /></button>
+              {slot.start === slot.end && <span role="alert" className={styles.warning}>{t("Wähle eine andere Endzeit.", "Choose another end time.")}</span>}
+              {slot.start > slot.end && <span className={styles.hint}>{t("Endet am nächsten Tag", "Ends the next day")}</span>}
+            </div>)}
+          </div>
+          <button type="button" className={cn(button, styles.addSlot)} aria-label={name + " · " + t("Zeitfenster hinzufügen", "Add slot")}
+            disabled={slots.length >= 4} onClick={() => changeDay(index, [...slots, { start: "09:00", end: "18:00" }])}>
+            <Plus size={16} /><span>{t("Zeitfenster", "Add slot")}</span>
+          </button>
+        </div>;
+      })}
+    </div>
+    <Help title={t("Ganztägig oder über Nacht öffnen", "Open all day or overnight")}>
+      <p>{t("Lege bis zu vier Zeitfenster je Tag fest. Für einen ganzen Tag wähle 00:00–24:00. Liegt das Ende vor dem Beginn, läuft der Zeitraum bis zum nächsten Tag.", "Set up to four time slots per day. Use 00:00–24:00 for a full day. An end time before the start time continues into the next day.")}</p>
+      <p>{t("An Tagen ohne Zeitfenster bleibt der Support geschlossen. Die Zeitzone berücksichtigt die Zeitumstellung.", "Support stays closed on days without slots. The selected time zone accounts for daylight saving time.")}</p>
+    </Help>
+  </section>;
+}
+
+function Audio({ draft, patch, guildId, data, refresh, active }: Settings & {
+  guildId: string; data: Queue; refresh: () => Promise<void>; active: boolean;
+}) {
+  const t = useCopy();
+  const current = useRef<HTMLAudioElement | null>(null);
+  function listen(player: HTMLAudioElement) {
+    if (current.current !== player) current.current?.pause();
+    current.current = player;
+  }
+  return <div className={styles.stack}>
+    <section className={cn(card, styles.volumeCard)}>
+      <div>
+        <label htmlFor="support-volume"><Volume2 size={18} />{t("Lautstärke im Sprachkanal", "Voice channel volume")}</label>
+        <p className={styles.hint}>{t("Speichere die Lautstärke für beide Spuren. Neue Audiodateien übernimmt der Bot sofort.", "Save the volume for both tracks. New audio files take effect immediately.")}</p>
+      </div>
+      <div className={styles.volumeControl}>
+        <input id="support-volume" type="range" min={0} max={100} value={draft.volume} aria-valuetext={draft.volume + " %"}
+          onChange={event => patch({ volume: event.target.valueAsNumber })} />
+        <output htmlFor="support-volume">{draft.volume} %</output>
+      </div>
+    </section>
+    <div className={styles.audioGrid}>
+      {(["open", "closed"] as const).map(kind =>
+        <AudioCard key={kind} kind={kind} guildId={guildId} data={data} refresh={refresh} active={active} onPlay={listen} />)}
+    </div>
+  </div>;
+}
+
+function Live({ data, receivedAt, dirty, enabled, reconnecting, reconnect }: {
+  data: Queue; receivedAt: number; dirty: boolean; enabled: boolean; reconnecting: boolean; reconnect: () => void;
+}) {
+  const t = useCopy();
+  const tr = useWebsiteText();
+  const relative = new Intl.RelativeTimeFormat(t("de-DE", "en-GB"), { numeric: "auto" });
+  const voice = data.voice_channels?.find(v => v.id === data.channel_id);
+  const admin = data.bot_administrator;
+  const live = data.runtime || {};
+  const checks = [
+    { label: t("Sprachpakete und FFmpeg", "Voice packages and FFmpeg"), ok: live.dependencies_ready },
+    { label: t("Kanal ansehen und beitreten", "View and join channel"), ok: voice && (admin || voice.can_join) },
+    { label: t("Im Warteraum sprechen", "Speak in waiting room"), ok: voice && (admin || voice.can_speak) },
+    { label: t("Discord-Verbindung", "Discord connection"), ok: live.connected, idle: !live.connected && live.state !== "error" },
+  ];
+  return <div className={styles.setupGrid}>
+    <section className={card}>
+      <Heading icon={Users} detail={t("Aktualisierung alle 15 Sekunden", "Updates every 15 seconds")}>{t("Warteschlange", "Queue")}</Heading>
+      {data.waiting?.length ? <ol className={styles.waitingList}>
+        {data.waiting.map((person, index) => <li key={person.user_id}>
+          <span className={styles.position}>{index + 1}</span>
+          <div><strong>{person.name}</strong><small>{person.user_id}</small></div>
+          <time dateTime={new Date(person.since * 1000).toISOString()}>
+            {relative.format(-Math.max(0, Math.floor((receivedAt - person.since) / 60)), "minute")}
+          </time>
+        </li>)}
+      </ol> : <div className={styles.empty}>
+        <Headphones size={28} aria-hidden />
+        <strong>{t("Gerade wartet niemand.", "Nobody is waiting.")}</strong>
+        <p>{t("Sobald jemand beitritt, erscheint der Name hier.", "Names appear here as soon as someone joins.")}</p>
+      </div>}
+      <p className={styles.hint}>{t("Nach einem Neustart beginnt die angezeigte Wartezeit neu.", "The displayed wait time resets after a restart.")}</p>
+    </section>
+    <section className={card}>
+      <Heading icon={Radio}>{t("Verbindung", "Connection")}</Heading>
+      <ul className={styles.checkList}>
+        {checks.map(item => <li key={item.label}>
+          {item.label}
+          {item.ok ? <Check size={18} aria-label={t("Bereit", "Ready")} role="img" />
+            : item.idle ? <span>{live.state === "connecting" ? t("Verbindet …", "Connecting…") : t("Inaktiv", "Idle")}</span>
+              : <AlertCircle size={18} className={styles.warning} aria-label={t("Prüfen", "Check")} role="img" />}
+        </li>)}
+      </ul>
+      {live.detail && <p className={live.state === "error" ? styles.warning : styles.hint}>{tr(live.detail)}</p>}
+      <button type="button" className={button} disabled={reconnecting || dirty || !enabled} onClick={reconnect}>
+        <RefreshCw size={16} className={reconnecting ? "animate-spin" : ""} />{t("Neu verbinden", "Reconnect")}
+      </button>
+      {dirty && <p className={styles.hint}>{t("Speichere zuerst deine Änderungen.", "Save your changes first.")}</p>}
+      <Help title={t("Wann verbindet sich der Bot?", "When does the bot connect?")}>
+        <p>{t("Der Bot tritt bei, sobald jemand wartet, und verlässt den leeren Raum. Discord erlaubt pro Bot und Server eine Sprachverbindung. Eine laufende Musiksitzung hat Vorrang.", "The bot joins when someone is waiting and leaves when the room is empty. Discord allows one voice connection per bot per server. An active music session takes priority.")}</p>
+      </Help>
+    </section>
+  </div>;
+}
+
+function QueueOverview({ data }: { data: Queue }) {
+  const t = useCopy();
+  const enabled = data.module_enabled && data.enabled;
+  const live = data.runtime || {};
+  const wait = data.waiting?.length ?? 0;
+  const next = data.opening?.next_change;
+  const metrics = [
+    { label: t("Support", "Support"), value: !enabled ? t("Aus", "Off") : data.opening?.is_open ? t("Geöffnet", "Open") : t("Geschlossen", "Closed"), icon: Headphones },
+    { label: t("Warteschlange", "Queue"), value: wait + " " + (wait === 1 ? t("Person", "person") : t("Personen", "people")), icon: Users },
+    { label: t("Verbindung", "Connection"), value: live.connected ? t("Verbunden", "Connected") : live.state === "error" ? t("Prüfen", "Check") : live.state === "connecting" ? t("Verbindet …", "Connecting…") : t("Inaktiv", "Idle"), icon: Radio },
+    { label: t("Nächster Wechsel", "Next change"), value: enabled && next
+      ? new Date(next * 1000).toLocaleString(t("de-DE", "en-GB"), { weekday: "short", hour: "2-digit", minute: "2-digit", timeZone: data.timezone })
+      : enabled && !data.schedule_enabled ? t("Ganztägig", "All day") : t("Keiner", "None"), icon: Clock3 },
+  ];
+  return <dl className={styles.metrics} aria-label={t("Aktueller Status", "Current status")}>
+    {metrics.map(({ label, value, icon: Icon }) => <div key={label}>
+      <dt><Icon size={16} aria-hidden />{label}</dt><dd>{value}</dd>
+    </div>)}
+  </dl>;
+}
+
+export function SupportQueuePanel({ guildId }: { guildId: string }) {
+  const t = useCopy();
+  const tr = useWebsiteText();
+  const [data, setData] = useState<Queue | null>(null);
+  const [receivedAt, setReceivedAt] = useState(0);
   const [draft, setDraft] = useState<Draft | null>(null);
   const [saved, setSaved] = useState("");
-  const [tab, setTab] = useState("setup");
+  const [tab, setTab] = useState<Tab>("setup");
+  const [visited, setVisited] = useState<Partial<Record<Tab, boolean>>>({});
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [stale, setStale] = useState(false);
   const [saving, setSaving] = useState(false);
   const [reconnecting, setReconnecting] = useState(false);
   const editing = useRef(false);
-  const refresh = useCallback(async () => {
-    const result = await api.supportQueue(guildId);
+  const pending = useRef(false);
+  const revision = useRef(0);
+
+  const sync = useCallback((result: Queue, reset: boolean) => {
     setData(result);
-    // External module switches should update a pristine form, never an edited draft.
-    if (!editing.current) {
+    setReceivedAt(Date.now() / 1000);
+    setStale(false);
+    if (reset) {
       const next = draftOf(result);
       setDraft(next);
       setSaved(JSON.stringify(next));
+      setError("");
     }
-  }, [guildId]);
+  }, []);
+  const refresh = useCallback(async (signal?: AbortSignal) => {
+    if (pending.current || signal?.aborted) return;
+    const request = ++revision.current;
+    try {
+      const result = await api.supportQueue(guildId);
+      // A late poll must not replace a more recent save, or an unfinished edit.
+      if (!signal?.aborted && request === revision.current) sync(result, !editing.current);
+    } catch {
+      if (!signal?.aborted && request === revision.current) setStale(true);
+    } finally {
+      if (!signal?.aborted && request === revision.current) setLoading(false);
+    }
+  }, [guildId, sync]);
+
   useEffect(() => {
-    let disposed = false;
-    setLoading(true); setError("");
-    api.supportQueue(guildId).then(result => { if (!disposed) { setData(result); const d = draftOf(result); setDraft(d); setSaved(JSON.stringify(d)); } }).catch(err => { if (!disposed) setError(err.message || "Warteraum konnte nicht geladen werden."); }).finally(() => { if (!disposed) setLoading(false); });
-    const timer = setInterval(() => { if (!document.hidden) refresh().catch(() => {}); }, 15000);
-    return () => { disposed = true; clearInterval(timer); };
-  }, [guildId, refresh]);
+    const controller = new AbortController();
+    const update = () => { if (!document.hidden) void refresh(controller.signal); };
+    void refresh(controller.signal);
+    const timer = setInterval(update, 15000);
+    document.addEventListener("visibilitychange", update);
+    return () => {
+      controller.abort();
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", update);
+    };
+  }, [refresh]);
+
   const dirty = !!draft && JSON.stringify(draft) !== saved;
   const saveFeedback = useSaveFeedback(Number(dirty), saving, save);
   editing.current = dirty;
-  useEffect(() => { if (!dirty) return; const warn = (e: BeforeUnloadEvent) => { e.preventDefault(); e.returnValue = ""; }; window.addEventListener("beforeunload", warn); return () => window.removeEventListener("beforeunload", warn); }, [dirty]);
-  function patch(values: Partial<Draft>) { setDraft(prev => prev ? { ...prev, ...values } : prev); }
+  useUnsavedGuard(dirty, () => toast.info(t("Speichere oder verwirf deine Änderungen, bevor du diese Seite verlässt.", "Save or discard your changes before leaving this page.")));
+
+  function patch(values: Partial<Draft>) {
+    setDraft(previous => previous ? { ...previous, ...values } : previous);
+  }
   async function save() {
-    if (!draft) return;
-    setSaving(true); setError("");
-    try { const result = await api.supportQueueSave(guildId, draft); setData(result); const d = draftOf(result); setDraft(d); setSaved(JSON.stringify(d)); toast.success(tr("Warteraum gespeichert. Die Einstellungen sind jetzt aktiv.")); }
-    catch (err: any) { setError(err.message || tr("Speichern fehlgeschlagen.")); }
-    finally { setSaving(false); }
+    if (!draft || pending.current || !dirty) return;
+    ++revision.current;
+    pending.current = true;
+    setSaving(true);
+    setError("");
+    try {
+      const result = await api.supportQueueSave(guildId, draft);
+      sync(result, true);
+    } catch (reason) {
+      const message = reason instanceof Error ? reason.message : t("Speichern fehlgeschlagen.", "Could not save your changes.");
+      setError(message);
+      toast.error(tr(message));
+    } finally {
+      pending.current = false;
+      setSaving(false);
+    }
   }
   async function reconnect() {
     setReconnecting(true);
-    try { await api.supportQueueReconnect(guildId); await refresh(); toast.success(data?.waiting?.length ? tr("Voice-Verbindung wird neu aufgebaut.") : tr("Bereit. Der Bot verbindet sich, sobald jemand wartet.")); }
-    catch (err: any) { toast.error(tr(err.message)); }
-    finally { setReconnecting(false); }
+    try {
+      await api.supportQueueReconnect(guildId);
+      await refresh();
+      toast.success(data?.waiting?.length ? tr("Voice-Verbindung wird neu aufgebaut.") : tr("Bereit. Der Bot verbindet sich, sobald jemand wartet."));
+    } catch (reason) {
+      toast.error(reason instanceof Error ? tr(reason.message) : t("Verbindung fehlgeschlagen.", "Could not reconnect."));
+    } finally { setReconnecting(false); }
   }
-  if (loading) return <div data-no-translate className={styles.page} style={palette}><div className={cn(card, styles.loading)} role="status"><Loader2 size={18} className="animate-spin" />{tr("Warteraum wird geladen …")}</div></div>;
-  if (!draft || !data) return <div data-no-translate className={styles.page} style={palette}><div className={card}><p role="alert" className={styles.errorText}>{tr(error)}</p><button type="button" className={button} onClick={() => window.location.reload()}>{tr("Erneut laden")}</button></div></div>;
-  const voice = data.voice_channels?.find((v: any) => v.id === draft.channel_id);
-  const notify = data.text_channels?.find((v: any) => v.id === draft.notify_channel_id);
-  const botAdministrator = data.bot_administrator === true;
-  const live = data.runtime || {};
-  const isOpen = !!data.opening?.is_open;
-  const updateSlots = (day: number, slots: Slot[]) => patch({ opening_hours: { ...draft.opening_hours, [day]: slots } });
-  const waitingCount = data.waiting?.length || 0;
-  const supportEnabled = data.enabled && data.module_enabled;
-  const changeTab = (next: string) => {
+
+  const tabs: { id: Tab; label: string; icon: LucideIcon }[] = [
+    { id: "setup", label: t("Einrichtung", "Setup"), icon: Settings2 },
+    { id: "notifications", label: t("Benachrichtigungen", "Notifications"), icon: Bell },
+    { id: "hours", label: t("Öffnungszeiten", "Opening hours"), icon: Clock3 },
+    { id: "audio", label: "Audio", icon: AudioLines },
+    { id: "appointments", label: t("Termine", "Appointments"), icon: CalendarDays },
+    { id: "live", label: t("Live-Status", "Live status"), icon: Radio },
+  ];
+
+  function changeTab(next: Tab) {
     setTab(next);
-    requestAnimationFrame(() => document.getElementById(`support-tab-${next}`)?.focus());
-  };
-  const handleTabKey = (event: React.KeyboardEvent<HTMLButtonElement>, index: number) => {
-    let next = index;
-    if (event.key === "ArrowRight") next = (index + 1) % tabs.length;
-    else if (event.key === "ArrowLeft") next = (index + tabs.length - 1) % tabs.length;
-    else if (event.key === "Home") next = 0;
-    else if (event.key === "End") next = tabs.length - 1;
-    else return;
-    event.preventDefault(); changeTab(tabs[next].id);
-  };
-  return <div data-no-translate className={styles.page} style={palette}>
-    <DashboardSaveAction count={Number(dirty)} onSave={save} busy={saving} feedback={saveFeedback} className={cn(button, styles.primary)} fallbackOnly={false} />
-    {error && <div role="alert" className={styles.alert}><AlertTriangle size={18} />{tr(error)}</div>}
-    <div className={styles.metrics} aria-label={tr("Live-Status")}>
-      {[
-        { label: "Support", value: !supportEnabled ? tr("Ausgeschaltet") : isOpen ? tr("Geöffnet") : tr("Geschlossen"), icon: Headphones, tone: supportEnabled && isOpen ? "green" : "neutral" },
-        { label: tr("Warteschlange"), value: `${waitingCount} ${tr(waitingCount === 1 ? "Person" : "Personen")}`, icon: Users, tone: "blue" },
-        { label: tr("Voice-Verbindung"), value: live.connected ? tr("Verbunden") : live.state === "error" ? tr("Prüfung nötig") : live.state === "connecting" ? tr("Verbindet …") : tr("Bereit"), icon: Radio, tone: live.state === "error" ? "amber" : live.connected ? "green" : "neutral" },
-        { label: tr("Nächster Wechsel"), value: data.opening?.next_change ? new Date(data.opening.next_change * 1000).toLocaleString(locale, { weekday: "short", hour: "2-digit", minute: "2-digit", timeZone: data.timezone }) : data.schedule_enabled ? tr("Kein Wechsel") : tr("Immer geöffnet"), icon: Clock3, tone: "blue" },
-      ].map(item => <div key={item.label} className={styles.metric} data-tone={item.tone}><item.icon size={17} /><span>{item.label}</span><strong>{item.value}</strong></div>)}
+    if (next === "audio" || next === "appointments") setVisited(current => ({ ...current, [next]: true }));
+    document.getElementById("support-tab-" + next)?.focus();
+  }
+  function navigate(event: KeyboardEvent<HTMLButtonElement>, index: number) {
+    const next = { ArrowRight: index + 1, ArrowLeft: index - 1, Home: 0, End: tabs.length - 1 }[event.key];
+    if (next === undefined) return;
+    event.preventDefault();
+    changeTab(tabs[(next + tabs.length) % tabs.length].id);
+  }
+
+  const ready = draft && data;
+  return <div data-no-translate className={styles.page}>
+    {ready && <DashboardSaveAction count={Number(dirty)} onSave={save} busy={saving} feedback={saveFeedback} className={cn(button, styles.primary)} fallbackOnly={false} />}
+    {data && <QueueOverview data={data} />}
+    {data && !data.module_enabled && <div className={styles.notice}>
+      <AlertCircle size={18} /><p>{t("Das Modul ist aus. Schalte es oben ein, um den Warteraum zu nutzen. Deine Einstellungen bleiben erhalten.", "The module is off. Turn it on above to use the waiting room. Your settings are saved.")}</p>
+    </div>}
+    {error && <div role="alert" className={styles.notice}><AlertCircle size={18} />{tr(error)}</div>}
+    {stale && data && <p role="status" className={styles.notice}><RefreshCw size={17} />{t("Der letzte Abruf ist fehlgeschlagen. Wir versuchen es in 15 Sekunden erneut.", "Could not update the status. Retrying in 15 seconds.")}</p>}
+    <div className={styles.tabs} role="tablist" aria-label={t("Warteraum-Bereiche", "Waiting room sections")}>
+      {tabs.map(({ id, label, icon: Icon }, index) =>
+        <button type="button" key={id} id={"support-tab-" + id} aria-controls={"support-panel-" + id}
+          role="tab" tabIndex={tab === id ? 0 : -1} aria-selected={tab === id}
+          onClick={() => changeTab(id)} onKeyDown={event => navigate(event, index)}>
+          <Icon size={17} aria-hidden /><span>{label}</span>
+        </button>)}
     </div>
-    {!data.module_enabled && <div className={styles.notice}><AlertTriangle size={17} /><p>{tr("Das Modul ist ausgeschaltet. Aktiviere es oben, damit der Warteraum läuft. Deine Einstellungen bleiben gespeichert.")}</p></div>}
-    <div className={styles.tabs} role="tablist" aria-label={tr("Warteraum-Bereiche")}>{tabs.map((item, index) => <button type="button" key={item.id} id={`support-tab-${item.id}`} aria-controls={`support-panel-${item.id}`} role="tab" tabIndex={tab === item.id ? 0 : -1} aria-selected={tab === item.id} onClick={() => setTab(item.id)} onKeyDown={e => handleTabKey(e, index)}><item.icon size={17} />{tr(item.label)}{item.id === "live" && waitingCount > 0 && <span>{waitingCount}</span>}</button>)}</div>
-    <div role="tabpanel" id={`support-panel-${tab}`} aria-labelledby={`support-tab-${tab}`} tabIndex={0} className={styles.tabPanel}>
-      <fieldset disabled={saving} className={styles.fieldset}>
-      {tab === "setup" && <div className={styles.setupGrid}>
-        <section className={card}>
-          <div className={styles.cardHeading}><span className={styles.icon}><Settings2 size={19} /></span><div><h3>{tr("Einrichtung")}</h3><p>{tr("Kanal auswählen, Team verbinden, fertig.")}</p></div></div>
-          <div className={styles.formGroup}><label htmlFor="support-room-name">{tr("Name des Raums")}<span>{draft.room_name.length} / 100</span></label><input id="support-room-name" className={field} maxLength={100} value={draft.room_name} onChange={e => patch({ room_name: e.target.value })} /><p className={styles.hint}>{tr("Name in den Fallkarten und in automatisch erstellten Supportkanälen.")}</p></div>
-          <Switch checked={draft.enabled} onChange={v => patch({ enabled: v })} label={tr("Support-Warteraum aktivieren")} description={tr("Der Bot kommt dazu, sobald ein Mitglied den gewählten Sprachkanal betritt.")} />
-          <div className={styles.formGroup}><label htmlFor="support-voice">{tr("Warteraum-Sprachkanal")}</label><WebsiteSelect id="support-voice" className={field} value={draft.channel_id} onChange={e => patch({ channel_id: e.target.value })}><option value="">{tr("Sprachkanal auswählen")}</option>{data.voice_channels?.map((c: any) => <option key={c.id} value={c.id}>{c.category ? `${c.category} / ` : ""}{c.name}{!botAdministrator && (!c.can_join || !c.can_speak) ? tr(" · Rechte fehlen") : ""}</option>)}</WebsiteSelect>
-            {voice && !botAdministrator && (!voice.can_join || !voice.can_speak) && <p className={styles.warning}>{tr("Der Bot benötigt Kanal ansehen, Verbinden und Sprechen.")}</p>}
-            {!voice && draft.channel_id && <p className={styles.warning}>{tr("Der gespeicherte Kanal existiert nicht mehr. Bitte neu auswählen.")}</p>}
-          </div>
-          <div className={styles.optionGroup}>
-            <h4>{tr("Supportkanäle")}</h4>
-            <Switch checked={draft.use_existing_channels} onChange={v => patch({ use_existing_channels: v })} label={tr("Vorhandene Kanäle verwenden")} description={tr("Der Nutzer wird in den Sprachkanal des Supporters verschoben. Ausgeschaltet: CloudTIX erstellt einen privaten Kanal für den Fall und verschiebt beide Teilnehmer dorthin.")} />
-            <div className={styles.formGroup}><label htmlFor="support-category">{tr("Support-Kategorie")}<span>{draft.use_existing_channels ? tr("Optional") : tr("Erforderlich")}</span></label><WebsiteSelect id="support-category" className={field} value={draft.support_category_id} onChange={e => patch({ support_category_id: e.target.value })}><option value="">{tr("Kategorie auswählen")}</option>{data.categories?.map((c: any) => <option key={c.id} value={c.id}>{c.name}</option>)}</WebsiteSelect><p className={styles.hint}>{tr("Vorhandene Kanäle werden auf diese Kategorie begrenzt, wenn ausgewählt. Automatische Kanäle werden hier erstellt und nach Fallende gelöscht, sobald sie leer sind.")}</p></div>
-            <div className={styles.formGroup}><label htmlFor="support-prefix">{tr("Support-Kanalpräfix")}<span>{draft.channel_prefix.length} / 50</span></label><input id="support-prefix" className={field} maxLength={50} disabled={draft.use_existing_channels} value={draft.channel_prefix} onChange={e => patch({ channel_prefix: e.target.value })} placeholder="│ " /><p className={styles.hint}>{tr("Nur für automatisch erstellte Kanäle. Vorhandene Kanäle werden nicht umbenannt.")}</p></div>
-            {!draft.use_existing_channels && <p className={styles.hint}>{tr("Beispiel")}: <strong>{`${draft.channel_prefix}${draft.room_name || "Support"} · A1B2`.slice(0, 100)}</strong></p>}
-          </div>
-          <button type="button" className={button} onClick={() => changeTab("notifications")}>{tr("Benachrichtigungskanal einrichten")}<ArrowRight size={16} /></button>
-        </section>
-        <aside className={styles.aside}>
-          <section className={card} data-tone="blue"><div className={styles.cardHeading}><span className={styles.icon}><Check size={19} /></span><div><h3>{tr("Deine nächsten Schritte")}</h3><p>{tr("Alles für deinen Empfang an einem Ort.")}</p></div></div>
-            <ol className={styles.steps}>
-              <li><span data-complete={!!draft.channel_id}>{draft.channel_id ? <Check size={14} /> : "1"}</span><div><strong>{tr("Warteraum wählen")}</strong><p>{voice?.name || tr("Wähle deinen Sprachkanal im Formular.")}</p></div></li>
-              <li><span data-complete={draft.schedule_enabled}>{draft.schedule_enabled ? <Check size={14} /> : "2"}</span><div><button type="button" onClick={() => changeTab("hours")}>{tr("Öffnungszeiten festlegen")}<ArrowRight size={14} /></button><p>{draft.schedule_enabled ? draft.timezone : tr("Aktuell rund um die Uhr geöffnet.")}</p></div></li>
-              <li><span>3</span><div><button type="button" onClick={() => changeTab("audio")}>{tr("Audio anhören")}<ArrowRight size={14} /></button><p>{tr("Zwei Standardspuren sind bereits bereit.")}</p></div></li>
-            </ol>
-          </section>
-          <details className={cn(card, styles.details)}><summary>{tr("So läuft dein Support")}<ChevronDown size={16} /></summary><div><p>{tr("Ein Mitglied betritt den Warteraum. CloudTIX verbindet sich automatisch.")}</p><p>{tr("Der Zeitplan entscheidet: Wartemusik bei geöffnetem Support, Schließungsansage außerhalb der Zeiten.")}</p><p>{tr("Bei geöffnetem Support entsteht pro Nutzer ein Fall im Benachrichtigungskanal. Das Team übernimmt direkt an der Fallnachricht.")}</p><p>{tr("Übernehmen verschiebt den Nutzer zum Supporter. Verlässt er den Warteraum vorher, wird der Fall abgebrochen. Nach Beginn beendet Verlassen des Supportkanals den Fall. Zusätzliche Erinnerungsnachrichten entfallen.")}</p></div></details>
-        </aside>
-      </div>}
-      {tab === "notifications" && <div className={styles.setupGrid}>
-        <section className={card}>
-          <div className={styles.cardHeading}><span className={styles.icon}><Users size={19} /></span><div><h3>{tr("Supportfälle & Benachrichtigungen")}</h3><p>{tr("Alle Aktionen direkt an einer dauerhaft aktualisierten Nachricht.")}</p></div></div>
-          <div className={styles.formGroup}><label htmlFor="support-notify">{tr("Benachrichtigungskanal")}<span>{tr("Optional")}</span></label><WebsiteSelect id="support-notify" className={field} value={draft.notify_channel_id} onChange={e => patch({ notify_channel_id: e.target.value })}><option value="">{tr("Keine Team-Meldungen")}</option>{data.text_channels?.map((c: any) => <option key={c.id} value={c.id}># {c.name}{!botAdministrator && !c.can_send ? tr(" · Schreibrecht fehlt") : ""}</option>)}</WebsiteSelect><p className={styles.hint}>{tr("Ein Supportfall erhält genau eine Nachricht. Übernahme, Übertragung, Kommentare und Abschluss aktualisieren dieselbe Nachricht.")}</p>{notify && !botAdministrator && !notify.can_send && <p className={styles.warning}>{tr("Prüfe Kanal ansehen, Nachrichten senden, Nachrichtenverlauf lesen und Dateien anhängen.")}</p>}</div>
-          <div className={styles.formGroup}><label htmlFor="support-role">{tr("Support-Team-Rolle")}<span>{tr("Optional")}</span></label><WebsiteSelect id="support-role" className={field} value={draft.staff_role_id} onChange={e => patch({ staff_role_id: e.target.value })}><option value="">{tr("Nur Serverleitung")}</option>{data.roles?.map((r: any) => <option key={r.id} value={r.id}>@ {r.name}</option>)}</WebsiteSelect></div>
-          <p className={styles.hint}>{tr("Diese Rolle darf Fälle übernehmen und kommentieren. Die Serverleitung behält Zugriff.")}</p>
-          <div className={styles.formGroup}><label htmlFor="support-ping-role">{tr("Ping-Rolle")}<span>{tr("Optional")}</span></label><WebsiteSelect id="support-ping-role" className={field} value={draft.ping_role_id} onChange={e => patch({ ping_role_id: e.target.value })}><option value="">{tr("Keine Rolle erwähnen")}</option>{data.roles?.filter((r: any) => !r.managed).map((r: any) => <option key={r.id} value={r.id}>@ {r.name}</option>)}</WebsiteSelect><p className={styles.hint}>{tr("Ohne Duty-Modus wird diese Rolle beim ersten Versand eines neuen Falls erwähnt.")}</p></div>
-          <div className={styles.optionGroup}>
-            <h4>{tr("Duty-Modus")}</h4>
-            <Switch checked={draft.duty_only} onChange={v => patch({ duty_only: v })} label={tr("Nur Teammitglieder mit aktiver Schicht benachrichtigen")} description={tr("Erwähnt eingecheckte Support-Teammitglieder einzeln. Pausierende und ausgecheckte Mitglieder erhalten keinen Ping. Eine gewählte Ping-Rolle grenzt die Empfänger zusätzlich ein.")} />
-            {draft.duty_only && <p className={styles.hint}>{tr("Ohne passende aktive Schicht wird der Fall ohne Ping erstellt. Pro Fall werden höchstens 75 verfügbare Teammitglieder erwähnt.")}</p>}
-            {draft.duty_only && !data.shifts_enabled && <p className={styles.warning}>{tr("Das Schichtsystem ist ausgeschaltet. Aktiviere es, damit der Duty-Modus Teammitglieder benachrichtigen kann.")}</p>}
-            <a className={button} href={`/dashboard/guild/${guildId}/shifts`}>{tr("Schichtsystem einrichten")}<ArrowRight size={15} /></a>
-          </div>
-          <div className={styles.optionGroup}>
-            <h4>{tr("Support-Notizen")}</h4>
-            <Switch checked={draft.notes_enabled} onChange={v => patch({ notes_enabled: v })} label={tr("Notizthread pro Supportfall erstellen")} description={tr("Erstellt einen Thread direkt an der Fallnachricht. Der Thread übernimmt den Zugriff des Benachrichtigungskanals und ist über die Fallkarte erreichbar.")} />
-            {draft.notes_enabled && !botAdministrator && <p className={styles.hint}>{tr("Zusätzlich benötigt: Öffentliche Threads erstellen und Nachrichten in Threads senden. Nutze einen privaten Teamkanal für interne Notizen.")}</p>}
-          </div>
-          <div className={styles.optionGroup}>
-            <div className={styles.trackHeading}><h4 className={styles.inlineTitle}>{!data.banner_customizable && <LockKeyhole size={15} />}{tr("Kleines Nachrichtenbanner")}</h4><span className={styles.badge}>Premium</span></div>
-            <Switch checked={data.banner_customizable ? draft.show_banner : !!data.banner_effective} disabled={!data.banner_customizable} onChange={v => patch({ show_banner: v })} label={tr("CloudTIX-Banner anzeigen")} description={tr("Zeigt die kleine animierte Fußzeile in Supportfall-Nachrichten und Bewertungs-DMs. Bestehende Nachrichten werden beim Speichern aktualisiert.")} />
-            {!data.banner_customizable && <p className={styles.hint}>{tr("Nur Premium-Server können das kleine Banner ein- oder ausschalten.")}</p>}
-          </div>
-          <div className={styles.formGroup}><p className={styles.hint}>{tr("Fallnachrichten und zugehörige Bewertungs-DMs folgen der Server-Sprache im")} <Link href={`/dashboard/guild/${guildId}/setup`}>Setup</Link>.</p></div>
-          <p className={styles.hint}>{botAdministrator ? (locale.startsWith("de") ? "Administrator ist aktiv. Die benötigten Kanal-, Rollen- und Threadrechte sind damit bereits abgedeckt." : "Administrator is enabled. Required channel, role and thread permissions are already included.") : tr("Benötigte Kanalrechte: Kanal ansehen, Nachrichten senden, Nachrichtenverlauf lesen und Dateien anhängen.")}</p>
-          {data.notification_error && <p role="alert" className={styles.warning}>{tr(data.notification_error)}</p>}
-        </section>
-        <aside className={styles.aside}>
-          <section className={card}><h3>{tr("Ein Fall, eine Nachricht")}</h3><ol className={styles.steps}>
-            <li><span>1</span><div><strong>{tr("Neu")}</strong><p>{tr("Fall-ID, Nutzer, Erstellungszeit und Übernehmen-Button.")}</p></div></li>
-            <li><span>2</span><div><strong>{tr("In Bearbeitung")}</strong><p>{tr("Supporter und Sprachkanal sowie Schließen, Übertragen und Kommentar hinzufügen.")}</p></div></li>
-            <li><span>3</span><div><strong>{tr("Beendet oder abgebrochen")}</strong><p>{tr("Der Status wird am ursprünglichen Fall aktualisiert. Nach Abschluss erhält der Nutzer eine Bewertungs-DM; Sterne und Feedback bearbeiten dieselbe DM.")}</p></div></li>
-          </ol><p className={styles.hint}>{tr("Jeder neue Supportfall erhält eine eigene Nachricht. Statuswechsel senden keine zusätzlichen Kanalnachrichten.")}</p></section>
-        </aside>
-      </div>}
-      {tab === "hours" && <section className={card}>
-        <div className={styles.cardHeading}><span className={styles.icon}><Clock3 size={19} /></span><div><h3>{tr("Öffnungszeiten")}</h3><p>{tr("Lege fest, wann dein Team erreichbar ist.")}</p></div></div>
-        <Switch checked={draft.schedule_enabled} onChange={v => patch({ schedule_enabled: v })} label={tr("Öffnungszeiten verwenden")} description={tr("Ohne Zeitplan ist der Support rund um die Uhr geöffnet.")} />
-        <div className={styles.scheduleTools}><div className={styles.formGroup}><label htmlFor="support-zone">{tr("Zeitzone")}</label><WebsiteSelect id="support-zone" searchable value={draft.timezone} onChange={e => patch({ timezone: e.target.value })} className={field}>{[...new Set([draft.timezone, ...TIMEZONES])].filter(Boolean).map(z => <option key={z} value={z}>{z}</option>)}</WebsiteSelect></div><button type="button" className={button} onClick={() => patch({ opening_hours: Object.fromEntries(days.map((_, i) => [i, i < 5 ? [{ start: "09:00", end: "18:00" }] : []])) })}>{tr("Mo–Fr 09–18 Uhr übernehmen")}</button></div>
-        <div className={styles.week} data-disabled={!draft.schedule_enabled}>{days.map((day, index) => <div key={day} className={styles.day}>
-          <strong>{tr(day)}</strong><div className={styles.slots}>{!draft.opening_hours[index]?.length && <span className={styles.closed}>{tr("Geschlossen")}</span>}{draft.opening_hours[index]?.map((slot, n) => <div key={n} className={styles.slot}>
-            <input aria-label={`${tr(day)} ${tr("Beginn")} ${n + 1}`} className={field} type="time" value={slot.start} onChange={e => updateSlots(index, draft.opening_hours[index].map((s, k) => k === n ? { ...s, start: e.target.value } : s))} /><span aria-hidden="true">–</span><input aria-label={`${tr(day)} ${tr("Ende")} ${n + 1}`} className={field} type="text" inputMode="numeric" placeholder="18:00" maxLength={5} value={slot.end} onChange={e => updateSlots(index, draft.opening_hours[index].map((s, k) => k === n ? { ...s, end: e.target.value } : s))} /><button type="button" className={styles.iconButton} aria-label={`${tr(day)}: ${tr("Zeitfenster entfernen")}`} onClick={() => updateSlots(index, draft.opening_hours[index].filter((_, k) => k !== n))}><Trash2 size={16} /></button>
-          </div>)}</div><button type="button" className={cn(button, styles.addSlot)} aria-label={`${tr(day)}: ${tr("Zeitfenster hinzufügen")}`} disabled={(draft.opening_hours[index]?.length || 0) >= 4} onClick={() => updateSlots(index, [...(draft.opening_hours[index] || []), { start: "09:00", end: "18:00" }])}><Plus size={15} /><span>{tr("Zeitfenster")}</span></button>
-        </div>)}</div>
-        <details className={styles.scheduleHelp}><summary>{tr("Über Nacht und ganztägig öffnen")}<ChevronDown size={15} /></summary><p>{tr("Bis zu vier Zeitfenster je Tag. Ein Ende vor dem Beginn bedeutet: bis zum nächsten Morgen. 00:00–24:00 öffnet den ganzen Tag. Tage ohne Zeitfenster bleiben geschlossen. Sommer- und Winterzeit richten sich nach der Zeitzone.")}</p></details>
-      </section>}
-      {tab === "audio" && <div className={styles.audioSection}>
-        <section className={cn(card, styles.volumeCard)}><div><label htmlFor="support-volume"><Volume2 size={18} />{tr("Lautstärke im Sprachkanal")}</label><p className={styles.hint}>{tr("Gilt für Wartemusik und Schließungsansage.")}</p></div><div className={styles.volumeControl}><input id="support-volume" type="range" min={0} max={100} value={draft.volume} onChange={e => patch({ volume: Number(e.target.value) })} /><output htmlFor="support-volume">{draft.volume}%</output></div></section>
-        <div className={styles.audioGrid}><AudioCard guildId={guildId} kind="open" data={data} refresh={refresh} /><AudioCard guildId={guildId} kind="closed" data={data} refresh={refresh} /></div>
-        <p className={styles.hint}>{tr("Audioimporte werden direkt gespeichert. Lautstärke und Zeitplan über „Änderungen speichern“ übernehmen.")}</p>
-      </div>}
-      {tab === "live" && <div className={styles.liveGrid}>
-        <section className={card}><div className={styles.cardHeading}><span className={styles.icon}><Users size={19} /></span><div><h3>{tr("Wer gerade wartet")}</h3><p>{tr("Aktualisiert sich alle 15 Sekunden.")}</p></div><span className={styles.count}>{waitingCount}</span></div>
-          {waitingCount ? <ol className={styles.waitingList}>{data.waiting.map((person: any, index: number) => <li key={person.user_id}><span className={styles.position}>{index + 1}</span><div><strong>{person.name}</strong><span>{person.user_id}</span></div><time>{since(person.since, locale)}</time></li>)}</ol> : <div className={styles.empty}><Users size={28} /><strong>{tr("Gerade wartet niemand.")}</strong><p>{tr("Sobald jemand den Warteraum betritt, erscheint die Person hier.")}</p></div>}
-          <p className={styles.hint}>{tr("Nach einem Neustart beginnt die angezeigte Wartezeit neu.")}</p>
-        </section>
-        <section className={card} data-tone="blue"><div className={styles.cardHeading}><span className={styles.icon}><Radio size={19} /></span><div><h3>{tr("Verbindung & Diagnose")}</h3><p>{tr("Prüfe die Voraussetzungen für deinen Warteraum.")}</p></div></div>
-          <ul className={styles.checkList}>{[{ label: tr("Voice-Pakete & FFmpeg"), ok: live.dependencies_ready }, { label: tr("Warteraum ansehen & betreten"), ok: !!voice?.can_join }, { label: tr("Im Warteraum sprechen"), ok: !!voice?.can_speak }, { label: tr("Discord-Verbindung"), ok: live.connected }].map(item => <li key={item.label}><span data-ok={!!item.ok}>{item.ok ? <Check size={14} /> : <span />}</span>{item.label}</li>)}</ul>
-          <p className={styles.runtime} data-error={live.state === "error"}>{tr(live.detail || "")}</p>
-          <button type="button" className={cn(button, styles.fullWidth)} disabled={reconnecting || dirty || !supportEnabled} onClick={reconnect}><RefreshCw size={16} className={reconnecting ? "animate-spin" : ""} />{tr("Verbindung neu aufbauen")}</button>
-          {dirty && <p className={styles.hint}>{tr("Speichere zuerst deine Änderungen.")}</p>}
-          <details className={styles.scheduleHelp}><summary>{tr("Hinweise zur Voice-Verbindung")}<ChevronDown size={15} /></summary><p>{tr("Der Bot verbindet sich, wenn jemand wartet, und verlässt einen leeren Warteraum. Discord erlaubt pro Bot und Server eine Voice-Verbindung. Eine laufende Musiksitzung in einem anderen Kanal hat Vorrang.")}</p></details>
-        </section>
-      </div>}
-      </fieldset>
-      <StageConfiguration guildId={guildId} module="supportqueue" config={draft} />
-    </div>
-    <AnimatedSaveBar visible={dirty || saveFeedback.saved} className={styles.saveBar}><span role="status">{saveFeedback.saved ? <Check size={18} className="ct-save-check" /> : <i />}{tr(saveFeedback.saved ? "Gespeichert" : "Ungespeicherte Änderungen")}</span><div><button type="button" className={button} disabled={saving || saveFeedback.pending || saveFeedback.saved} onClick={() => { saveFeedback.reset(); setDraft(JSON.parse(saved)); setError(""); }}>{tr("Verwerfen")}</button><button type="button" className={cn(button, styles.primary)} disabled={saving || saveFeedback.pending || !dirty} onClick={saveFeedback.submit} data-save-confirmed={saveFeedback.saved}>{saveFeedback.saved ? <Check size={18} className="ct-save-check" /> : saving ? <Loader2 size={16} className="animate-spin" /> : <Save size={16} />}{tr(saveFeedback.saved ? "Gespeichert" : "Speichern")}</button></div></AnimatedSaveBar>
+    {tabs.map(({ id }) => <div key={id} role="tabpanel" hidden={tab !== id} id={"support-panel-" + id}
+      aria-labelledby={"support-tab-" + id} tabIndex={0} className={styles.tabPanel}>
+      {id === "appointments" && visited.appointments && <OperationsWorkspace guildId={guildId} area="support" />}
+      {id !== "appointments" && (tab === id || (id === "audio" && visited.audio)) && (
+        draft && data ? <fieldset disabled={saving} className={styles.fieldset} aria-labelledby={"support-tab-" + id}>
+          {id === "setup" && <Setup draft={draft} patch={patch} data={data} go={changeTab} />}
+          {id === "notifications" && <Notifications draft={draft} patch={patch} data={data} guildId={guildId} />}
+          {id === "hours" && <Hours draft={draft} patch={patch} />}
+          {id === "audio" && <Audio draft={draft} patch={patch} data={data} guildId={guildId} refresh={refresh} active={tab === "audio"} />}
+          {id === "live" && <Live data={data} receivedAt={receivedAt} dirty={dirty} enabled={!!data.enabled && data.module_enabled} reconnecting={reconnecting} reconnect={reconnect} />}
+        </fieldset> : <div className={card}>
+          {loading ? <p role="status" className={styles.loading}><Loader2 className="animate-spin" size={18} />{tr("Warteraum wird geladen …")}</p> : <>
+            <p role="alert">{t("Der Warteraum konnte nicht geladen werden.", "Could not load the waiting room.")}</p>
+            <button type="button" className={button} onClick={() => { setLoading(true); void refresh(); }}>{tr("Erneut laden")}</button>
+          </>}
+        </div>
+      )}
+    </div>)}
+    {draft && <div hidden={tab === "appointments"}><StageConfiguration guildId={guildId} module="supportqueue" config={draft} /></div>}
+    <AnimatedSaveBar visible={dirty || saveFeedback.saved} className={styles.saveBar}>
+      <span role="status">{saveFeedback.saved && <Check size={18} className="ct-save-check" />}{tr(saveFeedback.saved ? "Gespeichert" : "Ungespeicherte Änderungen")}</span>
+      <div>
+        <button type="button" className={button} disabled={saving || saveFeedback.pending || saveFeedback.saved} onClick={() => {
+          saveFeedback.reset(); setDraft(JSON.parse(saved)); setError("");
+        }}>{tr("Verwerfen")}</button>
+        <button type="button" className={cn(button, styles.primary)} disabled={saving || saveFeedback.pending || !dirty}
+          onClick={saveFeedback.submit} data-save-confirmed={saveFeedback.saved}>
+          {saveFeedback.saved ? <Check size={18} className="ct-save-check" /> : saving ? <Loader2 size={16} className="animate-spin" /> : <Save size={16} />}
+          {tr(saveFeedback.saved ? "Gespeichert" : "Speichern")}
+        </button>
+      </div>
+    </AnimatedSaveBar>
   </div>;
 }

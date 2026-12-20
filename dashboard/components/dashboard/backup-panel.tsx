@@ -1,11 +1,13 @@
 "use client";
+
+import { DashboardModal } from "./dashboard-modal";
+import { useDashboardConfirmation } from "@/components/dashboard/dashboard-confirmation";
 import { useLanguage } from "@/lib/i18n/LanguageContext";
 import { DashboardToggle } from "@/components/ui/dashboard-toggle";
 
 import { DashboardHeadingContent, DashboardPrimaryAction, DashboardReloadAction } from "@/components/dashboard/dashboard-page-header";
 
 import { websiteLocale, useWebsiteLocale } from "@/lib/i18n/locale";
-import { localizedConfirm } from "@/lib/i18n/browser-language";
 import { WebsiteSelect } from "@/components/ui/website-select";
 
 /** Server backups, automatic schedules, previews and restore confirmation. */
@@ -336,37 +338,14 @@ function WiederherstellenFenster({
   const [mitEinstellungen, setMitEinstellungen] = useState(true);
   const [mitNachrichten, setMitNachrichten] = useState(false);
 
-  const dialog = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const previous = document.activeElement as HTMLElement | null;
-    const overflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    dialog.current?.focus();
-    return () => { document.body.style.overflow = overflow; previous?.focus(); };
-  }, []);
   const hatNachrichten = sicherung.nachrichten > 0;
 
   return (
-    <div
-      ref={dialog}
-      tabIndex={-1}
-      onKeyDown={event => {
-        if (event.key === "Escape") { event.preventDefault(); onAbbruch(); }
-        if (event.key !== "Tab") return;
-        const elements = [...(dialog.current?.querySelectorAll<HTMLElement>('button:not(:disabled),input:not(:disabled)') || [])].filter(e => e.getClientRects().length);
-        const first=elements[0], last=elements[elements.length-1];
-        if(event.shiftKey && (document.activeElement===first || document.activeElement===dialog.current)){event.preventDefault();last?.focus();}
-        else if(!event.shiftKey && document.activeElement===last){event.preventDefault();first?.focus();}
-      }}
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="wiederherstellen-titel"
-      className="fixed inset-0 z-[100] flex items-center justify-center overflow-y-auto bg-black/70 p-4 backdrop-blur-sm"
-    >
+    <DashboardModal label={t("Sicherung wiederherstellen", "Restore backup")} onClose={onAbbruch}>
       <div className="my-auto max-h-[calc(100dvh-2rem)] w-full max-w-lg overflow-y-auto rounded-3xl border border-slate-700 cloudtix-workspace-card bg-[#151515] shadow-2xl">
         <div className="border-b border-slate-800 px-6 py-5">
           <h2
-            id="wiederherstellen-titel"
+            id="wiederherstellen-titel" tabIndex={-1} data-initial-focus
             className="text-lg font-bold text-white"
           >
             {sicherung.kennung} wiederherstellen
@@ -427,11 +406,12 @@ function WiederherstellenFenster({
           </button>
         </div>
       </div>
-    </div>
+    </DashboardModal>
   );
 }
 
 export function BackupPanel({ guildId }: { guildId: string }) {
+  const ask = useDashboardConfirmation();
   useWebsiteLocale();
   const { language } = useLanguage();
   const [daten, setDaten] = useState<any>(null);
@@ -495,7 +475,7 @@ export function BackupPanel({ guildId }: { guildId: string }) {
   };
 
   const loeschen = async (s: Sicherung) => {
-    if (!localizedConfirm(`${s.kennung} endgültig löschen?`)) return;
+    if (!await ask({ message: { de: `Sicherung „${s.kennung}“ endgültig löschen?`, en: `Permanently delete backup “${s.kennung}”?` }, confirmLabel: { de: "Löschen", en: "Delete" }, destructive: true })) return;
     setBeschaeftigt(true);
     try {
       await api.backupDelete(guildId, s.kennung);

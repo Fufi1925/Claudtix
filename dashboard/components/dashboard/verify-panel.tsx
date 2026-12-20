@@ -119,7 +119,7 @@ function Section({
   const tones: Record<string, string> = {
     blue: "bg-blue-500/10 text-blue-300 ring-blue-500/20",
     rose: "bg-rose-500/10 text-rose-300 ring-rose-500/20",
-    emerald: "bg-emerald-500/10 text-emerald-300 ring-emerald-500/20",
+    neutral: "bg-[var(--user-raised)] text-[color:var(--user-text)] ring-[var(--user-control-line)]",
     amber: "bg-amber-500/10 text-amber-300 ring-amber-500/20",
   };
   return (
@@ -247,7 +247,7 @@ function formatWhen(value: string) {
 export function VerifyPanel({ guildId }: { guildId: string }) {
   const { language } = useLanguage();
   const de = language === "de";
-  useWebsiteLocale();
+  const en = useWebsiteLocale() === "en-GB";
   const load = useCallback(() => api.getVerify(guildId), [guildId]);
   const p = usePanel(load);
   const [tab, setTab] = useState<TabId>("setup");
@@ -357,9 +357,9 @@ export function VerifyPanel({ guildId }: { guildId: string }) {
       <ModerationHeader icon={ShieldCheck} title="Verifizierung" description="Neue Mitglieder sicher freischalten. Wähle Kanal und Rollen, passe die Nachricht an und veröffentliche dein Panel.">
         <div className="mt-6 grid gap-3 sm:grid-cols-3">
           {[
-            { label: "Einrichtung", value: configured ? "Bereit" : "Kanal und Rollen fehlen", icon: Settings2, color: configured ? "text-emerald-300" : "text-amber-300" },
+            { label: en ? "Setup" : "Einrichtung", value: configured ? "Bereit" : "Kanal und Rollen fehlen", icon: Settings2, color: configured ? "text-[color:var(--user-text)]" : "text-amber-300" },
             { label: "Verifizierte Mitglieder", value: Number(p.data.verified_count ?? 0).toLocaleString(websiteLocale()), icon: ShieldCheck, color: "text-blue-300" },
-            { label: "Discord-Panel", value: p.data.panel_posted ? "Veröffentlicht" : "Noch nicht gesendet", icon: MessageSquareText, color: p.data.panel_posted ? "text-emerald-300" : "text-slate-300" },
+            { label: "Discord-Panel", value: p.data.panel_posted ? "Veröffentlicht" : "Noch nicht gesendet", icon: MessageSquareText, color: p.data.panel_posted ? "text-[color:var(--user-text)]" : "text-slate-300" },
           ].map(({ label, value, icon: Icon, color }) => <div key={label} className="flex items-center gap-3 rounded-xl border border-white/[.05] cloudtix-workspace-field bg-[#1a1a1a] p-4">
             <Icon className={cn("h-5 w-5 shrink-0", color)} /><div className="min-w-0"><p className="text-xs text-slate-500">{label}</p><p className={cn("mt-1 text-sm font-medium", color)}>{value}</p></div>
           </div>)}
@@ -370,7 +370,7 @@ export function VerifyPanel({ guildId }: { guildId: string }) {
 
       {/* Mobile-friendly section navigation. */}
       <nav aria-label="Verifizierungsbereiche" className="rounded-2xl border border-white/[.07] cloudtix-workspace-card bg-[#202124] p-2">
-        <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3 lg:grid-cols-5">
+        <div className="ct-verify-tabs grid gap-1.5">
           {TABS.map(({ id, label, icon: Icon }) => (
             <button
               type="button"
@@ -385,7 +385,7 @@ export function VerifyPanel({ guildId }: { guildId: string }) {
               )}
             >
               <Icon className="h-4 w-4" />
-              {label}
+              {id === "setup" && en ? "Setup" : label}
               {id === "blacklist" && blockedGuilds.length > 0 && (
                 <span
                   className={cn(
@@ -403,7 +403,7 @@ export function VerifyPanel({ guildId }: { guildId: string }) {
 
       <div
         id="verify-workspace"
-        className="grid scroll-mt-5 items-start gap-5 lg:grid-cols-[minmax(0,1fr)_340px]"
+        className="grid scroll-mt-5 items-start gap-5 xl:grid-cols-[minmax(0,1fr)_340px]"
       >
         <div className="min-w-0 space-y-5 module-content-enter" key={tab}>
           {tab === "setup" && (
@@ -414,9 +414,9 @@ export function VerifyPanel({ guildId }: { guildId: string }) {
                 subtitle="Kanal und Rolle auswählen – den Rest übernimmt CloudTIX."
               >
                 <Field
-                  label="Verifizierungs-Kanal"
+                  label={en ? "Verification channel" : "Kanal für die Verifizierung"}
                   required
-                  hint="Dort wird das öffentliche OAuth2-Panel gepostet."
+                  hint={en ? "Members see the verification button here." : "Hier sehen Mitglieder den Button zur Verifizierung."}
                 >
                   <ChannelPicker
                     guildId={guildId}
@@ -430,7 +430,7 @@ export function VerifyPanel({ guildId }: { guildId: string }) {
                 <div className="space-y-3">
                   <div>
                     <p className="text-xs font-semibold text-slate-300">
-                      Verifiziert-Rollen{" "}
+                      {en ? "Roles after verification" : "Rollen nach der Verifizierung"}{" "}
                       <span className="ml-1 text-xs font-medium text-slate-600">
                         bis zu 3
                       </span>
@@ -440,7 +440,7 @@ export function VerifyPanel({ guildId }: { guildId: string }) {
                       vergeben.
                     </p>
                   </div>
-                  <div className="grid gap-3 md:grid-cols-3">
+                  <div className="ct-verify-roles grid gap-3">
                     {[0, 1, 2].map((index) => (
                       <Field
                         key={index}
@@ -464,8 +464,8 @@ export function VerifyPanel({ guildId }: { guildId: string }) {
 
                 <div className="rounded-xl border border-white/[.07] bg-black/10 p-4">
                   <Field
-                    label="Unverifiziert-Rolle entfernen"
-                    hint="Optional: Eine Wartezimmer-Rolle nach erfolgreicher Verifizierung abnehmen."
+                    label={en ? "Remove a previous role" : "Bisherige Rolle entfernen"}
+                    hint={en ? "CloudTIX removes this role after verification. This is optional." : "CloudTIX entfernt diese Rolle nach erfolgreicher Verifizierung. Die Auswahl ist optional."}
                   >
                     <RolePicker
                       guildId={guildId}
@@ -519,7 +519,7 @@ export function VerifyPanel({ guildId }: { guildId: string }) {
                       className={cn(
                         "flex items-center gap-3 rounded-xl border p-3",
                         done
-                          ? "border-emerald-500/20 bg-emerald-500/[0.06]"
+                          ? "border-[var(--user-control-line)] bg-[var(--user-raised)]"
                           : "border-white/[.07] bg-black/10",
                       )}
                     >
@@ -527,7 +527,7 @@ export function VerifyPanel({ guildId }: { guildId: string }) {
                         className={cn(
                           "grid h-7 w-7 shrink-0 place-items-center rounded-full text-xs font-semibold",
                           done
-                            ? "bg-emerald-500 text-white"
+                            ? "ct-user-action"
                             : "bg-slate-800 text-slate-500",
                         )}
                       >
@@ -536,7 +536,7 @@ export function VerifyPanel({ guildId }: { guildId: string }) {
                       <span
                         className={cn(
                           "text-xs font-semibold",
-                          done ? "text-emerald-200" : "text-slate-500",
+                          done ? "text-[color:var(--user-text)]" : "text-slate-500",
                         )}
                       >
                         {label}
@@ -791,7 +791,7 @@ export function VerifyPanel({ guildId }: { guildId: string }) {
                 icon={Mail}
                 title="Private Nachrichten"
                 subtitle="Optionale Nachricht nach einer erfolgreichen Verifizierung."
-                tone="emerald"
+                tone="neutral"
               >
                 <InlineToggle
                   checked={p.value("dm_on_success")}
@@ -912,7 +912,8 @@ export function VerifyPanel({ guildId }: { guildId: string }) {
                       }));
                       return result;
                     },
-                    "Verifizierung wirklich ausschalten? Deine Texte und Einstellungen bleiben gespeichert.",
+                    { de: "Verifizierung ausschalten? Deine Texte und Einstellungen bleiben gespeichert.", en: "Turn off verification? Your messages and settings will be kept." },
+                    { confirmLabel: { de: "Ausschalten", en: "Turn off" }, destructive: true },
                   )
                 }
                 disabled={p.busy}
@@ -1040,7 +1041,8 @@ export function VerifyPanel({ guildId }: { guildId: string }) {
                                         guildId,
                                         entry.user_id,
                                       ),
-                                    `${label} die Verifiziert-Rolle wieder abnehmen?`,
+                                    { de: `Die Verifizierungsrolle von ${label} entfernen?`, en: `Remove the verified role from ${label}?` },
+                                    { confirmLabel: { de: "Rolle entfernen", en: "Remove role" }, destructive: true },
                                   )
                                 }
                                 disabled={p.busy}
@@ -1073,7 +1075,7 @@ export function VerifyPanel({ guildId }: { guildId: string }) {
                 Discord
               </span>
             </div>
-            <div data-no-translate data-theme-fixed="dark" className="cloudtix-workspace-field bg-[#1a1a1a] p-4">
+            <div data-no-translate data-discord-preview data-theme-fixed="dark" className="cloudtix-workspace-field bg-[#1a1a1a] p-4">
               <div className="rounded-xl border border-white/10 bg-[#0b0b0d] p-4 text-white">
                 <div className="mb-3 flex items-center gap-2.5">
                   <div className="grid h-9 w-9 place-items-center rounded-full border border-white/10 bg-[#151619]">
@@ -1082,7 +1084,7 @@ export function VerifyPanel({ guildId }: { guildId: string }) {
                   <div>
                     <p className="text-xs font-bold text-white">
                       CloudTIX{" "}
-                      <span className="rounded bg-blue-500 px-1 py-0.5 text-[7px] font-semibold">
+                      <span className="rounded bg-[#5865ab] px-1 py-0.5 text-[11px] font-semibold">
                         APP
                       </span>
                     </p>

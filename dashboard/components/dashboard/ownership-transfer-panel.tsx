@@ -1,5 +1,6 @@
 "use client";
 
+import { WebsiteSelect } from "@/components/ui/website-select";
 import { useCallback, useEffect, useState } from "react";
 import { ArrowRightLeft, Check, Loader2, RefreshCw, ShieldCheck, UserRound } from "lucide-react";
 import { toast } from "sonner";
@@ -7,7 +8,7 @@ import { api } from "@/lib/api";
 import { useLanguage } from "@/lib/i18n/LanguageContext";
 import { UserPicker } from "@/components/dashboard/user-picker";
 import { useDashboardConfirmation } from "@/components/dashboard/dashboard-confirmation";
-import { DashboardHeadingContent } from "@/components/dashboard/dashboard-page-header";
+import { DashboardTabFrame } from "@/components/dashboard/dashboard-page-header";
 
 type Person = {id:string;name:string;avatar?:string|null};
 type Ownership = {guild_id:string;guild_name:string;owner:Person;discord_owner:Person;version:number;dm_sent?:boolean|null};
@@ -57,17 +58,16 @@ export function OwnershipTransferPanel({guildId}: {guildId?:string}) {
       setRevision(v=>v+1);
     } finally { setBusy(false); }
   },[data,chosen,target,busy,confirm,en]);
-  return <section className="cloudtix-settings-page max-w-4xl" data-no-translate>
-    <header className="cloudtix-settings-heading"><DashboardHeadingContent><div>
-      <p className="cloudtix-workspace-eyebrow">CLOUDTIX / OWNER</p>
-      <h1>{en?"Transfer":"Übertragung"}</h1>
-      <p>{en?"Choose who manages this server in CloudTIX and receives its owner notifications.":"Bestimme, wer diesen Server in CloudTIX verwaltet und seine Inhaber-Benachrichtigungen erhält."}</p>
-    </div></DashboardHeadingContent></header>
+  return <DashboardTabFrame title={en ? "Transfer" : "Übertragung"}
+    description={en
+      ? "Choose who manages this server in CloudTIX and receives owner notifications."
+      : "Wähle, wer diesen Server in CloudTIX verwaltet und Benachrichtigungen für Inhaber erhält."}>
+    <section className="cloudtix-settings-page max-w-4xl" data-no-translate>
     {!guildId && <label className="cloudtix-settings-card block"><span className="mb-2 block text-sm">Server</span>
-      <select aria-label="Server" value={chosen} disabled={busy} onChange={e=>setChosen(e.target.value)} className="w-full rounded-xl border border-white/10 bg-transparent p-3">
+      <WebsiteSelect aria-label="Server" value={chosen} disabled={busy} onChange={e=>setChosen(e.target.value)} className="w-full rounded-xl border border-white/10 bg-transparent p-3">
         <option value="">{en?"Select a server":"Server auswählen"}</option>
-        {servers.map(guild=><option key={guild.id} value={guild.id}>{guild.name}</option>)}
-      </select></label>}
+        {servers.map(guild=><option key={guild.id} translate="no" value={guild.id}>{guild.name}</option>)}
+      </WebsiteSelect></label>}
     {loading && <p role="status" className="flex items-center gap-2 text-sm text-slate-400"><Loader2 size={16} className="animate-spin" />{en?"Loading ownership …":"Zuständigkeit wird geladen …"}</p>}
     {error && <div role="alert" className="cloudtix-settings-card"><p>{error}</p><button type="button" onClick={()=>setRevision(v=>v+1)} className="cloudtix-workspace-action is-secondary mt-3"><RefreshCw size={14}/>{en?"Retry":"Erneut laden"}</button></div>}
     {data && data.guild_id===chosen && <>
@@ -85,5 +85,6 @@ export function OwnershipTransferPanel({guildId}: {guildId?:string}) {
         <button type="button" onClick={()=>void transfer()} disabled={busy || !/^\d{17,20}$/.test(target) || target===data.owner.id} className="cloudtix-workspace-action disabled:opacity-40">{busy?<Loader2 size={16} className="animate-spin"/>:<ArrowRightLeft size={16}/>} {en?"Transfer ownership":"Zuständigkeit übertragen"}</button>
       </div>
     </>}
-  </section>;
+    </section>
+  </DashboardTabFrame>;
 }

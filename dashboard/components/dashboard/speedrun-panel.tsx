@@ -1,4 +1,5 @@
 "use client";
+import { useDashboardConfirmation } from "@/components/dashboard/dashboard-confirmation";
 import { WEBSITE_REDUCED_MOTION_QUERY } from "@/lib/website-motion";
 
 import { DashboardPrimaryAction } from "@/components/dashboard/dashboard-page-header";
@@ -59,7 +60,6 @@ import { DashboardPrimaryAction } from "@/components/dashboard/dashboard-page-he
  * auf Desktop, reduzierte Bewegung auf kleinen Touch-Geräten.
  */
 
-import { localizedConfirm } from "@/lib/i18n/browser-language";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useSession } from "next-auth/react";
@@ -265,7 +265,7 @@ function StageBar({ current, running }: { current: number; running: boolean }) {
               <span
                 className={cn(
                   "h-6 w-6 rounded-full grid place-items-center text-[10px] font-black shrink-0 transition-colors duration-300",
-                  done && "bg-emerald-500/20 text-emerald-300",
+                  done && "bg-[var(--user-raised)] text-[color:var(--user-text)]",
                   active && "bg-primary text-white",
                   active && running && "sr-pulse",
                   !done && !active && "bg-slate-800 text-slate-500"
@@ -286,7 +286,7 @@ function StageBar({ current, running }: { current: number; running: boolean }) {
               <span
                 className={cn(
                   "h-px w-4 sm:w-8 shrink-0 transition-colors duration-500",
-                  done ? "bg-emerald-500/40" : "bg-slate-800"
+                  done ? "bg-[var(--user-raised)]" : "bg-slate-800"
                 )}
               />
             )}
@@ -311,7 +311,7 @@ function Requirement({
   return (
     <div className="flex items-start gap-3 py-2.5">
       {ok ? (
-        <CheckCircle2 className="h-4 w-4 text-emerald-400 shrink-0 mt-0.5" />
+        <CheckCircle2 className="h-4 w-4 text-[color:var(--user-text)] shrink-0 mt-0.5" />
       ) : (
         <XCircle className="h-4 w-4 text-red-400 shrink-0 mt-0.5" />
       )}
@@ -488,7 +488,7 @@ function Console({
                     "break-words min-w-0",
                     line.level === "error" && "text-red-400",
                     line.level === "warn" && "text-amber-300",
-                    line.level === "success" && "text-emerald-400",
+                    line.level === "success" && "text-[color:var(--user-text)]",
                     !["error", "warn", "success"].includes(line.level) &&
                       "text-slate-400"
                   )}
@@ -520,6 +520,7 @@ function Console({
 /* ── Das Panel ──────────────────────────────────────────────────── */
 
 export function SpeedrunPanel({ guildId }: { guildId: string }) {
+  const ask = useDashboardConfirmation();
   const { data: session } = useSession();
   const userId = session?.user?.id ?? "";
 
@@ -937,10 +938,12 @@ export function SpeedrunPanel({ guildId }: { guildId: string }) {
 
   const cancel = async () => {
     if (
-      !localizedConfirm(
-        "Den Bau abbrechen?\n\nDer Server bleibt so stehen, wie er gerade " +
-          "ist — was schon angelegt wurde, bleibt. Discord kennt kein Zurück."
-      )
+      !await ask({
+        title: { de: "Einrichtung beenden?", en: "Stop setup?" },
+        message: { de: "Bereits erstellte Kanäle und Rollen bleiben erhalten.", en: "Channels and roles created so far will be kept." },
+        confirmLabel: { de: "Einrichtung beenden", en: "Stop setup" },
+        destructive: true,
+      })
     ) {
       return;
     }
@@ -1825,7 +1828,7 @@ export function SpeedrunPanel({ guildId }: { guildId: string }) {
               )}
 
               {phase === "done" && (
-                <CheckCircle2 className="h-4 w-4 text-emerald-400" />
+                <CheckCircle2 className="h-4 w-4 text-[color:var(--user-text)]" />
               )}
               {phase === "partial" && (
                 <TriangleAlert className="h-4 w-4 text-amber-400" />
@@ -1913,7 +1916,7 @@ export function SpeedrunPanel({ guildId }: { guildId: string }) {
                       {okSteps.map((step: any, index: number) => (
                         <Rise key={step.key} index={index}>
                           <div className="flex items-start gap-2.5 py-1">
-                            <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400 shrink-0 mt-0.5" />
+                            <CheckCircle2 className="h-3.5 w-3.5 text-[color:var(--user-text)] shrink-0 mt-0.5" />
                             <p className="text-[12px] leading-relaxed text-slate-400">
                               {step.detail || step.key}
                             </p>

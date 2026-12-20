@@ -1,394 +1,220 @@
 "use client";
 
-import { WebsiteSelect } from "@/components/ui/website-select";
-
-/**
- * DM-Benachrichtigungen fuer Tickets.
- *
- * Zwei Richtungen, die unabhaengig voneinander an- und ausgehen:
- * der Ersteller wird benachrichtigt, wenn das Team geantwortet hat,
- * und das Team, wenn der Ersteller wartet.
- *
- * Der Kasten "Wann der Bot eine DM schickt" ist Absicht. Ein System
- * mit sechs Bedingungen, das mal schreibt und mal nicht, sieht von
- * aussen kaputt aus, solange die Regeln nirgends stehen.
- */
-
-import React, { useCallback, useEffect, useState } from "react";
-import {
-  BellRing, Clock, Loader2, MessageSquare, Moon, ShieldQuestion, Users,
-} from "lucide-react";
+import { useEffect, useId, useRef, useState } from "react";
+import { ChevronDown, MessageSquare, Moon, Users } from "lucide-react";
 import { toast } from "sonner";
 import { api } from "@/lib/api";
-import { cn } from "@/lib/utils";
+import { useLanguage } from "@/lib/i18n/LanguageContext";
 import { SwitchToggle } from "@/components/dashboard/form-elements";
+import { WebsiteSelect } from "@/components/ui/website-select";
+import styles from "./ticket-notify-panel.module.css";
 
-interface Settings {
-  user_dm_enabled: boolean;
-  staff_dm_enabled: boolean;
-  user_delay: number;
-  staff_delay: number;
-  user_cooldown: number;
-  staff_cooldown: number;
-  quiet_enabled: boolean;
-  quiet_start: number;
-  quiet_end: number;
+type Direction = "user" | "staff";
+type DurationKey = `${Direction}_${"delay" | "cooldown"}`;
+type Settings = Record<DurationKey, number> &
+  Record<`${Direction}_dm_enabled` | "quiet_enabled", boolean> &
+  Record<"quiet_start" | "quiet_end", number>;
+type Limits = Partial<Record<DurationKey, { min: number; max: number }>>;
+
+function isSettings(data: unknown): data is Settings {
+  if (!data || typeof data !== "object") return false;
+  const values = data as Record<string, unknown>;
+  return ["user_dm_enabled", "staff_dm_enabled", "quiet_enabled"].every(key => typeof values[key] === "boolean")
+    && ["user_delay", "staff_delay", "user_cooldown", "staff_cooldown", "quiet_start", "quiet_end"]
+      .every(key => Number.isInteger(values[key]));
 }
 
-/** Sekunden zu einem Text, den man vorlesen kann. */
-function humanize(seconds: number) {
-  if (seconds < 60) return `${seconds} Sekunden`;
-  if (seconds < 3600) {
-    const m = Math.round(seconds / 60);
-    return `${m} ${m === 1 ? "Minute" : "Minuten"}`;
-  }
-  const h = seconds / 3600;
-  const gerundet = Math.round(h * 10) / 10;
-  return `${gerundet} ${gerundet === 1 ? "Stunde" : "Stunden"}`;
+function useCopy() {
+  const { language } = useLanguage();
+  return (de: string, en: string) => language === "en" ? en : de;
 }
 
-/**
- * Der Schalter kommt aus form-elements.
- *
- * Hier stand eine eigene Kopie, und die hatte den Fehler, den
- * form-elements.tsx schon zweimal beschreibt: der Knopf war `absolute`
- * ohne `left` und rutschte deshalb über den rechten Rand der Bahn.
- * Eine vierte Kopie zu reparieren hätte den nächsten Fehler nur
- * vertagt.
- */
-function Toggle({
-  checked, onChange, disabled,
-}: { checked: boolean; onChange: (v: boolean) => void; disabled?: boolean }) {
-  return (
-    <SwitchToggle checked={checked} onCheckedChange={onChange} disabled={disabled} />
-  );
-}
-
-/** Ein Zahlenfeld mit Einheit und lesbarer Anzeige darunter. */
-function TimeField({
-  label, hint, value, unit, min, max, onChange, disabled,
-}: {
-  label: string; hint: string; value: number; unit: "min" | "h";
-  min: number; max: number; onChange: (seconds: number) => void; disabled?: boolean;
+// Edit in minutes and keep untouched server values in seconds, including
+// durations that cannot be represented exactly as decimal minutes.
+function DurationField({ label, hint, value, limits, onChange, disabled }: {
+  label: string; hint: string; value: number; limits: { min: number; max: number };
+  onChange: (seconds: number) => void; disabled: boolean;
 }) {
-  const teiler = unit === "min" ? 60 : 3600;
-  const angezeigt = Math.round((value / teiler) * 10) / 10;
+  const t = useCopy();
+  const id = useId();
+  const [draft, setDraft] = useState<string | null>(null);
+  const [error, setError] = useState(false);
+  const minutes = (s: number) => String(Math.round((s / 60) * 1000) / 1000).replace(".", t(",", "."));
+  const unit = t("Minuten", "minutes");
+  function commit() {
+    if (draft === null) return;
+    const input = draft.trim().replace(",", ".");
+    const seconds = Math.round(Number(input) * 60);
+    setDraft(null);
+    if (!/^\d*\.?\d+$/.test(input) || seconds < limits.min || seconds > limits.max) {
+      setError(true);
+      return;
+    }
+    setError(false);
+    if (seconds !== value) onChange(seconds);
+  }
 
-  return (
-    <div className={cn("space-y-1.5", disabled && "opacity-40")}>
-      <label className="text-[11px] font-black uppercase tracking-wider text-slate-400">
-        {label}
-      </label>
-      <div className="flex items-center gap-2">
-        <input
-          type="number"
-          min={Math.ceil(min / teiler)}
-          max={Math.floor(max / teiler)}
-          step={unit === "min" ? 1 : 0.5}
-          value={angezeigt}
-          disabled={disabled}
-          onChange={(e) => {
-            const roh = parseFloat(e.target.value);
-            if (Number.isNaN(roh)) return;
-            const sek = Math.round(roh * teiler);
-            onChange(Math.max(min, Math.min(max, sek)));
-          }}
-          className="w-24 bg-slate-900/60 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:border-blue-500 outline-none"
-        />
-        <span className="text-xs text-slate-500 font-bold">
-          {unit === "min" ? "Minuten" : "Stunden"}
-        </span>
-      </div>
-      <p className="text-[11px] text-slate-500 italic">{hint}</p>
+  return <div className={styles.field}>
+    <label htmlFor={id}>{label}<span className="sr-only"> ({unit})</span></label>
+    <div className={styles.value}>
+      <input id={id} type="text" inputMode="decimal" autoComplete="off" disabled={disabled}
+        aria-describedby={id + "-hint"} value={draft ?? minutes(value)}
+        onChange={event => { setError(false); setDraft(event.currentTarget.value); }}
+        onBlur={commit}
+        onKeyDown={event => {
+          if (event.key === "Escape" && draft !== null) {
+            event.stopPropagation();
+            setDraft(null);
+            setError(false);
+          } else if (event.key === "Enter") {
+            event.preventDefault();
+            commit();
+          }
+        }} />
+      <span>{unit}</span>
     </div>
-  );
-}
-
-/** Eine Regelzeile im Erklaerkasten. */
-function Rule({ n, children }: { n: number; children: React.ReactNode }) {
-  return (
-    <div className="flex gap-3 items-start">
-      <span className="shrink-0 w-5 h-5 rounded-md bg-blue-500/15 border border-blue-500/30 text-blue-300 text-[10px] font-black grid place-items-center mt-0.5">
-        {n}
-      </span>
-      <p className="text-[12.5px] text-slate-400 leading-relaxed">{children}</p>
-    </div>
-  );
+    <p id={id + "-hint"}>{hint}</p>
+    {error && <p role="alert">{t(
+      `Bitte gib ${minutes(limits.min)} bis ${minutes(limits.max)} Minuten ein. Der bisherige Wert bleibt erhalten.`,
+      `Enter ${minutes(limits.min)} to ${minutes(limits.max)} minutes. Your previous value is unchanged.`,
+    )}</p>}
+  </div>;
 }
 
 export function TicketNotifyPanel({ guildId }: { guildId: string }) {
+  const t = useCopy();
+  const id = useId();
+  const [attempt, setAttempt] = useState(0);
   const [loading, setLoading] = useState(true);
-  const [saving, setSaving] = useState(false);
   const [settings, setSettings] = useState<Settings | null>(null);
-  const [pending, setPending] = useState({ user: 0, staff: 0 });
-
-  const load = useCallback(async () => {
-    try {
-      const data = await api.getTicketNotify(guildId);
-      setSettings(data.settings);
-      setPending(data.pending || { user: 0, staff: 0 });
-    } catch (err: any) {
-      toast.error(err?.message || "Einstellungen konnten nicht geladen werden.");
-    } finally {
-      setLoading(false);
-    }
-  }, [guildId]);
+  const [limits, setLimits] = useState<Limits>({});
+  const [pending, setPending] = useState<Partial<Record<Direction, number>>>({});
+  const confirmed = useRef<Settings | null>(null);
+  const changes = useRef<Partial<Settings>[]>([]);
+  const [saving, setSaving] = useState(false);
 
   useEffect(() => {
-    load();
-  }, [load]);
+    let current = true;
+    setLoading(true);
+    api.getTicketNotify(guildId).then(data => {
+      if (!current || !isSettings(data?.settings)) return;
+      confirmed.current = data.settings;
+      setSettings(data.settings);
+      setLimits(data.limits ?? {});
+      setPending(data.pending ?? {});
+    }).catch(() => {
+      if (current) setSettings(null);
+    }).finally(() => {
+      if (current) setLoading(false);
+    });
+    return () => { current = false; };
+  }, [guildId, attempt]);
 
-  /**
-   * Sofort speichern, ohne Speicherleiste.
-   *
-   * Der oertliche Stand wird zuerst gesetzt, damit der Schalter nicht
-   * kurz zurueckspringt. Geht das Speichern schief, wird neu geladen --
-   * dann zeigt die Oberflaeche wieder, was wirklich gespeichert ist.
-   */
-  const patch = async (aenderung: Partial<Settings>) => {
-    if (!settings) return;
-    const vorher = settings;
-    setSettings({ ...settings, ...aenderung });
+  // A blur may be followed immediately by a switch or a second edit.
+  // Serialize PATCH calls and keep subsequent edits visible while saving.
+  async function patch(change: Partial<Settings>) {
+    if (!confirmed.current) return;
+    const queue = changes.current;
+    queue.push(change);
+    setSettings(previous => previous && { ...previous, ...change });
+    if (queue.length > 1) return;
     setSaving(true);
-    try {
-      const antwort = await api.saveTicketNotify(guildId, aenderung);
-      if (antwort?.settings) setSettings(antwort.settings);
-    } catch (err: any) {
-      setSettings(vorher);
-      toast.error(err?.message || "Speichern fehlgeschlagen.");
-    } finally {
-      setSaving(false);
+    while (queue.length) {
+      try {
+        const data = await api.saveTicketNotify(guildId, queue[0]);
+        if (!isSettings(data?.settings)) throw new Error();
+        confirmed.current = data.settings;
+      } catch {
+        toast.error(t("Die Änderung konnte nicht gespeichert werden. Bitte versuche es erneut.",
+          "Couldn’t save your change. Please try again."));
+      }
+      queue.shift();
+      setSettings(Object.assign({}, confirmed.current, ...queue));
     }
-  };
-
-  if (loading) {
-    return (
-      <div className="flex items-center justify-center py-16">
-        <Loader2 className="h-6 w-6 animate-spin text-slate-600" />
-      </div>
-    );
+    setSaving(false);
   }
 
-  if (!settings) return null;
+  if (loading) return <p role="status">{t("Erinnerungen werden geladen …", "Loading reminders…")}</p>;
+  if (!settings) return <div className={styles.retry}>
+    <p role="alert">{t("Die Erinnerungen konnten nicht geladen werden.", "Couldn’t load reminders.")}</p>
+    <button type="button" onClick={() => setAttempt(n => n + 1)}>{t("Erneut versuchen", "Try again")}</button>
+  </div>;
 
-  const s = settings;
-
-  return (
-    <div className="space-y-5">
-      {/* ── Nutzer-DM ─────────────────────────────────────────── */}
-      <div className="cloudtix-workspace-card bg-[#151515] border border-slate-800 rounded-3xl p-4 sm:p-6 space-y-5">
-        <div className="flex items-start justify-between gap-4">
-          <div className="flex gap-3">
-            <div className="shrink-0 h-10 w-10 rounded-2xl bg-purple-500/15 border border-purple-500/25 grid place-items-center">
-              <MessageSquare className="h-5 w-5 text-purple-300" />
-            </div>
-            <div>
-              <h3 className="font-bold text-white">DM an den Ersteller</h3>
-              <p className="text-[11px] text-slate-500 mt-0.5">
-                Wenn das Team antwortet und der Ersteller es nicht mitbekommt.
-              </p>
-            </div>
-          </div>
-          <Toggle
-            checked={s.user_dm_enabled}
-            onChange={(v) => patch({ user_dm_enabled: v })}
-            disabled={saving}
-          />
+  const quiet = t("Ruhezeit", "Quiet hours");
+  return <div className={styles.panel} data-no-translate>
+    <span className="sr-only" role="status">{saving && t("Wird gespeichert …", "Saving…")}</span>
+    {(["user", "staff"] as const).map(direction => {
+      const team = direction === "staff";
+      const title = team ? t("Team erinnern", "Remind staff") : t("Ersteller erinnern", "Remind the ticket creator");
+      const Icon = team ? Users : MessageSquare;
+      const enabled = settings[`${direction}_dm_enabled`];
+      const count = pending[direction];
+      return <section key={direction} className={styles.section} aria-labelledby={id + direction}>
+        <div className={styles.heading}>
+          <Icon aria-hidden size={19} />
+          <h4 id={id + direction}>{title}</h4>
+          <SwitchToggle label={title} checked={enabled} onCheckedChange={v => patch({ [`${direction}_dm_enabled`]: v })} />
         </div>
-
-        <div className="grid sm:grid-cols-2 gap-5">
-          <TimeField
-            label="Wartezeit"
-            hint={`Erst ${humanize(s.user_delay)} nach der Antwort des Teams.`}
-            value={s.user_delay}
-            unit="min"
-            min={30}
-            max={86400}
-            disabled={!s.user_dm_enabled || saving}
-            onChange={(v) => patch({ user_delay: v })}
-          />
-          <TimeField
-            label="Sperrzeit"
-            hint={`Höchstens eine DM pro Ticket in ${humanize(s.user_cooldown)}.`}
-            value={s.user_cooldown}
-            unit="h"
-            min={60}
-            max={604800}
-            disabled={!s.user_dm_enabled || saving}
-            onChange={(v) => patch({ user_cooldown: v })}
-          />
+        <p>{team
+          ? t("Wartet der Ersteller auf eine Antwort, bekommt das zuletzt aktive Teammitglied eine Direktnachricht.",
+              "When the creator is waiting for a reply, the last staff member to respond gets a direct message.")
+          : t("Der Ersteller bekommt eine Direktnachricht, wenn er dem Team noch nicht geantwortet hat.",
+              "The creator gets a direct message if they haven’t replied to the team.")}</p>
+        <div className={styles.columns}>
+          {(["delay", "cooldown"] as const).map(kind => {
+            const delay = kind === "delay";
+            const key = `${direction}_${kind}` as const;
+            return <DurationField key={key} disabled={!enabled}
+              label={delay ? t("Wartezeit", "Delay") : t("Mindestabstand", "Minimum interval")}
+              hint={delay ? t("Bis zur ersten Erinnerung.", "Before the first reminder.")
+                : t("Zwischen zwei Erinnerungen im selben Ticket.", "Between reminders for this ticket.")}
+              limits={limits[key] ?? (delay ? { min: 30, max: 86400 } : { min: 60, max: 604800 })}
+              value={settings[key]} onChange={seconds => patch({ [key]: seconds })} />;
+          })}
         </div>
-
-        {pending.user > 0 && (
-          <div className="text-[11px] text-slate-500 flex items-center gap-2">
-            <Clock className="h-3.5 w-3.5" />
-            {pending.user} {pending.user === 1 ? "Ticket wartet" : "Tickets warten"} gerade
-            auf diese Benachrichtigung.
-          </div>
-        )}
+        {count != null && count > 0 && <p>{count === 1
+          ? t("Eine Erinnerung steht aus.", "One reminder pending.")
+          : t(`${count} Erinnerungen stehen aus.`, `${count} reminders pending.`)}</p>}
+      </section>;
+    })}
+    <section className={styles.section} aria-labelledby={id + "-quiet"}>
+      <div className={styles.heading}>
+        <Moon size={19} aria-hidden />
+        <h4 id={id + "-quiet"}>{quiet}</h4>
+        <SwitchToggle label={quiet} checked={settings.quiet_enabled}
+          onCheckedChange={v => patch({ quiet_enabled: v })} />
       </div>
-
-      {/* ── Team-DM ───────────────────────────────────────────── */}
-      <div className="cloudtix-workspace-card bg-[#151515] border border-slate-800 rounded-3xl p-4 sm:p-6 space-y-5">
-        <div className="flex items-start justify-between gap-4">
-          <div className="flex gap-3">
-            <div className="shrink-0 h-10 w-10 rounded-2xl bg-amber-500/15 border border-amber-500/25 grid place-items-center">
-              <Users className="h-5 w-5 text-amber-300" />
-            </div>
-            <div>
-              <h3 className="font-bold text-white">DM an das Team</h3>
-              <p className="text-[11px] text-slate-500 mt-0.5">
-                Wenn jemand im Ticket wartet und keine Antwort kommt. Geht an
-                das Teammitglied, das zuletzt geschrieben hat.
-              </p>
-            </div>
-          </div>
-          <Toggle
-            checked={s.staff_dm_enabled}
-            onChange={(v) => patch({ staff_dm_enabled: v })}
-            disabled={saving}
-          />
-        </div>
-
-        <div className="grid sm:grid-cols-2 gap-5">
-          <TimeField
-            label="Wartezeit"
-            hint={`Erst ${humanize(s.staff_delay)} nachdem der Ersteller geschrieben hat.`}
-            value={s.staff_delay}
-            unit="min"
-            min={30}
-            max={86400}
-            disabled={!s.staff_dm_enabled || saving}
-            onChange={(v) => patch({ staff_delay: v })}
-          />
-          <TimeField
-            label="Sperrzeit"
-            hint={`Höchstens eine DM pro Ticket in ${humanize(s.staff_cooldown)}.`}
-            value={s.staff_cooldown}
-            unit="h"
-            min={60}
-            max={604800}
-            disabled={!s.staff_dm_enabled || saving}
-            onChange={(v) => patch({ staff_cooldown: v })}
-          />
-        </div>
-
-        {pending.staff > 0 && (
-          <div className="text-[11px] text-slate-500 flex items-center gap-2">
-            <Clock className="h-3.5 w-3.5" />
-            {pending.staff} {pending.staff === 1 ? "Ticket wartet" : "Tickets warten"} gerade
-            auf diese Benachrichtigung.
-          </div>
-        )}
-      </div>
-
-      {/* ── Ruhezeit ──────────────────────────────────────────── */}
-      <div className="cloudtix-workspace-card bg-[#151515] border border-slate-800 rounded-3xl p-4 sm:p-6 space-y-5">
-        <div className="flex items-start justify-between gap-4">
-          <div className="flex gap-3">
-            <div className="shrink-0 h-10 w-10 rounded-2xl bg-indigo-500/15 border border-indigo-500/25 grid place-items-center">
-              <Moon className="h-5 w-5 text-indigo-300" />
-            </div>
-            <div>
-              <h3 className="font-bold text-white">Ruhezeit</h3>
-              <p className="text-[11px] text-slate-500 mt-0.5">
-                In diesem Zeitfenster geht gar keine DM raus — an niemanden.
-              </p>
-            </div>
-          </div>
-          <Toggle
-            checked={s.quiet_enabled}
-            onChange={(v) => patch({ quiet_enabled: v })}
-            disabled={saving}
-          />
-        </div>
-
-        <div className={cn("flex items-end gap-3", !s.quiet_enabled && "opacity-40")}>
-          <div className="space-y-1.5">
-            <label className="text-[11px] font-black uppercase tracking-wider text-slate-400">
-              Von
-            </label>
-            <WebsiteSelect
-              value={s.quiet_start}
-              disabled={!s.quiet_enabled || saving}
-              onChange={(e) => patch({ quiet_start: parseInt(e.target.value, 10) })}
-              className="bg-slate-900/60 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white outline-none focus:border-blue-500"
-            >
-              {Array.from({ length: 24 }, (_, i) => (
-                <option key={i} value={i}>{String(i).padStart(2, "0")}:00</option>
-              ))}
+      <p>{t("Pausiere alle Erinnerungen, auch über Mitternacht. Die Uhrzeiten gelten in UTC.",
+        "Pause all reminders, including overnight. Times are in UTC.")}</p>
+      <div className={styles.columns}>
+        {(["quiet_start", "quiet_end"] as const).map(key =>
+          <div className={styles.field} key={key}>
+            <label htmlFor={id + key}>{key === "quiet_start" ? t("Von", "From") : t("Bis", "Until")} (UTC)</label>
+            <WebsiteSelect id={id + key} value={settings[key]} disabled={!settings.quiet_enabled}
+              onChange={e => patch({ [key]: Number(e.target.value) })}>
+              {Array.from({ length: 24 }, (_, i) =>
+                <option key={i} value={i}>{String(i).padStart(2, "0")}:00</option>)}
             </WebsiteSelect>
-          </div>
-          <span className="text-slate-600 pb-2.5">bis</span>
-          <div className="space-y-1.5">
-            <label className="text-[11px] font-black uppercase tracking-wider text-slate-400">
-              Bis
-            </label>
-            <WebsiteSelect
-              value={s.quiet_end}
-              disabled={!s.quiet_enabled || saving}
-              onChange={(e) => patch({ quiet_end: parseInt(e.target.value, 10) })}
-              className="bg-slate-900/60 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white outline-none focus:border-blue-500"
-            >
-              {Array.from({ length: 24 }, (_, i) => (
-                <option key={i} value={i}>{String(i).padStart(2, "0")}:00</option>
-              ))}
-            </WebsiteSelect>
-          </div>
-          <p className="text-[11px] text-slate-500 italic pb-2.5">
-            Zeiten in UTC.
-          </p>
-        </div>
+          </div>)}
       </div>
-
-      {/* ── Die Regeln ────────────────────────────────────────── */}
-      <div className="bg-slate-900/40 border border-slate-800 rounded-3xl p-4 sm:p-6 space-y-4">
-        <div className="flex items-center gap-2.5">
-          <ShieldQuestion className="h-4 w-4 text-slate-400" />
-          <h3 className="font-bold text-white text-sm">Wann der Bot eine DM schickt</h3>
-        </div>
-
-        <div className="space-y-2.5">
-          <Rule n={1}>
-            Nur wenn der Schalter oben an ist — für jede Richtung getrennt.
-          </Rule>
-          <Rule n={2}>
-            <b className="text-slate-300">Nie in einem frischen Ticket.</b> Solange
-            nur der Ersteller geschrieben hat, passiert nichts. Erst wenn ein
-            Teammitglied da war, beginnt das System zu zählen.
-          </Rule>
-          <Rule n={3}>
-            Dann wird die eingestellte Wartezeit abgewartet.
-          </Rule>
-          <Rule n={4}>
-            Hat die Gegenseite in der Zwischenzeit geschrieben, entfällt die DM.
-          </Rule>
-          <Rule n={5}>
-            <b className="text-slate-300">Sperrzeit:</b> Wer für dasselbe Ticket
-            gerade schon eine DM bekommen hat, bekommt keine zweite.
-          </Rule>
-          <Rule n={6}>
-            <b className="text-slate-300">
-              <code className="text-purple-300">&gt;sleep</code> im Ticket
-            </b>{" "}
-            legt es komplett still — keine DM mehr, in keine Richtung. Bis{" "}
-            <code className="text-purple-300">&gt;wake</code> kommt oder das Ticket
-            geschlossen wird.
-          </Rule>
-          <Rule n={7}>
-            Während der Ruhezeit wird niemand angeschrieben.
-          </Rule>
-        </div>
-
-        <div className="pt-3 border-t border-slate-800 flex items-start gap-2.5">
-          <BellRing className="h-3.5 w-3.5 text-slate-500 mt-0.5 shrink-0" />
-          <p className="text-[11.5px] text-slate-500 leading-relaxed">
-            Wer seine DMs geschlossen hat, bekommt nichts — das ist normal und
-            löst keine Sperrzeit aus, damit die nächste Nachricht es wieder
-            versuchen kann.
-          </p>
-        </div>
-      </div>
-    </div>
-  );
+      {settings.quiet_enabled && settings.quiet_start === settings.quiet_end && <p role="status">
+        {t("Bei gleichen Uhrzeiten gibt es keine Pause.", "Matching times mean reminders stay on.")}
+      </p>}
+    </section>
+    <details className={styles.rules}>
+      <summary>{t("Wann sendet der Bot eine Erinnerung?", "When does the bot send reminders?")}<ChevronDown size={18} aria-hidden /></summary>
+      <ul>
+        <li>{t("Erinnerungen beginnen nach der ersten Teamantwort. Aktiviere sie für jede Seite einzeln.",
+          "Reminders start after the first staff reply. Enable them separately for each side.")}</li>
+        <li>{t("Wer vor Ablauf der Wartezeit antwortet, bekommt keine Erinnerung.",
+          "Anyone who replies before the delay ends won’t get a reminder.")}</li>
+        <li>{t("Während der Ruhezeit pausieren beide Seiten. Für jedes Ticket gilt der gewählte Mindestabstand.",
+          "Quiet hours apply to both sides. Each ticket follows the selected minimum interval.")}</li>
+        <li><code>&gt;sleep</code> {t("pausiert beide Seiten, bis du das Ticket schließt oder mit",
+          "pauses both sides until you close the ticket or resume reminders with")} <code>&gt;wake</code>{t(" fortfährst.", ".")}</li>
+        <li>{t("Sind Direktnachrichten gesperrt, startet der Mindestabstand erst nach erfolgreicher Zustellung.",
+          "If direct messages are blocked, the minimum interval starts only after successful delivery.")}</li>
+      </ul>
+    </details>
+  </div>;
 }

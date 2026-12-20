@@ -1,8 +1,9 @@
 "use client";
+import { DashboardSectionTabs } from "@/components/dashboard/dashboard-section-tabs";
+import { type DashboardConfirmation, useDashboardConfirmation } from "@/components/dashboard/dashboard-confirmation";
 import { DashboardHeadingContent, DashboardPrimaryAction } from "@/components/dashboard/dashboard-page-header";
 
 import { websiteLocale, useWebsiteLocale } from "@/lib/i18n/locale";
-import { localizedConfirm } from "@/lib/i18n/browser-language";
 import { WebsiteSelect } from "@/components/ui/website-select";
 
 import React, { useCallback, useEffect, useState, use } from "react";
@@ -29,14 +30,14 @@ import { cn } from "@/lib/utils";
 
 type TabId = "overview" | "security" | "roles" | "channels" | "invites" | "webhooks";
 
-const TABS: Array<{ id: TabId; label: string; icon: any }> = [
-  { id: "overview", label: "Übersicht", icon: Shield },
-  { id: "security", label: "Sicherheit", icon: ShieldAlert },
-  { id: "roles", label: "Rollen", icon: Users },
-  { id: "channels", label: "Kanäle", icon: Hash },
-  { id: "invites", label: "Einladungen", icon: Link2 },
-  { id: "webhooks", label: "Webhooks", icon: Webhook },
-];
+const TABS = [
+  ["overview", "Übersicht", Shield],
+  ["security", "Sicherheit", ShieldAlert],
+  ["roles", "Rollen", Users],
+  ["channels", "Kanäle", Hash],
+  ["invites", "Einladungen", Link2],
+  ["webhooks", "Webhooks", Webhook],
+] as const;
 
 const SEVERITY = {
   high: { label: "Hoch", cls: "bg-red-500/10 border-red-500/30 text-red-300" },
@@ -74,8 +75,9 @@ function Empty({ text }: { text: string }) {
 }
 
 export default function ServerToolsPage(props: { params: Promise<{ guildId: string }> }) {
+  const ask = useDashboardConfirmation();
   const params = use(props.params);
-  useWebsiteLocale();
+  const en = useWebsiteLocale() === "en-GB";
   const guildId = params.guildId;
   const [tab, setTab] = useState<TabId>("overview");
   const [loading, setLoading] = useState(true);
@@ -118,9 +120,9 @@ export default function ServerToolsPage(props: { params: Promise<{ guildId: stri
     label: string,
     fn: () => Promise<any>,
     refresh: TabId[] = [],
-    confirmText?: string
+    confirmation?: DashboardConfirmation
   ) => {
-    if (confirmText && !localizedConfirm(confirmText)) return;
+    if (confirmation && !await ask(confirmation)) return;
     setBusy(true);
     try {
       const res = await fn();
@@ -140,7 +142,7 @@ export default function ServerToolsPage(props: { params: Promise<{ guildId: stri
   };
 
   const removeWebhook = async (id: string, name: string) => {
-    if (!localizedConfirm(`Webhook „${name}“ wirklich löschen?`)) return;
+    if (!await ask({ message: { de: `Webhook „${name}“ löschen?`, en: `Delete webhook “${name}”?` }, confirmLabel: { de: "Löschen", en: "Delete" }, destructive: true })) return;
     setBusy(true);
     try {
       await api.deleteWebhook(guildId, id);
@@ -179,23 +181,7 @@ export default function ServerToolsPage(props: { params: Promise<{ guildId: stri
         </button></DashboardPrimaryAction>
       </div>
 
-      <div className="flex gap-2 flex-wrap">
-        {TABS.map((t) => (
-          <button
-            key={t.id}
-            onClick={() => setTab(t.id)}
-            className={cn(
-              "flex items-center gap-2 px-4 py-2.5 rounded-2xl text-xs font-black uppercase tracking-widest border transition-all",
-              tab === t.id
-                ? "bg-primary/15 border-primary/40 text-primary"
-                : "cloudtix-workspace-card bg-[#151515] border-slate-800 text-slate-400 hover:text-slate-200"
-            )}
-          >
-            <t.icon className="h-3.5 w-3.5" />
-            {t.label}
-          </button>
-        ))}
-      </div>
+      <DashboardSectionTabs<TabId> label="Serververwaltung" value={tab} onChange={setTab} items={TABS} />
 
       {loading && !current ? (
         <div className="flex items-center justify-center min-h-[300px]">
@@ -245,7 +231,15 @@ export default function ServerToolsPage(props: { params: Promise<{ guildId: stri
                           "Server gesperrt.",
                           () => api.setLockdown(guildId, true),
                           ["channels", "security"],
-                          "Wirklich alle Textkanäle sperren?\n\n@everyone kann dann nirgends mehr schreiben."
+                          {
+                            title: { de: "Alle Textkanäle sperren?", en: "Lock all text channels?" },
+                            message: {
+                              de: "Die Rolle @everyone verliert in allen Textkanälen das Schreibrecht.",
+                              en: "The @everyone role will lose permission to send messages in all text channels.",
+                            },
+                            confirmLabel: { de: "Kanäle sperren", en: "Lock channels" },
+                            destructive: true,
+                          }
                         )
                       }
                       disabled={busy}
@@ -301,7 +295,7 @@ export default function ServerToolsPage(props: { params: Promise<{ guildId: stri
                       className={cn(
                         "h-20 w-20 rounded-3xl flex items-center justify-center text-2xl font-black border-2",
                         current.score >= 80
-                          ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-400"
+                          ? "bg-[var(--user-raised)] border-[var(--user-line)] text-[color:var(--user-text)]"
                           : current.score >= 50
                           ? "bg-amber-500/10 border-amber-500/30 text-amber-400"
                           : "bg-red-500/10 border-red-500/30 text-red-400"
@@ -321,7 +315,7 @@ export default function ServerToolsPage(props: { params: Promise<{ guildId: stri
                   <div className="flex gap-6 text-right">
                     <Stat label="Admin-Rollen" value={current.stats.admin_roles} />
                     <Stat label="Webhooks" value={current.stats.webhooks} />
-                    <Stat label="Neue Accounts" value={current.stats.new_accounts_7d}
+                    <Stat label={en ? "New accounts" : "Neue Konten"} value={current.stats.new_accounts_7d}
                           hint="letzte 7 Tage" />
                   </div>
                 </div>
@@ -357,7 +351,15 @@ export default function ServerToolsPage(props: { params: Promise<{ guildId: stri
                                   "Administrator entfernt.",
                                   () => api.stripRoleAdmin(guildId, f.target_id),
                                   ["roles"],
-                                  "Administrator-Recht von dieser Rolle entfernen?\n\nAlle anderen Rechte bleiben erhalten."
+                                  {
+                                    title: { de: "Administratorrecht entziehen?", en: "Remove administrator permission?" },
+                                    message: {
+                                      de: "Die Rolle behält alle anderen Berechtigungen.",
+                                      en: "The role will keep all other permissions.",
+                                    },
+                                    confirmLabel: { de: "Recht entziehen", en: "Remove permission" },
+                                    destructive: true,
+                                  }
                                 )
                               }
                               disabled={busy}
@@ -416,7 +418,15 @@ export default function ServerToolsPage(props: { params: Promise<{ guildId: stri
                           "Ungenutzte Rollen gelöscht.",
                           () => api.cleanupUnusedRoles(guildId),
                           ["security"],
-                          `${current.summary.unused} ungenutzte Rolle(n) löschen?\n\nRollen von Integrationen und Rollen über dem Bot bleiben bestehen.`
+                          {
+                            title: { de: "Ungenutzte Rollen löschen?", en: "Delete unused roles?" },
+                            message: {
+                              de: `Anzahl der ungenutzten Rollen · ${current.summary.unused}. Integrationsrollen und Rollen über dem Bot bleiben erhalten.`,
+                              en: `Unused roles · ${current.summary.unused}. Integration roles and roles above the bot will remain.`,
+                            },
+                            confirmLabel: { de: "Rollen löschen", en: "Delete roles" },
+                            destructive: true,
+                          }
                         )
                       }
                       disabled={busy}
@@ -483,7 +493,15 @@ export default function ServerToolsPage(props: { params: Promise<{ guildId: stri
                                   "Administrator entfernt.",
                                   () => api.stripRoleAdmin(guildId, r.id),
                                   ["security"],
-                                  `Administrator von „${r.name}" entfernen?`
+                                  {
+                                    title: { de: "Administratorrecht entziehen?", en: "Remove administrator permission?" },
+                                    message: {
+                                      de: `„${r.name}“ behält alle anderen Berechtigungen.`,
+                                      en: `“${r.name}” will keep all other permissions.`,
+                                    },
+                                    confirmLabel: { de: "Recht entziehen", en: "Remove permission" },
+                                    destructive: true,
+                                  }
                                 )
                               }
                               disabled={busy}
@@ -499,10 +517,15 @@ export default function ServerToolsPage(props: { params: Promise<{ guildId: stri
                                 "Rolle gelöscht.",
                                 () => api.deleteGuildRole(guildId, r.id),
                                 ["security"],
-                                `Rolle „${r.name}“ wirklich löschen?` +
-                                  (r.members > 0
-                                    ? `\n\n${r.members} Mitglied(er) verlieren sie.`
-                                    : "")
+                                {
+                                  title: { de: "Rolle löschen?", en: "Delete role?" },
+                                  message: {
+                                    de: `Die Rolle „${r.name}“ wird gelöscht. Betroffene Mitglieder · ${r.members}`,
+                                    en: `The role “${r.name}” will be deleted. Affected members · ${r.members}`,
+                                  },
+                                  confirmLabel: { de: "Rolle löschen", en: "Delete role" },
+                                  destructive: true,
+                                }
                               )
                             }
                             disabled={busy}
@@ -613,7 +636,15 @@ export default function ServerToolsPage(props: { params: Promise<{ guildId: stri
                           "Einladung widerrufen.",
                           () => api.revokeInvite(guildId, i.code),
                           ["security"],
-                          `Einladung „${i.code}" widerrufen?`
+                          {
+                            title: { de: "Einladung widerrufen?", en: "Revoke invite?" },
+                            message: {
+                              de: `Über den Code „${i.code}“ kann dann niemand mehr beitreten.`,
+                              en: `Members will no longer be able to join using “${i.code}”.`,
+                            },
+                            confirmLabel: { de: "Widerrufen", en: "Revoke" },
+                            destructive: true,
+                          }
                         )
                       }
                       disabled={busy}

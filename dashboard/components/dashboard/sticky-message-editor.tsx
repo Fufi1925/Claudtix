@@ -1,4 +1,5 @@
 "use client";
+import { useDashboardConfirmation } from "@/components/dashboard/dashboard-confirmation";
 import { DashboardToggle } from "@/components/ui/dashboard-toggle";
 
 
@@ -30,6 +31,7 @@ function TextField({ label, value, onChange, limit, rows = 2, suggestions }: { l
 }
 
 export function StickyMessageEditor({ value, onChange, suggestions, templateEmoji = "🎮" }: { value: StickyPayload; onChange: (payload: StickyPayload) => void; suggestions: BotEmoji[]; templateEmoji?: string }) {
+  const ask = useDashboardConfirmation();
   const { language } = useLanguage();
   const t = (de: string, en: string) => language === "en" ? en : de;
   const embed = value.embed || {};
@@ -39,9 +41,9 @@ export function StickyMessageEditor({ value, onChange, suggestions, templateEmoj
   function move(index: number, delta: number) { const next = [...blocks]; [next[index], next[index + delta]] = [next[index + delta], next[index]]; onChange({ ...value, blocks: next }); }
   function add(type: StickyBlock["type"]) { if (blocks.length >= 12) return; onChange({ ...value, blocks: [...blocks, { id: crypto.randomUUID(), type, ...(type === "text" ? { text: "" } : type === "image" ? { url: "" } : type === "buttons" ? { buttons: [{ label: "", url: "", emoji: "" }] } : {}) }] }); }
   const colour = value.kind === "embed" ? embed.color || "#000000" : value.color || "#000000";
-  function applyDizzyTemplate() {
+  async function applyDizzyTemplate() {
     const hasDraft = !!(value.content?.trim() || value.embed?.title || value.embed?.description || value.embed?.image || value.embed?.thumbnail || value.embed?.fields?.length || value.blocks?.some(b => b.text?.trim() || b.url || b.buttons?.length));
-    if (hasDraft && !window.confirm(t("Aktuellen Nachrichtenentwurf durch die Vorlage ersetzen?", "Replace the current message draft with this template?"))) return;
+    if (hasDraft && !await ask({ message: t("Aktuellen Nachrichtenentwurf durch die Vorlage ersetzen?", "Replace the current message draft with this template?"), confirmLabel: "Ersetzen", destructive: true })) return;
     onChange(dizzyControlTemplate(language, templateEmoji, window.location.origin));
   }
   return <div className={styles.editor}>

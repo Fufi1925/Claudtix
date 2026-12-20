@@ -68,7 +68,7 @@ function Stat({ icon: Icon, label, value, tone }: any) {
 }
 
 export function JoinDMPanel({ guildId }: { guildId: string }) {
-  useWebsiteLocale();
+  const en = useWebsiteLocale() === "en-GB";
   const [data, setData] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -162,11 +162,11 @@ export function JoinDMPanel({ guildId }: { guildId: string }) {
             <div className="flex items-center gap-3">
               <div className={cn(
                 "h-11 w-11 rounded-2xl grid place-items-center shrink-0",
-                value("enabled") ? "bg-emerald-500/15" : "bg-slate-700/40"
+                value("enabled") ? "bg-[var(--user-raised)]" : "bg-slate-700/40"
               )}>
                 <Mail className={cn(
                   "h-5 w-5",
-                  value("enabled") ? "text-emerald-400" : "text-slate-500"
+                  value("enabled") ? "text-[color:var(--user-text)]" : "text-slate-500"
                 )} />
               </div>
               <div>
@@ -344,6 +344,7 @@ export function JoinDMPanel({ guildId }: { guildId: string }) {
               hint="0 = sofort. Ein paar Sekunden wirken weniger maschinell."
             >
               <input
+                aria-label={en ? "Delay in seconds" : "Verzögerung in Sekunden"}
                 type="number"
                 min={0}
                 value={value("delay_seconds") ?? 0}
@@ -356,6 +357,7 @@ export function JoinDMPanel({ guildId }: { guildId: string }) {
               hint="0 = jeder. Hält frische Wegwerf-Accounts draußen."
             >
               <input
+                aria-label="Mindestalter des Kontos in Tagen"
                 type="number"
                 min={0}
                 value={value("min_account_days") ?? 0}
@@ -375,7 +377,7 @@ export function JoinDMPanel({ guildId }: { guildId: string }) {
               <Eye className="h-3.5 w-3.5" /> Vorschau
             </p>
 
-            <div data-discord-preview className="rounded-2xl bg-[#313338] p-4">
+            <div data-discord-preview data-theme-fixed="dark" className="rounded-2xl bg-[#313338] p-4">
               <div
                 className="rounded border-l-4 bg-[#2b2d31] p-3.5 space-y-2"
                 style={{ borderLeftColor: cssColor(colourHex) }}

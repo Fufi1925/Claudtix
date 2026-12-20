@@ -3,6 +3,7 @@ import { DashboardHeadingContent, DashboardPrimaryAction } from "@/components/da
 
 import React from "react";
 import Link from "next/link";
+import { DashboardOverlay } from "./dashboard-modal";
 import { createPortal } from "react-dom";
 import {
   ArrowUpRight,
@@ -167,7 +168,7 @@ function SupportDialog({
   }, []);
   if (typeof document === "undefined") return null;
   return createPortal(
-    <div className="cloudtix-help-dialog-backdrop">
+    <DashboardOverlay className="cloudtix-help-dialog-backdrop">
       <div
         ref={ref}
         role="dialog"
@@ -196,7 +197,7 @@ function SupportDialog({
         </div>
         {children}
       </div>
-    </div>,
+    </DashboardOverlay>,
     document.body,
   );
 }
@@ -373,7 +374,7 @@ export function GuildSupportPanel({
         onChange={setView}
         label="Hilfe-Bereiche"
         items={[
-          ["help", "Start & Antworten", LifeBuoy],
+          ["help", language === "en" ? "Help and answers" : "Start & Antworten", LifeBuoy],
           [
             "cases",
             pendingCount

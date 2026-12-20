@@ -51,6 +51,10 @@ NO_DRAFT = {
     # Focused explicit-save forms plus immediate workflow actions. Covered
     # by their own dashboard suites; do not add a second global save bar.
     "absences", "partnerships", "rp-assistant",
+    # These forms use SettingsFormActions with a shared guard, checked below.
+    "case-menu", "discord-control", "nicknames",
+    "transfer",      # ownership transfer requires its own confirmation
+    "voice-stats",   # statistics view
     "setup",  # shared StickySaveBar and useSaveGuard scanned below; browser suite exercises drafts
     "activity-check", "ai", "ai-chat", "appeals", "custom-bot", "custom-commands",
     "dashboard-access", "help", "owner-operations", "premium", "review",
@@ -115,16 +119,14 @@ NO_DRAFT = {
     "autorole",
     "nickname",
     "tracking",
-    "autoreact",
+    "autoreact",     # StickySaveBar/guard pair checked in test_every_panel
     # Speedrun speichert nichts, das man später wiederfinden müsste: die
     # Auswahl gilt für genau einen Durchlauf und wird beim Start
     # mitgeschickt. Eine Speicherleiste würde behaupten, es gäbe einen
     # Entwurf, den man verlieren kann.
     "speedrun",
-    # Der Support-Warteraum hat einen eigenen Speichern-Knopf direkt
-    # unter den Feldern. Das Formular ist kurz genug, dass er ohne
-    # Scrollen sichtbar bleibt -- eine eingeblendete Leiste am unteren
-    # Rand wäre ein zweiter Knopf für dieselbe Sache.
+    # One AnimatedSaveBar covers the waiting room's six sections.
+    # Its guard and the actual save flow have separate checks.
     "supportqueue",
     # Der Honeypot ebenso: ein Speichern-Knopf am Ende der Seite. Das
     # Ein- und Ausschalten wirkt ohnehin sofort und ist kein Entwurf --
@@ -291,6 +293,15 @@ def test_buttons_that_leave():
 
 def test_dialogs_with_text_fields():
     from dashboard_contracts import assert_contracts
+    assert_contracts([
+        ('dashboard/components/dashboard/settings-form-actions.tsx',
+         ('useUnsavedGuard(dirty', 'onClick={onDiscard}', 'hint.current?.focus('),
+         ('window.confirm(', 'localizedConfirm(')),
+        *[(f'dashboard/components/dashboard/{panel}-panel.tsx',
+           ('<SettingsFormActions', 'dirty={dirty}', 'onDiscard='),
+           ('window.confirm(', 'localizedConfirm('))
+          for panel in ('case-menu', 'nicknames', 'discord-control', 'claudex')],
+    ])
     assert_contracts(
         [('dashboard/components/dashboard/servers-panel.tsx',
           ('closeLeaveDialog',
@@ -300,8 +311,11 @@ def test_dialogs_with_text_fields():
            'setNewRoleName("")'),
           ()),
          ('dashboard/components/dashboard/ticket-workspace.tsx',
-          ('useSaveGuard', 'localizedConfirm('),
-          ())]
+          ('useSaveGuard', 'useDashboardConfirmation()', '!await ask({', 'Ungespeicherte Ticket-Änderungen verwerfen?'),
+          ('localizedConfirm(', 'window.confirm(')),
+         ('dashboard/components/dashboard/support-queue-panel.tsx',
+          ('useUnsavedGuard(dirty', '<AnimatedSaveBar', 'useDashboardConfirmation()'),
+          ('localizedConfirm(', 'window.confirm('))]
     )
 
 

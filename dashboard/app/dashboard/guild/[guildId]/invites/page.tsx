@@ -16,154 +16,111 @@ import { DashboardHeadingContent, DashboardPrimaryAction } from "@/components/da
  * ╚══════════════════════════════════════════════════════════════════╝
  */
 
-import React, { useState, useEffect, use } from "react";
-import { TrendingUp, RefreshCcw, Medal, User, LogOut, UserMinus, UserPlus, Info } from "lucide-react";
-import { toast } from "sonner";
+import { use, useEffect, useState } from "react";
+import { Info, LogOut, Medal, RefreshCcw, UserMinus, UserPlus } from "lucide-react";
 import { api } from "@/lib/api";
-import { cn } from "@/lib/utils";
+import { useLanguage } from "@/lib/i18n/LanguageContext";
+import styles from "./invites.module.css";
+
+type Invite = { user_id: string; total: number; left: number; fake: number; rejoin: number };
+type Result = { revision: number; rows: Invite[]; failed: boolean };
 
 export default function InvitesPage(props: { params: Promise<{ guildId: string }> }) {
-  const params = use(props.params);
-  const [loading, setLoading] = useState(true);
-  const [data, setData] = useState<any[]>([]);
+  const { guildId } = use(props.params);
+  return <InviteBoard key={guildId} guildId={guildId} />;
+}
 
-  const fetchLeaderboard = async () => {
-    try {
-      setLoading(true);
-      const res = await api.getInvites(params.guildId);
-      setData(res.data || []);
-    } catch (error) {
-      console.error("Failed to fetch invites leaderboard:", error);
-      toast.error("Failed to load invites leaderboard");
-      setData([]);
-    } finally {
-      setLoading(false);
-    }
-  };
+function InviteBoard({ guildId }: { guildId: string }) {
+  const { language } = useLanguage();
+  const en = language === "en";
+  const t = (de: string, english: string) => en ? english : de;
+  const number = new Intl.NumberFormat(en ? "en-GB" : "de-DE");
+  const [revision, refresh] = useState(0);
+  const [result, setResult] = useState<Result>();
+  const pending = result?.revision !== revision;
 
-  useEffect(() => { fetchLeaderboard(); }, [params.guildId]);
+  useEffect(() => {
+    let active = true;
+    api.getInvites(guildId).then(response => {
+      if (!Array.isArray(response.data)) throw new Error("Missing leaderboard");
+      if (active) setResult({ revision, rows: response.data, failed: false });
+    }).catch(() => {
+      if (active) setResult(last => ({ revision, rows: last?.rows ?? [], failed: true }));
+    });
+    return () => { active = false; };
+  }, [guildId, revision]);
 
-  if (loading) {
-    return (
-      <div className="flex items-center justify-center min-h-[400px]">
-        <RefreshCcw className="w-8 h-8 animate-spin text-primary" />
-      </div>
-    );
-  }
+  const rows = result?.rows ?? [];
+  const sum = (field: "total" | "left" | "fake") => rows.reduce((total, row) => total + row[field], 0);
+  const total = t("Gesamt", "Total");
+  const left = t("Verlassen", "Left");
+  const fake = t("Verdächtig", "Flagged");
+  const stats = [
+    { label: total, value: sum("total"), icon: UserPlus },
+    { label: left, value: sum("left"), icon: LogOut },
+    { label: fake, value: sum("fake"), icon: UserMinus },
+    { label: t("Höchstwert", "Highest total"), value: rows[0]?.total ?? 0, icon: Medal },
+  ];
+  return <div className={styles.board}>
+    <DashboardHeadingContent><h2>{t("Einladungen", "Invites")}</h2></DashboardHeadingContent>
+    <DashboardPrimaryAction>
+      <button type="button" disabled={pending} onClick={() => refresh(value => value + 1)}>
+        <RefreshCcw size={17} aria-hidden className={pending ? "animate-spin" : undefined} />
+        {t("Bestenliste aktualisieren", "Refresh leaderboard")}
+      </button>
+    </DashboardPrimaryAction>
 
-  return (
-    <div className="max-w-6xl mx-auto space-y-8 animate-in fade-in slide-in-from-bottom-2 duration-500">
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
-        <DashboardHeadingContent><div>
-          <h2 className="text-2xl font-bold text-white flex items-center gap-2">
-            <TrendingUp className="h-6 w-6 text-primary" />
-            Invite Leaderboard
-          </h2>
-          <p className="text-slate-400 mt-1">Top inviters in the server based on tracked join events.</p>
-        </div></DashboardHeadingContent>
-        <DashboardPrimaryAction><button onClick={fetchLeaderboard} className="text-slate-400 hover:text-white transition-colors">
-          <RefreshCcw className="w-5 h-5" />
-         Bestenliste aktualisieren
-</button></DashboardPrimaryAction>
-      </div>
+    {pending && <p role="status">{t("Lade Einladungen …", "Loading invites…")}</p>}
+    {!pending && result?.failed && <p role="alert">
+      {rows.length ? t("Aktualisierung fehlgeschlagen. Du siehst den letzten Stand.", "Refresh failed. Showing the last available figures.")
+        : t("Einladungen konnten nicht geladen werden. Aktualisiere die Bestenliste.", "Couldn’t load invites. Refresh the leaderboard to try again.")}
+    </p>}
 
-      <div className="grid grid-cols-1 lg:grid-cols-4 gap-8">
-        <div className="lg:col-span-3 space-y-6">
-          <div className="cloudtix-workspace-card bg-[#151515] border border-slate-800 rounded-3xl overflow-hidden shadow-xl p-8 space-y-8">
-            
-            {/* Stats Cards */}
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-              <div className="p-5 bg-primary/5 border border-primary/20 rounded-2xl flex flex-col gap-1">
-                <div className="text-xs font-bold uppercase text-primary flex items-center gap-2"><UserPlus className="w-3.5 h-3.5" /> Total</div>
-                <span className="text-2xl font-black text-white">{data.reduce((acc, curr) => acc + (curr.total || 0), 0)}</span>
-              </div>
-              <div className="p-5 bg-blue-500/5 border border-blue-500/20 rounded-2xl flex flex-col gap-1">
-                <div className="text-xs font-bold uppercase text-blue-500 flex items-center gap-2"><LogOut className="w-3.5 h-3.5" /> Left</div>
-                <span className="text-2xl font-black text-white">{data.reduce((acc, curr) => acc + (curr.left || 0), 0)}</span>
-              </div>
-              <div className="p-5 bg-yellow-500/5 border border-yellow-500/20 rounded-2xl flex flex-col gap-1">
-                <div className="text-xs font-bold uppercase text-yellow-500 flex items-center gap-2"><UserMinus className="w-3.5 h-3.5" /> Fake</div>
-                <span className="text-2xl font-black text-white">{data.reduce((acc, curr) => acc + (curr.fake || 0), 0)}</span>
-              </div>
-              <div className="p-5 bg-emerald-500/5 border border-emerald-500/20 rounded-2xl flex flex-col gap-1">
-                <div className="text-xs font-bold uppercase text-emerald-500 flex items-center gap-2"><TrendingUp className="w-3.5 h-3.5" /> Top</div>
-                <span className="text-2xl font-black text-white">{data.length > 0 ? data[0].total : 0}</span>
-              </div>
+    {result && !result.failed && !rows.length && <section className={styles.empty}>
+      <UserPlus size={24} aria-hidden />
+      <h2>{t("Noch keine Einladungen", "No invites yet")}</h2>
+      <p>{t("Sobald jemand über eine erfasste Einladung beitritt, erscheint hier die Rangliste.",
+        "The leaderboard appears when someone joins using a tracked invite.")}</p>
+    </section>}
+
+    {rows.length > 0 && <>
+      <dl className={styles.totals} aria-label={t("Zahlen der angezeigten Mitglieder", "Figures for listed members")}>
+        {stats.map(({ label, value, icon: Icon }) => <div key={label}>
+          <dt><Icon size={16} aria-hidden />{label}</dt>
+          <dd>{number.format(value)}</dd>
+        </div>)}
+      </dl>
+      <section className={styles.ranking} aria-labelledby="invite-ranking">
+        <h2 id="invite-ranking">{t("Rangliste", "Leaderboard")}</h2>
+        <p>{t("Die Zahlen oben beziehen sich auf die bis zu 20 Mitglieder dieser Liste.",
+          "The figures above cover up to 20 members on this list.")}</p>
+        <ol role="list">
+          {rows.map((entry, index) => <li key={entry.user_id}>
+            <div className={styles.member}>
+              <span className={styles.place}>
+                <span className="sr-only">{t("Rang", "Rank")} </span>{index + 1}
+              </span>
+              <code data-no-translate>{entry.user_id}</code>
             </div>
+            <dl className={styles.counts}>
+              <div><dt>{total}</dt><dd>{number.format(entry.total)}</dd></div>
+              <div><dt>{t("Netto", "Net")}</dt><dd>{number.format(entry.total - entry.left - entry.fake - entry.rejoin)}</dd></div>
+              <div><dt>{left}</dt><dd>{number.format(entry.left)}</dd></div>
+              <div><dt>{fake}</dt><dd>{number.format(entry.fake)}</dd></div>
+              <div><dt>{t("Erneut dabei", "Rejoined")}</dt><dd>{number.format(entry.rejoin)}</dd></div>
+            </dl>
+          </li>)}
+        </ol>
+      </section>
+    </>}
 
-            {/* Leaderboard */}
-            <div className="pt-6 border-t border-slate-800 space-y-3">
-              <h4 className="text-sm font-bold text-white flex items-center gap-2 mb-4">
-                <Medal className="h-5 w-5 text-yellow-500" /> Rankings
-              </h4>
-
-              {data.length === 0 ? (
-                <div className="text-center p-12 bg-slate-900/20 rounded-2xl border border-dashed border-slate-700">
-                  <TrendingUp className="w-10 h-10 text-slate-600 mx-auto mb-3" />
-                  <p className="text-sm text-slate-500">No invite data found yet.</p>
-                </div>
-              ) : (
-                data.map((row, index) => (
-                  <div key={index} className="flex items-center justify-between p-4 bg-slate-900/40 rounded-xl border border-slate-800 hover:bg-slate-800/50 transition-colors">
-                    <div className="flex items-center gap-4">
-                      <div className="w-10 h-10 rounded-full bg-slate-800 flex items-center justify-center text-sm font-black border border-slate-700">
-                        {index === 0 ? "🥇" : index === 1 ? "🥈" : index === 2 ? "🥉" : <span className="text-slate-500">#{index + 1}</span>}
-                      </div>
-                      <div className="flex items-center gap-3">
-                        <div className="w-8 h-8 rounded-full bg-slate-800 flex items-center justify-center text-slate-400 border border-slate-700">
-                          <User className="w-4 h-4" />
-                        </div>
-                        <span className="text-sm text-slate-300 font-mono">{row.user_id}</span>
-                      </div>
-                    </div>
-                    <div className="flex items-center gap-6 text-sm">
-                      <div className="text-right">
-                        <div className="text-[10px] uppercase font-bold text-slate-500">Total</div>
-                        <div className="font-black text-primary">{row.total}</div>
-                      </div>
-                      <div className="text-right">
-                        <div className="text-[10px] uppercase font-bold text-slate-500">Real</div>
-                        <div className="font-medium text-emerald-400">{row.total - row.left - row.fake - row.rejoin}</div>
-                      </div>
-                      <div className="text-right">
-                        <div className="text-[10px] uppercase font-bold text-slate-500">Left</div>
-                        <div className="text-blue-400">{row.left}</div>
-                      </div>
-                      <div className="text-right">
-                        <div className="text-[10px] uppercase font-bold text-slate-500">Fake</div>
-                        <div className="text-yellow-400">{row.fake}</div>
-                      </div>
-                      <div className="text-right">
-                        <div className="text-[10px] uppercase font-bold text-slate-500">Rejoin</div>
-                        <div className="text-blue-400">{row.rejoin}</div>
-                      </div>
-                    </div>
-                  </div>
-                ))
-              )}
-            </div>
-          </div>
-        </div>
-
-        {/* Sidebar */}
-        <div className="space-y-6">
-          <div className="bg-gradient-to-br from-primary/10 to-transparent border border-primary/20 rounded-3xl p-4 sm:p-6 relative overflow-hidden group">
-            <div className="absolute -right-4 -top-4 opacity-[0.03] group-hover:scale-110 transition-transform">
-              <TrendingUp className="h-32 w-32 text-primary" />
-            </div>
-            <div className="flex items-center gap-2 mb-4">
-              <Info className="h-4 w-4 text-primary" />
-              <h3 className="text-sm font-bold text-white">About Tracking</h3>
-            </div>
-            <ul className="text-xs text-slate-500 space-y-2">
-              <li>• Invite tracking is automatic for all members.</li>
-              <li>• &quot;Real&quot; = Total minus Left, Fake, and Rejoins.</li>
-              <li>• Use <span className="text-primary">,invitelogging #channel</span> to enable live logs.</li>
-              <li>• Admins can manually adjust invite counts.</li>
-            </ul>
-          </div>
-        </div>
-      </div>
-    </div>
-  );
+    <aside className={styles.guide}>
+      <h2><Info size={17} aria-hidden />{t("So zählt CloudTIX", "How invite counts work")}</h2>
+      <p>{t("CloudTIX erfasst Beitritte automatisch. Für den Nettowert werden Austritte, verdächtige Beitritte und erneute Beitritte abgezogen.",
+        "CloudTIX tracks joins automatically. The net count excludes departures, flagged joins and repeat joins.")}</p>
+      <p>{t("Mit dem Befehl", "Use")} <code data-no-translate>,invitelogging #channel</code>{" "}
+        {t("aktivierst du Live-Protokolle. Admins können die Zahlen korrigieren.",
+          "to enable live logs. Admins can adjust the counts.")}</p>
+    </aside>
+  </div>;
 }

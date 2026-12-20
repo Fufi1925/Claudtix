@@ -1,0 +1,165 @@
+:global(.ct-user-dashboard) .assistant {
+  --inset: clamp(16px, 2.4vw, 28px);
+  display: grid;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+  border: 1px solid var(--user-panel-border);
+  border-radius: var(--user-radius);
+  background: var(--user-card);
+  color: var(--user-text);
+  font-size: var(--user-content);
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+:global(.ct-user-dashboard) .assistant > header {
+  display: flex;
+  align-items: center;
+  gap: .75rem;
+  flex-wrap: wrap;
+  border-bottom: 1px solid var(--user-panel-border);
+  padding: 1rem var(--inset);
+}
+:global(.ct-user-dashboard) .assistant :is(h2,h3) {
+  letter-spacing: -.025em;
+  font-size: 1.125rem;
+  font-weight: 580;
+  line-height: 1.35;
+}
+:global(.ct-user-dashboard) .assistant > header span,
+:global(.ct-user-dashboard) .loading {
+  display: flex;
+  gap: .5rem;
+  align-items: center;
+  color: var(--user-secondary);
+  font-size: var(--user-small);
+}
+:global(.ct-user-dashboard) .assistant > header span { margin-inline-start: auto; }
+:global(.ct-user-dashboard) .conversation {
+  display: grid;
+  grid-template-columns: minmax(0,1fr);
+  gap: 1.25rem;
+  padding: var(--inset);
+}
+:global(.ct-user-dashboard) .conversation > :empty { display: none; }
+:global(.ct-user-dashboard) .conversation > div:last-child { display: block; height: 1px; margin-top: -1.25rem; }
+:global(.ct-user-dashboard) .intro { padding-block: clamp(8px, 3.5vh, 36px); }
+:global(.ct-user-dashboard) .intro h3 { font-size: clamp(1.25rem, 2.3vw, 1.625rem); text-wrap: balance; }
+:global(.ct-user-dashboard) .intro p { color: var(--user-secondary); max-width: 60ch; margin-top: .5rem; }
+:global(.ct-user-dashboard) .assistant :is(.suggestions, .actions) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .625rem;
+}
+:global(.ct-user-dashboard) .suggestions { margin-top: 1.25rem; }
+:global(.ct-user-dashboard) .assistant button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .5rem;
+  min-height: 44px;
+  max-width: 100%;
+  padding: .625rem 1rem;
+  color: var(--user-text);
+  border: 1px solid var(--user-control-line);
+  background: var(--user-raised);
+  border-radius: 12px;
+  font-size: var(--user-small);
+  font-weight: 520;
+  line-height: 1.45;
+}
+:global(.ct-user-dashboard) .assistant button:disabled { opacity: .55; cursor: not-allowed; }
+:global(.ct-user-dashboard) .assistant button.primary { color: var(--user-action-text); background: var(--user-action); border-color: transparent; }
+:global(.ct-user-dashboard) .assistant button:enabled:hover:not(.primary) { background: var(--user-active); }
+:global(.ct-user-dashboard) .assistant svg { flex: none; }
+:global(.ct-user-dashboard) .conversation [data-author] { display: flex; }
+:global(.ct-user-dashboard) .conversation [data-author] + [data-author] { margin-top: 1rem; }
+:global(.ct-user-dashboard) .conversation [data-author] p { max-width: min(94%, 68ch); white-space: pre-wrap; }
+:global(.ct-user-dashboard) .conversation [data-author="user"] { justify-content: end; }
+:global(.ct-user-dashboard) .conversation [data-author="user"] p {
+  background: var(--user-active);
+  padding: .75rem 1rem;
+  border-radius: 16px 16px 4px 16px;
+}
+:global(.ct-user-dashboard) .review {
+  min-width: 0;
+  border: 1px solid var(--user-control-line);
+  border-radius: 14px;
+  background: var(--user-field);
+  padding: clamp(12px, 2vw, 20px);
+  scroll-margin-block: 5rem;
+}
+:global(.ct-user-dashboard) .review ul { margin-block: 1rem; }
+:global(.ct-user-dashboard) .review li {
+  display: flex;
+  align-items: flex-start;
+  gap: .75rem;
+  padding-block: .75rem;
+  border-bottom: 1px solid var(--user-panel-border);
+}
+:global(.ct-user-dashboard) .review li > span {
+  display: grid;
+  flex: none;
+  width: 1.5rem;
+  height: 1.5rem;
+  place-items: center;
+  border-radius: 50%;
+  font-size: .8125rem;
+  background: var(--user-active);
+}
+:global(.ct-user-dashboard) .review small { display: block; color: var(--user-secondary); font-size: .875rem; }
+:global(.ct-user-dashboard) .review li > div { flex: 1; min-width: 0; }
+:global(.ct-user-dashboard) .warning { color: var(--user-danger); margin-bottom: 1rem; }
+:global(.ct-user-dashboard) .values {
+  display: grid;
+  margin-top: .75rem;
+  gap: .5rem;
+  font-size: var(--user-small);
+}
+:global(.ct-user-dashboard) .values > div {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+  column-gap: .75rem;
+}
+:global(.ct-user-dashboard) .values dt { color: var(--user-secondary); }
+:global(.ct-user-dashboard) .values dd { white-space: pre-wrap; }
+:global(.ct-user-dashboard) .review blockquote {
+  white-space: pre-wrap;
+  border-left: 2px solid var(--user-control-line);
+  padding-left: .75rem;
+  margin-top: .375rem;
+}
+:global(.ct-user-dashboard) .assistant form { border-top: 1px solid var(--user-panel-border); padding: var(--inset); }
+:global(.ct-user-dashboard) .assistant form > p { font-size: .8125rem; line-height: 1.6; margin-top: .625rem; color: var(--user-secondary); }
+:global(.ct-user-dashboard) .assistant form > [role="alert"] { color: var(--user-danger); margin: 0 0 .75rem; }
+:global(.ct-user-dashboard) .composer {
+  display: flex;
+  align-items: flex-end;
+  gap: .5rem;
+  padding: 8px;
+  border: 1px solid var(--user-control-line);
+  border-radius: 15px;
+  background: var(--user-field);
+}
+:global(.ct-user-dashboard) .composer:focus-within { border-color: var(--user-focus); }
+:global(.ct-user-dashboard) .assistant .composer textarea {
+  flex: 1;
+  min-width: 0;
+  max-height: 16rem;
+  padding: .5rem;
+  background: transparent;
+  color: var(--user-text);
+  border: 0;
+  resize: vertical;
+  font-size: 1rem;
+  line-height: 1.5;
+}
+:global(.ct-user-dashboard) .assistant .composer button { flex: none; width: 44px; height: 44px; padding: 0; border-radius: 50%; }
+@media (max-width: 560px) {
+  :global(.ct-user-dashboard) .assistant > header span { flex-basis: 100%; }
+  :global(.ct-user-dashboard) .assistant :is(.actions,.suggestions) button { flex: 1 1 100%; }
+}
+@media not (prefers-reduced-motion) {
+  :global(.ct-user-dashboard) .assistant :is([data-author], .review) { animation: receive var(--user-settle) var(--user-in); }
+  @keyframes receive { from { opacity: .35; translate: 0 4px; } }
+}

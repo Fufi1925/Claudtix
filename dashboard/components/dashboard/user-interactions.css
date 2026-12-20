@@ -1,0 +1,720 @@
+/* Interaction layer for the user workspace, including its out-of-tree menus.
+   Keep the surrounding page, Discord previews and the admin UI independent. */
+.ct-user-dashboard[data-user-dashboard="true"] {
+  --user-in: cubic-bezier(.2, .75, .2, 1);
+  --user-quick: 145ms;
+  --user-settle: 215ms;
+  --user-panel-border: color-mix(in srgb, var(--user-text) 11%, transparent);
+  --user-highlight: color-mix(in srgb, var(--user-text) 7%, transparent);
+  --user-active: color-mix(in srgb, var(--user-text) 12%, transparent);
+  --user-field: color-mix(in srgb, var(--user-page) 80%, var(--user-card));
+  --user-small: .875rem;
+  --user-content: .9375rem;
+  --user-gap: clamp(16px, 1.8vw, 24px);
+}
+.ct-user-dashboard[data-user-dashboard="true"] :is(.cloudtix-workspace-main, .mono-main) {
+  font-size: var(--user-content);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.ct-user-dashboard[data-user-dashboard="true"] :is(.ct-tab-frame, [data-user-tab], .ct-tab-content) { min-width: 0; }
+.ct-user-dashboard[data-user-dashboard="true"] .ct-tab-heading {
+  gap: var(--user-gap);
+  padding-block: 0 var(--user-gap);
+  margin-block-end: var(--user-gap);
+  border-color: var(--user-panel-border);
+}
+.ct-user-dashboard[data-user-dashboard="true"] .ct-tab-heading .ct-tab-description {
+  max-width: 65ch;
+  margin-top: .625rem;
+  text-wrap: pretty;
+  font-size: clamp(.9375rem, 1.18vw, 1.0625rem);
+  line-height: 1.55;
+}
+.ct-user-dashboard[data-user-dashboard="true"] :is(.ct-tab-primary-button, .cloudtix-workspace-action) {
+  border-radius: 13px;
+  min-height: 46px;
+  padding: .75rem 1rem;
+  font-size: var(--user-content);
+  font-weight: 560;
+  line-height: 1.35;
+}
+.ct-user-dashboard[data-user-dashboard="true"] :is(.ct-tab-primary-button, .cloudtix-workspace-action):not(.is-secondary) {
+  color: var(--user-action-text);
+  border-color: transparent;
+  background: var(--user-action);
+}
+.ct-user-dashboard[data-user-dashboard="true"] :is(.cloudtix-settings-card, .ct-overview-card, .cloudtix-workspace-card, .ct-server-tile) {
+  border-color: var(--user-panel-border);
+  background: var(--user-card);
+}
+.ct-user-dashboard[data-user-dashboard="true"] :is(.cloudtix-settings-card, .ct-overview-card) {
+  padding: clamp(16px, 2vw, 26px);
+}
+.ct-user-dashboard[data-user-dashboard="true"] :is(.cloudtix-settings-card-title,.ct-card-heading) {
+  align-items: flex-start;
+  gap: 12px;
+  margin-bottom: var(--user-gap);
+}
+.ct-user-dashboard[data-user-dashboard="true"] :is(.cloudtix-settings-card-title,.ct-card-heading) p {
+  margin-top: 5px;
+  font-size: var(--user-small);
+  color: var(--user-secondary);
+  text-wrap: pretty;
+}
+.ct-user-dashboard[data-user-dashboard="true"] :is(.cloudtix-settings-field-label, .cloudtix-settings-toggle strong, .cloudtix-security-field label, .cloudtix-security-field > span) {
+  font-size: var(--user-content);
+  font-weight: 540;
+  color: var(--user-text);
+}
+.ct-user-dashboard[data-user-dashboard="true"] :is(.cloudtix-settings-field-hint,.cloudtix-security-field :is(p,small),.cloudtix-settings-empty p,.cloudtix-settings-toggle p,.cloudtix-settings-feature-list small) {
+  font-size: var(--user-small);
+  line-height: 1.55;
+  color: var(--user-secondary);
+}
+.ct-user-dashboard[data-user-dashboard="true"] .cloudtix-settings-warning {
+  font-size: var(--user-small);
+  line-height: 1.55;
+}
+.ct-user-dashboard[data-user-dashboard="true"] .cloudtix-backup-comparison > div {
+  padding-block: 12px;
+  font-size: var(--user-small);
+  line-height: 1.45;
+  grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr) minmax(0, 1fr);
+}
+.ct-user-dashboard[data-user-dashboard="true"] .cloudtix-backup-comparison > div > * { min-width: 0; }
+.ct-user-dashboard[data-user-dashboard="true"] :is(.cloudtix-settings-toggle,.cloudtix-security-row, .cloudtix-settings-row) { min-height: 52px; gap: 16px; }
+.ct-user-dashboard[data-user-dashboard="true"] :is(.cloudtix-workspace-segmented, .cloudtix-settings-tabs) {
+  gap: 4px;
+  padding: 5px;
+  border: 1px solid var(--user-panel-border);
+  border-radius: 16px;
+  background: var(--user-sidebar);
+}
+.ct-user-dashboard[data-user-dashboard="true"] :is(.cloudtix-workspace-segmented, .cloudtix-settings-tabs) button {
+  min-height: 44px;
+  padding: 9px 14px;
+  font-size: var(--user-small);
+  font-weight: 530;
+  border-radius: 11px;
+  color: var(--user-secondary);
+}
+.ct-user-dashboard[data-user-dashboard="true"] :is(.cloudtix-workspace-segmented, .cloudtix-settings-tabs) button[aria-pressed="true"] {
+  color: var(--user-text);
+  background: var(--user-raised);
+  box-shadow: inset 0 0 0 1px var(--user-control-line);
+}
+.ct-user-dashboard[data-user-dashboard="true"] :is(.cloudtix-workspace-nav-search,.ct-workspace-nav-row,.cloudtix-workspace-nav-group-title,.mono-nav-link),
+.ct-user-dashboard[data-user-dashboard="true"] .ct-workspace-nav-row .cloudtix-workspace-nav-link { min-height: 44px; }
+.ct-user-dashboard[data-user-dashboard="true"] .ct-workspace-nav-row { border-radius: 12px; margin-block-end: 2px; }
+.ct-user-dashboard[data-user-dashboard="true"] .ct-workspace-nav-row[data-active="true"] {
+  background: var(--user-active);
+  box-shadow: none;
+}
+.ct-user-dashboard[data-user-dashboard="true"] .ct-workspace-nav-row .cloudtix-workspace-nav-link {
+  font-size: .9rem;
+  letter-spacing: -.01em;
+  gap: 11px;
+  padding-inline: 11px;
+}
+.ct-user-dashboard[data-user-dashboard="true"] .ct-workspace-nav-row .cloudtix-workspace-nav-link[aria-current="page"] { font-weight: 580; }
+.ct-user-dashboard[data-user-dashboard="true"] .cloudtix-workspace-nav-search:focus-within { border-color: var(--user-focus); }
+
+/* Forms have a generous target without stretching switches or tiny chart points. */
+.ct-user-dashboard[data-user-dashboard="true"] :is(.cloudtix-workspace-main,.mono-main)
+  :is(button:not([role="switch"],[aria-checked],.sr-only),summary,a.inline-flex,a.flex,[role="button"],input:not([type="checkbox"],[type="radio"],[type="file"],[type="hidden"],.sr-only),[data-website-select-trigger]):not([data-discord-preview] *,[hidden]) {
+  min-height: 44px;
+}
+.ct-user-dashboard[data-user-dashboard="true"] :is(.cloudtix-workspace-main,.mono-main)
+  :is(button,summary,a,textarea,input):not([data-discord-preview] *) {
+  scroll-margin-block: 6rem;
+}
+.ct-user-dashboard[data-user-dashboard="true"] :is(.cloudtix-workspace-main,.mono-main)
+  :is(input:not([type="checkbox"],[type="radio"],[type="file"],[type="range"],[type="hidden"]),textarea,[data-website-select-trigger]):not([data-discord-preview] *) {
+  font-size: var(--user-content);
+  border-radius: 12px;
+  border-color: var(--user-control-line);
+  line-height: 1.45;
+  caret-color: var(--user-text);
+  min-width: 0;
+}
+.ct-user-dashboard[data-user-dashboard="true"] :is(.cloudtix-workspace-main,.mono-main)
+  :is([data-website-select-trigger],input.cloudtix-workspace-field,textarea.cloudtix-workspace-field) {
+  background: var(--user-field);
+  padding: 10px 13px;
+  color: var(--user-text);
+}
+.ct-user-dashboard[data-user-dashboard="true"] :is(.cloudtix-workspace-main,.mono-main) [data-website-select-trigger][aria-expanded="true"] {
+  border-color: var(--user-focus);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--user-focus) 15%, transparent);
+}
+/* Radios remain a single keyboard group. Their labels provide the full hit area. */
+/* A sidebar and a live preview can share the viewport with this form. */
+.ct-user-dashboard .ct-verify-roles { grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); }
+.ct-user-dashboard .ct-verify-tabs { grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr)); }
+.ct-user-dashboard .ct-verify-tabs svg { flex-shrink: 0; }
+.ct-user-dashboard[data-user-dashboard="true"] input[data-dashboard-toggle]:not(label *) { position: relative; }
+.ct-user-dashboard[data-user-dashboard="true"] input[data-dashboard-toggle]:not(label *)::after {
+  content: "";
+  position: absolute;
+  inset: -11px -1px;
+}
+.ct-user-dashboard[data-user-dashboard="true"] :is(.cloudtix-workspace-main,.mono-main) label:has([data-dashboard-toggle], input[type="radio"], button[role="switch"]) { min-height: 44px; }
+.ct-user-dashboard[data-user-dashboard="true"] input[type="radio"] {
+  appearance: none;
+  flex: 0 0 18px;
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  background: var(--user-field);
+  border: 1px solid var(--user-muted);
+  border-radius: 50%;
+  cursor: pointer;
+}
+.ct-user-dashboard[data-user-dashboard="true"] input[type="radio"]:checked {
+  border-color: var(--user-action);
+  background: radial-gradient(circle, var(--user-action) 0 40%, var(--user-field) 45%);
+}
+.ct-user-dashboard[data-user-dashboard="true"] :is(.cloudtix-workspace-main,.mono-main)
+  button:not([data-discord-preview] *,[data-popover-layer] *,.sr-only,[hidden]) { min-width: 44px; }
+.ct-user-dashboard[data-user-dashboard="true"] .ct-todo-switch { position: relative; }
+.ct-user-dashboard[data-user-dashboard="true"] .ct-todo-switch::after { content: ""; position: absolute; inset: -9px 0; }
+.ct-user-dashboard[data-user-dashboard="true"] :is(.cloudtix-workspace-main,.mono-main) button[role="switch"].h-6 {
+  position: relative;
+  background: var(--user-control-line);
+}
+.ct-user-dashboard[data-user-dashboard="true"] :is(.cloudtix-workspace-main,.mono-main) button[role="switch"].h-6[aria-checked="true"] { background: var(--user-action); }
+.ct-user-dashboard[data-user-dashboard="true"] :is(.cloudtix-workspace-main,.mono-main) button[role="switch"].h-6 > span.absolute { background: var(--user-action); }
+.ct-user-dashboard[data-user-dashboard="true"] :is(.cloudtix-workspace-main,.mono-main) button[role="switch"].h-6[aria-checked="true"] > span.absolute { background: var(--user-action-text); }
+.ct-user-dashboard[data-user-dashboard="true"] :is(.cloudtix-workspace-main,.mono-main) button[role="switch"].h-6::after {
+  /* Include the 2px border on the compact switches used by server stats. */
+  content: "";
+  position: absolute;
+  inset: -12px 0;
+}
+.ct-user-dashboard[data-user-dashboard="true"] :is(.cloudtix-workspace-note>a,.ct-dashboard-text-link) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  min-width: 44px;
+  max-width: 100%;
+  gap: .375rem;
+  color: var(--user-text);
+  text-decoration: underline;
+  text-decoration-color: var(--user-control-line);
+  text-underline-offset: .24em;
+  overflow-wrap: anywhere;
+}
+.ct-user-dashboard[data-user-dashboard="true"] :is(.cloudtix-workspace-note>a,.ct-dashboard-text-link):is(:hover,:focus-visible) {
+  text-decoration-color: currentColor;
+}
+.ct-user-dashboard[data-user-dashboard="true"] input[type="number"] { appearance: textfield; }
+.ct-user-dashboard[data-user-dashboard="true"] input[type="number"]::-webkit-inner-spin-button,
+.ct-user-dashboard[data-user-dashboard="true"] input[type="number"]::-webkit-outer-spin-button { appearance: none; margin: 0; }
+
+.ct-user-dashboard[data-user-dashboard="true"] input[type="range"]:not([data-color-dialog] *) {
+  appearance: none;
+  min-height: 44px;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  color: var(--user-action);
+  cursor: pointer;
+}
+.ct-user-dashboard[data-user-dashboard="true"] input[type="range"]:not([data-color-dialog] *)::-webkit-slider-runnable-track { height: 6px; border-radius: 8px; background: var(--user-control-line); }
+.ct-user-dashboard[data-user-dashboard="true"] input[type="range"]:not([data-color-dialog] *)::-moz-range-track { height: 6px; border-radius: 8px; background: var(--user-control-line); }
+.ct-user-dashboard[data-user-dashboard="true"] input[type="range"]:not([data-color-dialog] *)::-webkit-slider-thumb {
+  appearance: none;
+  margin-top: -8px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--user-action);
+  box-shadow: 0 1px 5px #0003;
+}
+.ct-user-dashboard[data-user-dashboard="true"] input[type="range"]:not([data-color-dialog] *)::-moz-range-thumb { width: 22px; height: 22px; border: 0; border-radius: 50%; background: var(--user-action); }
+.ct-user-dashboard[data-user-dashboard="true"] :is(button, a, input, summary, textarea, [role="tabpanel"], [tabindex]):focus-visible {
+  outline: 2px solid var(--user-focus);
+  outline-offset: 3px;
+}
+.ct-user-dashboard[data-user-dashboard="true"] :is(input,textarea,[role="combobox"])[aria-invalid="true"] { outline: 2px solid var(--user-danger); outline-offset: 2px; }
+
+/* Menus are portalled to the body or to their containing top-layer dialog. */
+.ct-user-dashboard[data-user-dashboard="true"][data-popover-layer] {
+  border: 1px solid var(--user-control-line);
+  border-radius: 16px;
+  font-size: var(--user-content);
+  background: var(--user-card);
+  color: var(--user-text);
+  box-shadow: 0 16px 46px #0003, 0 2px 6px #0001;
+}
+.ct-user-dashboard[data-popover-layer] :is([role="option"], [role="menuitem"], button, a) { min-height: 44px; }
+.ct-user-dashboard[data-popover-layer] [role="option"] {
+  padding: 10px 12px;
+  font-size: var(--user-content);
+  line-height: 1.45;
+  color: var(--user-text);
+  border-radius: 11px;
+  white-space: normal;
+}
+.ct-user-dashboard[data-popover-layer] [role="option"][aria-selected="true"] { font-weight: 580; }
+.ct-user-dashboard[data-popover-layer] [role="option"]:is(:enabled:hover,:focus-visible,[data-current="true"]) {
+  color: var(--user-text);
+  background: var(--user-active);
+}
+.ct-user-dashboard[data-popover-layer] [role="option"][data-current="true"] { box-shadow: inset 0 0 0 1px var(--user-control-line); }
+.ct-user-dashboard[data-popover-layer] input[type="text"], .ct-user-dashboard[data-popover-layer] input[role="combobox"] {
+  color: var(--user-text);
+  caret-color: var(--user-text);
+  font-size: 1rem;
+  min-height: 36px;
+  background: transparent;
+}
+.ct-user-dashboard[data-popover-layer] button:focus-visible { outline-offset: -2px; }
+.ct-user-dashboard[data-popover-layer].ct-user-hint { width: max-content; pointer-events: none; z-index: 12500; }
+.ct-user-dashboard.ct-user-hint > div { display: flex; padding: 12px 14px; align-items: flex-start; gap: 10px; font-size: .875rem; line-height: 1.45; overflow-wrap: anywhere; }
+.ct-user-dashboard.ct-user-hint [role="alert"] svg { flex: 0 0 auto; margin-top: 1px; color: var(--user-danger); }
+
+@media (max-width: 800px), (pointer: coarse) {
+  .ct-user-dashboard[data-user-dashboard="true"] :is(.cloudtix-workspace-main, .mono-main) :is(input:not([type="range"],[type="checkbox"],[type="radio"]), textarea):not([data-discord-preview] *),
+  .ct-user-dashboard[data-user-dashboard="true"] .cloudtix-workspace-nav-search input { font-size: max(16px, 1rem); }
+}
+@media (max-width: 520px) {
+  .ct-user-dashboard[data-user-dashboard="true"] .ct-tab-heading { padding-bottom: 18px; margin-bottom: 18px; }
+  .ct-user-dashboard[data-user-dashboard="true"] .ct-tab-heading .ct-tab-primary { align-self: stretch; }
+  .ct-user-dashboard[data-user-dashboard="true"] .ct-tab-heading .ct-tab-primary-button { width: 100%; }
+  .ct-user-dashboard[data-user-dashboard="true"] :is(.cloudtix-settings-card, .ct-overview-card) { padding: 16px; }
+}
+@media (forced-colors: active) {
+  .ct-user-dashboard[data-user-dashboard="true"] input[type="radio"] { appearance: auto; }
+  .ct-user-dashboard[data-user-dashboard="true"] :is([role="switch"],[data-dashboard-toggle],input[type="range"]) { forced-color-adjust: auto; }
+  .ct-user-dashboard[data-user-dashboard="true"] :is([aria-pressed="true"],[aria-selected="true"],[aria-checked="true"],:checked) { outline: 2px solid Highlight; outline-offset: -3px; }
+  .ct-user-dashboard[data-user-dashboard="true"] :focus-visible { outline: 3px solid Highlight; }
+}
+
+/* Motion communicates position and state. Only a new route or opening a panel
+   runs an entrance. Polls and field edits leave the rest of the page still. */
+@keyframes ct-user-arrive {
+  from { opacity: .4; translate: 0 5px; }
+  to { opacity: 1; translate: none; }
+}
+@keyframes ct-user-surface {
+  from { opacity: .2; scale: .985; translate: 0 var(--menu-from, -4px); }
+  to { opacity: 1; scale: 1; translate: none; }
+}
+@keyframes ct-user-select {
+  from { scale: .7; opacity: .35; }
+  to { scale: 1; opacity: 1; }
+}
+@media not (prefers-reduced-motion) {
+  .ct-user-dashboard[data-user-dashboard="true"] :is(.ct-tab-heading, [role="tabpanel"]:not([hidden]), .mono-hero) {
+    animation: ct-user-arrive var(--user-settle) var(--user-in);
+  }
+  .ct-user-dashboard[data-user-dashboard="true"] :is(.ct-tab-content, [data-user-tab]:not(:has(.ct-tab-frame))) {
+    animation: ct-user-arrive 245ms var(--user-in);
+  }
+  .ct-user-dashboard[data-user-dashboard="true"] :is(button,a,summary,[role="button"],input:not([type="checkbox"]),textarea,.ct-workspace-nav-row):not([data-discord-preview] *) {
+    transition-property: background-color, border-color, color, outline-color, box-shadow, opacity, scale, translate;
+    transition-duration: var(--user-quick);
+    transition-timing-function: var(--user-in);
+  }
+  .ct-user-dashboard[data-user-dashboard="true"] :is(.ct-server-tile,.cloudtix-settings-toggle, .cloudtix-workspace-nav-search,.ct-overview-card a, .cloudtix-settings-card a) {
+    transition: background-color var(--user-settle) var(--user-in), border-color var(--user-settle) var(--user-in), translate var(--user-settle) var(--user-in);
+  }
+  .ct-user-dashboard[data-user-dashboard="true"] :is(button:enabled,summary,[role="button"],.ct-server-tile,a.inline-flex):not([data-discord-preview] *):active {
+    scale: .975;
+    transition-duration: 75ms;
+  }
+  .ct-user-dashboard[data-user-dashboard="true"] :is([aria-pressed="true"],[aria-selected="true"],[aria-checked="true"]) > :is(.lucide-check,.lucide-check-check,.lucide-circle-check) {
+    animation: ct-user-select 195ms var(--user-in);
+  }
+  .ct-user-dashboard[data-user-dashboard="true"] :is(.lucide-arrow-right,.lucide-chevron-right,.lucide-chevron-down) {
+    transition: translate var(--user-quick) var(--user-in), transform var(--user-settle) var(--user-in), color var(--user-quick) ease;
+  }
+  .ct-user-dashboard[data-user-dashboard="true"][data-popover-layer] {
+    transform-origin: top center;
+    animation: ct-user-surface 165ms var(--user-in);
+  }
+  .ct-user-dashboard[data-user-dashboard="true"][data-popover-layer][data-side="top"] { --menu-from: 4px; transform-origin: bottom center; }
+  .ct-user-dashboard[data-user-dashboard="true"] :is([role="dialog"], [role="alertdialog"]):not([data-popover-layer] *) {
+    animation: ct-user-surface var(--user-settle) var(--user-in);
+  }
+}
+@media (hover: hover) {
+  .ct-user-dashboard[data-user-dashboard="true"] :is(.ct-tab-primary-button,.cloudtix-workspace-action):enabled:hover {
+    background-color: color-mix(in srgb, var(--user-action) 90%, var(--user-action-text));
+    opacity: 1;
+    filter: none;
+    transform: none;
+  }
+  .ct-user-dashboard[data-user-dashboard="true"] :is(.cloudtix-workspace-action.is-secondary,.ct-server-tile,.ct-workspace-nav-row:not([data-active="true"])):hover {
+    background-color: var(--user-highlight);
+  }
+  .ct-user-dashboard[data-user-dashboard="true"] :is(.ct-server-tile,[data-website-select-trigger],.cloudtix-workspace-nav-search):hover { border-color: var(--user-muted); }
+}
+@media (hover: hover) and (not (prefers-reduced-motion)) {
+  .ct-user-dashboard[data-user-dashboard="true"] :is(.ct-tab-primary-button, .ct-server-tile):not(:disabled):hover { translate: 0 -2px; }
+  .ct-user-dashboard[data-user-dashboard="true"] :is(.ct-tab-primary-button, .ct-server-tile):not(:disabled):hover .lucide-arrow-right { translate: 3px; }
+}
+@media (prefers-reduced-motion) {
+  .ct-user-dashboard[data-user-dashboard="true"][data-popover-layer],
+  .ct-user-dashboard[data-user-dashboard="true"] :is(.ct-tab-primary-button,.ct-save-check,.ct-save-bar) { animation: none; }
+  .ct-user-dashboard[data-user-dashboard="true"] :is(button, summary, input, textarea, .ct-server-tile, .ct-workspace-nav-row, [data-website-select-trigger] svg) { transition-duration: 0s; }
+  .ct-user-dashboard[data-user-dashboard="true"] .ct-tab-primary .ct-tab-primary-button:hover { transform: none; }
+}
+
+/* Discord cards keep their own dark surface when the workspace changes theme. */
+.ct-user-dashboard[data-user-dashboard="true"] [data-discord-preview][data-theme-fixed="dark"] {
+  color-scheme: dark;
+  --user-text: #f2f3f5;
+  --user-secondary: #c6c8ce;
+  --user-muted: #b7bac1;
+  color: var(--user-text);
+}
+.ct-user-dashboard[data-user-dashboard="true"] :is(.cloudtix-help-contact > div > span, .cloudtix-help-case-meta,
+  .cloudtix-settings-included > span, .cloudtix-help-contact code, .cloudtix-backup-entry-facts, .cloudtix-backup-entry-heading p,
+  .cloudtix-help-message time, .cloudtix-help-message small, .cloudtix-help-reply small,
+  .cloudtix-premium-duration > small, .cloudtix-stats-channel-list > p) {
+  font-size: .8125rem;
+  line-height: 1.5;
+  color: var(--user-secondary);
+}
+.ct-user-dashboard[data-user-dashboard="true"] :is(.cloudtix-help-faq, .cloudtix-help-steps) a {
+  min-height: 44px;
+  font-size: .875rem;
+  font-weight: 500;
+  color: var(--user-text);
+}
+.ct-user-dashboard[data-user-dashboard="true"] :is(.ct-todo-fields > label, .ct-todo-label, .ct-todo-delay label, .ct-todo-send-form > label) {
+  font: 520 var(--user-content)/1.5 var(--user-font);
+  letter-spacing: normal;
+  color: var(--user-text);
+}
+.ct-user-dashboard[data-user-dashboard="true"] [data-user-tab="owner-operations"] [class~="bg-emerald-400/10"] {
+  background: var(--user-raised);
+  color: var(--user-text);
+}
+.ct-user-dashboard[data-user-dashboard="true"] :is(.cloudtix-workspace-main,.mono-main)
+  :is([class~="text-amber-200/80"],[class~="text-amber-300/90"],[class~="text-amber-400/80"]):not([data-discord-preview] *) {
+  color: var(--user-warning);
+}
+.ct-user-dashboard[data-user-dashboard="true"] label.opacity-50:has(> [role="switch"]:disabled) { opacity: 1; }
+.ct-user-dashboard[data-user-dashboard="true"] label.opacity-50 > [role="switch"]:disabled { opacity: .6; }
+.ct-user-dashboard[data-user-dashboard="true"] .ct-user-action,
+.ct-user-dashboard[data-user-dashboard="true"] :is(.cloudtix-workspace-main,.mono-main)
+  :is(button,a):is(.bg-primary,.bg-blue-500,.bg-blue-600):not([role="switch"],[data-discord-preview] *) {
+  border-color: transparent;
+  background: var(--user-action);
+  color: var(--user-action-text);
+  box-shadow: none;
+}
+.ct-user-dashboard[data-user-dashboard="true"] :is(.cloudtix-workspace-main,.mono-main)
+  :is(button:enabled,a):is(.bg-primary,.bg-blue-500,.bg-blue-600):not([role="switch"],[data-discord-preview] *):hover {
+  background-color: color-mix(in srgb, var(--user-action) 90%, var(--user-action-text));
+}
+.ct-user-dashboard[data-user-dashboard="true"] :is(.cloudtix-workspace-main,.mono-main) button.whitespace-nowrap:not([role="switch"],[data-discord-preview] *) {
+  white-space: normal;
+  max-width: 100%;
+  height: auto;
+  line-height: 1.4;
+}
+.ct-user-dashboard[data-user-dashboard="true"] :is(.cloudtix-workspace-main,.mono-main) fieldset { min-inline-size: 0; }
+.ct-user-dashboard[data-user-dashboard="true"] [data-user-tab="tickets"] .cloudtix-settings-tabs { display: flex; flex-wrap: wrap; }
+.ct-user-dashboard[data-user-dashboard="true"] [data-user-tab="tickets"] .cloudtix-settings-tabs button {
+  display: inline-flex; gap: .5rem; flex: 1 1 8rem; align-items: center; justify-content: center;
+}
+@media (max-width: 640px) {
+  .ct-user-dashboard[data-user-dashboard="true"] [data-user-tab="autoreact"] .text-center.p-12 { padding: 20px 14px; }
+  .ct-user-dashboard[data-user-dashboard="true"] [data-user-tab="compose"] .cloudtix-workspace-card { min-width: 0; }
+}
+
+/* Discord channel and role choices. A long selection never pushes the menu
+   anchor below the fold or places a second button inside its trigger. */
+.ct-user-dashboard .ct-choice { min-width: 0; width: 100%; }
+.ct-user-dashboard .ct-choice-field, .ct-user-dashboard .ct-choice-tags {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  gap: 8px;
+}
+.ct-user-dashboard .ct-choice-field {
+  gap: 0;
+  background: var(--user-field);
+  border: 1px solid var(--user-control-line);
+  border-radius: 12px;
+}
+.ct-user-dashboard .ct-choice-field:focus-within { border-color: var(--user-focus); }
+.ct-user-dashboard .ct-choice-field button, .ct-user-dashboard .ct-choice-tags button {
+  display: flex;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 8px;
+  justify-content: center;
+  align-items: center;
+  background: transparent;
+  border: 0;
+  color: var(--user-secondary);
+  border-radius: 10px;
+}
+.ct-user-dashboard .ct-choice-field .ct-choice-trigger {
+  flex: 1;
+  min-width: 0;
+  padding-inline: 12px 8px;
+  gap: .625rem;
+  font-size: var(--user-content);
+  font-weight: 450;
+  color: var(--user-text);
+}
+.ct-user-dashboard .ct-choice-trigger > span.truncate { min-width: 0; flex: 1; text-align: start; }
+.ct-user-dashboard .ct-choice :is(svg,.rounded-full), .ct-user-dashboard.ct-choice-popup :is(svg,.rounded-full) { flex-shrink: 0; }
+.ct-user-dashboard .ct-choice-field button:disabled { opacity: .6; }
+.ct-user-dashboard .ct-choice-trigger[aria-expanded="true"] .lucide-chevron-down { transform: rotate(180deg); }
+.ct-user-dashboard .ct-choice-tags { flex-wrap: wrap; margin-top: 8px; }
+.ct-user-dashboard .ct-choice-tags button {
+  max-width: 100%;
+  gap: 8px;
+  padding-inline: 12px;
+  font-size: .875rem;
+  font-weight: 500;
+  color: var(--user-text);
+  background: var(--user-raised);
+}
+.ct-user-dashboard .ct-choice-tags span { overflow-wrap: anywhere; }
+.ct-user-dashboard .ct-choice-field button:enabled:hover,
+.ct-user-dashboard .ct-choice-tags button:enabled:hover { background: var(--user-active); color: var(--user-text); }
+.ct-user-dashboard[data-popover-layer].ct-choice-popup { padding: 5px; }
+.ct-user-dashboard.ct-choice-popup .ct-choice-search {
+  display: flex;
+  gap: 10px;
+  padding-inline: 10px;
+  align-items: center;
+  border-bottom: 1px solid var(--user-line);
+  margin-bottom: 6px;
+}
+.ct-user-dashboard.ct-choice-popup .ct-choice-search input { min-width: 0; min-height: 44px; width: 100%; border: 0; outline-offset: -2px; }
+.ct-user-dashboard.ct-choice-popup p { padding: 14px; text-align: center; color: var(--user-secondary); font-size: .875rem; }
+.ct-user-dashboard.ct-choice-popup [role="option"] {
+  display: flex;
+  width: 100%;
+  gap: 10px;
+  align-items: center;
+  background: transparent;
+  border: 0;
+  text-align: start;
+}
+.ct-user-dashboard.ct-choice-popup [role="option"] [data-no-translate] { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.ct-user-dashboard.ct-choice-popup [role="option"]:disabled { opacity: .45; }
+.ct-user-dashboard.ct-choice-popup [role="option"]:is([data-current="true"],:enabled:hover) { background: var(--user-raised); color: var(--user-text); }
+
+/* User editors share sizing, backdrop and scroll behaviour even when a
+   transition is running on an ancestor or the on-screen keyboard opens. */
+.ct-user-dashboard[data-user-dashboard="true"] dialog.ct-user-dialog {
+  --dialog-width: 32rem;
+  display: none;
+  position: fixed;
+  inset: 0;
+  width: min(var(--dialog-width), calc(100vw - 28px));
+  max-width: none;
+  max-height: calc(100dvh - 32px);
+  margin: auto;
+  padding: 0;
+  border: 0;
+  border-radius: var(--user-radius, 18px);
+  box-shadow: 0 18px 72px #0005;
+  background: var(--user-card);
+  color: var(--user-text);
+  overflow: auto;
+  overscroll-behavior: contain;
+  overflow-wrap: anywhere;
+}
+.ct-user-dashboard[data-user-dashboard="true"] dialog.ct-user-dialog[open] { display: block; }
+.ct-user-dashboard .ct-user-dialog::backdrop { background: rgb(0 0 0 / .56); backdrop-filter: blur(5px); }
+.ct-user-dashboard[data-user-dashboard="true"] .ct-user-dialog[data-size="small"] { --dialog-width: 28rem; }
+.ct-user-dashboard[data-user-dashboard="true"] .ct-user-dialog[data-size="large"] { --dialog-width: 36rem; }
+.ct-user-dashboard[data-user-dashboard="true"] .ct-user-dialog[data-size="wide"] { --dialog-width: 42rem; }
+.ct-user-dashboard .ct-user-dialog > :first-child { margin: 0; width: 100%; max-height: none; }
+.ct-user-dashboard .ct-user-dialog :is(h2,h3) { min-width: 0; font-size: 1.125rem; font-weight: 600; line-height: 1.35; }
+@media not (prefers-reduced-motion) {
+  .ct-user-dashboard[data-user-dashboard="true"] dialog.ct-user-dialog[open] {
+    animation: ct-user-surface 185ms var(--user-in);
+  }
+  .ct-user-dashboard .ct-user-dialog[open]::backdrop { animation: ct-dialog-open 170ms ease-out; }
+}
+@keyframes ct-dialog-open { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-transparency: reduce), (forced-colors: active) {
+  .ct-user-dashboard .ct-user-dialog::backdrop { background: #000a; backdrop-filter: none; }
+  .ct-user-dashboard[data-user-dashboard="true"] dialog.ct-user-dialog { border: 1px solid var(--user-control-line); }
+}
+
+/* Commands can contain nested messages and actions. Size their fields
+   against each action's width, including inside the marketplace. */
+.ct-user-dashboard .ct-commands { min-width: 0; }
+.ct-user-dashboard .ct-commands :is(.ct-command-caption, .ct-commands-empty p, .ct-command-variables) {
+  color: var(--user-secondary);
+  font-size: var(--user-small);
+  line-height: 1.55;
+}
+.ct-user-dashboard .ct-commands .ct-commands-empty {
+  padding: clamp(24px, 5vw, 52px) 18px;
+  display: grid;
+  justify-items: center;
+  text-align: center;
+  gap: 12px;
+}
+.ct-user-dashboard .ct-commands-empty p { max-width: 40ch; text-wrap: pretty; }
+.ct-user-dashboard .ct-commands .ct-command-item {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.ct-user-dashboard .ct-command-item > div:first-child { flex-basis: 18rem; }
+.ct-user-dashboard .ct-command-actions, .ct-user-dashboard .ct-command-variables {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.ct-user-dashboard .ct-command-actions button {
+  display: grid;
+  place-items: center;
+  min-height: 44px;
+  border-radius: 12px;
+  background: var(--user-highlight);
+}
+.ct-user-dashboard .ct-command-actions button:hover { background: var(--user-active); }
+.ct-user-dashboard .ct-command-variables code {
+  max-width: 100%;
+  border-radius: 7px;
+  padding: 3px 6px;
+  color: var(--user-text);
+  background: var(--user-highlight);
+  font-size: .8125rem;
+}
+.ct-user-dashboard .ct-command-editor .ct-command-fields,
+.ct-user-dashboard .ct-command-editor .ct-command-colors {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  gap: 12px;
+}
+.ct-user-dashboard .ct-command-editor .ct-command-colors { grid-template-columns: repeat(auto-fit,minmax(min(100%,5rem),1fr)); gap: 6px; }
+.ct-user-dashboard .ct-command-editor .ct-command-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  align-self: end;
+  min-height: 44px;
+  gap: 12px;
+  cursor: pointer;
+}
+
+.ct-user-dashboard .ct-command-editor :is(.ct-command-colors span, .ct-command-preview-button) { background: #50535e; }
+.ct-user-dashboard .ct-command-editor [data-color="blue"] { background: #4752ba; }
+.ct-user-dashboard .ct-command-editor [data-color="green"] { background: #247449; }
+.ct-user-dashboard .ct-command-editor [data-color="red"] { background: #b72938; }
+.ct-user-dashboard .ct-command-editor .ct-command-preview-button {
+  display: inline-flex;
+  color: #fff;
+  border-radius: 6px;
+  padding: 6px 12px;
+}
+.ct-user-dashboard .ct-command-editor .ct-command-colors button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  border-radius: 11px;
+  border: 1px solid var(--user-control-line);
+  min-height: 44px;
+  color: var(--user-text);
+}
+.ct-user-dashboard .ct-command-editor .ct-command-colors button[aria-pressed="true"] {
+  border-color: var(--user-text);
+  background: var(--user-active);
+}
+.ct-user-dashboard .ct-command-editor .ct-command-colors span {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px #fff3;
+}
+
+/* These user dialogs render into document.body. The mode comes from the
+   dashboard layout so shared admin dialogs retain their own appearance. */
+.ct-user-dashboard[data-user-overlay="true"] > :is([role="dialog"],[role="alertdialog"]) {
+  color: var(--user-text);
+  background: var(--user-card);
+  border: 1px solid var(--user-control-line);
+  border-radius: var(--user-radius);
+  font-family: var(--user-font);
+  line-height: 1.5;
+  min-width: 0;
+  max-width: min(100%, 48rem);
+  max-height: calc(100dvh - 2rem - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  overflow-wrap: anywhere;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  box-shadow: 0 24px 80px rgb(0 0 0 / .32);
+}
+.ct-user-dashboard[data-user-overlay="true"] :is(button,input,textarea):not([hidden],[type="file"],[type="checkbox"],[type="radio"],[role="switch"],.sr-only) {
+  min-height: 44px;
+  min-width: min(100%,44px);
+}
+.ct-user-dashboard[data-user-overlay="true"] :is(p,label,textarea,input,button,.text-xs) {
+  font-size: .875rem;
+  line-height: 1.5;
+}
+.ct-user-dashboard[data-user-overlay="true"] :is(h2,h3) { text-wrap: balance; letter-spacing: -.015em; }
+@media (max-width: 800px), (pointer: coarse) {
+  .ct-user-dashboard[data-user-overlay="true"] :is(input,textarea,[data-website-select-trigger]) { font-size: 1rem; }
+}
+
+/* Automatic reactions */
+.ct-user-dashboard .ct-reactions { display: grid; min-width: 0; gap: 1rem; }
+.ct-user-dashboard .ct-reactions :is(header,h3) { display: flex; align-items: center; gap: .625rem; }
+.ct-user-dashboard .ct-reactions header { justify-content: space-between; }
+.ct-user-dashboard .ct-reactions h2 { font-size: 1.25rem; font-weight: 600; letter-spacing: -.025em; }
+.ct-user-dashboard .ct-reactions h3 { font-size: 1.0625rem; font-weight: 580; letter-spacing: -.015em; }
+.ct-user-dashboard .ct-reactions > :is(section,aside) {
+  display: grid;
+  gap: .875rem;
+  padding: var(--user-gap);
+  border: 1px solid var(--user-line);
+  border-radius: var(--user-radius);
+  background: var(--user-card);
+  min-width: 0;
+}
+.ct-user-dashboard .ct-reactions :is(header>span,p) {
+  font-size: .875rem;
+  color: var(--user-secondary);
+  line-height: 1.55;
+  font-variant-numeric: tabular-nums;
+}
+.ct-user-dashboard .ct-reactions p[role="alert"] { color: var(--user-danger); }
+.ct-user-dashboard .ct-reactions .ct-reactions-empty {
+  justify-items: center;
+  text-align: center;
+  padding-block: 3rem;
+}
+.ct-user-dashboard .ct-reaction-inputs {
+  display: grid;
+  grid-template-columns: repeat(auto-fit,minmax(min(100%,19rem),1fr));
+  align-items: end;
+  gap: 1rem;
+}
+.ct-user-dashboard .ct-reaction-inputs>div { min-width: 0; }
+.ct-user-dashboard .ct-reaction-inputs label { font-size: .875rem; display: block; margin-bottom: .5rem; font-weight: 500; }
+.ct-user-dashboard .ct-reaction-emoji { display: flex; flex-wrap: wrap; align-items: center; gap: .625rem; }
+.ct-user-dashboard .ct-reaction-emoji input { min-width: 0; flex: 1 1 8rem; }
+.ct-user-dashboard .ct-reaction-remove {
+  display: grid;
+  place-items: center;
+  color: var(--user-secondary);
+  background-color: var(--user-raised);
+  border-radius: 12px;
+}
+.ct-user-dashboard .ct-reaction-remove:is(:focus-visible,:enabled:hover) { color: var(--user-danger); }
+@media not (prefers-reduced-motion) {
+  .ct-user-dashboard .ct-reactions > section { animation: ct-user-arrive var(--user-settle) var(--user-in); }
+}

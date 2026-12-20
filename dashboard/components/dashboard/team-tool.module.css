@@ -1,29 +1,42 @@
-.page { max-width: 1100px; margin: 0 auto; display: grid; gap: 22px; min-width: 0; }
+:where([data-user-dashboard="true"]) .page { width: 100%; grid-template-columns: minmax(0,1fr); margin: 0 auto; display: grid; gap: 22px; min-width: 0; }
 .grid { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 22px; align-items: start; }
-.card { background: #121212; border: 1px solid #303030; border-radius: 20px; padding: 24px; min-width: 0; }
-.card h2 { font-size: 18px; font-weight: 700; margin-bottom: 10px; }
-.hint { font-size: 13px; line-height: 1.7; color: #aaa; overflow-wrap: anywhere; }
+:where([data-user-dashboard="true"]) .card { background: var(--user-card); border: 1px solid var(--user-line); border-radius: 20px; padding: 24px; min-width: 0; }
+:where([data-user-dashboard="true"]) .card h2 { font-size: 18px; font-weight: 570; margin-bottom: 10px; }
+:where([data-user-dashboard="true"]) .hint { font-size: .875rem; line-height: 1.7; color: var(--user-secondary); overflow-wrap: anywhere; }
 .fields { display: grid; gap: 18px; margin-top: 22px; min-width: 0; }
-.fields label { display: grid; gap: 8px; font-size: 13px; min-width: 0; }
-.fields input:not([type=checkbox]), .fields :is(select, [data-website-select-trigger]), .fields textarea { width: 100%; min-width: 0; min-height: 44px; padding: 10px 12px; border: 1px solid #3b3b3b; border-radius: 10px; background: #1b1b1b; color: #eee; font: inherit; }
-.fields input:focus-visible, .fields :is(select, [data-website-select-trigger]):focus-visible, .fields textarea:focus-visible { outline: 2px solid #83c8a1; outline-offset: 2px; }
-.roles { display: grid; gap: 9px; max-height: 220px; overflow-y: auto; padding: 10px; border: 1px solid #303030; border-radius: 12px; }
+:where([data-user-dashboard="true"]) .fields label { display: grid; gap: 8px; font-size: .875rem; min-width: 0; }
+:where([data-user-dashboard="true"]) .fields input:not([type=checkbox]), :where([data-user-dashboard="true"]) .fields :is(select, [data-website-select-trigger]), :where([data-user-dashboard="true"]) .fields textarea { width: 100%; min-width: 0; min-height: 44px; padding: 10px 12px; border: 1px solid var(--user-control-line); border-radius: 10px; background: var(--user-field); color: var(--user-text); font: inherit; }
+:where([data-user-dashboard="true"]) .fields input:focus-visible, :where([data-user-dashboard="true"]) .fields :is(select, [data-website-select-trigger]):focus-visible, :where([data-user-dashboard="true"]) .fields textarea:focus-visible { outline: 2px solid var(--user-focus); outline-offset: 2px; }
+:where([data-user-dashboard="true"]) .roles { display: grid; gap: 9px; max-height: 220px; overflow-y: auto; padding: 10px; border: 1px solid var(--user-line); border-radius: 12px; }
 .roles label, label.toggle { display: flex; align-items: center; gap: 10px; }
-.roles input, .toggle input { accent-color: #83c8a1; width: 18px; height: 18px; flex-shrink: 0; }
-.row { padding: 15px 0; border-bottom: 1px solid #303030; display: grid; gap: 8px; font-size: 13px; overflow-wrap: anywhere; }
+:where([data-user-dashboard="true"]) .roles input, :where([data-user-dashboard="true"]) .toggle input { accent-color: var(--user-text); width: 18px; height: 18px; flex-shrink: 0; }
+:where([data-user-dashboard="true"]) .row { padding: 15px 0; border-bottom: 1px solid var(--user-line); display: grid; gap: 8px; font-size: .875rem; overflow-wrap: anywhere; }
 .row:last-child { border: 0; }
 .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 9px; margin-top: 14px; }
-.error { color: #efbd83; padding: 14px; border: 1px solid #64513c; border-radius: 12px; font-size: 13px; line-height: 1.7; }
-.status { display: inline-flex; width: fit-content; color: #83c8a1; background: #83c8a114; border-radius: 9px; padding: 4px 8px; font-size: 12px; }
+:where([data-user-dashboard="true"]) .error { color: var(--user-warning); padding: 14px; border: 1px solid #64513c; border-radius: 12px; font-size: .875rem; line-height: 1.7; }
+:where([data-user-dashboard="true"]) .status { display: inline-flex; width: fit-content; color: var(--user-text); background: var(--user-raised); border-radius: 9px; padding: 4px 8px; font-size: .8125rem; }
 .report { max-height: 260px; overflow: auto; }
 .page fieldset:disabled { opacity: .6; }
 @media (max-width: 850px) { .grid { grid-template-columns: minmax(0,1fr); } }
 @media (max-width: 600px) { .card { padding: 18px; border-radius: 16px; } .page, .grid { gap: 16px; } .actions > button { min-height: 44px; } }
 
-.preview { padding: 16px; margin-bottom: 24px; border: 1px solid #343434; border-left-width: 3px; border-radius: 12px; overflow-wrap: anywhere; }
+:where([data-user-dashboard="true"]) .preview { padding: 16px; margin-bottom: 24px; border: 1px solid var(--user-line); border-left-width: 3px; border-radius: 12px; overflow-wrap: anywhere; }
 .previewImage { width: 100%; height: auto; max-height: 240px; object-fit: contain; border-radius: 10px; }
 
-.previewDivider { height: 1px; background: #343434; margin: 14px 0; }
+:where([data-user-dashboard="true"]) .previewDivider { height: 1px; background: var(--user-line); margin: 14px 0; }
 .previewControls { display: flex; flex-wrap: wrap; gap: 8px; }
-.previewControl { display: inline-flex; align-items: center; gap: 7px; padding: 8px 10px; border: 1px solid #444; border-radius: 8px; background: #262626; color: #eee; font-size: 12px; max-width: 100%; overflow-wrap: anywhere; }
+:where([data-user-dashboard="true"]) .previewControl { display: inline-flex; align-items: center; gap: 7px; padding: 8px 10px; border: 1px solid var(--user-control-line); border-radius: 8px; background: var(--user-raised); color: var(--user-text); font-size: .8125rem; max-width: 100%; overflow-wrap: anywhere; }
 .previewControl > img { width: 18px; height: 18px; flex-shrink: 0; object-fit: contain; }
+
+:global(.ct-user-dashboard) .page { container: team-tools / inline-size; gap: var(--user-gap); }
+:global(.ct-user-dashboard) .card { padding: clamp(16px,2.4cqi,26px); border-radius: var(--user-radius); }
+:global(.ct-user-dashboard) .card :is(fieldset, label, .fields, .row, .actions) { min-inline-size: 0; }
+:global(.ct-user-dashboard) .fields { grid-template-columns:minmax(0,1fr); }
+:global(.ct-user-dashboard) .actions > button { white-space:normal; height:auto; max-width:100%; }
+:global(.ct-user-dashboard) .roles { padding:4px 14px; gap:0; background:var(--user-page); }
+:global(.ct-user-dashboard) .roles label { min-height:48px; border-bottom:1px solid var(--user-line); cursor:pointer; }
+:global(.ct-user-dashboard) .roles label:last-child { border-bottom:none; }
+:global(.ct-user-dashboard) .status { padding:5px 10px; border-radius:20px; font-weight:520; }
+@container team-tools (max-width: 740px) {
+  :global(.ct-user-dashboard) .grid { grid-template-columns:minmax(0,1fr); }
+}

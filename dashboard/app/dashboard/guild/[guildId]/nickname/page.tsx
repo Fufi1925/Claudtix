@@ -7,8 +7,9 @@ import { toast } from "sonner";
 import { api } from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Select } from "@/components/ui/select";
+import { WebsiteSelect } from "@/components/ui/website-select";
 import { Switch } from "@/components/ui/switch";
+import { useWebsiteLocale } from "@/lib/i18n/locale";
 import { useWebsiteText } from "@/lib/i18n/use-website-text";
 import { StickySaveBar, useSaveGuard } from "@/components/dashboard/save-bar";
 
@@ -17,6 +18,7 @@ type Rule = { role_id: string; prefix: string; suffix: string; enabled: boolean 
 export default function NicknamePage(props: { params: Promise<{ guildId: string }> }) {
   const params = use(props.params);
   const t = useWebsiteText();
+  const en = useWebsiteLocale() === "en-GB";
   const guildRef = useRef(params.guildId);
   guildRef.current = params.guildId;
   const mutation = useRef(false);
@@ -213,7 +215,7 @@ export default function NicknamePage(props: { params: Promise<{ guildId: string 
 
       <section className="cloudtix-workspace-card border border-slate-800 rounded-2xl p-5 space-y-3" aria-live="polite">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h3 className="font-bold text-white">{t("Übernahme in Discord")}</h3>
+          <h2 className="font-bold text-white">{t("Übernahme in Discord")}</h2>
           <Button variant="outline" size="sm" disabled={busy || applying || Boolean(dirty) || permissions?.can_manage === false} onClick={reapply} className="gap-2"><RefreshCcw className={`h-4 w-4 ${applying ? "animate-spin" : ""}`} />{t("Erneut anwenden")}</Button>
         </div>
         {applying && <Button variant="outline" size="sm" disabled={saving} onClick={stop}>{t("Übernahme stoppen")}</Button>}
@@ -247,15 +249,18 @@ export default function NicknamePage(props: { params: Promise<{ guildId: string 
       <section className="cloudtix-workspace-card bg-[#151515] border border-slate-800 rounded-3xl p-8 space-y-6 shadow-xl">
         <p className="text-sm text-slate-400">{t("@everyone gilt als Standard für alle Mitglieder. Eine höhere Rolle mit ausgefüllter Regel hat Vorrang.")}</p>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <Select value={selectedRole} onValueChange={setSelectedRole} options={roleOptions} placeholder="Rolle auswählen" />
-          <Input value={prefix} onChange={(e) => setPrefix(e.target.value)} placeholder="Vor dem Namen, z.B. [VIP] " maxLength={16} />
-          <Input value={suffix} onChange={(e) => setSuffix(e.target.value)} placeholder="Nach dem Namen, z.B. ✦" maxLength={16} />
+          <WebsiteSelect value={selectedRole} onChange={event => setSelectedRole(event.target.value)} aria-label={t("Rolle auswählen")} searchable>
+            <option value="" disabled hidden>{t("Rolle auswählen")}</option>
+            {roleOptions.map(role => <option key={role.value} value={role.value} translate="no">{role.label}</option>)}
+          </WebsiteSelect>
+          <Input aria-label={en ? "Before the name" : "Vor dem Namen"} value={prefix} onChange={(e) => setPrefix(e.target.value)} placeholder="Vor dem Namen, z.B. [VIP] " maxLength={16} />
+          <Input aria-label={en ? "After the name" : "Nach dem Namen"} value={suffix} onChange={(e) => setSuffix(e.target.value)} placeholder="Nach dem Namen, z.B. ✦" maxLength={16} />
         </div>
         <Button onClick={addRule} className="gap-2"><Plus className="h-4 w-4" />Regel hinzufügen</Button>
       </section>
 
       <section className="cloudtix-workspace-card bg-[#151515] border border-slate-800 rounded-3xl overflow-hidden shadow-xl">
-        <div className="p-6 border-b border-slate-800"><h3 className="font-black text-white">Aktive Regeln</h3></div>
+        <div className="p-6 border-b border-slate-800"><h2 className="font-black text-white">Aktive Regeln</h2></div>
         <div className="divide-y divide-slate-800">
           {rules.length === 0 ? <p className="p-6 text-slate-500">Keine Nickname-Regeln konfiguriert.</p> : rules.map((rule) => (
             <div key={rule.role_id} className="p-5 grid grid-cols-1 md:grid-cols-5 gap-4 items-center">

@@ -241,7 +241,7 @@ export interface Panel {
   draft: Record<string, any>;
   setDraft: React.Dispatch<React.SetStateAction<Record<string, any>>>;
   reload: () => Promise<void>;
-  act: (fn: () => Promise<any>, confirmText?: string, confirmation?: Omit<DashboardConfirmation, "message">) => Promise<any>;
+  act: (fn: () => Promise<any>, confirmText?: DashboardConfirmation["message"], confirmation?: Omit<DashboardConfirmation, "message">) => Promise<any>;
   /** Draft first, then whatever the server sent. */
   value: (key: string) => any;
   set: (key: string, v: any) => void;

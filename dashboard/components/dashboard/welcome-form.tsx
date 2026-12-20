@@ -44,20 +44,20 @@ const INPUT =
 
 /** Exactly the placeholders utils/greet_render.py understands. */
 const TOKENS = [
-  { token: "{user}", hint: "Erwähnt das Mitglied", sample: "@Neuer" },
-  { token: "{user.name}", hint: "Benutzername", sample: "neuer" },
-  { token: "{user.display}", hint: "Anzeigename", sample: "Neuer" },
-  { token: "{server}", hint: "Servername", sample: "Mein Server" },
-  { token: "{count}", hint: "Mitgliederzahl", sample: "1.204" },
-  { token: "{user_name}", hint: "Benutzername", sample: "neuer" },
-  { token: "{user_nick}", hint: "Anzeigename", sample: "Neuer" },
-  { token: "{user_id}", hint: "ID des Mitglieds", sample: "123456789012345678" },
-  { token: "{user_avatar}", hint: "Link zum Profilbild", sample: "https://cdn.discordapp.com/embed/avatars/0.png" },
-  { token: "{user_createdate}", hint: "Account erstellt am", sample: "Mo, Jan 08, 2024" },
-  { token: "{user_joindate}", hint: "Beigetreten am", sample: "Fr, Jul 25, 2026" },
-  { token: "{server_name}", hint: "Servername", sample: "Mein Server" },
-  { token: "{server_membercount}", hint: "Mitgliederzahl", sample: "1.204" },
-  { token: "{server_icon}", hint: "Link zum Serverbild", sample: "https://cdn.discordapp.com/embed/avatars/0.png" },
+  { token: "{user}", hint: "Erwähnt das Mitglied", english: "Mentions the member", sample: "@Neuer" },
+  { token: "{user.name}", hint: "Benutzername", english: "Username", sample: "neuer" },
+  { token: "{user.display}", hint: "Anzeigename", english: "Display name", sample: "Neuer" },
+  { token: "{server}", hint: "Servername", english: "Server name", sample: "Mein Server" },
+  { token: "{count}", hint: "Mitgliederzahl", english: "Member count", sample: "1.204" },
+  { token: "{user_name}", hint: "Benutzername", english: "Username", sample: "neuer" },
+  { token: "{user_nick}", hint: "Anzeigename", english: "Display name", sample: "Neuer" },
+  { token: "{user_id}", hint: "ID des Mitglieds", english: "Member ID", sample: "123456789012345678" },
+  { token: "{user_avatar}", hint: "Link zum Profilbild", english: "Profile picture URL", sample: "https://cdn.discordapp.com/embed/avatars/0.png" },
+  { token: "{user_createdate}", hint: "Account erstellt am", english: "Account created on", sample: "Mo, Jan 08, 2024" },
+  { token: "{user_joindate}", hint: "Beigetreten am", english: "Joined on", sample: "Fr, Jul 25, 2026" },
+  { token: "{server_name}", hint: "Servername", english: "Server name", sample: "Mein Server" },
+  { token: "{server_membercount}", hint: "Mitgliederzahl", english: "Member count", sample: "1.204" },
+  { token: "{server_icon}", hint: "Link zum Serverbild", english: "Server icon URL", sample: "https://cdn.discordapp.com/embed/avatars/0.png" },
 ];
 
 /**
@@ -383,6 +383,7 @@ export function WelcomeForm({
             hint={kind === "leave" ? "0 heißt: die Abschiedsnachricht bleibt stehen." : "0 heißt: die Begrüßung bleibt stehen."}
           >
             <input
+              aria-label={language === "en" ? "Delete message after seconds" : "Nachricht löschen nach Sekunden"}
               type="number"
               min={0}
               max={kind === "leave" ? 86400 : undefined}
@@ -413,7 +414,7 @@ export function WelcomeForm({
             {TOKENS.map((t) => (
               <button
                 key={t.token}
-                title={`${t.hint} → ${t.sample}`}
+                title={`${language === "en" ? t.english : t.hint} → ${t.sample}`}
                 onClick={() => insert(t.token)}
                 className="px-2.5 py-1.5 rounded-lg bg-white/[0.04] border border-white/10 text-[11px] font-mono text-slate-300 hover:text-primary hover:border-primary/30 transition-all"
               >

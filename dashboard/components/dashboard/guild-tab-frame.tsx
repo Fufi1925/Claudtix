@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { ArrowRight, Upload } from "lucide-react";
 import { usePathname } from "next/navigation";
+import { useLanguage } from "@/lib/i18n/LanguageContext";
 import { MonochromeFeature, MonochromeFeatureMark } from "./monochrome-feature";
 import { isMonochromeGuild } from "@/lib/monochrome-workspace";
 import { GUILD_TAB_DETAILS } from "@/lib/dashboard-tab-details";
@@ -19,6 +20,8 @@ export function GuildTabFrame({
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
+  const { language } = useLanguage();
+  const en = language === "en";
   const route =
     pathname.split(`/dashboard/guild/${guildId}`)[1]?.replace(/^\//, "") || "";
   const details = GUILD_TAB_DETAILS[route];
@@ -29,19 +32,19 @@ export function GuildTabFrame({
     route === "templates"
       ? {
           href: `${root}/template-upload`,
-          label: "Vorlage hochladen",
+          label: en ? "Upload template" : "Vorlage hochladen",
           icon: Upload,
         }
       : route === "leveling/leaderboard"
         ? {
             href: `${root}/leveling`,
-            label: "Level-System einstellen",
+            label: en ? "Set up leveling" : "Level-System einstellen",
             icon: ArrowRight,
           }
         : route === ""
           ? {
               href: `${root}/settings`,
-              label: "Server-Einstellungen öffnen",
+              label: en ? "Open server settings" : "Server-Einstellungen öffnen",
               icon: ArrowRight,
             }
           : null;
@@ -49,7 +52,7 @@ export function GuildTabFrame({
     <DashboardTabFrame
       key={pathname}
       title={details[0]}
-      description={details[1]}
+      description={en && details[2] ? details[2] : details[1]}
       decoration={
         isMonochromeGuild(guildId) ? (
           <MonochromeFeatureMark route={route} />

@@ -2,6 +2,7 @@
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { DashboardHeadingContent } from "./dashboard-page-header";
+import { DateTimePicker } from "./date-time-picker";
 import { WebsiteSelect } from "@/components/ui/website-select";
 import { useLanguage } from "@/lib/i18n/LanguageContext";
 import { changedRoleIds, useRoleImpactReview } from "./role-impact-review";
@@ -13,7 +14,7 @@ type Area = "team" | "support" | "appeals" | "review";
 type State = Record<string, any> & { actor_id: string; can_manage: boolean; roles: { id: string; name: string }[]; bookings?: any[] };
 const post = (guild: string, action: string, data: any) => api.operationsAction(guild, action, data);
 
-export function OperationsWorkspace({ guildId, area = "team" }: { guildId: string; area?: Area }) {
+export function OperationsWorkspace({ guildId, area = "team", standalone = false }: { guildId: string; area?: Area; standalone?: boolean }) {
   const { language } = useLanguage();
   const roleImpact = useRoleImpactReview(guildId);
   const t = (de: string, en: string) => language === "de" ? de : en;
@@ -72,7 +73,8 @@ export function OperationsWorkspace({ guildId, area = "team" }: { guildId: strin
   const bookings = data.bookings || [];
   const own = (id: string) => bookings.find((b: any) => b.slot_id === id && b.user_id === data.actor_id && b.status === "booked");
   const occupancy = (id: string) => data.occupancy?.[id] ?? bookings.filter((b: any) => b.slot_id === id && b.status === "booked").length;
-  const title = { team: t("Planung & Team", "Planning & team"), support: t("Fachgebiete & Termine", "Specialties & appointments"), appeals: t("Moderationsfälle & Einsprüche", "Moderation cases & appeals"), review: t("Prüfen & Freigeben", "Inspect & approve") }[area];
+  const title = { team: t("Teamplanung", "Team planning"), support: t("Fachgebiete & Termine", "Specialties & appointments"), appeals: t("Moderationsfälle & Einsprüche", "Moderation cases & appeals"), review: t("Prüfen & Freigeben", "Inspect & approve") }[area];
+  const sections = [["calendar", t("Wochenplan", "Weekly plan")], ["swap", t("Schichttausch", "Swap shifts")], ["handover", t("Übergaben", "Handovers")], ["goals", t("Ziele und Abwesenheit", "Goals & absence")], ["probation", t("Probezeiten", "Probations")]];
   const todayParts = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Berlin", year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(new Date());
   const part = (name: string) => todayParts.find(p => p.type === name)!.value;
   const monday = new Date(`${part("year")}-${part("month")}-${part("day")}T12:00:00Z`);
@@ -81,9 +83,13 @@ export function OperationsWorkspace({ guildId, area = "team" }: { guildId: strin
   const dateKey = (value: number) => { const p = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Berlin", year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(new Date(value * 1000)); return ["year", "month", "day"].map(k => p.find(v => v.type === k)!.value).join("-"); };
   return <section className={styles.root} data-no-translate>
     {roleImpact.dialog}
-    <header>{area === "review" ? <DashboardHeadingContent><h2>{title}</h2></DashboardHeadingContent> : <h2>{title}</h2>}{(area === "team" || area === "support") && <p>{t("Zeiten gelten in Europe/Berlin einschließlich Sommerzeit. Buchungen starten keine Dienstzeit automatisch.", "Times use Europe/Berlin including daylight saving. Bookings do not automatically start duty time.")}</p>}</header>
+    <header>{!standalone && (area === "review" ? <DashboardHeadingContent><h2>{title}</h2></DashboardHeadingContent> : <h2>{title}</h2>)}{(area === "team" || area === "support") && <p>{t("Alle Zeiten gelten für Berlin. Nach der Buchung musst du dich zum Dienstbeginn einchecken.", "All times use Berlin time. After booking, check in when your shift starts.")}</p>}</header>
     {error && <p role="alert" className={styles.error}>{error}</p>}{notice && <p role="status">{notice}</p>}
-    {area === "team" && <nav className={styles.actions}>{[["calendar", t("Wochenplan", "Weekly plan")], ["swap", t("Schichttausch", "Exchanges")], ["handover", t("Übergaben", "Handovers")], ["goals", t("Ziele & Abwesenheit", "Goals & absence")], ["probation", t("Probezeiten", "Probations")]].map(([id, label]) => <button key={id} aria-pressed={section === id} onClick={() => setSection(id)}>{label}</button>)}</nav>}
+    {area === "team" && <nav aria-label={title} className={styles.actions}>{sections.map(([id, label]) => <button key={id} aria-pressed={section === id} onClick={() => setSection(id)}>{label}</button>)}</nav>}
+    {(standalone || area === "review") && <h2 className="sr-only">{
+      area === "team" ? sections.find(([id]) => id === section)?.[1] :
+      area === "review" ? t("Berechtigungen und Änderungspakete", "Permissions and change packages") : title
+    }</h2>}
     {(area === "team" && section === "calendar" || area === "support") && <>
       {area === "support" && <div className={styles.grid}>
         <article><h3>{t("Dein Fachgebiet", "Your specialty")}</h3><p>{t("Vor dem Betreten des Warteraums auswählen. Neue Fälle werden an passende Supporter gemeldet.", "Choose before joining the waiting room. New cases notify matching supporters.")}</p>{data.topic?.filter((r: Item) => r.data.active).map((r: Item) => <div className={styles.row} key={r.id}><strong>{r.data.name}</strong><Action action="topic_select" id={r.id} disabled={data.topic_choice?.[0]?.data.topic_id === r.id}>{data.topic_choice?.[0]?.data.topic_id === r.id ? t("Ausgewählt", "Selected") : t("Auswählen", "Select")}</Action></div>)}</article>
@@ -91,7 +97,7 @@ export function OperationsWorkspace({ guildId, area = "team" }: { guildId: strin
         {manager && data.topic?.map((r: Item) => <article key={r.id}><strong>{r.data.name}</strong><p>{status(r.data.active ? "open" : "cancelled")}</p><Action action="topic_save" id={r.id} extra={{ ...r.data, active: !r.data.active }}>{r.data.active ? t("Deaktivieren", "Disable") : t("Aktivieren", "Enable")}</Action></article>)}
       </div>}
       <div className={styles.actions}><button onClick={() => setWeekOffset(v => v - 1)}>{t("Vorige Woche", "Previous week")}</button><strong>{days[0]} – {days[6]}</strong><button onClick={() => setWeekOffset(0)}>{t("Heute", "Today")}</button><button onClick={() => setWeekOffset(v => v + 1)}>{t("Nächste Woche", "Next week")}</button></div>
-      <div className={styles.calendar}>{days.map(day => <article key={day}><h3>{new Intl.DateTimeFormat(language === "de" ? "de-DE" : "en-GB", { weekday: "short", day: "2-digit", month: "2-digit", timeZone: "Europe/Berlin" }).format(new Date(`${day}T12:00:00Z`))}</h3>{slots.filter(r => dateKey(r.data.start) === day).sort((a,b) => a.data.start - b.data.start).map(r => <div key={r.id} className={styles.slot}><strong>{r.data.title}</strong><p>{stamp(r.data.start)} – {stamp(r.data.end)}</p><p>{status(r.status)} · {occupancy(r.id)}/{r.data.capacity} {t("belegt", "booked")}</p>{r.data.staff_id && <p>{t("Supporter", "Supporter")}: <Person id={r.data.staff_id} /></p>}{r.status === "open" && r.data.start > Date.now() / 1000 && <div className={styles.actions}>{own(r.id) ? <><Action action="booking_cancel" id={own(r.id).id}>{t("Buchung absagen", "Cancel booking")}</Action>{area === "team" && <Action action="swap_offer" id={own(r.id).id}>{t("Zum Tausch anbieten", "Offer exchange")}</Action>}</> : <Action action="book" id={r.id} disabled={occupancy(r.id) >= r.data.capacity || !data.module_enabled}>{t("Anmelden", "Book")}</Action>}{manager && <Action action="slot_cancel" id={r.id}>{t("Zeitfenster absagen", "Cancel time slot")}</Action>}</div>}</div>)}</article>)}</div>
+      <div className={styles.calendar} role="group" aria-label={t("Wochenübersicht","Week overview")}>{days.map(day => <article key={day}><h3>{new Intl.DateTimeFormat(language === "de" ? "de-DE" : "en-GB", { weekday: "short", day: "2-digit", month: "2-digit", timeZone: "Europe/Berlin" }).format(new Date(`${day}T12:00:00Z`))}</h3>{slots.filter(r => dateKey(r.data.start) === day).sort((a,b) => a.data.start - b.data.start).map(r => <div key={r.id} className={styles.slot}><strong>{r.data.title}</strong><p>{stamp(r.data.start)} – {stamp(r.data.end)}</p><p>{status(r.status)} · {occupancy(r.id)}/{r.data.capacity} {t("belegt", "booked")}</p>{r.data.staff_id && <p>{t("Supporter", "Supporter")}: <Person id={r.data.staff_id} /></p>}{r.status === "open" && r.data.start > Date.now() / 1000 && <div className={styles.actions}>{own(r.id) ? <><Action action="booking_cancel" id={own(r.id).id}>{t("Buchung absagen", "Cancel booking")}</Action>{area === "team" && <Action action="swap_offer" id={own(r.id).id}>{t("Zum Tausch anbieten", "Offer exchange")}</Action>}</> : <Action action="book" id={r.id} disabled={occupancy(r.id) >= r.data.capacity || !data.module_enabled}>{t("Anmelden", "Book")}</Action>}{manager && <Action action="slot_cancel" id={r.id}>{t("Zeitfenster absagen", "Cancel time slot")}</Action>}</div>}</div>)}</article>)}</div>
       {manager && <OpsForm run={run} busy={busy} action="slot_create" title={area === "team" ? t("Schicht anbieten", "Offer shift") : t("Supporttermin anbieten", "Offer appointment")} extra={{ kind: area === "team" ? "shift_slot" : "appointment" }}>
         <OperationInput name="title" label={t("Titel", "Title")} maxLength={120} /><OperationInput name="start" label={t("Beginn · Berlin", "Start · Berlin")} type="datetime-local" /><OperationInput name="end" label={t("Ende · Berlin", "End · Berlin")} type="datetime-local" /><label>{t("Plätze", "Capacity")}<input type="number" name="capacity" defaultValue={1} min={1} max={100} required /></label>
         {area === "team" ? <><RolePicker roles={data.roles || []} optional /><label>{t("Tauschfreigabe", "Exchange approval")}<WebsiteSelect name="approval_required" defaultValue="true"><option value="true">{t("Leitung muss bestätigen", "Manager must approve")}</option><option value="false">{t("Direkt übernehmen", "Accept directly")}</option></WebsiteSelect></label></> : <><OperationInput name="staff_id" label={t("Supporter · Discord-ID", "Supporter · Discord ID")} maxLength={20} /><label>{t("Fachgebiet", "Specialty")}<WebsiteSelect name="topic_id" required><option value="">{t("Auswählen", "Select")}</option>{data.topic?.filter((r: Item) => r.data.active).map((r: Item) => <option key={r.id} value={r.id}>{r.data.name}</option>)}</WebsiteSelect></label></>}
@@ -162,7 +168,19 @@ function OpsForm({ action, title, children, extra = {}, inspect = false, run, bu
 }
 function OperationInput({ name, label, type = "text", required = true, maxLength = 1000 }: { name: string; label: string; type?: string; required?: boolean; maxLength?: number }) {
   const { language } = useLanguage();
-  return <div><label>{label}<input name={name} type={type} required={required} maxLength={maxLength} min={type === "number" ? 0 : undefined} /></label>{type === "datetime-local" && <details className="mt-2 text-xs"><summary>{language === "de" ? "Zeitumstellung: UTC-Offset angeben" : "Daylight saving: specify UTC offset"}</summary><label>{language === "de" ? "Optionaler ISO-Zeitpunkt ersetzt die Auswahl oben" : "Optional ISO timestamp overrides the selection above"}<input name={`${name}_offset`} placeholder="2026-10-25T02:30:00+01:00" maxLength={60} /></label></details>}</div>;
+  if (type !== "datetime-local") {
+    return <label>{label}<input name={name} type={type} required={required} maxLength={maxLength} min={type === "number" ? 0 : undefined} /></label>;
+  }
+  return <div className={styles.dateField}>
+    <span>{label}</span>
+    <DateTimePicker kind="appointment" name={name} label={label} required={required} />
+    <details>
+      <summary>{language === "de" ? "UTC-Versatz bei Zeitumstellung" : "UTC offset for daylight saving"}</summary>
+      <label>{language === "de" ? "Diese optionale ISO-Zeit ersetzt die Auswahl oben." : "This optional ISO time overrides your selection."}
+        <input name={`${name}_offset`} placeholder="2026-10-25T02:30:00+01:00" maxLength={60} />
+      </label>
+    </details>
+  </div>;
 }
 function RolePicker({ roles, name = "role_id", optional = false }: { roles: { id: string; name: string }[]; name?: string; optional?: boolean }) {
   const { language } = useLanguage();

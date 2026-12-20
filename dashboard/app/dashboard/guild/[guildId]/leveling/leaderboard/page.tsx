@@ -211,7 +211,8 @@ export default function LeaderboardPage(props: { params: Promise<{ guildId: stri
               <Button
                 size="icon"
                 variant="outline"
-                className="h-8 w-8 rounded-lg border-slate-800"
+                className="h-11 w-11 rounded-xl border-slate-800"
+                aria-label="Vorherige Seite"
                 disabled={safePage <= 1}
                 onClick={() => setPage((p) => Math.max(1, p - 1))}
               >
@@ -220,7 +221,8 @@ export default function LeaderboardPage(props: { params: Promise<{ guildId: stri
               <Button
                 size="icon"
                 variant="outline"
-                className="h-8 w-8 rounded-lg border-slate-800"
+                className="h-11 w-11 rounded-xl border-slate-800"
+                aria-label="Nächste Seite"
                 disabled={safePage >= pageCount}
                 onClick={() => setPage((p) => Math.min(pageCount, p + 1))}
               >

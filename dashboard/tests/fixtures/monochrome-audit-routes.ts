@@ -107,6 +107,10 @@ export const auditRoutes = {
     load: () => import("@/app/dashboard/guild/[guildId]/dashboard-access/page"),
     async: false,
   },
+  "discord-control": {
+    load: () => import("@/app/dashboard/guild/[guildId]/discord-control/page"),
+    async: true,
+  },
   design: {
     load: () => import("@/app/dashboard/guild/[guildId]/design/page"),
     async: false,
@@ -260,6 +264,10 @@ export const auditRoutes = {
     load: () => import("@/app/dashboard/guild/[guildId]/tracking/page"),
     async: false,
   },
+  transfer: {
+    load: () => import("@/app/dashboard/guild/[guildId]/transfer/page"),
+    async: true,
+  },
   vanityroles: {
     load: () => import("@/app/dashboard/guild/[guildId]/vanityroles/page"),
     async: false,
@@ -272,6 +280,10 @@ export const auditRoutes = {
     load: () =>
       import("@/app/dashboard/guild/[guildId]/verification/pull/page"),
     async: false,
+  },
+  "voice-stats": {
+    load: () => import("@/app/dashboard/guild/[guildId]/voice-stats/page"),
+    async: true,
   },
   welcome: {
     load: () => import("@/app/dashboard/guild/[guildId]/welcome/page"),

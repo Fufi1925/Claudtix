@@ -14,7 +14,7 @@ interface ActivityData {
   commands: { command: string; uses: number }[];
   complete: boolean;
 }
-const COLORS = ["#8dcdb1", "#9bb8da", "#d4b977", "#b6a2d5"] as const;
+const COLORS = ["#98b5df", "#c5abcd", "#d8b27f", "#9b97d9"] as const;
 export function ServerActivity({
   guildId,
   children,

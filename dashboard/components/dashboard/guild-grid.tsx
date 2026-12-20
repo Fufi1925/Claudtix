@@ -38,7 +38,7 @@ function ServerCard({
         {src ? (
           <Image src={src} alt="" width={52} height={52} unoptimized />
         ) : (
-          <b>{guild.name.slice(0, 1).toUpperCase()}</b>
+          <b aria-hidden="true">{guild.name.slice(0, 1).toUpperCase()}</b>
         )}
         <i data-connected={guild.hasBot} />
       </div>
@@ -54,7 +54,7 @@ function ServerCard({
           ) : (
             <>
               <ExternalLink size={12} />
-              Klicken zum Hinzufügen
+              {language === "de" ? "CloudTIX hinzufügen" : "Add CloudTIX"}
             </>
           )}
         </p>
@@ -76,9 +76,9 @@ function ServerCard({
       className="ct-server-tile"
       href={`/dashboard/guild/${guild.id}`}
       prefetch={false}
-      aria-label={`${guild.name} verwalten`}
     >
       {contents}
+      {guild.memberCount !== null && <span className="sr-only">{language === "de" ? "Server verwalten" : "Manage server"}</span>}
     </Link>
   ) : (
     <a
@@ -86,7 +86,6 @@ function ServerCard({
       href={`${inviteUrl}${inviteUrl.includes("?") ? "&" : "?"}guild_id=${guild.id}&disable_guild_select=true`}
       target="_blank"
       rel="noopener noreferrer"
-      aria-label={`CloudTIX zu ${guild.name} hinzufügen`}
     >
       {contents}
     </a>

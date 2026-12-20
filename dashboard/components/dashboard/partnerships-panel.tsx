@@ -127,7 +127,7 @@ export function PartnershipsPanel({ guildId }: { guildId: string }) {
 
   const total = data ? tab === "audit" ? data.audit_total : tab === "partners" ? data.partners_total : Math.max(data.incoming_total, data.outgoing_total) : 0;
   return <section className={styles.root} data-no-translate="true" aria-busy={busy}>
-    <header className={styles.header}><div><span className={styles.eyebrow}><Handshake size={15} /> CLOUDTIX · {t("COMMUNITY", "COMMUNITY")}</span><h1>{t("Partnerschaften", "Partnerships")}</h1><p>{t("Verbinde deine Community mit anderen Servern.", "Connect your community with other servers.")}</p></div><div className={styles.headerActions}>
+    <header className={styles.header}><div><span className={styles.eyebrow}><Handshake size={15} /> CLOUDTIX · {t("COMMUNITY", "COMMUNITY")}</span><h1>{t("Partnerschaften", "Partnerships")}</h1><p>{t("Verwalte Partneranfragen und bestehende Partnerschaften mit anderen Servern.", "Manage partnership requests and your existing server partnerships.")}</p></div><div className={styles.headerActions}>
       <button type="button" role="switch" aria-checked={draft.enabled} className={styles.toggle} disabled={busy || !data} onClick={() => setDraft(prev => ({ ...prev, enabled: !prev.enabled }))}>{t("Modul aktivieren", "Enable module")}<span data-on={draft.enabled}>{draft.enabled && <Check size={12} />}</span></button>
       <button type="button" className={styles.primary} disabled={busy || !data || !dirty} onClick={() => void mutate(async () => { const saved = await api.savePartnerships(guildId, draft); setDraft(saved); }, t("Einstellungen gespeichert.", "Settings saved."))}>{busy ? <RefreshCw size={15} className={styles.spin} /> : <Check size={15} />}{t("Speichern", "Save")}</button>
     </div></header>

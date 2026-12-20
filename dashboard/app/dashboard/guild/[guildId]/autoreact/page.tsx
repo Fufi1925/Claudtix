@@ -16,194 +16,213 @@ import { DashboardHeadingContent, DashboardPrimaryAction } from "@/components/da
  * ╚══════════════════════════════════════════════════════════════════╝
  */
 
-import React, { useState, useEffect, use } from "react";
-import { Zap, Save, RefreshCcw, Plus, Trash2, Smile, Info } from "lucide-react";
+import { use, useEffect, useRef, useState } from "react";
+import { Info, Plus, RefreshCcw, Smile, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { api } from "@/lib/api";
+import { useLanguage } from "@/lib/i18n/LanguageContext";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { cn } from "@/lib/utils";
+import { EmojiPicker } from "@/components/dashboard/emoji-picker";
 import { StickySaveBar, useSaveGuard } from "@/components/dashboard/save-bar";
 
+type Trigger = { trigger: string; emojis: string };
+type Row = Trigger & { key: number };
+const limit = 10;
+const emojiCount = (value: string) => value.trim().split(/\s+/).filter(Boolean).length;
+
 export default function AutoReactPage(props: { params: Promise<{ guildId: string }> }) {
-  const params = use(props.params);
-  const [loading, setLoading] = useState(true);
+  const { guildId } = use(props.params);
+  return <ReactionEditor key={guildId} guildId={guildId} />;
+}
+
+function ReactionEditor({ guildId }: { guildId: string }) {
+  const { language } = useLanguage();
+  const en = language === "en";
+  const t = (de: string, english: string) => en ? english : de;
+  const [revision, retry] = useState(0);
+  const [loadError, setLoadError] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [config, setConfig] = useState<any>({ triggers: [] });
-  // What the server last confirmed, so "unsaved" is answerable.
-  const [saved, setSaved] = useState<any>({ triggers: [] });
+  const [saved, setSaved] = useState<Row[] | null>(null);
+  const [draft, setDraft] = useState<Row[]>([]);
+  const [validate, setValidate] = useState(false);
+  const nextId = useRef(0);
 
-  const fetchData = async () => {
-    try {
-      setLoading(true);
-      const configData = await api.getAutoReact(params.guildId);
-      setConfig(configData);
-      setSaved(configData);
-    } catch (error) {
-      console.error("Failed to fetch auto react data:", error);
-      toast.error("Failed to load auto react configuration");
-    } finally {
-      setLoading(false);
-    }
-  };
+  useEffect(() => {
+    let active = true;
+    api.getAutoReact(guildId).then(response => {
+      if (!active) return;
+      if (!Array.isArray(response.triggers)) throw new Error("Missing triggers");
+      const rows = response.triggers.map((item: Trigger, key: number) => ({ ...item, key }));
+      nextId.current = rows.length;
+      setSaved(rows);
+      setDraft(rows);
+    }).catch(() => { if (active) setLoadError(true); });
+    return () => { active = false; };
+  }, [guildId, revision]);
 
-  useEffect(() => { fetchData(); }, [params.guildId]);
-
-  // Adding, editing and deleting a trigger all only touched local
-  // state, so the whole page could be left behind unsaved with no hint.
-  const dirty =
-    JSON.stringify(config.triggers || []) === JSON.stringify(saved.triggers || [])
-      ? 0
-      : 1;
+  const dirty = saved && JSON.stringify(saved) !== JSON.stringify(draft) ? 1 : 0;
   const guard = useSaveGuard(dirty, "autoreact-save-bar");
+  const original = (row: Row) => saved?.find(item => item.key === row.key);
+  // The event listener compares message.content.strip().lower() to the entire
+  // saved trigger. Preserve untouched entries, including imported values.
+  const normalize = (row: Row): Row => original(row)?.trigger === row.trigger
+    ? row : { ...row, trigger: row.trigger.trim().toLowerCase() };
 
-  const handleSave = async () => {
-    const empty = (config.triggers || []).filter(
-      (t: any) => !t.trigger?.trim() || !t.emojis?.trim()
-    );
-    if (empty.length) {
-      toast.error("Jeder Auslöser braucht ein Wort und mindestens ein Emoji.");
+  // Match the Discord command for new input. Older entries can still be
+  // kept verbatim when saving an unrelated reaction.
+  const rows = draft.map(normalize);
+  const errors = rows.map((row, index) => {
+    const previous = original(row);
+    if (!row.trigger.trim() || !row.emojis.trim()) {
+      return { word: !row.trigger.trim(), emoji: !row.emojis.trim(),
+        text: t("Gib ein Wort und mindestens ein Emoji ein.", "Enter a word and at least one emoji.") };
+    }
+    if (row.trigger !== previous?.trigger) {
+      if (/\s/.test(row.trigger)) {
+        return { word: true, text: t("Verwende ein einzelnes Wort.", "Use a single word.") };
+      }
+      const duplicate = rows.findIndex((other, i) => other.trigger === row.trigger &&
+        (i < index || (i !== index && original(other)?.trigger === other.trigger)));
+      if (duplicate !== -1) {
+        return { word: true, text: en ? "Reaction " + (duplicate + 1) + " already uses this word."
+          : "Reaktion " + (duplicate + 1) + " verwendet dieses Wort bereits." };
+      }
+    }
+    if (row.emojis !== previous?.emojis && emojiCount(row.emojis) > limit) {
+      return { emoji: true, text: t("Verwende höchstens zehn Emojis.", "Use up to ten emojis.") };
+    }
+    return null;
+  });
+
+  function update(key: number, patch: Partial<Trigger>) {
+    setDraft(rows => rows.map(row => row.key === key ? { ...row, ...patch } : row));
+  }
+
+  function add() {
+    if (!saved || saving || draft.length >= limit) return;
+    const key = nextId.current++;
+    setDraft(rows => [...rows, { key, trigger: "", emojis: "" }]);
+    requestAnimationFrame(() => document.getElementById("trigger-word-" + key)?.focus());
+  }
+
+  function remove(index: number) {
+    const row = draft[index];
+    const next = draft[index + 1] ?? draft[index - 1];
+    setDraft(rows => rows.filter(item => item.key !== row.key));
+    requestAnimationFrame(() => {
+      document.getElementById(next ? "trigger-word-" + next.key : "first-trigger")?.focus();
+    });
+  }
+
+  async function handleSave() {
+    if (!saved || saving) return;
+    const invalid = errors.findIndex(Boolean);
+    if (invalid >= 0) {
+      setValidate(true);
+      const prefix = errors[invalid]?.word ? "trigger-word-" : "trigger-emoji-";
+      document.getElementById(prefix + draft[invalid].key)?.focus();
       return;
     }
     setSaving(true);
     try {
-      await api.updateAutoReact(params.guildId, { triggers: config.triggers });
-      setSaved(config);
-      toast.success("Gespeichert.");
-    } catch (err: any) {
-      toast.error(err?.message || "Speichern fehlgeschlagen.");
+      await api.updateAutoReact(guildId, { triggers: rows.map(({ trigger, emojis }) => ({ trigger, emojis })) });
+      setSaved(rows);
+      setDraft(rows);
+      setValidate(false);
+      toast.success(t("Gespeichert.", "Saved."));
+    } catch (error) {
+      toast.error(error instanceof Error && error.message || t("Speichern fehlgeschlagen.", "Couldn’t save reactions."));
     } finally {
       setSaving(false);
     }
-  };
-
-  const addTrigger = () => {
-    if (config.triggers.length >= 10) {
-      toast.error("Maximum 10 triggers allowed");
-      return;
-    }
-    setConfig({ ...config, triggers: [...config.triggers, { trigger: "", emojis: "" }] });
-  };
-
-  const removeTrigger = (index: number) => {
-    const newTriggers = [...config.triggers];
-    newTriggers.splice(index, 1);
-    setConfig({ ...config, triggers: newTriggers });
-  };
-
-  const updateTrigger = (index: number, field: string, value: string) => {
-    const newTriggers = [...config.triggers];
-    newTriggers[index] = { ...newTriggers[index], [field]: value };
-    setConfig({ ...config, triggers: newTriggers });
-  };
-
-  if (loading) {
-    return (
-      <div className="flex items-center justify-center min-h-[400px]">
-        <RefreshCcw className="w-8 h-8 animate-spin text-primary" />
-      </div>
-    );
   }
 
-  return (
-    <div className="max-w-6xl mx-auto space-y-8 animate-in fade-in slide-in-from-bottom-2 duration-500">
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
-        <DashboardHeadingContent><div>
-          <h2 className="text-2xl font-bold text-white flex items-center gap-2">
-            <Zap className="h-6 w-6 text-primary" />
-            Auto React
-          </h2>
-          <p className="text-slate-400 mt-1">Automatically react with emojis when specific trigger words are sent.</p>
-        </div></DashboardHeadingContent>
-        <DashboardPrimaryAction><Button onClick={addTrigger} disabled={config.triggers.length >= 10} variant="secondary" className="gap-2">
-          <Plus className="w-4 h-4" /> Reaktion hinzufügen
-        </Button></DashboardPrimaryAction>
-      </div>
+  if (loadError) return <div className="cloudtix-settings-card space-y-4">
+    <p role="alert">{t("Die Reaktionen konnten nicht geladen werden.", "Couldn’t load reactions.")}</p>
+    <Button type="button" onClick={() => { setLoadError(false); retry(index => index + 1); }}>
+      <RefreshCcw size={16} aria-hidden />{t("Erneut laden", "Try again")}
+    </Button>
+  </div>;
 
-      <div className="grid grid-cols-1 lg:grid-cols-4 gap-8">
-        <div className="lg:col-span-3 space-y-6">
-          <div className="cloudtix-workspace-card bg-[#151515] border border-slate-800 rounded-3xl overflow-hidden shadow-xl p-8 space-y-6">
-            
-            {config.triggers.length === 0 ? (
-              <div className="text-center p-12 bg-slate-900/20 rounded-2xl border border-dashed border-slate-700">
-                <Smile className="w-14 h-14 text-slate-600 mx-auto mb-4" />
-                <p className="text-lg font-medium text-slate-400">No triggers configured</p>
-                <p className="text-sm text-slate-500 mb-6">Start by adding your first auto-reaction trigger.</p>
-                <Button variant="outline" onClick={addTrigger} className="gap-2">
-                  <Plus className="w-4 h-4" /> Add Your First Trigger
-                </Button>
-              </div>
-            ) : (
-              <>
-                {config.triggers.map((item: any, index: number) => (
-                  <div key={index} className="p-6 bg-slate-900/40 border border-slate-800 rounded-2xl space-y-4 animate-in zoom-in-95 duration-200">
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-3">
-                        <div className="p-2.5 rounded-xl bg-yellow-500/10 text-yellow-500">
-                          <Zap className="h-4 w-4" />
-                        </div>
-                        <h4 className="font-bold text-white">Trigger #{index + 1}</h4>
-                      </div>
-                      <Button variant="ghost" size="sm" onClick={() => removeTrigger(index)} className="text-blue-400 hover:text-blue-300 hover:bg-blue-400/10 h-8 w-8 p-0">
-                        <Trash2 className="h-4 w-4" />
-                      </Button>
-                    </div>
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                      <div className="space-y-2">
-                        <label className="text-xs font-bold text-slate-400">Trigger Word (single word)</label>
-                        <Input
-                          placeholder="e.g. hello"
-                          value={item.trigger}
-                          onChange={(e) => updateTrigger(index, "trigger", e.target.value)}
-                          className="bg-slate-900/50 border-slate-800 h-12"
-                        />
-                      </div>
-                      <div className="space-y-2">
-                        <label className="text-xs font-bold text-slate-400">Emojis (space separated)</label>
-                        <Input
-                          placeholder="e.g. 👋 ✨ ❤️"
-                          value={item.emojis}
-                          onChange={(e) => updateTrigger(index, "emojis", e.target.value)}
-                          className="bg-slate-900/50 border-slate-800 h-12"
-                        />
-                      </div>
-                    </div>
-                  </div>
-                ))}
+  if (!saved) return <p role="status" className="flex items-center gap-3 p-6 text-sm">
+    <RefreshCcw size={18} aria-hidden className="animate-spin" />{t("Lade Reaktionen …", "Loading reactions…")}
+  </p>;
 
-              </>
-            )}
+  const addLabel = t("Reaktion hinzufügen", "Add reaction");
+  return <div className="ct-reactions">
+    <DashboardHeadingContent><h2>{t("Auto-Reaktionen", "Auto reactions")}</h2></DashboardHeadingContent>
+    <DashboardPrimaryAction>
+      <button type="button" onClick={add} disabled={saving || draft.length >= limit}>
+        <Plus size={17} aria-hidden />{addLabel}
+      </button>
+    </DashboardPrimaryAction>
+
+    <header>
+      <h2>{t("Auslöser", "Triggers")}</h2>
+      <span aria-live="polite">{draft.length} / {limit}</span>
+    </header>
+
+    {!draft.length && <section className="ct-reactions-empty">
+      <Smile size={26} aria-hidden />
+      <h3>{t("Noch keine Reaktionen", "No reactions yet")}</h3>
+      <p>{t("Wähle ein Wort und die Emojis für die Antwort.", "Choose a word and the emojis to react with.")}</p>
+      <Button id="first-trigger" type="button" variant="outline" onClick={add} disabled={saving}>
+        <Plus size={16} aria-hidden />{t("Erste Reaktion hinzufügen", "Add first reaction")}
+      </Button>
+    </section>}
+
+    {draft.map((item, index) => {
+      const wordId = "trigger-word-" + item.key;
+      const emojiId = "trigger-emoji-" + item.key;
+      const error = validate ? errors[index] : null;
+      const errorId = wordId + "-error";
+      const count = emojiCount(item.emojis);
+      const name = t("Reaktion ", "Reaction ") + (index + 1);
+      return <section key={item.key} aria-labelledby={wordId + "-title"}>
+        <header>
+          <h3 id={wordId + "-title"}>{name}</h3>
+          <button type="button" className="ct-reaction-remove" onClick={() => remove(index)} disabled={saving}
+            aria-label={en ? "Remove " + name : name + " entfernen"}>
+            <Trash2 size={17} aria-hidden />
+          </button>
+        </header>
+        <div className="ct-reaction-inputs">
+          <div>
+            <label htmlFor={wordId}>{t("Auslösendes Wort", "Trigger word")}</label>
+            <Input id={wordId} value={item.trigger} autoCapitalize="none" autoComplete="off" disabled={saving}
+              placeholder={t("z. B. hallo", "e.g. hello")} aria-describedby={error?.word ? errorId + " trigger-help" : "trigger-help"}
+              aria-invalid={!!error?.word}
+              onChange={event => update(item.key, { trigger: event.target.value })}
+              onBlur={() => {
+                const normal = normalize(item);
+                if (normal.trigger !== item.trigger) update(item.key, { trigger: normal.trigger });
+              }} />
+          </div>
+          <div>
+            <label htmlFor={emojiId}>{t("Emojis mit Leerzeichen trennen", "Separate emojis with spaces")}</label>
+            <div className="ct-reaction-emoji">
+              <Input id={emojiId} value={item.emojis} placeholder="👋 ✨" autoComplete="off" disabled={saving}
+                aria-invalid={!!error?.emoji} aria-describedby={error?.emoji ? errorId : undefined}
+                onChange={event => update(item.key, { emojis: event.target.value })} />
+              <EmojiPicker disabled={saving || count >= limit} onPick={raw => update(item.key, { emojis: [item.emojis.trim(), raw].filter(Boolean).join(" ") })} />
+            </div>
+            {count > limit && !error?.emoji && <p role="status">{t("Mehr als zehn Emojis ausgewählt.", "More than ten emojis selected.")}</p>}
+            {count === limit && !error?.emoji && <p role="status">{t("Zehn Emojis erreicht. Entferne zuerst ein Emoji.", "Ten emojis selected. Remove one to add another.")}</p>}
           </div>
         </div>
+        {error && <p id={errorId} role="alert">{error.text}</p>}
+      </section>;
+    })}
 
-        {/* Sidebar */}
-        <div className="space-y-6">
-          <div className="bg-gradient-to-br from-yellow-500/10 to-transparent border border-yellow-500/20 rounded-3xl p-4 sm:p-6 relative overflow-hidden group">
-            <div className="absolute -right-4 -top-4 opacity-[0.03] group-hover:scale-110 transition-transform">
-              <Zap className="h-32 w-32 text-yellow-500" />
-            </div>
-            <div className="flex items-center gap-2 mb-4">
-              <Info className="h-4 w-4 text-yellow-500" />
-              <h3 className="text-sm font-bold text-white">How It Works</h3>
-            </div>
-            <ul className="text-xs text-slate-500 space-y-2">
-              <li>• Triggers are single words that the bot watches for.</li>
-              <li>• When a message contains a trigger, the bot reacts with the configured emojis.</li>
-              <li>• Up to 10 emojis per trigger, and 10 triggers max per guild.</li>
-              <li>• Custom emojis must be from this server.</li>
-            </ul>
-          </div>
-        </div>
-      </div>
-
-      <StickySaveBar
-        id="autoreact-save-bar"
-        count={dirty}
-        busy={saving}
-        shake={guard.shake}
-        onDiscard={() => setConfig(saved)}
-        onSave={handleSave}
-      />
-    </div>
-  );
+    <aside>
+      <h3><Info size={17} aria-hidden />{t("Wann reagiert der Bot?", "When does the bot react?")}</h3>
+      <p id="trigger-help">{t("Die gesamte Nachricht muss dem Auslöser entsprechen. Neue und bearbeitete Wörter werden kleingeschrieben.",
+        "The whole message must match the trigger. New and edited words are saved in lowercase.")}</p>
+      <p>{t("Du kannst bis zu zehn Auslöser mit je bis zu zehn Emojis einrichten.",
+        "Set up to ten triggers with up to ten emojis each.")}</p>
+    </aside>
+    <StickySaveBar id="autoreact-save-bar" count={dirty} busy={saving} shake={guard.shake}
+      onDiscard={() => { setDraft(saved); setValidate(false); }} onSave={handleSave} />
+  </div>;
 }

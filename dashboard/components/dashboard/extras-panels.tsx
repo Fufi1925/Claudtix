@@ -1,4 +1,5 @@
 "use client";
+import { useWebsiteLocale } from "@/lib/i18n/locale";
 import { Youtube } from "@/components/ui/youtube-icon";
 
 import { DashboardPrimaryAction } from "@/components/dashboard/dashboard-page-header";
@@ -69,6 +70,7 @@ function Card({ icon: Icon, title, subtitle, children, onReload }: any) {
         </div>
         {onReload && (
           <button
+            aria-label="Aktualisieren"
             onClick={onReload}
             className="p-2.5 rounded-xl bg-white/[0.03] border border-white/5 hover:bg-white/[0.06] shrink-0"
           >
@@ -95,6 +97,7 @@ function Warn({ children }: any) {
  * ══════════════════════════════════════════════════════════════════ */
 
 export function BoosterPanel({ guildId }: { guildId: string }) {
+  const en = useWebsiteLocale() === "en-GB";
   const load = useCallback(() => api.getBooster(guildId), [guildId]);
   const p = usePanel(load);
   // Before the early return below -- a hook may not be conditional.
@@ -204,6 +207,7 @@ export function BoosterPanel({ guildId }: { guildId: string }) {
           hint="0 = bleibt stehen."
         >
           <input
+            aria-label={en ? "Seconds before the message is deleted" : "Nachricht löschen nach Sekunden"}
             type="number"
             min={0}
             value={boost.autodel ?? 0}
@@ -317,6 +321,7 @@ export function NightmodePanel({ guildId }: { guildId: string }) {
         <div className="grid md:grid-cols-2 gap-5">
           <ModerationField label="Schließen um">
             <WebsiteSelect
+              aria-label="Schließen um"
               value={p.value("start_hour") ?? 23}
               onChange={(e) => p.set("start_hour", Number(e.target.value))}
               className={moderationInput}
@@ -328,6 +333,7 @@ export function NightmodePanel({ guildId }: { guildId: string }) {
           </ModerationField>
           <ModerationField label="Öffnen um">
             <WebsiteSelect
+              aria-label="Öffnen um"
               value={p.value("end_hour") ?? 7}
               onChange={(e) => p.set("end_hour", Number(e.target.value))}
               className={moderationInput}
@@ -341,6 +347,7 @@ export function NightmodePanel({ guildId }: { guildId: string }) {
 
         <ModerationField label="Zeitzone" hint="Damit die Uhrzeiten zu eurem Tag passen.">
           <WebsiteSelect
+            aria-label="Zeitzone"
             value={p.value("timezone") ?? "Europe/Berlin"}
             onChange={(e) => p.set("timezone", e.target.value)}
             className={moderationInput}
@@ -460,7 +467,8 @@ export function JailPanel({ guildId }: { guildId: string }) {
               onClick={() =>
                 p.act(
                   () => api.setupJail(guildId),
-                  "Jail-Rolle und -Kanal anlegen und in allen Kanälen sperren?"
+                  { de: "Jail-Rolle und Jail-Kanal erstellen? CloudTIX sperrt die Rolle in allen anderen Kanälen.", en: "Create the jail role and channel? CloudTIX will restrict this role in all other channels." },
+                  { confirmLabel: { de: "Einrichten", en: "Set up" } }
                 )
               }
               disabled={p.busy || !!p.dirty}
@@ -579,6 +587,7 @@ export function JailPanel({ guildId }: { guildId: string }) {
  * ══════════════════════════════════════════════════════════════════ */
 
 export function CountingPanel({ guildId }: { guildId: string }) {
+  const en = useWebsiteLocale() === "en-GB";
   const load = useCallback(() => api.getCounting(guildId), [guildId]);
   const p = usePanel(load);
   const guard = useSaveGuard(p.dirty, "counting-save-bar");
@@ -803,6 +812,7 @@ export function CountingPanel({ guildId }: { guildId: string }) {
           hint="Der Bot meldet sich bei jedem Vielfachen. 0 schaltet die Meldungen ab."
         >
           <input
+            aria-label="Meilenstein alle"
             type="number"
             min={0}
             max={10000}
@@ -825,6 +835,7 @@ export function CountingPanel({ guildId }: { guildId: string }) {
         >
           <div className="flex gap-2">
             <input
+              aria-label={en ? "Current count" : "Zählerstand"}
               type="number"
               min={0}
               className={INPUT}
@@ -857,7 +868,8 @@ export function CountingPanel({ guildId }: { guildId: string }) {
             onClick={() =>
               p.act(
                 () => api.resetCounting(guildId),
-                "Zähler auf 0 setzen? Der Rekord bleibt erhalten."
+                { de: "Zähler auf 0 setzen? Der Rekord bleibt erhalten.", en: "Reset the counter to 0? Your high score will be kept." },
+                { confirmLabel: { de: "Zurücksetzen", en: "Reset" }, destructive: true }
               )
             }
             disabled={p.busy}
@@ -869,7 +881,8 @@ export function CountingPanel({ guildId }: { guildId: string }) {
             onClick={() =>
               p.act(
                 () => api.resetCounting(guildId, false),
-                "Zähler UND Rekord löschen? Das lässt sich nicht rückgängig machen."
+                { de: "Zähler und Rekord löschen? Das lässt sich nicht rückgängig machen.", en: "Clear both the counter and high score? You can’t undo this." },
+                { confirmLabel: { de: "Beides löschen", en: "Clear both" }, destructive: true }
               )
             }
             disabled={p.busy}
@@ -883,9 +896,8 @@ export function CountingPanel({ guildId }: { guildId: string }) {
           onClick={() =>
             p.act(
               () => api.announceCounting(guildId),
-              "Spiel neu starten? Alle Nachrichten im Zähl-Kanal werden " +
-                "gelöscht, danach werden die Regeln gepostet und der Zähler " +
-                "steht auf 0. Der Rekord bleibt erhalten."
+              { de: "Alle Nachrichten im Zählkanal löschen? CloudTIX postet die Regeln und setzt den Zähler auf 0. Der Rekord bleibt erhalten.", en: "Delete all messages in the counting channel? CloudTIX will post the rules and reset the counter to 0. Your high score will be kept." },
+              { confirmLabel: { de: "Kanal leeren", en: "Clear channel" }, destructive: true }
             )
           }
           disabled={p.busy || !p.data?.channel}
@@ -1168,7 +1180,8 @@ export function NotifyPanel({ guildId }: { guildId: string }) {
                   onClick={() =>
                     p.act(
                       () => api.removeNotify(guildId, entry.channel_id),
-                      `„${entry.title}“ nicht mehr beobachten?`
+                      { de: `Benachrichtigungen für „${entry.title}“ entfernen?`, en: `Remove notifications for “${entry.title}”?` },
+                      { confirmLabel: { de: "Entfernen", en: "Remove" }, destructive: true }
                     )
                   }
                   disabled={p.busy}

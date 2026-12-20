@@ -1,6 +1,12 @@
 {
  "commits": [
   {
+   "commit": "e035dfe4f2df77a6715f2e3d268bb489deb74136",
+   "at": "1797625760",
+   "subject": "Discord-Kontrolle für Roblox-Profile und Channel Logs ergänzen",
+   "body": "Der Nutzer-Tab konfiguriert Textkanal, Teamrollen, Kartentexte und\nReaktion. Die private Vorschau mit Roblox-Avatar und Profil-Link\ngeht vor die öffentliche Prüfung. Erlaubte Rollen entscheiden.\nDie Sticky-Anleitung wird automatisch aktualisiert. Der Composer\nenthält eine neue englische Channel-Log-Vorlage mit CloudTIX-Emojis.\nAGENTS.md enthält die Regeln zu Apple HIG und Channel Logs.\n\nPrüfung: Produktionsbuild, Browsergrößen, Tastaturfokus, axe,\nDiscord- und Dashboard-Regressionen sowie Infynix-Updater-Tests.\n\n```diff\n- Für Roblox-Profile gab es hier keinen eigenen Discord-Kontrollablauf.\n+ Nutzer können Profile privat bestätigen und vom Team prüfen lassen.\n+ Eine englische Components-V2-Vorlage steht unter Channel Logs bereit.\n```"
+  },
+  {
    "commit": "bfff28dd420a97d2d799dc26659b57aac7adc69c",
    "at": "1797348463",
    "subject": "Subscribe to channel status gateway events before sending the first status snapshot request",

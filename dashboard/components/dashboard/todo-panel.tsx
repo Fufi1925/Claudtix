@@ -88,7 +88,7 @@ function Toggle({
   );
 }
 export function TodoPanel({ guildId }: { guildId: string }) {
-  useWebsiteLocale();
+  const en = useWebsiteLocale() === "en-GB";
   const [settings, setSettings] = useState<Settings>(DEFAULTS);
   const [savedValues, setSavedValues] = useState<Settings | null>(null);
   const [saved, setSaved] = useState("");
@@ -313,7 +313,7 @@ export function TodoPanel({ guildId }: { guildId: string }) {
         <div className="ct-module-status-copy"><span className="ct-module-status-dot" aria-hidden="true" />
           <span>To-do</span><span className="ct-module-status-value" aria-live="polite">{toggling ? "Speichert …" : enabled ? "Aktiviert" : "Deaktiviert"}</span>
         </div>
-        <DashboardToggle checked={enabled} disabled={saving || toggling || sending} onChange={() => void toggleModule()} aria-label="To-do aktivieren oder deaktivieren" />
+        <DashboardToggle checked={enabled} disabled={saving || toggling || sending} onChange={() => void toggleModule()} aria-label={en ? "Enable or disable tasks" : "To-do aktivieren oder deaktivieren"} />
       </section>
       {!enabled && <p className="text-sm text-slate-400">Die Funktion wird auf diesem Server nicht ausgeführt. Deine Einstellungen bleiben erhalten und können weiter bearbeitet werden.</p>}
       <header className="cloudtix-workspace-page-heading">
@@ -336,7 +336,7 @@ export function TodoPanel({ guildId }: { guildId: string }) {
       >
         <section className="ct-overview-card ct-todo-fields">
           <label>
-            TO-DO-KANAL
+            {en ? "Task channel" : "To-do-Kanal"}
             <ChannelPicker
               guildId={guildId}
               value={settings.channel_id}
@@ -349,7 +349,7 @@ export function TodoPanel({ guildId }: { guildId: string }) {
             />
           </label>
           <label>
-            EMBED-FARBE
+            Embed-Farbe
             <MessageColorPicker label="Embed-Farbe" value={settings.color} onChange={color => patch({ color })} />
           </label>
         </section>
@@ -602,7 +602,7 @@ export function TodoPanel({ guildId }: { guildId: string }) {
           </p>
           <div className="ct-todo-send-form">
             <label>
-              TITEL
+              Titel
               <input
                 maxLength={200}
                 value={sendTitle}
@@ -613,7 +613,7 @@ export function TodoPanel({ guildId }: { guildId: string }) {
               />
             </label>
             <label>
-              AUFGABE
+              Aufgabe
               <textarea
                 rows={4}
                 maxLength={1500}
@@ -626,7 +626,7 @@ export function TodoPanel({ guildId }: { guildId: string }) {
               />
             </label>
             <label>
-              ABTEILUNG
+              Abteilung
               <RolePicker
                 guildId={guildId}
                 options={roles}

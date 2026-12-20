@@ -325,14 +325,14 @@ export function ServerStatsPanel({ guildId }: { guildId: string }) {
             <Icon size={18} />
           </span>
           <div>
-            <h3>{title}</h3>
+            <h3 id={"counter-title-" + kind}>{title}</h3>
             <p>{description}</p>
           </div>
           {locked ? (
             <Lock size={16} className="text-neutral-500 mt-1" />
           ) : (
             <Switch
-              aria-label={`${title} aktivieren`}
+              aria-labelledby={"counter-title-" + kind}
               checked={enabled}
               disabled={!data.can_manage_channels || saving}
               onCheckedChange={(checked) =>

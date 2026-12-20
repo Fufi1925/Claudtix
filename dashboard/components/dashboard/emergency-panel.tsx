@@ -83,9 +83,9 @@ export function EmergencyPanel({ guildId }: { guildId: string }) {
               <ShieldCheck className="h-8 w-8 text-emerald-400" />
             )}
             <div>
-              <h3 className="text-xl font-semibold text-white">
+              <h2 className="text-xl font-semibold text-white">
                 {state.active ? "Lockdown is active" : "Normal operation"}
-              </h3>
+              </h2>
               <p className="text-sm text-slate-400 mt-1">
                 {state.active
                   ? `Dangerous permissions removed from ${state.locked_roles.length} roles.`

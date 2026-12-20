@@ -31,11 +31,81 @@ const transferGroups=[{id:'settings.db/settings',label:'Befehle',rows:1,fields:[
 let transferFiles=[],revokedCodes=[];
 const getTransfer=(source)=>{if(source.file_text)source={file:JSON.parse(source.file_text)};if(revokedCodes.includes(source.code)||revokedCodes.includes(source.file?.code)){const error=new Error('Gelöscht');error.status=410;throw error;}return {groups:transferGroups,file:transferFiles[0]}};
 const transferApi={getTransferCatalog:async(_gid,users)=>{if(window.testDelayExport) await new Promise(resolve=>{window.testFinishExport=resolve;});return {groups:transferGroups.filter(group=>users||!group.personal)};},getTransferLibrary:()=>({files:transferFiles}),createTransfer:(_gid,data)=>{const item={id:'a'.repeat(32),code:data.with_code?'CT-SYNTHETIC-CODE':null,label:data.label,created_at:1800000000,bytes:1024};transferFiles=[item];return item;},getTransferFile:(_gid,id)=>({format:'cloudtix-config-v2',id,code:transferFiles[0]?.code,config:{synthetic:true}}),deleteTransfer:(_gid,id)=>{revokedCodes.push(transferFiles.find(file=>file.id===id)?.code);transferFiles=transferFiles.filter(file=>file.id!==id);return {};},resolveTransfer:(_gid,source)=>getTransfer(source),planTransfer:(_gid,data)=>{getTransfer(data.source);return {references:[{id:'555555555555555555',kind:'channels',name:'Support alt',type:0,contexts:['Tickets.channel_id'],target_id:data.auto_ai?'666666666666666666':null,method:data.auto_ai?'ai':'manual'}],targets:{channels:[{id:'666666666666666666',name:'Support neu',type:0}],roles:[]},ai_state:data.auto_ai?'used':'not_requested',notice:''}},applyTransfer:(_gid,data)=>{getTransfer(data.source);return {rows_written:1,databases_written:1,errors:[]}}};
-const known={...transferApi,setAntiNukeThreshold:(_id,key,value)=>{if(window.testThresholdFail)throw Error('Synthetic threshold failure');if(key!=='chdl')throw Error('Wrong protection area');antiThreshold={...value};return {result:'Schwelle gespeichert.'}},getGuildOwnership:()=>ownership,transferGuildOwnership:(_gid,id,version)=>{if(version!==ownership.version)throw Error("Stale version");ownership={...ownership,owner:{id,name:"Neuer Inhaber"},version:version+1};return {...ownership,dm_sent:false}},searchMembers:()=>({members:[]}),listGuilds:()=>[guild],getAntiNuke:anti,updateAntiNuke:(_id,patch)=>{antiEnabled=patch.status;return anti()},setAntiNukeModule:(_id,_key,next)=>{if(window.testAntiFail)throw new Error('Synthetic save failure');antiAreaEnabled=next;return anti()},backupList:backups,backupRestore:(_guild,id,options)=>{backupResult={kennung:id,bericht:{erstellt:{rollen:1,kategorien:1,kanaele:1},aufgefrischt:{rollen:1,kanaele:2},fehler:[]}};return {status:'gestartet'}},getGuildDetails:()=>guild,getAdminConfig:()=>({maintenance_mode:false,global_notification:null}),getOwnAccess:()=>({user_id:'${uid}',is_owner:false,is_configured_owner:typeof window!=='undefined'&&localStorage.getItem('testConfiguredOwner')==='yes',roles:[]}),getMyPremium:()=>({premium:{premium:false}}),getBotSettings:()=>({settings:[]}),getDashboardAiAccess:()=>({allowed:false}),getCustomBot:()=>({allowed:false}),getGuildModuleStates:()=>({modules:{music:true,absences:true,automod:false}}),getGuildModuleState:()=>({enabled:moduleEnabled}),setGuildModuleState:(_id,_key,next)=>{moduleEnabled=next;return {enabled:next}},getBotStatus:()=>({latency:42}),getGuildBehaviour:behavior,updateGuildBehaviour:(_id,patch)=>{value=patch.test_setting;return behavior()},updatePrefix:()=>({}),getServerPremium:()=>({active:false}),getModuleStatus:()=>({prefix:'?',active_count:8,total_count:32,completion:25,modules:[{key:'tickets',configured:true,enabled:true,label:'Tickets',entries:12,path:'tickets'}],guild:{...guild,category_count:5,bot_joined_at:1795000000,bot_count:3,boost_level:0,boost_count:0,verification_level:'medium',created_at:1700000000}}),getGuildActivity:(_id,days)=>{const mode=typeof window==='undefined'?'normal':window.testActivityMode;if(mode==='error')throw new Error('Synthetic activity unavailable');const daily=Array.from({length:days},(_,i)=>mode==='empty'?0:mode==='gap'&&i===2?null:4+i%8);const total=daily.reduce((sum,v)=>sum+(v||0),0),messages=Math.round(total*.72);return {days:Array.from({length:days},(_,i)=>new Date(Date.UTC(2026,9,1+i)).toISOString().slice(0,10)),daily,total,types:total?[{label:'Nachrichten',count:messages},{label:'Befehle',count:total-messages}]:[],commands:total?[{command:'help',uses:17}]:[],complete:true}},getGuildSupportCases:()=>({pending_count:0}),getAbsences:absence,updateAbsences:(_id,patch)=>{absenceSettings={...absenceSettings,...patch};return absence()},getComposeEmojis:()=>({emojis:[]})};
+const queue={
+  enabled:true, module_enabled:true, room_name:"Support", channel_id:"501",
+  voice_channels:[{id:"501",name:"Support",can_join:true,can_speak:true},{id:"502",name:"Wartebereich",can_join:true,can_speak:true}],
+  notify_channel_id:"500", text_channels:[{id:"500",name:"allgemein",can_send:true}],
+  categories:[{id:"800",name:"Support"}], roles:Array.from({length:10},(_,i)=>({id:String(600+i),name:"Team "+i})),
+  schedule_enabled:true, opening_hours:{"0":[{start:"08:00",end:"18:00"}]}, timezone:"Europe/Berlin",
+  opening:{is_open:true},runtime:{state:"idle",dependencies_ready:true},waiting:[],audio:{},premium:true,banner_customizable:true
+};
+const notifySettings={
+  user_dm_enabled:false,staff_dm_enabled:false,user_delay:300,staff_delay:300,
+  user_cooldown:3600,staff_cooldown:3600,quiet_enabled:false,quiet_start:22,quiet_end:8
+};
+const editorApi={
+  getTicketNotify:()=>({settings:structuredClone(notifySettings),pending:{user:1,staff:0}}),
+  saveTicketNotify:async(_id,change)=>{
+    if(window.pauseReminder)await new Promise(resolve=>{window.resumeReminder=resolve});
+    if(window.failReminder)throw Error('Synthetic reminder failure');
+    return {settings:structuredClone(Object.assign(notifySettings,change))};
+  },
+  getCustomCommands:()=>({commands:[],premium:false,limit:3}),
+  getInvites:()=>{
+    if(window.failInvites)throw Error('Synthetic invite refresh failure');
+    return {data:Array.from({length:20},(_,i)=>({user_id:String(1000+i)+'123456789012345',total:120024-i,left:100,fake:25,rejoin:3}))};
+  },
+  getAutoReact:()=>({triggers:[{trigger:'Legacy',emojis:'✋'}]}),
+  updateAutoReact:()=>({status:'success'}),
+  planDashboardAi:()=>{
+    if(window.failPlanning)throw Error('Anfrage vorübergehend nicht möglich.');
+    return {plan_id:'synthetic-plan',reply:'Prüfe die Änderung.',expires_in:300,
+      operations:window.testProposal || [{type:'set_module',module:'antinuke',enabled:true}]};
+  },
+  applyDashboardAi:()=>({applied:window.testProposal || [{type:'set_module',module:'antinuke',enabled:true}],count:window.testProposal?.length || 1}),
+  executeDashboardAiCall:()=>({}),
+  discordControl:()=>({
+    channels:[{id:'333333333333333333',name:'kontrollen'}],
+    roles:[{id:'444444444444444444',name:'Prüfteam'}],
+    settings:{enabled:false,channel_id:null,team_role_ids:[],sticky_title:'',sticky_text:'',
+      review_title:'',review_text:'',reaction_emoji_id:null},emojis:[],warning:''
+  }),
+  saveDiscordControl:(_,settings)=>{
+    if (window.failReviewSave) throw Error('Speichern vorübergehend nicht möglich.');
+    return {...editorApi.discordControl(),settings};
+  },
+  getRoles:()=>{
+    if(window.failRoles)throw Error('Synthetic role lookup failure');
+    return Array.from({length:12},(_,i)=>({id:String(i+901),name:'Rolle '+(i+1),position:12-i,color:0}));
+  }
+};
+const queueApi={
+  supportQueue:()=>structuredClone(queue),
+  supportQueueSave:(_id,settings)=>structuredClone(Object.assign(queue,settings)),
+  operationsState:()=>({actor_id:guild.owner_id,can_manage:true,manager:true,packages:[],members:{},specialties:[],appointment:[],bookings:[]})
+};
+const known={...editorApi,...queueApi,...transferApi,setAntiNukeThreshold:(_id,key,value)=>{if(window.testThresholdFail)throw Error('Synthetic threshold failure');if(key!=='chdl')throw Error('Wrong protection area');antiThreshold={...value};return {result:'Schwelle gespeichert.'}},getGuildOwnership:()=>ownership,transferGuildOwnership:(_gid,id,version)=>{if(version!==ownership.version)throw Error("Stale version");ownership={...ownership,owner:{id,name:"Neuer Inhaber"},version:version+1};return {...ownership,dm_sent:false}},searchMembers:()=>({members:[]}),listGuilds:()=>[guild],getAntiNuke:anti,updateAntiNuke:(_id,patch)=>{antiEnabled=patch.status;return anti()},setAntiNukeModule:(_id,_key,next)=>{if(window.testAntiFail)throw new Error('Synthetic save failure');antiAreaEnabled=next;return anti()},backupList:backups,backupRestore:(_guild,id,options)=>{backupResult={kennung:id,bericht:{erstellt:{rollen:1,kategorien:1,kanaele:1},aufgefrischt:{rollen:1,kanaele:2},fehler:[]}};return {status:'gestartet'}},getGuildDetails:()=>guild,getAdminConfig:()=>({maintenance_mode:false,global_notification:null}),getOwnAccess:()=>({user_id:'${uid}',is_owner:false,is_configured_owner:typeof window!=='undefined'&&localStorage.getItem('testConfiguredOwner')==='yes',roles:[]}),getMyPremium:()=>({premium:{premium:false}}),getBotSettings:()=>({settings:[]}),getDashboardAiAccess:()=>({allowed:typeof window!=='undefined'&&window.location.pathname.endsWith('/ai'),key_configured:true}),getCustomBot:()=>({allowed:false}),getGuildModuleStates:()=>({modules:{music:true,absences:true,automod:false}}),getGuildModuleState:()=>({enabled:moduleEnabled}),setGuildModuleState:(_id,_key,next)=>{moduleEnabled=next;return {enabled:next}},getBotStatus:()=>({latency:42}),getGuildBehaviour:behavior,updateGuildBehaviour:(_id,patch)=>{value=patch.test_setting;return behavior()},updatePrefix:()=>({}),getServerPremium:()=>({active:false}),getModuleStatus:()=>({prefix:'?',active_count:8,total_count:32,completion:25,modules:[{key:'tickets',configured:true,enabled:true,label:'Tickets',entries:12,path:'tickets'}],guild:{...guild,category_count:5,bot_joined_at:1795000000,bot_count:3,boost_level:0,boost_count:0,verification_level:'medium',created_at:1700000000}}),getGuildActivity:(_id,days)=>{const mode=typeof window==='undefined'?'normal':window.testActivityMode;if(mode==='error')throw new Error('Synthetic activity unavailable');const daily=Array.from({length:days},(_,i)=>mode==='empty'?0:mode==='gap'&&i===2?null:4+i%8);const total=daily.reduce((sum,v)=>sum+(v||0),0),messages=Math.round(total*.72);return {days:Array.from({length:days},(_,i)=>new Date(Date.UTC(2026,9,1+i)).toISOString().slice(0,10)),daily,total,types:total?[{label:'Nachrichten',count:messages},{label:'Befehle',count:total-messages}]:[],commands:total?[{command:'help',uses:17}]:[],complete:true}},getGuildSupportCases:()=>({pending_count:0}),getAbsences:absence,updateAbsences:(_id,patch)=>{absenceSettings={...absenceSettings,...patch};return absence()},getComposeEmojis:()=>({emojis:[]})};
 export const api=new Proxy(known,{get(target,key){if(key==='then')return undefined;return async(...args)=>{if(typeof window!=='undefined'){(window as any).testCalls??=[];(window as any).testCalls.push({method:key,args})}return key in target?target[key](...args):{};};}});
 `);
 fs.writeFileSync(path.join(fixture, 'app/[[...route]]/page.tsx'), `'use client';
-import {usePathname} from 'next/navigation';import {useMemo} from 'react';
+import {usePathname} from 'next/navigation';import {useMemo,useState} from 'react';
+import {FleetDialog} from '@/components/dashboard/fleet-dialog';
+function SharedDialog(){
+ const [open,setOpen]=useState(false);
+ return <><button onClick={()=>setOpen(true)}>Prüfdialog öffnen</button>{open &&
+   <FleetDialog onClose={()=>setOpen(false)} labelledBy="overlay-check">
+     <h2 id="overlay-check">Dialogtest</h2>
+     <button onClick={()=>setOpen(false)}>Schließen</button>
+   </FleetDialog>}</>;
+}
+import {DiscordControlPanel} from '@/components/dashboard/discord-control-panel';
+import {TicketNotifyPanel} from '@/components/dashboard/ticket-notify-panel';
+import {CustomCommandsPanel} from '@/components/dashboard/custom-commands-panel';
+import InvitePage from '@/app/dashboard/guild/[guildId]/invites/page';
+import DashboardAiPage from '@/app/dashboard/guild/[guildId]/ai/page';
+import AutoReactPage from '@/app/dashboard/guild/[guildId]/autoreact/page';
+import {AutoRoleForm} from '@/components/dashboard/autorole-form';
+import {SupportQueuePanel} from '@/components/dashboard/support-queue-panel';
 import {OwnershipTransferPanel} from '@/components/dashboard/ownership-transfer-panel';
 import Layout from '@/app/dashboard/layout';import Overview from '@/app/dashboard/guild/[guildId]/page';
 import {GuildModuleStatus} from '@/components/dashboard/guild-module-status';import {GuildTabFrame} from '@/components/dashboard/guild-tab-frame';import {GuildHeader} from '@/components/dashboard/guild-header';
@@ -45,9 +115,9 @@ const guild={id:'${gid}',name:'CloudTIX Testgemeinschaft',icon:null,owner_id:'${
 export default function Page(){const route=usePathname();const id=route.split('/')[3]||'${gid}';const params=useMemo(()=>Promise.resolve({guildId:id}),[id]);
 if(route==='/dashboard/transfer')return <Layout><OwnershipTransferPanel/></Layout>;
 if(route==='/public-check')return <div id="public-sample"><h1>Öffentliche Seite</h1><button>Öffentliche Aktion</button></div>;
-if(route==='/dashboard/admin')return <Layout><DashboardTabFrame title="Administration" description="Unveränderte Testseite"><button>Admin-Aktion</button></DashboardTabFrame></Layout>;
+if(route==='/dashboard/admin')return <Layout><DashboardTabFrame title="Administration" description="Unveränderte Testseite"><button>Admin-Aktion</button><SharedDialog/></DashboardTabFrame></Layout>;
 if(route==='/dashboard/guilds')return <Layout><DashboardTabFrame title="Deine Server" description="Wähle einen Server"><GuildGrid connected={[{...guild,hasBot:true,owner:true,memberCount:428}]} missing={[{id:'444444444444444444',name:'Zweite Community',icon:null,hasBot:false,owner:true,memberCount:76}]} inviteUrl="https://discord.com/oauth2/authorize?client_id=1"/></DashboardTabFrame></Layout>;
-return <Layout><GuildHeader guild={guild} isOwner/><div style={{marginTop:24}}><GuildModuleStatus guildId={id} initialStates={{verification:true}}><GuildTabFrame guildId={id}>{route.endsWith('/transfer')?<OwnershipTransferPanel guildId={id}/>:route.endsWith('/antinuke')?<AntiNukePanel guildId={id}/>:route.endsWith('/backup')?<BackupPanel guildId={id}/>:route.endsWith('/verification/pull')?<p data-module-check>Freigeschaltete Testkonfiguration</p>:route.endsWith('/settings')?<GuildSettingsForm guildId={id} prefix="?" channels={[]} roles={[]}/>:route.endsWith('/absences')?<AbsencesPanel guildId={id}/>:<Overview params={params}/>}</GuildTabFrame></GuildModuleStatus></div></Layout>}
+return <Layout><GuildHeader guild={guild} isOwner/><div style={{marginTop:24}}><GuildModuleStatus guildId={id} initialStates={{verification:true}}><GuildTabFrame guildId={id}>{route.endsWith('/ai')?<DashboardAiPage params={params}/>:route.endsWith('/discord-control')?<DiscordControlPanel guildId={id}/>:route.endsWith('/invites')?<InvitePage params={params}/>:route.endsWith('/autoreact')?<AutoReactPage params={params}/>:route.endsWith('/design')?<SharedDialog/>:route.endsWith('/autorole')?<AutoRoleForm initialConfig={{humans:[],bots:[]}} guildId={id} roles={[]}/>:route.endsWith('/tickets')?<TicketNotifyPanel guildId={id}/>:route.endsWith('/custom-commands')?<CustomCommandsPanel guildId={id} prefix=">"/>:route.endsWith('/supportqueue')?<SupportQueuePanel key={id} guildId={id}/>:route.endsWith('/transfer')?<OwnershipTransferPanel guildId={id}/>:route.endsWith('/antinuke')?<AntiNukePanel guildId={id}/>:route.endsWith('/backup')?<BackupPanel guildId={id}/>:route.endsWith('/verification/pull')?<p data-module-check>Freigeschaltete Testkonfiguration</p>:route.endsWith('/settings')?<GuildSettingsForm guildId={id} prefix="?" channels={[]} roles={[]}/>:route.endsWith('/absences')?<AbsencesPanel guildId={id}/>:<Overview params={params}/>}</GuildTabFrame></GuildModuleStatus></div></Layout>}
 `);
 let browser, server, log = '';
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
@@ -71,7 +141,7 @@ const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
   await page.goto(base + '/dashboard/guild/' + gid); await page.locator('.cloudtix-workspace-stat').first().waitFor();
   assert.equal(await page.getByRole('link',{name:'Übertragung',exact:true}).count(),0,'ordinary users see no transfer navigation');
   const typography = await page.locator('#dashboard-tab-title').evaluate(e => ({ size: parseFloat(getComputedStyle(e).fontSize), weight: getComputedStyle(e).fontWeight, text: e.textContent }));
-  assert(typography.size <= 40, JSON.stringify(typography)); assert.equal(typography.weight, '450'); assert.equal(typography.text, 'Serverübersicht');
+  assert(typography.size <= 40, JSON.stringify(typography)); assert.equal(typography.weight, '600'); assert.equal(typography.text, 'Serverübersicht');
   const chart = page.locator('.ct-overview-activity svg[role="img"]'); await chart.waitFor();
   const mainWidth = await page.locator('.ct-overview-activity > section').first().evaluate(e => e.getBoundingClientRect().width);
   const secondaryWidth = await page.locator('.ct-overview-activity > section').last().evaluate(e => e.getBoundingClientRect().width);
@@ -277,7 +347,10 @@ const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
   const transferCall=await page.evaluate(()=>window.testCalls.find(c=>c.method==='transferGuildOwnership'));
   assert.deepEqual(transferCall.args,[gid,'333333333333333333',0]);
   await page.getByText('Zuständigkeit übertragen. Discord konnte die DM nicht zustellen.',{exact:true}).waitFor();
-  await page.goto(base+'/dashboard/transfer');await page.getByRole('combobox',{name:'Server',exact:true}).selectOption(gid);
+  await page.goto(base+'/dashboard/transfer');const serverChoice=page.getByRole('combobox',{name:'Server',exact:true});
+  await serverChoice.click();
+  await page.getByRole('option',{name:'CloudTIX Testgemeinschaft',exact:true}).click();
+  assert.equal(await serverChoice.getAttribute('aria-expanded'), 'false');
   await page.getByText('Aktueller CloudTIX-Inhaber',{exact:true}).waitFor();
   assert.equal(await page.getByRole('link',{name:'Übertragung',exact:true}).getAttribute('href'),'/dashboard/transfer');
   await page.evaluate(()=>localStorage.removeItem('testConfiguredOwner'));
@@ -322,7 +395,12 @@ const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
   const applyCall=await page.evaluate(()=>window.testCalls.find(call=>call.method==='applyTransfer'));assert.deepEqual(applyCall.args[1].mapping,{'555555555555555555':'666666666666666666'});
   await transferDialog.getByRole('button',{name:'Verstanden',exact:true}).click();
   await page.getByRole('button',{name:'Importieren',exact:true}).click();
-  await transferDialog.getByLabel('Exportdatei auswählen', {exact:true}).setInputFiles({name:'synthetic.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({format:'cloudtix-config-v2',code:'CT-SYNTHETIC-CODE'}))});
+  const transferFile = transferDialog.getByLabel('Exportdatei auswählen', {exact:true});
+  await transferFile.focus();
+  assert.ok(await transferFile.evaluate(input => input.offsetWidth <= 1 &&
+    document.activeElement === input && parseFloat(getComputedStyle(input.closest('label')).outlineWidth) >= 2),
+    'file selection uses a custom field with a visible keyboard focus ring');
+  await transferFile.setInputFiles({name:'synthetic.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({format:'cloudtix-config-v2',code:'CT-SYNTHETIC-CODE'}))});
   await transferDialog.getByRole('heading',{name:'Einstellungen übernehmen',exact:true}).waitFor();
   await transferDialog.getByRole('button',{name:'Zuordnung prüfen',exact:true}).click();
   await transferDialog.getByRole('heading',{name:'Zuordnung prüfen',exact:true}).waitFor();
@@ -341,6 +419,19 @@ const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
   await page.goto(base + '/dashboard/admin'); await page.locator('#dashboard-tab-title').waitFor();
   assert.equal(await page.locator('[data-user-dashboard="true"]').count(), 0);
   const adminSize = await page.locator('#dashboard-tab-title').evaluate(e => parseFloat(getComputedStyle(e).fontSize)); assert(adminSize > 36);
+  // The same portal is rendered for both areas, attached to document.body.
+  for(const user of [false,true]){
+    if(user)await page.goto(base+'/dashboard/guild/'+gid+'/design');
+    const opener=page.getByRole('button',{name:'Prüfdialog öffnen'});
+    await opener.click();
+    const dialog=page.getByRole('dialog',{name:'Dialogtest'});
+    await dialog.waitFor();
+    assert.equal(await dialog.evaluate(el=>!!el.closest('[data-user-overlay="true"].ct-user-dashboard')),user);
+    if(user)assert(await dialog.getByRole('button').evaluate(el=>el.offsetHeight>=44));
+    await page.keyboard.press('Escape');
+    await dialog.waitFor({state:'detached'});
+    await page.waitForFunction(()=>document.activeElement?.textContent==='Prüfdialog öffnen');
+  }
   await page.goto(base + '/public-check'); assert.equal(await page.locator('[data-user-dashboard="true"]').count(), 0);
   assert.equal(await page.locator('.ct-user-dashboard').count(), 0);
   // A small viewport is a functional overflow check; no screenshots are taken.
@@ -355,6 +446,286 @@ const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
   const modalBounds=await page.getByRole('dialog').boundingBox();assert(modalBounds.x>=0&&modalBounds.x+modalBounds.width<=390,'mobile dialog stays in viewport');
   assert.equal(await page.evaluate(()=>document.body.style.overflow),'hidden');
   await page.keyboard.press('Escape');assert.equal(await page.getByRole('dialog').count(),0);
+  // One queue draft spans six sections. No production writes, screenshots or native dialogs.
+  await page.goto(base+'/dashboard/guild/'+gid+'/supportqueue');
+  const queueTab = id => page.locator('#support-tab-'+id);
+  const queuePanel = page.locator('[id^="support-panel-"][role="tabpanel"]:visible');
+  const picker = page.locator('[data-popover-layer]:visible');
+  const room = page.locator('#support-room-name');
+  await room.waitFor();
+  await page.emulateMedia({reducedMotion:'no-preference'});
+  assert.equal(await queuePanel.evaluate(el=>getComputedStyle(el).animationName),'ct-user-arrive');
+  await page.emulateMedia({reducedMotion:'reduce'});
+  assert.equal(await queuePanel.evaluate(el=>getComputedStyle(el).animationName),'none');
+  await room.fill('Empfang');
+  await page.locator('#support-voice').focus();
+  await page.keyboard.press('ArrowDown');
+  await picker.waitFor();
+  assert.equal(await picker.getAttribute('data-user-dashboard'),'true');
+  await page.keyboard.press('End');
+  await page.keyboard.press('Enter');
+  await queueTab('setup').focus();
+  await page.keyboard.press('ArrowRight');
+  await page.locator('#support-role').click();
+  await picker.getByRole('combobox').fill('Team 8');
+  await page.keyboard.press('Enter');
+  await queueTab('hours').click();
+  const clock = queuePanel.locator('[data-date-picker] button').nth(1);
+  await clock.click();
+  const timeFields=picker.getByRole('spinbutton');
+  await timeFields.first().fill('24');
+  assert(await timeFields.last().isDisabled());
+  await picker.getByRole('button',{name:'Übernehmen',exact:true}).click();
+  assert.match(await clock.innerText(),/24:00/);
+  await queuePanel.getByRole('button',{name:/Mo–Fr/}).click();
+  await confirmation.waitFor();
+  await page.keyboard.press('Escape');
+  assert.match(await clock.innerText(),/24:00/);
+  await queueTab('appointments').click();
+  const appointment=queuePanel.locator('form').filter({has:page.locator('[name="start"]')}).first();
+  const date=appointment.locator('[data-date-picker] button').first();
+  await appointment.locator('[name="title"]').fill('Beratung');
+  await appointment.locator('button[type="submit"]').click();
+  await picker.getByRole('alert').waitFor();
+  assert.equal(await date.getAttribute('aria-invalid'),'true');
+  await date.click();
+  await picker.getByRole('dialog').waitFor();
+  await page.keyboard.press('PageDown');
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('Enter');
+  await timeFields.first().fill('13');
+  await timeFields.last().fill('42');
+  await picker.getByRole('button',{name:'Übernehmen',exact:true}).click();
+  assert.match(await appointment.evaluate(form=>new FormData(form).get('start')),/^\d{4}-\d{2}-\d{2}T13:42$/);
+  for (const id of ['audio','live','setup']) {
+    await queueTab(id).click();
+    assert(await page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth+1));
+  }
+  assert.equal(await room.inputValue(),'Empfang');
+  assert.equal(await page.locator('main :is(select,input[type="time"],input[type="date"],input[type="datetime-local"]):visible').count(),0);
+  await page.locator('[data-dashboard-save-bar] button').last().click();
+  await page.waitForFunction(()=>window.testCalls.some(call=>call.method==='supportQueueSave'));
+  const savedQueue=await page.evaluate(()=>window.testCalls.find(call=>call.method==='supportQueueSave').args[1]);
+  assert.equal(savedQueue.staff_role_id,'608');
+  assert.equal(savedQueue.channel_id,'502');
+  assert.equal(savedQueue.room_name,'Empfang');
+  assert.equal(savedQueue.opening_hours[0][0].end,'24:00');
+  await queueTab('appointments').click();
+  assert.match(await date.innerText(),/13:42/);
+
+  // Selecting several roles must not remount the field or lose keyboard focus.
+  await page.goto(base+'/dashboard/guild/'+gid+'/autorole');
+  const roleSelect=page.getByRole('combobox',{name:'Mitgliederrollen auswählen',exact:true});
+  await roleSelect.focus();
+  await page.keyboard.press('ArrowDown');
+  const roleMenu=page.locator('.ct-choice-popup');
+  const searchRoles=roleMenu.locator('input');
+  await searchRoles.waitFor();
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('Enter');
+  const selectedRoles=page.locator('main .ct-choice-tags button');
+  await selectedRoles.nth(1).waitFor();
+  assert.equal(await selectedRoles.count(),2);
+  assert(await searchRoles.evaluate(el=>document.activeElement===el));
+  await page.keyboard.press('Escape');
+  assert(await roleSelect.evaluate(el=>document.activeElement===el));
+  await page.evaluate(()=>window.failRoles=true);
+  await roleSelect.click();
+  await roleMenu.getByRole('alert').waitFor();
+  await page.evaluate(()=>window.failRoles=false);
+  await roleMenu.getByRole('button',{name:'Erneut laden',exact:true}).click();
+  await roleMenu.getByRole('option').first().waitFor();
+  assert(await searchRoles.evaluate(el=>document.activeElement===el));
+  await searchRoles.fill('Rolle 12');
+  await page.keyboard.press('Enter');
+  await selectedRoles.nth(2).waitFor();
+  await page.keyboard.press('Escape');
+  for(let i=0;i<3;i++)await selectedRoles.first().click();
+  assert.equal(await selectedRoles.count(),0);
+
+  // Large counts, long IDs and existing reactions need populated mobile tests.
+  await page.setViewportSize({width:320,height:760});
+  await page.goto(base+'/dashboard/guild/'+gid+'/invites');
+  const ranking=page.locator('section[aria-labelledby="invite-ranking"]');
+  await ranking.getByRole('listitem').nth(19).waitFor();
+  assert(await ranking.evaluate(el=>[el,...el.querySelectorAll('li,dd,dt')].every(row=>row.scrollWidth<=row.clientWidth+1)));
+  await page.evaluate(()=>window.failInvites=true);
+  await page.getByRole('button',{name:'Bestenliste aktualisieren',exact:true}).click();
+  await page.getByText('Aktualisierung fehlgeschlagen. Du siehst den letzten Stand.').waitFor();
+  assert.equal(await ranking.getByRole('listitem').count(),20);
+  await page.goto(base+'/dashboard/guild/'+gid+'/autoreact');
+  const triggers=page.locator('main input[id^="trigger-word-"]');
+  const reactionSave=page.locator('#autoreact-save-bar');
+  await page.getByRole('button',{name:'Reaktion hinzufügen',exact:true}).click();
+  await triggers.nth(1).waitFor();
+  await reactionSave.getByRole('button',{name:/Speichern/i}).last().click();
+  await page.getByText('Gib ein Wort und mindestens ein Emoji ein.').waitFor();
+  assert(await triggers.nth(1).evaluate(el=>document.activeElement===el));
+  assert.equal(await page.evaluate(()=>window.testCalls.filter(c=>c.method==='updateAutoReact').length),0);
+  await triggers.nth(1).fill('Moin');
+  const secondEmojis=page.locator('main input[id^="trigger-emoji-"]').nth(1);
+  await secondEmojis.fill(Array(11).fill('⭐').join(' '));
+  await reactionSave.getByRole('button',{name:/Speichern/i}).last().click();
+  await page.getByText('Verwende höchstens zehn Emojis.').waitFor();
+  assert(await secondEmojis.evaluate(el=>document.activeElement===el && el.getAttribute('aria-invalid')==='true'));
+  await secondEmojis.fill('⭐');
+  await page.getByRole('button',{name:'Reaktion hinzufügen',exact:true}).click();
+  await triggers.nth(2).fill('MOIN');
+  await page.locator('main input[id^="trigger-emoji-"]').nth(2).fill('✨');
+  await reactionSave.getByRole('button',{name:/Speichern/i}).last().click();
+  await page.getByText('Reaktion 2 verwendet dieses Wort bereits.').waitFor();
+  assert.equal(await page.evaluate(()=>window.testCalls.filter(c=>c.method==='updateAutoReact').length),0);
+  await page.getByRole('button',{name:'Reaktion 3 entfernen',exact:true}).click();
+  await reactionSave.getByRole('button',{name:/Speichern/i}).last().click();
+  await page.waitForFunction(()=>window.testCalls.some(c=>c.method==='updateAutoReact'));
+  assert.deepEqual(await page.evaluate(()=>window.testCalls.find(c=>c.method==='updateAutoReact').args[1].triggers),[
+    {trigger:'Legacy',emojis:'✋'},{trigger:'moin',emojis:'⭐'}
+  ]);
+  await page.getByRole('button',{name:'Reaktion 1 entfernen',exact:true}).click();
+  await reactionSave.getByRole('button',{name:'Verwerfen',exact:true}).click();
+  assert.equal(await triggers.count(),2);
+
+  // Editing or discarding in the inline forms never sends a write. The
+  // focused notice explains a blocked navigation and failures keep all inputs.
+  await page.goto(base+'/dashboard/guild/'+gid+'/discord-control');
+  const reviewForm=page.locator('main form').filter({hasText:'Kanal und Team'});
+  const stickyText=reviewForm.getByRole('textbox',{name:'Text der Sticky-Nachricht',exact:true});
+  const saveReview=reviewForm.getByRole('button',{name:'Einstellungen speichern',exact:true});
+  const discardReview=reviewForm.getByRole('button',{name:'Verwerfen',exact:true});
+  const reviewWrites=()=>page.evaluate(()=>window.testCalls.filter(c=>c.method==='saveDiscordControl').map(c=>c.args[1]));
+  await stickyText.fill('Entwurf');
+  const otherTab=page.locator('a[href$="/settings"]').first();
+  assert(await otherTab.evaluate(el=>!el.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true}))));
+  assert(await reviewForm.getByRole('status').evaluate(el=>el===document.activeElement));
+  await page.keyboard.press('Tab');
+  assert(await saveReview.evaluate(el=>el===document.activeElement));
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('Enter');
+  await discardReview.waitFor({state:'detached'});
+  assert.equal(await stickyText.inputValue(),'');
+  await reviewForm.getByLabel('Discord Kontrolle aktivieren').click();
+  assert(await saveReview.isDisabled());
+  const reviewMenus=reviewForm.getByRole('combobox');
+  await reviewMenus.nth(0).click();
+  await page.getByRole('option',{name:'#kontrollen'}).click();
+  await reviewMenus.nth(1).click();
+  await page.getByRole('option',{name:'Prüfteam'}).click();
+  await stickyText.fill('Schreib deinen Namen in diesen Kanal.');
+  assert.deepEqual(await reviewWrites(),[]);
+  await page.evaluate(()=>window.failReviewSave=true);
+  await saveReview.click();
+  await reviewForm.getByRole('alert').waitFor();
+  assert.equal(await stickyText.inputValue(),'Schreib deinen Namen in diesen Kanal.');
+  assert(await discardReview.isEnabled());
+  await page.evaluate(()=>window.failReviewSave=false);
+  await saveReview.click();
+  await discardReview.waitFor({state:'detached'});
+  const attempts=await reviewWrites();
+  assert.equal(attempts.length,2);
+  assert.deepEqual(attempts[0],attempts[1]);
+  assert.deepEqual(attempts[1].team_role_ids,['444444444444444444']);
+  assert.equal(attempts[1].channel_id,'333333333333333333');
+
+  // A suggestion only fills the input. Applying a proposal is an explicit
+  // second action beside the preview, never a consequence of sending a prompt.
+  await page.goto(base+'/dashboard/guild/'+gid+'/ai');
+  const assistantField=page.getByRole('textbox',{name:'Nachricht an die Dashboard-KI'});
+  const assistantSend=page.locator('main form').getByRole('button',{name:'Nachricht senden',exact:true});
+  const suggestion=page.getByRole('button',{name:'Aktiviere Anti-Nuke.',exact:true});
+  const aiCalls=key=>page.evaluate(key=>window.testCalls.filter(c=>c.method===key).map(c=>c.args),key);
+  await suggestion.click();
+  assert.equal(await assistantField.inputValue(),'Aktiviere Anti-Nuke.');
+  assert.deepEqual(await aiCalls('planDashboardAi'),[]);
+  await page.evaluate(()=>window.failPlanning=true);
+  await assistantSend.click();
+  await page.getByText('Anfrage vorübergehend nicht möglich.',{exact:true}).waitFor();
+  assert.equal(await assistantField.inputValue(),'Aktiviere Anti-Nuke.');
+  await page.evaluate(()=>window.failPlanning=false);
+  await assistantField.press('Enter');
+  const proposal=page.locator('main section[aria-labelledby="proposal-title"]');
+  await proposal.getByText('Anti-Nuke aktivieren',{exact:true}).waitFor();
+  await proposal.getByRole('button',{name:'Verwerfen'}).click();
+  assert.deepEqual(await aiCalls('applyDashboardAi'),[]);
+  await assistantField.fill('Anti-Nuke einrichten.');
+  await assistantSend.click();
+  await proposal.getByRole('button',{name:'Änderungen anwenden'}).click();
+  await proposal.waitFor({state:'detached'});
+  assert.deepEqual(await aiCalls('applyDashboardAi'),[[gid,'synthetic-plan']]);
+  await page.evaluate(id=>window.testProposal=[
+    {type:'dashboard_api',method:'PATCH',path:'supportqueue/'+id,body:{volume:42,enabled:true,extra:'not-for-display'}},
+    {type:'dashboard_api',method:'DELETE',path:'tickets/'+id+'/panel/1'},
+  ],gid);
+  await assistantField.fill('Warteraum anpassen und ein altes Panel löschen.');
+  await assistantSend.click();
+  await proposal.getByText('Lautstärke',{exact:true}).waitFor();
+  assert.equal(await proposal.getByText('42',{exact:true}).count(),1);
+  assert(!(await proposal.innerText()).includes('not-for-display'));
+  await proposal.getByRole('button',{name:'Änderungen anwenden'}).click();
+  await confirmation.getByRole('button',{name:'Abbrechen',exact:true}).click();
+  assert.equal((await aiCalls('applyDashboardAi')).length,1);
+  assert.deepEqual(await aiCalls('executeDashboardAiCall'),[]);
+  await proposal.getByRole('button',{name:'Änderungen anwenden'}).click();
+  await confirmation.getByRole('button',{name:'Löschen und anwenden'}).click();
+  await proposal.waitFor({state:'detached'});
+  assert.deepEqual((await aiCalls('executeDashboardAiCall')).map(([call])=>call.method),['PATCH','DELETE']);
+  assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+
+  // The reminders endpoint accepts partial values in seconds. A slow write
+  // must not eat the following switch click or a second digit on mobile.
+  await page.setViewportSize({width:320,height:760});
+  await page.goto(base+'/dashboard/guild/'+gid+'/tickets');
+  const creator=page.getByRole('switch',{name:'Ersteller erinnern'});
+  const staff=page.getByRole('switch',{name:'Team erinnern'});
+  const delay=page.getByRole('textbox',{name:/Wartezeit/}).first();
+  const writes=()=>page.evaluate(()=>window.testCalls.filter(call=>call.method==='saveTicketNotify').map(call=>call.args[1]));
+  await creator.click();
+  await page.evaluate(()=>window.pauseReminder=true);
+  await delay.focus();await delay.press('ControlOrMeta+a');await delay.pressSequentially('123');
+  assert.deepEqual(await writes(),[{user_dm_enabled:true}]);
+  await staff.click();
+  await page.waitForFunction(()=>window.resumeReminder);
+  assert.deepEqual(await writes(),[{user_dm_enabled:true},{user_delay:7380}]);
+  await page.evaluate(()=>{window.pauseReminder=false;window.resumeReminder()});
+  await page.waitForFunction(()=>window.testCalls.some(call=>call.method==='saveTicketNotify'&&call.args[1].staff_dm_enabled));
+  assert.equal(await delay.inputValue(),'123');
+  await delay.fill('0,5');await delay.press('Enter');
+  await page.waitForFunction(()=>window.testCalls.some(call=>call.method==='saveTicketNotify'&&call.args[1].user_delay===30));
+  await page.evaluate(()=>window.failReminder=true);
+  await delay.fill('10');await delay.press('Enter');
+  await page.waitForFunction(()=>window.testCalls.some(call=>call.method==='saveTicketNotify'&&call.args[1].user_delay===600));
+  await page.waitForFunction(()=>document.querySelector('main input[inputmode="decimal"]')?.value==='0,5');
+  assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+
+  // Escape returns to the action that opened a custom editor. Arrow keys
+  // browse the sections without discarding changes or triggering a save.
+  await page.goto(base+'/dashboard/guild/'+gid+'/custom-commands');
+  await page.getByRole('button',{name:'Befehl erstellen',exact:true}).first().click();
+  const addStep=page.getByRole('button',{name:/Schritt hinzufügen/}).first();
+  const actionsDialog=page.locator('dialog.ct-user-dialog[open]');
+  await addStep.click();
+  await actionsDialog.waitFor();
+  assert(await actionsDialog.evaluate(el=>el.contains(document.activeElement)));
+  await page.keyboard.press('Escape');
+  await actionsDialog.waitFor({state:'detached'});
+  assert(await addStep.evaluate(el=>el===document.activeElement));
+  await addStep.click();
+  await actionsDialog.getByRole('button',{name:'Antworten',exact:true}).click();
+  await page.getByRole('button',{name:'Schritt entfernen'}).first().waitFor();
+  const steps=page.locator('main nav.cloudtix-settings-tabs');
+  await steps.getByRole('button',{name:'Ablauf'}).focus();await page.keyboard.press('ArrowRight');
+  assert.equal(await steps.getByRole('button',{name:'Ablauf'}).getAttribute('aria-pressed'),'true');
+  await page.keyboard.press('Enter');
+  assert.equal(await steps.getByRole('button',{name:'Parameter'}).getAttribute('aria-pressed'),'true');
+  assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
   assert.deepEqual(errors, []);assert.equal(nativeDialogs,0);
-  console.log(JSON.stringify({ typography, navigation_collapse: true, sidebar_search_favorites_groups: true, exact_active_subpage: true, real_module_toggle_and_gate: true, module_state_survives_navigation: true, server_search: true, actual_settings_save: true, absence_toggle: true, english: true, light_theme: true, special_server_dashboard: true, admin_and_public_excluded: true, backup_fill_options_and_compatibility: true, custom_disable_confirmation: true, antinuke_confirmation_and_save_failure: true, chart_hierarchy: true, self_hosted_font_loaded: true, chart_keyboard_ranges_gaps_empty_errors: true, mobile_overflow: false, antinuke_rolling_threshold_form_animation_save_failure_and_reset: true, owner_transfer_visibility_confirmation_version_and_dm_warning: true, managed_export_code_file_selection_ai_mapping_revocation: true, synthetic_data_only: true, screenshots_created: false, browser_errors: errors }));
-})().catch(error => { console.error(error); console.error(log.slice(-3000)); process.exitCode = 1; }).finally(async () => { await browser?.close(); server?.kill('SIGTERM'); });
+  console.log(JSON.stringify({ typography, assistant_review_before_apply: true, guarded_inline_drafts: true, populated_rankings_and_reactions: true, overlay_isolation: true, multi_role_retry: true, reminders_and_editor: true, queue_keyboard_validation_save: true, reduced_motion: true, navigation_collapse: true, sidebar_search_favorites_groups: true, exact_active_subpage: true, real_module_toggle_and_gate: true, module_state_survives_navigation: true, server_search: true, actual_settings_save: true, absence_toggle: true, english: true, light_theme: true, special_server_dashboard: true, admin_and_public_excluded: true, backup_fill_options_and_compatibility: true, custom_disable_confirmation: true, antinuke_confirmation_and_save_failure: true, chart_hierarchy: true, self_hosted_font_loaded: true, chart_keyboard_ranges_gaps_empty_errors: true, mobile_overflow: false, antinuke_rolling_threshold_form_animation_save_failure_and_reset: true, owner_transfer_visibility_confirmation_version_and_dm_warning: true, managed_export_code_file_selection_ai_mapping_revocation: true, synthetic_data_only: true, screenshots_created: false, browser_errors: errors }));
+})().catch(error => { console.error(error); console.error(log.slice(-3000)); process.exitCode = 1; }).finally(async () => {
+  await browser?.close();
+  if (server && server.exitCode === null && server.signalCode === null) {
+    const closed = new Promise(resolve => server.once('close', resolve));
+    if (server.kill('SIGTERM')) await closed;
+  }
+  await fs.promises.rm(fixture, { recursive: true, force: true, maxRetries: 3 });
+});

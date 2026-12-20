@@ -15,11 +15,10 @@
 
 import React from "react";
 import {
-  AlertTriangle, Bot, Info, ShieldAlert, Trash2, User, UserPlus,
+  AlertTriangle, Bot, Info, ShieldAlert, User, UserPlus, type LucideIcon,
 } from "lucide-react";
-import { toast } from "sonner";
+import { useLanguage } from "@/lib/i18n/LanguageContext";
 import { api } from "@/lib/api";
-import { cn } from "@/lib/utils";
 import { AutoRoleConfig, DiscordRole } from "@/types/api";
 import { MultiRolePicker } from "@/components/dashboard/pickers";
 import {
@@ -78,6 +77,42 @@ function Warn({ children }: any) {
   );
 }
 
+// Keep the picker mounted as the draft changes. Recreating the component for
+// each render would drop the active search and keyboard focus after one choice.
+function JoinRoleList({ guildId, title, hint, prompt, icon: Icon, ids, issues, onChange }: {
+  guildId: string;
+  title: string;
+  hint: string;
+  prompt: string;
+  icon: LucideIcon;
+  ids: string[];
+  issues: string[];
+  onChange: (ids: string[]) => void;
+}) {
+  return (
+    <div className="space-y-4">
+      <div className="flex items-center gap-3">
+        <div className="p-2.5 rounded-xl bg-primary/10 text-primary">
+          <Icon className="h-5 w-5" aria-hidden />
+        </div>
+        <div className="min-w-0">
+          <h2 className="font-bold text-white text-sm">{title}</h2>
+          <p className="text-sm text-slate-500">{hint}</p>
+        </div>
+        <span className="ml-auto text-sm font-medium tabular-nums text-slate-500 shrink-0" aria-live="polite">
+          {ids.length} / 10
+        </span>
+      </div>
+      <MultiRolePicker guildId={guildId} placeholder={prompt} maxSelected={10} value={ids} onChange={onChange} />
+      {issues.length > 0 && <Warn>
+        <ul className="list-disc pl-4 space-y-1">
+          {issues.map((problem, i) => <li key={i}>{problem}</li>)}
+        </ul>
+      </Warn>}
+    </div>
+  );
+}
+
 export function AutoRoleForm({
   initialConfig,
   roles,
@@ -87,6 +122,7 @@ export function AutoRoleForm({
   roles: DiscordRole[];
   guildId: string;
 }) {
+  const en = useLanguage().language === "en";
   const d = useDraft<{ humans: string[]; bots: string[] }>({
     humans: initialConfig.humans || [],
     bots: initialConfig.bots || [],
@@ -136,88 +172,38 @@ export function AutoRoleForm({
     });
   });
 
-  const List = ({
-    field,
-    title,
-    hint,
-    icon: Icon,
-  }: {
-    field: "humans" | "bots";
-    title: string;
-    hint: string;
-    icon: any;
-  }) => {
-    const ids = d.value(field) || [];
-    const issues = problems(ids);
-    return (
-      <div className="space-y-4">
-        <div className="flex items-center gap-3">
-          <div className="p-2.5 rounded-xl bg-primary/10 text-primary">
-            <Icon className="h-5 w-5" />
-          </div>
-          <div className="min-w-0">
-            <h4 className="font-bold text-white text-sm">{title}</h4>
-            <p className="text-[11px] text-slate-500 leading-relaxed">{hint}</p>
-          </div>
-          <span className="ml-auto text-[11px] font-black text-slate-500 shrink-0">
-            {ids.length} / 10
-          </span>
-        </div>
-
-        <MultiRolePicker
-          guildId={guildId}
-          value={ids}
-          onChange={(next: string[]) => {
-            if (next.length > 10) {
-              toast.error("Höchstens 10 Rollen je Liste.");
-              return;
-            }
-            d.set(field, next);
-          }}
-        />
-
-        {issues.length > 0 && (
-          <Warn>
-            {issues.map((problem, i) => (
-              <span key={i}>
-                • {problem}
-                <br />
-              </span>
-            ))}
-          </Warn>
-        )}
-      </div>
-    );
-  };
 
   return (
     <section className="space-y-5">
       <Card
         icon={UserPlus}
-        title="Rollen beim Beitritt"
-        subtitle="Jeder, der auf den Server kommt, bekommt diese Rollen sofort — ohne dass jemand etwas tun muss."
+        title={en ? "Roles on join" : "Rollen beim Beitritt"}
+        subtitle={en ? "Choose up to 10 roles each for members and bots." : "Wähle für Mitglieder und Bots jeweils bis zu 10 Rollen."}
       >
-        <List
-          field="humans"
-          title="Für Mitglieder"
-          hint="Menschen, die dem Server beitreten."
-          icon={User}
+        <JoinRoleList
+          guildId={guildId}
+          title={en ? "Members" : "Für Mitglieder"}
+          hint={en ? "Assigned when a person joins." : "Diese Rollen erhalten neue Mitglieder beim Beitritt."}
+          prompt={en ? "Choose member roles" : "Mitgliederrollen auswählen"}
+          icon={User} ids={d.value("humans")} issues={problems(d.value("humans"))}
+          onChange={next => d.set("humans", next)}
         />
-
         <div className="border-t border-slate-800 pt-5">
-          <List
-            field="bots"
-            title="Für Bots"
-            hint="Andere Bots, die hinzugefügt werden."
-            icon={Bot}
+          <JoinRoleList
+            guildId={guildId}
+            title={en ? "Bots" : "Für Bots"}
+            hint={en ? "Assigned when a bot joins." : "Diese Rollen erhalten neu hinzugefügte Bots."}
+            prompt={en ? "Choose bot roles" : "Bot-Rollen auswählen"}
+            icon={Bot} ids={d.value("bots")} issues={problems(d.value("bots"))}
+            onChange={next => d.set("bots", next)}
           />
         </div>
       </Card>
 
       <Card
         icon={Info}
-        title="Woran es meistens scheitert"
-        subtitle="Die drei Dinge, die diese Funktion still ausbremsen."
+        title={en ? "Before you save" : "Vor dem Speichern"}
+        subtitle={en ? "Check role order and permissions on your server." : "Prüfe die Rollenreihenfolge und die Berechtigungen auf deinem Server."}
       >
         <div className="space-y-3 text-[12px] text-slate-400 leading-relaxed">
           <p className="flex gap-2.5">

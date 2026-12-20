@@ -154,7 +154,7 @@ export function BotLogsPanel({ guildId }: { guildId: string }) {
               <ScrollText className="h-5 w-5 text-primary" />
             </div>
             <div>
-              <h3 className="font-bold text-white">Was der Bot protokolliert</h3>
+              <h2 className="font-bold text-white">Was der Bot protokolliert</h2>
               <p className="mt-1 max-w-2xl text-sm leading-relaxed text-slate-400">
                 Alles, was <strong className="text-slate-200">der Bot selbst</strong>{" "}
                 tut — Softbans durch den Honeypot, Verifizierungen,
@@ -186,9 +186,9 @@ export function BotLogsPanel({ guildId }: { guildId: string }) {
       {/* ── Die Quellen, nach Gruppen ─────────────────────────────── */}
       {(daten.groups || []).map((gruppe: any) => (
         <div key={gruppe.name} className="space-y-2.5">
-          <h4 className="px-1 text-xs font-bold uppercase tracking-widest text-slate-500">
+          <h3 className="px-1 text-xs font-bold uppercase tracking-widest text-slate-500">
             {gruppe.name}
-          </h4>
+          </h3>
 
           {gruppe.items.map((q: Quelle) => {
             const istOffen = offen.includes(q.key);

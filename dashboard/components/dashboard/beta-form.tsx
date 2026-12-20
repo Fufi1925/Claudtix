@@ -163,9 +163,9 @@ export function BetaForm() {
             <Sparkles className="h-5 w-5 text-amber-400" />
           </div>
           <div>
-            <h3 className="font-bold text-white">
+            <h2 className="font-bold text-white">
               Beta-Phase — mit 20 % Rabatt
-            </h3>
+            </h2>
             <p className="mt-1 max-w-2xl text-sm leading-relaxed text-slate-400">
               Premium für den Hauptbot ist noch in der Beta. Beantworte die
               fünf Fragen unten; unser Bot schickt dir innerhalb von{" "}

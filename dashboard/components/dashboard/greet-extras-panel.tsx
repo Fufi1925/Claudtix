@@ -1,4 +1,5 @@
 "use client";
+import { useWebsiteLocale } from "@/lib/i18n/locale";
 
 /**
  * Das Bild bei Begrüßung und Abschied.
@@ -46,10 +47,10 @@ function isImageUrl(url: string) {
  * vertagt.
  */
 function Toggle({
-  checked, onChange, disabled,
-}: { checked: boolean; onChange: (v: boolean) => void; disabled?: boolean }) {
+  checked, onChange, disabled, label,
+}: { label: string; checked: boolean; onChange: (v: boolean) => void; disabled?: boolean }) {
   return (
-    <SwitchToggle checked={checked} onCheckedChange={onChange} disabled={disabled} />
+    <SwitchToggle label={label} checked={checked} onCheckedChange={onChange} disabled={disabled} />
   );
 }
 
@@ -113,6 +114,7 @@ export function GreetExtrasPanel({
   guildId: string;
   show?: "welcome" | "leave" | "both";
 }) {
+  const en = useWebsiteLocale() === "en-GB";
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [data, setData] = useState<Extras | null>(null);
@@ -167,18 +169,18 @@ export function GreetExtrasPanel({
       <div className="cloudtix-workspace-card bg-[#151515] border border-slate-800 rounded-3xl p-4 sm:p-6 space-y-5">
         <div className="flex items-start justify-between gap-4">
           <div className="flex gap-3">
-            <div className="shrink-0 h-10 w-10 rounded-2xl bg-emerald-500/15 border border-emerald-500/25 grid place-items-center">
-              <ImageIcon className="h-5 w-5 text-emerald-300" />
+            <div className="shrink-0 h-10 w-10 rounded-2xl bg-[var(--user-raised)] border border-[var(--user-control-line)] grid place-items-center">
+              <ImageIcon className="h-5 w-5 text-[color:var(--user-text)]" />
             </div>
             <div>
-              <h3 className="font-bold text-white">Bild bei der Begrüßung</h3>
+              <h2 className="font-bold text-white">Bild bei der Begrüßung</h2>
               <p className="text-[11px] text-slate-500 mt-0.5">
-                Das animierte CloudTIX-Banner folgt der Bot-Sprache im Setup. Aus heißt: nur die Textnachricht.
+                {en ? "The banner uses the bot’s language. Turn it off to send just the text." : "Das Banner verwendet die Sprache des Bots. Schalte es aus, um nur den Text zu senden."}
               </p>
             </div>
           </div>
           <Toggle
-            checked={data.welcome_image_enabled}
+            label="Bild bei der Begrüßung" checked={data.welcome_image_enabled}
             onChange={(v) => patch({ welcome_image_enabled: v })}
             disabled={saving}
           />
@@ -202,7 +204,7 @@ export function GreetExtrasPanel({
               <DoorOpen className="h-5 w-5 text-rose-300" />
             </div>
             <div>
-              <h3 className="font-bold text-white">Abschiedsnachricht</h3>
+              <h2 className="font-bold text-white">Abschiedsnachricht</h2>
               <p className="text-[11px] text-slate-500 mt-0.5">
                 Wenn jemand den Server verlässt. Funktioniert genau wie die
                 Begrüßung.
@@ -210,7 +212,7 @@ export function GreetExtrasPanel({
             </div>
           </div>
           <Toggle
-            checked={data.leave_enabled}
+            label="Abschiedsnachricht" checked={data.leave_enabled}
             onChange={(v) => patch({ leave_enabled: v })}
             disabled={saving}
           />
@@ -261,7 +263,7 @@ export function GreetExtrasPanel({
               </p>
             </div>
             <Toggle
-              checked={data.leave_image_enabled}
+              label="Bild beim Abschied" checked={data.leave_image_enabled}
               onChange={(v) => patch({ leave_image_enabled: v })}
               disabled={!data.leave_enabled || saving}
             />

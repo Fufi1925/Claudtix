@@ -21,8 +21,7 @@ import { Search, Save, RefreshCcw, Bell } from "lucide-react";
 import { toast } from "sonner";
 import { api } from "@/lib/api";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Card, CardContent, CardDescription, CardHeader } from "@/components/ui/card";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { ChannelPicker } from "@/components/dashboard/pickers";
@@ -98,7 +97,7 @@ export default function TrackingPage(props: { params: Promise<{ guildId: string 
         <CardHeader>
           <div className="flex items-center gap-2">
             <Search className="w-5 h-5 text-primary" />
-            <CardTitle>Logging Configuration</CardTitle>
+            <h2 className="text-xl font-semibold">Logging Configuration</h2>
           </div>
           <CardDescription>
             Choose a channel to receive notifications about member invites and join sources.
@@ -128,7 +127,7 @@ export default function TrackingPage(props: { params: Promise<{ guildId: string 
         <CardHeader>
           <div className="flex items-center gap-2">
             <Bell className="w-5 h-5 text-yellow-500" />
-            <CardTitle className="text-yellow-500">Information</CardTitle>
+            <h2 className="text-xl font-semibold">Information</h2>
           </div>
         </CardHeader>
         <CardContent>

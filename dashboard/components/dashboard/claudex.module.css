@@ -7,7 +7,22 @@
 :global(.ct-user-dashboard) .page { --line:var(--user-line); --panel:var(--user-card); max-width:none; padding:0 0 24px; }
 :global(.ct-user-dashboard) .card { padding:24px; border-radius:16px; }
 :global(.ct-user-dashboard) .eyebrow { display:none; }
-:global(.ct-user-dashboard) :is(.button,.secondary) { border-radius:8px; font-weight:500; min-height:40px; }
+:global(.ct-user-dashboard) :is(.button,.secondary) { border-radius:12px; font-size:.875rem; font-weight:500; min-height:44px; }
+:global(.ct-user-dashboard) .card .draftNote {
+  color:var(--user-secondary);
+  font-size:.875rem;
+  line-height:1.55;
+  margin:1.25rem 0 0;
+  scroll-margin-block:6rem;
+  border-radius:6px;
+}
+:global(.ct-user-dashboard) .card .draftNote[role="alert"] { color:var(--user-danger); }
+:global(.ct-user-dashboard) .card .draftNote:focus { outline:2px solid var(--user-focus); outline-offset:4px; }
+:global(.ct-user-dashboard) .card .draftNote + .actions { margin-top:.75rem; }
+@media not (prefers-reduced-motion) {
+  :global(.ct-user-dashboard) .draftNote { animation: note-in var(--user-quick) var(--user-in); }
+  @keyframes note-in { from { opacity:0; transform:translateY(3px); } }
+}
 :global(.ct-user-dashboard) .button { background:var(--user-action); color:var(--user-action-text); }
 :global(.ct-user-dashboard) .badge { border:0; border-radius:0; padding:0; color:var(--user-secondary); }
 :global(.ct-user-dashboard) .gate { border-radius:16px; padding:32px; background:var(--user-card); }
@@ -20,8 +35,17 @@
 :global(.ct-user-dashboard) .grid { gap:24px; grid-template-columns:minmax(0,1fr) minmax(260px,300px); }
 :global(.ct-user-dashboard) .column { gap:24px; }
 :global(.ct-user-dashboard) .card label { margin-top:24px; gap:8px; font-weight:500; }
+:global(.ct-user-dashboard) .card [data-website-select-trigger] { width:100%; min-height:44px; padding:12px 14px; border:1px solid var(--user-control-line); border-radius:12px; background:var(--user-page); color:var(--user-text); font-size:.9375rem; }
 :global(.ct-user-dashboard) .card label small { font-size:13px; font-weight:400; color:var(--user-secondary); }
 :global(.ct-user-dashboard) .source small { font-size:12px; }
 :global(.ct-user-dashboard) .sidebar { top:88px; }
 :global(.ct-user-dashboard) .ring { width:160px; height:160px; }
-@media(max-width:1000px){:global(.ct-user-dashboard) .grid{grid-template-columns:1fr}:global(.ct-user-dashboard) .sidebar{position:static}}
+@media(max-width:1000px){:global(.ct-user-dashboard) .grid{grid-template-columns:minmax(0,1fr)}:global(.ct-user-dashboard) .sidebar{position:static}}
+
+:global(.ct-user-dashboard) .column, :global(.ct-user-dashboard) .card { min-width:0; grid-template-columns:minmax(0,1fr); }
+:global(.ct-user-dashboard) .page :is(form,label,input,button,.sidebar) { max-width:100%; min-width:0; }
+:global(.ct-user-dashboard) .page :is(button,input) { white-space:normal; overflow-wrap:anywhere; }
+@media (max-width:520px) {
+  :global(.ct-user-dashboard) .page .card { padding:16px; }
+  :global(.ct-user-dashboard) .page .actions { flex-wrap:wrap; }
+}

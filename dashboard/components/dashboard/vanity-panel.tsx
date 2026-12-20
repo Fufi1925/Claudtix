@@ -1,4 +1,7 @@
 "use client";
+
+import { DashboardModal } from "./dashboard-modal";
+import { type DashboardConfirmation, useDashboardConfirmation } from "@/components/dashboard/dashboard-confirmation";
 import { DashboardPrimaryAction } from "@/components/dashboard/dashboard-page-header";
 
 /**
@@ -13,7 +16,6 @@ import { DashboardPrimaryAction } from "@/components/dashboard/dashboard-page-he
  * the bot behind it used to do something else entirely.
  */
 
-import { localizedConfirm } from "@/lib/i18n/browser-language";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
   AlertTriangle, Check, FlaskConical, Info, Link2, Loader2, Plus,
@@ -50,6 +52,7 @@ function Stat({ label, value }: any) {
 }
 
 export function VanityPanel({ guildId }: { guildId: string }) {
+  const ask = useDashboardConfirmation();
   const [data, setData] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -78,8 +81,8 @@ export function VanityPanel({ guildId }: { guildId: string }) {
 
   useEffect(() => { load(); }, [load]);
 
-  const act = async (fn: () => Promise<any>, confirmText?: string) => {
-    if (confirmText && !localizedConfirm(confirmText)) return;
+  const act = async (fn: () => Promise<any>, confirmation?: DashboardConfirmation) => {
+    if (confirmation && !await ask(confirmation)) return;
     setBusy(true);
     try {
       const res = await fn();
@@ -152,7 +155,7 @@ export function VanityPanel({ guildId }: { guildId: string }) {
     <section className="space-y-6">
       {/* ── Holders dialog ───────────────────────────── */}
       {holdersOf && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
+        <DashboardModal label="Mitglieder mit dieser Rolle" size="small" onClose={() => setHoldersOf(null)} dismissOutside>
           <div className="cloudtix-workspace-card bg-[#151515] border border-slate-800 rounded-3xl w-full max-w-md shadow-2xl">
             <div className="p-5 border-b border-slate-800 flex items-center justify-between">
               <div className="min-w-0">
@@ -162,6 +165,7 @@ export function VanityPanel({ guildId }: { guildId: string }) {
                 <p className="text-[11px] text-slate-500">.gg/{holdersOf}</p>
               </div>
               <button
+                aria-label="Schließen"
                 onClick={() => setHoldersOf(null)}
                 className="text-slate-500 hover:text-white shrink-0"
               >
@@ -190,7 +194,7 @@ export function VanityPanel({ guildId }: { guildId: string }) {
               )}
             </div>
           </div>
-        </div>
+        </DashboardModal>
       )}
 
       {/* ── What this does ───────────────────────────── */}
@@ -373,7 +377,14 @@ export function VanityPanel({ guildId }: { guildId: string }) {
                     onClick={() =>
                       act(
                         () => api.syncVanityRole(guildId, setup.vanity),
-                        "Alle Mitglieder jetzt prüfen? Bei großen Servern dauert das einen Moment."
+                        {
+                          title: { de: "Alle Mitglieder prüfen?", en: "Check all members?" },
+                          message: {
+                            de: "Auf großen Servern kann die Prüfung etwas dauern.",
+                            en: "This can take a while on large servers.",
+                          },
+                          confirmLabel: { de: "Prüfen", en: "Check" },
+                        }
                       )
                     }
                     disabled={busy || !!setup.problem}
@@ -403,7 +414,15 @@ export function VanityPanel({ guildId }: { guildId: string }) {
                     onClick={() =>
                       act(
                         () => api.deleteVanityRole(guildId, setup.vanity),
-                        `„${setup.display}" entfernen? Bereits vergebene Rollen bleiben.`
+                        {
+                          title: { de: "Regel entfernen?", en: "Remove rule?" },
+                          message: {
+                            de: `„${setup.display}“ wird entfernt. Bereits vergebene Rollen bleiben erhalten.`,
+                            en: `Removing “${setup.display}” keeps roles that members already have.`,
+                          },
+                          confirmLabel: { de: "Entfernen", en: "Remove" },
+                          destructive: true,
+                        }
                       )
                     }
                     disabled={busy}

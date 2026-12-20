@@ -1,12 +1,12 @@
 "use client";
 
+import { type DashboardConfirmation, useDashboardConfirmation } from "@/components/dashboard/dashboard-confirmation";
 import { cssColor, colorNumber } from "@/lib/message-color";
 
 import { MessageColorPicker } from "./design-color-picker";
 import { DashboardPrimaryAction } from "@/components/dashboard/dashboard-page-header";
 
 import { websiteLocale, useWebsiteLocale } from "@/lib/i18n/locale";
-import { localizedConfirm } from "@/lib/i18n/browser-language";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
   ChevronRight, Clock, Dices, ExternalLink, Gift, Loader2, PartyPopper, Plus,
@@ -92,7 +92,8 @@ function Field({ label, hint, children }: any) {
  * reroll skips whoever already won.
  */
 export function GiveawaysPanel({ guildId }: { guildId: string }) {
-  useWebsiteLocale();
+  const ask = useDashboardConfirmation();
+  const en = useWebsiteLocale() === "en-GB";
   const [items, setItems] = useState<Giveaway[]>([]);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -144,8 +145,8 @@ export function GiveawaysPanel({ guildId }: { guildId: string }) {
     : minutes;
   const canCreate = Boolean(prize.trim()) && Boolean(channelId) && effectiveMinutes > 0;
 
-  const act = async (fn: () => Promise<any>, fallback: string, confirmText?: string) => {
-    if (confirmText && !localizedConfirm(confirmText)) return;
+  const act = async (fn: () => Promise<any>, fallback: string, confirmation?: DashboardConfirmation) => {
+    if (confirmation && !await ask(confirmation)) return;
     setBusy(true);
     try {
       const res = await fn();
@@ -235,11 +236,12 @@ export function GiveawaysPanel({ guildId }: { guildId: string }) {
       {/* ── Create ───────────────────────────────────── */}
       <div className="cloudtix-workspace-card bg-[#151515] border border-slate-800 rounded-3xl p-8">
         <div className="flex items-center justify-between gap-4 mb-6 flex-wrap">
-          <h3 className="font-black text-white flex items-center gap-2">
+          <h2 className="font-black text-white flex items-center gap-2">
             <Gift className="h-5 w-5 text-primary" />
             Neues Gewinnspiel
-          </h3>
+          </h2>
           <button
+            aria-label="Aktualisieren"
             onClick={load}
             className="p-2.5 rounded-xl bg-white/[0.03] border border-white/5 hover:bg-white/[0.06]"
           >
@@ -279,6 +281,7 @@ export function GiveawaysPanel({ guildId }: { guildId: string }) {
                 </button>
               ))}
               <input
+                aria-label={en ? "Number of winners" : "Anzahl der Gewinner"}
                 type="number"
                 min={1}
                 max={20}
@@ -308,6 +311,7 @@ export function GiveawaysPanel({ guildId }: { guildId: string }) {
                 </button>
               ))}
               <input
+                aria-label="Dauer in Minuten"
                 type="number"
                 min={1}
                 value={customMinutes}
@@ -445,6 +449,7 @@ export function GiveawaysPanel({ guildId }: { guildId: string }) {
                 hint="Aus dem Level-System des Servers."
               >
                 <input
+                  aria-label="Mindestanzahl an Nachrichten"
                   type="number"
                   min={0}
                   value={minMessages}
@@ -455,6 +460,7 @@ export function GiveawaysPanel({ guildId }: { guildId: string }) {
 
               <Field label="Mindestens Level X" hint="Ebenfalls aus dem Level-System.">
                 <input
+                  aria-label="Mindestlevel"
                   type="number"
                   min={0}
                   value={minLevel}
@@ -468,6 +474,7 @@ export function GiveawaysPanel({ guildId }: { guildId: string }) {
                 hint="Hält frisch erstellte Zweitaccounts draußen."
               >
                 <input
+                  aria-label="Mindestalter des Kontos in Tagen"
                   type="number"
                   min={0}
                   value={minAccountDays}
@@ -481,6 +488,7 @@ export function GiveawaysPanel({ guildId }: { guildId: string }) {
                 hint="Wer gerade erst beigetreten ist, darf noch nicht."
               >
                 <input
+                  aria-label="Mitglied seit mindestens so vielen Tagen"
                   type="number"
                   min={0}
                   value={minMemberDays}
@@ -527,11 +535,11 @@ export function GiveawaysPanel({ guildId }: { guildId: string }) {
 
       {/* ── Running ──────────────────────────────────── */}
       <div>
-        <h3 className="font-black text-white flex items-center gap-2 mb-3">
+        <h2 className="font-black text-white flex items-center gap-2 mb-3">
           <PartyPopper className="h-5 w-5 text-emerald-400" />
           Laufend
           <span className="text-xs font-normal text-slate-500">({running.length})</span>
-        </h3>
+        </h2>
 
         {running.length === 0 ? (
           <p className="text-sm text-slate-500 py-8 text-center border border-dashed border-slate-800 rounded-2xl">
@@ -587,7 +595,14 @@ export function GiveawaysPanel({ guildId }: { guildId: string }) {
                       act(
                         () => api.drawGiveaway(guildId, g.message_id),
                         "Ausgelost.",
-                        `„${g.prize}" jetzt beenden und auslosen?`
+                        {
+                          title: { de: "Gewinnspiel beenden?", en: "End giveaway?" },
+                          message: {
+                            de: `CloudTIX lost „${g.prize}“ jetzt aus.`,
+                            en: `CloudTIX will draw the winner for “${g.prize}” now.`,
+                          },
+                          confirmLabel: { de: "Jetzt auslosen", en: "Draw now" },
+                        }
                       )
                     }
                     disabled={busy}
@@ -600,7 +615,15 @@ export function GiveawaysPanel({ guildId }: { guildId: string }) {
                       act(
                         () => api.cancelGiveaway(guildId, g.message_id),
                         "Abgebrochen.",
-                        `„${g.prize}" abbrechen? Die Nachricht wird gelöscht.`
+                        {
+                          title: { de: "Gewinnspiel abbrechen?", en: "Cancel giveaway?" },
+                          message: {
+                            de: `CloudTIX löscht die Nachricht zu „${g.prize}“.`,
+                            en: `CloudTIX will delete the message for “${g.prize}”.`,
+                          },
+                          confirmLabel: { de: "Gewinnspiel abbrechen", en: "Cancel giveaway" },
+                          destructive: true,
+                        }
                       )
                     }
                     disabled={busy}
@@ -619,10 +642,10 @@ export function GiveawaysPanel({ guildId }: { guildId: string }) {
       {/* ── Finished ─────────────────────────────────── */}
       {finished.length > 0 && (
         <div>
-          <h3 className="font-black text-white flex items-center gap-2 mb-3">
+          <h2 className="font-black text-white flex items-center gap-2 mb-3">
             Beendet
             <span className="text-xs font-normal text-slate-500">({finished.length})</span>
-          </h3>
+          </h2>
           <div className="space-y-2">
             {finished.map((g) => (
               <div
@@ -654,7 +677,14 @@ export function GiveawaysPanel({ guildId }: { guildId: string }) {
                         act(
                           () => api.rerollGiveaway(guildId, g.message_id, 1),
                           "Neu ausgelost.",
-                          "Neu auslosen? Bisherige Gewinner werden übersprungen."
+                          {
+                            title: { de: "Erneut auslosen?", en: "Draw again?" },
+                            message: {
+                              de: "Bisherige Gewinner werden übersprungen.",
+                              en: "Previous winners are excluded.",
+                            },
+                            confirmLabel: { de: "Neu auslosen", en: "Draw again" },
+                          }
                         )
                       }
                       disabled={busy}
