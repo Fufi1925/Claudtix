@@ -45,7 +45,7 @@ export const ANNOUNCEMENTS: Announcement[] = [
   {
     id: "2026-12-user-dashboard",
     label: "Channel Log · User dashboard",
-    summary: "A new waiting room, clearer settings and smoother controls on mobile and desktop.",
+    summary: "The redesigned dashboard and support waiting room, with four before-and-after screenshots.",
     guilds: [BOT_GUILD_ID],
     channelLog: true,
     date: "20.12.2026",
@@ -53,41 +53,19 @@ export const ANNOUNCEMENTS: Announcement[] = [
     blocks: [
       {
         type: "text",
-        text: "# {{emoji:settings}} User dashboard update",
+        text: "# {{emoji:cloud}} Meet the redesigned CloudTIX dashboard\nThe dashboard has a fresh graphite look, clearer labels, and subtle transitions. Settings are easier to scan on desktop and mobile, and you can navigate the new menus with your keyboard.",
+      },
+      {
+        type: "text",
+        text: "{{emoji:headphone}} **Support waiting room.** Set opening hours, preview hold music, manage appointments, and see who’s waiting in one place.\n{{emoji:ticket}} **Easier editing.** Use the new channel and role pickers, set separate reminders for members and staff, and review changes before applying them.",
       },
       { type: "divider" },
-      {
-        type: "text",
-        text: "{{emoji:headphone}} **Support waiting room**\nCheck who is waiting, set up team notifications and manage appointments in one place. Preview hold music and the closed message before you choose a track.",
-      },
-      {
-        type: "text",
-        text: "{{emoji:calendar}} **Hours and appointments**\nChoose dates and times with the new calendar and time controls. Set overnight hours or use 00:00–24:00 to keep support open all day.",
-      },
-      {
-        type: "text",
-        text: "{{emoji:ticket}} **Ticket reminders**\nChoose separate delays and minimum intervals for ticket creators and staff. Check how many reminders are pending and pause both during quiet hours.",
-      },
-      {
-        type: "text",
-        text: "{{emoji:edit}} **Consistent controls**\nCustom commands, sticky messages and team tools now share the dashboard’s neutral design. Choose channels and roles with the keyboard and review changes in CloudTIX dialogs. Invite rankings fit narrow screens, and the reaction editor flags duplicate words and explains when the bot responds.",
-      },
-      {
-        type: "text",
-        text: "{{emoji:profile}} **Unsaved changes**\nCase Menu, Nicknames, Discord Check and Claudex now keep your edits when you click another dashboard tab. Save them or choose Discard to restore the previous settings.",
-      },
-      {
-        type: "text",
-        text: "{{emoji:settings}} **Dashboard AI**\nIf you have access, select an example to fill the message field. Review the proposed changes before applying them, or discard the proposal without saving. Deletions require an extra confirmation.",
-      },
-      {
-        type: "text",
-        text: "{{emoji:cloud}} **Export and import**\nOpen Export / Import on the server overview to choose settings, review channel and role assignments and manage your files in English or German.",
-      },
-      {
-        type: "text",
-        text: "{{emoji:check}} **Mobile and accessibility**\nLarger controls, clearer German and English labels and brief transitions make settings easier to navigate. New transitions respect Reduce Motion.",
-      },
+      { type: "text", text: "### Server overview · Before and after" },
+      { type: "image", url: "https://cloudtix.vercel.app/images/dashboard-update-2026-12/overview-before.jpg" },
+      { type: "image", url: "https://cloudtix.vercel.app/images/dashboard-update-2026-12/overview-after.jpg" },
+      { type: "text", text: "### Support waiting room · Before and after" },
+      { type: "image", url: "https://cloudtix.vercel.app/images/dashboard-update-2026-12/waiting-room-before.jpg" },
+      { type: "image", url: "https://cloudtix.vercel.app/images/dashboard-update-2026-12/waiting-room-after.jpg" },
     ],
   },
   {
